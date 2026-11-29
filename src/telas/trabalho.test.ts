@@ -53,6 +53,14 @@ describe("dados do trabalho", () => {
     expect(l.ano).toBe(2026);
   });
 
+  it("guarda o título curto e a nota do autor (etapa 3h): sem espaços sobrando, partes vazias saem", () => {
+    const l = limparDados(dados({ tituloCurto: "  Escuta   no CAPS ", notaDoAutor: { orcid: " Ana https://orcid.org/1 ", vinculo: "  ", contato: "ana@exemplo.com\nItajaí" } }));
+    expect(l.tituloCurto).toBe("Escuta no CAPS");
+    expect(l.notaDoAutor).toEqual({ orcid: "Ana https://orcid.org/1", contato: "ana@exemplo.com\nItajaí" });
+    expect(limparDados(dados({ tituloCurto: " ", notaDoAutor: { vinculo: " " } }))).not.toHaveProperty("notaDoAutor");
+    expect(limparDados(dados({ tituloCurto: " " }))).not.toHaveProperty("tituloCurto");
+  });
+
   it("não aceita ano que não é número", () => {
     expect(limparDados(dados({ ano: Number.NaN }))).not.toHaveProperty("ano");
     expect(lerAno("2026")).toBe(2026);

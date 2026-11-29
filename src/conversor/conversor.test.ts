@@ -794,7 +794,7 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
     const typst = documentoParaTypst(doc(), apa);
     expect(typst).toContain("#strong[O acolhimento: um relato]");
     expect(typst).toContain("Ana Souza e Bruno Lima");
-    expect(typst).toContain("Psicologia, Universidade do Vale do Itajaí");
+    expect(typst).toContain(escaparTexto("Psicologia, Universidade do Vale do Itajaí"));
     expect(typst).toContain("30 de novembro de 2026");
     for (const fora of ["À minha família", "Rubem Alves", "SUMÁRIO", "outline("]) expect(typst).not.toContain(fora);
     // página de título + 3 resumos: o texto começa na folha 5, que é a página 5 (a APA conta e mostra desde a página de título).

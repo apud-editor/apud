@@ -64,7 +64,7 @@ export function pontoDaCitacaoLonga(trechos: Trecho[], onde: "antes" | "depois" 
   return saida;
 }
 
-const EXTENSOES: Record<FormatoDeImagem, string> = { png: "png", jpeg: "jpg", gif: "gif", webp: "webp", svg: "svg" };
+const EXTENSOES: Record<FormatoDeImagem, string> = { png: "png", jpeg: "jpg", gif: "gif", webp: "webp", svg: "svg", pdf: "pdf" };
 
 /** O nome da imagem dentro do Typst: a posição na lista, o código (sem sinais) e a extensão. */
 export function caminhoDaImagem(imagem: Imagem, i: number): string {

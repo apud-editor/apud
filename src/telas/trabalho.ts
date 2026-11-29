@@ -11,8 +11,10 @@ import {
   adicionarAAbertura,
   documentoVazio,
   ordenarAbertura,
+  PARTES_DA_NOTA_DO_AUTOR,
   type Abertura,
   type DadosDoTrabalho,
+  type NotaDoAutor,
   type Data,
   type Resumo,
   type TipoDeTrabalho,
@@ -55,6 +57,7 @@ export function elementosDaNorma(modelo: ModeloResolvido): Record<ElementoDaAber
   return {
     capa: tem("capa"),
     folhaDeRosto: tem("folhaDeRosto"),
+    fichaCatalografica: tem("fichaCatalografica"),
     paginaDeTitulo: tem("paginaDeTitulo"),
     dedicatoria: tem("dedicatoria"),
     agradecimentos: tem("agradecimentos"),
@@ -84,7 +87,15 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
     titulo: limpo(d.titulo) ?? "",
     autores: d.autores.map((a) => limpo(a)).filter((a): a is string => !!a),
   };
-  const texto = { subtitulo: d.subtitulo, curso: d.curso, instituicao: d.instituicao, orientador: d.orientador, cidade: d.cidade, disciplina: d.disciplina } as const;
+  const texto = {
+    subtitulo: d.subtitulo,
+    curso: d.curso,
+    instituicao: d.instituicao,
+    orientador: d.orientador,
+    cidade: d.cidade,
+    disciplina: d.disciplina,
+    tituloCurto: d.tituloCurto,
+  } as const;
   for (const [chave, valor] of Object.entries(texto)) {
     const v = limpo(valor);
     if (v) (saida as unknown as Record<string, unknown>)[chave] = v;
@@ -93,6 +104,13 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
   if (d.dataDeEntrega) saida.dataDeEntrega = d.dataDeEntrega;
   const natureza = d.natureza?.trim();
   if (natureza) saida.natureza = natureza;
+  // Etapa 3h: a nota do autor, cada parte com as quebras que a pessoa pôs; partes vazias saem.
+  const nota: NotaDoAutor = {};
+  for (const parte of PARTES_DA_NOTA_DO_AUTOR) {
+    const v = d.notaDoAutor?.[parte]?.trim();
+    if (v) nota[parte] = v;
+  }
+  if (Object.keys(nota).length) saida.notaDoAutor = nota;
   return saida;
 }
 

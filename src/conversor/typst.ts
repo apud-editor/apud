@@ -62,6 +62,7 @@ import {
   type PecaDaFolha,
   type Documento,
   type Figura,
+  type FichaCatalografica,
   type Imagem,
   type ItemDeLista,
   type Lista,
@@ -79,15 +80,15 @@ import {
 import { caminhosDasImagens, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
 import { ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, textoDaPeca } from "./pecas";
 import {
+  cabecalhoComTituloCurto,
   comecaEmPaginaNovaNaAbertura,
-  dataPorExtenso,
   elementosDaAbertura,
   existeNoModelo,
   idiomaParaTypst,
-  juntarNomes,
   palavrasChave,
   paginaNovaPodeSair,
   repetirTituloNoTexto,
+  tituloCurtoDoTrabalho,
   nomeDoIdiomaNoModelo,
   type ElementoDaAbertura,
 } from "./abertura";
@@ -244,6 +245,8 @@ interface Medidas {
   passo: string;
   /** Recuo de parágrafo. */
   recuo: string;
+  /** As margens da página (a ficha catalográfica que ocupa a página inteira passa por cima delas). */
+  margens: { esquerda: string; superior: string; direita: string; inferior: string };
   /** Títulos que continuam na mesma linha do texto (APA, níveis 4 e 5). */
   naMesmaLinha: Set<NivelDeTitulo>;
   /** O que fecha um título na mesma linha ("." na APA). */
@@ -396,7 +399,10 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   l(`  paper: "a4",`);
   l(`  margin: (left: ${margens.esquerda}, top: ${margens.superior}, right: ${margens.direita}, bottom: ${margens.inferior}),`);
   // Sem abertura, o texto começa na página 1. Com ela, a contagem e o lugar onde o número aparece seguem a norma.
-  const numeroDaPagina = `place(${lugarDoNumero(r, margens.direita)}, text(size: ${r.medida("pagina.numero", "tamanho")}, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1")))`;
+  const soONumero = `place(${lugarDoNumero(r, margens.direita)}, text(size: ${r.medida("pagina.numero", "tamanho")}, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1")))`;
+  // Etapa 3h: o título curto no cabeçalho (APA profissional), na altura do número, do lado oposto.
+  const cabecalho = cabecalhoParaTypst(doc, r, margens.esquerda);
+  const numeroDaPagina = cabecalho ? `{ ${soONumero}; ${cabecalho} }` : soONumero;
   if (esconderAteOTexto) {
     l(`  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { ${numeroDaPagina} } },`);
   } else {
@@ -424,6 +430,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     entre,
     passo,
     recuo,
+    margens,
     naMesmaLinha: new Set(([1, 2, 3, 4, 5] as NivelDeTitulo[]).filter((n) => r.texto(`titulos.nivel${n}`, "texto depois") === "na mesma linha")),
     finalNaMesmaLinha: r.texto("titulos", "final na mesma linha") === "ponto" ? "." : "",
     listas: listas(r),
@@ -531,6 +538,23 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
  * de cima (ou de baixo) e da lateral. A lateral pode ser "na margem": alinhado
  * à margem direita do texto (APA, como o cabeçalho do Word).
  */
+/**
+ * O título curto no alto da página (APA 7, 2.18): na altura do número da
+ * página, à esquerda (ou centralizado), com a letra do Texto e o destaque do
+ * Cabeçalho (na APA, maiúsculas). Vazio quando o modelo não pede ou não há
+ * título curto (nem título que caiba).
+ */
+function cabecalhoParaTypst(doc: Documento, r: Leitor, margemEsquerda: string): string {
+  if (!cabecalhoComTituloCurto(r.modelo, doc.dados)) return "";
+  const curto = tituloCurtoDoTrabalho(doc.dados).texto;
+  if (!curto) return "";
+  const d = r.destaque("pagina.cabecalho", "destaque");
+  const corpo = aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(curto)}]` : escaparTexto(curto));
+  const vertical = r.medida("pagina.numero", "distância vertical");
+  const lugar = r.texto("pagina.cabecalho", "posição") === "centralizado" ? `top + center, dy: ${vertical}` : `top + left, dx: ${margemEsquerda}, dy: ${vertical}`;
+  return `place(${lugar}, text(size: ${r.medida("pagina.cabecalho", "tamanho")}, top-edge: "cap-height", bottom-edge: "baseline")[${corpo}])`;
+}
+
 function lugarDoNumero(r: Leitor, margemDireita: string): string {
   const posicao = r.texto("pagina.numero", "posição");
   const vertical = r.medida("pagina.numero", "distância vertical");
@@ -808,8 +832,6 @@ function tituloSemNumero(corpo: string, r: Leitor, noSumario: boolean): string {
 }
 
 /** Linhas como um parágrafo só, separadas por quebra de linha. Linhas vazias saem. */
-const emLinhas = (linhas: (string | undefined)[]) => linhas.filter((x): x is string => !!x && x.trim() !== "").join(" \\\n");
-
 /** Onde fica o Meio: as partes do espaço que sobra acima e abaixo dele. */
 const ESPACO_DO_MEIO: Record<string, [string, string]> = { "no meio": ["1fr", "1fr"], "mais para cima": ["1fr", "2fr"], "mais para baixo": ["2fr", "1fr"] };
 
@@ -824,7 +846,33 @@ interface PecaNaFolha {
   espacoAntes: number;
   tamanho: string;
   entre: string;
+  /** A peça sai sozinha, com a forma dela (a nota do autor: o rótulo e os parágrafos). */
+  bloco?: boolean;
+  /** O texto já escapado, antes do destaque, e o destaque (para juntar o título e o subtítulo). */
+  bruto?: string;
+  destaque?: Destaque;
 }
+
+type Destaque = { negrito: boolean; italico: boolean; sublinhado: boolean; maiusculas?: boolean };
+const mesmoDestaque = (a?: Destaque, b?: Destaque) =>
+  !!a && !!b && a.negrito === b.negrito && a.italico === b.italico && a.sublinhado === b.sublinhado && !!a.maiusculas === !!b.maiusculas;
+
+/**
+ * A nota do autor da APA (2.7): o rótulo ("Nota do autor") na posição da peça,
+ * com o destaque do rótulo, e os parágrafos embaixo, com o alinhamento e o
+ * recuo do texto, na ordem da APA (ORCID, vínculo, declarações, contato).
+ */
+function notaDoAutorParaTypst(paragrafos: string[], l: LeitorDoBloco, el: string, r: Leitor, tamanho?: string): string {
+  const rotulo = l.texto(el, "rótulo").trim();
+  const d = l.destaque(el, "destaque do rótulo");
+  const posicao = ALINHAMENTO_DA_PECA[l.texto(el, "posição")] ?? "center";
+  const corpo = paragrafos.map((p) => `[${escaparTexto(p)}]`).join("\n  parbreak()\n  ");
+  const comRotulo = rotulo ? `align(${posicao})[${aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(rotulo)}]` : escaparTexto(rotulo))}]\n  ` : "";
+  return `{\n  ${tamanho ? `set text(size: ${tamanho})\n  ` : ""}${comRotulo}set par(first-line-indent: (amount: ${r.medida("texto", "recuo da primeira linha")}, all: true), justify: ${r.texto("texto", "alinhamento") === "justificado"})\n  set align(${ALINHAMENTO_DO_TEXTO[r.texto("texto", "alinhamento")] ?? "left"})\n  ${corpo}\n}`;
+}
+
+/** O alinhamento do texto no Typst ("justificado" é à esquerda com justify). */
+const ALINHAMENTO_DO_TEXTO: Record<string, string> = { "à esquerda": "left", justificado: "left", centralizado: "center", "à direita": "right" };
 
 /**
  * A capa ou a folha de rosto, em três faixas (etapa 3c). A folha é uma grade
@@ -841,11 +889,11 @@ interface PecaNaFolha {
 function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha | undefined, doc: Documento, m: Medidas, e: Escrita): string {
   const modelo = m.modelo;
   const r = new Leitor(modelo);
-  const faixas = faixasDaFolha(modelo, folha, arrumadas);
+  const faixas = faixasDaFolha(modelo, folha, arrumadas, doc.dados);
   const tamanhoDoTexto = r.medida("texto", "tamanho");
   const preparar = (p: PecaDaFolha): PecaNaFolha | undefined => {
-    const l = new LeitorDoBloco(modelo, elementoDaPeca(p), p.excecoes ?? {});
-    const el = elementoDaPeca(p);
+    const el = elementoDaPeca(p, folha);
+    const l = new LeitorDoBloco(modelo, el, p.excecoes ?? {});
     const base = {
       peca: p,
       posicao: l.texto(el, "posição"),
@@ -862,19 +910,22 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
         : `rect(width: ${largura}, height: ${largura}, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Logo não encontrada no arquivo]))`;
       return { ...base, codigo, logo: true };
     }
-    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao);
+    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao, folha);
     if (t.escondida) return { ...base, codigo: "", logo: false };
     if (!t.linhas.length) return undefined;
+    if (p.tipo === "dado" && p.campo === "notaDoAutor") {
+      return { ...base, codigo: notaDoAutorParaTypst(t.linhas, l, el, r, base.tamanho !== tamanhoDoTexto ? base.tamanho : undefined), logo: false, bloco: true };
+    }
     const d = l.destaque(el, "destaque");
     const linhas = t.linhas.map(escaparTexto).join(" \\\n");
     const comMaiusculas = d.maiusculas ? `#upper[${linhas}]` : linhas;
-    return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false };
+    return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false, bruto: comMaiusculas, destaque: d };
   };
 
   // Um trecho: peças seguidas que saem juntas, com a mesma posição e a mesma letra.
   type Trecho = { pecas: PecaNaFolha[] };
   const juntam = (a: PecaNaFolha, b: PecaNaFolha) =>
-    !a.logo && !b.logo && b.espacoAntes === 0 && a.posicao === b.posicao && a.tamanho === b.tamanho && a.entre === b.entre;
+    !a.logo && !b.logo && !a.bloco && !b.bloco && b.espacoAntes === 0 && a.posicao === b.posicao && a.tamanho === b.tamanho && a.entre === b.entre;
   const codigoDoTrecho = (t: Trecho): string => {
     const primeira = t.pecas[0];
     let conteudo = "";
@@ -883,9 +934,14 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
       else {
         const anterior = t.pecas[i - 1].peca;
         const tituloESub = anterior.tipo === "dado" && anterior.campo === "titulo" && p.peca.tipo === "dado" && p.peca.campo === "subtitulo";
-        conteudo += tituloESub ? `: ${p.codigo}` : ` \\\n${p.codigo}`;
+        const a = t.pecas[i - 1];
+        // Título e subtítulo com o mesmo destaque (a APA): o destaque vale para os dois, com os dois-pontos.
+        if (tituloESub && i === 1 && a.bruto !== undefined && p.bruto !== undefined && mesmoDestaque(a.destaque, p.destaque)) {
+          conteudo = aplicarDestaque(a.destaque!, `${a.bruto}: ${p.bruto}`);
+        } else conteudo += tituloESub ? `: ${p.codigo}` : ` \\\n${p.codigo}`;
       }
     }
+    if (primeira.bloco) return conteudo;
     if (primeira.logo) {
       if (primeira.posicao === "do meio para a direita") return `pad(left: 50%, ${conteudo})`;
       return `align(${ALINHAMENTO_DA_PECA[primeira.posicao]}, ${conteudo})`;
@@ -904,7 +960,16 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
   };
   // Um grupo: os trechos uma embaixo do outro, com o espaço antes de cada um.
   const codigoDoGrupo = (pecas: PecaNaFolha[]): string => {
-    const visiveis = pecas.filter((p) => p.codigo);
+    // A peça escondida (versão sem identificação) deixa o espaço antes dela para a de baixo.
+    const visiveis: PecaNaFolha[] = [];
+    let guardado = 0;
+    for (const p of pecas) {
+      if (!p.codigo) guardado = Math.max(guardado, p.espacoAntes);
+      else {
+        visiveis.push(guardado > p.espacoAntes ? { ...p, espacoAntes: guardado } : p);
+        guardado = 0;
+      }
+    }
     if (!visiveis.length) return "[]";
     const trechos: Trecho[] = [];
     for (const p of visiveis) {
@@ -915,7 +980,9 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
     const itens: string[] = [];
     for (const [i, t] of trechos.entries()) {
       const antes = t.pecas[0].espacoAntes;
-      if (antes > 0) itens.push(`v(${numero(antes)} * ${m.passo})`);
+      // Na página de título, a linha em branco entre duas peças é uma linha inteira do texto,
+      // somada ao espaço entre as linhas (como a página saía até a etapa 3g).
+      if (antes > 0) itens.push(i > 0 && folha === "paginaDeTitulo" ? `v(${numero(antes)} * ${m.passo} + ${m.entre})` : `v(${numero(antes)} * ${m.passo})`);
       else if (i > 0) itens.push(`v(${m.entre})`);
       itens.push(codigoDoTrecho(t));
     }
@@ -949,9 +1016,38 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
 
 const ALINHAMENTO_DA_PECA: Record<string, string> = { "à esquerda": "left", centralizada: "center", "à direita": "right" };
 
+/**
+ * A ficha catalográfica (NBR 14724; etapa 3h): uma página reservada logo
+ * depois da folha de rosto. A ficha é da biblioteca: com o arquivo dela, a
+ * ficha sai na posição do modelo (no pé da página), na largura do modelo
+ * (12,5 cm); uma ficha que já vem numa página A4 inteira ocupa a página toda.
+ * Sem o arquivo, a página fica em branco. Com "contada: não", a página não
+ * entra na contagem (como a capa).
+ */
+function fichaParaTypst(ficha: FichaCatalografica, r: Leitor, m: Medidas, e: Escrita): string {
+  const el = "abertura.fichaCatalografica";
+  const naoConta = !r.sim(el, "contada") ? "\n#counter(page).update(n => n - 1)" : "";
+  const achada = ficha.imagem ? e.imagem(ficha.imagem) : undefined;
+  let corpo = "";
+  if (achada && ehPaginaInteira(achada.imagem)) {
+    // A página inteira: da borda do papel, por cima das margens.
+    corpo = `place(top + left, dx: -${m.margens.esquerda}, dy: -${m.margens.superior}, image(${texto(achada.caminho)}, width: 21cm, height: 29.7cm, fit: "contain"))`;
+  } else if (achada) {
+    const lugar = { "no pé da página": "bottom", "no meio da página": "horizon", "no alto da página": "top" }[r.texto(el, "posição na página")] ?? "bottom";
+    corpo = `align(${lugar} + center, image(${texto(achada.caminho)}, width: ${r.medida(el, "largura")}))`;
+  } else if (ficha.imagem) {
+    corpo = `align(bottom + center, rect(width: ${r.medida(el, "largura")}, height: 7.5cm, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Ficha não encontrada no arquivo])))`;
+  }
+  return `#block(width: 100%, height: 100%, {\n  ${corpo || "[]"}\n})${naoConta}\n#pagebreak()\n`;
+}
+
+/** Uma imagem com a proporção de uma página A4 em pé (a ficha que a biblioteca manda já montada na página). */
+function ehPaginaInteira(i: Imagem): boolean {
+  if (!i.largura || !i.altura) return false;
+  return Math.abs(i.altura / i.largura - 29.7 / 21) < 0.02;
+}
+
 function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: Leitor, m: Medidas, e: Escrita): string[] {
-  const d = doc.dados;
-  const cego = doc.abertura.semIdentificacao;
   const justificado = r.texto("texto", "alinhamento") === "justificado";
   const partes: string[] = [];
   const contarACapa = r.texto("pagina.numero", "contar desde") === "capa";
@@ -959,7 +1055,6 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
     ps.filter((p) => p.some((t) => t.texto.trim())).map((p) => trechosParaTypst(p, e)).join("\n\n");
   // Uma folha inteira, sem recuo de parágrafo; o pagebreak fecha a folha.
   const folha = (corpo: string) => `#block(width: 100%, height: 100%, {\n  set par(first-line-indent: 0pt, justify: false)\n  ${corpo}\n})\n#pagebreak()\n`;
-  const campos = (elemento: string, propriedade = "campos") => r.lista(elemento, propriedade).map((c) => c.replace(" (opcional)", ""));
 
   // Onde começa a parte de cada elemento, para tirar a página nova do fim dela quando o seguinte não a quer.
   const inicioDe: number[] = [];
@@ -973,29 +1068,13 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         if (el.tipo === "capa" && !contarACapa) partes.push(`#counter(page).update(1)`);
         break;
       }
-      case "paginaDeTitulo": {
-        const profissional = d.tipo === "artigo" && r.texto("abertura.paginaDeTitulo", "modo quando o trabalho é artigo") === "profissional";
-        const c = campos("abertura.paginaDeTitulo", profissional ? "campos no modo profissional" : "campos no modo estudante");
-        const quer = (x: string) => c.length === 0 || c.includes(x);
-        // Na APA, o subtítulo é parte do título: o destaque vale para os dois.
-        const titulo = d.titulo.trim() ? comDestaque(r, "abertura.paginaDeTitulo", "destaque do título", tituloParaTypst(doc, (x) => x)) : "";
-        const filiacao = [d.curso?.trim(), d.instituicao?.trim()].filter(Boolean).map((x) => escaparTexto(x!)).join(", ");
-        const linhasAbaixo = [
-          quer("autor") || quer("autores") ? escaparTexto(juntarNomes(cego ? [] : d.autores)) : undefined,
-          quer("departamento e universidade") || quer("afiliação") ? filiacao : undefined,
-          quer("código e nome da disciplina") && d.disciplina?.trim() ? escaparTexto(d.disciplina.trim()) : undefined,
-          quer("professor") && !cego && d.orientador?.trim() ? escaparTexto(d.orientador.trim()) : undefined,
-          quer("data de entrega") && d.dataDeEntrega ? escaparTexto(dataPorExtenso(d.dataDeEntrega)) : undefined,
-        ];
-        const antes = r.numero("abertura.paginaDeTitulo", "linhas antes do título");
-        const depois = r.numero("abertura.paginaDeTitulo", "linhas depois do título");
-        const k = r.numero("abertura.paginaDeTitulo", "entrelinha");
-        const entre = entreLinhas(k);
-        partes.push(
-          `#{\n  set par(first-line-indent: 0pt, justify: false, leading: ${entre}, spacing: ${entre})\n  set align(center)\n  v(${numero(antes)} * ${m.passo})\n  [${titulo}]\n  v(${numero(depois)} * ${m.passo})\n  [${emLinhas(linhasAbaixo)}]\n}\n#pagebreak()\n`,
-        );
+      case "paginaDeTitulo":
+        // Etapa 3h: em faixas, como a capa (a forma das peças vem de Abertura › Página de título › Peças).
+        partes.push(folha(folhaEmFaixasParaTypst("paginaDeTitulo", el.faixas, doc, m, e)));
         break;
-      }
+      case "fichaCatalografica":
+        partes.push(fichaParaTypst(el.bloco, r, m, e));
+        break;
       case "dedicatoria":
       case "epigrafe": {
         // NBR 14724: no pé da página, do meio para a direita, sem título.

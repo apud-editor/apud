@@ -97,6 +97,19 @@
 // são completadas ao abrir com as do modelo da mesma norma que vem no Apud
 // (modelos/arquivo.ts, copiaDaVersao11).
 //
+// Versão 13 (etapa 3h): a página.
+//   "dados": { ..., "tituloCurto": "ESCUTA NO CAPS", "notaDoAutor": { "orcid": "…",
+//              "vinculo": "…", "declaracoes": "…", "contato": "…" } }
+//   { "tipo": "fichaCatalografica", "imagem": "…" }   (na abertura, depois da folha de rosto)
+//   { "tipo": "paginaDeTitulo", "faixas": { "topo": [...], "meio": [], "pe": [...] } }
+// e as peças "afiliacao", "dataDeEntrega" e "notaDoAutor". A imagem pode ser
+// um PDF (só a ficha da biblioteca). A versão subiu para que um Apud que só
+// conhece a 12 recuse o arquivo em vez de apagar a ficha ao salvar. Um
+// arquivo da versão 12 (ou anterior) abre como está; a cópia do modelo dele
+// tem o destaque e as linhas antes e depois do título na Página de título, e
+// eles vão para as peças da página de título (modelos/arquivo.ts,
+// copiaDaVersao12), com o mesmo PDF de antes.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -111,6 +124,9 @@ import {
   ORDEM_DA_ABERTURA,
   CAMPOS_DAS_PECAS,
   FAIXAS,
+  PARTES_DA_NOTA_DO_AUTOR,
+  type FolhaEmFaixas,
+  type NotaDoAutor,
   temTextoNaAbertura,
   type CampoDaPeca,
   type FaixasDaFolha,
@@ -137,14 +153,23 @@ import {
   type TrechoDeTexto,
 } from "../documento/modelo";
 import { lerGradeDoArquivo } from "../documento/tabela";
-import { ajustesDaVersao8, completarCopia, copiaDaVersao8, modeloDoArquivo, modeloParaArquivo, referenciaDaCopia } from "../modelos/arquivo";
+import {
+  ajustesDaVersao8,
+  ajustesDaVersao12,
+  completarCopia,
+  copiaDaVersao8,
+  copiaDaVersao12,
+  modeloDoArquivo,
+  modeloParaArquivo,
+  referenciaDaCopia,
+} from "../modelos/arquivo";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { conferirExcecoes, ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { ELEMENTO_DA_ABERTURA } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 12;
+export const VERSAO_DO_ARQUIVO = 13;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -206,15 +231,19 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
     return { ok: false, erro: "este trabalho foi feito na versão de testes do Apud e não abre nesta versão" };
   }
   if (typeof dados.nome !== "string") return { ok: false, erro: "falta o nome do trabalho" };
-  // Até a versão 8, a cópia do modelo tinha a capa e a folha de rosto antes das peças (etapa 3c): é convertida ao abrir.
+  // Até a versão 8, a cópia do modelo tinha a capa e a folha de rosto antes das peças (etapa 3c);
+  // até a 12, a página de título antes das peças (etapa 3h): é convertida ao abrir.
   const antigo = dados.versao < 9;
-  const lido = dados.modelo === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo);
+  const anteriorA3h = dados.versao < 13;
+  const convertida = dados.modelo === undefined ? undefined : anteriorA3h ? copiaDaVersao12(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo) : dados.modelo;
+  const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
-  // Até a versão 11, a cópia do modelo não tem as propriedades da etapa 3g: é completada ao abrir.
-  const modelo = dados.versao < 12 ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
+  // Até a versão 12, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11) e da 3h: é completada ao abrir.
+  const modelo = anteriorA3h ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
-  const ajustes = antigo ? Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, ajustesDaVersao8(regras)])) : lidos;
+  const converter = (regras: Record<string, string>) => (anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras);
+  const ajustes = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, converter(regras)]));
   const documento = conferirDocumento(dados.documento);
   if (typeof documento === "string") return { ok: false, erro: documento };
   return {
@@ -514,7 +543,12 @@ function conferirSoTexto(v: unknown): TrechoDeTexto[] | null {
 // ---------------------------------------------------------------------------
 // Dados do trabalho, abertura e imagens (versão 4)
 
-const CAMPOS_DOS_DADOS = ["subtitulo", "curso", "instituicao", "orientador", "cidade", "disciplina", "natureza"] as const;
+const CAMPOS_DOS_DADOS = ["subtitulo", "curso", "instituicao", "orientador", "cidade", "disciplina", "natureza", "tituloCurto"] as const;
+
+/** A nota do autor (versão 13): só as quatro partes, cada uma um texto. */
+function conferirNotaDoAutor(v: unknown): v is NotaDoAutor {
+  return objeto(v) && Object.keys(v).every((k) => (PARTES_DA_NOTA_DO_AUTOR as readonly string[]).includes(k)) && PARTES_DA_NOTA_DO_AUTOR.every((p) => opcional(v[p], texto));
+}
 
 /** Os dados do trabalho. Campos que este Apud não conhece são mantidos. */
 function conferirDados(v: unknown): DadosDoTrabalho | null {
@@ -525,6 +559,7 @@ function conferirDados(v: unknown): DadosDoTrabalho | null {
   if (!CAMPOS_DOS_DADOS.every((c) => opcional(v[c], texto))) return null;
   if (v.ano !== undefined && !(typeof v.ano === "number" && Number.isInteger(v.ano))) return null;
   if (!opcional(v.dataDeEntrega, conferirData)) return null;
+  if (!opcional(v.notaDoAutor, conferirNotaDoAutor)) return null;
   return structuredClone(v) as unknown as DadosDoTrabalho;
 }
 
@@ -552,12 +587,16 @@ function conferirResumo(v: unknown): Resumo | null {
 function conferirConteudoDaAbertura(v: Record<string, unknown>): BlocoDaAbertura | null {
   switch (v.tipo) {
     case "capa":
-    case "folhaDeRosto": {
+    case "folhaDeRosto":
+    case "paginaDeTitulo": {
       if (v.faixas === undefined) return { tipo: v.tipo };
-      const faixas = conferirFaixas(v.faixas);
+      const faixas = conferirFaixas(v.faixas, v.tipo);
       return typeof faixas === "string" ? null : { tipo: v.tipo, faixas };
     }
-    case "paginaDeTitulo":
+    case "fichaCatalografica":
+      // A ficha com imagem que não está no arquivo não estraga o trabalho (como a logo).
+      if (!opcional(v.imagem, texto) || v.imagem === "") return null;
+      return { tipo: "fichaCatalografica", ...(v.imagem !== undefined ? { imagem: v.imagem as string } : {}) };
     case "listaDeIlustracoes":
     case "listaDeTabelas":
     case "sumario":
@@ -594,8 +633,11 @@ function conferirConteudoDaPeca(v: Record<string, unknown>): PecaDaFolha | null 
   }
 }
 
-/** As faixas Topo, Meio e Pé de uma capa ou folha de rosto (versão 9). Um texto com o motivo, se estiverem estragadas. */
-function conferirFaixas(v: unknown): FaixasDaFolha | string {
+/**
+ * As faixas Topo, Meio e Pé de uma capa ou folha de rosto (versão 9) ou da
+ * página de título (versão 13). Um texto com o motivo, se estiverem estragadas.
+ */
+function conferirFaixas(v: unknown, folha: FolhaEmFaixas): FaixasDaFolha | string {
   if (!objeto(v) || !FAIXAS.every((f) => Array.isArray(v[f]))) return "as faixas estão estragadas";
   const saida: FaixasDaFolha = { topo: [], meio: [], pe: [] };
   for (const f of FAIXAS) {
@@ -604,7 +646,7 @@ function conferirFaixas(v: unknown): FaixasDaFolha | string {
       const peca = conferirConteudoDaPeca(p);
       if (!peca) return "uma peça está estragada";
       if (p.excecoes !== undefined) {
-        const c = conferirExcecoes(elementoDaPeca(peca), p.excecoes);
+        const c = conferirExcecoes(elementoDaPeca(peca, folha), p.excecoes);
         if (!c.ok) return c.erro;
         if (c.excecoes) peca.excecoes = c.excecoes;
       }
@@ -620,8 +662,8 @@ function conferirFaixas(v: unknown): FaixasDaFolha | string {
  */
 function conferirBlocoDaAbertura(v: unknown): BlocoDaAbertura | string | null {
   if (!objeto(v)) return null;
-  if ((v.tipo === "capa" || v.tipo === "folhaDeRosto") && v.faixas !== undefined) {
-    const faixas = conferirFaixas(v.faixas);
+  if ((v.tipo === "capa" || v.tipo === "folhaDeRosto" || v.tipo === "paginaDeTitulo") && v.faixas !== undefined) {
+    const faixas = conferirFaixas(v.faixas, v.tipo);
     if (typeof faixas === "string") return faixas;
   }
   const bloco = conferirConteudoDaAbertura(v);
@@ -646,6 +688,7 @@ function repetido(blocos: BlocoDaAbertura[], umPorIdioma: boolean): BlocoDaAbert
 const NOME_NA_ABERTURA: Record<BlocoDaAbertura["tipo"], string> = {
   capa: "capa",
   folhaDeRosto: "folha de rosto",
+  fichaCatalografica: "ficha catalográfica",
   paginaDeTitulo: "página de título",
   listaDeIlustracoes: "lista de ilustrações",
   listaDeTabelas: "lista de tabelas",
@@ -676,7 +719,7 @@ function conferirAbertura(v: unknown): Abertura | string {
   const guardados: TextoGuardavel[] = [];
   for (const [i, g] of v.guardados.entries()) {
     const bloco = conferirBlocoDaAbertura(g);
-    if (!bloco || typeof bloco === "string" || bloco.tipo === "capa" || bloco.tipo === "folhaDeRosto" || bloco.tipo === "paginaDeTitulo" || bloco.tipo === "sumario") {
+    if (!bloco || typeof bloco === "string" || !(bloco.tipo === "dedicatoria" || bloco.tipo === "agradecimentos" || bloco.tipo === "epigrafe" || bloco.tipo === "resumo")) {
       return `o texto guardado ${i + 1} da abertura está estragado`;
     }
     guardados.push(bloco as TextoGuardavel);

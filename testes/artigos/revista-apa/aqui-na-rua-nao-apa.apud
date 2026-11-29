@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 12,
+  "versao": 13,
   "nome": "Aqui na rua, não (Revista Psicologia Política, APA)",
   "modelo": {
     "id": "apa",
     "nome": "APA",
     "versao": "7",
-    "revisao": 10,
+    "revisao": 11,
     "dataDaRevisao": "29/11/2026",
-    "notaDaRevisao": "Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+    "notaDaRevisao": "A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 4
+      "revisao": 5
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 4,
+        "revisao": 5,
         "dataDaRevisao": "29/11/2026",
-        "notaDaRevisao": "Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "notaDaRevisao": "Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "apa",
         "nome": "APA",
         "versao": "7",
-        "revisao": 10,
+        "revisao": 11,
         "dataDaRevisao": "29/11/2026",
-        "notaDaRevisao": "Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+        "notaDaRevisao": "A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 4
+          "revisao": 5
         }
       }
     ],
@@ -118,6 +118,30 @@
         "papel": {
           "valor": "A4",
           "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        }
+      },
+      "pagina.cabecalho": {
+        "título curto": {
+          "valor": "só no modo profissional",
+          "origem": "APA 7 (Publication Manual, 2.18)",
+          "situacao": {
+            "escolha": [
+              "só no modo profissional",
+              "sempre"
+            ]
+          },
+          "de": "APA",
+          "nota": "APA 7, 2.18: no modo profissional, o título curto (até 50 letras e espaços)\nem maiúsculas, à esquerda, e o número da página à direita, em todas as páginas."
+        },
+        "posição": {
+          "valor": "à esquerda",
+          "origem": "APA 7 (Publication Manual, 2.18)",
+          "de": "APA"
+        },
+        "destaque": {
+          "valor": "maiúsculas",
+          "origem": "APA 7 (Publication Manual, 2.18)",
           "de": "APA"
         }
       },
@@ -598,6 +622,18 @@
           "nota": "Na capa, o autor fica longe da instituição e do título, dividindo o espaço."
         }
       },
+      "abertura.pecas.notaDoAutor": {
+        "rótulo": {
+          "valor": "Nota do autor",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
       "abertura.pecas.titulo": {
         "destaque": {
           "valor": "negrito",
@@ -630,6 +666,29 @@
           "de": "Em branco"
         }
       },
+      "abertura.fichaCatalografica": {
+        "existe": {
+          "valor": "não",
+          "origem": "Em branco (decisão 13 da versão 2)",
+          "de": "Em branco"
+        },
+        "contada": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "A página da ficha não conta, como a capa. A ficha da biblioteca (imagem ou\nPDF) sai no pé da página, com 12,5 cm de largura; uma ficha que já vem na\npágina inteira (A4) ocupa a página toda."
+        },
+        "posição na página": {
+          "valor": "no pé da página",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "largura": {
+          "valor": "12,5 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
       "abertura.paginaDeTitulo": {
         "existe": {
           "valor": "sim",
@@ -650,23 +709,13 @@
         "campos no modo profissional": {
           "valor": "título, autores, afiliação, nota do autor, título curto",
           "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "destaque do título": {
-          "valor": "negrito",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "linhas antes do título": {
-          "valor": "3 linhas",
-          "origem": "APA 7 (site da APA)",
           "de": "APA",
-          "nota": "A APA aceita 3 ou 4 linhas abaixo do topo."
+          "nota": "Modo profissional: a nota do autor vai para o Pé (a metade de baixo da\npágina); o título curto, para o cabeçalho."
         },
-        "linhas depois do título": {
-          "valor": "1 linha",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
+        "posição do meio": {
+          "valor": "no meio",
+          "origem": "Em branco",
+          "de": "Em branco"
         },
         "modo": {
           "valor": "estudante",
@@ -698,6 +747,73 @@
         "página de título (estudante), data": {
           "valor": "por extenso",
           "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas": {
+        "posição": {
+          "valor": "centralizada",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "A forma das peças da página de título. A letra, o tamanho e o espaço entre\nas linhas vêm da Página de título."
+        },
+        "afastar": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço antes": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.logo": {
+        "largura": {
+          "valor": "3 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.titulo": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "espaço antes": {
+          "valor": "3 linhas",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA",
+          "nota": "A APA aceita 3 ou 4 linhas abaixo do topo."
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.subtitulo": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA",
+          "nota": "Na APA, o subtítulo é parte do título: tem o mesmo destaque."
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.autor": {
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA",
+          "nota": "Uma linha em branco entre o título e os nomes."
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.notaDoAutor": {
+        "rótulo": {
+          "valor": "Nota do autor",
+          "origem": "APA 7 (Publication Manual, 2.7)",
+          "de": "APA",
+          "nota": "APA 7, 2.7: “Author Note”, em negrito e centralizado, e os parágrafos com\nrecuo, alinhados à esquerda."
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "APA 7 (Publication Manual, 2.7)",
           "de": "APA"
         }
       },
@@ -1419,7 +1535,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 12,
+    "versao": 13,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

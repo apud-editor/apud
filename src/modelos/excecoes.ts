@@ -39,6 +39,8 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   // Etapa 3c: cada peça da capa e da folha de rosto, "só esta peça".
   "abertura.pecas": ["posição", "afastar", "espaço antes", "destaque", "tamanho"],
   "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
+  // A nota do autor (etapa 3h): o rótulo e os parágrafos têm a forma deles; muda o lugar e o tamanho.
+  "abertura.pecas.notaDoAutor": ["posição", "afastar", "espaço antes", "tamanho"],
   // Etapa 3d: o que a régua do Word deixa fazer à mão numa lista, numa figura,
   // numa tabela ou numa nota só. (As bordas linha a linha da tabela são da 3f.)
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
@@ -88,11 +90,13 @@ export function elementoDoBloco(b: Bloco): string | undefined {
 
 /** As propriedades que o elemento aceita como exceção, com o nome escrito como na árvore. */
 export function propriedadesComExcecao(elemento: string): readonly string[] {
-  const grupo = elemento.startsWith("titulos.nivel")
+  // As peças da página de título (etapa 3h) aceitam o mesmo que as da capa.
+  const peca = elemento.startsWith("abertura.paginaDeTitulo.pecas.") ? elemento.replace("abertura.paginaDeTitulo.pecas.", "abertura.pecas.") : elemento;
+  const grupo = peca.startsWith("titulos.nivel")
     ? "titulos"
-    : elemento.startsWith("abertura.pecas.") && elemento !== "abertura.pecas.logo"
+    : peca.startsWith("abertura.pecas.") && peca !== "abertura.pecas.logo" && peca !== "abertura.pecas.notaDoAutor"
       ? "abertura.pecas"
-      : elemento;
+      : peca;
   return PROPRIEDADES_COM_EXCECAO[grupo] ?? [];
 }
 

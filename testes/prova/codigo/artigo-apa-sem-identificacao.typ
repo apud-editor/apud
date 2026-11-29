@@ -2,7 +2,7 @@
 #set page(
   paper: "a4",
   margin: (left: 2.54cm, top: 2.54cm, right: 2.54cm, bottom: 2.54cm),
-  foreground: context place(top + right, dx: -2.54cm, dy: 1.5cm, text(size: 11pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))),
+  foreground: context { place(top + right, dx: -2.54cm, dy: 1.5cm, text(size: 11pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))); place(top + left, dx: 2.54cm, dy: 1.5cm, text(size: 11pt, top-edge: "cap-height", bottom-edge: "baseline")[#upper[O acolhimento em saúde mental]]) },
 )
 #set text(font: ("Arial", "Liberation Sans"), size: 11pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
 #set par(justify: false, leading: 1.15em, spacing: 1.15em, first-line-indent: (amount: 1.27cm, all: true))
@@ -41,14 +41,10 @@
   corpo
 })))
 
-#{
-  set par(first-line-indent: 0pt, justify: false, leading: 1.15em, spacing: 1.15em)
-  set align(center)
-  v(3 * 2.3em)
-  [#strong[O acolhimento em saúde mental: relato de uma experiência de estágio]]
-  v(1 * 2.3em)
-  [Psicologia, Universidade do Vale do Itajaí]
-}
+#block(width: 100%, height: 100%, {
+  set par(first-line-indent: 0pt, justify: false)
+  grid(columns: (100%,), rows: (auto, 1fr, 1fr, auto), stack(v(3 * 2.3em), align(center)[#strong[O acolhimento em saúde mental: relato de uma experiência de estágio]], v(1 * 2.3em + 1.15em), align(center)[Psicologia\, Universidade do Vale do Itajaí]), [], [], [])
+})
 #pagebreak()
 
 #align(center, heading(level: 1, numbering: none, outlined: false)[Resumo])

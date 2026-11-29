@@ -28,11 +28,11 @@
 # ==============================================================================
 
 modelo: APA
-herda de: Em branco, revisão 4
+herda de: Em branco, revisão 5
 versão: 7
-revisão: 10
+revisão: 11
 data da revisão: 29/11/2026
-nota da revisão: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.
+nota da revisão: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.
 
 == Texto ==
 fonte e tamanho: Times New Roman 12 pt  | APA 7 (Student Paper Setup Guide) | escolha: Times New Roman 12 pt, Arial 11 pt, Calibri 11 pt, Georgia 11 pt, Aptos 12 pt
@@ -45,6 +45,13 @@ recuo da primeira linha: 1,27 cm        | APA 7 (Student Paper Setup Guide)
 == Página ==
 papel: A4                               | APA 7 (site da APA)
 margens: 2,54 cm                        | APA 7 (site da APA)
+
+== Página › Cabeçalho ==
+# APA 7, 2.18: no modo profissional, o título curto (até 50 letras e espaços)
+# em maiúsculas, à esquerda, e o número da página à direita, em todas as páginas.
+título curto: só no modo profissional   | APA 7 (Publication Manual, 2.18) | escolha: só no modo profissional, sempre
+destaque: maiúsculas                    | APA 7 (Publication Manual, 2.18)
+posição: à esquerda                     | APA 7 (Publication Manual, 2.18)
 
 == Página › Número da página ==
 posição: canto superior direito         | APA 7 (Student Paper Setup Guide)
@@ -174,12 +181,29 @@ campos no modo estudante: título, autor, departamento e universidade, código e
 existe: sim                             | APA 7 (site da APA; checklist da APA)
 página de título (estudante), alinhamento: centralizado | APA 7 (site da APA)
 entrelinha: duplo                       | APA 7 (site da APA)
-destaque do título: negrito             | APA 7 (site da APA)
-# A APA aceita 3 ou 4 linhas abaixo do topo.
-linhas antes do título: 3 linhas        | APA 7 (site da APA)
-linhas depois do título: 1 linha        | APA 7 (site da APA)
 página de título (estudante), data: por extenso | APA 7 (site da APA)
+# Modo profissional: a nota do autor vai para o Pé (a metade de baixo da
+# página); o título curto, para o cabeçalho.
 campos no modo profissional: título, autores, afiliação, nota do autor, título curto | APA 7 (site da APA)
+
+== Abertura › Página de título › Peças › Título ==
+destaque: negrito                       | APA 7 (site da APA)
+# A APA aceita 3 ou 4 linhas abaixo do topo.
+espaço antes: 3 linhas                  | APA 7 (site da APA)
+
+== Abertura › Página de título › Peças › Subtítulo ==
+# Na APA, o subtítulo é parte do título: tem o mesmo destaque.
+destaque: negrito                       | APA 7 (site da APA)
+
+== Abertura › Página de título › Peças › Autor ==
+# Uma linha em branco entre o título e os nomes.
+espaço antes: 1 linha                   | APA 7 (site da APA)
+
+== Abertura › Página de título › Peças › Nota do autor ==
+# APA 7, 2.7: “Author Note”, em negrito e centralizado, e os parágrafos com
+# recuo, alinhados à esquerda.
+rótulo: Nota do autor                   | APA 7 (Publication Manual, 2.7)
+destaque do rótulo: negrito             | APA 7 (Publication Manual, 2.7)
 
 == Abertura › Resumo ==
 resumo, no modo estudante: só se o professor pedir | APA 7 (Abstract and Keywords Guide) | escolha: só se o professor pedir, sempre

@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 12,
+  "versao": 13,
   "nome": "Aqui na rua, não (UNIVALI, ABNT)",
   "modelo": {
     "id": "abnt",
     "nome": "ABNT",
     "versao": "2025",
-    "revisao": 13,
+    "revisao": 14,
     "dataDaRevisao": "29/11/2026",
-    "notaDaRevisao": "Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+    "notaDaRevisao": "A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 4
+      "revisao": 5
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 4,
+        "revisao": 5,
         "dataDaRevisao": "29/11/2026",
-        "notaDaRevisao": "Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "notaDaRevisao": "Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "abnt",
         "nome": "ABNT",
         "versao": "2025",
-        "revisao": 13,
+        "revisao": 14,
         "dataDaRevisao": "29/11/2026",
-        "notaDaRevisao": "Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+        "notaDaRevisao": "A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 4
+          "revisao": 5
         }
       }
     ],
@@ -168,6 +168,19 @@
             ]
           },
           "de": "ABNT"
+        }
+      },
+      "pagina.cabecalho": {
+        "título curto": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O título curto no alto da página, do lado oposto ao número (APA profissional)."
+        },
+        "posição": {
+          "valor": "à esquerda",
+          "origem": "Em branco",
+          "de": "Em branco"
         }
       },
       "pagina.numero": {
@@ -777,6 +790,18 @@
           "nota": "Na capa, o autor fica longe da instituição e do título, dividindo o espaço."
         }
       },
+      "abertura.pecas.notaDoAutor": {
+        "rótulo": {
+          "valor": "Nota do autor",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
       "abertura.pecas.titulo": {
         "destaque": {
           "valor": "negrito",
@@ -828,6 +853,53 @@
           "nota": "A orientação sai junto da natureza, com o mesmo espaço simples."
         }
       },
+      "abertura.fichaCatalografica": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT",
+          "nota": "Desde a etapa 3h, a ficha é um bloco da Abertura, que a pessoa põe com\n“Adicionar à abertura” (costuma ser pedida em teses e dissertações; não\nentra sozinha). A ficha é feita pela biblioteca: o Apud reserva a página e,\nse a pessoa tiver a ficha (imagem ou PDF), põe a ficha no pé da página."
+        },
+        "contada": {
+          "valor": "não",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "posição na página": {
+          "valor": "no pé da página",
+          "origem": "NBR 14724:2024, que não fixa a posição (Unesp)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "largura": {
+          "valor": "12,5 cm",
+          "origem": "AACR2, que a NBR 14724 manda seguir",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "O tamanho da ficha do Código de Catalogação Anglo-Americano."
+        },
+        "ficha catalográfica, contada": {
+          "valor": "não",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "ficha catalográfica, posição no pdf": {
+          "valor": "logo após a folha de rosto",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "ficha catalográfica": {
+          "valor": "só em teses e dissertações",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "ficha catalográfica, conteúdo": {
+          "valor": "página reservada para a biblioteca",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        }
+      },
       "abertura.paginaDeTitulo": {
         "existe": {
           "valor": "não",
@@ -842,25 +914,81 @@
         "campos no modo estudante": {
           "valor": "título, autor, departamento e universidade, código e nome da disciplina, professor, data de entrega",
           "origem": "Em branco",
-          "de": "Em branco"
+          "de": "Em branco",
+          "nota": "As peças de cada modo, até a pessoa arrumar a página: a nota do autor vai\npara o Pé, o resto para o Topo. O título curto vai no cabeçalho."
         },
         "campos no modo profissional": {
           "valor": "título, autores, afiliação, nota do autor, título curto",
           "origem": "Em branco",
           "de": "Em branco"
         },
-        "destaque do título": {
-          "valor": "negrito",
+        "posição do meio": {
+          "valor": "no meio",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas": {
+        "posição": {
+          "valor": "centralizada",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "A forma das peças da página de título. A letra, o tamanho e o espaço entre\nas linhas vêm da Página de título."
+        },
+        "afastar": {
+          "valor": "não",
           "origem": "Em branco",
           "de": "Em branco"
         },
-        "linhas antes do título": {
+        "espaço antes": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.logo": {
+        "largura": {
+          "valor": "3 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.titulo": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O título fica algumas linhas abaixo do topo, em negrito, com o subtítulo."
+        },
+        "espaço antes": {
           "valor": "3 linhas",
           "origem": "Em branco",
           "de": "Em branco"
-        },
-        "linhas depois do título": {
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.subtitulo": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.autor": {
+        "espaço antes": {
           "valor": "1 linha",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Uma linha em branco entre o título e o resto."
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.notaDoAutor": {
+        "rótulo": {
+          "valor": "Nota do autor",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
           "origem": "Em branco",
           "de": "Em branco"
         }
@@ -1389,32 +1517,6 @@
           "de": "ABNT"
         }
       },
-      "abertura.fichaCatalografica": {
-        "ficha catalográfica, contada": {
-          "valor": "não",
-          "origem": "NBR 14724:2024 (Unesp)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "ficha catalográfica, posição no pdf": {
-          "valor": "logo após a folha de rosto",
-          "origem": "NBR 14724:2024 (Unesp)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "ficha catalográfica": {
-          "valor": "só em teses e dissertações",
-          "origem": "NBR 14724:2024 (Unesp)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "ficha catalográfica, conteúdo": {
-          "valor": "página reservada para a biblioteca",
-          "origem": "NBR 14724:2024 (Unesp)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        }
-      },
       "abertura.errata": {
         "errata": {
           "valor": "opcional",
@@ -1939,7 +2041,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 12,
+    "versao": 13,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

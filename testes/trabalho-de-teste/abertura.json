@@ -16,6 +16,12 @@
       "ano": 2026,
       "mes": 11,
       "dia": 30
+    },
+    "tituloCurto": "Acolhimento em saúde mental",
+    "notaDoAutor": {
+      "orcid": "Ana Beatriz Souza https://orcid.org/0000-0000-0000-0000 (fictício)",
+      "declaracoes": "Não há conflitos de interesse. Agradeço à equipe do CAPS pela acolhida.",
+      "contato": "Correspondência sobre este trabalho: Ana Beatriz Souza, Universidade do Vale do Itajaí, ana.souza@exemplo.com."
     }
   },
   "abertura": {
@@ -65,6 +71,10 @@
       },
       {
         "tipo": "folhaDeRosto"
+      },
+      {
+        "tipo": "fichaCatalografica",
+        "imagem": "ficha-catalografica.png"
       },
       {
         "tipo": "paginaDeTitulo"

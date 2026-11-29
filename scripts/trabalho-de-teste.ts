@@ -163,16 +163,20 @@ export function documentoDeTeste(): Documento {
     else if (sem.tipo === "lista") blocos.push({ ...sem, itens: sem.itens.map((i) => ({ ...i, trechos: i.trechos.flatMap(comMarcas) })) });
     else blocos.push(sem);
   }
-  // A logo da capa (3c-2b): no abertura.json vem o nome do arquivo da imagem, que vira o código dela.
+  // A logo da capa (3c-2b) e a ficha catalográfica (3h): no abertura.json vem o nome do arquivo da imagem, que vira o código dela.
   const imagens = [...documento.imagens];
+  const daPasta = (nome: string) => {
+    const imagem = imagemDoDisco(join(PASTA_DO_TRABALHO, nome), nome);
+    if (!imagens.some((i) => i.id === imagem.id)) imagens.push(imagem);
+    return imagem.id;
+  };
   for (const b of abertura.blocos) {
+    if (b.tipo === "fichaCatalografica" && b.imagem) b.imagem = daPasta(b.imagem);
     if (!("faixas" in b) || !b.faixas) continue;
     for (const f of FAIXAS)
       for (const p of b.faixas[f]) {
         if (p.tipo !== "logo") continue;
-        const imagem = imagemDoDisco(join(PASTA_DO_TRABALHO, p.imagem), p.imagem);
-        if (!imagens.some((i) => i.id === imagem.id)) imagens.push(imagem);
-        p.imagem = imagem.id;
+        p.imagem = daPasta(p.imagem);
       }
   }
   return { ...documento, dados, abertura, blocos, imagens };

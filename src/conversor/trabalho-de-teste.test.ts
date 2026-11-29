@@ -37,14 +37,20 @@ describe("trabalho de teste do Apud", () => {
     const alvos = textosDosBlocos(blocos).flatMap((ts) => ts.flatMap((t) => ("referenciaCruzada" in t ? [t.referenciaCruzada.alvo] : [])));
     expect(alvos).toEqual(["fluxo", "demandas", "mensal", "grafico", "semanas", "apagada"]);
     expect(blocos.flatMap((b) => (b.tipo === "figura" || b.tipo === "tabela" ? [b.id] : []))).toEqual(["fluxo", "demandas", "mensal", "semanas", "grafico", "perguntas"]);
-    // As três ilustrações e a logo da capa (3c-2b), guardada como as figuras.
-    expect(imagens).toHaveLength(4);
+    // As três ilustrações, a logo da capa (3c-2b) e a ficha catalográfica (3h), guardadas como as figuras.
+    expect(imagens).toHaveLength(5);
     const capa = abertura.blocos[0];
     const logo = capa.tipo === "capa" && "faixas" in capa ? capa.faixas?.topo[0] : undefined;
     expect(logo?.tipo === "logo" && imagens.some((i) => i.id === logo.imagem && i.nome === "logo-universidade.png")).toBe(true);
+    const ficha = abertura.blocos[2];
+    expect(ficha.tipo === "fichaCatalografica" && imagens.some((i) => i.id === ficha.imagem && i.nome === "ficha-catalografica.png")).toBe(true);
+    // Etapa 3h: o título curto e a nota do autor (saem na APA, como artigo).
+    expect(trabalho.documento.dados.tituloCurto).toBeTruthy();
+    expect(Object.keys(trabalho.documento.dados.notaDoAutor ?? {})).toEqual(["orcid", "declaracoes", "contato"]);
     expect(abertura.blocos.map((b) => b.tipo)).toEqual([
       "capa",
       "folhaDeRosto",
+      "fichaCatalografica",
       "paginaDeTitulo",
       "dedicatoria",
       "agradecimentos",

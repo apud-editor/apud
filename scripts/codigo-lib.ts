@@ -458,6 +458,60 @@ export const CASOS: CasoDeCodigo[] = [
     codigo: () => codigo(documentoDeTeste(), "apa.txt", {}, { titulo: "Trabalho de teste do Apud" }),
   },
   {
+    nome: "ficha-pagina-inteira-abnt",
+    descricao:
+      "documento de prova em ABNT com a ficha catalográfica (3h) logo depois da folha de rosto: a ficha da biblioteca já numa página A4 inteira, por cima das margens, e a página contada (“contada: sim”, ajustável)",
+    codigo: () => {
+      const doc = documentoDeProva().documento;
+      const ficha = { ...imagemDoDisco(join(PASTA_TESTES, "trabalho-de-teste", "ficha-catalografica.png"), "ficha-catalografica.png"), largura: 2100, altura: 2970 };
+      doc.imagens = [...doc.imagens, ficha];
+      doc.abertura = { ...doc.abertura, blocos: ordenarAbertura([...doc.abertura.blocos, { tipo: "fichaCatalografica", imagem: ficha.id }]) };
+      return codigo(doc, "abnt.txt", { "Abertura › Ficha catalográfica › contada": "sim" }, { titulo: "Documento de prova" });
+    },
+  },
+  {
+    nome: "apa-profissional",
+    descricao:
+      "documento de prova como artigo APA no modo profissional (3h): título curto no cabeçalho, em maiúsculas; página de título arrumada (logo no Topo com 2,5 cm, texto a mais no Meio, a afiliação à esquerda “só esta”) e a nota do autor no Pé, com as quatro partes",
+    codigo: () => {
+      const doc = documentoDeProva().documento;
+      const logo = imagemDoDisco(join(PASTA_TESTES, "trabalho-de-teste", "logo-universidade.png"), "logo-universidade.png");
+      doc.imagens = [...doc.imagens, logo];
+      doc.dados = {
+        ...doc.dados,
+        tipo: "artigo",
+        tituloCurto: "Acolhimento em saúde mental",
+        notaDoAutor: {
+          orcid: "Ana Souza https://orcid.org/0000-0000-0000-0001",
+          vinculo: "Ana Souza está agora no Departamento de Psicologia da Universidade Exemplo.",
+          declaracoes: "Não há conflitos de interesse a declarar.",
+          contato: "Correspondência sobre este artigo: Ana Souza, ana@exemplo.com.",
+        },
+      };
+      doc.abertura = {
+        ...doc.abertura,
+        blocos: [
+          {
+            tipo: "paginaDeTitulo",
+            faixas: {
+              topo: [
+                { tipo: "logo", imagem: logo.id, excecoes: { largura: "2,5 cm" } },
+                { tipo: "dado", campo: "titulo", excecoes: { "espaço antes": "2 linhas" } },
+                { tipo: "dado", campo: "subtitulo" },
+                { tipo: "dado", campo: "autores" },
+                { tipo: "dado", campo: "afiliacao", excecoes: { posição: "à esquerda" } },
+              ],
+              meio: [{ tipo: "texto", texto: "Artigo submetido à Revista de Teste" }],
+              pe: [{ tipo: "dado", campo: "notaDoAutor" }],
+            },
+          },
+          ...doc.abertura.blocos.filter((b) => b.tipo === "resumo"),
+        ],
+      };
+      return codigo(doc, "apa.txt", {}, { titulo: "Documento de prova" });
+    },
+  },
+  {
     nome: "exemplo-universidade",
     descricao: "documento de prova com o modelo de exemplo de uma universidade (herda da ABNT)",
     codigo: () => codigo(documentoDeProva().documento, "abnt-universidade-exemplo.txt", {}, { titulo: "Documento de prova" }),

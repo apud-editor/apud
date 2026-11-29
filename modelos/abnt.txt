@@ -30,11 +30,11 @@
 # ==============================================================================
 
 modelo: ABNT
-herda de: Em branco, revisão 4
+herda de: Em branco, revisão 5
 versão: 2025
-revisão: 13
+revisão: 14
 data da revisão: 29/11/2026
-nota da revisão: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
+nota da revisão: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
 
 == Texto ==
 tamanho: 12 pt                          | NBR 14724:2024 (UFV 2026)
@@ -311,10 +311,19 @@ ligação até a página: pontilhado        | NBR 6027:2012, que não fixa a lig
 lombada: opcional                       | NBR 14724:2024 (UFV 2026) | desligada
 
 == Abertura › Ficha catalográfica ==
-ficha catalográfica, contada: não       | NBR 14724:2024 (Unesp) | desligada
-ficha catalográfica, posição no pdf: logo após a folha de rosto | NBR 14724:2024 (Unesp) | desligada
-ficha catalográfica: só em teses e dissertações | NBR 14724:2024 (Unesp) | desligada
-ficha catalográfica, conteúdo: página reservada para a biblioteca | NBR 14724:2024 (Unesp) | desligada
+# Desde a etapa 3h, a ficha é um bloco da Abertura, que a pessoa põe com
+# “Adicionar à abertura” (costuma ser pedida em teses e dissertações; não
+# entra sozinha). A ficha é feita pela biblioteca: o Apud reserva a página e,
+# se a pessoa tiver a ficha (imagem ou PDF), põe a ficha no pé da página.
+existe: sim                             | NBR 14724:2024 (Unesp)
+contada: não                            | NBR 14724:2024 (Unesp) | ajustável
+posição na página: no pé da página      | NBR 14724:2024, que não fixa a posição (Unesp) | ajustável
+# O tamanho da ficha do Código de Catalogação Anglo-Americano.
+largura: 12,5 cm                        | AACR2, que a NBR 14724 manda seguir | ajustável
+ficha catalográfica, contada: não       | NBR 14724:2024 (Unesp)
+ficha catalográfica, posição no pdf: logo após a folha de rosto | NBR 14724:2024 (Unesp)
+ficha catalográfica: só em teses e dissertações | NBR 14724:2024 (Unesp)
+ficha catalográfica, conteúdo: página reservada para a biblioteca | NBR 14724:2024 (Unesp)
 
 == Abertura › Errata ==
 errata: opcional                        | NBR 14724:2024 (UFV 2026) | desligada

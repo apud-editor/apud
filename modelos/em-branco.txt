@@ -18,9 +18,9 @@
 # ==============================================================================
 
 modelo: Em branco
-revisão: 4
+revisão: 5
 data da revisão: 29/11/2026
-nota da revisão: Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
+nota da revisão: Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
 
 == Texto ==
 fonte: Times New Roman                   | Em branco
@@ -35,6 +35,11 @@ espaço depois: nenhuma                   | Em branco
 
 == Página ==
 margens: 2,5 cm                          | Em branco
+
+== Página › Cabeçalho ==
+# O título curto no alto da página, do lado oposto ao número (APA profissional).
+título curto: não                        | Em branco
+posição: à esquerda                      | Em branco
 
 == Página › Número da página ==
 posição: canto superior direito          | Em branco
@@ -147,6 +152,10 @@ largura: 3 cm                            | Em branco
 # Na capa, o autor fica longe da instituição e do título, dividindo o espaço.
 afastar: sim                             | valor do código da versão 1
 
+== Abertura › Peças › Nota do autor ==
+rótulo: Nota do autor                    | Em branco
+destaque do rótulo: negrito              | Em branco
+
 == Abertura › Peças › Título ==
 destaque: negrito                        | Em branco
 
@@ -159,14 +168,49 @@ espaço antes: 2 linhas                   | valor do código da versão 1
 posição: do meio para a direita          | valor do código da versão 1
 espaço antes: 1 linha                    | valor do código da versão 1
 
+== Abertura › Ficha catalográfica ==
+existe: não                              | Em branco (decisão 13 da versão 2)
+# A página da ficha não conta, como a capa. A ficha da biblioteca (imagem ou
+# PDF) sai no pé da página, com 12,5 cm de largura; uma ficha que já vem na
+# página inteira (A4) ocupa a página toda.
+contada: não                             | Em branco
+posição na página: no pé da página       | Em branco
+largura: 12,5 cm                         | Em branco
+
 == Abertura › Página de título ==
 existe: não                              | Em branco (decisão 13 da versão 2)
 modo quando o trabalho é artigo: estudante  | Em branco
+# As peças de cada modo, até a pessoa arrumar a página: a nota do autor vai
+# para o Pé, o resto para o Topo. O título curto vai no cabeçalho.
 campos no modo estudante: título, autor, departamento e universidade, código e nome da disciplina, professor, data de entrega  | Em branco
 campos no modo profissional: título, autores, afiliação, nota do autor, título curto  | Em branco
-destaque do título: negrito              | Em branco
-linhas antes do título: 3 linhas         | Em branco
-linhas depois do título: 1 linha         | Em branco
+posição do meio: no meio                 | Em branco
+
+== Abertura › Página de título › Peças ==
+# A forma das peças da página de título. A letra, o tamanho e o espaço entre
+# as linhas vêm da Página de título.
+posição: centralizada                    | Em branco
+afastar: não                             | Em branco
+espaço antes: nenhuma                    | Em branco
+
+== Abertura › Página de título › Peças › Logo ==
+largura: 3 cm                            | Em branco
+
+== Abertura › Página de título › Peças › Título ==
+# O título fica algumas linhas abaixo do topo, em negrito, com o subtítulo.
+destaque: negrito                        | Em branco
+espaço antes: 3 linhas                   | Em branco
+
+== Abertura › Página de título › Peças › Subtítulo ==
+destaque: negrito                        | Em branco
+
+== Abertura › Página de título › Peças › Autor ==
+# Uma linha em branco entre o título e o resto.
+espaço antes: 1 linha                    | Em branco
+
+== Abertura › Página de título › Peças › Nota do autor ==
+rótulo: Nota do autor                    | Em branco
+destaque do rótulo: negrito              | Em branco
 
 == Abertura › Dedicatória ==
 existe: não                              | Em branco
