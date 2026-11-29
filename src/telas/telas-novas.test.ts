@@ -136,7 +136,10 @@ describe("Abertura em blocos no editor", () => {
     // A peça vazia convida a preencher.
     expect(html).toContain("clique para preencher");
     expect(html).toContain("Montado pelo Apud com os títulos do texto");
-    expect(html).not.toContain("alca");
+    // Desde a 3c-2, cada peça da capa e da folha de rosto tem a alça e o ⚙; cada faixa, "+ Peça" e "+ Texto".
+    expect(html).toContain('aria-label="Arrastar a peça Instituição para outro lugar"');
+    expect(html).toContain('aria-label="Ajustes da peça Título"');
+    expect(html.match(/class="ab-faixa-acoes/g)).toHaveLength(6);
   });
 
   it("na APA, a capa que já estava no trabalho fica apagada e avisa que não sai no PDF", () => {
@@ -144,6 +147,13 @@ describe("Abertura em blocos no editor", () => {
     expect(html).toContain("A APA não tem a capa: fica guardada no trabalho, mas não sai no PDF.");
     expect(html).toContain("fora-da-norma");
     expect(html).toContain('data-etiqueta="Página de título"');
+  });
+
+  it("a página de título da APA continua numa faixa só, sem alça (as faixas dela são da parte 3h)", () => {
+    const html = areaDaAbertura(abertura({ blocos: [{ tipo: "paginaDeTitulo" }] }), "APA");
+    expect(html).toContain(">Topo<");
+    expect(html).not.toContain("ab-alca");
+    expect(html).not.toContain("ab-faixa-acoes");
   });
 
   it("cada resumo com o idioma na etiqueta, as palavras-chave e o título no idioma estrangeiro", () => {

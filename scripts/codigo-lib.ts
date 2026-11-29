@@ -69,6 +69,57 @@ function provaComo(mudar: (d: Documento) => Documento): Documento {
 }
 
 /**
+ * O documento de prova com a capa e a folha de rosto arrumadas como a tela da
+ * 3c-2 deixa: peças movidas, texto a mais, dado escrito só aqui, exceções de
+ * peça e escolhas do trabalho para todas as peças iguais.
+ */
+export function capaArrumada(): { documento: Documento; arquivo: string; ajustes: Record<string, string> } {
+  return {
+    documento:
+      provaComo((d) => ({
+        ...d,
+        abertura: {
+          ...d.abertura,
+          blocos: d.abertura.blocos.map((b) =>
+            b.tipo === "capa"
+              ? {
+                  ...b,
+                  faixas: {
+                    topo: [
+                      { tipo: "dado", campo: "instituicao", texto: "UNIVERSIDADE DO VALE DO ITAJAÍ\nEscola de Ciências da Saúde" },
+                      { tipo: "dado", campo: "curso", excecoes: { "espaço antes": "1 linha", destaque: "itálico" } },
+                    ],
+                    meio: [
+                      { tipo: "dado", campo: "titulo", excecoes: { tamanho: "14 pt", destaque: "maiúsculas, negrito" } },
+                      { tipo: "dado", campo: "subtitulo" },
+                      { tipo: "texto", texto: "Volume 1", excecoes: { "espaço antes": "2 linhas" } },
+                    ],
+                    pe: [
+                      { tipo: "dado", campo: "autores", excecoes: { posição: "à direita" } },
+                      { tipo: "dado", campo: "cidade", excecoes: { afastar: "sim" } },
+                      { tipo: "dado", campo: "ano" },
+                    ],
+                  },
+                }
+              : b.tipo === "folhaDeRosto"
+                ? {
+                    ...b,
+                    faixas: {
+                      topo: [{ tipo: "dado", campo: "autores" }, { tipo: "dado", campo: "orientador", excecoes: { posição: "à esquerda" } }],
+                      meio: [{ tipo: "dado", campo: "titulo" }, { tipo: "dado", campo: "natureza" }],
+                      pe: [{ tipo: "texto", texto: "Programa de Pós-Graduação em Psicologia" }, { tipo: "dado", campo: "cidade" }, { tipo: "dado", campo: "ano" }],
+                    },
+                  }
+                : b,
+          ),
+        },
+      })),
+    arquivo: "abnt.txt",
+    ajustes: { "Abertura › Peças › Título › destaque": "negrito, itálico", "Abertura › Peças › Texto a mais › posição": "à esquerda" },
+  };
+}
+
+/**
  * Põe exceções "só este" (etapa 2) em blocos do documento: o n-ésimo bloco de
  * um tipo (contando de 0) recebe as exceções dadas.
  */
@@ -220,6 +271,15 @@ export const CASOS: CasoDeCodigo[] = [
         {},
         { titulo: "Documento de prova" },
       ),
+  },
+  {
+    nome: "capa-arrumada-abnt",
+    descricao:
+      "documento de prova em ABNT com a capa e a folha de rosto arrumadas pela tela (3c-2): peças movidas entre as faixas, texto a mais, instituição escrita só aqui, formas “só esta peça” e a forma de algumas peças para todos",
+    codigo: () => {
+      const c = capaArrumada();
+      return codigo(c.documento, c.arquivo, c.ajustes, { titulo: "Documento de prova" });
+    },
   },
   {
     nome: "exemplo-universidade",

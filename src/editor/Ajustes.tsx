@@ -8,7 +8,7 @@
 // - A alça ⋮⋮, ao lado do ⚙, arrasta o bloco para outro lugar (arrastar.ts). A janelinha tem
 //   "Mover para cima / para baixo", a saída sem mouse. A conta do movimento está em mover.ts.
 
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
 import { useArrastar } from "./arrastar";
@@ -62,12 +62,21 @@ interface PropsDaJanelinha {
   podeMover: { cima: boolean; baixo: boolean };
   aoMover: (sentido: "cima" | "baixo") => void;
   style?: CSSProperties;
+  /** O nome do "só este" ("Só esta", nas peças da capa) e a marca na linha com exceção. */
+  soEste?: { rotulo: string; marca: string; soNeste: string };
+  /** Mais botões de mudar de lugar (as peças da capa: "Mover para o Topo / Meio / Pé"). */
+  outrosLugares?: ReactNode;
+  /** O que vem antes do pé da janelinha (as peças da capa: escrever só aqui, apagar). */
+  extras?: ReactNode;
+  /** Uma classe a mais na janelinha (o lugar dela). */
+  classe?: string;
 }
 
 export function JanelinhaDoBloco(p: PropsDaJanelinha) {
+  const soEste = p.soEste ?? { rotulo: "Só este", marca: " · só neste", soNeste: "só este" };
   return (
     <div
-      className="janelinha"
+      className={`janelinha ${p.classe ?? ""}`}
       role="dialog"
       aria-label={`Ajustes: ${p.nome}`}
       data-ajustes=""
@@ -95,7 +104,7 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
           Todos os iguais
         </button>
         <button type="button" className={p.aplicarA === "este" ? "on" : ""} aria-pressed={p.aplicarA === "este"} onClick={() => p.aoMudarAplicarA("este")}>
-          Só este
+          {soEste.rotulo}
         </button>
       </div>
 
@@ -104,9 +113,9 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
           <div key={l.rotulo}>
             <p className="janelinha-rotulo">
               {l.rotulo}
-              {p.aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este"> · só neste</span>}
+              {p.aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{soEste.marca}</span>}
             </p>
-            <div className="janelinha-seg" role="group" aria-label={l.rotulo}>
+            <div className={`janelinha-seg ${l.opcoes.some((o) => o.rotulo.length > 12) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
               {l.opcoes.map((o) => (
                 <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => p.aoEscolher(o.escrita)}>
                   {o.rotulo}
@@ -125,7 +134,7 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
           >
             <span>
               {l.rotulo}
-              {p.aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este"> · só neste</span>}
+              {p.aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{soEste.marca}</span>}
             </span>
             <span className="janelinha-tg" aria-hidden="true" />
           </button>
@@ -171,11 +180,13 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
         <button type="button" className="btn" disabled={!p.podeMover.baixo} onClick={() => p.aoMover("baixo")}>
           <Icone nome="baixo" tamanho={15} /> Mover para baixo
         </button>
+        {p.outrosLugares}
       </div>
+      {p.extras}
 
       <div className="janelinha-pe">
         {p.excecoes.length > 0 && (
-          <button type="button" className="btn" onClick={p.aoVoltar} title={`Tira o “só este” (${p.excecoes.join(", ")}): o bloco volta a seguir o modelo.`}>
+          <button type="button" className="btn" onClick={p.aoVoltar} title={`Tira o “${soEste.soNeste}” (${p.excecoes.join(", ")}): volta a seguir o modelo.`}>
             Voltar ao do modelo
           </button>
         )}

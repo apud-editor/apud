@@ -6,7 +6,8 @@
 // As peças mostram os dados do trabalho (decisão do Francisco, 24/11/2026: um
 // dado só). Mudar o autor na capa muda na folha de rosto e nas Configurações ›
 // Dados, porque é o mesmo dado. As peças que aparecem e as faixas delas são
-// as mesmas do PDF (conversor/pecas.ts).
+// as mesmas do PDF (conversor/pecas.ts). Mover, formatar, pôr e apagar peças
+// (parte 3c-2) fica em pecas.ts; a tela delas, em FolhaEmFaixas.tsx.
 
 import {
   FAIXAS,
@@ -30,6 +31,7 @@ import {
 } from "../conversor/abertura";
 import { faixasDaFolha as faixasDasPecas } from "../conversor/pecas";
 import { valorEfetivo } from "../modelos/herdar";
+import { excecoesDaPeca, type LugarDaPeca } from "./pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_RESUMO, dataDoCampo, dataParaCampo, lerAno, nomeDoIdioma } from "./trabalho";
 
@@ -177,12 +179,14 @@ export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): 
 // ---------------------------------------------------------------------------
 // As peças da capa, da folha de rosto e da página de título
 
-/** Os dados que uma peça mostra e muda. */
 /** O dado de uma peça: os da capa e da folha de rosto, mais a data de entrega da página de título da APA. */
 export type CampoDaPeca = CampoDaPecaDaFolha | "dataDeEntrega";
 
 export interface Peca {
-  campo: CampoDaPeca;
+  /** "dado": um dado do trabalho; "texto": um texto só desta folha; "logo": a imagem. */
+  tipo: "dado" | "texto" | "logo";
+  /** Só nas peças de dado. */
+  campo?: CampoDaPeca;
   rotulo: string;
   /** Como a peça aparece agora (o que sai no PDF). Vazio quando falta o dado. */
   valor: string;
@@ -196,10 +200,20 @@ export interface Peca {
   montada?: boolean;
   /** Campo de várias linhas. */
   linhas?: boolean;
+  /** O dado está escrito diferente só nesta folha (o dado do trabalho não muda). */
+  soAqui?: boolean;
+  /** As propriedades com "só esta" (destaque, tamanho...). */
+  excecoes?: string[];
+  /** A logo: o código da imagem em Documento.imagens. */
+  imagem?: string;
+  /** Na capa e na folha de rosto: onde a peça está nas faixas (para mover, formatar e apagar). */
+  lugar?: LugarDaPeca;
 }
 
 export interface Faixa {
   nome: "Topo" | "Meio" | "Pé";
+  /** Na capa e na folha de rosto: a faixa no documento. */
+  chave?: NomeDaFaixa;
   pecas: Peca[];
 }
 
@@ -216,8 +230,9 @@ const NOME_DA_FAIXA: Record<NomeDaFaixa, Faixa["nome"]> = { topo: "Topo", meio: 
 /**
  * As peças de cada folha, em três faixas, na ordem em que saem no PDF. Na capa
  * e na folha de rosto, as faixas são as do modelo ou as que a pessoa arrumou
- * (a mesma conta do PDF, conversor/pecas.ts); a página de título da APA fica
- * numa faixa só. Faixa sem peça não aparece.
+ * (a mesma conta do PDF, conversor/pecas.ts), com a logo e os textos a mais, e
+ * as três aparecem mesmo vazias. A página de título da APA fica numa faixa só
+ * (as faixas dela são da parte 3h).
  */
 export function faixasDaFolha(
   tipo: FolhaComPecas,
@@ -226,7 +241,7 @@ export function faixasDaFolha(
   semIdentificacao: boolean,
   arrumadas?: FaixasDaFolhaNoDocumento,
 ): Faixa[] {
-  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ campo, rotulo, ...valorDaPeca(campo, dados), ...extra });
+  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ tipo: "dado", campo, rotulo, ...valorDaPeca(campo, dados), ...extra });
   const autoria = () =>
     p("autores", dados.autores.length > 1 ? "Autores" : "Autoria", {
       linhas: true,
@@ -259,12 +274,25 @@ export function faixasDaFolha(
   };
 
   if (tipo === "capa" || tipo === "folhaDeRosto") {
+    // As três faixas sempre aparecem (mesmo vazias), para dar onde soltar e pôr peças.
     const faixas = faixasDasPecas(modelo, tipo, arrumadas);
     return FAIXAS.map((f) => ({
       nome: NOME_DA_FAIXA[f],
-      // A logo e os textos a mais entram na tela na parte 3c-2.
-      pecas: faixas[f].flatMap((x) => (x.tipo === "dado" ? [doCampo(x.campo)] : [])),
-    })).filter((f) => f.pecas.length);
+      chave: f,
+      pecas: faixas[f].map((x, indice): Peca => {
+        const lugar = { faixa: f, indice };
+        const excecoes = excecoesDaPeca(x);
+        const extra = { lugar, ...(excecoes.length ? { excecoes } : {}) };
+        if (x.tipo === "logo") return { tipo: "logo", rotulo: "Logo", valor: "", editavel: "", imagem: x.imagem, ...extra };
+        if (x.tipo === "texto")
+          return { tipo: "texto", rotulo: "Texto a mais", valor: x.texto, editavel: x.texto, linhas: true, dica: "Só nesta folha. Em branco, a peça sai.", ...extra };
+        const doDado = doCampo(x.campo);
+        if (x.texto === undefined) return { ...doDado, ...extra };
+        const soAqui: Peca = { ...doDado, valor: x.texto.replace(/\n/g, "; "), editavel: x.texto, linhas: true, soAqui: true, montada: false, ...extra };
+        soAqui.dica = "Escrito só nesta folha: o dado do trabalho não muda. Em branco, volta ao dado.";
+        return soAqui;
+      }),
+    }));
   }
   // Página de título (APA): tudo centralizado no alto da página.
   const profissional = dados.tipo === "artigo" && valorEfetivo(modelo, "abertura.paginaDeTitulo", "modo quando o trabalho é artigo")?.texto === "profissional";

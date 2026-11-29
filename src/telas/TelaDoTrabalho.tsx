@@ -503,10 +503,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             abertura={abertura.current}
             dados={dados.current}
             nomeDaNorma={nomeDaNorma}
-            modelo={modeloAtual.current}
+            // O modelo com as escolhas do trabalho (o mesmo do PDF): o ⚙ das peças mostra o que vale.
+            modelo={lerNorma.current().modelo}
             aoMudar={mudarAbertura}
             aoMudarDados={mudarDados}
             pedidoDeAdicionar={pedidoDeAdicionar}
+            aoMudarTodos={mudarTodos}
           />
         }
         colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} />}
