@@ -16,23 +16,30 @@ import { deOndeVemNoBloco, descreverProcedencia, mudarSoEste, mudarTodos, propri
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
-import { NO_DA_CITACAO_LONGA } from "../documento/tiptap";
+import { NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_TABELA } from "../documento/tiptap";
+import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
+import type { NotaDeRodape } from "../documento/modelo";
 
-/** Um bloco do texto que tem janelinha: parágrafo, título ou citação longa. */
+/** Um bloco do texto que tem janelinha: parágrafo, título, citação longa, lista, figura, tabela (ou a nota de rodapé, que abre na janela dela). */
 export interface BlocoAjustavel {
-  /** O elemento na árvore: "paragrafo", "titulos.nivel2", "citacaoLonga". */
+  /** O elemento na árvore: "paragrafo", "titulos.nivel2", "citacaoLonga", "listas", "ilustracoes.figura". */
   elemento: string;
-  tipo: "parágrafo" | "título" | "citação longa";
+  tipo: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "nota";
   nivel?: NivelDeTitulo;
+  /** A lista é em sequência (numerada), e não com marcadores. */
+  sequencia?: boolean;
   excecoes?: Excecoes;
 }
 
-/** O bloco de nível mais alto do editor, se for parágrafo, título ou citação longa. Os outros (listas, figuras...) ainda não têm janelinha. */
+/** O bloco de nível mais alto do editor, se tem janelinha (parágrafo, título, citação longa, lista, figura ou tabela). */
 export function blocoAjustavel(no: NoPM | null | undefined): BlocoAjustavel | null {
   if (!no) return null;
   const excecoes = (no.attrs.excecoes as Excecoes | null) ?? undefined;
   if (no.type.name === "paragraph") return { elemento: "paragrafo", tipo: "parágrafo", excecoes };
   if (no.type.name === NO_DA_CITACAO_LONGA) return { elemento: "citacaoLonga", tipo: "citação longa", excecoes };
+  if (no.type.name === "bulletList" || no.type.name === "orderedList") return { elemento: "listas", tipo: "lista", sequencia: no.type.name === "orderedList", excecoes };
+  if (no.type.name === NO_DA_FIGURA) return { elemento: "ilustracoes.figura", tipo: "figura", excecoes };
+  if (no.type.name === NO_DA_TABELA) return { elemento: "ilustracoes.tabela", tipo: "tabela", excecoes };
   if (no.type.name === "heading") {
     const nivel = no.attrs.level as NivelDeTitulo;
     return { elemento: `titulos.nivel${nivel}`, tipo: "título", nivel, excecoes };
@@ -40,14 +47,38 @@ export function blocoAjustavel(no: NoPM | null | undefined): BlocoAjustavel | nu
   return null;
 }
 
-/** "Parágrafo", "Título 2", "Citação longa". */
+/** A nota de rodapé selecionada no texto, como bloco ajustável (os ajustes dela ficam na janela da nota). */
+export function blocoDaNota(nota: NotaDeRodape | null | undefined): BlocoAjustavel {
+  return { elemento: ELEMENTO_DA_NOTA, tipo: "nota", excecoes: nota?.excecoes ?? undefined };
+}
+
+/** Os blocos que se escrevem no feminino: "esta lista", "desta tabela". */
+const FEMININOS: ReadonlyArray<BlocoAjustavel["tipo"]> = ["citação longa", "lista", "figura", "tabela", "nota"];
+export const ehFeminino = (b: Pick<BlocoAjustavel, "tipo">) => FEMININOS.includes(b.tipo);
+
+/** "Parágrafo", "Título 2", "Citação longa", "Lista", "Figura", "Tabela", "Nota de rodapé". */
 export function nomeDoBloco(b: BlocoAjustavel): string {
-  return b.tipo === "parágrafo" ? "Parágrafo" : b.tipo === "citação longa" ? "Citação longa" : `Título ${b.nivel}`;
+  switch (b.tipo) {
+    case "parágrafo":
+      return "Parágrafo";
+    case "citação longa":
+      return "Citação longa";
+    case "título":
+      return `Título ${b.nivel}`;
+    case "lista":
+      return "Lista";
+    case "figura":
+      return "Figura";
+    case "tabela":
+      return "Tabela";
+    case "nota":
+      return "Nota de rodapé";
+  }
 }
 
 /** "deste parágrafo", "desta citação longa": para as frases da janelinha. */
 export function desteBloco(b: BlocoAjustavel): string {
-  return `${b.tipo === "citação longa" ? "desta" : "deste"} ${b.tipo}`;
+  return `${ehFeminino(b) ? "desta" : "deste"} ${b.tipo === "nota" ? "nota" : b.tipo}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -118,6 +149,34 @@ function opcoes(rotulo: string, propriedade: string, escolhas: Array<{ rotulo: s
 
 function chave(rotulo: string, propriedades: string[], ligada: boolean, escrita: Escrita): Omit<LinhaDaJanelinha, "deExcecao"> {
   return { rotulo, forma: "chave", propriedades, opcoes: [{ rotulo, ativa: ligada, escrita }] };
+}
+
+/** O valor do "fios" que tira os fios das laterais (o que a ABNT pede). */
+const FIOS_SEM_LATERAIS = "acima e abaixo do cabeçalho e no fim, sem fios nas laterais";
+
+/** "Espaçamento entre linhas": simples, 1,5 e duplo. */
+function linhaDeEntrelinha(entrelinha: ValorNoModelo["valor"] | undefined): Omit<LinhaDaJanelinha, "deExcecao"> {
+  const numero = entrelinha?.tipo === "espacamento" ? entrelinha.numero : undefined;
+  return opcoes("Espaçamento entre linhas", "entrelinha", [
+    { rotulo: "1", escrito: "simples", ativa: numero === 1 },
+    { rotulo: "1,5", escrito: "1,5", ativa: numero === 1.5 },
+    { rotulo: "2", escrito: "duplo", ativa: numero === 2 },
+  ]);
+}
+
+/** "Espaço antes e depois": as duas propriedades juntas, nenhum ou uma linha. */
+function linhaDeEspacoAntesEDepois(antes: ValorNoModelo["valor"] | undefined, depois: ValorNoModelo["valor"] | undefined): Omit<LinhaDaJanelinha, "deExcecao"> {
+  const linhasAntes = antes?.tipo === "quantidade" ? antes.numero : undefined;
+  const linhasDepois = depois?.tipo === "quantidade" ? depois.numero : undefined;
+  return {
+    rotulo: "Espaço antes e depois",
+    forma: "opcoes",
+    propriedades: ["espaço antes", "espaço depois"],
+    opcoes: [
+      { rotulo: "Nenhum", ativa: linhasAntes === 0 && linhasDepois === 0, escrita: [["espaço antes", "nenhuma"], ["espaço depois", "nenhuma"]] },
+      { rotulo: "1 linha", ativa: linhasAntes === 1 && linhasDepois === 1, escrita: [["espaço antes", "1 linha"], ["espaço depois", "1 linha"]] },
+    ],
+  };
 }
 
 /**
@@ -213,6 +272,70 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
         { rotulo: "1 linha", ativa: linhasAntes === 1 && linhasDepois === 1, escrita: [["espaço antes", "1 linha"], ["espaço depois", "1 linha"]] },
       ],
     });
+  } else if (bloco.tipo === "lista") {
+    const medida = (propriedade: string) => {
+      const x = v(propriedade)?.valor;
+      return x?.tipo === "medida" ? x.numero : undefined;
+    };
+    // O marcador é um molde: "a)" (letras), "1." (números) ou um sinal fixo ("•").
+    const propriedadeDoMarcador = bloco.sequencia ? "marcador em sequência" : "marcador sem sequência";
+    const marcador = v(propriedadeDoMarcador)?.texto;
+    const marcadores = bloco.sequencia ? ["1.", "1)", "a)"] : ["•", "–", "a)"];
+    linhas.push(opcoes("Marcador", propriedadeDoMarcador, marcadores.map((m) => ({ rotulo: m, escrito: m, ativa: marcador === m }))));
+    linhas.push(linhaDeEntrelinha(v("entrelinha")?.valor));
+    const recuo = medida("recuo à esquerda");
+    linhas.push(
+      opcoes("Recuo à esquerda", "recuo à esquerda", [
+        { rotulo: "Nenhum", escrito: "0 cm", ativa: recuo === 0 },
+        { rotulo: "1,25 cm", escrito: "1,25 cm", ativa: recuo === 1.25 },
+        { rotulo: "2 cm", escrito: "2 cm", ativa: recuo === 2 },
+      ]),
+    );
+    const alinhamento = opcao("alinhamento");
+    linhas.push(
+      opcoes("Alinhamento", "alinhamento", [
+        { rotulo: "Esquerda", escrito: "à esquerda", ativa: alinhamento === "à esquerda" },
+        { rotulo: "Justificado", escrito: "justificado", ativa: alinhamento === "justificado" },
+      ]),
+    );
+  } else if (bloco.tipo === "figura" || bloco.tipo === "tabela") {
+    const posicao = opcao("posição");
+    linhas.push(
+      opcoes("Posição", "posição", [
+        { rotulo: "Centralizada", escrito: "centralizada", ativa: posicao === "centralizada" },
+        { rotulo: "À esquerda", escrito: "à esquerda", ativa: posicao === "à esquerda" },
+      ]),
+    );
+    if (bloco.tipo === "tabela") {
+      const fios = opcao("fios");
+      linhas.push(
+        opcoes("Fios", "fios", [
+          { rotulo: "Todos os fios", escrito: "todos os fios", ativa: fios === "todos os fios" },
+          { rotulo: "Sem fios laterais", escrito: FIOS_SEM_LATERAIS, ativa: fios === FIOS_SEM_LATERAIS },
+        ]),
+      );
+      const tamanho = v("tamanho")?.valor;
+      const pt = tamanho?.tipo === "medida" ? tamanho.numero : undefined;
+      linhas.push(
+        opcoes(
+          "Tamanho da letra",
+          "tamanho",
+          [10, 11, 12].map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: pt === n })),
+        ),
+      );
+    }
+    linhas.push(linhaDeEspacoAntesEDepois(v("espaço antes")?.valor, v("espaço depois")?.valor));
+  } else if (bloco.tipo === "nota") {
+    const tamanho = v("tamanho")?.valor;
+    const pt = tamanho?.tipo === "medida" ? tamanho.numero : undefined;
+    linhas.push(
+      opcoes(
+        "Tamanho da letra",
+        "tamanho",
+        [9, 10, 11, 12].map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: pt === n })),
+      ),
+    );
+    linhas.push(linhaDeEntrelinha(v("entrelinha")?.valor));
   } else {
     const nivel = bloco.nivel!;
     const d = v("destaque");
@@ -301,8 +424,9 @@ export function excecoesDoBloco(bloco: BlocoAjustavel): string[] {
 /** O alto da janelinha: de onde vem o que vale para o bloco. */
 export function origemDaJanelinha(modelo: ModeloResolvido, bloco: BlocoAjustavel, aplicarA: AplicarA): string {
   const propria = excecoesDoBloco(bloco);
-  if (aplicarA === "este" && propria.length) return `Só ${bloco.tipo === "citação longa" ? "nesta" : "neste"} ${bloco.tipo}: ${propria.join(", ")}. O resto vem do modelo.`;
-  const primeira = bloco.tipo === "parágrafo" ? "alinhamento" : bloco.tipo === "citação longa" ? "recuo à esquerda" : "destaque";
+  if (aplicarA === "este" && propria.length) return `Só ${ehFeminino(bloco) ? "nesta" : "neste"} ${bloco.tipo}: ${propria.join(", ")}. O resto vem do modelo.`;
+  const primeira =
+    bloco.tipo === "parágrafo" ? "alinhamento" : bloco.tipo === "citação longa" ? "recuo à esquerda" : bloco.tipo === "lista" ? "recuo à esquerda" : bloco.tipo === "figura" || bloco.tipo === "tabela" ? "posição" : bloco.tipo === "nota" ? "tamanho" : "destaque";
   const p = deOndeVemNoBloco(modelo, bloco.elemento, primeira, undefined);
   return p ? descreverProcedencia(p, bloco.tipo) : "Vem do modelo.";
 }
@@ -370,6 +494,23 @@ export function quadroDosValores(modelo: ModeloResolvido, tipoDeTrabalho: TipoDe
     const entrelinha = texto("entrelinha");
     const recuo = texto("recuo à esquerda");
     return ["No PDF: Citação longa", tamanho && `${tamanho} pt`, entrelinha && `esp. ${entrelinha}`, recuo && (recuo === "0 cm" ? "sem recuo" : `recuo ${recuo}`)].filter(Boolean).join(" · ");
+  }
+  if (bloco.tipo === "lista") {
+    const marcador = texto(bloco.sequencia ? "marcador em sequência" : "marcador sem sequência");
+    const entrelinha = texto("entrelinha");
+    const recuo = texto("recuo à esquerda");
+    return ["No PDF: Lista", marcador && `marcador ${marcador}`, entrelinha && `esp. ${entrelinha}`, recuo && (recuo === "0 cm" ? "sem recuo" : `recuo ${recuo}`)].filter(Boolean).join(" · ");
+  }
+  if (bloco.tipo === "figura" || bloco.tipo === "tabela") {
+    const antes = texto("espaço antes");
+    const depois = texto("espaço depois");
+    const espaco = antes === depois ? `${antes} antes e depois` : `${antes} antes, ${depois} depois`;
+    const tamanho = bloco.tipo === "tabela" ? texto("tamanho") : undefined;
+    return [bloco.tipo === "figura" ? "No PDF: Figura" : "No PDF: Tabela", texto("posição"), tamanho, antes && depois && espaco].filter(Boolean).join(" · ");
+  }
+  if (bloco.tipo === "nota") {
+    const entrelinha = texto("entrelinha");
+    return ["No PDF: Nota de rodapé", texto("tamanho"), entrelinha && `esp. ${entrelinha}`].filter(Boolean).join(" · ");
   }
   const nivel = bloco.nivel!;
   const partes = partesDoDestaque(valorNoBloco(modelo, bloco.elemento, "destaque", ex));

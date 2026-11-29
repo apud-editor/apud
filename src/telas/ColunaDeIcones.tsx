@@ -1,16 +1,17 @@
 // Coluna estreita de ícones, na direita da tela de escrita: abre e fecha a
-// Prévia e as Referências (os mesmos painéis dos menus e dos atalhos).
+// Prévia, as Referências e as Opções do bloco (os mesmos painéis dos menus e dos atalhos).
 
 import { Icone } from "../editor/icones";
 import { ATALHOS_DOS_PAINEIS, type Painel } from "./atalhos";
 
 const BOTOES: {
   painel: Painel;
-  icone: "previa" | "referencias";
+  icone: "previa" | "referencias" | "ajustes";
   rotulo: string;
 }[] = [
   { painel: "previa", icone: "previa", rotulo: "Prévia" },
   { painel: "referencias", icone: "referencias", rotulo: "Referências" },
+  { painel: "ajustes", icone: "ajustes", rotulo: "Opções do bloco" },
 ];
 
 export default function ColunaDeIcones({

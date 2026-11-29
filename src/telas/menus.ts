@@ -3,7 +3,7 @@
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../tema/tema";
-import { ATALHOS_DOS_PAINEIS } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, type Painel } from "./atalhos";
 import type { AbaDasConfiguracoes } from "./Configuracoes";
 
 export type ItemDeMenu =
@@ -81,7 +81,7 @@ export interface ContextoDosMenus {
   normas: string[];
   temaEscolhido: EscolhaDeTema;
   /** O painel que está aberto, para o texto do item (abrir ou fechar). */
-  painelAberto: "previa" | "referencias" | null;
+  painelAberto: Painel | null;
   podeCitar: boolean;
   exportando: boolean;
   temEscolhasDoAutor: boolean;
@@ -92,7 +92,7 @@ export interface ContextoDosMenus {
   aoAdicionarAAbertura: () => void;
   aoEscolherTema: (e: EscolhaDeTema) => void;
   aoTrocarNorma: (n: string) => void;
-  aoAlternarPainel: (p: "previa" | "referencias") => void;
+  aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
   inserir: (o: "imagem" | "tabela" | "nota" | "quebra" | "citacao") => void;
@@ -214,6 +214,13 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           marcado: n === c.norma,
           aoEscolher: () => c.aoTrocarNorma(n),
         })),
+        {
+          tipo: "acao",
+          id: "opcoes-do-bloco",
+          rotulo: c.painelAberto === "ajustes" ? "Fechar as opções do bloco" : "Opções do bloco…",
+          atalho: ATALHOS_DOS_PAINEIS.ajustes.texto,
+          aoEscolher: () => c.aoAlternarPainel("ajustes"),
+        },
         { tipo: "separador", id: "sep-abertura" },
         {
           tipo: "acao",

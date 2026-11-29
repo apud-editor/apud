@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
-import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_NOTA } from "../documento/tiptap";
+import { NodeSelection } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
 import type { Bloco, Citacao, Referencia } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
@@ -37,8 +38,10 @@ interface Props {
   aoMoverCursor?: (indice: number) => void;
   /** Coluna estreita de ícones, à direita de tudo (Prévia e Referências). */
   colunaDeIcones?: React.ReactNode;
-  /** Um painel ao lado do texto (como a prévia do PDF). */
-  lateral?: React.ReactNode;
+  /** Um painel ao lado do texto (como a prévia do PDF). Pode ser uma função, para o painel que precisa do editor (as opções do bloco). */
+  lateral?: React.ReactNode | ((editor: EditorTipTap | null) => React.ReactNode);
+  /** A janelinha do ⚙ pede o painel completo ("Mais opções…"), no modo que estava aberto. */
+  aoAbrirPainel?: (modo: "todos" | "este") => void;
   /** O que vem acima do texto, dentro da folha (a Abertura, em blocos). */
   antes?: React.ReactNode;
   /** O que depende da norma do trabalho (o título da lista de referências). */
@@ -68,6 +71,7 @@ export default function Editor({
   aoMoverCursor,
   colunaDeIcones,
   lateral,
+  aoAbrirPainel,
   antes,
   aparencia: aparenciaDada,
   titulos: titulosDados,
@@ -259,6 +263,7 @@ export default function Editor({
         aoInserir={(o) => controle.aoPedir?.(o)}
         titulos={titulos}
         ajustes={ajustesCtl}
+        aoAbrirPainel={aoAbrirPainel}
         verElementos={verElementos}
         aoAlternarVerElementos={() => setVerElementos((v) => !v)}
       />
@@ -290,10 +295,11 @@ export default function Editor({
               titulos={titulos}
               controle={ajustesCtl}
               aoMudarTodos={aoMudarTodos ?? (() => ({ ok: false, erro: "Aqui não dá para mudar “todos os iguais”." }))}
+              aoAbrirPainel={aoAbrirPainel}
             />
           )}
         </main>
-        {lateral}
+        {typeof lateral === "function" ? lateral(editor) : lateral}
         {colunaDeIcones}
       </div>
       <MenuDeBlocos controle={controle} />
@@ -303,17 +309,25 @@ export default function Editor({
         <JanelaDaNota
           key={estadoDaNota.chave}
           estado={estadoDaNota}
+          titulos={titulos}
+          aoMudarTodos={aoMudarTodos}
           aoFechar={() => {
             notaCtl.fechar();
             editor?.commands.focus();
           }}
-          aoConfirmar={(nota) => {
+          aoConfirmar={(nota, opcoes) => {
             if (!editor) return;
             const tr =
               estadoDaNota.modo === "editar" ? trocarNota(editor.state, estadoDaNota.de, nota) : inserirNota(editor.state, estadoDaNota.de, estadoDaNota.ate, nota);
             if (tr) editor.view.dispatch(tr);
             notaCtl.fechar();
             editor.commands.focus();
+            // "Mais opções…": a nota já está salva; o painel segue o cursor, então ele abre sobre ela.
+            if (opcoes?.painel && aoAbrirPainel) {
+              const no = editor.state.doc.nodeAt(estadoDaNota.de);
+              if (no?.type.name === NO_DA_NOTA) editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, estadoDaNota.de)));
+              aoAbrirPainel(opcoes.painel);
+            }
           }}
           aoRemover={() => {
             if (!editor) return;
@@ -381,6 +395,7 @@ function BarraDeFerramentas({
   aoInserir,
   titulos,
   ajustes,
+  aoAbrirPainel,
   verElementos,
   aoAlternarVerElementos,
 }: {
@@ -389,6 +404,7 @@ function BarraDeFerramentas({
   aoInserir: (o: "imagem" | "tabela" | "nota") => void;
   titulos: TitulosDoTrabalho;
   ajustes: ControleDosAjustes;
+  aoAbrirPainel?: (modo: "todos" | "este") => void;
   verElementos: boolean;
   aoAlternarVerElementos: () => void;
 }) {
@@ -433,7 +449,7 @@ function BarraDeFerramentas({
           </option>
         ))}
       </select>
-      <QuadroNaBarra editor={editor} titulos={titulos} controle={ajustes} />
+      <QuadroNaBarra editor={editor} titulos={titulos} controle={ajustes} aoAbrirPainel={aoAbrirPainel} />
 
       <span className="fb-sep" aria-hidden="true" />
       <Ferramenta nome="negrito" rotulo="Negrito (Ctrl+B)" ligada={estado.negrito} aoClicar={() => editor.chain().focus().toggleBold().run()} />

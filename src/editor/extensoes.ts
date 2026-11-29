@@ -27,6 +27,7 @@ import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer
 import { citacaoSelecionada, colagemDoApud } from "./citar";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { excecoesQueValem } from "../modelos/excecoes";
+import type { Excecoes } from "../documento/modelo";
 import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
 import { destaqueDosBlocos } from "./destaque";
 import { colarNaGrade, cursorNaGrade, gradeDoTextoColado, tabelaDaPlanilha } from "./ilustracoes";
@@ -509,6 +510,48 @@ export const ExcecoesDoBloco = Extension.create({
   },
 });
 
+/**
+ * O "só esta" da lista ao trocar os marcadores pela numeração (ou o contrário):
+ * o recuo, o espaçamento e o alinhamento ficam; o marcador não, porque um sinal
+ * escolhido para os marcadores (•) não serve para a numeração (1., 2., 3.).
+ */
+export function excecoesAoTrocarDeLista(excecoes: Excecoes): Excecoes | undefined {
+  const ficam = Object.entries(excecoes).filter(([k]) => k !== "marcador em sequência" && k !== "marcador sem sequência");
+  return ficam.length ? Object.fromEntries(ficam) : undefined;
+}
+
+type PropsDoComando = { state: EditorState; tr: Transaction; commands: { toggleList: (lista: string, item: string) => boolean } };
+
+/** O comando de trocar de tipo de lista: o do TipTap, mais devolver à lista nova o "só esta" que ela tinha. */
+export function trocarDeLista(para: "bulletList" | "orderedList") {
+  return ({ state, tr, commands }: PropsDoComando): boolean => {
+    const indice = state.selection.$from.index(0);
+    const antes = state.doc.maybeChild(indice);
+    let pos = 0;
+    for (let i = 0; i < indice; i++) pos += state.doc.child(i).nodeSize;
+    if (!commands.toggleList(para, "listItem")) return false;
+    const trocou = antes && (antes.type.name === "bulletList" || antes.type.name === "orderedList") && antes.type.name !== para;
+    const levam = trocou && antes.attrs.excecoes ? excecoesAoTrocarDeLista(antes.attrs.excecoes as Excecoes) : undefined;
+    const novo = levam ? tr.doc.nodeAt(pos) : null;
+    if (levam && novo?.type.name === para && !novo.attrs.excecoes) tr.setNodeMarkup(pos, undefined, { ...novo.attrs, excecoes: levam });
+    return true;
+  };
+}
+
+/**
+ * Trocar a lista de marcadores pela numerada (e o contrário) recria a lista; sem
+ * isto, ela perdia o "só esta" (limite conhecido da 3d).
+ */
+const ListasQueLevamAsExcecoes = Extension.create({
+  name: "listasQueLevamAsExcecoes",
+  // Depois das listas do TipTap (prioridade 100): o último comando com o nome é o que vale.
+  priority: 50,
+  addCommands() {
+    // O tipo dos comandos vem das listas do TipTap; aqui só trocamos o corpo.
+    return { toggleBulletList: () => trocarDeLista("bulletList"), toggleOrderedList: () => trocarDeLista("orderedList") } as never;
+  },
+});
+
 /** Depois de cada mudança no texto, tira dos blocos as exceções que o elemento deles não aceita (o bloco mudou de tipo). */
 export function limparExcecoes(trs: readonly Transaction[], estado: EditorState): Transaction | null {
   if (!trs.some((t) => t.docChanged)) return null;
@@ -553,6 +596,7 @@ export function extensoesDoApud(
     Superscript,
     QuebraDePagina,
     ExcecoesDoBloco,
+    ListasQueLevamAsExcecoes,
     titulosAutomaticos(titulos),
     destaqueDosBlocos,
     Placeholder.configure({

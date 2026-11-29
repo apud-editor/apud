@@ -1,0 +1,146 @@
+// O painel completo (etapa 3e), em funções puras: o que cada linha desenha e o
+// que ela escreve. A tela (PainelCompleto.tsx) só desenha. O painel não decide
+// nada de norma: lê painelDoElemento e escreve com mudarSoEste, mudarTodos e
+// tirarExcecao (modelos/excecoes.ts), pelas mesmas funções da janelinha.
+
+import type { Excecoes } from "../documento/modelo";
+import { mudarSoEste, tirarExcecao } from "../modelos/excecoes";
+import { valorEfetivo } from "../modelos/herdar";
+import type { ControleDaLinha, LinhaDoPainel, SecaoDoPainel } from "../modelos/painel";
+import type { ModeloResolvido } from "../modelos/tipos";
+import { alternarDestaque, FONTES_DO_TRABALHO, type Escrita, type ParteDoDestaque } from "./janelinha";
+
+export type ModoDoPainel = "todos" | "este";
+
+/** O que a linha escreve quando a pessoa escolhe `texto`: o atalho em par ("fonte e tamanho") quando a norma escolhe em par. */
+export function escritaDaLinha(l: LinhaDoPainel, texto: string): Escrita {
+  return [[l.atalho ?? l.propriedade, texto]];
+}
+
+/** "1,25" vira "1,25 cm" (a unidade vem do tipo da linha); "2" vira "2 linhas". O resto fica como a pessoa escreveu. */
+export function completarValor(l: LinhaDoPainel, escrito: string): string {
+  const t = escrito.trim();
+  if (!/^\d+(?:[.,]\d+)?$/.test(t)) return t;
+  if (l.controle === "medida") {
+    const unidade = /em (cm|pt)$/.exec(l.tipo)?.[1];
+    return unidade ? `${t} ${unidade}` : t;
+  }
+  if (l.controle === "quantidade") {
+    const plural = /^um número de (.+)$/.exec(l.tipo)?.[1];
+    if (!plural) return t;
+    return `${t} ${Number(t.replace(",", ".")) === 1 ? singular(plural) : plural}`;
+  }
+  return t;
+}
+
+/** "linhas" → "linha", "linhas em branco" → "linha em branco", "níveis" → "nível". */
+function singular(plural: string): string {
+  const [primeira, ...resto] = plural.split(" ");
+  const um = primeira.endsWith("eis") ? primeira.slice(0, -3) + "el" : primeira.replace(/s$/, "");
+  return [um, ...resto].join(" ");
+}
+
+/** As opções que a lista da linha oferece: as da norma em par, as fontes do Apud, ou as da propriedade. */
+export function opcoesDaLinha(l: LinhaDoPainel): readonly string[] {
+  if (l.atalho && l.situacao.tipo === "escolha") return l.situacao.opcoes;
+  if (l.propriedade === "fonte" && l.todosEm === "texto") return FONTES_DO_TRABALHO;
+  return l.opcoes ?? [];
+}
+
+/** A linha como a tela mostra: na APA, a fonte e o tamanho são uma linha só ("Calibri 11 pt"). */
+export interface LinhaNaTela {
+  linha: LinhaDoPainel;
+  rotulo: string;
+  controle: ControleDaLinha;
+}
+
+export function linhasNaTela(linhas: readonly LinhaDoPainel[]): LinhaNaTela[] {
+  const juntas = new Set(linhas.filter((l) => l.atalho && l.propriedade === "fonte").map((l) => l.todosEm));
+  const resultado: LinhaNaTela[] = [];
+  for (const l of linhas) {
+    // O tamanho já vem junto da fonte.
+    if (l.atalho && l.propriedade === "tamanho" && juntas.has(l.todosEm)) continue;
+    if (l.atalho && l.propriedade === "fonte") resultado.push({ linha: l, rotulo: "Fonte e tamanho", controle: "opções" });
+    else if (l.propriedade === "fonte" && l.todosEm === "texto") resultado.push({ linha: l, rotulo: l.rotulo, controle: "opções" });
+    else resultado.push({ linha: l, rotulo: l.rotulo, controle: l.controle });
+  }
+  return resultado;
+}
+
+/** Com a norma em par, o valor que vale é a fonte e o tamanho juntos. */
+export function valorNaTela(linhas: readonly LinhaDoPainel[], l: LinhaDoPainel): string {
+  if (!(l.atalho && l.propriedade === "fonte")) return l.valor;
+  const tamanho = linhas.find((x) => x.atalho === l.atalho && x.propriedade === "tamanho" && x.todosEm === l.todosEm);
+  return tamanho ? `${l.valor} ${tamanho.valor}` : l.valor;
+}
+
+/** Em "só este", a linha não aceita a mudança (a propriedade não tem "só este", ou vale para o trabalho todo). */
+export function linhaSoParaLer(l: LinhaDoPainel, modo: ModoDoPainel): boolean {
+  return modo === "este" && !l.aceitaSoEste && !l.doTrabalho;
+}
+
+/** A linha vale para o trabalho todo, qualquer que seja o modo (a fonte e o tamanho do Texto). */
+export function escreveEmTodos(l: LinhaDoPainel, modo: ModoDoPainel): boolean {
+  return modo === "todos" || !!l.doTrabalho;
+}
+
+/** "Voltar ao do modelo" aparece quando há o que tirar: a exceção do bloco, ou a escolha do trabalho. */
+export function podeVoltarAoDoModelo(l: LinhaDoPainel, modo: ModoDoPainel): boolean {
+  if (l.doTrabalho) return l.origem === "este trabalho";
+  return modo === "este" ? l.temExcecao : l.origem === "este trabalho";
+}
+
+/** O texto que o modelo (sem as escolhas do trabalho) dá à linha: para "Voltar ao do modelo" em "todos os iguais". */
+export function valorDoModeloNaLinha(base: ModeloResolvido, l: LinhaDoPainel): string | undefined {
+  if (l.atalho) return base.atalhos.get(l.todosEm)?.get(l.atalho)?.texto;
+  return valorEfetivo(base, l.todosEm, l.propriedade)?.texto;
+}
+
+/** Os quatro destaques como chaves: nos títulos, as maiúsculas são uma propriedade à parte ("Maiúsculas sozinho"), então ficam de fora. */
+export function partesDoDestaqueNaLinha(l: LinhaDoPainel): ParteDoDestaque[] {
+  const doTitulo = l.todosEm.startsWith("titulos");
+  return doTitulo ? ["negrito", "itálico", "sublinhado"] : ["maiúsculas", "negrito", "itálico", "sublinhado"];
+}
+
+export function destaqueLigado(valor: string, parte: ParteDoDestaque): boolean {
+  return valor
+    .toLocaleLowerCase("pt-BR")
+    .split(/\s*,\s*|\s+e\s+/)
+    .includes(parte);
+}
+
+/** O destaque como texto depois de ligar ou desligar uma parte. */
+export function destaqueDepoisDe(valor: string, parte: ParteDoDestaque): string {
+  return alternarDestaque(valor, parte, !destaqueLigado(valor, parte));
+}
+
+// ---------------------------------------------------------------------------
+// Escrever "só este" num alvo qualquer (um bloco do texto, uma nota)
+
+export type ResultadoDoPainel = { ok: true; excecoes: Excecoes | undefined; avisos: string[] } | { ok: false; erro: string };
+
+/** Aplica a escrita às exceções do alvo, uma propriedade por vez (a mesma conta da janelinha). */
+export function escreverSoEsteNoAlvo(modelo: ModeloResolvido, alvo: { elemento: string; excecoes?: Excecoes }, escrita: Escrita): ResultadoDoPainel {
+  let excecoes = alvo.excecoes;
+  const avisos: string[] = [];
+  for (const [propriedade, escrito] of escrita) {
+    const r = mudarSoEste(modelo, alvo.elemento, excecoes, propriedade, escrito);
+    if (!r.ok) return r;
+    excecoes = r.resultado;
+    if (r.aviso) avisos.push(r.aviso);
+  }
+  return { ok: true, excecoes, avisos };
+}
+
+/** "Voltar ao do modelo" no "só este": tira a exceção de uma propriedade. */
+export function voltarSoEsteNoAlvo(alvo: { excecoes?: Excecoes }, propriedade: string): Excecoes | undefined {
+  return tirarExcecao(alvo.excecoes, propriedade);
+}
+
+// ---------------------------------------------------------------------------
+// As abas
+
+/** As linhas de uma aba, de todas as seções (a do elemento e as partes: identificação e fonte da figura...). */
+export function secoesDaAba(secoes: readonly SecaoDoPainel[], aba: "aparência" | "montagem" | "opções"): Array<{ secao: SecaoDoPainel; linhas: LinhaDoPainel[] }> {
+  return secoes.map((secao) => ({ secao, linhas: secao.abas[aba] })).filter((s) => s.linhas.length > 0);
+}

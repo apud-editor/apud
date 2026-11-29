@@ -14,10 +14,13 @@ import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
 import { useArrastar } from "./arrastar";
 import { destacar } from "./destaque";
 import { Icone } from "./icones";
+import { notaSelecionada } from "./notas";
 import { indiceDepoisDeMover, lacunaAoMover, moverBloco, podeMover } from "./mover";
 import {
   blocoAjustavel,
+  blocoDaNota,
   desteBloco,
+  ehFeminino,
   escreverSoEste,
   excecoesDoBloco,
   linhasDaJanelinha,
@@ -58,6 +61,8 @@ interface PropsDaJanelinha {
   aoEscolher: (escrita: Escrita, todosEm?: string) => void;
   aoVoltar: () => void;
   aoFechar: () => void;
+  /** "Mais opções…": abre o painel completo. Sem isto, o botão fica apagado (a Abertura ganha o dela na 3e-3). */
+  aoMaisOpcoes?: () => void;
   /** Se o bloco tem para onde andar um lugar. */
   podeMover: { cima: boolean; baixo: boolean };
   aoMover: (sentido: "cima" | "baixo") => void;
@@ -70,6 +75,46 @@ interface PropsDaJanelinha {
   extras?: ReactNode;
   /** Uma classe a mais na janelinha (o lugar dela). */
   classe?: string;
+}
+
+/** As linhas da janelinha (botões e chaves): a mesma lista serve à janelinha do ⚙ e à janela da nota. */
+export function LinhasDaJanelinha({ linhas, aplicarA, marca, aoEscolher }: { linhas: LinhaDaJanelinha[]; aplicarA: AplicarA; marca: string; aoEscolher: (escrita: Escrita) => void }) {
+  return (
+    <>
+      {linhas.map((l) =>
+        l.forma === "opcoes" ? (
+          <div key={l.rotulo}>
+            <p className="janelinha-rotulo">
+              {l.rotulo}
+              {aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{marca}</span>}
+            </p>
+            <div className={`janelinha-seg ${l.opcoes.some((o) => o.rotulo.length > 12) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
+              {l.opcoes.map((o) => (
+                <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => aoEscolher(o.escrita)}>
+                  {o.rotulo}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <button
+            key={l.rotulo}
+            type="button"
+            role="switch"
+            aria-checked={l.opcoes[0].ativa}
+            className={`janelinha-chave ${l.opcoes[0].ativa ? "on" : ""}`}
+            onClick={() => aoEscolher(l.opcoes[0].escrita)}
+          >
+            <span>
+              {l.rotulo}
+              {aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{marca}</span>}
+            </span>
+            <span className="janelinha-tg" aria-hidden="true" />
+          </button>
+        ),
+      )}
+    </>
+  );
 }
 
 export function JanelinhaDoBloco(p: PropsDaJanelinha) {
@@ -108,38 +153,7 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
         </button>
       </div>
 
-      {p.linhas.filter((l) => !l.doTrabalho).map((l) =>
-        l.forma === "opcoes" ? (
-          <div key={l.rotulo}>
-            <p className="janelinha-rotulo">
-              {l.rotulo}
-              {p.aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{soEste.marca}</span>}
-            </p>
-            <div className={`janelinha-seg ${l.opcoes.some((o) => o.rotulo.length > 12) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
-              {l.opcoes.map((o) => (
-                <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => p.aoEscolher(o.escrita)}>
-                  {o.rotulo}
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <button
-            key={l.rotulo}
-            type="button"
-            role="switch"
-            aria-checked={l.opcoes[0].ativa}
-            className={`janelinha-chave ${l.opcoes[0].ativa ? "on" : ""}`}
-            onClick={() => p.aoEscolher(l.opcoes[0].escrita)}
-          >
-            <span>
-              {l.rotulo}
-              {p.aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{soEste.marca}</span>}
-            </span>
-            <span className="janelinha-tg" aria-hidden="true" />
-          </button>
-        ),
-      )}
+      <LinhasDaJanelinha linhas={p.linhas.filter((l) => !l.doTrabalho)} aplicarA={p.aplicarA} marca={soEste.marca} aoEscolher={(escrita) => p.aoEscolher(escrita)} />
 
       {p.linhas.some((l) => l.doTrabalho) && (
         <div className="janelinha-trabalho" role="group" aria-label="O trabalho todo">
@@ -190,7 +204,13 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
             Voltar ao do modelo
           </button>
         )}
-        <button type="button" className="btn" disabled title="O painel completo chega na etapa 3.">
+        <button
+          type="button"
+          className="btn"
+          disabled={!p.aoMaisOpcoes}
+          onClick={p.aoMaisOpcoes}
+          title={p.aoMaisOpcoes ? "Abre o painel completo, com todas as opções deste elemento." : "O painel completo das peças da capa chega na parte 3e-3."}
+        >
           Mais opções…
         </button>
       </div>
@@ -229,12 +249,32 @@ export function QuadroDosValores({ texto, aoAbrir }: { texto: string; aoAbrir: (
 }
 
 /** O quadro da barra: segue o bloco do cursor e o modelo do trabalho. Some quando o bloco não tem ajustes (ainda). */
-export function QuadroNaBarra({ editor, titulos, controle }: { editor: EditorTipTap | null; titulos: TitulosDoTrabalho; controle: ControleDosAjustes }) {
+export function QuadroNaBarra({
+  editor,
+  titulos,
+  controle,
+  aoAbrirPainel,
+}: {
+  editor: EditorTipTap | null;
+  titulos: TitulosDoTrabalho;
+  controle: ControleDosAjustes;
+  aoAbrirPainel?: (modo: AplicarA) => void;
+}) {
   useSyncExternalStore(titulos.ouvir, () => titulos.versao);
-  const bloco = useEditorState({ editor, selector: ({ editor: e }) => (e ? blocoAjustavel(e.state.doc.maybeChild(e.state.selection.$from.index(0))) : null) });
+  // Nota de rodapé selecionada: ela não tem ⚙ na margem; o quadro abre o painel completo.
+  const { bloco, ehNota } = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      if (!e) return { bloco: null, ehNota: false };
+      const nota = notaSelecionada(e.state);
+      if (nota) return { bloco: blocoDaNota(nota.nota), ehNota: true };
+      return { bloco: blocoAjustavel(e.state.doc.maybeChild(e.state.selection.$from.index(0))), ehNota: false };
+    },
+    equalityFn: (a, b) => !!b && a.ehNota === b.ehNota && JSON.stringify(a.bloco) === JSON.stringify(b.bloco),
+  }) ?? { bloco: null, ehNota: false };
   const texto = titulos.modelo ? quadroDosValores(titulos.modelo, titulos.tipo, bloco) : null;
   if (!texto) return null;
-  return <QuadroDosValores texto={texto} aoAbrir={() => controle.alternar()} />;
+  return <QuadroDosValores texto={texto} aoAbrir={() => (ehNota && aoAbrirPainel ? aoAbrirPainel("todos") : controle.alternar())} />;
 }
 
 // ---------------------------------------------------------------------------
@@ -287,12 +327,15 @@ export function AjustesDoBloco({
   titulos,
   controle,
   aoMudarTodos,
+  aoAbrirPainel,
 }: {
   editor: EditorTipTap;
   folha: React.RefObject<HTMLElement | null>;
   titulos: TitulosDoTrabalho;
   controle: ControleDosAjustes;
   aoMudarTodos: MudarTodos;
+  /** "Mais opções…" da janelinha: abre o painel completo no modo que estava aberto. */
+  aoAbrirPainel?: (modo: AplicarA) => void;
 }) {
   useSyncExternalStore(titulos.ouvir, () => titulos.versao);
   const [, refazer] = useReducer((n: number) => n + 1, 0);
@@ -457,7 +500,7 @@ export function AjustesDoBloco({
           className="alca"
           data-ajustes=""
           style={{ top: lugarDoAlvo.top, left: Math.max(4, lugarDoAlvo.left - 58) }}
-          aria-label={`Arrastar ${blocoDoAlvo ? `${blocoDoAlvo.tipo === "citação longa" ? "a" : "o"} ${nomeDoBloco(blocoDoAlvo).toLowerCase()}` : "o bloco"} para outro lugar`}
+          aria-label={`Arrastar ${blocoDoAlvo ? `${ehFeminino(blocoDoAlvo) ? "a" : "o"} ${nomeDoBloco(blocoDoAlvo).toLowerCase()}` : "o bloco"} para outro lugar`}
           title="Arraste para mudar de lugar. Com a alça em foco, as setas ↑ e ↓ também movem."
           onMouseDown={(ev) => {
             setJanela(null);
@@ -494,6 +537,7 @@ export function AjustesDoBloco({
             origem={origemDaJanelinha(modelo, bloco, janela.aplicarA)}
             linhas={linhasDaJanelinha(modelo, titulos.tipo, bloco, janela.aplicarA)}
             aplicarA={janela.aplicarA}
+            soEste={bloco.tipo === "lista" || bloco.tipo === "figura" || bloco.tipo === "tabela" ? { rotulo: "Só esta", marca: " · só nesta", soNeste: "só esta" } : undefined}
             excecoes={excecoesDoBloco(bloco)}
             avisos={janela.avisos}
             erro={janela.erro}
@@ -501,6 +545,16 @@ export function AjustesDoBloco({
             aoEscolher={escolher}
             aoVoltar={voltar}
             aoFechar={fechar}
+            aoMaisOpcoes={
+              aoAbrirPainel
+                ? () => {
+                    // O painel segue o cursor: o cursor vai para o bloco da janelinha antes de abrir.
+                    editor.chain().focus().setTextSelection(posDoBloco(editor.state.doc, janela.indice) + 1).run();
+                    aoAbrirPainel(janela.aplicarA);
+                    setJanela(null);
+                  }
+                : undefined
+            }
             podeMover={{ cima: janela.indice > 0, baixo: janela.indice < doc.childCount - 1 }}
             aoMover={(sentido) => {
               const novo = moverUm(janela.indice, sentido);

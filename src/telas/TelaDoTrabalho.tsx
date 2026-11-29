@@ -31,7 +31,9 @@ import { montarTodas, previaDaCitacao } from "../citacoes/todas";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta from "./Gaveta";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { painelDoAtalho } from "./atalhos";
+import { painelDoAtalho, type Painel } from "./atalhos";
+import PainelDoCursor from "../editor/PainelDoCursor";
+import type { PedidoDoPainel } from "../editor/PainelCompleto";
 import { escreverTodos, linhasDaFonte, type Escrita } from "../editor/janelinha";
 import { ajustesComEscolha, escolhasDoAutor, type EscolhaDoAutor } from "../referencias/escolhas";
 import AberturaEmBlocos from "./AberturaEmBlocos";
@@ -142,8 +144,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     [cursor],
   );
   // O painel da direita: a prévia do PDF ou a gaveta de referências. Um de cada vez, como no protótipo.
-  const [painel, setPainel] = useState<"previa" | "referencias" | null>(null);
-  const alternarPainel = (qual: "previa" | "referencias") => setPainel((atual) => (atual === qual ? null : qual));
+  const [painel, setPainel] = useState<Painel | null>(null);
+  const alternarPainel = (qual: Painel) => setPainel((atual) => (atual === qual ? null : qual));
+  // O painel completo das opções do bloco: a janelinha do ⚙ ("Mais opções…") o abre já no modo dela.
+  const [pedidoDoPainel, setPedidoDoPainel] = useState<PedidoDoPainel>({ n: 0, modo: null });
+  const abrirPainelDeOpcoes = (modo: "todos" | "este") => {
+    setPainel("ajustes");
+    setPedidoDoPainel((p) => ({ n: p.n + 1, modo }));
+  };
 
   // Alt+R: Referências; Alt+P: Prévia. Com uma janela aberta na frente (como a do "@"), os atalhos esperam.
   useEffect(() => {
@@ -536,8 +544,21 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               aoAbrirEscolhas={() => setConfiguracoes({ aba: "escolhas" })}
               aoFechar={() => setPainel(null)}
             />
+          ) : painel === "ajustes" ? (
+            (editor) => (
+              <PainelDoCursor
+                editor={editor}
+                titulos={titulos}
+                lerBase={() => modeloAtual.current}
+                aoMudarTodos={mudarTodos}
+                pedido={pedidoDoPainel}
+                aoFechar={() => setPainel(null)}
+                aoAbrirPrevia={() => setPainel("previa")}
+              />
+            )
           ) : null
         }
+        aoAbrirPainel={abrirPainelDeOpcoes}
       />
       {configuracoes && (
         <Configuracoes

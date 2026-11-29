@@ -1,0 +1,105 @@
+// Liga o painel completo ao editor: o alvo é o bloco do topo onde está o cursor (ou a
+// nota selecionada), e escrever uma exceção "só este" é gravar o atributo do bloco.
+
+import { useSyncExternalStore } from "react";
+import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
+import { NodeSelection } from "@tiptap/pm/state";
+import type { Excecoes, NotaDeRodape } from "../documento/modelo";
+import { elementoDoNo, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
+import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
+import type { ModeloResolvido } from "../modelos/tipos";
+import type { MudarTodos } from "./Ajustes";
+import PainelCompleto, { type AlvoDoPainel, type PedidoDoPainel } from "./PainelCompleto";
+import type { TitulosDoTrabalho } from "./titulos";
+
+/** O que o cursor aponta, em dados simples (o editor compara por igualdade). */
+export interface SelecaoDoPainel {
+  tipo: "bloco" | "nota";
+  /** O bloco do topo onde está o cursor (bloco) ou a posição da nota (nota). */
+  onde: number;
+  elemento: string;
+  nivel?: number;
+  excecoes?: Excecoes;
+}
+
+/** "Parágrafo", "Título 2", "Lista": o nome do elemento para o título do painel, e a frase ("este parágrafo"). */
+export function nomeDoAlvo(elemento: string, nivel?: number): { nome: string; frase: string } {
+  if (elemento === "paragrafo") return { nome: "Parágrafo", frase: "este parágrafo" };
+  if (elemento.startsWith("titulos.")) return { nome: `Título ${nivel ?? elemento.slice(-1)}`, frase: "este título" };
+  if (elemento === "citacaoLonga") return { nome: "Citação longa", frase: "esta citação longa" };
+  if (elemento === "listas") return { nome: "Lista", frase: "esta lista" };
+  if (elemento === "ilustracoes.figura") return { nome: "Figura", frase: "esta figura" };
+  if (elemento === "ilustracoes.tabela") return { nome: "Tabela", frase: "esta tabela" };
+  if (elemento === ELEMENTO_DA_NOTA) return { nome: "Nota de rodapé", frase: "esta nota" };
+  if (elemento === "referencias") return { nome: "Lista de referências", frase: "esta lista" };
+  return { nome: elemento, frase: "este bloco" };
+}
+
+/** O que o cursor aponta agora: a nota selecionada, ou o bloco do topo em que ele está. Null quando o bloco não tem painel. */
+export function selecaoDoPainel(editor: EditorTipTap): SelecaoDoPainel | null {
+  const estado = editor.state;
+  const s = estado.selection;
+  if (s instanceof NodeSelection && s.node.type.name === NO_DA_NOTA) {
+    const dados = s.node.attrs.dados as NotaDeRodape | null;
+    return { tipo: "nota", onde: s.from, elemento: ELEMENTO_DA_NOTA, excecoes: dados?.excecoes ?? undefined };
+  }
+  const indice = s.$from.index(0);
+  const no = estado.doc.maybeChild(indice);
+  if (!no) return null;
+  const elemento = no.type.name === NO_DA_LISTA_DE_REFERENCIAS ? "referencias" : elementoDoNo(no.type.name, no.attrs.level);
+  if (!elemento) return null;
+  const nivel = no.type.name === "heading" ? (no.attrs.level as number) : undefined;
+  return { tipo: "bloco", onde: indice, elemento, ...(nivel ? { nivel } : {}), excecoes: (no.attrs.excecoes as Excecoes | null) ?? undefined };
+}
+
+/** Grava as exceções no bloco ou na nota. */
+export function gravarExcecoes(editor: EditorTipTap, sel: SelecaoDoPainel, excecoes: Excecoes | undefined): void {
+  const doc = editor.state.doc;
+  if (sel.tipo === "nota") {
+    const no = doc.nodeAt(sel.onde);
+    if (no?.type.name !== NO_DA_NOTA) return;
+    const { excecoes: _antigas, ...resto } = (no.attrs.dados as NotaDeRodape) ?? { trechos: [] };
+    const dados: NotaDeRodape = excecoes ? { ...resto, excecoes } : resto;
+    editor.view.dispatch(editor.state.tr.setNodeMarkup(sel.onde, undefined, { dados }));
+    return;
+  }
+  const no = doc.maybeChild(sel.onde);
+  if (!no) return;
+  let pos = 0;
+  for (let i = 0; i < sel.onde; i++) pos += doc.child(i).nodeSize;
+  editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...no.attrs, excecoes: excecoes ?? null }));
+}
+
+export default function PainelDoCursor({
+  editor,
+  titulos,
+  lerBase,
+  aoMudarTodos,
+  pedido,
+  aoFechar,
+  aoAbrirPrevia,
+}: {
+  editor: EditorTipTap | null;
+  titulos: TitulosDoTrabalho;
+  /** O modelo do trabalho sem as escolhas. */
+  lerBase: () => ModeloResolvido;
+  aoMudarTodos: MudarTodos;
+  pedido?: PedidoDoPainel;
+  aoFechar: () => void;
+  aoAbrirPrevia: () => void;
+}) {
+  useSyncExternalStore(titulos.ouvir, () => titulos.versao);
+  const sel = useEditorState({ editor, selector: ({ editor: e }) => (e ? selecaoDoPainel(e) : null) });
+  const modelo = titulos.modelo;
+  if (!editor || !modelo) return null;
+  const alvo: AlvoDoPainel | null = sel
+    ? {
+        chave: `${sel.tipo}:${sel.onde}:${sel.elemento}`,
+        elemento: sel.elemento,
+        ...nomeDoAlvo(sel.elemento, sel.nivel),
+        excecoes: sel.excecoes,
+        escreverExcecoes: (ex) => gravarExcecoes(editor, sel, ex),
+      }
+    : null;
+  return <PainelCompleto alvo={alvo} base={lerBase()} modelo={modelo} aoMudarTodos={aoMudarTodos} pedido={pedido} aoFechar={aoFechar} aoAbrirPrevia={aoAbrirPrevia} />;
+}
