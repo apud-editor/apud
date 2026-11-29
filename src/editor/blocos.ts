@@ -2,7 +2,7 @@
 // de ferramentas e pela barra "/". Um lugar só, para os dois mostrarem o mesmo.
 
 import type { ChainedCommands, Editor } from "@tiptap/core";
-import { NO_DA_CITACAO_LONGA, NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
+import { NO_DA_CITACAO_LONGA, NO_DA_DEFINICAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PALAVRA_DO_TERMO, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_TERMO } from "../documento/tiptap";
 
 export interface TipoDeBloco {
   id: string;
@@ -104,6 +104,31 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     rotulo: "Lista de referências",
     buscas: ["referencias", "referências", "bibliografia", "lista final"],
     aplicar: (c) => c.insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }),
+    ativo: () => false,
+    soNaBarra: true,
+  },
+  // Etapa 3g: as partes depois do texto (o menu Inserir e o desenho delas vêm na 3g-2).
+  {
+    id: "apendice",
+    rotulo: "Apêndice",
+    buscas: ["apendice", "apêndice", "depois do texto", "questionario", "roteiro"],
+    aplicar: (c) => c.setNode(NO_DA_PARTE, { tipo: "apendice" }),
+    ativo: () => false,
+    soNaBarra: true,
+  },
+  {
+    id: "anexo",
+    rotulo: "Anexo",
+    buscas: ["anexo", "depois do texto", "documento"],
+    aplicar: (c) => c.setNode(NO_DA_PARTE, { tipo: "anexo" }),
+    ativo: () => false,
+    soNaBarra: true,
+  },
+  {
+    id: "glossario",
+    rotulo: "Glossário",
+    buscas: ["glossario", "glossário", "termos", "definicoes", "definições", "vocabulario"],
+    aplicar: (c) => c.insertContent({ type: NO_DO_GLOSSARIO, content: [{ type: NO_DO_TERMO, content: [{ type: NO_DA_PALAVRA_DO_TERMO }, { type: NO_DA_DEFINICAO }] }] }),
     ativo: () => false,
     soNaBarra: true,
   },

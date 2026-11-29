@@ -49,7 +49,11 @@ import {
   FAIXAS,
   ehCitacao,
   ehNota,
+  ehParteDepoisDoTexto,
+  ehReferenciaCruzada,
   ehTexto,
+  type Glossario,
+  type ParteDepoisDoTexto,
   type Bloco,
   type CitacaoLonga,
   type Excecoes,
@@ -58,12 +62,13 @@ import {
   type PecaDaFolha,
   type Documento,
   type Figura,
-  type Identificacao,
   type Imagem,
   type ItemDeLista,
   type Lista,
   type NotaDeRodape,
+  termosEmOrdem,
   textosDosBlocos,
+  type TipoDeTrabalho,
   type NivelDeTitulo,
   type Tabela,
   type Titulo,
@@ -92,6 +97,8 @@ import { valorEfetivo } from "../modelos/herdar";
 import { ELEMENTO_DA_NOTA, valorNoBloco } from "../modelos/excecoes";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
+import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia, type ListaDaIlustracao, type NumeroDaIlustracao } from "../modelos/ilustracoes";
+import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documento/partes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { criarMotor, temGrifo, type Motor, type Pedaco } from "../citacoes/motor";
 
@@ -274,6 +281,20 @@ interface Medidas {
   titulosComDestaque: Map<Bloco, string>;
   /** As notas com "só esta" e a etiqueta de cada uma (etapa 3d). */
   notasComExcecao: Map<NotaDeRodape, string>;
+  /** O número de cada figura e tabela, na ordem do texto (modelos/ilustracoes.ts, a mesma conta do editor). */
+  numeros: Map<Bloco, NumeroDaIlustracao>;
+  /**
+   * A etiqueta de cada figura e tabela, só quando há uma lista de ilustrações
+   * ou de tabelas, ou uma referência cruzada: a lista lê a página da etiqueta,
+   * e a referência cruzada vira um link para ela (etapa 3g).
+   */
+  etiquetas: Map<Bloco, string>;
+  /** A letra de cada apêndice e anexo (etapa 3g). */
+  letras: Map<Bloco, LetraDaParte>;
+  /** Os blocos que estão dentro de um apêndice ou anexo (os títulos deles não entram no sumário). */
+  dentroDeParte: Set<Bloco>;
+  /** O tipo do trabalho, para a página nova "menos em artigo" da lista de referências. */
+  tipoDoTrabalho: TipoDeTrabalho;
 }
 
 /** O que muda de um parágrafo para outro: o alinhamento, a entrelinha e o recuo da primeira linha. */
@@ -299,10 +320,6 @@ function formaDoParagrafo(modelo: ModeloResolvido, elemento: string, excecoes?: 
 
 /** A forma das figuras e tabelas, lida do modelo. */
 interface Ilustracoes {
-  /** O nome que vai antes do número, pela espécie ("Figura", "Gráfico", "Quadro", "Tabela"). */
-  rotulo: (especie: string) => string;
-  /** Qual contagem a espécie usa: a dela, se o modelo a tem; senão a da primeira (na APA, tudo é Figura). */
-  chave: (especie: string) => string;
   /** "Figura 1" com o destaque do número; o título com o dele, na mesma linha (com o separador) ou na de baixo. */
   destaqueDoNumero: (x: string) => string;
   destaqueDoTitulo: (x: string) => string;
@@ -316,8 +333,6 @@ interface Ilustracoes {
   naLarguraDaIlustracao: boolean;
   /** A tabela na largura do conteúdo, no meio da página (IBGE), ou na largura do texto. */
   tabelaNaLarguraDoConteudo: boolean;
-  /** Contagem de cada espécie, na ordem do texto. */
-  contagem: Map<string, number>;
   separador: string;
   rotuloDaFonte: string;
   fonteSua: string;
@@ -363,7 +378,12 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
 
   const linhas: string[] = [];
   const l = (s = "") => linhas.push(s);
-  const elementos = elementosDaAbertura(doc.abertura, existeNoModelo(modelo));
+  // Figuras e tabelas: o número de cada uma, na ordem do texto (etapa 3g). Uma lista sem nada não sai.
+  const numeros = numerarIlustracoes(doc.blocos, modelo);
+  const temNaLista = (qual: ListaDaIlustracao) => numeros.some((n) => n.lista === qual);
+  const elementos = elementosDaAbertura(doc.abertura, existeNoModelo(modelo)).filter(
+    (el) => (el.tipo !== "listaDeIlustracoes" || temNaLista("ilustracoes")) && (el.tipo !== "listaDeTabelas" || temNaLista("tabelas")),
+  );
   // ABNT: o número só aparece a partir da primeira folha do texto. APA: desde a página de título.
   const esconderAteOTexto = elementos.length > 0 && r.texto("pagina.numero", "mostrar desde") === "primeira folha do texto";
   const id = modelo.identificacao;
@@ -391,6 +411,14 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const recuo = r.medida("texto", "recuo da primeira linha");
   l(`#set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${recuo}, all: true))`);
 
+  // A etiqueta de cada figura e tabela, quando alguém precisa dela (etapa 3g).
+  const comListas = elementos.some((el) => el.tipo === "listaDeIlustracoes" || el.tipo === "listaDeTabelas");
+  const comReferencias = textosDosBlocos(doc.blocos).some((ts) => ts.some(ehReferenciaCruzada));
+  const etiquetas = new Map<Bloco, string>(comListas || comReferencias ? numeros.map((n, k) => [n.bloco, `apud-ilustracao-${k + 1}`]) : []);
+  const alvos = ilustracoesPeloId(numeros);
+  const partes = parteDeCadaBloco(doc.blocos);
+  const dentroDeParte = new Set(doc.blocos.filter((b, i) => partes[i] && !ehParteDepoisDoTexto(b)));
+
   // Títulos
   const medidas: Medidas = {
     entre,
@@ -403,10 +431,15 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     ilustracoes: ilustracoes(r, entre, passo, margens),
     modelo,
     formaDoTexto: formaDoParagrafo(modelo, "texto"),
-    formasDosTitulos: formasDosTitulos(doc, modelo),
+    formasDosTitulos: formasDosTitulos(doc, modelo, dentroDeParte),
     // As etiquetas só servem ao sumário: sem ele, os títulos saem como antes.
     titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc) : new Map(),
     notasComExcecao: notasComExcecao(doc),
+    numeros: new Map(numeros.map((n) => [n.bloco, n])),
+    etiquetas,
+    letras: letrasDasPartes(doc.blocos),
+    dentroDeParte,
+    tipoDoTrabalho: doc.dados.tipo,
   };
   escreverTitulos(l, r, medidas);
   escreverNotas(l, r, justificado, medidas.notasComExcecao);
@@ -436,6 +469,15 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     },
     enfase: enfaseDepoisDoDestaque(r),
     notas: medidas.notasComExcecao,
+    referencia: (alvo) => {
+      const n = alvos.get(alvo);
+      if (!n) return escaparTexto(REFERENCIA_SEM_ALVO);
+      const t = escaparTexto(textoDaReferencia(n));
+      const etiqueta = etiquetas.get(n.bloco);
+      // Um link para a figura ou tabela (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
+      return etiqueta ? `#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
+    },
+    temALista: () => !listaJaSaiu && motor.citadas.length > 0,
     lista: () => {
       if (listaJaSaiu || !motor.citadas.length) return "";
       listaJaSaiu = true;
@@ -460,6 +502,8 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     const b = doc.blocos[i];
     // A página nova vem antes da marca da prévia: a marca fica na página do título.
     if (b.tipo === "titulo" && medidas.formasDosTitulos.get(b)?.paginaNova) l(PAGINA_NOVA);
+    // A lista de referências (quando sai), o glossário, os apêndices e os anexos (etapa 3g).
+    if (comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || escrita.temALista())) l(PAGINA_NOVA);
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
     const seguinte = doc.blocos[i + 1];
     if (b.tipo === "titulo" && medidas.naMesmaLinha.has(b.nivel) && temConteudo(b.trechos) && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos)) {
@@ -541,7 +585,6 @@ function citacaoLonga(r: Leitor, entre: string, passo: string, excecoes?: Exceco
 }
 
 /** Os nomes das espécies, sem acento e em minúsculas, para achar "Gráfico" pela espécie "grafico". */
-const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function continuidadeDaTabela(r: Leitor): Ilustracoes["continuidade"] {
   if (r.texto("ilustracoes.tabela", "em mais de uma página") !== "número, título e cabeçalho repetidos em cada página") return null;
@@ -560,17 +603,12 @@ function aplicarDestaque(d: { negrito: boolean; italico: boolean; sublinhado: bo
 
 function ilustracoes(r: Leitor, entre: string, passo: string, margens: { esquerda: string; direita: string }): Ilustracoes {
   const separadores: Record<string, string> = { travessão: " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
-  const especies = r.lista("ilustracoes", "espécies");
-  const achar = (especie: string) => especies.find((t) => semAcento(t) === especie);
-  const rotuloDaTabela = r.texto("ilustracoes.tabela", "rótulo");
   const cm = (m: string) => parseFloat(m) * (m.endsWith("mm") ? 0.1 : 1);
   const corpo = r.numero("ilustracoes.tabela", "entrelinha");
   const numero_ = r.destaque("ilustracoes.identificacao", "destaque do número");
   const titulo_ = r.destaque("ilustracoes.identificacao", "destaque do título");
   const rotuloDaNota_ = r.destaque("ilustracoes.fonte", "destaque do rótulo da nota");
   return {
-    rotulo: (especie) => (especie === "tabela" ? rotuloDaTabela : (achar(especie) ?? especies[0] ?? "Figura")),
-    chave: (especie) => (especie === "tabela" || achar(especie) ? especie : semAcento(especies[0] ?? "Figura")),
     destaqueDoNumero: (x) => aplicarDestaque(numero_, x),
     destaqueDoTitulo: (x) => aplicarDestaque(titulo_, x),
     tituloNaLinhaDeBaixo: r.sim("ilustracoes.identificacao", "título na linha de baixo"),
@@ -579,7 +617,6 @@ function ilustracoes(r: Leitor, entre: string, passo: string, margens: { esquerd
     destaqueDoRotuloDaNota: (x) => aplicarDestaque(rotuloDaNota_, x),
     naLarguraDaIlustracao: r.texto("ilustracoes", "largura do título e da fonte") === "largura da ilustração",
     tabelaNaLarguraDoConteudo: r.texto("ilustracoes.tabela", "largura") === "largura do conteúdo",
-    contagem: new Map(),
     separador: separadores[r.texto("ilustracoes.identificacao", "separador")] ?? " – ",
     rotuloDaFonte: r.texto("ilustracoes.fonte", "rótulo da fonte"),
     fonteSua: r.textoOuVazio("ilustracoes.fonte", "fonte quando é sua"),
@@ -602,7 +639,7 @@ function ilustracoes(r: Leitor, entre: string, passo: string, margens: { esquerd
  * A forma de uma figura ou tabela, lida no elemento dela (Figura ou Tabela),
  * com as exceções "só esta" (etapa 3d): a posição, o espaço antes e depois e,
  * na tabela, os fios, o alinhamento das células, a largura, o espaçamento e o
- * tamanho da letra. O resto (rótulos, contagem, identificação) é o de todas.
+ * tamanho da letra. O resto (rótulos, identificação) é o de todas.
  */
 function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
   const el = b.tipo === "figura" ? "ilustracoes.figura" : "ilustracoes.tabela";
@@ -625,7 +662,6 @@ function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
       ...(tamanho !== r.medida("texto", "tamanho") ? { tamanhoDaTabela: tamanho } : {}),
     });
   }
-  // A contagem é a mesma de todas (o objeto Map vai junto).
   return { ...base, ...forma };
 }
 
@@ -761,8 +797,13 @@ function tituloParaTypst(doc: Documento, destacar: (x: string) => string): strin
  */
 function rotuloDeSecao(rotulo: string, r: Leitor): string {
   const maiusculas = r.destaque("titulos.semNumero", "destaque").maiusculas;
+  return tituloSemNumero(escaparTexto(maiusculas ? rotulo.toLocaleUpperCase("pt-BR") : rotulo), r, false);
+}
+
+/** Um título sem número (já em Typst), centralizado se o modelo manda; `noSumario` diz se ele entra no sumário. */
+function tituloSemNumero(corpo: string, r: Leitor, noSumario: boolean): string {
   const centralizado = r.texto("titulos.semNumero", "alinhamento") === "centralizado";
-  const t = `heading(level: 1, numbering: none, outlined: false)[${escaparTexto(maiusculas ? rotulo.toLocaleUpperCase("pt-BR") : rotulo)}]`;
+  const t = `heading(level: 1, numbering: none, outlined: ${noSumario})[${corpo}]`;
   return centralizado ? `#align(center, ${t})` : `#${t}`;
 }
 
@@ -974,6 +1015,10 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
       case "sumario":
         partes.push(sumarioParaTypst(doc, r, m));
         break;
+      case "listaDeIlustracoes":
+      case "listaDeTabelas":
+        partes.push(listaDeIlustracoesParaTypst(el.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes", r, m, e));
+        break;
     }
   }
   // Um elemento sem página nova ("só este", como dois resumos na mesma página)
@@ -981,7 +1026,14 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
   // depois de um elemento que não ocupa a folha inteira (paginaNovaPodeSair).
   for (let i = 1; i < elementos.length; i++) {
     const el = elementos[i];
-    const excecoes = el.tipo === "resumo" ? el.resumo.excecoes : el.tipo === "agradecimentos" ? el.bloco.excecoes : el.tipo === "sumario" ? el.excecoes : undefined;
+    const excecoes =
+      el.tipo === "resumo"
+        ? el.resumo.excecoes
+        : el.tipo === "agradecimentos"
+          ? el.bloco.excecoes
+          : el.tipo === "sumario" || el.tipo === "listaDeIlustracoes" || el.tipo === "listaDeTabelas"
+            ? el.excecoes
+            : undefined;
     if (!paginaNovaPodeSair(elementos[i - 1].tipo, el.tipo) || comecaEmPaginaNovaNaAbertura(m.modelo, el.tipo, excecoes)) continue;
     const k = inicioDe[i] - 1;
     partes[k] = partes[k].replace(/\n?#pagebreak\(\)\n$/, "\n");
@@ -1074,6 +1126,41 @@ function sumarioParaTypst(doc: Documento, r: Leitor, m: Medidas): string {
     `    block(above: ${m.entre}, below: ${m.entre}, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao} #it.page()]))`,
     `  }`,
     `  outline(title: none, depth: 5)`,
+    `}`,
+    `#pagebreak()`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * A lista de ilustrações ou a de tabelas (NBR 14724, etapa 3g): na ordem do
+ * texto, cada linha com o nome e o número ("Figura 1 – "), o título, a ligação
+ * (pontilhado, como no sumário) e a página. O título começa na mesma coluna em
+ * todas as linhas (a largura do "Figura 10 – " mais longo), e as linhas de
+ * baixo de um título longo ficam sob a primeira letra dele. A página vem da
+ * etiqueta que cada figura e tabela leva; cada linha é um link para ela.
+ * Só o texto do título entra (sem as citações e as notas).
+ */
+function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medidas, e: Escrita): string {
+  const el = qual === "tabelas" ? "abertura.listas.tabelas" : "abertura.listas.ilustracoes";
+  const ligacao = r.texto("abertura.listas", "ligação até a página") === "nenhuma" ? "h(1fr)" : "box(width: 1fr, repeat(gap: 0.15em)[.])";
+  const itens = [...m.numeros.values()].filter((n) => n.lista === qual);
+  const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numero}`)}${escaparTexto(m.ilustracoes.separador)}]`;
+  const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter(ehTexto), e);
+  return [
+    rotuloDeSecao(r.texto(el, "título"), r),
+    `#{`,
+    `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
+    `  let prefixos = (${itens.map(prefixo).join(", ")}${itens.length === 1 ? "," : ""})`,
+    `  let linha(etiqueta, prefixo, titulo) = context {`,
+    `    let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))`,
+    `    let q = query(etiqueta)`,
+    `    let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }`,
+    // Como no sumário: o prefixo e um espaço até a largura do mais longo, na mesma linha de base; as linhas seguintes ficam sob o título.
+    `    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #${ligacao} #pagina]`,
+    `    block(above: ${m.entre}, below: ${m.entre}, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })`,
+    `  }`,
+    ...itens.map((n, i) => `  linha(<${m.etiquetas.get(n.bloco)}>, prefixos.at(${i}), [${titulo(n)}])`),
     `}`,
     `#pagebreak()`,
     "",
@@ -1184,10 +1271,14 @@ interface Escrita {
   enfase?: string;
   /** O Typst da lista de referências, para o bloco da lista. */
   lista: () => string;
+  /** Se o bloco da lista vai mostrar a lista (o primeiro bloco, com obras citadas). */
+  temALista: () => boolean;
   /** O trabalho não tem o bloco da lista: as citações saem sem as marcas da lista. */
   semLista?: boolean;
   /** As etiquetas das notas com "só esta" (etapa 3d), que a regra do rodapé lê. */
   notas?: Map<NotaDeRodape, string>;
+  /** O Typst de uma referência cruzada (etapa 3g): "Tabela 2", com o link, ou o aviso de alvo apagado. */
+  referencia?: (alvo: string) => string;
   /**
    * Quando existe, as marcas que põem as obras na lista ficam guardadas aqui
    * em vez de irem no meio do texto. A tabela mede o próprio conteúdo, e o
@@ -1243,9 +1334,13 @@ export const registrar = (id: string) => `#cite(label(${texto(id)}), form: none)
 const temConteudo = (trechos: Trecho[]) => trechos.some((t) => !ehTexto(t) || t.texto.trim());
 
 /** A forma de cada título com conteúdo, na ordem do texto (a mesma conta do editor). */
-function formasDosTitulos(doc: Documento, modelo: ModeloResolvido): Map<Bloco, FormaDoTitulo> {
+function formasDosTitulos(doc: Documento, modelo: ModeloResolvido, dentroDeParte: Set<Bloco>): Map<Bloco, FormaDoTitulo> {
   const titulos = doc.blocos.filter((b): b is Titulo => b.tipo === "titulo" && temConteudo(b.trechos));
-  const formas = formaDosTitulos(modelo, titulos, doc.dados.tipo);
+  const formas = formaDosTitulos(
+    modelo,
+    titulos.map((t) => ({ nivel: t.nivel, excecoes: t.excecoes, numaParte: dentroDeParte.has(t) })),
+    doc.dados.tipo,
+  );
   return new Map(titulos.map((t, i) => [t, formas[i]]));
 }
 
@@ -1276,7 +1371,8 @@ function notasComExcecao(doc: Documento): Map<NotaDeRodape, string> {
  * não sair duas vezes). Sem ela, o número é o que a pessoa escreveu.
  */
 function numeroETexto(b: Titulo, m: Medidas): { numero: string; trechos: Trecho[] } {
-  if (!numeraSozinho(m.modelo, b.nivel, b.excecoes)) return numeroDoTitulo(b.trechos);
+  // Dentro de um apêndice ou anexo, vale o número que a pessoa escreveu (etapa 3g).
+  if (m.dentroDeParte.has(b) || !numeraSozinho(m.modelo, b.nivel, b.excecoes)) return numeroDoTitulo(b.trechos);
   const numero = m.formasDosTitulos.get(b)?.numero ?? "";
   const primeiro = b.trechos[0];
   const escrito = primeiro && ehTexto(primeiro) ? numeroEscritoNoTitulo(primeiro.texto) : undefined;
@@ -1318,7 +1414,9 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       const fim = m.naMesmaLinha.has(b.nivel) ? finalDoTitulo(trechos, m) : "";
       // Com destaque próprio, uma etiqueta: o sumário mostra o título como ele sai no texto (etapa 3d).
       const etiqueta = m.titulosComDestaque.get(b);
-      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao})[${trechosParaTypst(trechos, e)}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
+      // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g).
+      const fora = m.dentroDeParte.has(b) ? ", outlined: false" : "";
+      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${trechosParaTypst(trechos, e)}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
       const regra = regraDoTituloComExcecao(b.nivel, b.excecoes, m);
       return regra ? `#[\n${regra.join("\n")}\n${titulo}\n]\n` : `${titulo}\n`;
     }
@@ -1335,7 +1433,64 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       return figuraParaTypst(b, m, e);
     case "tabela":
       return tabelaParaTypst(b, m, e);
+    case "apendice":
+    case "anexo":
+      return parteParaTypst(b, m, e);
+    case "glossario":
+      return glossarioParaTypst(b, m, e);
   }
+}
+
+// ---------------------------------------------------------------------------
+// Depois do texto: glossário, apêndices e anexos (etapa 3g)
+
+/**
+ * Se o bloco começa numa página nova: a lista de referências (sim, não ou
+ * "menos em artigo"), o glossário, o apêndice e o anexo, com o "só este".
+ */
+function comecaEmPaginaNovaDepoisDoTexto(b: Bloco, m: Medidas): boolean {
+  if (b.tipo !== "referencias" && b.tipo !== "glossario" && !ehParteDepoisDoTexto(b)) return false;
+  const el = b.tipo === "referencias" ? "referencias" : b.tipo === "glossario" ? "depois.glossario" : b.tipo === "apendice" ? "depois.apendice" : "depois.anexo";
+  const v = valorNoBloco(m.modelo, el, "página nova", b.excecoes)?.texto;
+  return v === "sim" || (v === "menos em artigo" && m.tipoDoTrabalho !== "artigo");
+}
+
+const SEPARADORES: Record<string, string> = { travessão: " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
+
+/**
+ * O título de um apêndice ou anexo, como título sem número que entra no
+ * sumário. ABNT: "APÊNDICE A – TÍTULO", centralizado, com o destaque do nível
+ * 1. APA: "Apêndice A" e o título na linha de baixo; com um só, sem a letra.
+ * O que vem depois (parágrafos, figuras...) é o conteúdo dele.
+ */
+function parteParaTypst(b: ParteDepoisDoTexto, m: Medidas, e: Escrita): string {
+  const r = new Leitor(m.modelo);
+  const el = b.tipo === "apendice" ? "depois.apendice" : "depois.anexo";
+  const { letra, quantas } = m.letras.get(b) ?? { letra: "A", quantas: 1 };
+  const comLetra = quantas > 1 || r.sim(el, "letra quando há um só");
+  const rotulo = escaparTexto(`${r.texto(el, "rótulo")}${comLetra ? ` ${letra}` : ""}`);
+  const titulo = temConteudo(b.trechos) ? trechosParaTypst(b.trechos, e) : "";
+  const corpo = !titulo ? rotulo : r.sim(el, "título na linha de baixo") ? `${rotulo} \\ ${titulo}` : `${rotulo}${escaparTexto(SEPARADORES[r.texto(el, "separador")] ?? " – ")}${titulo}`;
+  return `${tituloSemNumero(corpo, r, true)}\n`;
+}
+
+/**
+ * O glossário (NBR 14724): o título e os termos em ordem alfabética, cada um
+ * com o destaque do termo, o separador e a definição.
+ */
+function glossarioParaTypst(b: Glossario, m: Medidas, e: Escrita): string {
+  const r = new Leitor(m.modelo);
+  const destaque = r.destaque("depois.glossario", "destaque do termo");
+  const separador = escaparTexto(SEPARADORES[r.texto("depois.glossario", "separador do termo")] ?? ": ");
+  const termos = termosEmOrdem(b).map((t) => `${aplicarDestaque(destaque, trechosParaTypst(t.termo, e))}${separador}${trechosParaTypst(t.definicao, e)}`);
+  return [
+    tituloSemNumero(escaparTexto(r.texto("depois.glossario", "título")), r, true),
+    `#{`,
+    `  set par(first-line-indent: 0pt)`,
+    `  [${termos.join("\n\n")}]`,
+    `}`,
+    "",
+  ].join("\n");
 }
 
 // ---------------------------------------------------------------------------
@@ -1361,14 +1516,6 @@ function citacaoLongaParaTypst(b: CitacaoLonga, m: Medidas, e: Escrita): string 
 
 const ALINHAMENTO_TYPST: Record<string, string> = { "à esquerda": "left", centralizado: "center", "à direita": "right" };
 
-/** O número da figura ou tabela, contado na ordem do texto. Na APA, toda ilustração é Figura. */
-function proximoNumero(especie: string, m: Medidas): { rotulo: string; numero: number } {
-  const il = m.ilustracoes;
-  const chave = il.chave(especie);
-  const n = (il.contagem.get(chave) ?? 0) + 1;
-  il.contagem.set(chave, n);
-  return { rotulo: il.rotulo(chave), numero: n };
-}
 
 /**
  * As linhas de cima (identificação) e de baixo (fonte e nota) de uma figura ou tabela.
@@ -1376,9 +1523,13 @@ function proximoNumero(especie: string, m: Medidas): { rotulo: string; numero: n
  *   APA:  "Figura 1" em negrito; o título em itálico na linha de baixo; embaixo, "Nota." em itálico,
  *         com a nota e a fonte (a atribuição) dentro dela.
  */
-function identificacao(b: Identificacao, especie: string, m: Medidas, e: Escrita): { acima: string[]; abaixo: string[]; titulo: string; numero: number } {
+function identificacao(b: Figura | Tabela, m: Medidas, e: Escrita): { acima: string[]; abaixo: string[]; titulo: string; numero: number } {
   const il = m.ilustracoes;
-  const { rotulo, numero: n } = proximoNumero(especie, m);
+  // O número é contado antes, na ordem do texto (modelos/ilustracoes.ts). Na APA, toda ilustração é Figura.
+  const { rotulo, numero: n } = m.numeros.get(b)!;
+  // A etiqueta invisível que a lista e a referência cruzada procuram, junto do número (etapa 3g).
+  const etiqueta = m.etiquetas.get(b);
+  const marca = etiqueta ? `#metadata(none) <${etiqueta}>` : "";
   const titulo = trechosParaTypst(b.titulo, e);
   const fonte = b.fontePropria ? escaparTexto(il.fonteSua) : trechosParaTypst(b.fonte, e);
   const nota = b.nota ? trechosParaTypst(b.nota, e) : "";
@@ -1397,20 +1548,20 @@ function identificacao(b: Identificacao, especie: string, m: Medidas, e: Escrita
   if (il.tituloNaLinhaDeBaixo) {
     const t = il.destaqueDoTitulo(titulo);
     return {
-      acima: [linha(il.destaqueDoNumero(escaparTexto(`${rotulo} ${n}`)), il.entreDaIdentificacao), linha(t, il.entreDaIdentificacao)],
+      acima: [linha(marca + il.destaqueDoNumero(escaparTexto(`${rotulo} ${n}`)), il.entreDaIdentificacao), linha(t, il.entreDaIdentificacao)],
       abaixo,
       titulo: t,
       numero: n,
     };
   }
   const sep = titulo ? escaparTexto(il.separador) : "";
-  const completo = `${il.destaqueDoNumero(escaparTexto(`${rotulo} ${n}`))}${sep}${il.destaqueDoTitulo(titulo)}`;
+  const completo = `${marca}${il.destaqueDoNumero(escaparTexto(`${rotulo} ${n}`))}${sep}${il.destaqueDoTitulo(titulo)}`;
   return { acima: [linha(completo, il.entreDaIdentificacao)], abaixo, titulo: completo, numero: n };
 }
 
 function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const il = ilustracaoDoBloco(b, m);
-  const { acima, abaixo } = identificacao(b, b.especie ?? "figura", m, e);
+  const { acima, abaixo } = identificacao(b, m, e);
   const achada = e.imagem(b.imagem);
   const largura = b.largura ?? larguraPadrao(achada?.imagem, il.larguraDoTexto);
   const imagem = achada
@@ -1456,7 +1607,7 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
 function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   const il = ilustracaoDoBloco(b, m);
   const e: Escrita = { ...escrita, registros: [] };
-  const { acima, abaixo, titulo, numero: n } = identificacao(b, "tabela", m, e);
+  const { acima, abaixo, titulo, numero: n } = identificacao(b, m, e);
   const colunas = b.linhas[0]?.length ?? 1;
   const fio = il.fios ? "table.hline(stroke: 0.5pt)," : "";
   const celula = (c: Trecho[]) => `[${trechosParaTypst(c, e)}],`;
@@ -1693,6 +1844,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
         const etiqueta = e.notas?.get(t.nota);
         return `#footnote[${trechosParaTypst(t.nota.trechos, e)}]${etiqueta ? `<${etiqueta}>` : ""}`;
       }
+      if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada.alvo) : escaparTexto(REFERENCIA_SEM_ALVO);
       let s = escaparTexto(t.texto);
       const m = t.marcas ?? [];
       if (m.includes("sobrescrito")) s = `#super[${s}]`;

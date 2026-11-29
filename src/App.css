@@ -3366,3 +3366,57 @@ body.arrastando-bloco * {
 .fora-itens .btn {
   margin-top: 4px;
 }
+
+/* Etapa 3g: as partes do trabalho. A 3g-1 só garante que os blocos aparecem e
+   se editam; o desenho final (o "APÊNDICE A –" em cinza, a linha "Página
+   nova", o divisor) é da 3g-2. */
+.texto > .parte-depois {
+  margin: 28px 0 12px;
+  padding: 6px 0;
+  border-top: 1px solid var(--borda-forte);
+  font-weight: 600;
+}
+.texto > .parte-depois[data-parte="apendice"]::after {
+  content: "Apêndice";
+}
+.texto > .parte-depois[data-parte="anexo"]::after {
+  content: "Anexo";
+}
+.texto > .glossario {
+  margin: 18px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--fundo-claro);
+}
+.texto > .glossario::after {
+  content: "Glossário";
+}
+.texto .termo-do-glossario {
+  margin: 2px 0;
+}
+.texto .palavra-do-termo {
+  font-weight: 600;
+}
+.texto .palavra-do-termo::after {
+  content: ": ";
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+.texto .referencia-cruzada {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.texto .referencia-cruzada.aviso-grave {
+  background: var(--erro-citacao);
+  color: var(--erro-citacao-texto);
+  box-shadow: inset 0 -2px 0 var(--erro-realce);
+}
+.texto .referencia-cruzada.ProseMirror-selectednode {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}

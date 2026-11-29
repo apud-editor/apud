@@ -159,6 +159,8 @@ const figura = (controles: ControlesDosNos) =>
     defining: true,
     addAttributes() {
       return {
+        // O identificador que não muda (etapa 3g), para a referência cruzada.
+        id: { default: null, parseHTML: (el) => el.getAttribute("data-id"), renderHTML: (a) => (a.id ? { "data-id": a.id } : {}) },
         imagem: { default: "" },
         especie: { default: null },
         largura: { default: null },
@@ -243,7 +245,11 @@ const TabelaDoApud = Node.create({
   isolating: true,
   defining: true,
   addAttributes() {
-    return { fontePropria: { default: false } };
+    return {
+      // O identificador que não muda (etapa 3g), para a referência cruzada.
+      id: { default: null, parseHTML: (el) => el.getAttribute("data-id"), renderHTML: (a) => (a.id ? { "data-id": a.id } : {}) },
+      fontePropria: { default: false },
+    };
   },
   parseHTML() {
     return [{ tag: "div[data-tabela]" }];

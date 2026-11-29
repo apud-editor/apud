@@ -30,11 +30,11 @@
 # ==============================================================================
 
 modelo: ABNT
-herda de: Em branco, revisão 3
+herda de: Em branco, revisão 4
 versão: 2025
-revisão: 12
-data da revisão: 28/11/2026
-nota da revisão: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
+revisão: 13
+data da revisão: 29/11/2026
+nota da revisão: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
 
 == Texto ==
 tamanho: 12 pt                          | NBR 14724:2024 (UFV 2026)
@@ -213,6 +213,9 @@ referências: obrigatórias               | NBR 14724:2024 (UFV 2026)
 título: REFERÊNCIAS                     | NBR 14724:2024 (UFV 2026)
 alinhamento: à esquerda                 | NBR 6023:2025 (UFRB)
 espaço entre as referências: 1 linha em branco | NBR 6023:2025 (UFRB)
+# Etapa 3g: a NBR 14724 não fixa a página nova das referências; vale o mesmo
+# da seção primária (página nova nos trabalhos acadêmicos, não no artigo).
+página nova: menos em artigo            | NBR 14724:2024, que não fixa a página nova (como a seção primária) | ajustável
 
 == Abertura › Capa ==
 # O Apud monta o trabalho na ordem destas linhas e pula os opcionais que
@@ -322,21 +325,45 @@ folha de aprovação: obrigatória         | NBR 14724:2024 (UFV 2026) | desliga
 folha de aprovação, conteúdo: data, assinaturas da banca | NBR 14724:2024 (UFV 2026) | desligada
 
 == Abertura › Listas de ilustrações e siglas ==
-listas de ilustrações, tabelas, siglas e símbolos: opcionais | NBR 14724:2024 (UFV 2026) | desligada
-listas, conteúdo: na ordem do texto, com a página | NBR 14724:2024 (UFV 2026) | desligada
+# Etapa 3g: o Apud monta a lista de ilustrações (figuras, quadros e gráficos
+# juntos) e a de tabelas; as de siglas e símbolos ficam para depois.
+listas de ilustrações, tabelas, siglas e símbolos: opcionais | NBR 14724:2024 (UFV 2026)
+listas, conteúdo: na ordem do texto, com a página | NBR 14724:2024 (UFV 2026)
 lista de siglas, ordem: alfabética      | NBR 14724:2024 (UFV 2026) | desligada
+ligação até a página: pontilhado        | NBR 14724:2024, que não fixa a ligação (como o sumário) | ajustável
+
+== Abertura › Listas de ilustrações e siglas › Ilustrações ==
+existe: sim                             | NBR 14724:2024 (UFV 2026)
+título: LISTA DE ILUSTRAÇÕES            | NBR 14724:2024 (UFV 2026)
+
+== Abertura › Listas de ilustrações e siglas › Tabelas ==
+existe: sim                             | NBR 14724:2024 (UFV 2026)
+título: LISTA DE TABELAS                | NBR 14724:2024 (UFV 2026)
+
+== Depois do texto ==
+# Etapa 3g: a NBR 14724 não fixa a página nova dos elementos pós-textuais; o
+# costume (e o Apud) é cada um começar numa página.
+página nova: sim                        | NBR 14724:2024, que não fixa a página nova | ajustável
 
 == Depois do texto › Glossário ==
-glossário: opcional                     | NBR 14724:2024 (UFV 2026) | desligada
+glossário: opcional                     | NBR 14724:2024 (UFV 2026)
+título: GLOSSÁRIO                       | NBR 14724:2024 (UFV 2026)
+# Em ordem alfabética (o Apud ordena); o termo em negrito e os dois-pontos são costume, não regra.
+destaque do termo: negrito              | NBR 14724:2024, que não fixa o destaque | ajustável
+separador do termo: dois-pontos         | NBR 14724:2024, que não fixa o separador | ajustável
 
 == Depois do texto › Apêndice ==
-apêndice: opcional                      | NBR 14724:2024 (UFV 2026) | desligada
-apêndice, título: APÊNDICE A – TÍTULO   | NBR 14724:2024 (UFV 2026) | desligada
+apêndice: opcional                      | NBR 14724:2024 (UFV 2026)
+apêndice, título: APÊNDICE A – TÍTULO   | NBR 14724:2024 (UFV 2026)
+rótulo: APÊNDICE                        | NBR 14724:2024 (UFV 2026)
+separador: travessão                    | NBR 14724:2024 (UFV 2026)
 
 == Depois do texto › Anexo ==
-anexo: opcional                         | NBR 14724:2024 (UFV 2026) | desligada
-anexo, título: ANEXO A – TÍTULO         | NBR 14724:2024 (UFV 2026) | desligada
+anexo: opcional                         | NBR 14724:2024 (UFV 2026)
+anexo, título: ANEXO A – TÍTULO         | NBR 14724:2024 (UFV 2026)
 anexo, referências: no próprio anexo    | NBR 14724:2024 (UFV 2026) | desligada
+rótulo: ANEXO                           | NBR 14724:2024 (UFV 2026)
+separador: travessão                    | NBR 14724:2024 (UFV 2026)
 
 == Depois do texto › Índice ==
 índice: opcional                        | NBR 14724:2024 (UFV 2026) | desligada

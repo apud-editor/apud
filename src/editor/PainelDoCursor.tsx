@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Excecoes, NotaDeRodape } from "../documento/modelo";
-import { elementoDoNo, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
+import { elementoDoNoDoEditor, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
@@ -46,7 +46,7 @@ export function selecaoDoPainel(editor: EditorTipTap): SelecaoDoPainel | null {
   const indice = s.$from.index(0);
   const no = estado.doc.maybeChild(indice);
   if (!no) return null;
-  const elemento = no.type.name === NO_DA_LISTA_DE_REFERENCIAS ? "referencias" : elementoDoNo(no.type.name, no.attrs.level);
+  const elemento = no.type.name === NO_DA_LISTA_DE_REFERENCIAS ? "referencias" : elementoDoNoDoEditor(no);
   if (!elemento) return null;
   const nivel = no.type.name === "heading" ? (no.attrs.level as number) : undefined;
   return { tipo: "bloco", onde: indice, elemento, ...(nivel ? { nivel } : {}), excecoes: (no.attrs.excecoes as Excecoes | null) ?? undefined };

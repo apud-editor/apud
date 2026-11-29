@@ -83,6 +83,20 @@
 // de desfazer as junções ao salvar. Um arquivo da versão 10 (ou anterior) abre
 // como está: as chaves do modelo não mudaram.
 //
+// Versão 12 (etapa 3g): as partes do trabalho.
+//   { "tipo": "apendice", "trechos": [{ "texto": "Questionário" }] }   (e "anexo")
+//   { "tipo": "glossario", "termos": [ { "termo": [...], "definicao": [...] } ] }
+//   { "tipo": "referencias", "excecoes": { "página nova": "não" } }
+//   { "tipo": "figura", "id": "il-3k9x2", ... }   (e na tabela)
+//   { "referenciaCruzada": { "alvo": "il-3k9x2" } }   (um trecho, como a citação)
+// e, na abertura, { "tipo": "listaDeIlustracoes" } e { "tipo": "listaDeTabelas" }.
+// A versão subiu para que um Apud que só conhece a 11 recuse o arquivo em vez
+// de apagar os apêndices ao salvar. Um arquivo da versão 11 (ou anterior) abre
+// como está. A cópia do modelo dele não tem as propriedades novas (página nova
+// da lista de referências já tinha; listas, glossário, apêndice, anexo): elas
+// são completadas ao abrir com as do modelo da mesma norma que vem no Apud
+// (modelos/arquivo.ts, copiaDaVersao11).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -118,17 +132,19 @@ import {
   type ObraCitada,
   type Referencia,
   type Resumo,
+  type TermoDoGlossario,
   type Trecho,
   type TrechoDeTexto,
 } from "../documento/modelo";
 import { lerGradeDoArquivo } from "../documento/tabela";
-import { ajustesDaVersao8, copiaDaVersao8, modeloDoArquivo, modeloParaArquivo } from "../modelos/arquivo";
+import { ajustesDaVersao8, completarCopia, copiaDaVersao8, modeloDoArquivo, modeloParaArquivo, referenciaDaCopia } from "../modelos/arquivo";
+import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { conferirExcecoes, ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { ELEMENTO_DA_ABERTURA } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 11;
+export const VERSAO_DO_ARQUIVO = 12;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -167,8 +183,12 @@ export function escreverArquivo(t: Trabalho): string {
  * Lê o texto de um arquivo .apud e confere se está inteiro.
  * Nunca "conserta" em silêncio: se algo estiver errado, devolve o motivo, e o
  * arquivo fica como está no disco.
+ *
+ * `embutido` dá os modelos que vêm no Apud, para completar a cópia do modelo
+ * de um arquivo anterior à versão 12 (etapa 3g). Os scripts, fora do Vite,
+ * passam os modelos lidos da pasta modelos/.
  */
-export function lerArquivo(texto: string): Leitura {
+export function lerArquivo(texto: string, embutido: (nome: string) => ModeloResolvido | undefined = modeloEmbutidoSeHouver): Leitura {
   let dados: unknown;
   try {
     dados = JSON.parse(texto.replace(/^﻿/, ""));
@@ -188,8 +208,10 @@ export function lerArquivo(texto: string): Leitura {
   if (typeof dados.nome !== "string") return { ok: false, erro: "falta o nome do trabalho" };
   // Até a versão 8, a cópia do modelo tinha a capa e a folha de rosto antes das peças (etapa 3c): é convertida ao abrir.
   const antigo = dados.versao < 9;
-  const modelo = dados.modelo === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo);
-  if (typeof modelo === "string") return { ok: false, erro: modelo };
+  const lido = dados.modelo === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo);
+  if (typeof lido === "string") return { ok: false, erro: lido };
+  // Até a versão 11, a cópia do modelo não tem as propriedades da etapa 3g: é completada ao abrir.
+  const modelo = dados.versao < 12 ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const ajustes = antigo ? Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, ajustesDaVersao8(regras)])) : lidos;
@@ -244,10 +266,16 @@ function conferirDocumento(v: unknown): Documento | string {
   }
 
   const blocos: Bloco[] = [];
+  const idsDasIlustracoes = new Set<string>();
   for (const [i, b] of v.blocos.entries()) {
     const bloco = conferirBloco(b);
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
+    // Duas ilustrações com o mesmo identificador: a referência cruzada não saberia a qual apontar.
+    if ((bloco.tipo === "figura" || bloco.tipo === "tabela") && bloco.id) {
+      if (idsDasIlustracoes.has(bloco.id)) return `o bloco ${i + 1} do texto usa o mesmo código de outra figura ou tabela (${bloco.id})`;
+      idsDasIlustracoes.add(bloco.id);
+    }
     blocos.push(bloco);
   }
 
@@ -298,8 +326,32 @@ function conferirBloco(b: unknown): Bloco | string | null {
     }
     case "quebra":
       return { tipo: "quebra" };
-    case "referencias":
-      return { tipo: "referencias" };
+    case "referencias": {
+      // Versão 12 (etapa 3g): "só este" na página nova da lista.
+      const ex = excecoesDoBloco(b, "referencias");
+      return typeof ex === "string" ? ex : { tipo: "referencias", ...ex };
+    }
+    // Etapa 3g (versão 12): o começo de um apêndice ou anexo, e o glossário.
+    case "apendice":
+    case "anexo": {
+      const t = trechos(b.trechos);
+      if (!t) return null;
+      const ex = excecoesDoBloco(b, b.tipo === "apendice" ? "depois.apendice" : "depois.anexo");
+      return typeof ex === "string" ? ex : { tipo: b.tipo, trechos: t, ...ex };
+    }
+    case "glossario": {
+      if (!Array.isArray(b.termos)) return null;
+      const termos: TermoDoGlossario[] = [];
+      for (const t of b.termos) {
+        if (!objeto(t)) return null;
+        const termo = conferirSoTexto(t.termo);
+        const definicao = conferirTrechos(t.definicao, true);
+        if (!termo || !definicao) return null;
+        termos.push({ termo, definicao });
+      }
+      const ex = excecoesDoBloco(b, "depois.glossario");
+      return typeof ex === "string" ? ex : { tipo: "glossario", termos, ...ex };
+    }
     // Fase 3 (versão 4)
     case "citacaoLonga": {
       const t = trechos(b.trechos);
@@ -316,8 +368,10 @@ function conferirBloco(b: unknown): Bloco | string | null {
       if (!id) return null;
       const ex = excecoesDoBloco(b, "ilustracoes.figura");
       if (typeof ex === "string") return ex;
+      if (!opcional(b.id, idDaIlustracao)) return null;
       return {
         tipo: "figura",
+        ...(b.id ? { id: b.id as string } : {}),
         imagem: b.imagem,
         ...(b.especie ? { especie: b.especie } : {}),
         ...(b.largura !== undefined ? { largura: b.largura } : {}),
@@ -348,12 +402,16 @@ function conferirBloco(b: unknown): Bloco | string | null {
       const grade = lerGradeDoArquivo(b, linhas, cab);
       if (typeof grade === "string") return grade;
       const ex = excecoesDoBloco(b, "ilustracoes.tabela");
-      return typeof ex === "string" ? ex : { tipo: "tabela", linhas, cabecalho: cab, ...grade, ...id, ...ex };
+      if (!opcional(b.id, idDaIlustracao)) return null;
+      return typeof ex === "string" ? ex : { tipo: "tabela", ...(b.id ? { id: b.id as string } : {}), linhas, cabecalho: cab, ...grade, ...id, ...ex };
     }
     default:
       return null;
   }
 }
+
+/** O identificador de uma figura ou tabela (etapa 3g): letras, números, - e _. */
+const idDaIlustracao = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v);
 
 /** As exceções de um bloco ({} quando não há), ou o motivo do erro. */
 function excecoesDoBloco(b: Record<string, unknown>, elemento: string): { excecoes?: Excecoes } | string {
@@ -415,6 +473,13 @@ function conferirTrechos(v: unknown, comNotas: boolean): Trecho[] | null {
       const citacao = conferirCitacao(t.citacao);
       if (!citacao) return null;
       trechos.push({ citacao });
+      continue;
+    }
+    // Versão 12 (etapa 3g): a referência cruzada. Um alvo que não existe mais é aceito (o Apud avisa).
+    if (t.referenciaCruzada !== undefined) {
+      const r = t.referenciaCruzada;
+      if (!objeto(r) || !idDaIlustracao(r.alvo)) return null;
+      trechos.push({ referenciaCruzada: { alvo: r.alvo as string } });
       continue;
     }
     if (t.nota !== undefined) {
@@ -493,6 +558,8 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>): BlocoDaAbertura
       return typeof faixas === "string" ? null : { tipo: v.tipo, faixas };
     }
     case "paginaDeTitulo":
+    case "listaDeIlustracoes":
+    case "listaDeTabelas":
     case "sumario":
       return { tipo: v.tipo };
     case "dedicatoria":
@@ -580,6 +647,8 @@ const NOME_NA_ABERTURA: Record<BlocoDaAbertura["tipo"], string> = {
   capa: "capa",
   folhaDeRosto: "folha de rosto",
   paginaDeTitulo: "página de título",
+  listaDeIlustracoes: "lista de ilustrações",
+  listaDeTabelas: "lista de tabelas",
   dedicatoria: "dedicatória",
   agradecimentos: "agradecimentos",
   epigrafe: "epígrafe",

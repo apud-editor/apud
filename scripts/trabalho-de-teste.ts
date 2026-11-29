@@ -15,7 +15,10 @@
 // Desde a 3d, uma lista, a tabela curta e uma nota têm "só este".
 //
 // Desde a 3f, as duas tabelas juntam células, alinham os números à direita e
-// têm fio embaixo de algumas linhas (o .apud está na versão 11).
+// têm fio embaixo de algumas linhas.
+//
+// Desde a 3g, referências cruzadas, a lista de ilustrações e a de tabelas, o
+// glossário, dois apêndices e um anexo (o .apud está na versão 12).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -122,6 +125,7 @@ function tabelaLonga(): Bloco {
   }
   return {
     tipo: "tabela",
+    id: "semanas",
     linhas,
     cabecalho: 2,
     // Um mês com uma semana só não junta nada.

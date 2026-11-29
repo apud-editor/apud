@@ -9,14 +9,16 @@ import { perfilDeCitacoes } from "./ponte";
 import type { PerfilResolvido } from "../perfis/tipos";
 import type { ModeloResolvido } from "./tipos";
 
-const textos = import.meta.glob("../../modelos/*.txt", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-const estilos = import.meta.glob("../../modelos/estilos/*.csl", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+// Dentro de funções: o Vite troca as duas chamadas pelos textos na montagem, e
+// um script fora do Vite (tsx) pode importar este arquivo sem que elas rodem.
+const textos = () => import.meta.glob("../../modelos/*.txt", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const estilos = () => import.meta.glob("../../modelos/estilos/*.csl", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
 const comoArquivos = (m: Record<string, string>) => Object.entries(m).map(([caminho, conteudo]) => ({ nome: caminho.split("/").pop()!, conteudo }));
 
 let cache: ResultadoDaConferencia[] | null = null;
 function conferidos(): ResultadoDaConferencia[] {
-  if (!cache) cache = conferirModelos(comoArquivos(textos));
+  if (!cache) cache = conferirModelos(comoArquivos(textos()));
   return cache;
 }
 
@@ -27,7 +29,7 @@ export function normasEmbutidas(): string[] {
 
 /** Os estilos CSL das listas de referências (até a etapa 5). */
 export function estilosEmbutidos() {
-  return comoArquivos(estilos);
+  return comoArquivos(estilos());
 }
 
 /** O modelo de uma norma embutida, sem as escolhas do trabalho: o padrão da norma. */
@@ -37,6 +39,18 @@ export function modeloEmbutido(nome: string): ModeloResolvido {
   return r.resolvido;
 }
 
+/**
+ * O modelo que vem no Apud com esse nome (o Em branco, a ABNT, a APA), ou
+ * undefined. Fora do Vite (num script), os modelos não estão embutidos: undefined.
+ */
+export function modeloEmbutidoSeHouver(nome: string): ModeloResolvido | undefined {
+  try {
+    return conferidos().find((x) => x.resolvido?.identificacao.nome === nome)?.resolvido ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** As regras de citação de uma norma embutida, sem as escolhas do trabalho (para as Escolhas do autor). */
 export function perfilEmbutido(nome: string): PerfilResolvido {
   return perfilDeCitacoes(modeloEmbutido(nome));
@@ -44,7 +58,7 @@ export function perfilEmbutido(nome: string): PerfilResolvido {
 
 /** A norma de um trabalho, pelo nome do modelo ("ABNT", "APA"), com as escolhas que o trabalho guarda para ela. */
 export function normaEmbutida(nome: string, ajustes: Record<string, string> = {}): NormaDoTrabalho {
-  return normaDoTrabalho(modeloEmbutido(nome), comoArquivos(estilos), ajustes);
+  return normaDoTrabalho(modeloEmbutido(nome), comoArquivos(estilos()), ajustes);
 }
 
 /** O texto de uma propriedade do modelo, para as telas (ex.: a fonte do texto, para o aviso de fonte faltando). */

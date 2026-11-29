@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 11,
+  "versao": 12,
   "nome": "Aqui na rua, não (Revista Psicologia Política, APA)",
   "modelo": {
     "id": "apa",
     "nome": "APA",
     "versao": "7",
-    "revisao": 9,
-    "dataDaRevisao": "24/11/2026",
-    "notaDaRevisao": "O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+    "revisao": 10,
+    "dataDaRevisao": "29/11/2026",
+    "notaDaRevisao": "Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 3
+      "revisao": 4
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 3,
-        "dataDaRevisao": "28/11/2026",
-        "notaDaRevisao": "Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "revisao": 4,
+        "dataDaRevisao": "29/11/2026",
+        "notaDaRevisao": "Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "apa",
         "nome": "APA",
         "versao": "7",
-        "revisao": 9,
-        "dataDaRevisao": "24/11/2026",
-        "notaDaRevisao": "O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+        "revisao": 10,
+        "dataDaRevisao": "29/11/2026",
+        "notaDaRevisao": "Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 3
+          "revisao": 4
         }
       }
     ],
@@ -478,7 +478,7 @@
           "valor": "sim",
           "origem": "APA 7 (site da APA)",
           "de": "APA",
-          "nota": "Decisão de 20/11/2026: as quebras de página são manuais, e a lista de referências\né um bloco que a pessoa põe onde quiser. Esta regra fica como referência: o Apud\nnão a aplica sozinho."
+          "nota": "A lista de referências é um bloco que a pessoa põe onde quiser (20/11/2026);\ndesde a etapa 3g, ela começa numa página nova."
         }
       },
       "abertura": {
@@ -876,6 +876,129 @@
           "de": "Em branco"
         }
       },
+      "abertura.listas": {
+        "ligação até a página": {
+          "valor": "pontilhado",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.listas.ilustracoes": {
+        "existe": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título": {
+          "valor": "Lista de ilustrações",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.listas.tabelas": {
+        "existe": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título": {
+          "valor": "Lista de tabelas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "depois": {
+        "página nova": {
+          "valor": "sim",
+          "origem": "APA 7 (site da APA: apêndices)",
+          "de": "APA"
+        }
+      },
+      "depois.glossario": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título": {
+          "valor": "Glossário",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do termo": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "separador do termo": {
+          "valor": "dois-pontos",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "depois.apendice": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "rótulo": {
+          "valor": "Apêndice",
+          "origem": "APA 7 (site da APA: apêndices)",
+          "de": "APA"
+        },
+        "separador": {
+          "valor": "travessão",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título na linha de baixo": {
+          "valor": "sim",
+          "origem": "APA 7 (site da APA: apêndices)",
+          "de": "APA"
+        },
+        "letra quando há um só": {
+          "valor": "não",
+          "origem": "APA 7 (site da APA: apêndices)",
+          "de": "APA"
+        },
+        "rótulo do apêndice": {
+          "valor": "Apêndice",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        }
+      },
+      "depois.anexo": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "rótulo": {
+          "valor": "Anexo",
+          "origem": "APA 7, que não trata de anexos (forma do apêndice)",
+          "situacao": "ajustável",
+          "de": "APA",
+          "nota": "A APA não trata de anexos: o anexo sai na forma do apêndice."
+        },
+        "separador": {
+          "valor": "travessão",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título na linha de baixo": {
+          "valor": "sim",
+          "origem": "APA 7, que não trata de anexos (forma do apêndice)",
+          "situacao": "ajustável",
+          "de": "APA"
+        },
+        "letra quando há um só": {
+          "valor": "não",
+          "origem": "APA 7, que não trata de anexos (forma do apêndice)",
+          "situacao": "ajustável",
+          "de": "APA"
+        }
+      },
       "paragrafo": {
         "espaço extra entre parágrafos": {
           "valor": "nenhum",
@@ -977,13 +1100,6 @@
         },
         "rótulos de seção, destaque": {
           "valor": "negrito",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        }
-      },
-      "depois.apendice": {
-        "rótulo do apêndice": {
-          "valor": "Apêndice",
           "origem": "APA 7 (site da APA)",
           "de": "APA"
         }
@@ -1303,7 +1419,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 11,
+    "versao": 12,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

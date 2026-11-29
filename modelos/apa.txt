@@ -28,11 +28,11 @@
 # ==============================================================================
 
 modelo: APA
-herda de: Em branco, revisão 3
+herda de: Em branco, revisão 4
 versão: 7
-revisão: 9
-data da revisão: 24/11/2026
-nota da revisão: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.
+revisão: 10
+data da revisão: 29/11/2026
+nota da revisão: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.
 
 == Texto ==
 fonte e tamanho: Times New Roman 12 pt  | APA 7 (Student Paper Setup Guide) | escolha: Times New Roman 12 pt, Arial 11 pt, Calibri 11 pt, Georgia 11 pt, Aptos 12 pt
@@ -153,9 +153,8 @@ fonte dentro da nota: sim               | APA 7 (site da APA: atribuição de di
 
 == Lista de referências ==
 título: Referências                     | APA 7 (site da APA)
-# Decisão de 20/11/2026: as quebras de página são manuais, e a lista de referências
-# é um bloco que a pessoa põe onde quiser. Esta regra fica como referência: o Apud
-# não a aplica sozinho.
+# A lista de referências é um bloco que a pessoa põe onde quiser (20/11/2026);
+# desde a etapa 3g, ela começa numa página nova.
 página nova: sim                        | APA 7 (site da APA)
 espaço entre as referências: nenhuma    | APA 7 (site da APA)
 recuo das linhas seguintes: 1,27 cm     | APA 7 (site da APA)
@@ -200,8 +199,20 @@ separador: vírgula                      | APA 7 (Abstract and Keywords Guide)
 final: nenhum                           | APA 7 (Abstract and Keywords Guide)
 recuo da primeira linha: como no texto  | APA 7 (Abstract and Keywords Guide)
 
+== Depois do texto ==
+página nova: sim                        | APA 7 (site da APA: apêndices)
+
 == Depois do texto › Apêndice ==
 rótulo do apêndice: Apêndice            | APA 7 (site da APA)
+rótulo: Apêndice                        | APA 7 (site da APA: apêndices)
+título na linha de baixo: sim           | APA 7 (site da APA: apêndices)
+letra quando há um só: não              | APA 7 (site da APA: apêndices)
+
+== Depois do texto › Anexo ==
+# A APA não trata de anexos: o anexo sai na forma do apêndice.
+rótulo: Anexo                           | APA 7, que não trata de anexos (forma do apêndice) | ajustável
+título na linha de baixo: sim           | APA 7, que não trata de anexos (forma do apêndice) | ajustável
+letra quando há um só: não              | APA 7, que não trata de anexos (forma do apêndice) | ajustável
 
 == Citações e referências ==
 # Onde a APA escreve "and", o perfil em português escreve "e".

@@ -19,6 +19,7 @@ import { join } from "node:path";
 import { documentoParaTypst, type OpcoesDoConversor } from "../src/conversor/typst";
 import { ordenarAbertura, type Documento, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import { carregarNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
+import { documentoDeTeste } from "./trabalho-de-teste";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
 
@@ -444,6 +445,17 @@ export const CASOS: CasoDeCodigo[] = [
     descricao:
       "tabela longa do IBGE (3f) com junções no cabeçalho que se repete e no corpo (uma atravessa a quebra de página), fios a cada grupo e a última linha coberta por uma junção de cima",
     codigo: () => codigo(comTabelas(tabelaLongaComJuncoes()), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "partes-do-trabalho-abnt",
+    descricao:
+      "o trabalho de teste (3g) em ABNT: referências cruzadas (uma sem alvo), lista de ilustrações e de tabelas com a página, referências em página nova, glossário em ordem alfabética, dois apêndices (um com título e tabela dentro) e um anexo, no sumário",
+    codigo: () => codigo(documentoDeTeste(), "abnt.txt", {}, { titulo: "Trabalho de teste do Apud" }),
+  },
+  {
+    nome: "partes-do-trabalho-apa",
+    descricao: "o trabalho de teste (3g) em APA: “Apêndice A” e o título na linha de baixo, “Anexo” sem letra (um só), tudo numerado como Figura, sem as listas da ABNT",
+    codigo: () => codigo(documentoDeTeste(), "apa.txt", {}, { titulo: "Trabalho de teste do Apud" }),
   },
   {
     nome: "exemplo-universidade",

@@ -58,6 +58,8 @@ describe("Adicionar à abertura", () => {
       "Resumo (Francês)",
       "Resumo (Italiano)",
       "Resumo (Alemão)",
+      "Lista de ilustrações",
+      "Lista de tabelas",
       "Sumário",
     ]);
     expect(o.every((x) => !x.guardado && !x.foraDaNorma)).toBe(true);
@@ -69,7 +71,7 @@ describe("Adicionar à abertura", () => {
     const o = opcoesDeAdicionar(a, apa);
     expect(o[0]).toEqual({ tipo: "paginaDeTitulo", rotulo: "Página de título", guardado: false, foraDaNorma: false });
     expect(o.find((x) => x.tipo === "dedicatoria")).toEqual({ tipo: "dedicatoria", rotulo: "Dedicatória", guardado: true, foraDaNorma: true });
-    expect(o.some((x) => x.tipo === "capa" || x.tipo === "sumario")).toBe(false);
+    expect(o.some((x) => x.tipo === "capa" || x.tipo === "sumario" || x.tipo === "listaDeIlustracoes")).toBe(false);
   });
 
   it("um resumo guardado volta marcado, e um idioma que a lista não conhece também aparece", () => {

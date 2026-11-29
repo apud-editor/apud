@@ -12,12 +12,15 @@ import { buscarBlocos, type TipoDeBloco } from "./blocos";
 import {
   NO_DA_CITACAO,
   NO_DA_CITACAO_LONGA,
+  NO_DA_DEFINICAO,
+  NO_DA_PALAVRA_DO_TERMO,
+  NO_DA_PARTE,
   NO_DA_FONTE_DA_ILUSTRACAO,
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DO_TITULO_DA_ILUSTRACAO,
   NOS_COM_EXCECOES,
-  elementoDoNo,
+  elementoDoNoDoEditor,
 } from "../documento/tiptap";
 import type { Citacao } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
@@ -26,6 +29,7 @@ import { arrobaRapido, ControleDoArroba } from "./arroba";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada, colagemDoApud } from "./citar";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
+import { nosDasPartes, ReferenciasCruzadasNoTexto } from "./partes";
 import { excecoesQueValem } from "../modelos/excecoes";
 import type { Excecoes } from "../documento/modelo";
 import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
@@ -559,7 +563,7 @@ export function limparExcecoes(trs: readonly Transaction[], estado: EditorState)
   let tr: Transaction | null = null;
   estado.doc.forEach((no, pos) => {
     const ex = no.attrs.excecoes;
-    const elemento = elementoDoNo(no.type.name, no.attrs.level);
+    const elemento = elementoDoNoDoEditor(no);
     if (!ex || !elemento) return;
     const valem = excecoesQueValem(elemento, ex) ?? null;
     if (JSON.stringify(valem) === JSON.stringify(ex)) return;
@@ -579,6 +583,8 @@ export function extensoesDoApud(
   rapido: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento } = { arroba: new ControleDoArroba(), reconhecimento: new ControleDoReconhecimento() },
   /** Os títulos automáticos (número em cinza, página nova). Sem isto, os títulos ficam sem marcas. */
   titulos: TitulosDoTrabalho = new TitulosDoTrabalho(),
+  /** O texto das referências cruzadas ("Tabela 2"), etapa 3g. */
+  referencias: ReferenciasCruzadasNoTexto = new ReferenciasCruzadasNoTexto(),
 ) {
   return [
     StarterKit.configure({
@@ -614,6 +620,12 @@ export function extensoesDoApud(
             return "Nota (opcional)";
           case NO_DA_CITACAO_LONGA:
             return "Escreva ou cole a citação longa, sem aspas. A norma põe o recuo.";
+          case NO_DA_PARTE:
+            return "Título (a letra, como “A”, o Apud põe sozinho)";
+          case NO_DA_PALAVRA_DO_TERMO:
+            return "Termo";
+          case NO_DA_DEFINICAO:
+            return "Definição (Enter começa outro termo)";
           default:
             return "Escreva aqui. Digite / para escolher o tipo de bloco e @ para citar.";
         }
@@ -627,5 +639,6 @@ export function extensoesDoApud(
     citacaoNoEditor(descrever, citacoes, janela),
     listaDeReferenciasNoEditor(aparencia),
     ...nosDaFase3(controles),
+    ...nosDasPartes(referencias, titulos),
   ];
 }

@@ -11,6 +11,9 @@
 //     a pessoa escreveu, quando "maiúsculas sozinho" está ligado.
 //   - Página nova: "sim", "não" ou "menos em artigo" (a NBR 14724 pede página
 //     nova a cada seção primária; o artigo, pela NBR 6022, não).
+//   - Dentro de um apêndice ou anexo (etapa 3g), o título é parte dele: sai sem
+//     número automático (o número escrito à mão fica), sem página nova e fora
+//     do sumário. Não gasta número nem zera os do texto.
 
 import type { Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
 import { valorNoBloco } from "./excecoes";
@@ -19,6 +22,8 @@ import type { ModeloResolvido } from "./tipos";
 export interface TituloParaContar {
   nivel: NivelDeTitulo;
   excecoes?: Excecoes;
+  /** O título está dentro de um apêndice ou anexo (etapa 3g). */
+  numaParte?: boolean;
 }
 
 export interface FormaDoTitulo {
@@ -57,12 +62,12 @@ export function vaiEmMaiusculas(modelo: ModeloResolvido, nivel: NivelDeTitulo, e
 /** A forma de cada título, na ordem do texto. */
 export function formaDosTitulos(modelo: ModeloResolvido, titulos: TituloParaContar[], tipo: TipoDeTrabalho): FormaDoTitulo[] {
   const contagem = [0, 0, 0, 0, 0];
-  return titulos.map(({ nivel, excecoes }) => {
+  return titulos.map(({ nivel, excecoes, numaParte }) => {
     const forma: FormaDoTitulo = {
-      paginaNova: comecaEmPaginaNova(modelo, nivel, tipo, excecoes),
+      paginaNova: !numaParte && comecaEmPaginaNova(modelo, nivel, tipo, excecoes),
       maiusculas: vaiEmMaiusculas(modelo, nivel, excecoes),
     };
-    if (!numeraSozinho(modelo, nivel, excecoes)) return forma;
+    if (numaParte || !numeraSozinho(modelo, nivel, excecoes)) return forma;
     contagem[nivel - 1]++;
     for (let i = nivel; i < 5; i++) contagem[i] = 0;
     const partes = contagem.slice(0, nivel);

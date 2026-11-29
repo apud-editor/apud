@@ -23,6 +23,27 @@ import type { Bloco, Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../document
 import { mudarSoEste } from "../modelos/excecoes";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { parteDeCadaBloco } from "../documento/partes";
+import { NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DO_GLOSSARIO } from "../documento/tiptap";
+
+/**
+ * Se cada bloco do topo do editor está dentro de um apêndice ou anexo (etapa
+ * 3g): do divisor até o próximo divisor, o glossário ou a lista de referências.
+ */
+export function dentroDeParteNoEditor(doc: NoPM): boolean[] {
+  let dentro = false;
+  const saida: boolean[] = [];
+  doc.forEach((no) => {
+    if (no.type.name === NO_DA_PARTE) {
+      saida.push(false);
+      dentro = true;
+      return;
+    }
+    if (no.type.name === NO_DO_GLOSSARIO || no.type.name === NO_DA_LISTA_DE_REFERENCIAS) dentro = false;
+    saida.push(dentro);
+  });
+  return saida;
+}
 
 /**
  * O que os títulos do editor precisam saber do trabalho: o modelo (já com as
@@ -59,7 +80,8 @@ export class TitulosDoTrabalho extends EventTarget {
   /** A forma de cada título do texto, pela posição do bloco (para a Estrutura). Os vazios não contam. */
   formasDosBlocos(blocos: Bloco[]): Map<number, FormaDoTitulo> {
     if (!this.modelo) return new Map();
-    const titulos = blocos.flatMap((b, indice) => (b.tipo === "titulo" && temAlgo(b) ? [{ indice, nivel: b.nivel, excecoes: b.excecoes }] : []));
+    const partes = parteDeCadaBloco(blocos);
+    const titulos = blocos.flatMap((b, indice) => (b.tipo === "titulo" && temAlgo(b) ? [{ indice, nivel: b.nivel, excecoes: b.excecoes, numaParte: !!partes[indice] }] : []));
     const formas = formaDosTitulos(this.modelo, titulos, this.tipo);
     return new Map(titulos.map((t, i) => [t.indice, formas[i]]));
   }
@@ -82,11 +104,19 @@ interface TituloNoEditor {
 
 /** Os títulos do texto com a forma de cada um, na ordem. */
 export function titulosDoEditor(doc: NoPM, modelo: ModeloResolvido, tipo: TipoDeTrabalho): TituloNoEditor[] {
-  const achados: Omit<TituloNoEditor, "forma">[] = [];
+  const achados: (Omit<TituloNoEditor, "forma"> & { numaParte: boolean })[] = [];
   let anterior: NoPM | null = null;
-  doc.forEach((no, pos) => {
+  const dentro = dentroDeParteNoEditor(doc);
+  doc.forEach((no, pos, i) => {
     if (no.type.name === "heading" && noComConteudo(no)) {
-      achados.push({ pos, no, nivel: no.attrs.level as NivelDeTitulo, excecoes: no.attrs.excecoes ?? undefined, depoisDeQuebra: anterior?.type.name === "quebraDePagina" });
+      achados.push({
+        pos,
+        no,
+        nivel: no.attrs.level as NivelDeTitulo,
+        excecoes: no.attrs.excecoes ?? undefined,
+        depoisDeQuebra: anterior?.type.name === "quebraDePagina",
+        numaParte: dentro[i],
+      });
     }
     anterior = no;
   });
@@ -100,8 +130,10 @@ export function titulosDoEditor(doc: NoPM, modelo: ModeloResolvido, tipo: TipoDe
  */
 export function tirarNumerosEscritos(estado: EditorState, modelo: ModeloResolvido): Transaction | null {
   const cortes: Array<[number, number]> = [];
-  estado.doc.forEach((no, pos) => {
-    if (no.type.name !== "heading" || !numeraSozinho(modelo, no.attrs.level, no.attrs.excecoes ?? undefined)) return;
+  // Dentro de um apêndice ou anexo, o título fica com o número que a pessoa escreveu (etapa 3g).
+  const dentro = dentroDeParteNoEditor(estado.doc);
+  estado.doc.forEach((no, pos, i) => {
+    if (no.type.name !== "heading" || dentro[i] || !numeraSozinho(modelo, no.attrs.level, no.attrs.excecoes ?? undefined)) return;
     const primeiro = no.firstChild;
     if (!primeiro?.isText) return;
     const escrito = numeroEscritoNoTitulo(primeiro.text ?? "");

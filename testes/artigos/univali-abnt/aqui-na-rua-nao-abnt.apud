@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 11,
+  "versao": 12,
   "nome": "Aqui na rua, não (UNIVALI, ABNT)",
   "modelo": {
     "id": "abnt",
     "nome": "ABNT",
     "versao": "2025",
-    "revisao": 12,
-    "dataDaRevisao": "28/11/2026",
-    "notaDaRevisao": "Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+    "revisao": 13,
+    "dataDaRevisao": "29/11/2026",
+    "notaDaRevisao": "Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 3
+      "revisao": 4
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 3,
-        "dataDaRevisao": "28/11/2026",
-        "notaDaRevisao": "Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "revisao": 4,
+        "dataDaRevisao": "29/11/2026",
+        "notaDaRevisao": "Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "abnt",
         "nome": "ABNT",
         "versao": "2025",
-        "revisao": 12,
-        "dataDaRevisao": "28/11/2026",
-        "notaDaRevisao": "Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+        "revisao": 13,
+        "dataDaRevisao": "29/11/2026",
+        "notaDaRevisao": "Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 3
+          "revisao": 4
         }
       }
     ],
@@ -621,9 +621,11 @@
           "de": "Em branco"
         },
         "página nova": {
-          "valor": "não",
-          "origem": "Em branco (decisão 13 da versão 2)",
-          "de": "Em branco"
+          "valor": "menos em artigo",
+          "origem": "NBR 14724:2024, que não fixa a página nova (como a seção primária)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Etapa 3g: a NBR 14724 não fixa a página nova das referências; vale o mesmo\nda seção primária (página nova nos trabalhos acadêmicos, não no artigo)."
         },
         "entrelinha": {
           "valor": "simples",
@@ -1128,6 +1130,174 @@
           "de": "ABNT"
         }
       },
+      "abertura.listas": {
+        "ligação até a página": {
+          "valor": "pontilhado",
+          "origem": "NBR 14724:2024, que não fixa a ligação (como o sumário)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "listas de ilustrações, tabelas, siglas e símbolos": {
+          "valor": "opcionais",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Etapa 3g: o Apud monta a lista de ilustrações (figuras, quadros e gráficos\njuntos) e a de tabelas; as de siglas e símbolos ficam para depois."
+        },
+        "listas, conteúdo": {
+          "valor": "na ordem do texto, com a página",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "lista de siglas, ordem": {
+          "valor": "alfabética",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "situacao": "desligada",
+          "de": "ABNT"
+        }
+      },
+      "abertura.listas.ilustracoes": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título": {
+          "valor": "LISTA DE ILUSTRAÇÕES",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.listas.tabelas": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título": {
+          "valor": "LISTA DE TABELAS",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "depois": {
+        "página nova": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024, que não fixa a página nova",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Etapa 3g: a NBR 14724 não fixa a página nova dos elementos pós-textuais; o\ncostume (e o Apud) é cada um começar numa página."
+        }
+      },
+      "depois.glossario": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título": {
+          "valor": "GLOSSÁRIO",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "destaque do termo": {
+          "valor": "negrito",
+          "origem": "NBR 14724:2024, que não fixa o destaque",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Em ordem alfabética (o Apud ordena); o termo em negrito e os dois-pontos são costume, não regra."
+        },
+        "separador do termo": {
+          "valor": "dois-pontos",
+          "origem": "NBR 14724:2024, que não fixa o separador",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "glossário": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "depois.apendice": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "rótulo": {
+          "valor": "APÊNDICE",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "separador": {
+          "valor": "travessão",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título na linha de baixo": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "letra quando há um só": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "apêndice": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "apêndice, título": {
+          "valor": "APÊNDICE A – TÍTULO",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "depois.anexo": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "rótulo": {
+          "valor": "ANEXO",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "separador": {
+          "valor": "travessão",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título na linha de baixo": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "letra quando há um só": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "anexo": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "anexo, título": {
+          "valor": "ANEXO A – TÍTULO",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "anexo, referências": {
+          "valor": "no próprio anexo",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "situacao": "desligada",
+          "de": "ABNT"
+        }
+      },
       "titulos.nivel1": {
         "página nova": {
           "valor": "menos em artigo",
@@ -1268,68 +1438,6 @@
         },
         "folha de aprovação, conteúdo": {
           "valor": "data, assinaturas da banca",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        }
-      },
-      "abertura.listas": {
-        "listas de ilustrações, tabelas, siglas e símbolos": {
-          "valor": "opcionais",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "listas, conteúdo": {
-          "valor": "na ordem do texto, com a página",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "lista de siglas, ordem": {
-          "valor": "alfabética",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        }
-      },
-      "depois.glossario": {
-        "glossário": {
-          "valor": "opcional",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        }
-      },
-      "depois.apendice": {
-        "apêndice": {
-          "valor": "opcional",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "apêndice, título": {
-          "valor": "APÊNDICE A – TÍTULO",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        }
-      },
-      "depois.anexo": {
-        "anexo": {
-          "valor": "opcional",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "anexo, título": {
-          "valor": "ANEXO A – TÍTULO",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "anexo, referências": {
-          "valor": "no próprio anexo",
           "origem": "NBR 14724:2024 (UFV 2026)",
           "situacao": "desligada",
           "de": "ABNT"
@@ -1831,7 +1939,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 11,
+    "versao": 12,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

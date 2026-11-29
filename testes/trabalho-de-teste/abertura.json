@@ -162,6 +162,12 @@
         ]
       },
       {
+        "tipo": "listaDeIlustracoes"
+      },
+      {
+        "tipo": "listaDeTabelas"
+      },
+      {
         "tipo": "sumario"
       }
     ],

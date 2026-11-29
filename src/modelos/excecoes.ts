@@ -45,12 +45,20 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   "ilustracoes.figura": ["posição", "espaço antes", "espaço depois"],
   "ilustracoes.tabela": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho"],
   nota: ["tamanho", "entrelinha"],
+  // Etapa 3g: a página nova das listas da abertura, da lista de referências e
+  // das partes depois do texto (Delete na linha "Página nova" do editor).
+  "abertura.listas.ilustracoes": ["página nova"],
+  "abertura.listas.tabelas": ["página nova"],
+  referencias: ["página nova"],
+  "depois.glossario": ["página nova"],
+  "depois.apendice": ["página nova"],
+  "depois.anexo": ["página nova"],
 };
 
 /** O elemento da nota de rodapé: a nota não é um bloco (fica no meio do texto), mas também aceita "só esta". */
 export const ELEMENTO_DA_NOTA = "nota";
 
-/** O elemento da árvore de um bloco do texto que aceita exceções (todos, menos a quebra e a lista de referências). */
+/** O elemento da árvore de um bloco do texto que aceita exceções (todos, menos a quebra). */
 export function elementoDoBloco(b: Bloco): string | undefined {
   switch (b.tipo) {
     case "paragrafo":
@@ -65,6 +73,14 @@ export function elementoDoBloco(b: Bloco): string | undefined {
       return "ilustracoes.figura";
     case "tabela":
       return "ilustracoes.tabela";
+    case "referencias":
+      return "referencias";
+    case "glossario":
+      return "depois.glossario";
+    case "apendice":
+      return "depois.apendice";
+    case "anexo":
+      return "depois.anexo";
     default:
       return undefined;
   }

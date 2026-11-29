@@ -35,13 +35,21 @@
 //  10. Etapa 3d: listas, figuras, tabelas e notas de rodapé também podem ter
 //      exceções "só este" (marcadores, recuos, posição, fios, tamanho...). Um
 //      documento da versão 9 é o mesmo, sem essas exceções, e abre como está.
+//  11. Etapa 3f: a tabela guarda células juntadas, o alinhamento de uma célula
+//      e o fio embaixo de uma linha. Um documento da versão 10 abre como está.
+//  12. Etapa 3g: as partes do trabalho. No texto, os divisores de apêndice e
+//      de anexo, o glossário e a página nova "só este" da lista de
+//      referências; na abertura, as listas de ilustrações e de tabelas; a
+//      figura e a tabela ganham um identificador que não muda (id), e a frase,
+//      a referência cruzada ("ver Tabela 2") ligada a ele. Um documento da
+//      versão 11 é o mesmo, sem essas coisas, e abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 11;
+export const VERSAO_DO_FORMATO = 12;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -76,12 +84,24 @@ export interface TrechoDeNota {
   nota: NotaDeRodape;
 }
 
-/** O conteúdo de um parágrafo, título ou item de lista: texto, citações e notas. */
-export type Trecho = TrechoDeTexto | TrechoDeCitacao | TrechoDeNota;
+/**
+ * Referência cruzada (etapa 3g): "ver Tabela 2" no meio da frase. Guarda só o
+ * identificador da figura ou tabela (Figura.id, Tabela.id); o rótulo e o
+ * número ("Tabela 2") são do Apud e mudam sozinhos quando a ilustração muda
+ * de lugar ou o trabalho troca de norma. Um alvo que não existe mais (apagado)
+ * fica no texto, com aviso, como a citação de uma referência apagada.
+ */
+export interface TrechoDeReferenciaCruzada {
+  referenciaCruzada: { alvo: string };
+}
+
+/** O conteúdo de um parágrafo, título ou item de lista: texto, citações, notas e referências cruzadas. */
+export type Trecho = TrechoDeTexto | TrechoDeCitacao | TrechoDeNota | TrechoDeReferenciaCruzada;
 
 export const ehCitacao = (t: Trecho): t is TrechoDeCitacao => "citacao" in t;
 export const ehNota = (t: Trecho): t is TrechoDeNota => "nota" in t;
 export const ehTexto = (t: Trecho): t is TrechoDeTexto => "texto" in t;
+export const ehReferenciaCruzada = (t: Trecho): t is TrechoDeReferenciaCruzada => "referenciaCruzada" in t;
 
 export type NivelDeTitulo = 1 | 2 | 3 | 4 | 5;
 
@@ -139,6 +159,8 @@ export interface QuebraDePagina {
  */
 export interface ListaDeReferencias {
   tipo: "referencias";
+  /** "Só este" (etapa 3g): { "página nova": "não" } tira a página nova antes da lista. */
+  excecoes?: Excecoes;
 }
 
 /**
@@ -176,6 +198,11 @@ export type EspecieDeIlustracao = (typeof ESPECIES_DE_ILUSTRACAO)[number];
 
 export interface Figura extends Identificacao {
   tipo: "figura";
+  /**
+   * O identificador que não muda (etapa 3g), para a referência cruzada. Ausente
+   * nos arquivos antigos; o editor dá um a cada figura e tabela.
+   */
+  id?: string;
   /** O código da imagem em Documento.imagens. */
   imagem: string;
   /** Ausente: figura. */
@@ -219,6 +246,8 @@ export interface AlinhamentoNaCelula {
  */
 export interface Tabela extends Identificacao {
   tipo: "tabela";
+  /** O identificador que não muda (etapa 3g), como o da figura. */
+  id?: string;
   /** Linhas, cada uma com as suas células; cada célula é um texto. */
   linhas: Trecho[][][];
   /** Quantas linhas do topo são o cabeçalho (0 = nenhuma). */
@@ -233,7 +262,42 @@ export interface Tabela extends Identificacao {
   excecoes?: Excecoes;
 }
 
-export type Bloco = Titulo | Paragrafo | Lista | QuebraDePagina | ListaDeReferencias | CitacaoLonga | Figura | Tabela;
+/**
+ * O começo de um apêndice ou de um anexo (etapa 3g): um divisor no texto, com o
+ * título. O que vem depois, até o próximo divisor (ou o glossário, ou a lista
+ * de referências), é desse apêndice ou anexo. A letra (A, B...) é do Apud, na
+ * ordem do texto; "APÊNDICE A –" (ABNT) ou "Apêndice A" (APA) vem do modelo.
+ */
+export interface ParteDepoisDoTexto {
+  tipo: "apendice" | "anexo";
+  /** O título que a pessoa escreve ("Questionário da entrevista"). */
+  trechos: Trecho[];
+  /** "Só este": { "página nova": "não" }. */
+  excecoes?: Excecoes;
+}
+
+/** Um termo do glossário e a definição dele. */
+export interface TermoDoGlossario {
+  termo: TrechoDeTexto[];
+  definicao: Trecho[];
+}
+
+/**
+ * O glossário (etapa 3g, NBR 14724: opcional, em ordem alfabética): pares de
+ * termo e definição. A pessoa escreve na ordem que quiser; o PDF sai em ordem
+ * alfabética.
+ */
+export interface Glossario {
+  tipo: "glossario";
+  termos: TermoDoGlossario[];
+  /** "Só este": { "página nova": "não" }. */
+  excecoes?: Excecoes;
+}
+
+export type Bloco = Titulo | Paragrafo | Lista | QuebraDePagina | ListaDeReferencias | CitacaoLonga | Figura | Tabela | ParteDepoisDoTexto | Glossario;
+
+/** Os tipos de bloco que começam uma parte depois do texto e terminam a de antes. */
+export const ehParteDepoisDoTexto = (b: Bloco): b is ParteDepoisDoTexto => b.tipo === "apendice" || b.tipo === "anexo";
 
 // ---------------------------------------------------------------------------
 // Imagens das figuras (decisão de 21/11/2026: dentro do .apud, um arquivo só)
@@ -295,11 +359,26 @@ export interface DadosDoTrabalho {
  * resumos, sumário; a página de título é da APA e vem no lugar da capa).
  * A ordem é fixa: os blocos da abertura não se arrastam (decisão 16).
  */
-export const ORDEM_DA_ABERTURA = ["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "agradecimentos", "epigrafe", "resumo", "sumario"] as const;
+export const ORDEM_DA_ABERTURA = [
+  "capa",
+  "folhaDeRosto",
+  "paginaDeTitulo",
+  "dedicatoria",
+  "agradecimentos",
+  "epigrafe",
+  "resumo",
+  "listaDeIlustracoes",
+  "listaDeTabelas",
+  "sumario",
+] as const;
 export type TipoDaAbertura = (typeof ORDEM_DA_ABERTURA)[number];
 
-/** Os blocos montados pelo Apud com os dados do trabalho (as peças) ou com os títulos do texto (o sumário). */
-export const FOLHAS_MONTADAS = ["capa", "folhaDeRosto", "paginaDeTitulo", "sumario"] as const;
+/**
+ * Os blocos montados pelo Apud: com os dados do trabalho (as peças), com os
+ * títulos do texto (o sumário) ou com as figuras e tabelas do texto (as listas,
+ * etapa 3g; NBR 14724: depois dos resumos, antes do sumário).
+ */
+export const FOLHAS_MONTADAS = ["capa", "folhaDeRosto", "paginaDeTitulo", "listaDeIlustracoes", "listaDeTabelas", "sumario"] as const;
 export type TipoDeFolhaMontada = (typeof FOLHAS_MONTADAS)[number];
 
 /**
@@ -331,10 +410,10 @@ export type FaixasDaFolha = Record<NomeDaFaixa, PecaDaFolha[]>;
 export const FOLHAS_EM_FAIXAS = ["capa", "folhaDeRosto"] as const;
 export type FolhaEmFaixas = (typeof FOLHAS_EM_FAIXAS)[number];
 
-/** Capa, folha de rosto, página de título ou sumário: só o lugar; o conteúdo vem dos dados e do texto. */
+/** Capa, folha de rosto, página de título, listas ou sumário: só o lugar; o conteúdo vem dos dados e do texto. */
 export interface FolhaMontada {
   tipo: TipoDeFolhaMontada;
-  /** "Só este" (por enquanto, só a página nova do sumário). */
+  /** "Só este" (por enquanto, só a página nova do sumário e das listas). */
   excecoes?: Excecoes;
   /**
    * Capa e folha de rosto (versão 9): as peças como a pessoa arrumou. Ausente:
@@ -395,7 +474,7 @@ export interface Abertura {
 
 /** O trabalho inteiro: os dados, a abertura, o texto, as referências e as imagens. */
 export interface Documento {
-  /** Ao abrir, um documento das versões 5 a 9 passa a ser da 10 (nas 5 e 6, a abertura é convertida em blocos). */
+  /** Ao abrir, um documento das versões 5 a 11 passa a ser da 12 (nas 5 e 6, a abertura é convertida em blocos). */
   versao: typeof VERSAO_DO_FORMATO;
   dados: DadosDoTrabalho;
   abertura: Abertura;
@@ -408,7 +487,7 @@ export interface Documento {
 
 export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sobrescrito"];
 
-/** Junta o texto de vários trechos, sem as marcas, sem as citações e sem as notas. */
+/** Junta o texto de vários trechos, sem as marcas, sem as citações, sem as notas e sem as referências cruzadas. */
 export function textoSimples(trechos: Trecho[]): string {
   return trechos.map((t) => (ehTexto(t) ? t.texto : "")).join("");
 }
@@ -471,12 +550,35 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
       case "tabela":
         daIdentificacao(b, () => b.linhas.forEach((linha) => linha.forEach((celula) => saida.push(celula))));
         break;
+      case "apendice":
+      case "anexo":
+        saida.push(b.trechos);
+        break;
+      case "glossario":
+        termosEmOrdem(b).forEach((t) => {
+          saida.push(t.termo);
+          saida.push(t.definicao);
+        });
+        break;
       case "quebra":
       case "referencias":
         break;
     }
   }
   return saida;
+}
+
+/**
+ * Os termos do glossário em ordem alfabética, como saem no PDF (NBR 14724).
+ * Termos sem nada escrito ficam de fora. O desempate é a ordem em que a pessoa escreveu.
+ */
+export function termosEmOrdem(g: Glossario): TermoDoGlossario[] {
+  const texto = (ts: TrechoDeTexto[]) => ts.map((t) => t.texto).join("").trim();
+  return g.termos
+    .filter((t) => texto(t.termo) || textoSimples(t.definicao).trim())
+    .map((t, i) => ({ t, i, chave: texto(t.termo) }))
+    .sort((a, b) => a.chave.localeCompare(b.chave, "pt-BR", { sensitivity: "base", numeric: true }) || a.i - b.i)
+    .map((x) => x.t);
 }
 
 /** As imagens que alguma figura usa, e as logos da capa e da folha de rosto. */
