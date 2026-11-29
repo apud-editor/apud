@@ -22,6 +22,7 @@ import {
 import type { NotaDeRodape } from "../documento/modelo";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
 import { ControleDaNota, notaSelecionada } from "./notas";
+import { acrescentarLinhaAbaixo } from "./tabela";
 
 /** O que as peças precisam da tela do trabalho. Sem isto, elas só mostram (como nos testes). */
 export interface ControlesDosNos {
@@ -257,7 +258,19 @@ const TabelaDoApud = Node.create({
  * A grade da tabela: cada célula é um parágrafo só (o modelo guarda um texto
  * por célula). A grade não entra solta no texto: só dentro do bloco Tabela.
  */
-const Grade = Table.extend({ group: "" }).configure({ resizable: false });
+const Grade = Table.extend({
+  group: "",
+  addCommands() {
+    return {
+      ...this.parent?.(),
+      // "+ Linha" (e o Tab na última célula): a linha nova copia o alinhamento da de cima (3f-2).
+      addRowAfter:
+        () =>
+        ({ state }) =>
+          acrescentarLinhaAbaixo(state) !== null,
+    };
+  },
+}).configure({ resizable: false });
 
 /**
  * O alinhamento escolhido na célula (etapa 3f), além das junções (colspan e
