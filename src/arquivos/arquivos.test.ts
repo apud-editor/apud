@@ -84,7 +84,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa arquivo de uma versão mais nova do Apud", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.versao = 10;
+    novo.versao = 11;
     const r = lerArquivo(JSON.stringify(novo));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.erro).toContain("versão mais nova");
@@ -92,7 +92,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa texto numa versão do modelo que este Apud não conhece", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.documento.versao = 10;
+    novo.documento.versao = 11;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
     novo.documento.versao = 4;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
@@ -123,6 +123,28 @@ describe("formato do arquivo .apud", () => {
     expect(lerArquivo(JSON.stringify(arquivo))).toEqual({ ok: false, erro: "o bloco 4 do texto está estragado: “fonte” não pode ser uma exceção de Parágrafo" });
     arquivo.documento.blocos[3].excecoes = { alinhamento: "torto" };
     expect(lerArquivo(JSON.stringify(arquivo))).toMatchObject({ ok: false, erro: expect.stringMatching(/^o bloco 4 do texto está estragado: /) });
+  });
+
+  it("guarda as exceções de lista, figura, tabela e nota (versão 10) e recusa uma que o bloco não aceita", () => {
+    const arquivo = JSON.parse(escreverArquivo(trabalho));
+    arquivo.documento.blocos[3] = { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "a" }] }], excecoes: { "Recuo à esquerda": "2 cm", entrelinha: "Simples" } };
+    arquivo.documento.blocos.push(
+      { tipo: "tabela", linhas: [[[{ texto: "a" }]]], cabecalho: 0, titulo: [], fonte: [], excecoes: { tamanho: "10 pt", fios: "todos os fios" } },
+      { tipo: "paragrafo", trechos: [{ texto: "x" }, { nota: { trechos: [{ texto: "n" }], excecoes: { tamanho: "9 pt" } } }] },
+    );
+    const r = lerArquivo(JSON.stringify(arquivo));
+    if (!r.ok) throw new Error(r.erro);
+    const blocos = r.trabalho.documento.blocos;
+    expect(blocos[3]).toEqual({ tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "a" }] }], excecoes: { "recuo à esquerda": "2 cm", entrelinha: "simples" } });
+    expect(blocos[blocos.length - 2]).toMatchObject({ tipo: "tabela", excecoes: { tamanho: "10 pt", fios: "todos os fios" } });
+    expect(blocos[blocos.length - 1]).toEqual({ tipo: "paragrafo", trechos: [{ texto: "x" }, { nota: { trechos: [{ texto: "n" }], excecoes: { tamanho: "9 pt" } } }] });
+    // Gravado de novo, abre igual.
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    arquivo.documento.blocos[3].excecoes = { destaque: "negrito" };
+    expect(lerArquivo(JSON.stringify(arquivo))).toEqual({ ok: false, erro: "o bloco 4 do texto está estragado: “destaque” não pode ser uma exceção de Listas" });
+    arquivo.documento.blocos[3].excecoes = {};
+    arquivo.documento.blocos[arquivo.documento.blocos.length - 1].trechos[1].nota.excecoes = { filete: "3 cm" };
+    expect(lerArquivo(JSON.stringify(arquivo))).toMatchObject({ ok: false, erro: expect.stringMatching(/^o bloco \d+ do texto está estragado$/) });
   });
 
   it("guarda as exceções da citação longa (versão 8) e recusa uma que ela não aceita", () => {
@@ -200,9 +222,9 @@ describe("formato do arquivo .apud", () => {
     expect(m.valores.get("abertura.pecas.titulo")?.get("destaque")).toMatchObject({ texto: "negrito", origem: "NBR 14724:2024, que não fixa o destaque", de: "ABNT" });
     expect([v("abertura.pecas.natureza", "entrelinha"), v("abertura.pecas.orientador", "entrelinha")]).toEqual(["simples", "simples"]);
     expect([v("abertura.pecas.natureza", "posição"), v("abertura.pecas.autor", "afastar")]).toEqual(["do meio para a direita", "sim"]);
-    // Gravado de novo, vai na versão 9 e abre igual.
+    // Gravado de novo, vai na versão 10 e abre igual.
     const regravado = escreverArquivo(r.trabalho);
-    expect(JSON.parse(regravado).versao).toBe(9);
+    expect(JSON.parse(regravado).versao).toBe(10);
     expect(lerArquivo(regravado)).toEqual(r);
   });
 
@@ -223,7 +245,7 @@ describe("formato do arquivo .apud", () => {
     expect(r.trabalho.ajustes.ABNT).toEqual({ "Abertura › Peças › Título › destaque": "itálico", "Abertura › Peças › Natureza › tamanho": "10 pt", "Texto › fonte": "Arial" });
   });
 
-  it("abre um trabalho de verdade da versão 9, com a capa e a folha de rosto arrumadas, e grava igual", () => {
+  it("abre um trabalho de verdade da versão 9, com a capa e a folha de rosto arrumadas, e grava igual (só a versão muda, para a 10)", () => {
     // Gravado pelo Apud da 3c-1 (main do PR #41), antes da tela das peças (3c-2): logo, textos a
     // mais, uma peça escrita diferente só aqui e as formas "só esta peça".
     const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-9.apud"), "utf8");
@@ -232,7 +254,11 @@ describe("formato do arquivo .apud", () => {
     const capa = r.trabalho.documento.abertura.blocos.find((b) => b.tipo === "capa");
     expect(capa && "faixas" in capa && capa.faixas?.meio.map((p) => p.tipo)).toEqual(["dado", "dado", "texto"]);
     expect(capa && "faixas" in capa && capa.faixas?.topo[0]).toMatchObject({ tipo: "logo", excecoes: { largura: "2 cm" } });
-    expect(JSON.parse(escreverArquivo(r.trabalho))).toEqual(JSON.parse(texto));
+    // Etapa 3d: a versão 10 não muda nada no que já existia (nem a cópia do modelo).
+    const original = JSON.parse(texto);
+    original.versao = 10;
+    original.documento.versao = 10;
+    expect(JSON.parse(escreverArquivo(r.trabalho))).toEqual(original);
   });
 
   it("abre um arquivo da versão 8 sem mudar nada", () => {
@@ -242,13 +268,13 @@ describe("formato do arquivo .apud", () => {
     expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ok: true, trabalho });
   });
 
-  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 9", () => {
+  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 10", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
     expect(r).toEqual({ ok: true, trabalho });
-    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(9);
+    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(10);
   });
 
   /** A abertura como as versões 5 e 6 guardavam: caixas de marcar. */
@@ -268,7 +294,7 @@ describe("formato do arquivo .apud", () => {
   };
 
   for (const versao of [5, 6]) {
-    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 9`, () => {
+    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 10`, () => {
       const antigo = JSON.parse(escreverArquivo(trabalho));
       antigo.versao = versao;
       antigo.documento.versao = versao;
@@ -276,7 +302,7 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.blocos).toEqual(trabalho.documento.blocos);
-      expect(r.trabalho.documento.versao).toBe(9);
+      expect(r.trabalho.documento.versao).toBe(10);
       expect(r.trabalho.documento.abertura).toEqual({
         blocos: [
           { tipo: "capa" },
@@ -291,7 +317,7 @@ describe("formato do arquivo .apud", () => {
         semIdentificacao: true,
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
-      expect([regravado.versao, regravado.documento.versao]).toEqual([9, 9]);
+      expect([regravado.versao, regravado.documento.versao]).toEqual([10, 10]);
       expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
     });
   }
@@ -669,7 +695,7 @@ describe("um trabalho com tudo", () => {
 
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
-    expect(JSON.parse(texto).versao).toBe(9);
+    expect(JSON.parse(texto).versao).toBe(10);
     expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
   });
 

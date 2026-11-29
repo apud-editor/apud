@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 9; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 10; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -6,14 +6,14 @@
 //
 //   {
 //     "formato": "apud",
-//     "versao": 9,
+//     "versao": 10,
 //     "nome": "Relato de experiência de estágio",
 //     "modelo": { "nome": "ABNT", "versao": "2025", "revisao": 10, "cadeia": [...],
 //                 "valores": { ... }, "atalhos": { ... } },
 //     "ajustes": { "ABNT": { "referências, prenomes": "abreviados" } },
 //     "criadoEm": "2026-11-20T18:40:00.000Z",
 //     "modificadoEm": "2026-11-20T19:02:11.000Z",
-//     "documento": { "versao": 9, "dados": { ... }, "abertura": { ... },
+//     "documento": { "versao": 10, "dados": { ... }, "abertura": { ... },
 //                    "blocos": [ ... ], "referencias": [ ... ], "imagens": [ ... ] }
 //   }
 //
@@ -64,6 +64,14 @@
 // folha de rosto: ela é convertida ao abrir (modelos/arquivo.ts,
 // copiaDaVersao8), com o mesmo PDF de antes, e gravada na versão 9.
 //
+// Versão 10 (etapa 3d): listas, figuras, tabelas e notas de rodapé também
+// podem ter exceções "só este":
+//   { "tipo": "lista", "sequencia": false, "itens": [...], "excecoes": { "recuo à esquerda": "2 cm" } }
+//   { "nota": { "trechos": [...], "excecoes": { "tamanho": "9 pt" } } }
+// A versão subiu para que um Apud que só conhece a 9 recuse o arquivo em vez
+// de apagar essas exceções ao salvar. Um arquivo da versão 9 abre como está
+// (as chaves do modelo não mudaram: a cópia do modelo dele continua valendo).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -103,12 +111,12 @@ import {
   type TrechoDeTexto,
 } from "../documento/modelo";
 import { ajustesDaVersao8, copiaDaVersao8, modeloDoArquivo, modeloParaArquivo } from "../modelos/arquivo";
-import { conferirExcecoes } from "../modelos/excecoes";
+import { conferirExcecoes, ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { ELEMENTO_DA_ABERTURA } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 9;
+export const VERSAO_DO_ARQUIVO = 10;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -272,7 +280,9 @@ function conferirBloco(b: unknown): Bloco | string | null {
     case "lista": {
       const itens = conferirItens(b.itens);
       if (!itens || typeof b.sequencia !== "boolean") return null;
-      return { tipo: "lista", sequencia: b.sequencia, itens };
+      // Versão 10 (etapa 3d): a lista também pode ter "só esta".
+      const ex = excecoesDoBloco(b, "listas");
+      return typeof ex === "string" ? ex : { tipo: "lista", sequencia: b.sequencia, itens, ...ex };
     }
     case "quebra":
       return { tipo: "quebra" };
@@ -292,12 +302,15 @@ function conferirBloco(b: unknown): Bloco | string | null {
       if (b.largura !== undefined && !(typeof b.largura === "number" && b.largura >= 10 && b.largura <= 100)) return null;
       const id = conferirIdentificacao(b);
       if (!id) return null;
+      const ex = excecoesDoBloco(b, "ilustracoes.figura");
+      if (typeof ex === "string") return ex;
       return {
         tipo: "figura",
         imagem: b.imagem,
         ...(b.especie ? { especie: b.especie } : {}),
         ...(b.largura !== undefined ? { largura: b.largura } : {}),
         ...id,
+        ...ex,
       };
     }
     case "tabela": {
@@ -318,14 +331,16 @@ function conferirBloco(b: unknown): Bloco | string | null {
       const cab = b.cabecalho;
       if (typeof cab !== "number" || !Number.isInteger(cab) || cab < 0 || cab > linhas.length) return null;
       const id = conferirIdentificacao(b);
-      return id && { tipo: "tabela", linhas, cabecalho: cab, ...id };
+      if (!id) return null;
+      const ex = excecoesDoBloco(b, "ilustracoes.tabela");
+      return typeof ex === "string" ? ex : { tipo: "tabela", linhas, cabecalho: cab, ...id, ...ex };
     }
     default:
       return null;
   }
 }
 
-/** As exceções de um parágrafo ou título ({} quando não há), ou o motivo do erro. */
+/** As exceções de um bloco ({} quando não há), ou o motivo do erro. */
 function excecoesDoBloco(b: Record<string, unknown>, elemento: string): { excecoes?: Excecoes } | string {
   if (b.excecoes === undefined) return {};
   const c = conferirExcecoes(elemento, b.excecoes);
@@ -391,7 +406,10 @@ function conferirTrechos(v: unknown, comNotas: boolean): Trecho[] | null {
       if (!comNotas || !objeto(t.nota)) return null;
       const dentro = conferirSoTexto(t.nota.trechos);
       if (!dentro) return null;
-      trechos.push({ nota: { trechos: dentro } });
+      // Versão 10 (etapa 3d): "só esta nota". Uma exceção estragada estraga o bloco.
+      const ex = excecoesDoBloco(t.nota, ELEMENTO_DA_NOTA);
+      if (typeof ex === "string") return null;
+      trechos.push({ nota: { trechos: dentro, ...ex } });
       continue;
     }
     const tt = conferirTrechoDeTexto(t);

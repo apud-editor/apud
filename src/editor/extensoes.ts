@@ -16,6 +16,8 @@ import {
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DO_TITULO_DA_ILUSTRACAO,
+  NOS_COM_EXCECOES,
+  elementoDoNo,
 } from "../documento/tiptap";
 import type { Citacao } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
@@ -475,7 +477,7 @@ function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
 // ---------------------------------------------------------------------------
 
 /**
- * As exceções "só este" de um parágrafo ou título (etapa 2): um atributo do nó,
+ * As exceções "só este" de um bloco (etapa 2; listas, figuras e tabelas desde a 3d): um atributo do nó,
  * guardado como está no modelo do documento ({ "alinhamento": "centralizado" }).
  *   - Enter no fim do bloco começa um bloco sem a exceção; Enter no meio
  *     divide o bloco, e as duas partes ficam com ela (como no Word).
@@ -490,7 +492,7 @@ export const ExcecoesDoBloco = Extension.create({
   addGlobalAttributes() {
     return [
       {
-        types: ["paragraph", "heading", NO_DA_CITACAO_LONGA],
+        types: [...NOS_COM_EXCECOES],
         attributes: {
           excecoes: {
             default: null,
@@ -513,8 +515,8 @@ export function limparExcecoes(trs: readonly Transaction[], estado: EditorState)
   let tr: Transaction | null = null;
   estado.doc.forEach((no, pos) => {
     const ex = no.attrs.excecoes;
-    if (!ex || (no.type.name !== "paragraph" && no.type.name !== "heading" && no.type.name !== NO_DA_CITACAO_LONGA)) return;
-    const elemento = no.type.name === "heading" ? `titulos.nivel${no.attrs.level}` : no.type.name === NO_DA_CITACAO_LONGA ? "citacaoLonga" : "paragrafo";
+    const elemento = elementoDoNo(no.type.name, no.attrs.level);
+    if (!ex || !elemento) return;
     const valem = excecoesQueValem(elemento, ex) ?? null;
     if (JSON.stringify(valem) === JSON.stringify(ex)) return;
     tr = (tr ?? estado.tr).setNodeMarkup(pos, undefined, { ...no.attrs, excecoes: valem });

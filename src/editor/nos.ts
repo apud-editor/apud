@@ -184,6 +184,9 @@ const figura = (controles: ControlesDosNos) =>
         // A imagem é refeita só quando muda (o código ou a largura), para digitar no título não custar nada.
         let desenhada = "";
         const desenhar = () => {
+          // O selo "Exceção" (etapa 3d), como nos outros blocos.
+          if (atual.attrs.excecoes) dom.setAttribute("data-excecao", "");
+          else dom.removeAttribute("data-excecao");
           const id = String(atual.attrs.imagem ?? "");
           const largura = Number(atual.attrs.largura) || 0;
           const imagem = controles.imagens.buscar(id);
@@ -244,8 +247,9 @@ const TabelaDoApud = Node.create({
   parseHTML() {
     return [{ tag: "div[data-tabela]" }];
   },
-  renderHTML() {
-    return ["div", { "data-tabela": "", class: "tabela" }, 0];
+  renderHTML({ HTMLAttributes }) {
+    // O "data-excecao" (etapa 3d) vem do atributo das exceções: a tela põe o selo "Exceção".
+    return ["div", { "data-tabela": "", class: "tabela", ...("data-excecao" in HTMLAttributes ? { "data-excecao": "" } : {}) }, 0];
   },
 });
 

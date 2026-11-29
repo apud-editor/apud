@@ -35,7 +35,7 @@ import {
   type NotaDeRodape,
   type Trecho,
 } from "./modelo";
-import { excecoesQueValem } from "../modelos/excecoes";
+import { ELEMENTO_DA_NOTA, excecoesQueValem } from "../modelos/excecoes";
 
 /** Nome do nó das citações no editor (extensão em editor/extensoes.ts). */
 export const NO_DA_CITACAO = "citacao";
@@ -94,17 +94,18 @@ function blocosDoNo(no: JSONContent): Bloco[] {
           ...(especie ? { especie } : {}),
           ...(Number.isFinite(largura) && largura >= 10 && largura <= 100 ? { largura } : {}),
           ...identificacaoDe(no),
+          ...excecoesDe(no),
         },
       ];
     }
     case NO_DA_TABELA: {
       const grade = no.content?.find((f) => f.type === "table");
       const { linhas, cabecalho } = gradeDe(grade);
-      return [{ tipo: "tabela", linhas, cabecalho, ...identificacaoDe(no) }];
+      return [{ tipo: "tabela", linhas, cabecalho, ...identificacaoDe(no), ...excecoesDe(no) }];
     }
     case "bulletList":
     case "orderedList":
-      return [{ tipo: "lista", sequencia: no.type === "orderedList", itens: itensDe(no) }];
+      return [{ tipo: "lista", sequencia: no.type === "orderedList", itens: itensDe(no), ...excecoesDe(no) }];
     default: {
       // Algo que o modelo não conhece: guarda o texto como parágrafo.
       const trechos = trechosDe(no);
@@ -119,9 +120,43 @@ function blocosDoNo(no: JSONContent): Bloco[] {
  * entrega ao arquivo uma exceção que o faria ser recusado ao abrir.
  */
 function excecoesDe(no: JSONContent): { excecoes?: Excecoes } {
-  const elemento = no.type === "heading" ? `titulos.nivel${nivelValido(no.attrs?.level)}` : no.type === NO_DA_CITACAO_LONGA ? "citacaoLonga" : "paragrafo";
-  const ex = excecoesQueValem(elemento, no.attrs?.excecoes);
+  const elemento = elementoDoNo(no.type ?? "", no.attrs?.level);
+  const ex = elemento ? excecoesQueValem(elemento, no.attrs?.excecoes) : undefined;
   return ex ? { excecoes: ex } : {};
+}
+
+/**
+ * O elemento da árvore de um nó do editor que guarda exceções "só este": o
+ * mesmo do bloco (modelos/excecoes.ts, elementoDoBloco). Undefined nos outros.
+ */
+export function elementoDoNo(tipo: string, nivel?: unknown): string | undefined {
+  switch (tipo) {
+    case "paragraph":
+      return "paragrafo";
+    case "heading":
+      return `titulos.nivel${nivelValido(nivel)}`;
+    case NO_DA_CITACAO_LONGA:
+      return "citacaoLonga";
+    case "bulletList":
+    case "orderedList":
+      return "listas";
+    case NO_DA_FIGURA:
+      return "ilustracoes.figura";
+    case NO_DA_TABELA:
+      return "ilustracoes.tabela";
+    default:
+      return undefined;
+  }
+}
+
+/** Os nós do editor com o atributo "excecoes". */
+export const NOS_COM_EXCECOES = ["paragraph", "heading", NO_DA_CITACAO_LONGA, "bulletList", "orderedList", NO_DA_FIGURA, NO_DA_TABELA] as const;
+
+/** A nota como está no nó, com só as exceções que valem (o editor nunca entrega ao arquivo uma exceção estragada). */
+function notaDoNo(dados: NotaDeRodape): NotaDeRodape {
+  const { excecoes, ...resto } = structuredClone(dados);
+  const valem = excecoesQueValem(ELEMENTO_DA_NOTA, excecoes);
+  return valem ? { ...resto, excecoes: valem } : resto;
 }
 
 /** Título, fonte e nota de uma figura ou tabela. */
@@ -208,7 +243,7 @@ function trechosDe(no: JSONContent): Trecho[] {
     } else if (n.type === NO_DA_CITACAO && n.attrs?.dados) {
       trechos.push({ citacao: structuredClone(n.attrs.dados as Citacao) });
     } else if (n.type === NO_DA_NOTA && n.attrs?.dados) {
-      trechos.push({ nota: structuredClone(n.attrs.dados as NotaDeRodape) });
+      trechos.push({ nota: notaDoNo(n.attrs.dados as NotaDeRodape) });
     }
     n.content?.forEach(visitar);
   };
@@ -251,14 +286,16 @@ function noDoBloco(b: Bloco): JSONContent {
       return { type: "quebraDePagina" };
     case "referencias":
       return { type: NO_DA_LISTA_DE_REFERENCIAS };
-    case "lista":
-      return noDaLista(b.itens, b.sequencia);
+    case "lista": {
+      const lista = noDaLista(b.itens, b.sequencia);
+      return b.excecoes ? { ...lista, attrs: { excecoes: { ...b.excecoes } } } : lista;
+    }
     case "citacaoLonga":
       return comTexto(b.excecoes ? { type: NO_DA_CITACAO_LONGA, attrs: { excecoes: { ...b.excecoes } } } : { type: NO_DA_CITACAO_LONGA }, b.trechos);
     case "figura":
       return {
         type: NO_DA_FIGURA,
-        attrs: { imagem: b.imagem, especie: b.especie ?? null, largura: b.largura ?? null, fontePropria: !!b.fontePropria },
+        attrs: { imagem: b.imagem, especie: b.especie ?? null, largura: b.largura ?? null, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
         content: partesDaIdentificacao(b),
       };
     case "tabela": {
@@ -273,7 +310,7 @@ function noDoBloco(b: Bloco): JSONContent {
           })),
         })),
       };
-      return { type: NO_DA_TABELA, attrs: { fontePropria: !!b.fontePropria }, content: [titulo, grade, ...resto] };
+      return { type: NO_DA_TABELA, attrs: { fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) }, content: [titulo, grade, ...resto] };
     }
   }
 }

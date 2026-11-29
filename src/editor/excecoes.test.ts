@@ -5,6 +5,7 @@ import { getAttributesFromExtensions, getSchema, getSplittedAttributes, resolveE
 import { Node as NoPM } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import { ControleDaBarra, extensoesDoApud, limparExcecoes } from "./extensoes";
+import { trocarNota } from "./notas";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import type { Bloco } from "../documento/modelo";
 
@@ -62,5 +63,53 @@ describe("exceções no editor", () => {
     expect(blocosDoEditor({ type: "doc", content: [{ type: "paragraph", attrs: { excecoes: "x" }, content: [{ type: "text", text: "a" }] }] })).toEqual([
       { tipo: "paragrafo", trechos: [{ texto: "a" }] },
     ]);
+  });
+
+  // Etapa 3d: lista, figura, tabela e nota guardam as exceções, mesmo sem tela para criá-las (a tela é da 3e).
+  it("listas, figuras, tabelas e notas levam as exceções e voltam iguais", () => {
+    const blocos: Bloco[] = [
+      {
+        tipo: "lista",
+        sequencia: true,
+        itens: [{ trechos: [{ texto: "um" }], subitens: [{ trechos: [{ texto: "dentro" }] }] }, { trechos: [{ texto: "dois" }] }],
+        excecoes: { "marcador em sequência": "i)", "recuo à esquerda": "2 cm" },
+      },
+      { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "sem exceção" }] }] },
+      { tipo: "figura", imagem: "img1", titulo: [{ texto: "Fluxo" }], fonte: [{ texto: "Autor" }], largura: 60, excecoes: { posição: "à esquerda" } },
+      { tipo: "tabela", linhas: [[[{ texto: "a" }], [{ texto: "b" }]]], cabecalho: 1, titulo: [{ texto: "T" }], fonte: [], excecoes: { tamanho: "10 pt", fios: "todos os fios" } },
+      { tipo: "paragrafo", trechos: [{ texto: "Com nota" }, { nota: { trechos: [{ texto: "pequena" }], excecoes: { tamanho: "8 pt" } } }] },
+    ];
+    const doc = NoPM.fromJSON(esquema, editorDosBlocos(blocos));
+    expect(blocosDoEditor(doc.toJSON())).toEqual(blocos);
+  });
+
+  it("uma exceção que o bloco não aceita não chega ao arquivo", () => {
+    const json = editorDosBlocos([
+      { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "a" }] }], excecoes: { fonte: "Arial", entrelinha: "simples" } as Record<string, string> },
+      { tipo: "paragrafo", trechos: [{ nota: { trechos: [{ texto: "n" }], excecoes: { filete: "3 cm", tamanho: "9 pt" } } }] },
+    ]);
+    expect(blocosDoEditor(json)).toEqual([
+      { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "a" }] }], excecoes: { entrelinha: "simples" } },
+      { tipo: "paragrafo", trechos: [{ nota: { trechos: [{ texto: "n" }], excecoes: { tamanho: "9 pt" } } }] },
+    ]);
+  });
+
+  it("trocar o texto da nota mantém o “só esta” dela", () => {
+    const doc = NoPM.fromJSON(esquema, editorDosBlocos([{ tipo: "paragrafo", trechos: [{ texto: "a" }, { nota: { trechos: [{ texto: "velha" }], excecoes: { tamanho: "8 pt" } } }] }]));
+    const estado = EditorState.create({ doc, schema: esquema });
+    const novo = estado.apply(trocarNota(estado, 2, { trechos: [{ texto: "nova" }] })!);
+    expect(blocosDoEditor(novo.doc.toJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "a" }, { nota: { trechos: [{ texto: "nova" }], excecoes: { tamanho: "8 pt" } } }] }]);
+    // Quem diz as exceções (a tela da 3e) troca também elas.
+    const sem = estado.apply(trocarNota(estado, 2, { trechos: [{ texto: "nova" }], excecoes: undefined })!);
+    expect(blocosDoEditor(sem.doc.toJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "a" }, { nota: { trechos: [{ texto: "nova" }] } }] }]);
+  });
+
+  it("uma lista que vira de outro tipo fica com as exceções (as duas listas aceitam as mesmas)", () => {
+    const doc = NoPM.fromJSON(esquema, editorDosBlocos([{ tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "a" }] }], excecoes: { "recuo à esquerda": "2 cm" } }]));
+    const estado = EditorState.create({ doc, schema: esquema });
+    const mudou = estado.tr.setNodeMarkup(0, esquema.nodes.orderedList, { ...doc.firstChild!.attrs });
+    const depois = estado.apply(mudou);
+    expect(limparExcecoes([mudou], depois)).toBeNull();
+    expect(blocosDoEditor(depois.doc.toJSON())).toEqual([{ tipo: "lista", sequencia: true, itens: [{ trechos: [{ texto: "a" }] }], excecoes: { "recuo à esquerda": "2 cm" } }]);
   });
 });
