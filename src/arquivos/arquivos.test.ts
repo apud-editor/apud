@@ -223,6 +223,18 @@ describe("formato do arquivo .apud", () => {
     expect(r.trabalho.ajustes.ABNT).toEqual({ "Abertura › Peças › Título › destaque": "itálico", "Abertura › Peças › Natureza › tamanho": "10 pt", "Texto › fonte": "Arial" });
   });
 
+  it("abre um trabalho de verdade da versão 9, com a capa e a folha de rosto arrumadas, e grava igual", () => {
+    // Gravado pelo Apud da 3c-1 (main do PR #41), antes da tela das peças (3c-2): logo, textos a
+    // mais, uma peça escrita diferente só aqui e as formas "só esta peça".
+    const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-9.apud"), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const capa = r.trabalho.documento.abertura.blocos.find((b) => b.tipo === "capa");
+    expect(capa && "faixas" in capa && capa.faixas?.meio.map((p) => p.tipo)).toEqual(["dado", "dado", "texto"]);
+    expect(capa && "faixas" in capa && capa.faixas?.topo[0]).toMatchObject({ tipo: "logo", excecoes: { largura: "2 cm" } });
+    expect(JSON.parse(escreverArquivo(r.trabalho))).toEqual(JSON.parse(texto));
+  });
+
   it("abre um arquivo da versão 8 sem mudar nada", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 8;
