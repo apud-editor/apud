@@ -2094,10 +2094,21 @@ button.linha:hover {
   white-space: nowrap;
   vertical-align: 1px;
 }
+/* Discreto (3e): sem fundo âmbar; a bolinha âmbar marca a exceção. */
 .ab-selo-peca.excecao {
-  border-color: var(--aviso-borda);
-  background: var(--aviso-fundo);
-  color: var(--aviso-texto);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-color: transparent;
+  background: none;
+  color: var(--tinta-suave);
+}
+.ab-selo-peca.excecao::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--aviso-realce);
 }
 .ab-janelinha-peca {
   position: absolute;
@@ -2646,18 +2657,30 @@ button.ab-pagina-nova:focus {
   border-color: var(--destaque);
 }
 
-/* O selo âmbar dos blocos com uma exceção "só este". */
+/* O selo dos blocos com uma exceção "só este" (discreto, 3e): uma bolinha âmbar na quina do bloco.
+   Ao passar o mouse ou com o bloco selecionado, ela ganha a palavra "exceção" em cinza. */
 .texto > [data-excecao]::before {
-  content: "Exceção";
+  content: "";
   position: absolute;
   right: 8px;
-  top: -10px;
+  top: -3px;
   z-index: 3;
-  padding: 1px 8px;
-  border: 1px solid var(--aviso-borda);
-  border-radius: 10px;
-  background: var(--aviso-fundo);
-  color: var(--aviso-texto);
+  box-sizing: border-box;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--aviso-realce);
+}
+.texto > [data-excecao]:hover::before,
+.texto.ProseMirror-focused > .bloco-selecionado[data-excecao]::before {
+  content: "exceção";
+  top: -9px;
+  width: auto;
+  height: auto;
+  padding-left: 11px;
+  border-radius: 0;
+  background: radial-gradient(circle at 4px 50%, var(--aviso-realce) 3px, transparent 3.5px) no-repeat;
+  color: var(--tinta-suave);
   font-size: 11px;
   font-weight: 600;
   line-height: 1.5;
@@ -2668,6 +2691,10 @@ button.ab-pagina-nova:focus {
 /* A tabela rola na largura (e corta o que sai da caixa): o selo fica dentro dela. */
 .texto > div.tabela[data-excecao]::before {
   top: 4px;
+}
+.texto > div.tabela[data-excecao]:hover::before,
+.texto.ProseMirror-focused > div.tabela.bloco-selecionado[data-excecao]::before {
+  top: 2px;
 }
 
 .janelinha-lugar {
@@ -2732,8 +2759,17 @@ button.ab-pagina-nova:focus {
   font-weight: 600;
 }
 .janelinha-so-este {
-  color: var(--aviso-texto);
+  color: var(--tinta-suave);
   font-weight: 600;
+}
+.janelinha-so-este::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px 1px 2px;
+  border-radius: 50%;
+  background: var(--aviso-realce);
 }
 .janelinha-seg {
   display: flex;
@@ -3017,4 +3053,235 @@ body.arrastando-bloco * {
 .previa-atualizar:disabled {
   opacity: 0.55;
   cursor: default;
+}
+
+/* O painel completo das opções do bloco (etapa 3e). */
+.pc {
+  width: 440px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  padding: 16px 20px 24px;
+  background: var(--folha);
+  border-left: 1px solid var(--borda);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.pc > * {
+  flex: none;
+}
+.pc-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pc-titulo {
+  font-size: 14px;
+}
+.pc-caminho {
+  margin: 2px 0 0;
+  color: var(--tinta-suave);
+  font-size: 12px;
+}
+.pc-dica {
+  margin: 4px 0 10px;
+}
+.pc-vazio {
+  margin: 20px 0;
+}
+.pc-modo {
+  margin: 0 0 12px;
+}
+.pc-modo button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+/* A bolinha âmbar discreta: o bloco tem "só este". */
+.pc-ponto {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--aviso-realce);
+}
+.pc-abas {
+  display: flex;
+  gap: 4px;
+  margin: 0 0 6px;
+  border-bottom: 1px solid var(--borda);
+}
+.pc-abas button {
+  margin-bottom: -1px;
+  padding: 6px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--tinta-suave);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-abas button:hover {
+  color: var(--tinta);
+}
+.pc-abas button.on {
+  border-bottom-color: var(--destaque);
+  color: var(--destaque-escuro);
+}
+.pc-linhas {
+  display: flex;
+  flex-direction: column;
+}
+.pc-secao-nome {
+  margin: 16px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--borda);
+  color: var(--tinta-suave);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.pc-linha {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borda);
+}
+.pc-linha:last-child {
+  border-bottom: 0;
+}
+.pc-rotulo-linha {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin-bottom: 5px;
+}
+.pc-rotulo {
+  font-size: 13px;
+  font-weight: 600;
+}
+.pc-cadeado {
+  display: inline-flex;
+  align-self: center;
+  color: var(--tinta-suave);
+}
+.pc-origem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  color: var(--tinta-suave);
+  font-size: 11.5px;
+}
+.pc-nota,
+.pc-fora {
+  margin: 5px 0 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+.pc-nota {
+  color: var(--tinta-suave);
+}
+.pc-fora {
+  color: var(--aviso-texto);
+}
+.pc-aviso {
+  margin: 8px 0 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--aviso-fundo);
+  color: var(--aviso-texto);
+  font-size: 12px;
+}
+.pc-voltar {
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--destaque-escuro);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-voltar:hover {
+  text-decoration: underline;
+}
+.pc-linha.so-ler .pc-rotulo,
+.pc-linha.so-ler .pc-origem {
+  opacity: 0.7;
+}
+.pc-linha button:disabled,
+.pc-linha input:disabled,
+.pc-linha select:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.pc-botoes {
+  width: 100%;
+}
+.pc-select,
+.pc-campo {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  background: var(--cab);
+  color: var(--tinta);
+  font-size: 13px;
+}
+.pc-campo:focus-visible,
+.pc-select:focus-visible,
+.pc-abas button:focus-visible,
+.pc-voltar:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+.pc-destaque {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pc-destaque button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 14px;
+  background: var(--cab);
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.pc-destaque button.on {
+  border-color: var(--chip-borda);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+}
+.pc-chave {
+  padding: 2px 0;
+}
+.pc-norma {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid var(--borda);
+}
+.pc-norma summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.pc-norma ul {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.pc-norma li {
+  margin-bottom: 6px;
+}
+@media (max-width: 1100px) {
+  .pc {
+    width: 380px;
+  }
 }

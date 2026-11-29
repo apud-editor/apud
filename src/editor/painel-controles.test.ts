@@ -1,0 +1,138 @@
+// O painel completo (etapa 3e): o que cada linha desenha e escreve, sem tela.
+
+import { describe, expect, it } from "vitest";
+import { carregarModelo } from "../../scripts/prova-lib";
+import { controleDoValor, painelDoElemento, ABAS, type LinhaDoPainel } from "../modelos/painel";
+import {
+  completarValor,
+  destaqueDepoisDe,
+  destaqueLigado,
+  escreveEmTodos,
+  escreverSoEsteNoAlvo,
+  linhaSoParaLer,
+  linhasNaTela,
+  opcoesDaLinha,
+  partesDoDestaqueNaLinha,
+  podeVoltarAoDoModelo,
+  secoesDaAba,
+  valorDoModeloNaLinha,
+  valorNaTela,
+  voltarSoEsteNoAlvo,
+} from "./painel-controles";
+
+const abnt = carregarModelo("abnt.txt");
+const apa = carregarModelo("apa.txt");
+
+const todas = (elemento: string, modelo = abnt) => ABAS.flatMap((a) => painelDoElemento(modelo, modelo, elemento).secoes[0].abas[a]);
+const linha = (elemento: string, propriedade: string, modelo = abnt): LinhaDoPainel => {
+  const l = todas(elemento, modelo).find((x) => x.propriedade === propriedade);
+  if (!l) throw new Error(`${elemento} não tem ${propriedade}`);
+  return l;
+};
+
+describe("o controle de cada linha", () => {
+  it("sim/não é uma chave; poucas opções curtas são botões; muitas ou longas, uma lista", () => {
+    const livre = { tipo: "livre" } as never;
+    expect(controleDoValor({ tipo: "simnao", sim: true } as never, undefined, livre)).toBe("chave");
+    expect(controleDoValor({ tipo: "opcao", texto: "a" } as never, ["a", "b", "c"], livre)).toBe("botões");
+    expect(controleDoValor({ tipo: "opcao", texto: "a" } as never, ["a", "b", "c", "d", "e"], livre)).toBe("opções");
+    expect(controleDoValor({ tipo: "opcao", texto: "a" } as never, ["curto", "uma opção bem comprida"], livre)).toBe("opções");
+  });
+
+  it("todas as linhas de todos os elementos do painel têm um controle", () => {
+    for (const el of ["paragrafo", "listas", "ilustracoes.figura", "ilustracoes.tabela", "nota", "titulos.nivel1"]) {
+      for (const l of todas(el)) expect(l.controle, `${el}: ${l.propriedade}`).toBeTruthy();
+    }
+  });
+});
+
+describe("valores digitados", () => {
+  const medida = { controle: "medida", tipo: "uma medida em cm" } as unknown as LinhaDoPainel;
+  const quantidade = { controle: "quantidade", tipo: "um número de linhas" } as unknown as LinhaDoPainel;
+
+  it("o número ganha a unidade da linha", () => {
+    expect(completarValor(medida, "1,25")).toBe("1,25 cm");
+    expect(completarValor(medida, "2 cm")).toBe("2 cm");
+    expect(completarValor(quantidade, "1")).toBe("1 linha");
+    expect(completarValor(quantidade, "2")).toBe("2 linhas");
+  });
+});
+
+describe("fonte e tamanho na APA", () => {
+  it("na APA, a fonte e o tamanho do texto viram uma linha só, com o valor junto", () => {
+    const linhas = todas("paragrafo", apa);
+    const naTela = linhasNaTela(linhas);
+    const fonte = naTela.find((l) => l.rotulo === "Fonte e tamanho");
+    if (fonte) {
+      expect(naTela.filter((l) => l.linha.propriedade === "tamanho" && l.linha.atalho === fonte.linha.atalho)).toHaveLength(0);
+      expect(valorNaTela(linhas, fonte.linha)).toMatch(/\d/);
+      expect(opcoesDaLinha(fonte.linha).length).toBeGreaterThan(1);
+    }
+  });
+});
+
+describe("só este e todos os iguais", () => {
+  it("em “só este”, a linha sem exceção possível fica só para ler; a do trabalho todo, não", () => {
+    const l = { aceitaSoEste: false, doTrabalho: false } as unknown as LinhaDoPainel;
+    expect(linhaSoParaLer(l, "este")).toBe(true);
+    expect(linhaSoParaLer(l, "todos")).toBe(false);
+    expect(linhaSoParaLer({ ...l, doTrabalho: true } as unknown as LinhaDoPainel, "este")).toBe(false);
+    expect(escreveEmTodos({ doTrabalho: true } as unknown as LinhaDoPainel, "este")).toBe(true);
+    expect(escreveEmTodos({ doTrabalho: false } as unknown as LinhaDoPainel, "este")).toBe(false);
+  });
+
+  it("“voltar ao do modelo” só aparece quando há o que tirar", () => {
+    expect(podeVoltarAoDoModelo({ temExcecao: true, origem: "o modelo" } as unknown as LinhaDoPainel, "este")).toBe(true);
+    expect(podeVoltarAoDoModelo({ temExcecao: false, origem: "este trabalho" } as unknown as LinhaDoPainel, "este")).toBe(false);
+    expect(podeVoltarAoDoModelo({ temExcecao: false, origem: "este trabalho" } as unknown as LinhaDoPainel, "todos")).toBe(true);
+    expect(podeVoltarAoDoModelo({ temExcecao: false, origem: "o modelo" } as unknown as LinhaDoPainel, "todos")).toBe(false);
+  });
+
+  it("o valor do modelo (sem as escolhas) vem da linha", () => {
+    const l = linha("paragrafo", "alinhamento");
+    expect(valorDoModeloNaLinha(abnt, l)).toBe(l.valor);
+  });
+
+  it("escrever só neste alvo grava uma exceção por propriedade e dá para tirar", () => {
+    const r = escreverSoEsteNoAlvo(abnt, { elemento: "paragrafo" }, [["alinhamento", "centralizado"]]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.excecoes).toEqual({ alinhamento: "centralizado" });
+    expect(voltarSoEsteNoAlvo({ excecoes: r.excecoes }, "alinhamento")).toBeUndefined();
+  });
+
+  it("o que a norma não aceita volta como erro, sem gravar", () => {
+    const r = escreverSoEsteNoAlvo(abnt, { elemento: "paragrafo" }, [["alinhamento", "voando"]]);
+    expect(r.ok).toBe(false);
+  });
+
+  it("nota e lista também aceitam o só este, pelo mesmo caminho", () => {
+    const nota = escreverSoEsteNoAlvo(abnt, { elemento: "nota" }, [["tamanho", "10 pt"]]);
+    expect(nota.ok).toBe(true);
+    const lista = escreverSoEsteNoAlvo(abnt, { elemento: "listas" }, [["recuo à esquerda", "2 cm"]]);
+    expect(lista.ok).toBe(true);
+  });
+});
+
+describe("destaque", () => {
+  it("liga e desliga uma parte de cada vez", () => {
+    expect(destaqueLigado("negrito e itálico", "negrito")).toBe(true);
+    expect(destaqueLigado("negrito", "itálico")).toBe(false);
+    expect(destaqueLigado(destaqueDepoisDe("nenhum", "negrito"), "negrito")).toBe(true);
+    expect(destaqueLigado(destaqueDepoisDe("negrito", "negrito"), "negrito")).toBe(false);
+  });
+
+  it("nos títulos, as maiúsculas são outra propriedade; no resto, são uma parte do destaque", () => {
+    expect(partesDoDestaqueNaLinha({ todosEm: "titulos.nivel1" } as unknown as LinhaDoPainel)).not.toContain("maiúsculas");
+    expect(partesDoDestaqueNaLinha({ todosEm: "paragrafo" } as unknown as LinhaDoPainel)).toContain("maiúsculas");
+  });
+});
+
+describe("as abas", () => {
+  it("cada aba traz só as seções que têm linhas", () => {
+    const painel = painelDoElemento(abnt, abnt, "ilustracoes.figura");
+    for (const aba of ["aparência", "montagem", "opções"] as const) {
+      for (const s of secoesDaAba(painel.secoes, aba)) expect(s.linhas.length).toBeGreaterThan(0);
+    }
+  });
+});

@@ -1,0 +1,427 @@
+// O painel completo (etapa 3e): todas as opções do elemento onde está o cursor, numa
+// gaveta à direita. Só desenha: lê painelDoElemento e escreve pelas funções do
+// motor (mudarSoEste, mudarTodos, tirarExcecao), como a janelinha do ⚙.
+//
+// - "Todos os iguais" muda o elemento inteiro, neste trabalho (as escolhas do
+//   trabalho); "Só este" põe uma exceção no bloco do cursor.
+// - Cada linha mostra o controle do tipo, de onde vem o valor, o cadeado quando a
+//   norma fixa, o aviso quando sai da norma e "Voltar ao do modelo".
+// - No fim, recolhido, "O que a norma diz": regras que o Apud guarda sem aplicar sozinho.
+// - Segue o bloco do cursor. Vale no PDF; o editor não imita o PDF (veja a Prévia).
+
+import { useEffect, useMemo, useState } from "react";
+import type { Excecoes } from "../documento/modelo";
+import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel } from "../modelos/painel";
+import type { ModeloResolvido } from "../modelos/tipos";
+import type { MudarTodos } from "./Ajustes";
+import { Icone } from "./icones";
+import type { Escrita } from "./janelinha";
+import {
+  completarValor,
+  destaqueDepoisDe,
+  destaqueLigado,
+  escreveEmTodos,
+  escreverSoEsteNoAlvo,
+  escritaDaLinha,
+  linhaSoParaLer,
+  linhasNaTela,
+  opcoesDaLinha,
+  partesDoDestaqueNaLinha,
+  podeVoltarAoDoModelo,
+  secoesDaAba,
+  valorDoModeloNaLinha,
+  valorNaTela,
+  voltarSoEsteNoAlvo,
+  type ModoDoPainel,
+} from "./painel-controles";
+
+/** O que o painel mostra e onde escreve: o bloco do cursor, uma nota, uma peça da capa. */
+export interface AlvoDoPainel {
+  /** Muda quando o alvo é outro (o cursor foi para outro bloco): o painel recomeça. */
+  chave: string;
+  /** O elemento da árvore: "paragrafo", "listas", "ilustracoes.figura". */
+  elemento: string;
+  /** "Parágrafo", "Lista", "Figura": para o título do painel. */
+  nome: string;
+  /** "este parágrafo", "esta lista": para as frases. */
+  frase: string;
+  excecoes?: Excecoes;
+  /** Escreve (ou apaga, com undefined) as exceções do alvo. */
+  escreverExcecoes: (excecoes: Excecoes | undefined) => void;
+}
+
+/** O pedido de abrir o painel (a janelinha: "Mais opções…"): qual modo mostrar. */
+export interface PedidoDoPainel {
+  n: number;
+  modo: ModoDoPainel | null;
+}
+
+interface Props {
+  alvo: AlvoDoPainel | null;
+  /** O modelo do trabalho sem as escolhas, e com elas (o do PDF). */
+  base: ModeloResolvido;
+  modelo: ModeloResolvido;
+  aoMudarTodos: MudarTodos;
+  pedido?: PedidoDoPainel;
+  aoFechar: () => void;
+  aoAbrirPrevia: () => void;
+}
+
+const ROTULO_DA_ABA: Record<Aba, string> = { aparência: "Aparência", montagem: "Montagem", opções: "Opções" };
+
+export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedido, aoFechar, aoAbrirPrevia }: Props) {
+  const [modo, setModo] = useState<ModoDoPainel>(alvo?.excecoes ? "este" : "todos");
+  const [aba, setAba] = useState<Aba>("aparência");
+  const [avisos, setAvisos] = useState<string[]>([]);
+  const [erro, setErro] = useState<string | null>(null);
+  const chave = alvo?.chave ?? "";
+
+  // Outro bloco: recomeça (abre em "Só este" quando o bloco já tem exceção).
+  useEffect(() => {
+    setModo(alvo?.excecoes ? "este" : "todos");
+    setAvisos([]);
+    setErro(null);
+  }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // A janelinha pediu o painel num modo.
+  useEffect(() => {
+    if (pedido?.modo) setModo(pedido.modo);
+    setAvisos([]);
+    setErro(null);
+  }, [pedido?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const painel = useMemo(() => {
+    if (!alvo) return null;
+    try {
+      // Em "todos", cada linha mostra o valor do elemento, sem a exceção do bloco (o mesmo que a janelinha).
+      return painelDoElemento(base, modelo, alvo.elemento, modo === "este" ? alvo.excecoes : undefined);
+    } catch {
+      return null;
+    }
+  }, [base, modelo, alvo?.elemento, alvo?.excecoes, modo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const escrever = (l: LinhaDoPainel, escrita: Escrita) => {
+    if (!alvo) return;
+    if (escreveEmTodos(l, modo)) {
+      const r = aoMudarTodos(l.todosEm, escrita);
+      setErro(r.ok ? null : r.erro);
+      setAvisos(r.ok ? r.avisos : []);
+      return;
+    }
+    const r = escreverSoEsteNoAlvo(modelo, alvo, escrita);
+    if (!r.ok) {
+      setErro(r.erro);
+      setAvisos([]);
+      return;
+    }
+    alvo.escreverExcecoes(r.excecoes);
+    setErro(null);
+    setAvisos(r.avisos);
+  };
+
+  const voltar = (l: LinhaDoPainel) => {
+    if (!alvo) return;
+    if (escreveEmTodos(l, modo)) {
+      const texto = valorDoModeloNaLinha(base, l);
+      if (texto === undefined) return;
+      const r = aoMudarTodos(l.todosEm, escritaDaLinha(l, texto));
+      setErro(r.ok ? null : r.erro);
+      setAvisos([]);
+      return;
+    }
+    alvo.escreverExcecoes(voltarSoEsteNoAlvo(alvo, l.propriedade));
+    setErro(null);
+    setAvisos([]);
+  };
+
+  const cabecalho = (
+    <div className="pc-topo">
+      <strong className="pc-titulo">{alvo ? `Opções: ${alvo.nome}` : "Opções do bloco"}</strong>
+      <span style={{ flex: 1 }} />
+      <button type="button" className="btn" style={{ minHeight: 32 }} onClick={aoAbrirPrevia} title="Mostra a Prévia do PDF, no lugar deste painel (Alt+P)">
+        Prévia
+      </button>
+      <button type="button" className="fb" aria-label="Fechar o painel" title="Fechar" onClick={aoFechar}>
+        <Icone nome="fechar" tamanho={16} />
+      </button>
+    </div>
+  );
+
+  if (!alvo || !painel) {
+    return (
+      <aside className="pc" aria-label="Opções do bloco" data-ajustes="">
+        {cabecalho}
+        <p className="dica pc-vazio">Clique num parágrafo, título, lista, figura, tabela ou citação para ver as opções dele aqui.</p>
+      </aside>
+    );
+  }
+
+  const secoes = secoesDaAba(painel.secoes, aba);
+  const normaDiz = painel.secoes.flatMap((s) => s.oQueANormaDiz.map((r) => ({ ...r, secao: s.nome })));
+  const temExcecoes = !!alvo.excecoes && Object.keys(alvo.excecoes).length > 0;
+
+  return (
+    <aside className="pc" aria-label={`Opções: ${alvo.nome}`} data-ajustes="">
+      {cabecalho}
+      {painel.secoes[0]?.caminho !== alvo.nome && <p className="pc-caminho">{painel.secoes[0]?.caminho}</p>}
+      <p className="dica pc-dica">Vale no PDF. Veja o efeito na Prévia.</p>
+
+      {painel.aceitaSoEste ? (
+        <div className="janelinha-seg pc-modo" role="group" aria-label="Aplicar a">
+          <button type="button" className={modo === "todos" ? "on" : ""} aria-pressed={modo === "todos"} onClick={() => setModo("todos")}>
+            Todos os iguais
+          </button>
+          <button type="button" className={modo === "este" ? "on" : ""} aria-pressed={modo === "este"} onClick={() => setModo("este")}>
+            Só {alvo.frase}
+            {temExcecoes && <span className="pc-ponto" aria-label="com exceção" />}
+          </button>
+        </div>
+      ) : (
+        <p className="dica pc-dica">Este elemento muda para todos os iguais; ele não tem “só este”.</p>
+      )}
+
+      <div className="pc-abas" role="tablist" aria-label="Seções do painel">
+        {ABAS.map((a) => (
+          <button key={a} type="button" role="tab" aria-selected={aba === a} className={aba === a ? "on" : ""} onClick={() => setAba(a)}>
+            {ROTULO_DA_ABA[a]}
+          </button>
+        ))}
+      </div>
+
+      {erro && (
+        <p className="janelinha-erro" role="alert">
+          {erro}
+        </p>
+      )}
+      {avisos.map((a) => (
+        <p key={a} className="pc-aviso" role="status">
+          {a}
+        </p>
+      ))}
+
+      <div className="pc-linhas" role="tabpanel">
+        {secoes.length === 0 && <p className="dica">Nada nesta aba para {alvo.frase}.</p>}
+        {secoes.map(({ secao, linhas }, i) => (
+          <section key={secao.elemento} className="pc-secao" aria-label={secao.nome}>
+            {(painel.secoes.length > 1 || i > 0) && <h3 className="pc-secao-nome">{secao.nome}</h3>}
+            {linhasNaTela(linhas).map((t) => (
+              <Linha
+                key={`${secao.elemento}/${t.linha.propriedade}`}
+                l={t.linha}
+                rotulo={t.rotulo}
+                controle={t.controle}
+                valor={valorNaTela(linhas, t.linha)}
+                modo={modo}
+                frase={alvo.frase}
+                aoEscrever={(texto) => escrever(t.linha, escritaDaLinha(t.linha, completarValor(t.linha, texto)))}
+                aoVoltar={() => voltar(t.linha)}
+              />
+            ))}
+          </section>
+        ))}
+      </div>
+
+      {normaDiz.length > 0 && (
+        <details className="pc-norma">
+          <summary>O que a norma diz</summary>
+          <p className="dica">Regras que o Apud guarda, mas ainda não aplica sozinho.</p>
+          <ul>
+            {normaDiz.map((r) => (
+              <li key={`${r.secao}/${r.propriedade}`}>
+                <strong>{r.propriedade[0].toLocaleUpperCase("pt-BR") + r.propriedade.slice(1)}:</strong> {r.texto}
+                <span className="pc-origem"> ({r.origem})</span>
+                {r.nota && <span className="dica"> {r.nota}</span>}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </aside>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Uma linha
+
+function Linha({
+  l,
+  rotulo,
+  controle,
+  valor,
+  modo,
+  frase,
+  aoEscrever,
+  aoVoltar,
+}: {
+  l: LinhaDoPainel;
+  rotulo: string;
+  controle: ReturnType<typeof linhasNaTela>[number]["controle"];
+  valor: string;
+  modo: ModoDoPainel;
+  frase: string;
+  aoEscrever: (texto: string) => void;
+  aoVoltar: () => void;
+}) {
+  const soLer = linhaSoParaLer(l, modo);
+  const voltar = !soLer && podeVoltarAoDoModelo(l, modo);
+  const id = `pc-${l.todosEm}-${l.propriedade}`.replace(/[^\w-]+/g, "-");
+  const fixa = l.situacao.tipo === "fixa" ? l.situacao : null;
+  const soEste = l.temExcecao && modo === "este";
+  return (
+    <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade}>
+      <div className="pc-rotulo-linha">
+        <label htmlFor={id} className="pc-rotulo">
+          {rotulo}
+        </label>
+        {fixa && (
+          <span className="pc-cadeado" title={`A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${fixa.origem}). Mudar tira o trabalho da norma neste ponto.`}>
+            <Icone nome="cadeado" tamanho={13} />
+            <span className="oculto">A norma fixa este valor</span>
+          </span>
+        )}
+        <span className={`pc-origem ${soEste ? "so-este" : ""}`}>
+          {soEste && <span className="pc-ponto" aria-hidden="true" />}
+          {l.deOndeVem}
+          {l.doTrabalho && " · vale para o texto todo"}
+        </span>
+      </div>
+      <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} aoEscrever={aoEscrever} />
+      {soLer && <p className="pc-nota">Esta opção só muda para todos os iguais.</p>}
+      {l.foraDaNorma && !soLer && (
+        <p className="pc-fora" role="note">
+          {l.foraDaNorma.aviso}
+        </p>
+      )}
+      {l.situacao.tipo === "escolha" && !l.foraDaNorma && !soLer && (
+        <p className="pc-nota">
+          A {l.situacao.norma} oferece: {l.situacao.opcoes.join(", ")}.
+        </p>
+      )}
+      {voltar && (
+        <button type="button" className="pc-voltar" onClick={aoVoltar} title={modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}>
+          Voltar ao do modelo
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// O controle de cada tipo
+
+function Controle({
+  l,
+  controle,
+  id,
+  valor,
+  desligado,
+  aoEscrever,
+}: {
+  l: LinhaDoPainel;
+  controle: ReturnType<typeof linhasNaTela>[number]["controle"];
+  id: string;
+  valor: string;
+  desligado: boolean;
+  aoEscrever: (texto: string) => void;
+}) {
+  switch (controle) {
+    case "chave": {
+      const ligada = valor.trim().toLocaleLowerCase("pt-BR") === "sim";
+      return (
+        <button id={id} type="button" role="switch" aria-checked={ligada} disabled={desligado} className={`janelinha-chave pc-chave ${ligada ? "on" : ""}`} onClick={() => aoEscrever(ligada ? "não" : "sim")}>
+          <span>{ligada ? "Sim" : "Não"}</span>
+          <span className="janelinha-tg" aria-hidden="true" />
+        </button>
+      );
+    }
+    case "espaçamento": {
+      const opcoes: Array<[string, string, boolean]> = [
+        ["1", "simples", valor === "simples"],
+        ["1,5", "1,5", valor === "1,5"],
+        ["2", "duplo", valor === "duplo"],
+      ];
+      return <Botoes id={id} rotulo={l.rotulo} opcoes={opcoes} desligado={desligado} aoEscolher={aoEscrever} />;
+    }
+    case "botões": {
+      const opcoes = opcoesDaLinha(l).map((o): [string, string, boolean] => [o, o, o.toLocaleLowerCase("pt-BR") === valor.toLocaleLowerCase("pt-BR")]);
+      return <Botoes id={id} rotulo={l.rotulo} opcoes={opcoes} desligado={desligado} aoEscolher={aoEscrever} />;
+    }
+    case "opções": {
+      const opcoes = [...opcoesDaLinha(l)];
+      const atual = opcoes.find((o) => o.toLocaleLowerCase("pt-BR") === valor.toLocaleLowerCase("pt-BR"));
+      // Um valor que não está na lista (a fonte de um modelo antigo): aparece como o que vale, para não sumir.
+      return (
+        <select id={id} className="pc-select" value={atual ?? valor} disabled={desligado} onChange={(ev) => aoEscrever(ev.target.value)}>
+          {!atual && <option value={valor}>{valor}</option>}
+          {opcoes.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+        </select>
+      );
+    }
+    case "destaque": {
+      const partes = partesDoDestaqueNaLinha(l);
+      return (
+        <div className="pc-destaque" role="group" aria-label={l.rotulo}>
+          {partes.map((p) => {
+            const ligado = destaqueLigado(valor, p);
+            return (
+              <button key={p} type="button" aria-pressed={ligado} disabled={desligado} className={ligado ? "on" : ""} onClick={() => aoEscrever(destaqueDepoisDe(valor, p))}>
+                {p[0].toLocaleUpperCase("pt-BR") + p.slice(1)}
+              </button>
+            );
+          })}
+        </div>
+      );
+    }
+    default:
+      return <Campo id={id} l={l} valor={valor} desligado={desligado} aoEscrever={aoEscrever} />;
+  }
+}
+
+function Botoes({ id, rotulo, opcoes, desligado, aoEscolher }: { id: string; rotulo: string; opcoes: Array<[string, string, boolean]>; desligado: boolean; aoEscolher: (escrito: string) => void }) {
+  return (
+    <div id={id} className="janelinha-seg pc-botoes" role="group" aria-label={rotulo}>
+      {opcoes.map(([rotulo, escrito, ativa]) => (
+        <button key={escrito} type="button" className={ativa ? "on" : ""} aria-pressed={ativa} disabled={desligado} onClick={() => aoEscolher(escrito)}>
+          {rotulo[0].toLocaleUpperCase("pt-BR") + rotulo.slice(1)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Medida, quantidade, texto e lista: um campo que escreve ao sair dele ou ao apertar Enter. Esc desfaz. */
+function Campo({ id, l, valor, desligado, aoEscrever }: { id: string; l: LinhaDoPainel; valor: string; desligado: boolean; aoEscrever: (texto: string) => void }) {
+  const [rascunho, setRascunho] = useState(valor);
+  useEffect(() => setRascunho(valor), [valor]);
+  const confirmar = () => {
+    if (rascunho.trim() === valor.trim() || !rascunho.trim()) {
+      setRascunho(valor);
+      return;
+    }
+    aoEscrever(rascunho);
+  };
+  return (
+    <input
+      id={id}
+      className="pc-campo"
+      type="text"
+      value={rascunho}
+      disabled={desligado}
+      title={l.tipo}
+      onChange={(ev) => setRascunho(ev.target.value)}
+      onBlur={confirmar}
+      onKeyDown={(ev) => {
+        if (ev.key === "Enter") ev.currentTarget.blur();
+        if (ev.key === "Escape") {
+          ev.stopPropagation();
+          setRascunho(valor);
+          ev.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}

@@ -11,6 +11,8 @@ import {
   FONTES_DO_TRABALHO,
   alternarDestaque,
   blocoAjustavel,
+  blocoDaNota,
+  desteBloco,
   escreverSoEste,
   escreverTodos,
   excecoesDoBloco,
@@ -323,5 +325,51 @@ describe("o quadro de valores da barra", () => {
 
   it("outros blocos não têm quadro", () => {
     expect(quadroDosValores(abnt, "disciplina", null)).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Etapa 3e: lista, figura, tabela e nota também têm janelinha essencial
+
+describe("a janelinha de lista, figura, tabela e nota", () => {
+  const lista = (sequencia: boolean, excecoes?: BlocoAjustavel["excecoes"]): BlocoAjustavel => ({ elemento: "listas", tipo: "lista", sequencia, excecoes });
+  const figura: BlocoAjustavel = { elemento: "ilustracoes.figura", tipo: "figura" };
+  const tabela: BlocoAjustavel = { elemento: "ilustracoes.tabela", tipo: "tabela" };
+  const nota: BlocoAjustavel = { elemento: "nota", tipo: "nota" };
+  const rotulos = (b: BlocoAjustavel, a: "todos" | "este" = "todos") => linhasDaJanelinha(abnt, "monografia" as never, b, a).map((l) => l.rotulo);
+
+  it("cada uma tem as suas linhas essenciais", () => {
+    expect(rotulos(lista(true)).length).toBeGreaterThan(1);
+    expect(rotulos(figura).length).toBeGreaterThan(0);
+    expect(rotulos(tabela).length).toBeGreaterThan(0);
+    expect(rotulos(nota).length).toBeGreaterThan(0);
+  });
+
+  it("a lista de marcadores e a numerada têm marcadores diferentes", () => {
+    const marcador = (sequencia: boolean) => linhasDaJanelinha(abnt, "monografia" as never, lista(sequencia), "todos").find((l) => /marcador/i.test(l.rotulo));
+    expect(marcador(true)).toBeDefined();
+    expect(marcador(false)).toBeDefined();
+    expect(marcador(true)!.opcoes.map((o) => o.rotulo)).not.toEqual(marcador(false)!.opcoes.map((o) => o.rotulo));
+  });
+
+  it("os nomes saem no feminino", () => {
+    expect(nomeDoBloco(lista(false))).toBe("Lista");
+    expect(desteBloco(lista(false))).toMatch(/desta lista/);
+    expect(desteBloco(tabela)).toMatch(/desta tabela/);
+    expect(nomeDoBloco(nota)).toBe("Nota de rodapé");
+  });
+
+  it("escrever só nesta lista grava no bloco; o quadro da barra mostra o que vale", () => {
+    const r = escreverSoEste(abnt, lista(true), [["recuo à esquerda", "2 cm"]]);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.excecoes).toEqual({ "recuo à esquerda": "2 cm" });
+    expect(quadroDosValores(abnt, "monografia" as never, lista(true, r.excecoes))).toMatch(/recuo 2 cm/);
+    expect(quadroDosValores(abnt, "monografia" as never, nota)).toMatch(/^No PDF: Nota de rodapé/);
+  });
+
+  it("a nota selecionada vira um bloco ajustável com o só esta dela", () => {
+    expect(blocoDaNota({ trechos: [{ texto: "x" }], excecoes: { tamanho: "10 pt" } })).toEqual({ elemento: "nota", tipo: "nota", excecoes: { tamanho: "10 pt" } });
+    expect(blocoDaNota(null).excecoes).toBeUndefined();
   });
 });

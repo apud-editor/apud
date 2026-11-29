@@ -171,8 +171,8 @@ export function deOndeVemNoBloco(modelo: ModeloResolvido, elemento: string, prop
 }
 
 /** A procedência em palavras, para a janelinha: "Só neste título", "Do modelo ABNT (Texto)". */
-export function descreverProcedencia(p: Procedencia, bloco: "parágrafo" | "título" | "citação longa"): string {
-  if (p.tipo === "bloco") return `Só ${bloco === "citação longa" ? "nesta" : "neste"} ${bloco}`;
+export function descreverProcedencia(p: Procedencia, bloco: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "nota"): string {
+  if (p.tipo === "bloco") return `Só ${["citação longa", "lista", "figura", "tabela", "nota"].includes(bloco) ? "nesta" : "neste"} ${bloco}`;
   const onde = definicaoDoElemento(p.elemento).nome;
   if (p.de === "este trabalho") return `Deste trabalho (${onde})`;
   return `Do modelo ${p.de} (${onde})`;

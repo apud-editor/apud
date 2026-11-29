@@ -159,6 +159,26 @@ const CAMINHOS = {
       <path d="M21 6v13" />
     </>
   ),
+  cadeado: (
+    <>
+      <path d="M5 13a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-10a2 2 0 0 1-2-2l0-6" />
+      <path d="M11 16a1 1 0 1 0 2 0a1 1 0 0 0-2 0" />
+      <path d="M8 11v-4a4 4 0 1 1 8 0v4" />
+    </>
+  ),
+  ajustes: (
+    <>
+      <path d="M14 6m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0" />
+      <path d="M4 6l8 0" />
+      <path d="M16 6l4 0" />
+      <path d="M8 12m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0" />
+      <path d="M4 12l2 0" />
+      <path d="M10 12l10 0" />
+      <path d="M17 18m-2 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0" />
+      <path d="M4 18l11 0" />
+      <path d="M19 18l1 0" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type NomeDoIcone = keyof typeof CAMINHOS;

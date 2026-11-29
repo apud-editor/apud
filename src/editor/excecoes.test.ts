@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { getAttributesFromExtensions, getSchema, getSplittedAttributes, resolveExtensions } from "@tiptap/core";
 import { Node as NoPM } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
-import { ControleDaBarra, extensoesDoApud, limparExcecoes } from "./extensoes";
+import { ControleDaBarra, excecoesAoTrocarDeLista, extensoesDoApud, limparExcecoes, trocarDeLista } from "./extensoes";
 import { trocarNota } from "./notas";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import type { Bloco } from "../documento/modelo";
@@ -111,5 +111,72 @@ describe("exceções no editor", () => {
     const depois = estado.apply(mudou);
     expect(limparExcecoes([mudou], depois)).toBeNull();
     expect(blocosDoEditor(depois.doc.toJSON())).toEqual([{ tipo: "lista", sequencia: true, itens: [{ trechos: [{ texto: "a" }] }], excecoes: { "recuo à esquerda": "2 cm" } }]);
+  });
+});
+
+describe("trocar a lista de marcadores pela numerada", () => {
+  it("o recuo e o espaçamento ficam; o marcador, que não serve para a outra lista, sai", () => {
+    expect(excecoesAoTrocarDeLista({ "recuo à esquerda": "2 cm", entrelinha: "duplo", "marcador sem sequência": "–" })).toEqual({ "recuo à esquerda": "2 cm", entrelinha: "duplo" });
+    expect(excecoesAoTrocarDeLista({ "marcador em sequência": "a)" })).toBeUndefined();
+  });
+
+  it("a lista nova leva o só esta da antiga", () => {
+    const doc = NoPM.fromJSON(esquema, {
+      type: "doc",
+      content: [
+        {
+          type: "bulletList",
+          attrs: { excecoes: { "recuo à esquerda": "2 cm", "marcador sem sequência": "–" } },
+          content: [{ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text: "um" }] }] }],
+        },
+      ],
+    });
+    const estado = EditorState.create({ doc, schema: esquema });
+    const tr = estado.tr;
+    // Faz o que o toggleList do TipTap faz ao trocar o tipo: recria a lista, sem os atributos.
+    const toggleList = (lista: string) => {
+      tr.setNodeMarkup(0, esquema.nodes[lista]);
+      return true;
+    };
+    expect(trocarDeLista("orderedList")({ state: estado, tr, commands: { toggleList } })).toBe(true);
+    const lista = tr.doc.firstChild!;
+    expect(lista.type.name).toBe("orderedList");
+    expect(lista.attrs.excecoes).toEqual({ "recuo à esquerda": "2 cm" });
+  });
+
+  it("lista sem só esta, ou comando que não se aplica, não muda nada", () => {
+    const doc = NoPM.fromJSON(esquema, {
+      type: "doc",
+      content: [{ type: "bulletList", content: [{ type: "listItem", content: [{ type: "paragraph" }] }] }],
+    });
+    const estado = EditorState.create({ doc, schema: esquema });
+    const tr = estado.tr;
+    const toggleList = (lista: string) => {
+      tr.setNodeMarkup(0, esquema.nodes[lista]);
+      return true;
+    };
+    expect(trocarDeLista("orderedList")({ state: estado, tr, commands: { toggleList } })).toBe(true);
+    expect(tr.doc.firstChild!.attrs.excecoes ?? null).toBeNull();
+    expect(trocarDeLista("orderedList")({ state: estado, tr: estado.tr, commands: { toggleList: () => false } })).toBe(false);
+  });
+});
+
+describe("nota de rodapé: o só esta vem junto da nota nova", () => {
+  const comNota = (excecoes?: Record<string, string>) =>
+    NoPM.fromJSON(esquema, {
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "a" }, { type: "notaDeRodape", attrs: { dados: { trechos: [{ texto: "nota" }], ...(excecoes ? { excecoes } : {}) } } }] },
+      ],
+    });
+
+  it("sem o campo excecoes, a nota mantém as dela; com o campo (mesmo vazio), troca", () => {
+    const estado = EditorState.create({ doc: comNota({ tamanho: "10 pt" }), schema: esquema });
+    const mantida = estado.apply(trocarNota(estado, 2, { trechos: [{ texto: "nova" }] })!);
+    expect(mantida.doc.nodeAt(2)!.attrs.dados.excecoes).toEqual({ tamanho: "10 pt" });
+    const trocada = estado.apply(trocarNota(estado, 2, { trechos: [{ texto: "nova" }], excecoes: { tamanho: "11 pt" } })!);
+    expect(trocada.doc.nodeAt(2)!.attrs.dados.excecoes).toEqual({ tamanho: "11 pt" });
+    const limpa = estado.apply(trocarNota(estado, 2, { trechos: [{ texto: "nova" }], excecoes: undefined })!);
+    expect(limpa.doc.nodeAt(2)!.attrs.dados.excecoes).toBeUndefined();
   });
 });

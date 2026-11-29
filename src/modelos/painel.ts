@@ -27,7 +27,7 @@ import { caminho, ELEMENTOS, elemento as definicaoDoElemento, IDIOMAS_DOS_RESUMO
 import { propriedadesComExcecao, valorNoBloco } from "./excecoes";
 import { foraDaNormaNasEscolhas, foraDaNormaNoBloco, type ValorForaDaNorma } from "./fora-da-norma";
 import { deOndeVem, valorEfetivo } from "./herdar";
-import type { Grupo, ModeloResolvido } from "./tipos";
+import type { Grupo, ModeloResolvido, ValorNoModelo } from "./tipos";
 
 export type Aba = "aparência" | "montagem" | "opções";
 export const ABAS: readonly Aba[] = ["aparência", "montagem", "opções"];
@@ -46,6 +46,50 @@ export type SituacaoNoPainel =
 /** De onde vem o valor que vale. */
 export type OrigemNoPainel = "só este" | "este trabalho" | "modelo";
 
+/**
+ * O controle que a tela desenha para a linha (3e): vem do tipo do valor.
+ *   - "botões": poucas opções curtas, uma ao lado da outra;
+ *   - "opções": várias opções ou opções longas, numa lista para escolher;
+ *   - "chave": sim ou não;
+ *   - "espaçamento": simples, 1,5 ou duplo;
+ *   - "medida" e "quantidade": um campo com a unidade (cm, pt, linhas);
+ *   - "destaque": maiúsculas, negrito, itálico e sublinhado, cada um com a sua chave;
+ *   - "texto" e "lista": um campo de texto (a lista, com itens separados por vírgula).
+ */
+export type ControleDaLinha = "botões" | "opções" | "chave" | "espaçamento" | "medida" | "quantidade" | "destaque" | "texto" | "lista";
+
+/** Mais de 4 opções, ou alguma com mais de 14 letras, não cabem lado a lado numa gaveta estreita. */
+const MAXIMO_DE_BOTOES = 4;
+const MAXIMO_DE_LETRAS_NO_BOTAO = 14;
+
+/** O controle de um valor: pelo tipo do valor que vale e pelas opções que a linha oferece. */
+export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly string[] | undefined, situacao: SituacaoNoPainel): ControleDaLinha {
+  // A norma que escolhe em par ("Calibri 11 pt"): as opções são as dela, em lista.
+  if (situacao.tipo === "escolha" && situacao.opcoes.length > 1 && valor.tipo !== "opcao" && valor.tipo !== "simnao") return "opções";
+  switch (valor.tipo) {
+    case "simnao":
+      return "chave";
+    case "opcao": {
+      const todas = opcoes ?? [];
+      return todas.length <= MAXIMO_DE_BOTOES && todas.every((o) => o.length <= MAXIMO_DE_LETRAS_NO_BOTAO) ? "botões" : "opções";
+    }
+    case "espacamento":
+      return "espaçamento";
+    case "medida":
+      return "medida";
+    case "quantidade":
+      return "quantidade";
+    case "destaque":
+      return "destaque";
+    case "lista":
+    case "meses":
+    case "faixa":
+      return "lista";
+    default:
+      return "texto";
+  }
+}
+
 export interface LinhaDoPainel {
   /** A propriedade, com o nome da árvore ("alinhamento"). */
   propriedade: string;
@@ -56,6 +100,8 @@ export interface LinhaDoPainel {
   tipo: string;
   /** Os valores possíveis, quando são poucos e fixos. */
   opcoes?: readonly string[];
+  /** O controle que a tela desenha (botões, chave, campo de medida...). */
+  controle: ControleDaLinha;
   /** O valor que vale ("justificado", "1,25 cm"). */
   valor: string;
   origem: OrigemNoPainel;
@@ -272,6 +318,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
       aba,
       tipo: prop.tipo.descricao,
       ...(prop.tipo.opcoes ? { opcoes: prop.tipo.opcoes } : {}),
+      controle: controleDoValor(v.valor, prop.tipo.opcoes, situacao),
       valor: v.texto,
       origem,
       deOndeVem: deOndeVemEmPalavras(origem, elemento, onde, v.de),

@@ -1,16 +1,18 @@
 // Atalhos de teclado da tela do trabalho, em funções puras (testadas sem navegador).
 //
-// Alt+R abre e fecha a gaveta de Referências; Alt+P, a Prévia. Foram escolhidos
+// Alt+R abre e fecha a gaveta de Referências; Alt+P, a Prévia; Alt+O, o painel de opções do bloco. Foram escolhidos
 // porque não brigam com o Word nem com o navegador do Windows (Ctrl+R recarrega
 // a página, Ctrl+P imprime). Usa o código da tecla (KeyR, KeyP), e não a letra,
 // para funcionar em qualquer teclado. Com Ctrl junto (o AltGr do teclado
 // brasileiro manda Ctrl+Alt), o atalho não vale.
 
-export type Painel = "previa" | "referencias";
+export type Painel = "previa" | "referencias" | "ajustes";
 
 export const ATALHOS_DOS_PAINEIS: Record<Painel, { codigo: string; texto: string }> = {
   referencias: { codigo: "KeyR", texto: "Alt+R" },
   previa: { codigo: "KeyP", texto: "Alt+P" },
+  /** O painel completo das opções do bloco (etapa 3e). */
+  ajustes: { codigo: "KeyO", texto: "Alt+O" },
 };
 
 /** O que importa da tecla apertada. */
