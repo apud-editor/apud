@@ -13,7 +13,6 @@
 // guarda um texto na própria peça.
 
 import {
-  CAMPOS_DAS_PECAS,
   FAIXAS,
   FOLHAS_EM_FAIXAS,
   ehFolhaMontada,
@@ -26,7 +25,7 @@ import {
   type NomeDaFaixa,
   type PecaDaFolha,
 } from "../documento/modelo";
-import { elementoDaPeca, faixasDaFolha as faixasDasPecas, faixasDoModelo, valorDaPeca } from "../conversor/pecas";
+import { camposDaFolha, elementoDaPeca, faixasDaFolha as faixasDasPecas, faixasDoModelo, valorDaPeca } from "../conversor/pecas";
 import { alternarDestaque, type AplicarA, type Escrita, type LinhaDaJanelinha } from "../editor/janelinha";
 import { lacunaDaSoltura, type Faixa as FaixaNaTela } from "../editor/mover";
 import { elemento as definicaoDoElemento } from "../modelos/elementos";
@@ -48,7 +47,12 @@ export interface LacunaDaPeca {
 
 export const NOMES_DAS_FAIXAS: Record<NomeDaFaixa, "Topo" | "Meio" | "Pé"> = { topo: "Topo", meio: "Meio", pe: "Pé" };
 
-export const ehFolhaEmFaixas = (tipo: string): tipo is FolhaEmFaixas => (FOLHAS_EM_FAIXAS as readonly string[]).includes(tipo);
+/**
+ * As folhas que a pessoa arruma na tela. A página de título da APA já tem as
+ * faixas por dentro (etapa 3h-1: arquivo e PDF); na tela ela entra na 3h-2.
+ */
+const ARRUMAVEIS_NA_TELA: readonly FolhaEmFaixas[] = FOLHAS_EM_FAIXAS.filter((f) => f !== "paginaDeTitulo");
+export const ehFolhaEmFaixas = (tipo: string): tipo is FolhaEmFaixas => (ARRUMAVEIS_NA_TELA as readonly string[]).includes(tipo);
 
 // ---------------------------------------------------------------------------
 // As faixas da folha e o campo `faixas` do bloco
@@ -173,9 +177,9 @@ export function alturaDaLinhaNaFolha(medidas: FaixaMedida[], lacuna: LacunaDaPec
 // Pôr, apagar e trocar peças
 
 /** Os dados do trabalho que ainda não estão na folha, na ordem da lista "+ Peça". */
-export function camposQueFaltam(faixas: FaixasDaFolha): CampoDaPeca[] {
+export function camposQueFaltam(faixas: FaixasDaFolha, folha: FolhaEmFaixas = "capa"): CampoDaPeca[] {
   const usados = new Set(FAIXAS.flatMap((f) => faixas[f].flatMap((p) => (p.tipo === "dado" ? [p.campo] : []))));
-  return CAMPOS_DAS_PECAS.filter((c) => !usados.has(c));
+  return camposDaFolha(folha).filter((c) => !usados.has(c));
 }
 
 /** O nome de cada dado na lista "+ Peça" (o nome do elemento da peça: Instituição, Autor, Título...). */

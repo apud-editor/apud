@@ -3,17 +3,17 @@
 // entrelinha, inclusive a capa e o número da página.
 //
 //   Texto
-//   ├ Página › Número da página
+//   ├ Página › Número da página, Cabeçalho (o título curto, etapa 3h)
 //   ├ Parágrafo
 //   ├ Títulos › Nível 1 (› Título sem número, › Título repetido), Nível 2 … Nível 5
 //   ├ Listas · Citação longa · Nota de rodapé · Equações (guardado)
 //   ├ Ilustrações › Figura, Tabela, Identificação, Fonte e nota
 //   ├ Lista de referências
-//   ├ Abertura › Capa, Folha de rosto (› Natureza), Página de título, Dedicatória,
-//   │             Epígrafe, Agradecimentos, Resumo (› Palavras-chave), Sumário,
-//   │             Listas de ilustrações e siglas (› Ilustrações, › Tabelas),
-//   │             e os guardados: Lombada, Ficha catalográfica, Errata,
-//   │             Folha de aprovação
+//   ├ Abertura › Capa, Folha de rosto, Peças (› Título, Autor…), Ficha
+//   │             catalográfica, Página de título (› Peças › Título, Autor…),
+//   │             Dedicatória, Epígrafe, Agradecimentos, Resumo (› Palavras-chave),
+//   │             Sumário, Listas de ilustrações e siglas (› Ilustrações,
+//   │             › Tabelas), e os guardados: Lombada, Errata, Folha de aprovação
 //   ├ Depois do texto › Glossário, Apêndice, Anexo, Índice (guardado)
 //   └ Citações e referências
 //
@@ -137,6 +137,10 @@ export const PECAS_DA_FOLHA = {
   disciplina: "disciplina",
   cidade: "cidade",
   ano: "ano",
+  // Etapa 3h: as peças da página de título da APA.
+  afiliação: "afiliacao",
+  "data de entrega": "dataDeEntrega",
+  "nota do autor": "notaDoAutor",
 } as const;
 const NOMES_DAS_PECAS = Object.keys(PECAS_DA_FOLHA);
 
@@ -158,11 +162,25 @@ const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; pro
   { chave: "disciplina", nome: "Disciplina", descricao: "A disciplina do trabalho." },
   { chave: "cidade", nome: "Cidade", descricao: "A cidade da instituição." },
   { chave: "ano", nome: "Ano", descricao: "O ano de entrega." },
+  { chave: "afiliacao", nome: "Afiliação", descricao: "O curso (ou o departamento) e a instituição, numa linha." },
+  { chave: "dataDeEntrega", nome: "Data de entrega", descricao: "A data de entrega, por extenso." },
+  {
+    chave: "notaDoAutor",
+    nome: "Nota do autor",
+    descricao: "A nota do autor da APA: o rótulo e os parágrafos (ORCID, vínculo, declarações, contato), no alinhamento e com o recuo do texto.",
+    propriedades: [montagem("rótulo", texto()), montagem("destaque do rótulo", destaque())],
+  },
   { chave: "texto", nome: "Texto a mais", descricao: "Um texto escrito só nesta folha (por exemplo, o programa de pós-graduação ou o volume)." },
 ];
 
 /** Onde a peça fica na largura da página. "Do meio para a direita": como a natureza na folha de rosto (NBR 14724). */
 export const POSICOES_DA_PECA = ["à esquerda", "centralizada", "à direita", "do meio para a direita"] as const;
+
+/** Onde a ficha catalográfica fica na página dela (etapa 3h). */
+export const POSICOES_DA_FICHA = ["no pé da página", "no meio da página", "no alto da página"] as const;
+
+/** Quando o cabeçalho mostra o título curto (APA: só no modo profissional). */
+export const TITULO_CURTO_NO_CABECALHO = ["não", "só no modo profissional", "sempre"] as const;
 
 /** Onde fica o Meio, entre o Topo e o Pé: dividindo por igual o espaço que sobra, ou mais perto de um deles. */
 export const POSICOES_DO_MEIO = ["no meio", "mais para cima", "mais para baixo"] as const;
@@ -280,6 +298,14 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
         ],
       },
     ],
+  },
+  {
+    id: "pagina.cabecalho",
+    nome: "Cabeçalho",
+    pai: "pagina",
+    descricao:
+      "O título curto no alto de cada página, do lado oposto ao número (APA profissional). A letra e o tamanho vêm do Texto; a altura, do Número da página.",
+    propriedades: [opcoes("título curto", opcao(...TITULO_CURTO_NO_CABECALHO)), aparencia("posição", opcao("à esquerda", "centralizado"))],
   },
   {
     id: "paragrafo",
@@ -525,18 +551,37 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "abertura.paginaDeTitulo",
     nome: "Página de título",
     pai: "abertura",
-    descricao: "A página de título (APA).",
+    descricao: "A página de título (APA), com as peças em três faixas: Topo, Meio e Pé.",
     propriedades: [
       existe(),
       opcoes("modo quando o trabalho é artigo", opcao("estudante", "profissional")),
+      // As peças que a página de título mostra em cada modo, até a pessoa
+      // arrumar a página (etapa 3h): a nota do autor vai para o Pé; o resto,
+      // para o Topo. O título curto não é peça: vai no cabeçalho (Página ›
+      // Cabeçalho).
       montagem("campos no modo estudante", lista(CAMPOS_DA_PAGINA_DE_TITULO)),
       montagem("campos no modo profissional", lista(CAMPOS_DA_PAGINA_DE_TITULO)),
-      montagem("destaque do título", destaque()),
-      aparencia("linhas antes do título", linhasEmBranco(10)),
-      aparencia("linhas depois do título", linhasEmBranco(10)),
+      aparencia("posição do meio", opcao(...POSICOES_DO_MEIO)),
       ...daNorma("modo", "página de título (estudante), alinhamento", "página de título (estudante), data", "cabeçalho com título curto"),
     ],
   },
+  {
+    id: "abertura.paginaDeTitulo.pecas",
+    nome: "Peças",
+    pai: "abertura.paginaDeTitulo",
+    descricao:
+      "As peças da página de título: o lugar e a forma de cada uma. A letra, o tamanho e o espaço entre as linhas vêm da Página de título (na APA, espaço duplo).",
+    propriedades: [aparencia("posição", opcao(...POSICOES_DA_PECA)), aparencia("afastar", simNao())],
+  },
+  ...ELEMENTOS_DAS_PECAS.map(
+    (e): DefinicaoDeElemento => ({
+      id: `abertura.paginaDeTitulo.pecas.${e.chave}`,
+      nome: e.nome,
+      pai: "abertura.paginaDeTitulo.pecas",
+      descricao: e.descricao,
+      propriedades: e.propriedades ?? [],
+    }),
+  ),
   {
     id: "abertura.dedicatoria",
     nome: "Dedicatória",
@@ -614,15 +659,21 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     ],
   },
   guardado("abertura.lombada", "Lombada", "abertura", "lombada"),
-  guardado(
-    "abertura.fichaCatalografica",
-    "Ficha catalográfica",
-    "abertura",
-    "ficha catalográfica",
-    "ficha catalográfica, conteúdo",
-    "ficha catalográfica, contada",
-    "ficha catalográfica, posição no pdf",
-  ),
+  {
+    id: "abertura.fichaCatalografica",
+    nome: "Ficha catalográfica",
+    pai: "abertura",
+    descricao:
+      "A página reservada para a ficha da biblioteca, logo depois da folha de rosto. Quando a pessoa tem a ficha (imagem ou PDF), ela sai nessa página.",
+    propriedades: [
+      existe(),
+      // Na impressão só de frente, a página da ficha não conta (como a capa).
+      opcoes("contada", simNao()),
+      aparencia("posição na página", opcao(...POSICOES_DA_FICHA)),
+      aparencia("largura", medida("cm", 2, 17)),
+      ...daNorma("ficha catalográfica", "ficha catalográfica, conteúdo", "ficha catalográfica, contada", "ficha catalográfica, posição no pdf"),
+    ],
+  },
   guardado("abertura.errata", "Errata", "abertura", "errata", "errata, colunas"),
   guardado("abertura.folhaDeAprovacao", "Folha de aprovação", "abertura", "folha de aprovação", "folha de aprovação, conteúdo"),
   {

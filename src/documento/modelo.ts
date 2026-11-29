@@ -43,13 +43,19 @@
 //      figura e a tabela ganham um identificador que não muda (id), e a frase,
 //      a referência cruzada ("ver Tabela 2") ligada a ele. Um documento da
 //      versão 11 é o mesmo, sem essas coisas, e abre como está.
+//  13. Etapa 3h: a página. Os dados do trabalho ganham o título curto (o
+//      cabeçalho da APA profissional) e a nota do autor; a abertura, a ficha
+//      catalográfica (a página reservada, com a ficha da biblioteca, se a
+//      pessoa tiver); a página de título pode guardar as peças como a pessoa
+//      arrumou, como a capa; as peças ganham a afiliação, a data de entrega e
+//      a nota do autor. Um documento da versão 12 abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 12;
+export const VERSAO_DO_FORMATO = 13;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -302,7 +308,8 @@ export const ehParteDepoisDoTexto = (b: Bloco): b is ParteDepoisDoTexto => b.tip
 // ---------------------------------------------------------------------------
 // Imagens das figuras (decisão de 21/11/2026: dentro do .apud, um arquivo só)
 
-export const FORMATOS_DE_IMAGEM = ["png", "jpeg", "gif", "webp", "svg"] as const;
+/** "pdf" só para a ficha catalográfica que a biblioteca manda (etapa 3h); as figuras não aceitam. */
+export const FORMATOS_DE_IMAGEM = ["png", "jpeg", "gif", "webp", "svg", "pdf"] as const;
 export type FormatoDeImagem = (typeof FORMATOS_DE_IMAGEM)[number];
 
 export interface Imagem {
@@ -348,7 +355,32 @@ export interface DadosDoTrabalho {
    * o Apud monta a frase pelo tipo, a disciplina, o curso e a instituição.
    */
   natureza?: string;
+  /**
+   * O título curto do cabeçalho (APA profissional, até 50 letras e espaços).
+   * Ausente: o Apud usa o título, se couber (tituloCurtoDoTrabalho).
+   */
+  tituloCurto?: string;
+  /** A nota do autor da página de título (APA profissional). */
+  notaDoAutor?: NotaDoAutor;
 }
+
+/**
+ * A nota do autor (APA 7, 2.7): até quatro parágrafos, sempre nesta ordem, cada
+ * um escrito pela pessoa (decisão do Francisco, 29/11/2026). Os vazios não saem.
+ */
+export interface NotaDoAutor {
+  /** Os ORCID de quem escreveu ("Ana Souza https://orcid.org/0000-..."). */
+  orcid?: string;
+  /** Mudança de vínculo (afiliação) desde a pesquisa, ou falecimento. */
+  vinculo?: string;
+  /** Conflitos de interesse, financiamento, registro e agradecimentos. */
+  declaracoes?: string;
+  /** Com quem falar sobre o artigo (nome, endereço e e-mail). */
+  contato?: string;
+}
+
+/** Os parágrafos da nota do autor, na ordem da APA. */
+export const PARTES_DA_NOTA_DO_AUTOR = ["orcid", "vinculo", "declaracoes", "contato"] as const;
 
 // ---------------------------------------------------------------------------
 // A abertura: os blocos antes do texto (versão 7)
@@ -362,6 +394,7 @@ export interface DadosDoTrabalho {
 export const ORDEM_DA_ABERTURA = [
   "capa",
   "folhaDeRosto",
+  "fichaCatalografica",
   "paginaDeTitulo",
   "dedicatoria",
   "agradecimentos",
@@ -385,7 +418,22 @@ export type TipoDeFolhaMontada = (typeof FOLHAS_MONTADAS)[number];
  * Os dados do trabalho que podem sair como peça na capa e na folha de rosto,
  * na ordem em que aparecem na lista "+ Peça" (etapa 3c).
  */
-export const CAMPOS_DAS_PECAS = ["instituicao", "curso", "autores", "titulo", "subtitulo", "natureza", "orientador", "disciplina", "cidade", "ano"] as const;
+export const CAMPOS_DAS_PECAS = [
+  "instituicao",
+  "curso",
+  "autores",
+  "titulo",
+  "subtitulo",
+  "natureza",
+  "orientador",
+  "disciplina",
+  "cidade",
+  "ano",
+  // Etapa 3h: a página de título da APA.
+  "afiliacao",
+  "dataDeEntrega",
+  "notaDoAutor",
+] as const;
 export type CampoDaPeca = (typeof CAMPOS_DAS_PECAS)[number];
 
 /**
@@ -406,8 +454,8 @@ export type NomeDaFaixa = (typeof FAIXAS)[number];
 /** As peças de uma folha, de cima para baixo, em três faixas. */
 export type FaixasDaFolha = Record<NomeDaFaixa, PecaDaFolha[]>;
 
-/** As folhas que têm peças em faixas que a pessoa arruma (a página de título da APA ainda não). */
-export const FOLHAS_EM_FAIXAS = ["capa", "folhaDeRosto"] as const;
+/** As folhas que têm peças em faixas que a pessoa arruma (a página de título da APA desde a etapa 3h). */
+export const FOLHAS_EM_FAIXAS = ["capa", "folhaDeRosto", "paginaDeTitulo"] as const;
 export type FolhaEmFaixas = (typeof FOLHAS_EM_FAIXAS)[number];
 
 /** Capa, folha de rosto, página de título, listas ou sumário: só o lugar; o conteúdo vem dos dados e do texto. */
@@ -452,7 +500,19 @@ export interface Resumo {
   excecoes?: Excecoes;
 }
 
-export type BlocoDaAbertura = FolhaMontada | TextoDaAbertura | Epigrafe | Resumo;
+/**
+ * A ficha catalográfica (etapa 3h): a página reservada logo depois da folha de
+ * rosto (NBR 14724). A ficha é feita pela biblioteca; quando a pessoa tem o
+ * arquivo (imagem ou PDF), ele vai em Documento.imagens e sai no pé da página.
+ */
+export interface FichaCatalografica {
+  tipo: "fichaCatalografica";
+  /** A ficha da biblioteca, uma imagem de Documento.imagens. Ausente: a página fica em branco, reservada. */
+  imagem?: string;
+  excecoes?: Excecoes;
+}
+
+export type BlocoDaAbertura = FolhaMontada | TextoDaAbertura | Epigrafe | Resumo | FichaCatalografica;
 /** Os blocos da abertura que têm texto da pessoa (os que podem ficar guardados). */
 export type TextoGuardavel = TextoDaAbertura | Epigrafe | Resumo;
 
@@ -474,7 +534,7 @@ export interface Abertura {
 
 /** O trabalho inteiro: os dados, a abertura, o texto, as referências e as imagens. */
 export interface Documento {
-  /** Ao abrir, um documento das versões 5 a 11 passa a ser da 12 (nas 5 e 6, a abertura é convertida em blocos). */
+  /** Ao abrir, um documento das versões 5 a 12 passa a ser da 13 (nas 5 e 6, a abertura é convertida em blocos). */
   versao: typeof VERSAO_DO_FORMATO;
   dados: DadosDoTrabalho;
   abertura: Abertura;
@@ -581,10 +641,14 @@ export function termosEmOrdem(g: Glossario): TermoDoGlossario[] {
     .map((x) => x.t);
 }
 
-/** As imagens que alguma figura usa, e as logos da capa e da folha de rosto. */
+/** As imagens que alguma figura usa, as logos das folhas e a ficha catalográfica. */
 export function imagensUsadas(blocos: Bloco[], abertura?: Abertura): Set<string> {
   const logos = (abertura?.blocos ?? []).flatMap((b) =>
-    ehFolhaMontada(b) && b.faixas ? FAIXAS.flatMap((f) => b.faixas![f].flatMap((p) => (p.tipo === "logo" ? [p.imagem] : []))) : [],
+    ehFolhaMontada(b) && b.faixas
+      ? FAIXAS.flatMap((f) => b.faixas![f].flatMap((p) => (p.tipo === "logo" ? [p.imagem] : [])))
+      : b.tipo === "fichaCatalografica" && b.imagem
+        ? [b.imagem]
+        : [],
   );
   return new Set([...blocos.flatMap((b) => (b.tipo === "figura" ? [b.imagem] : [])), ...logos]);
 }

@@ -16,6 +16,7 @@ import {
   type Epigrafe,
   type Excecoes,
   type FaixasDaFolha,
+  type FichaCatalografica,
   type Resumo,
   type TextoDaAbertura,
   type TipoDaAbertura,
@@ -30,7 +31,8 @@ import type { ModeloResolvido } from "../modelos/tipos";
 export type ElementoDaAbertura =
   | { tipo: "capa"; faixas?: FaixasDaFolha }
   | { tipo: "folhaDeRosto"; faixas?: FaixasDaFolha }
-  | { tipo: "paginaDeTitulo" }
+  | { tipo: "fichaCatalografica"; bloco: FichaCatalografica }
+  | { tipo: "paginaDeTitulo"; faixas?: FaixasDaFolha }
   | { tipo: "dedicatoria"; bloco: TextoDaAbertura }
   | { tipo: "agradecimentos"; bloco: TextoDaAbertura }
   | { tipo: "epigrafe"; bloco: Epigrafe }
@@ -43,6 +45,7 @@ export type ElementoDaAbertura =
 export const ELEMENTO_DA_ABERTURA: Record<ElementoDaAbertura["tipo"], string> = {
   capa: "abertura.capa",
   folhaDeRosto: "abertura.folhaDeRosto",
+  fichaCatalografica: "abertura.fichaCatalografica",
   paginaDeTitulo: "abertura.paginaDeTitulo",
   dedicatoria: "abertura.dedicatoria",
   agradecimentos: "abertura.agradecimentos",
@@ -67,7 +70,7 @@ export function existeNoModelo(modelo: ModeloResolvido) {
 
 /**
  * Os blocos da abertura que saem no PDF, na ordem da norma:
- *   - ABNT (NBR 14724): capa, folha de rosto, dedicatória, agradecimentos,
+ *   - ABNT (NBR 14724): capa, folha de rosto, ficha catalográfica, dedicatória, agradecimentos,
  *     epígrafe, resumos (na ordem dos blocos) e sumário (sempre o último);
  *   - APA 7: página de título e resumos. A APA não tem capa, folha de rosto,
  *     dedicatória, epígrafe, agradecimentos nem sumário: os blocos ficam no
@@ -98,10 +101,12 @@ export function elementosDaAbertura(abertura: Abertura, existe: (elemento: Eleme
         break;
       case "capa":
       case "folhaDeRosto":
+      case "paginaDeTitulo":
         lista.push(b.faixas ? { tipo: b.tipo, faixas: b.faixas } : { tipo: b.tipo });
         break;
-      default:
-        lista.push({ tipo: b.tipo });
+      case "fichaCatalografica":
+        lista.push({ tipo: "fichaCatalografica", bloco: b });
+        break;
     }
   }
   return lista.filter((e) => existe(e.tipo));
@@ -114,7 +119,7 @@ export function elementosDaAbertura(abertura: Abertura, existe: (elemento: Eleme
  * Os elementos que ocupam a folha inteira (a capa, a dedicatória no pé da
  * página...): o que vem depois deles começa sempre numa página nova.
  */
-export const OCUPAM_A_FOLHA: ReadonlySet<TipoDaAbertura> = new Set(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "epigrafe"]);
+export const OCUPAM_A_FOLHA: ReadonlySet<TipoDaAbertura> = new Set(["capa", "folhaDeRosto", "fichaCatalografica", "paginaDeTitulo", "dedicatoria", "epigrafe"]);
 
 /** Os elementos que podem ficar sem página nova ("só este"), por exemplo dois resumos na mesma página. */
 export const PODEM_FICAR_SEM_PAGINA_NOVA: ReadonlySet<TipoDaAbertura> = new Set(["agradecimentos", "resumo", "listaDeIlustracoes", "listaDeTabelas", "sumario"]);
@@ -269,4 +274,58 @@ export function repetirTituloNoTexto(d: DadosDoTrabalho, blocos: Bloco[]): boole
   const simples = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ");
   const completo = d.subtitulo?.trim() ? `${titulo}: ${d.subtitulo.trim()}` : titulo;
   return simples(texto) !== simples(titulo) && simples(texto) !== simples(completo);
+}
+
+// ---------------------------------------------------------------------------
+// A página de título da APA e o cabeçalho (etapa 3h)
+
+/** Se a página de título está no modo profissional da APA: o trabalho é artigo e o modelo pede. */
+export function modoProfissional(modelo: ModeloResolvido, d: DadosDoTrabalho): boolean {
+  return d.tipo === "artigo" && valorEfetivo(modelo, "abertura.paginaDeTitulo", "modo quando o trabalho é artigo")?.texto === "profissional";
+}
+
+/** "Curso, Instituição": a afiliação da página de título da APA, numa linha. */
+export function afiliacaoDoTrabalho(d: DadosDoTrabalho): string {
+  return [d.curso?.trim(), d.instituicao?.trim()].filter(Boolean).join(", ");
+}
+
+/** APA 7 (2.18): o título curto tem até 50 letras e espaços. */
+export const LIMITE_DO_TITULO_CURTO = 50;
+
+export interface TituloCurto {
+  /** O texto que sai no cabeçalho, como a pessoa escreveu (as maiúsculas vêm do modelo). Vazio: não sai. */
+  texto: string;
+  /** Veio do título do trabalho, porque a pessoa não escreveu o título curto. */
+  doTitulo: boolean;
+  /** O que avisar no editor (nada impede o PDF). */
+  aviso?: string;
+}
+
+/**
+ * O título curto do cabeçalho: o que a pessoa escreveu ou, se ela não
+ * escreveu, o título do trabalho (sem o subtítulo), quando ele cabe em 50
+ * letras e espaços. Título longo sem título curto: o cabeçalho sai sem ele,
+ * com um aviso. Título curto escrito com mais de 50: sai como está, com aviso.
+ */
+export function tituloCurtoDoTrabalho(d: DadosDoTrabalho): TituloCurto {
+  const escrito = d.tituloCurto?.trim().replace(/\s+/g, " ") ?? "";
+  if (escrito) {
+    return escrito.length > LIMITE_DO_TITULO_CURTO
+      ? { texto: escrito, doTitulo: false, aviso: `O título curto tem ${escrito.length} letras e espaços; a APA pede até ${LIMITE_DO_TITULO_CURTO}.` }
+      : { texto: escrito, doTitulo: false };
+  }
+  const titulo = d.titulo.trim().replace(/\s+/g, " ");
+  if (!titulo) return { texto: "", doTitulo: true };
+  if (titulo.length <= LIMITE_DO_TITULO_CURTO) return { texto: titulo, doTitulo: true };
+  return {
+    texto: "",
+    doTitulo: true,
+    aviso: `O título tem mais de ${LIMITE_DO_TITULO_CURTO} letras e espaços: escreva um título curto para o cabeçalho (Configurações › Dados).`,
+  };
+}
+
+/** Se o cabeçalho mostra o título curto, pelo modelo e pelo modo da página de título. */
+export function cabecalhoComTituloCurto(modelo: ModeloResolvido, d: DadosDoTrabalho): boolean {
+  const quando = valorEfetivo(modelo, "pagina.cabecalho", "título curto")?.texto;
+  return quando === "sempre" || (quando === "só no modo profissional" && modoProfissional(modelo, d));
 }

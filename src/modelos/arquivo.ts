@@ -258,6 +258,56 @@ export function ajustesDaVersao8(regras: Record<string, string>): Record<string,
 }
 
 // ---------------------------------------------------------------------------
+// A cópia do modelo de um arquivo das versões 5 a 12 (antes da etapa 3h)
+
+/**
+ * Na etapa 3h, a página de título da APA passou a ter peças em faixas, como a
+ * capa, e a forma das peças foi para Abertura › Página de título › Peças. A
+ * cópia do modelo de um arquivo das versões 5 a 12 ainda tem, na Página de
+ * título, o "destaque do título" e as "linhas antes do título" e "depois do
+ * título": eles vão para as peças Título (e Subtítulo, que tinha o mesmo
+ * destaque), e Autor (as linhas depois do título eram o espaço antes dos
+ * nomes). As peças da página de título ficam centralizadas e sem espaço
+ * antes, como a página saía. Recebe e devolve o JSON da cópia, antes de ser
+ * conferido. O resto das propriedades novas vem de completarCopia.
+ */
+export function copiaDaVersao12(v: unknown): unknown {
+  if (!objeto(v) || !objeto(v.valores)) return v;
+  const copia = structuredClone(v) as Json & { valores: Record<string, Record<string, Json>> };
+  const valores = copia.valores;
+  const pagina = valores["abertura.paginaDeTitulo"];
+  const comoSaia = (valor: string): Json => ({ valor, origem: "como a página de título saía até a etapa 3g", de: "Em branco" });
+  const por = (el: string, nome: string, valor: Json) => {
+    valores[el] ??= {};
+    if (valores[el][nome] === undefined) valores[el][nome] = valor;
+  };
+  const destaque = pagina?.["destaque do título"] ?? comoSaia("negrito");
+  por("abertura.paginaDeTitulo.pecas.titulo", "destaque", destaque);
+  por("abertura.paginaDeTitulo.pecas.subtitulo", "destaque", destaque);
+  por("abertura.paginaDeTitulo.pecas.titulo", "espaço antes", pagina?.["linhas antes do título"] ?? comoSaia("3 linhas"));
+  por("abertura.paginaDeTitulo.pecas.autor", "espaço antes", pagina?.["linhas depois do título"] ?? comoSaia("1 linha"));
+  por("abertura.paginaDeTitulo.pecas", "posição", comoSaia("centralizada"));
+  por("abertura.paginaDeTitulo.pecas", "afastar", comoSaia("não"));
+  por("abertura.paginaDeTitulo.pecas", "espaço antes", comoSaia("nenhuma"));
+  if (pagina) for (const nome of ["destaque do título", "linhas antes do título", "linhas depois do título"]) delete pagina[nome];
+  return copia;
+}
+
+/** As escolhas do trabalho que apontavam para o que mudou de lugar na etapa 3h (a forma do título da página de título). */
+export function ajustesDaVersao12(regras: Record<string, string>): Record<string, string> {
+  const pagina = "Abertura › Página de título › ";
+  const pecas = `${pagina}Peças › `;
+  const destinos: Record<string, string[]> = {
+    [`${pagina}destaque do título`]: [`${pecas}Título › destaque`, `${pecas}Subtítulo › destaque`],
+    [`${pagina}linhas antes do título`]: [`${pecas}Título › espaço antes`],
+    [`${pagina}linhas depois do título`]: [`${pecas}Autor › espaço antes`],
+  };
+  const saida: Record<string, string> = {};
+  for (const [chave, valor] of Object.entries(regras)) for (const nova of destinos[chave] ?? [chave]) if (saida[nova] === undefined || nova === chave) saida[nova] = valor;
+  return saida;
+}
+
+// ---------------------------------------------------------------------------
 // A cópia do modelo de um arquivo das versões 5 a 11 (antes da etapa 3g)
 
 /**

@@ -12,6 +12,7 @@
 import {
   FAIXAS,
   ORDEM_DA_ABERTURA,
+  PARTES_DA_NOTA_DO_AUTOR,
   type CampoDaPeca as CampoDaPecaDaFolha,
   type FaixasDaFolha as FaixasDaFolhaNoDocumento,
   type NomeDaFaixa,
@@ -23,6 +24,7 @@ import {
   type TipoDaAbertura,
 } from "../documento/modelo";
 import {
+  afiliacaoDoTrabalho,
   anoDoTrabalho,
   comecaEmPaginaNovaNaAbertura,
   dataPorExtenso,
@@ -42,6 +44,7 @@ import { IDIOMAS_DO_RESUMO, dataDoCampo, dataParaCampo, lerAno, nomeDoIdioma } f
 export const NOMES_DA_ABERTURA: Record<TipoDaAbertura, string> = {
   capa: "Capa",
   folhaDeRosto: "Folha de rosto",
+  fichaCatalografica: "Ficha catalográfica",
   paginaDeTitulo: "Página de título",
   dedicatoria: "Dedicatória",
   agradecimentos: "Agradecimentos",
@@ -86,7 +89,7 @@ export function situacaoDoBloco(b: BlocoDaAbertura, modelo: ModeloResolvido, nom
   return null;
 }
 
-const FEMININOS = new Set<TipoDaAbertura>(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "epigrafe", "listaDeIlustracoes", "listaDeTabelas"]);
+const FEMININOS = new Set<TipoDaAbertura>(["capa", "folhaDeRosto", "fichaCatalografica", "paginaDeTitulo", "dedicatoria", "epigrafe", "listaDeIlustracoes", "listaDeTabelas"]);
 const genero = (t: TipoDaAbertura) => (FEMININOS.has(t) ? "a" : "o");
 const artigo = (t: TipoDaAbertura) => (t === "agradecimentos" ? "os" : FEMININOS.has(t) ? "a" : "o");
 
@@ -326,6 +329,8 @@ const ROTULO_DO_CAMPO: Record<CampoDaPeca, string> = {
   cidade: "Cidade",
   ano: "Ano",
   dataDeEntrega: "Data de entrega",
+  afiliacao: "Afiliação",
+  notaDoAutor: "Nota do autor",
 };
 
 /** O valor que a peça mostra e o que vai no campo ao editar. */
@@ -343,6 +348,15 @@ function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho): { valor: string; e
       return { valor: d.dataDeEntrega ? dataPorExtenso(d.dataDeEntrega) : "", editavel: dataParaCampo(d.dataDeEntrega) };
     case "natureza":
       return { valor: naturezaDoTrabalho(d), editavel: d.natureza ?? "" };
+    // Etapa 3h: a afiliação junta o curso e a instituição; a nota do autor tem quatro partes.
+    case "afiliacao": {
+      const a = afiliacaoDoTrabalho(d);
+      return { valor: a, editavel: a };
+    }
+    case "notaDoAutor": {
+      const partes = PARTES_DA_NOTA_DO_AUTOR.map((p) => d.notaDoAutor?.[p]?.trim() ?? "").filter(Boolean);
+      return { valor: partes.join(" · "), editavel: partes.join("\n") };
+    }
     default: {
       const v = (d[campo] ?? "").trim();
       return { valor: v, editavel: d[campo] ?? "" };
@@ -387,6 +401,10 @@ export function mudarPeca(d: DadosDoTrabalho, campo: CampoDaPeca, escrito: strin
       else delete novo.natureza;
       return { ok: true, dados: novo };
     }
+    case "afiliacao":
+      return { ok: false, erro: "A afiliação junta o curso e a instituição: mude cada um em Configurações › Dados." };
+    case "notaDoAutor":
+      return { ok: false, erro: "A nota do autor tem quatro partes: mude cada uma em Configurações › Dados." };
     default: {
       const novo = { ...d };
       if (limpo) novo[campo] = limpo.replace(/\s+/g, " ");

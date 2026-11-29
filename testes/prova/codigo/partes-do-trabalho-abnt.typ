@@ -67,6 +67,12 @@ Psicologia]), [], align(center)[Ana Beatriz Souza], [], align(center)[#strong[Tr
 #pagebreak()
 
 #block(width: 100%, height: 100%, {
+  align(bottom + center, image("/imagens/4-6cecd7090342361c.png", width: 12.5cm))
+})
+#counter(page).update(n => n - 1)
+#pagebreak()
+
+#block(width: 100%, height: 100%, {
   set par(first-line-indent: 0pt, justify: false)
   align(bottom, pad(left: 50%, {
   set par(justify: true, leading: 0.575em, spacing: 0.575em)

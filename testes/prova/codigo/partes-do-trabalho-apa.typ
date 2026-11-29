@@ -44,17 +44,13 @@
   corpo
 })))
 
-#{
-  set par(first-line-indent: 0pt, justify: false, leading: 1.15em, spacing: 1.15em)
-  set align(center)
-  v(3 * 2.3em)
-  [#strong[Trabalho de teste do Apud: o acolhimento em saúde mental num relato de estágio]]
-  v(1 * 2.3em)
-  [Ana Beatriz Souza \
-Psicologia, Universidade do Vale do Itajaí \
+#block(width: 100%, height: 100%, {
+  set par(first-line-indent: 0pt, justify: false)
+  grid(columns: (100%,), rows: (auto, 1fr, 1fr), stack(v(3 * 2.3em), align(center)[#strong[Trabalho de teste do Apud: o acolhimento em saúde mental num relato de estágio]], v(1 * 2.3em + 1.15em), align(center)[Ana Beatriz Souza \
+Psicologia\, Universidade do Vale do Itajaí \
 Profa\. Dra\. Marta Ribeiro \
-30 de novembro de 2026]
-}
+30 de novembro de 2026]), [], [])
+})
 #pagebreak()
 
 #align(center, heading(level: 1, numbering: none, outlined: false)[Resumo])

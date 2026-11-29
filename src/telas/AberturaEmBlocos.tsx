@@ -396,6 +396,14 @@ function BlocoNaTela(p: PropsDoBloco) {
         />
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
+      {/* Etapa 3h-1: só o aviso; pôr e trocar a ficha da biblioteca vem na 3h-2. */}
+      {b.tipo === "fichaCatalografica" && (
+        <p className="ab-montado">
+          {b.imagem
+            ? `Página reservada, com a ficha da biblioteca${p.imagens.buscar(b.imagem)?.nome ? ` (${p.imagens.buscar(b.imagem)!.nome})` : ""} no pé da página.`
+            : "Página reservada para a ficha da biblioteca, logo depois da folha de rosto. Fica em branco até a ficha ser posta."}
+        </p>
+      )}
       {(b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas") && !foraDaNorma && (
         <LinhasDaLista qual={b.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes"} modelo={p.modelo} lerBlocos={p.lerBlocos} mudancas={p.mudancas} />
       )}

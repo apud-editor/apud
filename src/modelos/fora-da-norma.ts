@@ -136,7 +136,8 @@ export function foraDaNormaNoTrabalho(base: ModeloResolvido, modelo: ModeloResol
   documento.abertura.blocos.forEach((b, i) => {
     juntar({ parte: "abertura", bloco: i }, ELEMENTO_DA_ABERTURA[b.tipo], b.excecoes);
     if (ehFolhaMontada(b) && b.faixas) {
-      for (const faixa of FAIXAS) b.faixas[faixa].forEach((p, k) => juntar({ parte: "peça", bloco: i, faixa, peca: k }, elementoDaPeca(p), p.excecoes));
+      const folha = b.tipo === "paginaDeTitulo" ? "paginaDeTitulo" : "capa";
+      for (const faixa of FAIXAS) b.faixas[faixa].forEach((p, k) => juntar({ parte: "peça", bloco: i, faixa, peca: k }, elementoDaPeca(p, folha), p.excecoes));
     }
   });
   documento.blocos.forEach((b, i) => {

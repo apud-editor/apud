@@ -169,6 +169,8 @@ const DOS_TITULOS: Linha[] = [
 ];
 const DAS_PECAS: Linha[] = ["posição", "afastar", "espaço antes", "destaque", "tamanho", "entrelinha"];
 const DAS_FAIXAS: Linha[] = ["peças do topo", "peças do meio", "peças do pé", "posição do meio"];
+/** A nota do autor: o lugar do rótulo, o rótulo e o tamanho (os parágrafos seguem o alinhamento e o recuo do texto). */
+const DA_NOTA_DO_AUTOR: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "destaque do rótulo", "tamanho"];
 
 /**
  * As propriedades que o conversor lê em cada elemento (typst.ts, pecas.ts,
@@ -179,6 +181,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   texto: ["fonte", "tamanho", "entrelinha", "alinhamento", "recuo da primeira linha"],
   pagina: ["margem superior", "margem inferior", "margem esquerda", "margem direita"],
   "pagina.numero": ["posição", "distância vertical", "distância lateral", "contar desde", "mostrar desde", "tamanho"],
+  // Etapa 3h: o título curto no cabeçalho (APA profissional).
+  "pagina.cabecalho": ["título curto", "posição", "destaque", "tamanho"],
   paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }],
   titulos: DOS_TITULOS,
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
@@ -205,15 +209,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   referencias: ["título", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento", "página nova"],
   "abertura.capa": DAS_FAIXAS,
   "abertura.folhaDeRosto": [...DAS_FAIXAS, "rótulo do orientador", "rótulo do professor"],
-  "abertura.paginaDeTitulo": [
-    "modo quando o trabalho é artigo",
-    "campos no modo estudante",
-    "campos no modo profissional",
-    "destaque do título",
-    "linhas antes do título",
-    "linhas depois do título",
-    "entrelinha",
-  ],
+  "abertura.paginaDeTitulo": ["modo quando o trabalho é artigo", "campos no modo estudante", "campos no modo profissional", "posição do meio", "entrelinha"],
+  "abertura.fichaCatalografica": ["contada", "posição na página", "largura"],
   "abertura.dedicatoria": [],
   "abertura.epigrafe": ["autoria"],
   "abertura.agradecimentos": ["título", "página nova"],
@@ -228,6 +225,11 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "depois.anexo": ["rótulo", "separador", "título na linha de baixo", "letra quando há um só", "página nova"],
   "abertura.pecas": DAS_PECAS,
   "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
+  "abertura.pecas.notaDoAutor": DA_NOTA_DO_AUTOR,
+  // As peças da página de título (etapa 3h): as mesmas linhas das da capa.
+  "abertura.paginaDeTitulo.pecas": DAS_PECAS,
+  "abertura.paginaDeTitulo.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
+  "abertura.paginaDeTitulo.pecas.notaDoAutor": DA_NOTA_DO_AUTOR,
 };
 
 /** As partes de um elemento, que o painel mostra em seções depois da dele. */
@@ -242,14 +244,15 @@ export function linhasDoElemento(elemento: string): readonly Linha[] | undefined
   if (PROPRIEDADES_DO_PAINEL[elemento]) return PROPRIEDADES_DO_PAINEL[elemento];
   if (elemento.startsWith("titulos.nivel")) return PROPRIEDADES_DO_PAINEL.titulos;
   if (elemento.startsWith("abertura.pecas.")) return PROPRIEDADES_DO_PAINEL["abertura.pecas"];
+  if (elemento.startsWith("abertura.paginaDeTitulo.pecas.")) return PROPRIEDADES_DO_PAINEL["abertura.paginaDeTitulo.pecas"];
   return undefined;
 }
 
 /** Os elementos que têm painel: os da lista, os cinco níveis dos títulos e cada peça da capa e da folha de rosto. */
 export const ELEMENTOS_COM_PAINEL: readonly string[] = [
-  ...Object.keys(PROPRIEDADES_DO_PAINEL).filter((e) => e !== "titulos" && e !== "abertura.pecas"),
+  ...Object.keys(PROPRIEDADES_DO_PAINEL).filter((e) => e !== "titulos" && e !== "abertura.pecas" && e !== "abertura.paginaDeTitulo.pecas"),
   ...[1, 2, 3, 4, 5].map((n) => `titulos.nivel${n}`),
-  ...ELEMENTOS.filter((e) => e.pai === "abertura.pecas" && e.id !== "abertura.pecas.logo").map((e) => e.id),
+  ...ELEMENTOS.filter((e) => (e.pai === "abertura.pecas" || e.pai === "abertura.paginaDeTitulo.pecas") && !PROPRIEDADES_DO_PAINEL[e.id]).map((e) => e.id),
 ];
 
 // ---------------------------------------------------------------------------

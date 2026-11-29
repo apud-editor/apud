@@ -50,6 +50,7 @@ describe("Adicionar à abertura", () => {
     const o = opcoesDeAdicionar(a, abnt);
     expect(o.map((x) => x.rotulo)).toEqual([
       "Folha de rosto",
+      "Ficha catalográfica",
       "Dedicatória",
       "Agradecimentos",
       "Epígrafe",
