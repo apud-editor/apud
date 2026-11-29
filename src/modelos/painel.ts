@@ -1,0 +1,316 @@
+// O que o painel completo vai ler (etapa 3d; a tela é da 3e).
+//
+// Para cada elemento (parágrafo, título, lista, citação longa, nota, figura,
+// tabela, lista de referências, blocos e peças da Abertura), as linhas do
+// painel nas abas Aparência, Montagem e Opções. Cada linha diz:
+//   - o valor que vale (com o "só este" do bloco, se houver);
+//   - de onde ele vem ("Só nesta lista", "Do modelo ABNT (Texto)", "Deste trabalho");
+//   - a situação na norma: fixa (cadeado), ajustável, escolha entre opções, ou
+//     livre (o Em branco, que não segue norma);
+//   - os valores possíveis, quando são poucos e fixos;
+//   - se aceita "só este" e se o bloco tem a exceção;
+//   - onde o "Todos os iguais" escreve (o espaço antes dos títulos é de
+//     Títulos, não de cada nível; a fonte é do Texto) e, quando a norma
+//     escolhe em par, por qual atalho ("fonte e tamanho");
+//   - se o valor sai da norma, e por quê (fora-da-norma.ts).
+// No fim de cada seção, "O que a norma diz": as regras que o Apud guarda e
+// ainda não aplica sozinho (o grupo "norma" da árvore).
+//
+// Só entram as propriedades que o PDF usa naquele elemento: a lista
+// PROPRIEDADES_DO_PAINEL abaixo é a mesma que o conversor lê. Um teste
+// confere que cada uma existe e tem valor nos modelos que vêm no Apud, e que
+// toda propriedade com "só este" está aqui.
+
+import type { Excecoes } from "../documento/modelo";
+import { normalizar } from "../perfis/texto";
+import { caminho, ELEMENTOS, elemento as definicaoDoElemento, IDIOMAS_DOS_RESUMOS, linhagem, propriedade as definicaoDaPropriedade } from "./elementos";
+import { propriedadesComExcecao, valorNoBloco } from "./excecoes";
+import { foraDaNormaNasEscolhas, foraDaNormaNoBloco, type ValorForaDaNorma } from "./fora-da-norma";
+import { deOndeVem, valorEfetivo } from "./herdar";
+import type { Grupo, ModeloResolvido } from "./tipos";
+
+export type Aba = "aparência" | "montagem" | "opções";
+export const ABAS: readonly Aba[] = ["aparência", "montagem", "opções"];
+
+/** A situação do valor na norma (a cópia do modelo, sem as escolhas do trabalho). */
+export type SituacaoNoPainel =
+  /** A norma fixa o valor: mudar tira o trabalho da norma (cadeado). */
+  | { tipo: "fixa"; pedido: string; norma: string; origem: string }
+  /** A norma não fixa: o valor é o padrão do modelo, e cada trabalho pode trocar. */
+  | { tipo: "ajustável"; norma: string; origem: string }
+  /** A norma oferece opções ("Times New Roman 12 pt, Arial 11 pt…"). */
+  | { tipo: "escolha"; opcoes: readonly string[]; norma: string; origem: string }
+  /** O Em branco (o ponto de partida, sem norma) ou uma regra desligada. */
+  | { tipo: "livre" };
+
+/** De onde vem o valor que vale. */
+export type OrigemNoPainel = "só este" | "este trabalho" | "modelo";
+
+export interface LinhaDoPainel {
+  /** A propriedade, com o nome da árvore ("alinhamento"). */
+  propriedade: string;
+  /** O nome para a pessoa ("Alinhamento"). */
+  rotulo: string;
+  aba: Aba;
+  /** O que o valor pode ser, em palavras ("uma medida em cm"). */
+  tipo: string;
+  /** Os valores possíveis, quando são poucos e fixos. */
+  opcoes?: readonly string[];
+  /** O valor que vale ("justificado", "1,25 cm"). */
+  valor: string;
+  origem: OrigemNoPainel;
+  /** De onde vem, em palavras: "Só nesta lista", "Do modelo ABNT (Texto)", "Deste trabalho (Parágrafo)". */
+  deOndeVem: string;
+  situacao: SituacaoNoPainel;
+  /** A propriedade aceita "só este" neste elemento. */
+  aceitaSoEste: boolean;
+  /** O bloco tem a exceção nesta propriedade. */
+  temExcecao: boolean;
+  /** O elemento onde "Todos os iguais" escreve (o próprio, ou um de cima, como Títulos e Texto). */
+  todosEm: string;
+  /** Quando "Todos os iguais" escreve pelo atalho da escolha em par ("fonte e tamanho", na APA). */
+  atalho?: string;
+  /** A linha vale para o trabalho todo (a fonte e o tamanho do Texto, no painel do parágrafo). */
+  doTrabalho?: true;
+  /** Quando o valor sai da norma: o que ela pede e a frase de aviso. */
+  foraDaNorma?: ValorForaDaNorma;
+}
+
+export interface RegraDaNorma {
+  propriedade: string;
+  texto: string;
+  origem: string;
+  nota?: string;
+}
+
+export interface SecaoDoPainel {
+  elemento: string;
+  /** "Figura", "Identificação", "Fonte e nota". */
+  nome: string;
+  /** "Ilustrações › Figura". */
+  caminho: string;
+  abas: Record<Aba, LinhaDoPainel[]>;
+  /** As regras que a norma diz e o Apud guarda sem aplicar sozinho. */
+  oQueANormaDiz: RegraDaNorma[];
+}
+
+export interface Painel {
+  elemento: string;
+  nome: string;
+  /** O elemento aceita "só este" em alguma linha (senão o painel mostra só "Todos os iguais"). */
+  aceitaSoEste: boolean;
+  /** A primeira seção é a do elemento; as outras, as partes dele (a identificação e a fonte da figura...). */
+  secoes: SecaoDoPainel[];
+}
+
+// ---------------------------------------------------------------------------
+// As propriedades de cada elemento que o PDF usa
+
+/** Uma linha: a propriedade e, quando o PDF a lê num elemento de cima, qual ("titulos", "texto", "ilustracoes"). */
+type Linha = string | { p: string; em: string; doTrabalho?: true };
+
+const DOS_TITULOS: Linha[] = [
+  "destaque",
+  "posição",
+  "texto depois",
+  "numerar sozinho",
+  "maiúsculas sozinho",
+  "página nova",
+  { p: "espaço antes", em: "titulos" },
+  { p: "espaço depois", em: "titulos" },
+  { p: "final na mesma linha", em: "titulos" },
+  { p: "tamanho", em: "titulos" },
+];
+const DAS_PECAS: Linha[] = ["posição", "afastar", "espaço antes", "destaque", "tamanho", "entrelinha"];
+const DAS_FAIXAS: Linha[] = ["peças do topo", "peças do meio", "peças do pé", "posição do meio"];
+
+/**
+ * As propriedades que o conversor lê em cada elemento (typst.ts, pecas.ts,
+ * abertura.ts, titulos.ts). Os títulos dos cinco níveis e as peças da capa
+ * usam a lista do grupo ("titulos", "abertura.pecas").
+ */
+export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
+  texto: ["fonte", "tamanho", "entrelinha", "alinhamento", "recuo da primeira linha"],
+  pagina: ["margem superior", "margem inferior", "margem esquerda", "margem direita"],
+  "pagina.numero": ["posição", "distância vertical", "distância lateral", "contar desde", "mostrar desde", "tamanho"],
+  paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }],
+  titulos: DOS_TITULOS,
+  listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
+  citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "espaço antes", "espaço depois", "alinhamento", "ponto final"],
+  nota: ["tamanho", "entrelinha", "filete", "linhas seguintes"],
+  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }],
+  "ilustracoes.tabela": [
+    "rótulo",
+    "posição",
+    "espaço antes",
+    "espaço depois",
+    "fios",
+    "alinhamento das células",
+    "largura",
+    "entrelinha",
+    "tamanho",
+    "em mais de uma página",
+    "indicações",
+    "posição das indicações",
+    { p: "largura do título e da fonte", em: "ilustracoes" },
+  ],
+  "ilustracoes.identificacao": ["separador", "destaque do número", "título na linha de baixo", "destaque do título", "entrelinha"],
+  "ilustracoes.fonte": ["rótulo da fonte", "fonte quando é sua", "rótulo da nota", "destaque do rótulo da nota", "fonte dentro da nota", "tamanho", "entrelinha"],
+  referencias: ["título", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento"],
+  "abertura.capa": DAS_FAIXAS,
+  "abertura.folhaDeRosto": [...DAS_FAIXAS, "rótulo do orientador", "rótulo do professor"],
+  "abertura.paginaDeTitulo": [
+    "modo quando o trabalho é artigo",
+    "campos no modo estudante",
+    "campos no modo profissional",
+    "destaque do título",
+    "linhas antes do título",
+    "linhas depois do título",
+    "entrelinha",
+  ],
+  "abertura.dedicatoria": [],
+  "abertura.epigrafe": ["autoria"],
+  "abertura.agradecimentos": ["título", "página nova"],
+  "abertura.resumo": [...IDIOMAS_DOS_RESUMOS.map((i) => `título em ${i}`), "entrelinha", "recuo da primeira linha", "página nova"],
+  "abertura.resumo.palavrasChave": [...IDIOMAS_DOS_RESUMOS.map((i) => `rótulo em ${i}`), "destaque do rótulo", "separador", "final", "espaço antes", "recuo da primeira linha"],
+  "abertura.sumario": ["título", "ligação até a página", "página nova"],
+  "abertura.pecas": DAS_PECAS,
+  "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
+};
+
+/** As partes de um elemento, que o painel mostra em seções depois da dele. */
+const PARTES: Record<string, readonly string[]> = {
+  "ilustracoes.figura": ["ilustracoes.identificacao", "ilustracoes.fonte"],
+  "ilustracoes.tabela": ["ilustracoes.identificacao", "ilustracoes.fonte"],
+  "abertura.resumo": ["abertura.resumo.palavrasChave"],
+};
+
+/** A lista de linhas de um elemento: a dele, ou a do grupo (os níveis dos títulos, as peças). */
+export function linhasDoElemento(elemento: string): readonly Linha[] | undefined {
+  if (PROPRIEDADES_DO_PAINEL[elemento]) return PROPRIEDADES_DO_PAINEL[elemento];
+  if (elemento.startsWith("titulos.nivel")) return PROPRIEDADES_DO_PAINEL.titulos;
+  if (elemento.startsWith("abertura.pecas.")) return PROPRIEDADES_DO_PAINEL["abertura.pecas"];
+  return undefined;
+}
+
+/** Os elementos que têm painel: os da lista, os cinco níveis dos títulos e cada peça da capa e da folha de rosto. */
+export const ELEMENTOS_COM_PAINEL: readonly string[] = [
+  ...Object.keys(PROPRIEDADES_DO_PAINEL).filter((e) => e !== "titulos" && e !== "abertura.pecas"),
+  ...[1, 2, 3, 4, 5].map((n) => `titulos.nivel${n}`),
+  ...ELEMENTOS.filter((e) => e.pai === "abertura.pecas" && e.id !== "abertura.pecas.logo").map((e) => e.id),
+];
+
+// ---------------------------------------------------------------------------
+// A conta
+
+const ABA_DO_GRUPO: Partial<Record<Grupo, Aba>> = { aparência: "aparência", montagem: "montagem", opções: "opções" };
+
+const rotuloDe = (p: string) => p.charAt(0).toLocaleUpperCase("pt-BR") + p.slice(1);
+
+/** Os nomes dos blocos para "Só neste parágrafo", "Só nesta lista". */
+const NOME_DO_BLOCO: Array<[prefixo: string, frase: string]> = [
+  ["paragrafo", "neste parágrafo"],
+  ["titulos.", "neste título"],
+  ["citacaoLonga", "nesta citação longa"],
+  ["listas", "nesta lista"],
+  ["ilustracoes.figura", "nesta figura"],
+  ["ilustracoes.tabela", "nesta tabela"],
+  ["nota", "nesta nota"],
+  ["abertura.pecas", "nesta peça"],
+];
+
+/** "Só nesta lista", "Do modelo ABNT (Texto)", "Deste trabalho (Parágrafo)". */
+function deOndeVemEmPalavras(origem: OrigemNoPainel, elemento: string, onde: string | undefined, de: string): string {
+  if (origem === "só este") return `Só ${NOME_DO_BLOCO.find(([p]) => elemento.startsWith(p))?.[1] ?? "neste bloco"}`;
+  const nome = onde ? definicaoDoElemento(onde).nome : "";
+  return origem === "este trabalho" ? `Deste trabalho (${nome})` : `Do modelo ${de} (${nome})`;
+}
+
+/** A situação na norma: pela cópia do modelo (sem as escolhas), e, na escolha em par, pelo atalho. */
+function situacaoNaNorma(base: ModeloResolvido, elemento: string, propriedade: string): { situacao: SituacaoNoPainel; atalho?: string } {
+  const v = valorEfetivo(base, elemento, propriedade);
+  if (!v) return { situacao: { tipo: "livre" } };
+  if (v.atalho) {
+    const par = base.atalhos.get(deOndeVem(base, elemento, propriedade) ?? elemento)?.get(v.atalho);
+    if (par?.situacao.tipo === "escolha") return { situacao: { tipo: "escolha", opcoes: par.situacao.opcoes, norma: par.de, origem: par.origem }, atalho: v.atalho };
+  }
+  if (v.situacao.tipo === "escolha") return { situacao: { tipo: "escolha", opcoes: v.situacao.opcoes, norma: v.de, origem: v.origem } };
+  if (v.situacao.tipo === "ajustavel") return { situacao: { tipo: "ajustável", norma: v.de, origem: v.origem } };
+  if (v.situacao.tipo === "confirmada" && v.de !== base.cadeia[0]?.nome) return { situacao: { tipo: "fixa", pedido: v.texto, norma: v.de, origem: v.origem } };
+  return { situacao: { tipo: "livre" } };
+}
+
+const temExcecaoEm = (excecoes: Excecoes | undefined, p: string) => !!excecoes && Object.keys(excecoes).some((k) => normalizar(k) === normalizar(p));
+
+function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, excecoes: Excecoes | undefined, foraDasEscolhas: ValorForaDaNorma[]): SecaoDoPainel {
+  const def = definicaoDoElemento(elemento);
+  const abas: Record<Aba, LinhaDoPainel[]> = { aparência: [], montagem: [], opções: [] };
+  const comExcecao = propriedadesComExcecao(elemento);
+  const foraDoBloco = foraDaNormaNoBloco(base, modelo, elemento, excecoes);
+  for (const linha of linhasDoElemento(elemento) ?? []) {
+    const { p, em, doTrabalho } = typeof linha === "string" ? { p: linha, em: elemento, doTrabalho: undefined } : linha;
+    const prop = definicaoDaPropriedade(em, p);
+    const aba = prop && ABA_DO_GRUPO[prop.grupo];
+    if (!prop || !aba) throw new Error(`a linha “${p}” do painel de ${elemento} não é uma propriedade de aparência, montagem ou opções`);
+    const aceitaSoEste = em === elemento && comExcecao.some((x) => normalizar(x) === normalizar(p));
+    const doBloco = aceitaSoEste ? excecoes : undefined;
+    const v = valorNoBloco(modelo, em, prop.nome, doBloco);
+    if (!v) throw new Error(`o modelo ${modelo.identificacao.nome} não dá valor a “${p}” em ${em}`);
+    const temExcecao = aceitaSoEste && temExcecaoEm(excecoes, p);
+    const origem: OrigemNoPainel = temExcecao ? "só este" : v.de === "este trabalho" ? "este trabalho" : "modelo";
+    const onde = deOndeVem(modelo, em, prop.nome);
+    const { situacao, atalho } = situacaoNaNorma(base, em, prop.nome);
+    const fora =
+      origem === "só este"
+        ? foraDoBloco.find((f) => normalizar(f.propriedade) === normalizar(p))
+        : origem === "este trabalho"
+          ? foraDasEscolhas.find((f) => (f.elemento === onde || f.elemento === em) && (normalizar(f.propriedade) === normalizar(p) || f.propriedade === atalho))
+          : undefined;
+    abas[aba].push({
+      propriedade: prop.nome,
+      rotulo: rotuloDe(prop.nome),
+      aba,
+      tipo: prop.tipo.descricao,
+      ...(prop.tipo.opcoes ? { opcoes: prop.tipo.opcoes } : {}),
+      valor: v.texto,
+      origem,
+      deOndeVem: deOndeVemEmPalavras(origem, elemento, onde, v.de),
+      situacao,
+      aceitaSoEste,
+      temExcecao,
+      todosEm: em,
+      ...(atalho ? { atalho } : {}),
+      ...(doTrabalho ? { doTrabalho } : {}),
+      ...(fora ? { foraDaNorma: fora } : {}),
+    });
+  }
+  // "O que a norma diz": as regras guardadas do elemento e dos de cima, até o Texto (que tem o painel dele).
+  const oQueANormaDiz: RegraDaNorma[] = [];
+  for (const e of linhagem(elemento)) {
+    if (e.id === "texto" && elemento !== "texto") break;
+    for (const prop of e.propriedades) {
+      if (prop.grupo !== "norma") continue;
+      const v = modelo.valores.get(e.id)?.get(prop.nome);
+      if (v && v.situacao.tipo !== "desligada") oQueANormaDiz.push({ propriedade: prop.nome, texto: v.texto, origem: v.origem, ...(v.nota ? { nota: v.nota } : {}) });
+    }
+  }
+  return { elemento, nome: def.nome, caminho: caminho(elemento), abas, oQueANormaDiz };
+}
+
+/**
+ * O painel de um elemento: as linhas por aba, de onde vem cada valor, a
+ * situação na norma, se aceita "só este" e o que sai da norma. `base` é a
+ * cópia do modelo do trabalho (sem as escolhas), `modelo` é o do trabalho
+ * (com elas), e `excecoes`, o "só este" do bloco do cursor, se houver.
+ */
+export function painelDoElemento(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, excecoes?: Excecoes): Painel {
+  if (!linhasDoElemento(elemento)) throw new Error(`${caminho(elemento)} não tem painel`);
+  const foraDasEscolhas = foraDaNormaNasEscolhas(base, modelo);
+  const secoes = [secao(base, modelo, elemento, excecoes, foraDasEscolhas), ...(PARTES[elemento] ?? []).map((parte) => secao(base, modelo, parte, undefined, foraDasEscolhas))];
+  return {
+    elemento,
+    nome: definicaoDoElemento(elemento).nome,
+    aceitaSoEste: secoes[0] ? ABAS.some((a) => secoes[0].abas[a].some((l) => l.aceitaSoEste)) : false,
+    secoes,
+  };
+}

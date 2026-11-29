@@ -17,6 +17,8 @@ export interface TipoValor {
    * porque a vírgula já separa os itens da lista.
    */
   permiteEscolha: boolean;
+  /** Os valores possíveis, quando são poucos e fixos (uma opção, sim ou não): para o painel mostrar os botões. */
+  opcoes?: readonly string[];
 }
 
 const igual = (a: string, b: string) => semAcentos(normalizar(a)) === semAcentos(normalizar(b));
@@ -172,6 +174,7 @@ export function opcao(...valores: string[]): TipoValor {
   return {
     descricao: valores.length === 1 ? `“${valores[0]}”` : `um destes: ${listarComE(valores)}`,
     permiteEscolha: true,
+    opcoes: valores,
     ler(texto, regra) {
       const achado = valores.find((v) => igual(v, texto));
       if (achado) return { ok: true, valor: { tipo: "opcao", valor: achado }, texto: achado };
@@ -197,6 +200,7 @@ export function simNao(): TipoValor {
   return {
     descricao: "sim ou não",
     permiteEscolha: true,
+    opcoes: ["sim", "não"],
     ler(texto, regra) {
       if (igual(texto, "sim")) return { ok: true, valor: { tipo: "simnao", valor: true }, texto: "sim" };
       if (igual(texto, "não")) return { ok: true, valor: { tipo: "simnao", valor: false }, texto: "não" };
