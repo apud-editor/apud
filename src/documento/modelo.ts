@@ -28,13 +28,17 @@
 //   8. Etapa 3b: a citação longa também pode ter exceções "só este" (tamanho,
 //      entrelinha, recuo, espaço antes e depois, alinhamento). Um documento da
 //      versão 7 é o mesmo, sem essas exceções, e abre como está.
+//   9. Etapa 3c: a capa e a folha de rosto podem guardar as peças como a pessoa
+//      arrumou (faixas Topo, Meio e Pé, com logo, textos a mais, "escrever
+//      diferente só aqui" e a forma de cada peça). Sem as faixas, valem as do
+//      modelo: um documento da versão 8 abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 8;
+export const VERSAO_DO_FORMATO = 9;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -255,11 +259,45 @@ export type TipoDaAbertura = (typeof ORDEM_DA_ABERTURA)[number];
 export const FOLHAS_MONTADAS = ["capa", "folhaDeRosto", "paginaDeTitulo", "sumario"] as const;
 export type TipoDeFolhaMontada = (typeof FOLHAS_MONTADAS)[number];
 
+/**
+ * Os dados do trabalho que podem sair como peça na capa e na folha de rosto,
+ * na ordem em que aparecem na lista "+ Peça" (etapa 3c).
+ */
+export const CAMPOS_DAS_PECAS = ["instituicao", "curso", "autores", "titulo", "subtitulo", "natureza", "orientador", "disciplina", "cidade", "ano"] as const;
+export type CampoDaPeca = (typeof CAMPOS_DAS_PECAS)[number];
+
+/**
+ * Uma peça da capa ou da folha de rosto (etapa 3c):
+ *   - um dado do trabalho (o mesmo das Configurações › Dados), que pode ser
+ *     "escrito diferente só aqui" (`texto`), sem mudar o dado;
+ *   - um texto a mais, só desta folha ("Programa de Pós-Graduação…");
+ *   - a logo, uma imagem de Documento.imagens.
+ * As exceções são a forma "só esta peça" (destaque, tamanho, posição...).
+ */
+export type PecaDaFolha =
+  | { tipo: "dado"; campo: CampoDaPeca; texto?: string; excecoes?: Excecoes }
+  | { tipo: "texto"; texto: string; excecoes?: Excecoes }
+  | { tipo: "logo"; imagem: string; excecoes?: Excecoes };
+
+export const FAIXAS = ["topo", "meio", "pe"] as const;
+export type NomeDaFaixa = (typeof FAIXAS)[number];
+/** As peças de uma folha, de cima para baixo, em três faixas. */
+export type FaixasDaFolha = Record<NomeDaFaixa, PecaDaFolha[]>;
+
+/** As folhas que têm peças em faixas que a pessoa arruma (a página de título da APA ainda não). */
+export const FOLHAS_EM_FAIXAS = ["capa", "folhaDeRosto"] as const;
+export type FolhaEmFaixas = (typeof FOLHAS_EM_FAIXAS)[number];
+
 /** Capa, folha de rosto, página de título ou sumário: só o lugar; o conteúdo vem dos dados e do texto. */
 export interface FolhaMontada {
   tipo: TipoDeFolhaMontada;
   /** "Só este" (por enquanto, só a página nova do sumário). */
   excecoes?: Excecoes;
+  /**
+   * Capa e folha de rosto (versão 9): as peças como a pessoa arrumou. Ausente:
+   * as faixas do modelo ("peças do topo", "peças do meio", "peças do pé").
+   */
+  faixas?: FaixasDaFolha;
 }
 
 /** Dedicatória ou agradecimentos: parágrafos da pessoa. */
@@ -398,9 +436,12 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
   return saida;
 }
 
-/** As imagens que alguma figura usa. */
-export function imagensUsadas(blocos: Bloco[]): Set<string> {
-  return new Set(blocos.flatMap((b) => (b.tipo === "figura" ? [b.imagem] : [])));
+/** As imagens que alguma figura usa, e as logos da capa e da folha de rosto. */
+export function imagensUsadas(blocos: Bloco[], abertura?: Abertura): Set<string> {
+  const logos = (abertura?.blocos ?? []).flatMap((b) =>
+    ehFolhaMontada(b) && b.faixas ? FAIXAS.flatMap((f) => b.faixas![f].flatMap((p) => (p.tipo === "logo" ? [p.imagem] : []))) : [],
+  );
+  return new Set([...blocos.flatMap((b) => (b.tipo === "figura" ? [b.imagem] : [])), ...logos]);
 }
 
 // ---------------------------------------------------------------------------

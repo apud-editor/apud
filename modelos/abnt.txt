@@ -30,11 +30,11 @@
 # ==============================================================================
 
 modelo: ABNT
-herda de: Em branco, revisão 2
+herda de: Em branco, revisão 3
 versão: 2025
-revisão: 11
-data da revisão: 24/11/2026
-nota da revisão: Títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
+revisão: 12
+data da revisão: 28/11/2026
+nota da revisão: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
 
 == Texto ==
 tamanho: 12 pt                          | NBR 14724:2024 (UFV 2026)
@@ -220,26 +220,34 @@ espaço entre as referências: 1 linha em branco | NBR 6023:2025 (UFRB)
 # "títulos e numeração".
 capa: obrigatória                       | NBR 14724:2024 (UFV 2026)
 existe: sim                             | NBR 14724:2024 (UFV 2026)
-campos: instituição (opcional), autor, título, subtítulo, volume, cidade, ano | NBR 14724:2024 (UFV 2026)
+# A NBR 14724 pede, nesta ordem: instituição (opcional), autor, título,
+# subtítulo, volume, cidade e ano. As peças de cada faixa (Topo, Meio, Pé) vêm
+# do Em branco, nessa ordem; o volume, quando há, é um texto a mais.
 capa, subtítulo: depois de dois-pontos  | NBR 14724:2024 (UFV 2026)
-# Revisão 8: a norma não fixa o destaque do título na capa nem na folha de rosto.
-destaque do título: negrito             | NBR 14724:2024, que não fixa o destaque | ajustável
 
 == Abertura › Folha de rosto ==
 folha de rosto: obrigatória             | NBR 14724:2024 (UFV 2026)
 existe: sim                             | NBR 14724:2024 (UFV 2026)
-campos: autor, título, subtítulo, volume, natureza, orientador, cidade, ano | NBR 14724:2024 (UFV 2026)
+# A NBR 14724 pede, nesta ordem: autor, título, subtítulo, volume, natureza,
+# orientador, cidade e ano. As peças vêm do Em branco, nessa ordem.
 folha de rosto, natureza: tipo, objetivo, instituição, área | NBR 14724:2024 (UFV 2026)
-destaque do título: negrito             | NBR 14724:2024, que não fixa o destaque | ajustável
 # O rótulo antes do nome. Em trabalho de disciplina, o nome é do professor.
 rótulo do orientador: Orientador(a):    | NBR 14724:2024, que não fixa o rótulo | ajustável
 rótulo do professor: Professor(a):      | NBR 14724:2024, que não fixa o rótulo | ajustável
 
-== Abertura › Folha de rosto › Natureza ==
+== Abertura › Peças › Título ==
+# Revisão 8: a norma não fixa o destaque do título na capa nem na folha de rosto.
+destaque: negrito                       | NBR 14724:2024, que não fixa o destaque | ajustável
+
+== Abertura › Peças › Natureza ==
 # O espaço simples vale para natureza do trabalho (regra “espaço simples,
 # onde”).
 entrelinha: simples                     | NBR 14724:2024 (UFV 2026)
 folha de rosto, posição da natureza: do meio da página para a direita | NBR 14724:2024 (UFV 2026)
+
+== Abertura › Peças › Orientador ==
+# A orientação sai junto da natureza, com o mesmo espaço simples.
+entrelinha: simples                     | valor do código da versão 1
 
 == Abertura › Dedicatória ==
 dedicatória: opcional                   | NBR 14724:2024 (UFV 2026)

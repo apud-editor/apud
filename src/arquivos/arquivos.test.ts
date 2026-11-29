@@ -8,7 +8,7 @@ import { modeloDoArquivo, modeloParaArquivo } from "../modelos/arquivo";
 import { normaDoTrabalho } from "../modelos/norma";
 import type { ModeloResolvido, ValoresPorElemento } from "../modelos/tipos";
 import { SalvamentoAutomatico } from "./salvamento";
-import type { Armazenamento } from "./armazenamento";
+import { nomeDoPdf, type Armazenamento } from "./armazenamento";
 
 const referencias = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "..", "testes", "prova", "referencias.json"), "utf8"),
@@ -84,7 +84,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa arquivo de uma versão mais nova do Apud", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.versao = 9;
+    novo.versao = 10;
     const r = lerArquivo(JSON.stringify(novo));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.erro).toContain("versão mais nova");
@@ -92,7 +92,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa texto numa versão do modelo que este Apud não conhece", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.documento.versao = 9;
+    novo.documento.versao = 10;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
     novo.documento.versao = 4;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
@@ -138,13 +138,60 @@ describe("formato do arquivo .apud", () => {
     expect(lerArquivo(JSON.stringify(arquivo))).toEqual({ ok: false, erro: "o bloco 4 do texto está estragado: “fonte” não pode ser uma exceção de Citação longa" });
   });
 
-  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 8", () => {
+  it("guarda as peças da capa arrumadas pela pessoa (versão 9): logo, texto a mais, escrito só aqui e a forma de cada peça", () => {
+    const arquivo = JSON.parse(escreverArquivo(trabalho));
+    const faixas = {
+      topo: [
+        { tipo: "logo", imagem: "imagem-que-sumiu", excecoes: { Largura: "4 cm", posição: "À esquerda" } },
+        { tipo: "dado", campo: "instituicao", texto: "UNIVERSIDADE DO VALE DO ITAJAÍ\nEscola de Ciências da Saúde" },
+      ],
+      meio: [{ tipo: "dado", campo: "titulo", excecoes: { tamanho: "14 pt", destaque: "negrito, maiúsculas" } }],
+      pe: [{ tipo: "texto", texto: "Volume 1" }, { tipo: "dado", campo: "ano", excecoes: { afastar: "sim", "espaço antes": "2 linhas" } }],
+    };
+    arquivo.documento.abertura.blocos = [{ tipo: "capa", faixas }, { tipo: "folhaDeRosto" }];
+    const r = lerArquivo(JSON.stringify(arquivo));
+    expect(r.ok && r.trabalho.documento.abertura.blocos).toEqual([
+      {
+        tipo: "capa",
+        faixas: {
+          topo: [
+            { tipo: "logo", imagem: "imagem-que-sumiu", excecoes: { largura: "4 cm", posição: "à esquerda" } },
+            { tipo: "dado", campo: "instituicao", texto: "UNIVERSIDADE DO VALE DO ITAJAÍ\nEscola de Ciências da Saúde" },
+          ],
+          meio: [{ tipo: "dado", campo: "titulo", excecoes: { tamanho: "14 pt", destaque: "maiúsculas, negrito" } }],
+          pe: [{ tipo: "texto", texto: "Volume 1" }, { tipo: "dado", campo: "ano", excecoes: { afastar: "sim", "espaço antes": "2 linhas" } }],
+        },
+      },
+      { tipo: "folhaDeRosto" },
+    ]);
+    // Uma peça estragada ou uma forma que a peça não aceita recusam o arquivo, com o motivo.
+    const estragar = (mudar: (f: typeof faixas & Record<string, unknown[]>) => void) => {
+      const a = JSON.parse(JSON.stringify(arquivo));
+      mudar(a.documento.abertura.blocos[0].faixas);
+      return lerArquivo(JSON.stringify(a));
+    };
+    expect(estragar((f) => (f.meio = [{ tipo: "dado", campo: "telefone" }]))).toEqual({ ok: false, erro: "o bloco 1 da abertura está estragado: uma peça está estragada" });
+    expect(estragar((f) => (f.meio = [{ tipo: "texto", texto: "x", excecoes: { largura: "4 cm" } }]))).toEqual({
+      ok: false,
+      erro: "o bloco 1 da abertura está estragado: “largura” não pode ser uma exceção de Abertura › Peças › Texto a mais",
+    });
+    expect(estragar((f) => delete (f as Record<string, unknown>).pe)).toEqual({ ok: false, erro: "o bloco 1 da abertura está estragado: as faixas estão estragadas" });
+  });
+
+  it("abre um arquivo da versão 8 sem mudar nada", () => {
+    const antigo = JSON.parse(escreverArquivo(trabalho));
+    antigo.versao = 8;
+    antigo.documento.versao = 8;
+    expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ok: true, trabalho });
+  });
+
+  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 9", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
     expect(r).toEqual({ ok: true, trabalho });
-    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(8);
+    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(9);
   });
 
   /** A abertura como as versões 5 e 6 guardavam: caixas de marcar. */
@@ -164,7 +211,7 @@ describe("formato do arquivo .apud", () => {
   };
 
   for (const versao of [5, 6]) {
-    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 8`, () => {
+    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 9`, () => {
       const antigo = JSON.parse(escreverArquivo(trabalho));
       antigo.versao = versao;
       antigo.documento.versao = versao;
@@ -172,7 +219,7 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.blocos).toEqual(trabalho.documento.blocos);
-      expect(r.trabalho.documento.versao).toBe(8);
+      expect(r.trabalho.documento.versao).toBe(9);
       expect(r.trabalho.documento.abertura).toEqual({
         blocos: [
           { tipo: "capa" },
@@ -187,7 +234,7 @@ describe("formato do arquivo .apud", () => {
         semIdentificacao: true,
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
-      expect([regravado.versao, regravado.documento.versao]).toEqual([8, 8]);
+      expect([regravado.versao, regravado.documento.versao]).toEqual([9, 9]);
       expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
     });
   }
@@ -565,7 +612,7 @@ describe("um trabalho com tudo", () => {
 
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
-    expect(JSON.parse(texto).versao).toBe(8);
+    expect(JSON.parse(texto).versao).toBe(9);
     expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
   });
 
@@ -650,5 +697,14 @@ describe("um trabalho com tudo", () => {
     });
     expect(r.ok && (r.trabalho.documento.dados as unknown as Record<string, unknown>).coorientador).toBe("Prof. João");
     expect(r.ok && (r.trabalho.documento.imagens[0] as unknown as Record<string, unknown>).descricao).toBe("gráfico de barras");
+  });
+});
+
+describe("nome sugerido para o PDF", () => {
+  it("sai sem os caracteres que a janela Salvar como do Windows não aceita (o “?” virava filtro de busca)", () => {
+    expect(nomeDoPdf("Onde fica o sujeito?")).toBe("Onde fica o sujeito.pdf");
+    expect(nomeDoPdf('Saúde: "mental" / 2026*')).toBe("Saúde mental 2026.pdf");
+    expect(nomeDoPdf("Relato de estágio")).toBe("Relato de estágio.pdf");
+    expect(nomeDoPdf("???")).toBe("Trabalho sem título.pdf");
   });
 });

@@ -46,12 +46,16 @@
 // o resto.
 
 import {
+  FAIXAS,
   ehCitacao,
   ehNota,
   ehTexto,
   type Bloco,
   type CitacaoLonga,
   type Excecoes,
+  type FaixasDaFolha,
+  type FolhaEmFaixas,
+  type PecaDaFolha,
   type Documento,
   type Figura,
   type Identificacao,
@@ -65,15 +69,14 @@ import {
   type TrechoDeTexto,
 } from "../documento/modelo";
 import { caminhosDasImagens, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
+import { ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, textoDaPeca } from "./pecas";
 import {
-  anoDoTrabalho,
   comecaEmPaginaNovaNaAbertura,
   dataPorExtenso,
   elementosDaAbertura,
   existeNoModelo,
   idiomaParaTypst,
   juntarNomes,
-  naturezaDoTrabalho,
   palavrasChave,
   paginaNovaPodeSair,
   repetirTituloNoTexto,
@@ -697,11 +700,148 @@ function rotuloDeSecao(rotulo: string, r: Leitor): string {
 /** Linhas como um parágrafo só, separadas por quebra de linha. Linhas vazias saem. */
 const emLinhas = (linhas: (string | undefined)[]) => linhas.filter((x): x is string => !!x && x.trim() !== "").join(" \\\n");
 
+/** Onde fica o Meio: as partes do espaço que sobra acima e abaixo dele. */
+const ESPACO_DO_MEIO: Record<string, [string, string]> = { "no meio": ["1fr", "1fr"], "mais para cima": ["1fr", "2fr"], "mais para baixo": ["2fr", "1fr"] };
+
+/** Uma peça pronta para a folha: o código do texto (ou da logo) e a forma dela. */
+interface PecaNaFolha {
+  peca: PecaDaFolha;
+  /** O código do conteúdo (sem a posição); vazio quando a peça está escondida (versão sem identificação). */
+  codigo: string;
+  logo: boolean;
+  posicao: string;
+  afastar: boolean;
+  espacoAntes: number;
+  tamanho: string;
+  entre: string;
+}
+
+/**
+ * A capa ou a folha de rosto, em três faixas (etapa 3c). A folha é uma grade
+ * de uma coluna: as peças do Topo em cima, as do Pé embaixo e as do Meio no
+ * espaço entre elas ("posição do meio" diz como o espaço que sobra se divide).
+ * Uma peça com "afastar" começa um grupo novo, separado do de cima por uma
+ * parte do espaço que sobra (o autor na capa). Dentro de um grupo, as peças
+ * vão uma embaixo da outra, com o espaço antes de cada uma; peças seguidas
+ * com a mesma forma e sem espaço entre elas saem num parágrafo só, uma linha
+ * cada. O título seguido do subtítulo sai na mesma linha, depois de
+ * dois-pontos. Peças sem dado não saem; o autor escondido na versão sem
+ * identificação deixa o lugar vazio.
+ */
+function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha | undefined, doc: Documento, m: Medidas, e: Escrita): string {
+  const modelo = m.modelo;
+  const r = new Leitor(modelo);
+  const faixas = faixasDaFolha(modelo, folha, arrumadas);
+  const tamanhoDoTexto = r.medida("texto", "tamanho");
+  const preparar = (p: PecaDaFolha): PecaNaFolha | undefined => {
+    const l = new LeitorDoBloco(modelo, elementoDaPeca(p), p.excecoes ?? {});
+    const el = elementoDaPeca(p);
+    const base = {
+      peca: p,
+      posicao: l.texto(el, "posição"),
+      afastar: l.sim(el, "afastar"),
+      espacoAntes: l.numero(el, "espaço antes"),
+      tamanho: l.medida(el, "tamanho"),
+      entre: entreLinhas(l.numero(el, "entrelinha")),
+    };
+    if (p.tipo === "logo") {
+      const achada = e.imagem(p.imagem);
+      const largura = l.medida(el, "largura");
+      const codigo = achada
+        ? `image(${texto(achada.caminho)}, width: ${largura})`
+        : `rect(width: ${largura}, height: ${largura}, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Logo não encontrada no arquivo]))`;
+      return { ...base, codigo, logo: true };
+    }
+    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao);
+    if (t.escondida) return { ...base, codigo: "", logo: false };
+    if (!t.linhas.length) return undefined;
+    const d = l.destaque(el, "destaque");
+    const linhas = t.linhas.map(escaparTexto).join(" \\\n");
+    const comMaiusculas = d.maiusculas ? `#upper[${linhas}]` : linhas;
+    return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false };
+  };
+
+  // Um trecho: peças seguidas que saem juntas, com a mesma posição e a mesma letra.
+  type Trecho = { pecas: PecaNaFolha[] };
+  const juntam = (a: PecaNaFolha, b: PecaNaFolha) =>
+    !a.logo && !b.logo && b.espacoAntes === 0 && a.posicao === b.posicao && a.tamanho === b.tamanho && a.entre === b.entre;
+  const codigoDoTrecho = (t: Trecho): string => {
+    const primeira = t.pecas[0];
+    let conteudo = "";
+    for (const [i, p] of t.pecas.entries()) {
+      if (i === 0) conteudo = p.codigo;
+      else {
+        const anterior = t.pecas[i - 1].peca;
+        const tituloESub = anterior.tipo === "dado" && anterior.campo === "titulo" && p.peca.tipo === "dado" && p.peca.campo === "subtitulo";
+        conteudo += tituloESub ? `: ${p.codigo}` : ` \\\n${p.codigo}`;
+      }
+    }
+    if (primeira.logo) {
+      if (primeira.posicao === "do meio para a direita") return `pad(left: 50%, ${conteudo})`;
+      return `align(${ALINHAMENTO_DA_PECA[primeira.posicao]}, ${conteudo})`;
+    }
+    const regras = [
+      ...(primeira.tamanho !== tamanhoDoTexto ? [`set text(size: ${primeira.tamanho})`] : []),
+      ...(primeira.posicao === "do meio para a direita"
+        ? [`set par(justify: true, leading: ${primeira.entre})`]
+        : primeira.entre !== m.entre
+          ? [`set par(leading: ${primeira.entre})`]
+          : []),
+    ];
+    const corpo = regras.length ? `{\n  ${regras.join("\n  ")}\n  [${conteudo}]\n}` : `[${conteudo}]`;
+    if (primeira.posicao === "do meio para a direita") return `pad(left: 50%, ${corpo})`;
+    return regras.length ? `align(${ALINHAMENTO_DA_PECA[primeira.posicao]}, ${corpo})` : `align(${ALINHAMENTO_DA_PECA[primeira.posicao]})${corpo}`;
+  };
+  // Um grupo: os trechos uma embaixo do outro, com o espaço antes de cada um.
+  const codigoDoGrupo = (pecas: PecaNaFolha[]): string => {
+    const visiveis = pecas.filter((p) => p.codigo);
+    if (!visiveis.length) return "[]";
+    const trechos: Trecho[] = [];
+    for (const p of visiveis) {
+      const ultimo = trechos[trechos.length - 1];
+      if (ultimo && juntam(ultimo.pecas[ultimo.pecas.length - 1], p)) ultimo.pecas.push(p);
+      else trechos.push({ pecas: [p] });
+    }
+    const itens: string[] = [];
+    for (const [i, t] of trechos.entries()) {
+      const antes = t.pecas[0].espacoAntes;
+      if (antes > 0) itens.push(`v(${numero(antes)} * ${m.passo})`);
+      else if (i > 0) itens.push(`v(${m.entre})`);
+      itens.push(codigoDoTrecho(t));
+    }
+    return itens.length === 1 ? itens[0] : `stack(${itens.join(", ")})`;
+  };
+
+  const [acimaDoMeio, abaixoDoMeio] = ESPACO_DO_MEIO[r.texto(ELEMENTO_DA_FOLHA[folha], "posição do meio")];
+  const linhas: string[] = [];
+  const celulas: string[] = [];
+  const vazio = (altura: string) => {
+    linhas.push(altura);
+    celulas.push("[]");
+  };
+  for (const faixa of FAIXAS) {
+    if (faixa === "meio") vazio(acimaDoMeio);
+    if (faixa === "pe") vazio(abaixoDoMeio);
+    const grupos: PecaNaFolha[][] = [];
+    for (const p of faixas[faixa].map(preparar)) {
+      if (!p) continue;
+      if (!grupos.length || (p.afastar && grupos[grupos.length - 1].length)) grupos.push([]);
+      grupos[grupos.length - 1].push(p);
+    }
+    for (const [i, g] of grupos.entries()) {
+      if (i > 0) vazio("1fr");
+      linhas.push("auto");
+      celulas.push(codigoDoGrupo(g));
+    }
+  }
+  return `grid(columns: (100%,), rows: (${linhas.join(", ")}), ${celulas.join(", ")})`;
+}
+
+const ALINHAMENTO_DA_PECA: Record<string, string> = { "à esquerda": "left", centralizada: "center", "à direita": "right" };
+
 function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: Leitor, m: Medidas, e: Escrita): string[] {
   const d = doc.dados;
   const cego = doc.abertura.semIdentificacao;
-  const autores = cego ? [] : d.autores.map((a) => escaparTexto(a.trim())).filter(Boolean);
-  const ano = anoDoTrabalho(d);
   const justificado = r.texto("texto", "alinhamento") === "justificado";
   const partes: string[] = [];
   const contarACapa = r.texto("pagina.numero", "contar desde") === "capa";
@@ -716,38 +856,11 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
   for (const el of elementos) {
     inicioDe.push(partes.length);
     switch (el.tipo) {
-      case "capa": {
-        const c = campos("abertura.capa");
-        const quer = (x: string) => c.length === 0 || c.includes(x);
-        const instituicao = quer("instituição") ? emLinhas([d.instituicao && escaparTexto(d.instituicao.trim()), d.curso && escaparTexto(d.curso.trim())]) : "";
-        const titulo = d.titulo.trim() && quer("título") ? tituloParaTypst(doc, (x) => comDestaque(r, "abertura.capa", "destaque do título", x)) : "";
-        const pe = emLinhas([quer("cidade") ? d.cidade && escaparTexto(d.cidade.trim()) : undefined, quer("ano") && ano ? String(ano) : undefined]);
-        const autor = quer("autor") ? emLinhas(autores) : "";
-        // Sem instituição, a capa começa pelo autor (NBR 14724: a instituição é opcional).
-        const linhasDaCapa = instituicao ? [instituicao, "", autor, "", titulo, "", pe] : [autor, "", titulo, "", pe];
-        const alturas = instituicao ? "(auto, 1fr, auto, 1fr, auto, 2fr, auto)" : "(auto, 1fr, auto, 2fr, auto)";
-        partes.push(folha(`align(center, grid(rows: ${alturas}, ${linhasDaCapa.map((x) => `[${x}]`).join(", ")}))`));
-        // A capa não conta: a folha de rosto é a folha 1 (NBR 14724).
-        if (!contarACapa) partes.push(`#counter(page).update(1)`);
-        break;
-      }
+      case "capa":
       case "folhaDeRosto": {
-        const c = campos("abertura.folhaDeRosto");
-        const quer = (x: string) => c.length === 0 || c.includes(x);
-        const titulo = d.titulo.trim() && quer("título") ? tituloParaTypst(doc, (x) => comDestaque(r, "abertura.folhaDeRosto", "destaque do título", x)) : "";
-        const natureza = quer("natureza") ? naturezaDoTrabalho(d) : "";
-        const rotulo = r.texto("abertura.folhaDeRosto", d.tipo === "disciplina" ? "rótulo do professor" : "rótulo do orientador");
-        const orientador = quer("orientador") && !cego && d.orientador?.trim() ? `${escaparTexto(rotulo)} ${escaparTexto(d.orientador.trim())}`.trim() : "";
-        const entre = entreLinhas(r.numero("abertura.folhaDeRosto.natureza", "entrelinha"));
-        const tamanhoDaNatureza = r.medida("abertura.folhaDeRosto.natureza", "tamanho");
-        const tamanho = tamanhoDaNatureza !== r.medida("texto", "tamanho") ? `set text(size: ${tamanhoDaNatureza})\n` : "";
-        const ladoDireito = [natureza && escaparTexto(natureza), orientador].filter(Boolean).join("\n\n");
-        const meio = ladoDireito
-          ? `[#v(2 * ${m.passo})#pad(left: 50%, {\n  ${tamanho}set par(justify: true, leading: ${entre}, spacing: ${m.passo})\n  [${ladoDireito}]\n})]`
-          : "[]";
-        const pe = emLinhas([quer("cidade") ? d.cidade && escaparTexto(d.cidade.trim()) : undefined, quer("ano") && ano ? String(ano) : undefined]);
-        const autor = quer("autor") ? emLinhas(autores) : "";
-        partes.push(folha(`grid(rows: (auto, 1fr, auto, auto, 1fr, auto), align(center)[${autor}], [], align(center)[${titulo}], ${meio}, [], align(center)[${pe}])`));
+        partes.push(folha(folhaEmFaixasParaTypst(el.tipo, el.faixas, doc, m, e)));
+        // A capa não conta: a folha de rosto é a folha 1 (NBR 14724).
+        if (el.tipo === "capa" && !contarACapa) partes.push(`#counter(page).update(1)`);
         break;
       }
       case "paginaDeTitulo": {

@@ -120,6 +120,22 @@ fn ler_fonte(nome: String) -> Result<Response, String> {
     Err(format!("a fonte {nome} não está instalada"))
 }
 
+/// O nome sugerido na janela "Salvar como" sem < > : " / \ | ? * nem caracteres de controle:
+/// no Windows, "?" e "*" nessa janela viram filtro de busca e nada é gravado.
+fn nome_sem_caracteres_proibidos(nome: &str) -> String {
+    let trocado: String = nome
+        .chars()
+        .map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { ' ' } else { c })
+        .collect();
+    let junto = trocado.split_whitespace().collect::<Vec<_>>().join(" ");
+    let limpo = junto.trim_matches(|c: char| c == '.' || c == ' ');
+    if limpo.is_empty() || limpo.eq_ignore_ascii_case("pdf") {
+        "Trabalho sem título.pdf".into()
+    } else {
+        limpo.to_string()
+    }
+}
+
 /// Pergunta onde salvar e grava o PDF. O PDF chega em bytes; o nome sugerido, no cabeçalho "nome".
 /// Devolve onde o PDF ficou, ou nada se a pessoa cancelou.
 #[tauri::command]
@@ -133,6 +149,7 @@ async fn exportar_pdf(app: AppHandle, estado: State<'_, Estado>, request: Reques
         .and_then(|v| v.to_str().ok())
         .map(|v| percent_decode(v))
         .unwrap_or_else(|| "Trabalho.pdf".into());
+    let nome = nome_sem_caracteres_proibidos(&nome);
     let mut janela = app.dialog().file().set_title("Salvar o PDF").set_file_name(&nome).add_filter("PDF", &["pdf"]);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());

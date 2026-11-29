@@ -7,6 +7,7 @@ import {
   type Abertura,
   type BlocoDaAbertura,
   type DadosDoTrabalho,
+  type FaixasDaFolha,
   type Resumo,
   type TipoDaAbertura,
 } from "../documento/modelo";
@@ -306,7 +307,14 @@ function BlocoNaTela(p: PropsDoBloco) {
         <Icone nome="engrenagem" tamanho={16} />
       </button>
       {ehFolhaMontada(b) && b.tipo !== "sumario" && (
-        <FolhaNaTela tipo={b.tipo as FolhaComPecas} dados={p.dados} modelo={p.modelo} semIdentificacao={p.semIdentificacao} aoMudarDados={p.aoMudarDados} />
+        <FolhaNaTela
+          tipo={b.tipo as FolhaComPecas}
+          faixas={b.faixas}
+          dados={p.dados}
+          modelo={p.modelo}
+          semIdentificacao={p.semIdentificacao}
+          aoMudarDados={p.aoMudarDados}
+        />
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
       {(b.tipo === "dedicatoria" || b.tipo === "agradecimentos") && (
@@ -406,18 +414,20 @@ function ResumoNaTela({
 
 function FolhaNaTela({
   tipo,
+  faixas: arrumadas,
   dados,
   modelo,
   semIdentificacao,
   aoMudarDados,
 }: {
   tipo: FolhaComPecas;
+  faixas?: FaixasDaFolha;
   dados: DadosDoTrabalho;
   modelo: ModeloResolvido;
   semIdentificacao: boolean;
   aoMudarDados: (d: DadosDoTrabalho) => void;
 }) {
-  const faixas = faixasDaFolha(tipo, dados, modelo, semIdentificacao);
+  const faixas = faixasDaFolha(tipo, dados, modelo, semIdentificacao, arrumadas);
   return (
     <div className="ab-folha">
       {faixas.map((f) => (

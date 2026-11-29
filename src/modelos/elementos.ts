@@ -30,7 +30,7 @@ import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
 import { destaque, espacamento, lista, medida, opcao, simNao, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
-import { distanciaLateral, linhasEmBranco, ou, recuo, textoOuNenhum } from "./valores";
+import { distanciaLateral, linhasEmBranco, listaOuNenhuma, ou, recuo, textoOuNenhum } from "./valores";
 
 // ---------------------------------------------------------------------------
 // As regras da versão 1 que ficam com o mesmo nome (grupos "norma" e "citações").
@@ -116,7 +116,51 @@ const espacoAntesEDepois: DefinicaoDeAtalho = {
 
 const IDIOMAS = ["português", "inglês", "espanhol", "francês", "italiano", "alemão"] as const;
 
-const CAMPOS_DA_CAPA = ["instituição", "autor", "título", "subtítulo", "volume", "natureza", "orientador", "cidade", "ano"];
+/**
+ * As peças da capa e da folha de rosto (etapa 3c), como se escrevem no modelo,
+ * e o dado do trabalho de cada uma. O id do elemento de cada peça é
+ * "abertura.pecas." + a chave (abertura.pecas.autor...).
+ */
+export const PECAS_DA_FOLHA = {
+  instituição: "instituicao",
+  curso: "curso",
+  autor: "autores",
+  título: "titulo",
+  subtítulo: "subtitulo",
+  natureza: "natureza",
+  orientador: "orientador",
+  disciplina: "disciplina",
+  cidade: "cidade",
+  ano: "ano",
+} as const;
+const NOMES_DAS_PECAS = Object.keys(PECAS_DA_FOLHA);
+
+/** O elemento de cada peça: os dados, mais a logo e o texto a mais. */
+const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; propriedades?: DefinicaoDePropriedade[] }[] = [
+  { chave: "logo", nome: "Logo", descricao: "A logo da instituição, uma imagem do trabalho.", propriedades: [aparencia("largura", medida("cm", 1, 16))] },
+  { chave: "instituicao", nome: "Instituição", descricao: "O nome da instituição." },
+  { chave: "curso", nome: "Curso", descricao: "O curso (ou o departamento)." },
+  { chave: "autor", nome: "Autor", descricao: "Os nomes de quem escreveu, um por linha." },
+  { chave: "titulo", nome: "Título", descricao: "O título do trabalho. Seguido do subtítulo, sai com ele na mesma linha, depois de dois-pontos." },
+  { chave: "subtitulo", nome: "Subtítulo", descricao: "O subtítulo do trabalho." },
+  {
+    chave: "natureza",
+    nome: "Natureza",
+    descricao: "A frase da natureza do trabalho.",
+    propriedades: daNorma("folha de rosto, posição da natureza"),
+  },
+  { chave: "orientador", nome: "Orientador", descricao: "O nome de quem orienta, depois do rótulo da folha de rosto." },
+  { chave: "disciplina", nome: "Disciplina", descricao: "A disciplina do trabalho." },
+  { chave: "cidade", nome: "Cidade", descricao: "A cidade da instituição." },
+  { chave: "ano", nome: "Ano", descricao: "O ano de entrega." },
+  { chave: "texto", nome: "Texto a mais", descricao: "Um texto escrito só nesta folha (por exemplo, o programa de pós-graduação ou o volume)." },
+];
+
+/** Onde a peça fica na largura da página. "Do meio para a direita": como a natureza na folha de rosto (NBR 14724). */
+export const POSICOES_DA_PECA = ["à esquerda", "centralizada", "à direita", "do meio para a direita"] as const;
+
+/** Onde fica o Meio, entre o Topo e o Pé: dividindo por igual o espaço que sobra, ou mais perto de um deles. */
+export const POSICOES_DO_MEIO = ["no meio", "mais para cima", "mais para baixo"] as const;
 const CAMPOS_DA_PAGINA_DE_TITULO = [
   "título",
   "autor",
@@ -129,6 +173,16 @@ const CAMPOS_DA_PAGINA_DE_TITULO = [
   "nota do autor",
   "título curto",
 ];
+
+/** As três faixas de uma folha com peças e o lugar do Meio entre o Topo e o Pé. */
+function faixasDaFolha(): DefinicaoDePropriedade[] {
+  return [
+    montagem("peças do topo", listaOuNenhuma(NOMES_DAS_PECAS)),
+    montagem("peças do meio", listaOuNenhuma(NOMES_DAS_PECAS)),
+    montagem("peças do pé", listaOuNenhuma(NOMES_DAS_PECAS)),
+    aparencia("posição do meio", opcao(...POSICOES_DO_MEIO)),
+  ];
+}
 
 // ---------------------------------------------------------------------------
 // A árvore
@@ -429,35 +483,37 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "abertura.capa",
     nome: "Capa",
     pai: "abertura",
-    descricao: "A capa, com os campos na ordem da norma.",
-    propriedades: [
-      existe(),
-      montagem("campos", lista(CAMPOS_DA_CAPA, { aceitaOpcional: true })),
-      montagem("destaque do título", destaque()),
-      ...daNorma("capa", "capa, subtítulo"),
-    ],
+    descricao: "A capa, com as peças em três faixas: Topo, Meio e Pé.",
+    propriedades: [existe(), ...faixasDaFolha(), ...daNorma("capa", "capa, subtítulo")],
   },
   {
     id: "abertura.folhaDeRosto",
     nome: "Folha de rosto",
     pai: "abertura",
-    descricao: "A folha de rosto, com a natureza do trabalho.",
+    descricao: "A folha de rosto, com a natureza do trabalho, em três faixas: Topo, Meio e Pé.",
     propriedades: [
       existe(),
-      montagem("campos", lista(CAMPOS_DA_CAPA, { aceitaOpcional: true })),
-      montagem("destaque do título", destaque()),
+      ...faixasDaFolha(),
       montagem("rótulo do orientador", texto()),
       montagem("rótulo do professor", texto()),
       ...daNorma("folha de rosto", "folha de rosto, natureza"),
     ],
   },
   {
-    id: "abertura.folhaDeRosto.natureza",
-    nome: "Natureza",
-    pai: "abertura.folhaDeRosto",
-    descricao: "A frase da natureza do trabalho, do meio da página para a direita.",
-    propriedades: daNorma("folha de rosto, posição da natureza"),
+    id: "abertura.pecas",
+    nome: "Peças",
+    pai: "abertura",
+    descricao: "As peças da capa e da folha de rosto: o lugar e a forma de cada uma. A letra, o tamanho e o espaço entre as linhas vêm do Texto.",
+    propriedades: [
+      aparencia("posição", opcao(...POSICOES_DA_PECA)),
+      // Afastar: a peça vai para longe da de cima, dividindo o espaço que sobra
+      // na folha (como o autor na capa, entre a instituição e o título).
+      aparencia("afastar", simNao()),
+    ],
   },
+  ...ELEMENTOS_DAS_PECAS.map(
+    (e): DefinicaoDeElemento => ({ id: `abertura.pecas.${e.chave}`, nome: e.nome, pai: "abertura.pecas", descricao: e.descricao, propriedades: e.propriedades ?? [] }),
+  ),
   {
     id: "abertura.paginaDeTitulo",
     nome: "Página de título",

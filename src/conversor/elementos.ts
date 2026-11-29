@@ -84,7 +84,7 @@ export interface ArquivoDoTypst {
 
 /** As imagens que as figuras usam, prontas para o motor Typst. */
 export function arquivosDasImagens(doc: Documento): ArquivoDoTypst[] {
-  const usadas = imagensUsadas(doc.blocos);
+  const usadas = imagensUsadas(doc.blocos, doc.abertura);
   return doc.imagens.flatMap((im, i) => (usadas.has(im.id) ? [{ caminho: caminhoDaImagem(im, i), dados: deBase64(im.dados) }] : []));
 }
 

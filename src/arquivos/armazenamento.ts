@@ -108,10 +108,24 @@ const noPrograma: Armazenamento = {
 
 const CHAVE = "apud:previa:";
 
+/** O nome sem os caracteres que o Windows não aceita (< > : " / \ | ? *), espaços repetidos nem pontos e espaços nas pontas. */
+export function nomeSemCaracteresProibidos(nome: string): string {
+  return nome.replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "");
+}
+
+/**
+ * O nome sugerido para o PDF na janela "Salvar como". No Windows, "?" e "*"
+ * nessa janela viram filtro de busca: o botão Salvar só filtrava a lista e
+ * nada era gravado (achado pelo Francisco em 25/11/2026). O nome do trabalho
+ * dentro do Apud continua como está.
+ */
+export function nomeDoPdf(nome: string): string {
+  return `${nomeSemCaracteresProibidos(nome) || "Trabalho sem título"}.pdf`;
+}
+
 /** Mesmo jeito de escolher nomes do programa, simplificado. */
 function nomeDeArquivo(nome: string): string {
-  const base = nome.replace(/[<>:"/\\|?*\u0000-\u001f]/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, "");
-  return `${base || "Trabalho sem título"}.apud`;
+  return `${nomeSemCaracteresProibidos(nome) || "Trabalho sem título"}.apud`;
 }
 
 function nomeLivre(desejado: string, ignorar?: string): string {

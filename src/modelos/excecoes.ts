@@ -36,6 +36,9 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   "abertura.agradecimentos": ["página nova"],
   "abertura.resumo": ["página nova"],
   "abertura.sumario": ["página nova"],
+  // Etapa 3c: cada peça da capa e da folha de rosto, "só esta peça".
+  "abertura.pecas": ["posição", "afastar", "espaço antes", "destaque", "tamanho"],
+  "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
 };
 
 /** O elemento da árvore de um bloco do texto que aceita exceções (parágrafo, título e citação longa). */
@@ -48,7 +51,11 @@ export function elementoDoBloco(b: Bloco): string | undefined {
 
 /** As propriedades que o elemento aceita como exceção, com o nome escrito como na árvore. */
 export function propriedadesComExcecao(elemento: string): readonly string[] {
-  const grupo = elemento.startsWith("titulos.nivel") ? "titulos" : elemento;
+  const grupo = elemento.startsWith("titulos.nivel")
+    ? "titulos"
+    : elemento.startsWith("abertura.pecas.") && elemento !== "abertura.pecas.logo"
+      ? "abertura.pecas"
+      : elemento;
   return PROPRIEDADES_COM_EXCECAO[grupo] ?? [];
 }
 

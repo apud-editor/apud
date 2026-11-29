@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 8; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 9; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -6,14 +6,14 @@
 //
 //   {
 //     "formato": "apud",
-//     "versao": 8,
+//     "versao": 9,
 //     "nome": "Relato de experiência de estágio",
 //     "modelo": { "nome": "ABNT", "versao": "2025", "revisao": 10, "cadeia": [...],
 //                 "valores": { ... }, "atalhos": { ... } },
 //     "ajustes": { "ABNT": { "referências, prenomes": "abreviados" } },
 //     "criadoEm": "2026-11-20T18:40:00.000Z",
 //     "modificadoEm": "2026-11-20T19:02:11.000Z",
-//     "documento": { "versao": 8, "dados": { ... }, "abertura": { ... },
+//     "documento": { "versao": 9, "dados": { ... }, "abertura": { ... },
 //                    "blocos": [ ... ], "referencias": [ ... ], "imagens": [ ... ] }
 //   }
 //
@@ -52,6 +52,16 @@
 // subiu para que um Apud que só conhece a 7 recuse o arquivo em vez de apagar
 // essas exceções ao salvar. Um arquivo da versão 7 abre como está.
 //
+// Versão 9 (etapa 3c): a capa e a folha de rosto podem guardar as peças como a
+// pessoa arrumou, em três faixas:
+//   { "tipo": "capa", "faixas": { "topo": [ { "tipo": "logo", "imagem": "…" },
+//       { "tipo": "dado", "campo": "instituicao", "texto": "UNIVERSIDADE…" } ],
+//     "meio": [ { "tipo": "dado", "campo": "titulo", "excecoes": { "tamanho": "14 pt" } } ],
+//     "pe": [ { "tipo": "texto", "texto": "Volume 1" } ] } }
+// "texto" num dado é o "escrito diferente só aqui" (o dado do trabalho não
+// muda). Sem "faixas", valem as do modelo. Um arquivo da versão 8 abre como
+// está.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -64,7 +74,12 @@ import {
   PRIMEIRA_VERSAO_DO_FORMATO,
   VERSAO_DO_FORMATO,
   ORDEM_DA_ABERTURA,
+  CAMPOS_DAS_PECAS,
+  FAIXAS,
   temTextoNaAbertura,
+  type CampoDaPeca,
+  type FaixasDaFolha,
+  type PecaDaFolha,
   type Abertura,
   type Autor,
   type Bloco,
@@ -88,9 +103,10 @@ import {
 import { modeloDoArquivo, modeloParaArquivo } from "../modelos/arquivo";
 import { conferirExcecoes } from "../modelos/excecoes";
 import { ELEMENTO_DA_ABERTURA } from "../conversor/abertura";
+import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 8;
+export const VERSAO_DO_ARQUIVO = 9;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -433,7 +449,11 @@ function conferirResumo(v: unknown): Resumo | null {
 function conferirConteudoDaAbertura(v: Record<string, unknown>): BlocoDaAbertura | null {
   switch (v.tipo) {
     case "capa":
-    case "folhaDeRosto":
+    case "folhaDeRosto": {
+      if (v.faixas === undefined) return { tipo: v.tipo };
+      const faixas = conferirFaixas(v.faixas);
+      return typeof faixas === "string" ? null : { tipo: v.tipo, faixas };
+    }
     case "paginaDeTitulo":
     case "sumario":
       return { tipo: v.tipo };
@@ -453,12 +473,52 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>): BlocoDaAbertura
   }
 }
 
+/** Uma peça da capa ou da folha de rosto (versão 9), sem as exceções; null se estiver estragada. */
+function conferirConteudoDaPeca(v: Record<string, unknown>): PecaDaFolha | null {
+  switch (v.tipo) {
+    case "dado":
+      if (!(CAMPOS_DAS_PECAS as readonly unknown[]).includes(v.campo) || !opcional(v.texto, texto)) return null;
+      return { tipo: "dado", campo: v.campo as CampoDaPeca, ...(v.texto !== undefined ? { texto: v.texto as string } : {}) };
+    case "texto":
+      return texto(v.texto) ? { tipo: "texto", texto: v.texto } : null;
+    case "logo":
+      // Logo com imagem que não está no arquivo não estraga o trabalho (como a figura).
+      return texto(v.imagem) && v.imagem ? { tipo: "logo", imagem: v.imagem } : null;
+    default:
+      return null;
+  }
+}
+
+/** As faixas Topo, Meio e Pé de uma capa ou folha de rosto (versão 9). Um texto com o motivo, se estiverem estragadas. */
+function conferirFaixas(v: unknown): FaixasDaFolha | string {
+  if (!objeto(v) || !FAIXAS.every((f) => Array.isArray(v[f]))) return "as faixas estão estragadas";
+  const saida: FaixasDaFolha = { topo: [], meio: [], pe: [] };
+  for (const f of FAIXAS) {
+    for (const p of v[f] as unknown[]) {
+      if (!objeto(p)) return "uma peça está estragada";
+      const peca = conferirConteudoDaPeca(p);
+      if (!peca) return "uma peça está estragada";
+      if (p.excecoes !== undefined) {
+        const c = conferirExcecoes(elementoDaPeca(peca), p.excecoes);
+        if (!c.ok) return c.erro;
+        if (c.excecoes) peca.excecoes = c.excecoes;
+      }
+      saida[f].push(peca);
+    }
+  }
+  return saida;
+}
+
 /**
  * Um bloco da abertura (versão 7), com as exceções "só este" conferidas como
  * as do texto. Null se estiver estragado; um texto com o motivo, quando há um.
  */
 function conferirBlocoDaAbertura(v: unknown): BlocoDaAbertura | string | null {
   if (!objeto(v)) return null;
+  if ((v.tipo === "capa" || v.tipo === "folhaDeRosto") && v.faixas !== undefined) {
+    const faixas = conferirFaixas(v.faixas);
+    if (typeof faixas === "string") return faixas;
+  }
   const bloco = conferirConteudoDaAbertura(v);
   if (!bloco || v.excecoes === undefined) return bloco;
   const c = conferirExcecoes(ELEMENTO_DA_ABERTURA[bloco.tipo], v.excecoes);

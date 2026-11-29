@@ -667,10 +667,83 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
     expect(documentoParaTypst(doc(tudo, { dados: { ...dados, tipo: "tcc" } }), abnt)).toContain(escaparTexto("Orientador(a): Profa. Marta"));
   });
 
+  describe("capa e folha de rosto em faixas (3c)", () => {
+    const PNG = "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DAwPAfAAcAAf9+CLHQAAAAAElFTkSuQmCC";
+    const soA = (capa: Documento["abertura"]["blocos"][number]): Documento =>
+      doc({ ...documentoVazio().abertura, blocos: [capa] }, { imagens: [{ id: "logo", formato: "png", dados: PNG, largura: 302, altura: 151 }] });
+    const capaDe = (typst: string) => {
+      const comeco = typst.indexOf("grid(columns: (100%,)");
+      return typst.slice(comeco, typst.indexOf("#pagebreak()", comeco));
+    };
+
+    it("sem arrumar, a capa e a folha de rosto saem com as peças do modelo, cada faixa no seu lugar", () => {
+      const typst = documentoParaTypst(doc({ ...documentoVazio().abertura, blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }] }), abnt);
+      // Capa: instituição e curso juntos; o autor afastado; o título com o subtítulo depois de dois-pontos; o Meio mais para cima.
+      expect(typst).toContain(
+        "grid(columns: (100%,), rows: (auto, 1fr, auto, 1fr, auto, 2fr, auto), align(center)[Universidade do Vale do Itajaí \\\nPsicologia], [], " +
+          "align(center)[Ana Souza \\\nBruno Lima], [], align(center)[#strong[O acolhimento]: um relato], [], align(center)[Itajaí \\\n2026])",
+      );
+      // Folha de rosto: a natureza e a orientação do meio da página para a direita, em espaço simples.
+      expect(typst).toContain("rows: (auto, 1fr, auto, 1fr, auto)");
+      expect(typst).toContain("stack(align(center)[#strong[O acolhimento]: um relato], v(2 * 1.725em), pad(left: 50%, {\n  set par(justify: true, leading: 0em)");
+      expect(typst).toContain("v(1 * 1.725em), pad(left: 50%, {\n  set par(justify: true, leading: 0em)\n  [Professor\\(a\\)\\: Profa\\. Marta]\n})");
+      expect(() => compilar(typst)).not.toThrow();
+    });
+
+    it("peças arrumadas: logo, escrito só aqui, título no topo em maiúsculas e maior, subtítulo separado, texto a mais e ano afastado", () => {
+      const capa: Documento["abertura"]["blocos"][number] = {
+        tipo: "capa",
+        faixas: {
+          topo: [
+            { tipo: "logo", imagem: "logo", excecoes: { largura: "4 cm", posição: "à esquerda" } },
+            { tipo: "dado", campo: "instituicao", texto: "UNIVERSIDADE DO VALE DO ITAJAÍ\nEscola de Ciências da Saúde" },
+            { tipo: "dado", campo: "titulo", excecoes: { tamanho: "16 pt", destaque: "negrito, maiúsculas", "espaço antes": "3 linhas" } },
+            { tipo: "dado", campo: "subtitulo", excecoes: { "espaço antes": "1 linha" } },
+          ],
+          meio: [],
+          pe: [{ tipo: "texto", texto: "Volume 1" }, { tipo: "dado", campo: "cidade", excecoes: { posição: "à direita" } }, { tipo: "dado", campo: "ano", excecoes: { afastar: "sim" } }],
+        },
+      };
+      const typst = documentoParaTypst(soA(capa), abnt);
+      const c = capaDe(typst);
+      // Sem nada no Meio, o espaço que sobra fica todo entre o Topo e o Pé; o ano afastado ganha uma parte a mais.
+      expect(c).toContain("rows: (auto, 1fr, 2fr, auto, 1fr, auto)");
+      expect(c).toMatch(/^grid\(columns: \(100%,\), rows: [^)]*\), stack\(align\(left, image\("[^"]+", width: 4cm\)\), v\(0\.575em\), align\(center\)\[UNIVERSIDADE DO VALE DO ITAJAÍ \\\nEscola de Ciências da Saúde\]/);
+      expect(c).toContain("v(3 * 1.725em), align(center, {\n  set text(size: 16pt)\n  [#strong[#upper[O acolhimento]]]\n})");
+      // O subtítulo separado do título não leva os dois-pontos.
+      expect(c).toContain("v(1 * 1.725em), align(center)[um relato]");
+      expect(c).toContain("stack(align(center)[Volume 1], v(0.575em), align(right)[Itajaí])");
+      expect(c).toContain("[], align(center)[2026])");
+      expect(c).not.toContain("Psicologia");
+      expect(() => compilar(typst, soA(capa))).not.toThrow();
+    });
+
+    it("o Meio no meio por escolha do trabalho; uma logo que sumiu do arquivo vira um aviso, e o PDF sai", () => {
+      const norma = aplicarAjustes(abnt, { "Abertura › Capa › posição do meio": "no meio" }).modelo!;
+      const capa: Documento["abertura"]["blocos"][number] = { tipo: "capa", faixas: { topo: [{ tipo: "logo", imagem: "sumiu" }], meio: [{ tipo: "dado", campo: "titulo" }], pe: [] } };
+      const typst = documentoParaTypst(soA(capa), norma);
+      expect(capaDe(typst)).toContain("rows: (auto, 1fr, auto, 1fr)");
+      expect(capaDe(typst)).toContain("Logo não encontrada no arquivo");
+      expect(() => compilar(typst)).not.toThrow();
+    });
+
+    it("sem identificação, o autor deixa o lugar vazio, mesmo escrito só aqui; o orientador some", () => {
+      const cego = { ...documentoVazio().abertura, semIdentificacao: true };
+      const capa: Documento["abertura"]["blocos"][number] = {
+        tipo: "capa",
+        faixas: { topo: [{ tipo: "dado", campo: "autores", texto: "Ana" }], meio: [{ tipo: "dado", campo: "titulo" }, { tipo: "dado", campo: "orientador", excecoes: { "espaço antes": "1 linha" } }], pe: [] },
+      };
+      const typst = documentoParaTypst(doc({ ...cego, blocos: [capa] }), abnt);
+      expect(capaDe(typst)).toContain("rows: (auto, 1fr, auto, 2fr), [], [], align(center)[#strong[O acolhimento]]");
+      expect(typst).not.toContain("Ana");
+      expect(typst).not.toContain("Marta");
+    });
+  });
+
   it("ABNT: capa sem instituição começa pelo autor; só a capa ligada, o texto começa na página 1", () => {
     const so: Documento["abertura"] = { ...documentoVazio().abertura, blocos: [{ tipo: "capa" }] };
     const typst = documentoParaTypst(doc(so, { dados: { ...dados, instituicao: undefined, curso: undefined } }), abnt);
-    expect(typst).toContain("grid(rows: (auto, 1fr, auto, 2fr, auto), [Ana Souza");
+    expect(typst).toContain("grid(columns: (100%,), rows: (auto, 1fr, auto, 2fr, auto), align(center)[Ana Souza");
     expect(inicioDoTexto(typst)).toEqual({ contagem: 1, folha: 2 });
   });
 

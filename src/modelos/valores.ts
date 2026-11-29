@@ -3,7 +3,7 @@
 // (perfis/valores.ts), para cada valor ser lido e conferido do mesmo jeito.
 
 import { listarComE, normalizar, semAcentos } from "../perfis/texto";
-import { medida, quantidade, type Leitura, type TipoValor } from "../perfis/valores";
+import { lista, medida, quantidade, type Leitura, type TipoValor } from "../perfis/valores";
 
 const igual = (a: string, b: string) => semAcentos(normalizar(a)) === semAcentos(normalizar(b));
 
@@ -85,4 +85,16 @@ export function textoOuNenhum(): TipoValor {
       return { ok: true, valor: { tipo: "texto", valor: t }, texto: t };
     },
   };
+}
+
+/**
+ * Uma lista de itens conhecidos que também pode ficar vazia ("nenhuma"): as
+ * peças de uma faixa da capa (etapa 3c), em que o Meio pode não ter nada.
+ */
+export function listaOuNenhuma(vocabulario: readonly string[]): TipoValor {
+  return ou(
+    `uma lista separada por vírgulas (${listarComE(vocabulario)}) ou “nenhuma”`,
+    lista(vocabulario),
+    palavra(["nenhuma"], { ok: true, valor: { tipo: "lista", itens: [] }, texto: "nenhuma" }),
+  );
 }
