@@ -73,6 +73,8 @@ interface Props {
   aoMudarDados: (d: DadosDoTrabalho) => void;
   aoArrumar: Arrumar;
   aoMudarTodos?: MudarTodos;
+  /** "Mais opções…" no ⚙ de uma peça: abre o painel completo nela. */
+  aoAbrirPainel?: (lugar: LugarDaPeca, modo: AplicarA) => void;
   aoDesfazer: () => void;
   aoRefazer: () => void;
   /** As imagens do trabalho (as mesmas das figuras): a logo é guardada ali. */
@@ -359,6 +361,7 @@ export default function FolhaEmFaixas(p: Props) {
                       aoFechar={() => setAjustesDe(null)}
                       aoTrocar={(nova) => arrumar((fx) => trocarPeca(fx, lugar, nova))}
                       aoMudarTodos={p.aoMudarTodos}
+                      aoMaisOpcoes={p.aoAbrirPainel && ((modo) => p.aoAbrirPainel!(lugar, modo))}
                       aoMover={(para) => moverPara(lugar, para, "alca")}
                       aoEscreverSoAqui={() => {
                         setAjustesDe(null);
@@ -693,6 +696,7 @@ interface PropsDosAjustes {
   aoFechar: () => void;
   aoTrocar: (p: PecaDaFolha) => void;
   aoMudarTodos?: MudarTodos;
+  aoMaisOpcoes?: (modo: AplicarA) => void;
   aoMover: (para: LacunaDaPeca | null) => void;
   aoEscreverSoAqui: () => void;
   aoVoltarAoDado: () => void;
@@ -766,6 +770,10 @@ function AjustesDaPeca(p: PropsDosAjustes) {
           setErro(null);
         }}
         aoEscolher={escolher}
+        aoMaisOpcoes={p.aoMaisOpcoes && (() => {
+          p.aoMaisOpcoes!(aplicarA);
+          aoFechar();
+        })}
         aoVoltar={() => {
           setAvisos([]);
           p.aoTrocar(pecaSemExcecoes(p.peca));

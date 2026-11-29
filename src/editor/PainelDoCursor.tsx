@@ -1,7 +1,7 @@
 // Liga o painel completo ao editor: o alvo é o bloco do topo onde está o cursor (ou a
 // nota selecionada), e escrever uma exceção "só este" é gravar o atributo do bloco.
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Excecoes, NotaDeRodape } from "../documento/modelo";
@@ -76,6 +76,8 @@ export default function PainelDoCursor({
   lerBase,
   aoMudarTodos,
   pedido,
+  alvoDeFora,
+  aoSoltarAlvoDeFora,
   aoFechar,
   aoAbrirPrevia,
 }: {
@@ -85,13 +87,26 @@ export default function PainelDoCursor({
   lerBase: () => ModeloResolvido;
   aoMudarTodos: MudarTodos;
   pedido?: PedidoDoPainel;
+  /** Um alvo que não é do texto (uma peça ou um bloco da Abertura): o painel mostra ele em vez do bloco do cursor. */
+  alvoDeFora?: AlvoDoPainel | null;
+  /** A pessoa mexeu no cursor do texto: o painel volta a seguir o cursor. */
+  aoSoltarAlvoDeFora?: () => void;
   aoFechar: () => void;
   aoAbrirPrevia: () => void;
 }) {
   useSyncExternalStore(titulos.ouvir, () => titulos.versao);
   const sel = useEditorState({ editor, selector: ({ editor: e }) => (e ? selecaoDoPainel(e) : null) });
   const modelo = titulos.modelo;
+  const temAlvoDeFora = !!alvoDeFora;
+  useEffect(() => {
+    if (!editor || !temAlvoDeFora || !aoSoltarAlvoDeFora) return;
+    editor.on("selectionUpdate", aoSoltarAlvoDeFora);
+    return () => void editor.off("selectionUpdate", aoSoltarAlvoDeFora);
+  }, [editor, temAlvoDeFora, aoSoltarAlvoDeFora]);
   if (!editor || !modelo) return null;
+  if (alvoDeFora) {
+    return <PainelCompleto alvo={alvoDeFora} base={lerBase()} modelo={modelo} aoMudarTodos={aoMudarTodos} pedido={pedido} aoFechar={aoFechar} aoAbrirPrevia={aoAbrirPrevia} />;
+  }
   const alvo: AlvoDoPainel | null = sel
     ? {
         chave: `${sel.tipo}:${sel.onde}:${sel.elemento}`,

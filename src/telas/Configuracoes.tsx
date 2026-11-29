@@ -6,6 +6,9 @@ import type { EscolhaDoAutor } from "../referencias/escolhas";
 import type { ModeloResolvido } from "../modelos/tipos";
 import CamposDosDados from "./CamposDosDados";
 import EscolhasDoAutor from "./EscolhasDoAutor";
+import ForaDaNormaDoTrabalho from "./ForaDaNormaDoTrabalho";
+import type { Documento } from "../documento/modelo";
+import type { ForaDaNormaNoTrabalho, LugarDoBloco } from "../modelos/fora-da-norma";
 import { TIPOS } from "./trabalho";
 
 export const ABAS = [
@@ -33,6 +36,10 @@ interface Props {
   lerLinhasDaFonte: () => LinhaDaJanelinha[];
   /** Muda a fonte ou o tamanho do trabalho todo ("todos os iguais" no elemento Texto). */
   aoMudarFonte: (escrita: Escrita) => { ok: true; avisos: string[] } | { ok: false; erro: string };
+  /** O que o trabalho tem fora da norma, lido na hora de abrir a aba (e o documento, para dar nome aos blocos). */
+  lerForaDaNorma?: () => { fora: ForaDaNormaNoTrabalho; documento: Documento };
+  /** Fecha as Configurações e leva ao bloco. */
+  aoIrAoBloco?: (lugar: LugarDoBloco) => void;
   aoFechar: () => void;
 }
 
@@ -141,6 +148,7 @@ export default function Configuracoes(p: Props) {
                 </label>
                 <p className="dica-form">Os nomes dos autores e do orientador ficam guardados, mas não saem no PDF.</p>
               </fieldset>
+              {p.lerForaDaNorma && p.aoIrAoBloco && <ForaDaNormaNaAba ler={p.lerForaDaNorma} nomeDaNorma={p.nomeDaNorma} aoIrAoBloco={p.aoIrAoBloco} />}
               <p className="dica-form">Idioma do trabalho: português do Brasil.</p>
             </>
           )}
@@ -152,6 +160,11 @@ export default function Configuracoes(p: Props) {
       </div>
     </div>
   );
+}
+
+function ForaDaNormaNaAba({ ler, nomeDaNorma, aoIrAoBloco }: { ler: NonNullable<Props["lerForaDaNorma"]>; nomeDaNorma: string; aoIrAoBloco: (l: LugarDoBloco) => void }) {
+  const { fora, documento } = ler();
+  return <ForaDaNormaDoTrabalho fora={fora} documento={documento} nomeDaNorma={nomeDaNorma} aoIrAoBloco={aoIrAoBloco} />;
 }
 
 /**

@@ -2688,6 +2688,31 @@ button.ab-pagina-nova:focus {
   letter-spacing: 0;
   text-transform: none;
 }
+/* Fora da norma (3e-3): o "só este" leva um valor para fora do que a norma pede. A bolinha ganha a
+   palavra, em cinza e pequena, sempre; ao passar o mouse ou selecionar, "exceção · fora da norma". */
+.texto > [data-excecao][data-fora-da-norma]::before {
+  content: "fora da norma";
+  top: -9px;
+  width: auto;
+  height: auto;
+  padding-left: 11px;
+  border-radius: 0;
+  background: radial-gradient(circle at 4px 50%, var(--aviso-realce) 3px, transparent 3.5px) no-repeat;
+  color: var(--tinta-suave);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-indent: 0;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.texto > [data-excecao][data-fora-da-norma]:hover::before,
+.texto.ProseMirror-focused > .bloco-selecionado[data-excecao][data-fora-da-norma]::before {
+  content: "exceção · fora da norma";
+}
+.texto > div.tabela[data-excecao][data-fora-da-norma]::before {
+  top: 2px;
+}
 /* A tabela rola na largura (e corta o que sai da caixa): o selo fica dentro dela. */
 .texto > div.tabela[data-excecao]::before {
   top: 4px;
@@ -3284,4 +3309,40 @@ body.arrastando-bloco * {
   .pc {
     width: 380px;
   }
+}
+
+/* A lista "Fora da norma" das Configurações (3e-3). */
+.fora-da-norma-lista .fora-titulo {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--tinta-suave);
+}
+.fora-itens {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fora-itens > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--borda);
+}
+.fora-itens > li:last-child {
+  border-bottom: 0;
+}
+.fora-lugar {
+  font-weight: 600;
+}
+.fora-aviso {
+  display: block;
+}
+.fora-itens .btn {
+  margin-top: 4px;
 }

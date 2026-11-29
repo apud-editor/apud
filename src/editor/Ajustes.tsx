@@ -209,7 +209,7 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
           className="btn"
           disabled={!p.aoMaisOpcoes}
           onClick={p.aoMaisOpcoes}
-          title={p.aoMaisOpcoes ? "Abre o painel completo, com todas as opções deste elemento." : "O painel completo das peças da capa chega na parte 3e-3."}
+          title={p.aoMaisOpcoes ? "Abre o painel completo, com todas as opções deste elemento." : "O painel completo não está disponível aqui."}
         >
           Mais opções…
         </button>

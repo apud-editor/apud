@@ -101,6 +101,14 @@ describe("menus do cabeçalho", () => {
     expect(aoTrocarNorma).toHaveBeenCalledWith("ABNT");
   });
 
+  it("Modelo: “O que está fora da norma…” abre as Configurações na aba Trabalho", () => {
+    const aoAbrirConfiguracoes = vi.fn();
+    const item = montarMenus(contexto({ aoAbrirConfiguracoes }))[3].itens.find((i) => i.id === "fora-da-norma");
+    if (item?.tipo !== "acao") throw new Error("o item não existe");
+    item.aoEscolher();
+    expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("trabalho");
+  });
+
   it("Referências: o texto do item muda conforme o painel está aberto", () => {
     const fechado = montarMenus(contexto())[4].itens;
     const aberto = montarMenus(contexto({ painelAberto: "referencias" }))[4].itens;
