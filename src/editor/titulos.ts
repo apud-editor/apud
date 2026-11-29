@@ -31,13 +31,16 @@ import type { ModeloResolvido } from "../modelos/tipos";
  */
 export class TitulosDoTrabalho extends EventTarget {
   modelo: ModeloResolvido | null = null;
+  /** O modelo do trabalho sem as escolhas dele: a norma, para ver o que sai dela. */
+  base: ModeloResolvido | null = null;
   tipo: TipoDeTrabalho = "disciplina";
   /** Sobe a cada mudança: quem desenha o que depende do modelo ou do tipo sabe que precisa refazer. */
   versao = 0;
 
-  mudar(modelo: ModeloResolvido | null, tipo: TipoDeTrabalho) {
-    if (modelo === this.modelo && tipo === this.tipo) return;
+  mudar(modelo: ModeloResolvido | null, tipo: TipoDeTrabalho, base: ModeloResolvido | null = this.base) {
+    if (modelo === this.modelo && tipo === this.tipo && base === this.base) return;
     this.modelo = modelo;
+    this.base = base;
     this.tipo = tipo;
     this.versao++;
     this.dispatchEvent(new Event("mudou"));

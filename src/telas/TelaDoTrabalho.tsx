@@ -22,6 +22,10 @@ import { arquivosDasImagens } from "../conversor/elementos";
 import { motor } from "../conversor/motor";
 import { estilosEmbutidos, modeloEmbutido, normasEmbutidas, textoNoModelo } from "../modelos/embutidos";
 import { normaDoTrabalho, nomeDoModelo } from "../modelos/norma";
+import { foraDaNormaNoTrabalho, type LugarDoBloco } from "../modelos/fora-da-norma";
+import { paraOndeIr } from "./fora-da-norma-lista";
+import type { AlvoDoPainel } from "../editor/PainelCompleto";
+import { alvoNaAbertura, aberturaComExcecoes, type LugarNaAbertura } from "./alvo-da-abertura";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { AparenciaDaNorma } from "../editor/extensoes";
 import { TitulosDoTrabalho } from "../editor/titulos";
@@ -96,7 +100,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   // Os títulos automáticos do editor (número em cinza, página nova): seguem o
   // modelo do trabalho, com as escolhas dele, e o tipo de trabalho.
   const titulos = useMemo(() => new TitulosDoTrabalho(), []);
-  const avisarTitulos = () => titulos.mudar(lerNorma.current().modelo, dados.current.tipo);
+  /** "Ir ao bloco" da lista de fora da norma: fecha as Configurações e leva ao bloco do texto ou da Abertura. */
+  const irAoBloco = (lugar: LugarDoBloco) => {
+    setConfiguracoes(null);
+    const { onde, bloco } = paraOndeIr(lugar);
+    // Espera as Configurações saírem da tela para o foco não voltar para elas.
+    requestAnimationFrame(() => {
+      if (onde === "texto") comandos.current?.irParaBloco(bloco);
+      else document.querySelectorAll<HTMLElement>(".ab-lugar")[bloco]?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    });
+  };
+  const avisarTitulos = () => titulos.mudar(lerNorma.current().modelo, dados.current.tipo, modeloAtual.current);
   if (!titulos.modelo) avisarTitulos();
   // O texto de cada citação na norma: o motor monta todas juntas, na ordem do
   // texto, depois de uma pausa, e refaz quando as referências, a norma ou as
@@ -152,6 +166,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     setPainel("ajustes");
     setPedidoDoPainel((p) => ({ n: p.n + 1, modo }));
   };
+  // O painel numa peça ou num bloco da Abertura: ele segue esse lugar até a pessoa clicar no texto (aí volta a seguir o cursor) ou fechar.
+  const [lugarNaAbertura, setLugarNaAbertura] = useState<LugarNaAbertura | null>(null);
+  const abrirPainelDaAbertura = (lugar: LugarNaAbertura, modo: "todos" | "este") => {
+    setLugarNaAbertura(lugar);
+    abrirPainelDeOpcoes(modo);
+  };
+  useEffect(() => {
+    if (painel !== "ajustes") setLugarNaAbertura(null);
+  }, [painel]);
 
   // Alt+R: Referências; Alt+P: Prévia. Com uma janela aberta na frente (como a do "@"), os atalhos esperam.
   useEffect(() => {
@@ -309,6 +332,19 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     depoisDeMudarDadosOuAbertura(redesenhar);
   };
 
+  /** O que o painel mostra quando está numa peça ou num bloco da Abertura (lido de novo a cada desenho: a tela segue o que a pessoa muda). */
+  const alvoDaAbertura: AlvoDoPainel | null = (() => {
+    if (!lugarNaAbertura) return null;
+    const modelo = lerNorma.current().modelo;
+    const alvo = alvoNaAbertura(abertura.current, modelo, lugarNaAbertura);
+    if (!alvo) return null;
+    const l = lugarNaAbertura;
+    return {
+      chave: `abertura:${l.tipo}:${l.bloco}:${l.tipo === "peça" ? `${l.faixa}:${l.peca}` : ""}:${alvo.elemento}`,
+      ...alvo,
+      escreverExcecoes: (ex) => mudarAbertura((a) => aberturaComExcecoes(a, lerNorma.current().modelo, l, ex), true),
+    };
+  })();
   /** Uma escolha do autor: grava em ajustes[norma] só o que difere do padrão do perfil. */
   const escolher = (e: EscolhaDoAutor, valor: string) => {
     const nome = modeloAtual.current.identificacao.nome;
@@ -517,6 +553,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             aoMudarDados={mudarDados}
             pedidoDeAdicionar={pedidoDeAdicionar}
             aoMudarTodos={mudarTodos}
+            aoAbrirPainel={abrirPainelDaAbertura}
             imagens={imagensNoEditor}
           />
         }
@@ -552,6 +589,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
                 lerBase={() => modeloAtual.current}
                 aoMudarTodos={mudarTodos}
                 pedido={pedidoDoPainel}
+                alvoDeFora={alvoDaAbertura}
+                aoSoltarAlvoDeFora={() => setLugarNaAbertura(null)}
                 aoFechar={() => setPainel(null)}
                 aoAbrirPrevia={() => setPainel("previa")}
               />
@@ -576,6 +615,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           aoEscolher={escolher}
           lerLinhasDaFonte={() => linhasDaFonte(lerNorma.current().modelo)}
           aoMudarFonte={(escrita) => mudarTodos("texto", escrita)}
+          lerForaDaNorma={() => {
+            const documento = lerDocumento.current();
+            return { fora: foraDaNormaNoTrabalho(modeloAtual.current, lerNorma.current().modelo, documento), documento };
+          }}
+          aoIrAoBloco={irAoBloco}
           aoFechar={() => setConfiguracoes(null)}
         />
       )}

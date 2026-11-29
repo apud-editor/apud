@@ -9,4 +9,6 @@ export interface ComandosDoEditor {
   inserir: (o: PedidoDeInsercao) => void;
   /** Sem referências cadastráveis a tela não tem "Citar @". */
   podeCitar: boolean;
+  /** Leva o cursor ao bloco número `indice` do texto e o põe no meio da tela. */
+  irParaBloco: (indice: number) => void;
 }

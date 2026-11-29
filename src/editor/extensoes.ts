@@ -29,6 +29,7 @@ import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { excecoesQueValem } from "../modelos/excecoes";
 import type { Excecoes } from "../documento/modelo";
 import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
+import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { destaqueDosBlocos } from "./destaque";
 import { colarNaGrade, cursorNaGrade, gradeDoTextoColado, tabelaDaPlanilha } from "./ilustracoes";
 
@@ -598,6 +599,7 @@ export function extensoesDoApud(
     ExcecoesDoBloco,
     ListasQueLevamAsExcecoes,
     titulosAutomaticos(titulos),
+    foraDaNormaNosBlocos(titulos),
     destaqueDosBlocos,
     Placeholder.configure({
       placeholder: ({ node }) => {

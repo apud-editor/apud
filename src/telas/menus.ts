@@ -221,6 +221,12 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           atalho: ATALHOS_DOS_PAINEIS.ajustes.texto,
           aoEscolher: () => c.aoAlternarPainel("ajustes"),
         },
+        {
+          tipo: "acao",
+          id: "fora-da-norma",
+          rotulo: "O que está fora da norma…",
+          aoEscolher: () => c.aoAbrirConfiguracoes("trabalho"),
+        },
         { tipo: "separador", id: "sep-abertura" },
         {
           tipo: "acao",

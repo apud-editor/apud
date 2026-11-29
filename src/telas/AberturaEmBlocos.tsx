@@ -8,6 +8,7 @@ import {
   type BlocoDaAbertura,
   type DadosDoTrabalho,
   type FolhaMontada,
+  type NomeDaFaixa,
   type Resumo,
   type TipoDaAbertura,
 } from "../documento/modelo";
@@ -28,6 +29,7 @@ import {
   type FolhaComPecas,
 } from "./abertura";
 import type { MudarTodos } from "../editor/Ajustes";
+import type { LugarNaAbertura } from "./alvo-da-abertura";
 import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
 import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, folhasComLogo, HistoricoDaArrumacao, logoDoTrabalho, trocarImagemDaLogo } from "./pecas";
 import type { ImagensNoEditor } from "../editor/imagens";
@@ -52,6 +54,8 @@ interface Props {
   aoMudarTodos?: MudarTodos;
   /** As imagens do trabalho (as das figuras): a logo da capa fica ali. */
   imagens: ImagensNoEditor;
+  /** "Mais opções…" de um bloco ou de uma peça: abre o painel completo nele, no modo da janelinha. */
+  aoAbrirPainel?: (lugar: LugarNaAbertura, modo: "todos" | "este") => void;
 }
 
 /**
@@ -61,7 +65,7 @@ interface Props {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens }: Props) {
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
   const [aberta, setAberta] = useState(true);
@@ -192,6 +196,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
                 }
                 aoVoltarAoModelo={() => arrumarFolha(i, (folha) => comFaixas(folha, undefined, modelo))}
                 aoMudarTodos={aoMudarTodos}
+                aoAbrirPainel={aoAbrirPainel && ((lugar, modo) => aoAbrirPainel(lugar ? { tipo: "peça", bloco: i, ...lugar } : { tipo: "bloco", bloco: i }, modo))}
                 aoDesfazer={desfazer}
                 aoRefazer={refazer}
                 imagens={imagens}
@@ -331,6 +336,8 @@ interface PropsDoBloco {
   aoArrumar: Arrumar;
   aoVoltarAoModelo: () => void;
   aoMudarTodos?: MudarTodos;
+  /** O lugar da peça (faixa e posição), ou nada para o bloco todo. */
+  aoAbrirPainel?: (lugar: { faixa: NomeDaFaixa; peca: number } | null, modo: "todos" | "este") => void;
   aoDesfazer: () => void;
   aoRefazer: () => void;
   imagens: ImagensNoEditor;
@@ -368,6 +375,7 @@ function BlocoNaTela(p: PropsDoBloco) {
           aoMudarDados={p.aoMudarDados}
           aoArrumar={p.aoArrumar}
           aoMudarTodos={p.aoMudarTodos}
+          aoAbrirPainel={p.aoAbrirPainel && ((lugar, modo) => p.aoAbrirPainel!({ faixa: lugar.faixa, peca: lugar.indice }, modo))}
           aoDesfazer={p.aoDesfazer}
           aoRefazer={p.aoRefazer}
           imagens={p.imagens}
@@ -545,7 +553,16 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
         <button type="button" className="btn" onClick={p.aoTirar}>
           Tirar da abertura
         </button>
-        <button type="button" className="btn" disabled title="O painel completo chega numa próxima versão">
+        <button
+          type="button"
+          className="btn"
+          disabled={!p.aoAbrirPainel}
+          title="Abre o painel completo, com todas as opções deste bloco."
+          onClick={() => {
+            p.aoAbrirPainel?.(null, b.excecoes && Object.keys(b.excecoes).length ? "este" : "todos");
+            aoFecharAjustes();
+          }}
+        >
           Mais opções…
         </button>
       </div>

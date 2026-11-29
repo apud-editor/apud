@@ -240,6 +240,15 @@ export default function Editor({
         else controle.aoPedir?.(o);
       },
       podeCitar,
+      irParaBloco: (indice) => {
+        const doc = editor.state.doc;
+        if (indice < 0 || indice >= doc.childCount) return;
+        let pos = 0;
+        for (let i = 0; i < indice; i++) pos += doc.child(i).nodeSize;
+        // Primeiro o cursor (o foco rola o texto só até o bloco aparecer), depois o centro da tela.
+        editor.chain().focus().setTextSelection(pos + 1).run();
+        (editor.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
+      },
     };
     return () => {
       comandos.current = null;
