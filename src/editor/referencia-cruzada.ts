@@ -1,0 +1,341 @@
+// A referência cruzada pela tela (etapa 3g-2): escolher a figura ou a tabela a
+// que o texto aponta ("ver Tabela 2"), numa lista embaixo do cursor, como a do "@".
+//
+// Três jeitos de abrir a lista (a mesma, com as figuras e tabelas do texto):
+//   - Inserir › Referência cruzada… (menu do cabeçalho);
+//   - a barra "/" (bloco "Referência cruzada");
+//   - o sinal "#" no texto (como o "@" das citações).
+// E um quarto, para trocar o alvo: clicar na peça (ou Enter nela).
+//
+// O sinal é o "#", e não o "&" que o Francisco sugeriu no exemplo: na APA o "&"
+// é a escrita normal de "Silva & Souza" (a lista abriria o tempo todo). O "#"
+// quase não aparece no texto acadêmico. Como o "@", só abre no começo do
+// parágrafo ou depois de um espaço, e fecha sozinho com um espaço.
+//
+// A parte daqui é a lógica (funções puras sobre o estado do ProseMirror e o
+// controle da lista), testada sem navegador. A tela da lista está em Editor.tsx.
+
+import { Extension, type Editor, type Range } from "@tiptap/core";
+import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
+import type { Node as NoPM } from "@tiptap/pm/model";
+import { NodeSelection, Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
+import { NO_DA_FIGURA, NO_DA_REFERENCIA_CRUZADA, NO_DA_TABELA, NO_DO_TITULO_DA_ILUSTRACAO } from "../documento/tiptap";
+import { numerarIlustracoes, textoDaReferencia } from "../modelos/ilustracoes";
+import type { ModeloResolvido } from "../modelos/tipos";
+import { simplificar } from "./blocos";
+import { ilustracoesDoEditor, novoIdDeIlustracao } from "./partes";
+import type { Posicao } from "./posicao";
+import type { TitulosDoTrabalho } from "./titulos";
+
+/** Uma figura ou tabela do texto, que a referência pode apontar. */
+export interface AlvoDaReferencia {
+  /** A posição do bloco no documento. */
+  pos: number;
+  tipo: "figura" | "tabela";
+  /** O identificador; null nas figuras antigas (ganham um quando alguém aponta para elas). */
+  id: string | null;
+  /** "Figura 1", "Tabela 2": o que a referência escreve (a mesma conta do PDF). */
+  texto: string;
+  /** O título escrito (só o texto). Vazio quando ainda não tem. */
+  titulo: string;
+}
+
+/** As figuras e tabelas do texto, na ordem, com o número de cada uma. */
+export function alvosDaReferencia(doc: NoPM, modelo: ModeloResolvido | null): AlvoDaReferencia[] {
+  if (!modelo) return [];
+  const nos: Array<{ no: NoPM; pos: number }> = [];
+  doc.forEach((no, pos) => {
+    if (no.type.name === NO_DA_FIGURA || no.type.name === NO_DA_TABELA) nos.push({ no, pos });
+  });
+  // A mesma lista de blocos que a numeração lê, na mesma ordem dos nós.
+  const numeros = numerarIlustracoes(ilustracoesDoEditor(doc), modelo);
+  return nos.map(({ no, pos }, i) => {
+    let titulo = "";
+    no.forEach((filho) => {
+      if (filho.type.name === NO_DO_TITULO_DA_ILUSTRACAO) titulo = filho.textContent.trim();
+    });
+    return { pos, tipo: no.type.name === NO_DA_TABELA ? "tabela" : "figura", id: typeof no.attrs.id === "string" && no.attrs.id ? no.attrs.id : null, texto: textoDaReferencia(numeros[i]), titulo };
+  });
+}
+
+/** Os alvos que combinam com o que foi digitado (o número, o nome ou o título). Sem busca, todos. */
+export function filtrarAlvos(alvos: AlvoDaReferencia[], busca: string): AlvoDaReferencia[] {
+  const q = simplificar(busca.trim());
+  if (!q) return alvos;
+  return alvos.filter((a) => simplificar(`${a.texto} ${a.titulo}`).includes(q));
+}
+
+/**
+ * Põe a referência no lugar do trecho de..ate (um ponto, quando de == ate) e leva
+ * o cursor para depois dela. Se o alvo ainda não tem identificador (figura de um
+ * trabalho antigo), ele ganha um NA MESMA MUDANÇA: o Ctrl+Z desfaz as duas coisas.
+ */
+export function inserirReferenciaCruzada(estado: EditorState, de: number, ate: number, alvo: AlvoDaReferencia): Transaction | null {
+  const id = idDoAlvo(alvo);
+  const tr = estado.tr;
+  if (!comIdentificador(estado, tr, alvo, id)) return null;
+  const no = estado.schema.nodes[NO_DA_REFERENCIA_CRUZADA].create({ alvo: id.valor });
+  tr.replaceWith(de, ate, no);
+  return tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
+}
+
+/** Troca o alvo da referência que está em `pos` (o alvo sem identificador ganha um, na mesma mudança). */
+export function trocarReferenciaCruzada(estado: EditorState, pos: number, alvo: AlvoDaReferencia): Transaction | null {
+  const no = estado.doc.nodeAt(pos);
+  if (no?.type.name !== NO_DA_REFERENCIA_CRUZADA) return null;
+  const id = idDoAlvo(alvo);
+  const tr = estado.tr;
+  if (!comIdentificador(estado, tr, alvo, id)) return null;
+  tr.setNodeMarkup(pos, undefined, { ...no.attrs, alvo: id.valor });
+  return tr.scrollIntoView();
+}
+
+/** Apaga a referência que está em `pos`. */
+export function apagarReferenciaCruzada(estado: EditorState, pos: number): Transaction | null {
+  const no = estado.doc.nodeAt(pos);
+  if (no?.type.name !== NO_DA_REFERENCIA_CRUZADA) return null;
+  const tr = estado.tr.delete(pos, pos + no.nodeSize);
+  return tr.setSelection(Selection.near(tr.doc.resolve(Math.min(pos, tr.doc.content.size)), -1)).scrollIntoView();
+}
+
+/** Se a seleção é uma referência cruzada (depois de um clique ou de setas), onde ela está. */
+export function referenciaSelecionada(estado: EditorState): { pos: number; alvo: string } | null {
+  const s = estado.selection;
+  if (!(s instanceof NodeSelection) || s.node.type.name !== NO_DA_REFERENCIA_CRUZADA) return null;
+  return { pos: s.from, alvo: String(s.node.attrs.alvo ?? "") };
+}
+
+const idDoAlvo = (alvo: AlvoDaReferencia) => (alvo.id ? { valor: alvo.id, novo: false } : { valor: novoIdDeIlustracao(), novo: true });
+
+/** Dá o identificador novo ao alvo, quando ele ainda não tinha. Falso se o alvo não está mais onde estava. */
+function comIdentificador(estado: EditorState, tr: Transaction, alvo: AlvoDaReferencia, id: { valor: string; novo: boolean }): boolean {
+  const no = estado.doc.nodeAt(alvo.pos);
+  if (!no || (no.type.name !== NO_DA_FIGURA && no.type.name !== NO_DA_TABELA)) return false;
+  if (id.novo) tr.setNodeMarkup(alvo.pos, undefined, { ...no.attrs, id: id.valor });
+  return true;
+}
+
+// ---------------------------------------------------------------------------
+// A lista
+
+export type ItemDaReferencia =
+  | { tipo: "alvo"; alvo: AlvoDaReferencia; /** É o alvo da peça que está sendo trocada. */ atual: boolean }
+  /** Só ao trocar: tira a referência do texto. */
+  | { tipo: "apagar" };
+
+export interface EstadoDaListaDeReferencia {
+  aberta: boolean;
+  itens: ItemDaReferencia[];
+  /** -1: nenhum escolhido (nada combina); aí Enter e Tab seguem como sempre. */
+  selecionado: number;
+  posicao: Posicao | null;
+  modo: "inserir" | "trocar";
+  /** O texto está sem figuras e tabelas (a lista explica o que fazer). */
+  semAlvos: boolean;
+}
+
+const FECHADA: EstadoDaListaDeReferencia = { aberta: false, itens: [], selecionado: -1, posicao: null, modo: "inserir", semAlvos: false };
+
+/** Guarda o estado da lista e avisa a tela quando ele muda. */
+export class ControleDaReferenciaCruzada {
+  estado: EstadoDaListaDeReferencia = FECHADA;
+  /** A lista foi aberta por menu, "/" ou clique (e não pelo sinal): quem fecha e cuida das teclas é a extensão. */
+  manual = false;
+  private ouvintes = new Set<() => void>();
+  private escolher: ((i: ItemDaReferencia) => void) | null = null;
+
+  ouvir = (f: () => void) => {
+    this.ouvintes.add(f);
+    return () => this.ouvintes.delete(f);
+  };
+  ler = () => this.estado;
+
+  private mudar(e: EstadoDaListaDeReferencia) {
+    this.estado = e;
+    this.ouvintes.forEach((f) => f());
+  }
+
+  /** A lista aberta pelo sinal "#": as figuras e tabelas que combinam com o que vem depois dele. */
+  abrirPeloSinal(p: SuggestionProps<AlvoDaReferencia, AlvoDaReferencia>, aoEscolher: (a: AlvoDaReferencia) => void, semAlvos: boolean) {
+    this.manual = false;
+    this.escolher = (i) => i.tipo === "alvo" && aoEscolher(i.alvo);
+    const r = p.clientRect?.();
+    this.mudar({
+      aberta: true,
+      itens: p.items.map((alvo) => ({ tipo: "alvo", alvo, atual: false })),
+      selecionado: p.items.length ? 0 : -1,
+      posicao: r ? { x: r.left, y: r.bottom + 6, acima: r.top - 6 } : null,
+      modo: "inserir",
+      semAlvos,
+    });
+  }
+
+  /** A lista aberta pelo menu, pela "/" ou por um clique na peça. */
+  abrirManual(alvos: AlvoDaReferencia[], posicao: Posicao | null, modo: "inserir" | "trocar", alvoAtual: string | null, aoEscolher: (i: ItemDaReferencia) => void) {
+    this.manual = true;
+    this.escolher = aoEscolher;
+    const itens: ItemDaReferencia[] = alvos.map((alvo) => ({ tipo: "alvo", alvo, atual: !!alvoAtual && alvo.id === alvoAtual }));
+    if (modo === "trocar") itens.push({ tipo: "apagar" });
+    const atual = itens.findIndex((i) => i.tipo === "alvo" && i.atual);
+    this.mudar({ aberta: true, itens, selecionado: atual >= 0 ? atual : itens.length ? 0 : -1, posicao, modo, semAlvos: alvos.length === 0 });
+  }
+
+  fechar() {
+    this.escolher = null;
+    this.manual = false;
+    if (this.estado.aberta) this.mudar({ ...this.estado, aberta: false });
+  }
+
+  confirmar(indice = this.estado.selecionado) {
+    const item = this.estado.itens[indice];
+    if (item && this.escolher) this.escolher(item);
+  }
+
+  /** As setas andam; Enter e Tab escolhem; Esc fecha (só na lista manual: na do sinal o Esc é da própria extensão). */
+  tecla(e: KeyboardEvent): boolean {
+    if (!this.estado.aberta) return false;
+    const n = this.estado.itens.length;
+    if (e.key === "Escape" && this.manual) {
+      this.fechar();
+      return true;
+    }
+    if (n === 0) return false;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      const passo = e.key === "ArrowDown" ? 1 : -1;
+      this.mudar({ ...this.estado, selecionado: (Math.max(this.estado.selecionado, 0) + passo + n) % n });
+      return true;
+    }
+    if ((e.key === "Enter" || e.key === "Tab") && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
+      // Nada combina e a pessoa não escolheu nada: Enter continua sendo Enter.
+      if (this.estado.selecionado < 0) return false;
+      this.confirmar();
+      return true;
+    }
+    return false;
+  }
+}
+
+/** Onde a lista fica: embaixo do ponto `pos` do texto (ou em cima, se embaixo não couber; a tela decide). */
+export function posicaoDoPonto(view: EditorView, pos: number): Posicao {
+  const c = view.coordsAtPos(pos);
+  return { x: c.left, y: c.bottom + 6, acima: c.top - 6 };
+}
+
+const CHAVE_DO_SINAL = new PluginKey("referenciaCruzadaRapida");
+const CHAVE_DO_MANUAL = new PluginKey("referenciaCruzadaManual");
+
+/** O sinal que abre a lista no texto. */
+export const SINAL_DA_REFERENCIA = "#";
+
+/**
+ * Liga a lista ao editor: o sinal "#", o clique na peça (troca o alvo), as
+ * teclas da lista aberta à mão e o jeito de abrir a lista no cursor
+ * (`abrirNoCursor`, para o menu e a barra "/").
+ */
+export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, titulos: TitulosDoTrabalho) {
+  /** Abre a lista para trocar o alvo da peça em `pos`. */
+  const abrirParaTrocar = (view: EditorView, pos: number) => {
+    const no = view.state.doc.nodeAt(pos);
+    if (no?.type.name !== NO_DA_REFERENCIA_CRUZADA) return;
+    controle.abrirManual(alvosDaReferencia(view.state.doc, titulos.modelo), posicaoDoPonto(view, pos), "trocar", String(no.attrs.alvo ?? ""), (item) => {
+      const tr =
+        item.tipo === "apagar"
+          ? apagarReferenciaCruzada(view.state, pos)
+          : trocarReferenciaCruzada(view.state, pos, item.alvo);
+      controle.fechar();
+      if (tr) view.dispatch(tr);
+      view.focus();
+    });
+  };
+
+  return Extension.create({
+    name: "referenciaCruzadaRapida",
+    // Antes dos atalhos do editor (o Enter das listas fáceis e do glossário).
+    priority: 1090,
+    addProseMirrorPlugins() {
+      return [
+        Suggestion<AlvoDaReferencia, AlvoDaReferencia>({
+          editor: this.editor,
+          pluginKey: CHAVE_DO_SINAL,
+          char: SINAL_DA_REFERENCIA,
+          startOfLine: false,
+          allowedPrefixes: [" "],
+          allowSpaces: false,
+          // Se o que foi digitado depois do sinal não combina com nada, a lista some sozinha: a pessoa está escrevendo.
+          allow: ({ state, range }) => {
+            const digitado = state.doc.textBetween(range.from + 1, range.to, undefined, "￼");
+            return !digitado || filtrarAlvos(alvosDaReferencia(state.doc, titulos.modelo), digitado).length > 0;
+          },
+          items: ({ query, editor }) => filtrarAlvos(alvosDaReferencia(editor.state.doc, titulos.modelo), query),
+          command: ({ editor, range, props }: { editor: Editor; range: Range; props: AlvoDaReferencia }) => {
+            const tr = inserirReferenciaCruzada(editor.state, range.from, range.to, props);
+            if (tr) editor.view.dispatch(tr);
+          },
+          render: () => {
+            const abrir = (p: SuggestionProps<AlvoDaReferencia, AlvoDaReferencia>) => {
+              const semAlvos = alvosDaReferencia(p.editor.state.doc, titulos.modelo).length === 0;
+              controle.abrirPeloSinal(p, (alvo) => p.command(alvo), semAlvos);
+            };
+            return {
+              onStart: abrir,
+              onUpdate: abrir,
+              onExit: () => controle.fechar(),
+              onKeyDown: ({ event }) => controle.tecla(event),
+            };
+          },
+        }),
+        new Plugin({
+          key: CHAVE_DO_MANUAL,
+          props: {
+            // Clicar na peça abre a lista para trocar o alvo ou apagar a referência.
+            handleClickOn(view, _pos, no, posDoNo) {
+              if (no.type.name !== NO_DA_REFERENCIA_CRUZADA) return false;
+              view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, posDoNo)));
+              abrirParaTrocar(view, posDoNo);
+              return true;
+            },
+            handleKeyDown(view, ev) {
+              // A lista aberta à mão: as setas, Enter e Esc são dela.
+              if (controle.estado.aberta && controle.manual) return controle.tecla(ev);
+              // Enter na peça selecionada abre a lista de trocar (o jeito de teclado do clique).
+              if (ev.key === "Enter" && !ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+                const s = referenciaSelecionada(view.state);
+                if (s) {
+                  abrirParaTrocar(view, s.pos);
+                  return true;
+                }
+              }
+              return false;
+            },
+            handleDOMEvents: {
+              blur: () => {
+                if (controle.manual) controle.fechar();
+                return false;
+              },
+            },
+          },
+          // A lista aberta à mão fecha quando o cursor ou o texto mudam (ela é do ponto onde foi aberta).
+          view: () => ({
+            update(view, antes) {
+              if (!controle.manual || !controle.estado.aberta) return;
+              if (!view.state.selection.eq(antes.selection) || !view.state.doc.eq(antes.doc)) controle.fechar();
+            },
+          }),
+        }),
+      ];
+    },
+  });
+}
+
+/** Abre a lista no cursor (o menu Inserir e a barra "/"): a pessoa escolhe e a referência entra onde o cursor está. */
+export function abrirReferenciaNoCursor(view: EditorView, controle: ControleDaReferenciaCruzada, modelo: ModeloResolvido | null) {
+  const { from, to, head } = view.state.selection;
+  controle.abrirManual(alvosDaReferencia(view.state.doc, modelo), posicaoDoPonto(view, head), "inserir", null, (item) => {
+    if (item.tipo !== "alvo") return;
+    const tr = inserirReferenciaCruzada(view.state, from, to, item.alvo);
+    controle.fechar();
+    if (tr) view.dispatch(tr);
+    view.focus();
+  });
+}

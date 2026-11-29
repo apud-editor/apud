@@ -75,9 +75,9 @@ describe("menus do cabeçalho", () => {
     expect(itens.map((i) => (i as { atalho?: string }).atalho)).toEqual(["Ctrl+Z", "Ctrl+Y"]);
   });
 
-  it("Inserir: só o que a barra já inseria, e a citação só se puder citar", () => {
+  it("Inserir: figura, tabela, nota, referência cruzada, quebra e as partes; a citação só se puder citar", () => {
     const com = rotulos(montarMenus(contexto())[2].itens);
-    expect(com).toEqual(["Citação (@)", "Figura…", "Tabela", "Nota de rodapé", "Quebra de página"]);
+    expect(com).toEqual(["Citação (@)", "Figura…", "Tabela", "Nota de rodapé", "Referência cruzada…", "Quebra de página", "Apêndice", "Anexo", "Glossário"]);
     const sem = rotulos(montarMenus(contexto({ podeCitar: false }))[2].itens);
     expect(sem).not.toContain("Citação (@)");
   });
@@ -85,7 +85,7 @@ describe("menus do cabeçalho", () => {
   it("Inserir chama o pedido certo para cada item", () => {
     const inserir = vi.fn();
     for (const i of montarMenus(contexto({ inserir }))[2].itens) if (i.tipo === "acao") i.aoEscolher();
-    expect(inserir.mock.calls.map((c) => c[0])).toEqual(["citacao", "imagem", "tabela", "nota", "quebra"]);
+    expect(inserir.mock.calls.map((c) => c[0])).toEqual(["citacao", "imagem", "tabela", "nota", "referencia", "quebra", "apendice", "anexo", "glossario"]);
   });
 
   it("Modelo: a norma do trabalho vem marcada e trocar chama a troca", () => {

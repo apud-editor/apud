@@ -20,11 +20,11 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import type { Bloco, Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
-import { mudarSoEste } from "../modelos/excecoes";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { parteDeCadaBloco } from "../documento/partes";
 import { NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DO_GLOSSARIO } from "../documento/tiptap";
+import { paginasNovasDasPartes, partesDoEditor, rotuloDaParte, tirarPaginaNova } from "./partes-na-tela";
 
 /**
  * Se cada bloco do topo do editor está dentro de um apêndice ou anexo (etapa
@@ -148,16 +148,38 @@ export function tirarNumerosEscritos(estado: EditorState, modelo: ModeloResolvid
   return tr;
 }
 
-/** "Só este: sem página nova" no título em `pos`. */
-export function tirarPaginaNova(estado: EditorState, pos: number, modelo: ModeloResolvido): Transaction | null {
-  const no = estado.doc.nodeAt(pos);
-  if (!no || no.type.name !== "heading") return null;
-  const r = mudarSoEste(modelo, `titulos.nivel${no.attrs.level}`, no.attrs.excecoes ?? undefined, "página nova", "não");
-  if (!r.ok) return null;
-  return estado.tr.setNodeMarkup(pos, undefined, { ...no.attrs, excecoes: r.resultado ?? null });
-}
+/** "Só este: sem página nova" no título, nas Referências, no glossário ou na parte em `pos` (a conta está em partes-na-tela.ts). */
+export { tirarPaginaNova };
 
 const CHAVE = new PluginKey<{ selecionada: number | null }>("titulosAutomaticos");
+
+/** A linha tracejada "Página nova" acima do bloco em `pos`; clicar nela e apertar Delete tira a página nova só daquele bloco. */
+function linhaDePaginaNova(pos: number, selecionada: number | null, view: () => EditorView | null, nome: string): Decoration {
+  const aviso = `Página nova, definida pelo modelo. Clique e aperte Delete para tirar só ${nome}.`;
+  return Decoration.widget(
+    pos,
+    () => {
+      const linha = document.createElement("div");
+      linha.className = "pagina-nova" + (selecionada === pos ? " selecionada" : "");
+      linha.contentEditable = "false";
+      linha.setAttribute("role", "button");
+      linha.setAttribute("aria-label", aviso);
+      linha.title = aviso;
+      const rotulo = document.createElement("span");
+      rotulo.textContent = "Página nova";
+      linha.append(rotulo);
+      linha.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        const v = view();
+        if (!v) return;
+        v.dispatch(v.state.tr.setMeta(CHAVE, { selecionada: pos }));
+        v.focus();
+      });
+      return linha;
+    },
+    { side: -1, key: `pagina-nova-${pos}-${selecionada === pos}` },
+  );
+}
 
 function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => EditorView | null): DecorationSet {
   const modelo = controle.modelo;
@@ -165,34 +187,7 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
   const selecionada = CHAVE.getState(estado)?.selecionada ?? null;
   const marcas: Decoration[] = [];
   for (const t of titulosDoEditor(estado.doc, modelo, controle.tipo)) {
-    if (t.forma.paginaNova && !t.depoisDeQuebra) {
-      const pos = t.pos;
-      marcas.push(
-        Decoration.widget(
-          pos,
-          () => {
-            const linha = document.createElement("div");
-            linha.className = "pagina-nova" + (selecionada === pos ? " selecionada" : "");
-            linha.contentEditable = "false";
-            linha.setAttribute("role", "button");
-            linha.setAttribute("aria-label", "Página nova, definida pelo modelo. Clique e aperte Delete para tirar só deste título.");
-            linha.title = "Página nova, definida pelo modelo. Clique e aperte Delete para tirar só deste título.";
-            const rotulo = document.createElement("span");
-            rotulo.textContent = "Página nova";
-            linha.append(rotulo);
-            linha.addEventListener("mousedown", (ev) => {
-              ev.preventDefault();
-              const v = view();
-              if (!v) return;
-              v.dispatch(v.state.tr.setMeta(CHAVE, { selecionada: pos }));
-              v.focus();
-            });
-            return linha;
-          },
-          { side: -1, key: `pagina-nova-${pos}-${selecionada === pos}` },
-        ),
-      );
-    }
+    if (t.forma.paginaNova && !t.depoisDeQuebra) marcas.push(linhaDePaginaNova(t.pos, selecionada, view, "deste título"));
     if (t.forma.numero) {
       const numero = t.forma.numero;
       marcas.push(
@@ -210,6 +205,32 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
         ),
       );
     }
+  }
+  // Etapa 3g-2: a página nova das Referências, do glossário e de cada apêndice e anexo.
+  for (const p of paginasNovasDasPartes(estado.doc, modelo, controle.tipo)) {
+    if (p.depoisDeQuebra) continue;
+    const no = estado.doc.nodeAt(p.pos)!;
+    const nome = no.type.name === NO_DA_PARTE ? (no.attrs.tipo === "anexo" ? "deste anexo" : "deste apêndice") : no.type.name === NO_DO_GLOSSARIO ? "deste glossário" : "desta lista";
+    marcas.push(linhaDePaginaNova(p.pos, selecionada, view, nome));
+  }
+  // O "APÊNDICE A –" em cinza antes do título, e a etiqueta da margem com a letra.
+  for (const parte of partesDoEditor(estado.doc)) {
+    const r = rotuloDaParte(modelo, parte.tipo, parte.letra, parte.quantas, parte.temTitulo);
+    marcas.push(Decoration.node(parte.pos, parte.fim, { "data-etiqueta": parte.etiqueta, ...(r.linhaDeBaixo ? { "data-titulo-embaixo": "" } : {}) }));
+    marcas.push(
+      Decoration.widget(
+        parte.pos + 1,
+        () => {
+          const n = document.createElement("span");
+          n.className = "parte-rotulo";
+          n.contentEditable = "false";
+          n.textContent = r.texto;
+          n.title = "Posto pelo modelo: a letra é do Apud, na ordem do texto";
+          return n;
+        },
+        { side: -1, key: `parte-${r.texto}-${r.linhaDeBaixo}`, ignoreSelection: true },
+      ),
+    );
   }
   return DecorationSet.create(estado.doc, marcas);
 }

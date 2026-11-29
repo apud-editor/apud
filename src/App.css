@@ -3367,20 +3367,27 @@ body.arrastando-bloco * {
   margin-top: 4px;
 }
 
-/* Etapa 3g: as partes do trabalho. A 3g-1 só garante que os blocos aparecem e
-   se editam; o desenho final (o "APÊNDICE A –" em cinza, a linha "Página
-   nova", o divisor) é da 3g-2. */
+/* Etapa 3g-2: as partes do trabalho no editor. O divisor do apêndice e do anexo
+   mostra "APÊNDICE A –" em cinza antes do título (uma decoração, como o número do
+   título: não se apaga nem se seleciona) e a letra na etiqueta da margem. O editor
+   não imita o PDF: só a estrutura (letra, página nova). */
 .texto > .parte-depois {
   margin: 28px 0 12px;
   padding: 6px 0;
-  border-top: 1px solid var(--borda-forte);
   font-weight: 600;
 }
-.texto > .parte-depois[data-parte="apendice"]::after {
-  content: "Apêndice";
+.texto > .parte-depois::after {
+  content: attr(data-etiqueta);
 }
-.texto > .parte-depois[data-parte="anexo"]::after {
-  content: "Anexo";
+.texto .parte-rotulo {
+  color: var(--tinta-suave);
+  font-weight: 400;
+  margin-right: 0.5em;
+  user-select: none;
+}
+.texto > .parte-depois[data-titulo-embaixo] .parte-rotulo {
+  display: block;
+  margin-right: 0;
 }
 .texto > .glossario {
   margin: 18px 0;
@@ -3392,6 +3399,28 @@ body.arrastando-bloco * {
 .texto > .glossario::after {
   content: "Glossário";
 }
+.texto .glossario-dica {
+  margin: 0 0 6px;
+  color: var(--tinta-suave);
+  font-size: 12px;
+  user-select: none;
+}
+.texto .glossario-novo {
+  margin: 6px 0 0;
+  padding: 2px 8px;
+  border: 1px dashed var(--borda-forte);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.texto .glossario-novo:hover,
+.texto .glossario-novo:focus-visible {
+  border-color: var(--destaque);
+  color: var(--destaque);
+}
 .texto .termo-do-glossario {
   margin: 2px 0;
 }
@@ -3402,6 +3431,14 @@ body.arrastando-bloco * {
   content: ": ";
   font-weight: 400;
   color: var(--tinta-suave);
+}
+/* Termo e definição vazios mostram a dica ("Termo", "Definição"), mesmo sem o cursor. */
+.texto .palavra-do-termo:has(> br.ProseMirror-trailingBreak:only-child)::before,
+.texto .definicao-do-termo:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: attr(data-dica);
+  color: var(--tinta-suave);
+  font-weight: 400;
+  pointer-events: none;
 }
 .texto .referencia-cruzada {
   background: var(--destaque-claro);
@@ -3419,4 +3456,51 @@ body.arrastando-bloco * {
 .texto .referencia-cruzada.ProseMirror-selectednode {
   outline: 2px solid var(--destaque);
   outline-offset: 1px;
+}
+
+/* Etapa 3g-2: as linhas das listas de ilustrações e de tabelas, na Abertura. */
+.ab-linhas-da-lista {
+  margin: 4px 0 6px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ab-linhas-da-lista .ab-prefixo {
+  color: var(--tinta-suave);
+}
+
+/* Etapa 3g-2: a lista da referência cruzada (a mesma caixa do "@"): o ícone, o número e o título. */
+.opcao-referencia {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.referencia-icone {
+  display: inline-flex;
+  flex: none;
+  color: var(--tinta-suave);
+}
+.referencia-texto {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.referencia-numero {
+  font-weight: 600;
+}
+.referencia-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--tinta-suave);
+}
+.referencia-atual {
+  flex: none;
+}
+.texto .referencia-cruzada {
+  cursor: pointer;
 }
