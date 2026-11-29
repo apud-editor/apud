@@ -509,6 +509,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             aoMudarDados={mudarDados}
             pedidoDeAdicionar={pedidoDeAdicionar}
             aoMudarTodos={mudarTodos}
+            imagens={imagensNoEditor}
           />
         }
         colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} />}

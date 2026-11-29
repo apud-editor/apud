@@ -29,7 +29,8 @@ import {
 } from "./abertura";
 import type { MudarTodos } from "../editor/Ajustes";
 import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
-import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, HistoricoDaArrumacao } from "./pecas";
+import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, folhasComLogo, HistoricoDaArrumacao, logoDoTrabalho, trocarImagemDaLogo } from "./pecas";
+import type { ImagensNoEditor } from "../editor/imagens";
 import { IDIOMAS_DO_RESUMO, palavrasChaveDoTexto, palavrasChaveParaTexto } from "./trabalho";
 
 interface Props {
@@ -49,6 +50,8 @@ interface Props {
   pedidoDeAdicionar?: number;
   /** "Todos os iguais" no ⚙ de uma peça da capa: vai para as escolhas do trabalho. */
   aoMudarTodos?: MudarTodos;
+  /** As imagens do trabalho (as das figuras): a logo da capa fica ali. */
+  imagens: ImagensNoEditor;
 }
 
 /**
@@ -58,7 +61,7 @@ interface Props {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos }: Props) {
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
   const [aberta, setAberta] = useState(true);
@@ -122,6 +125,14 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
       historico.current.guardar(a, [b.tipo]);
       return { ...a, blocos: a.blocos.map((x, i) => (i === indice ? novo : x)) };
     }, true);
+  /** A logo com outra imagem, nas duas folhas (o Ctrl+Z traz a de antes). */
+  const trocarLogo = (imagem: string) =>
+    aoMudar((a) => {
+      const folhas = folhasComLogo(a);
+      if (!folhas.length) return a;
+      historico.current.guardar(a, folhas);
+      return trocarImagemDaLogo(a, imagem);
+    }, true);
   const desfazer = () => aoMudar((a) => historico.current.desfazer(a) ?? a, true);
   const refazer = () => aoMudar((a) => historico.current.refazer(a) ?? a, true);
 
@@ -183,6 +194,9 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
                 aoMudarTodos={aoMudarTodos}
                 aoDesfazer={desfazer}
                 aoRefazer={refazer}
+                imagens={imagens}
+                logoDoTrabalho={logoDoTrabalho(abertura)}
+                aoTrocarLogo={trocarLogo}
               />
             </div>
           );
@@ -319,6 +333,9 @@ interface PropsDoBloco {
   aoMudarTodos?: MudarTodos;
   aoDesfazer: () => void;
   aoRefazer: () => void;
+  imagens: ImagensNoEditor;
+  logoDoTrabalho?: string;
+  aoTrocarLogo: (imagem: string) => void;
 }
 
 function BlocoNaTela(p: PropsDoBloco) {
@@ -353,6 +370,9 @@ function BlocoNaTela(p: PropsDoBloco) {
           aoMudarTodos={p.aoMudarTodos}
           aoDesfazer={p.aoDesfazer}
           aoRefazer={p.aoRefazer}
+          imagens={p.imagens}
+          logoDoTrabalho={p.logoDoTrabalho}
+          aoTrocarLogo={p.aoTrocarLogo}
         />
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}

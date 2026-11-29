@@ -21,7 +21,47 @@
   "abertura": {
     "blocos": [
       {
-        "tipo": "capa"
+        "tipo": "capa",
+        "faixas": {
+          "topo": [
+            {
+              "tipo": "logo",
+              "imagem": "logo-universidade.png"
+            },
+            {
+              "tipo": "dado",
+              "campo": "instituicao"
+            },
+            {
+              "tipo": "dado",
+              "campo": "curso"
+            },
+            {
+              "tipo": "dado",
+              "campo": "autores"
+            }
+          ],
+          "meio": [
+            {
+              "tipo": "dado",
+              "campo": "titulo"
+            },
+            {
+              "tipo": "dado",
+              "campo": "subtitulo"
+            }
+          ],
+          "pe": [
+            {
+              "tipo": "dado",
+              "campo": "cidade"
+            },
+            {
+              "tipo": "dado",
+              "campo": "ano"
+            }
+          ]
+        }
       },
       {
         "tipo": "folhaDeRosto"
