@@ -695,6 +695,15 @@ button.linha:hover {
 
 /* Exportação */
 
+/* Botão da barra da tabela que não vale agora: fica no lugar, mais apagado, e o title diz o motivo. */
+.btn.apagado {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.btn.apagado:hover {
+  background: var(--cab);
+}
+
 .btn:disabled {
   opacity: 0.7;
   cursor: progress;
@@ -1494,6 +1503,12 @@ button.linha:hover {
   min-height: 44px;
   background: var(--chip);
   border-bottom: 1px solid var(--chip-borda);
+}
+.contexto-sep {
+  align-self: stretch;
+  width: 1px;
+  margin: 4px 2px;
+  background: var(--chip-borda);
 }
 .contexto-rotulo {
   font-size: 13px;

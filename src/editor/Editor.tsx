@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import type { ChainedCommands } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { blocosDoEditor, editorDosBlocos, NO_DA_NOTA } from "../documento/tiptap";
-import { NodeSelection } from "@tiptap/pm/state";
+import { NodeSelection, type EditorState } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
 import type { Bloco, Citacao, Referencia } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
@@ -16,6 +16,8 @@ import JanelaDaNota from "./JanelaDaNota";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
 import { apagarIlustracao, ilustracaoDoCursor, inserirFigura, inserirTabela, mudarIlustracao } from "./ilustracoes";
+import { alinhamentoDaSelecao, alinharCelulas, fioDaSelecao, juntarCelulas, ligarFio, podeJuntar, podeSeparar, separarCelula } from "./tabela";
+import type { AlinhamentoDaCelula } from "../documento/modelo";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
 import { Icone, type NomeDoIcone } from "./icones";
@@ -580,6 +582,11 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
         largura: il.no.attrs.largura ? Number(il.no.attrs.largura) : 0,
         fontePropria: !!il.no.attrs.fontePropria,
         cabecalho: primeiraLinha?.firstChild?.type.name === "tableHeader",
+        // Os botões da tabela (3f-2): o que pode e o que está marcado na seleção de agora.
+        juntar: il.tipo === "tabela" ? podeJuntar(e!.state) : null,
+        separar: il.tipo === "tabela" ? podeSeparar(e!.state) : null,
+        alinhamento: il.tipo === "tabela" ? alinhamentoDaSelecao(e!.state) : null,
+        fio: il.tipo === "tabela" ? fioDaSelecao(e!.state) : false,
       };
     },
   });
@@ -654,13 +661,96 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
   }
 
   const comando = (fazer: (c: ReturnType<EditorTipTap["chain"]>) => ReturnType<EditorTipTap["chain"]>) => () => fazer(editor.chain().focus()).run();
+  const despachar = (fazer: (e: EditorState) => ReturnType<typeof juntarCelulas>) => () => {
+    const tr = fazer(editor.state);
+    if (tr) editor.view.dispatch(tr);
+    editor.view.focus();
+  };
+  // Um botão da tabela com ícone. Apagado (aria-disabled) ele continua no lugar e explica o motivo ao passar o mouse.
+  const botaoDaTabela = (p: {
+    id: string;
+    icone: NomeDoIcone;
+    rotulo?: string;
+    nome: string;
+    dica: string;
+    ligado?: boolean;
+    motivo?: string;
+    fazer: () => void;
+  }) => (
+    <button
+      key={p.id}
+      type="button"
+      className={`btn ${p.rotulo ? "" : "quadrado"} ${p.ligado ? "on" : ""} ${p.motivo ? "apagado" : ""}`}
+      aria-label={p.nome}
+      aria-pressed={p.ligado === undefined ? undefined : p.ligado}
+      aria-disabled={p.motivo ? true : undefined}
+      title={p.motivo ?? p.dica}
+      onMouseDown={(ev) => {
+        ev.preventDefault();
+        if (!p.motivo) p.fazer();
+      }}
+      onKeyDown={(ev) => {
+        if (ev.key === "Enter" || ev.key === " ") {
+          ev.preventDefault();
+          if (!p.motivo) p.fazer();
+        }
+      }}
+    >
+      <Icone nome={p.icone} />
+      {p.rotulo}
+    </button>
+  );
+  const motivoDe = (p: { pode: boolean; motivo?: string } | null) => (p && !p.pode ? p.motivo : undefined);
+  const alinhar = (a: AlinhamentoDaCelula | null) => despachar((e) => alinharCelulas(e, a));
   return (
     <div className="ferramentas contexto" role="toolbar" aria-label="Opções da tabela">
       <strong className="contexto-rotulo">Tabela</strong>
-      {botao("+ Linha", "Acrescenta uma linha abaixo da linha do cursor", comando((c) => c.addRowAfter()))}
+      {botao("+ Linha", "Acrescenta uma linha abaixo da linha do cursor (cada célula nova copia o alinhamento da de cima)", comando((c) => c.addRowAfter()))}
       {botao("− Linha", "Apaga a linha do cursor", comando((c) => c.deleteRow()))}
       {botao("+ Coluna", "Acrescenta uma coluna à direita da coluna do cursor", comando((c) => c.addColumnAfter()))}
       {botao("− Coluna", "Apaga a coluna do cursor", comando((c) => c.deleteColumn()))}
+      <span className="contexto-sep" aria-hidden="true" />
+      {botaoDaTabela({
+        id: "juntar",
+        icone: "tabelaJuntar",
+        rotulo: "Juntar células",
+        nome: "Juntar células",
+        dica: "Junta as células selecionadas numa só (o texto delas fica junto)",
+        motivo: motivoDe(estado.juntar),
+        fazer: despachar(juntarCelulas),
+      })}
+      {botaoDaTabela({
+        id: "separar",
+        icone: "tabelaSeparar",
+        rotulo: "Separar",
+        nome: "Separar célula juntada",
+        dica: "Desfaz a junção: a célula volta a ser as células de antes",
+        motivo: motivoDe(estado.separar),
+        fazer: despachar(separarCelula),
+      })}
+      <span className="contexto-sep" aria-hidden="true" />
+      {botaoDaTabela({ id: "esq", icone: "alinharEsquerda", nome: "Alinhar à esquerda", dica: "Alinha o texto das células selecionadas à esquerda", ligado: estado.alinhamento === "à esquerda", fazer: alinhar("à esquerda") })}
+      {botaoDaTabela({ id: "cen", icone: "alinharCentro", nome: "Centralizar", dica: "Centraliza o texto das células selecionadas", ligado: estado.alinhamento === "centralizado", fazer: alinhar("centralizado") })}
+      {botaoDaTabela({ id: "dir", icone: "alinharDireita", nome: "Alinhar à direita", dica: "Alinha o texto das células selecionadas à direita", ligado: estado.alinhamento === "à direita", fazer: alinhar("à direita") })}
+      {botaoDaTabela({
+        id: "modelo",
+        icone: "alinharEsquerda",
+        rotulo: "Do modelo",
+        nome: "Alinhamento do modelo",
+        dica: "Tira o alinhamento escolhido: as células voltam a seguir o modelo. O alinhamento só aparece na Prévia e no PDF.",
+        ligado: estado.alinhamento === null,
+        fazer: alinhar(null),
+      })}
+      <span className="contexto-sep" aria-hidden="true" />
+      {botaoDaTabela({
+        id: "fio",
+        icone: "fioEmbaixo",
+        rotulo: "Fio embaixo",
+        nome: "Fio embaixo",
+        dica: "Liga ou desliga um fio (uma linha) embaixo da linha selecionada",
+        ligado: estado.fio,
+        fazer: despachar(ligarFio),
+      })}
       <label className="marcar-simples" title="A primeira linha vira o cabeçalho da tabela (os nomes das colunas).">
         <input type="checkbox" checked={estado.cabecalho} onChange={() => comando((c) => c.toggleHeaderRow())()} />
         Primeira linha é o cabeçalho

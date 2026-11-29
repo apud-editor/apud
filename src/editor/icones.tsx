@@ -179,6 +179,65 @@ const CAMINHOS = {
       <path d="M19 18l1 0" />
     </>
   ),
+  tabelaJuntar: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M12 5v3" />
+      <path d="M12 16v3" />
+      <path d="M6 12h4" />
+      <path d="M8.5 9.5l2.5 2.5-2.5 2.5" />
+      <path d="M18 12h-4" />
+      <path d="M15.5 9.5l-2.5 2.5 2.5 2.5" />
+    </>
+  ),
+  tabelaSeparar: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="M12 5v14" />
+      <path d="M10 12H6" />
+      <path d="M7.5 9.5L5 12l2.5 2.5" />
+      <path d="M14 12h4" />
+      <path d="M16.5 9.5L19 12l-2.5 2.5" />
+    </>
+  ),
+  alinharEsquerda: (
+    <>
+      <path d="M4 6h16" />
+      <path d="M4 12h10" />
+      <path d="M4 18h14" />
+    </>
+  ),
+  alinharCentro: (
+    <>
+      <path d="M4 6h16" />
+      <path d="M8 12h8" />
+      <path d="M6 18h12" />
+    </>
+  ),
+  alinharDireita: (
+    <>
+      <path d="M4 6h16" />
+      <path d="M10 12h10" />
+      <path d="M6 18h14" />
+    </>
+  ),
+  fioEmbaixo: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M4 4v.01" />
+      <path d="M12 4v.01" />
+      <path d="M20 4v.01" />
+      <path d="M4 8v.01" />
+      <path d="M12 8v.01" />
+      <path d="M20 8v.01" />
+      <path d="M4 12v.01" />
+      <path d="M12 12v.01" />
+      <path d="M20 12v.01" />
+      <path d="M4 16v.01" />
+      <path d="M12 16v.01" />
+      <path d="M20 16v.01" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type NomeDoIcone = keyof typeof CAMINHOS;
