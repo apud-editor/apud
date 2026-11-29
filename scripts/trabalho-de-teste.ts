@@ -13,6 +13,9 @@
 // testar o "+ Logo" que usa a mesma imagem sem abrir a janela de arquivo.
 //
 // Desde a 3d, uma lista, a tabela curta e uma nota têm "só este".
+//
+// Desde a 3f, as duas tabelas juntam células, alinham os números à direita e
+// têm fio embaixo de algumas linhas (o .apud está na versão 11).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -79,17 +82,55 @@ function notasComExcecoes(trechos: Trecho[]): Trecho[] {
 /** Um parágrafo "{só este acima: ...}" dá exceções ao bloco de cima (lista, figura, tabela) e some (etapa 3d). */
 const SO_ESTE_ACIMA = /^\{só este acima:([^}]*)\}$/;
 
-/** A tabela de várias páginas: uma linha por semana do estágio. */
+/**
+ * A tabela de várias páginas: uma linha por semana do estágio. Desde a 3f, o
+ * cabeçalho tem dois andares ("Atendimentos" sobre as duas contas), a coluna
+ * "Mês" junta as semanas de cada mês, os números ficam à direita e há um fio
+ * embaixo da última semana de cada mês.
+ */
 function tabelaLonga(): Bloco {
   const t = (texto: string) => [{ texto }];
-  const linhas = [[t("Semana"), t("Período"), t("Acolhimentos"), t("Encaminhamentos")]];
+  const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+  const linhas = [
+    [t("Mês"), t("Semana"), t("Período"), t("Atendimentos"), []],
+    [[], [], [], t("Acolhimentos"), t("Encaminhamentos")],
+  ];
+  const juncoes = [
+    { linha: 0, coluna: 0, linhas: 2, colunas: 1 },
+    { linha: 0, coluna: 1, linhas: 2, colunas: 1 },
+    { linha: 0, coluna: 2, linhas: 2, colunas: 1 },
+    { linha: 0, coluna: 3, linhas: 1, colunas: 2 },
+  ];
+  const alinhamentos: { linha: number; coluna: number; alinhamento: "à direita" }[] = [];
+  const fios: number[] = [];
+  let mesAnterior = -1;
   for (let s = 1; s <= 40; s++) {
     const inicio = new Date(Date.UTC(2026, 2, 2 + (s - 1) * 7));
     const fim = new Date(inicio.getTime() + 4 * 86400000);
     const data = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
-    linhas.push([t(String(s)), t(`${data(inicio)} a ${data(fim)}`), t(String(6 + ((s * 7) % 9))), t(String(1 + ((s * 5) % 4)))]);
+    const mes = inicio.getUTCMonth();
+    const l = linhas.length;
+    if (mes !== mesAnterior) {
+      if (mesAnterior >= 0) fios.push(l - 1);
+      juncoes.push({ linha: l, coluna: 0, linhas: 1, colunas: 1 });
+      mesAnterior = mes;
+    } else juncoes[juncoes.length - 1].linhas++;
+    // O nome do mês só na primeira semana dele; as outras ficam vazias, cobertas pela junção.
+    const comecaOMes = juncoes[juncoes.length - 1].linha === l;
+    linhas.push([comecaOMes ? t(MESES[mes]) : [], t(String(s)), t(`${data(inicio)} a ${data(fim)}`), t(String(6 + ((s * 7) % 9))), t(String(1 + ((s * 5) % 4)))]);
+    alinhamentos.push({ linha: l, coluna: 3, alinhamento: "à direita" }, { linha: l, coluna: 4, alinhamento: "à direita" });
   }
-  return { tipo: "tabela", linhas, cabecalho: 1, titulo: t("Acolhimentos e encaminhamentos por semana de estágio"), fonte: t("Registro do serviço (2026)") };
+  return {
+    tipo: "tabela",
+    linhas,
+    cabecalho: 2,
+    // Um mês com uma semana só não junta nada.
+    juncoes: juncoes.filter((j) => j.linhas * j.colunas > 1),
+    alinhamentos,
+    fios,
+    titulo: t("Acolhimentos e encaminhamentos por semana de estágio"),
+    fonte: t("Registro do serviço (2026)"),
+  };
 }
 
 /** O documento do trabalho de teste. */

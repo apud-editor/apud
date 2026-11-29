@@ -24,6 +24,12 @@ describe("trabalho de teste do Apud", () => {
     expect(new Set(trechos.flatMap((t) => ("marcas" in t ? (t.marcas ?? []) : [])))).toEqual(new Set(["negrito", "italico", "sobrescrito"]));
     expect(trechos.some((t) => "nota" in t)).toBe(true);
     expect(new Set(referencias.map((r) => r.tipo)).size).toBe(10);
+    // As duas tabelas juntam células, alinham células e têm fio embaixo de uma linha (3f).
+    const tabelas = blocos.filter((b) => b.tipo === "tabela");
+    expect(tabelas.map((t) => [t.cabecalho, !!t.juncoes?.length, !!t.alinhamentos?.length, !!t.fios?.length])).toEqual([
+      [2, true, true, true],
+      [2, true, true, true],
+    ]);
     // As três ilustrações e a logo da capa (3c-2b), guardada como as figuras.
     expect(imagens).toHaveLength(4);
     const capa = abertura.blocos[0];

@@ -41,7 +41,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 10;
+export const VERSAO_DO_FORMATO = 11;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -186,10 +186,36 @@ export interface Figura extends Identificacao {
   excecoes?: Excecoes;
 }
 
+/** Alinhamento de uma célula escolhido na própria tabela (3f), com os nomes do modelo. */
+export const ALINHAMENTOS_DA_CELULA = ["à esquerda", "centralizado", "à direita"] as const;
+export type AlinhamentoDaCelula = (typeof ALINHAMENTOS_DA_CELULA)[number];
+
+/**
+ * Células juntadas (3f), como no Word: a célula de cima e à esquerda (linha,
+ * coluna) cobre "linhas" linhas e "colunas" colunas. As outras células
+ * cobertas continuam na grade, vazias.
+ */
+export interface JuncaoDeCelulas {
+  linha: number;
+  coluna: number;
+  linhas: number;
+  colunas: number;
+}
+
+/** O alinhamento escolhido numa célula (3f). Sem ele, vale o do modelo. */
+export interface AlinhamentoNaCelula {
+  linha: number;
+  coluna: number;
+  alinhamento: AlinhamentoDaCelula;
+}
+
 /**
  * Tabela: uma grade retangular de células (todas as linhas com o mesmo número
- * de células, sem juntar células na versão 1). As primeiras linhas podem ser
- * o cabeçalho. O desenho (fios, alinhamento) vem da norma.
+ * de células). As primeiras linhas podem ser o cabeçalho. O desenho (fios,
+ * alinhamento) vem da norma; desde a 3f, a própria tabela pode juntar células,
+ * alinhar uma célula e pôr um fio embaixo de uma linha (o que o Word faz à
+ * mão). Essas três coisas são dados da tabela, como o texto dela: não são
+ * exceções nem contam no "fora da norma".
  */
 export interface Tabela extends Identificacao {
   tipo: "tabela";
@@ -197,6 +223,12 @@ export interface Tabela extends Identificacao {
   linhas: Trecho[][][];
   /** Quantas linhas do topo são o cabeçalho (0 = nenhuma). */
   cabecalho: number;
+  /** Células juntadas (3f), na ordem da grade (linha, depois coluna). */
+  juncoes?: JuncaoDeCelulas[];
+  /** Alinhamentos escolhidos em células (3f), na ordem da grade. */
+  alinhamentos?: AlinhamentoNaCelula[];
+  /** As linhas (contadas do 0) com um fio embaixo (3f), em ordem. */
+  fios?: number[];
   /** "Só esta" (etapa 3d): posição, espaço, fios, alinhamento das células, largura, espaçamento e letra. */
   excecoes?: Excecoes;
 }

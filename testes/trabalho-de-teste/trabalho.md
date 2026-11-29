@@ -15,6 +15,10 @@
     {só este: propriedade = valor; ...}       exceção no fim de um parágrafo ou título
     {só este acima: propriedade = valor}      exceção da lista, figura ou tabela de cima (3d)
     ^[texto {só esta: propriedade = valor}]   exceção de uma nota de rodapé (3d)
+    | texto {2 colunas} | ... |               célula que junta as do lado ou de baixo ({3 linhas}) (3f)
+    | 32 {à direita} |                         alinhamento só desta célula (3f)
+    | ... | {fio embaixo} ;                    fio embaixo da linha (3f)
+    cabeçalho: 2                              cabeçalho de duas linhas (3f)
 
   O QUE ESTÁ AQUI DE PROPÓSITO
   - Títulos dos 5 níveis; dois com o número escrito à mão ("1 Introdução",
@@ -23,6 +27,11 @@
     (no sumário, "Justificativa" também sai sem maiúsculas, desde a 3d).
   - "Só este" numa lista (marcador • e recuo de 2 cm), na tabela curta (letra
     de 10 pt e todos os fios) e na segunda nota de rodapé (letra de 8 pt).
+  - Células juntadas (3f): a tabela curta tem o cabeçalho em dois andares
+    ("Atendimentos" sobre "Novos" e "Retornos"), números à direita e "Total"
+    em negrito; a longa tem o cabeçalho em dois andares, a coluna "Mês" com as
+    semanas de cada mês juntadas (uma atravessa a quebra de página) e um fio
+    embaixo do fim de cada mês.
   - Parágrafos com exceção: centralizado, entrelinha simples, sem recuo.
   - Duas citações longas: uma como a norma pede e outra com o jeito de uma
     revista (11 pt, recuo de 2 cm, à esquerda, sem espaço antes e depois).
@@ -109,9 +118,10 @@ As demandas mais comuns aparecem no quadro acima. A tabela abaixo resume os aten
 
 ::: tabela
 título: Atendimentos de acolhimento por mês
-dados: | Mês | Atendimentos | ; | Março | 32 | ; | Abril | 41 |
+cabeçalho: 2
+dados: | Mês {2 linhas} | Atendimentos {2 colunas} | | ; | | Novos | Retornos | ; | Março | 32 {à direita} | 12 {à direita} | ; | Abril | 41 {à direita} | 15 {à direita} | {fio embaixo} ; | **Total** | **73** {à direita} | **27** {à direita} |
 fonte: Registro do serviço (2026)
-nota: Contam só os primeiros atendimentos.
+nota: Retornos são os atendimentos seguintes da mesma pessoa.
 :::
 
 {só este acima: tamanho = 10 pt; fios = todos os fios}

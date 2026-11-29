@@ -213,6 +213,71 @@ describe("colar da planilha", () => {
     expect(t.linhas.every((l) => l.length === t.linhas[0].length)).toBe(true);
   });
 
+  it("células juntadas, alinhamento e fio (3f) passam pelo editor e voltam iguais", () => {
+    const tabela: Bloco = {
+      tipo: "tabela",
+      titulo: textos("Atendimentos"),
+      fonte: [],
+      linhas: [
+        [textos("Região"), textos("Ano"), []],
+        [[], textos("2025"), textos("2026")],
+        [textos("Norte"), textos("32"), textos("41")],
+      ],
+      cabecalho: 2,
+      juncoes: [
+        { linha: 0, coluna: 0, linhas: 2, colunas: 1 },
+        { linha: 0, coluna: 1, linhas: 1, colunas: 2 },
+      ],
+      alinhamentos: [{ linha: 2, coluna: 2, alinhamento: "à direita" }],
+      fios: [2],
+    };
+    const e = estado([tabela]);
+    const grade = e.doc.firstChild!.child(1);
+    expect(grade.childCount).toBe(3);
+    expect(grade.child(0).firstChild!.attrs).toMatchObject({ colspan: 1, rowspan: 2 });
+    expect(grade.child(1).childCount).toBe(2);
+    expect(grade.child(2).attrs.fio).toBe(true);
+    expect(grade.child(2).child(2).attrs.alinhamento).toBe("à direita");
+    expect(blocosDe(e)).toEqual([tabela]);
+  });
+
+  it("colar numa tabela com células juntadas acerta a coluna e desfaz a junção que recebe texto", () => {
+    const tabela: Bloco = {
+      tipo: "tabela",
+      titulo: [],
+      fonte: [],
+      linhas: [
+        [textos("A"), textos("B"), textos("C")],
+        [textos("x"), textos("1"), textos("2")],
+        [[], textos("3"), textos("4")],
+      ],
+      cabecalho: 1,
+      juncoes: [{ linha: 1, coluna: 0, linhas: 2, colunas: 1 }],
+    };
+    let e = estado([tabela]);
+    // O cursor na primeira célula que aparece na linha 2 ("3"), que fica na coluna 1 da grade.
+    let alvo = 0;
+    let l = -1;
+    e.doc.descendants((no, pos) => {
+      if (no.type.name === "tableRow") l++;
+      if (l === 2 && !alvo && no.type.name === "tableCell") alvo = pos + 2;
+      return true;
+    });
+    e = e.apply(e.tr.setSelection(TextSelection.create(e.doc, alvo)));
+    const depois = e.apply(colarNaGrade(e, [["9"]])!);
+    expect(blocosDe(depois)[0]).toMatchObject({ linhas: [tabela.linhas[0], tabela.linhas[1], [[], textos("9"), textos("4")]], juncoes: tabela.juncoes });
+    // Colar em cima da célula juntada ("x", duas linhas) desfaz a junção: cada célula fica com o seu texto.
+    let x = 0;
+    e.doc.descendants((no, pos) => {
+      if (!x && no.type.name === "tableCell") x = pos + 2;
+      return true;
+    });
+    const naJuntada = e.apply(e.tr.setSelection(TextSelection.create(e.doc, x)));
+    const desfeita = blocosDe(naJuntada.apply(colarNaGrade(naJuntada, [["p"], ["q"]])!))[0];
+    expect(desfeita).toMatchObject({ linhas: [tabela.linhas[0], [textos("p"), textos("1"), textos("2")], [textos("q"), textos("3"), textos("4")]] });
+    expect("juncoes" in desfeita).toBe(false);
+  });
+
   it("fora de uma tabela, a colagem da grade não faz nada", () => {
     const e = estado([{ tipo: "paragrafo", trechos: textos("a") }], 1);
     expect(cursorNaGrade(e)).toBe(false);

@@ -1481,6 +1481,11 @@ button.linha:hover {
 .texto .tabela .selectedCell {
   background: var(--destaque-claro);
 }
+/* "Fio embaixo" da linha (3f): no editor, uma linha mais escura embaixo da linha da tabela. */
+.texto .tabela tr[data-fio] > td,
+.texto .tabela tr[data-fio] > th {
+  border-bottom: 2px solid var(--tinta-suave);
+}
 
 /* Barra de opções da figura ou da tabela (aparece quando o cursor está nela). */
 .ferramentas.contexto {

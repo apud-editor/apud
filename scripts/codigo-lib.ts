@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypst, type OpcoesDoConversor } from "../src/conversor/typst";
-import { ordenarAbertura, type Documento, type Referencia, type Resumo, type TipoDeTrabalho } from "../src/documento/modelo";
+import { ordenarAbertura, type Documento, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import { carregarNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
@@ -173,6 +173,89 @@ const resumoEmEspanhol: Resumo = {
   trechos: [{ texto: "Este trabajo relata una experiencia de pasantía en un servicio de salud mental." }],
   palavrasChave: ["acogida", "salud mental"],
 };
+
+// ---------------------------------------------------------------------------
+// Tabelas com células juntadas, alinhamento por célula e fio de linha (3f)
+
+const tx = (texto: string) => (texto ? [{ texto }] : []);
+
+/**
+ *   | Região |      Atendimentos      |
+ *   |        |   2025    |    2026    |
+ *   | Norte  |  32 (→)   |     41     |
+ *   |        |  18 (→)   |     22     |
+ *   | Sul    |  27 (→)   |     30     |   ← fio embaixo
+ *   | Total  |  77 (→)   |     93     |
+ */
+export function tabelaDeRegioes(excecoes?: Record<string, string>): Tabela {
+  return {
+    tipo: "tabela",
+    titulo: tx("Atendimentos por região e ano"),
+    fonte: tx("Registro do serviço (2026)"),
+    linhas: [
+      [tx("Região"), tx("Atendimentos"), []],
+      [[], tx("2025"), tx("2026")],
+      [tx("Norte"), tx("32"), tx("41")],
+      [[], tx("18"), tx("22")],
+      [tx("Sul"), tx("27"), tx("30")],
+      [tx("Total"), tx("77"), tx("93")],
+    ].map((l) => l.map((c) => (c.length && c[0].texto === "Total" ? [{ texto: "Total", marcas: ["negrito" as const] }] : c))),
+    cabecalho: 2,
+    juncoes: [
+      { linha: 0, coluna: 0, linhas: 2, colunas: 1 },
+      { linha: 0, coluna: 1, linhas: 1, colunas: 2 },
+      { linha: 2, coluna: 0, linhas: 2, colunas: 1 },
+    ],
+    alinhamentos: [2, 3, 4, 5].map((linha) => ({ linha, coluna: 1, alinhamento: "à direita" as const })),
+    fios: [4],
+    ...(excecoes ? { excecoes } : {}),
+  };
+}
+
+/**
+ * Tabela de 42 linhas que passa de página: cabeçalho em dois andares (com
+ * junção para baixo e para o lado), um grupo de 6 linhas juntadas na primeira
+ * coluna a cada 6 semanas (um deles atravessa a quebra de página), fios antes
+ * de cada grupo e a última linha coberta por uma junção que começa acima (o fio
+ * do fim tem de passar embaixo dela também).
+ */
+export function tabelaLongaComJuncoes(): Tabela {
+  const linhas = [[tx("Mês"), tx("Semana"), tx("Atendimentos"), []], [[], [], tx("Acolhimentos"), tx("Encaminhamentos")]];
+  const juncoes: Tabela["juncoes"] & object = [
+    { linha: 0, coluna: 0, linhas: 2, colunas: 1 },
+    { linha: 0, coluna: 1, linhas: 2, colunas: 1 },
+    { linha: 0, coluna: 2, linhas: 1, colunas: 2 },
+  ];
+  const fios: number[] = [];
+  for (let s = 1; s <= 42; s++) {
+    const comeco = (s - 1) % 6 === 0;
+    linhas.push([comeco ? tx(`Mês ${(s - 1) / 6 + 1}`) : [], tx(String(s)), tx(String(10 + ((s * 7) % 9))), tx(String(1 + ((s * 5) % 4)))]);
+    if (comeco) juncoes.push({ linha: linhas.length - 1, coluna: 0, linhas: 6, colunas: 1 });
+    if (s % 6 === 0 && s < 42) fios.push(linhas.length - 1);
+  }
+  return {
+    tipo: "tabela",
+    titulo: tx("Acolhimentos e encaminhamentos por mês e semana"),
+    fonte: tx("Registro do serviço (2026)"),
+    linhas,
+    cabecalho: 2,
+    juncoes,
+    alinhamentos: [{ linha: 0, coluna: 2, alinhamento: "centralizado" }],
+    fios,
+  };
+}
+
+/** Um documento curto, só com um título, um parágrafo e as tabelas. */
+function comTabelas(...tabelas: Tabela[]): Documento {
+  const doc = documentoDeProva().documento;
+  doc.blocos = [
+    { tipo: "titulo", nivel: 1, trechos: tx("Tabelas") },
+    { tipo: "paragrafo", trechos: tx("As tabelas abaixo juntam células, alinham algumas células à direita e têm um fio a mais.") },
+    ...tabelas.flatMap((t) => [t, { tipo: "paragrafo" as const, trechos: tx("Um parágrafo depois da tabela.") }]),
+  ];
+  doc.referencias = [];
+  return doc;
+}
 
 export const CASOS: CasoDeCodigo[] = [
   {
@@ -344,6 +427,23 @@ export const CASOS: CasoDeCodigo[] = [
       }
       return codigo(doc, c.arquivo, c.ajustes, { titulo: "Documento de prova" });
     },
+  },
+  {
+    nome: "tabela-com-juncoes-abnt",
+    descricao:
+      "tabelas com células juntadas (3f) em ABNT: cabeçalho em dois andares, uma junção no corpo, números à direita, “Total” em negrito e um fio embaixo de uma linha; a segunda com todos os fios (“só esta”)",
+    codigo: () => codigo(comTabelas(tabelaDeRegioes(), tabelaDeRegioes({ fios: "todos os fios" })), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "tabela-com-juncoes-apa",
+    descricao: "a mesma tabela com células juntadas, alinhamentos e fio (3f) em APA, na largura do texto",
+    codigo: () => codigo(comTabelas(tabelaDeRegioes()), "apa.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "tabela-longa-com-juncoes-abnt",
+    descricao:
+      "tabela longa do IBGE (3f) com junções no cabeçalho que se repete e no corpo (uma atravessa a quebra de página), fios a cada grupo e a última linha coberta por uma junção de cima",
+    codigo: () => codigo(comTabelas(tabelaLongaComJuncoes()), "abnt.txt", {}, { titulo: "Documento de prova" }),
   },
   {
     nome: "exemplo-universidade",
