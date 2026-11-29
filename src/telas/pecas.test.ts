@@ -18,11 +18,13 @@ import {
   copiaDasFaixas,
   escreverNaPeca,
   escreverSoEstaPeca,
+  folhasComLogo,
   HistoricoDaArrumacao,
   lacunaAoMoverPeca,
   lacunaDaSolturaNaFolha,
   lacunaNaFaixa,
   linhasDaPeca,
+  logoDoTrabalho,
   moverPeca,
   nomeDaPeca,
   nomeDoCampo,
@@ -30,6 +32,8 @@ import {
   pecaFicaNoMesmoLugar,
   pecaSemExcecoes,
   porPeca,
+  temLogo,
+  trocarImagemDaLogo,
   voltarAoDado,
   type FaixaMedida,
 } from "./pecas";
@@ -124,6 +128,9 @@ describe("pôr, apagar e escrever nas peças", () => {
     expect(lugar).toEqual({ faixa: "meio", indice: 2 });
     expect(nomes(faixas).meio).toEqual(["Título", "Subtítulo", "Texto a mais"]);
     expect(nomes(apagarPeca(faixas, { faixa: "meio", indice: 0 })).meio).toEqual(["Subtítulo", "Texto a mais"]);
+    // A logo entra no começo da faixa.
+    const comLogo = porPeca(faixas, "topo", { tipo: "logo", imagem: "x" }, 0);
+    expect([comLogo.lugar, nomes(comLogo.faixas).topo]).toEqual([{ faixa: "topo", indice: 0 }, ["Logo", "Instituição", "Curso", "Autor"]]);
   });
 
   it("escrever: o texto a mais em branco sai; o dado em branco volta ao dado do trabalho", () => {
@@ -270,4 +277,30 @@ it("a escolha do trabalho chega à peça pela mesma herança do PDF", () => {
   const doTrabalho = normaDoTrabalho(abnt, estilosEmbutidos(), r.ajustes).modelo;
   expect(linhasDaPeca(doTrabalho, d("titulo"), "todos").find((l) => l.rotulo === "Tamanho da letra")!.opcoes.find((o) => o.ativa)?.rotulo).toBe("16");
   expect(origemDaPeca(doTrabalho, d("titulo"), "todos", "ABNT")).toContain("Título");
+});
+
+describe("a logo do trabalho", () => {
+  const logo = (imagem: string, excecoes?: Record<string, string>): PecaDaFolha => ({ tipo: "logo", imagem, ...(excecoes ? { excecoes } : {}) });
+  const comLogo = (imagem: string, excecoes?: Record<string, string>): FaixasDaFolha => ({ topo: [logo(imagem, excecoes), d("instituicao")], meio: [d("titulo")], pe: [d("ano")] });
+
+  it("é a imagem da primeira logo da capa ou da folha de rosto", () => {
+    const a: Abertura = { ...aberturaVazia(), blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto", faixas: comLogo("abc") }] };
+    expect(logoDoTrabalho(a)).toBe("abc");
+    expect(folhasComLogo(a)).toEqual(["folhaDeRosto"]);
+    expect(logoDoTrabalho({ ...aberturaVazia(), blocos: [{ tipo: "capa" }] })).toBeUndefined();
+    expect(temLogo(capaDaAbnt())).toBe(false);
+  });
+
+  it("trocar a imagem troca nas duas folhas e mantém a forma de cada logo", () => {
+    const a: Abertura = { ...aberturaVazia(), blocos: [{ tipo: "capa", faixas: comLogo("velha", { largura: "2 cm" }) }, { tipo: "folhaDeRosto", faixas: comLogo("velha") }, { tipo: "sumario" }] };
+    const nova = trocarImagemDaLogo(a, "nova");
+    expect(logoDoTrabalho(nova)).toBe("nova");
+    expect((nova.blocos[0] as FolhaMontada).faixas!.topo[0]).toEqual(logo("nova", { largura: "2 cm" }));
+    expect((nova.blocos[1] as FolhaMontada).faixas!.topo[0]).toEqual(logo("nova"));
+    expect(nova.blocos[2]).toBe(a.blocos[2]);
+    // O desfazer guarda as duas folhas e devolve a imagem velha às duas.
+    const h = new HistoricoDaArrumacao();
+    h.guardar(a, folhasComLogo(a));
+    expect(logoDoTrabalho(h.desfazer(nova)!)).toBe("velha");
+  });
 });

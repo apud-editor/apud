@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypst, type OpcoesDoConversor } from "../src/conversor/typst";
 import { ordenarAbertura, type Documento, type Referencia, type Resumo, type TipoDeTrabalho } from "../src/documento/modelo";
-import { carregarNorma, documentoDeProva, documentoDoTexto, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
+import { carregarNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
 
@@ -279,6 +279,22 @@ export const CASOS: CasoDeCodigo[] = [
     codigo: () => {
       const c = capaArrumada();
       return codigo(c.documento, c.arquivo, c.ajustes, { titulo: "Documento de prova" });
+    },
+  },
+  {
+    nome: "capa-com-logo-abnt",
+    descricao:
+      "a capa arrumada com a logo do trabalho (3c-2b): na capa, no alto do Topo e centralizada, com 2,5 cm só nela; na folha de rosto, a mesma imagem à esquerda, no Pé, afastada",
+    codigo: () => {
+      const c = capaArrumada();
+      const logo = imagemDoDisco(join(PASTA_TESTES, "trabalho-de-teste", "logo-universidade.png"), "logo-universidade.png");
+      const doc = c.documento;
+      doc.imagens = [...doc.imagens, logo];
+      for (const b of doc.abertura.blocos) {
+        if (b.tipo === "capa" && "faixas" in b && b.faixas) b.faixas.topo.unshift({ tipo: "logo", imagem: logo.id, excecoes: { largura: "2,5 cm" } });
+        if (b.tipo === "folhaDeRosto" && "faixas" in b && b.faixas) b.faixas.pe.unshift({ tipo: "logo", imagem: logo.id, excecoes: { posição: "à esquerda", afastar: "sim" } });
+      }
+      return codigo(doc, c.arquivo, c.ajustes, { titulo: "Documento de prova" });
     },
   },
   {

@@ -2077,6 +2077,7 @@ button.linha:hover {
   outline: none;
 }
 .ab-peca.logo {
+  align-items: center;
   cursor: pointer;
 }
 .ab-selo-peca {
@@ -2112,6 +2113,30 @@ button.linha:hover {
 }
 .ab-mover-faixa .janelinha-rotulo {
   margin-top: 2px;
+}
+/* A logo: uma miniatura sobre fundo de papel (as logos são feitas para o papel branco, também no tema escuro). */
+.ab-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.ab-logo-miniatura {
+  flex: none;
+  max-width: 120px;
+  max-height: 44px;
+  padding: 3px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--papel);
+  object-fit: contain;
+}
+.ab-peca-nota.aviso {
+  color: var(--aviso-texto);
+}
+.ab-problema-logo {
+  margin: 4px 0 0 46px;
+  font-size: 12.5px;
 }
 .ab-voltar-ao-modelo {
   margin-top: 12px;

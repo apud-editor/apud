@@ -7,13 +7,17 @@
 // abre no Apud (no Windows: copie para Documentos\Apud). O texto está em
 // testes/trabalho-de-teste/trabalho.md; as obras são as do documento de prova.
 // Quando o formato do .apud ou os modelos mudarem, rode de novo.
+//
+// Desde a 3c-2b, a capa tem a logo de uma universidade fictícia
+// (logo-universidade.png, no alto do Topo); a folha de rosto não tem, para
+// testar o "+ Logo" que usa a mesma imagem sem abrir a janela de arquivo.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../src/arquivos/formato";
-import type { Bloco, Documento, Marca, Referencia, Trecho } from "../src/documento/modelo";
+import { FAIXAS, type Bloco, type Documento, type Marca, type Referencia, type Trecho } from "../src/documento/modelo";
 import { conferirExcecoes, elementoDoBloco } from "../src/modelos/excecoes";
-import { carregarModelo, documentoDoTexto, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
+import { carregarModelo, documentoDoTexto, imagemDoDisco, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
 
 export const PASTA_DO_TRABALHO = join(PASTA_TESTES, "trabalho-de-teste");
 export const NOME_DO_TRABALHO = "Trabalho de teste do Apud";
@@ -74,7 +78,19 @@ export function documentoDeTeste(): Documento {
     if (sem.tipo === "lista") return { ...sem, itens: sem.itens.map((i) => ({ ...i, trechos: i.trechos.flatMap(comMarcas) })) };
     return sem;
   });
-  return { ...documento, dados, abertura, blocos };
+  // A logo da capa (3c-2b): no abertura.json vem o nome do arquivo da imagem, que vira o código dela.
+  const imagens = [...documento.imagens];
+  for (const b of abertura.blocos) {
+    if (!("faixas" in b) || !b.faixas) continue;
+    for (const f of FAIXAS)
+      for (const p of b.faixas[f]) {
+        if (p.tipo !== "logo") continue;
+        const imagem = imagemDoDisco(join(PASTA_DO_TRABALHO, p.imagem), p.imagem);
+        if (!imagens.some((i) => i.id === imagem.id)) imagens.push(imagem);
+        p.imagem = imagem.id;
+      }
+  }
+  return { ...documento, dados, abertura, blocos, imagens };
 }
 
 /** O trabalho inteiro, com a cópia do modelo ABNT que vem no Apud. */

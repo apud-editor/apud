@@ -6,7 +6,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
-import { aberturaVazia, dadosVazios, type Abertura } from "../documento/modelo";
+import { aberturaVazia, dadosVazios, type Abertura, type Imagem } from "../documento/modelo";
+import { ImagensNoEditor } from "../editor/imagens";
 import { escolhasDoAutor } from "../referencias/escolhas";
 import { linhasDaFonte } from "../editor/janelinha";
 import AberturaEmBlocos from "./AberturaEmBlocos";
@@ -20,9 +21,10 @@ const apa = carregarPerfil("apa.txt");
 const abertura = (p: Partial<Abertura> = {}): Abertura => ({ ...aberturaVazia(), ...p });
 const dados = { ...dadosVazios(), titulo: "Meu trabalho", autores: ["Maria Silva"] };
 
-function areaDaAbertura(a: Abertura, norma: "ABNT" | "APA", d = dados) {
+function areaDaAbertura(a: Abertura, norma: "ABNT" | "APA", d = dados, imagens: Imagem[] = []) {
+  const noEditor = new ImagensNoEditor(() => imagens, nada);
   return renderToStaticMarkup(
-    createElement(AberturaEmBlocos, { abertura: a, dados: d, nomeDaNorma: norma, modelo: (norma === "ABNT" ? abnt : apa).modelo, aoMudar: nada, aoMudarDados: nada }),
+    createElement(AberturaEmBlocos, { abertura: a, dados: d, nomeDaNorma: norma, modelo: (norma === "ABNT" ? abnt : apa).modelo, aoMudar: nada, aoMudarDados: nada, imagens: noEditor }),
   );
 }
 
@@ -147,6 +149,17 @@ describe("Abertura em blocos no editor", () => {
     expect(html).toContain("A APA não tem a capa: fica guardada no trabalho, mas não sai no PDF.");
     expect(html).toContain("fora-da-norma");
     expect(html).toContain('data-etiqueta="Página de título"');
+  });
+
+  it("a logo aparece com a miniatura e o nome; sem a imagem no arquivo, avisa; uma folha com logo não oferece “+ Logo”", () => {
+    const logo: Imagem = { id: "abc", formato: "png", dados: "iVBORw0KGgo=", nome: "logo-univali.png" };
+    const faixas = { topo: [{ tipo: "logo" as const, imagem: "abc" }], meio: [], pe: [] };
+    const html = areaDaAbertura(abertura({ blocos: [{ tipo: "capa", faixas }, { tipo: "folhaDeRosto" }] }), "ABNT", dados, [logo]);
+    expect(html).toContain('src="data:image/png;base64,iVBORw0KGgo="');
+    expect(html).toContain("logo-univali.png");
+    // A capa já tem logo: só a folha de rosto oferece "+ Logo" (nas três faixas dela).
+    expect(html.match(/> Logo</g)).toHaveLength(3);
+    expect(areaDaAbertura(abertura({ blocos: [{ tipo: "capa", faixas }] }), "ABNT")).toContain("A imagem não está no arquivo");
   });
 
   it("a página de título da APA continua numa faixa só, sem alça (as faixas dela são da parte 3h)", () => {

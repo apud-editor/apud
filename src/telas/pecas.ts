@@ -183,10 +183,12 @@ export function nomeDoCampo(campo: CampoDaPeca): string {
   return nomeDaPeca({ tipo: "dado", campo });
 }
 
-/** A peça nova vai para o fim da faixa. Devolve as faixas e o lugar dela. */
-export function porPeca(faixas: FaixasDaFolha, faixa: NomeDaFaixa, peca: PecaDaFolha): { faixas: FaixasDaFolha; lugar: LugarDaPeca } {
-  const novas: FaixasDaFolha = { ...faixas, [faixa]: [...faixas[faixa], peca] };
-  return { faixas: novas, lugar: { faixa, indice: novas[faixa].length - 1 } };
+/** A peça nova vai para o fim da faixa (ou para o lugar `indice`). Devolve as faixas e o lugar dela. */
+export function porPeca(faixas: FaixasDaFolha, faixa: NomeDaFaixa, peca: PecaDaFolha, indice = faixas[faixa].length): { faixas: FaixasDaFolha; lugar: LugarDaPeca } {
+  const lista = [...faixas[faixa]];
+  const lugar = Math.max(0, Math.min(indice, lista.length));
+  lista.splice(lugar, 0, peca);
+  return { faixas: { ...faixas, [faixa]: lista }, lugar: { faixa, indice: lugar } };
 }
 
 export function apagarPeca(faixas: FaixasDaFolha, lugar: LugarDaPeca): FaixasDaFolha {
@@ -428,3 +430,45 @@ export class HistoricoDaArrumacao {
   }
 }
 
+
+// ---------------------------------------------------------------------------
+// A logo (parte 3c-2b): uma imagem só por trabalho, usada nas duas folhas
+
+/** As faixas da folha têm uma logo. */
+export const temLogo = (faixas: FaixasDaFolha) => FAIXAS.some((f) => faixas[f].some((p) => p.tipo === "logo"));
+
+/**
+ * A imagem da logo do trabalho: a da primeira logo da capa ou da folha de
+ * rosto. Undefined quando nenhuma das duas tem logo.
+ */
+export function logoDoTrabalho(abertura: Abertura): string | undefined {
+  for (const b of abertura.blocos) {
+    if (!ehFolhaMontada(b) || !b.faixas) continue;
+    for (const f of FAIXAS) {
+      const logo = b.faixas[f].find((p) => p.tipo === "logo");
+      if (logo?.tipo === "logo") return logo.imagem;
+    }
+  }
+  return undefined;
+}
+
+/** As folhas que usam a logo (para o desfazer guardar as duas ao trocar a imagem). */
+export function folhasComLogo(abertura: Abertura): FolhaEmFaixas[] {
+  return abertura.blocos.flatMap((b) => (ehFolhaMontada(b) && ehFolhaEmFaixas(b.tipo) && b.faixas && temLogo(b.faixas) ? [b.tipo] : []));
+}
+
+/**
+ * "Trocar a imagem": a imagem nova vale para toda logo das duas folhas (a
+ * forma de cada uma fica). A imagem antiga deixa de ser usada e sai do arquivo
+ * ao salvar; até fechar o trabalho, o desfazer a traz de volta.
+ */
+export function trocarImagemDaLogo(abertura: Abertura, imagem: string): Abertura {
+  return {
+    ...abertura,
+    blocos: abertura.blocos.map((b) => {
+      if (!ehFolhaMontada(b) || !b.faixas || !temLogo(b.faixas)) return b;
+      const faixas = Object.fromEntries(FAIXAS.map((f) => [f, b.faixas![f].map((p) => (p.tipo === "logo" ? { ...p, imagem } : p))])) as FaixasDaFolha;
+      return { ...b, faixas };
+    }),
+  };
+}

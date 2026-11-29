@@ -24,7 +24,11 @@ describe("trabalho de teste do Apud", () => {
     expect(new Set(trechos.flatMap((t) => ("marcas" in t ? (t.marcas ?? []) : [])))).toEqual(new Set(["negrito", "italico", "sobrescrito"]));
     expect(trechos.some((t) => "nota" in t)).toBe(true);
     expect(new Set(referencias.map((r) => r.tipo)).size).toBe(10);
-    expect(imagens).toHaveLength(3);
+    // As três ilustrações e a logo da capa (3c-2b), guardada como as figuras.
+    expect(imagens).toHaveLength(4);
+    const capa = abertura.blocos[0];
+    const logo = capa.tipo === "capa" && "faixas" in capa ? capa.faixas?.topo[0] : undefined;
+    expect(logo?.tipo === "logo" && imagens.some((i) => i.id === logo.imagem && i.nome === "logo-universidade.png")).toBe(true);
     expect(abertura.blocos.map((b) => b.tipo)).toEqual(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "agradecimentos", "epigrafe", "resumo", "resumo", "resumo", "sumario"]);
     expect(abertura.blocos.flatMap((b) => (b.tipo === "resumo" ? [b.idioma] : []))).toEqual(["pt-BR", "en", "es"]);
   });
