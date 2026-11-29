@@ -2837,9 +2837,12 @@ button.ab-pagina-nova:focus {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  flex: 0 1 auto;
+  /* Cresce primeiro (antes do espaço vazio da barra) até o tamanho do texto, mas na hora de
+     quebrar a linha da barra conta só 120 px: assim ele encolhe (com "…") e não empurra o
+     "Ver elementos" para a segunda linha (1000 px de largura). */
+  flex: 100 1 120px;
   min-width: 0;
-  max-width: 100%;
+  max-width: max-content;
   height: 32px;
   margin: 0 4px;
   padding: 0 10px 0 12px;
@@ -2968,4 +2971,50 @@ body.arrastando-bloco * {
     width: 36px;
     padding: 0;
   }
+}
+
+/* Prévia: "Atualizar sozinha" e a faixa de prévia desatualizada. */
+.previa-chave {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.previa-tg {
+  position: relative;
+  flex: none;
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--borda-forte);
+}
+.previa-tg::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--papel);
+}
+.previa-chave.on .previa-tg {
+  background: var(--destaque);
+}
+.previa-chave.on .previa-tg::after {
+  left: 18px;
+  background: var(--botao-texto);
+}
+.previa-atualizar:disabled {
+  opacity: 0.55;
+  cursor: default;
 }

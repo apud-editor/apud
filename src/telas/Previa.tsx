@@ -8,6 +8,7 @@ import { textoNoModelo } from "../modelos/embutidos";
 import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { avisoDeFonte } from "./fonte";
 import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
+import { aoMudarOTexto, gravarPreviaAutomatica, lerPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
 
 interface Props {
   lerTexto: React.MutableRefObject<(() => Documento) | null>;
@@ -32,6 +33,16 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   const [erro, setErro] = useState("");
   const [selo, setSelo] = useState("");
   const [avisoDaFonte, setAvisoDaFonte] = useState<string | null>(null);
+  /** "Atualizar sozinha": escolha do programa (como o tema), guardada neste computador. */
+  const [automatica, setAutomatica] = useState(() => lerPreviaAutomatica());
+  const automaticaRef = useRef(automatica);
+  automaticaRef.current = automatica;
+  /** O texto mudou depois da última montagem (só importa com a atualização sozinha desligada). */
+  const [desatualizada, setDesatualizada] = useState(false);
+  /** Há uma montagem em andamento (a de agora ou a que "Atualizar" pediu). */
+  const [atualizando, setAtualizando] = useState(false);
+  /** O relógio da pausa antes de montar (700 ms depois da última mudança). */
+  const relogio = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ocupado = useRef(false);
   const deNovo = useRef(false);
   /** A montagem do efeito que está valendo agora (a que pode ser chamada "de novo"). */
@@ -103,7 +114,6 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
 
   useEffect(() => {
     let ativo = true;
-    let relogio: ReturnType<typeof setTimeout> | undefined;
 
     const montar = async () => {
       // Uma montagem por vez; se o texto mudar no meio, monta de novo no fim.
@@ -118,6 +128,9 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       if (!ler) return;
       ocupado.current = true;
       setSituacao((s) => (s === "pronta" ? s : "montando"));
+      // O texto é lido logo abaixo: o que mudar daqui em diante deixa a prévia desatualizada de novo.
+      setDesatualizada(false);
+      setAtualizando(true);
       try {
         const { modelo, csl } = lerNorma.current();
         setSelo(modelo.identificacao.nome);
@@ -135,6 +148,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         setSituacao("erro");
       } finally {
         ocupado.current = false;
+        setAtualizando(false);
         if (deNovo.current) {
           deNovo.current = false;
           void montarAtual.current?.();
@@ -144,30 +158,85 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     montarAtual.current = montar;
 
     const aoMudar = () => {
-      clearTimeout(relogio);
-      relogio = setTimeout(montar, 700);
+      clearTimeout(relogio.current);
+      relogio.current = undefined;
+      if (aoMudarOTexto(automaticaRef.current) === "montar-depois-de-uma-pausa") relogio.current = setTimeout(() => {
+          relogio.current = undefined;
+          void montar();
+        }, 700);
+      else setDesatualizada(true);
     };
     mudancas.addEventListener("mudou", aoMudar);
     void montar();
     return () => {
       ativo = false;
       if (montarAtual.current === montar) montarAtual.current = null;
-      clearTimeout(relogio);
+      clearTimeout(relogio.current);
       mudancas.removeEventListener("mudou", aoMudar);
     };
   }, [lerTexto, lerNorma, mudancas]);
+
+  /** "Atualizar": refaz a prévia agora, sem esperar a pausa. */
+  const atualizar = () => {
+    clearTimeout(relogio.current);
+    relogio.current = undefined;
+    void montarAtual.current?.();
+  };
+
+  const escolherAutomatica = (valor: boolean) => {
+    setAutomatica(valor);
+    automaticaRef.current = valor;
+    gravarPreviaAutomatica(valor);
+    if (valor) {
+      // Ligou: se o texto mudou enquanto estava desligada, refaz já.
+      if (desatualizada || relogio.current !== undefined) atualizar();
+    } else if (relogio.current !== undefined) {
+      // Desligou no meio da espera: a montagem marcada não vem mais; a prévia fica desatualizada.
+      clearTimeout(relogio.current);
+      relogio.current = undefined;
+      setDesatualizada(true);
+    }
+  };
+
+  const topo = topoDaPrevia({ automatica, desatualizada, montando: atualizando });
 
   return (
     <aside ref={lateral} className="previa" aria-label="Prévia do PDF">
       <div className="previa-topo">
         <span className="previa-titulo">Prévia do PDF</span>
         {selo && <span className="selo-norma">{selo}</span>}
-        {situacao === "montando" && svg && <span className="dica">atualizando…</span>}
+        {atualizando && svg && <span className="dica">atualizando…</span>}
         <span style={{ flex: 1 }} />
+        <button
+          type="button"
+          className={`btn previa-atualizar ${topo.botaoEmDestaque ? "primario" : ""}`}
+          style={{ minHeight: 32 }}
+          disabled={topo.botaoDesligado}
+          onClick={atualizar}
+          title="Refaz a prévia agora, com o texto como está"
+        >
+          Atualizar
+        </button>
         <button type="button" className="btn" style={{ minHeight: 32 }} onClick={aoFechar}>
           Fechar
         </button>
       </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={automatica}
+        className={`previa-chave ${automatica ? "on" : ""}`}
+        onClick={() => escolherAutomatica(!automatica)}
+        title="Ligada, a prévia se refaz sozinha quando você para de digitar. Desligada, só muda quando você aperta Atualizar."
+      >
+        <span>Atualizar sozinha</span>
+        <span className="previa-tg" aria-hidden="true" />
+      </button>
+      {topo.faixa && (
+        <p className="previa-aviso" role="status">
+          Prévia desatualizada: o texto mudou depois desta montagem. Aperte <strong>Atualizar</strong> para ver o PDF como está agora.
+        </p>
+      )}
       {avisoDaFonte && <p className="previa-aviso">{avisoDaFonte}</p>}
       {situacao === "erro" && (
         <p className="previa-aviso erro" role="alert">
