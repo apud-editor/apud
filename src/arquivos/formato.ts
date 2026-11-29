@@ -59,8 +59,10 @@
 //     "meio": [ { "tipo": "dado", "campo": "titulo", "excecoes": { "tamanho": "14 pt" } } ],
 //     "pe": [ { "tipo": "texto", "texto": "Volume 1" } ] } }
 // "texto" num dado é o "escrito diferente só aqui" (o dado do trabalho não
-// muda). Sem "faixas", valem as do modelo. Um arquivo da versão 8 abre como
-// está.
+// muda). Sem "faixas", valem as do modelo. Num arquivo das versões 5 a 8, a
+// cópia do modelo ainda tem os "campos" e o "destaque do título" da capa e da
+// folha de rosto: ela é convertida ao abrir (modelos/arquivo.ts,
+// copiaDaVersao8), com o mesmo PDF de antes, e gravada na versão 9.
 //
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
@@ -100,7 +102,7 @@ import {
   type Trecho,
   type TrechoDeTexto,
 } from "../documento/modelo";
-import { modeloDoArquivo, modeloParaArquivo } from "../modelos/arquivo";
+import { ajustesDaVersao8, copiaDaVersao8, modeloDoArquivo, modeloParaArquivo } from "../modelos/arquivo";
 import { conferirExcecoes } from "../modelos/excecoes";
 import { ELEMENTO_DA_ABERTURA } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
@@ -164,10 +166,13 @@ export function lerArquivo(texto: string): Leitura {
     return { ok: false, erro: "este trabalho foi feito na versão de testes do Apud e não abre nesta versão" };
   }
   if (typeof dados.nome !== "string") return { ok: false, erro: "falta o nome do trabalho" };
-  const modelo = dados.modelo === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(dados.modelo);
+  // Até a versão 8, a cópia do modelo tinha a capa e a folha de rosto antes das peças (etapa 3c): é convertida ao abrir.
+  const antigo = dados.versao < 9;
+  const modelo = dados.modelo === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo);
   if (typeof modelo === "string") return { ok: false, erro: modelo };
-  const ajustes = conferirAjustes(dados.ajustes);
-  if (!ajustes) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
+  const lidos = conferirAjustes(dados.ajustes);
+  if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
+  const ajustes = antigo ? Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, ajustesDaVersao8(regras)])) : lidos;
   const documento = conferirDocumento(dados.documento);
   if (typeof documento === "string") return { ok: false, erro: documento };
   return {

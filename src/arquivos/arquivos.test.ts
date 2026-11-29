@@ -178,6 +178,51 @@ describe("formato do arquivo .apud", () => {
     expect(estragar((f) => delete f.pe)).toEqual({ ok: false, erro: "o bloco 1 da abertura está estragado: as faixas estão estragadas" });
   });
 
+  it("abre um trabalho de verdade da versão 8 (antes da capa em faixas) e converte a cópia do modelo, com o mesmo PDF", () => {
+    // O trabalho de teste gravado pelo Apud da etapa 3b (versão 8). A cópia do modelo dele
+    // ainda tem os "campos" e o "destaque do título" da capa (achado pelo Francisco em 28/11/2026).
+    const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-8.apud"), "utf8");
+    expect(JSON.parse(texto).modelo.valores["abertura.capa"].campos).toBeDefined();
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const m = r.trabalho.modelo;
+    const v = (el: string, p: string) => m.valores.get(el)?.get(p)?.texto;
+    expect(m.valores.get("abertura.capa")?.has("campos")).toBe(false);
+    expect(m.valores.has("abertura.folhaDeRosto.natureza")).toBe(false);
+    expect([v("abertura.capa", "peças do topo"), v("abertura.capa", "peças do meio"), v("abertura.capa", "peças do pé"), v("abertura.capa", "posição do meio")]).toEqual([
+      "instituição, curso, autor",
+      "título, subtítulo",
+      "cidade, ano",
+      "mais para cima",
+    ]);
+    expect(v("abertura.folhaDeRosto", "peças do meio")).toBe("título, subtítulo, natureza, orientador");
+    // O destaque do título e o espaço simples da natureza (que valia também para o orientador) mudaram de lugar, com a origem de antes.
+    expect(m.valores.get("abertura.pecas.titulo")?.get("destaque")).toMatchObject({ texto: "negrito", origem: "NBR 14724:2024, que não fixa o destaque", de: "ABNT" });
+    expect([v("abertura.pecas.natureza", "entrelinha"), v("abertura.pecas.orientador", "entrelinha")]).toEqual(["simples", "simples"]);
+    expect([v("abertura.pecas.natureza", "posição"), v("abertura.pecas.autor", "afastar")]).toEqual(["do meio para a direita", "sim"]);
+    // Gravado de novo, vai na versão 9 e abre igual.
+    const regravado = escreverArquivo(r.trabalho);
+    expect(JSON.parse(regravado).versao).toBe(9);
+    expect(lerArquivo(regravado)).toEqual(r);
+  });
+
+  it("na cópia antiga, os “campos” da capa dizem quais peças entram nas faixas; as escolhas que mudaram de lugar vão junto", () => {
+    const antigo = JSON.parse(readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-8.apud"), "utf8"));
+    antigo.modelo.valores["abertura.capa"].campos.valor = "autor, título, ano";
+    antigo.modelo.valores["abertura.folhaDeRosto"].campos.valor = "título, natureza";
+    antigo.ajustes = { ABNT: { "Abertura › Capa › destaque do título": "itálico", "Abertura › Folha de rosto › Natureza › tamanho": "10 pt", "Texto › fonte": "Arial" } };
+    const r = lerArquivo(JSON.stringify(antigo));
+    if (!r.ok) throw new Error(r.erro);
+    const v = (el: string, p: string) => r.trabalho.modelo.valores.get(el)?.get(p)?.texto;
+    expect([v("abertura.capa", "peças do topo"), v("abertura.capa", "peças do meio"), v("abertura.capa", "peças do pé")]).toEqual(["autor", "título, subtítulo", "ano"]);
+    expect([v("abertura.folhaDeRosto", "peças do topo"), v("abertura.folhaDeRosto", "peças do meio"), v("abertura.folhaDeRosto", "peças do pé")]).toEqual([
+      "nenhuma",
+      "título, subtítulo, natureza",
+      "nenhuma",
+    ]);
+    expect(r.trabalho.ajustes.ABNT).toEqual({ "Abertura › Peças › Título › destaque": "itálico", "Abertura › Peças › Natureza › tamanho": "10 pt", "Texto › fonte": "Arial" });
+  });
+
   it("abre um arquivo da versão 8 sem mudar nada", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 8;
