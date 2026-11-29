@@ -1,0 +1,273 @@
+// As peças da capa e da folha de rosto na tela (3c-2), sem tela: mover entre as
+// faixas, onde a peça cai ao arrastar, pôr e apagar, "escrever diferente só
+// aqui", o ⚙ da peça e o desfazer da arrumação.
+
+import { describe, expect, it } from "vitest";
+import { carregarPerfil } from "../../scripts/prova-lib";
+import { aberturaVazia, dadosVazios, type Abertura, type FaixasDaFolha, type FolhaMontada, type PecaDaFolha } from "../documento/modelo";
+import { faixasDoModelo } from "../conversor/pecas";
+import { escreverTodos } from "../editor/janelinha";
+import { estilosEmbutidos } from "../modelos/embutidos";
+import { normaDoTrabalho } from "../modelos/norma";
+import { faixasDaFolha } from "./abertura";
+import {
+  alturaDaLinhaNaFolha,
+  apagarPeca,
+  camposQueFaltam,
+  comFaixas,
+  copiaDasFaixas,
+  escreverNaPeca,
+  escreverSoEstaPeca,
+  HistoricoDaArrumacao,
+  lacunaAoMoverPeca,
+  lacunaDaSolturaNaFolha,
+  lacunaNaFaixa,
+  linhasDaPeca,
+  moverPeca,
+  nomeDaPeca,
+  nomeDoCampo,
+  origemDaPeca,
+  pecaFicaNoMesmoLugar,
+  pecaSemExcecoes,
+  porPeca,
+  voltarAoDado,
+  type FaixaMedida,
+} from "./pecas";
+
+const abnt = carregarPerfil("abnt.txt").modelo;
+const d = (campo: string): PecaDaFolha => ({ tipo: "dado", campo: campo as never });
+const nomes = (f: FaixasDaFolha) => ({
+  topo: f.topo.map(nomeDaPeca),
+  meio: f.meio.map(nomeDaPeca),
+  pe: f.pe.map(nomeDaPeca),
+});
+const capaDaAbnt = () => copiaDasFaixas(abnt, "capa", undefined);
+
+describe("mover peças entre as faixas", () => {
+  it("leva uma peça para outra faixa, ou para outro lugar na mesma faixa", () => {
+    const f = capaDaAbnt();
+    expect(nomes(f)).toEqual({ topo: ["Instituição", "Curso", "Autor"], meio: ["Título", "Subtítulo"], pe: ["Cidade", "Ano"] });
+    // O autor do Topo para o começo do Pé.
+    expect(nomes(moverPeca(f, { faixa: "topo", indice: 2 }, { faixa: "pe", antes: 0 })!)).toEqual({
+      topo: ["Instituição", "Curso"],
+      meio: ["Título", "Subtítulo"],
+      pe: ["Autor", "Cidade", "Ano"],
+    });
+    // A instituição para depois do curso (a lacuna 2 fica antes do autor).
+    expect(nomes(moverPeca(f, { faixa: "topo", indice: 0 }, { faixa: "topo", antes: 2 })!).topo).toEqual(["Curso", "Instituição", "Autor"]);
+    // O original não muda.
+    expect(nomes(f).topo).toEqual(["Instituição", "Curso", "Autor"]);
+  });
+
+  it("soltar logo acima ou logo abaixo da própria peça não muda nada", () => {
+    const f = capaDaAbnt();
+    expect(pecaFicaNoMesmoLugar({ faixa: "meio", indice: 1 }, { faixa: "meio", antes: 1 })).toBe(true);
+    expect(pecaFicaNoMesmoLugar({ faixa: "meio", indice: 1 }, { faixa: "meio", antes: 2 })).toBe(true);
+    expect(moverPeca(f, { faixa: "meio", indice: 1 }, { faixa: "meio", antes: 2 })).toBeNull();
+    expect(moverPeca(f, { faixa: "meio", indice: 1 }, { faixa: "pe", antes: 9 })).toBeNull();
+  });
+
+  it("subir e descer passam de uma faixa para a outra; o começo do Topo e o fim do Pé param", () => {
+    const f = capaDaAbnt();
+    expect(lacunaAoMoverPeca(f, { faixa: "meio", indice: 0 }, "cima")).toEqual({ faixa: "topo", antes: 3 });
+    expect(lacunaAoMoverPeca(f, { faixa: "meio", indice: 1 }, "baixo")).toEqual({ faixa: "pe", antes: 0 });
+    expect(lacunaAoMoverPeca(f, { faixa: "meio", indice: 0 }, "baixo")).toEqual({ faixa: "meio", antes: 2 });
+    expect(lacunaAoMoverPeca(f, { faixa: "topo", indice: 0 }, "cima")).toBeNull();
+    expect(lacunaAoMoverPeca(f, { faixa: "pe", indice: 1 }, "baixo")).toBeNull();
+    // Numa faixa vazia, subir do Pé vai para o Meio vazio.
+    const semMeio = { ...f, meio: [] };
+    expect(lacunaAoMoverPeca(semMeio, { faixa: "pe", indice: 0 }, "cima")).toEqual({ faixa: "meio", antes: 0 });
+  });
+
+  it("“Mover para o Topo / Meio / Pé” leva ao fim da outra faixa", () => {
+    const f = capaDaAbnt();
+    expect(lacunaNaFaixa(f, { faixa: "meio", indice: 0 }, "pe")).toEqual({ faixa: "pe", antes: 2 });
+    expect(lacunaNaFaixa(f, { faixa: "meio", indice: 0 }, "meio")).toBeNull();
+  });
+});
+
+describe("arrastar: onde a peça cai", () => {
+  // Topo de 0 a 100 com duas peças; Meio vazio de 120 a 160; Pé de 200 a 260 com uma peça.
+  const medidas: FaixaMedida[] = [
+    { faixa: "topo", topo: 0, base: 100, pecas: [{ topo: 10, base: 40 }, { topo: 50, base: 80 }] },
+    { faixa: "meio", topo: 120, base: 160, pecas: [] },
+    { faixa: "pe", topo: 200, base: 260, pecas: [{ topo: 210, base: 240 }] },
+  ];
+
+  it("a faixa sob o mouse, ou a mais perto; dentro dela, a lacuna pela metade da peça", () => {
+    expect(lacunaDaSolturaNaFolha(medidas, 20)).toEqual({ faixa: "topo", antes: 0 });
+    expect(lacunaDaSolturaNaFolha(medidas, 70)).toEqual({ faixa: "topo", antes: 2 });
+    expect(lacunaDaSolturaNaFolha(medidas, 140)).toEqual({ faixa: "meio", antes: 0 });
+    expect(lacunaDaSolturaNaFolha(medidas, 112)).toEqual({ faixa: "meio", antes: 0 });
+    expect(lacunaDaSolturaNaFolha(medidas, 400)).toEqual({ faixa: "pe", antes: 1 });
+    expect(lacunaDaSolturaNaFolha(medidas, -50)).toEqual({ faixa: "topo", antes: 0 });
+    expect(lacunaDaSolturaNaFolha([], 10)).toBeNull();
+  });
+
+  it("a linha cobalto fica entre as peças, nas pontas, ou no meio da faixa vazia", () => {
+    expect(alturaDaLinhaNaFolha(medidas, { faixa: "topo", antes: 1 })).toBe(45);
+    expect(alturaDaLinhaNaFolha(medidas, { faixa: "topo", antes: 0 })).toBe(7);
+    expect(alturaDaLinhaNaFolha(medidas, { faixa: "topo", antes: 2 })).toBe(83);
+    expect(alturaDaLinhaNaFolha(medidas, { faixa: "meio", antes: 0 })).toBe(140);
+  });
+});
+
+describe("pôr, apagar e escrever nas peças", () => {
+  it("“+ Peça” oferece os dados que faltam na folha, na ordem da lista", () => {
+    expect(camposQueFaltam(capaDaAbnt())).toEqual(["natureza", "orientador", "disciplina"]);
+    expect(camposQueFaltam({ topo: [], meio: [], pe: [] })).toHaveLength(10);
+    expect(nomeDoCampo("autores")).toBe("Autor");
+  });
+
+  it("a peça nova vai para o fim da faixa; apagar tira só ela", () => {
+    const { faixas, lugar } = porPeca(capaDaAbnt(), "meio", { tipo: "texto", texto: "Volume 1" });
+    expect(lugar).toEqual({ faixa: "meio", indice: 2 });
+    expect(nomes(faixas).meio).toEqual(["Título", "Subtítulo", "Texto a mais"]);
+    expect(nomes(apagarPeca(faixas, { faixa: "meio", indice: 0 })).meio).toEqual(["Subtítulo", "Texto a mais"]);
+  });
+
+  it("escrever: o texto a mais em branco sai; o dado em branco volta ao dado do trabalho", () => {
+    expect(escreverNaPeca({ tipo: "texto", texto: "x" }, "  Programa de\n  Pós-Graduação  \n\n")).toEqual({ tipo: "texto", texto: "Programa de\nPós-Graduação" });
+    expect(escreverNaPeca({ tipo: "texto", texto: "x" }, "   ")).toBeNull();
+    expect(escreverNaPeca(d("instituicao"), "UNIVERSIDADE  X")).toEqual({ tipo: "dado", campo: "instituicao", texto: "UNIVERSIDADE X" });
+    expect(escreverNaPeca({ tipo: "dado", campo: "instituicao", texto: "U", excecoes: { tamanho: "14 pt" } }, "")).toEqual({
+      tipo: "dado",
+      campo: "instituicao",
+      excecoes: { tamanho: "14 pt" },
+    });
+    expect(voltarAoDado({ tipo: "dado", campo: "ano", texto: "MMXXVI" })).toEqual(d("ano"));
+  });
+
+  it("a folha guarda as faixas; igual à do modelo, o campo sai", () => {
+    const capa: FolhaMontada = { tipo: "capa" };
+    const mudadas = moverPeca(capaDaAbnt(), { faixa: "topo", indice: 2 }, { faixa: "pe", antes: 0 })!;
+    const arrumada = comFaixas(capa, mudadas, abnt);
+    expect(arrumada.faixas).toEqual(mudadas);
+    const devolvida = moverPeca(mudadas, { faixa: "pe", indice: 0 }, { faixa: "topo", antes: 2 })!;
+    expect(comFaixas(arrumada, devolvida, abnt)).toEqual({ tipo: "capa" });
+    expect(comFaixas(arrumada, undefined, abnt)).toEqual({ tipo: "capa" });
+  });
+});
+
+describe("as peças na tela", () => {
+  it("mostra o texto a mais, a logo e o dado escrito só aqui, com o lugar de cada um; as três faixas aparecem", () => {
+    const faixas: FaixasDaFolha = {
+      topo: [{ tipo: "logo", imagem: "abc" }, { tipo: "dado", campo: "instituicao", texto: "UNIVERSIDADE\nCentro", excecoes: { tamanho: "14 pt" } }],
+      meio: [],
+      pe: [{ tipo: "texto", texto: "Volume 1" }],
+    };
+    const f = faixasDaFolha("capa", { ...dadosVazios(), titulo: "T", instituicao: "Univ" }, abnt, false, faixas);
+    expect(f.map((x) => [x.nome, x.pecas.length])).toEqual([
+      ["Topo", 2],
+      ["Meio", 0],
+      ["Pé", 1],
+    ]);
+    expect(f[0].pecas[0]).toMatchObject({ tipo: "logo", imagem: "abc", lugar: { faixa: "topo", indice: 0 } });
+    expect(f[0].pecas[1]).toMatchObject({ tipo: "dado", campo: "instituicao", soAqui: true, valor: "UNIVERSIDADE; Centro", editavel: "UNIVERSIDADE\nCentro", excecoes: ["tamanho"] });
+    expect(f[2].pecas[0]).toMatchObject({ tipo: "texto", rotulo: "Texto a mais", valor: "Volume 1", lugar: { faixa: "pe", indice: 0 } });
+  });
+});
+
+describe("o ⚙ da peça", () => {
+  const titulo = d("titulo");
+
+  it("mostra a forma que vale: o título em negrito, centralizado, sem espaço antes", () => {
+    const linhas = linhasDaPeca(abnt, titulo, "este");
+    const ativo = (rotulo: string) => linhas.find((l) => l.rotulo === rotulo)!.opcoes.filter((o) => o.ativa).map((o) => o.rotulo);
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho da letra", "Espaço antes", "Afastar da peça de cima"]);
+    expect(ativo("Posição na página")).toEqual(["Centro"]);
+    expect(ativo("Negrito")).toEqual(["Negrito"]);
+    expect(ativo("Itálico")).toEqual([]);
+    expect(ativo("Tamanho da letra")).toEqual(["12"]);
+    expect(ativo("Espaço antes")).toEqual(["Nenhum"]);
+    expect(linhasDaPeca(abnt, d("autores"), "este").find((l) => l.rotulo === "Afastar da peça de cima")!.opcoes[0].ativa).toBe(true);
+  });
+
+  it("a logo tem a largura, e não o destaque nem o tamanho da letra; posição sem “do meio para a direita”", () => {
+    const linhas = linhasDaPeca(abnt, { tipo: "logo", imagem: "x" }, "este");
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Largura da logo", "Espaço antes", "Afastar da peça de cima"]);
+    expect(linhas[0].opcoes.map((o) => o.rotulo)).toEqual(["Esquerda", "Centro", "Direita"]);
+    expect(linhas[1].opcoes.find((o) => o.ativa)?.rotulo).toBe("3 cm");
+  });
+
+  it("“só esta” escreve a exceção na peça; o igual ao modelo não vira exceção; o aviso de norma vem junto", () => {
+    const r = escreverSoEstaPeca(abnt, titulo, [["tamanho", "14 pt"]]);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.peca).toEqual({ ...titulo, excecoes: { tamanho: "14 pt" } });
+    expect(r.avisos[0]).toContain("A ABNT pede “12 pt”");
+    const italico = linhasDaPeca(abnt, r.peca, "este").find((l) => l.rotulo === "Itálico")!.opcoes[0].escrita;
+    const r2 = escreverSoEstaPeca(abnt, r.peca, italico);
+    if (!r2.ok) throw new Error(r2.erro);
+    expect(r2.peca.excecoes).toEqual({ tamanho: "14 pt", destaque: "negrito, itálico" });
+    expect(linhasDaPeca(abnt, r2.peca, "este").filter((l) => l.deExcecao).map((l) => l.rotulo)).toEqual(["Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho da letra"]);
+    const igual = escreverSoEstaPeca(abnt, r2.peca, [["tamanho", "12 pt"]]);
+    expect(igual.ok && igual.peca.excecoes).toEqual({ destaque: "negrito, itálico" });
+    expect(pecaSemExcecoes({ ...r2.peca, tipo: "dado", campo: "titulo", texto: "Só aqui" } as PecaDaFolha)).toEqual({ tipo: "dado", campo: "titulo", texto: "Só aqui" });
+    expect(origemDaPeca(abnt, r2.peca, "este", "ABNT")).toBe("Só nesta peça: destaque, tamanho. O resto vem do modelo.");
+  });
+
+  it("em “todos os iguais”, a peça mostra o valor do elemento (sem a exceção dela), e a escolha vale para as duas folhas", () => {
+    const comExcecao: PecaDaFolha = { ...titulo, excecoes: { posição: "à esquerda" } };
+    const pos = (aplicarA: "todos" | "este", m = abnt) => linhasDaPeca(m, comExcecao, aplicarA)[0].opcoes.find((o) => o.ativa)?.rotulo;
+    expect([pos("este"), pos("todos")]).toEqual(["Esquerda", "Centro"]);
+    const r = escreverTodos(abnt, {}, "abertura.pecas.titulo", [["posição", "à direita"]]);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.ajustes).toEqual({ "Abertura › Peças › Título › posição": "à direita" });
+  });
+
+  it("o texto a mais aceita “só esta” de destaque e tamanho, mas não a largura da logo", () => {
+    expect(escreverSoEstaPeca(abnt, { tipo: "texto", texto: "x" }, [["destaque", "itálico"]]).ok).toBe(true);
+    expect(escreverSoEstaPeca(abnt, { tipo: "texto", texto: "x" }, [["largura", "4 cm"]]).ok).toBe(false);
+  });
+});
+
+describe("desfazer a arrumação", () => {
+  const comCapa = (faixas?: FaixasDaFolha): Abertura => ({
+    ...aberturaVazia(),
+    blocos: [{ tipo: "capa", ...(faixas ? { faixas } : {}) }, { tipo: "dedicatoria", paragrafos: [[{ texto: "A minha mãe" }]] }],
+  });
+
+  it("desfaz e refaz só as faixas, sem mexer no texto dos outros blocos", () => {
+    const h = new HistoricoDaArrumacao();
+    const antes = comCapa();
+    const mudadas = moverPeca(faixasDoModelo(abnt, "capa"), { faixa: "topo", indice: 2 }, { faixa: "pe", antes: 0 })!;
+    h.guardar(antes, ["capa"]);
+    // Depois de arrumar, a pessoa escreveu na dedicatória.
+    const depois: Abertura = { ...comCapa(mudadas), blocos: [{ tipo: "capa", faixas: mudadas }, { tipo: "dedicatoria", paragrafos: [[{ texto: "Ao meu pai" }]] }] };
+    expect(h.podeDesfazer).toBe(true);
+    const desfeita = h.desfazer(depois)!;
+    expect(desfeita.blocos[0]).toEqual({ tipo: "capa" });
+    expect(desfeita.blocos[1]).toEqual(depois.blocos[1]);
+    expect(h.desfazer(desfeita)).toBeNull();
+    const refeita = h.refazer(desfeita)!;
+    expect(refeita.blocos[0]).toEqual({ tipo: "capa", faixas: mudadas });
+    // Uma mudança nova apaga o que dava para refazer.
+    h.desfazer(refeita);
+    h.guardar(desfeita, ["capa"]);
+    expect(h.podeRefazer).toBe(false);
+  });
+
+  it("uma folha que saiu da abertura fica de fora; o limite guarda só as últimas mudanças", () => {
+    const h = new HistoricoDaArrumacao(2);
+    h.guardar(comCapa(), ["capa", "folhaDeRosto"]);
+    h.guardar(comCapa(), ["capa"]);
+    h.guardar(comCapa(), ["capa"]);
+    let a: Abertura | null = comCapa({ topo: [], meio: [], pe: [] });
+    let vezes = 0;
+    while ((a = h.desfazer(a!))) vezes++;
+    expect(vezes).toBe(2);
+    expect(new HistoricoDaArrumacao().desfazer(comCapa())).toBeNull();
+    const semFolhas = new HistoricoDaArrumacao();
+    semFolhas.guardar(aberturaVazia(), ["capa"]);
+    expect(semFolhas.podeDesfazer).toBe(false);
+  });
+});
+
+// "Todos os iguais" numa peça muda a forma no modelo do trabalho (as escolhas), nas duas folhas.
+it("a escolha do trabalho chega à peça pela mesma herança do PDF", () => {
+  const r = escreverTodos(abnt, {}, "abertura.pecas.titulo", [["tamanho", "16 pt"]]);
+  if (!r.ok) throw new Error(r.erro);
+  const doTrabalho = normaDoTrabalho(abnt, estilosEmbutidos(), r.ajustes).modelo;
+  expect(linhasDaPeca(doTrabalho, d("titulo"), "todos").find((l) => l.rotulo === "Tamanho da letra")!.opcoes.find((o) => o.ativa)?.rotulo).toBe("16");
+  expect(origemDaPeca(doTrabalho, d("titulo"), "todos", "ABNT")).toContain("Título");
+});
