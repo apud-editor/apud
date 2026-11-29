@@ -25,6 +25,7 @@ import {
   ehNota,
   ESPECIES_DE_ILUSTRACAO,
   ORDEM_DAS_MARCAS,
+  type AlinhamentoDaCelula,
   type Bloco,
   type Citacao,
   type Excecoes,
@@ -36,6 +37,7 @@ import {
   type Trecho,
 } from "./modelo";
 import { ELEMENTO_DA_NOTA, excecoesQueValem } from "../modelos/excecoes";
+import { gradeDoEditor, gradeParaOEditor, type GradeDaTabela, type LinhaDoEditor } from "./tabela";
 
 /** Nome do nó das citações no editor (extensão em editor/extensoes.ts). */
 export const NO_DA_CITACAO = "citacao";
@@ -100,8 +102,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     }
     case NO_DA_TABELA: {
       const grade = no.content?.find((f) => f.type === "table");
-      const { linhas, cabecalho } = gradeDe(grade);
-      return [{ tipo: "tabela", linhas, cabecalho, ...identificacaoDe(no), ...excecoesDe(no) }];
+      return [{ tipo: "tabela", ...gradeDe(grade), ...identificacaoDe(no), ...excecoesDe(no) }];
     }
     case "bulletList":
     case "orderedList":
@@ -173,32 +174,28 @@ function identificacaoDe(no: JSONContent): Identificacao {
 }
 
 /**
- * As células da grade do editor. Uma linha é cabeçalho quando todas as
- * células dela são de cabeçalho; contam só as primeiras linhas. A grade sai
- * sempre retangular: células juntadas (que a versão 1 não faz) guardam o
- * texto e ganham células vazias ao lado, para nada se perder nem desalinhar.
+ * As células da grade do editor, com as junções (colspan e rowspan), o
+ * alinhamento de cada célula e o fio de cada linha (etapa 3f). A grade sai
+ * sempre retangular e conferida (documento/tabela.ts, gradeDoEditor).
  */
-function gradeDe(grade: JSONContent | undefined): { linhas: Trecho[][][]; cabecalho: number } {
-  const linhas: Trecho[][][] = [];
-  let cabecalho = 0;
-  let noCabecalho = true;
-  for (const linha of grade?.content ?? []) {
-    const celulas = (linha.content ?? []).filter((c) => c.type === "tableCell" || c.type === "tableHeader");
-    if (!celulas.length) continue;
-    const saida: Trecho[][] = [];
-    for (const c of celulas) {
-      saida.push(textoDaCelula(c));
-      const juntas = Math.max(1, Math.floor(Number(c.attrs?.colspan) || 1));
-      for (let i = 1; i < juntas; i++) saida.push([]);
-    }
-    linhas.push(saida);
-    if (noCabecalho && celulas.every((c) => c.type === "tableHeader")) cabecalho++;
-    else noCabecalho = false;
-  }
-  if (!linhas.length) return { linhas: [[[]]], cabecalho: 0 };
-  const largura = Math.max(...linhas.map((l) => l.length));
-  for (const l of linhas) while (l.length < largura) l.push([]);
-  return { linhas, cabecalho };
+export function gradeDe(grade: JSONContent | undefined): GradeDaTabela {
+  return gradeDoEditor(linhasDoJson(grade));
+}
+
+/** As linhas da grade do editor (o JSON do ProseMirror), como documento/tabela.ts as lê. */
+export function linhasDoJson(grade: JSONContent | undefined): LinhaDoEditor[] {
+  return (grade?.content ?? []).map((linha) => ({
+      fio: !!linha.attrs?.fio,
+      celulas: (linha.content ?? [])
+        .filter((c) => c.type === "tableCell" || c.type === "tableHeader")
+        .map((c) => ({
+          trechos: textoDaCelula(c),
+          colunas: Number(c.attrs?.colspan) || 1,
+          linhas: Number(c.attrs?.rowspan) || 1,
+          cabecalho: c.type === "tableHeader",
+          ...(typeof c.attrs?.alinhamento === "string" ? { alinhamento: c.attrs.alinhamento as AlinhamentoDaCelula } : {}),
+        })),
+  }));
 }
 
 /** Uma célula com mais de um parágrafo vira um texto só, com espaço entre eles. */
@@ -300,19 +297,28 @@ function noDoBloco(b: Bloco): JSONContent {
       };
     case "tabela": {
       const [titulo, ...resto] = partesDaIdentificacao(b);
-      const grade: JSONContent = {
-        type: "table",
-        content: b.linhas.map((linha, i) => ({
-          type: "tableRow",
-          content: linha.map((celula) => ({
-            type: i < b.cabecalho ? "tableHeader" : "tableCell",
-            content: [comTexto({ type: "paragraph" }, celula)],
-          })),
-        })),
-      };
+      const grade = gradeParaJson(b);
       return { type: NO_DA_TABELA, attrs: { fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) }, content: [titulo, grade, ...resto] };
     }
   }
+}
+
+/** A grade da tabela no formato do editor (só as células que aparecem, com colspan, rowspan e o alinhamento; o fio na linha). */
+export function gradeParaJson(b: GradeDaTabela): JSONContent {
+  return {
+    type: "table",
+    content: gradeParaOEditor(b).map((linha) => ({
+      type: "tableRow",
+      ...(linha.fio ? { attrs: { fio: true } } : {}),
+      content: linha.celulas.map((celula) => ({
+        type: celula.cabecalho ? "tableHeader" : "tableCell",
+        ...(celula.colunas > 1 || celula.linhas > 1 || celula.alinhamento
+          ? { attrs: { ...(celula.colunas > 1 ? { colspan: celula.colunas } : {}), ...(celula.linhas > 1 ? { rowspan: celula.linhas } : {}), ...(celula.alinhamento ? { alinhamento: celula.alinhamento } : {}) } }
+          : {}),
+        content: [comTexto({ type: "paragraph" }, celula.trechos)],
+      })),
+    })),
+  };
 }
 
 /** Título, fonte e nota (sempre as três, mesmo vazias, para o editor ter onde escrever). */

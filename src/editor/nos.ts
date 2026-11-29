@@ -258,8 +258,45 @@ const TabelaDoApud = Node.create({
  * por célula). A grade não entra solta no texto: só dentro do bloco Tabela.
  */
 const Grade = Table.extend({ group: "" }).configure({ resizable: false });
-const Celula = TableCell.extend({ content: "paragraph" });
-const CelulaDeCabecalho = TableHeader.extend({ content: "paragraph" });
+
+/**
+ * O alinhamento escolhido na célula (etapa 3f), além das junções (colspan e
+ * rowspan, do próprio TipTap). O editor não mostra o alinhamento (decisão 12:
+ * ele só aparece na Prévia e no PDF); fica no HTML como data-alinhamento.
+ */
+const alinhamentoDaCelula = {
+  alinhamento: {
+    default: null,
+    parseHTML: (el: HTMLElement) => el.getAttribute("data-alinhamento"),
+    renderHTML: (a: Record<string, unknown>) => (a.alinhamento ? { "data-alinhamento": a.alinhamento } : {}),
+  },
+};
+const Celula = TableCell.extend({
+  content: "paragraph",
+  addAttributes() {
+    return { ...this.parent?.(), ...alinhamentoDaCelula };
+  },
+});
+const CelulaDeCabecalho = TableHeader.extend({
+  content: "paragraph",
+  addAttributes() {
+    return { ...this.parent?.(), ...alinhamentoDaCelula };
+  },
+});
+
+/** A linha da tabela, com o "fio embaixo" (etapa 3f), que o editor mostra como uma linha mais escura. */
+const LinhaDaGrade = TableRow.extend({
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      fio: {
+        default: false,
+        parseHTML: (el: HTMLElement) => el.hasAttribute("data-fio"),
+        renderHTML: (a: Record<string, unknown>) => (a.fio ? { "data-fio": "" } : {}),
+      },
+    };
+  },
+});
 
 export const nosDaFase3 = (controles: ControlesDosNos = controlesVazios()) => [
   CitacaoLonga,
@@ -270,7 +307,7 @@ export const nosDaFase3 = (controles: ControlesDosNos = controlesVazios()) => [
   figura(controles),
   TabelaDoApud,
   Grade,
-  TableRow,
+  LinhaDaGrade,
   Celula,
   CelulaDeCabecalho,
 ];

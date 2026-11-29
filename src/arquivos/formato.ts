@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 10; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 11; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -6,14 +6,14 @@
 //
 //   {
 //     "formato": "apud",
-//     "versao": 10,
+//     "versao": 11,
 //     "nome": "Relato de experiência de estágio",
 //     "modelo": { "nome": "ABNT", "versao": "2025", "revisao": 10, "cadeia": [...],
 //                 "valores": { ... }, "atalhos": { ... } },
 //     "ajustes": { "ABNT": { "referências, prenomes": "abreviados" } },
 //     "criadoEm": "2026-11-20T18:40:00.000Z",
 //     "modificadoEm": "2026-11-20T19:02:11.000Z",
-//     "documento": { "versao": 10, "dados": { ... }, "abertura": { ... },
+//     "documento": { "versao": 11, "dados": { ... }, "abertura": { ... },
 //                    "blocos": [ ... ], "referencias": [ ... ], "imagens": [ ... ] }
 //   }
 //
@@ -72,6 +72,17 @@
 // de apagar essas exceções ao salvar. Um arquivo da versão 9 abre como está
 // (as chaves do modelo não mudaram: a cópia do modelo dele continua valendo).
 //
+// Versão 11 (etapa 3f): a tabela pode juntar células, alinhar uma célula e pôr
+// um fio embaixo de uma linha, como no Word:
+//   { "tipo": "tabela", "linhas": [...], "cabecalho": 2,
+//     "juncoes": [ { "linha": 0, "coluna": 0, "linhas": 2, "colunas": 1 } ],
+//     "alinhamentos": [ { "linha": 2, "coluna": 1, "alinhamento": "à direita" } ],
+//     "fios": [ 5 ] }
+// A grade continua retangular: as células cobertas por uma junção ficam vazias.
+// A versão subiu para que um Apud que só conhece a 10 recuse o arquivo em vez
+// de desfazer as junções ao salvar. Um arquivo da versão 10 (ou anterior) abre
+// como está: as chaves do modelo não mudaram.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -110,13 +121,14 @@ import {
   type Trecho,
   type TrechoDeTexto,
 } from "../documento/modelo";
+import { lerGradeDoArquivo } from "../documento/tabela";
 import { ajustesDaVersao8, copiaDaVersao8, modeloDoArquivo, modeloParaArquivo } from "../modelos/arquivo";
 import { conferirExcecoes, ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import { ELEMENTO_DA_ABERTURA } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 10;
+export const VERSAO_DO_ARQUIVO = 11;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -332,8 +344,11 @@ function conferirBloco(b: unknown): Bloco | string | null {
       if (typeof cab !== "number" || !Number.isInteger(cab) || cab < 0 || cab > linhas.length) return null;
       const id = conferirIdentificacao(b);
       if (!id) return null;
+      // Células juntadas, alinhamentos e fios das linhas (versão 11, etapa 3f).
+      const grade = lerGradeDoArquivo(b, linhas, cab);
+      if (typeof grade === "string") return grade;
       const ex = excecoesDoBloco(b, "ilustracoes.tabela");
-      return typeof ex === "string" ? ex : { tipo: "tabela", linhas, cabecalho: cab, ...id, ...ex };
+      return typeof ex === "string" ? ex : { tipo: "tabela", linhas, cabecalho: cab, ...grade, ...id, ...ex };
     }
     default:
       return null;

@@ -84,7 +84,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa arquivo de uma versão mais nova do Apud", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.versao = 11;
+    novo.versao = 12;
     const r = lerArquivo(JSON.stringify(novo));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.erro).toContain("versão mais nova");
@@ -92,7 +92,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa texto numa versão do modelo que este Apud não conhece", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.documento.versao = 11;
+    novo.documento.versao = 12;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
     novo.documento.versao = 4;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
@@ -222,9 +222,9 @@ describe("formato do arquivo .apud", () => {
     expect(m.valores.get("abertura.pecas.titulo")?.get("destaque")).toMatchObject({ texto: "negrito", origem: "NBR 14724:2024, que não fixa o destaque", de: "ABNT" });
     expect([v("abertura.pecas.natureza", "entrelinha"), v("abertura.pecas.orientador", "entrelinha")]).toEqual(["simples", "simples"]);
     expect([v("abertura.pecas.natureza", "posição"), v("abertura.pecas.autor", "afastar")]).toEqual(["do meio para a direita", "sim"]);
-    // Gravado de novo, vai na versão 10 e abre igual.
+    // Gravado de novo, vai na versão 11 e abre igual.
     const regravado = escreverArquivo(r.trabalho);
-    expect(JSON.parse(regravado).versao).toBe(10);
+    expect(JSON.parse(regravado).versao).toBe(11);
     expect(lerArquivo(regravado)).toEqual(r);
   });
 
@@ -245,7 +245,7 @@ describe("formato do arquivo .apud", () => {
     expect(r.trabalho.ajustes.ABNT).toEqual({ "Abertura › Peças › Título › destaque": "itálico", "Abertura › Peças › Natureza › tamanho": "10 pt", "Texto › fonte": "Arial" });
   });
 
-  it("abre um trabalho de verdade da versão 9, com a capa e a folha de rosto arrumadas, e grava igual (só a versão muda, para a 10)", () => {
+  it("abre um trabalho de verdade da versão 9, com a capa e a folha de rosto arrumadas, e grava igual (só a versão muda, para a 11)", () => {
     // Gravado pelo Apud da 3c-1 (main do PR #41), antes da tela das peças (3c-2): logo, textos a
     // mais, uma peça escrita diferente só aqui e as formas "só esta peça".
     const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-9.apud"), "utf8");
@@ -254,11 +254,63 @@ describe("formato do arquivo .apud", () => {
     const capa = r.trabalho.documento.abertura.blocos.find((b) => b.tipo === "capa");
     expect(capa && "faixas" in capa && capa.faixas?.meio.map((p) => p.tipo)).toEqual(["dado", "dado", "texto"]);
     expect(capa && "faixas" in capa && capa.faixas?.topo[0]).toMatchObject({ tipo: "logo", excecoes: { largura: "2 cm" } });
-    // Etapa 3d: a versão 10 não muda nada no que já existia (nem a cópia do modelo).
+    // Etapa 3d: as versões 10 e 11 não mudam nada no que já existia (nem a cópia do modelo).
     const original = JSON.parse(texto);
-    original.versao = 10;
-    original.documento.versao = 10;
+    original.versao = 11;
+    original.documento.versao = 11;
     expect(JSON.parse(escreverArquivo(r.trabalho))).toEqual(original);
+  });
+
+  it("abre um trabalho de verdade da versão 10 (com \"só este\" na tabela) e grava igual (só a versão muda, para a 11)", () => {
+    // Gravado pelo Apud da 3e (main de 29/11/2026), antes da 3f.
+    const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-10.apud"), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const tabelas = r.trabalho.documento.blocos.filter((b) => b.tipo === "tabela");
+    expect(tabelas).toHaveLength(2);
+    expect(tabelas[0]).toMatchObject({ excecoes: { tamanho: "10 pt", fios: "todos os fios" } });
+    expect(tabelas.some((t) => "juncoes" in t || "alinhamentos" in t || "fios" in t)).toBe(false);
+    const original = JSON.parse(texto);
+    original.versao = 11;
+    original.documento.versao = 11;
+    expect(JSON.parse(escreverArquivo(r.trabalho))).toEqual(original);
+  });
+
+  it("guarda as células juntadas, os alinhamentos e os fios da tabela (versão 11) e recusa uma grade estragada", () => {
+    const tabela = {
+      tipo: "tabela" as const,
+      titulo: [{ texto: "Atendimentos" }],
+      fonte: [],
+      linhas: [
+        [[{ texto: "Região" }], [{ texto: "Ano" }], []],
+        [[], [{ texto: "2025" }], [{ texto: "2026" }]],
+        [[{ texto: "Norte" }], [{ texto: "32" }], [{ texto: "41" }]],
+      ],
+      cabecalho: 2,
+      juncoes: [
+        { linha: 0, coluna: 0, linhas: 2, colunas: 1 },
+        { linha: 0, coluna: 1, linhas: 1, colunas: 2 },
+      ],
+      alinhamentos: [{ linha: 2, coluna: 1, alinhamento: "à direita" as const }],
+      fios: [2],
+    };
+    const comTabela = { ...trabalho, documento: { ...trabalho.documento, blocos: [tabela] } };
+    const texto = escreverArquivo(comTabela);
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.trabalho.documento.blocos).toEqual([tabela]);
+    const estragar = (mudar: (b: Record<string, unknown>) => void) => {
+      const j = JSON.parse(texto);
+      mudar(j.documento.blocos[0]);
+      const lido = lerArquivo(JSON.stringify(j));
+      return lido.ok ? "" : lido.erro;
+    };
+    expect(estragar((b) => (b.cabecalho = 1))).toContain("atravessa a divisa entre o cabeçalho e o corpo");
+    expect(estragar((b) => ((b.linhas as unknown[][][])[1][0] = [{ texto: "x" }]))).toContain("coberta por uma junção tem texto");
+    expect(estragar((b) => (b.fios = [7]))).toContain("fio de linha está fora da tabela");
+    expect(estragar((b) => (b.juncoes = "sim"))).toContain("estão estragados");
+    // Um arquivo estragado não é alterado: o motivo diz qual bloco.
+    expect(estragar((b) => (b.fios = [7]))).toContain("bloco 1");
   });
 
   it("abre um arquivo da versão 8 sem mudar nada", () => {
@@ -268,13 +320,13 @@ describe("formato do arquivo .apud", () => {
     expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ok: true, trabalho });
   });
 
-  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 10", () => {
+  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 11", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
     expect(r).toEqual({ ok: true, trabalho });
-    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(10);
+    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(11);
   });
 
   /** A abertura como as versões 5 e 6 guardavam: caixas de marcar. */
@@ -294,7 +346,7 @@ describe("formato do arquivo .apud", () => {
   };
 
   for (const versao of [5, 6]) {
-    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 10`, () => {
+    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 11`, () => {
       const antigo = JSON.parse(escreverArquivo(trabalho));
       antigo.versao = versao;
       antigo.documento.versao = versao;
@@ -302,7 +354,7 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.blocos).toEqual(trabalho.documento.blocos);
-      expect(r.trabalho.documento.versao).toBe(10);
+      expect(r.trabalho.documento.versao).toBe(11);
       expect(r.trabalho.documento.abertura).toEqual({
         blocos: [
           { tipo: "capa" },
@@ -317,7 +369,7 @@ describe("formato do arquivo .apud", () => {
         semIdentificacao: true,
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
-      expect([regravado.versao, regravado.documento.versao]).toEqual([10, 10]);
+      expect([regravado.versao, regravado.documento.versao]).toEqual([11, 11]);
       expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
     });
   }
@@ -695,7 +747,7 @@ describe("um trabalho com tudo", () => {
 
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
-    expect(JSON.parse(texto).versao).toBe(10);
+    expect(JSON.parse(texto).versao).toBe(11);
     expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
   });
 

@@ -6,7 +6,8 @@
 import { Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import type { JSONContent } from "@tiptap/core";
-import { NO_DA_FIGURA, NO_DA_TABELA, editorDosBlocos } from "../documento/tiptap";
+import { NO_DA_FIGURA, NO_DA_TABELA, editorDosBlocos, gradeParaJson, linhasDoJson } from "../documento/tiptap";
+import { colarNaGradeGuardada, colunaDaCelula, gradeDoEditor, mapaDaGrade } from "../documento/tabela";
 import type { Bloco } from "../documento/modelo";
 
 // ---------------------------------------------------------------------------
@@ -159,7 +160,6 @@ function celulaDoCursor(state: EditorState) {
 
 export const cursorNaGrade = (state: EditorState): boolean => celulaDoCursor(state) !== null;
 
-const paragrafoDe = (texto: string): JSONContent => ({ type: "paragraph", ...(texto ? { content: [{ type: "text", text: texto }] } : {}) });
 
 /**
  * Cola a grade a partir da célula onde o cursor está: sobrescreve as células
@@ -169,35 +169,19 @@ const paragrafoDe = (texto: string): JSONContent => ({ type: "paragraph", ...(te
 export function colarNaGrade(state: EditorState, dados: string[][]): Transaction | null {
   const alvo = celulaDoCursor(state);
   if (!alvo) return null;
-  const json = alvo.tabela.toJSON() as JSONContent;
-  const linhas = json.content ?? [];
-  const largura = Math.max(...linhas.map((l) => l.content?.length ?? 0), 1);
-  const novaLargura = Math.max(largura, alvo.coluna + Math.max(...dados.map((l) => l.length)));
-  const novaAltura = Math.max(linhas.length, alvo.linha + dados.length);
-
-  // Colunas que faltam, em todas as linhas (cabeçalho continua cabeçalho).
-  for (const l of linhas) {
-    const tipo = l.content?.[0]?.type === "tableHeader" ? "tableHeader" : "tableCell";
-    while ((l.content?.length ?? 0) < novaLargura) (l.content ??= []).push({ type: tipo, content: [paragrafoDe("")] });
-  }
-  // Linhas que faltam, com células comuns.
-  while (linhas.length < novaAltura) {
-    linhas.push({ type: "tableRow", content: Array.from({ length: novaLargura }, () => ({ type: "tableCell", content: [paragrafoDe("")] })) });
-  }
-  dados.forEach((l, i) =>
-    l.forEach((texto, j) => {
-      linhas[alvo.linha + i].content![alvo.coluna + j].content = [paragrafoDe(texto)];
-    }),
-  );
-  json.content = linhas;
-
-  const nova = state.schema.nodeFromJSON(json);
+  // Na grade guardada (retangular), para as células juntadas não deslocarem as colunas (3f).
+  const linhasDoEditor = linhasDoJson(alvo.tabela.toJSON() as JSONContent);
+  const coluna = colunaDaCelula(linhasDoEditor, alvo.linha, alvo.coluna);
+  const grade = colarNaGradeGuardada(gradeDoEditor(linhasDoEditor), alvo.linha, coluna, dados);
+  const nova = state.schema.nodeFromJSON(gradeParaJson(grade));
   const tr = state.tr.replaceWith(alvo.pos, alvo.pos + alvo.tabela.nodeSize, nova);
-  // O cursor fica no começo da primeira célula colada.
+  // O cursor fica no começo da primeira célula colada (a junção dela foi desfeita, então ela aparece).
+  const mapa = mapaDaGrade(grade.linhas.length, grade.linhas[0].length, grade.juncoes);
+  const indice = mapa[alvo.linha].slice(0, coluna).filter((p) => p.dona).length;
   let pos = alvo.pos + 1;
   for (let r = 0; r < alvo.linha; r++) pos += nova.child(r).nodeSize;
   pos += 1;
-  for (let c = 0; c < alvo.coluna; c++) pos += nova.child(alvo.linha).child(c).nodeSize;
+  for (let c = 0; c < indice; c++) pos += nova.child(alvo.linha).child(c).nodeSize;
   return tr.setSelection(TextSelection.create(tr.doc, pos + 2)).scrollIntoView();
 }
 

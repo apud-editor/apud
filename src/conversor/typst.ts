@@ -87,6 +87,7 @@ import {
   type ElementoDaAbertura,
 } from "./abertura";
 import { separarNumero } from "../documento/estrutura";
+import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { valorEfetivo } from "../modelos/herdar";
 import { ELEMENTO_DA_NOTA, valorNoBloco } from "../modelos/excecoes";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
@@ -1465,18 +1466,58 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   const continuidade = corpo.length > 0 ? il.continuidade : null;
   const inicio = `apud-tabela-${n}-inicio`;
   const fim = `apud-tabela-${n}-fim`;
-  // As marcas vão na primeira célula da primeira e da última linha do corpo:
-  // ficam na página em que a tabela começa e na página em que termina.
-  const celulas = (linhas: Trecho[][][], marcar: boolean) =>
-    linhas
-      .flat()
-      .map((c, k, todas) => {
-        const marcas = !marcar ? "" : `${k === 0 ? `#metadata(none)<${inicio}>` : ""}${k === todas.length - linhas[linhas.length - 1].length ? `#metadata(none)<${fim}>` : ""}`;
-        return marcas ? `[${marcas}${trechosParaTypst(c, e)}],` : celula(c);
-      })
-      .join(" ");
-  // Com o título dentro da tabela, as linhas do cabeçalho da pessoa começam na terceira.
+  // Com o título dentro da tabela, as linhas do cabeçalho da pessoa começam na segunda.
   const primeira = continuidade ? 1 : 0;
+  // Células juntadas, alinhamento de célula e fio de linha (3f): a tabela que
+  // não usa nada disso sai com o mesmo código de antes.
+  const daGrade = temGradeDaTabela(b);
+  const mapa = mapaDaGrade(b.linhas.length, colunas, b.juncoes);
+  const juncoes = juncoesPorCelula(b.juncoes);
+  const alinhamentos = alinhamentosPorCelula(b.alinhamentos);
+  // As marcas vão na primeira célula da primeira e da última linha do corpo:
+  // ficam na página em que a tabela começa e na página em que termina. Com
+  // células juntadas, é a primeira célula que aparece na linha.
+  const celulas = (linhas: Trecho[][][], marcar: boolean) =>
+    daGrade
+      ? celulasDaGrade(linhas === cabecalho ? 0 : b.cabecalho, linhas.length, marcar)
+      : linhas
+          .flat()
+          .map((c, k, todas) => {
+            const marcas = !marcar ? "" : `${k === 0 ? `#metadata(none)<${inicio}>` : ""}${k === todas.length - linhas[linhas.length - 1].length ? `#metadata(none)<${fim}>` : ""}`;
+            return marcas ? `[${marcas}${trechosParaTypst(c, e)}],` : celula(c);
+          })
+          .join(" ");
+  const celulasDaGrade = (de: number, quantas: number, marcar: boolean) => {
+    const saida: string[] = [];
+    for (let l = de; l < de + quantas; l++) {
+      let primeiraDaLinha = true;
+      b.linhas[l].forEach((c, k) => {
+        if (!mapa[l][k].dona) return;
+        const marcas = marcar && primeiraDaLinha ? `${l === de ? `#metadata(none)<${inicio}>` : ""}${l === de + quantas - 1 ? `#metadata(none)<${fim}>` : ""}` : "";
+        primeiraDaLinha = false;
+        const j = juncoes.get(chaveDaCelula(l, k));
+        const a = alinhamentos.get(chaveDaCelula(l, k));
+        const opcoes = [
+          ...(j && j.colunas > 1 ? [`colspan: ${j.colunas}`] : []),
+          ...(j && j.linhas > 1 ? [`rowspan: ${j.linhas}`] : []),
+          ...(a ? [`align: ${ALINHAMENTO_TYPST[a] ?? "left"}`] : []),
+        ];
+        const conteudo = `[${marcas}${trechosParaTypst(c, e)}]`;
+        saida.push(opcoes.length ? `table.cell(${opcoes.join(", ")})${conteudo},` : `${conteudo},`);
+      });
+    }
+    return saida.join(" ");
+  };
+  // Os fios embaixo de linhas (3f), com a linha certa da grade do Typst (com o título dentro, uma a mais;
+  // sem ele, na medida da largura natural, não).
+  // Com todos os fios, eles já estão lá.
+  const fiosDasLinhas = (de: number, ate: number) =>
+    il.fios
+      ? (b.fios ?? [])
+          .filter((f) => f >= de && f < ate)
+          .map((f) => `table.hline(y: ${f + 1}${continuidade ? " + if topo { 1 } else { 0 }" : ""}, stroke: 0.5pt),`)
+          .join(" ")
+      : "";
   const alinhamento = il.alinhar ? `align: (x, y) => if y < ${b.cabecalho + primeira} { center } else if x == 0 { left } else { center },` : "";
   let topo = "";
   if (continuidade) {
@@ -1497,6 +1538,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     const semMoldura = il.fios ? "" : ", stroke: none";
     topo = `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: (x: 0pt, top: 0pt, bottom: ${m.entre})${semMoldura})[${letraDoTitulo}#set par(leading: ${m.entre}, spacing: ${m.entre}); ${titulo} #${indicacao}],) } else { () },`;
   }
+  const fiosDoCabecalho = daGrade ? `${fiosDasLinhas(0, b.cabecalho - 1)} ` : "";
   // A grade, como função do Typst que recebe as larguras das colunas (e, com a
   // continuidade, se leva o título: sem ele, para medir a largura natural).
   const grade = [
@@ -1505,12 +1547,17 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     `  set par(leading: ${il.entreDoCorpo}, spacing: ${il.entreDoCorpo})`,
     // O fio do fim é a borda de baixo da última linha: um fio no fim da tabela o
     // Typst repete no pé de cada página, e o IBGE (8.3) quer o fio só na última.
-    il.fios ? `  let ultima = ${b.linhas.length - 1}${continuidade ? " + if topo { 1 } else { 0 }" : ""}` : "",
-    `  table(columns: colunas, stroke: ${il.fios ? "(x, y) => if y == ultima { (bottom: 0.5pt) } else { none }" : "0.5pt"}, inset: (x: 0.4em, y: ${il.respiroDaCelula}), ${alinhamento}`,
+    // Com células juntadas (3f), o fio do fim é um fio entre a última linha e a
+    // linha vazia que fecha a tabela: a borda de baixo da célula só valeria para
+    // a célula que começa na última linha, e uma juntada de cima ficaria sem fio.
+    il.fios && !daGrade ? `  let ultima = ${b.linhas.length - 1}${continuidade ? " + if topo { 1 } else { 0 }" : ""}` : "",
+    `  table(columns: colunas, stroke: ${il.fios ? (daGrade ? "none" : "(x, y) => if y == ultima { (bottom: 0.5pt) } else { none }") : "0.5pt"}, inset: (x: 0.4em, y: ${il.respiroDaCelula}), ${alinhamento}`,
     continuidade
-      ? `    table.header(repeat: true, ${topo} ${fio} ${celulas(cabecalho, false)} ${cabecalho.length ? fio : ""}),`
-      : `    ${cabecalho.length ? `table.header(repeat: true, ${fio} ${cabecalho.flat().map(celula).join(" ")} ${fio}),` : fio}`,
-    `    ${continuidade ? celulas(corpo, true) : corpo.flat().map(celula).join(" ")}`,
+      ? `    table.header(repeat: true, ${topo} ${fio} ${celulas(cabecalho, false)} ${fiosDoCabecalho}${cabecalho.length ? fio : ""}),`
+      : `    ${cabecalho.length ? `table.header(repeat: true, ${fio} ${daGrade ? celulasDaGrade(0, cabecalho.length, false) : cabecalho.flat().map(celula).join(" ")} ${fiosDoCabecalho}${fio}),` : fio}`,
+    `    ${continuidade ? celulas(corpo, true) : daGrade ? celulasDaGrade(b.cabecalho, corpo.length, false) : corpo.flat().map(celula).join(" ")}`,
+    ...(daGrade ? [`    ${fiosDasLinhas(b.cabecalho, b.linhas.length - 1)}`] : []),
+    ...(il.fios && daGrade ? [`    table.hline(y: ${b.linhas.length}${continuidade ? " + if topo { 1 } else { 0 }" : ""}, stroke: 0.5pt),`] : []),
     // Uma linha vazia de altura zero fecha a tabela: assim o fio do fim fica entre
     // linhas, e não na borda da tabela (que o Typst repete no pé de cada página).
     il.fios ? `    table.cell(colspan: ${colunas}, inset: 0pt, breakable: false)[],` : "",

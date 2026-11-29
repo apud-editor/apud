@@ -34,6 +34,8 @@ import {
   type Referencia,
   type Trecho,
 } from "../src/documento/modelo";
+import type { AlinhamentoDaCelula } from "../src/documento/modelo";
+import { conferirGrade, type GradeDaTabela } from "../src/documento/tabela";
 
 export const PASTA_TESTES = join(import.meta.dirname, "..", "testes");
 export const PASTA_PROVA = join(PASTA_TESTES, "prova");
@@ -201,6 +203,58 @@ export function mapearImagens(compilador: NodeCompiler, doc: Documento, raiz = p
  *   1. item                           lista em sequência (a lista com "- " não é)
  * A fonte "Elaborado pelo próprio autor" vira a caixa "fonte própria".
  */
+/**
+ * A grade de uma tabela na forma curta: | a | b | ; | c | d |, uma linha por
+ * ";". Desde a 3f, dentro da célula: {2 colunas} e {3 linhas} (a célula junta
+ * as de lado e as de baixo, que se escrevem vazias), {à direita} e
+ * {centralizado} (o alinhamento só dela); {fio embaixo} depois da linha põe um
+ * fio embaixo dela. **negrito** e *itálico* valem dentro da célula.
+ */
+export function gradeDaFormaCurta(dados: string, cabecalho = 1, celula: (texto: string) => Trecho[] = textoComMarcas): GradeDaTabela {
+  const juncoes: NonNullable<GradeDaTabela["juncoes"]> = [];
+  const alinhamentos: NonNullable<GradeDaTabela["alinhamentos"]> = [];
+  const fios: number[] = [];
+  const linhas = dados
+    .split(";")
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l, i) => {
+      const fio = /\{fio embaixo\}\s*$/.test(l);
+      if (fio) fios.push(i);
+      return l.replace(/\{fio embaixo\}\s*$/, "").trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x, k) => {
+        let resto = x.trim();
+        let colunas = 1;
+        let quantas = 1;
+        for (const m of resto.matchAll(/\{(\d+) (colunas|linhas)\}/g)) {
+          if (m[2] === "colunas") colunas = Number(m[1]);
+          else quantas = Number(m[1]);
+        }
+        const alinhamento = resto.match(/\{(à direita|centralizado|à esquerda)\}/)?.[1] as AlinhamentoDaCelula | undefined;
+        resto = resto.replace(/\{[^}]*\}/g, "").trim();
+        if (colunas * quantas > 1) juncoes.push({ linha: i, coluna: k, linhas: quantas, colunas });
+        if (alinhamento) alinhamentos.push({ linha: i, coluna: k, alinhamento });
+        return celula(resto);
+      });
+    });
+  const grade: GradeDaTabela = { linhas, cabecalho, ...(juncoes.length ? { juncoes } : {}), ...(alinhamentos.length ? { alinhamentos } : {}), ...(fios.length ? { fios } : {}) };
+  const erro = conferirGrade(grade);
+  if (erro) throw new Error(`a tabela “${dados.slice(0, 40)}…” está errada: ${erro}`);
+  return grade;
+}
+
+/** **negrito** e *itálico* num texto simples (a célula da forma curta). */
+function textoComMarcas(t: string): Trecho[] {
+  const partes: Trecho[] = [];
+  let resto = t;
+  for (let m = resto.match(/\*\*([^*]+)\*\*|\*([^*]+)\*/); m; m = resto.match(/\*\*([^*]+)\*\*|\*([^*]+)\*/)) {
+    if (m.index) partes.push({ texto: resto.slice(0, m.index) });
+    partes.push({ texto: m[1] ?? m[2], marcas: [m[1] ? "negrito" : "italico"] });
+    resto = resto.slice(m.index! + m[0].length);
+  }
+  if (resto) partes.push({ texto: resto });
+  return partes;
+}
+
 export function documentoDoTexto(
   textoCompleto: string,
   referencias: Referencia[],
@@ -264,11 +318,9 @@ export function documentoDoTexto(
     }
     if (b.tipo === "tabela") {
       const c = campos(b.linhas);
-      const linhas = (c["dados"] ?? "")
-        .split(";")
-        .map((l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((x) => texto(x.trim())))
-        .filter((l) => l.length);
-      blocos.push({ tipo: "tabela", linhas, cabecalho: 1, ...identificacao(c) });
+      // As células passam pelas citações e notas, como antes, e depois pelo **negrito** e *itálico* (3f).
+      const celula = (x: string) => texto(x).flatMap((t) => ("texto" in t && !t.marcas ? textoComMarcas(t.texto) : [t]));
+      blocos.push({ tipo: "tabela", ...gradeDaFormaCurta(c["dados"] ?? "", Number(c["cabeçalho"] ?? 1), celula), ...identificacao(c) });
     }
   };
   for (const linha of md.split("\n")) {

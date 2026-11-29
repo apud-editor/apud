@@ -281,7 +281,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
     ]);
   });
 
-  it("a grade sai sempre retangular, sem perder texto de células juntadas nem de linhas mais curtas", () => {
+  it("a grade sai sempre retangular, com a junção guardada (3f) e sem perder texto de linhas mais curtas", () => {
     const celula = (tipo: string, texto: string, colspan = 1): JSONContent => ({
       type: tipo,
       attrs: { colspan },
@@ -316,6 +316,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
         titulo: [],
         fonte: [],
         cabecalho: 1,
+        juncoes: [{ linha: 0, coluna: 0, linhas: 1, colunas: 2 }],
         linhas: [
           [[{ texto: "Ano" }], [], [{ texto: "Total" }]],
           [[{ texto: "x" }], [{ texto: "y" }], []],
@@ -386,7 +387,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
 
   it("um documento vazio tem a abertura sem blocos e os dados sem título", () => {
     const d = documentoVazio();
-    expect(d.versao).toBe(10);
+    expect(d.versao).toBe(11);
     expect(d.dados).toEqual({ tipo: "disciplina", idioma: "pt-BR", titulo: "", autores: [] });
     expect(d.abertura).toEqual({ blocos: [], guardados: [], semIdentificacao: false });
     expect(d.imagens).toEqual([]);
