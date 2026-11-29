@@ -165,7 +165,7 @@ describe("formato do arquivo .apud", () => {
       { tipo: "folhaDeRosto" },
     ]);
     // Uma peça estragada ou uma forma que a peça não aceita recusam o arquivo, com o motivo.
-    const estragar = (mudar: (f: typeof faixas & Record<string, unknown[]>) => void) => {
+    const estragar = (mudar: (f: Record<string, unknown[]>) => void) => {
       const a = JSON.parse(JSON.stringify(arquivo));
       mudar(a.documento.abertura.blocos[0].faixas);
       return lerArquivo(JSON.stringify(a));
@@ -175,7 +175,7 @@ describe("formato do arquivo .apud", () => {
       ok: false,
       erro: "o bloco 1 da abertura está estragado: “largura” não pode ser uma exceção de Abertura › Peças › Texto a mais",
     });
-    expect(estragar((f) => delete (f as Record<string, unknown>).pe)).toEqual({ ok: false, erro: "o bloco 1 da abertura está estragado: as faixas estão estragadas" });
+    expect(estragar((f) => delete f.pe)).toEqual({ ok: false, erro: "o bloco 1 da abertura está estragado: as faixas estão estragadas" });
   });
 
   it("abre um arquivo da versão 8 sem mudar nada", () => {
