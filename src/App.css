@@ -2011,6 +2011,187 @@ button.linha:hover {
   margin: 2px 0 0 128px;
   font-size: 12px;
 }
+/* Etapa 3c-2: as peças da capa e da folha de rosto, com a alça ⋮⋮ e o ⚙ de cada uma. */
+.ab-folha.arrumavel {
+  position: relative;
+}
+.ab-peca-lugar {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 2px;
+  border-radius: 8px;
+}
+.ab-peca-lugar > .ab-peca {
+  flex: 1;
+  min-width: 0;
+}
+.ab-peca-lugar.arrastada {
+  opacity: 0.45;
+}
+.ab-peca-margem {
+  flex: none;
+  display: flex;
+  gap: 0;
+  width: 44px;
+  padding-top: 3px;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.ab-peca-lugar:hover > .ab-peca-margem,
+.ab-peca-lugar:focus-within > .ab-peca-margem,
+.ab-peca-lugar.com-ajustes > .ab-peca-margem {
+  opacity: 1;
+}
+.ab-folha.com-arrasto .ab-peca-margem {
+  opacity: 0;
+}
+.ab-folha.com-arrasto .ab-peca-lugar.arrastada > .ab-peca-margem {
+  opacity: 1;
+}
+.ab-alca,
+.ab-peca-engrenagem {
+  width: 22px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+.ab-alca {
+  cursor: grab;
+}
+.ab-alca:hover,
+.ab-alca:focus-visible,
+.ab-peca-engrenagem:hover,
+.ab-peca-engrenagem:focus-visible,
+.ab-peca-engrenagem[aria-expanded="true"] {
+  background: var(--cab);
+  color: var(--destaque);
+  border-color: var(--destaque);
+  outline: none;
+}
+.ab-peca.logo {
+  cursor: pointer;
+}
+.ab-selo-peca {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 0 7px;
+  border: 1px solid var(--chip-borda);
+  border-radius: 10px;
+  background: var(--chip);
+  color: var(--tinta-suave);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  vertical-align: 1px;
+}
+.ab-selo-peca.excecao {
+  border-color: var(--aviso-borda);
+  background: var(--aviso-fundo);
+  color: var(--aviso-texto);
+}
+.ab-janelinha-peca {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 6px);
+  z-index: 25;
+}
+.janelinha.janelinha-da-peca {
+  width: 360px;
+}
+.ab-mover-faixa {
+  flex-basis: 100%;
+}
+.ab-mover-faixa .janelinha-rotulo {
+  margin-top: 2px;
+}
+.ab-voltar-ao-modelo {
+  margin-top: 12px;
+}
+/* "+ Peça" e "+ Texto": no fim de cada faixa, ao passar o mouse na folha (sempre, na faixa vazia). */
+.ab-faixa-acoes {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  margin-left: 46px;
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+.ab-bloco:hover .ab-faixa-acoes,
+.ab-folha:focus-within .ab-faixa-acoes,
+.ab-faixa-acoes.vazia,
+.folha.ver-elementos .ab-faixa-acoes {
+  opacity: 1;
+}
+.ab-faixa-vazia {
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+  font-style: italic;
+  margin-right: 4px;
+}
+.ab-mais-peca {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--borda);
+  border-radius: 7px;
+  background: var(--cab);
+  color: var(--destaque);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ab-mais-peca:hover,
+.ab-mais-peca:focus-visible,
+.ab-mais-peca[aria-expanded="true"] {
+  border-color: var(--destaque);
+  background: var(--destaque-claro);
+  outline: none;
+}
+.ab-mais-peca:disabled {
+  color: var(--tinta-suave);
+  border-color: var(--borda);
+  background: none;
+  cursor: default;
+}
+.ab-opcoes-peca {
+  left: 0;
+  right: auto;
+  top: 30px;
+  min-width: 200px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+.ab-folha.arrumavel .ab-pecas > .ab-peca.editando {
+  margin-left: 46px;
+  width: auto;
+}
+.ab-folha.com-arrasto .ab-faixa {
+  min-height: 34px;
+}
+.ab-folha.com-arrasto .ab-faixa-acoes:not(.vazia) {
+  opacity: 0;
+}
+.ab-folha.com-arrasto .ab-peca:hover {
+  border-color: transparent;
+  background: none;
+}
+.ab-folha.arrumavel:focus {
+  outline: none;
+}
 .ab-dica-folha {
   margin: 2px 0 0;
   font-size: 12px;

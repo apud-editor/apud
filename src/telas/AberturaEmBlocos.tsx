@@ -7,7 +7,7 @@ import {
   type Abertura,
   type BlocoDaAbertura,
   type DadosDoTrabalho,
-  type FaixasDaFolha,
+  type FolhaMontada,
   type Resumo,
   type TipoDaAbertura,
 } from "../documento/modelo";
@@ -20,16 +20,16 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import {
   chaveDoBloco,
   comPaginaNova,
-  faixasDaFolha,
   linhasDePaginaNova,
-  mudarPeca,
   nomeDoBlocoDaAbertura,
   opcoesDeAdicionar,
   situacaoDoBloco,
   temEscolhaDePaginaNova,
   type FolhaComPecas,
-  type Peca,
 } from "./abertura";
+import type { MudarTodos } from "../editor/Ajustes";
+import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
+import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, HistoricoDaArrumacao } from "./pecas";
 import { IDIOMAS_DO_RESUMO, palavrasChaveDoTexto, palavrasChaveParaTexto } from "./trabalho";
 
 interface Props {
@@ -47,6 +47,8 @@ interface Props {
   aoMudarDados: (d: DadosDoTrabalho) => void;
   /** Muda quando o menu Modelo › Adicionar à abertura… é escolhido: a lista abre. */
   pedidoDeAdicionar?: number;
+  /** "Todos os iguais" no ⚙ de uma peça da capa: vai para as escolhas do trabalho. */
+  aoMudarTodos?: MudarTodos;
 }
 
 /**
@@ -56,7 +58,7 @@ interface Props {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0 }: Props) {
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
   const [aberta, setAberta] = useState(true);
@@ -108,6 +110,21 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     aoMudar((a) => tirarDaAbertura(a, indice), true);
   };
 
+  // O desfazer da arrumação da capa e da folha de rosto (só as faixas; Ctrl+Z na folha).
+  const historico = useRef(new HistoricoDaArrumacao());
+  /** Muda as faixas de uma folha, guardando como estavam para o Ctrl+Z. */
+  const arrumarFolha = (indice: number, fazer: (b: FolhaMontada) => FolhaMontada) =>
+    aoMudar((a) => {
+      const b = a.blocos[indice];
+      if (!b || !ehFolhaMontada(b) || !ehFolhaEmFaixas(b.tipo)) return a;
+      const novo = fazer(b);
+      if (JSON.stringify(novo.faixas) === JSON.stringify(b.faixas)) return a;
+      historico.current.guardar(a, [b.tipo]);
+      return { ...a, blocos: a.blocos.map((x, i) => (i === indice ? novo : x)) };
+    }, true);
+  const desfazer = () => aoMudar((a) => historico.current.desfazer(a) ?? a, true);
+  const refazer = () => aoMudar((a) => historico.current.refazer(a) ?? a, true);
+
   /** Muda um bloco sem redesenhar (o texto que a pessoa digita). */
   const mudarBloco = (indice: number, fazer: (b: BlocoDaAbertura) => BlocoDaAbertura, redesenhar = false) =>
     aoMudar((a) => ({ ...a, blocos: a.blocos.map((b, i) => (i === indice ? fazer(b) : b)) }), redesenhar);
@@ -155,6 +172,17 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
                 aoTirar={() => tirar(i)}
                 aoMudar={(fazer, redesenhar) => mudarBloco(i, fazer, redesenhar)}
                 aoMudarDados={aoMudarDados}
+                aoArrumar={(fazer) =>
+                  arrumarFolha(i, (folha) => {
+                    if (!ehFolhaEmFaixas(folha.tipo)) return folha;
+                    const novas = fazer(copiaDasFaixas(modelo, folha.tipo, folha.faixas));
+                    return novas ? comFaixas(folha, novas, modelo) : folha;
+                  })
+                }
+                aoVoltarAoModelo={() => arrumarFolha(i, (folha) => comFaixas(folha, undefined, modelo))}
+                aoMudarTodos={aoMudarTodos}
+                aoDesfazer={desfazer}
+                aoRefazer={refazer}
               />
             </div>
           );
@@ -285,6 +313,12 @@ interface PropsDoBloco {
   aoTirar: () => void;
   aoMudar: (fazer: (b: BlocoDaAbertura) => BlocoDaAbertura, redesenhar?: boolean) => void;
   aoMudarDados: (d: DadosDoTrabalho) => void;
+  /** Capa e folha de rosto: arrumar as peças, voltar às do modelo, desfazer. */
+  aoArrumar: Arrumar;
+  aoVoltarAoModelo: () => void;
+  aoMudarTodos?: MudarTodos;
+  aoDesfazer: () => void;
+  aoRefazer: () => void;
 }
 
 function BlocoNaTela(p: PropsDoBloco) {
@@ -307,13 +341,18 @@ function BlocoNaTela(p: PropsDoBloco) {
         <Icone nome="engrenagem" tamanho={16} />
       </button>
       {ehFolhaMontada(b) && b.tipo !== "sumario" && (
-        <FolhaNaTela
+        <FolhaEmFaixas
           tipo={b.tipo as FolhaComPecas}
-          faixas={b.faixas}
+          bloco={b}
           dados={p.dados}
           modelo={p.modelo}
+          nomeDoModelo={p.modelo.identificacao.nome}
           semIdentificacao={p.semIdentificacao}
           aoMudarDados={p.aoMudarDados}
+          aoArrumar={p.aoArrumar}
+          aoMudarTodos={p.aoMudarTodos}
+          aoDesfazer={p.aoDesfazer}
+          aoRefazer={p.aoRefazer}
         />
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
@@ -410,118 +449,6 @@ function ResumoNaTela({
 }
 
 // ---------------------------------------------------------------------------
-// A capa, a folha de rosto e a página de título: as peças em faixas
-
-function FolhaNaTela({
-  tipo,
-  faixas: arrumadas,
-  dados,
-  modelo,
-  semIdentificacao,
-  aoMudarDados,
-}: {
-  tipo: FolhaComPecas;
-  faixas?: FaixasDaFolha;
-  dados: DadosDoTrabalho;
-  modelo: ModeloResolvido;
-  semIdentificacao: boolean;
-  aoMudarDados: (d: DadosDoTrabalho) => void;
-}) {
-  const faixas = faixasDaFolha(tipo, dados, modelo, semIdentificacao, arrumadas);
-  return (
-    <div className="ab-folha">
-      {faixas.map((f) => (
-        <div key={f.nome} className="ab-faixa">
-          <span className="ab-faixa-nome">{f.nome}</span>
-          <div className="ab-pecas">
-            {f.pecas.map((peca) => (
-              <PecaNaTela key={peca.campo} peca={peca} dados={dados} aoMudarDados={aoMudarDados} />
-            ))}
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function PecaNaTela({ peca, dados, aoMudarDados }: { peca: Peca; dados: DadosDoTrabalho; aoMudarDados: (d: DadosDoTrabalho) => void }) {
-  const [editando, setEditando] = useState(false);
-  const [texto, setTexto] = useState(peca.editavel);
-  const [erro, setErro] = useState<string | null>(null);
-  const id = useId();
-  const botao = useRef<HTMLButtonElement>(null);
-
-  const abrir = () => {
-    setTexto(peca.editavel);
-    setErro(null);
-    setEditando(true);
-  };
-  const fechar = (voltarFoco = true) => {
-    setEditando(false);
-    setErro(null);
-    if (voltarFoco) requestAnimationFrame(() => botao.current?.focus());
-  };
-  const guardar = (voltarFoco = true) => {
-    if (texto === peca.editavel) return fechar(voltarFoco);
-    const r = mudarPeca(dados, peca.campo, texto);
-    if (!r.ok) return setErro(r.erro);
-    aoMudarDados(r.dados);
-    fechar(voltarFoco);
-  };
-
-  if (!editando) {
-    const vazio = !peca.valor;
-    return (
-      <button ref={botao} type="button" className={`ab-peca ${vazio ? "vazia" : ""}`} onClick={abrir} title="Clique para editar">
-        <span className="ab-peca-rotulo">{peca.rotulo}</span>
-        <span className="ab-peca-valor">
-          {vazio ? "clique para preencher" : peca.valor}
-          {peca.montada && !vazio && <span className="ab-peca-nota"> (montada pelo Apud)</span>}
-          {peca.escondido && <span className="ab-peca-nota"> (não sai no PDF: versão sem identificação)</span>}
-        </span>
-      </button>
-    );
-  }
-
-  const teclas = (ev: React.KeyboardEvent) => {
-    if (ev.key === "Escape") {
-      ev.preventDefault();
-      ev.stopPropagation();
-      fechar();
-    } else if (ev.key === "Enter" && (!peca.linhas || ev.ctrlKey)) {
-      ev.preventDefault();
-      guardar();
-    }
-  };
-  const comum = {
-    id,
-    value: texto,
-    autoFocus: true,
-    "aria-invalid": erro ? true : undefined,
-    "aria-describedby": `${id}-dica`,
-    onKeyDown: teclas,
-    onBlur: () => guardar(false),
-  };
-  return (
-    <div className="ab-peca editando">
-      <label className="ab-peca-rotulo" htmlFor={id}>
-        {peca.rotulo}
-      </label>
-      {peca.linhas ? (
-        <textarea {...comum} rows={peca.campo === "natureza" ? 3 : Math.max(2, texto.split("\n").length)} placeholder={peca.campo === "natureza" ? peca.valor : undefined} onChange={(e) => setTexto(e.target.value)} />
-      ) : peca.campo === "dataDeEntrega" ? (
-        <input {...comum} type="date" onChange={(e) => setTexto(e.target.value)} />
-      ) : (
-        <input {...comum} autoComplete="off" inputMode={peca.campo === "ano" ? "numeric" : undefined} onChange={(e) => setTexto(e.target.value)} />
-      )}
-      <span id={`${id}-dica`} className={erro ? "erro-campo" : "dica"} role={erro ? "alert" : undefined}>
-        {erro ?? `${peca.dica ? `${peca.dica} ` : ""}É um dado do trabalho: muda em todas as folhas e nas Configurações › Dados. ${peca.linhas ? "Ctrl+Enter guarda" : "Enter guarda"}, Esc desiste.`}
-      </span>
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // O ⚙ de um bloco da abertura
 
 function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
@@ -585,6 +512,14 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
       )}
       {temEscolhaDePaginaNova(b) && (
         <PaginaNovaNoAjuste bloco={b} modelo={p.modelo} aoMudar={(quer) => p.aoMudar((x) => comPaginaNova(x, p.modelo, quer), true)} />
+      )}
+      {ehFolhaMontada(b) && folhaArrumada(b) && (
+        <>
+          <button type="button" className="btn ab-voltar-ao-modelo" onClick={p.aoVoltarAoModelo}>
+            Voltar às peças do modelo
+          </button>
+          <p className="dica">Você arrumou as peças desta folha. Voltar tira a arrumação (inclusive os textos a mais e a logo); o Ctrl+Z, com o foco na folha, traz de volta.</p>
+        </>
       )}
       <div className="janelinha-mover">
         <button type="button" className="btn" onClick={p.aoTirar}>

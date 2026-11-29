@@ -6,7 +6,8 @@
 // As peças mostram os dados do trabalho (decisão do Francisco, 24/11/2026: um
 // dado só). Mudar o autor na capa muda na folha de rosto e nas Configurações ›
 // Dados, porque é o mesmo dado. As peças que aparecem e as faixas delas são
-// as mesmas do PDF (conversor/pecas.ts).
+// as mesmas do PDF (conversor/pecas.ts). Mover, formatar, pôr e apagar peças
+// (parte 3c-2) fica em pecas.ts; a tela delas, em FolhaEmFaixas.tsx.
 
 import {
   FAIXAS,
