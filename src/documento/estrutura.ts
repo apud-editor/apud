@@ -5,6 +5,7 @@
 // escreveu ("1.1 Contexto").
 
 import { textoSimples, type Bloco, type NivelDeTitulo } from "./modelo";
+import { letrasDasPartes, parteDeCadaBloco } from "./partes";
 
 export interface EntradaDaEstrutura {
   /** Posição do título (ou da lista de referências) na lista de blocos. */
@@ -13,13 +14,23 @@ export interface EntradaDaEstrutura {
   texto: string;
   /** É a lista de referências: o texto (título) vem da norma. */
   referencias?: boolean;
+  /** É o divisor de um apêndice ou anexo (etapa 3g): o texto é o título dele; a letra é do Apud. */
+  parte?: { tipo: "apendice" | "anexo"; letra: string; quantas: number };
+  /** É o glossário: o texto (título) vem da norma. */
+  glossario?: boolean;
+  /** É um título de dentro de um apêndice ou anexo: sem número do Apud e fora do sumário. */
+  dentroDeParte?: boolean;
 }
 
 export function estrutura(blocos: Bloco[]): EntradaDaEstrutura[] {
   const saida: EntradaDaEstrutura[] = [];
+  const partes = parteDeCadaBloco(blocos);
+  const letras = letrasDasPartes(blocos);
   blocos.forEach((b, indice) => {
-    if (b.tipo === "titulo") saida.push({ indice, nivel: b.nivel, texto: textoSimples(b.trechos).trim() });
+    if (b.tipo === "titulo") saida.push({ indice, nivel: b.nivel, texto: textoSimples(b.trechos).trim(), ...(partes[indice] ? { dentroDeParte: true } : {}) });
     if (b.tipo === "referencias") saida.push({ indice, nivel: 1, texto: "", referencias: true });
+    if (b.tipo === "apendice" || b.tipo === "anexo") saida.push({ indice, nivel: 1, texto: textoSimples(b.trechos).trim(), parte: { tipo: b.tipo, ...letras.get(b)! } });
+    if (b.tipo === "glossario") saida.push({ indice, nivel: 1, texto: "", glossario: true });
   });
   return saida;
 }
@@ -53,7 +64,8 @@ export function avisosDeNumeracao(titulos: EntradaDaEstrutura[]): Map<number, st
   const avisos = new Map<number, string>();
   let atual: number[] = [];
   for (const t of titulos) {
-    if (t.referencias) continue;
+    // A lista de referências, o glossário, as partes e os títulos de dentro delas não entram na conta do 1, 1.1, 2…
+    if (t.referencias || t.glossario || t.parte || t.dentroDeParte) continue;
     const { numero } = separarNumero(t.texto);
     if (!numero) continue;
     const partes = numero.replace(/\.$/, "").split(".").map(Number);

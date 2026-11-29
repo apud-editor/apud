@@ -30,6 +30,7 @@ import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer
 import { citacaoSelecionada, colagemDoApud } from "./citar";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { nosDasPartes, ReferenciasCruzadasNoTexto } from "./partes";
+import { ControleDaReferenciaCruzada, referenciaCruzadaRapida } from "./referencia-cruzada";
 import { excecoesQueValem } from "../modelos/excecoes";
 import type { Excecoes } from "../documento/modelo";
 import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
@@ -585,6 +586,8 @@ export function extensoesDoApud(
   titulos: TitulosDoTrabalho = new TitulosDoTrabalho(),
   /** O texto das referências cruzadas ("Tabela 2"), etapa 3g. */
   referencias: ReferenciasCruzadasNoTexto = new ReferenciasCruzadasNoTexto(),
+  /** A lista para escolher a figura ou tabela da referência cruzada (etapa 3g-2). */
+  listaDaReferencia: ControleDaReferenciaCruzada = new ControleDaReferenciaCruzada(),
 ) {
   return [
     StarterKit.configure({
@@ -640,5 +643,6 @@ export function extensoesDoApud(
     listaDeReferenciasNoEditor(aparencia),
     ...nosDaFase3(controles),
     ...nosDasPartes(referencias, titulos),
+    referenciaCruzadaRapida(listaDaReferencia, titulos),
   ];
 }

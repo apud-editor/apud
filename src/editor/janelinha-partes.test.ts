@@ -1,0 +1,58 @@
+// Etapa 3g-2: a janelinha essencial das Referências, do glossário e das partes:
+// só "Começar em página nova" (o resto fica no painel completo).
+
+import { describe, expect, it } from "vitest";
+import { getSchema } from "@tiptap/core";
+import { Node as NoPM } from "@tiptap/pm/model";
+import { carregarModelo } from "../../scripts/prova-lib";
+import { editorDosBlocos } from "../documento/tiptap";
+import type { Bloco } from "../documento/modelo";
+import { ControleDaBarra, extensoesDoApud } from "./extensoes";
+import { blocoAjustavel, desteBloco, escreverSoEste, linhasDaJanelinha, nomeDoBloco, quadroDosValores } from "./janelinha";
+import { nomeDoAlvo } from "./PainelDoCursor";
+
+const abnt = carregarModelo("abnt.txt");
+const apa = carregarModelo("apa.txt");
+const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
+const no = (b: Bloco) => NoPM.fromJSON(esquema, editorDosBlocos([b])).firstChild!;
+const t = (texto: string) => [{ texto }];
+
+describe("a janelinha das partes de depois do texto", () => {
+  it("as Referências, o glossário, o apêndice e o anexo têm janelinha, com o nome e o gênero certos", () => {
+    const blocos = [no({ tipo: "referencias" }), no({ tipo: "glossario", termos: [] }), no({ tipo: "apendice", trechos: t("A") }), no({ tipo: "anexo", trechos: t("B") })].map(blocoAjustavel);
+    expect(blocos.map((b) => b && b.elemento)).toEqual(["referencias", "depois.glossario", "depois.apendice", "depois.anexo"]);
+    expect(blocos.map((b) => nomeDoBloco(b!))).toEqual(["Lista de referências", "Glossário", "Apêndice", "Anexo"]);
+    expect(blocos.map((b) => desteBloco(b!))).toEqual(["desta lista de referências", "deste glossário", "deste apêndice", "deste anexo"]);
+  });
+
+  it("só tem a linha “Começar em página nova”; nas Referências, com o “menos em artigo” da ABNT", () => {
+    const refs = blocoAjustavel(no({ tipo: "referencias" }))!;
+    const linhas = linhasDaJanelinha(abnt, "tcc", refs, "este");
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Começar em página nova"]);
+    expect(linhas[0].opcoes.map((o) => [o.rotulo, o.ativa])).toEqual([
+      ["Sim", false],
+      ["Não", false],
+      ["Menos em artigo", true],
+    ]);
+    // Na APA, as Referências sempre em página nova.
+    expect(linhasDaJanelinha(apa, "tcc", refs, "este")[0].opcoes.find((o) => o.ativa)!.rotulo).toBe("Sim");
+    // O apêndice só tem sim e não.
+    const ap = blocoAjustavel(no({ tipo: "apendice", trechos: t("A") }))!;
+    expect(linhasDaJanelinha(abnt, "tcc", ap, "este")[0].opcoes.map((o) => o.rotulo)).toEqual(["Sim", "Não"]);
+  });
+
+  it("escolher “Não” grava o “só este” no bloco e o quadro da barra diz “sem página nova”", () => {
+    const ap = blocoAjustavel(no({ tipo: "apendice", trechos: t("A") }))!;
+    const r = escreverSoEste(abnt, ap, [["página nova", "não"]]);
+    expect(r.ok && r.excecoes).toEqual({ "página nova": "não" });
+    expect(quadroDosValores(abnt, "tcc", ap)).toBe("No PDF: Apêndice · página nova");
+    expect(quadroDosValores(abnt, "tcc", { ...ap, excecoes: { "página nova": "não" } })).toBe("No PDF: Apêndice · sem página nova");
+    expect(quadroDosValores(abnt, "tcc", blocoAjustavel(no({ tipo: "referencias" })))).toBe("No PDF: Lista de referências · página nova (menos em artigo)");
+  });
+
+  it("o painel completo dá nome a eles", () => {
+    expect(nomeDoAlvo("depois.glossario")).toEqual({ nome: "Glossário", frase: "este glossário" });
+    expect(nomeDoAlvo("depois.apendice").frase).toBe("este apêndice");
+    expect(nomeDoAlvo("depois.anexo").nome).toBe("Anexo");
+  });
+});

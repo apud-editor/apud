@@ -19,7 +19,7 @@ export interface TipoDeBloco {
    * uma pergunta (qual imagem, qual o texto da nota) ou das duas. A barra só
    * apaga o "/..." e pede à tela (Editor.tsx); `aplicar` não faz nada.
    */
-  pedir?: "imagem" | "tabela" | "nota";
+  pedir?: "imagem" | "tabela" | "nota" | "referencia";
 }
 
 const titulo = (nivel: 1 | 2 | 3 | 4 | 5): TipoDeBloco => ({
@@ -107,7 +107,16 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     ativo: () => false,
     soNaBarra: true,
   },
-  // Etapa 3g: as partes depois do texto (o menu Inserir e o desenho delas vêm na 3g-2).
+  {
+    id: "referencia-cruzada",
+    rotulo: "Referência cruzada",
+    buscas: ["referencia", "referência", "cruzada", "apontar", "remissao", "remissão"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+    pedir: "referencia",
+  },
+  // Etapa 3g: as partes depois do texto (o menu Inserir e o desenho delas, na 3g-2).
   {
     id: "apendice",
     rotulo: "Apêndice",

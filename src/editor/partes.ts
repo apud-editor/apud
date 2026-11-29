@@ -11,6 +11,7 @@
 import { Extension, Node } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { Bloco } from "../documento/modelo";
 import {
   NO_DA_DEFINICAO,
@@ -24,6 +25,7 @@ import {
 } from "../documento/tiptap";
 import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { acrescentarTermo, backspaceNoGlossario } from "./partes-na-tela";
 import type { TitulosDoTrabalho } from "./titulos";
 
 // ---------------------------------------------------------------------------
@@ -92,7 +94,7 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
 // O texto da referência cruzada: a mesma conta do PDF
 
 /** As figuras e tabelas do editor como blocos, só com o que a numeração lê (a espécie e o identificador). */
-function ilustracoesDoEditor(doc: NoPM): Bloco[] {
+export function ilustracoesDoEditor(doc: NoPM): Bloco[] {
   const blocos: Bloco[] = [];
   doc.forEach((no) => {
     if (no.type.name === NO_DA_FIGURA) {
@@ -250,6 +252,76 @@ const EnterNoGlossario = Extension.create({
   },
 });
 
+/** O Backspace no glossário: apaga o termo vazio (junta com o de cima) e, no começo da definição, volta para a palavra. */
+const BackspaceNoGlossario = Extension.create({
+  name: "backspaceNoGlossario",
+  priority: 1050,
+  addKeyboardShortcuts() {
+    return {
+      Backspace: ({ editor }) => {
+        const tr = backspaceNoGlossario(editor.state);
+        if (!tr) return false;
+        editor.view.dispatch(tr);
+        return true;
+      },
+    };
+  },
+});
+
+/** O que o glossário tem além dos termos, só no desenho: a dica "No PDF, em ordem alfabética" no alto e o botão "+ Termo" no fim. */
+const GlossarioNaTela = Extension.create({
+  name: "glossarioNaTela",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("glossarioNaTela"),
+        props: {
+          decorations(estado) {
+            const marcas: Decoration[] = [];
+            estado.doc.forEach((no, pos) => {
+              if (no.type.name !== NO_DO_GLOSSARIO) return;
+              marcas.push(
+                Decoration.widget(
+                  pos + 1,
+                  () => {
+                    const dica = document.createElement("div");
+                    dica.className = "glossario-dica";
+                    dica.contentEditable = "false";
+                    dica.textContent = "No PDF, em ordem alfabética";
+                    return dica;
+                  },
+                  { side: -1, key: "glossario-dica", ignoreSelection: true },
+                ),
+                Decoration.widget(
+                  pos + no.nodeSize - 1,
+                  (view) => {
+                    const botao = document.createElement("button");
+                    botao.type = "button";
+                    botao.className = "glossario-novo";
+                    botao.contentEditable = "false";
+                    botao.textContent = "+ Termo";
+                    botao.title = "Acrescentar um termo ao glossário (ou aperte Enter na definição)";
+                    // mousedown, e não click: assim o editor não perde o cursor.
+                    botao.addEventListener("mousedown", (ev) => {
+                      ev.preventDefault();
+                      const tr = acrescentarTermo(view.state, pos);
+                      if (tr) view.dispatch(tr);
+                      view.focus();
+                    });
+                    return botao;
+                  },
+                  { side: 1, key: `glossario-novo-${pos}`, ignoreSelection: true },
+                ),
+              );
+            });
+            return DecorationSet.create(estado.doc, marcas);
+          },
+        },
+      }),
+    ];
+  },
+});
+
 /**
  * A referência cruzada: uma peça dentro da frase, como a citação, que não se
  * divide. Mostra "Tabela 2" (a conta do PDF); em vermelho quando a figura ou
@@ -289,7 +361,7 @@ const referenciaCruzadaNoEditor = (referencias: ReferenciasCruzadasNoTexto) =>
           const { texto, apagada } = referencias.textoDe(String(atual.attrs.alvo ?? ""));
           dom.className = `referencia-cruzada${apagada ? " aviso-grave" : ""}`;
           dom.textContent = texto;
-          dom.title = apagada ? "Atenção: a figura ou tabela desta referência não está mais no trabalho." : "Referência a uma figura ou tabela: o número muda sozinho.";
+          dom.title = apagada ? "Atenção: a figura ou tabela desta referência não está mais no trabalho. Clique para escolher outra." : "Referência a uma figura ou tabela: o número muda sozinho. Clique para trocar o alvo.";
         };
         desenhar();
         referencias.addEventListener("mudou", desenhar);
@@ -340,6 +412,8 @@ export const nosDasPartes = (referencias: ReferenciasCruzadasNoTexto, titulos: T
   PalavraDoTermo,
   DefinicaoDoTermo,
   EnterNoGlossario,
+  BackspaceNoGlossario,
+  GlossarioNaTela,
   referenciaCruzadaNoEditor(referencias),
   partesDoTrabalho(referencias, titulos),
 ];

@@ -16,6 +16,8 @@ import {
   type FaixasDaFolha as FaixasDaFolhaNoDocumento,
   type NomeDaFaixa,
   type Abertura,
+  textoSimples,
+  type Bloco,
   type BlocoDaAbertura,
   type DadosDoTrabalho,
   type TipoDaAbertura,
@@ -31,6 +33,7 @@ import {
 } from "../conversor/abertura";
 import { faixasDaFolha as faixasDasPecas } from "../conversor/pecas";
 import { valorEfetivo } from "../modelos/herdar";
+import { numerarIlustracoes, type ListaDaIlustracao } from "../modelos/ilustracoes";
 import { excecoesDaPeca, type LugarDaPeca } from "./pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_RESUMO, dataDoCampo, dataParaCampo, lerAno, nomeDoIdioma } from "./trabalho";
@@ -392,3 +395,32 @@ export function mudarPeca(d: DadosDoTrabalho, campo: CampoDaPeca, escrito: strin
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// As listas de ilustrações e de tabelas (etapa 3g-2): as linhas como vão sair
+
+const SEPARADORES_DA_IDENTIFICACAO: Record<string, string> = { travessão: " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
+
+export interface LinhaDaLista {
+  /** "Figura 1 –": o nome, o número e o separador do modelo. */
+  prefixo: string;
+  /** O título (só o texto, sem citações e notas). Vazio quando a figura ou tabela ainda não tem título. */
+  titulo: string;
+}
+
+/**
+ * As linhas da lista, na ordem do texto, com a mesma conta do PDF
+ * (modelos/ilustracoes.ts). Sem a página: ela só existe depois de montar o PDF
+ * (fica na Prévia). A lista de ilustrações junta figuras, quadros e gráficos;
+ * a de tabelas, só as tabelas.
+ */
+export function linhasDaLista(blocos: Bloco[], modelo: ModeloResolvido, qual: ListaDaIlustracao): LinhaDaLista[] {
+  const separador = (SEPARADORES_DA_IDENTIFICACAO[valorEfetivo(modelo, "ilustracoes.identificacao", "separador")?.texto ?? ""] ?? " – ").trimEnd();
+  return numerarIlustracoes(blocos, modelo)
+    .filter((n) => n.lista === qual)
+    .map((n) => ({ prefixo: `${n.rotulo} ${n.numero}${separador}`, titulo: textoSimples(n.bloco.titulo).trim() }));
+}
+
+/** O que a lista diz quando o texto ainda não tem nada para ela. */
+export const listaSemNada = (qual: ListaDaIlustracao) =>
+  qual === "tabelas" ? "Nenhuma tabela no texto ainda: a lista não sai no PDF." : "Nenhuma figura no texto ainda: a lista não sai no PDF.";

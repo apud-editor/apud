@@ -22,11 +22,15 @@ import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
 import { Icone, type NomeDoIcone } from "./icones";
 import { ControleDoArroba, type ItemDoArroba } from "./arroba";
+import { abrirReferenciaNoCursor, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type ItemDaReferencia } from "./referencia-cruzada";
+import { inserirParteDoTrabalho } from "./partes-na-tela";
 import { ondeFica, type Posicao } from "./posicao";
 import { ControleDoReconhecimento, transformarEmCitacao } from "./reconhecer";
 import { TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
 import { destacar } from "./destaque";
 import { numeraSozinho } from "../modelos/titulos";
+import { textoNoModelo } from "../modelos/embutidos";
+import { rotuloDaParte } from "./partes-na-tela";
 import { AjustesDoBloco, ControleDosAjustes, QuadroNaBarra, type MudarTodos } from "./Ajustes";
 
 interface Props {
@@ -88,6 +92,7 @@ export default function Editor({
   const controle = useMemo(() => new ControleDaBarra(), []);
   const janela = useMemo(() => new ControleDaJanela(), []);
   const arroba = useMemo(() => new ControleDoArroba(), []);
+  const listaDaReferencia = useMemo(() => new ControleDaReferenciaCruzada(), []);
   const reconhecimento = useMemo(() => new ControleDoReconhecimento(), []);
   const ajustesCtl = useMemo(() => new ControleDosAjustes(), []);
   const folha = useRef<HTMLElement>(null);
@@ -118,7 +123,7 @@ export default function Editor({
   arroba.aoCadastrar = aoCadastrarReferencia ?? null;
 
   const editor = useEditor({
-    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento }, titulos),
+    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento }, titulos, undefined, listaDaReferencia),
     content: editorDosBlocos(inicial),
     editorProps: { attributes: { class: "texto", "aria-label": "Texto do trabalho", spellcheck: "true", lang: "pt-BR" } },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
@@ -221,14 +226,15 @@ export default function Editor({
       else if (o === "tabela") {
         editor.view.dispatch(inserirTabela(editor.state));
         editor.commands.focus();
-      } else escolherImagem();
+      } else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos.modelo);
+      else escolherImagem();
     };
     return () => {
       controle.aoPedir = null;
     };
     // escolherImagem só depende do editor e das imagens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor, controle, notaCtl, imagens]);
+  }, [editor, controle, notaCtl, imagens, listaDaReferencia, titulos]);
 
   // O controle remoto para os menus do cabeçalho: faz o mesmo que os botões da barra.
   useEffect(() => {
@@ -238,6 +244,11 @@ export default function Editor({
       refazer: () => void editor.chain().focus().redo().run(),
       inserir: (o) => {
         if (o === "quebra") inserirQuebra(editor);
+        else if (o === "apendice" || o === "anexo" || o === "glossario") {
+          const tr = inserirParteDoTrabalho(editor.state, o);
+          if (tr) editor.view.dispatch(tr);
+          editor.commands.focus();
+        } else if (o === "referencia") controle.aoPedir?.("referencia");
         else if (o === "citacao") janela.abrirParaInserir("botao", editor.state.selection.to);
         else controle.aoPedir?.(o);
       },
@@ -315,6 +326,7 @@ export default function Editor({
       </div>
       <MenuDeBlocos controle={controle} />
       <MenuDoArroba controle={arroba} previa={previaDaCitacao} />
+      <MenuDaReferenciaCruzada controle={listaDaReferencia} />
       <AvisoDeCitacao controle={reconhecimento} />
       {estadoDaNota.aberta && (
         <JanelaDaNota
@@ -803,34 +815,41 @@ function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho }: { blocos:
             : "Os títulos que você escrever aparecem aqui. Para numerar, escreva o número antes do título: 1.1 Contexto."}
         </p>
       ) : (
-        titulos.map((t) => (
-          <button
-            key={t.indice}
-            type="button"
-            className="nav"
-            style={{ paddingLeft: 8 + (t.nivel - 1) * 14 }}
-            onClick={() => irPara(t.indice)}
-          >
-            {t.referencias ? (
-              <>
-                {rotulo}
-                <span className="dica" style={{ display: "block" }}>
-                  lista montada pela norma
-                </span>
-              </>
-            ) : (
-              <>
-                {formas.get(t.indice)?.numero && <span className="estrutura-numero">{formas.get(t.indice)!.numero} </span>}
-                {t.texto || <span className="dica">(título vazio)</span>}
-                {avisos.has(t.indice) && (
-                  <span className="dica aviso-de-numero" style={{ display: "block" }} role="note">
-                    {avisos.get(t.indice)}
+        titulos.map((t) => {
+          const modelo = doTrabalho.modelo;
+          // Os títulos de dentro de um apêndice ou anexo ficam um degrau abaixo dele, sem número.
+          const recuo = 8 + (t.nivel - 1 + (t.dentroDeParte ? 1 : 0)) * 14;
+          const parte = t.parte && modelo ? rotuloDaParte(modelo, t.parte.tipo, t.parte.letra, t.parte.quantas, !!t.texto) : null;
+          return (
+            <button key={t.indice} type="button" className="nav" style={{ paddingLeft: recuo }} onClick={() => irPara(t.indice)}>
+              {t.referencias ? (
+                <>
+                  {rotulo}
+                  <span className="dica" style={{ display: "block" }}>
+                    lista montada pela norma
                   </span>
-                )}
-              </>
-            )}
-          </button>
-        ))
+                </>
+              ) : t.glossario ? (
+                (modelo && textoNoModelo(modelo, "depois.glossario", "título")) || "Glossário"
+              ) : t.parte ? (
+                <>
+                  {parte?.texto ?? (t.parte.tipo === "anexo" ? `Anexo ${t.parte.letra}` : `Apêndice ${t.parte.letra}`)}
+                  {t.texto && (parte?.linhaDeBaixo ? <span style={{ display: "block" }}>{t.texto}</span> : <> {t.texto}</>)}
+                </>
+              ) : (
+                <>
+                  {formas.get(t.indice)?.numero && <span className="estrutura-numero">{formas.get(t.indice)!.numero} </span>}
+                  {t.texto || <span className="dica">(título vazio)</span>}
+                  {avisos.has(t.indice) && (
+                    <span className="dica aviso-de-numero" style={{ display: "block" }} role="note">
+                      {avisos.get(t.indice)}
+                    </span>
+                  )}
+                </>
+              )}
+            </button>
+          );
+        })
       )}
     </nav>
   );
@@ -950,6 +969,57 @@ function LinhaDoArroba({
   return (
     <button type="button" role="option" aria-selected={escolhido} className={`${classe} opcao-fixa`} onMouseDown={mouse}>
       {item.tipo === "janela" ? "Mais opções…" : "Cadastrar uma referência…"}
+    </button>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A lista da referência cruzada: as figuras e tabelas do texto, embaixo do cursor.
+
+function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaCruzada }) {
+  const estado = useSyncExternalStore(controle.ouvir, controle.ler);
+  const caixa = useRef<HTMLDivElement>(null);
+  useDentroDaTela(caixa, estado.aberta ? estado.posicao : null, estado);
+  if (!estado.aberta || !estado.posicao) return null;
+  return (
+    <div ref={caixa} className="menu-arroba menu-referencia" role="listbox" aria-label="Escolher a figura ou a tabela da referência">
+      {estado.semAlvos && (
+        <p className="dica" style={{ margin: 8 }}>
+          O texto ainda não tem figuras nem tabelas. Insira uma para poder apontar para ela.
+        </p>
+      )}
+      {estado.itens.map((item, i) => (
+        <LinhaDaReferencia key={item.tipo === "alvo" ? `${item.alvo.pos}` : "apagar"} item={item} escolhido={i === estado.selecionado} aoEscolher={() => controle.confirmar(i)} />
+      ))}
+      <p className="dica rodape-menu">
+        {estado.modo === "trocar" ? "↑ ↓ escolher · Enter trocar · Esc fechar" : `↑ ↓ escolher · Enter inserir · Esc fechar (ou digite ${SINAL_DA_REFERENCIA} no texto)`}
+      </p>
+    </div>
+  );
+}
+
+function LinhaDaReferencia({ item, escolhido, aoEscolher }: { item: ItemDaReferencia; escolhido: boolean; aoEscolher: () => void }) {
+  const mouse = (ev: React.MouseEvent) => {
+    ev.preventDefault();
+    aoEscolher();
+  };
+  if (item.tipo === "apagar") {
+    return (
+      <button type="button" role="option" aria-selected={escolhido} className={`opcao opcao-fixa ${escolhido ? "quente" : ""}`} onMouseDown={mouse}>
+        Apagar a referência
+      </button>
+    );
+  }
+  return (
+    <button type="button" role="option" aria-selected={escolhido} className={`opcao opcao-referencia ${escolhido ? "quente" : ""}`} onMouseDown={mouse}>
+      <span className="referencia-icone" aria-hidden="true">
+        <Icone nome={item.alvo.tipo === "tabela" ? "tabela" : "figura"} tamanho={16} />
+      </span>
+      <span className="referencia-texto">
+        <span className="referencia-numero">{item.alvo.texto}</span>
+        <span className="referencia-titulo">{item.alvo.titulo || "(sem título ainda)"}</span>
+      </span>
+      {item.atual && <span className="dica referencia-atual">atual</span>}
     </button>
   );
 }

@@ -5,6 +5,7 @@ import {
   temTextoNaAbertura,
   tirarDaAbertura,
   type Abertura,
+  type Bloco,
   type BlocoDaAbertura,
   type DadosDoTrabalho,
   type FolhaMontada,
@@ -16,12 +17,15 @@ import CampoDeParagrafos from "../editor/CampoDeParagrafos";
 import { Icone } from "../editor/icones";
 import { nomeDoIdiomaNoModelo } from "../conversor/abertura";
 import { comecaEmPaginaNovaNaAbertura } from "../conversor/abertura";
+import type { ListaDaIlustracao } from "../modelos/ilustracoes";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import {
   chaveDoBloco,
   comPaginaNova,
+  linhasDaLista,
   linhasDePaginaNova,
+  listaSemNada,
   nomeDoBlocoDaAbertura,
   opcoesDeAdicionar,
   situacaoDoBloco,
@@ -56,6 +60,10 @@ interface Props {
   imagens: ImagensNoEditor;
   /** "Mais opções…" de um bloco ou de uma peça: abre o painel completo nele, no modo da janelinha. */
   aoAbrirPainel?: (lugar: LugarNaAbertura, modo: "todos" | "este") => void;
+  /** O texto de agora, para as listas de ilustrações e de tabelas mostrarem as linhas. */
+  lerBlocos?: () => Bloco[];
+  /** Avisa quando o texto muda (as listas se refazem depois de uma pausa). */
+  mudancas?: EventTarget;
 }
 
 /**
@@ -65,7 +73,7 @@ interface Props {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel }: Props) {
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
   const [aberta, setAberta] = useState(true);
@@ -202,6 +210,8 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
                 imagens={imagens}
                 logoDoTrabalho={logoDoTrabalho(abertura)}
                 aoTrocarLogo={trocarLogo}
+                lerBlocos={lerBlocos}
+                mudancas={mudancas}
               />
             </div>
           );
@@ -343,6 +353,8 @@ interface PropsDoBloco {
   imagens: ImagensNoEditor;
   logoDoTrabalho?: string;
   aoTrocarLogo: (imagem: string) => void;
+  lerBlocos?: () => Bloco[];
+  mudancas?: EventTarget;
 }
 
 function BlocoNaTela(p: PropsDoBloco) {
@@ -384,8 +396,9 @@ function BlocoNaTela(p: PropsDoBloco) {
         />
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
-      {b.tipo === "listaDeIlustracoes" && <p className="ab-montado">Montada pelo Apud com as figuras, os quadros e os gráficos do texto, na ordem, com a página de cada um.</p>}
-      {b.tipo === "listaDeTabelas" && <p className="ab-montado">Montada pelo Apud com as tabelas do texto, na ordem, com a página de cada uma.</p>}
+      {(b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas") && !foraDaNorma && (
+        <LinhasDaLista qual={b.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes"} modelo={p.modelo} lerBlocos={p.lerBlocos} mudancas={p.mudancas} />
+      )}
       {(b.tipo === "dedicatoria" || b.tipo === "agradecimentos") && (
         <CampoDeParagrafos
           id={`${base}-texto`}
@@ -413,6 +426,42 @@ function BlocoNaTela(p: PropsDoBloco) {
       {situacao && <p className={`ab-situacao ${foraDaNorma ? "aviso" : ""}`}>{situacao}</p>}
       {p.ajustesAbertos && <AjustesDoBlocoDaAbertura {...p} nome={nome} />}
     </div>
+  );
+}
+
+/**
+ * As linhas da lista de ilustrações ou de tabelas, como vão sair no PDF
+ * ("Figura 1 – Título"), sem a página (ela fica na Prévia). Se refaz depois de
+ * uma pausa na escrita do texto e quando o modelo muda.
+ */
+export function LinhasDaLista({ qual, modelo, lerBlocos, mudancas }: { qual: ListaDaIlustracao; modelo: ModeloResolvido; lerBlocos?: () => Bloco[]; mudancas?: EventTarget }) {
+  const [blocos, setBlocos] = useState<Bloco[]>(() => lerBlocos?.() ?? []);
+  useEffect(() => {
+    if (!lerBlocos || !mudancas) return;
+    let relogio: ReturnType<typeof setTimeout> | undefined;
+    const atualizar = () => {
+      clearTimeout(relogio);
+      relogio = setTimeout(() => setBlocos(lerBlocos()), 300);
+    };
+    mudancas.addEventListener("mudou", atualizar);
+    return () => {
+      clearTimeout(relogio);
+      mudancas.removeEventListener("mudou", atualizar);
+    };
+  }, [lerBlocos, mudancas]);
+  const linhas = linhasDaLista(blocos, modelo, qual);
+  if (linhas.length === 0) return <p className="ab-montado">{listaSemNada(qual)}</p>;
+  return (
+    <>
+      <ul className="ab-linhas-da-lista" aria-label={qual === "tabelas" ? "Linhas da lista de tabelas" : "Linhas da lista de ilustrações"}>
+        {linhas.map((l, i) => (
+          <li key={i}>
+            <span className="ab-prefixo">{l.prefixo}</span> {l.titulo || <span className="dica">(sem título ainda)</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="dica">Montada pelo Apud na ordem do texto. A página de cada uma aparece na Prévia e no PDF.</p>
+    </>
   );
 }
 
