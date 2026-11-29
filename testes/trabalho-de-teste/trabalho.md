@@ -13,11 +13,16 @@
     ::: quebra :::                            quebra de página posta à mão
     [[tabela longa]]                          a tabela de várias páginas
     {só este: propriedade = valor; ...}       exceção no fim de um parágrafo ou título
+    {só este acima: propriedade = valor}      exceção da lista, figura ou tabela de cima (3d)
+    ^[texto {só esta: propriedade = valor}]   exceção de uma nota de rodapé (3d)
 
   O QUE ESTÁ AQUI DE PROPÓSITO
   - Títulos dos 5 níveis; dois com o número escrito à mão ("1 Introdução",
     "1.1 Objetivos"), que o Apud tira sozinho quando numera.
-  - Um título sem número ("Apresentação") e um sem maiúsculas, com "só este".
+  - Um título sem número ("Apresentação") e um sem maiúsculas, com "só este"
+    (no sumário, "Justificativa" também sai sem maiúsculas, desde a 3d).
+  - "Só este" numa lista (marcador • e recuo de 2 cm), na tabela curta (letra
+    de 10 pt e todos os fios) e na segunda nota de rodapé (letra de 8 pt).
   - Parágrafos com exceção: centralizado, entrelinha simples, sem recuo.
   - Duas citações longas: uma como a norma pede e outra com o jeito de uma
     revista (11 pt, recuo de 2 cm, à esquerda, sem espaço antes e depois).
@@ -56,6 +61,8 @@ O relato está dividido em partes que não dependem da ordem de leitura:
   - escuta inicial;
   - encaminhamento;
 - as considerações finais.
+
+{só este acima: marcador sem sequência = •; recuo à esquerda = 2 cm}
 
 # Referencial teórico
 
@@ -107,6 +114,8 @@ fonte: Registro do serviço (2026)
 nota: Contam só os primeiros atendimentos.
 :::
 
+{só este acima: tamanho = 10 pt; fios = todos os fios}
+
 ::: quebra
 :::
 
@@ -136,7 +145,7 @@ Quem chega ao serviço em sofrimento precisa, antes de qualquer encaminhamento, 
 
 ## Encaminhamento
 
-A avaliação inicial pode usar instrumentos padronizados [@alves2022], com cuidado para não reduzir o sujeito ao diagnóstico, como lembram @alves2022 [p. 40]. Na universidade, o sofrimento psíquico de estudantes tem crescido [@morais2024]. As normas de trabalhos acadêmicos também orientam como relatar essas experiências [@guia2025, p. 3].^[O guia citado é o da própria instituição; outras instituições podem pedir regras diferentes.]
+A avaliação inicial pode usar instrumentos padronizados [@alves2022], com cuidado para não reduzir o sujeito ao diagnóstico, como lembram @alves2022 [p. 40]. Na universidade, o sofrimento psíquico de estudantes tem crescido [@morais2024]. As normas de trabalhos acadêmicos também orientam como relatar essas experiências [@guia2025, p. 3].^[O guia citado é o da própria instituição; outras instituições podem pedir regras diferentes. Esta nota está em letra menor só aqui. {só esta: tamanho = 8 pt}]
 
 Relatos antigos de internação ajudam a entender o modelo que a reforma superou [@moura201x], assim como cartas e diários de profissionais [@pinto2017; @nunes2016]. A população em situação de rua cresceu na última década [@nogueira2023], e a proteção social a esse grupo ainda é frágil [@freitas2017]. Discursos de gestores circulam em redes sociais [@prado2025] e na imprensa [@abrigo2024], e já foram estudados em eventos científicos [@teles2024].
 

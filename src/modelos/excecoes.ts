@@ -39,14 +39,35 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   // Etapa 3c: cada peça da capa e da folha de rosto, "só esta peça".
   "abertura.pecas": ["posição", "afastar", "espaço antes", "destaque", "tamanho"],
   "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
+  // Etapa 3d: o que a régua do Word deixa fazer à mão numa lista, numa figura,
+  // numa tabela ou numa nota só. (As bordas linha a linha da tabela são da 3f.)
+  listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
+  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois"],
+  "ilustracoes.tabela": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho"],
+  nota: ["tamanho", "entrelinha"],
 };
 
-/** O elemento da árvore de um bloco do texto que aceita exceções (parágrafo, título e citação longa). */
+/** O elemento da nota de rodapé: a nota não é um bloco (fica no meio do texto), mas também aceita "só esta". */
+export const ELEMENTO_DA_NOTA = "nota";
+
+/** O elemento da árvore de um bloco do texto que aceita exceções (todos, menos a quebra e a lista de referências). */
 export function elementoDoBloco(b: Bloco): string | undefined {
-  if (b.tipo === "paragrafo") return "paragrafo";
-  if (b.tipo === "citacaoLonga") return "citacaoLonga";
-  if (b.tipo === "titulo") return `titulos.nivel${b.nivel}`;
-  return undefined;
+  switch (b.tipo) {
+    case "paragrafo":
+      return "paragrafo";
+    case "citacaoLonga":
+      return "citacaoLonga";
+    case "titulo":
+      return `titulos.nivel${b.nivel}`;
+    case "lista":
+      return "listas";
+    case "figura":
+      return "ilustracoes.figura";
+    case "tabela":
+      return "ilustracoes.tabela";
+    default:
+      return undefined;
+  }
 }
 
 /** As propriedades que o elemento aceita como exceção, com o nome escrito como na árvore. */

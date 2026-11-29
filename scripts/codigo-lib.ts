@@ -48,9 +48,16 @@ export function paraOGabarito(codigo: string): string {
   );
 }
 
+/**
+ * Com `completo`, os casos devolvem o código inteiro, sem passar por
+ * paraOGabarito: serve para montar o PDF de um caso e conferir de olho.
+ */
+export const comoOsCasosSaem = { completo: false };
+
 function codigo(doc: Documento, arquivo: string, ajustes: Record<string, string> = {}, opcoes: OpcoesDoConversor = {}): string {
   const n = norma(arquivo, ajustes);
-  return paraOGabarito(documentoParaTypst(doc, n.modelo, { ...opcoes, csl: n.csl }));
+  const typst = documentoParaTypst(doc, n.modelo, { ...opcoes, csl: n.csl });
+  return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
 }
 
 /** Um artigo de testes/artigos, com as escolhas do autor do trabalho.json dele. */
@@ -135,6 +142,26 @@ function comExcecoes(
     if (p.excecoes) bloco.excecoes = p.excecoes;
     // Um texto novo (um título com o número escrito à mão, por exemplo).
     if (p.texto !== undefined) bloco.trechos = [{ texto: p.texto }];
+  }
+  return d;
+}
+
+/**
+ * Põe exceções "só este" nos blocos pela posição no texto (etapa 3d: listas,
+ * figuras e tabelas também). `notas` põe "só esta" na primeira nota do bloco.
+ */
+function comExcecoesNosBlocos(doc: Documento, blocos: Record<number, Record<string, string>>, notas: Record<number, Record<string, string>> = {}): Documento {
+  const d = structuredClone(doc);
+  for (const [i, ex] of Object.entries(blocos)) {
+    const b = d.blocos[Number(i)];
+    if (!b || b.tipo === "quebra" || b.tipo === "referencias") throw new Error(`o bloco ${i} não aceita exceções`);
+    b.excecoes = ex;
+  }
+  for (const [i, ex] of Object.entries(notas)) {
+    const b = d.blocos[Number(i)];
+    const nota = b && "trechos" in b ? b.trechos.find((t) => "nota" in t) : undefined;
+    if (!nota || !("nota" in nota)) throw new Error(`o bloco ${i} não tem nota`);
+    nota.nota.excecoes = ex;
   }
   return d;
 }
@@ -269,6 +296,27 @@ export const CASOS: CasoDeCodigo[] = [
         ]),
         "apa.txt",
         {},
+        { titulo: "Documento de prova" },
+      ),
+  },
+  {
+    nome: "excecoes-dos-blocos-abnt",
+    descricao:
+      "documento de prova em ABNT com “só este” nos blocos da etapa 3d (lista, figura, tabela, nota), um Título 2 com destaque próprio que aparece assim no sumário e a Citação longa à esquerda para todas",
+    codigo: () =>
+      codigo(
+        comExcecoesNosBlocos(
+          documentoDeProva().documento,
+          {
+            3: { "marcador sem sequência": "•", "recuo à esquerda": "2 cm", entrelinha: "simples" },
+            5: { destaque: "negrito", "maiúsculas sozinho": "não" },
+            11: { posição: "à esquerda", "espaço depois": "nenhuma" },
+            14: { tamanho: "10 pt", fios: "todos os fios", "alinhamento das células": "à esquerda" },
+          },
+          { 6: { tamanho: "8 pt", entrelinha: "1,5" } },
+        ),
+        "abnt.txt",
+        { "Citação longa › alinhamento": "à esquerda" },
         { titulo: "Documento de prova" },
       ),
   },

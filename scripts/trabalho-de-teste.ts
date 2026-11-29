@@ -11,12 +11,14 @@
 // Desde a 3c-2b, a capa tem a logo de uma universidade fictícia
 // (logo-universidade.png, no alto do Topo); a folha de rosto não tem, para
 // testar o "+ Logo" que usa a mesma imagem sem abrir a janela de arquivo.
+//
+// Desde a 3d, uma lista, a tabela curta e uma nota têm "só este".
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../src/arquivos/formato";
 import { FAIXAS, type Bloco, type Documento, type Marca, type Referencia, type Trecho } from "../src/documento/modelo";
-import { conferirExcecoes, elementoDoBloco } from "../src/modelos/excecoes";
+import { conferirExcecoes, ELEMENTO_DA_NOTA, elementoDoBloco } from "../src/modelos/excecoes";
 import { carregarModelo, documentoDoTexto, imagemDoDisco, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
 
 export const PASTA_DO_TRABALHO = join(PASTA_TESTES, "trabalho-de-teste");
@@ -53,6 +55,30 @@ function tirarExcecoes(b: Bloco): Bloco {
   return { ...b, trechos, ...(c.excecoes ? { excecoes: c.excecoes } : {}) };
 }
 
+/** As exceções escritas "a = b; c = d", conferidas para o elemento. */
+function lerPedidas(escrito: string, elemento: string, onde: string) {
+  const pedidas = Object.fromEntries(escrito.split(";").map((p) => p.split("=").map((x) => x.trim()) as [string, string]));
+  const c = conferirExcecoes(elemento, pedidas);
+  if (!c.ok) throw new Error(`exceção errada em ${onde}: ${c.erro}`);
+  return c.excecoes;
+}
+
+/** "{só esta: tamanho = 9 pt}" no fim do texto de uma nota de rodapé (etapa 3d). */
+function notasComExcecoes(trechos: Trecho[]): Trecho[] {
+  return trechos.map((t) => {
+    if (!("nota" in t)) return t;
+    const ultimo = t.nota.trechos[t.nota.trechos.length - 1];
+    const m = ultimo?.texto.match(/\s*\{só esta:([^}]*)\}\s*$/);
+    if (!m) return t;
+    const excecoes = lerPedidas(m[1], ELEMENTO_DA_NOTA, "nota de rodapé");
+    const texto = ultimo.texto.slice(0, m.index);
+    return { nota: { trechos: [...t.nota.trechos.slice(0, -1), ...(texto ? [{ ...ultimo, texto }] : [])], ...(excecoes ? { excecoes } : {}) } };
+  });
+}
+
+/** Um parágrafo "{só este acima: ...}" dá exceções ao bloco de cima (lista, figura, tabela) e some (etapa 3d). */
+const SO_ESTE_ACIMA = /^\{só este acima:([^}]*)\}$/;
+
 /** A tabela de várias páginas: uma linha por semana do estágio. */
 function tabelaLonga(): Bloco {
   const t = (texto: string) => [{ texto }];
@@ -71,13 +97,27 @@ export function documentoDeTeste(): Documento {
   const referencias = JSON.parse(readFileSync(join(PASTA_PROVA, "referencias.json"), "utf8")) as Referencia[];
   const { documento } = documentoDoTexto(readFileSync(join(PASTA_DO_TRABALHO, "trabalho.md"), "utf8"), referencias, PASTA_DO_TRABALHO);
   const { dados, abertura } = JSON.parse(readFileSync(join(PASTA_DO_TRABALHO, "abertura.json"), "utf8")) as Pick<Documento, "dados" | "abertura">;
-  const blocos = documento.blocos.map((b): Bloco => {
-    if (b.tipo === "paragrafo" && b.trechos.length === 1 && "texto" in b.trechos[0] && b.trechos[0].texto === "[[tabela longa]]") return tabelaLonga();
+  const blocos: Bloco[] = [];
+  for (const b of documento.blocos) {
+    const sozinho = b.tipo === "paragrafo" && b.trechos.length === 1 && "texto" in b.trechos[0] ? b.trechos[0].texto.trim() : undefined;
+    if (sozinho === "[[tabela longa]]") {
+      blocos.push(tabelaLonga());
+      continue;
+    }
+    const acima = sozinho?.match(SO_ESTE_ACIMA);
+    if (acima) {
+      const anterior = blocos[blocos.length - 1];
+      const elemento = anterior && elementoDoBloco(anterior);
+      if (!elemento || anterior.tipo === "quebra" || anterior.tipo === "referencias") throw new Error("“só este acima” depois de um bloco que não aceita exceções");
+      const excecoes = lerPedidas(acima[1], elemento, `“${anterior.tipo}”`);
+      if (excecoes) anterior.excecoes = excecoes;
+      continue;
+    }
     const sem = tirarExcecoes(b);
-    if (sem.tipo === "paragrafo" || sem.tipo === "titulo") return { ...sem, trechos: sem.trechos.flatMap(comMarcas) };
-    if (sem.tipo === "lista") return { ...sem, itens: sem.itens.map((i) => ({ ...i, trechos: i.trechos.flatMap(comMarcas) })) };
-    return sem;
-  });
+    if (sem.tipo === "paragrafo" || sem.tipo === "titulo") blocos.push({ ...sem, trechos: notasComExcecoes(sem.trechos.flatMap(comMarcas)) });
+    else if (sem.tipo === "lista") blocos.push({ ...sem, itens: sem.itens.map((i) => ({ ...i, trechos: i.trechos.flatMap(comMarcas) })) });
+    else blocos.push(sem);
+  }
   // A logo da capa (3c-2b): no abertura.json vem o nome do arquivo da imagem, que vira o código dela.
   const imagens = [...documento.imagens];
   for (const b of abertura.blocos) {

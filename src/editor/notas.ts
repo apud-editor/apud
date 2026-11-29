@@ -55,7 +55,11 @@ export function inserirNota(state: EditorState, de: number, ate: number, nota: N
   return tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
 }
 
-/** Troca o texto da nota que está em pos. Com null, apaga a nota. Devolve null se pos não tem uma nota. */
+/**
+ * Troca o texto da nota que está em pos. Com null, apaga a nota. Devolve null
+ * se pos não tem uma nota. As exceções "só esta" (etapa 3d) ficam como estavam,
+ * a não ser que a nota nova diga as dela (o campo `excecoes`, mesmo vazio).
+ */
 export function trocarNota(state: EditorState, pos: number, nota: NotaDeRodape | null): Transaction | null {
   const no = state.doc.nodeAt(pos);
   if (no?.type.name !== NO_DA_NOTA) return null;
@@ -63,7 +67,10 @@ export function trocarNota(state: EditorState, pos: number, nota: NotaDeRodape |
     const tr = state.tr.delete(pos, pos + no.nodeSize);
     return tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(pos, tr.doc.content.size)), -1)).scrollIntoView();
   }
-  return state.tr.setNodeMarkup(pos, undefined, { dados: nota }).scrollIntoView();
+  const antiga = no.attrs.dados as NotaDeRodape | null;
+  const dados: NotaDeRodape = "excecoes" in nota || !antiga?.excecoes ? { ...nota } : { ...nota, excecoes: antiga.excecoes };
+  if (dados.excecoes === undefined) delete dados.excecoes;
+  return state.tr.setNodeMarkup(pos, undefined, { dados }).scrollIntoView();
 }
 
 /** Se a seleção é uma nota (depois de um clique ou de setas), onde ela está. */

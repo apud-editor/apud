@@ -2665,6 +2665,10 @@ button.ab-pagina-nova:focus {
   letter-spacing: 0;
   text-transform: none;
 }
+/* A tabela rola na largura (e corta o que sai da caixa): o selo fica dentro dela. */
+.texto > div.tabela[data-excecao]::before {
+  top: 4px;
+}
 
 .janelinha-lugar {
   position: absolute;

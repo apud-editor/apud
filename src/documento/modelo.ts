@@ -32,13 +32,16 @@
 //      arrumou (faixas Topo, Meio e Pé, com logo, textos a mais, "escrever
 //      diferente só aqui" e a forma de cada peça). Sem as faixas, valem as do
 //      modelo: um documento da versão 8 abre como está.
+//  10. Etapa 3d: listas, figuras, tabelas e notas de rodapé também podem ter
+//      exceções "só este" (marcadores, recuos, posição, fios, tamanho...). Um
+//      documento da versão 9 é o mesmo, sem essas exceções, e abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 9;
+export const VERSAO_DO_FORMATO = 10;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -65,6 +68,8 @@ export interface TrechoDeCitacao {
  */
 export interface NotaDeRodape {
   trechos: TrechoDeTexto[];
+  /** "Só esta" (etapa 3d): o tamanho e o espaçamento desta nota. */
+  excecoes?: Excecoes;
 }
 
 export interface TrechoDeNota {
@@ -119,6 +124,8 @@ export interface Lista {
    */
   sequencia: boolean;
   itens: ItemDeLista[];
+  /** "Só esta" (etapa 3d): marcadores, recuos, espaçamento e alinhamento desta lista. */
+  excecoes?: Excecoes;
 }
 
 /** Quebra de página: o que vem depois começa numa página nova. A pessoa decide onde. */
@@ -175,6 +182,8 @@ export interface Figura extends Identificacao {
   especie?: Exclude<EspecieDeIlustracao, "figura">;
   /** Largura na página, em porcentagem da largura do texto (10 a 100). Ausente: o tamanho da imagem (até a largura do texto). 100 é a largura toda. */
   largura?: number;
+  /** "Só esta" (etapa 3d): a posição e o espaço em volta desta figura. */
+  excecoes?: Excecoes;
 }
 
 /**
@@ -188,6 +197,8 @@ export interface Tabela extends Identificacao {
   linhas: Trecho[][][];
   /** Quantas linhas do topo são o cabeçalho (0 = nenhuma). */
   cabecalho: number;
+  /** "Só esta" (etapa 3d): posição, espaço, fios, alinhamento das células, largura, espaçamento e letra. */
+  excecoes?: Excecoes;
 }
 
 export type Bloco = Titulo | Paragrafo | Lista | QuebraDePagina | ListaDeReferencias | CitacaoLonga | Figura | Tabela;
@@ -352,7 +363,7 @@ export interface Abertura {
 
 /** O trabalho inteiro: os dados, a abertura, o texto, as referências e as imagens. */
 export interface Documento {
-  /** Ao abrir, um documento das versões 5 a 7 passa a ser da 8 (nas 5 e 6, a abertura é convertida em blocos). */
+  /** Ao abrir, um documento das versões 5 a 9 passa a ser da 10 (nas 5 e 6, a abertura é convertida em blocos). */
   versao: typeof VERSAO_DO_FORMATO;
   dados: DadosDoTrabalho;
   abertura: Abertura;
