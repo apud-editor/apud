@@ -269,14 +269,16 @@ export function documentoDoTexto(
     escritas.push(...r.escritas);
     return r.trechos;
   };
-  // As notas ^[...] viram trechos de nota; o resto passa pelas citações.
+  // As notas ^[...] viram trechos de nota, e [[ref:código]] a referência cruzada
+  // à figura ou tabela com esse código (etapa 3g); o resto passa pelas citações.
   const texto = (s: string): Trecho[] => {
     const trechos: Trecho[] = [];
     let cursor = 0;
     const limpo = s.trim();
-    for (const m of limpo.matchAll(/\^\[([^\]]*)\]/g)) {
+    for (const m of limpo.matchAll(/\^\[([^\]]*)\]|\[\[ref:([A-Za-z0-9_-]+)\]\]/g)) {
       trechos.push(...citacoes(limpo.slice(cursor, m.index)));
-      trechos.push({ nota: { trechos: [{ texto: m[1].trim() }] } });
+      if (m[2]) trechos.push({ referenciaCruzada: { alvo: m[2] } });
+      else trechos.push({ nota: { trechos: [{ texto: m[1].trim() }] } });
       cursor = m.index! + m[0].length;
     }
     trechos.push(...citacoes(limpo.slice(cursor)));
@@ -314,13 +316,26 @@ export function documentoDoTexto(
       if (!imagens.some((i) => i.id === imagem.id)) imagens.push(imagem);
       const especie = c["espécie"] === "gráfico" ? "grafico" : c["espécie"] === "quadro" ? "quadro" : undefined;
       const largura = c["largura"] ? parseFloat(c["largura"]) : undefined;
-      blocos.push({ tipo: "figura", imagem: imagem.id, ...(especie ? { especie } : {}), ...(largura ? { largura } : {}), ...identificacao(c) });
+      blocos.push({ tipo: "figura", ...(c["id"] ? { id: c["id"] } : {}), imagem: imagem.id, ...(especie ? { especie } : {}), ...(largura ? { largura } : {}), ...identificacao(c) });
     }
     if (b.tipo === "tabela") {
       const c = campos(b.linhas);
       // As células passam pelas citações e notas, como antes, e depois pelo **negrito** e *itálico* (3f).
       const celula = (x: string) => texto(x).flatMap((t) => ("texto" in t && !t.marcas ? textoComMarcas(t.texto) : [t]));
-      blocos.push({ tipo: "tabela", ...gradeDaFormaCurta(c["dados"] ?? "", Number(c["cabeçalho"] ?? 1), celula), ...identificacao(c) });
+      blocos.push({ tipo: "tabela", ...(c["id"] ? { id: c["id"] } : {}), ...gradeDaFormaCurta(c["dados"] ?? "", Number(c["cabeçalho"] ?? 1), celula), ...identificacao(c) });
+    }
+    // Etapa 3g: o começo de um apêndice ou anexo ("título: ...") e o glossário (uma linha "Termo: definição" por termo).
+    if (b.tipo === "apêndice" || b.tipo === "anexo") {
+      blocos.push({ tipo: b.tipo === "apêndice" ? "apendice" : "anexo", trechos: texto(campos(b.linhas)["título"] ?? "") });
+    }
+    if (b.tipo === "glossário") {
+      const termos = b.linhas
+        .filter((l) => l.trim())
+        .map((l) => {
+          const i = l.indexOf(":");
+          return { termo: [{ texto: (i < 0 ? l : l.slice(0, i)).trim() }], definicao: i < 0 ? [] : texto(l.slice(i + 1)) };
+        });
+      blocos.push({ tipo: "glossario", termos });
     }
   };
   for (const linha of md.split("\n")) {

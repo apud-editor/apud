@@ -364,7 +364,7 @@ function BlocoNaTela(p: PropsDoBloco) {
       >
         <Icone nome="engrenagem" tamanho={16} />
       </button>
-      {ehFolhaMontada(b) && b.tipo !== "sumario" && (
+      {(b.tipo === "capa" || b.tipo === "folhaDeRosto" || b.tipo === "paginaDeTitulo") && (
         <FolhaEmFaixas
           tipo={b.tipo as FolhaComPecas}
           bloco={b}
@@ -384,6 +384,8 @@ function BlocoNaTela(p: PropsDoBloco) {
         />
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
+      {b.tipo === "listaDeIlustracoes" && <p className="ab-montado">Montada pelo Apud com as figuras, os quadros e os gráficos do texto, na ordem, com a página de cada um.</p>}
+      {b.tipo === "listaDeTabelas" && <p className="ab-montado">Montada pelo Apud com as tabelas do texto, na ordem, com a página de cada uma.</p>}
       {(b.tipo === "dedicatoria" || b.tipo === "agradecimentos") && (
         <CampoDeParagrafos
           id={`${base}-texto`}
@@ -505,6 +507,8 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
   const origem = ehFolhaMontada(b)
     ? b.tipo === "sumario"
       ? `Montado com os títulos do texto, na forma do modelo ${modelo}.`
+      : b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas"
+        ? `Montada com as ilustrações do texto, na forma do modelo ${modelo}.`
       : `Montada com os dados do trabalho, na forma do modelo ${modelo}.`
     : `O texto é seu; a forma vem do modelo ${modelo}.`;
   const guarda = temTextoNaAbertura(b);

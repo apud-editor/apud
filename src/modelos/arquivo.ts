@@ -16,7 +16,8 @@
 //   }
 
 import type { Situacao } from "../perfis/tipos";
-import { atalho, propriedade } from "./elementos";
+import { ELEMENTOS, atalho, propriedade } from "./elementos";
+import { valorEfetivo } from "./herdar";
 import type { IdentificacaoDoModelo, ModeloResolvido, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 type Json = Record<string, unknown>;
@@ -254,4 +255,48 @@ export function ajustesDaVersao8(regras: Record<string, string>): Record<string,
     if (saida[nova] === undefined || nova === chave) saida[nova] = valor;
   }
   return saida;
+}
+
+// ---------------------------------------------------------------------------
+// A cópia do modelo de um arquivo das versões 5 a 11 (antes da etapa 3g)
+
+/**
+ * Na etapa 3g, a árvore ganhou propriedades novas (as listas de ilustrações e
+ * de tabelas, o glossário, o apêndice e o anexo). A cópia do modelo de um
+ * arquivo antigo não as tem, e nenhuma chave antiga mudou: basta completar a
+ * cópia. Cada propriedade de aparência, montagem ou opções que a cópia não
+ * resolve (nem no elemento nem nos de cima) vem do modelo de referência, o da
+ * mesma norma que vem no Apud (ABNT, APA, ou o Em branco), com a origem e a
+ * situação de lá. Nada do que a cópia já tem é trocado, então o PDF de um
+ * trabalho antigo continua igual. Sem modelo de referência, a cópia fica como
+ * está.
+ */
+export function completarCopia(copia: ModeloResolvido, referencia: ModeloResolvido | undefined): ModeloResolvido {
+  if (!referencia) return copia;
+  let valores: ValoresPorElemento | undefined;
+  for (const e of ELEMENTOS) {
+    if (e.reservado) continue;
+    for (const p of e.propriedades) {
+      if (p.grupo === "norma" || p.grupo === "citações" || p.reservada) continue;
+      if (valorEfetivo(copia, e.id, p.nome)) continue;
+      const v = valorEfetivo(referencia, e.id, p.nome);
+      if (!v) continue;
+      valores ??= new Map([...copia.valores].map(([el, props]) => [el, new Map(props)]));
+      if (!valores.has(e.id)) valores.set(e.id, new Map());
+      // Como uma cópia lida do arquivo: sem a linha e o arquivo .txt de onde o valor veio.
+      const { arquivo: _arquivo, linha: _linha, ...semLugar } = v;
+      valores.get(e.id)!.set(p.nome, semLugar);
+    }
+  }
+  return valores ? { ...copia, valores } : copia;
+}
+
+/** O modelo que vem no Apud para completar a cópia: o de mesmo nome, ou um da cadeia dela (o mais perto), ou o Em branco. */
+export function referenciaDaCopia(copia: ModeloResolvido, embutido: (nome: string) => ModeloResolvido | undefined): ModeloResolvido | undefined {
+  const nomes = [copia.identificacao.nome, ...[...copia.cadeia].reverse().map((c) => c.nome), "Em branco"];
+  for (const n of nomes) {
+    const m = embutido(n);
+    if (m) return m;
+  }
+  return undefined;
 }

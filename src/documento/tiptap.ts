@@ -16,6 +16,11 @@
 // grade, a fonte e a nota, na mesma ordem em que saem no PDF. Assim, as
 // citações da fonte ficam na ordem certa do texto.
 //
+// As partes depois do texto (etapa 3g): o começo de um apêndice ou anexo é um
+// nó parecido com o título (o texto é o título da parte); o glossário é um nó
+// com os termos, cada um com o termo e a definição. A referência cruzada é um
+// nó dentro da frase, como a citação, com o identificador da figura ou tabela.
+//
 // Os dados do trabalho, a abertura (capa, resumos...) e as imagens não passam
 // pelo editor, como as referências: quem os guarda é a tela do trabalho.
 
@@ -23,6 +28,7 @@ import type { JSONContent } from "@tiptap/core";
 import {
   ehCitacao,
   ehNota,
+  ehReferenciaCruzada,
   ESPECIES_DE_ILUSTRACAO,
   ORDEM_DAS_MARCAS,
   type AlinhamentoDaCelula,
@@ -34,7 +40,9 @@ import {
   type Marca,
   type NivelDeTitulo,
   type NotaDeRodape,
+  type TermoDoGlossario,
   type Trecho,
+  type TrechoDeTexto,
 } from "./modelo";
 import { ELEMENTO_DA_NOTA, excecoesQueValem } from "../modelos/excecoes";
 import { gradeDoEditor, gradeParaOEditor, type GradeDaTabela, type LinhaDoEditor } from "./tabela";
@@ -51,6 +59,13 @@ export const NO_DA_TABELA = "tabela";
 export const NO_DO_TITULO_DA_ILUSTRACAO = "tituloDaIlustracao";
 export const NO_DA_FONTE_DA_ILUSTRACAO = "fonteDaIlustracao";
 export const NO_DA_NOTA_DA_ILUSTRACAO = "notaDaIlustracao";
+/** Nomes dos nós da etapa 3g no editor. */
+export const NO_DA_PARTE = "parteDepoisDoTexto";
+export const NO_DO_GLOSSARIO = "glossario";
+export const NO_DO_TERMO = "termoDoGlossario";
+export const NO_DA_PALAVRA_DO_TERMO = "palavraDoTermo";
+export const NO_DA_DEFINICAO = "definicaoDoTermo";
+export const NO_DA_REFERENCIA_CRUZADA = "referenciaCruzada";
 
 const MARCA_DO_EDITOR: Record<Marca, string> = {
   negrito: "bold",
@@ -83,7 +98,11 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     case "quebraDePagina":
       return [{ tipo: "quebra" }];
     case NO_DA_LISTA_DE_REFERENCIAS:
-      return [{ tipo: "referencias" }];
+      return [{ tipo: "referencias", ...excecoesDe(no) }];
+    case NO_DA_PARTE:
+      return [{ tipo: no.attrs?.tipo === "anexo" ? "anexo" : "apendice", trechos: trechosDe(no), ...excecoesDe(no) }];
+    case NO_DO_GLOSSARIO:
+      return [{ tipo: "glossario", termos: termosDe(no), ...excecoesDe(no) }];
     case NO_DA_CITACAO_LONGA:
       return [{ tipo: "citacaoLonga", trechos: trechosDe(no), ...excecoesDe(no) }];
     case NO_DA_FIGURA: {
@@ -92,6 +111,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
       return [
         {
           tipo: "figura",
+          ...idDe(no),
           imagem: String(no.attrs?.imagem ?? ""),
           ...(especie ? { especie } : {}),
           ...(Number.isFinite(largura) && largura >= 10 && largura <= 100 ? { largura } : {}),
@@ -102,7 +122,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     }
     case NO_DA_TABELA: {
       const grade = no.content?.find((f) => f.type === "table");
-      return [{ tipo: "tabela", ...gradeDe(grade), ...identificacaoDe(no), ...excecoesDe(no) }];
+      return [{ tipo: "tabela", ...idDe(no), ...gradeDe(grade), ...identificacaoDe(no), ...excecoesDe(no) }];
     }
     case "bulletList":
     case "orderedList":
@@ -121,14 +141,35 @@ function blocosDoNo(no: JSONContent): Bloco[] {
  * entrega ao arquivo uma exceção que o faria ser recusado ao abrir.
  */
 function excecoesDe(no: JSONContent): { excecoes?: Excecoes } {
-  const elemento = elementoDoNo(no.type ?? "", no.attrs?.level);
+  const elemento = elementoDoNo(no.type ?? "", no.type === NO_DA_PARTE ? no.attrs?.tipo : no.attrs?.level);
   const ex = elemento ? excecoesQueValem(elemento, no.attrs?.excecoes) : undefined;
   return ex ? { excecoes: ex } : {};
+}
+
+/** O identificador da figura ou tabela (etapa 3g), se o nó tem um válido. */
+function idDe(no: JSONContent): { id?: string } {
+  const id = no.attrs?.id;
+  return typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? { id } : {};
+}
+
+/** Os termos do glossário. Um termo sem nada escrito (nem termo nem definição) não vai para o arquivo. */
+function termosDe(no: JSONContent): TermoDoGlossario[] {
+  const termos: TermoDoGlossario[] = [];
+  for (const t of no.content ?? []) {
+    if (t.type !== NO_DO_TERMO) continue;
+    const palavra = t.content?.find((f) => f.type === NO_DA_PALAVRA_DO_TERMO);
+    const definicao = t.content?.find((f) => f.type === NO_DA_DEFINICAO);
+    const termo = trechosDe(palavra ?? {}).filter((x): x is TrechoDeTexto => "texto" in x);
+    const def = trechosDe(definicao ?? {});
+    if (termo.length || def.length) termos.push({ termo, definicao: def });
+  }
+  return termos;
 }
 
 /**
  * O elemento da árvore de um nó do editor que guarda exceções "só este": o
  * mesmo do bloco (modelos/excecoes.ts, elementoDoBloco). Undefined nos outros.
+ * O segundo valor é o nível, no título, ou o tipo ("apendice", "anexo"), na parte.
  */
 export function elementoDoNo(tipo: string, nivel?: unknown): string | undefined {
   switch (tipo) {
@@ -145,13 +186,34 @@ export function elementoDoNo(tipo: string, nivel?: unknown): string | undefined 
       return "ilustracoes.figura";
     case NO_DA_TABELA:
       return "ilustracoes.tabela";
+    case NO_DA_LISTA_DE_REFERENCIAS:
+      return "referencias";
+    case NO_DO_GLOSSARIO:
+      return "depois.glossario";
+    case NO_DA_PARTE:
+      return nivel === "anexo" ? "depois.anexo" : "depois.apendice";
     default:
       return undefined;
   }
 }
 
+/** O elemento de um nó do ProseMirror (o nível do título, o tipo da parte). */
+export const elementoDoNoDoEditor = (no: { type: { name: string }; attrs: Record<string, unknown> }) =>
+  elementoDoNo(no.type.name, no.type.name === NO_DA_PARTE ? no.attrs.tipo : no.attrs.level);
+
 /** Os nós do editor com o atributo "excecoes". */
-export const NOS_COM_EXCECOES = ["paragraph", "heading", NO_DA_CITACAO_LONGA, "bulletList", "orderedList", NO_DA_FIGURA, NO_DA_TABELA] as const;
+export const NOS_COM_EXCECOES = [
+  "paragraph",
+  "heading",
+  NO_DA_CITACAO_LONGA,
+  "bulletList",
+  "orderedList",
+  NO_DA_FIGURA,
+  NO_DA_TABELA,
+  NO_DA_LISTA_DE_REFERENCIAS,
+  NO_DA_PARTE,
+  NO_DO_GLOSSARIO,
+] as const;
 
 /** A nota como está no nó, com só as exceções que valem (o editor nunca entrega ao arquivo uma exceção estragada). */
 function notaDoNo(dados: NotaDeRodape): NotaDeRodape {
@@ -241,6 +303,8 @@ function trechosDe(no: JSONContent): Trecho[] {
       trechos.push({ citacao: structuredClone(n.attrs.dados as Citacao) });
     } else if (n.type === NO_DA_NOTA && n.attrs?.dados) {
       trechos.push({ nota: notaDoNo(n.attrs.dados as NotaDeRodape) });
+    } else if (n.type === NO_DA_REFERENCIA_CRUZADA && typeof n.attrs?.alvo === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(n.attrs.alvo)) {
+      trechos.push({ referenciaCruzada: { alvo: n.attrs.alvo } });
     }
     n.content?.forEach(visitar);
   };
@@ -248,11 +312,11 @@ function trechosDe(no: JSONContent): Trecho[] {
   return normalizar(trechos);
 }
 
-/** Junta trechos de texto vizinhos com as mesmas marcas e tira os vazios. As citações e as notas ficam como estão. */
+/** Junta trechos de texto vizinhos com as mesmas marcas e tira os vazios. As citações, as notas e as referências cruzadas ficam como estão. */
 export function normalizar(trechos: Trecho[]): Trecho[] {
   const saida: Trecho[] = [];
   for (const t of trechos) {
-    if (ehCitacao(t) || ehNota(t)) {
+    if (ehCitacao(t) || ehNota(t) || ehReferenciaCruzada(t)) {
       saida.push(t);
       continue;
     }
@@ -282,7 +346,22 @@ function noDoBloco(b: Bloco): JSONContent {
     case "quebra":
       return { type: "quebraDePagina" };
     case "referencias":
-      return { type: NO_DA_LISTA_DE_REFERENCIAS };
+      return b.excecoes ? { type: NO_DA_LISTA_DE_REFERENCIAS, attrs: { excecoes: { ...b.excecoes } } } : { type: NO_DA_LISTA_DE_REFERENCIAS };
+    case "apendice":
+    case "anexo":
+      return comTexto({ type: NO_DA_PARTE, attrs: { tipo: b.tipo, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
+    case "glossario": {
+      // Sem termos, um em branco, para o editor ter onde escrever.
+      const termos = b.termos.length ? b.termos : [{ termo: [], definicao: [] }];
+      return {
+        type: NO_DO_GLOSSARIO,
+        ...(b.excecoes ? { attrs: { excecoes: { ...b.excecoes } } } : {}),
+        content: termos.map((t) => ({
+          type: NO_DO_TERMO,
+          content: [comTexto({ type: NO_DA_PALAVRA_DO_TERMO }, t.termo), comTexto({ type: NO_DA_DEFINICAO }, t.definicao)],
+        })),
+      };
+    }
     case "lista": {
       const lista = noDaLista(b.itens, b.sequencia);
       return b.excecoes ? { ...lista, attrs: { excecoes: { ...b.excecoes } } } : lista;
@@ -292,13 +371,13 @@ function noDoBloco(b: Bloco): JSONContent {
     case "figura":
       return {
         type: NO_DA_FIGURA,
-        attrs: { imagem: b.imagem, especie: b.especie ?? null, largura: b.largura ?? null, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
+        attrs: { id: b.id ?? null, imagem: b.imagem, especie: b.especie ?? null, largura: b.largura ?? null, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
         content: partesDaIdentificacao(b),
       };
     case "tabela": {
       const [titulo, ...resto] = partesDaIdentificacao(b);
       const grade = gradeParaJson(b);
-      return { type: NO_DA_TABELA, attrs: { fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) }, content: [titulo, grade, ...resto] };
+      return { type: NO_DA_TABELA, attrs: { id: b.id ?? null, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) }, content: [titulo, grade, ...resto] };
     }
   }
 }
@@ -351,6 +430,8 @@ function comTexto(no: JSONContent, trechos: Trecho[]): JSONContent {
       content.push({ type: NO_DA_CITACAO, attrs: { dados: structuredClone(t.citacao) } });
     } else if (ehNota(t)) {
       content.push({ type: NO_DA_NOTA, attrs: { dados: structuredClone(t.nota) } });
+    } else if (ehReferenciaCruzada(t)) {
+      content.push({ type: NO_DA_REFERENCIA_CRUZADA, attrs: { alvo: t.referenciaCruzada.alvo } });
     } else if (t.texto) {
       content.push({
         type: "text",

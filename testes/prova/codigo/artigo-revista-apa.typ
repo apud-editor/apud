@@ -247,6 +247,7 @@ Evidentemente\, este trabalho não esgota todas as possibilidades de análise so
 
 Que a busca por libertação e as disputas de sentidos em torno das populações historicamente marginalizadas sigam no centro da atividade crítica\, questionando os sentidos que legitimam sua exclusão e enfrentando as contradições sociais que\, longe de estarem resolvidas\, persistem em nos cercar\.
 
+#pagebreak(weak: true)
 #align(center, heading(level: 1, numbering: none, outlined: true)[Referências])
 #{
   set par(justify: false, first-line-indent: 0pt, hanging-indent: 1.27cm, leading: 1.15em, spacing: 1.15em + 0 * 1.15em)

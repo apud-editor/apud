@@ -35,6 +35,8 @@ export type ElementoDaAbertura =
   | { tipo: "agradecimentos"; bloco: TextoDaAbertura }
   | { tipo: "epigrafe"; bloco: Epigrafe }
   | { tipo: "resumo"; resumo: Resumo }
+  | { tipo: "listaDeIlustracoes"; excecoes?: Excecoes }
+  | { tipo: "listaDeTabelas"; excecoes?: Excecoes }
   | { tipo: "sumario"; excecoes?: Excecoes };
 
 /** O elemento da árvore de cada parte da abertura. */
@@ -46,6 +48,8 @@ export const ELEMENTO_DA_ABERTURA: Record<ElementoDaAbertura["tipo"], string> = 
   agradecimentos: "abertura.agradecimentos",
   epigrafe: "abertura.epigrafe",
   resumo: "abertura.resumo",
+  listaDeIlustracoes: "abertura.listas.ilustracoes",
+  listaDeTabelas: "abertura.listas.tabelas",
   sumario: "abertura.sumario",
 };
 
@@ -88,7 +92,9 @@ export function elementosDaAbertura(abertura: Abertura, existe: (elemento: Eleme
         if (b.trechos.some((t) => ehTexto(t) && t.texto.trim())) lista.push({ tipo: "resumo", resumo: b });
         break;
       case "sumario":
-        lista.push(b.excecoes ? { tipo: "sumario", excecoes: b.excecoes } : { tipo: "sumario" });
+      case "listaDeIlustracoes":
+      case "listaDeTabelas":
+        lista.push(b.excecoes ? { tipo: b.tipo, excecoes: b.excecoes } : { tipo: b.tipo });
         break;
       case "capa":
       case "folhaDeRosto":
@@ -111,7 +117,7 @@ export function elementosDaAbertura(abertura: Abertura, existe: (elemento: Eleme
 export const OCUPAM_A_FOLHA: ReadonlySet<TipoDaAbertura> = new Set(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "epigrafe"]);
 
 /** Os elementos que podem ficar sem página nova ("só este"), por exemplo dois resumos na mesma página. */
-export const PODEM_FICAR_SEM_PAGINA_NOVA: ReadonlySet<TipoDaAbertura> = new Set(["agradecimentos", "resumo", "sumario"]);
+export const PODEM_FICAR_SEM_PAGINA_NOVA: ReadonlySet<TipoDaAbertura> = new Set(["agradecimentos", "resumo", "listaDeIlustracoes", "listaDeTabelas", "sumario"]);
 
 /** Se o elemento começa numa página nova: o modelo diz (Abertura › página nova) e o bloco pode ter um "só este". */
 export function comecaEmPaginaNovaNaAbertura(modelo: ModeloResolvido, tipo: TipoDaAbertura, excecoes?: Excecoes): boolean {

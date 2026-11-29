@@ -18,9 +18,9 @@
 # ==============================================================================
 
 modelo: Em branco
-revisão: 3
-data da revisão: 28/11/2026
-nota da revisão: Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
+revisão: 4
+data da revisão: 29/11/2026
+nota da revisão: Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
 
 == Texto ==
 fonte: Times New Roman                   | Em branco
@@ -205,3 +205,38 @@ final: ponto                             | valor do código da versão 1
 existe: não                              | Em branco
 título: Sumário                          | valor do código da versão 1
 ligação até a página: pontilhado         | valor do código da versão 1
+
+== Abertura › Listas de ilustrações e siglas ==
+ligação até a página: pontilhado         | Em branco
+
+== Abertura › Listas de ilustrações e siglas › Ilustrações ==
+existe: não                              | Em branco
+título: Lista de ilustrações             | Em branco
+
+== Abertura › Listas de ilustrações e siglas › Tabelas ==
+existe: não                              | Em branco
+título: Lista de tabelas                 | Em branco
+
+== Depois do texto ==
+# Etapa 3g: o glossário, cada apêndice e cada anexo começam numa página nova.
+página nova: sim                         | Em branco
+
+== Depois do texto › Glossário ==
+existe: sim                              | Em branco
+título: Glossário                        | Em branco
+destaque do termo: negrito               | Em branco
+separador do termo: dois-pontos          | Em branco
+
+== Depois do texto › Apêndice ==
+existe: sim                              | Em branco
+rótulo: Apêndice                         | Em branco
+separador: travessão                     | Em branco
+título na linha de baixo: não            | Em branco
+letra quando há um só: sim               | Em branco
+
+== Depois do texto › Anexo ==
+existe: sim                              | Em branco
+rótulo: Anexo                            | Em branco
+separador: travessão                     | Em branco
+título na linha de baixo: não            | Em branco
+letra quando há um só: sim               | Em branco

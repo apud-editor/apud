@@ -202,7 +202,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   ],
   "ilustracoes.identificacao": ["separador", "destaque do número", "título na linha de baixo", "destaque do título", "entrelinha"],
   "ilustracoes.fonte": ["rótulo da fonte", "fonte quando é sua", "rótulo da nota", "destaque do rótulo da nota", "fonte dentro da nota", "tamanho", "entrelinha"],
-  referencias: ["título", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento"],
+  referencias: ["título", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento", "página nova"],
   "abertura.capa": DAS_FAIXAS,
   "abertura.folhaDeRosto": [...DAS_FAIXAS, "rótulo do orientador", "rótulo do professor"],
   "abertura.paginaDeTitulo": [
@@ -220,6 +220,12 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.resumo": [...IDIOMAS_DOS_RESUMOS.map((i) => `título em ${i}`), "entrelinha", "recuo da primeira linha", "página nova"],
   "abertura.resumo.palavrasChave": [...IDIOMAS_DOS_RESUMOS.map((i) => `rótulo em ${i}`), "destaque do rótulo", "separador", "final", "espaço antes", "recuo da primeira linha"],
   "abertura.sumario": ["título", "ligação até a página", "página nova"],
+  // Etapa 3g: as listas da abertura e as partes depois do texto.
+  "abertura.listas.ilustracoes": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],
+  "abertura.listas.tabelas": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],
+  "depois.glossario": ["título", "destaque do termo", "separador do termo", "página nova"],
+  "depois.apendice": ["rótulo", "separador", "título na linha de baixo", "letra quando há um só", "página nova"],
+  "depois.anexo": ["rótulo", "separador", "título na linha de baixo", "letra quando há um só", "página nova"],
   "abertura.pecas": DAS_PECAS,
   "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
 };
@@ -263,6 +269,12 @@ const NOME_DO_BLOCO: Array<[prefixo: string, frase: string]> = [
   ["ilustracoes.tabela", "nesta tabela"],
   ["nota", "nesta nota"],
   ["abertura.pecas", "nesta peça"],
+  ["referencias", "nesta lista de referências"],
+  ["depois.glossario", "neste glossário"],
+  ["depois.apendice", "neste apêndice"],
+  ["depois.anexo", "neste anexo"],
+  ["abertura.listas.ilustracoes", "nesta lista"],
+  ["abertura.listas.tabelas", "nesta lista"],
 ];
 
 /** "Só nesta lista", "Do modelo ABNT (Texto)", "Deste trabalho (Parágrafo)". */

@@ -19,6 +19,10 @@
     | 32 {à direita} |                         alinhamento só desta célula (3f)
     | ... | {fio embaixo} ;                    fio embaixo da linha (3f)
     cabeçalho: 2                              cabeçalho de duas linhas (3f)
+    id: fluxo                                 o código de uma figura ou tabela (3g)
+    [[ref:fluxo]]                             referência cruzada: "Figura 1" (3g)
+    ::: glossário                             glossário, uma linha "Termo: definição" por termo (3g)
+    ::: apêndice / ::: anexo                  começo de um apêndice ou anexo, com "título: ..." (3g)
 
   O QUE ESTÁ AQUI DE PROPÓSITO
   - Títulos dos 5 níveis; dois com o número escrito à mão ("1 Introdução",
@@ -39,6 +43,13 @@
   - Níveis 4 e 5 seguidos de parágrafo (na APA saem na mesma linha do texto).
   - Citações de todos os jeitos e dos 10 tipos de obra; duas escritas à mão,
     sem "@", para o reconhecimento ("Tab transformar em citação").
+  - Partes do trabalho (3g): referências cruzadas à figura, ao quadro, às duas
+    tabelas e ao gráfico (o gráfico vem depois da referência, e uma aponta
+    para uma tabela que não existe mais); a lista de ilustrações e a de
+    tabelas na abertura; depois das referências, o glossário (escrito fora da
+    ordem alfabética), dois apêndices (o primeiro com um título dentro, que
+    sai sem número e fora do sumário, e uma tabela, que continua a contagem)
+    e um anexo.
 -->
 
 # Apresentação {só este: numerar sozinho = não; página nova = não}
@@ -102,21 +113,24 @@ O estágio aconteceu num serviço que atende adultos com sofrimento psíquico in
 Este parágrafo está com entrelinha simples só aqui, como uma nota de método: os registros de campo foram feitos ao fim de cada turno e revistos na supervisão semanal. {só este: entrelinha = simples}
 
 ::: figura
+id: fluxo
 título: Fluxo do acolhimento no serviço
 imagem: fluxo-acolhimento.png
 fonte: Elaborado pelo próprio autor
 :::
 
 ::: figura
+id: demandas
 espécie: quadro
 título: Tipos de demanda na chegada ao serviço
 imagem: quadro-demandas.png
 fonte: Registro do serviço (2026)
 :::
 
-As demandas mais comuns aparecem no quadro acima. A tabela abaixo resume os atendimentos de acolhimento nos dois primeiros meses.
+O caminho de quem chega está na [[ref:fluxo]], e as demandas mais comuns aparecem no [[ref:demandas]]. A [[ref:mensal]] resume os atendimentos de acolhimento nos dois primeiros meses, e o [[ref:grafico]] mostra os seis meses do estágio.
 
 ::: tabela
+id: mensal
 título: Atendimentos de acolhimento por mês
 cabeçalho: 2
 dados: | Mês {2 linhas} | Atendimentos {2 colunas} | | ; | | Novos | Retornos | ; | Março | 32 {à direita} | 12 {à direita} | ; | Abril | 41 {à direita} | 15 {à direita} | {fio embaixo} ; | **Total** | **73** {à direita} | **27** {à direita} |
@@ -129,13 +143,14 @@ nota: Retornos são os atendimentos seguintes da mesma pessoa.
 ::: quebra
 :::
 
-A tabela seguinte tem uma linha por semana do estágio e ocupa mais de uma página: no PDF, o título e o cabeçalho se repetem em cada página.
+A [[ref:semanas]] tem uma linha por semana do estágio e ocupa mais de uma página: no PDF, o título e o cabeçalho se repetem em cada página. (Esta referência aponta para uma tabela que foi apagada: [[ref:apagada]].)
 
 [[tabela longa]]
 
 # Resultados e discussão
 
 ::: figura
+id: grafico
 espécie: gráfico
 título: Atendimentos de acolhimento de março a agosto
 imagem: grafico-atendimentos.png
@@ -168,3 +183,43 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe [@lima2018
 
 ::: referências
 :::
+
+::: glossário
+Vínculo: relação de confiança entre a pessoa atendida e a equipe, construída ao longo do cuidado.
+Acolhimento: primeira escuta de quem chega ao serviço, feita por qualquer pessoa da equipe.
+CAPS: Centro de Atenção Psicossocial, serviço aberto e comunitário do SUS [@brasil2001].
+Escuta qualificada: atenção ao que a pessoa conta, sem pressa de encaixar a fala num diagnóstico.
+:::
+
+::: apêndice
+título: Roteiro da entrevista de acolhimento
+:::
+
+O roteiro abaixo foi usado nas primeiras conversas com as pessoas que chegavam ao serviço.
+
+1. O que trouxe você ao serviço hoje?
+2. Há quanto tempo você sente isso?
+3. Quem está com você nesse momento?
+
+## 1 Perguntas de fechamento
+
+No fim da conversa, a pessoa podia acrescentar o que quisesse. Este título fica sem número automático e fora do sumário (o número escrito à mão fica).
+
+::: tabela
+id: perguntas
+título: Perguntas respondidas por semana
+dados: | Semana | Respostas | ; | 1 | 12 {à direita} | ; | 2 | 15 {à direita} |
+fonte: Elaborado pelo próprio autor
+:::
+
+::: apêndice
+título: Modelo do diário de campo
+:::
+
+Cada turno terminava com uma página do diário: data, atendimentos, o que chamou atenção e o que levar para a supervisão.
+
+::: anexo
+título: Termo de consentimento livre e esclarecido
+:::
+
+Texto do termo usado pelo serviço, reproduzido com autorização da coordenação.

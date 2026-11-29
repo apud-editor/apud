@@ -11,9 +11,10 @@
 //   ├ Lista de referências
 //   ├ Abertura › Capa, Folha de rosto (› Natureza), Página de título, Dedicatória,
 //   │             Epígrafe, Agradecimentos, Resumo (› Palavras-chave), Sumário,
+//   │             Listas de ilustrações e siglas (› Ilustrações, › Tabelas),
 //   │             e os guardados: Lombada, Ficha catalográfica, Errata,
-//   │             Folha de aprovação, Listas de ilustrações e siglas
-//   ├ Depois do texto (guardado) › Glossário, Apêndice, Anexo, Índice
+//   │             Folha de aprovação
+//   ├ Depois do texto › Glossário, Apêndice, Anexo, Índice (guardado)
 //   └ Citações e referências
 //
 // Cada elemento declara as suas propriedades, em quatro grupos (ver tipos.ts).
@@ -95,13 +96,17 @@ const p = (nome: string, tipo: TipoValor, grupo: Grupo, reservada = false): Defi
 const aparencia = (nome: string, tipo: TipoValor) => p(nome, tipo, "aparência");
 const montagem = (nome: string, tipo: TipoValor) => p(nome, tipo, "montagem");
 const opcoes = (nome: string, tipo: TipoValor) => p(nome, tipo, "opções");
-const reservada = (nome: string, tipo: TipoValor) => p(nome, tipo, "opções", true);
 /** Se o elemento existe no modelo (a capa existe na ABNT; na APA, não). */
 const existe = () => opcoes("existe", simNao());
 
 const ALINHAMENTOS = ["à esquerda", "justificado", "centralizado", "à direita"];
 
-/** Os valores da página nova dos títulos. */
+/** Entre "APÊNDICE A" e o título, quando o título vem na mesma linha. */
+export const SEPARADORES_DA_PARTE = ["travessão", "hífen", "ponto", "dois-pontos"] as const;
+/** Entre o termo do glossário e a definição. */
+export const SEPARADORES_DO_TERMO = ["dois-pontos", "travessão", "ponto"] as const;
+
+/** Os valores da página nova dos títulos (e da lista de referências). */
 export const PAGINA_NOVA = ["não", "sim", "menos em artigo"] as const;
 
 /** "espaço antes e depois: 1 linha" escreve as duas propriedades. */
@@ -462,7 +467,9 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("título", texto()),
       aparencia("espaço entre as referências", linhasEmBranco()),
       aparencia("recuo das linhas seguintes", medida("cm", 0, 5)),
-      reservada("página nova", simNao()),
+      // Etapa 3g: a lista começa numa página nova, como a seção primária (na
+      // ABNT, menos em artigo). Some com "só este" (Delete na linha no editor).
+      opcoes("página nova", opcao(...PAGINA_NOVA)),
       ...daNorma("referências"),
     ],
   },
@@ -618,18 +625,64 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
   ),
   guardado("abertura.errata", "Errata", "abertura", "errata", "errata, colunas"),
   guardado("abertura.folhaDeAprovacao", "Folha de aprovação", "abertura", "folha de aprovação", "folha de aprovação, conteúdo"),
-  guardado(
-    "abertura.listas",
-    "Listas de ilustrações e siglas",
-    "abertura",
-    "listas de ilustrações, tabelas, siglas e símbolos",
-    "listas, conteúdo",
-    "lista de siglas, ordem",
-  ),
-  { id: "depois", nome: "Depois do texto", pai: "texto", descricao: "Guardado para depois.", reservado: true, propriedades: [] },
-  guardado("depois.glossario", "Glossário", "depois", "glossário"),
-  guardado("depois.apendice", "Apêndice", "depois", "apêndice", "apêndice, título", "rótulo do apêndice"),
-  guardado("depois.anexo", "Anexo", "depois", "anexo", "anexo, título", "anexo, referências"),
+  {
+    id: "abertura.listas",
+    nome: "Listas de ilustrações e siglas",
+    pai: "abertura",
+    descricao: "As listas que o Apud monta com as figuras e as tabelas do texto, na ordem do texto, com a página (as de siglas e símbolos ficam para depois).",
+    propriedades: [
+      montagem("ligação até a página", opcao("pontilhado", "nenhuma")),
+      ...daNorma("listas de ilustrações, tabelas, siglas e símbolos", "listas, conteúdo", "lista de siglas, ordem"),
+    ],
+  },
+  {
+    id: "abertura.listas.ilustracoes",
+    nome: "Ilustrações",
+    pai: "abertura.listas",
+    descricao: "A lista de ilustrações: figuras, quadros e gráficos juntos, cada um com o nome, o número, o título e a página.",
+    propriedades: [existe(), montagem("título", texto())],
+  },
+  {
+    id: "abertura.listas.tabelas",
+    nome: "Tabelas",
+    pai: "abertura.listas",
+    descricao: "A lista de tabelas, com o número, o título e a página de cada uma.",
+    propriedades: [existe(), montagem("título", texto())],
+  },
+  {
+    id: "depois",
+    nome: "Depois do texto",
+    pai: "texto",
+    descricao: "O que vem depois das referências: glossário, apêndices e anexos. Cada um começa numa página nova.",
+    propriedades: [opcoes("página nova", simNao())],
+  },
+  {
+    id: "depois.glossario",
+    nome: "Glossário",
+    pai: "depois",
+    descricao: "Os termos e as definições, em ordem alfabética.",
+    propriedades: [
+      existe(),
+      montagem("título", texto()),
+      montagem("destaque do termo", destaque()),
+      montagem("separador do termo", opcao(...SEPARADORES_DO_TERMO)),
+      ...daNorma("glossário"),
+    ],
+  },
+  {
+    id: "depois.apendice",
+    nome: "Apêndice",
+    pai: "depois",
+    descricao: "O texto da própria pessoa depois das referências: “APÊNDICE A – TÍTULO”. A letra é do Apud, na ordem do texto.",
+    propriedades: [...partesDepoisDoTexto(), ...daNorma("apêndice", "apêndice, título", "rótulo do apêndice")],
+  },
+  {
+    id: "depois.anexo",
+    nome: "Anexo",
+    pai: "depois",
+    descricao: "O texto de outra pessoa depois das referências: “ANEXO A – TÍTULO”. A letra é do Apud, na ordem do texto.",
+    propriedades: [...partesDepoisDoTexto(), ...daNorma("anexo", "anexo, título", "anexo, referências")],
+  },
   guardado("depois.indice", "Índice", "depois", "índice", "índice, norma"),
   {
     id: "citacoes",
@@ -639,6 +692,18 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     propriedades: regrasDeCitacao(),
   },
 ];
+
+/** O que o apêndice e o anexo têm: o rótulo, a letra e onde vai o título. */
+function partesDepoisDoTexto(): DefinicaoDePropriedade[] {
+  return [
+    existe(),
+    montagem("rótulo", texto()),
+    montagem("separador", opcao(...SEPARADORES_DA_PARTE)),
+    montagem("título na linha de baixo", simNao()),
+    // APA: com um apêndice só, "Apêndice", sem a letra.
+    opcoes("letra quando há um só", simNao()),
+  ];
+}
 
 /** Um elemento guardado para depois: existe na árvore, só com o que a norma diz. */
 function guardado(id: string, nome: string, pai: string, ...regras: string[]): DefinicaoDeElemento {

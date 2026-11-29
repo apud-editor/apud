@@ -21,7 +21,7 @@ const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");
 
 describe("o elemento de cada bloco", () => {
-  it("parágrafo, título, citação longa, lista, figura e tabela aceitam exceções; a quebra e a lista de referências, não", () => {
+  it("parágrafo, título, citação longa, lista, figura, tabela e (desde a 3g) as partes depois do texto aceitam exceções; a quebra, não", () => {
     expect(elementoDoBloco({ tipo: "paragrafo", trechos: [] })).toBe("paragrafo");
     expect(elementoDoBloco({ tipo: "titulo", nivel: 3, trechos: [] })).toBe("titulos.nivel3");
     expect(elementoDoBloco({ tipo: "quebra" })).toBeUndefined();
@@ -33,12 +33,17 @@ describe("o elemento de cada bloco", () => {
     expect(elementoDoBloco({ tipo: "lista", sequencia: false, itens: [] })).toBe("listas");
     expect(elementoDoBloco({ tipo: "figura", imagem: "x", titulo: [], fonte: [] })).toBe("ilustracoes.figura");
     expect(elementoDoBloco({ tipo: "tabela", linhas: [], cabecalho: 0, titulo: [], fonte: [] })).toBe("ilustracoes.tabela");
-    expect(elementoDoBloco({ tipo: "referencias" })).toBeUndefined();
+    expect(elementoDoBloco({ tipo: "quebra" })).toBeUndefined();
+    // Etapa 3g: a página nova da lista de referências, do glossário, do apêndice e do anexo.
+    expect(elementoDoBloco({ tipo: "referencias" })).toBe("referencias");
+    expect(elementoDoBloco({ tipo: "anexo", trechos: [] })).toBe("depois.anexo");
+    expect(propriedadesComExcecao("referencias")).toEqual(["página nova"]);
+    expect(propriedadesComExcecao("depois.apendice")).toEqual(["página nova"]);
     expect(propriedadesComExcecao("listas")).toEqual(["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"]);
     expect(propriedadesComExcecao("ilustracoes.figura")).toEqual(["posição", "espaço antes", "espaço depois"]);
     expect(propriedadesComExcecao("ilustracoes.tabela")).toEqual(["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho"]);
     expect(propriedadesComExcecao(ELEMENTO_DA_NOTA)).toEqual(["tamanho", "entrelinha"]);
-    expect(propriedadesComExcecao("referencias")).toEqual([]);
+    expect(propriedadesComExcecao("ilustracoes")).toEqual([]);
   });
 });
 
@@ -117,7 +122,8 @@ describe("só este", () => {
       ok: false,
       erro: "Só este: dá para mudar “entrelinha”, “alinhamento” e “recuo da primeira linha”.",
     });
-    expect(mudarSoEste(abnt, "referencias", undefined, "alinhamento", "centralizado")).toEqual({ ok: false, erro: "Lista de referências ainda não aceita “só este”." });
+    expect(mudarSoEste(abnt, "referencias", undefined, "alinhamento", "centralizado")).toMatchObject({ ok: false });
+    expect(mudarSoEste(abnt, "ilustracoes", undefined, "posição", "à esquerda")).toEqual({ ok: false, erro: "Ilustrações ainda não aceita “só este”." });
     expect(mudarSoEste(abnt, "listas", undefined, "fonte", "Arial")).toMatchObject({ ok: false });
     expect(mudarSoEste(abnt, "paragrafo", undefined, "alinhamento", "torto")).toMatchObject({ ok: false });
   });

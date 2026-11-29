@@ -60,6 +60,8 @@ export function elementosDaNorma(modelo: ModeloResolvido): Record<ElementoDaAber
     agradecimentos: tem("agradecimentos"),
     epigrafe: tem("epigrafe"),
     resumo: tem("resumo"),
+    listaDeIlustracoes: tem("listaDeIlustracoes"),
+    listaDeTabelas: tem("listaDeTabelas"),
     sumario: tem("sumario"),
   };
 }

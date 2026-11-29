@@ -175,6 +175,7 @@ A população em situação de rua cresceu na última década #cite(label("nogue
 
 O estágio mostrou que o acolhimento é uma prática de toda a equipe #cite(label("lima2018"), form: none)#cite(label("silva2019"), form: none)\(Lima et al\.\, 2018\; J\. P\. Silva\, 2019\)\.
 
+#pagebreak(weak: true)
 #align(center, heading(level: 1, numbering: none, outlined: true)[Referências])
 #{
   set par(justify: false, first-line-indent: 0pt, hanging-indent: 1.27cm, leading: 1.15em, spacing: 1.15em + 0 * 1.15em)

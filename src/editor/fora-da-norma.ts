@@ -9,7 +9,7 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { elementoDoNo } from "../documento/tiptap";
+import { elementoDoNo, NO_DA_PARTE } from "../documento/tiptap";
 import type { Excecoes } from "../documento/modelo";
 import { foraDaNormaNoBloco } from "../modelos/fora-da-norma";
 import type { TitulosDoTrabalho } from "./titulos";
@@ -28,7 +28,7 @@ function desenhar(estado: EditorState, titulos: TitulosDoTrabalho): DecorationSe
   const marcas: Decoration[] = [];
   estado.doc.forEach((no, inicio) => {
     if (!no.attrs.excecoes) return;
-    const avisos = avisosDoBloco(titulos, no.type.name, no.attrs.level, no.attrs.excecoes as Excecoes);
+    const avisos = avisosDoBloco(titulos, no.type.name, no.type.name === NO_DA_PARTE ? no.attrs.tipo : no.attrs.level, no.attrs.excecoes as Excecoes);
     if (avisos.length) marcas.push(Decoration.node(inicio, inicio + no.nodeSize, { "data-fora-da-norma": "", title: avisos.join("\n") }));
   });
   return DecorationSet.create(estado.doc, marcas);

@@ -9,6 +9,7 @@ import type { JSONContent } from "@tiptap/core";
 import { NO_DA_FIGURA, NO_DA_TABELA, editorDosBlocos, gradeParaJson, linhasDoJson } from "../documento/tiptap";
 import { colarNaGradeGuardada, colunaDaCelula, gradeDoEditor, mapaDaGrade } from "../documento/tabela";
 import type { Bloco } from "../documento/modelo";
+import { novoIdDeIlustracao } from "./partes";
 
 // ---------------------------------------------------------------------------
 // Inserir um bloco novo
@@ -17,6 +18,8 @@ import type { Bloco } from "../documento/modelo";
 export function tabelaNova(linhas = 3, colunas = 3): Bloco {
   return {
     tipo: "tabela",
+    // Etapa 3g: cada figura e tabela nova já nasce com o identificador da referência cruzada.
+    id: novoIdDeIlustracao(),
     linhas: Array.from({ length: Math.max(2, linhas) }, () => Array.from({ length: Math.max(1, colunas) }, () => [])),
     cabecalho: 1,
     titulo: [],
@@ -25,7 +28,7 @@ export function tabelaNova(linhas = 3, colunas = 3): Bloco {
 }
 
 /** Uma figura nova, com a imagem pelo código. */
-export const figuraNova = (imagem: string): Bloco => ({ tipo: "figura", imagem, titulo: [], fonte: [] });
+export const figuraNova = (imagem: string): Bloco => ({ tipo: "figura", id: novoIdDeIlustracao(), imagem, titulo: [], fonte: [] });
 
 /**
  * Coloca o bloco depois de onde está o cursor (no lugar do parágrafo, se ele

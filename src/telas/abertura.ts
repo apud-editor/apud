@@ -44,6 +44,8 @@ export const NOMES_DA_ABERTURA: Record<TipoDaAbertura, string> = {
   agradecimentos: "Agradecimentos",
   epigrafe: "Epígrafe",
   resumo: "Resumo",
+  listaDeIlustracoes: "Lista de ilustrações",
+  listaDeTabelas: "Lista de tabelas",
   sumario: "Sumário",
 };
 
@@ -81,7 +83,7 @@ export function situacaoDoBloco(b: BlocoDaAbertura, modelo: ModeloResolvido, nom
   return null;
 }
 
-const FEMININOS = new Set<TipoDaAbertura>(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "epigrafe"]);
+const FEMININOS = new Set<TipoDaAbertura>(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "epigrafe", "listaDeIlustracoes", "listaDeTabelas"]);
 const genero = (t: TipoDaAbertura) => (FEMININOS.has(t) ? "a" : "o");
 const artigo = (t: TipoDaAbertura) => (t === "agradecimentos" ? "os" : FEMININOS.has(t) ? "a" : "o");
 

@@ -39,7 +39,7 @@ describe("barra / com os blocos da fase 3", () => {
     expect(buscarBlocos("imagem").map((t) => t.rotulo)).toEqual(["Figura"]);
     expect(buscarBlocos("excel").map((t) => t.rotulo)).toEqual(["Tabela"]);
     expect(buscarBlocos("rodape").map((t) => t.rotulo)).toEqual(["Nota de rodapé"]);
-    expect(buscarBlocos("").length).toBe(14);
+    expect(buscarBlocos("").length).toBe(17);
   });
 
   it("só a citação longa troca o tipo do bloco; figura, tabela e nota pedem à tela", () => {
@@ -74,6 +74,8 @@ describe("inserir figura e tabela", () => {
     const depois = e.apply(inserirTabela(e));
     expect(blocosDe(depois)[0]).toEqual({
       tipo: "tabela",
+      // Etapa 3g: a tabela nova já nasce com o identificador da referência cruzada.
+      id: expect.stringMatching(/^il-[a-z0-9]{8}$/),
       cabecalho: 1,
       linhas: [[[], [], []], [[], [], []], [[], [], []]],
       titulo: [],

@@ -8,6 +8,7 @@ import { escreverArquivo, lerArquivo } from "../arquivos/formato";
 import { carregarNorma, mapearImagens } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
 import { documentoParaTypst } from "./typst";
+import { textosDosBlocos } from "../documento/modelo";
 
 describe("trabalho de teste do Apud", () => {
   const trabalho = trabalhoDeTeste();
@@ -29,13 +30,32 @@ describe("trabalho de teste do Apud", () => {
     expect(tabelas.map((t) => [t.cabecalho, !!t.juncoes?.length, !!t.alinhamentos?.length, !!t.fios?.length])).toEqual([
       [2, true, true, true],
       [2, true, true, true],
+      [1, false, true, false],
     ]);
+    // Etapa 3g: as partes depois do texto, as referências cruzadas (uma sem alvo) e as listas na abertura.
+    expect(blocos.filter((b) => b.tipo === "apendice" || b.tipo === "anexo" || b.tipo === "glossario").map((b) => b.tipo)).toEqual(["glossario", "apendice", "apendice", "anexo"]);
+    const alvos = textosDosBlocos(blocos).flatMap((ts) => ts.flatMap((t) => ("referenciaCruzada" in t ? [t.referenciaCruzada.alvo] : [])));
+    expect(alvos).toEqual(["fluxo", "demandas", "mensal", "grafico", "semanas", "apagada"]);
+    expect(blocos.flatMap((b) => (b.tipo === "figura" || b.tipo === "tabela" ? [b.id] : []))).toEqual(["fluxo", "demandas", "mensal", "semanas", "grafico", "perguntas"]);
     // As três ilustrações e a logo da capa (3c-2b), guardada como as figuras.
     expect(imagens).toHaveLength(4);
     const capa = abertura.blocos[0];
     const logo = capa.tipo === "capa" && "faixas" in capa ? capa.faixas?.topo[0] : undefined;
     expect(logo?.tipo === "logo" && imagens.some((i) => i.id === logo.imagem && i.nome === "logo-universidade.png")).toBe(true);
-    expect(abertura.blocos.map((b) => b.tipo)).toEqual(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "agradecimentos", "epigrafe", "resumo", "resumo", "resumo", "sumario"]);
+    expect(abertura.blocos.map((b) => b.tipo)).toEqual([
+      "capa",
+      "folhaDeRosto",
+      "paginaDeTitulo",
+      "dedicatoria",
+      "agradecimentos",
+      "epigrafe",
+      "resumo",
+      "resumo",
+      "resumo",
+      "listaDeIlustracoes",
+      "listaDeTabelas",
+      "sumario",
+    ]);
     expect(abertura.blocos.flatMap((b) => (b.tipo === "resumo" ? [b.idioma] : []))).toEqual(["pt-BR", "en", "es"]);
   });
 
