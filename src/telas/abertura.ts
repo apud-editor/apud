@@ -5,11 +5,15 @@
 //
 // As peças mostram os dados do trabalho (decisão do Francisco, 24/11/2026: um
 // dado só). Mudar o autor na capa muda na folha de rosto e nas Configurações ›
-// Dados, porque é o mesmo dado. As peças que aparecem seguem os "campos" do
-// modelo, como o PDF.
+// Dados, porque é o mesmo dado. As peças que aparecem e as faixas delas são
+// as mesmas do PDF (conversor/pecas.ts).
 
 import {
+  FAIXAS,
   ORDEM_DA_ABERTURA,
+  type CampoDaPeca as CampoDaPecaDaFolha,
+  type FaixasDaFolha as FaixasDaFolhaNoDocumento,
+  type NomeDaFaixa,
   type Abertura,
   type BlocoDaAbertura,
   type DadosDoTrabalho,
@@ -24,6 +28,7 @@ import {
   paginaNovaPodeSair,
   PODEM_FICAR_SEM_PAGINA_NOVA,
 } from "../conversor/abertura";
+import { faixasDaFolha as faixasDasPecas } from "../conversor/pecas";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_RESUMO, dataDoCampo, dataParaCampo, lerAno, nomeDoIdioma } from "./trabalho";
@@ -173,7 +178,8 @@ export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): 
 // As peças da capa, da folha de rosto e da página de título
 
 /** Os dados que uma peça mostra e muda. */
-export type CampoDaPeca = "instituicao" | "curso" | "autores" | "titulo" | "subtitulo" | "natureza" | "orientador" | "cidade" | "ano" | "disciplina" | "dataDeEntrega";
+/** O dado de uma peça: os da capa e da folha de rosto, mais a data de entrega da página de título da APA. */
+export type CampoDaPeca = CampoDaPecaDaFolha | "dataDeEntrega";
 
 export interface Peca {
   campo: CampoDaPeca;
@@ -199,78 +205,95 @@ export interface Faixa {
 
 export type FolhaComPecas = "capa" | "folhaDeRosto" | "paginaDeTitulo";
 
-/** Os campos do modelo para a folha ("instituição (opcional)" vira "instituição"). Vazio: todos. */
-function camposDoModelo(modelo: ModeloResolvido, elemento: string, propriedade = "campos"): string[] {
+/** Os campos do modelo para a página de título da APA. Vazio: todos. */
+function camposDoModelo(modelo: ModeloResolvido, elemento: string, propriedade: string): string[] {
   const v = valorEfetivo(modelo, elemento, propriedade)?.valor;
   return v?.tipo === "lista" ? v.itens.map((c) => c.replace(" (opcional)", "")) : [];
 }
 
-/**
- * As peças de cada folha, em três faixas, na ordem em que saem no PDF. Só
- * aparecem as peças que o modelo põe na folha (os "campos" dele), como no PDF.
- */
-export function faixasDaFolha(tipo: FolhaComPecas, dados: DadosDoTrabalho, modelo: ModeloResolvido, semIdentificacao: boolean): Faixa[] {
-  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ campo, rotulo, ...valorDaPeca(campo, dados), ...extra });
-  const autoria = p("autores", dados.autores.length > 1 ? "Autores" : "Autoria", {
-    linhas: true,
-    dica: "Um nome completo por linha, na ordem em que devem sair.",
-    ...(semIdentificacao ? { escondido: true } : {}),
-  });
-  const titulo = p("titulo", "Título");
-  const subtitulo = p("subtitulo", "Subtítulo", { dica: "Sai depois do título, separado por dois-pontos." });
-  const cidade = p("cidade", "Cidade");
-  const ano = p("ano", "Ano", { dica: "Com quatro números, como 2026." });
-  const faixas = (topo: Peca[], meio: Peca[], pe: Peca[]): Faixa[] =>
-    (
-      [
-        { nome: "Topo", pecas: topo },
-        { nome: "Meio", pecas: meio },
-        { nome: "Pé", pecas: pe },
-      ] as Faixa[]
-    ).filter((f) => f.pecas.length);
+const NOME_DA_FAIXA: Record<NomeDaFaixa, Faixa["nome"]> = { topo: "Topo", meio: "Meio", pe: "Pé" };
 
-  if (tipo === "capa") {
-    const c = camposDoModelo(modelo, "abertura.capa");
-    const quer = (x: string) => c.length === 0 || c.includes(x);
-    return faixas(
-      [...(quer("instituição") ? [p("instituicao", "Instituição"), p("curso", "Curso")] : []), ...(quer("autor") ? [autoria] : [])],
-      quer("título") ? [titulo, subtitulo] : [],
-      [...(quer("cidade") ? [cidade] : []), ...(quer("ano") ? [ano] : [])],
-    );
-  }
-  if (tipo === "folhaDeRosto") {
-    const c = camposDoModelo(modelo, "abertura.folhaDeRosto");
-    const quer = (x: string) => c.length === 0 || c.includes(x);
-    const rotulo = valorEfetivo(modelo, "abertura.folhaDeRosto", dados.tipo === "disciplina" ? "rótulo do professor" : "rótulo do orientador")?.texto ?? "";
-    const orientador = p("orientador", rotulo.replace(/:\s*$/, "") || "Orientação", semIdentificacao ? { escondido: true } : {});
-    const natureza = p("natureza", "Natureza do trabalho", {
+/**
+ * As peças de cada folha, em três faixas, na ordem em que saem no PDF. Na capa
+ * e na folha de rosto, as faixas são as do modelo ou as que a pessoa arrumou
+ * (a mesma conta do PDF, conversor/pecas.ts); a página de título da APA fica
+ * numa faixa só. Faixa sem peça não aparece.
+ */
+export function faixasDaFolha(
+  tipo: FolhaComPecas,
+  dados: DadosDoTrabalho,
+  modelo: ModeloResolvido,
+  semIdentificacao: boolean,
+  arrumadas?: FaixasDaFolhaNoDocumento,
+): Faixa[] {
+  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ campo, rotulo, ...valorDaPeca(campo, dados), ...extra });
+  const autoria = () =>
+    p("autores", dados.autores.length > 1 ? "Autores" : "Autoria", {
       linhas: true,
-      montada: !dados.natureza?.trim(),
-      dica: "Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua.",
+      dica: "Um nome completo por linha, na ordem em que devem sair.",
+      ...(semIdentificacao ? { escondido: true } : {}),
     });
-    return faixas(
-      quer("autor") ? [autoria] : [],
-      [...(quer("título") ? [titulo, subtitulo] : []), ...(quer("natureza") ? [natureza] : []), ...(quer("orientador") ? [orientador] : [])],
-      [...(quer("cidade") ? [cidade] : []), ...(quer("ano") ? [ano] : [])],
-    );
+  const rotuloDoOrientador = () => {
+    const rotulo = valorEfetivo(modelo, "abertura.folhaDeRosto", dados.tipo === "disciplina" ? "rótulo do professor" : "rótulo do orientador")?.texto ?? "";
+    return rotulo.replace(/:\s*$/, "") || "Orientação";
+  };
+  const doCampo = (campo: CampoDaPeca): Peca => {
+    switch (campo) {
+      case "autores":
+        return autoria();
+      case "subtitulo":
+        return p("subtitulo", "Subtítulo", { dica: "Sai depois do título, separado por dois-pontos." });
+      case "ano":
+        return p("ano", "Ano", { dica: "Com quatro números, como 2026." });
+      case "orientador":
+        return p("orientador", rotuloDoOrientador(), semIdentificacao ? { escondido: true } : {});
+      case "natureza":
+        return p("natureza", "Natureza do trabalho", {
+          linhas: true,
+          montada: !dados.natureza?.trim(),
+          dica: "Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua.",
+        });
+      default:
+        return p(campo, ROTULO_DO_CAMPO[campo]);
+    }
+  };
+
+  if (tipo === "capa" || tipo === "folhaDeRosto") {
+    const faixas = faixasDasPecas(modelo, tipo, arrumadas);
+    return FAIXAS.map((f) => ({
+      nome: NOME_DA_FAIXA[f],
+      // A logo e os textos a mais entram na tela na parte 3c-2.
+      pecas: faixas[f].flatMap((x) => (x.tipo === "dado" ? [doCampo(x.campo)] : [])),
+    })).filter((f) => f.pecas.length);
   }
   // Página de título (APA): tudo centralizado no alto da página.
   const profissional = dados.tipo === "artigo" && valorEfetivo(modelo, "abertura.paginaDeTitulo", "modo quando o trabalho é artigo")?.texto === "profissional";
   const c = camposDoModelo(modelo, "abertura.paginaDeTitulo", profissional ? "campos no modo profissional" : "campos no modo estudante");
   const quer = (x: string) => c.length === 0 || c.includes(x);
-  return faixas(
-    [
-      ...(quer("título") ? [titulo, subtitulo] : []),
-      ...(quer("autor") || quer("autores") ? [autoria] : []),
-      ...(quer("departamento e universidade") || quer("afiliação") ? [p("curso", "Curso"), p("instituicao", "Instituição")] : []),
-      ...(quer("código e nome da disciplina") ? [p("disciplina", "Disciplina")] : []),
-      ...(quer("professor") ? [p("orientador", "Professor(a)", semIdentificacao ? { escondido: true } : {})] : []),
-      ...(quer("data de entrega") ? [p("dataDeEntrega", "Data de entrega")] : []),
-    ],
-    [],
-    [],
-  );
+  const pecas = [
+    ...(quer("título") ? [p("titulo", "Título"), doCampo("subtitulo")] : []),
+    ...(quer("autor") || quer("autores") ? [autoria()] : []),
+    ...(quer("departamento e universidade") || quer("afiliação") ? [p("curso", "Curso"), p("instituicao", "Instituição")] : []),
+    ...(quer("código e nome da disciplina") ? [p("disciplina", "Disciplina")] : []),
+    ...(quer("professor") ? [p("orientador", "Professor(a)", semIdentificacao ? { escondido: true } : {})] : []),
+    ...(quer("data de entrega") ? [p("dataDeEntrega", "Data de entrega")] : []),
+  ];
+  return pecas.length ? [{ nome: "Topo", pecas }] : [];
 }
+
+const ROTULO_DO_CAMPO: Record<CampoDaPeca, string> = {
+  instituicao: "Instituição",
+  curso: "Curso",
+  autores: "Autoria",
+  titulo: "Título",
+  subtitulo: "Subtítulo",
+  natureza: "Natureza do trabalho",
+  orientador: "Orientação",
+  disciplina: "Disciplina",
+  cidade: "Cidade",
+  ano: "Ano",
+  dataDeEntrega: "Data de entrega",
+};
 
 /** O valor que a peça mostra e o que vai no campo ao editar. */
 function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho): { valor: string; editavel: string } {

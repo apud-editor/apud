@@ -1,6 +1,6 @@
 {
   "formato": "apud",
-  "versao": 8,
+  "versao": 9,
   "nome": "Aqui na rua, não (Revista Psicologia Política, APA)",
   "modelo": {
     "id": "apa",
@@ -11,15 +11,15 @@
     "notaDaRevisao": "O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 2
+      "revisao": 3
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 2,
-        "dataDaRevisao": "24/11/2026",
-        "notaDaRevisao": "Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "revisao": 3,
+        "dataDaRevisao": "28/11/2026",
+        "notaDaRevisao": "Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "apa",
@@ -30,7 +30,7 @@
         "notaDaRevisao": "O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 2
+          "revisao": 3
         }
       }
     ],
@@ -505,15 +505,27 @@
           "origem": "Em branco (decisão 13 da versão 2)",
           "de": "Em branco"
         },
-        "campos": {
-          "valor": "instituição (opcional), autor, título, subtítulo, cidade, ano",
-          "origem": "Em branco",
+        "peças do topo": {
+          "valor": "instituição, curso, autor",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "As peças de cada faixa, de cima para baixo. Uma peça sem dado no trabalho\n(a instituição, por exemplo) não sai. A pessoa pode arrumar as peças da\ncapa do trabalho dela; isso fica no trabalho, não no modelo."
+        },
+        "peças do meio": {
+          "valor": "título, subtítulo",
+          "origem": "valor do código da versão 1",
           "de": "Em branco"
         },
-        "destaque do título": {
-          "valor": "negrito",
-          "origem": "Em branco",
+        "peças do pé": {
+          "valor": "cidade, ano",
+          "origem": "valor do código da versão 1",
           "de": "Em branco"
+        },
+        "posição do meio": {
+          "valor": "mais para cima",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "O espaço que sobra fica 1 parte acima do Meio e 2 partes abaixo."
         }
       },
       "abertura.folhaDeRosto": {
@@ -522,14 +534,24 @@
           "origem": "Em branco (decisão 13 da versão 2)",
           "de": "Em branco"
         },
-        "campos": {
-          "valor": "autor, título, subtítulo, natureza, orientador, cidade, ano",
-          "origem": "Em branco",
+        "peças do topo": {
+          "valor": "autor",
+          "origem": "valor do código da versão 1",
           "de": "Em branco"
         },
-        "destaque do título": {
-          "valor": "negrito",
-          "origem": "Em branco",
+        "peças do meio": {
+          "valor": "título, subtítulo, natureza, orientador",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "peças do pé": {
+          "valor": "cidade, ano",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "posição do meio": {
+          "valor": "no meio",
+          "origem": "valor do código da versão 1",
           "de": "Em branco"
         },
         "rótulo do orientador": {
@@ -540,6 +562,71 @@
         "rótulo do professor": {
           "valor": "Professor(a):",
           "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas": {
+        "posição": {
+          "valor": "centralizada",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "A forma das peças da capa e da folha de rosto. A letra, o tamanho e o\nespaço entre as linhas vêm do Texto."
+        },
+        "afastar": {
+          "valor": "não",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "espaço antes": {
+          "valor": "nenhuma",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.logo": {
+        "largura": {
+          "valor": "3 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.autor": {
+        "afastar": {
+          "valor": "sim",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "Na capa, o autor fica longe da instituição e do título, dividindo o espaço."
+        }
+      },
+      "abertura.pecas.titulo": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.natureza": {
+        "posição": {
+          "valor": "do meio para a direita",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "espaço antes": {
+          "valor": "2 linhas",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.orientador": {
+        "posição": {
+          "valor": "do meio para a direita",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "A orientação sai junto da natureza, embaixo dela."
+        },
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "valor do código da versão 1",
           "de": "Em branco"
         }
       },
@@ -1216,7 +1303,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 8,
+    "versao": 9,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

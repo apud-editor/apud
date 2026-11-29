@@ -154,3 +154,104 @@ export function modeloDoArquivo(v: unknown): ModeloResolvido | string {
   if (typeof atalhos === "string") return `a cópia do modelo está estragada: ${atalhos}`;
   return { identificacao, cadeia, valores, atalhos };
 }
+
+// ---------------------------------------------------------------------------
+// A cópia do modelo de um arquivo das versões 5 a 8 (antes da etapa 3c)
+
+/**
+ * Até a versão 8, a capa e a folha de rosto tinham "campos" (quais dados
+ * saem) e "destaque do título", e a natureza era o elemento
+ * "abertura.folhaDeRosto.natureza". Na etapa 3c, as peças viraram elementos
+ * (Abertura › Peças) e as folhas ganharam as faixas Topo, Meio e Pé. Esta
+ * conversão leva a cópia antiga para a forma nova sem mudar o que sai no PDF:
+ *   - as faixas são as de sempre, só com os dados que os "campos" pediam
+ *     (sem "campos", saem todos, como antes);
+ *   - o destaque do título vai para Abertura › Peças › Título;
+ *   - o que a natureza tinha (entrelinha, tamanho...) vai para Abertura ›
+ *     Peças › Natureza, e também para o orientador, que saía junto dela;
+ *   - a forma das outras peças é a que o PDF tinha (centralizadas; o autor
+ *     afastado na capa; a natureza e o orientador do meio para a direita).
+ * Recebe e devolve o JSON da cópia, antes de ser conferido. Nada que já
+ * esteja na forma nova é trocado.
+ */
+export function copiaDaVersao8(v: unknown): unknown {
+  if (!objeto(v) || !objeto(v.valores)) return v;
+  const copia = structuredClone(v) as Json & { valores: Record<string, Record<string, Json>> };
+  const valores = copia.valores;
+  const capa = valores["abertura.capa"] ?? {};
+  const folha = valores["abertura.folhaDeRosto"] ?? {};
+  const natureza = valores["abertura.folhaDeRosto.natureza"] ?? {};
+  const doCodigo = (valor: string): Json => ({ valor, origem: "valor do código da versão 1", de: "Em branco" });
+  const por = (el: string, nome: string, valor: Json) => {
+    valores[el] ??= {};
+    if (valores[el][nome] === undefined) valores[el][nome] = valor;
+  };
+
+  // As faixas, com os dados que os "campos" pediam.
+  const camposDe = (el: Record<string, Json>) => {
+    const c = el.campos;
+    const texto = objeto(c) && typeof c.valor === "string" ? c.valor : "";
+    const lista = texto.split(",").map((x) => x.trim().replace(/\s*\(opcional\)$/i, "")).filter(Boolean);
+    return (nome: string) => lista.length === 0 || lista.includes(nome);
+  };
+  const faixa = (nomes: string[]) => (nomes.length ? nomes.join(", ") : "nenhuma");
+  const naCapa = camposDe(capa);
+  por("abertura.capa", "peças do topo", doCodigo(faixa([...(naCapa("instituição") ? ["instituição", "curso"] : []), ...(naCapa("autor") ? ["autor"] : [])])));
+  por("abertura.capa", "peças do meio", doCodigo(faixa(naCapa("título") ? ["título", "subtítulo"] : [])));
+  por("abertura.capa", "peças do pé", doCodigo(faixa([...(naCapa("cidade") ? ["cidade"] : []), ...(naCapa("ano") ? ["ano"] : [])])));
+  por("abertura.capa", "posição do meio", doCodigo("mais para cima"));
+  const naFolha = camposDe(folha);
+  por("abertura.folhaDeRosto", "peças do topo", doCodigo(faixa(naFolha("autor") ? ["autor"] : [])));
+  por(
+    "abertura.folhaDeRosto",
+    "peças do meio",
+    doCodigo(faixa([...(naFolha("título") ? ["título", "subtítulo"] : []), ...(naFolha("natureza") ? ["natureza"] : []), ...(naFolha("orientador") ? ["orientador"] : [])])),
+  );
+  por("abertura.folhaDeRosto", "peças do pé", doCodigo(faixa([...(naFolha("cidade") ? ["cidade"] : []), ...(naFolha("ano") ? ["ano"] : [])])));
+  por("abertura.folhaDeRosto", "posição do meio", doCodigo("no meio"));
+
+  // A forma das peças, como o PDF já saía.
+  const titulo = capa["destaque do título"] ?? folha["destaque do título"];
+  if (titulo !== undefined) por("abertura.pecas.titulo", "destaque", titulo);
+  por("abertura.pecas", "posição", doCodigo("centralizada"));
+  por("abertura.pecas", "afastar", doCodigo("não"));
+  por("abertura.pecas", "espaço antes", doCodigo("nenhuma"));
+  por("abertura.pecas.logo", "largura", { valor: "3 cm", origem: "Em branco", de: "Em branco" });
+  por("abertura.pecas.autor", "afastar", doCodigo("sim"));
+  por("abertura.pecas.titulo", "destaque", { valor: "negrito", origem: "Em branco", de: "Em branco" });
+  for (const [nome, valor] of Object.entries(natureza)) {
+    por("abertura.pecas.natureza", nome, valor);
+    if (nome !== "folha de rosto, posição da natureza") por("abertura.pecas.orientador", nome, valor);
+  }
+  por("abertura.pecas.natureza", "posição", doCodigo("do meio para a direita"));
+  por("abertura.pecas.natureza", "espaço antes", doCodigo("2 linhas"));
+  por("abertura.pecas.orientador", "posição", doCodigo("do meio para a direita"));
+  por("abertura.pecas.orientador", "espaço antes", doCodigo("1 linha"));
+
+  for (const el of [capa, folha]) {
+    delete el.campos;
+    delete el["destaque do título"];
+  }
+  delete valores["abertura.folhaDeRosto.natureza"];
+  if (objeto(copia.atalhos)) delete (copia.atalhos as Record<string, unknown>)["abertura.folhaDeRosto.natureza"];
+  return copia;
+}
+
+/**
+ * As escolhas do trabalho que apontavam para o que mudou de lugar na etapa 3c:
+ * o destaque do título da capa e da folha de rosto e a natureza.
+ */
+export function ajustesDaVersao8(regras: Record<string, string>): Record<string, string> {
+  const saida: Record<string, string> = {};
+  for (const [chave, valor] of Object.entries(regras)) {
+    const nova =
+      chave === "Abertura › Capa › destaque do título" || chave === "Abertura › Folha de rosto › destaque do título"
+        ? "Abertura › Peças › Título › destaque"
+        : chave.startsWith("Abertura › Folha de rosto › Natureza › ")
+          ? chave.replace("Abertura › Folha de rosto › Natureza › ", "Abertura › Peças › Natureza › ")
+          : chave;
+    if (chave.endsWith("› campos")) continue;
+    if (saida[nova] === undefined || nova === chave) saida[nova] = valor;
+  }
+  return saida;
+}

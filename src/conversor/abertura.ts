@@ -15,6 +15,7 @@ import {
   type Data,
   type Epigrafe,
   type Excecoes,
+  type FaixasDaFolha,
   type Resumo,
   type TextoDaAbertura,
   type TipoDaAbertura,
@@ -27,8 +28,8 @@ import type { ModeloResolvido } from "../modelos/tipos";
 // Quais elementos saem, e em que ordem
 
 export type ElementoDaAbertura =
-  | { tipo: "capa" }
-  | { tipo: "folhaDeRosto" }
+  | { tipo: "capa"; faixas?: FaixasDaFolha }
+  | { tipo: "folhaDeRosto"; faixas?: FaixasDaFolha }
   | { tipo: "paginaDeTitulo" }
   | { tipo: "dedicatoria"; bloco: TextoDaAbertura }
   | { tipo: "agradecimentos"; bloco: TextoDaAbertura }
@@ -88,6 +89,10 @@ export function elementosDaAbertura(abertura: Abertura, existe: (elemento: Eleme
         break;
       case "sumario":
         lista.push(b.excecoes ? { tipo: "sumario", excecoes: b.excecoes } : { tipo: "sumario" });
+        break;
+      case "capa":
+      case "folhaDeRosto":
+        lista.push(b.faixas ? { tipo: b.tipo, faixas: b.faixas } : { tipo: b.tipo });
         break;
       default:
         lista.push({ tipo: b.tipo });

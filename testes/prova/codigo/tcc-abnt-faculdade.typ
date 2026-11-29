@@ -43,23 +43,24 @@
 
 #block(width: 100%, height: 100%, {
   set par(first-line-indent: 0pt, justify: false)
-  align(center, grid(rows: (auto, 1fr, auto, 1fr, auto, 2fr, auto), [Universidade do Vale do Itajaí \
-Psicologia], [], [Ana Beatriz Souza \
-Carlos Eduardo Lima], [], [#strong[O acolhimento em saúde mental]: relato de uma experiência de estágio], [], [Itajaí \
-2026]))
+  grid(columns: (100%,), rows: (auto, 1fr, auto, 1fr, auto, 2fr, auto), align(center)[Universidade do Vale do Itajaí \
+Psicologia], [], align(center)[Ana Beatriz Souza \
+Carlos Eduardo Lima], [], align(center)[#strong[O acolhimento em saúde mental]: relato de uma experiência de estágio], [], align(center)[Itajaí \
+2026])
 })
 #pagebreak()
 
 #counter(page).update(1)
 #block(width: 100%, height: 100%, {
   set par(first-line-indent: 0pt, justify: false)
-  grid(rows: (auto, 1fr, auto, auto, 1fr, auto), align(center)[Ana Beatriz Souza \
-Carlos Eduardo Lima], [], align(center)[#strong[O acolhimento em saúde mental]: relato de uma experiência de estágio], [#v(2 * 1.725em)#pad(left: 50%, {
-  set par(justify: true, leading: 0em, spacing: 1.725em)
-  [Trabalho de Conclusão de Curso apresentado ao curso de Psicologia da Universidade do Vale do Itajaí\, como requisito parcial para a conclusão do curso\.
-
-Orientadora\: Profa\. Dra\. Marta Ribeiro]
-})], [], align(center)[Itajaí \
+  grid(columns: (100%,), rows: (auto, 1fr, auto, 1fr, auto), align(center)[Ana Beatriz Souza \
+Carlos Eduardo Lima], [], stack(align(center)[#strong[O acolhimento em saúde mental]: relato de uma experiência de estágio], v(2 * 1.725em), pad(left: 50%, {
+  set par(justify: true, leading: 0em)
+  [Trabalho de Conclusão de Curso apresentado ao curso de Psicologia da Universidade do Vale do Itajaí\, como requisito parcial para a conclusão do curso\.]
+}), v(1 * 1.725em), pad(left: 50%, {
+  set par(justify: true, leading: 0em)
+  [Orientadora\: Profa\. Dra\. Marta Ribeiro]
+})), [], align(center)[Itajaí \
 2026])
 })
 #pagebreak()

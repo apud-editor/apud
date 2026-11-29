@@ -12,7 +12,7 @@ import {
   type Imagem,
   type Referencia,
 } from "../documento/modelo";
-import { armazenamento, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { armazenamento, nomeDoPdf, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { registrarAntesDeSair } from "./sair";
@@ -113,7 +113,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const lerDocumento = useRef<() => Documento>(() => {
     // Se o editor não estiver disponível, usa o último texto lido: nunca grava um texto vazio por engano.
     if (lerTexto.current) ultimoTexto.current = lerTexto.current();
-    const usadas = imagensUsadas(ultimoTexto.current);
+    const usadas = imagensUsadas(ultimoTexto.current, abertura.current);
     return {
       versao: VERSAO_DO_FORMATO,
       dados: limparDados(dados.current),
@@ -236,7 +236,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       const { modelo, csl } = lerNorma.current();
       const doc = lerDocumento.current();
       const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, csl }), arquivosDasImagens(doc));
-      const onde = await armazenamento.exportarPdf(`${nomeSalvo.current}.pdf`, pdf);
+      const onde = await armazenamento.exportarPdf(nomeDoPdf(nomeSalvo.current), pdf);
       if (onde) setExportado(onde);
     } catch (e) {
       setProblema(`Não consegui exportar o PDF: ${(e as Error).message}.`);

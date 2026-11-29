@@ -18,9 +18,9 @@
 # ==============================================================================
 
 modelo: Em branco
-revisão: 2
-data da revisão: 24/11/2026
-nota da revisão: Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
+revisão: 3
+data da revisão: 28/11/2026
+nota da revisão: Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
 
 == Texto ==
 fonte: Times New Roman                   | Em branco
@@ -115,15 +115,49 @@ página nova: sim                         | Em branco, um elemento em cada folha
 
 == Abertura › Capa ==
 existe: não                              | Em branco (decisão 13 da versão 2)
-campos: instituição (opcional), autor, título, subtítulo, cidade, ano  | Em branco
-destaque do título: negrito              | Em branco
+# As peças de cada faixa, de cima para baixo. Uma peça sem dado no trabalho
+# (a instituição, por exemplo) não sai. A pessoa pode arrumar as peças da
+# capa do trabalho dela; isso fica no trabalho, não no modelo.
+peças do topo: instituição, curso, autor | valor do código da versão 1
+peças do meio: título, subtítulo         | valor do código da versão 1
+peças do pé: cidade, ano                 | valor do código da versão 1
+# O espaço que sobra fica 1 parte acima do Meio e 2 partes abaixo.
+posição do meio: mais para cima          | valor do código da versão 1
 
 == Abertura › Folha de rosto ==
 existe: não                              | Em branco (decisão 13 da versão 2)
-campos: autor, título, subtítulo, natureza, orientador, cidade, ano  | Em branco
-destaque do título: negrito              | Em branco
+peças do topo: autor                     | valor do código da versão 1
+peças do meio: título, subtítulo, natureza, orientador | valor do código da versão 1
+peças do pé: cidade, ano                 | valor do código da versão 1
+posição do meio: no meio                 | valor do código da versão 1
 rótulo do orientador: Orientador(a):     | Em branco
 rótulo do professor: Professor(a):       | Em branco
+
+== Abertura › Peças ==
+# A forma das peças da capa e da folha de rosto. A letra, o tamanho e o
+# espaço entre as linhas vêm do Texto.
+posição: centralizada                    | valor do código da versão 1
+afastar: não                             | valor do código da versão 1
+espaço antes: nenhuma                    | valor do código da versão 1
+
+== Abertura › Peças › Logo ==
+largura: 3 cm                            | Em branco
+
+== Abertura › Peças › Autor ==
+# Na capa, o autor fica longe da instituição e do título, dividindo o espaço.
+afastar: sim                             | valor do código da versão 1
+
+== Abertura › Peças › Título ==
+destaque: negrito                        | Em branco
+
+== Abertura › Peças › Natureza ==
+posição: do meio para a direita          | valor do código da versão 1
+espaço antes: 2 linhas                   | valor do código da versão 1
+
+== Abertura › Peças › Orientador ==
+# A orientação sai junto da natureza, embaixo dela.
+posição: do meio para a direita          | valor do código da versão 1
+espaço antes: 1 linha                    | valor do código da versão 1
 
 == Abertura › Página de título ==
 existe: não                              | Em branco (decisão 13 da versão 2)
