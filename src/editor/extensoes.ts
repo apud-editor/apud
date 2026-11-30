@@ -11,7 +11,6 @@ import { Plugin, PluginKey, Selection, TextSelection, type EditorState, type Tra
 import { buscarBlocos, type TipoDeBloco } from "./blocos";
 import {
   NO_DA_CITACAO,
-  NO_DA_CITACAO_LONGA,
   NO_DA_DEFINICAO,
   NO_DA_PALAVRA_DO_TERMO,
   NO_DA_PARTE,
@@ -31,6 +30,8 @@ import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada, colagemDoApud } from "./citar";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
+import { EspacoEntreBlocos, novoParagrafoNoMesmoBloco, TecladoDaCitacao } from "./fluidez";
+import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { nosDasPartes, ReferenciasCruzadasNoTexto } from "./partes";
 import { ControleDaReferenciaCruzada, referenciaCruzadaRapida } from "./referencia-cruzada";
 import { excecoesQueValem } from "../modelos/excecoes";
@@ -110,9 +111,10 @@ const ColarSemFormatacao = Extension.create({
 //
 // - Backspace num item vazio apaga o item e o cursor volta para o fim do item de
 //   cima, sem sair da lista. (Antes, o item virava um parágrafo depois da lista.)
-// - Shift+Enter dentro da lista sai dela: vai para o parágrafo em branco logo
-//   depois da lista, ou cria um, se não houver.
-// - Shift+Enter fora da lista vai para o parágrafo de baixo, se ele estiver em branco.
+// - Shift+Enter dentro da lista (desde a 3m-1, escolha do Francisco) cria um
+//   parágrafo novo no mesmo item, como no Notion; para sair da lista, Enter num
+//   item vazio. Na citação longa, o mesmo: um parágrafo novo da citação.
+// - Shift+Enter fora da lista e da citação vai para o parágrafo de baixo, se ele estiver em branco.
 
 /** Onde está o item de lista do cursor, se o cursor estiver num item. */
 function itemDoCursor(state: EditorState) {
@@ -170,36 +172,20 @@ const ListasFaceis = Extension.create({
       },
       "Shift-Enter": ({ editor }) => {
         const { state } = editor;
-        const info = itemDoCursor(state);
-        if (!info) {
-          // Fora da lista (num título ou parágrafo): vai para o parágrafo de baixo, se ele estiver em branco.
-          const { $from } = state.selection;
-          if ($from.depth < 1) return false;
-          const fimDoBloco = $from.after(1);
-          const abaixo = state.doc.nodeAt(fimDoBloco);
-          if (abaixo?.type.name !== "paragraph" || abaixo.content.size !== 0) return true; // não faz nada
-          editor.view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, fimDoBloco + 1)).scrollIntoView());
+        // Etapa 3m-1: no item de lista e na citação longa, um parágrafo novo do mesmo bloco.
+        const mesmo = novoParagrafoNoMesmoBloco(state);
+        if (mesmo) {
+          editor.view.dispatch(mesmo.scrollIntoView());
           return true;
         }
-        const paragrafo = state.schema.nodes.paragraph.create();
-        const [inicio, fim] = [info.$from.before(1), info.$from.after(1)];
-        let tr: Transaction;
-        let cursor: number;
-        if (info.vazio && state.doc.nodeAt(inicio)!.childCount === 1 && info.d === 2) {
-          // A lista só tem este item, vazio: ela vira o parágrafo.
-          tr = state.tr.replaceWith(inicio, fim, paragrafo);
-          cursor = inicio + 1;
-        } else {
-          // Um item vazio some ao sair da lista.
-          tr = apagarItemVazio(state) ?? state.tr;
-          const fimDaLista = tr.mapping.map(fim);
-          const depois = tr.doc.nodeAt(fimDaLista);
-          // Se já há um parágrafo vazio logo depois da lista, o cursor vai para ele.
-          if (!(depois?.type.name === "paragraph" && depois.content.size === 0)) tr = tr.insert(fimDaLista, paragrafo);
-          cursor = fimDaLista + 1;
-        }
-        tr.setSelection(TextSelection.create(tr.doc, cursor));
-        editor.view.dispatch(tr.scrollIntoView());
+        // Fora da lista e da citação (num título ou parágrafo): vai para o parágrafo de baixo, se ele estiver em branco.
+        if (itemDoCursor(state)) return true;
+        const { $from } = state.selection;
+        if ($from.depth < 1) return false;
+        const fimDoBloco = $from.after(1);
+        const abaixo = state.doc.nodeAt(fimDoBloco);
+        if (abaixo?.type.name !== "paragraph" || abaixo.content.size !== 0) return true; // não faz nada
+        editor.view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, fimDoBloco + 1)).scrollIntoView());
         return true;
       },
     };
@@ -539,11 +525,9 @@ export const ExcecoesDoBloco = Extension.create({
  * O "só esta" da lista ao trocar os marcadores pela numeração (ou o contrário):
  * o recuo, o espaçamento e o alinhamento ficam; o marcador não, porque um sinal
  * escolhido para os marcadores (•) não serve para a numeração (1., 2., 3.).
+ * Desde a 3m-1, mora em transformar.ts, que também troca o tipo das listas.
  */
-export function excecoesAoTrocarDeLista(excecoes: Excecoes): Excecoes | undefined {
-  const ficam = Object.entries(excecoes).filter(([k]) => k !== "marcador em sequência" && k !== "marcador sem sequência");
-  return ficam.length ? Object.fromEntries(ficam) : undefined;
-}
+export { excecoesAoTrocarDeLista };
 
 type PropsDoComando = { state: EditorState; tr: Transaction; commands: { toggleList: (lista: string, item: string) => boolean } };
 
@@ -612,6 +596,9 @@ export function extensoesDoApud(
   listaDaReferencia: ControleDaReferenciaCruzada = new ControleDaReferenciaCruzada(),
 ) {
   return [
+    // Etapa 3m-1: o Enter da citação longa. Primeiro da lista para ficar por último
+    // entre os atalhos do Apud (o TipTap lê a lista ao contrário), antes só dos de fábrica.
+    TecladoDaCitacao,
     StarterKit.configure({
       heading: { levels: [1, 2, 3, 4, 5] },
       // Fora do Apud de propósito: são formatação, não significado. A citação
@@ -627,6 +614,8 @@ export function extensoesDoApud(
     }),
     Superscript,
     QuebraDePagina,
+    EspacoEntreBlocos,
+    TransformarBloco,
     ExcecoesDoBloco,
     ListasQueLevamAsExcecoes,
     titulosAutomaticos(titulos),
@@ -644,8 +633,6 @@ export function extensoesDoApud(
             return "Fonte: de onde vem (ou marque “Elaborado pelo próprio autor”)";
           case NO_DA_NOTA_DA_ILUSTRACAO:
             return "Nota (opcional)";
-          case NO_DA_CITACAO_LONGA:
-            return "Escreva ou cole a citação longa, sem aspas. A norma põe o recuo.";
           case NO_DA_PARTE:
             return "Título (a letra, como “A”, o Apud põe sozinho)";
           case NO_DA_PALAVRA_DO_TERMO:

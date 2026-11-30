@@ -62,6 +62,14 @@ Este parágrafo está **centralizado só aqui**, como uma exceção “só este�
 
 O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental [@silva2019, p. 15]. Segundo @lima2018, ele começa antes da primeira consulta. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos [@brasil2001]. A ideia de cuidado em liberdade também aparece em textos de formação (Silva, 2019), e Lima, Costa e Reis (2018) chamam a atenção para a atenção básica.
 
+::: citação-longa
+Art. 2º Nos atendimentos em saúde mental, de qualquer natureza, a pessoa e seus familiares ou responsáveis serão formalmente cientificados dos direitos enumerados no parágrafo único deste artigo.
+
+Parágrafo único. São direitos da pessoa portadora de transtorno mental:
+
+I - ter acesso ao melhor tratamento do sistema de saúde, consentâneo às suas necessidades [@brasil2001, art. 2].
+:::
+
 Neste trabalho, palavras em *itálico* marcam termos estrangeiros, como *setting*, e o **negrito** marca o que é mais importante. Fórmulas simples usam o sobrescrito, como m^2^ ou o 1^o^ atendimento.^[As atividades descritas foram autorizadas pela coordenação do serviço e pelo supervisor de estágio.]
 
 ## 1.1 Objetivos
@@ -70,6 +78,7 @@ O trabalho tem três objetivos, nesta ordem:
 
 1. descrever o serviço e as atividades do estágio;
 2. discutir o acolhimento como prática clínica;
+   + Inclui a escuta inicial e o encaminhamento para a rede.
 3. apontar os desafios da articulação com a rede.
 
 ## Justificativa {só este: maiúsculas sozinho = não}
@@ -181,6 +190,9 @@ Quem chega ao serviço em sofrimento precisa, antes de qualquer encaminhamento, 
 ## Encaminhamento
 
 A avaliação inicial pode usar instrumentos padronizados [@alves2022], com cuidado para não reduzir o sujeito ao diagnóstico, como lembram @alves2022 [p. 40]. Na universidade, o sofrimento psíquico de estudantes tem crescido [@morais2024]. As normas de trabalhos acadêmicos também orientam como relatar essas experiências [@guia2025, p. 3].^[O guia citado é o da própria instituição; outras instituições podem pedir regras diferentes. Esta nota está em letra menor só aqui. {só esta: tamanho = 8 pt}]
+
+::: espaço 2
+:::
 
 Relatos antigos de internação ajudam a entender o modelo que a reforma superou [@moura201x], assim como cartas e diários de profissionais [@pinto2017; @nunes2016]. A população em situação de rua cresceu na última década [@nogueira2023], e a proteção social a esse grupo ainda é frágil [@freitas2017]. Discursos de gestores circulam em redes sociais [@prado2025] e na imprensa [@abrigo2024], e já foram estudados em eventos científicos [@teles2024].
 

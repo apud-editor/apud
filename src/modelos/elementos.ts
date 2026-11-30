@@ -514,6 +514,9 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     descricao: "A citação em bloco, recuada.",
     propriedades: [
       opcoes("ponto final", opcao("como a pessoa escreveu", "antes da chamada", "depois da chamada")),
+      // Etapa 3m-1: a citação de vários parágrafos (uma lei). O primeiro parágrafo fica sem
+      // recuo; do segundo em diante, a primeira linha entra este tanto a mais (APA 7, 8.27).
+      aparencia("recuo dos parágrafos seguintes", recuo()),
       ...daNorma("citação longa, aspas", "citação em bloco, aspas"),
     ],
   },

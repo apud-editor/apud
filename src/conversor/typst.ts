@@ -68,6 +68,7 @@ import {
   type FichaCatalografica,
   type Imagem,
   type ItemDeLista,
+  type Espaco,
   type Lista,
   type NotaDeRodape,
   termosEmOrdem,
@@ -273,6 +274,8 @@ interface Medidas {
     /** Espaço depois do bloco. */
     foraDepois: string;
     ponto: "antes" | "depois" | undefined;
+    /** Etapa 3m-1: o recuo da primeira linha do segundo parágrafo em diante ("0pt": nenhum). */
+    recuoDosSeguintes: string;
     /** Só quando a citação tem alinhamento próprio ("só esta", ou para todas): senão segue o do texto. */
     alinhamento?: string;
   };
@@ -656,6 +659,7 @@ function citacaoLonga(r: Leitor, entre: string, passo: string, excecoes?: Exceco
     fora: comLinhas(entre, passo, r.numero("citacaoLonga", "espaço antes")),
     foraDepois: comLinhas(entre, passo, r.numero("citacaoLonga", "espaço depois")),
     ponto: ponto === "antes da chamada" ? "antes" : ponto === "depois da chamada" ? "depois" : undefined,
+    recuoDosSeguintes: r.medida("citacaoLonga", "recuo dos parágrafos seguintes"),
     ...(alinhamento ? { alinhamento } : {}),
   };
 }
@@ -1743,10 +1747,12 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "quebra":
       // "weak": duas quebras seguidas não deixam uma página em branco.
       return "#pagebreak(weak: true)\n";
+    case "espaco":
+      return espacoParaTypst(b, m);
     case "referencias":
       return e.lista();
     case "citacaoLonga":
-      return temConteudo(b.trechos) ? citacaoLongaParaTypst(b, m, e) : "";
+      return b.paragrafos.some(temConteudo) ? citacaoLongaParaTypst(b, m, e) : "";
     case "figura":
       return figuraParaTypst(b, m, e);
     case "tabela":
@@ -1814,17 +1820,33 @@ function glossarioParaTypst(b: Glossario, m: Medidas, e: Escrita): string {
 // ---------------------------------------------------------------------------
 // Citação longa, figuras e tabelas
 
+/**
+ * O Espaço entre blocos (etapa 3m-1, decisão 20): as linhas do Texto somadas
+ * ao espaço que já há entre os blocos (o "v" do Typst sem "weak" soma; com
+ * "weak", valeria o maior). Ele some no alto de uma página que começa sozinha
+ * e fica depois de uma quebra de página posta pela pessoa, como o Word faz.
+ */
+function espacoParaTypst(b: Espaco, m: Medidas): string {
+  return `#v(${b.linhas} * ${m.passo})\n`;
+}
+
 function citacaoLongaParaTypst(b: CitacaoLonga, m: Medidas, e: Escrita): string {
   // Com "só este" (etapa 3b), as medidas são lidas de novo para este bloco, com as exceções dele.
   const c = b.excecoes ? citacaoLonga(new LeitorDoBloco(m.modelo, "citacaoLonga", b.excecoes), m.entre, m.passo, b.excecoes) : m.citacaoLonga;
-  const corpo = trechosParaTypst(pontoDaCitacaoLonga(b.trechos, c.ponto), e);
+  // Etapa 3m-1: os parágrafos vazios não saem (como no texto); o ponto final vai no último, onde fica a chamada.
+  const paragrafos = b.paragrafos.filter(temConteudo);
+  const corpo = paragrafos.map((p, i) => trechosParaTypst(i === paragrafos.length - 1 ? pontoDaCitacaoLonga(p, c.ponto) : p, e)).join("\n\n");
   const alinhar = c.alinhamento
     ? [`#set par(justify: ${c.alinhamento === "justificado"})`, ...(c.alinhamento === "justificado" ? [] : [`#set align(${ALINHAMENTO_TYPST[c.alinhamento] ?? "left"})`])]
     : [];
+  // Com vários parágrafos, a primeira linha do segundo em diante entra o recuo dos seguintes:
+  // no Typst, "all: false" deixa o primeiro parágrafo do bloco sem recuo (APA 7, 8.27).
+  // Com um parágrafo só, ou sem o recuo, o código é o de antes da 3m-1.
+  const recuo = paragrafos.length > 1 && c.recuoDosSeguintes !== "0pt" ? `(amount: ${c.recuoDosSeguintes}, all: false)` : "0pt";
   return [
     `#block(above: ${c.fora}, below: ${c.foraDepois}, pad(left: ${c.recuo})[`,
     `#set text(size: ${c.tamanho})`,
-    `#set par(first-line-indent: 0pt, leading: ${c.entre}, spacing: ${c.entre})`,
+    `#set par(first-line-indent: ${recuo}, leading: ${c.entre}, spacing: ${c.entre})`,
     ...alinhar,
     `${corpo}`,
     `])`,
@@ -2144,8 +2166,11 @@ function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number,
   const partes: string[] = [];
   let i = 0;
   for (const item of itens) {
-    if (temConteudo(item.trechos)) {
-      const corpo = trechosParaTypst(item.trechos, e);
+    // Etapa 3m-1: os parágrafos seguintes do item (Shift+Enter) vão no mesmo item, sem marcador,
+    // alinhados com o texto dele. Os vazios não saem; um item com um parágrafo só sai como antes.
+    const paragrafos = [item.trechos, ...(item.maisParagrafos ?? [])].filter(temConteudo);
+    if (paragrafos.length) {
+      const corpo = paragrafos.map((p) => trechosParaTypst(p, e)).join("\n\n");
       partes.push(`#alinea(${recuo}, [${escaparTexto(ls.marcador(sequencia, nivel, i++))}], [${corpo}])`);
     }
     if (item.subitens?.length) partes.push(listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e));

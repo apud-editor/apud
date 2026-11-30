@@ -25,8 +25,8 @@ describe("o elemento de cada bloco", () => {
     expect(elementoDoBloco({ tipo: "paragrafo", trechos: [] })).toBe("paragrafo");
     expect(elementoDoBloco({ tipo: "titulo", nivel: 3, trechos: [] })).toBe("titulos.nivel3");
     expect(elementoDoBloco({ tipo: "quebra" })).toBeUndefined();
-    expect(elementoDoBloco({ tipo: "citacaoLonga", trechos: [] })).toBe("citacaoLonga");
-    expect(propriedadesComExcecao("citacaoLonga")).toEqual(["tamanho", "entrelinha", "recuo à esquerda", "espaço antes", "espaço depois", "alinhamento"]);
+    expect(elementoDoBloco({ tipo: "citacaoLonga", paragrafos: [[]] })).toBe("citacaoLonga");
+    expect(propriedadesComExcecao("citacaoLonga")).toEqual(["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento"]);
     expect(propriedadesComExcecao("paragrafo")).toEqual(["entrelinha", "alinhamento", "recuo da primeira linha"]);
     expect(propriedadesComExcecao("titulos.nivel2")).toEqual(["destaque", "posição", "numerar sozinho", "maiúsculas sozinho", "página nova"]);
     // Etapa 3d: lista, figura, tabela e nota.

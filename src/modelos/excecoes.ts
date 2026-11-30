@@ -31,7 +31,7 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   paragrafo: ["entrelinha", "alinhamento", "recuo da primeira linha"],
   titulos: ["destaque", "posição", "numerar sozinho", "maiúsculas sozinho", "página nova"],
   // Etapa 3b: a citação longa (revistas pedem outro recuo, outro tamanho...).
-  citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "espaço antes", "espaço depois", "alinhamento"],
+  citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento"],
   // Etapa 3a: os blocos da abertura que não ocupam a folha inteira podem ficar sem página nova.
   "abertura.agradecimentos": ["página nova"],
   "abertura.resumo": ["página nova"],

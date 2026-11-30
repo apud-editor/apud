@@ -94,10 +94,12 @@ interface Props {
   mudancas?: EventTarget;
   /**
    * A Abertura começa aberta? Falso (o comum): ela fica numa linha só, "Abertura:
-   * capa, folha de rosto… · Editar", e abre com um clique (decisão 32). Só vale
-   * ao abrir o trabalho: o que a pessoa faz depois não fica gravado no arquivo.
+   * capa, folha de rosto… · Editar", e abre com um clique (decisão 32). Desde a
+   * 3m-1, o trabalho lembra como a pessoa a deixou (aoMudarAberta grava no arquivo).
    */
   abertaDeInicio?: boolean;
+  /** A Abertura abriu ou se recolheu (pela pessoa ou por "Adicionar" e "Ir ao bloco"): o trabalho guarda (3m-1). */
+  aoMudarAberta?: (aberta: boolean) => void;
   /** "Ir ao bloco" (a lista de fora da norma, a Estrutura): abre a Abertura e leva ao bloco `bloco`. `n` muda a cada pedido. */
   pedidoDeIr?: { bloco: number; n: number } | null;
 }
@@ -109,10 +111,17 @@ interface Props {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, pedidoDeIr }: Props) {
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, aoMudarAberta, pedidoDeIr }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
   const [aberta, setAberta] = useState(abertaDeInicio);
+  // O trabalho lembra se ela ficou aberta ou recolhida (3m-1); o primeiro desenho não conta como mudança.
+  const abertaAntes = useRef(abertaDeInicio);
+  useEffect(() => {
+    if (aberta === abertaAntes.current) return;
+    abertaAntes.current = aberta;
+    aoMudarAberta?.(aberta);
+  }, [aberta, aoMudarAberta]);
   const [ajustes, setAjustes] = useState<string | null>(null);
   const secao = useRef<HTMLElement>(null);
   const opcoes = opcoesDeAdicionar(abertura, modelo);

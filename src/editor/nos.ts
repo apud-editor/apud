@@ -40,11 +40,15 @@ const controlesVazios = (): ControlesDosNos => ({ imagens: new ImagensNoEditor((
 
 const textoDaNota = (nota: NotaDeRodape | null) => nota?.trechos.map((t) => t.texto).join("") ?? "";
 
-/** Citação longa: um bloco de texto, como um parágrafo, com citações e notas dentro. */
+/**
+ * Citação longa: um bloco com os parágrafos da citação (etapa 3m-1; antes, um
+ * texto só), com citações e notas dentro. Shift+Enter cria o parágrafo
+ * seguinte, e o Enter sai da citação (editor/fluidez.ts).
+ */
 const CitacaoLonga = Node.create({
   name: NO_DA_CITACAO_LONGA,
   group: "block",
-  content: "inline*",
+  content: "paragraph+",
   defining: true,
   parseHTML() {
     return [{ tag: "blockquote[data-citacao-longa]" }];

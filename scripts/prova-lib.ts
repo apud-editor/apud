@@ -35,7 +35,7 @@ import {
   type Referencia,
   type Trecho,
 } from "../src/documento/modelo";
-import type { AlinhamentoDaCelula } from "../src/documento/modelo";
+import type { AlinhamentoDaCelula, LinhasDoEspaco } from "../src/documento/modelo";
 import { conferirGrade, type GradeDaTabela } from "../src/documento/tabela";
 
 export const PASTA_TESTES = join(import.meta.dirname, "..", "testes");
@@ -208,7 +208,8 @@ export function mapearImagens(compilador: NodeCompiler, doc: Documento, raiz = p
  * Um texto na forma curta (como o documento de prova) e as referências viram
  * um trabalho do Apud. Figuras pedem a pasta onde estão as imagens.
  *   ^[texto]                          nota de rodapé
- *   ::: citação-longa ... :::         citação longa
+ *   ::: citação-longa ... :::         citação longa (desde a 3m-1, uma linha em branco separa os parágrafos)
+ *   ::: espaço 2 / :::                o Espaço entre blocos, em linhas (de 1 a 5; desde a 3m-1)
  *   ::: figura                        com "título:", "imagem:", "fonte:" e, se quiser,
  *                                     "nota:", "largura:" (60%) e "espécie:" (gráfico, quadro)
  *   ::: tabela                        com "título:", "dados:" (| a | b | ; | c | d |, a
@@ -216,6 +217,7 @@ export function mapearImagens(compilador: NodeCompiler, doc: Documento, raiz = p
  *                                     "espécie: quadro" e "larguras:" (30, 70: % da largura do texto)
  *   ::: quebra / :::                  quebra de página posta pela pessoa
  *   1. item                           lista em sequência (a lista com "- " não é)
+ *     + texto                         embaixo de um item: o parágrafo seguinte do mesmo item (desde a 3m-1)
  * A fonte "Elaborado pelo próprio autor" vira a caixa "fonte própria".
  */
 /**
@@ -313,17 +315,22 @@ export function documentoDoTexto(
   let paragrafo: string[] = [];
   let lista: ItemDeLista[] | null = null;
   let sequencia = false;
-  let bloco: { tipo: string; linhas: string[] } | null = null;
+  let bloco: { tipo: string; argumento?: string; linhas: string[] } | null = null;
   const fechar = () => {
     if (paragrafo.length) blocos.push({ tipo: "paragrafo", trechos: texto(paragrafo.join(" ")) });
     if (lista) blocos.push({ tipo: "lista", sequencia, itens: lista });
     paragrafo = [];
     lista = null;
   };
-  const fecharBloco = (b: { tipo: string; linhas: string[] }) => {
-    if (b.tipo === "citação-longa") blocos.push({ tipo: "citacaoLonga", trechos: texto(b.linhas.join(" ")) });
+  const fecharBloco = (b: { tipo: string; argumento?: string; linhas: string[] }) => {
+    // Desde a 3m-1: uma linha em branco dentro do bloco separa os parágrafos da citação (uma lei, com o artigo e os parágrafos).
+    if (b.tipo === "citação-longa") {
+      const paragrafos = b.linhas.join("\n").split(/\n\s*\n/).map((p) => texto(p.split("\n").join(" ")));
+      blocos.push({ tipo: "citacaoLonga", paragrafos });
+    }
     if (b.tipo === "referências") blocos.push({ tipo: "referencias" });
     if (b.tipo === "quebra") blocos.push({ tipo: "quebra" });
+    if (b.tipo === "espaço") blocos.push({ tipo: "espaco", linhas: (Number(b.argumento) || 1) as LinhasDoEspaco });
     if (b.tipo === "figura") {
       const c = campos(b.linhas);
       if (!pastaDasImagens) throw new Error("a figura precisa da pasta das imagens");
@@ -369,15 +376,21 @@ export function documentoDoTexto(
       } else bloco.linhas.push(linha.trim());
       continue;
     }
-    const abertura = linha.match(/^:::\s*(\S+)/);
+    const abertura = linha.match(/^:::\s*(\S+)(?:\s+(\S+))?/);
     const titulo = linha.match(/^(#{1,5})\s+(.*)$/);
     const item = linha.match(/^(\s*)(-|\d+\.)\s+(.*)$/);
+    const maisDoItem = lista?.length ? linha.match(/^\s+\+\s+(.*)$/) : null;
     if (abertura) {
       fechar();
-      bloco = { tipo: abertura[1], linhas: [] };
+      bloco = { tipo: abertura[1], ...(abertura[2] ? { argumento: abertura[2] } : {}), linhas: [] };
     } else if (titulo) {
       fechar();
       blocos.push({ tipo: "titulo", nivel: titulo[1].length as 1 | 2 | 3 | 4 | 5, trechos: texto(titulo[2]) });
+    } else if (maisDoItem) {
+      // O parágrafo seguinte do último item (do último subitem, se houver), etapa 3m-1.
+      let alvo = lista![lista!.length - 1];
+      while (alvo.subitens?.length) alvo = alvo.subitens[alvo.subitens.length - 1];
+      (alvo.maisParagrafos ??= []).push(texto(maisDoItem[1]));
     } else if (item) {
       if (paragrafo.length) {
         blocos.push({ tipo: "paragrafo", trechos: texto(paragrafo.join(" ")) });

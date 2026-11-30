@@ -1,7 +1,7 @@
 // O que a tela do trabalho pode pedir ao editor (os menus do cabeçalho usam isto).
 // O editor preenche este "controle remoto" quando fica pronto.
 
-export type PedidoDeInsercao = "imagem" | "tabela" | "quadro" | "nota" | "quebra" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias";
+export type PedidoDeInsercao = "imagem" | "tabela" | "quadro" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias";
 
 export interface ComandosDoEditor {
   desfazer: () => void;

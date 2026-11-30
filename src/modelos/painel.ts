@@ -207,7 +207,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }, { p: "hifenização", em: "texto", doTrabalho: true }],
   titulos: DOS_TITULOS,
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
-  citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "espaço antes", "espaço depois", "alinhamento", "ponto final"],
+  citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento", "ponto final"],
   nota: ["tamanho", "entrelinha", "filete", "linhas seguintes"],
   "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }],
   "ilustracoes.tabela": [

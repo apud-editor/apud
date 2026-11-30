@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 17,
+  "versao": 18,
   "nome": "Aqui na rua, não (UNIVALI, ABNT)",
   "modelo": {
     "id": "abnt",
     "nome": "ABNT",
     "versao": "2025",
-    "revisao": 18,
+    "revisao": 19,
     "dataDaRevisao": "30/11/2026",
-    "notaDaRevisao": "O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+    "notaDaRevisao": "A citação longa de vários parágrafos (versão 2, etapa 3m-1): a NBR 10520:2023 não trata do recuo dos parágrafos dentro da citação, e eles ficam sem recuo, alinhados (ajustável). O PDF dos trabalhos sai igual. Revisão 18: O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 9
+      "revisao": 10
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 9,
+        "revisao": 10,
         "dataDaRevisao": "30/11/2026",
-        "notaDaRevisao": "Revisão 9 (etapa 3l-1): as tabelas por dentro. O Quadro feito como tabela (Ilustrações › Tabela › Quadro) herda tudo da Tabela, com todos os fios, as células à esquerda e a largura do texto; o rótulo e a contagem vêm das espécies das Ilustrações. A largura de cada coluna fica na própria tabela (sem ela, a tabela sai como antes), e o PDF dos trabalhos sai igual. Revisão 8 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA, por dentro. A peça Afiliação ganha a forma (a lista embaixo dos autores, com os números sobrescritos, ou a nota de rodapé com asterisco) e quando a lista leva os números (só quando os autores têm afiliações diferentes, ou sempre); o cabeçalho pode levar o sobrenome do autor antes do número (aqui, não); a página de título pode não ocupar uma página própria e ficar no alto do texto (aqui, ocupa). Um trabalho de um autor só, com uma instituição, sai igual, e o PDF dos trabalhos sai igual. Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "notaDaRevisao": "Revisão 10 (etapa 3m-1): escrever com fluidez, por dentro. A citação longa pode ter vários parágrafos (uma lei, com o artigo e os parágrafos), e a primeira linha do segundo parágrafo em diante entra o “recuo dos parágrafos seguintes” (aqui, nenhum). O Espaço entre blocos fica no próprio trabalho, em linhas. O PDF dos trabalhos sai igual. Revisão 9 (etapa 3l-1): as tabelas por dentro. O Quadro feito como tabela (Ilustrações › Tabela › Quadro) herda tudo da Tabela, com todos os fios, as células à esquerda e a largura do texto; o rótulo e a contagem vêm das espécies das Ilustrações. A largura de cada coluna fica na própria tabela (sem ela, a tabela sai como antes), e o PDF dos trabalhos sai igual. Revisão 8 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA, por dentro. A peça Afiliação ganha a forma (a lista embaixo dos autores, com os números sobrescritos, ou a nota de rodapé com asterisco) e quando a lista leva os números (só quando os autores têm afiliações diferentes, ou sempre); o cabeçalho pode levar o sobrenome do autor antes do número (aqui, não); a página de título pode não ocupar uma página própria e ficar no alto do texto (aqui, ocupa). Um trabalho de um autor só, com uma instituição, sai igual, e o PDF dos trabalhos sai igual. Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "abnt",
         "nome": "ABNT",
         "versao": "2025",
-        "revisao": 18,
+        "revisao": 19,
         "dataDaRevisao": "30/11/2026",
-        "notaDaRevisao": "O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+        "notaDaRevisao": "A citação longa de vários parágrafos (versão 2, etapa 3m-1): a NBR 10520:2023 não trata do recuo dos parágrafos dentro da citação, e eles ficam sem recuo, alinhados (ajustável). O PDF dos trabalhos sai igual. Revisão 18: O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 9
+          "revisao": 10
         }
       }
     ],
@@ -430,6 +430,13 @@
           "origem": "NBR 10520:2023, que recomenda 4 cm (UFC; FZEA-USP)",
           "de": "ABNT",
           "nota": "Mais de 3 linhas: parágrafo próprio, fonte menor e espaço simples (ver página e texto)."
+        },
+        "recuo dos parágrafos seguintes": {
+          "valor": "nenhum",
+          "origem": "NBR 10520:2023, que não trata do caso (UFRGS: sem recuo de parágrafo)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Revisão 19: a citação de vários parágrafos (uma lei, com o artigo e os\nparágrafos). A norma não trata do recuo dos parágrafos dentro da citação."
         },
         "ponto final": {
           "valor": "depois da chamada",
@@ -2345,7 +2352,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 17,
+    "versao": 18,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",
@@ -2625,25 +2632,27 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "As ações de resgate social, que em Balneário Camboriú podem ser descritas como sequestro de vidas, que são levadas coercitivamente para instituições que apenas as poderiam receber voluntariamente, são o retrato mais forte de higienismo social encontrado ao longo desta Missão. "
-          },
-          {
-            "citacao": {
-              "tipo": "parenteses",
-              "obras": [
-                {
-                  "referencia": "cndh2024",
-                  "localizador": {
-                    "tipo": "pagina",
-                    "valor": "37"
+        "paragrafos": [
+          [
+            {
+              "texto": "As ações de resgate social, que em Balneário Camboriú podem ser descritas como sequestro de vidas, que são levadas coercitivamente para instituições que apenas as poderiam receber voluntariamente, são o retrato mais forte de higienismo social encontrado ao longo desta Missão. "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "cndh2024",
+                    "localizador": {
+                      "tipo": "pagina",
+                      "valor": "37"
+                    }
                   }
-                }
-              ],
-              "direta": true
+                ],
+                "direta": true
+              }
             }
-          }
+          ]
         ]
       },
       {
@@ -2724,25 +2733,27 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "[...] foi ficando mais e mais evidente que a violência praticada em Santa Catarina refletia, em grande medida, o discurso de ódio contra essa população veiculado por Prefeitos e outras autoridades municipais, inclusive com finalidade eleitoral, valendo-se da imprensa local e das mídias sociais para ampliar o alcance das manifestações de ódio. "
-          },
-          {
-            "citacao": {
-              "tipo": "parenteses",
-              "obras": [
-                {
-                  "referencia": "cndh2024",
-                  "localizador": {
-                    "tipo": "pagina",
-                    "valor": "81"
+        "paragrafos": [
+          [
+            {
+              "texto": "[...] foi ficando mais e mais evidente que a violência praticada em Santa Catarina refletia, em grande medida, o discurso de ódio contra essa população veiculado por Prefeitos e outras autoridades municipais, inclusive com finalidade eleitoral, valendo-se da imprensa local e das mídias sociais para ampliar o alcance das manifestações de ódio. "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "cndh2024",
+                    "localizador": {
+                      "tipo": "pagina",
+                      "valor": "81"
+                    }
                   }
-                }
-              ],
-              "direta": true
+                ],
+                "direta": true
+              }
             }
-          }
+          ]
         ]
       },
       {
@@ -2899,10 +2910,12 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "Os documentos de domínio público são produtos sociais tornados públicos. Eticamente estão abertos para análise por pertencerem ao espaço público, por terem sido tornados públicos de uma forma que permite a responsabilização. Podem refletir as transformações lentas em posições e posturas institucionais assumidas pelos aparelhos simbólicos que permeiam o dia a dia ou, no âmbito das redes sociais, pelos agrupamentos e coletivos que dão forma ao informal, refletindo o ir e vir de versões circulantes assumidas ou advogadas."
-          }
+        "paragrafos": [
+          [
+            {
+              "texto": "Os documentos de domínio público são produtos sociais tornados públicos. Eticamente estão abertos para análise por pertencerem ao espaço público, por terem sido tornados públicos de uma forma que permite a responsabilização. Podem refletir as transformações lentas em posições e posturas institucionais assumidas pelos aparelhos simbólicos que permeiam o dia a dia ou, no âmbito das redes sociais, pelos agrupamentos e coletivos que dão forma ao informal, refletindo o ir e vir de versões circulantes assumidas ou advogadas."
+            }
+          ]
         ]
       },
       {
@@ -3327,19 +3340,21 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "Se tu queres ficar na rua, aqui [...] não. Tem saúde aí. Pensa um pouco. Se tu quiseres ir pra Casa de Passagem, [pra te] dar acolhimento, ou senão tu pegas o rumo e volta pra tua casa, mas aqui na rua, não "
-          },
-          {
-            "citacao": {
-              "tipo": "sem-referencia",
-              "texto": "Prefeito 02, 2025"
+        "paragrafos": [
+          [
+            {
+              "texto": "Se tu queres ficar na rua, aqui [...] não. Tem saúde aí. Pensa um pouco. Se tu quiseres ir pra Casa de Passagem, [pra te] dar acolhimento, ou senão tu pegas o rumo e volta pra tua casa, mas aqui na rua, não "
+            },
+            {
+              "citacao": {
+                "tipo": "sem-referencia",
+                "texto": "Prefeito 02, 2025"
+              }
+            },
+            {
+              "texto": "."
             }
-          },
-          {
-            "texto": "."
-          }
+          ]
         ]
       },
       {
@@ -3373,19 +3388,21 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "Tem oportunidade de trabalho, tem oportunidade de tratamento e tem oportunidade de retornar pra sua cidade, pra sua família. Aquela outra que cês [sic] estavam utilizando, que é a opção das ruas, essa tá [sic] fora "
-          },
-          {
-            "citacao": {
-              "tipo": "sem-referencia",
-              "texto": "Prefeito 01, 2026"
+        "paragrafos": [
+          [
+            {
+              "texto": "Tem oportunidade de trabalho, tem oportunidade de tratamento e tem oportunidade de retornar pra sua cidade, pra sua família. Aquela outra que cês [sic] estavam utilizando, que é a opção das ruas, essa tá [sic] fora "
+            },
+            {
+              "citacao": {
+                "tipo": "sem-referencia",
+                "texto": "Prefeito 01, 2026"
+              }
+            },
+            {
+              "texto": "."
             }
-          },
-          {
-            "texto": "."
-          }
+          ]
         ]
       },
       {
@@ -3439,25 +3456,27 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "A existência [...] como único equipamento no município para atendimento à população em situação [de rua] revela o desejo de que essa população não permaneça no território do município, além da intenção inequívoca das autoridades municipais de a afastar do espaço central da cidade, frequentado por munícipes e turistas, em uma clara estratégia de higienização social "
-          },
-          {
-            "citacao": {
-              "tipo": "parenteses",
-              "obras": [
-                {
-                  "referencia": "cndh2024",
-                  "localizador": {
-                    "tipo": "pagina",
-                    "valor": "41"
+        "paragrafos": [
+          [
+            {
+              "texto": "A existência [...] como único equipamento no município para atendimento à população em situação [de rua] revela o desejo de que essa população não permaneça no território do município, além da intenção inequívoca das autoridades municipais de a afastar do espaço central da cidade, frequentado por munícipes e turistas, em uma clara estratégia de higienização social "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "cndh2024",
+                    "localizador": {
+                      "tipo": "pagina",
+                      "valor": "41"
+                    }
                   }
-                }
-              ],
-              "direta": true
+                ],
+                "direta": true
+              }
             }
-          }
+          ]
         ]
       },
       {
@@ -3492,19 +3511,21 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "Lá em janeiro [...] a gente pegava a pessoa na rua e ela queria algum tipo de encaminhamento, levávamos para o Centro POP [...] Quando era possível, ela era encaminhada, mas o Centro POP é um serviço que funciona durante o dia [...] Não é um local de acolhimento mais permanente [...] Hoje nós temos essa Casa de Passagem que vai facilitar esse trabalho [...] "
-          },
-          {
-            "citacao": {
-              "tipo": "sem-referencia",
-              "texto": "Secretário 01, 2025"
+        "paragrafos": [
+          [
+            {
+              "texto": "Lá em janeiro [...] a gente pegava a pessoa na rua e ela queria algum tipo de encaminhamento, levávamos para o Centro POP [...] Quando era possível, ela era encaminhada, mas o Centro POP é um serviço que funciona durante o dia [...] Não é um local de acolhimento mais permanente [...] Hoje nós temos essa Casa de Passagem que vai facilitar esse trabalho [...] "
+            },
+            {
+              "citacao": {
+                "tipo": "sem-referencia",
+                "texto": "Secretário 01, 2025"
+              }
+            },
+            {
+              "texto": "."
             }
-          },
-          {
-            "texto": "."
-          }
+          ]
         ]
       },
       {
@@ -3721,10 +3742,12 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "§ 3º Esta Lei se aplica a todos os cidadãos de Itajaí, especialmente aqueles que estejam em situação de rua e que se enquadrem como: I - pessoas com dependência química crônica, com prejuízos à capacidades mental, ainda que parcial, limitando as tomadas de decisões; II - pessoas em vulnerabilidade, que venha a causar riscos à sua integridade física ou a de terceiros, devido a transtornos mentais pré-existentes ou causados pelo uso de álcool e/ou drogas;"
-          }
+        "paragrafos": [
+          [
+            {
+              "texto": "§ 3º Esta Lei se aplica a todos os cidadãos de Itajaí, especialmente aqueles que estejam em situação de rua e que se enquadrem como: I - pessoas com dependência química crônica, com prejuízos à capacidades mental, ainda que parcial, limitando as tomadas de decisões; II - pessoas em vulnerabilidade, que venha a causar riscos à sua integridade física ou a de terceiros, devido a transtornos mentais pré-existentes ou causados pelo uso de álcool e/ou drogas;"
+            }
+          ]
         ]
       },
       {

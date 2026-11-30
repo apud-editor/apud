@@ -98,7 +98,7 @@ describe("no texto todo (o que o editor mostra)", () => {
   });
 
   it("citação dentro do bloco Citação longa não avisa (já é longa)", () => {
-    const bloco: Bloco = { tipo: "citacaoLonga", trechos: [t(palavras(80) + " "), { citacao: direta() }] };
+    const bloco: Bloco = { tipo: "citacaoLonga", paragrafos: [[t(palavras(80) + " "), { citacao: direta() }]] };
     const m = montarTodas(doc([bloco]), apa());
     expect(m[0].avisos.map((a) => a.tipo)).not.toContain("citacao-curta-longa");
   });

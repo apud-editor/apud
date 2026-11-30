@@ -1,0 +1,552 @@
+#set document(title: "Trabalho de teste do Apud")
+#set page(
+  paper: "a4",
+  margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
+  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { place(top + right, dx: -2cm, dy: 2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } },
+)
+#set text(font: ("Times New Roman", "Liberation Serif"), size: 12pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
+#set par(justify: true, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
+#let destaque-do-titulo(n, x) = {
+  if n == 1 { strong(upper(x)) }
+  else if n == 2 { upper(x) }
+  else if n == 3 { strong(x) }
+  else if n == 4 { x }
+  else if n == 5 { emph(x) }
+  else { x }
+}
+#let posicao-do-titulo(n, x) = {
+  if n == 1 { x }
+  else if n == 2 { x }
+  else if n == 3 { x }
+  else if n == 4 { x }
+  else if n == 5 { x }
+  else { x }
+}
+#show heading: it => {
+  set par(justify: false, first-line-indent: 0pt)
+  let d(x) = destaque-do-titulo(it.level, x)
+  let corpo = if it.numbering == none { d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }
+  block(width: 100%, above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, sticky: true, posicao-do-titulo(it.level, corpo))
+}
+#show heading: set text(size: 12pt, weight: "regular")
+#set footnote.entry(separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.15em, gap: 0em, indent: 0pt)
+#let apud-notas = ("apud-nota-1": (tamanho: 8pt, entre: 0em),)
+#show footnote.entry: it => {
+  let n = numbering(it.note.numbering, ..counter(footnote).at(it.note.location()))
+  let propria = if it.note.has("label") { apud-notas.at(str(it.note.label), default: none) } else { none }
+  let entre = if propria == none { 0em } else { propria.entre }
+  set text(size: if propria == none { 10pt } else { propria.tamanho })
+  set par(justify: true, leading: entre, spacing: entre, first-line-indent: 0pt)
+  grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)
+}
+#let alinea(recuo, marcador, corpo) = block(above: 0.575em, below: 0.575em, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {
+  set par(first-line-indent: 0pt)
+  corpo
+})))
+
+#block(width: 100%, height: 100%, {
+  set par(first-line-indent: 0pt, justify: false)
+  grid(columns: (100%,), rows: (auto, 1fr, auto, 1fr, auto, 2fr, auto), stack(align(center, image("/imagens/3-09877616eb849ad1.png", width: 3cm)), v(0.575em), align(center)[Universidade do Vale do Itajaí \
+Psicologia]), [], align(center)[Ana Beatriz Souza], [], align(center)[#strong[Trabalho de teste do Apud]: o acolhimento em saúde mental num relato de estágio], [], align(center)[Itajaí \
+2026])
+})
+#pagebreak()
+
+#counter(page).update(1)
+#block(width: 100%, height: 100%, {
+  set par(first-line-indent: 0pt, justify: false)
+  grid(columns: (100%,), rows: (auto, 1fr, auto, 1fr, auto), align(center)[Ana Beatriz Souza], [], stack(align(center)[#strong[Trabalho de teste do Apud]: o acolhimento em saúde mental num relato de estágio], v(2 * 1.725em), pad(left: 50%, {
+  set par(justify: true, leading: 0em)
+  [Trabalho de Conclusão de Curso apresentado ao curso de Psicologia da Universidade do Vale do Itajaí\, como requisito parcial para a conclusão do curso\.]
+}), v(1 * 1.725em), pad(left: 50%, {
+  set par(justify: true, leading: 0em)
+  [Orientador\(a\)\: Profa\. Dra\. Marta Ribeiro]
+})), [], align(center)[Itajaí \
+2026])
+})
+#pagebreak()
+
+#block(width: 100%, height: 100%, {
+  align(bottom + center, image("/imagens/4-6cecd7090342361c.png", width: 12.5cm))
+})
+#counter(page).update(n => n - 1)
+#pagebreak()
+
+#block(width: 100%, height: 100%, {
+  set par(first-line-indent: 0pt, justify: false)
+  align(bottom, pad(left: 50%, {
+  set par(justify: true, leading: 0.575em, spacing: 0.575em)
+  [Às equipes dos serviços de saúde mental\, que acolhem todos os dias\.]
+}))
+})
+#pagebreak()
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[AGRADECIMENTOS])
+À professora orientadora\, pela escuta atenta e pelas leituras do texto\.
+
+Aos colegas de estágio e à equipe do serviço\, que abriram as portas para este trabalho\.
+#pagebreak()
+
+#block(width: 100%, height: 100%, {
+  set par(first-line-indent: 0pt, justify: false)
+  align(bottom, pad(left: 50%, {
+  set par(justify: true, leading: 0.575em, spacing: 0.575em)
+  [Ninguém escapa ao sonho de voar\, de ultrapassar os limites do espaço onde nasceu\.
+
+#align(right)[Rubem Alves]]
+}))
+})
+#pagebreak()
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[RESUMO])
+#{
+  set text(lang: "pt", region: "BR")
+  set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
+  [Este trabalho relata a experiência de estágio em um serviço de saúde mental\, com foco no acolhimento das pessoas que chegam ao serviço\. Descreve as atividades de escuta inicial e de encaminhamento e discute o acolhimento como prática clínica\, a partir da literatura da #emph[reforma psiquiátrica] brasileira\. Conclui que o acolhimento é o primeiro momento do cuidado e pede escuta qualificada de toda a equipe\.]
+  parbreak()
+  v(1 * 1.15em)
+  set par(first-line-indent: (amount: 0pt, all: true))
+  [#strong[Palavras\-chave\:] acolhimento\; saúde mental\; estágio\; Psicologia\.]
+}
+#pagebreak()
+
+#align(center, block(below: 1.725em)[#strong[Apud test work\: welcoming in mental health in an internship report]])
+#align(center, heading(level: 1, numbering: none, outlined: false)[ABSTRACT])
+#{
+  set text(lang: "en")
+  set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
+  [This paper reports an internship experience in a mental health service\, focusing on how people are welcomed when they arrive\. It describes the initial listening and referral activities and discusses welcoming as a clinical practice\, based on the literature of the Brazilian psychiatric reform\. It concludes that welcoming is the first moment of care and requires qualified listening from the whole team\.]
+  parbreak()
+  v(1 * 1.15em)
+  set par(first-line-indent: (amount: 0pt, all: true))
+  [#strong[Keywords\:] welcoming\; mental health\; internship\; Psychology\.]
+}
+#pagebreak()
+
+#align(center, block(below: 1.725em)[#strong[El acogimiento en salud mental\: relato de una experiencia de prácticas]])
+#align(center, heading(level: 1, numbering: none, outlined: false)[RESUMEN])
+#{
+  set text(lang: "es")
+  set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
+  [Este trabajo relata una experiencia de prácticas en un servicio de salud mental\, centrada en el acogimiento de las personas que llegan al servicio\. Describe las actividades de escucha inicial y de derivación y discute el acogimiento como práctica clínica\. Concluye que el acogimiento es el primer momento del cuidado\.]
+  parbreak()
+  v(1 * 1.15em)
+  set par(first-line-indent: (amount: 0pt, all: true))
+  [#strong[Palabras clave\:] acogimiento\; salud mental\; prácticas\; Psicología\.]
+}
+#pagebreak()
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[LISTA DE ILUSTRAÇÕES])
+#{
+  set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
+  let prefixos = ([Figura 1 – ], [Quadro 1 – ], [Quadro 2 – ], [Gráfico 1 – ])
+  let linha(etiqueta, prefixo, titulo) = context {
+    let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
+    let q = query(etiqueta)
+    let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }
+    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #box(width: 1fr, repeat(gap: 0.15em)[.]) #pagina]
+    block(above: 0.575em, below: 0.575em, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })
+  }
+  linha(<apud-ilustracao-1>, prefixos.at(0), [Fluxo do acolhimento no serviço])
+  linha(<apud-ilustracao-2>, prefixos.at(1), [Tipos de demanda na chegada ao serviço])
+  linha(<apud-ilustracao-4>, prefixos.at(2), [Atividades da equipe no acolhimento])
+  linha(<apud-ilustracao-6>, prefixos.at(3), [Atendimentos de acolhimento de março a agosto])
+}
+#pagebreak()
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[LISTA DE TABELAS])
+#{
+  set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
+  let prefixos = ([Tabela 1 – ], [Tabela 2 – ], [Tabela 3 – ])
+  let linha(etiqueta, prefixo, titulo) = context {
+    let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
+    let q = query(etiqueta)
+    let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }
+    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #box(width: 1fr, repeat(gap: 0.15em)[.]) #pagina]
+    block(above: 0.575em, below: 0.575em, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })
+  }
+  linha(<apud-ilustracao-3>, prefixos.at(0), [Atendimentos de acolhimento por mês])
+  linha(<apud-ilustracao-5>, prefixos.at(1), [Acolhimentos e encaminhamentos por semana de estágio])
+  linha(<apud-ilustracao-7>, prefixos.at(2), [Perguntas respondidas por semana])
+}
+#pagebreak()
+
+#align(center, heading(level: 1, numbering: none, outlined: false)[SUMÁRIO])
+#{
+  set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
+  let proprios = ("apud-titulo-10": x => x,)
+  show outline.entry: it => context {
+    let numeros = (destaque-do-titulo(1, [1]), destaque-do-titulo(2, [1\.1]), [1\.2], destaque-do-titulo(1, [2]), destaque-do-titulo(2, [2\.1]), destaque-do-titulo(3, [2\.1\.1]), destaque-do-titulo(4, [2\.1\.1\.1]), destaque-do-titulo(5, [2\.1\.1\.1\.1]), destaque-do-titulo(1, [3]), destaque-do-titulo(1, [4]), destaque-do-titulo(2, [4\.1]), destaque-do-titulo(2, [4\.2]), destaque-do-titulo(1, [5]), destaque-do-titulo(2, [1]))
+    let chave = if it.element.has("label") { str(it.element.label) } else { "" }
+    let d(x) = if chave in proprios { proprios.at(chave)(x) } else { destaque-do-titulo(it.level, x) }
+    let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))
+    let numero = if it.element.numbering == none { [] } else { d(numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
+    let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
+    block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#d(it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()]))
+  }
+  outline(title: none, depth: 5)
+}
+#pagebreak()
+
+#metadata("texto") <apud-texto>
+#heading(level: 1, numbering: none)[Apresentação]
+
+Este trabalho existe para testar o Apud\. Cada parte usa um elemento diferente do programa\: títulos de cinco níveis\, listas\, notas de rodapé\, figuras\, quadros\, gráficos\, tabelas\, citações de todos os jeitos e a lista de referências\. O texto conta uma experiência de estágio em saúde mental\, com obras fictícias\.
+
+#[
+#set par(justify: false, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
+#set align(center)
+Este parágrafo está #strong[centralizado só aqui]\, como uma exceção “só este”\: os outros parágrafos seguem o alinhamento do modelo\.
+]
+
+#pagebreak(weak: true)
+#heading(level: 1, numbering: (..n) => "1")[Introdução]
+
+O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental #cite(label("silva2019"), form: none)\(Silva\, 2019\, p\. 15\)\. Segundo #cite(label("lima2018"), form: none)Lima\, Costa e Reis \(2018\)\, ele começa antes da primeira consulta\. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos #cite(label("brasil2001"), form: none)\(Brasil\, 2001\)\. A ideia de cuidado em liberdade também aparece em textos de formação \(Silva\, 2019\)\, e Lima\, Costa e Reis \(2018\) chamam a atenção para a atenção básica\.
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, pad(left: 4cm)[
+#set text(size: 10pt)
+#set par(first-line-indent: 0pt, leading: 0em, spacing: 0em)
+Art\. 2º Nos atendimentos em saúde mental\, de qualquer natureza\, a pessoa e seus familiares ou responsáveis serão formalmente cientificados dos direitos enumerados no parágrafo único deste artigo\.
+
+Parágrafo único\. São direitos da pessoa portadora de transtorno mental\:
+
+I \- ter acesso ao melhor tratamento do sistema de saúde\, consentâneo às suas necessidades #cite(label("brasil2001"), form: none)\(Brasil\, 2001\, art\. 2\)\.
+])
+
+Neste trabalho\, palavras em #emph[itálico] marcam termos estrangeiros\, como #emph[setting]\, e o #strong[negrito] marca o que é mais importante\. Fórmulas simples usam o sobrescrito\, como m#super[2] ou o 1#super[o] atendimento\.#footnote[As atividades descritas foram autorizadas pela coordenação do serviço e pelo supervisor de estágio\.]
+
+#heading(level: 2, numbering: (..n) => "1.1")[Objetivos]
+
+O trabalho tem três objetivos\, nesta ordem\:
+
+#alinea(1.25cm, [a\)], [descrever o serviço e as atividades do estágio\;])
+#alinea(1.25cm, [b\)], [discutir o acolhimento como prática clínica\;
+
+Inclui a escuta inicial e o encaminhamento para a rede\.])
+#alinea(1.25cm, [c\)], [apontar os desafios da articulação com a rede\.])
+
+#[
+#show heading: it => {
+  set par(justify: false, first-line-indent: 0pt)
+  let d(x) = x
+  let corpo = if it.numbering == none { d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }
+  block(width: 100%, above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, sticky: true, corpo)
+}
+#heading(level: 2, numbering: (..n) => "1.2")[Justificativa] <apud-titulo-10>
+]
+
+O relato está dividido em partes que não dependem da ordem de leitura\:
+
+#alinea(2cm, [•], [a descrição do serviço\;])
+#alinea(2cm, [•], [a discussão sobre o acolhimento\, que se divide em\:])
+#alinea(2cm + 1 * 1.25cm, [—], [escuta inicial\;])
+#alinea(2cm + 1 * 1.25cm, [—], [encaminhamento\;])
+#alinea(2cm, [•], [as considerações finais\.])
+
+#pagebreak(weak: true)
+#heading(level: 1, numbering: (..n) => "2")[Referencial teórico]
+
+#heading(level: 2, numbering: (..n) => "2.1")[A reforma psiquiátrica]
+
+A rede de atenção psicossocial depende da articulação entre serviços #cite(label("costa2021"), form: none)\(Costa\, 2021\, p\. 12\)\. O conceito de pulsão já aparecia nos primeiros textos metapsicológicos #cite(label("costa2021"), form: none)\(Freud\, 1915 #emph[apud] Costa\, 2021\, p\. 12\)\. A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome #cite(label("silvaj2021"), form: none)#cite(label("silvam2021"), form: none)\(Silva\, J\.\, 2021\; Silva\, M\.\, 2021\)\.
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, pad(left: 4cm)[
+#set text(size: 10pt)
+#set par(first-line-indent: 0pt, leading: 0em, spacing: 0em)
+O acolhimento não é uma etapa\, um lugar ou uma pessoa\: é uma postura ética que atravessa todo o serviço\. Ele exige que cada profissional se pergunte\, a cada atendimento\, o que aquela pessoa precisa e o que o serviço pode oferecer\, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada #cite(label("silva2019"), form: none)\(Silva\, 2019\, p\. 47\, grifo nosso\)\.
+])
+
+#heading(level: 3, numbering: (..n) => "2.1.1")[O vínculo terapêutico]
+
+Para #cite(label("dias2025"), form: none)Dias e Lopes \(2025\, p\. 4\)\, o vínculo terapêutico se constrói “na regularidade do encontro e na confiança de que o serviço estará lá” #cite(label("dias2025"), form: none)\(Dias\; Lopes\, 2025\, p\. 4\)\. Grupos terapêuticos também favorecem esse vínculo #cite(label("ferraz2024"), form: none)\(Ferraz\, 2024\)\.
+
+#heading(level: 4, numbering: (..n) => "2.1.1.1")[A supervisão clínica]
+
+A supervisão ajuda o estagiário a “sustentar o não saber diante do sofrimento do outro” #cite(label("smith2019"), form: none)\(Smith\, 2019\, p\. 4\, tradução nossa\)\. Técnicas cognitivas podem complementar a escuta #cite(label("garcia2015"), form: none)\(Garcia\, 2015\, local\. 7\)\.
+
+#heading(level: 5, numbering: (..n) => "2.1.1.1.1")[O lugar do estagiário]
+
+O estagiário aprende a escutar antes de intervir #cite(label("rudio2002"), form: none)#cite(label("rudio2003"), form: none)\(Rudio\, 2002\, 2003\)\. Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #cite(label("souza2020a"), form: none)#cite(label("souza2020b"), form: none)\(Souza\, 2020a\, 2020b\)\.
+
+#pagebreak(weak: true)
+#heading(level: 1, numbering: (..n) => "3")[Método]
+
+O estágio aconteceu num serviço que atende adultos com sofrimento psíquico intenso e segue as diretrizes da formação em psicologia #cite(label("abep2023"), form: none)\(Associação Brasileira de Ensino de Psicologia\, 2023\)\. Dados nacionais mostram a distribuição dos profissionais pelo país #cite(label("inpsi2011"), form: none)\(INPSI\, 2011\)\.
+
+#[
+#set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 1.25cm, all: true))
+Este parágrafo está com entrelinha simples só aqui\, como uma nota de método\: os registros de campo foram feitos ao fim de cada turno e revistos na supervisão semanal\.
+]
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 100%)[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 0.575em, sticky: true)[#metadata(none) <apud-ilustracao-1>Figura 1 – Fluxo do acolhimento no serviço]
+#block(above: 0pt, below: 0pt)[#image("/imagens/0-6a4e80a049583610.png", width: 100%)]
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelo próprio autor]
+]))
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 100%)[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 0.575em, sticky: true)[#metadata(none) <apud-ilustracao-2>Quadro 1 – Tipos de demanda na chegada ao serviço]
+#block(above: 0pt, below: 0pt)[#image("/imagens/1-73e53af03704a441.png", width: 100%)]
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
+]))
+
+O caminho de quem chega está na #context link(query(<apud-ilustracao-1>).first().location())[Figura 1]\, e as demandas mais comuns aparecem no #context link(query(<apud-ilustracao-2>).first().location())[Quadro 1]\. A #context link(query(<apud-ilustracao-3>).first().location())[Tabela 1] resume os atendimentos de acolhimento nos dois primeiros meses\, e o #context link(query(<apud-ilustracao-6>).first().location())[Gráfico 1] mostra os seis meses do estágio\.
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
+let grade(colunas, topo: true) = {
+  set text(size: 10pt)
+  set par(leading: 0em, spacing: 0em)
+
+  table(columns: colunas, stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, ..if topo { (table.cell(colspan: 3, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em), stroke: none)[#set text(size: 12pt); #set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-3>Tabela 1 – Atendimentos de acolhimento por mês #context {
+  let ini = locate(<apud-tabela-1-inicio>).page()
+  let fim = locate(<apud-tabela-1-fim>).page()
+  let aqui = here().page()
+  if ini != fim {
+    block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
+  }
+}],) } else { () },  table.cell(rowspan: 2)[Mês], table.cell(colspan: 2)[Atendimentos], [Novos], [Retornos],  ),
+    [#metadata(none)<apud-tabela-1-inicio>Março], table.cell(align: right)[32], table.cell(align: right)[12], [Abril], table.cell(align: right)[41], table.cell(align: right)[15], [#metadata(none)<apud-tabela-1-fim>#strong[Total]], table.cell(align: right)[#strong[73]], table.cell(align: right)[#strong[27]],
+    
+
+  )
+}
+  let natural = measure(grade((auto,) * 3, topo: false), width: espaco.width).width
+  let doTitulo = measure([#metadata(none) <apud-ilustracao-3>Tabela 1 – Atendimentos de acolhimento por mês], width: espaco.width).width
+  let largura = calc.min(calc.max(natural, doTitulo), espaco.width)
+  let final = if doTitulo > natural { grade((1fr,) * 3) } else { grade((auto,) * 3) }
+  align(center, block(width: largura)[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 0pt, final)
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Retornos são os atendimentos seguintes da mesma pessoa\.]
+])
+})]
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, {
+let grade(colunas, topo: true) = {
+  set par(leading: 0em, spacing: 0em)
+
+  table(columns: colunas, stroke: 0.5pt, inset: (x: 0.4em, y: 0.15em), 
+    table.header(repeat: true, ..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em), stroke: none)[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-4>Quadro 2 – Atividades da equipe no acolhimento #context {
+  let ini = locate(<apud-quadro-2-inicio>).page()
+  let fim = locate(<apud-quadro-2-fim>).page()
+  let aqui = here().page()
+  if ini != fim {
+    block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
+  }
+}],) } else { () },  [Atividade], [Como acontece], ),
+    [#metadata(none)<apud-quadro-2-inicio>Escuta inicial], [Conversa com a pessoa e com quem a acompanha\, para entender o que a trouxe ao serviço\.], [Discussão em equipe], [O caso é apresentado na reunião da semana\, e a equipe decide o primeiro plano de cuidado\.], [#metadata(none)<apud-quadro-2-fim>Retorno], [A pessoa volta em até sete dias\, com o profissional de referência já definido\.],
+
+  )
+}
+[]
+[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 0pt, grade((30fr, 70fr,)))
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelo próprio autor]
+]
+})
+
+#pagebreak(weak: true)
+
+A #context link(query(<apud-ilustracao-5>).first().location())[Tabela 2] tem uma linha por semana do estágio e ocupa mais de uma página\: no PDF\, o título e o cabeçalho se repetem em cada página\. \(Esta referência aponta para uma tabela que foi apagada\: \[ilustração apagada\]\.\)
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%, {
+let grade(colunas, topo: true) = {
+  set par(leading: 0em, spacing: 0em)
+
+  table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 3 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, ..if topo { (table.cell(colspan: 5, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-5>Tabela 2 – Acolhimentos e encaminhamentos por semana de estágio #context {
+  let ini = locate(<apud-tabela-2-inicio>).page()
+  let fim = locate(<apud-tabela-2-fim>).page()
+  let aqui = here().page()
+  if ini != fim {
+    block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
+  }
+}],) } else { () }, table.hline(stroke: 0.5pt), table.cell(rowspan: 2)[Mês], table.cell(rowspan: 2)[Semana], table.cell(rowspan: 2)[Período], table.cell(colspan: 2)[Atendimentos], [Acolhimentos], [Encaminhamentos],  table.hline(stroke: 0.5pt),),
+    table.cell(rowspan: 5)[#metadata(none)<apud-tabela-2-inicio>Março], [1], [02\/03 a 06\/03], table.cell(align: right)[13], table.cell(align: right)[2], [2], [09\/03 a 13\/03], table.cell(align: right)[11], table.cell(align: right)[3], [3], [16\/03 a 20\/03], table.cell(align: right)[9], table.cell(align: right)[4], [4], [23\/03 a 27\/03], table.cell(align: right)[7], table.cell(align: right)[1], [5], [30\/03 a 03\/04], table.cell(align: right)[14], table.cell(align: right)[2], table.cell(rowspan: 4)[Abril], [6], [06\/04 a 10\/04], table.cell(align: right)[12], table.cell(align: right)[3], [7], [13\/04 a 17\/04], table.cell(align: right)[10], table.cell(align: right)[4], [8], [20\/04 a 24\/04], table.cell(align: right)[8], table.cell(align: right)[1], [9], [27\/04 a 01\/05], table.cell(align: right)[6], table.cell(align: right)[2], table.cell(rowspan: 4)[Maio], [10], [04\/05 a 08\/05], table.cell(align: right)[13], table.cell(align: right)[3], [11], [11\/05 a 15\/05], table.cell(align: right)[11], table.cell(align: right)[4], [12], [18\/05 a 22\/05], table.cell(align: right)[9], table.cell(align: right)[1], [13], [25\/05 a 29\/05], table.cell(align: right)[7], table.cell(align: right)[2], table.cell(rowspan: 5)[Junho], [14], [01\/06 a 05\/06], table.cell(align: right)[14], table.cell(align: right)[3], [15], [08\/06 a 12\/06], table.cell(align: right)[12], table.cell(align: right)[4], [16], [15\/06 a 19\/06], table.cell(align: right)[10], table.cell(align: right)[1], [17], [22\/06 a 26\/06], table.cell(align: right)[8], table.cell(align: right)[2], [18], [29\/06 a 03\/07], table.cell(align: right)[6], table.cell(align: right)[3], table.cell(rowspan: 4)[Julho], [19], [06\/07 a 10\/07], table.cell(align: right)[13], table.cell(align: right)[4], [20], [13\/07 a 17\/07], table.cell(align: right)[11], table.cell(align: right)[1], [21], [20\/07 a 24\/07], table.cell(align: right)[9], table.cell(align: right)[2], [22], [27\/07 a 31\/07], table.cell(align: right)[7], table.cell(align: right)[3], table.cell(rowspan: 5)[Agosto], [23], [03\/08 a 07\/08], table.cell(align: right)[14], table.cell(align: right)[4], [24], [10\/08 a 14\/08], table.cell(align: right)[12], table.cell(align: right)[1], [25], [17\/08 a 21\/08], table.cell(align: right)[10], table.cell(align: right)[2], [26], [24\/08 a 28\/08], table.cell(align: right)[8], table.cell(align: right)[3], [27], [31\/08 a 04\/09], table.cell(align: right)[6], table.cell(align: right)[4], table.cell(rowspan: 4)[Setembro], [28], [07\/09 a 11\/09], table.cell(align: right)[13], table.cell(align: right)[1], [29], [14\/09 a 18\/09], table.cell(align: right)[11], table.cell(align: right)[2], [30], [21\/09 a 25\/09], table.cell(align: right)[9], table.cell(align: right)[3], [31], [28\/09 a 02\/10], table.cell(align: right)[7], table.cell(align: right)[4], table.cell(rowspan: 4)[Outubro], [32], [05\/10 a 09\/10], table.cell(align: right)[14], table.cell(align: right)[1], [33], [12\/10 a 16\/10], table.cell(align: right)[12], table.cell(align: right)[2], [34], [19\/10 a 23\/10], table.cell(align: right)[10], table.cell(align: right)[3], [35], [26\/10 a 30\/10], table.cell(align: right)[8], table.cell(align: right)[4], table.cell(rowspan: 5)[Novembro], [36], [02\/11 a 06\/11], table.cell(align: right)[6], table.cell(align: right)[1], [37], [09\/11 a 13\/11], table.cell(align: right)[13], table.cell(align: right)[2], [38], [16\/11 a 20\/11], table.cell(align: right)[11], table.cell(align: right)[3], [39], [23\/11 a 27\/11], table.cell(align: right)[9], table.cell(align: right)[4], [#metadata(none)<apud-tabela-2-fim>40], [30\/11 a 04\/12], table.cell(align: right)[7], table.cell(align: right)[1],
+    table.hline(y: 7 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 11 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 15 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 20 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 24 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 29 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 33 + if topo { 1 } else { 0 }, stroke: 0.5pt), table.hline(y: 37 + if topo { 1 } else { 0 }, stroke: 0.5pt),
+    table.hline(y: 42 + if topo { 1 } else { 0 }, stroke: 0.5pt),
+    table.cell(colspan: 5, inset: 0pt, breakable: false)[],
+  )
+}
+[]
+pad(left: 7.5%, right: 7.5%)[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 0pt, grade((15fr, 9fr, 21fr, 18fr, 22fr,)))
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
+]
+})
+
+#pagebreak(weak: true)
+#heading(level: 1, numbering: (..n) => "4")[Resultados e discussão]
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 80%)[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 0.575em, sticky: true)[#metadata(none) <apud-ilustracao-6>Gráfico 1 – Atendimentos de acolhimento de março a agosto]
+#block(above: 0pt, below: 0pt)[#image("/imagens/2-67b28617d5607072.png", width: 100%)]
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Registro do serviço \(2026\)]
+]))
+
+#heading(level: 2, numbering: (..n) => "4.1")[Escuta inicial]
+
+Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
+
+#[
+#set par(justify: true, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 0pt, all: true))
+Este parágrafo começa sem recuo só aqui\, para testar a exceção do recuo da primeira linha\.
+]
+
+#block(above: 0.575em, below: 0.575em, pad(left: 2cm)[
+#set text(size: 11pt)
+#set par(first-line-indent: 0pt, leading: 0em, spacing: 0em)
+#set par(justify: false)
+#set align(left)
+Quem chega ao serviço em sofrimento precisa\, antes de qualquer encaminhamento\, ser ouvido sem pressa\. A escuta inicial não é uma triagem\: é o primeiro cuidado\, e muitas vezes é o que decide se a pessoa volta ou não ao serviço na semana seguinte #cite(label("dias2025"), form: none)\(Dias\; Lopes\, 2025\, p\. 9\)\.
+])
+
+#heading(level: 2, numbering: (..n) => "4.2")[Encaminhamento]
+
+A avaliação inicial pode usar instrumentos padronizados #cite(label("alves2022"), form: none)\(Alves\; Brito\; Cunha\; Dias\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #cite(label("alves2022"), form: none)Alves\, Brito\, Cunha e Dias \(2022\, p\. 40\)\. Na universidade\, o sofrimento psíquico de estudantes tem crescido #cite(label("morais2024"), form: none)\(Morais\, 2024\)\. As normas de trabalhos acadêmicos também orientam como relatar essas experiências #cite(label("guia2025"), form: none)\(Guia \[\.\.\.\]\, 2025\, p\. 3\)\.#footnote[O guia citado é o da própria instituição\; outras instituições podem pedir regras diferentes\. Esta nota está em letra menor só aqui\.]<apud-nota-1>
+
+#v(2 * 1.725em)
+
+Relatos antigos de internação ajudam a entender o modelo que a reforma superou #cite(label("moura201x"), form: none)\(Moura\, \[201\-\?\]\)\, assim como cartas e diários de profissionais #cite(label("pinto2017"), form: none)#cite(label("nunes2016"), form: none)\(Nunes\, 2016\; Pinto\, 2017\)\. A população em situação de rua cresceu na última década #cite(label("nogueira2023"), form: none)\(Nogueira\, 2023\)\, e a proteção social a esse grupo ainda é frágil #cite(label("freitas2017"), form: none)\(Freitas\, 2017\)\. Discursos de gestores circulam em redes sociais #cite(label("prado2025"), form: none)\(Prado\, 2025\) e na imprensa #cite(label("abrigo2024"), form: none)\(Abrigo \[\.\.\.\]\, 2024\)\, e já foram estudados em eventos científicos #cite(label("teles2024"), form: none)\(Teles\; Andrade\, 2024\)\.
+
+#pagebreak(weak: true)
+
+#pagebreak(weak: true)
+#heading(level: 1, numbering: (..n) => "5")[Considerações finais]
+
+O estágio mostrou que o acolhimento é uma prática de toda a equipe #cite(label("lima2018"), form: none)#cite(label("silva2019"), form: none)\(Lima\; Costa\; Reis\, 2018\; Silva\, 2019\)\. A escuta\, o vínculo e a articulação com a rede dependem uns dos outros\.
+
+#pagebreak(weak: true)
+#align(center, heading(level: 1, numbering: none, outlined: true)[REFERÊNCIAS])
+#{
+  set par(justify: false, first-line-indent: 0pt, hanging-indent: 0pt, leading: 0em, spacing: 1 * 1.15em)
+  set block(spacing: 1 * 1.15em)
+
+  let apud-fim-do-texto(c) = {
+    if c.has("text") { c.text }
+    else if c.has("body") { apud-fim-do-texto(c.body) }
+    else if c.has("child") { apud-fim-do-texto(c.child) }
+    else if c.has("children") and c.children.len() > 0 { apud-fim-do-texto(c.children.last()) }
+    else { "" }
+  }
+  // Devolve (o conteúdo sem o ponto dobrado, o texto em que ele termina). Desce
+  // pelas sequências e pelos invólucros (menos negrito e itálico), levando o fim
+  // do texto anterior, porque o ponto pode estar numa camada e o "?" noutra.
+  let apud-tira-ponto(c, anterior) = {
+    if type(c) != content { return (c, anterior) }
+    if c.has("text") {
+      if c.text.starts-with(".") and (anterior.ends-with("?") or anterior.ends-with("!")) {
+        let resto = c.text.slice(1)
+        return (text(resto), if resto == "" { anterior } else { resto })
+      }
+      return (c, if c.text == "" { anterior } else { c.text })
+    }
+    if c.has("children") {
+      let saida = ()
+      let fim = anterior
+      for filho in c.children {
+        let (novo, f) = apud-tira-ponto(filho, fim)
+        saida.push(novo)
+        fim = f
+      }
+      return (saida.join(), fim)
+    }
+    if c.func() != strong and c.func() != emph and c.has("body") and type(c.body) == content {
+      let (novo, f) = apud-tira-ponto(c.body, anterior)
+      return (if novo == c.body { c } else { novo }, f)
+    }
+    let t = apud-fim-do-texto(c)
+    (c, if t == "" { anterior } else { t })
+  }
+  show block: it => {
+    if type(it.body) != content { return it }
+    let (novo, _) = apud-tira-ponto(it.body, "")
+    if novo == it.body { it } else { let f = it.fields(); let _ = f.remove("body"); block(..f, novo) }
+  }
+  show regex("[?!]\\.( |$)"): m => m.text.slice(0, 1) + m.text.slice(2)
+
+  show link: set text(lang: "en")
+  bibliography(bytes(<sha256 88104d64b284a6b0dba3e24db2acab5e, 9517 caracteres>), style: bytes(<sha256 ba46bed7232b72eb6ae692c61db7b364, 26302 caracteres>), title: none)
+}
+
+#pagebreak(weak: true)
+#align(center, heading(level: 1, numbering: none, outlined: true)[GLOSSÁRIO])
+#{
+  set par(first-line-indent: 0pt)
+  [#strong[Acolhimento]\: primeira escuta de quem chega ao serviço\, feita por qualquer pessoa da equipe\.
+
+#strong[CAPS]\: Centro de Atenção Psicossocial\, serviço aberto e comunitário do SUS #cite(label("brasil2001"), form: none)\(Brasil\, 2001\)\.
+
+#strong[Escuta qualificada]\: atenção ao que a pessoa conta\, sem pressa de encaixar a fala num diagnóstico\.
+
+#strong[Vínculo]\: relação de confiança entre a pessoa atendida e a equipe\, construída ao longo do cuidado\.]
+}
+
+#pagebreak(weak: true)
+#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE A – Roteiro da entrevista de acolhimento])
+
+O roteiro abaixo foi usado nas primeiras conversas com as pessoas que chegavam ao serviço\.
+
+#alinea(1.25cm, [a\)], [O que trouxe você ao serviço hoje\?])
+#alinea(1.25cm, [b\)], [Há quanto tempo você sente isso\?])
+#alinea(1.25cm, [c\)], [Quem está com você nesse momento\?])
+
+#heading(level: 2, numbering: (..n) => "1", outlined: false)[Perguntas de fechamento]
+
+No fim da conversa\, a pessoa podia acrescentar o que quisesse\. Este título fica sem número automático e fora do sumário \(o número escrito à mão fica\)\.
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
+let grade(colunas, topo: true) = {
+  set par(leading: 0em, spacing: 0em)
+
+  table(columns: colunas, stroke: none, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, ..if topo { (table.cell(colspan: 2, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); #metadata(none) <apud-ilustracao-7>Tabela 3 – Perguntas respondidas por semana #context {
+  let ini = locate(<apud-tabela-3-inicio>).page()
+  let fim = locate(<apud-tabela-3-fim>).page()
+  let aqui = here().page()
+  if ini != fim {
+    block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
+  }
+}],) } else { () }, table.hline(stroke: 0.5pt), [Semana], [Respostas],  table.hline(stroke: 0.5pt),),
+    [#metadata(none)<apud-tabela-3-inicio>1], table.cell(align: right)[12], [#metadata(none)<apud-tabela-3-fim>2], table.cell(align: right)[15],
+    
+    table.hline(y: 3 + if topo { 1 } else { 0 }, stroke: 0.5pt),
+    table.cell(colspan: 2, inset: 0pt, breakable: false)[],
+  )
+}
+  let natural = measure(grade((auto,) * 2, topo: false), width: espaco.width).width
+  let doTitulo = measure([#metadata(none) <apud-ilustracao-7>Tabela 3 – Perguntas respondidas por semana], width: espaco.width).width
+  let largura = calc.min(calc.max(natural, doTitulo), espaco.width)
+  let final = if doTitulo > natural { grade((1fr,) * 2) } else { grade((auto,) * 2) }
+  align(center, block(width: largura)[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 0pt, final)
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelo próprio autor]
+])
+})]
+
+#pagebreak(weak: true)
+#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE B – Modelo do diário de campo])
+
+Cada turno terminava com uma página do diário\: data\, atendimentos\, o que chamou atenção e o que levar para a supervisão\.
+
+#pagebreak(weak: true)
+#align(center, heading(level: 1, numbering: none, outlined: true)[ANEXO A – Termo de consentimento livre e esclarecido])
+
+Texto do termo usado pelo serviço\, reproduzido com autorização da coordenação\.
+

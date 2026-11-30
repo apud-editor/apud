@@ -374,7 +374,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     imagens: [{ id: "img", formato: "png", dados: PNG, largura: 302, altura: 151 }],
     blocos,
   });
-  const longa: Documento["blocos"][number] = { tipo: "citacaoLonga", trechos: [{ texto: "Um trecho longo que termina aqui. " }, cit] };
+  const longa: Documento["blocos"][number] = { tipo: "citacaoLonga", paragrafos: [[{ texto: "Um trecho longo que termina aqui. " }, cit]] };
   const figura = (extra = {}) => ({ tipo: "figura" as const, imagem: "img", titulo: [{ texto: "Fluxo" }], fonte: [{ texto: "Dados do serviço" }], ...extra });
   const tabela = (extra = {}) => ({
     tipo: "tabela" as const,
@@ -398,7 +398,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
   });
 
   it("APA: citação em bloco com recuo de 1,27 cm, espaço duplo, sem espaço a mais e o ponto antes da chamada", () => {
-    const typst = documentoParaTypst(comLista(doc([{ tipo: "citacaoLonga", trechos: [{ texto: "Termina aqui " }, cit, { texto: "." }] }])), apa, csl(apa));
+    const typst = documentoParaTypst(comLista(doc([{ tipo: "citacaoLonga", paragrafos: [[{ texto: "Termina aqui " }, cit, { texto: "." }]] }])), apa, csl(apa));
     expect(typst).toContain("#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[");
     expect(typst).toContain("#set text(size: 12pt)");
     expect(typst).toContain("#set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)");
@@ -409,7 +409,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
   it("uma citação longa com exceções (pedido de revista) sai do jeito dela, e só ela", () => {
     const diferente: Documento["blocos"][number] = {
       tipo: "citacaoLonga",
-      trechos: [{ texto: "Outro trecho longo." }],
+      paragrafos: [[{ texto: "Outro trecho longo." }]],
       excecoes: { tamanho: "11 pt", "recuo à esquerda": "2 cm", alinhamento: "à esquerda", "espaço antes": "nenhuma", "espaço depois": "nenhuma" },
     };
     const typst = documentoParaTypst(comLista(doc([longa, diferente])), abnt, csl(abnt));

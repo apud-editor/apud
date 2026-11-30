@@ -26,7 +26,7 @@ const titulo = (nivel: 1 | 2 | 3 | 4 | 5): TipoDeBloco => ({
   id: `titulo${nivel}`,
   rotulo: `Título ${nivel}`,
   buscas: ["titulo", "seção", "secao", `t${nivel}`, `nivel ${nivel}`],
-  aplicar: (c) => c.setHeading({ level: nivel }),
+  aplicar: (c) => c.transformarBloco(`titulo${nivel}`),
   ativo: (e) => e.isActive("heading", { level: nivel }),
 });
 
@@ -35,7 +35,7 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     id: "paragrafo",
     rotulo: "Parágrafo",
     buscas: ["paragrafo", "texto"],
-    aplicar: (c) => c.setParagraph(),
+    aplicar: (c) => c.transformarBloco("texto"),
     ativo: (e) => e.isActive("paragraph") && !e.isActive("listItem"),
   },
   titulo(1),
@@ -66,10 +66,19 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     soNaBarra: true,
   },
   {
+    // Etapa 3m-1 (decisão 20): o espaço entre blocos; o parágrafo vazio continua não saindo no PDF.
+    id: "espaco",
+    rotulo: "Espaço",
+    buscas: ["espaco", "espaço", "linha em branco", "linhas em branco", "pular linha", "distancia", "distância"],
+    aplicar: (c) => c.inserirEspaco(),
+    ativo: () => false,
+    soNaBarra: true,
+  },
+  {
     id: "citacao-longa",
     rotulo: "Citação longa",
     buscas: ["citacao", "citação", "recuada", "bloco", "transcricao", "transcrição", "mais de 3 linhas", "40 palavras"],
-    aplicar: (c) => c.setNode(NO_DA_CITACAO_LONGA),
+    aplicar: (c) => c.transformarBloco("citacao"),
     ativo: (e) => e.isActive(NO_DA_CITACAO_LONGA),
   },
   {

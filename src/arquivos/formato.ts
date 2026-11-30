@@ -172,6 +172,8 @@ import {
   FORMATOS_DE_IMAGEM,
   ESPECIES_DA_TABELA,
   type EspecieDaTabela,
+  LINHAS_DO_ESPACO,
+  type LinhasDoEspaco,
   TIPOS_DE_REFERENCIA,
   TIPOS_DE_TRABALHO,
   PRIMEIRA_VERSAO_DO_FORMATO,
@@ -232,7 +234,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 17;
+export const VERSAO_DO_ARQUIVO = 18;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -301,9 +303,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const convertida = dados.modelo === undefined ? undefined : anteriorA3h ? copiaDaVersao12(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo) : dados.modelo;
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
-  // Até a versão 16, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
-  // da 3k-1a (até a 14), da 3k-1b (até a 15) e da 3l-1 (até a 16): é completada ao abrir.
-  const incompleta = dados.versao < 17;
+  // Até a versão 17, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
+  // da 3k-1a (até a 14), da 3k-1b (até a 15), da 3l-1 (até a 16) e da 3m-1 (até a 17): é completada ao abrir.
+  const incompleta = dados.versao < 18;
   const modelo = incompleta ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
@@ -362,7 +364,7 @@ function conferirDocumento(v: unknown): Documento | string {
   const blocos: Bloco[] = [];
   const idsDasIlustracoes = new Set<string>();
   for (const [i, b] of v.blocos.entries()) {
-    const bloco = conferirBloco(b);
+    const bloco = conferirBloco(b, v.versao);
     if (!bloco) return `o bloco ${i + 1} do texto está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} do texto está estragado: ${bloco}`;
     // Duas ilustrações com o mesmo identificador: a referência cruzada não saberia a qual apontar.
@@ -396,12 +398,23 @@ function conferirDocumento(v: unknown): Documento | string {
     if (typeof ex === "string") return `o título repetido no começo do texto está estragado: ${ex}`;
     tituloRepetido = ex;
   }
+  // Versão 18 (etapa 3m-1): a Abertura lembra se estava aberta.
+  if (v.aberturaAberta !== undefined && v.aberturaAberta !== true) return "a Abertura aberta ou recolhida está estragada";
   // Figura com imagem que não está no arquivo não estraga o trabalho: o Apud avisa na figura.
-  return { versao: VERSAO_DO_FORMATO, dados, abertura, blocos, referencias, imagens, ...(tituloRepetido?.excecoes ? { tituloRepetido } : {}) };
+  return {
+    versao: VERSAO_DO_FORMATO,
+    dados,
+    abertura,
+    blocos,
+    referencias,
+    imagens,
+    ...(tituloRepetido?.excecoes ? { tituloRepetido } : {}),
+    ...(v.aberturaAberta ? { aberturaAberta: true as const } : {}),
+  };
 }
 
 /** O bloco conferido; null se estiver estragado; um texto com o motivo, quando há um (exceção estragada). */
-function conferirBloco(b: unknown): Bloco | string | null {
+function conferirBloco(b: unknown, versao: number): Bloco | string | null {
   if (!objeto(b)) return null;
   const trechos = (x: unknown) => conferirTrechos(x, true);
   switch (b.tipo) {
@@ -420,7 +433,7 @@ function conferirBloco(b: unknown): Bloco | string | null {
       return typeof ex === "string" ? ex : { tipo: "titulo", nivel: nivel as 1 | 2 | 3 | 4 | 5, trechos: t, ...ex };
     }
     case "lista": {
-      const itens = conferirItens(b.itens);
+      const itens = conferirItens(b.itens, versao);
       if (!itens || typeof b.sequencia !== "boolean") return null;
       // Versão 10 (etapa 3d): a lista também pode ter "só esta".
       const ex = excecoesDoBloco(b, "listas");
@@ -428,6 +441,12 @@ function conferirBloco(b: unknown): Bloco | string | null {
     }
     case "quebra":
       return { tipo: "quebra" };
+    // Etapa 3m-1 (versão 18): o Espaço entre blocos, em linhas inteiras de 1 a 5.
+    case "espaco": {
+      if (versao < 18) return null;
+      if (!(LINHAS_DO_ESPACO as readonly unknown[]).includes(b.linhas)) return `o tamanho do espaço (${String(b.linhas)}) não é de 1 a 5 linhas`;
+      return { tipo: "espaco", linhas: b.linhas as LinhasDoEspaco };
+    }
     case "referencias": {
       // Versão 12 (etapa 3g): "só este" na página nova da lista.
       const ex = excecoesDoBloco(b, "referencias");
@@ -456,11 +475,20 @@ function conferirBloco(b: unknown): Bloco | string | null {
     }
     // Fase 3 (versão 4)
     case "citacaoLonga": {
-      const t = trechos(b.trechos);
-      if (!t) return null;
+      // Até a versão 17, um parágrafo só (`trechos`); a partir da 18 (etapa 3m-1), a lista dos parágrafos.
+      let paragrafos: Trecho[][];
+      if (versao < 18) {
+        const t = trechos(b.trechos);
+        if (!t) return null;
+        paragrafos = [t];
+      } else {
+        const p = conferirParagrafosDoBloco(b.paragrafos);
+        if (typeof p === "string") return `a citação longa ${p}`;
+        paragrafos = p;
+      }
       // Versão 8 (etapa 3b): a citação longa também pode ter "só este".
       const ex = excecoesDoBloco(b, "citacaoLonga");
-      return typeof ex === "string" ? ex : { tipo: "citacaoLonga", trechos: t, ...ex };
+      return typeof ex === "string" ? ex : { tipo: "citacaoLonga", paragrafos, ...ex };
     }
     case "figura": {
       if (!texto(b.imagem) || !b.imagem) return null;
@@ -539,7 +567,23 @@ function conferirIdentificacao(b: Record<string, unknown>): Identificacao | null
   return { titulo, fonte, ...(b.fontePropria ? { fontePropria: true as const } : {}), ...(nota?.length ? { nota } : {}) };
 }
 
-function conferirItens(v: unknown): ItemDeLista[] | null {
+/**
+ * Os parágrafos de uma citação longa ou de um item (etapa 3m-1): uma lista de
+ * parágrafos, cada um com os trechos dele. Devolve o motivo quando está estragada.
+ */
+function conferirParagrafosDoBloco(v: unknown): Trecho[][] | string {
+  if (!Array.isArray(v)) return "não tem a lista dos parágrafos";
+  if (v.length === 0) return "não tem nenhum parágrafo";
+  const paragrafos: Trecho[][] = [];
+  for (const [i, p] of v.entries()) {
+    const t = conferirTrechos(p, true);
+    if (!t) return `tem o parágrafo ${i + 1} estragado`;
+    paragrafos.push(t);
+  }
+  return paragrafos;
+}
+
+function conferirItens(v: unknown, versao: number): ItemDeLista[] | null {
   if (!Array.isArray(v) || v.length === 0) return null;
   const itens: ItemDeLista[] = [];
   for (const it of v) {
@@ -547,8 +591,15 @@ function conferirItens(v: unknown): ItemDeLista[] | null {
     const trechos = conferirTrechos(it.trechos, true);
     if (!trechos) return null;
     const item: ItemDeLista = { trechos };
+    // Etapa 3m-1 (versão 18): os parágrafos seguintes do item. Uma lista vazia é estragada (o item sem eles não tem o campo).
+    if (it.maisParagrafos !== undefined) {
+      if (versao < 18) return null;
+      const mais = conferirParagrafosDoBloco(it.maisParagrafos);
+      if (typeof mais === "string") return null;
+      item.maisParagrafos = mais;
+    }
     if (it.subitens !== undefined) {
-      const sub = conferirItens(it.subitens);
+      const sub = conferirItens(it.subitens, versao);
       if (!sub) return null;
       item.subitens = sub;
     }

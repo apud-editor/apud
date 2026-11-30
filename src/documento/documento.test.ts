@@ -139,7 +139,7 @@ describe("conversão entre o Apud e o editor", () => {
     expect(blocosDoEditor(json)).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "citação" }] }]);
   });
 
-  it("item de lista com dois parágrafos vira um só, sem perder texto", () => {
+  it("item de lista com dois parágrafos guarda os dois, no mesmo item (3m-1: antes, viravam um só)", () => {
     const json: JSONContent = {
       type: "doc",
       content: [
@@ -158,8 +158,9 @@ describe("conversão entre o Apud e o editor", () => {
       ],
     };
     expect(blocosDoEditor(json)).toEqual([
-      { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "um dois" }] }] },
+      { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "um" }], maisParagrafos: [[{ texto: "dois" }]] }] },
     ]);
+    expect(blocosDoEditor(editorDosBlocos(blocosDoEditor(json)))).toEqual(blocosDoEditor(json));
   });
 
   it("documento vazio vira um parágrafo vazio", () => {
@@ -202,12 +203,14 @@ const BLOCOS_DA_FASE_3: Bloco[] = [
   },
   {
     tipo: "citacaoLonga",
-    trechos: [
-      { texto: "A supervisão de estágio não se limita à correção de tarefas: ela cria um espaço " },
-      { texto: "para nomear", marcas: ["italico"] },
-      { texto: " o que se viu " },
-      { citacao: cParenteses },
-      { texto: "." },
+    paragrafos: [
+      [
+        { texto: "A supervisão de estágio não se limita à correção de tarefas: ela cria um espaço " },
+        { texto: "para nomear", marcas: ["italico"] },
+        { texto: " o que se viu " },
+        { citacao: cParenteses },
+        { texto: "." },
+      ],
     ],
   },
   {
@@ -387,7 +390,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
 
   it("um documento vazio tem a abertura sem blocos e os dados sem título", () => {
     const d = documentoVazio();
-    expect(d.versao).toBe(17);
+    expect(d.versao).toBe(18);
     expect(d.dados).toEqual({ tipo: "disciplina", idioma: "pt-BR", titulo: "", autores: [] });
     expect(d.abertura).toEqual({ blocos: [], guardados: [], semIdentificacao: false });
     expect(d.imagens).toEqual([]);
