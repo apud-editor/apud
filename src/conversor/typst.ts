@@ -99,6 +99,7 @@ import { separarNumero } from "../documento/estrutura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { valorEfetivo } from "../modelos/herdar";
 import { ELEMENTO_DA_NOTA, valorNoBloco } from "../modelos/excecoes";
+import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, type LugarDoNumero, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia, type ListaDaIlustracao, type NumeroDaIlustracao } from "../modelos/ilustracoes";
@@ -398,16 +399,42 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   if (opcoes.titulo) l(`#set document(title: ${texto(opcoes.titulo)})`);
 
   // Página e número de página
+  const impressa = paginaImpressa(modelo);
+  const numeracao = numeracaoDasPaginas(modelo);
   l(`#set page(`);
-  l(`  paper: "a4",`);
-  l(`  margin: (left: ${margens.esquerda}, top: ${margens.superior}, right: ${margens.direita}, bottom: ${margens.inferior}),`);
+  l(`  paper: ${impressa.papel === "Carta" ? '"us-letter"' : '"a4"'},`);
+  if (impressa.invertidasNoVerso) {
+    // Etapa 3k-1a, frente e verso: a margem esquerda é a interna (do lado da encadernação) e a direita, a externa.
+    l(`  margin: (inside: ${margens.esquerda}, outside: ${margens.direita}, top: ${margens.superior}, bottom: ${margens.inferior}),`);
+    l(`  binding: left,`);
+  } else {
+    l(`  margin: (left: ${margens.esquerda}, top: ${margens.superior}, right: ${margens.direita}, bottom: ${margens.inferior}),`);
+  }
   // Sem abertura, o texto começa na página 1. Com ela, a contagem e o lugar onde o número aparece seguem a norma.
-  const soONumero = `place(${lugarDoNumero(r, margens.direita)}, text(size: ${r.medida("pagina.numero", "tamanho")}, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1")))`;
+  const tamanhoDoNumero = r.medida("pagina.numero", "tamanho");
+  // Etapa 3k-1a: a numeração em partes. Cada parte tem os algarismos e o lugar dela (as duas costumam ser
+  // iguais, e então o código é um só). Em frente e verso, o número da página par (o verso) fica do outro lado;
+  // a paridade é a da folha de papel (a mesma das margens interna e externa).
+  const numeroDaParte = (p: ParteDaNumeracao) => {
+    const frente = placeDoNumero(lugarDoNumero(p.lugar, margens.direita), tamanhoDoNumero, p.formato);
+    if (!numeracao.lugarNoVerso) return frente;
+    return `if calc.odd(here().page()) { ${frente} } else { ${placeDoNumero(lugarDoNumero(numeracao.lugarNoVerso, margens.direita), tamanhoDoNumero, p.formato)} }`;
+  };
+  const noTexto = `i.len() == 0 or here().page() >= i.first().location().page()`;
+  const naParteDoTexto = numeroDaParte(numeracao.texto);
+  const naParteDeAntes = numeroDaParte(numeracao.antesDoTexto);
+  const duasPartes = elementos.length > 0 && !esconderAteOTexto && naParteDeAntes !== naParteDoTexto;
+  const soONumero = duasPartes ? `if ${noTexto} { ${naParteDoTexto} } else { ${naParteDeAntes} }` : naParteDoTexto;
   // Etapa 3h: o título curto no cabeçalho (APA profissional), na altura do número, do lado oposto.
   const cabecalho = cabecalhoParaTypst(doc, r, margens.esquerda);
-  const numeroDaPagina = cabecalho ? `{ ${soONumero}; ${cabecalho} }` : soONumero;
+  const comNumeroNoCabecalho = cabecalho ? `{ ${soONumero}; ${cabecalho} }` : soONumero;
+  // A capa que não conta (ABNT) não leva número, mesmo quando o número aparece desde a primeira página contada.
+  const capaSemNumero = !esconderAteOTexto && !numeracao.contarACapa && elementos.some((el) => el.tipo === "capa");
+  const numeroDaPagina = capaSemNumero ? `{ if here().page() > 1 { ${comNumeroNoCabecalho} } }` : comNumeroNoCabecalho;
   if (esconderAteOTexto) {
-    l(`  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { ${numeroDaPagina} } },`);
+    l(`  foreground: context { let i = query(<apud-texto>); if ${noTexto} { ${numeroDaPagina} } },`);
+  } else if (duasPartes) {
+    l(`  foreground: context { let i = query(<apud-texto>); ${numeroDaPagina} },`);
   } else {
     l(`  foreground: context ${numeroDaPagina},`);
   }
@@ -415,7 +442,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
 
   // Texto
   l(
-    `#set text(font: ${fontes(fonte.familia)}, size: ${fonte.tamanho}, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)`,
+    `#set text(font: ${fontes(fonte.familia)}, size: ${fonte.tamanho}, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: ${r.sim("texto", "hifenização")}, overhang: false)`,
   );
   const recuo = r.medida("texto", "recuo da primeira linha");
   l(`#set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${recuo}, all: true))`);
@@ -499,21 +526,25 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     for (const parte of aberturaParaTypst(doc, elementos, r, medidas, escrita)) l(parte);
     // A marca do começo do texto: daqui em diante o número da página aparece (ABNT).
     l(`#metadata("texto") <apud-texto>`);
+    // Etapa 3k-1a: o texto pode recomeçar a contagem em 1 (as páginas de antes, em romanos, por exemplo).
+    if (numeracao.texto.contagem === "recomeça em 1") l(`#counter(page).update(1)`);
   }
   // APA: o título do trabalho se repete no começo do texto (menos com o "só este: não repetir", etapa 3j).
   if (tituloRepetido(modelo, doc)?.sai) {
     l(`#heading(level: 1, numbering: none, outlined: false)[${tituloParaTypst(doc, (x) => x)}]`);
     l();
   }
+  // Etapa 3k-1a: em frente e verso, a seção primária (e as partes depois do texto) começa numa página ímpar.
+  const paginaNovaDaSecaoPrimaria = impressa.secaoPrimariaEmPaginaImpar ? PAGINA_NOVA_IMPAR : PAGINA_NOVA;
   const marcar = (i: number) => {
     if (opcoes.marcarBlocos) l(`#metadata(${i}) <${MARCA_DO_BLOCO}>`);
   };
   for (let i = 0; i < doc.blocos.length; i++) {
     const b = doc.blocos[i];
     // A página nova vem antes da marca da prévia: a marca fica na página do título.
-    if (b.tipo === "titulo" && medidas.formasDosTitulos.get(b)?.paginaNova) l(PAGINA_NOVA);
+    if (b.tipo === "titulo" && medidas.formasDosTitulos.get(b)?.paginaNova) l(b.nivel === 1 ? paginaNovaDaSecaoPrimaria : PAGINA_NOVA);
     // A lista de referências (quando sai), o glossário, os apêndices e os anexos (etapa 3g).
-    if (comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || escrita.temALista())) l(PAGINA_NOVA);
+    if (comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || escrita.temALista())) l(paginaNovaDaSecaoPrimaria);
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
     const seguinte = doc.blocos[i + 1];
     if (b.tipo === "titulo" && medidas.naMesmaLinha.has(b.nivel) && temConteudo(b.trechos) && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos)) {
@@ -558,13 +589,22 @@ function cabecalhoParaTypst(doc: Documento, r: Leitor, margemEsquerda: string): 
   return `place(${lugar}, text(size: ${r.medida("pagina.cabecalho", "tamanho")}, top-edge: "cap-height", bottom-edge: "baseline")[${corpo}])`;
 }
 
-function lugarDoNumero(r: Leitor, margemDireita: string): string {
-  const posicao = r.texto("pagina.numero", "posição");
-  const vertical = r.medida("pagina.numero", "distância vertical");
-  const lateral = r.texto("pagina.numero", "distância lateral") === "na margem" ? margemDireita : r.medida("pagina.numero", "distância lateral");
-  if (posicao === "canto inferior direito") return `bottom + right, dx: -${lateral}, dy: -${vertical}`;
-  if (posicao === "centro inferior") return `bottom + center, dy: -${vertical}`;
-  return `top + right, dx: -${lateral}, dy: ${vertical}`;
+/** Uma medida em cm para o Typst, como o Leitor a escreve ("1.25cm"; zero sai como "0pt"). */
+const cmParaTypst = (n: number) => (n === 0 ? "0pt" : `${numero(n)}cm`);
+
+function lugarDoNumero(lugar: LugarDoNumero, margemDireita: string): string {
+  const vertical = cmParaTypst(lugar.distanciaVertical);
+  const lateral = lugar.distanciaLateral === "na margem" ? margemDireita : cmParaTypst(lugar.distanciaLateral);
+  const em = lugar.vertical === "alto" ? "top" : "bottom";
+  const dy = lugar.vertical === "alto" ? vertical : `-${vertical}`;
+  if (lugar.lado === "centro") return `${em} + center, dy: ${dy}`;
+  if (lugar.lado === "direita") return `${em} + right, dx: -${lateral}, dy: ${dy}`;
+  return `${em} + left, dx: ${lateral}, dy: ${dy}`;
+}
+
+/** O número da página, no lugar e nos algarismos pedidos ("1", "i" ou "I"). */
+function placeDoNumero(lugar: string, tamanho: string, formato: string): string {
+  return `place(${lugar}, text(size: ${tamanho}, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("${formato}")))`;
 }
 
 /**
@@ -1074,6 +1114,21 @@ function fichaParaTypst(ficha: FichaCatalografica, r: Leitor, m: Medidas, e: Esc
   return `#block(width: 100%, height: 100%, {\n  ${corpo || "[]"}\n})${naoConta}\n#pagebreak()\n`;
 }
 
+/**
+ * O número da página de um título no sumário. Com os algarismos arábicos no texto (o de sempre), é o do próprio
+ * Typst; com romanos, o número da página sai nos mesmos algarismos que a página mostra (etapa 3k-1a).
+ */
+function paginaNoSumario(modelo: ModeloResolvido): string {
+  const formato = numeracaoDasPaginas(modelo).texto.formato;
+  return formato === "1" ? "it.page()" : `numbering("${formato}", ..counter(page).at(it.element.location()))`;
+}
+
+/** O mesmo para a lista de ilustrações e a de tabelas, que leem a página da etiqueta da ilustração. */
+function paginaNaLista(modelo: ModeloResolvido): string {
+  const formato = numeracaoDasPaginas(modelo).texto.formato;
+  return formato === "1" ? "str(counter(page).at(q.first().location()).first())" : `numbering("${formato}", ..counter(page).at(q.first().location()))`;
+}
+
 /** Uma imagem com a proporção de uma página A4 em pé (a ficha que a biblioteca manda já montada na página). */
 function ehPaginaInteira(i: Imagem): boolean {
   if (!i.largura || !i.altura) return false;
@@ -1163,6 +1218,19 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
     const k = inicioDe[i] - 1;
     partes[k] = partes[k].replace(/\n?#pagebreak\(\)\n$/, "\n");
   }
+  // Etapa 3k-1a, frente e verso: cada elemento antes do texto começa no anverso (página ímpar), com uma página em
+  // branco no verso quando precisa. A ficha catalográfica fica no verso da folha de rosto (NBR 14724).
+  if (emFrenteEVerso(m.modelo)) {
+    elementos.forEach((el, i) => {
+      if (el.tipo === "folhaDeRosto" && elementos[i + 1]?.tipo === "fichaCatalografica") return;
+      const fim = (i + 1 < elementos.length ? inicioDe[i + 1] : partes.length) - 1;
+      for (let k = fim; k >= inicioDe[i]; k--) {
+        if (!/#pagebreak\(\)\n$/.test(partes[k])) continue;
+        partes[k] = partes[k].replace(/#pagebreak\(\)\n$/, '#pagebreak(to: "odd")\n');
+        break;
+      }
+    });
+  }
   return partes;
 }
 
@@ -1248,9 +1316,9 @@ function sumarioParaTypst(doc: Documento, r: Leitor, m: Medidas): string {
     `    let numero = if it.element.numbering == none { [] } else { ${d("numbering(it.element.numbering, ..counter(heading).at(it.element.location()))")} }`,
     `    let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }`,
     // O número e um espaço até a largura do mais longo (sem caixa, para ficar na mesma linha de base); as linhas seguintes do título ficam sob a primeira letra.
-    `    block(above: ${m.entre}, below: ${m.entre}, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao} #it.page()]))`,
+    `    block(above: ${m.entre}, below: ${m.entre}, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao} #${paginaNoSumario(r.modelo)}]))`,
     `  }`,
-    `  outline(title: none, depth: 5)`,
+    `  outline(title: none, depth: ${r.numero("abertura.sumario", "níveis")})`,
     `}`,
     `#pagebreak()`,
     "",
@@ -1270,7 +1338,7 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medi
   const el = qual === "tabelas" ? "abertura.listas.tabelas" : "abertura.listas.ilustracoes";
   const ligacao = r.texto("abertura.listas", "ligação até a página") === "nenhuma" ? "h(1fr)" : "box(width: 1fr, repeat(gap: 0.15em)[.])";
   const itens = [...m.numeros.values()].filter((n) => n.lista === qual);
-  const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numero}`)}${escaparTexto(m.ilustracoes.separador)}]`;
+  const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numeroEscrito}`)}${escaparTexto(m.ilustracoes.separador)}]`;
   const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter(ehTexto), e);
   return [
     rotuloDeSecao(r.texto(el, "título"), r),
@@ -1280,7 +1348,7 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medi
     `  let linha(etiqueta, prefixo, titulo) = context {`,
     `    let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))`,
     `    let q = query(etiqueta)`,
-    `    let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }`,
+    `    let pagina = if q.len() > 0 { ${paginaNaLista(r.modelo)} } else { "" }`,
     // Como no sumário: o prefixo e um espaço até a largura do mais longo, na mesma linha de base; as linhas seguintes ficam sob o título.
     `    let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #${ligacao} #pagina]`,
     `    block(above: ${m.entre}, below: ${m.entre}, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })`,
@@ -1561,6 +1629,8 @@ function numeroETexto(b: Titulo, m: Medidas): { numero: string; trechos: Trecho[
 
 /** A quebra antes de um título que começa em página nova ("fraca": não deixa página em branco). */
 const PAGINA_NOVA = "#pagebreak(weak: true)";
+/** A quebra antes da seção primária em frente e verso: a seguinte cai numa página ímpar (a da frente), com uma página em branco no verso se for preciso. */
+const PAGINA_NOVA_IMPAR = '#pagebreak(weak: true, to: "odd")';
 
 const mesmaForma = (a: FormaDoParagrafo, b: FormaDoParagrafo) => a.alinhamento === b.alinhamento && a.entrelinha === b.entrelinha && a.recuo === b.recuo;
 
@@ -1703,10 +1773,10 @@ const ALINHAMENTO_TYPST: Record<string, string> = { "à esquerda": "left", centr
  *   APA:  "Figura 1" em negrito; o título em itálico na linha de baixo; embaixo, "Nota." em itálico,
  *         com a nota e a fonte (a atribuição) dentro dela.
  */
-function identificacao(b: Figura | Tabela, m: Medidas, e: Escrita): { acima: string[]; abaixo: string[]; titulo: string; numero: number } {
+function identificacao(b: Figura | Tabela, m: Medidas, e: Escrita): { acima: string[]; abaixo: string[]; titulo: string; numero: string } {
   const il = m.ilustracoes;
   // O número é contado antes, na ordem do texto (modelos/ilustracoes.ts). Na APA, toda ilustração é Figura.
-  const { rotulo, numero: n } = m.numeros.get(b)!;
+  const { rotulo, numeroEscrito: n } = m.numeros.get(b)!;
   // A etiqueta invisível que a lista e a referência cruzada procuram, junto do número (etapa 3g).
   const etiqueta = m.etiquetas.get(b);
   const marca = etiqueta ? `#metadata(none) <${etiqueta}>` : "";

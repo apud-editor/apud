@@ -598,6 +598,54 @@ export const CASOS: CasoDeCodigo[] = [
         { titulo: "Documento de prova" },
       ),
   },
+  // Etapa 3k-1a: a página impressa e a numeração. Os casos de cima não mudam (o gabarito antigo é o teste de que os
+  // trabalhos que não usam o novo saem iguais); estes ficam no fim.
+  {
+    nome: "numeracao-em-partes-abnt",
+    descricao:
+      "o trabalho de teste (3k-1a) em ABNT com a numeração em partes: romanos minúsculos antes do texto (a contagem desde a folha de rosto e o número aparecendo desde a primeira página contada) e arábicos no texto, recomeçando em 1; no sumário e nas listas, a página sai nos algarismos da parte",
+    codigo: () =>
+      codigo(
+        documentoDeTesteDa3g(),
+        "abnt.txt",
+        {
+          "Página › Número da página › mostrar desde": "primeira página contada",
+          "Página › Número da página › Antes do texto › algarismos": "romanos minúsculos",
+          "Página › Número da página › No texto › algarismos": "arábicos",
+          "Página › Número da página › No texto › contagem": "recomeça em 1",
+        },
+        { titulo: "Trabalho de teste do Apud" },
+      ),
+  },
+  {
+    nome: "frente-e-verso-abnt",
+    descricao:
+      "o trabalho de teste (3k-1a) em ABNT impresso em frente e verso: margens interna e externa trocando de lado no verso, o número do verso na esquerda, a seção primária em página ímpar (com a folha em branco quando precisa) e o fim das partes da abertura em página ímpar",
+    codigo: () => codigo(documentoDeTesteDa3g(), "abnt.txt", { "Página › impressão": "frente e verso" }, { titulo: "Trabalho de teste do Apud" }),
+  },
+  {
+    nome: "carta-e-hifenizacao-apa",
+    descricao: "documento de prova em APA no papel Carta (21,59 × 27,94 cm) e com a hifenização ligada para o documento inteiro (3k-1a)",
+    codigo: () => codigo(documentoDeProva().documento, "apa.txt", { "Página › papel": "Carta", "Texto › hifenização": "sim" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "titulos-romanos-e-figuras-por-capitulo-abnt",
+    descricao:
+      "o trabalho de teste (3k-1a) em ABNT com o número dos títulos em romanos e ponto depois (I., I.1) e as figuras e tabelas numeradas por capítulo (Figura 1.1, e A.1 nos apêndices); o sumário até o nível 2 e a data numérica na capa",
+    codigo: () =>
+      codigo(
+        documentoDeTesteDa3g(),
+        "abnt.txt",
+        {
+          "Títulos › forma do número": "romanos",
+          "Títulos › ponto depois do número": "sim",
+          "Ilustrações › numeração": "por capítulo",
+          "Abertura › Sumário › níveis": "2 níveis",
+          "Abertura › formato da data": "numérico",
+        },
+        { titulo: "Trabalho de teste do Apud" },
+      ),
+  },
 ];
 
 /** O documento de prova como TCC, com blocos a mais na Abertura (etapa 3j), na ordem da norma. */

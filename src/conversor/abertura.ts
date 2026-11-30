@@ -305,6 +305,19 @@ export function dataPorExtenso(d: Data): string {
   return String(d.ano);
 }
 
+/** "30/11/2026", "11/2026" ou "2026": a data na forma numérica, com dia e mês de dois algarismos. */
+export function dataNumerica(d: Data): string {
+  const mes = d.mes && d.mes >= 1 && d.mes <= 12 ? String(d.mes).padStart(2, "0") : undefined;
+  if (mes && d.dia) return `${String(d.dia).padStart(2, "0")}/${mes}/${d.ano}`;
+  if (mes) return `${mes}/${d.ano}`;
+  return String(d.ano);
+}
+
+/** A data como o modelo pede (etapa 3k-1a): por extenso ("30 de novembro de 2026") ou numérica ("30/11/2026"). */
+export function dataDoModelo(d: Data, modelo: ModeloResolvido): string {
+  return valorEfetivo(modelo, "abertura", "formato da data")?.texto === "numérico" ? dataNumerica(d) : dataPorExtenso(d);
+}
+
 /** O ano que sai na capa e na folha de rosto: o do trabalho ou, se faltar, o da data de entrega. */
 export const anoDoTrabalho = (d: DadosDoTrabalho): number | undefined => d.ano ?? d.dataDeEntrega?.ano;
 

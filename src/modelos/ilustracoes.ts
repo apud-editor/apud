@@ -7,9 +7,15 @@
 //   - Uma espécie que o modelo não tem entra na contagem da primeira (na APA,
 //     figura, quadro e gráfico são todos "Figura").
 //   - A tabela tem o rótulo dela ("Tabela").
+//   - Com a numeração "por capítulo" (etapa 3k-1a), a contagem recomeça a cada
+//     seção primária numerada e o número leva o dela ("Figura 2.1"); num
+//     apêndice ou anexo leva a letra dele ("Figura A.1"). Uma ilustração antes
+//     da primeira seção primária leva o 0 ("Figura 0.1"), como o Word faz.
 
 import type { Bloco, Figura, Tabela } from "../documento/modelo";
+import { numeroEmLetra, numeroNaForma } from "./algarismos";
 import { valorEfetivo } from "./herdar";
+import { formaDoNumeroDosTitulos, numeraSozinho } from "./titulos";
 import type { ModeloResolvido } from "./tipos";
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -42,9 +48,15 @@ export interface NumeroDaIlustracao {
   indice: number;
   /** "Figura", "Quadro", "Tabela"... */
   rotulo: string;
+  /** A posição na contagem (dentro do capítulo, quando a numeração é por capítulo). */
   numero: number;
+  /** O número como se escreve: "2" na sequência, "2.1" por capítulo (capítulo 2, segunda... primeira figura). */
+  numeroEscrito: string;
   lista: ListaDaIlustracao;
 }
+
+/** Se o modelo numera as figuras e tabelas por capítulo. */
+export const numeracaoPorCapitulo = (modelo: ModeloResolvido): boolean => valorEfetivo(modelo, "ilustracoes", "numeração")?.texto === "por capítulo";
 
 /** A espécie da figura ou tabela, como o conversor conta ("figura", "grafico", "quadro", "tabela"). */
 export const especieDoBloco = (b: Figura | Tabela) => (b.tipo === "tabela" ? "tabela" : (b.especie ?? "figura"));
@@ -52,21 +64,49 @@ export const especieDoBloco = (b: Figura | Tabela) => (b.tipo === "tabela" ? "ta
 /** O número de cada figura e tabela, na ordem do texto. */
 export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): NumeroDaIlustracao[] {
   const r = rotulosDasIlustracoes(modelo);
+  const porCapitulo = numeracaoPorCapitulo(modelo);
+  const { forma: formaDoCapitulo } = formaDoNumeroDosTitulos(modelo);
   const contagem = new Map<string, number>();
   const saida: NumeroDaIlustracao[] = [];
+  // Por capítulo: de que seção primária ou apêndice/anexo a ilustração é.
+  let capitulo = 0;
+  let parte: string | undefined;
+  const letras = { apendice: 0, anexo: 0 };
   blocos.forEach((b, indice) => {
+    if (porCapitulo) {
+      if (b.tipo === "titulo" && !parte && b.nivel === 1 && b.trechos.some((t) => !("texto" in t) || t.texto.trim()) && numeraSozinho(modelo, 1, b.excecoes)) {
+        capitulo++;
+        contagem.clear();
+      } else if (b.tipo === "apendice" || b.tipo === "anexo") {
+        parte = numeroEmLetra(++letras[b.tipo]);
+        contagem.clear();
+      } else if (b.tipo === "glossario" || b.tipo === "referencias") {
+        // Depois do glossário e das referências não há mais apêndice nem capítulo.
+        parte = undefined;
+        capitulo = 0;
+        contagem.clear();
+      }
+    }
     if (b.tipo !== "figura" && b.tipo !== "tabela") return;
     const especie = especieDoBloco(b);
     const chave = r.chave(especie);
     const numero = (contagem.get(chave) ?? 0) + 1;
     contagem.set(chave, numero);
-    saida.push({ bloco: b, indice, rotulo: r.rotulo(chave), numero, lista: b.tipo === "tabela" ? "tabelas" : "ilustracoes" });
+    const prefixo = parte ?? (capitulo === 0 ? "0" : numeroNaForma(capitulo, formaDoCapitulo));
+    saida.push({
+      bloco: b,
+      indice,
+      rotulo: r.rotulo(chave),
+      numero,
+      numeroEscrito: porCapitulo ? `${prefixo}.${numero}` : String(numero),
+      lista: b.tipo === "tabela" ? "tabelas" : "ilustracoes",
+    });
   });
   return saida;
 }
 
 /** "Tabela 2": o que a referência cruzada escreve. */
-export const textoDaReferencia = (n: Pick<NumeroDaIlustracao, "rotulo" | "numero">) => `${n.rotulo} ${n.numero}`;
+export const textoDaReferencia = (n: Pick<NumeroDaIlustracao, "rotulo" | "numeroEscrito">) => `${n.rotulo} ${n.numeroEscrito}`;
 
 /** O que a referência cruzada escreve quando a figura ou tabela não existe mais. */
 export const REFERENCIA_SEM_ALVO = "[ilustração apagada]";

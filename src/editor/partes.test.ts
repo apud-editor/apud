@@ -71,6 +71,33 @@ describe("o texto da referência cruzada", () => {
   });
 });
 
+describe("o texto da referência cruzada, com a numeração por capítulo (3k-1a)", () => {
+  const porCapitulo = carregarNorma("abnt.txt", { "Ilustrações › numeração": "por capítulo" }).modelo;
+  const fig = (id: string): Bloco => ({ tipo: "figura", id, imagem: "x", titulo: t(id), fonte: [] });
+  const tab = (id: string): Bloco => ({ tipo: "tabela", id, linhas: [[t("a")], [t("1")]], cabecalho: 1, titulo: t(id), fonte: [] });
+  it("é o mesmo número do PDF: capítulo e apêndice entram na conta, o título vazio não", () => {
+    const blocos: Bloco[] = [
+      { tipo: "titulo", nivel: 1, trechos: t("Introdução") },
+      fig("a"),
+      { tipo: "titulo", nivel: 1, trechos: [] },
+      tab("b"),
+      { tipo: "titulo", nivel: 1, trechos: t("Método") },
+      fig("c"),
+      { tipo: "referencias" },
+      { tipo: "apendice", trechos: t("Roteiro") },
+      tab("d"),
+    ];
+    expect([...textosDasReferencias(doc(blocos), porCapitulo)]).toEqual([
+      ["a", "Figura 1.1"],
+      ["b", "Tabela 1.1"],
+      ["c", "Figura 2.1"],
+      ["d", "Tabela A.1"],
+    ]);
+    // Na sequência (o padrão), o mesmo texto conta do começo ao fim.
+    expect([...textosDasReferencias(doc(blocos), abnt)].map(([, x]) => x)).toEqual(["Figura 1", "Tabela 1", "Figura 2", "Tabela 2"]);
+  });
+});
+
 describe("identificadores que não se repetem", () => {
   const estado = (blocos: Bloco[]) => EditorState.create({ doc: doc(blocos), schema: esquema });
 

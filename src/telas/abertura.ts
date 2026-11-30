@@ -34,7 +34,7 @@ import {
   anoDoTrabalho,
   cabecalhoComTituloCurto,
   comecaEmPaginaNovaNaAbertura,
-  dataPorExtenso,
+  dataDoModelo,
   pedidoNoModelo,
   temErrata,
   LIMITE_DO_TITULO_CURTO,
@@ -399,7 +399,7 @@ export function faixasDaFolha(
   semIdentificacao: boolean,
   arrumadas?: FaixasDaFolhaNoDocumento,
 ): Faixa[] {
-  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ tipo: "dado", campo, rotulo, ...valorDaPeca(campo, dados), ...extra });
+  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ tipo: "dado", campo, rotulo, ...valorDaPeca(campo, dados, modelo), ...extra });
   const naPaginaDeTitulo = tipo === "paginaDeTitulo";
   const escondida = semIdentificacao ? { escondido: true } : {};
   const autoria = () =>
@@ -509,7 +509,7 @@ export function funcaoPadraoDoOrientador(modelo: ModeloResolvido): string {
 }
 
 /** O valor que a peça mostra e o que vai no campo ao editar. */
-function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho): { valor: string; editavel: string } {
+function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido): { valor: string; editavel: string } {
   switch (campo) {
     case "autores": {
       const nomes = d.autores.map((a) => a.trim()).filter(Boolean);
@@ -520,10 +520,10 @@ function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho): { valor: string; e
       return { valor: ano ? String(ano) : "", editavel: d.ano !== undefined && Number.isFinite(d.ano) ? String(d.ano) : "" };
     }
     case "dataDeEntrega":
-      return { valor: d.dataDeEntrega ? dataPorExtenso(d.dataDeEntrega) : "", editavel: dataParaCampo(d.dataDeEntrega) };
+      return { valor: d.dataDeEntrega ? dataDoModelo(d.dataDeEntrega, modelo) : "", editavel: dataParaCampo(d.dataDeEntrega) };
     // Etapa 3j: a data da aprovação, como a de entrega; a banca, um membro por linha (a tela dos membros é da 3j-2).
     case "dataDeAprovacao":
-      return { valor: d.dataDeAprovacao ? dataPorExtenso(d.dataDeAprovacao) : "", editavel: dataParaCampo(d.dataDeAprovacao) };
+      return { valor: d.dataDeAprovacao ? dataDoModelo(d.dataDeAprovacao, modelo) : "", editavel: dataParaCampo(d.dataDeAprovacao) };
     case "banca": {
       const nomes = (d.banca ?? []).map((m) => (m.orientador ? d.orientador : m.nome)?.trim() ?? "").filter(Boolean);
       return { valor: nomes.join(" · "), editavel: nomes.join("\n") };
@@ -778,7 +778,7 @@ export function linhasDaLista(blocos: Bloco[], modelo: ModeloResolvido, qual: Li
   const separador = (SEPARADORES_DA_IDENTIFICACAO[valorEfetivo(modelo, "ilustracoes.identificacao", "separador")?.texto ?? ""] ?? " – ").trimEnd();
   return numerarIlustracoes(blocos, modelo)
     .filter((n) => n.lista === qual)
-    .map((n) => ({ prefixo: `${n.rotulo} ${n.numero}${separador}`, titulo: textoSimples(n.bloco.titulo).trim() }));
+    .map((n) => ({ prefixo: `${n.rotulo} ${n.numeroEscrito}${separador}`, titulo: textoSimples(n.bloco.titulo).trim() }));
 }
 
 /** O que a lista diz quando o texto ainda não tem nada para ela. */

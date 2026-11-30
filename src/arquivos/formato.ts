@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 14; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 15; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -128,6 +128,18 @@
 // as do modelo da mesma norma que vem no Apud (completarCopia), e nenhuma
 // chave antiga mudou de nome.
 //
+// Versão 15 (etapa 3k-1a): a página impressa e a numeração.
+//   Os dados do trabalho e o texto são os mesmos da 14. O que muda é o modelo:
+//   a cópia dele ganha o papel (A4 ou Carta), o frente e verso, a hifenização,
+//   a numeração das páginas em partes (antes do texto e texto, com algarismos
+//   romanos ou arábicos e contagem que recomeça), a forma do número dos
+//   títulos, os níveis do sumário, o formato da data e a numeração das
+//   figuras e tabelas por capítulo. A versão subiu para que um Apud que só
+//   conhece a 14 recuse o arquivo em vez de apagar essas escolhas ao salvar.
+//   Um arquivo da versão 14 (ou anterior) abre como está; a cópia do modelo
+//   dele é completada ao abrir com as propriedades novas, do modelo da mesma
+//   norma que vem no Apud (completarCopia), e nenhuma chave antiga mudou.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -194,7 +206,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 14;
+export const VERSAO_DO_ARQUIVO = 15;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -263,9 +275,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const convertida = dados.modelo === undefined ? undefined : anteriorA3h ? copiaDaVersao12(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo) : dados.modelo;
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
-  // Até a versão 13, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12) e da 3j: é completada ao abrir.
-  const anteriorA3j = dados.versao < 14;
-  const modelo = anteriorA3j ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
+  // Até a versão 14, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13) e da 3k (até a 14): é completada ao abrir.
+  const anteriorA3k = dados.versao < 15;
+  const modelo = anteriorA3k ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const converter = (regras: Record<string, string>) => (anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras);

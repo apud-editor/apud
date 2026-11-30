@@ -16,7 +16,9 @@
 //     do sumário. Não gasta número nem zera os do texto.
 
 import type { Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../documento/modelo";
+import { numeroNaForma, type FormaDoNumeroDoTitulo } from "./algarismos";
 import { valorNoBloco } from "./excecoes";
+import { valorEfetivo } from "./herdar";
 import type { ModeloResolvido } from "./tipos";
 
 export interface TituloParaContar {
@@ -59,9 +61,24 @@ export function vaiEmMaiusculas(modelo: ModeloResolvido, nivel: NivelDeTitulo, e
   return d?.tipo === "destaque" && d.maiusculas;
 }
 
+/**
+ * Como o modelo escreve o número dos títulos (etapa 3k-1a): a forma do número do
+ * nível 1 (1, I ou A) e se leva ponto depois ("1." ou "1"). Os outros níveis
+ * seguem em algarismos arábicos depois do número do nível 1 (I.1, I.1.1).
+ */
+export function formaDoNumeroDosTitulos(modelo: ModeloResolvido): { forma: FormaDoNumeroDoTitulo; pontoDepois: boolean } {
+  const forma = valorEfetivo(modelo, "titulos", "forma do número")?.texto;
+  const ponto = valorEfetivo(modelo, "titulos", "ponto depois do número")?.valor;
+  return {
+    forma: forma === "romanos" || forma === "letras" ? forma : "arábicos",
+    pontoDepois: ponto?.tipo === "simnao" && ponto.valor,
+  };
+}
+
 /** A forma de cada título, na ordem do texto. */
 export function formaDosTitulos(modelo: ModeloResolvido, titulos: TituloParaContar[], tipo: TipoDeTrabalho): FormaDoTitulo[] {
   const contagem = [0, 0, 0, 0, 0];
+  const { forma: formaDoNumero, pontoDepois } = formaDoNumeroDosTitulos(modelo);
   return titulos.map(({ nivel, excecoes, numaParte }) => {
     const forma: FormaDoTitulo = {
       paginaNova: !numaParte && comecaEmPaginaNova(modelo, nivel, tipo, excecoes),
@@ -72,7 +89,9 @@ export function formaDosTitulos(modelo: ModeloResolvido, titulos: TituloParaCont
     for (let i = nivel; i < 5; i++) contagem[i] = 0;
     const partes = contagem.slice(0, nivel);
     const pulado = partes.findIndex((n, i) => n === 0 && i < nivel - 1);
-    return { ...forma, numero: partes.join("."), ...(pulado >= 0 ? { nivelPulado: (pulado + 1) as NivelDeTitulo } : {}) };
+    // O número do nível 1 na forma do modelo (I, A...); os de baixo, em arábicos.
+    const escritas = partes.map((n, i) => (i === 0 ? numeroNaForma(n, formaDoNumero) : String(n)));
+    return { ...forma, numero: `${escritas.join(".")}${pontoDepois ? "." : ""}`, ...(pulado >= 0 ? { nivelPulado: (pulado + 1) as NivelDeTitulo } : {}) };
   });
 }
 

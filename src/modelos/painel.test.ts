@@ -105,7 +105,7 @@ describe("os outros elementos", () => {
     const p = painelDoElemento(abnt, abnt, "titulos.nivel2", { destaque: "negrito" });
     expect(linha(p, "espaço antes")).toMatchObject({ todosEm: "titulos", aceitaSoEste: false, deOndeVem: "Do modelo ABNT (Títulos)" });
     expect(linha(p, "destaque")).toMatchObject({ valor: "negrito", origem: "só este", deOndeVem: "Só neste título", todosEm: "titulos.nivel2" });
-    expect(p.secoes[0].abas.opções.map((l) => l.propriedade)).toEqual(["texto depois", "numerar sozinho", "maiúsculas sozinho", "página nova", "final na mesma linha"]);
+    expect(p.secoes[0].abas.opções.map((l) => l.propriedade)).toEqual(["texto depois", "numerar sozinho", "maiúsculas sozinho", "página nova", "final na mesma linha", "forma do número", "ponto depois do número"]);
   });
 
   it("lista, figura, tabela e nota: as linhas da 3d, com a Identificação e a Fonte e nota como seções da figura", () => {

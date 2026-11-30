@@ -93,7 +93,11 @@ export function identificadoresUnicos(trs: readonly Transaction[], estado: Edito
 // ---------------------------------------------------------------------------
 // O texto da referência cruzada: a mesma conta do PDF
 
-/** As figuras e tabelas do editor como blocos, só com o que a numeração lê (a espécie e o identificador). */
+/**
+ * As figuras e tabelas do editor como blocos, só com o que a numeração lê (a espécie e o identificador). Com a
+ * numeração por capítulo, entram também os títulos de nível 1 e os começos de apêndice e de anexo (só o nível, o
+ * "só este" e a letra), porque o número leva o do capítulo ("Figura 2.1").
+ */
 export function ilustracoesDoEditor(doc: NoPM): Bloco[] {
   const blocos: Bloco[] = [];
   doc.forEach((no) => {
@@ -102,6 +106,12 @@ export function ilustracoesDoEditor(doc: NoPM): Bloco[] {
       blocos.push({ tipo: "figura", imagem: "", titulo: [], fonte: [], ...(especie ? { especie } : {}), ...(no.attrs.id ? { id: no.attrs.id } : {}) });
     } else if (no.type.name === NO_DA_TABELA) {
       blocos.push({ tipo: "tabela", linhas: [], cabecalho: 0, titulo: [], fonte: [], ...(no.attrs.id ? { id: no.attrs.id } : {}) });
+    } else if (no.type.name === "heading" && no.attrs.level === 1 && (no.textContent.trim().length > 0 || no.content.content.some((f) => !f.isText))) {
+      blocos.push({ tipo: "titulo", nivel: 1, trechos: [{ texto: "x" }], ...(no.attrs.excecoes ? { excecoes: no.attrs.excecoes } : {}) });
+    } else if (no.type.name === NO_DA_PARTE) {
+      blocos.push({ tipo: no.attrs.tipo === "anexo" ? "anexo" : "apendice", trechos: [] });
+    } else if (no.type.name === NO_DO_GLOSSARIO) {
+      blocos.push({ tipo: "glossario", termos: [] });
     }
   });
   return blocos;

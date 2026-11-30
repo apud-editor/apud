@@ -31,7 +31,7 @@ import { PECAS_DA_FOLHA } from "../modelos/elementos";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
-import { afiliacaoDoTrabalho, anoDoTrabalho, dataPorExtenso, juntarNomes, modoProfissional, naturezaDoTrabalho } from "./abertura";
+import { afiliacaoDoTrabalho, anoDoTrabalho, dataDoModelo, juntarNomes, modoProfissional, naturezaDoTrabalho } from "./abertura";
 
 /** O elemento da folha na árvore. */
 export const ELEMENTO_DA_FOLHA: Record<FolhaEmFaixas, string> = {
@@ -193,7 +193,7 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
       return a ? [a] : [];
     }
     case "dataDeEntrega":
-      return d.dataDeEntrega ? [dataPorExtenso(d.dataDeEntrega)] : [];
+      return d.dataDeEntrega ? [dataDoModelo(d.dataDeEntrega, modelo)] : [];
     case "notaDoAutor":
       return PARTES_DA_NOTA_DO_AUTOR.map((parte) => d.notaDoAutor?.[parte]?.trim().replace(/\s*\n\s*/g, " ") ?? "").filter(Boolean);
     case "ano": {
@@ -214,7 +214,7 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
     case "dataDeAprovacao": {
       const el = `${GRUPO_DAS_PECAS[folha]}.dataDeAprovacao`;
       const rotulo = textoDoModelo(modelo, el, "rótulo");
-      const data = d.dataDeAprovacao ? dataPorExtenso(d.dataDeAprovacao) : textoDoModelo(modelo, el, "sem data");
+      const data = d.dataDeAprovacao ? dataDoModelo(d.dataDeAprovacao, modelo) : textoDoModelo(modelo, el, "sem data");
       return data ? [`${rotulo} ${data}`.trim()] : [];
     }
     case "banca":
