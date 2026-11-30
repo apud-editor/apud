@@ -1015,19 +1015,12 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
           aoEscolher={() => controle.confirmar(i)}
         />
       ))}
-      {estado.etapaDaPagina && (
-        <p className="arroba-etapa">
-          Agora a página: digite <b>15</b>, <b>art. 5</b> ou <b>3:20</b>. Enter sem digitar nada insere sem página.
-        </p>
-      )}
       <Teclas
         className="rodape-menu"
         dicas={
-          estado.etapaDaPagina
-            ? [["Enter", "inserir a citação"], ["Esc", "fechar"]]
-            : controle.modo === "outra-obra"
-              ? [["↑ ↓", "escolher"], ["Enter", "escolher a obra"], ["Esc", "fechar"]]
-              : [["↑ ↓", "escolher"], ["Enter", "escolher a obra"], ["Shift+Enter", "autor no texto"], ["Esc", "fechar"]]
+          controle.modo === "outra-obra"
+            ? [["↑ ↓", "escolher"], ["Enter", "acrescentar"], ["Esc", "fechar"]]
+            : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", "autor no texto"], ["Esc", "fechar"]]
         }
       />
     </div>

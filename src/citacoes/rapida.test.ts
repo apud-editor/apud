@@ -49,6 +49,10 @@ describe("o que se digita depois do @", () => {
     expect(consultaRapida("silva e costa")).toEqual({ busca: "silva e costa" });
     expect(consultaRapida("15")).toEqual({ busca: "15" });
     expect(consultaRapida("silva ")).toEqual({ busca: "silva" });
+    // No meio da digitação ("silva art", ainda sem o número) a obra continua achada.
+    expect(consultaRapida("silva art")).toEqual({ busca: "silva" });
+    expect(consultaRapida("silva p.")).toEqual({ busca: "silva" });
+    expect(consultaRapida("art")).toEqual({ busca: "art" });
   });
   it("um localizador que não entendi não é jogado fora em silêncio", () => {
     expect(consultaRapida("silva, vários")).toEqual({ busca: "silva", localizadorNaoEntendido: "vários" });

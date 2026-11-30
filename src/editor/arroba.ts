@@ -86,11 +86,9 @@ export interface EstadoDoArroba {
   totalDeObras: number;
   /** No ";": a citação a que a obra escolhida vai se juntar (para a lista mostrar como fica). No "@": null. */
   base: Citacao | null;
-  /** A obra já foi escolhida e a citação espera a página (ou "art. 5", "3:20"): Enter de novo fecha tudo de uma vez. */
-  etapaDaPagina: boolean;
 }
 
-const FECHADO: EstadoDoArroba = { aberta: false, itens: [], selecionado: -1, posicao: null, consulta: { busca: "" }, totalDeObras: 0, base: null, etapaDaPagina: false };
+const FECHADO: EstadoDoArroba = { aberta: false, itens: [], selecionado: -1, posicao: null, consulta: { busca: "" }, totalDeObras: 0, base: null };
 
 export class ControleDoArroba {
   estado: EstadoDoArroba = FECHADO;
@@ -115,40 +113,16 @@ export class ControleDoArroba {
     this.ouvintes.forEach((f) => f());
   }
 
-  /**
-   * A obra escolhida que espera a página (a "etapa da página"): enquanto a
-   * pessoa digita, a lista fica só com ela, e o Enter fecha a citação com o
-   * que foi digitado (ou sem página, se nada foi). `de` é onde o "@" (ou o
-   * ";") está, para saber que ainda é a mesma citação.
-   */
-  private etapa: { id: string; autorNoTexto: boolean; de: number } | null = null;
-  private editor: Editor | null = null;
-  private consultaBruta = "";
-  private de = 0;
-
   abrir(p: SuggestionProps<ItemDoArroba, EscolhaDoArroba>) {
     this.comando = p.command;
-    this.editor = p.editor;
-    this.consultaBruta = p.query;
-    this.de = p.range.from;
-    if (this.etapa && this.etapa.de !== p.range.from) this.etapa = null;
     const r = p.clientRect?.();
     const consulta = consultaRapida(p.query);
     // No ";", a obra que já está na citação não se oferece de novo.
     const base = this.modo === "outra-obra" ? citacaoAntes(p.editor, p.range.from)?.citacao ?? null : null;
     const usadas = new Set(base ? obrasDaCitacao(base).map((o) => o.referencia) : []);
-    let itens = p.items.filter((i) => i.tipo !== "obra" || !usadas.has(i.referencia.id));
-    if (this.etapa) {
-      const etapa = this.etapa;
-      const so = itens.filter((i) => i.tipo === "obra" && i.referencia.id === etapa.id);
-      // O Suggestion avisa duas vezes a cada letra: a primeira ainda sem as obras do texto novo (itens vazios). Aí a etapa só espera.
-      if (so.length) itens = so;
-      else if (itens.length > 0) this.etapa = null; // a obra escolhida deixou de combinar com o que foi digitado: volta a lista de sempre
-      else itens = this.estado.itens.filter((i) => i.tipo === "obra" && i.referencia.id === etapa.id);
-    }
+    const itens = p.items.filter((i) => i.tipo !== "obra" || !usadas.has(i.referencia.id));
     this.mudar({
       aberta: true,
-      etapaDaPagina: this.etapa !== null,
       itens,
       selecionado: itens.some((i) => i.tipo === "obra") ? 0 : -1,
       posicao: r ? { x: r.left, y: r.bottom + 6, acima: r.top - 6 } : null,
@@ -160,24 +134,13 @@ export class ControleDoArroba {
 
   fechar() {
     this.comando = null;
-    this.editor = null;
-    this.etapa = null;
-    if (this.estado.aberta) this.mudar({ ...this.estado, aberta: false, etapaDaPagina: false });
+    if (this.estado.aberta) this.mudar({ ...this.estado, aberta: false });
   }
 
   confirmar(indice = this.estado.selecionado, autorNoTexto = false) {
     const item = this.estado.itens[indice];
     if (!item || !escolhivel(item) || !this.comando) return;
-    const localizador = this.estado.consulta.localizador;
-    // A obra sem página ainda: a citação fica aberta esperando a página (sem localizador digitado, e fora dos ramos "janela" e "cadastrar").
-    if (item.tipo === "obra" && !localizador && !this.etapa && this.editor) {
-      this.etapa = { id: item.referencia.id, autorNoTexto, de: this.de };
-      // Um espaço depois do que foi digitado, para a página vir separada ("silva 15").
-      if (!/\s$/.test(this.consultaBruta)) this.editor.view.dispatch(this.editor.state.tr.insertText(" "));
-      else this.mudar({ ...this.estado, etapaDaPagina: true, itens: [item], selecionado: 0 });
-      return;
-    }
-    this.comando({ item, autorNoTexto: autorNoTexto || (this.etapa?.autorNoTexto ?? false), localizador });
+    this.comando({ item, autorNoTexto, localizador: this.estado.consulta.localizador });
   }
 
   /** As setas andam entre as linhas que se escolhem; Enter e Tab escolhem. O Esc é do próprio editor. */

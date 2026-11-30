@@ -75,9 +75,14 @@ export function consultaRapida(texto: string): ConsultaRapida {
   return localizador ? { busca, localizador } : { busca, localizadorNaoEntendido: resto };
 }
 
+/** O tipo de localizador, sozinho ("art", "cap.", "p"): a pessoa ainda vai digitar o número. */
+const SO_O_TIPO = /^(?:§|(?:pp?|arts?|caps?|sec|vol|fig|tab|cl|inc|par)\.?)$/i;
+
 /** O localizador no fim de uma busca escrita sem vírgula: dois pedaços ("art. 5") ou um ("15", "3:20"). */
 function semVirgula(texto: string): ConsultaRapida {
   const palavras = texto.split(/\s+/).filter(Boolean);
+  // "silva art" (o número ainda vem): o tipo sozinho não faz parte da busca, para a lista não sumir no meio da frase.
+  if (palavras.length > 1 && SO_O_TIPO.test(palavras[palavras.length - 1])) return { busca: palavras.slice(0, -1).join(" ") };
   for (const n of [2, 1]) {
     if (palavras.length <= n) continue; // sobra ao menos uma palavra de busca
     const fim = palavras.slice(-n).join(" ");
