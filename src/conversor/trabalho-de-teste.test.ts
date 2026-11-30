@@ -26,7 +26,7 @@ describe("trabalho de teste do Apud", () => {
     expect(trechos.some((t) => "nota" in t)).toBe(true);
     expect(new Set(referencias.map((r) => r.tipo)).size).toBe(10);
     // As duas tabelas juntam células, alinham células e têm fio embaixo de uma linha (3f).
-    const tabelas = blocos.filter((b) => b.tipo === "tabela");
+    const tabelas = blocos.flatMap((b) => (b.tipo === "tabela" && !b.especie ? [b] : []));
     expect(tabelas.map((t) => [t.cabecalho, !!t.juncoes?.length, !!t.alinhamentos?.length, !!t.fios?.length])).toEqual([
       [2, true, true, true],
       [2, true, true, true],
@@ -36,7 +36,14 @@ describe("trabalho de teste do Apud", () => {
     expect(blocos.filter((b) => b.tipo === "apendice" || b.tipo === "anexo" || b.tipo === "glossario").map((b) => b.tipo)).toEqual(["glossario", "apendice", "apendice", "anexo"]);
     const alvos = textosDosBlocos(blocos).flatMap((ts) => ts.flatMap((t) => ("referenciaCruzada" in t ? [t.referenciaCruzada.alvo] : [])));
     expect(alvos).toEqual(["fluxo", "demandas", "mensal", "grafico", "semanas", "apagada"]);
-    expect(blocos.flatMap((b) => (b.tipo === "figura" || b.tipo === "tabela" ? [b.id] : []))).toEqual(["fluxo", "demandas", "mensal", "semanas", "grafico", "perguntas"]);
+    expect(blocos.flatMap((b) => (b.tipo === "figura" || b.tipo === "tabela" ? [b.id] : []))).toEqual(["fluxo", "demandas", "mensal", "atividades", "semanas", "grafico", "perguntas"]);
+    // Etapa 3l-1: o quadro feito como tabela (duas colunas de 30% e 70%) e a tabela longa com a largura de cada coluna.
+    expect(blocos.filter((b) => b.tipo === "tabela").map((b) => b.tipo === "tabela" && [b.id, b.especie ?? "tabela", b.larguras ?? null])).toEqual([
+      ["mensal", "tabela", null],
+      ["atividades", "quadro", [30, 70]],
+      ["semanas", "tabela", [15, 9, 21, 18, 22]],
+      ["perguntas", "tabela", null],
+    ]);
     // As três ilustrações, a logo da capa (3c-2b) e a ficha catalográfica (3h), guardadas como as figuras.
     expect(imagens).toHaveLength(5);
     const capa = abertura.blocos[0];

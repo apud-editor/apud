@@ -33,7 +33,7 @@ Texto
 ├ Parágrafo
 ├ Títulos › Nível 1 (› Título sem número, › Título repetido), Nível 2 … Nível 5
 ├ Listas · Citação longa · Nota de rodapé · Equações
-├ Ilustrações › Figura, Tabela, Identificação, Fonte e nota
+├ Ilustrações › Figura, Tabela (› Quadro), Identificação, Fonte e nota
 ├ Lista de referências
 ├ Abertura › Capa, Folha de rosto, Página de título (cada uma com as suas peças),
 │            Dedicatória, Epígrafe, Agradecimentos, Resumo (› Palavras-chave),

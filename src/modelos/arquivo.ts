@@ -338,8 +338,24 @@ export function completarCopia(copia: ModeloResolvido, referencia: ModeloResolvi
       valores.get(e.id)!.set(p.nome, semLugar);
     }
   }
+  // Um elemento novo que só muda o que herda (o Quadro da 3l-1 muda os fios da
+  // Tabela) não declara propriedades: a conta de cima não o vê, porque a cópia
+  // já resolve os valores dele pelo elemento de cima. Se a cópia não tem nada
+  // dele, ele vem inteiro da referência (o quadro não existia, e nenhum PDF muda).
+  for (const id of ELEMENTOS_QUE_SO_MUDAM_O_QUE_HERDAM) {
+    const proprios = referencia.valores.get(id);
+    if (copia.valores.has(id) || !proprios?.size) continue;
+    valores ??= new Map([...copia.valores].map(([el, props]) => [el, new Map(props)]));
+    valores.set(id, new Map([...proprios].map(([nome, v]) => [nome, (({ arquivo: _a, linha: _l, ...semLugar }) => semLugar)(v)])));
+  }
   return valores ? { ...copia, valores } : copia;
 }
+
+/**
+ * Os elementos que entraram depois na árvore sem propriedades próprias, só
+ * mudando as de cima (completarCopia os traz inteiros para a cópia antiga).
+ */
+export const ELEMENTOS_QUE_SO_MUDAM_O_QUE_HERDAM = ["ilustracoes.tabela.quadro"] as const;
 
 /** O modelo que vem no Apud para completar a cópia: o de mesmo nome, ou um da cadeia dela (o mais perto), ou o Em branco. */
 export function referenciaDaCopia(copia: ModeloResolvido, embutido: (nome: string) => ModeloResolvido | undefined): ModeloResolvido | undefined {

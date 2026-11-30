@@ -105,7 +105,8 @@ export function ilustracoesDoEditor(doc: NoPM): Bloco[] {
       const especie = no.attrs.especie === "grafico" || no.attrs.especie === "quadro" ? no.attrs.especie : undefined;
       blocos.push({ tipo: "figura", imagem: "", titulo: [], fonte: [], ...(especie ? { especie } : {}), ...(no.attrs.id ? { id: no.attrs.id } : {}) });
     } else if (no.type.name === NO_DA_TABELA) {
-      blocos.push({ tipo: "tabela", linhas: [], cabecalho: 0, titulo: [], fonte: [], ...(no.attrs.id ? { id: no.attrs.id } : {}) });
+      // O quadro feito como tabela (3l-1) conta como Quadro, onde o modelo tem a espécie.
+      blocos.push({ tipo: "tabela", linhas: [], cabecalho: 0, titulo: [], fonte: [], ...(no.attrs.especie === "quadro" ? { especie: "quadro" as const } : {}), ...(no.attrs.id ? { id: no.attrs.id } : {}) });
     } else if (no.type.name === "heading" && no.attrs.level === 1 && (no.textContent.trim().length > 0 || no.content.content.some((f) => !f.isText))) {
       blocos.push({ tipo: "titulo", nivel: 1, trechos: [{ texto: "x" }], ...(no.attrs.excecoes ? { excecoes: no.attrs.excecoes } : {}) });
     } else if (no.type.name === NO_DA_PARTE) {

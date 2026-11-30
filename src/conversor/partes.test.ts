@@ -197,7 +197,10 @@ describe("listas de ilustrações e de tabelas", () => {
     const { documento } = trabalhoDeTeste();
     const typst = codigo(documento);
     const lista = typst.slice(typst.indexOf("LISTA DE ILUSTRAÇÕES"), typst.indexOf("LISTA DE TABELAS"));
-    expect(lista).toContain(`let prefixos = ([Figura 1 – ], [Quadro 1 – ], [Gráfico 1 – ])`);
+    // O quadro feito como tabela (3l-1) entra com o quadro feito como imagem, na mesma contagem.
+    expect(lista).toContain(`let prefixos = ([Figura 1 – ], [Quadro 1 – ], [Quadro 2 – ], [Gráfico 1 – ])`);
+    expect(lista).toContain("linha(<apud-ilustracao-4>, prefixos.at(2), [Atividades da equipe no acolhimento])");
+    expect(typst.slice(typst.indexOf("LISTA DE TABELAS"), typst.indexOf("SUMÁRIO"))).not.toContain("Atividades da equipe");
     expect(lista).toContain("linha(<apud-ilustracao-1>, prefixos.at(0), [Fluxo do acolhimento no serviço])");
     expect(lista).toContain("box(width: 1fr, repeat(gap: 0.15em)[.])");
     expect(typst.indexOf("LISTA DE TABELAS")).toBeLessThan(typst.indexOf("SUMÁRIO"));

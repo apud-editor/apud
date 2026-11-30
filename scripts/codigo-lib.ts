@@ -705,6 +705,23 @@ export const CASOS: CasoDeCodigo[] = [
       );
     },
   },
+  {
+    nome: "tabelas-por-dentro-abnt",
+    descricao:
+      "o trabalho de teste (3l-1) em ABNT: o Quadro feito como tabela (contado com o quadro feito como imagem, na lista de ilustrações, com todos os fios e as colunas de 30% e 70%) e a tabela longa com a largura de cada coluna (85% da largura do texto, no meio, também na página seguinte, com o “(continua)”)",
+    codigo: () => codigo(documentoDeTesteDa3l(), "abnt.txt", {}, { titulo: "Trabalho de teste do Apud" }),
+  },
+  {
+    nome: "tabelas-por-dentro-apa",
+    descricao:
+      "o trabalho de teste (3l-1) em APA: o Quadro feito como tabela sai como Tabela (a APA não tem quadro), contado com as tabelas e com todos os fios; a tabela longa com 85% da largura do texto, no meio, com o título na largura do texto",
+    codigo: () => codigo(documentoDeTesteDa3l(), "apa.txt", {}, { titulo: "Trabalho de teste do Apud" }),
+  },
+  {
+    nome: "tabelas-por-dentro-a-esquerda-apa",
+    descricao: "o trabalho de teste (3l-1) em APA com as ilustrações à esquerda: a tabela longa com 85% da largura do texto fica encostada na margem esquerda",
+    codigo: () => codigo(documentoDeTesteDa3l(), "apa.txt", { "Ilustrações › posição": "à esquerda" }, { titulo: "Trabalho de teste do Apud" }),
+  },
 ];
 
 /**
@@ -779,6 +796,21 @@ export const LISTAS_DE_TESTE: BlocoDaAbertura[] = [
  * casos da 3g continuam com o mesmo código; os blocos novos têm os casos deles.
  */
 function documentoDeTesteDa3g(): Documento {
+  const doc = documentoDeTesteDa3l();
+  // O que é da 3l-1 sai: o quadro feito como tabela e as larguras das colunas.
+  const blocos = doc.blocos
+    .filter((b) => !(b.tipo === "tabela" && b.especie === "quadro"))
+    .map((b) => (b.tipo === "tabela" && b.larguras ? (({ larguras: _l, ...resto }) => resto)(b) : b));
+  return { ...doc, blocos };
+}
+
+/**
+ * O trabalho de teste como na 3g, mas com o que a 3l-1 pôs nele (o quadro
+ * feito como tabela e as larguras da tabela longa): sem os blocos da 3j na
+ * Abertura e sem as afiliações (3k-1b), para os casos da 3l-1 mostrarem só as
+ * tabelas mudando.
+ */
+function documentoDeTesteDa3l(): Documento {
   const doc = documentoDeTeste();
   const da3j = new Set(["errata", "folhaDeAprovacao", "listaDeSiglas", "listaDeSimbolos"]);
   // As afiliações (3k-1b) saem também: na APA, a página de título mostraria as duas.

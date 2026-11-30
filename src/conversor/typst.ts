@@ -98,9 +98,9 @@ import {
   type ElementoDaAbertura,
 } from "./abertura";
 import { separarNumero } from "../documento/estrutura";
-import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
+import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { valorEfetivo } from "../modelos/herdar";
-import { ELEMENTO_DA_NOTA, valorNoBloco } from "../modelos/excecoes";
+import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
 import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, type LugarDoNumero, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -662,10 +662,10 @@ function citacaoLonga(r: Leitor, entre: string, passo: string, excecoes?: Exceco
 
 /** Os nomes das espécies, sem acento e em minúsculas, para achar "Gráfico" pela espécie "grafico". */
 
-function continuidadeDaTabela(r: Leitor): Ilustracoes["continuidade"] {
-  if (r.texto("ilustracoes.tabela", "em mais de uma página") !== "número, título e cabeçalho repetidos em cada página") return null;
-  const [continua, continuacao, conclusao] = r.lista("ilustracoes.tabela", "indicações");
-  return { continua, continuacao, conclusao, direita: r.texto("ilustracoes.tabela", "posição das indicações") !== "à esquerda" };
+function continuidadeDaTabela(r: Leitor, el = "ilustracoes.tabela"): Ilustracoes["continuidade"] {
+  if (r.texto(el, "em mais de uma página") !== "número, título e cabeçalho repetidos em cada página") return null;
+  const [continua, continuacao, conclusao] = r.lista(el, "indicações");
+  return { continua, continuacao, conclusao, direita: r.texto(el, "posição das indicações") !== "à esquerda" };
 }
 
 /** Negrito, itálico e sublinhado de um destaque, em volta de um código já escrito. As letras ficam como estão. */
@@ -718,7 +718,8 @@ function ilustracoes(r: Leitor, entre: string, passo: string, margens: { esquerd
  * tamanho da letra. O resto (rótulos, identificação) é o de todas.
  */
 function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
-  const el = b.tipo === "figura" ? "ilustracoes.figura" : "ilustracoes.tabela";
+  // O quadro feito como tabela (3l-1) lê o elemento dele, que herda da Tabela (os fios, as células, a largura).
+  const el = b.tipo === "figura" ? "ilustracoes.figura" : b.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
   const r = new LeitorDoBloco(m.modelo, el, b.excecoes ?? {});
   const base = m.ilustracoes;
   const forma: Partial<Ilustracoes> = {
@@ -733,6 +734,7 @@ function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
       fios: r.texto(el, "fios") === "acima e abaixo do cabeçalho e no fim, sem fios nas laterais",
       alinhar: r.texto(el, "alinhamento das células") === "cabeçalho ao centro, primeira coluna à esquerda, demais ao centro",
       tabelaNaLarguraDoConteudo: r.texto(el, "largura") === "largura do conteúdo",
+      ...(el !== "ilustracoes.tabela" ? { continuidade: continuidadeDaTabela(r, el) } : {}),
       entreDoCorpo: entreLinhas(corpo),
       respiroDaCelula: `${numero(((corpo - 1) * LINHA_SIMPLES) / 2 + 0.15)}em`,
       ...(tamanho !== r.medida("texto", "tamanho") ? { tamanhoDaTabela: tamanho } : {}),
@@ -1931,8 +1933,9 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   const corpo = b.linhas.slice(b.cabecalho);
   // Sem linhas no corpo não há o que continuar (e as marcas não teriam onde ficar).
   const continuidade = corpo.length > 0 ? il.continuidade : null;
-  const inicio = `apud-tabela-${n}-inicio`;
-  const fim = `apud-tabela-${n}-fim`;
+  // O quadro feito como tabela (3l-1) tem a contagem dele (Quadro 3.2 e Tabela 3.2 podem existir juntos).
+  const inicio = `apud-${b.especie ?? "tabela"}-${n}-inicio`;
+  const fim = `apud-${b.especie ?? "tabela"}-${n}-fim`;
   // Com o título dentro da tabela, as linhas do cabeçalho da pessoa começam na segunda.
   const primeira = continuidade ? 1 : 0;
   // Células juntadas, alinhamento de célula e fio de linha (3f): a tabela que
@@ -2033,6 +2036,23 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   ].join("\n");
   const partes = (gradeFinal: string, comTitulo = true) =>
     [`#set align(left)`, `#set par(first-line-indent: 0pt, justify: false)`, ...(comTitulo ? acima : []), `#block(above: 0pt, below: 0pt, ${gradeFinal})`, ...abaixo].join("\n");
+  if (b.larguras?.length === colunas) {
+    // A largura de cada coluna guardada na tabela (3l-1), em porcentagem da
+    // largura do texto: a tabela fica com a soma, no lugar do modelo (no meio ou
+    // à esquerda). Nada é medido: o Word recebe os mesmos valores. O título e a
+    // fonte ficam na largura da tabela (ABNT) ou na do texto (APA).
+    // A sobra fica dos dois lados (no meio) ou à direita (à esquerda), como um recuo: assim a
+    // tabela fica no lugar também nas páginas seguintes, quando passa de página.
+    const total = Math.min(100, larguraDaTabela(b.larguras));
+    const sobra = 100 - total;
+    const recuo = sobra <= 0 ? "" : il.centralizada ? `pad(left: ${numero(sobra / 2)}%, right: ${numero(sobra / 2)}%)` : `pad(right: ${numero(sobra)}%)`;
+    const fracoes = `(${b.larguras.map((l) => `${numero(l)}fr`).join(", ")},)`;
+    const pedacos =
+      il.naLarguraDaIlustracao || continuidade
+        ? [`${recuo}[`, partes(`grade(${fracoes})`, !continuidade), `]`]
+        : [`[`, partes(recuo ? `${recuo}[#grade(${fracoes})]` : `grade(${fracoes})`), `]`];
+    return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[${e.registros!.join("")}]`, ...pedacos, `})`, ""].join("\n");
+  }
   if (il.tabelaNaLarguraDoConteudo) {
     // A largura do conteúdo, no meio da página. Se o título for mais largo, a
     // tabela se estica até ele, e os fios ficam na largura da identificação.

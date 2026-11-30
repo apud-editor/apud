@@ -1487,6 +1487,10 @@ button.linha:hover {
 .texto > div.tabela::after {
   content: "Tabela";
 }
+/* Etapa 3l-1: o Quadro feito como tabela. */
+.texto > div.tabela[data-especie="quadro"]::after {
+  content: "Quadro";
+}
 .texto .tabela table {
   width: 100%;
   margin: 8px 0;

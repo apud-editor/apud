@@ -7,7 +7,7 @@
 //   ├ Parágrafo
 //   ├ Títulos › Nível 1 (› Título sem número, › Título repetido), Nível 2 … Nível 5
 //   ├ Listas · Citação longa · Nota de rodapé · Equações (guardado)
-//   ├ Ilustrações › Figura, Tabela, Identificação, Fonte e nota
+//   ├ Ilustrações › Figura, Tabela (› Quadro), Identificação, Fonte e nota
 //   ├ Lista de referências
 //   ├ Abertura › Capa, Folha de rosto, Peças (› Título, Autor…, Data de
 //   │             aprovação, Banca), Ficha catalográfica, Página de título
@@ -580,6 +580,17 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       opcoes("posição das indicações", opcao("à direita", "à esquerda")),
       ...daNorma("tabelas, desenho"),
     ],
+  },
+  {
+    // Etapa 3l-1: o Quadro feito como tabela (texto em grade). Herda tudo da
+    // Tabela; o modelo muda o que o quadro tem de próprio (os fios: a ABNT
+    // distingue a tabela, aberta nas laterais, do quadro, fechado). O rótulo
+    // ("Quadro") e a contagem vêm das espécies das Ilustrações.
+    id: "ilustracoes.tabela.quadro",
+    nome: "Quadro",
+    pai: "ilustracoes.tabela",
+    descricao: "O quadro escrito como tabela: texto em grade, com todos os fios.",
+    propriedades: [],
   },
   {
     id: "ilustracoes.identificacao",
