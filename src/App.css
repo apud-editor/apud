@@ -390,6 +390,26 @@ textarea {
   content: "";
 }
 
+/* Etapa 3m-1: o Espaço entre blocos, como a quebra, com a linha pontilhada; a altura cresce com as linhas. */
+.texto > .quebra.espaco {
+  margin: 4px 0 16px;
+}
+.texto > .quebra.espaco::before {
+  border-top-style: dotted;
+}
+.texto > .quebra.espaco.linhas-2 {
+  padding: 4px 0;
+}
+.texto > .quebra.espaco.linhas-3 {
+  padding: 8px 0;
+}
+.texto > .quebra.espaco.linhas-4 {
+  padding: 12px 0;
+}
+.texto > .quebra.espaco.linhas-5 {
+  padding: 16px 0;
+}
+
 .texto > ul::after {
   content: "Lista";
 }
@@ -1412,6 +1432,13 @@ button.linha:hover {
 }
 .texto > blockquote.citacao-longa::after {
   content: "Citação longa";
+}
+/* Etapa 3m-1: os parágrafos da citação (Shift+Enter), juntos, com um respiro pequeno entre eles. */
+.texto > blockquote.citacao-longa > p {
+  margin: 0 0 6px;
+}
+.texto > blockquote.citacao-longa > p:last-child {
+  margin-bottom: 0;
 }
 
 /* Figura: a imagem em cima; título, fonte e nota embaixo. */

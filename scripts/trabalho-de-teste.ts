@@ -67,16 +67,20 @@ function comMarcas(t: Trecho): Trecho[] {
 /** "{só este: alinhamento = centralizado; entrelinha = simples}" no fim do texto vira exceções do bloco. */
 function tirarExcecoes(b: Bloco): Bloco {
   if (b.tipo !== "paragrafo" && b.tipo !== "titulo" && b.tipo !== "citacaoLonga") return b;
-  const ultimo = b.trechos[b.trechos.length - 1];
+  // Na citação longa (3m-1), o "{só este: ...}" fica no fim do último parágrafo.
+  const trechosDoFim = b.tipo === "citacaoLonga" ? b.paragrafos[b.paragrafos.length - 1] : b.trechos;
+  const ultimo = trechosDoFim[trechosDoFim.length - 1];
   const m = ultimo && "texto" in ultimo ? ultimo.texto.match(/\s*\{só este:([^}]*)\}\s*$/) : null;
   if (!m) return b;
   const pedidas = Object.fromEntries(m[1].split(";").map((p) => p.split("=").map((x) => x.trim()) as [string, string]));
   const elemento = elementoDoBloco(b)!;
   const c = conferirExcecoes(elemento, pedidas);
-  if (!c.ok) throw new Error(`exceção errada em “${JSON.stringify(b.trechos[0])}”: ${c.erro}`);
+  if (!c.ok) throw new Error(`exceção errada em “${JSON.stringify(trechosDoFim[0])}”: ${c.erro}`);
   const texto = (ultimo as { texto: string }).texto.slice(0, m.index);
-  const trechos = [...b.trechos.slice(0, -1), ...(texto ? [{ ...ultimo, texto }] : [])];
-  return { ...b, trechos, ...(c.excecoes ? { excecoes: c.excecoes } : {}) };
+  const trechos = [...trechosDoFim.slice(0, -1), ...(texto ? [{ ...ultimo, texto }] : [])];
+  const excecoes = c.excecoes ? { excecoes: c.excecoes } : {};
+  if (b.tipo === "citacaoLonga") return { ...b, paragrafos: [...b.paragrafos.slice(0, -1), trechos], ...excecoes };
+  return { ...b, trechos, ...excecoes };
 }
 
 /** As exceções escritas "a = b; c = d", conferidas para o elemento. */
@@ -173,7 +177,7 @@ export function documentoDeTeste(): Documento {
     if (acima) {
       const anterior = blocos[blocos.length - 1];
       const elemento = anterior && elementoDoBloco(anterior);
-      if (!elemento || anterior.tipo === "quebra" || anterior.tipo === "referencias") throw new Error("“só este acima” depois de um bloco que não aceita exceções");
+      if (!elemento || anterior.tipo === "quebra" || anterior.tipo === "espaco" || anterior.tipo === "referencias") throw new Error("“só este acima” depois de um bloco que não aceita exceções");
       const excecoes = lerPedidas(acima[1], elemento, `“${anterior.tipo}”`);
       if (excecoes) anterior.excecoes = excecoes;
       continue;

@@ -14,7 +14,7 @@ const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.me
 /** O documento de prova com exceções nos blocos dados (pela posição no texto). */
 function prova(excecoes: Record<number, Excecoes> = {}, nota?: Excecoes): Documento {
   const doc = structuredClone(documentoDeProva().documento);
-  for (const [i, ex] of Object.entries(excecoes)) (doc.blocos[Number(i)] as Exclude<Bloco, { tipo: "quebra" | "referencias" }>).excecoes = ex;
+  for (const [i, ex] of Object.entries(excecoes)) (doc.blocos[Number(i)] as Exclude<Bloco, { tipo: "quebra" | "espaco" | "referencias" }>).excecoes = ex;
   if (nota) {
     const b = doc.blocos[6];
     const t = b.tipo === "paragrafo" ? b.trechos.find((x) => "nota" in x) : undefined;

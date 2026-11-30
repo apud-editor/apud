@@ -76,13 +76,18 @@
 //      espécie "quadro": um quadro escrito como tabela, com todos os fios). Sem
 //      as larguras, a tabela sai como antes. Um documento da versão 16 abre
 //      como está.
+//  18. Etapa 3m-1. A citação longa guarda uma lista de parágrafos (uma lei,
+//      com o artigo e os parágrafos), e o item de lista pode ter mais de um
+//      parágrafo. O bloco "Espaço" (decisão 20): um espaço visível entre
+//      blocos, em linhas. E a Abertura lembra se estava aberta. A citação de
+//      um documento até a 17 abre como um parágrafo só.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 17;
+export const VERSAO_DO_FORMATO = 18;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -165,6 +170,11 @@ export interface Paragrafo {
 
 export interface ItemDeLista {
   trechos: Trecho[];
+  /**
+   * Etapa 3m-1 (versão 18): os parágrafos seguintes do mesmo item (Shift+Enter),
+   * sem marcador, alinhados com o texto do item. Ausente quando o item tem um parágrafo só.
+   */
+  maisParagrafos?: Trecho[][];
   /** Itens dentro do item (na ABNT, as sub-alíneas). */
   subitens?: ItemDeLista[];
 }
@@ -186,6 +196,22 @@ export interface QuebraDePagina {
   tipo: "quebra";
 }
 
+/** O tamanho do Espaço, em linhas inteiras (decisão 20). Meia linha e pontos chegam na 4a (decisão 18). */
+export const LINHAS_DO_ESPACO = [1, 2, 3, 4, 5] as const;
+export type LinhasDoEspaco = (typeof LINHAS_DO_ESPACO)[number];
+
+/**
+ * Espaço entre blocos (etapa 3m-1, decisão 20): um bloco visível, como a
+ * quebra de página, que acrescenta linhas em branco ao espaço que a norma já
+ * põe entre os blocos (soma, escolha do Francisco). A linha é a do Texto. No
+ * alto de uma página, ele some, como o espaço antes de um título. O parágrafo
+ * vazio continua não saindo no PDF, de propósito.
+ */
+export interface Espaco {
+  tipo: "espaco";
+  linhas: LinhasDoEspaco;
+}
+
 /**
  * A lista de referências: o título (da norma) e as obras citadas, na ordem da
  * norma. A pessoa põe o bloco onde quiser, normalmente no fim do trabalho.
@@ -203,7 +229,12 @@ export interface ListaDeReferencias {
  */
 export interface CitacaoLonga {
   tipo: "citacaoLonga";
-  trechos: Trecho[];
+  /**
+   * Os parágrafos da citação, sempre pelo menos um (etapa 3m-1, versão 18;
+   * antes, um parágrafo só, em `trechos`). O recuo da primeira linha do
+   * segundo em diante vem do modelo (Citação longa › recuo dos parágrafos seguintes).
+   */
+  paragrafos: Trecho[][];
   /** "Só este" (etapa 3b): a revista pede outra forma só para esta citação. */
   excecoes?: Excecoes;
 }
@@ -346,7 +377,7 @@ export interface Glossario {
   excecoes?: Excecoes;
 }
 
-export type Bloco = Titulo | Paragrafo | Lista | QuebraDePagina | ListaDeReferencias | CitacaoLonga | Figura | Tabela | ParteDepoisDoTexto | Glossario;
+export type Bloco = Titulo | Paragrafo | Lista | QuebraDePagina | Espaco | ListaDeReferencias | CitacaoLonga | Figura | Tabela | ParteDepoisDoTexto | Glossario;
 
 /** Os tipos de bloco que começam uma parte depois do texto e terminam a de antes. */
 export const ehParteDepoisDoTexto = (b: Bloco): b is ParteDepoisDoTexto => b.tipo === "apendice" || b.tipo === "anexo";
@@ -743,7 +774,7 @@ export interface Abertura {
 
 /** O trabalho inteiro: os dados, a abertura, o texto, as referências e as imagens. */
 export interface Documento {
-  /** Ao abrir, um documento das versões 5 a 15 passa a ser da 16 (nas 5 e 6, a abertura é convertida em blocos). */
+  /** Ao abrir, um documento das versões 5 a 17 passa a ser da 18 (nas 5 e 6, a abertura é convertida em blocos; até a 17, a citação longa vira um parágrafo só). */
   versao: typeof VERSAO_DO_FORMATO;
   dados: DadosDoTrabalho;
   abertura: Abertura;
@@ -754,6 +785,8 @@ export interface Documento {
   imagens: Imagem[];
   /** O "só este" do título repetido no começo do texto (etapa 3j). Ausente: segue o modelo. */
   tituloRepetido?: TituloRepetido;
+  /** Etapa 3m-1 (versão 18): a Abertura estava aberta no editor. Ausente: recolhida, como ela começa. */
+  aberturaAberta?: true;
 }
 
 export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sobrescrito"];
@@ -797,6 +830,7 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
   const dosItens = (itens: ItemDeLista[]) =>
     itens.forEach((i) => {
       saida.push(i.trechos);
+      i.maisParagrafos?.forEach((p) => saida.push(p));
       if (i.subitens) dosItens(i.subitens);
     });
   const daIdentificacao = (b: Identificacao, meio?: () => void) => {
@@ -809,8 +843,10 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
     switch (b.tipo) {
       case "paragrafo":
       case "titulo":
-      case "citacaoLonga":
         saida.push(b.trechos);
+        break;
+      case "citacaoLonga":
+        b.paragrafos.forEach((p) => saida.push(p));
         break;
       case "lista":
         dosItens(b.itens);
@@ -832,6 +868,7 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
         });
         break;
       case "quebra":
+      case "espaco":
       case "referencias":
         break;
     }

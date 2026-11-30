@@ -256,7 +256,7 @@ describe("a citação longa da APA em “Todos os iguais” (pendência de 30/11
   });
 
   it("no PDF da APA, a citação longa sai com o tamanho escolhido", () => {
-    const doc: Documento = { ...documentoVazio(), blocos: [{ tipo: "citacaoLonga", trechos: tx("Uma citação longa.") }] };
+    const doc: Documento = { ...documentoVazio(), blocos: [{ tipo: "citacaoLonga", paragrafos: [tx("Uma citação longa.")] }] };
     expect(documentoParaTypst(doc, apa)).not.toContain("#set text(size: 9pt)");
     expect(documentoParaTypst(doc, aplicarAjustes(apa, { "Citação longa › tamanho": "9 pt" }).modelo!)).toContain("#set text(size: 9pt)");
   });

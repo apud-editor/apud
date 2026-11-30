@@ -31,6 +31,7 @@ import {
   ehReferenciaCruzada,
   ESPECIES_DE_ILUSTRACAO,
   ESPECIES_DA_TABELA,
+  LINHAS_DO_ESPACO,
   ORDEM_DAS_MARCAS,
   type AlinhamentoDaCelula,
   type Bloco,
@@ -38,6 +39,7 @@ import {
   type Excecoes,
   type Identificacao,
   type ItemDeLista,
+  type LinhasDoEspaco,
   type Marca,
   type NivelDeTitulo,
   type NotaDeRodape,
@@ -54,6 +56,8 @@ export const NO_DA_CITACAO = "citacao";
 export const NO_DA_LISTA_DE_REFERENCIAS = "listaDeReferencias";
 /** Nomes dos nós da fase 3 no editor (editor/nos.ts). */
 export const NO_DA_CITACAO_LONGA = "citacaoLonga";
+/** Etapa 3m-1: o Espaço entre blocos (decisão 20). */
+export const NO_DO_ESPACO = "espaco";
 export const NO_DA_NOTA = "notaDeRodape";
 export const NO_DA_FIGURA = "figura";
 export const NO_DA_TABELA = "tabela";
@@ -98,6 +102,8 @@ function blocosDoNo(no: JSONContent): Bloco[] {
       return [{ tipo: "titulo", nivel: nivelValido(no.attrs?.level), trechos: trechosDe(no), ...excecoesDe(no) }];
     case "quebraDePagina":
       return [{ tipo: "quebra" }];
+    case NO_DO_ESPACO:
+      return [{ tipo: "espaco", linhas: linhasValidas(no.attrs?.linhas) }];
     case NO_DA_LISTA_DE_REFERENCIAS:
       return [{ tipo: "referencias", ...excecoesDe(no) }];
     case NO_DA_PARTE:
@@ -105,7 +111,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     case NO_DO_GLOSSARIO:
       return [{ tipo: "glossario", termos: termosDe(no), ...excecoesDe(no) }];
     case NO_DA_CITACAO_LONGA:
-      return [{ tipo: "citacaoLonga", trechos: trechosDe(no), ...excecoesDe(no) }];
+      return [{ tipo: "citacaoLonga", paragrafos: paragrafosDe(no), ...excecoesDe(no) }];
     case NO_DA_FIGURA: {
       const especie = ESPECIES_DE_ILUSTRACAO.find((e) => e !== "figura" && e === no.attrs?.especie) as "grafico" | "quadro" | undefined;
       const largura = Number(no.attrs?.largura);
@@ -271,6 +277,25 @@ function textoDaCelula(c: JSONContent): Trecho[] {
   return normalizar(partes.flatMap((p, i) => (i ? [{ texto: " " }, ...p] : p)));
 }
 
+/**
+ * Os parágrafos de uma citação longa (etapa 3m-1): um por parágrafo do nó,
+ * mesmo os vazios (o PDF pula os vazios; o arquivo guarda o que a pessoa vê).
+ * Uma citação sem parágrafo nenhum (não acontece no editor) fica com um vazio.
+ */
+function paragrafosDe(no: JSONContent): Trecho[][] {
+  const filhos = no.content ?? [];
+  // Uma citação de antes da 3m-1, com o texto direto no nó (colada de um Apud antigo): um parágrafo só.
+  if (filhos.some((f) => f.type !== "paragraph")) return [trechosDe(no)];
+  const paragrafos = filhos.map((f) => trechosDe(f));
+  return paragrafos.length ? paragrafos : [[]];
+}
+
+/** O tamanho do Espaço: um número de 1 a 5; outro valor vira 1. */
+function linhasValidas(n: unknown): LinhasDoEspaco {
+  const v = Number(n);
+  return ((LINHAS_DO_ESPACO as readonly number[]).includes(v) ? v : 1) as LinhasDoEspaco;
+}
+
 function nivelValido(n: unknown): NivelDeTitulo {
   const v = Number(n);
   return (v >= 1 && v <= 5 ? Math.round(v) : 1) as NivelDeTitulo;
@@ -288,8 +313,11 @@ function itensDe(lista: JSONContent): ItemDeLista[] {
         partes.push(trechosDe(parte));
       }
     }
-    // Um item com mais de um parágrafo (pode vir de uma colagem): junta com espaço.
-    item.trechos = normalizar(partes.filter((p) => p.length).flatMap((p, i) => (i ? [{ texto: " " }, ...p] : p)));
+    // Etapa 3m-1: o primeiro parágrafo é o do item; os outros (Shift+Enter), os parágrafos seguintes do
+    // mesmo item, na ordem (um parágrafo escrito depois dos subitens sobe para antes deles, sem perder o texto).
+    const [primeiro, ...outros] = partes;
+    item.trechos = primeiro ?? [];
+    if (outros.length) item.maisParagrafos = outros;
     itens.push(item);
   }
   return itens;
@@ -350,6 +378,8 @@ function noDoBloco(b: Bloco): JSONContent {
       return comTexto({ type: "heading", attrs: { level: b.nivel, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
     case "quebra":
       return { type: "quebraDePagina" };
+    case "espaco":
+      return { type: NO_DO_ESPACO, attrs: { linhas: b.linhas } };
     case "referencias":
       return b.excecoes ? { type: NO_DA_LISTA_DE_REFERENCIAS, attrs: { excecoes: { ...b.excecoes } } } : { type: NO_DA_LISTA_DE_REFERENCIAS };
     case "apendice":
@@ -372,7 +402,11 @@ function noDoBloco(b: Bloco): JSONContent {
       return b.excecoes ? { ...lista, attrs: { excecoes: { ...b.excecoes } } } : lista;
     }
     case "citacaoLonga":
-      return comTexto(b.excecoes ? { type: NO_DA_CITACAO_LONGA, attrs: { excecoes: { ...b.excecoes } } } : { type: NO_DA_CITACAO_LONGA }, b.trechos);
+      return {
+        type: NO_DA_CITACAO_LONGA,
+        ...(b.excecoes ? { attrs: { excecoes: { ...b.excecoes } } } : {}),
+        content: (b.paragrafos.length ? b.paragrafos : [[]]).map((p) => comTexto({ type: "paragraph" }, p)),
+      };
     case "figura":
       return {
         type: NO_DA_FIGURA,
@@ -433,6 +467,7 @@ function noDaLista(itens: ItemDeLista[], sequencia: boolean): JSONContent {
       type: "listItem",
       content: [
         comTexto({ type: "paragraph" }, item.trechos),
+        ...(item.maisParagrafos ?? []).map((p) => comTexto({ type: "paragraph" }, p)),
         ...(item.subitens?.length ? [noDaLista(item.subitens, sequencia)] : []),
       ],
     })),

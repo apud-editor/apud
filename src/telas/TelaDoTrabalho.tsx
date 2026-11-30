@@ -82,6 +82,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   // O "só este" do título repetido no começo do texto (etapa 3j) também fica aqui e volta inteiro ao gravar.
   // A linha fina que o mostra no alto do texto, e o Delete que o muda, são da 3j-2 (LinhaDoTituloRepetido).
   const tituloRepetido = useRef<Documento["tituloRepetido"]>(trabalho.documento.tituloRepetido);
+  // Etapa 3m-1: a Abertura aberta ou recolhida, lembrada por trabalho (começa recolhida).
+  const aberturaAberta = useRef(!!trabalho.documento.aberturaAberta);
   // As figuras buscam e guardam as imagens aqui. A imagem de uma figura apagada
   // fica guardada até fechar o trabalho (para o "desfazer" funcionar), mas não vai para o arquivo.
   const imagensNoEditor = useMemo(
@@ -146,6 +148,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       referencias: referencias.current,
       imagens: imagens.current.filter((i) => usadas.has(i.id)),
       ...(tituloRepetido.current ? { tituloRepetido: tituloRepetido.current } : {}),
+      ...(aberturaAberta.current ? { aberturaAberta: true as const } : {}),
     };
   });
   const nomeSalvo = useRef(trabalho.nome);
@@ -343,6 +346,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   };
 
   /** O "só este" do título repetido mudou (a linha fina no alto do texto): vai para o arquivo e para o PDF. */
+  /** A Abertura abriu ou se recolheu: só o arquivo muda (o PDF, não). */
+  const mudarAberturaAberta = useCallback((aberta: boolean) => {
+    aberturaAberta.current = aberta;
+    salvamento.houveMudanca();
+  }, [salvamento]);
+
   const mudarTituloRepetido = (novo: Documento["tituloRepetido"]) => {
     tituloRepetido.current = novo;
     depoisDeMudarDadosOuAbertura(true);
@@ -580,6 +589,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             imagens={imagensNoEditor}
             lerBlocos={lerBlocos}
             mudancas={mudancas}
+            abertaDeInicio={aberturaAberta.current}
+            aoMudarAberta={mudarAberturaAberta}
             pedidoDeIr={pedidoDeIr}
           />
           <LinhaDoTituloRepetido

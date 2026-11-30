@@ -280,6 +280,7 @@ export default function Editor({
       refazer: () => void editor.chain().focus().redo().run(),
       inserir: (o) => {
         if (o === "quebra") inserirQuebra(editor);
+        else if (o === "espaco") editor.chain().focus().inserirEspaco().run();
         else if (o === "apendice" || o === "anexo" || o === "glossario") {
           const tr = inserirParteDoTrabalho(editor.state, o);
           if (tr) editor.view.dispatch(tr);

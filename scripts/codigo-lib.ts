@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypst, type OpcoesDoConversor } from "../src/conversor/typst";
-import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
+import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type ItemDeLista, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";
 
@@ -160,7 +160,7 @@ function comExcecoesNosBlocos(doc: Documento, blocos: Record<number, Record<stri
   const d = structuredClone(doc);
   for (const [i, ex] of Object.entries(blocos)) {
     const b = d.blocos[Number(i)];
-    if (!b || b.tipo === "quebra" || b.tipo === "referencias") throw new Error(`o bloco ${i} não aceita exceções`);
+    if (!b || b.tipo === "quebra" || b.tipo === "espaco" || b.tipo === "referencias") throw new Error(`o bloco ${i} não aceita exceções`);
     b.excecoes = ex;
   }
   for (const [i, ex] of Object.entries(notas)) {
@@ -722,6 +722,24 @@ export const CASOS: CasoDeCodigo[] = [
     descricao: "o trabalho de teste (3l-1) em APA com as ilustrações à esquerda: a tabela longa com 85% da largura do texto fica encostada na margem esquerda",
     codigo: () => codigo(documentoDeTesteDa3l(), "apa.txt", { "Ilustrações › posição": "à esquerda" }, { titulo: "Trabalho de teste do Apud" }),
   },
+  // Etapa 3m-1: escrever com fluidez.
+  {
+    nome: "fluidez-abnt",
+    descricao:
+      "o trabalho de teste (3m-1) em ABNT: a citação da Lei 10.216 em três parágrafos, no mesmo bloco recuado, sem recuo de parágrafo (a NBR 10520 não trata), com o ponto depois da chamada no último; um Espaço de 2 linhas entre dois parágrafos (somado ao espaço de sempre); a alínea b) com um parágrafo seguinte, sem marcador, alinhado com o texto",
+    codigo: () => codigo(documentoDeTesteDa3m(), "abnt.txt", {}, { titulo: "Trabalho de teste do Apud" }),
+  },
+  {
+    nome: "fluidez-apa",
+    descricao:
+      "o trabalho de teste (3m-1) em APA: a citação em bloco da lei em três parágrafos, o primeiro sem recuo e os seguintes com mais 1,27 cm na primeira linha (APA 7, 8.27), com o ponto antes da chamada; o Espaço de 2 linhas de espaço duplo; o item 2 com um parágrafo seguinte",
+    codigo: () => codigo(documentoDeTesteDa3m(), "apa.txt", {}, { titulo: "Trabalho de teste do Apud" }),
+  },
+  {
+    nome: "fluidez-recuo-ajustado-abnt",
+    descricao: "a citação da lei em ABNT com o recuo dos parágrafos seguintes mudado para 1,25 cm (ajustável): só os parágrafos do segundo em diante entram",
+    codigo: () => codigo(documentoDeTesteDa3m(), "abnt.txt", { "Citação longa › recuo dos parágrafos seguintes": "1,25 cm" }, { titulo: "Trabalho de teste do Apud" }),
+  },
 ];
 
 /**
@@ -811,6 +829,23 @@ function documentoDeTesteDa3g(): Documento {
  * tabelas mudando.
  */
 function documentoDeTesteDa3l(): Documento {
+  const doc = documentoDeTesteDa3m();
+  // O que é da 3m-1 sai: o Espaço, a citação da lei (de vários parágrafos) e o parágrafo seguinte do item.
+  const semMais = (itens: ItemDeLista[]): ItemDeLista[] =>
+    itens.map(({ maisParagrafos: _m, subitens, ...resto }) => ({ ...resto, ...(subitens ? { subitens: semMais(subitens) } : {}) }));
+  const blocos = doc.blocos
+    .filter((b) => b.tipo !== "espaco" && !(b.tipo === "citacaoLonga" && b.paragrafos.length > 1))
+    .map((b) => (b.tipo === "lista" ? { ...b, itens: semMais(b.itens) } : b));
+  return { ...doc, blocos };
+}
+
+/**
+ * O trabalho de teste com o que a 3m-1 pôs nele: a citação da Lei 10.216 em
+ * três parágrafos (o artigo, o parágrafo único e um inciso), um Espaço de 2
+ * linhas entre dois parágrafos e um item de lista com um parágrafo seguinte.
+ * Sem os blocos da 3j na Abertura e sem as afiliações (3k-1b), como na 3l-1.
+ */
+function documentoDeTesteDa3m(): Documento {
   const doc = documentoDeTeste();
   const da3j = new Set(["errata", "folhaDeAprovacao", "listaDeSiglas", "listaDeSimbolos"]);
   // As afiliações (3k-1b) saem também: na APA, a página de título mostraria as duas.

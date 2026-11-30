@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 17,
+  "versao": 18,
   "nome": "Aqui na rua, não (Revista Psicologia Política, APA)",
   "modelo": {
     "id": "apa",
     "nome": "APA",
     "versao": "7",
-    "revisao": 15,
+    "revisao": 16,
     "dataDaRevisao": "30/11/2026",
-    "notaDaRevisao": "O Quadro feito como tabela (versão 2, etapa 3l-1): a APA não tem quadro (tudo é Tabela ou Figura), e ele sai como Tabela, contado com as tabelas, com os fios dele (todos, do Em branco); a pessoa vê a nota discreta. O PDF dos trabalhos sai igual. Revisão 14: Autores com várias afiliações (versão 2, etapa 3k-1b): cada afiliação numa linha, centralizada, embaixo dos autores; os números sobrescritos depois dos nomes ligam cada autor às suas, e só aparecem quando os autores têm afiliações diferentes (APA 7, 2.6; site da APA). A revista que pede os números sempre muda “números” (ajustável). Um autor só, com uma instituição, sai como antes. As marcas do MLA vêm do Em branco, desligadas. Revisão 13: Conferido sobre a revisão 7 do Em branco (página e numeração, versão 2, etapa 3k-1a): o papel, a hifenização, a numeração em partes e a forma do número dos títulos entram com os valores do Em branco, e a APA em A4 continua igual. Revisão 12: Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+    "notaDaRevisao": "A citação em bloco de vários parágrafos (versão 2, etapa 3m-1): o primeiro parágrafo fica sem recuo, e a primeira linha do segundo em diante entra mais 1,27 cm (APA 7, 8.27; site da APA). Como nenhum trabalho tinha citação de vários parágrafos, o PDF dos trabalhos sai igual. Revisão 15: O Quadro feito como tabela (versão 2, etapa 3l-1): a APA não tem quadro (tudo é Tabela ou Figura), e ele sai como Tabela, contado com as tabelas, com os fios dele (todos, do Em branco); a pessoa vê a nota discreta. O PDF dos trabalhos sai igual. Revisão 14: Autores com várias afiliações (versão 2, etapa 3k-1b): cada afiliação numa linha, centralizada, embaixo dos autores; os números sobrescritos depois dos nomes ligam cada autor às suas, e só aparecem quando os autores têm afiliações diferentes (APA 7, 2.6; site da APA). A revista que pede os números sempre muda “números” (ajustável). Um autor só, com uma instituição, sai como antes. As marcas do MLA vêm do Em branco, desligadas. Revisão 13: Conferido sobre a revisão 7 do Em branco (página e numeração, versão 2, etapa 3k-1a): o papel, a hifenização, a numeração em partes e a forma do número dos títulos entram com os valores do Em branco, e a APA em A4 continua igual. Revisão 12: Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 9
+      "revisao": 10
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 9,
+        "revisao": 10,
         "dataDaRevisao": "30/11/2026",
-        "notaDaRevisao": "Revisão 9 (etapa 3l-1): as tabelas por dentro. O Quadro feito como tabela (Ilustrações › Tabela › Quadro) herda tudo da Tabela, com todos os fios, as células à esquerda e a largura do texto; o rótulo e a contagem vêm das espécies das Ilustrações. A largura de cada coluna fica na própria tabela (sem ela, a tabela sai como antes), e o PDF dos trabalhos sai igual. Revisão 8 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA, por dentro. A peça Afiliação ganha a forma (a lista embaixo dos autores, com os números sobrescritos, ou a nota de rodapé com asterisco) e quando a lista leva os números (só quando os autores têm afiliações diferentes, ou sempre); o cabeçalho pode levar o sobrenome do autor antes do número (aqui, não); a página de título pode não ocupar uma página própria e ficar no alto do texto (aqui, ocupa). Um trabalho de um autor só, com uma instituição, sai igual, e o PDF dos trabalhos sai igual. Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "notaDaRevisao": "Revisão 10 (etapa 3m-1): escrever com fluidez, por dentro. A citação longa pode ter vários parágrafos (uma lei, com o artigo e os parágrafos), e a primeira linha do segundo parágrafo em diante entra o “recuo dos parágrafos seguintes” (aqui, nenhum). O Espaço entre blocos fica no próprio trabalho, em linhas. O PDF dos trabalhos sai igual. Revisão 9 (etapa 3l-1): as tabelas por dentro. O Quadro feito como tabela (Ilustrações › Tabela › Quadro) herda tudo da Tabela, com todos os fios, as células à esquerda e a largura do texto; o rótulo e a contagem vêm das espécies das Ilustrações. A largura de cada coluna fica na própria tabela (sem ela, a tabela sai como antes), e o PDF dos trabalhos sai igual. Revisão 8 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA, por dentro. A peça Afiliação ganha a forma (a lista embaixo dos autores, com os números sobrescritos, ou a nota de rodapé com asterisco) e quando a lista leva os números (só quando os autores têm afiliações diferentes, ou sempre); o cabeçalho pode levar o sobrenome do autor antes do número (aqui, não); a página de título pode não ocupar uma página própria e ficar no alto do texto (aqui, ocupa). Um trabalho de um autor só, com uma instituição, sai igual, e o PDF dos trabalhos sai igual. Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "apa",
         "nome": "APA",
         "versao": "7",
-        "revisao": 15,
+        "revisao": 16,
         "dataDaRevisao": "30/11/2026",
-        "notaDaRevisao": "O Quadro feito como tabela (versão 2, etapa 3l-1): a APA não tem quadro (tudo é Tabela ou Figura), e ele sai como Tabela, contado com as tabelas, com os fios dele (todos, do Em branco); a pessoa vê a nota discreta. O PDF dos trabalhos sai igual. Revisão 14: Autores com várias afiliações (versão 2, etapa 3k-1b): cada afiliação numa linha, centralizada, embaixo dos autores; os números sobrescritos depois dos nomes ligam cada autor às suas, e só aparecem quando os autores têm afiliações diferentes (APA 7, 2.6; site da APA). A revista que pede os números sempre muda “números” (ajustável). Um autor só, com uma instituição, sai como antes. As marcas do MLA vêm do Em branco, desligadas. Revisão 13: Conferido sobre a revisão 7 do Em branco (página e numeração, versão 2, etapa 3k-1a): o papel, a hifenização, a numeração em partes e a forma do número dos títulos entram com os valores do Em branco, e a APA em A4 continua igual. Revisão 12: Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+        "notaDaRevisao": "A citação em bloco de vários parágrafos (versão 2, etapa 3m-1): o primeiro parágrafo fica sem recuo, e a primeira linha do segundo em diante entra mais 1,27 cm (APA 7, 8.27; site da APA). Como nenhum trabalho tinha citação de vários parágrafos, o PDF dos trabalhos sai igual. Revisão 15: O Quadro feito como tabela (versão 2, etapa 3l-1): a APA não tem quadro (tudo é Tabela ou Figura), e ele sai como Tabela, contado com as tabelas, com os fios dele (todos, do Em branco); a pessoa vê a nota discreta. O PDF dos trabalhos sai igual. Revisão 14: Autores com várias afiliações (versão 2, etapa 3k-1b): cada afiliação numa linha, centralizada, embaixo dos autores; os números sobrescritos depois dos nomes ligam cada autor às suas, e só aparecem quando os autores têm afiliações diferentes (APA 7, 2.6; site da APA). A revista que pede os números sempre muda “números” (ajustável). Um autor só, com uma instituição, sai como antes. As marcas do MLA vêm do Em branco, desligadas. Revisão 13: Conferido sobre a revisão 7 do Em branco (página e numeração, versão 2, etapa 3k-1a): o papel, a hifenização, a numeração em partes e a forma do número dos títulos entram com os valores do Em branco, e a APA em A4 continua igual. Revisão 12: Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 9
+          "revisao": 10
         }
       }
     ],
@@ -376,6 +376,12 @@
           "valor": "1,27 cm",
           "origem": "APA 7 (site da APA)",
           "de": "APA"
+        },
+        "recuo dos parágrafos seguintes": {
+          "valor": "1,27 cm",
+          "origem": "APA 7 (8.27; site da APA: formato do parágrafo)",
+          "de": "APA",
+          "nota": "Revisão 16: na citação de mais de um parágrafo, a primeira linha do segundo\nparágrafo em diante entra mais 0,5 polegada (o primeiro fica sem recuo)."
         },
         "ponto final": {
           "valor": "antes da chamada",
@@ -1857,7 +1863,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 17,
+    "versao": 18,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",
@@ -2086,25 +2092,27 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "As ações de resgate social, que em Balneário Camboriú podem ser descritas como sequestro de vidas, que são levadas coercitivamente para instituições que apenas as poderiam receber voluntariamente, são o retrato mais forte de higienismo social encontrado ao longo desta Missão. "
-          },
-          {
-            "citacao": {
-              "tipo": "parenteses",
-              "obras": [
-                {
-                  "referencia": "cndh2024",
-                  "localizador": {
-                    "tipo": "pagina",
-                    "valor": "37"
+        "paragrafos": [
+          [
+            {
+              "texto": "As ações de resgate social, que em Balneário Camboriú podem ser descritas como sequestro de vidas, que são levadas coercitivamente para instituições que apenas as poderiam receber voluntariamente, são o retrato mais forte de higienismo social encontrado ao longo desta Missão. "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "cndh2024",
+                    "localizador": {
+                      "tipo": "pagina",
+                      "valor": "37"
+                    }
                   }
-                }
-              ],
-              "direta": true
+                ],
+                "direta": true
+              }
             }
-          }
+          ]
         ]
       },
       {
@@ -2151,25 +2159,27 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "... foi ficando mais e mais evidente que a violência praticada em Santa Catarina refletia, em grande medida, o discurso de ódio contra essa população veiculado por Prefeitos e outras autoridades municipais, inclusive com finalidade eleitoral, valendo-se da imprensa local e das mídias sociais para ampliar o alcance das manifestações de ódio. "
-          },
-          {
-            "citacao": {
-              "tipo": "parenteses",
-              "obras": [
-                {
-                  "referencia": "cndh2024",
-                  "localizador": {
-                    "tipo": "pagina",
-                    "valor": "81"
+        "paragrafos": [
+          [
+            {
+              "texto": "... foi ficando mais e mais evidente que a violência praticada em Santa Catarina refletia, em grande medida, o discurso de ódio contra essa população veiculado por Prefeitos e outras autoridades municipais, inclusive com finalidade eleitoral, valendo-se da imprensa local e das mídias sociais para ampliar o alcance das manifestações de ódio. "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "cndh2024",
+                    "localizador": {
+                      "tipo": "pagina",
+                      "valor": "81"
+                    }
                   }
-                }
-              ],
-              "direta": true
+                ],
+                "direta": true
+              }
             }
-          }
+          ]
         ]
       },
       {
@@ -2320,10 +2330,12 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "Os documentos de domínio público são produtos sociais tornados públicos. Eticamente estão abertos para análise por pertencerem ao espaço público, por terem sido tornados públicos de uma forma que permite a responsabilização. Podem refletir as transformações lentas em posições e posturas institucionais assumidas pelos aparelhos simbólicos que permeiam o dia a dia ou, no âmbito das redes sociais, pelos agrupamentos e coletivos que dão forma ao informal, refletindo o ir e vir de versões circulantes assumidas ou advogadas."
-          }
+        "paragrafos": [
+          [
+            {
+              "texto": "Os documentos de domínio público são produtos sociais tornados públicos. Eticamente estão abertos para análise por pertencerem ao espaço público, por terem sido tornados públicos de uma forma que permite a responsabilização. Podem refletir as transformações lentas em posições e posturas institucionais assumidas pelos aparelhos simbólicos que permeiam o dia a dia ou, no âmbito das redes sociais, pelos agrupamentos e coletivos que dão forma ao informal, refletindo o ir e vir de versões circulantes assumidas ou advogadas."
+            }
+          ]
         ]
       },
       {
@@ -2768,26 +2780,28 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "Se tu queres ficar na rua, aqui em Balneário, não. Tem saúde aí. Pensa um pouco. Se tu quiseres ir pra Casa de Passagem, [para te] dar acolhimento, ou senão tu pegas o rumo e volta pra tua casa, mas aqui na rua, não. "
-          },
-          {
-            "citacao": {
-              "tipo": "parenteses",
-              "obras": [
-                {
-                  "referencia": "jpavan2025a",
-                  "localizador": {
-                    "tipo": "outro",
-                    "rotulo": "",
-                    "valor": "0:01"
+        "paragrafos": [
+          [
+            {
+              "texto": "Se tu queres ficar na rua, aqui em Balneário, não. Tem saúde aí. Pensa um pouco. Se tu quiseres ir pra Casa de Passagem, [para te] dar acolhimento, ou senão tu pegas o rumo e volta pra tua casa, mas aqui na rua, não. "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "jpavan2025a",
+                    "localizador": {
+                      "tipo": "outro",
+                      "rotulo": "",
+                      "valor": "0:01"
+                    }
                   }
-                }
-              ],
-              "direta": true
+                ],
+                "direta": true
+              }
             }
-          }
+          ]
         ]
       },
       {
@@ -2874,25 +2888,27 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "A existência da Casa de Passagem do Migrante como único equipamento no município para atendimento à população em situação [de rua] revela o desejo de que essa população não permaneça no território do município, além da intenção inequívoca das autoridades municipais de a afastar do espaço central da cidade, frequentado por munícipes e turistas, em uma clara estratégia de higienização social. "
-          },
-          {
-            "citacao": {
-              "tipo": "parenteses",
-              "obras": [
-                {
-                  "referencia": "cndh2024",
-                  "localizador": {
-                    "tipo": "pagina",
-                    "valor": "41"
+        "paragrafos": [
+          [
+            {
+              "texto": "A existência da Casa de Passagem do Migrante como único equipamento no município para atendimento à população em situação [de rua] revela o desejo de que essa população não permaneça no território do município, além da intenção inequívoca das autoridades municipais de a afastar do espaço central da cidade, frequentado por munícipes e turistas, em uma clara estratégia de higienização social. "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "cndh2024",
+                    "localizador": {
+                      "tipo": "pagina",
+                      "valor": "41"
+                    }
                   }
-                }
-              ],
-              "direta": true
+                ],
+                "direta": true
+              }
             }
-          }
+          ]
         ]
       },
       {
@@ -2924,26 +2940,28 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "Lá em janeiro ... a gente pegava a pessoa na rua e ela queria algum tipo de encaminhamento, levávamos para o Centro POP ... Quando era possível, no mesmo momento, ela era encaminhada, mas o Centro POP é um centro de serviços que funciona durante o dia ... Não é um local de acolhimento mais permanente ... Hoje nós temos essa Casa de Passagem que vai facilitar esse trabalho ... "
-          },
-          {
-            "citacao": {
-              "tipo": "parenteses",
-              "obras": [
-                {
-                  "referencia": "jovempan2025",
-                  "localizador": {
-                    "tipo": "outro",
-                    "rotulo": "",
-                    "valor": "0:45"
+        "paragrafos": [
+          [
+            {
+              "texto": "Lá em janeiro ... a gente pegava a pessoa na rua e ela queria algum tipo de encaminhamento, levávamos para o Centro POP ... Quando era possível, no mesmo momento, ela era encaminhada, mas o Centro POP é um centro de serviços que funciona durante o dia ... Não é um local de acolhimento mais permanente ... Hoje nós temos essa Casa de Passagem que vai facilitar esse trabalho ... "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "jovempan2025",
+                    "localizador": {
+                      "tipo": "outro",
+                      "rotulo": "",
+                      "valor": "0:45"
+                    }
                   }
-                }
-              ],
-              "direta": true
+                ],
+                "direta": true
+              }
             }
-          }
+          ]
         ]
       },
       {
@@ -3210,26 +3228,28 @@
       },
       {
         "tipo": "citacaoLonga",
-        "trechos": [
-          {
-            "texto": "§ 3º Esta Lei se aplica a todos os cidadãos de Itajaí, especialmente aqueles que estejam em situação de rua e que se enquadrem como: I - pessoas com dependência química crônica, com prejuízos à capacidades mental, ainda que parcial, limitando as tomadas de decisões; II - pessoas em vulnerabilidade, que venha [sic] a causar riscos à sua integridade física ou a de terceiros, devido a transtornos mentais pré-existentes ou causados pelo uso de álcool e/ou drogas; "
-          },
-          {
-            "citacao": {
-              "tipo": "parenteses",
-              "obras": [
-                {
-                  "referencia": "lei7839",
-                  "localizador": {
-                    "tipo": "outro",
-                    "rotulo": "§",
-                    "valor": "3º"
+        "paragrafos": [
+          [
+            {
+              "texto": "§ 3º Esta Lei se aplica a todos os cidadãos de Itajaí, especialmente aqueles que estejam em situação de rua e que se enquadrem como: I - pessoas com dependência química crônica, com prejuízos à capacidades mental, ainda que parcial, limitando as tomadas de decisões; II - pessoas em vulnerabilidade, que venha [sic] a causar riscos à sua integridade física ou a de terceiros, devido a transtornos mentais pré-existentes ou causados pelo uso de álcool e/ou drogas; "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "lei7839",
+                    "localizador": {
+                      "tipo": "outro",
+                      "rotulo": "§",
+                      "valor": "3º"
+                    }
                   }
-                }
-              ],
-              "direta": true
+                ],
+                "direta": true
+              }
             }
-          }
+          ]
         ]
       },
       {

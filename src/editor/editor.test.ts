@@ -20,7 +20,7 @@ describe("barra /", () => {
     expect(buscarBlocos("titulo").map((t) => t.rotulo)).toEqual(["Título 1", "Título 2", "Título 3", "Título 4", "Título 5"]);
     expect(buscarBlocos("t3").map((t) => t.rotulo)).toEqual(["Título 3"]);
     expect(buscarBlocos("alinea").map((t) => t.rotulo)).toEqual(["Lista"]);
-    expect(buscarBlocos("").length).toBe(19);
+    expect(buscarBlocos("").length).toBe(20);
     expect(buscarBlocos("bibliografia").map((t) => t.rotulo)).toEqual(["Lista de referências"]);
     expect(buscarBlocos("referencias").map((t) => t.rotulo)).toEqual(["Lista de referências"]);
     expect(buscarBlocos("quebra").map((t) => t.rotulo)).toEqual(["Quebra de página"]);
@@ -60,7 +60,7 @@ describe("blocos da fase 3 no editor", () => {
     const nota = { nota: { trechos: [{ texto: "Texto da " }, { texto: "nota", marcas: ["italico" as const] }] } };
     const blocos = [
       { tipo: "paragrafo" as const, trechos: [{ texto: "antes" }, nota, { texto: " depois" }] },
-      { tipo: "citacaoLonga" as const, trechos: [{ texto: "trecho longo " }, { citacao }, nota] },
+      { tipo: "citacaoLonga" as const, paragrafos: [[{ texto: "trecho longo " }, { citacao }, nota]] },
       {
         tipo: "figura" as const,
         imagem: "abc",
