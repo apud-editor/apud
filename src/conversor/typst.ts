@@ -81,9 +81,11 @@ import {
   type TrechoDeTexto,
 } from "../documento/modelo";
 import { caminhosDasImagens, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
-import { ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, membrosDaBanca, textoDaPeca, type MembroNaFolha } from "./pecas";
+import { afiliacoesDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, membrosDaBanca, textoDaPeca, type MembroNaFolha, type PedacoDaPeca } from "./pecas";
 import {
   cabecalhoComTituloCurto,
+  paginaDeTituloPropria,
+  sobrenomeNoCabecalho,
   comecaEmPaginaNovaNaAbertura,
   elementosDaAbertura,
   idiomaParaTypst,
@@ -415,10 +417,11 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   // Etapa 3k-1a: a numeração em partes. Cada parte tem os algarismos e o lugar dela (as duas costumam ser
   // iguais, e então o código é um só). Em frente e verso, o número da página par (o verso) fica do outro lado;
   // a paridade é a da folha de papel (a mesma das margens interna e externa).
+  const sobrenome = sobrenomeNoCabecalho(modelo, doc.dados, doc.abertura.semIdentificacao);
   const numeroDaParte = (p: ParteDaNumeracao) => {
-    const frente = placeDoNumero(lugarDoNumero(p.lugar, margens.direita), tamanhoDoNumero, p.formato);
+    const frente = placeDoNumero(lugarDoNumero(p.lugar, margens.direita), tamanhoDoNumero, p.formato, sobrenome);
     if (!numeracao.lugarNoVerso) return frente;
-    return `if calc.odd(here().page()) { ${frente} } else { ${placeDoNumero(lugarDoNumero(numeracao.lugarNoVerso, margens.direita), tamanhoDoNumero, p.formato)} }`;
+    return `if calc.odd(here().page()) { ${frente} } else { ${placeDoNumero(lugarDoNumero(numeracao.lugarNoVerso, margens.direita), tamanhoDoNumero, p.formato, sobrenome)} }`;
   };
   const noTexto = `i.len() == 0 or here().page() >= i.first().location().page()`;
   const naParteDoTexto = numeroDaParte(numeracao.texto);
@@ -603,8 +606,10 @@ function lugarDoNumero(lugar: LugarDoNumero, margemDireita: string): string {
 }
 
 /** O número da página, no lugar e nos algarismos pedidos ("1", "i" ou "I"). */
-function placeDoNumero(lugar: string, tamanho: string, formato: string): string {
-  return `place(${lugar}, text(size: ${tamanho}, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("${formato}")))`;
+function placeDoNumero(lugar: string, tamanho: string, formato: string, antes = ""): string {
+  // Etapa 3k-1b (MLA): o sobrenome do autor antes do número, do mesmo lado ("Silva 3").
+  const numero = antes ? `[${escaparTexto(antes)} #counter(page).display("${formato}")]` : `counter(page).display("${formato}")`;
+  return `place(${lugar}, text(size: ${tamanho}, top-edge: "cap-height", bottom-edge: "baseline", ${numero}))`;
 }
 
 /**
@@ -954,11 +959,29 @@ const ALINHAMENTO_DO_TEXTO: Record<string, string> = { "à esquerda": "left", ju
  * dois-pontos. Peças sem dado não saem; o autor escondido na versão sem
  * identificação deixa o lugar vazio.
  */
-function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha | undefined, doc: Documento, m: Medidas, e: Escrita): string {
+function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha | undefined, doc: Documento, m: Medidas, e: Escrita, noAlto = false): string {
   const modelo = m.modelo;
   const r = new Leitor(modelo);
   const faixas = faixasDaFolha(modelo, folha, arrumadas, doc.dados);
   const tamanhoDoTexto = r.medida("texto", "tamanho");
+  // Etapa 3k-1b: as afiliações da folha, com os números sobrescritos (APA) ou as chamadas das notas (ABNT).
+  const afiliacoes = afiliacoesDaFolha(modelo, folha, faixas, doc.dados, doc.abertura.semIdentificacao);
+  const notasQueSairam = new Set<number>();
+  const pedacoParaTypst = (pd: PedacoDaPeca): string => {
+    if ("texto" in pd) return escaparTexto(pd.texto);
+    if (afiliacoes?.forma !== "nota de rodapé") return `#super[${pd.marcas.join(",")}]`;
+    // A nota de rodapé da afiliação, com a marca dela (*, †...); o segundo autor da mesma afiliação repete a chamada.
+    return pd.afiliacoes
+      .map((n) => {
+        const etiqueta = `${ETIQUETA_DA_AFILIACAO}-${folha}-${n + 1}`;
+        const a = afiliacoes.afiliacoes[n];
+        const marca = `numbering: (..n) => ${texto(a.marca)}`;
+        if (notasQueSairam.has(n)) return `#footnote(<${etiqueta}>, ${marca})`;
+        notasQueSairam.add(n);
+        return `#footnote(${marca})[${escaparTexto(a.texto)}]<${etiqueta}>`;
+      })
+      .join("");
+  };
   const preparar = (p: PecaDaFolha): PecaNaFolha | undefined => {
     const el = elementoDaPeca(p, folha);
     const l = new LeitorDoBloco(modelo, el, p.excecoes ?? {});
@@ -978,9 +1001,10 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
         : `rect(width: ${largura}, height: ${largura}, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Logo não encontrada no arquivo]))`;
       return { ...base, codigo, logo: true };
     }
-    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao, folha);
+    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao, folha, afiliacoes);
     if (t.escondida) return { ...base, codigo: "", logo: false };
-    if (!t.linhas.length) return undefined;
+    // A afiliação na nota de rodapé (ABNT) não ocupa lugar: ela sai no pé da página, pelas chamadas dos autores.
+    if (!t.linhas.length || t.emNota) return undefined;
     if (p.tipo === "dado" && p.campo === "notaDoAutor") {
       return { ...base, codigo: notaDoAutorParaTypst(t.linhas, l, el, r, base.tamanho !== tamanhoDoTexto ? base.tamanho : undefined), logo: false, bloco: true };
     }
@@ -990,7 +1014,7 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
       return { ...base, codigo: bancaParaTypst(membros, l, el, base, m), logo: false, bloco: true };
     }
     const d = l.destaque(el, "destaque");
-    const linhas = t.linhas.map(escaparTexto).join(" \\\n");
+    const linhas = (t.pedacos ? t.pedacos.map((ps) => ps.map(pedacoParaTypst).join("")) : t.linhas.map(escaparTexto)).join(" \\\n");
     const comMaiusculas = d.maiusculas ? `#upper[${linhas}]` : linhas;
     return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false, bruto: comMaiusculas, destaque: d };
   };
@@ -1062,6 +1086,10 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
     return itens.length === 1 ? itens[0] : `stack(${itens.join(", ")})`;
   };
 
+  // Etapa 3k-1b (MLA): a página de título no alto da primeira página. As peças das três faixas vão uma
+  // embaixo da outra, num grupo só (sem o "afastar" nem o espaço do Meio, que dividem a página inteira).
+  if (noAlto) return codigoDoGrupo(FAIXAS.flatMap((f) => faixas[f].map(preparar)).filter((p): p is PecaNaFolha => !!p));
+
   const [acimaDoMeio, abaixoDoMeio] = ESPACO_DO_MEIO[r.texto(ELEMENTO_DA_FOLHA[folha], "posição do meio")];
   const linhas: string[] = [];
   const celulas: string[] = [];
@@ -1084,7 +1112,22 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
       celulas.push(codigoDoGrupo(g));
     }
   }
+  // Etapa 3k-1b: com as notas das afiliações (ABNT), a folha vai no fluxo da página, com o espaço que sobra em v(1fr):
+  // a grade dentro de um bloco da altura da página não deixaria lugar para as notas no pé.
+  if (notasQueSairam.size) return linhas.map((altura, i) => (altura === "auto" ? `block(above: 0pt, below: 0pt, ${celulas[i]})` : `v(${altura})`)).join("\n  ");
   return `grid(columns: (100%,), rows: (${linhas.join(", ")}), ${celulas.join(", ")})`;
+}
+
+/** A etiqueta das notas de rodapé das afiliações (etapa 3k-1b): "apud-afiliacao-paginaDeTitulo-1". */
+const ETIQUETA_DA_AFILIACAO = "apud-afiliacao";
+
+/**
+ * Depois de uma folha com as notas das afiliações (ABNT), a contagem das notas
+ * volta a zero: as notas do texto continuam começando em 1 (NBR 6022: a
+ * chamada das afiliações é própria, diferente da das notas do texto).
+ */
+function comAContagemDasNotas(parte: string): string {
+  return parte.includes(`<${ETIQUETA_DA_AFILIACAO}-`) ? parte.replace(/#pagebreak\(\)\n$/, "#counter(footnote).update(0)\n#pagebreak()\n") : parte;
 }
 
 const ALINHAMENTO_DA_PECA: Record<string, string> = { "à esquerda": "left", centralizada: "center", "à direita": "right" };
@@ -1142,7 +1185,11 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
   const paragrafos = (ps: TrechoDeTexto[][]) =>
     ps.filter((p) => p.some((t) => t.texto.trim())).map((p) => trechosParaTypst(p, e)).join("\n\n");
   // Uma folha inteira, sem recuo de parágrafo; o pagebreak fecha a folha.
-  const folha = (corpo: string) => `#block(width: 100%, height: 100%, {\n  set par(first-line-indent: 0pt, justify: false)\n  ${corpo}\n})\n#pagebreak()\n`;
+  // A folha com as notas das afiliações (etapa 3k-1b) fica no fluxo da página, para as notas caberem no pé dela.
+  const folha = (corpo: string) =>
+    corpo.includes(`<${ETIQUETA_DA_AFILIACAO}-`)
+      ? `#{\n  set par(first-line-indent: 0pt, justify: false)\n  ${corpo}\n}\n#pagebreak()\n`
+      : `#block(width: 100%, height: 100%, {\n  set par(first-line-indent: 0pt, justify: false)\n  ${corpo}\n})\n#pagebreak()\n`;
 
   // Onde começa a parte de cada elemento, para tirar a página nova do fim dela quando o seguinte não a quer.
   const inicioDe: number[] = [];
@@ -1151,18 +1198,24 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
     switch (el.tipo) {
       case "capa":
       case "folhaDeRosto": {
-        partes.push(folha(folhaEmFaixasParaTypst(el.tipo, el.faixas, doc, m, e)));
+        partes.push(comAContagemDasNotas(folha(folhaEmFaixasParaTypst(el.tipo, el.faixas, doc, m, e))));
         // A capa não conta: a folha de rosto é a folha 1 (NBR 14724).
         if (el.tipo === "capa" && !contarACapa) partes.push(`#counter(page).update(1)`);
         break;
       }
       case "paginaDeTitulo":
         // Etapa 3h: em faixas, como a capa (a forma das peças vem de Abertura › Página de título › Peças).
-        partes.push(folha(folhaEmFaixasParaTypst("paginaDeTitulo", el.faixas, doc, m, e)));
+        if (paginaDeTituloPropria(m.modelo)) partes.push(comAContagemDasNotas(folha(folhaEmFaixasParaTypst("paginaDeTitulo", el.faixas, doc, m, e))));
+        else {
+          // Etapa 3k-1b (MLA): no alto da primeira página. O que vem depois fica na mesma página: o texto, ou o
+          // elemento seguinte que não pede página nova (a quebra do fim sai mais abaixo).
+          const corpo = folhaEmFaixasParaTypst("paginaDeTitulo", el.faixas, doc, m, e, true);
+          partes.push(comAContagemDasNotas(`#block(width: 100%, below: ${m.entre}, {\n  set par(first-line-indent: 0pt, justify: false)\n  ${corpo}\n})\n#pagebreak()\n`));
+        }
         break;
       case "folhaDeAprovacao":
         // Etapa 3j: em faixas, como a folha de rosto (as peças são as mesmas, mais a data da aprovação e a banca).
-        partes.push(folha(folhaEmFaixasParaTypst("folhaDeAprovacao", el.faixas, doc, m, e)));
+        partes.push(comAContagemDasNotas(folha(folhaEmFaixasParaTypst("folhaDeAprovacao", el.faixas, doc, m, e))));
         break;
       case "errata":
         partes.push(errataParaTypst(el.bloco, r, m));
@@ -1214,9 +1267,13 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
             : el.tipo === "listaDeSiglas" || el.tipo === "listaDeSimbolos"
               ? el.bloco.excecoes
               : undefined;
-    if (!paginaNovaPodeSair(elementos[i - 1].tipo, el.tipo) || comecaEmPaginaNovaNaAbertura(m.modelo, el.tipo, excecoes)) continue;
+    if (!paginaNovaPodeSair(elementos[i - 1].tipo, el.tipo, m.modelo) || comecaEmPaginaNovaNaAbertura(m.modelo, el.tipo, excecoes)) continue;
     const k = inicioDe[i] - 1;
     partes[k] = partes[k].replace(/\n?#pagebreak\(\)\n$/, "\n");
+  }
+  // A página de título no alto do texto (etapa 3k-1b), por último na Abertura: o texto começa logo abaixo dela.
+  if (elementos[elementos.length - 1]?.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(m.modelo)) {
+    partes[partes.length - 1] = partes[partes.length - 1].replace(/\n?#pagebreak\(\)\n$/, "\n");
   }
   // Etapa 3k-1a, frente e verso: cada elemento antes do texto começa no anverso (página ímpar), com uma página em
   // branco no verso quando precisa. A ficha catalográfica fica no verso da folha de rosto (NBR 14724).

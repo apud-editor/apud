@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import type { DadosDoTrabalho } from "../documento/modelo";
+import { moverAutor, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
 import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../conversor/abertura";
 import { comParteDaNota, comTituloCurto, PARTES_DA_NOTA, type SituacaoDaPaginaDeTitulo } from "./abertura";
 import MembrosDaBanca from "./MembrosDaBanca";
@@ -79,11 +79,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
               className="mini"
               aria-label={`Subir o autor ${i + 1}`}
               disabled={i === 0}
-              onClick={() => {
-                const novos = [...autores];
-                [novos[i - 1], novos[i]] = [novos[i], novos[i - 1]];
-                mudar({ autores: novos });
-              }}
+              onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i - 1))}
             >
               ↑
             </button>
@@ -92,11 +88,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
               className="mini"
               aria-label={`Descer o autor ${i + 1}`}
               disabled={i === autores.length - 1}
-              onClick={() => {
-                const novos = [...autores];
-                [novos[i + 1], novos[i]] = [novos[i], novos[i + 1]];
-                mudar({ autores: novos });
-              }}
+              onClick={() => aoMudar(moverAutor({ ...dados, autores }, i, i + 1))}
             >
               ↓
             </button>
@@ -105,7 +97,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
               className="mini"
               aria-label={`Tirar o autor ${i + 1}`}
               disabled={autores.length === 1 && !a}
-              onClick={() => mudar({ autores: autores.filter((_, j) => j !== i) })}
+              onClick={() => aoMudar(tirarAutor({ ...dados, autores }, i))}
             >
               Tirar
             </button>

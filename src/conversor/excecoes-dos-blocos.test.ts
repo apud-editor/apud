@@ -104,7 +104,9 @@ describe("“só esta nota”", () => {
     expect(typst).toContain("  set text(size: if propria == none { 10pt } else { propria.tamanho })");
     compila(typst, doc);
     const notas = compilador.query({ mainFileContent: typst }, { selector: "footnote" }) as Array<{ label?: string }>;
-    expect(notas.map((n) => n.label ?? "")).toEqual(["<apud-nota-1>"]);
+    // Antes da nota do texto, a da afiliação (3k-1b): o documento de prova tem a página de título, e na ABNT a
+    // afiliação vai numa nota; os dois autores têm a mesma, e o segundo repete a chamada (sem etiqueta).
+    expect(notas.map((n) => n.label ?? "")).toEqual(["<apud-afiliacao-paginaDeTitulo-1>", "", "<apud-nota-1>"]);
   });
 
   it("sem nota com exceção, a regra do rodapé é a de sempre", () => {

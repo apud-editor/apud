@@ -46,6 +46,20 @@
         "instituicao": "Universidade Federal de Santa Catarina",
         "funcao": "Membro externo"
       }
+    ],
+    "afiliacoes": [
+      {
+        "texto": "Curso de Psicologia, Universidade do Vale do Itajaí",
+        "autores": [
+          0
+        ]
+      },
+      {
+        "texto": "Centro de Atenção Psicossocial (CAPS II) de Itajaí",
+        "autores": [
+          0
+        ]
+      }
     ]
   },
   "abertura": {

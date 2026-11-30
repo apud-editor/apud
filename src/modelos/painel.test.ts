@@ -19,6 +19,28 @@ function linha(painel: Painel, propriedade: string, secao = 0): LinhaDoPainel {
   return achada;
 }
 
+describe("as linhas da 3k-1b", () => {
+  it("as marcas do MLA aparecem no painel: a página de título ocupa a página própria e o cabeçalho não leva o sobrenome", () => {
+    for (const m of [abnt, apa, emBranco]) {
+      expect(linha(painelDoElemento(m, m, "abertura.paginaDeTitulo"), "ocupa uma página própria")).toMatchObject({ valor: "sim", controle: "chave", aba: "opções" });
+      expect(linha(painelDoElemento(m, m, "pagina.cabecalho"), "sobrenome do autor")).toMatchObject({ valor: "não", opcoes: ["não", "antes do número"] });
+    }
+  });
+
+  it("a afiliação: a nota de rodapé na ABNT (ajustável, NBR 6022) e a lista com números na APA (fixa), para o trabalho todo (sem “só esta”)", () => {
+    const forma = (base: typeof abnt, modelo: typeof abnt, el: string) => linha(painelDoElemento(base, modelo, el), "forma");
+    expect(forma(abnt, abnt, "abertura.pecas.afiliacao")).toMatchObject({ valor: "nota de rodapé", situacao: { tipo: "ajustável", norma: "ABNT" } });
+    expect(forma(abnt, abnt, "abertura.paginaDeTitulo.pecas.afiliacao")).toMatchObject({ valor: "nota de rodapé" });
+    expect(forma(apa, apa, "abertura.paginaDeTitulo.pecas.afiliacao")).toMatchObject({ valor: "lista com números", situacao: { tipo: "fixa", norma: "APA" } });
+    expect(linha(painelDoElemento(apa, apa, "abertura.paginaDeTitulo.pecas.afiliacao"), "números").situacao.tipo).toBe("ajustável");
+    expect(linha(painelDoElemento(apa, apa, "abertura.paginaDeTitulo.pecas.afiliacao"), "forma").aceitaSoEste).toBe(false);
+    // Na ABNT (ajustável), a lista com números para o trabalho todo não sai da norma.
+    const lista = carregarNorma("abnt.txt", { "Abertura › Peças › Afiliação › forma": "lista com números" }).modelo;
+    expect(forma(abnt, lista, "abertura.pecas.afiliacao")).toMatchObject({ valor: "lista com números", origem: "este trabalho" });
+    expect(forma(abnt, lista, "abertura.pecas.afiliacao").foraDaNorma).toBeUndefined();
+  });
+});
+
 describe("as linhas de cada elemento", () => {
   it("toda linha é uma propriedade de aparência, montagem ou opções, com valor nos modelos que vêm no Apud", () => {
     for (const modelo of [emBranco, abnt, apa, universidade]) {

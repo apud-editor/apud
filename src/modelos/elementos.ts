@@ -138,6 +138,15 @@ export const FORMATOS_DA_DATA = ["por extenso", "numérico"] as const;
 /** De onde o número das figuras e tabelas parte: a contagem do trabalho todo ou a de cada capítulo (Figura 2.1). */
 export const NUMERACOES_DAS_ILUSTRACOES = ["sequência", "por capítulo"] as const;
 
+/** Como as afiliações saem na folha (etapa 3k-1b): a lista embaixo dos autores, com os números (APA), ou as notas de rodapé, com asterisco (ABNT, NBR 6022). */
+export const FORMAS_DAS_AFILIACOES = ["lista com números", "nota de rodapé"] as const;
+
+/** Quando a lista das afiliações leva os números: só quando os autores têm afiliações diferentes (APA 7) ou sempre. */
+export const QUANDO_NUMERAR_AS_AFILIACOES = ["quando as afiliações dos autores são diferentes", "sempre"] as const;
+
+/** Onde o sobrenome do autor aparece no cabeçalho (MLA: "Silva 3", etapa 3k-1b). */
+export const SOBRENOME_NO_CABECALHO = ["não", "antes do número"] as const;
+
 /** "espaço antes e depois: 1 linha" escreve as duas propriedades. */
 const espacoAntesEDepois: DefinicaoDeAtalho = {
   nome: "espaço antes e depois",
@@ -194,7 +203,14 @@ const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; pro
   { chave: "disciplina", nome: "Disciplina", descricao: "A disciplina do trabalho." },
   { chave: "cidade", nome: "Cidade", descricao: "A cidade da instituição." },
   { chave: "ano", nome: "Ano", descricao: "O ano de entrega." },
-  { chave: "afiliacao", nome: "Afiliação", descricao: "O curso (ou o departamento) e a instituição, numa linha." },
+  {
+    chave: "afiliacao",
+    nome: "Afiliação",
+    descricao:
+      "O curso (ou o departamento) e a instituição, numa linha; com várias afiliações, uma por linha, ligadas aos autores pelos números (APA) ou pelas notas de rodapé com asterisco (ABNT).",
+    // Etapa 3k-1b: a forma das afiliações. Os números (ou os asteriscos) vão também nos autores da mesma folha.
+    propriedades: [montagem("forma", opcao(...FORMAS_DAS_AFILIACOES)), montagem("números", opcao(...QUANDO_NUMERAR_AS_AFILIACOES))],
+  },
   { chave: "dataDeEntrega", nome: "Data de entrega", descricao: "A data de entrega, por extenso." },
   {
     chave: "notaDoAutor",
@@ -397,8 +413,13 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     nome: "Cabeçalho",
     pai: "pagina",
     descricao:
-      "O título curto no alto de cada página, do lado oposto ao número (APA profissional). A letra e o tamanho vêm do Texto; a altura, do Número da página.",
-    propriedades: [opcoes("título curto", opcao(...TITULO_CURTO_NO_CABECALHO)), aparencia("posição", opcao("à esquerda", "centralizado"))],
+      "O título curto no alto de cada página, do lado oposto ao número (APA profissional), e o sobrenome do autor junto do número (MLA). A letra e o tamanho vêm do Texto; a altura, do Número da página.",
+    propriedades: [
+      opcoes("título curto", opcao(...TITULO_CURTO_NO_CABECALHO)),
+      aparencia("posição", opcao("à esquerda", "centralizado")),
+      // Etapa 3k-1b, preparado para o MLA: o sobrenome do autor junto do número ("Silva 3"), do mesmo lado.
+      opcoes("sobrenome do autor", opcao(...SOBRENOME_NO_CABECALHO)),
+    ],
   },
   {
     id: "paragrafo",
@@ -666,6 +687,9 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("campos no modo estudante", lista(CAMPOS_DA_PAGINA_DE_TITULO)),
       montagem("campos no modo profissional", lista(CAMPOS_DA_PAGINA_DE_TITULO)),
       aparencia("posição do meio", opcao(...POSICOES_DO_MEIO)),
+      // Etapa 3k-1b, preparado para o MLA: com "não", as peças vão no alto da primeira página, uma embaixo da outra,
+      // e o texto começa logo abaixo (MLA; o bloco de abertura de faculdades como a UNIVALI).
+      opcoes("ocupa uma página própria", simNao()),
       ...daNorma("modo", "página de título (estudante), alinhamento", "página de título (estudante), data", "cabeçalho com título curto"),
     ],
   },

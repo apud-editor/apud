@@ -587,6 +587,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             aoMudar={mudarTituloRepetido}
             lerBlocos={lerBlocos}
             mudancas={mudancas}
+            abertura={abertura.current}
           />
           </>
         }

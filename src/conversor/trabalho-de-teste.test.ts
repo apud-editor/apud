@@ -71,6 +71,22 @@ describe("trabalho de teste do Apud", () => {
     // Etapa 3j: a data da aprovação e a banca, com a orientadora (o nome vem do campo Orientador).
     expect(trabalho.documento.dados.dataDeAprovacao).toEqual({ ano: 2026, mes: 12, dia: 10 });
     expect(trabalho.documento.dados.banca?.map((m) => (m.orientador ? "orientador" : m.nome))).toEqual(["orientador", "Carla Mendes", "Rafael Prado"]);
+    // Etapa 3k-1b: a autora tem duas afiliações (o curso e o CAPS do estágio).
+    expect(trabalho.documento.dados.afiliacoes?.map((a) => [a.texto, a.autores])).toEqual([
+      ["Curso de Psicologia, Universidade do Vale do Itajaí", [0]],
+      ["Centro de Atenção Psicossocial (CAPS II) de Itajaí", [0]],
+    ]);
+  });
+
+  it("na ABNT, as afiliações não mudam a capa nem a folha de rosto; trocado para APA, a página de título mostra as duas, sem números", () => {
+    const abnt = carregarNorma("abnt.txt");
+    const semAfiliacoes = { ...trabalho.documento, dados: { ...trabalho.documento.dados, afiliacoes: undefined } };
+    expect(documentoParaTypst(trabalho.documento, abnt.modelo, { csl: abnt.csl })).toBe(documentoParaTypst(semAfiliacoes, abnt.modelo, { csl: abnt.csl }));
+    const apa = carregarNorma("apa.txt");
+    const comPaginaDeTitulo = { ...trabalho.documento, abertura: { ...trabalho.documento.abertura, blocos: [{ tipo: "paginaDeTitulo" as const }] } };
+    const typst = documentoParaTypst(comPaginaDeTitulo, apa.modelo, { csl: apa.csl });
+    expect(typst).toContain("Ana Beatriz Souza \\\nCurso de Psicologia\\, Universidade do Vale do Itajaí \\\nCentro de Atenção Psicossocial \\(CAPS II\\) de Itajaí");
+    expect(typst).not.toContain("Souza#super[");
   });
 
   it("abre no Apud do jeito que foi gravado", () => {

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Bloco, DadosDoTrabalho } from "../documento/modelo";
+import type { Abertura, Bloco, DadosDoTrabalho } from "../documento/modelo";
 import { tituloRepetido } from "../conversor/abertura";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { HistoricoDoTituloRepetido, naoRepetirAqui, repetirAqui, type TituloRepetidoDoDocumento } from "./titulo-repetido";
@@ -14,6 +14,8 @@ interface Props {
   lerBlocos?: () => Bloco[];
   /** Avisa quando o texto muda (a linha se refaz depois de uma pausa). */
   mudancas?: EventTarget;
+  /** A abertura: a página de título no alto do texto (etapa 3k-1b) já mostra o título, e ele não se repete. */
+  abertura?: Abertura;
 }
 
 /**
@@ -26,7 +28,7 @@ interface Props {
  *    o botão "Repetir aqui" para voltar; o Ctrl+Z (Ctrl+Y refaz) também volta.
  *  - O texto já começa pelo título: a linha só avisa, em cinza.
  */
-export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, lerBlocos, mudancas }: Props) {
+export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, lerBlocos, mudancas, abertura }: Props) {
   const [blocos, setBlocos] = useState<Bloco[]>(() => lerBlocos?.() ?? []);
   useEffect(() => {
     if (!lerBlocos || !mudancas) return;
@@ -52,7 +54,7 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
     raiz.current?.querySelector<HTMLElement>("button")?.focus();
   });
 
-  const linha = tituloRepetido(modelo, { dados, blocos, tituloRepetido: valor });
+  const linha = tituloRepetido(modelo, { dados, blocos, tituloRepetido: valor, abertura });
   if (!linha) return null;
 
   const mudar = (novo: TituloRepetidoDoDocumento) => {
@@ -116,11 +118,19 @@ export default function LinhaDoTituloRepetido({ modelo, dados, valor, aoMudar, l
     );
   }
 
+  // Etapa 3k-1b: a página de título no alto do texto (MLA) já tem o título.
+  const noAlto = linha.motivo === "a página de título fica no alto do texto";
   return (
     <div ref={raiz} className="ab-titulo-repetido-lugar">
-      <div className="ab-titulo-repetido fixa" role="note" title="O primeiro título do texto já é o título do trabalho: o PDF não o repete.">
+      <div
+        className="ab-titulo-repetido fixa"
+        role="note"
+        title={noAlto ? "A página de título fica no alto do texto, com o título: o PDF não o repete." : "O primeiro título do texto já é o título do trabalho: o PDF não o repete."}
+      >
         <span className="ab-titulo-repetido-rotulo">Título repetido</span>
-        <span className="ab-titulo-repetido-texto">O texto já começa pelo título: o Apud não o repete.</span>
+        <span className="ab-titulo-repetido-texto">
+          {noAlto ? "A página de título está no alto do texto: o Apud não repete o título." : "O texto já começa pelo título: o Apud não o repete."}
+        </span>
       </div>
     </div>
   );

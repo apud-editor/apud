@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 15; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 16; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -140,6 +140,18 @@
 //   dele é completada ao abrir com as propriedades novas, do modelo da mesma
 //   norma que vem no Apud (completarCopia), e nenhuma chave antiga mudou.
 //
+// Versão 16 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA.
+//   "dados": { ..., "afiliacoes": [ { "texto": "Departamento de Psicologia, Universidade A", "autores": [0, 1] },
+//                                   { "texto": "Universidade B", "autores": [1] } ] }
+//   Cada afiliação leva os autores dela, pela posição na lista "autores". A
+//   cópia do modelo ganha a forma das afiliações (a lista embaixo dos autores,
+//   com os números, ou a nota de rodapé com asterisco), o sobrenome do autor no
+//   cabeçalho (MLA) e a página de título que não ocupa uma página própria. A
+//   versão subiu para que um Apud que só conhece a 15 recuse o arquivo em vez
+//   de apagar as afiliações ao salvar. Um arquivo da versão 15 (ou anterior)
+//   abre como está, sem afiliações (a afiliação é o curso e a instituição, como
+//   antes); a cópia do modelo dele é completada ao abrir (completarCopia).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -169,6 +181,7 @@ import {
   type FaixasDaFolha,
   type PecaDaFolha,
   type Abertura,
+  type Afiliacao,
   type Autor,
   type Bloco,
   type Citacao,
@@ -206,7 +219,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 15;
+export const VERSAO_DO_ARQUIVO = 16;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -275,9 +288,10 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const convertida = dados.modelo === undefined ? undefined : anteriorA3h ? copiaDaVersao12(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo) : dados.modelo;
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
-  // Até a versão 14, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13) e da 3k (até a 14): é completada ao abrir.
-  const anteriorA3k = dados.versao < 15;
-  const modelo = anteriorA3k ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
+  // Até a versão 15, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
+  // da 3k-1a (até a 14) e da 3k-1b (até a 15): é completada ao abrir.
+  const incompleta = dados.versao < 16;
+  const modelo = incompleta ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const converter = (regras: Record<string, string>) => (anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras);
@@ -609,7 +623,20 @@ function conferirDados(v: unknown): DadosDoTrabalho | null {
   // Versão 14 (etapa 3j): a data da aprovação e a banca.
   if (!opcional(v.dataDeAprovacao, conferirData)) return null;
   if (v.banca !== undefined && !(Array.isArray(v.banca) && v.banca.every(conferirMembroDaBanca))) return null;
+  // Versão 16 (etapa 3k-1b): as afiliações, cada uma com os autores dela.
+  const quantos = v.autores.length;
+  if (v.afiliacoes !== undefined && !(Array.isArray(v.afiliacoes) && v.afiliacoes.every((a) => conferirAfiliacao(a, quantos)))) return null;
   return structuredClone(v) as unknown as DadosDoTrabalho;
+}
+
+/**
+ * Uma afiliação (versão 16): o texto e os autores, pela posição na lista dos
+ * autores (sem repetir e em ordem). Um autor que não existe estraga os dados:
+ * o Apud não adivinha de quem era a afiliação.
+ */
+function conferirAfiliacao(v: unknown, quantosAutores: number): v is Afiliacao {
+  if (!objeto(v) || !texto(v.texto) || !Array.isArray(v.autores)) return false;
+  return v.autores.every((i, k, todos) => Number.isInteger(i) && i >= 0 && i < quantosAutores && (k === 0 || i > todos[k - 1]));
 }
 
 const CAMPOS_DO_MEMBRO = ["nome", "titulacao", "instituicao", "funcao"] as const;

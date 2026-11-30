@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypst, type OpcoesDoConversor } from "../src/conversor/typst";
-import { ordenarAbertura, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
+import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";
 
@@ -646,7 +646,79 @@ export const CASOS: CasoDeCodigo[] = [
         { titulo: "Trabalho de teste do Apud" },
       ),
   },
+  // Etapa 3k-1b: os autores com várias afiliações e as marcas do MLA. Os casos de cima não mudam: nenhum tem a
+  // lista de afiliações, e o modelo de todos ocupa a página de título inteira, sem o sobrenome no cabeçalho.
+  {
+    nome: "afiliacoes-apa-profissional",
+    descricao:
+      "documento de prova como artigo APA no modo profissional (3k-1b) com três autores e duas afiliações: os números sobrescritos depois dos nomes (Ana Beatriz Souza¹, Carlos Eduardo Lima¹˒² e Joana Prado²) e cada afiliação numa linha, com o número na frente",
+    codigo: () => {
+      const doc = provaComo((d) => ({ ...d, dados: { ...d.dados, ...AFILIACOES_DE_TESTE, tipo: "artigo", tituloCurto: "Acolhimento em saúde mental" } }));
+      return codigo(doc, "apa.txt", {}, { titulo: "Documento de prova" });
+    },
+  },
+  {
+    nome: "afiliacoes-em-nota-abnt",
+    descricao:
+      "o documento de prova como artigo em ABNT com a página de título no alto do texto (3k-1b, o bloco de abertura de um artigo): o título, os autores com a chamada da afiliação (*, †) e as afiliações nas notas de rodapé (NBR 6022); o segundo autor da mesma afiliação repete a chamada; as notas do texto continuam começando em 1",
+    codigo: () => {
+      const doc = provaComo((d) => ({
+        ...d,
+        dados: { ...d.dados, ...AFILIACOES_DE_TESTE, tipo: "artigo" },
+        abertura: {
+          ...d.abertura,
+          blocos: [{ tipo: "paginaDeTitulo", faixas: { topo: [{ tipo: "dado", campo: "titulo" }, { tipo: "dado", campo: "subtitulo" }, { tipo: "dado", campo: "autores" }, { tipo: "dado", campo: "afiliacao" }], meio: [], pe: [] } }],
+        },
+      }));
+      return codigo(doc, "abnt.txt", { "Abertura › Página de título › ocupa uma página própria": "não" }, { titulo: "Documento de prova" }, true);
+    },
+  },
+  {
+    nome: "marcas-do-mla-apa",
+    descricao:
+      "o documento de prova em APA com as duas marcas do MLA ligadas (3k-1b): o sobrenome do autor antes do número no cabeçalho (Souza 1) e a identificação no alto da primeira página (nome, professor, disciplina e data, à esquerda, e o título centralizado logo abaixo), com o texto começando na mesma página (o título não se repete), no papel Carta",
+    codigo: () => {
+      const peca = (campo: CampoDaPeca, excecoes: Record<string, string>): PecaDaFolha => ({ tipo: "dado", campo, excecoes });
+      const topo: PecaDaFolha[] = [
+        peca("autores", { posição: "à esquerda", "espaço antes": "0 linha" }),
+        peca("orientador", { posição: "à esquerda" }),
+        peca("disciplina", { posição: "à esquerda" }),
+        peca("dataDeEntrega", { posição: "à esquerda" }),
+        peca("titulo", { "espaço antes": "0 linha", destaque: "normal" }),
+        peca("subtitulo", { destaque: "normal" }),
+      ];
+      const doc = provaComo((d) => ({
+        ...d,
+        dados: { ...d.dados, autores: ["Ana Beatriz Souza"] },
+        abertura: { ...d.abertura, blocos: [{ tipo: "paginaDeTitulo", faixas: { topo, meio: [], pe: [] } }] },
+      }));
+      return codigo(
+        doc,
+        "apa.txt",
+        {
+          "Página › papel": "Carta",
+          "Página › Cabeçalho › sobrenome do autor": "antes do número",
+          "Abertura › Página de título › ocupa uma página própria": "não",
+        },
+        { titulo: "Documento de prova" },
+        true,
+      );
+    },
+  },
 ];
+
+/**
+ * As afiliações de teste (etapa 3k-1b): três autores, a do meio com as duas
+ * afiliações, e as afiliações escritas na ordem contrária à dos autores (o 1
+ * tem de ir para a do primeiro autor).
+ */
+export const AFILIACOES_DE_TESTE: Pick<DadosDoTrabalho, "autores" | "afiliacoes"> = {
+  autores: ["Ana Beatriz Souza", "Carlos Eduardo Lima", "Joana Prado"],
+  afiliacoes: [
+    { texto: "Departamento de Psicologia, Universidade Federal de Santa Catarina", autores: [1, 2] },
+    { texto: "Curso de Psicologia, Universidade do Vale do Itajaí", autores: [0, 1] },
+  ],
+};
 
 /** O documento de prova como TCC, com blocos a mais na Abertura (etapa 3j), na ordem da norma. */
 function provaComAbertura(...blocos: BlocoDaAbertura[]): Documento {
@@ -703,13 +775,15 @@ export const LISTAS_DE_TESTE: BlocoDaAbertura[] = [
 
 /**
  * O trabalho de teste sem o que entrou na Abertura na 3j (errata, folha de
- * aprovação, listas de siglas e de símbolos): os casos da 3g continuam com o
- * mesmo código; os blocos novos têm os casos deles.
+ * aprovação, listas de siglas e de símbolos) e sem as afiliações da 3k-1b: os
+ * casos da 3g continuam com o mesmo código; os blocos novos têm os casos deles.
  */
 function documentoDeTesteDa3g(): Documento {
   const doc = documentoDeTeste();
   const da3j = new Set(["errata", "folhaDeAprovacao", "listaDeSiglas", "listaDeSimbolos"]);
-  return { ...doc, abertura: { ...doc.abertura, blocos: doc.abertura.blocos.filter((b) => !da3j.has(b.tipo)) } };
+  // As afiliações (3k-1b) saem também: na APA, a página de título mostraria as duas.
+  const { afiliacoes: _afiliacoes, ...dados } = doc.dados;
+  return { ...doc, dados, abertura: { ...doc.abertura, blocos: doc.abertura.blocos.filter((b) => !da3j.has(b.tipo)) } };
 }
 
 /** O gabarito gravado de um caso, ou undefined se ainda não foi gravado. */

@@ -32,6 +32,15 @@ import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
 import { afiliacaoDoTrabalho, anoDoTrabalho, dataDoModelo, juntarNomes, modoProfissional, naturezaDoTrabalho } from "./abertura";
+import {
+  afiliacoesDoTrabalho,
+  FORMAS_DAS_AFILIACOES,
+  marcasEmSobrescrito,
+  QUANDO_NUMERAR_AS_AFILIACOES,
+  type AfiliacoesDoTrabalho,
+  type FormaDasAfiliacoes,
+  type QuandoNumerarAsAfiliacoes,
+} from "./afiliacoes";
 
 /** O elemento da folha na árvore. */
 export const ELEMENTO_DA_FOLHA: Record<FolhaEmFaixas, string> = {
@@ -137,12 +146,85 @@ export function valorDaPeca(modelo: ModeloResolvido, p: PecaDaFolha, propriedade
 }
 
 export interface TextoDaPeca {
-  /** As linhas do texto, como a pessoa escreveu (sem escapar). Vazio: a peça não tem o que mostrar. */
+  /**
+   * As linhas do texto, como a pessoa escreveu (sem escapar). Vazio: a peça não
+   * tem o que mostrar. Com as marcas das afiliações (etapa 3k-1b), as marcas
+   * saem aqui em letras sobrescritas ("Ana Souza¹"), para a tela; o PDF e o
+   * Word usam os `pedacos`.
+   */
   linhas: string[];
   /** A peça não sai por ser a versão sem identificação: deixa o lugar vazio na folha. */
   escondida: boolean;
   /** O texto é o "escrito diferente só aqui" (ou um texto a mais), e não o dado do trabalho. */
   soAqui: boolean;
+  /**
+   * As linhas em pedaços, quando há marcas das afiliações (etapa 3k-1b): o
+   * texto e, no lugar de cada marca, as marcas (no PDF e no Word, sobrescritas,
+   * ou a chamada da nota de rodapé).
+   */
+  pedacos?: PedacoDaPeca[][];
+  /**
+   * A afiliação na nota de rodapé (ABNT, NBR 6022): ela não ocupa lugar na
+   * folha; cada afiliação é a nota da chamada que os autores levam. As linhas
+   * ("* Universidade A") são só para a tela.
+   */
+  emNota?: true;
+}
+
+/** Um pedaço de uma linha da peça: um texto, ou as marcas de um autor ou de uma afiliação (etapa 3k-1b). */
+export type PedacoDaPeca = { texto: string } | { marcas: string[]; afiliacoes: number[] };
+
+/** As afiliações como saem numa folha: a conta de afiliacoes.ts, com a forma que a peça da afiliação pede. */
+export type AfiliacoesNaFolha = AfiliacoesDoTrabalho;
+
+const opcaoDe = <T extends string>(opcoes: readonly T[], valor: string | undefined, padrao: T): T => (opcoes as readonly string[]).includes(valor ?? "") ? (valor as T) : padrao;
+
+/**
+ * As afiliações da folha (etapa 3k-1b): a forma vem da peça da afiliação, no modelo (a
+ * lista com números da APA ou a nota de rodapé da ABNT; o valor vale para o
+ * trabalho todo). Undefined quando a folha não tem a peça da afiliação com o dado do
+ * trabalho (sem ela, os autores não levam marca nenhuma). Sem os autores na
+ * folha (ou escondidos na versão sem identificação), as afiliações saem na
+ * lista, sem marcas, porque as marcas não teriam a quem ligar.
+ */
+export function afiliacoesDaFolha(
+  modelo: ModeloResolvido,
+  folha: FolhaEmFaixas,
+  faixas: FaixasDaFolha,
+  dados: DadosDoTrabalho,
+  semIdentificacao: boolean,
+): AfiliacoesNaFolha | undefined {
+  const pecas = FAIXAS.flatMap((f) => faixas[f]);
+  const peca = pecas.find((p) => p.tipo === "dado" && p.campo === "afiliacao" && p.texto === undefined);
+  if (!peca) return undefined;
+  const autoresNaFolha = !semIdentificacao && pecas.some((p) => p.tipo === "dado" && p.campo === "autores" && p.texto === undefined);
+  const forma = opcaoDe<FormaDasAfiliacoes>(FORMAS_DAS_AFILIACOES, valorDaPeca(modelo, peca, "forma", folha)?.texto, "lista com números");
+  const numeros = opcaoDe<QuandoNumerarAsAfiliacoes>(QUANDO_NUMERAR_AS_AFILIACOES, valorDaPeca(modelo, peca, "números", folha)?.texto, QUANDO_NUMERAR_AS_AFILIACOES[0]);
+  if (autoresNaFolha) return afiliacoesDoTrabalho(dados, forma, numeros);
+  const semAutores = afiliacoesDoTrabalho(dados, "lista com números", numeros);
+  return { ...semAutores, comMarcas: false, afiliacoes: semAutores.afiliacoes.map((a) => ({ ...a, marca: "" })) };
+}
+
+/**
+ * Os autores com as marcas das afiliações: na página de título numa linha
+ * ("Ana Souza¹, Bruno Lima¹˒² e Carla Dias²"), nas outras folhas um por
+ * linha. Só os autores com nome.
+ */
+function autoresComMarcas(d: DadosDoTrabalho, a: AfiliacoesNaFolha, numaLinha: boolean): { linhas: string[]; pedacos: PedacoDaPeca[][] } {
+  const autores = d.autores.flatMap((nome, i) => (nome.trim() ? [{ nome: nome.trim(), dela: a.dosAutores[i] ?? [] }] : []));
+  const comMarca = (x: (typeof autores)[number]): PedacoDaPeca[] =>
+    x.dela.length ? [{ texto: x.nome }, { marcas: x.dela.map((n) => a.afiliacoes[n].marca), afiliacoes: x.dela }] : [{ texto: x.nome }];
+  const plano = (ps: PedacoDaPeca[]) => ps.map((p) => ("texto" in p ? p.texto : marcasEmSobrescrito(p.marcas, a.forma))).join("");
+  if (!numaLinha) {
+    const pedacos = autores.map(comMarca);
+    return { linhas: pedacos.map(plano), pedacos };
+  }
+  const linha: PedacoDaPeca[] = [];
+  autores.forEach((x, i) => {
+    if (i > 0) linha.push({ texto: i === autores.length - 1 ? " e " : ", " });
+    linha.push(...comMarca(x));
+  });
+  return linha.length ? { linhas: [plano(linha)], pedacos: [linha] } : { linhas: [], pedacos: [] };
 }
 
 /** As linhas de um texto de várias linhas, sem as linhas em branco das pontas. */
@@ -165,11 +247,29 @@ export function textoDaPeca(
   modelo: ModeloResolvido,
   semIdentificacao: boolean,
   folha: FolhaEmFaixas = "capa",
+  afiliacoes?: AfiliacoesNaFolha,
 ): TextoDaPeca {
   if (p.tipo === "logo") return { linhas: [], escondida: false, soAqui: false };
   if (p.tipo === "texto") return { linhas: linhasDe(p.texto), escondida: false, soAqui: true };
   if (semIdentificacao && QUEM_ESCREVEU.has(p.campo)) return { linhas: [], escondida: true, soAqui: p.texto !== undefined };
   if (p.texto !== undefined) return { linhas: linhasDe(p.texto), escondida: false, soAqui: true };
+  // Etapa 3k-1b: os autores com as marcas das afiliações da folha, e as afiliações com a marca na frente (ou na nota).
+  if (afiliacoes && p.campo === "autores" && afiliacoes.comMarcas) {
+    return { ...autoresComMarcas(dados, afiliacoes, folha === "paginaDeTitulo"), escondida: false, soAqui: false };
+  }
+  if (afiliacoes && p.campo === "afiliacao") {
+    const lista = afiliacoes.afiliacoes;
+    if (afiliacoes.comMarcas && afiliacoes.forma === "nota de rodapé") {
+      return { linhas: lista.map((a) => `${a.marca} ${a.texto}`), escondida: false, soAqui: false, emNota: true };
+    }
+    if (!afiliacoes.comMarcas) return { linhas: lista.map((a) => a.texto), escondida: false, soAqui: false };
+    return {
+      linhas: lista.map((a) => `${marcasEmSobrescrito([a.marca], afiliacoes.forma)} ${a.texto}`),
+      pedacos: lista.map((a, n) => [{ marcas: [a.marca], afiliacoes: [n] }, { texto: ` ${a.texto}` }]),
+      escondida: false,
+      soAqui: false,
+    };
+  }
   return { linhas: linhasDoDado(p.campo, dados, modelo, folha), escondida: false, soAqui: false };
 }
 
@@ -189,6 +289,8 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
       return naPaginaDeTitulo ? (nomes.length ? [juntarNomes(nomes)] : []) : nomes;
     }
     case "afiliacao": {
+      // Etapa 3k-1b: com a lista de afiliações, uma por linha (as marcas dependem da folha: textoDaPeca).
+      if (d.afiliacoes?.length) return d.afiliacoes.map((x) => x.texto.trim().replace(/\s+/g, " ")).filter(Boolean);
       const a = afiliacaoDoTrabalho(d);
       return a ? [a] : [];
     }

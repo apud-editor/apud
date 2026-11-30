@@ -30,11 +30,11 @@
 # ==============================================================================
 
 modelo: ABNT
-herda de: Em branco, revisão 7
+herda de: Em branco, revisão 8
 versão: 2025
-revisão: 16
+revisão: 17
 data da revisão: 30/11/2026
-nota da revisão: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
+nota da revisão: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
 
 == Texto ==
 tamanho: 12 pt                          | NBR 14724:2024 (UFV 2026)
@@ -242,6 +242,14 @@ rótulo do professor: Professor(a):      | NBR 14724:2024, que não fixa o rótu
 # Revisão 8: a norma não fixa o destaque do título na capa nem na folha de rosto.
 destaque: negrito                       | NBR 14724:2024, que não fixa o destaque | ajustável
 
+== Abertura › Peças › Afiliação ==
+# Etapa 3k-1b: a NBR 6022 (artigo) recomenda os dados de vínculo do autor numa
+# nota, com um sistema de chamada próprio, diferente do das notas do texto. O
+# Apud põe a chamada depois do nome do autor (*, †, ‡, §, como no Word) e a
+# afiliação na nota, no pé da página. A NBR 14724 (trabalhos acadêmicos) não
+# pede a afiliação na capa nem na folha de rosto.
+forma: nota de rodapé                   | NBR 6022:2018 (dados de vínculo em nota, com chamada própria) | ajustável
+
 == Abertura › Peças › Natureza ==
 # O espaço simples vale para natureza do trabalho (regra “espaço simples,
 # onde”).
@@ -266,6 +274,11 @@ rótulo: Banca examinadora               | NBR 14724:2024, que não fixa o rótu
 destaque do rótulo: negrito             | NBR 14724:2024, que não fixa o destaque | ajustável
 separador da função: travessão          | NBR 14724:2024, que não fixa a forma | ajustável
 função do orientador: Orientador(a)     | NBR 14724:2024, que não fixa a forma (UFV 2026) | ajustável
+
+== Abertura › Página de título › Peças › Afiliação ==
+# A ABNT não pede página de título; quem a põe (o bloco de abertura de um
+# artigo, no alto do texto) tem a afiliação na nota, como nas outras folhas.
+forma: nota de rodapé                   | NBR 6022:2018 (dados de vínculo em nota, com chamada própria) | ajustável
 
 == Abertura › Dedicatória ==
 dedicatória: opcional                   | NBR 14724:2024 (UFV 2026)
