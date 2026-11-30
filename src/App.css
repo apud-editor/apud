@@ -232,6 +232,30 @@ textarea {
   overflow: auto;
 }
 
+/* O título da Estrutura com o botão de esconder; escondida, sobra a tira com o botão de mostrar (etapa 3h-2). */
+.estrutura-cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 0 8px;
+}
+.estrutura-cabeca .rotulo-secao {
+  margin: 0 8px;
+}
+.estrutura-cabeca .fb {
+  width: 30px;
+  height: 30px;
+}
+.estrutura-tira {
+  flex: none;
+  width: 40px;
+  padding: 16px 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  border-right: 1px solid var(--borda);
+}
+
 .rotulo-secao {
   margin: 0 8px 8px;
   font-size: 11.5px;
