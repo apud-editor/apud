@@ -92,6 +92,19 @@ function temLinhaTodaCoberta(grade: NoPM): boolean {
  * espaço: a célula do Apud é um parágrafo só (o modelo guarda um texto por célula),
  * então não dá para empilhar parágrafos como no Word.
  */
+/** A largura de cada coluna da grade no editor (o "colwidth" das células, etapa 3l-1), ou null onde não há. */
+export function largurasDaGrade(grade: NoPM): (number | null)[] {
+  const mapa = TableMap.get(grade);
+  return Array.from({ length: mapa.width }, (_, c) => {
+    for (let l = 0; l < mapa.height; l++) {
+      const pos = mapa.map[l * mapa.width + c];
+      const w = (grade.nodeAt(pos)?.attrs.colwidth as (number | null)[] | null)?.[c - mapa.colCount(pos)];
+      if (typeof w === "number" && w > 0) return w;
+    }
+    return null;
+  });
+}
+
 function prepararJuncao(state: EditorState): { tr: Transaction } | { motivo: string } {
   const sel = state.selection;
   if (!(sel instanceof CellSelection) || sel.$anchorCell.pos === sel.$headCell.pos) return { motivo: MOTIVO_SEM_SELECAO };
@@ -143,10 +156,13 @@ function prepararJuncao(state: EditorState): { tr: Transaction } | { motivo: str
   if (antigo && texto.size !== antigo.content.size) {
     tr.replaceWith(posDaJuntada + 2, posDaJuntada + 2 + antigo.content.size, texto);
   }
+  // A juntada guarda a largura de cada coluna que cobre (3l-1), para nenhuma se perder.
+  const larguras = largurasDaGrade(rect.table);
   tr.setNodeMarkup(posDaJuntada, undefined, {
     ...primeira.no.attrs,
     colspan: rect.right - rect.left,
     rowspan: rect.bottom - rect.top,
+    ...(larguras.some((l) => l) ? { colwidth: larguras.slice(rect.left, rect.right) } : {}),
   });
 
   // Uma junção que cobre uma linha inteira deixaria a linha sem célula nenhuma.

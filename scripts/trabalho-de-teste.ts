@@ -32,6 +32,11 @@
 // o CAPS do estágio). Na ABNT, a capa e a folha de rosto não têm a peça da
 // afiliação, e nada muda; ao trocar para APA, a página de título mostra as
 // duas, uma por linha, sem números (uma autora só).
+//
+// Desde a 3l-1 (.apud na versão 17), um Quadro feito como tabela (texto em
+// duas colunas de 30% e 70% da largura do texto, com todos os fios), contado
+// como Quadro junto com o quadro feito como imagem, e a tabela longa com a
+// largura de cada coluna (a tabela fica com 85% da largura do texto).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -145,6 +150,8 @@ function tabelaLonga(): Bloco {
     juncoes: juncoes.filter((j) => j.linhas * j.colunas > 1),
     alinhamentos,
     fios,
+    // Desde a 3l-1: a largura de cada coluna, em % da largura do texto (a tabela fica com 85%).
+    larguras: [15, 9, 21, 18, 22],
     titulo: t("Acolhimentos e encaminhamentos por semana de estágio"),
     fonte: t("Registro do serviço (2026)"),
   };

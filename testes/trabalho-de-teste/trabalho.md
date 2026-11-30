@@ -140,6 +140,16 @@ nota: Retornos são os atendimentos seguintes da mesma pessoa.
 
 {só este acima: tamanho = 10 pt; fios = todos os fios}
 
+::: tabela
+id: atividades
+espécie: quadro
+título: Atividades da equipe no acolhimento
+cabeçalho: 1
+larguras: 30, 70
+dados: | Atividade | Como acontece | ; | Escuta inicial | Conversa com a pessoa e com quem a acompanha, para entender o que a trouxe ao serviço. | ; | Discussão em equipe | O caso é apresentado na reunião da semana, e a equipe decide o primeiro plano de cuidado. | ; | Retorno | A pessoa volta em até sete dias, com o profissional de referência já definido. |
+fonte: Elaborado pelo próprio autor
+:::
+
 ::: quebra
 :::
 

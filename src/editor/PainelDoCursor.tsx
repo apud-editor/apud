@@ -6,7 +6,7 @@ import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Excecoes, NotaDeRodape } from "../documento/modelo";
 import { elementoDoNoDoEditor, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
-import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
+import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
 import PainelCompleto, { type AlvoDoPainel, type PedidoDoPainel } from "./PainelCompleto";
@@ -30,6 +30,7 @@ export function nomeDoAlvo(elemento: string, nivel?: number): { nome: string; fr
   if (elemento === "listas") return { nome: "Lista", frase: "esta lista" };
   if (elemento === "ilustracoes.figura") return { nome: "Figura", frase: "esta figura" };
   if (elemento === "ilustracoes.tabela") return { nome: "Tabela", frase: "esta tabela" };
+  if (elemento === ELEMENTO_DO_QUADRO) return { nome: "Quadro", frase: "este quadro" };
   if (elemento === ELEMENTO_DA_NOTA) return { nome: "Nota de rodapé", frase: "esta nota" };
   if (elemento === "referencias") return { nome: "Lista de referências", frase: "esta lista" };
   if (elemento === "depois.glossario") return { nome: "Glossário", frase: "este glossário" };

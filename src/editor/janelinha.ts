@@ -17,7 +17,7 @@ import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
 import { NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_GLOSSARIO } from "../documento/tiptap";
-import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
+import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import type { NotaDeRodape } from "../documento/modelo";
 
 /** Um bloco do texto que tem janelinha: parágrafo, título, citação longa, lista, figura, tabela (ou a nota de rodapé, que abre na janela dela). */
@@ -39,7 +39,8 @@ export function blocoAjustavel(no: NoPM | null | undefined): BlocoAjustavel | nu
   if (no.type.name === NO_DA_CITACAO_LONGA) return { elemento: "citacaoLonga", tipo: "citação longa", excecoes };
   if (no.type.name === "bulletList" || no.type.name === "orderedList") return { elemento: "listas", tipo: "lista", sequencia: no.type.name === "orderedList", excecoes };
   if (no.type.name === NO_DA_FIGURA) return { elemento: "ilustracoes.figura", tipo: "figura", excecoes };
-  if (no.type.name === NO_DA_TABELA) return { elemento: "ilustracoes.tabela", tipo: "tabela", excecoes };
+  // O quadro feito como tabela (3l-1) tem a janelinha da tabela, com o elemento dele.
+  if (no.type.name === NO_DA_TABELA) return { elemento: no.attrs.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela", tipo: "tabela", excecoes };
   if (no.type.name === "heading") {
     const nivel = no.attrs.level as NivelDeTitulo;
     return { elemento: `titulos.nivel${nivel}`, tipo: "título", nivel, excecoes };

@@ -30,6 +30,7 @@ import {
   ehNota,
   ehReferenciaCruzada,
   ESPECIES_DE_ILUSTRACAO,
+  ESPECIES_DA_TABELA,
   ORDEM_DAS_MARCAS,
   type AlinhamentoDaCelula,
   type Bloco,
@@ -44,7 +45,7 @@ import {
   type Trecho,
   type TrechoDeTexto,
 } from "./modelo";
-import { ELEMENTO_DA_NOTA, excecoesQueValem } from "../modelos/excecoes";
+import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, excecoesQueValem } from "../modelos/excecoes";
 import { gradeDoEditor, gradeParaOEditor, type GradeDaTabela, type LinhaDoEditor } from "./tabela";
 
 /** Nome do nó das citações no editor (extensão em editor/extensoes.ts). */
@@ -122,7 +123,8 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     }
     case NO_DA_TABELA: {
       const grade = no.content?.find((f) => f.type === "table");
-      return [{ tipo: "tabela", ...idDe(no), ...gradeDe(grade), ...identificacaoDe(no), ...excecoesDe(no) }];
+      const especie = ESPECIES_DA_TABELA.find((e) => e === no.attrs?.especie);
+      return [{ tipo: "tabela", ...idDe(no), ...gradeDe(grade), ...(especie ? { especie } : {}), ...identificacaoDe(no), ...excecoesDe(no) }];
     }
     case "bulletList":
     case "orderedList":
@@ -169,7 +171,7 @@ function termosDe(no: JSONContent): TermoDoGlossario[] {
 /**
  * O elemento da árvore de um nó do editor que guarda exceções "só este": o
  * mesmo do bloco (modelos/excecoes.ts, elementoDoBloco). Undefined nos outros.
- * O segundo valor é o nível, no título, ou o tipo ("apendice", "anexo"), na parte.
+ * O segundo valor é o nível, no título, o tipo ("apendice", "anexo"), na parte, ou a espécie ("quadro"), na tabela.
  */
 export function elementoDoNo(tipo: string, nivel?: unknown): string | undefined {
   switch (tipo) {
@@ -185,7 +187,8 @@ export function elementoDoNo(tipo: string, nivel?: unknown): string | undefined 
     case NO_DA_FIGURA:
       return "ilustracoes.figura";
     case NO_DA_TABELA:
-      return "ilustracoes.tabela";
+      // O quadro feito como tabela (3l-1) tem o elemento dele, que herda da Tabela.
+      return nivel === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
     case NO_DA_LISTA_DE_REFERENCIAS:
       return "referencias";
     case NO_DO_GLOSSARIO:
@@ -199,7 +202,7 @@ export function elementoDoNo(tipo: string, nivel?: unknown): string | undefined 
 
 /** O elemento de um nó do ProseMirror (o nível do título, o tipo da parte). */
 export const elementoDoNoDoEditor = (no: { type: { name: string }; attrs: Record<string, unknown> }) =>
-  elementoDoNo(no.type.name, no.type.name === NO_DA_PARTE ? no.attrs.tipo : no.attrs.level);
+  elementoDoNo(no.type.name, no.type.name === NO_DA_PARTE ? no.attrs.tipo : no.type.name === NO_DA_TABELA ? no.attrs.especie : no.attrs.level);
 
 /** Os nós do editor com o atributo "excecoes". */
 export const NOS_COM_EXCECOES = [
@@ -256,6 +259,8 @@ export function linhasDoJson(grade: JSONContent | undefined): LinhaDoEditor[] {
           linhas: Number(c.attrs?.rowspan) || 1,
           cabecalho: c.type === "tableHeader",
           ...(typeof c.attrs?.alinhamento === "string" ? { alinhamento: c.attrs.alinhamento as AlinhamentoDaCelula } : {}),
+          // A largura das colunas (3l-1) é o "colwidth" da célula, em porcentagem da largura do texto.
+          ...(Array.isArray(c.attrs?.colwidth) ? { larguras: (c.attrs.colwidth as unknown[]).map((w) => (typeof w === "number" ? w : null)) } : {}),
         })),
   }));
 }
@@ -377,7 +382,11 @@ function noDoBloco(b: Bloco): JSONContent {
     case "tabela": {
       const [titulo, ...resto] = partesDaIdentificacao(b);
       const grade = gradeParaJson(b);
-      return { type: NO_DA_TABELA, attrs: { id: b.id ?? null, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) }, content: [titulo, grade, ...resto] };
+      return {
+        type: NO_DA_TABELA,
+        attrs: { id: b.id ?? null, especie: b.especie ?? null, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
+        content: [titulo, grade, ...resto],
+      };
     }
   }
 }
@@ -391,8 +400,15 @@ export function gradeParaJson(b: GradeDaTabela): JSONContent {
       ...(linha.fio ? { attrs: { fio: true } } : {}),
       content: linha.celulas.map((celula) => ({
         type: celula.cabecalho ? "tableHeader" : "tableCell",
-        ...(celula.colunas > 1 || celula.linhas > 1 || celula.alinhamento
-          ? { attrs: { ...(celula.colunas > 1 ? { colspan: celula.colunas } : {}), ...(celula.linhas > 1 ? { rowspan: celula.linhas } : {}), ...(celula.alinhamento ? { alinhamento: celula.alinhamento } : {}) } }
+        ...(celula.colunas > 1 || celula.linhas > 1 || celula.alinhamento || celula.larguras
+          ? {
+              attrs: {
+                ...(celula.colunas > 1 ? { colspan: celula.colunas } : {}),
+                ...(celula.linhas > 1 ? { rowspan: celula.linhas } : {}),
+                ...(celula.alinhamento ? { alinhamento: celula.alinhamento } : {}),
+                ...(celula.larguras ? { colwidth: celula.larguras } : {}),
+              },
+            }
           : {}),
         content: [comTexto({ type: "paragraph" }, celula.trechos)],
       })),

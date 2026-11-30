@@ -152,6 +152,17 @@
 //   abre como está, sem afiliações (a afiliação é o curso e a instituição, como
 //   antes); a cópia do modelo dele é completada ao abrir (completarCopia).
 //
+// Versão 17 (etapa 3l-1): as tabelas por dentro.
+//   { "tipo": "tabela", ..., "larguras": [30, 70], "especie": "quadro" }
+//   A largura de cada coluna, em porcentagem da largura do texto (uma por
+//   coluna; a soma até 100), e o Quadro feito como tabela. Uma lista de larguras
+//   que não fecha com as colunas da tabela estraga o arquivo: o Apud recusa, com
+//   o motivo. A cópia do modelo ganha o elemento Ilustrações › Tabela › Quadro
+//   (os fios do quadro). A versão subiu para que um Apud que só conhece a 16
+//   recuse o arquivo em vez de apagar as larguras e o quadro ao salvar. Um
+//   arquivo da versão 16 (ou anterior) abre como está, com as tabelas
+//   automáticas; a cópia do modelo dele é completada ao abrir (completarCopia).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -159,6 +170,8 @@
 
 import {
   FORMATOS_DE_IMAGEM,
+  ESPECIES_DA_TABELA,
+  type EspecieDaTabela,
   TIPOS_DE_REFERENCIA,
   TIPOS_DE_TRABALHO,
   PRIMEIRA_VERSAO_DO_FORMATO,
@@ -214,12 +227,12 @@ import {
   referenciaDaCopia,
 } from "../modelos/arquivo";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
-import { conferirExcecoes, ELEMENTO_DA_NOTA } from "../modelos/excecoes";
+import { conferirExcecoes, ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 16;
+export const VERSAO_DO_ARQUIVO = 17;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -288,9 +301,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const convertida = dados.modelo === undefined ? undefined : anteriorA3h ? copiaDaVersao12(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo) : dados.modelo;
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
-  // Até a versão 15, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
-  // da 3k-1a (até a 14) e da 3k-1b (até a 15): é completada ao abrir.
-  const incompleta = dados.versao < 16;
+  // Até a versão 16, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
+  // da 3k-1a (até a 14), da 3k-1b (até a 15) e da 3l-1 (até a 16): é completada ao abrir.
+  const incompleta = dados.versao < 17;
   const modelo = incompleta ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
@@ -487,12 +500,15 @@ function conferirBloco(b: unknown): Bloco | string | null {
       if (typeof cab !== "number" || !Number.isInteger(cab) || cab < 0 || cab > linhas.length) return null;
       const id = conferirIdentificacao(b);
       if (!id) return null;
-      // Células juntadas, alinhamentos e fios das linhas (versão 11, etapa 3f).
+      // Células juntadas, alinhamentos e fios das linhas (versão 11, etapa 3f); as larguras das colunas (versão 17, etapa 3l-1).
       const grade = lerGradeDoArquivo(b, linhas, cab);
       if (typeof grade === "string") return grade;
-      const ex = excecoesDoBloco(b, "ilustracoes.tabela");
+      // O Quadro feito como tabela (versão 17, etapa 3l-1).
+      if (b.especie !== undefined && !(ESPECIES_DA_TABELA as readonly unknown[]).includes(b.especie)) return `“${String(b.especie)}” não é uma espécie de tabela (só “quadro”)`;
+      const especie = b.especie as EspecieDaTabela | undefined;
+      const ex = excecoesDoBloco(b, especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela");
       if (!opcional(b.id, idDaIlustracao)) return null;
-      return typeof ex === "string" ? ex : { tipo: "tabela", ...(b.id ? { id: b.id as string } : {}), linhas, cabecalho: cab, ...grade, ...id, ...ex };
+      return typeof ex === "string" ? ex : { tipo: "tabela", ...(b.id ? { id: b.id as string } : {}), linhas, cabecalho: cab, ...grade, ...(especie ? { especie } : {}), ...id, ...ex };
     }
     default:
       return null;

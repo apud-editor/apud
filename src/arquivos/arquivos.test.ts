@@ -77,20 +77,22 @@ const DA_3K_1B = new Set([
   "abertura.paginaDeTitulo.pecas.afiliacao › forma",
   "abertura.paginaDeTitulo.pecas.afiliacao › números",
 ]);
+/** O que a 3l-1 pôs na cópia do modelo: o Quadro feito como tabela (os fios, as células e a largura dele). */
+const DA_3L_1 = new Set(["ilustracoes.tabela.quadro › fios", "ilustracoes.tabela.quadro › alinhamento das células", "ilustracoes.tabela.quadro › largura"]);
 /** O que a 3h tirou da Página de título da cópia: foi para as peças dela. */
 const SAIRAM_NA_3H = new Set(["abertura.paginaDeTitulo › destaque do título", "abertura.paginaDeTitulo › linhas antes do título", "abertura.paginaDeTitulo › linhas depois do título"]);
 
 /**
- * Um arquivo antigo, regravado: só a versão muda (para a 16), e a cópia do
+ * Um arquivo antigo, regravado: só a versão muda (para a 17), e a cópia do
  * modelo só ganha valores novos, todos em elementos da 3g (se o arquivo é
- * anterior à 12), da 3h (se é anterior à 13), da 3j, da 3k-1a (se é anterior à 15) e da 3k-1b. Nenhum valor que ela já
+ * anterior à 12), da 3h (se é anterior à 13), da 3j, da 3k-1a (se é anterior à 15), da 3k-1b e da 3l-1. Nenhum valor que ela já
  * tinha muda, menos a forma do título da página de título, que vai para as
  * peças dela.
  */
-function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, comA3h = true, comA3k1a = true) {
+function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, comA3h = true, comA3k1a = true, comA3k1b = true) {
   const a = JSON.parse(antigo);
   const b = JSON.parse(regravado);
-  expect([b.versao, b.documento.versao]).toEqual([16, 16]);
+  expect([b.versao, b.documento.versao]).toEqual([17, 17]);
   const novos: string[] = [];
   for (const [el, props] of Object.entries(b.modelo.valores as Record<string, Record<string, unknown>>)) {
     for (const [nome, valor] of Object.entries(props)) {
@@ -100,7 +102,7 @@ function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, com
     }
   }
   expect(novos.length).toBeGreaterThan(0);
-  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !DA_3K_1B.has(n))).toEqual([]);
+  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !(comA3k1b && DA_3K_1B.has(n)) && !DA_3L_1.has(n))).toEqual([]);
   for (const [el, props] of Object.entries(a.modelo.valores as Record<string, Record<string, unknown>>)) {
     for (const nome of Object.keys(props)) if (!SAIRAM_NA_3H.has(`${el} › ${nome}`)) expect(b.modelo.valores[el]?.[nome], `${el} › ${nome}`).toBeDefined();
   }
@@ -163,7 +165,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa arquivo de uma versão mais nova do Apud", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.versao = 17;
+    novo.versao = 18;
     const r = lerArquivo(JSON.stringify(novo));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.erro).toContain("versão mais nova");
@@ -171,7 +173,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa texto numa versão do modelo que este Apud não conhece", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.documento.versao = 17;
+    novo.documento.versao = 18;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
     novo.documento.versao = 4;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
@@ -301,9 +303,9 @@ describe("formato do arquivo .apud", () => {
     expect(m.valores.get("abertura.pecas.titulo")?.get("destaque")).toMatchObject({ texto: "negrito", origem: "NBR 14724:2024, que não fixa o destaque", de: "ABNT" });
     expect([v("abertura.pecas.natureza", "entrelinha"), v("abertura.pecas.orientador", "entrelinha")]).toEqual(["simples", "simples"]);
     expect([v("abertura.pecas.natureza", "posição"), v("abertura.pecas.autor", "afastar")]).toEqual(["do meio para a direita", "sim"]);
-    // Gravado de novo, vai na versão 16 e abre igual.
+    // Gravado de novo, vai na versão 17 e abre igual.
     const regravado = escreverArquivo(r.trabalho);
-    expect(JSON.parse(regravado).versao).toBe(16);
+    expect(JSON.parse(regravado).versao).toBe(17);
     expect(lerArquivo(regravado)).toEqual(r);
   });
 
@@ -428,7 +430,7 @@ describe("formato do arquivo .apud", () => {
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`));
     expect(novos.length).toBeGreaterThan(0);
-    expect(novos.filter((n) => !DA_3K_1A.has(n) && !DA_3K_1B.has(n))).toEqual([]);
+    expect(novos.filter((n) => !DA_3K_1A.has(n) && !DA_3K_1B.has(n) && !DA_3L_1.has(n))).toEqual([]);
     // A cópia completada traz os valores do Em branco/ABNT que vêm no Apud, com a origem de lá.
     const v = (el: string, p: string) => r.trabalho.modelo.valores.get(el)?.get(p);
     expect(v("texto", "hifenização")?.texto).toBe("não");
@@ -450,7 +452,7 @@ describe("formato do arquivo .apud", () => {
     const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`));
-    expect(new Set(novos)).toEqual(DA_3K_1B);
+    expect(new Set(novos)).toEqual(new Set([...DA_3K_1B, ...DA_3L_1]));
     expect(r.trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
     // Sem afiliações nos dados: a afiliação continua sendo o curso e a instituição.
     expect(r.trabalho.documento.dados.afiliacoes).toBeUndefined();
@@ -460,6 +462,71 @@ describe("formato do arquivo .apud", () => {
     expect(v("pagina.cabecalho", "sobrenome do autor")).toMatchObject({ texto: "não", de: "Em branco" });
     expect(v("abertura.paginaDeTitulo", "ocupa uma página própria")).toMatchObject({ texto: "sim", de: "Em branco" });
     expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+  });
+
+  it("abre um trabalho de verdade da versão 16 (com as afiliações da 3k-1b) e grava igual (só a versão muda e a cópia do modelo ganha o Quadro da 3l-1)", () => {
+    // O trabalho de teste gravado pelo Apud da 3k-2 (main em 6d72b35, 30/11/2026), antes da 3l-1.
+    const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-16.apud"), "utf8");
+    expect(JSON.parse(texto).versao).toBe(16);
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    soGanhouOQueEDa3g(texto, escreverArquivo(r.trabalho), false, false, false, false);
+    const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
+    const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
+    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`));
+    expect(new Set(novos)).toEqual(DA_3L_1);
+    expect(r.trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
+    // As tabelas abrem como estavam: automáticas, nenhuma é quadro.
+    const tabelas = r.trabalho.documento.blocos.filter((b) => b.tipo === "tabela");
+    expect(tabelas.length).toBeGreaterThan(0);
+    expect(tabelas.every((b) => b.tipo === "tabela" && b.larguras === undefined && b.especie === undefined)).toBe(true);
+    // A cópia é da ABNT: o quadro fechado (todos os fios), como a ABNT que vem no Apud.
+    const v = (el: string, p: string) => r.trabalho.modelo.valores.get(el)?.get(p);
+    expect(v("ilustracoes.tabela.quadro", "fios")).toMatchObject({ texto: "todos os fios", de: "ABNT" });
+    expect(v("ilustracoes.tabela.quadro", "largura")).toMatchObject({ texto: "largura do texto", de: "Em branco" });
+    // A Tabela continua com o desenho do IBGE (nada do que a cópia tinha muda).
+    expect(v("ilustracoes.tabela", "fios")?.texto).toBe("acima e abaixo do cabeçalho e no fim, sem fios nas laterais");
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+  });
+
+  it("guarda as larguras das colunas e o Quadro feito como tabela (versão 17), e recusa a lista que não fecha com a tabela", () => {
+    const comTabela = (mudar: (t: any) => void) => {
+      const a = JSON.parse(escreverArquivo(trabalho));
+      const t = {
+        tipo: "tabela",
+        id: "q1",
+        linhas: [[[{ texto: "Atividade" }], [{ texto: "Como acontece" }]], [[{ texto: "Escuta" }], [{ texto: "Conversa inicial" }]]],
+        cabecalho: 1,
+        larguras: [30, 70],
+        especie: "quadro",
+        titulo: [{ texto: "Atividades" }],
+        fonte: [],
+        excecoes: { posição: "à esquerda" },
+      };
+      mudar(t);
+      a.documento.blocos.push(t);
+      return lerArquivo(JSON.stringify(a));
+    };
+    const r = comTabela(() => {});
+    if (!r.ok) throw new Error(r.erro);
+    const lida = r.trabalho.documento.blocos.at(-1);
+    expect(lida).toMatchObject({ tipo: "tabela", larguras: [30, 70], especie: "quadro", excecoes: { posição: "à esquerda" } });
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    const n = trabalho.documento.blocos.length + 1;
+    expect(comTabela((t) => (t.larguras = [30, 30, 40]))).toEqual({ ok: false, erro: `o bloco ${n} do texto está estragado: a lista das larguras tem 3 colunas, e a tabela tem 2` });
+    expect(comTabela((t) => (t.larguras = [60, 70]))).toEqual({ ok: false, erro: `o bloco ${n} do texto está estragado: as larguras das colunas passam da largura do texto (a soma vai até 100%)` });
+    expect(comTabela((t) => (t.larguras = [0, 70])).ok).toBe(false);
+    expect(comTabela((t) => (t.larguras = "30, 70")).ok).toBe(false);
+    expect(comTabela((t) => (t.especie = "gráfico"))).toEqual({ ok: false, erro: `o bloco ${n} do texto está estragado: “gráfico” não é uma espécie de tabela (só “quadro”)` });
+    // O "só este" do quadro é conferido no elemento do Quadro, que aceita o mesmo da Tabela.
+    expect(comTabela((t) => (t.excecoes = { "rótulo": "Quadro" })).ok).toBe(false);
+    // Sem larguras e sem espécie: a tabela de sempre.
+    const simples = comTabela((t) => {
+      delete t.larguras;
+      delete t.especie;
+    });
+    expect(simples.ok && simples.trabalho.documento.blocos.at(-1)).toMatchObject({ tipo: "tabela" });
+    expect(simples.ok && "larguras" in simples.trabalho.documento.blocos.at(-1)!).toBe(false);
   });
 
   it("guarda as afiliações (versão 16), cada uma com os autores dela, e recusa a que aponta para um autor que não existe", () => {
@@ -647,13 +714,13 @@ describe("formato do arquivo .apud", () => {
     expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ok: true, trabalho });
   });
 
-  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 16", () => {
+  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 17", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
     expect(r).toEqual({ ok: true, trabalho });
-    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(16);
+    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(17);
   });
 
   /** A abertura como as versões 5 e 6 guardavam: caixas de marcar. */
@@ -673,7 +740,7 @@ describe("formato do arquivo .apud", () => {
   };
 
   for (const versao of [5, 6]) {
-    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 16`, () => {
+    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 17`, () => {
       const antigo = JSON.parse(escreverArquivo(trabalho));
       antigo.versao = versao;
       antigo.documento.versao = versao;
@@ -681,7 +748,7 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.blocos).toEqual(trabalho.documento.blocos);
-      expect(r.trabalho.documento.versao).toBe(16);
+      expect(r.trabalho.documento.versao).toBe(17);
       expect(r.trabalho.documento.abertura).toEqual({
         blocos: [
           { tipo: "capa" },
@@ -696,7 +763,7 @@ describe("formato do arquivo .apud", () => {
         semIdentificacao: true,
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
-      expect([regravado.versao, regravado.documento.versao]).toEqual([16, 16]);
+      expect([regravado.versao, regravado.documento.versao]).toEqual([17, 17]);
       expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
     });
   }
@@ -1074,7 +1141,7 @@ describe("um trabalho com tudo", () => {
 
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
-    expect(JSON.parse(texto).versao).toBe(16);
+    expect(JSON.parse(texto).versao).toBe(17);
     expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
   });
 

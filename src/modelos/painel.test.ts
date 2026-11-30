@@ -144,6 +144,18 @@ describe("os outros elementos", () => {
     expect(linha(painelDoElemento(abnt, abnt, "nota", { tamanho: "9 pt" }), "tamanho")).toMatchObject({ deOndeVem: "Só nesta nota", valor: "9 pt" });
   });
 
+  it("o Quadro feito como tabela (3l-1): as linhas da tabela, com o que é dele (os fios) vindo do Quadro e o resto da Tabela", () => {
+    const quadro = painelDoElemento(abnt, abnt, "ilustracoes.tabela.quadro");
+    expect(quadro.secoes.map((s) => s.nome)).toEqual(["Quadro", "Identificação", "Fonte e nota"]);
+    expect(linha(quadro, "fios")).toMatchObject({ valor: "todos os fios", deOndeVem: "Do modelo ABNT (Quadro)", todosEm: "ilustracoes.tabela.quadro" });
+    expect(linha(quadro, "largura")).toMatchObject({ valor: "largura do texto", todosEm: "ilustracoes.tabela.quadro" });
+    expect(linha(quadro, "entrelinha")).toMatchObject({ valor: "simples", deOndeVem: "Do modelo ABNT (Tabela)" });
+    expect(linha(quadro, "espécies")).toMatchObject({ todosEm: "ilustracoes", aceitaSoEste: false });
+    expect(linha(painelDoElemento(abnt, abnt, "ilustracoes.tabela.quadro", { fios: "acima e abaixo do cabeçalho e no fim, sem fios nas laterais" }), "fios")).toMatchObject({ deOndeVem: "Só neste quadro" });
+    // Sem rótulo próprio: o "Quadro" vem das espécies.
+    expect(() => linha(quadro, "rótulo")).toThrow();
+  });
+
   it("peças da capa e “O que a norma diz”", () => {
     const peca = painelDoElemento(abnt, abnt, "abertura.pecas.titulo", { tamanho: "14 pt" });
     expect(linha(peca, "tamanho")).toMatchObject({ deOndeVem: "Só nesta peça", todosEm: "abertura.pecas.titulo" });

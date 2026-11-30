@@ -48,6 +48,8 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
   "ilustracoes.figura": ["posição", "espaço antes", "espaço depois"],
   "ilustracoes.tabela": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho"],
+  // Etapa 3l-1: o quadro feito como tabela aceita o mesmo "só este" da tabela.
+  "ilustracoes.tabela.quadro": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho"],
   nota: ["tamanho", "entrelinha"],
   // Etapa 3g: a página nova das listas da abertura, da lista de referências e
   // das partes depois do texto (Delete na linha "Página nova" do editor).
@@ -68,6 +70,12 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
 /** O elemento da nota de rodapé: a nota não é um bloco (fica no meio do texto), mas também aceita "só esta". */
 export const ELEMENTO_DA_NOTA = "nota";
 
+/**
+ * O elemento do Quadro feito como tabela (etapa 3l-1): herda tudo da Tabela e
+ * muda o que o quadro tem de próprio (os fios, que fecham as laterais).
+ */
+export const ELEMENTO_DO_QUADRO = "ilustracoes.tabela.quadro";
+
 /** O elemento da árvore de um bloco do texto que aceita exceções (todos, menos a quebra). */
 export function elementoDoBloco(b: Bloco): string | undefined {
   switch (b.tipo) {
@@ -82,7 +90,7 @@ export function elementoDoBloco(b: Bloco): string | undefined {
     case "figura":
       return "ilustracoes.figura";
     case "tabela":
-      return "ilustracoes.tabela";
+      return b.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
     case "referencias":
       return "referencias";
     case "glossario":

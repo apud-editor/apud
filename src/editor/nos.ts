@@ -10,6 +10,11 @@
 
 import { Node } from "@tiptap/core";
 import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
+import type { Node as NoPM } from "@tiptap/pm/model";
+import { Plugin } from "@tiptap/pm/state";
+import { TableMap } from "@tiptap/pm/tables";
+import type { NodeView, ViewMutationRecord } from "@tiptap/pm/view";
+import { completarLarguras } from "../documento/tabela";
 import {
   NO_DA_CITACAO_LONGA,
   NO_DA_FIGURA,
@@ -22,7 +27,7 @@ import {
 import type { NotaDeRodape } from "../documento/modelo";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
 import { ControleDaNota, notaSelecionada } from "./notas";
-import { acrescentarLinhaAbaixo } from "./tabela";
+import { acrescentarLinhaAbaixo, largurasDaGrade } from "./tabela";
 
 /** O que as peças precisam da tela do trabalho. Sem isto, elas só mostram (como nos testes). */
 export interface ControlesDosNos {
@@ -248,6 +253,12 @@ const TabelaDoApud = Node.create({
     return {
       // O identificador que não muda (etapa 3g), para a referência cruzada.
       id: { default: null, parseHTML: (el) => el.getAttribute("data-id"), renderHTML: (a) => (a.id ? { "data-id": a.id } : {}) },
+      // A espécie (etapa 3l-1): "quadro" é o Quadro feito como tabela. A etiqueta do bloco diz "Quadro".
+      especie: {
+        default: null,
+        parseHTML: (el) => (el.getAttribute("data-especie") === "quadro" ? "quadro" : null),
+        renderHTML: (a) => (a.especie === "quadro" ? { "data-especie": "quadro" } : {}),
+      },
       fontePropria: { default: false },
     };
   },
@@ -256,7 +267,89 @@ const TabelaDoApud = Node.create({
   },
   renderHTML({ HTMLAttributes }) {
     // O "data-excecao" (etapa 3d) vem do atributo das exceções: a tela põe o selo "Exceção".
-    return ["div", { "data-tabela": "", class: "tabela", ...("data-excecao" in HTMLAttributes ? { "data-excecao": "" } : {}) }, 0];
+    return [
+      "div",
+      {
+        "data-tabela": "",
+        class: "tabela",
+        ...("data-excecao" in HTMLAttributes ? { "data-excecao": "" } : {}),
+        ...(HTMLAttributes["data-especie"] ? { "data-especie": HTMLAttributes["data-especie"] } : {}),
+      },
+      0,
+    ];
+  },
+});
+
+/**
+ * A grade no editor (etapa 3l-1): como a do TipTap, mas a largura das colunas
+ * (o "colwidth" das células) é a porcentagem da largura do texto, e não pixels.
+ * Sem larguras, as colunas ficam como sempre (iguais, na largura da tela).
+ */
+class VistaDaGrade implements NodeView {
+  node: NoPM;
+  dom: HTMLElement;
+  table: HTMLTableElement;
+  colgroup: HTMLTableColElement;
+  contentDOM: HTMLElement;
+  constructor(node: NoPM) {
+    this.node = node;
+    this.dom = document.createElement("div");
+    this.dom.className = "tableWrapper";
+    this.table = this.dom.appendChild(document.createElement("table"));
+    this.colgroup = this.table.appendChild(document.createElement("colgroup"));
+    this.contentDOM = this.table.appendChild(document.createElement("tbody"));
+    this.desenharColunas();
+  }
+  update(node: NoPM): boolean {
+    if (node.type !== this.node.type) return false;
+    this.node = node;
+    this.desenharColunas();
+    return true;
+  }
+  ignoreMutation(m: ViewMutationRecord): boolean {
+    return m.type === "attributes" && (m.target === this.table || this.colgroup.contains(m.target));
+  }
+  private desenharColunas() {
+    const larguras = largurasDaGrade(this.node);
+    const colunas = larguras.length;
+    while (this.colgroup.children.length > colunas) this.colgroup.lastChild!.remove();
+    while (this.colgroup.children.length < colunas) this.colgroup.appendChild(document.createElement("col"));
+    // Cada coluna com a parte dela na tabela, e a tabela com a soma (como no PDF), na largura da tela.
+    const soma = larguras.reduce<number>((a, b) => a + (b ?? 0), 0);
+    larguras.forEach((l, k) => ((this.colgroup.children[k] as HTMLElement).style.width = l && soma ? `${(l * 100) / soma}%` : ""));
+    this.table.style.width = soma && soma < 100 && larguras.every((l) => l) ? `${soma}%` : "";
+  }
+}
+
+/**
+ * Depois de cada mudança (etapa 3l-1): numa grade com larguras, a coluna que
+ * ficou sem largura (inserida, ou a de uma junção) ganha a dela pela mesma
+ * conta do arquivo (documento/tabela.ts, completarLarguras): a média das
+ * outras, e todas encolhem se a soma passar de 100.
+ */
+export const completarAsLarguras = new Plugin({
+  appendTransaction(trs, _antes, estado) {
+    if (!trs.some((t) => t.docChanged)) return null;
+    const tr = estado.tr;
+    estado.doc.descendants((no, pos) => {
+      if (no.type.name !== "table") return true;
+      const lidas = largurasDaGrade(no);
+      if (lidas.every((l) => !l)) return false;
+      const larguras = completarLarguras(lidas);
+      if (!larguras || larguras.every((l, k) => l === lidas[k])) return false;
+      const mapa = TableMap.get(no);
+      const vistas = new Set<number>();
+      for (const celula of mapa.map) {
+        if (vistas.has(celula)) continue;
+        vistas.add(celula);
+        const c = mapa.colCount(celula);
+        const no_ = no.nodeAt(celula)!;
+        const colwidth = larguras.slice(c, c + (Number(no_.attrs.colspan) || 1));
+        tr.setNodeMarkup(pos + 1 + celula, undefined, { ...no_.attrs, colwidth });
+      }
+      return false;
+    });
+    return tr.steps.length ? tr : null;
   },
 });
 
@@ -276,7 +369,10 @@ const Grade = Table.extend({
           acrescentarLinhaAbaixo(state) !== null,
     };
   },
-}).configure({ resizable: false });
+  addProseMirrorPlugins() {
+    return [...(this.parent?.() ?? []), completarAsLarguras];
+  },
+}).configure({ resizable: false, View: VistaDaGrade });
 
 /**
  * O alinhamento escolhido na célula (etapa 3f), além das junções (colspan e

@@ -85,8 +85,8 @@ describe("modelos que vêm no programa", () => {
   it("a norma embutida tem o modelo, as regras de citação e o CSL; escolhas com erro voltam como problemas", () => {
     const n = normaEmbutida("ABNT", { "referências, prenomes": "abreviados" });
     expect(n.problemas).toEqual([]);
-    expect(nomeDoModelo(n.modelo)).toBe("ABNT 2025, revisão 17");
-    expect(n.perfil.identificacao).toMatchObject({ perfil: "ABNT", norma: "ABNT", versao: "2025", revisao: 17 });
+    expect(nomeDoModelo(n.modelo)).toBe("ABNT 2025, revisão 18");
+    expect(n.perfil.identificacao).toMatchObject({ perfil: "ABNT", norma: "ABNT", versao: "2025", revisao: 18 });
     expect(n.csl).toContain("<style");
     const errada = normaEmbutida("APA", { "referências, prenomes": "talvez" });
     expect(errada.problemas).toHaveLength(1);

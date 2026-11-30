@@ -212,7 +212,8 @@ export function mapearImagens(compilador: NodeCompiler, doc: Documento, raiz = p
  *   ::: figura                        com "título:", "imagem:", "fonte:" e, se quiser,
  *                                     "nota:", "largura:" (60%) e "espécie:" (gráfico, quadro)
  *   ::: tabela                        com "título:", "dados:" (| a | b | ; | c | d |, a
- *                                     primeira linha é o cabeçalho), "fonte:" e "nota:"
+ *                                     primeira linha é o cabeçalho), "fonte:" e "nota:" e, se quiser,
+ *                                     "espécie: quadro" e "larguras:" (30, 70: % da largura do texto)
  *   ::: quebra / :::                  quebra de página posta pela pessoa
  *   1. item                           lista em sequência (a lista com "- " não é)
  * A fonte "Elaborado pelo próprio autor" vira a caixa "fonte própria".
@@ -336,7 +337,15 @@ export function documentoDoTexto(
       const c = campos(b.linhas);
       // As células passam pelas citações e notas, como antes, e depois pelo **negrito** e *itálico* (3f).
       const celula = (x: string) => texto(x).flatMap((t) => ("texto" in t && !t.marcas ? textoComMarcas(t.texto) : [t]));
-      blocos.push({ tipo: "tabela", ...(c["id"] ? { id: c["id"] } : {}), ...gradeDaFormaCurta(c["dados"] ?? "", Number(c["cabeçalho"] ?? 1), celula), ...identificacao(c) });
+      // Desde a 3l-1: "espécie: quadro" (o Quadro feito como tabela) e "larguras: 30, 70" (em % da largura do texto).
+      const grade = gradeDaFormaCurta(c["dados"] ?? "", Number(c["cabeçalho"] ?? 1), celula);
+      const larguras = c["larguras"] ? c["larguras"].split(",").map((x) => parseFloat(x.replace("%", "").trim())) : undefined;
+      if (larguras) {
+        const erro = conferirGrade({ ...grade, larguras });
+        if (erro) throw new Error(`as larguras da tabela “${c["título"] ?? ""}” estão erradas: ${erro}`);
+      }
+      const especie = c["espécie"] === "quadro" ? ("quadro" as const) : undefined;
+      blocos.push({ tipo: "tabela", ...(c["id"] ? { id: c["id"] } : {}), ...grade, ...(larguras ? { larguras } : {}), ...(especie ? { especie } : {}), ...identificacao(c) });
     }
     // Etapa 3g: o começo de um apêndice ou anexo ("título: ...") e o glossário (uma linha "Termo: definição" por termo).
     if (b.tipo === "apêndice" || b.tipo === "anexo") {

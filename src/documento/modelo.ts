@@ -71,13 +71,18 @@
 //      antes. A cópia do modelo ganha as marcas do MLA (o sobrenome do autor no
 //      cabeçalho e a página de título no alto do texto). Um documento da versão
 //      15 abre como está.
+//  17. Etapa 3l-1: as tabelas por dentro. A tabela pode guardar a largura de
+//      cada coluna (em porcentagem da largura do texto) e ser um Quadro (a
+//      espécie "quadro": um quadro escrito como tabela, com todos os fios). Sem
+//      as larguras, a tabela sai como antes. Um documento da versão 16 abre
+//      como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 16;
+export const VERSAO_DO_FORMATO = 17;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -286,9 +291,28 @@ export interface Tabela extends Identificacao {
   alinhamentos?: AlinhamentoNaCelula[];
   /** As linhas (contadas do 0) com um fio embaixo (3f), em ordem. */
   fios?: number[];
+  /**
+   * A largura de cada coluna da grade (3l-1), em porcentagem da largura do
+   * texto: uma por coluna, cada uma de 1 a 100, a soma até 100. A tabela fica
+   * com a largura da soma (como no Word, em que a largura da tabela segue a
+   * das colunas). Ausente: automática, a conta de sempre (a largura do texto
+   * ou a do conteúdo, pelo modelo). As contas de inserir, tirar e colar
+   * colunas estão em documento/tabela.ts.
+   */
+  larguras?: number[];
+  /**
+   * A espécie (3l-1): "quadro" é um Quadro escrito como tabela (texto, com
+   * todos os fios), contado como Quadro, e não como Tabela, onde o modelo tem
+   * a espécie Quadro (ABNT). Onde não tem (APA), sai como Tabela. Ausente: tabela.
+   */
+  especie?: EspecieDaTabela;
   /** "Só esta" (etapa 3d): posição, espaço, fios, alinhamento das células, largura, espaçamento e letra. */
   excecoes?: Excecoes;
 }
+
+/** As espécies que uma tabela pode ter além de tabela (3l-1). */
+export const ESPECIES_DA_TABELA = ["quadro"] as const;
+export type EspecieDaTabela = (typeof ESPECIES_DA_TABELA)[number];
 
 /**
  * O começo de um apêndice ou de um anexo (etapa 3g): um divisor no texto, com o
