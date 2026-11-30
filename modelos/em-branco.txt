@@ -18,9 +18,9 @@
 # ==============================================================================
 
 modelo: Em branco
-revisão: 5
-data da revisão: 29/11/2026
-nota da revisão: Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
+revisão: 6
+data da revisão: 30/11/2026
+nota da revisão: Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
 
 == Texto ==
 fonte: Times New Roman                   | Em branco
@@ -168,6 +168,24 @@ espaço antes: 2 linhas                   | valor do código da versão 1
 posição: do meio para a direita          | valor do código da versão 1
 espaço antes: 1 linha                    | valor do código da versão 1
 
+== Abertura › Peças › Data de aprovação ==
+# Sem a data no trabalho, sai o espaço para preencher à mão (a data vem depois
+# da aprovação).
+rótulo: Aprovado em:                     | Em branco
+sem data: ____/____/______               | Em branco
+espaço antes: 1 linha                    | Em branco
+
+== Abertura › Peças › Banca ==
+# Cada membro: o espaço para assinar, a linha e, embaixo dela, a titulação, o
+# nome e a função; a instituição na linha de baixo. O orientador sem função
+# escrita sai com a função daqui.
+rótulo: Banca examinadora                | Em branco
+destaque do rótulo: negrito              | Em branco
+largura da linha: 10 cm                  | Em branco
+espaço para a assinatura: 2 linhas       | Em branco
+separador da função: travessão           | Em branco
+função do orientador: Orientador(a)      | Em branco
+
 == Abertura › Ficha catalográfica ==
 existe: não                              | Em branco (decisão 13 da versão 2)
 # A página da ficha não conta, como a capa. A ficha da biblioteca (imagem ou
@@ -211,6 +229,35 @@ espaço antes: 1 linha                    | Em branco
 == Abertura › Página de título › Peças › Nota do autor ==
 rótulo: Nota do autor                    | Em branco
 destaque do rótulo: negrito              | Em branco
+
+== Abertura › Página de título › Peças › Data de aprovação ==
+# Paridade entre as normas: a página de título aceita todas as peças, com a
+# forma das da folha de aprovação.
+rótulo: Aprovado em:                     | Em branco
+sem data: ____/____/______               | Em branco
+
+== Abertura › Página de título › Peças › Banca ==
+rótulo: Banca examinadora                | Em branco
+destaque do rótulo: negrito              | Em branco
+largura da linha: 10 cm                  | Em branco
+espaço para a assinatura: 2 linhas       | Em branco
+separador da função: travessão           | Em branco
+função do orientador: Orientador(a)      | Em branco
+
+== Abertura › Errata ==
+existe: não                              | Em branco
+título: Errata                           | Em branco
+colunas: Folha, Linha, Onde se lê, Leia-se | Em branco
+fios: todos os fios                      | Em branco
+
+== Abertura › Folha de aprovação ==
+existe: não                              | Em branco
+# Como a folha de rosto: o autor no Topo; o título, a natureza e a data da
+# aprovação no Meio; a banca no Pé.
+peças do topo: autor                     | Em branco
+peças do meio: título, subtítulo, natureza, data de aprovação | Em branco
+peças do pé: banca                       | Em branco
+posição do meio: no meio                 | Em branco
 
 == Abertura › Dedicatória ==
 existe: não                              | Em branco
@@ -260,6 +307,18 @@ título: Lista de ilustrações             | Em branco
 == Abertura › Listas de ilustrações e siglas › Tabelas ==
 existe: não                              | Em branco
 título: Lista de tabelas                 | Em branco
+
+== Abertura › Listas de ilustrações e siglas › Siglas ==
+existe: não                              | Em branco
+título: Lista de abreviaturas e siglas   | Em branco
+ordem: alfabética                        | Em branco
+destaque do termo: normal                | Em branco
+
+== Abertura › Listas de ilustrações e siglas › Símbolos ==
+existe: não                              | Em branco
+título: Lista de símbolos                | Em branco
+ordem: como a pessoa escreveu            | Em branco
+destaque do termo: normal                | Em branco
 
 == Depois do texto ==
 # Etapa 3g: o glossário, cada apêndice e cada anexo começam numa página nova.

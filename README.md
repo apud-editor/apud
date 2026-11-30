@@ -2,7 +2,7 @@
 
 Editor de texto acadêmico em que você escreve o conteúdo e a ferramenta aplica a norma (ABNT ou APA) sozinha.
 
-**Estado atual:** versão 2 em construção. Os trabalhos são gravados no .apud versão 13, que leva uma cópia do modelo (Em branco, ABNT, APA ou o de uma faculdade) e as exceções "só este". O Apud numera os títulos, monta a capa, a folha de rosto, o sumário, as listas e as partes depois do texto (glossário, apêndice, anexo), e cita pela janela, pelo "@" ou escrevendo à mão. Citar ficou mais leve (parte 3i): a janela mostra só a obra e a página, o resto abre por seções, e uma janelinha sob a citação troca a página ou a obra e acrescenta outra obra.
+**Estado atual:** versão 2 em construção. Os trabalhos são gravados no .apud versão 14, que leva uma cópia do modelo (Em branco, ABNT, APA ou o de uma faculdade) e as exceções "só este". O Apud numera os títulos, monta a capa, a folha de rosto, o sumário, as listas e as partes depois do texto (glossário, apêndice, anexo), e cita pela janela, pelo "@" ou escrevendo à mão. Citar ficou mais leve (parte 3i): a janela mostra só a obra e a página, o resto abre por seções, e uma janelinha sob a citação troca a página ou a obra e acrescenta outra obra. A Abertura ficou completa por dentro (parte 3j-1): errata, folha de aprovação com a banca, listas de abreviaturas e siglas e de símbolos, o resumo em qualquer idioma e o título repetido da APA com o "só este"; as telas dessas partes vêm na 3j-2.
 
 ## Como o projeto é organizado
 

@@ -25,6 +25,8 @@ import {
   type DadosDoTrabalho,
   type NotaDoAutor,
   type TipoDaAbertura,
+  type RotulosDoResumo,
+  IDIOMA_OUTRO,
 } from "../documento/modelo";
 import {
   afiliacaoDoTrabalho,
@@ -32,7 +34,9 @@ import {
   cabecalhoComTituloCurto,
   comecaEmPaginaNovaNaAbertura,
   dataPorExtenso,
+  linhasDaErrata,
   pedidoNoModelo,
+  temErrata,
   LIMITE_DO_TITULO_CURTO,
   naturezaDoTrabalho,
   paginaNovaPodeSair,
@@ -52,18 +56,23 @@ export const NOMES_DA_ABERTURA: Record<TipoDaAbertura, string> = {
   folhaDeRosto: "Folha de rosto",
   fichaCatalografica: "Ficha catalográfica",
   paginaDeTitulo: "Página de título",
+  errata: "Errata",
+  folhaDeAprovacao: "Folha de aprovação",
   dedicatoria: "Dedicatória",
   agradecimentos: "Agradecimentos",
   epigrafe: "Epígrafe",
   resumo: "Resumo",
   listaDeIlustracoes: "Lista de ilustrações",
   listaDeTabelas: "Lista de tabelas",
+  listaDeSiglas: "Lista de abreviaturas e siglas",
+  listaDeSimbolos: "Lista de símbolos",
   sumario: "Sumário",
 };
 
-/** "Resumo (Inglês)"; os outros, só o nome. */
+/** "Resumo (Inglês)"; num idioma que o Apud não conhece, o rótulo escrito pela pessoa ("Resumo (Резюме)"); os outros, só o nome. */
 export function nomeDoBlocoDaAbertura(b: BlocoDaAbertura): string {
-  return b.tipo === "resumo" ? `Resumo (${nomeDoIdioma(b.idioma)})` : NOMES_DA_ABERTURA[b.tipo];
+  if (b.tipo !== "resumo") return NOMES_DA_ABERTURA[b.tipo];
+  return `Resumo (${b.idioma === IDIOMA_OUTRO ? b.rotulo?.trim() || "outro idioma" : nomeDoIdioma(b.idioma)})`;
 }
 
 /**
@@ -88,7 +97,34 @@ export function situacaoDoBloco(b: BlocoDaAbertura): string | null {
   const vazio = (ps: { texto: string }[][]) => !ps.some((p) => p.some((t) => t.texto.trim()));
   if ((b.tipo === "dedicatoria" || b.tipo === "agradecimentos" || b.tipo === "epigrafe") && vazio(b.paragrafos)) return "Vazio: só sai no PDF depois de ter texto.";
   if (b.tipo === "resumo" && vazio([b.trechos])) return "Vazio: só sai no PDF depois de ter texto.";
+  // Etapa 3j: a errata sem referência nem correção, e a lista sem nenhum par.
+  if (b.tipo === "errata" && !temErrata(b)) return "Vazio: só sai no PDF depois de ter uma correção ou a referência do trabalho.";
+  if ((b.tipo === "listaDeSiglas" || b.tipo === "listaDeSimbolos") && vazio(b.itens.flatMap((x) => [x.termo, x.significado]))) return "Vazio: só sai no PDF depois de ter um par.";
   return null;
+}
+
+/**
+ * O que o bloco novo da 3j mostra no editor até a 3j-2 trazer as telas dele:
+ * uma frase com o que ele tem. Null nos outros blocos.
+ */
+export function resumoDoBlocoNovo(b: BlocoDaAbertura, d: DadosDoTrabalho): string | null {
+  const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+  switch (b.tipo) {
+    case "folhaDeAprovacao": {
+      const membros = (d.banca ?? []).filter((m) => m.orientador || m.nome?.trim()).length;
+      const data = d.dataDeAprovacao ? `aprovado em ${dataPorExtenso(d.dataDeAprovacao)}` : "sem a data da aprovação";
+      return `Montada com os dados do trabalho: autor, título, natureza, ${data} e a banca (${plural(membros, "membro", "membros")}).`;
+    }
+    case "errata":
+      return `${plural(linhasDaErrata(b).length, "correção", "correções")}, na tabela Folha, Linha, Onde se lê, Leia-se.`;
+    case "listaDeSiglas":
+    case "listaDeSimbolos": {
+      const n = b.itens.filter((x) => [...x.termo, ...x.significado].some((t) => t.texto.trim())).length;
+      return b.tipo === "listaDeSiglas" ? `${plural(n, "sigla", "siglas")}, em ordem alfabética.` : `${plural(n, "símbolo", "símbolos")}, na ordem em que foram escritos.`;
+    }
+    default:
+      return null;
+  }
 }
 
 /** "A ABNT", "A APA"; um modelo de faculdade ou da pessoa: "O modelo ABNT – Universidade X". */
@@ -153,6 +189,8 @@ export interface OpcaoDeAdicionar {
   tipo: TipoDaAbertura;
   /** Só nos resumos. */
   idioma?: string;
+  /** Só no resumo guardado em "Outro idioma…" (etapa 3j): os rótulos dele, para voltar o mesmo. */
+  rotulos?: RotulosDoResumo;
   rotulo: string;
   /** Há texto guardado: o bloco volta com ele. */
   guardado: boolean;
@@ -164,6 +202,12 @@ export interface OpcaoDeAdicionar {
 
 /** A ficha catalográfica não entra sozinha: a pessoa a põe quando a instituição pede. */
 export const DICA_DA_FICHA = "costuma ser pedida em teses e dissertações";
+
+/** A folha de aprovação também não entra sozinha (escolha do Francisco, 30/11/2026). */
+export const DICA_DA_FOLHA_DE_APROVACAO = "pedida em TCC, dissertação e tese; a data e a banca ficam em Configurações › Dados";
+
+/** As dicas do "+ Adicionar à abertura". */
+const DICAS: Partial<Record<TipoDaAbertura, string>> = { fichaCatalografica: DICA_DA_FICHA, folhaDeAprovacao: DICA_DA_FOLHA_DE_APROVACAO };
 
 /**
  * O que dá para pôr na abertura: todos os elementos que o trabalho ainda não
@@ -182,17 +226,19 @@ export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): 
         if (usados.has(codigo)) continue;
         saida.push({ tipo, idioma: codigo, rotulo: `Resumo (${nomeDoIdioma(codigo)})`, guardado: guardados.has(codigo), naoPedido: !tem("resumo") });
       }
-      // Um resumo guardado num idioma que a lista não tem (veio de outro lugar) também volta.
+      // Um resumo guardado num idioma que a lista não tem (veio de outro lugar, ou "Outro idioma…") também volta.
       for (const g of abertura.guardados) {
-        if (g.tipo === "resumo" && !usados.has(g.idioma) && !IDIOMAS_DO_RESUMO.some((i) => i.codigo === g.idioma)) {
-          saida.push({ tipo, idioma: g.idioma, rotulo: `Resumo (${nomeDoIdioma(g.idioma)})`, guardado: true, naoPedido: !tem("resumo") });
-        }
+        if (g.tipo !== "resumo" || IDIOMAS_DO_RESUMO.some((i) => i.codigo === g.idioma)) continue;
+        if (g.idioma === IDIOMA_OUTRO) {
+          const rotulos: RotulosDoResumo = { rotulo: g.rotulo ?? "", ...(g.rotuloDasPalavrasChave ? { rotuloDasPalavrasChave: g.rotuloDasPalavrasChave } : {}) };
+          saida.push({ tipo, idioma: g.idioma, rotulos, rotulo: nomeDoBlocoDaAbertura(g), guardado: true, naoPedido: !tem("resumo") });
+        } else if (!usados.has(g.idioma)) saida.push({ tipo, idioma: g.idioma, rotulo: `Resumo (${nomeDoIdioma(g.idioma)})`, guardado: true, naoPedido: !tem("resumo") });
       }
       continue;
     }
     if (abertura.blocos.some((b) => b.tipo === tipo)) continue;
     const guardado = abertura.guardados.some((g) => g.tipo === tipo);
-    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, naoPedido: !tem(tipo), ...(tipo === "fichaCatalografica" ? { dica: DICA_DA_FICHA } : {}) });
+    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, naoPedido: !tem(tipo), ...(DICAS[tipo] ? { dica: DICAS[tipo] } : {}) });
   }
   return saida;
 }
@@ -373,6 +419,8 @@ const ROTULO_DO_CAMPO: Record<CampoDaPeca, string> = {
   dataDeEntrega: "Data de entrega",
   afiliacao: "Afiliação",
   notaDoAutor: "Nota do autor",
+  dataDeAprovacao: "Data da aprovação",
+  banca: "Banca examinadora",
 };
 
 /** O valor que a peça mostra e o que vai no campo ao editar. */
@@ -388,6 +436,13 @@ function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho): { valor: string; e
     }
     case "dataDeEntrega":
       return { valor: d.dataDeEntrega ? dataPorExtenso(d.dataDeEntrega) : "", editavel: dataParaCampo(d.dataDeEntrega) };
+    // Etapa 3j: a data da aprovação, como a de entrega; a banca, um membro por linha (a tela dos membros é da 3j-2).
+    case "dataDeAprovacao":
+      return { valor: d.dataDeAprovacao ? dataPorExtenso(d.dataDeAprovacao) : "", editavel: dataParaCampo(d.dataDeAprovacao) };
+    case "banca": {
+      const nomes = (d.banca ?? []).map((m) => (m.orientador ? d.orientador : m.nome)?.trim() ?? "").filter(Boolean);
+      return { valor: nomes.join(" · "), editavel: nomes.join("\n") };
+    }
     case "natureza":
       return { valor: naturezaDoTrabalho(d), editavel: d.natureza ?? "" };
     // Etapa 3h: a afiliação junta o curso e a instituição; a nota do autor tem quatro partes.
@@ -429,13 +484,16 @@ export function mudarPeca(d: DadosDoTrabalho, campo: CampoDaPeca, escrito: strin
       else novo.ano = ano;
       return { ok: true, dados: novo };
     }
-    case "dataDeEntrega": {
+    case "dataDeEntrega":
+    case "dataDeAprovacao": {
       const novo = { ...d };
       const data = dataDoCampo(limpo);
-      if (data) novo.dataDeEntrega = data;
-      else delete novo.dataDeEntrega;
+      if (data) novo[campo] = data;
+      else delete novo[campo];
       return { ok: true, dados: novo };
     }
+    case "banca":
+      return { ok: false, erro: "A banca tem um campo para cada membro: mude em Configurações › Dados." };
     case "natureza": {
       const novo = { ...d };
       const t = escrito.trim();

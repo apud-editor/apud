@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 13,
+  "versao": 14,
   "nome": "Aqui na rua, não (Revista Psicologia Política, APA)",
   "modelo": {
     "id": "apa",
     "nome": "APA",
     "versao": "7",
-    "revisao": 11,
-    "dataDaRevisao": "29/11/2026",
-    "notaDaRevisao": "A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+    "revisao": 12,
+    "dataDaRevisao": "30/11/2026",
+    "notaDaRevisao": "Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 5
+      "revisao": 6
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 5,
-        "dataDaRevisao": "29/11/2026",
-        "notaDaRevisao": "Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "revisao": 6,
+        "dataDaRevisao": "30/11/2026",
+        "notaDaRevisao": "Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "apa",
         "nome": "APA",
         "versao": "7",
-        "revisao": 11,
-        "dataDaRevisao": "29/11/2026",
-        "notaDaRevisao": "A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+        "revisao": 12,
+        "dataDaRevisao": "30/11/2026",
+        "notaDaRevisao": "Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 5
+          "revisao": 6
         }
       }
     ],
@@ -666,6 +666,57 @@
           "de": "Em branco"
         }
       },
+      "abertura.pecas.dataDeAprovacao": {
+        "rótulo": {
+          "valor": "Aprovado em:",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Sem a data no trabalho, sai o espaço para preencher à mão (a data vem depois\nda aprovação)."
+        },
+        "sem data": {
+          "valor": "____/____/______",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.banca": {
+        "rótulo": {
+          "valor": "Banca examinadora",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Cada membro: o espaço para assinar, a linha e, embaixo dela, a titulação, o\nnome e a função; a instituição na linha de baixo. O orientador sem função\nescrita sai com a função daqui."
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "largura da linha": {
+          "valor": "10 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço para a assinatura": {
+          "valor": "2 linhas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "separador da função": {
+          "valor": "travessão",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "função do orientador": {
+          "valor": "Orientador(a)",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
       "abertura.fichaCatalografica": {
         "existe": {
           "valor": "não",
@@ -815,6 +866,101 @@
           "valor": "negrito",
           "origem": "APA 7 (Publication Manual, 2.7)",
           "de": "APA"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.dataDeAprovacao": {
+        "rótulo": {
+          "valor": "Aprovado em:",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Paridade entre as normas: a página de título aceita todas as peças, com a\nforma das da folha de aprovação."
+        },
+        "sem data": {
+          "valor": "____/____/______",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.banca": {
+        "rótulo": {
+          "valor": "Banca examinadora",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "largura da linha": {
+          "valor": "10 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço para a assinatura": {
+          "valor": "2 linhas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "separador da função": {
+          "valor": "travessão",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "função do orientador": {
+          "valor": "Orientador(a)",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.errata": {
+        "existe": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título": {
+          "valor": "Errata",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "colunas": {
+          "valor": "Folha, Linha, Onde se lê, Leia-se",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "fios": {
+          "valor": "todos os fios",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.folhaDeAprovacao": {
+        "existe": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "peças do topo": {
+          "valor": "autor",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Como a folha de rosto: o autor no Topo; o título, a natureza e a data da\naprovação no Meio; a banca no Pé."
+        },
+        "peças do meio": {
+          "valor": "título, subtítulo, natureza, data de aprovação",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "peças do pé": {
+          "valor": "banca",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "posição do meio": {
+          "valor": "no meio",
+          "origem": "Em branco",
+          "de": "Em branco"
         }
       },
       "abertura.dedicatoria": {
@@ -1019,6 +1165,50 @@
         },
         "título": {
           "valor": "Lista de tabelas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.listas.siglas": {
+        "existe": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título": {
+          "valor": "Lista de abreviaturas e siglas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "ordem": {
+          "valor": "alfabética",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do termo": {
+          "valor": "normal",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.listas.simbolos": {
+        "existe": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título": {
+          "valor": "Lista de símbolos",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "ordem": {
+          "valor": "como a pessoa escreveu",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do termo": {
+          "valor": "normal",
           "origem": "Em branco",
           "de": "Em branco"
         }
@@ -1535,7 +1725,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 13,
+    "versao": 14,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

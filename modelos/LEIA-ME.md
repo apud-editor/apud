@@ -37,7 +37,9 @@ Texto
 ├ Lista de referências
 ├ Abertura › Capa, Folha de rosto, Página de título (cada uma com as suas peças),
 │            Dedicatória, Epígrafe, Agradecimentos, Resumo (› Palavras-chave),
-│            Sumário, Ficha catalográfica, Listas (› de ilustrações, de tabelas)
+│            Sumário, Ficha catalográfica, Errata, Folha de aprovação (com as
+│            peças Data de aprovação e Banca), Listas (› de ilustrações, de
+│            tabelas, de siglas, de símbolos)
 ├ Depois do texto › Glossário, Apêndice, Anexo
 └ Citações e referências
 ```

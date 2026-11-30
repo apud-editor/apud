@@ -92,10 +92,10 @@ describe("a página de título é uma folha arrumável na tela", () => {
     // Paridade: a página de título também oferece as peças da capa (a cidade, o ano...).
     expect(faltam).toContain("cidade");
     expect(faltam.map((c) => nomeDoCampo(c, "paginaDeTitulo"))).toContain("Data de entrega");
-    // E a capa também oferece as da página de título: as três folhas têm as mesmas treze peças.
-    expect(camposQueFaltam({ topo: [], meio: [], pe: [] }, "capa")).toHaveLength(13);
+    // E a capa também oferece as da página de título: as folhas têm as mesmas quinze peças (com a data da aprovação e a banca, 3j).
+    expect(camposQueFaltam({ topo: [], meio: [], pe: [] }, "capa")).toHaveLength(15);
     expect(camposQueFaltam({ topo: [], meio: [], pe: [] }, "capa")).toContain("notaDoAutor");
-    expect(camposQueFaltam({ topo: [], meio: [], pe: [] }, "paginaDeTitulo")).toHaveLength(13);
+    expect(camposQueFaltam({ topo: [], meio: [], pe: [] }, "paginaDeTitulo")).toHaveLength(15);
     expect(nomeDoCampo("notaDoAutor", "paginaDeTitulo")).toBe("Nota do autor");
   });
 
@@ -328,8 +328,8 @@ describe("a ficha catalográfica", () => {
     const o = opcoesDeAdicionar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }] }), abnt).find((x) => x.tipo === "fichaCatalografica");
     expect(o).toEqual({ tipo: "fichaCatalografica", rotulo: "Ficha catalográfica", guardado: false, naoPedido: false, dica: "costuma ser pedida em teses e dissertações" });
     expect(DICA_DA_FICHA).toBe("costuma ser pedida em teses e dissertações");
-    // Os outros elementos não levam dica.
-    expect(opcoesDeAdicionar(abertura(), abnt).filter((x) => x.dica).map((x) => x.tipo)).toEqual(["fichaCatalografica"]);
+    // Só a folha de aprovação (3j), que também não entra sozinha, leva dica além dela.
+    expect(opcoesDeAdicionar(abertura(), abnt).filter((x) => x.dica).map((x) => x.tipo)).toEqual(["fichaCatalografica", "folhaDeAprovacao"]);
   });
 
   it("a forma que o modelo pede, numa frase", () => {

@@ -52,6 +52,9 @@ describe("trabalho de teste do Apud", () => {
       "folhaDeRosto",
       "fichaCatalografica",
       // A página de título não: o trabalho de teste é um TCC em ABNT, que não a pede (paridade: se estivesse aqui, sairia no PDF).
+      // Etapa 3j: a errata e a folha de aprovação.
+      "errata",
+      "folhaDeAprovacao",
       "dedicatoria",
       "agradecimentos",
       "epigrafe",
@@ -60,9 +63,14 @@ describe("trabalho de teste do Apud", () => {
       "resumo",
       "listaDeIlustracoes",
       "listaDeTabelas",
+      "listaDeSiglas",
+      "listaDeSimbolos",
       "sumario",
     ]);
     expect(abertura.blocos.flatMap((b) => (b.tipo === "resumo" ? [b.idioma] : []))).toEqual(["pt-BR", "en", "es"]);
+    // Etapa 3j: a data da aprovação e a banca, com a orientadora (o nome vem do campo Orientador).
+    expect(trabalho.documento.dados.dataDeAprovacao).toEqual({ ano: 2026, mes: 12, dia: 10 });
+    expect(trabalho.documento.dados.banca?.map((m) => (m.orientador ? "orientador" : m.nome))).toEqual(["orientador", "Carla Mendes", "Rafael Prado"]);
   });
 
   it("abre no Apud do jeito que foi gravado", () => {

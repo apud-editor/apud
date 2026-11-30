@@ -19,6 +19,11 @@
 //
 // Desde a 3g, referências cruzadas, a lista de ilustrações e a de tabelas, o
 // glossário, dois apêndices e um anexo (o .apud está na versão 12).
+//
+// Desde a 3j, a errata (com a referência do trabalho e três correções), a
+// folha de aprovação (com a data e a banca: a orientadora, uma coorientadora e
+// um membro externo) e as listas de abreviaturas e siglas e de símbolos (o
+// .apud está na versão 14).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

@@ -12,6 +12,7 @@ import {
   type FolhaMontada,
   type NomeDaFaixa,
   type Resumo,
+  type RotulosDoResumo,
   type TipoDaAbertura,
 } from "../documento/modelo";
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
@@ -33,6 +34,7 @@ import {
   nomeDoBlocoDaAbertura,
   opcoesDeAdicionar,
   situacaoDoBloco,
+  resumoDoBlocoNovo,
   notaDaNorma,
   quemPede,
   temEscolhaDePaginaNova,
@@ -114,10 +116,10 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     focar();
   });
 
-  const adicionar = (tipo: TipoDaAbertura, idioma?: string) => {
+  const adicionar = (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo) => {
     setAberta(true);
     let nova: Abertura | null = null;
-    aoMudar((a) => (nova = adicionarAAbertura(a, tipo, idioma)), true);
+    aoMudar((a) => (nova = adicionarAAbertura(a, tipo, idioma, rotulos)), true);
     setMenuAberto(false);
     if (nova) {
       const n = nova as Abertura;
@@ -275,7 +277,7 @@ function MenuDeAdicionar({
   aoAlternar: (aberto: boolean) => void;
   opcoes: ReturnType<typeof opcoesDeAdicionar>;
   nomeDaNorma: string;
-  aoEscolher: (tipo: TipoDaAbertura, idioma?: string) => void;
+  aoEscolher: (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo) => void;
 }) {
   const id = useId();
   const caixa = useRef<HTMLDivElement>(null);
@@ -321,7 +323,7 @@ function MenuDeAdicionar({
             <p className="dica ab-opcoes-vazio">Tudo o que o modelo {nomeDaNorma} tem já está na abertura.</p>
           ) : (
             opcoes.map((o) => (
-              <button key={`${o.tipo}-${o.idioma ?? ""}`} type="button" role="menuitem" className="ab-opcao" onClick={() => aoEscolher(o.tipo, o.idioma)}>
+              <button key={`${o.tipo}-${o.idioma ?? ""}-${o.rotulos?.rotulo ?? ""}`} type="button" role="menuitem" className="ab-opcao" onClick={() => aoEscolher(o.tipo, o.idioma, o.rotulos)}>
                 <span>{o.rotulo}</span>
                 {o.dica && <span className="ab-opcao-dica">{o.dica}</span>}
                 {o.guardado && <span className="ab-etiqueta">texto guardado</span>}
@@ -407,6 +409,7 @@ function BlocoNaTela(p: PropsDoBloco) {
         />
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
+      {resumoDoBlocoNovo(b, p.dados) && <p className="ab-montado">{resumoDoBlocoNovo(b, p.dados)}</p>}
       {b.tipo === "fichaCatalografica" && <FichaNaTela bloco={b} modelo={p.modelo} imagens={p.imagens} aoMudar={p.aoMudar} />}
       {(b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas") && (
         <LinhasDaLista qual={b.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes"} modelo={p.modelo} lerBlocos={p.lerBlocos} mudancas={p.mudancas} />

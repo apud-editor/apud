@@ -15,7 +15,7 @@
 import { listarComE, normalizar } from "../perfis/texto";
 import { atalho, elementoPeloCaminho, propriedade } from "./elementos";
 import { avisoDeEscolha, avisoDeNorma } from "./excecoes";
-import { somar, valorEfetivo } from "./herdar";
+import { deOndeVem, somar, valorEfetivo } from "./herdar";
 import type { Mensagem, ModeloResolvido, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 interface Destino {
@@ -71,8 +71,13 @@ export function aplicarAjustes(modelo: ModeloResolvido, ajustes: Record<string, 
       continue;
     }
     // Fixa na norma: só a aparência e as opções de um elemento podem sair dela (com aviso).
-    // (Um valor escrito por um atalho, como a fonte da APA, que se escolhe junto com o tamanho, continua fixo.)
-    const foraDaNorma = v.situacao.tipo === "confirmada" && !v.atalho && !!def && (def.grupo === "aparência" || def.grupo === "opções");
+    // Um valor escrito por um atalho no próprio elemento (a fonte do Texto na APA, que se
+    // escolhe junto com o tamanho) continua fixo: muda-se pelo par. Mas um elemento que só
+    // herda esse valor (a Citação longa, a Tabela, a Fonte e nota, os Títulos e o número da
+    // página herdam o tamanho do Texto) pode escrever o dele, com aviso (3j-1; antes, o
+    // atalho do Texto travava o tamanho de todos eles na APA).
+    const travadoPeloAtalho = !!v.atalho && !!def && deOndeVem(modelo, d.elemento, def.nome) === d.elemento;
+    const foraDaNorma = v.situacao.tipo === "confirmada" && !travadoPeloAtalho && !!def && (def.grupo === "aparência" || def.grupo === "opções");
     if (v.situacao.tipo !== "ajustavel" && v.situacao.tipo !== "escolha" && !foraDaNorma) {
       erro("essa regra é fixa na norma e não pode ser trocada nas configurações do trabalho.");
       continue;

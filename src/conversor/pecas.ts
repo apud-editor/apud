@@ -1,5 +1,5 @@
-// As peças da capa, da folha de rosto (etapa 3c) e da página de título da APA
-// (etapa 3h): quais saem, em que faixa,
+// As peças da capa, da folha de rosto (etapa 3c), da página de título da APA
+// (etapa 3h) e da folha de aprovação (etapa 3j): quais saem, em que faixa,
 // em que ordem, com que texto e com que forma. Funções puras, usadas pelo PDF
 // (typst.ts) e pela tela (telas/abertura.ts), para as duas mostrarem o mesmo.
 //
@@ -24,6 +24,7 @@ import {
   type DadosDoTrabalho,
   type FaixasDaFolha,
   type FolhaEmFaixas,
+  type MembroDaBanca,
   type PecaDaFolha,
 } from "../documento/modelo";
 import { PECAS_DA_FOLHA } from "../modelos/elementos";
@@ -37,13 +38,20 @@ export const ELEMENTO_DA_FOLHA: Record<FolhaEmFaixas, string> = {
   capa: "abertura.capa",
   folhaDeRosto: "abertura.folhaDeRosto",
   paginaDeTitulo: "abertura.paginaDeTitulo",
+  folhaDeAprovacao: "abertura.folhaDeAprovacao",
 };
 
-/** O grupo das peças de cada folha: as da capa e da folha de rosto são as mesmas; as da página de título, outras (a APA não afasta o autor). */
+/**
+ * O grupo das peças de cada folha: as da capa, da folha de rosto e da folha de
+ * aprovação são as mesmas (a natureza do meio para a direita, em espaço
+ * simples, nas duas folhas da ABNT); as da página de título, outras (a APA não
+ * afasta o autor).
+ */
 export const GRUPO_DAS_PECAS: Record<FolhaEmFaixas, string> = {
   capa: "abertura.pecas",
   folhaDeRosto: "abertura.pecas",
   paginaDeTitulo: "abertura.paginaDeTitulo.pecas",
+  folhaDeAprovacao: "abertura.pecas",
 };
 
 const CHAVE_DO_CAMPO: Record<CampoDaPeca, string> = Object.fromEntries(
@@ -165,8 +173,8 @@ export function textoDaPeca(
   return { linhas: linhasDoDado(p.campo, dados, modelo, folha), escondida: false, soAqui: false };
 }
 
-/** As peças que identificam quem escreveu: não saem na versão sem identificação. */
-const QUEM_ESCREVEU: ReadonlySet<CampoDaPeca> = new Set(["autores", "orientador", "notaDoAutor"]);
+/** As peças que identificam quem escreveu: não saem na versão sem identificação (a banca tem o orientador). */
+const QUEM_ESCREVEU: ReadonlySet<CampoDaPeca> = new Set(["autores", "orientador", "notaDoAutor", "banca"]);
 
 /**
  * O dado do trabalho como sai na folha. Na página de título da APA, os
@@ -203,11 +211,67 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
       const rotulo = valorEfetivo(modelo, "abertura.folhaDeRosto", d.tipo === "disciplina" ? "rótulo do professor" : "rótulo do orientador")?.texto ?? "";
       return [`${rotulo} ${nome}`.trim()];
     }
+    case "dataDeAprovacao": {
+      const el = `${GRUPO_DAS_PECAS[folha]}.dataDeAprovacao`;
+      const rotulo = textoDoModelo(modelo, el, "rótulo");
+      const data = d.dataDeAprovacao ? dataPorExtenso(d.dataDeAprovacao) : textoDoModelo(modelo, el, "sem data");
+      return data ? [`${rotulo} ${data}`.trim()] : [];
+    }
+    case "banca":
+      // Na folha, cada membro sai com a linha da assinatura (typst.ts); aqui, uma linha por membro, para mostrar.
+      return membrosDaBanca(d, modelo, folha).map((m) => (m.instituicao ? `${m.nome} · ${m.instituicao}` : m.nome));
     default: {
       const v = d[campo]?.trim();
       return v ? linhasDe(v) : [];
     }
   }
+}
+
+/** Um texto do modelo que pode ser "nenhum" (vazio). */
+function textoDoModelo(modelo: ModeloResolvido, elemento: string, propriedade: string): string {
+  const v = valorEfetivo(modelo, elemento, propriedade)?.valor;
+  return v?.tipo === "texto" ? v.valor : "";
+}
+
+/** Um membro da banca como sai embaixo da linha da assinatura. */
+export interface MembroNaFolha {
+  /** "Prof. Dr. João Silva – Orientador": a titulação, o nome e a função. */
+  nome: string;
+  /** A instituição, na linha de baixo. Vazia: não sai. */
+  instituicao: string;
+}
+
+const SEPARADORES_DA_FUNCAO: Record<string, (f: string) => string> = {
+  travessão: (f) => ` – ${f}`,
+  hífen: (f) => ` - ${f}`,
+  vírgula: (f) => `, ${f}`,
+  "entre parênteses": (f) => ` (${f})`,
+};
+
+/**
+ * Os membros da banca como saem na folha de aprovação (NBR 14724: nome,
+ * titulação e instituição de cada um, com a assinatura). O orientador usa o
+ * nome do campo Orientador (um dado só) e, sem função escrita, a "função do
+ * orientador" do modelo; se o nome já começa pela titulação (o campo
+ * Orientador traz "Profa. Dra."), ela não sai duas vezes. Membros sem nada
+ * escrito não saem.
+ */
+export function membrosDaBanca(d: DadosDoTrabalho, modelo: ModeloResolvido, folha: FolhaEmFaixas = "folhaDeAprovacao"): MembroNaFolha[] {
+  const el = `${GRUPO_DAS_PECAS[folha]}.banca`;
+  const separador = SEPARADORES_DA_FUNCAO[valorEfetivo(modelo, el, "separador da função")?.texto ?? ""] ?? SEPARADORES_DA_FUNCAO.travessão;
+  const funcaoDoOrientador = textoDoModelo(modelo, el, "função do orientador");
+  const limpo = (s: string | undefined) => s?.trim().replace(/\s+/g, " ") ?? "";
+  return (d.banca ?? []).flatMap((m: MembroDaBanca) => {
+    const nome = limpo(m.orientador ? d.orientador : m.nome);
+    const titulacao = limpo(m.titulacao);
+    const funcao = limpo(m.funcao) || (m.orientador ? funcaoDoOrientador : "");
+    const instituicao = limpo(m.instituicao);
+    if (!nome && !titulacao && !instituicao && !limpo(m.funcao)) return [];
+    // O campo Orientador costuma vir com a titulação ("Profa. Dra. Marta Ribeiro"): ela não sai duas vezes.
+    const jaTem = !!titulacao && nome.toLocaleLowerCase("pt-BR").startsWith(titulacao.toLocaleLowerCase("pt-BR"));
+    const quem = [jaTem ? "" : titulacao, nome].filter(Boolean).join(" ");
+    return [{ nome: quem && funcao ? quem + separador(funcao) : quem || funcao, instituicao }];
+  });
 }
 
 /** Todas as peças da folha, com a faixa e o lugar de cada uma. */

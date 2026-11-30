@@ -49,13 +49,23 @@
 //      pessoa tiver); a página de título pode guardar as peças como a pessoa
 //      arrumou, como a capa; as peças ganham a afiliação, a data de entrega e
 //      a nota do autor. Um documento da versão 12 abre como está.
+//  14. Etapa 3j: a Abertura completa. Os dados ganham a data da aprovação e a
+//      banca (cada membro com nome, titulação, instituição e função; o
+//      orientador vem do campo Orientador); a abertura, a folha de aprovação
+//      (em faixas, como a folha de rosto), a errata (a referência do trabalho e
+//      as linhas: folha, linha, onde se lê, leia-se) e as listas de
+//      abreviaturas e siglas e de símbolos (pares de sigla e significado). O
+//      resumo num idioma que o Apud não conhece guarda o título e o rótulo das
+//      palavras-chave escritos pela pessoa. O título repetido no começo do
+//      texto (APA) pode ter o "só este: não repetir". Um documento da versão 13
+//      abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 13;
+export const VERSAO_DO_FORMATO = 14;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -362,6 +372,32 @@ export interface DadosDoTrabalho {
   tituloCurto?: string;
   /** A nota do autor da página de título (APA profissional). */
   notaDoAutor?: NotaDoAutor;
+  /**
+   * A data em que o trabalho foi aprovado, na folha de aprovação (etapa 3j).
+   * Ausente: a folha sai com a linha para preencher à mão (NBR 14724: a data e
+   * as assinaturas vêm depois da aprovação).
+   */
+  dataDeAprovacao?: Data;
+  /** A banca examinadora da folha de aprovação (etapa 3j), na ordem em que sai. */
+  banca?: MembroDaBanca[];
+}
+
+/**
+ * Um membro da banca (NBR 14724: nome, titulação, instituição e assinatura;
+ * escolhas do Francisco, 30/11/2026). Cada campo é escrito pela pessoa. O
+ * membro marcado como orientador não guarda o nome: ele vem do campo
+ * Orientador dos dados (um dado só). A assinatura é uma linha no PDF.
+ */
+export interface MembroDaBanca {
+  /** O nome. Ausente no orientador, que usa DadosDoTrabalho.orientador. */
+  nome?: string;
+  /** É o orientador: o nome vem dos dados. */
+  orientador?: true;
+  /** "Prof. Dr.", "Profa. Dra.", "Me."... Sai antes do nome. */
+  titulacao?: string;
+  instituicao?: string;
+  /** "Orientador", "Coorientadora", "Membro externo"... escrita pela pessoa. No orientador, sem função, vale a do modelo. */
+  funcao?: string;
 }
 
 /**
@@ -387,8 +423,11 @@ export const PARTES_DA_NOTA_DO_AUTOR = ["orcid", "vinculo", "declaracoes", "cont
 
 /**
  * Os blocos da abertura, na ordem em que ficam no editor e saem no PDF
- * (NBR 14724: capa, folha de rosto, dedicatória, agradecimentos, epígrafe,
- * resumos, sumário; a página de título é da APA e vem no lugar da capa).
+ * (NBR 14724:2024, 4.2.1: folha de rosto, errata, folha de aprovação,
+ * dedicatória, agradecimentos, epígrafe, resumos, listas de ilustrações, de
+ * tabelas, de abreviaturas e siglas e de símbolos, sumário; a capa vem antes
+ * e a ficha catalográfica fica logo depois da folha de rosto; a página de
+ * título é da APA e vem no lugar da capa).
  * A ordem é fixa: os blocos da abertura não se arrastam (decisão 16).
  */
 export const ORDEM_DA_ABERTURA = [
@@ -396,12 +435,16 @@ export const ORDEM_DA_ABERTURA = [
   "folhaDeRosto",
   "fichaCatalografica",
   "paginaDeTitulo",
+  "errata",
+  "folhaDeAprovacao",
   "dedicatoria",
   "agradecimentos",
   "epigrafe",
   "resumo",
   "listaDeIlustracoes",
   "listaDeTabelas",
+  "listaDeSiglas",
+  "listaDeSimbolos",
   "sumario",
 ] as const;
 export type TipoDaAbertura = (typeof ORDEM_DA_ABERTURA)[number];
@@ -411,7 +454,7 @@ export type TipoDaAbertura = (typeof ORDEM_DA_ABERTURA)[number];
  * títulos do texto (o sumário) ou com as figuras e tabelas do texto (as listas,
  * etapa 3g; NBR 14724: depois dos resumos, antes do sumário).
  */
-export const FOLHAS_MONTADAS = ["capa", "folhaDeRosto", "paginaDeTitulo", "listaDeIlustracoes", "listaDeTabelas", "sumario"] as const;
+export const FOLHAS_MONTADAS = ["capa", "folhaDeRosto", "paginaDeTitulo", "folhaDeAprovacao", "listaDeIlustracoes", "listaDeTabelas", "sumario"] as const;
 export type TipoDeFolhaMontada = (typeof FOLHAS_MONTADAS)[number];
 
 /**
@@ -433,6 +476,9 @@ export const CAMPOS_DAS_PECAS = [
   "afiliacao",
   "dataDeEntrega",
   "notaDoAutor",
+  // Etapa 3j: a folha de aprovação.
+  "dataDeAprovacao",
+  "banca",
 ] as const;
 export type CampoDaPeca = (typeof CAMPOS_DAS_PECAS)[number];
 
@@ -454,8 +500,8 @@ export type NomeDaFaixa = (typeof FAIXAS)[number];
 /** As peças de uma folha, de cima para baixo, em três faixas. */
 export type FaixasDaFolha = Record<NomeDaFaixa, PecaDaFolha[]>;
 
-/** As folhas que têm peças em faixas que a pessoa arruma (a página de título da APA desde a etapa 3h). */
-export const FOLHAS_EM_FAIXAS = ["capa", "folhaDeRosto", "paginaDeTitulo"] as const;
+/** As folhas que têm peças em faixas que a pessoa arruma (a página de título da APA desde a etapa 3h; a folha de aprovação desde a 3j). */
+export const FOLHAS_EM_FAIXAS = ["capa", "folhaDeRosto", "paginaDeTitulo", "folhaDeAprovacao"] as const;
 export type FolhaEmFaixas = (typeof FOLHAS_EM_FAIXAS)[number];
 
 /** Capa, folha de rosto, página de título, listas ou sumário: só o lugar; o conteúdo vem dos dados e do texto. */
@@ -486,11 +532,24 @@ export interface Epigrafe {
   excecoes?: Excecoes;
 }
 
+/**
+ * O idioma de um resumo que o Apud não conhece ("Outro idioma…", etapa 3j): o
+ * rótulo do resumo e o das palavras-chave são escritos pela pessoa, no bloco.
+ */
+export const IDIOMA_OUTRO = "outro";
+
 /** Um resumo, num idioma, com o título nesse idioma (revistas pedem) e as palavras-chave. */
 export interface Resumo {
   tipo: "resumo";
-  /** Código do idioma: "pt-BR", "en", "es", "fr"... */
+  /** Código do idioma: "pt-BR", "en", "es", "fr"... ou IDIOMA_OUTRO. */
   idioma: string;
+  /**
+   * O rótulo do resumo escrito pela pessoa ("Резюме"), no idioma que o Apud
+   * não conhece (etapa 3j). Ausente: o rótulo do modelo para o idioma.
+   */
+  rotulo?: string;
+  /** O rótulo das palavras-chave escrito pela pessoa ("Ключевые слова:"), como o rótulo. */
+  rotuloDasPalavrasChave?: string;
   /** O título do trabalho neste idioma. Ausente: não sai. */
   titulo?: string;
   /** Um parágrafo só (NBR 6028: parágrafo único). */
@@ -512,9 +571,65 @@ export interface FichaCatalografica {
   excecoes?: Excecoes;
 }
 
-export type BlocoDaAbertura = FolhaMontada | TextoDaAbertura | Epigrafe | Resumo | FichaCatalografica;
+/** Uma linha da errata (NBR 14724): a folha, a linha, o que está escrito e o que se deve ler. */
+export interface LinhaDaErrata {
+  /** A folha como a pessoa escreveu ("16", "16-17"). */
+  folha: string;
+  /** A linha como a pessoa escreveu ("10"). */
+  linha: string;
+  ondeSeLe: TrechoDeTexto[];
+  leiaSe: TrechoDeTexto[];
+}
+
+/**
+ * A errata (etapa 3j; NBR 14724: opcional, logo depois da folha de rosto): a
+ * referência do trabalho, escrita pela pessoa, e as linhas, que saem numa
+ * tabela com as colunas do modelo (Folha, Linha, Onde se lê, Leia-se).
+ */
+export interface Errata {
+  tipo: "errata";
+  /** A referência do próprio trabalho, como a pessoa escreveu. Vazia: não sai. */
+  referencia: TrechoDeTexto[];
+  linhas: LinhaDaErrata[];
+  excecoes?: Excecoes;
+}
+
+/** Um par da lista de siglas ou de símbolos: a sigla (ou o símbolo) e o significado por extenso. */
+export interface ParDaLista {
+  termo: TrechoDeTexto[];
+  significado: TrechoDeTexto[];
+}
+
+/**
+ * A lista de abreviaturas e siglas ou a de símbolos (etapa 3j; NBR 14724:
+ * opcionais, depois da lista de tabelas). A pessoa escreve os pares no bloco,
+ * como no glossário: o Apud não procura siglas no texto. A ordem do PDF vem do
+ * modelo (siglas em ordem alfabética; símbolos na ordem em que a pessoa
+ * escreveu, que é a do texto).
+ */
+export interface ListaDeSiglas {
+  tipo: "listaDeSiglas" | "listaDeSimbolos";
+  itens: ParDaLista[];
+  /** "Só este": { "página nova": "não" }. */
+  excecoes?: Excecoes;
+}
+
+export type BlocoDaAbertura = FolhaMontada | TextoDaAbertura | Epigrafe | Resumo | FichaCatalografica | Errata | ListaDeSiglas;
 /** Os blocos da abertura que têm texto da pessoa (os que podem ficar guardados). */
-export type TextoGuardavel = TextoDaAbertura | Epigrafe | Resumo;
+export type TextoGuardavel = TextoDaAbertura | Epigrafe | Resumo | Errata | ListaDeSiglas;
+/** Os tipos dos blocos que podem ficar guardados. */
+export const TIPOS_GUARDAVEIS: readonly TextoGuardavel["tipo"][] = ["errata", "dedicatoria", "agradecimentos", "epigrafe", "resumo", "listaDeSiglas", "listaDeSimbolos"];
+
+/**
+ * O título do trabalho repetido no começo do texto (APA; decisão 19, etapa 3j).
+ * Ele sai quando o modelo pede ("Títulos › Nível 1 › Título repetido") e o
+ * texto não começa já pelo título. No editor, é uma linha fina no alto do
+ * texto; Delete guarda aqui o "só este: não repetir".
+ */
+export interface TituloRepetido {
+  /** { "repetir no começo do texto": "não" }. */
+  excecoes?: Excecoes;
+}
 
 /**
  * Os elementos antes do texto, no alto do editor (versão 7). Ligar é ter o
@@ -543,6 +658,8 @@ export interface Documento {
   referencias: Referencia[];
   /** As imagens das figuras. */
   imagens: Imagem[];
+  /** O "só este" do título repetido no começo do texto (etapa 3j). Ausente: segue o modelo. */
+  tituloRepetido?: TituloRepetido;
 }
 
 export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sobrescrito"];
@@ -641,6 +758,21 @@ export function termosEmOrdem(g: Glossario): TermoDoGlossario[] {
     .map((x) => x.t);
 }
 
+/**
+ * Os pares da lista de siglas ou de símbolos como saem no PDF: sem os vazios
+ * e, quando o modelo pede, em ordem alfabética da sigla (com o mesmo
+ * desempate do glossário: a ordem em que a pessoa escreveu).
+ */
+export function paresEmOrdem(lista: ListaDeSiglas, alfabetica: boolean): ParDaLista[] {
+  const texto = (ts: TrechoDeTexto[]) => ts.map((t) => t.texto).join("").trim();
+  const pares = lista.itens.filter((p) => texto(p.termo) || texto(p.significado));
+  if (!alfabetica) return pares;
+  return pares
+    .map((p, i) => ({ p, i, chave: texto(p.termo) }))
+    .sort((a, b) => a.chave.localeCompare(b.chave, "pt-BR", { sensitivity: "base", numeric: true }) || a.i - b.i)
+    .map((x) => x.p);
+}
+
 /** As imagens que alguma figura usa, as logos das folhas e a ficha catalográfica. */
 export function imagensUsadas(blocos: Bloco[], abertura?: Abertura): Set<string> {
   const logos = (abertura?.blocos ?? []).flatMap((b) =>
@@ -678,17 +810,36 @@ export function temTextoNaAbertura(b: BlocoDaAbertura): boolean {
     case "epigrafe":
       return b.paragrafos.some(algum) || !!b.autoria.trim();
     case "resumo":
-      return algum(b.trechos) || b.palavrasChave.some((p) => p.trim()) || !!b.titulo?.trim();
+      return algum(b.trechos) || b.palavrasChave.some((p) => p.trim()) || !!b.titulo?.trim() || !!b.rotulo?.trim() || !!b.rotuloDasPalavrasChave?.trim();
+    case "errata":
+      return algum(b.referencia) || b.linhas.some((l) => !!l.folha.trim() || !!l.linha.trim() || algum(l.ondeSeLe) || algum(l.leiaSe));
+    case "listaDeSiglas":
+    case "listaDeSimbolos":
+      return b.itens.some((p) => algum(p.termo) || algum(p.significado));
     default:
       return false;
   }
 }
 
-/** Mesmo lugar nos guardados: o mesmo tipo e, no resumo, o mesmo idioma. */
-const mesmoLugar = (a: BlocoDaAbertura, b: BlocoDaAbertura) => a.tipo === b.tipo && (a.tipo !== "resumo" || (b as Resumo).idioma === a.idioma);
+/**
+ * Mesmo lugar nos guardados: o mesmo tipo e, no resumo, o mesmo idioma (num
+ * idioma que o Apud não conhece, também o mesmo rótulo).
+ */
+function mesmoLugar(a: BlocoDaAbertura, b: BlocoDaAbertura): boolean {
+  if (a.tipo !== b.tipo) return false;
+  if (a.tipo !== "resumo") return true;
+  const r = b as Resumo;
+  return r.idioma === a.idioma && (a.idioma !== IDIOMA_OUTRO || (r.rotulo ?? "").trim() === (a.rotulo ?? "").trim());
+}
+
+/** O rótulo do resumo e o das palavras-chave, escritos pela pessoa (o resumo em "Outro idioma…"). */
+export interface RotulosDoResumo {
+  rotulo: string;
+  rotuloDasPalavrasChave?: string;
+}
 
 /** O bloco vazio de cada tipo, como entra com "Adicionar à abertura". */
-export function blocoVazioDaAbertura(tipo: TipoDaAbertura, idioma = "pt-BR"): BlocoDaAbertura {
+export function blocoVazioDaAbertura(tipo: TipoDaAbertura, idioma = "pt-BR", rotulos?: RotulosDoResumo): BlocoDaAbertura {
   switch (tipo) {
     case "dedicatoria":
     case "agradecimentos":
@@ -696,7 +847,19 @@ export function blocoVazioDaAbertura(tipo: TipoDaAbertura, idioma = "pt-BR"): Bl
     case "epigrafe":
       return { tipo, paragrafos: [], autoria: "" };
     case "resumo":
-      return { tipo, idioma, trechos: [], palavrasChave: [] };
+      return {
+        tipo,
+        idioma,
+        ...(rotulos?.rotulo.trim() ? { rotulo: rotulos.rotulo.trim() } : {}),
+        ...(rotulos?.rotuloDasPalavrasChave?.trim() ? { rotuloDasPalavrasChave: rotulos.rotuloDasPalavrasChave.trim() } : {}),
+        trechos: [],
+        palavrasChave: [],
+      };
+    case "errata":
+      return { tipo, referencia: [], linhas: [] };
+    case "listaDeSiglas":
+    case "listaDeSimbolos":
+      return { tipo, itens: [] };
     default:
       return { tipo };
   }
@@ -720,10 +883,11 @@ export function tirarDaAbertura(abertura: Abertura, indice: number): Abertura {
  * Põe um bloco na abertura, no lugar da norma. Se há um guardado desse tipo
  * (e idioma, no resumo), ele volta com o texto e sai dos guardados. Um tipo que
  * só pode haver um (capa, dedicatória...) e já está na abertura não entra de novo.
+ * O resumo em "Outro idioma…" (IDIOMA_OUTRO) leva os rótulos escritos pela pessoa.
  */
-export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string): Abertura {
+export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo): Abertura {
   if (tipo !== "resumo" && abertura.blocos.some((b) => b.tipo === tipo)) return abertura;
-  const vazio = blocoVazioDaAbertura(tipo, idioma);
+  const vazio = blocoVazioDaAbertura(tipo, idioma, rotulos);
   const guardado = abertura.guardados.find((g) => mesmoLugar(g, vazio));
   const bloco = guardado ? structuredClone(guardado) : vazio;
   const depois = abertura.blocos.findIndex((b) => posicaoNaOrdem(b.tipo) > posicaoNaOrdem(tipo));

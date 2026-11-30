@@ -12,10 +12,10 @@ import { imagemDoDisco, mapearImagens, PASTA_TESTES } from "../../scripts/prova-
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { documentoParaTypst } from "./typst";
-import { elementosDaAbertura, pedidoNoModelo } from "./abertura";
+import { elementosDaAbertura, pedidoNoModelo, tituloRepetido } from "./abertura";
 import { camposDaFolha, elementoDaPeca, valorDaPeca } from "./pecas";
 import { elemento as definicaoDoElemento } from "../modelos/elementos";
-import { CAMPOS_DAS_PECAS, documentoVazio, ORDEM_DA_ABERTURA, type BlocoDaAbertura, type Documento, type TipoDaAbertura } from "../documento/modelo";
+import { CAMPOS_DAS_PECAS, documentoVazio, FOLHAS_EM_FAIXAS, ORDEM_DA_ABERTURA, type BlocoDaAbertura, type Documento, type TipoDaAbertura } from "../documento/modelo";
 import { opcoesDeAdicionar, notaDaNorma } from "../telas/abertura";
 import { aberturaVazia } from "../documento/modelo";
 
@@ -24,7 +24,7 @@ const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths
 
 /** Um modelo feito pela pessoa, que herda da APA e diz "não" a todos os elementos da Abertura que a APA pede. */
 const MODELO_DA_PESSOA = `modelo: Meu modelo
-herda de: APA 7, revisão 11
+herda de: APA 7, revisão 12
 revisão: 1
 data da revisão: 29/11/2026
 nota da revisão: Um modelo de teste que não pede nada na Abertura.
@@ -66,6 +66,13 @@ const umDeCada = (): BlocoDaAbertura[] =>
         return { tipo, idioma: "pt-BR", trechos: [{ texto: "Este trabalho relata." }], palavrasChave: ["acolhimento"] };
       case "fichaCatalografica":
         return { tipo };
+      // Etapa 3j.
+      case "errata":
+        return { tipo, referencia: [{ texto: "SOUZA, Ana. O acolhimento. 2026. TCC." }], linhas: [{ folha: "16", linha: "10", ondeSeLe: [{ texto: "acolhimeto" }], leiaSe: [{ texto: "acolhimento" }] }] };
+      case "listaDeSiglas":
+        return { tipo, itens: [{ termo: [{ texto: "CAPS" }], significado: [{ texto: "Centro de Atenção Psicossocial" }] }] };
+      case "listaDeSimbolos":
+        return { tipo, itens: [{ termo: [{ texto: "%" }], significado: [{ texto: "Porcentagem" }] }] };
       default:
         return { tipo } as BlocoDaAbertura;
     }
@@ -75,7 +82,17 @@ function documentoComTudo(): Documento {
   const figura = imagemDoDisco(join(PASTA_TESTES, "trabalho-de-teste", "fluxo-acolhimento.png"), "fluxo.png");
   return {
     ...documentoVazio(),
-    dados: { ...documentoVazio().dados, titulo: "O acolhimento", autores: ["Ana Souza"], instituicao: "Universidade do Vale", curso: "Psicologia", cidade: "Itajaí", ano: 2026 },
+    dados: {
+      ...documentoVazio().dados,
+      titulo: "O acolhimento",
+      autores: ["Ana Souza"],
+      instituicao: "Universidade do Vale",
+      curso: "Psicologia",
+      cidade: "Itajaí",
+      ano: 2026,
+      orientador: "Maria Lima",
+      banca: [{ orientador: true, titulacao: "Profa. Dra.", instituicao: "Universidade do Vale" }, { nome: "João Reis", titulacao: "Prof. Me.", funcao: "Membro externo" }],
+    },
     abertura: { ...aberturaVazia(), blocos: umDeCada() },
     imagens: [figura],
     blocos: [
@@ -120,8 +137,9 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
         for (const b of umDeCada()) expect(notaDaNorma(b, modelo, "X") === null).toBe(!!pedidoNoModelo(modelo)(b.tipo));
       });
 
-      it("as três folhas oferecem todas as peças, e cada peça tem forma (posição) em cada folha", () => {
-        for (const folha of ["capa", "folhaDeRosto", "paginaDeTitulo"] as const) {
+      it("as folhas em faixas oferecem todas as peças, e cada peça tem forma (posição) em cada folha", () => {
+        expect([...FOLHAS_EM_FAIXAS]).toEqual(["capa", "folhaDeRosto", "paginaDeTitulo", "folhaDeAprovacao"]);
+        for (const folha of FOLHAS_EM_FAIXAS) {
           expect(camposDaFolha(folha)).toEqual(CAMPOS_DAS_PECAS);
           for (const campo of CAMPOS_DAS_PECAS) {
             const peca = { tipo: "dado" as const, campo };
@@ -129,6 +147,14 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
             expect(valorDaPeca(modelo, peca, "posição", folha)?.texto, `${folha} › ${campo}`).toBeTruthy();
           }
         }
+      });
+
+      it("o título repetido no começo do texto: o “só este” liga e desliga em qualquer modelo (etapa 3j)", () => {
+        const doc = documentoComTudo();
+        const comSoEste = (valor: "sim" | "não") => ({ ...doc, tituloRepetido: { excecoes: { "repetir no começo do texto": valor } } });
+        expect(tituloRepetido(modelo, comSoEste("sim"))?.sai).toBe(true);
+        expect(tituloRepetido(modelo, comSoEste("não"))?.sai ?? false).toBe(false);
+        expect(documentoParaTypst(comSoEste("sim"), modelo, {})).not.toBe(documentoParaTypst(comSoEste("não"), modelo, {}));
       });
     });
   }

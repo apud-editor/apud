@@ -22,7 +22,31 @@
       "orcid": "Ana Beatriz Souza https://orcid.org/0000-0000-0000-0000 (fictício)",
       "declaracoes": "Não há conflitos de interesse. Agradeço à equipe do CAPS pela acolhida.",
       "contato": "Correspondência sobre este trabalho: Ana Beatriz Souza, Universidade do Vale do Itajaí, ana.souza@exemplo.com."
-    }
+    },
+    "dataDeAprovacao": {
+      "ano": 2026,
+      "mes": 12,
+      "dia": 10
+    },
+    "banca": [
+      {
+        "orientador": true,
+        "titulacao": "Profa. Dra.",
+        "instituicao": "Universidade do Vale do Itajaí"
+      },
+      {
+        "nome": "Carla Mendes",
+        "titulacao": "Profa. Ma.",
+        "instituicao": "Universidade do Vale do Itajaí",
+        "funcao": "Coorientadora"
+      },
+      {
+        "nome": "Rafael Prado",
+        "titulacao": "Prof. Dr.",
+        "instituicao": "Universidade Federal de Santa Catarina",
+        "funcao": "Membro externo"
+      }
+    ]
   },
   "abertura": {
     "blocos": [
@@ -78,6 +102,76 @@
       },
       {
         "tipo": "paginaDeTitulo"
+      },
+      {
+        "tipo": "errata",
+        "referencia": [
+          {
+            "texto": "SOUZA, Ana Beatriz. "
+          },
+          {
+            "texto": "Trabalho de teste do Apud",
+            "marcas": [
+              "negrito"
+            ]
+          },
+          {
+            "texto": ": o acolhimento em saúde mental num relato de estágio. 2026. Trabalho de Conclusão de Curso (Graduação em Psicologia) – Universidade do Vale do Itajaí, Itajaí, 2026."
+          }
+        ],
+        "linhas": [
+          {
+            "folha": "12",
+            "linha": "8",
+            "ondeSeLe": [
+              {
+                "texto": "acolhimeto"
+              }
+            ],
+            "leiaSe": [
+              {
+                "texto": "acolhimento"
+              }
+            ]
+          },
+          {
+            "folha": "15",
+            "linha": "21",
+            "ondeSeLe": [
+              {
+                "texto": "Lima (2017)"
+              }
+            ],
+            "leiaSe": [
+              {
+                "texto": "Lima (2018)"
+              }
+            ]
+          },
+          {
+            "folha": "23",
+            "linha": "3-4",
+            "ondeSeLe": [
+              {
+                "texto": "setting",
+                "marcas": [
+                  "italico"
+                ]
+              },
+              {
+                "texto": " terapêutico"
+              }
+            ],
+            "leiaSe": [
+              {
+                "texto": "enquadre terapêutico"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tipo": "folhaDeAprovacao"
       },
       {
         "tipo": "dedicatoria",
@@ -176,6 +270,103 @@
       },
       {
         "tipo": "listaDeTabelas"
+      },
+      {
+        "tipo": "listaDeSiglas",
+        "itens": [
+          {
+            "termo": [
+              {
+                "texto": "RAPS"
+              }
+            ],
+            "significado": [
+              {
+                "texto": "Rede de Atenção Psicossocial"
+              }
+            ]
+          },
+          {
+            "termo": [
+              {
+                "texto": "CAPS"
+              }
+            ],
+            "significado": [
+              {
+                "texto": "Centro de Atenção Psicossocial"
+              }
+            ]
+          },
+          {
+            "termo": [
+              {
+                "texto": "SUS"
+              }
+            ],
+            "significado": [
+              {
+                "texto": "Sistema Único de Saúde"
+              }
+            ]
+          },
+          {
+            "termo": [
+              {
+                "texto": "ABNT"
+              }
+            ],
+            "significado": [
+              {
+                "texto": "Associação Brasileira de Normas Técnicas"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tipo": "listaDeSimbolos",
+        "itens": [
+          {
+            "termo": [
+              {
+                "texto": "%"
+              }
+            ],
+            "significado": [
+              {
+                "texto": "Porcentagem"
+              }
+            ]
+          },
+          {
+            "termo": [
+              {
+                "texto": "n",
+                "marcas": [
+                  "italico"
+                ]
+              }
+            ],
+            "significado": [
+              {
+                "texto": "Número de participantes"
+              }
+            ]
+          },
+          {
+            "termo": [
+              {
+                "texto": "§"
+              }
+            ],
+            "significado": [
+              {
+                "texto": "Parágrafo"
+              }
+            ]
+          }
+        ]
       },
       {
         "tipo": "sumario"

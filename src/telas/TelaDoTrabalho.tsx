@@ -77,6 +77,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const dados = useRef<DadosDoTrabalho>(trabalho.documento.dados);
   const abertura = useRef<Abertura>(trabalho.documento.abertura);
   const imagens = useRef<Imagem[]>(trabalho.documento.imagens);
+  // O "só este" do título repetido no começo do texto (etapa 3j) também fica aqui e volta inteiro ao gravar.
+  // A linha fina que o mostra no editor, e o Delete que o muda, são da 3j-2.
+  const tituloRepetido = useRef<Documento["tituloRepetido"]>(trabalho.documento.tituloRepetido);
   // As figuras buscam e guardam as imagens aqui. A imagem de uma figura apagada
   // fica guardada até fechar o trabalho (para o "desfazer" funcionar), mas não vai para o arquivo.
   const imagensNoEditor = useMemo(
@@ -140,6 +143,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       blocos: ultimoTexto.current,
       referencias: referencias.current,
       imagens: imagens.current.filter((i) => usadas.has(i.id)),
+      ...(tituloRepetido.current ? { tituloRepetido: tituloRepetido.current } : {}),
     };
   });
   const nomeSalvo = useRef(trabalho.nome);

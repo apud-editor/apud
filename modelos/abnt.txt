@@ -30,11 +30,11 @@
 # ==============================================================================
 
 modelo: ABNT
-herda de: Em branco, revisão 5
+herda de: Em branco, revisão 6
 versão: 2025
-revisão: 14
-data da revisão: 29/11/2026
-nota da revisão: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
+revisão: 15
+data da revisão: 30/11/2026
+nota da revisão: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).
 
 == Texto ==
 tamanho: 12 pt                          | NBR 14724:2024 (UFV 2026)
@@ -45,7 +45,7 @@ entrelinha: 1,5                         | NBR 14724:2024 (UFV 2026)
 espaço simples, onde: citações longas, notas de rodapé, referências, legendas, fontes de ilustrações e tabelas, natureza do trabalho | NBR 14724:2024 (UFV 2026)
 alinhamento: justificado                | NBR 14724:2024, que não fixa o alinhamento (UNIP) | ajustável
 recuo da primeira linha: 1,25 cm        | NBR 14724:2024, que não fixa o recuo | ajustável
-# O Apud não muda o seu texto; o verificador da versão 2 vai avisar.
+# O Apud não muda o seu texto nem confere isso (decisão 11): fica com a pessoa.
 siglas, primeira vez: nome completo e sigla entre parênteses | NBR 14724:2024 (UFV 2026) | desligada
 introdução, desenvolvimento e conclusão: obrigatórios | NBR 14724:2024 (UFV 2026)
 texto, divisão: seções numeradas        | NBR 14724:2024 e NBR 6024:2012 (UFV 2026)
@@ -126,7 +126,7 @@ sem título nem número: folha de aprovação, dedicatória, epígrafe | NBR 147
 marcador: a)                            | NBR 6024:2012 (UFSCar)
 recuo à esquerda: 1,25 cm               | NBR 6024:2012, que pede recuo mas não fixa a medida | ajustável
 alíneas, linhas seguintes: alinhadas ao texto da alínea | NBR 6024:2012 (UFSCar)
-# O Apud não reescreve a pontuação; o verificador da versão 2 vai avisar.
+# O Apud não reescreve a pontuação nem confere isso (decisão 11): fica com a pessoa.
 alíneas, pontuação: dois-pontos antes, ponto e vírgula em cada uma, ponto na última | NBR 6024:2012 (UFSCar)
 alíneas, inicial: minúscula             | NBR 6024:2012 (UFSCar)
 marcador da sub-lista: travessão        | NBR 6024:2012 (UFSCar)
@@ -252,6 +252,21 @@ folha de rosto, posição da natureza: do meio da página para a direita | NBR 1
 # A orientação sai junto da natureza, com o mesmo espaço simples.
 entrelinha: simples                     | valor do código da versão 1
 
+== Abertura › Peças › Data de aprovação ==
+# Etapa 3j: a NBR 14724 pede a data da aprovação na folha de aprovação, mas
+# não fixa como escrever. Sem a data, sai o espaço para preencher à mão.
+rótulo: Aprovado em:                    | NBR 14724:2024, que não fixa o rótulo | ajustável
+sem data: ____/____/______              | NBR 14724:2024: a data vem depois da aprovação | ajustável
+
+== Abertura › Peças › Banca ==
+# Etapa 3j: a NBR 14724 pede o nome, a titulação, a instituição e a assinatura
+# de cada membro, mas não fixa o rótulo nem a disposição (UFV 2026: um abaixo
+# do outro ou lado a lado).
+rótulo: Banca examinadora               | NBR 14724:2024, que não fixa o rótulo (UFV 2026) | ajustável
+destaque do rótulo: negrito             | NBR 14724:2024, que não fixa o destaque | ajustável
+separador da função: travessão          | NBR 14724:2024, que não fixa a forma | ajustável
+função do orientador: Orientador(a)     | NBR 14724:2024, que não fixa a forma (UFV 2026) | ajustável
+
 == Abertura › Dedicatória ==
 dedicatória: opcional                   | NBR 14724:2024 (UFV 2026)
 existe: sim                             | NBR 14724:2024 (UFV 2026)
@@ -326,19 +341,31 @@ ficha catalográfica: só em teses e dissertações | NBR 14724:2024 (Unesp)
 ficha catalográfica, conteúdo: página reservada para a biblioteca | NBR 14724:2024 (Unesp)
 
 == Abertura › Errata ==
-errata: opcional                        | NBR 14724:2024 (UFV 2026) | desligada
-errata, colunas: Folha, Linha, Onde se lê, Leia-se | NBR 14724:2024 (UFV 2026) | desligada
+# Etapa 3j: logo depois da folha de rosto (e da ficha), com o título, a
+# referência do trabalho (escrita pela pessoa) e a tabela das correções.
+errata: opcional                        | NBR 14724:2024 (UFV 2026)
+existe: sim                             | NBR 14724:2024 (UFV 2026)
+título: ERRATA                          | NBR 14724:2024 (UFV 2026)
+errata, colunas: Folha, Linha, Onde se lê, Leia-se | NBR 14724:2024 (UFV 2026)
+colunas: Folha, Linha, Onde se lê, Leia-se | NBR 14724:2024 (UFV 2026)
 
 == Abertura › Folha de aprovação ==
-folha de aprovação: obrigatória         | NBR 14724:2024 (UFV 2026) | desligada
-folha de aprovação, conteúdo: data, assinaturas da banca | NBR 14724:2024 (UFV 2026) | desligada
+# Etapa 3j: depois da errata, antes da dedicatória, sem título. Em faixas, como
+# a folha de rosto; a data da aprovação e a banca ficam nos dados do trabalho.
+# Não entra sozinha num trabalho novo: a pessoa a põe com “Adicionar à
+# abertura” (decisão do Francisco, 30/11/2026). A norma não fixa a disposição
+# da banca (UFV 2026: lado a lado ou um abaixo do outro).
+folha de aprovação: obrigatória         | NBR 14724:2024 (UFV 2026)
+folha de aprovação, conteúdo: data, assinaturas da banca | NBR 14724:2024 (UFV 2026)
+existe: sim                             | NBR 14724:2024 (UFV 2026)
 
 == Abertura › Listas de ilustrações e siglas ==
 # Etapa 3g: o Apud monta a lista de ilustrações (figuras, quadros e gráficos
-# juntos) e a de tabelas; as de siglas e símbolos ficam para depois.
+# juntos) e a de tabelas. Etapa 3j: as de abreviaturas e siglas e de símbolos,
+# com os pares escritos pela pessoa (o Apud não procura siglas no texto).
 listas de ilustrações, tabelas, siglas e símbolos: opcionais | NBR 14724:2024 (UFV 2026)
 listas, conteúdo: na ordem do texto, com a página | NBR 14724:2024 (UFV 2026)
-lista de siglas, ordem: alfabética      | NBR 14724:2024 (UFV 2026) | desligada
+lista de siglas, ordem: alfabética      | NBR 14724:2024 (UFV 2026)
 ligação até a página: pontilhado        | NBR 14724:2024, que não fixa a ligação (como o sumário) | ajustável
 
 == Abertura › Listas de ilustrações e siglas › Ilustrações ==
@@ -348,6 +375,22 @@ título: LISTA DE ILUSTRAÇÕES            | NBR 14724:2024 (UFV 2026)
 == Abertura › Listas de ilustrações e siglas › Tabelas ==
 existe: sim                             | NBR 14724:2024 (UFV 2026)
 título: LISTA DE TABELAS                | NBR 14724:2024 (UFV 2026)
+
+== Abertura › Listas de ilustrações e siglas › Siglas ==
+# A relação alfabética das abreviaturas e siglas, seguidas do significado por
+# extenso (a norma recomenda uma lista para cada tipo).
+existe: sim                             | NBR 14724:2024 (UFV 2026)
+título: LISTA DE ABREVIATURAS E SIGLAS  | NBR 14724:2024 (UFV 2026)
+ordem: alfabética                       | NBR 14724:2024 (UFV 2026)
+destaque do termo: normal               | NBR 14724:2024, que não fixa o destaque | ajustável
+
+== Abertura › Listas de ilustrações e siglas › Símbolos ==
+# Na ordem em que os símbolos aparecem no texto, cada um com o significado. O
+# Apud não procura os símbolos no texto: a ordem é a em que a pessoa escreve.
+existe: sim                             | NBR 14724:2024 (UFV 2026)
+título: LISTA DE SÍMBOLOS               | NBR 14724:2024 (UFV 2026)
+ordem: como a pessoa escreveu           | NBR 14724:2024, na ordem do texto (UFV 2026)
+destaque do termo: normal               | NBR 14724:2024, que não fixa o destaque | ajustável
 
 == Depois do texto ==
 # Etapa 3g: a NBR 14724 não fixa a página nova dos elementos pós-textuais; o

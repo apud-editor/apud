@@ -20,7 +20,7 @@
 
 import { ehFolhaMontada, FAIXAS, textosDosBlocos, type Documento, type Excecoes, type NomeDaFaixa } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
-import { ELEMENTO_DA_ABERTURA } from "../conversor/abertura";
+import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
 import { atalho as definicaoDoAtalho, propriedade as definicaoDaPropriedade } from "./elementos";
 import { avisoDeEscolha, avisoDeNorma, ELEMENTO_DA_NOTA, elementoDoBloco, valorNoBloco } from "./excecoes";
@@ -117,7 +117,9 @@ export type LugarDoBloco =
   | { parte: "texto"; bloco: number }
   | { parte: "nota"; bloco: number; nota: number }
   | { parte: "abertura"; bloco: number }
-  | { parte: "peça"; bloco: number; faixa: NomeDaFaixa; peca: number };
+  | { parte: "peça"; bloco: number; faixa: NomeDaFaixa; peca: number }
+  /** O título repetido no começo do texto (etapa 3j): fica antes do primeiro bloco. */
+  | { parte: "tituloRepetido"; bloco: 0 };
 
 export interface ForaDaNormaNoTrabalho {
   /** As escolhas do trabalho ("Todos os iguais") que saem da norma. */
@@ -140,6 +142,8 @@ export function foraDaNormaNoTrabalho(base: ModeloResolvido, modelo: ModeloResol
       for (const faixa of FAIXAS) b.faixas[faixa].forEach((p, k) => juntar({ parte: "peça", bloco: i, faixa, peca: k }, elementoDaPeca(p, folha), p.excecoes));
     }
   });
+  // Etapa 3j: o "só este" do título repetido no começo do texto (na APA, "não repetir" sai da norma).
+  juntar({ parte: "tituloRepetido", bloco: 0 }, ELEMENTO_DO_TITULO_REPETIDO, documento.tituloRepetido?.excecoes);
   documento.blocos.forEach((b, i) => {
     const elemento = elementoDoBloco(b);
     if (elemento && "excecoes" in b) juntar({ parte: "texto", bloco: i }, elemento, b.excecoes);

@@ -53,6 +53,9 @@ import {
   ehReferenciaCruzada,
   ehTexto,
   type Glossario,
+  type Errata,
+  type ListaDeSiglas,
+  paresEmOrdem,
   type ParteDepoisDoTexto,
   type Bloco,
   type CitacaoLonga,
@@ -78,17 +81,18 @@ import {
   type TrechoDeTexto,
 } from "../documento/modelo";
 import { caminhosDasImagens, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
-import { ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, textoDaPeca } from "./pecas";
+import { ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, membrosDaBanca, textoDaPeca, type MembroNaFolha } from "./pecas";
 import {
   cabecalhoComTituloCurto,
   comecaEmPaginaNovaNaAbertura,
   elementosDaAbertura,
   idiomaParaTypst,
+  linhasDaErrata,
   palavrasChave,
   paginaNovaPodeSair,
-  repetirTituloNoTexto,
+  rotulosDoResumo,
   tituloCurtoDoTrabalho,
-  nomeDoIdiomaNoModelo,
+  tituloRepetido,
   type ElementoDaAbertura,
 } from "./abertura";
 import { separarNumero } from "../documento/estrutura";
@@ -496,8 +500,8 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     // A marca do começo do texto: daqui em diante o número da página aparece (ABNT).
     l(`#metadata("texto") <apud-texto>`);
   }
-  // APA: o título do trabalho se repete no começo do texto.
-  if (r.sim("titulos.repetido", "repetir no começo do texto") && repetirTituloNoTexto(doc.dados, doc.blocos)) {
+  // APA: o título do trabalho se repete no começo do texto (menos com o "só este: não repetir", etapa 3j).
+  if (tituloRepetido(modelo, doc)?.sai) {
     l(`#heading(level: 1, numbering: none, outlined: false)[${tituloParaTypst(doc, (x) => x)}]`);
     l();
   }
@@ -870,6 +874,31 @@ function notaDoAutorParaTypst(paragrafos: string[], l: LeitorDoBloco, el: string
   return `{\n  ${tamanho ? `set text(size: ${tamanho})\n  ` : ""}${comRotulo}set par(first-line-indent: (amount: ${r.medida("texto", "recuo da primeira linha")}, all: true), justify: ${r.texto("texto", "alinhamento") === "justificado"})\n  set align(${ALINHAMENTO_DO_TEXTO[r.texto("texto", "alinhamento")] ?? "left"})\n  ${corpo}\n}`;
 }
 
+/**
+ * A banca da folha de aprovação (NBR 14724; etapa 3j): o rótulo ("Banca
+ * examinadora"), com o destaque do modelo, e cada membro com o espaço para a
+ * assinatura, a linha e, embaixo dela, a titulação, o nome e a função, e a
+ * instituição na linha de baixo. A linha tem a largura do modelo e fica na
+ * posição da peça; o texto fica alinhado com ela.
+ */
+function bancaParaTypst(membros: MembroNaFolha[], l: LeitorDoBloco, el: string, peca: { posicao: string; tamanho: string; entre: string }, m: Medidas): string {
+  const rotulo = l.textoOuVazio(el, "rótulo").trim();
+  const d = l.destaque(el, "destaque do rótulo");
+  const largura = l.medida(el, "largura da linha");
+  const espaco = l.numero(el, "espaço para a assinatura");
+  const meioParaDireita = peca.posicao === "do meio para a direita";
+  const lado = meioParaDireita ? "left" : (ALINHAMENTO_DA_PECA[peca.posicao] ?? "center");
+  const noLugar = (x: string) => (meioParaDireita ? `pad(left: 50%, ${x})` : `align(${lado}, ${x})`);
+  const itens: string[] = [`set text(size: ${peca.tamanho})`, `set par(leading: ${peca.entre}, spacing: ${peca.entre}, justify: false, first-line-indent: 0pt)`];
+  if (rotulo) itens.push(noLugar(`[${aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(rotulo)}]` : escaparTexto(rotulo))}]`));
+  for (const membro of membros) {
+    const linhas = [membro.nome, membro.instituicao].filter(Boolean).map(escaparTexto).join(" \\\n");
+    if (espaco) itens.push(`v(${numero(espaco)} * ${m.passo})`);
+    itens.push(noLugar(`block(width: ${largura}, {\n    set align(${lado})\n    block(below: 0.4em, line(length: 100%, stroke: 0.5pt))\n    [${linhas}]\n  })`));
+  }
+  return `{\n  ${itens.join("\n  ")}\n}`;
+}
+
 /** O alinhamento do texto no Typst ("justificado" é à esquerda com justify). */
 const ALINHAMENTO_DO_TEXTO: Record<string, string> = { "à esquerda": "left", justificado: "left", centralizado: "center", "à direita": "right" };
 
@@ -914,6 +943,11 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
     if (!t.linhas.length) return undefined;
     if (p.tipo === "dado" && p.campo === "notaDoAutor") {
       return { ...base, codigo: notaDoAutorParaTypst(t.linhas, l, el, r, base.tamanho !== tamanhoDoTexto ? base.tamanho : undefined), logo: false, bloco: true };
+    }
+    // Etapa 3j: a banca, com a linha da assinatura de cada membro (menos quando a pessoa escreveu diferente só aqui).
+    if (p.tipo === "dado" && p.campo === "banca" && !t.soAqui) {
+      const membros = membrosDaBanca(doc.dados, modelo, folha);
+      return { ...base, codigo: bancaParaTypst(membros, l, el, base, m), logo: false, bloco: true };
     }
     const d = l.destaque(el, "destaque");
     const linhas = t.linhas.map(escaparTexto).join(" \\\n");
@@ -1071,6 +1105,13 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         // Etapa 3h: em faixas, como a capa (a forma das peças vem de Abertura › Página de título › Peças).
         partes.push(folha(folhaEmFaixasParaTypst("paginaDeTitulo", el.faixas, doc, m, e)));
         break;
+      case "folhaDeAprovacao":
+        // Etapa 3j: em faixas, como a folha de rosto (as peças são as mesmas, mais a data da aprovação e a banca).
+        partes.push(folha(folhaEmFaixasParaTypst("folhaDeAprovacao", el.faixas, doc, m, e)));
+        break;
+      case "errata":
+        partes.push(errataParaTypst(el.bloco, r, m));
+        break;
       case "fichaCatalografica":
         partes.push(fichaParaTypst(el.bloco, r, m, e));
         break;
@@ -1097,6 +1138,10 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
       case "listaDeTabelas":
         partes.push(listaDeIlustracoesParaTypst(el.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes", r, m, e));
         break;
+      case "listaDeSiglas":
+      case "listaDeSimbolos":
+        partes.push(listaDeSiglasParaTypst(el.bloco, r, m));
+        break;
     }
   }
   // Um elemento sem página nova ("só este", como dois resumos na mesma página)
@@ -1111,7 +1156,9 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
           ? el.bloco.excecoes
           : el.tipo === "sumario" || el.tipo === "listaDeIlustracoes" || el.tipo === "listaDeTabelas"
             ? el.excecoes
-            : undefined;
+            : el.tipo === "listaDeSiglas" || el.tipo === "listaDeSimbolos"
+              ? el.bloco.excecoes
+              : undefined;
     if (!paginaNovaPodeSair(elementos[i - 1].tipo, el.tipo) || comecaEmPaginaNovaNaAbertura(m.modelo, el.tipo, excecoes)) continue;
     const k = inicioDe[i] - 1;
     partes[k] = partes[k].replace(/\n?#pagebreak\(\)\n$/, "\n");
@@ -1126,9 +1173,8 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
  * inglês, espanhol, francês, italiano e alemão; um idioma sem rótulo usa o do inglês).
  */
 function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita): string {
-  const idioma = nomeDoIdiomaNoModelo(resumo.idioma);
-  const rotulo = r.texto("abertura.resumo", `título em ${idioma}`);
-  const rotuloDasPalavras = r.texto("abertura.resumo.palavrasChave", `rótulo em ${idioma}`);
+  // Os rótulos do modelo para o idioma, ou os escritos pela pessoa (o resumo em "Outro idioma…", etapa 3j).
+  const { rotulo, rotuloDasPalavrasChave: rotuloDasPalavras } = rotulosDoResumo(r.modelo, resumo);
   const k = r.numero("abertura.resumo", "entrelinha");
   const entre = entreLinhas(k);
   const passo = `${numero(k * LINHA_SIMPLES)}em`;
@@ -1136,13 +1182,14 @@ function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita): str
   const separador = r.texto("abertura.resumo.palavrasChave", "separador") as "ponto e vírgula" | "vírgula" | "ponto";
   const final = r.texto("abertura.resumo.palavrasChave", "final") as "ponto" | "nenhum";
   const palavras = palavrasChave(resumo.palavrasChave, separador, final);
-  const { lang, region } = idiomaParaTypst(resumo.idioma);
+  // Num idioma que o Apud não conhece, o resumo fica com o idioma do trabalho (as aspas e a hifenização).
+  const idioma = idiomaParaTypst(resumo.idioma);
   const justificado = r.texto("texto", "alinhamento") === "justificado";
   const linhas = [
     resumo.titulo?.trim() ? `#align(center, block(below: ${m.passo})[#strong[${escaparTexto(resumo.titulo.trim())}]])` : "",
     rotuloDeSecao(rotulo, r),
     `#{`,
-    `  set text(lang: ${texto(lang)}${region ? `, region: ${texto(region)}` : ""})`,
+    idioma ? `  set text(lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""})` : "",
     `  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${recuo("abertura.resumo")}, all: true))`,
     `  [${trechosParaTypst(resumo.trechos, e)}]`,
   ];
@@ -1239,6 +1286,61 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medi
     `    block(above: ${m.entre}, below: ${m.entre}, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })`,
     `  }`,
     ...itens.map((n, i) => `  linha(<${m.etiquetas.get(n.bloco)}>, prefixos.at(${i}), [${titulo(n)}])`),
+    `}`,
+    `#pagebreak()`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * A errata (NBR 14724; etapa 3j): o título sem número (ERRATA), a referência
+ * do trabalho, escrita pela pessoa, e uma tabela com as colunas do modelo
+ * (Folha, Linha, Onde se lê, Leia-se). A folha e a linha ficam estreitas; o
+ * que se lê e o que se deve ler dividem o resto. O cabeçalho se repete quando a
+ * tabela passa de página. No Word, é uma tabela com as mesmas colunas.
+ */
+function errataParaTypst(errata: Errata, r: Leitor, m: Medidas): string {
+  const el = "abertura.errata";
+  const [folha, linha, onde, leia] = r.lista(el, "colunas");
+  const todos = r.texto(el, "fios") === "todos os fios";
+  const so = (ts: TrechoDeTexto[]) => soTextoParaTypst(ts);
+  const celulas = linhasDaErrata(errata).flatMap((l) => [`[${escaparTexto(l.folha.trim())}]`, `[${escaparTexto(l.linha.trim())}]`, `[${so(l.ondeSeLe)}]`, `[${so(l.leiaSe)}]`]);
+  const cabecalho = [folha, linha, onde, leia].map((c) => `[${escaparTexto(c ?? "")}]`).join(", ");
+  const referencia = errata.referencia.some((t) => t.texto.trim()) ? `#par[${so(errata.referencia)}]\n#v(${m.passo})\n` : "";
+  const fios = todos ? "stroke: 0.5pt" : "stroke: none";
+  const linhasDeFora = todos ? "" : ", table.hline(y: 0, stroke: 0.5pt), table.hline(y: 1, stroke: 0.5pt), table.hline(stroke: 0.5pt)";
+  return [
+    rotuloDeSecao(r.texto(el, "título"), r),
+    `#{`,
+    `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
+    `  [${referencia}]`,
+    `  table(columns: (auto, auto, 1fr, 1fr), ${fios}, inset: (x: 0.4em, y: 0.35em), align: left + top,`,
+    `    table.header(${cabecalho})${linhasDeFora},`,
+    ...(celulas.length ? [`    ${celulas.join(", ")},`] : []),
+    `  )`,
+    `}`,
+    `#pagebreak()`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * A lista de abreviaturas e siglas ou a de símbolos (NBR 14724; etapa 3j): o
+ * título sem número e os pares escritos pela pessoa, a sigla (ou o símbolo)
+ * numa coluna, da largura da mais longa, e o significado ao lado. A ordem vem
+ * do modelo: as siglas em ordem alfabética; os símbolos na ordem em que a
+ * pessoa escreveu (a do texto). No Word, é uma tabela sem fios de duas colunas.
+ */
+function listaDeSiglasParaTypst(lista: ListaDeSiglas, r: Leitor, m: Medidas): string {
+  const el = lista.tipo === "listaDeSiglas" ? "abertura.listas.siglas" : "abertura.listas.simbolos";
+  const pares = paresEmOrdem(lista, r.texto(el, "ordem") === "alfabética");
+  const destaque = r.destaque(el, "destaque do termo");
+  const celulas = pares.flatMap((p) => [`[${aplicarDestaque(destaque, soTextoParaTypst(p.termo))}]`, `[${soTextoParaTypst(p.significado)}]`]);
+  return [
+    rotuloDeSecao(r.texto(el, "título"), r),
+    `#{`,
+    `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
+    `  grid(columns: (auto, 1fr), column-gutter: 1.5em, row-gutter: ${m.entre}, ${celulas.join(", ")})`,
     `}`,
     `#pagebreak()`,
     "",
@@ -1923,12 +2025,27 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
         return `#footnote[${trechosParaTypst(t.nota.trechos, e)}]${etiqueta ? `<${etiqueta}>` : ""}`;
       }
       if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada.alvo) : escaparTexto(REFERENCIA_SEM_ALVO);
-      let s = escaparTexto(t.texto);
-      const m = t.marcas ?? [];
-      if (m.includes("sobrescrito")) s = `#super[${s}]`;
-      if (m.includes("italico")) s = `#emph[${s}]`;
-      if (m.includes("negrito")) s = `#strong[${s}]`;
-      return s;
+      return textoComMarcas(t);
     })
     .join("");
+}
+
+/** Um pedaço de texto com as marcas (sobrescrito, itálico, negrito). */
+function textoComMarcas(t: TrechoDeTexto): string {
+  let s = escaparTexto(t.texto);
+  const m = t.marcas ?? [];
+  if (m.includes("sobrescrito")) s = `#super[${s}]`;
+  if (m.includes("italico")) s = `#emph[${s}]`;
+  if (m.includes("negrito")) s = `#strong[${s}]`;
+  return s;
+}
+
+/** Só texto com marcas, sem citações nem notas (a errata, as listas de siglas e de símbolos). As pontas em branco saem. */
+function soTextoParaTypst(trechos: TrechoDeTexto[]): string {
+  const copia = trechos.map((t) => ({ ...t }));
+  if (copia.length) {
+    copia[0].texto = copia[0].texto.replace(/^\s+/, "");
+    copia[copia.length - 1].texto = copia[copia.length - 1].texto.replace(/\s+$/, "");
+  }
+  return copia.map(textoComMarcas).join("");
 }

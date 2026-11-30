@@ -14,6 +14,7 @@ import {
   PARTES_DA_NOTA_DO_AUTOR,
   type Abertura,
   type DadosDoTrabalho,
+  type MembroDaBanca,
   type NotaDoAutor,
   type Data,
   type Resumo,
@@ -60,12 +61,16 @@ export function elementosDaNorma(modelo: ModeloResolvido): Record<ElementoDaAber
     folhaDeRosto: tem("folhaDeRosto"),
     fichaCatalografica: tem("fichaCatalografica"),
     paginaDeTitulo: tem("paginaDeTitulo"),
+    errata: tem("errata"),
+    folhaDeAprovacao: tem("folhaDeAprovacao"),
     dedicatoria: tem("dedicatoria"),
     agradecimentos: tem("agradecimentos"),
     epigrafe: tem("epigrafe"),
     resumo: tem("resumo"),
     listaDeIlustracoes: tem("listaDeIlustracoes"),
     listaDeTabelas: tem("listaDeTabelas"),
+    listaDeSiglas: tem("listaDeSiglas"),
+    listaDeSimbolos: tem("listaDeSimbolos"),
     sumario: tem("sumario"),
   };
 }
@@ -112,6 +117,19 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
     if (v) nota[parte] = v;
   }
   if (Object.keys(nota).length) saida.notaDoAutor = nota;
+  // Etapa 3j: a data da aprovação e a banca. Um membro sem nada escrito sai; o orientador fica (o nome vem do campo Orientador).
+  if (d.dataDeAprovacao) saida.dataDeAprovacao = d.dataDeAprovacao;
+  const banca = (d.banca ?? []).flatMap((m): MembroDaBanca[] => {
+    const membro: MembroDaBanca = {};
+    if (m.orientador) membro.orientador = true;
+    else if (limpo(m.nome)) membro.nome = limpo(m.nome);
+    for (const campo of ["titulacao", "instituicao", "funcao"] as const) {
+      const v = limpo(m[campo]);
+      if (v) membro[campo] = v;
+    }
+    return Object.keys(membro).length ? [membro] : [];
+  });
+  if (banca.length) saida.banca = banca;
   return saida;
 }
 

@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 11; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 14; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -110,6 +110,24 @@
 // eles vão para as peças da página de título (modelos/arquivo.ts,
 // copiaDaVersao12), com o mesmo PDF de antes.
 //
+// Versão 14 (etapa 3j): a Abertura completa.
+//   "dados": { ..., "dataDeAprovacao": { "ano": 2026, "mes": 12, "dia": 10 },
+//              "banca": [ { "orientador": true, "titulacao": "Profa. Dra.", "instituicao": "Univali" },
+//                         { "nome": "João Lima", "titulacao": "Prof. Dr.", "funcao": "Membro externo" } ] }
+//   { "tipo": "errata", "referencia": [...], "linhas": [ { "folha": "16", "linha": "10",
+//       "ondeSeLe": [...], "leiaSe": [...] } ] }
+//   { "tipo": "folhaDeAprovacao", "faixas": { ... } }   (como a folha de rosto)
+//   { "tipo": "listaDeSiglas", "itens": [ { "termo": [...], "significado": [...] } ] }   (e "listaDeSimbolos")
+//   { "tipo": "resumo", "idioma": "outro", "rotulo": "Резюме", "rotuloDasPalavrasChave": "Ключевые слова:", ... }
+//   "tituloRepetido": { "excecoes": { "repetir no começo do texto": "não" } }   (no documento)
+// e as peças "dataDeAprovacao" e "banca". A versão subiu para que um Apud que
+// só conhece a 13 recuse o arquivo em vez de apagar a banca ao salvar. Um
+// arquivo da versão 13 (ou anterior) abre como está; a cópia do modelo dele
+// não tem as propriedades novas (errata, folha de aprovação, listas de siglas
+// e de símbolos, peças da data e da banca): elas são completadas ao abrir com
+// as do modelo da mesma norma que vem no Apud (completarCopia), e nenhuma
+// chave antiga mudou de nome.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -125,6 +143,13 @@ import {
   CAMPOS_DAS_PECAS,
   FAIXAS,
   PARTES_DA_NOTA_DO_AUTOR,
+  TIPOS_GUARDAVEIS,
+  IDIOMA_OUTRO,
+  type Errata,
+  type LinhaDaErrata,
+  type ListaDeSiglas,
+  type MembroDaBanca,
+  type ParDaLista,
   type FolhaEmFaixas,
   type NotaDoAutor,
   temTextoNaAbertura,
@@ -165,11 +190,11 @@ import {
 } from "../modelos/arquivo";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { conferirExcecoes, ELEMENTO_DA_NOTA } from "../modelos/excecoes";
-import { ELEMENTO_DA_ABERTURA } from "../conversor/abertura";
+import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 13;
+export const VERSAO_DO_ARQUIVO = 14;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -238,8 +263,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const convertida = dados.modelo === undefined ? undefined : anteriorA3h ? copiaDaVersao12(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo) : dados.modelo;
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
-  // Até a versão 12, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11) e da 3h: é completada ao abrir.
-  const modelo = anteriorA3h ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
+  // Até a versão 13, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12) e da 3j: é completada ao abrir.
+  const anteriorA3j = dados.versao < 14;
+  const modelo = anteriorA3j ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const converter = (regras: Record<string, string>) => (anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras);
@@ -323,8 +349,16 @@ function conferirDocumento(v: unknown): Documento | string {
     idsDasImagens.add(imagem.id);
     imagens.push(imagem);
   }
+  // Versão 14 (etapa 3j): o "só este" do título repetido no começo do texto.
+  let tituloRepetido: Documento["tituloRepetido"];
+  if (v.tituloRepetido !== undefined) {
+    if (!objeto(v.tituloRepetido)) return "o título repetido no começo do texto está estragado";
+    const ex = excecoesDoBloco(v.tituloRepetido, ELEMENTO_DO_TITULO_REPETIDO);
+    if (typeof ex === "string") return `o título repetido no começo do texto está estragado: ${ex}`;
+    tituloRepetido = ex;
+  }
   // Figura com imagem que não está no arquivo não estraga o trabalho: o Apud avisa na figura.
-  return { versao: VERSAO_DO_FORMATO, dados, abertura, blocos, referencias, imagens };
+  return { versao: VERSAO_DO_FORMATO, dados, abertura, blocos, referencias, imagens, ...(tituloRepetido?.excecoes ? { tituloRepetido } : {}) };
 }
 
 /** O bloco conferido; null se estiver estragado; um texto com o motivo, quando há um (exceção estragada). */
@@ -560,7 +594,19 @@ function conferirDados(v: unknown): DadosDoTrabalho | null {
   if (v.ano !== undefined && !(typeof v.ano === "number" && Number.isInteger(v.ano))) return null;
   if (!opcional(v.dataDeEntrega, conferirData)) return null;
   if (!opcional(v.notaDoAutor, conferirNotaDoAutor)) return null;
+  // Versão 14 (etapa 3j): a data da aprovação e a banca.
+  if (!opcional(v.dataDeAprovacao, conferirData)) return null;
+  if (v.banca !== undefined && !(Array.isArray(v.banca) && v.banca.every(conferirMembroDaBanca))) return null;
   return structuredClone(v) as unknown as DadosDoTrabalho;
+}
+
+const CAMPOS_DO_MEMBRO = ["nome", "titulacao", "instituicao", "funcao"] as const;
+
+/** Um membro da banca (versão 14): os campos são textos; o orientador não tem nome (vem do campo Orientador). */
+function conferirMembroDaBanca(v: unknown): v is MembroDaBanca {
+  if (!objeto(v) || !CAMPOS_DO_MEMBRO.every((c) => opcional(v[c], texto))) return false;
+  if (v.orientador !== undefined && v.orientador !== true) return false;
+  return !(v.orientador && v.nome !== undefined);
 }
 
 /** Parágrafos só de texto (dedicatória, epígrafe, agradecimentos). */
@@ -575,12 +621,49 @@ function conferirParagrafos(v: unknown): TrechoDeTexto[][] | null {
   return paragrafos;
 }
 
-/** Os campos de um resumo (com ou sem o "tipo", que a versão 6 não tinha). */
+/** Os campos de um resumo (com ou sem o "tipo", que a versão 6 não tinha). Desde a versão 14, os rótulos da pessoa. */
 function conferirResumo(v: unknown): Resumo | null {
   if (!objeto(v) || !texto(v.idioma) || !v.idioma || !opcional(v.titulo, texto)) return null;
+  if (!opcional(v.rotulo, texto) || !opcional(v.rotuloDasPalavrasChave, texto)) return null;
   const trechos = conferirSoTexto(v.trechos);
   if (!trechos || !Array.isArray(v.palavrasChave) || !v.palavrasChave.every(texto)) return null;
-  return { tipo: "resumo", idioma: v.idioma, ...(v.titulo !== undefined ? { titulo: v.titulo } : {}), trechos, palavrasChave: [...v.palavrasChave] };
+  return {
+    tipo: "resumo",
+    idioma: v.idioma,
+    ...(v.rotulo !== undefined ? { rotulo: v.rotulo as string } : {}),
+    ...(v.rotuloDasPalavrasChave !== undefined ? { rotuloDasPalavrasChave: v.rotuloDasPalavrasChave as string } : {}),
+    ...(v.titulo !== undefined ? { titulo: v.titulo } : {}),
+    trechos,
+    palavrasChave: [...v.palavrasChave],
+  };
+}
+
+/** A errata (versão 14): a referência do trabalho e as linhas. */
+function conferirErrata(v: Record<string, unknown>): Errata | null {
+  const referencia = conferirSoTexto(v.referencia);
+  if (!referencia || !Array.isArray(v.linhas)) return null;
+  const linhas: LinhaDaErrata[] = [];
+  for (const l of v.linhas) {
+    if (!objeto(l) || !texto(l.folha) || !texto(l.linha)) return null;
+    const ondeSeLe = conferirSoTexto(l.ondeSeLe);
+    const leiaSe = conferirSoTexto(l.leiaSe);
+    if (!ondeSeLe || !leiaSe) return null;
+    linhas.push({ folha: l.folha, linha: l.linha, ondeSeLe, leiaSe });
+  }
+  return { tipo: "errata", referencia, linhas };
+}
+
+/** A lista de siglas ou de símbolos (versão 14): os pares de termo e significado. */
+function conferirListaDeSiglas(tipo: ListaDeSiglas["tipo"], v: Record<string, unknown>): ListaDeSiglas | null {
+  if (!Array.isArray(v.itens)) return null;
+  const itens: ParDaLista[] = [];
+  for (const p of v.itens) {
+    const termo = objeto(p) ? conferirSoTexto(p.termo) : null;
+    const significado = objeto(p) ? conferirSoTexto(p.significado) : null;
+    if (!termo || !significado) return null;
+    itens.push({ termo, significado });
+  }
+  return { tipo, itens };
 }
 
 /** Um bloco da abertura (versão 7), sem as exceções; null se estiver estragado. */
@@ -588,11 +671,17 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>): BlocoDaAbertura
   switch (v.tipo) {
     case "capa":
     case "folhaDeRosto":
-    case "paginaDeTitulo": {
+    case "paginaDeTitulo":
+    case "folhaDeAprovacao": {
       if (v.faixas === undefined) return { tipo: v.tipo };
       const faixas = conferirFaixas(v.faixas, v.tipo);
       return typeof faixas === "string" ? null : { tipo: v.tipo, faixas };
     }
+    case "errata":
+      return conferirErrata(v);
+    case "listaDeSiglas":
+    case "listaDeSimbolos":
+      return conferirListaDeSiglas(v.tipo, v);
     case "fichaCatalografica":
       // A ficha com imagem que não está no arquivo não estraga o trabalho (como a logo).
       if (!opcional(v.imagem, texto) || v.imagem === "") return null;
@@ -662,7 +751,7 @@ function conferirFaixas(v: unknown, folha: FolhaEmFaixas): FaixasDaFolha | strin
  */
 function conferirBlocoDaAbertura(v: unknown): BlocoDaAbertura | string | null {
   if (!objeto(v)) return null;
-  if ((v.tipo === "capa" || v.tipo === "folhaDeRosto" || v.tipo === "paginaDeTitulo") && v.faixas !== undefined) {
+  if ((v.tipo === "capa" || v.tipo === "folhaDeRosto" || v.tipo === "paginaDeTitulo" || v.tipo === "folhaDeAprovacao") && v.faixas !== undefined) {
     const faixas = conferirFaixas(v.faixas, v.tipo);
     if (typeof faixas === "string") return faixas;
   }
@@ -678,7 +767,7 @@ function repetido(blocos: BlocoDaAbertura[], umPorIdioma: boolean): BlocoDaAbert
   const vistos = new Set<string>();
   for (const b of blocos) {
     if (b.tipo === "resumo" && !umPorIdioma) continue;
-    const chave = b.tipo === "resumo" ? `resumo ${b.idioma}` : b.tipo;
+    const chave = b.tipo === "resumo" ? `resumo ${b.idioma}${b.idioma === IDIOMA_OUTRO ? ` ${(b.rotulo ?? "").trim()}` : ""}` : b.tipo;
     if (vistos.has(chave)) return b;
     vistos.add(chave);
   }
@@ -690,8 +779,12 @@ const NOME_NA_ABERTURA: Record<BlocoDaAbertura["tipo"], string> = {
   folhaDeRosto: "folha de rosto",
   fichaCatalografica: "ficha catalográfica",
   paginaDeTitulo: "página de título",
+  errata: "errata",
+  folhaDeAprovacao: "folha de aprovação",
   listaDeIlustracoes: "lista de ilustrações",
   listaDeTabelas: "lista de tabelas",
+  listaDeSiglas: "lista de abreviaturas e siglas",
+  listaDeSimbolos: "lista de símbolos",
   dedicatoria: "dedicatória",
   agradecimentos: "agradecimentos",
   epigrafe: "epígrafe",
@@ -719,7 +812,7 @@ function conferirAbertura(v: unknown): Abertura | string {
   const guardados: TextoGuardavel[] = [];
   for (const [i, g] of v.guardados.entries()) {
     const bloco = conferirBlocoDaAbertura(g);
-    if (!bloco || typeof bloco === "string" || !(bloco.tipo === "dedicatoria" || bloco.tipo === "agradecimentos" || bloco.tipo === "epigrafe" || bloco.tipo === "resumo")) {
+    if (!bloco || typeof bloco === "string" || !(TIPOS_GUARDAVEIS as readonly string[]).includes(bloco.tipo)) {
       return `o texto guardado ${i + 1} da abertura está estragado`;
     }
     guardados.push(bloco as TextoGuardavel);
