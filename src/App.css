@@ -3709,3 +3709,18 @@ body.arrastando-bloco * {
 .texto .referencia-cruzada {
   cursor: pointer;
 }
+
+/* Coluna estreita (etapa 3h-2): com a Prévia ou o painel aberto, o texto e a
+   Abertura ficam com pouco espaço. A margem da esquerda (140 px, com a etiqueta
+   do tipo, a alça e o ⚙) cai para 56 px: a alça e o ⚙ continuam na margem; a
+   etiqueta lateral, que só aparece com o mouse ou em "Ver elementos", sai (o
+   tipo do bloco continua no ⚙ e no painel). Com a tela larga e nenhum painel
+   aberto, nada muda. */
+.colunas:has(> .previa, > .pc) .texto,
+.colunas:has(> .previa, > .pc) .ab {
+  padding-left: 56px;
+}
+.colunas:has(> .previa, > .pc) .texto > *::after,
+.colunas:has(> .previa, > .pc) .ab-bloco::after {
+  display: none;
+}
