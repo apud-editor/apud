@@ -19,8 +19,9 @@ import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota from "./JanelaDaNota";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
-import { apagarIlustracao, ilustracaoDoCursor, inserirFigura, inserirTabela, mudarIlustracao } from "./ilustracoes";
-import { alinhamentoDaSelecao, alinharCelulas, fioDaSelecao, juntarCelulas, ligarFio, podeJuntar, podeSeparar, separarCelula } from "./tabela";
+import { apagarIlustracao, ilustracaoDoCursor, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
+import { alinhamentoDaSelecao, alinharCelulas, colunaDoCursor, fioDaSelecao, gradeDoBloco, juntarCelulas, largurasDaGrade, ligarFio, podeJuntar, podeSeparar, separarCelula } from "./tabela";
+import { LarguraDaTabela } from "./LarguraDaTabela";
 import type { AlinhamentoDaCelula } from "../documento/modelo";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
@@ -258,8 +259,8 @@ export default function Editor({
     if (!editor) return;
     controle.aoPedir = (o) => {
       if (o === "nota") notaCtl.abrirParaInserir(editor.state.selection.from, editor.state.selection.to);
-      else if (o === "tabela") {
-        editor.view.dispatch(inserirTabela(editor.state));
+      else if (o === "tabela" || o === "quadro") {
+        editor.view.dispatch(o === "quadro" ? inserirQuadro(editor.state) : inserirTabela(editor.state));
         editor.commands.focus();
       } else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos.modelo);
       else escolherImagem();
@@ -677,6 +678,7 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
       const il = e ? ilustracaoDoCursor(e.state) : null;
       if (!il) return null;
       const primeiraLinha = il.no.firstChild && il.tipo === "tabela" ? il.no.child(1)?.firstChild : null;
+      const grade = il.tipo === "tabela" ? gradeDoBloco(e!.state, il.pos) : null;
       return {
         tipo: il.tipo,
         pos: il.pos,
@@ -689,6 +691,9 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
         separar: il.tipo === "tabela" ? podeSeparar(e!.state) : null,
         alinhamento: il.tipo === "tabela" ? alinhamentoDaSelecao(e!.state) : null,
         fio: il.tipo === "tabela" ? fioDaSelecao(e!.state) : false,
+        // A largura das colunas (3l-2): a de cada coluna e a coluna do cursor. Em texto, para o seletor comparar.
+        larguras: grade ? JSON.stringify(largurasDaGrade(grade.no)) : "[]",
+        coluna: grade ? colunaDoCursor(e!.state, grade.pos) : null,
       };
     },
   });
@@ -799,18 +804,31 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
       }}
     >
       <Icone nome={p.icone} />
-      {p.rotulo}
+      {/* "Do modelo" tem o ícone do "Alinhar à esquerda": o nome fica sempre à vista. */}
+      {p.rotulo && <span className={p.id === "modelo" ? undefined : "rotulo-que-encolhe"}>{p.rotulo}</span>}
     </button>
   );
   const motivoDe = (p: { pode: boolean; motivo?: string } | null) => (p && !p.pode ? p.motivo : undefined);
   const alinhar = (a: AlinhamentoDaCelula | null) => despachar((e) => alinharCelulas(e, a));
+  // O Quadro feito como tabela (3l-2): a barra diz "Quadro", e o "Chamar de" vira tabela em quadro e volta.
+  const quadro = estado.especie === "quadro";
+  const nome = quadro ? "quadro" : "tabela";
   return (
-    <div className="ferramentas contexto" role="toolbar" aria-label="Opções da tabela">
-      <strong className="contexto-rotulo">Tabela</strong>
+    <div className="ferramentas contexto" role="toolbar" aria-label={quadro ? "Opções do quadro" : "Opções da tabela"}>
+      <strong className="contexto-rotulo">{quadro ? "Quadro" : "Tabela"}</strong>
+      <label className="campo-simples" title="Quadro é a tabela de texto (palavras, e não números), com todos os fios. Na ABNT, conta como Quadro; numa norma sem quadro (a APA), sai como Tabela.">
+        Chamar de
+        <select className="seletor" value={nome} onChange={(ev) => mudar({ especie: ev.target.value === "quadro" ? "quadro" : null })}>
+          <option value="tabela">Tabela</option>
+          <option value="quadro">Quadro</option>
+        </select>
+      </label>
+      <span className="contexto-sep" aria-hidden="true" />
       {botao("+ Linha", "Acrescenta uma linha abaixo da linha do cursor (cada célula nova copia o alinhamento da de cima)", comando((c) => c.addRowAfter()))}
       {botao("− Linha", "Apaga a linha do cursor", comando((c) => c.deleteRow()))}
       {botao("+ Coluna", "Acrescenta uma coluna à direita da coluna do cursor", comando((c) => c.addColumnAfter()))}
       {botao("− Coluna", "Apaga a coluna do cursor", comando((c) => c.deleteColumn()))}
+      <LarguraDaTabela editor={editor} posDoBloco={estado.pos} larguras={JSON.parse(estado.larguras)} coluna={estado.coluna} nome={nome} />
       <span className="contexto-sep" aria-hidden="true" />
       {botaoDaTabela({
         id: "juntar",
@@ -859,7 +877,7 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
       </label>
       {fontePropria}
       <span style={{ flex: 1 }} />
-      {botao("Apagar tabela", "Apaga a tabela inteira, com o título e a fonte", apagar, "perigo")}
+      {quadro ? botao("Apagar quadro", "Apaga o quadro inteiro, com o título e a fonte", apagar, "perigo") : botao("Apagar tabela", "Apaga a tabela inteira, com o título e a fonte", apagar, "perigo")}
     </div>
   );
 }

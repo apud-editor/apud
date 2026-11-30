@@ -2074,7 +2074,9 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   }
   // Na largura do texto: a primeira coluna no tamanho do conteúdo, as outras divididas (APA).
   const larguras = colunas > 1 ? `(auto, ..((1fr,) * ${colunas - 1}))` : `(1fr,)`;
-  return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[${e.registros!.join("")}`, partes(`grade(${larguras})`), `]`, `})`, ""].join("\n");
+  // Com a continuidade do IBGE (o quadro da ABNT, que fica na largura do texto), o título vai no
+  // cabeçalho que se repete em cada página, e não também acima da grade (3l-2).
+  return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[${e.registros!.join("")}`, partes(`grade(${larguras})`, !continuidade), `]`, `})`, ""].join("\n");
 }
 
 /** O ponto que fecha um título na mesma linha (APA), se a pessoa não pôs pontuação. */

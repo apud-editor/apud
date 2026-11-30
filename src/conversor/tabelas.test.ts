@@ -106,6 +106,22 @@ describe("o Quadro feito como tabela no PDF (3l-1)", () => {
     compila(typst);
   });
 
+  it("na ABNT, sem larguras, o título sai uma vez só, no cabeçalho que se repete (3l-2: saía duas vezes)", () => {
+    const typst = codigo(documento(tabela({ especie: "quadro" })));
+    expect(typst.split("Quadro 1 – Atividades da equipe").length - 1).toBe(1);
+    expect(typst).toContain("table.header(repeat: true, ..if topo");
+    compila(typst);
+  });
+
+  it("o quadro longo sem larguras continua com o título e o “(continua)” em cada página", () => {
+    const linhas = [[t("Semana"), t("Atendimentos")], ...Array.from({ length: 60 }, (_, k) => [t(String(k + 1)), t(String(k * 3))])];
+    const typst = codigo(documento(tabela({ especie: "quadro", linhas })));
+    expect(typst.split("Quadro 1 – Atividades da equipe").length - 1).toBe(1);
+    expect(typst).toContain("[\\(continua\\)]");
+    const [inicio, fim] = paginasDaTabela(compila(typst), "apud-quadro-1");
+    expect(fim).toBeGreaterThan(inicio);
+  });
+
   it("a tabela comum da ABNT continua com o desenho do IBGE", () => {
     const daTabela = codigo(documento(tabela())).split("let grade(")[1];
     expect(daTabela).toContain("align: (x, y) =>");

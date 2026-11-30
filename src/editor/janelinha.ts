@@ -59,7 +59,11 @@ export function blocoDaNota(nota: NotaDeRodape | null | undefined): BlocoAjustav
 
 /** Os blocos que se escrevem no feminino: "esta lista", "desta tabela". */
 const FEMININOS: ReadonlyArray<BlocoAjustavel["tipo"]> = ["citação longa", "lista", "figura", "tabela", "nota", "lista de referências"];
-export const ehFeminino = (b: Pick<BlocoAjustavel, "tipo">) => FEMININOS.includes(b.tipo);
+/** O Quadro feito como tabela (3l-1): tem a janelinha da tabela, mas é "o quadro" (etapa 3l-2). */
+export const ehQuadro = (b: Partial<Pick<BlocoAjustavel, "elemento">>) => b.elemento === ELEMENTO_DO_QUADRO;
+export const ehFeminino = (b: Pick<BlocoAjustavel, "tipo"> & Partial<Pick<BlocoAjustavel, "elemento">>) => FEMININOS.includes(b.tipo) && !ehQuadro(b);
+/** A palavra do bloco nas frases: "parágrafo", "tabela", "quadro", "nota". */
+export const palavraDoBloco = (b: Pick<BlocoAjustavel, "tipo"> & Partial<Pick<BlocoAjustavel, "elemento">>) => (b.tipo === "nota" ? "nota" : ehQuadro(b) ? "quadro" : b.tipo);
 
 /** "Parágrafo", "Título 2", "Citação longa", "Lista", "Figura", "Tabela", "Nota de rodapé". */
 export function nomeDoBloco(b: BlocoAjustavel): string {
@@ -75,7 +79,7 @@ export function nomeDoBloco(b: BlocoAjustavel): string {
     case "figura":
       return "Figura";
     case "tabela":
-      return "Tabela";
+      return ehQuadro(b) ? "Quadro" : "Tabela";
     case "nota":
       return "Nota de rodapé";
     case "lista de referências":
@@ -91,7 +95,7 @@ export function nomeDoBloco(b: BlocoAjustavel): string {
 
 /** "deste parágrafo", "desta citação longa": para as frases da janelinha. */
 export function desteBloco(b: BlocoAjustavel): string {
-  return `${ehFeminino(b) ? "desta" : "deste"} ${b.tipo === "nota" ? "nota" : b.tipo}`;
+  return `${ehFeminino(b) ? "desta" : "deste"} ${palavraDoBloco(b)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -446,7 +450,7 @@ export function excecoesDoBloco(bloco: BlocoAjustavel): string[] {
 /** O alto da janelinha: de onde vem o que vale para o bloco. */
 export function origemDaJanelinha(modelo: ModeloResolvido, bloco: BlocoAjustavel, aplicarA: AplicarA): string {
   const propria = excecoesDoBloco(bloco);
-  if (aplicarA === "este" && propria.length) return `Só ${ehFeminino(bloco) ? "nesta" : "neste"} ${bloco.tipo}: ${propria.join(", ")}. O resto vem do modelo.`;
+  if (aplicarA === "este" && propria.length) return `Só ${ehFeminino(bloco) ? "nesta" : "neste"} ${palavraDoBloco(bloco)}: ${propria.join(", ")}. O resto vem do modelo.`;
   const primeira =
     bloco.tipo === "parágrafo" ? "alinhamento" : bloco.tipo === "citação longa" ? "recuo à esquerda" : bloco.tipo === "lista" ? "recuo à esquerda" : bloco.tipo === "figura" || bloco.tipo === "tabela" ? "posição" : bloco.tipo === "nota" ? "tamanho" : bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "apêndice" || bloco.tipo === "anexo" ? "página nova" : "destaque";
   const p = deOndeVemNoBloco(modelo, bloco.elemento, primeira, undefined);
@@ -528,7 +532,7 @@ export function quadroDosValores(modelo: ModeloResolvido, tipoDeTrabalho: TipoDe
     const depois = texto("espaço depois");
     const espaco = antes === depois ? `${antes} antes e depois` : `${antes} antes, ${depois} depois`;
     const tamanho = bloco.tipo === "tabela" ? texto("tamanho") : undefined;
-    return [bloco.tipo === "figura" ? "No PDF: Figura" : "No PDF: Tabela", texto("posição"), tamanho, antes && depois && espaco].filter(Boolean).join(" · ");
+    return [`No PDF: ${nomeDoBloco(bloco)}`, texto("posição"), tamanho, antes && depois && espaco].filter(Boolean).join(" · ");
   }
   if (bloco.tipo === "nota") {
     const entrelinha = texto("entrelinha");

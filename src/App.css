@@ -4700,3 +4700,158 @@ button.ab-titulo-repetido:focus-visible {
   font-size: 12.5px;
   color: var(--tinta-suave);
 }
+
+/* Etapa 3l-2: a divisa entre as colunas da tabela, que se arrasta (como no Word).
+   Só aparece com o mouse perto da borda; o balão mostra os números durante o arrasto. */
+.texto .tabela .tableWrapper {
+  position: relative;
+}
+.divisa-da-coluna {
+  display: none;
+  position: absolute;
+  width: 11px;
+  margin-left: -5px;
+  cursor: col-resize;
+  z-index: 2;
+}
+.divisa-da-coluna::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 4px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--destaque);
+}
+.com-divisa > .divisa-da-coluna {
+  display: block;
+}
+.balao-da-divisa {
+  display: none;
+  position: absolute;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--tinta);
+  color: var(--folha);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 3;
+}
+.arrastando > .balao-da-divisa {
+  display: block;
+}
+body.arrastando-divisa,
+body.arrastando-divisa * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+.texto .tabela table.com-larguras {
+  table-layout: auto;
+}
+.texto .tabela table.com-larguras td,
+.texto .tabela table.com-larguras th {
+  min-width: 0;
+}
+
+/* Etapa 3l-2: o botão "Largura" da barra da tabela e o menuzinho dele. */
+.largura-da-tabela {
+  position: relative;
+  display: inline-flex;
+}
+.menu-da-largura {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  width: 290px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--folha);
+  color: var(--tinta);
+  border: 1px solid var(--borda-forte);
+  border-radius: 12px;
+  box-shadow: var(--sombra);
+  font-size: 13px;
+}
+.largura-campo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.largura-rotulo {
+  font-weight: 600;
+}
+.largura-numero {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tinta-suave);
+}
+.largura-numero .campo {
+  width: 64px;
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  background: var(--folha);
+  color: var(--tinta);
+  font: inherit;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.largura-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--borda);
+}
+.largura-acoes .btn {
+  flex: 1 1 auto;
+}
+.largura-dica,
+.largura-problema {
+  margin: 0;
+  font-size: 12px;
+  color: var(--tinta-suave);
+}
+.largura-problema {
+  color: var(--erro-forte);
+}
+.largura-numero .campo:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+.largura-numero .campo:disabled {
+  opacity: 0.55;
+}
+
+/* Etapa 3l-2: a nota discreta do quadro numa norma sem quadro (a APA), como a da Abertura. */
+.texto .tabela .nota-do-quadro {
+  margin: 6px 0 0;
+  color: var(--tinta-suave);
+  font-size: 12px;
+  font-style: italic;
+  text-indent: 0;
+  user-select: none;
+}
+
+/* Etapa 3l-2: em janela estreita, os botões da barra da tabela que têm ícone ficam só com o
+   ícone (o nome continua na dica e para o leitor de tela), para a barra caber em duas linhas. */
+@media (max-width: 1180px) {
+  .ferramentas.contexto .rotulo-que-encolhe {
+    display: none;
+  }
+  .ferramentas.contexto .btn:has(> .rotulo-que-encolhe) {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+}

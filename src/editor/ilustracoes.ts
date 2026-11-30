@@ -14,10 +14,11 @@ import { novoIdDeIlustracao } from "./partes";
 // ---------------------------------------------------------------------------
 // Inserir um bloco novo
 
-/** Uma tabela nova: linhas × colunas, com a primeira linha de cabeçalho. */
-export function tabelaNova(linhas = 3, colunas = 3): Bloco {
+/** Uma tabela nova: linhas × colunas, com a primeira linha de cabeçalho. Com "quadro", o Quadro feito como tabela (3l-2). */
+export function tabelaNova(linhas = 3, colunas = 3, especie?: "quadro"): Bloco {
   return {
     tipo: "tabela",
+    ...(especie ? { especie } : {}),
     // Etapa 3g: cada figura e tabela nova já nasce com o identificador da referência cruzada.
     id: novoIdDeIlustracao(),
     linhas: Array.from({ length: Math.max(2, linhas) }, () => Array.from({ length: Math.max(1, colunas) }, () => [])),
@@ -56,8 +57,10 @@ export function inserirBlocoDeIlustracao(state: EditorState, json: JSONContent):
 }
 
 export const inserirFigura = (state: EditorState, imagem: string) => inserirBlocoDeIlustracao(state, editorDosBlocos([figuraNova(imagem)]).content![0]);
-export const inserirTabela = (state: EditorState, linhas = 3, colunas = 3) =>
-  inserirBlocoDeIlustracao(state, editorDosBlocos([tabelaNova(linhas, colunas)]).content![0]);
+export const inserirTabela = (state: EditorState, linhas = 3, colunas = 3, especie?: "quadro") =>
+  inserirBlocoDeIlustracao(state, editorDosBlocos([tabelaNova(linhas, colunas, especie)]).content![0]);
+/** O Quadro feito como tabela: duas colunas (a categoria e a descrição, o uso mais comum), com o cabeçalho. */
+export const inserirQuadro = (state: EditorState) => inserirTabela(state, 3, 2, "quadro");
 
 // ---------------------------------------------------------------------------
 // Onde o cursor está

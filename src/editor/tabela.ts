@@ -1,5 +1,5 @@
 // Os botões da barra da tabela (etapa 3f-2): juntar e separar células, alinhar,
-// fio embaixo e "+ Linha". Funções puras sobre o estado do editor (ProseMirror),
+// fio embaixo, "+ Linha" e a largura das colunas (3l-2). Funções puras sobre o estado do editor (ProseMirror),
 // para poderem ser testadas sem navegador. Quem desenha os botões (Editor.tsx)
 // só pergunta "pode?" e despacha a transação que estas funções devolvem.
 //
@@ -9,6 +9,7 @@ import { Fragment, type Node as NoPM } from "@tiptap/pm/model";
 import { type EditorState, type Transaction } from "@tiptap/pm/state";
 import { CellSelection, TableMap, addRow, cellAround, selectedRect, splitCell } from "@tiptap/pm/tables";
 import { ALINHAMENTOS_DA_CELULA, type AlinhamentoDaCelula } from "../documento/modelo";
+import { LARGURA_MINIMA_DA_COLUNA, conferirLarguras, larguraDaTabela } from "../documento/tabela";
 
 /** Uma resposta de "pode?": sim, ou não e por quê (o motivo aparece ao passar o mouse no botão apagado). */
 export type Possibilidade = { pode: true } | { pode: false; motivo: string };
@@ -302,6 +303,167 @@ export function acrescentarLinhaAbaixo(state: EditorState): Transaction | null {
     const alinhamento = acima?.attrs.alinhamento as string | null | undefined;
     const celula = nova.nodeAt(pos);
     if (alinhamento && celula) tr.setNodeMarkup(grade.inicio + pos, undefined, { ...celula.attrs, alinhamento });
+  }
+  return tr;
+}
+
+// ---------------------------------------------------------------------------
+// A largura das colunas pela tela (etapa 3l-2)
+//
+// O arquivo guarda a largura de cada coluna em porcentagem da largura do texto
+// (3l-1). A tela muda essa lista de quatro jeitos: o campo "Esta coluna", o campo
+// "A tabela", "Distribuir as colunas" e o arrasto da divisa. Todos dão listas que
+// passam em conferirLarguras (cada uma de 1 a 100; a soma até 100), com uma casa.
+
+/** A menor largura que o arrasto deixa uma coluna (a do arquivo é 1%): abaixo disto a coluna some da mão. */
+export const LARGURA_MINIMA_NO_ARRASTO = 5;
+
+const casa = (x: number) => Math.round(x * 10) / 10;
+const entre = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x));
+
+/** "30", "33,3": a porcentagem como a tela escreve (vírgula, uma casa no máximo). */
+export const porcentagemEscrita = (x: number): string => String(casa(x)).replace(".", ",");
+
+/** O que a pessoa escreveu no campo ("30", "30,5", "30 %", "30.5"): o número, ou null se não é um número. */
+export function lerPorcentagem(texto: string): number | null {
+  const limpo = texto.trim().replace(/\s*%$/, "").replace(",", ".");
+  if (!/^\d+(\.\d+)?$/.test(limpo)) return null;
+  const n = Number(limpo);
+  return Number.isFinite(n) ? n : null;
+}
+
+/**
+ * Reparte "total" entre as colunas na proporção dos "pesos": nenhuma abaixo da
+ * mínima do arquivo, uma casa em cada, e a soma exata (a sobra do arredondamento
+ * fica na coluna mais larga).
+ */
+export function repartir(pesos: readonly number[], total: number): number[] {
+  const n = pesos.length;
+  if (!n) return [];
+  const presas = new Set<number>();
+  let saida: number[] = [];
+  for (let mudou = true; mudou; ) {
+    mudou = false;
+    const livres = pesos.map((_, k) => k).filter((k) => !presas.has(k));
+    const resto = total - presas.size * LARGURA_MINIMA_DA_COLUNA;
+    const somaLivre = livres.reduce((a, k) => a + Math.max(0, pesos[k]), 0);
+    saida = pesos.map((p, k) => (presas.has(k) ? LARGURA_MINIMA_DA_COLUNA : somaLivre > 0 ? (Math.max(0, p) * resto) / somaLivre : resto / livres.length));
+    for (const k of livres)
+      if (saida[k] < LARGURA_MINIMA_DA_COLUNA && livres.length > 1) {
+        presas.add(k);
+        mudou = true;
+      }
+  }
+  saida = saida.map((l) => Math.max(LARGURA_MINIMA_DA_COLUNA, casa(l)));
+  const sobra = casa(saida.reduce((a, b) => a + b, 0) - casa(total));
+  if (sobra !== 0) {
+    const k = saida.indexOf(Math.max(...saida));
+    saida[k] = casa(saida[k] - sobra);
+  }
+  return saida;
+}
+
+/**
+ * "Esta coluna: 30%": a coluna fica com o valor, e as outras dividem o resto
+ * na proporção que tinham, para a tabela continuar da mesma largura. Se não
+ * cabe, a tabela cresce (até a largura do texto).
+ */
+export function mudarUmaColuna(larguras: readonly number[], coluna: number, valor: number): number[] {
+  const n = larguras.length;
+  if (coluna < 0 || coluna >= n) return [...larguras];
+  if (n === 1) return [casa(entre(valor, LARGURA_MINIMA_DA_COLUNA, 100))];
+  const v = casa(entre(valor, LARGURA_MINIMA_DA_COLUNA, 100 - (n - 1) * LARGURA_MINIMA_DA_COLUNA));
+  const total = Math.min(100, Math.max(larguraDaTabela(larguras), v + (n - 1) * LARGURA_MINIMA_DA_COLUNA));
+  const outras = larguras.filter((_, k) => k !== coluna);
+  const repartidas = repartir(outras, casa(total - v));
+  const saida = [...repartidas];
+  saida.splice(coluna, 0, v);
+  return saida;
+}
+
+/** "A tabela: 85%": todas as colunas crescem ou encolhem na mesma proporção. */
+export function mudarATabela(larguras: readonly number[], total: number): number[] {
+  const n = larguras.length;
+  if (!n) return [];
+  return repartir(larguras, casa(entre(total, n * LARGURA_MINIMA_DA_COLUNA, 100)));
+}
+
+/** "Distribuir as colunas": todas iguais, e a tabela fica da mesma largura (como no Word). */
+export function distribuirColunas(larguras: readonly number[]): number[] {
+  return repartir(larguras.map(() => 1), larguraDaTabela(larguras));
+}
+
+/**
+ * O arrasto da divisa (borda 1 a n, da esquerda para a direita; a borda n é a da
+ * direita da tabela), "delta" em porcentagem da largura do texto:
+ *  - uma divisa do meio troca espaço entre as duas colunas vizinhas, e a tabela fica igual;
+ *  - a borda da direita muda a última coluna, e com ela a tabela (até 100%).
+ * A divisa cai sempre num número inteiro (30%, e não 30,47%), e nenhuma coluna fica
+ * abaixo de LARGURA_MINIMA_NO_ARRASTO (a que já era mais estreita não encolhe mais).
+ */
+export function arrastarDivisa(larguras: readonly number[], borda: number, delta: number): number[] {
+  const n = larguras.length;
+  if (borda < 1 || borda > n) return [...larguras];
+  const saida = [...larguras];
+  const antes = larguras.slice(0, borda).reduce((a, b) => a + b, 0);
+  if (borda < n) {
+    const a = larguras[borda - 1];
+    const c = larguras[borda];
+    const inicio = antes - a;
+    const fim = antes + c;
+    const pos = entre(Math.round(antes + delta), inicio + Math.min(LARGURA_MINIMA_NO_ARRASTO, a), fim - Math.min(LARGURA_MINIMA_NO_ARRASTO, c));
+    saida[borda - 1] = casa(pos - inicio);
+    saida[borda] = casa(a + c - saida[borda - 1]);
+    return saida;
+  }
+  const ultima = larguras[n - 1];
+  const outras = antes - ultima;
+  const pos = entre(Math.round(antes + delta), outras + Math.min(LARGURA_MINIMA_NO_ARRASTO, ultima), 100);
+  saida[n - 1] = casa(pos - outras);
+  return saida;
+}
+
+// --- No estado do editor
+
+/** A grade (o nó "table") do bloco Tabela que começa em "posDoBloco", com a posição dela. */
+export function gradeDoBloco(state: EditorState, posDoBloco: number): { no: NoPM; pos: number } | null {
+  const bloco = state.doc.nodeAt(posDoBloco);
+  if (!bloco) return null;
+  let saida: { no: NoPM; pos: number } | null = null;
+  bloco.forEach((filho, desloc) => {
+    if (!saida && filho.type.name === "table") saida = { no: filho, pos: posDoBloco + 1 + desloc };
+  });
+  return saida;
+}
+
+/** A coluna onde o cursor está, se ele está numa célula dessa grade (numa célula juntada, a primeira coluna dela). */
+export function colunaDoCursor(state: EditorState, posDaGrade: number): number | null {
+  const $celula = cellAround(state.selection.$head);
+  if (!$celula) return null;
+  const grade = state.doc.nodeAt(posDaGrade);
+  if (!grade || $celula.start(-1) !== posDaGrade + 1) return null;
+  return TableMap.get(grade).findCell($celula.pos - (posDaGrade + 1)).left;
+}
+
+/**
+ * Escreve as larguras em todas as células da grade (o "colwidth" de cada uma,
+ * com a parte das colunas que ela cobre), numa transação só: um Ctrl+Z desfaz.
+ * Null tira as larguras: a tabela volta a ser automática.
+ */
+export function porLarguras(state: EditorState, posDaGrade: number, larguras: readonly number[] | null): Transaction | null {
+  const grade = state.doc.nodeAt(posDaGrade);
+  if (!grade || grade.type.name !== "table") return null;
+  const mapa = TableMap.get(grade);
+  if (larguras && conferirLarguras(larguras, mapa.width) !== null) return null;
+  const tr = state.tr;
+  const vistas = new Set<number>();
+  for (const celula of mapa.map) {
+    if (vistas.has(celula)) continue;
+    vistas.add(celula);
+    const no = grade.nodeAt(celula)!;
+    const c = mapa.colCount(celula);
+    const colwidth = larguras ? larguras.slice(c, c + (Number(no.attrs.colspan) || 1)) : null;
+    tr.setNodeMarkup(posDaGrade + 1 + celula, undefined, { ...no.attrs, colwidth });
   }
   return tr;
 }

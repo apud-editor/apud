@@ -27,6 +27,7 @@ import {
 import type { NotaDeRodape } from "../documento/modelo";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
 import { ControleDaNota, notaSelecionada } from "./notas";
+import { desenharLarguras, divisaDasColunas } from "./divisa";
 import { acrescentarLinhaAbaixo, largurasDaGrade } from "./tabela";
 
 /** O que as peças precisam da tela do trabalho. Sem isto, elas só mostram (como nos testes). */
@@ -284,13 +285,17 @@ const TabelaDoApud = Node.create({
  * A grade no editor (etapa 3l-1): como a do TipTap, mas a largura das colunas
  * (o "colwidth" das células) é a porcentagem da largura do texto, e não pixels.
  * Sem larguras, as colunas ficam como sempre (iguais, na largura da tela).
+ * Na 3l-2 ela leva também a divisa que se arrasta e o balãozinho com os números
+ * (desenhados pelo plugin de divisa.ts; o editor não lê o que muda neles).
  */
-class VistaDaGrade implements NodeView {
+export class VistaDaGrade implements NodeView {
   node: NoPM;
   dom: HTMLElement;
   table: HTMLTableElement;
   colgroup: HTMLTableColElement;
   contentDOM: HTMLElement;
+  divisa: HTMLElement;
+  balao: HTMLElement;
   constructor(node: NoPM) {
     this.node = node;
     this.dom = document.createElement("div");
@@ -298,6 +303,14 @@ class VistaDaGrade implements NodeView {
     this.table = this.dom.appendChild(document.createElement("table"));
     this.colgroup = this.table.appendChild(document.createElement("colgroup"));
     this.contentDOM = this.table.appendChild(document.createElement("tbody"));
+    this.divisa = this.dom.appendChild(document.createElement("div"));
+    this.divisa.className = "divisa-da-coluna";
+    this.divisa.contentEditable = "false";
+    this.divisa.setAttribute("aria-hidden", "true");
+    this.balao = this.dom.appendChild(document.createElement("div"));
+    this.balao.className = "balao-da-divisa";
+    this.balao.contentEditable = "false";
+    this.balao.setAttribute("aria-hidden", "true");
     this.desenharColunas();
   }
   update(node: NoPM): boolean {
@@ -307,17 +320,11 @@ class VistaDaGrade implements NodeView {
     return true;
   }
   ignoreMutation(m: ViewMutationRecord): boolean {
-    return m.type === "attributes" && (m.target === this.table || this.colgroup.contains(m.target));
+    if (this.divisa.contains(m.target) || this.balao.contains(m.target)) return true;
+    return m.type === "attributes" && (m.target === this.table || m.target === this.dom || this.colgroup.contains(m.target));
   }
-  private desenharColunas() {
-    const larguras = largurasDaGrade(this.node);
-    const colunas = larguras.length;
-    while (this.colgroup.children.length > colunas) this.colgroup.lastChild!.remove();
-    while (this.colgroup.children.length < colunas) this.colgroup.appendChild(document.createElement("col"));
-    // Cada coluna com a parte dela na tabela, e a tabela com a soma (como no PDF), na largura da tela.
-    const soma = larguras.reduce<number>((a, b) => a + (b ?? 0), 0);
-    larguras.forEach((l, k) => ((this.colgroup.children[k] as HTMLElement).style.width = l && soma ? `${(l * 100) / soma}%` : ""));
-    this.table.style.width = soma && soma < 100 && larguras.every((l) => l) ? `${soma}%` : "";
+  desenharColunas() {
+    desenharLarguras(this.table, this.colgroup, largurasDaGrade(this.node));
   }
 }
 
@@ -370,7 +377,8 @@ const Grade = Table.extend({
     };
   },
   addProseMirrorPlugins() {
-    return [...(this.parent?.() ?? []), completarAsLarguras];
+    // A divisa vem antes da seleção de células do ProseMirror: o clique nela é arrasto, não seleção.
+    return [divisaDasColunas, ...(this.parent?.() ?? []), completarAsLarguras];
   },
 }).configure({ resizable: false, View: VistaDaGrade });
 
