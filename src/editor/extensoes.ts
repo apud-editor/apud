@@ -37,6 +37,7 @@ import { excecoesQueValem } from "../modelos/excecoes";
 import type { Excecoes } from "../documento/modelo";
 import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
 import { foraDaNormaNosBlocos } from "./fora-da-norma";
+import { notaDoQuadroNoTexto } from "./nota-do-quadro";
 import { destaqueDosBlocos } from "./destaque";
 import { colarNaGrade, cursorNaGrade, gradeDoTextoColado, tabelaDaPlanilha } from "./ilustracoes";
 
@@ -630,6 +631,7 @@ export function extensoesDoApud(
     ListasQueLevamAsExcecoes,
     titulosAutomaticos(titulos),
     foraDaNormaNosBlocos(titulos),
+    notaDoQuadroNoTexto(titulos),
     destaqueDosBlocos,
     Placeholder.configure({
       placeholder: ({ node }) => {

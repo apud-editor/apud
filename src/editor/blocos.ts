@@ -19,7 +19,7 @@ export interface TipoDeBloco {
    * uma pergunta (qual imagem, qual o texto da nota) ou das duas. A barra só
    * apaga o "/..." e pede à tela (Editor.tsx); `aplicar` não faz nada.
    */
-  pedir?: "imagem" | "tabela" | "nota" | "referencia";
+  pedir?: "imagem" | "tabela" | "quadro" | "nota" | "referencia";
 }
 
 const titulo = (nivel: 1 | 2 | 3 | 4 | 5): TipoDeBloco => ({
@@ -75,7 +75,7 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
   {
     id: "figura",
     rotulo: "Figura",
-    buscas: ["figura", "imagem", "foto", "grafico", "gráfico", "quadro", "ilustracao", "ilustração", "desenho"],
+    buscas: ["figura", "imagem", "foto", "grafico", "gráfico", "ilustracao", "ilustração", "desenho"],
     aplicar: (c) => c,
     ativo: () => false,
     soNaBarra: true,
@@ -89,6 +89,16 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     ativo: () => false,
     soNaBarra: true,
     pedir: "tabela",
+  },
+  {
+    // Etapa 3l-2: o Quadro feito como tabela. O Quadro-imagem continua pela Figura (“Chamar de”).
+    id: "quadro",
+    rotulo: "Quadro",
+    buscas: ["quadro", "quadro de texto", "tabela de texto", "categorias", "sintese", "síntese"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+    pedir: "quadro",
   },
   {
     id: "nota",

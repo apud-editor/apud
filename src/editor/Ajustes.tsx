@@ -537,7 +537,7 @@ export function AjustesDoBloco({
             origem={origemDaJanelinha(modelo, bloco, janela.aplicarA)}
             linhas={linhasDaJanelinha(modelo, titulos.tipo, bloco, janela.aplicarA)}
             aplicarA={janela.aplicarA}
-            soEste={bloco.tipo === "lista" || bloco.tipo === "figura" || bloco.tipo === "tabela" ? { rotulo: "Só esta", marca: " · só nesta", soNeste: "só esta" } : undefined}
+            soEste={ehFeminino(bloco) && (bloco.tipo === "lista" || bloco.tipo === "figura" || bloco.tipo === "tabela") ? { rotulo: "Só esta", marca: " · só nesta", soNeste: "só esta" } : undefined}
             excecoes={excecoesDoBloco(bloco)}
             avisos={janela.avisos}
             erro={janela.erro}

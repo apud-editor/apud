@@ -97,7 +97,7 @@ export interface ContextoDosMenus {
   aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
-  inserir: (o: "imagem" | "tabela" | "nota" | "quebra" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias") => void;
+  inserir: (o: "imagem" | "tabela" | "quadro" | "nota" | "quebra" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias") => void;
 }
 
 /** Só o que o programa faz hoje: cada item já existia, em botão, atalho ou tela. */
@@ -188,6 +188,13 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           id: "tabela",
           rotulo: "Tabela",
           aoEscolher: () => c.inserir("tabela"),
+        },
+        {
+          // Etapa 3l-2: o Quadro feito como tabela (texto em linhas e colunas, com todos os fios).
+          tipo: "acao",
+          id: "quadro",
+          rotulo: "Quadro",
+          aoEscolher: () => c.inserir("quadro"),
         },
         {
           tipo: "acao",
