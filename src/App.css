@@ -2975,6 +2975,15 @@ button.ab-pagina-nova:focus {
   margin: 6px 6px 2px;
   padding-top: 8px;
 }
+.arroba-etapa {
+  margin: 4px 6px 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--destaque-claro);
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--tinta);
+}
 @keyframes entra-popover {
   from {
     opacity: 0;

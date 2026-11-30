@@ -40,29 +40,132 @@ describe("a lista do @", () => {
 });
 
 describe("as teclas da lista", () => {
-  function aberto(busca: string) {
-    const c = new ControleDoArroba();
+  /**
+   * Uma lista aberta como o editor a abre, com um editor de mentira: o que o
+   * controle escreve no texto (o espaço da etapa da página) vai para `escrito`,
+   * e o Suggestion de verdade reabriria a lista com o texto novo (`digitar`).
+   */
+  function aberto(busca: string, modo: "arroba" | "outra-obra" = "arroba") {
+    const c = new ControleDoArroba(modo);
     c.lerReferencias = () => referencias;
-    const consulta = consultaRapida(busca);
-    const itens = itensDoArroba(referencias, consulta);
     let escolhido: unknown = null;
-    c.abrir({ items: itens, query: busca, command: (e: unknown) => (escolhido = e), clientRect: null } as never);
-    return { c, itens, escolhido: () => escolhido };
+    const escrito: string[] = [];
+    let query = busca;
+    const editor = {
+      state: { doc: { resolve: () => ({ nodeBefore: null }) }, tr: { insertText: (t: string) => ({ inserido: t }) } },
+      view: { dispatch: (tr: { inserido: string }) => escrito.push(tr.inserido) },
+    };
+    const abrir = () =>
+      c.abrir({
+        items: itensDoArroba(referencias, consultaRapida(query)),
+        query,
+        range: { from: 10, to: 11 + query.length },
+        editor,
+        command: (e: unknown) => (escolhido = e),
+        clientRect: null,
+      } as never);
+    abrir();
+    return {
+      c,
+      get itens() {
+        return c.ler().itens;
+      },
+      escolhido: () => escolhido,
+      escrito,
+      /** O que o editor faria depois de a pessoa digitar `texto` (ou do espaço que o controle escreveu). */
+      digitar: (texto: string) => {
+        query += texto;
+        abrir();
+      },
+    };
   }
 
-  it("Enter escolhe a primeira obra; Shift+Enter escolhe pondo o autor no texto", () => {
+  it("Enter numa obra sem página não insere: abre a etapa da página, com um espaço depois do que foi digitado", () => {
     const a = aberto("costa");
     expect(a.c.tecla(tecla("Enter"))).toBe(true);
-    expect((a.escolhido() as { autorNoTexto: boolean }).autorNoTexto).toBe(false);
-    const b = aberto("costa");
-    b.c.tecla(tecla("Enter", { shiftKey: true }));
-    expect((b.escolhido() as { autorNoTexto: boolean }).autorNoTexto).toBe(true);
+    expect(a.escolhido()).toBeNull();
+    expect(a.escrito).toEqual([" "]);
+    a.digitar(" "); // o Suggestion reabre com "costa "
+    expect(a.c.ler().etapaDaPagina).toBe(true);
+    // Na etapa, a lista fica só com a obra escolhida.
+    expect(a.itens.map((i) => i.tipo)).toEqual(["obra"]);
   });
 
-  it("o localizador depois da vírgula vai junto", () => {
-    const a = aberto("costa, p. 15");
+  it("na etapa, Enter sem digitar nada insere a citação sem página", () => {
+    const a = aberto("costa");
+    a.c.tecla(tecla("Enter"));
+    a.digitar(" ");
+    a.c.tecla(tecla("Enter"));
+    const e = a.escolhido() as { localizador?: unknown; item: { tipo: string } };
+    expect(e.item.tipo).toBe("obra");
+    expect(e.localizador).toBeUndefined();
+  });
+
+  it("na etapa, a página digitada entra junto no Enter (uma confirmação só)", () => {
+    const a = aberto("costa");
+    a.c.tecla(tecla("Enter"));
+    a.digitar(" ");
+    a.digitar("15");
     a.c.tecla(tecla("Enter"));
     expect((a.escolhido() as { localizador: unknown }).localizador).toEqual({ tipo: "pagina", valor: "15" });
+  });
+
+  it("na etapa, a obra escolhida fica mesmo se a busca digitada traria outra primeiro", () => {
+    const a = aberto("co");
+    a.c.tecla(tecla("ArrowDown"));
+    const segunda = a.itens[a.c.ler().selecionado];
+    expect(segunda.tipo).toBe("obra");
+    a.c.tecla(tecla("Enter"));
+    a.digitar(" ");
+    a.digitar("7");
+    a.c.tecla(tecla("Enter"));
+    const e = a.escolhido() as { item: { referencia: { id: string } }; localizador: unknown };
+    expect(e.item.referencia.id).toBe((segunda as { referencia: { id: string } }).referencia.id);
+    expect(e.localizador).toEqual({ tipo: "pagina", valor: "7" });
+  });
+
+  it("digitar a página junto ('costa 15', 'costa art. 5', 'costa 3:20') insere de uma vez no primeiro Enter", () => {
+    for (const [escrito, esperado] of [
+      ["costa 15", { tipo: "pagina", valor: "15" }],
+      ["costa art. 5", { tipo: "outro", rotulo: "art.", valor: "5" }],
+      ["costa 3:20", { tipo: "outro", rotulo: "", valor: "3:20" }],
+      ["costa, p. 15", { tipo: "pagina", valor: "15" }],
+    ] as const) {
+      const a = aberto(escrito);
+      expect(a.c.tecla(tecla("Enter"))).toBe(true);
+      expect((a.escolhido() as { localizador: unknown }).localizador).toEqual(esperado);
+      expect(a.escrito).toEqual([]);
+    }
+  });
+
+  it("Shift+Enter na primeira vez vale para a citação que sai da etapa (autor no texto)", () => {
+    const a = aberto("costa");
+    a.c.tecla(tecla("Enter", { shiftKey: true }));
+    a.digitar(" ");
+    a.c.tecla(tecla("Enter"));
+    expect((a.escolhido() as { autorNoTexto: boolean }).autorNoTexto).toBe(true);
+  });
+
+  it("a etapa acaba quando a lista fecha (Esc, ou apagar o @)", () => {
+    const a = aberto("costa");
+    a.c.tecla(tecla("Enter"));
+    a.digitar(" ");
+    expect(a.c.ler().etapaDaPagina).toBe(true);
+    a.c.fechar();
+    expect(a.c.ler().etapaDaPagina).toBe(false);
+  });
+
+  it("'Janela completa' e 'Cadastrar' não passam pela etapa", () => {
+    const a = aberto("costa");
+    const k = a.itens.findIndex((i) => i.tipo === "janela");
+    a.c.confirmar(k);
+    expect((a.escolhido() as { item: { tipo: string } }).item.tipo).toBe("janela");
+  });
+
+  it("no ';' a etapa também vale, e a obra que já está na citação não aparece", () => {
+    const a = aberto("costa", "outra-obra");
+    a.c.tecla(tecla("Enter"));
+    expect(a.escrito).toEqual([" "]);
   });
 
   it("sem obra que combine, Enter e Tab não são tomados (Enter continua sendo quebra de parágrafo)", () => {
