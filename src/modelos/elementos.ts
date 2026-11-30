@@ -30,7 +30,7 @@
 import { ESQUEMA_ABNT, ELEMENTOS_DO_TEXTO } from "../perfis/esquema-abnt";
 import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
-import { destaque, espacamento, lista, medida, opcao, simNao, texto, type TipoValor } from "../perfis/valores";
+import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
 import { distanciaLateral, linhasEmBranco, listaOuNenhuma, ou, recuo, textoOuNenhum } from "./valores";
 
@@ -115,6 +115,28 @@ export const ORDENS_DA_LISTA = ["alfabética", "como a pessoa escreveu"] as cons
 
 /** Os valores da página nova dos títulos (e da lista de referências). */
 export const PAGINA_NOVA = ["não", "sim", "menos em artigo"] as const;
+
+/** Os papéis (etapa 3k-1a). O Carta é só o tamanho: 21,59 × 27,94 cm (8,5 × 11 polegadas). */
+export const PAPEIS = ["A4", "Carta"] as const;
+export type Papel = (typeof PAPEIS)[number];
+
+/** A impressão: só um lado da folha ou os dois (frente e verso). */
+export const IMPRESSOES = ["só frente", "frente e verso"] as const;
+
+/**
+ * Os algarismos da numeração das páginas e dos títulos, só entre as formas que
+ * o Word também tem (decimal, romano e letra).
+ */
+export const ALGARISMOS_DA_PAGINA = ["arábicos", "romanos minúsculos", "romanos maiúsculos"] as const;
+
+/** A forma do número dos títulos: 1, I ou A (o Word tem as três). */
+export const FORMAS_DO_NUMERO_DO_TITULO = ["arábicos", "romanos", "letras"] as const;
+
+/** Como a data aparece nas peças: "30 de novembro de 2026" ou "30/11/2026". */
+export const FORMATOS_DA_DATA = ["por extenso", "numérico"] as const;
+
+/** De onde o número das figuras e tabelas parte: a contagem do trabalho todo ou a de cada capítulo (Figura 2.1). */
+export const NUMERACOES_DAS_ILUSTRACOES = ["sequência", "por capítulo"] as const;
 
 /** "espaço antes e depois: 1 linha" escreve as duas propriedades. */
 const espacoAntesEDepois: DefinicaoDeAtalho = {
@@ -264,6 +286,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       aparencia("destaque", destaque()),
       aparencia("espaço antes", linhasEmBranco()),
       aparencia("espaço depois", linhasEmBranco()),
+      // Etapa 3k-1a: a hifenização é do documento inteiro (no Word também), e não de um bloco.
+      opcoes("hifenização", simNao()),
       ...daNorma(
         "fonte menor",
         "fonte menor, onde",
@@ -299,7 +323,16 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       opcoes("margem inferior", medida("cm", 0.5, 6)),
       opcoes("margem esquerda", medida("cm", 0.5, 6)),
       opcoes("margem direita", medida("cm", 0.5, 6)),
-      ...daNorma("papel", "papel, cor do texto", "papel, cor nas ilustrações", "margens, inverter no verso", "impressão"),
+      // Etapa 3k-1a: o papel vale de verdade. O Carta é só o tamanho da página
+      // (21,59 × 27,94 cm); nenhuma regra depende de outra coisa dele.
+      opcoes("papel", opcao(...PAPEIS)),
+      // Frente e verso: com "frente e verso", a margem esquerda é a interna (do lado
+      // da encadernação) e a direita é a externa; no verso elas trocam de lado
+      // ("margens, inverter no verso"). O número da página e o começo das seções
+      // primárias têm as regras deles (Número da página, Nível 1).
+      opcoes("impressão", opcao(...IMPRESSOES)),
+      opcoes("margens, inverter no verso", simNao()),
+      ...daNorma("papel, cor do texto", "papel, cor nas ilustrações"),
     ],
     atalhos: [
       {
@@ -325,7 +358,10 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       opcoes("distância lateral", distanciaLateral()),
       opcoes("contar desde", opcao("capa", "folha de rosto")),
       opcoes("mostrar desde", opcao("primeira página contada", "primeira folha do texto")),
-      ...daNorma("numeração de página, algarismos", "página no verso, posição do número", "número de página, desde"),
+      // Frente e verso: o número do verso (página par) fica do outro lado. A distância
+      // do alto ou do pé é a mesma da página da frente.
+      opcoes("página no verso, posição do número", opcao("canto superior esquerdo", "canto inferior esquerdo", "centro inferior")),
+      ...daNorma("numeração de página, algarismos", "número de página, desde"),
     ],
     atalhos: [
       {
@@ -337,6 +373,24 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
         ],
       },
     ],
+  },
+  // Etapa 3k-1a: a numeração das páginas como uma lista de partes. Cada parte
+  // tem os algarismos, a contagem, se o número aparece (mostrar desde, acima) e
+  // o lado e a distância (os do Número da página, que a parte pode mudar). No
+  // Word, cada parte é uma seção (partesDaNumeracao, em conversor/numeracao.ts).
+  {
+    id: "pagina.numero.antesDoTexto",
+    nome: "Antes do texto",
+    pai: "pagina.numero",
+    descricao: "As páginas antes do texto (capa, folha de rosto, resumo, sumário): os algarismos do número, quando ele aparece.",
+    propriedades: [opcoes("algarismos", opcao(...ALGARISMOS_DA_PAGINA))],
+  },
+  {
+    id: "pagina.numero.texto",
+    nome: "No texto",
+    pai: "pagina.numero",
+    descricao: "As páginas do texto em diante (inclui referências, apêndices e anexos): os algarismos e se a contagem recomeça em 1.",
+    propriedades: [opcoes("algarismos", opcao(...ALGARISMOS_DA_PAGINA)), opcoes("contagem", opcao("continua", "recomeça em 1"))],
   },
   {
     id: "pagina.cabecalho",
@@ -370,6 +424,11 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // "menos em artigo": a NBR 14724 pede página nova a cada seção primária,
       // mas o artigo (NBR 6022) não.
       opcoes("página nova", opcao(...PAGINA_NOVA)),
+      // Etapa 3k-1a: a forma do número, só entre as que o Word tem (decimal, romano
+      // e letra, com ou sem ponto depois). Vale para o número do nível 1; os
+      // outros níveis seguem em algarismos arábicos (I.1, I.1.1).
+      opcoes("forma do número", opcao(...FORMAS_DO_NUMERO_DO_TITULO)),
+      opcoes("ponto depois do número", simNao()),
       ...daNorma(
         "títulos, números",
         "títulos, níveis",
@@ -386,7 +445,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       nome: `Nível ${n}`,
       pai: "titulos",
       descricao: `Os títulos de nível ${n}.`,
-      propriedades: n === 1 ? daNorma("seção primária, em frente e verso") : [],
+      // Etapa 3k-1a: em frente e verso, a seção primária começa numa página ímpar (a da frente).
+      propriedades: n === 1 ? [opcoes("seção primária, em frente e verso", opcao("página ímpar", "qualquer página"))] : [],
     }),
   ),
   {
@@ -464,6 +524,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("espécies", lista()),
       opcoes("posição", opcao("centralizada", "à esquerda")),
       opcoes("largura do título e da fonte", opcao("largura do texto", "largura da ilustração")),
+      // Etapa 3k-1a: a numeração de cada espécie pode recomeçar em cada capítulo (Figura 2.1, Tabela 3.4).
+      opcoes("numeração", opcao(...NUMERACOES_DAS_ILUSTRACOES)),
       ...daNorma(
         "ilustração, posição do título",
         "ilustração, posição da fonte",
@@ -548,6 +610,9 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // (agradecimentos, resumos, sumário), a pessoa pode tirar a página nova de um
       // bloco ("só este"), por exemplo para pôr dois resumos na mesma página.
       opcoes("página nova", simNao()),
+      // Etapa 3k-1a: como a data aparece na capa, na folha de rosto, na página de
+      // título e na folha de aprovação ("30 de novembro de 2026" ou "30/11/2026").
+      opcoes("formato da data", opcao(...FORMATOS_DA_DATA)),
       ...daNorma("ordem das partes", "ordem das partes, página nova"),
     ],
   },
@@ -685,6 +750,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       existe(),
       montagem("título", texto()),
       montagem("ligação até a página", opcao("pontilhado", "nenhuma")),
+      // Etapa 3k-1a: até que nível de título o sumário vai (1 a 5). No Word, é o nível do campo do sumário.
+      opcoes("níveis", quantidade("nível", "níveis", 1, 5)),
       ...daNorma(
         "sumário",
         "sumário, posição",

@@ -18,9 +18,9 @@
 # ==============================================================================
 
 modelo: Em branco
-revisão: 6
+revisão: 7
 data da revisão: 30/11/2026
-nota da revisão: Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
+nota da revisão: Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1).
 
 == Texto ==
 fonte: Times New Roman                   | Em branco
@@ -32,9 +32,15 @@ recuo à esquerda: 0 cm                   | Em branco
 destaque: normal                         | Em branco
 espaço antes: nenhuma                    | Em branco
 espaço depois: nenhuma                   | Em branco
+# O Apud não hifeniza: a hifenização é do documento inteiro (no Word também).
+hifenização: não                         | Em branco
 
 == Página ==
 margens: 2,5 cm                          | Em branco
+papel: A4                                | Em branco
+# Só frente: as margens e o número são os mesmos em todas as páginas.
+impressão: só frente                     | Em branco
+margens, inverter no verso: não          | Em branco
 
 == Página › Cabeçalho ==
 # O título curto no alto da página, do lado oposto ao número (APA profissional).
@@ -48,6 +54,16 @@ distância lateral: na margem             | Em branco
 # Todas as páginas contam e mostram o número.
 contar desde: capa                       | Em branco
 mostrar desde: primeira página contada   | Em branco
+# Só vale na impressão frente e verso.
+página no verso, posição do número: canto superior esquerdo | Em branco
+
+== Página › Número da página › Antes do texto ==
+algarismos: arábicos                     | Em branco
+
+== Página › Número da página › No texto ==
+algarismos: arábicos                     | Em branco
+# "continua": a contagem segue a das páginas de antes; "recomeça em 1": o texto começa na página 1.
+contagem: continua                       | Em branco
 
 == Títulos ==
 destaque: negrito                        | Em branco
@@ -60,6 +76,11 @@ final na mesma linha: nenhum             | valor do código da versão 1
 numerar sozinho: não                     | Em branco (decisão 13 da versão 2)
 maiúsculas sozinho: não                  | Em branco (decisão 13 da versão 2)
 página nova: não                         | Em branco (decisão 13 da versão 2)
+forma do número: arábicos                | Em branco
+ponto depois do número: não              | Em branco
+
+== Títulos › Nível 1 ==
+seção primária, em frente e verso: qualquer página | Em branco
 
 == Títulos › Nível 1 › Título repetido ==
 repetir no começo do texto: não          | Em branco
@@ -82,6 +103,8 @@ linhas seguintes: na margem              | valor do código da versão 1
 
 == Ilustrações ==
 espécies: Figura, Quadro, Gráfico        | Em branco
+# "por capítulo": Figura 2.1, Tabela 3.4 (a contagem recomeça a cada título de nível 1).
+numeração: sequência                     | Em branco
 posição: centralizada                    | valor do código da versão 1
 largura do título e da fonte: largura do texto  | valor do código da versão 1
 espaço antes e depois: 1 linha           | Em branco
@@ -117,6 +140,7 @@ página nova: não                         | Em branco (decisão 13 da versão 2
 == Abertura ==
 # Cada elemento antes do texto começa numa página nova.
 página nova: sim                         | Em branco, um elemento em cada folha
+formato da data: por extenso             | Em branco
 
 == Abertura › Capa ==
 existe: não                              | Em branco (decisão 13 da versão 2)
@@ -294,6 +318,8 @@ final: ponto                             | valor do código da versão 1
 
 == Abertura › Sumário ==
 existe: não                              | Em branco
+# Até que nível de título o sumário vai (1 a 5).
+níveis: 5 níveis                         | Em branco
 título: Sumário                          | valor do código da versão 1
 ligação até a página: pontilhado         | valor do código da versão 1
 

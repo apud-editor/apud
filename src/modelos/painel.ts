@@ -166,15 +166,24 @@ const DOS_TITULOS: Linha[] = [
   { p: "espaço depois", em: "titulos" },
   { p: "final na mesma linha", em: "titulos" },
   { p: "tamanho", em: "titulos" },
+  // Etapa 3k-1a: como o número do título se escreve (arábicos, romanos ou letras, com ou sem ponto depois).
+  { p: "forma do número", em: "titulos" },
+  { p: "ponto depois do número", em: "titulos" },
 ];
+/** O nível 1 tem, a mais, o começo da seção primária em frente e verso (etapa 3k-1a). */
+const DO_NIVEL_1: Linha[] = [...DOS_TITULOS, "seção primária, em frente e verso"];
+/** A data que sai na capa, na folha de rosto e na de aprovação: por extenso ou numérica (etapa 3k-1a). */
+const DA_DATA: Linha = { p: "formato da data", em: "abertura" };
 const DAS_PECAS: Linha[] = ["posição", "afastar", "espaço antes", "destaque", "tamanho", "entrelinha"];
 const DAS_FAIXAS: Linha[] = ["peças do topo", "peças do meio", "peças do pé", "posição do meio"];
+/** As folhas que podem levar uma data (a capa e a folha de rosto na ABNT, a página de título): a faixa e a forma da data. */
+const DAS_FAIXAS_COM_DATA: Linha[] = [...DAS_FAIXAS, DA_DATA];
 /** A nota do autor: o lugar do rótulo, o rótulo e o tamanho (os parágrafos seguem o alinhamento e o recuo do texto). */
 const DA_NOTA_DO_AUTOR: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "destaque do rótulo", "tamanho"];
 /** A banca (etapa 3j): o lugar, o rótulo, a linha da assinatura e a forma de cada membro. */
 const DA_BANCA: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "destaque do rótulo", "largura da linha", "espaço para a assinatura", "separador da função", "função do orientador", "tamanho"];
 /** A data da aprovação (etapa 3j): a forma de uma peça, o rótulo e o que sai sem a data. */
-const DA_DATA_DE_APROVACAO: Linha[] = [...DAS_PECAS, "rótulo", "sem data"];
+const DA_DATA_DE_APROVACAO: Linha[] = [...DAS_PECAS, "rótulo", "sem data", DA_DATA];
 /** As listas de siglas e de símbolos (etapa 3j). */
 const DA_LISTA_DE_SIGLAS: Linha[] = ["título", "ordem", "destaque do termo", "página nova"];
 
@@ -184,9 +193,12 @@ const DA_LISTA_DE_SIGLAS: Linha[] = ["título", "ordem", "destaque do termo", "p
  * usam a lista do grupo ("titulos", "abertura.pecas").
  */
 export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
-  texto: ["fonte", "tamanho", "entrelinha", "alinhamento", "recuo da primeira linha"],
-  pagina: ["margem superior", "margem inferior", "margem esquerda", "margem direita"],
-  "pagina.numero": ["posição", "distância vertical", "distância lateral", "contar desde", "mostrar desde", "tamanho"],
+  texto: ["fonte", "tamanho", "entrelinha", "alinhamento", "recuo da primeira linha", "hifenização"],
+  // Etapa 3k-1a: o papel e o frente e verso.
+  pagina: ["margem superior", "margem inferior", "margem esquerda", "margem direita", "papel", "impressão", "margens, inverter no verso"],
+  "pagina.numero": ["posição", "distância vertical", "distância lateral", "contar desde", "mostrar desde", "tamanho", "página no verso, posição do número"],
+  "pagina.numero.antesDoTexto": ["algarismos"],
+  "pagina.numero.texto": ["algarismos", "contagem"],
   // Etapa 3h: o título curto no cabeçalho (APA profissional).
   "pagina.cabecalho": ["título curto", "posição", "destaque", "tamanho"],
   paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }],
@@ -194,7 +206,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
   citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "espaço antes", "espaço depois", "alinhamento", "ponto final"],
   nota: ["tamanho", "entrelinha", "filete", "linhas seguintes"],
-  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }],
+  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }],
   "ilustracoes.tabela": [
     "rótulo",
     "posição",
@@ -209,17 +221,18 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
     "indicações",
     "posição das indicações",
     { p: "largura do título e da fonte", em: "ilustracoes" },
+    { p: "numeração", em: "ilustracoes" },
   ],
   "ilustracoes.identificacao": ["separador", "destaque do número", "título na linha de baixo", "destaque do título", "entrelinha"],
   "ilustracoes.fonte": ["rótulo da fonte", "fonte quando é sua", "rótulo da nota", "destaque do rótulo da nota", "fonte dentro da nota", "tamanho", "entrelinha"],
   referencias: ["título", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento", "página nova"],
-  "abertura.capa": DAS_FAIXAS,
-  "abertura.folhaDeRosto": [...DAS_FAIXAS, "rótulo do orientador", "rótulo do professor"],
-  "abertura.paginaDeTitulo": ["modo quando o trabalho é artigo", "campos no modo estudante", "campos no modo profissional", "posição do meio", "entrelinha"],
+  "abertura.capa": DAS_FAIXAS_COM_DATA,
+  "abertura.folhaDeRosto": [...DAS_FAIXAS_COM_DATA, "rótulo do orientador", "rótulo do professor"],
+  "abertura.paginaDeTitulo": ["modo quando o trabalho é artigo", "campos no modo estudante", "campos no modo profissional", "posição do meio", "entrelinha", DA_DATA],
   "abertura.fichaCatalografica": ["contada", "posição na página", "largura"],
   // Etapa 3j: a errata, a folha de aprovação, as listas de siglas e de símbolos e o título repetido.
   "abertura.errata": ["título", "colunas", "fios"],
-  "abertura.folhaDeAprovacao": DAS_FAIXAS,
+  "abertura.folhaDeAprovacao": DAS_FAIXAS_COM_DATA,
   "abertura.listas.siglas": DA_LISTA_DE_SIGLAS,
   "abertura.listas.simbolos": DA_LISTA_DE_SIGLAS,
   "titulos.repetido": ["repetir no começo do texto"],
@@ -228,7 +241,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.agradecimentos": ["título", "página nova"],
   "abertura.resumo": [...IDIOMAS_DOS_RESUMOS.map((i) => `título em ${i}`), "entrelinha", "recuo da primeira linha", "página nova"],
   "abertura.resumo.palavrasChave": [...IDIOMAS_DOS_RESUMOS.map((i) => `rótulo em ${i}`), "destaque do rótulo", "separador", "final", "espaço antes", "recuo da primeira linha"],
-  "abertura.sumario": ["título", "ligação até a página", "página nova"],
+  "abertura.sumario": ["título", "ligação até a página", "página nova", "níveis"],
   // Etapa 3g: as listas da abertura e as partes depois do texto.
   "abertura.listas.ilustracoes": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],
   "abertura.listas.tabelas": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],
@@ -258,6 +271,7 @@ const PARTES: Record<string, readonly string[]> = {
 /** A lista de linhas de um elemento: a dele, ou a do grupo (os níveis dos títulos, as peças). */
 export function linhasDoElemento(elemento: string): readonly Linha[] | undefined {
   if (PROPRIEDADES_DO_PAINEL[elemento]) return PROPRIEDADES_DO_PAINEL[elemento];
+  if (elemento === "titulos.nivel1") return DO_NIVEL_1;
   if (elemento.startsWith("titulos.nivel")) return PROPRIEDADES_DO_PAINEL.titulos;
   if (elemento.startsWith("abertura.pecas.")) return PROPRIEDADES_DO_PAINEL["abertura.pecas"];
   if (elemento.startsWith("abertura.paginaDeTitulo.pecas.")) return PROPRIEDADES_DO_PAINEL["abertura.paginaDeTitulo.pecas"];

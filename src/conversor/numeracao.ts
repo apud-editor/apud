@@ -1,0 +1,177 @@
+// A numeração das páginas e a página, como valores (etapa 3k-1a).
+//
+// O modelo guarda a numeração como uma lista de partes: as páginas antes do
+// texto e as páginas do texto em diante. Cada parte tem os algarismos, a
+// contagem, se o número aparece, o lugar e a distância. O conversor do PDF
+// (typst.ts) e, na etapa 6, o do Word leem esta lista: cada parte vira uma
+// seção do Word, com o formato do número ("i", "1"), o "iniciar em" e o
+// cabeçalho vazio quando o número não aparece. O mesmo vale para o frente e
+// verso (margens interna e externa, lado do número no verso, seção primária em
+// página ímpar) e para o papel.
+//
+// Nenhuma conta aqui depende de algo que só o Typst faz (medir um texto na hora,
+// dividir o espaço que sobra): são valores do modelo, lidos com a herança.
+
+import type { ModeloResolvido } from "../modelos/tipos";
+import { valorEfetivo } from "../modelos/herdar";
+import { ALGARISMOS_DA_PAGINA, type Papel } from "../modelos/elementos";
+
+export type Algarismos = (typeof ALGARISMOS_DA_PAGINA)[number];
+
+/** O formato do número como o Typst e o Word o escrevem: "1" (arábicos), "i" ou "I" (romanos). */
+export type FormatoDoNumero = "1" | "i" | "I";
+
+export const FORMATO_DOS_ALGARISMOS: Record<Algarismos, FormatoDoNumero> = {
+  arábicos: "1",
+  "romanos minúsculos": "i",
+  "romanos maiúsculos": "I",
+};
+
+/** Lado em que o número fica na página. */
+export type LadoDoNumero = "direita" | "esquerda" | "centro";
+
+/** Onde o número fica: o canto ou o centro, de cima ou de baixo, e a que distância das bordas. */
+export interface LugarDoNumero {
+  /** "canto superior direito", "centro inferior"... (o valor do modelo). */
+  posicao: string;
+  lado: LadoDoNumero;
+  /** Em cima ou embaixo. */
+  vertical: "alto" | "pe";
+  /** A distância da borda de cima (ou de baixo), em cm. */
+  distanciaVertical: number;
+  /** A distância da lateral, em cm; "na margem" alinha o número à margem do texto. */
+  distanciaLateral: number | "na margem";
+}
+
+export interface ParteDaNumeracao {
+  parte: "antesDoTexto" | "texto";
+  algarismos: Algarismos;
+  formato: FormatoDoNumero;
+  /**
+   * Como a contagem começa. Antes do texto: "desde o início" (a primeira página
+   * contada é a 1). No texto: "continua" (segue a das páginas de antes) ou
+   * "recomeça em 1".
+   */
+  contagem: "desde o início" | "continua" | "recomeça em 1";
+  /** Se o número aparece nas páginas da parte (a contagem corre mesmo quando ele não aparece). */
+  aparece: boolean;
+  /** Onde o número fica nas páginas da frente (ímpares, em frente e verso). */
+  lugar: LugarDoNumero;
+}
+
+export interface NumeracaoDasPaginas {
+  antesDoTexto: ParteDaNumeracao;
+  texto: ParteDaNumeracao;
+  /** A capa conta (APA) ou só a folha de rosto em diante (ABNT, NBR 14724). */
+  contarACapa: boolean;
+  /** Em frente e verso, onde o número fica nas páginas pares (o verso); undefined quando é só frente. */
+  lugarNoVerso?: LugarDoNumero;
+}
+
+/** A impressão: as margens e o começo das seções, como valores (para o PDF e para o Word). */
+export interface PaginaImpressa {
+  papel: Papel;
+  /** As quatro margens, em cm. Em frente e verso, a esquerda é a interna e a direita é a externa. */
+  margens: { superior: number; inferior: number; esquerda: number; direita: number };
+  frenteEVerso: boolean;
+  /** Em frente e verso, as margens trocam de lado no verso. */
+  invertidasNoVerso: boolean;
+  /** Em frente e verso, cada seção primária começa numa página ímpar. */
+  secaoPrimariaEmPaginaImpar: boolean;
+  /** O papel Carta (21,59 × 27,94 cm) ou o A4 (21 × 29,7 cm), em cm. */
+  tamanho: { largura: number; altura: number };
+}
+
+export const TAMANHO_DO_PAPEL: Record<Papel, { largura: number; altura: number }> = {
+  A4: { largura: 21, altura: 29.7 },
+  Carta: { largura: 21.59, altura: 27.94 },
+};
+
+function leitura(modelo: ModeloResolvido) {
+  const v = (el: string, p: string) => {
+    const x = valorEfetivo(modelo, el, p);
+    if (!x) throw new Error(`o modelo ${modelo.identificacao.nome} não dá valor a “${p}” em ${el}`);
+    return x;
+  };
+  const texto = (el: string, p: string) => v(el, p).texto;
+  const cm = (el: string, p: string): number => {
+    const x = v(el, p).valor;
+    if (x.tipo !== "medida") throw new Error(`“${p}” em ${el} precisa ser uma medida`);
+    return x.numero;
+  };
+  return { texto, cm };
+}
+
+/** O lugar do número de um elemento (a parte ou o Número da página): a posição pedida e as distâncias que valem para ele. */
+function lugar(modelo: ModeloResolvido, elemento: string, propriedade: string): LugarDoNumero {
+  const { texto, cm } = leitura(modelo);
+  const posicao = texto(elemento, propriedade);
+  const lateral = texto(elemento, "distância lateral");
+  return {
+    posicao,
+    lado: posicao.includes("direito") ? "direita" : posicao.includes("esquerdo") ? "esquerda" : "centro",
+    vertical: posicao.includes("superior") ? "alto" : "pe",
+    distanciaVertical: cm(elemento, "distância vertical"),
+    distanciaLateral: lateral === "na margem" ? "na margem" : cm(elemento, "distância lateral"),
+  };
+}
+
+/** Se o trabalho sai em frente e verso (e, por isso, as regras do verso valem). */
+export function emFrenteEVerso(modelo: ModeloResolvido): boolean {
+  return valorEfetivo(modelo, "pagina", "impressão")?.texto === "frente e verso";
+}
+
+/** O papel do trabalho: o A4 ou o Carta. */
+export function papelDoModelo(modelo: ModeloResolvido): Papel {
+  return valorEfetivo(modelo, "pagina", "papel")?.texto === "Carta" ? "Carta" : "A4";
+}
+
+/**
+ * A numeração das páginas como lista de partes. É a conta que o PDF usa e que o
+ * Word vai usar: antes do texto (capa, folha de rosto, resumo, sumário...) e do
+ * texto em diante (inclui as referências, os apêndices e os anexos).
+ */
+export function numeracaoDasPaginas(modelo: ModeloResolvido): NumeracaoDasPaginas {
+  const { texto } = leitura(modelo);
+  const algarismos = (el: string) => texto(el, "algarismos") as Algarismos;
+  const antes = algarismos("pagina.numero.antesDoTexto");
+  const noTexto = algarismos("pagina.numero.texto");
+  const mostrarDesde = texto("pagina.numero", "mostrar desde");
+  return {
+    antesDoTexto: {
+      parte: "antesDoTexto",
+      algarismos: antes,
+      formato: FORMATO_DOS_ALGARISMOS[antes],
+      contagem: "desde o início",
+      aparece: mostrarDesde === "primeira página contada",
+      lugar: lugar(modelo, "pagina.numero.antesDoTexto", "posição"),
+    },
+    texto: {
+      parte: "texto",
+      algarismos: noTexto,
+      formato: FORMATO_DOS_ALGARISMOS[noTexto],
+      contagem: texto("pagina.numero.texto", "contagem") === "recomeça em 1" ? "recomeça em 1" : "continua",
+      aparece: true,
+      lugar: lugar(modelo, "pagina.numero.texto", "posição"),
+    },
+    contarACapa: texto("pagina.numero", "contar desde") === "capa",
+    ...(emFrenteEVerso(modelo) ? { lugarNoVerso: lugar(modelo, "pagina.numero", "página no verso, posição do número") } : {}),
+  };
+}
+
+/** O papel, as margens e as regras do frente e verso, como valores. */
+export function paginaImpressa(modelo: ModeloResolvido): PaginaImpressa {
+  const { texto, cm } = leitura(modelo);
+  const frenteEVerso = emFrenteEVerso(modelo);
+  const papel = papelDoModelo(modelo);
+  return {
+    papel,
+    margens: { superior: cm("pagina", "margem superior"), inferior: cm("pagina", "margem inferior"), esquerda: cm("pagina", "margem esquerda"), direita: cm("pagina", "margem direita") },
+    frenteEVerso,
+    invertidasNoVerso: frenteEVerso && texto("pagina", "margens, inverter no verso") === "sim",
+    secaoPrimariaEmPaginaImpar: frenteEVerso && texto("titulos.nivel1", "seção primária, em frente e verso") === "página ímpar",
+    tamanho: TAMANHO_DO_PAPEL[papel],
+  };
+}
+
+export { numeroEmLetra, numeroNaForma, numeroRomano } from "../modelos/algarismos";

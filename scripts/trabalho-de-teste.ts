@@ -24,6 +24,9 @@
 // folha de aprovação (com a data e a banca: a orientadora, uma coorientadora e
 // um membro externo) e as listas de abreviaturas e siglas e de símbolos (o
 // .apud está na versão 14).
+//
+// Desde a 3k-1a (.apud na versão 15), o trabalho tem as escolhas "figuras e
+// tabelas por capítulo" e "romanos antes do texto, o texto recomeçando em 1".
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -198,7 +201,15 @@ export function trabalhoDeTeste(): Trabalho {
   return {
     nome: NOME_DO_TRABALHO,
     modelo,
-    ajustes: {},
+    // Desde a 3k-1a: as figuras e tabelas numeradas por capítulo (Figura 2.1; A.1 nos apêndices) e a numeração em
+    // partes (romanos antes do texto, que aparecem no sumário e nas listas; o texto recomeça em 1).
+    ajustes: {
+      ABNT: {
+        "Ilustrações › numeração": "por capítulo",
+        "Página › Número da página › Antes do texto › algarismos": "romanos minúsculos",
+        "Página › Número da página › No texto › contagem": "recomeça em 1",
+      },
+    },
     criadoEm: "2026-11-24T12:00:00.000Z",
     modificadoEm: "2026-11-24T12:00:00.000Z",
     documento: comoNaNorma(documentoDeTeste(), modelo),

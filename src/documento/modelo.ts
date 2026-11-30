@@ -59,13 +59,18 @@
 //      palavras-chave escritos pela pessoa. O título repetido no começo do
 //      texto (APA) pode ter o "só este: não repetir". Um documento da versão 13
 //      abre como está.
+//  15. Etapa 3k-1a: a página impressa e a numeração. O documento é o mesmo da
+//      14: o que muda é a cópia do modelo no arquivo (papel, frente e verso,
+//      numeração em partes, forma do número dos títulos, níveis do sumário,
+//      formato da data, numeração das figuras por capítulo). Um documento da
+//      versão 14 abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 14;
+export const VERSAO_DO_FORMATO = 15;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -649,7 +654,7 @@ export interface Abertura {
 
 /** O trabalho inteiro: os dados, a abertura, o texto, as referências e as imagens. */
 export interface Documento {
-  /** Ao abrir, um documento das versões 5 a 12 passa a ser da 13 (nas 5 e 6, a abertura é convertida em blocos). */
+  /** Ao abrir, um documento das versões 5 a 12 passa a ser da 15 (nas 5 e 6, a abertura é convertida em blocos). */
   versao: typeof VERSAO_DO_FORMATO;
   dados: DadosDoTrabalho;
   abertura: Abertura;

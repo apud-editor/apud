@@ -99,3 +99,15 @@ describe("fora da norma no trabalho inteiro", () => {
     expect(foraDaNormaNoTrabalho(abnt, abnt, documentoDeProva().documento)).toEqual({ escolhas: [], blocos: [] });
   });
 });
+
+describe("fora da norma: a página impressa e a numeração (etapa 3k-1a)", () => {
+  it("o Carta na ABNT sai da norma, com a mesma frase; o frente e verso, que a ABNT deixa escolher, não", () => {
+    const carta = foraDaNormaNasEscolhas(abnt, comEscolhas("abnt.txt", { "Página › papel": "Carta" }));
+    expect(carta.map((f) => [f.elemento, f.propriedade, f.valor, f.pedido])).toEqual([["pagina", "papel", "Carta", "A4"]]);
+    expect(foraDaNormaNasEscolhas(abnt, comEscolhas("abnt.txt", { "Página › impressão": "frente e verso" }))).toEqual([]);
+  });
+  it("os algarismos e a hifenização, que a norma não pede, não saem da norma", () => {
+    const m = comEscolhas("abnt.txt", { "Página › Número da página › Antes do texto › algarismos": "romanos minúsculos", "Texto › hifenização": "sim" });
+    expect(foraDaNormaNasEscolhas(abnt, m)).toEqual([]);
+  });
+});
