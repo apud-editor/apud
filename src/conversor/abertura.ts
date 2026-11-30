@@ -14,9 +14,13 @@ import {
   type DadosDoTrabalho,
   type Data,
   type Epigrafe,
+  type Errata,
   type Excecoes,
   type FaixasDaFolha,
   type FichaCatalografica,
+  IDIOMA_OUTRO,
+  type ListaDeSiglas,
+  type Documento,
   type Resumo,
   type TextoDaAbertura,
   type TipoDaAbertura,
@@ -33,12 +37,16 @@ export type ElementoDaAbertura =
   | { tipo: "folhaDeRosto"; faixas?: FaixasDaFolha }
   | { tipo: "fichaCatalografica"; bloco: FichaCatalografica }
   | { tipo: "paginaDeTitulo"; faixas?: FaixasDaFolha }
+  | { tipo: "errata"; bloco: Errata }
+  | { tipo: "folhaDeAprovacao"; faixas?: FaixasDaFolha }
   | { tipo: "dedicatoria"; bloco: TextoDaAbertura }
   | { tipo: "agradecimentos"; bloco: TextoDaAbertura }
   | { tipo: "epigrafe"; bloco: Epigrafe }
   | { tipo: "resumo"; resumo: Resumo }
   | { tipo: "listaDeIlustracoes"; excecoes?: Excecoes }
   | { tipo: "listaDeTabelas"; excecoes?: Excecoes }
+  | { tipo: "listaDeSiglas"; bloco: ListaDeSiglas }
+  | { tipo: "listaDeSimbolos"; bloco: ListaDeSiglas }
   | { tipo: "sumario"; excecoes?: Excecoes };
 
 /** O elemento da árvore de cada parte da abertura. */
@@ -47,12 +55,16 @@ export const ELEMENTO_DA_ABERTURA: Record<ElementoDaAbertura["tipo"], string> = 
   folhaDeRosto: "abertura.folhaDeRosto",
   fichaCatalografica: "abertura.fichaCatalografica",
   paginaDeTitulo: "abertura.paginaDeTitulo",
+  errata: "abertura.errata",
+  folhaDeAprovacao: "abertura.folhaDeAprovacao",
   dedicatoria: "abertura.dedicatoria",
   agradecimentos: "abertura.agradecimentos",
   epigrafe: "abertura.epigrafe",
   resumo: "abertura.resumo",
   listaDeIlustracoes: "abertura.listas.ilustracoes",
   listaDeTabelas: "abertura.listas.tabelas",
+  listaDeSiglas: "abertura.listas.siglas",
+  listaDeSimbolos: "abertura.listas.simbolos",
   sumario: "abertura.sumario",
 };
 
@@ -63,7 +75,8 @@ export const ELEMENTO_DA_ABERTURA: Record<ElementoDaAbertura["tipo"], string> = 
  * capa"). Não esconde nem bloqueia nada: qualquer elemento pode entrar na
  * Abertura em qualquer modelo, e o que está na Abertura sai no PDF.
  * A ABNT não pede página de título; a APA não pede capa, folha de rosto,
- * ficha, dedicatória, epígrafe, agradecimentos, listas nem sumário.
+ * ficha, errata, folha de aprovação, dedicatória, epígrafe, agradecimentos,
+ * listas nem sumário.
  */
 export function pedidoNoModelo(modelo: ModeloResolvido) {
   return (e: ElementoDaAbertura["tipo"]) => {
@@ -75,10 +88,11 @@ export function pedidoNoModelo(modelo: ModeloResolvido) {
 /**
  * Os blocos da abertura que saem no PDF, na ordem da Abertura (a ordem da
  * NBR 14724: capa, folha de rosto, ficha catalográfica, página de título,
- * dedicatória, agradecimentos, epígrafe, resumos, listas e sumário, sempre o
- * último). Todo bloco que está na Abertura sai, em qualquer modelo: a norma
- * só decide o que vem num trabalho novo (paridade entre as normas). Bloco de
- * texto vazio (dedicatória sem texto, resumo sem texto) não sai.
+ * errata, folha de aprovação, dedicatória, agradecimentos, epígrafe, resumos,
+ * listas e sumário, sempre o último). Todo bloco que está na Abertura sai, em
+ * qualquer modelo: a norma só decide o que vem num trabalho novo (paridade
+ * entre as normas). Bloco de texto vazio (dedicatória sem texto, resumo sem
+ * texto, errata sem linhas nem referência, lista de siglas sem pares) não sai.
  */
 export function elementosDaAbertura(abertura: Abertura): ElementoDaAbertura[] {
   const temTexto = (paragrafos: { texto: string }[][]) => paragrafos.some((p) => p.some((t) => t.texto.trim()));
@@ -103,7 +117,15 @@ export function elementosDaAbertura(abertura: Abertura): ElementoDaAbertura[] {
       case "capa":
       case "folhaDeRosto":
       case "paginaDeTitulo":
+      case "folhaDeAprovacao":
         lista.push(b.faixas ? { tipo: b.tipo, faixas: b.faixas } : { tipo: b.tipo });
+        break;
+      case "errata":
+        if (temErrata(b)) lista.push({ tipo: "errata", bloco: b });
+        break;
+      case "listaDeSiglas":
+      case "listaDeSimbolos":
+        if (b.itens.some((p) => [...p.termo, ...p.significado].some((t) => t.texto.trim()))) lista.push({ tipo: b.tipo, bloco: b });
         break;
       case "fichaCatalografica":
         lista.push({ tipo: "fichaCatalografica", bloco: b });
@@ -113,6 +135,18 @@ export function elementosDaAbertura(abertura: Abertura): ElementoDaAbertura[] {
   return lista;
 }
 
+/** A errata tem o que mostrar: a referência do trabalho ou uma linha com algo escrito. */
+export function temErrata(b: Errata): boolean {
+  const algum = (ts: { texto: string }[]) => ts.some((t) => t.texto.trim());
+  return algum(b.referencia) || linhasDaErrata(b).length > 0;
+}
+
+/** As linhas da errata que saem: sem as que estão todas em branco. */
+export function linhasDaErrata(b: Errata): Errata["linhas"] {
+  const algum = (ts: { texto: string }[]) => ts.some((t) => t.texto.trim());
+  return b.linhas.filter((l) => l.folha.trim() || l.linha.trim() || algum(l.ondeSeLe) || algum(l.leiaSe));
+}
+
 // ---------------------------------------------------------------------------
 // Página nova entre os elementos
 
@@ -120,10 +154,22 @@ export function elementosDaAbertura(abertura: Abertura): ElementoDaAbertura[] {
  * Os elementos que ocupam a folha inteira (a capa, a dedicatória no pé da
  * página...): o que vem depois deles começa sempre numa página nova.
  */
-export const OCUPAM_A_FOLHA: ReadonlySet<TipoDaAbertura> = new Set(["capa", "folhaDeRosto", "fichaCatalografica", "paginaDeTitulo", "dedicatoria", "epigrafe"]);
+export const OCUPAM_A_FOLHA: ReadonlySet<TipoDaAbertura> = new Set(["capa", "folhaDeRosto", "fichaCatalografica", "paginaDeTitulo", "folhaDeAprovacao", "dedicatoria", "epigrafe"]);
 
-/** Os elementos que podem ficar sem página nova ("só este"), por exemplo dois resumos na mesma página. */
-export const PODEM_FICAR_SEM_PAGINA_NOVA: ReadonlySet<TipoDaAbertura> = new Set(["agradecimentos", "resumo", "listaDeIlustracoes", "listaDeTabelas", "sumario"]);
+/**
+ * Os elementos que podem ficar sem página nova ("só este"), por exemplo dois
+ * resumos na mesma página, ou a lista de símbolos logo depois da de siglas. A
+ * errata não: ela é encartada no trabalho, numa folha só dela (NBR 14724).
+ */
+export const PODEM_FICAR_SEM_PAGINA_NOVA: ReadonlySet<TipoDaAbertura> = new Set([
+  "agradecimentos",
+  "resumo",
+  "listaDeIlustracoes",
+  "listaDeTabelas",
+  "listaDeSiglas",
+  "listaDeSimbolos",
+  "sumario",
+]);
 
 /** Se o elemento começa numa página nova: o modelo diz (Abertura › página nova) e o bloco pode ter um "só este". */
 export function comecaEmPaginaNovaNaAbertura(modelo: ModeloResolvido, tipo: TipoDaAbertura, excecoes?: Excecoes): boolean {
@@ -216,11 +262,35 @@ export function nomeDoIdiomaNoModelo(idioma: string): string {
   return IDIOMAS_NO_MODELO[lingua(idioma)] ?? "inglês";
 }
 
-/** O código do idioma para o Typst (hifenização, aspas): "pt-BR" → lang "pt", region "BR". */
-export function idiomaParaTypst(idioma: string): { lang: string; region?: string } {
+/**
+ * O código do idioma para o Typst (hifenização, aspas): "pt-BR" → lang "pt",
+ * region "BR". Undefined quando o código não é de um idioma (o "Outro
+ * idioma…" da etapa 3j, ou um código estragado): o resumo fica com o idioma
+ * do trabalho.
+ */
+export function idiomaParaTypst(idioma: string): { lang: string; region?: string } | undefined {
   const [lang, region] = idioma.split(/[-_]/);
+  if (!/^[a-z]{2,3}$/i.test(lang ?? "") || (region !== undefined && !/^[a-z]{2}$/i.test(region))) return undefined;
   return { lang: lang.toLowerCase(), ...(region ? { region: region.toUpperCase() } : {}) };
 }
+
+/**
+ * O rótulo do resumo (RESUMO, Abstract...) e o das palavras-chave: os escritos
+ * pela pessoa no bloco (o resumo em "Outro idioma…", etapa 3j) ou, sem eles,
+ * os do modelo para o idioma (um idioma sem rótulo no modelo usa os do inglês,
+ * como antes).
+ */
+export function rotulosDoResumo(modelo: ModeloResolvido, resumo: Resumo): { rotulo: string; rotuloDasPalavrasChave: string } {
+  const idioma = nomeDoIdiomaNoModelo(resumo.idioma);
+  const doModelo = (el: string, prop: string) => valorEfetivo(modelo, el, prop)?.texto ?? "";
+  return {
+    rotulo: resumo.rotulo?.trim() || doModelo("abertura.resumo", `título em ${idioma}`),
+    rotuloDasPalavrasChave: resumo.rotuloDasPalavrasChave?.trim() || doModelo("abertura.resumo.palavrasChave", `rótulo em ${idioma}`),
+  };
+}
+
+/** Se o resumo é num idioma que o Apud não conhece (os rótulos são da pessoa). */
+export const resumoEmOutroIdioma = (r: Resumo) => r.idioma === IDIOMA_OUTRO;
 
 // ---------------------------------------------------------------------------
 // Datas, nomes e palavras-chave
@@ -275,6 +345,41 @@ export function repetirTituloNoTexto(d: DadosDoTrabalho, blocos: Bloco[]): boole
   const simples = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ");
   const completo = d.subtitulo?.trim() ? `${titulo}: ${d.subtitulo.trim()}` : titulo;
   return simples(texto) !== simples(titulo) && simples(texto) !== simples(completo);
+}
+
+/** O elemento do título repetido na árvore, e a propriedade que o "só este" muda. */
+export const ELEMENTO_DO_TITULO_REPETIDO = "titulos.repetido";
+export const REPETIR_NO_COMECO = "repetir no começo do texto";
+
+/** O título repetido no começo do texto, como o editor mostra e o PDF escreve (decisão 19, etapa 3j). */
+export interface LinhaDoTituloRepetido {
+  /** O título como sai: "Título: subtítulo". */
+  texto: string;
+  /** Se sai no PDF. */
+  sai: boolean;
+  /** Por que não sai: a pessoa tirou com "só este", ou o texto já começa pelo título. */
+  motivo?: "só este" | "o texto já começa pelo título";
+}
+
+/**
+ * O título do trabalho repetido no começo do texto (APA; decisão 19). Tudo o
+ * que sai no PDF aparece no editor: a 3j-2 mostra esta linha fina no alto do
+ * texto, e Delete guarda o "só este: não repetir" em Documento.tituloRepetido.
+ * Null quando não há linha: o trabalho não tem título, ou nem o modelo (com as
+ * escolhas do trabalho) nem o "só este" pedem a repetição.
+ */
+export function tituloRepetido(modelo: ModeloResolvido, doc: Pick<Documento, "dados" | "blocos" | "tituloRepetido">): LinhaDoTituloRepetido | null {
+  const titulo = doc.dados.titulo.trim();
+  if (!titulo) return null;
+  const sim = (v: { valor: { tipo: string; valor?: unknown } } | undefined) => v?.valor.tipo === "simnao" && v.valor.valor === true;
+  const doModelo = sim(valorEfetivo(modelo, ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO));
+  const vale = sim(valorNoBloco(modelo, ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO, doc.tituloRepetido?.excecoes));
+  if (!doModelo && !vale) return null;
+  const sub = doc.dados.subtitulo?.trim();
+  const texto = sub ? `${titulo}: ${sub}` : titulo;
+  if (!vale) return { texto, sai: false, motivo: "só este" };
+  if (!repetirTituloNoTexto(doc.dados, doc.blocos)) return { texto, sai: false, motivo: "o texto já começa pelo título" };
+  return { texto, sai: true };
 }
 
 // ---------------------------------------------------------------------------

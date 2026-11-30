@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 13,
+  "versao": 14,
   "nome": "Aqui na rua, não (UNIVALI, ABNT)",
   "modelo": {
     "id": "abnt",
     "nome": "ABNT",
     "versao": "2025",
-    "revisao": 14,
-    "dataDaRevisao": "29/11/2026",
-    "notaDaRevisao": "A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+    "revisao": 15,
+    "dataDaRevisao": "30/11/2026",
+    "notaDaRevisao": "A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 5
+      "revisao": 6
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 5,
-        "dataDaRevisao": "29/11/2026",
-        "notaDaRevisao": "Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "revisao": 6,
+        "dataDaRevisao": "30/11/2026",
+        "notaDaRevisao": "Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "abnt",
         "nome": "ABNT",
         "versao": "2025",
-        "revisao": 14,
-        "dataDaRevisao": "29/11/2026",
-        "notaDaRevisao": "A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+        "revisao": 15,
+        "dataDaRevisao": "30/11/2026",
+        "notaDaRevisao": "A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 5
+          "revisao": 6
         }
       }
     ],
@@ -104,7 +104,7 @@
           "origem": "NBR 14724:2024 (UFV 2026)",
           "situacao": "desligada",
           "de": "ABNT",
-          "nota": "O Apud não muda o seu texto; o verificador da versão 2 vai avisar."
+          "nota": "O Apud não muda o seu texto nem confere isso (decisão 11): fica com a pessoa."
         },
         "introdução, desenvolvimento e conclusão": {
           "valor": "obrigatórios",
@@ -353,7 +353,7 @@
           "valor": "dois-pontos antes, ponto e vírgula em cada uma, ponto na última",
           "origem": "NBR 6024:2012 (UFSCar)",
           "de": "ABNT",
-          "nota": "O Apud não reescreve a pontuação; o verificador da versão 2 vai avisar."
+          "nota": "O Apud não reescreve a pontuação nem confere isso (decisão 11): fica com a pessoa."
         },
         "alíneas, inicial": {
           "valor": "minúscula",
@@ -853,6 +853,63 @@
           "nota": "A orientação sai junto da natureza, com o mesmo espaço simples."
         }
       },
+      "abertura.pecas.dataDeAprovacao": {
+        "rótulo": {
+          "valor": "Aprovado em:",
+          "origem": "NBR 14724:2024, que não fixa o rótulo",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Etapa 3j: a NBR 14724 pede a data da aprovação na folha de aprovação, mas\nnão fixa como escrever. Sem a data, sai o espaço para preencher à mão."
+        },
+        "sem data": {
+          "valor": "____/____/______",
+          "origem": "NBR 14724:2024: a data vem depois da aprovação",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.banca": {
+        "rótulo": {
+          "valor": "Banca examinadora",
+          "origem": "NBR 14724:2024, que não fixa o rótulo (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Etapa 3j: a NBR 14724 pede o nome, a titulação, a instituição e a assinatura\nde cada membro, mas não fixa o rótulo nem a disposição (UFV 2026: um abaixo\ndo outro ou lado a lado)."
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "NBR 14724:2024, que não fixa o destaque",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "largura da linha": {
+          "valor": "10 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço para a assinatura": {
+          "valor": "2 linhas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "separador da função": {
+          "valor": "travessão",
+          "origem": "NBR 14724:2024, que não fixa a forma",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "função do orientador": {
+          "valor": "Orientador(a)",
+          "origem": "NBR 14724:2024, que não fixa a forma (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
       "abertura.fichaCatalografica": {
         "existe": {
           "valor": "sim",
@@ -991,6 +1048,123 @@
           "valor": "negrito",
           "origem": "Em branco",
           "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.dataDeAprovacao": {
+        "rótulo": {
+          "valor": "Aprovado em:",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Paridade entre as normas: a página de título aceita todas as peças, com a\nforma das da folha de aprovação."
+        },
+        "sem data": {
+          "valor": "____/____/______",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.banca": {
+        "rótulo": {
+          "valor": "Banca examinadora",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "largura da linha": {
+          "valor": "10 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço para a assinatura": {
+          "valor": "2 linhas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "separador da função": {
+          "valor": "travessão",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "função do orientador": {
+          "valor": "Orientador(a)",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.errata": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título": {
+          "valor": "ERRATA",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "colunas": {
+          "valor": "Folha, Linha, Onde se lê, Leia-se",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "fios": {
+          "valor": "todos os fios",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "errata": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Etapa 3j: logo depois da folha de rosto (e da ficha), com o título, a\nreferência do trabalho (escrita pela pessoa) e a tabela das correções."
+        },
+        "errata, colunas": {
+          "valor": "Folha, Linha, Onde se lê, Leia-se",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.folhaDeAprovacao": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "peças do topo": {
+          "valor": "autor",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Como a folha de rosto: o autor no Topo; o título, a natureza e a data da\naprovação no Meio; a banca no Pé."
+        },
+        "peças do meio": {
+          "valor": "título, subtítulo, natureza, data de aprovação",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "peças do pé": {
+          "valor": "banca",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "posição do meio": {
+          "valor": "no meio",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "folha de aprovação": {
+          "valor": "obrigatória",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Etapa 3j: depois da errata, antes da dedicatória, sem título. Em faixas, como\na folha de rosto; a data da aprovação e a banca ficam nos dados do trabalho.\nNão entra sozinha num trabalho novo: a pessoa a põe com “Adicionar à\nabertura” (decisão do Francisco, 30/11/2026). A norma não fixa a disposição\nda banca (UFV 2026: lado a lado ou um abaixo do outro)."
+        },
+        "folha de aprovação, conteúdo": {
+          "valor": "data, assinaturas da banca",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
         }
       },
       "abertura.dedicatoria": {
@@ -1269,7 +1443,7 @@
           "valor": "opcionais",
           "origem": "NBR 14724:2024 (UFV 2026)",
           "de": "ABNT",
-          "nota": "Etapa 3g: o Apud monta a lista de ilustrações (figuras, quadros e gráficos\njuntos) e a de tabelas; as de siglas e símbolos ficam para depois."
+          "nota": "Etapa 3g: o Apud monta a lista de ilustrações (figuras, quadros e gráficos\njuntos) e a de tabelas. Etapa 3j: as de abreviaturas e siglas e de símbolos,\ncom os pares escritos pela pessoa (o Apud não procura siglas no texto)."
         },
         "listas, conteúdo": {
           "valor": "na ordem do texto, com a página",
@@ -1279,7 +1453,6 @@
         "lista de siglas, ordem": {
           "valor": "alfabética",
           "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
           "de": "ABNT"
         }
       },
@@ -1304,6 +1477,54 @@
         "título": {
           "valor": "LISTA DE TABELAS",
           "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.listas.siglas": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "A relação alfabética das abreviaturas e siglas, seguidas do significado por\nextenso (a norma recomenda uma lista para cada tipo)."
+        },
+        "título": {
+          "valor": "LISTA DE ABREVIATURAS E SIGLAS",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "ordem": {
+          "valor": "alfabética",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "destaque do termo": {
+          "valor": "normal",
+          "origem": "NBR 14724:2024, que não fixa o destaque",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "abertura.listas.simbolos": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Na ordem em que os símbolos aparecem no texto, cada um com o significado. O\nApud não procura os símbolos no texto: a ordem é a em que a pessoa escreve."
+        },
+        "título": {
+          "valor": "LISTA DE SÍMBOLOS",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "ordem": {
+          "valor": "como a pessoa escreveu",
+          "origem": "NBR 14724:2024, na ordem do texto (UFV 2026)",
+          "de": "ABNT"
+        },
+        "destaque do termo": {
+          "valor": "normal",
+          "origem": "NBR 14724:2024, que não fixa o destaque",
+          "situacao": "ajustável",
           "de": "ABNT"
         }
       },
@@ -1512,34 +1733,6 @@
       "abertura.lombada": {
         "lombada": {
           "valor": "opcional",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        }
-      },
-      "abertura.errata": {
-        "errata": {
-          "valor": "opcional",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "errata, colunas": {
-          "valor": "Folha, Linha, Onde se lê, Leia-se",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        }
-      },
-      "abertura.folhaDeAprovacao": {
-        "folha de aprovação": {
-          "valor": "obrigatória",
-          "origem": "NBR 14724:2024 (UFV 2026)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "folha de aprovação, conteúdo": {
-          "valor": "data, assinaturas da banca",
           "origem": "NBR 14724:2024 (UFV 2026)",
           "situacao": "desligada",
           "de": "ABNT"
@@ -2041,7 +2234,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 13,
+    "versao": 14,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

@@ -171,6 +171,12 @@ const DAS_PECAS: Linha[] = ["posição", "afastar", "espaço antes", "destaque",
 const DAS_FAIXAS: Linha[] = ["peças do topo", "peças do meio", "peças do pé", "posição do meio"];
 /** A nota do autor: o lugar do rótulo, o rótulo e o tamanho (os parágrafos seguem o alinhamento e o recuo do texto). */
 const DA_NOTA_DO_AUTOR: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "destaque do rótulo", "tamanho"];
+/** A banca (etapa 3j): o lugar, o rótulo, a linha da assinatura e a forma de cada membro. */
+const DA_BANCA: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "destaque do rótulo", "largura da linha", "espaço para a assinatura", "separador da função", "função do orientador", "tamanho"];
+/** A data da aprovação (etapa 3j): a forma de uma peça, o rótulo e o que sai sem a data. */
+const DA_DATA_DE_APROVACAO: Linha[] = [...DAS_PECAS, "rótulo", "sem data"];
+/** As listas de siglas e de símbolos (etapa 3j). */
+const DA_LISTA_DE_SIGLAS: Linha[] = ["título", "ordem", "destaque do termo", "página nova"];
 
 /**
  * As propriedades que o conversor lê em cada elemento (typst.ts, pecas.ts,
@@ -211,6 +217,12 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.folhaDeRosto": [...DAS_FAIXAS, "rótulo do orientador", "rótulo do professor"],
   "abertura.paginaDeTitulo": ["modo quando o trabalho é artigo", "campos no modo estudante", "campos no modo profissional", "posição do meio", "entrelinha"],
   "abertura.fichaCatalografica": ["contada", "posição na página", "largura"],
+  // Etapa 3j: a errata, a folha de aprovação, as listas de siglas e de símbolos e o título repetido.
+  "abertura.errata": ["título", "colunas", "fios"],
+  "abertura.folhaDeAprovacao": DAS_FAIXAS,
+  "abertura.listas.siglas": DA_LISTA_DE_SIGLAS,
+  "abertura.listas.simbolos": DA_LISTA_DE_SIGLAS,
+  "titulos.repetido": ["repetir no começo do texto"],
   "abertura.dedicatoria": [],
   "abertura.epigrafe": ["autoria"],
   "abertura.agradecimentos": ["título", "página nova"],
@@ -226,10 +238,14 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.pecas": DAS_PECAS,
   "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
   "abertura.pecas.notaDoAutor": DA_NOTA_DO_AUTOR,
+  "abertura.pecas.banca": DA_BANCA,
+  "abertura.pecas.dataDeAprovacao": DA_DATA_DE_APROVACAO,
   // As peças da página de título (etapa 3h): as mesmas linhas das da capa.
   "abertura.paginaDeTitulo.pecas": DAS_PECAS,
   "abertura.paginaDeTitulo.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
   "abertura.paginaDeTitulo.pecas.notaDoAutor": DA_NOTA_DO_AUTOR,
+  "abertura.paginaDeTitulo.pecas.banca": DA_BANCA,
+  "abertura.paginaDeTitulo.pecas.dataDeAprovacao": DA_DATA_DE_APROVACAO,
 };
 
 /** As partes de um elemento, que o painel mostra em seções depois da dele. */
@@ -265,6 +281,7 @@ const rotuloDe = (p: string) => p.charAt(0).toLocaleUpperCase("pt-BR") + p.slice
 /** Os nomes dos blocos para "Só neste parágrafo", "Só nesta lista". */
 const NOME_DO_BLOCO: Array<[prefixo: string, frase: string]> = [
   ["paragrafo", "neste parágrafo"],
+  ["titulos.repetido", "neste título repetido"],
   ["titulos.", "neste título"],
   ["citacaoLonga", "nesta citação longa"],
   ["listas", "nesta lista"],
@@ -278,6 +295,8 @@ const NOME_DO_BLOCO: Array<[prefixo: string, frase: string]> = [
   ["depois.anexo", "neste anexo"],
   ["abertura.listas.ilustracoes", "nesta lista"],
   ["abertura.listas.tabelas", "nesta lista"],
+  ["abertura.listas.siglas", "nesta lista"],
+  ["abertura.listas.simbolos", "nesta lista"],
 ];
 
 /** "Só nesta lista", "Do modelo ABNT (Texto)", "Deste trabalho (Parágrafo)". */

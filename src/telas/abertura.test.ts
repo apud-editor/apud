@@ -61,6 +61,8 @@ describe("Adicionar à abertura", () => {
       "Folha de rosto",
       "Ficha catalográfica",
       "Página de título",
+      "Errata",
+      "Folha de aprovação",
       "Dedicatória",
       "Agradecimentos",
       "Epígrafe",
@@ -71,6 +73,8 @@ describe("Adicionar à abertura", () => {
       "Resumo (Alemão)",
       "Lista de ilustrações",
       "Lista de tabelas",
+      "Lista de abreviaturas e siglas",
+      "Lista de símbolos",
       "Sumário",
     ]);
     expect(o.filter((x) => x.naoPedido).map((x) => x.tipo)).toEqual(["paginaDeTitulo"]);

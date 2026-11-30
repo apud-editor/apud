@@ -9,11 +9,12 @@
 //   ├ Listas · Citação longa · Nota de rodapé · Equações (guardado)
 //   ├ Ilustrações › Figura, Tabela, Identificação, Fonte e nota
 //   ├ Lista de referências
-//   ├ Abertura › Capa, Folha de rosto, Peças (› Título, Autor…), Ficha
-//   │             catalográfica, Página de título (› Peças › Título, Autor…),
+//   ├ Abertura › Capa, Folha de rosto, Peças (› Título, Autor…, Data de
+//   │             aprovação, Banca), Ficha catalográfica, Página de título
+//   │             (› Peças › Título, Autor…), Errata, Folha de aprovação,
 //   │             Dedicatória, Epígrafe, Agradecimentos, Resumo (› Palavras-chave),
 //   │             Sumário, Listas de ilustrações e siglas (› Ilustrações,
-//   │             › Tabelas), e os guardados: Lombada, Errata, Folha de aprovação
+//   │             › Tabelas, › Siglas, › Símbolos), e o guardado: Lombada
 //   ├ Depois do texto › Glossário, Apêndice, Anexo, Índice (guardado)
 //   └ Citações e referências
 //
@@ -106,6 +107,12 @@ export const SEPARADORES_DA_PARTE = ["travessão", "hífen", "ponto", "dois-pont
 /** Entre o termo do glossário e a definição. */
 export const SEPARADORES_DO_TERMO = ["dois-pontos", "travessão", "ponto"] as const;
 
+/** Entre o nome do membro da banca e a função dele ("Prof. Dr. João Silva – Orientador"). */
+export const SEPARADORES_DA_FUNCAO = ["travessão", "hífen", "vírgula", "entre parênteses"] as const;
+
+/** A ordem dos pares da lista de siglas e da de símbolos no PDF. */
+export const ORDENS_DA_LISTA = ["alfabética", "como a pessoa escreveu"] as const;
+
 /** Os valores da página nova dos títulos (e da lista de referências). */
 export const PAGINA_NOVA = ["não", "sim", "menos em artigo"] as const;
 
@@ -141,6 +148,9 @@ export const PECAS_DA_FOLHA = {
   afiliação: "afiliacao",
   "data de entrega": "dataDeEntrega",
   "nota do autor": "notaDoAutor",
+  // Etapa 3j: as peças da folha de aprovação.
+  "data de aprovação": "dataDeAprovacao",
+  banca: "banca",
 } as const;
 const NOMES_DAS_PECAS = Object.keys(PECAS_DA_FOLHA);
 
@@ -169,6 +179,26 @@ const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; pro
     nome: "Nota do autor",
     descricao: "A nota do autor da APA: o rótulo e os parágrafos (ORCID, vínculo, declarações, contato), no alinhamento e com o recuo do texto.",
     propriedades: [montagem("rótulo", texto()), montagem("destaque do rótulo", destaque())],
+  },
+  {
+    chave: "dataDeAprovacao",
+    nome: "Data de aprovação",
+    descricao: "A data em que o trabalho foi aprovado, depois do rótulo. Sem a data, sai o espaço para preencher à mão.",
+    propriedades: [montagem("rótulo", textoOuNenhum()), montagem("sem data", textoOuNenhum())],
+  },
+  {
+    chave: "banca",
+    nome: "Banca",
+    descricao:
+      "A banca examinadora: o rótulo e, para cada membro, a linha da assinatura e, embaixo dela, a titulação, o nome e a função, e a instituição na linha de baixo.",
+    propriedades: [
+      montagem("rótulo", textoOuNenhum()),
+      montagem("destaque do rótulo", destaque()),
+      aparencia("largura da linha", medida("cm", 3, 16)),
+      aparencia("espaço para a assinatura", linhasEmBranco()),
+      montagem("separador da função", opcao(...SEPARADORES_DA_FUNCAO)),
+      montagem("função do orientador", textoOuNenhum()),
+    ],
   },
   { chave: "texto", nome: "Texto a mais", descricao: "Um texto escrito só nesta folha (por exemplo, o programa de pós-graduação ou o volume)." },
 ];
@@ -683,13 +713,33 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       ...daNorma("ficha catalográfica", "ficha catalográfica, conteúdo", "ficha catalográfica, contada", "ficha catalográfica, posição no pdf"),
     ],
   },
-  guardado("abertura.errata", "Errata", "abertura", "errata", "errata, colunas"),
-  guardado("abertura.folhaDeAprovacao", "Folha de aprovação", "abertura", "folha de aprovação", "folha de aprovação, conteúdo"),
+  {
+    id: "abertura.errata",
+    nome: "Errata",
+    pai: "abertura",
+    descricao: "A errata, logo depois da folha de rosto: o título, a referência do trabalho e uma tabela com as correções (folha, linha, onde se lê, leia-se).",
+    propriedades: [
+      existe(),
+      montagem("título", texto()),
+      montagem("colunas", lista(undefined, { quantidadeExata: 4 })),
+      opcoes("fios", opcao("todos os fios", "acima e abaixo do cabeçalho e no fim, sem fios nas laterais")),
+      ...daNorma("errata", "errata, colunas"),
+    ],
+  },
+  {
+    id: "abertura.folhaDeAprovacao",
+    nome: "Folha de aprovação",
+    pai: "abertura",
+    descricao:
+      "A folha de aprovação, com as peças em três faixas, como a folha de rosto: autor, título, natureza, data da aprovação e a banca. A data e a banca ficam nos dados do trabalho.",
+    propriedades: [existe(), ...faixasDaFolha(), ...daNorma("folha de aprovação", "folha de aprovação, conteúdo")],
+  },
   {
     id: "abertura.listas",
     nome: "Listas de ilustrações e siglas",
     pai: "abertura",
-    descricao: "As listas que o Apud monta com as figuras e as tabelas do texto, na ordem do texto, com a página (as de siglas e símbolos ficam para depois).",
+    descricao:
+      "As listas antes do sumário: a de ilustrações e a de tabelas, que o Apud monta com o texto (na ordem do texto, com a página), e as de abreviaturas e siglas e de símbolos, com os pares escritos pela pessoa.",
     propriedades: [
       montagem("ligação até a página", opcao("pontilhado", "nenhuma")),
       ...daNorma("listas de ilustrações, tabelas, siglas e símbolos", "listas, conteúdo", "lista de siglas, ordem"),
@@ -708,6 +758,20 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     pai: "abertura.listas",
     descricao: "A lista de tabelas, com o número, o título e a página de cada uma.",
     propriedades: [existe(), montagem("título", texto())],
+  },
+  {
+    id: "abertura.listas.siglas",
+    nome: "Siglas",
+    pai: "abertura.listas",
+    descricao: "A lista de abreviaturas e siglas: cada sigla e o significado por extenso, escritos pela pessoa no bloco.",
+    propriedades: [existe(), montagem("título", texto()), opcoes("ordem", opcao(...ORDENS_DA_LISTA)), montagem("destaque do termo", destaque())],
+  },
+  {
+    id: "abertura.listas.simbolos",
+    nome: "Símbolos",
+    pai: "abertura.listas",
+    descricao: "A lista de símbolos: cada símbolo e o significado, escritos pela pessoa no bloco, na ordem do texto.",
+    propriedades: [existe(), montagem("título", texto()), opcoes("ordem", opcao(...ORDENS_DA_LISTA)), montagem("destaque do termo", destaque())],
   },
   {
     id: "depois",

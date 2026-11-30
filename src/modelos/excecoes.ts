@@ -41,6 +41,8 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
   // A nota do autor (etapa 3h): o rótulo e os parágrafos têm a forma deles; muda o lugar e o tamanho.
   "abertura.pecas.notaDoAutor": ["posição", "afastar", "espaço antes", "tamanho"],
+  // A banca (etapa 3j): o rótulo e os membros têm a forma deles; muda o lugar e o tamanho, como a nota do autor.
+  "abertura.pecas.banca": ["posição", "afastar", "espaço antes", "tamanho"],
   // Etapa 3d: o que a régua do Word deixa fazer à mão numa lista, numa figura,
   // numa tabela ou numa nota só. (As bordas linha a linha da tabela são da 3f.)
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
@@ -51,6 +53,12 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   // das partes depois do texto (Delete na linha "Página nova" do editor).
   "abertura.listas.ilustracoes": ["página nova"],
   "abertura.listas.tabelas": ["página nova"],
+  // Etapa 3j: as listas de siglas e de símbolos (podem ficar na mesma página da
+  // lista anterior) e o título repetido no começo do texto (Delete na linha fina
+  // do editor: "só este: não repetir").
+  "abertura.listas.siglas": ["página nova"],
+  "abertura.listas.simbolos": ["página nova"],
+  "titulos.repetido": ["repetir no começo do texto"],
   referencias: ["página nova"],
   "depois.glossario": ["página nova"],
   "depois.apendice": ["página nova"],
@@ -94,7 +102,7 @@ export function propriedadesComExcecao(elemento: string): readonly string[] {
   const peca = elemento.startsWith("abertura.paginaDeTitulo.pecas.") ? elemento.replace("abertura.paginaDeTitulo.pecas.", "abertura.pecas.") : elemento;
   const grupo = peca.startsWith("titulos.nivel")
     ? "titulos"
-    : peca.startsWith("abertura.pecas.") && peca !== "abertura.pecas.logo" && peca !== "abertura.pecas.notaDoAutor"
+    : peca.startsWith("abertura.pecas.") && peca !== "abertura.pecas.logo" && peca !== "abertura.pecas.notaDoAutor" && peca !== "abertura.pecas.banca"
       ? "abertura.pecas"
       : peca;
   return PROPRIEDADES_COM_EXCECAO[grupo] ?? [];

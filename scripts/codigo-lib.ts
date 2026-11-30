@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypst, type OpcoesDoConversor } from "../src/conversor/typst";
-import { ordenarAbertura, type Documento, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
+import { ordenarAbertura, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";
 
@@ -455,12 +455,12 @@ export const CASOS: CasoDeCodigo[] = [
     nome: "partes-do-trabalho-abnt",
     descricao:
       "o trabalho de teste (3g) em ABNT: referências cruzadas (uma sem alvo), lista de ilustrações e de tabelas com a página, referências em página nova, glossário em ordem alfabética, dois apêndices (um com título e tabela dentro) e um anexo, no sumário",
-    codigo: () => codigo(documentoDeTeste(), "abnt.txt", {}, { titulo: "Trabalho de teste do Apud" }),
+    codigo: () => codigo(documentoDeTesteDa3g(), "abnt.txt", {}, { titulo: "Trabalho de teste do Apud" }),
   },
   {
     nome: "partes-do-trabalho-apa",
     descricao: "o trabalho de teste (3g) em APA: “Apêndice A” e o título na linha de baixo, “Anexo” sem letra (um só), tudo numerado como Figura, sem as listas da ABNT",
-    codigo: () => codigo(documentoDeTeste(), "apa.txt", {}, { titulo: "Trabalho de teste do Apud" }),
+    codigo: () => codigo(documentoDeTesteDa3g(), "apa.txt", {}, { titulo: "Trabalho de teste do Apud" }),
   },
   {
     nome: "ficha-pagina-inteira-abnt",
@@ -521,7 +521,148 @@ export const CASOS: CasoDeCodigo[] = [
     descricao: "documento de prova com o modelo de exemplo de uma universidade (herda da ABNT)",
     codigo: () => codigo(documentoDeProva().documento, "abnt-universidade-exemplo.txt", {}, { titulo: "Documento de prova" }),
   },
+  // Etapa 3j: a Abertura completa.
+  {
+    nome: "folha-de-aprovacao-abnt",
+    descricao:
+      "documento de prova como TCC em ABNT com a folha de aprovação (3j) nas faixas do modelo: autor; título, natureza e a data da aprovação; a banca com a orientadora (nome do campo Orientador), uma coorientadora e um membro externo, cada um com a linha da assinatura",
+    codigo: () => {
+      const doc = provaComAbertura({ tipo: "folhaDeAprovacao" });
+      doc.dados = { ...doc.dados, ...BANCA_DE_TESTE };
+      return codigo(doc, "abnt.txt", {}, { titulo: "Documento de prova" });
+    },
+  },
+  {
+    nome: "folha-de-aprovacao-sem-data-abnt",
+    descricao:
+      "a folha de aprovação (3j) arrumada, ainda sem a data (sai o espaço para preencher à mão), com a banca à esquerda “só esta”, lado a lado com o rótulo em maiúsculas e a função entre parênteses para todos",
+    codigo: () => {
+      const doc = provaComAbertura({
+        tipo: "folhaDeAprovacao",
+        faixas: {
+          topo: [{ tipo: "dado", campo: "autores" }],
+          meio: [{ tipo: "dado", campo: "titulo" }, { tipo: "dado", campo: "subtitulo" }, { tipo: "dado", campo: "natureza" }, { tipo: "dado", campo: "dataDeAprovacao", excecoes: { posição: "à esquerda" } }],
+          pe: [{ tipo: "dado", campo: "banca", excecoes: { posição: "à esquerda", tamanho: "11 pt" } }],
+        },
+      });
+      // A orientadora com a função escrita (a do modelo, entre parênteses, ficaria “(Orientador(a))”).
+      doc.dados = { ...doc.dados, banca: BANCA_DE_TESTE.banca!.map((m, i) => (i === 0 ? { ...m, funcao: "Orientadora" } : m)) };
+      return codigo(
+        doc,
+        "abnt.txt",
+        { "Abertura › Peças › Banca › separador da função": "entre parênteses", "Abertura › Peças › Banca › destaque do rótulo": "maiúsculas, negrito" },
+        { titulo: "Documento de prova" },
+      );
+    },
+  },
+  {
+    nome: "errata-abnt",
+    descricao: "documento de prova como TCC em ABNT com a errata (3j) logo depois da folha de rosto: ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se (uma linha em branco não sai)",
+    codigo: () => codigo(provaComAbertura(ERRATA_DE_TESTE), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "listas-de-siglas-e-simbolos-abnt",
+    descricao:
+      "documento de prova como TCC em ABNT com a lista de abreviaturas e siglas (3j) em ordem alfabética e a de símbolos na ordem em que a pessoa escreveu, esta na mesma página da anterior (“só esta”), com o símbolo em itálico",
+    codigo: () => {
+      const [siglas, simbolos] = LISTAS_DE_TESTE;
+      return codigo(provaComAbertura(siglas, { ...simbolos, excecoes: { "página nova": "não" } } as BlocoDaAbertura), "abnt.txt", {}, { titulo: "Documento de prova" });
+    },
+  },
+  {
+    nome: "resumo-em-outro-idioma-apa",
+    descricao:
+      "documento de prova em APA com um resumo em “Outro idioma…” (3j), com o título e o rótulo das palavras-chave escritos pela pessoa, e o título repetido no começo do texto tirado “só este” (decisão 19)",
+    codigo: () => {
+      const doc = documentoDeProva().documento;
+      doc.abertura = {
+        ...doc.abertura,
+        blocos: [
+          ...doc.abertura.blocos,
+          { tipo: "resumo", idioma: "outro", rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", trechos: [{ texto: "Отчёт о стажировке в центре психосоциальной помощи." }], palavrasChave: ["психология", "стажировка"] },
+        ],
+      };
+      doc.tituloRepetido = { excecoes: { "repetir no começo do texto": "não" } };
+      return codigo(doc, "apa.txt", {}, { titulo: "Documento de prova" });
+    },
+  },
+  {
+    nome: "citacao-longa-tamanho-apa",
+    descricao:
+      "documento de prova em APA com o tamanho da citação longa, da tabela e da fonte e nota mudados em “Todos os iguais” (3j-1: o par fonte e tamanho do Texto não trava mais o tamanho de quem só herda dele)",
+    codigo: () =>
+      codigo(
+        documentoDeProva().documento,
+        "apa.txt",
+        { "Citação longa › tamanho": "10 pt", "Ilustrações › Tabela › tamanho": "10 pt", "Ilustrações › Fonte e nota › tamanho": "10 pt" },
+        { titulo: "Documento de prova" },
+      ),
+  },
 ];
+
+/** O documento de prova como TCC, com blocos a mais na Abertura (etapa 3j), na ordem da norma. */
+function provaComAbertura(...blocos: BlocoDaAbertura[]): Documento {
+  return provaComo((d) => ({ ...d, dados: { ...d.dados, tipo: "tcc" }, abertura: { ...d.abertura, blocos: ordenarAbertura([...d.abertura.blocos, ...blocos]) } }));
+}
+
+/** A banca do trabalho de teste (etapa 3j): a orientadora (o nome vem do campo Orientador), uma coorientadora e um membro externo. */
+export const BANCA_DE_TESTE: Pick<DadosDoTrabalho, "banca" | "dataDeAprovacao"> = {
+  dataDeAprovacao: { ano: 2026, mes: 12, dia: 10 },
+  banca: [
+    { orientador: true, titulacao: "Profa. Dra.", instituicao: "Universidade do Vale do Itajaí" },
+    { nome: "Carla Mendes", titulacao: "Profa. Ma.", instituicao: "Universidade do Vale do Itajaí", funcao: "Coorientadora" },
+    { nome: "Rafael Prado", titulacao: "Prof. Dr.", instituicao: "Universidade Federal de Santa Catarina", funcao: "Membro externo" },
+  ],
+};
+
+/** A errata do trabalho de teste (etapa 3j), com a referência do trabalho e três correções. */
+export const ERRATA_DE_TESTE: BlocoDaAbertura = {
+  tipo: "errata",
+  referencia: [
+    { texto: "SOUZA, Ana. " },
+    { texto: "O acolhimento no CAPS", marcas: ["negrito"] },
+    { texto: ": relato de experiência de estágio. 2026. 42 f. Trabalho de Conclusão de Curso (Graduação em Psicologia) – Universidade do Vale do Itajaí, Itajaí, 2026." },
+  ],
+  linhas: [
+    { folha: "12", linha: "8", ondeSeLe: [{ texto: "acolhimeto" }], leiaSe: [{ texto: "acolhimento" }] },
+    { folha: "15", linha: "21", ondeSeLe: [{ texto: "Lima (2017)" }], leiaSe: [{ texto: "Lima (2018)" }] },
+    { folha: "", linha: "", ondeSeLe: [], leiaSe: [] },
+    { folha: "23", linha: "3-4", ondeSeLe: [{ texto: "setting", marcas: ["italico"] }, { texto: " terapêutico" }], leiaSe: [{ texto: "enquadre terapêutico" }] },
+  ],
+};
+
+/** As listas de siglas e de símbolos do trabalho de teste (etapa 3j): as siglas escritas fora de ordem. */
+export const LISTAS_DE_TESTE: BlocoDaAbertura[] = [
+  {
+    tipo: "listaDeSiglas",
+    itens: [
+      { termo: [{ texto: "RAPS" }], significado: [{ texto: "Rede de Atenção Psicossocial" }] },
+      { termo: [{ texto: "CAPS" }], significado: [{ texto: "Centro de Atenção Psicossocial" }] },
+      { termo: [{ texto: "SUS" }], significado: [{ texto: "Sistema Único de Saúde" }] },
+      { termo: [{ texto: "" }], significado: [{ texto: "" }] },
+      { termo: [{ texto: "ABNT" }], significado: [{ texto: "Associação Brasileira de Normas Técnicas" }] },
+    ],
+  },
+  {
+    tipo: "listaDeSimbolos",
+    itens: [
+      { termo: [{ texto: "%" }], significado: [{ texto: "Porcentagem" }] },
+      { termo: [{ texto: "n", marcas: ["italico"] }], significado: [{ texto: "Número de participantes" }] },
+      { termo: [{ texto: "§" }], significado: [{ texto: "Parágrafo" }] },
+    ],
+  },
+];
+
+/**
+ * O trabalho de teste sem o que entrou na Abertura na 3j (errata, folha de
+ * aprovação, listas de siglas e de símbolos): os casos da 3g continuam com o
+ * mesmo código; os blocos novos têm os casos deles.
+ */
+function documentoDeTesteDa3g(): Documento {
+  const doc = documentoDeTeste();
+  const da3j = new Set(["errata", "folhaDeAprovacao", "listaDeSiglas", "listaDeSimbolos"]);
+  return { ...doc, abertura: { ...doc.abertura, blocos: doc.abertura.blocos.filter((b) => !da3j.has(b.tipo)) } };
+}
 
 /** O gabarito gravado de um caso, ou undefined se ainda não foi gravado. */
 export function lerCodigoGravado(nome: string): string | undefined {
