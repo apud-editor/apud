@@ -27,6 +27,11 @@
 //
 // Desde a 3k-1a (.apud na versão 15), o trabalho tem as escolhas "figuras e
 // tabelas por capítulo" e "romanos antes do texto, o texto recomeçando em 1".
+//
+// Desde a 3k-1b (.apud na versão 16), a autora tem duas afiliações (o curso e
+// o CAPS do estágio). Na ABNT, a capa e a folha de rosto não têm a peça da
+// afiliação, e nada muda; ao trocar para APA, a página de título mostra as
+// duas, uma por linha, sem números (uma autora só).
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

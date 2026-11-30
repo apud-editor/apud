@@ -11,6 +11,7 @@ import {
   adicionarAAbertura,
   documentoVazio,
   ordenarAbertura,
+  reordenarAutores,
   PARTES_DA_NOTA_DO_AUTOR,
   type Abertura,
   type DadosDoTrabalho,
@@ -87,11 +88,14 @@ const limpo = (s: string | undefined): string | undefined => {
  * A natureza mantém as quebras e só perde os espaços das pontas.
  */
 export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
+  // Os autores em branco saem; as afiliações acompanham a nova posição de cada autor (etapa 3k-1b).
+  const ficam = d.autores.flatMap((a, i) => (limpo(a) ? [i] : []));
+  const comAutores = reordenarAutores(d, ficam);
   const saida: DadosDoTrabalho = {
     tipo: d.tipo,
     idioma: d.idioma,
     titulo: limpo(d.titulo) ?? "",
-    autores: d.autores.map((a) => limpo(a)).filter((a): a is string => !!a),
+    autores: comAutores.autores.map((a) => limpo(a)!),
   };
   const texto = {
     subtitulo: d.subtitulo,
@@ -130,6 +134,9 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
     return Object.keys(membro).length ? [membro] : [];
   });
   if (banca.length) saida.banca = banca;
+  // Etapa 3k-1b: as afiliações sem texto saem (a ligação com os autores fica nas outras).
+  const afiliacoes = (comAutores.afiliacoes ?? []).flatMap((a) => (limpo(a.texto) ? [{ texto: limpo(a.texto)!, autores: a.autores }] : []));
+  if (afiliacoes.length) saida.afiliacoes = afiliacoes;
   return saida;
 }
 

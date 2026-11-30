@@ -150,7 +150,7 @@ export function linhasDePaginaNova(blocos: BlocoDaAbertura[], modelo: ModeloReso
     const antes = anterior;
     anterior = b.tipo;
     if (!antes || !comecaEmPaginaNovaNaAbertura(modelo, b.tipo, b.excecoes)) return null;
-    return { podeSair: paginaNovaPodeSair(antes, b.tipo) };
+    return { podeSair: paginaNovaPodeSair(antes, b.tipo, modelo) };
   });
 }
 
@@ -444,6 +444,15 @@ export function faixasDaFolha(
         });
       }
       case "afiliacao":
+        // Etapa 3k-1b: com a lista de afiliações nos dados, a peça mostra as afiliações, uma por linha (a tela delas é da 3k-2).
+        if (dados.afiliacoes?.length) {
+          const linhas = linhasDoDado("afiliacao", dados, modelo, tipo);
+          return p("afiliacao", dados.afiliacoes.length > 1 ? "Afiliações" : "Afiliação", {
+            valor: linhas.join("; "),
+            valorEmLinhas: linhas,
+            dica: "As afiliações dos autores, uma por linha. Os números (ou os asteriscos) que ligam cada autor às suas são do Apud.",
+          });
+        }
         return p("afiliacao", "Afiliação", {
           dica: "O curso (ou departamento) e a instituição saem juntos, numa linha.",
           partes: PARTES_DA_AFILIACAO.map((x) => ({ ...x, valor: dados[x.chave] ?? "", linhas: false })),
@@ -532,7 +541,8 @@ function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResol
       return { valor: naturezaDoTrabalho(d), editavel: d.natureza ?? "" };
     // Etapa 3h: a afiliação junta o curso e a instituição; a nota do autor tem quatro partes.
     case "afiliacao": {
-      const a = afiliacaoDoTrabalho(d);
+      // Etapa 3k-1b: com a lista de afiliações, as afiliações; sem ela, o curso e a instituição.
+      const a = d.afiliacoes?.length ? linhasDoDado("afiliacao", d, modelo).join("; ") : afiliacaoDoTrabalho(d);
       return { valor: a, editavel: a };
     }
     case "notaDoAutor": {
@@ -587,6 +597,7 @@ export function mudarPeca(d: DadosDoTrabalho, campo: CampoDaPeca, escrito: strin
       return { ok: true, dados: novo };
     }
     case "afiliacao":
+      if (d.afiliacoes?.length) return { ok: false, erro: "As afiliações dos autores se mudam em Configurações › Dados." };
       return { ok: false, erro: "A afiliação junta o curso e a instituição: mude cada um em Configurações › Dados." };
     case "notaDoAutor":
       return { ok: false, erro: "A nota do autor tem quatro partes: mude cada uma em Configurações › Dados." };

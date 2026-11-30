@@ -64,13 +64,20 @@
 //      numeração em partes, forma do número dos títulos, níveis do sumário,
 //      formato da data, numeração das figuras por capítulo). Um documento da
 //      versão 14 abre como está.
+//  16. Etapa 3k-1b: os autores com várias afiliações. Os dados ganham a lista
+//      das afiliações, cada uma com o texto e os autores dela (APA profissional
+//      e revistas: os números sobrescritos; ABNT, NBR 6022: a nota de rodapé
+//      com asterisco). Sem a lista, a afiliação é o curso e a instituição, como
+//      antes. A cópia do modelo ganha as marcas do MLA (o sobrenome do autor no
+//      cabeçalho e a página de título no alto do texto). Um documento da versão
+//      15 abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 15;
+export const VERSAO_DO_FORMATO = 16;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -385,6 +392,64 @@ export interface DadosDoTrabalho {
   dataDeAprovacao?: Data;
   /** A banca examinadora da folha de aprovação (etapa 3j), na ordem em que sai. */
   banca?: MembroDaBanca[];
+  /**
+   * As afiliações dos autores (etapa 3k-1b), quando há mais de uma ou quando
+   * a afiliação não é o curso e a instituição. Ausente: a afiliação é uma só,
+   * "Curso, Instituição", de todos os autores (o caso simples, como até a
+   * versão 15). Os números (APA) e os asteriscos (ABNT) são do Apud, pela
+   * ordem dos autores (afiliacoesDoTrabalho, em conversor/afiliacoes.ts).
+   */
+  afiliacoes?: Afiliacao[];
+}
+
+/**
+ * Uma afiliação (etapa 3k-1b): o texto, como sai ("Departamento de Psicologia,
+ * Universidade Federal de Santa Catarina"), e os autores dela.
+ */
+export interface Afiliacao {
+  texto: string;
+  /**
+   * Os autores desta afiliação, pela posição em DadosDoTrabalho.autores (0 é o
+   * primeiro), em ordem e sem repetir. Se nenhuma afiliação tem autores, todas
+   * são de todos (um autor com duas afiliações, por exemplo).
+   */
+  autores: number[];
+}
+
+/**
+ * Os dados com os autores mudados de lugar (a posição `de` vai para `para`),
+ * com a ligação das afiliações acompanhando (etapa 3k-1b).
+ */
+export function moverAutor(d: DadosDoTrabalho, de: number, para: number): DadosDoTrabalho {
+  if (de === para || de < 0 || para < 0 || de >= d.autores.length || para >= d.autores.length) return d;
+  const ordem = d.autores.map((_, i) => i);
+  ordem.splice(para, 0, ...ordem.splice(de, 1));
+  return reordenarAutores(d, ordem);
+}
+
+/** Os dados sem o autor da posição `i`; a afiliação deixa de ser dele, e os outros não perdem as suas. */
+export function tirarAutor(d: DadosDoTrabalho, i: number): DadosDoTrabalho {
+  if (i < 0 || i >= d.autores.length) return d;
+  return reordenarAutores(
+    d,
+    d.autores.map((_, j) => j).filter((j) => j !== i),
+  );
+}
+
+/**
+ * Os dados com os autores na ordem dada (`ordem[n]` é a posição antiga do
+ * autor que fica na posição n); quem não está na lista sai. As afiliações
+ * mudam os números dos autores junto, sem perder nenhuma.
+ */
+export function reordenarAutores(d: DadosDoTrabalho, ordem: number[]): DadosDoTrabalho {
+  const autores = ordem.map((i) => d.autores[i]);
+  if (!d.afiliacoes) return { ...d, autores };
+  const nova = new Map(ordem.map((antiga, n) => [antiga, n]));
+  const afiliacoes = d.afiliacoes.map((a) => ({
+    ...a,
+    autores: a.autores.flatMap((i) => (nova.has(i) ? [nova.get(i)!] : [])).sort((x, y) => x - y),
+  }));
+  return { ...d, autores, afiliacoes };
 }
 
 /**
@@ -654,7 +719,7 @@ export interface Abertura {
 
 /** O trabalho inteiro: os dados, a abertura, o texto, as referências e as imagens. */
 export interface Documento {
-  /** Ao abrir, um documento das versões 5 a 12 passa a ser da 15 (nas 5 e 6, a abertura é convertida em blocos). */
+  /** Ao abrir, um documento das versões 5 a 15 passa a ser da 16 (nas 5 e 6, a abertura é convertida em blocos). */
   versao: typeof VERSAO_DO_FORMATO;
   dados: DadosDoTrabalho;
   abertura: Abertura;

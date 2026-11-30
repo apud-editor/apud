@@ -184,6 +184,8 @@ const DA_NOTA_DO_AUTOR: Linha[] = ["posição", "afastar", "espaço antes", "ró
 const DA_BANCA: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "destaque do rótulo", "largura da linha", "espaço para a assinatura", "separador da função", "função do orientador", "tamanho"];
 /** A data da aprovação (etapa 3j): a forma de uma peça, o rótulo e o que sai sem a data. */
 const DA_DATA_DE_APROVACAO: Linha[] = [...DAS_PECAS, "rótulo", "sem data", DA_DATA];
+/** A afiliação (etapa 3k-1b): a forma de uma peça, a forma das afiliações (lista com números ou nota de rodapé) e quando há números. */
+const DA_AFILIACAO: Linha[] = [...DAS_PECAS, "forma", "números"];
 /** As listas de siglas e de símbolos (etapa 3j). */
 const DA_LISTA_DE_SIGLAS: Linha[] = ["título", "ordem", "destaque do termo", "página nova"];
 
@@ -200,7 +202,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "pagina.numero.antesDoTexto": ["algarismos"],
   "pagina.numero.texto": ["algarismos", "contagem"],
   // Etapa 3h: o título curto no cabeçalho (APA profissional).
-  "pagina.cabecalho": ["título curto", "posição", "destaque", "tamanho"],
+  "pagina.cabecalho": ["título curto", "posição", "destaque", "tamanho", "sobrenome do autor"],
   paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }],
   titulos: DOS_TITULOS,
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
@@ -228,7 +230,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   referencias: ["título", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento", "página nova"],
   "abertura.capa": DAS_FAIXAS_COM_DATA,
   "abertura.folhaDeRosto": [...DAS_FAIXAS_COM_DATA, "rótulo do orientador", "rótulo do professor"],
-  "abertura.paginaDeTitulo": ["modo quando o trabalho é artigo", "campos no modo estudante", "campos no modo profissional", "posição do meio", "entrelinha", DA_DATA],
+  // Etapa 3k-1b: a página de título no alto do texto (MLA), ligada (ocupa a página) em todos os modelos de hoje.
+  "abertura.paginaDeTitulo": ["modo quando o trabalho é artigo", "campos no modo estudante", "campos no modo profissional", "posição do meio", "entrelinha", DA_DATA, "ocupa uma página própria"],
   "abertura.fichaCatalografica": ["contada", "posição na página", "largura"],
   // Etapa 3j: a errata, a folha de aprovação, as listas de siglas e de símbolos e o título repetido.
   "abertura.errata": ["título", "colunas", "fios"],
@@ -253,12 +256,14 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.pecas.notaDoAutor": DA_NOTA_DO_AUTOR,
   "abertura.pecas.banca": DA_BANCA,
   "abertura.pecas.dataDeAprovacao": DA_DATA_DE_APROVACAO,
+  "abertura.pecas.afiliacao": DA_AFILIACAO,
   // As peças da página de título (etapa 3h): as mesmas linhas das da capa.
   "abertura.paginaDeTitulo.pecas": DAS_PECAS,
   "abertura.paginaDeTitulo.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
   "abertura.paginaDeTitulo.pecas.notaDoAutor": DA_NOTA_DO_AUTOR,
   "abertura.paginaDeTitulo.pecas.banca": DA_BANCA,
   "abertura.paginaDeTitulo.pecas.dataDeAprovacao": DA_DATA_DE_APROVACAO,
+  "abertura.paginaDeTitulo.pecas.afiliacao": DA_AFILIACAO,
 };
 
 /** As partes de um elemento, que o painel mostra em seções depois da dele. */

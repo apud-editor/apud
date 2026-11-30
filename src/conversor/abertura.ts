@@ -183,8 +183,18 @@ export function comecaEmPaginaNovaNaAbertura(modelo: ModeloResolvido, tipo: Tipo
  * ocupa a folha inteira (depois da capa, a página nova vem de qualquer jeito).
  * O primeiro elemento não tem página nova antes.
  */
-export function paginaNovaPodeSair(anterior: TipoDaAbertura | undefined, tipo: TipoDaAbertura): boolean {
-  return !!anterior && PODEM_FICAR_SEM_PAGINA_NOVA.has(tipo) && !OCUPAM_A_FOLHA.has(anterior);
+export function paginaNovaPodeSair(anterior: TipoDaAbertura | undefined, tipo: TipoDaAbertura, modelo?: ModeloResolvido): boolean {
+  return !!anterior && PODEM_FICAR_SEM_PAGINA_NOVA.has(tipo) && !ocupaAFolha(anterior, modelo);
+}
+
+/**
+ * Se o elemento ocupa a folha inteira. A página de título que não ocupa uma
+ * página própria (etapa 3k-1b, MLA) fica no alto da página, e o que vem
+ * depois pode ficar na mesma página.
+ */
+export function ocupaAFolha(tipo: TipoDaAbertura, modelo?: ModeloResolvido): boolean {
+  if (tipo === "paginaDeTitulo" && modelo && !paginaDeTituloPropria(modelo)) return false;
+  return OCUPAM_A_FOLHA.has(tipo);
 }
 
 // ---------------------------------------------------------------------------
@@ -370,8 +380,11 @@ export interface LinhaDoTituloRepetido {
   texto: string;
   /** Se sai no PDF. */
   sai: boolean;
-  /** Por que não sai: a pessoa tirou com "só este", ou o texto já começa pelo título. */
-  motivo?: "só este" | "o texto já começa pelo título";
+  /**
+   * Por que não sai: a pessoa tirou com "só este", o texto já começa pelo
+   * título, ou a página de título fica no alto do texto, com o título (etapa 3k-1b).
+   */
+  motivo?: "só este" | "o texto já começa pelo título" | "a página de título fica no alto do texto";
 }
 
 /**
@@ -381,7 +394,10 @@ export interface LinhaDoTituloRepetido {
  * Null quando não há linha: o trabalho não tem título, ou nem o modelo (com as
  * escolhas do trabalho) nem o "só este" pedem a repetição.
  */
-export function tituloRepetido(modelo: ModeloResolvido, doc: Pick<Documento, "dados" | "blocos" | "tituloRepetido">): LinhaDoTituloRepetido | null {
+export function tituloRepetido(
+  modelo: ModeloResolvido,
+  doc: Pick<Documento, "dados" | "blocos" | "tituloRepetido"> & { abertura?: Pick<Abertura, "blocos"> },
+): LinhaDoTituloRepetido | null {
   const titulo = doc.dados.titulo.trim();
   if (!titulo) return null;
   const sim = (v: { valor: { tipo: string; valor?: unknown } } | undefined) => v?.valor.tipo === "simnao" && v.valor.valor === true;
@@ -392,6 +408,10 @@ export function tituloRepetido(modelo: ModeloResolvido, doc: Pick<Documento, "da
   const texto = sub ? `${titulo}: ${sub}` : titulo;
   if (!vale) return { texto, sai: false, motivo: "só este" };
   if (!repetirTituloNoTexto(doc.dados, doc.blocos)) return { texto, sai: false, motivo: "o texto já começa pelo título" };
+  // Etapa 3k-1b: a página de título no alto da primeira página já mostra o título, logo acima do texto (MLA).
+  if (doc.abertura?.blocos.some((b) => b.tipo === "paginaDeTitulo") && !paginaDeTituloPropria(modelo)) {
+    return { texto, sai: false, motivo: "a página de título fica no alto do texto" };
+  }
   return { texto, sai: true };
 }
 
@@ -441,6 +461,42 @@ export function tituloCurtoDoTrabalho(d: DadosDoTrabalho): TituloCurto {
     doTitulo: true,
     aviso: `O título tem mais de ${LIMITE_DO_TITULO_CURTO} letras e espaços: escreva um título curto para o cabeçalho (Configurações › Dados).`,
   };
+}
+
+/** As palavras que vêm depois do sobrenome e fazem parte dele ("Silva Filho", "Souza Júnior"). */
+const DEPOIS_DO_SOBRENOME = new Set(["filho", "filha", "júnior", "junior", "jr", "jr.", "neto", "neta", "sobrinho", "sobrinha", "segundo", "terceiro"]);
+
+/**
+ * O sobrenome de um nome completo, como no cabeçalho do MLA: a última palavra
+ * ("Ana Beatriz Souza" → "Souza"), com o Filho, o Júnior ou o Neto junto
+ * ("Carlos Silva Filho" → "Silva Filho").
+ */
+export function sobrenomeDoAutor(nome: string): string {
+  const palavras = nome.trim().split(/\s+/).filter(Boolean);
+  if (palavras.length <= 1) return palavras[0] ?? "";
+  const ultima = palavras[palavras.length - 1];
+  return DEPOIS_DO_SOBRENOME.has(ultima.toLocaleLowerCase("pt-BR")) && palavras.length > 2 ? `${palavras[palavras.length - 2]} ${ultima}` : ultima;
+}
+
+/**
+ * O que vai antes do número no cabeçalho do MLA (etapa 3k-1b): o sobrenome do
+ * autor ("Silva") ou, com mais de um, os sobrenomes juntos ("Silva e Lima").
+ * Vazio quando o modelo não pede, quando o trabalho não tem autor ou na
+ * versão sem identificação.
+ */
+export function sobrenomeNoCabecalho(modelo: ModeloResolvido, d: DadosDoTrabalho, semIdentificacao = false): string {
+  if (semIdentificacao || valorEfetivo(modelo, "pagina.cabecalho", "sobrenome do autor")?.texto !== "antes do número") return "";
+  return juntarNomes(d.autores.map(sobrenomeDoAutor));
+}
+
+/**
+ * Se a página de título ocupa uma página própria (etapa 3k-1b). Com "não"
+ * (MLA, o bloco de abertura de um artigo), as peças vão no alto da primeira
+ * página e o texto começa logo abaixo.
+ */
+export function paginaDeTituloPropria(modelo: ModeloResolvido): boolean {
+  const v = valorEfetivo(modelo, "abertura.paginaDeTitulo", "ocupa uma página própria")?.valor;
+  return v?.tipo === "simnao" ? v.valor : true;
 }
 
 /** Se o cabeçalho mostra o título curto, pelo modelo e pelo modo da página de título. */
