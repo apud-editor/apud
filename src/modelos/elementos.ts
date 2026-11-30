@@ -184,6 +184,7 @@ export const TITULO_CURTO_NO_CABECALHO = ["não", "só no modo profissional", "s
 
 /** Onde fica o Meio, entre o Topo e o Pé: dividindo por igual o espaço que sobra, ou mais perto de um deles. */
 export const POSICOES_DO_MEIO = ["no meio", "mais para cima", "mais para baixo"] as const;
+// A página de título aceita também todas as peças da capa (paridade entre as normas: um modelo pode pô-las de início).
 const CAMPOS_DA_PAGINA_DE_TITULO = [
   "título",
   "autor",
@@ -195,6 +196,14 @@ const CAMPOS_DA_PAGINA_DE_TITULO = [
   "data de entrega",
   "nota do autor",
   "título curto",
+  "instituição",
+  "curso",
+  "subtítulo",
+  "natureza",
+  "orientador",
+  "disciplina",
+  "cidade",
+  "ano",
 ];
 
 /** As três faixas de uma folha com peças e o lugar do Meio entre o Topo e o Pé. */

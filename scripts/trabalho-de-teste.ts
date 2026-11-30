@@ -25,7 +25,7 @@ import { join } from "node:path";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../src/arquivos/formato";
 import { FAIXAS, type Bloco, type Documento, type Marca, type Referencia, type Trecho } from "../src/documento/modelo";
 import { conferirExcecoes, ELEMENTO_DA_NOTA, elementoDoBloco } from "../src/modelos/excecoes";
-import { carregarModelo, documentoDoTexto, imagemDoDisco, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
+import { carregarModelo, comoNaNorma, documentoDoTexto, imagemDoDisco, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
 
 export const PASTA_DO_TRABALHO = join(PASTA_TESTES, "trabalho-de-teste");
 export const NOME_DO_TRABALHO = "Trabalho de teste do Apud";
@@ -182,15 +182,21 @@ export function documentoDeTeste(): Documento {
   return { ...documento, dados, abertura, blocos, imagens };
 }
 
-/** O trabalho inteiro, com a cópia do modelo ABNT que vem no Apud. */
+/**
+ * O trabalho inteiro, com a cópia do modelo ABNT que vem no Apud. A Abertura
+ * fica com o que a ABNT pede, como num TCC começado em ABNT: desde a paridade
+ * entre as normas, a página de título (que o abertura.json também tem, para os
+ * casos em APA) sairia no PDF. Ao trocar para APA, o Apud oferece pô-la.
+ */
 export function trabalhoDeTeste(): Trabalho {
+  const modelo = carregarModelo("abnt.txt");
   return {
     nome: NOME_DO_TRABALHO,
-    modelo: carregarModelo("abnt.txt"),
+    modelo,
     ajustes: {},
     criadoEm: "2026-11-24T12:00:00.000Z",
     modificadoEm: "2026-11-24T12:00:00.000Z",
-    documento: documentoDeTeste(),
+    documento: comoNaNorma(documentoDeTeste(), modelo),
   };
 }
 

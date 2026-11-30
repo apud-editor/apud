@@ -83,7 +83,6 @@ import {
   cabecalhoComTituloCurto,
   comecaEmPaginaNovaNaAbertura,
   elementosDaAbertura,
-  existeNoModelo,
   idiomaParaTypst,
   palavrasChave,
   paginaNovaPodeSair,
@@ -384,7 +383,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   // Figuras e tabelas: o número de cada uma, na ordem do texto (etapa 3g). Uma lista sem nada não sai.
   const numeros = numerarIlustracoes(doc.blocos, modelo);
   const temNaLista = (qual: ListaDaIlustracao) => numeros.some((n) => n.lista === qual);
-  const elementos = elementosDaAbertura(doc.abertura, existeNoModelo(modelo)).filter(
+  const elementos = elementosDaAbertura(doc.abertura).filter(
     (el) => (el.tipo !== "listaDeIlustracoes" || temNaLista("ilustracoes")) && (el.tipo !== "listaDeTabelas" || temNaLista("tabelas")),
   );
   // ABNT: o número só aparece a partir da primeira folha do texto. APA: desde a página de título.

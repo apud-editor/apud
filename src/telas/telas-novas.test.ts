@@ -100,10 +100,11 @@ describe("Configurações do trabalho", () => {
     expect(estudante).toContain("Título curto");
     expect(estudante).toMatch(/Fica guardado, mas não sai/);
     expect(estudante).toMatch(/Fica guardada, mas não sai/);
-    // Na ABNT não há página de título: sem esses campos.
+    // Paridade: na ABNT os campos também aparecem, dizendo onde ligar o cabeçalho e como pôr a nota numa folha.
     const emAbnt = configuracoes("dados", "ABNT");
-    expect(emAbnt).not.toContain("Título curto");
-    expect(emAbnt).not.toContain("Nota do autor");
+    expect(emAbnt).toContain("Título curto");
+    expect(emAbnt).toContain("Nota do autor");
+    expect(emAbnt).toMatch(/desligado neste trabalho/);
   });
 
   it("aba Escolhas do autor: as escolhas da norma com o padrão marcado", () => {
@@ -167,10 +168,13 @@ describe("Abertura em blocos no editor", () => {
     expect(html.match(/class="ab-faixa-acoes/g)).toHaveLength(6);
   });
 
-  it("na APA, a capa que já estava no trabalho fica apagada e avisa que não sai no PDF", () => {
+  it("na APA, a capa que está no trabalho é uma capa como outra qualquer, com a nota discreta de que a APA não a pede (paridade)", () => {
     const html = areaDaAbertura(abertura({ blocos: [{ tipo: "capa" }, { tipo: "paginaDeTitulo" }] }), "APA");
-    expect(html).toContain("A APA não tem a capa: fica guardada no trabalho, mas não sai no PDF.");
-    expect(html).toContain("fora-da-norma");
+    expect(html).toContain("A APA não pede capa: sai no PDF do mesmo jeito.");
+    expect(html).toContain("ab-nota-da-norma");
+    expect(html).not.toContain("fora-da-norma");
+    // A capa tem a alça e o ⚙ das peças, como na ABNT.
+    expect(html).toContain('aria-label="Ajustes da peça Título"');
     expect(html).toContain('data-etiqueta="Página de título"');
   });
 

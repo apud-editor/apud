@@ -15,6 +15,7 @@ import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { criarMotor, citacoesDoTexto } from "../src/citacoes/motor";
 import { escaparTexto, pedacosParaTypst, PONTUACAO_DA_LISTA, registrar } from "../src/conversor/typst";
 import { arquivosDasImagens } from "../src/conversor/elementos";
+import { pedidoNoModelo } from "../src/conversor/abertura";
 import { formatarMensagem, type PerfilResolvido } from "../src/perfis";
 import type { EsquemaNorma } from "../src/perfis/esquema";
 import { conferirModelos, type Arquivo } from "../src/modelos/conferir";
@@ -172,6 +173,19 @@ export function documentoDeProva(): { documento: Documento; escritas: string[] }
   );
   const { dados, abertura } = JSON.parse(readFileSync(join(PASTA_PROVA, "abertura.json"), "utf8")) as Pick<Documento, "dados" | "abertura">;
   return { ...r, documento: { ...r.documento, dados, abertura } };
+}
+
+/**
+ * O documento com a Abertura que um trabalho começado nesta norma teria: só
+ * os elementos que o modelo pede ("existe: sim"). O documento de prova e o
+ * trabalho de teste têm na Abertura os elementos das duas normas (capa e
+ * página de título); desde a paridade entre as normas (29/11/2026), tudo o
+ * que está na Abertura sai em qualquer norma, então cada caso fica só com os
+ * da sua norma, como antes. O caso da paridade não passa por aqui.
+ */
+export function comoNaNorma(doc: Documento, modelo: ModeloResolvido): Documento {
+  const pede = pedidoNoModelo(modelo);
+  return { ...doc, abertura: { ...doc.abertura, blocos: doc.abertura.blocos.filter((b) => pede(b.tipo)) } };
 }
 
 /** Uma imagem do disco no formato do .apud: o código vem do conteúdo, e a largura e a altura do cabeçalho do PNG. */

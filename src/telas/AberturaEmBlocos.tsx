@@ -33,6 +33,8 @@ import {
   nomeDoBlocoDaAbertura,
   opcoesDeAdicionar,
   situacaoDoBloco,
+  notaDaNorma,
+  quemPede,
   temEscolhaDePaginaNova,
   type FolhaComPecas,
 } from "./abertura";
@@ -323,7 +325,7 @@ function MenuDeAdicionar({
                 <span>{o.rotulo}</span>
                 {o.dica && <span className="ab-opcao-dica">{o.dica}</span>}
                 {o.guardado && <span className="ab-etiqueta">texto guardado</span>}
-                {o.foraDaNorma && <span className="ab-etiqueta ab-etiqueta-aviso">a {nomeDaNorma} não tem</span>}
+                {o.naoPedido && <span className="ab-etiqueta ab-etiqueta-nota">{quemPede(nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede</span>}
               </button>
             ))
           )}
@@ -368,12 +370,12 @@ interface PropsDoBloco {
 function BlocoNaTela(p: PropsDoBloco) {
   const { bloco: b } = p;
   const nome = nomeDoBlocoDaAbertura(b);
-  const situacao = situacaoDoBloco(b, p.modelo, p.nomeDaNorma);
-  const foraDaNorma = situacao?.startsWith(`A ${p.nomeDaNorma} não tem`);
+  const situacao = situacaoDoBloco(b);
+  const nota = notaDaNorma(b, p.modelo, p.nomeDaNorma);
   const base = useId();
 
   return (
-    <div className={`ab-bloco ${foraDaNorma ? "fora-da-norma" : ""} ${p.ajustesAbertos ? "com-ajustes" : ""}`} data-etiqueta={nome} data-chave={p.chave} role="group" aria-label={nome}>
+    <div className={`ab-bloco ${p.ajustesAbertos ? "com-ajustes" : ""}`} data-etiqueta={nome} data-chave={p.chave} role="group" aria-label={nome}>
       <button
         type="button"
         className="engrenagem ab-engrenagem"
@@ -406,7 +408,7 @@ function BlocoNaTela(p: PropsDoBloco) {
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
       {b.tipo === "fichaCatalografica" && <FichaNaTela bloco={b} modelo={p.modelo} imagens={p.imagens} aoMudar={p.aoMudar} />}
-      {(b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas") && !foraDaNorma && (
+      {(b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas") && (
         <LinhasDaLista qual={b.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes"} modelo={p.modelo} lerBlocos={p.lerBlocos} mudancas={p.mudancas} />
       )}
       {(b.tipo === "dedicatoria" || b.tipo === "agradecimentos") && (
@@ -433,7 +435,8 @@ function BlocoNaTela(p: PropsDoBloco) {
         </>
       )}
       {b.tipo === "resumo" && <ResumoNaTela bloco={b} base={base} dados={p.dados} modelo={p.modelo} aoMudar={p.aoMudar} />}
-      {situacao && <p className={`ab-situacao ${foraDaNorma ? "aviso" : ""}`}>{situacao}</p>}
+      {situacao && <p className="ab-situacao">{situacao}</p>}
+      {nota && <p className="ab-situacao ab-nota-da-norma">{nota}</p>}
       {p.ajustesAbertos && <AjustesDoBlocoDaAbertura {...p} nome={nome} />}
     </div>
   );

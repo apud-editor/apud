@@ -45,20 +45,13 @@ const tudoLigado = (): Abertura => ({
 });
 
 describe("quais elementos saem, e em que ordem", () => {
-  const abnt = new Set(["capa", "folhaDeRosto", "dedicatoria", "agradecimentos", "epigrafe", "resumo", "sumario"]);
-  const apa = new Set(["paginaDeTitulo", "resumo"]);
-
-  it("ABNT: a ordem da NBR 14724, com o sumário no fim; a página de título (da APA) não sai", () => {
-    const tipos = elementosDaAbertura(tudoLigado(), (e) => abnt.has(e)).map((e) => e.tipo);
-    expect(tipos).toEqual(["capa", "folhaDeRosto", "dedicatoria", "agradecimentos", "epigrafe", "resumo", "resumo", "sumario"]);
-  });
-
-  it("APA: só a página de título e os resumos (a APA não tem capa, dedicatória, sumário...)", () => {
-    expect(elementosDaAbertura(tudoLigado(), (e) => apa.has(e)).map((e) => e.tipo)).toEqual(["paginaDeTitulo", "resumo", "resumo"]);
+  it("todo bloco da Abertura sai, em qualquer norma, na ordem da NBR 14724 (paridade entre as normas)", () => {
+    const tipos = elementosDaAbertura(tudoLigado()).map((e) => e.tipo);
+    expect(tipos).toEqual(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "agradecimentos", "epigrafe", "resumo", "resumo", "sumario"]);
   });
 
   it("os resumos saem na ordem da lista", () => {
-    const r = elementosDaAbertura(tudoLigado(), () => true).flatMap((e) => (e.tipo === "resumo" ? [e.resumo.idioma] : []));
+    const r = elementosDaAbertura(tudoLigado()).flatMap((e) => (e.tipo === "resumo" ? [e.resumo.idioma] : []));
     expect(r).toEqual(["pt-BR", "en"]);
   });
 
@@ -67,7 +60,7 @@ describe("quais elementos saem, e em que ordem", () => {
     a = tirarDaAbertura(a, a.blocos.findIndex((b) => b.tipo === "dedicatoria"));
     a.blocos = a.blocos.map((b) => (b.tipo === "epigrafe" ? { ...b, paragrafos: [[{ texto: "   " }]] } : b));
     a.blocos = ordenarAbertura([...a.blocos, { ...resumo("es", ""), palavrasChave: ["x"] }]);
-    const tipos = elementosDaAbertura(a, () => true).map((e) => e.tipo);
+    const tipos = elementosDaAbertura(a).map((e) => e.tipo);
     expect(tipos).not.toContain("dedicatoria");
     expect(tipos).not.toContain("epigrafe");
     expect(tipos.filter((t) => t === "resumo")).toHaveLength(2);
@@ -76,12 +69,12 @@ describe("quais elementos saem, e em que ordem", () => {
   it("a ordem é a da norma, mesmo que os blocos venham noutra ordem", () => {
     const a = tudoLigado();
     a.blocos = [...a.blocos].reverse();
-    const tipos = elementosDaAbertura(a, () => true).map((e) => (e.tipo === "resumo" ? e.resumo.idioma : e.tipo));
+    const tipos = elementosDaAbertura(a).map((e) => (e.tipo === "resumo" ? e.resumo.idioma : e.tipo));
     expect(tipos).toEqual(["capa", "folhaDeRosto", "paginaDeTitulo", "dedicatoria", "agradecimentos", "epigrafe", "en", "pt-BR", "sumario"]);
   });
 
   it("abertura sem blocos: nada sai", () => {
-    expect(elementosDaAbertura(aberturaVazia(), () => true)).toEqual([]);
+    expect(elementosDaAbertura(aberturaVazia())).toEqual([]);
   });
 });
 

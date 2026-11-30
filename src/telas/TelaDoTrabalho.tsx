@@ -42,6 +42,8 @@ import { escreverTodos, linhasDaFonte, type Escrita } from "../editor/janelinha"
 import { ajustesComEscolha, escolhasDoAutor, type EscolhaDoAutor } from "../referencias/escolhas";
 import AberturaEmBlocos from "./AberturaEmBlocos";
 import { situacaoDaPaginaDeTitulo } from "./abertura";
+import TrocaDeNorma from "./TrocaDeNorma";
+import { aplicarTroca, perguntaDaTroca, type PerguntaDaTroca } from "./troca-de-norma";
 import Configuracoes, { type AbaDasConfiguracoes } from "./Configuracoes";
 import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
@@ -197,6 +199,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [configuracoes, setConfiguracoes] = useState<{ aba: AbaDasConfiguracoes } | null>(null);
   const [exportando, setExportando] = useState(false);
   const [exportado, setExportado] = useState<string | null>(null);
+  const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
+  const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
 
   const salvamento = useMemo(
     () =>
@@ -281,6 +285,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     if (nome === modeloAtual.current.identificacao.nome) return;
     try {
       const m = modeloEmbutido(nome);
+      // A norma é um ponto de partida: nada sai da Abertura sozinho. A pergunta diz o que a nova norma não pede e o que ela põe de início.
+      setTrocaDeNorma(perguntaDaTroca(abertura.current, m, dados.current.tipo));
       modeloAtual.current = m;
       norma.current = null;
       setNomeDaNorma(m.identificacao.nome);
@@ -602,6 +608,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         }
         aoAbrirPainel={abrirPainelDeOpcoes}
       />
+      {trocaDeNorma && (
+        <TrocaDeNorma
+          pergunta={trocaDeNorma}
+          aoManter={manterDepoisDaTroca}
+          aoAplicar={(tirar, por) => {
+            setTrocaDeNorma(null);
+            if (tirar.length || por.length) mudarAbertura((a) => aplicarTroca(a, tirar, por), true);
+          }}
+        />
+      )}
       {configuracoes && (
         <Configuracoes
           aba={configuracoes.aba}

@@ -13,9 +13,9 @@ interface Props {
   /** Mostra o erro de cada campo (o assistente só mostra depois de a pessoa tentar seguir). */
   erros?: { titulo?: string; autores?: string; ano?: string };
   /**
-   * O que a página de título do modelo faz neste trabalho (etapa 3h-2). Quando
-   * o modelo tem página de título (a APA), os campos Título curto e Nota do
-   * autor aparecem (nas Configurações, não no assistente) e dizem se saem.
+   * O que o trabalho faz com o título curto e a nota do autor (etapa 3h-2).
+   * Com isto, os dois campos aparecem (nas Configurações, em qualquer norma;
+   * não no assistente) e dizem se saem.
    */
   paginaDeTitulo?: SituacaoDaPaginaDeTitulo;
 }
@@ -177,15 +177,15 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
         </label>
       )}
 
-      {completo && paginaDeTitulo?.existe && <DadosDaPaginaDeTitulo dados={dados} aoMudar={aoMudar} situacao={paginaDeTitulo} id={id} />}
+      {completo && paginaDeTitulo && <DadosDaPaginaDeTitulo dados={dados} aoMudar={aoMudar} situacao={paginaDeTitulo} id={id} />}
     </div>
   );
 }
 
 /**
- * Os dados da página de título da APA (etapa 3h-2): o título curto do
- * cabeçalho (até 50 letras e espaços) e a nota do autor, de quatro partes
- * opcionais. São os mesmos dados da linha "Cabeçalho" e da peça "Nota do
+ * O título curto do cabeçalho (até 50 letras e espaços) e a nota do autor, de
+ * quatro partes opcionais (etapa 3h-2). Aparecem em qualquer norma (paridade
+ * entre as normas): a norma só decide se saem de início. São os mesmos dados da linha "Cabeçalho" e da peça "Nota do
  * autor" na Abertura: mudar aqui muda lá.
  */
 function DadosDaPaginaDeTitulo({
@@ -215,7 +215,7 @@ function DadosDaPaginaDeTitulo({
             aria-describedby={id("titulo-curto-dica")}
             aria-invalid={passou || undefined}
           />
-          <span className={`conta-do-campo ${passou ? "passou" : ""}`} title={`A APA pede até ${LIMITE_DO_TITULO_CURTO} letras e espaços`}>
+          <span className={`conta-do-campo ${passou ? "passou" : ""}`} title={`A APA pede até ${LIMITE_DO_TITULO_CURTO} letras e espaços (APA 7, 2.18)`}>
             {curto.texto.length}/{LIMITE_DO_TITULO_CURTO}
           </span>
         </div>
@@ -223,7 +223,7 @@ function DadosDaPaginaDeTitulo({
           {curto.aviso ? `${curto.aviso} ` : ""}
           {situacao.tituloCurtoSai
             ? "Sai no alto de todas as páginas. Em branco, o Apud usa o título, se ele couber."
-            : "Fica guardado, mas não sai neste trabalho agora: a APA põe o título curto no cabeçalho do artigo (modo profissional)."}
+            : `Fica guardado, mas não sai neste trabalho agora: ${situacao.porqueOTituloCurtoNaoSai ?? ""}`}
         </span>
       </div>
 
@@ -243,8 +243,8 @@ function DadosDaPaginaDeTitulo({
         ))}
         <p className="dica-form">
           {situacao.notaDoAutorSai
-            ? "As quatro partes são opcionais. Saem no pé da página de título, na ordem da APA; as vazias não saem. Na versão sem identificação, a nota não sai."
-            : "Fica guardada, mas não sai neste trabalho agora: a nota do autor é da página de título do artigo (modo profissional)."}
+            ? "As quatro partes são opcionais. Saem onde está a peça Nota do autor (no pé da página de título, no artigo da APA), na ordem da APA; as vazias não saem. Na versão sem identificação, a nota não sai."
+            : "Fica guardada, mas não sai neste trabalho agora: nenhuma folha da Abertura tem a peça Nota do autor. Dá para pôr com “+ Peça” na capa, na folha de rosto ou na página de título."}
         </p>
       </fieldset>
     </>

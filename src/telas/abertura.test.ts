@@ -13,6 +13,7 @@ import {
   nomeDoBlocoDaAbertura,
   opcoesDeAdicionar,
   situacaoDoBloco,
+  notaDaNorma,
   temEscolhaDePaginaNova,
 } from "./abertura";
 
@@ -34,23 +35,32 @@ describe("nome, chave e situação dos blocos", () => {
     expect(chaveDoBloco(blocos.slice(1), 1)).toBe("resumo-en-0");
   });
 
-  it("avisa quando a norma não tem o elemento, e quando o texto está vazio", () => {
-    expect(situacaoDoBloco({ tipo: "capa" }, apa, "APA")).toBe("A APA não tem a capa: fica guardada no trabalho, mas não sai no PDF.");
-    expect(situacaoDoBloco({ tipo: "agradecimentos", paragrafos: [] }, apa, "APA")).toBe("A APA não tem os agradecimentos: ficam guardados no trabalho, mas não saem no PDF.");
-    expect(situacaoDoBloco({ tipo: "sumario" }, apa, "APA")).toBe("A APA não tem o sumário: fica guardado no trabalho, mas não sai no PDF.");
-    expect(situacaoDoBloco({ tipo: "capa" }, abnt, "ABNT")).toBeNull();
-    expect(situacaoDoBloco({ tipo: "dedicatoria", paragrafos: [[{ texto: "  " }]] }, abnt, "ABNT")).toBe("Vazio: só sai no PDF depois de ter texto.");
-    expect(situacaoDoBloco({ tipo: "resumo", idioma: "en", trechos: [{ texto: "A." }], palavrasChave: [] }, abnt, "ABNT")).toBeNull();
+  it("avisa só quando o texto está vazio: todo bloco da Abertura sai no PDF, em qualquer norma (paridade)", () => {
+    expect(situacaoDoBloco({ tipo: "capa" })).toBeNull();
+    expect(situacaoDoBloco({ tipo: "sumario" })).toBeNull();
+    expect(situacaoDoBloco({ tipo: "dedicatoria", paragrafos: [[{ texto: "  " }]] })).toBe("Vazio: só sai no PDF depois de ter texto.");
+    expect(situacaoDoBloco({ tipo: "resumo", idioma: "en", trechos: [{ texto: "A." }], palavrasChave: [] })).toBeNull();
+  });
+
+  it("a nota discreta do que a norma não pede: sai no PDF do mesmo jeito", () => {
+    expect(notaDaNorma({ tipo: "capa" }, apa, "APA")).toBe("A APA não pede capa: sai no PDF do mesmo jeito.");
+    expect(notaDaNorma({ tipo: "sumario" }, apa, "APA")).toBe("A APA não pede sumário: sai no PDF do mesmo jeito.");
+    expect(notaDaNorma({ tipo: "paginaDeTitulo" }, abnt, "ABNT")).toBe("A ABNT não pede página de título: sai no PDF do mesmo jeito.");
+    expect(notaDaNorma({ tipo: "capa" }, abnt, "ABNT")).toBeNull();
+    expect(notaDaNorma({ tipo: "paginaDeTitulo" }, apa, "APA")).toBeNull();
+    // Um modelo de faculdade, ou da própria pessoa, é "o modelo".
+    expect(notaDaNorma({ tipo: "paginaDeTitulo" }, abnt, "ABNT – Universidade X")).toBe("O modelo ABNT – Universidade X não pede página de título: sai no PDF do mesmo jeito.");
   });
 });
 
 describe("Adicionar à abertura", () => {
-  it("ABNT: oferece o que o modelo tem e falta, na ordem da norma, um resumo por idioma que falta", () => {
+  it("ABNT: oferece tudo o que falta, na ordem da norma, um resumo por idioma que falta; a página de título vem marcada", () => {
     const a = abertura({ blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] });
     const o = opcoesDeAdicionar(a, abnt);
     expect(o.map((x) => x.rotulo)).toEqual([
       "Folha de rosto",
       "Ficha catalográfica",
+      "Página de título",
       "Dedicatória",
       "Agradecimentos",
       "Epígrafe",
@@ -63,16 +73,19 @@ describe("Adicionar à abertura", () => {
       "Lista de tabelas",
       "Sumário",
     ]);
-    expect(o.every((x) => !x.guardado && !x.foraDaNorma)).toBe(true);
+    expect(o.filter((x) => x.naoPedido).map((x) => x.tipo)).toEqual(["paginaDeTitulo"]);
+    expect(o.every((x) => !x.guardado)).toBe(true);
   });
 
-  it("APA: só a página de título e os resumos, mais o que estiver guardado (com aviso)", () => {
+  it("APA: oferece a mesma lista da ABNT (paridade); o que a APA não pede vem marcado, e o guardado volta com o texto", () => {
     let a = abertura({ blocos: [{ tipo: "dedicatoria", paragrafos: [[{ texto: "À família." }]] }] });
     a = tirarDaAbertura(a, 0);
     const o = opcoesDeAdicionar(a, apa);
-    expect(o[0]).toEqual({ tipo: "paginaDeTitulo", rotulo: "Página de título", guardado: false, foraDaNorma: false });
-    expect(o.find((x) => x.tipo === "dedicatoria")).toEqual({ tipo: "dedicatoria", rotulo: "Dedicatória", guardado: true, foraDaNorma: true });
-    expect(o.some((x) => x.tipo === "capa" || x.tipo === "sumario" || x.tipo === "listaDeIlustracoes")).toBe(false);
+    expect(o.map((x) => x.tipo)).toEqual(opcoesDeAdicionar(a, abnt).map((x) => x.tipo));
+    expect(o.find((x) => x.tipo === "paginaDeTitulo")).toEqual({ tipo: "paginaDeTitulo", rotulo: "Página de título", guardado: false, naoPedido: false });
+    expect(o.find((x) => x.tipo === "dedicatoria")).toEqual({ tipo: "dedicatoria", rotulo: "Dedicatória", guardado: true, naoPedido: true });
+    expect(o.find((x) => x.tipo === "capa")).toEqual({ tipo: "capa", rotulo: "Capa", guardado: false, naoPedido: true });
+    expect(o.some((x) => x.tipo === "sumario")).toBe(true);
   });
 
   it("um resumo guardado volta marcado, e um idioma que a lista não conhece também aparece", () => {
@@ -163,9 +176,9 @@ describe("a página nova entre os blocos da abertura", () => {
     expect(linhasDePaginaNova(blocos, abnt)).toEqual([null, { podeSair: false }, { podeSair: false }, { podeSair: true }, { podeSair: true }]);
   });
 
-  it("um bloco sem página nova (“só este”) não tem linha; um bloco que a norma não tem também não", () => {
+  it("um bloco sem página nova (“só este”) não tem linha; um bloco que a norma não pede tem, porque sai no PDF", () => {
     const blocos = [{ tipo: "capa" as const }, { tipo: "paginaDeTitulo" as const }, r("pt-BR"), r("en", { "página nova": "não" })];
-    expect(linhasDePaginaNova(blocos, abnt)).toEqual([null, null, { podeSair: false }, null]);
+    expect(linhasDePaginaNova(blocos, abnt)).toEqual([null, { podeSair: false }, { podeSair: false }, null]);
   });
 
   it("tirar e pôr de volta a página nova escreve e apaga a exceção do bloco", () => {

@@ -19,7 +19,7 @@ import {
   type Resumo,
   type TipoDeTrabalho,
 } from "../documento/modelo";
-import { existeNoModelo, type ElementoDaAbertura } from "../conversor/abertura";
+import { pedidoNoModelo, type ElementoDaAbertura } from "../conversor/abertura";
 import type { ModeloResolvido } from "../modelos/tipos";
 
 /** O nome de cada tipo e uma frase que o explica, como aparecem no assistente. */
@@ -38,10 +38,11 @@ export const nomeDoTipo = (tipo: TipoDeTrabalho) => TIPOS.find((t) => t.tipo ===
  *   - ABNT: trabalho de disciplina, estágio e TCC começam com capa e folha de
  *     rosto; estágio e TCC também com sumário. O artigo começa sem nenhum.
  *   - APA: a página de título liga em todos os tipos.
- * Só liga o que a norma tem (a APA não tem capa nem sumário).
+ * Só liga o que a norma pede (a APA não pede capa nem sumário). É só o ponto
+ * de partida: qualquer elemento entra depois, em qualquer norma.
  */
 export function aberturaPadrao(tipo: TipoDeTrabalho, modelo: ModeloResolvido): Abertura {
-  const tem = existeNoModelo(modelo);
+  const tem = pedidoNoModelo(modelo);
   let a = aberturaVazia();
   const completo = tipo !== "artigo";
   if (completo && tem("capa")) a = adicionarAAbertura(a, "capa");
@@ -51,9 +52,9 @@ export function aberturaPadrao(tipo: TipoDeTrabalho, modelo: ModeloResolvido): A
   return a;
 }
 
-/** Os elementos que a norma tem (o que as Configurações podem ligar). */
+/** Os elementos que a norma pede (o que ela põe de início). Não é um limite: tudo pode entrar em qualquer norma. */
 export function elementosDaNorma(modelo: ModeloResolvido): Record<ElementoDaAbertura["tipo"], boolean> {
-  const tem = existeNoModelo(modelo);
+  const tem = pedidoNoModelo(modelo);
   return {
     capa: tem("capa"),
     folhaDeRosto: tem("folhaDeRosto"),
