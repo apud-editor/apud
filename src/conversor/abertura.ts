@@ -57,11 +57,15 @@ export const ELEMENTO_DA_ABERTURA: Record<ElementoDaAbertura["tipo"], string> = 
 };
 
 /**
- * Se o modelo tem o elemento ("existe: sim"). Serve ao PDF (o que sai) e às
- * telas (o que a norma oferece). A ABNT não tem página de título; a APA não
- * tem capa, folha de rosto, dedicatória, epígrafe, agradecimentos nem sumário.
+ * Se o modelo pede o elemento ("existe: sim"). Desde a paridade entre as
+ * normas (29/11/2026), isso é só o ponto de partida: diz o que vem num
+ * trabalho novo e o que a norma pede (para a nota discreta "A APA não pede
+ * capa"). Não esconde nem bloqueia nada: qualquer elemento pode entrar na
+ * Abertura em qualquer modelo, e o que está na Abertura sai no PDF.
+ * A ABNT não pede página de título; a APA não pede capa, folha de rosto,
+ * ficha, dedicatória, epígrafe, agradecimentos, listas nem sumário.
  */
-export function existeNoModelo(modelo: ModeloResolvido) {
+export function pedidoNoModelo(modelo: ModeloResolvido) {
   return (e: ElementoDaAbertura["tipo"]) => {
     const v = valorEfetivo(modelo, ELEMENTO_DA_ABERTURA[e], "existe")?.valor;
     return v?.tipo === "simnao" && v.valor;
@@ -69,17 +73,14 @@ export function existeNoModelo(modelo: ModeloResolvido) {
 }
 
 /**
- * Os blocos da abertura que saem no PDF, na ordem da norma:
- *   - ABNT (NBR 14724): capa, folha de rosto, ficha catalográfica, dedicatória, agradecimentos,
- *     epígrafe, resumos (na ordem dos blocos) e sumário (sempre o último);
- *   - APA 7: página de título e resumos. A APA não tem capa, folha de rosto,
- *     dedicatória, epígrafe, agradecimentos nem sumário: os blocos ficam no
- *     trabalho, mas não saem (vale a norma).
- * Um bloco só sai se o modelo tem o elemento (`existe`): o modelo de uma
- * faculdade pode desligar um elemento, e a APA não tem os outros.
- * Bloco de texto vazio (dedicatória sem texto, resumo sem texto) não sai.
+ * Os blocos da abertura que saem no PDF, na ordem da Abertura (a ordem da
+ * NBR 14724: capa, folha de rosto, ficha catalográfica, página de título,
+ * dedicatória, agradecimentos, epígrafe, resumos, listas e sumário, sempre o
+ * último). Todo bloco que está na Abertura sai, em qualquer modelo: a norma
+ * só decide o que vem num trabalho novo (paridade entre as normas). Bloco de
+ * texto vazio (dedicatória sem texto, resumo sem texto) não sai.
  */
-export function elementosDaAbertura(abertura: Abertura, existe: (elemento: ElementoDaAbertura["tipo"]) => boolean): ElementoDaAbertura[] {
+export function elementosDaAbertura(abertura: Abertura): ElementoDaAbertura[] {
   const temTexto = (paragrafos: { texto: string }[][]) => paragrafos.some((p) => p.some((t) => t.texto.trim()));
   const lista: ElementoDaAbertura[] = [];
   for (const b of ordenarAbertura(abertura.blocos)) {
@@ -109,7 +110,7 @@ export function elementosDaAbertura(abertura: Abertura, existe: (elemento: Eleme
         break;
     }
   }
-  return lista.filter((e) => existe(e.tipo));
+  return lista;
 }
 
 // ---------------------------------------------------------------------------

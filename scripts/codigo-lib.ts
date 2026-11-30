@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypst, type OpcoesDoConversor } from "../src/conversor/typst";
 import { ordenarAbertura, type Documento, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
-import { carregarNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
+import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
@@ -55,9 +55,14 @@ export function paraOGabarito(codigo: string): string {
  */
 export const comoOsCasosSaem = { completo: false };
 
-function codigo(doc: Documento, arquivo: string, ajustes: Record<string, string> = {}, opcoes: OpcoesDoConversor = {}): string {
+/**
+ * O código do caso. A Abertura fica só com o que a norma pede (`comoNaNorma`),
+ * como num trabalho começado nela; com `tudoDaAbertura`, sai tudo o que está
+ * na Abertura (o caso da paridade entre as normas).
+ */
+function codigo(doc: Documento, arquivo: string, ajustes: Record<string, string> = {}, opcoes: OpcoesDoConversor = {}, tudoDaAbertura = false): string {
   const n = norma(arquivo, ajustes);
-  const typst = documentoParaTypst(doc, n.modelo, { ...opcoes, csl: n.csl });
+  const typst = documentoParaTypst(tudoDaAbertura ? doc : comoNaNorma(doc, n.modelo), n.modelo, { ...opcoes, csl: n.csl });
   return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
 }
 

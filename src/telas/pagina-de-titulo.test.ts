@@ -89,9 +89,12 @@ describe("a página de título é uma folha arrumável na tela", () => {
     expect(faltam).toContain("orientador");
     expect(faltam).not.toContain("afiliacao");
     expect(faltam).not.toContain("notaDoAutor");
+    // Paridade: a página de título também oferece as peças da capa (a cidade, o ano...).
+    expect(faltam).toContain("cidade");
     expect(faltam.map((c) => nomeDoCampo(c, "paginaDeTitulo"))).toContain("Data de entrega");
-    // A capa continua com as dez peças de antes: afiliação, data de entrega e nota do autor não aparecem nela.
-    expect(camposQueFaltam({ topo: [], meio: [], pe: [] }, "capa")).toHaveLength(10);
+    // E a capa também oferece as da página de título: as três folhas têm as mesmas treze peças.
+    expect(camposQueFaltam({ topo: [], meio: [], pe: [] }, "capa")).toHaveLength(13);
+    expect(camposQueFaltam({ topo: [], meio: [], pe: [] }, "capa")).toContain("notaDoAutor");
     expect(camposQueFaltam({ topo: [], meio: [], pe: [] }, "paginaDeTitulo")).toHaveLength(13);
     expect(nomeDoCampo("notaDoAutor", "paginaDeTitulo")).toBe("Nota do autor");
   });
@@ -222,10 +225,13 @@ describe("mudar as partes de uma peça", () => {
 });
 
 describe("a linha do cabeçalho com o título curto", () => {
-  it("aparece no artigo (modo profissional) da APA e não no trabalho de estudante, nem na ABNT", () => {
+  it("aparece no artigo (modo profissional) da APA e não no trabalho de estudante; na ABNT, fininha, como desligada (dá para ligar)", () => {
     expect(linhaDoCabecalho(apa, artigo)).not.toBeNull();
     expect(linhaDoCabecalho(apa, estudante)).toBeNull();
-    expect(linhaDoCabecalho(abnt, artigo)).toBeNull();
+    // Paridade: a ABNT não pede o título curto ("não"), mas a linha aparece para a pessoa poder ligar.
+    expect(linhaDoCabecalho(abnt, artigo)).toMatchObject({ desligado: true });
+    const sempre = carregarNorma("abnt.txt", { "Página › Cabeçalho › título curto": "sempre" }).modelo;
+    expect(linhaDoCabecalho(sempre, estudante)).toMatchObject({ desligado: false, usado: "Meu trabalho" });
   });
 
   it("vazia: mostra o título que vai ser usado ('do título'), com a conta de letras", () => {
@@ -262,14 +268,18 @@ describe("a linha do cabeçalho com o título curto", () => {
 
   it("a situação da página de título: o que sai neste trabalho (para as Configurações › Dados)", () => {
     const a = abertura({ blocos: [paginaDeTitulo()] });
-    expect(situacaoDaPaginaDeTitulo(apa, artigo, a)).toEqual({ existe: true, tituloCurtoSai: true, notaDoAutorSai: true });
-    expect(situacaoDaPaginaDeTitulo(apa, estudante, a)).toEqual({ existe: true, tituloCurtoSai: false, notaDoAutorSai: false });
+    expect(situacaoDaPaginaDeTitulo(apa, artigo, a)).toEqual({ tituloCurtoSai: true, notaDoAutorSai: true });
+    expect(situacaoDaPaginaDeTitulo(apa, estudante, a)).toMatchObject({ tituloCurtoSai: false, notaDoAutorSai: false });
+    expect(situacaoDaPaginaDeTitulo(apa, estudante, a).porqueOTituloCurtoNaoSai).toContain("só do artigo");
     // A nota do autor que a pessoa pôs à mão na página também sai.
     const arrumada = abertura({ blocos: [paginaDeTitulo({ topo: [], meio: [], pe: [{ tipo: "dado", campo: "notaDoAutor" }] })] });
     expect(situacaoDaPaginaDeTitulo(apa, estudante, arrumada).notaDoAutorSai).toBe(true);
-    // Sem o bloco na abertura, nada sai; na ABNT, o modelo nem tem página de título.
+    // Sem nenhuma folha com a peça, a nota não sai.
     expect(situacaoDaPaginaDeTitulo(apa, artigo, abertura()).notaDoAutorSai).toBe(false);
-    expect(situacaoDaPaginaDeTitulo(abnt, artigo, a)).toEqual({ existe: false, tituloCurtoSai: false, notaDoAutorSai: false });
+    // Paridade: na ABNT, o título curto está desligado (e diz onde ligar); a nota do autor posta na capa sai.
+    expect(situacaoDaPaginaDeTitulo(abnt, artigo, a).porqueOTituloCurtoNaoSai).toContain("desligado");
+    const capaComNota = abertura({ blocos: [{ tipo: "capa", faixas: { topo: [], meio: [], pe: [{ tipo: "dado", campo: "notaDoAutor" }] } }] });
+    expect(situacaoDaPaginaDeTitulo(abnt, artigo, capaComNota).notaDoAutorSai).toBe(true);
   });
 });
 
@@ -316,7 +326,7 @@ describe("o painel completo", () => {
 describe("a ficha catalográfica", () => {
   it("entra pelo + Adicionar à abertura da ABNT, com a dica, e não entra sozinha", () => {
     const o = opcoesDeAdicionar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }] }), abnt).find((x) => x.tipo === "fichaCatalografica");
-    expect(o).toEqual({ tipo: "fichaCatalografica", rotulo: "Ficha catalográfica", guardado: false, foraDaNorma: false, dica: "costuma ser pedida em teses e dissertações" });
+    expect(o).toEqual({ tipo: "fichaCatalografica", rotulo: "Ficha catalográfica", guardado: false, naoPedido: false, dica: "costuma ser pedida em teses e dissertações" });
     expect(DICA_DA_FICHA).toBe("costuma ser pedida em teses e dissertações");
     // Os outros elementos não levam dica.
     expect(opcoesDeAdicionar(abertura(), abnt).filter((x) => x.dica).map((x) => x.tipo)).toEqual(["fichaCatalografica"]);

@@ -59,14 +59,13 @@ export function elementoDaPeca(p: PecaDaFolha, folha: FolhaEmFaixas = "capa"): s
 }
 
 /**
- * Os dados que cada folha oferece no "+ Peça": a capa e a folha de rosto, os
- * da etapa 3c; a página de título, também a afiliação, a data de entrega e a
- * nota do autor (etapa 3h).
+ * Os dados que cada folha oferece no "+ Peça": todos, nas três folhas (capa,
+ * folha de rosto e página de título), em qualquer norma. O modelo só decide
+ * quais vêm de início (paridade entre as normas, 29/11/2026).
  */
-export function camposDaFolha(folha: FolhaEmFaixas): readonly CampoDaPeca[] {
-  return folha === "paginaDeTitulo" ? CAMPOS_DAS_PECAS : CAMPOS_DAS_PECAS.filter((c) => !SO_NA_PAGINA_DE_TITULO.has(c));
+export function camposDaFolha(_folha: FolhaEmFaixas): readonly CampoDaPeca[] {
+  return CAMPOS_DAS_PECAS;
 }
-const SO_NA_PAGINA_DE_TITULO: ReadonlySet<CampoDaPeca> = new Set(["afiliacao", "dataDeEntrega", "notaDoAutor"]);
 
 /**
  * Os campos da página de título da APA, como o modelo os escreve, e as peças
@@ -96,7 +95,9 @@ function faixasDaPaginaDeTitulo(modelo: ModeloResolvido, dados: DadosDoTrabalho 
       (n) => PECAS_DO_CAMPO_DA_PAGINA_DE_TITULO[n] ?? ((PECAS_DA_FOLHA as Record<string, CampoDaPeca>)[n] ? [(PECAS_DA_FOLHA as Record<string, CampoDaPeca>)[n]] : []),
     ),
   );
-  const pecas = ORDEM_DA_PAGINA_DE_TITULO.filter((c) => pedidos.has(c)).map((campo) => ({ tipo: "dado" as const, campo }));
+  // Os campos que a ordem da APA não lista (a instituição, a cidade, o ano...) vêm depois, na ordem em que o modelo os escreve.
+  const ordem = [...ORDEM_DA_PAGINA_DE_TITULO, ...[...pedidos].filter((c) => !ORDEM_DA_PAGINA_DE_TITULO.includes(c))];
+  const pecas = ordem.filter((c) => pedidos.has(c)).map((campo) => ({ tipo: "dado" as const, campo }));
   return { topo: pecas.filter((p) => p.campo !== "notaDoAutor"), meio: [], pe: pecas.filter((p) => p.campo === "notaDoAutor") };
 }
 

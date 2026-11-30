@@ -10,7 +10,7 @@ import { carregarNorma, imagemDoDisco, mapearImagens, PASTA_TESTES } from "../..
 import { documentoParaTypst } from "./typst";
 import { cabecalhoComTituloCurto, LIMITE_DO_TITULO_CURTO, tituloCurtoDoTrabalho } from "./abertura";
 import { camposDaFolha, elementoDaPeca, faixasDoModelo, linhasDoDado, textoDaPeca } from "./pecas";
-import { documentoVazio, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem } from "../documento/modelo";
+import { CAMPOS_DAS_PECAS, documentoVazio, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem } from "../documento/modelo";
 
 const raiz = join(import.meta.dirname, "..", "..");
 const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
@@ -116,9 +116,10 @@ describe("a ficha catalográfica (NBR 14724)", () => {
     compila(c, d);
   });
 
-  it("ficha cuja imagem sumiu do arquivo sai como um quadro com o aviso; a APA não tem ficha", () => {
+  it("ficha cuja imagem sumiu do arquivo sai como um quadro com o aviso; na APA, a ficha que está na Abertura sai também (paridade)", () => {
     expect(codigo(doc([{ tipo: "folhaDeRosto" }, { tipo: "fichaCatalografica", imagem: "sumiu" }]))).toContain("Ficha não encontrada no arquivo");
-    expect(codigo(doc([{ tipo: "paginaDeTitulo" }, { tipo: "fichaCatalografica" }]), "apa.txt")).not.toContain("n => n - 1");
+    // A APA não pede ficha, mas a página reservada sai, e não conta (o "não contada" vem do modelo Em branco).
+    expect(codigo(doc([{ tipo: "paginaDeTitulo" }, { tipo: "fichaCatalografica" }]), "apa.txt")).toContain("n => n - 1");
   });
 });
 
@@ -176,9 +177,8 @@ describe("a página de título da APA em faixas", () => {
     expect(linhasDoDado("orientador", dados, apa, "paginaDeTitulo")).toEqual(["Profa. Marta"]);
     expect(linhasDoDado("afiliacao", dados, apa, "paginaDeTitulo")).toEqual(["Psicologia, Universidade do Vale do Itajaí"]);
     expect(linhasDoDado("dataDeEntrega", dados, apa, "paginaDeTitulo")).toEqual(["30 de novembro de 2026"]);
-    // A afiliação, a data de entrega e a nota do autor só são oferecidas na página de título.
-    expect(camposDaFolha("capa")).not.toContain("notaDoAutor");
-    expect(camposDaFolha("paginaDeTitulo")).toEqual(expect.arrayContaining(["afiliacao", "dataDeEntrega", "notaDoAutor"]));
+    // Paridade: as três folhas oferecem todas as peças (a nota do autor também na capa; a cidade também na página de título).
+    for (const folha of ["capa", "folhaDeRosto", "paginaDeTitulo"] as const) expect(camposDaFolha(folha)).toEqual(CAMPOS_DAS_PECAS);
   });
 
   it("a nota do autor: o rótulo em negrito, centralizado, e os parágrafos na ordem da APA, os vazios de fora", () => {

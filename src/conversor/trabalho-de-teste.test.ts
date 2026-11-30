@@ -51,7 +51,7 @@ describe("trabalho de teste do Apud", () => {
       "capa",
       "folhaDeRosto",
       "fichaCatalografica",
-      "paginaDeTitulo",
+      // A página de título não: o trabalho de teste é um TCC em ABNT, que não a pede (paridade: se estivesse aqui, sairia no PDF).
       "dedicatoria",
       "agradecimentos",
       "epigrafe",

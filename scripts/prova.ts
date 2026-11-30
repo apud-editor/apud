@@ -17,6 +17,7 @@ import { escreverArquivo } from "../src/arquivos/formato";
 import {
   carregarNorma,
   carregarPerfil,
+  comoNaNorma,
   compararComGabarito,
   documentoDeProva,
   escreverGabarito,
@@ -58,7 +59,7 @@ writeFileSync(
   for (const [arquivo, sigla] of [["abnt.txt", "abnt"], ["apa.txt", "apa"]]) {
     const { modelo, csl } = carregarNorma(arquivo);
     mapearImagens(compilador, documento);
-    const r = compilador.compile({ mainFileContent: documentoParaTypst(documento, modelo, { titulo: "Documento de prova", csl }) });
+    const r = compilador.compile({ mainFileContent: documentoParaTypst(comoNaNorma(documento, modelo), modelo, { titulo: "Documento de prova", csl }) });
     if (!r.result) {
       r.printDiagnostics();
       throw new Error(`o conversor não conseguiu montar o documento de prova em ${sigla}`);

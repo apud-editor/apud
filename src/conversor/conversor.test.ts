@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { carregarNorma, carregarPerfil, documentoDeProva, mapearImagens } from "../../scripts/prova-lib";
+import { carregarNorma, carregarPerfil, comoNaNorma, documentoDeProva, mapearImagens } from "../../scripts/prova-lib";
 import { documentoParaTypst, escaparTexto, letraDaAlinea, MARCA_DAS_POSICOES, MARCA_DO_BLOCO, PONTUACAO_DA_LISTA } from "./typst";
 import { TEXTO_DE_EXEMPLO } from "./exemplo";
 import { documentoVazio, type Documento, type Marca } from "../documento/modelo";
@@ -646,7 +646,7 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
   });
 
   it("ABNT: cada elemento na sua folha, na ordem da norma; a capa não conta e o número só aparece no texto", () => {
-    const typst = documentoParaTypst(doc(), abnt);
+    const typst = documentoParaTypst(comoNaNorma(doc(), abnt), abnt);
     // capa, folha de rosto, dedicatória, agradecimentos, epígrafe, 3 resumos, sumário: 9 folhas antes do texto.
     expect(paginas(compilar(typst))).toBe(10);
     // A folha de rosto é a 1; o texto começa na folha 10, que é a página 9.
@@ -654,8 +654,24 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
     expect(typst).toContain("query(<apud-texto>)");
     const ordem = ["Universidade do Vale do Itajaí", "Trabalho apresentado à disciplina", "À minha família", "AGRADECIMENTOS", "Rubem Alves", "RESUMO", "ABSTRACT", "RESUMEN", "SUMÁRIO"].map((t) => typst.indexOf(escaparTexto(t)));
     expect(ordem.every((p, i) => p >= 0 && (i === 0 || p > ordem[i - 1]))).toBe(true);
-    // A página de título é da APA: não sai na ABNT.
+    // Só com o que a ABNT pede, a página de título (que a ABNT não pede) não está na Abertura.
     expect(typst).not.toContain("30 de novembro de 2026");
+  });
+
+  it("paridade entre as normas: na ABNT, a página de título que está na Abertura sai também", () => {
+    const typst = documentoParaTypst(doc(), abnt);
+    expect(typst).toContain("30 de novembro de 2026");
+    // Uma folha a mais antes do texto (a página de título, depois da folha de rosto), que também não conta antes do texto.
+    expect(paginas(compilar(typst))).toBe(11);
+  });
+
+  it("paridade entre as normas: na APA, a capa, a dedicatória, a epígrafe e o sumário que estão na Abertura saem também", () => {
+    const typst = documentoParaTypst(doc(), apa);
+    for (const dentro of ["À minha família", "Rubem Alves"]) expect(typst).toContain(escaparTexto(dentro));
+    expect(typst).toContain("outline(");
+    // A capa sai antes da página de título, na ordem da Abertura.
+    expect(typst.indexOf(escaparTexto("Universidade do Vale do Itajaí"))).toBeLessThan(typst.indexOf("30 de novembro de 2026"));
+    compilar(typst);
   });
 
   it("ABNT: capa e folha de rosto com os dados certos", () => {
@@ -790,8 +806,8 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
     expect(entre).not.toContain("#pagebreak()");
   });
 
-  it("APA: página de título com tudo centralizado e a data por extenso; sem capa, dedicatória nem sumário", () => {
-    const typst = documentoParaTypst(doc(), apa);
+  it("APA: página de título com tudo centralizado e a data por extenso; só com o que a APA pede, sem capa, dedicatória nem sumário", () => {
+    const typst = documentoParaTypst(comoNaNorma(doc(), apa), apa);
     expect(typst).toContain("#strong[O acolhimento: um relato]");
     expect(typst).toContain("Ana Souza e Bruno Lima");
     expect(typst).toContain(escaparTexto("Psicologia, Universidade do Vale do Itajaí"));
@@ -820,7 +836,7 @@ describe("fase 3, parte 4: abertura (capa, folha de rosto, página de título, r
   it("o documento de prova sai com a abertura nas duas normas", () => {
     const { documento } = documentoDeProva();
     for (const [norma, n] of [[normaAbnt, 8], [normaApa, 4]] as const) {
-      const typst = documentoParaTypst(documento, norma.modelo, { csl: norma.csl });
+      const typst = documentoParaTypst(comoNaNorma(documento, norma.modelo), norma.modelo, { csl: norma.csl });
       compilar(typst, documento);
       expect(inicioDoTexto(typst).contagem).toBe(n);
     }

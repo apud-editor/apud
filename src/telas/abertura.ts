@@ -32,7 +32,7 @@ import {
   cabecalhoComTituloCurto,
   comecaEmPaginaNovaNaAbertura,
   dataPorExtenso,
-  existeNoModelo,
+  pedidoNoModelo,
   LIMITE_DO_TITULO_CURTO,
   naturezaDoTrabalho,
   paginaNovaPodeSair,
@@ -79,25 +79,31 @@ export function chaveDoBloco(blocos: BlocoDaAbertura[], indice: number): string 
 }
 
 /**
- * O aviso do bloco, quando ele não vai sair no PDF: a norma não tem o elemento
- * ("A APA não tem: não sai no PDF") ou o bloco ainda está vazio.
+ * O aviso do bloco, quando ele não vai sair no PDF: o bloco ainda está vazio.
+ * (Desde a paridade entre as normas, todo bloco da Abertura sai no PDF em
+ * qualquer modelo; o que a norma não pede ganha só a nota discreta de
+ * `notaDaNorma`.)
  */
-export function situacaoDoBloco(b: BlocoDaAbertura, modelo: ModeloResolvido, nomeDaNorma: string): string | null {
-  if (!existeNoModelo(modelo)(b.tipo)) {
-    const nome = `${artigo(b.tipo)} ${NOMES_DA_ABERTURA[b.tipo].toLowerCase()}`;
-    return b.tipo === "agradecimentos"
-      ? `A ${nomeDaNorma} não tem ${nome}: ficam guardados no trabalho, mas não saem no PDF.`
-      : `A ${nomeDaNorma} não tem ${nome}: fica guardad${genero(b.tipo)} no trabalho, mas não sai no PDF.`;
-  }
+export function situacaoDoBloco(b: BlocoDaAbertura): string | null {
   const vazio = (ps: { texto: string }[][]) => !ps.some((p) => p.some((t) => t.texto.trim()));
   if ((b.tipo === "dedicatoria" || b.tipo === "agradecimentos" || b.tipo === "epigrafe") && vazio(b.paragrafos)) return "Vazio: só sai no PDF depois de ter texto.";
   if (b.tipo === "resumo" && vazio([b.trechos])) return "Vazio: só sai no PDF depois de ter texto.";
   return null;
 }
 
-const FEMININOS = new Set<TipoDaAbertura>(["capa", "folhaDeRosto", "fichaCatalografica", "paginaDeTitulo", "dedicatoria", "epigrafe", "listaDeIlustracoes", "listaDeTabelas"]);
-const genero = (t: TipoDaAbertura) => (FEMININOS.has(t) ? "a" : "o");
-const artigo = (t: TipoDaAbertura) => (t === "agradecimentos" ? "os" : FEMININOS.has(t) ? "a" : "o");
+/** "A ABNT", "A APA"; um modelo de faculdade ou da pessoa: "O modelo ABNT – Universidade X". */
+export const quemPede = (nomeDaNorma: string) => (/^(ABNT|APA)$/.test(nomeDaNorma) ? `A ${nomeDaNorma}` : `O modelo ${nomeDaNorma}`);
+
+/**
+ * A nota discreta de um bloco que a norma não pede (uma capa na APA, uma
+ * página de título na ABNT): o bloco sai no PDF do mesmo jeito. A norma é um
+ * ponto de partida, não um limite (paridade entre as normas, 29/11/2026).
+ */
+export function notaDaNorma(b: BlocoDaAbertura, modelo: ModeloResolvido, nomeDaNorma: string): string | null {
+  if (pedidoNoModelo(modelo)(b.tipo)) return null;
+  return `${quemPede(nomeDaNorma)} não pede ${NOMES_DA_ABERTURA[b.tipo].toLowerCase()}: sai no PDF do mesmo jeito.`;
+}
+
 
 // ---------------------------------------------------------------------------
 // A página nova entre os blocos (como a linha "Página nova" acima dos títulos)
@@ -109,15 +115,12 @@ export interface LinhaDePaginaNova {
 
 /**
  * A linha "Página nova" acima de cada bloco que começa numa página nova no PDF.
- * O primeiro bloco não tem (a abertura já começa numa página), nem um bloco que
- * a norma não tem (ele não sai no PDF). Depois de um elemento que ocupa a folha
+ * O primeiro bloco não tem (a abertura já começa numa página). Depois de um elemento que ocupa a folha
  * inteira, a linha aparece, mas não sai (a página nova vem de qualquer jeito).
  */
 export function linhasDePaginaNova(blocos: BlocoDaAbertura[], modelo: ModeloResolvido): Array<LinhaDePaginaNova | null> {
-  const tem = existeNoModelo(modelo);
   let anterior: TipoDaAbertura | undefined;
   return blocos.map((b) => {
-    if (!tem(b.tipo)) return null;
     const antes = anterior;
     anterior = b.tipo;
     if (!antes || !comecaEmPaginaNovaNaAbertura(modelo, b.tipo, b.excecoes)) return null;
@@ -153,8 +156,8 @@ export interface OpcaoDeAdicionar {
   rotulo: string;
   /** Há texto guardado: o bloco volta com ele. */
   guardado: boolean;
-  /** A norma não tem: o bloco entra, mas não sai no PDF. */
-  foraDaNorma: boolean;
+  /** A norma não pede (uma capa na APA): o bloco entra e sai no PDF do mesmo jeito; a lista só avisa. */
+  naoPedido: boolean;
   /** Uma frase curta que ajuda a decidir (a ficha catalográfica: "costuma ser pedida em teses e dissertações"). */
   dica?: string;
 }
@@ -163,34 +166,33 @@ export interface OpcaoDeAdicionar {
 export const DICA_DA_FICHA = "costuma ser pedida em teses e dissertações";
 
 /**
- * O que dá para pôr na abertura: os elementos que o modelo tem e que o
- * trabalho ainda não tem (um resumo para cada idioma que falta), mais o que
- * estiver guardado (mesmo que a norma não tenha: o texto é da pessoa). Na
- * ordem da norma.
+ * O que dá para pôr na abertura: todos os elementos que o trabalho ainda não
+ * tem (um resumo para cada idioma que falta), em qualquer norma, na ordem da
+ * Abertura. O que a norma não pede vem marcado (`naoPedido`), mas entra e sai
+ * no PDF do mesmo jeito; o que estiver guardado volta com o texto.
  */
 export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): OpcaoDeAdicionar[] {
-  const tem = existeNoModelo(modelo);
+  const tem = pedidoNoModelo(modelo);
   const saida: OpcaoDeAdicionar[] = [];
   for (const tipo of ORDEM_DA_ABERTURA) {
     if (tipo === "resumo") {
       const usados = new Set(abertura.blocos.flatMap((b) => (b.tipo === "resumo" ? [b.idioma] : [])));
       const guardados = new Set(abertura.guardados.flatMap((g) => (g.tipo === "resumo" ? [g.idioma] : [])));
       for (const { codigo } of IDIOMAS_DO_RESUMO) {
-        if (usados.has(codigo) || !(tem("resumo") || guardados.has(codigo))) continue;
-        saida.push({ tipo, idioma: codigo, rotulo: `Resumo (${nomeDoIdioma(codigo)})`, guardado: guardados.has(codigo), foraDaNorma: !tem("resumo") });
+        if (usados.has(codigo)) continue;
+        saida.push({ tipo, idioma: codigo, rotulo: `Resumo (${nomeDoIdioma(codigo)})`, guardado: guardados.has(codigo), naoPedido: !tem("resumo") });
       }
       // Um resumo guardado num idioma que a lista não tem (veio de outro lugar) também volta.
       for (const g of abertura.guardados) {
         if (g.tipo === "resumo" && !usados.has(g.idioma) && !IDIOMAS_DO_RESUMO.some((i) => i.codigo === g.idioma)) {
-          saida.push({ tipo, idioma: g.idioma, rotulo: `Resumo (${nomeDoIdioma(g.idioma)})`, guardado: true, foraDaNorma: !tem("resumo") });
+          saida.push({ tipo, idioma: g.idioma, rotulo: `Resumo (${nomeDoIdioma(g.idioma)})`, guardado: true, naoPedido: !tem("resumo") });
         }
       }
       continue;
     }
     if (abertura.blocos.some((b) => b.tipo === tipo)) continue;
     const guardado = abertura.guardados.some((g) => g.tipo === tipo);
-    if (!tem(tipo) && !guardado) continue;
-    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, foraDaNorma: !tem(tipo), ...(tipo === "fichaCatalografica" ? { dica: DICA_DA_FICHA } : {}) });
+    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, naoPedido: !tem(tipo), ...(tipo === "fichaCatalografica" ? { dica: DICA_DA_FICHA } : {}) });
   }
   return saida;
 }
@@ -518,8 +520,6 @@ export interface LinhaDoCabecalho {
  * leva o título curto).
  */
 export function linhaDoCabecalho(modelo: ModeloResolvido, d: DadosDoTrabalho): LinhaDoCabecalho | null {
-  // Sem página de título no modelo (a ABNT), não há linha: o título curto é da APA.
-  if (!existeNoModelo(modelo)("paginaDeTitulo")) return null;
   const desligado = valorEfetivo(modelo, "pagina.cabecalho", "título curto")?.texto === "não";
   if (!desligado && !cabecalhoComTituloCurto(modelo, d)) return null;
   const curto = tituloCurtoDoTrabalho(d);
@@ -556,24 +556,34 @@ export function comParteDaNota(d: DadosDoTrabalho, chave: keyof NotaDoAutor, esc
 export const tituloCurtoLimpo = (escrito: string) => escrito.replace(/\s+/g, " ").trim();
 
 export interface SituacaoDaPaginaDeTitulo {
-  /** O modelo tem página de título (a APA): os campos do título curto e da nota do autor aparecem nas Configurações › Dados. */
-  existe: boolean;
   /** O título curto sai no cabeçalho deste trabalho agora. */
   tituloCurtoSai: boolean;
-  /** A nota do autor sai na página de título deste trabalho agora. */
+  /** Por que o título curto não sai (para as Configurações › Dados dizerem). */
+  porqueOTituloCurtoNaoSai?: string;
+  /** A nota do autor sai neste trabalho agora: alguma folha da Abertura (capa, folha de rosto ou página de título) tem a peça. */
   notaDoAutorSai: boolean;
 }
 
-/** O que a página de título da APA faz com o título curto e a nota do autor neste trabalho (para as Configurações › Dados dizerem se saem). */
+/**
+ * O que o trabalho faz com o título curto e a nota do autor, para as
+ * Configurações › Dados dizerem se saem. Os dois campos existem em qualquer
+ * norma (paridade entre as normas): o cabeçalho com o título curto é uma
+ * opção de Página › Cabeçalho, e a nota do autor é uma peça que qualquer folha
+ * pode ter.
+ */
 export function situacaoDaPaginaDeTitulo(modelo: ModeloResolvido, d: DadosDoTrabalho, abertura: Abertura): SituacaoDaPaginaDeTitulo {
-  const existe = !!existeNoModelo(modelo)("paginaDeTitulo");
-  const bloco = abertura.blocos.find((b) => b.tipo === "paginaDeTitulo");
-  const faixas = bloco && "faixas" in bloco && bloco.faixas ? bloco.faixas : faixasDasPecas(modelo, "paginaDeTitulo", undefined, d);
-  return {
-    existe,
-    tituloCurtoSai: existe && cabecalhoComTituloCurto(modelo, d),
-    notaDoAutorSai: existe && !!bloco && FAIXAS.some((f) => faixas[f].some((p) => p.tipo === "dado" && p.campo === "notaDoAutor")),
-  };
+  const tituloCurtoSai = cabecalhoComTituloCurto(modelo, d);
+  const quando = valorEfetivo(modelo, "pagina.cabecalho", "título curto")?.texto;
+  const porque =
+    quando === "não"
+      ? "o cabeçalho com o título curto está desligado neste trabalho (dá para ligar em Página › Cabeçalho)."
+      : "o modelo põe o título curto no cabeçalho só do artigo, no modo profissional (dá para trocar para “sempre” em Página › Cabeçalho).";
+  const notaDoAutorSai = abertura.blocos.some((b) => {
+    if (b.tipo !== "capa" && b.tipo !== "folhaDeRosto" && b.tipo !== "paginaDeTitulo") return false;
+    const faixas = b.faixas ?? faixasDasPecas(modelo, b.tipo, undefined, d);
+    return FAIXAS.some((f) => faixas[f].some((p) => p.tipo === "dado" && p.campo === "notaDoAutor"));
+  });
+  return { tituloCurtoSai, ...(tituloCurtoSai ? {} : { porqueOTituloCurtoNaoSai: porque }), notaDoAutorSai };
 }
 
 // ---------------------------------------------------------------------------

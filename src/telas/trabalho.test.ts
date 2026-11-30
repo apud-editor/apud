@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
-import { elementosDaAbertura, existeNoModelo } from "../conversor/abertura";
+import { elementosDaAbertura } from "../conversor/abertura";
 import { lerArquivo, escreverArquivo } from "../arquivos/formato";
 import { dadosVazios, type DadosDoTrabalho } from "../documento/modelo";
 import {
@@ -120,7 +120,7 @@ describe("trabalho novo", () => {
     expect(lido.ok).toBe(true);
     if (!lido.ok) return;
     expect(lido.trabalho.documento).toEqual(t.documento);
-    const tipos = elementosDaAbertura(lido.trabalho.documento.abertura, existeNoModelo(abnt)).map((e) => e.tipo);
+    const tipos = elementosDaAbertura(lido.trabalho.documento.abertura).map((e) => e.tipo);
     expect(tipos).toEqual(["capa", "folhaDeRosto", "resumo", "sumario"]);
   });
 
