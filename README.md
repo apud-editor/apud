@@ -2,7 +2,7 @@
 
 Editor de texto acadêmico em que você escreve o conteúdo e a ferramenta aplica a norma (ABNT ou APA) sozinha.
 
-**Estado atual:** versão 2 em construção. A etapa 1 trocou os perfis de norma por modelos em árvore (pasta `modelos/`), sem mudar o que a pessoa vê; os trabalhos são gravados no .apud versão 6, que leva uma cópia do modelo e, desde a etapa 2, as exceções "só este" de parágrafos e títulos.
+**Estado atual:** versão 2 em construção. Os trabalhos são gravados no .apud versão 13, que leva uma cópia do modelo (Em branco, ABNT, APA ou o de uma faculdade) e as exceções "só este". O Apud numera os títulos, monta a capa, a folha de rosto, o sumário, as listas e as partes depois do texto (glossário, apêndice, anexo), e cita pela janela, pelo "@" ou escrevendo à mão. Citar ficou mais leve (parte 3i): a janela mostra só a obra e a página, o resto abre por seções, e uma janelinha sob a citação troca a página ou a obra e acrescenta outra obra.
 
 ## Como o projeto é organizado
 
@@ -24,7 +24,7 @@ Editor de texto acadêmico em que você escreve o conteúdo e a ferramenta aplic
 | `src/editor/` | O editor de texto (TipTap): blocos aceitos, barra "/", colagem sem formatação e a tela |
 | `src/modelos/` | Os modelos: a árvore de elementos, a leitura e a conferência dos arquivos de modelo (mensagens em português), as heranças e a cópia do modelo no .apud |
 | `src/perfis/` | O que as citações ainda leem na forma da versão 1 (esquema das regras e ajuste do estilo CSL), até a etapa 5 |
-| `src/citacoes/` | Primeiro pedaço do motor de citações: prepara as referências e monta as chamadas |
+| `src/citacoes/` | O motor de citações (prepara as referências e monta as chamadas) e a lógica de citar mais leve: a janela por seções, a janelinha sob a citação, o ";" para outra obra e o localizador digitado depois da citação |
 | `scripts/` | Comandos de conferência: `npm run conferir-modelos`, `npm run codigo`, `npm run prova` e `npm run artigos` |
 
 ## Como baixar a versão de teste

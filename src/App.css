@@ -2882,6 +2882,156 @@ button.ab-pagina-nova:focus {
   font-size: 11.5px;
 }
 
+/* A janela completa de citar: só a obra e a página à vista; o resto em seções que abrem com um clique (parte 3i). */
+.janela-secoes {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.janela-secao + .janela-secao {
+  border-top: 1px solid var(--borda);
+}
+.janela-secao-botao {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 0;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.janela-secao-botao:hover {
+  background: var(--hov);
+}
+.janela-secao-titulo {
+  flex: 1;
+  min-width: 0;
+}
+.janela-secao-resumo {
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--destaque-escuro);
+}
+.janela-secao-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 4px 12px 10px 34px;
+}
+
+/* A janelinha de editar a citação, embaixo dela (parte 3i). */
+.janelinha-citacao {
+  position: fixed;
+  z-index: 10;
+  width: 420px;
+  max-width: calc(100vw - 16px);
+  max-height: 80vh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: var(--folha);
+  border: 1px solid var(--borda-forte);
+  border-radius: 12px;
+  box-shadow: var(--sombra);
+}
+.jc-obras {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.jc-linha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.jc-nome {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jc-nome:hover {
+  background: var(--destaque-claro);
+}
+.jc-pagina {
+  width: 96px;
+  min-height: 32px;
+}
+.jc-icone {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+.jc-icone:hover {
+  background: var(--hov);
+}
+.jc-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.jc-previa {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--fundo);
+}
+.jc-acoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.jc-menu {
+  position: relative;
+}
+.jc-menu-caixa {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  min-width: 170px;
+  margin-bottom: 4px;
+  padding: 4px;
+  background: var(--folha);
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  box-shadow: var(--sombra);
+}
+
 /* O ⚙ na margem do bloco e a janelinha de ajustes (etapa 2c). */
 .engrenagem {
   position: absolute;

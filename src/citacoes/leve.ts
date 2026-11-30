@@ -1,0 +1,203 @@
+// Citar mais leve (parte 3i): as contas do que se faz com uma citação SEM abrir
+// a janela completa. Funções puras, sem tela e sem editor, para testar sem
+// navegador. Quatro usos:
+//
+//   1. a janelinha embaixo da citação: trocar a página, trocar a obra, tirar
+//      uma obra, acrescentar outra;
+//   2. o ";" do "@": acrescentar a obra que a pessoa escolheu à citação que
+//      acabou de inserir;
+//   3. o localizador digitado: depois da citação, ", 15" vira a página dela;
+//   4. o que a janelinha mostra (as mesmas linhas em qualquer norma).
+//
+// Nada de norma fica aqui. Quem escreve "(Silva, 2019, p. 15)" na ABNT ou na
+// APA continua sendo o motor de citações. E nada aqui supõe "autor e data": a
+// citação pode virar um número ou uma nota nos sistemas que vêm depois.
+//
+// O que cada função devolve passa pela mesma conferência do arquivo
+// (conferirCitacao), como o que a janela completa monta (janela.ts).
+
+import { conferirCitacao } from "../arquivos/formato";
+import { obrasDaCitacao, type Citacao, type Localizador, type ObraCitada } from "../documento/modelo";
+import { localizadorDoTexto } from "./rapida";
+
+export type Resultado = { ok: true; citacao: Citacao } | { ok: false; mensagem: string };
+
+// ---------------------------------------------------------------------------
+// O localizador como texto: "15", "4-5", "1:56", "cap. 3"
+
+/** O localizador como a pessoa o escreveria no campo da janelinha ("" quando não há). */
+export function textoDoLocalizador(l?: Localizador): string {
+  if (!l) return "";
+  if (l.tipo === "pagina") return l.valor;
+  // O tempo do vídeo ou áudio é um localizador sem tipo.
+  return l.rotulo.trim() ? `${l.rotulo} ${l.valor}` : l.valor;
+}
+
+export type LeituraDoLocalizador = { ok: true; localizador?: Localizador } | { ok: false; mensagem: string };
+
+/** Lê o campo: vazio tira o localizador; o resto precisa ser uma página, um tempo ou "tipo número". */
+export function lerLocalizador(texto: string): LeituraDoLocalizador {
+  const t = texto.trim();
+  if (!t) return { ok: true };
+  const l = localizadorDoTexto(t);
+  if (!l) return { ok: false, mensagem: `Não entendi “${t}”. Escreva a página (15 ou 4-5), o tempo (1:56) ou o tipo e o número (cap. 3).` };
+  return { ok: true, localizador: l };
+}
+
+// ---------------------------------------------------------------------------
+// Mexer nas obras de uma citação
+
+/** A citação com outras obras no lugar das que tinha. Só vale para as que têm obra (não para a fala sem referência). */
+function comAsObras(c: Citacao, obras: ObraCitada[]): Citacao {
+  switch (c.tipo) {
+    case "parenteses":
+      return { ...c, obras };
+    case "narrativa":
+    case "apud":
+      return { ...c, obra: obras[0] };
+    case "sem-referencia":
+      return c;
+  }
+}
+
+const conferida = (c: Citacao): Resultado => {
+  const ok = conferirCitacao(c);
+  return ok ? { ok: true, citacao: ok } : { ok: false, mensagem: "Não consegui montar esta citação. Confira os campos." };
+};
+
+const JA_ESTA = "Esta obra já está na citação. Para duas páginas da mesma obra, escreva as duas na página (4, 9).";
+
+/**
+ * Troca o localizador da obra número `indice`. Se o texto é o mesmo que o campo
+ * mostrava, a citação volta idêntica (confirmar sem mexer não muda nada, mesmo
+ * quando o localizador tem uma forma que o campo escreve diferente).
+ */
+export function trocarLocalizador(c: Citacao, indice: number, texto: string): Resultado {
+  const obras = obrasDaCitacao(c);
+  const obra = obras[indice];
+  if (!obra) return { ok: false, mensagem: "Esta citação não tem obra para pôr a página." };
+  if (texto.trim() === textoDoLocalizador(obra.localizador)) return { ok: true, citacao: c };
+  const lido = lerLocalizador(texto);
+  if (!lido.ok) return lido;
+  const { localizador: _antigo, ...resto } = obra;
+  const nova: ObraCitada = lido.localizador ? { ...resto, localizador: lido.localizador } : resto;
+  return conferida(comAsObras(c, obras.map((o, i) => (i === indice ? nova : o))));
+}
+
+export type ResultadoDasPaginas = { ok: true; citacao: Citacao } | { ok: false; mensagem: string; indice: number };
+
+/**
+ * Põe na citação o que está nos campos de página da janelinha (um texto por
+ * obra). Quem não mudou volta idêntico. Para no primeiro campo que não se
+ * entende, dizendo qual é.
+ */
+export function aplicarPaginas(c: Citacao, paginas: string[]): ResultadoDasPaginas {
+  let atual = c;
+  const n = obrasDaCitacao(c).length;
+  for (let i = 0; i < n; i++) {
+    const r = trocarLocalizador(atual, i, paginas[i] ?? "");
+    if (!r.ok) return { ok: false, mensagem: r.mensagem, indice: i };
+    atual = r.citacao;
+  }
+  return { ok: true, citacao: atual };
+}
+
+/** Troca a obra número `indice` por outra da lista; a página e as marcas (grifo, tradução) continuam. */
+export function trocarObra(c: Citacao, indice: number, referencia: string): Resultado {
+  const obras = obrasDaCitacao(c);
+  if (!obras[indice]) return { ok: false, mensagem: "Esta citação não tem obra para trocar." };
+  if (obras.some((o, i) => i !== indice && o.referencia === referencia)) return { ok: false, mensagem: JA_ESTA };
+  return conferida(comAsObras(c, obras.map((o, i) => (i === indice ? { ...o, referencia } : o))));
+}
+
+/**
+ * Só a citação entre parênteses e a com o autor no texto aceitam outra obra
+ * sem a janela. Citação de citação (apud) e fala sem referência têm uma forma
+ * própria: ficam na janela completa.
+ */
+export function podeAcrescentarObra(c: Citacao): boolean {
+  return c.tipo === "parenteses" || c.tipo === "narrativa";
+}
+
+/**
+ * Acrescenta uma obra no fim da citação. A citação com o autor no texto passa
+ * a ser entre parênteses (autor no texto só vale com uma obra, como na janela
+ * completa). A marca de citação direta continua.
+ */
+export function acrescentarObra(c: Citacao, referencia: string, localizador?: Localizador): Resultado {
+  if (!podeAcrescentarObra(c)) return { ok: false, mensagem: "Para acrescentar outra obra a esta citação, use “Mais opções…”." };
+  const obras = obrasDaCitacao(c);
+  if (obras.some((o) => o.referencia === referencia)) return { ok: false, mensagem: JA_ESTA };
+  const nova: ObraCitada = { referencia, ...(localizador ? { localizador } : {}) };
+  const direta = c.tipo !== "sem-referencia" && c.direta ? { direta: true as const } : {};
+  return conferida({ tipo: "parenteses", ...direta, obras: [...obras, nova] });
+}
+
+/** Tira a obra número `indice` (a citação entre parênteses precisa ficar com pelo menos uma). */
+export function tirarObra(c: Citacao, indice: number): Resultado {
+  if (c.tipo !== "parenteses" || c.obras.length < 2 || !c.obras[indice]) return { ok: false, mensagem: "A citação precisa de pelo menos uma obra." };
+  return conferida({ ...c, obras: c.obras.filter((_, i) => i !== indice) });
+}
+
+// ---------------------------------------------------------------------------
+// O localizador digitado depois da citação
+
+/**
+ * O que a pessoa escreveu depois da citação (a vírgula e o que vem depois)
+ * é um localizador? ", 15" sim; ", que afirma" e ", e" não. Devolve o
+ * localizador, ou null quando é só pontuação e texto.
+ */
+export function localizadorDepoisDaVirgula(escrito: string): Localizador | null {
+  const m = escrito.match(/^,[ \t]*(\S.*)$/s);
+  return m ? localizadorDoTexto(m[1]) : null;
+}
+
+/**
+ * Põe o localizador digitado na citação, quando cabe: uma obra só e ainda sem
+ * localizador. Com várias obras não dá para saber de qual é; com a fala sem
+ * referência não há onde pôr. Nesses casos devolve null e o texto fica como
+ * foi escrito.
+ */
+export function comLocalizadorDigitado(c: Citacao, l: Localizador): Citacao | null {
+  if (c.tipo === "sem-referencia") return null;
+  const obras = obrasDaCitacao(c);
+  if (obras.length !== 1 || obras[0].localizador) return null;
+  const r = conferida(comAsObras(c, [{ ...obras[0], localizador: l }]));
+  return r.ok ? r.citacao : null;
+}
+
+// ---------------------------------------------------------------------------
+// O que a janelinha mostra
+
+/** Uma linha da janelinha: uma obra da citação e a página dela. */
+export interface LinhaDaJanelinha {
+  indice: number;
+  referencia: string;
+  /** O que o campo da página mostra ao abrir. */
+  pagina: string;
+}
+
+/** As ações da janelinha, na ordem em que aparecem. A tela só escreve o nome de cada uma. */
+export type AcaoDaJanelinha = "outra-obra" | "mais-opcoes" | "remover";
+
+export interface DescricaoDaJanelinha {
+  linhas: LinhaDaJanelinha[];
+  acoes: AcaoDaJanelinha[];
+}
+
+/**
+ * O que a janelinha mostra para uma citação. É a mesma em qualquer norma: a
+ * norma só muda o texto que o motor escreve na pré-visualização, não os campos.
+ *
+ * Lugar do "Escrever à mão" (parte 5d, decisão 6): como mais uma ação desta
+ * lista, no menu ⋯ da janelinha, entre "Mais opções…" e "Remover citação".
+ * Na janela completa, é mais uma linha das seções que se abrem com um clique
+ * (seções.ts). Nenhuma das duas telas precisa ser refeita para recebê-lo.
+ */
+export function descreverJanelinha(c: Citacao): DescricaoDaJanelinha {
+  const linhas = obrasDaCitacao(c).map((o, indice) => ({ indice, referencia: o.referencia, pagina: textoDoLocalizador(o.localizador) }));
+  const acoes: AcaoDaJanelinha[] = [];
+  if (podeAcrescentarObra(c)) acoes.push("outra-obra");
+  acoes.push("mais-opcoes", "remover");
+  return { linhas, acoes };
+}

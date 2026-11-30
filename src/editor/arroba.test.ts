@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { consultaRapida, criarReconhecedor } from "../citacoes/rapida";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
-import { ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA } from "./arroba";
+import { ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula } from "./arroba";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { ControleDoReconhecimento, reconhecidasNoDoc, transformarEmCitacao, trechoNoCursor } from "./reconhecer";
 
@@ -144,5 +144,31 @@ describe("reconhecer a citação escrita à mão no texto", () => {
     expect(c.reconhecedor()).toBe(a);
     lista = [...referencias];
     expect(c.reconhecedor()).not.toBe(a);
+  });
+});
+
+describe('o ";" que acrescenta outra obra à citação', () => {
+  const sobrenome = (r: Referencia) => (r.autores[0] as { sobrenome?: string; instituicao?: string }).sobrenome ?? (r.autores[0] as { instituicao?: string }).instituicao ?? "";
+
+  it("só abre com o começo do sobrenome do primeiro autor; busca vazia ou solta não abre", () => {
+    expect(obrasDoPontoEVirgula(referencias, "")).toEqual([]);
+    expect(obrasDoPontoEVirgula(referencias, "   ")).toEqual([]);
+    expect(obrasDoPontoEVirgula(referencias, "zzzzzz")).toEqual([]);
+    const costa = obrasDoPontoEVirgula(referencias, "cos");
+    expect(costa.length).toBeGreaterThan(0);
+    for (const r of costa) expect(sobrenome(r).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")).toMatch(/^cos/);
+  });
+
+  it("não oferece de novo a obra que já está na citação", () => {
+    const todas = obrasDoPontoEVirgula(referencias, "cos");
+    const primeira = todas[0].id;
+    const sem = obrasDoPontoEVirgula(referencias, "cos", new Set([primeira]));
+    expect(sem.map((r) => r.id)).not.toContain(primeira);
+    expect(sem).toHaveLength(todas.length - 1);
+  });
+
+  it("o controle do ';' tem o seu modo e o do '@' continua igual", () => {
+    expect(new ControleDoArroba("outra-obra").modo).toBe("outra-obra");
+    expect(new ControleDoArroba().modo).toBe("arroba");
   });
 });
