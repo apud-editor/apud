@@ -41,6 +41,7 @@ import type { PedidoDoPainel } from "../editor/PainelCompleto";
 import { escreverTodos, linhasDaFonte, type Escrita } from "../editor/janelinha";
 import { ajustesComEscolha, escolhasDoAutor, type EscolhaDoAutor } from "../referencias/escolhas";
 import AberturaEmBlocos from "./AberturaEmBlocos";
+import { situacaoDaPaginaDeTitulo } from "./abertura";
 import Configuracoes, { type AbaDasConfiguracoes } from "./Configuracoes";
 import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
@@ -336,13 +337,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const alvoDaAbertura: AlvoDoPainel | null = (() => {
     if (!lugarNaAbertura) return null;
     const modelo = lerNorma.current().modelo;
-    const alvo = alvoNaAbertura(abertura.current, modelo, lugarNaAbertura);
+    const alvo = alvoNaAbertura(abertura.current, modelo, lugarNaAbertura, dados.current);
     if (!alvo) return null;
     const l = lugarNaAbertura;
     return {
-      chave: `abertura:${l.tipo}:${l.bloco}:${l.tipo === "peça" ? `${l.faixa}:${l.peca}` : ""}:${alvo.elemento}`,
+      chave: l.tipo === "cabeçalho" ? `abertura:cabeçalho:${alvo.elemento}` : `abertura:${l.tipo}:${l.bloco}:${l.tipo === "peça" ? `${l.faixa}:${l.peca}` : ""}:${alvo.elemento}`,
       ...alvo,
-      escreverExcecoes: (ex) => mudarAbertura((a) => aberturaComExcecoes(a, lerNorma.current().modelo, l, ex), true),
+      escreverExcecoes: (ex) => mudarAbertura((a) => aberturaComExcecoes(a, lerNorma.current().modelo, l, ex, dados.current), true),
     };
   })();
   /** Uma escolha do autor: grava em ajustes[norma] só o que difere do padrão do perfil. */
@@ -615,6 +616,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           aoMudarAbertura={(f) => mudarAbertura(f, true)}
           aoTrocarNorma={trocarNorma}
           aoEscolher={escolher}
+          paginaDeTitulo={situacaoDaPaginaDeTitulo(lerNorma.current().modelo, dados.current, abertura.current)}
           lerLinhasDaFonte={() => linhasDaFonte(lerNorma.current().modelo)}
           aoMudarFonte={(escrita) => mudarTodos("texto", escrita)}
           lerForaDaNorma={() => {

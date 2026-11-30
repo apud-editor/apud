@@ -11,6 +11,7 @@ import { ImagensNoEditor } from "../editor/imagens";
 import { escolhasDoAutor } from "../referencias/escolhas";
 import { linhasDaFonte } from "../editor/janelinha";
 import AberturaEmBlocos from "./AberturaEmBlocos";
+import { situacaoDaPaginaDeTitulo } from "./abertura";
 import Assistente from "./Assistente";
 import Configuracoes, { ABAS, type AbaDasConfiguracoes } from "./Configuracoes";
 
@@ -28,14 +29,15 @@ function areaDaAbertura(a: Abertura, norma: "ABNT" | "APA", d = dados, imagens: 
   );
 }
 
-function configuracoes(aba: AbaDasConfiguracoes, norma: "ABNT" | "APA" = "ABNT", a = abertura()) {
+function configuracoes(aba: AbaDasConfiguracoes, norma: "ABNT" | "APA" = "ABNT", a = abertura(), d = dados) {
   const { modelo, perfil } = norma === "ABNT" ? abnt : apa;
   return renderToStaticMarkup(
     createElement(Configuracoes, {
       aba,
       aoTrocarAba: nada,
-      dados,
+      dados: d,
       abertura: a,
+      paginaDeTitulo: situacaoDaPaginaDeTitulo(modelo, d, a),
       nomeDaNorma: norma,
       modelo,
       normas: ["ABNT", "APA"],
@@ -81,6 +83,27 @@ describe("Configurações do trabalho", () => {
 
   it("aba Dados na APA diz que o orientador aparece como Professor", () => {
     expect(configuracoes("dados", "APA")).toContain("Professor (ou orientador)");
+  });
+
+  it("aba Dados na APA: título curto e nota do autor (a conta de letras e o que sai), só quando há página de título", () => {
+    const abPag = abertura({ blocos: [{ tipo: "paginaDeTitulo" }] });
+    const artigo = { ...dados, tipo: "artigo" as const, tituloCurto: "Escuta no CAPS", notaDoAutor: { contato: "ana@exemplo.br" } };
+    const html = configuracoes("dados", "APA", abPag, artigo);
+    expect(html).toContain("Título curto");
+    expect(html).toContain("Escuta no CAPS");
+    expect(html).toContain("14/50");
+    expect(html).toContain("Nota do autor");
+    for (const dica of ["ORCID de cada autor", "Mudança de vínculo desde a pesquisa", "Conflitos de interesse, financiamento e agradecimentos", "Com quem falar sobre o artigo, com o e-mail"]) expect(html).toContain(dica);
+    expect(html).toContain("ana@exemplo.br");
+    // Trabalho de estudante: os campos aparecem, com a nota de que não saem no PDF.
+    const estudante = configuracoes("dados", "APA", abPag);
+    expect(estudante).toContain("Título curto");
+    expect(estudante).toMatch(/Fica guardado, mas não sai/);
+    expect(estudante).toMatch(/Fica guardada, mas não sai/);
+    // Na ABNT não há página de título: sem esses campos.
+    const emAbnt = configuracoes("dados", "ABNT");
+    expect(emAbnt).not.toContain("Título curto");
+    expect(emAbnt).not.toContain("Nota do autor");
   });
 
   it("aba Escolhas do autor: as escolhas da norma com o padrão marcado", () => {
@@ -162,11 +185,45 @@ describe("Abertura em blocos no editor", () => {
     expect(areaDaAbertura(abertura({ blocos: [{ tipo: "capa", faixas }] }), "ABNT")).toContain("A imagem não está no arquivo");
   });
 
-  it("a página de título da APA continua numa faixa só, sem alça (as faixas dela são da parte 3h)", () => {
+  it("a página de título da APA se arruma como a capa: alça, ⚙ por peça, + Peça, + Texto e + Logo nas três faixas", () => {
     const html = areaDaAbertura(abertura({ blocos: [{ tipo: "paginaDeTitulo" }] }), "APA");
-    expect(html).toContain(">Topo<");
-    expect(html).not.toContain("ab-alca");
-    expect(html).not.toContain("ab-faixa-acoes");
+    for (const faixa of ["Topo", "Meio", "Pé"]) expect(html).toContain(`>${faixa}<`);
+    expect(html).toContain("ab-alca");
+    expect(html).toContain("Ajustes da peça Título");
+    expect(html.match(/> Peça</g)).toHaveLength(3);
+    expect(html.match(/> Texto</g)).toHaveLength(3);
+    expect(html.match(/> Logo</g)).toHaveLength(3);
+    // No modo estudante não há linha de cabeçalho nem nota do autor.
+    expect(html).not.toContain("ab-cabecalho");
+    expect(html).not.toContain("Nota do autor");
+  });
+
+  it("o artigo da APA ganha a linha do cabeçalho no alto da página de título e a nota do autor no Pé", () => {
+    const html = areaDaAbertura(abertura({ blocos: [{ tipo: "paginaDeTitulo" }] }), "APA", { ...dados, tipo: "artigo" });
+    expect(html).toContain("ab-cabecalho");
+    expect(html).toContain("Cabeçalho");
+    expect(html).toContain("do título");
+    expect(html).toContain("Ajustes do cabeçalho");
+    expect(html).toContain("Nota do autor");
+    expect(html.indexOf("ab-cabecalho")).toBeLessThan(html.indexOf(">Topo<"));
+  });
+
+  it("a ficha catalográfica: sem imagem, o botão para pôr; com imagem ou PDF, trocar, tirar e a descrição", () => {
+    const vazio = areaDaAbertura(abertura({ blocos: [{ tipo: "fichaCatalografica" }] }), "ABNT");
+    expect(vazio).toContain("Pôr a ficha da biblioteca");
+    expect(vazio).not.toContain("Tirar a ficha");
+    const png: Imagem = { id: "f1", formato: "png", dados: "iVBORw0KGgo=", nome: "ficha.png" };
+    const comImagem = areaDaAbertura(abertura({ blocos: [{ tipo: "fichaCatalografica", imagem: "f1" }] }), "ABNT", dados, [png]);
+    expect(comImagem).toContain("Trocar a ficha");
+    expect(comImagem).toContain("Tirar a ficha");
+    expect(comImagem).toContain("ab-ficha-miniatura");
+    expect(comImagem).toContain("ficha.png");
+    const pdf: Imagem = { id: "f2", formato: "pdf", dados: "JVBERi0=", nome: "ficha.pdf", largura: 595, altura: 842 };
+    const comPdf = areaDaAbertura(abertura({ blocos: [{ tipo: "fichaCatalografica", imagem: "f2" }] }), "ABNT", dados, [pdf]);
+    expect(comPdf).toContain("ab-ficha-pdf");
+    expect(comPdf).not.toContain("ab-ficha-miniatura");
+    expect(comPdf).toContain("ficha.pdf");
+    expect(areaDaAbertura(abertura({ blocos: [{ tipo: "fichaCatalografica", imagem: "f3" }] }), "ABNT")).toContain("não está no arquivo");
   });
 
   it("cada resumo com o idioma na etiqueta, as palavras-chave e o título no idioma estrangeiro", () => {

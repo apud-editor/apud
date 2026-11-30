@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import type { DadosDoTrabalho } from "../documento/modelo";
-import { naturezaDoTrabalho } from "../conversor/abertura";
+import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../conversor/abertura";
+import { comParteDaNota, comTituloCurto, PARTES_DA_NOTA, type SituacaoDaPaginaDeTitulo } from "./abertura";
 import { dataDoCampo, dataParaCampo, lerAno } from "./trabalho";
 
 interface Props {
@@ -11,10 +12,16 @@ interface Props {
   completo?: boolean;
   /** Mostra o erro de cada campo (o assistente só mostra depois de a pessoa tentar seguir). */
   erros?: { titulo?: string; autores?: string; ano?: string };
+  /**
+   * O que a página de título do modelo faz neste trabalho (etapa 3h-2). Quando
+   * o modelo tem página de título (a APA), os campos Título curto e Nota do
+   * autor aparecem (nas Configurações, não no assistente) e dizem se saem.
+   */
+  paginaDeTitulo?: SituacaoDaPaginaDeTitulo;
 }
 
 /** Os campos dos dados do trabalho: o assistente (passo 2) e as Configurações usam os mesmos. */
-export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo = true, erros = {} }: Props) {
+export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo = true, erros = {}, paginaDeTitulo }: Props) {
   const base = useId();
   const id = (n: string) => `${base}-${n}`;
   const [textoDoAno, setTextoDoAno] = useState(dados.ano?.toString() ?? "");
@@ -169,6 +176,77 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
           <span className="dica-form">Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua.</span>
         </label>
       )}
+
+      {completo && paginaDeTitulo?.existe && <DadosDaPaginaDeTitulo dados={dados} aoMudar={aoMudar} situacao={paginaDeTitulo} id={id} />}
     </div>
+  );
+}
+
+/**
+ * Os dados da página de título da APA (etapa 3h-2): o título curto do
+ * cabeçalho (até 50 letras e espaços) e a nota do autor, de quatro partes
+ * opcionais. São os mesmos dados da linha "Cabeçalho" e da peça "Nota do
+ * autor" na Abertura: mudar aqui muda lá.
+ */
+function DadosDaPaginaDeTitulo({
+  dados,
+  aoMudar,
+  situacao,
+  id,
+}: {
+  dados: DadosDoTrabalho;
+  aoMudar: (d: DadosDoTrabalho) => void;
+  situacao: SituacaoDaPaginaDeTitulo;
+  id: (n: string) => string;
+}) {
+  const curto = tituloCurtoDoTrabalho(dados);
+  const passou = curto.texto.length > LIMITE_DO_TITULO_CURTO;
+  return (
+    <>
+      <div className="campo-form inteiro">
+        <label htmlFor={id("titulo-curto")}>Título curto (cabeçalho das páginas)</label>
+        <div className="campo-com-conta">
+          <input
+            id={id("titulo-curto")}
+            value={dados.tituloCurto ?? ""}
+            onChange={(e) => aoMudar(comTituloCurto(dados, e.target.value))}
+            autoComplete="off"
+            placeholder={curto.doTitulo && curto.texto ? curto.texto : "Até 50 letras e espaços"}
+            aria-describedby={id("titulo-curto-dica")}
+            aria-invalid={passou || undefined}
+          />
+          <span className={`conta-do-campo ${passou ? "passou" : ""}`} title={`A APA pede até ${LIMITE_DO_TITULO_CURTO} letras e espaços`}>
+            {curto.texto.length}/{LIMITE_DO_TITULO_CURTO}
+          </span>
+        </div>
+        <span id={id("titulo-curto-dica")} className={curto.aviso ? "aviso-form" : "dica-form"} role={curto.aviso ? "status" : undefined}>
+          {curto.aviso ? `${curto.aviso} ` : ""}
+          {situacao.tituloCurtoSai
+            ? "Sai no alto de todas as páginas. Em branco, o Apud usa o título, se ele couber."
+            : "Fica guardado, mas não sai neste trabalho agora: a APA põe o título curto no cabeçalho do artigo (modo profissional)."}
+        </span>
+      </div>
+
+      <fieldset className="grupo-form">
+        <legend>Nota do autor</legend>
+        {PARTES_DA_NOTA.map((parte) => (
+          <label key={parte.chave} className="campo-form inteiro" htmlFor={id(`nota-${parte.chave}`)}>
+            {parte.rotulo}
+            <textarea
+              id={id(`nota-${parte.chave}`)}
+              rows={2}
+              value={dados.notaDoAutor?.[parte.chave] ?? ""}
+              onChange={(e) => aoMudar(comParteDaNota(dados, parte.chave, e.target.value))}
+            />
+            <span className="dica-form">{parte.dica}.</span>
+          </label>
+        ))}
+        <p className="dica-form">
+          {situacao.notaDoAutorSai
+            ? "As quatro partes são opcionais. Saem no pé da página de título, na ordem da APA; as vazias não saem. Na versão sem identificação, a nota não sai."
+            : "Fica guardada, mas não sai neste trabalho agora: a nota do autor é da página de título do artigo (modo profissional)."}
+        </p>
+      </fieldset>
+    </>
   );
 }

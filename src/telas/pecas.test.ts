@@ -41,9 +41,9 @@ import {
 const abnt = carregarPerfil("abnt.txt").modelo;
 const d = (campo: string): PecaDaFolha => ({ tipo: "dado", campo: campo as never });
 const nomes = (f: FaixasDaFolha) => ({
-  topo: f.topo.map(nomeDaPeca),
-  meio: f.meio.map(nomeDaPeca),
-  pe: f.pe.map(nomeDaPeca),
+  topo: f.topo.map((p) => nomeDaPeca(p)),
+  meio: f.meio.map((p) => nomeDaPeca(p)),
+  pe: f.pe.map((p) => nomeDaPeca(p)),
 });
 const capaDaAbnt = () => copiaDasFaixas(abnt, "capa", undefined);
 

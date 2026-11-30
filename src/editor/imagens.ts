@@ -4,6 +4,7 @@
 // reduzir de verdade usam o navegador.
 
 import { FORMATOS_DE_IMAGEM, type FormatoDeImagem, type Imagem } from "../documento/modelo";
+import { pareceUmPdf, tamanhoDaPrimeiraPagina } from "./pdf";
 
 /** Largura útil do texto em A4 (21 cm menos as margens de 3 e 2 cm) a 300 pontos por polegada. */
 export const LARGURA_DE_IMPRESSAO_PX = 1890;
@@ -38,7 +39,7 @@ export function formatoDaImagem(tipo: string, nome: string): FormatoDeImagem | n
 
 /** O tipo (MIME) de cada formato, para mostrar a imagem no editor. */
 export function tipoDoFormato(f: FormatoDeImagem): string {
-  return f === "svg" ? "image/svg+xml" : `image/${f}`;
+  return f === "svg" ? "image/svg+xml" : f === "pdf" ? "application/pdf" : `image/${f}`;
 }
 
 /** A imagem como endereço que o navegador entende (<img src>). */
@@ -58,7 +59,13 @@ export function tamanhoParaImpressao(largura: number, altura: number): { largura
 /** Só imagens que perdem pouco ao serem refeitas: GIF (pode ser animado) e SVG (é desenho, não tem pixels) ficam como estão. */
 export const PODE_REDUZIR: readonly FormatoDeImagem[] = ["png", "jpeg", "webp"];
 
-export const TIPOS_ACEITOS = FORMATOS_DE_IMAGEM.map((f) => tipoDoFormato(f)).join(",");
+/** Os formatos que a figura aceita: o PDF é só da ficha catalográfica (o editor mostra a figura com <img>). */
+export const FORMATOS_DA_FIGURA: readonly FormatoDeImagem[] = FORMATOS_DE_IMAGEM.filter((f) => f !== "pdf");
+
+export const TIPOS_ACEITOS = FORMATOS_DA_FIGURA.map((f) => tipoDoFormato(f)).join(",");
+
+/** O que a janela de arquivo da ficha catalográfica mostra: as imagens da figura e o PDF. */
+export const TIPOS_DA_FICHA = `${TIPOS_ACEITOS},application/pdf`;
 
 // ---------------------------------------------------------------------------
 // Código e base64
@@ -116,6 +123,27 @@ export async function lerImagemDoArquivo(arquivo: File): Promise<Imagem> {
   return imagemDosBytes(bytes, formato, arquivo.name, tamanho ?? undefined);
 }
 
+/** Um PDF maior que isto não entra: o arquivo do trabalho (.apud) guarda tudo dentro dele. A ficha da biblioteca costuma ter poucas dezenas de KB. */
+export const LIMITE_DA_FICHA_EM_PDF = 10 * 1024 * 1024;
+
+/** O arquivo é um PDF, pelo tipo que o navegador informa ou, se faltar, pela extensão. */
+export const ehArquivoPdf = (tipo: string, nome: string) => tipo.toLowerCase() === "application/pdf" || /\.pdf$/i.test(nome);
+
+/**
+ * Lê o arquivo da ficha catalográfica: uma imagem, como a figura lê, ou um
+ * PDF. No PDF, guarda o tamanho da primeira página (em pontos, na largura e
+ * na altura), para o PDF do trabalho reconhecer a ficha que já vem numa
+ * página A4 inteira. Lança ImagemRecusada com uma frase pronta, se não der.
+ */
+export async function lerFichaDoArquivo(arquivo: File): Promise<Imagem> {
+  if (!ehArquivoPdf(arquivo.type, arquivo.name)) return lerImagemDoArquivo(arquivo);
+  if (arquivo.size > LIMITE_DA_FICHA_EM_PDF) throw new ImagemRecusada("Esse PDF é grande demais para a ficha (mais de 10 MB). A ficha da biblioteca costuma ser bem menor.");
+  const bytes = new Uint8Array(await arquivo.arrayBuffer());
+  if (!pareceUmPdf(bytes)) throw new ImagemRecusada("Esse arquivo não parece um PDF. Ele pode estar estragado.");
+  const tamanho = await tamanhoDaPrimeiraPagina(bytes);
+  return imagemDosBytes(bytes, "pdf", arquivo.name, tamanho ?? undefined);
+}
+
 function carregar(bytes: Uint8Array, formato: FormatoDeImagem): Promise<HTMLImageElement> {
   const endereco = URL.createObjectURL(new Blob([bytes as BlobPart], { type: tipoDoFormato(formato) }));
   return new Promise((ok, erro) => {
@@ -151,6 +179,29 @@ async function reduzir(bytes: Uint8Array, formato: FormatoDeImagem, para: { larg
   // Só vale se o navegador gravou no mesmo formato e a imagem ficou menor.
   if (!blob || blob.type !== tipoDoFormato(formato) || blob.size >= bytes.length) return null;
   return new Uint8Array(await blob.arrayBuffer());
+}
+
+// ---------------------------------------------------------------------------
+// A janela de escolher arquivo (navegador)
+
+/**
+ * Abre a janela de escolher arquivo e lê o escolhido com `ler`. Null se a
+ * pessoa desistiu. A janela só abre por um clique da pessoa (regra do
+ * navegador): chame dentro do clique.
+ */
+export function escolherArquivo<T>(aceitar: string, ler: (arquivo: File) => Promise<T>): Promise<T | null> {
+  return new Promise((resolver, recusar) => {
+    const campo = document.createElement("input");
+    campo.type = "file";
+    campo.accept = aceitar;
+    campo.onchange = () => {
+      const arquivo = campo.files?.[0];
+      if (!arquivo) return resolver(null);
+      ler(arquivo).then(resolver, recusar);
+    };
+    campo.oncancel = () => resolver(null);
+    campo.click();
+  });
 }
 
 // ---------------------------------------------------------------------------

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { blocosDoEditor, editorDosBlocos, NO_DA_NOTA } from "../documento/tiptap";
@@ -20,6 +20,7 @@ import { alinhamentoDaSelecao, alinharCelulas, fioDaSelecao, juntarCelulas, liga
 import type { AlinhamentoDaCelula } from "../documento/modelo";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
+import { ATALHO_DA_ESTRUTURA, ehAtalhoDaEstrutura, gravarEstruturaRecolhida, lerEstruturaRecolhida } from "./estrutura-recolhida";
 import { Icone, type NomeDoIcone } from "./icones";
 import { ControleDoArroba, type ItemDoArroba } from "./arroba";
 import { abrirReferenciaNoCursor, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type ItemDaReferencia } from "./referencia-cruzada";
@@ -96,6 +97,25 @@ export default function Editor({
   const reconhecimento = useMemo(() => new ControleDoReconhecimento(), []);
   const ajustesCtl = useMemo(() => new ControleDosAjustes(), []);
   const folha = useRef<HTMLElement>(null);
+  // A Estrutura (barra da esquerda) se esconde, com o botão dela ou com Alt+E; a escolha fica neste computador.
+  const [estruturaRecolhida, setEstruturaRecolhida] = useState(() => lerEstruturaRecolhida());
+  const estruturaAgora = useRef(estruturaRecolhida);
+  const alternarEstrutura = useCallback(() => {
+    const nova = !estruturaAgora.current;
+    estruturaAgora.current = nova;
+    setEstruturaRecolhida(nova);
+    gravarEstruturaRecolhida(nova);
+  }, []);
+  useEffect(() => {
+    const aoApertar = (ev: KeyboardEvent) => {
+      // Com uma janela aberta na frente (como a do "@"), o atalho espera.
+      if (!ehAtalhoDaEstrutura(ev) || document.querySelector('[aria-modal="true"]')) return;
+      ev.preventDefault();
+      alternarEstrutura();
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, [alternarEstrutura]);
   const aparencia = useMemo(() => aparenciaDada ?? new AparenciaDaNorma(), [aparenciaDada]);
   const titulos = useMemo(() => titulosDados ?? new TitulosDoTrabalho(), [titulosDados]);
   const citacoes = useMemo(() => citacoesDadas ?? new CitacoesNoTexto(() => []), [citacoesDadas]);
@@ -305,7 +325,15 @@ export default function Editor({
       )}
       <AvisosDoTexto citacoes={citacoes} />
       <div className="colunas">
-        <Estrutura blocos={blocos} editor={editor} aparencia={aparencia} titulos={titulos} />
+        {estruturaRecolhida ? (
+          <div className="estrutura-tira">
+            <button type="button" className="fb" aria-label={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} title={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} onClick={alternarEstrutura}>
+              <Icone nome="barraMostrar" />
+            </button>
+          </div>
+        ) : (
+          <Estrutura blocos={blocos} editor={editor} aparencia={aparencia} titulos={titulos} aoEsconder={alternarEstrutura} />
+        )}
         {/* "ver-elementos" vale também para os blocos da Abertura, que ficam acima do texto. */}
         <main className={`folha ${verElementos ? "ver-elementos" : ""}`} ref={folha}>
           {antes}
@@ -776,7 +804,7 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
 
 // ---------------------------------------------------------------------------
 
-function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho }: { blocos: Bloco[]; editor: EditorTipTap | null; aparencia: AparenciaDaNorma; titulos: TitulosDoTrabalho }) {
+function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho, aoEsconder }: { blocos: Bloco[]; editor: EditorTipTap | null; aparencia: AparenciaDaNorma; titulos: TitulosDoTrabalho; aoEsconder: () => void }) {
   useSyncExternalStore(doTrabalho.ouvir, () => doTrabalho.modelo);
   const titulos = estrutura(blocos);
   const formas = doTrabalho.formasDosBlocos(blocos);
@@ -807,7 +835,12 @@ function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho }: { blocos:
 
   return (
     <nav className="estrutura" aria-label="Estrutura do trabalho">
-      <p className="rotulo-secao">Estrutura</p>
+      <div className="estrutura-cabeca">
+        <p className="rotulo-secao">Estrutura</p>
+        <button type="button" className="fb" aria-label={`Esconder a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} title={`Esconder a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} onClick={aoEsconder}>
+          <Icone nome="barraRecolher" tamanho={16} />
+        </button>
+      </div>
       {titulos.length === 0 ? (
         <p className="dica">
           {doTrabalho.numera(1)

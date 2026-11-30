@@ -1,6 +1,8 @@
 // A Abertura em blocos (etapa 3, parte 3a), em funções puras: o nome de cada
 // bloco, o que aparece nele (as peças da capa, da folha de rosto e da página
-// de título), o que dá para adicionar e como uma peça editada muda os dados.
+// de título), o que dá para adicionar, como uma peça editada muda os dados e,
+// na página de título da APA (etapa 3h-2), a linha do cabeçalho com o título
+// curto.
 // A tela (AberturaEmBlocos.tsx) só desenha.
 //
 // As peças mostram os dados do trabalho (decisão do Francisco, 24/11/2026: um
@@ -21,17 +23,21 @@ import {
   type Bloco,
   type BlocoDaAbertura,
   type DadosDoTrabalho,
+  type NotaDoAutor,
   type TipoDaAbertura,
 } from "../documento/modelo";
 import {
   afiliacaoDoTrabalho,
   anoDoTrabalho,
+  cabecalhoComTituloCurto,
   comecaEmPaginaNovaNaAbertura,
   dataPorExtenso,
   existeNoModelo,
+  LIMITE_DO_TITULO_CURTO,
   naturezaDoTrabalho,
   paginaNovaPodeSair,
   PODEM_FICAR_SEM_PAGINA_NOVA,
+  tituloCurtoDoTrabalho,
 } from "../conversor/abertura";
 import { faixasDaFolha as faixasDasPecas } from "../conversor/pecas";
 import { valorEfetivo } from "../modelos/herdar";
@@ -149,7 +155,12 @@ export interface OpcaoDeAdicionar {
   guardado: boolean;
   /** A norma não tem: o bloco entra, mas não sai no PDF. */
   foraDaNorma: boolean;
+  /** Uma frase curta que ajuda a decidir (a ficha catalográfica: "costuma ser pedida em teses e dissertações"). */
+  dica?: string;
 }
+
+/** A ficha catalográfica não entra sozinha: a pessoa a põe quando a instituição pede. */
+export const DICA_DA_FICHA = "costuma ser pedida em teses e dissertações";
 
 /**
  * O que dá para pôr na abertura: os elementos que o modelo tem e que o
@@ -179,7 +190,7 @@ export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): 
     if (abertura.blocos.some((b) => b.tipo === tipo)) continue;
     const guardado = abertura.guardados.some((g) => g.tipo === tipo);
     if (!tem(tipo) && !guardado) continue;
-    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, foraDaNorma: !tem(tipo) });
+    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, foraDaNorma: !tem(tipo), ...(tipo === "fichaCatalografica" ? { dica: DICA_DA_FICHA } : {}) });
   }
   return saida;
 }
@@ -187,7 +198,7 @@ export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): 
 // ---------------------------------------------------------------------------
 // As peças da capa, da folha de rosto e da página de título
 
-/** O dado de uma peça: os da capa e da folha de rosto, mais a data de entrega da página de título da APA. */
+/** O dado de uma peça: os da capa e da folha de rosto, mais os da página de título da APA. */
 export type CampoDaPeca = CampoDaPecaDaFolha | "dataDeEntrega";
 
 export interface Peca {
@@ -214,33 +225,60 @@ export interface Peca {
   excecoes?: string[];
   /** A logo: o código da imagem em Documento.imagens. */
   imagem?: string;
-  /** Na capa e na folha de rosto: onde a peça está nas faixas (para mover, formatar e apagar). */
+  /** Na capa, na folha de rosto e na página de título: onde a peça está nas faixas (para mover, formatar e apagar). */
   lugar?: LugarDaPeca;
+  /**
+   * Uma peça de vários campos (etapa 3h-2): a afiliação (curso e instituição)
+   * e a nota do autor (as quatro partes). Ao editar, a peça abre um campo para
+   * cada parte, e cada parte muda o dado dela.
+   */
+  partes?: PartesDaPeca[];
+}
+
+/** Uma parte de uma peça de vários campos. */
+export interface PartesDaPeca {
+  /** A chave do dado: "curso", "instituicao", "orcid", "vinculo", "declaracoes", "contato". */
+  chave: string;
+  rotulo: string;
+  /** Frase curta embaixo do campo. */
+  dica: string;
+  /** O que está escrito agora. */
+  valor: string;
+  /** Campo de várias linhas. */
+  linhas: boolean;
 }
 
 export interface Faixa {
   nome: "Topo" | "Meio" | "Pé";
-  /** Na capa e na folha de rosto: a faixa no documento. */
+  /** A faixa no documento. */
   chave?: NomeDaFaixa;
   pecas: Peca[];
 }
 
 export type FolhaComPecas = "capa" | "folhaDeRosto" | "paginaDeTitulo";
 
-/** Os campos do modelo para a página de título da APA. Vazio: todos. */
-function camposDoModelo(modelo: ModeloResolvido, elemento: string, propriedade: string): string[] {
-  const v = valorEfetivo(modelo, elemento, propriedade)?.valor;
-  return v?.tipo === "lista" ? v.itens.map((c) => c.replace(" (opcional)", "")) : [];
-}
-
 const NOME_DA_FAIXA: Record<NomeDaFaixa, Faixa["nome"]> = { topo: "Topo", meio: "Meio", pe: "Pé" };
 
+/** As quatro partes da nota do autor (APA 7, 2.7), na ordem da norma, com a dica de cada uma. */
+export const PARTES_DA_NOTA: ReadonlyArray<{ chave: keyof NotaDoAutor; rotulo: string; dica: string }> = [
+  { chave: "orcid", rotulo: "ORCID", dica: "ORCID de cada autor" },
+  { chave: "vinculo", rotulo: "Mudança de vínculo", dica: "Mudança de vínculo desde a pesquisa" },
+  { chave: "declaracoes", rotulo: "Declarações", dica: "Conflitos de interesse, financiamento e agradecimentos" },
+  { chave: "contato", rotulo: "Contato", dica: "Com quem falar sobre o artigo, com o e-mail" },
+];
+
+/** As partes da afiliação: o curso (ou departamento) e a instituição, como estão nas Configurações › Dados. */
+const PARTES_DA_AFILIACAO = [
+  { chave: "curso", rotulo: "Curso", dica: "O curso ou o departamento" },
+  { chave: "instituicao", rotulo: "Instituição", dica: "O nome da universidade ou da instituição" },
+] as const;
+
 /**
- * As peças de cada folha, em três faixas, na ordem em que saem no PDF. Na capa
- * e na folha de rosto, as faixas são as do modelo ou as que a pessoa arrumou
- * (a mesma conta do PDF, conversor/pecas.ts), com a logo e os textos a mais, e
- * as três aparecem mesmo vazias. A página de título da APA fica numa faixa só
- * (as faixas dela são da parte 3h).
+ * As peças de cada folha, em três faixas, na ordem em que saem no PDF. As
+ * faixas são as do modelo ou as que a pessoa arrumou (a mesma conta do PDF,
+ * conversor/pecas.ts), com a logo e os textos a mais, e as três aparecem
+ * mesmo vazias. Na página de título da APA (etapa 3h-2), a nota do autor fica
+ * no Pé e o resto no Topo, quando o modelo não diz outra coisa.
  */
 export function faixasDaFolha(
   tipo: FolhaComPecas,
@@ -250,13 +288,16 @@ export function faixasDaFolha(
   arrumadas?: FaixasDaFolhaNoDocumento,
 ): Faixa[] {
   const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ tipo: "dado", campo, rotulo, ...valorDaPeca(campo, dados), ...extra });
+  const naPaginaDeTitulo = tipo === "paginaDeTitulo";
+  const escondida = semIdentificacao ? { escondido: true } : {};
   const autoria = () =>
     p("autores", dados.autores.length > 1 ? "Autores" : "Autoria", {
       linhas: true,
-      dica: "Um nome completo por linha, na ordem em que devem sair.",
-      ...(semIdentificacao ? { escondido: true } : {}),
+      dica: naPaginaDeTitulo ? "Um nome completo por linha, na ordem em que devem sair. Na página de título, saem numa linha só." : "Um nome completo por linha, na ordem em que devem sair.",
+      ...escondida,
     });
   const rotuloDoOrientador = () => {
+    if (naPaginaDeTitulo) return "Professor(a)";
     const rotulo = valorEfetivo(modelo, "abertura.folhaDeRosto", dados.tipo === "disciplina" ? "rótulo do professor" : "rótulo do orientador")?.texto ?? "";
     return rotulo.replace(/:\s*$/, "") || "Orientação";
   };
@@ -269,52 +310,51 @@ export function faixasDaFolha(
       case "ano":
         return p("ano", "Ano", { dica: "Com quatro números, como 2026." });
       case "orientador":
-        return p("orientador", rotuloDoOrientador(), semIdentificacao ? { escondido: true } : {});
+        return p("orientador", rotuloDoOrientador(), escondida);
       case "natureza":
         return p("natureza", "Natureza do trabalho", {
           linhas: true,
           montada: !dados.natureza?.trim(),
           dica: "Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua.",
         });
+      case "dataDeEntrega":
+        return p("dataDeEntrega", "Data de entrega", { dica: "Sai por extenso, como 29 de novembro de 2026." });
+      case "afiliacao":
+        return p("afiliacao", "Afiliação", {
+          dica: "O curso (ou departamento) e a instituição saem juntos, numa linha.",
+          partes: PARTES_DA_AFILIACAO.map((x) => ({ ...x, valor: dados[x.chave] ?? "", linhas: false })),
+        });
+      case "notaDoAutor":
+        return p("notaDoAutor", "Nota do autor", {
+          dica: "Quatro partes, todas opcionais, sempre nesta ordem. As vazias não saem.",
+          partes: PARTES_DA_NOTA.map((x) => ({ ...x, valor: dados.notaDoAutor?.[x.chave] ?? "", linhas: true })),
+          ...escondida,
+        });
       default:
         return p(campo, ROTULO_DO_CAMPO[campo]);
     }
   };
 
-  if (tipo === "capa" || tipo === "folhaDeRosto") {
-    // As três faixas sempre aparecem (mesmo vazias), para dar onde soltar e pôr peças.
-    const faixas = faixasDasPecas(modelo, tipo, arrumadas);
-    return FAIXAS.map((f) => ({
-      nome: NOME_DA_FAIXA[f],
-      chave: f,
-      pecas: faixas[f].map((x, indice): Peca => {
-        const lugar = { faixa: f, indice };
-        const excecoes = excecoesDaPeca(x);
-        const extra = { lugar, ...(excecoes.length ? { excecoes } : {}) };
-        if (x.tipo === "logo") return { tipo: "logo", rotulo: "Logo", valor: "", editavel: "", imagem: x.imagem, ...extra };
-        if (x.tipo === "texto")
-          return { tipo: "texto", rotulo: "Texto a mais", valor: x.texto, editavel: x.texto, linhas: true, dica: "Só nesta folha. Em branco, a peça sai.", ...extra };
-        const doDado = doCampo(x.campo);
-        if (x.texto === undefined) return { ...doDado, ...extra };
-        const soAqui: Peca = { ...doDado, valor: x.texto.replace(/\n/g, "; "), editavel: x.texto, linhas: true, soAqui: true, montada: false, ...extra };
-        soAqui.dica = "Escrito só nesta folha: o dado do trabalho não muda. Em branco, volta ao dado.";
-        return soAqui;
-      }),
-    }));
-  }
-  // Página de título (APA): tudo centralizado no alto da página.
-  const profissional = dados.tipo === "artigo" && valorEfetivo(modelo, "abertura.paginaDeTitulo", "modo quando o trabalho é artigo")?.texto === "profissional";
-  const c = camposDoModelo(modelo, "abertura.paginaDeTitulo", profissional ? "campos no modo profissional" : "campos no modo estudante");
-  const quer = (x: string) => c.length === 0 || c.includes(x);
-  const pecas = [
-    ...(quer("título") ? [p("titulo", "Título"), doCampo("subtitulo")] : []),
-    ...(quer("autor") || quer("autores") ? [autoria()] : []),
-    ...(quer("departamento e universidade") || quer("afiliação") ? [p("curso", "Curso"), p("instituicao", "Instituição")] : []),
-    ...(quer("código e nome da disciplina") ? [p("disciplina", "Disciplina")] : []),
-    ...(quer("professor") ? [p("orientador", "Professor(a)", semIdentificacao ? { escondido: true } : {})] : []),
-    ...(quer("data de entrega") ? [p("dataDeEntrega", "Data de entrega")] : []),
-  ];
-  return pecas.length ? [{ nome: "Topo", pecas }] : [];
+  // As três faixas sempre aparecem (mesmo vazias), para dar onde soltar e pôr peças.
+  const faixas = faixasDasPecas(modelo, tipo, arrumadas, dados);
+  return FAIXAS.map((f) => ({
+    nome: NOME_DA_FAIXA[f],
+    chave: f,
+    pecas: faixas[f].map((x, indice): Peca => {
+      const lugar = { faixa: f, indice };
+      const excecoes = excecoesDaPeca(x, tipo);
+      const extra = { lugar, ...(excecoes.length ? { excecoes } : {}) };
+      if (x.tipo === "logo") return { tipo: "logo", rotulo: "Logo", valor: "", editavel: "", imagem: x.imagem, ...extra };
+      if (x.tipo === "texto")
+        return { tipo: "texto", rotulo: "Texto a mais", valor: x.texto, editavel: x.texto, linhas: true, dica: "Só nesta folha. Em branco, a peça sai.", ...extra };
+      const doDado = doCampo(x.campo);
+      if (x.texto === undefined) return { ...doDado, ...extra };
+      const { partes: _partes, ...semPartes } = doDado;
+      const soAqui: Peca = { ...semPartes, valor: x.texto.replace(/\n/g, "; "), editavel: x.texto, linhas: true, soAqui: true, montada: false, ...extra };
+      soAqui.dica = "Escrito só nesta folha: o dado do trabalho não muda. Em branco, volta ao dado.";
+      return soAqui;
+    }),
+  }));
 }
 
 const ROTULO_DO_CAMPO: Record<CampoDaPeca, string> = {
@@ -412,6 +452,155 @@ export function mudarPeca(d: DadosDoTrabalho, campo: CampoDaPeca, escrito: strin
       return { ok: true, dados: novo };
     }
   }
+}
+
+/** O texto de uma parte: as linhas sem espaços a mais nas pontas e sem linhas em branco nas pontas. */
+function limparLinhas(escrito: string | undefined): string {
+  return (escrito ?? "")
+    .split("\n")
+    .map((l) => l.replace(/[ \t]+/g, " ").trim())
+    .join("\n")
+    .replace(/^\n+|\n+$/g, "");
+}
+
+/**
+ * Os dados com as partes de uma peça mudadas (etapa 3h-2): a afiliação muda o
+ * curso e a instituição; a nota do autor, as quatro partes dela. Parte em
+ * branco tira o dado; a nota sem nenhuma parte sai dos dados.
+ */
+export function mudarPartesDaPeca(d: DadosDoTrabalho, campo: CampoDaPeca, valores: Record<string, string>): MudancaDaPeca {
+  const novo = { ...d };
+  if (campo === "afiliacao") {
+    for (const { chave } of PARTES_DA_AFILIACAO) {
+      const v = (valores[chave] ?? "").replace(/\s+/g, " ").trim();
+      if (v) novo[chave] = v;
+      else delete novo[chave];
+    }
+    return { ok: true, dados: novo };
+  }
+  if (campo === "notaDoAutor") {
+    const nota: NotaDoAutor = {};
+    for (const { chave } of PARTES_DA_NOTA) {
+      const v = limparLinhas(valores[chave]);
+      if (v) nota[chave] = v;
+    }
+    if (Object.keys(nota).length) novo.notaDoAutor = nota;
+    else delete novo.notaDoAutor;
+    return { ok: true, dados: novo };
+  }
+  return { ok: false, erro: "Essa peça não tem partes para mudar." };
+}
+
+// ---------------------------------------------------------------------------
+// A linha do cabeçalho na página de título da APA (etapa 3h-2)
+
+export interface LinhaDoCabecalho {
+  /** O modelo diz "título curto: não": a linha fica só como um aviso, com o ⚙ (é por ele que se volta). */
+  desligado: boolean;
+  /** O que a pessoa escreveu no título curto. */
+  escrito: string;
+  /** O que vai sair no cabeçalho: o escrito ou, se ela não escreveu, o título do trabalho (se couber). Vazio: nada sai. */
+  usado: string;
+  /** O que sai veio do título do trabalho. */
+  doTitulo: boolean;
+  /** Quantas letras e espaços tem o que sai. */
+  tamanho: number;
+  limite: number;
+  /** Passou do limite da APA ou falta o título curto: o que dizer (nada impede o PDF). */
+  aviso?: string;
+}
+
+/**
+ * A linha "Cabeçalho: TÍTULO CURTO" do alto da página de título: ela aparece
+ * quando o modelo põe o título curto no cabeçalho deste trabalho (a APA, no
+ * artigo profissional) ou, fininha, quando o modelo diz "não" (para a pessoa
+ * poder voltar). Nulo: a linha não aparece (o artigo de estudante da APA não
+ * leva o título curto).
+ */
+export function linhaDoCabecalho(modelo: ModeloResolvido, d: DadosDoTrabalho): LinhaDoCabecalho | null {
+  // Sem página de título no modelo (a ABNT), não há linha: o título curto é da APA.
+  if (!existeNoModelo(modelo)("paginaDeTitulo")) return null;
+  const desligado = valorEfetivo(modelo, "pagina.cabecalho", "título curto")?.texto === "não";
+  if (!desligado && !cabecalhoComTituloCurto(modelo, d)) return null;
+  const curto = tituloCurtoDoTrabalho(d);
+  const escrito = d.tituloCurto ?? "";
+  // O aviso do título comprido fala das Configurações; aqui a pessoa já está no lugar de escrever.
+  const aviso = curto.aviso && !escrito.trim() ? `O título tem ${d.titulo.trim().replace(/\s+/g, " ").length} letras e espaços, mais que as ${LIMITE_DO_TITULO_CURTO} do cabeçalho: escreva um título curto aqui.` : curto.aviso;
+  return { desligado, escrito, usado: curto.texto, doTitulo: curto.doTitulo, tamanho: curto.texto.length, limite: LIMITE_DO_TITULO_CURTO, ...(aviso ? { aviso } : {}) };
+}
+
+/** Os dados com o título curto escrito (em branco, o dado sai e vale o título do trabalho). */
+export function comTituloCurto(d: DadosDoTrabalho, escrito: string): DadosDoTrabalho {
+  const novo = { ...d };
+  if (escrito.trim()) novo.tituloCurto = escrito;
+  else delete novo.tituloCurto;
+  return novo;
+}
+
+/**
+ * Os dados com uma parte da nota do autor escrita (o campo das Configurações ›
+ * Dados, que muda a cada letra: o texto fica como a pessoa digita). Em branco,
+ * a parte sai; sem nenhuma parte, a nota sai dos dados.
+ */
+export function comParteDaNota(d: DadosDoTrabalho, chave: keyof NotaDoAutor, escrito: string): DadosDoTrabalho {
+  const nota: NotaDoAutor = { ...d.notaDoAutor };
+  if (escrito.trim()) nota[chave] = escrito;
+  else delete nota[chave];
+  const novo = { ...d };
+  if (Object.keys(nota).length) novo.notaDoAutor = nota;
+  else delete novo.notaDoAutor;
+  return novo;
+}
+
+/** O título curto como fica ao sair do campo: sem espaços a mais. */
+export const tituloCurtoLimpo = (escrito: string) => escrito.replace(/\s+/g, " ").trim();
+
+export interface SituacaoDaPaginaDeTitulo {
+  /** O modelo tem página de título (a APA): os campos do título curto e da nota do autor aparecem nas Configurações › Dados. */
+  existe: boolean;
+  /** O título curto sai no cabeçalho deste trabalho agora. */
+  tituloCurtoSai: boolean;
+  /** A nota do autor sai na página de título deste trabalho agora. */
+  notaDoAutorSai: boolean;
+}
+
+/** O que a página de título da APA faz com o título curto e a nota do autor neste trabalho (para as Configurações › Dados dizerem se saem). */
+export function situacaoDaPaginaDeTitulo(modelo: ModeloResolvido, d: DadosDoTrabalho, abertura: Abertura): SituacaoDaPaginaDeTitulo {
+  const existe = !!existeNoModelo(modelo)("paginaDeTitulo");
+  const bloco = abertura.blocos.find((b) => b.tipo === "paginaDeTitulo");
+  const faixas = bloco && "faixas" in bloco && bloco.faixas ? bloco.faixas : faixasDasPecas(modelo, "paginaDeTitulo", undefined, d);
+  return {
+    existe,
+    tituloCurtoSai: existe && cabecalhoComTituloCurto(modelo, d),
+    notaDoAutorSai: existe && !!bloco && FAIXAS.some((f) => faixas[f].some((p) => p.tipo === "dado" && p.campo === "notaDoAutor")),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// A ficha catalográfica (etapa 3h-2)
+
+/** A forma da ficha como o modelo a pede, numa frase curta: "Não entra na contagem das páginas · no pé da página · 12,5 cm de largura". */
+export function formaDaFicha(modelo: ModeloResolvido): string {
+  const el = "abertura.fichaCatalografica";
+  const contada = valorEfetivo(modelo, el, "contada")?.valor;
+  const posicao = valorEfetivo(modelo, el, "posição na página")?.texto;
+  const largura = valorEfetivo(modelo, el, "largura")?.valor;
+  const partes = [
+    contada?.tipo === "simnao" ? (contada.valor ? "Entra na contagem das páginas" : "Não entra na contagem das páginas") : undefined,
+    posicao,
+    largura?.tipo === "medida" ? `${String(largura.numero).replace(".", ",")} cm de largura` : undefined,
+  ];
+  return partes.filter(Boolean).join(" · ");
+}
+
+/** O que dizer da ficha posta: o nome do arquivo e, no PDF, o tamanho da página. */
+export function descricaoDaFicha(imagem: { formato: string; nome?: string; largura?: number; altura?: number } | undefined): string {
+  if (!imagem) return "";
+  const nome = imagem.nome ?? "arquivo guardado no trabalho";
+  if (imagem.formato !== "pdf" || !imagem.largura || !imagem.altura) return nome;
+  // Pontos (1/72 de polegada) para centímetros.
+  const cm = (pt: number) => (Math.round(((pt * 2.54) / 72) * 10) / 10).toString().replace(".", ",");
+  return `${nome} · PDF, página de ${cm(imagem.largura)} × ${cm(imagem.altura)} cm`;
 }
 
 // ---------------------------------------------------------------------------

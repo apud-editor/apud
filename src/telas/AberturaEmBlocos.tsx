@@ -8,6 +8,7 @@ import {
   type Bloco,
   type BlocoDaAbertura,
   type DadosDoTrabalho,
+  type FichaCatalografica,
   type FolhaMontada,
   type NomeDaFaixa,
   type Resumo,
@@ -15,6 +16,7 @@ import {
 } from "../documento/modelo";
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
 import { Icone } from "../editor/icones";
+import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, TIPOS_DA_FICHA } from "../editor/imagens";
 import { nomeDoIdiomaNoModelo } from "../conversor/abertura";
 import { comecaEmPaginaNovaNaAbertura } from "../conversor/abertura";
 import type { ListaDaIlustracao } from "../modelos/ilustracoes";
@@ -23,6 +25,8 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import {
   chaveDoBloco,
   comPaginaNova,
+  descricaoDaFicha,
+  formaDaFicha,
   linhasDaLista,
   linhasDePaginaNova,
   listaSemNada,
@@ -198,13 +202,14 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
                 aoArrumar={(fazer) =>
                   arrumarFolha(i, (folha) => {
                     if (!ehFolhaEmFaixas(folha.tipo)) return folha;
-                    const novas = fazer(copiaDasFaixas(modelo, folha.tipo, folha.faixas));
-                    return novas ? comFaixas(folha, novas, modelo) : folha;
+                    const novas = fazer(copiaDasFaixas(modelo, folha.tipo, folha.faixas, dados));
+                    return novas ? comFaixas(folha, novas, modelo, dados) : folha;
                   })
                 }
                 aoVoltarAoModelo={() => arrumarFolha(i, (folha) => comFaixas(folha, undefined, modelo))}
                 aoMudarTodos={aoMudarTodos}
                 aoAbrirPainel={aoAbrirPainel && ((lugar, modo) => aoAbrirPainel(lugar ? { tipo: "peça", bloco: i, ...lugar } : { tipo: "bloco", bloco: i }, modo))}
+                aoAbrirCabecalho={aoAbrirPainel && (() => aoAbrirPainel({ tipo: "cabeçalho" }, "todos"))}
                 aoDesfazer={desfazer}
                 aoRefazer={refazer}
                 imagens={imagens}
@@ -316,6 +321,7 @@ function MenuDeAdicionar({
             opcoes.map((o) => (
               <button key={`${o.tipo}-${o.idioma ?? ""}`} type="button" role="menuitem" className="ab-opcao" onClick={() => aoEscolher(o.tipo, o.idioma)}>
                 <span>{o.rotulo}</span>
+                {o.dica && <span className="ab-opcao-dica">{o.dica}</span>}
                 {o.guardado && <span className="ab-etiqueta">texto guardado</span>}
                 {o.foraDaNorma && <span className="ab-etiqueta ab-etiqueta-aviso">a {nomeDaNorma} não tem</span>}
               </button>
@@ -348,6 +354,8 @@ interface PropsDoBloco {
   aoMudarTodos?: MudarTodos;
   /** O lugar da peça (faixa e posição), ou nada para o bloco todo. */
   aoAbrirPainel?: (lugar: { faixa: NomeDaFaixa; peca: number } | null, modo: "todos" | "este") => void;
+  /** O ⚙ da linha do cabeçalho (página de título): o painel completo em Página › Cabeçalho. */
+  aoAbrirCabecalho?: () => void;
   aoDesfazer: () => void;
   aoRefazer: () => void;
   imagens: ImagensNoEditor;
@@ -388,6 +396,7 @@ function BlocoNaTela(p: PropsDoBloco) {
           aoArrumar={p.aoArrumar}
           aoMudarTodos={p.aoMudarTodos}
           aoAbrirPainel={p.aoAbrirPainel && ((lugar, modo) => p.aoAbrirPainel!({ faixa: lugar.faixa, peca: lugar.indice }, modo))}
+          aoAbrirCabecalho={p.aoAbrirCabecalho}
           aoDesfazer={p.aoDesfazer}
           aoRefazer={p.aoRefazer}
           imagens={p.imagens}
@@ -396,14 +405,7 @@ function BlocoNaTela(p: PropsDoBloco) {
         />
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
-      {/* Etapa 3h-1: só o aviso; pôr e trocar a ficha da biblioteca vem na 3h-2. */}
-      {b.tipo === "fichaCatalografica" && (
-        <p className="ab-montado">
-          {b.imagem
-            ? `Página reservada, com a ficha da biblioteca${p.imagens.buscar(b.imagem)?.nome ? ` (${p.imagens.buscar(b.imagem)!.nome})` : ""} no pé da página.`
-            : "Página reservada para a ficha da biblioteca, logo depois da folha de rosto. Fica em branco até a ficha ser posta."}
-        </p>
-      )}
+      {b.tipo === "fichaCatalografica" && <FichaNaTela bloco={b} modelo={p.modelo} imagens={p.imagens} aoMudar={p.aoMudar} />}
       {(b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas") && !foraDaNorma && (
         <LinhasDaLista qual={b.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes"} modelo={p.modelo} lerBlocos={p.lerBlocos} mudancas={p.mudancas} />
       )}
@@ -433,6 +435,86 @@ function BlocoNaTela(p: PropsDoBloco) {
       {b.tipo === "resumo" && <ResumoNaTela bloco={b} base={base} dados={p.dados} modelo={p.modelo} aoMudar={p.aoMudar} />}
       {situacao && <p className={`ab-situacao ${foraDaNorma ? "aviso" : ""}`}>{situacao}</p>}
       {p.ajustesAbertos && <AjustesDoBlocoDaAbertura {...p} nome={nome} />}
+    </div>
+  );
+}
+
+/**
+ * A ficha catalográfica (etapa 3h-2): uma página reservada logo depois da
+ * folha de rosto. A ficha é feita pela biblioteca; a pessoa a põe aqui, como
+ * imagem ou PDF, e ela sai no pé da página. O editor mostra a estrutura (a
+ * miniatura, ou o nome do PDF), e não a página; a forma (contada, posição,
+ * largura) fica no ⚙ do bloco, em "Mais opções…".
+ */
+function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalografica; modelo: ModeloResolvido; imagens: ImagensNoEditor; aoMudar: PropsDoBloco["aoMudar"] }) {
+  const [lendo, setLendo] = useState(false);
+  const [problema, setProblema] = useState<string | null>(null);
+  const imagem = bloco.imagem ? imagens.buscar(bloco.imagem) : undefined;
+  const faltaNoArquivo = !!bloco.imagem && !imagem;
+
+  const escolher = async () => {
+    setProblema(null);
+    setLendo(true);
+    try {
+      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFichaDoArquivo);
+      if (!nova) return;
+      imagens.adicionar(nova);
+      aoMudar((x) => ({ ...x, imagem: nova.id }) as BlocoDaAbertura, true);
+    } catch (e) {
+      setProblema(e instanceof ImagemRecusada ? e.message : "Não consegui usar esse arquivo. Tente outro.");
+    } finally {
+      setLendo(false);
+    }
+  };
+  const tirar = () => {
+    setProblema(null);
+    aoMudar((x) => {
+      const { imagem: _imagem, ...resto } = x as FichaCatalografica;
+      return resto;
+    }, true);
+  };
+  const forma = formaDaFicha(modelo);
+
+  return (
+    <div className="ab-ficha">
+      {imagem ? (
+        <div className="ab-ficha-posta">
+          {imagem.formato === "pdf" ? (
+            <span className="ab-ficha-pdf" aria-hidden="true">
+              <Icone nome="arquivo" tamanho={26} />
+              <span>PDF</span>
+            </span>
+          ) : (
+            <img className="ab-ficha-miniatura" src={enderecoDaImagem(imagem)} alt="Miniatura da ficha catalográfica" />
+          )}
+          <div className="ab-ficha-info">
+            <p className="ab-ficha-nome">{descricaoDaFicha(imagem)}</p>
+            <p className="ab-montado">Página reservada, com a ficha da biblioteca no pé da página.</p>
+          </div>
+        </div>
+      ) : (
+        <p className="ab-montado">
+          {faltaNoArquivo
+            ? "A ficha que estava aqui não está no arquivo do trabalho. Ponha a ficha de novo."
+            : "Página reservada para a ficha da biblioteca, logo depois da folha de rosto. Fica em branco até a ficha ser posta."}
+        </p>
+      )}
+      <div className="ab-ficha-botoes">
+        <button type="button" className="btn" disabled={lendo} onClick={escolher} title="Uma imagem (PNG, JPEG, GIF, WebP ou SVG) ou um PDF, como a biblioteca mandou">
+          {lendo ? "Lendo o arquivo…" : imagem ? "Trocar a ficha…" : "Pôr a ficha da biblioteca…"}
+        </button>
+        {(imagem || faltaNoArquivo) && (
+          <button type="button" className="btn" onClick={tirar} title="A página fica reservada, em branco">
+            Tirar a ficha
+          </button>
+        )}
+      </div>
+      {problema && (
+        <p className="erro-campo" role="alert">
+          {problema}
+        </p>
+      )}
+      {forma && <p className="dica ab-ficha-forma">{forma}. Para mudar, use o ⚙ › Mais opções…</p>}
     </div>
   );
 }
