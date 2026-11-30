@@ -22,10 +22,10 @@ const apa = carregarPerfil("apa.txt");
 const abertura = (p: Partial<Abertura> = {}): Abertura => ({ ...aberturaVazia(), ...p });
 const dados = { ...dadosVazios(), titulo: "Meu trabalho", autores: ["Maria Silva"] };
 
-function areaDaAbertura(a: Abertura, norma: "ABNT" | "APA", d = dados, imagens: Imagem[] = []) {
+function areaDaAbertura(a: Abertura, norma: "ABNT" | "APA", d = dados, imagens: Imagem[] = [], abertaDeInicio = true) {
   const noEditor = new ImagensNoEditor(() => imagens, nada);
   return renderToStaticMarkup(
-    createElement(AberturaEmBlocos, { abertura: a, dados: d, nomeDaNorma: norma, modelo: (norma === "ABNT" ? abnt : apa).modelo, aoMudar: nada, aoMudarDados: nada, imagens: noEditor }),
+    createElement(AberturaEmBlocos, { abertura: a, dados: d, nomeDaNorma: norma, modelo: (norma === "ABNT" ? abnt : apa).modelo, aoMudar: nada, aoMudarDados: nada, imagens: noEditor, abertaDeInicio }),
   );
 }
 

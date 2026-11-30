@@ -24,7 +24,8 @@ import { Icone } from "../editor/icones";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS, type ImagensNoEditor } from "../editor/imagens";
 import type { AplicarA, Escrita } from "../editor/janelinha";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { comTituloCurto, faixasDaFolha, linhaDoCabecalho, mudarPartesDaPeca, mudarPeca, tituloCurtoLimpo, type FolhaComPecas, type Peca } from "./abertura";
+import MembrosDaBanca from "./MembrosDaBanca";
+import { comTituloCurto, faixasDaFolha, funcaoPadraoDoOrientador, linhaDoCabecalho, mudarPartesDaPeca, mudarPeca, tituloCurtoLimpo, type FolhaComPecas, type Peca } from "./abertura";
 import {
   alturaDaLinhaNaFolha,
   apagarPeca,
@@ -110,6 +111,7 @@ export default function FolhaEmFaixas(p: Props) {
   const { tipo, bloco, dados, modelo } = p;
   const faixas = faixasDaFolha(tipo, dados, modelo, p.semIdentificacao, bloco.faixas);
   const arrumavel = ehFolhaEmFaixas(tipo);
+  const funcaoDoOrientador = tipo === "folhaDeAprovacao" ? funcaoPadraoDoOrientador(modelo) : "";
   // A linha do cabeçalho só existe na página de título (o título curto é da APA).
   const cabecalho = tipo === "paginaDeTitulo" ? linhaDoCabecalho(modelo, dados) : null;
   const folha = useRef<HTMLDivElement>(null);
@@ -296,7 +298,7 @@ export default function FolhaEmFaixas(p: Props) {
           <div className="ab-pecas">
             {f.pecas.map((peca, i) => {
               const lugar = peca.lugar;
-              if (!lugar || !arrumavel) return <PecaNaTela key={peca.campo ?? i} peca={peca} dados={dados} aoMudarDados={p.aoMudarDados} />;
+              if (!lugar || !arrumavel) return <PecaNaTela key={peca.campo ?? i} peca={peca} dados={dados} aoMudarDados={p.aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} />;
               const original = pecaEm(lugar)!;
               return (
                 <div
@@ -334,6 +336,7 @@ export default function FolhaEmFaixas(p: Props) {
                     peca={peca}
                     dados={dados}
                     aoMudarDados={p.aoMudarDados}
+                    funcaoDoOrientador={funcaoDoOrientador}
                     aoEscrever={(texto) => {
                       const nova = escreverNaPeca(original, texto);
                       arrumar((fx) => (nova ? trocarPeca(fx, lugar, nova) : apagarPeca(fx, lugar)), nova ? { lugar, alvo: "peca" } : undefined);
@@ -545,10 +548,16 @@ interface PropsDaPeca {
   abrirAgora?: boolean;
   /** A imagem da logo (null: não está no arquivo). */
   imagem?: Imagem | null;
+  /** A função que o modelo dá ao orientador na banca (em cinza no campo Função dele). */
+  funcaoDoOrientador?: string;
 }
 
-export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFimDoSoAqui, aoAbrirAjustes, abrirAgora, imagem }: PropsDaPeca) {
-  const [editando, setEditando] = useState<false | "dado" | "peca" | "partes">(abrirAgora ? (peca.partes ? "partes" : peca.tipo === "dado" && !peca.soAqui ? "dado" : "peca") : false);
+export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFimDoSoAqui, aoAbrirAjustes, abrirAgora, imagem, funcaoDoOrientador }: PropsDaPeca) {
+  // A banca (um cartão por membro) edita ao vivo: cada letra já muda os dados, e "Pronto" fecha.
+  const porMembros = !!peca.membros && !peca.soAqui;
+  const [editando, setEditando] = useState<false | "dado" | "peca" | "partes" | "membros">(
+    abrirAgora ? (porMembros ? "membros" : peca.partes ? "partes" : peca.tipo === "dado" && !peca.soAqui ? "dado" : "peca") : false,
+  );
   const [texto, setTexto] = useState(peca.editavel);
   // Uma peça de vários campos (a afiliação, a nota do autor): o texto de cada parte.
   const [partes, setPartes] = useState<Record<string, string>>(() => valoresDasPartes(peca));
@@ -571,6 +580,10 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
   const modo = (): "dado" | "peca" => (peca.tipo === "texto" || peca.soAqui ? "peca" : "dado");
   const abrir = () => {
     if (peca.tipo === "logo") return aoAbrirAjustes?.();
+    if (porMembros) {
+      setErro(null);
+      return setEditando("membros");
+    }
     if (peca.partes) {
       const valores = valoresDasPartes(peca);
       inicialDasPartes.current = JSON.stringify(valores);
@@ -632,6 +645,14 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
             )
           ) : vazio ? (
             "clique para preencher"
+          ) : peca.valorEmLinhas && peca.valorEmLinhas.length > 0 && !peca.soAqui ? (
+            <span className="ab-peca-linhas">
+              {peca.valorEmLinhas.map((l, i) => (
+                <span key={i} className="ab-peca-linha">
+                  {l}
+                </span>
+              ))}
+            </span>
           ) : (
             peca.valor
           )}
@@ -645,6 +666,27 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
           ) : null}
         </span>
       </button>
+    );
+  }
+
+  if (editando === "membros") {
+    return (
+      <div
+        className="ab-peca editando ab-peca-banca"
+        onKeyDown={(ev) => {
+          if (ev.key !== "Escape") return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          fechar();
+        }}
+      >
+        <span className="ab-peca-rotulo">{peca.rotulo}</span>
+        <MembrosDaBanca dados={dados} aoMudar={aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} focarAoAbrir />
+        <span className="dica">Cada letra já vale para o trabalho: são dados do trabalho (também em Configurações › Dados). Em branco, o membro não sai.</span>
+        <button type="button" className="btn ab-banca-pronto" onClick={() => fechar()}>
+          Pronto
+        </button>
+      </div>
     );
   }
 
@@ -700,7 +742,7 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
           placeholder={peca.campo === "natureza" && editando === "dado" ? peca.valor : undefined}
           onChange={(e) => setTexto(e.target.value)}
         />
-      ) : peca.campo === "dataDeEntrega" ? (
+      ) : peca.campo === "dataDeEntrega" || peca.campo === "dataDeAprovacao" ? (
         <input {...comum} type="date" onChange={(e) => setTexto(e.target.value)} />
       ) : (
         <input {...comum} autoComplete="off" inputMode={peca.campo === "ano" ? "numeric" : undefined} onChange={(e) => setTexto(e.target.value)} />

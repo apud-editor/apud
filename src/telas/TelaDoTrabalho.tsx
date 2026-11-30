@@ -41,7 +41,8 @@ import type { PedidoDoPainel } from "../editor/PainelCompleto";
 import { escreverTodos, linhasDaFonte, type Escrita } from "../editor/janelinha";
 import { ajustesComEscolha, escolhasDoAutor, type EscolhaDoAutor } from "../referencias/escolhas";
 import AberturaEmBlocos from "./AberturaEmBlocos";
-import { situacaoDaPaginaDeTitulo } from "./abertura";
+import LinhaDoTituloRepetido from "./LinhaDoTituloRepetido";
+import { funcaoPadraoDoOrientador, situacaoDaPaginaDeTitulo } from "./abertura";
 import TrocaDeNorma from "./TrocaDeNorma";
 import { aplicarTroca, perguntaDaTroca, type PerguntaDaTroca } from "./troca-de-norma";
 import Configuracoes, { type AbaDasConfiguracoes } from "./Configuracoes";
@@ -78,7 +79,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const abertura = useRef<Abertura>(trabalho.documento.abertura);
   const imagens = useRef<Imagem[]>(trabalho.documento.imagens);
   // O "só este" do título repetido no começo do texto (etapa 3j) também fica aqui e volta inteiro ao gravar.
-  // A linha fina que o mostra no editor, e o Delete que o muda, são da 3j-2.
+  // A linha fina que o mostra no alto do texto, e o Delete que o muda, são da 3j-2 (LinhaDoTituloRepetido).
   const tituloRepetido = useRef<Documento["tituloRepetido"]>(trabalho.documento.tituloRepetido);
   // As figuras buscam e guardam as imagens aqui. A imagem de uma figura apagada
   // fica guardada até fechar o trabalho (para o "desfazer" funcionar), mas não vai para o arquivo.
@@ -113,7 +114,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     // Espera as Configurações saírem da tela para o foco não voltar para elas.
     requestAnimationFrame(() => {
       if (onde === "texto") comandos.current?.irParaBloco(bloco);
-      else document.querySelectorAll<HTMLElement>(".ab-lugar")[bloco]?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      else setPedidoDeIr({ bloco, n: Date.now() });
     });
   };
   const avisarTitulos = () => titulos.mudar(lerNorma.current().modelo, dados.current.tipo, modeloAtual.current);
@@ -200,6 +201,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [, setVersaoDaAbertura] = useState(0);
   // O menu Modelo › Adicionar à abertura… abre a lista da Abertura.
   const [pedidoDeAdicionar, setPedidoDeAdicionar] = useState(0);
+  // "Ir ao bloco" da Abertura: ela abre (começa recolhida) e a tela leva ao bloco.
+  const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
   const [configuracoes, setConfiguracoes] = useState<{ aba: AbaDasConfiguracoes } | null>(null);
   const [exportando, setExportando] = useState(false);
   const [exportado, setExportado] = useState<string | null>(null);
@@ -335,6 +338,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const mudarDados = (d: DadosDoTrabalho) => {
     dados.current = d;
     avisarTitulos();
+    depoisDeMudarDadosOuAbertura(true);
+  };
+
+  /** O "só este" do título repetido mudou (a linha fina no alto do texto): vai para o arquivo e para o PDF. */
+  const mudarTituloRepetido = (novo: Documento["tituloRepetido"]) => {
+    tituloRepetido.current = novo;
     depoisDeMudarDadosOuAbertura(true);
   };
 
@@ -554,6 +563,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         lerTexto={lerTexto}
         aoMoverCursor={moverCursor}
         antes={
+          <>
           <AberturaEmBlocos
             abertura={abertura.current}
             dados={dados.current}
@@ -568,7 +578,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             imagens={imagensNoEditor}
             lerBlocos={lerBlocos}
             mudancas={mudancas}
+            pedidoDeIr={pedidoDeIr}
           />
+          <LinhaDoTituloRepetido
+            modelo={lerNorma.current().modelo}
+            dados={dados.current}
+            valor={tituloRepetido.current}
+            aoMudar={mudarTituloRepetido}
+            lerBlocos={lerBlocos}
+            mudancas={mudancas}
+          />
+          </>
         }
         colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} />}
         lateral={
@@ -637,6 +657,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           aoTrocarNorma={trocarNorma}
           aoEscolher={escolher}
           paginaDeTitulo={situacaoDaPaginaDeTitulo(lerNorma.current().modelo, dados.current, abertura.current)}
+          funcaoDoOrientador={funcaoPadraoDoOrientador(lerNorma.current().modelo)}
           lerLinhasDaFonte={() => linhasDaFonte(lerNorma.current().modelo)}
           aoMudarFonte={(escrita) => mudarTodos("texto", escrita)}
           lerForaDaNorma={() => {
