@@ -22,7 +22,8 @@ import {
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
 import { Icone } from "../editor/icones";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, TIPOS_DA_FICHA } from "../editor/imagens";
-import { comecaEmPaginaNovaNaAbertura, nomeDoIdiomaNoModelo, rotulosDoResumo } from "../conversor/abertura";
+import { comecaEmPaginaNovaNaAbertura, nomeDoIdiomaNoModelo, paginaDeTituloPropria, rotulosDoResumo } from "../conversor/abertura";
+import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import type { ListaDaIlustracao } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import {
@@ -604,6 +605,7 @@ function BlocoNaTela(p: PropsDoBloco) {
       )}
       {b.tipo === "resumo" && <ResumoNaTela bloco={b} base={base} dados={p.dados} modelo={p.modelo} aoMudar={p.aoMudar} />}
       {situacao && <p className="ab-situacao">{situacao}</p>}
+      {b.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(p.modelo) && <p className="ab-situacao">Fica no alto da primeira página, sem página própria: o que vem depois começa logo abaixo (muda no ⚙).</p>}
       {nota && <p className="ab-situacao ab-nota-da-norma">{nota}</p>}
       {p.ajustesAbertos && <AjustesDoBlocoDaAbertura {...p} nome={nome} />}
     </div>
@@ -939,6 +941,7 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
           </select>
         </label>
       )}
+      {b.tipo === "paginaDeTitulo" && p.aoMudarTodos && <PaginaPropriaNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
       {temEscolhaDePaginaNova(b) && (
         <PaginaNovaNoAjuste bloco={b} modelo={p.modelo} aoMudar={(quer) => p.aoMudar((x) => comPaginaNova(x, p.modelo, quer), true)} />
       )}
@@ -969,6 +972,39 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
       </div>
       <p className="dica">{guarda ? "O texto fica guardado no trabalho e volta com “Adicionar à abertura”." : "Volta quando quiser, por “Adicionar à abertura”."}</p>
     </div>
+  );
+}
+
+/**
+ * "Ocupa uma página própria" no ⚙ da página de título (etapa 3k-2, MLA): vale
+ * para o trabalho todo (as escolhas do trabalho, como "Todos os iguais"). Com
+ * "não", a identificação vai no alto da primeira página e o texto vem logo abaixo.
+ */
+function PaginaPropriaNoAjuste({ modelo, aoMudarTodos }: { modelo: ModeloResolvido; aoMudarTodos: MudarTodos }) {
+  const ligada = paginaDeTituloPropria(modelo);
+  const [erro, setErro] = useState<string | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        role="switch"
+        className={`janelinha-chave ${ligada ? "on" : ""}`}
+        aria-checked={ligada}
+        onClick={() => {
+          const r = aoMudarTodos("abertura.paginaDeTitulo", [["ocupa uma página própria", ligada ? "não" : "sim"]]);
+          setErro(r.ok ? null : r.erro);
+        }}
+      >
+        <span>Ocupa uma página própria</span>
+        <span className="janelinha-tg" aria-hidden="true" />
+      </button>
+      <p className="dica">{explicacaoDaLinha(modelo, "abertura.paginaDeTitulo", "ocupa uma página própria", ligada ? "sim" : "não")} Vale para o trabalho todo.</p>
+      {erro && (
+        <p className="janelinha-erro" role="alert">
+          {erro}
+        </p>
+      )}
+    </>
   );
 }
 

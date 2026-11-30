@@ -433,7 +433,11 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const comNumeroNoCabecalho = cabecalho ? `{ ${soONumero}; ${cabecalho} }` : soONumero;
   // A capa que não conta (ABNT) não leva número, mesmo quando o número aparece desde a primeira página contada.
   const capaSemNumero = !esconderAteOTexto && !numeracao.contarACapa && elementos.some((el) => el.tipo === "capa");
-  const numeroDaPagina = capaSemNumero ? `{ if here().page() > 1 { ${comNumeroNoCabecalho} } }` : comNumeroNoCabecalho;
+  const comACapa = capaSemNumero ? `{ if here().page() > 1 { ${comNumeroNoCabecalho} } }` : comNumeroNoCabecalho;
+  // Etapa 3k-2: a ficha catalográfica que não conta também não leva número (antes, repetia o da página de antes),
+  // quando o número aparece desde a primeira página contada. Na ABNT padrão o número só aparece no texto, e nada muda.
+  const fichaSemNumero = !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && !r.sim("abertura.fichaCatalografica", "contada");
+  const numeroDaPagina = fichaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
   if (esconderAteOTexto) {
     l(`  foreground: context { let i = query(<apud-texto>); if ${noTexto} { ${numeroDaPagina} } },`);
   } else if (duasPartes) {
@@ -526,7 +530,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     },
   };
   if (elementos.length) {
-    for (const parte of aberturaParaTypst(doc, elementos, r, medidas, escrita)) l(parte);
+    for (const parte of aberturaParaTypst(doc, elementos, r, medidas, escrita, fichaSemNumero)) l(parte);
     // A marca do começo do texto: daqui em diante o número da página aparece (ABNT).
     l(`#metadata("texto") <apud-texto>`);
     // Etapa 3k-1a: o texto pode recomeçar a contagem em 1 (as páginas de antes, em romanos, por exemplo).
@@ -1140,7 +1144,7 @@ const ALINHAMENTO_DA_PECA: Record<string, string> = { "à esquerda": "left", cen
  * Sem o arquivo, a página fica em branco. Com "contada: não", a página não
  * entra na contagem (como a capa).
  */
-function fichaParaTypst(ficha: FichaCatalografica, r: Leitor, m: Medidas, e: Escrita): string {
+function fichaParaTypst(ficha: FichaCatalografica, r: Leitor, m: Medidas, e: Escrita, semNumero = false): string {
   const el = "abertura.fichaCatalografica";
   const naoConta = !r.sim(el, "contada") ? "\n#counter(page).update(n => n - 1)" : "";
   const achada = ficha.imagem ? e.imagem(ficha.imagem) : undefined;
@@ -1154,7 +1158,9 @@ function fichaParaTypst(ficha: FichaCatalografica, r: Leitor, m: Medidas, e: Esc
   } else if (ficha.imagem) {
     corpo = `align(bottom + center, rect(width: ${r.medida(el, "largura")}, height: 7.5cm, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Ficha não encontrada no arquivo])))`;
   }
-  return `#block(width: 100%, height: 100%, {\n  ${corpo || "[]"}\n})${naoConta}\n#pagebreak()\n`;
+  // A marca da página sem número (etapa 3k-2), dentro da folha, para cair na mesma página.
+  const marca = semNumero ? `[#metadata(none)<${ETIQUETA_SEM_NUMERO}>]\n  ` : "";
+  return `#block(width: 100%, height: 100%, {\n  ${marca}${corpo || "[]"}\n})${naoConta}\n#pagebreak()\n`;
 }
 
 /**
@@ -1173,12 +1179,15 @@ function paginaNaLista(modelo: ModeloResolvido): string {
 }
 
 /** Uma imagem com a proporção de uma página A4 em pé (a ficha que a biblioteca manda já montada na página). */
+/** A etiqueta da página que não conta e não leva número (a ficha catalográfica, etapa 3k-2). */
+const ETIQUETA_SEM_NUMERO = "apud-sem-numero";
+
 function ehPaginaInteira(i: Imagem): boolean {
   if (!i.largura || !i.altura) return false;
   return Math.abs(i.altura / i.largura - 29.7 / 21) < 0.02;
 }
 
-function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: Leitor, m: Medidas, e: Escrita): string[] {
+function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: Leitor, m: Medidas, e: Escrita, fichaSemNumero = false): string[] {
   const justificado = r.texto("texto", "alinhamento") === "justificado";
   const partes: string[] = [];
   const contarACapa = r.texto("pagina.numero", "contar desde") === "capa";
@@ -1221,7 +1230,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         partes.push(errataParaTypst(el.bloco, r, m));
         break;
       case "fichaCatalografica":
-        partes.push(fichaParaTypst(el.bloco, r, m, e));
+        partes.push(fichaParaTypst(el.bloco, r, m, e, fichaSemNumero));
         break;
       case "dedicatoria":
       case "epigrafe": {

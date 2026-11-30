@@ -203,7 +203,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "pagina.numero.texto": ["algarismos", "contagem"],
   // Etapa 3h: o título curto no cabeçalho (APA profissional).
   "pagina.cabecalho": ["título curto", "posição", "destaque", "tamanho", "sobrenome do autor"],
-  paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }],
+  // Etapa 3k-2: a hifenização é do documento inteiro, como a fonte e o tamanho (o parágrafo mostra as três).
+  paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }, { p: "hifenização", em: "texto", doTrabalho: true }],
   titulos: DOS_TITULOS,
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
   citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "espaço antes", "espaço depois", "alinhamento", "ponto final"],
@@ -271,6 +272,8 @@ const PARTES: Record<string, readonly string[]> = {
   "ilustracoes.figura": ["ilustracoes.identificacao", "ilustracoes.fonte"],
   "ilustracoes.tabela": ["ilustracoes.identificacao", "ilustracoes.fonte"],
   "abertura.resumo": ["abertura.resumo.palavrasChave"],
+  // Etapa 3k-2: Modelo › Página e numeração… abre a página com o número, as duas partes da numeração e o cabeçalho.
+  pagina: ["pagina.numero", "pagina.numero.antesDoTexto", "pagina.numero.texto", "pagina.cabecalho"],
 };
 
 /** A lista de linhas de um elemento: a dele, ou a do grupo (os níveis dos títulos, as peças). */

@@ -1,0 +1,68 @@
+// As frases de exemplo do painel (etapa 3k-2): embaixo de algumas linhas, uma
+// frase curta diz o que a opção faz, com o valor de agora ("i, ii, iii… e
+// depois 1, 2, 3"; "Ex.: I. Introdução"). Funções puras: leem o modelo do
+// trabalho (com as escolhas) pelas mesmas contas do PDF.
+
+import { numeracaoDasPaginas, emFrenteEVerso, type FormatoDoNumero } from "../conversor/numeracao";
+import { numeroNaForma, numeroRomano } from "../modelos/algarismos";
+import { formaDoNumeroDosTitulos } from "../modelos/titulos";
+import type { ModeloResolvido } from "../modelos/tipos";
+
+const escrito = (n: number, formato: FormatoDoNumero) => (formato === "1" ? String(n) : formato === "i" ? numeroRomano(n).toLocaleLowerCase("pt-BR") : numeroRomano(n));
+const tres = (de: number, formato: FormatoDoNumero) => `${[de, de + 1, de + 2].map((n) => escrito(n, formato)).join(", ")}…`;
+
+/** O exemplo da numeração em partes: "i, ii, iii… e depois 1, 2, 3…". */
+export function exemploDaNumeracao(modelo: ModeloResolvido): string {
+  const { antesDoTexto: antes, texto } = numeracaoDasPaginas(modelo);
+  // Com três páginas antes do texto, no exemplo.
+  const doTexto = tres(texto.contagem === "recomeça em 1" ? 1 : 4, texto.formato);
+  if (!antes.aparece) return `Exemplo, com três páginas antes do texto: elas contam, mas o número não aparece; o texto segue ${doTexto}`;
+  return `Exemplo, com três páginas antes do texto: ${tres(1, antes.formato)} e depois ${doTexto}`;
+}
+
+const SO_EM_FRENTE_E_VERSO = "Só vale quando a impressão é frente e verso.";
+
+/** A frase de uma seção do painel (o elemento inteiro), ou undefined. */
+export function explicacaoDaSecao(modelo: ModeloResolvido, elemento: string): string | undefined {
+  if (elemento === "pagina.numero.texto") return exemploDaNumeracao(modelo);
+  return undefined;
+}
+
+/** A frase embaixo de uma linha do painel, com o valor de agora, ou undefined. */
+export function explicacaoDaLinha(modelo: ModeloResolvido, elemento: string, propriedade: string, valor: string): string | undefined {
+  const v = valor.trim().toLocaleLowerCase("pt-BR");
+  switch (propriedade) {
+    case "impressão":
+      return "Em frente e verso, as margens esquerda e direita viram interna e externa, o número do verso vai para o outro lado e cada seção primária começa numa página ímpar.";
+    case "margens, inverter no verso":
+    case "página no verso, posição do número":
+    case "seção primária, em frente e verso":
+      return emFrenteEVerso(modelo) ? undefined : SO_EM_FRENTE_E_VERSO;
+    case "hifenização":
+      return v === "sim" ? "As palavras se dividem com hífen no fim da linha, no trabalho todo." : "Nenhuma palavra se divide no fim da linha.";
+    case "forma do número": {
+      if (!elemento.startsWith("titulos")) return undefined;
+      const { forma, pontoDepois } = formaDoNumeroDosTitulos(modelo);
+      const um = numeroNaForma(1, forma);
+      const p = pontoDepois ? "." : "";
+      return `Ex.: ${um}${p} Introdução e ${um}.1${p} Objetivos. Só o nível 1 muda de forma; os de baixo seguem em arábicos.`;
+    }
+    case "níveis": {
+      if (elemento !== "abertura.sumario") return undefined;
+      const n = Math.min(5, Math.max(1, Number.parseInt(v, 10) || 5));
+      const ultimo = Array.from({ length: n }, () => "1").join(".");
+      return n === 1 ? "Entram no sumário só os títulos de nível 1." : `Entram no sumário os títulos até o nível ${n} (até ${ultimo}).`;
+    }
+    case "formato da data":
+      return v === "numérico" ? "Ex.: 30/11/2026." : "Ex.: 30 de novembro de 2026.";
+    case "numeração":
+      if (!elemento.startsWith("ilustracoes")) return undefined;
+      return v === "por capítulo" ? "Ex.: a Figura 2.1 é a primeira figura do capítulo 2; a contagem recomeça em cada capítulo." : "Ex.: Figura 1, Figura 2, Figura 3, no trabalho todo.";
+    case "ocupa uma página própria":
+      return v === "não" ? "A identificação vai no alto da primeira página, e o texto começa logo abaixo (como no MLA)." : "A identificação ocupa a página toda, e o texto começa na página seguinte.";
+    case "sobrenome do autor":
+      return v === "antes do número" ? `O sobrenome do primeiro autor sai junto do número (“Souza 3”), como no MLA.` : undefined;
+    default:
+      return undefined;
+  }
+}

@@ -6,6 +6,7 @@ import type { EscolhaDoAutor } from "../referencias/escolhas";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { SituacaoDaPaginaDeTitulo } from "./abertura";
 import CamposDosDados from "./CamposDosDados";
+import type { FormaNaTela } from "./ListaDeAfiliacoes";
 import EscolhasDoAutor from "./EscolhasDoAutor";
 import ForaDaNormaDoTrabalho from "./ForaDaNormaDoTrabalho";
 import type { Documento } from "../documento/modelo";
@@ -41,6 +42,8 @@ interface Props {
   paginaDeTitulo?: SituacaoDaPaginaDeTitulo;
   /** A função que o modelo dá ao orientador na banca (em cinza no campo Função dele). */
   funcaoDoOrientador?: string;
+  /** A forma das afiliações no modelo, para a prévia em Dados (etapa 3k-2). */
+  formaDasAfiliacoes?: FormaNaTela;
   /** O que o trabalho tem fora da norma, lido na hora de abrir a aba (e o documento, para dar nome aos blocos). */
   lerForaDaNorma?: () => { fora: ForaDaNormaNoTrabalho; documento: Documento };
   /** Fecha as Configurações e leva ao bloco. */
@@ -151,14 +154,14 @@ export default function Configuracoes(p: Props) {
                   />
                   <span>Versão sem identificação</span>
                 </label>
-                <p className="dica-form">Os nomes dos autores e do orientador ficam guardados, mas não saem no PDF.</p>
+                <p className="dica-form">Os nomes dos autores e do orientador e as afiliações ficam guardados, mas não saem no PDF.</p>
               </fieldset>
               {p.lerForaDaNorma && p.aoIrAoBloco && <ForaDaNormaNaAba ler={p.lerForaDaNorma} nomeDaNorma={p.nomeDaNorma} aoIrAoBloco={p.aoIrAoBloco} />}
               <p className="dica-form">Idioma do trabalho: português do Brasil.</p>
             </>
           )}
 
-          {p.aba === "dados" && <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} />}
+          {p.aba === "dados" && <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} formaDasAfiliacoes={p.formaDasAfiliacoes} />}
 
           {p.aba === "escolhas" && <EscolhasDoAutor escolhas={p.escolhas} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} />}
         </div>

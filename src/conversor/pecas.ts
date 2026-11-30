@@ -273,8 +273,13 @@ export function textoDaPeca(
   return { linhas: linhasDoDado(p.campo, dados, modelo, folha), escondida: false, soAqui: false };
 }
 
-/** As peças que identificam quem escreveu: não saem na versão sem identificação (a banca tem o orientador). */
-const QUEM_ESCREVEU: ReadonlySet<CampoDaPeca> = new Set(["autores", "orientador", "notaDoAutor", "banca"]);
+/**
+ * As peças que identificam quem escreveu: não saem na versão sem
+ * identificação (a banca tem o orientador). A afiliação também: numa avaliação
+ * cega, a instituição de cada autor identifica (escolha do Francisco na 3k-2,
+ * 30/11/2026).
+ */
+const QUEM_ESCREVEU: ReadonlySet<CampoDaPeca> = new Set(["autores", "orientador", "notaDoAutor", "banca", "afiliacao"]);
 
 /**
  * O dado do trabalho como sai na folha. Na página de título da APA, os

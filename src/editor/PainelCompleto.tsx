@@ -14,6 +14,7 @@ import type { Excecoes } from "../documento/modelo";
 import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
+import { explicacaoDaLinha, explicacaoDaSecao } from "./exemplos-do-painel";
 import { Icone } from "./icones";
 import type { Escrita } from "./janelinha";
 import {
@@ -99,6 +100,14 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       return null;
     }
   }, [base, modelo, alvo?.elemento, alvo?.excecoes, modo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Outro alvo: se o elemento não tem nada na aba escolhida, o painel vai para a primeira em que ele tem (a Página só tem Opções).
+  useEffect(() => {
+    const proprio = painel?.secoes[0];
+    if (!proprio || proprio.abas[aba].length > 0) return;
+    const comLinhas = ABAS.find((a) => proprio.abas[a].length > 0);
+    if (comLinhas) setAba(comLinhas);
+  }, [chave, painel !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const escrever = (l: LinhaDoPainel, escrita: Escrita) => {
     if (!alvo) return;
@@ -204,6 +213,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
         {secoes.map(({ secao, linhas }, i) => (
           <section key={secao.elemento} className="pc-secao" aria-label={secao.nome}>
             {(painel.secoes.length > 1 || i > 0) && <h3 className="pc-secao-nome">{secao.nome}</h3>}
+            {explicacaoDaSecao(modelo, secao.elemento) && <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, secao.elemento)}</p>}
             {linhasNaTela(linhas).map((t) => (
               <Linha
                 key={`${secao.elemento}/${t.linha.propriedade}`}
@@ -211,6 +221,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
                 rotulo={t.rotulo}
                 controle={t.controle}
                 valor={valorNaTela(linhas, t.linha)}
+                exemplo={explicacaoDaLinha(modelo, secao.elemento, t.linha.propriedade, valorNaTela(linhas, t.linha))}
                 modo={modo}
                 frase={alvo.frase}
                 aoEscrever={(texto) => escrever(t.linha, escritaDaLinha(t.linha, completarValor(t.linha, texto)))}
@@ -248,6 +259,7 @@ function Linha({
   rotulo,
   controle,
   valor,
+  exemplo,
   modo,
   frase,
   aoEscrever,
@@ -257,6 +269,8 @@ function Linha({
   rotulo: string;
   controle: ReturnType<typeof linhasNaTela>[number]["controle"];
   valor: string;
+  /** A frase de exemplo da linha (etapa 3k-2), com o valor de agora. */
+  exemplo?: string;
   modo: ModoDoPainel;
   frase: string;
   aoEscrever: (texto: string) => void;
@@ -287,6 +301,7 @@ function Linha({
       </div>
       <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} aoEscrever={aoEscrever} />
       {soLer && <p className="pc-nota">Esta opção só muda para todos os iguais.</p>}
+      {exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
       {l.foraDaNorma && !soLer && (
         <p className="pc-fora" role="note">
           {l.foraDaNorma.aviso}

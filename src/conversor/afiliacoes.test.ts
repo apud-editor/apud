@@ -145,11 +145,12 @@ describe("as peças da folha", () => {
     expect(afiliacoesDaFolha(apa.modelo, "paginaDeTitulo", semAfiliacao, d, false)).toBeUndefined();
     const soAqui: FaixasDaFolha = { topo: [{ tipo: "dado", campo: "autores" }, { tipo: "dado", campo: "afiliacao", texto: "Duas universidades" }], meio: [], pe: [] };
     expect(afiliacoesDaFolha(apa.modelo, "paginaDeTitulo", soAqui, d, false)).toBeUndefined();
-    // Versão sem identificação: as afiliações saem, uma por linha, sem números (não há a quem ligar).
+    // Versão sem identificação: sem marcas (não há a quem ligar), e a afiliação some junto com os autores
+    // (escolha do Francisco na 3k-2: numa avaliação cega, a instituição também identifica).
     const todas: FaixasDaFolha = { topo: [{ tipo: "dado", campo: "autores" }, { tipo: "dado", campo: "afiliacao" }], meio: [], pe: [] };
     const cega = afiliacoesDaFolha(abnt.modelo, "paginaDeTitulo", todas, d, true)!;
     expect(cega.comMarcas).toBe(false);
-    expect(textoDaPeca({ tipo: "dado", campo: "afiliacao" }, d, abnt.modelo, true, "paginaDeTitulo", cega)).toMatchObject({ linhas: ["Universidade A", "Universidade B"] });
+    expect(textoDaPeca({ tipo: "dado", campo: "afiliacao" }, d, abnt.modelo, true, "paginaDeTitulo", cega)).toMatchObject({ linhas: [], escondida: true });
     expect(textoDaPeca({ tipo: "dado", campo: "afiliacao" }, d, abnt.modelo, true, "paginaDeTitulo", cega).emNota).toBeUndefined();
   });
 

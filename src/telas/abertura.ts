@@ -339,6 +339,8 @@ export interface Peca {
   lugar?: LugarDaPeca;
   /** A peça é a lista de membros da banca: ao editar, abre um cartão por membro (etapa 3j-2). */
   membros?: boolean;
+  /** A peça é a lista de afiliações dos dados: ao editar, abre a lista, com a ligação de cada autor (etapa 3k-2). */
+  afiliacoes?: boolean;
   /**
    * Uma peça de vários campos (etapa 3h-2): a afiliação (curso e instituição)
    * e a nota do autor (as quatro partes). Ao editar, a peça abre um campo para
@@ -447,15 +449,19 @@ export function faixasDaFolha(
         // Etapa 3k-1b: com a lista de afiliações nos dados, a peça mostra as afiliações, uma por linha (a tela delas é da 3k-2).
         if (dados.afiliacoes?.length) {
           const linhas = linhasDoDado("afiliacao", dados, modelo, tipo);
+          // Etapa 3k-2: ao editar, a peça abre a mesma lista de Configurações › Dados (o mesmo dado).
           return p("afiliacao", dados.afiliacoes.length > 1 ? "Afiliações" : "Afiliação", {
             valor: linhas.join("; "),
             valorEmLinhas: linhas,
+            afiliacoes: true,
             dica: "As afiliações dos autores, uma por linha. Os números (ou os asteriscos) que ligam cada autor às suas são do Apud.",
+            ...escondida,
           });
         }
         return p("afiliacao", "Afiliação", {
           dica: "O curso (ou departamento) e a instituição saem juntos, numa linha.",
           partes: PARTES_DA_AFILIACAO.map((x) => ({ ...x, valor: dados[x.chave] ?? "", linhas: false })),
+          ...escondida,
         });
       case "notaDoAutor":
         return p("notaDoAutor", "Nota do autor", {

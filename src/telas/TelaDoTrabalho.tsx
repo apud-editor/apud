@@ -25,6 +25,7 @@ import { normaDoTrabalho, nomeDoModelo } from "../modelos/norma";
 import { foraDaNormaNoTrabalho, type LugarDoBloco } from "../modelos/fora-da-norma";
 import { paraOndeIr } from "./fora-da-norma-lista";
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
+import { formaDasAfiliacoes } from "./afiliacoes";
 import { alvoNaAbertura, aberturaComExcecoes, type LugarNaAbertura } from "./alvo-da-abertura";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { AparenciaDaNorma } from "../editor/extensoes";
@@ -360,7 +361,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     if (!alvo) return null;
     const l = lugarNaAbertura;
     return {
-      chave: l.tipo === "cabeçalho" ? `abertura:cabeçalho:${alvo.elemento}` : `abertura:${l.tipo}:${l.bloco}:${l.tipo === "peça" ? `${l.faixa}:${l.peca}` : ""}:${alvo.elemento}`,
+      chave: l.tipo === "cabeçalho" || l.tipo === "página" ? `abertura:${l.tipo}:${alvo.elemento}` : `abertura:${l.tipo}:${l.bloco}:${l.tipo === "peça" ? `${l.faixa}:${l.peca}` : ""}:${alvo.elemento}`,
       ...alvo,
       escreverExcecoes: (ex) => mudarAbertura((a) => aberturaComExcecoes(a, lerNorma.current().modelo, l, ex, dados.current), true),
     };
@@ -496,6 +497,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               aoExportar: exportar,
               aoAbrirConfiguracoes: (aba) => setConfiguracoes({ aba }),
               aoAdicionarAAbertura: () => setPedidoDeAdicionar((n) => n + 1),
+              aoAbrirPagina: () => abrirPainelDaAbertura({ tipo: "página" }, "todos"),
               aoEscolherTema,
               aoTrocarNorma: trocarNorma,
               aoAlternarPainel: alternarPainel,
@@ -659,6 +661,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           aoEscolher={escolher}
           paginaDeTitulo={situacaoDaPaginaDeTitulo(lerNorma.current().modelo, dados.current, abertura.current)}
           funcaoDoOrientador={funcaoPadraoDoOrientador(lerNorma.current().modelo)}
+          formaDasAfiliacoes={formaDasAfiliacoes(lerNorma.current().modelo, abertura.current)}
           lerLinhasDaFonte={() => linhasDaFonte(lerNorma.current().modelo)}
           aoMudarFonte={(escrita) => mudarTodos("texto", escrita)}
           lerForaDaNorma={() => {
