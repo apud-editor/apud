@@ -8,20 +8,22 @@ import {
   type Bloco,
   type BlocoDaAbertura,
   type DadosDoTrabalho,
+  type Errata,
   type FichaCatalografica,
   type FolhaMontada,
+  type ListaDeSiglas,
   type NomeDaFaixa,
   type Resumo,
   type RotulosDoResumo,
   type TipoDaAbertura,
+  type TrechoDeTexto,
+  IDIOMA_OUTRO,
 } from "../documento/modelo";
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
 import { Icone } from "../editor/icones";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, TIPOS_DA_FICHA } from "../editor/imagens";
-import { nomeDoIdiomaNoModelo } from "../conversor/abertura";
-import { comecaEmPaginaNovaNaAbertura } from "../conversor/abertura";
+import { comecaEmPaginaNovaNaAbertura, nomeDoIdiomaNoModelo, rotulosDoResumo } from "../conversor/abertura";
 import type { ListaDaIlustracao } from "../modelos/ilustracoes";
-import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import {
   chaveDoBloco,
@@ -32,9 +34,11 @@ import {
   linhasDePaginaNova,
   listaSemNada,
   nomeDoBlocoDaAbertura,
+  comIdiomaDoResumo,
   opcoesDeAdicionar,
+  problemaDoOutroIdioma,
+  resumoDaAbertura,
   situacaoDoBloco,
-  resumoDoBlocoNovo,
   notaDaNorma,
   quemPede,
   temEscolhaDePaginaNova,
@@ -46,6 +50,21 @@ import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
 import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, folhasComLogo, HistoricoDaArrumacao, logoDoTrabalho, trocarImagemDaLogo } from "./pecas";
 import type { ImagensNoEditor } from "../editor/imagens";
 import { IDIOMAS_DO_RESUMO, palavrasChaveDoTexto, palavrasChaveParaTexto } from "./trabalho";
+import TabelaDaAbertura from "./TabelaDaAbertura";
+import {
+  CELULAS_DA_ERRATA,
+  comCelulaDaErrata,
+  comCelulaDoPar,
+  comLinhaNaErrata,
+  comParNaLista,
+  comReferenciaDaErrata,
+  dicaDaOrdemDaLista,
+  semLinhaNaErrata,
+  semParNaLista,
+  TEXTOS_DA_LISTA,
+  type CelulaDaErrata,
+  type CelulaDoPar,
+} from "./tabelas-da-abertura";
 
 interface Props {
   abertura: Abertura;
@@ -72,6 +91,14 @@ interface Props {
   lerBlocos?: () => Bloco[];
   /** Avisa quando o texto muda (as listas se refazem depois de uma pausa). */
   mudancas?: EventTarget;
+  /**
+   * A Abertura começa aberta? Falso (o comum): ela fica numa linha só, "Abertura:
+   * capa, folha de rosto… · Editar", e abre com um clique (decisão 32). Só vale
+   * ao abrir o trabalho: o que a pessoa faz depois não fica gravado no arquivo.
+   */
+  abertaDeInicio?: boolean;
+  /** "Ir ao bloco" (a lista de fora da norma, a Estrutura): abre a Abertura e leva ao bloco `bloco`. `n` muda a cada pedido. */
+  pedidoDeIr?: { bloco: number; n: number } | null;
 }
 
 /**
@@ -81,10 +108,10 @@ interface Props {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas }: Props) {
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, pedidoDeIr }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
-  const [aberta, setAberta] = useState(true);
+  const [aberta, setAberta] = useState(abertaDeInicio);
   const [ajustes, setAjustes] = useState<string | null>(null);
   const secao = useRef<HTMLElement>(null);
   const opcoes = opcoesDeAdicionar(abertura, modelo);
@@ -98,6 +125,14 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     setMenuAberto(true);
     secao.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
   }, [pedidoDeAdicionar]);
+
+  // "Ir ao bloco": abre a Abertura (se estava numa linha só) e leva até o bloco.
+  useEffect(() => {
+    if (!pedidoDeIr) return;
+    setAberta(true);
+    const frame = requestAnimationFrame(() => secao.current?.querySelectorAll<HTMLElement>(".ab-lugar")[pedidoDeIr.bloco]?.scrollIntoView?.({ behavior: "smooth", block: "center" }));
+    return () => cancelAnimationFrame(frame);
+  }, [pedidoDeIr]);
 
   useLayoutEffect(() => {
     const chave = focarDepois.current;
@@ -123,9 +158,18 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     setMenuAberto(false);
     if (nova) {
       const n = nova as Abertura;
-      const i = n.blocos.findIndex((b) => b.tipo === tipo && (tipo !== "resumo" || (b as Resumo).idioma === idioma));
+      const igual = (a?: string) => (a ?? "").trim().toLocaleLowerCase("pt-BR");
+      const i = n.blocos.findIndex(
+        (b) => b.tipo === tipo && (tipo !== "resumo" || ((b as Resumo).idioma === idioma && (idioma !== IDIOMA_OUTRO || igual((b as Resumo).rotulo) === igual(rotulos?.rotulo)))),
+      );
       if (i >= 0) focarDepois.current = chaveDoBloco(n.blocos, i);
     }
+  };
+
+  /** O bloco que já está na abertura (um resumo marcado no menu): o cursor vai para ele. */
+  const irA = (indice: number) => {
+    setMenuAberto(false);
+    focarDepois.current = chaveDoBloco(blocos, indice);
   };
 
   const tirar = (indice: number) => {
@@ -161,27 +205,40 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     aoMudar((a) => ({ ...a, blocos: a.blocos.map((b, i) => (i === indice ? fazer(b) : b)) }), redesenhar);
 
   const linhas = linhasDePaginaNova(blocos, modelo);
-  const quantos = blocos.length === 1 ? "1 elemento" : `${blocos.length} elementos`;
-
+  
   return (
     <section ref={secao} className={`ab ${aberta ? "" : "recolhida"}`} aria-label="Abertura do trabalho">
-      <div className="ab-divisor">
-        <button
-          type="button"
-          className="ab-recolher"
-          aria-expanded={aberta}
-          title={aberta ? "Recolher a abertura" : "Mostrar a abertura"}
-          onClick={() => setAberta(!aberta)}
-        >
-          <span className={`ab-seta ${aberta ? "" : "fechada"}`} aria-hidden="true">
-            <Icone nome="baixo" tamanho={14} />
-          </span>
-          <span className="ab-divisor-nome">Abertura</span>
-          {!aberta && blocos.length > 0 && <span className="ab-quantos">{quantos}</span>}
-        </button>
-        <span className="ab-divisor-linha" aria-hidden="true" />
-        <MenuDeAdicionar aberto={menuAberto} aoAlternar={setMenuAberto} opcoes={opcoes} nomeDaNorma={nomeDaNorma} aoEscolher={adicionar} />
-      </div>
+      {aberta ? (
+        <div className="ab-divisor">
+          <button type="button" className="ab-recolher" aria-expanded={true} title="Recolher a abertura numa linha só" onClick={() => setAberta(false)}>
+            <span className="ab-seta" aria-hidden="true">
+              <Icone nome="baixo" tamanho={14} />
+            </span>
+            <span className="ab-divisor-nome">Abertura</span>
+          </button>
+          <span className="ab-divisor-linha" aria-hidden="true" />
+          <MenuDeAdicionar
+            aberto={menuAberto}
+            aoAlternar={setMenuAberto}
+            opcoes={opcoes}
+            nomeDaNorma={nomeDaNorma}
+            aoEscolher={adicionar}
+            aoIrA={irA}
+            problemaDoOutro={(r) => problemaDoOutroIdioma(abertura, r)}
+          />
+        </div>
+      ) : (
+        <div className="ab-divisor ab-divisor-recolhido">
+          <button type="button" className="ab-recolher ab-recolhida" aria-expanded={false} title="Mostrar a abertura" onClick={() => setAberta(true)}>
+            <span className="ab-seta fechada" aria-hidden="true">
+              <Icone nome="baixo" tamanho={14} />
+            </span>
+            <span className="ab-divisor-nome">Abertura:</span>
+            <span className="ab-recolhida-nomes">{resumoDaAbertura(blocos)}</span>
+            <span className="ab-recolhida-editar">· Editar</span>
+          </button>
+        </div>
+      )}
       {aberta && blocos.length === 0 && <p className="ab-vazia">Nada antes do texto. A capa, os resumos e o resto entram por “Adicionar à abertura”.</p>}
       {aberta &&
         blocos.map((b, i) => {
@@ -272,15 +329,33 @@ function MenuDeAdicionar({
   opcoes,
   nomeDaNorma,
   aoEscolher,
+  aoIrA,
+  problemaDoOutro,
 }: {
   aberto: boolean;
   aoAlternar: (aberto: boolean) => void;
   opcoes: ReturnType<typeof opcoesDeAdicionar>;
   nomeDaNorma: string;
   aoEscolher: (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo) => void;
+  /** Um resumo que já está na abertura foi escolhido: o cursor vai até ele. */
+  aoIrA: (indice: number) => void;
+  /** O que falta para pôr um resumo em "Outro idioma…" (null: pode). */
+  problemaDoOutro: (rotulos: RotulosDoResumo) => string | null;
 }) {
   const id = useId();
   const caixa = useRef<HTMLDivElement>(null);
+  // O Resumo abre a escolha do idioma, e "Outro idioma…" abre o pedido do título e das palavras-chave.
+  const [idiomasAbertos, setIdiomasAbertos] = useState(false);
+  const [outroAberto, setOutroAberto] = useState(false);
+  const [tituloDoOutro, setTituloDoOutro] = useState("");
+  const [palavrasDoOutro, setPalavrasDoOutro] = useState("");
+  const [erroDoOutro, setErroDoOutro] = useState<string | null>(null);
+  useEffect(() => {
+    if (aberto) return;
+    setIdiomasAbertos(false);
+    setOutroAberto(false);
+    setErroDoOutro(null);
+  }, [aberto]);
   useEffect(() => {
     if (!aberto) return;
     const fora = (ev: MouseEvent) => {
@@ -305,11 +380,21 @@ function MenuDeAdicionar({
 
   const andar = (ev: React.KeyboardEvent) => {
     if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+    if ((ev.target as HTMLElement).tagName === "INPUT") return;
     ev.preventDefault();
     const itens = Array.from(caixa.current?.querySelectorAll<HTMLElement>(".ab-opcao") ?? []);
     const atual = itens.indexOf(document.activeElement as HTMLElement);
     const proximo = (atual + (ev.key === "ArrowDown" ? 1 : -1) + itens.length) % itens.length;
     itens[proximo]?.focus();
+  };
+
+  const pôrOutro = () => {
+    const rotulos: RotulosDoResumo = { rotulo: tituloDoOutro.trim(), ...(palavrasDoOutro.trim() ? { rotuloDasPalavrasChave: palavrasDoOutro.trim() } : {}) };
+    const problema = problemaDoOutro(rotulos);
+    if (problema) return setErroDoOutro(problema);
+    setTituloDoOutro("");
+    setPalavrasDoOutro("");
+    aoEscolher("resumo", IDIOMA_OUTRO, rotulos);
   };
 
   return (
@@ -323,12 +408,91 @@ function MenuDeAdicionar({
             <p className="dica ab-opcoes-vazio">Tudo o que o modelo {nomeDaNorma} tem já está na abertura.</p>
           ) : (
             opcoes.map((o) => (
-              <button key={`${o.tipo}-${o.idioma ?? ""}-${o.rotulos?.rotulo ?? ""}`} type="button" role="menuitem" className="ab-opcao" onClick={() => aoEscolher(o.tipo, o.idioma, o.rotulos)}>
-                <span>{o.rotulo}</span>
-                {o.dica && <span className="ab-opcao-dica">{o.dica}</span>}
-                {o.guardado && <span className="ab-etiqueta">texto guardado</span>}
-                {o.naoPedido && <span className="ab-etiqueta ab-etiqueta-nota">{quemPede(nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede</span>}
-              </button>
+              <div key={o.tipo} className="ab-opcao-grupo">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="ab-opcao"
+                  aria-haspopup={o.idiomas ? "menu" : undefined}
+                  aria-expanded={o.idiomas ? idiomasAbertos : undefined}
+                  onClick={() => (o.idiomas ? setIdiomasAbertos((x) => !x) : aoEscolher(o.tipo))}
+                >
+                  <span>{o.rotulo}</span>
+                  {o.idiomas && (
+                    <span className="ab-opcao-seta" aria-hidden="true">
+                      {idiomasAbertos ? "▾" : "▸"}
+                    </span>
+                  )}
+                  {o.dica && <span className="ab-opcao-dica">{o.dica}</span>}
+                  {o.guardado && <span className="ab-etiqueta">texto guardado</span>}
+                  {o.naoPedido && <span className="ab-etiqueta ab-etiqueta-nota">{quemPede(nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede</span>}
+                </button>
+                {o.idiomas && idiomasAbertos && (
+                  <div className="ab-subopcoes" role="group" aria-label="Idioma do resumo">
+                    {o.idiomas.map((i) =>
+                      i.pedeRotulos ? (
+                        <div key={i.idioma} className="ab-opcao-grupo">
+                          <button type="button" role="menuitem" className="ab-opcao ab-subopcao" aria-expanded={outroAberto} onClick={() => setOutroAberto((x) => !x)}>
+                            <span>{i.rotulo}</span>
+                          </button>
+                          {outroAberto && (
+                            <form
+                              className="ab-outro-idioma"
+                              onSubmit={(ev) => {
+                                ev.preventDefault();
+                                pôrOutro();
+                              }}
+                            >
+                              <label>
+                                <span className="ab-linha-rotulo">Título do resumo</span>
+                                <input
+                                  autoFocus
+                                  autoComplete="off"
+                                  value={tituloDoOutro}
+                                  placeholder="Por exemplo, Резюме"
+                                  onChange={(e) => {
+                                    setTituloDoOutro(e.target.value);
+                                    setErroDoOutro(null);
+                                  }}
+                                />
+                              </label>
+                              <label>
+                                <span className="ab-linha-rotulo">Rótulo das palavras-chave</span>
+                                <input
+                                  autoComplete="off"
+                                  value={palavrasDoOutro}
+                                  placeholder="Por exemplo, Ключевые слова:"
+                                  onChange={(e) => setPalavrasDoOutro(e.target.value)}
+                                />
+                              </label>
+                              {erroDoOutro && (
+                                <span className="erro-campo" role="alert">
+                                  {erroDoOutro}
+                                </span>
+                              )}
+                              <button type="submit" className="btn">
+                                Pôr na abertura
+                              </button>
+                            </form>
+                          )}
+                        </div>
+                      ) : (
+                        <button
+                          key={`${i.idioma}-${i.rotulo}`}
+                          type="button"
+                          role="menuitem"
+                          className="ab-opcao ab-subopcao"
+                          onClick={() => (i.naAbertura && i.indice !== undefined ? aoIrA(i.indice) : aoEscolher("resumo", i.idioma, i.rotulos))}
+                        >
+                          <span>{i.rotulo}</span>
+                          {i.naAbertura && <span className="ab-etiqueta">já na abertura</span>}
+                          {!i.naAbertura && i.guardado && <span className="ab-etiqueta">texto guardado</span>}
+                        </button>
+                      ),
+                    )}
+                  </div>
+                )}
+              </div>
             ))
           )}
         </div>
@@ -388,7 +552,7 @@ function BlocoNaTela(p: PropsDoBloco) {
       >
         <Icone nome="engrenagem" tamanho={16} />
       </button>
-      {(b.tipo === "capa" || b.tipo === "folhaDeRosto" || b.tipo === "paginaDeTitulo") && (
+      {(b.tipo === "capa" || b.tipo === "folhaDeRosto" || b.tipo === "paginaDeTitulo" || b.tipo === "folhaDeAprovacao") && (
         <FolhaEmFaixas
           tipo={b.tipo as FolhaComPecas}
           bloco={b}
@@ -409,7 +573,8 @@ function BlocoNaTela(p: PropsDoBloco) {
         />
       )}
       {b.tipo === "sumario" && <p className="ab-montado">Montado pelo Apud com os títulos do texto e os números das páginas.</p>}
-      {resumoDoBlocoNovo(b, p.dados) && <p className="ab-montado">{resumoDoBlocoNovo(b, p.dados)}</p>}
+      {b.tipo === "errata" && <ErrataNaTela bloco={b} base={base} aoMudar={p.aoMudar} />}
+      {(b.tipo === "listaDeSiglas" || b.tipo === "listaDeSimbolos") && <ListaDeParesNaTela bloco={b} modelo={p.modelo} aoMudar={p.aoMudar} />}
       {b.tipo === "fichaCatalografica" && <FichaNaTela bloco={b} modelo={p.modelo} imagens={p.imagens} aoMudar={p.aoMudar} />}
       {(b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas") && (
         <LinhasDaLista qual={b.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes"} modelo={p.modelo} lerBlocos={p.lerBlocos} mudancas={p.mudancas} />
@@ -442,6 +607,66 @@ function BlocoNaTela(p: PropsDoBloco) {
       {nota && <p className="ab-situacao ab-nota-da-norma">{nota}</p>}
       {p.ajustesAbertos && <AjustesDoBlocoDaAbertura {...p} nome={nome} />}
     </div>
+  );
+}
+
+/**
+ * A errata (etapa 3j-2): a referência do próprio trabalho (texto com negrito e
+ * itálico) e a tabelinha das correções, uma linha para cada: folha, linha, onde
+ * se lê, leia-se. Linha em branco não sai no PDF.
+ */
+function ErrataNaTela({ bloco, base, aoMudar }: { bloco: Errata; base: string; aoMudar: PropsDoBloco["aoMudar"] }) {
+  return (
+    <>
+      <div className="ab-linha ab-referencia">
+        <label className="ab-linha-rotulo" htmlFor={`${base}-referencia`}>
+          Referência do trabalho
+        </label>
+        <CampoDeParagrafos
+          id={`${base}-referencia`}
+          rotulo="Referência do trabalho, no alto da errata"
+          inicial={[bloco.referencia]}
+          unico
+          convite="SOBRENOME, Nome. Título: subtítulo. Cidade: Instituição, ano."
+          aoMudar={(ps) => aoMudar((x) => comReferenciaDaErrata(x as Errata, ps[0] ?? []))}
+        />
+      </div>
+      <TabelaDaAbertura
+        rotulo="Correções da errata"
+        nomeDoItem="Correção"
+        vazia="Nenhuma correção ainda. “+ Correção” põe a primeira."
+        colunas={CELULAS_DA_ERRATA.map((c) => ({ ...c, estreita: c.chave === "folha" || c.chave === "linha" }))}
+        linhas={bloco.linhas.map((l) => ({ ...l }))}
+        aoEscrever={(i, coluna, valor) => aoMudar((x) => comCelulaDaErrata(x as Errata, i, coluna as CelulaDaErrata, valor))}
+        aoAcrescentar={() => aoMudar((x) => comLinhaNaErrata(x as Errata), true)}
+        aoTirar={(i) => aoMudar((x) => semLinhaNaErrata(x as Errata, i), true)}
+      />
+      <p className="dica">Linha em branco não sai no PDF. Sem referência, sai só a tabela. Enter passa para a célula seguinte; na última, abre uma linha nova.</p>
+    </>
+  );
+}
+
+/** As listas de siglas e de símbolos (etapa 3j-2): pares de termo e significado, como o glossário do texto. */
+function ListaDeParesNaTela({ bloco, modelo, aoMudar }: { bloco: ListaDeSiglas; modelo: ModeloResolvido; aoMudar: PropsDoBloco["aoMudar"] }) {
+  const t = TEXTOS_DA_LISTA[bloco.tipo];
+  const siglas = bloco.tipo === "listaDeSiglas";
+  return (
+    <>
+      <TabelaDaAbertura
+        rotulo={siglas ? "Siglas e abreviaturas" : "Símbolos"}
+        nomeDoItem={t.mais}
+        vazia={t.convite}
+        colunas={[
+          { chave: "termo", rotulo: t.termo, simples: false, dica: siglas ? "ABNT" : "ω", estreita: true },
+          { chave: "significado", rotulo: t.significado, simples: false, dica: siglas ? "Associação Brasileira de Normas Técnicas" : "Frequência angular" },
+        ]}
+        linhas={bloco.itens.map((x) => ({ ...x }))}
+        aoEscrever={(i, coluna, valor) => aoMudar((x) => comCelulaDoPar(x as ListaDeSiglas, i, coluna as CelulaDoPar, valor as TrechoDeTexto[]))}
+        aoAcrescentar={() => aoMudar((x) => comParNaLista(x as ListaDeSiglas), true)}
+        aoTirar={(i) => aoMudar((x) => semParNaLista(x as ListaDeSiglas, i), true)}
+      />
+      <p className="dica">{dicaDaOrdemDaLista(modelo, bloco.tipo)}</p>
+    </>
   );
 }
 
@@ -574,12 +799,27 @@ function ResumoNaTela({
   modelo: ModeloResolvido;
   aoMudar: PropsDoBloco["aoMudar"];
 }) {
-  const idioma = nomeDoIdiomaNoModelo(b.idioma);
-  const rotuloDasPalavras = valorEfetivo(modelo, "abertura.resumo.palavrasChave", `rótulo em ${idioma}`)?.texto ?? "Palavras-chave:";
+  const idioma = b.idioma === IDIOMA_OUTRO ? b.rotulo?.trim() || "outro idioma" : nomeDoIdiomaNoModelo(b.idioma);
+  const outro = b.idioma === IDIOMA_OUTRO;
+  const rotuloDasPalavras = rotulosDoResumo(modelo, b).rotuloDasPalavrasChave || "Palavras-chave:";
+  /** Escreve um dos dois rótulos do resumo em "outro idioma" (em branco: sai do bloco). */
+  const escreverRotulo = (campo: "rotulo" | "rotuloDasPalavrasChave", texto: string) =>
+    aoMudar((x) => {
+      const r = { ...(x as Resumo) };
+      if (texto.trim()) r[campo] = texto;
+      else delete r[campo];
+      return r;
+    });
   // O título noutro idioma é para os resumos estrangeiros (revistas pedem); no idioma do trabalho, só se já tiver.
   const comTitulo = b.idioma !== dados.idioma || !!b.titulo?.trim();
   return (
     <>
+      {outro && (
+        <label className="ab-linha">
+          <span className="ab-linha-rotulo">Título do resumo</span>
+          <input defaultValue={b.rotulo ?? ""} autoComplete="off" placeholder="Por exemplo, Резюме" onChange={(ev) => escreverRotulo("rotulo", ev.target.value)} />
+        </label>
+      )}
       {comTitulo && (
         <label className="ab-linha">
           <span className="ab-linha-rotulo">Título neste idioma</span>
@@ -607,8 +847,19 @@ function ResumoNaTela({
         convite="Escreva o resumo, num parágrafo só…"
         aoMudar={(ps) => aoMudar((x) => ({ ...x, trechos: ps[0] ?? [] }) as BlocoDaAbertura)}
       />
+      {outro && (
+        <label className="ab-linha">
+          <span className="ab-linha-rotulo">Rótulo das palavras-chave</span>
+          <input
+            defaultValue={b.rotuloDasPalavrasChave ?? ""}
+            autoComplete="off"
+            placeholder="Por exemplo, Ключевые слова:"
+            onChange={(ev) => escreverRotulo("rotuloDasPalavrasChave", ev.target.value)}
+          />
+        </label>
+      )}
       <label className="ab-linha">
-        <span className="ab-linha-rotulo">{rotuloDasPalavras.replace(/:\s*$/, "")}</span>
+        <span className="ab-linha-rotulo">{outro ? "Palavras-chave" : rotuloDasPalavras.replace(/:\s*$/, "")}</span>
         <input
           defaultValue={palavrasChaveParaTexto(b.palavrasChave)}
           autoComplete="off"
@@ -675,11 +926,12 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
             value={b.idioma}
             onChange={(ev) => {
               const idioma = ev.target.value;
-              p.aoMudar((x) => ({ ...x, idioma }) as BlocoDaAbertura, true);
+              if (idioma === b.idioma) return;
+              p.aoMudar((x) => comIdiomaDoResumo(x as Resumo, idioma), true);
               aoFecharAjustes();
             }}
           >
-            {(IDIOMAS_DO_RESUMO.some((i) => i.codigo === b.idioma) ? IDIOMAS_DO_RESUMO : [{ codigo: b.idioma, nome: b.idioma }, ...IDIOMAS_DO_RESUMO]).map((i) => (
+            {(IDIOMAS_DO_RESUMO.some((i) => i.codigo === b.idioma) ? IDIOMAS_DO_RESUMO : [{ codigo: b.idioma, nome: b.idioma === IDIOMA_OUTRO ? `Outro idioma (${b.rotulo?.trim() || "sem título"})` : b.idioma }, ...IDIOMAS_DO_RESUMO]).map((i) => (
               <option key={i.codigo} value={i.codigo}>
                 {i.nome}
               </option>

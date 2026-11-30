@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Superscript from "@tiptap/extension-superscript";
@@ -16,6 +17,13 @@ interface Props {
   unico?: boolean;
   /** O texto cinza do campo vazio. */
   convite?: string;
+  /** O cursor entra no campo assim que ele aparece (uma célula nova, ou a que a pessoa acabou de tocar). */
+  autoFocar?: boolean;
+  /**
+   * Enter num campo de parágrafo único (`unico`): em vez de nada, avisa quem
+   * chamou (a tabela da errata passa para a célula de baixo). Shift+Enter não chama.
+   */
+  aoEnter?: () => void;
 }
 
 /** Só texto com negrito, itálico e sobrescrito: nada de títulos, listas ou citações. */
@@ -44,16 +52,21 @@ const extensoes = (convite: string) => [
  * no fluxo do texto, sem moldura de formulário (etapa 3, parte 3a). Negrito,
  * itálico e sobrescrito pelos atalhos (Ctrl+B, Ctrl+I, Ctrl+.).
  */
-export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico, convite = "" }: Props) {
+export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico, convite = "", autoFocar, aoEnter }: Props) {
+  // O Enter chama sempre a função mais nova (a tabela muda de linha quando alguém é tirado).
+  const enter = useRef(aoEnter);
+  enter.current = aoEnter;
   const campo = useEditor({
     extensions: extensoes(convite),
     immediatelyRender: false,
     content: paragrafosParaCampo(inicial),
+    autofocus: autoFocar ? "end" : false,
     editorProps: {
       attributes: { id, class: "campo-da-abertura", "aria-label": rotulo, spellcheck: "true", lang: "pt-BR" },
       handleKeyDown: (_v, ev) => {
         if (unico && ev.key === "Enter") {
           ev.preventDefault();
+          if (!ev.shiftKey) enter.current?.();
           return true;
         }
         return false;

@@ -3,15 +3,27 @@
 
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
-import { aberturaVazia, dadosVazios, tirarDaAbertura, type Abertura, type DadosDoTrabalho } from "../documento/modelo";
+import {
+  aberturaVazia,
+  adicionarAAbertura,
+  dadosVazios,
+  IDIOMA_OUTRO,
+  tirarDaAbertura,
+  type Abertura,
+  type DadosDoTrabalho,
+  type Resumo,
+  type RotulosDoResumo,
+} from "../documento/modelo";
 import {
   chaveDoBloco,
+  comIdiomaDoResumo,
   comPaginaNova,
   faixasDaFolha,
   linhasDePaginaNova,
   mudarPeca,
   nomeDoBlocoDaAbertura,
   opcoesDeAdicionar,
+  problemaDoOutroIdioma,
   situacaoDoBloco,
   notaDaNorma,
   temEscolhaDePaginaNova,
@@ -54,7 +66,7 @@ describe("nome, chave e situação dos blocos", () => {
 });
 
 describe("Adicionar à abertura", () => {
-  it("ABNT: oferece tudo o que falta, na ordem da norma, um resumo por idioma que falta; a página de título vem marcada", () => {
+  it("ABNT: oferece tudo o que falta, na ordem da norma, com o Resumo como um item só; a página de título vem marcada", () => {
     const a = abertura({ blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] });
     const o = opcoesDeAdicionar(a, abnt);
     expect(o.map((x) => x.rotulo)).toEqual([
@@ -66,11 +78,7 @@ describe("Adicionar à abertura", () => {
       "Dedicatória",
       "Agradecimentos",
       "Epígrafe",
-      "Resumo (Inglês)",
-      "Resumo (Espanhol)",
-      "Resumo (Francês)",
-      "Resumo (Italiano)",
-      "Resumo (Alemão)",
+      "Resumo",
       "Lista de ilustrações",
       "Lista de tabelas",
       "Lista de abreviaturas e siglas",
@@ -92,17 +100,50 @@ describe("Adicionar à abertura", () => {
     expect(o.some((x) => x.tipo === "sumario")).toBe(true);
   });
 
-  it("um resumo guardado volta marcado, e um idioma que a lista não conhece também aparece", () => {
+  it("o Resumo é um item só, que abre a escolha do idioma: os seis conhecidos, o que já está na abertura marcado, e “Outro idioma…” no fim", () => {
+    const a = abertura({ blocos: [{ tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] });
+    const resumos = opcoesDeAdicionar(a, abnt).filter((x) => x.tipo === "resumo");
+    expect(resumos).toHaveLength(1);
+    const idiomas = resumos[0].idiomas!;
+    expect(idiomas.map((i) => i.rotulo)).toEqual(["Resumo (Português)", "Resumo (Inglês)", "Resumo (Espanhol)", "Resumo (Francês)", "Resumo (Italiano)", "Resumo (Alemão)", "Outro idioma…"]);
+    expect(idiomas[0]).toMatchObject({ idioma: "pt-BR", naAbertura: true, indice: 0 });
+    expect(idiomas.slice(1, 6).every((i) => !i.naAbertura && !i.guardado)).toBe(true);
+    expect(idiomas.at(-1)).toMatchObject({ idioma: IDIOMA_OUTRO, pedeRotulos: true, naAbertura: false });
+  });
+
+  it("um resumo guardado volta com o texto, e um idioma que a lista não conhece também aparece", () => {
     const a = abertura({
       guardados: [
         { tipo: "resumo", idioma: "en", trechos: [{ texto: "A." }], palavrasChave: [] },
         { tipo: "resumo", idioma: "ca", trechos: [{ texto: "B." }], palavrasChave: [] },
       ],
     });
-    const resumos = opcoesDeAdicionar(a, abnt).filter((x) => x.tipo === "resumo");
-    expect(resumos.find((x) => x.idioma === "en")?.guardado).toBe(true);
-    expect(resumos.find((x) => x.idioma === "es")?.guardado).toBe(false);
-    expect(resumos.find((x) => x.idioma === "ca")).toMatchObject({ guardado: true, rotulo: "Resumo (ca)" });
+    const idiomas = opcoesDeAdicionar(a, abnt).find((x) => x.tipo === "resumo")!.idiomas!;
+    expect(idiomas.find((x) => x.idioma === "en")?.guardado).toBe(true);
+    expect(idiomas.find((x) => x.idioma === "es")?.guardado).toBe(false);
+    expect(idiomas.find((x) => x.idioma === "ca")).toMatchObject({ guardado: true, rotulo: "Resumo (ca)" });
+  });
+
+  it("“Outro idioma…”: o resumo guardado volta com os rótulos da pessoa, e o que já está na abertura aparece marcado", () => {
+    const russo: RotulosDoResumo = { rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:" };
+    let a = adicionarAAbertura(abertura(), "resumo", IDIOMA_OUTRO, russo);
+    expect(opcoesDeAdicionar(a, abnt).find((x) => x.tipo === "resumo")!.idiomas!.find((x) => x.rotulo === "Resumo (Резюме)")).toMatchObject({ idioma: IDIOMA_OUTRO, naAbertura: true, indice: 0 });
+    a = tirarDaAbertura({ ...a, blocos: [{ ...(a.blocos[0] as Resumo), trechos: [{ texto: "Текст." }] }] }, 0);
+    const guardado = opcoesDeAdicionar(a, abnt).find((x) => x.tipo === "resumo")!.idiomas!.find((x) => x.rotulo === "Resumo (Резюме)");
+    expect(guardado).toMatchObject({ idioma: IDIOMA_OUTRO, naAbertura: false, guardado: true, rotulos: russo });
+  });
+
+  it("problemaDoOutroIdioma: o título é obrigatório e não repete um que já está na abertura", () => {
+    const a = adicionarAAbertura(abertura(), "resumo", IDIOMA_OUTRO, { rotulo: "Резюме" });
+    expect(problemaDoOutroIdioma(a, { rotulo: "  " })).toMatch(/Escreva o título do resumo/);
+    expect(problemaDoOutroIdioma(a, { rotulo: " резюме " })).toBe("Já há um resumo com esse título na abertura.");
+    expect(problemaDoOutroIdioma(a, { rotulo: "摘要" })).toBeNull();
+  });
+
+  it("trocar o idioma de “Outro idioma…” para um que o Apud conhece tira os rótulos da pessoa; o texto fica", () => {
+    const r: Resumo = { tipo: "resumo", idioma: IDIOMA_OUTRO, rotulo: "Резюме", rotuloDasPalavrasChave: "Ключевые слова:", trechos: [{ texto: "Texto." }], palavrasChave: ["a"] };
+    expect(comIdiomaDoResumo(r, "en")).toEqual({ tipo: "resumo", idioma: "en", trechos: [{ texto: "Texto." }], palavrasChave: ["a"] });
+    expect(comIdiomaDoResumo({ ...r, idioma: "en", rotulo: undefined }, IDIOMA_OUTRO).idioma).toBe(IDIOMA_OUTRO);
   });
 });
 

@@ -2,6 +2,7 @@ import { useId, useState } from "react";
 import type { DadosDoTrabalho } from "../documento/modelo";
 import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../conversor/abertura";
 import { comParteDaNota, comTituloCurto, PARTES_DA_NOTA, type SituacaoDaPaginaDeTitulo } from "./abertura";
+import MembrosDaBanca from "./MembrosDaBanca";
 import { dataDoCampo, dataParaCampo, lerAno } from "./trabalho";
 
 interface Props {
@@ -18,10 +19,12 @@ interface Props {
    * não no assistente) e dizem se saem.
    */
   paginaDeTitulo?: SituacaoDaPaginaDeTitulo;
+  /** A função que o modelo dá ao orientador na banca (em cinza no campo Função dele). */
+  funcaoDoOrientador?: string;
 }
 
 /** Os campos dos dados do trabalho: o assistente (passo 2) e as Configurações usam os mesmos. */
-export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo = true, erros = {}, paginaDeTitulo }: Props) {
+export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo = true, erros = {}, paginaDeTitulo, funcaoDoOrientador }: Props) {
   const base = useId();
   const id = (n: string) => `${base}-${n}`;
   const [textoDoAno, setTextoDoAno] = useState(dados.ano?.toString() ?? "");
@@ -178,6 +181,8 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
       )}
 
       {completo && paginaDeTitulo && <DadosDaPaginaDeTitulo dados={dados} aoMudar={aoMudar} situacao={paginaDeTitulo} id={id} />}
+
+      {completo && <DadosDaFolhaDeAprovacao dados={dados} aoMudar={aoMudar} id={id} funcaoDoOrientador={funcaoDoOrientador} />}
     </div>
   );
 }
@@ -248,5 +253,46 @@ function DadosDaPaginaDeTitulo({
         </p>
       </fieldset>
     </>
+  );
+}
+
+/**
+ * A data da aprovação e a banca examinadora (etapa 3j-2): os dados da folha de
+ * aprovação, em qualquer norma (paridade). São os mesmos da peça "Data de
+ * aprovação" e da peça "Banca" na Abertura: mudar aqui muda lá. A data e as
+ * assinaturas vêm depois da defesa; sem data, a folha deixa o espaço para
+ * preencher à mão.
+ */
+function DadosDaFolhaDeAprovacao({
+  dados,
+  aoMudar,
+  id,
+  funcaoDoOrientador,
+}: {
+  dados: DadosDoTrabalho;
+  aoMudar: (d: DadosDoTrabalho) => void;
+  id: (n: string) => string;
+  funcaoDoOrientador?: string;
+}) {
+  return (
+    <fieldset className="grupo-form">
+      <legend>Folha de aprovação</legend>
+      <label className="campo-form" htmlFor={id("aprovacao")}>
+        Data da aprovação
+        <input
+          id={id("aprovacao")}
+          type="date"
+          value={dataParaCampo(dados.dataDeAprovacao)}
+          onChange={(e) => aoMudar({ ...dados, dataDeAprovacao: dataDoCampo(e.target.value) })}
+        />
+      </label>
+      <div className="campo-form inteiro">
+        <span id={id("banca")}>Banca examinadora</span>
+        <MembrosDaBanca dados={dados} aoMudar={aoMudar} funcaoDoOrientador={funcaoDoOrientador} />
+      </div>
+      <p className="dica-form">
+        A data e as assinaturas vêm depois da aprovação: sem data, a folha sai com o espaço para preencher à mão. O orientador é o do campo “Orientador”: o nome é um só nos dois lugares. A folha só sai se estiver na abertura (Modelo › Adicionar à abertura).
+      </p>
+    </fieldset>
   );
 }

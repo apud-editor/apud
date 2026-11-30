@@ -1,0 +1,237 @@
+import { Fragment, useEffect, useId, useRef, useState } from "react";
+import type { TrechoDeTexto } from "../documento/modelo";
+import CampoDeParagrafos from "../editor/CampoDeParagrafos";
+
+/**
+ * Uma tabelinha da Abertura (etapa 3j-2): a errata (folha, linha, onde se lê,
+ * leia-se) e os pares das listas de siglas e de símbolos. É a mesma tela das
+ * duas, como o glossário do texto é a mesma para qualquer termo: uma linha por
+ * item, "+" no fim para pôr mais, "Tirar" para apagar a linha.
+ *
+ * Cada célula é um campo de uma linha só. As que aceitam negrito, itálico e
+ * sobrescrito (Ctrl+B, Ctrl+I, Ctrl+.) só viram campo de verdade quando a
+ * pessoa chega nelas: antes disso são o texto, parado, para uma lista de
+ * cinquenta siglas não abrir cem campos de uma vez.
+ *
+ * Teclado: Tab anda de célula em célula; Enter também, e no fim da última
+ * linha cria a linha seguinte (se a última já tem algo escrito).
+ */
+
+export interface Coluna {
+  chave: string;
+  rotulo: string;
+  /** Texto simples (o número da folha, da linha); falso: texto com negrito, itálico e sobrescrito. */
+  simples: boolean;
+  /** Um exemplo, escrito em cinza no campo vazio. */
+  dica?: string;
+  /** Uma coluna estreita (folha e linha). */
+  estreita?: boolean;
+}
+
+export type ValorDaCelula = string | TrechoDeTexto[];
+
+interface Props {
+  /** O nome da tabela, para quem usa leitor de tela ("Correções da errata"). */
+  rotulo: string;
+  colunas: Coluna[];
+  /** As linhas como estão agora (a tela só as lê ao abrir e quando uma linha entra ou sai). */
+  linhas: Array<Record<string, ValorDaCelula>>;
+  /** Escreve uma célula (a tela não se desenha de novo). */
+  aoEscrever: (indice: number, coluna: string, valor: ValorDaCelula) => void;
+  /** Põe uma linha em branco no fim (a tela se desenha de novo). */
+  aoAcrescentar: () => void;
+  /** Tira a linha (a tela se desenha de novo). */
+  aoTirar: (indice: number) => void;
+  /** "Correção", "Sigla", "Símbolo": o botão diz "+ Correção". */
+  nomeDoItem: string;
+  /** O que dizer quando não há nenhuma linha. */
+  vazia: string;
+}
+
+let proximaChave = 1;
+
+const celulaVazia = (v: ValorDaCelula | undefined) => (typeof v === "string" ? !v.trim() : !(v ?? []).some((t) => t.texto.trim()));
+const linhaVazia = (l: Record<string, ValorDaCelula>) => Object.values(l).every(celulaVazia);
+
+export default function TabelaDaAbertura(p: Props) {
+  const base = useId();
+  const tabela = useRef<HTMLTableElement>(null);
+  // O que está escrito agora, célula por célula: a tela de cima não se desenha de novo a cada letra, então a tabela guarda o que sabe.
+  const atuais = useRef<Array<Record<string, ValorDaCelula>>>([]);
+  // Uma chave para cada linha, que acompanha a linha quando outra sai: o campo de cada célula é da pessoa depois de aberto.
+  const chaves = useRef<number[]>([]);
+  if (chaves.current.length !== p.linhas.length || atuais.current.length !== p.linhas.length) {
+    chaves.current = p.linhas.map(() => proximaChave++);
+    atuais.current = p.linhas.map((l) => ({ ...l }));
+  }
+  const emBranco = (): Record<string, ValorDaCelula> => Object.fromEntries(p.colunas.map((c) => [c.chave, c.simples ? "" : []]));
+  // A linha que acabou de entrar: o cursor vai para a primeira célula dela.
+  const [nova, setNova] = useState<number | null>(null);
+  useEffect(() => {
+    if (nova !== null) setNova(null);
+  }, [nova]);
+
+  const acrescentar = () => {
+    const chave = proximaChave++;
+    chaves.current = [...chaves.current, chave];
+    atuais.current = [...atuais.current, emBranco()];
+    setNova(chave);
+    p.aoAcrescentar();
+  };
+  const tirar = (indice: number) => {
+    chaves.current = chaves.current.filter((_, i) => i !== indice);
+    atuais.current = atuais.current.filter((_, i) => i !== indice);
+    p.aoTirar(indice);
+  };
+  const escrever = (chave: number, coluna: string, valor: ValorDaCelula) => {
+    const k = chaves.current.indexOf(chave);
+    if (k < 0) return;
+    atuais.current[k] = { ...atuais.current[k], [coluna]: valor };
+    p.aoEscrever(k, coluna, valor);
+  };
+  /** Enter: o cursor vai para a próxima célula; depois da última, nasce a linha seguinte. */
+  const proxima = (de: HTMLElement | null) => {
+    const celulas = Array.from(tabela.current?.querySelectorAll<HTMLElement>("td.ab-celula") ?? []);
+    const i = de ? celulas.findIndex((c) => c.contains(de)) : -1;
+    if (i >= 0 && i < celulas.length - 1) return celulas[i + 1].querySelector<HTMLElement>("input, .campo-da-abertura, .ab-celula-estatica")?.focus();
+    const ultima = atuais.current[atuais.current.length - 1];
+    if (!ultima || !linhaVazia(ultima)) acrescentar();
+  };
+
+  return (
+    <div className="ab-tabela-caixa">
+      {p.linhas.length === 0 ? (
+        <p className="ab-montado">{p.vazia}</p>
+      ) : (
+        <table className="ab-tabela" ref={tabela} aria-label={p.rotulo}>
+          <thead>
+            <tr>
+              {p.colunas.map((c) => (
+                <th key={c.chave} scope="col" className={c.estreita ? "estreita" : undefined}>
+                  {c.rotulo}
+                </th>
+              ))}
+              <td className="ab-tabela-acao" aria-hidden="true" />
+            </tr>
+          </thead>
+          <tbody>
+            {p.linhas.map((linha, i) => {
+              const chave = chaves.current[i];
+              return (
+                <tr key={chave}>
+                  {p.colunas.map((c, j) => {
+                    const id = `${base}-${chave}-${c.chave}`;
+                    const rotuloDaCelula = `${c.rotulo}, ${p.nomeDoItem.toLowerCase()} ${i + 1}`;
+                    const primeira = j === 0 && nova === chave;
+                    return (
+                      <td key={c.chave} className={`ab-celula ${c.estreita ? "estreita" : ""}`}>
+                        {c.simples ? (
+                          <input
+                            id={id}
+                            defaultValue={(atuais.current[i]?.[c.chave] ?? linha[c.chave]) as string}
+                            autoComplete="off"
+                            autoFocus={primeira}
+                            aria-label={rotuloDaCelula}
+                            placeholder={c.dica}
+                            onChange={(ev) => escrever(chave, c.chave, ev.target.value)}
+                            onKeyDown={(ev) => {
+                              if (ev.key !== "Enter") return;
+                              ev.preventDefault();
+                              proxima(ev.currentTarget);
+                            }}
+                          />
+                        ) : (
+                          <CelulaRica
+                            id={id}
+                            rotulo={rotuloDaCelula}
+                            dica={c.dica}
+                            inicial={(atuais.current[i]?.[c.chave] ?? linha[c.chave]) as TrechoDeTexto[]}
+                            autoFocar={primeira}
+                            aoMudar={(trechos) => escrever(chave, c.chave, trechos)}
+                            aoEnter={(de) => proxima(de)}
+                          />
+                        )}
+                      </td>
+                    );
+                  })}
+                  <td className="ab-tabela-acao">
+                    <button type="button" className="mini" aria-label={`Tirar ${p.nomeDoItem.toLowerCase()} ${i + 1}`} onClick={() => tirar(i)}>
+                      Tirar
+                    </button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      <button type="button" className="ab-mais-peca ab-mais-linha" onClick={acrescentar}>
+        + {p.nomeDoItem}
+      </button>
+    </div>
+  );
+}
+
+/** O texto como está, com as marcas, sem campo (a célula ainda não foi tocada). */
+export function TrechosParados({ trechos }: { trechos: TrechoDeTexto[] }) {
+  return (
+    <>
+      {trechos.map((t, i) => {
+        let no = <>{t.texto}</>;
+        if (t.marcas?.includes("negrito")) no = <strong>{no}</strong>;
+        if (t.marcas?.includes("italico")) no = <em>{no}</em>;
+        if (t.marcas?.includes("sobrescrito")) no = <sup>{no}</sup>;
+        return <Fragment key={i}>{no}</Fragment>;
+      })}
+    </>
+  );
+}
+
+/**
+ * A célula de texto com marcas. Parada, mostra o texto; ao receber o foco (um
+ * clique, o Tab ou o Enter da célula de cima), vira o campo, com o cursor no
+ * fim, e continua campo.
+ */
+function CelulaRica({
+  id,
+  rotulo,
+  dica,
+  inicial,
+  autoFocar,
+  aoMudar,
+  aoEnter,
+}: {
+  id: string;
+  rotulo: string;
+  dica?: string;
+  inicial: TrechoDeTexto[];
+  autoFocar: boolean;
+  aoMudar: (trechos: TrechoDeTexto[]) => void;
+  aoEnter: (de: HTMLElement | null) => void;
+}) {
+  const [aberta, setAberta] = useState(autoFocar);
+  const [comFoco, setComFoco] = useState(autoFocar);
+  const caixa = useRef<HTMLDivElement>(null);
+  if (!aberta) {
+    const vazio = !inicial.some((t) => t.texto);
+    return (
+      <div
+        className={`ab-celula-estatica ${vazio ? "vazia" : ""}`}
+        tabIndex={0}
+        role="textbox"
+        aria-label={rotulo}
+        onFocus={() => {
+          setComFoco(true);
+          setAberta(true);
+        }}
+      >
+        {vazio ? dica : <TrechosParados trechos={inicial} />}
+      </div>
+    );
+  }
+  return (
+    <div ref={caixa} className="ab-celula-campo">
+      <CampoDeParagrafos id={id} rotulo={rotulo} inicial={[inicial]} unico convite={dica ?? ""} autoFocar={comFoco} aoMudar={(ps) => aoMudar(ps[0] ?? [])} aoEnter={() => aoEnter(caixa.current)} />
+    </div>
+  );
+}

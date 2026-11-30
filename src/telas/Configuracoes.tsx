@@ -39,6 +39,8 @@ interface Props {
   aoMudarFonte: (escrita: Escrita) => { ok: true; avisos: string[] } | { ok: false; erro: string };
   /** O que a página de título do modelo faz neste trabalho: os campos Título curto e Nota do autor aparecem em Dados quando o modelo tem página de título. */
   paginaDeTitulo?: SituacaoDaPaginaDeTitulo;
+  /** A função que o modelo dá ao orientador na banca (em cinza no campo Função dele). */
+  funcaoDoOrientador?: string;
   /** O que o trabalho tem fora da norma, lido na hora de abrir a aba (e o documento, para dar nome aos blocos). */
   lerForaDaNorma?: () => { fora: ForaDaNormaNoTrabalho; documento: Documento };
   /** Fecha as Configurações e leva ao bloco. */
@@ -156,7 +158,7 @@ export default function Configuracoes(p: Props) {
             </>
           )}
 
-          {p.aba === "dados" && <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} paginaDeTitulo={p.paginaDeTitulo} />}
+          {p.aba === "dados" && <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} />}
 
           {p.aba === "escolhas" && <EscolhasDoAutor escolhas={p.escolhas} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} />}
         </div>
