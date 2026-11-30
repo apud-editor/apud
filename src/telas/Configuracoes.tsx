@@ -4,6 +4,7 @@ import { prenderTab } from "../editor/foco";
 import type { Escrita, LinhaDaJanelinha } from "../editor/janelinha";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import type { ModeloResolvido } from "../modelos/tipos";
+import type { SituacaoDaPaginaDeTitulo } from "./abertura";
 import CamposDosDados from "./CamposDosDados";
 import EscolhasDoAutor from "./EscolhasDoAutor";
 import ForaDaNormaDoTrabalho from "./ForaDaNormaDoTrabalho";
@@ -36,6 +37,8 @@ interface Props {
   lerLinhasDaFonte: () => LinhaDaJanelinha[];
   /** Muda a fonte ou o tamanho do trabalho todo ("todos os iguais" no elemento Texto). */
   aoMudarFonte: (escrita: Escrita) => { ok: true; avisos: string[] } | { ok: false; erro: string };
+  /** O que a página de título do modelo faz neste trabalho: os campos Título curto e Nota do autor aparecem em Dados quando o modelo tem página de título. */
+  paginaDeTitulo?: SituacaoDaPaginaDeTitulo;
   /** O que o trabalho tem fora da norma, lido na hora de abrir a aba (e o documento, para dar nome aos blocos). */
   lerForaDaNorma?: () => { fora: ForaDaNormaNoTrabalho; documento: Documento };
   /** Fecha as Configurações e leva ao bloco. */
@@ -153,7 +156,7 @@ export default function Configuracoes(p: Props) {
             </>
           )}
 
-          {p.aba === "dados" && <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} />}
+          {p.aba === "dados" && <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} paginaDeTitulo={p.paginaDeTitulo} />}
 
           {p.aba === "escolhas" && <EscolhasDoAutor escolhas={p.escolhas} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} />}
         </div>

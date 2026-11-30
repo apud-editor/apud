@@ -1701,8 +1701,9 @@ button.linha:hover {
 }
 .ab-divisor {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
   margin: 0 0 14px;
 }
 .ab-divisor-nome {
@@ -1780,6 +1781,17 @@ button.linha:hover {
 }
 .ab-opcao > span:first-child {
   flex: 1;
+}
+/* Uma frase curta embaixo do nome (a ficha catalográfica: "costuma ser pedida em teses e dissertações"). */
+.ab-opcao {
+  flex-wrap: wrap;
+}
+.ab-opcao-dica {
+  order: 3;
+  flex-basis: 100%;
+  color: var(--tinta-suave);
+  font-size: 12px;
+  line-height: 1.35;
 }
 .ab-etiqueta {
   padding: 0 7px;
@@ -1937,7 +1949,8 @@ button.linha:hover {
 }
 .ab-faixa {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
   align-items: flex-start;
 }
 .ab-faixa + .ab-faixa {
@@ -1955,7 +1968,7 @@ button.linha:hover {
   text-transform: uppercase;
 }
 .ab-pecas {
-  flex: 1;
+  flex: 1 1 200px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -1963,7 +1976,8 @@ button.linha:hover {
 }
 .ab-peca {
   display: flex;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 0 10px;
   align-items: baseline;
   width: 100%;
   padding: 4px 8px;
@@ -1990,7 +2004,7 @@ button.linha:hover {
   font-size: 12.5px;
 }
 .ab-peca-valor {
-  flex: 1;
+  flex: 1 1 150px;
   min-width: 0;
   white-space: pre-line;
   overflow-wrap: anywhere;
@@ -2251,6 +2265,197 @@ button.linha:hover {
 .ab-dica-folha {
   margin: 2px 0 0;
   font-size: 12px;
+}
+
+/* Etapa 3h-2: peças de vários campos (a afiliação e a nota do autor). */
+.ab-peca-partes {
+  align-items: flex-start;
+}
+.ab-partes {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ab-parte {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ab-parte-rotulo {
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+}
+.ab-parte-dica {
+  margin: 0;
+  font-size: 12px;
+}
+.ab-partes-botoes {
+  flex-basis: 100%;
+  display: flex;
+  gap: 8px;
+  margin: 4px 0 0 128px;
+}
+
+/* Etapa 3h-2: a linha "Cabeçalho: título curto", fina, no alto da página de título. */
+.ab-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  padding: 0 2px 6px 6px;
+  border-bottom: 1px dashed var(--borda);
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+}
+.ab-cabecalho-rotulo {
+  flex: none;
+  font-weight: 600;
+}
+.ab-cabecalho-campo {
+  flex: 1 1 120px;
+  min-width: 0;
+  padding: 1px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13px;
+}
+.ab-cabecalho-campo::placeholder {
+  color: var(--tinta-suave);
+}
+.ab-cabecalho-campo:hover {
+  border-color: var(--borda);
+}
+.ab-cabecalho-campo:focus {
+  border-color: var(--destaque);
+  background: var(--cab);
+  outline: none;
+}
+.ab-cabecalho-nota {
+  font-size: 11.5px;
+  font-style: italic;
+}
+.ab-cabecalho-nota:empty {
+  display: none;
+}
+.ab-cabecalho-conta {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+.ab-cabecalho-conta.passou {
+  color: var(--aviso-texto);
+  font-weight: 600;
+}
+.ab-cabecalho-engrenagem {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--tinta-suave);
+  cursor: pointer;
+}
+.ab-cabecalho-engrenagem:hover:not(:disabled),
+.ab-cabecalho-engrenagem:focus-visible {
+  background: var(--cab);
+  color: var(--destaque);
+  border-color: var(--destaque);
+  outline: none;
+}
+.ab-cabecalho-engrenagem:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.ab-cabecalho-aviso {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--aviso-texto);
+  font-size: 12px;
+}
+.ab-cabecalho.desligado .ab-cabecalho-nota {
+  flex: 1;
+}
+
+/* Etapa 3h-2: a ficha catalográfica. */
+.ab-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ab-ficha-posta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ab-ficha-miniatura {
+  flex: none;
+  max-width: 84px;
+  max-height: 84px;
+  padding: 3px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--papel);
+  object-fit: contain;
+}
+.ab-ficha-pdf {
+  flex: none;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 64px;
+  padding: 8px 4px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: var(--cab);
+  color: var(--tinta-suave);
+  font-size: 11px;
+  font-weight: 700;
+}
+.ab-ficha-info {
+  min-width: 0;
+}
+.ab-ficha-nome {
+  margin: 0 0 2px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.ab-ficha-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ab-ficha-forma {
+  margin: 0;
+  font-size: 12.5px;
+}
+
+/* Nas Configurações › Dados: um campo com a conta de letras ao lado (o título curto). */
+.campo-com-conta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.campo-com-conta input {
+  flex: 1;
+}
+.conta-do-campo {
+  flex: none;
+  color: var(--tinta-suave);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.conta-do-campo.passou {
+  color: var(--aviso-texto);
+  font-weight: 600;
 }
 
 /* A seta que recolhe a Abertura numa linha só. */

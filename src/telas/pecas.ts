@@ -1,5 +1,5 @@
-// As peças da capa e da folha de rosto na tela (etapa 3c, parte 3c-2), em
-// funções puras: mover uma peça entre as faixas Topo, Meio e Pé, pôr e apagar
+// As peças da capa, da folha de rosto e da página de título da APA na tela
+// (etapas 3c-2 e 3h-2), em funções puras: mover uma peça entre as faixas Topo, Meio e Pé, pôr e apagar
 // peças, "escrever diferente só aqui", o ⚙ da peça ("todos os iguais" ou "só
 // esta") e o desfazer da arrumação. A tela (AberturaEmBlocos.tsx) só desenha.
 //
@@ -18,6 +18,7 @@ import {
   ehFolhaMontada,
   type Abertura,
   type CampoDaPeca,
+  type DadosDoTrabalho,
   type Excecoes,
   type FaixasDaFolha,
   type FolhaEmFaixas,
@@ -47,19 +48,19 @@ export interface LacunaDaPeca {
 
 export const NOMES_DAS_FAIXAS: Record<NomeDaFaixa, "Topo" | "Meio" | "Pé"> = { topo: "Topo", meio: "Meio", pe: "Pé" };
 
-/**
- * As folhas que a pessoa arruma na tela. A página de título da APA já tem as
- * faixas por dentro (etapa 3h-1: arquivo e PDF); na tela ela entra na 3h-2.
- */
-const ARRUMAVEIS_NA_TELA: readonly FolhaEmFaixas[] = FOLHAS_EM_FAIXAS.filter((f) => f !== "paginaDeTitulo");
-export const ehFolhaEmFaixas = (tipo: string): tipo is FolhaEmFaixas => (ARRUMAVEIS_NA_TELA as readonly string[]).includes(tipo);
+/** As folhas que a pessoa arruma na tela: a capa, a folha de rosto e a página de título da APA (etapa 3h-2). */
+export const ehFolhaEmFaixas = (tipo: string): tipo is FolhaEmFaixas => (FOLHAS_EM_FAIXAS as readonly string[]).includes(tipo);
 
 // ---------------------------------------------------------------------------
 // As faixas da folha e o campo `faixas` do bloco
 
-/** Uma cópia das faixas que valem para a folha (as arrumadas ou as do modelo), para mudar sem mexer no original. */
-export function copiaDasFaixas(modelo: ModeloResolvido, folha: FolhaEmFaixas, arrumadas: FaixasDaFolha | undefined): FaixasDaFolha {
-  return structuredClone(faixasDasPecas(modelo, folha, arrumadas));
+/**
+ * Uma cópia das faixas que valem para a folha (as arrumadas ou as do modelo),
+ * para mudar sem mexer no original. A página de título precisa dos dados: o
+ * tipo do trabalho decide se ela sai no modo estudante ou no profissional.
+ */
+export function copiaDasFaixas(modelo: ModeloResolvido, folha: FolhaEmFaixas, arrumadas: FaixasDaFolha | undefined, dados?: DadosDoTrabalho): FaixasDaFolha {
+  return structuredClone(faixasDasPecas(modelo, folha, arrumadas, dados));
 }
 
 /** A peça com as chaves sempre na mesma ordem, para comparar duas faixas. */
@@ -76,9 +77,9 @@ export const faixasIguais = (a: FaixasDaFolha, b: FaixasDaFolha) => JSON.stringi
  * A folha com as faixas arrumadas. Igual à do modelo, o campo sai: a folha
  * volta a seguir o modelo (e o arquivo fica como se nada tivesse mudado).
  */
-export function comFaixas(bloco: FolhaMontada, faixas: FaixasDaFolha | undefined, modelo: ModeloResolvido): FolhaMontada {
+export function comFaixas(bloco: FolhaMontada, faixas: FaixasDaFolha | undefined, modelo: ModeloResolvido, dados?: DadosDoTrabalho): FolhaMontada {
   const novo: FolhaMontada = { ...bloco };
-  if (!faixas || !ehFolhaEmFaixas(bloco.tipo) || faixasIguais(faixas, faixasDoModelo(modelo, bloco.tipo))) delete novo.faixas;
+  if (!faixas || !ehFolhaEmFaixas(bloco.tipo) || faixasIguais(faixas, faixasDoModelo(modelo, bloco.tipo, dados))) delete novo.faixas;
   else novo.faixas = faixas;
   return novo;
 }
@@ -183,8 +184,8 @@ export function camposQueFaltam(faixas: FaixasDaFolha, folha: FolhaEmFaixas = "c
 }
 
 /** O nome de cada dado na lista "+ Peça" (o nome do elemento da peça: Instituição, Autor, Título...). */
-export function nomeDoCampo(campo: CampoDaPeca): string {
-  return nomeDaPeca({ tipo: "dado", campo });
+export function nomeDoCampo(campo: CampoDaPeca, folha: FolhaEmFaixas = "capa"): string {
+  return nomeDaPeca({ tipo: "dado", campo }, folha);
 }
 
 /** A peça nova vai para o fim da faixa (ou para o lugar `indice`). Devolve as faixas e o lugar dela. */
@@ -230,15 +231,15 @@ export function voltarAoDado(p: PecaDaFolha): PecaDaFolha {
 // O ⚙ da peça
 
 /** "Título", "Autor", "Texto a mais", "Logo": o nome do elemento da peça. */
-export function nomeDaPeca(p: PecaDaFolha): string {
-  return definicaoDoElemento(elementoDaPeca(p)).nome;
+export function nomeDaPeca(p: PecaDaFolha, folha: FolhaEmFaixas = "capa"): string {
+  return definicaoDoElemento(elementoDaPeca(p, folha)).nome;
 }
 
 /** As propriedades da peça que aceitam "só esta" e em que ela tem exceção. */
-export function excecoesDaPeca(p: PecaDaFolha): string[] {
+export function excecoesDaPeca(p: PecaDaFolha, folha: FolhaEmFaixas = "capa"): string[] {
   const ex = p.excecoes;
   if (!ex) return [];
-  return propriedadesComExcecao(elementoDaPeca(p)).filter((nome) => Object.keys(ex).some((k) => normalizar(k) === normalizar(nome)));
+  return propriedadesComExcecao(elementoDaPeca(p, folha)).filter((nome) => Object.keys(ex).some((k) => normalizar(k) === normalizar(nome)));
 }
 
 const POSICOES = [
@@ -261,9 +262,9 @@ const ESPACOS = [
  * a exceção dela); em "todos", o do elemento (todas as peças iguais, nas duas
  * folhas). A posição é o alinhamento da peça na página.
  */
-export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicarA: AplicarA): LinhaDaJanelinha[] {
+export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicarA: AplicarA, folha: FolhaEmFaixas = "capa"): LinhaDaJanelinha[] {
   const ex = aplicarA === "este" ? peca.excecoes : undefined;
-  const v = (propriedade: string) => valorDaPeca(modelo, { ...peca, excecoes: ex } as PecaDaFolha, propriedade);
+  const v = (propriedade: string) => valorDaPeca(modelo, { ...peca, excecoes: ex } as PecaDaFolha, propriedade, folha);
   const opcao = (propriedade: string) => {
     const x = v(propriedade)?.valor;
     return x?.tipo === "opcao" ? x.valor : undefined;
@@ -313,27 +314,29 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
   const afastar = af?.tipo === "simnao" && af.valor;
   linhas.push(chave("Afastar da peça de cima", "afastar", afastar, [["afastar", afastar ? "não" : "sim"]]));
 
-  const comExcecao = excecoesDaPeca(peca).map(normalizar);
+  const comExcecao = excecoesDaPeca(peca, folha).map(normalizar);
   return linhas.map((l) => ({ ...l, deExcecao: l.propriedades.some((p) => comExcecao.includes(normalizar(p))) }));
 }
 
 /** O alto do ⚙ da peça: de onde vem a forma dela. */
-export function origemDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicarA: AplicarA, nomeDoModelo: string): string {
-  const propria = excecoesDaPeca(peca);
+export function origemDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicarA: AplicarA, nomeDoModelo: string, folha: FolhaEmFaixas = "capa"): string {
+  const propria = excecoesDaPeca(peca, folha);
   if (aplicarA === "este" && propria.length) return `Só nesta peça: ${propria.join(", ")}. O resto vem do modelo.`;
-  const el = elementoDaPeca(peca);
+  const el = elementoDaPeca(peca, folha);
   const doTrabalho = propriedadesComExcecao(el)
     .map((nome) => deOndeVemNoBloco(modelo, el, nome, undefined))
     .find((p) => p?.tipo === "elemento" && p.de === "este trabalho");
   if (doTrabalho?.tipo === "elemento") return `A forma vem deste trabalho (${definicaoDoElemento(doTrabalho.elemento).nome}) e do modelo ${nomeDoModelo}.`;
-  return `A forma vem do modelo ${nomeDoModelo}. “Todos os iguais” muda esta peça nas duas folhas.`;
+  return folha === "paginaDeTitulo"
+    ? `A forma vem do modelo ${nomeDoModelo}. “Todos os iguais” muda esta peça em todo o trabalho.`
+    : `A forma vem do modelo ${nomeDoModelo}. “Todos os iguais” muda esta peça nas duas folhas.`;
 }
 
 export type ResultadoDaPeca = { ok: true; peca: PecaDaFolha; avisos: string[] } | { ok: false; erro: string };
 
 /** "Só esta": escreve as exceções da peça. Um valor igual ao do elemento não vira exceção. */
-export function escreverSoEstaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, escrita: Escrita): ResultadoDaPeca {
-  const el = elementoDaPeca(peca);
+export function escreverSoEstaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, escrita: Escrita, folha: FolhaEmFaixas = "capa"): ResultadoDaPeca {
+  const el = elementoDaPeca(peca, folha);
   let excecoes: Excecoes | undefined = peca.excecoes;
   const avisos: string[] = [];
   for (const [propriedade, escrito] of escrita) {
@@ -346,9 +349,9 @@ export function escreverSoEstaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, e
 }
 
 /** "Voltar ao do modelo": a peça perde todas as exceções (o texto escrito só aqui fica). */
-export function pecaSemExcecoes(peca: PecaDaFolha): PecaDaFolha {
+export function pecaSemExcecoes(peca: PecaDaFolha, folha: FolhaEmFaixas = "capa"): PecaDaFolha {
   let ex = peca.excecoes;
-  for (const nome of excecoesDaPeca(peca)) ex = tirarExcecao(ex, nome);
+  for (const nome of excecoesDaPeca(peca, folha)) ex = tirarExcecao(ex, nome);
   return comExcecoes(peca, ex);
 }
 
@@ -386,7 +389,7 @@ function comFaixasGuardadas(abertura: Abertura, passo: PassoDaArrumacao): Abertu
 }
 
 /**
- * O histórico da arrumação: só as faixas da capa e da folha de rosto, para o
+ * O histórico da arrumação: só as faixas da capa, da folha de rosto e da página de título, para o
  * Ctrl+Z não desfazer o que a pessoa escreveu nos outros blocos. O desfazer do
  * texto continua separado (cada campo tem o seu).
  */
@@ -436,14 +439,14 @@ export class HistoricoDaArrumacao {
 
 
 // ---------------------------------------------------------------------------
-// A logo (parte 3c-2b): uma imagem só por trabalho, usada nas duas folhas
+// A logo (parte 3c-2b): uma imagem só por trabalho, usada em todas as folhas
 
 /** As faixas da folha têm uma logo. */
 export const temLogo = (faixas: FaixasDaFolha) => FAIXAS.some((f) => faixas[f].some((p) => p.tipo === "logo"));
 
 /**
- * A imagem da logo do trabalho: a da primeira logo da capa ou da folha de
- * rosto. Undefined quando nenhuma das duas tem logo.
+ * A imagem da logo do trabalho: a da primeira logo da capa, da folha de rosto
+ * ou da página de título. Undefined quando nenhuma tem logo.
  */
 export function logoDoTrabalho(abertura: Abertura): string | undefined {
   for (const b of abertura.blocos) {
@@ -462,7 +465,7 @@ export function folhasComLogo(abertura: Abertura): FolhaEmFaixas[] {
 }
 
 /**
- * "Trocar a imagem": a imagem nova vale para toda logo das duas folhas (a
+ * "Trocar a imagem": a imagem nova vale para toda logo de todas as folhas (a
  * forma de cada uma fica). A imagem antiga deixa de ser usada e sai do arquivo
  * ao salvar; até fechar o trabalho, o desfazer a traz de volta.
  */

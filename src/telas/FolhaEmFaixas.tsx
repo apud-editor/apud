@@ -1,7 +1,7 @@
-// A capa e a folha de rosto na tela (etapa 3c, parte 3c-2): as peças em três
-// faixas (Topo, Meio, Pé), cada uma com a alça ⋮⋮ e o ⚙, como os blocos do
-// texto (decisão 16). A conta de tudo está em pecas.ts e abertura.ts (testadas);
-// aqui só se desenha e se acompanha o mouse.
+// A capa, a folha de rosto e a página de título da APA na tela (etapas 3c-2 e
+// 3h-2): as peças em três faixas (Topo, Meio, Pé), cada uma com a alça ⋮⋮ e o ⚙,
+// como os blocos do texto (decisão 16). A conta de tudo está em pecas.ts e
+// abertura.ts (testadas); aqui só se desenha e se acompanha o mouse.
 //
 // - Arrastar pela alça: apertar, mover, soltar; a linha cobalto mostra onde a
 //   peça cai (também numa faixa vazia); Esc cancela. Com a alça em foco, as
@@ -9,21 +9,22 @@
 // - O ⚙ da peça: "Todos os iguais" (as escolhas do trabalho, nas duas folhas)
 //   ou "Só esta" (a exceção da peça); mudar de lugar, escrever diferente só
 //   aqui, voltar ao do modelo e apagar.
-// - "+ Peça" e "+ Texto" em cada faixa, ao passar o mouse na folha.
+// - "+ Peça", "+ Texto" e "+ Logo" em cada faixa, ao passar o mouse na folha.
 // - Ctrl+Z e Ctrl+Y, com o foco na folha (fora de um campo), desfazem e refazem
 //   a arrumação (só as faixas; o texto dos outros blocos não volta).
 //
-// A página de título da APA continua numa faixa só, sem alça (parte 3h).
+// Na página de título, o alto do bloco leva a linha "Cabeçalho: título curto",
+// fina e editável ali mesmo (o título curto é um dado do trabalho).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as MouseDoReact } from "react";
 import { FAIXAS, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
 import { elementoDaPeca, linhasDoDado } from "../conversor/pecas";
 import { JanelinhaDoBloco, type MudarTodos } from "../editor/Ajustes";
 import { Icone } from "../editor/icones";
-import { enderecoDaImagem, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS, type ImagensNoEditor } from "../editor/imagens";
+import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS, type ImagensNoEditor } from "../editor/imagens";
 import type { AplicarA, Escrita } from "../editor/janelinha";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { faixasDaFolha, mudarPeca, type FolhaComPecas, type Peca } from "./abertura";
+import { comTituloCurto, faixasDaFolha, linhaDoCabecalho, mudarPartesDaPeca, mudarPeca, tituloCurtoLimpo, type FolhaComPecas, type Peca } from "./abertura";
 import {
   alturaDaLinhaNaFolha,
   apagarPeca,
@@ -75,39 +76,29 @@ interface Props {
   aoMudarTodos?: MudarTodos;
   /** "Mais opções…" no ⚙ de uma peça: abre o painel completo nela. */
   aoAbrirPainel?: (lugar: LugarDaPeca, modo: AplicarA) => void;
+  /** O ⚙ da linha do cabeçalho (página de título): abre o painel completo em Página › Cabeçalho. */
+  aoAbrirCabecalho?: () => void;
   aoDesfazer: () => void;
   aoRefazer: () => void;
   /** As imagens do trabalho (as mesmas das figuras): a logo é guardada ali. */
   imagens: ImagensNoEditor;
   /** A imagem da logo do trabalho, se a outra folha já tem: "+ Logo" a usa sem perguntar de novo. */
   logoDoTrabalho?: string;
-  /** "Trocar a imagem" no ⚙ da logo: a imagem nova vale nas duas folhas. */
+  /** "Trocar a imagem" no ⚙ da logo: a imagem nova vale em todas as folhas. */
   aoTrocarLogo: (imagem: string) => void;
 }
 
 /**
  * Abre a janela de escolher arquivo e lê a imagem como a figura lê (o mesmo
  * jeito de reduzir foto grande e de guardar). Null se a pessoa desistiu.
- * A janela só abre por um clique da pessoa (regra do navegador), e é o caso.
  */
-function escolherImagem(): Promise<Imagem | null> {
-  return new Promise((resolver, recusar) => {
-    const campo = document.createElement("input");
-    campo.type = "file";
-    campo.accept = TIPOS_ACEITOS;
-    campo.onchange = () => {
-      const arquivo = campo.files?.[0];
-      if (!arquivo) return resolver(null);
-      lerImagemDoArquivo(arquivo).then(resolver, recusar);
-    };
-    campo.oncancel = () => resolver(null);
-    campo.click();
-  });
-}
+const escolherImagem = () => escolherArquivo(TIPOS_ACEITOS, lerImagemDoArquivo);
 
 const chaveDoLugar = (l: LugarDaPeca) => `${l.faixa}-${l.indice}`;
 const mesmoLugar = (a: LugarDaPeca | null | undefined, b: LugarDaPeca | null | undefined) => !!a && !!b && a.faixa === b.faixa && a.indice === b.indice;
 const DE_UMA: Record<NomeDaFaixa, string> = { topo: "o Topo", meio: "o Meio", pe: "o Pé" };
+/** "em" + a faixa: no Topo, no Meio, no Pé. */
+const EM_UMA: Record<NomeDaFaixa, string> = { topo: "no Topo", meio: "no Meio", pe: "no Pé" };
 const NOME_DA_FAIXA: Record<NomeDaFaixa, string> = { topo: "Topo", meio: "Meio", pe: "Pé" };
 
 interface Arrasto {
@@ -119,6 +110,8 @@ export default function FolhaEmFaixas(p: Props) {
   const { tipo, bloco, dados, modelo } = p;
   const faixas = faixasDaFolha(tipo, dados, modelo, p.semIdentificacao, bloco.faixas);
   const arrumavel = ehFolhaEmFaixas(tipo);
+  // A linha do cabeçalho só existe na página de título (o título curto é da APA).
+  const cabecalho = tipo === "paginaDeTitulo" ? linhaDoCabecalho(modelo, dados) : null;
   const folha = useRef<HTMLDivElement>(null);
   const [ajustesDe, setAjustesDe] = useState<LugarDaPeca | null>(null);
   const [editarSoAqui, setEditarSoAqui] = useState<LugarDaPeca | null>(null);
@@ -128,7 +121,7 @@ export default function FolhaEmFaixas(p: Props) {
   const [lendoLogo, setLendoLogo] = useState(false);
 
   // As faixas como estão no documento (para o ⚙ e o "+ Peça").
-  const noDocumento = arrumavel ? copiaDasFaixas(modelo, tipo, bloco.faixas) : null;
+  const noDocumento = arrumavel ? copiaDasFaixas(modelo, tipo, bloco.faixas, dados) : null;
   const pecaEm = (l: LugarDaPeca): PecaDaFolha | undefined => noDocumento?.[l.faixa][l.indice];
 
   const arrumar: Arrumar = (fazer, depois) => {
@@ -296,6 +289,7 @@ export default function FolhaEmFaixas(p: Props) {
 
   return (
     <div ref={folha} className={`ab-folha ${arrumavel ? "arrumavel" : ""} ${arrasto ? "com-arrasto" : ""}`} onKeyDown={teclas} tabIndex={arrumavel ? -1 : undefined}>
+      {cabecalho && <LinhaDoCabecalho modelo={modelo} dados={dados} aoMudarDados={p.aoMudarDados} aoAbrirCabecalho={p.aoAbrirCabecalho} />}
       {faixas.map((f) => (
         <div key={f.nome} className={`ab-faixa ${f.pecas.length ? "" : "vazia"}`} data-faixa={f.chave}>
           <span className="ab-faixa-nome">{f.nome}</span>
@@ -344,7 +338,7 @@ export default function FolhaEmFaixas(p: Props) {
                       const nova = escreverNaPeca(original, texto);
                       arrumar((fx) => (nova ? trocarPeca(fx, lugar, nova) : apagarPeca(fx, lugar)), nova ? { lugar, alvo: "peca" } : undefined);
                     }}
-                    soAqui={mesmoLugar(editarSoAqui, lugar) && original.tipo === "dado" ? linhasDoDado(original.campo, dados, modelo).join("\n") : undefined}
+                    soAqui={mesmoLugar(editarSoAqui, lugar) && original.tipo === "dado" ? linhasDoDado(original.campo, dados, modelo, tipo).join("\n") : undefined}
                     aoAbrirAjustes={() => setAjustesDe(lugar)}
                     imagem={peca.tipo === "logo" && peca.imagem ? (p.imagens.buscar(peca.imagem) ?? null) : undefined}
                     aoFimDoSoAqui={() => setEditarSoAqui(null)}
@@ -352,6 +346,7 @@ export default function FolhaEmFaixas(p: Props) {
                   />
                   {mesmoLugar(ajustesDe, lugar) && noDocumento && (
                     <AjustesDaPeca
+                      folha={tipo}
                       peca={original}
                       nome={peca.rotulo}
                       lugar={lugar}
@@ -383,12 +378,13 @@ export default function FolhaEmFaixas(p: Props) {
               <AcoesDaFaixa
                 faixa={f.chave}
                 vazia={!f.pecas.length}
-                faltam={camposQueFaltam(noDocumento)}
+                faltam={camposQueFaltam(noDocumento, tipo)}
+                folha={tipo}
                 logo={temLogo(noDocumento) ? null : { mesmaDaOutraFolha: !!p.logoDoTrabalho, lendo: lendoLogo, aoPor: () => void porLogo(f.chave!) }}
                 aoPor={(peca) => {
                   const lugar = { faixa: f.chave!, indice: noDocumento[f.chave!].length };
                   // Um dado ainda vazio no trabalho já abre o campo, para preencher.
-                  const vazio = peca.tipo === "dado" && !linhasDoDado(peca.campo, dados, modelo).length;
+                  const vazio = peca.tipo === "dado" && !linhasDoDado(peca.campo, dados, modelo, tipo).length;
                   arrumar((fx) => porPeca(fx, f.chave!, peca).faixas, { lugar, alvo: vazio ? "editar" : "peca" });
                 }}
               />
@@ -420,12 +416,14 @@ function AcoesDaFaixa({
   faixa,
   vazia,
   faltam,
+  folha,
   aoPor,
   logo,
 }: {
   faixa: NomeDaFaixa;
   vazia: boolean;
   faltam: ReturnType<typeof camposQueFaltam>;
+  folha: FolhaComPecas;
   aoPor: (p: PecaDaFolha) => void;
   /** Null: a folha já tem logo (uma por folha). */
   logo: LogoNaFaixa | null;
@@ -476,7 +474,7 @@ function AcoesDaFaixa({
         />
       )}
       <div className={`ab-faixa-acoes ${vazia ? "vazia" : ""}`} ref={caixa}>
-        {vazia && !novoTexto && <span className="ab-faixa-vazia">Nenhuma peça em {DE_UMA[faixa]}.</span>}
+        {vazia && !novoTexto && <span className="ab-faixa-vazia">Nenhuma peça {EM_UMA[faixa]}.</span>}
         <button
           type="button"
           className="ab-mais-peca"
@@ -498,8 +496,8 @@ function AcoesDaFaixa({
             disabled={logo.lendo}
             title={
               logo.mesmaDaOutraFolha
-                ? "Põe nesta faixa a logo do trabalho (a mesma imagem da outra folha)"
-                : "Escolhe a imagem da logo no computador (PNG, JPEG, GIF, WebP ou SVG). Ela fica guardada no trabalho e vale para a capa e a folha de rosto."
+                ? "Põe nesta faixa a logo do trabalho (a mesma imagem das outras folhas)"
+                : "Escolhe a imagem da logo no computador (PNG, JPEG, GIF, WebP ou SVG). Ela fica guardada no trabalho e vale para todas as folhas."
             }
             onClick={logo.aoPor}
           >
@@ -507,7 +505,7 @@ function AcoesDaFaixa({
           </button>
         )}
         {menu && (
-          <div id={id} className="ab-opcoes ab-opcoes-peca" role="menu" aria-label={`Pôr uma peça em ${DE_UMA[faixa]}`} onKeyDown={andar}>
+          <div id={id} className="ab-opcoes ab-opcoes-peca" role="menu" aria-label={`Pôr uma peça ${EM_UMA[faixa]}`} onKeyDown={andar}>
             {faltam.map((c) => (
               <button
                 key={c}
@@ -519,7 +517,7 @@ function AcoesDaFaixa({
                   aoPor({ tipo: "dado", campo: c });
                 }}
               >
-                <span>{nomeDoCampo(c)}</span>
+                <span>{nomeDoCampo(c, folha)}</span>
               </button>
             ))}
           </div>
@@ -550,8 +548,11 @@ interface PropsDaPeca {
 }
 
 export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFimDoSoAqui, aoAbrirAjustes, abrirAgora, imagem }: PropsDaPeca) {
-  const [editando, setEditando] = useState<false | "dado" | "peca">(abrirAgora ? (peca.tipo === "dado" && !peca.soAqui ? "dado" : "peca") : false);
+  const [editando, setEditando] = useState<false | "dado" | "peca" | "partes">(abrirAgora ? (peca.partes ? "partes" : peca.tipo === "dado" && !peca.soAqui ? "dado" : "peca") : false);
   const [texto, setTexto] = useState(peca.editavel);
+  // Uma peça de vários campos (a afiliação, a nota do autor): o texto de cada parte.
+  const [partes, setPartes] = useState<Record<string, string>>(() => valoresDasPartes(peca));
+  const inicialDasPartes = useRef(JSON.stringify(valoresDasPartes(peca)));
   const [erro, setErro] = useState<string | null>(null);
   const id = useId();
   const botao = useRef<HTMLButtonElement>(null);
@@ -570,6 +571,13 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
   const modo = (): "dado" | "peca" => (peca.tipo === "texto" || peca.soAqui ? "peca" : "dado");
   const abrir = () => {
     if (peca.tipo === "logo") return aoAbrirAjustes?.();
+    if (peca.partes) {
+      const valores = valoresDasPartes(peca);
+      inicialDasPartes.current = JSON.stringify(valores);
+      setPartes(valores);
+      setErro(null);
+      return setEditando("partes");
+    }
     inicial.current = peca.editavel;
     setTexto(peca.editavel);
     setErro(null);
@@ -582,6 +590,13 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
     if (voltarFoco) requestAnimationFrame(() => botao.current?.focus());
   };
   const guardar = (voltarFoco = true) => {
+    if (editando === "partes") {
+      if (JSON.stringify(partes) === inicialDasPartes.current) return fechar(voltarFoco);
+      const r = mudarPartesDaPeca(dados, peca.campo!, partes);
+      if (!r.ok) return setErro(r.erro);
+      aoMudarDados(r.dados);
+      return fechar(voltarFoco);
+    }
     if (texto === inicial.current) return fechar(voltarFoco);
     if (editando === "peca") {
       fechar(voltarFoco);
@@ -630,6 +645,20 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
           ) : null}
         </span>
       </button>
+    );
+  }
+
+  if (editando === "partes" && peca.partes) {
+    return (
+      <PartesNaTela
+        peca={peca}
+        id={id}
+        valores={partes}
+        erro={erro}
+        aoMudar={(chave, valor) => setPartes((v) => ({ ...v, [chave]: valor }))}
+        aoGuardar={guardar}
+        aoDesistir={fechar}
+      />
     );
   }
 
@@ -683,10 +712,192 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
   );
 }
 
+/** O texto de cada parte de uma peça de vários campos, pela chave. */
+const valoresDasPartes = (peca: Peca): Record<string, string> => Object.fromEntries((peca.partes ?? []).map((x) => [x.chave, x.valor]));
+
+/**
+ * Uma peça de vários campos aberta para editar (etapa 3h-2): a afiliação tem
+ * o curso e a instituição; a nota do autor, as quatro partes, cada uma com uma
+ * dica curta. Guarda quando o foco sai do grupo, com Ctrl+Enter ou no botão;
+ * Esc desiste. Cada parte é um dado do trabalho (Configurações › Dados).
+ */
+function PartesNaTela({
+  peca,
+  id,
+  valores,
+  erro,
+  aoMudar,
+  aoGuardar,
+  aoDesistir,
+}: {
+  peca: Peca;
+  id: string;
+  valores: Record<string, string>;
+  erro: string | null;
+  aoMudar: (chave: string, valor: string) => void;
+  aoGuardar: (voltarFoco?: boolean) => void;
+  aoDesistir: () => void;
+}) {
+  return (
+    <div
+      className="ab-peca editando ab-peca-partes"
+      role="group"
+      aria-label={peca.rotulo}
+      aria-describedby={`${id}-dica`}
+      onBlur={(ev) => {
+        // Passar de uma parte para a outra não guarda: só quando o foco sai do grupo.
+        if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) aoGuardar(false);
+      }}
+      onKeyDown={(ev) => {
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          ev.stopPropagation();
+          aoDesistir();
+        } else if (ev.key === "Enter" && ev.ctrlKey) {
+          ev.preventDefault();
+          aoGuardar();
+        }
+      }}
+    >
+      <span className="ab-peca-rotulo">{peca.rotulo}</span>
+      <div className="ab-partes">
+        {(peca.partes ?? []).map((x, i) => (
+          <label key={x.chave} className="ab-parte">
+            <span className="ab-parte-rotulo">{x.rotulo}</span>
+            {x.linhas ? (
+              <textarea
+                value={valores[x.chave] ?? ""}
+                rows={Math.max(2, (valores[x.chave] ?? "").split("\n").length)}
+                autoFocus={i === 0}
+                aria-describedby={`${id}-${x.chave}`}
+                onChange={(e) => aoMudar(x.chave, e.target.value)}
+              />
+            ) : (
+              <input value={valores[x.chave] ?? ""} autoFocus={i === 0} autoComplete="off" aria-describedby={`${id}-${x.chave}`} onChange={(e) => aoMudar(x.chave, e.target.value)} />
+            )}
+            <span id={`${id}-${x.chave}`} className="dica ab-parte-dica">
+              {x.dica}
+            </span>
+          </label>
+        ))}
+      </div>
+      <span id={`${id}-dica`} className={erro ? "erro-campo" : "dica"} role={erro ? "alert" : undefined}>
+        {erro ?? `${peca.dica ? `${peca.dica} ` : ""}São dados do trabalho: mudam em todas as folhas e nas Configurações › Dados. Ctrl+Enter guarda, Esc desiste.`}
+      </span>
+      <span className="ab-partes-botoes">
+        <button type="button" className="btn" onClick={() => aoGuardar()}>
+          Guardar
+        </button>
+        <button type="button" className="btn" onClick={aoDesistir}>
+          Desistir
+        </button>
+      </span>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// A linha do cabeçalho, no alto da página de título
+
+/**
+ * "Cabeçalho: TÍTULO CURTO" (etapa 3h-2): uma linha fina que mostra o título
+ * curto que sai no alto de todas as páginas (APA, artigo profissional) e o
+ * edita ali mesmo. Vazio, mostra em cinza o título do trabalho, se ele couber
+ * em 50 letras e espaços; se não couber, avisa. O contador conta o que sai.
+ * O ⚙ abre o painel completo (Página › Cabeçalho), onde se pode desligar o
+ * título curto; desligado, a linha fica só como um aviso, com o ⚙ para voltar.
+ * Guarda no Enter ou quando o foco sai; Esc desiste.
+ */
+function LinhaDoCabecalho({
+  modelo,
+  dados,
+  aoMudarDados,
+  aoAbrirCabecalho,
+}: {
+  modelo: ModeloResolvido;
+  dados: DadosDoTrabalho;
+  aoMudarDados: (d: DadosDoTrabalho) => void;
+  aoAbrirCabecalho?: () => void;
+}) {
+  const id = useId();
+  const [texto, setTexto] = useState(dados.tituloCurto ?? "");
+  // Mudou de fora (as Configurações › Dados): o campo acompanha, se a pessoa não está nele.
+  useEffect(() => {
+    if (document.activeElement?.id !== id) setTexto(dados.tituloCurto ?? "");
+  }, [dados.tituloCurto, id]);
+  // A conta é feita com o que está escrito agora (antes de guardar): o contador e o aviso acompanham a digitação.
+  const linha = linhaDoCabecalho(modelo, comTituloCurto(dados, texto));
+  if (!linha) return null;
+
+  const guardar = () => {
+    const limpo = tituloCurtoLimpo(texto);
+    setTexto(limpo);
+    if (limpo !== tituloCurtoLimpo(dados.tituloCurto ?? "")) aoMudarDados(comTituloCurto(dados, limpo));
+  };
+  const engrenagem = (
+    <button type="button" className="ab-cabecalho-engrenagem" aria-label="Ajustes do cabeçalho" title="Abre o painel completo, em Página › Cabeçalho" disabled={!aoAbrirCabecalho} onClick={aoAbrirCabecalho}>
+      <Icone nome="engrenagem" tamanho={14} />
+    </button>
+  );
+  if (linha.desligado) {
+    return (
+      <div className="ab-cabecalho desligado" data-cabecalho="">
+        <span className="ab-cabecalho-rotulo">Cabeçalho:</span>
+        <span className="ab-cabecalho-nota">sem título curto (o modelo está com “título curto: não”)</span>
+        {engrenagem}
+      </div>
+    );
+  }
+  const passou = linha.tamanho > linha.limite;
+  const doTitulo = !texto.trim() && linha.doTitulo && !!linha.usado;
+  return (
+    <div className="ab-cabecalho" data-cabecalho="">
+      <label className="ab-cabecalho-rotulo" htmlFor={id}>
+        Cabeçalho:
+      </label>
+      <input
+        id={id}
+        className="ab-cabecalho-campo"
+        value={texto}
+        autoComplete="off"
+        placeholder={doTitulo ? linha.usado : "TÍTULO CURTO"}
+        aria-describedby={`${id}-nota`}
+        aria-invalid={passou || undefined}
+        onChange={(e) => setTexto(e.target.value)}
+        onBlur={guardar}
+        onKeyDown={(ev) => {
+          if (ev.key === "Enter") {
+            ev.preventDefault();
+            guardar();
+          } else if (ev.key === "Escape") {
+            ev.preventDefault();
+            ev.stopPropagation();
+            setTexto(dados.tituloCurto ?? "");
+            (ev.target as HTMLElement).blur();
+          }
+        }}
+      />
+      <span id={`${id}-nota`} className="ab-cabecalho-nota">
+        {doTitulo && "do título"}
+      </span>
+      <span className={`ab-cabecalho-conta ${passou ? "passou" : ""}`} title={`A APA pede até ${linha.limite} letras e espaços`}>
+        {linha.tamanho}/{linha.limite}
+      </span>
+      {engrenagem}
+      {linha.aviso && (
+        <p className="ab-cabecalho-aviso" role="status">
+          {linha.aviso}
+        </p>
+      )}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // O ⚙ da peça
 
 interface PropsDosAjustes {
+  folha: FolhaComPecas;
   peca: PecaDaFolha;
   nome: string;
   lugar: LugarDaPeca;
@@ -737,14 +948,14 @@ function AjustesDaPeca(p: PropsDosAjustes) {
   const escolher = (escrita: Escrita) => {
     setErro(null);
     if (aplicarA === "este") {
-      const r = escreverSoEstaPeca(p.modelo, p.peca, escrita);
+      const r = escreverSoEstaPeca(p.modelo, p.peca, escrita, p.folha);
       if (!r.ok) return setErro(r.erro);
       setAvisos(r.avisos);
       p.aoTrocar(r.peca);
       return;
     }
     if (!p.aoMudarTodos) return;
-    const r = p.aoMudarTodos(elementoDaPeca(p.peca), escrita);
+    const r = p.aoMudarTodos(elementoDaPeca(p.peca, p.folha), escrita);
     if (!r.ok) return setErro(r.erro);
     setAvisos(r.avisos);
   };
@@ -757,11 +968,11 @@ function AjustesDaPeca(p: PropsDosAjustes) {
   return (
     <div ref={caixa} className="ab-janelinha-peca">
       <JanelinhaDoBloco
-        nome={`${nomeDaPeca(p.peca)}${p.nome !== nomeDaPeca(p.peca) ? ` (${p.nome})` : ""}`}
-        origem={origemDaPeca(p.modelo, p.peca, aplicarA, p.nomeDoModelo)}
-        linhas={linhasDaPeca(p.modelo, p.peca, aplicarA)}
+        nome={`${nomeDaPeca(p.peca, p.folha)}${p.nome !== nomeDaPeca(p.peca, p.folha) ? ` (${p.nome})` : ""}`}
+        origem={origemDaPeca(p.modelo, p.peca, aplicarA, p.nomeDoModelo, p.folha)}
+        linhas={linhasDaPeca(p.modelo, p.peca, aplicarA, p.folha)}
         aplicarA={aplicarA}
-        excecoes={excecoesDaPeca(p.peca)}
+        excecoes={excecoesDaPeca(p.peca, p.folha)}
         avisos={avisos}
         erro={erro}
         aoMudarAplicarA={(a) => {
@@ -776,7 +987,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
         })}
         aoVoltar={() => {
           setAvisos([]);
-          p.aoTrocar(pecaSemExcecoes(p.peca));
+          p.aoTrocar(pecaSemExcecoes(p.peca, p.folha));
         }}
         aoFechar={aoFechar}
         podeMover={{ cima: !!cima, baixo: !!baixo }}
@@ -815,7 +1026,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
               </button>
             )}
             {p.peca.tipo === "logo" && (
-              <button type="button" className="btn" disabled={p.lendoImagem} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para a capa e a folha de rosto">
+              <button type="button" className="btn" disabled={p.lendoImagem} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para todas as folhas">
                 {p.lendoImagem ? "Lendo a imagem…" : "Trocar a imagem…"}
               </button>
             )}

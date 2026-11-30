@@ -106,10 +106,12 @@ describe("as peças das folhas", () => {
     expect(faixasDaFolha("folhaDeRosto", dados(), abnt, false)[1].pecas.map((p) => p.rotulo)).toContain("Professor(a)");
   });
 
-  it("página de título da APA: as peças do modo estudante, numa faixa só", () => {
+  it("página de título da APA: as peças do modo estudante, no Topo, e as três faixas sempre à mostra", () => {
     const f = faixasDaFolha("paginaDeTitulo", dados({ dataDeEntrega: { ano: 2026, mes: 11, dia: 30 } }), apa, false);
-    expect(nomes(f)).toEqual(["Topo: Título, Subtítulo, Autores, Curso, Instituição, Disciplina, Professor(a), Data de entrega"]);
+    expect(nomes(f)).toEqual(["Topo: Título, Subtítulo, Autores, Afiliação, Disciplina, Professor(a), Data de entrega", "Meio: ", "Pé: "]);
     expect(f[0].pecas.find((p) => p.campo === "dataDeEntrega")).toMatchObject({ valor: "30 de novembro de 2026", editavel: "2026-11-30" });
+    // Cada peça sabe onde está (alça, ⚙, mover).
+    expect(f[0].pecas[3].lugar).toEqual({ faixa: "topo", indice: 3 });
   });
 
   it("os autores aparecem separados por ponto e vírgula e se editam um por linha; sem identificação, avisa", () => {
