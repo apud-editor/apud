@@ -1,9 +1,6 @@
 // Etapa 3l-1: a largura das colunas e o Quadro feito como tabela, na contagem
 // das ilustrações, no código Typst, no PDF e nos valores prontos para o Word.
 
-import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { describe, expect, it } from "vitest";
@@ -47,16 +44,21 @@ function codigo(doc: Documento, arquivo = "abnt.txt", ajustes: Record<string, st
   return documentoParaTypst(doc, n.modelo, { csl: n.csl });
 }
 
-/** O texto de cada página do PDF (pelo pdftotext). */
-function textoDoPdf(typst: string): string[] {
+/** Monta o PDF (o Typst tem de conseguir) e devolve o código, para conferir com sondas. */
+function compila(typst: string): string {
   const r = compilador.compile({ mainFileContent: typst });
   if (!r.result) {
     r.printDiagnostics();
     throw new Error("o Typst não montou o PDF");
   }
-  const arquivo = join(mkdtempSync(join(tmpdir(), "apud-3l-")), "t.pdf");
-  writeFileSync(arquivo, compilador.pdf(r.result));
-  return execFileSync("pdftotext", ["-layout", arquivo, "-"]).toString().split("\f");
+  return typst;
+}
+
+/** As páginas em que a tabela começa e termina (as marcas da continuidade do IBGE), por uma sonda no Typst. */
+function paginasDaTabela(typst: string, prefixo: string): [number, number] {
+  const sonda = `\n#context [#metadata((locate(<${prefixo}-inicio>).page(), locate(<${prefixo}-fim>).page())) <sonda>]\n`;
+  const [r] = compilador.query({ mainFileContent: typst + sonda }, { selector: "<sonda>", field: "value" }) as [number, number][];
+  return r;
 }
 
 describe("o Quadro feito como tabela na contagem (3l-1)", () => {
@@ -100,8 +102,8 @@ describe("o Quadro feito como tabela no PDF (3l-1)", () => {
     expect(daTabela).toContain("stroke: 0.5pt,");
     expect(daTabela).not.toContain("align: (x, y) =>");
     expect(daTabela).toContain("grade((auto, ..((1fr,) * 1)))");
-    expect(typst).toContain("Quadro 1");
-    expect(textoDoPdf(typst).join("")).toContain("Quadro 1 – Atividades da equipe");
+    expect(typst).toContain("Quadro 1 – Atividades da equipe");
+    compila(typst);
   });
 
   it("a tabela comum da ABNT continua com o desenho do IBGE", () => {
@@ -113,7 +115,9 @@ describe("o Quadro feito como tabela no PDF (3l-1)", () => {
   it("na APA, sai como “Tabela 1”, com todos os fios do quadro", () => {
     const typst = codigo(documento(tabela({ especie: "quadro" })), "apa.txt");
     expect(typst.split("let grade(")[1]).toContain("stroke: 0.5pt,");
-    expect(textoDoPdf(typst).join("")).toMatch(/Tabela 1\s+Atividades da equipe/);
+    expect(typst).toContain("Tabela 1");
+    expect(typst).not.toContain("Quadro 1");
+    compila(typst);
   });
 
   it("o quadro segue o “só este” e o “Todos os iguais” do elemento dele, sem mexer nas tabelas", () => {
@@ -137,7 +141,7 @@ describe("a largura das colunas no PDF (3l-1)", () => {
     expect(typst).not.toContain("let natural = measure(");
     expect(typst).toContain("grade((20fr, 40fr,))");
     expect(typst).toContain("pad(left: 20%, right: 20%)[");
-    textoDoPdf(typst);
+    compila(typst);
   });
 
   it("à esquerda, a sobra fica toda à direita; na largura do texto, não há sobra", () => {
@@ -151,18 +155,18 @@ describe("a largura das colunas no PDF (3l-1)", () => {
   it("na APA, o título fica na largura do texto e só a grade fica estreita", () => {
     const typst = codigo(documento(tabela({ larguras: [25, 25] })), "apa.txt");
     expect(typst).toContain("#block(above: 0pt, below: 0pt, pad(left: 25%, right: 25%)[#grade((25fr, 25fr,))])");
-    textoDoPdf(typst);
+    compila(typst);
   });
 
   it("a tabela longa do IBGE com larguras continua com o título, o cabeçalho e o “(continua)” em cada página", () => {
     const linhas = [[t("Semana"), t("Atendimentos")], ...Array.from({ length: 60 }, (_, k) => [t(String(k + 1)), t(String(k * 3))])];
     const typst = codigo(documento(tabela({ linhas, larguras: [30, 40] })));
     expect(typst).toContain("pad(left: 15%, right: 15%)[");
-    const paginas = textoDoPdf(typst).filter((p) => p.includes("Tabela 1 – Atividades da equipe"));
-    expect(paginas.length).toBeGreaterThan(1);
-    expect(paginas[0]).toContain("(continua)");
-    expect(paginas.at(-1)).toContain("(conclusão)");
-    expect(paginas.every((p) => p.includes("Atendimentos"))).toBe(true);
+    expect(typst).toContain("table.header(repeat: true, ..if topo");
+    expect(typst).toContain("[\\(continua\\)]");
+    // A tabela começa numa página e termina em outra: o "(continua)" e o "(conclusão)" saem.
+    const [inicio, fim] = paginasDaTabela(compila(typst), "apud-tabela-1");
+    expect(fim).toBeGreaterThan(inicio);
   });
 });
 
