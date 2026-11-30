@@ -2,6 +2,8 @@ import { useId, useState } from "react";
 import { moverAutor, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
 import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../conversor/abertura";
 import { comParteDaNota, comTituloCurto, PARTES_DA_NOTA, type SituacaoDaPaginaDeTitulo } from "./abertura";
+import { abrirAfiliacoes } from "./afiliacoes";
+import ListaDeAfiliacoes, { MarcasDoAutor, type FormaNaTela } from "./ListaDeAfiliacoes";
 import MembrosDaBanca from "./MembrosDaBanca";
 import { dataDoCampo, dataParaCampo, lerAno } from "./trabalho";
 
@@ -21,16 +23,20 @@ interface Props {
   paginaDeTitulo?: SituacaoDaPaginaDeTitulo;
   /** A função que o modelo dá ao orientador na banca (em cinza no campo Função dele). */
   funcaoDoOrientador?: string;
+  /** A forma das afiliações no modelo (lista com números ou nota de rodapé), para a prévia da linha dos autores (etapa 3k-2). */
+  formaDasAfiliacoes?: FormaNaTela;
 }
 
 /** Os campos dos dados do trabalho: o assistente (passo 2) e as Configurações usam os mesmos. */
-export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo = true, erros = {}, paginaDeTitulo, funcaoDoOrientador }: Props) {
+export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo = true, erros = {}, paginaDeTitulo, funcaoDoOrientador, formaDasAfiliacoes }: Props) {
   const base = useId();
   const id = (n: string) => `${base}-${n}`;
   const [textoDoAno, setTextoDoAno] = useState(dados.ano?.toString() ?? "");
   const mudar = (p: Partial<DadosDoTrabalho>) => aoMudar({ ...dados, ...p });
   const autores = dados.autores.length ? dados.autores : [""];
   const noApa = nomeDaNorma === "APA";
+  // Etapa 3k-2: com a lista de afiliações, cada autor mostra os números das dele (só nas Configurações).
+  const comAfiliacoes = completo && !!dados.afiliacoes?.length;
   const anoErrado = Number.isNaN(lerAno(textoDoAno)) ? "Escreva o ano com números, como 2026." : erros.ano;
 
   const campo = (chave: "subtitulo" | "curso" | "instituicao" | "orientador" | "cidade" | "disciplina", rotulo: string, dica?: string, inteiro = false) => (
@@ -74,6 +80,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
               autoComplete="off"
               onChange={(e) => mudar({ autores: autores.map((x, j) => (j === i ? e.target.value : x)) })}
             />
+            {comAfiliacoes && autores.length > 1 && <MarcasDoAutor dados={{ ...dados, autores }} autor={i} aoMudar={aoMudar} />}
             <button
               type="button"
               className="mini"
@@ -108,7 +115,10 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
             Adicionar autor
           </button>
         </div>
-        <p className="dica-form">Escreva o nome completo, na ordem em que deve sair.</p>
+        <p className="dica-form">
+          Escreva o nome completo, na ordem em que deve sair.
+          {comAfiliacoes && autores.length > 1 ? " Os números ao lado de cada nome são as afiliações dele (a lista fica mais abaixo)." : ""}
+        </p>
         {erros.autores && (
           <span className="erro-campo" id={id("erro-autores")} role="alert">
             {erros.autores}
@@ -157,6 +167,22 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
           </>
         )}
       </div>
+
+      {completo &&
+        (comAfiliacoes ? (
+          <fieldset className="grupo-form">
+            <legend>Afiliações</legend>
+            <ListaDeAfiliacoes dados={dados} aoMudar={aoMudar} forma={formaDasAfiliacoes} />
+            <p className="dica-form">O curso e a instituição continuam valendo para a capa e a folha de rosto; a afiliação dos autores sai desta lista.</p>
+          </fieldset>
+        ) : (
+          <p className="dica-form caminho-discreto">
+            A afiliação dos autores é o curso e a instituição. Autores de lugares diferentes, ou mais de um vínculo?{" "}
+            <button type="button" className="link-form" onClick={() => aoMudar(abrirAfiliacoes(dados))}>
+              Várias afiliações…
+            </button>
+          </p>
+        ))}
 
       {completo && (
         <label className="campo-form inteiro" htmlFor={id("natureza")}>

@@ -90,6 +90,8 @@ export interface ContextoDosMenus {
   aoAbrirConfiguracoes: (aba: AbaDasConfiguracoes) => void;
   /** Abre a lista "Adicionar à abertura", no alto do texto. */
   aoAdicionarAAbertura: () => void;
+  /** Abre o painel da página: papel, frente e verso, margens e numeração (etapa 3k-2). */
+  aoAbrirPagina: () => void;
   aoEscolherTema: (e: EscolhaDeTema) => void;
   aoTrocarNorma: (n: string) => void;
   aoAlternarPainel: (p: Painel) => void;
@@ -251,6 +253,12 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           rotulo: c.painelAberto === "ajustes" ? "Fechar as opções do bloco" : "Opções do bloco…",
           atalho: ATALHOS_DOS_PAINEIS.ajustes.texto,
           aoEscolher: () => c.aoAlternarPainel("ajustes"),
+        },
+        {
+          tipo: "acao",
+          id: "pagina",
+          rotulo: "Página e numeração…",
+          aoEscolher: c.aoAbrirPagina,
         },
         {
           tipo: "acao",

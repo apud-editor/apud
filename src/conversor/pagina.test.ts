@@ -80,6 +80,21 @@ describe("a ficha catalográfica (NBR 14724)", () => {
     expect(codigo(com)).toContain("#counter(page).update(n => n - 1)");
   });
 
+  it("a página da ficha que não conta também não mostra número, quando o número aparece desde a primeira página contada (3k-2)", () => {
+    const com = doc([{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "fichaCatalografica" }]);
+    // Na ABNT padrão o número só aparece no texto: o código fica como antes.
+    expect(codigo(com)).not.toContain("apud-sem-numero");
+    const desde = codigo(com, "abnt.txt", { "Página › Número da página › mostrar desde": "primeira página contada" });
+    expect(desde).toContain("if query(<apud-sem-numero>).all(x => x.location().page() != here().page())");
+    // A marca cai na folha da ficha (a terceira folha: capa, folha de rosto, ficha).
+    mapearImagens(compilador, com);
+    const sonda = `${desde}\n#context [#metadata(query(<apud-sem-numero>).map(x => x.location().page())) <paginas>]`;
+    expect(compilador.query({ mainFileContent: sonda }, { selector: "<paginas>" })[0].value).toEqual([3]);
+    compila(desde, com);
+    // Contada, a ficha mostra o número dela.
+    expect(codigo(com, "abnt.txt", { "Página › Número da página › mostrar desde": "primeira página contada", "Abertura › Ficha catalográfica › contada": "sim" })).not.toContain("apud-sem-numero");
+  });
+
   it("com “contada: sim” (ajustável), a página da ficha conta", () => {
     const com = doc([{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "fichaCatalografica" }]);
     const conta = codigo(com, "abnt.txt", { "Abertura › Ficha catalográfica › contada": "sim" });

@@ -168,9 +168,10 @@ describe("as peças da página de título como a tela mostra", () => {
     expect(nota.escondido).toBeUndefined();
   });
 
-  it("na versão sem identificação, o autor, o professor e a nota do autor ficam escondidos", () => {
+  it("na versão sem identificação, o autor, a afiliação, o professor e a nota do autor ficam escondidos", () => {
+    // Etapa 3k-2 (escolha do Francisco): a afiliação também identifica, e some junto.
     const f = faixasDaFolha("paginaDeTitulo", dados({ tipo: "artigo" }), apa, true);
-    expect(f.flatMap((x) => x.pecas).filter((p) => p.escondido).map((p) => p.rotulo)).toEqual(["Autores", "Nota do autor"]);
+    expect(f.flatMap((x) => x.pecas).filter((p) => p.escondido).map((p) => p.rotulo)).toEqual(["Autores", "Afiliação", "Nota do autor"]);
     const prof = faixasDaFolha("paginaDeTitulo", dados({ tipo: "disciplina", orientador: "Prof. Silva" }), apa, true);
     expect(prof[0].pecas.find((p) => p.campo === "orientador")?.escondido).toBe(true);
   });

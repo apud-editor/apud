@@ -2,7 +2,7 @@
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
-  foreground: context { let i = query(<apud-texto>); { if here().page() > 1 { if i.len() == 0 or here().page() >= i.first().location().page() { place(top + right, dx: -2cm, dy: 2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } else { place(top + right, dx: -2cm, dy: 2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("i"))) } } } },
+  foreground: context { let i = query(<apud-texto>); { if query(<apud-sem-numero>).all(x => x.location().page() != here().page()) { { if here().page() > 1 { if i.len() == 0 or here().page() >= i.first().location().page() { place(top + right, dx: -2cm, dy: 2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } else { place(top + right, dx: -2cm, dy: 2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("i"))) } } } } } },
 )
 #set text(font: ("Times New Roman", "Liberation Serif"), size: 12pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
 #set par(justify: true, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
@@ -67,6 +67,7 @@ Psicologia]), [], align(center)[Ana Beatriz Souza], [], align(center)[#strong[Tr
 #pagebreak()
 
 #block(width: 100%, height: 100%, {
+  [#metadata(none)<apud-sem-numero>]
   align(bottom + center, image("/imagens/4-6cecd7090342361c.png", width: 12.5cm))
 })
 #counter(page).update(n => n - 1)

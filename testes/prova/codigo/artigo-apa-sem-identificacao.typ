@@ -43,7 +43,7 @@
 
 #block(width: 100%, height: 100%, {
   set par(first-line-indent: 0pt, justify: false)
-  grid(columns: (100%,), rows: (auto, 1fr, 1fr, auto), stack(v(3 * 2.3em), align(center)[#strong[O acolhimento em saúde mental: relato de uma experiência de estágio]], v(1 * 2.3em + 1.15em), align(center)[Psicologia\, Universidade do Vale do Itajaí]), [], [], [])
+  grid(columns: (100%,), rows: (auto, 1fr, 1fr, auto), stack(v(3 * 2.3em), align(center)[#strong[O acolhimento em saúde mental: relato de uma experiência de estágio]]), [], [], [])
 })
 #pagebreak()
 

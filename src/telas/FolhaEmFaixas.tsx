@@ -25,6 +25,8 @@ import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, 
 import type { AplicarA, Escrita } from "../editor/janelinha";
 import type { ModeloResolvido } from "../modelos/tipos";
 import MembrosDaBanca from "./MembrosDaBanca";
+import { formaDasAfiliacoes } from "./afiliacoes";
+import ListaDeAfiliacoes, { type FormaNaTela } from "./ListaDeAfiliacoes";
 import { comTituloCurto, faixasDaFolha, funcaoPadraoDoOrientador, linhaDoCabecalho, mudarPartesDaPeca, mudarPeca, tituloCurtoLimpo, type FolhaComPecas, type Peca } from "./abertura";
 import {
   alturaDaLinhaNaFolha,
@@ -112,6 +114,7 @@ export default function FolhaEmFaixas(p: Props) {
   const faixas = faixasDaFolha(tipo, dados, modelo, p.semIdentificacao, bloco.faixas);
   const arrumavel = ehFolhaEmFaixas(tipo);
   const funcaoDoOrientador = tipo === "folhaDeAprovacao" ? funcaoPadraoDoOrientador(modelo) : "";
+  const formaDaAfiliacao = formaDasAfiliacoes(modelo, tipo);
   // A linha do cabeçalho só existe na página de título (o título curto é da APA).
   const cabecalho = tipo === "paginaDeTitulo" ? linhaDoCabecalho(modelo, dados) : null;
   const folha = useRef<HTMLDivElement>(null);
@@ -298,7 +301,7 @@ export default function FolhaEmFaixas(p: Props) {
           <div className="ab-pecas">
             {f.pecas.map((peca, i) => {
               const lugar = peca.lugar;
-              if (!lugar || !arrumavel) return <PecaNaTela key={peca.campo ?? i} peca={peca} dados={dados} aoMudarDados={p.aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} />;
+              if (!lugar || !arrumavel) return <PecaNaTela key={peca.campo ?? i} peca={peca} dados={dados} aoMudarDados={p.aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} formaDasAfiliacoes={formaDaAfiliacao} />;
               const original = pecaEm(lugar)!;
               return (
                 <div
@@ -337,6 +340,7 @@ export default function FolhaEmFaixas(p: Props) {
                     dados={dados}
                     aoMudarDados={p.aoMudarDados}
                     funcaoDoOrientador={funcaoDoOrientador}
+                    formaDasAfiliacoes={formaDaAfiliacao}
                     aoEscrever={(texto) => {
                       const nova = escreverNaPeca(original, texto);
                       arrumar((fx) => (nova ? trocarPeca(fx, lugar, nova) : apagarPeca(fx, lugar)), nova ? { lugar, alvo: "peca" } : undefined);
@@ -550,13 +554,16 @@ interface PropsDaPeca {
   imagem?: Imagem | null;
   /** A função que o modelo dá ao orientador na banca (em cinza no campo Função dele). */
   funcaoDoOrientador?: string;
+  /** A forma das afiliações (para a prévia da lista, na peça Afiliação). */
+  formaDasAfiliacoes?: FormaNaTela;
 }
 
-export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFimDoSoAqui, aoAbrirAjustes, abrirAgora, imagem, funcaoDoOrientador }: PropsDaPeca) {
-  // A banca (um cartão por membro) edita ao vivo: cada letra já muda os dados, e "Pronto" fecha.
+export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFimDoSoAqui, aoAbrirAjustes, abrirAgora, imagem, funcaoDoOrientador, formaDasAfiliacoes }: PropsDaPeca) {
+  // A banca (um cartão por membro) e a lista de afiliações editam ao vivo: cada letra já muda os dados, e "Pronto" fecha.
   const porMembros = !!peca.membros && !peca.soAqui;
-  const [editando, setEditando] = useState<false | "dado" | "peca" | "partes" | "membros">(
-    abrirAgora ? (porMembros ? "membros" : peca.partes ? "partes" : peca.tipo === "dado" && !peca.soAqui ? "dado" : "peca") : false,
+  const porAfiliacoes = !!peca.afiliacoes && !peca.soAqui;
+  const [editando, setEditando] = useState<false | "dado" | "peca" | "partes" | "membros" | "afiliacoes">(
+    abrirAgora ? (porMembros ? "membros" : porAfiliacoes ? "afiliacoes" : peca.partes ? "partes" : peca.tipo === "dado" && !peca.soAqui ? "dado" : "peca") : false,
   );
   const [texto, setTexto] = useState(peca.editavel);
   // Uma peça de vários campos (a afiliação, a nota do autor): o texto de cada parte.
@@ -583,6 +590,10 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
     if (porMembros) {
       setErro(null);
       return setEditando("membros");
+    }
+    if (porAfiliacoes) {
+      setErro(null);
+      return setEditando("afiliacoes");
     }
     if (peca.partes) {
       const valores = valoresDasPartes(peca);
@@ -683,6 +694,27 @@ export function PecaNaTela({ peca, dados, aoMudarDados, aoEscrever, soAqui, aoFi
         <span className="ab-peca-rotulo">{peca.rotulo}</span>
         <MembrosDaBanca dados={dados} aoMudar={aoMudarDados} funcaoDoOrientador={funcaoDoOrientador} focarAoAbrir />
         <span className="dica">Cada letra já vale para o trabalho: são dados do trabalho (também em Configurações › Dados). Em branco, o membro não sai.</span>
+        <button type="button" className="btn ab-banca-pronto" onClick={() => fechar()}>
+          Pronto
+        </button>
+      </div>
+    );
+  }
+
+  if (editando === "afiliacoes") {
+    return (
+      <div
+        className="ab-peca editando ab-peca-banca"
+        onKeyDown={(ev) => {
+          if (ev.key !== "Escape") return;
+          ev.preventDefault();
+          ev.stopPropagation();
+          fechar();
+        }}
+      >
+        <span className="ab-peca-rotulo">{peca.rotulo}</span>
+        <ListaDeAfiliacoes dados={dados} aoMudar={aoMudarDados} forma={formaDasAfiliacoes} focarAoAbrir comMarcasNosAutores />
+        <span className="dica">Cada letra já vale para o trabalho: são dados do trabalho (também em Configurações › Dados). Em branco, a afiliação não sai.</span>
         <button type="button" className="btn ab-banca-pronto" onClick={() => fechar()}>
           Pronto
         </button>
