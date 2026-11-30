@@ -34,6 +34,25 @@ describe("o que se digita depois do @", () => {
     expect(consultaRapida("silva 2019")).toEqual({ busca: "silva 2019" });
     expect(consultaRapida("silva, p. 15")).toEqual({ busca: "silva", localizador: pagina("15") });
     expect(consultaRapida("silva,")).toEqual({ busca: "silva" });
+    // Sem vírgula: o que só pode ser localizador, no fim, é o localizador.
+    expect(consultaRapida("silva 15")).toEqual({ busca: "silva", localizador: pagina("15") });
+    expect(consultaRapida("silva 4-5")).toEqual({ busca: "silva", localizador: pagina("4-5") });
+    expect(consultaRapida("silva p. 15")).toEqual({ busca: "silva", localizador: pagina("15") });
+    expect(consultaRapida("silva art. 5")).toEqual({ busca: "silva", localizador: { tipo: "outro", rotulo: "art.", valor: "5" } });
+    expect(consultaRapida("silva art 5")).toEqual({ busca: "silva", localizador: { tipo: "outro", rotulo: "art.", valor: "5" } });
+    expect(consultaRapida("silva 3:20")).toEqual({ busca: "silva", localizador: { tipo: "outro", rotulo: "", valor: "3:20" } });
+    expect(consultaRapida("silva 2019 15")).toEqual({ busca: "silva 2019", localizador: pagina("15") });
+    expect(consultaRapida("silva e costa 15")).toEqual({ busca: "silva e costa", localizador: pagina("15") });
+    // Ano e palavras continuam sendo busca; o nome nunca vira tipo de localizador.
+    expect(consultaRapida("silva 2019a")).toEqual({ busca: "silva 2019a" });
+    expect(consultaRapida("silva costa")).toEqual({ busca: "silva costa" });
+    expect(consultaRapida("silva e costa")).toEqual({ busca: "silva e costa" });
+    expect(consultaRapida("15")).toEqual({ busca: "15" });
+    expect(consultaRapida("silva ")).toEqual({ busca: "silva" });
+    // No meio da digitação ("silva art", ainda sem o número) a obra continua achada.
+    expect(consultaRapida("silva art")).toEqual({ busca: "silva" });
+    expect(consultaRapida("silva p.")).toEqual({ busca: "silva" });
+    expect(consultaRapida("art")).toEqual({ busca: "art" });
   });
   it("um localizador que não entendi não é jogado fora em silêncio", () => {
     expect(consultaRapida("silva, vários")).toEqual({ busca: "silva", localizadorNaoEntendido: "vários" });

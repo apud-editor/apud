@@ -10,11 +10,12 @@ import {
   type FormularioDeCitacao,
   type ObraNoFormulario,
   type OndeNaObra,
-  type OQueSeCita,
 } from "../citacoes/janela";
+import { SECOES, secoesEmUso, type IdDaSecao } from "../citacoes/secoes";
 import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
 import type { EstadoDaJanela } from "./citacoes";
 import { prenderTab } from "./foco";
+import { Icone } from "./icones";
 
 interface Props {
   estado: EstadoDaJanela;
@@ -30,17 +31,27 @@ interface Props {
   aoCadastrar?: () => void;
 }
 
-const FORMAS: { id: OQueSeCita; nome: string; dica: string }[] = [
-  { id: "obra", nome: "Uma obra da lista", dica: "Uma ou mais obras que você cadastrou." },
-  { id: "apud", nome: "Citação de citação (apud)", dica: "Você leu uma obra que cita outra, e quer citar a outra." },
-  { id: "fala", nome: "Fala sem referência", dica: "Fala de paciente ou participante, ou conversa pessoal. Não entra na lista." },
-];
+/** Quantas obras a lista da janela mostra de uma vez; as outras aparecem ao digitar mais. */
+const MAXIMO_NA_LISTA = 20;
 
-/** A janela da citação: abre com "@", com o botão "Citar @" ou ao clicar numa citação do texto. */
+/**
+ * A janela completa da citação: abre pelo "Mais opções…" do "@" e da janelinha, pelo
+ * botão Citar e pelo menu Inserir.
+ *
+ * Só a obra e a página ficam à vista. O resto (várias obras, direta, autor no texto, tempo
+ * e outros localizadores, grifo, tradução, apud, fala sem referência) fica em seções
+ * fechadas, que se abrem com um clique; as que a citação já usa começam abertas.
+ * Nenhum campo saiu: o que a janela grava é o mesmo de antes (citacoes/janela.ts).
+ *
+ * Os campos são os mesmos em qualquer norma e em qualquer sistema de citação: o texto
+ * da citação vem sempre do motor (o `previa`).
+ */
 export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirmar, aoRemover, aoFechar, aoEscreverArroba, aoCadastrar }: Props) {
   const [f, setF] = useState<FormularioDeCitacao>(() => (estado.citacao ? citacaoParaFormulario(estado.citacao) : formularioNovo()));
+  const [abertas, setAbertas] = useState<Set<IdDaSecao>>(() => new Set(secoesEmUso(estado.citacao ? citacaoParaFormulario(estado.citacao) : formularioNovo())));
   const [ativaGuardada, setAtiva] = useState(0);
   const [busca, setBusca] = useState("");
+  const [quente, setQuente] = useState(0);
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
   const campoDeBusca = useRef<HTMLInputElement>(null);
 
@@ -52,6 +63,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
   // Ao trocar de forma, a linha ativa pode não existir mais (só a primeira vale no apud).
   const ativa = Math.min(ativaGuardada, linhas.length - 1);
   const usadas = new Set(linhas.map((o, i) => (i === ativa ? "" : o.referencia)).filter(Boolean));
+  const quenteValida = Math.min(quente, Math.max(0, Math.min(vistas.length, MAXIMO_NA_LISTA) - 1));
 
   const mudar = (parcial: Partial<FormularioDeCitacao>) => {
     setF((atual) => ({ ...atual, ...parcial }));
@@ -63,9 +75,18 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
   };
   const erroDe = (campo: string) => erros.find((e) => e.campo === campo)?.mensagem;
 
+  const alternarSecao = (id: IdDaSecao) =>
+    setAbertas((atuais) => {
+      const novas = new Set(atuais);
+      if (!novas.delete(id)) novas.add(id);
+      return novas;
+    });
+  const abrirSecao = (id: IdDaSecao) => setAbertas((atuais) => new Set(atuais).add(id));
+
   const escolherObra = (id: string) => {
     mudarObra(ativa, { referencia: id });
     setBusca("");
+    setQuente(0);
     setTimeout(() => document.getElementById(`citacao-pagina-${ativa}`)?.focus());
   };
 
@@ -85,7 +106,18 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
   const confirmar = () => {
     const r = formularioParaCitacao(f);
     if (r.ok) aoConfirmar(r.citacao);
-    else setErros(r.erros);
+    else {
+      setErros(r.erros);
+      // O erro pode estar numa seção fechada: abre a que tem o campo com problema.
+      for (const e of r.erros) {
+        if (e.campo === "original") abrirSecao("apud");
+        else if (e.campo === "fala") abrirSecao("fala");
+        else if (/^obras\.\d+\.(rotulo|valor)$/.test(e.campo)) {
+          const i = Number(e.campo.split(".")[1]);
+          if (f.obras[i] && f.obras[i].onde !== "pagina") abrirSecao("onde");
+        }
+      }
+    }
   };
 
   // Como fica na norma, enquanto a pessoa preenche.
@@ -126,6 +158,15 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
     return () => document.removeEventListener("keydown", aoApertarTab, true);
   }, []);
 
+  // Editando uma citação que já tem obra, o cursor vai para a página (trocar a página é o caso comum).
+  useEffect(() => {
+    if (editando && f.oQue !== "fala") document.getElementById("citacao-pagina-0")?.focus();
+    // só ao abrir
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const secoesDaTela = SECOES.filter((s) => (f.oQue === "fala" ? s.id === "apud" || s.id === "fala" : f.oQue === "apud" ? s.id !== "varias" : true));
+
   return (
     <div className="janela-fundo">
       <form
@@ -140,50 +181,6 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
         }}
       >
         <h2 id="titulo-da-citacao">{editando ? "Editar citação" : "Citar"}</h2>
-
-        <fieldset className="janela-grupo">
-          <legend>O que você está citando</legend>
-          {FORMAS.map((forma) => (
-            <label key={forma.id} className="opcao-escolha">
-              <input type="radio" name="o-que-cita" checked={f.oQue === forma.id} onChange={() => mudar({ oQue: forma.id })} />
-              <span>
-                {forma.nome}
-                <span className="dica-form"> — {forma.dica}</span>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-
-        {f.oQue === "fala" && (
-          <div className="campo-form">
-            <label htmlFor="citacao-fala">Quem fala</label>
-            <input
-              id="citacao-fala"
-              autoFocus
-              value={f.fala}
-              placeholder="Usuária A"
-              onChange={(ev) => mudar({ fala: ev.target.value })}
-              aria-invalid={!!erroDe("fala")}
-            />
-            {erroDe("fala") && <span className="erro-form">{erroDe("fala")}</span>}
-            <span className="dica-form">Sai assim no texto: (Usuária A). Não vai para a lista de referências.</span>
-          </div>
-        )}
-
-        {f.oQue === "apud" && (
-          <div className="campo-form">
-            <label htmlFor="citacao-original">Obra original (a que você não leu)</label>
-            <input
-              id="citacao-original"
-              value={f.original}
-              placeholder="Freud, 1915"
-              onChange={(ev) => mudar({ original: ev.target.value })}
-              aria-invalid={!!erroDe("original")}
-            />
-            {erroDe("original") && <span className="erro-form">{erroDe("original")}</span>}
-            <span className="dica-form">Escreva autor e ano, como no texto. Só a obra que você leu entra na lista de referências.</span>
-          </div>
-        )}
 
         {usaObras && (
           <>
@@ -208,7 +205,10 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                       <span className="janela-obra-nome">
                         {resumo ? (
                           <>
-                            <b>{resumo.autores}</b> ({resumo.ano}) · {resumo.titulo}
+                            <span className="jc-nome-autor">
+                              <b>{resumo.autores}</b> <span className="obra-ano">({resumo.ano})</span>
+                            </span>
+                            <span className="jc-nome-titulo">{resumo.titulo}</span>
                           </>
                         ) : o.referencia ? (
                           <span className="erro-form">Referência apagada. Escolha a obra de novo.</span>
@@ -224,28 +224,6 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                     </div>
                     {erroDe(`obras.${i}`) && <span className="erro-form">{erroDe(`obras.${i}`)}</span>}
                     <div className="janela-onde">
-                      <label className="oculto" htmlFor={`citacao-tipo-${i}`}>
-                        Onde na obra
-                      </label>
-                      <select id={`citacao-tipo-${i}`} value={o.onde} onChange={(ev) => mudarObra(i, { onde: ev.target.value as OndeNaObra })}>
-                        <option value="pagina">Página</option>
-                        <option value="tempo">Tempo do vídeo ou áudio</option>
-                        <option value="outro">Outro (cap., local.…)</option>
-                      </select>
-                      {o.onde === "outro" && (
-                        <>
-                          <label className="oculto" htmlFor={`citacao-rotulo-${i}`}>
-                            Tipo do localizador
-                          </label>
-                          <input
-                            id={`citacao-rotulo-${i}`}
-                            className="curto"
-                            value={o.rotulo}
-                            placeholder="cap."
-                            onChange={(ev) => mudarObra(i, { rotulo: ev.target.value })}
-                          />
-                        </>
-                      )}
                       <label className="oculto" htmlFor={`citacao-pagina-${i}`}>
                         {o.onde === "pagina" ? "Página" : o.onde === "tempo" ? "Tempo" : "Número do localizador"}
                       </label>
@@ -256,30 +234,19 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                         placeholder={o.onde === "pagina" ? "Página, ex.: 15 ou 4-5" : o.onde === "tempo" ? "Tempo, ex.: 1:56" : "7"}
                         onChange={(ev) => mudarObra(i, { valor: ev.target.value })}
                       />
+                      {o.onde !== "pagina" && (
+                        <span className="dica-form">
+                          {o.onde === "tempo" ? "tempo do vídeo ou áudio" : o.rotulo.trim() ? `tipo: ${o.rotulo.trim()}` : "tipo do localizador em “Tempo do vídeo…”, abaixo"}
+                        </span>
+                      )}
                     </div>
                     {(erroDe(`obras.${i}.rotulo`) || erroDe(`obras.${i}.valor`)) && (
                       <span className="erro-form">{erroDe(`obras.${i}.rotulo`) ?? erroDe(`obras.${i}.valor`)}</span>
                     )}
-                    <div className="janela-marcas">
-                      <label className="opcao-escolha">
-                        <input type="checkbox" checked={o.grifo} onChange={(ev) => mudarObra(i, { grifo: ev.target.checked })} />
-                        <span>Grifo meu (destaquei no trecho)</span>
-                      </label>
-                      <label className="opcao-escolha">
-                        <input type="checkbox" checked={o.traducao} onChange={(ev) => mudarObra(i, { traducao: ev.target.checked })} />
-                        <span>Tradução minha</span>
-                      </label>
-                    </div>
                   </li>
                 );
               })}
             </ul>
-
-            {f.oQue === "obra" && (
-              <button type="button" className="mini" onClick={maisUmaObra}>
-                + outra obra
-              </button>
-            )}
 
             <label className="oculto" htmlFor="citacao-busca">
               Buscar por autor ou título
@@ -289,16 +256,25 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
               ref={campoDeBusca}
               type="search"
               className="busca-de-fontes"
-              autoFocus={f.oQue !== "fala"}
+              autoFocus={!editando}
               placeholder="Buscar por autor ou título"
               value={busca}
-              onChange={(ev) => setBusca(ev.target.value)}
+              onChange={(ev) => {
+                setBusca(ev.target.value);
+                setQuente(0);
+              }}
               onKeyDown={(ev) => {
-                // Enter escolhe a primeira da lista, em vez de enviar a janela.
+                // Setas escolhem na lista; Enter escolhe a destacada, em vez de enviar a janela.
+                const lista = vistas.filter((r) => !usadas.has(r.id)).slice(0, MAXIMO_NA_LISTA);
+                if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+                  ev.preventDefault();
+                  if (lista.length) setQuente((q) => (Math.min(q, lista.length - 1) + (ev.key === "ArrowDown" ? 1 : -1) + lista.length) % lista.length);
+                  return;
+                }
                 if (ev.key !== "Enter") return;
                 ev.preventDefault();
-                const primeira = vistas.find((r) => !usadas.has(r.id));
-                if (primeira) escolherObra(primeira.id);
+                const escolhida = lista[Math.min(quenteValida, lista.length - 1)];
+                if (escolhida) escolherObra(escolhida.id);
               }}
             />
             {referencias.length > 0 &&
@@ -306,59 +282,25 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                 <p className="dica-form">Nenhuma fonte com essa busca.</p>
               ) : (
                 <ul className="fontes janela-fontes" aria-label="Fontes cadastradas">
-                  {vistas.map((r) => {
-                    const resumo = resumoDaReferencia(r);
-                    const jaNaCitacao = usadas.has(r.id);
-                    return (
-                      <li key={r.id} className="fonte">
-                        <button
-                          type="button"
-                          className={`fonte-escolha ${linhas[ativa]?.referencia === r.id ? "quente" : ""}`}
-                          disabled={jaNaCitacao}
-                          onClick={() => escolherObra(r.id)}
-                        >
-                          <b>{resumo.autores}</b> ({resumo.ano})
-                          <br />
-                          {resumo.titulo}
-                          {jaNaCitacao && <span className="dica-form"> · já está na citação</span>}
-                        </button>
-                      </li>
-                    );
-                  })}
+                  {vistas
+                    .filter((r) => !usadas.has(r.id))
+                    .slice(0, MAXIMO_NA_LISTA)
+                    .map((r, k) => {
+                      const resumo = resumoDaReferencia(r);
+                      return (
+                        <li key={r.id} className="fonte">
+                          <button type="button" className={`fonte-escolha ${k === quenteValida ? "quente" : ""}`} onClick={() => escolherObra(r.id)}>
+                            <span className="obra-autores">
+                              {resumo.autores} <span className="obra-ano">({resumo.ano})</span>
+                            </span>
+                            <span className="obra-titulo">{resumo.titulo}</span>
+                          </button>
+                        </li>
+                      );
+                    })}
                 </ul>
               ))}
           </>
-        )}
-
-        {f.oQue !== "fala" && (
-          <fieldset className="janela-grupo">
-            <legend>Tipo de citação</legend>
-            <label className="opcao-escolha">
-              <input type="radio" name="direta" checked={!f.direta} onChange={() => mudar({ direta: false })} />
-              <span>
-                Indireta <span className="dica-form">— você conta a ideia com as suas palavras</span>
-              </span>
-            </label>
-            <label className="opcao-escolha">
-              <input type="radio" name="direta" checked={f.direta} onChange={() => mudar({ direta: true })} />
-              <span>
-                Direta <span className="dica-form">— você copia o trecho; a norma pede a página</span>
-              </span>
-            </label>
-            {f.oQue === "obra" && (
-              <label className="opcao-escolha">
-                <input
-                  type="checkbox"
-                  checked={f.autorNoTexto && linhas.length === 1}
-                  disabled={linhas.length > 1}
-                  onChange={(ev) => mudar({ autorNoTexto: ev.target.checked })}
-                />
-                <span>
-                  Autor no texto <span className="dica-form">— o nome entra na frase: Silva (2019). {linhas.length > 1 ? "Só com uma obra." : ""}</span>
-                </span>
-              </label>
-            )}
-          </fieldset>
         )}
 
         <div className="janela-previa" aria-live="polite">
@@ -379,6 +321,165 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
               {f.oQue === "fala" ? "Escreva quem fala para ver como fica." : "Escolha a obra para ver como fica na norma."}
             </span>
           )}
+        </div>
+
+        <div className="janela-secoes" role="group" aria-label="Mais opções">
+          {secoesDaTela.map((s) => {
+            const aberta = abertas.has(s.id);
+            const resumo = s.resumo(f);
+            return (
+              <div key={s.id} className={`janela-secao ${aberta ? "aberta" : ""}`}>
+                <button
+                  type="button"
+                  className="janela-secao-botao"
+                  aria-expanded={aberta}
+                  aria-controls={`secao-${s.id}`}
+                  onClick={() => alternarSecao(s.id)}
+                >
+                  <Icone nome={aberta ? "chevronBaixo" : "chevronDireita"} tamanho={16} />
+                  <span className="janela-secao-titulo">{s.titulo}</span>
+                  {resumo && <span className="janela-secao-resumo">{resumo}</span>}
+                </button>
+                {aberta && (
+                  <div id={`secao-${s.id}`} className="janela-secao-corpo" role="group" aria-label={s.titulo}>
+                    {s.id === "varias" && (
+                      <>
+                        <p className="dica-form">Cada obra tem a sua página. Para duas páginas da mesma obra, escreva as duas na página (4, 9).</p>
+                        <button type="button" className="mini" onClick={maisUmaObra}>
+                          + outra obra
+                        </button>
+                      </>
+                    )}
+
+                    {s.id === "forma" && (
+                      <>
+                        <label className="opcao-escolha">
+                          <input type="radio" name="direta" checked={!f.direta} onChange={() => mudar({ direta: false })} />
+                          <span>
+                            Indireta <span className="dica-form">— você conta a ideia com as suas palavras</span>
+                          </span>
+                        </label>
+                        <label className="opcao-escolha">
+                          <input type="radio" name="direta" checked={f.direta} onChange={() => mudar({ direta: true })} />
+                          <span>
+                            Direta <span className="dica-form">— você copia o trecho; a norma pede a página</span>
+                          </span>
+                        </label>
+                        {f.oQue === "obra" && (
+                          <label className="opcao-escolha">
+                            <input
+                              type="checkbox"
+                              checked={f.autorNoTexto && linhas.length === 1}
+                              disabled={linhas.length > 1}
+                              onChange={(ev) => mudar({ autorNoTexto: ev.target.checked })}
+                            />
+                            <span>
+                              Autor no texto <span className="dica-form">— o nome entra na frase: Silva (2019). {linhas.length > 1 ? "Só com uma obra." : ""}</span>
+                            </span>
+                          </label>
+                        )}
+                      </>
+                    )}
+
+                    {s.id === "onde" &&
+                      linhas.map((o, i) => (
+                        <div key={i} className="janela-onde">
+                          {linhas.length > 1 && <span className="dica-form">Obra {i + 1}:</span>}
+                          <label className="oculto" htmlFor={`citacao-tipo-${i}`}>
+                            Onde na obra {linhas.length > 1 ? i + 1 : ""}
+                          </label>
+                          <select id={`citacao-tipo-${i}`} value={o.onde} onChange={(ev) => mudarObra(i, { onde: ev.target.value as OndeNaObra })}>
+                            <option value="pagina">Página</option>
+                            <option value="tempo">Tempo do vídeo ou áudio</option>
+                            <option value="outro">Outro (cap., local.…)</option>
+                          </select>
+                          {o.onde === "outro" && (
+                            <>
+                              <label className="oculto" htmlFor={`citacao-rotulo-${i}`}>
+                                Tipo do localizador
+                              </label>
+                              <input
+                                id={`citacao-rotulo-${i}`}
+                                className="curto"
+                                value={o.rotulo}
+                                placeholder="cap."
+                                onChange={(ev) => mudarObra(i, { rotulo: ev.target.value })}
+                              />
+                            </>
+                          )}
+                        </div>
+                      ))}
+
+                    {s.id === "marcas" &&
+                      linhas.map((o, i) => (
+                        <div key={i} className="janela-marcas">
+                          {linhas.length > 1 && <span className="dica-form">Obra {i + 1}:</span>}
+                          <label className="opcao-escolha">
+                            <input type="checkbox" checked={o.grifo} onChange={(ev) => mudarObra(i, { grifo: ev.target.checked })} />
+                            <span>Grifo meu (destaquei no trecho)</span>
+                          </label>
+                          <label className="opcao-escolha">
+                            <input type="checkbox" checked={o.traducao} onChange={(ev) => mudarObra(i, { traducao: ev.target.checked })} />
+                            <span>Tradução minha</span>
+                          </label>
+                        </div>
+                      ))}
+
+                    {s.id === "apud" && (
+                      <>
+                        <label className="opcao-escolha">
+                          <input type="checkbox" checked={f.oQue === "apud"} onChange={(ev) => mudar({ oQue: ev.target.checked ? "apud" : "obra" })} />
+                          <span>
+                            Esta é uma citação de citação <span className="dica-form">— você leu uma obra que cita outra, e quer citar a outra.</span>
+                          </span>
+                        </label>
+                        {f.oQue === "apud" && (
+                          <div className="campo-form">
+                            <label htmlFor="citacao-original">Obra original (a que você não leu)</label>
+                            <input
+                              id="citacao-original"
+                              value={f.original}
+                              placeholder="Freud, 1915"
+                              onChange={(ev) => mudar({ original: ev.target.value })}
+                              aria-invalid={!!erroDe("original")}
+                            />
+                            {erroDe("original") && <span className="erro-form">{erroDe("original")}</span>}
+                            <span className="dica-form">Escreva autor e ano, como no texto. Só a obra que você leu entra na lista de referências.</span>
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {s.id === "fala" && (
+                      <>
+                        <label className="opcao-escolha">
+                          <input type="checkbox" checked={f.oQue === "fala"} onChange={(ev) => mudar({ oQue: ev.target.checked ? "fala" : "obra" })} />
+                          <span>
+                            Esta é uma fala sem referência <span className="dica-form">— de paciente ou participante, ou conversa pessoal. Não entra na lista.</span>
+                          </span>
+                        </label>
+                        {f.oQue === "fala" && (
+                          <div className="campo-form">
+                            <label htmlFor="citacao-fala">Quem fala</label>
+                            <input
+                              id="citacao-fala"
+                              autoFocus
+                              value={f.fala}
+                              placeholder="Usuária A"
+                              onChange={(ev) => mudar({ fala: ev.target.value })}
+                              aria-invalid={!!erroDe("fala")}
+                            />
+                            {erroDe("fala") && <span className="erro-form">{erroDe("fala")}</span>}
+                            <span className="dica-form">Sai assim no texto: (Usuária A). Não vai para a lista de referências.</span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
         {erros.some((e) => e.campo === "") && <p className="erro-form">{erros.find((e) => e.campo === "")?.mensagem}</p>}

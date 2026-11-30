@@ -59,15 +59,42 @@ export interface ConsultaRapida {
   localizadorNaoEntendido?: string;
 }
 
-/** "silva, p. 15" → procurar "silva", página 15. Sem vírgula, tudo é busca. */
+/**
+ * "silva, p. 15" → procurar "silva", página 15. Também sem vírgula: o que vem
+ * no fim e só pode ser localizador ("silva 15", "silva art. 5", "silva 3:20")
+ * é o localizador; o resto é a busca. Um número de quatro dígitos ("silva 2019")
+ * é ano, e continua sendo busca.
+ */
 export function consultaRapida(texto: string): ConsultaRapida {
   const i = texto.indexOf(",");
-  if (i < 0) return { busca: texto.trim() };
+  if (i < 0) return semVirgula(texto.trim());
   const busca = texto.slice(0, i).trim();
   const resto = texto.slice(i + 1).trim();
   if (!resto) return { busca };
   const localizador = localizadorDoTexto(resto);
   return localizador ? { busca, localizador } : { busca, localizadorNaoEntendido: resto };
+}
+
+/** O tipo de localizador, sozinho ("art", "cap.", "p"): a pessoa ainda vai digitar o número. */
+const SO_O_TIPO = /^(?:§|(?:pp?|arts?|caps?|sec|vol|fig|tab|cl|inc|par)\.?)$/i;
+
+/** O localizador no fim de uma busca escrita sem vírgula: dois pedaços ("art. 5") ou um ("15", "3:20"). */
+function semVirgula(texto: string): ConsultaRapida {
+  const palavras = texto.split(/\s+/).filter(Boolean);
+  // "silva art" (o número ainda vem): o tipo sozinho não faz parte da busca, para a lista não sumir no meio da frase.
+  if (palavras.length > 1 && SO_O_TIPO.test(palavras[palavras.length - 1])) return { busca: palavras.slice(0, -1).join(" ") };
+  for (const n of [2, 1]) {
+    if (palavras.length <= n) continue; // sobra ao menos uma palavra de busca
+    const fim = palavras.slice(-n).join(" ");
+    if (/^\d{4}[a-z]?$/i.test(fim)) continue; // ano
+    // Com um pedaço só, só vale número ou tempo ("silva 15"); uma palavra qualquer nunca é localizador.
+    if (n === 1 && !/^\d/.test(fim)) continue;
+    // Com dois, o primeiro é o tipo do localizador ("art.", "cap.", "p."), nunca um nome ("silva e costa 15").
+    if (n === 2 && !/^(?:§|\p{L}+\.|(?:pp?|arts?|caps?|sec|vol|fig|tab|cl|inc|par)$)/iu.test(palavras[palavras.length - 2])) continue;
+    const localizador = localizadorDoTexto(fim);
+    if (localizador) return { busca: palavras.slice(0, -n).join(" "), localizador };
+  }
+  return { busca: texto };
 }
 
 /** As obras que a listinha mostra: as que combinam com a busca, na ordem da gaveta. */

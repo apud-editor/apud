@@ -25,7 +25,9 @@ import {
 import type { Citacao } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
-import { arrobaRapido, ControleDoArroba } from "./arroba";
+import { arrobaRapido, arrobaDoPontoEVirgula, ControleDoArroba } from "./arroba";
+import { ControleDaEdicaoDaCitacao, pedirEdicao } from "./edicao-da-citacao";
+import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada, colagemDoApud } from "./citar";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
@@ -395,7 +397,7 @@ function pedacosNoDom(m: CitacaoMontada): (HTMLElement | Text)[] {
   });
 }
 
-function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto, janela: ControleDaJanela) {
+function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto, janela: ControleDaJanela, edicao: ControleDaEdicaoDaCitacao) {
   return Node.create({
     name: NO_DA_CITACAO,
     group: "inline",
@@ -431,14 +433,30 @@ function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
     },
     addKeyboardShortcuts() {
       return {
-        // Com a citação selecionada (clique ou setas), Enter abre a janela para editar.
+        // Com a citação selecionada (clique ou setas), Enter abre a janelinha de editar (a janela completa fica em "Mais opções…").
         Enter: ({ editor }) => {
           const sel = citacaoSelecionada(editor.state);
           if (!sel) return false;
-          janela.abrirParaEditar(sel.pos, sel.citacao);
+          const caixa = (editor.view.nodeDOM(sel.pos) as HTMLElement | null)?.getBoundingClientRect();
+          const c = editor.view.coordsAtPos(sel.pos);
+          pedirEdicao(edicao, janela, sel.pos, sel.citacao, caixa ?? { left: c.left, top: c.top, bottom: c.bottom });
           return true;
         },
       };
+    },
+    // O localizador digitado depois da citação (decisão 24): ", 15" + espaço vira a página dela.
+    // O caractere que fecha entra como foi escrito; a juntada vem à parte, para o Ctrl+Z desfazê-la sozinha.
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          key: new PluginKey("localizadorDigitado"),
+          props: {
+            handleTextInput: (view, de, ate, texto) => aoDigitar(view, de, ate, texto),
+            // Enter logo depois de ", 15" também fecha o localizador (o Enter segue depois como Enter).
+            handleKeyDown: (view, ev) => (ev.key === "Enter" && !ev.shiftKey && !ev.ctrlKey && !ev.altKey && !ev.metaKey ? aoApertarEnter(view) : false),
+          },
+        }),
+      ];
     },
     addNodeView() {
       return ({ node, getPos }) => {
@@ -462,7 +480,7 @@ function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
         dom.addEventListener("click", () => {
           const pos = getPos();
           const dados = atual.attrs.dados as Citacao | null;
-          if (typeof pos === "number" && dados) janela.abrirParaEditar(pos, dados);
+          if (typeof pos === "number" && dados) pedirEdicao(edicao, janela, pos, dados, dom.getBoundingClientRect());
         });
         return {
           dom,
@@ -581,7 +599,10 @@ export function extensoesDoApud(
   janela: ControleDaJanela = new ControleDaJanela(),
   controles?: ControlesDosNos,
   /** O "@" rápido e a citação escrita à mão. Sem isto (nos testes), o "@" é só um @. */
-  rapido: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento } = { arroba: new ControleDoArroba(), reconhecimento: new ControleDoReconhecimento() },
+  rapido: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento; outraObra?: ControleDoArroba; edicao?: ControleDaEdicaoDaCitacao } = {
+    arroba: new ControleDoArroba(),
+    reconhecimento: new ControleDoReconhecimento(),
+  },
   /** Os títulos automáticos (número em cinza, página nova). Sem isto, os títulos ficam sem marcas. */
   titulos: TitulosDoTrabalho = new TitulosDoTrabalho(),
   /** O texto das referências cruzadas ("Tabela 2"), etapa 3g. */
@@ -638,8 +659,10 @@ export function extensoesDoApud(
     ListasFaceis,
     barraDeBlocos(controle),
     arrobaRapido(rapido.arroba, janela),
+    // O ";" logo depois de uma citação entre parênteses: escolher outra obra para a mesma citação (parte 3i).
+    ...(rapido.outraObra ? [arrobaDoPontoEVirgula(rapido.outraObra, janela)] : []),
     reconhecerCitacaoEscrita(rapido.reconhecimento),
-    citacaoNoEditor(descrever, citacoes, janela),
+    citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
     listaDeReferenciasNoEditor(aparencia),
     ...nosDaFase3(controles),
     ...nosDasPartes(referencias, titulos),

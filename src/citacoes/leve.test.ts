@@ -1,0 +1,232 @@
+// Citar mais leve (3i): o que a janelinha, o ";" e o localizador digitado fazem
+// com a citação, sem navegador. Tudo passa pela mesma conferência do arquivo, e
+// o texto sai igual do motor nas duas normas.
+
+import { describe, expect, it } from "vitest";
+import { carregarNorma } from "../../scripts/prova-lib";
+import { conferirCitacao } from "../arquivos/formato";
+import type { Citacao, Referencia } from "../documento/modelo";
+import { citacaoParaFormulario, formularioParaCitacao } from "./janela";
+import {
+  acrescentarObra,
+  aplicarPaginas,
+  comLocalizadorDigitado,
+  descreverJanelinha,
+  lerLocalizador,
+  localizadorDepoisDaVirgula,
+  podeAcrescentarObra,
+  textoDoLocalizador,
+  tirarObra,
+  trocarLocalizador,
+  trocarObra,
+} from "./leve";
+import { previaDaCitacao, textoDaCitacao } from "./todas";
+
+const livro = (id: string, sobrenome: string, ano: number): Referencia => ({
+  id,
+  tipo: "livro",
+  autores: [{ sobrenome, prenomes: "Ana" }],
+  titulo: `Obra ${id}`,
+  data: { ano },
+  editora: "Vozes",
+  cidade: "Petrópolis",
+});
+const refs = [livro("silva", "Silva", 2019), livro("costa", "Costa", 2020), livro("lima", "Lima", 2018)];
+const abnt = carregarNorma("abnt.txt").perfil;
+const apa = carregarNorma("apa.txt").perfil;
+const naNorma = (c: Citacao) => ({ abnt: textoDaCitacao(previaDaCitacao([], refs, abnt, c)), apa: textoDaCitacao(previaDaCitacao([], refs, apa, c)) });
+
+const pagina = (valor: string) => ({ tipo: "pagina" as const, valor });
+const um = (referencia = "silva", localizador?: Citacao extends never ? never : { tipo: "pagina"; valor: string } | { tipo: "outro"; rotulo: string; valor: string }): Citacao => ({
+  tipo: "parenteses",
+  obras: [{ referencia, ...(localizador ? { localizador } : {}) }],
+});
+const certo = (r: { ok: boolean }) => {
+  expect(r.ok).toBe(true);
+  return (r as { ok: true; citacao: Citacao }).citacao;
+};
+
+describe("o localizador como texto", () => {
+  it("escreve o que o campo mostra: página, tempo, tipo e número", () => {
+    expect(textoDoLocalizador(undefined)).toBe("");
+    expect(textoDoLocalizador(pagina("15"))).toBe("15");
+    expect(textoDoLocalizador({ tipo: "outro", rotulo: "", valor: "1:56" })).toBe("1:56");
+    expect(textoDoLocalizador({ tipo: "outro", rotulo: "cap.", valor: "3" })).toBe("cap. 3");
+  });
+
+  it("lê o campo: vazio tira, o resto precisa ser entendido", () => {
+    expect(lerLocalizador("  ")).toEqual({ ok: true });
+    expect(lerLocalizador("15")).toEqual({ ok: true, localizador: pagina("15") });
+    expect(lerLocalizador("p. 4–5")).toEqual({ ok: true, localizador: pagina("4-5") });
+    expect(lerLocalizador("1:56")).toEqual({ ok: true, localizador: { tipo: "outro", rotulo: "", valor: "1:56" } });
+    expect(lerLocalizador("cap. 3")).toEqual({ ok: true, localizador: { tipo: "outro", rotulo: "cap.", valor: "3" } });
+    const ruim = lerLocalizador("página quinze");
+    expect(ruim.ok).toBe(false);
+  });
+});
+
+describe("trocar a página", () => {
+  it("confirmar sem mexer devolve a mesma citação, mesmo com um localizador que o campo escreve diferente", () => {
+    const estranho: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva", localizador: { tipo: "outro", rotulo: "min", valor: "12" } }] };
+    const r = trocarLocalizador(estranho, 0, textoDoLocalizador(estranho.obras[0].localizador));
+    expect(certo(r)).toBe(estranho);
+    const comPagina = um("silva", pagina("15"));
+    expect(certo(trocarLocalizador(comPagina, 0, "15"))).toBe(comPagina);
+  });
+
+  it("troca a página nas duas normas, sem mexer no resto", () => {
+    const c: Citacao = { tipo: "parenteses", direta: true, obras: [{ referencia: "silva", localizador: pagina("15"), grifo: true }] };
+    const nova = certo(trocarLocalizador(c, 0, "20"));
+    expect(nova).toEqual({ tipo: "parenteses", direta: true, obras: [{ referencia: "silva", localizador: pagina("20"), grifo: true }] });
+    expect(conferirCitacao(nova)).toEqual(nova);
+    expect(naNorma(nova).abnt).toContain("p. 20");
+    expect(naNorma(nova).apa).toContain("p. 20");
+  });
+
+  it("campo vazio tira a página; a citação direta sem página só avisa, não impede", () => {
+    const c: Citacao = { tipo: "parenteses", direta: true, obras: [{ referencia: "silva", localizador: pagina("15") }] };
+    const sem = certo(trocarLocalizador(c, 0, ""));
+    expect(sem).toEqual({ tipo: "parenteses", direta: true, obras: [{ referencia: "silva" }] });
+    expect(previaDaCitacao([], refs, abnt, sem).avisos.length).toBeGreaterThan(0);
+  });
+
+  it("serve para o autor no texto e para o apud", () => {
+    const narrativa: Citacao = { tipo: "narrativa", obra: { referencia: "silva" } };
+    expect(certo(trocarLocalizador(narrativa, 0, "15"))).toEqual({ tipo: "narrativa", obra: { referencia: "silva", localizador: pagina("15") } });
+    const apud: Citacao = { tipo: "apud", original: "Freud, 1915", obra: { referencia: "costa" } };
+    expect(certo(trocarLocalizador(apud, 0, "7"))).toEqual({ tipo: "apud", original: "Freud, 1915", obra: { referencia: "costa", localizador: pagina("7") } });
+  });
+
+  it("um texto que não se entende devolve a mensagem e não muda nada; a fala sem referência não tem página", () => {
+    const r = trocarLocalizador(um(), 0, "página quinze");
+    expect(r.ok).toBe(false);
+    expect(trocarLocalizador({ tipo: "sem-referencia", texto: "Usuária A" }, 0, "15").ok).toBe(false);
+  });
+
+  it("várias obras: cada campo é de uma obra", () => {
+    const c: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "costa" }] };
+    const r = aplicarPaginas(c, ["15", "3"]);
+    expect(certo(r)).toEqual({ tipo: "parenteses", obras: [{ referencia: "silva", localizador: pagina("15") }, { referencia: "costa", localizador: pagina("3") }] });
+    expect(aplicarPaginas(c, ["", ""])).toEqual({ ok: true, citacao: c });
+    const erro = aplicarPaginas(c, ["15", "x y z"]);
+    expect(erro.ok).toBe(false);
+    expect(!erro.ok && erro.indice).toBe(1);
+  });
+});
+
+describe("trocar a obra", () => {
+  it("troca a obra e guarda a página e as marcas", () => {
+    const c: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva", localizador: pagina("15"), traducao: true }] };
+    expect(certo(trocarObra(c, 0, "costa"))).toEqual({ tipo: "parenteses", obras: [{ referencia: "costa", localizador: pagina("15"), traducao: true }] });
+    expect(naNorma(certo(trocarObra(c, 0, "costa"))).abnt).toContain("Costa");
+  });
+
+  it("não deixa a mesma obra duas vezes", () => {
+    const c: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "costa" }] };
+    const r = trocarObra(c, 1, "silva");
+    expect(r.ok).toBe(false);
+    // Trocar pela própria obra é permitido (não muda nada).
+    expect(certo(trocarObra(c, 1, "costa"))).toEqual(c);
+  });
+});
+
+describe("acrescentar e tirar uma obra", () => {
+  it("acrescenta no fim, com a página se veio escrita; vale nas duas normas", () => {
+    const nova = certo(acrescentarObra(um("silva", pagina("15")), "costa", pagina("3")));
+    expect(nova).toEqual({
+      tipo: "parenteses",
+      obras: [{ referencia: "silva", localizador: pagina("15") }, { referencia: "costa", localizador: pagina("3") }],
+    });
+    expect(conferirCitacao(nova)).toEqual(nova);
+    expect(naNorma(nova).abnt).toContain("Silva");
+    expect(naNorma(nova).abnt).toContain("Costa");
+    expect(naNorma(nova).apa).toContain("Costa");
+  });
+
+  it("a citação com o autor no texto vira entre parênteses (autor no texto só vale com uma obra); a direta continua direta", () => {
+    expect(certo(acrescentarObra({ tipo: "narrativa", direta: true, obra: { referencia: "silva" } }, "costa"))).toEqual({
+      tipo: "parenteses",
+      direta: true,
+      obras: [{ referencia: "silva" }, { referencia: "costa" }],
+    });
+  });
+
+  it("recusa a obra repetida; apud e fala vão pela janela completa", () => {
+    expect(acrescentarObra(um("silva"), "silva").ok).toBe(false);
+    expect(podeAcrescentarObra({ tipo: "apud", original: "Freud, 1915", obra: { referencia: "silva" } })).toBe(false);
+    expect(acrescentarObra({ tipo: "apud", original: "Freud, 1915", obra: { referencia: "silva" } }, "costa").ok).toBe(false);
+    expect(acrescentarObra({ tipo: "sem-referencia", texto: "Usuária A" }, "costa").ok).toBe(false);
+  });
+
+  it("tira uma obra, mas a citação fica com pelo menos uma", () => {
+    const c: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "costa" }] };
+    expect(certo(tirarObra(c, 0))).toEqual({ tipo: "parenteses", obras: [{ referencia: "costa" }] });
+    expect(tirarObra(um(), 0).ok).toBe(false);
+  });
+});
+
+describe("o localizador digitado depois da citação: o que junta e o que não junta", () => {
+  it("junta página, tempo, artigo e capítulo", () => {
+    expect(localizadorDepoisDaVirgula(", 15")).toEqual(pagina("15"));
+    expect(localizadorDepoisDaVirgula(",15")).toEqual(pagina("15"));
+    expect(localizadorDepoisDaVirgula(", p. 15")).toEqual(pagina("15"));
+    expect(localizadorDepoisDaVirgula(", pp. 15-16")).toEqual(pagina("15-16"));
+    expect(localizadorDepoisDaVirgula(", 3:20")).toEqual({ tipo: "outro", rotulo: "", valor: "3:20" });
+    expect(localizadorDepoisDaVirgula(", art. 5")).toEqual({ tipo: "outro", rotulo: "art.", valor: "5" });
+    expect(localizadorDepoisDaVirgula(", cap. 2")).toEqual({ tipo: "outro", rotulo: "cap.", valor: "2" });
+  });
+
+  it("não junta o que é só pontuação e texto", () => {
+    for (const escrito of [", que afirma", ", e", ", mas", "; 2019", " 15", ".", ",", ", ", ", 15 casos", ", art.", ", 3:2"]) {
+      expect(localizadorDepoisDaVirgula(escrito)).toBeNull();
+    }
+  });
+
+  it("põe o localizador na citação de uma obra só, sem localizador, e só nela", () => {
+    expect(comLocalizadorDigitado(um(), pagina("15"))).toEqual(um("silva", pagina("15")));
+    expect(comLocalizadorDigitado({ tipo: "narrativa", obra: { referencia: "silva" } }, pagina("15"))).toEqual({ tipo: "narrativa", obra: { referencia: "silva", localizador: pagina("15") } });
+    // Já tem página: o que vem depois é texto.
+    expect(comLocalizadorDigitado(um("silva", pagina("15")), pagina("20"))).toBeNull();
+    // Várias obras: não dá para saber de qual é.
+    expect(comLocalizadorDigitado({ tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "costa" }] }, pagina("15"))).toBeNull();
+    expect(comLocalizadorDigitado({ tipo: "sem-referencia", texto: "Usuária A" }, pagina("15"))).toBeNull();
+  });
+
+  it("o rótulo vem do modelo: a APA e a ABNT escrevem 'p. 15', e a de artigo escreve do jeito delas", () => {
+    const c = comLocalizadorDigitado(um(), pagina("15"))!;
+    expect(naNorma(c).abnt).toBe("(Silva, 2019, p. 15)");
+    expect(naNorma(c).apa).toBe("(Silva, 2019, p. 15)");
+    const art = comLocalizadorDigitado(um(), { tipo: "outro", rotulo: "art.", valor: "5" })!;
+    expect(naNorma(art).abnt).toContain("art. 5");
+  });
+});
+
+describe("a janelinha mostra as mesmas linhas em qualquer norma", () => {
+  it("uma linha por obra com a página, e as ações certas para cada forma", () => {
+    expect(descreverJanelinha(um("silva", pagina("15")))).toEqual({
+      linhas: [{ indice: 0, referencia: "silva", pagina: "15" }],
+      acoes: ["outra-obra", "mais-opcoes", "remover"],
+    });
+    const varias: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "costa", localizador: pagina("3") }] };
+    expect(descreverJanelinha(varias).linhas.map((l) => l.pagina)).toEqual(["", "3"]);
+    // No apud, "+ Outra obra" não se oferece (a janela completa é o caminho).
+    expect(descreverJanelinha({ tipo: "apud", original: "Freud, 1915", obra: { referencia: "silva" } }).acoes).toEqual(["mais-opcoes", "remover"]);
+  });
+
+  it("abrir e confirmar sem mexer devolve a mesma citação, em todas as formas", () => {
+    const formas: Citacao[] = [
+      um(),
+      um("silva", pagina("15")),
+      { tipo: "parenteses", direta: true, obras: [{ referencia: "silva", localizador: pagina("15"), grifo: true }, { referencia: "costa", traducao: true }] },
+      { tipo: "narrativa", obra: { referencia: "lima", localizador: { tipo: "outro", rotulo: "", valor: "1:56" } } },
+      { tipo: "apud", direta: true, original: "Freud, 1915", obra: { referencia: "costa", localizador: pagina("7") } },
+    ];
+    for (const c of formas) {
+      const paginas = descreverJanelinha(c).linhas.map((l) => l.pagina);
+      expect(certo(aplicarPaginas(c, paginas))).toBe(c);
+      // E a janela completa devolve a mesma citação (o que já valia).
+      const r = formularioParaCitacao(citacaoParaFormulario(c));
+      expect(r.ok && r.citacao).toEqual(c);
+    }
+  });
+});

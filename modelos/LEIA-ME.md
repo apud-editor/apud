@@ -32,11 +32,13 @@ Texto
 ├ Página › Número da página
 ├ Parágrafo
 ├ Títulos › Nível 1 (› Título sem número, › Título repetido), Nível 2 … Nível 5
-├ Listas · Citação longa · Nota de rodapé
+├ Listas · Citação longa · Nota de rodapé · Equações
 ├ Ilustrações › Figura, Tabela, Identificação, Fonte e nota
 ├ Lista de referências
-├ Abertura › Capa, Folha de rosto (› Natureza), Página de título, Dedicatória,
-│            Epígrafe, Agradecimentos, Resumo (› Palavras-chave), Sumário
+├ Abertura › Capa, Folha de rosto, Página de título (cada uma com as suas peças),
+│            Dedicatória, Epígrafe, Agradecimentos, Resumo (› Palavras-chave),
+│            Sumário, Ficha catalográfica, Listas (› de ilustrações, de tabelas)
+├ Depois do texto › Glossário, Apêndice, Anexo
 └ Citações e referências
 ```
 
@@ -92,15 +94,16 @@ Cada propriedade é de um grupo (decisão 3 da versão 2):
 - **Aparência:** fonte, tamanho, entrelinha, alinhamento, recuos, destaque e
   espaço em volta.
 - **Montagem:** as partes e a ordem delas (rótulos, separadores, campos da capa).
-- **Opções:** comportamentos prontos (título na mesma linha do texto, ponto
-  final da citação longa). Algumas estão reservadas e ainda não têm efeito:
-  numerar os títulos, pôr em maiúsculas e página nova chegam na etapa 2.
+- **Opções:** comportamentos prontos (numerar os títulos, pôr em maiúsculas,
+  começar em página nova, título na mesma linha do texto, ponto final da
+  citação longa). Só as que a norma ainda não pede ficam sem efeito, e o
+  modelo diz isso na própria linha.
 - **O que a norma diz:** regras que o Apud guarda e ainda não aplica sozinho
   (a extensão do resumo, a pontuação das alíneas), com o mesmo nome que tinham
   nos perfis.
 
 As regras de **Citações e referências** também mantêm os nomes dos perfis: o
-motor de citações e o estilo CSL as leem assim até a etapa 5.
+motor de citações e o estilo CSL as leem assim até a parte 5a.
 
 ## Como atualizar um modelo quando a norma muda
 

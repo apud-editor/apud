@@ -1,7 +1,8 @@
+import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
-import { blocosDoEditor, editorDosBlocos, NO_DA_NOTA } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
 import { NodeSelection, type EditorState } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
 import type { Bloco, Citacao, Referencia } from "../documento/modelo";
@@ -12,6 +13,9 @@ import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { escreverArroba, inserirCitacao, trocarCitacao } from "./citar";
 import { citacaoRapida } from "../citacoes/rapida";
 import JanelaDeCitacao from "./JanelaDeCitacao";
+import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
+import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
+import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota from "./JanelaDaNota";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
@@ -93,6 +97,10 @@ export default function Editor({
   const controle = useMemo(() => new ControleDaBarra(), []);
   const janela = useMemo(() => new ControleDaJanela(), []);
   const arroba = useMemo(() => new ControleDoArroba(), []);
+  // O ";" logo depois de uma citação: acrescentar outra obra a ela (parte 3i).
+  const outraObra = useMemo(() => new ControleDoArroba("outra-obra"), []);
+  // A janelinha de editar a citação, embaixo dela (parte 3i).
+  const edicao = useMemo(() => new ControleDaEdicaoDaCitacao(), []);
   const listaDaReferencia = useMemo(() => new ControleDaReferenciaCruzada(), []);
   const reconhecimento = useMemo(() => new ControleDoReconhecimento(), []);
   const ajustesCtl = useMemo(() => new ControleDosAjustes(), []);
@@ -137,13 +145,15 @@ export default function Editor({
 
   // Antes do editor existir: o primeiro olhar do reconhecimento (ao abrir o trabalho) já precisa disto.
   arroba.ativo = podeCitar;
+  outraObra.ativo = podeCitar;
   reconhecimento.ativo = podeCitar;
   arroba.lerReferencias = lerReferencias ?? (() => []);
+  outraObra.lerReferencias = lerReferencias ?? (() => []);
   reconhecimento.lerReferencias = lerReferencias ?? (() => []);
   arroba.aoCadastrar = aoCadastrarReferencia ?? null;
 
   const editor = useEditor({
-    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento }, titulos, undefined, listaDaReferencia),
+    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, undefined, listaDaReferencia),
     content: editorDosBlocos(inicial),
     editorProps: { attributes: { class: "texto", "aria-label": "Texto do trabalho", spellcheck: "true", lang: "pt-BR" } },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
@@ -205,6 +215,11 @@ export default function Editor({
     editor?.commands.focus();
   };
   const estadoDaJanela = useSyncExternalStore(janela.ouvir, janela.ler);
+  const estadoDaEdicao = useSyncExternalStore(edicao.ouvir, edicao.ler);
+  const fecharEdicao = () => {
+    edicao.fechar();
+    editor?.commands.focus();
+  };
   const estadoDaNota = useSyncExternalStore(notaCtl.ouvir, notaCtl.ler);
 
   /**
@@ -268,6 +283,16 @@ export default function Editor({
           const tr = inserirParteDoTrabalho(editor.state, o);
           if (tr) editor.view.dispatch(tr);
           editor.commands.focus();
+        } else if (o === "lista-de-referencias") {
+          // Um trabalho tem uma lista só: se já existe, o menu leva até ela em vez de pôr outra.
+          let onde = -1;
+          editor.state.doc.forEach((no, pos) => {
+            if (onde < 0 && no.type.name === NO_DA_LISTA_DE_REFERENCIAS) onde = pos;
+          });
+          if (onde >= 0) {
+            editor.chain().focus().setNodeSelection(onde).run();
+            (editor.view.nodeDOM(onde) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
+          } else editor.chain().focus().insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }).run();
         } else if (o === "referencia") controle.aoPedir?.("referencia");
         else if (o === "citacao") janela.abrirParaInserir("botao", editor.state.selection.to);
         else controle.aoPedir?.(o);
@@ -354,6 +379,7 @@ export default function Editor({
       </div>
       <MenuDeBlocos controle={controle} />
       <MenuDoArroba controle={arroba} previa={previaDaCitacao} />
+      <MenuDoArroba controle={outraObra} previa={previaDaCitacao} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
       <AvisoDeCitacao controle={reconhecimento} />
       {estadoDaNota.aberta && (
@@ -386,6 +412,42 @@ export default function Editor({
             if (tr) editor.view.dispatch(tr);
             notaCtl.fechar();
             editor.commands.focus();
+          }}
+        />
+      )}
+      {podeCitar && estadoDaEdicao.aberta && estadoDaEdicao.citacao && (
+        <JanelinhaDaCitacao
+          key={estadoDaEdicao.chave}
+          estado={estadoDaEdicao}
+          referencias={lerReferencias!()}
+          previa={previaDaCitacao ?? (() => null)}
+          aoFechar={fecharEdicao}
+          aoCadastrar={
+            aoCadastrarReferencia &&
+            (() => {
+              edicao.fechar();
+              aoCadastrarReferencia();
+            })
+          }
+          aoAplicar={(c) => {
+            if (!editor) return;
+            const tr = trocarCitacao(editor.state, estadoDaEdicao.pos, c);
+            if (tr) editor.view.dispatch(tr);
+            edicao.fechar();
+            editor.commands.focus();
+            citacoes.agendar(0);
+          }}
+          aoAbrirJanela={(c) => {
+            edicao.fechar();
+            janela.abrirParaEditar(estadoDaEdicao.pos, c);
+          }}
+          aoRemover={() => {
+            if (!editor) return;
+            const tr = trocarCitacao(editor.state, estadoDaEdicao.pos, null);
+            if (tr) editor.view.dispatch(tr);
+            edicao.fechar();
+            editor.commands.focus();
+            citacoes.agendar(0);
           }}
         />
       )}
@@ -938,7 +1000,7 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
   const haObras = estado.itens.some((i) => i.tipo === "obra");
 
   return (
-    <div ref={caixa} className="menu-arroba" role="listbox" aria-label="Citar uma obra">
+    <div ref={caixa} className="menu-arroba" role="listbox" aria-label={controle.modo === "outra-obra" ? "Acrescentar outra obra à citação" : "Citar uma obra"}>
       {!haObras && (
         <p className="dica" style={{ margin: 8 }}>
           {estado.totalDeObras === 0 ? "Você ainda não cadastrou nenhuma obra." : "Nenhuma obra com esse nome. Continue escrevendo para seguir como texto."}
@@ -949,18 +1011,35 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
           key={chaveDoItem(item, i)}
           item={item}
           escolhido={i === estado.selecionado}
-          previa={i === estado.selecionado && item.tipo === "obra" ? textoDaPrevia(item, estado.consulta.localizador, previa) : null}
+          previa={i === estado.selecionado && item.tipo === "obra" ? textoDaPrevia(item, estado.consulta.localizador, previa, estado.base) : null}
           aoEscolher={() => controle.confirmar(i)}
         />
       ))}
-      <p className="dica rodape-menu">↑ ↓ escolher · Enter inserir · Shift+Enter autor no texto · Esc fechar</p>
+      <Teclas
+        className="rodape-menu"
+        dicas={
+          controle.modo === "outra-obra"
+            ? [["↑ ↓", "escolher"], ["Enter", "acrescentar"], ["Esc", "fechar"]]
+            : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", "autor no texto"], ["Esc", "fechar"]]
+        }
+      />
     </div>
   );
 }
 
 const chaveDoItem = (i: ItemDoArroba, k: number) => (i.tipo === "obra" ? i.referencia.id : `${i.tipo}-${k}`);
 
-function textoDaPrevia(item: Extract<ItemDoArroba, { tipo: "obra" }>, localizador: Parameters<typeof citacaoRapida>[1], previa?: (c: Citacao) => CitacaoMontada | null): CitacaoMontada | null {
+function textoDaPrevia(
+  item: Extract<ItemDoArroba, { tipo: "obra" }>,
+  localizador: Parameters<typeof citacaoRapida>[1],
+  previa?: (c: Citacao) => CitacaoMontada | null,
+  base?: Citacao | null,
+): CitacaoMontada | null {
+  // No ";": como a citação fica com a obra acrescentada.
+  if (base) {
+    const nova = acrescentarObra(base, item.referencia.id, localizador);
+    return nova.ok ? (previa?.(nova.citacao) ?? null) : null;
+  }
   return previa?.(citacaoRapida(item.referencia.id, localizador)) ?? null;
 }
 

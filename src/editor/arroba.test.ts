@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
 import { consultaRapida, criarReconhecedor } from "../citacoes/rapida";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
-import { ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA } from "./arroba";
+import { ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula } from "./arroba";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { ControleDoReconhecimento, reconhecidasNoDoc, transformarEmCitacao, trechoNoCursor } from "./reconhecer";
 
@@ -40,29 +40,49 @@ describe("a lista do @", () => {
 });
 
 describe("as teclas da lista", () => {
-  function aberto(busca: string) {
-    const c = new ControleDoArroba();
+  function aberto(busca: string, modo: "arroba" | "outra-obra" = "arroba") {
+    const c = new ControleDoArroba(modo);
     c.lerReferencias = () => referencias;
-    const consulta = consultaRapida(busca);
-    const itens = itensDoArroba(referencias, consulta);
     let escolhido: unknown = null;
-    c.abrir({ items: itens, query: busca, command: (e: unknown) => (escolhido = e), clientRect: null } as never);
-    return { c, itens, escolhido: () => escolhido };
+    const editor = { state: { doc: { resolve: () => ({ nodeBefore: null }) } } };
+    c.abrir({
+      items: itensDoArroba(referencias, consultaRapida(busca)),
+      query: busca,
+      range: { from: 10, to: 11 + busca.length },
+      editor,
+      command: (e: unknown) => (escolhido = e),
+      clientRect: null,
+    } as never);
+    return { c, itens: c.ler().itens, escolhido: () => escolhido };
   }
 
-  it("Enter escolhe a primeira obra; Shift+Enter escolhe pondo o autor no texto", () => {
+  it("Enter escolhe a primeira obra e insere na hora; Shift+Enter escolhe pondo o autor no texto", () => {
     const a = aberto("costa");
     expect(a.c.tecla(tecla("Enter"))).toBe(true);
-    expect((a.escolhido() as { autorNoTexto: boolean }).autorNoTexto).toBe(false);
+    expect((a.escolhido() as { autorNoTexto: boolean; localizador?: unknown })).toMatchObject({ autorNoTexto: false, localizador: undefined });
     const b = aberto("costa");
     b.c.tecla(tecla("Enter", { shiftKey: true }));
     expect((b.escolhido() as { autorNoTexto: boolean }).autorNoTexto).toBe(true);
   });
 
-  it("o localizador depois da vírgula vai junto", () => {
-    const a = aberto("costa, p. 15");
-    a.c.tecla(tecla("Enter"));
-    expect((a.escolhido() as { localizador: unknown }).localizador).toEqual({ tipo: "pagina", valor: "15" });
+  it("a página digitada junto entra com a obra, com ou sem vírgula e com ou sem o ponto do tipo", () => {
+    for (const [escrito, esperado] of [
+      ["costa 15", { tipo: "pagina", valor: "15" }],
+      ["costa art 5", { tipo: "outro", rotulo: "art.", valor: "5" }],
+      ["costa art. 5", { tipo: "outro", rotulo: "art.", valor: "5" }],
+      ["costa 3:20", { tipo: "outro", rotulo: "", valor: "3:20" }],
+      ["costa, p. 15", { tipo: "pagina", valor: "15" }],
+    ] as const) {
+      const a = aberto(escrito);
+      expect(a.c.tecla(tecla("Enter"))).toBe(true);
+      expect((a.escolhido() as { localizador: unknown }).localizador).toEqual(esperado);
+    }
+  });
+
+  it("no ';' o Enter acrescenta a obra na hora", () => {
+    const a = aberto("costa", "outra-obra");
+    expect(a.c.tecla(tecla("Enter"))).toBe(true);
+    expect((a.escolhido() as { item: { tipo: string } }).item.tipo).toBe("obra");
   });
 
   it("sem obra que combine, Enter e Tab não são tomados (Enter continua sendo quebra de parágrafo)", () => {
@@ -144,5 +164,31 @@ describe("reconhecer a citação escrita à mão no texto", () => {
     expect(c.reconhecedor()).toBe(a);
     lista = [...referencias];
     expect(c.reconhecedor()).not.toBe(a);
+  });
+});
+
+describe('o ";" que acrescenta outra obra à citação', () => {
+  const sobrenome = (r: Referencia) => (r.autores[0] as { sobrenome?: string; instituicao?: string }).sobrenome ?? (r.autores[0] as { instituicao?: string }).instituicao ?? "";
+
+  it("só abre com o começo do sobrenome do primeiro autor; busca vazia ou solta não abre", () => {
+    expect(obrasDoPontoEVirgula(referencias, "")).toEqual([]);
+    expect(obrasDoPontoEVirgula(referencias, "   ")).toEqual([]);
+    expect(obrasDoPontoEVirgula(referencias, "zzzzzz")).toEqual([]);
+    const costa = obrasDoPontoEVirgula(referencias, "cos");
+    expect(costa.length).toBeGreaterThan(0);
+    for (const r of costa) expect(sobrenome(r).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")).toMatch(/^cos/);
+  });
+
+  it("não oferece de novo a obra que já está na citação", () => {
+    const todas = obrasDoPontoEVirgula(referencias, "cos");
+    const primeira = todas[0].id;
+    const sem = obrasDoPontoEVirgula(referencias, "cos", new Set([primeira]));
+    expect(sem.map((r) => r.id)).not.toContain(primeira);
+    expect(sem).toHaveLength(todas.length - 1);
+  });
+
+  it("o controle do ';' tem o seu modo e o do '@' continua igual", () => {
+    expect(new ControleDoArroba("outra-obra").modo).toBe("outra-obra");
+    expect(new ControleDoArroba().modo).toBe("arroba");
   });
 });

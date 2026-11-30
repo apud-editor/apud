@@ -130,6 +130,15 @@ const CAMINHOS = {
       <path d="M15 19m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0" />
     </>
   ),
+  chevronDireita: <path d="M9 6l6 6l-6 6" />,
+  chevronBaixo: <path d="M6 9l6 6l6 -6" />,
+  pontos: (
+    <>
+      <path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0" />
+      <path d="M12 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0" />
+      <path d="M19 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0" />
+    </>
+  ),
   cima: (
     <>
       <path d="M12 5v14" />
