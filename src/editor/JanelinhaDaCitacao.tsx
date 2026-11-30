@@ -7,6 +7,7 @@ import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia } from "../ref
 import type { EstadoDaEdicao } from "./edicao-da-citacao";
 import { Icone } from "./icones";
 import { ondeFica } from "./posicao";
+import { Teclas } from "./Teclas";
 
 /** O cabeçalho e a barra do editor ficam por cima da janelinha: ela não sobe até eles. */
 const TOPO_LIVRE = 132;
@@ -216,7 +217,15 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
                 >
                   {resumo ? (
                     <>
-                      <b>{resumo.autores}</b> ({resumo.ano}) · {resumo.titulo}
+                      <span className="jc-nome-texto">
+                        <span className="jc-nome-autor">
+                          <b>{resumo.autores}</b> <span className="obra-ano">({resumo.ano})</span>
+                        </span>
+                        <span className="jc-nome-titulo">{resumo.titulo}</span>
+                      </span>
+                      <span className="jc-nome-seta" aria-hidden="true">
+                        <Icone nome="chevronBaixo" tamanho={14} />
+                      </span>
                     </>
                   ) : (
                     <span className="erro-form">Referência apagada. Escolha a obra de novo.</span>
@@ -315,12 +324,13 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
             })}
             {opcoes.length > MAXIMO_NA_LISTA && <p className="dica linha-restantes">e mais {opcoes.length - MAXIMO_NA_LISTA}: continue digitando para achar a obra</p>}
           </div>
-          <p className="dica rodape-menu">↑ ↓ escolher · Enter {escolhendo === "nova" ? "acrescentar" : "trocar"} · Esc voltar</p>
+          <Teclas className="rodape-menu" dicas={[["↑ ↓", "escolher"], ["Enter", escolhendo === "nova" ? "acrescentar" : "trocar"], ["Esc", "voltar"]]} />
         </div>
       )}
 
       {escolhendo === null && (
         <div className="jc-previa" aria-live="polite">
+          <span className="jc-previa-rotulo">Na norma</span>
           {montada ? (
             <>
               <span className="janela-texto">{montada.pedacos.map((p, i) => (p.italico ? <i key={i}>{p.texto}</i> : <span key={i}>{p.texto}</span>))}</span>
@@ -366,7 +376,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
           </button>
         </div>
       )}
-      <p className="dica rodape-menu">Enter confirma · Esc fecha sem mudar</p>
+      <Teclas className="jc-rodape" dicas={[["Enter", "confirma"], ["Esc", "fecha sem mudar"]]} />
     </div>
   );
 }

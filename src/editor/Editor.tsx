@@ -1,3 +1,4 @@
+import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
@@ -1014,9 +1015,14 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
           aoEscolher={() => controle.confirmar(i)}
         />
       ))}
-      <p className="dica rodape-menu">
-        {controle.modo === "outra-obra" ? "↑ ↓ escolher · Enter acrescentar à citação · Esc fechar" : "↑ ↓ escolher · Enter inserir · Shift+Enter autor no texto · Esc fechar"}
-      </p>
+      <Teclas
+        className="rodape-menu"
+        dicas={
+          controle.modo === "outra-obra"
+            ? [["↑ ↓", "escolher"], ["Enter", "acrescentar à citação"], ["Esc", "fechar"]]
+            : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", "autor no texto"], ["Esc", "fechar"]]
+        }
+      />
     </div>
   );
 }

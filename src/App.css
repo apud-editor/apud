@@ -2882,23 +2882,232 @@ button.ab-pagina-nova:focus {
   font-size: 11.5px;
 }
 
-/* A janela completa de citar: só a obra e a página à vista; o resto em seções que abrem com um clique (parte 3i). */
+/* Citar mais leve (parte 3i): a janela completa por seções, a janelinha sob a citação e as listas de obras.
+   Só cores do tema (variáveis), então os dois temas saem iguais em estrutura. */
+
+/* As teclas das dicas: uma "tecla" desenhada e a ação ao lado. */
+.teclas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--tinta-suave);
+}
+.teclas-par {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.teclas kbd {
+  display: inline-block;
+  min-width: 20px;
+  padding: 1px 6px;
+  border: 1px solid var(--borda-forte);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Cada obra das listas: autor e ano em cima, título embaixo, e uma barra de cobalto na que está escolhida. */
+.opcao-obra {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 12px 8px 14px;
+}
+.opcao-obra::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  border-radius: 3px;
+  background: transparent;
+}
+.opcao-obra.quente::before {
+  background: var(--destaque);
+}
+.opcao-obra .obra-autores {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.opcao-obra .obra-ano {
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+.opcao-obra .obra-titulo {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--tinta-suave);
+}
+.opcao-obra .obra-previa {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--cab);
+  border: 1px solid var(--borda);
+  font-size: 12.5px;
+  color: var(--destaque-escuro);
+}
+.menu-arroba {
+  width: 400px;
+  padding: 6px;
+  animation: entra-popover 0.12s ease-out;
+}
+.menu-arroba .rodape-menu,
+.janelinha-citacao .rodape-menu {
+  margin: 6px 6px 2px;
+  padding-top: 8px;
+}
+@keyframes entra-popover {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .menu-arroba,
+  .janelinha-citacao {
+    animation: none;
+  }
+}
+
+/* A janela completa: a obra e a página à vista; o resto em seções que abrem com um clique. */
+.janela-fontes {
+  max-height: 232px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  scrollbar-width: thin;
+}
+.janela-fontes .fonte {
+  padding: 0;
+  border-bottom: 0;
+  font-size: inherit;
+  line-height: inherit;
+}
+.janela-fontes .fonte-escolha {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 12px 7px 14px;
+  border-radius: 8px;
+}
+.janela-fontes .fonte-escolha::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 8px;
+  bottom: 8px;
+  width: 3px;
+  border-radius: 3px;
+  background: transparent;
+}
+.janela-fontes .fonte-escolha.quente::before {
+  background: var(--destaque);
+}
+.janela-fontes .obra-autores {
+  font-size: 14px;
+  font-weight: 600;
+}
+.janela-fontes .obra-ano {
+  font-weight: 400;
+  color: var(--tinta-suave);
+}
+.janela-fontes .obra-titulo {
+  font-size: 12.5px;
+  color: var(--tinta-suave);
+}
+.janela-obra {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fundo);
+  gap: 8px;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.janela-obra.ativa {
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.janela-obra-nome {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  overflow: hidden;
+}
+.janela-obra-nome .jc-nome-autor,
+.janela-obra-nome .jc-nome-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.janela-onde input.curto {
+  width: 200px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+}
+.janela-onde input.curto:focus,
+.janela-onde input.curto:focus-visible {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.janela-previa {
+  border: 1px solid var(--borda);
+  padding: 10px 14px;
+}
+.janela-previa .janela-rotulo {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+.janela-previa .janela-texto {
+  font-size: 15px;
+}
+
 .janela-secoes {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--borda);
-  border-radius: 8px;
-  overflow: hidden;
+  gap: 6px;
 }
-.janela-secao + .janela-secao {
-  border-top: 1px solid var(--borda);
+.janela-secao {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--folha);
+  overflow: hidden;
+  transition: border-color 0.12s;
+}
+.janela-secao:has(> .janela-secao-botao[aria-expanded="true"]) {
+  border-color: var(--borda-forte);
 }
 .janela-secao-botao {
   width: 100%;
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border: 0;
   background: transparent;
   color: var(--tinta);
@@ -2910,41 +3119,62 @@ button.ab-pagina-nova:focus {
 .janela-secao-botao:hover {
   background: var(--hov);
 }
+.janela-secao-botao:focus-visible {
+  outline-offset: -2px;
+  border-radius: 10px;
+}
+.janela-secao-botao svg {
+  flex: none;
+  color: var(--tinta-suave);
+}
+.janela-secao-botao[aria-expanded="true"] {
+  font-weight: 600;
+}
+.janela-secao-botao[aria-expanded="true"] svg {
+  color: var(--destaque);
+}
 .janela-secao-titulo {
   flex: 1;
   min-width: 0;
 }
 .janela-secao-resumo {
-  max-width: 45%;
+  max-width: 50%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  padding: 1px 9px;
+  border-radius: 999px;
+  background: var(--destaque-claro);
+  font-size: 12px;
+  font-weight: 600;
   color: var(--destaque-escuro);
 }
 .janela-secao-corpo {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 4px 12px 10px 34px;
+  gap: 8px;
+  padding: 10px 14px 14px 36px;
+  border-top: 1px solid var(--borda);
+  background: var(--fundo);
 }
 
-/* A janelinha de editar a citação, embaixo dela (parte 3i). */
+/* A janelinha sob a citação. */
 .janelinha-citacao {
   position: fixed;
   z-index: 10;
-  width: 420px;
+  width: 440px;
   max-width: calc(100vw - 16px);
   max-height: 80vh;
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px;
+  gap: 10px;
+  padding: 12px;
   background: var(--folha);
   border: 1px solid var(--borda-forte);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: var(--sombra);
+  animation: entra-popover 0.12s ease-out;
 }
 .jc-obras {
   list-style: none;
@@ -2952,69 +3182,150 @@ button.ab-pagina-nova:focus {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
+}
+.jc-obra {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 .jc-linha {
   display: flex;
-  align-items: center;
-  gap: 6px;
+  align-items: stretch;
+  gap: 8px;
 }
 .jc-nome {
   flex: 1;
   min-width: 0;
-  padding: 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
   border: 1px solid var(--borda);
-  border-radius: 8px;
-  background: transparent;
+  border-radius: 10px;
+  background: var(--fundo);
   color: var(--tinta);
   font: inherit;
-  font-size: 13.5px;
   text-align: left;
   cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.jc-nome:hover {
+  border-color: var(--borda-forte);
+  background: var(--destaque-claro);
+}
+.jc-nome-texto {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.jc-nome-autor {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-size: 14px;
+  line-height: 1.35;
 }
-.jc-nome:hover {
-  background: var(--destaque-claro);
+.jc-nome-autor .obra-ano {
+  color: var(--tinta-suave);
+}
+.jc-nome-titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--tinta-suave);
+}
+.jc-nome-seta {
+  flex: none;
+  display: inline-flex;
+  color: var(--tinta-suave);
 }
 .jc-pagina {
-  width: 96px;
-  min-height: 32px;
+  width: 104px;
+  flex: none;
+  min-height: 0;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  font-size: 14px;
+}
+.jc-pagina::placeholder {
+  color: var(--tinta-suave);
+}
+.jc-pagina:focus,
+.jc-pagina:focus-visible {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.jc-pagina[aria-invalid="true"] {
+  border-color: var(--erro-texto);
 }
 .jc-icone {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
   padding: 0;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--tinta-suave);
   cursor: pointer;
+  align-self: center;
 }
-.jc-icone:hover {
+.jc-icone:hover,
+.jc-icone[aria-expanded="true"] {
   background: var(--hov);
+  color: var(--tinta);
 }
 .jc-lista {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
+}
+.jc-lista [role="listbox"] {
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
 .jc-previa {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 6px 8px;
-  border-radius: 8px;
-  background: var(--fundo);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--destaque-claro);
+}
+.jc-previa-rotulo {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tinta-suave);
+}
+.jc-previa .janela-texto {
+  font-size: 15px;
 }
 .jc-acoes {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  padding-top: 2px;
+}
+.jc-acoes .btn.primario {
+  min-width: 64px;
+  height: 34px;
+  padding: 0 18px;
+}
+.jc-rodape {
+  padding-top: 8px;
+  border-top: 1px solid var(--borda);
 }
 .jc-menu {
   position: relative;
@@ -3023,8 +3334,8 @@ button.ab-pagina-nova:focus {
   position: absolute;
   right: 0;
   bottom: 100%;
-  min-width: 170px;
-  margin-bottom: 4px;
+  min-width: 180px;
+  margin-bottom: 6px;
   padding: 4px;
   background: var(--folha);
   border: 1px solid var(--borda-forte);

@@ -205,7 +205,10 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                       <span className="janela-obra-nome">
                         {resumo ? (
                           <>
-                            <b>{resumo.autores}</b> ({resumo.ano}) · {resumo.titulo}
+                            <span className="jc-nome-autor">
+                              <b>{resumo.autores}</b> <span className="obra-ano">({resumo.ano})</span>
+                            </span>
+                            <span className="jc-nome-titulo">{resumo.titulo}</span>
                           </>
                         ) : o.referencia ? (
                           <span className="erro-form">Referência apagada. Escolha a obra de novo.</span>
@@ -287,9 +290,10 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                       return (
                         <li key={r.id} className="fonte">
                           <button type="button" className={`fonte-escolha ${k === quenteValida ? "quente" : ""}`} onClick={() => escolherObra(r.id)}>
-                            <b>{resumo.autores}</b> ({resumo.ano})
-                            <br />
-                            {resumo.titulo}
+                            <span className="obra-autores">
+                              {resumo.autores} <span className="obra-ano">({resumo.ano})</span>
+                            </span>
+                            <span className="obra-titulo">{resumo.titulo}</span>
                           </button>
                         </li>
                       );
