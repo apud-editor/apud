@@ -132,6 +132,16 @@ const CAMINHOS = {
   ),
   chevronDireita: <path d="M9 6l6 6l-6 6" />,
   chevronBaixo: <path d="M6 9l6 6l6 -6" />,
+  chevronEsquerda: <path d="M15 6l-6 6l6 6" />,
+  // As pastas dos trabalhos (4b-2): a pasta do conjunto Tabler, e a mesma com um "+".
+  pasta: <path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-14a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2" />,
+  pastaMais: (
+    <>
+      <path d="M12 19h-7a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2h4l3 3h7a2 2 0 0 1 2 2v3.5" />
+      <path d="M16 19h6" />
+      <path d="M19 16v6" />
+    </>
+  ),
   pontos: (
     <>
       <path d="M5 12m-1 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0" />

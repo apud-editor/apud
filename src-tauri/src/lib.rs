@@ -71,8 +71,35 @@ fn ler_trabalho(estado: State<Estado>, arquivo: String) -> Result<String, String
 }
 
 #[tauri::command]
-fn criar_trabalho(estado: State<Estado>, nome: String, conteudo: String) -> Result<String, String> {
-    estado.usar(|p| p.criar(&nome, &conteudo))
+fn criar_trabalho(estado: State<Estado>, nome: String, conteudo: String, pasta: Option<String>) -> Result<String, String> {
+    estado.usar(|p| p.criar_em(pasta.as_deref(), &nome, &conteudo))
+}
+
+// As pastas dos trabalhos (parte 4b-2): pastas de verdade em Documentos\Apud, de um nível só.
+
+#[tauri::command]
+fn listar_pastas(estado: State<Estado>) -> Result<Vec<String>, String> {
+    estado.usar(|p| p.pastas())
+}
+
+#[tauri::command]
+fn criar_pasta(estado: State<Estado>, nome: String) -> Result<String, String> {
+    estado.usar(|p| p.criar_pasta(&nome))
+}
+
+#[tauri::command]
+fn renomear_pasta(estado: State<Estado>, pasta: String, nome: String) -> Result<String, String> {
+    estado.usar(|p| p.renomear_pasta(&pasta, &nome))
+}
+
+#[tauri::command]
+fn apagar_pasta(estado: State<Estado>, pasta: String) -> Result<(), String> {
+    estado.usar(|p| p.apagar_pasta(&pasta))
+}
+
+#[tauri::command]
+fn mover_trabalho(estado: State<Estado>, arquivo: String, pasta: Option<String>) -> Result<String, String> {
+    estado.usar(|p| p.mover(&arquivo, pasta.as_deref()))
 }
 
 #[tauri::command]
@@ -260,6 +287,11 @@ pub fn run() {
             listar_trabalhos,
             ler_trabalho,
             criar_trabalho,
+            listar_pastas,
+            criar_pasta,
+            renomear_pasta,
+            apagar_pasta,
+            mover_trabalho,
             salvar_trabalho,
             renomear_trabalho,
             pasta_dos_modelos,

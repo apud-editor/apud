@@ -41,24 +41,35 @@ pub struct Pasta {
     extensao: &'static str,
     /// O nome do arquivo quando o nome dado não serve ("Trabalho sem título").
     sem_nome: &'static str,
+    /// Só a dos trabalhos tem pastas (4b-2): um nível, dentro de Documentos\Apud.
+    com_pastas: bool,
 }
+
+/// O nome da pasta dos modelos da pessoa, que fica dentro da dos trabalhos:
+/// uma pasta de trabalhos não pode ter esse nome.
+pub const PASTA_DOS_MODELOS: &str = "Modelos";
 
 impl Pasta {
     /// Abre a pasta dos trabalhos (.apud), criando se ainda não existir.
     pub fn abrir(raiz: impl Into<PathBuf>) -> Result<Pasta, String> {
-        Pasta::abrir_com(raiz, EXTENSAO, "Trabalho sem título")
+        Pasta::abrir_com(raiz, EXTENSAO, "Trabalho sem título", true)
     }
 
     /// Abre a pasta dos modelos da pessoa (.apudmodelo), criando se ainda não existir.
     pub fn abrir_modelos(raiz: impl Into<PathBuf>) -> Result<Pasta, String> {
-        Pasta::abrir_com(raiz, EXTENSAO_DO_MODELO, "Modelo sem nome")
+        Pasta::abrir_com(raiz, EXTENSAO_DO_MODELO, "Modelo sem nome", false)
     }
 
-    fn abrir_com(raiz: impl Into<PathBuf>, extensao: &'static str, sem_nome: &'static str) -> Result<Pasta, String> {
+    fn abrir_com(
+        raiz: impl Into<PathBuf>,
+        extensao: &'static str,
+        sem_nome: &'static str,
+        com_pastas: bool,
+    ) -> Result<Pasta, String> {
         let raiz = raiz.into();
         fs::create_dir_all(&raiz)
             .map_err(|e| format!("não consegui criar a pasta {}: {}", raiz.display(), traduzir(&e)))?;
-        Ok(Pasta { raiz, extensao, sem_nome })
+        Ok(Pasta { raiz, extensao, sem_nome, com_pastas })
     }
 
     pub fn raiz(&self) -> &Path {
@@ -66,12 +77,24 @@ impl Pasta {
     }
 
     /// Lista os arquivos da extensão da pasta, do mais recente para o mais antigo.
+    /// Na dos trabalhos, entram também os das pastas (um nível), com o nome
+    /// "Pasta/Trabalho.apud"; a pasta dos modelos fica de fora.
     pub fn listar(&self) -> Result<Vec<ArquivoLido>, String> {
-        let entradas = fs::read_dir(&self.raiz).map_err(|e| format!("não consegui ler a pasta: {}", traduzir(&e)))?;
         let mut lista = Vec::new();
+        self.listar_em(&self.raiz, None, &mut lista)?;
+        for pasta in self.pastas()? {
+            // Uma pasta que não abre não derruba a lista: os trabalhos dela só não aparecem.
+            let _ = self.listar_em(&self.raiz.join(&pasta), Some(&pasta), &mut lista);
+        }
+        lista.sort_by(|a, b| b.modificado.cmp(&a.modificado).then(a.arquivo.cmp(&b.arquivo)));
+        Ok(lista)
+    }
+
+    fn listar_em(&self, dir: &Path, pasta: Option<&str>, lista: &mut Vec<ArquivoLido>) -> Result<(), String> {
+        let entradas = fs::read_dir(dir).map_err(|e| format!("não consegui ler a pasta: {}", traduzir(&e)))?;
         for entrada in entradas.flatten() {
-            let arquivo = entrada.file_name().to_string_lossy().into_owned();
-            if nome_valido_com(&arquivo, self.extensao).is_err() || !entrada.path().is_file() {
+            let nome = entrada.file_name().to_string_lossy().into_owned();
+            if nome_valido_com(&nome, self.extensao).is_err() || !entrada.path().is_file() {
                 continue;
             }
             let modificado = entrada
@@ -82,10 +105,26 @@ impl Pasta {
                 .map(|d| d.as_millis() as u64)
                 .unwrap_or(0);
             let conteudo = fs::read_to_string(entrada.path()).map_err(|e| traduzir(&e));
-            lista.push(ArquivoLido { arquivo, modificado, conteudo });
+            lista.push(ArquivoLido { arquivo: com_pasta(pasta, &nome), modificado, conteudo });
         }
-        lista.sort_by(|a, b| b.modificado.cmp(&a.modificado).then(a.arquivo.cmp(&b.arquivo)));
-        Ok(lista)
+        Ok(())
+    }
+
+    /// As pastas dos trabalhos (as vazias também), em ordem alfabética. A dos
+    /// modelos e as escondidas (começadas por ponto) não contam.
+    pub fn pastas(&self) -> Result<Vec<String>, String> {
+        if !self.com_pastas {
+            return Ok(Vec::new());
+        }
+        let entradas = fs::read_dir(&self.raiz).map_err(|e| format!("não consegui ler a pasta: {}", traduzir(&e)))?;
+        let mut pastas: Vec<String> = entradas
+            .flatten()
+            .filter(|e| e.path().is_dir())
+            .map(|e| e.file_name().to_string_lossy().into_owned())
+            .filter(|n| nome_de_pasta_valido(n).is_ok())
+            .collect();
+        pastas.sort_by(|a, b| a.to_lowercase().cmp(&b.to_lowercase()).then(a.cmp(b)));
+        Ok(pastas)
     }
 
     pub fn ler(&self, arquivo: &str) -> Result<String, String> {
@@ -105,43 +144,130 @@ impl Pasta {
 
     /// Cria um arquivo novo a partir de um nome ("Relato de estágio"). Devolve o nome do arquivo criado.
     pub fn criar(&self, nome: &str, conteudo: &str) -> Result<String, String> {
-        let arquivo = self.nome_livre(&nome_de_arquivo_com(nome, self.extensao, self.sem_nome), None);
-        let destino = self.raiz.join(&arquivo);
+        self.criar_em(None, nome, conteudo)
+    }
+
+    /// O mesmo, dentro de uma pasta que já existe (ou fora de todas, com `None`).
+    pub fn criar_em(&self, pasta: Option<&str>, nome: &str, conteudo: &str) -> Result<String, String> {
+        let dir = self.dir_da_pasta(pasta)?;
+        let nome_do_arquivo = self.nome_livre(&dir, &nome_de_arquivo_com(nome, self.extensao, self.sem_nome), None);
+        let destino = dir.join(&nome_do_arquivo);
         // create_new: falha se o arquivo aparecer de repente, em vez de passar por cima.
         let mut f = OpenOptions::new()
             .write(true)
             .create_new(true)
             .open(&destino)
-            .map_err(|e| format!("não consegui criar {arquivo}: {}", traduzir(&e)))?;
+            .map_err(|e| format!("não consegui criar {nome_do_arquivo}: {}", traduzir(&e)))?;
         f.write_all(conteudo.as_bytes())
             .and_then(|_| f.sync_all())
-            .map_err(|e| format!("não consegui gravar {arquivo}: {}", traduzir(&e)))?;
-        Ok(arquivo)
+            .map_err(|e| format!("não consegui gravar {nome_do_arquivo}: {}", traduzir(&e)))?;
+        Ok(com_pasta(pasta, &nome_do_arquivo))
     }
 
     /// Troca o nome do arquivo para combinar com o novo nome do trabalho. Devolve o novo nome do arquivo.
+    /// O arquivo continua na pasta em que estava.
     pub fn renomear(&self, arquivo: &str, novo_nome: &str) -> Result<String, String> {
         let origem = self.caminho(arquivo)?;
+        let (pasta, atual) = self.partes(arquivo)?;
+        let dir = self.dir_da_pasta(pasta)?;
         let desejado = nome_de_arquivo_com(novo_nome, self.extensao, self.sem_nome);
-        if desejado.to_lowercase() == arquivo.to_lowercase() {
+        if desejado.to_lowercase() == atual.to_lowercase() {
             // Mesmo nome (no Windows, maiúsculas e minúsculas não contam): só troca a grafia.
-            if desejado != arquivo {
-                renomear_com_tentativas(&origem, &self.raiz.join(&desejado))
+            if desejado != atual {
+                renomear_com_tentativas(&origem, &dir.join(&desejado))
                     .map_err(|e| format!("não consegui renomear: {}", traduzir(&e)))?;
             }
-            return Ok(desejado);
+            return Ok(com_pasta(pasta, &desejado));
         }
-        let novo = self.nome_livre(&desejado, Some(arquivo));
-        if novo.eq_ignore_ascii_case(arquivo) {
+        let novo = self.nome_livre(&dir, &desejado, Some(atual));
+        if novo.eq_ignore_ascii_case(atual) {
             // O nome livre é o atual ("Relato (2)" renomeado para "Relato", que está ocupado).
             return Ok(arquivo.to_string());
         }
-        let destino = self.raiz.join(&novo);
+        let destino = dir.join(&novo);
         if destino.exists() {
             return Err(format!("já existe um arquivo {novo}"));
         }
         renomear_com_tentativas(&origem, &destino).map_err(|e| format!("não consegui renomear: {}", traduzir(&e)))?;
+        Ok(com_pasta(pasta, &novo))
+    }
+
+    /// Leva um trabalho para uma pasta (ou, com `None`, de volta para fora de
+    /// todas). A pasta tem de existir; um nome igual ao de outro trabalho de
+    /// lá ganha "(2)". Devolve o nome novo do arquivo.
+    pub fn mover(&self, arquivo: &str, para: Option<&str>) -> Result<String, String> {
+        let origem = self.caminho(arquivo)?;
+        let (pasta, nome) = self.partes(arquivo)?;
+        if !origem.is_file() {
+            return Err(format!("o arquivo {arquivo} não está mais na pasta"));
+        }
+        if pasta == para {
+            return Ok(arquivo.to_string());
+        }
+        let dir = self.dir_da_pasta(para)?;
+        let novo = self.nome_livre(&dir, nome, None);
+        let destino = dir.join(&novo);
+        if destino.exists() {
+            return Err(format!("já existe um arquivo {novo}"));
+        }
+        renomear_com_tentativas(&origem, &destino).map_err(|e| format!("não consegui mover: {}", traduzir(&e)))?;
+        Ok(com_pasta(para, &novo))
+    }
+
+    /// Cria uma pasta para os trabalhos. Devolve o nome dela (pode ganhar "(2)").
+    pub fn criar_pasta(&self, nome: &str) -> Result<String, String> {
+        self.so_com_pastas()?;
+        let desejado = nome_de_pasta(nome)?;
+        let livre = self.pasta_livre(&desejado, None);
+        fs::create_dir(self.raiz.join(&livre))
+            .map_err(|e| format!("não consegui criar a pasta {livre}: {}", traduzir(&e)))?;
+        Ok(livre)
+    }
+
+    /// Troca o nome de uma pasta. Devolve o nome novo.
+    pub fn renomear_pasta(&self, pasta: &str, novo_nome: &str) -> Result<String, String> {
+        self.so_com_pastas()?;
+        nome_de_pasta_valido(pasta)?;
+        let origem = self.raiz.join(pasta);
+        if !origem.is_dir() {
+            return Err(format!("a pasta {pasta} não está mais lá"));
+        }
+        let desejado = nome_de_pasta(novo_nome)?;
+        if desejado.to_lowercase() == pasta.to_lowercase() {
+            if desejado != pasta {
+                renomear_com_tentativas(&origem, &self.raiz.join(&desejado))
+                    .map_err(|e| format!("não consegui renomear a pasta: {}", traduzir(&e)))?;
+            }
+            return Ok(desejado);
+        }
+        let novo = self.pasta_livre(&desejado, Some(pasta));
+        if novo.eq_ignore_ascii_case(pasta) {
+            return Ok(pasta.to_string());
+        }
+        let destino = self.raiz.join(&novo);
+        if destino.exists() {
+            return Err(format!("já existe uma pasta {novo}"));
+        }
+        renomear_com_tentativas(&origem, &destino).map_err(|e| format!("não consegui renomear a pasta: {}", traduzir(&e)))?;
         Ok(novo)
+    }
+
+    /// Apaga uma pasta que está vazia. Com qualquer coisa dentro, recusa: quem
+    /// apaga não perde trabalho (a tela tira os trabalhos de lá antes).
+    pub fn apagar_pasta(&self, pasta: &str) -> Result<(), String> {
+        self.so_com_pastas()?;
+        nome_de_pasta_valido(pasta)?;
+        let caminho = self.raiz.join(pasta);
+        if !caminho.is_dir() {
+            return Err(format!("a pasta {pasta} não está mais lá"));
+        }
+        fs::remove_dir(&caminho).map_err(|e| {
+            if fs::read_dir(&caminho).map(|mut d| d.next().is_some()).unwrap_or(false) {
+                format!("a pasta {pasta} ainda tem arquivos; tire-os de lá antes de apagar")
+            } else {
+                format!("não consegui apagar a pasta {pasta}: {}", traduzir(&e))
+            }
+        })
     }
 
     /// Apaga um arquivo da pasta (parte 4b-1: um modelo da pessoa, depois da
@@ -157,16 +283,53 @@ impl Pasta {
 
     /// Caminho completo de um arquivo, depois de conferir que o nome é aceitável.
     fn caminho(&self, arquivo: &str) -> Result<PathBuf, String> {
-        nome_valido_com(arquivo, self.extensao)?;
-        Ok(self.raiz.join(arquivo))
+        let (pasta, nome) = self.partes(arquivo)?;
+        nome_valido_com(nome, self.extensao)?;
+        Ok(self.dir_da_pasta(pasta)?.join(nome))
     }
 
-    /// "Nome.apud", ou "Nome (2).apud" se já existir, e assim por diante.
-    fn nome_livre(&self, desejado: &str, ignorar: Option<&str>) -> String {
+    /// Separa "Pasta/Trabalho.apud" em pasta e nome. Só a pasta dos trabalhos
+    /// aceita pasta, e de um nível só.
+    fn partes<'a>(&self, arquivo: &'a str) -> Result<(Option<&'a str>, &'a str), String> {
+        match arquivo.split_once('/') {
+            Some((pasta, nome)) if self.com_pastas => {
+                nome_de_pasta_valido(pasta)?;
+                Ok((Some(pasta), nome))
+            }
+            Some(_) => Err(format!("nome de arquivo não aceito: {arquivo}")),
+            None => Ok((None, arquivo)),
+        }
+    }
+
+    /// A pasta no disco (a raiz, com `None`). Uma pasta que não existe é recusada.
+    fn dir_da_pasta(&self, pasta: Option<&str>) -> Result<PathBuf, String> {
+        match pasta {
+            None => Ok(self.raiz.clone()),
+            Some(p) => {
+                self.so_com_pastas()?;
+                nome_de_pasta_valido(p)?;
+                let dir = self.raiz.join(p);
+                if dir.is_dir() {
+                    Ok(dir)
+                } else {
+                    Err(format!("a pasta {p} não existe"))
+                }
+            }
+        }
+    }
+
+    fn so_com_pastas(&self) -> Result<(), String> {
+        if self.com_pastas {
+            Ok(())
+        } else {
+            Err("esta pasta não tem pastas dentro".to_string())
+        }
+    }
+
+    /// "Nome.apud", ou "Nome (2).apud" se já existir em `dir`, e assim por diante.
+    fn nome_livre(&self, dir: &Path, desejado: &str, ignorar: Option<&str>) -> String {
         let base = desejado.strip_suffix(self.extensao).unwrap_or(desejado);
-        let ocupado = |n: &str| {
-            ignorar.map_or(true, |i| !i.eq_ignore_ascii_case(n)) && self.raiz.join(n).exists()
-        };
+        let ocupado = |n: &str| ignorar.map_or(true, |i| !i.eq_ignore_ascii_case(n)) && dir.join(n).exists();
         if !ocupado(desejado) {
             return desejado.to_string();
         }
@@ -175,6 +338,48 @@ impl Pasta {
             .find(|n| !ocupado(n))
             .unwrap()
     }
+
+    /// "Pasta", ou "Pasta (2)" se já existir, e assim por diante.
+    fn pasta_livre(&self, desejado: &str, ignorar: Option<&str>) -> String {
+        let ocupado = |n: &str| ignorar.map_or(true, |i| !i.eq_ignore_ascii_case(n)) && self.raiz.join(n).exists();
+        if !ocupado(desejado) {
+            return desejado.to_string();
+        }
+        (2..).map(|i| format!("{desejado} ({i})")).find(|n| !ocupado(n)).unwrap()
+    }
+}
+
+/// "Pasta/Trabalho.apud", ou só "Trabalho.apud" fora de todas as pastas.
+fn com_pasta(pasta: Option<&str>, nome: &str) -> String {
+    match pasta {
+        Some(p) => format!("{p}/{nome}"),
+        None => nome.to_string(),
+    }
+}
+
+/// Confere se é um nome de pasta de trabalhos que o Apud aceita: simples, sem
+/// ponto no começo e sem ser o da pasta dos modelos.
+pub fn nome_de_pasta_valido(pasta: &str) -> Result<(), String> {
+    let ok = !pasta.is_empty()
+        && !pasta.starts_with('.')
+        && !pasta.ends_with(['.', ' '])
+        && !pasta.contains(['/', '\\', ':'])
+        && !pasta.contains("..")
+        && !pasta.eq_ignore_ascii_case(PASTA_DOS_MODELOS);
+    if ok {
+        Ok(())
+    } else {
+        Err(format!("nome de pasta não aceito: {pasta}"))
+    }
+}
+
+/// Transforma o nome que a pessoa digitou num nome de pasta que o Windows aceita.
+fn nome_de_pasta(nome: &str) -> Result<String, String> {
+    let base = nome_de_arquivo_com(nome, "", "Pasta sem nome");
+    if base.eq_ignore_ascii_case(PASTA_DOS_MODELOS) {
+        return Err(format!("o nome “{PASTA_DOS_MODELOS}” é da pasta dos modelos; escolha outro"));
+    }
+    Ok(base)
 }
 
 /// Grava um arquivo inteiro sem risco de deixá-lo pela metade: o conteúdo vai
@@ -312,6 +517,123 @@ mod testes {
         assert_eq!(modelos.renomear("APA – Revista X (2).apudmodelo", "Revista Y").unwrap(), "Revista Y.apudmodelo");
         modelos.salvar("Revista Y.apudmodelo", "m4").unwrap();
         assert_eq!(modelos.ler("Revista Y.apudmodelo").unwrap(), "m4");
+    }
+
+    #[test]
+    fn as_pastas_guardam_trabalhos_e_a_dos_modelos_fica_de_fora() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-pastas-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let p = Pasta::abrir(&raiz).unwrap();
+        let modelos = Pasta::abrir_modelos(raiz.join("Modelos")).unwrap();
+        modelos.criar("Revista", "m").unwrap();
+        assert_eq!(p.criar_pasta("Faculdade").unwrap(), "Faculdade");
+        assert_eq!(p.criar_pasta("Faculdade").unwrap(), "Faculdade (2)");
+        assert_eq!(p.criar_pasta("a/b: c").unwrap(), "a b c");
+        // A pasta dos modelos não é pasta de trabalhos, nem de nome igual, nem escondida.
+        assert!(p.criar_pasta("Modelos").unwrap_err().contains("pasta dos modelos"));
+        assert!(p.criar_pasta("modelos").is_err());
+        fs::create_dir(raiz.join(".git")).unwrap();
+        assert_eq!(p.pastas().unwrap(), vec!["a b c", "Faculdade", "Faculdade (2)"]);
+        assert!(p.ler("Modelos/Revista.apudmodelo").is_err());
+        assert!(p.criar_em(Some("Modelos"), "X", "x").is_err());
+
+        let a = p.criar_em(Some("Faculdade"), "Relato", "um").unwrap();
+        assert_eq!(a, "Faculdade/Relato.apud");
+        assert_eq!(p.criar_em(Some("Faculdade"), "Relato", "dois").unwrap(), "Faculdade/Relato (2).apud");
+        assert_eq!(p.criar("Relato", "fora").unwrap(), "Relato.apud");
+        assert_eq!(p.ler(&a).unwrap(), "um");
+        p.salvar(&a, "um!").unwrap();
+        assert_eq!(p.ler(&a).unwrap(), "um!");
+        // A lista traz os de fora e os das pastas, sem o modelo e sem sobrar temporário.
+        let mut nomes: Vec<_> = p.listar().unwrap().into_iter().map(|x| x.arquivo).collect();
+        nomes.sort();
+        assert_eq!(nomes, vec!["Faculdade/Relato (2).apud", "Faculdade/Relato.apud", "Relato.apud"]);
+        assert_eq!(fs::read_dir(raiz.join("Faculdade")).unwrap().count(), 2);
+        // Renomear mantém a pasta.
+        assert_eq!(p.renomear(&a, "Artigo").unwrap(), "Faculdade/Artigo.apud");
+        assert_eq!(p.renomear("Faculdade/Artigo.apud", "Relato").unwrap(), "Faculdade/Relato.apud");
+        // O nome livre é o atual: fica como está, na mesma pasta.
+        assert_eq!(p.renomear("Faculdade/Relato (2).apud", "Relato").unwrap(), "Faculdade/Relato (2).apud");
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn mover_leva_o_trabalho_sem_passar_por_cima_de_outro() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-mover-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let p = Pasta::abrir(&raiz).unwrap();
+        p.criar_pasta("Revistas").unwrap();
+        let fora = p.criar("Artigo", "fora").unwrap();
+        let dentro = p.criar_em(Some("Revistas"), "Artigo", "dentro").unwrap();
+        assert_eq!(dentro, "Revistas/Artigo.apud");
+        // Mesmo nome na pasta de destino: o que chega ganha "(2)".
+        assert_eq!(p.mover(&fora, Some("Revistas")).unwrap(), "Revistas/Artigo (2).apud");
+        assert_eq!(p.ler("Revistas/Artigo.apud").unwrap(), "dentro");
+        assert_eq!(p.ler("Revistas/Artigo (2).apud").unwrap(), "fora");
+        assert!(p.ler("Artigo.apud").is_err());
+        // De volta para fora de todas; mover para onde já está não muda nada.
+        assert_eq!(p.mover("Revistas/Artigo (2).apud", None).unwrap(), "Artigo (2).apud");
+        assert_eq!(p.mover("Artigo (2).apud", None).unwrap(), "Artigo (2).apud");
+        assert_eq!(p.mover("Revistas/Artigo.apud", Some("Revistas")).unwrap(), "Revistas/Artigo.apud");
+        // Pasta que não existe, arquivo que sumiu e a pasta dos modelos são recusados.
+        assert!(p.mover("Artigo (2).apud", Some("Nada")).unwrap_err().contains("não existe"));
+        assert!(p.mover("Artigo (2).apud", Some("Modelos")).is_err());
+        assert!(p.mover("Artigo (2).apud", Some("../fora")).is_err());
+        assert!(p.mover("Sumiu.apud", Some("Revistas")).unwrap_err().contains("não está mais"));
+        assert_eq!(p.ler("Artigo (2).apud").unwrap(), "fora");
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn renomear_e_apagar_pasta() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-pasta2-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let p = Pasta::abrir(&raiz).unwrap();
+        p.criar_pasta("Rascunhos").unwrap();
+        p.criar_pasta("Revistas").unwrap();
+        let a = p.criar_em(Some("Rascunhos"), "Ideia", "x").unwrap();
+        assert_eq!(p.renomear_pasta("Rascunhos", "Ideias").unwrap(), "Ideias");
+        assert_eq!(p.ler("Ideias/Ideia.apud").unwrap(), "x");
+        assert!(p.ler(&a).is_err());
+        assert_eq!(p.renomear_pasta("Ideias", "Revistas").unwrap(), "Revistas (2)");
+        assert_eq!(p.renomear_pasta("Revistas (2)", "Ideias").unwrap(), "Ideias");
+        assert_eq!(p.renomear_pasta("Ideias", "Ideias").unwrap(), "Ideias");
+        assert!(p.renomear_pasta("Ideias", "Modelos").is_err());
+        assert!(p.renomear_pasta("Nada", "X").unwrap_err().contains("não está mais"));
+        // Só apaga pasta vazia: com trabalho dentro, recusa e nada se perde.
+        assert!(p.apagar_pasta("Ideias").unwrap_err().contains("ainda tem arquivos"));
+        assert_eq!(p.ler("Ideias/Ideia.apud").unwrap(), "x");
+        p.mover("Ideias/Ideia.apud", None).unwrap();
+        p.apagar_pasta("Ideias").unwrap();
+        assert!(!raiz.join("Ideias").exists());
+        assert!(p.apagar_pasta("Ideias").unwrap_err().contains("não está mais"));
+        assert!(p.apagar_pasta("Modelos").is_err());
+        assert!(p.apagar_pasta("..").is_err());
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn a_pasta_dos_modelos_nao_tem_pastas() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-modelos-sem-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let m = Pasta::abrir_modelos(&raiz).unwrap();
+        assert!(m.criar_pasta("X").is_err());
+        assert!(m.criar_em(Some("X"), "Y", "y").is_err());
+        assert!(m.ler("X/Y.apudmodelo").is_err());
+        assert!(m.pastas().unwrap().is_empty());
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn pasta_que_sumiu_nao_derruba_a_lista() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-pasta3-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let p = Pasta::abrir(&raiz).unwrap();
+        p.criar_pasta("Boa").unwrap();
+        p.criar_em(Some("Boa"), "A", "a").unwrap();
+        p.criar("B", "b").unwrap();
+        assert_eq!(p.listar().unwrap().len(), 2);
+        let _ = fs::remove_dir_all(&raiz);
     }
 
     #[test]
