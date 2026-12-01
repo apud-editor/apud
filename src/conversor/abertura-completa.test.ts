@@ -25,7 +25,7 @@ import { limparDados } from "../telas/trabalho";
 import { descreverLugar, paraOndeIr } from "../telas/fora-da-norma-lista";
 import { elementosDaAbertura, idiomaParaTypst, pedidoNoModelo, rotulosDoResumo, tituloRepetido } from "./abertura";
 import { faixasDoModelo, linhasDoDado, membrosDaBanca, textoDaPeca } from "./pecas";
-import { documentoParaTypst } from "./typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
 const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");

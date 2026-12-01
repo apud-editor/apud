@@ -16,7 +16,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { documentoParaTypst, type OpcoesDoConversor } from "../src/conversor/typst";
+import { documentoParaTypstComLista as documentoParaTypst, type OpcoesComEstilo as OpcoesDoConversor } from "../src/conversor/com-lista";
 import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type ItemDeLista, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";

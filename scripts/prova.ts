@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { nomeDoModelo } from "../src/modelos/norma";
-import { documentoParaTypst } from "../src/conversor/typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { escreverArquivo } from "../src/arquivos/formato";
 import {
   carregarNorma,

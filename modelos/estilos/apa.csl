@@ -17,8 +17,9 @@
       Todas as chamadas no texto são montadas pelo Apud, com as regras do
       perfil (src/citacoes/motor.ts); o bloco <citation> só serve a quem usar
       este arquivo fora do Apud;
-    - a lista é ordenada primeiro por uma chave sem acentos que o Apud põe no
-      campo note, porque o Typst ordena "Ávila" depois de "Zé".
+    - desde a parte 5a, a lista é montada pelo citeproc-js, o processador do
+      Zotero, fora do Typst. Ele ordena os acentos sozinho, então a chave de
+      ordem que o Apud punha no campo note saiu.
 
     As marcas "apud modelo" guardam os modelos que este arquivo monta, para a
     conferência comparar com o perfil perfis/apa.txt.
@@ -441,7 +442,15 @@
         </names>
         <names variable="editor-translator"/>
         <!-- `translator` is not cited as a primary creator (only as Ed. & Trans.). -->
-        <names variable="editor"/>
+        <!-- Apud (parte 5a): o organizador no lugar do autor leva o próprio
+             <name>, com a marca dos prenomes. Sem ele, o citeproc-js herda o
+             nome do autor mas não a escolha "por extenso" (initialize), e o
+             organizador saía com iniciais. -->
+        <names variable="editor">
+          <!-- apud: referências, prenomes -->
+          <name and="symbol" delimiter-precedes-last="always" name-as-sort-order="all"/>
+          <label form="short" prefix=" (" suffix=")" text-case="title"/>
+        </names>
         <names variable="editorial-director"/>
         <names variable="compiler">
           <name and="symbol" delimiter-precedes-last="always" name-as-sort-order="all"/>
@@ -2338,7 +2347,6 @@
   </macro>
   <bibliography entry-spacing="0" et-al-min="21" et-al-use-first="19" et-al-use-last="true" hanging-indent="true" line-spacing="2">
     <sort>
-      <key variable="note"/>
       <key macro="author-sort"/>
       <key macro="date-sort-group"/>
       <key macro="date-sort"/>

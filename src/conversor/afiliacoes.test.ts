@@ -12,7 +12,7 @@ import { limparDados } from "../telas/trabalho";
 import { afiliacoesDoTrabalho, marcaDaAfiliacao, marcasEmSobrescrito } from "./afiliacoes";
 import { ocupaAFolha, paginaDeTituloPropria, paginaNovaPodeSair, sobrenomeDoAutor, sobrenomeNoCabecalho, tituloRepetido } from "./abertura";
 import { afiliacoesDaFolha, faixasDaFolha, textoDaPeca } from "./pecas";
-import { documentoParaTypst } from "./typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
 const norma = (arquivo: string, ajustes: Record<string, string> = {}) => carregarNorma(arquivo, ajustes);
 const abnt = norma("abnt.txt");

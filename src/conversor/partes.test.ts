@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { carregarNorma, documentoDeProva, mapearImagens } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
-import { documentoParaTypst } from "./typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { letraDaParte, letrasDasPartes, parteDeCadaBloco } from "../documento/partes";
 import { numerarIlustracoes, textoDaReferencia } from "../modelos/ilustracoes";
 import { termosEmOrdem, type Bloco, type Documento, type Figura, type Tabela } from "../documento/modelo";

@@ -7,7 +7,7 @@ import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { escreverArquivo, lerArquivo } from "../arquivos/formato";
 import { carregarNorma, mapearImagens } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
-import { documentoParaTypst } from "./typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { textosDosBlocos } from "../documento/modelo";
 
 describe("trabalho de teste do Apud", () => {

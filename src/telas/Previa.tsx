@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Documento } from "../documento/modelo";
 import { documentoParaTypst } from "../conversor/typst";
+import { listaDoTrabalhoNoWorker } from "../citacoes/lista-no-worker";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { motor } from "../conversor/motor";
 import type { NormaDoTrabalho } from "../modelos/norma";
@@ -135,7 +136,10 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         const { modelo, csl } = lerNorma.current();
         setSelo(modelo.identificacao.nome);
         const doc = ler();
-        const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, csl, marcarBlocos: true }), arquivosDasImagens(doc));
+        // A lista de referências vem pronta do worker dela (parte 5a); sem mudança nas obras, ela nem é montada de novo.
+        const lista = await listaDoTrabalhoNoWorker(doc, modelo, csl);
+        if (!ativo) return;
+        const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, lista, marcarBlocos: true }), arquivosDasImagens(doc));
         if (!ativo) return;
         posicoes.current = pronto.posicoes;
         setSvg(pronto.svg);

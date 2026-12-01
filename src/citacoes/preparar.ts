@@ -10,7 +10,6 @@
 
 import { niveisDaInstituicao } from "../documento/referencias";
 import type { PerfilResolvido } from "../perfis";
-import { semAcentos } from "../perfis/texto";
 
 /** Uma referência no formato que o Typst lê (hayagriva), com os campos extras do Apud. */
 export type Referencia = Record<string, unknown>;
@@ -347,30 +346,6 @@ function marcarLetras(referencias: Record<string, Referencia>, soAPrincipal: boo
   }
 }
 
-/**
- * Chave de ordem alfabética sem acentos, que o estilo CSL usa para ordenar a
- * lista (campo note). Sem ela, o Typst põe "Ávila" depois de "Zé".
- * Ordem: sobrenomes e prenomes (por extenso na ABNT, iniciais na APA), ano e título.
- */
-function chaveDeOrdem(ref: Referencia, perfil: PerfilResolvido): string {
-  const comIniciais = perfil.regras.get("referências, prenomes")?.texto !== "por extenso";
-  const autores = ([] as unknown[]).concat(ref.author ?? ref.editor ?? []).map((a) => {
-    if (typeof a !== "string" && !(a as { "given-name"?: string })["given-name"]) return (a as { name: string }).name;
-    const [sobrenome, prenomes = ""] = nomeComoTexto(a).split(",").map((p) => p.trim());
-    const dados = comIniciais ? prenomes.split(/\s+/).map((p) => p.charAt(0)).join(" ") : prenomes;
-    return `${sobrenome} ${dados}`;
-  });
-  // Na APA, leis entram na lista pelo título, e não pelo autor (Brasil).
-  const lei = ref.type === "legislation" && temRegra(perfil, "referências, título da obra");
-  const partes = autores.length && !lei ? autores : [tituloParaOrdenar(ref)];
-  // ABNT (NBR 6023:2025, 9.1): depois do autor, o título, com os números em
-  // ordem crescente; o ano só desempata. APA: depois do autor, o ano.
-  if (temRegra(perfil, "referências, mesmo autor")) partes.push(tituloComNumerosParaOrdenar(ref), anoDaReferencia(ref) || "0000");
-  else partes.push(anoDaReferencia(ref) || "0000", tituloParaOrdenar(ref));
-  // O separador \u0001 vem antes de qualquer letra: "Silva, J." fica antes de "Silva, J. P.".
-  return semAcentos(partes.join("\u0001").toLowerCase());
-}
-
 /** Prepara todas as referências citadas no trabalho. */
 export function prepararReferencias(
   referencias: Record<string, Referencia>,
@@ -387,6 +362,5 @@ export function prepararReferencias(
       temRegra(perfil, "referências, mesmo autor"),
     );
   }
-  for (const ref of Object.values(preparadas)) ref.note = chaveDeOrdem(ref, perfil);
   return preparadas;
 }

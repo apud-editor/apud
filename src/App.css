@@ -852,6 +852,67 @@ button.linha:hover {
   font-size: 13px;
 }
 
+/* Parte 5a: o crédito do citeproc-js (CPAL), no pé da tela de início, e a janela "Sobre o Apud". */
+.credito-citeproc {
+  margin-top: 6px;
+}
+.botao-texto {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: var(--destaque);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.botao-texto:hover {
+  text-decoration-thickness: 2px;
+}
+.botao-texto:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.janela-sobre {
+  width: min(620px, 100%);
+}
+.sobre-pecas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+.sobre-papel {
+  color: var(--tinta-suave);
+}
+.sobre-licenca {
+  display: block;
+  font-size: 13px;
+  color: var(--tinta-suave);
+}
+.sobre-endereco {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+.sobre-licenca-inteira summary {
+  cursor: pointer;
+  font-size: 14px;
+}
+.sobre-licenca-inteira pre {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  background: var(--fundo);
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  padding: 8px 10px;
+}
+
 /* Exportação */
 
 /* Botão da barra da tabela que não vale agora: fica no lugar, mais apagado, e o title diz o motivo. */

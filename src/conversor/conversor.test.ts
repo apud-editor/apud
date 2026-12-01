@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { carregarNorma, carregarPerfil, comoNaNorma, documentoDeProva, mapearImagens } from "../../scripts/prova-lib";
-import { documentoParaTypst, escaparTexto, letraDaAlinea, MARCA_DAS_POSICOES, MARCA_DO_BLOCO, PONTUACAO_DA_LISTA } from "./typst";
+import { escaparTexto, letraDaAlinea, MARCA_DAS_POSICOES, MARCA_DO_BLOCO } from "./typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { TEXTO_DE_EXEMPLO } from "./exemplo";
 import { documentoVazio, type Documento, type Marca } from "../documento/modelo";
 import { somar, valorProprio } from "../modelos/herdar";
@@ -246,7 +247,7 @@ describe("citações e lista de referências no PDF", () => {
   it("a citação sai na norma, e a lista sai onde está o bloco, com o título do perfil", () => {
     const typst = documentoParaTypst(comCitacao, perfil, { csl });
     // (sem as barras que protegem a pontuação no Typst)
-    expect(typst.replace(/\\/g, "")).toContain('#cite(label("s"), form: none)(Silva, 2019, p. 15)');
+    expect(typst.replace(/\\/g, "")).toContain('O acolhimento vem antes #metadata("apud-obra")(Silva, 2019, p. 15).');
     expect(typst).toContain("#align(center, heading(level: 1, numbering: none, outlined: true)[REFERÊNCIAS])");
     expect(() => compilar(typst)).not.toThrow();
   });
@@ -257,7 +258,7 @@ describe("citações e lista de referências no PDF", () => {
     expect(typst).not.toContain("Fora da lista");
   });
 
-  it("sem citações, o bloco da lista não mostra nada (nem precisa do estilo CSL)", () => {
+  it("sem citações, o bloco da lista não mostra nada (nem precisa da lista pronta)", () => {
     const typst = documentoParaTypst({ ...comCitacao, blocos: [{ tipo: "paragrafo", trechos: [{ texto: "texto" }] }, { tipo: "referencias" }] }, perfil);
     expect(typst).not.toContain("REFERÊNCIAS");
   });
@@ -265,30 +266,31 @@ describe("citações e lista de referências no PDF", () => {
   it("sem o bloco, a lista não sai: tudo o que está no PDF tem um lugar no editor", () => {
     const typst = documentoParaTypst({ ...comCitacao, blocos: comCitacao.blocos.slice(0, 1) }, perfil, { csl });
     expect(typst).not.toContain("REFERÊNCIAS");
-    expect(typst).not.toContain("bibliography(");
+    expect(typst).not.toContain("SILVA");
   });
 
   it("sem o bloco, as citações saem como texto e o PDF monta (antes, a prévia não aparecia)", () => {
     const typst = documentoParaTypst({ ...comCitacao, blocos: comCitacao.blocos.slice(0, 1) }, perfil, { csl });
     expect(typst).not.toContain("#cite(");
+    expect(typst).not.toContain("apud-obra");
     expect(typst.replace(/\\/g, "")).toContain("O acolhimento vem antes (Silva, 2019, p. 15).");
     expect(() => compilar(typst)).not.toThrow();
   });
 
   it("com dois blocos da lista, ela sai só no primeiro (o editor avisa) e o PDF monta", () => {
     const typst = documentoParaTypst({ ...comCitacao, blocos: [...comCitacao.blocos, { tipo: "referencias" }] }, perfil, { csl });
-    expect(typst.split("bibliography(").length - 1).toBe(1);
+    expect(typst.split("SILVA, João").length - 1).toBe(1);
     expect(() => compilar(typst)).not.toThrow();
   });
 
   it("a lista sai no lugar do bloco, mesmo antes de outros textos", () => {
     const blocos = [comCitacao.blocos[0], { tipo: "referencias" as const }, { tipo: "titulo" as const, nivel: 1 as const, trechos: [{ texto: "APÊNDICE A" }] }];
     const typst = documentoParaTypst({ ...comCitacao, blocos }, perfil, { csl });
-    expect(typst.indexOf("bibliography(")).toBeLessThan(typst.indexOf("APÊNDICE A"));
+    expect(typst.indexOf("SILVA, João")).toBeLessThan(typst.indexOf("APÊNDICE A"));
   });
 
-  it("com citações e sem o estilo CSL, avisa em vez de sair sem a lista", () => {
-    expect(() => documentoParaTypst(comCitacao, perfil)).toThrow("falta o estilo CSL");
+  it("com citações e sem a lista pronta, avisa em vez de sair sem a lista", () => {
+    expect(() => documentoParaTypst(comCitacao, perfil)).toThrow("falta a lista de referências pronta");
   });
 
   it("o documento de prova inteiro compila em ABNT", () => {
@@ -393,7 +395,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     expect(typst).toContain("#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, pad(left: 4cm)[");
     expect(typst).toContain("#set text(size: 10pt)");
     expect(typst).toContain("#set par(first-line-indent: 0pt, leading: 0em, spacing: 0em)");
-    expect(typst).toContain(String.raw`termina aqui #cite(label("r"), form: none)\(Silva\, 2019\, p\. 15\)\.` + "\n");
+    expect(typst).toContain(String.raw`termina aqui #metadata("apud-obra")\(Silva\, 2019\, p\. 15\)\.` + "\n");
     expect(() => compilar(typst)).not.toThrow();
   });
 
@@ -402,7 +404,7 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
     expect(typst).toContain("#block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[");
     expect(typst).toContain("#set text(size: 12pt)");
     expect(typst).toContain("#set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)");
-    expect(typst).toContain(String.raw`Termina aqui\. #cite(label("r"), form: none)\(Silva\, 2019\, p\. 15\)` + "\n");
+    expect(typst).toContain(String.raw`Termina aqui\. #metadata("apud-obra")\(Silva\, 2019\, p\. 15\)` + "\n");
     expect(() => compilar(typst)).not.toThrow();
   });
 
@@ -859,19 +861,19 @@ describe("pontuação dobrada na lista de referências", () => {
     { id: "b", tipo: "livro", autores: [{ sobrenome: "Lima", prenomes: "Ana" }], titulo: "Vozes", subtitulo: "a vida pode mais!", data: { ano: 2019 }, cidade: "Natal", editora: "EDUFRN" },
   ];
 
-  it("as regras entram só dentro da lista", () => {
+  it("parte 5a: a lista chega pronta, uma referência por bloco, sem o Typst montar a lista", () => {
     const typst = documentoParaTypst(doc(refs), norma.modelo, { csl: norma.csl });
-    const i = typst.indexOf("let apud-tira-ponto");
-    expect(i).toBeGreaterThan(typst.indexOf("set block(spacing:"));
-    expect(i).toBeLessThan(typst.indexOf("bibliography("));
-    expect(typst.match(/let apud-tira-ponto/g)).toHaveLength(1);
+    expect(typst).not.toContain("bibliography(");
+    expect(typst).not.toContain("apud-tira-ponto");
+    expect(typst).not.toContain("form: none");
+    expect(typst.match(/^ {2}block\[/gm)).toHaveLength(2);
   });
 
   it("nos endereços da lista, o hífen da quebra de linha não se repete na linha de baixo", () => {
     const typst = documentoParaTypst(doc(refs), norma.modelo, { csl: norma.csl });
     const i = typst.indexOf(`show link: set text(lang: "en")`);
     expect(i).toBeGreaterThan(typst.indexOf("set block(spacing:"));
-    expect(i).toBeLessThan(typst.indexOf("bibliography("));
+    expect(i).toBeLessThan(typst.indexOf("  block["));
   });
 
   it("nas duas normas, o PDF compila com título terminado em ? e subtítulo terminado em !", () => {
@@ -881,18 +883,10 @@ describe("pontuação dobrada na lista de referências", () => {
     }
   });
 
-  it("sem o ponto depois do ? ou do !, também quando o ? está no fim do negrito ou do itálico", () => {
-    // A mesma regra, aplicada a referências escritas à mão: a sonda guarda o texto de cada bloco já corrigido.
-    const sonda = (corpo: string) => String.raw`#{${PONTUACAO_DA_LISTA}
-  show block: it => { [#metadata(repr(it.body))<sonda>]; it }
-  block[${corpo}]
-}`;
-    const texto = (corpo: string) => (compilador.query({ mainFileContent: sonda(corpo) }, { selector: "<sonda>", field: "value" }) as string[]).at(-1)!;
-    expect(texto("Dias. *O que pode São Paulo?*. Belo Horizonte")).not.toMatch(/\[\. /);
-    expect(texto("Dias. *Título*. Belo Horizonte")).toMatch(/\[\. /);
-    // "!." no mesmo texto: a regra age na montagem do texto, então se confere pelo HTML.
-    const html = compilador.tryHtml({ mainFileContent: `#{${PONTUACAO_DA_LISTA}\n  [Lima. _Vozes_: a vida pode mais!. Natal. Fim?.]\n}` }).result!.html();
-    expect(html).toContain("a vida pode mais! Natal. Fim?</p>");
+  it("sem o ponto depois do ? ou do !, também quando o ? está no fim do negrito ou do itálico (parte 5a: no acabamento)", () => {
+    const typst = documentoParaTypst(doc(refs), norma.modelo, { csl: norma.csl });
+    const lista = typst.slice(typst.indexOf(`show link: set text(lang: "en")`));
+    expect(lista).not.toMatch(/[?!]"\]*\.|[?!]\./);
   });
 });
 

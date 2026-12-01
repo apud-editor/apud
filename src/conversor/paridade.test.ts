@@ -11,7 +11,7 @@ import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { imagemDoDisco, mapearImagens, PASTA_TESTES } from "../../scripts/prova-lib";
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { documentoParaTypst } from "./typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { elementosDaAbertura, pedidoNoModelo, tituloRepetido } from "./abertura";
 import { camposDaFolha, elementoDaPeca, valorDaPeca } from "./pecas";
 import { elemento as definicaoDoElemento } from "../modelos/elementos";
