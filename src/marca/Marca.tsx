@@ -89,9 +89,37 @@ export function Simbolo({ altura, titulo = "apud" }: PropsDaMarca) {
 
 /** Quanto mais rápido a abelha acaba a página quando a espera termina (0d-4). */
 export const ACELERAR_AO_TERMINAR = 5;
-/** A página virando colmeia, e o instante em que a colmeia fica à vista antes de sumir (ms). */
-export const VIRAR_COLMEIA = 450;
+
+/**
+ * O encaixe da colmeia (0d-5, "ímã com batida", escolha do Francisco vendo GIFs:
+ * "um click mesmo sem som, como se tudo estivesse no lugar"). Em ms:
+ * - ATRACAO: as linhas são puxadas para a forma do favo, cada vez mais rápido;
+ * - TRANCO: batem no lugar e voltam um fio (RECUO da distância, para o lado da página);
+ * - ASSENTAR: voltam ao favo e param;
+ * - no instante da batida, a abelha dá um pulso forte e curto (PULSO_DA_BATIDA, até 1,65 em 25 ms);
+ * - depois, a colmeia fica à vista COLMEIA_A_VISTA antes de quem espera mostrar o resultado.
+ * Só a largura das linhas muda, nunca a altura; nada treme nem gira.
+ */
+export const ATRACAO = 150;
+export const TRANCO = 60;
+export const ASSENTAR = 90;
+export const RECUO = 0.055;
+export const PULSO_DA_BATIDA = { ate: 1.65, subida: 25, duracao: 245 };
 export const COLMEIA_A_VISTA = 200;
+
+const ACELERA = "cubic-bezier(0.5, 0, 0.75, 0)";
+const FREIA = "cubic-bezier(0.33, 1, 0.68, 1)";
+const SUAVE = "cubic-bezier(0.65, 0, 0.35, 1)";
+
+/** Um caminho entre dois de mesma forma (mesmos comandos, mesmos números na mesma ordem): t = 0 é `de`, t = 1 é `para`; t pode passar de 1. */
+export function misturarCaminhos(de: string, para: string, t: number): string {
+  const numeros = para.match(/-?\d+(?:\.\d+)?/g) ?? [];
+  let i = 0;
+  return de.replace(/-?\d+(?:\.\d+)?/g, (n) => {
+    const v = Number(n) + (Number(numeros[i++]) - Number(n)) * t;
+    return String(Math.round(v * 10) / 10);
+  });
+}
 
 /** O mínimo do desenho que `terminarAEscrita` usa (dá para testar sem navegador). */
 export interface DesenhoAnimado {
@@ -102,10 +130,10 @@ export interface DesenhoAnimado {
 /**
  * A espera acabou: a abelha acaba a página depressa (as animações da escrita
  * andam ACELERAR_AO_TERMINAR vezes mais rápido), para de respirar, e a página
- * vira colmeia: as linhas voltam à forma do favo, todas juntas, e a abelha vai
- * do fim da página para o ponto final. A colmeia fica à vista um instante e
- * então `pronto()`. Sem animação (quem pediu menos movimento, ou um navegador
- * sem `getAnimations`), chama `pronto()` na hora.
+ * se encaixa na colmeia (ver ATRACAO): as linhas, todas juntas, e a abelha, do
+ * fim da página ao ponto final, com o pulso na batida. A colmeia fica à vista
+ * um instante e então `pronto()`. Sem animação (quem pediu menos movimento, ou
+ * um navegador sem `getAnimations`), chama `pronto()` na hora.
  */
 export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean, pronto: () => void): () => void {
   let cancelado = false;
@@ -120,14 +148,41 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
   void Promise.all(escrita.map((a) => a.finished.catch(() => undefined))).then(async () => {
     if (cancelado) return;
     todas.filter(respira).forEach((a) => a.cancel());
-    const jeito: KeyframeAnimationOptions = { duration: VIRAR_COLMEIA, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" };
+    const total = ATRACAO + TRANCO + ASSENTAR;
+    const batida = ATRACAO / total;
+    const fimDoTranco = (ATRACAO + TRANCO) / total;
+    const jeito: KeyframeAnimationOptions = { duration: total, fill: "forwards" };
+    // Os quatro momentos: a página, a batida no favo, o tranco (um fio de volta) e o favo.
+    const encaixe = (pagina: string, favo: string, recuo: string): Keyframe[] => [
+      { offset: 0, easing: ACELERA, v: pagina },
+      { offset: batida, easing: FREIA, v: favo },
+      { offset: fimDoTranco, easing: SUAVE, v: recuo },
+      { offset: 1, v: favo },
+    ];
     const linhas = Array.from(desenho.querySelectorAll(".mk-e-linha"));
-    const viradas = linhas.map((linha, i) =>
-      linha.animate([{ d: `path("${LINHAS_DA_PAGINA[i]}")` }, { d: `path("${LINHAS_DO_FAVO[i]}")` }] as Keyframe[], jeito),
-    );
+    const viradas = linhas.map((linha, i) => {
+      const pagina = LINHAS_DA_PAGINA[i];
+      const favo = LINHAS_DO_FAVO[i];
+      const quadros = encaixe(`path("${pagina}")`, `path("${favo}")`, `path("${misturarCaminhos(pagina, favo, 1 - RECUO)}")`).map(({ v, ...q }) => ({ ...q, d: v }));
+      return linha.animate(quadros as Keyframe[], jeito);
+    });
     const abelha = desenho.querySelectorAll(".mk-e-abelha")[0];
-    const passo = (ABELHA_NA_PAGINA.cx - ABELHA.cx).toFixed(1);
-    if (abelha) viradas.push(abelha.animate([{ translate: `${passo}px 0` }, { translate: "0 0" }] as Keyframe[], jeito));
+    if (abelha) {
+      const passo = ABELHA_NA_PAGINA.cx - ABELHA.cx;
+      const quadros = encaixe(`${passo.toFixed(1)}px 0`, "0 0", `${(passo * RECUO).toFixed(2)}px 0`).map(({ v, ...q }) => ({ ...q, translate: v }));
+      viradas.push(abelha.animate(quadros as Keyframe[], jeito));
+      const p = PULSO_DA_BATIDA;
+      viradas.push(
+        abelha.animate(
+          [
+            { offset: 0, easing: FREIA, scale: 1 },
+            { offset: p.subida / p.duracao, easing: FREIA, scale: p.ate },
+            { offset: 1, scale: 1 },
+          ] as Keyframe[],
+          { duration: p.duracao, delay: ATRACAO, fill: "forwards" },
+        ),
+      );
+    }
     await Promise.all(viradas.map((a) => a.finished.catch(() => undefined)));
     if (cancelado) return;
     setTimeout(() => {
@@ -145,7 +200,7 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
  * as páginas, o PDF sendo montado). Enquanto espera, a abelha escreve as cinco
  * linhas como uma página, da esquerda para a direita, uma por vez, e fica no fim
  * dela respirando devagar (abelha.css). Quando `pronto` fica verdadeiro (a espera
- * acabou), a página vira colmeia (`terminarAEscrita`) e o desenho avisa
+ * acabou), a página se encaixa na colmeia (`terminarAEscrita`) e o desenho avisa
  * `aoTerminar`: só então quem espera mostra o resultado (as páginas da Prévia).
  * Parado e pronto (o favo) para quem pediu menos movimento. É só enfeite: o texto
  * ao lado diz o que acontece. Cores: favo e abelha na cor de destaque; dentro de

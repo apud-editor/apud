@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { ACELERAR_AO_TERMINAR, COLMEIA_A_VISTA, Escrevendo, FavoApagado, VIRAR_COLMEIA, terminarAEscrita } from "./Marca";
+import { ACELERAR_AO_TERMINAR, ASSENTAR, ATRACAO, COLMEIA_A_VISTA, Escrevendo, FavoApagado, PULSO_DA_BATIDA, RECUO, TRANCO, misturarCaminhos, terminarAEscrita } from "./Marca";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LINHAS_DA_PAGINA, LINHAS_DO_FAVO } from "./desenho";
 import { Situacao } from "../telas/TelaDoTrabalho";
 
@@ -126,7 +126,18 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
     return { desenho, feitas, escrita, respira };
   }
 
-  it("a abelha acaba a página depressa, para de respirar, e as linhas voltam ao favo, todas juntas; depois avisa", async () => {
+  it("misturarCaminhos: 0 é o primeiro, 1 é o segundo, e passa de 1 sem mudar a altura", () => {
+    expect(misturarCaminhos("M0 10 L20 10Z", "M10 10 L10 10Z", 0)).toBe("M0 10 L20 10Z");
+    expect(misturarCaminhos("M0 10 L20 10Z", "M10 10 L10 10Z", 1)).toBe("M10 10 L10 10Z");
+    expect(misturarCaminhos("M0 10 L20 10Z", "M10 10 L10 10Z", 0.5)).toBe("M5 10 L15 10Z");
+    // As linhas da página e do favo têm os mesmos y: o recuo só muda a largura.
+    LINHAS_DA_PAGINA.forEach((p, i) => {
+      const ys = (c: string) => (c.match(/-?\d+(?:\.\d+)?/g) ?? []).filter((_, k) => k % 2 === 1).map(Number);
+      ys(misturarCaminhos(p, LINHAS_DO_FAVO[i], 1 - RECUO)).forEach((y, k) => expect(y).toBeCloseTo(ys(LINHAS_DO_FAVO[i])[k], 1));
+    });
+  });
+
+  it("a abelha acaba a página depressa, para de respirar, e a página se encaixa na colmeia (ímã com batida); depois avisa", async () => {
     vi.useFakeTimers();
     const { desenho, feitas, escrita, respira } = falso();
     let avisou = false;
@@ -137,13 +148,30 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
     expect(respira.cancelada).toBe(true);
     const linhas = feitas.filter((f) => f.classe === "linha");
     expect(linhas).toHaveLength(5);
+    const total = ATRACAO + TRANCO + ASSENTAR;
+    expect(total).toBe(300);
     linhas.forEach((f, i) => {
-      expect(f.quadros).toEqual([{ d: `path("${LINHAS_DA_PAGINA[i]}")` }, { d: `path("${LINHAS_DO_FAVO[i]}")` }]);
-      expect(f.opcoes.duration).toBe(VIRAR_COLMEIA);
+      const ds = f.quadros.map((q) => q.d);
+      // A página, a batida no favo, o tranco (um fio de volta) e o favo.
+      expect(ds).toEqual([
+        `path("${LINHAS_DA_PAGINA[i]}")`,
+        `path("${LINHAS_DO_FAVO[i]}")`,
+        `path("${misturarCaminhos(LINHAS_DA_PAGINA[i], LINHAS_DO_FAVO[i], 1 - RECUO)}")`,
+        `path("${LINHAS_DO_FAVO[i]}")`,
+      ]);
+      expect(f.quadros.map((q) => q.offset)).toEqual([0, ATRACAO / total, (ATRACAO + TRANCO) / total, 1]);
+      // Puxada acelerando até a batida.
+      expect(f.quadros[0].easing).toBe("cubic-bezier(0.5, 0, 0.75, 0)");
+      expect(f.opcoes.duration).toBe(total);
       expect(f.opcoes.delay ?? 0).toBe(0);
     });
-    const abelha = feitas.find((f) => f.classe === "abelha")!;
-    expect(abelha.quadros.at(-1)).toEqual({ translate: "0 0" });
+    const [anda, pulso] = feitas.filter((f) => f.classe === "abelha");
+    expect(anda.quadros.at(-1)!.translate).toBe("0 0");
+    expect(anda.quadros[1].translate).toBe("0 0");
+    // O pulso começa na batida, sobe até 1,65 em 25 ms e volta.
+    expect(pulso.opcoes.delay).toBe(ATRACAO);
+    expect(pulso.quadros.map((q) => q.scale)).toEqual([1, PULSO_DA_BATIDA.ate, 1]);
+    expect(PULSO_DA_BATIDA).toEqual({ ate: 1.65, subida: 25, duracao: 245 });
     // A colmeia fica à vista um instante antes do aviso.
     expect(avisou).toBe(false);
     await vi.advanceTimersByTimeAsync(COLMEIA_A_VISTA);
