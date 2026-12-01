@@ -272,3 +272,30 @@ describe("as regras do kit para a abelha na interface", () => {
     expect(css).toMatch(/\.btn \.mk-e-linha,\s*\.btn \.mk-e-abelha\s*\{\s*fill:\s*currentColor/);
   });
 });
+
+describe("o carregando em todas as esperas (0d-5)", () => {
+  const tela = (nome: string) => readFileSync(new URL(`../telas/${nome}`, import.meta.url), "utf8");
+  // Cada texto de espera da interface e o arquivo onde mora.
+  const esperas: [string, string][] = [
+    ["Previa.tsx", "Montando as páginas…"],
+    ["Previa.tsx", "atualizando…"],
+    ["TelaDoTrabalho.tsx", "Montando o PDF…"],
+    ["Gaveta.tsx", "Buscando no Crossref…"],
+    ["FolhaEmFaixas.tsx", "Lendo a imagem…"],
+    ["AberturaEmBlocos.tsx", "Lendo o arquivo…"],
+    ["Painel.tsx", "Procurando os trabalhos…"],
+    ["Galeria.tsx", "Procurando os modelos…"],
+  ];
+
+  it("toda espera da interface tem o carregando ao lado, ligado à regra da espera (só se demorar, some depois da colmeia)", () => {
+    for (const [arquivo, texto] of esperas) {
+      const codigo = tela(arquivo);
+      expect(codigo, `${arquivo}: ${texto}`).toContain(texto);
+      expect(codigo, `${arquivo}: <Escrevendo`).toMatch(/<Escrevendo altura=\{\d+\} pronto=\{[^}]+\} aoTerminar=\{/);
+    }
+  });
+
+  it("na Prévia, o \"atualizando…\" do alto só vale depois da primeira entrega (na primeira montagem, só o carregando do meio)", () => {
+    expect(tela("Previa.tsx")).toContain("useEspera(atualizando && entregue)");
+  });
+});

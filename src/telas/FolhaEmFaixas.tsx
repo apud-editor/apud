@@ -17,6 +17,8 @@
 // fina e editável ali mesmo (o título curto é um dado do trabalho).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as MouseDoReact } from "react";
+import { Escrevendo } from "../marca/Marca";
+import { useEspera } from "../marca/espera";
 import { FAIXAS, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
 import { elementoDaPeca, linhasDoDado } from "../conversor/pecas";
 import { JanelinhaDoBloco, type MudarTodos } from "../editor/Ajustes";
@@ -437,6 +439,7 @@ function AcoesDaFaixa({
 }) {
   const [menu, setMenu] = useState(false);
   const [novoTexto, setNovoTexto] = useState(false);
+  const esperaDaLogo = useEspera(Boolean(logo?.lendo));
   const caixa = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => {
@@ -500,7 +503,7 @@ function AcoesDaFaixa({
           <button
             type="button"
             className="ab-mais-peca"
-            disabled={logo.lendo}
+            disabled={logo.lendo || esperaDaLogo.visivel}
             title={
               logo.mesmaDaOutraFolha
                 ? "Põe nesta faixa a logo do trabalho (a mesma imagem das outras folhas)"
@@ -508,7 +511,20 @@ function AcoesDaFaixa({
             }
             onClick={logo.aoPor}
           >
-            <Icone nome="mais" tamanho={13} /> {logo.lendo ? "Lendo a imagem…" : "Logo"}
+            {logo.lendo || esperaDaLogo.visivel ? (
+              <>
+                {esperaDaLogo.visivel ? (
+                  <Escrevendo altura={13} pronto={esperaDaLogo.pronto} aoTerminar={esperaDaLogo.terminou} />
+                ) : (
+                  <Icone nome="mais" tamanho={13} />
+                )}{" "}
+                Lendo a imagem…
+              </>
+            ) : (
+              <>
+                <Icone nome="mais" tamanho={13} /> Logo
+              </>
+            )}
           </button>
         )}
         {menu && (
@@ -992,6 +1008,7 @@ interface PropsDosAjustes {
 
 function AjustesDaPeca(p: PropsDosAjustes) {
   const [aplicarA, setAplicarA] = useState<AplicarA>(p.peca.excecoes ? "este" : "todos");
+  const esperaDaImagem = useEspera(Boolean(p.lendoImagem));
   const [avisos, setAvisos] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const caixa = useRef<HTMLDivElement>(null);
@@ -1100,8 +1117,9 @@ function AjustesDaPeca(p: PropsDosAjustes) {
               </button>
             )}
             {p.peca.tipo === "logo" && (
-              <button type="button" className="btn" disabled={p.lendoImagem} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para todas as folhas">
-                {p.lendoImagem ? "Lendo a imagem…" : "Trocar a imagem…"}
+              <button type="button" className="btn" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para todas as folhas">
+                {esperaDaImagem.visivel && <Escrevendo altura={14} pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
+                {p.lendoImagem || esperaDaImagem.visivel ? "Lendo a imagem…" : "Trocar a imagem…"}
               </button>
             )}
             <button type="button" className="btn" onClick={p.aoApagar} title={dado ? "A peça sai desta folha; o dado continua nas Configurações › Dados" : "A peça sai desta folha"}>
