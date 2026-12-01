@@ -18,7 +18,18 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypstComLista as documentoParaTypst, type OpcoesComEstilo as OpcoesDoConversor } from "../src/conversor/com-lista";
 import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type ItemDeLista, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
-import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, normaComEstiloDoZotero, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
+import {
+  carregarNorma,
+  comoNaNorma,
+  documentoDeProva,
+  documentoDoTexto,
+  imagemDoDisco,
+  modeloDaUniversidadeComLogo,
+  normaComEstiloDoZotero,
+  normaDoModeloDaPessoa,
+  PASTA_TESTES,
+  PASTA_PROVA,
+} from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
@@ -785,6 +796,12 @@ export const CASOS: CasoDeCodigo[] = [
     codigo: () => codigoComEstiloImportado("abnt.txt", "dependentes/arquivos-brasileiros-de-cardiologia.csl", "nlm-citation-sequence.csl"),
   },
   {
+    nome: "logo-do-modelo-abnt",
+    descricao:
+      "o documento de prova num modelo da pessoa feito a partir da ABNT com os dados da instituição (4a-4, decisão 5): a logo que o modelo traz sai no alto da capa, antes da instituição, com a largura do modelo (3 cm); o trabalho não tem a imagem, ela vem do modelo",
+    codigo: () => codigoComModeloDaPessoa(modeloDaUniversidadeComLogo()),
+  },
+  {
     nome: "prova-estilo-importado-com-mudancas",
     descricao:
       "o documento de prova num modelo da pessoa feito a partir da ABNT, com o estilo da APA do Zotero importado e as cinco mudanças por cima pedidas pelo modelo: o et al. na lista a partir de 3 autores, os prenomes por extenso, “e” antes do último autor, o sobrenome em maiúsculas e as palavras (“In” vira “Em”); a lista com o recuo de 1,27 cm que o estilo pede; desde a 4a-3b, as citações no texto vêm da APA do Zotero, sem as mudanças da lista, “(J. P. Silva, 2019, p. 15)”",
@@ -800,6 +817,13 @@ export const CASOS: CasoDeCodigo[] = [
 ];
 
 /** O documento de prova num modelo da pessoa com um estilo do Zotero importado (4a-3, testes/estilos). */
+/** O documento de prova num modelo da pessoa (4a-4): a capa, a folha de rosto e o texto como num trabalho começado nele. */
+function codigoComModeloDaPessoa(m: Parameters<typeof normaDoModeloDaPessoa>[0]): string {
+  const n = normaDoModeloDaPessoa(m);
+  const typst = documentoParaTypst(comoNaNorma(documentoDeProva().documento, n.modelo), n.modelo, { titulo: "Documento de prova", csl: n.csl });
+  return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
+}
+
 function codigoComEstiloImportado(base: string, estilo: string, pai?: string, regras: Record<string, string> = {}): string {
   const n = normaComEstiloDoZotero(base, estilo, pai, regras);
   const typst = documentoParaTypst(comoNaNorma(documentoDeProva().documento, n.modelo), n.modelo, { titulo: "Documento de prova", csl: n.csl });

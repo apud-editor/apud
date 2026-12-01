@@ -30,6 +30,16 @@
 // está; um Apud que só conhece a 1 recusa o da 2 ("feito numa versão mais
 // nova"), em vez de abrir o modelo sem o estilo.
 //
+// Versão 3 (4a-4): o arquivo para mandar a outra pessoa (decisão 6).
+//   - "dadosDaInstituicao" no modelo (decisão 5): a logo, inteira, e o nome da
+//     instituição, o curso e a cidade, que um trabalho novo recebe preenchidos;
+//   - "deCima" ao lado do modelo, só no arquivo que se manda: os modelos da
+//     pessoa de onde ele vem (e de onde vêm as citações), que não vêm no Apud,
+//     cada um na mesma forma do "modelo", para quem recebe conseguir usar. Na
+//     pasta, cada modelo fica no próprio arquivo, sem "deCima": quem importa
+//     separa (modelos/importar.ts).
+// Um arquivo das versões 1 e 2 abre como está.
+//
 // O código ("id") é do modelo e não muda quando ele é renomeado: é por ele
 // que os modelos de baixo e os trabalhos o acham. Cada valor é lido de novo
 // pelo tipo da propriedade, e um arquivo estragado, ou de um Apud mais novo,
@@ -37,16 +47,19 @@
 
 import { lerEstilosDoArquivo, type EstiloImportado } from "../citacoes/estilo-importado";
 import { regraDeCitacao } from "./citacoes";
-import { identificacaoDoArquivo, identificacaoParaArquivo, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
+import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
 import { caminho, elementoPeloId } from "./elementos";
-import type { IdentificacaoDoModelo, Modelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import type { DadosDaInstituicao, IdentificacaoDoModelo, Modelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { COMO_NO_ESTILO } from "./valores";
 
 /** A extensão do arquivo de modelo (escolha do Francisco, 01/12/2026). */
 export const EXTENSAO_DO_MODELO = ".apudmodelo";
 
-/** A versão do formato do arquivo de modelo. Sobe quando o formato mudar (2: os estilos importados, 4a-3). */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 2;
+/**
+ * A versão do formato do arquivo de modelo. Sobe quando o formato mudar (2: os
+ * estilos importados, 4a-3; 3: os dados da instituição e os modelos de cima, 4a-4).
+ */
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 3;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;
@@ -69,24 +82,41 @@ export function referenciaA(id: IdentificacaoDoModelo): ReferenciaAModelo {
   return { id: id.id, nome: id.nome, ...(id.versao ? { versao: id.versao } : {}), revisao: id.revisao };
 }
 
-/** O texto do arquivo .apudmodelo de um modelo da pessoa. */
-export function escreverArquivoDeModelo(m: Modelo): string {
+/** Um modelo como vai para o arquivo (o "modelo", e cada um dos "deCima"). */
+function modeloParaJson(m: Modelo): Json {
   const notas = Object.fromEntries(m.notasDosElementos);
+  return {
+    ...identificacaoParaArquivo(m.identificacao),
+    valores: valoresParaArquivo(m.diferencas, false),
+    atalhos: valoresParaArquivo(m.atalhos, false),
+    ...(Object.keys(notas).length ? { notas } : {}),
+    ...(m.estilos?.length ? { estilos: m.estilos.map(({ nome, conteudo }) => ({ nome, conteudo })) } : {}),
+    ...(m.dadosDaInstituicao ? { dadosDaInstituicao: dadosDaInstituicaoParaArquivo(m.dadosDaInstituicao) } : {}),
+  };
+}
+
+/** O texto do arquivo .apudmodelo de um modelo da pessoa, como fica na pasta. */
+export function escreverArquivoDeModelo(m: Modelo): string {
+  return JSON.stringify({ formato: "apud-modelo", versao: VERSAO_DO_ARQUIVO_DE_MODELO, modelo: modeloParaJson(m) }, null, 2) + "\n";
+}
+
+/**
+ * O arquivo para mandar a outra pessoa (decisão 6): o modelo e os modelos da
+ * pessoa de onde ele vem (`deCima`, de modelosDeCima, em da-pessoa.ts), na
+ * ordem de cima para baixo. Os que vêm no Apud não vão: quem recebe já os tem.
+ */
+export function escreverArquivoParaMandar(m: Modelo, deCima: Modelo[]): string {
   const arquivo = {
     formato: "apud-modelo",
     versao: VERSAO_DO_ARQUIVO_DE_MODELO,
-    modelo: {
-      ...identificacaoParaArquivo(m.identificacao),
-      valores: valoresParaArquivo(m.diferencas, false),
-      atalhos: valoresParaArquivo(m.atalhos, false),
-      ...(Object.keys(notas).length ? { notas } : {}),
-      ...(m.estilos?.length ? { estilos: m.estilos.map(({ nome, conteudo }) => ({ nome, conteudo })) } : {}),
-    },
+    modelo: modeloParaJson(m),
+    ...(deCima.length ? { deCima: deCima.map(modeloParaJson) } : {}),
   };
   return JSON.stringify(arquivo, null, 2) + "\n";
 }
 
-export type LeituraDoModelo = { ok: true; modelo: Modelo } | { ok: false; erro: string };
+/** O modelo e, num arquivo que alguém mandou, os modelos de cima que vieram junto (4a-4). */
+export type LeituraDoModelo = { ok: true; modelo: Modelo; deCima: Modelo[] } | { ok: false; erro: string };
 
 /**
  * Lê e confere o arquivo de um modelo da pessoa. Confere o formato, a versão,
@@ -104,32 +134,49 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
   if (!objeto(dados) || dados.formato !== "apud-modelo") return { ok: false, erro: "o arquivo não é um modelo do Apud" };
   if (typeof dados.versao !== "number" || !Number.isInteger(dados.versao) || dados.versao < 1) return { ok: false, erro: "falta a versão do arquivo do modelo" };
   if (dados.versao > VERSAO_DO_ARQUIVO_DE_MODELO) return { ok: false, erro: "este modelo foi feito numa versão mais nova do Apud. Atualize o Apud para usá-lo" };
-  const m = dados.modelo;
+  const modelo = modeloDoJson(dados.modelo);
+  if (typeof modelo === "string") return { ok: false, erro: modelo };
+  // Os modelos de cima que vieram junto (versão 3): cada um conferido como o modelo.
+  const deCima: Modelo[] = [];
+  if (dados.deCima !== undefined) {
+    if (!Array.isArray(dados.deCima)) return { ok: false, erro: "os modelos de cima que vieram junto estão estragados" };
+    for (const d of dados.deCima) {
+      const lido = modeloDoJson(d);
+      if (typeof lido === "string") return { ok: false, erro: `um dos modelos de cima que vieram junto está estragado: ${lido}` };
+      if ([modelo, ...deCima].some((x) => x.identificacao.id === lido.identificacao.id)) return { ok: false, erro: `o modelo ${lido.identificacao.nome} veio duas vezes no arquivo` };
+      deCima.push(lido);
+    }
+  }
+  return { ok: true, modelo, deCima };
+}
+
+/** Um modelo do arquivo (o "modelo" ou um dos "deCima"), conferido, ou o motivo do erro. */
+function modeloDoJson(m: unknown): Modelo | string {
   const identificacao = identificacaoDoArquivo(m);
-  if (!identificacao || !objeto(m)) return { ok: false, erro: "a ficha do modelo está estragada (o código, o nome, a revisão ou de onde ele vem)" };
-  if (!ehCodigoDaPessoa(identificacao.id)) return { ok: false, erro: `o código do modelo (${identificacao.id}) está estragado` };
-  if (!identificacao.nome.trim()) return { ok: false, erro: "o modelo está sem nome" };
-  if (!Number.isInteger(identificacao.revisao) || identificacao.revisao < 1) return { ok: false, erro: "a revisão do modelo precisa ser um número inteiro, como 1, 2 ou 3" };
-  if (!dataValida(identificacao.dataDaRevisao)) return { ok: false, erro: "a data da revisão do modelo precisa estar no formato dia/mês/ano" };
+  if (!identificacao || !objeto(m)) return "a ficha do modelo está estragada (o código, o nome, a revisão ou de onde ele vem)";
+  if (!ehCodigoDaPessoa(identificacao.id)) return `o código do modelo (${identificacao.id}) está estragado`;
+  if (!identificacao.nome.trim()) return "o modelo está sem nome";
+  if (!Number.isInteger(identificacao.revisao) || identificacao.revisao < 1) return "a revisão do modelo precisa ser um número inteiro, como 1, 2 ou 3";
+  if (!dataValida(identificacao.dataDaRevisao)) return "a data da revisão do modelo precisa estar no formato dia/mês/ano";
   // Todo modelo da pessoa vem de outro: "criar do zero" é partir do Em branco (decisão 3).
-  if (!identificacao.herdaDe) return { ok: false, erro: "o modelo não diz de qual modelo ele vem" };
+  if (!identificacao.herdaDe) return "o modelo não diz de qual modelo ele vem";
   const nome = identificacao.nome;
   // Um elemento que este Apud não conhece (mesmo sem valores) é sinal de um arquivo de outro Apud ou estragado.
   for (const grupo of [m.valores, m.atalhos]) {
     const desconhecido = objeto(grupo) ? Object.keys(grupo).find((el) => !elementoPeloId(el)) : undefined;
-    if (desconhecido) return { ok: false, erro: `o modelo está estragado: o elemento “${desconhecido}” não existe neste Apud` };
+    if (desconhecido) return `o modelo está estragado: o elemento “${desconhecido}” não existe neste Apud`;
   }
   const diferencas = valoresDoArquivo(m.valores, false, nome);
-  if (typeof diferencas === "string") return { ok: false, erro: `o modelo está estragado: ${diferencas}` };
+  if (typeof diferencas === "string") return `o modelo está estragado: ${diferencas}`;
   const atalhos = valoresDoArquivo(m.atalhos, true, nome);
-  if (typeof atalhos === "string") return { ok: false, erro: `o modelo está estragado: ${atalhos}` };
+  if (typeof atalhos === "string") return `o modelo está estragado: ${atalhos}`;
   const problema = conferirValores(diferencas);
-  if (problema) return { ok: false, erro: `o modelo está estragado: ${problema}` };
+  if (problema) return `o modelo está estragado: ${problema}`;
   const notasDosElementos = new Map<string, string>();
   if (m.notas !== undefined) {
-    if (!objeto(m.notas)) return { ok: false, erro: "o modelo está estragado: os comentários das seções" };
+    if (!objeto(m.notas)) return "o modelo está estragado: os comentários das seções";
     for (const [el, nota] of Object.entries(m.notas)) {
-      if (typeof nota !== "string" || !elementoPeloId(el)) return { ok: false, erro: `o modelo está estragado: o comentário de “${el}”` };
+      if (typeof nota !== "string" || !elementoPeloId(el)) return `o modelo está estragado: o comentário de “${el}”`;
       notasDosElementos.set(el, nota);
     }
   }
@@ -137,10 +184,17 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
   let estilos: Modelo["estilos"];
   if (m.estilos !== undefined) {
     const lidos = lerEstilosDoArquivo(m.estilos);
-    if (typeof lidos === "string") return { ok: false, erro: `o modelo está estragado: ${lidos}` };
+    if (typeof lidos === "string") return `o modelo está estragado: ${lidos}`;
     if (lidos.length) estilos = lidos;
   }
-  return { ok: true, modelo: { identificacao, diferencas, atalhos, notasDosElementos, ...(estilos ? { estilos } : {}) } };
+  // Os dados da instituição (versão 3).
+  let dadosDaInstituicao: DadosDaInstituicao | undefined;
+  if (m.dadosDaInstituicao !== undefined) {
+    const lidos = dadosDaInstituicaoDoArquivo(m.dadosDaInstituicao);
+    if (typeof lidos === "string") return `o modelo está estragado: ${lidos}`;
+    if (Object.keys(lidos).length) dadosDaInstituicao = lidos;
+  }
+  return { identificacao, diferencas, atalhos, notasDosElementos, ...(estilos ? { estilos } : {}), ...(dadosDaInstituicao ? { dadosDaInstituicao } : {}) };
 }
 
 /**
@@ -226,6 +280,23 @@ export function renomearModelo(m: Modelo, nome: string): Modelo {
 export function comCitacoesDe(m: Modelo, fonte: ModeloResolvido | undefined): Modelo {
   const { citacoesDe: _antiga, ...resto } = m.identificacao;
   return { ...m, identificacao: fonte ? { ...resto, citacoesDe: referenciaA(fonte.identificacao) } : resto };
+}
+
+/**
+ * O modelo com os dados da instituição (decisão 5, 4a-4): a logo e o nome, o
+ * curso e a cidade que um trabalho novo recebe preenchidos. Um campo vazio
+ * (ou sem a logo) não fica escrito: vale o do modelo de cima. As telas são da
+ * 4b; para a logo sair na capa, as faixas do modelo pedem "logo".
+ */
+export function comDadosDaInstituicao(m: Modelo, dados: DadosDaInstituicao | undefined): Modelo {
+  const { dadosDaInstituicao: _antigos, ...resto } = m;
+  const limpos: DadosDaInstituicao = {};
+  for (const campo of ["instituicao", "curso", "cidade"] as const) {
+    const t = dados?.[campo]?.trim();
+    if (t) limpos[campo] = t;
+  }
+  if (dados?.logo) limpos.logo = dados.logo;
+  return Object.keys(limpos).length ? { ...resto, dadosDaInstituicao: limpos } : resto;
 }
 
 /**

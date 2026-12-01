@@ -244,12 +244,20 @@ const CAMPOS_DA_PAGINA_DE_TITULO = [
   "ano",
 ];
 
+/**
+ * O que as faixas de uma folha podem pedir: as peças dos dados do trabalho e,
+ * desde a 4a-4, a "logo" da instituição que o modelo traz (decisão 5; sem logo
+ * no modelo, a peça não sai).
+ */
+export const PECA_DA_LOGO = "logo";
+const NOMES_NAS_FAIXAS = [PECA_DA_LOGO, ...NOMES_DAS_PECAS];
+
 /** As três faixas de uma folha com peças e o lugar do Meio entre o Topo e o Pé. */
 function faixasDaFolha(): DefinicaoDePropriedade[] {
   return [
-    montagem("peças do topo", listaOuNenhuma(NOMES_DAS_PECAS)),
-    montagem("peças do meio", listaOuNenhuma(NOMES_DAS_PECAS)),
-    montagem("peças do pé", listaOuNenhuma(NOMES_DAS_PECAS)),
+    montagem("peças do topo", listaOuNenhuma(NOMES_NAS_FAIXAS)),
+    montagem("peças do meio", listaOuNenhuma(NOMES_NAS_FAIXAS)),
+    montagem("peças do pé", listaOuNenhuma(NOMES_NAS_FAIXAS)),
     aparencia("posição do meio", opcao(...POSICOES_DO_MEIO)),
   ];
 }

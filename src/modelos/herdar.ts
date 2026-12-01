@@ -11,7 +11,7 @@
 
 import { estilosNecessarios, type EstiloDoModelo } from "../citacoes/estilo-importado";
 import { atalho as definicaoDoAtalho, linhagem } from "./elementos";
-import type { Modelo, ModeloResolvido, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import type { DadosDaInstituicao, Modelo, ModeloResolvido, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { COMO_NO_TEXTO } from "./valores";
 
 function copiar(v: ValoresPorElemento): ValoresPorElemento {
@@ -90,6 +90,24 @@ function comEstilos(modelo: ModeloResolvido, todos: readonly EstiloDoModelo[]): 
   return estilos.length ? { ...resto, estilos } : resto;
 }
 
+/**
+ * Os dados da instituição de um modelo por cima dos de cima (4a-4): campo a
+ * campo, o de baixo vale. Sem nenhum, nada.
+ */
+export function somarDadosDaInstituicao(...camadas: Array<DadosDaInstituicao | undefined>): DadosDaInstituicao | undefined {
+  const saida: DadosDaInstituicao = {};
+  for (const c of camadas) {
+    if (!c) continue;
+    for (const campo of ["instituicao", "curso", "cidade", "logo"] as const) if (c[campo] !== undefined) (saida as Record<string, unknown>)[campo] = c[campo];
+  }
+  return Object.keys(saida).length ? saida : undefined;
+}
+
+const comDados = (m: ModeloResolvido, dados: DadosDaInstituicao | undefined): ModeloResolvido => {
+  const { dadosDaInstituicao: _antigos, ...resto } = m;
+  return dados ? { ...resto, dadosDaInstituicao: dados } : resto;
+};
+
 /** Os estilos que um modelo traz: os da peça das citações e, por cima, os dele. */
 const estilosDe = (m: Modelo): EstiloDoModelo[] => [...(m.pecaDasCitacoes?.estilos ?? []), ...(m.estilos ?? [])];
 
@@ -113,14 +131,17 @@ export function resolver(cadeia: Modelo[]): ModeloResolvido {
       for (const [propriedade, v] of props) porCima(valores, atalhos, elemento, propriedade, v);
     }
   }
-  return comEstilos(
-    {
-      identificacao: cadeia[cadeia.length - 1].identificacao,
-      cadeia: cadeia.map((m) => m.identificacao),
-      valores: copiar(valores),
-      atalhos: copiar(atalhos),
-    },
-    cadeia.flatMap(estilosDe),
+  return comDados(
+    comEstilos(
+      {
+        identificacao: cadeia[cadeia.length - 1].identificacao,
+        cadeia: cadeia.map((m) => m.identificacao),
+        valores: copiar(valores),
+        atalhos: copiar(atalhos),
+      },
+      cadeia.flatMap(estilosDe),
+    ),
+    somarDadosDaInstituicao(...cadeia.map((m) => m.dadosDaInstituicao)),
   );
 }
 
@@ -141,7 +162,10 @@ export function porCimaDe(base: ModeloResolvido, modelo: Modelo): ModeloResolvid
   for (const [elemento, props] of modelo.diferencas) {
     for (const [propriedade, v] of props) porCima(valores, atalhos, elemento, propriedade, v);
   }
-  return comEstilos({ identificacao: modelo.identificacao, cadeia: [...base.cadeia, modelo.identificacao], valores, atalhos }, [...(base.estilos ?? []), ...estilosDe(modelo)]);
+  return comDados(
+    comEstilos({ identificacao: modelo.identificacao, cadeia: [...base.cadeia, modelo.identificacao], valores, atalhos }, [...(base.estilos ?? []), ...estilosDe(modelo)]),
+    somarDadosDaInstituicao(base.dadosDaInstituicao, modelo.dadosDaInstituicao),
+  );
 }
 
 /**

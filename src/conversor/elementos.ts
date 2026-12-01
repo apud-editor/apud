@@ -12,6 +12,7 @@ import {
   type Trecho,
   type TrechoDeTexto,
 } from "../documento/modelo";
+import type { ModeloResolvido } from "../modelos/tipos";
 
 /**
  * Onde fica o ponto final de uma citação longa que termina com a chamada:
@@ -71,9 +72,19 @@ export function caminhoDaImagem(imagem: Imagem, i: number): string {
   return `/imagens/${i}-${imagem.id.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 40)}.${EXTENSOES[imagem.formato]}`;
 }
 
-/** Os caminhos das imagens, pelo código. */
-export function caminhosDasImagens(doc: Documento): Map<string, string> {
-  return new Map(doc.imagens.map((im, i) => [im.id, caminhoDaImagem(im, i)]));
+/**
+ * As imagens do trabalho e, no fim, a logo que o modelo traz (4a-4, decisão 5),
+ * se o trabalho ainda não tem a mesma imagem. A logo fica no modelo (e na
+ * cópia dele no .apud), e não nas imagens do trabalho.
+ */
+export function imagensDoTrabalho(doc: Documento, modelo?: ModeloResolvido): Imagem[] {
+  const logo = modelo?.dadosDaInstituicao?.logo;
+  return logo && !doc.imagens.some((im) => im.id === logo.id) ? [...doc.imagens, logo] : doc.imagens;
+}
+
+/** Os caminhos das imagens, pelo código (com a logo do modelo). */
+export function caminhosDasImagens(doc: Documento, modelo?: ModeloResolvido): Map<string, string> {
+  return new Map(imagensDoTrabalho(doc, modelo).map((im, i) => [im.id, caminhoDaImagem(im, i)]));
 }
 
 /** Um arquivo que o motor Typst precisa receber junto com o código: as imagens das figuras. */
@@ -82,10 +93,15 @@ export interface ArquivoDoTypst {
   dados: Uint8Array;
 }
 
-/** As imagens que as figuras usam, prontas para o motor Typst. */
-export function arquivosDasImagens(doc: Documento): ArquivoDoTypst[] {
+/**
+ * As imagens que as figuras usam, prontas para o motor Typst. Com o modelo,
+ * vai também a logo que ele traz (4a-4), para a capa que a pede nas faixas.
+ */
+export function arquivosDasImagens(doc: Documento, modelo?: ModeloResolvido): ArquivoDoTypst[] {
   const usadas = imagensUsadas(doc.blocos, doc.abertura);
-  return doc.imagens.flatMap((im, i) => (usadas.has(im.id) ? [{ caminho: caminhoDaImagem(im, i), dados: deBase64(im.dados) }] : []));
+  const logo = modelo?.dadosDaInstituicao?.logo?.id;
+  if (logo) usadas.add(logo);
+  return imagensDoTrabalho(doc, modelo).flatMap((im, i) => (usadas.has(im.id) ? [{ caminho: caminhoDaImagem(im, i), dados: deBase64(im.dados) }] : []));
 }
 
 export function deBase64(dados: string): Uint8Array {

@@ -184,11 +184,25 @@ export interface RespostasDoAssistente {
 }
 
 /**
+ * Os dados que um modelo de faculdade ou revista traz (decisão 5, 4a-4): o
+ * nome da instituição, o curso e a cidade preenchem o que a pessoa deixou em
+ * branco. Depois, os dados são do trabalho: o modelo não muda mais nada neles.
+ * (A tela do assistente pode mostrá-los já preenchidos: 4b.)
+ */
+export function comDadosDoModelo(dados: DadosDoTrabalho, modelo: ModeloResolvido): DadosDoTrabalho {
+  const doModelo = modelo.dadosDaInstituicao;
+  if (!doModelo) return dados;
+  const saida = { ...dados };
+  for (const campo of ["instituicao", "curso", "cidade"] as const) if (!saida[campo]?.trim() && doModelo[campo]) saida[campo] = doModelo[campo];
+  return saida;
+}
+
+/**
  * O trabalho novo, com o que o assistente coletou. O nome do arquivo é o título.
  * O texto começa com um parágrafo vazio, como sempre.
  */
 export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, agora = new Date()): Trabalho {
-  const dados = limparDados(r.dados);
+  const dados = limparDados(comDadosDoModelo(r.dados, modelo));
   const iso = agora.toISOString();
   const documento = documentoVazio();
   documento.dados = dados;

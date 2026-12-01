@@ -15,6 +15,7 @@
 import type { Situacao, Valor } from "../perfis/tipos";
 import type { TipoValor } from "../perfis/valores";
 import type { EstiloDoModelo } from "../citacoes/estilo-importado";
+import type { Imagem } from "../documento/modelo";
 
 export type { Mensagem, Situacao, Valor } from "../perfis/tipos";
 
@@ -132,6 +133,21 @@ export interface IdentificacaoDoModelo {
   citacoesDe?: ReferenciaAModelo;
 }
 
+/**
+ * Os dados da instituição que um modelo de faculdade ou revista traz (decisão
+ * 5, 4a-4): a logo, que sai na capa quando as faixas do modelo pedem "logo", e
+ * o nome da instituição, o curso e a cidade, que um trabalho novo já recebe
+ * preenchidos (o trabalho continua dono dos dados dele). Um modelo de baixo
+ * herda os de cima, e o que ele escreve vale por cima, campo a campo.
+ */
+export interface DadosDaInstituicao {
+  instituicao?: string;
+  curso?: string;
+  cidade?: string;
+  /** A logo da instituição: a imagem inteira, que vai no arquivo do modelo e na cópia do trabalho. */
+  logo?: Imagem;
+}
+
 /** Um modelo lido e conferido: só os valores que ele mesmo escreve. */
 export interface Modelo {
   identificacao: IdentificacaoDoModelo;
@@ -151,6 +167,8 @@ export interface Modelo {
    * universidade e, se ele for dependente, o pai. Os estilos do Apud não entram.
    */
   estilos?: EstiloDoModelo[];
+  /** Os dados da instituição que este modelo escreve (4a-4): a logo, o nome, o curso, a cidade. */
+  dadosDaInstituicao?: DadosDaInstituicao;
 }
 
 /**
@@ -165,7 +183,9 @@ export interface Modelo {
  */
 export type Recusada =
   | { elemento: string; propriedade: string; valor: string; situacao: Situacao }
-  | { estilo: string; impressao: string };
+  | { estilo: string; impressao: string }
+  /** A logo nova que a pessoa recusou: o código da imagem (tirado do conteúdo). Vazio: ela recusou tirar a logo. */
+  | { logo: string };
 
 /** Um modelo já somado aos de cima: o que o Apud usa para montar o PDF. */
 export interface ModeloResolvido {
@@ -182,6 +202,12 @@ export interface ModeloResolvido {
    * cópia do modelo no .apud, para o trabalho abrir igual mesmo sem o modelo.
    */
   estilos?: EstiloDoModelo[];
+  /**
+   * Os dados da instituição (4a-4), já somados: os de cima, com os de baixo
+   * por cima, campo a campo. A logo vai inteira também na cópia do .apud, para
+   * a capa sair igual mesmo sem o modelo.
+   */
+  dadosDaInstituicao?: DadosDaInstituicao;
   /**
    * Só na cópia do modelo de um trabalho (4a-4): as mudanças do modelo que a
    * pessoa recusou ("o modelo mudou", modelos/mudou.ts).

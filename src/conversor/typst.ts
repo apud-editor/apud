@@ -83,7 +83,7 @@ import {
   type Trecho,
   type TrechoDeTexto,
 } from "../documento/modelo";
-import { caminhosDasImagens, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
+import { caminhosDasImagens, imagensDoTrabalho, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
 import { afiliacoesDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, membrosDaBanca, textoDaPeca, type MembroNaFolha, type PedacoDaPeca } from "./pecas";
 import {
   cabecalhoComTituloCurto,
@@ -521,7 +521,9 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   // As citações são montadas na ordem do texto (algumas regras dependem da primeira citação).
   // Num estilo importado (4a-3b), elas chegam prontas do processador, e cada uma é achada pela própria citação.
   const motor = comAsCitacoesProntas(criarMotor(doc, perfilDeCitacoes(modelo)), doc, opcoes.citacoes);
-  const caminhos = caminhosDasImagens(doc);
+  // As imagens do trabalho e a logo que o modelo traz (4a-4).
+  const imagens = imagensDoTrabalho(doc, modelo);
+  const caminhos = caminhosDasImagens(doc, modelo);
   // A lista de referências sai onde está o primeiro bloco "Lista de referências".
   // Sem o bloco, o PDF sai sem lista (o editor avisa). Um segundo bloco não repete a lista.
   const temLista = doc.blocos.some((b) => b.tipo === "referencias");
@@ -530,7 +532,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     motor,
     semLista: !temLista,
     imagem: (id) => {
-      const imagem = doc.imagens.find((im) => im.id === id);
+      const imagem = imagens.find((im) => im.id === id);
       return imagem ? { imagem, caminho: caminhos.get(id)! } : undefined;
     },
     enfase: enfaseDepoisDoDestaque(r),

@@ -14,6 +14,10 @@
 //     herda dele. O antes e o depois são o valor que vale ali (o do elemento ou
 //     o herdado), com a situação (fixo, ajustável, escolha);
 //   - o estilo importado (4a-3): quando o arquivo do estilo (ou do pai) mudou;
+//   - a logo da instituição (decisão 5): quando o modelo trocou, pôs ou tirou
+//     a logo. O nome da instituição, o curso e a cidade do modelo só
+//     preenchem um trabalho novo (o trabalho é dono dos dados dele): na cópia,
+//     entram sozinhos;
 //   - os atalhos ("margens: 2,54 cm") não são mudanças à parte: cada valor que
 //     um atalho escreveu diz o nome dele, para a tela juntar as linhas, e o
 //     atalho continua valendo quando todos os valores dele ficam como ele diz.
@@ -89,7 +93,20 @@ export interface MudancaNoEstilo {
   quem: string;
 }
 
-export type Mudanca = MudancaNoValor | MudancaNoEstilo;
+/** A logo da instituição que o modelo trocou, pôs ou tirou (os dados da instituição, 4a-4). */
+export interface MudancaNaLogo {
+  tipo: "logo";
+  chave: typeof CHAVE_DA_LOGO;
+  /** O código e o nome do arquivo da logo de antes e da de agora. Sem um deles: o modelo pôs ou tirou a logo. */
+  antes?: { id: string; nome?: string };
+  depois?: { id: string; nome?: string };
+  quem: string;
+}
+
+export type Mudanca = MudancaNoValor | MudancaNoEstilo | MudancaNaLogo;
+
+/** A chave da mudança na logo, para `aceitas`. */
+export const CHAVE_DA_LOGO = "logo";
 
 /** A revisão de um modelo da cadeia: a da cópia e a de agora. */
 export interface RevisaoNaCadeia {
@@ -161,6 +178,7 @@ function recusaDoValor(m: MudancaNoValor): Recusada {
 }
 
 function mesmaRecusa(a: Recusada, b: Recusada): boolean {
+  if ("logo" in a || "logo" in b) return "logo" in a && "logo" in b && a.logo === b.logo;
   if ("estilo" in a || "estilo" in b) return "estilo" in a && "estilo" in b && a.estilo === b.estilo && a.impressao === b.impressao;
   return a.elemento === b.elemento && a.propriedade === b.propriedade && a.valor === b.valor && mesmaSituacao(a.situacao, b.situacao);
 }
@@ -302,6 +320,25 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
     perguntar.push({ tipo: "estilo", chave: chaveDoEstilo(nome), nome, antes: tituloDoEstilo(antes), depois: tituloDoEstilo(depois), quem });
   }
 
+  // A logo da instituição: o código da imagem é tirado do conteúdo, então outro código é outra imagem.
+  const logoAntes = copia.dadosDaInstituicao?.logo;
+  const logoDepois = atual.dadosDaInstituicao?.logo;
+  if ((logoAntes?.id ?? "") !== (logoDepois?.id ?? "")) {
+    const recusa: Recusada = { logo: logoDepois?.id ?? "" };
+    const jaRecusada = recusadas.find((r) => mesmaRecusa(r, recusa));
+    if (jaRecusada) {
+      jaRecusadas++;
+      manter.add(CHAVE_DA_LOGO);
+      recusasQueFicam.push(jaRecusada);
+    } else {
+      const ficha = (l: { id: string; nome?: string }) => ({ id: l.id, ...(l.nome ? { nome: l.nome } : {}) });
+      perguntar.push({ tipo: "logo", chave: CHAVE_DA_LOGO, ...(logoAntes ? { antes: ficha(logoAntes) } : {}), ...(logoDepois ? { depois: ficha(logoDepois) } : {}), quem: atual.identificacao.nome });
+    }
+  }
+  // O nome da instituição, o curso e a cidade só preenchem um trabalho novo: entram sozinhos.
+  const textos = (m: ModeloResolvido) => JSON.stringify(["instituicao", "curso", "cidade"].map((c) => m.dadosDaInstituicao?.[c as "curso"] ?? null));
+  if (textos(copia) !== textos(atual)) sozinhas++;
+
   const cadeia = revisoes(copia, atual);
   const outraFicha = !mesmaFicha(copia.identificacao, atual.identificacao) || copia.cadeia.length !== atual.cadeia.length || copia.cadeia.some((c, i) => !mesmaFicha(c, atual.cadeia[i]));
   const nomesDosAtalhos = (m: ModeloResolvido) => [...m.atalhos].flatMap(([e, p]) => [...p.keys()].map((n) => chaveDoValor(e, n))).sort().join("\n");
@@ -346,13 +383,15 @@ export function aplicarMudancas(copia: ModeloResolvido, atual: ModeloResolvido, 
   for (const m of mudou.perguntar) {
     if (sim.has(m.chave)) continue;
     deVolta.add(m.chave);
-    recusadasAgora.push(m.tipo === "valor" ? recusaDoValor(m) : { estilo: m.nome, impressao: impressaoDigital(estilosUsados(atual).get(m.nome)!.conteudo) });
+    recusadasAgora.push(
+      m.tipo === "valor" ? recusaDoValor(m) : m.tipo === "logo" ? { logo: m.depois?.id ?? "" } : { estilo: m.nome, impressao: impressaoDigital(estilosUsados(atual).get(m.nome)!.conteudo) },
+    );
   }
 
   // Os valores: os de agora, e os recusados de volta como estavam na cópia (ou sem valor, se a cópia não tinha).
   const valores: ValoresPorElemento = new Map([...atual.valores].map(([el, props]) => [el, new Map([...props].map(([p, v]) => [p, semLugar(v)]))]));
   for (const chave of deVolta) {
-    if (chave.startsWith(chaveDoEstilo(""))) continue;
+    if (chave.startsWith(chaveDoEstilo("")) || chave === CHAVE_DA_LOGO) continue;
     const [elemento, propriedade] = chave.split(SEP);
     const antes = copia.valores.get(elemento)?.get(propriedade);
     if (antes) {
@@ -381,12 +420,18 @@ export function aplicarMudancas(copia: ModeloResolvido, atual: ModeloResolvido, 
   for (const e of atual.estilos ?? []) if (!recusados.has(e.nome)) porNome.set(e.nome, e);
   const estilos = estilosNecessarios([...porNome.values()], valores.get("citacoes")?.get("estilo csl")?.texto).map(({ nome, conteudo }) => ({ nome, conteudo }));
 
+  // Os dados da instituição: os de agora; a logo recusada volta como estava.
+  const { logo: _logo, ...textosAgora } = atual.dadosDaInstituicao ?? {};
+  const logo = deVolta.has(CHAVE_DA_LOGO) ? copia.dadosDaInstituicao?.logo : atual.dadosDaInstituicao?.logo;
+  const dadosDaInstituicao = { ...textosAgora, ...(logo ? { logo } : {}) };
+
   return {
     identificacao: atual.identificacao,
     cadeia: atual.cadeia,
     valores,
     atalhos,
     ...(estilos.length ? { estilos } : {}),
+    ...(Object.keys(dadosDaInstituicao).length ? { dadosDaInstituicao } : {}),
     ...(recusadasAgora.length ? { recusadas: recusadasAgora } : {}),
   };
 }

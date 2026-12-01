@@ -38,7 +38,9 @@ import {
 import type { AlinhamentoDaCelula, TamanhoDoEspaco } from "../src/documento/modelo";
 import { conferirGrade, type GradeDaTabela } from "../src/documento/tabela";
 import { importarEstilo } from "../src/citacoes/estilo-importado";
-import { comEstiloImportado, escreverArquivoDeModelo, modeloAPartirDe } from "../src/modelos/arquivo-de-modelo";
+import { comDadosDaInstituicao, comEstiloImportado, escreverArquivoDeModelo, modeloAPartirDe } from "../src/modelos/arquivo-de-modelo";
+import { propriedade } from "../src/modelos/elementos";
+import type { Modelo } from "../src/modelos/tipos";
 
 export const PASTA_TESTES = join(import.meta.dirname, "..", "testes");
 export const PASTA_PROVA = join(PASTA_TESTES, "prova");
@@ -107,6 +109,34 @@ export function modeloComEstiloDoZotero(base: string, estilo: string, pai?: stri
   const r = conferirModelos([...lerPasta(PASTA_MODELOS, ".txt"), ...exemplos], [{ nome: `${nome}.apudmodelo`, conteudo: arquivo }]).find((x) => x.arquivo === `${nome}.apudmodelo`)!;
   if (!r.resolvido) throw new Error(`o modelo com o estilo ${estilo} tem erros:\n${r.mensagens.map(formatarMensagem).join("\n")}`);
   return { arquivo, modelo: r.resolvido };
+}
+
+/**
+ * Um modelo da pessoa (em .apudmodelo) conferido e somado sobre os modelos
+ * desta pasta, pronto para um trabalho: a norma, com as escolhas dele.
+ */
+export function normaDoModeloDaPessoa(m: Modelo, ajustes: Record<string, string> = {}): NormaDoTrabalho {
+  const nome = `${m.identificacao.nome}.apudmodelo`;
+  const r = conferirModelos(lerPasta(PASTA_MODELOS, ".txt"), [{ nome, conteudo: escreverArquivoDeModelo(m) }]).find((x) => x.arquivo === nome)!;
+  if (!r.resolvido) throw new Error(`o modelo ${m.identificacao.nome} tem erros:\n${r.mensagens.map(formatarMensagem).join("\n")}`);
+  const norma = normaDoTrabalho(r.resolvido, estilos(), ajustes);
+  if (norma.problemas.length) throw new Error(norma.problemas.map(formatarMensagem).join("\n"));
+  return norma;
+}
+
+/**
+ * O modelo de uma universidade feito a partir da ABNT (4a-4, decisão 5): a
+ * logo (a de testes/trabalho-de-teste) no alto da capa e os dados da
+ * instituição, como a 4b vai fazer pelas telas.
+ */
+export function modeloDaUniversidadeComLogo(): Modelo {
+  const nome = "ABNT – Universidade com logo";
+  const lido = propriedade("abertura.capa", "peças do topo")!.tipo.ler("logo, instituição, curso, autor", "peças do topo");
+  if (!lido.ok) throw new Error(lido.erro);
+  const topo: ValorNoModelo = { valor: lido.valor, texto: lido.texto, origem: "Manual da universidade (teste)", situacao: { tipo: "confirmada" }, de: nome };
+  const m = modeloAPartirDe(carregarModelo("abnt.txt"), nome, { codigo: "m-10a010a010a0", data: "01/12/2026", diferencas: new Map([["abertura.capa", new Map([["peças do topo", topo]])]]) });
+  const logo = imagemDoDisco(join(PASTA_TESTES, "trabalho-de-teste", "logo-universidade.png"), "logo-universidade.png");
+  return comDadosDaInstituicao(m, { instituicao: "Universidade com Logo", cidade: "Itajaí", logo });
 }
 
 /** A norma de um modelo com um estilo do Zotero importado, com as escolhas de um trabalho. */
@@ -244,8 +274,8 @@ export function imagemDoDisco(caminho: string, nome: string): Imagem {
  * Entrega as imagens das figuras ao compilador do Typst (em node). O motor
  * procura cada imagem na pasta de trabalho do compilador (raiz).
  */
-export function mapearImagens(compilador: NodeCompiler, doc: Documento, raiz = process.cwd()) {
-  for (const a of arquivosDasImagens(doc)) compilador.mapShadow(join(raiz, a.caminho), Buffer.from(a.dados));
+export function mapearImagens(compilador: NodeCompiler, doc: Documento, raiz = process.cwd(), modelo?: ModeloResolvido) {
+  for (const a of arquivosDasImagens(doc, modelo)) compilador.mapShadow(join(raiz, a.caminho), Buffer.from(a.dados));
 }
 
 /** O tamanho do "::: espaço": "2", "meia", "1,5" ou "6 pt" (sem nada, 1 linha). */

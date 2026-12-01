@@ -140,7 +140,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         // Num estilo importado, as citações do texto também (4a-3b).
         const { lista, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
         if (!ativo) return;
-        const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, lista, citacoes, marcarBlocos: true }), arquivosDasImagens(doc));
+        const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, lista, citacoes, marcarBlocos: true }), arquivosDasImagens(doc, modelo));
         if (!ativo) return;
         posicoes.current = pronto.posicoes;
         setSvg(pronto.svg);
