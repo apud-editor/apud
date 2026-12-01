@@ -52,7 +52,7 @@ import Configuracoes, { type AbaDasConfiguracoes } from "./Configuracoes";
 import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
 import { montarMenus } from "./menus";
-import { Simbolo } from "../marca/Marca";
+import { Escrevendo, Simbolo } from "../marca/Marca";
 import type { EscolhaDeTema } from "../tema/tema";
 
 interface Props {
@@ -515,7 +515,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           <Situacao s={situacao} />
           <span style={{ flex: 1, alignSelf: "stretch" }} data-tauri-drag-region />
           <button type="button" className="btn primario" onClick={exportar} disabled={exportando}>
-            {exportando ? "Montando o PDF…" : "Exportar PDF"}
+            {exportando ? (
+              <>
+                <Escrevendo altura={14} />
+                Montando o PDF…
+              </>
+            ) : (
+              "Exportar PDF"
+            )}
           </button>
         </div>
         <div className="cab-andar2" data-tauri-drag-region>
@@ -713,11 +720,38 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   );
 }
 
-function Situacao({ s }: { s: SituacaoDoSalvamento }) {
-  if (s.tipo === "erro") return <span className="aviso aviso-erro">Não salvo: tentando de novo</span>;
+export function Situacao({ s }: { s: SituacaoDoSalvamento }) {
+  // O ponto (a abelha) fica sempre ao lado do texto: apagado enquanto salva (ou
+  // tenta de novo), firme e com um pulso quando salva. O pulso só vale depois de
+  // ter visto "Salvando" (ou o erro): ao abrir um trabalho já salvo, o ponto não pulsa.
+  const viuSalvando = useRef(false);
+  if (s.tipo !== "salvo") viuSalvando.current = true;
+  const ponto = (
+    <span
+      className="mk-ponto"
+      data-estado={s.tipo === "salvo" ? "salvo" : "salvando"}
+      data-pulsa={viuSalvando.current ? "sim" : "nao"}
+      aria-hidden="true"
+    />
+  );
+  if (s.tipo === "erro")
+    return (
+      <span className="aviso aviso-com-ponto aviso-erro">
+        {ponto}Não salvo: tentando de novo
+      </span>
+    );
   if (s.tipo === "salvo") {
     const hora = s.quando?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-    return <span className="aviso">{hora ? `Salvo às ${hora}` : "Salvo"}</span>;
+    return (
+      <span className="aviso aviso-com-ponto">
+        {ponto}
+        {hora ? `Salvo às ${hora}` : "Salvo"}
+      </span>
+    );
   }
-  return <span className="aviso">Salvando…</span>;
+  return (
+    <span className="aviso aviso-com-ponto">
+      {ponto}Salvando…
+    </span>
+  );
 }

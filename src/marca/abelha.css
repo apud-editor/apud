@@ -1,0 +1,162 @@
+/* A abelha dentro da interface (0d-2). Regras do kit (claude/v2-marca-revisao.md):
+   a abelha é sempre o ponto (nada de asas, listras ou carinha), na cor de
+   destaque (cobalto; azul claro no escuro), nunca em cor de aviso; movimento
+   calmo; nada pisca, treme ou gira; nunca linhas subindo e descendo. Quem pediu
+   "reduzir movimento" no sistema vê tudo parado e pronto (todo o movimento
+   fica dentro de `prefers-reduced-motion: no-preference`).
+
+   A logo e o símbolo são a assinatura do programa e não contam: no resto da
+   tela, no máximo uma abelha em movimento por vez.
+
+   Peças (Marca.tsx e Situacao em TelaDoTrabalho.tsx):
+   - mk-escrevendo  o favo se escrevendo, nas esperas de verdade (Prévia, PDF);
+   - mk-ponto       o ponto ao lado de "Salvando… / Salvo";
+   - mk-apagado     o favo apagado com a abelha esperando, nas telas vazias. */
+
+/* ---------- O favo se escrevendo ---------- */
+
+.mk-escrevendo,
+.mk-apagado {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+.mk-e-linha {
+  fill: var(--destaque);
+}
+.mk-e-abelha {
+  fill: var(--destaque);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* Dentro de um botão cheio, tudo na cor do texto do botão. */
+.btn .mk-e-linha,
+.btn .mk-e-abelha {
+  fill: currentColor;
+}
+.mk-escrevendo-dentro {
+  margin-right: 2px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Cada linha leva 0,425 s para se escrever e a seguinte começa 0,1 s depois
+     (a abelha pula para o começo da linha de baixo): ao todo, 2,7 s. */
+  .mk-e-linha {
+    animation: mk-escreve-linha 0.425s linear both;
+    animation-delay: calc(var(--i) * 525ms);
+  }
+  /* A abelha segue um pouco à frente da escrita; ao fim, para onde fica o ponto
+     final e respira devagar (1,9 s por respiração) até a espera acabar. */
+  .mk-e-abelha {
+    animation:
+      mk-escreve-abelha 2.97s linear both,
+      mk-respira 1.9s ease-in-out 3.2s infinite;
+  }
+
+  @keyframes mk-escreve-linha {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+  @keyframes mk-escreve-abelha {
+    0% {
+      opacity: 0;
+      translate: -137.9px -579.2px;
+    }
+    7.34% {
+      opacity: 1;
+      translate: -137.9px -579.2px;
+    }
+    22.94% {
+      translate: 220.5px -579.2px;
+    }
+    26.61% {
+      translate: -305.2px -434.4px;
+    }
+    42.2% {
+      translate: 304.1px -434.4px;
+    }
+    45.87% {
+      translate: -377.8px -289.6px;
+    }
+    61.47% {
+      translate: 376.7px -289.6px;
+    }
+    65.14% {
+      translate: -305.2px -144.8px;
+    }
+    80.73% {
+      translate: 304.1px -144.8px;
+    }
+    84.4% {
+      translate: -221.6px 0;
+    }
+    100% {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes mk-respira {
+    0%,
+    100% {
+      scale: 1;
+    }
+    50% {
+      scale: 1.16;
+    }
+  }
+}
+
+/* ---------- O ponto do "Salvo" ---------- */
+
+.mk-ponto {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--destaque);
+  /* Salvando (ou tentando de novo): o ponto está lá, mas apagado. */
+  opacity: 0.3;
+  scale: 0.85;
+}
+.mk-ponto[data-estado="salvo"] {
+  opacity: 1;
+  scale: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-ponto {
+    transition:
+      opacity 0.25s ease-out,
+      scale 0.25s ease-out;
+  }
+  /* Ao terminar de salvar, o ponto fica firme e dá um pulso, uma vez. Só depois
+     de ter visto "Salvando": ao abrir um trabalho já salvo, não pulsa. */
+  .mk-ponto[data-estado="salvo"][data-pulsa="sim"] {
+    animation: mk-pulso 0.6s ease-out 1;
+  }
+  @keyframes mk-pulso {
+    0% {
+      scale: 0.85;
+    }
+    40% {
+      scale: 1.7;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+}
+
+/* ---------- O favo apagado, das telas vazias ---------- */
+
+.mk-a-linha {
+  /* Um tom bem claro do destaque; a segunda linha é para o navegador sem color-mix. */
+  fill: var(--destaque-claro);
+  fill: color-mix(in srgb, var(--destaque) 20%, var(--folha, var(--fundo)));
+}
+.mk-a-abelha {
+  fill: var(--destaque);
+}

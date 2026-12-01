@@ -65,6 +65,14 @@ textarea {
   font-size: 13px;
 }
 
+/* "Salvando… / Salvo" com o ponto (a abelha) ao lado do texto (0d-2, abelha.css). */
+.aviso-com-ponto {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
 .area {
   flex: 1;
   min-height: 0;
@@ -847,6 +855,21 @@ button.linha:hover {
   color: var(--tinta-suave);
 }
 
+/* Telas vazias: o favo apagado com a abelha esperando, e o texto embaixo (0d-2). */
+.vazio-com-favo {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.vazio-com-favo p {
+  margin: 0;
+}
+.vazio-da-gaveta {
+  padding: 14px 0 6px;
+}
+
 .rodape-painel {
   margin: 16px 4px 0;
   font-size: 13px;
@@ -987,6 +1010,20 @@ button.linha:hover {
 
 .previa-espera {
   margin: 24px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.previa-espera .dica {
+  margin: 0;
+}
+/* O "atualizando…" da Prévia, com o favo pequeno na frente (0d-2). */
+.dica-com-favo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* As páginas vêm do Typst como um SVG; aqui ele ocupa a largura da coluna. */
