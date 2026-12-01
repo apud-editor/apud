@@ -3,7 +3,7 @@
 // conversor do Typst (typst.ts); aqui ficam os valores prontos, sem nada que
 // só o Typst saiba fazer, para o conversor do Word escrever direto.
 
-import { ehTexto, type CitacaoLonga, type Espaco, type Trecho } from "../documento/modelo";
+import { ehTexto, type CitacaoLonga, type Espaco, type TamanhoDoEspaco, type Trecho } from "../documento/modelo";
 import { valorNoBloco } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 
@@ -37,9 +37,25 @@ export function alturaDaLinhaEmPontos(modelo: ModeloResolvido): number {
  * anterior. Como no PDF, ele some no alto de uma página que começa sozinha e
  * fica depois de uma quebra de página posta pela pessoa (o Word faz assim
  * com o espaço antes).
+ *
+ * Desde a 4a-1 (decisão 18), serve também para os espaços do modelo (antes,
+ * depois, entre as referências; tamanhoDoValor, em modelos/valores.ts): as
+ * linhas, com meia linha, viram pontos pela altura da linha (a do Texto; na
+ * lista de referências, a simples); os pontos vão como estão.
  */
-export function espacoEmPontos(b: Espaco, modelo: ModeloResolvido): number {
-  return duasCasas(b.linhas * alturaDaLinhaEmPontos(modelo));
+export function espacoEmPontos(t: Espaco | TamanhoDoEspaco, modelo: ModeloResolvido, linha = alturaDaLinhaEmPontos(modelo)): number {
+  return "pontos" in t ? t.pontos : duasCasas(t.linhas * linha);
+}
+
+/**
+ * A linha simples do Texto, em pontos (o tamanho da fonte × 1,15; 13,8 pt com
+ * 12 pt). É a linha do "espaço entre as referências", como no PDF: a lista
+ * conta as linhas em branco pela linha simples (espacoEmPontos(t, modelo, esta)).
+ */
+export function alturaDaLinhaSimplesEmPontos(modelo: ModeloResolvido): number {
+  const tamanho = valorNoBloco(modelo, "texto", "tamanho")?.valor;
+  if (!tamanho || tamanho.tipo !== "medida" || tamanho.unidade !== "pt") throw new Error("o tamanho do Texto precisa ser em pt");
+  return duasCasas(tamanho.numero * LINHA_SIMPLES);
 }
 
 /** Um parágrafo da citação longa como vai para o Word: o texto e o recuo da primeira linha, em cm. */

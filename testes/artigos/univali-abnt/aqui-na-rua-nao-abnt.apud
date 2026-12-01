@@ -1,6 +1,6 @@
 {
   "formato": "apud",
-  "versao": 19,
+  "versao": 20,
   "nome": "Aqui na rua, não (UNIVALI, ABNT)",
   "modelo": {
     "id": "abnt",
@@ -2441,7 +2441,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 19,
+    "versao": 20,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

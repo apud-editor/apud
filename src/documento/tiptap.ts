@@ -31,7 +31,6 @@ import {
   ehReferenciaCruzada,
   ESPECIES_DE_ILUSTRACAO,
   ESPECIES_DA_TABELA,
-  LINHAS_DO_ESPACO,
   ORDEM_DAS_MARCAS,
   type AlinhamentoDaCelula,
   type Bloco,
@@ -39,7 +38,8 @@ import {
   type Excecoes,
   type Identificacao,
   type ItemDeLista,
-  type LinhasDoEspaco,
+  tamanhoDoEspacoValido,
+  type TamanhoDoEspaco,
   type Marca,
   type NivelDeTitulo,
   type NotaDeRodape,
@@ -58,6 +58,20 @@ export const NO_DA_LISTA_DE_REFERENCIAS = "listaDeReferencias";
 export const NO_DA_CITACAO_LONGA = "citacaoLonga";
 /** Etapa 3m-1: o Espaço entre blocos (decisão 20). */
 export const NO_DO_ESPACO = "espaco";
+
+/**
+ * O tamanho do Espaço guardado no nó: os atributos "linhas" e "pontos" (este,
+ * desde a 4a-1, quando o tamanho é em pontos). Um tamanho que não vale vira 1 linha.
+ */
+export function tamanhoDoNo(attrs: Record<string, unknown> | undefined): TamanhoDoEspaco {
+  const pontos = attrs?.pontos;
+  const t = tamanhoDoEspacoValido(pontos !== null && pontos !== undefined ? { pontos: Number(pontos) } : { linhas: Number(attrs?.linhas) });
+  return t ?? { linhas: 1 };
+}
+
+/** Os atributos do nó para um tamanho: só um dos dois vale. */
+export const atributosDoTamanho = (t: TamanhoDoEspaco) => ("pontos" in t ? { linhas: null, pontos: t.pontos } : { linhas: t.linhas, pontos: null });
+
 export const NO_DA_NOTA = "notaDeRodape";
 export const NO_DA_FIGURA = "figura";
 export const NO_DA_TABELA = "tabela";
@@ -103,7 +117,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     case "quebraDePagina":
       return [{ tipo: "quebra" }];
     case NO_DO_ESPACO:
-      return [{ tipo: "espaco", linhas: linhasValidas(no.attrs?.linhas) }];
+      return [{ tipo: "espaco", ...tamanhoDoNo(no.attrs) }];
     case NO_DA_LISTA_DE_REFERENCIAS:
       return [{ tipo: "referencias", ...excecoesDe(no) }];
     case NO_DA_PARTE:
@@ -290,12 +304,6 @@ function paragrafosDe(no: JSONContent): Trecho[][] {
   return paragrafos.length ? paragrafos : [[]];
 }
 
-/** O tamanho do Espaço: um número de 1 a 5; outro valor vira 1. */
-function linhasValidas(n: unknown): LinhasDoEspaco {
-  const v = Number(n);
-  return ((LINHAS_DO_ESPACO as readonly number[]).includes(v) ? v : 1) as LinhasDoEspaco;
-}
-
 function nivelValido(n: unknown): NivelDeTitulo {
   const v = Number(n);
   return (v >= 1 && v <= 5 ? Math.round(v) : 1) as NivelDeTitulo;
@@ -379,7 +387,7 @@ function noDoBloco(b: Bloco): JSONContent {
     case "quebra":
       return { type: "quebraDePagina" };
     case "espaco":
-      return { type: NO_DO_ESPACO, attrs: { linhas: b.linhas } };
+      return { type: NO_DO_ESPACO, attrs: atributosDoTamanho(b) };
     case "referencias":
       return b.excecoes ? { type: NO_DA_LISTA_DE_REFERENCIAS, attrs: { excecoes: { ...b.excecoes } } } : { type: NO_DA_LISTA_DE_REFERENCIAS };
     case "apendice":

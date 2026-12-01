@@ -18,8 +18,8 @@ import { canInsertNode, Extension, isNodeSelection, Node } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { LINHAS_DO_ESPACO } from "../documento/modelo";
-import { NO_DA_CITACAO_LONGA, NO_DO_ESPACO } from "../documento/tiptap";
+import { LINHAS_DO_ESPACO, mesmoTamanho, tamanhoDoEspacoValido, textoDoTamanho, type TamanhoDoEspaco } from "../documento/modelo";
+import { atributosDoTamanho, NO_DA_CITACAO_LONGA, NO_DO_ESPACO, tamanhoDoNo } from "../documento/tiptap";
 import { aoApertarEnter } from "./localizador-digitado";
 
 declare module "@tiptap/core" {
@@ -31,8 +31,8 @@ declare module "@tiptap/core" {
   }
 }
 
-/** "Espaço · 1 linha", "Espaço · 3 linhas". */
-export const rotuloDoEspaco = (linhas: number) => `Espaço · ${linhas} ${linhas === 1 ? "linha" : "linhas"}`;
+/** "Espaço · 1 linha", "Espaço · 3 linhas", "Espaço · meia linha", "Espaço · 6 pt" (meia linha e pontos desde a 4a-1). */
+export const rotuloDoEspaco = (t: TamanhoDoEspaco) => `Espaço · ${textoDoTamanho(t)}`;
 
 /** A dica da linha vazia entre dois blocos: ela não sai no PDF, e o jeito de pôr espaço é o bloco Espaço. */
 /** A dica do item de lista vazio: como sair da lista (o que muita gente não descobre sozinha). */
@@ -60,23 +60,28 @@ export const DICA_DO_ESPACO = "Espaço entre blocos. Clique num tamanho (ou aper
 /** O que diz o botão de cada tamanho: "3 linhas · tecla 3". */
 export const rotuloDoTamanhoDoEspaco = (linhas: number) => `${linhas} ${linhas === 1 ? "linha" : "linhas"} · tecla ${linhas}`;
 
-const linhasDoNo = (no: NoPM) => {
-  const n = Number(no.attrs.linhas);
-  return (LINHAS_DO_ESPACO as readonly number[]).includes(n) ? n : 1;
-};
+/** O botão (e a tecla) de um tamanho: só as linhas inteiras de 1 a 5 têm. */
+const temTecla = (t: TamanhoDoEspaco) => "linhas" in t && (LINHAS_DO_ESPACO as readonly number[]).includes(t.linhas);
+
+/**
+ * A altura do Espaço na tela: 4 px a mais por linha a partir da segunda (como
+ * as classes linhas-2 a linhas-5 do CSS). Os pontos contam como linhas de
+ * 20 pt (a linha da ABNT tem 20,7 pt): é só para ver o tamanho de longe.
+ */
+const folgaNaTela = (t: TamanhoDoEspaco) => Math.max(0, ("pontos" in t ? t.pontos / 20 : t.linhas) - 1) * 4;
 
 /** O Espaço selecionado (clique ou setas), se a seleção for um. */
-export function espacoSelecionado(state: EditorState): { pos: number; linhas: number } | null {
+export function espacoSelecionado(state: EditorState): { pos: number; tamanho: TamanhoDoEspaco } | null {
   const sel = state.selection;
   if (!isNodeSelection(sel) || (sel as NodeSelection).node.type.name !== NO_DO_ESPACO) return null;
-  return { pos: sel.from, linhas: linhasDoNo((sel as NodeSelection).node) };
+  return { pos: sel.from, tamanho: tamanhoDoNo((sel as NodeSelection).node.attrs) };
 }
 
 /** Muda o tamanho do Espaço selecionado; null se não houver um selecionado ou o tamanho for o mesmo. */
-export function mudarEspaco(state: EditorState, linhas: number): Transaction | null {
+export function mudarEspaco(state: EditorState, tamanho: TamanhoDoEspaco): Transaction | null {
   const e = espacoSelecionado(state);
-  if (!e || e.linhas === linhas || !(LINHAS_DO_ESPACO as readonly number[]).includes(linhas)) return null;
-  const tr = state.tr.setNodeMarkup(e.pos, undefined, { linhas });
+  if (!e || mesmoTamanho(e.tamanho, tamanho) || !tamanhoDoEspacoValido(tamanho)) return null;
+  const tr = state.tr.setNodeMarkup(e.pos, undefined, atributosDoTamanho(tamanho));
   return tr.setSelection(NodeSelection.create(tr.doc, e.pos));
 }
 
@@ -90,8 +95,14 @@ export const EspacoEntreBlocos = Node.create({
     return {
       linhas: {
         default: 1,
-        parseHTML: (el) => Number(el.getAttribute("data-linhas")) || 1,
-        renderHTML: (attrs) => ({ "data-linhas": String(attrs.linhas) }),
+        parseHTML: (el) => (el.hasAttribute("data-pontos") ? null : Number(el.getAttribute("data-linhas")) || 1),
+        renderHTML: (attrs) => (attrs.linhas === null ? {} : { "data-linhas": String(attrs.linhas) }),
+      },
+      // Desde a 4a-1: o tamanho em pontos (6 pt), como no Word. Quando há pontos, as linhas não valem.
+      pontos: {
+        default: null,
+        parseHTML: (el) => (el.hasAttribute("data-pontos") ? Number(el.getAttribute("data-pontos")) || null : null),
+        renderHTML: (attrs) => (attrs.pontos === null ? {} : { "data-pontos": String(attrs.pontos) }),
       },
     };
   },
@@ -99,8 +110,9 @@ export const EspacoEntreBlocos = Node.create({
     return [{ tag: "div[data-espaco]" }];
   },
   renderHTML({ node, HTMLAttributes }) {
-    const linhas = linhasDoNo(node);
-    return ["div", { ...HTMLAttributes, "data-espaco": "", class: `quebra espaco linhas-${linhas}`, contenteditable: "false", title: DICA_DO_ESPACO }, ["span", {}, rotuloDoEspaco(linhas)]];
+    const t = tamanhoDoNo(node.attrs);
+    const classe = temTecla(t) ? `quebra espaco linhas-${(t as { linhas: number }).linhas}` : "quebra espaco";
+    return ["div", { ...HTMLAttributes, "data-espaco": "", class: classe, contenteditable: "false", title: DICA_DO_ESPACO }, ["span", {}, rotuloDoEspaco(t)]];
   },
   // Na tela, o Espaço selecionado mostra os cinco tamanhos como botões (o CSS só os mostra com ele selecionado).
   addNodeView() {
@@ -134,11 +146,17 @@ export const EspacoEntreBlocos = Node.create({
       dom.append(nome, picker);
 
       const pintar = () => {
-        const linhas = linhasDoNo(atual);
+        const t = tamanhoDoNo(atual.attrs);
+        const linhas = "linhas" in t ? t.linhas : undefined;
         // classList, e não className: o ProseMirror põe e tira "ProseMirror-selectednode" nesta mesma lista.
         for (const n of LINHAS_DO_ESPACO) dom.classList.toggle(`linhas-${n}`, n === linhas);
-        dom.setAttribute("data-linhas", String(linhas));
-        nome.textContent = rotuloDoEspaco(linhas);
+        // Meia linha e pontos (4a-1) não têm classe: a altura vai direto no bloco.
+        dom.style.padding = temTecla(t) ? "" : `${folgaNaTela(t)}px 0`;
+        if (linhas === undefined) dom.removeAttribute("data-linhas");
+        else dom.setAttribute("data-linhas", String(linhas));
+        if ("pontos" in t) dom.setAttribute("data-pontos", String(t.pontos));
+        else dom.removeAttribute("data-pontos");
+        nome.textContent = rotuloDoEspaco(t);
         botoes.forEach((b, i) => {
           const ativo = LINHAS_DO_ESPACO[i] === linhas;
           b.classList.toggle("on", ativo);
@@ -154,7 +172,7 @@ export const EspacoEntreBlocos = Node.create({
         const pos = getPos();
         if (!b || pos === undefined) return;
         const linhas = Number(b.dataset.linhas);
-        const tr = editor.state.tr.setNodeMarkup(pos, undefined, { linhas });
+        const tr = editor.state.tr.setNodeMarkup(pos, undefined, atributosDoTamanho({ linhas }));
         tr.setSelection(NodeSelection.create(tr.doc, pos));
         editor.view.dispatch(tr);
         editor.view.focus();
@@ -217,7 +235,7 @@ export const EspacoEntreBlocos = Node.create({
   },
   addKeyboardShortcuts() {
     const tamanho = (n: number) => () => {
-      const tr = mudarEspaco(this.editor.state, n);
+      const tr = mudarEspaco(this.editor.state, { linhas: n });
       if (!tr) return !!espacoSelecionado(this.editor.state);
       this.editor.view.dispatch(tr);
       return true;

@@ -34,7 +34,7 @@ import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
-import { distanciaLateral, linhasEmBranco, listaOuNenhuma, ou, recuo, textoOuNenhum } from "./valores";
+import { distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, textoOuNenhum } from "./valores";
 
 // ---------------------------------------------------------------------------
 // As regras da versão 1 que ficam com o mesmo nome (grupo "norma")
@@ -120,7 +120,7 @@ export const SOBRENOME_NO_CABECALHO = ["não", "antes do número"] as const;
 /** "espaço antes e depois: 1 linha" escreve as duas propriedades. */
 const espacoAntesEDepois: DefinicaoDeAtalho = {
   nome: "espaço antes e depois",
-  tipo: linhasEmBranco(),
+  tipo: espacoEmBranco(),
   expandir: (_v, t) => [
     ["espaço antes", t],
     ["espaço depois", t],
@@ -203,7 +203,7 @@ const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; pro
       montagem("rótulo", textoOuNenhum()),
       montagem("destaque do rótulo", destaque()),
       aparencia("largura da linha", medida("cm", 3, 16)),
-      aparencia("espaço para a assinatura", linhasEmBranco()),
+      aparencia("espaço para a assinatura", espacoEmBranco()),
       montagem("separador da função", opcao(...SEPARADORES_DA_FUNCAO)),
       montagem("função do orientador", textoOuNenhum()),
     ],
@@ -270,8 +270,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       aparencia("recuo da primeira linha", recuo()),
       aparencia("recuo à esquerda", medida("cm", 0, 10)),
       aparencia("destaque", destaque()),
-      aparencia("espaço antes", linhasEmBranco()),
-      aparencia("espaço depois", linhasEmBranco()),
+      aparencia("espaço antes", espacoEmBranco()),
+      aparencia("espaço depois", espacoEmBranco()),
       // Etapa 3k-1a: a hifenização é do documento inteiro (no Word também), e não de um bloco.
       opcoes("hifenização", simNao()),
       ...daNorma(
@@ -599,7 +599,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     descricao: "O título e a forma da lista na página. A forma de cada referência fica em Citações e referências.",
     propriedades: [
       montagem("título", texto()),
-      aparencia("espaço entre as referências", linhasEmBranco()),
+      aparencia("espaço entre as referências", espacoEmBranco()),
       aparencia("recuo das linhas seguintes", medida("cm", 0, 5)),
       // Etapa 3g: a lista começa numa página nova, como a seção primária (na
       // ABNT, menos em artigo). Some com "só este" (Delete na linha no editor).

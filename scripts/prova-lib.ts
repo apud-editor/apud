@@ -34,7 +34,7 @@ import {
   type Referencia,
   type Trecho,
 } from "../src/documento/modelo";
-import type { AlinhamentoDaCelula, LinhasDoEspaco } from "../src/documento/modelo";
+import type { AlinhamentoDaCelula, TamanhoDoEspaco } from "../src/documento/modelo";
 import { conferirGrade, type GradeDaTabela } from "../src/documento/tabela";
 
 export const PASTA_TESTES = join(import.meta.dirname, "..", "testes");
@@ -203,12 +203,21 @@ export function mapearImagens(compilador: NodeCompiler, doc: Documento, raiz = p
   for (const a of arquivosDasImagens(doc)) compilador.mapShadow(join(raiz, a.caminho), Buffer.from(a.dados));
 }
 
+/** O tamanho do "::: espaço": "2", "meia", "1,5" ou "6 pt" (sem nada, 1 linha). */
+function tamanhoEscrito(argumento: string | undefined): TamanhoDoEspaco {
+  const a = (argumento ?? "").trim().toLowerCase();
+  if (a.endsWith("pt")) return { pontos: Number(a.replace(/\s*pt$/, "").replace(",", ".")) };
+  if (a === "meia") return { linhas: 0.5 };
+  return { linhas: Number(a.replace(",", ".")) || 1 };
+}
+
 /**
  * Um texto na forma curta (como o documento de prova) e as referências viram
  * um trabalho do Apud. Figuras pedem a pasta onde estão as imagens.
  *   ^[texto]                          nota de rodapé
  *   ::: citação-longa ... :::         citação longa (desde a 3m-1, uma linha em branco separa os parágrafos)
- *   ::: espaço 2 / :::                o Espaço entre blocos, em linhas (de 1 a 5; desde a 3m-1)
+ *   ::: espaço 2 / :::                o Espaço entre blocos, em linhas (de 1 a 5; desde a 3m-1);
+ *                                     desde a 4a-1, também "::: espaço meia /", "1,5" e "6 pt"
  *   ::: figura                        com "título:", "imagem:", "fonte:" e, se quiser,
  *                                     "nota:", "largura:" (60%) e "espécie:" (gráfico, quadro)
  *   ::: tabela                        com "título:", "dados:" (| a | b | ; | c | d |, a
@@ -329,7 +338,7 @@ export function documentoDoTexto(
     }
     if (b.tipo === "referências") blocos.push({ tipo: "referencias" });
     if (b.tipo === "quebra") blocos.push({ tipo: "quebra" });
-    if (b.tipo === "espaço") blocos.push({ tipo: "espaco", linhas: (Number(b.argumento) || 1) as LinhasDoEspaco });
+    if (b.tipo === "espaço") blocos.push({ tipo: "espaco", ...tamanhoEscrito(b.argumento) });
     if (b.tipo === "figura") {
       const c = campos(b.linhas);
       if (!pastaDasImagens) throw new Error("a figura precisa da pasta das imagens");
