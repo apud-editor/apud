@@ -361,6 +361,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["AberturaEmBlocos.tsx", "Lendo o arquivo"],
     ["Painel.tsx", "Procurando os trabalhos"],
     ["Galeria.tsx", "Procurando os modelos"],
+    ["JanelaDoNovoModelo.tsx", "Abrindo o catálogo de estilos"],
   ];
 
   it("as esperas grandes têm o carregando completo, ligado à regra da espera", () => {
@@ -378,7 +379,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
       expect(codigo, `${arquivo}: <AbelhaDaEspera`).toMatch(/<AbelhaDaEspera pronto=\{[^}]+\} aoTerminar=\{[^}]+\} \/>/);
     }
     // Só duas telas usam o carregando completo.
-    for (const arquivo of ["Gaveta.tsx", "FolhaEmFaixas.tsx", "AberturaEmBlocos.tsx", "Painel.tsx", "Galeria.tsx"]) expect(tela(arquivo)).not.toContain("<Escrevendo");
+    for (const arquivo of ["Gaveta.tsx", "FolhaEmFaixas.tsx", "AberturaEmBlocos.tsx", "Painel.tsx", "Galeria.tsx", "JanelaDoNovoModelo.tsx"]) expect(tela(arquivo)).not.toContain("<Escrevendo");
   });
 
   it("na Prévia, o \"atualizando…\" do alto só vale depois da primeira entrega (na primeira montagem, só o carregando do meio)", () => {

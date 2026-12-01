@@ -12,6 +12,7 @@
 import { useEffect, useRef } from "react";
 import { prenderTab } from "../editor/foco";
 import { Logo } from "../marca/Marca";
+import fonteDoCatalogo from "../citacoes/catalogo-fonte.json";
 import cpal from "../licencas/citeproc-js-CPAL-1.0.txt?raw";
 import avisoDoCiteproc from "../licencas/citeproc-js-LICENSE.txt?raw";
 
@@ -25,6 +26,13 @@ export const CODIGO_DO_CITEPROC = "https://github.com/Juris-M/citeproc-js";
 export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: string; endereco: string }> = [
   { nome: "citeproc-js", papel: "monta a lista de referências", licenca: "CPAL-1.0 (código sem modificação)", endereco: CODIGO_DO_CITEPROC },
   { nome: "Estilos e termos do CSL", papel: "a forma das referências e as palavras em cada idioma", licenca: "CC BY-SA 3.0", endereco: "https://citationstyles.org" },
+  {
+    nome: "Catálogo de estilos do Zotero",
+    papel: `${fonteDoCatalogo.estilos.toLocaleString("pt-BR")} estilos de revistas e normas, sem alteração (versão de ${fonteDoCatalogo.data.split("-").reverse().join("/")}, commit ${fonteDoCatalogo.commit.slice(0, 8)}); cada estilo traz os autores dele`,
+    licenca: "CC BY-SA 3.0, da comunidade do Citation Style Language",
+    endereco: fonteDoCatalogo.repositorio,
+  },
+  { nome: "brotli-dec-wasm", papel: "abre o catálogo de estilos", licenca: "MIT ou Apache-2.0", endereco: "https://github.com/ustclug-dev/brotli-dec-wasm" },
   { nome: "Typst", papel: "monta as páginas do PDF", licenca: "Apache-2.0", endereco: "https://typst.app" },
   { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
   { nome: "Open Sans", papel: "a fonte da tela", licenca: "OFL-1.1", endereco: "https://fonts.google.com/specimen/Open+Sans" },

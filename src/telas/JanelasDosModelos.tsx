@@ -20,10 +20,12 @@ interface PropsDoNome {
   children?: ReactNode;
   /** O nome do campo (4b-2: as pastas dos trabalhos usam esta janela também). */
   rotuloDoCampo?: string;
+  /** Uma classe a mais na janela (4b-4: a do novo modelo é mais larga). */
+  classeExtra?: string;
 }
 
 /** A janela que pede o nome de um modelo, com o motivo quando o nome não serve. */
-export function JanelaDoNome({ titulo, explicacao, inicial, problema, botao, aoConfirmar, aoCancelar, children, rotuloDoCampo = "Nome do modelo" }: PropsDoNome) {
+export function JanelaDoNome({ titulo, explicacao, inicial, problema, botao, aoConfirmar, aoCancelar, children, rotuloDoCampo = "Nome do modelo", classeExtra }: PropsDoNome) {
   const [nome, setNome] = useState(inicial);
   const [tentou, setTentou] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function JanelaDoNome({ titulo, explicacao, inicial, problema, botao, aoC
   };
 
   return (
-    <Janela idDoTitulo="titulo-do-nome" titulo={titulo} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="input">
+    <Janela idDoTitulo="titulo-do-nome" titulo={titulo} aoFechar={aoCancelar} classe={`janela-do-nome ${classeExtra ?? ""}`} focoInicial="input">
       {explicacao && <p className="dica-form">{explicacao}</p>}
       <form
         className="janela-do-nome-form"

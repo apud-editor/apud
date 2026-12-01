@@ -50,4 +50,6 @@ npm run codigo     # código Typst da prova e dos artigos, comparado com o gabar
 npm run prova      # documento de prova no Typst, comparado com os gabaritos
 npm run artigos    # artigos de teste reais: .apud, PDF e comparação com o original
 npm run exemplo-pdf  # PDF de um texto de exemplo em ABNT (testes/prova/saida/)
+npm run catalogo -- <pasta>  # gera de novo o catálogo de estilos do Zotero (public/catalogo/), a cada versão do Apud;
+                             # <pasta> é um clone de github.com/citation-style-language/styles
 ```
