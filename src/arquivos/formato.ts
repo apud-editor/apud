@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 19; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 20; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -179,6 +179,16 @@
 //   copiaDaVersao18), e as que faltam vêm do modelo da mesma norma
 //   (completarCopia), com o mesmo PDF de antes.
 //
+// Versão 20 (etapa 4a-1, decisão 18): os espaços também em pontos e meia linha.
+//   O Espaço entre blocos passa a aceitar meia linha ({ "tipo": "espaco",
+//   "linhas": 0.5 }, de meia em meia até 5) e pontos ({ "tipo": "espaco",
+//   "pontos": 6 }, até 72 pt), e os espaços da cópia do modelo (antes, depois,
+//   entre as referências, para a assinatura) também: "meia linha", "1,5
+//   linha", "6 pt". A versão subiu para que um Apud que só conhece a 19 recuse
+//   o arquivo com o aviso "feito numa versão mais nova", em vez de "o tamanho
+//   do espaço não é de 1 a 5 linhas". Um arquivo da versão 19 (ou anterior)
+//   abre como está: só tinha linhas inteiras.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -189,7 +199,7 @@ import {
   ESPECIES_DA_TABELA,
   type EspecieDaTabela,
   LINHAS_DO_ESPACO,
-  type LinhasDoEspaco,
+  tamanhoDoEspacoValido,
   TIPOS_DE_REFERENCIA,
   TIPOS_DE_TRABALHO,
   PRIMEIRA_VERSAO_DO_FORMATO,
@@ -252,7 +262,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 19;
+export const VERSAO_DO_ARQUIVO = 20;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -465,10 +475,16 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
     case "quebra":
       return { tipo: "quebra" };
     // Etapa 3m-1 (versão 18): o Espaço entre blocos, em linhas inteiras de 1 a 5.
+    // Etapa 4a-1 (versão 20): também meia linha (de meia em meia até 5) e pontos (até 72 pt).
     case "espaco": {
       if (versao < 18) return null;
-      if (!(LINHAS_DO_ESPACO as readonly unknown[]).includes(b.linhas)) return `o tamanho do espaço (${String(b.linhas)}) não é de 1 a 5 linhas`;
-      return { tipo: "espaco", linhas: b.linhas as LinhasDoEspaco };
+      if (versao < 20) {
+        if (b.pontos !== undefined || !(LINHAS_DO_ESPACO as readonly unknown[]).includes(b.linhas)) return `o tamanho do espaço (${String(b.linhas)}) não é de 1 a 5 linhas`;
+        return { tipo: "espaco", linhas: b.linhas as number };
+      }
+      const tamanho = tamanhoDoEspacoValido({ ...(b.linhas !== undefined ? { linhas: b.linhas } : {}), ...(b.pontos !== undefined ? { pontos: b.pontos } : {}) });
+      if (!tamanho) return `o tamanho do espaço não é de meia a 5 linhas nem de 1 a 72 pt`;
+      return { tipo: "espaco", ...tamanho };
     }
     case "referencias": {
       // Versão 12 (etapa 3g): "só este" na página nova da lista.

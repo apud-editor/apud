@@ -740,7 +740,45 @@ export const CASOS: CasoDeCodigo[] = [
     descricao: "a citação da lei em ABNT com o recuo dos parágrafos seguintes mudado para 1,25 cm (ajustável): só os parágrafos do segundo em diante entram",
     codigo: () => codigo(documentoDeTesteDa3m(), "abnt.txt", { "Citação longa › recuo dos parágrafos seguintes": "1,25 cm" }, { titulo: "Trabalho de teste do Apud" }),
   },
+  // Etapa 4a-1 (decisão 18): os espaços também em pontos e meia linha.
+  {
+    nome: "espacos-em-pontos-e-meia-linha-abnt",
+    descricao:
+      "o trabalho de teste (4a-1) em ABNT com os espaços em pontos e meia linha: o Espaço de meia linha no lugar do de 2 linhas e um de 12 pt antes da lista; 6 pt antes dos títulos e meia linha depois; a citação longa com 6 pt antes e depois; meia linha entre as referências (de espaço simples)",
+    codigo: () =>
+      codigo(
+        documentoComEspacosDa4a1(),
+        "abnt.txt",
+        {
+          "Títulos › espaço antes": "6 pt",
+          "Títulos › espaço depois": "meia linha",
+          "Citação longa › espaço antes": "6 pt",
+          "Citação longa › espaço depois": "6 pt",
+          "Lista de referências › espaço entre as referências": "meia linha",
+        },
+        { titulo: "Trabalho de teste do Apud" },
+      ),
+  },
+  {
+    nome: "espacos-em-pontos-e-meia-linha-apa",
+    descricao: "o mesmo trabalho (4a-1) em APA: o Espaço de meia linha de espaço duplo e o de 12 pt; 6 pt entre as referências, somados ao espaço duplo",
+    codigo: () => codigo(documentoComEspacosDa4a1(), "apa.txt", { "Lista de referências › espaço entre as referências": "6 pt" }, { titulo: "Trabalho de teste do Apud" }),
+  },
 ];
+
+/**
+ * O trabalho de teste da 3m-1 com os Espaços da 4a-1: o de 2 linhas vira meia
+ * linha, e um de 12 pt entra logo antes da lista de referências.
+ */
+function documentoComEspacosDa4a1(): Documento {
+  const doc = documentoDeTesteDa3m();
+  const blocos: Documento["blocos"] = [];
+  for (const b of doc.blocos) {
+    if (b.tipo === "referencias") blocos.push({ tipo: "espaco", pontos: 12 });
+    blocos.push(b.tipo === "espaco" ? { tipo: "espaco", linhas: 0.5 } : b);
+  }
+  return { ...doc, blocos };
+}
 
 /**
  * As afiliações de teste (etapa 3k-1b): três autores, a do meio com as duas

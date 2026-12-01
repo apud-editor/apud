@@ -2,8 +2,10 @@
 // texto, lista, destaque...) são os mesmos dos perfis da versão 1
 // (perfis/valores.ts), para cada valor ser lido e conferido do mesmo jeito.
 
+import { textoDoTamanho, type TamanhoDoEspaco } from "../documento/modelo";
+import type { Valor } from "../perfis/tipos";
 import { listarComE, normalizar, semAcentos } from "../perfis/texto";
-import { lista, medida, quantidade, type Leitura, type TipoValor } from "../perfis/valores";
+import { lerNumero, lista, medida, quantidade, type Leitura, type TipoValor } from "../perfis/valores";
 
 const igual = (a: string, b: string) => semAcentos(normalizar(a)) === semAcentos(normalizar(b));
 
@@ -35,15 +37,62 @@ function palavra(escritas: string[], leitura: Extract<Leitura, { ok: true }>): T
   };
 }
 
-/** Linhas em branco: "1 linha", "2 linhas", "1 linha em branco" ou "nenhuma" (que é 0). */
-export function linhasEmBranco(maximo = 5): TipoValor {
+/**
+ * Meia linha e as linhas com meia ("0,5 linha", "1,5 linha", "2,5 linhas"),
+ * com ou sem "em branco". As linhas inteiras ficam com `quantidade`, como antes.
+ */
+function meiasLinhas(maximo: number): TipoValor {
+  return {
+    descricao: "um número de linhas com meia, como “1,5 linha”, ou “meia linha”",
+    permiteEscolha: true,
+    ler(texto, regra) {
+      const t = normalizar(texto).replace(/\s+em branco$/, "");
+      const numero = t === "meia linha" ? 0.5 : (() => {
+        const m = t.match(/^(\S+)\s+linhas?$/);
+        return m ? lerNumero(m[1]) : undefined;
+      })();
+      if (numero === undefined || !Number.isInteger(numero * 2) || numero > maximo) {
+        return { ok: false, erro: `“${regra}” precisa ser um número de linhas de meia em meia, até ${maximo}.` };
+      }
+      const tamanho: TamanhoDoEspaco = { linhas: numero };
+      return { ok: true, valor: { tipo: "quantidade", numero, unidade: "linhas" }, texto: textoDoTamanho(tamanho) };
+    },
+  };
+}
+
+/** O maior espaço em pontos que um modelo aceita (uma polegada, como no Word). */
+export const MAIOR_ESPACO_EM_PONTOS = 72;
+
+/**
+ * Um espaço do modelo (antes, depois, entre as referências, para a
+ * assinatura): "1 linha", "2 linhas", "1 linha em branco", "nenhuma" (0) e,
+ * desde a 4a-1 (decisão 18), "meia linha", "1,5 linha" e pontos, como o Word:
+ * "6 pt". As linhas viram uma quantidade em "linhas"; os pontos, uma medida
+ * em pt. Quem lê o valor usa tamanhoDoValor.
+ */
+export function espacoEmBranco(maximo = 5): TipoValor {
   return ou(
-    `um número de linhas, como “1 linha”, ou “nenhuma”`,
+    `um número de linhas, como “1 linha” ou “meia linha”, pontos, como “6 pt”, ou “nenhuma”`,
     quantidade("linha", "linhas", 0, maximo),
     quantidade("linha em branco", "linhas em branco", 0, maximo),
     palavra(["nenhuma"], { ok: true, valor: { tipo: "quantidade", numero: 0, unidade: "linhas" }, texto: "nenhuma" }),
+    meiasLinhas(maximo),
+    medida("pt", 0, MAIOR_ESPACO_EM_PONTOS),
   );
 }
+
+/**
+ * O tamanho de um espaço do modelo: as linhas (uma quantidade, também a meia
+ * linha) ou os pontos (uma medida em pt). "nenhuma" é { linhas: 0 }.
+ */
+export function tamanhoDoValor(v: Valor, onde = "o espaço"): TamanhoDoEspaco {
+  if (v.tipo === "quantidade") return { linhas: v.numero };
+  if (v.tipo === "medida" && v.unidade === "pt") return { pontos: v.numero };
+  throw new Error(`${onde} precisa ser em linhas ou em pontos`);
+}
+
+/** O espaço é zero (nenhuma linha, 0 pt). */
+export const semEspaco = (t: TamanhoDoEspaco) => ("pontos" in t ? t.pontos : t.linhas) === 0;
 
 /** A palavra que, num recuo, quer dizer "o mesmo recuo do texto". */
 export const COMO_NO_TEXTO = "como no texto";

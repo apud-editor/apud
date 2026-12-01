@@ -70,6 +70,7 @@ import {
   type Imagem,
   type ItemDeLista,
   type Espaco,
+  type TamanhoDoEspaco,
   type Lista,
   type NotaDeRodape,
   termosEmOrdem,
@@ -102,6 +103,8 @@ import {
 import { separarNumero } from "../documento/estrutura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { valorEfetivo } from "../modelos/herdar";
+import { semEspaco, tamanhoDoValor } from "../modelos/valores";
+import { alturaDaLinhaEmPontos } from "./fluidez";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
 import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, type LugarDoNumero, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
@@ -166,6 +169,11 @@ class Leitor {
     const v = this.v(elemento, propriedade).valor;
     if (v.tipo !== "medida") throw new Error(`“${propriedade}” em ${elemento} precisa ser uma medida`);
     return v.numero === 0 ? "0pt" : `${numero(v.numero)}${v.unidade}`;
+  }
+
+  /** Um espaço do modelo (antes, depois, entre as referências): em linhas (com meia linha) ou em pontos (4a-1). */
+  espaco(elemento: string, propriedade: string): TamanhoDoEspaco {
+    return tamanhoDoValor(this.v(elemento, propriedade).valor, `“${propriedade}” em ${elemento}`);
   }
 
   /** Um número: entrelinha (1, 1,5, 2), linhas em branco, medida. */
@@ -644,8 +652,17 @@ function listas(r: Leitor): Medidas["listas"] {
 /** Espaço entre as linhas para um espaçamento (1 = simples, 1,5, 2 = duplo), como no Word. */
 const entreLinhas = (k: number) => `${numero((k - 1) * LINHA_SIMPLES)}em`;
 
-/** Espaço antes e depois de um bloco com n linhas em branco: o espaço normal mais as linhas. */
-const comLinhas = (entre: string, passo: string, n: number) => (n ? `${entre} + ${numero(n)} * ${passo}` : entre);
+/**
+ * Um espaço para o Typst (4a-1): as linhas em passos da linha ("2 * 1.725em"),
+ * os pontos como estão ("6pt"). `passo` é a linha que vale ali (a do texto, ou
+ * a simples, na lista de referências).
+ */
+function espacoTypst(t: TamanhoDoEspaco, passo: string): string {
+  return "pontos" in t ? `${numero(t.pontos)}pt` : `${numero(t.linhas)} * ${passo}`;
+}
+
+/** Espaço antes e depois de um bloco: o espaço normal mais o do modelo (linhas em branco ou pontos). */
+const comEspaco = (entre: string, passo: string, t: TamanhoDoEspaco) => (semEspaco(t) ? entre : `${entre} + ${espacoTypst(t, passo)}`);
 
 /** Citação longa (ABNT) ou em bloco (APA). */
 function citacaoLonga(r: Leitor, entre: string, passo: string, excecoes?: Excecoes): Medidas["citacaoLonga"] {
@@ -658,8 +675,8 @@ function citacaoLonga(r: Leitor, entre: string, passo: string, excecoes?: Exceco
     recuo: r.medida("citacaoLonga", "recuo à esquerda"),
     tamanho: r.medida("citacaoLonga", "tamanho"),
     entre: entreLinhas(r.numero("citacaoLonga", "entrelinha")),
-    fora: comLinhas(entre, passo, r.numero("citacaoLonga", "espaço antes")),
-    foraDepois: comLinhas(entre, passo, r.numero("citacaoLonga", "espaço depois")),
+    fora: comEspaco(entre, passo, r.espaco("citacaoLonga", "espaço antes")),
+    foraDepois: comEspaco(entre, passo, r.espaco("citacaoLonga", "espaço depois")),
     ponto: ponto === "antes da chamada" ? "antes" : ponto === "depois da chamada" ? "depois" : undefined,
     recuoDosSeguintes: r.medida("citacaoLonga", "recuo dos parágrafos seguintes"),
     ...(alinhamento ? { alinhamento } : {}),
@@ -703,8 +720,8 @@ function ilustracoes(r: Leitor, entre: string, passo: string, margens: { esquerd
     rotuloDaFonte: r.texto("ilustracoes.fonte", "rótulo da fonte"),
     fonteSua: r.textoOuVazio("ilustracoes.fonte", "fonte quando é sua"),
     rotuloDaNota: r.texto("ilustracoes.fonte", "rótulo da nota"),
-    fora: comLinhas(entre, passo, r.numero("ilustracoes", "espaço antes")),
-    foraDepois: comLinhas(entre, passo, r.numero("ilustracoes", "espaço depois")),
+    fora: comEspaco(entre, passo, r.espaco("ilustracoes", "espaço antes")),
+    foraDepois: comEspaco(entre, passo, r.espaco("ilustracoes", "espaço depois")),
     centralizada: r.texto("ilustracoes", "posição") !== "à esquerda",
     tamanhoDoRodape: r.medida("ilustracoes.fonte", "tamanho"),
     entreDoRodape: entreLinhas(r.numero("ilustracoes.fonte", "entrelinha")),
@@ -730,8 +747,8 @@ function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
   const base = m.ilustracoes;
   const forma: Partial<Ilustracoes> = {
     centralizada: r.texto(el, "posição") !== "à esquerda",
-    fora: comLinhas(m.entre, m.passo, r.numero(el, "espaço antes")),
-    foraDepois: comLinhas(m.entre, m.passo, r.numero(el, "espaço depois")),
+    fora: comEspaco(m.entre, m.passo, r.espaco(el, "espaço antes")),
+    foraDepois: comEspaco(m.entre, m.passo, r.espaco(el, "espaço depois")),
   };
   if (b.tipo === "tabela") {
     const corpo = r.numero(el, "entrelinha");
@@ -806,7 +823,7 @@ function posicaoDoTituloTypst(posicao: string, x: string, m: Medidas): string {
  * volta de `x`, e `posicao`, a da posição em volta de `corpo`: as funções de
  * cada nível, nas regras gerais, ou o valor de um título com exceção.
  */
-function regraDosTitulos(destaque: string, posicao: string, antes: number, depois: number, m: Medidas): string[] {
+function regraDosTitulos(destaque: string, posicao: string, antes: TamanhoDoEspaco, depois: TamanhoDoEspaco, m: Medidas): string[] {
   return [
     `#show heading: it => {`,
     // O número, um espaço e o título; as linhas seguintes ficam sob a primeira
@@ -814,15 +831,15 @@ function regraDosTitulos(destaque: string, posicao: string, antes: number, depoi
     `  set par(justify: false, first-line-indent: 0pt)`,
     `  let d(x) = ${destaque}`,
     `  let corpo = if it.numbering == none { d(it.body) } else { grid(columns: (auto, 1fr), column-gutter: 0.25em, d(counter(heading).display(it.numbering)), d(it.body)) }`,
-    `  block(width: 100%, above: ${m.entre} + ${numero(antes)} * ${m.passo}, below: ${m.entre} + ${numero(depois)} * ${m.passo}, sticky: true, ${posicao})`,
+    `  block(width: 100%, above: ${m.entre} + ${espacoTypst(antes, m.passo)}, below: ${m.entre} + ${espacoTypst(depois, m.passo)}, sticky: true, ${posicao})`,
     `}`,
   ];
 }
 
 /** A regra de destaque de cada nível de título, como função do Typst, e a forma de cada nível. */
 function escreverTitulos(l: (s?: string) => void, r: Leitor, m: Medidas) {
-  const antes = r.numero("titulos", "espaço antes");
-  const depois = r.numero("titulos", "espaço depois");
+  const antes = r.espaco("titulos", "espaço antes");
+  const depois = r.espaco("titulos", "espaço depois");
   l(`#let destaque-do-titulo(n, x) = {`);
   for (let nivel = 1; nivel <= 5; nivel++) {
     const x = destaqueDoTituloTypst(r.destaque(`titulos.nivel${nivel}`, "destaque"), "x", vaiEmMaiusculas(r.modelo, nivel as NivelDeTitulo));
@@ -856,7 +873,7 @@ function regraDoTituloComExcecao(nivel: NivelDeTitulo, excecoes: Excecoes | unde
   const destaque = valorNoBloco(m.modelo, el, "destaque", excecoes)!.valor;
   const posicao = valorNoBloco(m.modelo, el, "posição", excecoes)!.texto;
   if (destaque.tipo !== "destaque") throw new Error(`“destaque” em ${el} precisa ser um destaque`);
-  return regraDosTitulos(destaqueDoTituloTypst(destaque, "x", vaiEmMaiusculas(m.modelo, nivel, excecoes)), posicaoDoTituloTypst(posicao, "corpo", m), r.numero("titulos", "espaço antes"), r.numero("titulos", "espaço depois"), m);
+  return regraDosTitulos(destaqueDoTituloTypst(destaque, "x", vaiEmMaiusculas(m.modelo, nivel, excecoes)), posicaoDoTituloTypst(posicao, "corpo", m), r.espaco("titulos", "espaço antes"), r.espaco("titulos", "espaço depois"), m);
 }
 
 // ---------------------------------------------------------------------------
@@ -903,7 +920,7 @@ interface PecaNaFolha {
   logo: boolean;
   posicao: string;
   afastar: boolean;
-  espacoAntes: number;
+  espacoAntes: TamanhoDoEspaco;
   tamanho: string;
   entre: string;
   /** A peça sai sozinha, com a forma dela (a nota do autor: o rótulo e os parágrafos). */
@@ -942,7 +959,7 @@ function bancaParaTypst(membros: MembroNaFolha[], l: LeitorDoBloco, el: string, 
   const rotulo = l.textoOuVazio(el, "rótulo").trim();
   const d = l.destaque(el, "destaque do rótulo");
   const largura = l.medida(el, "largura da linha");
-  const espaco = l.numero(el, "espaço para a assinatura");
+  const espaco = l.espaco(el, "espaço para a assinatura");
   const meioParaDireita = peca.posicao === "do meio para a direita";
   const lado = meioParaDireita ? "left" : (ALINHAMENTO_DA_PECA[peca.posicao] ?? "center");
   const noLugar = (x: string) => (meioParaDireita ? `pad(left: 50%, ${x})` : `align(${lado}, ${x})`);
@@ -950,7 +967,7 @@ function bancaParaTypst(membros: MembroNaFolha[], l: LeitorDoBloco, el: string, 
   if (rotulo) itens.push(noLugar(`[${aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(rotulo)}]` : escaparTexto(rotulo))}]`));
   for (const membro of membros) {
     const linhas = [membro.nome, membro.instituicao].filter(Boolean).map(escaparTexto).join(" \\\n");
-    if (espaco) itens.push(`v(${numero(espaco)} * ${m.passo})`);
+    if (!semEspaco(espaco)) itens.push(`v(${espacoTypst(espaco, m.passo)})`);
     itens.push(noLugar(`block(width: ${largura}, {\n    set align(${lado})\n    block(below: 0.4em, line(length: 100%, stroke: 0.5pt))\n    [${linhas}]\n  })`));
   }
   return `{\n  ${itens.join("\n  ")}\n}`;
@@ -1001,7 +1018,7 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
       peca: p,
       posicao: l.texto(el, "posição"),
       afastar: l.sim(el, "afastar"),
-      espacoAntes: l.numero(el, "espaço antes"),
+      espacoAntes: l.espaco(el, "espaço antes"),
       tamanho: l.medida(el, "tamanho"),
       entre: entreLinhas(l.numero(el, "entrelinha")),
     };
@@ -1034,7 +1051,7 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
   // Um trecho: peças seguidas que saem juntas, com a mesma posição e a mesma letra.
   type Trecho = { pecas: PecaNaFolha[] };
   const juntam = (a: PecaNaFolha, b: PecaNaFolha) =>
-    !a.logo && !b.logo && !a.bloco && !b.bloco && b.espacoAntes === 0 && a.posicao === b.posicao && a.tamanho === b.tamanho && a.entre === b.entre;
+    !a.logo && !b.logo && !a.bloco && !b.bloco && semEspaco(b.espacoAntes) && a.posicao === b.posicao && a.tamanho === b.tamanho && a.entre === b.entre;
   const codigoDoTrecho = (t: Trecho): string => {
     const primeira = t.pecas[0];
     let conteudo = "";
@@ -1071,12 +1088,15 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
   const codigoDoGrupo = (pecas: PecaNaFolha[]): string => {
     // A peça escondida (versão sem identificação) deixa o espaço antes dela para a de baixo.
     const visiveis: PecaNaFolha[] = [];
-    let guardado = 0;
+    // Linhas e pontos se comparam pela altura da linha do texto, em pontos (como o Word mede).
+    const linha = alturaDaLinhaEmPontos(modelo);
+    const altura = (t: TamanhoDoEspaco) => ("pontos" in t ? t.pontos : t.linhas * linha);
+    let guardado: TamanhoDoEspaco = { linhas: 0 };
     for (const p of pecas) {
-      if (!p.codigo) guardado = Math.max(guardado, p.espacoAntes);
+      if (!p.codigo) guardado = altura(p.espacoAntes) > altura(guardado) ? p.espacoAntes : guardado;
       else {
-        visiveis.push(guardado > p.espacoAntes ? { ...p, espacoAntes: guardado } : p);
-        guardado = 0;
+        visiveis.push(altura(guardado) > altura(p.espacoAntes) ? { ...p, espacoAntes: guardado } : p);
+        guardado = { linhas: 0 };
       }
     }
     if (!visiveis.length) return "[]";
@@ -1091,7 +1111,7 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
       const antes = t.pecas[0].espacoAntes;
       // Na página de título, a linha em branco entre duas peças é uma linha inteira do texto,
       // somada ao espaço entre as linhas (como a página saía até a etapa 3g).
-      if (antes > 0) itens.push(i > 0 && folha === "paginaDeTitulo" ? `v(${numero(antes)} * ${m.passo} + ${m.entre})` : `v(${numero(antes)} * ${m.passo})`);
+      if (!semEspaco(antes)) itens.push(i > 0 && folha === "paginaDeTitulo" ? `v(${espacoTypst(antes, m.passo)} + ${m.entre})` : `v(${espacoTypst(antes, m.passo)})`);
       else if (i > 0) itens.push(`v(${m.entre})`);
       itens.push(codigoDoTrecho(t));
     }
@@ -1336,9 +1356,9 @@ function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita): str
     `  [${trechosParaTypst(resumo.trechos, e)}]`,
   ];
   if (palavras) {
-    const n = r.numero("abertura.resumo.palavrasChave", "espaço antes");
+    const n = r.espaco("abertura.resumo.palavrasChave", "espaço antes");
     linhas.push(`  parbreak()`);
-    if (n) linhas.push(`  v(${numero(n)} * ${passo})`);
+    if (!semEspaco(n)) linhas.push(`  v(${espacoTypst(n, passo)})`);
     linhas.push(`  set par(first-line-indent: (amount: ${recuo("abertura.resumo.palavrasChave")}, all: true))`);
     linhas.push(`  [${comDestaque(r, "abertura.resumo.palavrasChave", "destaque do rótulo", escaparTexto(rotuloDasPalavras))} ${escaparTexto(palavras)}]`);
   }
@@ -1505,10 +1525,9 @@ function listaDeReferencias(lista: ListaPronta, r: Leitor, m: Medidas): string {
   const centralizado = r.texto("titulos.semNumero", "alinhamento") === "centralizado";
   const titulo = `heading(level: 1, numbering: none, outlined: true)[${escaparTexto(rotulo)}]`;
   const simples = r.numero("referencias", "entrelinha") === 1;
-  const branco = r.numero("referencias", "espaço entre as referências");
-  const passoSimples = `${numero(LINHA_SIMPLES)}em`;
+  const branco = espacoTypst(r.espaco("referencias", "espaço entre as referências"), `${numero(LINHA_SIMPLES)}em`);
   const entreLinhas = simples ? "0em" : m.entre;
-  const entreReferencias = simples ? `${branco} * ${passoSimples}` : `${m.entre} + ${branco} * ${passoSimples}`;
+  const entreReferencias = simples ? branco : `${m.entre} + ${branco}`;
   const justificar = r.texto("referencias", "alinhamento") !== "à esquerda";
   const pendente = r.medida("referencias", "recuo das linhas seguintes");
   return [
@@ -1800,7 +1819,7 @@ function glossarioParaTypst(b: Glossario, m: Medidas, e: Escrita): string {
  * e fica depois de uma quebra de página posta pela pessoa, como o Word faz.
  */
 function espacoParaTypst(b: Espaco, m: Medidas): string {
-  return `#v(${b.linhas} * ${m.passo})\n`;
+  return `#v(${espacoTypst(b, m.passo)})\n`;
 }
 
 function citacaoLongaParaTypst(b: CitacaoLonga, m: Medidas, e: Escrita): string {

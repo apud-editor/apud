@@ -139,7 +139,7 @@ describe("o Espaço no editor", () => {
   });
 
   it("mostra o tamanho em linhas", () => {
-    expect([rotuloDoEspaco(1), rotuloDoEspaco(2)]).toEqual(["Espaço · 1 linha", "Espaço · 2 linhas"]);
+    expect([rotuloDoEspaco({ linhas: 1 }), rotuloDoEspaco({ linhas: 2 })]).toEqual(["Espaço · 1 linha", "Espaço · 2 linhas"]);
     const no = esquema.nodes.espaco.create({ linhas: 2 });
     const dom = no.type.spec.toDOM!(no) as [string, Record<string, string>, [string, object, string]];
     expect(dom[1]).toMatchObject({ "data-espaco": "", "data-linhas": "2", contenteditable: "false" });
@@ -150,17 +150,43 @@ describe("o Espaço no editor", () => {
     const s = estado([{ tipo: "paragrafo", trechos: t("Antes.") }, { tipo: "espaco", linhas: 1 }]);
     const pos = s.doc.firstChild!.nodeSize;
     const selecionado = s.apply(s.tr.setSelection(NodeSelection.create(s.doc, pos)));
-    expect(espacoSelecionado(selecionado)).toEqual({ pos, linhas: 1 });
-    const tres = selecionado.apply(mudarEspaco(selecionado, 3)!);
+    expect(espacoSelecionado(selecionado)).toEqual({ pos, tamanho: { linhas: 1 } });
+    const tres = selecionado.apply(mudarEspaco(selecionado, { linhas: 3 })!);
     expect(blocos(tres)[1]).toEqual({ tipo: "espaco", linhas: 3 });
-    expect(espacoSelecionado(tres)?.linhas).toBe(3);
-    expect(mudarEspaco(tres, 3)).toBeNull();
-    expect(mudarEspaco(tres, 6)).toBeNull();
-    expect(mudarEspaco(s, 2)).toBeNull();
+    expect(espacoSelecionado(tres)?.tamanho).toEqual({ linhas: 3 });
+    expect(mudarEspaco(tres, { linhas: 3 })).toBeNull();
+    expect(mudarEspaco(tres, { linhas: 6 })).toBeNull();
+    expect(mudarEspaco(s, { linhas: 2 })).toBeNull();
   });
 
   it("um tamanho estragado no editor vira 1 linha (o arquivo nunca recebe outro)", () => {
     expect(blocosDoEditor({ type: "doc", content: [{ type: "espaco", attrs: { linhas: 9 } }] })).toEqual([{ tipo: "espaco", linhas: 1 }]);
+    expect(blocosDoEditor({ type: "doc", content: [{ type: "espaco", attrs: { linhas: 1.25 } }] })).toEqual([{ tipo: "espaco", linhas: 1 }]);
+    expect(blocosDoEditor({ type: "doc", content: [{ type: "espaco", attrs: { linhas: null, pontos: 200 } }] })).toEqual([{ tipo: "espaco", linhas: 1 }]);
+  });
+
+  it("guarda meia linha e pontos (4a-1), e mostra o tamanho", () => {
+    const b: Bloco[] = [{ tipo: "paragrafo", trechos: t("Antes.") }, { tipo: "espaco", linhas: 0.5 }, { tipo: "espaco", pontos: 6 }, { tipo: "paragrafo", trechos: t("Depois.") }];
+    expect(blocos(estado(b))).toEqual(b);
+    expect([rotuloDoEspaco({ linhas: 0.5 }), rotuloDoEspaco({ linhas: 1.5 }), rotuloDoEspaco({ pontos: 6 })]).toEqual(["Espaço · meia linha", "Espaço · 1,5 linha", "Espaço · 6 pt"]);
+    const no = esquema.nodes.espaco.create({ linhas: null, pontos: 6 });
+    const dom = no.type.spec.toDOM!(no) as [string, Record<string, string>, [string, object, string]];
+    expect(dom[1]).toMatchObject({ "data-espaco": "", "data-pontos": "6", class: "quebra espaco" });
+    expect(dom[1]).not.toHaveProperty("data-linhas");
+    expect(dom[2][2]).toBe("Espaço · 6 pt");
+  });
+
+  it("o tamanho muda de linhas para pontos e volta; as teclas 1 a 5 voltam às linhas", () => {
+    const s = estado([{ tipo: "paragrafo", trechos: t("Antes.") }, { tipo: "espaco", linhas: 1 }]);
+    const pos = s.doc.firstChild!.nodeSize;
+    const selecionado = s.apply(s.tr.setSelection(NodeSelection.create(s.doc, pos)));
+    const seis = selecionado.apply(mudarEspaco(selecionado, { pontos: 6 })!);
+    expect(blocos(seis)[1]).toEqual({ tipo: "espaco", pontos: 6 });
+    expect(espacoSelecionado(seis)?.tamanho).toEqual({ pontos: 6 });
+    const meia = seis.apply(mudarEspaco(seis, { linhas: 0.5 })!);
+    expect(blocos(meia)[1]).toEqual({ tipo: "espaco", linhas: 0.5 });
+    expect(blocos(meia.apply(mudarEspaco(meia, { linhas: 2 })!))[1]).toEqual({ tipo: "espaco", linhas: 2 });
+    expect(mudarEspaco(seis, { pontos: 100 })).toBeNull();
   });
 });
 

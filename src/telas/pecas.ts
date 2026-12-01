@@ -308,7 +308,9 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
     const tamanho = numero("tamanho");
     linhas.push(linha("Tamanho da letra", "tamanho", TAMANHOS.map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: tamanho === n }))));
   }
-  const antes = numero("espaço antes");
+  // Só as linhas acendem um botão: um espaço em pontos (4a-1) não é "1 linha".
+  const espacoAntes = v("espaço antes")?.valor;
+  const antes = espacoAntes?.tipo === "quantidade" ? espacoAntes.numero : undefined;
   linhas.push(linha("Espaço antes", "espaço antes", ESPACOS.map((e) => ({ rotulo: e.rotulo, escrito: e.escrito, ativa: antes === e.n }))));
   const af = v("afastar")?.valor;
   const afastar = af?.tipo === "simnao" && af.valor;

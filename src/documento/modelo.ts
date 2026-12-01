@@ -81,13 +81,17 @@
 //      parágrafo. O bloco "Espaço" (decisão 20): um espaço visível entre
 //      blocos, em linhas. E a Abertura lembra se estava aberta. A citação de
 //      um documento até a 17 abre como um parágrafo só.
+//  19. Etapa 5a-3. O documento é o mesmo da 18 (mudou a cópia do modelo).
+//  20. Etapa 4a-1 (decisão 18). O Espaço entre blocos aceita meia linha e
+//      pontos, como o Word: { "linhas": 0.5 }, { "pontos": 6 }. Um documento
+//      até a 19 só tem linhas inteiras de 1 a 5, e abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 19;
+export const VERSAO_DO_FORMATO = 20;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -196,21 +200,61 @@ export interface QuebraDePagina {
   tipo: "quebra";
 }
 
-/** O tamanho do Espaço, em linhas inteiras (decisão 20). Meia linha e pontos chegam na 4a (decisão 18). */
+/**
+ * O tamanho de um espaço (decisão 18, parte 4a-1): em linhas, com meia linha
+ * (0,5, 1, 1,5, 2...), ou em pontos (6 pt), como o Word mede. A linha é a do
+ * Texto (no Word, o tamanho da fonte × a entrelinha × 1,15). Vale para o
+ * Espaço entre blocos e para os espaços do modelo (antes, depois, entre as
+ * referências, para a assinatura).
+ */
+export type TamanhoDoEspaco = { linhas: number } | { pontos: number };
+
+/**
+ * Os tamanhos do Espaço que têm tecla e botão no editor (1 a 5 linhas,
+ * decisão 20). Meia linha e pontos entram pelo "Personalizar…" (4b).
+ */
 export const LINHAS_DO_ESPACO = [1, 2, 3, 4, 5] as const;
-export type LinhasDoEspaco = (typeof LINHAS_DO_ESPACO)[number];
+/** O maior Espaço entre blocos: 5 linhas ou 72 pt (uma polegada). */
+export const MAIOR_ESPACO = { linhas: 5, pontos: 72 } as const;
 
 /**
  * Espaço entre blocos (etapa 3m-1, decisão 20): um bloco visível, como a
- * quebra de página, que acrescenta linhas em branco ao espaço que a norma já
- * põe entre os blocos (soma, escolha do Francisco). A linha é a do Texto. No
- * alto de uma página, ele some, como o espaço antes de um título. O parágrafo
- * vazio continua não saindo no PDF, de propósito.
+ * quebra de página, que acrescenta espaço ao que a norma já põe entre os
+ * blocos (soma, escolha do Francisco). No alto de uma página, ele some, como
+ * o espaço antes de um título. O parágrafo vazio continua não saindo no PDF,
+ * de propósito. Até a 4a-1, só linhas inteiras de 1 a 5; desde a 4a-1
+ * (.apud versão 20), também meia linha e pontos: { linhas: 0.5 }, { pontos: 6 }.
  */
-export interface Espaco {
-  tipo: "espaco";
-  linhas: LinhasDoEspaco;
+export type Espaco = { tipo: "espaco" } & TamanhoDoEspaco;
+
+/** Um número com no máximo uma casa decimal ("4,5 pt"), como o Word aceita. */
+const umaCasa = (n: number) => Math.abs(n * 10 - Math.round(n * 10)) < 1e-9;
+
+/**
+ * O tamanho de um Espaço entre blocos, conferido, ou null: linhas de meia em
+ * meia (de 0,5 a 5) ou pontos com até uma casa (de 1 a 72). Zero não é um
+ * Espaço (é apagá-lo).
+ */
+export function tamanhoDoEspacoValido(v: unknown): TamanhoDoEspaco | null {
+  if (typeof v !== "object" || v === null) return null;
+  const { linhas, pontos } = v as { linhas?: unknown; pontos?: unknown };
+  if (linhas !== undefined && pontos !== undefined) return null;
+  if (typeof linhas === "number") return linhas > 0 && linhas <= MAIOR_ESPACO.linhas && Number.isInteger(linhas * 2) ? { linhas } : null;
+  if (typeof pontos === "number") return pontos >= 1 && pontos <= MAIOR_ESPACO.pontos && umaCasa(pontos) ? { pontos } : null;
+  return null;
 }
+
+/** "meia linha", "1 linha", "1,5 linha", "2 linhas", "6 pt" (o plural começa no 2). */
+export function textoDoTamanho(t: TamanhoDoEspaco): string {
+  const n = (x: number) => String(x).replace(".", ",");
+  if ("pontos" in t) return `${n(t.pontos)} pt`;
+  if (t.linhas === 0.5) return "meia linha";
+  return `${n(t.linhas)} ${t.linhas < 2 ? "linha" : "linhas"}`;
+}
+
+/** Dois tamanhos iguais (o mesmo número na mesma unidade). */
+export const mesmoTamanho = (a: TamanhoDoEspaco, b: TamanhoDoEspaco) =>
+  "pontos" in a ? "pontos" in b && a.pontos === b.pontos : "linhas" in b && a.linhas === b.linhas;
 
 /**
  * A lista de referências: o título (da norma) e as obras citadas, na ordem da

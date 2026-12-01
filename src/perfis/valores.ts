@@ -24,7 +24,7 @@ export interface TipoValor {
 const igual = (a: string, b: string) => semAcentos(normalizar(a)) === semAcentos(normalizar(b));
 
 /** "1.25" ou "1,25" viram 1.25; o texto final sempre usa vírgula. */
-function lerNumero(texto: string): number | undefined {
+export function lerNumero(texto: string): number | undefined {
   if (!/^\d+(?:[.,]\d+)?$/.test(texto)) return undefined;
   return Number(texto.replace(",", "."));
 }

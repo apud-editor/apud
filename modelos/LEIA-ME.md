@@ -87,8 +87,17 @@ Algumas linhas escrevem várias propriedades de uma vez:
 | `margens` | Página | as quatro margens |
 | `fonte e tamanho` | Texto | a fonte e o tamanho ("Arial 11 pt"); uma escolha de pares continua de pares |
 | `distância das bordas` | Número da página | a distância vertical e a lateral |
-| `espaço antes e depois` | qualquer elemento | as linhas em branco antes e depois |
+| `espaço antes e depois` | qualquer elemento | o espaço antes e o depois |
 | `marcador` | Listas | o marcador das listas em sequência e sem sequência |
+
+### Os espaços
+
+Os espaços (antes, depois, entre as referências, para a assinatura) aceitam
+linhas em branco do Texto, como `1 linha`, `2 linhas`, `1 linha em branco` e
+`nenhuma`, e, desde a parte 4a-1 (decisão 18), também a meia linha e os pontos,
+como o Word mede: `meia linha`, `1,5 linha`, `2,5 linhas`, `6 pt`, `4,5 pt`.
+As linhas vão de meia em meia, até 5; os pontos, até 72 pt. A linha é a do
+Texto: na ABNT (12 pt e 1,5), 20,7 pt; na APA (12 pt e duplo), 27,6 pt.
 
 ### Os quatro grupos
 
