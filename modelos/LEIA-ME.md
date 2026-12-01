@@ -226,7 +226,20 @@ chega na parte 4b.
    pull request.
 
 Os trabalhos já criados guardam uma cópia do modelo dentro do .apud e não mudam
-sozinhos; a etapa 4 vai avisar quando o modelo mudou.
+sozinhos. Desde a parte 4a-4 (a tela chega na 4b), o Apud compara a cópia com o
+modelo de agora e mostra o que mudou, valor a valor, com o antes e o depois.
+A pessoa aceita ou recusa cada mudança (`src/modelos/mudou.ts`):
+
+- vale para qualquer nível: a revisão nova pode ser da ABNT, de um modelo da
+  pessoa, de um modelo de cima dele ou do modelo de onde vêm as citações;
+- o que não muda o PDF entra sozinho, sem pergunta: a fonte da regra, o
+  comentário e as anotações da norma (o grupo "norma"). Uma revisão nova sem
+  nenhuma diferença só atualiza o número na cópia;
+- o que a pessoa recusa fica guardado no trabalho, e o Apud não pergunta de
+  novo, a não ser que o modelo mude aquele valor outra vez.
+
+Por isso, a `nota da revisão` e a origem de cada linha importam: são o que a
+pessoa lê para decidir.
 
 ### Conferir sem instalar nada (pelo GitHub)
 

@@ -166,7 +166,7 @@ describe("o trabalho leva uma cópia do estilo (.apud versão 22)", () => {
     const trabalho = trabalhoCom(modelo);
     const escrito = escreverArquivo(trabalho);
     const json = JSON.parse(escrito);
-    expect(json.versao).toBe(22);
+    expect(json.versao).toBe(23);
     expect(json.modelo.estilos.map((e: { nome: string }) => e.nome)).toEqual(["revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl"]);
     // Sem nenhum modelo da pessoa por perto: só a cópia.
     const lido = lerArquivo(escrito, () => undefined);

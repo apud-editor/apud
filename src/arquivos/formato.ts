@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 22; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 23; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -212,6 +212,17 @@
 //   estilo. Um arquivo da versão 21 (ou anterior) abre como está: as regras
 //   novas vêm do modelo da mesma norma (completarCopia), "como no estilo".
 //
+// Versão 23 (etapa 4a-4, decisão 4): "o modelo mudou". Quando o modelo de onde
+//   a cópia veio muda, o Apud mostra a diferença, valor a valor, e aplica só o
+//   que a pessoa aceita (modelos/mudou.ts). A cópia do modelo pode levar o que
+//   ela recusou ("recusadas": o valor novo que ela não quis, ou a impressão
+//   digital do estilo importado novo), para o Apud não perguntar de novo, a
+//   não ser que o modelo mude aquele valor outra vez. O documento é o mesmo da
+//   22. A versão subiu para que um Apud que só conhece a 22 recuse o arquivo
+//   com o aviso "feito numa versão mais nova", em vez de esquecer as recusas ao
+//   salvar e perguntar tudo de novo. Um arquivo da versão 22 (ou anterior)
+//   abre como está.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -285,7 +296,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 22;
+export const VERSAO_DO_ARQUIVO = 23;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;

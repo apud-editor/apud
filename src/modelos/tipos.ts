@@ -153,6 +153,20 @@ export interface Modelo {
   estilos?: EstiloDoModelo[];
 }
 
+/**
+ * Uma mudança do modelo que a pessoa recusou num trabalho (4a-4, "o modelo
+ * mudou"): o valor novo que ela não quis, para o Apud não perguntar de novo,
+ * a não ser que o modelo mude aquele valor outra vez. Fica na cópia do modelo
+ * do trabalho (o .apud, desde a versão 23).
+ *   - num valor: o elemento, a propriedade e o valor recusado (o texto que
+ *     valeria, com a situação);
+ *   - no estilo importado: o nome do arquivo e a impressão digital do
+ *     conteúdo recusado (o arquivo inteiro não precisa ir de novo).
+ */
+export type Recusada =
+  | { elemento: string; propriedade: string; valor: string; situacao: Situacao }
+  | { estilo: string; impressao: string };
+
 /** Um modelo já somado aos de cima: o que o Apud usa para montar o PDF. */
 export interface ModeloResolvido {
   identificacao: IdentificacaoDoModelo;
@@ -168,4 +182,9 @@ export interface ModeloResolvido {
    * cópia do modelo no .apud, para o trabalho abrir igual mesmo sem o modelo.
    */
   estilos?: EstiloDoModelo[];
+  /**
+   * Só na cópia do modelo de um trabalho (4a-4): as mudanças do modelo que a
+   * pessoa recusou ("o modelo mudou", modelos/mudou.ts).
+   */
+  recusadas?: Recusada[];
 }
