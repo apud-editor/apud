@@ -310,7 +310,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       ) : situacao !== "erro" ? (
         // A primeira montagem: a abelha monta a página e, quando as páginas chegam, ela vira colmeia e só então elas aparecem.
         <div className="previa-espera">
-          <Escrevendo altura={96} pronto={svg !== null} aoTerminar={() => setEntregue(true)} />
+          <Escrevendo altura={48} pronto={svg !== null} aoTerminar={() => setEntregue(true)} />
           <p className="dica">Montando as páginas… Na primeira vez, o motor de PDF leva alguns segundos para começar.</p>
         </div>
       ) : null}
