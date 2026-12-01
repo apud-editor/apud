@@ -242,32 +242,32 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
   set par(justify: false, first-line-indent: 0pt, hanging-indent: 0pt, leading: 0em, spacing: 1 * 1.15em)
   set block(spacing: 1 * 1.15em)
   show link: set text(lang: "en")
-  block[#"ABRIGO municipal amplia vagas no inverno. "#strong[#"Jornal do Litoral"]#", Itajaí, 3 jul. 2024. Disponível em: "#link("https://jornaldolitoral.example.org/abrigo")[#"https://jornaldolitoral.example.org/abrigo"]#". Acesso em: 3 jul. 2024."]
-  block[#"ALVES, Ana Maria; BRITO, Bruno; CUNHA, Carla; DIAS, Davi. "#strong[#"Avaliação psicológica"]#". São Paulo: Summus, 2022."]
-  block[#"ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. "#strong[#"Diretrizes para o estágio em psicologia"]#". Brasília: ABEP, 2023."]
-  block[#"BRASIL. "#strong[#"Lei nº 10.216, de 6 de abril de 2001"]#". Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais e redireciona o modelo assistencial em saúde mental. Brasília, DF: Presidência da República, 2001. Disponível em: "#link("https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm")[#"https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm"]#". Acesso em: 15 maio 2025."]
-  block[#"COSTA, Helena. O acolhimento no serviço de saúde mental. "#emph[#"In"]#": MELO, Rui; NUNES, Sara (org.). "#strong[#"Psicologia e saúde coletiva"]#": práticas no SUS. Porto Alegre: Artmed, 2021. p. 9-30."]
-  block[#"DIAS, Eva; LOPES, Ivo. Vínculo terapêutico na atenção psicossocial. "#strong[#"Psicologia em Estudo"]#", Maringá, v. 10, n. 2, p. 1-15, mar. 2025. DOI: "#link("https://doi.org/10.0000/pe.2025.0102")[#"10.0000/pe.2025.0102"]#". Disponível em: "#link("https://doi.org/10.0000/pe.2025.0102")[#"https://doi.org/10.0000/pe.2025.0102"]#". Acesso em: 15 maio 2025."]
-  block[#"FERRAZ, Lia. Grupos terapêuticos com adolescentes. "#strong[#"Revista Brasileira de Psicoterapia"]#", Porto Alegre, v. 26, e2024017, 2024."]
-  block[#"FREITAS, Lucas Moreira de. "#strong[#"A proteção social à população em situação de rua"]#": entre o direito e a tutela. 2017. 312 f. Tese (Doutorado em Serviço Social) – Universidade Estadual de Londrina, Londrina, 2017. Disponível em: "#link("https://repositorio.example.org/freitas2017")[#"https://repositorio.example.org/freitas2017"]#". Acesso em: 20 maio 2026."]
-  block[#"GARCIA, Paulo. "#strong[#"Terapia cognitiva"]#". Novo Hamburgo: Sinopsys, 2015."]
-  block[#"GUIA de normalização de trabalhos acadêmicos. Curitiba: Editora Universitária, 2025."]
-  block[#"INPSI. "#strong[#"Censo da psicologia no Brasil"]#". Rio de Janeiro: INPSI, 2011."]
-  block[#"LIMA, Ana; COSTA, Bruno; REIS, Carla. "#strong[#"Saúde mental na atenção básica"]#". Porto Alegre: Artmed, 2018."]
-  block[#"MORAIS, Tânia. "#strong[#"Saúde mental de estudantes universitários"]#". São Paulo: Portal Psicologia Hoje, 2 maio 2024. Disponível em: "#link("https://psicologiahoje.example.org/saude-mental-estudantes")[#"https://psicologiahoje.example.org/saude-mental-estudantes"]#". Acesso em: 15 maio 2025."]
-  block[#"MOURA, Lúcia. "#strong[#"Memórias do hospício"]#". "#emph[#"[S. l.]"]#": Livraria Central, [201-?]."]
-  block[#"NOGUEIRA, Marcos. "#strong[#"Estimativa da população em situação de rua no Brasil"]#". Brasília: Instituto de Pesquisa Social, 2023. (Nota Técnica, n. 103)."]
-  block[#"NUNES, Teresa. "#strong[#"Diário de campo"]#". "#emph[#"[S. l.: s. n.]"]#", 2016."]
-  block[#"PINTO, Rosa. "#strong[#"Cartas a uma jovem terapeuta"]#". Recife: "#emph[#"[s. n.]"]#", 2017."]
-  block[#"PRADO, Juliana. "#strong[#"Acolhimento na orla: nossa equipe está nas ruas"]#". "#emph[#"[S. l.]"]#", 16 fev. 2025. Instagram: @juprado. Disponível em: "#link("https://www.instagram.com/reel/exemplo/")[#"https://www.instagram.com/reel/exemplo/"]#". Acesso em: 20 maio 2026."]
-  block[#"RUDIO, Franz. "#strong[#"Introdução ao projeto de pesquisa"]#". Petrópolis: Vozes, 2002."]
-  block[#"RUDIO, Franz. "#strong[#"Orientação não diretiva"]#". Petrópolis: Vozes, 2003."]
-  block[#"SILVA, João Pedro. "#strong[#"Psicologia clínica"]#": fundamentos e prática. 2. ed. Petrópolis: Vozes, 2019."]
-  block[#"SILVA, José. "#strong[#"Psicopatologia descritiva"]#". Barueri: Manole, 2021."]
-  block[#"SILVA, Marta. "#strong[#"Psicoterapia breve"]#". Barueri: Manole, 2021."]
-  block[#"SMITH, John. "#strong[#"Clinical supervision in practice"]#". New York: Northfield Press, 2019."]
-  block[#"SOUZA, Maria. "#strong[#"Clínica ampliada"]#". São Paulo: Hucitec, 2020a."]
-  block[#"SOUZA, Maria. "#strong[#"Escuta qualificada"]#". São Paulo: Hucitec, 2020b."]
-  block[#"TELES, Luísa; ANDRADE, Marcos. Categorizações de pessoas em situação de rua. "#emph[#"In"]#": SEMINÁRIO DE POLÍTICAS PÚBLICAS, 20., 2024, Diamantina. "#strong[#"Anais"]#" [...]. Belo Horizonte: Editora do Seminário, 2024. p. 15-30. Disponível em: "#link("https://anais.example.org/teles2024.pdf")[#"https://anais.example.org/teles2024.pdf"]#". Acesso em: 20 maio 2026."]
+  block(par[#"ABRIGO municipal amplia vagas no inverno. "#strong[#"Jornal do Litoral"]#", Itajaí, 3 jul. 2024. Disponível em: "#link("https://jornaldolitoral.example.org/abrigo")[#"https://jornaldolitoral.example.org/abrigo"]#". Acesso em: 3 jul. 2024."])
+  block(par[#"ALVES, Ana Maria; BRITO, Bruno; CUNHA, Carla; DIAS, Davi. "#strong[#"Avaliação psicológica"]#". São Paulo: Summus, 2022."])
+  block(par[#"ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. "#strong[#"Diretrizes para o estágio em psicologia"]#". Brasília: ABEP, 2023."])
+  block(par[#"BRASIL. "#strong[#"Lei nº 10.216, de 6 de abril de 2001"]#". Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais e redireciona o modelo assistencial em saúde mental. Brasília, DF: Presidência da República, 2001. Disponível em: "#link("https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm")[#"https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm"]#". Acesso em: 15 maio 2025."])
+  block(par[#"COSTA, Helena. O acolhimento no serviço de saúde mental. "#emph[#"In"]#": MELO, Rui; NUNES, Sara (org.). "#strong[#"Psicologia e saúde coletiva"]#": práticas no SUS. Porto Alegre: Artmed, 2021. p. 9-30."])
+  block(par[#"DIAS, Eva; LOPES, Ivo. Vínculo terapêutico na atenção psicossocial. "#strong[#"Psicologia em Estudo"]#", Maringá, v. 10, n. 2, p. 1-15, mar. 2025. DOI: "#link("https://doi.org/10.0000/pe.2025.0102")[#"10.0000/pe.2025.0102"]#". Disponível em: "#link("https://doi.org/10.0000/pe.2025.0102")[#"https://doi.org/10.0000/pe.2025.0102"]#". Acesso em: 15 maio 2025."])
+  block(par[#"FERRAZ, Lia. Grupos terapêuticos com adolescentes. "#strong[#"Revista Brasileira de Psicoterapia"]#", Porto Alegre, v. 26, e2024017, 2024."])
+  block(par[#"FREITAS, Lucas Moreira de. "#strong[#"A proteção social à população em situação de rua"]#": entre o direito e a tutela. 2017. 312 f. Tese (Doutorado em Serviço Social) – Universidade Estadual de Londrina, Londrina, 2017. Disponível em: "#link("https://repositorio.example.org/freitas2017")[#"https://repositorio.example.org/freitas2017"]#". Acesso em: 20 maio 2026."])
+  block(par[#"GARCIA, Paulo. "#strong[#"Terapia cognitiva"]#". Novo Hamburgo: Sinopsys, 2015."])
+  block(par[#"GUIA de normalização de trabalhos acadêmicos. Curitiba: Editora Universitária, 2025."])
+  block(par[#"INPSI. "#strong[#"Censo da psicologia no Brasil"]#". Rio de Janeiro: INPSI, 2011."])
+  block(par[#"LIMA, Ana; COSTA, Bruno; REIS, Carla. "#strong[#"Saúde mental na atenção básica"]#". Porto Alegre: Artmed, 2018."])
+  block(par[#"MORAIS, Tânia. "#strong[#"Saúde mental de estudantes universitários"]#". São Paulo: Portal Psicologia Hoje, 2 maio 2024. Disponível em: "#link("https://psicologiahoje.example.org/saude-mental-estudantes")[#"https://psicologiahoje.example.org/saude-mental-estudantes"]#". Acesso em: 15 maio 2025."])
+  block(par[#"MOURA, Lúcia. "#strong[#"Memórias do hospício"]#". "#emph[#"[S. l.]"]#": Livraria Central, [201-?]."])
+  block(par[#"NOGUEIRA, Marcos. "#strong[#"Estimativa da população em situação de rua no Brasil"]#". Brasília: Instituto de Pesquisa Social, 2023. (Nota Técnica, n. 103)."])
+  block(par[#"NUNES, Teresa. "#strong[#"Diário de campo"]#". "#emph[#"[S. l.: s. n.]"]#", 2016."])
+  block(par[#"PINTO, Rosa. "#strong[#"Cartas a uma jovem terapeuta"]#". Recife: "#emph[#"[s. n.]"]#", 2017."])
+  block(par[#"PRADO, Juliana. "#strong[#"Acolhimento na orla: nossa equipe está nas ruas"]#". "#emph[#"[S. l.]"]#", 16 fev. 2025. Instagram: @juprado. Disponível em: "#link("https://www.instagram.com/reel/exemplo/")[#"https://www.instagram.com/reel/exemplo/"]#". Acesso em: 20 maio 2026."])
+  block(par[#"RUDIO, Franz. "#strong[#"Introdução ao projeto de pesquisa"]#". Petrópolis: Vozes, 2002."])
+  block(par[#"RUDIO, Franz. "#strong[#"Orientação não diretiva"]#". Petrópolis: Vozes, 2003."])
+  block(par[#"SILVA, João Pedro. "#strong[#"Psicologia clínica"]#": fundamentos e prática. 2. ed. Petrópolis: Vozes, 2019."])
+  block(par[#"SILVA, José. "#strong[#"Psicopatologia descritiva"]#". Barueri: Manole, 2021."])
+  block(par[#"SILVA, Marta. "#strong[#"Psicoterapia breve"]#". Barueri: Manole, 2021."])
+  block(par[#"SMITH, John. "#strong[#"Clinical supervision in practice"]#". New York: Northfield Press, 2019."])
+  block(par[#"SOUZA, Maria. "#strong[#"Clínica ampliada"]#". São Paulo: Hucitec, 2020a."])
+  block(par[#"SOUZA, Maria. "#strong[#"Escuta qualificada"]#". São Paulo: Hucitec, 2020b."])
+  block(par[#"TELES, Luísa; ANDRADE, Marcos. Categorizações de pessoas em situação de rua. "#emph[#"In"]#": SEMINÁRIO DE POLÍTICAS PÚBLICAS, 20., 2024, Diamantina. "#strong[#"Anais"]#" [...]. Belo Horizonte: Editora do Seminário, 2024. p. 15-30. Disponível em: "#link("https://anais.example.org/teles2024.pdf")[#"https://anais.example.org/teles2024.pdf"]#". Acesso em: 20 maio 2026."])
 }
 

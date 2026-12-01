@@ -352,7 +352,7 @@ export const ESQUEMA_ABNT: EsquemaNorma = {
       ["referências, alinhamento", opcao("à esquerda"), "Lista"],
       ["referências, entre uma e outra", quantidade("linha em branco", "linhas em branco", 0, 2), "Lista"],
       ["referências, ordem", opcao("alfabética pelo sobrenome do primeiro autor"), "Ordem"],
-      // Aplicada pelo Apud (src/citacoes/preparar.ts, chaveDeOrdem), não pelo estilo.
+      // Desde a 5a, aplicada pelo estilo (abnt.csl ordena pelo autor, pelo título e pelo ano), e o citeproc-js põe os números em ordem crescente.
       ["referências, mesmo autor", opcao("pelo título, com os números em ordem crescente"), "Ordem"],
       [
         "referências, sobrenome",

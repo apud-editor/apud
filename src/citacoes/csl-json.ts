@@ -1,130 +1,100 @@
-// Leva as referências preparadas de hoje (preparar.ts, no formato do hayagriva,
-// que era o que o Typst lia) para o CSL-JSON, o formato do Zotero, que o
-// citeproc-js lê.
+// O formato CSL-JSON, o do Zotero, que o citeproc-js lê (parte 5a).
 //
-// Parte 5a-1: é a ponte do primeiro passo, que troca o motor sem mexer nos
-// dados. Ela entrega ao estilo CSL exatamente as variáveis que o Typst
-// entregava: cada campo vai para o lugar em que o hayagriva 0.9.1 o punha
-// (hayagriva/src/csl/taxonomy.rs). Por exemplo:
-//   - a editora e a cidade, a edição, o tipo do trabalho e o número da revista
-//     vêm da obra e, se ela não tiver, da obra maior (o livro do capítulo);
-//   - a lei sem editora é "bill" (projeto de lei) no CSL, e com editora é "legislation";
-//   - a partícula ("de", "da") vai no campo próprio (dropping-particle).
-// A parte 5a-2 troca esta ponte por um conversor direto do formato do Apud.
+// Aqui fica a conversão "pura" de uma referência do Apud, sem nenhuma regra de
+// norma: cada campo vai para a variável de mesmo sentido no CSL, como o Zotero
+// exportaria. É o que vai para um estilo importado de uma revista (4a) e o
+// ponto de partida para levar as referências ao Zotero (5f).
+//
+// Os estilos do Apud (abnt.csl e apa.csl) recebem os dados arrumados pelas
+// regras do modelo: isso está em preparar.ts.
+//
+// O que se perde do Apud para o CSL-JSON (claude/prova-v2-motor-referencias.md):
+// o perfil (@) da rede social, a ementa da lei (vai em abstract), o número da
+// edição do evento, a cidade da revista (vai em publisher-place), as partes da
+// instituição (vai como um nome só).
 
-import type { Referencia as ReferenciaPreparada } from "./preparar";
+import { ehInstituicao, type Autor, type Data, type Referencia, type TipoDeReferencia } from "../documento/modelo";
 
 /** Uma obra no formato CSL-JSON (https://citeproc-js.readthedocs.io/en/latest/csl-json/markup.html). */
 export type ItemCsl = { id: string; type: string } & Record<string, unknown>;
 
-type Objeto = Record<string, unknown>;
+/** Um nome no CSL-JSON: pessoa (sobrenome, prenomes, partícula) ou instituição (literal). */
+export type NomeCsl = { family: string; given?: string; "dropping-particle"?: string } | { literal: string };
 
-/** De que obra maior cada tipo tira o título da revista, do livro ou dos anais (container-title). */
-const OBRAS_MAIORES: Record<string, string[]> = {
-  article: ["book", "proceedings", "conference", "periodical", "newspaper", "blog", "reference", "web"],
-  chapter: ["book", "anthology", "reference", "report"],
-  report: ["book", "anthology"],
-  web: ["web"],
-  post: ["thread", "blog", "web"],
+/** O tipo do CSL de cada tipo de referência do Apud. */
+export const TIPO_NO_CSL: Record<TipoDeReferencia, string> = {
+  livro: "book",
+  capitulo: "chapter",
+  artigo: "article-journal",
+  site: "webpage",
+  lei: "legislation",
+  tese: "thesis",
+  relatorio: "report",
+  evento: "paper-conference",
+  noticia: "article-newspaper",
+  "rede-social": "post",
 };
 
-/** "Sobrenome, Prenomes", { name } (instituição) ou o nome já separado, com a partícula. */
-function nome(n: unknown): Objeto {
-  if (typeof n === "string") {
-    const virgula = n.indexOf(",");
-    return virgula < 0 ? { family: n } : { family: n.slice(0, virgula).trim(), given: n.slice(virgula + 1).trim() };
-  }
-  const separado = n as { name: string; "given-name"?: string; prefix?: string };
-  if (separado["given-name"] === undefined) return { literal: separado.name };
-  return { family: separado.name, given: separado["given-name"], ...(separado.prefix ? { "dropping-particle": separado.prefix } : {}) };
+/** As partes da data do CSL: { "date-parts": [[2024, 5, 2]] }. */
+export function dataNoCsl(d: Data): { "date-parts": number[][] } {
+  return { "date-parts": [[d.ano, ...(d.mes !== undefined ? [d.mes, ...(d.dia !== undefined ? [d.dia] : [])] : [])]] };
 }
 
-const nomes = (v: unknown): Objeto[] => ([] as unknown[]).concat(v).map(nome);
+/** Partículas que ficam no fim dos prenomes: "Oliveira, Lucas Freitas de". */
+export const PARTICULAS = new Set(["de", "da", "do", "das", "dos", "e", "d'"]);
 
-/** 2019, "2025-03" ou "2024-05-02" viram as partes da data do CSL. */
-function data(d: unknown): Objeto {
-  return { "date-parts": [String(d).split("-").map(Number)] };
+/**
+ * Uma pessoa ou instituição no CSL-JSON. A partícula escrita no fim dos
+ * prenomes ("Lucas Freitas de") vai no campo próprio (dropping-particle): sem
+ * isso, a APA abreviaria a partícula como se fosse prenome (L. F. d.).
+ */
+export function nomeNoCsl(a: Autor): NomeCsl {
+  if (ehInstituicao(a)) return { literal: a.instituicao };
+  const prenomes = a.prenomes?.trim();
+  if (!prenomes) return { family: a.sobrenome };
+  const palavras = prenomes.split(/\s+/);
+  let n = palavras.length;
+  while (n > 1 && PARTICULAS.has(palavras[n - 1])) n--;
+  if (n === palavras.length) return { family: a.sobrenome, given: prenomes };
+  return { family: a.sobrenome, given: palavras.slice(0, n).join(" "), "dropping-particle": palavras.slice(n).join(" ") };
 }
 
-function tipoNoCsl(ref: ReferenciaPreparada, pai: Objeto | undefined): string {
-  switch (ref.type) {
-    case "article":
-      if (pai?.type === "periodical") return "article-journal";
-      if (pai?.type === "newspaper") return "article-newspaper";
-      if (pai?.type === "proceedings") return "paper-conference";
-      return "article";
-    case "web":
-      return "webpage";
-    case "legislation":
-      return ref.publisher ? "legislation" : "bill";
-    case "book":
-    case "chapter":
-    case "post":
-    case "thesis":
-    case "report":
-      return ref.type;
-    default:
-      throw new Error(`o tipo de referência ${String(ref.type)} não tem tipo no CSL`);
-  }
+const comSubtitulo = (titulo: string, subtitulo?: string) => (subtitulo ? `${titulo}: ${subtitulo}` : titulo);
+
+function sem(o: ItemCsl): ItemCsl {
+  for (const k of Object.keys(o)) if (o[k] === undefined || o[k] === "") delete o[k];
+  return o;
 }
 
-const tituloComoTexto = (t: unknown): string => (typeof t === "string" ? t : String((t as { value: string }).value));
-
-/** Uma referência preparada, no CSL-JSON. */
-export function paraCslJson(id: string, ref: ReferenciaPreparada): ItemCsl {
-  const pai = ref.parent as Objeto | undefined;
-  const obraMaior = pai && (OBRAS_MAIORES[String(ref.type)] ?? []).includes(String(pai.type)) ? pai : undefined;
-  const item: ItemCsl = { id, type: tipoNoCsl(ref, pai) };
-  const pos = (campo: string, valor: unknown) => {
-    if (valor !== undefined) item[campo] = valor;
-  };
-
-  if (ref.title !== undefined) {
-    item.title = tituloComoTexto(ref.title);
-    pos("title-short", typeof ref.title === "string" ? undefined : (ref.title as { short?: string }).short);
-  }
-  if (ref.author !== undefined) item.author = nomes(ref.author);
-  const editor = ref.editor ?? obraMaior?.editor;
-  if (editor !== undefined) item.editor = nomes(editor);
-  if (obraMaior?.title !== undefined) item["container-title"] = tituloComoTexto(obraMaior.title);
-  const quando = ref.date ?? pai?.date;
-  if (quando !== undefined) item.issued = data(quando);
-  const url = ref.url as { value: string; date?: unknown } | undefined;
-  if (url) {
-    item.URL = url.value;
-    if (url.date !== undefined) item.accessed = data(url.date);
-  }
-  const serie = ref["serial-number"];
-  if (serie !== undefined) {
-    if (typeof serie === "object" && serie !== null) {
-      pos("DOI", (serie as { doi?: string }).doi);
-      pos("number", (serie as { serial?: unknown }).serial);
-    } else item.number = serie;
-  }
-  // As notas (elementos complementares) iam no campo runtime do hayagriva, que o Typst passava ao CSL como "dimensions".
-  pos("dimensions", ref.runtime);
-  pos("call-number", ref["call-number"]);
-  pos("archive", ref.archive);
-  pos("archive_location", ref["archive-location"]);
-  pos("abstract", ref.abstract);
-  pos("genre", ref.genre ?? pai?.genre);
-  const editora = (ref.publisher ?? pai?.publisher) as { name?: string; location?: string } | undefined;
-  pos("publisher", editora?.name);
-  pos("publisher-place", editora?.location);
-  pos("page", ref["page-range"]);
-  pos("number-of-pages", ref["page-total"]);
-  pos("edition", ref.edition ?? pai?.edition);
-  pos("volume", obraMaior?.volume ?? ref.volume);
-  pos("issue", ref.issue ?? pai?.issue);
-
-  // O CSL-JSON guarda os números como texto ("2", "e2024017"); o citeproc-js não ordena número puro.
-  for (const campo of ["edition", "volume", "issue", "number", "number-of-pages", "dimensions", "call-number", "archive", "archive_location", "genre", "page"]) {
-    if (item[campo] !== undefined) item[campo] = String(item[campo]);
-  }
-  return item;
-}
-
-/** As referências citadas, na ordem em que chegaram, no CSL-JSON. */
-export function itensDaLista(referencias: Record<string, ReferenciaPreparada>): ItemCsl[] {
-  return Object.entries(referencias).map(([id, ref]) => paraCslJson(id, ref));
+/** Uma referência do Apud no CSL-JSON, sem regra de norma nenhuma (como o Zotero exportaria). */
+export function paraCslJson(ref: Referencia): ItemCsl {
+  const p = ref.publicacao;
+  const nomes = ref.autores.map(nomeNoCsl);
+  const organizados = ref.tipo === "livro" && ref.autoresOrganizadores;
+  return sem({
+    id: ref.id,
+    type: TIPO_NO_CSL[ref.tipo],
+    title: comSubtitulo(ref.titulo, ref.subtitulo),
+    author: nomes.length && !organizados ? nomes : undefined,
+    editor: organizados && nomes.length ? nomes : p?.organizadores?.length ? p.organizadores.map(nomeNoCsl) : undefined,
+    "container-title": p ? comSubtitulo(p.titulo, p.subtitulo) : undefined,
+    issued: ref.data ? dataNoCsl(ref.data) : ref.dataIncerta ? { literal: ref.dataIncerta } : undefined,
+    URL: ref.url,
+    accessed: ref.url && ref.acesso ? dataNoCsl(ref.acesso) : undefined,
+    DOI: ref.doi,
+    edition: ref.edicao,
+    publisher: ref.editora,
+    "publisher-place": ref.cidade ?? p?.cidade,
+    page: ref.paginas,
+    number: ref.numeroEletronico ?? ref.numeroNaSerie,
+    volume: p?.volume,
+    issue: p?.numero,
+    genre: ref.tipo === "tese" && ref.tipoDoTrabalho ? [ref.tipoDoTrabalho, ref.grau && `(${ref.grau})`].filter(Boolean).join(" ") : ref.tipo === "rede-social" ? ref.tipoDaPostagem : undefined,
+    "collection-title": ref.serie,
+    "number-of-pages": ref.folhas,
+    abstract: ref.ementa,
+    event: ref.evento?.nome,
+    "event-place": ref.evento?.cidade,
+    note: ref.notas?.trim(),
+  });
 }

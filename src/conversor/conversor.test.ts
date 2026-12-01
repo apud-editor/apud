@@ -866,14 +866,14 @@ describe("pontuação dobrada na lista de referências", () => {
     expect(typst).not.toContain("bibliography(");
     expect(typst).not.toContain("apud-tira-ponto");
     expect(typst).not.toContain("form: none");
-    expect(typst.match(/^ {2}block\[/gm)).toHaveLength(2);
+    expect(typst.match(/^ {2}block\(par\[/gm)).toHaveLength(2);
   });
 
   it("nos endereços da lista, o hífen da quebra de linha não se repete na linha de baixo", () => {
     const typst = documentoParaTypst(doc(refs), norma.modelo, { csl: norma.csl });
     const i = typst.indexOf(`show link: set text(lang: "en")`);
     expect(i).toBeGreaterThan(typst.indexOf("set block(spacing:"));
-    expect(i).toBeLessThan(typst.indexOf("  block["));
+    expect(i).toBeLessThan(typst.indexOf("  block(par["));
   });
 
   it("nas duas normas, o PDF compila com título terminado em ? e subtítulo terminado em !", () => {

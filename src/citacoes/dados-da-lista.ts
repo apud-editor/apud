@@ -8,7 +8,7 @@
 import type { Documento } from "../documento/modelo";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { itensDaLista, type ItemCsl } from "./csl-json";
+import type { ItemCsl } from "./csl-json";
 import { criarMotor } from "./motor";
 
 /**
@@ -19,5 +19,5 @@ import { criarMotor } from "./motor";
 export function itensDoTrabalho(doc: Documento, modelo: ModeloResolvido): ItemCsl[] {
   const temLista = doc.blocos.some((b) => b.tipo === "referencias");
   if (!temLista) return [];
-  return itensDaLista(criarMotor(doc, perfilDeCitacoes(modelo)).referenciasDoTypst);
+  return criarMotor(doc, perfilDeCitacoes(modelo)).itens;
 }

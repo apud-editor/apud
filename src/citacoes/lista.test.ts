@@ -3,13 +3,20 @@
 import { describe, expect, it } from "vitest";
 import { moduloDosTermos } from "../../scripts/termos-do-csl";
 import { carregarNorma, documentoDoTexto, referenciaComoTexto } from "../../scripts/prova-lib";
-import { listaDoTrabalho } from "../conversor/com-lista";
+import { documentoParaTypstComLista, listaDoTrabalho } from "../conversor/com-lista";
 import { referenciaParaTypst } from "../conversor/typst";
 import type { Referencia } from "../documento/modelo";
-import { paraCslJson } from "./csl-json";
+import type { ItemCsl } from "./csl-json";
 import { acabamento, montarLista, pedacosDoHtml, textoDaReferencia, type PedacoDaLista } from "./lista";
 import { TERMOS_DO_CSL } from "./termos-do-csl";
 import { readFileSync } from "node:fs";
+import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+
+const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
+import { join } from "node:path";
+import { documentoDeProva } from "../../scripts/prova-lib";
+import { itensDoTrabalho } from "./dados-da-lista";
+import type { Documento } from "../documento/modelo";
 
 const pessoa = (sobrenome: string, prenomes: string) => ({ sobrenome, prenomes });
 
@@ -149,18 +156,18 @@ describe("a lista montada pelo citeproc-js", () => {
 
   it("uma obra que mudou sai mudada (o citeproc-js não relê sozinho uma obra que já tem)", () => {
     const { csl } = carregarNorma("abnt.txt");
-    const item = (titulo: string) => paraCslJson("s", { type: "book", title: titulo, author: ["SILVA, João"], date: 2019 });
+    const item = (titulo: string): ItemCsl => ({ id: "s", type: "book", title: titulo, author: [{ family: "SILVA", given: "João" }], issued: { "date-parts": [[2019]] } });
     expect(textoDaReferencia(montarLista(csl, [item("Primeiro")]).referencias[0])).toContain("Primeiro");
     expect(textoDaReferencia(montarLista(csl, [item("Segundo")]).referencias[0])).toContain("Segundo");
     // Uma obra que sai da lista não fica nela.
-    const outra = paraCslJson("t", { type: "book", title: "Outra", author: ["TAVARES, Ana"], date: 2020 });
+    const outra: ItemCsl = { id: "t", type: "book", title: "Outra", author: [{ family: "TAVARES", given: "Ana" }], issued: { "date-parts": [[2020]] } };
     expect(montarLista(csl, [item("Segundo"), outra]).referencias).toHaveLength(2);
     expect(montarLista(csl, [outra]).referencias.map((r) => r.id)).toEqual(["t"]);
   });
 
   it("a mesma lista pedida de novo vem pronta, sem montar outra vez", () => {
     const { csl } = carregarNorma("apa.txt");
-    const itens = [paraCslJson("s", { type: "book", title: "Livro", author: ["Silva, João"], date: 2019 })];
+    const itens: ItemCsl[] = [{ id: "s", type: "book", title: "Livro", author: [{ family: "Silva", given: "João" }], issued: { "date-parts": [[2019]] } }];
     expect(montarLista(csl, itens)).toBe(montarLista(csl, structuredClone(itens)));
   });
 
@@ -170,57 +177,68 @@ describe("a lista montada pelo citeproc-js", () => {
   });
 });
 
-describe("as obras de hoje no CSL-JSON (a ponte do primeiro passo)", () => {
-  it("cada campo vai para o lugar em que o hayagriva o punha", () => {
-    expect(
-      paraCslJson("c", {
-        type: "chapter",
-        title: "Capítulo",
-        author: [{ name: "OLIVEIRA", "given-name": "Lucas Freitas", prefix: "de" }],
-        "page-range": "9-30",
-        parent: { type: "anthology", title: "Livro", editor: ["MELO, Rita"], edition: 2, publisher: { name: "Artmed", location: "Porto Alegre" }, date: 2020 },
-      }),
-    ).toEqual({
-      id: "c",
-      type: "chapter",
-      title: "Capítulo",
-      author: [{ family: "OLIVEIRA", given: "Lucas Freitas", "dropping-particle": "de" }],
-      editor: [{ family: "MELO", given: "Rita" }],
-      "container-title": "Livro",
-      issued: { "date-parts": [[2020]] },
-      publisher: "Artmed",
-      "publisher-place": "Porto Alegre",
-      page: "9-30",
-      edition: "2",
+describe("as letras 2020a e 2020b do Apud batem com a ordem da lista do citeproc-js (5a-2)", () => {
+  // As letras são do Apud (o editor mostra as citações enquanto a pessoa digita,
+  // e o citeproc-js roda no worker); a ordem da lista é do citeproc-js. Aqui se
+  // confere que, nos trabalhos de teste, cada grupo do mesmo autor e ano sai na
+  // lista na ordem das letras: a, b, c.
+  const artigo = (pasta: string, norma: string, ajustes: Record<string, string>): [string, Documento, string, Record<string, string>] => {
+    const dir = join(import.meta.dirname, "..", "..", "testes", "artigos", pasta);
+    const refs = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
+    return [pasta, documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), refs, dir).documento, norma, ajustes];
+  };
+  const ajustesDo = (pasta: string) => JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "testes", "artigos", pasta, "trabalho.json"), "utf8")).ajustes ?? {};
+  const casos: Array<[string, Documento, string, Record<string, string>]> = [
+    ["prova", documentoDeProva().documento, "abnt.txt", {}],
+    ["prova", documentoDeProva().documento, "apa.txt", {}],
+    artigo("revista-apa", "apa.txt", ajustesDo("revista-apa")),
+    artigo("univali-abnt", "abnt.txt", ajustesDo("univali-abnt")),
+  ];
+  for (const [nome, doc, arquivo, ajustes] of casos) {
+    it(`${nome} em ${arquivo}`, () => {
+      const norma = carregarNorma(arquivo, ajustes);
+      const itens = new Map(itensDoTrabalho(doc, norma.modelo).map((i) => [i.id, i]));
+      const lista = listaDoTrabalho(doc, norma.modelo, norma.csl)!;
+      const visto = new Map<string, string>();
+      let comLetra = 0;
+      for (const { id } of lista.referencias) {
+        const ano = String(itens.get(id)!["call-number"] ?? "");
+        const m = /^(.*\d)([a-z])$/.exec(ano);
+        if (!m) continue;
+        comLetra++;
+        const grupo = `${JSON.stringify(itens.get(id)!.author ?? itens.get(id)!.editor)}|${m[1]}`;
+        const anterior = visto.get(grupo);
+        expect(m[2], `${id} (${ano}) na lista`).toBe(anterior ? String.fromCharCode(anterior.charCodeAt(0) + 1) : "a");
+        visto.set(grupo, m[2]);
+      }
+      if (nome !== "univali-abnt") expect(comLetra).toBeGreaterThan(0);
     });
-  });
-
-  it("a lei sem editora é um projeto de lei (bill) no CSL; com editora, legislation", () => {
-    expect(paraCslJson("l", { type: "legislation", title: "Lei" }).type).toBe("bill");
-    expect(paraCslJson("l", { type: "legislation", title: "Lei", publisher: { name: "Presidência" } }).type).toBe("legislation");
-  });
-
-  it("o artigo pela revista, a notícia pelo jornal, o trabalho em evento pelos anais", () => {
-    expect(paraCslJson("a", { type: "article", title: "A", parent: { type: "periodical", title: "Revista", volume: 10, issue: 2 } })).toMatchObject({ type: "article-journal", "container-title": "Revista", volume: "10", issue: "2" });
-    expect(paraCslJson("n", { type: "article", title: "N", parent: { type: "newspaper", title: "Jornal" } }).type).toBe("article-newspaper");
-    expect(paraCslJson("e", { type: "article", title: "E", parent: { type: "proceedings", title: "Anais" } }).type).toBe("paper-conference");
-  });
-
-  it("a data, o endereço e o acesso, o DOI e o número", () => {
-    expect(
-      paraCslJson("x", { type: "report", title: "R", date: "2024-05-02", url: { value: "https://x.org", date: "2025-03" }, "serial-number": { doi: "10.1/x", serial: "103" } }),
-    ).toMatchObject({ issued: { "date-parts": [[2024, 5, 2]] }, URL: "https://x.org", accessed: { "date-parts": [[2025, 3]] }, DOI: "10.1/x", number: "103" });
-  });
+  }
 });
 
 describe("a lista no Typst", () => {
-  it("cada referência é um bloco; o texto vai como texto do Typst, sem passar pela marcação", () => {
+  it("cada referência é um parágrafo num bloco; o texto vai como texto do Typst, sem passar pela marcação", () => {
     const ref = { id: "a", pedacos: [{ texto: 'SILVA, J. "A*b" #c. ' }, { texto: "Livro", negrito: true as const }, { texto: ". Em: " }, { texto: "https://x.org", endereco: "https://x.org" }] };
-    expect(referenciaParaTypst(ref, false)).toBe(String.raw`block[#"SILVA, J. \"A*b\" #c. "#strong[#"Livro"]#". Em: "#link("https://x.org")[#"https://x.org"]]`);
+    expect(referenciaParaTypst(ref)).toBe(String.raw`block(par[#"SILVA, J. \"A*b\" #c. "#strong[#"Livro"]#". Em: "#link("https://x.org")[#"https://x.org"]])`);
   });
 
-  it("com o recuo do estilo (APA), o bloco tem 1,5 em à esquerda e a primeira linha volta, como o Typst fazia", () => {
-    expect(referenciaParaTypst({ id: "a", pedacos: [{ texto: "Silva", italico: true }] }, true)).toBe(`block(inset: (left: 1.5em))[#h(-1.5em)#emph[#"Silva"]]`);
+  it("5a-2: cada referência é um parágrafo de verdade, e o recuo das linhas seguintes do modelo vale (APA: 1,27 cm; antes saía 0,63 cm)", () => {
+    // A sonda conta os parágrafos da lista e o recuo de cada um. Até a 5a-1, a
+    // referência era um bloco sem parágrafo: a sonda não achava nenhum, e o recuo do modelo não valia.
+    const refs: Referencia[] = [
+      { id: "a", tipo: "livro", autores: [pessoa("Silva", "João")], titulo: "Livro", data: { ano: 2019 } },
+      { id: "b", tipo: "livro", autores: [pessoa("Souza", "Ana")], titulo: "Outro", data: { ano: 2020 } },
+    ];
+    const { documento } = documentoDoTexto("[@a; @b]\n\n::: referências\n:::", refs);
+    for (const [arquivo, ajustes, recuo] of [["apa.txt", {}, 1.27], ["apa.txt", { "Lista de referências › recuo das linhas seguintes": "2 cm" }, 2], ["abnt.txt", {}, 0]] as const) {
+      const norma = carregarNorma(arquivo, ajustes);
+      const typst = documentoParaTypstComLista(documento, norma.modelo, { csl: norma.csl }).replace(
+        `  show link: set text(lang: "en")\n`,
+        `  show link: set text(lang: "en")\n  show par: it => { context [#metadata(par.hanging-indent.abs.cm())<sonda>]; it }\n`,
+      );
+      const valores = compilador.query({ mainFileContent: typst }, { selector: "<sonda>", field: "value" }) as number[];
+      expect(valores.map((v) => Math.round(v * 100) / 100), `${arquivo} ${JSON.stringify(ajustes)}`).toEqual([recuo, recuo]);
+    }
   });
 });
 

@@ -4,7 +4,8 @@
 // Quem monta o quê (decisão da fase 2):
 //   - as chamadas no texto, nas duas normas, são montadas aqui, pelo Apud;
 //   - a lista de referências é montada pelo estilo CSL (padrão aberto do
-//     Zotero e do Mendeley), dentro do Typst.
+//     Zotero e do Mendeley): até a 3m, dentro do Typst; desde a 5a, pelo
+//     citeproc-js (citacoes/lista.ts), com as obras que este motor prepara.
 // Por que não deixar o CSL montar as chamadas também: o Typst erra alguns
 // casos ao usar o CSL nelas (testado em 20/11/2026):
 //   1. citação narrativa: sai "Lima; Costa; Reis (2018)", e não "Lima, Costa e Reis (2018)";
@@ -38,8 +39,8 @@ import {
   type ObraCitada,
   type Referencia,
 } from "../documento/modelo";
-import { paraHayagriva } from "./hayagriva";
-import { anoDaReferencia, PARTICULAS, prepararReferencias, type Referencia as ReferenciaDoTypst } from "./preparar";
+import type { ItemCsl } from "./csl-json";
+import { anoDoItem, PARTICULAS, prepararReferencias } from "./preparar";
 
 /** Um pedaço do texto de uma citação. */
 export interface Pedaco {
@@ -78,8 +79,12 @@ export interface Motor {
    * na primeira citação).
    */
   montar(c: Citacao): CitacaoMontada;
-  /** As referências citadas no trabalho, preparadas para o Typst (pelo código). */
-  referenciasDoTypst: Record<string, ReferenciaDoTypst>;
+  /**
+   * As referências citadas no trabalho, na ordem da primeira citação, já no
+   * CSL-JSON e preparadas para o estilo do modelo: o que vai para o citeproc-js
+   * montar a lista (citacoes/lista.ts).
+   */
+  itens: ItemCsl[];
   /** As referências citadas, na ordem da primeira citação. */
   citadas: string[];
 }
@@ -121,7 +126,8 @@ class Regras {
 
 interface Obra {
   modelo: Referencia;
-  typst: ReferenciaDoTypst;
+  /** A obra como vai para o estilo (com o ano já escrito: 2020a, [201-?]). */
+  item: ItemCsl;
 }
 
 /** Prepara o motor de citações de um trabalho. */
@@ -136,8 +142,8 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
       if (porId.has(o.referencia) && !citadas.includes(o.referencia)) citadas.push(o.referencia);
     }
   }
-  const referenciasDoTypst = prepararReferencias(
-    Object.fromEntries(citadas.map((id) => [id, paraHayagriva(porId.get(id)!)])),
+  const preparadas = prepararReferencias(
+    citadas.map((id) => porId.get(id)!),
     perfil,
   );
   // ABNT: a instituição com subordinação entra na chamada só pela entidade principal (Brasil, 2014).
@@ -146,13 +152,13 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     principal && r.autores.some(ehInstituicao)
       ? { ...r, autores: r.autores.map((a) => (ehInstituicao(a) ? { instituicao: niveisDaInstituicao(a.instituicao)[0] } : a)) }
       : r;
-  const obras = new Map<string, Obra>(citadas.map((id) => [id, { modelo: naChamada(porId.get(id)!), typst: referenciasDoTypst[id] }]));
+  const obras = new Map<string, Obra>(citadas.map((id) => [id, { modelo: naChamada(porId.get(id)!), item: preparadas[id] }]));
   const jaCitadas = new Set<string>();
 
   const ctx: Contexto = { regras, obras, jaCitadas };
   return {
     perfil,
-    referenciasDoTypst,
+    itens: citadas.map((id) => preparadas[id]),
     citadas,
     montar(c) {
       const montada = montarCitacao(c, ctx);
@@ -217,7 +223,7 @@ function nomesDe(ref: Referencia): NomeNaChamada[] {
   );
 }
 
-const anoSemLetra = (o: Obra) => anoDaReferencia(o.typst).replace(/[a-z]$/, "");
+const anoSemLetra = (o: Obra) => anoDoItem(o.item).replace(/[a-z]$/, "");
 
 /** Identifica as pessoas autoras, para saber se duas obras são do mesmo autor. */
 function chaveDosAutores(ref: Referencia): string {
@@ -301,8 +307,8 @@ function tituloNaChamada(obra: Obra, ctx: Contexto): Pedaco[] {
   const { modelo } = obra;
   const tipo = normalizar(NOME_DO_TIPO[modelo.tipo]);
   // ABNT: primeira palavra do título e [...], já preparado em preparar.ts.
-  const doTypst = obra.typst.title as string | { value: string; short?: string };
-  if (typeof doTypst !== "string" && doTypst.short) return [t(doTypst.short)];
+  const curto = obra.item["title-short"];
+  if (typeof curto === "string") return [t(curto)];
   const titulo = modelo.titulo.trim();
   if (modelo.tipo === "lei" && regras.tem("citação, lei")) return [t(semDataNoNome(titulo))];
   if (regras.itens("citação, obra sem autor, título em itálico").includes(tipo)) return [it(titulo)];
@@ -361,7 +367,7 @@ function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa
 
 /** "2019", "2020a", "[201-?]", ou o marcador de obra sem data do perfil. */
 function anoDaChamada(obra: Obra, regras: Regras): string {
-  return anoDaReferencia(obra.typst) || regras.valor("citação, sem data, marcador") || "";
+  return anoDoItem(obra.item) || regras.valor("citação, sem data, marcador") || "";
 }
 
 /** "p. 15", "pp. 4–5" (APA), "local. 7". */
@@ -414,7 +420,7 @@ function avisosDaObra(o: ObraCitada, direta: boolean | undefined, ctx: Contexto)
       mensagem: `a citação direta de ${nome} está sem página. A norma pede a página (ou outro localizador, como local. 7).`,
     });
   }
-  if (!anoDaReferencia(obra.typst) && ctx.regras.tem("referências, data provável")) {
+  if (!anoDoItem(obra.item) && ctx.regras.tem("referências, data provável")) {
     avisos.push({
       tipo: "sem-data",
       referencia: o.referencia,
