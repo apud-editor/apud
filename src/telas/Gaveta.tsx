@@ -5,7 +5,8 @@ import type { EscolhaDoAutor } from "../referencias/escolhas";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
 import { buscarPorDoi, type Consultador } from "../referencias/buscaDoi";
 import FormularioDeReferencia from "./FormularioDeReferencia";
-import { FavoApagado } from "../marca/Marca";
+import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
+import { useEspera } from "../marca/espera";
 
 interface Props {
   referencias: Referencia[];
@@ -95,6 +96,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   };
 
   const buscando = estadoDoi.tipo === "buscando";
+  const esperaDoCrossref = useEspera(buscando);
 
   const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(referencias, busca)), [referencias, busca]);
 
@@ -161,9 +163,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             {estadoDoi.tipo === "parado" && (
               <p className="dica-form">Cole o DOI, ou o endereço https://doi.org/…. O Apud busca os dados no Crossref e abre a fonte para você conferir antes de salvar.</p>
             )}
-            {buscando && (
+            {(buscando || esperaDoCrossref.visivel) && (
               <p className="dica-form" role="status">
-                Buscando no Crossref…
+                {esperaDoCrossref.visivel && <AbelhaDaEspera pronto={esperaDoCrossref.pronto} aoTerminar={esperaDoCrossref.terminou} />}
+                Buscando no Crossref{esperaDoCrossref.visivel ? "" : "…"}
               </p>
             )}
             {estadoDoi.tipo === "erro" && (

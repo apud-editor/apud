@@ -1,7 +1,8 @@
 import { useMemo, useState, type DragEvent } from "react";
 import { enderecoDaImagem } from "../editor/imagens";
 import { Icone } from "../editor/icones";
-import { FavoApagado } from "../marca/Marca";
+import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
+import { useEspera } from "../marca/espera";
 import { comEstiloImportado, modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
 import { descricaoDoModeloDoApud, linhasDoCartao, nomeComVersao, nomeDaCopia, problemaDoModelo, problemaDoNome } from "../modelos/galeria";
@@ -41,6 +42,7 @@ type Pedido =
  */
 export default function Galeria({ aoUsar }: Props) {
   const modelos = useModelos();
+  const esperaDosModelos = useEspera(!modelos);
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   // Um problema ao mandar ou importar (a faixa vermelha), e o arquivo recebido que espera a pessoa decidir.
@@ -59,7 +61,13 @@ export default function Galeria({ aoUsar }: Props) {
     [recebido, modelos],
   );
 
-  if (!modelos) return <p className="vazio">Procurando os modelos…</p>;
+  if (!modelos || esperaDosModelos.visivel)
+    return (
+      <p className="vazio">
+        {esperaDosModelos.visivel && <AbelhaDaEspera pronto={esperaDosModelos.pronto} aoTerminar={esperaDosModelos.terminou} />}
+        Procurando os modelos{esperaDosModelos.visivel ? "" : "…"}
+      </p>
+    );
 
   const nomesDoApud = modelos.doApud.map((m) => m.identificacao.nome);
   const nomesDaPessoa = modelos.daPessoa.flatMap((m) => (m.modelo ? [m.modelo.identificacao.nome] : []));

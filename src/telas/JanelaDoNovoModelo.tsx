@@ -5,6 +5,8 @@
 // vem de um arquivo .csl que a revista mandou.
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { AbelhaDaEspera } from "../marca/Marca";
+import { useEspera } from "../marca/espera";
 import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
 import type { CatalogoDoZotero, EstiloAchado } from "../citacoes/catalogo";
 import { nomeComVersao } from "../modelos/galeria";
@@ -98,6 +100,8 @@ export function EscolhaDoEstilo({
   const [trabalhando, setTrabalhando] = useState(false);
   const arquivo = useRef<HTMLInputElement>(null);
   const aguardando = useRef(0);
+  // Espera pequena (0d-6): a abelha das palavrinhas, só se passar de 0,3 s.
+  const esperaDoCatalogo = useEspera(catalogo.estado === "abrindo");
 
   useEffect(() => {
     let vivo = true;
@@ -176,7 +180,12 @@ export function EscolhaDoEstilo({
         <input type="checkbox" checked={soPortugues} onChange={(e) => setSoPortugues(e.target.checked)} />
         <span>Só estilos em português</span>
       </label>
-      {catalogo.estado === "abrindo" && <p className="dica-form">Abrindo o catálogo de estilos…</p>}
+      {(catalogo.estado === "abrindo" || esperaDoCatalogo.visivel) && (
+        <p className="dica-form">
+          {esperaDoCatalogo.visivel && <AbelhaDaEspera pronto={esperaDoCatalogo.pronto} aoTerminar={esperaDoCatalogo.terminou} />}
+          Abrindo o catálogo de estilos{esperaDoCatalogo.visivel ? "" : "…"}
+        </p>
+      )}
       {catalogo.estado === "erro" && (
         <p className="erro-form" role="alert">
           {catalogo.erro}. Você ainda pode importar o arquivo .csl da revista.

@@ -9,7 +9,9 @@
    tela, no máximo uma abelha em movimento por vez.
 
    Peças (Marca.tsx e Situacao em TelaDoTrabalho.tsx):
-   - mk-escrevendo  a abelha monta a página e ela vira colmeia, nas esperas de verdade (Prévia, PDF);
+   - mk-escrevendo  a abelha monta a página e ela vira colmeia, nas esperas grandes (a primeira
+                    montagem da Prévia e o "Montando o PDF…");
+   - mk-palavras    a abelha escreve três palavrinhas e volta voando, nas esperas pequenas (0d-6);
    - mk-ponto       o ponto ao lado de "Salvando… / Salvo";
    - mk-apagado     o favo apagado com a abelha esperando, nas telas vazias. */
 
@@ -42,24 +44,24 @@
   /* "A abelha monta a página e ela vira colmeia" (ideia do Francisco, 01/12/2026,
      0d-4). Enquanto a espera dura, as cinco linhas se escrevem na forma de página
      (a mesma do "favo vira página" da marca.css: recuo na primeira, pontas
-     alinhadas, a última curta): cada uma em 0,425 s, a seguinte 0,525 s depois da
-     anterior, 2,525 s ao todo. A página só vira colmeia quando a espera acaba, e
+     alinhadas, a última curta): cada uma em 0,34 s, a seguinte 0,42 s depois da
+     anterior, 2,02 s ao todo (0d-5: um pouco mais rápida que antes, 2,525 s). A página só vira colmeia quando a espera acaba, e
      isso é feito por código (`terminarAEscrita`, Marca.tsx): a abelha acaba a
      página depressa e as linhas voltam à forma do favo. Só a largura muda, nunca
      a altura. Cada linha traz a forma de página em --mk-pagina (Marca.tsx). */
   .mk-e-linha {
     d: var(--mk-pagina);
-    animation: mk-escreve-linha 0.425s linear both;
-    animation-delay: calc(var(--i) * 525ms);
+    animation: mk-escreve-linha 0.34s linear both;
+    animation-delay: calc(var(--i) * 420ms);
   }
   /* A abelha anda junto com a escrita, sempre um ponto à frente dela (os tempos
-     dos quadros-chave seguem os das linhas: começo da linha i em i × 0,525 s, fim
-     0,425 s depois) e termina logo depois da última linha da página, como ponto
+     dos quadros-chave seguem os das linhas: começo da linha i em i × 0,42 s, fim
+     0,34 s depois) e termina logo depois da última linha da página, como ponto
      final. Ali respira devagar (1,9 s por respiração) até a espera acabar. */
   .mk-e-abelha {
     animation:
-      mk-escreve-abelha 2.525s linear both,
-      mk-respira 1.9s ease-in-out 2.6s infinite;
+      mk-escreve-abelha 2.02s linear both,
+      mk-respira 1.9s ease-in-out 2.1s infinite;
   }
 
   @keyframes mk-escreve-linha {
@@ -115,6 +117,291 @@
     50% {
       scale: 1.16;
     }
+  }
+}
+
+/* ---------- A abelha das esperas pequenas (0d-6) ----------
+   Escolha do Francisco ("o carregando completo é pesado demais para toda espera";
+   viu quatro rodadas de GIFs: só a abelha → "a abelha escreve" → "volta voando"
+   → "palavras", com as palavrinhas iguais e mais espaço): antes do texto da
+   espera, a abelha escreve três palavrinhas (4 px cada, 3 px entre elas), com um
+   saltinho de uma para a outra, e volta voando, num arco, para o começo, enquanto
+   as palavrinhas se apagam. Repete a cada 1,35 s. O voo é o primeiro da abelha
+   (prepara o "voo da citação à lista", em aberto). Quando a espera acaba, tudo
+   para onde está e a abelha dá um pulso (Marca.tsx, `terminarAsPalavras`).
+   Parado (quem pediu menos movimento): as três palavrinhas e a abelha depois
+   delas, como reticências com ponto. Quadros-chave gerados por roteiro (a cada
+   ~36 ms), por isso tantos. */
+
+.mk-palavras {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 27px;
+  height: 8px;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.btn .mk-palavras,
+.dica-com-favo .mk-palavras {
+  margin-right: 0;
+}
+.mk-palavra {
+  position: absolute;
+  top: 2.5px;
+  width: 4px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: var(--destaque);
+}
+.mk-palavra-0 {
+  left: 0;
+}
+.mk-palavra-1 {
+  left: 7px;
+}
+.mk-palavra-2 {
+  left: 14px;
+}
+.mk-palavras-abelha {
+  position: absolute;
+  top: 0.5px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--destaque);
+  translate: 20px 0;
+}
+/* Dentro de um botão cheio, na cor do texto do botão. */
+.btn.primario .mk-palavra,
+.btn.primario .mk-palavras-abelha {
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-palavra-0 {
+    animation: mk-palavra-0 1.35s linear infinite;
+  }
+  .mk-palavra-1 {
+    animation: mk-palavra-1 1.35s linear infinite;
+  }
+  .mk-palavra-2 {
+    animation: mk-palavra-2 1.35s linear infinite;
+  }
+  .mk-palavras-abelha {
+    animation: mk-palavras-abelha 1.35s linear infinite;
+  }
+  @keyframes mk-palavra-0 {
+    0% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    2% { clip-path: inset(0 97.5% 0 0); opacity: 1.00; }
+    4% { clip-path: inset(0 89.9% 0 0); opacity: 1.00; }
+    6% { clip-path: inset(0 77.2% 0 0); opacity: 1.00; }
+    8% { clip-path: inset(0 59.5% 0 0); opacity: 1.00; }
+    10% { clip-path: inset(0 38.3% 0 0); opacity: 1.00; }
+    12% { clip-path: inset(0 21.1% 0 0); opacity: 1.00; }
+    14% { clip-path: inset(0 9.0% 0 0); opacity: 1.00; }
+    16% { clip-path: inset(0 2.0% 0 0); opacity: 1.00; }
+    18% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    20% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    22% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    24% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    26% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    28% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    30% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    32% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    34% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    36% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    38% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    40% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    42% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    44% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    46% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    48% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    50% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    52% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    54% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    56% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    58% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    60% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    62% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    64% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    66% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    68% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    70% { clip-path: inset(0 0.0% 0 0); opacity: 0.98; }
+    72% { clip-path: inset(0 0.0% 0 0); opacity: 0.95; }
+    74% { clip-path: inset(0 0.0% 0 0); opacity: 0.90; }
+    76% { clip-path: inset(0 0.0% 0 0); opacity: 0.84; }
+    78% { clip-path: inset(0 0.0% 0 0); opacity: 0.77; }
+    80% { clip-path: inset(0 0.0% 0 0); opacity: 0.68; }
+    82% { clip-path: inset(0 0.0% 0 0); opacity: 0.58; }
+    84% { clip-path: inset(0 0.0% 0 0); opacity: 0.46; }
+    86% { clip-path: inset(0 0.0% 0 0); opacity: 0.35; }
+    88% { clip-path: inset(0 0.0% 0 0); opacity: 0.26; }
+    90% { clip-path: inset(0 0.0% 0 0); opacity: 0.18; }
+    92% { clip-path: inset(0 0.0% 0 0); opacity: 0.12; }
+    94% { clip-path: inset(0 0.0% 0 0); opacity: 0.06; }
+    96% { clip-path: inset(0 0.0% 0 0); opacity: 0.03; }
+    98% { clip-path: inset(0 0.0% 0 0); opacity: 0.01; }
+    100% { clip-path: inset(0 100.0% 0 0); opacity: 0.00; }
+  }
+  @keyframes mk-palavra-1 {
+    0% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    2% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    4% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    6% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    8% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    10% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    12% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    14% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    16% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    18% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    20% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    22% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    24% { clip-path: inset(0 98.0% 0 0); opacity: 1.00; }
+    26% { clip-path: inset(0 91.0% 0 0); opacity: 1.00; }
+    28% { clip-path: inset(0 78.9% 0 0); opacity: 1.00; }
+    30% { clip-path: inset(0 61.7% 0 0); opacity: 1.00; }
+    32% { clip-path: inset(0 40.5% 0 0); opacity: 1.00; }
+    34% { clip-path: inset(0 22.8% 0 0); opacity: 1.00; }
+    36% { clip-path: inset(0 10.1% 0 0); opacity: 1.00; }
+    38% { clip-path: inset(0 2.5% 0 0); opacity: 1.00; }
+    40% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    42% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    44% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    46% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    48% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    50% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    52% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    54% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    56% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    58% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    60% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    62% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    64% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    66% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    68% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    70% { clip-path: inset(0 0.0% 0 0); opacity: 0.98; }
+    72% { clip-path: inset(0 0.0% 0 0); opacity: 0.95; }
+    74% { clip-path: inset(0 0.0% 0 0); opacity: 0.90; }
+    76% { clip-path: inset(0 0.0% 0 0); opacity: 0.84; }
+    78% { clip-path: inset(0 0.0% 0 0); opacity: 0.77; }
+    80% { clip-path: inset(0 0.0% 0 0); opacity: 0.68; }
+    82% { clip-path: inset(0 0.0% 0 0); opacity: 0.58; }
+    84% { clip-path: inset(0 0.0% 0 0); opacity: 0.46; }
+    86% { clip-path: inset(0 0.0% 0 0); opacity: 0.35; }
+    88% { clip-path: inset(0 0.0% 0 0); opacity: 0.26; }
+    90% { clip-path: inset(0 0.0% 0 0); opacity: 0.18; }
+    92% { clip-path: inset(0 0.0% 0 0); opacity: 0.12; }
+    94% { clip-path: inset(0 0.0% 0 0); opacity: 0.06; }
+    96% { clip-path: inset(0 0.0% 0 0); opacity: 0.03; }
+    98% { clip-path: inset(0 0.0% 0 0); opacity: 0.01; }
+    100% { clip-path: inset(0 100.0% 0 0); opacity: 0.00; }
+  }
+  @keyframes mk-palavra-2 {
+    0% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    2% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    4% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    6% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    8% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    10% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    12% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    14% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    16% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    18% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    20% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    22% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    24% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    26% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    28% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    30% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    32% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    34% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    36% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    38% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    40% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    42% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    44% { clip-path: inset(0 100.0% 0 0); opacity: 1.00; }
+    46% { clip-path: inset(0 98.5% 0 0); opacity: 1.00; }
+    48% { clip-path: inset(0 92.0% 0 0); opacity: 1.00; }
+    50% { clip-path: inset(0 80.5% 0 0); opacity: 1.00; }
+    52% { clip-path: inset(0 63.9% 0 0); opacity: 1.00; }
+    54% { clip-path: inset(0 42.8% 0 0); opacity: 1.00; }
+    56% { clip-path: inset(0 24.5% 0 0); opacity: 1.00; }
+    58% { clip-path: inset(0 11.3% 0 0); opacity: 1.00; }
+    60% { clip-path: inset(0 3.1% 0 0); opacity: 1.00; }
+    62% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    64% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    66% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    68% { clip-path: inset(0 0.0% 0 0); opacity: 1.00; }
+    70% { clip-path: inset(0 0.0% 0 0); opacity: 0.98; }
+    72% { clip-path: inset(0 0.0% 0 0); opacity: 0.95; }
+    74% { clip-path: inset(0 0.0% 0 0); opacity: 0.90; }
+    76% { clip-path: inset(0 0.0% 0 0); opacity: 0.84; }
+    78% { clip-path: inset(0 0.0% 0 0); opacity: 0.77; }
+    80% { clip-path: inset(0 0.0% 0 0); opacity: 0.68; }
+    82% { clip-path: inset(0 0.0% 0 0); opacity: 0.58; }
+    84% { clip-path: inset(0 0.0% 0 0); opacity: 0.46; }
+    86% { clip-path: inset(0 0.0% 0 0); opacity: 0.35; }
+    88% { clip-path: inset(0 0.0% 0 0); opacity: 0.26; }
+    90% { clip-path: inset(0 0.0% 0 0); opacity: 0.18; }
+    92% { clip-path: inset(0 0.0% 0 0); opacity: 0.12; }
+    94% { clip-path: inset(0 0.0% 0 0); opacity: 0.06; }
+    96% { clip-path: inset(0 0.0% 0 0); opacity: 0.03; }
+    98% { clip-path: inset(0 0.0% 0 0); opacity: 0.01; }
+    100% { clip-path: inset(0 100.0% 0 0); opacity: 0.00; }
+  }
+  @keyframes mk-palavras-abelha {
+    0% { translate: 2.00px 0.00px; }
+    2% { translate: 2.10px 0.00px; }
+    4% { translate: 2.41px 0.00px; }
+    6% { translate: 2.91px 0.00px; }
+    8% { translate: 3.62px 0.00px; }
+    10% { translate: 4.47px 0.00px; }
+    12% { translate: 5.16px 0.00px; }
+    14% { translate: 5.64px 0.00px; }
+    16% { translate: 5.92px 0.00px; }
+    18% { translate: 6.01px -0.02px; }
+    20% { translate: 7.50px -1.50px; }
+    22% { translate: 8.98px -0.02px; }
+    24% { translate: 9.08px 0.00px; }
+    26% { translate: 9.36px 0.00px; }
+    28% { translate: 9.85px 0.00px; }
+    30% { translate: 10.53px 0.00px; }
+    32% { translate: 11.38px 0.00px; }
+    34% { translate: 12.09px 0.00px; }
+    36% { translate: 12.60px 0.00px; }
+    38% { translate: 12.90px 0.00px; }
+    40% { translate: 13.00px -0.00px; }
+    42% { translate: 14.21px -1.43px; }
+    44% { translate: 15.94px -0.09px; }
+    46% { translate: 16.06px 0.00px; }
+    48% { translate: 16.32px 0.00px; }
+    50% { translate: 16.78px 0.00px; }
+    52% { translate: 17.45px 0.00px; }
+    54% { translate: 18.29px 0.00px; }
+    56% { translate: 19.02px 0.00px; }
+    58% { translate: 19.55px 0.00px; }
+    60% { translate: 19.88px 0.00px; }
+    62% { translate: 20.00px 0.00px; }
+    64% { translate: 20.00px 0.00px; }
+    66% { translate: 20.00px 0.00px; }
+    68% { translate: 19.94px -0.08px; }
+    70% { translate: 19.64px -0.50px; }
+    72% { translate: 19.08px -1.28px; }
+    74% { translate: 18.26px -2.40px; }
+    76% { translate: 17.18px -3.78px; }
+    78% { translate: 15.84px -5.31px; }
+    80% { translate: 14.24px -6.75px; }
+    82% { translate: 12.38px -7.77px; }
+    84% { translate: 10.29px -7.94px; }
+    86% { translate: 8.35px -7.16px; }
+    88% { translate: 6.67px -5.82px; }
+    90% { translate: 5.24px -4.29px; }
+    92% { translate: 4.07px -2.83px; }
+    94% { translate: 3.17px -1.62px; }
+    96% { translate: 2.52px -0.72px; }
+    98% { translate: 2.13px -0.18px; }
+    100% { translate: 2.00px 0.00px; }
   }
 }
 

@@ -3,7 +3,8 @@ import { armazenamento, partesDoArquivo, rodandoNoPrograma } from "../arquivos/a
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
 import SeletorDeTema from "../tema/SeletorDeTema";
-import { FavoApagado, Logo } from "../marca/Marca";
+import { FavoApagado, Logo, AbelhaDaEspera } from "../marca/Marca";
+import { useEspera } from "../marca/espera";
 import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -53,6 +54,7 @@ type JanelaDaPasta =
 
 export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props) {
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
+  const esperaDosTrabalhos = useEspera(linhas === null);
   const [pastas, setPastas] = useState<string[]>([]);
   // A pasta aberta (null: a lista geral). Lembrada ao abrir um trabalho e voltar.
   const [pastaAberta, setPastaAberta] = useState<string | null>(pastaLembrada());
@@ -335,8 +337,11 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
               <span>Modelo</span>
               <span>Última edição</span>
             </div>
-            {linhas === null ? (
-              <p className="vazio">Procurando os trabalhos…</p>
+            {linhas === null || esperaDosTrabalhos.visivel ? (
+              <p className="vazio">
+                {esperaDosTrabalhos.visivel && <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />}
+                Procurando os trabalhos{esperaDosTrabalhos.visivel ? "" : "…"}
+              </p>
             ) : daVista.length === 0 ? (
               pastaAberta !== null ? (
                 <div className="vazio vazio-com-favo">
