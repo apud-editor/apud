@@ -1,6 +1,6 @@
+import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Citacao, Referencia } from "../documento/modelo";
-import type { CitacaoMontada } from "../citacoes/motor";
 import { aplicarPaginas, acrescentarObra, descreverJanelinha, tirarObra, trocarObra } from "../citacoes/leve";
 import { obrasDaCitacao } from "../documento/modelo";
 import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
@@ -17,7 +17,7 @@ interface Props {
   estado: EstadoDaEdicao;
   referencias: Referencia[];
   /** Como a citação ficaria na norma (o motor de citações). Devolve null se não der para montar. */
-  previa: (c: Citacao) => CitacaoMontada | null;
+  previa: PreviaDaCitacao;
   /** Grava a citação no texto e fecha. */
   aoAplicar: (c: Citacao) => void;
   /** "Mais opções…": abre a janela completa, já com o que foi mudado aqui. */
@@ -58,13 +58,8 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
   // O que a citação ficaria com as páginas escritas (e o erro, se alguma não se entende).
   const rascunho = useMemo(() => aplicarPaginas(c, paginas), [c, paginas]);
   const citacaoAgora = rascunho.ok ? rascunho.citacao : c;
-  const montada = useMemo(() => {
-    try {
-      return previa(citacaoAgora);
-    } catch {
-      return null;
-    }
-  }, [citacaoAgora, previa]);
+  // Num estilo importado, a prévia chega do worker (4a-3b).
+  const montada = usePrevia(() => previa(citacaoAgora), JSON.stringify(citacaoAgora));
 
   const mudou = JSON.stringify(citacaoAgora) !== JSON.stringify(original);
 
@@ -333,7 +328,9 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
           <span className="jc-previa-rotulo">Na norma</span>
           {montada ? (
             <>
-              <span className="janela-texto">{montada.pedacos.map((p, i) => (p.italico ? <i key={i}>{p.texto}</i> : <span key={i}>{p.texto}</span>))}</span>
+              <span className="janela-texto">
+                <PedacosDaCitacao pedacos={montada.pedacos} />
+              </span>
               {montada.avisos.map((a, i) => (
                 <span key={i} className="aviso-form">
                   Atenção: {a.mensagem}

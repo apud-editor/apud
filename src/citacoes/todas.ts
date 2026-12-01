@@ -48,13 +48,13 @@ export function montarTodas(doc: Documento, perfil: PerfilResolvido): CitacaoMon
  * letras e os desempates podem mudar quando a citação entra no lugar dela.
  */
 export function previaDaCitacao(blocos: Bloco[], referencias: Referencia[], perfil: PerfilResolvido, c: Citacao): CitacaoMontada {
-  const doc: Documento = {
-    ...documentoVazio(),
-    referencias,
-    blocos: [...blocos, { tipo: "paragrafo", trechos: [{ citacao: c }] }],
-  };
-  const todas = montarTodas(doc, perfil);
+  const todas = montarTodas(documentoDaPrevia(blocos, referencias, c), perfil);
   return todas[todas.length - 1];
+}
+
+/** O texto com a citação nova (ou editada) no fim: a prévia da janela é a última citação dele. */
+export function documentoDaPrevia(blocos: Bloco[], referencias: Referencia[], c: Citacao): Documento {
+  return { ...documentoVazio(), referencias, blocos: [...blocos, { tipo: "paragrafo", trechos: [{ citacao: c }] }] };
 }
 
 /** O texto da citação sem itálico, para copiar e para os testes. */

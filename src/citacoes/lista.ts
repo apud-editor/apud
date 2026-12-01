@@ -262,6 +262,31 @@ export function prepararEstilo(csl: string): void {
   estiloPronto(csl);
 }
 
+/** Põe as obras no processador. O citeproc-js não relê uma obra que ele já tem: as que mudaram saem e voltam. */
+function porAsObras(estilo: EstiloPronto, itens: ItemCsl[]): string[] {
+  const ids = itens.map((i) => i.id);
+  const novas = new Map(itens.map((i) => [i.id, JSON.stringify(i)]));
+  const mudaram = ids.filter((id) => estilo.obras.has(id) && estilo.obras.get(id) !== novas.get(id));
+  estilo.itens.clear();
+  for (const i of itens) estilo.itens.set(i.id, i);
+  if (mudaram.length) estilo.motor.updateItems(ids.filter((id) => !mudaram.includes(id)));
+  estilo.motor.updateItems(ids);
+  estilo.obras = novas;
+  return ids;
+}
+
+/** A lista das obras que o processador tem agora. */
+function listaDoProcessador(estilo: EstiloPronto, temObras: boolean): ListaPronta {
+  const resultado = temObras ? estilo.motor.makeBibliography() : false;
+  const lista: ListaPronta = { referencias: [], recuoDoEstilo: false };
+  if (resultado) {
+    const [parametros, entradas] = resultado;
+    lista.recuoDoEstilo = Boolean(parametros.hangingindent);
+    lista.referencias = entradas.map((html, i) => ({ id: parametros.entry_ids[i][0], pedacos: acabamento(pedacosDoHtml(html)) }));
+  }
+  return lista;
+}
+
 /**
  * Monta a lista de referências das obras, com o estilo CSL já ajustado pelo
  * modelo (citacoes/estilos.ts). As obras vêm na ordem da primeira citação; a ordem
@@ -275,23 +300,71 @@ export function montarLista(csl: string, itens: ItemCsl[]): ListaPronta {
     return guardada;
   }
   const estilo = estiloPronto(csl);
-  const ids = itens.map((i) => i.id);
-  const novas = new Map(itens.map((i) => [i.id, JSON.stringify(i)]));
-  // O citeproc-js não relê uma obra que ele já tem: as que mudaram saem e voltam.
-  const mudaram = ids.filter((id) => estilo.obras.has(id) && estilo.obras.get(id) !== novas.get(id));
-  estilo.itens.clear();
-  for (const i of itens) estilo.itens.set(i.id, i);
-  if (mudaram.length) estilo.motor.updateItems(ids.filter((id) => !mudaram.includes(id)));
-  estilo.motor.updateItems(ids);
-  estilo.obras = novas;
-
-  const resultado = ids.length ? estilo.motor.makeBibliography() : false;
-  const lista: ListaPronta = { referencias: [], recuoDoEstilo: false };
-  if (resultado) {
-    const [parametros, entradas] = resultado;
-    lista.recuoDoEstilo = Boolean(parametros.hangingindent);
-    lista.referencias = entradas.map((html, i) => ({ id: parametros.entry_ids[i][0], pedacos: acabamento(pedacosDoHtml(html)) }));
-  }
+  const ids = porAsObras(estilo, itens);
+  const lista = listaDoProcessador(estilo, ids.length > 0);
   guardar(listas, chave, lista, MAXIMO_DE_LISTAS);
   return lista;
+}
+
+// ---------------------------------------------------------------------------
+// As citações no texto, num estilo importado (4a-3b, decisão 17)
+
+/**
+ * Uma obra numa chamada, como o processador a recebe (o "citation item" do
+ * CSL): o código, a página (o localizador com o rótulo do estilo) e o que o
+ * Apud acrescenta antes e depois (apud, grifo nosso, tradução nossa). Na
+ * citação com o autor no texto, a chamada vai em duas: só o autor
+ * ("author-only") e o resto, sem o autor ("suppress-author").
+ */
+export interface ObraNaChamada {
+  id: string;
+  locator?: string;
+  label?: string;
+  prefix?: string;
+  suffix?: string;
+  "suppress-author"?: true;
+  "author-only"?: true;
+}
+
+/** As citações montadas pelo processador e a lista, do mesmo processador. */
+export interface CitacoesDoEstilo {
+  /** Uma por chamada, na ordem: os pedaços com as marcas (vazia quando o estilo não tem essa forma). */
+  citacoes: PedacoDaLista[][];
+  lista: ListaPronta;
+}
+
+/** As últimas citações montadas: o editor pede de novo a cada pausa na digitação. */
+const citacoesGuardadas = new Map<string, CitacoesDoEstilo>();
+const MAXIMO_DE_CITACOES = 4;
+
+/**
+ * Monta as citações no texto de um estilo importado, na ordem do texto, e a
+ * lista de referências, no mesmo processador: as letras (2020a), a numeração e
+ * os desempates das citações e da lista batem. Num estilo importado, quem sabe
+ * a forma da citação é o estilo (decisão 17): numérica, autor e data, autor e
+ * página.
+ */
+export function montarCitacoes(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][]): CitacoesDoEstilo {
+  const chave = `${csl}\u0000${JSON.stringify(itens)}\u0000${JSON.stringify(chamadas)}`;
+  const guardadas = citacoesGuardadas.get(chave);
+  if (guardadas) {
+    guardar(citacoesGuardadas, chave, guardadas, MAXIMO_DE_CITACOES);
+    return guardadas;
+  }
+  const estilo = estiloPronto(csl);
+  const ids = porAsObras(estilo, itens);
+  const conhecidas = new Set(ids);
+  // Cada chamada leva só as obras que existem (uma referência apagada fica de fora).
+  const validas = chamadas.map((c) => c.filter((o) => conhecidas.has(o.id)));
+  const pedidas = validas.flatMap((c, i) => (c.length ? [{ citationID: `apud-${i}`, citationItems: c, properties: { noteIndex: 0 } }] : []));
+  const feitas = pedidas.length ? estilo.motor.rebuildProcessorState(pedidas, "apud", []) : [];
+  const porChamada = new Map(feitas.map(([id, , html]) => [id, html]));
+  const citacoes = validas.map((_, i) => {
+    const html = porChamada.get(`apud-${i}`) ?? "";
+    // "[NO_PRINTED_FORM]": o estilo não tem essa forma (só o autor, num estilo numérico).
+    return !html || html.includes("NO_PRINTED_FORM") ? [] : juntarPedacos(pedacosDoHtml(html));
+  });
+  const resultado: CitacoesDoEstilo = { citacoes, lista: listaDoProcessador(estilo, ids.length > 0) };
+  guardar(citacoesGuardadas, chave, resultado, MAXIMO_DE_CITACOES);
+  return resultado;
 }

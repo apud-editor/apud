@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Documento } from "../documento/modelo";
 import { documentoParaTypst } from "../conversor/typst";
-import { listaDoTrabalhoNoWorker } from "../citacoes/lista-no-worker";
+import { doProcessadorNoWorker } from "../citacoes/lista-no-worker";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { motor } from "../conversor/motor";
 import type { NormaDoTrabalho } from "../modelos/norma";
@@ -137,9 +137,10 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         setSelo(modelo.identificacao.nome);
         const doc = ler();
         // A lista de referências vem pronta do worker dela (parte 5a); sem mudança nas obras, ela nem é montada de novo.
-        const lista = await listaDoTrabalhoNoWorker(doc, modelo, csl);
+        // Num estilo importado, as citações do texto também (4a-3b).
+        const { lista, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
         if (!ativo) return;
-        const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, lista, marcarBlocos: true }), arquivosDasImagens(doc));
+        const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, lista, citacoes, marcarBlocos: true }), arquivosDasImagens(doc));
         if (!ativo) return;
         posicoes.current = pronto.posicoes;
         setSvg(pronto.svg);

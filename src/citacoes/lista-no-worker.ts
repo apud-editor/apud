@@ -1,5 +1,6 @@
 // Conversa com o worker da lista de referências (lista.worker.ts): manda as
-// obras e o estilo, recebe a lista pronta para o conversor.
+// obras e o estilo, recebe a lista pronta para o conversor. Num estilo
+// importado (4a-3b), também as citações do texto, do mesmo processador.
 //
 // A Prévia pede a lista a cada mudança no texto. Quando as obras citadas e o
 // estilo são os mesmos da última vez, a resposta vem daqui mesmo, sem ir ao
@@ -8,17 +9,21 @@
 
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { perfilDeCitacoes } from "../modelos/ponte";
 import { itensDoTrabalho } from "./dados-da-lista";
-import type { ItemCsl, ListaPronta } from "./lista";
+import { citacoesDoEstilo, pedidoAoEstilo } from "./do-estilo";
+import type { CitacoesDoEstilo, ItemCsl, ListaPronta, ObraNaChamada } from "./lista";
 import type { PedidoDaLista, RespostaDaLista } from "./lista.worker";
+import { origemDasCitacoes, type CitacaoMontada } from "./motor";
 
-type Espera = { resolver: (l: ListaPronta) => void; rejeitar: (e: Error) => void };
+type Espera = { resolver: (r: ListaPronta | CitacoesDoEstilo) => void; rejeitar: (e: Error) => void };
 
 class MotorDaLista {
   private worker: Worker | null = null;
   private proximoId = 1;
   private esperando = new Map<number, Espera>();
   private ultima: { chave: string; lista: Promise<ListaPronta> } | null = null;
+  private ultimasCitacoes: { chave: string; pronto: Promise<CitacoesDoEstilo> } | null = null;
   private preparados = new Set<string>();
 
   private abrir(): Worker {
@@ -30,6 +35,7 @@ class MotorDaLista {
       const espera = this.esperando.get(r.id);
       this.esperando.delete(r.id);
       if (r.tipo === "lista") espera?.resolver(r.lista);
+      else if (r.tipo === "citacoes") espera?.resolver(r.pronto);
       else espera?.rejeitar(new Error(r.mensagem));
     };
     w.onerror = (e) => {
@@ -38,6 +44,7 @@ class MotorDaLista {
       this.esperando.clear();
       this.worker = null;
       this.ultima = null;
+      this.ultimasCitacoes = null;
       this.preparados.clear();
     };
     this.worker = w;
@@ -59,7 +66,7 @@ class MotorDaLista {
     this.preparados.add(csl);
     const id = this.proximoId++;
     const lista = new Promise<ListaPronta>((resolver, rejeitar) => {
-      this.esperando.set(id, { resolver, rejeitar });
+      this.esperando.set(id, { resolver: resolver as Espera["resolver"], rejeitar });
       const pedido: PedidoDaLista = { tipo: "montar", id, csl, itens };
       this.abrir().postMessage(pedido);
     });
@@ -70,9 +77,58 @@ class MotorDaLista {
     });
     return lista;
   }
+
+  /**
+   * Num estilo importado (4a-3b): as citações do texto e a lista, montadas no
+   * worker pelo mesmo processador. Pedidos iguais seguidos (o editor e a
+   * Prévia) recebem a mesma resposta.
+   */
+  citar(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][]): Promise<CitacoesDoEstilo> {
+    const chave = `${csl}\u0000${JSON.stringify(itens)}\u0000${JSON.stringify(chamadas)}`;
+    if (this.ultimasCitacoes?.chave === chave) return this.ultimasCitacoes.pronto;
+    this.preparados.add(csl);
+    const id = this.proximoId++;
+    const pronto = new Promise<CitacoesDoEstilo>((resolver, rejeitar) => {
+      this.esperando.set(id, { resolver: resolver as Espera["resolver"], rejeitar });
+      const pedido: PedidoDaLista = { tipo: "citar", id, csl, itens, chamadas };
+      this.abrir().postMessage(pedido);
+    });
+    this.ultimasCitacoes = { chave, pronto };
+    pronto.catch(() => {
+      if (this.ultimasCitacoes?.pronto === pronto) this.ultimasCitacoes = null;
+    });
+    return pronto;
+  }
 }
 
 export const motorDaLista = new MotorDaLista();
+
+/**
+ * Num estilo importado (4a-3b, decisão 17): as citações do texto montadas no
+ * worker pelo processador, com o que é do Apud por cima (citacoes/do-estilo.ts),
+ * na ordem do texto. O editor espera esta resposta para mostrar a citação
+ * (escolha do Francisco, 01/12/2026).
+ */
+export async function citacoesDoEstiloNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<CitacaoMontada[]> {
+  const perfil = perfilDeCitacoes(modelo);
+  const pedido = pedidoAoEstilo(doc, perfil, csl);
+  const pronto = pedido.itens.length ? await motorDaLista.citar(csl, pedido.itens, pedido.chamadas) : { citacoes: [] };
+  return citacoesDoEstilo(doc, perfil, csl, pronto.citacoes);
+}
+
+/**
+ * O que o conversor precisa do processador, montado no worker: a lista e, num
+ * estilo importado (4a-3b), as citações do texto, do mesmo processador.
+ */
+export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<{ lista?: ListaPronta; citacoes?: CitacaoMontada[] }> {
+  const perfil = perfilDeCitacoes(modelo);
+  if (origemDasCitacoes(perfil) === "apud") return { lista: await listaDoTrabalhoNoWorker(doc, modelo, csl) };
+  const pedido = pedidoAoEstilo(doc, perfil, csl);
+  if (!pedido.itens.length) return { citacoes: citacoesDoEstilo(doc, perfil, csl, []) };
+  const pronto = await motorDaLista.citar(csl, pedido.itens, pedido.chamadas);
+  const temLista = doc.blocos.some((b) => b.tipo === "referencias");
+  return { ...(temLista ? { lista: pronto.lista } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
+}
 
 /**
  * A lista de referências do trabalho para o conversor (documentoParaTypst),

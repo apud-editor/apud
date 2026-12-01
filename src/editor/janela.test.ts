@@ -112,7 +112,7 @@ describe("janela da citação na tela", () => {
     expect(apud).toContain("Obra original (a que você não leu)");
     expect(apud).toContain("Obra que você leu");
     // O apud sai em itálico, como a ABNT pede (o motor marca; a janela respeita).
-    expect(apud).toContain("<span>(Freud, 1915 </span><i>apud</i><span> Souza, 2021)</span>");
+    expect(apud).toContain("(Freud, 1915 <i>apud</i> Souza, 2021)");
     const fala = janela(aberta({ modo: "editar", citacao: { tipo: "sem-referencia", texto: "Usuária A" } }));
     expect(fala).toContain("Quem fala");
     expect(fala).toContain("(Usuária A)");

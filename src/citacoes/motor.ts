@@ -47,10 +47,18 @@ import {
 import type { ItemCsl } from "./csl-json";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
 
-/** Um pedaço do texto de uma citação. */
+/**
+ * Um pedaço do texto de uma citação. O motor do Apud só usa o itálico; uma
+ * citação de um estilo importado (4a-3b) pode vir também em negrito,
+ * sobrescrita (a numérica "texto¹"), subscrita ou em versalete.
+ */
 export interface Pedaco {
   texto: string;
   italico?: boolean;
+  negrito?: boolean;
+  sobrescrito?: boolean;
+  subscrito?: boolean;
+  versalete?: boolean;
 }
 
 export type TipoDeAviso =
@@ -88,12 +96,12 @@ export type FormaDoAutor = "sobrenome" | "nome completo" | "só o ano";
 
 /**
  * De onde vem a citação no texto (decisão 17). Nos estilos do Apud, do motor
- * do Apud. Num estilo importado de uma revista (4a), do processador (o
- * citeproc-js, no worker), com o que é do Apud por cima (apud, grifo nosso,
- * tradução nossa, fala de participante, o localizador digitado). A 5a-3 só
- * deixa o lugar: o motor do Apud ainda monta todas. Escolha do Francisco
- * (01/12/2026): no estilo importado, o editor espera o worker para mostrar a
- * citação (a 4a faz).
+ * do Apud. Num estilo importado de uma revista, do processador (o citeproc-js,
+ * no worker), com o que é do Apud por cima (apud, grifo nosso, tradução nossa,
+ * fala de participante, o localizador digitado): citacoes/do-estilo.ts, desde
+ * a 4a-3b. Escolha do Francisco (01/12/2026): no estilo importado, o editor
+ * espera o worker para mostrar a citação. O motor do Apud continua dando os
+ * avisos e as obras de cada citação.
  */
 export type OrigemDasCitacoes = "apud" | "estilo";
 
@@ -115,6 +123,12 @@ export interface Motor {
   itens: ItemCsl[];
   /** As referências citadas, na ordem da primeira citação. */
   citadas: string[];
+  /**
+   * Os nomes de uma obra como a citação narrativa os escreve ("Lima, Costa e
+   * Reis"), sem o ano: num estilo importado numérico, que não tem a forma "só
+   * o autor", o nome da narrativa vem daqui (4a-3b).
+   */
+  nomesNaNarrativa(referencia: string): Pedaco[];
 }
 
 // ---------------------------------------------------------------------------
@@ -180,6 +194,10 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
       for (const o of obrasDaCitacao(c)) jaCitadas.add(o.referencia);
       return montada;
     },
+    nomesNaNarrativa(referencia) {
+      const obra = obras.get(referencia);
+      return obra ? juntar(nomesDaChamada(referencia, obra, "narrativa", ctx)) : [t(APAGADA)];
+    },
   };
 }
 
@@ -195,13 +213,16 @@ interface Contexto {
 const t = (texto: string): Pedaco => ({ texto });
 const it = (texto: string): Pedaco => ({ texto, italico: true });
 
+const mesmasMarcas = (a: Pedaco, b: Pedaco) =>
+  !!a.italico === !!b.italico && !!a.negrito === !!b.negrito && !!a.sobrescrito === !!b.sobrescrito && !!a.subscrito === !!b.subscrito && !!a.versalete === !!b.versalete;
+
 /** Junta pedaços vizinhos com o mesmo destaque. */
 function juntar(pedacos: Pedaco[]): Pedaco[] {
   const saida: Pedaco[] = [];
   for (const p of pedacos) {
     if (!p.texto) continue;
     const ultimo = saida[saida.length - 1];
-    if (ultimo && !!ultimo.italico === !!p.italico) ultimo.texto += p.texto;
+    if (ultimo && mesmasMarcas(ultimo, p)) ultimo.texto += p.texto;
     else saida.push({ ...p });
   }
   return saida;
