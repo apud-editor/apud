@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { modelosDoNavegador } from "../arquivos/armazenamento";
 import { escreverArquivoDeModelo, modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
+import type { ValorNoModelo } from "../modelos/tipos";
 import { LojaDeModelos, mensagemDeQuemDepende } from "./modelos-disponiveis";
 
 const raiz = join(import.meta.dirname, "..", "..");
@@ -48,7 +49,7 @@ describe("a loja dos modelos (4b-1)", () => {
     expect(renomeado.arquivo).toBe("Revista Z.apudmodelo");
     expect(renomeado.modelo!.identificacao).toMatchObject({ id: copia.modelo!.identificacao.id, nome: "Revista Z" });
     expect(renomeado.resolvido).toBeTruthy();
-    expect(vistos).toEqual([1, 2, 2]);
+    expect(vistos).toEqual([0, 1, 2, 2]);
   });
 
   it("um modelo de baixo continua funcionando depois de o de cima ser renomeado", async () => {
@@ -67,6 +68,14 @@ describe("a loja dos modelos (4b-1)", () => {
     await expect(loja.apagar(revista)).rejects.toThrow(mensagemDeQuemDepende("Revista X", ["Minha revista"]));
     await loja.apagar(deBaixo);
     await loja.apagar(revista);
+    expect((await loja.recarregar()).daPessoa).toEqual([]);
+  });
+
+  it("um modelo que a leitura recusaria não é gravado, e a mensagem diz o motivo", async () => {
+    const m = modeloAPartirDe(apa, "Revista X");
+    const ruim: ValorNoModelo = { valor: { tipo: "opcao", valor: "não" }, texto: "não", origem: "x", situacao: { tipo: "escolha", opcoes: ["só no modo profissional", "sempre"] }, de: "Revista X" };
+    m.diferencas.set("pagina.cabecalho", new Map([["título curto", ruim]]));
+    await expect(loja.criar(m)).rejects.toThrow(/Não consegui fazer o modelo: .*não está entre as opções.*Nada foi gravado\./);
     expect((await loja.recarregar()).daPessoa).toEqual([]);
   });
 

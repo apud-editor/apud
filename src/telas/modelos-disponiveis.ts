@@ -72,16 +72,33 @@ export class LojaDeModelos {
     return () => this.ouvintes.delete(o);
   }
 
-  private async depoisDeGravar(codigo: string): Promise<ModeloDaPessoa> {
-    const m = modeloDaPessoaPeloCodigo((await this.recarregar()).daPessoa, codigo);
-    if (!m) throw new Error("o modelo foi gravado, mas não apareceu na pasta");
-    return m;
+  private async depoisDeGravar(codigo: string, arquivo: string): Promise<ModeloDaPessoa> {
+    const lidos = (await this.recarregar()).daPessoa;
+    const m = modeloDaPessoaPeloCodigo(lidos, codigo);
+    if (m?.resolvido) return m;
+    const problema = (m ?? lidos.find((x) => x.arquivo === arquivo))?.mensagens.find((x) => x.gravidade === "erro")?.texto;
+    throw new Error(`O modelo foi gravado em ${arquivo}, mas não pode ser usado${problema ? `: ${problema}` : ""}.`);
+  }
+
+  /**
+   * Confere o texto de um modelo junto com os da pasta, antes de gravar: um
+   * modelo que a leitura recusaria não chega a ser gravado (o motivo vai na mensagem).
+   */
+  private async conferirAntes(texto: string, trocar?: string): Promise<void> {
+    const { arquivos } = await this.carregar();
+    const outros = arquivos.filter((a) => a.nome !== trocar);
+    const r = conferirModelosDaPessoa(this.textosDoApud(), [...outros, { nome: "modelo novo.apudmodelo", conteudo: texto }]).at(-1);
+    if (r?.resolvido) return;
+    const problema = r?.mensagens.find((x) => x.gravidade === "erro")?.texto ?? "o modelo não pôde ser conferido";
+    throw new Error(`Não consegui fazer o modelo: ${problema}. Nada foi gravado.`);
   }
 
   /** Grava um modelo novo na pasta (salvar como modelo, um modelo a partir de outro) e devolve ele conferido. */
   async criar(modelo: Modelo): Promise<ModeloDaPessoa> {
-    await this.pasta.criar(modelo.identificacao.nome, escreverArquivoDeModelo(modelo));
-    return this.depoisDeGravar(modelo.identificacao.id);
+    const texto = escreverArquivoDeModelo(modelo);
+    await this.conferirAntes(texto);
+    const arquivo = await this.pasta.criar(modelo.identificacao.nome, texto);
+    return this.depoisDeGravar(modelo.identificacao.id, arquivo);
   }
 
   /** Uma cópia com outro código e outro nome. */
@@ -97,9 +114,11 @@ export class LojaDeModelos {
   async renomear(m: ModeloDaPessoa, nome: string): Promise<ModeloDaPessoa> {
     if (!m.modelo) throw new Error("este modelo não pôde ser lido");
     const novo = renomearModelo(m.modelo, nome);
-    await this.pasta.salvar(m.arquivo, escreverArquivoDeModelo(novo));
-    await this.pasta.renomear(m.arquivo, nome);
-    return this.depoisDeGravar(novo.identificacao.id);
+    const texto = escreverArquivoDeModelo(novo);
+    await this.conferirAntes(texto, m.arquivo);
+    await this.pasta.salvar(m.arquivo, texto);
+    const arquivo = await this.pasta.renomear(m.arquivo, nome);
+    return this.depoisDeGravar(novo.identificacao.id, arquivo);
   }
 
   /** Apaga o arquivo. Recusa, explicando, se outro modelo da pessoa vem dele. */

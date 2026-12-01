@@ -9,6 +9,7 @@ import { documentoParaTypstComLista as documentoParaTypst } from "../conversor/c
 import { escreverArquivoDeModelo, modeloAPartirDe, novaRevisao, renomearModelo } from "../modelos/arquivo-de-modelo";
 import { conferirModelosDaPessoa } from "../modelos/da-pessoa";
 import { normaDoTrabalho } from "../modelos/norma";
+import { caminho, propriedade } from "../modelos/elementos";
 import type { Modelo, ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
 import { modeloAoAbrir } from "./modelo-ao-abrir";
 import { modeloParaSalvar, oQueOsDadosLevam, trabalhoNoModeloNovo } from "./salvar-como-modelo";
@@ -49,6 +50,24 @@ describe("Salvar como modelo", () => {
     const agora = { ...t, ...trabalhoNoModeloNovo(t, novo.resolvido!) };
     expect(agora.ajustes).toEqual({});
     const antes = await documentoParaTypst(t.documento, normaDoTrabalho(abnt, estilosDoApud(), ajustes).modelo);
+    const depois = await documentoParaTypst(agora.documento, normaDoTrabalho(agora.modelo, estilosDoApud(), {}).modelo);
+    expect(semComentarios(depois)).toBe(semComentarios(antes));
+  });
+
+  it("um valor fora das opções da norma (o título curto \"não\" na APA) entra no modelo como mais uma opção, e o modelo é lido", async () => {
+    // Achado pelo Francisco no Windows (4b-1): o modelo era gravado e recusado na leitura.
+    const apa = carregarModelo("apa.txt");
+    const escolhas = { "Página › Cabeçalho › título curto": "não" };
+    const t = umTrabalho(apa, escolhas);
+    const r = modeloParaSalvar(apa, escolhas, t.documento, "Revista Psicologia Política", false);
+    if ("erro" in r) throw new Error(r.erro);
+    const [novo] = daPessoa(r.modelo);
+    expect(novo.mensagens.filter((m) => m.gravidade === "erro")).toEqual([]);
+    const v = novo.resolvido!.valores.get("pagina.cabecalho")!.get("título curto")!;
+    expect(v.texto).toBe("não");
+    expect(v.situacao).toEqual({ tipo: "escolha", opcoes: ["só no modo profissional", "sempre", "não"] });
+    const agora = { ...t, ...trabalhoNoModeloNovo(t, novo.resolvido!) };
+    const antes = await documentoParaTypst(t.documento, normaDoTrabalho(apa, estilosDoApud(), escolhas).modelo);
     const depois = await documentoParaTypst(agora.documento, normaDoTrabalho(agora.modelo, estilosDoApud(), {}).modelo);
     expect(semComentarios(depois)).toBe(semComentarios(antes));
   });
@@ -100,5 +119,29 @@ describe("o modelo de agora ao abrir o trabalho", () => {
     expect(r.trabalho).toBe(t);
     expect(r.atualizado).toBe(false);
     expect(r.aPerguntar?.mudou.perguntar.length).toBeGreaterThan(0);
+  });
+});
+
+describe("Salvar como modelo com qualquer escolha fora das opções da norma", () => {
+  it("em todos os valores de escolha da ABNT e da APA, o modelo salvo é lido sem erro", () => {
+    let conferidos = 0;
+    for (const base of [abnt, carregarModelo("apa.txt")]) {
+      for (const [el, props] of base.valores) {
+        for (const [prop, v] of props) {
+          if (v.situacao.tipo !== "escolha") continue;
+          const outras = (propriedade(el, prop)?.tipo.opcoes ?? []).filter((o) => !(v.situacao as { opcoes: string[] }).opcoes.includes(o));
+          for (const o of outras) {
+            const escolhas = { [`${caminho(el)} › ${prop}`]: o };
+            const t = umTrabalho(base, escolhas);
+            const r = modeloParaSalvar(base, escolhas, t.documento, "Teste", false);
+            if ("erro" in r) continue; // a escolha não vale no trabalho (uma regra de citação fora das opções): nada é gravado
+            const [novo] = daPessoa(r.modelo);
+            expect(novo.mensagens.filter((m) => m.gravidade === "erro"), `${caminho(el)} › ${prop}: ${o}`).toEqual([]);
+            conferidos++;
+          }
+        }
+      }
+    }
+    expect(conferidos).toBeGreaterThan(0);
   });
 });

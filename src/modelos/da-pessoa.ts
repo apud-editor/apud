@@ -13,7 +13,7 @@ import { FAIXAS, ehFolhaMontada, type Documento } from "../documento/modelo";
 import { ehCodigoDaPessoa, escreverArquivoParaMandar, modeloAPartirDe } from "./arquivo-de-modelo";
 import { camadaDosAjustes } from "./ajustes";
 import { conferirModelos, type Arquivo, type ResultadoDaConferencia } from "./conferir";
-import type { DadosDaInstituicao, Mensagem, Modelo, ModeloResolvido } from "./tipos";
+import type { DadosDaInstituicao, Mensagem, Modelo, ModeloResolvido, ValoresPorElemento } from "./tipos";
 
 /** Um modelo da pessoa conferido: o arquivo, o que ele escreve e, sem erros, ele somado aos de cima. */
 export interface ModeloDaPessoa {
@@ -68,7 +68,28 @@ export function modeloDoTrabalho(
 ): { modelo?: Modelo; mensagens: Mensagem[] } {
   const { camada, mensagens } = camadaDosAjustes(base, ajustes);
   if (!camada) return { mensagens };
-  return { modelo: modeloAPartirDe(base, nome, { ...camada, ...opcoes }), mensagens };
+  return { modelo: modeloAPartirDe(base, nome, { diferencas: comAEscolhaNasOpcoes(camada.diferencas), atalhos: comAEscolhaNasOpcoes(camada.atalhos), ...opcoes }), mensagens };
+}
+
+/**
+ * Um valor de aparência ou de opção que o trabalho escolheu fora das opções
+ * da norma (a APA dá ao título curto do cabeçalho "só no modo profissional" ou
+ * "sempre", e o trabalho escolheu "não": vale, com o aviso) entra no modelo
+ * novo como mais uma opção da escolha. O arquivo do modelo só aceita um valor
+ * entre as opções (achado pelo Francisco no Windows, 4b-1: o modelo era
+ * gravado e recusado na leitura).
+ */
+function comAEscolhaNasOpcoes(valores: ValoresPorElemento): ValoresPorElemento {
+  return new Map(
+    [...valores].map(([el, props]) => [
+      el,
+      new Map(
+        [...props].map(([p, v]) =>
+          v.situacao.tipo === "escolha" && !v.situacao.opcoes.includes(v.texto) ? [p, { ...v, situacao: { tipo: "escolha" as const, opcoes: [...v.situacao.opcoes, v.texto] } }] : [p, v],
+        ),
+      ),
+    ]),
+  );
 }
 
 /**
