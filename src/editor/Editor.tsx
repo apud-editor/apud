@@ -3,11 +3,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import type { ChainedCommands } from "@tiptap/core";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
-import { NodeSelection, type EditorState } from "@tiptap/pm/state";
+import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
 import type { Bloco, Citacao, Referencia } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { blocoAtual, TIPOS_DE_BLOCO } from "./blocos";
+import { MenuDoTipoNaBarra } from "./MenuDoTipo";
+import { ehTransformavel, META_DO_TRANSFORMAR, type MarcaDoTransformar } from "./transformar";
+import { fraseDoQueSaiu } from "./atalhos-do-tipo";
 import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud, inserirQuebra } from "./extensoes";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { escreverArroba, inserirCitacao, trocarCitacao } from "./citar";
@@ -178,6 +181,28 @@ export default function Editor({
   }, [editor, lerTexto]);
 
   useEffect(() => () => window.clearTimeout(espera.current), []);
+
+  // Etapa 3m-2: ao mudar o tipo do bloco, as exceções "só este" que não valem no tipo novo saem. Uma frase curta,
+  // num aviso discreto no pé da tela, diz o que saiu e que o Ctrl+Z volta; ela some sozinha, ao fechar, ou ao
+  // continuar editando (inclusive ao desfazer).
+  const [avisoDoTipo, setAvisoDoTipo] = useState<string | null>(null);
+  useEffect(() => {
+    if (!editor) return;
+    let relogio = 0;
+    const aoMudar = ({ transaction }: { transaction: Transaction }) => {
+      const marca = transaction.getMeta(META_DO_TRANSFORMAR) as MarcaDoTransformar | undefined;
+      if (!marca && !transaction.docChanged) return;
+      window.clearTimeout(relogio);
+      const frase = marca ? fraseDoQueSaiu(marca.saiu, marca.para) : "";
+      setAvisoDoTipo(frase || null);
+      if (frase) relogio = window.setTimeout(() => setAvisoDoTipo(null), 10000);
+    };
+    editor.on("transaction", aoMudar);
+    return () => {
+      editor.off("transaction", aoMudar);
+      window.clearTimeout(relogio);
+    };
+  }, [editor]);
 
   useEffect(() => {
     if (editor && !editor.isDestroyed) destacar(editor.view, { verTudo: verElementos });
@@ -380,6 +405,14 @@ export default function Editor({
         {colunaDeIcones}
       </div>
       <MenuDeBlocos controle={controle} />
+      {avisoDoTipo && (
+        <div className="aviso-do-tipo" role="status">
+          <span>{avisoDoTipo}</span>
+          <button type="button" className="fb" aria-label="Fechar o aviso" title="Fechar o aviso" onClick={() => setAvisoDoTipo(null)}>
+            <Icone nome="fechar" tamanho={14} />
+          </button>
+        </div>
+      )}
       <MenuDoArroba controle={arroba} previa={previaDaCitacao} />
       <MenuDoArroba controle={outraObra} previa={previaDaCitacao} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
@@ -529,6 +562,8 @@ function BarraDeFerramentas({
       e
         ? {
             bloco: blocoAtual(e).id,
+            // Figura, tabela e Espaço não mudam de tipo: o menu de estilo fica apagado.
+            podeMudarDeTipo: ehTransformavel(e.state.doc.maybeChild(e.state.selection.$from.index(0))),
             negrito: e.isActive("bold"),
             italico: e.isActive("italic"),
             sobrescrito: e.isActive("superscript"),
@@ -546,24 +581,12 @@ function BarraDeFerramentas({
       <Ferramenta nome="desfazer" rotulo="Desfazer (Ctrl+Z)" desligada={!estado.podeDesfazer} aoClicar={() => editor.chain().focus().undo().run()} />
       <Ferramenta nome="refazer" rotulo="Refazer (Ctrl+Y)" desligada={!estado.podeRefazer} aoClicar={() => editor.chain().focus().redo().run()} />
       <span className="fb-sep" aria-hidden="true" />
-      <label className="oculto" htmlFor="tipo-de-bloco">
-        Tipo do bloco
-      </label>
-      <select
-        id="tipo-de-bloco"
-        className="fb-bloco"
-        value={estado.bloco}
-        onChange={(ev) => {
-          const t = TIPOS_DE_BLOCO.find((x) => x.id === ev.target.value);
-          if (t) t.aplicar(editor.chain().focus()).run();
-        }}
-      >
-        {TIPOS_DE_BLOCO.filter((t) => !t.soNaBarra).map((t) => (
-          <option key={t.id} value={t.id}>
-            {t.rotulo}
-          </option>
-        ))}
-      </select>
+      <MenuDoTipoNaBarra
+        editor={editor}
+        rotulo={(TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco) ?? TIPOS_DE_BLOCO[0]).rotulo}
+        tipoAtual={TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco)?.para ?? null}
+        podeMudar={estado.podeMudarDeTipo}
+      />
       <QuadroNaBarra editor={editor} titulos={titulos} controle={ajustes} aoAbrirPainel={aoAbrirPainel} />
 
       <span className="fb-sep" aria-hidden="true" />
@@ -999,7 +1022,8 @@ function MenuDeBlocos({ controle }: { controle: ControleDaBarra }) {
               controle.confirmar(i);
             }}
           >
-            {t.rotulo}
+            <span>{t.rotulo}</span>
+            {t.atalho && <span className="opcao-atalho">{t.atalho}</span>}
           </button>
         ))
       )}

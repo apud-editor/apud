@@ -3,7 +3,9 @@
 // - O Espaço entre blocos (decisão 20): um bloco visível, como a quebra de
 //   página, com o tamanho em linhas ("Espaço · 2 linhas"), que se apaga com
 //   Delete. Entra pelo menu Inserir, pela "/" e por Ctrl+Shift+Enter; com ele
-//   selecionado, as teclas 1 a 5 mudam o tamanho (as telas dele vêm na 3m-2).
+//   selecionado, as teclas 1 a 5 mudam o tamanho. Desde a 3m-2, o clique no
+//   bloco o seleciona e mostra os cinco tamanhos como botões, com as teclas
+//   escritas ao lado (como o botão "Largura" da tabela).
 // - A citação longa de vários parágrafos (uma lei, com o artigo e os
 //   parágrafos) e o item de lista de vários parágrafos: Shift+Enter cria um
 //   parágrafo novo no mesmo bloco, como no Notion (escolha do Francisco).
@@ -31,6 +33,30 @@ declare module "@tiptap/core" {
 
 /** "Espaço · 1 linha", "Espaço · 3 linhas". */
 export const rotuloDoEspaco = (linhas: number) => `Espaço · ${linhas} ${linhas === 1 ? "linha" : "linhas"}`;
+
+/** A dica da linha vazia entre dois blocos: ela não sai no PDF, e o jeito de pôr espaço é o bloco Espaço. */
+export const DICA_DA_LINHA_VAZIA = "Linha vazia não sai no PDF. Para espaço: Ctrl+Shift+Enter";
+
+/**
+ * Se o nó em `pos` (na raiz do documento) é um parágrafo vazio que tem um bloco
+ * em cima e outro embaixo: é onde quem vem do Word aperta Enter para "dar um
+ * espaço", e o Apud avisa que isso não sai no PDF. No começo ou no fim do texto
+ * não avisa (ali é só a linha onde se vai escrever).
+ */
+export function linhaVaziaEntreBlocos(doc: NoPM, pos: number): boolean {
+  const $pos = doc.resolve(pos);
+  if ($pos.depth !== 0) return false;
+  const no = doc.nodeAt(pos);
+  if (!no || no.type.name !== "paragraph" || no.content.size !== 0) return false;
+  const i = $pos.index();
+  return i > 0 && i < doc.childCount - 1;
+}
+
+/** A dica do Espaço (a que aparece ao passar o mouse): como mudar o tamanho e apagar. */
+export const DICA_DO_ESPACO = "Espaço entre blocos. Clique num tamanho (ou aperte 1 a 5) para mudar; Delete apaga.";
+
+/** O que diz o botão de cada tamanho: "3 linhas · tecla 3". */
+export const rotuloDoTamanhoDoEspaco = (linhas: number) => `${linhas} ${linhas === 1 ? "linha" : "linhas"} · tecla ${linhas}`;
 
 const linhasDoNo = (no: NoPM) => {
   const n = Number(no.attrs.linhas);
@@ -72,11 +98,79 @@ export const EspacoEntreBlocos = Node.create({
   },
   renderHTML({ node, HTMLAttributes }) {
     const linhas = linhasDoNo(node);
-    return [
-      "div",
-      { ...HTMLAttributes, "data-espaco": "", class: `quebra espaco linhas-${linhas}`, contenteditable: "false", title: "Espaço entre blocos. Com ele selecionado, 1 a 5 mudam o tamanho; Delete apaga." },
-      ["span", {}, rotuloDoEspaco(linhas)],
-    ];
+    return ["div", { ...HTMLAttributes, "data-espaco": "", class: `quebra espaco linhas-${linhas}`, contenteditable: "false", title: DICA_DO_ESPACO }, ["span", {}, rotuloDoEspaco(linhas)]];
+  },
+  // Na tela, o Espaço selecionado mostra os cinco tamanhos como botões (o CSS só os mostra com ele selecionado).
+  addNodeView() {
+    return ({ node, editor, getPos }) => {
+      let atual = node;
+      const dom = document.createElement("div");
+      dom.setAttribute("data-espaco", "");
+      dom.setAttribute("contenteditable", "false");
+      dom.className = "quebra espaco";
+      dom.title = DICA_DO_ESPACO;
+      const nome = document.createElement("span");
+      const picker = document.createElement("div");
+      picker.className = "espaco-tamanhos";
+      picker.setAttribute("role", "group");
+      picker.setAttribute("aria-label", "Tamanho do espaço, em linhas");
+      const botoes = (LINHAS_DO_ESPACO as readonly number[]).map((n) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.tabIndex = -1; // pelo teclado, as teclas 1 a 5 com o Espaço selecionado
+        b.dataset.linhas = String(n);
+        b.textContent = String(n);
+        b.title = rotuloDoTamanhoDoEspaco(n);
+        b.setAttribute("aria-label", rotuloDoTamanhoDoEspaco(n));
+        picker.appendChild(b);
+        return b;
+      });
+      const dica = document.createElement("span");
+      dica.className = "espaco-teclas";
+      dica.textContent = "Teclas 1 a 5";
+      picker.appendChild(dica);
+      dom.append(nome, picker);
+
+      const pintar = () => {
+        const linhas = linhasDoNo(atual);
+        // classList, e não className: o ProseMirror põe e tira "ProseMirror-selectednode" nesta mesma lista.
+        for (const n of LINHAS_DO_ESPACO) dom.classList.toggle(`linhas-${n}`, n === linhas);
+        dom.setAttribute("data-linhas", String(linhas));
+        nome.textContent = rotuloDoEspaco(linhas);
+        botoes.forEach((b, i) => {
+          const ativo = LINHAS_DO_ESPACO[i] === linhas;
+          b.classList.toggle("on", ativo);
+          b.setAttribute("aria-pressed", String(ativo));
+        });
+      };
+      pintar();
+
+      // mousedown sem foco: o editor não perde a seleção. O clique muda o tamanho e deixa o Espaço selecionado.
+      picker.addEventListener("mousedown", (ev) => ev.preventDefault());
+      picker.addEventListener("click", (ev) => {
+        const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-linhas]");
+        const pos = getPos();
+        if (!b || pos === undefined) return;
+        const linhas = Number(b.dataset.linhas);
+        const tr = editor.state.tr.setNodeMarkup(pos, undefined, { linhas });
+        tr.setSelection(NodeSelection.create(tr.doc, pos));
+        editor.view.dispatch(tr);
+        editor.view.focus();
+      });
+
+      return {
+        dom,
+        update(novo) {
+          if (novo.type !== atual.type) return false;
+          atual = novo;
+          pintar();
+          return true;
+        },
+        // Os cliques nos botões são dele, e não do ProseMirror (que selecionaria o bloco de novo).
+        stopEvent: (ev) => !!(ev.target as HTMLElement | null)?.closest?.(".espaco-tamanhos"),
+        ignoreMutation: () => true,
+      };
+    };
   },
   // Ao copiar para fora do Apud, o Espaço vira uma linha em branco.
   renderText() {

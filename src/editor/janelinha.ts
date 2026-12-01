@@ -28,6 +28,8 @@ export interface BlocoAjustavel {
   nivel?: NivelDeTitulo;
   /** A lista é em sequência (numerada), e não com marcadores. */
   sequencia?: boolean;
+  /** Quantos parágrafos a citação longa tem (a janelinha só mostra o recuo dos seguintes com 2 ou mais). */
+  paragrafos?: number;
   excecoes?: Excecoes;
 }
 
@@ -36,7 +38,7 @@ export function blocoAjustavel(no: NoPM | null | undefined): BlocoAjustavel | nu
   if (!no) return null;
   const excecoes = (no.attrs.excecoes as Excecoes | null) ?? undefined;
   if (no.type.name === "paragraph") return { elemento: "paragrafo", tipo: "parágrafo", excecoes };
-  if (no.type.name === NO_DA_CITACAO_LONGA) return { elemento: "citacaoLonga", tipo: "citação longa", excecoes };
+  if (no.type.name === NO_DA_CITACAO_LONGA) return { elemento: "citacaoLonga", tipo: "citação longa", paragrafos: no.childCount, excecoes };
   if (no.type.name === "bulletList" || no.type.name === "orderedList") return { elemento: "listas", tipo: "lista", sequencia: no.type.name === "orderedList", excecoes };
   if (no.type.name === NO_DA_FIGURA) return { elemento: "ilustracoes.figura", tipo: "figura", excecoes };
   // O quadro feito como tabela (3l-1) tem a janelinha da tabela, com o elemento dele.
@@ -269,6 +271,19 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
         { rotulo: "Nenhum", escrito: "0 cm", ativa: recuo === 0 },
       ]),
     );
+    // Etapa 3m-2 (escolha do Francisco): o recuo dos parágrafos seguintes só aparece quando a citação tem 2 ou mais
+    // parágrafos, como a de uma lei; numa citação de um parágrafo ele não faria efeito.
+    if ((bloco.paragrafos ?? 1) >= 2) {
+      const seguintes = medida("recuo dos parágrafos seguintes");
+      linhas.push(
+        opcoes("Recuo dos parágrafos seguintes", "recuo dos parágrafos seguintes", [
+          { rotulo: "Nenhum", escrito: "0 cm", ativa: seguintes === 0 },
+          { rotulo: "1,25 cm", escrito: "1,25 cm", ativa: seguintes === 1.25 },
+          { rotulo: "1,27 cm", escrito: "1,27 cm", ativa: seguintes === 1.27 },
+          { rotulo: "2 cm", escrito: "2 cm", ativa: seguintes === 2 },
+        ]),
+      );
+    }
     const alinhamento = opcao("alinhamento");
     linhas.push(
       opcoes("Alinhamento", "alinhamento", [
