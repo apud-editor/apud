@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
 
@@ -87,23 +87,85 @@ export function Simbolo({ altura, titulo = "apud" }: PropsDaMarca) {
   );
 }
 
+/** Quanto mais rápido a abelha acaba a página quando a espera termina (0d-4). */
+export const ACELERAR_AO_TERMINAR = 5;
+/** A página virando colmeia, e o instante em que a colmeia fica à vista antes de sumir (ms). */
+export const VIRAR_COLMEIA = 450;
+export const COLMEIA_A_VISTA = 200;
+
+/** O mínimo do desenho que `terminarAEscrita` usa (dá para testar sem navegador). */
+export interface DesenhoAnimado {
+  getAnimations?: (opcoes?: { subtree?: boolean }) => Animation[];
+  querySelectorAll(seletor: string): ArrayLike<{ animate(quadros: Keyframe[], opcoes: KeyframeAnimationOptions): Animation }>;
+}
+
 /**
- * O favo se escrevendo (0d-2): para as esperas de verdade (a Prévia montando as
- * páginas, o PDF sendo montado). As linhas nascem da esquerda para a direita,
- * uma por vez, com a abelha na ponta; ao terminar, o favo fica pronto e só a
- * abelha respira devagar até a espera acabar (abelha.css). Parado e pronto para
- * quem pediu menos movimento. É só enfeite: o texto ao lado diz o que acontece.
- * Cores: favo e abelha na cor de destaque; dentro de um botão, na cor do texto.
- * `rapida`: a escrita em 0,87 s, para as esperas curtas da Prévia e do PDF
- * (a de 2,5 s é para a primeira montagem da Prévia, que leva alguns segundos).
+ * A espera acabou: a abelha acaba a página depressa (as animações da escrita
+ * andam ACELERAR_AO_TERMINAR vezes mais rápido), para de respirar, e a página
+ * vira colmeia: as linhas voltam à forma do favo, todas juntas, e a abelha vai
+ * do fim da página para o ponto final. A colmeia fica à vista um instante e
+ * então `pronto()`. Sem animação (quem pediu menos movimento, ou um navegador
+ * sem `getAnimations`), chama `pronto()` na hora.
  */
-export function Escrevendo({ altura, rapida = false }: { altura: number; rapida?: boolean }) {
+export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean, pronto: () => void): () => void {
+  let cancelado = false;
+  if (semMovimento || typeof desenho.getAnimations !== "function") {
+    pronto();
+    return () => {};
+  }
+  const todas = desenho.getAnimations({ subtree: true });
+  const respira = (a: Animation) => (a as CSSAnimation).animationName === "mk-respira";
+  const escrita = todas.filter((a) => !respira(a));
+  escrita.forEach((a) => a.updatePlaybackRate(ACELERAR_AO_TERMINAR));
+  void Promise.all(escrita.map((a) => a.finished.catch(() => undefined))).then(async () => {
+    if (cancelado) return;
+    todas.filter(respira).forEach((a) => a.cancel());
+    const jeito: KeyframeAnimationOptions = { duration: VIRAR_COLMEIA, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "forwards" };
+    const linhas = Array.from(desenho.querySelectorAll(".mk-e-linha"));
+    const viradas = linhas.map((linha, i) =>
+      linha.animate([{ d: `path("${LINHAS_DA_PAGINA[i]}")` }, { d: `path("${LINHAS_DO_FAVO[i]}")` }] as Keyframe[], jeito),
+    );
+    const abelha = desenho.querySelectorAll(".mk-e-abelha")[0];
+    const passo = (ABELHA_NA_PAGINA.cx - ABELHA.cx).toFixed(1);
+    if (abelha) viradas.push(abelha.animate([{ translate: `${passo}px 0` }, { translate: "0 0" }] as Keyframe[], jeito));
+    await Promise.all(viradas.map((a) => a.finished.catch(() => undefined)));
+    if (cancelado) return;
+    setTimeout(() => {
+      if (!cancelado) pronto();
+    }, COLMEIA_A_VISTA);
+  });
+  return () => {
+    cancelado = true;
+  };
+}
+
+/**
+ * O carregando (0d-2; desde a 0d-4, "a abelha monta a página e ela vira
+ * colmeia", ideia do Francisco): para as esperas de verdade (a Prévia montando
+ * as páginas, o PDF sendo montado). Enquanto espera, a abelha escreve as cinco
+ * linhas como uma página, da esquerda para a direita, uma por vez, e fica no fim
+ * dela respirando devagar (abelha.css). Quando `pronto` fica verdadeiro (a espera
+ * acabou), a página vira colmeia (`terminarAEscrita`) e o desenho avisa
+ * `aoTerminar`: só então quem espera mostra o resultado (as páginas da Prévia).
+ * Parado e pronto (o favo) para quem pediu menos movimento. É só enfeite: o texto
+ * ao lado diz o que acontece. Cores: favo e abelha na cor de destaque; dentro de
+ * um botão, na cor do texto.
+ */
+export function Escrevendo({ altura, pronto = false, aoTerminar }: { altura: number; pronto?: boolean; aoTerminar?: () => void }) {
   const c = CAIXA_DO_FAVO;
   const estilo: CSSProperties = { height: altura, width: (altura * c.largura) / c.altura };
+  const desenho = useRef<SVGSVGElement>(null);
+  const aviso = useRef(aoTerminar);
+  aviso.current = aoTerminar;
+  useEffect(() => {
+    if (!pronto || !desenho.current) return;
+    const semMovimento = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return terminarAEscrita(desenho.current, semMovimento, () => aviso.current?.());
+  }, [pronto]);
   return (
-    <svg className={rapida ? "mk-escrevendo mk-rapida" : "mk-escrevendo"} viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} aria-hidden="true" focusable="false">
+    <svg ref={desenho} className="mk-escrevendo" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} aria-hidden="true" focusable="false">
       {LINHAS_DO_FAVO.map((d, i) => (
-        <path key={i} className="mk-e-linha" d={d} style={{ ["--i" as string]: i }} />
+        <path key={i} className="mk-e-linha" d={d} style={{ ["--i" as string]: i, ["--mk-pagina" as string]: `path("${LINHAS_DA_PAGINA[i]}")` }} />
       ))}
       <circle className="mk-e-abelha" cx={ABELHA.cx} cy={ABELHA.cy} r={ABELHA.r} />
     </svg>

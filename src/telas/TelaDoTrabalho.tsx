@@ -53,7 +53,7 @@ import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
 import { montarMenus } from "./menus";
 import { Escrevendo, Simbolo } from "../marca/Marca";
-import { useEsperaVisivel } from "../marca/espera";
+import { useEspera } from "../marca/espera";
 import type { EscolhaDeTema } from "../tema/tema";
 
 interface Props {
@@ -232,7 +232,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [configuracoes, setConfiguracoes] = useState<{ aba: AbaDasConfiguracoes } | null>(null);
   const [exportando, setExportando] = useState(false);
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
-  const favoNoPdf = useEsperaVisivel(exportando);
+  const esperaDoPdf = useEspera(exportando);
   const [exportado, setExportado] = useState<string | null>(null);
   const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
   const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
@@ -517,10 +517,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           </span>
           <Situacao s={situacao} />
           <span style={{ flex: 1, alignSelf: "stretch" }} data-tauri-drag-region />
-          <button type="button" className="btn primario" onClick={exportar} disabled={exportando}>
-            {exportando ? (
+          <button type="button" className="btn primario" onClick={exportar} disabled={exportando || esperaDoPdf.visivel}>
+            {exportando || esperaDoPdf.visivel ? (
               <>
-                {favoNoPdf && <Escrevendo altura={14} rapida />}
+                {/* Montando: a abelha monta a página; o PDF ficou pronto: ela vira colmeia e o botão volta (0d-4). */}
+                {esperaDoPdf.visivel && <Escrevendo altura={14} pronto={esperaDoPdf.pronto} aoTerminar={esperaDoPdf.terminou} />}
                 Montando o PDF…
               </>
             ) : (

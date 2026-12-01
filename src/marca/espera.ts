@@ -1,75 +1,91 @@
-// Quando mostrar o favo se escrevendo numa espera curta (0d-2, ajuste).
+// Quando mostrar o carregando numa espera (0d-2; regra nova na 0d-4).
 //
 // A espera da Prévia e do PDF costuma durar só alguns centésimos de segundo:
-// mostrar o favo nela seria um piscar. A regra (escolha do Francisco, 01/12/2026):
+// mostrar o favo nela seria um piscar. As regras (escolhas do Francisco, 01/12/2026):
 // - a espera só aparece depois de ATRASO ms (nas esperas mais curtas, nada aparece);
-// - depois de aparecer, fica pelo menos MINIMO ms, o tempo de o favo se escrever
-//   inteiro (a versão rápida, `.mk-rapida` em abelha.css), mesmo que a espera acabe.
+// - enquanto espera, a abelha escreve a página e fica esperando ao fim dela;
+// - quando a espera acaba, a espera fica "terminando": a abelha acaba a página
+//   depressa e a página vira colmeia (Marca.tsx, `terminarAEscrita`); só quando
+//   o desenho avisa que terminou (`terminou`) a espera some. Se o aviso não vier
+//   (o desenho saiu da tela, por exemplo), some sozinha depois de FOLGA ms.
 import { useEffect, useRef, useState } from "react";
 
 export const ATRASO_DA_ESPERA = 300;
-/** O tempo da escrita rápida do favo (4 × 0,18 s + 0,15 s = 0,87 s); ver abelha.css. */
-export const MINIMO_DA_ESPERA = 870;
+/** Quanto a espera fica "terminando", no máximo, se o desenho não avisar que terminou. */
+export const FOLGA_PARA_TERMINAR = 3000;
+
+export type EstadoDaEspera = "escondida" | "esperando" | "terminando";
 
 export interface Espera {
   /** Diz se a espera está acontecendo agora. */
   definir(ativa: boolean): void;
+  /** O desenho avisa que acabou de virar colmeia: a espera pode sumir. */
+  terminou(): void;
   /** Para tudo (a tela saiu). */
   parar(): void;
 }
 
-export function criarEspera(aoMudar: (visivel: boolean) => void, atraso = ATRASO_DA_ESPERA, minimo = MINIMO_DA_ESPERA): Espera {
+export function criarEspera(aoMudar: (estado: EstadoDaEspera) => void, atraso = ATRASO_DA_ESPERA, folga = FOLGA_PARA_TERMINAR): Espera {
   let ativa = false;
-  let visivel = false;
-  let desde = 0;
+  let estado: EstadoDaEspera = "escondida";
   let relogio: ReturnType<typeof setTimeout> | undefined;
 
   const limpar = () => {
     if (relogio !== undefined) clearTimeout(relogio);
     relogio = undefined;
   };
-  const mostrar = (v: boolean) => {
-    if (visivel === v) return;
-    visivel = v;
-    aoMudar(v);
+  const mudar = (novo: EstadoDaEspera) => {
+    if (estado === novo) return;
+    estado = novo;
+    aoMudar(novo);
+  };
+  const agendarAparecer = () => {
+    limpar();
+    relogio = setTimeout(() => {
+      relogio = undefined;
+      mudar("esperando");
+    }, atraso);
+  };
+  const esconder = () => {
+    limpar();
+    mudar("escondida");
+    // Uma espera nova começou enquanto a outra terminava: ela tem o seu próprio atraso.
+    if (ativa) agendarAparecer();
   };
 
   return {
     definir(nova) {
       if (nova === ativa) return;
       ativa = nova;
-      limpar();
-      if (nova) {
-        // Voltou a esperar enquanto ainda estava aparecendo: continua aparecendo.
-        if (!visivel) {
-          relogio = setTimeout(() => {
-            relogio = undefined;
-            desde = Date.now();
-            mostrar(true);
-          }, atraso);
-        }
-      } else if (visivel) {
-        const falta = minimo - (Date.now() - desde);
-        if (falta <= 0) mostrar(false);
-        else
-          relogio = setTimeout(() => {
-            relogio = undefined;
-            mostrar(false);
-          }, falta);
+      if (estado === "escondida") {
+        if (nova) agendarAparecer();
+        else limpar();
+      } else if (estado === "esperando" && !nova) {
+        mudar("terminando");
+        limpar();
+        relogio = setTimeout(() => {
+          relogio = undefined;
+          esconder();
+        }, folga);
       }
+      // "terminando": termina de virar colmeia; uma espera nova é vista em `esconder`.
+    },
+    terminou() {
+      if (estado === "terminando") esconder();
     },
     parar: limpar,
   };
 }
 
-/** `true` só quando a espera já passou do atraso (e até o favo terminar de se escrever). */
-export function useEsperaVisivel(ativa: boolean): boolean {
-  const [visivel, setVisivel] = useState(false);
+/** O carregando de uma espera: se aparece, se já pode virar colmeia (`pronto`) e o aviso de que terminou. */
+export function useEspera(ativa: boolean): { visivel: boolean; pronto: boolean; terminou: () => void } {
+  const [estado, setEstado] = useState<EstadoDaEspera>("escondida");
   const espera = useRef<Espera | null>(null);
-  if (!espera.current) espera.current = criarEspera(setVisivel);
+  if (!espera.current) espera.current = criarEspera(setEstado);
   useEffect(() => {
     espera.current!.definir(ativa);
   }, [ativa]);
   useEffect(() => () => espera.current?.parar(), []);
-  return visivel;
+  const terminou = useRef(() => espera.current?.terminou()).current;
+  return { visivel: estado !== "escondida", pronto: estado === "terminando", terminou };
 }

@@ -9,7 +9,7 @@
    tela, no máximo uma abelha em movimento por vez.
 
    Peças (Marca.tsx e Situacao em TelaDoTrabalho.tsx):
-   - mk-escrevendo  o favo se escrevendo, nas esperas de verdade (Prévia, PDF);
+   - mk-escrevendo  a abelha monta a página e ela vira colmeia, nas esperas de verdade (Prévia, PDF);
    - mk-ponto       o ponto ao lado de "Salvando… / Salvo";
    - mk-apagado     o favo apagado com a abelha esperando, nas telas vazias. */
 
@@ -39,17 +39,23 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Cada linha leva 0,425 s para se escrever e a seguinte começa 0,525 s depois
-     da anterior (uma pausa de 0,1 s, em que a abelha desce para o começo da
-     linha de baixo): ao todo, 2,525 s. */
+  /* "A abelha monta a página e ela vira colmeia" (ideia do Francisco, 01/12/2026,
+     0d-4). Enquanto a espera dura, as cinco linhas se escrevem na forma de página
+     (a mesma do "favo vira página" da marca.css: recuo na primeira, pontas
+     alinhadas, a última curta): cada uma em 0,425 s, a seguinte 0,525 s depois da
+     anterior, 2,525 s ao todo. A página só vira colmeia quando a espera acaba, e
+     isso é feito por código (`terminarAEscrita`, Marca.tsx): a abelha acaba a
+     página depressa e as linhas voltam à forma do favo. Só a largura muda, nunca
+     a altura. Cada linha traz a forma de página em --mk-pagina (Marca.tsx). */
   .mk-e-linha {
+    d: var(--mk-pagina);
     animation: mk-escreve-linha 0.425s linear both;
     animation-delay: calc(var(--i) * 525ms);
   }
-  /* A abelha anda junto com a escrita, sempre um ponto à frente dela: a duração
-     (2,525 s) e os tempos dos quadros-chave seguem os das linhas (começo da
-     linha i em i × 0,525 s; fim 0,425 s depois). Ao fim, fica onde é o ponto
-     final e respira devagar (1,9 s por respiração) até a espera acabar. */
+  /* A abelha anda junto com a escrita, sempre um ponto à frente dela (os tempos
+     dos quadros-chave seguem os das linhas: começo da linha i em i × 0,525 s, fim
+     0,425 s depois) e termina logo depois da última linha da página, como ponto
+     final. Ali respira devagar (1,9 s por respiração) até a espera acabar. */
   .mk-e-abelha {
     animation:
       mk-escreve-abelha 2.525s linear both,
@@ -67,38 +73,38 @@
   @keyframes mk-escreve-abelha {
     0% {
       opacity: 0;
-      translate: -137.9px -579.2px;
+      translate: -223px -579.2px;
     }
     3% {
       opacity: 1;
     }
     16.83% {
-      translate: 220.5px -579.2px;
+      translate: 322px -579.2px;
     }
     20.79% {
-      translate: -305.2px -434.4px;
+      translate: -322px -434.4px;
     }
     37.62% {
-      translate: 304.1px -434.4px;
+      translate: 322px -434.4px;
     }
     41.58% {
-      translate: -377.8px -289.6px;
+      translate: -322px -289.6px;
     }
     58.42% {
-      translate: 376.7px -289.6px;
+      translate: 322px -289.6px;
     }
     62.38% {
-      translate: -305.2px -144.8px;
+      translate: -322px -144.8px;
     }
     79.21% {
-      translate: 304.1px -144.8px;
+      translate: 322px -144.8px;
     }
     83.17% {
-      translate: -221.6px 0;
+      translate: -322px 0;
     }
     100% {
       opacity: 1;
-      translate: 0 0;
+      translate: 8px 0;
     }
   }
   @keyframes mk-respira {
@@ -108,55 +114,6 @@
     }
     50% {
       scale: 1.16;
-    }
-  }
-  /* A versão rápida (`.mk-rapida`), para as esperas curtas da Prévia e do PDF: cada
-     linha leva 0,15 s e a seguinte começa 0,18 s depois da anterior, ao todo
-     0,87 s (4 × 0,18 + 0,15). A abelha segue os mesmos tempos e respira depois. */
-  .mk-rapida .mk-e-linha {
-    animation: mk-escreve-linha 0.15s linear both;
-    animation-delay: calc(var(--i) * 180ms);
-  }
-  .mk-rapida .mk-e-abelha {
-    animation:
-      mk-escreve-abelha-rapida 0.87s linear both,
-      mk-respira 1.9s ease-in-out 0.97s infinite;
-  }
-  @keyframes mk-escreve-abelha-rapida {
-    0% {
-      opacity: 0;
-      translate: -137.9px -579.2px;
-    }
-    3% {
-      opacity: 1;
-    }
-    17.24% {
-      translate: 220.5px -579.2px;
-    }
-    20.69% {
-      translate: -305.2px -434.4px;
-    }
-    37.93% {
-      translate: 304.1px -434.4px;
-    }
-    41.38% {
-      translate: -377.8px -289.6px;
-    }
-    58.62% {
-      translate: 376.7px -289.6px;
-    }
-    62.07% {
-      translate: -305.2px -144.8px;
-    }
-    79.31% {
-      translate: 304.1px -144.8px;
-    }
-    82.76% {
-      translate: -221.6px 0;
-    }
-    100% {
-      opacity: 1;
-      translate: 0 0;
     }
   }
 }

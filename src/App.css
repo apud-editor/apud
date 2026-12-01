@@ -976,6 +976,9 @@ button.linha:hover {
   width: 560px;
   flex: none;
   overflow: auto;
+  /* Em coluna, para o carregando ocupar o espaço que sobra e ficar no meio dele (0d-4). */
+  display: flex;
+  flex-direction: column;
   padding: 16px 24px 24px;
   background: var(--borda);
   border-left: 1px solid var(--borda);
@@ -1008,7 +1011,14 @@ button.linha:hover {
   white-space: pre-wrap;
 }
 
+.previa > * {
+  flex-shrink: 0;
+}
 .previa-espera {
+  /* No meio do espaço livre da janela da Prévia, um pouco acima do centro exato. */
+  flex: 1 0 auto;
+  justify-content: center;
+  padding-bottom: 8vh;
   margin: 24px 0;
   display: flex;
   flex-direction: column;
