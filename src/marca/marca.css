@@ -8,91 +8,64 @@
 .mk-simbolo {
   display: block;
   flex: none;
+  overflow: visible;
   color: var(--logo); /* o nome usa currentColor */
 }
 
-.mk-tinta,
-.mk-rastro {
+.mk-linha {
   fill: var(--destaque);
 }
 .mk-abelha {
   fill: var(--logo);
-}
-
-/* Parado, o favo está pronto. O rastro (a linha apagada) só existe durante a animação. */
-.mk-rastro {
-  opacity: 0;
-}
-
-/* Ao passar o mouse (ou chegar com o teclado) o favo faz só um gesto pequeno: a
-   última linha se escreve de novo, da esquerda para a direita, por cima do rastro,
-   com a abelha na ponta, e a abelha termina como ponto final, com um quique. As
-   outras quatro linhas ficam paradas. Toca uma vez, sem repetir, em 0,75 s.
-   (O parágrafo inteiro se escrevendo, com o ritmo de 0,4 s por linha do kit, é do
-   carregamento: 0d-2.) Sai rápido e chega macio.
-   Nunca: linhas subindo e descendo, mudando de altura, abelha piscando, tremendo ou girando. */
-.mk-gatilho:hover .mk-linha-5 .mk-tinta,
-.mk-gatilho:focus-visible .mk-linha-5 .mk-tinta {
-  animation: mk-escreve 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) 1 backwards;
-}
-.mk-gatilho:hover .mk-linha-5 .mk-rastro,
-.mk-gatilho:focus-visible .mk-linha-5 .mk-rastro {
-  animation: mk-rastro 0.75s linear 1;
-}
-.mk-gatilho:hover .mk-abelha,
-.mk-gatilho:focus-visible .mk-abelha {
-  animation: mk-abelha 0.75s linear 1;
   transform-box: fill-box;
   transform-origin: center;
 }
 
-@keyframes mk-escreve {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-@keyframes mk-rastro {
-  0%,
-  60% {
-    opacity: 0.22;
-  }
-  100% {
-    opacity: 0;
-  }
-}
+.mk-linha-1 { --i: 0; }
+.mk-linha-2 { --i: 1; }
+.mk-linha-3 { --i: 2; }
+.mk-linha-4 { --i: 3; }
+.mk-linha-5 { --i: 4; }
 
-/* A abelha vai 95 unidades à frente do que já foi escrito (como no kit) e pousa no
-   lugar dela, o ponto final, com um quique. Os números são o deslocamento, em
-   unidades do kit, em relação a esse lugar. */
-@keyframes mk-abelha {
-  0% {
-    transform: translate(-221.6px, 0) scale(1);
-    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+/* "O favo vira página" (escolha do Francisco, 01/12/2026): enquanto o mouse está
+   em cima (ou o teclado está no botão), as linhas do favo se alinham num parágrafo
+   justificado, com o recuo na primeira e a última curta, e a abelha anda até o fim
+   dela, como ponto final, com um quique. Ao sair, tudo volta a ser favo. As linhas
+   só mudam de largura, nunca de altura (viraria um equalizador de som), e começam
+   com um pequeno atraso uma da outra. Sai rápido e chega macio.
+   Cada linha traz a sua forma de página em --mk-pagina (Marca.tsx). */
+/* Só para quem não pediu menos movimento no sistema. Quem pediu vê o favo parado,
+   pronto, com a abelha no lugar (nada disto vale para ele). */
+@media (prefers-reduced-motion: no-preference) {
+  .mk-linha {
+    transition: d 0.45s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--i) * 35ms);
   }
-  53% {
-    transform: translate(0, 0) scale(1);
-    animation-timing-function: ease-out;
+  .mk-abelha {
+    transition: translate 0.45s cubic-bezier(0.3, 0, 0.2, 1) 0.14s;
   }
-  70% {
-    transform: translate(0, 0) scale(1.25);
-    animation-timing-function: ease-in-out;
+  .mk-gatilho:hover .mk-linha,
+  .mk-gatilho:focus-visible .mk-linha {
+    d: var(--mk-pagina);
   }
-  100% {
-    transform: translate(0, 0) scale(1);
-  }
-}
-
-/* Quem pediu menos movimento no sistema vê o favo parado, pronto, com a abelha no lugar. */
-@media (prefers-reduced-motion: reduce) {
-  .mk-gatilho:hover .mk-linha-5 .mk-tinta,
-  .mk-gatilho:hover .mk-linha-5 .mk-rastro,
   .mk-gatilho:hover .mk-abelha,
-  .mk-gatilho:focus-visible .mk-linha-5 .mk-tinta,
-  .mk-gatilho:focus-visible .mk-linha-5 .mk-rastro,
   .mk-gatilho:focus-visible .mk-abelha {
-    animation: none;
+    translate: var(--mk-passo) 0;
+    animation: mk-quique 0.8s linear 1;
+  }
+
+  /* O quique da abelha ao chegar no fim da linha (uma vez cada vez que o mouse entra). */
+  @keyframes mk-quique {
+    0%,
+    62% {
+      scale: 1;
+      animation-timing-function: ease-out;
+    }
+    76% {
+      scale: 1.22;
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      scale: 1;
+    }
   }
 }

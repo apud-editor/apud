@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { Logo, Simbolo } from "./Marca";
-import { ABELHA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
+import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
 
 const css = readFileSync(new URL("./marca.css", import.meta.url), "utf8");
 const tema = readFileSync(new URL("../tema/tema.css", import.meta.url), "utf8");
@@ -49,8 +49,8 @@ describe("logo e símbolo", () => {
     expect(html).toContain(`viewBox="${c.x} ${c.y} ${c.largura} ${c.altura}"`);
     expect(html).toContain('role="img"');
     expect(html).toContain('aria-label="apud"');
-    expect(conta(html, 'class="mk-tinta"')).toBe(5);
-    expect(conta(html, 'class="mk-rastro"')).toBe(5);
+    expect(conta(html, 'class="mk-linha mk-linha-')).toBe(5);
+    expect(conta(html, "--mk-pagina:path(")).toBe(5);
     expect(conta(html, 'class="mk-abelha"')).toBe(1);
   });
 
@@ -87,33 +87,48 @@ describe("logo e símbolo", () => {
   });
 });
 
-describe("a animação \"o parágrafo se escreve\"", () => {
-  it("só a última linha se escreve, e a abelha vai na ponta", () => {
-    expect(css).toContain(".mk-linha-5 .mk-tinta");
-    for (let i = 1; i <= 4; i++) expect(css).not.toContain(`.mk-linha-${i} `);
-    expect(css).toContain("@keyframes mk-escreve");
-    expect(css).toContain("@keyframes mk-abelha");
-    expect(css).toContain("clip-path: inset(0 100% 0 0)");
+const numeros = (d: string) => (d.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+
+describe("a animação \"o favo vira página\"", () => {
+  it("cada linha vira página com os mesmos pontos (para a forma poder mudar aos poucos)", () => {
+    expect(LINHAS_DA_PAGINA).toHaveLength(5);
+    LINHAS_DA_PAGINA.forEach((p, i) => expect(numeros(p).length).toBe(numeros(LINHAS_DO_FAVO[i]).length));
   });
 
-  it("toca uma vez só, sem repetir", () => {
-    const animacoes = css.match(/animation: [^;]+;/g) ?? [];
-    expect(animacoes.length).toBeGreaterThanOrEqual(3);
-    for (const a of animacoes.filter((x) => x !== "animation: none;")) expect(a).toMatch(/ 1( backwards)?;$/);
-    expect(css).not.toContain("infinite");
+  it("só a largura muda, nunca a altura (viraria um equalizador de som)", () => {
+    LINHAS_DA_PAGINA.forEach((p, i) => {
+      const ysPagina = numeros(p).filter((_, k) => k % 2 === 1);
+      const ysFavo = numeros(LINHAS_DO_FAVO[i]).filter((_, k) => k % 2 === 1);
+      expect(ysPagina).toEqual(ysFavo);
+    });
+    expect(css).not.toMatch(/scaleY|translateY|rotate|blink|shake|infinite/);
   });
 
-  it("nunca muda a altura das linhas (viraria um equalizador de som)", () => {
-    expect(css).not.toMatch(/scaleY|translateY/);
-    expect(css).not.toMatch(/rotate/);
-    expect(css).not.toMatch(/blink|shake/);
+  it("na página, as linhas se alinham: recuo na primeira, a última curta, e a abelha depois dela", () => {
+    const esquerda = (d: string) => Math.min(...numeros(d).filter((_, k) => k % 2 === 0));
+    const direita = (d: string) => Math.max(...numeros(d).filter((_, k) => k % 2 === 0));
+    const [l1, l2, l3, l4, l5] = LINHAS_DA_PAGINA;
+    expect(esquerda(l2)).toBe(esquerda(l3));
+    expect(esquerda(l3)).toBe(esquerda(l4));
+    expect(esquerda(l5)).toBe(esquerda(l2));
+    expect(esquerda(l1)).toBeGreaterThan(esquerda(l2));
+    for (const l of [l1, l3, l4]) expect(direita(l)).toBe(direita(l2));
+    expect(direita(l5)).toBeLessThan(direita(l2));
+    expect(ABELHA_NA_PAGINA.cx - ABELHA.r).toBeGreaterThan(direita(l5));
+  });
+
+  it("vira página enquanto o mouse está em cima, e o quique toca uma vez", () => {
+    expect(css).toContain(".mk-gatilho:hover .mk-linha");
+    expect(css).toContain("d: var(--mk-pagina)");
+    expect(css).toContain("translate: var(--mk-passo) 0");
+    expect(css).toContain("animation: mk-quique 0.8s linear 1;");
   });
 
   it("quem pediu menos movimento vê o favo parado, pronto", () => {
-    const i = css.indexOf("@media (prefers-reduced-motion: reduce)");
+    const i = css.indexOf("@media (prefers-reduced-motion: no-preference)");
     expect(i).toBeGreaterThan(0);
-    const reduzido = css.slice(i);
-    expect(reduzido).toContain("animation: none");
-    for (const peca of [".mk-linha-5 .mk-tinta", ".mk-linha-5 .mk-rastro", ".mk-abelha"]) expect(reduzido).toContain(peca);
+    for (const regra of [".mk-gatilho:hover", "transition:", "animation:", "d: var(--mk-pagina)"]) {
+      expect(css.indexOf(regra)).toBeGreaterThan(i);
+    }
   });
 });

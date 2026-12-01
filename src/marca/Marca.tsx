@@ -1,11 +1,13 @@
 import type { CSSProperties } from "react";
 
-import { ABELHA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
+import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DA_PAGINA, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
 
 /**
  * Marca do Apud (kit v2, 01/12/2026) em SVG "de verdade" (não imagem): as
  * cores vêm do tema e cada linha do favo é uma peça separada, para a animação
- * "o parágrafo se escreve" (marca.css, classes `mk-*`).
+ * "o favo vira página" (marca.css, classes `mk-*`): enquanto o mouse está em
+ * cima, as linhas se alinham num parágrafo (`LINHAS_DA_PAGINA`) e a abelha vai
+ * para o fim da última; ao sair, tudo volta a ser favo.
  *
  * - `Logo`: a versão horizontal, o favo e o nome "apud" (Painel, assistente,
  *   "Sobre o Apud"). O nome é desenho, nunca texto digitado, e não leva ponto:
@@ -27,17 +29,26 @@ type PropsDaMarca = {
   titulo?: string;
 };
 
-/** As cinco linhas e a abelha. Cada linha tem um "rastro" (a linha apagada que aparece enquanto ela se escreve). */
+/** As cinco linhas e a abelha. Cada linha leva a sua forma de página numa variável do CSS. */
 function Favo() {
+  const passo = ABELHA_NA_PAGINA.cx - ABELHA.cx;
   return (
     <>
       {LINHAS_DO_FAVO.map((d, i) => (
-        <g key={i} className={`mk-linha mk-linha-${i + 1}`}>
-          <path className="mk-rastro" d={d} />
-          <path className="mk-tinta" d={d} />
-        </g>
+        <path
+          key={i}
+          className={`mk-linha mk-linha-${i + 1}`}
+          d={d}
+          style={{ ["--mk-pagina" as string]: `path("${LINHAS_DA_PAGINA[i]}")` }}
+        />
       ))}
-      <circle className="mk-abelha" cx={ABELHA.cx} cy={ABELHA.cy} r={ABELHA.r} />
+      <circle
+        className="mk-abelha"
+        cx={ABELHA.cx}
+        cy={ABELHA.cy}
+        r={ABELHA.r}
+        style={{ ["--mk-passo" as string]: `${passo.toFixed(1)}px` }}
+      />
     </>
   );
 }
