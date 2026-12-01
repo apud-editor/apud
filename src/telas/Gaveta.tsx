@@ -5,6 +5,7 @@ import type { EscolhaDoAutor } from "../referencias/escolhas";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
 import { buscarPorDoi, type Consultador } from "../referencias/buscaDoi";
 import FormularioDeReferencia from "./FormularioDeReferencia";
+import { FavoApagado } from "../marca/Marca";
 
 interface Props {
   referencias: Referencia[];
@@ -216,7 +217,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           />
 
           {referencias.length === 0 ? (
-            <p className="dica-form">Nenhuma fonte ainda. Use “Adicionar à mão” para cadastrar a primeira. Você cadastra cada fonte uma vez, e ela serve nas duas normas.</p>
+            <div className="vazio-com-favo vazio-da-gaveta">
+              <FavoApagado altura={56} />
+              <p className="dica-form">Nenhuma fonte ainda. Use “Adicionar à mão” para cadastrar a primeira. Você cadastra cada fonte uma vez, e ela serve nas duas normas.</p>
+            </div>
           ) : vistas.length === 0 ? (
             <p className="dica-form">Nenhuma fonte com essa busca.</p>
           ) : (

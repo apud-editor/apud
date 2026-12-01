@@ -8,6 +8,7 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import { textoNoModelo } from "../modelos/embutidos";
 import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { avisoDeFonte } from "./fonte";
+import { Escrevendo } from "../marca/Marca";
 import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
 import { aoMudarOTexto, gravarPreviaAutomatica, lerPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
 
@@ -210,7 +211,12 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       <div className="previa-topo">
         <span className="previa-titulo">Prévia do PDF</span>
         {selo && <span className="selo-norma">{selo}</span>}
-        {atualizando && svg && <span className="dica">atualizando…</span>}
+        {atualizando && svg && (
+          <span className="dica dica-com-favo">
+            <Escrevendo altura={14} />
+            atualizando…
+          </span>
+        )}
         <span style={{ flex: 1 }} />
         <button
           type="button"
@@ -252,7 +258,10 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         // O SVG vem do motor Typst, a partir do texto do próprio trabalho.
         <div ref={caixa} className="previa-paginas" dangerouslySetInnerHTML={{ __html: svg }} />
       ) : situacao === "montando" ? (
-        <p className="dica previa-espera">Montando as páginas… Na primeira vez, o motor de PDF leva alguns segundos para começar.</p>
+        <div className="previa-espera">
+          <Escrevendo altura={48} />
+          <p className="dica">Montando as páginas… Na primeira vez, o motor de PDF leva alguns segundos para começar.</p>
+        </div>
       ) : null}
     </aside>
   );

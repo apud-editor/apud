@@ -86,3 +86,42 @@ export function Simbolo({ altura, titulo = "apud" }: PropsDaMarca) {
     </svg>
   );
 }
+
+/**
+ * O favo se escrevendo (0d-2): para as esperas de verdade (a Prévia montando as
+ * páginas, o PDF sendo montado). As linhas nascem da esquerda para a direita,
+ * uma por vez, com a abelha na ponta; ao terminar, o favo fica pronto e só a
+ * abelha respira devagar até a espera acabar (abelha.css). Parado e pronto para
+ * quem pediu menos movimento. É só enfeite: o texto ao lado diz o que acontece.
+ * Cores: favo e abelha na cor de destaque; dentro de um botão, na cor do texto.
+ */
+export function Escrevendo({ altura }: { altura: number }) {
+  const c = CAIXA_DO_FAVO;
+  const estilo: CSSProperties = { height: altura, width: (altura * c.largura) / c.altura };
+  return (
+    <svg className="mk-escrevendo" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} aria-hidden="true" focusable="false">
+      {LINHAS_DO_FAVO.map((d, i) => (
+        <path key={i} className="mk-e-linha" d={d} style={{ ["--i" as string]: i }} />
+      ))}
+      <circle className="mk-e-abelha" cx={ABELHA.cx} cy={ABELHA.cy} r={ABELHA.r} />
+    </svg>
+  );
+}
+
+/**
+ * O favo apagado com a abelha esperando (0d-2): as telas vazias (Seus trabalhos
+ * sem nenhum trabalho, a gaveta de fontes sem nenhuma fonte). Parado, sem
+ * movimento nenhum. As linhas ficam num tom bem claro do destaque; a abelha, firme.
+ */
+export function FavoApagado({ altura }: { altura: number }) {
+  const c = CAIXA_DO_FAVO;
+  const estilo: CSSProperties = { height: altura, width: (altura * c.largura) / c.altura };
+  return (
+    <svg className="mk-apagado" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} aria-hidden="true" focusable="false">
+      {LINHAS_DO_FAVO.map((d, i) => (
+        <path key={i} className="mk-a-linha" d={d} />
+      ))}
+      <circle className="mk-a-abelha" cx={ABELHA.cx} cy={ABELHA.cy} r={ABELHA.r} />
+    </svg>
+  );
+}

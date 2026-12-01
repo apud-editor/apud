@@ -3,7 +3,7 @@ import { armazenamento, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
 import SeletorDeTema from "../tema/SeletorDeTema";
-import { Logo } from "../marca/Marca";
+import { FavoApagado, Logo } from "../marca/Marca";
 import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
 
@@ -126,7 +126,10 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
             {linhas === null ? (
               <p className="vazio">Procurando os trabalhos…</p>
             ) : linhas.length === 0 ? (
-              <p className="vazio">Nenhum trabalho ainda. Clique em “Novo trabalho” para começar.</p>
+              <div className="vazio vazio-com-favo">
+                <FavoApagado altura={72} />
+                <p>Nenhum trabalho ainda. Clique em “Novo trabalho” para começar.</p>
+              </div>
             ) : (
               linhas.map((l, _i, todas) => (
                 <button key={l.arquivo} type="button" className="linha" onClick={() => abrir(l)}>

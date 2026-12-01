@@ -35,6 +35,9 @@ function gaveta(referencias: Referencia[], norma = "abnt.txt") {
 describe("gaveta de referências", () => {
   it("sem fontes, explica como começar; com fontes, mostra o resumo e quantas vezes cada uma é citada", () => {
     expect(gaveta([])).toContain("Nenhuma fonte ainda");
+    // Vazia: o favo apagado com a abelha esperando; com fontes, não aparece.
+    expect(gaveta([])).toContain("mk-apagado");
+    expect(gaveta([livro("a", "Silva", "Psicologia clínica")])).not.toContain("mk-apagado");
     const html = gaveta([livro("b", "Souza", "O diário de campo"), livro("a", "Silva", "Psicologia clínica")]);
     expect(html).toContain("2 fontes");
     expect(html).toContain("citada 2 vezes");
