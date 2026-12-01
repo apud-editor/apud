@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { PontoDeEspera } from "../marca/Marca";
+import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import {
   adicionarAAbertura,
@@ -748,8 +748,8 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
         <button type="button" className="btn" disabled={lendo || esperaDaFicha.visivel} onClick={escolher} title="Uma imagem (PNG, JPEG, GIF, WebP ou SVG) ou um PDF, como a biblioteca mandou">
           {lendo || esperaDaFicha.visivel ? (
             <>
-              Lendo o arquivo
-              {esperaDaFicha.visivel ? <PontoDeEspera pronto={esperaDaFicha.pronto} aoTerminar={esperaDaFicha.terminou} /> : "…"}
+              {esperaDaFicha.visivel && <AbelhaDaEspera pronto={esperaDaFicha.pronto} aoTerminar={esperaDaFicha.terminou} />}
+              Lendo o arquivo{esperaDaFicha.visivel ? "" : "…"}
             </>
           ) : imagem ? (
             "Trocar a ficha…"

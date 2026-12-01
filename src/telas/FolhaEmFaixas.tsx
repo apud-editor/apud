@@ -17,7 +17,7 @@
 // fina e editável ali mesmo (o título curto é um dado do trabalho).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as MouseDoReact } from "react";
-import { PontoDeEspera } from "../marca/Marca";
+import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { FAIXAS, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
 import { elementoDaPeca, linhasDoDado } from "../conversor/pecas";
@@ -513,8 +513,8 @@ function AcoesDaFaixa({
           >
             {logo.lendo || esperaDaLogo.visivel ? (
               <>
-                <Icone nome="mais" tamanho={13} /> Lendo a imagem
-                {esperaDaLogo.visivel ? <PontoDeEspera pronto={esperaDaLogo.pronto} aoTerminar={esperaDaLogo.terminou} /> : "…"}
+                {esperaDaLogo.visivel ? <AbelhaDaEspera pronto={esperaDaLogo.pronto} aoTerminar={esperaDaLogo.terminou} /> : <Icone nome="mais" tamanho={13} />} Lendo a imagem
+                {esperaDaLogo.visivel ? "" : "…"}
               </>
             ) : (
               <>
@@ -1116,8 +1116,8 @@ function AjustesDaPeca(p: PropsDosAjustes) {
               <button type="button" className="btn" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para todas as folhas">
                 {p.lendoImagem || esperaDaImagem.visivel ? (
                   <>
-                    Lendo a imagem
-                    {esperaDaImagem.visivel ? <PontoDeEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} /> : "…"}
+                    {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
+                    Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
                   </>
                 ) : (
                   "Trocar a imagem…"

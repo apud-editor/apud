@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { ACELERAR_AO_TERMINAR, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, PULSO_DO_PONTO, PontoDeEspera, RECUO, TRANCO, misturarCaminhos, terminarAEscrita, terminarOPonto } from "./Marca";
+import { ACELERAR_AO_TERMINAR, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, AbelhaDaEspera, PULSO_DAS_PALAVRAS, RECUO, TRANCO, misturarCaminhos, terminarAEscrita, terminarAsPalavras } from "./Marca";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LINHAS_DA_PAGINA, LINHAS_DO_FAVO } from "./desenho";
 import { Situacao } from "../telas/TelaDoTrabalho";
 
@@ -96,9 +96,10 @@ describe("o favo se escrevendo (carregando)", () => {
     expect(passos[0].y).toBeLessThan(-500);
   });
 
-  it("as únicas repetições do arquivo são as abelhas respirando: a do carregando (depois de escrito) e a das esperas pequenas", () => {
-    expect(conta(css, "infinite")).toBe(2);
-    expect(css).toMatch(/mk-ponto-respira 1\.2s ease-in-out infinite/);
+  it("as únicas repetições do arquivo são a abelha do carregando respirando e as palavrinhas das esperas pequenas", () => {
+    // A respiração + as três palavrinhas + a abelha delas.
+    expect(conta(css, "infinite")).toBe(5);
+    expect(conta(css, "1.35s linear infinite")).toBe(4);
     expect(css).toMatch(/mk-respira 1\.9s ease-in-out 2\.1s infinite/);
     expect(css).toMatch(/@keyframes mk-respira\s*\{[^}]*\}[^}]*scale: 1\.16/s);
   });
@@ -274,45 +275,74 @@ describe("as regras do kit para a abelha na interface", () => {
   });
 });
 
-describe("a abelha das esperas pequenas (0d-6, PontoDeEspera)", () => {
-  function pontoFalso() {
-    const feitas: { quadros: Keyframe[]; opcoes: KeyframeAnimationOptions }[] = [];
-    const respira = { cancelada: false, cancel() { respira.cancelada = true; } };
-    const ponto = {
-      getAnimations: () => [respira] as unknown as Animation[],
-      animate(quadros: Keyframe[], opcoes: KeyframeAnimationOptions) {
-        feitas.push({ quadros, opcoes });
-        return { finished: Promise.resolve() } as unknown as Animation;
-      },
-    };
-    return { ponto, feitas, respira };
-  }
+describe("a abelha das esperas pequenas (0d-6, AbelhaDaEspera: as palavrinhas e o voo)", () => {
+  const bloco = (nome: string) => {
+    const i = css.indexOf(`@keyframes ${nome} {`);
+    return css.slice(i, css.indexOf("\n  }", i));
+  };
+  const quadros = (nome: string) => [...bloco(nome).matchAll(/([\d.]+)% \{([^}]*)\}/g)].map((m) => ({ pct: Number(m[1]), corpo: m[2] }));
 
-  it("é um ponto só, escondido dos leitores de tela, que respira devagar", () => {
-    const html = renderToStaticMarkup(createElement(PontoDeEspera));
-    expect(html).toBe('<span class="mk-espera-ponto" aria-hidden="true"></span>');
-    expect(css).toMatch(/@keyframes mk-ponto-respira\s*\{[^}]*\}[^}]*scale: 1\.3/s);
+  it("três palavrinhas iguais e uma abelha, escondidas dos leitores de tela", () => {
+    const html = renderToStaticMarkup(createElement(AbelhaDaEspera));
+    expect(conta(html, "mk-palavra mk-palavra-")).toBe(3);
+    expect(conta(html, "mk-palavras-abelha")).toBe(1);
+    expect(html).toContain('aria-hidden="true"');
+    // Todas com 4 px, a 0, 7 e 14 px: 3 px entre elas.
+    expect(css).toMatch(/\.mk-palavra \{[^}]*width: 4px;/);
+    expect(css).toMatch(/\.mk-palavra-1 \{\s*left: 7px;/);
+    expect(css).toMatch(/\.mk-palavra-2 \{\s*left: 14px;/);
   });
 
-  it("quando a espera acaba, para de respirar, dá um pulso e avisa", async () => {
-    const { ponto, feitas, respira } = pontoFalso();
+  it("parada (quem pediu menos movimento), mostra as palavrinhas e a abelha depois delas", () => {
+    const fora = css.slice(css.indexOf(".mk-palavras-abelha {"), css.indexOf("@media", css.indexOf(".mk-palavras-abelha {")));
+    expect(fora).toMatch(/translate: 20px 0;/);
+    expect(fora).not.toContain("animation");
+  });
+
+  it("a abelha escreve as palavrinhas da esquerda para a direita, volta voando por cima (o voo só sobe, num arco) e recomeça do mesmo lugar", () => {
+    const q = quadros("mk-palavras-abelha").map((k) => {
+      const [x, y] = k.corpo.match(/-?[\d.]+px/g)!.map((v) => parseFloat(v));
+      return { pct: k.pct, x, y };
+    });
+    expect(q[0]).toMatchObject({ pct: 0, x: 2, y: 0 });
+    expect(q.at(-1)).toMatchObject({ pct: 100, x: 2, y: 0 });
+    // Escrevendo (até 2/3 do ciclo): só anda para a direita, até 20 px.
+    const escrita = q.filter((k) => k.pct <= 66);
+    escrita.forEach((k, i) => i > 0 && expect(k.x).toBeGreaterThanOrEqual(escrita[i - 1].x - 0.001));
+    expect(Math.max(...q.map((k) => k.x))).toBeCloseTo(20, 1);
+    // Nunca desce abaixo da linha; no voo, sobe até 8 px.
+    q.forEach((k) => expect(k.y).toBeLessThanOrEqual(0.001));
+    expect(Math.min(...q.map((k) => k.y))).toBeCloseTo(-8, 0);
+  });
+
+  it("as palavrinhas só mudam de largura (da esquerda para a direita) e se apagam juntas no voo", () => {
+    for (const nome of ["mk-palavra-0", "mk-palavra-1", "mk-palavra-2"]) {
+      const q = quadros(nome);
+      expect(q[0].corpo).toContain("inset(0 100.0% 0 0)");
+      q.forEach((k) => expect(k.corpo).toMatch(/clip-path: inset\(0 [\d.]+% 0 0\); opacity: [\d.]+;/));
+    }
+  });
+
+  it("quando a espera acaba, tudo para onde está, a abelha dá um pulso e avisa", async () => {
+    const feitas: Keyframe[][] = [];
+    const animacoes = [0, 1, 2, 3].map(() => ({ pausada: false, pause() { this.pausada = true; } }));
+    const desenho = {
+      getAnimations: () => animacoes as unknown as Animation[],
+      querySelectorAll: () => [{ animate: (q: Keyframe[]) => (feitas.push(q), { finished: Promise.resolve() } as unknown as Animation) }],
+    };
     let avisou = false;
-    terminarOPonto(ponto, false, () => (avisou = true));
-    expect(respira.cancelada).toBe(true);
-    expect(feitas).toHaveLength(1);
-    expect(feitas[0].quadros.map((q) => q.scale)).toEqual([1, PULSO_DO_PONTO.ate, 1]);
-    expect(feitas[0].opcoes.duration).toBe(PULSO_DO_PONTO.duracao);
+    terminarAsPalavras(desenho, false, () => (avisou = true));
+    animacoes.forEach((a) => expect(a.pausada).toBe(true));
+    expect(feitas[0].map((q) => q.scale)).toEqual([1, PULSO_DAS_PALAVRAS.ate, 1]);
     await Promise.resolve();
     await Promise.resolve();
     expect(avisou).toBe(true);
   });
 
   it("para quem pediu menos movimento, avisa na hora", () => {
-    const { ponto, feitas } = pontoFalso();
     let avisou = false;
-    terminarOPonto(ponto, true, () => (avisou = true));
+    terminarAsPalavras({ getAnimations: () => [], querySelectorAll: () => [] }, true, () => (avisou = true));
     expect(avisou).toBe(true);
-    expect(feitas).toHaveLength(0);
   });
 });
 
@@ -323,7 +353,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["Previa.tsx", "Montando as páginas…"],
     ["TelaDoTrabalho.tsx", "Montando o PDF…"],
   ];
-  // As pequenas, a abelha no lugar das reticências (o texto aparece sem "…" no código, e o "…" volta enquanto a abelha não aparece).
+  // As pequenas, a abelha das palavrinhas antes do texto (no código o texto vem sem "…": as reticências voltam enquanto a abelha não aparece).
   const pequenas: [string, string][] = [
     ["Previa.tsx", "atualizando"],
     ["Gaveta.tsx", "Buscando no Crossref"],
@@ -341,11 +371,11 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     }
   });
 
-  it("as esperas pequenas têm a abelha no lugar das reticências, ligada à regra da espera", () => {
+  it("as esperas pequenas têm a abelha das palavrinhas, ligada à regra da espera", () => {
     for (const [arquivo, texto] of pequenas) {
       const codigo = tela(arquivo);
       expect(codigo, `${arquivo}: ${texto}`).toContain(texto);
-      expect(codigo, `${arquivo}: <PontoDeEspera`).toMatch(/<PontoDeEspera pronto=\{[^}]+\} aoTerminar=\{[^}]+\} \/>/);
+      expect(codigo, `${arquivo}: <AbelhaDaEspera`).toMatch(/<AbelhaDaEspera pronto=\{[^}]+\} aoTerminar=\{[^}]+\} \/>/);
     }
     // Só duas telas usam o carregando completo.
     for (const arquivo of ["Gaveta.tsx", "FolhaEmFaixas.tsx", "AberturaEmBlocos.tsx", "Painel.tsx", "Galeria.tsx"]) expect(tela(arquivo)).not.toContain("<Escrevendo");

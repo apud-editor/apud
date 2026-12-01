@@ -230,8 +230,8 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
 /**
  * O carregando (0d-2; desde a 0d-4, "a abelha monta a página e ela vira
  * colmeia", ideia do Francisco): só para as esperas grandes (a primeira
- * montagem da Prévia e o PDF sendo montado; 0d-6). As pequenas usam o
- * `PontoDeEspera`. Enquanto espera, a abelha escreve as cinco
+ * montagem da Prévia e o PDF sendo montado; 0d-6). As pequenas usam a
+ * `AbelhaDaEspera`. Enquanto espera, a abelha escreve as cinco
  * linhas como uma página, da esquerda para a direita, uma por vez, e fica no fim
  * dela respirando devagar (abelha.css). Quando `pronto` fica verdadeiro (a espera
  * acabou), a página se encaixa na colmeia (`terminarAEscrita`) e o desenho avisa
@@ -262,29 +262,28 @@ export function Escrevendo({ altura, pronto = false, aoTerminar }: { altura: num
 }
 
 /** O pulso da abelha das esperas pequenas quando a espera acaba (0d-6). */
-export const PULSO_DO_PONTO = { ate: 1.7, duracao: 350 };
+export const PULSO_DAS_PALAVRAS = { ate: 1.7, duracao: 350 };
 
-/** O mínimo do ponto que `terminarOPonto` usa (dá para testar sem navegador). */
-export interface PontoAnimado {
-  getAnimations?: () => Animation[];
-  animate(quadros: Keyframe[], opcoes: KeyframeAnimationOptions): Animation;
-}
-
-/** A espera pequena acabou: o ponto para de respirar, dá um pulso e então `pronto()`. Sem animação, `pronto()` na hora. */
-export function terminarOPonto(ponto: PontoAnimado, semMovimento: boolean, pronto: () => void): () => void {
+/**
+ * A espera pequena acabou: as palavrinhas e a abelha param onde estão (as
+ * animações pausam), a abelha dá um pulso e então `pronto()`. Sem animação,
+ * `pronto()` na hora.
+ */
+export function terminarAsPalavras(desenho: DesenhoAnimado, semMovimento: boolean, pronto: () => void): () => void {
   let cancelado = false;
-  if (semMovimento || typeof ponto.getAnimations !== "function") {
+  if (semMovimento || typeof desenho.getAnimations !== "function") {
     pronto();
     return () => {};
   }
-  ponto.getAnimations().forEach((a) => a.cancel());
-  const pulso = ponto.animate(
-    [
-      { scale: 1, opacity: 1 },
-      { scale: PULSO_DO_PONTO.ate, opacity: 1, offset: 0.35 },
-      { scale: 1, opacity: 1 },
-    ] as Keyframe[],
-    { duration: PULSO_DO_PONTO.duracao, easing: "ease-out", fill: "forwards" },
+  desenho.getAnimations({ subtree: true }).forEach((a) => a.pause());
+  const abelha = desenho.querySelectorAll(".mk-palavras-abelha")[0];
+  if (!abelha) {
+    pronto();
+    return () => {};
+  }
+  const pulso = abelha.animate(
+    [{ scale: 1 }, { scale: PULSO_DAS_PALAVRAS.ate, offset: 0.35 }, { scale: 1 }] as Keyframe[],
+    { duration: PULSO_DAS_PALAVRAS.duracao, easing: "ease-out", fill: "forwards" },
   );
   void pulso.finished
     .catch(() => undefined)
@@ -297,22 +296,29 @@ export function terminarOPonto(ponto: PontoAnimado, semMovimento: boolean, pront
 }
 
 /**
- * A abelha das esperas pequenas (0d-6, escolha do Francisco: "ponto final"): o
- * ponto no lugar das reticências do texto da espera, respirando devagar
- * (abelha.css). Quando `pronto` fica verdadeiro, dá um pulso e avisa
- * `aoTerminar`. Use com `useEspera`, como o `Escrevendo`:
- * `Buscando no Crossref{espera.visivel ? <PontoDeEspera …/> : "…"}`.
+ * A abelha das esperas pequenas (0d-6, escolha do Francisco: "palavras"): antes
+ * do texto da espera, a abelha escreve três palavrinhas e volta voando para o
+ * começo (abelha.css). Quando `pronto` fica verdadeiro, para onde está, dá um
+ * pulso e avisa `aoTerminar`. Use com `useEspera`, como o `Escrevendo`:
+ * `{espera.visivel && <AbelhaDaEspera …/>}Buscando no Crossref{espera.visivel ? "" : "…"}`.
  */
-export function PontoDeEspera({ pronto = false, aoTerminar }: { pronto?: boolean; aoTerminar?: () => void }) {
-  const ponto = useRef<HTMLSpanElement>(null);
+export function AbelhaDaEspera({ pronto = false, aoTerminar }: { pronto?: boolean; aoTerminar?: () => void }) {
+  const desenho = useRef<HTMLSpanElement>(null);
   const aviso = useRef(aoTerminar);
   aviso.current = aoTerminar;
   useEffect(() => {
-    if (!pronto || !ponto.current) return;
+    if (!pronto || !desenho.current) return;
     const semMovimento = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return terminarOPonto(ponto.current, semMovimento, () => aviso.current?.());
+    return terminarAsPalavras(desenho.current as unknown as DesenhoAnimado, semMovimento, () => aviso.current?.());
   }, [pronto]);
-  return <span ref={ponto} className="mk-espera-ponto" aria-hidden="true" />;
+  return (
+    <span ref={desenho} className="mk-palavras" aria-hidden="true">
+      <span className="mk-palavra mk-palavra-0" />
+      <span className="mk-palavra mk-palavra-1" />
+      <span className="mk-palavra mk-palavra-2" />
+      <span className="mk-palavras-abelha" />
+    </span>
+  );
 }
 
 /**

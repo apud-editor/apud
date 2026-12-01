@@ -1,7 +1,7 @@
 import { useMemo, useState, type DragEvent } from "react";
 import { enderecoDaImagem } from "../editor/imagens";
 import { Icone } from "../editor/icones";
-import { FavoApagado, PontoDeEspera } from "../marca/Marca";
+import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
@@ -62,8 +62,8 @@ export default function Galeria({ aoUsar }: Props) {
   if (!modelos || esperaDosModelos.visivel)
     return (
       <p className="vazio">
-        Procurando os modelos
-        {esperaDosModelos.visivel ? <PontoDeEspera pronto={esperaDosModelos.pronto} aoTerminar={esperaDosModelos.terminou} /> : "…"}
+        {esperaDosModelos.visivel && <AbelhaDaEspera pronto={esperaDosModelos.pronto} aoTerminar={esperaDosModelos.terminou} />}
+        Procurando os modelos{esperaDosModelos.visivel ? "" : "…"}
       </p>
     );
 

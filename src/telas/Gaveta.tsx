@@ -5,7 +5,7 @@ import type { EscolhaDoAutor } from "../referencias/escolhas";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
 import { buscarPorDoi, type Consultador } from "../referencias/buscaDoi";
 import FormularioDeReferencia from "./FormularioDeReferencia";
-import { FavoApagado, PontoDeEspera } from "../marca/Marca";
+import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 
 interface Props {
@@ -165,8 +165,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             )}
             {(buscando || esperaDoCrossref.visivel) && (
               <p className="dica-form" role="status">
-                Buscando no Crossref
-                {esperaDoCrossref.visivel ? <PontoDeEspera pronto={esperaDoCrossref.pronto} aoTerminar={esperaDoCrossref.terminou} /> : "…"}
+                {esperaDoCrossref.visivel && <AbelhaDaEspera pronto={esperaDoCrossref.pronto} aoTerminar={esperaDoCrossref.terminou} />}
+                Buscando no Crossref{esperaDoCrossref.visivel ? "" : "…"}
               </p>
             )}
             {estadoDoi.tipo === "erro" && (
