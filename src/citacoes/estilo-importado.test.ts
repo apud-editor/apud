@@ -2,7 +2,11 @@
 // achar o pai de um dependente e recusar o estilo de notas, com estilos reais
 // do Zotero (testes/estilos).
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Ler um estilo grande do Zotero (o Chicago tem 168 KB, a APA 86 KB) leva até meio segundo no
+// citeproc-js, e mais numa máquina lenta do GitHub: estes testes leem vários.
+vi.setConfig({ testTimeout: 60_000 });
 import { estiloDoZotero, estilosDoApud } from "../../scripts/prova-lib";
 import {
   AVISO_DO_ESTILO_DE_NOTAS,

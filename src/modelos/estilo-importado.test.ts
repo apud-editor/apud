@@ -5,7 +5,11 @@
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Ler um estilo grande do Zotero (o Chicago tem 168 KB, a APA 86 KB) leva até meio segundo no
+// citeproc-js, e mais numa máquina lenta do GitHub: estes testes leem vários.
+vi.setConfig({ testTimeout: 60_000 });
 import { documentoDeProva, estiloDoZotero, estilosDoApud, modeloComEstiloDoZotero, normaComEstiloDoZotero } from "../../scripts/prova-lib";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import { importarEstilo } from "../citacoes/estilo-importado";

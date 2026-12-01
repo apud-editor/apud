@@ -3,7 +3,11 @@
 // muda; com pedido, a lista muda e a citação no texto fica como o estilo faz
 // (escolha do Francisco, 01/12/2026), menos o et al. da citação.
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+// Ler um estilo grande do Zotero (o Chicago tem 168 KB, a APA 86 KB) leva até meio segundo no
+// citeproc-js, e mais numa máquina lenta do GitHub: estes testes leem vários.
+vi.setConfig({ testTimeout: 60_000 });
 import CSL from "citeproc";
 import { estiloDoZotero, estilosDoApud } from "../../scripts/prova-lib";
 import { montarLista, textoDaReferencia, type ItemCsl } from "./lista";
@@ -111,8 +115,7 @@ describe("as mudanças valem em qualquer estilo (decisão 10)", () => {
     expect(comMeses.match(/<locale xml:lang="pt-BR">/g)).toHaveLength(1);
   });
 
-  // Ler um estilo grande (o Chicago tem 168 KB) leva até meio segundo no citeproc-js: estes testes leem vários.
-  it("todas juntas, em todos os estilos: a lista muda e continua inteira", { timeout: 60_000 }, () => {
+  it("todas juntas, em todos os estilos: a lista muda e continua inteira", () => {
     const todas: MudancasPorCima = { etAlNaLista: { aPartirDe: 3, primeiros: 1 }, prenomes: "iniciais", antesDoUltimo: "e", sobrenome: "maiúsculas", palavras: { "available at": "Acesso via" } };
     for (const nome of ESTILOS) {
       const antes = lista(estiloDoZotero(nome));
@@ -125,7 +128,7 @@ describe("as mudanças valem em qualquer estilo (decisão 10)", () => {
 });
 
 describe("só na lista; o et al. também na citação (escolha do Francisco, 01/12/2026)", () => {
-  it("as mudanças da lista não mexem na citação no texto", { timeout: 60_000 }, () => {
+  it("as mudanças da lista não mexem na citação no texto", () => {
     const naLista: MudancasPorCima = { etAlNaLista: { aPartirDe: 3, primeiros: 1 }, prenomes: "por extenso", antesDoUltimo: "&", sobrenome: "maiúsculas" };
     for (const nome of ESTILOS) {
       const csl = estiloDoZotero(nome);
