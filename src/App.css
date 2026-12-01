@@ -1035,13 +1035,6 @@ button.linha:hover {
   align-items: center;
   gap: 6px;
 }
-/* "Procurando os trabalhos…" e "…os modelos…": o carregando ao lado do texto (0d-5). */
-.vazio-esperando {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 6px;
-}
 
 /* As páginas vêm do Typst como um SVG; aqui ele ocupa a largura da coluna. */
 .previa-paginas svg.typst-doc {

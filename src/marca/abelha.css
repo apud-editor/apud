@@ -9,7 +9,9 @@
    tela, no máximo uma abelha em movimento por vez.
 
    Peças (Marca.tsx e Situacao em TelaDoTrabalho.tsx):
-   - mk-escrevendo  a abelha monta a página e ela vira colmeia, nas esperas de verdade (Prévia, PDF);
+   - mk-escrevendo  a abelha monta a página e ela vira colmeia, nas esperas grandes (a primeira
+                    montagem da Prévia e o "Montando o PDF…");
+   - mk-espera-ponto a abelha no lugar das reticências, respirando, nas esperas pequenas (0d-6);
    - mk-ponto       o ponto ao lado de "Salvando… / Salvo";
    - mk-apagado     o favo apagado com a abelha esperando, nas telas vazias. */
 
@@ -114,6 +116,43 @@
     }
     50% {
       scale: 1.16;
+    }
+  }
+}
+
+/* ---------- A abelha das esperas pequenas (0d-6) ----------
+   Escolha do Francisco ("o carregando completo é pesado demais para toda espera"):
+   nas esperas pequenas, a abelha é o ponto final da frase, no lugar das
+   reticências ("Buscando no Crossref ●"), respirando devagar; quando a espera
+   acaba, dá um pulso (Marca.tsx, `terminarOPonto`) e some. */
+
+.mk-espera-ponto {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  margin-left: 5px;
+  border-radius: 50%;
+  background: var(--destaque);
+  vertical-align: middle;
+}
+/* Dentro de um botão cheio, na cor do texto do botão. */
+.btn.primario .mk-espera-ponto {
+  background: currentColor;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .mk-espera-ponto {
+    animation: mk-ponto-respira 1.2s ease-in-out infinite;
+  }
+  @keyframes mk-ponto-respira {
+    0%,
+    100% {
+      scale: 1;
+      opacity: 0.6;
+    }
+    50% {
+      scale: 1.3;
+      opacity: 1;
     }
   }
 }

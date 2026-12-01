@@ -8,7 +8,7 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import { textoNoModelo } from "../modelos/embutidos";
 import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { avisoDeFonte } from "./fonte";
-import { Escrevendo } from "../marca/Marca";
+import { Escrevendo, PontoDeEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { dividirPaginas, paginasParaMontar } from "./paginas-do-svg";
 import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
@@ -263,9 +263,9 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         <span className="previa-titulo">Prévia do PDF</span>
         {selo && <span className="selo-norma">{selo}</span>}
         {esperaDoAtualizar.visivel && entregue && (
-          <span className="dica dica-com-favo">
-            <Escrevendo altura={14} pronto={esperaDoAtualizar.pronto} aoTerminar={esperaDoAtualizar.terminou} />
-            atualizando…
+          <span className="dica">
+            atualizando
+            <PontoDeEspera pronto={esperaDoAtualizar.pronto} aoTerminar={esperaDoAtualizar.terminou} />
           </span>
         )}
         <span style={{ flex: 1 }} />

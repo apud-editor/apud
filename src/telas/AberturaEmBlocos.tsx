@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Escrevendo } from "../marca/Marca";
+import { PontoDeEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import {
   adicionarAAbertura,
@@ -746,8 +746,16 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
       )}
       <div className="ab-ficha-botoes">
         <button type="button" className="btn" disabled={lendo || esperaDaFicha.visivel} onClick={escolher} title="Uma imagem (PNG, JPEG, GIF, WebP ou SVG) ou um PDF, como a biblioteca mandou">
-          {esperaDaFicha.visivel && <Escrevendo altura={14} pronto={esperaDaFicha.pronto} aoTerminar={esperaDaFicha.terminou} />}
-          {lendo || esperaDaFicha.visivel ? "Lendo o arquivo…" : imagem ? "Trocar a ficha…" : "Pôr a ficha da biblioteca…"}
+          {lendo || esperaDaFicha.visivel ? (
+            <>
+              Lendo o arquivo
+              {esperaDaFicha.visivel ? <PontoDeEspera pronto={esperaDaFicha.pronto} aoTerminar={esperaDaFicha.terminou} /> : "…"}
+            </>
+          ) : imagem ? (
+            "Trocar a ficha…"
+          ) : (
+            "Pôr a ficha da biblioteca…"
+          )}
         </button>
         {(imagem || faltaNoArquivo) && (
           <button type="button" className="btn" onClick={tirar} title="A página fica reservada, em branco">

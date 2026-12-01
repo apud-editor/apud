@@ -229,8 +229,9 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
 
 /**
  * O carregando (0d-2; desde a 0d-4, "a abelha monta a página e ela vira
- * colmeia", ideia do Francisco): para as esperas de verdade (a Prévia montando
- * as páginas, o PDF sendo montado). Enquanto espera, a abelha escreve as cinco
+ * colmeia", ideia do Francisco): só para as esperas grandes (a primeira
+ * montagem da Prévia e o PDF sendo montado; 0d-6). As pequenas usam o
+ * `PontoDeEspera`. Enquanto espera, a abelha escreve as cinco
  * linhas como uma página, da esquerda para a direita, uma por vez, e fica no fim
  * dela respirando devagar (abelha.css). Quando `pronto` fica verdadeiro (a espera
  * acabou), a página se encaixa na colmeia (`terminarAEscrita`) e o desenho avisa
@@ -258,6 +259,60 @@ export function Escrevendo({ altura, pronto = false, aoTerminar }: { altura: num
       <circle className="mk-e-abelha" cx={ABELHA.cx} cy={ABELHA.cy} r={ABELHA.r} />
     </svg>
   );
+}
+
+/** O pulso da abelha das esperas pequenas quando a espera acaba (0d-6). */
+export const PULSO_DO_PONTO = { ate: 1.7, duracao: 350 };
+
+/** O mínimo do ponto que `terminarOPonto` usa (dá para testar sem navegador). */
+export interface PontoAnimado {
+  getAnimations?: () => Animation[];
+  animate(quadros: Keyframe[], opcoes: KeyframeAnimationOptions): Animation;
+}
+
+/** A espera pequena acabou: o ponto para de respirar, dá um pulso e então `pronto()`. Sem animação, `pronto()` na hora. */
+export function terminarOPonto(ponto: PontoAnimado, semMovimento: boolean, pronto: () => void): () => void {
+  let cancelado = false;
+  if (semMovimento || typeof ponto.getAnimations !== "function") {
+    pronto();
+    return () => {};
+  }
+  ponto.getAnimations().forEach((a) => a.cancel());
+  const pulso = ponto.animate(
+    [
+      { scale: 1, opacity: 1 },
+      { scale: PULSO_DO_PONTO.ate, opacity: 1, offset: 0.35 },
+      { scale: 1, opacity: 1 },
+    ] as Keyframe[],
+    { duration: PULSO_DO_PONTO.duracao, easing: "ease-out", fill: "forwards" },
+  );
+  void pulso.finished
+    .catch(() => undefined)
+    .then(() => {
+      if (!cancelado) pronto();
+    });
+  return () => {
+    cancelado = true;
+  };
+}
+
+/**
+ * A abelha das esperas pequenas (0d-6, escolha do Francisco: "ponto final"): o
+ * ponto no lugar das reticências do texto da espera, respirando devagar
+ * (abelha.css). Quando `pronto` fica verdadeiro, dá um pulso e avisa
+ * `aoTerminar`. Use com `useEspera`, como o `Escrevendo`:
+ * `Buscando no Crossref{espera.visivel ? <PontoDeEspera …/> : "…"}`.
+ */
+export function PontoDeEspera({ pronto = false, aoTerminar }: { pronto?: boolean; aoTerminar?: () => void }) {
+  const ponto = useRef<HTMLSpanElement>(null);
+  const aviso = useRef(aoTerminar);
+  aviso.current = aoTerminar;
+  useEffect(() => {
+    if (!pronto || !ponto.current) return;
+    const semMovimento = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return terminarOPonto(ponto.current, semMovimento, () => aviso.current?.());
+  }, [pronto]);
+  return <span ref={ponto} className="mk-espera-ponto" aria-hidden="true" />;
 }
 
 /**

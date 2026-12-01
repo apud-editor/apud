@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { ACELERAR_AO_TERMINAR, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, RECUO, TRANCO, misturarCaminhos, terminarAEscrita } from "./Marca";
+import { ACELERAR_AO_TERMINAR, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, PULSO_DO_PONTO, PontoDeEspera, RECUO, TRANCO, misturarCaminhos, terminarAEscrita, terminarOPonto } from "./Marca";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LINHAS_DA_PAGINA, LINHAS_DO_FAVO } from "./desenho";
 import { Situacao } from "../telas/TelaDoTrabalho";
 
@@ -96,8 +96,9 @@ describe("o favo se escrevendo (carregando)", () => {
     expect(passos[0].y).toBeLessThan(-500);
   });
 
-  it("depois de escrito, só a abelha respira, devagar, e é a única repetição do arquivo", () => {
-    expect(conta(css, "infinite")).toBe(1);
+  it("as únicas repetições do arquivo são as abelhas respirando: a do carregando (depois de escrito) e a das esperas pequenas", () => {
+    expect(conta(css, "infinite")).toBe(2);
+    expect(css).toMatch(/mk-ponto-respira 1\.2s ease-in-out infinite/);
     expect(css).toMatch(/mk-respira 1\.9s ease-in-out 2\.1s infinite/);
     expect(css).toMatch(/@keyframes mk-respira\s*\{[^}]*\}[^}]*scale: 1\.16/s);
   });
@@ -273,26 +274,81 @@ describe("as regras do kit para a abelha na interface", () => {
   });
 });
 
-describe("o carregando em todas as esperas (0d-5)", () => {
+describe("a abelha das esperas pequenas (0d-6, PontoDeEspera)", () => {
+  function pontoFalso() {
+    const feitas: { quadros: Keyframe[]; opcoes: KeyframeAnimationOptions }[] = [];
+    const respira = { cancelada: false, cancel() { respira.cancelada = true; } };
+    const ponto = {
+      getAnimations: () => [respira] as unknown as Animation[],
+      animate(quadros: Keyframe[], opcoes: KeyframeAnimationOptions) {
+        feitas.push({ quadros, opcoes });
+        return { finished: Promise.resolve() } as unknown as Animation;
+      },
+    };
+    return { ponto, feitas, respira };
+  }
+
+  it("é um ponto só, escondido dos leitores de tela, que respira devagar", () => {
+    const html = renderToStaticMarkup(createElement(PontoDeEspera));
+    expect(html).toBe('<span class="mk-espera-ponto" aria-hidden="true"></span>');
+    expect(css).toMatch(/@keyframes mk-ponto-respira\s*\{[^}]*\}[^}]*scale: 1\.3/s);
+  });
+
+  it("quando a espera acaba, para de respirar, dá um pulso e avisa", async () => {
+    const { ponto, feitas, respira } = pontoFalso();
+    let avisou = false;
+    terminarOPonto(ponto, false, () => (avisou = true));
+    expect(respira.cancelada).toBe(true);
+    expect(feitas).toHaveLength(1);
+    expect(feitas[0].quadros.map((q) => q.scale)).toEqual([1, PULSO_DO_PONTO.ate, 1]);
+    expect(feitas[0].opcoes.duration).toBe(PULSO_DO_PONTO.duracao);
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(avisou).toBe(true);
+  });
+
+  it("para quem pediu menos movimento, avisa na hora", () => {
+    const { ponto, feitas } = pontoFalso();
+    let avisou = false;
+    terminarOPonto(ponto, true, () => (avisou = true));
+    expect(avisou).toBe(true);
+    expect(feitas).toHaveLength(0);
+  });
+});
+
+describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", () => {
   const tela = (nome: string) => readFileSync(new URL(`../telas/${nome}`, import.meta.url), "utf8");
-  // Cada texto de espera da interface e o arquivo onde mora.
-  const esperas: [string, string][] = [
+  // As esperas grandes ganham a animação completa (a abelha monta a página e ela se encaixa na colmeia).
+  const grandes: [string, string][] = [
     ["Previa.tsx", "Montando as páginas…"],
-    ["Previa.tsx", "atualizando…"],
     ["TelaDoTrabalho.tsx", "Montando o PDF…"],
-    ["Gaveta.tsx", "Buscando no Crossref…"],
-    ["FolhaEmFaixas.tsx", "Lendo a imagem…"],
-    ["AberturaEmBlocos.tsx", "Lendo o arquivo…"],
-    ["Painel.tsx", "Procurando os trabalhos…"],
-    ["Galeria.tsx", "Procurando os modelos…"],
+  ];
+  // As pequenas, a abelha no lugar das reticências (o texto aparece sem "…" no código, e o "…" volta enquanto a abelha não aparece).
+  const pequenas: [string, string][] = [
+    ["Previa.tsx", "atualizando"],
+    ["Gaveta.tsx", "Buscando no Crossref"],
+    ["FolhaEmFaixas.tsx", "Lendo a imagem"],
+    ["AberturaEmBlocos.tsx", "Lendo o arquivo"],
+    ["Painel.tsx", "Procurando os trabalhos"],
+    ["Galeria.tsx", "Procurando os modelos"],
   ];
 
-  it("toda espera da interface tem o carregando ao lado, ligado à regra da espera (só se demorar, some depois da colmeia)", () => {
-    for (const [arquivo, texto] of esperas) {
+  it("as esperas grandes têm o carregando completo, ligado à regra da espera", () => {
+    for (const [arquivo, texto] of grandes) {
       const codigo = tela(arquivo);
       expect(codigo, `${arquivo}: ${texto}`).toContain(texto);
       expect(codigo, `${arquivo}: <Escrevendo`).toMatch(/<Escrevendo altura=\{\d+\} pronto=\{[^}]+\} aoTerminar=\{/);
     }
+  });
+
+  it("as esperas pequenas têm a abelha no lugar das reticências, ligada à regra da espera", () => {
+    for (const [arquivo, texto] of pequenas) {
+      const codigo = tela(arquivo);
+      expect(codigo, `${arquivo}: ${texto}`).toContain(texto);
+      expect(codigo, `${arquivo}: <PontoDeEspera`).toMatch(/<PontoDeEspera pronto=\{[^}]+\} aoTerminar=\{[^}]+\} \/>/);
+    }
+    // Só duas telas usam o carregando completo.
+    for (const arquivo of ["Gaveta.tsx", "FolhaEmFaixas.tsx", "AberturaEmBlocos.tsx", "Painel.tsx", "Galeria.tsx"]) expect(tela(arquivo)).not.toContain("<Escrevendo");
   });
 
   it("na Prévia, o \"atualizando…\" do alto só vale depois da primeira entrega (na primeira montagem, só o carregando do meio)", () => {
