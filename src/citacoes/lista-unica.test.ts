@@ -1,0 +1,209 @@
+// A lista única de regras de citação (etapa 5a-3): as mesmas regras em
+// qualquer modelo, lidas pelo valor. O MLA e o Chicago saem só com os valores
+// das mesmas regras, num modelo de teste (os modelos prontos de MLA e Chicago
+// entram depois da V2); as marcas para a 5c (as formas "nome completo" e "só o
+// ano", o lugar das iniciais, a ordem das letras); e as ligações de cada estilo.
+
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { conferirModelos, type Arquivo } from "../modelos/conferir";
+import { REGRAS_COM_VALOR_NEUTRO, REGRAS_DE_CITACAO } from "../modelos/citacoes";
+import { normaDoTrabalho } from "../modelos/norma";
+import type { ModeloResolvido } from "../modelos/tipos";
+import { perfilDeCitacoes } from "../modelos/ponte";
+import { documentoVazio, type Autor, type Citacao, type Documento, type ObraCitada, type Referencia } from "../documento/modelo";
+import { aplicarRegrasNoCsl, LIGACOES_DOS_ESTILOS, ligacoesDoEstilo, marcasDoEstilo } from "./estilos";
+import { criarMotor, pedacosComoTexto, type FormaDoAutor } from "./motor";
+import { prepararReferencias } from "./preparar";
+
+const PASTA = join(import.meta.dirname, "..", "..", "modelos");
+const lerPasta = (pasta: string): Arquivo[] =>
+  readdirSync(pasta)
+    .filter((n) => n.endsWith(".txt"))
+    .map((nome) => ({ nome, conteudo: readFileSync(join(pasta, nome), "utf8") }));
+const MODELOS = [...lerPasta(PASTA), ...lerPasta(join(PASTA, "exemplos"))];
+const ESTILOS = readdirSync(join(PASTA, "estilos"))
+  .filter((n) => n.endsWith(".csl"))
+  .map((nome) => ({ nome, conteudo: readFileSync(join(PASTA, "estilos", nome), "utf8") }));
+
+/** Um modelo de teste, escrito como um arquivo de modelo, sobre os que vêm no Apud. */
+function modeloDeTeste(herdaDe: string, citacoes: string): ModeloResolvido {
+  const conteudo = [
+    "modelo: Teste",
+    `herda de: ${herdaDe}`,
+    "revisão: 1",
+    "data da revisão: 01/12/2026",
+    "nota da revisão: modelo de teste da 5a-3",
+    "",
+    "== Citações e referências ==",
+    ...citacoes
+      .trim()
+      .split("\n")
+      .map((l) => (l.includes("|") ? l.trim() : `${l.trim()} | teste`)),
+  ].join("\n");
+  const r = conferirModelos([...MODELOS, { nome: "teste.txt", conteudo }]).find((x) => x.arquivo === "teste.txt")!;
+  const erros = r.mensagens.filter((m) => m.gravidade === "erro");
+  if (!r.resolvido || erros.length) throw new Error(erros.map((m) => m.texto).join("\n"));
+  return r.resolvido;
+}
+
+const modeloPronto = (arquivo: string) => conferirModelos(MODELOS).find((x) => x.arquivo === arquivo)!.resolvido!;
+
+const pessoa = (nome: string): Autor => {
+  const [sobrenome, prenomes] = nome.split(",").map((s) => s.trim());
+  return prenomes ? { sobrenome, prenomes } : { sobrenome };
+};
+const livro = (id: string, autores: string[], ano: number, titulo = `Obra ${id}`, extra: Partial<Referencia> = {}): Referencia => ({
+  id,
+  tipo: "livro",
+  autores: autores.map(pessoa),
+  titulo,
+  data: { ano },
+  editora: "Vozes",
+  cidade: "Petrópolis",
+  ...extra,
+});
+const obra = (referencia: string, pagina?: string): ObraCitada => (pagina ? { referencia, localizador: { tipo: "pagina", valor: pagina } } : { referencia });
+const par = (...obras: ObraCitada[]): Citacao => ({ tipo: "parenteses", obras });
+const narr = (o: ObraCitada): Citacao => ({ tipo: "narrativa", obra: o });
+
+/** As citações montadas na ordem, com o modelo dado (e o estilo dele). */
+function montar(modelo: ModeloResolvido, referencias: Referencia[], citacoes: Citacao[], forma?: FormaDoAutor) {
+  const { perfil } = normaDoTrabalho(modelo, ESTILOS);
+  const doc: Documento = { ...documentoVazio(), referencias, blocos: [{ tipo: "paragrafo", trechos: citacoes.map((citacao) => ({ citacao })) }] };
+  const motor = criarMotor(doc, perfil);
+  return citacoes.map((c) => pedacosComoTexto(motor.montar(c, forma).pedacos));
+}
+
+const REFS = [
+  livro("silva", ["Silva, Ana"], 2019),
+  livro("silva2", ["Silva, Ana"], 2020),
+  livro("costa", ["Costa, Bruno"], 2020),
+  livro("dupla", ["Lima, Ana", "Reis, Carla"], 2018),
+  livro("trio", ["Lima, Ana", "Costa, Bruno", "Reis, Carla"], 2017),
+];
+
+describe("o MLA e o Chicago só com os valores das mesmas regras (decisão 16), num modelo de teste", () => {
+  it("MLA, autor e página: (Silva 23), sem o ano, sem rótulo e sem vírgula", () => {
+    const mla = modeloDeTeste(
+      "Em branco, revisão 11",
+      `estilo csl: apa.csl
+      citação, ano: não mostrar
+      citação, depois do autor: espaço
+      citação, rótulo da página: nenhum
+      citação, rótulo de várias páginas: nenhum
+      citação, dois autores entre parênteses: e
+      citação, três ou mais autores: primeiro autor e et al.`,
+    );
+    expect(
+      montar(mla, REFS, [par(obra("silva", "23")), par(obra("silva", "23-25")), narr(obra("silva", "23")), par(obra("dupla", "4")), par(obra("trio", "7")), par(obra("costa")), narr(obra("costa"))]),
+    ).toEqual(["(Silva 23)", "(Silva 23–25)", "Silva (23)", "(Lima e Reis 4)", "(Lima et al. 7)", "(Costa)", "Costa"]);
+  });
+
+  it("Chicago, autor e data: (Silva 2019, 23), sem vírgula entre o autor e o ano, com vírgula antes da página", () => {
+    const chicago = modeloDeTeste(
+      "Em branco, revisão 11",
+      `estilo csl: apa.csl
+      citação, depois do autor: espaço
+      citação, rótulo da página: nenhum
+      citação, rótulo de várias páginas: nenhum
+      citação, dois autores entre parênteses: e
+      autores, quatro ou mais: primeiro com et al.`,
+    );
+    expect(
+      montar(chicago, REFS, [par(obra("silva", "23")), narr(obra("silva", "23")), par(obra("silva"), obra("silva2")), par(obra("costa"), obra("silva")), par(obra("trio", "9"))]),
+    ).toEqual(["(Silva 2019, 23)", "Silva (2019, 23)", "(Silva 2019, 2020)", "(Costa 2020; Silva 2019)", "(Lima, Costa, e Reis 2017, 9)"]);
+  });
+
+  it("a ABNT e a APA continuam como antes, com os valores delas", () => {
+    expect(montar(modeloPronto("abnt.txt"), REFS, [par(obra("silva", "23")), par(obra("trio", "9"))])).toEqual(["(Silva, 2019, p. 23)", "(Lima; Costa; Reis, 2017, p. 9)"]);
+    expect(montar(modeloPronto("apa.txt"), REFS, [par(obra("silva", "23")), par(obra("dupla"))])).toEqual(["(Silva, 2019, p. 23)", "(Lima & Reis, 2018)"]);
+  });
+});
+
+describe("as marcas para a 5c", () => {
+  const pavan = [livro("leonel", ["Pavan, Leonel Arcângelo"], 2025), livro("julia", ["Pavan, Júlia"], 2025), livro("lima", ["Lima, Ana", "Reis, Carla"], 2018)];
+
+  it("o lugar das iniciais pode ser outro entre parênteses e na narrativa (dois valores)", () => {
+    const abnt = modeloPronto("abnt.txt");
+    expect(montar(abnt, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "Pavan, J. (2025)"]);
+    const narrativaAntes = modeloDeTeste("ABNT 2025, revisão 20", "citação narrativa, lugar das iniciais: antes do sobrenome");
+    expect(montar(narrativaAntes, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "J. Pavan (2025)"]);
+  });
+
+  it("“nome completo”: o nome do cadastro por extenso; “só o ano”: só o ano e a página", () => {
+    const abnt = modeloPronto("abnt.txt");
+    expect(montar(abnt, pavan, [narr(obra("leonel")), narr(obra("lima", "3"))], "nome completo")).toEqual(["Leonel Arcângelo Pavan (2025)", "Ana Lima e Carla Reis (2018, p. 3)"]);
+    expect(montar(abnt, pavan, [par(obra("leonel"))], "nome completo")).toEqual(["(Leonel Arcângelo Pavan, 2025)"]);
+    expect(montar(abnt, pavan, [narr(obra("leonel")), par(obra("lima", "3"))], "só o ano")).toEqual(["(2025)", "(2018, p. 3)"]);
+    expect(montar(modeloPronto("apa.txt"), pavan, [narr(obra("julia"))], "só o ano")).toEqual(["(2025)"]);
+    // Sem a forma, como sempre (as iniciais entram porque a outra Pavan também é citada).
+    expect(montar(abnt, pavan, [narr(obra("leonel")), narr(obra("julia"))])).toEqual(["Pavan, L. A. (2025)", "Pavan, J. (2025)"]);
+  });
+
+  it("a ordem das letras 2020a e 2020b é um valor: “pelo título” (ABNT) ou “pela data” (APA)", () => {
+    const refs = [
+      livro("depois", ["Souza, Ana"], 2020, "A primeira pelo título", { data: { ano: 2020, mes: 9 } }),
+      livro("antes", ["Souza, Ana"], 2020, "B segunda pelo título", { data: { ano: 2020, mes: 2 } }),
+    ];
+    const letras = (m: ModeloResolvido) => {
+      const itens = prepararReferencias(refs, perfilDeCitacoes(m));
+      return [itens.depois["call-number"], itens.antes["call-number"]];
+    };
+    expect(letras(modeloPronto("abnt.txt"))).toEqual(["2020a", "2020b"]);
+    expect(letras(modeloDeTeste("ABNT 2025, revisão 20", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual(["2020b", "2020a"]);
+    expect(letras(modeloPronto("apa.txt"))).toEqual(["2020b", "2020a"]);
+  });
+
+  it("de onde vem a citação: do Apud nos estilos do Apud; do estilo num estilo importado (decisão 17, a 4a liga)", () => {
+    const doc = documentoVazio();
+    expect(criarMotor(doc, perfilDeCitacoes(modeloPronto("abnt.txt"))).origem).toBe("apud");
+    expect(criarMotor(doc, perfilDeCitacoes(modeloDeTeste("APA 7, revisão 17", "estilo csl: revista.csl"))).origem).toBe("estilo");
+  });
+});
+
+describe("a lista única e os estilos", () => {
+  it("cada regra aparece uma vez; o Em branco dá o neutro a todas as com efeito, menos o estilo", () => {
+    const nomes = REGRAS_DE_CITACAO.map((r) => r.nome);
+    expect(new Set(nomes).size).toBe(nomes.length);
+    expect(REGRAS_COM_VALOR_NEUTRO).not.toContain("estilo csl");
+    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(52);
+  });
+
+  it("cada marca de um estilo do Apud tem ligação, e cada ligação tem marca", () => {
+    for (const { nome, conteudo } of ESTILOS) {
+      const marcas = new Set(marcasDoEstilo(conteudo));
+      expect(new Set(Object.keys(ligacoesDoEstilo(nome))), nome).toEqual(marcas);
+    }
+    expect(Object.keys(LIGACOES_DOS_ESTILOS).sort()).toEqual(ESTILOS.map((e) => e.nome).sort());
+    // Um estilo que não é do Apud não tem ligações: as regras não mudam nada nele.
+    expect(ligacoesDoEstilo("revista.csl")).toEqual({});
+  });
+
+  it("paridade (decisão 24): qualquer modelo pronto usa qualquer estilo do Apud, com todos os valores das escolhas", () => {
+    for (const arquivo of ["em-branco.txt", "abnt.txt", "apa.txt", "abnt-universidade-exemplo.txt"]) {
+      const perfil = perfilDeCitacoes(modeloPronto(arquivo));
+      for (const { nome, conteudo } of ESTILOS) expect(() => aplicarRegrasNoCsl(conteudo, perfil, ligacoesDoEstilo(nome)), `${arquivo} com ${nome}`).not.toThrow();
+      // Cada valor possível de uma regra ligada tem o ajuste dele em cada estilo.
+      for (const { nome } of ESTILOS) {
+        for (const [regra, ligacao] of Object.entries(ligacoesDoEstilo(nome))) {
+          if (ligacao.tipo !== "atributos") continue;
+          const opcoes = REGRAS_DE_CITACAO.find((r) => r.nome === regra)!.tipo.opcoes ?? [];
+          expect(Object.keys(ligacao.porValor).sort(), `${regra} em ${nome}`).toEqual([...opcoes].sort());
+        }
+      }
+    }
+  });
+
+  it("a conferência recusa uma regra com efeito desligada e um Em branco sem o valor neutro", () => {
+    expect(() => modeloDeTeste("ABNT 2025, revisão 20", "citação, entidade subordinada: só a entidade principal | teste | desligada")).toThrow(/tem efeito nas citações e não pode ficar desligada/);
+    // As que só dizem o que a norma pede podem ficar desligadas.
+    expect(() => modeloDeTeste("ABNT 2025, revisão 20", "expressões latinas: só em notas de referência | teste | desligada")).not.toThrow();
+    const semNeutro = MODELOS.map((m) => (m.nome === "em-branco.txt" ? { ...m, conteudo: m.conteudo.replace(/^citação, ano: .*$/m, "") } : m));
+    const r = conferirModelos(semNeutro).find((x) => x.arquivo === "em-branco.txt")!;
+    expect(r.mensagens.map((m) => m.texto)).toEqual([
+      "o modelo Em branco é a raiz (não herda de ninguém) e precisa dar um valor a “citação, ano” em “Citações e referências” (o valor neutro).",
+    ]);
+  });
+});

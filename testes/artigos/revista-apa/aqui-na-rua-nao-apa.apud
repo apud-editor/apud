@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 18,
+  "versao": 19,
   "nome": "Aqui na rua, não (Revista Psicologia Política, APA)",
   "modelo": {
     "id": "apa",
     "nome": "APA",
     "versao": "7",
-    "revisao": 16,
-    "dataDaRevisao": "30/11/2026",
-    "notaDaRevisao": "A citação em bloco de vários parágrafos (versão 2, etapa 3m-1): o primeiro parágrafo fica sem recuo, e a primeira linha do segundo em diante entra mais 1,27 cm (APA 7, 8.27; site da APA). Como nenhum trabalho tinha citação de vários parágrafos, o PDF dos trabalhos sai igual. Revisão 15: O Quadro feito como tabela (versão 2, etapa 3l-1): a APA não tem quadro (tudo é Tabela ou Figura), e ele sai como Tabela, contado com as tabelas, com os fios dele (todos, do Em branco); a pessoa vê a nota discreta. O PDF dos trabalhos sai igual. Revisão 14: Autores com várias afiliações (versão 2, etapa 3k-1b): cada afiliação numa linha, centralizada, embaixo dos autores; os números sobrescritos depois dos nomes ligam cada autor às suas, e só aparecem quando os autores têm afiliações diferentes (APA 7, 2.6; site da APA). A revista que pede os números sempre muda “números” (ajustável). Um autor só, com uma instituição, sai como antes. As marcas do MLA vêm do Em branco, desligadas. Revisão 13: Conferido sobre a revisão 7 do Em branco (página e numeração, versão 2, etapa 3k-1a): o papel, a hifenização, a numeração em partes e a forma do número dos títulos entram com os valores do Em branco, e a APA em A4 continua igual. Revisão 12: Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+    "revisao": 17,
+    "dataDaRevisao": "01/12/2026",
+    "notaDaRevisao": "A lista única de regras de citação (versão 2, etapa 5a-3): as regras de Citações e referências são as mesmas para todas as normas, e o que não está escrito aqui vem do Em branco (o valor neutro). Três ficaram escritas de outro jeito, com o mesmo resultado: “citação, mesmo sobrenome” (acrescentar as iniciais em qualquer ano), com o lugar delas (antes do sobrenome, “J. Silva”) em duas regras, uma entre parênteses e outra na citação narrativa; a ordem das letras 2020a e 2020b (pela data); e o DOI, que dispensa o endereço e o acesso (antes, isso vinha junto com a regra do título da obra). O PDF dos trabalhos sai igual. Revisão 16: A citação em bloco de vários parágrafos (versão 2, etapa 3m-1): o primeiro parágrafo fica sem recuo, e a primeira linha do segundo em diante entra mais 1,27 cm (APA 7, 8.27; site da APA). Como nenhum trabalho tinha citação de vários parágrafos, o PDF dos trabalhos sai igual. Revisão 15: O Quadro feito como tabela (versão 2, etapa 3l-1): a APA não tem quadro (tudo é Tabela ou Figura), e ele sai como Tabela, contado com as tabelas, com os fios dele (todos, do Em branco); a pessoa vê a nota discreta. O PDF dos trabalhos sai igual. Revisão 14: Autores com várias afiliações (versão 2, etapa 3k-1b): cada afiliação numa linha, centralizada, embaixo dos autores; os números sobrescritos depois dos nomes ligam cada autor às suas, e só aparecem quando os autores têm afiliações diferentes (APA 7, 2.6; site da APA). A revista que pede os números sempre muda “números” (ajustável). Um autor só, com uma instituição, sai como antes. As marcas do MLA vêm do Em branco, desligadas. Revisão 13: Conferido sobre a revisão 7 do Em branco (página e numeração, versão 2, etapa 3k-1a): o papel, a hifenização, a numeração em partes e a forma do número dos títulos entram com os valores do Em branco, e a APA em A4 continua igual. Revisão 12: Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 10
+      "revisao": 11
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 10,
-        "dataDaRevisao": "30/11/2026",
-        "notaDaRevisao": "Revisão 10 (etapa 3m-1): escrever com fluidez, por dentro. A citação longa pode ter vários parágrafos (uma lei, com o artigo e os parágrafos), e a primeira linha do segundo parágrafo em diante entra o “recuo dos parágrafos seguintes” (aqui, nenhum). O Espaço entre blocos fica no próprio trabalho, em linhas. O PDF dos trabalhos sai igual. Revisão 9 (etapa 3l-1): as tabelas por dentro. O Quadro feito como tabela (Ilustrações › Tabela › Quadro) herda tudo da Tabela, com todos os fios, as células à esquerda e a largura do texto; o rótulo e a contagem vêm das espécies das Ilustrações. A largura de cada coluna fica na própria tabela (sem ela, a tabela sai como antes), e o PDF dos trabalhos sai igual. Revisão 8 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA, por dentro. A peça Afiliação ganha a forma (a lista embaixo dos autores, com os números sobrescritos, ou a nota de rodapé com asterisco) e quando a lista leva os números (só quando os autores têm afiliações diferentes, ou sempre); o cabeçalho pode levar o sobrenome do autor antes do número (aqui, não); a página de título pode não ocupar uma página própria e ficar no alto do texto (aqui, ocupa). Um trabalho de um autor só, com uma instituição, sai igual, e o PDF dos trabalhos sai igual. Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "revisao": 11,
+        "dataDaRevisao": "01/12/2026",
+        "notaDaRevisao": "Revisão 11 (etapa 5a-3): a lista única de regras de citação e referência, a mesma para todas as normas. As regras de Citações e referências que o Apud aplica ganham aqui o valor neutro, que vale quando a norma não diz nada: a chamada em autor e data, (Silva, 2019, p. 15), com o sobrenome como escrito, vírgula entre os autores e “e” antes do último na citação narrativa, sem et al., sem iniciais para desempatar e sem o título curto da obra sem autor; os avisos de página e de limite ligados, mas sem limite; a lista com o sobrenome e o título como escritos. Duas regras novas deixam o MLA, “(Silva 23)”, e o Chicago, “(Silva 2019, 23)”, sair só com valores: o ano na chamada e o que vem depois do autor. O lugar das iniciais pode ser outro entre parênteses e na citação narrativa. O PDF dos trabalhos sai igual. Revisão 10 (etapa 3m-1): escrever com fluidez, por dentro. A citação longa pode ter vários parágrafos (uma lei, com o artigo e os parágrafos), e a primeira linha do segundo parágrafo em diante entra o “recuo dos parágrafos seguintes” (aqui, nenhum). O Espaço entre blocos fica no próprio trabalho, em linhas. O PDF dos trabalhos sai igual. Revisão 9 (etapa 3l-1): as tabelas por dentro. O Quadro feito como tabela (Ilustrações › Tabela › Quadro) herda tudo da Tabela, com todos os fios, as células à esquerda e a largura do texto; o rótulo e a contagem vêm das espécies das Ilustrações. A largura de cada coluna fica na própria tabela (sem ela, a tabela sai como antes), e o PDF dos trabalhos sai igual. Revisão 8 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA, por dentro. A peça Afiliação ganha a forma (a lista embaixo dos autores, com os números sobrescritos, ou a nota de rodapé com asterisco) e quando a lista leva os números (só quando os autores têm afiliações diferentes, ou sempre); o cabeçalho pode levar o sobrenome do autor antes do número (aqui, não); a página de título pode não ocupar uma página própria e ficar no alto do texto (aqui, ocupa). Um trabalho de um autor só, com uma instituição, sai igual, e o PDF dos trabalhos sai igual. Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "apa",
         "nome": "APA",
         "versao": "7",
-        "revisao": 16,
-        "dataDaRevisao": "30/11/2026",
-        "notaDaRevisao": "A citação em bloco de vários parágrafos (versão 2, etapa 3m-1): o primeiro parágrafo fica sem recuo, e a primeira linha do segundo em diante entra mais 1,27 cm (APA 7, 8.27; site da APA). Como nenhum trabalho tinha citação de vários parágrafos, o PDF dos trabalhos sai igual. Revisão 15: O Quadro feito como tabela (versão 2, etapa 3l-1): a APA não tem quadro (tudo é Tabela ou Figura), e ele sai como Tabela, contado com as tabelas, com os fios dele (todos, do Em branco); a pessoa vê a nota discreta. O PDF dos trabalhos sai igual. Revisão 14: Autores com várias afiliações (versão 2, etapa 3k-1b): cada afiliação numa linha, centralizada, embaixo dos autores; os números sobrescritos depois dos nomes ligam cada autor às suas, e só aparecem quando os autores têm afiliações diferentes (APA 7, 2.6; site da APA). A revista que pede os números sempre muda “números” (ajustável). Um autor só, com uma instituição, sai como antes. As marcas do MLA vêm do Em branco, desligadas. Revisão 13: Conferido sobre a revisão 7 do Em branco (página e numeração, versão 2, etapa 3k-1a): o papel, a hifenização, a numeração em partes e a forma do número dos títulos entram com os valores do Em branco, e a APA em A4 continua igual. Revisão 12: Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
+        "revisao": 17,
+        "dataDaRevisao": "01/12/2026",
+        "notaDaRevisao": "A lista única de regras de citação (versão 2, etapa 5a-3): as regras de Citações e referências são as mesmas para todas as normas, e o que não está escrito aqui vem do Em branco (o valor neutro). Três ficaram escritas de outro jeito, com o mesmo resultado: “citação, mesmo sobrenome” (acrescentar as iniciais em qualquer ano), com o lugar delas (antes do sobrenome, “J. Silva”) em duas regras, uma entre parênteses e outra na citação narrativa; a ordem das letras 2020a e 2020b (pela data); e o DOI, que dispensa o endereço e o acesso (antes, isso vinha junto com a regra do título da obra). O PDF dos trabalhos sai igual. Revisão 16: A citação em bloco de vários parágrafos (versão 2, etapa 3m-1): o primeiro parágrafo fica sem recuo, e a primeira linha do segundo em diante entra mais 1,27 cm (APA 7, 8.27; site da APA). Como nenhum trabalho tinha citação de vários parágrafos, o PDF dos trabalhos sai igual. Revisão 15: O Quadro feito como tabela (versão 2, etapa 3l-1): a APA não tem quadro (tudo é Tabela ou Figura), e ele sai como Tabela, contado com as tabelas, com os fios dele (todos, do Em branco); a pessoa vê a nota discreta. O PDF dos trabalhos sai igual. Revisão 14: Autores com várias afiliações (versão 2, etapa 3k-1b): cada afiliação numa linha, centralizada, embaixo dos autores; os números sobrescritos depois dos nomes ligam cada autor às suas, e só aparecem quando os autores têm afiliações diferentes (APA 7, 2.6; site da APA). A revista que pede os números sempre muda “números” (ajustável). Um autor só, com uma instituição, sai como antes. As marcas do MLA vêm do Em branco, desligadas. Revisão 13: Conferido sobre a revisão 7 do Em branco (página e numeração, versão 2, etapa 3k-1a): o papel, a hifenização, a numeração em partes e a forma do número dos títulos entram com os valores do Em branco, e a APA em A4 continua igual. Revisão 12: Conferido sobre a revisão 6 do Em branco (a Abertura completa, versão 2, etapa 3j): a APA não trata de errata, folha de aprovação nem listas de siglas e de símbolos; quem as põe com “Adicionar à abertura” tem a forma do Em branco. Nenhum valor mudou. Revisão 11: A página (versão 2, etapa 3h): o cabeçalho com o título curto em maiúsculas, à esquerda, no modo profissional (a regra já estava aqui, sem efeito); a página de título em três faixas, como a capa, com a forma das peças em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título vieram daqui, com os mesmos valores); a nota do autor no Pé, com o rótulo “Nota do autor” em negrito. Revisão 10: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova (a regra já estava aqui, sem efeito); cada apêndice numa página nova, com “Apêndice A” e o título na linha de baixo, e “Apêndice” sem letra quando há um só. A APA não trata de anexos nem de glossário: saem na forma do apêndice e do Em branco (ajustáveis). Revisão 9: O perfil virou modelo (versão 2, etapa 1b): cada regra foi para o elemento a que pertence, com a mesma origem, a mesma situação e o mesmo comentário; nenhum valor mudou. A situação “faculdade” passou a se chamar “ajustável”.",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 10
+          "revisao": 11
         }
       }
     ],
@@ -1460,6 +1460,401 @@
           "de": "APA"
         }
       },
+      "citacoes": {
+        "citação, destaque seu": {
+          "valor": "ênfase adicionada",
+          "origem": "APA 7 (site da APA: alterações em citações)",
+          "de": "APA",
+          "nota": "A APA põe [ênfase adicionada] logo depois do trecho em itálico, dentro da citação."
+        },
+        "citação, destaque seu, onde": {
+          "valor": "entre colchetes, depois do trecho destacado",
+          "origem": "APA 7 (site da APA: alterações em citações)",
+          "de": "APA"
+        },
+        "citação, tradução sua": {
+          "valor": "tradução nossa",
+          "origem": "uso em trabalhos em português; a APA 7 não fixa",
+          "de": "APA",
+          "nota": "A APA trata a tradução como paráfrase; \"tradução nossa\" é o uso comum em português."
+        },
+        "citação de citação, expressão": {
+          "valor": "como citado em",
+          "origem": "APA 7 (site da APA: fontes secundárias)",
+          "de": "APA",
+          "nota": "Fora do checklist: estas regras deixam trocar de ABNT para APA sem reescrever\no trabalho. Exemplo: (Freud, 1915, como citado em Costa, 2021)."
+        },
+        "citação de citação, destaque": {
+          "valor": "normal",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação de citação, vírgula antes": {
+          "valor": "sim",
+          "origem": "APA 7 (site da APA: fontes secundárias)",
+          "de": "APA"
+        },
+        "citação, autor na chamada": {
+          "valor": "maiúsculas e minúsculas",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Os autores."
+        },
+        "citação, separador entre autores": {
+          "valor": "vírgula",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, dois autores entre parênteses": {
+          "valor": "&",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA",
+          "nota": "Exemplos: (Lima & Costa, 2020) ou Lima e Costa (2020)"
+        },
+        "citação narrativa, separador entre autores": {
+          "valor": "vírgula",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "citação narrativa, antes do último autor": {
+          "valor": "e",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "citação, três ou mais autores": {
+          "valor": "primeiro autor e et al.",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA",
+          "nota": "Exemplo: (Zheng et al., 2023), desde a primeira citação."
+        },
+        "autores, quatro ou mais": {
+          "valor": "todos",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, obras iguais com et al.": {
+          "valor": "nomes até diferenciar",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "citação, primeira vez com três a cinco autores": {
+          "valor": "primeiro autor e et al.",
+          "origem": "APA 7 (site da APA); a outra forma vem da APA 6, ainda pedida por revistas",
+          "situacao": {
+            "escolha": [
+              "primeiro autor e et al.",
+              "todos os autores"
+            ]
+          },
+          "de": "APA",
+          "nota": "Fora do checklist: algumas revistas (regra da APA 6) pedem todos os autores\nna primeira citação de uma obra com 3 a 5 autores, e et al. dali em diante.\nExemplo: (Monzelli, Navarro, & Cagnin, 2023), depois Monzelli et al. (2023)."
+        },
+        "citação, mesmo sobrenome": {
+          "valor": "acrescentar iniciais em qualquer ano",
+          "origem": "APA 7 (site da APA: autores com o mesmo sobrenome)",
+          "de": "APA",
+          "nota": "Autores diferentes com o mesmo sobrenome, em qualquer ano: as iniciais antes\ndo sobrenome, também na citação narrativa. Exemplo: (J. Pavan, 2025a)."
+        },
+        "citação, lugar das iniciais": {
+          "valor": "antes do sobrenome",
+          "origem": "APA 7 (site da APA: autores com o mesmo sobrenome)",
+          "de": "APA"
+        },
+        "citação narrativa, lugar das iniciais": {
+          "valor": "antes do sobrenome",
+          "origem": "APA 7 (site da APA: autores com o mesmo sobrenome)",
+          "de": "APA"
+        },
+        "citação, entidade subordinada": {
+          "valor": "o nome inteiro",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, lei": {
+          "valor": "pelo título, sem destaque",
+          "origem": "APA 7 (site da APA: referências jurídicas)",
+          "de": "APA",
+          "nota": "O nome da lei vai sem a data, como a APA faz com o nome das leis (Americans\nwith Disabilities Act, 1990): (Lei nº 10.216, 2001). Na lista, o nome inteiro (revisão 6)."
+        },
+        "citação, obra sem autor": {
+          "valor": "o título inteiro",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, obra sem autor, título em itálico": {
+          "valor": "livro, relatório, tese, site, rede social",
+          "origem": "APA 7 (site da APA: autor ausente)",
+          "de": "APA"
+        },
+        "citação, obra sem autor, título entre aspas": {
+          "valor": "artigo, capítulo, trabalho em evento, notícia",
+          "origem": "APA 7 (site da APA: autor ausente)",
+          "de": "APA"
+        },
+        "citação, ano": {
+          "valor": "mostrar",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O ano e a página. O MLA não mostra o ano: (Silva 23). O MLA e o Chicago põem\num espaço depois do autor: (Silva 2019, 23)."
+        },
+        "citação, depois do autor": {
+          "valor": "vírgula",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, sem data, marcador": {
+          "valor": "s.d.",
+          "origem": "APA 7 (site da APA: data ausente), em português",
+          "de": "APA"
+        },
+        "citação, mesmo autor e ano": {
+          "valor": "letras depois do ano",
+          "origem": "APA 7 (site da APA: mesmo autor e mesma data)",
+          "de": "APA",
+          "nota": "Exemplo: (Souza, 2020a), (Souza, 2020b), também na lista de referências."
+        },
+        "citação, mesmo autor e ano, ordem das letras": {
+          "valor": "pela data",
+          "origem": "APA 7, 9.47 (Purdue OWL; UAB)",
+          "de": "APA",
+          "nota": "Quem tem só o ano vem antes; quem tem a data completa (postagens, notícias)\nsegue a ordem das datas; com a mesma data, a ordem do título (revisão 6)."
+        },
+        "citação, rótulo da página": {
+          "valor": "p.",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "citação, rótulo de várias páginas": {
+          "valor": "pp.",
+          "origem": "APA 7 (site da APA: citações diretas)",
+          "de": "APA",
+          "nota": "Acrescentadas na revisão 4 (20/11/2026), para o Apud montar as chamadas."
+        },
+        "citação, traço entre páginas": {
+          "valor": "–",
+          "origem": "APA 7 (site da APA: citações diretas)",
+          "de": "APA"
+        },
+        "citação direta sem página": {
+          "valor": "avisar",
+          "origem": "decisão de 20/11/2026 sobre a APA 7",
+          "de": "APA",
+          "nota": "Decisão de 20/11/2026: o Apud avisa quando falta a página, sem impedir."
+        },
+        "citação curta, até": {
+          "valor": "sem limite",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação em bloco, a partir de": {
+          "valor": "40 palavras",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA",
+          "nota": "Menos de 40 palavras: no parágrafo, entre aspas. 40 ou mais: em bloco."
+        },
+        "citação curta, passou do limite": {
+          "valor": "avisar",
+          "origem": "decisão de 20/11/2026 sobre a APA 7",
+          "de": "APA",
+          "nota": "Decisão de 20/11/2026: o Apud avisa, sem trocar sozinho por citação em bloco."
+        },
+        "referências, sobrenome": {
+          "valor": "maiúsculas e minúsculas",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "A lista de referências: o sobrenome e o título como escritos. As palavras e o\ndestaque do título valem no estilo da ABNT do Apud (abnt.csl), como ele é escrito."
+        },
+        "referências, entidade subordinada": {
+          "valor": "o nome inteiro em maiúsculas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, prenomes": {
+          "valor": "iniciais",
+          "origem": "APA 7 (site da APA); por extenso é pedido por revistas",
+          "situacao": {
+            "escolha": [
+              "iniciais",
+              "por extenso"
+            ]
+          },
+          "de": "APA",
+          "nota": "Fora do checklist: regras de revista (APA 6), registradas em 20/11/2026.\nExemplo com as duas ligadas: Silva, Maria Lucia. (2009). *Trabalho e população*. São Paulo: Cortez."
+        },
+        "referências, destaque do título": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, destaque do subtítulo": {
+          "valor": "o mesmo do título",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, título da obra": {
+          "valor": "maiúscula só na primeira palavra e em nomes próprios",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "referências, obra sem autor": {
+          "valor": "entra pelo título",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, em itálico": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, sem local": {
+          "valor": "[S. l.]",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, sem editora": {
+          "valor": "[s. n.]",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, sem local e editora": {
+          "valor": "[S. l.: s. n.]",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, data provável": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Sem a data provável, a obra sem data fica sem data (s.d.)."
+        },
+        "referências, cidade da editora": {
+          "valor": "não mostrar",
+          "origem": "APA 7 (site da APA); mostrar é pedido por revistas",
+          "situacao": {
+            "escolha": [
+              "não mostrar",
+              "mostrar"
+            ]
+          },
+          "de": "APA"
+        },
+        "referências, rótulo do endereço": {
+          "valor": "Disponível em:",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, rótulo do acesso": {
+          "valor": "Acesso em:",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, doi dispensa endereço e acesso": {
+          "valor": "sim",
+          "origem": "APA 7 (site da APA: DOIs e URLs)",
+          "de": "APA",
+          "nota": "Com o DOI, a referência não leva o endereço nem a data de acesso."
+        },
+        "meses": {
+          "valor": "jan., fev., mar., abr., maio, jun., jul., ago., set., out., nov., dez.",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "estilo csl": {
+          "valor": "apa.csl",
+          "origem": "APA 7, capítulos 8 e 9",
+          "de": "APA",
+          "nota": "Onde a APA escreve \"and\", o perfil em português escreve \"e\"."
+        },
+        "modelo, citação entre parênteses": {
+          "valor": "(Autor, ano)",
+          "origem": "APA 7 (checklist para iniciantes)",
+          "de": "APA"
+        },
+        "modelo, citação narrativa": {
+          "valor": "Autor (ano)",
+          "origem": "APA 7 (checklist para iniciantes)",
+          "de": "APA"
+        },
+        "citação curta, aspas": {
+          "valor": "duplas",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "citação, página na citação direta": {
+          "valor": "obrigatória",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "comunicação pessoal": {
+          "valor": "só no texto, sem referência",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "falas de participantes": {
+          "valor": "no texto, sem referência",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA",
+          "nota": "Decisão de 20/11/2026: o tipo de citação \"sem referência\" entra na versão 1."
+        },
+        "referências, ordem": {
+          "valor": "alfabética pelo sobrenome do primeiro autor",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "referências, autor": {
+          "valor": "Sobrenome, iniciais com ponto",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA",
+          "nota": "Exemplo: Sanders, F. A., & Jang, T. D."
+        },
+        "referências, antes do último autor": {
+          "valor": "&",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "referências, quantos autores": {
+          "valor": "até 20, todos; com 21 ou mais, os 19 primeiros, reticências e o último",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "modelo, artigo": {
+          "valor": "Sobrenome, A. A., & Sobrenome, B. B. (2020). Título do artigo. *Nome da Revista*, *10*(2), 1–15. https://doi.org/10.0000/xxxx",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA",
+          "nota": "Os modelos servem para conferência: quem monta a referência é o estilo CSL.\nNegrito entre ** **, itálico entre * *."
+        },
+        "modelo, livro": {
+          "valor": "Sobrenome, A. A. (2020). *Título do livro: Subtítulo* (2ª ed.). Editora. https://doi.org/10.0000/xxxx",
+          "origem": "APA 7 (site da APA)",
+          "de": "APA"
+        },
+        "modelo, tese": {
+          "valor": "Sobrenome, A. A. (2017). *Título: Subtítulo* [Tese de doutorado, Universidade]. https://exemplo.org",
+          "origem": "APA 7 (site da APA: tese publicada)",
+          "de": "APA",
+          "nota": "Tipos acrescentados em 20/11/2026, a partir de dois artigos reais."
+        },
+        "modelo, relatório": {
+          "valor": "Sobrenome, A. A. (2023). *Título* (Nota Técnica nº 103). Editora. https://exemplo.org",
+          "origem": "APA 7 (site da APA: relatório)",
+          "de": "APA"
+        },
+        "modelo, trabalho em evento": {
+          "valor": "Sobrenome, A. A., & Sobrenome, B. B. (2024). Título do trabalho. Em *Anais do Evento* (pp. 15–30). Editora. https://exemplo.org",
+          "origem": "APA 7 (site da APA: anais publicados como livro)",
+          "de": "APA"
+        },
+        "modelo, notícia": {
+          "valor": "Título da notícia. (2024, 3 de julho). *Nome do Jornal*. https://exemplo.org",
+          "origem": "APA 7 (site da APA: artigo de jornal)",
+          "de": "APA"
+        },
+        "modelo, rede social": {
+          "valor": "Sobrenome, A. A. [@perfil]. (2025, 16 de fevereiro). *Texto da postagem* [Vídeo]. Instagram. https://exemplo.org",
+          "origem": "APA 7 (site da APA: Instagram)",
+          "de": "APA"
+        }
+      },
       "paragrafo": {
         "espaço extra entre parágrafos": {
           "valor": "nenhum",
@@ -1547,270 +1942,6 @@
           "origem": "APA 7 (site da APA)",
           "de": "APA"
         }
-      },
-      "citacoes": {
-        "estilo csl": {
-          "valor": "apa.csl",
-          "origem": "APA 7, capítulos 8 e 9",
-          "de": "APA",
-          "nota": "Onde a APA escreve \"and\", o perfil em português escreve \"e\"."
-        },
-        "modelo, citação entre parênteses": {
-          "valor": "(Autor, ano)",
-          "origem": "APA 7 (checklist para iniciantes)",
-          "de": "APA"
-        },
-        "modelo, citação narrativa": {
-          "valor": "Autor (ano)",
-          "origem": "APA 7 (checklist para iniciantes)",
-          "de": "APA"
-        },
-        "citação, dois autores entre parênteses": {
-          "valor": "&",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA",
-          "nota": "Exemplos: (Lima & Costa, 2020) ou Lima e Costa (2020)"
-        },
-        "citação narrativa, separador entre autores": {
-          "valor": "vírgula",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "citação narrativa, antes do último autor": {
-          "valor": "e",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "citação, três ou mais autores": {
-          "valor": "primeiro autor e et al.",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA",
-          "nota": "Exemplo: (Zheng et al., 2023), desde a primeira citação."
-        },
-        "citação, obras iguais com et al.": {
-          "valor": "nomes até diferenciar",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "citação, primeira vez com três a cinco autores": {
-          "valor": "primeiro autor e et al.",
-          "origem": "APA 7 (site da APA); a outra forma vem da APA 6, ainda pedida por revistas",
-          "situacao": {
-            "escolha": [
-              "primeiro autor e et al.",
-              "todos os autores"
-            ]
-          },
-          "de": "APA",
-          "nota": "Fora do checklist: algumas revistas (regra da APA 6) pedem todos os autores\nna primeira citação de uma obra com 3 a 5 autores, e et al. dali em diante.\nExemplo: (Monzelli, Navarro, & Cagnin, 2023), depois Monzelli et al. (2023)."
-        },
-        "citação em bloco, a partir de": {
-          "valor": "40 palavras",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA",
-          "nota": "Menos de 40 palavras: no parágrafo, entre aspas. 40 ou mais: em bloco."
-        },
-        "citação curta, aspas": {
-          "valor": "duplas",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "citação, página na citação direta": {
-          "valor": "obrigatória",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "citação, rótulo da página": {
-          "valor": "p.",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "citação, rótulo de várias páginas": {
-          "valor": "pp.",
-          "origem": "APA 7 (site da APA: citações diretas)",
-          "de": "APA",
-          "nota": "Acrescentadas na revisão 4 (20/11/2026), para o Apud montar as chamadas."
-        },
-        "citação, traço entre páginas": {
-          "valor": "–",
-          "origem": "APA 7 (site da APA: citações diretas)",
-          "de": "APA"
-        },
-        "citação, mesmo sobrenome": {
-          "valor": "iniciais antes do sobrenome, em qualquer ano",
-          "origem": "APA 7 (site da APA: autores com o mesmo sobrenome)",
-          "de": "APA"
-        },
-        "citação, obra sem autor, título em itálico": {
-          "valor": "livro, relatório, tese, site, rede social",
-          "origem": "APA 7 (site da APA: autor ausente)",
-          "de": "APA"
-        },
-        "citação, obra sem autor, título entre aspas": {
-          "valor": "artigo, capítulo, trabalho em evento, notícia",
-          "origem": "APA 7 (site da APA: autor ausente)",
-          "de": "APA"
-        },
-        "citação, lei": {
-          "valor": "pelo título, sem destaque",
-          "origem": "APA 7 (site da APA: referências jurídicas)",
-          "de": "APA",
-          "nota": "O nome da lei vai sem a data, como a APA faz com o nome das leis (Americans\nwith Disabilities Act, 1990): (Lei nº 10.216, 2001). Na lista, o nome inteiro (revisão 6)."
-        },
-        "citação, sem data, marcador": {
-          "valor": "s.d.",
-          "origem": "APA 7 (site da APA: data ausente), em português",
-          "de": "APA"
-        },
-        "citação curta, passou do limite": {
-          "valor": "avisar",
-          "origem": "decisão de 20/11/2026 sobre a APA 7",
-          "de": "APA",
-          "nota": "Decisão de 20/11/2026: o Apud avisa, sem trocar sozinho por citação em bloco."
-        },
-        "citação direta sem página": {
-          "valor": "avisar",
-          "origem": "decisão de 20/11/2026 sobre a APA 7",
-          "de": "APA",
-          "nota": "Decisão de 20/11/2026: o Apud avisa quando falta a página, sem impedir."
-        },
-        "comunicação pessoal": {
-          "valor": "só no texto, sem referência",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "falas de participantes": {
-          "valor": "no texto, sem referência",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA",
-          "nota": "Decisão de 20/11/2026: o tipo de citação \"sem referência\" entra na versão 1."
-        },
-        "citação de citação, expressão": {
-          "valor": "como citado em",
-          "origem": "APA 7 (site da APA: fontes secundárias)",
-          "de": "APA",
-          "nota": "Fora do checklist: estas regras deixam trocar de ABNT para APA sem reescrever\no trabalho. Exemplo: (Freud, 1915, como citado em Costa, 2021)."
-        },
-        "citação de citação, vírgula antes": {
-          "valor": "sim",
-          "origem": "APA 7 (site da APA: fontes secundárias)",
-          "de": "APA"
-        },
-        "citação, destaque seu": {
-          "valor": "ênfase adicionada",
-          "origem": "APA 7 (site da APA: alterações em citações)",
-          "de": "APA",
-          "nota": "A APA põe [ênfase adicionada] logo depois do trecho em itálico, dentro da citação."
-        },
-        "citação, destaque seu, onde": {
-          "valor": "entre colchetes, depois do trecho destacado",
-          "origem": "APA 7 (site da APA: alterações em citações)",
-          "de": "APA"
-        },
-        "citação, tradução sua": {
-          "valor": "tradução nossa",
-          "origem": "uso em trabalhos em português; a APA 7 não fixa",
-          "de": "APA",
-          "nota": "A APA trata a tradução como paráfrase; \"tradução nossa\" é o uso comum em português."
-        },
-        "citação, mesmo autor e ano": {
-          "valor": "letras depois do ano",
-          "origem": "APA 7 (site da APA: mesmo autor e mesma data)",
-          "de": "APA",
-          "nota": "Exemplo: (Souza, 2020a), (Souza, 2020b), também na lista de referências."
-        },
-        "citação, mesmo autor e ano, ordem das letras": {
-          "valor": "pela data completa, depois pelo título",
-          "origem": "APA 7, 9.47 (Purdue OWL; UAB)",
-          "de": "APA",
-          "nota": "Quem tem só o ano vem antes; quem tem a data completa (postagens, notícias)\nsegue a ordem das datas; com a mesma data, a ordem do título (revisão 6)."
-        },
-        "referências, ordem": {
-          "valor": "alfabética pelo sobrenome do primeiro autor",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "referências, autor": {
-          "valor": "Sobrenome, iniciais com ponto",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA",
-          "nota": "Exemplo: Sanders, F. A., & Jang, T. D."
-        },
-        "referências, antes do último autor": {
-          "valor": "&",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "referências, prenomes": {
-          "valor": "iniciais",
-          "origem": "APA 7 (site da APA); por extenso é pedido por revistas",
-          "situacao": {
-            "escolha": [
-              "iniciais",
-              "por extenso"
-            ]
-          },
-          "de": "APA",
-          "nota": "Fora do checklist: regras de revista (APA 6), registradas em 20/11/2026.\nExemplo com as duas ligadas: Silva, Maria Lucia. (2009). *Trabalho e população*. São Paulo: Cortez."
-        },
-        "referências, cidade da editora": {
-          "valor": "não mostrar",
-          "origem": "APA 7 (site da APA); mostrar é pedido por revistas",
-          "situacao": {
-            "escolha": [
-              "não mostrar",
-              "mostrar"
-            ]
-          },
-          "de": "APA"
-        },
-        "referências, quantos autores": {
-          "valor": "até 20, todos; com 21 ou mais, os 19 primeiros, reticências e o último",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "referências, título da obra": {
-          "valor": "maiúscula só na primeira palavra e em nomes próprios",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "modelo, artigo": {
-          "valor": "Sobrenome, A. A., & Sobrenome, B. B. (2020). Título do artigo. *Nome da Revista*, *10*(2), 1–15. https://doi.org/10.0000/xxxx",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA",
-          "nota": "Os modelos servem para conferência: quem monta a referência é o estilo CSL.\nNegrito entre ** **, itálico entre * *."
-        },
-        "modelo, livro": {
-          "valor": "Sobrenome, A. A. (2020). *Título do livro: Subtítulo* (2ª ed.). Editora. https://doi.org/10.0000/xxxx",
-          "origem": "APA 7 (site da APA)",
-          "de": "APA"
-        },
-        "modelo, tese": {
-          "valor": "Sobrenome, A. A. (2017). *Título: Subtítulo* [Tese de doutorado, Universidade]. https://exemplo.org",
-          "origem": "APA 7 (site da APA: tese publicada)",
-          "de": "APA",
-          "nota": "Tipos acrescentados em 20/11/2026, a partir de dois artigos reais."
-        },
-        "modelo, relatório": {
-          "valor": "Sobrenome, A. A. (2023). *Título* (Nota Técnica nº 103). Editora. https://exemplo.org",
-          "origem": "APA 7 (site da APA: relatório)",
-          "de": "APA"
-        },
-        "modelo, trabalho em evento": {
-          "valor": "Sobrenome, A. A., & Sobrenome, B. B. (2024). Título do trabalho. Em *Anais do Evento* (pp. 15–30). Editora. https://exemplo.org",
-          "origem": "APA 7 (site da APA: anais publicados como livro)",
-          "de": "APA"
-        },
-        "modelo, notícia": {
-          "valor": "Título da notícia. (2024, 3 de julho). *Nome do Jornal*. https://exemplo.org",
-          "origem": "APA 7 (site da APA: artigo de jornal)",
-          "de": "APA"
-        },
-        "modelo, rede social": {
-          "valor": "Sobrenome, A. A. [@perfil]. (2025, 16 de fevereiro). *Texto da postagem* [Vídeo]. Instagram. https://exemplo.org",
-          "origem": "APA 7 (site da APA: Instagram)",
-          "de": "APA"
-        }
       }
     },
     "atalhos": {
@@ -1863,7 +1994,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 18,
+    "versao": 19,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

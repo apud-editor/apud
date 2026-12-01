@@ -60,8 +60,6 @@ export interface Regra {
 export interface Identificacao {
   /** Nome do perfil, como aparece para a pessoa: "ABNT" ou "ABNT – Universidade X". */
   perfil: string;
-  /** Família de regras que o perfil segue: "ABNT" ou "APA". */
-  norma: string;
   /** Versão da norma: "2025" para ABNT, "7" para APA. */
   versao: string;
   revisao: number;

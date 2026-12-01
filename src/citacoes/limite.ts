@@ -8,6 +8,7 @@
 // Autor (2020, p. 5): “texto”. Trecho sem aspas não é visto.
 
 import type { PerfilResolvido } from "../perfis";
+import { LeitorDeCitacoes } from "../modelos/citacoes";
 import { ehCitacao, ehTexto, type Trecho } from "../documento/modelo";
 import type { Aviso } from "./motor";
 
@@ -20,16 +21,18 @@ export type Limite = { tipo: "linhas"; ate: number } | { tipo: "palavras"; apart
  */
 export const CARACTERES_POR_LINHA = 85;
 
-/** O limite do perfil, ou null se a norma não tem a regra ou o aviso está desligado. */
+/**
+ * O limite do modelo, ou null se ele não conta (as duas regras "sem limite") ou
+ * se o aviso está desligado ("não avisar"). Com as duas contadas, valem as
+ * linhas, como antes (a ABNT conta linhas; a APA, palavras).
+ */
 export function limiteDoPerfil(perfil: PerfilResolvido): Limite | null {
-  const avisar = perfil.regras.get("citação curta, passou do limite");
-  if (!avisar || avisar.situacao.tipo === "desligada" || avisar.valor.tipo !== "opcao" || avisar.valor.valor !== "avisar") return null;
-  const linhas = perfil.regras.get("citação curta, até");
-  if (linhas && linhas.situacao.tipo !== "desligada" && linhas.valor.tipo === "quantidade") return { tipo: "linhas", ate: linhas.valor.numero };
-  const palavras = perfil.regras.get("citação em bloco, a partir de");
-  if (palavras && palavras.situacao.tipo !== "desligada" && palavras.valor.tipo === "quantidade") {
-    return { tipo: "palavras", apartirDe: palavras.valor.numero };
-  }
+  const regras = new LeitorDeCitacoes(perfil);
+  if (!regras.e("citação curta, passou do limite", "avisar")) return null;
+  const linhas = regras.numero("citação curta, até");
+  if (linhas !== undefined) return { tipo: "linhas", ate: linhas };
+  const palavras = regras.numero("citação em bloco, a partir de");
+  if (palavras !== undefined) return { tipo: "palavras", apartirDe: palavras };
   return null;
 }
 

@@ -1,16 +1,16 @@
-// Regras que o perfil ABNT precisa ter, na ordem do checklist.
+// Regras que o perfil ABNT da versão 1 tinha, na ordem do checklist. Na versão
+// 2, servem só para dar o tipo às regras do grupo "o que a norma diz" dos
+// elementos (modelos/elementos.ts). As de citações e referências saíram na
+// etapa 5a-3: estão na lista única de regras de citação (modelos/citacoes.ts).
 // Normas: NBR 14724:2024, 6023:2025, 10520:2023, 6024:2012, 6027:2012, 6028:2021.
 
 import { secao, type EsquemaNorma } from "./esquema";
 import {
-  arquivoCsl,
   destaque,
   espacamento,
   faixa,
   lista,
   medida,
-  meses,
-  modelo,
   opcao,
   quantidade,
   simNao,
@@ -58,9 +58,6 @@ const obrigatorio = () => opcao("obrigatório", "opcional");
 const obrigatorias = () => opcao("obrigatórias", "opcionais");
 const obrigatorios = () => opcao("obrigatórios", "opcionais");
 const opcional = () => opcao("opcional", "obrigatória");
-
-// As atribuições abaixo dizem ao Apud como cada escolha muda o estilo CSL.
-const SEM_CAIXA_ALTA = { "text-case": null };
 
 export const ESQUEMA_ABNT: EsquemaNorma = {
   norma: "ABNT",
@@ -269,152 +266,6 @@ export const ESQUEMA_ABNT: EsquemaNorma = {
       ["alíneas, inicial", opcao("minúscula"), "Pontuação das alíneas"],
       ["sub-alíneas, marcador", opcao("travessão"), "Sub-alíneas"],
       ["sub-alíneas, recuo a mais", medida("cm", 0, 5), "Sub-alíneas"],
-    ]),
-
-    ...secao("ABNT: citações", [
-      ["sistema de chamada", opcao("autor-data"), []],
-      ["estilo csl", arquivoCsl(), []],
-      [
-        "citação, autor na chamada",
-        opcao("maiúsculas e minúsculas", "maiúsculas"),
-        "Autor na chamada",
-      ],
-      [
-        "citação, instituição como autor",
-        opcao("nome por extenso, em maiúsculas e minúsculas"),
-        "Instituição como autor",
-      ],
-      ["citação, sigla como autor", opcao("toda em maiúsculas"), "Instituição como autor"],
-      ["citação, órgão de governo", opcao("pela jurisdição ou órgão superior"), "Órgão de governo"],
-      ["citação, página na citação direta", opcao("obrigatória"), "Página"],
-      ["citação, página na citação indireta", opcao("opcional"), "Página"],
-      ["citação, rótulo da página", texto(), "Página"],
-      // Revisão 4: intervalo de páginas.
-      ["citação, rótulo de várias páginas", texto(), "Página"],
-      ["citação, traço entre páginas", opcao("-", "–"), "Página"],
-      ["citação, outros localizadores", lista(), "Fonte sem página"],
-      ["citação curta, até", quantidade("linha", "linhas", 1, 10), "Citação direta curta"],
-      ["citação curta, aspas", opcao("duplas"), "Citação direta curta"],
-      ["citação curta, aspas internas", opcao("simples"), "Citação direta curta"],
-      ["citação curta, passou do limite", opcao("avisar"), "Citação direta curta"],
-      ["citação longa, recuo", medida("cm", 0, 8), "Citação direta longa"],
-      ["citação longa, aspas", opcao("não"), "Citação direta longa"],
-      ["citação longa, linhas em branco antes e depois", quantidade("linha", "linhas", 0, 2), "Citação direta longa"],
-      ["citação direta sem página", opcao("avisar"), "Página"],
-      ["citação, ponto final", opcao("depois da chamada"), "Ponto final"],
-      ["citação, supressão", texto(), "Supressão e acréscimo"],
-      ["citação, comentário seu", texto(), "Supressão e acréscimo"],
-      ["citação, destaque seu", opcao("grifo nosso", "grifo próprio"), "Destaque seu"],
-      ["citação, tradução sua", opcao("tradução nossa", "tradução própria"), "Tradução sua"],
-      [
-        "citação, separador entre autores",
-        opcao("ponto e vírgula", "vírgula"),
-        "Dois ou três autores",
-      ],
-      ["citação narrativa, separador entre autores", opcao("vírgula", "ponto e vírgula"), "Dois ou três autores"],
-      ["citação narrativa, antes do último autor", texto(), "Dois ou três autores"],
-      [
-        "autores, quatro ou mais",
-        opcao("todos", "primeiro com et al."),
-        ["Quatro ou mais autores"],
-        {
-          tipo: "atributos",
-          porOpcao: {
-            todos: { "et-al-min": null, "et-al-use-first": null },
-            "primeiro com et al.": { "et-al-min": "4", "et-al-use-first": "1" },
-          },
-        },
-      ],
-      ["citação, mesmo sobrenome e ano", opcao("acrescentar iniciais"), "Mesmo sobrenome e ano"],
-      // Fora do checklist: achado na conferência com o artigo da UNIVALI (revisão 5).
-      ["citação, entidade subordinada", opcao("só a entidade principal"), []],
-      ["citação, mesmo autor e ano", opcao("letras depois do ano"), "Mesmo autor e ano"],
-      ["citação, sem data, marcador", texto(), []],
-      [
-        "citação, mesmo autor em anos diferentes",
-        opcao("anos separados por vírgula"),
-        "Mesmo autor, anos diferentes",
-      ],
-      ["citação, várias obras", opcao("ponto e vírgula, em ordem alfabética"), "Várias obras juntas"],
-      ["citação, obra sem autor", opcao("primeira palavra do título e [...]"), "Obra sem autor"],
-      ["citação de citação, expressão", texto(), "Citação de citação"],
-      ["citação de citação, destaque", opcao("itálico", "normal"), "Citação de citação"],
-      ["citação de citação, nas referências", opcao("só a obra consultada"), "Citação de citação"],
-      ["citação sem referência", opcao("permitida"), "Entrevistas e falas"],
-      ["citação sem referência, nome de quem fala", opcao("pode ser omitido"), "Entrevistas e falas"],
-      ["expressões latinas", opcao("só em notas de referência"), "Expressões latinas"],
-      ["expressões latinas, destaque", opcao("itálico"), "Expressões latinas"],
-      ["sistema numérico, com notas explicativas", opcao("não pode"), "Sistema numérico"],
-    ]),
-
-    ...secao("ABNT: referências", [
-      ["rótulo das referências", texto(), "Lista"],
-      ["referências, alinhamento", opcao("à esquerda"), "Lista"],
-      ["referências, entre uma e outra", quantidade("linha em branco", "linhas em branco", 0, 2), "Lista"],
-      ["referências, ordem", opcao("alfabética pelo sobrenome do primeiro autor"), "Ordem"],
-      // Desde a 5a, aplicada pelo estilo (abnt.csl ordena pelo autor, pelo título e pelo ano), e o citeproc-js põe os números em ordem crescente.
-      ["referências, mesmo autor", opcao("pelo título, com os números em ordem crescente"), "Ordem"],
-      [
-        "referências, sobrenome",
-        opcao("maiúsculas", "maiúsculas e minúsculas"),
-        "Autor",
-        // As maiúsculas são escritas pelo Apud (src/citacoes/preparar.ts), por causa
-        // da entidade subordinada: o estilo deixaria o nome inteiro em maiúsculas.
-        { tipo: "atributos", porOpcao: { maiúsculas: SEM_CAIXA_ALTA, "maiúsculas e minúsculas": SEM_CAIXA_ALTA } },
-      ],
-      ["referências, entidade subordinada", opcao("só a principal em maiúsculas"), []],
-      ["referências, entre sobrenome e prenomes", opcao("vírgula"), "Autor"],
-      [
-        "referências, prenomes",
-        opcao("por extenso", "abreviados"),
-        "Prenomes",
-        { tipo: "atributos", porOpcao: { "por extenso": { initialize: "false" }, abreviados: { initialize: null } } },
-      ],
-      ["referências, até três autores", opcao("todos, separados por ponto e vírgula"), "Até três autores"],
-      ["referências, quatro ou mais autores", opcao("a mesma escolha das citações"), "Quatro ou mais autores"],
-      [
-        "referências, destaque do título",
-        opcao("negrito", "itálico", "sublinhado"),
-        "Destaque do título",
-        {
-          tipo: "atributos",
-          porOpcao: {
-            negrito: { "font-weight": "bold", "font-style": null, "text-decoration": null },
-            itálico: { "font-weight": null, "font-style": "italic", "text-decoration": null },
-            sublinhado: { "font-weight": null, "font-style": null, "text-decoration": "underline" },
-          },
-        },
-      ],
-      ["referências, destaque do subtítulo", opcao("nenhum"), "Destaque do título"],
-      [
-        "referências, obra sem autor",
-        opcao("entra pelo título, primeira palavra em maiúsculas"),
-        "Obra sem autor",
-      ],
-      ["referências, obra sem autor, destaque do título", opcao("nenhum"), "Obra sem autor"],
-      ["referências, em itálico", opcao("In, et al., [S. l.], [s. n.]"), "Expressões"],
-      ["referências, sem local", texto(), "Sem local ou editora", { tipo: "valor" }],
-      ["referências, sem editora", texto(), "Sem local ou editora", { tipo: "valor" }],
-      ["referências, sem local e editora", texto(), "Sem local ou editora", { tipo: "valor" }],
-      ["referências, data provável", texto(), "Data incerta"],
-      ["referências, década certa", texto(), "Data incerta"],
-      ["referências, década provável", texto(), "Data incerta"],
-      ["modelo, livro", modelo(), "Livro"],
-      ["modelo, capítulo", modelo(), "Capítulo"],
-      ["modelo, artigo", modelo(), "Artigo"],
-      ["modelo, tese", modelo(), "Tese ou dissertação"],
-      ["modelo, relatório", modelo(), "Relatório ou nota técnica"],
-      ["modelo, trabalho em evento", modelo(), "Trabalho em evento"],
-      ["modelo, notícia", modelo(), "Notícia"],
-      ["modelo, rede social", modelo(), "Rede social"],
-      ["modelo, lei", modelo(), "Lei"],
-      ["referências, artigo sem página", opcao("número eletrônico no lugar das páginas"), "Artigo sem página"],
-      ["referências, issn", opcao("não mostrar"), "ISSN"],
-      ["referências, rótulo do endereço", texto(), "Documento online", { tipo: "valor" }],
-      ["referências, rótulo do acesso", texto(), "Documento online", { tipo: "valor" }],
-      ["referências, endereço entre < >", opcao("não"), "Documento online"],
-      ["referências, doi dispensa endereço e acesso", opcao("não"), "Documento online"],
-      ["meses", meses(), "Meses", { tipo: "meses" }],
     ]),
   ],
 };

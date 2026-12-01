@@ -105,8 +105,26 @@ Cada propriedade é de um grupo (decisão 3 da versão 2):
   (a extensão do resumo, a pontuação das alíneas), com o mesmo nome que tinham
   nos perfis.
 
-As regras de **Citações e referências** também mantêm os nomes dos perfis: o
-motor de citações e o estilo CSL as leem assim até a parte 5a.
+As regras de **Citações e referências** são uma lista só, a mesma em qualquer
+modelo, de qualquer norma (desde a parte 5a-3; a lista fica em
+`src/modelos/citacoes.ts`), com os nomes dos perfis da versão 1. Cada regra que
+o Apud aplica tem um valor em todo modelo: o Em branco dá o valor neutro (o que
+vale quando a norma não diz nada), e a ABNT e a APA escrevem o seu. Exemplo:
+`citação, entidade subordinada` é `o nome inteiro` no Em branco e `só a
+entidade principal` na ABNT. Por isso uma regra dessas não pode ficar
+`desligada`: para não aplicar, escreva o valor neutro. As regras que só dizem o
+que a norma pede (`citação, várias obras`, os modelos de referência) podem ficar
+desligadas.
+
+O MLA e o Chicago (depois da V2) saem só com os valores das mesmas regras:
+`citação, ano: não mostrar`, `citação, depois do autor: espaço` e `citação,
+rótulo da página: nenhum` dão "(Silva 23)".
+
+O que cada valor muda num estilo CSL é do próprio estilo, e não da norma: a
+marca `<!-- apud: nome da regra -->` fica no arquivo .csl, logo antes do
+elemento que a regra comanda, e o ajuste de cada valor está em
+`src/citacoes/estilos.ts`. A mesma regra pode mudar coisas diferentes em cada
+estilo (`referências, prenomes` no abnt.csl e no apa.csl).
 
 ## Como atualizar um modelo quando a norma muda
 

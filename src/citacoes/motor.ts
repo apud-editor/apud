@@ -15,9 +15,13 @@
 //      ABNT, que pede o nome por extenso;
 //   4. a ordem alfabética põe "Ávila" depois de "Zé".
 //
-// Nada de norma fica escrito aqui: cada forma vem de uma regra do perfil. Se o
-// perfil não tem a regra, a forma não é aplicada. Assim o mesmo código serve
-// para a ABNT, para a APA e para perfis personalizados.
+// Nada de norma fica escrito aqui: cada forma vem do valor de uma regra do
+// modelo (a lista única de regras de citação, modelos/citacoes.ts). Desde a
+// etapa 5a-3, o motor lê valores, e não a presença das regras: todo modelo tem
+// um valor para cada regra (o Em branco dá o neutro). Assim o mesmo código
+// serve para a ABNT, para a APA, para os modelos de cada pessoa e, depois da
+// V2, para o MLA ("(Silva 23)") e o Chicago ("(Silva 2019, 23)"), só com os
+// valores das mesmas regras.
 //
 // O resultado de cada citação é uma lista de pedaços de texto (com ou sem
 // itálico). O conversor para o Typst e o editor (que mostra a citação já na
@@ -25,6 +29,7 @@
 
 import type { PerfilResolvido } from "../perfis";
 import { normalizar, semAcentos } from "../perfis/texto";
+import { LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
   ehCitacao,
@@ -40,7 +45,7 @@ import {
   type Referencia,
 } from "../documento/modelo";
 import type { ItemCsl } from "./csl-json";
-import { anoDoItem, PARTICULAS, prepararReferencias } from "./preparar";
+import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
 
 /** Um pedaço do texto de uma citação. */
 export interface Pedaco {
@@ -71,14 +76,37 @@ export interface CitacaoMontada {
   avisos: Aviso[];
 }
 
+/**
+ * Como o autor aparece numa citação (preparado na 5a-3 para a 5c, pedido do
+ * Francisco depois da 3l-2; a citação ainda não guarda a forma no .apud):
+ *   - "sobrenome": como hoje, "Pavan (2025)", "(Pavan, 2025)";
+ *   - "nome completo": o nome do cadastro por extenso, "Leonel Pavan (2025)";
+ *   - "só o ano": a pessoa escreve o nome no texto, e a citação põe só
+ *     "(2025)", como o "Suprimir autor" do Zotero ("suppress-author" do CSL).
+ */
+export type FormaDoAutor = "sobrenome" | "nome completo" | "só o ano";
+
+/**
+ * De onde vem a citação no texto (decisão 17). Nos estilos do Apud, do motor
+ * do Apud. Num estilo importado de uma revista (4a), do processador (o
+ * citeproc-js, no worker), com o que é do Apud por cima (apud, grifo nosso,
+ * tradução nossa, fala de participante, o localizador digitado). A 5a-3 só
+ * deixa o lugar: o motor do Apud ainda monta todas. Escolha do Francisco
+ * (01/12/2026): no estilo importado, o editor espera o worker para mostrar a
+ * citação (a 4a faz).
+ */
+export type OrigemDasCitacoes = "apud" | "estilo";
+
 export interface Motor {
   perfil: PerfilResolvido;
+  /** De onde vem a citação no texto: do Apud ou do estilo (decisão 17; a 4a liga o "estilo"). */
+  origem: OrigemDasCitacoes;
   /**
    * Monta uma citação. Chame na ordem do texto: algumas regras dependem de a
    * obra já ter sido citada antes (APA, quando a revista pede todos os autores
-   * na primeira citação).
+   * na primeira citação). A forma do autor (5c) vale para a citação com uma obra.
    */
-  montar(c: Citacao): CitacaoMontada;
+  montar(c: Citacao, forma?: FormaDoAutor): CitacaoMontada;
   /**
    * As referências citadas no trabalho, na ordem da primeira citação, já no
    * CSL-JSON e preparadas para o estilo do modelo: o que vai para o citeproc-js
@@ -99,27 +127,13 @@ export function citacoesDoTexto(blocos: Bloco[]): Citacao[] {
 }
 
 // ---------------------------------------------------------------------------
-// Regras do perfil
+// Regras do modelo: lidas pelo valor (modelos/citacoes.ts)
 
-class Regras {
-  constructor(readonly perfil: PerfilResolvido) {}
+type Regras = LeitorDeCitacoes;
 
-  /** O valor de uma regra, como texto, ou undefined se o perfil não tem a regra (ou ela está desligada). */
-  valor(chave: string): string | undefined {
-    const r = this.perfil.regras.get(chave);
-    return r && r.situacao.tipo !== "desligada" ? r.texto : undefined;
-  }
-
-  tem(chave: string): boolean {
-    return this.valor(chave) !== undefined;
-  }
-
-  /** Os itens de uma regra de lista, já normalizados. */
-  itens(chave: string): string[] {
-    const r = this.perfil.regras.get(chave);
-    if (!r || r.situacao.tipo === "desligada" || r.valor.tipo !== "lista") return [];
-    return r.valor.itens.map(normalizar);
-  }
+/** De onde vem a citação no texto: um estilo do Apud tem a forma dos dados dele; um importado, não. */
+export function origemDasCitacoes(perfil: PerfilResolvido): OrigemDasCitacoes {
+  return formaDosDados(perfil) === "csl" ? "estilo" : "apud";
 }
 
 // ---------------------------------------------------------------------------
@@ -132,7 +146,7 @@ interface Obra {
 
 /** Prepara o motor de citações de um trabalho. */
 export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
-  const regras = new Regras(perfil);
+  const regras = new LeitorDeCitacoes(perfil);
   const porId = new Map(doc.referencias.map((r) => [r.id, r]));
 
   // Só as obras citadas entram na lista, nos desempates e nas letras (2020a).
@@ -147,7 +161,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     perfil,
   );
   // ABNT: a instituição com subordinação entra na chamada só pela entidade principal (Brasil, 2014).
-  const principal = regras.tem("citação, entidade subordinada");
+  const principal = regras.e("citação, entidade subordinada", "só a entidade principal");
   const naChamada = (r: Referencia): Referencia =>
     principal && r.autores.some(ehInstituicao)
       ? { ...r, autores: r.autores.map((a) => (ehInstituicao(a) ? { instituicao: niveisDaInstituicao(a.instituicao)[0] } : a)) }
@@ -158,10 +172,11 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   const ctx: Contexto = { regras, obras, jaCitadas };
   return {
     perfil,
+    origem: origemDasCitacoes(perfil),
     itens: citadas.map((id) => preparadas[id]),
     citadas,
-    montar(c) {
-      const montada = montarCitacao(c, ctx);
+    montar(c, forma = "sobrenome") {
+      const montada = montarCitacao(c, ctx, forma);
       for (const o of obrasDaCitacao(c)) jaCitadas.add(o.referencia);
       return montada;
     },
@@ -231,25 +246,28 @@ function chaveDosAutores(ref: Referencia): string {
 }
 
 /**
- * Mesmo sobrenome, pessoas diferentes: entram as iniciais.
- * ABNT, só no mesmo ano e quando as chamadas ficariam iguais: (Silva, J., 2021;
- * Silva, M., 2021). "Spink (2013)" e "Spink e Medrado (2013)" já são diferentes.
- * APA, em qualquer ano, olhando só o primeiro autor: (J. P. Silva, 2019), (J. Silva, 2021).
+ * Mesmo sobrenome, pessoas diferentes: entram as iniciais ("citação, mesmo sobrenome").
+ *   - "no mesmo ano" (ABNT): só no mesmo ano e quando as chamadas ficariam
+ *     iguais: (Silva, J., 2021; Silva, M., 2021). "Spink (2013)" e "Spink e
+ *     Medrado (2013)" já são diferentes;
+ *   - "em qualquer ano" (APA): olhando só o primeiro autor: (J. P. Silva, 2019), (J. Silva, 2021).
+ * O lugar das iniciais (antes ou depois do sobrenome) vem de outra regra, uma
+ * para a chamada entre parênteses e outra para a narrativa (nomesDaChamada).
  */
-function desempateDoPrimeiroAutor(obra: Obra, ctx: Contexto): "depois" | "antes" | undefined {
+function precisaDeIniciais(obra: Obra, ctx: Contexto): boolean {
   const { regras } = ctx;
-  const abnt = regras.valor("citação, mesmo sobrenome e ano") === "acrescentar iniciais";
-  const apa = regras.valor("citação, mesmo sobrenome") === "iniciais antes do sobrenome, em qualquer ano";
-  if (!abnt && !apa) return undefined;
+  const quando = regras.texto("citação, mesmo sobrenome");
+  if (quando === MESMO_SOBRENOME.nao) return false;
+  const emQualquerAno = quando === MESMO_SOBRENOME.emQualquerAno;
   const [meu] = nomesDe(obra.modelo);
-  if (!meu || meu.instituicao || !meu.prenomes) return undefined;
+  if (!meu || meu.instituicao || !meu.prenomes) return false;
   // Os sobrenomes como a chamada os escreve (até o et al.).
   const limite = limiteDoEtAl(regras);
   const naChamada = (o: Obra) => {
     const s = nomesDe(o.modelo).map((n) => n.sobrenome.toLowerCase());
     return JSON.stringify(s.length >= limite ? [s[0]] : s);
   };
-  const conflito = [...ctx.obras.values()].some((outra) => {
+  return [...ctx.obras.values()].some((outra) => {
     if (outra === obra) return false;
     const [dele] = nomesDe(outra.modelo);
     return (
@@ -257,17 +275,15 @@ function desempateDoPrimeiroAutor(obra: Obra, ctx: Contexto): "depois" | "antes"
       !dele.instituicao &&
       dele.sobrenome.toLowerCase() === meu.sobrenome.toLowerCase() &&
       dele.prenomes.toLowerCase() !== meu.prenomes.toLowerCase() &&
-      (apa || (anoSemLetra(outra) === anoSemLetra(obra) && naChamada(outra) === naChamada(obra)))
+      (emQualquerAno || (anoSemLetra(outra) === anoSemLetra(obra) && naChamada(outra) === naChamada(obra)))
     );
   });
-  if (!conflito) return undefined;
-  return apa ? "antes" : "depois";
 }
 
-/** A partir de quantos autores a chamada usa et al. (Infinity: nunca). */
+/** A partir de quantos autores a chamada usa et al. (Infinity: nunca). "Três ou mais" vale primeiro. */
 function limiteDoEtAl(regras: Regras): number {
-  if (regras.tem("citação, três ou mais autores")) return 3;
-  if (regras.valor("autores, quatro ou mais") === "primeiro com et al.") return 4;
+  if (regras.e("citação, três ou mais autores", "primeiro autor e et al.")) return 3;
+  if (regras.e("autores, quatro ou mais", "primeiro com et al.")) return 4;
   return Infinity;
 }
 
@@ -277,7 +293,7 @@ function limiteDoEtAl(regras: Regras): number {
  * (Kapoor, Bloom, Montez, et al., 2017) e (Kapoor, Bloom, Zucker, et al., 2017).
  */
 function nomesAntesDoEtAl(obra: Obra, ctx: Contexto, limite: number): number {
-  if (!ctx.regras.tem("citação, obras iguais com et al.")) return 1;
+  if (!ctx.regras.e("citação, obras iguais com et al.", "nomes até diferenciar")) return 1;
   const meus = nomesDe(obra.modelo).map((n) => n.sobrenome.toLowerCase());
   const parecidas = [...ctx.obras.values()]
     .filter((o) => o !== obra && anoSemLetra(o) === anoSemLetra(obra))
@@ -290,7 +306,7 @@ function nomesAntesDoEtAl(obra: Obra, ctx: Contexto, limite: number): number {
 
 /** APA, quando a revista pede: na primeira citação de uma obra com 3 a 5 autores, entram todos os nomes. */
 function todosNaPrimeira(id: string, obra: Obra, ctx: Contexto): boolean {
-  if (ctx.regras.valor("citação, primeira vez com três a cinco autores") !== "todos os autores") return false;
+  if (!ctx.regras.e("citação, primeira vez com três a cinco autores", "todos os autores")) return false;
   if (ctx.jaCitadas.has(id)) return false;
   const n = obra.modelo.autores.length;
   return n >= 3 && n <= 5;
@@ -301,6 +317,9 @@ export function semDataNoNome(titulo: string): string {
   return titulo.replace(/,\s*de\s+\d{1,2}º?\s+de\s+\p{L}+\s+de\s+\d{4}\.?\s*$/u, "").trim() || titulo;
 }
 
+/** APA: a lei entra pelo título, mesmo com autor (Brasil). */
+const leiPeloTitulo = (regras: Regras) => regras.e("citação, lei", "pelo título, sem destaque");
+
 /** Obra sem autor (ou lei, na APA): o título, na forma da norma. */
 function tituloNaChamada(obra: Obra, ctx: Contexto): Pedaco[] {
   const { regras } = ctx;
@@ -310,7 +329,7 @@ function tituloNaChamada(obra: Obra, ctx: Contexto): Pedaco[] {
   const curto = obra.item["title-short"];
   if (typeof curto === "string") return [t(curto)];
   const titulo = modelo.titulo.trim();
-  if (modelo.tipo === "lei" && regras.tem("citação, lei")) return [t(semDataNoNome(titulo))];
+  if (modelo.tipo === "lei" && leiPeloTitulo(regras)) return [t(semDataNoNome(titulo))];
   if (regras.itens("citação, obra sem autor, título em itálico").includes(tipo)) return [it(titulo)];
   if (regras.itens("citação, obra sem autor, título entre aspas").includes(tipo)) return [t(`“${titulo}”`)];
   return [t(titulo)];
@@ -321,25 +340,28 @@ function tituloNaChamada(obra: Obra, ctx: Contexto): Pedaco[] {
  * Entre parênteses: (Lima; Costa; Reis) na ABNT, (Lima & Costa) na APA.
  * Narrativa: Lima, Costa e Reis.
  */
-function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa", ctx: Contexto): Pedaco[] {
+function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa", ctx: Contexto, autor: FormaDoAutor = "sobrenome"): Pedaco[] {
   const { regras } = ctx;
   // APA: a lei entra pelo título, mesmo com autor (Brasil).
-  if (obra.modelo.autores.length === 0 || (obra.modelo.tipo === "lei" && regras.tem("citação, lei"))) {
+  if (obra.modelo.autores.length === 0 || (obra.modelo.tipo === "lei" && leiPeloTitulo(regras))) {
     return tituloNaChamada(obra, ctx);
   }
 
-  const caixaAlta = regras.valor("citação, autor na chamada") === "maiúsculas";
+  const caixaAlta = regras.e("citação, autor na chamada", "maiúsculas");
   const autores = nomesDe(obra.modelo);
-  const nomes = autores.map((a) => (caixaAlta ? a.sobrenome.toLocaleUpperCase("pt-BR") : a.sobrenome));
-  const desempate = desempateDoPrimeiroAutor(obra, ctx);
-  if (desempate === "antes") nomes[0] = `${iniciais(autores[0].prenomes)} ${nomes[0]}`;
-  if (desempate === "depois") nomes[0] = `${nomes[0]}, ${iniciais(autores[0].prenomes)}`;
+  // "Nome completo" (5c): o nome do cadastro por extenso, "Leonel Pavan".
+  const completo = (a: NomeNaChamada) => (autor === "nome completo" && a.prenomes ? `${a.prenomes} ${a.sobrenome}` : a.sobrenome);
+  const nomes = autores.map((a) => (caixaAlta ? completo(a).toLocaleUpperCase("pt-BR") : completo(a)));
+  if (autor !== "nome completo" && precisaDeIniciais(obra, ctx)) {
+    const lugar = regras.texto(forma === "narrativa" ? "citação narrativa, lugar das iniciais" : "citação, lugar das iniciais");
+    nomes[0] = lugar === "antes do sobrenome" ? `${iniciais(autores[0].prenomes)} ${nomes[0]}` : `${nomes[0]}, ${iniciais(autores[0].prenomes)}`;
+  }
 
   const limite = limiteDoEtAl(regras);
   if (nomes.length >= limite && !todosNaPrimeira(id, obra, ctx)) {
     const k = nomesAntesDoEtAl(obra, ctx, limite);
     if (k < nomes.length) {
-      const italico = regras.valor("referências, em itálico")?.includes("et al.");
+      const italico = regras.itens("referências, em itálico").includes("et al.");
       const etAl = italico ? it("et al.") : t("et al.");
       return k === 1 ? [t(`${nomes[0]} `), etAl] : [t(`${nomes.slice(0, k).join(", ")}, `), etAl];
     }
@@ -347,37 +369,40 @@ function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa
   if (nomes.length === 1) return [t(nomes[0])];
 
   if (forma === "parenteses") {
-    // APA: (Lima & Costa, 2020); com três ou mais nomes, vírgula também antes do &.
-    const ultimo = regras.valor("citação, dois autores entre parênteses");
-    if (ultimo) {
-      const antes = nomes.length >= 3 ? "," : "";
-      return [t(`${nomes.slice(0, -1).join(", ")}${antes} ${ultimo} ${nomes[nomes.length - 1]}`)];
-    }
-    // ABNT: (Lima; Costa; Reis, 2018).
-    const separador = regras.valor("citação, separador entre autores") === "vírgula" ? ", " : "; ";
-    return [t(nomes.join(separador))];
+    // ABNT: (Lima; Costa; Reis, 2018), sem nada antes do último.
+    // APA: (Lima & Costa, 2020); com três ou mais nomes, o separador também antes do &.
+    const separador = regras.e("citação, separador entre autores", "ponto e vírgula") ? "; " : ", ";
+    const ultimo = regras.textoOuVazio("citação, dois autores entre parênteses");
+    if (!ultimo) return [t(nomes.join(separador))];
+    const antes = nomes.length >= 3 ? separador.trimEnd() : "";
+    return [t(`${nomes.slice(0, -1).join(separador)}${antes} ${ultimo} ${nomes[nomes.length - 1]}`)];
   }
-  const separador = regras.valor("citação narrativa, separador entre autores") === "ponto e vírgula" ? "; " : ", ";
-  const antesDoUltimo = regras.valor("citação narrativa, antes do último autor") ?? "e";
+  const separador = regras.e("citação narrativa, separador entre autores", "ponto e vírgula") ? "; " : ", ";
+  const antesDoUltimo = regras.texto("citação narrativa, antes do último autor");
   return [t(`${nomes.slice(0, -1).join(separador)} ${antesDoUltimo} ${nomes[nomes.length - 1]}`)];
 }
 
 // ---------------------------------------------------------------------------
 // Ano, página e expressões
 
-/** "2019", "2020a", "[201-?]", ou o marcador de obra sem data do perfil. */
+/** "2019", "2020a", "[201-?]", ou o marcador de obra sem data do modelo. */
 function anoDaChamada(obra: Obra, regras: Regras): string {
-  return anoDoItem(obra.item) || regras.valor("citação, sem data, marcador") || "";
+  return anoDoItem(obra.item) || regras.texto("citação, sem data, marcador");
 }
+
+/** O ano na chamada: o MLA não o mostra ("(Silva 23)"). */
+const mostraOAno = (regras: Regras) => regras.e("citação, ano", "mostrar");
+
+/** Entre o autor e o ano (ou a página, sem o ano): a vírgula, ou o espaço do MLA e do Chicago. */
+const depoisDoAutor = (regras: Regras) => (regras.e("citação, depois do autor", "espaço") ? " " : ", ");
 
 /** "p. 15", "pp. 4–5" (APA), "local. 7". */
 function localizadorComoTexto(l: Localizador, regras: Regras): string {
   if (l.tipo === "outro") return `${l.rotulo.trim()} ${l.valor.trim()}`.trim();
   const valor = l.valor.trim();
   const intervalo = /^\s*[\w.]+\s*[-–—]\s*[\w.]+\s*$/u.test(valor);
-  const rotulo = (intervalo && regras.valor("citação, rótulo de várias páginas")) || regras.valor("citação, rótulo da página") || "";
-  const traco = regras.valor("citação, traço entre páginas");
-  const pagina = intervalo && traco ? valor.replace(/\s*[-–—]\s*/u, traco) : valor;
+  const rotulo = regras.textoOuVazio(intervalo ? "citação, rótulo de várias páginas" : "citação, rótulo da página");
+  const pagina = intervalo ? valor.replace(/\s*[-–—]\s*/u, regras.texto("citação, traço entre páginas")) : valor;
   return `${rotulo} ${pagina}`.trim();
 }
 
@@ -386,15 +411,21 @@ function complemento(o: ObraCitada, regras: Regras): string {
   const partes: Array<string | undefined> = [o.localizador ? localizadorComoTexto(o.localizador, regras) : undefined];
   // Na ABNT o destaque vai na chamada (grifo nosso). Na APA vai dentro da
   // citação, logo depois do trecho destacado: quem põe lá é o conversor.
-  const naChamada = (regras.valor("citação, destaque seu, onde") ?? "na chamada") === "na chamada";
-  if (o.grifo && naChamada) partes.push(regras.valor("citação, destaque seu"));
-  if (o.traducao) partes.push(regras.valor("citação, tradução sua"));
+  const naChamada = regras.e("citação, destaque seu, onde", "na chamada");
+  if (o.grifo && naChamada) partes.push(regras.texto("citação, destaque seu"));
+  if (o.traducao) partes.push(regras.texto("citação, tradução sua"));
   return partes.filter(Boolean).join(", ");
 }
 
+/** O ano (se o modelo o mostra) e o que vem depois dele: "2019, p. 15". */
 function anoEComplemento(o: ObraCitada, obra: Obra, regras: Regras): string {
   const extra = complemento(o, regras);
-  return [anoDaChamada(obra, regras), extra].filter(Boolean).join(", ");
+  return [mostraOAno(regras) ? anoDaChamada(obra, regras) : "", extra].filter(Boolean).join(", ");
+}
+
+/** Os nomes e, depois deles, o ano e a página: "Silva, 2019, p. 15", "Silva 23" (MLA). */
+function nomesEAno(nomes: Pedaco[], anos: string, regras: Regras): Pedaco[] {
+  return anos ? [...nomes, t(`${depoisDoAutor(regras)}${anos}`)] : nomes;
 }
 
 // ---------------------------------------------------------------------------
@@ -413,14 +444,15 @@ function avisosDaObra(o: ObraCitada, direta: boolean | undefined, ctx: Contexto)
   }
   const avisos: Aviso[] = [];
   const nome = obra.modelo.autores.length ? nomesDe(obra.modelo)[0].sobrenome : obra.modelo.titulo || "sem título";
-  if (direta && ctx.regras.tem("citação direta sem página") && !o.localizador?.valor.trim()) {
+  if (direta && ctx.regras.e("citação direta sem página", "avisar") && !o.localizador?.valor.trim()) {
     avisos.push({
       tipo: "direta-sem-pagina",
       referencia: o.referencia,
       mensagem: `a citação direta de ${nome} está sem página. A norma pede a página (ou outro localizador, como local. 7).`,
     });
   }
-  if (!anoDoItem(obra.item) && ctx.regras.tem("referências, data provável")) {
+  // A norma que usa a data provável ([2019?]) não aceita obra sem data.
+  if (!anoDoItem(obra.item) && ctx.regras.textoOuVazio("referências, data provável")) {
     avisos.push({
       tipo: "sem-data",
       referencia: o.referencia,
@@ -443,7 +475,7 @@ function ordem(o: ObraCitada, ctx: Contexto): string {
   const obra = ctx.obras.get(o.referencia);
   if (!obra) return "￿";
   // Lei na APA: entra pelo título, então é o título que conta na ordem.
-  const peloTitulo = obra.modelo.tipo === "lei" && ctx.regras.tem("citação, lei");
+  const peloTitulo = obra.modelo.tipo === "lei" && leiPeloTitulo(ctx.regras);
   const nomes = (peloTitulo ? "" : nomesDe(obra.modelo).map((n) => n.sobrenome).join(" ")) || obra.modelo.titulo;
   return `${semAcentos(nomes.toLowerCase())} ${anoDaChamada(obra, ctx.regras)}`;
 }
@@ -474,13 +506,13 @@ function entreParenteses(obras: ObraCitada[], ctx: Contexto): Pedaco[] {
   const partes = grupos.map((grupo): Pedaco[] => {
     const primeira = ctx.obras.get(grupo[0].referencia);
     if (!primeira) return [t(APAGADA)];
-    const anos = grupo.map((o) => anoEComplemento(o, ctx.obras.get(o.referencia)!, ctx.regras)).join(", ");
-    return [...nomesDaChamada(grupo[0].referencia, primeira, "parenteses", ctx), t(`, ${anos}`)];
+    const anos = grupo.map((o) => anoEComplemento(o, ctx.obras.get(o.referencia)!, ctx.regras)).filter(Boolean).join(", ");
+    return nomesEAno(nomesDaChamada(grupo[0].referencia, primeira, "parenteses", ctx), anos, ctx.regras);
   });
   return [t("("), ...partes.flatMap((p, i) => (i ? [t("; "), ...p] : p)), t(")")];
 }
 
-function montarCitacao(c: Citacao, ctx: Contexto): CitacaoMontada {
+function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoMontada {
   const { regras } = ctx;
   const avisos = obrasDaCitacao(c).flatMap((o) => avisosDaObra(o, c.tipo === "sem-referencia" ? false : c.direta, ctx));
   const obras = obrasDaCitacao(c)
@@ -488,16 +520,28 @@ function montarCitacao(c: Citacao, ctx: Contexto): CitacaoMontada {
     .filter((id) => ctx.obras.has(id));
   let pedacos: Pedaco[];
 
+  // "Só o ano" (5c): a pessoa escreveu o nome no texto; a citação põe só "(2025, p. 3)".
+  const sozinha = c.tipo === "narrativa" ? c.obra : c.tipo === "parenteses" && c.obras.length === 1 ? c.obras[0] : undefined;
+  if (forma === "só o ano" && sozinha) {
+    const obra = ctx.obras.get(sozinha.referencia);
+    const anos = obra ? anoEComplemento(sozinha, obra, regras) : APAGADA;
+    return { pedacos: anos ? [t(`(${anos})`)] : [], obras, avisos };
+  }
+
   switch (c.tipo) {
     case "parenteses":
-      pedacos = entreParenteses(c.obras, ctx);
+      pedacos =
+        forma === "nome completo" && c.obras.length === 1 && ctx.obras.has(c.obras[0].referencia)
+          ? [t("("), ...nomesEAno(nomesDaChamada(c.obras[0].referencia, ctx.obras.get(c.obras[0].referencia)!, "parenteses", ctx, forma), anoEComplemento(c.obras[0], ctx.obras.get(c.obras[0].referencia)!, regras), regras), t(")")]
+          : entreParenteses(c.obras, ctx);
       break;
 
     case "narrativa": {
-      // Lima, Costa e Reis (2018, p. 4)
+      // Lima, Costa e Reis (2018, p. 4). MLA, sem página: só os nomes.
       const obra = ctx.obras.get(c.obra.referencia);
+      const anos = obra ? anoEComplemento(c.obra, obra, regras) : "";
       pedacos = obra
-        ? [...nomesDaChamada(c.obra.referencia, obra, "narrativa", ctx), t(` (${anoEComplemento(c.obra, obra, regras)})`)]
+        ? [...nomesDaChamada(c.obra.referencia, obra, "narrativa", ctx, forma), ...(anos ? [t(` (${anos})`)] : [])]
         : [t(`(${APAGADA})`)];
       break;
     }
@@ -505,12 +549,10 @@ function montarCitacao(c: Citacao, ctx: Contexto): CitacaoMontada {
     case "apud": {
       // ABNT: (Freud, 1915 apud Costa, 2021, p. 12). APA: (Freud, 1915, como citado em Costa, 2021).
       const obra = ctx.obras.get(c.obra.referencia);
-      const expressao = regras.valor("citação de citação, expressão") ?? "apud";
-      const termo = regras.valor("citação de citação, destaque") === "itálico" ? it(expressao) : t(expressao);
-      const virgula = regras.valor("citação de citação, vírgula antes") === "sim" ? "," : "";
-      const lida = obra
-        ? [...nomesDaChamada(c.obra.referencia, obra, "parenteses", ctx), t(`, ${anoEComplemento(c.obra, obra, regras)}`)]
-        : [t(APAGADA)];
+      const expressao = regras.texto("citação de citação, expressão");
+      const termo = regras.e("citação de citação, destaque", "itálico") ? it(expressao) : t(expressao);
+      const virgula = regras.sim("citação de citação, vírgula antes") ? "," : "";
+      const lida = obra ? nomesEAno(nomesDaChamada(c.obra.referencia, obra, "parenteses", ctx), anoEComplemento(c.obra, obra, regras), regras) : [t(APAGADA)];
       pedacos = [t(`(${c.original.trim()}${virgula} `), termo, t(" "), ...lida, t(")")];
       break;
     }

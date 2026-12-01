@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 16; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 19; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -163,6 +163,22 @@
 //   arquivo da versão 16 (ou anterior) abre como está, com as tabelas
 //   automáticas; a cópia do modelo dele é completada ao abrir (completarCopia).
 //
+// Versão 18 (etapa 3m-1): escrever com fluidez. O Espaço entre blocos
+//   ({ "tipo": "espaco", "linhas": 2 }), a citação longa e o item de lista de
+//   vários parágrafos e a Abertura aberta ou recolhida ("aberturaAberta").
+//
+// Versão 19 (etapa 5a-3): a lista única de regras de citação. O documento é o
+//   mesmo da 18; muda a cópia do modelo: as regras de Citações e referências
+//   são as mesmas para todas as normas, e todo modelo tem um valor para cada
+//   regra com efeito (o Em branco dá o neutro), inclusive as novas (o ano na
+//   chamada, o que vem depois do autor, o lugar das iniciais). A versão subiu
+//   para que um Apud que só conhece a 18 recuse o arquivo com um aviso claro
+//   ("feito numa versão mais nova"), em vez de "regra que não existe" (escolha
+//   do Francisco, 01/12/2026). Um arquivo da versão 18 (ou anterior) abre como
+//   está: duas regras da cópia mudam de forma (modelos/arquivo.ts,
+//   copiaDaVersao18), e as que faltam vêm do modelo da mesma norma
+//   (completarCopia), com o mesmo PDF de antes.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -224,6 +240,8 @@ import {
   completarCopia,
   copiaDaVersao8,
   copiaDaVersao12,
+  copiaDaVersao18,
+  neutroNasDesligadas,
   modeloDoArquivo,
   modeloParaArquivo,
   referenciaDaCopia,
@@ -234,7 +252,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 18;
+export const VERSAO_DO_ARQUIVO = 19;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -300,13 +318,18 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // até a 12, a página de título antes das peças (etapa 3h): é convertida ao abrir.
   const antigo = dados.versao < 9;
   const anteriorA3h = dados.versao < 13;
-  const convertida = dados.modelo === undefined ? undefined : anteriorA3h ? copiaDaVersao12(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo) : dados.modelo;
+  // Até a 18, as regras de citação no jeito de antes da lista única (etapa 5a-3).
+  const anteriorA5a3 = dados.versao < 19;
+  const ate3h = dados.modelo === undefined ? undefined : anteriorA3h ? copiaDaVersao12(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo) : dados.modelo;
+  const convertida = anteriorA5a3 ? copiaDaVersao18(ate3h) : ate3h;
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
-  // Até a versão 17, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
-  // da 3k-1a (até a 14), da 3k-1b (até a 15), da 3l-1 (até a 16) e da 3m-1 (até a 17): é completada ao abrir.
-  const incompleta = dados.versao < 18;
-  const modelo = incompleta ? completarCopia(lido, referenciaDaCopia(lido, embutido)) : lido;
+  // Até a versão 18, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
+  // da 3k-1a (até a 14), da 3k-1b (até a 15), da 3l-1 (até a 16), da 3m-1 (até a 17) e as regras de citação da 5a-3 (até a 18):
+  // é completada ao abrir.
+  const incompleta = dados.versao < 19;
+  const semDesligadas = anteriorA5a3 ? neutroNasDesligadas(lido, embutido("Em branco")) : lido;
+  const modelo = incompleta ? completarCopia(semDesligadas, referenciaDaCopia(semDesligadas, embutido)) : lido;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const converter = (regras: Record<string, string>) => (anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras);

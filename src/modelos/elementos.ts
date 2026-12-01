@@ -21,13 +21,15 @@
 // Cada elemento declara as suas propriedades, em quatro grupos (ver tipos.ts).
 // As do grupo "norma" guardam o que a norma diz e o Apud ainda não aplica, com
 // o nome que a regra tinha no perfil da versão 1 ("resumo, extensão em artigo").
-// As de "Citações e referências" também mantêm os nomes da versão 1: o motor de
-// citações e o estilo CSL as leem assim até a etapa 5.
+// As de "Citações e referências" vêm da lista única de regras de citação
+// (modelos/citacoes.ts, etapa 5a-3), a mesma em qualquer modelo, com os nomes
+// da versão 1.
 //
 // Nada aqui é valor de norma: só o que existe e o tipo de cada coisa. Os
 // valores ficam nos modelos (pasta modelos/).
 
 import { ESQUEMA_ABNT, ELEMENTOS_DO_TEXTO } from "../perfis/esquema-abnt";
+import { REGRAS_DE_CITACAO } from "./citacoes";
 import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
@@ -35,16 +37,11 @@ import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Gr
 import { distanciaLateral, linhasEmBranco, listaOuNenhuma, ou, recuo, textoOuNenhum } from "./valores";
 
 // ---------------------------------------------------------------------------
-// As regras da versão 1 que ficam com o mesmo nome (grupos "norma" e "citações").
+// As regras da versão 1 que ficam com o mesmo nome (grupo "norma")
 
 const REGRAS_DA_VERSAO_1 = [...ESQUEMA_ABNT.regras, ...ESQUEMA_APA.regras];
 
-/**
- * O tipo que a regra tinha no perfil da versão 1, para ser conferida do mesmo
- * jeito. Quando a ABNT e a APA tinham a regra com valores diferentes ("referências,
- * prenomes": por extenso ou abreviados na ABNT; iniciais ou por extenso na APA),
- * vale qualquer um dos dois.
- */
+/** O tipo que a regra tinha no perfil da versão 1, para ser conferida do mesmo jeito. */
 function tipoDaVersao1(chave: string): TipoValor {
   const tipos = REGRAS_DA_VERSAO_1.filter((d) => d.chave === chave).map((d) => d.tipo);
   if (!tipos.length) throw new Error(`a regra “${chave}” não existe nos perfis da versão 1`);
@@ -55,38 +52,11 @@ function tipoDaVersao1(chave: string): TipoValor {
 const daNorma = (...chaves: string[]): DefinicaoDePropriedade[] => chaves.map((nome) => ({ nome, tipo: tipoDaVersao1(nome), grupo: "norma" }));
 
 /**
- * As regras das seções de citações e referências dos perfis da versão 1, menos
- * as que são da forma na página e foram para outros elementos (citação longa,
- * lista de referências).
+ * As regras de Citações e referências: a lista única (modelos/citacoes.ts,
+ * etapa 5a-3), a mesma em qualquer modelo. Até a 5a-2, eram as seções de
+ * citações e referências dos dois perfis da versão 1.
  */
-const FORAM_PARA_OUTROS_ELEMENTOS = new Set([
-  "citação longa, recuo",
-  "citação longa, aspas",
-  "citação longa, linhas em branco antes e depois",
-  "citação, ponto final",
-  "citação em bloco, recuo",
-  "citação em bloco, aspas",
-  "citação em bloco, ponto final",
-  "rótulo das referências",
-  "referências, alinhamento",
-  "referências, entre uma e outra",
-  "referências, página nova",
-  "referências, linhas em branco entre elas",
-  "referências, recuo das linhas seguintes",
-]);
-
-function regrasDeCitacao(): DefinicaoDePropriedade[] {
-  const vistas = new Set<string>();
-  const saida: DefinicaoDePropriedade[] = [];
-  for (const d of REGRAS_DA_VERSAO_1) {
-    const secao = normalizar(d.secao);
-    if (!secao.includes("citações") && !secao.includes("referências")) continue;
-    if (FORAM_PARA_OUTROS_ELEMENTOS.has(d.chave) || vistas.has(d.chave)) continue;
-    vistas.add(d.chave);
-    saida.push({ nome: d.chave, tipo: tipoDaVersao1(d.chave), grupo: "citações" });
-  }
-  return saida;
-}
+const regrasDeCitacao = (): DefinicaoDePropriedade[] => REGRAS_DE_CITACAO.map((r) => ({ nome: r.nome, tipo: r.tipo, grupo: "citações" }));
 
 // ---------------------------------------------------------------------------
 // Ajudas para escrever a árvore
@@ -517,7 +487,9 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // Etapa 3m-1: a citação de vários parágrafos (uma lei). O primeiro parágrafo fica sem
       // recuo; do segundo em diante, a primeira linha entra este tanto a mais (APA 7, 8.27).
       aparencia("recuo dos parágrafos seguintes", recuo()),
-      ...daNorma("citação longa, aspas", "citação em bloco, aspas"),
+      // O que a norma diz (fora das regras de citação desde a 5a-3): a citação longa sem aspas.
+      p("citação longa, aspas", opcao("não"), "norma"),
+      p("citação em bloco, aspas", opcao("não"), "norma"),
     ],
   },
   {
@@ -917,7 +889,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "citacoes",
     nome: "Citações e referências",
     pai: "texto",
-    descricao: "Como montar as chamadas no texto e a lista. Até a etapa 5, as regras têm os nomes dos perfis da versão 1.",
+    descricao: "Como montar as chamadas no texto e a lista. As regras são as mesmas em qualquer modelo (a lista única da etapa 5a-3), com os nomes dos perfis da versão 1.",
     propriedades: regrasDeCitacao(),
   },
 ];

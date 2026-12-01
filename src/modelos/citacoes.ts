@@ -1,0 +1,270 @@
+// A lista única de regras de citação e referência (etapa 5a-3, decisões 11, 16
+// e 24 da V2): as regras do elemento "Citações e referências", as mesmas em
+// qualquer modelo, de qualquer norma.
+//
+// Até a 5a-2, cada norma tinha o seu esquema (src/perfis/esquema-abnt.ts e
+// esquema-apa.ts), o modelo escolhia um deles pela "norma do modelo", e o motor
+// lia muitas regras pela presença: "a regra existe" era a forma ligada, e o
+// modelo sem a regra não a aplicava. Agora:
+//   - a lista é uma só, e toda regra vale em qualquer modelo (paridade);
+//   - o que era "a regra existe" virou um valor, e a falta da regra virou o
+//     valor neutro, que o Em branco dá (modelos/em-branco.txt). Exemplo:
+//     "citação, entidade subordinada: só a entidade principal" (ABNT) ou
+//     "o nome inteiro" (Em branco, APA);
+//   - o motor (citacoes/motor.ts), a preparação das referências
+//     (citacoes/preparar.ts), o aviso da citação longa (citacoes/limite.ts) e o
+//     conversor leem os valores pelo `LeitorDeCitacoes` abaixo;
+//   - o que cada valor muda num estilo CSL é do estilo (citacoes/estilos.ts),
+//     e não da norma.
+//
+// Duas espécies de regra:
+//   - **com efeito** (`aplicada`): o Apud aplica o valor. Todo modelo tem um
+//     valor para ela, porque o Em branco dá um (modelos/conferir.ts confere), e
+//     a cópia do modelo de um trabalho antigo é completada ao abrir
+//     (modelos/arquivo.ts). Por isso ela não pode ficar "desligada";
+//   - **só o que a norma diz** (sem `aplicada`): fica guardada, com a fonte, sem
+//     efeito no PDF ("citação, várias obras: ponto e vírgula, em ordem
+//     alfabética", os modelos de referência para conferência).
+//
+// Nada aqui é valor de norma: só o nome e o tipo de cada regra. Os valores
+// ficam nos modelos (pasta modelos/). Os nomes continuam os da versão 1 (os
+// trabalhos guardam a cópia do modelo com eles); os novos seguem o mesmo jeito:
+// "citação, …" para a chamada entre parênteses, "citação narrativa, …" para a
+// citação com o autor no texto e "referências, …" para a lista.
+
+import type { PerfilResolvido, Regra, Valor } from "../perfis/tipos";
+import { normalizar } from "../perfis/texto";
+import { NOMES_DOS_TIPOS } from "../perfis/tipos-de-referencia";
+import { arquivoCsl, lista, meses, modelo, opcao, simNao, texto, type TipoValor } from "../perfis/valores";
+import { listaOuNenhuma, quantidadeOuSemLimite, textoOuNenhum } from "./valores";
+
+export interface RegraDeCitacao {
+  nome: string;
+  tipo: TipoValor;
+  /** O Apud aplica o valor (o Em branco dá um a toda regra assim). */
+  aplicada?: boolean;
+}
+
+const com = (nome: string, tipo: TipoValor): RegraDeCitacao => ({ nome, tipo, aplicada: true });
+const so = (nome: string, tipo: TipoValor): RegraDeCitacao => ({ nome, tipo });
+
+/** Os valores de "citação, mesmo sobrenome" (autores diferentes com o mesmo sobrenome). */
+export const MESMO_SOBRENOME = {
+  nao: "não acrescentar",
+  /** ABNT: só no mesmo ano, quando as chamadas ficariam iguais: (Silva, J., 2021; Silva, M., 2021). */
+  noMesmoAno: "acrescentar iniciais no mesmo ano",
+  /** APA: em qualquer ano, olhando o primeiro autor: (J. P. Silva, 2019), (J. Silva, 2021). */
+  emQualquerAno: "acrescentar iniciais em qualquer ano",
+} as const;
+
+/** Onde as iniciais entram: "J. Silva" ou "Silva, J.". */
+export const LUGAR_DAS_INICIAIS = ["antes do sobrenome", "depois do sobrenome"] as const;
+
+/** A ordem das letras 2020a e 2020b (e, na 5c, a da lista). */
+export const ORDEM_DAS_LETRAS = { peloTitulo: "pelo título", pelaData: "pela data" } as const;
+
+/**
+ * A lista, na ordem em que os modelos escrevem as regras: a chamada no texto
+ * (autores, ano e página, expressões, avisos) e depois a lista de referências.
+ */
+export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
+  // O estilo CSL do modelo: monta a lista de referências. Não tem valor neutro
+  // (o Em branco não escolhe estilo); a norma escolhe.
+  { nome: "estilo csl", tipo: arquivoCsl(), aplicada: true },
+  so("sistema de chamada", opcao("autor-data")),
+
+  // --- A chamada: os autores
+  com("citação, autor na chamada", opcao("maiúsculas e minúsculas", "maiúsculas")),
+  // ABNT: (Lima; Costa; Reis, 2018). APA: (Lima, Costa, & Reis, 2020).
+  com("citação, separador entre autores", opcao("vírgula", "ponto e vírgula")),
+  // Entre os dois últimos nomes, entre parênteses: "&" na APA; "nenhum" usa o separador.
+  com("citação, dois autores entre parênteses", textoOuNenhum("nenhum")),
+  com("citação narrativa, separador entre autores", opcao("vírgula", "ponto e vírgula")),
+  com("citação narrativa, antes do último autor", texto()),
+  // O et al.: "três ou mais" vale primeiro; "quatro ou mais" é a escolha da ABNT,
+  // que também ajusta a lista de referências (abnt.csl).
+  com("citação, três ou mais autores", opcao("todos os autores", "primeiro autor e et al.")),
+  com("autores, quatro ou mais", opcao("todos", "primeiro com et al.")),
+  com("citação, obras iguais com et al.", opcao("só o primeiro autor", "nomes até diferenciar")),
+  // Regra de revista (APA 6): todos os autores na primeira citação de uma obra com 3 a 5 autores.
+  com("citação, primeira vez com três a cinco autores", opcao("primeiro autor e et al.", "todos os autores")),
+  com("citação, mesmo sobrenome", opcao(MESMO_SOBRENOME.nao, MESMO_SOBRENOME.noMesmoAno, MESMO_SOBRENOME.emQualquerAno)),
+  com("citação, lugar das iniciais", opcao(...LUGAR_DAS_INICIAIS)),
+  com("citação narrativa, lugar das iniciais", opcao(...LUGAR_DAS_INICIAIS)),
+  // ABNT: BRASIL. Ministério da Saúde, na lista, vira (Brasil, 2014) na chamada.
+  com("citação, entidade subordinada", opcao("o nome inteiro", "só a entidade principal")),
+  // APA: a lei entra pelo título, mesmo com autor: (Lei nº 10.216, 2001).
+  com("citação, lei", opcao("pelo autor", "pelo título, sem destaque")),
+  // Obra sem autor. ABNT: (Guia [...], 2025). APA: o título em itálico ou entre aspas, pelo tipo.
+  com("citação, obra sem autor", opcao("o título inteiro", "primeira palavra do título e [...]")),
+  com("citação, obra sem autor, título em itálico", listaOuNenhuma(NOMES_DOS_TIPOS)),
+  com("citação, obra sem autor, título entre aspas", listaOuNenhuma(NOMES_DOS_TIPOS)),
+  so("citação, instituição como autor", opcao("nome por extenso, em maiúsculas e minúsculas")),
+  so("citação, sigla como autor", opcao("toda em maiúsculas")),
+  so("citação, órgão de governo", opcao("pela jurisdição ou órgão superior")),
+
+  // --- A chamada: o ano e a página
+  // MLA: (Silva 23), sem o ano. Chicago: (Silva 2019, 23), com espaço depois do autor.
+  com("citação, ano", opcao("mostrar", "não mostrar")),
+  com("citação, depois do autor", opcao("vírgula", "espaço")),
+  com("citação, sem data, marcador", texto()),
+  com("citação, mesmo autor e ano", opcao("letras depois do ano", "sem letras")),
+  com("citação, mesmo autor e ano, ordem das letras", opcao(ORDEM_DAS_LETRAS.peloTitulo, ORDEM_DAS_LETRAS.pelaData)),
+  com("citação, rótulo da página", textoOuNenhum("nenhum")),
+  com("citação, rótulo de várias páginas", textoOuNenhum("nenhum")),
+  com("citação, traço entre páginas", opcao("–", "-")),
+  so("citação, página na citação direta", opcao("obrigatória")),
+  so("citação, página na citação indireta", opcao("opcional")),
+  so("citação, outros localizadores", lista()),
+  so("citação, mesmo autor em anos diferentes", opcao("anos separados por vírgula")),
+  so("citação, várias obras", opcao("ponto e vírgula, em ordem alfabética")),
+
+  // --- A chamada: as expressões
+  com("citação, destaque seu", texto()),
+  // ABNT: (Silva, 2019, p. 15, grifo nosso). APA: [ênfase adicionada], logo depois do trecho.
+  com("citação, destaque seu, onde", opcao("na chamada", "entre colchetes, depois do trecho destacado")),
+  com("citação, tradução sua", texto()),
+  com("citação de citação, expressão", texto()),
+  com("citação de citação, destaque", opcao("normal", "itálico")),
+  com("citação de citação, vírgula antes", simNao()),
+  so("citação de citação, nas referências", opcao("só a obra consultada")),
+  so("citação, supressão", texto()),
+  so("citação, comentário seu", texto()),
+  so("citação sem referência", opcao("permitida")),
+  so("citação sem referência, nome de quem fala", opcao("pode ser omitido")),
+  so("comunicação pessoal", opcao("só no texto, sem referência")),
+  so("falas de participantes", opcao("no texto, sem referência")),
+  so("expressões latinas", opcao("só em notas de referência")),
+  so("expressões latinas, destaque", opcao("itálico")),
+  so("sistema numérico, com notas explicativas", opcao("não pode")),
+
+  // --- Os avisos (o Apud avisa e não muda nada sozinho)
+  com("citação direta sem página", opcao("avisar", "não avisar")),
+  // ABNT conta linhas; APA, palavras. "sem limite": a norma não conta isso.
+  com("citação curta, até", quantidadeOuSemLimite("linha", "linhas", 1, 10)),
+  com("citação em bloco, a partir de", quantidadeOuSemLimite("palavra", "palavras", 10, 200)),
+  com("citação curta, passou do limite", opcao("avisar", "não avisar")),
+  so("citação curta, aspas", opcao("duplas")),
+  so("citação curta, aspas internas", opcao("simples")),
+
+  // --- A lista de referências
+  so("referências, ordem", opcao("alfabética pelo sobrenome do primeiro autor")),
+  so("referências, mesmo autor", opcao("pelo título, com os números em ordem crescente")),
+  com("referências, sobrenome", opcao("maiúsculas e minúsculas", "maiúsculas")),
+  com("referências, entidade subordinada", opcao("o nome inteiro em maiúsculas", "só a principal em maiúsculas")),
+  so("referências, entre sobrenome e prenomes", opcao("vírgula")),
+  // "abreviados" (ABNT) e "iniciais" (APA) dizem o mesmo: cada norma com a sua palavra.
+  com("referências, prenomes", opcao("por extenso", "abreviados", "iniciais")),
+  so("referências, autor", opcao("Sobrenome, iniciais com ponto")),
+  so("referências, antes do último autor", opcao("&")),
+  so("referências, até três autores", opcao("todos, separados por ponto e vírgula")),
+  so("referências, quatro ou mais autores", opcao("a mesma escolha das citações")),
+  so("referências, quantos autores", opcao("até 20, todos; com 21 ou mais, os 19 primeiros, reticências e o último")),
+  com("referências, destaque do título", opcao("negrito", "itálico", "sublinhado")),
+  // ABNT: **Título**: subtítulo (o subtítulo sem o destaque do título).
+  com("referências, destaque do subtítulo", opcao("o mesmo do título", "nenhum")),
+  // APA: a primeira letra do subtítulo em maiúscula (Título: Subtítulo).
+  com("referências, título da obra", opcao("como escrito", "maiúscula só na primeira palavra e em nomes próprios")),
+  // ABNT: GUIA de normalização (a primeira palavra em maiúsculas).
+  com("referências, obra sem autor", opcao("entra pelo título", "entra pelo título, primeira palavra em maiúsculas")),
+  so("referências, obra sem autor, destaque do título", opcao("nenhum")),
+  // As expressões em itálico. O Apud lê o "et al." (também na chamada); o resto é do estilo.
+  com("referências, em itálico", listaOuNenhuma()),
+  com("referências, sem local", texto()),
+  com("referências, sem editora", texto()),
+  com("referências, sem local e editora", texto()),
+  // A data provável ([2019?]): "nenhuma" quando a norma não a usa (a obra fica sem data, s.d.).
+  com("referências, data provável", textoOuNenhum()),
+  so("referências, década certa", texto()),
+  so("referências, década provável", texto()),
+  com("referências, cidade da editora", opcao("não mostrar", "mostrar")),
+  so("referências, artigo sem página", opcao("número eletrônico no lugar das páginas")),
+  so("referências, issn", opcao("não mostrar")),
+  com("referências, rótulo do endereço", texto()),
+  com("referências, rótulo do acesso", texto()),
+  so("referências, endereço entre < >", opcao("não")),
+  // APA: com o DOI, o endereço e o acesso não aparecem.
+  com("referências, doi dispensa endereço e acesso", simNao()),
+  com("meses", meses()),
+  // Os modelos servem para conferência: quem monta a referência é o estilo CSL.
+  so("modelo, citação entre parênteses", modelo()),
+  so("modelo, citação narrativa", modelo()),
+  so("modelo, livro", modelo()),
+  so("modelo, capítulo", modelo()),
+  so("modelo, artigo", modelo()),
+  so("modelo, tese", modelo()),
+  so("modelo, relatório", modelo()),
+  so("modelo, trabalho em evento", modelo()),
+  so("modelo, notícia", modelo()),
+  so("modelo, rede social", modelo()),
+  so("modelo, lei", modelo()),
+];
+
+const PORNOME = new Map(REGRAS_DE_CITACAO.map((r) => [normalizar(r.nome), r]));
+
+/** A regra de citação com esse nome, ou undefined. */
+export function regraDeCitacao(nome: string): RegraDeCitacao | undefined {
+  return PORNOME.get(normalizar(nome));
+}
+
+/** As regras com efeito que o Em branco precisa dar (todas, menos o estilo CSL, que é da norma). */
+export const REGRAS_COM_VALOR_NEUTRO = REGRAS_DE_CITACAO.filter((r) => r.aplicada && r.nome !== "estilo csl").map((r) => r.nome);
+
+
+// ---------------------------------------------------------------------------
+// A leitura dos valores
+
+/**
+ * Lê as regras de citação de um modelo (na forma da ponte, modelos/ponte.ts)
+ * pelo valor. Toda regra com efeito tem um valor no modelo: se faltar, é um
+ * modelo que não passou pela conferência, e o Apud para com o motivo, como o
+ * conversor faz com as outras regras.
+ */
+export class LeitorDeCitacoes {
+  constructor(readonly perfil: PerfilResolvido) {}
+
+  private regra(nome: string): Regra {
+    const r = this.perfil.regras.get(nome);
+    if (!r) throw new Error(`o modelo ${this.perfil.identificacao.perfil} não dá valor a “${nome}” (Citações e referências)`);
+    return r;
+  }
+
+  /** O valor entendido. */
+  valor(nome: string): Valor {
+    return this.regra(nome).valor;
+  }
+
+  /** O valor como está escrito ("maiúsculas", "p.", "nenhum"). */
+  texto(nome: string): string {
+    return this.regra(nome).texto;
+  }
+
+  /** Se o valor é este ("só a entidade principal"). */
+  e(nome: string, valor: string): boolean {
+    return normalizar(this.texto(nome)) === normalizar(valor);
+  }
+
+  /** Um texto que pode ser "nenhum" ou "nenhuma" (vazio). */
+  textoOuVazio(nome: string): string {
+    const v = this.valor(nome);
+    return v.tipo === "texto" ? v.valor : "";
+  }
+
+  /** Os itens de uma lista ("nenhuma" é a lista vazia), já normalizados. */
+  itens(nome: string): string[] {
+    const v = this.valor(nome);
+    return v.tipo === "lista" ? v.itens.map(normalizar) : [];
+  }
+
+  /** Sim ou não. */
+  sim(nome: string): boolean {
+    const v = this.valor(nome);
+    return v.tipo === "simnao" && v.valor;
+  }
+
+  /** Um número ("3 linhas"), ou undefined quando é "sem limite". */
+  numero(nome: string): number | undefined {
+    const v = this.valor(nome);
+    return v.tipo === "quantidade" ? v.numero : undefined;
+  }
+}

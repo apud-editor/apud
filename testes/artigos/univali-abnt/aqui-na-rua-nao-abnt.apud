@@ -1,36 +1,36 @@
 {
   "formato": "apud",
-  "versao": 18,
+  "versao": 19,
   "nome": "Aqui na rua, não (UNIVALI, ABNT)",
   "modelo": {
     "id": "abnt",
     "nome": "ABNT",
     "versao": "2025",
-    "revisao": 19,
-    "dataDaRevisao": "30/11/2026",
-    "notaDaRevisao": "A citação longa de vários parágrafos (versão 2, etapa 3m-1): a NBR 10520:2023 não trata do recuo dos parágrafos dentro da citação, e eles ficam sem recuo, alinhados (ajustável). O PDF dos trabalhos sai igual. Revisão 18: O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+    "revisao": 20,
+    "dataDaRevisao": "01/12/2026",
+    "notaDaRevisao": "A lista única de regras de citação (versão 2, etapa 5a-3): as regras de Citações e referências são as mesmas para todas as normas, e o que não está escrito aqui vem do Em branco (o valor neutro). Duas mudaram de forma, com o mesmo resultado: “citação, mesmo sobrenome” (acrescentar as iniciais só no mesmo ano, quando as chamadas ficariam iguais) junta a antiga “citação, mesmo sobrenome e ano”, e o lugar das iniciais (depois do sobrenome, “Silva, J.”) ficou escrito em duas regras, uma entre parênteses e outra na citação narrativa. A ordem das letras 2020a e 2020b (pelo título) também ficou escrita. O PDF dos trabalhos sai igual. Revisão 19: A citação longa de vários parágrafos (versão 2, etapa 3m-1): a NBR 10520:2023 não trata do recuo dos parágrafos dentro da citação, e eles ficam sem recuo, alinhados (ajustável). O PDF dos trabalhos sai igual. Revisão 18: O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
     "herdaDe": {
       "nome": "Em branco",
-      "revisao": 10
+      "revisao": 11
     },
     "cadeia": [
       {
         "id": "em-branco",
         "nome": "Em branco",
-        "revisao": 10,
-        "dataDaRevisao": "30/11/2026",
-        "notaDaRevisao": "Revisão 10 (etapa 3m-1): escrever com fluidez, por dentro. A citação longa pode ter vários parágrafos (uma lei, com o artigo e os parágrafos), e a primeira linha do segundo parágrafo em diante entra o “recuo dos parágrafos seguintes” (aqui, nenhum). O Espaço entre blocos fica no próprio trabalho, em linhas. O PDF dos trabalhos sai igual. Revisão 9 (etapa 3l-1): as tabelas por dentro. O Quadro feito como tabela (Ilustrações › Tabela › Quadro) herda tudo da Tabela, com todos os fios, as células à esquerda e a largura do texto; o rótulo e a contagem vêm das espécies das Ilustrações. A largura de cada coluna fica na própria tabela (sem ela, a tabela sai como antes), e o PDF dos trabalhos sai igual. Revisão 8 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA, por dentro. A peça Afiliação ganha a forma (a lista embaixo dos autores, com os números sobrescritos, ou a nota de rodapé com asterisco) e quando a lista leva os números (só quando os autores têm afiliações diferentes, ou sempre); o cabeçalho pode levar o sobrenome do autor antes do número (aqui, não); a página de título pode não ocupar uma página própria e ficar no alto do texto (aqui, ocupa). Um trabalho de um autor só, com uma instituição, sai igual, e o PDF dos trabalhos sai igual. Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+        "revisao": 11,
+        "dataDaRevisao": "01/12/2026",
+        "notaDaRevisao": "Revisão 11 (etapa 5a-3): a lista única de regras de citação e referência, a mesma para todas as normas. As regras de Citações e referências que o Apud aplica ganham aqui o valor neutro, que vale quando a norma não diz nada: a chamada em autor e data, (Silva, 2019, p. 15), com o sobrenome como escrito, vírgula entre os autores e “e” antes do último na citação narrativa, sem et al., sem iniciais para desempatar e sem o título curto da obra sem autor; os avisos de página e de limite ligados, mas sem limite; a lista com o sobrenome e o título como escritos. Duas regras novas deixam o MLA, “(Silva 23)”, e o Chicago, “(Silva 2019, 23)”, sair só com valores: o ano na chamada e o que vem depois do autor. O lugar das iniciais pode ser outro entre parênteses e na citação narrativa. O PDF dos trabalhos sai igual. Revisão 10 (etapa 3m-1): escrever com fluidez, por dentro. A citação longa pode ter vários parágrafos (uma lei, com o artigo e os parágrafos), e a primeira linha do segundo parágrafo em diante entra o “recuo dos parágrafos seguintes” (aqui, nenhum). O Espaço entre blocos fica no próprio trabalho, em linhas. O PDF dos trabalhos sai igual. Revisão 9 (etapa 3l-1): as tabelas por dentro. O Quadro feito como tabela (Ilustrações › Tabela › Quadro) herda tudo da Tabela, com todos os fios, as células à esquerda e a largura do texto; o rótulo e a contagem vêm das espécies das Ilustrações. A largura de cada coluna fica na própria tabela (sem ela, a tabela sai como antes), e o PDF dos trabalhos sai igual. Revisão 8 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA, por dentro. A peça Afiliação ganha a forma (a lista embaixo dos autores, com os números sobrescritos, ou a nota de rodapé com asterisco) e quando a lista leva os números (só quando os autores têm afiliações diferentes, ou sempre); o cabeçalho pode levar o sobrenome do autor antes do número (aqui, não); a página de título pode não ocupar uma página própria e ficar no alto do texto (aqui, ocupa). Um trabalho de um autor só, com uma instituição, sai igual, e o PDF dos trabalhos sai igual. Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
       },
       {
         "id": "abnt",
         "nome": "ABNT",
         "versao": "2025",
-        "revisao": 19,
-        "dataDaRevisao": "30/11/2026",
-        "notaDaRevisao": "A citação longa de vários parágrafos (versão 2, etapa 3m-1): a NBR 10520:2023 não trata do recuo dos parágrafos dentro da citação, e eles ficam sem recuo, alinhados (ajustável). O PDF dos trabalhos sai igual. Revisão 18: O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+        "revisao": 20,
+        "dataDaRevisao": "01/12/2026",
+        "notaDaRevisao": "A lista única de regras de citação (versão 2, etapa 5a-3): as regras de Citações e referências são as mesmas para todas as normas, e o que não está escrito aqui vem do Em branco (o valor neutro). Duas mudaram de forma, com o mesmo resultado: “citação, mesmo sobrenome” (acrescentar as iniciais só no mesmo ano, quando as chamadas ficariam iguais) junta a antiga “citação, mesmo sobrenome e ano”, e o lugar das iniciais (depois do sobrenome, “Silva, J.”) ficou escrito em duas regras, uma entre parênteses e outra na citação narrativa. A ordem das letras 2020a e 2020b (pelo título) também ficou escrita. O PDF dos trabalhos sai igual. Revisão 19: A citação longa de vários parágrafos (versão 2, etapa 3m-1): a NBR 10520:2023 não trata do recuo dos parágrafos dentro da citação, e eles ficam sem recuo, alinhados (ajustável). O PDF dos trabalhos sai igual. Revisão 18: O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
         "herdaDe": {
           "nome": "Em branco",
-          "revisao": 10
+          "revisao": 11
         }
       }
     ],
@@ -1786,6 +1786,536 @@
           "de": "ABNT"
         }
       },
+      "citacoes": {
+        "citação, destaque seu": {
+          "valor": "grifo nosso",
+          "origem": "NBR 10520:2023 (UFC)",
+          "situacao": {
+            "escolha": [
+              "grifo nosso",
+              "grifo próprio"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "citação, destaque seu, onde": {
+          "valor": "na chamada",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, tradução sua": {
+          "valor": "tradução nossa",
+          "origem": "NBR 10520:2023 (UFC)",
+          "situacao": {
+            "escolha": [
+              "tradução nossa",
+              "tradução própria"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "citação de citação, expressão": {
+          "valor": "apud",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação de citação, destaque": {
+          "valor": "itálico",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação de citação, vírgula antes": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, autor na chamada": {
+          "valor": "maiúsculas e minúsculas",
+          "origem": "NBR 10520:2023 (Furb)",
+          "de": "ABNT",
+          "nota": "Exemplos: (Barros, 2023) ou Barros (2023)"
+        },
+        "citação, separador entre autores": {
+          "valor": "ponto e vírgula",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Entre parênteses: (Lima; Costa; Reis, 2018). No texto: Lima, Costa e Reis (2018)."
+        },
+        "citação, dois autores entre parênteses": {
+          "valor": "nenhum",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Entre os dois últimos nomes, entre parênteses: “nenhum” usa o separador."
+        },
+        "citação narrativa, separador entre autores": {
+          "valor": "vírgula",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação narrativa, antes do último autor": {
+          "valor": "e",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, três ou mais autores": {
+          "valor": "todos os autores",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Sem et al.: todos os nomes."
+        },
+        "autores, quatro ou mais": {
+          "valor": "todos",
+          "origem": "NBR 10520:2023 e NBR 6023:2025 (UFC; UFRB)",
+          "situacao": {
+            "escolha": [
+              "todos",
+              "primeiro com et al."
+            ]
+          },
+          "de": "ABNT",
+          "nota": "A mesma escolha vale para as citações e para as referências."
+        },
+        "citação, obras iguais com et al.": {
+          "valor": "só o primeiro autor",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, primeira vez com três a cinco autores": {
+          "valor": "primeiro autor e et al.",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, mesmo sobrenome": {
+          "valor": "acrescentar iniciais no mesmo ano",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Dois autores diferentes com o mesmo sobrenome, no mesmo ano: as iniciais\ndepois do sobrenome. Exemplo: (Silva, J., 2019; Silva, M., 2019). Na citação\nnarrativa, a ABNT escreve hoje \"Silva, J. (2019)\"; a 5c confere na NBR 10520\nse pode ser \"J. Silva (2019)\" (pedido do Francisco, 30/11/2026)."
+        },
+        "citação, lugar das iniciais": {
+          "valor": "depois do sobrenome",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação narrativa, lugar das iniciais": {
+          "valor": "depois do sobrenome",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, entidade subordinada": {
+          "valor": "só a entidade principal",
+          "origem": "NBR 10520:2023: a chamada usa o primeiro elemento da referência (UFPE 2026; Unicamp)",
+          "de": "ABNT",
+          "nota": "Instituição com subordinação, escrita com ponto entre os níveis (revisão 5).\nExemplo: BRASIL. Ministério da Saúde, na lista, vira (Brasil, 2014) na chamada."
+        },
+        "citação, lei": {
+          "valor": "pelo autor",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, obra sem autor": {
+          "valor": "primeira palavra do título e [...]",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Guia [...], 2025, p. 3)"
+        },
+        "citação, obra sem autor, título em itálico": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, obra sem autor, título entre aspas": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, ano": {
+          "valor": "mostrar",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O ano e a página. O MLA não mostra o ano: (Silva 23). O MLA e o Chicago põem\num espaço depois do autor: (Silva 2019, 23)."
+        },
+        "citação, depois do autor": {
+          "valor": "vírgula",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, sem data, marcador": {
+          "valor": "s.d.",
+          "origem": "decisão de 20/11/2026: o Apud monta e avisa",
+          "de": "ABNT",
+          "nota": "A NBR 6023 pede a data provável entre colchetes ([2019?]) quando não há data.\nEnquanto a pessoa não escreve a data, a chamada mostra este marcador, e o Apud avisa."
+        },
+        "citação, mesmo autor e ano": {
+          "valor": "letras depois do ano",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Souza, 2020a) e (Souza, 2020b). Citadas juntas: (Souza, 2020a, 2020b)."
+        },
+        "citação, mesmo autor e ano, ordem das letras": {
+          "valor": "pelo título",
+          "origem": "NBR 6023:2025, 9.1",
+          "de": "ABNT",
+          "nota": "As letras seguem a ordem da lista: pelo título (ver \"referências, mesmo autor\")."
+        },
+        "citação, rótulo da página": {
+          "valor": "p.",
+          "origem": "NBR 10520:2023 (FZEA-USP; UFC)",
+          "de": "ABNT"
+        },
+        "citação, rótulo de várias páginas": {
+          "valor": "p.",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Acrescentadas na revisão 4 (20/11/2026): intervalo de páginas, como em (Silva, 2019, p. 4-5)."
+        },
+        "citação, traço entre páginas": {
+          "valor": "-",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação direta sem página": {
+          "valor": "avisar",
+          "origem": "decisão de 20/11/2026 sobre a NBR 10520:2023",
+          "de": "ABNT",
+          "nota": "Decisão de 20/11/2026: o Apud avisa quando falta a página, sem impedir."
+        },
+        "citação curta, até": {
+          "valor": "3 linhas",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação em bloco, a partir de": {
+          "valor": "sem limite",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação curta, passou do limite": {
+          "valor": "avisar",
+          "origem": "decisão de 20/11/2026 sobre a NBR 10520:2023",
+          "de": "ABNT",
+          "nota": "Decisão de 20/11/2026: o Apud avisa, sem trocar sozinho por citação longa."
+        },
+        "referências, sobrenome": {
+          "valor": "maiúsculas",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT",
+          "nota": "Exemplo: SILVA, João"
+        },
+        "referências, entidade subordinada": {
+          "valor": "só a principal em maiúsculas",
+          "origem": "NBR 6023:2025 (UFPE 2026; Unicamp)",
+          "de": "ABNT",
+          "nota": "Exemplo: BRASIL. Ministério do Desenvolvimento Social (revisão 5)."
+        },
+        "referências, prenomes": {
+          "valor": "por extenso",
+          "origem": "NBR 6023:2025 (UFU)",
+          "situacao": {
+            "escolha": [
+              "por extenso",
+              "abreviados"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "Por extenso: SILVA, João. Abreviados: SILVA, J. Igual na lista toda."
+        },
+        "referências, destaque do título": {
+          "valor": "negrito",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "situacao": {
+            "escolha": [
+              "negrito",
+              "itálico",
+              "sublinhado"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "referências, destaque do subtítulo": {
+          "valor": "nenhum",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "de": "ABNT"
+        },
+        "referências, título da obra": {
+          "valor": "como escrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, obra sem autor": {
+          "valor": "entra pelo título, primeira palavra em maiúsculas",
+          "origem": "NBR 6023:2025 (UFU)",
+          "de": "ABNT",
+          "nota": "Exemplo: GUIA de normalização. Cidade: Editora, 2025."
+        },
+        "referências, em itálico": {
+          "valor": "In, et al., [S. l.], [s. n.]",
+          "origem": "NBR 6023:2025 (ESPM)",
+          "de": "ABNT"
+        },
+        "referências, sem local": {
+          "valor": "[S. l.]",
+          "origem": "NBR 6023:2025 (ESPM)",
+          "de": "ABNT"
+        },
+        "referências, sem editora": {
+          "valor": "[s. n.]",
+          "origem": "NBR 6023:2025 (ESPM)",
+          "de": "ABNT"
+        },
+        "referências, sem local e editora": {
+          "valor": "[S. l.: s. n.]",
+          "origem": "NBR 6023:2025 (ESPM)",
+          "de": "ABNT"
+        },
+        "referências, data provável": {
+          "valor": "[2019?]",
+          "origem": "NBR 6023:2025 (Facha)",
+          "de": "ABNT",
+          "nota": "Como escrever a data quando ela não é certa:"
+        },
+        "referências, cidade da editora": {
+          "valor": "não mostrar",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, rótulo do endereço": {
+          "valor": "Disponível em:",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT",
+          "nota": "Exemplo: Disponível em: https://exemplo.org. Acesso em: 15 maio 2025."
+        },
+        "referências, rótulo do acesso": {
+          "valor": "Acesso em:",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, doi dispensa endereço e acesso": {
+          "valor": "não",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "meses": {
+          "valor": "jan., fev., mar., abr., maio, jun., jul., ago., set., out., nov., dez.",
+          "origem": "NBR 6023:2025, anexo A (Facha)",
+          "de": "ABNT"
+        },
+        "sistema de chamada": {
+          "valor": "autor-data",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Sistema autor-data. O sistema numérico fica para depois (última linha)."
+        },
+        "estilo csl": {
+          "valor": "abnt.csl",
+          "origem": "NBR 10520:2023 e NBR 6023:2025",
+          "de": "ABNT",
+          "nota": "O estilo CSL fica na pasta perfis/estilos e monta a lista de referências.\nAs chamadas no texto são montadas pelo Apud com as regras desta seção."
+        },
+        "citação, instituição como autor": {
+          "valor": "nome por extenso, em maiúsculas e minúsculas",
+          "origem": "NBR 10520:2023 (UFC; Emescam)",
+          "de": "ABNT",
+          "nota": "Exemplos: (Organização Mundial da Saúde, 2023), (IBGE, 2011), (Brasil, 2021)"
+        },
+        "citação, sigla como autor": {
+          "valor": "toda em maiúsculas",
+          "origem": "NBR 10520:2023 (UFC; Emescam)",
+          "de": "ABNT"
+        },
+        "citação, órgão de governo": {
+          "valor": "pela jurisdição ou órgão superior",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, página na citação direta": {
+          "valor": "obrigatória",
+          "origem": "NBR 10520:2023 (FZEA-USP; UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Silva, 2019, p. 15)"
+        },
+        "citação, página na citação indireta": {
+          "valor": "opcional",
+          "origem": "NBR 10520:2023 (FZEA-USP; UFC)",
+          "de": "ABNT"
+        },
+        "citação, outros localizadores": {
+          "valor": "cap., art., slide, min, local.",
+          "origem": "NBR 10520:2023 (Furb)",
+          "de": "ABNT",
+          "nota": "Quando não há página. Exemplo: (Garcia, 2015, local. 7)"
+        },
+        "citação curta, aspas": {
+          "valor": "duplas",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação curta, aspas internas": {
+          "valor": "simples",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, supressão": {
+          "valor": "[...]",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, comentário seu": {
+          "valor": "[ ]",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, mesmo autor em anos diferentes": {
+          "valor": "anos separados por vírgula",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Rudio, 2002, 2003)"
+        },
+        "citação, várias obras": {
+          "valor": "ponto e vírgula, em ordem alfabética",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Ferreira, 2006; Silva, 2007)"
+        },
+        "citação de citação, nas referências": {
+          "valor": "só a obra consultada",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação sem referência": {
+          "valor": "permitida",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Entrevistas e falas de pacientes ou participantes (decisão de 20/11/2026)."
+        },
+        "citação sem referência, nome de quem fala": {
+          "valor": "pode ser omitido",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "expressões latinas": {
+          "valor": "só em notas de referência",
+          "origem": "NBR 10520:2023 (UFC; Mackenzie)",
+          "situacao": "desligada",
+          "de": "ABNT",
+          "nota": "Idem, ibidem, op. cit., loc. cit., passim, cf. e et seq."
+        },
+        "expressões latinas, destaque": {
+          "valor": "itálico",
+          "origem": "NBR 10520:2023 (UFC; Mackenzie)",
+          "situacao": "desligada",
+          "de": "ABNT"
+        },
+        "sistema numérico, com notas explicativas": {
+          "valor": "não pode",
+          "origem": "NBR 10520:2023 (UFC)",
+          "situacao": "desligada",
+          "de": "ABNT"
+        },
+        "referências, ordem": {
+          "valor": "alfabética pelo sobrenome do primeiro autor",
+          "origem": "NBR 6023:2025 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "referências, mesmo autor": {
+          "valor": "pelo título, com os números em ordem crescente",
+          "origem": "NBR 6023:2025, 9.1",
+          "de": "ABNT",
+          "nota": "Mesmo autor (21/11/2026): no exemplo da NBR 6023:2025 (9.1), \"BRASIL. Lei nº\n9.979 (2000)\" vem antes de \"BRASIL. Lei nº 12.384 (1998)\". A ordem segue os\nelementos da referência (o título, depois do autor), com os números em ordem\ncrescente; o ano não decide. As letras (2020a, 2020b) seguem essa ordem."
+        },
+        "referências, entre sobrenome e prenomes": {
+          "valor": "vírgula",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, até três autores": {
+          "valor": "todos, separados por ponto e vírgula",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, quatro ou mais autores": {
+          "valor": "a mesma escolha das citações",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, obra sem autor, destaque do título": {
+          "valor": "nenhum",
+          "origem": "NBR 6023:2025 (UFU)",
+          "de": "ABNT"
+        },
+        "referências, década certa": {
+          "valor": "[201-]",
+          "origem": "NBR 6023:2025 (Facha)",
+          "de": "ABNT"
+        },
+        "referências, década provável": {
+          "valor": "[201-?]",
+          "origem": "NBR 6023:2025 (Facha)",
+          "de": "ABNT"
+        },
+        "modelo, livro": {
+          "valor": "SOBRENOME, Prenome. **Título**: subtítulo. 2. ed. Cidade: Editora, ano.",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "de": "ABNT",
+          "nota": "Os modelos servem para conferência: quem monta a referência é o estilo CSL.\nNegrito entre ** **, itálico entre * *."
+        },
+        "modelo, capítulo": {
+          "valor": "SOBRENOME, Prenome. Título do capítulo. *In*: SOBRENOME, Prenome (org.). **Título do livro**. Cidade: Editora, ano. p. 9-30.",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "de": "ABNT"
+        },
+        "modelo, artigo": {
+          "valor": "SOBRENOME, Prenome. Título do artigo. **Título da Revista**, cidade, v. 10, n. 2, p. 1-15, mar. 2025. DOI: 10.0000/xxxx.",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "de": "ABNT"
+        },
+        "modelo, tese": {
+          "valor": "SOBRENOME, Prenome. **Título**: subtítulo. 2017. 312 f. Tese (Doutorado em Área) – Universidade, Cidade, 2017.",
+          "origem": "NBR 6023:2025, 7.1.2 (Unicamp; UFJ)",
+          "de": "ABNT",
+          "nota": "Tipos acrescentados em 20/11/2026, a partir de dois artigos reais. No evento, o\nApud mostra só a designação dos anais (Anais [...]); na rede social, o perfil (@)."
+        },
+        "modelo, relatório": {
+          "valor": "SOBRENOME, Prenome. **Título**. Cidade: Editora, ano. (Nota Técnica, n. 103).",
+          "origem": "NBR 6023:2025, 8.10, série com número",
+          "de": "ABNT"
+        },
+        "modelo, trabalho em evento": {
+          "valor": "SOBRENOME, Prenome. Título do trabalho. *In*: NOME DO EVENTO, 20., 2024, Cidade. **Anais** [...]. Cidade: Editora, ano. p. 15-30.",
+          "origem": "NBR 6023:2025, 7.8.4 (Unicamp; UFJ)",
+          "de": "ABNT"
+        },
+        "modelo, notícia": {
+          "valor": "TÍTULO da notícia. **Nome do Jornal**, Cidade, 3 jul. 2024. Disponível em: https://exemplo.org. Acesso em: 3 jul. 2024.",
+          "origem": "NBR 6023:2025, 7.7.7 e 7.7.8 (UFJ)",
+          "de": "ABNT"
+        },
+        "modelo, rede social": {
+          "valor": "SOBRENOME, Prenome. **Texto da postagem**. Cidade, 16 fev. 2025. Instagram: @perfil. Disponível em: https://exemplo.org. Acesso em: 20 maio 2026.",
+          "origem": "NBR 6023:2025, 7.20",
+          "de": "ABNT"
+        },
+        "modelo, lei": {
+          "valor": "JURISDIÇÃO. **Lei nº 10.216, de 6 de abril de 2001**. Ementa. Cidade: Editora, ano.",
+          "origem": "NBR 6023:2025, 7.11.1 e 7.11.2",
+          "de": "ABNT",
+          "nota": "Lei (21/11/2026): conferido no texto da NBR 6023:2025. A lei consultada sozinha\n(no site do governo, num livro só dela) tem a epígrafe em negrito: CURITIBA.\n**Lei nº 12.092, de 21 de dezembro de 2006**. Na Constituição, o negrito fica no\ntítulo, depois de [Constituição (1988)]: BRASIL. [Constituição (1988)].\n**Constituição da República Federativa do Brasil**. Escreva o \"[Constituição\n(1988)].\" no começo do título, e o Apud tira o negrito dele. A lei publicada\ndentro de outra obra (no Diário Oficial, num vade-mécum) leva o destaque na\nobra; o formulário do Apud ainda não tem esse caso."
+        },
+        "referências, artigo sem página": {
+          "valor": "número eletrônico no lugar das páginas",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, issn": {
+          "valor": "não mostrar",
+          "origem": "NBR 6023:2025, que o tornou opcional (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, endereço entre < >": {
+          "valor": "não",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        }
+      },
       "titulos.nivel2": {
         "destaque": {
           "valor": "maiúsculas",
@@ -1869,447 +2399,6 @@
           "situacao": "desligada",
           "de": "ABNT"
         }
-      },
-      "citacoes": {
-        "sistema de chamada": {
-          "valor": "autor-data",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT",
-          "nota": "Sistema autor-data. O sistema numérico fica para depois (última linha)."
-        },
-        "estilo csl": {
-          "valor": "abnt.csl",
-          "origem": "NBR 10520:2023 e NBR 6023:2025",
-          "de": "ABNT",
-          "nota": "O estilo CSL fica na pasta perfis/estilos e monta a lista de referências.\nAs chamadas no texto são montadas pelo Apud com as regras desta seção."
-        },
-        "citação, autor na chamada": {
-          "valor": "maiúsculas e minúsculas",
-          "origem": "NBR 10520:2023 (Furb)",
-          "de": "ABNT",
-          "nota": "Exemplos: (Barros, 2023) ou Barros (2023)"
-        },
-        "citação, instituição como autor": {
-          "valor": "nome por extenso, em maiúsculas e minúsculas",
-          "origem": "NBR 10520:2023 (UFC; Emescam)",
-          "de": "ABNT",
-          "nota": "Exemplos: (Organização Mundial da Saúde, 2023), (IBGE, 2011), (Brasil, 2021)"
-        },
-        "citação, sigla como autor": {
-          "valor": "toda em maiúsculas",
-          "origem": "NBR 10520:2023 (UFC; Emescam)",
-          "de": "ABNT"
-        },
-        "citação, órgão de governo": {
-          "valor": "pela jurisdição ou órgão superior",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação, página na citação direta": {
-          "valor": "obrigatória",
-          "origem": "NBR 10520:2023 (FZEA-USP; UFC)",
-          "de": "ABNT",
-          "nota": "Exemplo: (Silva, 2019, p. 15)"
-        },
-        "citação, página na citação indireta": {
-          "valor": "opcional",
-          "origem": "NBR 10520:2023 (FZEA-USP; UFC)",
-          "de": "ABNT"
-        },
-        "citação, rótulo da página": {
-          "valor": "p.",
-          "origem": "NBR 10520:2023 (FZEA-USP; UFC)",
-          "de": "ABNT"
-        },
-        "citação, rótulo de várias páginas": {
-          "valor": "p.",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT",
-          "nota": "Acrescentadas na revisão 4 (20/11/2026): intervalo de páginas, como em (Silva, 2019, p. 4-5)."
-        },
-        "citação, traço entre páginas": {
-          "valor": "-",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação, outros localizadores": {
-          "valor": "cap., art., slide, min, local.",
-          "origem": "NBR 10520:2023 (Furb)",
-          "de": "ABNT",
-          "nota": "Quando não há página. Exemplo: (Garcia, 2015, local. 7)"
-        },
-        "citação curta, até": {
-          "valor": "3 linhas",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação curta, aspas": {
-          "valor": "duplas",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação curta, aspas internas": {
-          "valor": "simples",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação curta, passou do limite": {
-          "valor": "avisar",
-          "origem": "decisão de 20/11/2026 sobre a NBR 10520:2023",
-          "de": "ABNT",
-          "nota": "Decisão de 20/11/2026: o Apud avisa, sem trocar sozinho por citação longa."
-        },
-        "citação direta sem página": {
-          "valor": "avisar",
-          "origem": "decisão de 20/11/2026 sobre a NBR 10520:2023",
-          "de": "ABNT",
-          "nota": "Decisão de 20/11/2026: o Apud avisa quando falta a página, sem impedir."
-        },
-        "citação, supressão": {
-          "valor": "[...]",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação, comentário seu": {
-          "valor": "[ ]",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação, destaque seu": {
-          "valor": "grifo nosso",
-          "origem": "NBR 10520:2023 (UFC)",
-          "situacao": {
-            "escolha": [
-              "grifo nosso",
-              "grifo próprio"
-            ]
-          },
-          "de": "ABNT"
-        },
-        "citação, tradução sua": {
-          "valor": "tradução nossa",
-          "origem": "NBR 10520:2023 (UFC)",
-          "situacao": {
-            "escolha": [
-              "tradução nossa",
-              "tradução própria"
-            ]
-          },
-          "de": "ABNT"
-        },
-        "citação, separador entre autores": {
-          "valor": "ponto e vírgula",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT",
-          "nota": "Entre parênteses: (Lima; Costa; Reis, 2018). No texto: Lima, Costa e Reis (2018)."
-        },
-        "citação narrativa, separador entre autores": {
-          "valor": "vírgula",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação narrativa, antes do último autor": {
-          "valor": "e",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "autores, quatro ou mais": {
-          "valor": "todos",
-          "origem": "NBR 10520:2023 e NBR 6023:2025 (UFC; UFRB)",
-          "situacao": {
-            "escolha": [
-              "todos",
-              "primeiro com et al."
-            ]
-          },
-          "de": "ABNT",
-          "nota": "A mesma escolha vale para as citações e para as referências."
-        },
-        "citação, mesmo sobrenome e ano": {
-          "valor": "acrescentar iniciais",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT",
-          "nota": "Exemplo: (Silva, J., 2019; Silva, M., 2019)"
-        },
-        "citação, entidade subordinada": {
-          "valor": "só a entidade principal",
-          "origem": "NBR 10520:2023: a chamada usa o primeiro elemento da referência (UFPE 2026; Unicamp)",
-          "de": "ABNT",
-          "nota": "Instituição com subordinação, escrita com ponto entre os níveis (revisão 5).\nExemplo: BRASIL. Ministério da Saúde, na lista, vira (Brasil, 2014) na chamada."
-        },
-        "citação, mesmo autor e ano": {
-          "valor": "letras depois do ano",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT",
-          "nota": "Exemplo: (Souza, 2020a) e (Souza, 2020b). Citadas juntas: (Souza, 2020a, 2020b)."
-        },
-        "citação, sem data, marcador": {
-          "valor": "s.d.",
-          "origem": "decisão de 20/11/2026: o Apud monta e avisa",
-          "de": "ABNT",
-          "nota": "A NBR 6023 pede a data provável entre colchetes ([2019?]) quando não há data.\nEnquanto a pessoa não escreve a data, a chamada mostra este marcador, e o Apud avisa."
-        },
-        "citação, mesmo autor em anos diferentes": {
-          "valor": "anos separados por vírgula",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT",
-          "nota": "Exemplo: (Rudio, 2002, 2003)"
-        },
-        "citação, várias obras": {
-          "valor": "ponto e vírgula, em ordem alfabética",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT",
-          "nota": "Exemplo: (Ferreira, 2006; Silva, 2007)"
-        },
-        "citação, obra sem autor": {
-          "valor": "primeira palavra do título e [...]",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT",
-          "nota": "Exemplo: (Guia [...], 2025, p. 3)"
-        },
-        "citação de citação, expressão": {
-          "valor": "apud",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação de citação, destaque": {
-          "valor": "itálico",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação de citação, nas referências": {
-          "valor": "só a obra consultada",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "citação sem referência": {
-          "valor": "permitida",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT",
-          "nota": "Entrevistas e falas de pacientes ou participantes (decisão de 20/11/2026)."
-        },
-        "citação sem referência, nome de quem fala": {
-          "valor": "pode ser omitido",
-          "origem": "NBR 10520:2023 (UFC)",
-          "de": "ABNT"
-        },
-        "expressões latinas": {
-          "valor": "só em notas de referência",
-          "origem": "NBR 10520:2023 (UFC; Mackenzie)",
-          "situacao": "desligada",
-          "de": "ABNT",
-          "nota": "Idem, ibidem, op. cit., loc. cit., passim, cf. e et seq."
-        },
-        "expressões latinas, destaque": {
-          "valor": "itálico",
-          "origem": "NBR 10520:2023 (UFC; Mackenzie)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "sistema numérico, com notas explicativas": {
-          "valor": "não pode",
-          "origem": "NBR 10520:2023 (UFC)",
-          "situacao": "desligada",
-          "de": "ABNT"
-        },
-        "referências, ordem": {
-          "valor": "alfabética pelo sobrenome do primeiro autor",
-          "origem": "NBR 6023:2025 (UFV 2026)",
-          "de": "ABNT"
-        },
-        "referências, mesmo autor": {
-          "valor": "pelo título, com os números em ordem crescente",
-          "origem": "NBR 6023:2025, 9.1",
-          "de": "ABNT",
-          "nota": "Mesmo autor (21/11/2026): no exemplo da NBR 6023:2025 (9.1), \"BRASIL. Lei nº\n9.979 (2000)\" vem antes de \"BRASIL. Lei nº 12.384 (1998)\". A ordem segue os\nelementos da referência (o título, depois do autor), com os números em ordem\ncrescente; o ano não decide. As letras (2020a, 2020b) seguem essa ordem."
-        },
-        "referências, sobrenome": {
-          "valor": "maiúsculas",
-          "origem": "NBR 6023:2025 (UFRB)",
-          "de": "ABNT",
-          "nota": "Exemplo: SILVA, João"
-        },
-        "referências, entidade subordinada": {
-          "valor": "só a principal em maiúsculas",
-          "origem": "NBR 6023:2025 (UFPE 2026; Unicamp)",
-          "de": "ABNT",
-          "nota": "Exemplo: BRASIL. Ministério do Desenvolvimento Social (revisão 5)."
-        },
-        "referências, entre sobrenome e prenomes": {
-          "valor": "vírgula",
-          "origem": "NBR 6023:2025 (UFRB)",
-          "de": "ABNT"
-        },
-        "referências, prenomes": {
-          "valor": "por extenso",
-          "origem": "NBR 6023:2025 (UFU)",
-          "situacao": {
-            "escolha": [
-              "por extenso",
-              "abreviados"
-            ]
-          },
-          "de": "ABNT",
-          "nota": "Por extenso: SILVA, João. Abreviados: SILVA, J. Igual na lista toda."
-        },
-        "referências, até três autores": {
-          "valor": "todos, separados por ponto e vírgula",
-          "origem": "NBR 6023:2025 (UFRB)",
-          "de": "ABNT"
-        },
-        "referências, quatro ou mais autores": {
-          "valor": "a mesma escolha das citações",
-          "origem": "NBR 6023:2025 (UFRB)",
-          "de": "ABNT"
-        },
-        "referências, destaque do título": {
-          "valor": "negrito",
-          "origem": "NBR 6023:2025 (Unicamp)",
-          "situacao": {
-            "escolha": [
-              "negrito",
-              "itálico",
-              "sublinhado"
-            ]
-          },
-          "de": "ABNT"
-        },
-        "referências, destaque do subtítulo": {
-          "valor": "nenhum",
-          "origem": "NBR 6023:2025 (Unicamp)",
-          "de": "ABNT"
-        },
-        "referências, obra sem autor": {
-          "valor": "entra pelo título, primeira palavra em maiúsculas",
-          "origem": "NBR 6023:2025 (UFU)",
-          "de": "ABNT",
-          "nota": "Exemplo: GUIA de normalização. Cidade: Editora, 2025."
-        },
-        "referências, obra sem autor, destaque do título": {
-          "valor": "nenhum",
-          "origem": "NBR 6023:2025 (UFU)",
-          "de": "ABNT"
-        },
-        "referências, em itálico": {
-          "valor": "In, et al., [S. l.], [s. n.]",
-          "origem": "NBR 6023:2025 (ESPM)",
-          "de": "ABNT"
-        },
-        "referências, sem local": {
-          "valor": "[S. l.]",
-          "origem": "NBR 6023:2025 (ESPM)",
-          "de": "ABNT"
-        },
-        "referências, sem editora": {
-          "valor": "[s. n.]",
-          "origem": "NBR 6023:2025 (ESPM)",
-          "de": "ABNT"
-        },
-        "referências, sem local e editora": {
-          "valor": "[S. l.: s. n.]",
-          "origem": "NBR 6023:2025 (ESPM)",
-          "de": "ABNT"
-        },
-        "referências, data provável": {
-          "valor": "[2019?]",
-          "origem": "NBR 6023:2025 (Facha)",
-          "de": "ABNT",
-          "nota": "Como escrever a data quando ela não é certa:"
-        },
-        "referências, década certa": {
-          "valor": "[201-]",
-          "origem": "NBR 6023:2025 (Facha)",
-          "de": "ABNT"
-        },
-        "referências, década provável": {
-          "valor": "[201-?]",
-          "origem": "NBR 6023:2025 (Facha)",
-          "de": "ABNT"
-        },
-        "modelo, livro": {
-          "valor": "SOBRENOME, Prenome. **Título**: subtítulo. 2. ed. Cidade: Editora, ano.",
-          "origem": "NBR 6023:2025 (Unicamp)",
-          "de": "ABNT",
-          "nota": "Os modelos servem para conferência: quem monta a referência é o estilo CSL.\nNegrito entre ** **, itálico entre * *."
-        },
-        "modelo, capítulo": {
-          "valor": "SOBRENOME, Prenome. Título do capítulo. *In*: SOBRENOME, Prenome (org.). **Título do livro**. Cidade: Editora, ano. p. 9-30.",
-          "origem": "NBR 6023:2025 (Unicamp)",
-          "de": "ABNT"
-        },
-        "modelo, artigo": {
-          "valor": "SOBRENOME, Prenome. Título do artigo. **Título da Revista**, cidade, v. 10, n. 2, p. 1-15, mar. 2025. DOI: 10.0000/xxxx.",
-          "origem": "NBR 6023:2025 (Unicamp)",
-          "de": "ABNT"
-        },
-        "modelo, tese": {
-          "valor": "SOBRENOME, Prenome. **Título**: subtítulo. 2017. 312 f. Tese (Doutorado em Área) – Universidade, Cidade, 2017.",
-          "origem": "NBR 6023:2025, 7.1.2 (Unicamp; UFJ)",
-          "de": "ABNT",
-          "nota": "Tipos acrescentados em 20/11/2026, a partir de dois artigos reais. No evento, o\nApud mostra só a designação dos anais (Anais [...]); na rede social, o perfil (@)."
-        },
-        "modelo, relatório": {
-          "valor": "SOBRENOME, Prenome. **Título**. Cidade: Editora, ano. (Nota Técnica, n. 103).",
-          "origem": "NBR 6023:2025, 8.10, série com número",
-          "de": "ABNT"
-        },
-        "modelo, trabalho em evento": {
-          "valor": "SOBRENOME, Prenome. Título do trabalho. *In*: NOME DO EVENTO, 20., 2024, Cidade. **Anais** [...]. Cidade: Editora, ano. p. 15-30.",
-          "origem": "NBR 6023:2025, 7.8.4 (Unicamp; UFJ)",
-          "de": "ABNT"
-        },
-        "modelo, notícia": {
-          "valor": "TÍTULO da notícia. **Nome do Jornal**, Cidade, 3 jul. 2024. Disponível em: https://exemplo.org. Acesso em: 3 jul. 2024.",
-          "origem": "NBR 6023:2025, 7.7.7 e 7.7.8 (UFJ)",
-          "de": "ABNT"
-        },
-        "modelo, rede social": {
-          "valor": "SOBRENOME, Prenome. **Texto da postagem**. Cidade, 16 fev. 2025. Instagram: @perfil. Disponível em: https://exemplo.org. Acesso em: 20 maio 2026.",
-          "origem": "NBR 6023:2025, 7.20",
-          "de": "ABNT"
-        },
-        "modelo, lei": {
-          "valor": "JURISDIÇÃO. **Lei nº 10.216, de 6 de abril de 2001**. Ementa. Cidade: Editora, ano.",
-          "origem": "NBR 6023:2025, 7.11.1 e 7.11.2",
-          "de": "ABNT",
-          "nota": "Lei (21/11/2026): conferido no texto da NBR 6023:2025. A lei consultada sozinha\n(no site do governo, num livro só dela) tem a epígrafe em negrito: CURITIBA.\n**Lei nº 12.092, de 21 de dezembro de 2006**. Na Constituição, o negrito fica no\ntítulo, depois de [Constituição (1988)]: BRASIL. [Constituição (1988)].\n**Constituição da República Federativa do Brasil**. Escreva o \"[Constituição\n(1988)].\" no começo do título, e o Apud tira o negrito dele. A lei publicada\ndentro de outra obra (no Diário Oficial, num vade-mécum) leva o destaque na\nobra; o formulário do Apud ainda não tem esse caso."
-        },
-        "referências, artigo sem página": {
-          "valor": "número eletrônico no lugar das páginas",
-          "origem": "NBR 6023:2025 (UFRB)",
-          "de": "ABNT"
-        },
-        "referências, issn": {
-          "valor": "não mostrar",
-          "origem": "NBR 6023:2025, que o tornou opcional (UFRB)",
-          "de": "ABNT"
-        },
-        "referências, rótulo do endereço": {
-          "valor": "Disponível em:",
-          "origem": "NBR 6023:2025 (UFRB)",
-          "de": "ABNT",
-          "nota": "Exemplo: Disponível em: https://exemplo.org. Acesso em: 15 maio 2025."
-        },
-        "referências, rótulo do acesso": {
-          "valor": "Acesso em:",
-          "origem": "NBR 6023:2025 (UFRB)",
-          "de": "ABNT"
-        },
-        "referências, endereço entre < >": {
-          "valor": "não",
-          "origem": "NBR 6023:2025 (UFRB)",
-          "de": "ABNT"
-        },
-        "referências, doi dispensa endereço e acesso": {
-          "valor": "não",
-          "origem": "NBR 6023:2025 (UFRB)",
-          "de": "ABNT"
-        },
-        "meses": {
-          "valor": "jan., fev., mar., abr., maio, jun., jul., ago., set., out., nov., dez.",
-          "origem": "NBR 6023:2025, anexo A (Facha)",
-          "de": "ABNT"
-        }
       }
     },
     "atalhos": {
@@ -2352,7 +2441,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 18,
+    "versao": 19,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",

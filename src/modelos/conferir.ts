@@ -6,6 +6,7 @@
 import { listarComE, normalizar, sugerir } from "../perfis/texto";
 import type { TipoValor } from "../perfis/valores";
 import { atalho, caminho, ELEMENTOS, elementoPeloCaminho, nomesPossiveis, propriedade, sugerirElemento } from "./elementos";
+import { REGRAS_COM_VALOR_NEUTRO, regraDeCitacao } from "./citacoes";
 import { resolver, valorEfetivo } from "./herdar";
 import { lerModelo, type LinhaDeValor, type ModeloLido } from "./ler";
 import type { IdentificacaoDoModelo, Mensagem, Modelo, ModeloResolvido, Situacao, ValorNoModelo, ValoresPorElemento } from "./tipos";
@@ -264,6 +265,12 @@ function conferirSecoes(lido: ModeloLido, nomeDoModelo: string, arquivo: string,
         erro(l.linha, lido.erro);
         continue;
       }
+      // Uma regra de citação com efeito não fica "desligada": todo modelo tem um valor
+      // para ela (etapa 5a-3). Para não aplicar, escreve-se o valor neutro, o do Em branco.
+      if (el.id === "citacoes" && lido.situacao.tipo === "desligada" && regraDeCitacao(nome)?.aplicada) {
+        erro(l.linha, `“${nome}” tem efeito nas citações e não pode ficar desligada. Escreva o valor que vale (o do Em branco é o neutro).`);
+        continue;
+      }
       const base = { origem: l.origem, situacao: lido.situacao, de: nomeDoModelo, arquivo, linha: l.linha, ...(l.nota ? { nota: l.nota } : {}) };
       if (def) {
         if (registrar(def.nome, l.linha)) valores.set(def.nome, { valor: lido.valor, texto: lido.texto, ...base });
@@ -307,11 +314,21 @@ function lerValor(l: LinhaDeValor, tipo: TipoValor, nome: string) {
 
 /**
  * A raiz dá um valor a tudo o que o Apud aplica: toda propriedade de aparência,
- * montagem e opções de todo elemento que não está guardado para depois. Assim,
- * nenhum valor de formatação precisa ficar escrito no código.
+ * montagem e opções de todo elemento que não está guardado para depois, e,
+ * desde a etapa 5a-3, toda regra de citação com efeito (o valor neutro; menos o
+ * estilo CSL, que é da norma). Assim, nenhum valor de formatação precisa ficar
+ * escrito no código.
  */
 function conferirRaiz(modelo: Modelo, mensagens: Mensagem[]) {
   const resolvido = resolver([modelo]);
+  for (const nome of REGRAS_COM_VALOR_NEUTRO) {
+    if (!valorEfetivo(resolvido, "citacoes", nome)) {
+      mensagens.push({
+        gravidade: "erro",
+        texto: `o modelo ${modelo.identificacao.nome} é a raiz (não herda de ninguém) e precisa dar um valor a “${nome}” em “Citações e referências” (o valor neutro).`,
+      });
+    }
+  }
   for (const el of ELEMENTOS) {
     if (el.reservado) continue;
     for (const p of el.propriedades) {

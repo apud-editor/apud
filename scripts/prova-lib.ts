@@ -18,11 +18,9 @@ import { montarLista, type PedacoDaLista, type ReferenciaPronta } from "../src/c
 import { arquivosDasImagens } from "../src/conversor/elementos";
 import { pedidoNoModelo } from "../src/conversor/abertura";
 import { formatarMensagem, type PerfilResolvido } from "../src/perfis";
-import type { EsquemaNorma } from "../src/perfis/esquema";
 import { conferirModelos, type Arquivo } from "../src/modelos/conferir";
 import { valorEfetivo } from "../src/modelos/herdar";
 import { normaDoTrabalho, type NormaDoTrabalho } from "../src/modelos/norma";
-import { esquemaDeCitacoes } from "../src/modelos/ponte";
 import type { ModeloResolvido } from "../src/modelos/tipos";
 import {
   documentoVazio,
@@ -67,10 +65,10 @@ export function carregarModelo(arquivo: string): ModeloResolvido {
   return r.resolvido;
 }
 
-/** O modelo, as regras de citação (na forma que o motor lê), o esquema do CSL e o CSL ajustado. */
-export function carregarPerfil(arquivo: string): { modelo: ModeloResolvido; perfil: PerfilResolvido; esquema: EsquemaNorma; csl: string } {
+/** O modelo, as regras de citação (na forma que o motor lê) e o CSL ajustado. */
+export function carregarPerfil(arquivo: string): { modelo: ModeloResolvido; perfil: PerfilResolvido; csl: string } {
   const { modelo, perfil, csl } = carregarNorma(arquivo);
-  return { modelo, perfil, esquema: esquemaDeCitacoes(modelo)!, csl };
+  return { modelo, perfil, csl };
 }
 
 /** A norma com as escolhas de um trabalho (escolhas do autor). Escolha com erro para o teste. */
