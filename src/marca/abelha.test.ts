@@ -60,10 +60,24 @@ describe("o favo se escrevendo (carregando)", () => {
   it("as linhas nascem uma por vez, de cima para baixo, em 0,425 s cada, e tudo acaba em menos de 3 s", () => {
     expect(css).toMatch(/animation:\s*mk-escreve-linha 0\.425s linear both/);
     expect(css).toMatch(/animation-delay:\s*calc\(var\(--i\) \* 525ms\)/);
-    expect(css).toMatch(/mk-escreve-abelha 2\.97s linear both/);
+    expect(css).toMatch(/mk-escreve-abelha 2\.525s linear both/);
     expect(4 * 0.525 + 0.425).toBeLessThan(3);
     // As linhas só mudam de largura (clip-path da esquerda para a direita).
     expect(css).toMatch(/from\s*\{\s*clip-path:\s*inset\(0 100% 0 0\)/);
+  });
+
+  it("a abelha anda junto com a escrita: chega ao começo de cada linha quando ela começa e ao fim quando ela termina", () => {
+    const i = css.indexOf("@keyframes mk-escreve-abelha");
+    const bloco = css.slice(i, css.indexOf("@keyframes mk-respira"));
+    // Os tempos (em segundos) dos quadros-chave que têm `translate`.
+    const tempos = [...bloco.matchAll(/([\d.]+)%\s*\{([^}]*)\}/g)]
+      .filter((m) => m[2].includes("translate"))
+      .map((m) => (Number(m[1]) / 100) * 2.525);
+    // Duas por linha: o começo (i × 0,525 s) e o fim (0,425 s depois). A abelha também
+    // espera a escrita no começo (0 s) e termina junto com a última linha (2,525 s).
+    const esperados = [0, 0.425, 0.525, 0.95, 1.05, 1.475, 1.575, 2.0, 2.1, 2.525];
+    expect(tempos.length).toBe(esperados.length);
+    tempos.forEach((t, k) => expect(Math.abs(t - esperados[k])).toBeLessThan(0.005));
   });
 
   it("a abelha só desce de linha em linha (nunca sobe) e termina no ponto final", () => {
@@ -78,7 +92,7 @@ describe("o favo se escrevendo (carregando)", () => {
 
   it("depois de escrito, só a abelha respira, devagar, e é a única repetição do arquivo", () => {
     expect(conta(css, "infinite")).toBe(1);
-    expect(css).toMatch(/mk-respira 1\.9s ease-in-out 3\.2s infinite/);
+    expect(css).toMatch(/mk-respira 1\.9s ease-in-out 2\.6s infinite/);
     expect(css).toMatch(/@keyframes mk-respira\s*\{[^}]*\}[^}]*scale: 1\.16/s);
   });
 });

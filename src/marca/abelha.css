@@ -39,18 +39,21 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  /* Cada linha leva 0,425 s para se escrever e a seguinte começa 0,1 s depois
-     (a abelha pula para o começo da linha de baixo): ao todo, 2,7 s. */
+  /* Cada linha leva 0,425 s para se escrever e a seguinte começa 0,525 s depois
+     da anterior (uma pausa de 0,1 s, em que a abelha desce para o começo da
+     linha de baixo): ao todo, 2,525 s. */
   .mk-e-linha {
     animation: mk-escreve-linha 0.425s linear both;
     animation-delay: calc(var(--i) * 525ms);
   }
-  /* A abelha segue um pouco à frente da escrita; ao fim, para onde fica o ponto
+  /* A abelha anda junto com a escrita, sempre um ponto à frente dela: a duração
+     (2,525 s) e os tempos dos quadros-chave seguem os das linhas (começo da
+     linha i em i × 0,525 s; fim 0,425 s depois). Ao fim, fica onde é o ponto
      final e respira devagar (1,9 s por respiração) até a espera acabar. */
   .mk-e-abelha {
     animation:
-      mk-escreve-abelha 2.97s linear both,
-      mk-respira 1.9s ease-in-out 3.2s infinite;
+      mk-escreve-abelha 2.525s linear both,
+      mk-respira 1.9s ease-in-out 2.6s infinite;
   }
 
   @keyframes mk-escreve-linha {
@@ -66,32 +69,31 @@
       opacity: 0;
       translate: -137.9px -579.2px;
     }
-    7.34% {
+    3% {
       opacity: 1;
-      translate: -137.9px -579.2px;
     }
-    22.94% {
+    16.83% {
       translate: 220.5px -579.2px;
     }
-    26.61% {
+    20.79% {
       translate: -305.2px -434.4px;
     }
-    42.2% {
+    37.62% {
       translate: 304.1px -434.4px;
     }
-    45.87% {
+    41.58% {
       translate: -377.8px -289.6px;
     }
-    61.47% {
+    58.42% {
       translate: 376.7px -289.6px;
     }
-    65.14% {
+    62.38% {
       translate: -305.2px -144.8px;
     }
-    80.73% {
+    79.21% {
       translate: 304.1px -144.8px;
     }
-    84.4% {
+    83.17% {
       translate: -221.6px 0;
     }
     100% {
