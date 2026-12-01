@@ -112,7 +112,7 @@ import { perfilDeCitacoes } from "../modelos/ponte";
 import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia, type ListaDaIlustracao, type NumeroDaIlustracao } from "../modelos/ilustracoes";
 import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documento/partes";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { criarMotor, temGrifo, type Motor, type Pedaco } from "../citacoes/motor";
+import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
 import type { ListaPronta, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
 
 /** Altura da linha simples, em "em" (vezes o tamanho da fonte), como no Word. */
@@ -129,6 +129,14 @@ export interface OpcoesDoConversor {
    * referências e citações.
    */
   lista?: ListaPronta;
+  /**
+   * Num estilo importado (4a-3b, decisão 17), as citações do texto montadas
+   * pelo processador, na ordem do texto (citacoesDoTexto), com o que é do Apud
+   * por cima (citacoes/do-estilo.ts). Vêm com a lista, do mesmo processador:
+   * no programa, do worker; nos scripts e nos testes, de conversor/com-lista.ts.
+   * Obrigatórias quando o estilo é importado e o texto tem citações.
+   */
+  citacoes?: CitacaoMontada[];
   /**
    * Só para a prévia: uma marca invisível antes de cada bloco do texto e, no fim,
    * a lista de onde cada marca ficou (página e altura), para a prévia acompanhar
@@ -511,7 +519,8 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   l();
 
   // As citações são montadas na ordem do texto (algumas regras dependem da primeira citação).
-  const motor = criarMotor(doc, perfilDeCitacoes(modelo));
+  // Num estilo importado (4a-3b), elas chegam prontas do processador, e cada uma é achada pela própria citação.
+  const motor = comAsCitacoesProntas(criarMotor(doc, perfilDeCitacoes(modelo)), doc, opcoes.citacoes);
   const caminhos = caminhosDasImagens(doc);
   // A lista de referências sai onde está o primeiro bloco "Lista de referências".
   // Sem o bloco, o PDF sai sem lista (o editor avisa). Um segundo bloco não repete a lista.
@@ -1633,9 +1642,36 @@ export function posicionarEnfase(trechos: Trecho[], enfase: string | undefined):
   return saida;
 }
 
-/** Os pedaços de uma citação no formato do Typst. */
+/**
+ * O motor das citações do texto: o do Apud, ou, num estilo importado (4a-3b),
+ * um que devolve as citações prontas do processador, cada uma achada pela
+ * própria citação (as mesmas peças do documento, na ordem de citacoesDoTexto).
+ */
+function comAsCitacoesProntas(motor: Motor, doc: Documento, prontas: CitacaoMontada[] | undefined): Motor {
+  if (motor.origem !== "estilo") return motor;
+  const citacoes = citacoesDoTexto(doc.blocos);
+  if (!prontas) {
+    if (!citacoes.length) return motor;
+    throw new Error("faltam as citações prontas do estilo importado (citacoes/do-estilo.ts) para escrever o texto");
+  }
+  if (prontas.length !== citacoes.length) throw new Error("as citações prontas do estilo importado não batem com as do texto");
+  const porCitacao = new Map(citacoes.map((c, i) => [c, prontas[i]]));
+  return { ...motor, montar: (c) => porCitacao.get(c) ?? motor.montar(c) };
+}
+
+/** Os pedaços de uma citação no formato do Typst (num estilo importado, também o negrito, o sobrescrito e o versalete). */
 export function pedacosParaTypst(pedacos: Pedaco[]): string {
-  return pedacos.map((p) => (p.italico ? `#emph[${escaparTexto(p.texto)}]` : escaparTexto(p.texto))).join("");
+  return pedacos
+    .map((p) => {
+      let c = escaparTexto(p.texto);
+      if (p.italico) c = `#emph[${c}]`;
+      if (p.versalete) c = `#smallcaps[${c}]`;
+      if (p.negrito) c = `#strong[${c}]`;
+      if (p.sobrescrito) c = `#super[${c}]`;
+      if (p.subscrito) c = `#sub[${c}]`;
+      return c;
+    })
+    .join("");
 }
 
 /**

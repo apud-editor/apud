@@ -1,3 +1,4 @@
+import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
@@ -6,7 +7,6 @@ import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA
 import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
 import type { Bloco, Citacao, Referencia } from "../documento/modelo";
-import type { CitacaoMontada } from "../citacoes/motor";
 import { blocoAtual, TIPOS_DE_BLOCO } from "./blocos";
 import { MenuDoTipoNaBarra } from "./MenuDoTipo";
 import { ehTransformavel, META_DO_TRANSFORMAR, type MarcaDoTransformar } from "./transformar";
@@ -70,7 +70,7 @@ interface Props {
   /** As referências do trabalho, para a janela da citação. Sem isto, não há "@" nem "Citar @". */
   lerReferencias?: () => Referencia[];
   /** Como uma citação ficaria na norma, para a janela. */
-  previaDaCitacao?: (c: Citacao) => CitacaoMontada | null;
+  previaDaCitacao?: PreviaDaCitacao;
   /** A janela da citação pede para cadastrar uma referência: abre a gaveta. */
   aoCadastrarReferencia?: () => void;
   /** As imagens do trabalho (as figuras buscam e guardam aqui). Sem isto, o editor não aceita figuras novas. */
@@ -1035,7 +1035,7 @@ function MenuDeBlocos({ controle }: { controle: ControleDaBarra }) {
 // ---------------------------------------------------------------------------
 // A lista do "@": as obras que combinam com o que foi digitado, embaixo do cursor.
 
-function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa?: (c: Citacao) => CitacaoMontada | null }) {
+function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa?: PreviaDaCitacao }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   const caixa = useRef<HTMLDivElement>(null);
   useDentroDaTela(caixa, estado.aberta ? estado.posicao : null, estado);
@@ -1054,7 +1054,8 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
           key={chaveDoItem(item, i)}
           item={item}
           escolhido={i === estado.selecionado}
-          previa={i === estado.selecionado && item.tipo === "obra" ? textoDaPrevia(item, estado.consulta.localizador, previa, estado.base) : null}
+          previa={i === estado.selecionado && item.tipo === "obra" ? () => textoDaPrevia(item, estado.consulta.localizador, previa, estado.base) : null}
+          chaveDaPrevia={item.tipo === "obra" ? JSON.stringify([item.referencia.id, estado.consulta.localizador, estado.base]) : ""}
           aoEscolher={() => controle.confirmar(i)}
         />
       ))}
@@ -1075,9 +1076,9 @@ const chaveDoItem = (i: ItemDoArroba, k: number) => (i.tipo === "obra" ? i.refer
 function textoDaPrevia(
   item: Extract<ItemDoArroba, { tipo: "obra" }>,
   localizador: Parameters<typeof citacaoRapida>[1],
-  previa?: (c: Citacao) => CitacaoMontada | null,
+  previa?: PreviaDaCitacao,
   base?: Citacao | null,
-): CitacaoMontada | null {
+): ReturnType<PreviaDaCitacao> {
   // No ";": como a citação fica com a obra acrescentada.
   if (base) {
     const nova = acrescentarObra(base, item.referencia.id, localizador);
@@ -1089,14 +1090,18 @@ function textoDaPrevia(
 function LinhaDoArroba({
   item,
   escolhido,
-  previa,
+  previa: calcularPrevia,
+  chaveDaPrevia,
   aoEscolher,
 }: {
   item: ItemDoArroba;
   escolhido: boolean;
-  previa: CitacaoMontada | null;
+  /** Como a citação ficaria (só na obra escolhida); num estilo importado, chega do worker. */
+  previa: (() => ReturnType<PreviaDaCitacao>) | null;
+  chaveDaPrevia: string;
   aoEscolher: () => void;
 }) {
+  const previa = usePrevia(() => (calcularPrevia ? calcularPrevia() : null), `${calcularPrevia ? "sim" : "não"}${chaveDaPrevia}`);
   if (item.tipo === "restantes") {
     return <p className="dica linha-restantes">e mais {item.quantas}: continue digitando para achar a obra</p>;
   }
@@ -1115,7 +1120,7 @@ function LinhaDoArroba({
         <span className="obra-titulo">{r.titulo}</span>
         {previa && (
           <span className="obra-previa">
-            {previa.pedacos.map((p, k) => (p.italico ? <i key={k}>{p.texto}</i> : <span key={k}>{p.texto}</span>))}
+            <PedacosDaCitacao pedacos={previa.pedacos} />
           </span>
         )}
       </button>

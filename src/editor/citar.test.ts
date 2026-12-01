@@ -15,6 +15,13 @@ import { CitacoesNoTexto, ControleDaJanela, distribuirCitacoes } from "./citacoe
 import { citacaoSelecionada, citacoesDoEditor, colagemDoApud, escreverArroba, inserirCitacao, podeAbrirAqui, trocarCitacao } from "./citar";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 
+/** No motor do Apud, a distribuição vem na hora (num estilo importado, 4a-3b, viria do worker). */
+function distribuirNaHora(...args: Parameters<typeof distribuirCitacoes>) {
+  const feito = distribuirCitacoes(...args);
+  if (feito instanceof Promise) throw new Error("esperava a distribuição na hora");
+  return feito;
+}
+
 const extensoes = extensoesDoApud(new ControleDaBarra());
 const esquema = getSchema(extensoes);
 
@@ -134,7 +141,7 @@ describe("o texto de cada citação na norma, no editor", () => {
 
   it("cada peça do editor recebe o texto da sua citação, na ordem do texto", () => {
     const e = estado(texto);
-    const feito = distribuirCitacoes(e.doc, calcular("abnt.txt"))!;
+    const feito = distribuirNaHora(e.doc, calcular("abnt.txt"))!;
     expect(feito.pares.map(([, m]) => m.pedacos.map((p) => p.texto).join(""))).toEqual(["(Souza, 2020a, p. 5)", "(Souza, 2020b)", "(referência apagada)"]);
     expect(feito.pares.map(([, m]) => m.avisos.map((a) => a.tipo))).toEqual([[], [], ["referencia-apagada"]]);
     // Falta a lista de referências: o aviso do texto vem junto.
@@ -143,13 +150,13 @@ describe("o texto de cada citação na norma, no editor", () => {
 
   it("a mesma citação escrita nas duas normas muda de texto quando a norma muda", () => {
     const e = estado([{ tipo: "paragrafo", trechos: [{ citacao: par("a", "4-5") }] }]);
-    const abnt = distribuirCitacoes(e.doc, calcular("abnt.txt"))!.pares[0][1].pedacos.map((p) => p.texto).join("");
-    const apa = distribuirCitacoes(e.doc, calcular("apa.txt"))!.pares[0][1].pedacos.map((p) => p.texto).join("");
+    const abnt = distribuirNaHora(e.doc, calcular("abnt.txt"))!.pares[0][1].pedacos.map((p) => p.texto).join("");
+    const apa = distribuirNaHora(e.doc, calcular("apa.txt"))!.pares[0][1].pedacos.map((p) => p.texto).join("");
     expect([abnt, apa]).toEqual(["(Souza, 2020, p. 4-5)", "(Souza, 2020, pp. 4–5)"]);
   });
 
   it("se as contagens não baterem, não distribui (o editor mostra a forma simples)", () => {
-    expect(distribuirCitacoes(estado(texto).doc, () => [])).toBeNull();
+    expect(distribuirNaHora(estado(texto).doc, () => [])).toBeNull();
   });
 
   it("o guardador refaz depois da pausa e avisa a tela; antes disso o nó novo não tem texto", async () => {
@@ -172,6 +179,35 @@ describe("o texto de cada citação na norma, no editor", () => {
     });
     quebrado.ligar({ state: e });
     expect(() => quebrado.recalcular()).not.toThrow();
+  });
+
+  it("num estilo importado (4a-3b), o editor espera o worker; uma resposta velha que chega depois de uma nova fica de lado", async () => {
+    const e = estado(texto);
+    const montar = calcular("abnt.txt");
+    const respostas: Array<(v: ReturnType<typeof montar>) => void> = [];
+    const guarda = new CitacoesNoTexto((blocos) => new Promise((r) => respostas.push(() => r(montar(blocos)))));
+    guarda.ligar({ state: e });
+    const no = citacoesDoEditor(e.doc)[0].no;
+    let avisado = 0;
+    guarda.ouvir(() => avisado++);
+    guarda.recalcular();
+    guarda.recalcular();
+    // Até o worker responder, a citação fica como estava (sem texto na norma).
+    expect(guarda.textoDe(no)).toBeUndefined();
+    expect(avisado).toBe(0);
+    // A resposta do primeiro pedido chega depois do segundo: fica de lado.
+    respostas[0](montar([]));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(avisado).toBe(0);
+    respostas[1](montar([]));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(avisado).toBe(1);
+    expect(guarda.textoDe(no)?.pedacos.map((p) => p.texto).join("")).toBe("(Souza, 2020a, p. 5)");
+    // Um erro do worker não derruba nada.
+    const quebrado = new CitacoesNoTexto(() => Promise.reject(new Error("o worker parou")));
+    quebrado.ligar({ state: e });
+    expect(() => quebrado.recalcular()).not.toThrow();
+    await new Promise((r) => setTimeout(r, 0));
   });
 
   it("o nó que não mudou guarda o texto enquanto a pessoa digita em outro lugar", () => {

@@ -2,14 +2,17 @@
 // ler o estilo da APA leva quase meio segundo, e a digitação não pode travar
 // enquanto isso (parte 5a, decisão 9).
 
-import { montarLista, prepararEstilo, type ItemCsl, type ListaPronta } from "./lista";
+import { montarCitacoes, montarLista, prepararEstilo, type CitacoesDoEstilo, type ItemCsl, type ListaPronta, type ObraNaChamada } from "./lista";
 
 export type PedidoDaLista =
   | { tipo: "preparar"; csl: string }
-  | { tipo: "montar"; id: number; csl: string; itens: ItemCsl[] };
+  | { tipo: "montar"; id: number; csl: string; itens: ItemCsl[] }
+  // Num estilo importado (4a-3b): as citações do texto e a lista, do mesmo processador.
+  | { tipo: "citar"; id: number; csl: string; itens: ItemCsl[]; chamadas: ObraNaChamada[][] };
 
 export type RespostaDaLista =
   | { tipo: "lista"; id: number; lista: ListaPronta }
+  | { tipo: "citacoes"; id: number; pronto: CitacoesDoEstilo }
   | { tipo: "erro"; id: number | null; mensagem: string };
 
 self.onmessage = (e: MessageEvent<PedidoDaLista>) => {
@@ -17,8 +20,9 @@ self.onmessage = (e: MessageEvent<PedidoDaLista>) => {
   const responder = (r: RespostaDaLista) => (self as unknown as Worker).postMessage(r);
   try {
     if (p.tipo === "preparar") prepararEstilo(p.csl);
+    else if (p.tipo === "citar") responder({ tipo: "citacoes", id: p.id, pronto: montarCitacoes(p.csl, p.itens, p.chamadas) });
     else responder({ tipo: "lista", id: p.id, lista: montarLista(p.csl, p.itens) });
   } catch (erro) {
-    responder({ tipo: "erro", id: p.tipo === "montar" ? p.id : null, mensagem: erro instanceof Error ? erro.message : String(erro) });
+    responder({ tipo: "erro", id: p.tipo === "preparar" ? null : p.id, mensagem: erro instanceof Error ? erro.message : String(erro) });
   }
 };

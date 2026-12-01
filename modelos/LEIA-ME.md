@@ -200,6 +200,15 @@ chega na parte 4b.
 - **O recuo das linhas seguintes da lista** aceita `como no estilo`: 1,27 cm
   se o estilo pede o recuo, nenhum se não pede. Ao importar, o modelo passa a
   ter esse valor; a pessoa pode trocar.
+- **A citação no texto vem do estilo** (desde a 4a-3b): "(Silva, 2019, p.
+  15)", "(1)", "(Silva 15)", como a revista faz. As regras de Citações e
+  referências que montam a chamada no motor do Apud (o separador entre os
+  autores, o et al. da chamada, o rótulo da página...) não mexem num estilo
+  importado. O Apud acrescenta só o que é dele, pelas regras do modelo: o apud
+  (`citação de citação, …`), o grifo (`citação, destaque seu`), a tradução
+  (`citação, tradução sua`), a fala de participante e o localizador que não é
+  página ("art. 5", "local. 7"). Os avisos (página que falta, obra sem data)
+  também continuam do Apud.
 - **Um estilo de notas** (a citação numa nota de rodapé, como o Chicago notas
   e a ABNT notas) é recusado, com o aviso de que chega na parte Sistemas.
 

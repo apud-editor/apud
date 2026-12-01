@@ -1,6 +1,6 @@
+import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Citacao, Referencia } from "../documento/modelo";
-import type { CitacaoMontada } from "../citacoes/motor";
 import {
   citacaoParaFormulario,
   formularioNovo,
@@ -21,7 +21,7 @@ interface Props {
   estado: EstadoDaJanela;
   referencias: Referencia[];
   /** Como a citação ficaria na norma (o motor de citações). Devolve null se não der para montar. */
-  previa: (c: Citacao) => CitacaoMontada | null;
+  previa: PreviaDaCitacao;
   aoConfirmar: (c: Citacao) => void;
   aoRemover: () => void;
   aoFechar: () => void;
@@ -120,16 +120,12 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
     }
   };
 
-  // Como fica na norma, enquanto a pessoa preenche.
-  const resultado = useMemo(() => {
-    const r = formularioParaCitacao(f);
-    if (!r.ok) return null;
-    try {
-      return previa(r.citacao);
-    } catch {
-      return null;
-    }
-  }, [f, previa]);
+  // Como fica na norma, enquanto a pessoa preenche (num estilo importado, quando o worker responder).
+  const citacaoDoFormulario = useMemo(() => formularioParaCitacao(f), [f]);
+  const resultado = usePrevia(
+    () => (citacaoDoFormulario.ok ? previa(citacaoDoFormulario.citacao) : null),
+    JSON.stringify(citacaoDoFormulario.ok ? citacaoDoFormulario.citacao : null),
+  );
 
   const janela = useRef<HTMLFormElement>(null);
 
@@ -308,7 +304,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
           {resultado ? (
             <>
               <span className="janela-texto">
-                {resultado.pedacos.map((p, i) => (p.italico ? <i key={i}>{p.texto}</i> : <span key={i}>{p.texto}</span>))}
+                <PedacosDaCitacao pedacos={resultado.pedacos} />
               </span>
               {resultado.avisos.map((a, i) => (
                 <span key={i} className="aviso-form">

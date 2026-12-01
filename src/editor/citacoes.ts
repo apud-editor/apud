@@ -13,19 +13,30 @@ import { citacoesDoEditor } from "./citar";
 export const PAUSA_DAS_CITACOES_MS = 300;
 
 /**
+ * O texto das citações: na hora (o motor do Apud) ou, num estilo importado
+ * (4a-3b), quando o worker do processador responder.
+ */
+export type CalcularCitacoes = (blocos: Bloco[]) => CitacaoMontada[] | Promise<CitacaoMontada[]>;
+
+type Distribuicao = { pares: [NoPM, CitacaoMontada][]; avisos: AvisoDoTexto[] } | null;
+
+/** Casa as citações do editor com as montadas: as duas listas seguem a ordem do texto. Se não baterem, null. */
+function casar(nos: { no: NoPM }[], montadas: CitacaoMontada[], blocos: Bloco[]): Distribuicao {
+  if (montadas.length !== nos.length) return null;
+  return { pares: nos.map(({ no }, i) => [no, montadas[i]]), avisos: avisosDoTexto(blocos) };
+}
+
+/**
  * Casa cada citação do editor com o texto que o motor montou para ela. As
  * duas listas seguem a ordem do texto. Se não baterem (não deveria acontecer),
- * devolve null e o editor mostra a forma simples.
+ * devolve null e o editor mostra a forma simples. Num estilo importado, a
+ * resposta vem depois (uma promessa), para as peças do editor de quando foi pedida.
  */
-export function distribuirCitacoes(
-  doc: NoPM,
-  calcular: (blocos: Bloco[]) => CitacaoMontada[],
-): { pares: [NoPM, CitacaoMontada][]; avisos: AvisoDoTexto[] } | null {
+export function distribuirCitacoes(doc: NoPM, calcular: CalcularCitacoes): Distribuicao | Promise<Distribuicao> {
   const blocos = blocosDoEditor(doc.toJSON());
   const nos = citacoesDoEditor(doc);
   const montadas = calcular(blocos);
-  if (montadas.length !== nos.length) return null;
-  return { pares: nos.map(({ no }, i) => [no, montadas[i]]), avisos: avisosDoTexto(blocos) };
+  return montadas instanceof Promise ? montadas.then((m) => casar(nos, m, blocos)) : casar(nos, montadas, blocos);
 }
 
 /**
@@ -41,7 +52,10 @@ export class CitacoesNoTexto extends EventTarget {
   versao = 0;
   avisosDoTexto: AvisoDoTexto[] = [];
 
-  constructor(private calcular: (blocos: Bloco[]) => CitacaoMontada[]) {
+  /** Sobe a cada pedido: uma resposta do worker que chega depois de um pedido mais novo é deixada de lado. */
+  private pedido = 0;
+
+  constructor(private calcular: CalcularCitacoes) {
     super();
   }
 
@@ -69,18 +83,34 @@ export class CitacoesNoTexto extends EventTarget {
   recalcular() {
     clearTimeout(this.espera);
     if (!this.editor) return;
-    try {
-      const feito = distribuirCitacoes(this.editor.state.doc, this.calcular);
+    const vez = ++this.pedido;
+    const aplicar = (feito: Distribuicao) => {
       if (feito) {
         for (const [no, m] of feito.pares) this.montadas.set(no, m);
         this.avisosDoTexto = feito.avisos;
       }
+      this.versao++;
+      this.dispatchEvent(new Event("mudou"));
+    };
+    // Nunca derruba o editor: o texto continua, com as citações na forma simples.
+    const falhou = (e: unknown) => console.warn("Não consegui montar as citações na norma:", e);
+    try {
+      const feito = distribuirCitacoes(this.editor.state.doc, this.calcular);
+      if (!(feito instanceof Promise)) return aplicar(feito);
+      // Num estilo importado, o editor espera o worker: até lá, cada citação fica com o texto que tinha.
+      feito.then(
+        (f) => {
+          if (vez === this.pedido) aplicar(f);
+        },
+        (e) => {
+          falhou(e);
+          if (vez === this.pedido) aplicar(null);
+        },
+      );
     } catch (e) {
-      // Nunca derruba o editor: o texto continua, com as citações na forma simples.
-      console.warn("Não consegui montar as citações na norma:", e);
+      falhou(e);
+      aplicar(null);
     }
-    this.versao++;
-    this.dispatchEvent(new Event("mudou"));
   }
 }
 

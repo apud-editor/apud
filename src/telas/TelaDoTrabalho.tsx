@@ -18,7 +18,8 @@ import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/sal
 import { registrarAntesDeSair } from "./sair";
 import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
-import { listaDoTrabalhoNoWorker, motorDaLista } from "../citacoes/lista-no-worker";
+import { citacoesDoEstiloNoWorker, doProcessadorNoWorker, motorDaLista } from "../citacoes/lista-no-worker";
+import { origemDasCitacoes } from "../citacoes/motor";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { motor } from "../conversor/motor";
 import { estilosEmbutidos, modeloEmbutido, normasEmbutidas, textoNoModelo } from "../modelos/embutidos";
@@ -33,7 +34,7 @@ import { AparenciaDaNorma } from "../editor/extensoes";
 import { TitulosDoTrabalho } from "../editor/titulos";
 import { ImagensNoEditor } from "../editor/imagens";
 import { CitacoesNoTexto } from "../editor/citacoes";
-import { montarTodas, previaDaCitacao } from "../citacoes/todas";
+import { documentoDaPrevia, montarTodas, previaDaCitacao } from "../citacoes/todas";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta from "./Gaveta";
 import ColunaDeIcones from "./ColunaDeIcones";
@@ -125,15 +126,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   if (!titulos.modelo) avisarTitulos();
   // O texto de cada citação na norma: o motor monta todas juntas, na ordem do
   // texto, depois de uma pausa, e refaz quando as referências, a norma ou as
-  // escolhas do autor mudam.
+  // escolhas do autor mudam. Num estilo importado (4a-3b, decisão 17), as
+  // citações vêm do processador, no worker, e o editor espera a resposta para
+  // mostrá-las (escolha do Francisco, 01/12/2026).
   const citacoes = useMemo(
     () =>
-      new CitacoesNoTexto((blocos) =>
-        montarTodas(
-          { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current },
-          lerNorma.current().perfil,
-        ),
-      ),
+      new CitacoesNoTexto((blocos) => {
+        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current };
+        const n = lerNorma.current();
+        return origemDasCitacoes(n.perfil) === "estilo" ? citacoesDoEstiloNoWorker(doc, n.modelo, n.csl) : montarTodas(doc, n.perfil);
+      }),
     [],
   );
   /** O documento inteiro, como vai para o arquivo e para o PDF. */
@@ -293,8 +295,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     try {
       const { modelo, csl } = lerNorma.current();
       const doc = lerDocumento.current();
-      const lista = await listaDoTrabalhoNoWorker(doc, modelo, csl);
-      const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, lista }), arquivosDasImagens(doc));
+      // A lista e, num estilo importado (4a-3b), as citações do texto vêm do processador, no worker.
+      const { lista, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
+      const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, lista, citacoes }), arquivosDasImagens(doc));
       const onde = await armazenamento.exportarPdf(nomeDoPdf(nomeSalvo.current), pdf);
       if (onde) setExportado(onde);
     } catch (e) {
@@ -435,10 +438,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const lerBlocos = useCallback(() => lerDocumento.current().blocos, []);
   const lerReferencias = useCallback(() => referencias.current, []);
   /** Como uma citação ficaria na norma, para a janela do "@". */
-  const previa = useCallback(
-    (c: Citacao) => previaDaCitacao(lerDocumento.current().blocos, referencias.current, lerNorma.current().perfil, c),
-    [],
-  );
+  const previa = useCallback((c: Citacao) => {
+    const n = lerNorma.current();
+    const blocos = lerDocumento.current().blocos;
+    if (origemDasCitacoes(n.perfil) === "apud") return previaDaCitacao(blocos, referencias.current, n.perfil, c);
+    // Num estilo importado (4a-3b): a citação no fim do texto, montada no worker; a janela espera a resposta.
+    return citacoesDoEstiloNoWorker(documentoDaPrevia(blocos, referencias.current, c), n.modelo, n.csl).then((todas) => todas[todas.length - 1] ?? null);
+  }, []);
 
   const escolhas = useMemo(
     () => escolhasDoAutor(perfilDeCitacoes(modeloAtual.current), ajustes.current[nomeDaNorma]),

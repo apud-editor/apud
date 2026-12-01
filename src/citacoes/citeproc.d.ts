@@ -24,6 +24,8 @@ declare module "citeproc" {
     setOutputFormat(formato: string): void;
     updateItems(ids: string[]): void;
     makeBibliography(): [ParametrosDaLista, string[]] | false;
+    /** Monta as citações do texto, na ordem, do zero: [código da citação, número da nota, texto]. */
+    rebuildProcessorState(citacoes: unknown[], formato?: string, naoCitadas?: string[]): Array<[string, number, string]>;
   }
 
   const CSL: {

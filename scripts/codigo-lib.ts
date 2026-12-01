@@ -775,13 +775,19 @@ export const CASOS: CasoDeCodigo[] = [
   {
     nome: "prova-estilo-importado-dependente",
     descricao:
-      "o documento de prova num modelo da pessoa feito a partir da APA, com o estilo da Revista Brasileira de Ciências do Esporte importado do Zotero (um dependente, montado pelo pai, Elsevier NLM/Vancouver autor e data): a forma da página é a da APA; a lista vem do estilo da revista, sem recuo (o estilo não pede), com os dados como o Zotero os daria",
+      "o documento de prova num modelo da pessoa feito a partir da APA, com o estilo da Revista Brasileira de Ciências do Esporte importado do Zotero (um dependente, montado pelo pai, Elsevier NLM/Vancouver autor e data): a forma da página é a da APA; a lista vem do estilo da revista, sem recuo (o estilo não pede), com os dados como o Zotero os daria; desde a 4a-3b, as citações no texto também vêm do estilo, “(Silva, 2019, p. 15)”, com o apud, o grifo e a tradução do Apud",
     codigo: () => codigoComEstiloImportado("apa.txt", "dependentes/revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl"),
+  },
+  {
+    nome: "prova-estilo-importado-numerico",
+    descricao:
+      "o documento de prova num modelo da pessoa feito a partir da ABNT, com o estilo dos Arquivos Brasileiros de Cardiologia importado do Zotero (um dependente do Vancouver, numérico): as citações vêm do estilo, “(1)”, com o grifo e o apud do Apud; na citação com o autor no texto, o nome vem do Apud, “Lima, Costa e Reis (2)”; a lista na ordem das citações, numerada, sem recuo (4a-3b)",
+    codigo: () => codigoComEstiloImportado("abnt.txt", "dependentes/arquivos-brasileiros-de-cardiologia.csl", "nlm-citation-sequence.csl"),
   },
   {
     nome: "prova-estilo-importado-com-mudancas",
     descricao:
-      "o documento de prova num modelo da pessoa feito a partir da ABNT, com o estilo da APA do Zotero importado e as cinco mudanças por cima pedidas pelo modelo: o et al. na lista a partir de 3 autores, os prenomes por extenso, “e” antes do último autor, o sobrenome em maiúsculas e as palavras (“In” vira “Em”); a lista com o recuo de 1,27 cm que o estilo pede",
+      "o documento de prova num modelo da pessoa feito a partir da ABNT, com o estilo da APA do Zotero importado e as cinco mudanças por cima pedidas pelo modelo: o et al. na lista a partir de 3 autores, os prenomes por extenso, “e” antes do último autor, o sobrenome em maiúsculas e as palavras (“In” vira “Em”); a lista com o recuo de 1,27 cm que o estilo pede; desde a 4a-3b, as citações no texto vêm da APA do Zotero, sem as mudanças da lista, “(J. P. Silva, 2019, p. 15)”",
     codigo: () =>
       codigoComEstiloImportado("abnt.txt", "apa.csl", undefined, {
         "estilo, et al. na lista": "a partir de 3 autores",

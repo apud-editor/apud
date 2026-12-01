@@ -1,6 +1,7 @@
 // As peças do editor: o que ele aceita (títulos, parágrafos, listas, negrito,
 // itálico, sobrescrito) e o que ele recusa de propósito.
 
+import { pedacosNoDom } from "./previa-da-citacao";
 import { Extension, Node, type Editor, type Range } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Superscript from "@tiptap/extension-superscript";
@@ -22,7 +23,6 @@ import {
   elementoDoNoDoEditor,
 } from "../documento/tiptap";
 import type { Citacao } from "../documento/modelo";
-import type { CitacaoMontada } from "../citacoes/motor";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { arrobaRapido, arrobaDoPontoEVirgula, ControleDoArroba } from "./arroba";
 import { ControleDaEdicaoDaCitacao, pedirEdicao } from "./edicao-da-citacao";
@@ -405,15 +405,6 @@ export type DescreverCitacao = (c: Citacao) => string;
 
 const descricaoSimples: DescreverCitacao = (c) => (c.tipo === "sem-referencia" ? `(${c.texto})` : "[citação]");
 
-/** Os pedaços da citação como elementos: o itálico vira <i> (et al., apud na APA...). */
-function pedacosNoDom(m: CitacaoMontada): (HTMLElement | Text)[] {
-  return m.pedacos.map((p) => {
-    if (!p.italico) return document.createTextNode(p.texto);
-    const i = document.createElement("i");
-    i.textContent = p.texto;
-    return i;
-  });
-}
 
 function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto, janela: ControleDaJanela, edicao: ControleDaEdicaoDaCitacao) {
   return Node.create({
@@ -490,7 +481,7 @@ function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
           dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}`;
           if (avisos.length) dom.title = avisos.map((a) => `Atenção: ${a.mensagem}`).join("\n");
           else dom.title = "Clique para editar ou apagar esta citação";
-          dom.replaceChildren(...(m ? pedacosNoDom(m) : [document.createTextNode(dados ? descrever(dados) : "")]));
+          dom.replaceChildren(...(m ? pedacosNoDom(m.pedacos) : [document.createTextNode(dados ? descrever(dados) : "")]));
           dom.setAttribute("aria-label", `Citação ${dom.textContent}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);
         };
         desenhar();
