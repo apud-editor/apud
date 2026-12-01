@@ -2,16 +2,18 @@ import { useMemo, useState, type DragEvent } from "react";
 import { enderecoDaImagem } from "../editor/imagens";
 import { Icone } from "../editor/icones";
 import { FavoApagado } from "../marca/Marca";
-import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
+import { comEstiloImportado, modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
 import { descricaoDoModeloDoApud, linhasDoCartao, nomeComVersao, nomeDaCopia, problemaDoModelo, problemaDoNome } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { AVISO_DO_ESTILO_DA_REVISTA } from "./estilo-da-revista";
+import { JanelaDoNovoModelo, NOME_DO_EM_BRANCO } from "./JanelaDoNovoModelo";
 import { JanelaDeApagar, JanelaDoNome } from "./JanelasDosModelos";
 import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import { pastaDeModelos } from "../arquivos/armazenamento";
-import { textosDosModelos } from "../modelos/embutidos";
+import { modeloEmbutidoSeHouver, textosDosModelos } from "../modelos/embutidos";
 import JanelaDeImportar from "./JanelaDeImportar";
 import { avisoDeImportado, avisoDeMandado, ehArquivoDeModelo, mandarModelo, planoDaImportacao } from "./mandar-e-importar";
 
@@ -61,7 +63,8 @@ export default function Galeria({ aoUsar }: Props) {
 
   const nomesDoApud = modelos.doApud.map((m) => m.identificacao.nome);
   const nomesDaPessoa = modelos.daPessoa.flatMap((m) => (m.modelo ? [m.modelo.identificacao.nome] : []));
-  const bases = [...modelos.doApud, ...modelos.daPessoa.flatMap((m) => (m.resolvido ? [m.resolvido] : []))];
+  const emBranco = modeloEmbutidoSeHouver(NOME_DO_EM_BRANCO);
+  const bases = [...modelos.doApud, ...(emBranco ? [emBranco] : []), ...modelos.daPessoa.flatMap((m) => (m.resolvido ? [m.resolvido] : []))];
   const fechar = () => setPedido(null);
   const pedir = (p: Pedido) => {
     setAviso(null);
@@ -273,10 +276,14 @@ export default function Galeria({ aoUsar }: Props) {
           baseInicial={pedido.base ?? modelos.doApud.find((m) => m.identificacao.nome === "ABNT") ?? bases[0]}
           problema={(n) => problemaDoNome(n, nomesDoApud, nomesDaPessoa)}
           aoCancelar={fechar}
-          aoCriar={async (nome, base) => {
-            await loja.criar(modeloAPartirDe(base, nome));
+          aoCriar={async (nome, base, estilo) => {
+            const novo = modeloAPartirDe(base, nome);
+            await loja.criar(estilo ? comEstiloImportado(novo, estilo.estilo) : novo);
             fechar();
-            setAviso(`O modelo “${nome}” foi criado a partir de ${nomeComVersao(base.identificacao)}.`);
+            setAviso(
+              `O modelo “${nome}” foi criado a partir de ${nomeComVersao(base.identificacao)}` +
+                (estilo ? `, com o estilo “${estilo.estilo.ficha.titulo}”. ${AVISO_DO_ESTILO_DA_REVISTA}` : "."),
+            );
           }}
         />
       )}
@@ -357,43 +364,5 @@ function Miniatura({ logo }: { logo?: Parameters<typeof enderecoDaImagem>[0] }) 
       <i />
       <i className="curta" />
     </div>
-  );
-}
-
-/** "Novo modelo…": o nome e o modelo de onde ele vem (a base). O estilo de uma revista chega na 4b-4. */
-function JanelaDoNovoModelo({
-  bases,
-  baseInicial,
-  problema,
-  aoCriar,
-  aoCancelar,
-}: {
-  bases: ModeloResolvido[];
-  baseInicial: ModeloResolvido;
-  problema: (nome: string) => string | undefined;
-  aoCriar: (nome: string, base: ModeloResolvido) => Promise<void>;
-  aoCancelar: () => void;
-}) {
-  const [base, setBase] = useState(baseInicial);
-  return (
-    <JanelaDoNome
-      titulo="Novo modelo"
-      explicacao="O modelo novo começa igual ao modelo de onde vem e guarda só o que você mudar nele. Quando a base ganhar uma revisão, os seus trabalhos perguntam se querem a mudança."
-      inicial=""
-      problema={problema}
-      botao="Criar o modelo"
-      aoCancelar={aoCancelar}
-      aoConfirmar={(nome) => aoCriar(nome, base)}
-    >
-      <fieldset className="grupo-form gl-bases">
-        <legend>Vem de</legend>
-        {bases.map((b) => (
-          <label key={b.identificacao.id} className="opcao-escolha">
-            <input type="radio" name="base-do-modelo" checked={b.identificacao.id === base.identificacao.id} onChange={() => setBase(b)} />
-            <span>{nomeComVersao(b.identificacao)}</span>
-          </label>
-        ))}
-      </fieldset>
-    </JanelaDoNome>
   );
 }

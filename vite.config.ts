@@ -11,6 +11,9 @@ export default defineConfig({
   build: { chunkSizeWarningLimit: 2000 },
   // O motor de PDF roda num "worker" (separado da tela), no formato moderno de módulos.
   worker: { format: "es" },
+  // O decodificador do catálogo de estilos (brotli-dec-wasm) acha o arquivo .wasm dele ao lado do
+  // próprio código; empacotado antes pelo servidor de prévia, o arquivo não vem junto.
+  optimizeDeps: { exclude: ["brotli-dec-wasm"] },
   server: {
     port: 1420,
     strictPort: true,
