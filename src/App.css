@@ -1033,6 +1033,40 @@ button.linha:hover {
   height: auto;
 }
 
+/* As regras que o Typst manda dentro do SVG (o <style> dele é tirado em motor.ts). */
+.previa-paginas svg {
+  fill: none;
+}
+.previa-paginas .typst-text {
+  pointer-events: bounding-box;
+}
+.previa-paginas .tsel,
+.previa-paginas .tsel span {
+  left: 0;
+  position: fixed;
+  width: 100%;
+  height: 100%;
+  text-align: justify;
+  text-align-last: justify;
+  white-space: pre;
+  color: transparent;
+}
+.previa-paginas .tsel::selection,
+.previa-paginas .tsel span::selection {
+  color: transparent;
+  background: color-mix(in srgb, var(--destaque) 35%, transparent);
+}
+.previa-paginas .pseudo-link {
+  fill: transparent;
+  cursor: pointer;
+  pointer-events: all;
+}
+.previa-paginas .outline_glyph path,
+.previa-paginas path.outline_glyph {
+  fill: var(--glyph_fill);
+  stroke: var(--glyph_stroke);
+}
+
 .folha-da-previa {
   fill: var(--papel);
   filter: drop-shadow(var(--sombra-da-folha));
