@@ -874,6 +874,10 @@ button.linha:hover {
   outline-offset: 2px;
   border-radius: 2px;
 }
+.sobre-marca {
+  display: flex;
+  margin-bottom: 10px;
+}
 .janela-sobre {
   width: min(620px, 100%);
 }

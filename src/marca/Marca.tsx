@@ -1,17 +1,23 @@
 import type { CSSProperties } from "react";
 
-import { LETRAS_DA_LOGO } from "./letras";
+import { ABELHA, CAIXA_DO_FAVO, LETRAS_DO_NOME, LINHAS_DO_FAVO, LOGO_HORIZONTAL } from "./desenho";
 
 /**
- * Marca do Apud em SVG "de verdade" (não imagem): as cores vêm do tema e a
- * linha e o cursor são peças separadas, para a animação "Digitando".
+ * Marca do Apud (kit v2, 01/12/2026) em SVG "de verdade" (não imagem): as
+ * cores vêm do tema e cada linha do favo é uma peça separada, para a animação
+ * "o parágrafo se escreve" (marca.css, classes `mk-*`).
  *
- * - `Logo`: logo oficial completa "Apud." (só nas telas de abertura).
- * - `Simbolo`: A + linha + cursor + ponto (ícone do cabeçalho do editor).
+ * - `Logo`: a versão horizontal, o favo e o nome "apud" (Painel, assistente,
+ *   "Sobre o Apud"). O nome é desenho, nunca texto digitado, e não leva ponto:
+ *   o ponto mora no favo (é a abelha).
+ * - `Simbolo`: só o favo (cabeçalho do editor).
  *
- * A animação (tema.css, classes `mk-*`) acontece quando o elemento de fora
- * com a classe `mk-gatilho` recebe o mouse ou o foco do teclado, e não
- * acontece para quem pediu menos movimento no sistema.
+ * Cores: favo na cor de destaque (cobalto; azul claro no escuro); nome e
+ * abelha na cor da logo (grafite; branco no escuro).
+ *
+ * A animação acontece quando o elemento de fora com a classe `mk-gatilho`
+ * recebe o mouse ou o foco do teclado, e não acontece para quem pediu menos
+ * movimento no sistema (o favo fica parado e pronto).
  */
 
 type PropsDaMarca = {
@@ -21,50 +27,50 @@ type PropsDaMarca = {
   titulo?: string;
 };
 
-export function Logo({ altura, titulo = "Apud" }: PropsDaMarca) {
-  const estilo: CSSProperties = { height: altura, width: (altura * 898) / 408 };
+/** As cinco linhas e a abelha. Cada linha tem um "rastro" (a linha apagada que aparece enquanto ela se escreve). */
+function Favo() {
   return (
-    <svg
-      className="mk-logo"
-      viewBox="0 0 898 408"
-      style={estilo}
-      role={titulo ? "img" : undefined}
-      aria-label={titulo || undefined}
-      aria-hidden={titulo ? undefined : true}
-      focusable="false"
-    >
-      <path fill="currentColor" fillRule="evenodd" d={LETRAS_DA_LOGO} />
-      <g className="mk-acento">
-        <circle cx="869.8" cy="229.2" r="25.7" />
-        <rect className="mk-linha" x="2.5" y="337.7" width="312" height="31.3" />
-        <rect className="mk-cursor" x="339.5" y="303.4" width="20" height="102.5" />
+    <>
+      {LINHAS_DO_FAVO.map((d, i) => (
+        <g key={i} className={`mk-linha mk-linha-${i + 1}`}>
+          <path className="mk-rastro" d={d} />
+          <path className="mk-tinta" d={d} />
+        </g>
+      ))}
+      <circle className="mk-abelha" cx={ABELHA.cx} cy={ABELHA.cy} r={ABELHA.r} />
+    </>
+  );
+}
+
+function propsDeAcessibilidade(titulo: string) {
+  return {
+    role: titulo ? ("img" as const) : undefined,
+    "aria-label": titulo || undefined,
+    "aria-hidden": titulo ? undefined : (true as const),
+    focusable: "false" as const,
+  };
+}
+
+export function Logo({ altura, titulo = "apud" }: PropsDaMarca) {
+  const c = LOGO_HORIZONTAL.caixa;
+  const estilo: CSSProperties = { height: altura, width: (altura * c.largura) / c.altura };
+  return (
+    <svg className="mk-logo" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} {...propsDeAcessibilidade(titulo)}>
+      <g className="mk-favo" transform={LOGO_HORIZONTAL.favo}>
+        <Favo />
       </g>
+      <path className="mk-nome" transform={LOGO_HORIZONTAL.nome} fill="currentColor" fillRule="evenodd" d={LETRAS_DO_NOME} />
     </svg>
   );
 }
 
-export function Simbolo({ altura, titulo = "Apud" }: PropsDaMarca) {
-  const estilo: CSSProperties = { height: altura, width: (altura * 732) / 754 };
+export function Simbolo({ altura, titulo = "apud" }: PropsDaMarca) {
+  const c = CAIXA_DO_FAVO;
+  const estilo: CSSProperties = { height: altura, width: (altura * c.largura) / c.altura };
   return (
-    <svg
-      className="mk-simbolo"
-      viewBox="145 135 732 754"
-      style={estilo}
-      role={titulo ? "img" : undefined}
-      aria-label={titulo || undefined}
-      aria-hidden={titulo ? undefined : true}
-      focusable="false"
-    >
-      <path
-        fill="currentColor"
-        fillRule="evenodd"
-        transform="translate(170 155) scale(1.12 .99)"
-        d="M200 0H319L515 486H401L358 375H157L116 486H0Z M190 295H330L261 101Z"
-      />
-      <g className="mk-acento">
-        <circle cx="803" cy="548" r="54" />
-        <rect className="mk-linha" x="165" y="742" width="585" height="57" />
-        <rect className="mk-cursor" x="789" y="670" width="45" height="199" />
+    <svg className="mk-simbolo" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} {...propsDeAcessibilidade(titulo)}>
+      <g className="mk-favo">
+        <Favo />
       </g>
     </svg>
   );
