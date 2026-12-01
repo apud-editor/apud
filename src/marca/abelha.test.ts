@@ -167,7 +167,7 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
         expect(f.quadros.map((q) => q.d)).toEqual([pagina, favo, recuo, favo]);
       }
     });
-    expect(linhas[0].opcoes.duration! - linhas[4].opcoes.duration!).toBe(4 * ONDA);
+    expect((linhas[0].opcoes.duration as number) - (linhas[4].opcoes.duration as number)).toBe(4 * ONDA);
     const [anda, carga, mola] = feitas.filter((f) => f.classe === "abelha");
     expect(anda.quadros.at(-1)!.translate).toBe("0 0");
     expect(anda.opcoes.delay).toBe(PAUSA_ANTES);
