@@ -1,5 +1,5 @@
 // Etapa 3m-2: mudar o tipo do bloco no jeito do Notion (decisão 25): os atalhos
-// Ctrl+Shift+0 a 8, a digitação no começo da linha, o menu de estilo, o
+// Ctrl+Shift+1 a 8 e P, a digitação no começo da linha, o menu de estilo, o
 // "Transformar em…" do ⚙, o aviso das exceções que saem, o Espaço com os cinco
 // tamanhos e a dica da linha vazia.
 
@@ -11,7 +11,7 @@ import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { ATALHO_DO_TIPO, COMECO_DA_LINHA, fraseDoQueSaiu, tipoDaDigitacao, tipoDoAtalho, TIPOS_POR_NUMERO, type TeclaDoTipo } from "./atalhos-do-tipo";
 import { TIPOS_DE_BLOCO, TIPOS_DO_MENU } from "./blocos";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
-import { DICA_DA_LINHA_VAZIA, DICA_DO_ESPACO, linhaVaziaEntreBlocos, rotuloDoTamanhoDoEspaco } from "./fluidez";
+import { DICA_DA_ITEM_VAZIO, DICA_DA_LINHA_VAZIA, dicaDoItemVazio, DICA_DO_ESPACO, enterNaCitacao, inicioDoTextoDeBaixo, linhaVaziaEntreBlocos, rotuloDoTamanhoDoEspaco, sairParaOProximo } from "./fluidez";
 import { blocoAjustavel, linhasDaJanelinha } from "./janelinha";
 import { ListaDeTipos, TransformarEm } from "./MenuDoTipo";
 import { ehTransformavel, META_DO_TRANSFORMAR, transformar, TIPOS_DO_TRANSFORMAR, type MarcaDoTransformar, type TipoDoTransformar } from "./transformar";
@@ -39,6 +39,13 @@ describe("os atalhos Ctrl+Shift+número", () => {
     expect(TIPOS_POR_NUMERO).toEqual(TIPOS_DO_TRANSFORMAR);
   });
 
+  it("o Parágrafo também tem a letra P, porque o Windows pode engolir o Ctrl+Shift+0", () => {
+    expect(tipoDoAtalho(tecla("KeyP"))).toBe("texto");
+    expect(tipoDoAtalho(tecla("Digit0"))).toBe("texto");
+    expect(tipoDoAtalho(tecla("KeyP", { altKey: true }))).toBeNull(); // Alt+P é a Prévia
+    expect(tipoDoAtalho(tecla("KeyP", { shiftKey: false }))).toBeNull(); // Ctrl+P é imprimir
+  });
+
   it("usa o código da tecla, então vale em qualquer teclado (Shift+6 é tecla morta no ABNT2)", () => {
     expect(tipoDoAtalho({ ...tecla("Digit6"), ...{ key: "¨" } } as TeclaDoTipo)).toBe("citacao");
   });
@@ -55,7 +62,7 @@ describe("os atalhos Ctrl+Shift+número", () => {
   });
 
   it("o atalho escrito de cada tipo bate com o número", () => {
-    expect(ATALHO_DO_TIPO.texto).toBe("Ctrl+Shift+0");
+    expect(ATALHO_DO_TIPO.texto).toBe("Ctrl+Shift+P");
     expect(ATALHO_DO_TIPO.titulo3).toBe("Ctrl+Shift+3");
     expect(ATALHO_DO_TIPO.citacao).toBe("Ctrl+Shift+6");
     expect(ATALHO_DO_TIPO.lista).toBe("Ctrl+Shift+7");
@@ -130,7 +137,7 @@ describe("o aviso das exceções que saem", () => {
 describe("o menu de estilo e o Transformar em…", () => {
   it("o menu tem os nove tipos, na ordem do atalho, cada um com o atalho escrito", () => {
     expect(TIPOS_DO_MENU.map((x) => x.para)).toEqual([...TIPOS_POR_NUMERO]);
-    expect(TIPOS_DO_MENU.map((x) => x.atalho)).toEqual(TIPOS_POR_NUMERO.map((_, n) => `Ctrl+Shift+${n}`));
+    expect(TIPOS_DO_MENU.map((x) => x.atalho)).toEqual(TIPOS_POR_NUMERO.map((_, n) => (n === 0 ? "Ctrl+Shift+P" : `Ctrl+Shift+${n}`)));
     expect(TIPOS_DO_MENU[0].rotulo).toBe("Parágrafo");
   });
 
@@ -215,5 +222,89 @@ describe("mudar de tipo não perde nada (resumo)", () => {
       expect(s.doc.textBetween(0, s.selection.from, "\n", "\n").endsWith("Um t"), para).toBe(true);
     }
     expect(blocosDoEditor(s.doc.toJSON())).toEqual(original);
+  });
+});
+
+describe("sair da lista, da citação e do título para o parágrafo de baixo", () => {
+  const a: Bloco = { tipo: "paragrafo", trechos: t("fim") };
+  const lista = (...itens: string[]): Bloco => ({ tipo: "lista", sequencia: false, itens: itens.map((i) => ({ trechos: t(i) })) });
+  /** A posição do começo do texto do N-ésimo bloco de cima (dentro dele, na marca de texto). */
+  const posDoFimDoItemVazio = (st: EditorState) => {
+    let alvo = -1;
+    st.doc.descendants((no, pos) => {
+      if (no.type.name === "paragraph" && no.content.size === 0 && alvo < 0) alvo = pos + 1;
+    });
+    return alvo;
+  };
+
+  it("a dica do item vazio diz como sair", () => {
+    expect(DICA_DA_ITEM_VAZIO).toContain("Enter sai da lista");
+    expect(DICA_DA_ITEM_VAZIO).toContain("Alt+Enter");
+  });
+
+  it("a dica aparece só com o cursor no item vazio", () => {
+    const vazio = estado([{ tipo: "lista", sequencia: false, itens: [{ trechos: t("a") }, { trechos: [] }] }]);
+    const cursor = EditorState.create({ doc: vazio.doc, selection: TextSelection.create(vazio.doc, posDoFimDoItemVazio(vazio)) });
+    expect(dicaDoItemVazio(cursor).find().length).toBe(1);
+    expect(dicaDoItemVazio(vazio).find().length).toBe(0); // cursor no item com texto
+  });
+
+  it("inicioDoTextoDeBaixo: só vale se embaixo houver parágrafo ou título", () => {
+    const st = estado([lista("x"), a]);
+    expect(inicioDoTextoDeBaixo(st.doc, st.doc.child(0).nodeSize)).toBe(st.doc.child(0).nodeSize + 1);
+    const fim = estado([lista("x")]);
+    expect(inicioDoTextoDeBaixo(fim.doc, fim.doc.child(0).nodeSize)).toBeNull();
+    const espaco = estado([lista("x"), { tipo: "espaco", linhas: 1 } as Bloco]);
+    expect(inicioDoTextoDeBaixo(espaco.doc, espaco.doc.child(0).nodeSize)).toBeNull();
+  });
+
+  it("Alt+Enter na lista vai para o começo do parágrafo de baixo, sem criar nada", () => {
+    const st = estado([lista("um", "dois"), a], 4);
+    const tr = sairParaOProximo(st)!;
+    const novo = st.apply(tr);
+    expect(novo.doc.childCount).toBe(2);
+    expect(novo.selection.$from.parent.textContent).toBe("fim");
+    expect(novo.selection.$from.parentOffset).toBe(0);
+  });
+
+  it("Alt+Enter no último bloco cria um parágrafo novo embaixo", () => {
+    const st = estado([lista("um", "dois")], 4);
+    const novo = st.apply(sairParaOProximo(st)!);
+    expect(novo.doc.childCount).toBe(2);
+    expect(novo.doc.child(1).type.name).toBe("paragraph");
+    expect(novo.doc.child(1).content.size).toBe(0);
+    expect(novo.selection.$from.parent).toBe(novo.doc.child(1));
+  });
+
+  it("Alt+Enter antes de um Espaço cria o parágrafo antes dele (não entra nele)", () => {
+    const st = estado([a, { tipo: "espaco", linhas: 2 } as Bloco], 2);
+    const novo = st.apply(sairParaOProximo(st)!);
+    expect(novo.doc.childCount).toBe(3);
+    expect(novo.doc.child(1).type.name).toBe("paragraph");
+    expect(novo.doc.child(2).type.name).toBe("espaco");
+  });
+
+  it("Alt+Enter num título vai para o parágrafo de baixo e numa citação longa também", () => {
+    const st = estado([{ tipo: "titulo", nivel: 1, trechos: t("T") }, a], 2);
+    expect(st.apply(sairParaOProximo(st)!).selection.$from.parent.textContent).toBe("fim");
+    const c = estado([{ tipo: "citacaoLonga", paragrafos: [t("c1"), t("c2")] } as Bloco, a], 3);
+    expect(c.apply(sairParaOProximo(c)!).selection.$from.parent.textContent).toBe("fim");
+  });
+
+  it("Enter na citação longa, no parágrafo vazio do fim, vai ao texto que já existe embaixo (sem linha vazia)", () => {
+    const base = estado([{ tipo: "citacaoLonga", paragrafos: [t("c1"), []] } as Bloco, a]);
+    const st = EditorState.create({ doc: base.doc, selection: TextSelection.create(base.doc, posDoFimDoItemVazio(base)) });
+    const novo = st.apply(enterNaCitacao(st)!);
+    expect(novo.doc.childCount).toBe(2);
+    expect(novo.selection.$from.parent.textContent).toBe("fim");
+    expect(novo.selection.$from.parentOffset).toBe(0);
+  });
+
+  it("Enter na citação longa, no parágrafo vazio do fim, sem nada embaixo, cria o parágrafo (como antes)", () => {
+    const base = estado([{ tipo: "citacaoLonga", paragrafos: [t("c1"), []] } as Bloco]);
+    const st = EditorState.create({ doc: base.doc, selection: TextSelection.create(base.doc, posDoFimDoItemVazio(base)) });
+    const novo = st.apply(enterNaCitacao(st)!);
+    expect(novo.doc.childCount).toBe(2);
+    expect(novo.doc.child(1).type.name).toBe("paragraph");
   });
 });

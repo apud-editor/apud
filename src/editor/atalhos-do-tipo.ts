@@ -1,7 +1,8 @@
 // Etapa 3m-2: mudar o tipo do bloco no jeito do Notion (decisão 25).
 //
 // Aqui fica só a conta, sem tela e sem o editor (testada à parte):
-//   - Ctrl+Shift+número: 0 Parágrafo, 1 a 5 Títulos, 6 Citação longa, 7 Lista, 8 Lista em sequência;
+//   - Ctrl+Shift+número: 1 a 5 Títulos, 6 Citação longa, 7 Lista, 8 Lista em sequência; o Parágrafo é
+//     Ctrl+Shift+P (o Ctrl+Shift+0 também vale, mas no Windows o sistema pode engolir essa combinação);
 //   - a digitação no começo da linha: "# " a "##### ", "- ", "1. " e aspas com espaço.
 // A extensão que liga isso ao editor está em tipo-do-bloco.ts.
 
@@ -11,7 +12,11 @@ import type { TipoDoTransformar } from "./transformar";
 export const TIPOS_POR_NUMERO: readonly TipoDoTransformar[] = ["texto", "titulo1", "titulo2", "titulo3", "titulo4", "titulo5", "citacao", "lista", "listaNumerada"];
 
 /** O atalho escrito de cada tipo ("Ctrl+Shift+3"), para o menu de estilo, o "Transformar em…" e a barra "/". */
-export const ATALHO_DO_TIPO: Record<TipoDoTransformar, string> = Object.fromEntries(TIPOS_POR_NUMERO.map((t, n) => [t, `Ctrl+Shift+${n}`])) as Record<TipoDoTransformar, string>;
+export const ATALHO_DO_TIPO: Record<TipoDoTransformar, string> = {
+  ...(Object.fromEntries(TIPOS_POR_NUMERO.map((t, n) => [t, `Ctrl+Shift+${n}`])) as Record<TipoDoTransformar, string>),
+  // O 0 continua valendo, mas o Windows pode reservá-lo para trocar o idioma do teclado: a letra é a que aparece.
+  texto: "Ctrl+Shift+P",
+};
 
 /** O que importa da tecla apertada (o mesmo molde de atalhos.ts). */
 export interface TeclaDoTipo {
@@ -33,6 +38,7 @@ export interface TeclaDoTipo {
  */
 export function tipoDoAtalho(t: TeclaDoTipo): TipoDoTransformar | null {
   if (!t.ctrlKey || !t.shiftKey || t.altKey || t.metaKey || t.repeat) return null;
+  if (t.code === "KeyP") return "texto";
   const m = /^Digit([0-8])$/.exec(t.code);
   return m ? TIPOS_POR_NUMERO[Number(m[1])] : null;
 }

@@ -16,7 +16,7 @@
 
 import { canInsertNode, Extension, isNodeSelection, Node } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
-import { NodeSelection, Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { LINHAS_DO_ESPACO } from "../documento/modelo";
 import { NO_DA_CITACAO_LONGA, NO_DO_ESPACO } from "../documento/tiptap";
@@ -35,6 +35,8 @@ declare module "@tiptap/core" {
 export const rotuloDoEspaco = (linhas: number) => `Espaço · ${linhas} ${linhas === 1 ? "linha" : "linhas"}`;
 
 /** A dica da linha vazia entre dois blocos: ela não sai no PDF, e o jeito de pôr espaço é o bloco Espaço. */
+/** A dica do item de lista vazio: como sair da lista (o que muita gente não descobre sozinha). */
+export const DICA_DA_ITEM_VAZIO = "Enter sai da lista. Alt+Enter vai ao parágrafo seguinte";
 export const DICA_DA_LINHA_VAZIA = "Linha vazia não sai no PDF. Para espaço: Ctrl+Shift+Enter";
 
 /**
@@ -278,9 +280,12 @@ export function enterNaCitacao(state: EditorState): Transaction | null {
       tr.replaceWith(inicio, fim, novo());
       return tr.setSelection(TextSelection.create(tr.doc, inicio + 1));
     }
-    // Tira o parágrafo vazio do fim e põe um de Texto depois da citação.
+    // Tira o parágrafo vazio do fim e põe um de Texto depois da citação
+    // (ou, se já existe texto embaixo, só vai para o começo dele: sem linha vazia sobrando).
     tr.delete($c.before(2), $c.after(2));
     const depois = mapa(fim);
+    const jaExiste = inicioDoTextoDeBaixo(tr.doc, depois);
+    if (jaExiste !== null) return tr.setSelection(TextSelection.create(tr.doc, jaExiste));
     tr.insert(depois, novo());
     return tr.setSelection(TextSelection.create(tr.doc, depois + 1));
   }
@@ -298,6 +303,38 @@ export function enterNaCitacao(state: EditorState): Transaction | null {
   else tr.split($c.pos, 2);
   const segunda = inicio + tr.doc.nodeAt(inicio)!.nodeSize;
   return tr.setSelection(TextSelection.create(tr.doc, segunda + 2));
+}
+
+/**
+ * Onde o cursor cai ao sair de um bloco para "o parágrafo de baixo", quando ele já existe:
+ * o começo do parágrafo ou do título que vem logo depois da posição `fim` (o fim do bloco).
+ * null quando embaixo não tem um bloco de texto (fim do trabalho, figura, Espaço, lista…): aí quem
+ * chama cria um parágrafo novo, como sempre.
+ */
+export function inicioDoTextoDeBaixo(doc: EditorState["doc"], fim: number): number | null {
+  const abaixo = doc.nodeAt(fim);
+  return abaixo?.isTextblock ? fim + 1 : null;
+}
+
+/** Os blocos onde o Alt+Enter entra, se estiverem logo embaixo (o resto ganha um parágrafo novo antes). */
+const BLOCOS_ONDE_O_ALT_ENTER_ENTRA = new Set(["paragraph", "heading", "bulletList", "orderedList", NO_DA_CITACAO_LONGA]);
+
+/**
+ * Alt+Enter: sai do bloco onde o cursor está (lista, citação longa, título, tabela…) e vai
+ * para o começo do bloco de baixo, sem tirar a mão do teclado. Se embaixo não houver um bloco de
+ * escrever (é o fim do trabalho, ou vem uma figura ou um Espaço), cria um parágrafo novo ali.
+ */
+export function sairParaOProximo(state: EditorState): Transaction | null {
+  const { $from } = state.selection;
+  if ($from.depth < 1) return null;
+  const fim = $from.after(1);
+  const abaixo = state.doc.nodeAt(fim);
+  if (abaixo && BLOCOS_ONDE_O_ALT_ENTER_ENTRA.has(abaixo.type.name)) {
+    const entrada = Selection.findFrom(state.doc.resolve(fim), 1, true);
+    if (entrada && entrada.from < fim + abaixo.nodeSize) return state.tr.setSelection(entrada);
+  }
+  const tr = state.tr.insert(fim, state.schema.nodes.paragraph.create());
+  return tr.setSelection(TextSelection.create(tr.doc, fim + 1));
 }
 
 /** O que a citação vazia diz (o mesmo de antes da 3m-1). */
@@ -318,6 +355,19 @@ export function dicaDaCitacaoVazia(state: EditorState): DecorationSet {
 }
 
 /**
+ * A dica do item de lista vazio, com o cursor nele ("Enter sai da lista…"). O Placeholder do TipTap
+ * só olha os blocos de cima, então a dica vai no parágrafo vazio do item, com a mesma classe (is-empty).
+ * Aparece em qualquer item vazio de um parágrafo só (o Enter num item vazio sai da lista).
+ */
+export function dicaDoItemVazio(state: EditorState): DecorationSet {
+  const { $from, empty } = state.selection;
+  if (!empty || $from.depth < 3 || $from.parent.type.name !== "paragraph" || $from.parent.content.size !== 0) return DecorationSet.empty;
+  if ($from.node($from.depth - 1).type.name !== "listItem" || $from.node($from.depth - 1).childCount !== 1) return DecorationSet.empty;
+  const pos = $from.before();
+  return DecorationSet.create(state.doc, [Decoration.node(pos, pos + $from.parent.nodeSize, { class: "is-empty", "data-placeholder": DICA_DA_ITEM_VAZIO })]);
+}
+
+/**
  * O Enter da citação longa. Fica antes dos atalhos de fábrica (que criariam um
  * parágrafo dentro da citação) e depois dos outros do Apud: a barra "/", o "@"
  * e o localizador digitado (", 15" e Enter fecha o localizador antes).
@@ -325,7 +375,10 @@ export function dicaDaCitacaoVazia(state: EditorState): DecorationSet {
 export const TecladoDaCitacao = Extension.create({
   name: "tecladoDaCitacao",
   addProseMirrorPlugins() {
-    return [new Plugin({ key: new PluginKey("dicaDaCitacaoVazia"), props: { decorations: dicaDaCitacaoVazia } })];
+    return [
+      new Plugin({ key: new PluginKey("dicaDaCitacaoVazia"), props: { decorations: dicaDaCitacaoVazia } }),
+      new Plugin({ key: new PluginKey("dicaDoItemVazio"), props: { decorations: dicaDoItemVazio } }),
+    ];
   },
   addKeyboardShortcuts() {
     return {

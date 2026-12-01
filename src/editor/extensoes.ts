@@ -30,7 +30,7 @@ import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada, colagemDoApud } from "./citar";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
-import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, TecladoDaCitacao } from "./fluidez";
+import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, inicioDoTextoDeBaixo, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { nosDasPartes, ReferenciasCruzadasNoTexto } from "./partes";
@@ -159,6 +159,23 @@ function apagarItemVazio(state: EditorState): Transaction | null {
   return null;
 }
 
+/**
+ * Enter no item vazio, que é o último de uma lista de dois ou mais itens: o item sai e o cursor vai
+ * para o começo do parágrafo que já existe embaixo (em vez de criar um parágrafo vazio no meio,
+ * que não sai no PDF). Null nos outros casos: aí o Enter de sempre age.
+ */
+function sairDaListaParaOTextoDeBaixo(state: EditorState): Transaction | null {
+  const info = itemDoCursor(state);
+  if (!info?.vazio || info.d !== 2) return null;
+  const { $from } = info;
+  const lista = $from.node(1);
+  if (lista.childCount < 2 || $from.index(1) !== lista.childCount - 1) return null;
+  const alvo = inicioDoTextoDeBaixo(state.doc, $from.after(1));
+  if (alvo === null) return null;
+  const tr = state.tr.delete($from.before(2), $from.after(2));
+  return tr.setSelection(TextSelection.create(tr.doc, tr.mapping.map(alvo, 1)));
+}
+
 const ListasFaceis = Extension.create({
   name: "listasFaceis",
   // Antes dos atalhos normais das listas.
@@ -168,6 +185,19 @@ const ListasFaceis = Extension.create({
       Backspace: ({ editor }) => {
         const tr = apagarItemVazio(editor.state);
         if (!tr) return false; // deixa o Backspace normal agir
+        editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      },
+      Enter: ({ editor }) => {
+        const tr = sairDaListaParaOTextoDeBaixo(editor.state);
+        if (!tr) return false;
+        editor.view.dispatch(tr.scrollIntoView());
+        return true;
+      },
+      // Sai do bloco e vai para o parágrafo de baixo (ou cria um), com a mão no teclado.
+      "Alt-Enter": ({ editor }) => {
+        const tr = sairParaOProximo(editor.state);
+        if (!tr) return false;
         editor.view.dispatch(tr.scrollIntoView());
         return true;
       },
