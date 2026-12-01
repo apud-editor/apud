@@ -117,6 +117,12 @@ fn renomear_modelo(estado: State<Estado>, arquivo: String, nome: String) -> Resu
     estado.usar_modelos(|p| p.renomear(&arquivo, &nome))
 }
 
+/// Apaga um modelo da pessoa (parte 4b-1). A tela confirma antes.
+#[tauri::command]
+fn apagar_modelo(estado: State<Estado>, arquivo: String) -> Result<(), String> {
+    estado.usar_modelos(|p| p.apagar(&arquivo))
+}
+
 /// Abre a pasta dos trabalhos no Explorador de Arquivos.
 #[tauri::command]
 fn mostrar_pasta(estado: State<Estado>) -> Result<(), String> {
@@ -262,6 +268,7 @@ pub fn run() {
             criar_modelo,
             salvar_modelo,
             renomear_modelo,
+            apagar_modelo,
             mostrar_pasta,
             ler_fonte,
             exportar_pdf,

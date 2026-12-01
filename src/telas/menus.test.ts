@@ -11,8 +11,11 @@ import { ehEscolhivel, menuVizinho, montarMenus, primeiroItem, proximoItem, ulti
 function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
   const nada = () => {};
   return {
-    norma: "ABNT",
-    normas: ["ABNT", "APA"],
+    norma: "abnt",
+    modelos: [
+      { id: "abnt", nome: "ABNT", grupo: "apud" },
+      { id: "apa", nome: "APA", grupo: "apud" },
+    ],
     temaEscolhido: "sistema",
     painelAberto: null,
     podeCitar: true,
@@ -91,7 +94,7 @@ describe("menus do cabeçalho", () => {
 
   it("Modelo: a norma do trabalho vem marcada e trocar chama a troca", () => {
     const aoTrocarNorma = vi.fn();
-    const modelo = montarMenus(contexto({ norma: "APA", aoTrocarNorma }))[3];
+    const modelo = montarMenus(contexto({ norma: "apa", aoTrocarNorma }))[3];
     const normas = modelo.itens.filter((i) => i.tipo === "opcao");
     expect(normas.map((n) => [(n as { rotulo: string }).rotulo, (n as { marcado: boolean }).marcado])).toEqual([
       ["ABNT", false],
@@ -99,7 +102,20 @@ describe("menus do cabeçalho", () => {
     ]);
     if (normas[0].tipo !== "opcao") throw new Error();
     normas[0].aoEscolher();
-    expect(aoTrocarNorma).toHaveBeenCalledWith("ABNT");
+    expect(aoTrocarNorma).toHaveBeenCalledWith("abnt");
+  });
+
+  it("Modelo: os modelos da pessoa vêm sob \"Seus modelos\", e há \"Salvar como modelo…\" (4b-1)", () => {
+    const aoSalvarComoModelo = vi.fn();
+    const modelos = [...contexto().modelos, { id: "m-aaaaaaaaaaaa", nome: "Revista X", grupo: "pessoa" as const }];
+    const itens = montarMenus(contexto({ norma: "m-aaaaaaaaaaaa", modelos, aoSalvarComoModelo }))[3].itens;
+    const rotulos = itens.slice(0, 7).map((i) => (i.tipo === "separador" ? "—" : i.rotulo));
+    expect(rotulos).toEqual(["Modelo do trabalho", "ABNT", "APA", "Seus modelos", "Revista X", "Salvar como modelo…", "—"]);
+    const revista = itens.find((i) => i.id === "norma-m-aaaaaaaaaaaa");
+    expect(revista?.tipo === "opcao" && revista.marcado).toBe(true);
+    const salvar = itens.find((i) => i.id === "salvar-como-modelo");
+    if (salvar?.tipo === "acao") salvar.aoEscolher();
+    expect(aoSalvarComoModelo).toHaveBeenCalled();
   });
 
   it("Modelo: “O que está fora da norma…” abre as Configurações na aba Trabalho", () => {

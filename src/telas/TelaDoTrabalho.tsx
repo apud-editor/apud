@@ -22,7 +22,13 @@ import { citacoesDoEstiloNoWorker, doProcessadorNoWorker, motorDaLista } from ".
 import { origemDasCitacoes } from "../citacoes/motor";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { motor } from "../conversor/motor";
-import { estilosEmbutidos, modeloEmbutido, normasEmbutidas, textoNoModelo } from "../modelos/embutidos";
+import { estilosEmbutidos, textoNoModelo } from "../modelos/embutidos";
+import { opcoesDeModelo, problemaDoNome } from "../modelos/galeria";
+import type { ModeloResolvido } from "../modelos/tipos";
+import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
+import MenuSuspenso from "./MenuSuspenso";
+import { JanelaDoNome } from "./JanelasDosModelos";
+import { modeloParaSalvar, oQueOsDadosLevam, trabalhoNoModeloNovo } from "./salvar-como-modelo";
 import { normaDoTrabalho, nomeDoModelo } from "../modelos/norma";
 import { foraDaNormaNoTrabalho, type LugarDoBloco } from "../modelos/fora-da-norma";
 import { paraOndeIr } from "./fora-da-norma-lista";
@@ -51,7 +57,7 @@ import { aplicarTroca, perguntaDaTroca, type PerguntaDaTroca } from "./troca-de-
 import Configuracoes, { type AbaDasConfiguracoes } from "./Configuracoes";
 import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
-import { montarMenus } from "./menus";
+import { itensDosModelos, montarMenus } from "./menus";
 import { Escrevendo, Simbolo } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { EscolhaDeTema } from "../tema/tema";
@@ -65,9 +71,11 @@ interface Props {
   /** O tema escolhido e como trocá-lo: fica em Arquivo › Preferências. */
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
+  /** O modelo de agora entrou sozinho ao abrir (4b-1, modelo-ao-abrir.ts): o trabalho precisa ser salvo. */
+  atualizadoAoAbrir?: boolean;
 }
 
-export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema }: Props) {
+export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
@@ -282,6 +290,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     if (novo) campoDoNome.current?.select();
   }, [novo]);
 
+  // O modelo de agora entrou sozinho (só o que não muda o PDF): grava a cópia nova.
+  useEffect(() => {
+    if (atualizadoAoAbrir) salvamento.houveMudanca();
+  }, [atualizadoAoAbrir, salvamento]);
+
   const confirmarNome = async () => {
     const limpo = nome.replace(/\s+/g, " ").trim();
     if (!limpo) {
@@ -318,12 +331,33 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     }
   };
 
-  const trocarNorma = (nome: string) => {
-    if (nome === modeloAtual.current.identificacao.nome) return;
+  // Os modelos que o trabalho pode usar (4b-1): os do Apud e os da pessoa. O do
+  // trabalho entra mesmo quando não está mais na pasta (apagado, ou mandado por outra pessoa).
+  const modelos = useModelos();
+  const opcoes = useMemo(() => {
+    const lista = opcoesDeModelo(modelos?.doApud ?? [], modelos?.daPessoa ?? []);
+    const atual = modeloAtual.current;
+    return lista.some((o) => o.id === atual.identificacao.id)
+      ? lista
+      : [...lista, { id: atual.identificacao.id, nome: `${atual.identificacao.nome} (só neste trabalho)`, grupo: "pessoa" as const, modelo: atual }];
+    // O nome do modelo muda quando o trabalho troca de modelo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modelos, nomeDaNorma]);
+  const [salvarComoModelo, setSalvarComoModelo] = useState(false);
+
+  const trocarNorma = (id: string) => {
+    if (id === modeloAtual.current.identificacao.id) return;
+    const escolhido = opcoes.find((o) => o.id === id)?.modelo;
+    if (escolhido) usarModelo(escolhido);
+  };
+
+  /** O trabalho passa a usar outro modelo (o do Apud, um da pessoa, ou o que acabou de ser salvo). */
+  const usarModelo = (m: ModeloResolvido, perguntar = true) => {
     try {
-      const m = modeloEmbutido(nome);
+      // Antes de trocar: um modelo que não monta (sem o estilo das referências, por exemplo) não entra.
+      normaDoTrabalho(m, estilosEmbutidos(), ajustes.current[m.identificacao.nome] ?? {});
       // A norma é um ponto de partida: nada sai da Abertura sozinho. A pergunta diz o que a nova norma não pede e o que ela põe de início.
-      setTrocaDeNorma(perguntaDaTroca(abertura.current, m, dados.current.tipo));
+      if (perguntar) setTrocaDeNorma(perguntaDaTroca(abertura.current, m, dados.current.tipo));
       modeloAtual.current = m;
       norma.current = null;
       setNomeDaNorma(m.identificacao.nome);
@@ -333,7 +367,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       salvamento.houveMudanca();
       mudancas.dispatchEvent(new Event("mudou"));
     } catch (e) {
-      setProblema(`Não consegui trocar a norma: ${(e as Error).message}.`);
+      setProblema(`Não consegui trocar o modelo: ${(e as Error).message}.`);
     }
   };
 
@@ -508,13 +542,20 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               }
             }}
           />
-          <span
-            className="cab-norma"
-            data-tauri-drag-region
-            title={nomeDoModelo(modeloAtual.current)}
-          >
-            {nomeDaNorma}
-          </span>
+          <MenuSuspenso
+            rotulo={
+              <>
+                {nomeDaNorma}
+                <span className="cab-norma-seta" aria-hidden="true">
+                  ▾
+                </span>
+              </>
+            }
+            rotuloAcessivel={`Modelo do trabalho: ${nomeDaNorma}`}
+            titulo={`${nomeDoModelo(modeloAtual.current)} · trocar o modelo`}
+            classeDoBotao="cab-norma cab-seletor"
+            itens={() => itensDosModelos({ norma: modeloAtual.current.identificacao.id, modelos: opcoes, aoTrocarNorma: trocarNorma, aoSalvarComoModelo: () => setSalvarComoModelo(true) }).filter((i) => i.tipo !== "separador" || i.id !== "sep-modelos")}
+          />
           <Situacao s={situacao} />
           <span style={{ flex: 1, alignSelf: "stretch" }} data-tauri-drag-region />
           <button type="button" className="btn primario" onClick={exportar} disabled={exportando || esperaDoPdf.visivel}>
@@ -532,8 +573,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         <div className="cab-andar2" data-tauri-drag-region>
           <BarraDeMenus
             menus={montarMenus({
-              norma: nomeDaNorma,
-              normas: normasEmbutidas(),
+              norma: modeloAtual.current.identificacao.id,
+              modelos: opcoes,
+              aoSalvarComoModelo: () => setSalvarComoModelo(true),
               temaEscolhido,
               painelAberto: painel,
               podeCitar: true,
@@ -693,6 +735,29 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           }}
         />
       )}
+      {salvarComoModelo && (
+        <JanelaDeSalvarComoModelo
+          nomeDoModelo={nomeDaNorma}
+          dadosLevam={oQueOsDadosLevam(lerDocumento.current())}
+          nomesDoApud={(modelos?.doApud ?? []).map((m) => m.identificacao.nome)}
+          nomesDaPessoa={(modelos?.daPessoa ?? []).flatMap((m) => (m.modelo ? [m.modelo.identificacao.nome] : []))}
+          aoCancelar={() => setSalvarComoModelo(false)}
+          aoSalvar={async (nome, levarDados, usar) => {
+            const base = modeloAtual.current;
+            const r = modeloParaSalvar(base, ajustes.current[base.identificacao.nome] ?? {}, lerDocumento.current(), nome, levarDados);
+            if ("erro" in r) throw new Error(`Não consegui fazer o modelo: ${r.erro}.`);
+            const criado = await lojaDeModelos().criar(r.modelo);
+            if (!criado.resolvido) throw new Error(`O modelo foi gravado, mas tem um problema: ${criado.mensagens[0]?.texto ?? "não pôde ser lido"}.`);
+            setSalvarComoModelo(false);
+            if (usar) {
+              const agora = trabalhoNoModeloNovo({ modelo: base, ajustes: ajustes.current }, criado.resolvido);
+              ajustes.current = agora.ajustes;
+              // As escolhas estão no modelo novo: o PDF sai igual, e nada muda na Abertura (sem a pergunta da troca).
+              usarModelo(agora.modelo, false);
+            }
+          }}
+        />
+      )}
       {configuracoes && (
         <Configuracoes
           aba={configuracoes.aba}
@@ -701,7 +766,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           abertura={abertura.current}
           nomeDaNorma={nomeDaNorma}
           modelo={modeloAtual.current}
-          normas={normasEmbutidas()}
+          modelos={opcoes}
           escolhas={escolhas}
           aoMudarDados={mudarDados}
           aoMudarAbertura={(f) => mudarAbertura(f, true)}
@@ -757,5 +822,47 @@ export function Situacao({ s }: { s: SituacaoDoSalvamento }) {
     <span className="aviso aviso-com-ponto">
       {ponto}Salvando…
     </span>
+  );
+}
+
+/** "Salvar como modelo…" (4b-1): o nome, os dados da instituição e se o trabalho passa a usar o modelo novo. */
+function JanelaDeSalvarComoModelo({
+  nomeDoModelo,
+  dadosLevam,
+  nomesDoApud,
+  nomesDaPessoa,
+  aoSalvar,
+  aoCancelar,
+}: {
+  nomeDoModelo: string;
+  dadosLevam?: string;
+  nomesDoApud: string[];
+  nomesDaPessoa: string[];
+  aoSalvar: (nome: string, levarDados: boolean, usar: boolean) => Promise<void>;
+  aoCancelar: () => void;
+}) {
+  const [levarDados, setLevarDados] = useState(true);
+  const [usar, setUsar] = useState(true);
+  return (
+    <JanelaDoNome
+      titulo="Salvar como modelo"
+      explicacao={`O modelo novo vem de ${nomeDoModelo} e guarda as escolhas deste trabalho (a fonte, os espaços, as regras que você mudou). Fica em Modelos, para usar em outros trabalhos.`}
+      inicial=""
+      problema={(n) => problemaDoNome(n, nomesDoApud, nomesDaPessoa)}
+      botao="Salvar o modelo"
+      aoCancelar={aoCancelar}
+      aoConfirmar={(nome) => aoSalvar(nome, levarDados, usar)}
+    >
+      {dadosLevam && (
+        <label className="marcar-form">
+          <input type="checkbox" checked={levarDados} onChange={(e) => setLevarDados(e.target.checked)} />
+          <span>Levar os dados da instituição deste trabalho ({dadosLevam}): um trabalho novo com o modelo já vem com eles.</span>
+        </label>
+      )}
+      <label className="marcar-form">
+        <input type="checkbox" checked={usar} onChange={(e) => setUsar(e.target.checked)} />
+        <span>Usar o modelo novo neste trabalho (o PDF sai igual)</span>
+      </label>
+    </JanelaDoNome>
   );
 }

@@ -50,6 +50,8 @@ export interface PastaDeModelos {
   salvar(arquivo: string, conteudo: string): Promise<void>;
   /** Troca o nome do arquivo; devolve o nome novo. */
   renomear(arquivo: string, nome: string): Promise<string>;
+  /** Apaga o arquivo (4b-1; a tela confirma antes). */
+  apagar(arquivo: string): Promise<void>;
 }
 
 /** Arquivos das fontes do Windows que o Apud procura. */
@@ -131,6 +133,7 @@ const modelosNoPrograma: PastaDeModelos = {
   criar: (nome, conteudo) => chamar("criar_modelo", { nome, conteudo }),
   salvar: (arquivo, conteudo) => chamar("salvar_modelo", { arquivo, conteudo }),
   renomear: (arquivo, nome) => chamar("renomear_modelo", { arquivo, nome }),
+  apagar: (arquivo) => chamar("apagar_modelo", { arquivo }),
 };
 
 // ---------------------------------------------------------------------------
@@ -204,6 +207,10 @@ function pastaNoNavegador(chave: string, extensao: string, semNome: string): Pas
       gravar(novo, conteudo);
       if (novo !== arquivo) localStorage.removeItem(chave + arquivo);
       return novo;
+    },
+    apagar: async (arquivo) => {
+      ler(arquivo);
+      localStorage.removeItem(chave + arquivo);
     },
   };
 }

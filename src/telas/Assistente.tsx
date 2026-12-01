@@ -1,7 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import type { Trabalho } from "../arquivos/formato";
 import type { DadosDoTrabalho, TipoDeTrabalho } from "../documento/modelo";
-import { modeloEmbutido, normasEmbutidas } from "../modelos/embutidos";
+import { modeloEmbutido, modelosDoApud } from "../modelos/embutidos";
+import { descricaoDoModeloDoApud, linhasDoCartao } from "../modelos/galeria";
+import type { ModeloResolvido } from "../modelos/tipos";
+import { useModelos } from "./modelos-disponiveis";
 import CamposDosDados from "./CamposDosDados";
 import { Logo } from "../marca/Marca";
 import {
@@ -14,26 +17,33 @@ import {
   trabalhoNovo,
 } from "./trabalho";
 
+/** Os dados que um modelo preenche no assistente (decisão 5). */
+const CAMPOS_DO_MODELO = ["instituicao", "curso", "cidade"] as const;
+
 interface Props {
   aoCriar: (trabalho: Trabalho) => void;
   aoCancelar: () => void;
+  /** O modelo já escolhido (o "Usar este modelo" da galeria, 4b-1). */
+  modeloInicial?: ModeloResolvido;
 }
 
-const PASSOS = ["Tipo e norma", "Dados", "Resumo"] as const;
+const PASSOS = ["Tipo e modelo", "Dados", "Resumo"] as const;
 
 /** O que o Apud deixa ligado para o tipo e a norma escolhidos, em frases simples (para o passo 3). */
-function frasesDoQueLiga(tipo: TipoDeTrabalho, norma: string): string[] {
-  const modelo = modeloEmbutido(norma);
+function frasesDoQueLiga(tipo: TipoDeTrabalho, modelo: ModeloResolvido): string[] {
   const a = aberturaPadrao(tipo, modelo);
   const nomes: Record<string, string> = { capa: "capa", folhaDeRosto: "folha de rosto", paginaDeTitulo: "página de título", sumario: "sumário" };
   return a.blocos.flatMap((b) => (nomes[b.tipo] ? [nomes[b.tipo]] : []));
 }
 
 /** "Novo trabalho" em 3 passos: tipo e norma, dados, resumo (dá para pular). Nada é criado antes do último passo. */
-export default function Assistente({ aoCriar, aoCancelar }: Props) {
-  const normas = useMemo(() => normasEmbutidas(), []);
+export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props) {
+  const modelos = useModelos();
+  const abnt = useMemo(() => modeloEmbutido("ABNT"), []);
   const [passo, setPasso] = useState(0);
-  const [norma, setNorma] = useState(normas[0] ?? "ABNT");
+  const [modelo, setModelo] = useState<ModeloResolvido>(modeloInicial ?? abnt);
+  // O que o modelo preencheu na última vez (instituição, curso, cidade): trocar de modelo troca só esses.
+  const preenchidos = useRef<Partial<Record<(typeof CAMPOS_DO_MODELO)[number], string>>>({});
   const [dados, setDados] = useState<DadosDoTrabalho>({ tipo: "disciplina", idioma: "pt-BR", titulo: "", autores: [""], ano: anoDeHoje() });
   const [tentou, setTentou] = useState(false);
   const [textoDoResumo, setTextoDoResumo] = useState("");
@@ -49,9 +59,33 @@ export default function Assistente({ aoCriar, aoCancelar }: Props) {
         ano: problemas.find((p) => p.startsWith("O ano")),
       }
     : {};
-  const ligados = frasesDoQueLiga(dados.tipo, norma);
+  const ligados = frasesDoQueLiga(dados.tipo, modelo);
+  // Os do Apud vêm no programa: aparecem já, antes de a pasta dos modelos ser lida.
+  const doApud = modelos?.doApud ?? modelosDoApud();
+  const daPessoa = (modelos?.daPessoa ?? []).filter((m) => m.resolvido);
+  // Um modelo escolhido na galeria que ainda não está na lista (a pasta é lida de novo) continua aparecendo.
+  const escolhaDeFora = ![...doApud, ...daPessoa.map((m) => m.resolvido!)].some((m) => m.identificacao.id === modelo.identificacao.id);
+
+  /** Os dados com o que o modelo traz: preenche o vazio e troca o que outro modelo tinha preenchido. */
+  const preencherComOModelo = () => {
+    const doModelo = modelo.dadosDaInstituicao ?? {};
+    const novos = { ...dados };
+    const agora: typeof preenchidos.current = {};
+    for (const campo of CAMPOS_DO_MODELO) {
+      const atual = novos[campo]?.trim() ?? "";
+      const antes = preenchidos.current[campo];
+      if (!atual || (antes !== undefined && atual === antes)) {
+        novos[campo] = doModelo[campo] ?? "";
+        if (doModelo[campo]) agora[campo] = doModelo[campo];
+      }
+    }
+    preenchidos.current = agora;
+    setDados(novos);
+  };
+  const doModeloNosDados = CAMPOS_DO_MODELO.filter((c) => preenchidos.current[c] && dados[c] === preenchidos.current[c]);
 
   const seguir = () => {
+    if (passo === 0) preencherComOModelo();
     if (passo === 1) {
       setTentou(true);
       if (problemas.length) return;
@@ -64,7 +98,7 @@ export default function Assistente({ aoCriar, aoCancelar }: Props) {
     criando.current = true;
     try {
       const resumo = comResumo ? resumoDoAssistente(dados.idioma, textoDoResumo, palavras) : null;
-      aoCriar(trabalhoNovo({ dados, resumo }, modeloEmbutido(norma)));
+      aoCriar(trabalhoNovo({ dados, resumo }, modelo));
     } catch (e) {
       criando.current = false;
       setErro(`Não consegui montar o trabalho: ${(e as Error).message}.`);
@@ -108,19 +142,27 @@ export default function Assistente({ aoCriar, aoCancelar }: Props) {
                   </label>
                 ))}
               </fieldset>
-              <h2>Qual norma?</h2>
+              <h2>Qual modelo?</h2>
+              <p className="dica-form">A norma pura ou um modelo seu, como o de uma revista. Dá para trocar depois.</p>
               <fieldset className="cartoes">
-                <legend className="oculto">Norma</legend>
-                {normas.map((n) => (
-                  <label key={n} className={`cartao-escolha ${norma === n ? "on" : ""}`}>
-                    <input type="radio" name="norma-do-trabalho" checked={norma === n} onChange={() => setNorma(n)} />
-                    <span>
-                      <b>{n}</b>
-                      <span className="dica-form">{n === "ABNT" ? "A norma brasileira: capa, folha de rosto, sumário, citação (AUTOR, ano)." : "A norma americana: página de título, citação (Autor, ano)."}</span>
-                    </span>
-                  </label>
+                <legend className="oculto">Modelo do trabalho</legend>
+                {[...(escolhaDeFora ? [modelo] : []), ...doApud.filter((m) => m.identificacao.herdaDe), ...doApud.filter((m) => !m.identificacao.herdaDe)].map((m) => (
+                  <CartaoDoModelo key={m.identificacao.id} modelo={m} escolhido={modelo} aoEscolher={setModelo} descricao={explicacaoDoModelo(m)} />
                 ))}
               </fieldset>
+              {daPessoa.length > 0 && (
+                <>
+                  <h3 className="gl-secao">Seus modelos</h3>
+                  <fieldset className="cartoes">
+                    <legend className="oculto">Seus modelos</legend>
+                    {daPessoa
+                      .filter((m) => m.resolvido!.identificacao.id !== modelo.identificacao.id || !escolhaDeFora)
+                      .map((m) => (
+                        <CartaoDoModelo key={m.arquivo} modelo={m.resolvido!} escolhido={modelo} aoEscolher={setModelo} descricao={linhasDoCartao(m).slice(0, -1).join(" · ") || "Um modelo seu."} />
+                      ))}
+                  </fieldset>
+                </>
+              )}
             </section>
           )}
 
@@ -128,7 +170,12 @@ export default function Assistente({ aoCriar, aoCancelar }: Props) {
             <section aria-labelledby="passo-2">
               <h1 id="passo-2">Os dados do trabalho</h1>
               <p className="dica-grande">São os que aparecem na capa ou na página de título. Só o título e um autor são obrigatórios; o resto você completa quando quiser.</p>
-              <CamposDosDados dados={dados} aoMudar={setDados} nomeDaNorma={norma} completo={false} erros={erros} />
+              {doModeloNosDados.length > 0 && (
+                <p className="dica-form">
+                  {`Veio do modelo ${modelo.identificacao.nome}: ${doModeloNosDados.map((c) => ({ instituicao: "a instituição", curso: "o curso", cidade: "a cidade" })[c]).join(", ")}. Você muda o que quiser.`}
+                </p>
+              )}
+              <CamposDosDados dados={dados} aoMudar={setDados} nomeDaNorma={modelo.identificacao.nome} completo={false} erros={erros} />
             </section>
           )}
 
@@ -190,5 +237,26 @@ export default function Assistente({ aoCriar, aoCancelar }: Props) {
         </div>
       </main>
     </div>
+  );
+}
+
+/** O que cada modelo do Apud é, no assistente. */
+function explicacaoDoModelo(m: ModeloResolvido): string {
+  const nome = m.identificacao.nome;
+  if (nome === "ABNT") return "A norma brasileira: capa, folha de rosto, sumário, citação (AUTOR, ano).";
+  if (nome === "APA") return "A norma americana: página de título, citação (Autor, ano).";
+  return descricaoDoModeloDoApud(m);
+}
+
+function CartaoDoModelo({ modelo, escolhido, aoEscolher, descricao }: { modelo: ModeloResolvido; escolhido: ModeloResolvido; aoEscolher: (m: ModeloResolvido) => void; descricao: string }) {
+  const on = modelo.identificacao.id === escolhido.identificacao.id;
+  return (
+    <label className={`cartao-escolha ${on ? "on" : ""}`}>
+      <input type="radio" name="modelo-do-trabalho" checked={on} onChange={() => aoEscolher(modelo)} />
+      <span>
+        <b>{modelo.identificacao.nome}</b>
+        <span className="dica-form">{descricao}</span>
+      </span>
+    </label>
   );
 }

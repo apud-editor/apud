@@ -253,7 +253,10 @@ describe("Configurações › Dados", () => {
         paginaDeTitulo: situacaoDaPaginaDeTitulo(modelo, d, a),
         nomeDaNorma: norma,
         modelo,
-        normas: ["ABNT", "APA"],
+        modelos: [
+          { id: "abnt", nome: "ABNT", grupo: "apud" as const },
+          { id: "apa", nome: "APA", grupo: "apud" as const },
+        ],
         escolhas: escolhasDoAutor(perfil),
         aoMudarDados: nada,
         aoMudarAbertura: nada,

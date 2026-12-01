@@ -5143,3 +5143,180 @@ body.arrastando-divisa * {
     justify-content: center;
   }
 }
+
+/* Parte 4b-1: as abas do Painel (Trabalhos | Modelos), como no protótipo. */
+.topo-abas {
+  display: flex;
+  gap: 4px;
+  margin-left: 12px;
+}
+.topo-aba {
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.topo-aba:hover {
+  background: var(--hov);
+}
+.topo-aba.on {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+}
+
+/* A galeria dos modelos (Galeria.tsx): cartões em três colunas, como no protótipo. */
+.gl-secao {
+  margin: 28px 0 12px;
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.gl-grade {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+@media (max-width: 860px) {
+  .gl-grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.gl-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--folha);
+}
+.gl-cartao:hover {
+  border-color: var(--borda-forte);
+}
+.gl-miniatura {
+  height: 120px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 18px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  background: var(--papel);
+}
+.gl-miniatura i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--papel-linha);
+}
+.gl-miniatura i.curta {
+  width: 70%;
+}
+.gl-miniatura i.gl-titulo {
+  width: 55%;
+  height: 6px;
+  margin: 0 auto 6px;
+  background: var(--papel-titulo);
+}
+.gl-miniatura img {
+  display: block;
+  max-width: 40%;
+  max-height: 28px;
+  margin: 0 auto 6px;
+  object-fit: contain;
+}
+.gl-cabeca {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.gl-nome {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gl-nome b {
+  overflow-wrap: anywhere;
+}
+.gl-linha {
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+}
+.gl-usar {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.gl-problema {
+  margin: 0;
+  color: var(--erro-texto);
+  font-size: 12.5px;
+}
+.gl-cartao.com-problema {
+  border-style: dashed;
+}
+.gl-bases {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 16px;
+}
+
+/* O menu que abre de um botão (MenuSuspenso.tsx): o mesmo desenho dos menus do cabeçalho. */
+.ms-menu {
+  display: inline-flex;
+}
+.ms-menu > .mn-lista {
+  min-width: 220px;
+}
+.ms-menu > .mn-lista.ms-direita {
+  left: auto;
+  right: 0;
+}
+
+/* O seletor de modelo no cabeçalho: a etiqueta do nome do modelo vira um botão. */
+.cab-seletor {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.cab-seletor:hover,
+.cab-seletor.on {
+  border-color: var(--destaque);
+  color: var(--destaque-escuro);
+}
+.cab-norma-seta {
+  font-size: 10px;
+}
+.cab-andar1 > .ms-menu {
+  flex: none;
+}
+
+/* As janelas do nome e de apagar um modelo (JanelasDosModelos.tsx). */
+.janela-do-nome {
+  width: min(520px, 100%);
+}
+.janela-do-nome-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.modelos-da-pessoa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 10px;
+}

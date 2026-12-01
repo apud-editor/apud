@@ -144,6 +144,17 @@ impl Pasta {
         Ok(novo)
     }
 
+    /// Apaga um arquivo da pasta (parte 4b-1: um modelo da pessoa, depois da
+    /// confirmação na tela). Só aceita um arquivo da extensão da pasta, que
+    /// esteja nela.
+    pub fn apagar(&self, arquivo: &str) -> Result<(), String> {
+        let caminho = self.caminho(arquivo)?;
+        if !caminho.is_file() {
+            return Err(format!("o arquivo {arquivo} não está mais na pasta"));
+        }
+        fs::remove_file(&caminho).map_err(|e| format!("não consegui apagar {arquivo}: {}", traduzir(&e)))
+    }
+
     /// Caminho completo de um arquivo, depois de conferir que o nome é aceitável.
     fn caminho(&self, arquivo: &str) -> Result<PathBuf, String> {
         nome_valido_com(arquivo, self.extensao)?;
@@ -301,6 +312,22 @@ mod testes {
         assert_eq!(modelos.renomear("APA – Revista X (2).apudmodelo", "Revista Y").unwrap(), "Revista Y.apudmodelo");
         modelos.salvar("Revista Y.apudmodelo", "m4").unwrap();
         assert_eq!(modelos.ler("Revista Y.apudmodelo").unwrap(), "m4");
+    }
+
+    #[test]
+    fn apagar_so_apaga_o_arquivo_da_pasta() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-apagar-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let p = Pasta::abrir_modelos(&raiz).unwrap();
+        let a = p.criar("Revista X", "{}").unwrap();
+        fs::write(raiz.join("outro.apud"), "x").unwrap();
+        assert!(p.apagar("outro.apud").is_err(), "a pasta dos modelos não apaga trabalhos");
+        assert!(p.apagar("../fora.apudmodelo").is_err());
+        p.apagar(&a).unwrap();
+        assert!(!raiz.join(&a).exists());
+        assert!(raiz.join("outro.apud").exists());
+        assert!(p.apagar(&a).unwrap_err().contains("não está mais"));
+        let _ = fs::remove_dir_all(&raiz);
     }
 
     #[test]

@@ -74,11 +74,34 @@ export function menuVizinho(
   return (atual + passo + total) % total;
 }
 
+/**
+ * A escolha do modelo do trabalho (4b-1): os do Apud, os da pessoa (com o
+ * título "Seus modelos") e "Salvar como modelo…". Serve ao menu Modelo e ao
+ * seletor do cabeçalho.
+ */
+export function itensDosModelos(c: Pick<ContextoDosMenus, "norma" | "modelos" | "aoTrocarNorma" | "aoSalvarComoModelo">): ItemDeMenu[] {
+  const opcao = (m: ContextoDosMenus["modelos"][number]): ItemDeMenu => ({
+    tipo: "opcao",
+    id: `norma-${m.id}`,
+    rotulo: m.nome,
+    marcado: m.id === c.norma,
+    aoEscolher: () => c.aoTrocarNorma(m.id),
+  });
+  const daPessoa = c.modelos.filter((m) => m.grupo === "pessoa");
+  return [
+    { tipo: "titulo", id: "norma", rotulo: "Modelo do trabalho" },
+    ...c.modelos.filter((m) => m.grupo === "apud").map(opcao),
+    ...(daPessoa.length ? [{ tipo: "titulo" as const, id: "seus-modelos", rotulo: "Seus modelos" }, ...daPessoa.map(opcao)] : []),
+    ...(c.aoSalvarComoModelo ? [{ tipo: "acao" as const, id: "salvar-como-modelo", rotulo: "Salvar como modelo…", aoEscolher: c.aoSalvarComoModelo }] : []),
+    { tipo: "separador", id: "sep-modelos" },
+  ];
+}
+
 /** O que a tela do trabalho oferece aos menus. */
 export interface ContextoDosMenus {
-  /** A norma do trabalho e as que existem. */
+  /** O código do modelo do trabalho e os modelos que ele pode usar (os do Apud e os da pessoa, 4b-1). */
   norma: string;
-  normas: string[];
+  modelos: Array<{ id: string; nome: string; grupo: "apud" | "pessoa" }>;
   temaEscolhido: EscolhaDeTema;
   /** O painel que está aberto, para o texto do item (abrir ou fechar). */
   painelAberto: Painel | null;
@@ -93,7 +116,10 @@ export interface ContextoDosMenus {
   /** Abre o painel da página: papel, frente e verso, margens e numeração (etapa 3k-2). */
   aoAbrirPagina: () => void;
   aoEscolherTema: (e: EscolhaDeTema) => void;
-  aoTrocarNorma: (n: string) => void;
+  /** Troca o modelo do trabalho (pelo código). */
+  aoTrocarNorma: (id: string) => void;
+  /** "Salvar como modelo…" (4b-1). */
+  aoSalvarComoModelo?: () => void;
   aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
@@ -254,14 +280,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
       id: "modelo",
       rotulo: "Modelo",
       itens: [
-        { tipo: "titulo", id: "norma", rotulo: "Norma do trabalho" },
-        ...c.normas.map<ItemDeMenu>((n) => ({
-          tipo: "opcao",
-          id: `norma-${n}`,
-          rotulo: n,
-          marcado: n === c.norma,
-          aoEscolher: () => c.aoTrocarNorma(n),
-        })),
+        ...itensDosModelos(c),
         {
           tipo: "acao",
           id: "opcoes-do-bloco",
