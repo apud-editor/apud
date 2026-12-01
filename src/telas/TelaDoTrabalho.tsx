@@ -18,6 +18,7 @@ import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/sal
 import { registrarAntesDeSair } from "./sair";
 import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
+import { listaDoTrabalhoNoWorker, motorDaLista } from "../citacoes/lista-no-worker";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { motor } from "../conversor/motor";
 import { estilosEmbutidos, modeloEmbutido, normasEmbutidas, textoNoModelo } from "../modelos/embutidos";
@@ -188,6 +189,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     if (painel !== "ajustes") setLugarNaAbertura(null);
   }, [painel]);
 
+  // O estilo da lista de referências fica pronto no worker logo que o trabalho abre (ou a norma muda):
+  // ler o estilo da APA leva quase meio segundo, e assim a primeira Prévia não espera (parte 5a).
+  useEffect(() => {
+    try {
+      motorDaLista.preparar(lerNorma.current().csl);
+    } catch {
+      // Sem a norma, a Prévia mostra o problema.
+    }
+  }, [nomeDaNorma]);
+
   // Alt+R: Referências; Alt+P: Prévia. Com uma janela aberta na frente (como a do "@"), os atalhos esperam.
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
@@ -282,7 +293,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     try {
       const { modelo, csl } = lerNorma.current();
       const doc = lerDocumento.current();
-      const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, csl }), arquivosDasImagens(doc));
+      const lista = await listaDoTrabalhoNoWorker(doc, modelo, csl);
+      const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, lista }), arquivosDasImagens(doc));
       const onde = await armazenamento.exportarPdf(nomeDoPdf(nomeSalvo.current), pdf);
       if (onde) setExportado(onde);
     } catch (e) {

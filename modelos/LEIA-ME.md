@@ -12,6 +12,7 @@ Bloco de Notas.
 | `apa.txt` | APA 7ª edição = Em branco + diferenças |
 | `exemplos/` | Exemplo de modelo de uma faculdade, que herda da ABNT |
 | `estilos/abnt.csl` e `estilos/apa.csl` | Estilos de citação no formato do Zotero (CSL), que montam a lista de referências |
+| `estilos/termos/` | Os termos do CSL em pt-BR e en-US ("Disponível em", os meses, "org."), do repositório citation-style-language/locales (CC BY-SA 3.0). Desde a parte 5a, a lista é montada pelo citeproc-js, fora do Typst, e ele lê estes termos. Depois de trocar um arquivo, rode `npm run termos-do-csl` |
 
 Os modelos ABNT e APA continuam os perfis da versão 1: cada regra foi para o
 elemento a que pertence, com a mesma origem, a mesma situação e o mesmo

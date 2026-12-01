@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { carregarModelo, carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import type { Bloco, CitacaoLonga, Documento } from "../documento/modelo";
 import { alturaDaLinhaEmPontos, espacoEmPontos, paragrafosDaCitacaoNoWord } from "./fluidez";
-import { documentoParaTypst } from "./typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
 const raiz = join(import.meta.dirname, "..", "..");
 const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });

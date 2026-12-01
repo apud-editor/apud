@@ -8,7 +8,7 @@ import { carregarModelo, carregarNorma, documentoDeProva } from "../../scripts/p
 import type { Bloco, Documento, Figura, Tabela } from "../documento/modelo";
 import { notaDoQuadro, numerarIlustracoes, textoDaReferencia } from "../modelos/ilustracoes";
 import { fiosDaTabela, larguraDasColunas, larguraDoTextoNaPagina } from "./tabelas";
-import { documentoParaTypst } from "./typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
 const raiz = join(import.meta.dirname, "..", "..");
 const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });

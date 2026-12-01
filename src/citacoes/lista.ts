@@ -1,0 +1,293 @@
+// A lista de referências montada pelo citeproc-js (o processador de CSL do
+// Zotero), fora do Typst (parte 5a, decisão 9 da V2).
+//
+// Até a 3m, o Typst montava a lista sozinho (bibliography), com o hayagriva por
+// dentro. Agora o citeproc-js monta a lista como texto com marcas (itálico,
+// negrito, endereço), e o Typst só a escreve. A mesma lista pronta serve para o
+// Word (etapa 6), que a lê sem refazer a conta.
+//
+// Este módulo é só conta, sem tela: roda no worker do navegador
+// (lista.worker.ts), no Node (scripts) e nos testes.
+//
+// citeproc-js: (c) Frank Bennett · citeproc-js implements the Citation Style
+// Language · https://citationstyles.org/ · licença CPAL-1.0 (escolhida pelo
+// Francisco em 30/11/2026), código em https://github.com/Juris-M/citeproc-js
+
+import CSL, { type Engine } from "citeproc";
+import type { ItemCsl } from "./csl-json";
+import { TERMOS_DO_CSL } from "./termos-do-csl";
+
+export type { ItemCsl } from "./csl-json";
+
+/** Um pedaço de uma referência pronta: um texto com as marcas dele. */
+export interface PedacoDaLista {
+  texto: string;
+  italico?: true;
+  negrito?: true;
+  sublinhado?: true;
+  versalete?: true;
+  sobrescrito?: true;
+  subscrito?: true;
+  /** O pedaço é um endereço que se clica (a URL ou o DOI). */
+  endereco?: string;
+}
+
+/** Uma referência da lista, pronta: o código da obra e o texto em pedaços. */
+export interface ReferenciaPronta {
+  id: string;
+  pedacos: PedacoDaLista[];
+}
+
+/** A lista inteira, na ordem que o estilo dá. */
+export interface ListaPronta {
+  referencias: ReferenciaPronta[];
+  /**
+   * O estilo pede recuo nas linhas seguintes (hanging-indent="true", a APA).
+   * O Typst punha, nesse caso, cada referência num bloco com 1,5 em de recuo à
+   * esquerda e a primeira linha puxada de volta; o conversor faz igual.
+   */
+  recuoDoEstilo: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// O formato de saída do Apud no citeproc-js
+
+/**
+ * O formato "apud" é o HTML do citeproc-js com uma diferença: o texto não é
+ * mexido. O HTML troca "º" e "ª" por um "o" e um "a" sobrescritos (Lei n<sup>o</sup>),
+ * e o Apud quer o caractere como está, como o Typst escrevia.
+ */
+function registrarFormato() {
+  const formatos = CSL.Output.Formats;
+  if (formatos.apud) return;
+  formatos.apud = {
+    ...formatos.html,
+    text_escape: (texto?: string) => (texto ?? "").replace(/&/g, "&#38;").replace(/</g, "&#60;").replace(/>/g, "&#62;"),
+    "@bibliography/entry": (_estado: unknown, texto: string) => `<div class="csl-entry">${texto}</div>`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Do HTML para os pedaços
+
+const ENTIDADES: Record<string, string> = { "&#38;": "&", "&#60;": "<", "&#62;": ">", "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"' };
+
+function desfazerEntidades(texto: string): string {
+  return texto.replace(/&#(\d+);|&#x([0-9a-f]+);|&(?:amp|lt|gt|quot);/gi, (todo, dec?: string, hex?: string) =>
+    dec ? String.fromCodePoint(Number(dec)) : hex ? String.fromCodePoint(parseInt(hex, 16)) : ENTIDADES[todo.toLowerCase()],
+  );
+}
+
+type Marcas = Omit<PedacoDaLista, "texto">;
+
+/** O que cada etiqueta do HTML do citeproc-js liga ou desliga. */
+function marcasDaEtiqueta(etiqueta: string): Partial<Record<keyof Marcas, true | false | string>> | undefined {
+  const nome = etiqueta.match(/^<(\w+)/)?.[1];
+  if (nome === "i" || nome === "em") return { italico: true };
+  if (nome === "b") return { negrito: true };
+  if (nome === "sup") return { sobrescrito: true };
+  if (nome === "sub") return { subscrito: true };
+  if (nome === "a") return { endereco: desfazerEntidades(etiqueta.match(/href="([^"]*)"/)?.[1] ?? "") };
+  if (nome === "span") {
+    const estilo = etiqueta.match(/style="([^"]*)"/)?.[1] ?? "";
+    if (estilo.includes("font-style:normal")) return { italico: false };
+    if (estilo.includes("font-weight:normal")) return { negrito: false };
+    if (estilo.includes("font-variant:small-caps")) return { versalete: true };
+    if (estilo.includes("font-variant:normal")) return { versalete: false };
+    if (estilo.includes("text-decoration:underline")) return { sublinhado: true };
+    if (estilo.includes("text-decoration:none")) return { sublinhado: false };
+    return {};
+  }
+  return undefined;
+}
+
+/** Uma referência do HTML do citeproc-js em pedaços com marcas. */
+export function pedacosDoHtml(html: string): PedacoDaLista[] {
+  const pedacos: PedacoDaLista[] = [];
+  const pilha: Array<{ nome: string; antes: Marcas }> = [];
+  let atuais: Marcas = {};
+  for (const parte of html.split(/(<[^>]+>)/)) {
+    if (!parte) continue;
+    if (parte.startsWith("</")) {
+      const nome = parte.slice(2, -1).trim();
+      if (nome === "div") continue;
+      const i = pilha.map((p) => p.nome).lastIndexOf(nome);
+      if (i >= 0) {
+        atuais = pilha[i].antes;
+        pilha.length = i;
+      }
+      continue;
+    }
+    if (parte.startsWith("<")) {
+      if (/^<div\b/.test(parte)) {
+        // A margem da esquerda (o número, nos estilos numéricos) se separa do resto por um espaço.
+        if (/csl-right-inline/.test(parte) && pedacos.length) pedacos.push({ texto: " " });
+        continue;
+      }
+      const mudancas = marcasDaEtiqueta(parte);
+      if (!mudancas) continue;
+      pilha.push({ nome: parte.match(/^<(\w+)/)![1], antes: atuais });
+      const novas: Marcas = { ...atuais };
+      for (const [marca, valor] of Object.entries(mudancas) as Array<[keyof Marcas, true | false | string]>) {
+        if (valor === false) delete novas[marca];
+        else (novas as Record<string, unknown>)[marca] = valor;
+      }
+      atuais = novas;
+      continue;
+    }
+    pedacos.push({ texto: desfazerEntidades(parte), ...atuais });
+  }
+  return juntarPedacos(pedacos);
+}
+
+const mesmasMarcas = (a: PedacoDaLista, b: PedacoDaLista) =>
+  a.italico === b.italico &&
+  a.negrito === b.negrito &&
+  a.sublinhado === b.sublinhado &&
+  a.versalete === b.versalete &&
+  a.sobrescrito === b.sobrescrito &&
+  a.subscrito === b.subscrito &&
+  a.endereco === b.endereco;
+
+/** Junta os pedaços vizinhos com as mesmas marcas e tira os vazios. */
+export function juntarPedacos(pedacos: PedacoDaLista[]): PedacoDaLista[] {
+  const saida: PedacoDaLista[] = [];
+  for (const p of pedacos) {
+    if (!p.texto) continue;
+    const ultimo = saida[saida.length - 1];
+    if (ultimo && mesmasMarcas(ultimo, p)) ultimo.texto += p.texto;
+    else saida.push({ ...p });
+  }
+  return saida;
+}
+
+// ---------------------------------------------------------------------------
+// O acabamento do Apud
+
+/**
+ * O que o Apud acerta depois que o citeproc-js monta a referência, para a lista
+ * sair como saía no Typst:
+ *   - o ponto de "et al." fica fora do itálico: "*et al*." (como o Typst escrevia);
+ *   - o ponto depois de um "?" ou "!" sai ("…São Paulo?." vira "…São Paulo?"): o
+ *     estilo põe o ponto depois do título mesmo quando ele já termina em "?" ou
+ *     "!", e a NBR 6023 não pede esse ponto. Vale no mesmo texto ("mais!. Natal")
+ *     e quando o "?" está no fim do negrito ou do itálico e o ponto logo depois,
+ *     fora dele. Até a 3m, eram duas regras em código Typst (PONTUACAO_DA_LISTA).
+ */
+export function acabamento(pedacos: PedacoDaLista[]): PedacoDaLista[] {
+  const saida: PedacoDaLista[] = [];
+  for (const original of pedacos) {
+    const p = { ...original };
+    if (p.italico && /(^|\s)et al\.$/.test(p.texto)) {
+      saida.push({ ...p, texto: p.texto.slice(0, -1) });
+      saida.push({ ...semMarcas(p), texto: "." });
+      continue;
+    }
+    // O ponto no começo de um texto simples, logo depois de um texto que termina em "?" ou "!".
+    const anterior = [...saida].reverse().find((x) => x.texto !== "");
+    if (!p.italico && !p.negrito && p.texto.startsWith(".") && anterior && /[?!]$/.test(anterior.texto)) p.texto = p.texto.slice(1);
+    p.texto = p.texto.replace(/([?!])\.( |$)/g, "$1$2");
+    saida.push(p);
+  }
+  return juntarPedacos(saida);
+}
+
+/** O pedaço sem as marcas de forma (fica só o endereço, se for um). */
+function semMarcas(p: PedacoDaLista): PedacoDaLista {
+  return p.endereco ? { texto: p.texto, endereco: p.endereco } : { texto: p.texto };
+}
+
+/** O texto de uma referência pronta, sem as marcas. */
+export const textoDaReferencia = (r: ReferenciaPronta): string => r.pedacos.map((p) => p.texto).join("");
+
+// ---------------------------------------------------------------------------
+// O processador, com o estilo pronto guardado
+
+interface EstiloPronto {
+  motor: Engine;
+  /** As obras que o motor tem agora, pelo código, como texto (para saber o que mudou). */
+  obras: Map<string, string>;
+  itens: Map<string, ItemCsl>;
+}
+
+/** Os estilos já preparados: ler o estilo da APA leva quase meio segundo, uma vez por sessão. */
+const estilos = new Map<string, EstiloPronto>();
+const MAXIMO_DE_ESTILOS = 4;
+
+/** As últimas listas montadas: a Prévia pede a mesma lista a cada letra digitada. */
+const listas = new Map<string, ListaPronta>();
+const MAXIMO_DE_LISTAS = 8;
+
+function guardar<T>(mapa: Map<string, T>, chave: string, valor: T, maximo: number) {
+  mapa.delete(chave);
+  mapa.set(chave, valor);
+  while (mapa.size > maximo) mapa.delete(mapa.keys().next().value!);
+}
+
+function estiloPronto(csl: string): EstiloPronto {
+  const guardado = estilos.get(csl);
+  if (guardado) {
+    guardar(estilos, csl, guardado, MAXIMO_DE_ESTILOS);
+    return guardado;
+  }
+  registrarFormato();
+  const itens = new Map<string, ItemCsl>();
+  const motor = new CSL.Engine(
+    {
+      // Os estilos do Apud são em pt-BR; o inglês dos Estados Unidos é a reserva do próprio CSL.
+      retrieveLocale: (idioma) => TERMOS_DO_CSL[idioma] ?? TERMOS_DO_CSL["en-US"],
+      retrieveItem: (id) => itens.get(id),
+    },
+    csl,
+    "pt-BR",
+    true,
+  );
+  // As URLs e os DOIs saem como endereço (link), como o Typst fazia.
+  motor.opt.development_extensions.wrap_url_and_doi = true;
+  motor.setOutputFormat("apud");
+  const pronto = { motor, obras: new Map<string, string>(), itens };
+  guardar(estilos, csl, pronto, MAXIMO_DE_ESTILOS);
+  return pronto;
+}
+
+/**
+ * Deixa o estilo pronto antes de precisar dele (o worker chama ao abrir o
+ * trabalho), para a primeira Prévia não esperar a leitura do estilo.
+ */
+export function prepararEstilo(csl: string): void {
+  estiloPronto(csl);
+}
+
+/**
+ * Monta a lista de referências das obras, com o estilo CSL já ajustado pelo
+ * modelo (perfis/csl.ts). As obras vêm na ordem da primeira citação; a ordem
+ * da lista é a do estilo.
+ */
+export function montarLista(csl: string, itens: ItemCsl[]): ListaPronta {
+  const chave = `${csl}\u0000${JSON.stringify(itens)}`;
+  const guardada = listas.get(chave);
+  if (guardada) {
+    guardar(listas, chave, guardada, MAXIMO_DE_LISTAS);
+    return guardada;
+  }
+  const estilo = estiloPronto(csl);
+  const ids = itens.map((i) => i.id);
+  const novas = new Map(itens.map((i) => [i.id, JSON.stringify(i)]));
+  // O citeproc-js não relê uma obra que ele já tem: as que mudaram saem e voltam.
+  const mudaram = ids.filter((id) => estilo.obras.has(id) && estilo.obras.get(id) !== novas.get(id));
+  estilo.itens.clear();
+  for (const i of itens) estilo.itens.set(i.id, i);
+  if (mudaram.length) estilo.motor.updateItems(ids.filter((id) => !mudaram.includes(id)));
+  estilo.motor.updateItems(ids);
+  estilo.obras = novas;
+
+  const resultado = ids.length ? estilo.motor.makeBibliography() : false;
+  const lista: ListaPronta = { referencias: [], recuoDoEstilo: false };
+  if (resultado) {
+    const [parametros, entradas] = resultado;
+    lista.recuoDoEstilo = Boolean(parametros.hangingindent);
+    lista.referencias = entradas.map((html, i) => ({ id: parametros.entry_ids[i][0], pedacos: acabamento(pedacosDoHtml(html)) }));
+  }
+  guardar(listas, chave, lista, MAXIMO_DE_LISTAS);
+  return lista;
+}

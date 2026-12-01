@@ -1,0 +1,96 @@
+// O crédito do citeproc-js na tela de início e a janela "Sobre o Apud" (parte 5a).
+//
+// O citeproc-js (o processador de CSL do Zotero, que monta a lista de
+// referências) entra no Apud pela licença CPAL-1.0, escolhida pelo Francisco em
+// 30/11/2026 (decisão 9). A CPAL pede, toda vez que o programa abre, o crédito
+// do autor original em lugar visível, nunca menos visível que outros créditos:
+// a linha fica no pé da tela "Seus trabalhos", a primeira que o Apud mostra. A
+// janela "Sobre" diz onde está o código do citeproc-js e traz a licença.
+//
+// Os endereços vão como texto, para copiar: o Apud não abre o navegador.
+
+import { useEffect, useRef } from "react";
+import { prenderTab } from "../editor/foco";
+import cpal from "../licencas/citeproc-js-CPAL-1.0.txt?raw";
+import avisoDoCiteproc from "../licencas/citeproc-js-LICENSE.txt?raw";
+
+/** O crédito que a CPAL pede (Exhibit B do citeproc-js), sem tradução: é o texto do autor. */
+export const CREDITO_DO_CITEPROC = "(c) Frank Bennett · citeproc-js implements the Citation Style Language · citationstyles.org";
+
+/** Onde está o código do citeproc-js que o Apud usa (sem modificação). */
+export const CODIGO_DO_CITEPROC = "https://github.com/Juris-M/citeproc-js";
+
+/** O que o Apud usa de outros, com a licença de cada um. */
+export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: string; endereco: string }> = [
+  { nome: "citeproc-js", papel: "monta a lista de referências", licenca: "CPAL-1.0 (código sem modificação)", endereco: CODIGO_DO_CITEPROC },
+  { nome: "Estilos e termos do CSL", papel: "a forma das referências e as palavras em cada idioma", licenca: "CC BY-SA 3.0", endereco: "https://citationstyles.org" },
+  { nome: "Typst", papel: "monta as páginas do PDF", licenca: "Apache-2.0", endereco: "https://typst.app" },
+  { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
+  { nome: "Open Sans", papel: "a fonte da tela", licenca: "OFL-1.1", endereco: "https://fonts.google.com/specimen/Open+Sans" },
+  { nome: "Ícones Tabler", papel: "os ícones da tela", licenca: "MIT", endereco: "https://tabler.io/icons" },
+  { nome: "React, TipTap e ProseMirror", papel: "a tela e o editor de texto", licenca: "MIT", endereco: "https://tiptap.dev" },
+];
+
+/** A linha do crédito no pé da tela de início, com a entrada para a janela "Sobre". */
+export function CreditoDoCiteproc({ aoAbrirSobre }: { aoAbrirSobre: () => void }) {
+  return (
+    <p className="dica-grande rodape-painel credito-citeproc">
+      Referências: {CREDITO_DO_CITEPROC} ·{" "}
+      <button type="button" className="botao-texto" onClick={aoAbrirSobre}>
+        Sobre o Apud
+      </button>
+    </p>
+  );
+}
+
+/** A janela "Sobre o Apud": as peças de outros, com a licença, e o texto da CPAL do citeproc-js. */
+export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
+  const janela = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    janela.current?.querySelector<HTMLElement>("button.primario")?.focus();
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        aoFechar();
+      }
+      if (ev.key === "Tab" && !ev.altKey && !ev.ctrlKey && !ev.metaKey && janela.current && prenderTab(janela.current, ev.shiftKey)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+      }
+    };
+    document.addEventListener("keydown", aoApertar, true);
+    return () => document.removeEventListener("keydown", aoApertar, true);
+  }, [aoFechar]);
+
+  return (
+    <div className="janela-fundo" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
+      <div ref={janela} className="janela-citacao janela-sobre" role="dialog" aria-modal="true" aria-labelledby="titulo-do-sobre">
+        <h2 id="titulo-do-sobre">Sobre o Apud</h2>
+        <p className="dica-form">Editor de texto acadêmico: você escreve o conteúdo, e o modelo aplica a norma. Estas são as peças de outros que vêm nele:</p>
+        <ul className="sobre-pecas">
+          {PECAS_DE_OUTROS.map((p) => (
+            <li key={p.nome}>
+              <b>{p.nome}</b> <span className="sobre-papel">· {p.papel}</span>
+              <span className="sobre-licenca">
+                {p.licenca} · <span className="sobre-endereco">{p.endereco}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="dica-form">
+          {CREDITO_DO_CITEPROC}. O código do citeproc-js está disponível, com a licença dele, em <span className="sobre-endereco">{CODIGO_DO_CITEPROC}</span>.
+        </p>
+        <details className="sobre-licenca-inteira">
+          <summary>Ler a licença do citeproc-js (CPAL-1.0)</summary>
+          <pre>{avisoDoCiteproc.trim()}</pre>
+          <pre>{cpal.trim()}</pre>
+        </details>
+        <div className="troca-botoes">
+          <button type="button" className="btn primario" onClick={aoFechar}>
+            Fechar
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

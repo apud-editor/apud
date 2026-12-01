@@ -4,6 +4,7 @@ import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato"
 import Assistente from "./Assistente";
 import SeletorDeTema from "../tema/SeletorDeTema";
 import { Logo } from "../marca/Marca";
+import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
 
 interface Linha {
@@ -24,6 +25,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
   const [pasta, setPasta] = useState("");
   const [problema, setProblema] = useState<string | null>(null);
   const [assistente, setAssistente] = useState(false);
+  const [sobre, setSobre] = useState(false);
 
   useEffect(() => {
     let ativo = true;
@@ -161,8 +163,11 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
             Os trabalhos ficam {rodandoNoPrograma ? <>na pasta <b>{pasta}</b></> : <>na {pasta}</>}, como arquivos .apud, e
             funcionam sem internet. Salvar é automático.
           </p>
+          {/* A licença do citeproc-js (CPAL) pede o crédito toda vez que o Apud abre (parte 5a, decisão 9). */}
+          <CreditoDoCiteproc aoAbrirSobre={() => setSobre(true)} />
         </div>
       </main>
+      {sobre && <JanelaSobre aoFechar={() => setSobre(false)} />}
     </div>
   );
 }

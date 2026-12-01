@@ -13,7 +13,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { criarMotor, citacoesDoTexto } from "../src/citacoes/motor";
-import { escaparTexto, pedacosParaTypst, PONTUACAO_DA_LISTA, registrar } from "../src/conversor/typst";
+import { escaparTexto, pedacosParaTypst, referenciaParaTypst } from "../src/conversor/typst";
+import { itensDaLista } from "../src/citacoes/csl-json";
+import { montarLista, type PedacoDaLista, type ReferenciaPronta } from "../src/citacoes/lista";
 import { arquivosDasImagens } from "../src/conversor/elementos";
 import { pedidoNoModelo } from "../src/conversor/abertura";
 import { formatarMensagem, type PerfilResolvido } from "../src/perfis";
@@ -438,6 +440,22 @@ export function htmlParaTexto(html: string): string {
 }
 
 /**
+ * Uma referência da lista pronta (parte 5a) como texto com as mesmas marcas do
+ * gabarito: **negrito**, *itálico*, __sublinhado__. Passa pelo mesmo caminho do
+ * HTML do Typst, para o gabarito de antes continuar valendo letra por letra.
+ */
+export function referenciaComoTexto(r: ReferenciaPronta): string {
+  const html = (p: PedacoDaLista) => {
+    let t = p.texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    if (p.italico) t = `<em>${t}</em>`;
+    if (p.negrito) t = `<strong>${t}</strong>`;
+    if (p.sublinhado) t = `<span style="text-decoration: underline">${t}</span>`;
+    return t;
+  };
+  return htmlParaTexto(r.pedacos.map(html).join(""));
+}
+
+/**
  * Monta as chamadas e a lista do documento de prova com o motor do Apud, no
  * Typst, com o modelo (e as escolhas do trabalho, se houver), e devolve como saíram.
  */
@@ -445,24 +463,29 @@ export function rodarProva(arquivoDoPerfil: string, ajustes: Record<string, stri
   return rodarTrabalho(documentoDeProva(), carregarNorma(arquivoDoPerfil, ajustes));
 }
 
-/** O mesmo que rodarProva, para qualquer trabalho (os artigos de teste, por exemplo). */
+/**
+ * O mesmo que rodarProva, para qualquer trabalho (os artigos de teste, por
+ * exemplo). As chamadas saem do Typst, em HTML; a lista sai pronta do
+ * citeproc-js (parte 5a), como no conversor.
+ */
 export function rodarTrabalho({ documento, escritas }: { documento: Documento; escritas: string[] }, norma: NormaDoTrabalho): ResultadoDaProva & { avisos: string[] } {
   const { perfil, csl, modelo } = norma;
   const motor = criarMotor(documento, perfil);
   const titulo = valorEfetivo(modelo, "referencias", "título")?.texto ?? "Referências";
+  const lista = montarLista(csl, itensDaLista(motor.referenciasDoTypst));
   // Na ordem do texto, para o motor saber qual é a primeira citação de cada obra.
   const avisos: string[] = [];
   const chamadas = citacoesDoTexto(documento.blocos).map((c, i) => {
     const m = motor.montar(c);
     for (const a of m.avisos) avisos.push(`${escritas[i]}: ${a.mensagem}`);
-    return `#block[C${i + 1}: ${m.obras.map(registrar).join("")}${pedacosParaTypst(m.pedacos)}]`;
+    return `#block[C${i + 1}: ${pedacosParaTypst(m.pedacos)}]`;
   });
   const typst = [
     `#set text(lang: "pt", region: "BR")`,
     ...chamadas,
+    `#heading(numbering: none)[${escaparTexto(titulo)}]`,
     `#{`,
-    PONTUACAO_DA_LISTA,
-    `  bibliography(bytes(${JSON.stringify(JSON.stringify(motor.referenciasDoTypst))}), style: bytes(${JSON.stringify(csl)}), title: [${escaparTexto(titulo)}])`,
+    ...lista.referencias.map((r) => `  ${referenciaParaTypst(r, lista.recuoDoEstilo)}`),
     `}`,
   ].join("\n");
 
@@ -474,24 +497,12 @@ export function rodarTrabalho({ documento, escritas }: { documento: Documento; e
   }
   const html = saida.result.html();
   const blocos = [...html.matchAll(/<(?:div|p)>C(\d+): ([\s\S]*?)<\/(?:div|p)>/g)];
-  const itens = [...html.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)];
   return {
     chamadas: blocos.map((b) => ({ escrita: escritas[Number(b[1]) - 1], saida: htmlParaTexto(b[2]) })),
-    referencias: itens.map((i) => htmlParaTexto(semPontoDobradoNoHtml(i[1]))),
+    referencias: lista.referencias.map(referenciaComoTexto),
     typst,
     avisos,
   };
-}
-
-/**
- * No HTML (de onde sai o gabarito), cada referência é um item de lista, e a regra
- * do Typst que tira o ponto depois de "?" ou "!" no fim do negrito ou do itálico
- * só alcança o PDF (lá cada referência é um bloco). Aqui se faz o mesmo no texto,
- * para o gabarito mostrar o que sai no PDF. O caso no mesmo texto ("mais!. Natal")
- * o Typst já corrige nos dois.
- */
-export function semPontoDobradoNoHtml(html: string): string {
-  return html.replace(/([?!])(<\/(?:strong|em)>)\./g, "$1$2");
 }
 
 /** Gera o PDF do documento de prova (só chamadas e referências). */

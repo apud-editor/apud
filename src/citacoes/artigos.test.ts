@@ -333,9 +333,16 @@ describe("mesmo autor na ABNT: ordem e letras (NBR 6023:2025, 9.1; NBR 10520)", 
     expect(r.referencias.map((l) => l.slice(0, 30))).toEqual(["BRASIL. **Lei nº 9.979, de 5 d", "BRASIL. **Lei nº 12.384, de 3 "]);
   });
 
-  it("na APA, o mesmo autor continua pelo ano", () => {
+  it("na APA, o mesmo autor continua pelo ano, e não pelo título", () => {
+    const livro = (id: string, titulo: string, ano: number): Referencia => ({ id, tipo: "livro", autores: [pessoa("Rudio", "Franz")], titulo, data: { ano } });
+    const r = montar("[@b; @a]", [livro("a", "Zeta", 1998), livro("b", "Alfa", 2000)], "apa.txt");
+    expect(r.referencias.map((l) => l.slice(0, 16))).toEqual(["Rudio, F. (1998)", "Rudio, F. (2000)"]);
+  });
+
+  it("na APA, a lei entra pelo título, com os números em ordem crescente (parte 5a, como o Zotero)", () => {
+    // Até a 3m, a chave de ordem comparava o texto letra por letra, e "12.384" vinha antes de "9.979".
     const r = montar("[@b; @a]", [lei("a", "Lei nº 12.384", 1998), lei("b", "Lei nº 9.979", 2000)], "apa.txt");
-    expect(r.referencias[0]).toContain("12.384");
+    expect(r.referencias.map((l) => l.slice(0, 12))).toEqual(["Lei nº 9.979", "Lei nº 12.38"]);
   });
 
   it("com a letra do ano, a postagem não perde o dia e o mês: 30 jul. 2025a", () => {

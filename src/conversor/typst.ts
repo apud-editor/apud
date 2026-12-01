@@ -18,9 +18,10 @@
 // bloco "Lista de referências". Tudo o que sai no PDF tem um lugar no editor.
 //
 // Citações e referências (fase 2): cada citação é montada pelo motor de
-// citações (citacoes/motor.ts) com as regras de citação do modelo, e uma marca invisível
-// põe a obra na lista. A lista é montada pelo estilo CSL dentro do Typst, só
-// com as obras citadas.
+// citações (citacoes/motor.ts) com as regras de citação do modelo. A lista de
+// referências, só com as obras citadas, chega pronta (parte 5a): o citeproc-js
+// a monta fora do Typst, com o estilo CSL do modelo (citacoes/lista.ts), e o
+// conversor só a escreve.
 //
 // Citação longa, notas de rodapé, figuras e tabelas (fase 3): a forma de
 // cada um vem do modelo (recuo, fonte menor, espaço simples, fios da tabela).
@@ -109,6 +110,7 @@ import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaRefe
 import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documento/partes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { criarMotor, temGrifo, type Motor, type Pedaco } from "../citacoes/motor";
+import type { ListaPronta, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
 
 /** Altura da linha simples, em "em" (vezes o tamanho da fonte), como no Word. */
 const LINHA_SIMPLES = 1.15;
@@ -117,10 +119,13 @@ export interface OpcoesDoConversor {
   /** Nome do trabalho, que vai para as propriedades do PDF. */
   titulo?: string;
   /**
-   * O estilo CSL da norma (perfis/norma.ts), que monta a lista de referências.
-   * Obrigatório quando o texto tem a lista de referências e citações.
+   * A lista de referências pronta, montada pelo citeproc-js com o estilo CSL do
+   * modelo (citacoes/lista.ts): no programa, no worker da lista
+   * (citacoes/lista-no-worker.ts); nos scripts e nos testes, na hora
+   * (conversor/com-lista.ts). Obrigatória quando o texto tem a lista de
+   * referências e citações.
    */
-  csl?: string;
+  lista?: ListaPronta;
   /**
    * Só para a prévia: uma marca invisível antes de cada bloco do texto e, no fim,
    * a lista de onde cada marca ficou (página e altura), para a prévia acompanhar
@@ -502,9 +507,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const motor = criarMotor(doc, perfilDeCitacoes(modelo));
   const caminhos = caminhosDasImagens(doc);
   // A lista de referências sai onde está o primeiro bloco "Lista de referências".
-  // Sem o bloco, o PDF sai sem lista (o editor avisa) e as citações saem só como
-  // texto: as marcas que põem as obras na lista não teriam lista onde entrar, e o
-  // Typst não monta o documento. Um segundo bloco não repete a lista.
+  // Sem o bloco, o PDF sai sem lista (o editor avisa). Um segundo bloco não repete a lista.
   const temLista = doc.blocos.some((b) => b.tipo === "referencias");
   let listaJaSaiu = false;
   const escrita: Escrita = {
@@ -528,8 +531,8 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     lista: () => {
       if (listaJaSaiu || !motor.citadas.length) return "";
       listaJaSaiu = true;
-      if (!opcoes.csl) throw new Error("falta o estilo CSL da norma para montar a lista de referências");
-      return listaDeReferencias(motor, r, opcoes.csl, medidas);
+      if (!opcoes.lista) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever a lista");
+      return listaDeReferencias(opcoes.lista, r, medidas);
     },
   };
   if (elementos.length) {
@@ -1491,68 +1494,14 @@ function listaDeSiglasParaTypst(lista: ListaDeSiglas, r: Leitor, m: Medidas): st
 // Referências
 
 /**
- * Pontuação dobrada na lista de referências. O motor de referências (CSL) põe
- * o ponto depois do título mesmo quando ele termina em "?" ou "!"
- * ("…São Paulo?**.**"), e a NBR 6023 não pede esse ponto. Estas regras, em
- * código do Typst, tiram o ponto: a primeira quando os dois estão no mesmo
- * texto ("mais!. Natal"); a segunda quando o "?" está no fim do negrito ou do
- * itálico e o ponto logo depois, fora dele (aí é preciso olhar a referência
- * inteira: cada referência é um bloco, e a regra refaz só as que mudam).
- * Valem só dentro da lista. O script de prova usa as mesmas regras.
- */
-export const PONTUACAO_DA_LISTA = String.raw`
-  let apud-fim-do-texto(c) = {
-    if c.has("text") { c.text }
-    else if c.has("body") { apud-fim-do-texto(c.body) }
-    else if c.has("child") { apud-fim-do-texto(c.child) }
-    else if c.has("children") and c.children.len() > 0 { apud-fim-do-texto(c.children.last()) }
-    else { "" }
-  }
-  // Devolve (o conteúdo sem o ponto dobrado, o texto em que ele termina). Desce
-  // pelas sequências e pelos invólucros (menos negrito e itálico), levando o fim
-  // do texto anterior, porque o ponto pode estar numa camada e o "?" noutra.
-  let apud-tira-ponto(c, anterior) = {
-    if type(c) != content { return (c, anterior) }
-    if c.has("text") {
-      if c.text.starts-with(".") and (anterior.ends-with("?") or anterior.ends-with("!")) {
-        let resto = c.text.slice(1)
-        return (text(resto), if resto == "" { anterior } else { resto })
-      }
-      return (c, if c.text == "" { anterior } else { c.text })
-    }
-    if c.has("children") {
-      let saida = ()
-      let fim = anterior
-      for filho in c.children {
-        let (novo, f) = apud-tira-ponto(filho, fim)
-        saida.push(novo)
-        fim = f
-      }
-      return (saida.join(), fim)
-    }
-    if c.func() != strong and c.func() != emph and c.has("body") and type(c.body) == content {
-      let (novo, f) = apud-tira-ponto(c.body, anterior)
-      return (if novo == c.body { c } else { novo }, f)
-    }
-    let t = apud-fim-do-texto(c)
-    (c, if t == "" { anterior } else { t })
-  }
-  show block: it => {
-    if type(it.body) != content { return it }
-    let (novo, _) = apud-tira-ponto(it.body, "")
-    if novo == it.body { it } else { let f = it.fields(); let _ = f.remove("body"); block(..f, novo) }
-  }
-  show regex("[?!]\\.( |$)"): m => m.text.slice(0, 1) + m.text.slice(2)
-`;
-
-/**
  * O título e a lista de referências, onde a pessoa pôs o bloco. O título vem
  * do modelo e tem a forma de um título de nível 1 sem número, centralizado se
- * o modelo manda (ABNT: REFERÊNCIAS; APA: Referências). A lista vem do CSL:
+ * o modelo manda (ABNT: REFERÊNCIAS; APA: Referências). A lista chega pronta
+ * do citeproc-js (citacoes/lista.ts), e cada referência vira um bloco:
  *   - ABNT: espaço simples e uma linha em branco entre as referências;
  *   - APA: o espaço do texto, sem linha em branco, e as linhas seguintes recuadas.
  */
-function listaDeReferencias(motor: Motor, r: Leitor, csl: string, m: Medidas): string {
+function listaDeReferencias(lista: ListaPronta, r: Leitor, m: Medidas): string {
   const rotulo = r.texto("referencias", "título");
   const centralizado = r.texto("titulos.semNumero", "alinhamento") === "centralizado";
   const titulo = `heading(level: 1, numbering: none, outlined: true)[${escaparTexto(rotulo)}]`;
@@ -1563,21 +1512,44 @@ function listaDeReferencias(motor: Motor, r: Leitor, csl: string, m: Medidas): s
   const entreReferencias = simples ? `${branco} * ${passoSimples}` : `${m.entre} + ${branco} * ${passoSimples}`;
   const justificar = r.texto("referencias", "alinhamento") !== "à esquerda";
   const pendente = r.medida("referencias", "recuo das linhas seguintes");
-  const dados = JSON.stringify(motor.referenciasDoTypst);
   return [
     centralizado ? `#align(center, ${titulo})` : `#${titulo}`,
     `#{`,
     `  set par(justify: ${justificar}, first-line-indent: 0pt, hanging-indent: ${pendente}, leading: ${entreLinhas}, spacing: ${entreReferencias})`,
     `  set block(spacing: ${entreReferencias})`,
-    PONTUACAO_DA_LISTA,
     // Em português, o Typst repete na linha de baixo o hífen da quebra ("contra-" /
     // "-pessoas"), como manda a regra para palavras. Num endereço da internet isso
     // muda o endereço: nos endereços, o hífen não se repete.
     `  show link: set text(lang: "en")`,
-    `  bibliography(bytes(${texto(dados)}), style: bytes(${texto(csl)}), title: none)`,
+    ...lista.referencias.map((ref) => `  ${referenciaParaTypst(ref, lista.recuoDoEstilo)}`),
     `}`,
     "",
   ].join("\n");
+}
+
+/**
+ * Uma referência pronta como um bloco do Typst, do jeito que o Typst montava a
+ * lista até a 3m (typst-layout, regra da bibliography): um bloco por
+ * referência; com o recuo do estilo (APA), o bloco tem 1,5 em de recuo à
+ * esquerda e a primeira linha volta 1,5 em. O texto vai como texto do Typst
+ * (#"…"), sem passar pela marcação: as aspas, o "*" e o "_" saem como estão.
+ */
+export function referenciaParaTypst(ref: ReferenciaPronta, recuoDoEstilo: boolean): string {
+  const corpo = ref.pedacos.map(pedacoDaListaParaTypst).join("");
+  return recuoDoEstilo ? `block(inset: (left: 1.5em))[#h(-1.5em)${corpo}]` : `block[${corpo}]`;
+}
+
+/** Um pedaço da referência, com as marcas na mesma ordem em que o Typst as punha. */
+function pedacoDaListaParaTypst(p: PedacoDaLista): string {
+  let c = `#${texto(p.texto)}`;
+  if (p.endereco) c = `#link(${texto(p.endereco)})[${c}]`;
+  if (p.italico) c = `#emph[${c}]`;
+  if (p.versalete) c = `#smallcaps[${c}]`;
+  if (p.negrito) c = `#strong[${c}]`;
+  if (p.sublinhado) c = `#underline[${c}]`;
+  if (p.sobrescrito) c = `#h(0pt, weak: true)#super[${c}]`;
+  if (p.subscrito) c = `#h(0pt, weak: true)#sub[${c}]`;
+  return c;
 }
 
 // ---------------------------------------------------------------------------
@@ -1585,6 +1557,10 @@ function listaDeReferencias(motor: Motor, r: Leitor, csl: string, m: Medidas): s
 
 interface Escrita {
   motor: Motor;
+  /** Dentro da tabela, a citação vai sem a marca invisível (MARCA_DA_OBRA), como antes da 5a. */
+  naTabela?: boolean;
+  /** O trabalho não tem o bloco da lista: as citações vão sem a marca invisível, como antes da 5a. */
+  semLista?: boolean;
   /** A imagem de uma figura e o caminho dela para o motor; undefined se sumiu do arquivo. */
   imagem: (id: string) => { imagem: Imagem; caminho: string } | undefined;
   /** APA: a expressão "[ênfase adicionada]", que vai logo depois do trecho destacado. */
@@ -1593,18 +1569,10 @@ interface Escrita {
   lista: () => string;
   /** Se o bloco da lista vai mostrar a lista (o primeiro bloco, com obras citadas). */
   temALista: () => boolean;
-  /** O trabalho não tem o bloco da lista: as citações saem sem as marcas da lista. */
-  semLista?: boolean;
   /** As etiquetas das notas com "só esta" (etapa 3d), que a regra do rodapé lê. */
   notas?: Map<NotaDeRodape, string>;
   /** O Typst de uma referência cruzada (etapa 3g): "Tabela 2", com o link, ou o aviso de alvo apagado. */
   referencia?: (alvo: string) => string;
-  /**
-   * Quando existe, as marcas que põem as obras na lista ficam guardadas aqui
-   * em vez de irem no meio do texto. A tabela mede o próprio conteúdo, e o
-   * Typst não sabe medir um texto com essas marcas.
-   */
-  registros?: string[];
 }
 
 /** Na APA, o destaque seu vai dentro da citação, depois do trecho em itálico: "[ênfase adicionada]". */
@@ -1647,8 +1615,15 @@ export function pedacosParaTypst(pedacos: Pedaco[]): string {
   return pedacos.map((p) => (p.italico ? `#emph[${escaparTexto(p.texto)}]` : escaparTexto(p.texto))).join("");
 }
 
-/** Marca invisível que põe a obra na lista de referências. */
-export const registrar = (id: string) => `#cite(label(${texto(id)}), form: none)`;
+/**
+ * Uma marca invisível antes de cada obra citada, onde até a 3m ficava a marca
+ * que punha a obra na lista do Typst (#cite(…, form: none)). Desde a 5a a lista
+ * chega pronta e a marca não põe nada em lista nenhuma, mas ela fica: sem ela,
+ * o Typst justifica as linhas que têm citação um pouco diferente (menos de 1
+ * ponto), e o PDF dos trabalhos de hoje mudaria. Na tabela, a marca de antes
+ * não ia na linha, e sem o bloco da lista não havia marca: ali não vai nenhuma.
+ */
+const MARCA_DA_OBRA = `#metadata("apud-obra")`;
 
 /** Se há algo escrito (texto ou citação), sem montar as citações. */
 const temConteudo = (trechos: Trecho[]) => trechos.some((t) => !ehTexto(t) || t.texto.trim());
@@ -1946,7 +1921,7 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
  */
 function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   const il = ilustracaoDoBloco(b, m);
-  const e: Escrita = { ...escrita, registros: [] };
+  const e: Escrita = { ...escrita, naTabela: true };
   const { acima, abaixo, titulo, numero: n } = identificacao(b, m, e);
   const colunas = b.linhas[0]?.length ?? 1;
   const fio = il.fios ? "table.hline(stroke: 0.5pt)," : "";
@@ -2073,7 +2048,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
       il.naLarguraDaIlustracao || continuidade
         ? [`${recuo}[`, partes(`grade(${fracoes})`, !continuidade), `]`]
         : [`[`, partes(recuo ? `${recuo}[#grade(${fracoes})]` : `grade(${fracoes})`), `]`];
-    return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[${e.registros!.join("")}]`, ...pedacos, `})`, ""].join("\n");
+    return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[]`, ...pedacos, `})`, ""].join("\n");
   }
   if (il.tabelaNaLarguraDoConteudo) {
     // A largura do conteúdo, no meio da página. Se o título for mais largo, a
@@ -2081,7 +2056,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     const lugar = il.centralizada ? "center" : "left";
     const medir = continuidade ? `grade((auto,) * ${colunas}, topo: false)` : `grade((auto,) * ${colunas})`;
     return [
-      `#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%)[${e.registros!.join("")}#layout(espaco => {`,
+      `#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%)[#layout(espaco => {`,
       grade,
       `  let natural = measure(${medir}, width: espaco.width).width`,
       `  let doTitulo = measure([${titulo}], width: espaco.width).width`,
@@ -2098,7 +2073,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   const larguras = colunas > 1 ? `(auto, ..((1fr,) * ${colunas - 1}))` : `(1fr,)`;
   // Com a continuidade do IBGE (o quadro da ABNT, que fica na largura do texto), o título vai no
   // cabeçalho que se repete em cada página, e não também acima da grade (3l-2).
-  return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[${e.registros!.join("")}`, partes(`grade(${larguras})`, !continuidade), `]`, `})`, ""].join("\n");
+  return [`#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, {`, grade, `[`, partes(`grade(${larguras})`, !continuidade), `]`, `})`, ""].join("\n");
 }
 
 /** O ponto que fecha um título na mesma linha (APA), se a pessoa não pôs pontuação. */
@@ -2195,12 +2170,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
     .map((t) => {
       if (ehCitacao(t)) {
         const c = e.motor.montar(t.citacao);
-        const marcas = e.semLista ? "" : c.obras.map(registrar).join("");
-        if (e.registros) {
-          e.registros.push(marcas);
-          return pedacosParaTypst(c.pedacos);
-        }
-        return marcas + pedacosParaTypst(c.pedacos);
+        return (e.naTabela || e.semLista ? "" : c.obras.map(() => MARCA_DA_OBRA).join("")) + pedacosParaTypst(c.pedacos);
       }
       // A forma da nota (fonte, filete, linhas seguintes) está no #show footnote.entry.
       if (ehNota(t)) {

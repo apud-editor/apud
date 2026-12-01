@@ -32,9 +32,14 @@
     - title-short: o título curto da obra sem autor, como "Guia [...]";
     - number: o número eletrônico de artigos sem página (e2025001);
     - dimensions: as notas da referência (elementos complementares), antes
-      do endereço;
-    - note: a chave de ordem alfabética sem acentos, porque o
-      Typst ordena "Ávila" depois de "Zé".
+      do endereço.
+
+    QUEM MONTA A LISTA (parte 5a)
+    Desde a 5a, a lista é montada pelo citeproc-js, o processador do Zotero,
+    fora do Typst. Ele ordena os acentos ("Ávila" antes de "Barros") e os
+    números ("Lei nº 9.979" antes de "Lei nº 12.384") sozinho, então a chave
+    de ordem que o Apud punha no campo note saiu. A ordem segue a NBR
+    6023:2025 (9.1): o autor, depois o título, e o ano só desempata.
   -->
   <info>
     <title>ABNT (Apud): NBR 10520:2023 e NBR 6023:2025</title>
@@ -129,7 +134,18 @@
       <et-al font-style="italic"/>
       <label form="short" prefix=" (" suffix=")" text-case="lowercase"/>
       <substitute>
-        <names variable="editor"/>
+        <!-- Parte 5a: o organizador no lugar do autor leva o próprio <name>,
+             com as marcas. Sem ele, o citeproc-js herda o nome do autor mas
+             não a escolha dos prenomes (initialize). -->
+        <names variable="editor">
+          <!-- apud: referências, prenomes -->
+          <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
+            <!-- apud: referências, sobrenome -->
+            <name-part name="family"/>
+          </name>
+          <et-al font-style="italic"/>
+          <label form="short" prefix=" (" suffix=")" text-case="lowercase"/>
+        </names>
         <!-- Obra sem autor: entra pelo título, sem destaque. O Apud já põe a
              primeira palavra em maiúsculas (GUIA de normalização). -->
         <text variable="title"/>
@@ -445,8 +461,8 @@
   <!-- apud: autores, quatro ou mais -->
   <bibliography>
     <sort>
-      <key variable="note"/>
       <key macro="autor"/>
+      <key variable="title"/>
       <key macro="ano"/>
     </sort>
     <layout>

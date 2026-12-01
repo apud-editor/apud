@@ -75,7 +75,7 @@
 
 #heading(level: 1, numbering: none)[Introdução]
 
-O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental #cite(label("silva2019"), form: none)\(J\. P\. Silva\, 2019\, p\. 15\)\. Segundo #cite(label("lima2018"), form: none)Lima et al\. \(2018\)\, ele começa antes da primeira consulta\. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos #cite(label("brasil2001"), form: none)\(Lei nº 10\.216\, 2001\)\.
+O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental #metadata("apud-obra")\(J\. P\. Silva\, 2019\, p\. 15\)\. Segundo #metadata("apud-obra")Lima et al\. \(2018\)\, ele começa antes da primeira consulta\. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos #metadata("apud-obra")\(Lei nº 10\.216\, 2001\)\.
 
 Este relato está dividido em três partes\:
 
@@ -89,13 +89,13 @@ Este relato está dividido em três partes\:
 
 #heading(level: 2, numbering: none)[O serviço de saúde mental]
 
-O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes da formação em psicologia #cite(label("abep2023"), form: none)\(Associação Brasileira de Ensino de Psicologia\, 2023\)\. Dados nacionais mostram a distribuição dos profissionais pelo país #cite(label("inpsi2011"), form: none)\(INPSI\, 2011\)\.#footnote[As atividades descritas foram autorizadas pela coordenação do serviço e pelo supervisor de estágio\.]
+O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes da formação em psicologia #metadata("apud-obra")\(Associação Brasileira de Ensino de Psicologia\, 2023\)\. Dados nacionais mostram a distribuição dos profissionais pelo país #metadata("apud-obra")\(INPSI\, 2011\)\.#footnote[As atividades descritas foram autorizadas pela coordenação do serviço e pelo supervisor de estágio\.]
 
 #heading(level: 3, numbering: none)[Atividades realizadas]
 
 #heading(level: 4, numbering: none)[Escuta inicial\.]
 
-#destaque-do-titulo(5, [Primeiros contatos\.]) Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #cite(label("souza2020a"), form: none)#cite(label("souza2020b"), form: none)\(Souza\, 2020a\, 2020b\)\. Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
+#destaque-do-titulo(5, [Primeiros contatos\.]) Nos primeiros contatos\, a escuta qualificada orienta a conduta da equipe #metadata("apud-obra")#metadata("apud-obra")\(Souza\, 2020a\, 2020b\)\. Uma usuária descreveu assim a chegada ao serviço\: “aqui ninguém me apressou” \(Usuária A\)\. O supervisor lembrou que o primeiro atendimento define o vínculo \(R\. Melo\, comunicação pessoal\, 3 de março de 2026\)\.
 
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, breakable: false, width: 100%)[
 #set par(first-line-indent: 0pt, justify: false)
@@ -104,7 +104,7 @@ O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes
 #block(above: 0pt, below: 0pt, width: 100%, align(center, block(width: 100%)[#image("/imagens/0-6a4e80a049583610.png", width: 100%)]))
 ]
 
-#destaque-do-titulo(4, [Encaminhamento\.]) A rede de atenção psicossocial depende da articulação entre serviços #cite(label("costa2021"), form: none)\(Costa\, 2021\, p\. 12\)\. A avaliação inicial pode usar instrumentos padronizados #cite(label("alves2022"), form: none)\(Alves et al\.\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #cite(label("alves2022"), form: none)Alves et al\. \(2022\, p\. 40\)\.
+#destaque-do-titulo(4, [Encaminhamento\.]) A rede de atenção psicossocial depende da articulação entre serviços #metadata("apud-obra")\(Costa\, 2021\, p\. 12\)\. A avaliação inicial pode usar instrumentos padronizados #metadata("apud-obra")\(Alves et al\.\, 2022\)\, com cuidado para não reduzir o sujeito ao diagnóstico\, como lembram #metadata("apud-obra")Alves et al\. \(2022\, p\. 40\)\.
 
 #block(above: 1.15em + 1 * 2.3em, below: 1.15em + 1 * 2.3em, width: 100%, {
 let grade(colunas, topo: true) = {
@@ -128,76 +128,58 @@ let grade(colunas, topo: true) = {
 
 #heading(level: 2, numbering: none)[O acolhimento como prática clínica]
 
-Para #cite(label("dias2025"), form: none)Dias e Lopes \(2025\, p\. 4\)\, o vínculo terapêutico se constrói “na regularidade do encontro e na confiança de que o serviço estará lá” #cite(label("dias2025"), form: none)\(Dias \& Lopes\, 2025\, p\. 4\)\. Grupos terapêuticos também favorecem esse vínculo #cite(label("ferraz2024"), form: none)\(Ferraz\, 2024\)\.
+Para #metadata("apud-obra")Dias e Lopes \(2025\, p\. 4\)\, o vínculo terapêutico se constrói “na regularidade do encontro e na confiança de que o serviço estará lá” #metadata("apud-obra")\(Dias \& Lopes\, 2025\, p\. 4\)\. Grupos terapêuticos também favorecem esse vínculo #metadata("apud-obra")\(Ferraz\, 2024\)\.
 
-O conceito de pulsão já aparecia nos primeiros textos metapsicológicos #cite(label("costa2021"), form: none)\(Freud\, 1915\, como citado em Costa\, 2021\, p\. 12\)\. A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome #cite(label("silvaj2021"), form: none)#cite(label("silvam2021"), form: none)\(J\. Silva\, 2021\; M\. Silva\, 2021\)\. A pesquisa clínica tem uma longa tradição de orientação não diretiva #cite(label("rudio2002"), form: none)#cite(label("rudio2003"), form: none)\(Rudio\, 2002\, 2003\)\.
+O conceito de pulsão já aparecia nos primeiros textos metapsicológicos #metadata("apud-obra")\(Freud\, 1915\, como citado em Costa\, 2021\, p\. 12\)\. A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome #metadata("apud-obra")#metadata("apud-obra")\(J\. Silva\, 2021\; M\. Silva\, 2021\)\. A pesquisa clínica tem uma longa tradição de orientação não diretiva #metadata("apud-obra")#metadata("apud-obra")\(Rudio\, 2002\, 2003\)\.
 
 #block(above: 1.15em, below: 1.15em, pad(left: 1.27cm)[
 #set text(size: 11pt)
 #set par(first-line-indent: 0pt, leading: 1.15em, spacing: 1.15em)
-O acolhimento não é uma etapa\, um lugar ou uma pessoa\: é uma postura ética que atravessa todo o serviço\. Ele exige que cada profissional se pergunte\, a cada atendimento\, o que aquela pessoa precisa e o que o serviço pode oferecer\, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada\. #cite(label("silva2019"), form: none)\(J\. P\. Silva\, 2019\, p\. 47\)
+O acolhimento não é uma etapa\, um lugar ou uma pessoa\: é uma postura ética que atravessa todo o serviço\. Ele exige que cada profissional se pergunte\, a cada atendimento\, o que aquela pessoa precisa e o que o serviço pode oferecer\, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada\. #metadata("apud-obra")\(J\. P\. Silva\, 2019\, p\. 47\)
 ])
 
-A supervisão clínica ajuda o estagiário a “sustentar o não saber diante do sofrimento do outro” #cite(label("smith2019"), form: none)\(Smith\, 2019\, p\. 4\, tradução nossa\)\. Técnicas cognitivas podem complementar a escuta #cite(label("garcia2015"), form: none)\(Garcia\, 2015\, local\. 7\)\.
+A supervisão clínica ajuda o estagiário a “sustentar o não saber diante do sofrimento do outro” #metadata("apud-obra")\(Smith\, 2019\, p\. 4\, tradução nossa\)\. Técnicas cognitivas podem complementar a escuta #metadata("apud-obra")\(Garcia\, 2015\, local\. 7\)\.
 
-Na universidade\, o sofrimento psíquico de estudantes tem crescido #cite(label("morais2024"), form: none)\(Morais\, 2024\)\. As normas de trabalhos acadêmicos também orientam como relatar essas experiências #cite(label("guia2025"), form: none)\(#emph[Guia de normalização de trabalhos acadêmicos]\, 2025\, p\. 3\)\. Relatos antigos de internação ajudam a entender o modelo que a reforma superou #cite(label("moura201x"), form: none)\(Moura\, s\.d\.\)\, assim como cartas e diários de profissionais #cite(label("pinto2017"), form: none)#cite(label("nunes2016"), form: none)\(Nunes\, 2016\; Pinto\, 2017\)\.
+Na universidade\, o sofrimento psíquico de estudantes tem crescido #metadata("apud-obra")\(Morais\, 2024\)\. As normas de trabalhos acadêmicos também orientam como relatar essas experiências #metadata("apud-obra")\(#emph[Guia de normalização de trabalhos acadêmicos]\, 2025\, p\. 3\)\. Relatos antigos de internação ajudam a entender o modelo que a reforma superou #metadata("apud-obra")\(Moura\, s\.d\.\)\, assim como cartas e diários de profissionais #metadata("apud-obra")#metadata("apud-obra")\(Nunes\, 2016\; Pinto\, 2017\)\.
 
-A população em situação de rua cresceu na última década #cite(label("nogueira2023"), form: none)\(Nogueira\, 2023\)\, e a proteção social a esse grupo ainda é frágil #cite(label("freitas2017"), form: none)\(Freitas\, 2017\)\. Discursos de gestores circulam em redes sociais #cite(label("prado2025"), form: none)\(Prado\, 2025\) e na imprensa #cite(label("abrigo2024"), form: none)\(“Abrigo municipal amplia vagas no inverno”\, 2024\)\, e já foram estudados em eventos científicos #cite(label("teles2024"), form: none)\(Teles \& Andrade\, 2024\)\.
+A população em situação de rua cresceu na última década #metadata("apud-obra")\(Nogueira\, 2023\)\, e a proteção social a esse grupo ainda é frágil #metadata("apud-obra")\(Freitas\, 2017\)\. Discursos de gestores circulam em redes sociais #metadata("apud-obra")\(Prado\, 2025\) e na imprensa #metadata("apud-obra")\(“Abrigo municipal amplia vagas no inverno”\, 2024\)\, e já foram estudados em eventos científicos #metadata("apud-obra")\(Teles \& Andrade\, 2024\)\.
 
 #heading(level: 1, numbering: none)[Considerações finais]
 
-O estágio mostrou que o acolhimento é uma prática de toda a equipe #cite(label("lima2018"), form: none)#cite(label("silva2019"), form: none)\(Lima et al\.\, 2018\; J\. P\. Silva\, 2019\)\.
+O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata("apud-obra")#metadata("apud-obra")\(Lima et al\.\, 2018\; J\. P\. Silva\, 2019\)\.
 
 #pagebreak(weak: true)
 #align(center, heading(level: 1, numbering: none, outlined: true)[Referências])
 #{
   set par(justify: false, first-line-indent: 0pt, hanging-indent: 1.27cm, leading: 1.15em, spacing: 1.15em + 0 * 1.15em)
   set block(spacing: 1.15em + 0 * 1.15em)
-
-  let apud-fim-do-texto(c) = {
-    if c.has("text") { c.text }
-    else if c.has("body") { apud-fim-do-texto(c.body) }
-    else if c.has("child") { apud-fim-do-texto(c.child) }
-    else if c.has("children") and c.children.len() > 0 { apud-fim-do-texto(c.children.last()) }
-    else { "" }
-  }
-  // Devolve (o conteúdo sem o ponto dobrado, o texto em que ele termina). Desce
-  // pelas sequências e pelos invólucros (menos negrito e itálico), levando o fim
-  // do texto anterior, porque o ponto pode estar numa camada e o "?" noutra.
-  let apud-tira-ponto(c, anterior) = {
-    if type(c) != content { return (c, anterior) }
-    if c.has("text") {
-      if c.text.starts-with(".") and (anterior.ends-with("?") or anterior.ends-with("!")) {
-        let resto = c.text.slice(1)
-        return (text(resto), if resto == "" { anterior } else { resto })
-      }
-      return (c, if c.text == "" { anterior } else { c.text })
-    }
-    if c.has("children") {
-      let saida = ()
-      let fim = anterior
-      for filho in c.children {
-        let (novo, f) = apud-tira-ponto(filho, fim)
-        saida.push(novo)
-        fim = f
-      }
-      return (saida.join(), fim)
-    }
-    if c.func() != strong and c.func() != emph and c.has("body") and type(c.body) == content {
-      let (novo, f) = apud-tira-ponto(c.body, anterior)
-      return (if novo == c.body { c } else { novo }, f)
-    }
-    let t = apud-fim-do-texto(c)
-    (c, if t == "" { anterior } else { t })
-  }
-  show block: it => {
-    if type(it.body) != content { return it }
-    let (novo, _) = apud-tira-ponto(it.body, "")
-    if novo == it.body { it } else { let f = it.fields(); let _ = f.remove("body"); block(..f, novo) }
-  }
-  show regex("[?!]\\.( |$)"): m => m.text.slice(0, 1) + m.text.slice(2)
-
   show link: set text(lang: "en")
-  bibliography(bytes(<sha256 5fd0975ead7dd645352696c4bd4a7d13, 9260 caracteres>), style: bytes(<sha256 5ed28206e73c4b40056169c6eef6b848, 103437 caracteres>), title: none)
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Abrigo municipal amplia vagas no inverno. (2024, 3 de julho). "#emph[#"Jornal do Litoral"]#". "#link("https://jornaldolitoral.example.org/abrigo")[#"https://jornaldolitoral.example.org/abrigo"]]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Alves, Ana Maria, Brito, Bruno, Cunha, Carla, & Dias, Davi. (2022). "#emph[#"Avaliação psicológica"]#". Summus."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Associação Brasileira de Ensino de Psicologia. (2023). "#emph[#"Diretrizes para o estágio em psicologia"]#". ABEP."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Costa, Helena. (2021). O acolhimento no serviço de saúde mental. Em Rui Melo & Sara Nunes (Orgs.), "#emph[#"Psicologia e saúde coletiva: Práticas no SUS"]#" (pp. 9–30). Artmed."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Dias, Eva, & Lopes, Ivo. (2025). Vínculo terapêutico na atenção psicossocial. "#emph[#"Psicologia em Estudo"]#", "#emph[#"10"]#"(2), 1–15. "#link("https://doi.org/10.0000/pe.2025.0102")[#"https://doi.org/10.0000/pe.2025.0102"]]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Ferraz, Lia. (2024). Grupos terapêuticos com adolescentes. "#emph[#"Revista Brasileira de Psicoterapia"]#", "#emph[#"26"]#", Artigo e2024017."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Freitas, Lucas Moreira de. (2017). "#emph[#"A proteção social à população em situação de rua: Entre o direito e a tutela"]#" [Tese de doutorado, Universidade Estadual de Londrina]. "#link("https://repositorio.example.org/freitas2017")[#"https://repositorio.example.org/freitas2017"]]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Garcia, Paulo. (2015). "#emph[#"Terapia cognitiva"]#". Sinopsys."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#emph[#"Guia de normalização de trabalhos acadêmicos"]#". (2025). Editora Universitária."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"INPSI. (2011). "#emph[#"Censo da psicologia no Brasil"]#". INPSI."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Lei nº 10.216, de 6 de abril de 2001 (2001). "#link("https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm")[#"https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm"]]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Lima, Ana, Costa, Bruno, & Reis, Carla. (2018). "#emph[#"Saúde mental na atenção básica"]#". Artmed."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Morais, Tânia. (2024, 2 de maio). "#emph[#"Saúde mental de estudantes universitários"]#". Portal Psicologia Hoje. "#link("https://psicologiahoje.example.org/saude-mental-estudantes")[#"https://psicologiahoje.example.org/saude-mental-estudantes"]]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Moura, Lúcia. (s.d.). "#emph[#"Memórias do hospício"]#". Livraria Central."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Nogueira, Marcos. (2023). "#emph[#"Estimativa da população em situação de rua no Brasil"]#" (Nota Técnica nº 103). Instituto de Pesquisa Social."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Nunes, Teresa. (2016). "#emph[#"Diário de campo"]#"."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Pinto, Rosa. (2017). "#emph[#"Cartas a uma jovem terapeuta"]#"."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Prado, Juliana [@juprado]. (2025, 16 de fevereiro). "#emph[#"Acolhimento na orla: nossa equipe está nas ruas"]#" [Vídeo]. Instagram. "#link("https://www.instagram.com/reel/exemplo/")[#"https://www.instagram.com/reel/exemplo/"]]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Rudio, Franz. (2002). "#emph[#"Introdução ao projeto de pesquisa"]#". Vozes."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Rudio, Franz. (2003). "#emph[#"Orientação não diretiva"]#". Vozes."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Silva, João Pedro. (2019). "#emph[#"Psicologia clínica: Fundamentos e prática"]#" (2ª ed.). Vozes."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Silva, José. (2021). "#emph[#"Psicopatologia descritiva"]#". Manole."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Silva, Marta. (2021). "#emph[#"Psicoterapia breve"]#". Manole."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Smith, John. (2019). "#emph[#"Clinical supervision in practice"]#". Northfield Press."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Souza, Maria. (2020a). "#emph[#"Clínica ampliada"]#". Hucitec."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Souza, Maria. (2020b). "#emph[#"Escuta qualificada"]#". Hucitec."]
+  block(inset: (left: 1.5em))[#h(-1.5em)#"Teles, Luísa, & Andrade, Marcos. (2024). Categorizações de pessoas em situação de rua. Em "#emph[#"Anais do Seminário de Políticas Públicas"]#" (pp. 15–30). Editora do Seminário. "#link("https://anais.example.org/teles2024.pdf")[#"https://anais.example.org/teles2024.pdf"]]
 }
 

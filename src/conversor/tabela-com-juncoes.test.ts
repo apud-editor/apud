@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { tabelaDeRegioes, tabelaLongaComJuncoes } from "../../scripts/codigo-lib";
-import { documentoParaTypst } from "./typst";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import type { Documento, Tabela } from "../documento/modelo";
 
 const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.meta.dirname, "..", "..", "public", "fontes")] }] });
