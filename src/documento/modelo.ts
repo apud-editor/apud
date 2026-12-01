@@ -90,13 +90,15 @@
 //      estilo CSL importado e as regras novas das mudanças por cima do estilo).
 //  23. Etapa 4a-4. O documento é o mesmo da 22 (a cópia do modelo leva as
 //      mudanças do modelo que a pessoa recusou, "o modelo mudou").
+//  24. Etapa 4a-4. O documento é o mesmo da 23 (a cópia do modelo leva os
+//      dados da instituição, com a logo).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 23;
+export const VERSAO_DO_FORMATO = 24;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

@@ -88,8 +88,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const aberturaAberta = useRef(!!trabalho.documento.aberturaAberta);
   // As figuras buscam e guardam as imagens aqui. A imagem de uma figura apagada
   // fica guardada até fechar o trabalho (para o "desfazer" funcionar), mas não vai para o arquivo.
+  // Desde a 4a-4, a logo que o modelo traz (decisão 5) também é achada aqui, para a capa a mostrar.
   const imagensNoEditor = useMemo(
-    () => new ImagensNoEditor(() => imagens.current, (i) => (imagens.current = [...imagens.current, i])),
+    () =>
+      new ImagensNoEditor(
+        () => {
+          const logo = modeloAtual.current.dadosDaInstituicao?.logo;
+          return logo && !imagens.current.some((i) => i.id === logo.id) ? [...imagens.current, logo] : imagens.current;
+        },
+        (i) => (imagens.current = [...imagens.current, i]),
+      ),
     [],
   );
   // A norma do trabalho: a cópia do modelo que o trabalho leva no arquivo
@@ -297,7 +305,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       const doc = lerDocumento.current();
       // A lista e, num estilo importado (4a-3b), as citações do texto vêm do processador, no worker.
       const { lista, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
-      const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, lista, citacoes }), arquivosDasImagens(doc));
+      const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, lista, citacoes }), arquivosDasImagens(doc, modelo));
       const onde = await armazenamento.exportarPdf(nomeDoPdf(nomeSalvo.current), pdf);
       if (onde) setExportado(onde);
     } catch (e) {

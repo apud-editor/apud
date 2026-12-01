@@ -1,0 +1,295 @@
+// Parte 4a-4 (o arquivo para mandar): os dados da instituição no modelo (a
+// logo na capa, decisão 5), o arquivo .apudmodelo com os modelos de cima
+// (versão 3, decisão 6) e importar com conferência.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { imagemDoDisco } from "../../scripts/prova-lib";
+import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
+import { documentoParaTypstComLista } from "../conversor/com-lista";
+import { arquivosDasImagens } from "../conversor/elementos";
+import { faixasDoModelo } from "../conversor/pecas";
+import { documentoVazio, type Imagem } from "../documento/modelo";
+import { trabalhoNovo } from "../telas/trabalho";
+import { comCitacoesDe, comDadosDaInstituicao, escreverArquivoDeModelo, lerArquivoDeModelo, modeloAPartirDe, novaRevisao, VERSAO_DO_ARQUIVO_DE_MODELO } from "./arquivo-de-modelo";
+import { conferirModelos, type Arquivo } from "./conferir";
+import { arquivoParaMandar, conferirModelosDaPessoa, dadosDaInstituicaoDoTrabalho, modelosDeCima, type ModeloDaPessoa } from "./da-pessoa";
+import { propriedade } from "./elementos";
+import { importarModelo, planejarImportacao } from "./importar";
+import { aplicarMudancas, oQueMudou } from "./mudou";
+import { normaDoTrabalho } from "./norma";
+import type { Modelo, ValorNoModelo } from "./tipos";
+
+const raiz = join(import.meta.dirname, "..", "..");
+const doApud: Arquivo[] = ["em-branco.txt", "abnt.txt", "apa.txt"].map((nome) => ({ nome, conteudo: readFileSync(join(raiz, "modelos", nome), "utf8") }));
+const estilos = ["abnt.csl", "apa.csl"].map((nome) => ({ nome, conteudo: readFileSync(join(raiz, "modelos", "estilos", nome), "utf8") }));
+const doApudPeloNome = (nome: string) => conferirModelos(doApud).find((r) => r.resolvido?.identificacao.nome === nome)!.resolvido!;
+const abnt = doApudPeloNome("ABNT");
+const apa = doApudPeloNome("APA");
+const LOGO: Imagem = imagemDoDisco(join(raiz, "testes", "trabalho-de-teste", "logo-universidade.png"), "logo-universidade.png");
+const OUTRA_LOGO: Imagem = imagemDoDisco(join(raiz, "testes", "trabalho-de-teste", "fluxo-acolhimento.png"), "fluxo-acolhimento.png");
+
+/** Um valor do modelo, lido pelo tipo da propriedade. */
+function valor(elemento: string, nome: string, texto: string, de: string): ValorNoModelo {
+  const lido = propriedade(elemento, nome)!.tipo.ler(texto, nome);
+  if (!lido.ok) throw new Error(lido.erro);
+  return { valor: lido.valor, texto: lido.texto, origem: "Manual da Universidade Y", situacao: { tipo: "confirmada" }, de };
+}
+
+/** O modelo de uma universidade, feito a partir da ABNT, com a logo no alto da capa e os dados da instituição. */
+function daUniversidade(logo: Imagem = LOGO, codigo = "m-111111111111"): Modelo {
+  const nome = "ABNT – Universidade Y";
+  const m = modeloAPartirDe(abnt, nome, {
+    codigo,
+    data: "01/12/2026",
+    diferencas: new Map([["abertura.capa", new Map([["peças do topo", valor("abertura.capa", "peças do topo", "logo, instituição, curso, autor", nome)]])]]),
+  });
+  return comDadosDaInstituicao(m, { instituicao: "Universidade Y", curso: " Psicologia ", cidade: "Itajaí", logo });
+}
+
+const arquivoDe = (m: Modelo): Arquivo => ({ nome: `${m.identificacao.nome}.apudmodelo`, conteudo: escreverArquivoDeModelo(m) });
+const resolvidoDe = (...modelos: Modelo[]) => {
+  const r = conferirModelosDaPessoa(doApud, modelos.map(arquivoDe));
+  return (id: string) => {
+    const achado = r.find((x) => x.modelo?.identificacao.id === id);
+    if (!achado?.resolvido) throw new Error(achado?.mensagens.map((m) => m.texto).join("; ") ?? `não achei ${id}`);
+    return achado.resolvido;
+  };
+};
+
+describe("os dados da instituição no modelo (decisão 5)", () => {
+  const m = daUniversidade();
+
+  it("ficam no arquivo do modelo (versão 3), com a logo inteira, e voltam iguais", () => {
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(3);
+    const json = JSON.parse(escreverArquivoDeModelo(m));
+    expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
+    const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
+    expect(lido.ok && lido.modelo.dadosDaInstituicao).toEqual(m.dadosDaInstituicao);
+  });
+
+  it("uma logo estragada recusa o arquivo, explicando", () => {
+    const json = JSON.parse(escreverArquivoDeModelo(m));
+    json.modelo.dadosDaInstituicao.logo.dados = "não é base64";
+    expect(lerArquivoDeModelo(JSON.stringify(json))).toEqual({ ok: false, erro: "o modelo está estragado: a logo da instituição está estragada" });
+  });
+
+  it("um modelo de baixo herda os dados e muda só o que escreve", () => {
+    const deCima = resolvidoDe(m)(m.identificacao.id);
+    const curso = comDadosDaInstituicao(modeloAPartirDe(deCima, "Curso de Psicologia", { codigo: "m-222222222222", data: "01/12/2026" }), { curso: "Psicologia Clínica" });
+    const somado = resolvidoDe(m, curso)("m-222222222222");
+    expect(somado.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia Clínica", cidade: "Itajaí", logo: LOGO });
+  });
+
+  it("a capa do modelo pede a logo: ela sai no alto, com a imagem do modelo", () => {
+    const r = resolvidoDe(m)(m.identificacao.id);
+    expect(faixasDoModelo(r, "capa").topo[0]).toEqual({ tipo: "logo", imagem: LOGO.id });
+    // Sem logo no modelo, a peça não sai (e o resto da faixa fica igual).
+    const semLogo = { ...r, dadosDaInstituicao: { instituicao: "Universidade Y" } };
+    expect(faixasDoModelo(semLogo, "capa").topo.map((p) => (p.tipo === "dado" ? p.campo : p.tipo))).toEqual(["instituicao", "curso", "autores"]);
+    const doc = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r).documento;
+    const norma = normaDoTrabalho(r, estilos);
+    const typst = documentoParaTypstComLista(doc, norma.modelo, { csl: norma.csl });
+    expect(typst).toContain(`image("/imagens/0-${LOGO.id}.png", width: 3cm)`);
+    expect(arquivosDasImagens(doc, norma.modelo).map((a) => a.caminho)).toEqual([`/imagens/0-${LOGO.id}.png`]);
+    // Sem o modelo, a imagem não vai (a logo é do modelo, e não do trabalho).
+    expect(arquivosDasImagens(doc)).toEqual([]);
+  });
+
+  it("um trabalho novo recebe o nome da instituição, o curso e a cidade, sem trocar o que a pessoa escreveu", () => {
+    const r = resolvidoDe(m)(m.identificacao.id);
+    const dados = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"], cidade: "Florianópolis" }, resumo: null }, r).documento.dados;
+    expect([dados.instituicao, dados.curso, dados.cidade]).toEqual(["Universidade Y", "Psicologia", "Florianópolis"]);
+  });
+
+  it("a cópia do modelo no trabalho leva a logo (.apud versão 24): abre igual sem o modelo", () => {
+    const r = resolvidoDe(m)(m.identificacao.id);
+    const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
+    const texto = escreverArquivo(t);
+    expect(JSON.parse(texto).versao).toBe(24);
+    expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
+    expect(JSON.parse(texto).documento.imagens).toEqual([]);
+    const lido = lerArquivo(texto, () => undefined);
+    if (!lido.ok) throw new Error(lido.erro);
+    const antes = normaDoTrabalho(r, estilos);
+    const depois = normaDoTrabalho(lido.trabalho.modelo, estilos);
+    expect(documentoParaTypstComLista(lido.trabalho.documento, depois.modelo, { csl: depois.csl })).toBe(documentoParaTypstComLista(t.documento, antes.modelo, { csl: antes.csl }));
+  });
+
+  it("o \"Salvar como modelo\" acha os dados da instituição no trabalho, com a logo da capa", () => {
+    const doc = documentoVazio();
+    doc.dados = { ...doc.dados, instituicao: "Universidade Z", cidade: "Blumenau" };
+    doc.imagens = [LOGO];
+    doc.abertura = { ...doc.abertura, blocos: [{ tipo: "capa", faixas: { topo: [{ tipo: "logo", imagem: LOGO.id }], meio: [], pe: [] } }] };
+    expect(dadosDaInstituicaoDoTrabalho(doc)).toEqual({ instituicao: "Universidade Z", cidade: "Blumenau", logo: LOGO });
+    expect(dadosDaInstituicaoDoTrabalho(documentoVazio())).toBeUndefined();
+  });
+
+  it("o modelo mudou a logo: a pessoa decide; recusada, a capa fica com a de antes e não pergunta de novo", () => {
+    const antes = resolvidoDe(m)(m.identificacao.id);
+    const agora = resolvidoDe(novaRevisao(daUniversidade(OUTRA_LOGO), "a logo nova da universidade"))(m.identificacao.id);
+    const mudou = oQueMudou(antes, agora)!;
+    expect(mudou.perguntar).toEqual([{ tipo: "logo", chave: "logo", antes: { id: LOGO.id, nome: "logo-universidade.png" }, depois: { id: OUTRA_LOGO.id, nome: "fluxo-acolhimento.png" }, quem: "ABNT – Universidade Y" }]);
+    const recusada = aplicarMudancas(antes, agora, []);
+    expect(recusada.dadosDaInstituicao?.logo?.id).toBe(LOGO.id);
+    expect(recusada.recusadas).toEqual([{ logo: OUTRA_LOGO.id }]);
+    const t: Trabalho = { nome: "T", modelo: recusada, ajustes: {}, criadoEm: "", modificadoEm: "", documento: documentoVazio() };
+    const lido = lerArquivo(escreverArquivo(t), () => undefined);
+    expect(lido.ok && oQueMudou(lido.trabalho.modelo, agora)).toBeUndefined();
+    expect(aplicarMudancas(antes, agora, ["logo"]).dadosDaInstituicao?.logo?.id).toBe(OUTRA_LOGO.id);
+  });
+});
+
+/** Três níveis da pessoa: Universidade Y (da ABNT) › Curso (de Y) › Revista do curso (de Curso, com as citações de uma APA da pessoa). */
+function tresNiveis() {
+  const universidade = daUniversidade();
+  const curso = modeloAPartirDe(resolvidoDe(universidade)(universidade.identificacao.id), "Curso de Psicologia", { codigo: "m-222222222222", data: "01/12/2026" });
+  const apaDaPessoa = modeloAPartirDe(apa, "APA da Ana", { codigo: "m-333333333333", data: "01/12/2026" });
+  const r = resolvidoDe(universidade, curso, apaDaPessoa);
+  const revista = comCitacoesDe(modeloAPartirDe(r(curso.identificacao.id), "Revista do curso", { codigo: "m-444444444444", data: "01/12/2026" }), r(apaDaPessoa.identificacao.id));
+  const todos = [universidade, curso, apaDaPessoa, revista];
+  const daPessoa: ModeloDaPessoa[] = conferirModelosDaPessoa(doApud, todos.map(arquivoDe));
+  return { universidade, curso, apaDaPessoa, revista, todos, daPessoa };
+}
+
+/** Uma pasta de modelos na memória, como a do programa. */
+function pastaNaMemoria(inicial: Arquivo[] = []) {
+  const arquivos = new Map(inicial.map((a) => [a.nome, a.conteudo]));
+  return {
+    arquivos,
+    lista: (): Arquivo[] => [...arquivos].map(([nome, conteudo]) => ({ nome, conteudo })),
+    async criar(nome: string, conteudo: string) {
+      let arquivo = `${nome}.apudmodelo`;
+      for (let i = 2; arquivos.has(arquivo); i++) arquivo = `${nome} (${i}).apudmodelo`;
+      arquivos.set(arquivo, conteudo);
+      return arquivo;
+    },
+    async salvar(arquivo: string, conteudo: string) {
+      if (!arquivos.has(arquivo)) throw new Error(`não há ${arquivo}`);
+      arquivos.set(arquivo, conteudo);
+    },
+  };
+}
+
+describe("o arquivo para mandar a outra pessoa (decisão 6)", () => {
+  it("leva os modelos da pessoa de onde ele vem (também o das citações), de cima para baixo, sem os do Apud", () => {
+    const { revista, daPessoa } = tresNiveis();
+    expect(modelosDeCima(revista, daPessoa).map((m) => m.identificacao.nome)).toEqual(["ABNT – Universidade Y", "Curso de Psicologia", "APA da Ana"]);
+    const json = JSON.parse(arquivoParaMandar(revista, daPessoa));
+    expect(json.modelo.id).toBe("m-444444444444");
+    expect(json.deCima.map((m: { nome: string }) => m.nome)).toEqual(["ABNT – Universidade Y", "Curso de Psicologia", "APA da Ana"]);
+    // A logo vai junto, no modelo que a tem.
+    expect(json.deCima[0].dadosDaInstituicao.logo.id).toBe(LOGO.id);
+    const lido = lerArquivoDeModelo(JSON.stringify(json));
+    expect(lido.ok && lido.deCima.map((m) => m.identificacao.id)).toEqual(["m-111111111111", "m-222222222222", "m-333333333333"]);
+  });
+
+  it("um modelo feito direto de um modelo do Apud vai sozinho", () => {
+    const u = daUniversidade();
+    expect(JSON.parse(arquivoParaMandar(u, conferirModelosDaPessoa(doApud, [arquivoDe(u)]))).deCima).toBeUndefined();
+  });
+});
+
+describe("importar com conferência", () => {
+  it("numa pasta vazia: entram o modelo e os de cima, cada um no próprio arquivo, e o modelo funciona", async () => {
+    const { revista, daPessoa } = tresNiveis();
+    const r = planejarImportacao(arquivoParaMandar(revista, daPessoa), doApud, []);
+    if (!r.ok) throw new Error(r.erro);
+    expect([...r.plano.deCima, r.plano.principal].map((d) => d.acao.tipo)).toEqual(["novo", "novo", "novo", "novo"]);
+    expect(r.plano.avisos).toEqual([]);
+    const pasta = pastaNaMemoria();
+    expect(await importarModelo(r.plano, pasta)).toEqual(["ABNT – Universidade Y.apudmodelo", "Curso de Psicologia.apudmodelo", "APA da Ana.apudmodelo", "Revista do curso.apudmodelo"]);
+    const conferidos = conferirModelosDaPessoa(doApud, pasta.lista());
+    expect(conferidos.map((c) => c.mensagens)).toEqual([[], [], [], []]);
+    const final = conferidos.find((c) => c.modelo?.identificacao.id === "m-444444444444")!.resolvido!;
+    expect(final.dadosDaInstituicao?.logo?.id).toBe(LOGO.id);
+    expect(final.valores.get("citacoes")?.get("estilo csl")?.texto).toBe("apa.csl");
+  });
+
+  it("recusa, explicando, o arquivo estragado, de um Apud mais novo, ou que não é um modelo", () => {
+    const u = arquivoDe(daUniversidade()).conteudo;
+    expect(planejarImportacao("{ quebrado", doApud, [])).toEqual({ ok: false, erro: "não deu para importar o modelo: o arquivo do modelo está estragado (o texto está incompleto ou foi alterado)." });
+    const novo = JSON.parse(u);
+    novo.versao = VERSAO_DO_ARQUIVO_DE_MODELO + 1;
+    expect(planejarImportacao(JSON.stringify(novo), doApud, [])).toEqual({ ok: false, erro: "não deu para importar o modelo: este modelo foi feito numa versão mais nova do Apud. Atualize o Apud para usá-lo." });
+    expect(planejarImportacao(JSON.stringify({ formato: "apud", versao: 22 }), doApud, [])).toEqual({ ok: false, erro: "não deu para importar o modelo: o arquivo não é um modelo do Apud." });
+  });
+
+  it("falta um modelo de cima (um arquivo sem os de cima): recusa, dizendo qual", () => {
+    const { curso } = tresNiveis();
+    expect(planejarImportacao(escreverArquivoDeModelo(curso), doApud, [])).toEqual({
+      ok: false,
+      erro: "falta o modelo “ABNT – Universidade Y” (revisão 1), de onde este vem. Peça a quem mandou o arquivo de novo.",
+    });
+  });
+
+  it("com o nome de um modelo do Apud: recusa, explicando", () => {
+    const comNome = { ...daUniversidade(), identificacao: { ...daUniversidade().identificacao, nome: "ABNT" } };
+    const r = planejarImportacao(escreverArquivoDeModelo(comNome), doApud, []);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.erro).toMatch(/já tem um modelo chamado “ABNT”/);
+  });
+
+  it("o mesmo modelo, igual: nada a gravar", async () => {
+    const u = daUniversidade();
+    const pasta = pastaNaMemoria([arquivoDe(u)]);
+    const r = planejarImportacao(escreverArquivoDeModelo(u), doApud, pasta.lista());
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.plano.principal.acao).toEqual({ tipo: "jaTem", arquivo: "ABNT – Universidade Y.apudmodelo" });
+    expect(r.plano.avisos).toEqual(["Você já tem o modelo “ABNT – Universidade Y”, igual a este: nada muda na sua pasta."]);
+    await importarModelo(r.plano, pasta);
+    expect(pasta.arquivos.size).toBe(1);
+  });
+
+  it("o recebido é uma revisão mais nova: oferece atualizar o seu; sem atualizar, entra como cópia", async () => {
+    const u = daUniversidade();
+    const nova = novaRevisao(daUniversidade(OUTRA_LOGO), "a logo nova");
+    const pasta = pastaNaMemoria([arquivoDe(u)]);
+    const sim = planejarImportacao(escreverArquivoDeModelo(nova), doApud, pasta.lista());
+    if (!sim.ok) throw new Error(sim.erro);
+    expect(sim.plano.atualiza).toBe(true);
+    expect(sim.plano.principal.acao).toEqual({ tipo: "atualizar", arquivo: "ABNT – Universidade Y.apudmodelo", revisaoNaPasta: 1 });
+    expect(sim.plano.avisos).toEqual(["O seu modelo “ABNT – Universidade Y” passa da revisão 1 para a 2. Os trabalhos feitos com ele vão mostrar o que mudou."]);
+    const nao = planejarImportacao(escreverArquivoDeModelo(nova), doApud, pasta.lista(), { atualizar: false });
+    if (!nao.ok) throw new Error(nao.erro);
+    expect(nao.plano.principal.acao.tipo).toBe("copia");
+    expect(nao.plano.principal.final.identificacao.nome).toBe("ABNT – Universidade Y (recebido)");
+    await importarModelo(sim.plano, pasta);
+    const lido = lerArquivoDeModelo(pasta.arquivos.get("ABNT – Universidade Y.apudmodelo")!);
+    expect(lido.ok && lido.modelo.identificacao.revisao).toBe(2);
+  });
+
+  it("o recebido é mais velho: entra como cópia, com outro código, e os que vieram junto passam a apontar para ela", async () => {
+    const { revista, daPessoa, universidade } = tresNiveis();
+    const mandado = arquivoParaMandar(revista, daPessoa);
+    // Quem recebe já tem a Universidade Y, numa revisão mais nova.
+    const minha = novaRevisao(universidade, "a minha revisão");
+    const pasta = pastaNaMemoria([arquivoDe(minha)]);
+    const r = planejarImportacao(mandado, doApud, pasta.lista());
+    if (!r.ok) throw new Error(r.erro);
+    const [u, curso] = r.plano.deCima;
+    expect(u.acao).toEqual({ tipo: "copia", arquivo: "ABNT – Universidade Y.apudmodelo", revisaoNaPasta: 2, motivo: "mais velho" });
+    expect(u.final.identificacao.nome).toBe("ABNT – Universidade Y (recebido)");
+    expect(u.final.identificacao.id).not.toBe("m-111111111111");
+    expect(curso.final.identificacao.herdaDe).toEqual({ id: u.final.identificacao.id, nome: "ABNT – Universidade Y (recebido)", revisao: 1 });
+    expect(r.plano.avisos).toEqual(["Você já tem o modelo “ABNT – Universidade Y”, e o seu está numa revisão mais nova (2): o recebido entra como “ABNT – Universidade Y (recebido)”, sem mexer no seu."]);
+    await importarModelo(r.plano, pasta);
+    expect(pasta.arquivos.size).toBe(5);
+    const conferidos = conferirModelosDaPessoa(doApud, pasta.lista());
+    expect(conferidos.every((c) => c.resolvido)).toBe(true);
+    // O seu continua como estava.
+    const seu = lerArquivoDeModelo(pasta.arquivos.get("ABNT – Universidade Y.apudmodelo")!);
+    expect(seu.ok && seu.modelo.identificacao.revisao).toBe(2);
+  });
+
+  it("feito sobre uma revisão da ABNT mais nova que a deste Apud: entra, com um aviso", () => {
+    const u = daUniversidade();
+    const maisNova = { ...u, identificacao: { ...u.identificacao, herdaDe: { ...u.identificacao.herdaDe!, revisao: abnt.identificacao.revisao + 2 } } };
+    const r = planejarImportacao(escreverArquivoDeModelo(maisNova), doApud, []);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.plano.avisos).toEqual([
+      `O modelo “ABNT – Universidade Y” foi feito sobre a revisão ${abnt.identificacao.revisao + 2} de ABNT, mais nova que a do seu Apud (revisão ${abnt.identificacao.revisao}). Atualize o Apud; até lá, ele pode sair um pouco diferente.`,
+    ]);
+  });
+});

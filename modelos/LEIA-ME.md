@@ -148,8 +148,8 @@ estilo (`referências, prenomes` no abnt.csl e no apa.csl).
 Desde a parte 4a-2, a pessoa pode ter os próprios modelos, feitos a partir de
 outro, em quantos níveis quiser (APA › revista › a cópia dela). Eles ficam em
 `Documentos\Apud\Modelos`, um arquivo `.apudmodelo` por modelo, e são o mesmo
-arquivo que se manda para outra pessoa. As telas para criar, mudar e importar
-chegam na parte 4b.
+arquivo que se manda para outra pessoa. As telas para criar, mudar, mandar e
+importar chegam na parte 4b.
 
 - Um modelo da pessoa guarda o que muda em relação ao de onde vem, como os
   desta pasta, e fica preso à revisão dele.
@@ -160,6 +160,22 @@ chegam na parte 4b.
   trabalhos o acham. Os desta pasta se acham pelo nome.
 - Um modelo da pessoa não pode ter o nome de um que vem no Apud (ABNT, APA, Em
   branco).
+- Desde a parte 4a-4, ele pode trazer **os dados da instituição** (decisão 5):
+  a logo, o nome da instituição, o curso e a cidade. Um trabalho novo recebe o
+  nome, o curso e a cidade já preenchidos (depois, são do trabalho), e a logo
+  sai na capa quando as faixas do modelo pedem `logo` (por exemplo, `peças do
+  topo: logo, instituição, curso, autor`). Sem logo no modelo, a peça não sai.
+  A logo vai inteira no arquivo do modelo e na cópia do modelo dentro do
+  trabalho.
+- **O arquivo para mandar a outra pessoa** é o mesmo `.apudmodelo`, com os
+  modelos da pessoa de onde ele vem (`deCima`), para quem recebe conseguir
+  usar. Os modelos que vêm no Apud não vão: quem recebe já os tem.
+- **Importar** confere o arquivo e recusa, explicando, um arquivo estragado,
+  de um Apud mais novo ou sem um modelo de cima. Quando a pessoa já tem um
+  modelo com o mesmo código, o Apud compara: igual, nada muda; o recebido é
+  mais novo, ele oferece atualizar o dela; mais velho ou diferente, o recebido
+  entra como cópia, com "(recebido)" no nome, sem mexer no dela
+  (`src/modelos/importar.ts`).
 - O formato está explicado em `src/modelos/arquivo-de-modelo.ts`.
 
 ## O estilo importado de uma revista

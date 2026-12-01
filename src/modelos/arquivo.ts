@@ -20,18 +20,26 @@
 // importado: o estilo da revista e, se ele for dependente, o pai, como vieram.
 // O trabalho leva a cópia deles para abrir igual mesmo sem o modelo.
 //
+// "dadosDaInstituicao" (desde a versão 24, 4a-4) só aparece num modelo com os
+// dados da instituição (decisão 5): a logo, inteira, e o nome, o curso e a
+// cidade. O trabalho leva a logo para a capa sair igual mesmo sem o modelo:
+//   "dadosDaInstituicao": { "instituicao": "Universidade X", "cidade": "Itajaí",
+//                           "logo": { "id": "…", "formato": "png", "dados": "iVBOR…" } }
+//
 // "recusadas" (desde a versão 23, 4a-4) só aparece quando a pessoa recusou
 // alguma mudança do modelo ("o modelo mudou", modelos/mudou.ts):
 //   "recusadas": [ { "elemento": "referencias", "propriedade": "página nova",
 //                    "valor": "menos em artigo", "situacao": "ajustável" },
-//                  { "estilo": "revista-x.csl", "impressao": "c-1f3a9b0e7d2c4" } ]
+//                  { "estilo": "revista-x.csl", "impressao": "c-1f3a9b0e7d2c4" },
+//                  { "logo": "3f9a2c1d7b40e5a1" } ]   (desde a versão 24)
 
 import type { Situacao } from "../perfis/tipos";
+import { FORMATOS_DE_IMAGEM, type Imagem } from "../documento/modelo";
 import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, atalho, propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
-import type { IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 type Json = Record<string, unknown>;
 
@@ -167,11 +175,53 @@ export function modeloParaArquivo(m: ModeloResolvido): Json {
     valores: valoresParaArquivo(m.valores),
     atalhos: valoresParaArquivo(m.atalhos),
     ...(m.estilos?.length ? { estilos: m.estilos.map(({ nome, conteudo }) => ({ nome, conteudo })) } : {}),
+    ...(m.dadosDaInstituicao ? { dadosDaInstituicao: dadosDaInstituicaoParaArquivo(m.dadosDaInstituicao) } : {}),
     ...(m.recusadas?.length ? { recusadas: m.recusadas.map(recusadaParaArquivo) } : {}),
   };
 }
 
+const BASE64 = /^[A-Za-z0-9+/]*={0,2}$/;
+const inteiroPositivo = (v: unknown) => v === undefined || (typeof v === "number" && Number.isInteger(v) && v > 0);
+
+/** Uma imagem (a logo) lida do arquivo do modelo ou da cópia, conferida como as do trabalho, ou null. */
+export function imagemDoArquivo(v: unknown): Imagem | null {
+  if (!objeto(v) || !texto(v.id) || !v.id) return null;
+  if (!(FORMATOS_DE_IMAGEM as readonly unknown[]).includes(v.formato)) return null;
+  if (!texto(v.dados) || !v.dados || v.dados.length % 4 !== 0 || !BASE64.test(v.dados)) return null;
+  if (!inteiroPositivo(v.largura) || !inteiroPositivo(v.altura) || (v.nome !== undefined && !texto(v.nome))) return null;
+  const { id, formato, dados, largura, altura, nome } = v as unknown as Imagem;
+  return { id, formato, dados, ...(largura ? { largura } : {}), ...(altura ? { altura } : {}), ...(nome ? { nome } : {}) };
+}
+
+/** Os dados da instituição como vão para o arquivo (só os campos que há). */
+export function dadosDaInstituicaoParaArquivo(d: DadosDaInstituicao): Json {
+  return {
+    ...(d.instituicao !== undefined ? { instituicao: d.instituicao } : {}),
+    ...(d.curso !== undefined ? { curso: d.curso } : {}),
+    ...(d.cidade !== undefined ? { cidade: d.cidade } : {}),
+    ...(d.logo ? { logo: { ...d.logo } } : {}),
+  };
+}
+
+/** Os dados da instituição lidos e conferidos, ou o motivo do erro. */
+export function dadosDaInstituicaoDoArquivo(v: unknown): DadosDaInstituicao | string {
+  if (!objeto(v)) return "os dados da instituição estão estragados";
+  const saida: DadosDaInstituicao = {};
+  for (const campo of ["instituicao", "curso", "cidade"] as const) {
+    if (v[campo] === undefined) continue;
+    if (!texto(v[campo])) return "os dados da instituição estão estragados";
+    saida[campo] = v[campo] as string;
+  }
+  if (v.logo !== undefined) {
+    const logo = imagemDoArquivo(v.logo);
+    if (!logo) return "a logo da instituição está estragada";
+    saida.logo = logo;
+  }
+  return saida;
+}
+
 function recusadaParaArquivo(r: Recusada): Json {
+  if ("logo" in r) return { logo: r.logo };
   if ("estilo" in r) return { estilo: r.estilo, impressao: r.impressao };
   const situacao = situacaoParaArquivo(r.situacao);
   return { elemento: r.elemento, propriedade: r.propriedade, valor: r.valor, ...(situacao !== undefined ? { situacao } : {}) };
@@ -182,6 +232,10 @@ function recusadasDoArquivo(v: unknown): Recusada[] | string {
   if (!Array.isArray(v)) return "as mudanças recusadas estão estragadas";
   const saida: Recusada[] = [];
   for (const r of v) {
+    if (objeto(r) && texto(r.logo)) {
+      saida.push({ logo: r.logo });
+      continue;
+    }
     if (objeto(r) && texto(r.estilo) && texto(r.impressao)) {
       saida.push({ estilo: r.estilo, impressao: r.impressao });
       continue;
@@ -215,7 +269,18 @@ export function modeloDoArquivo(v: unknown): ModeloResolvido | string {
   // As mudanças do modelo que a pessoa recusou (4a-4, versão 23).
   const recusadas = v.recusadas === undefined ? [] : recusadasDoArquivo(v.recusadas);
   if (typeof recusadas === "string") return `a cópia do modelo está estragada: ${recusadas}`;
-  return { identificacao, cadeia, valores, atalhos, ...(estilos.length ? { estilos } : {}), ...(recusadas.length ? { recusadas } : {}) };
+  // Os dados da instituição (4a-4, versão 24).
+  const dados = v.dadosDaInstituicao === undefined ? undefined : dadosDaInstituicaoDoArquivo(v.dadosDaInstituicao);
+  if (typeof dados === "string") return `a cópia do modelo está estragada: ${dados}`;
+  return {
+    identificacao,
+    cadeia,
+    valores,
+    atalhos,
+    ...(estilos.length ? { estilos } : {}),
+    ...(dados && Object.keys(dados).length ? { dadosDaInstituicao: dados } : {}),
+    ...(recusadas.length ? { recusadas } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------

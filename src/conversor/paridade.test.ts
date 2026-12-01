@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { imagemDoDisco, mapearImagens, modeloComEstiloDoZotero, PASTA_TESTES } from "../../scripts/prova-lib";
+import { imagemDoDisco, mapearImagens, modeloComEstiloDoZotero, modeloDaUniversidadeComLogo, PASTA_TESTES } from "../../scripts/prova-lib";
+import { escreverArquivoDeModelo } from "../modelos/arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
@@ -69,6 +70,8 @@ function modelos(): Array<[string, ModeloResolvido]> {
     { nome: "revista-da-pessoa.apudmodelo", conteudo: REVISTA_DA_PESSOA },
     // 4a-3: um modelo da pessoa com o estilo de uma revista brasileira importado do Zotero (dependente, com o pai).
     { nome: "revista-com-estilo-importado.apudmodelo", conteudo: REVISTA_COM_ESTILO_IMPORTADO },
+    // 4a-4: um modelo da pessoa com os dados da instituição e a logo no alto da capa.
+    { nome: "universidade-com-logo.apudmodelo", conteudo: escreverArquivoDeModelo(modeloDaUniversidadeComLogo()) },
   ]);
   return resultados.map((r) => {
     if (!r.resolvido) throw new Error(`${r.arquivo}: ${JSON.stringify(r.mensagens)}`);
@@ -142,6 +145,7 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
       "meu-modelo.txt",
       "revista-com-estilo-importado.apudmodelo",
       "revista-da-pessoa.apudmodelo",
+      "universidade-com-logo.apudmodelo",
     ]);
   });
 
@@ -159,7 +163,7 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
         expect(elementosDaAbertura(doc.abertura).map((e) => e.tipo)).toEqual([...ORDEM_DA_ABERTURA]);
         // Sem citações: o estilo das referências não entra.
         const inteiro = documentoParaTypst(doc, modelo, {});
-        mapearImagens(compilador, doc);
+        mapearImagens(compilador, doc, undefined, modelo);
         const r = compilador.compile({ mainFileContent: inteiro });
         if (!r.result) r.printDiagnostics();
         expect(r.result, "o PDF com tudo na Abertura monta").toBeTruthy();

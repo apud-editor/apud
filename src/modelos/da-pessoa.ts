@@ -9,10 +9,11 @@
 // (arquivos/armazenamento.ts, pastaDeModelos). As telas são da 4b.
 
 import type { ArquivoNaPasta } from "../arquivos/armazenamento";
-import { modeloAPartirDe } from "./arquivo-de-modelo";
+import { FAIXAS, ehFolhaMontada, type Documento } from "../documento/modelo";
+import { ehCodigoDaPessoa, escreverArquivoParaMandar, modeloAPartirDe } from "./arquivo-de-modelo";
 import { camadaDosAjustes } from "./ajustes";
 import { conferirModelos, type Arquivo, type ResultadoDaConferencia } from "./conferir";
-import type { Mensagem, Modelo, ModeloResolvido } from "./tipos";
+import type { DadosDaInstituicao, Mensagem, Modelo, ModeloResolvido } from "./tipos";
 
 /** Um modelo da pessoa conferido: o arquivo, o que ele escreve e, sem erros, ele somado aos de cima. */
 export interface ModeloDaPessoa {
@@ -68,4 +69,57 @@ export function modeloDoTrabalho(
   const { camada, mensagens } = camadaDosAjustes(base, ajustes);
   if (!camada) return { mensagens };
   return { modelo: modeloAPartirDe(base, nome, { ...camada, ...opcoes }), mensagens };
+}
+
+/**
+ * Os modelos da pessoa de onde um modelo vem (4a-4, decisão 6): o de cima, o
+ * de cima dele... e os de onde vêm as citações, em qualquer nível, sem os que
+ * vêm no Apud (quem recebe já os tem). Na ordem de cima para baixo, sem
+ * repetir. Um modelo de cima que não está na pasta fica de fora (a
+ * conferência de quem recebe avisa).
+ */
+export function modelosDeCima(modelo: Modelo, daPessoa: ModeloDaPessoa[]): Modelo[] {
+  const saida: Modelo[] = [];
+  const vistos = new Set<string>([modelo.identificacao.id]);
+  const visitar = (m: Modelo) => {
+    for (const ref of [m.identificacao.herdaDe, m.identificacao.citacoesDe]) {
+      if (!ref?.id || !ehCodigoDaPessoa(ref.id) || vistos.has(ref.id)) continue;
+      vistos.add(ref.id);
+      const deCima = modeloDaPessoaPeloCodigo(daPessoa, ref.id)?.modelo;
+      if (!deCima) continue;
+      visitar(deCima);
+      saida.push(deCima);
+    }
+  };
+  visitar(modelo);
+  return saida;
+}
+
+/**
+ * O arquivo .apudmodelo para mandar a outra pessoa (decisão 6): o modelo, com
+ * o estilo importado e os dados da instituição (a logo), e os modelos da
+ * pessoa de onde ele vem. A tela de exportar é da 4b.
+ */
+export function arquivoParaMandar(modelo: Modelo, daPessoa: ModeloDaPessoa[]): string {
+  return escreverArquivoParaMandar(modelo, modelosDeCima(modelo, daPessoa));
+}
+
+/**
+ * Os dados da instituição de um trabalho, para o "Salvar como modelo" (4b)
+ * levar ao modelo novo (decisão 5): o nome da instituição, o curso, a cidade
+ * e a logo que está na capa (a primeira peça "logo" das folhas arrumadas).
+ */
+export function dadosDaInstituicaoDoTrabalho(doc: Documento): DadosDaInstituicao | undefined {
+  const saida: DadosDaInstituicao = {};
+  for (const campo of ["instituicao", "curso", "cidade"] as const) {
+    const t = doc.dados[campo]?.trim();
+    if (t) saida[campo] = t;
+  }
+  for (const b of doc.abertura.blocos) {
+    if (saida.logo || !ehFolhaMontada(b) || !b.faixas) continue;
+    const id = FAIXAS.flatMap((f) => b.faixas![f]).find((p) => p.tipo === "logo")?.imagem;
+    const imagem = id ? doc.imagens.find((i) => i.id === id) : undefined;
+    if (imagem) saida.logo = imagem;
+  }
+  return Object.keys(saida).length ? saida : undefined;
 }

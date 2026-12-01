@@ -137,10 +137,10 @@ describe("os modelos da pessoa (decisão 4), em arquivos .apudmodelo", () => {
 
   it("vai para o arquivo e volta igual", () => {
     const escrito = escreverArquivoDeModelo(revista);
-    expect(JSON.parse(escrito)).toMatchObject({ formato: "apud-modelo", versao: 2, modelo: { id: "m-aaaaaaaaaaaa", herdaDe: { id: "apa" } } });
+    expect(JSON.parse(escrito)).toMatchObject({ formato: "apud-modelo", versao: 3, modelo: { id: "m-aaaaaaaaaaaa", herdaDe: { id: "apa" } } });
     // Os valores não dizem de que modelo vêm: são todos deste (o nome pode mudar).
     expect(JSON.parse(escrito).modelo.valores.texto.fonte).toEqual({ valor: "Arial", origem: "Normas da Revista X" });
-    expect(lerArquivoDeModelo(escrito)).toEqual({ ok: true, modelo: revista });
+    expect(lerArquivoDeModelo(escrito)).toEqual({ ok: true, modelo: revista, deCima: [] });
   });
 
   it("em vários níveis (APA › revista › cópia da pessoa), cada um pelo código", () => {
@@ -192,7 +192,7 @@ describe("os modelos da pessoa (decisão 4), em arquivos .apudmodelo", () => {
     };
     expect(lerArquivoDeModelo("{ quebrado")).toEqual({ ok: false, erro: "o arquivo do modelo está estragado (o texto está incompleto ou foi alterado)" });
     expect(ler((j) => (j.formato = "apud"))).toEqual({ ok: false, erro: "o arquivo não é um modelo do Apud" });
-    expect(ler((j) => (j.versao = 3))).toEqual({ ok: false, erro: "este modelo foi feito numa versão mais nova do Apud. Atualize o Apud para usá-lo" });
+    expect(ler((j) => (j.versao = 4))).toEqual({ ok: false, erro: "este modelo foi feito numa versão mais nova do Apud. Atualize o Apud para usá-lo" });
     // A versão 1 (4a-2, antes dos estilos importados) abre como está.
     expect(ler((j) => (j.versao = 1)).ok).toBe(true);
     expect(ler((j) => (j.modelo.id = "apa"))).toEqual({ ok: false, erro: "o código do modelo (apa) está estragado" });
@@ -252,7 +252,7 @@ describe("o trabalho feito com um modelo da pessoa (o .apud na versão 21)", () 
     const trabalho: Trabalho = { nome: "Artigo", modelo: resolvido, ajustes: {}, criadoEm: "", modificadoEm: "", documento: documentoVazio() };
     const escrito = escreverArquivo(trabalho);
     const json = JSON.parse(escrito);
-    expect(json.versao).toBe(23);
+    expect(json.versao).toBe(24);
     expect(json.modelo).toMatchObject({ id: "m-ffffffffffff", herdaDe: { id: "abnt", nome: "ABNT", versao: "2025", revisao: 21 }, citacoesDe: { id: "apa", nome: "APA", versao: "7", revisao: 18 } });
     const lido = lerArquivo(escrito, (nome) => (nome === "Em branco" ? doApudPeloNome("Em branco") : undefined));
     if (!lido.ok) throw new Error(lido.erro);

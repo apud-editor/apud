@@ -27,7 +27,7 @@ import {
   type MembroDaBanca,
   type PecaDaFolha,
 } from "../documento/modelo";
-import { PECAS_DA_FOLHA } from "../modelos/elementos";
+import { PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
@@ -127,7 +127,10 @@ export function faixasDoModelo(modelo: ModeloResolvido, folha: FolhaEmFaixas, da
   const faixa = (propriedade: string): PecaDaFolha[] => {
     const v = valorEfetivo(modelo, ELEMENTO_DA_FOLHA[folha], propriedade)?.valor;
     const nomes = v?.tipo === "lista" ? v.itens : [];
-    return nomes.flatMap((n) => {
+    // A logo que o modelo traz (4a-4, decisão 5). Sem logo no modelo, a peça não sai.
+    const logo = modelo.dadosDaInstituicao?.logo?.id;
+    return nomes.flatMap((n): PecaDaFolha[] => {
+      if (n === PECA_DA_LOGO) return logo ? [{ tipo: "logo", imagem: logo }] : [];
       const campo = (PECAS_DA_FOLHA as Record<string, CampoDaPeca>)[n];
       return campo ? [{ tipo: "dado" as const, campo }] : [];
     });

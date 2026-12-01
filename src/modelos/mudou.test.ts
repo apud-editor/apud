@@ -136,7 +136,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
 
   it("salvo e aberto de novo (.apud versão 23), não pergunta mais", () => {
     const t = salvarEAbrir({ ...trabalho(abnt), modelo: aplicarMudancas(abnt, abntNova, ["texto › recuo da primeira linha"]) });
-    expect(VERSAO_DO_ARQUIVO).toBe(23);
+    expect(VERSAO_DO_ARQUIVO).toBeGreaterThanOrEqual(23);
     expect(t.modelo.recusadas).toHaveLength(1);
     expect(oQueMudou(t.modelo, abntNova)).toBeUndefined();
   });
@@ -361,6 +361,6 @@ describe("as recusadas no .apud (versão 23)", () => {
   });
 
   it("um Apud que só conhece a versão 22 recusaria o arquivo (a versão subiu)", () => {
-    expect(JSON.parse(escreverArquivo(trabalho(abnt))).versao).toBe(23);
+    expect(JSON.parse(escreverArquivo(trabalho(abnt))).versao).toBeGreaterThan(22);
   });
 });
