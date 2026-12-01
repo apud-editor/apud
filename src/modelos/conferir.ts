@@ -8,6 +8,7 @@
 // pessoa), e a peça trocável das citações ("citações de", decisão 12). Os
 // modelos que vêm no Apud se acham pelo nome; os da pessoa, pelo código.
 
+import { estiloParaMontar, ehEstiloDoApud } from "../citacoes/estilo-importado";
 import { listarComE, normalizar, sugerir } from "../perfis/texto";
 import type { TipoValor } from "../perfis/valores";
 import { atalho, caminho, ELEMENTOS, elementoPeloCaminho, nomesPossiveis, propriedade, sugerirElemento } from "./elementos";
@@ -141,9 +142,24 @@ export function conferirModelos(arquivos: Arquivo[], daPessoa: Arquivo[] = []): 
       if (!temErro(r.mensagens)) r.mensagens.push({ gravidade: "erro", texto: somado });
       continue;
     }
+    // O estilo importado (4a-3) precisa estar guardado no modelo, com o pai, se for dependente.
+    const doEstilo = problemaDoEstilo(somado);
+    if (doEstilo) r.mensagens.push({ gravidade: "erro", texto: doEstilo });
     if (!temErro(r.mensagens)) r.resolvido = somado;
   }
   return resultados;
+}
+
+/**
+ * O estilo CSL que o modelo escolheu, quando não é um dos do Apud (4a-3):
+ * tem de estar guardado no modelo (com o pai, se for dependente) e não pode
+ * ser de notas. Os estilos do Apud vêm no programa.
+ */
+function problemaDoEstilo(m: ModeloResolvido): string | undefined {
+  const nome = m.valores.get("citacoes")?.get("estilo csl")?.texto;
+  if (!nome || ehEstiloDoApud(nome)) return undefined;
+  const achado = estiloParaMontar(nome, m.estilos ?? [], []);
+  return typeof achado === "string" ? achado : undefined;
 }
 
 /** Um modelo da pessoa (arquivo .apudmodelo): lido e conferido valor por valor (modelos/arquivo-de-modelo.ts). */

@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { modeloComEstiloDoZotero } from "../../scripts/prova-lib";
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import { REGRAS_COM_VALOR_NEUTRO, REGRAS_DE_CITACAO } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
@@ -87,7 +88,7 @@ const REFS = [
 describe("o MLA e o Chicago só com os valores das mesmas regras (decisão 16), num modelo de teste", () => {
   it("MLA, autor e página: (Silva 23), sem o ano, sem rótulo e sem vírgula", () => {
     const mla = modeloDeTeste(
-      "Em branco, revisão 11",
+      "Em branco, revisão 12",
       `estilo csl: apa.csl
       citação, ano: não mostrar
       citação, depois do autor: espaço
@@ -103,7 +104,7 @@ describe("o MLA e o Chicago só com os valores das mesmas regras (decisão 16), 
 
   it("Chicago, autor e data: (Silva 2019, 23), sem vírgula entre o autor e o ano, com vírgula antes da página", () => {
     const chicago = modeloDeTeste(
-      "Em branco, revisão 11",
+      "Em branco, revisão 12",
       `estilo csl: apa.csl
       citação, depois do autor: espaço
       citação, rótulo da página: nenhum
@@ -128,7 +129,7 @@ describe("as marcas para a 5c", () => {
   it("o lugar das iniciais pode ser outro entre parênteses e na narrativa (dois valores)", () => {
     const abnt = modeloPronto("abnt.txt");
     expect(montar(abnt, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "Pavan, J. (2025)"]);
-    const narrativaAntes = modeloDeTeste("ABNT 2025, revisão 20", "citação narrativa, lugar das iniciais: antes do sobrenome");
+    const narrativaAntes = modeloDeTeste("ABNT 2025, revisão 21", "citação narrativa, lugar das iniciais: antes do sobrenome");
     expect(montar(narrativaAntes, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "J. Pavan (2025)"]);
   });
 
@@ -152,14 +153,14 @@ describe("as marcas para a 5c", () => {
       return [itens.depois["call-number"], itens.antes["call-number"]];
     };
     expect(letras(modeloPronto("abnt.txt"))).toEqual(["2020a", "2020b"]);
-    expect(letras(modeloDeTeste("ABNT 2025, revisão 20", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual(["2020b", "2020a"]);
+    expect(letras(modeloDeTeste("ABNT 2025, revisão 21", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual(["2020b", "2020a"]);
     expect(letras(modeloPronto("apa.txt"))).toEqual(["2020b", "2020a"]);
   });
 
   it("de onde vem a citação: do Apud nos estilos do Apud; do estilo num estilo importado (decisão 17, a 4a liga)", () => {
     const doc = documentoVazio();
     expect(criarMotor(doc, perfilDeCitacoes(modeloPronto("abnt.txt"))).origem).toBe("apud");
-    expect(criarMotor(doc, perfilDeCitacoes(modeloDeTeste("APA 7, revisão 17", "estilo csl: revista.csl"))).origem).toBe("estilo");
+    expect(criarMotor(doc, perfilDeCitacoes(modeloComEstiloDoZotero("apa.txt", "ieee.csl").modelo)).origem).toBe("estilo");
   });
 });
 
@@ -168,7 +169,7 @@ describe("a lista única e os estilos", () => {
     const nomes = REGRAS_DE_CITACAO.map((r) => r.nome);
     expect(new Set(nomes).size).toBe(nomes.length);
     expect(REGRAS_COM_VALOR_NEUTRO).not.toContain("estilo csl");
-    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(52);
+    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(61);
   });
 
   it("cada marca de um estilo do Apud tem ligação, e cada ligação tem marca", () => {
@@ -197,9 +198,9 @@ describe("a lista única e os estilos", () => {
   });
 
   it("a conferência recusa uma regra com efeito desligada e um Em branco sem o valor neutro", () => {
-    expect(() => modeloDeTeste("ABNT 2025, revisão 20", "citação, entidade subordinada: só a entidade principal | teste | desligada")).toThrow(/tem efeito nas citações e não pode ficar desligada/);
+    expect(() => modeloDeTeste("ABNT 2025, revisão 21", "citação, entidade subordinada: só a entidade principal | teste | desligada")).toThrow(/tem efeito nas citações e não pode ficar desligada/);
     // As que só dizem o que a norma pede podem ficar desligadas.
-    expect(() => modeloDeTeste("ABNT 2025, revisão 20", "expressões latinas: só em notas de referência | teste | desligada")).not.toThrow();
+    expect(() => modeloDeTeste("ABNT 2025, revisão 21", "expressões latinas: só em notas de referência | teste | desligada")).not.toThrow();
     const semNeutro = MODELOS.map((m) => (m.nome === "em-branco.txt" ? { ...m, conteudo: m.conteudo.replace(/^citação, ano: .*$/m, "") } : m));
     const r = conferirModelos(semNeutro).find((x) => x.arquivo === "em-branco.txt")!;
     expect(r.mensagens.map((m) => m.texto)).toEqual([

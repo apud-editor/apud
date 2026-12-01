@@ -1,0 +1,240 @@
+// O estilo CSL importado de uma revista ou universidade (parte 4a-3, decisões
+// 9, 10, 16 e 17 da V2).
+//
+// Os estilos do Apud (modelos/estilos/abnt.csl e apa.csl) vêm no programa. Um
+// estilo importado (um dos cerca de 10 mil do Zotero, ou o arquivo .csl que a
+// revista manda) vem com o modelo: o modelo da pessoa guarda o estilo e, se ele
+// for dependente, o estilo "pai" (arquivo .apudmodelo); o trabalho guarda uma
+// cópia dos dois junto com a cópia do modelo (.apud), para abrir igual mesmo
+// sem o modelo.
+//
+// Um estilo dependente (cerca de 8 mil dos do Zotero) não tem a forma: só o
+// nome da revista e o endereço do estilo pai (`<link rel="independent-parent">`).
+// Quem monta é o pai, achado pelo código dele (`<id>`).
+//
+// Um estilo de notas (class="note": Chicago notas, ABNT notas) é recusado com
+// aviso: a citação dele vai numa nota de rodapé, e isso chega na parte Sistemas
+// (escolha do Francisco, 01/12/2026). Aceitam-se os estilos com a citação no
+// texto: autor e data, numérico e autor e página.
+//
+// Este módulo é só leitura de texto, sem o citeproc-js: a conferência dos
+// modelos roda na tela, e o processador fica no worker.
+
+/** Um estilo CSL que um modelo leva consigo: o nome do arquivo e o texto, como veio. */
+export interface EstiloDoModelo {
+  /** O nome do arquivo, como "revista-brasileira-de-ciencias-do-esporte.csl". */
+  nome: string;
+  conteudo: string;
+}
+
+/** Os estilos que vêm no Apud (modelos/estilos/). Um importado não pode ter o nome de um deles. */
+export const ESTILOS_DO_APUD: readonly string[] = ["abnt.csl", "apa.csl"];
+
+/** É um dos estilos do Apud (e não um importado). */
+export const ehEstiloDoApud = (nome: string) => ESTILOS_DO_APUD.includes(nome);
+
+/** O nome de um arquivo de estilo: letras, números, ponto, hífen e sublinhado, terminado em .csl. */
+export const NOME_DE_ESTILO = /^[\w.-]+\.csl$/i;
+
+/** O que o Apud lê de um estilo CSL. */
+export interface FichaDoEstilo {
+  /** O código do estilo (`<id>`), como "http://www.zotero.org/styles/apa". */
+  id: string;
+  /** O nome para a pessoa (`<title>`), como "American Psychological Association 7th edition". */
+  titulo: string;
+  /** Num estilo dependente: o código do estilo pai. */
+  pai?: string;
+  /** "in-text" (citação no texto) ou "note" (citação em nota). Num dependente, vem do pai. */
+  classe?: string;
+  /** O tipo da citação, pela categoria: "author-date", "numeric", "author", "note", "label". */
+  formato?: string;
+}
+
+const tirarComentarios = (xml: string) => xml.replace(/^﻿/, "").replace(/<!--[\s\S]*?-->/g, "");
+
+const atributo = (etiqueta: string, nome: string) => etiqueta.match(new RegExp(`\\s${nome}="([^"]*)"`))?.[1];
+
+function desfazerEntidades(texto: string): string {
+  return texto
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCodePoint(Number(n)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, n: string) => String.fromCodePoint(parseInt(n, 16)))
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, "&");
+}
+
+/**
+ * Lê a ficha de um estilo CSL e confere o mínimo para o citeproc-js conseguir
+ * usá-lo: a raiz `<style>` do CSL, o código, e a citação e a lista (num
+ * independente) ou o endereço do pai (num dependente). Devolve o motivo
+ * quando o arquivo não serve.
+ */
+export function fichaDoEstilo(conteudo: string): FichaDoEstilo | string {
+  const xml = tirarComentarios(conteudo);
+  const raiz = xml.match(/<style\b[^>]*>/)?.[0];
+  if (!raiz || !/xmlns="http:\/\/purl\.org\/net\/xbiblio\/csl"/.test(raiz)) {
+    return "o arquivo não é um estilo CSL (o formato de estilos do Zotero e do Mendeley)";
+  }
+  const info = xml.match(/<info>([\s\S]*?)<\/info>/)?.[1];
+  const id = info?.match(/<id>\s*([^<]*?)\s*<\/id>/)?.[1];
+  if (!info || !id) return "o estilo está incompleto: falta o código dele (<id>)";
+  const titulo = desfazerEntidades(info.match(/<title>\s*([^<]*?)\s*<\/title>/)?.[1] ?? "") || id;
+  const formato = info.match(/<category\b[^>]*\bcitation-format="([^"]*)"/)?.[1];
+  const ligacaoAoPai = [...info.matchAll(/<link\b[^>]*>/g)].map((m) => m[0]).find((l) => atributo(l, "rel") === "independent-parent");
+  if (ligacaoAoPai) {
+    const pai = atributo(ligacaoAoPai, "href");
+    if (!pai) return "o estilo é dependente, mas não diz de qual estilo ele depende";
+    return { id: desfazerEntidades(id), titulo, pai: desfazerEntidades(pai), ...(formato ? { formato } : {}) };
+  }
+  const classe = atributo(raiz, "class");
+  if (classe !== "in-text" && classe !== "note") return "o estilo está incompleto: não diz se a citação vai no texto ou em nota (class)";
+  if (!/<citation\b/.test(xml)) return "o estilo está incompleto: falta a forma da citação (<citation>)";
+  if (!/<bibliography\b/.test(xml)) return "o estilo não monta lista de referências (só a citação), e o Apud precisa dela";
+  return { id: desfazerEntidades(id), titulo, classe, ...(formato ? { formato } : {}) };
+}
+
+/**
+ * O nome do arquivo de um estilo importado, tirado do código: o fim do
+ * endereço ("http://www.zotero.org/styles/apa" vira "apa.csl"). Se ele for o
+ * nome de um estilo do Apud, ganha "-importado" ("apa-importado.csl"): a APA
+ * do Zotero e a do Apud não são o mesmo estilo (os dados vão em formas
+ * diferentes, e só a do Apud tem as marcas das regras).
+ */
+export function nomeDoEstiloImportado(ficha: Pick<FichaDoEstilo, "id">): string {
+  const fim = ficha.id.replace(/[/#?]+$/, "").split(/[/#?]/).pop() ?? "";
+  const base =
+    fim
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/\.csl$/, "")
+      .replace(/[^a-z0-9._-]+/g, "-")
+      .replace(/^[-.]+|[-.]+$/g, "") || "estilo";
+  const nome = `${base}.csl`;
+  return ehEstiloDoApud(nome) ? `${base}-importado.csl` : nome;
+}
+
+/** A mensagem do estilo de notas (escolha do Francisco, 01/12/2026). */
+export const AVISO_DO_ESTILO_DE_NOTAS =
+  "é um estilo de notas (a citação vai numa nota de rodapé), e o Apud ainda não monta a citação em nota: isso chega na parte Sistemas. Por enquanto, escolha um estilo com a citação no texto (autor e data, numérico ou autor e página)";
+
+/** O estilo importado e, num dependente, o pai: o que o modelo guarda. */
+export interface EstiloImportado {
+  /** O nome do arquivo do estilo, que vai na regra "estilo csl". */
+  nome: string;
+  ficha: FichaDoEstilo;
+  /** O estilo e, se ele for dependente, o pai (nessa ordem). */
+  estilos: EstiloDoModelo[];
+}
+
+/**
+ * Importa um estilo CSL (o arquivo que a revista manda, ou um do catálogo do
+ * Zotero, 4b): confere o estilo e, se ele for dependente, o pai, e recusa,
+ * explicando, o arquivo que não serve e o estilo de notas.
+ */
+export function importarEstilo(conteudo: string, pai?: string): { ok: true; estilo: EstiloImportado } | { ok: false; erro: string } {
+  const ficha = fichaDoEstilo(conteudo);
+  if (typeof ficha === "string") return { ok: false, erro: ficha };
+  const nome = nomeDoEstiloImportado(ficha);
+  if (!ficha.pai) {
+    if (ficha.classe === "note") return { ok: false, erro: `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}` };
+    return { ok: true, estilo: { nome, ficha, estilos: [{ nome, conteudo }] } };
+  }
+  if (pai === undefined) return { ok: false, erro: `“${ficha.titulo}” depende de outro estilo (${ficha.pai}), que precisa vir junto` };
+  const doPai = fichaDoEstilo(pai);
+  if (typeof doPai === "string") return { ok: false, erro: `o estilo de que “${ficha.titulo}” depende não serve: ${doPai}` };
+  if (doPai.id !== ficha.pai) return { ok: false, erro: `“${ficha.titulo}” depende de ${ficha.pai}, e não de ${doPai.id}` };
+  if (doPai.pai) return { ok: false, erro: `o estilo de que “${ficha.titulo}” depende também é dependente: precisa ser um estilo completo` };
+  if (doPai.classe === "note") return { ok: false, erro: `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}` };
+  let nomeDoPai = nomeDoEstiloImportado(doPai);
+  if (nomeDoPai === nome) nomeDoPai = nomeDoPai.replace(/\.csl$/, "-pai.csl");
+  return { ok: true, estilo: { nome, ficha, estilos: [{ nome, conteudo }, { nome: nomeDoPai, conteudo: pai }] } };
+}
+
+// ---------------------------------------------------------------------------
+// O estilo que monta a lista
+
+/** O estilo de um modelo, pronto para o citeproc-js: o próprio, ou o pai, num dependente. */
+export interface EstiloParaMontar {
+  /** O nome do estilo que o modelo escolheu (a regra "estilo csl"). */
+  nome: string;
+  /** O estilo que monta (num dependente, o texto do pai). */
+  conteudo: string;
+  /** O estilo é importado (não é um dos do Apud): sem marcas nem ligações. */
+  importado: boolean;
+}
+
+/**
+ * Acha o estilo que o modelo escolheu: entre os que o modelo leva (os
+ * importados) e os do Apud. Num dependente, quem monta é o pai, achado pelo
+ * código entre os estilos do modelo. Devolve o motivo quando falta algum.
+ */
+export function estiloParaMontar(nome: string, doModelo: readonly EstiloDoModelo[], doApud: readonly EstiloDoModelo[]): EstiloParaMontar | string {
+  if (ehEstiloDoApud(nome)) {
+    const estilo = doApud.find((e) => e.nome === nome);
+    return estilo ? { nome, conteudo: estilo.conteudo, importado: false } : `não achei o estilo ${nome}, que vem no Apud`;
+  }
+  const estilo = doModelo.find((e) => e.nome === nome) ?? doApud.find((e) => e.nome === nome);
+  if (!estilo) return `o estilo ${nome} não está guardado no modelo`;
+  const ficha = fichaDoEstilo(estilo.conteudo);
+  if (typeof ficha === "string") return `o estilo ${nome} não serve: ${ficha}`;
+  if (!ficha.pai) {
+    if (ficha.classe === "note") return `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}`;
+    return { nome, conteudo: estilo.conteudo, importado: true };
+  }
+  const pai = doModelo.find((e) => {
+    const f = fichaDoEstilo(e.conteudo);
+    return typeof f !== "string" && f.id === ficha.pai && !f.pai;
+  });
+  if (!pai) return `o estilo ${nome} depende de outro (${ficha.pai}), que não está guardado no modelo`;
+  const doPai = fichaDoEstilo(pai.conteudo) as FichaDoEstilo;
+  if (doPai.classe === "note") return `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}`;
+  return { nome, conteudo: pai.conteudo, importado: true };
+}
+
+/**
+ * Só os estilos de que o modelo precisa: o escolhido e, num dependente, o pai.
+ * Na lista, o último com o mesmo nome vale (o modelo de baixo, por cima dos de
+ * cima). Os estilos do Apud não entram: vêm no programa.
+ */
+export function estilosNecessarios(todos: readonly EstiloDoModelo[], nome: string | undefined): EstiloDoModelo[] {
+  if (!nome || ehEstiloDoApud(nome)) return [];
+  const porNome = new Map<string, EstiloDoModelo>();
+  for (const e of todos) porNome.set(e.nome, e);
+  const estilo = porNome.get(nome);
+  if (!estilo) return [];
+  const ficha = fichaDoEstilo(estilo.conteudo);
+  if (typeof ficha === "string" || !ficha.pai) return [estilo];
+  const pai = [...porNome.values()].find((e) => {
+    const f = fichaDoEstilo(e.conteudo);
+    return typeof f !== "string" && f.id === ficha.pai;
+  });
+  return pai ? [estilo, pai] : [estilo];
+}
+
+/**
+ * Confere os estilos que um modelo leva (no .apudmodelo e na cópia do .apud):
+ * cada um com um nome de arquivo, um texto de estilo CSL e um nome que não é
+ * de um estilo do Apud nem se repete. Devolve o motivo do primeiro problema.
+ */
+export function lerEstilosDoArquivo(v: unknown): EstiloDoModelo[] | string {
+  if (!Array.isArray(v)) return "os estilos estão estragados";
+  const vistos = new Set<string>();
+  const estilos: EstiloDoModelo[] = [];
+  for (const e of v) {
+    if (typeof e !== "object" || e === null || typeof (e as EstiloDoModelo).nome !== "string" || typeof (e as EstiloDoModelo).conteudo !== "string") {
+      return "um dos estilos está estragado";
+    }
+    const { nome, conteudo } = e as EstiloDoModelo;
+    if (!NOME_DE_ESTILO.test(nome)) return `o nome do estilo “${nome}” precisa terminar em .csl`;
+    if (ehEstiloDoApud(nome)) return `o estilo “${nome}” tem o nome de um estilo do Apud`;
+    if (vistos.has(nome)) return `o estilo “${nome}” aparece duas vezes`;
+    const ficha = fichaDoEstilo(conteudo);
+    if (typeof ficha === "string") return `o estilo “${nome}” está estragado: ${ficha}`;
+    vistos.add(nome);
+    estilos.push({ nome, conteudo });
+  }
+  return estilos;
+}

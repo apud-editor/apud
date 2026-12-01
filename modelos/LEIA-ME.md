@@ -162,6 +162,47 @@ chegam na parte 4b.
   branco).
 - O formato está explicado em `src/modelos/arquivo-de-modelo.ts`.
 
+## O estilo importado de uma revista
+
+Desde a parte 4a-3, um modelo da pessoa pode usar o estilo CSL de uma revista
+ou universidade (um dos estilos do Zotero, ou o arquivo `.csl` que a revista
+manda), no lugar do `abnt.csl` e do `apa.csl` do Apud. A tela para importar
+chega na parte 4b.
+
+- **O modelo guarda o estilo** no arquivo `.apudmodelo` e, se ele for
+  dependente (só aponta para outro estilo, o "pai"), o pai também. **O
+  trabalho leva uma cópia dos dois** dentro do `.apud`, para abrir igual mesmo
+  sem o modelo.
+- **A regra `estilo csl`** diz o nome do arquivo do estilo importado. Um estilo
+  importado não pode ter o nome de um estilo do Apud: a APA do Zotero entra
+  como `apa-importado.csl`.
+- **Os dados vão como o Zotero os daria.** As regras de Citações e referências
+  que mudam a lista pelas marcas do Apud (`referências, prenomes`,
+  `referências, destaque do título`...) não mexem num estilo importado, que não
+  tem marcas.
+- **As mudanças por cima do estilo** funcionam em qualquer estilo, também nos
+  do Apud. O Apud muda o arquivo do estilo por programa, ao carregar, e o
+  arquivo guardado não muda. `como no estilo` (o valor do Em branco) não muda
+  nada: sem pedido, a lista sai como no Zotero. Valem só na lista de
+  referências, menos o et al., que tem uma regra para a citação e outra para
+  a lista:
+  - `estilo, et al. na citação` e `estilo, et al. na lista`: `todos os
+    autores`, `a partir de 4 autores` (o primeiro e et al.) ou `a partir de 7
+    autores, os 6 primeiros`;
+  - `estilo, prenomes`: `por extenso` ou `iniciais`;
+  - `estilo, antes do último autor`: `e`, `&` ou `nenhum`;
+  - `estilo, sobrenome`: `maiúsculas` ou `como escrito`;
+  - `estilo, rótulo do endereço` ("Disponível em"), `estilo, rótulo do
+    acesso` ("Acesso em"), `estilo, in` ("In") e `estilo, meses` (as 12
+    abreviaturas). São termos do idioma: só mudam quando o estilo usa o termo,
+    e não a palavra escrita direto. O estilo pode pôr outras palavras em volta
+    (a UFRGS escreve "Acesso em" com o termo "acesso" e a palavra "em").
+- **O recuo das linhas seguintes da lista** aceita `como no estilo`: 1,27 cm
+  se o estilo pede o recuo, nenhum se não pede. Ao importar, o modelo passa a
+  ter esse valor; a pessoa pode trocar.
+- **Um estilo de notas** (a citação numa nota de rodapé, como o Chicago notas
+  e a ABNT notas) é recusado, com o aviso de que chega na parte Sistemas.
+
 ## Como atualizar um modelo quando a norma muda
 
 1. Abra o arquivo (`abnt.txt` ou `apa.txt`) e troque o valor na seção do

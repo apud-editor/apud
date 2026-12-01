@@ -12,10 +12,16 @@
 //     "cadeia": [{ "nome": "Em branco", "revisao": 1, ... }, { "nome": "ABNT", ... }],
 //     "valores": { "titulos.nivel1": { "destaque": { "valor": "maiúsculas, negrito",
 //                  "origem": "NBR 6024:2012 ...", "situacao": "ajustável", "de": "ABNT" } } },
-//     "atalhos": { "pagina": { "margens": { ... } } }
+//     "atalhos": { "pagina": { "margens": { ... } } },
+//     "estilos": [{ "nome": "revista-x.csl", "conteudo": "<?xml ..." }]
 //   }
+//
+// "estilos" (desde a versão 22 do .apud, 4a-3) só aparece com um estilo CSL
+// importado: o estilo da revista e, se ele for dependente, o pai, como vieram.
+// O trabalho leva a cópia deles para abrir igual mesmo sem o modelo.
 
 import type { Situacao } from "../perfis/tipos";
+import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, atalho, propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
@@ -154,6 +160,7 @@ export function modeloParaArquivo(m: ModeloResolvido): Json {
     cadeia: m.cadeia.map(identificacaoParaArquivo),
     valores: valoresParaArquivo(m.valores),
     atalhos: valoresParaArquivo(m.atalhos),
+    ...(m.estilos?.length ? { estilos: m.estilos.map(({ nome, conteudo }) => ({ nome, conteudo })) } : {}),
   };
 }
 
@@ -172,7 +179,11 @@ export function modeloDoArquivo(v: unknown): ModeloResolvido | string {
   if (typeof valores === "string") return `a cópia do modelo está estragada: ${valores}`;
   const atalhos = valoresDoArquivo(v.atalhos, true);
   if (typeof atalhos === "string") return `a cópia do modelo está estragada: ${atalhos}`;
-  return { identificacao, cadeia, valores, atalhos };
+  // Os estilos importados (4a-3, versão 22).
+  if (v.estilos === undefined) return { identificacao, cadeia, valores, atalhos };
+  const estilos = lerEstilosDoArquivo(v.estilos);
+  if (typeof estilos === "string") return `a cópia do modelo está estragada: ${estilos}`;
+  return { identificacao, cadeia, valores, atalhos, ...(estilos.length ? { estilos } : {}) };
 }
 
 // ---------------------------------------------------------------------------

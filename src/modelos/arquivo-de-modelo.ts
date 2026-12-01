@@ -1,8 +1,8 @@
 // O arquivo de um modelo da pessoa (parte 4a-2, decisões 4 e 6): um arquivo
 // .apudmodelo na pasta Documentos\Apud\Modelos (escolha do Francisco,
-// 01/12/2026). É o mesmo arquivo que se manda para outra pessoa: a 4a-3 põe
-// nele o estilo CSL importado, e a 4a-4, as imagens (o logo) e os modelos de
-// cima que não vêm no Apud.
+// 01/12/2026). É o mesmo arquivo que se manda para outra pessoa: desde a 4a-3,
+// com o estilo CSL importado (e o pai, se ele for dependente); a 4a-4 põe as
+// imagens (o logo) e os modelos de cima que não vêm no Apud.
 //
 // Um modelo da pessoa guarda só o que muda em relação ao modelo de onde vem
 // ("Em branco + diferenças", como os que vêm no Apud), preso à revisão dele.
@@ -20,25 +20,33 @@
 //       "citacoesDe": { ... },            (só com a peça trocável das citações)
 //       "valores": { "texto": { "fonte": { "valor": "Arial", "origem": "Normas da Revista X" } } },
 //       "atalhos": { },
-//       "notas": { "texto": "comentário da seção" }
+//       "notas": { "texto": "comentário da seção" },
+//       "estilos": [{ "nome": "revista-x.csl", "conteudo": "<?xml ..." }]   (só com estilo importado, 4a-3)
 //     }
 //   }
+//
+// Versão 2 (4a-3): os estilos CSL importados ("estilos": o estilo da revista e,
+// se ele for dependente, o pai, como vieram). Um arquivo da versão 1 abre como
+// está; um Apud que só conhece a 1 recusa o da 2 ("feito numa versão mais
+// nova"), em vez de abrir o modelo sem o estilo.
 //
 // O código ("id") é do modelo e não muda quando ele é renomeado: é por ele
 // que os modelos de baixo e os trabalhos o acham. Cada valor é lido de novo
 // pelo tipo da propriedade, e um arquivo estragado, ou de um Apud mais novo,
 // é recusado com o motivo, sem ser alterado.
 
+import { lerEstilosDoArquivo, type EstiloImportado } from "../citacoes/estilo-importado";
 import { regraDeCitacao } from "./citacoes";
 import { identificacaoDoArquivo, identificacaoParaArquivo, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
 import { caminho, elementoPeloId } from "./elementos";
-import type { IdentificacaoDoModelo, Modelo, ModeloResolvido, ReferenciaAModelo, ValoresPorElemento } from "./tipos";
+import type { IdentificacaoDoModelo, Modelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import { COMO_NO_ESTILO } from "./valores";
 
 /** A extensão do arquivo de modelo (escolha do Francisco, 01/12/2026). */
 export const EXTENSAO_DO_MODELO = ".apudmodelo";
 
-/** A versão do formato do arquivo de modelo. Sobe quando o formato mudar. */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 1;
+/** A versão do formato do arquivo de modelo. Sobe quando o formato mudar (2: os estilos importados, 4a-3). */
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 2;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;
@@ -72,6 +80,7 @@ export function escreverArquivoDeModelo(m: Modelo): string {
       valores: valoresParaArquivo(m.diferencas, false),
       atalhos: valoresParaArquivo(m.atalhos, false),
       ...(Object.keys(notas).length ? { notas } : {}),
+      ...(m.estilos?.length ? { estilos: m.estilos.map(({ nome, conteudo }) => ({ nome, conteudo })) } : {}),
     },
   };
   return JSON.stringify(arquivo, null, 2) + "\n";
@@ -124,7 +133,14 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
       notasDosElementos.set(el, nota);
     }
   }
-  return { ok: true, modelo: { identificacao, diferencas, atalhos, notasDosElementos } };
+  // Os estilos importados (4a-3): cada um conferido; se o estilo escolhido existe é conferido junto com a cadeia.
+  let estilos: Modelo["estilos"];
+  if (m.estilos !== undefined) {
+    const lidos = lerEstilosDoArquivo(m.estilos);
+    if (typeof lidos === "string") return { ok: false, erro: `o modelo está estragado: ${lidos}` };
+    if (lidos.length) estilos = lidos;
+  }
+  return { ok: true, modelo: { identificacao, diferencas, atalhos, notasDosElementos, ...(estilos ? { estilos } : {}) } };
 }
 
 /**
@@ -210,4 +226,32 @@ export function renomearModelo(m: Modelo, nome: string): Modelo {
 export function comCitacoesDe(m: Modelo, fonte: ModeloResolvido | undefined): Modelo {
   const { citacoesDe: _antiga, ...resto } = m.identificacao;
   return { ...m, identificacao: fonte ? { ...resto, citacoesDe: referenciaA(fonte.identificacao) } : resto };
+}
+
+/**
+ * O modelo com um estilo CSL importado (4a-3): guarda o estilo (e o pai, num
+ * dependente), escreve a regra "estilo csl" com o nome dele e o recuo das
+ * linhas seguintes da lista "como no estilo" (escolha do Francisco,
+ * 01/12/2026: 1,27 cm se o estilo pede, nenhum se não pede). As mudanças por
+ * cima do estilo ficam como estão: sem pedido, a lista sai como no Zotero.
+ * As telas são da 4b.
+ */
+export function comEstiloImportado(m: Modelo, importado: EstiloImportado): Modelo {
+  const nome = m.identificacao.nome;
+  const origem = `estilo importado: ${importado.ficha.titulo}`;
+  const diferencas = new Map([...m.diferencas].map(([el, props]) => [el, new Map(props)]));
+  const por = (el: string, propriedade: string, valor: ValorNoModelo) => {
+    if (!diferencas.has(el)) diferencas.set(el, new Map());
+    diferencas.get(el)!.set(propriedade, valor);
+  };
+  por("citacoes", "estilo csl", { valor: { tipo: "texto", valor: importado.nome }, texto: importado.nome, origem, situacao: { tipo: "confirmada" }, de: nome });
+  por("referencias", "recuo das linhas seguintes", {
+    valor: { tipo: "opcao", valor: COMO_NO_ESTILO },
+    texto: COMO_NO_ESTILO,
+    origem,
+    situacao: { tipo: "ajustavel" },
+    de: nome,
+  });
+  // Os estilos que o modelo já tinha e não são do novo saem (um modelo usa um estilo só).
+  return { ...m, diferencas, estilos: importado.estilos.map(({ nome: n, conteudo }) => ({ nome: n, conteudo })) };
 }

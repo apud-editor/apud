@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 21; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 22; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -200,6 +200,18 @@
 //   jogar fora o código e a peça ao salvar. Um arquivo da versão 20 (ou
 //   anterior) abre como está.
 //
+// Versão 22 (etapa 4a-3, decisões 9, 10 e 17): o estilo CSL importado de uma
+//   revista ou universidade. O documento é o mesmo da 21; muda a cópia do
+//   modelo: ela pode levar os estilos importados ("estilos": o estilo e, se ele
+//   for dependente, o pai, como vieram), para o trabalho abrir igual mesmo sem
+//   o modelo, e as regras de Citações e referências ganharam as mudanças por
+//   cima do estilo ("estilo, et al. na lista", "estilo, prenomes"...), "como no
+//   estilo" no Em branco. O recuo das linhas seguintes da lista aceita "como
+//   no estilo". A versão subiu para que um Apud que só conhece a 21 recuse o
+//   arquivo com o aviso "feito numa versão mais nova", em vez de abrir sem o
+//   estilo. Um arquivo da versão 21 (ou anterior) abre como está: as regras
+//   novas vêm do modelo da mesma norma (completarCopia), "como no estilo".
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -273,7 +285,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 21;
+export const VERSAO_DO_ARQUIVO = 22;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -346,9 +358,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
   // Até a versão 18, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
-  // da 3k-1a (até a 14), da 3k-1b (até a 15), da 3l-1 (até a 16), da 3m-1 (até a 17) e as regras de citação da 5a-3 (até a 18):
-  // é completada ao abrir.
-  const incompleta = dados.versao < 19;
+  // da 3k-1a (até a 14), da 3k-1b (até a 15), da 3l-1 (até a 16), da 3m-1 (até a 17) e as regras de citação da 5a-3 (até a 18);
+  // até a 21, as mudanças por cima do estilo da 4a-3: é completada ao abrir.
+  const incompleta = dados.versao < 22;
   const semDesligadas = anteriorA5a3 ? neutroNasDesligadas(lido, embutido("Em branco")) : lido;
   const modelo = incompleta ? completarCopia(semDesligadas, referenciaDaCopia(semDesligadas, embutido)) : lido;
   const lidos = conferirAjustes(dados.ajustes);

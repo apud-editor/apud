@@ -21,7 +21,8 @@ import { formatarMensagem, type PerfilResolvido } from "../src/perfis";
 import { conferirModelos, type Arquivo } from "../src/modelos/conferir";
 import { valorEfetivo } from "../src/modelos/herdar";
 import { normaDoTrabalho, type NormaDoTrabalho } from "../src/modelos/norma";
-import type { ModeloResolvido } from "../src/modelos/tipos";
+import type { ModeloResolvido, ValorNoModelo } from "../src/modelos/tipos";
+import { regraDeCitacao } from "../src/modelos/citacoes";
 import {
   documentoVazio,
   type Bloco,
@@ -36,6 +37,8 @@ import {
 } from "../src/documento/modelo";
 import type { AlinhamentoDaCelula, TamanhoDoEspaco } from "../src/documento/modelo";
 import { conferirGrade, type GradeDaTabela } from "../src/documento/tabela";
+import { importarEstilo } from "../src/citacoes/estilo-importado";
+import { comEstiloImportado, escreverArquivoDeModelo, modeloAPartirDe } from "../src/modelos/arquivo-de-modelo";
 
 export const PASTA_TESTES = join(import.meta.dirname, "..", "testes");
 export const PASTA_PROVA = join(PASTA_TESTES, "prova");
@@ -69,6 +72,48 @@ export function carregarModelo(arquivo: string): ModeloResolvido {
 export function carregarPerfil(arquivo: string): { modelo: ModeloResolvido; perfil: PerfilResolvido; csl: string } {
   const { modelo, perfil, csl } = carregarNorma(arquivo);
   return { modelo, perfil, csl };
+}
+
+// ---------------------------------------------------------------------------
+// Os estilos reais do Zotero (testes/estilos, 4a-3)
+
+export const PASTA_DOS_ESTILOS_DO_ZOTERO = join(PASTA_TESTES, "estilos");
+
+/** O texto de um estilo do Zotero guardado em testes/estilos ("apa.csl", "dependentes/…"). */
+export const estiloDoZotero = (arquivo: string) => readFileSync(join(PASTA_DOS_ESTILOS_DO_ZOTERO, arquivo), "utf8");
+
+/** Os estilos do Apud (modelos/estilos), para montar a norma. */
+export const estilosDoApud = () => estilos();
+
+/**
+ * Um modelo da pessoa feito a partir de um modelo do Apud ("apa.txt"), com um
+ * estilo do Zotero importado (e o pai, num dependente), como a 4b vai fazer:
+ * o arquivo .apudmodelo e o modelo conferido e somado.
+ */
+export function modeloComEstiloDoZotero(base: string, estilo: string, pai?: string, nome = "Revista de teste", regras: Record<string, string> = {}): { arquivo: string; modelo: ModeloResolvido } {
+  const importado = importarEstilo(estiloDoZotero(estilo), pai ? estiloDoZotero(pai) : undefined);
+  if (!importado.ok) throw new Error(importado.erro);
+  // As regras de Citações e referências que o modelo escreve (as mudanças por cima do estilo).
+  const citacoes = new Map<string, ValorNoModelo>();
+  for (const [regra, texto] of Object.entries(regras)) {
+    const lido = regraDeCitacao(regra)?.tipo.ler(texto, regra);
+    if (!lido?.ok) throw new Error(`a regra “${regra}” não aceita “${texto}”`);
+    citacoes.set(regra, { valor: lido.valor, texto: lido.texto, origem: "teste", situacao: { tipo: "confirmada" }, de: nome });
+  }
+  const diferencas = citacoes.size ? new Map([["citacoes", citacoes]]) : undefined;
+  const m = comEstiloImportado(modeloAPartirDe(carregarModelo(base), nome, { codigo: "m-0e0e0e0e0e0e", data: "01/12/2026", diferencas }), importado.estilo);
+  const arquivo = escreverArquivoDeModelo(m);
+  const exemplos = lerPasta(join(PASTA_MODELOS, "exemplos"), ".txt");
+  const r = conferirModelos([...lerPasta(PASTA_MODELOS, ".txt"), ...exemplos], [{ nome: `${nome}.apudmodelo`, conteudo: arquivo }]).find((x) => x.arquivo === `${nome}.apudmodelo`)!;
+  if (!r.resolvido) throw new Error(`o modelo com o estilo ${estilo} tem erros:\n${r.mensagens.map(formatarMensagem).join("\n")}`);
+  return { arquivo, modelo: r.resolvido };
+}
+
+/** A norma de um modelo com um estilo do Zotero importado, com as escolhas de um trabalho. */
+export function normaComEstiloDoZotero(base: string, estilo: string, pai?: string, regras: Record<string, string> = {}, ajustes: Record<string, string> = {}): NormaDoTrabalho {
+  const norma = normaDoTrabalho(modeloComEstiloDoZotero(base, estilo, pai, undefined, regras).modelo, estilos(), ajustes);
+  if (norma.problemas.length) throw new Error(norma.problemas.map(formatarMensagem).join("\n"));
+  return norma;
 }
 
 /** A norma com as escolhas de um trabalho (escolhas do autor). Escolha com erro para o teste. */

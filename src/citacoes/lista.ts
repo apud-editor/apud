@@ -136,6 +136,9 @@ export function pedacosDoHtml(html: string): PedacoDaLista[] {
       atuais = novas;
       continue;
     }
+    // A quebra de linha e o recuo que o citeproc-js põe entre as margens de um estilo numérico
+    // ("\n    <div class="csl-left-margin">") são só a forma do HTML, e não texto da referência (4a-3).
+    if (/^\s*\n\s*$/.test(parte)) continue;
     pedacos.push({ texto: desfazerEntidades(parte), ...atuais });
   }
   return juntarPedacos(pedacos);

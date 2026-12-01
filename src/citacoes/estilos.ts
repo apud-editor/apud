@@ -11,7 +11,9 @@
 // apa.csl, e um modelo que herda da ABNT, ou que troque o estilo, continua
 // certo. É o mesmo caminho da "forma dos dados" (FORMA_DOS_DADOS, em
 // citacoes/preparar.ts). Um estilo que não é do Apud (importado de uma revista,
-// 4a) não tem marcas nem ligações: as regras não mudam nada nele.
+// 4a-3, citacoes/estilo-importado.ts) não tem marcas nem ligações: as regras
+// não mudam nada nele. Nele, e também nos do Apud, valem as mudanças por cima
+// do estilo (citacoes/por-cima.ts), que o Apud aplica por programa.
 //
 // Até a 5a-2, as ligações ficavam nos esquemas da versão 1 (um por norma), e o
 // Apud escolhia o esquema pela "norma do modelo".

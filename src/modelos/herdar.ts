@@ -9,6 +9,7 @@
 // O "só este" da etapa 2 vai ser uma terceira camada, por cima das duas: a
 // exceção de um bloco só.
 
+import { estilosNecessarios, type EstiloDoModelo } from "../citacoes/estilo-importado";
 import { atalho as definicaoDoAtalho, linhagem } from "./elementos";
 import type { Modelo, ModeloResolvido, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { COMO_NO_TEXTO } from "./valores";
@@ -78,6 +79,21 @@ function porAPeca(valores: ValoresPorElemento, atalhos: ValoresPorElemento, font
 }
 
 /**
+ * O modelo somado com os estilos importados de que ele precisa (4a-3): o da
+ * regra "estilo csl" e, num dependente, o pai. `todos` vai dos de cima para
+ * os de baixo (o último com o mesmo nome vale). Sem estilo importado, o modelo
+ * fica sem a lista.
+ */
+function comEstilos(modelo: ModeloResolvido, todos: readonly EstiloDoModelo[]): ModeloResolvido {
+  const { estilos: _antigos, ...resto } = modelo;
+  const estilos = estilosNecessarios(todos, modelo.valores.get("citacoes")?.get("estilo csl")?.texto);
+  return estilos.length ? { ...resto, estilos } : resto;
+}
+
+/** Os estilos que um modelo traz: os da peça das citações e, por cima, os dele. */
+const estilosDe = (m: Modelo): EstiloDoModelo[] => [...(m.pecaDasCitacoes?.estilos ?? []), ...(m.estilos ?? [])];
+
+/**
  * Soma um modelo aos modelos de onde ele vem. `cadeia` vai da raiz (Em branco)
  * até o próprio modelo. Um modelo com a peça das citações (pecaDasCitacoes,
  * 4a-2) recebe primeiro os valores dela, por cima dos de cima, e depois os
@@ -97,12 +113,15 @@ export function resolver(cadeia: Modelo[]): ModeloResolvido {
       for (const [propriedade, v] of props) porCima(valores, atalhos, elemento, propriedade, v);
     }
   }
-  return {
-    identificacao: cadeia[cadeia.length - 1].identificacao,
-    cadeia: cadeia.map((m) => m.identificacao),
-    valores: copiar(valores),
-    atalhos: copiar(atalhos),
-  };
+  return comEstilos(
+    {
+      identificacao: cadeia[cadeia.length - 1].identificacao,
+      cadeia: cadeia.map((m) => m.identificacao),
+      valores: copiar(valores),
+      atalhos: copiar(atalhos),
+    },
+    cadeia.flatMap(estilosDe),
+  );
 }
 
 /**
@@ -122,7 +141,7 @@ export function porCimaDe(base: ModeloResolvido, modelo: Modelo): ModeloResolvid
   for (const [elemento, props] of modelo.diferencas) {
     for (const [propriedade, v] of props) porCima(valores, atalhos, elemento, propriedade, v);
   }
-  return { identificacao: modelo.identificacao, cadeia: [...base.cadeia, modelo.identificacao], valores, atalhos };
+  return comEstilos({ identificacao: modelo.identificacao, cadeia: [...base.cadeia, modelo.identificacao], valores, atalhos }, [...(base.estilos ?? []), ...estilosDe(modelo)]);
 }
 
 /**
@@ -139,7 +158,7 @@ export function somar(modelo: ModeloResolvido, camada: Pick<Modelo, "diferencas"
   for (const [elemento, props] of camada.diferencas) {
     for (const [propriedade, v] of props) porCima(valores, atalhos, elemento, propriedade, v);
   }
-  return { ...modelo, valores, atalhos };
+  return comEstilos({ ...modelo, valores, atalhos }, modelo.estilos ?? []);
 }
 
 /** O valor que o próprio elemento tem no modelo, sem olhar os elementos de cima. */
