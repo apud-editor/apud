@@ -28,11 +28,13 @@ interface Props {
   /** O nome da norma do trabalho. */
   nomeDaNorma: string;
   modelo: ModeloResolvido;
-  normas: string[];
+  /** Os modelos que o trabalho pode usar (os do Apud e os da pessoa, 4b-1). */
+  modelos: Array<{ id: string; nome: string; grupo: "apud" | "pessoa" }>;
   escolhas: EscolhaDoAutor[];
   aoMudarDados: (d: DadosDoTrabalho) => void;
   aoMudarAbertura: (fazer: (a: Abertura) => Abertura) => void;
-  aoTrocarNorma: (nome: string) => void;
+  /** Troca o modelo do trabalho, pelo código. */
+  aoTrocarNorma: (id: string) => void;
   aoEscolher: (e: EscolhaDoAutor, valor: string) => void;
   /** As linhas "Fonte do trabalho" e "Tamanho da letra", lidas do modelo com as escolhas de agora (as mesmas do ⚙ do parágrafo). */
   lerLinhasDaFonte: () => LinhaDaJanelinha[];
@@ -133,15 +135,33 @@ export default function Configuracoes(p: Props) {
                 ))}
               </fieldset>
               <fieldset className="grupo-form">
-                <legend>Norma</legend>
-                <div className="seletor-norma" role="group" aria-label="Norma do trabalho">
-                  {p.normas.map((n) => (
-                    <button key={n} type="button" className={`seg ${n === p.nomeDaNorma ? "on" : ""}`} aria-pressed={n === p.nomeDaNorma} onClick={() => p.aoTrocarNorma(n)}>
-                      {n}
-                    </button>
-                  ))}
+                <legend>Modelo</legend>
+                <div className="seletor-norma" role="group" aria-label="Modelo do trabalho">
+                  {p.modelos
+                    .filter((m) => m.grupo === "apud")
+                    .map((m) => {
+                      const on = m.id === p.modelo.identificacao.id;
+                      return (
+                        <button key={m.id} type="button" className={`seg ${on ? "on" : ""}`} aria-pressed={on} onClick={() => p.aoTrocarNorma(m.id)}>
+                          {m.nome}
+                        </button>
+                      );
+                    })}
                 </div>
-                <p className="dica-form">Trocar de norma não apaga nada: o texto, os dados e as referências continuam, e o PDF muda de forma.</p>
+                {p.modelos.some((m) => m.grupo === "pessoa") && (
+                  <div className="modelos-da-pessoa" role="group" aria-label="Seus modelos">
+                    <span className="dica-form">Seus modelos:</span>
+                    {p.modelos
+                      .filter((m) => m.grupo === "pessoa")
+                      .map((m) => (
+                        <label key={m.id} className="opcao-escolha">
+                          <input type="radio" name="modelo-da-pessoa" checked={m.id === p.modelo.identificacao.id} onChange={() => p.aoTrocarNorma(m.id)} />
+                          <span>{m.nome}</span>
+                        </label>
+                      ))}
+                  </div>
+                )}
+                <p className="dica-form">Trocar de modelo não apaga nada: o texto, os dados e as referências continuam, e o PDF muda de forma.</p>
               </fieldset>
               <FonteDoTrabalho lerLinhas={p.lerLinhasDaFonte} aoMudar={p.aoMudarFonte} nomeDaNorma={p.nomeDaNorma} />
               <fieldset className="grupo-form">

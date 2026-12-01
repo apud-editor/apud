@@ -57,6 +57,8 @@
   --fundo-claro: #ffffff; /* barra de ferramentas e cabeçalho de tabela */
   --folha: #ffffff; /* cartões, janelas, gaveta */
   --papel: #ffffff; /* o papel da Prévia: branco nos dois temas */
+  --papel-linha: #c9ced8; /* as linhas da página pequena dos cartões de modelo (4b-1), sobre o papel */
+  --papel-titulo: #262626;
   --previa-fundo: #e3e7f0; /* o que fica em volta do papel da Prévia */
 
   --borda: #e3e7f0;
@@ -112,6 +114,8 @@
   --fundo-claro: #262626;
   --folha: #2d2e31;
   --papel: #ffffff;
+  --papel-linha: #c9ced8;
+  --papel-titulo: #262626;
   --previa-fundo: #2d2e31;
 
   --borda: #3a3c42;

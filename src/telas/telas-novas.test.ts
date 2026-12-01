@@ -40,7 +40,10 @@ function configuracoes(aba: AbaDasConfiguracoes, norma: "ABNT" | "APA" = "ABNT",
       paginaDeTitulo: situacaoDaPaginaDeTitulo(modelo, d, a),
       nomeDaNorma: norma,
       modelo,
-      normas: ["ABNT", "APA"],
+      modelos: [
+        { id: "abnt", nome: "ABNT", grupo: "apud" as const },
+        { id: "apa", nome: "APA", grupo: "apud" as const },
+      ],
       escolhas: escolhasDoAutor(perfil),
       aoMudarDados: nada,
       aoMudarAbertura: nada,
@@ -54,13 +57,13 @@ function configuracoes(aba: AbaDasConfiguracoes, norma: "ABNT" | "APA" = "ABNT",
 }
 
 describe("assistente de novo trabalho", () => {
-  it("começa pelo passo 1: tipo e norma, sem criar nada", () => {
+  it("começa pelo passo 1: tipo e modelo, sem criar nada", () => {
     const html = renderToStaticMarkup(createElement(Assistente, { aoCriar: nada, aoCancelar: nada }));
     expect(html).toContain("Que trabalho é este?");
     for (const t of ["Trabalho de disciplina", "Relatório de estágio", "Artigo", "Trabalho de conclusão de curso"]) expect(html).toContain(t);
     expect(html).toContain("ABNT");
     expect(html).toContain("APA");
-    expect(html).toContain("Tipo e norma");
+    expect(html).toContain("Tipo e modelo");
     expect(html).toContain("Continuar");
   });
 });

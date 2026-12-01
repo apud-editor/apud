@@ -6,6 +6,11 @@ import SeletorDeTema from "../tema/SeletorDeTema";
 import { FavoApagado, Logo } from "../marca/Marca";
 import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
+import type { ModeloResolvido } from "../modelos/tipos";
+import Galeria from "./Galeria";
+import { lojaDeModelos } from "./modelos-disponiveis";
+import { modeloAoAbrir } from "./modelo-ao-abrir";
+import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 
 interface Linha {
   arquivo: string;
@@ -15,7 +20,8 @@ interface Linha {
 }
 
 interface Props {
-  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean) => void;
+  /** Abre o trabalho; `atualizado`: o modelo de agora entrou sozinho e o trabalho precisa ser salvo. */
+  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean) => void;
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
 }
@@ -24,8 +30,11 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
   const [pasta, setPasta] = useState("");
   const [problema, setProblema] = useState<string | null>(null);
-  const [assistente, setAssistente] = useState(false);
+  // O assistente aberto, com o modelo já escolhido quando veio do "Usar este modelo" da galeria.
+  const [assistente, setAssistente] = useState<{ modelo?: ModeloResolvido } | null>(null);
   const [sobre, setSobre] = useState(false);
+  // As abas do alto (4b-1, do protótipo): os trabalhos e a galeria dos modelos.
+  const [aba, setAba] = useState<"trabalhos" | "modelos">("trabalhos");
 
   useEffect(() => {
     let ativo = true;
@@ -59,7 +68,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
       const arquivo = await armazenamento.criar(trabalho.nome, escreverArquivo(trabalho));
       aoAbrir(arquivo, trabalho, false);
     } catch (e) {
-      setAssistente(false);
+      setAssistente(null);
       setProblema(`Não consegui criar o trabalho: ${(e as Error).message}.`);
     }
   };
@@ -72,14 +81,20 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
     // Lê de novo na hora de abrir: o arquivo pode ter mudado desde a lista.
     try {
       const r = lerArquivo(await armazenamento.ler(l.arquivo));
-      if (!r.ok) setProblema(`Não consegui abrir ${l.arquivo}: ${r.erro}. O arquivo não foi alterado.`);
-      else aoAbrir(l.arquivo, r.trabalho, false);
+      if (!r.ok) {
+        setProblema(`Não consegui abrir ${l.arquivo}: ${r.erro}. O arquivo não foi alterado.`);
+        return;
+      }
+      // O modelo de agora (4b-1): o que não muda o PDF entra sozinho. Sem a pasta dos modelos, abre como está.
+      const disponiveis = await lojaDeModelos().carregar().catch(() => null);
+      const ao = disponiveis ? modeloAoAbrir(r.trabalho, modeloEmbutidoSeHouver, disponiveis.daPessoa) : { trabalho: r.trabalho, atualizado: false };
+      aoAbrir(l.arquivo, ao.trabalho, false, ao.atualizado);
     } catch (e) {
       setProblema(`Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`);
     }
   };
 
-  if (assistente) return <Assistente aoCriar={criarTrabalho} aoCancelar={() => setAssistente(false)} />;
+  if (assistente) return <Assistente modeloInicial={assistente.modelo} aoCriar={criarTrabalho} aoCancelar={() => setAssistente(null)} />;
 
   return (
     <div className="tela">
@@ -87,11 +102,27 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
         <span className="topo-logo mk-gatilho" data-tauri-drag-region>
           <Logo altura={32} />
         </span>
+        <nav className="topo-abas" aria-label="Partes do Apud">
+          {(
+            [
+              ["trabalhos", "Trabalhos"],
+              ["modelos", "Modelos"],
+            ] as const
+          ).map(([id, rotulo]) => (
+            <button key={id} type="button" className={`topo-aba ${aba === id ? "on" : ""}`} aria-current={aba === id ? "page" : undefined} onClick={() => setAba(id)}>
+              {rotulo}
+            </button>
+          ))}
+        </nav>
         <span style={{ flex: 1 }} data-tauri-drag-region />
         <SeletorDeTema escolha={temaEscolhido} aoEscolher={aoEscolherTema} />
       </header>
       <main className="painel">
         <div className="painel-conteudo">
+          {aba === "modelos" ? (
+            <Galeria aoUsar={(modelo) => setAssistente({ modelo })} />
+          ) : (
+          <>
           <div className="painel-cabecalho">
             <div style={{ flex: 1, minWidth: 240 }}>
               <h1>Seus trabalhos</h1>
@@ -102,7 +133,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
                 Abrir a pasta
               </button>
             )}
-            <button type="button" className="btn grande primario" onClick={() => setAssistente(true)}>
+            <button type="button" className="btn grande primario" onClick={() => setAssistente({})}>
               Novo trabalho
             </button>
           </div>
@@ -120,7 +151,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
           <div className="tabela">
             <div className="linha cabecalho">
               <span>Nome</span>
-              <span>Norma</span>
+              <span>Modelo</span>
               <span>Última edição</span>
             </div>
             {linhas === null ? (
@@ -166,6 +197,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
             Os trabalhos ficam {rodandoNoPrograma ? <>na pasta <b>{pasta}</b></> : <>na {pasta}</>}, como arquivos .apud, e
             funcionam sem internet. Salvar é automático.
           </p>
+          </>
+          )}
           {/* A licença do citeproc-js (CPAL) pede o crédito toda vez que o Apud abre (parte 5a, decisão 9). */}
           <CreditoDoCiteproc aoAbrirSobre={() => setSobre(true)} />
         </div>

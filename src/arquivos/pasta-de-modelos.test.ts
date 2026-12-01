@@ -42,4 +42,15 @@ describe("a pasta dos modelos na prévia do navegador (4a-2)", () => {
     expect(await modelos.ler("Revista Y.apudmodelo")).toBe("dois");
     await expect(modelos.salvar(a, "três")).rejects.toThrow("não está mais na pasta");
   });
+
+  it("apaga só o modelo (4b-1); apagar o que sumiu avisa", async () => {
+    const modelos = modelosDoNavegador();
+    const trabalhos = armazenamentoDoNavegador();
+    const a = await modelos.criar("Revista", "um");
+    await trabalhos.criar("Revista", "t");
+    await modelos.apagar(a);
+    expect(await modelos.listar()).toEqual([]);
+    expect((await trabalhos.listar()).map((x) => x.arquivo)).toEqual(["Revista.apud"]);
+    await expect(modelos.apagar(a)).rejects.toThrow(/não está mais/);
+  });
 });

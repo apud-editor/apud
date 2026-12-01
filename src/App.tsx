@@ -8,7 +8,7 @@ import type { Trabalho } from "./arquivos/formato";
 
 type Tela =
   | { tipo: "painel" }
-  | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean };
+  | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean };
 
 export default function App() {
   const [tela, setTela] = useState<Tela>({ tipo: "painel" });
@@ -29,14 +29,15 @@ export default function App() {
           arquivo={tela.arquivo}
           trabalho={tela.trabalho}
           novo={tela.novo}
+          atualizadoAoAbrir={tela.atualizado}
           aoVoltar={() => setTela({ tipo: "painel" })}
           temaEscolhido={tema.escolha}
           aoEscolherTema={tema.escolher}
         />
       ) : (
         <Painel
-          aoAbrir={(arquivo, trabalho, novo) =>
-            setTela({ tipo: "trabalho", arquivo, trabalho, novo })
+          aoAbrir={(arquivo, trabalho, novo, atualizado) =>
+            setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado })
           }
           temaEscolhido={tema.escolha}
           aoEscolherTema={tema.escolher}

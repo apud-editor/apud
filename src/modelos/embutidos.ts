@@ -27,6 +27,16 @@ export function normasEmbutidas(): string[] {
   return conferidos().flatMap((r) => (r.resolvido && r.resolvido.cadeia.length === 2 ? [r.resolvido.identificacao.nome] : []));
 }
 
+/**
+ * Os modelos que vêm no Apud para usar num trabalho (4b-1): as normas, na
+ * ordem dos arquivos. O Em branco fica de fora: ele não escolhe o estilo das
+ * referências, e um trabalho não monta sem um (a 4b-4 o oferece como base de
+ * um modelo novo, junto com o estilo).
+ */
+export function modelosDoApud(): ModeloResolvido[] {
+  return conferidos().flatMap((r) => (r.resolvido && r.resolvido.cadeia.length === 2 ? [r.resolvido] : []));
+}
+
 /** Os textos dos modelos que vêm no Apud (modelos/*.txt), para conferir os da pessoa junto (4a-2, modelos/da-pessoa.ts). */
 export function textosDosModelos() {
   return comoArquivos(textos());
