@@ -5,7 +5,8 @@
 //     um modelo da pessoa renomeado): entra sozinho, sem pergunta, e o
 //     trabalho é salvo (as escolhas vão para o nome novo);
 //   - mudou o que mexe no PDF: o trabalho abre como está, e a pergunta fica
-//     para a tela "o modelo mudou" (4b-3).
+//     para a tela "o modelo mudou" (4b-3): a faixa no trabalho e o selo
+//     "Modelo novo" no Painel (trabalhosComModeloNovo, abaixo).
 
 import type { Trabalho } from "../arquivos/formato";
 import { modeloAtualDaCopia, oQueMudouNoTrabalho, trabalhoComModeloNovo, type ModeloMudou } from "../modelos/mudou";
@@ -30,4 +31,27 @@ export function modeloAoAbrir(
   if (!mudou) return { trabalho: t, atualizado: false };
   if (mudou.perguntar.length) return { trabalho: t, atualizado: false, aPerguntar: { atual, mudou } };
   return { trabalho: trabalhoComModeloNovo(t, atual, []).trabalho, atualizado: true };
+}
+
+/**
+ * Os trabalhos da lista cujo modelo mudou no que mexe no PDF (4b-3): o Painel
+ * põe o selo "Modelo novo" neles. Um trabalho que não dá para conferir (o modelo
+ * foi apagado, o arquivo não abriu) fica sem selo.
+ */
+export function trabalhosComModeloNovo(
+  trabalhos: Array<{ arquivo: string; trabalho?: Trabalho }>,
+  embutido: (nome: string) => ModeloResolvido | undefined,
+  daPessoa: Parameters<typeof modeloAtualDaCopia>[2],
+): Set<string> {
+  const com = new Set<string>();
+  for (const { arquivo, trabalho } of trabalhos) {
+    if (!trabalho) continue;
+    try {
+      const atual = modeloAtualDaCopia(trabalho.modelo, embutido, daPessoa);
+      if (atual && oQueMudouNoTrabalho(trabalho, atual)?.perguntar.length) com.add(arquivo);
+    } catch {
+      // um trabalho estranho não derruba a lista: fica sem selo
+    }
+  }
+  return com;
 }

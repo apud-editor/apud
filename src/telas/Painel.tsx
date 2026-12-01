@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { armazenamento, partesDoArquivo, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
@@ -8,8 +8,8 @@ import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
 import type { ModeloResolvido } from "../modelos/tipos";
 import Galeria from "./Galeria";
-import { lojaDeModelos } from "./modelos-disponiveis";
-import { modeloAoAbrir } from "./modelo-ao-abrir";
+import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
+import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
@@ -35,8 +35,11 @@ interface Linha {
 }
 
 interface Props {
-  /** Abre o trabalho; `atualizado`: o modelo de agora entrou sozinho e o trabalho precisa ser salvo. */
-  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean) => void;
+  /**
+   * Abre o trabalho; `atualizado`: o modelo de agora entrou sozinho e o trabalho precisa ser salvo;
+   * `aPerguntar`: o modelo mudou no que mexe no PDF, e o trabalho mostra a faixa "o modelo mudou" (4b-3).
+   */
+  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"]) => void;
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
 }
@@ -65,6 +68,12 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
   const [sobre, setSobre] = useState(false);
   // As abas do alto (4b-1, do protótipo): os trabalhos e a galeria dos modelos.
   const [aba, setAba] = useState<"trabalhos" | "modelos">("trabalhos");
+  // Os trabalhos cujo modelo mudou desde que foram feitos ganham o selo "Modelo novo" (4b-3).
+  const modelosDeAgora = useModelos();
+  const comModeloNovo = useMemo(
+    () => (linhas && modelosDeAgora ? trabalhosComModeloNovo(linhas, modeloEmbutidoSeHouver, modelosDeAgora.daPessoa) : new Set<string>()),
+    [linhas, modelosDeAgora],
+  );
 
   const irParaPasta = useCallback((pasta: string | null) => {
     lembrarPasta(pasta);
@@ -213,7 +222,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
       // O modelo de agora (4b-1): o que não muda o PDF entra sozinho. Sem a pasta dos modelos, abre como está.
       const disponiveis = await lojaDeModelos().carregar().catch(() => null);
       const ao = disponiveis ? modeloAoAbrir(r.trabalho, modeloEmbutidoSeHouver, disponiveis.daPessoa) : { trabalho: r.trabalho, atualizado: false };
-      aoAbrir(l.arquivo, ao.trabalho, false, ao.atualizado);
+      aoAbrir(l.arquivo, ao.trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined);
     } catch (e) {
       setProblema(`Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`);
     }
@@ -370,6 +379,11 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
                         </span>
                         <span>
                           <span className="selo-norma">{l.trabalho.modelo.identificacao.nome}</span>
+                          {comModeloNovo.has(l.arquivo) && (
+                            <span className="selo-novo" title="O modelo deste trabalho mudou. Abra o trabalho para ver o que mudou e escolher.">
+                              Modelo novo
+                            </span>
+                          )}
                         </span>
                         <span className="data">{quando(l.trabalho.modificadoEm, l.modificado)}</span>
                       </>

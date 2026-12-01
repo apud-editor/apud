@@ -10,6 +10,19 @@ import "./App.css";
 // Põe o tema antes da primeira tela, para não piscar branco no tema escuro.
 aplicarTemaInicial();
 
+// Um arquivo solto fora da galeria dos modelos não pode ser aberto pela janela do
+// programa (ela navegaria para o arquivo e o Apud sumiria): o programa tem o
+// arrastar de arquivos do sistema desligado (4b-2), e só a galeria recebe arquivos.
+const comArquivos = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
+window.addEventListener("dragover", (e) => {
+  if (!comArquivos(e)) return;
+  e.preventDefault();
+  if (!document.querySelector(".galeria") && e.dataTransfer) e.dataTransfer.dropEffect = "none";
+});
+window.addEventListener("drop", (e) => {
+  if (comArquivos(e)) e.preventDefault();
+});
+
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     <App />

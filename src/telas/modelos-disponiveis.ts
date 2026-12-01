@@ -10,6 +10,7 @@ import { modelosDoApud, textosDosModelos } from "../modelos/embutidos";
 import type { Arquivo } from "../modelos/conferir";
 import { conferirModelosDaPessoa, lerPastaDeModelos, modeloDaPessoaPeloCodigo, type ModeloDaPessoa } from "../modelos/da-pessoa";
 import { duplicarModelo, quemDependeDe } from "../modelos/galeria";
+import { importarModelo, type PlanoDeImportacao } from "../modelos/importar";
 import type { Modelo, ModeloResolvido } from "../modelos/tipos";
 
 export interface ModelosDisponiveis {
@@ -119,6 +120,19 @@ export class LojaDeModelos {
     await this.pasta.salvar(m.arquivo, texto);
     const arquivo = await this.pasta.renomear(m.arquivo, nome);
     return this.depoisDeGravar(novo.identificacao.id, arquivo);
+  }
+
+  /**
+   * Grava o que a conferência da importação planejou (4b-3): os modelos novos, as
+   * cópias e as atualizações, cada um no próprio arquivo. A lista é lida de novo
+   * no fim, com ou sem erro no meio (o que já entrou continua na pasta).
+   */
+  async importar(plano: PlanoDeImportacao): Promise<string[]> {
+    try {
+      return await importarModelo(plano, this.pasta);
+    } finally {
+      await this.recarregar();
+    }
   }
 
   /** Apaga o arquivo. Recusa, explicando, se outro modelo da pessoa vem dele. */
