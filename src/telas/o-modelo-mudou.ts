@@ -1,0 +1,127 @@
+// A tela "o modelo mudou" (parte 4b-3, decisão 4): o texto de cada mudança.
+// A conta do que mudou é da 4a-4 (modelos/mudou.ts); aqui ficam só as frases
+// que a janela mostra: uma linha por mudança (as linhas do mesmo atalho
+// juntas), com o antes, o depois, de qual modelo e a escolha do trabalho.
+
+import { caminho, elementoPeloId } from "../modelos/elementos";
+import type { LadoDaMudanca, Mudanca, ModeloMudou, MudancaNoValor, RevisaoNaCadeia } from "../modelos/mudou";
+
+/** Um valor de uma linha da janela: o rótulo (só quando a linha junta vários), o antes e o depois. */
+export interface ValorDaLinha {
+  rotulo?: string;
+  antes: string;
+  depois: string;
+}
+
+/** Uma linha da janela, com uma caixa de marcar. */
+export interface LinhaDoModeloMudou {
+  /** As chaves que a caixa liga e desliga (as de `aceitas` em `trabalhoComModeloNovo`). */
+  chaves: string[];
+  titulo: string;
+  tipo: Mudanca["tipo"];
+  valores: ValorDaLinha[];
+  /** O modelo que fez a mudança: "ABNT", "Revista X". */
+  quem: string;
+  /** Frases sobre as escolhas do trabalho que continuam valendo por cima. */
+  escolhas: string[];
+}
+
+/** Uma linha do alto da janela: o que mudou em cada modelo da cadeia, com a nota da revisão. */
+export interface RevisaoParaMostrar {
+  texto: string;
+  nota?: string;
+}
+
+const SEM_VALOR = "sem valor";
+
+/** O valor como a janela o mostra. Uma regra que o modelo guarda sem efeito ainda não muda o PDF. */
+function textoDoLado(lado: LadoDaMudanca | undefined): string {
+  if (!lado) return SEM_VALOR;
+  const texto = lado.texto.trim() || SEM_VALOR;
+  return lado.situacao.tipo === "desligada" ? `${texto} (sem efeito ainda)` : texto;
+}
+
+/** "Texto › fonte e tamanho": onde está o valor, como o modelo escreve. */
+function lugarDoValor(m: MudancaNoValor): string {
+  const el = elementoPeloId(m.elemento) ? caminho(m.elemento) : m.elemento;
+  return `${el} › ${m.propriedade}`;
+}
+
+function escolhaDoTrabalho(m: MudancaNoValor): string | undefined {
+  return m.escolhaDoTrabalho === undefined ? undefined : `Neste trabalho você escolheu “${m.escolhaDoTrabalho}”; a sua escolha continua valendo por cima.`;
+}
+
+/**
+ * As linhas da janela, na ordem dos elementos. As mudanças que o mesmo atalho
+ * do modelo escreveu ("margens: 3 cm 2 cm") entram numa linha só, com uma
+ * caixa só: aceitar metade de um atalho deixaria o modelo contando uma coisa
+ * e valendo outra.
+ */
+export function linhasDoModeloMudou(mudou: ModeloMudou): LinhaDoModeloMudou[] {
+  const linhas: LinhaDoModeloMudou[] = [];
+  const dosAtalhos = new Map<string, LinhaDoModeloMudou>();
+  for (const m of mudou.perguntar) {
+    if (m.tipo === "estilo") {
+      linhas.push({ chaves: [m.chave], titulo: "Estilo das referências", tipo: "estilo", valores: [{ antes: `“${m.antes}”`, depois: `“${m.depois}”` }], quem: m.quem, escolhas: [] });
+      continue;
+    }
+    if (m.tipo === "logo") {
+      const antes = m.antes ? (m.antes.nome ?? "uma logo") : "sem logo";
+      const depois = m.depois ? (m.depois.nome ?? "uma logo") : "sem logo";
+      linhas.push({ chaves: [m.chave], titulo: "Logo da instituição", tipo: "logo", valores: [{ antes, depois }], quem: m.quem, escolhas: [] });
+      continue;
+    }
+    const valor: ValorDaLinha = { rotulo: m.propriedade, antes: textoDoLado(m.antes), depois: textoDoLado(m.depois) };
+    const escolha = escolhaDoTrabalho(m);
+    const chaveDoAtalho = m.atalho ? `${m.elemento}\u0000${m.atalho}` : undefined;
+    const junto = chaveDoAtalho ? dosAtalhos.get(chaveDoAtalho) : undefined;
+    if (junto) {
+      junto.chaves.push(m.chave);
+      junto.valores.push(valor);
+      if (escolha) junto.escolhas.push(escolha);
+      continue;
+    }
+    const linha: LinhaDoModeloMudou = {
+      chaves: [m.chave],
+      titulo: m.atalho && elementoPeloId(m.elemento) ? `${caminho(m.elemento)} › ${m.atalho}` : lugarDoValor(m),
+      tipo: "valor",
+      valores: [valor],
+      quem: m.quem,
+      escolhas: escolha ? [escolha] : [],
+    };
+    // Uma linha com um valor só mostra o valor sem rótulo (o título já diz qual é).
+    linhas.push(linha);
+    if (chaveDoAtalho) dosAtalhos.set(chaveDoAtalho, linha);
+  }
+  // Com um valor só, o título já é "elemento › propriedade": o rótulo repetiria.
+  for (const l of linhas) if (l.valores.length === 1 && l.titulo.endsWith(` › ${l.valores[0].rotulo}`)) l.valores[0] = { antes: l.valores[0].antes, depois: l.valores[0].depois };
+  return linhas;
+}
+
+/** O que mudou em cada modelo da cadeia, para o alto da janela (só os que mudaram). */
+export function revisoesParaMostrar(mudou: ModeloMudou): RevisaoParaMostrar[] {
+  const saida: RevisaoParaMostrar[] = [];
+  for (const r of mudou.cadeia) {
+    const texto = fraseDaRevisao(r);
+    if (texto) saida.push({ texto, ...(r.nota ? { nota: r.nota } : {}) });
+  }
+  return saida;
+}
+
+function fraseDaRevisao(r: RevisaoNaCadeia): string | undefined {
+  if (r.antes === undefined && r.agora !== undefined) return `“${r.nome}” entrou no modelo (revisão ${r.agora}).`;
+  if (r.agora === undefined) return `“${r.nomeAntes ?? r.nome}” saiu do modelo.`;
+  const renomeado = r.nomeAntes && r.nomeAntes !== r.nome ? ` O modelo agora se chama “${r.nome}”, e se chamava “${r.nomeAntes}”.` : "";
+  if (r.antes !== r.agora) return `“${r.nome}” passou da revisão ${r.antes} para a ${r.agora}.${renomeado}`;
+  return renomeado ? renomeado.trim() : undefined;
+}
+
+/** Quantas coisas o modelo mudou, para a faixa do editor ("3 mudanças"). */
+export function quantasMudancas(mudou: ModeloMudou): number {
+  return linhasDoModeloMudou(mudou).length;
+}
+
+/** "1 mudança" ou "3 mudanças". */
+export function frasePorQuantidade(n: number): string {
+  return n === 1 ? "1 mudança" : `${n} mudanças`;
+}

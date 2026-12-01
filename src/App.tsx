@@ -5,10 +5,11 @@ import { vigiarFechamento } from "./telas/sair";
 import { useTema } from "./tema/useTema";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import type { Trabalho } from "./arquivos/formato";
+import type { TrabalhoAoAbrir } from "./telas/modelo-ao-abrir";
 
 type Tela =
   | { tipo: "painel" }
-  | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean };
+  | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean; aPerguntar?: TrabalhoAoAbrir["aPerguntar"] };
 
 export default function App() {
   const [tela, setTela] = useState<Tela>({ tipo: "painel" });
@@ -30,14 +31,15 @@ export default function App() {
           trabalho={tela.trabalho}
           novo={tela.novo}
           atualizadoAoAbrir={tela.atualizado}
+          perguntaDoModelo={tela.aPerguntar}
           aoVoltar={() => setTela({ tipo: "painel" })}
           temaEscolhido={tema.escolha}
           aoEscolherTema={tema.escolher}
         />
       ) : (
         <Painel
-          aoAbrir={(arquivo, trabalho, novo, atualizado) =>
-            setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado })
+          aoAbrir={(arquivo, trabalho, novo, atualizado, aPerguntar) =>
+            setTela({ tipo: "trabalho", arquivo, trabalho, novo, atualizado, aPerguntar })
           }
           temaEscolhido={tema.escolha}
           aoEscolherTema={tema.escolher}

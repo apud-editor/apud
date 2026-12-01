@@ -3,7 +3,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_atomico, traduzir_erro, Pasta};
+use apud_arquivos::{gravar_atomico, ler_modelo_de_fora, traduzir_erro, Pasta, EXTENSAO_DO_MODELO};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -241,6 +241,61 @@ async fn exportar_pdf(app: AppHandle, estado: State<'_, Estado>, request: Reques
     Ok(Some(destino.display().to_string()))
 }
 
+/// Pergunta onde salvar e grava o arquivo de um modelo para mandar a outra pessoa (parte 4b-3).
+/// O texto chega em bytes; o nome sugerido, no cabeçalho "nome". Devolve onde ficou, ou nada se a pessoa cancelou.
+#[tauri::command]
+async fn mandar_modelo(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
+    let InvokeBody::Raw(texto) = request.body() else {
+        return Err("o modelo não chegou".into());
+    };
+    let nome = request
+        .headers()
+        .get("nome")
+        .and_then(|v| v.to_str().ok())
+        .map(|v| percent_decode(v))
+        .unwrap_or_else(|| format!("Modelo{EXTENSAO_DO_MODELO}"));
+    let nome = nome_sem_caracteres_proibidos(&nome);
+    let mut janela = app.dialog().file().set_title("Mandar o modelo").set_file_name(&nome).add_filter("Modelo do Apud", &["apudmodelo"]);
+    if let Ok(pasta) = &estado.pasta {
+        janela = janela.set_directory(pasta.raiz());
+    }
+    let Some(escolhido) = janela.blocking_save_file() else {
+        return Ok(None); // a pessoa cancelou
+    };
+    let mut destino = escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?;
+    if destino.extension().map_or(true, |e| !e.eq_ignore_ascii_case("apudmodelo")) {
+        let mut nome = destino.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        nome.push_str(EXTENSAO_DO_MODELO);
+        destino.set_file_name(nome);
+    }
+    gravar_atomico(&destino, texto).map_err(|e| format!("não consegui salvar o modelo: {}", traduzir_erro(&e)))?;
+    Ok(Some(destino.display().to_string()))
+}
+
+/// O arquivo de modelo que a pessoa escolheu para importar (parte 4b-3).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ModeloEscolhido {
+    arquivo: String,
+    conteudo: String,
+}
+
+/// Pergunta qual arquivo de modelo importar (janela "Abrir" do Windows) e o lê. Nada se a pessoa cancelou.
+#[tauri::command]
+async fn escolher_modelo(app: AppHandle, estado: State<'_, Estado>) -> Result<Option<ModeloEscolhido>, String> {
+    let mut janela = app.dialog().file().set_title("Importar um modelo").add_filter("Modelo do Apud", &["apudmodelo"]);
+    if let Ok(pasta) = &estado.pasta {
+        janela = janela.set_directory(pasta.raiz());
+    }
+    let Some(escolhido) = janela.blocking_pick_file() else {
+        return Ok(None); // a pessoa cancelou
+    };
+    let caminho = escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?;
+    let arquivo = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let conteudo = ler_modelo_de_fora(&caminho)?;
+    Ok(Some(ModeloEscolhido { arquivo, conteudo }))
+}
+
 #[tauri::command]
 fn abrir_pdf_exportado(estado: State<Estado>) -> Result<(), String> {
     let caminho = estado.ultimo_pdf.lock().unwrap_or_else(|e| e.into_inner()).clone();
@@ -304,6 +359,8 @@ pub fn run() {
             mostrar_pasta,
             ler_fonte,
             exportar_pdf,
+            mandar_modelo,
+            escolher_modelo,
             abrir_pdf_exportado
         ])
         .run(tauri::generate_context!())

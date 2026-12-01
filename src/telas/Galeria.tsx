@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState, type DragEvent } from "react";
 import { enderecoDaImagem } from "../editor/imagens";
 import { Icone } from "../editor/icones";
 import { FavoApagado } from "../marca/Marca";
@@ -10,6 +10,10 @@ import { JanelaDeApagar, JanelaDoNome } from "./JanelasDosModelos";
 import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
+import { pastaDeModelos } from "../arquivos/armazenamento";
+import { textosDosModelos } from "../modelos/embutidos";
+import JanelaDeImportar from "./JanelaDeImportar";
+import { avisoDeImportado, avisoDeMandado, ehArquivoDeModelo, mandarModelo, planoDaImportacao } from "./mandar-e-importar";
 
 interface Props {
   /** "Usar este modelo": abre o assistente com ele escolhido. */
@@ -27,12 +31,31 @@ type Pedido =
  * A galeria dos modelos (parte 4b-1, escolha do Francisco): a aba "Modelos"
  * do Painel, com os modelos do Apud e os da pessoa em cartões, como no
  * protótipo, numa página só. Cada cartão tem "Usar este modelo" e o menu ⋯.
+ *
+ * Desde a 4b-3 também manda e recebe modelos (decisão 6): "Mandar…" no ⋯ grava
+ * o arquivo .apudmodelo onde a pessoa escolher (janela do Windows), e
+ * "Importar…" (ou arrastar o arquivo para a página) confere o que chegou e
+ * pergunta o que fazer antes de gravar. A conta é de modelos/importar.ts.
  */
 export default function Galeria({ aoUsar }: Props) {
   const modelos = useModelos();
   const [pedido, setPedido] = useState<Pedido | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  // Um problema ao mandar ou importar (a faixa vermelha), e o arquivo recebido que espera a pessoa decidir.
+  const [problema, setProblema] = useState<string | null>(null);
+  const [recebido, setRecebido] = useState<{ arquivo: string; texto: string; atualizar: boolean } | null>(null);
+  // Um arquivo está sendo arrastado por cima da página (para acender a área de soltar).
+  const [soltando, setSoltando] = useState(false);
   const loja = lojaDeModelos();
+  const plano = useMemo(
+    () => (recebido && modelos ? planoDaImportacao(recebido.texto, textosDosModelos(), modelos, recebido.atualizar) : null),
+    [recebido, modelos],
+  );
+  // O plano "se atualizar", de onde sai a pergunta da janela (ela não pode sumir ao escolher "cópia").
+  const planoSeAtualizar = useMemo(
+    () => (recebido && modelos ? planoDaImportacao(recebido.texto, textosDosModelos(), modelos, true) : null),
+    [recebido, modelos],
+  );
 
   if (!modelos) return <p className="vazio">Procurando os modelos…</p>;
 
@@ -42,7 +65,61 @@ export default function Galeria({ aoUsar }: Props) {
   const fechar = () => setPedido(null);
   const pedir = (p: Pedido) => {
     setAviso(null);
+    setProblema(null);
     setPedido(p);
+  };
+
+  /** Um arquivo chegou (da janela "Abrir" ou arrastado): confere e deixa a pessoa decidir. Nada é gravado ainda. */
+  const receber = (arquivo: string, texto: string) => {
+    setAviso(null);
+    setProblema(null);
+    if (!ehArquivoDeModelo(arquivo)) {
+      setProblema(`“${arquivo}” não é um arquivo de modelo do Apud (os modelos terminam em .apudmodelo).`);
+      return;
+    }
+    const r = planoDaImportacao(texto, textosDosModelos(), modelos, true);
+    if (!r.ok) {
+      setProblema(`${arquivo}: ${comPonto(r.erro)}`);
+      return;
+    }
+    setRecebido({ arquivo, texto, atualizar: true });
+  };
+
+  const importar = async () => {
+    setAviso(null);
+    setProblema(null);
+    try {
+      const escolhido = await pastaDeModelos.escolherArquivo();
+      if (escolhido) receber(escolhido.arquivo, escolhido.conteudo);
+    } catch (e) {
+      setProblema(comPonto((e as Error).message));
+    }
+  };
+
+  const mandar = async (m: ModeloDaPessoa) => {
+    setAviso(null);
+    setProblema(null);
+    try {
+      const feito = await mandarModelo(m, modelos.daPessoa, pastaDeModelos);
+      if (feito) setAviso(avisoDeMandado(m.modelo!.identificacao.nome, feito));
+    } catch (e) {
+      setProblema(`Não consegui mandar o modelo: ${(e as Error).message}.`);
+    }
+  };
+
+  // Arrastar o arquivo do modelo para a página (como o Zotero: arrastar para importar).
+  const comArquivos = (e: DragEvent) => [...e.dataTransfer.types].includes("Files");
+  const aoSoltar = async (e: DragEvent) => {
+    if (!comArquivos(e)) return;
+    e.preventDefault();
+    setSoltando(false);
+    const arquivo = e.dataTransfer.files[0];
+    if (!arquivo) return;
+    try {
+      receber(arquivo.name, await arquivo.text());
+    } catch (erro) {
+      setProblema(`Não consegui ler “${arquivo.name}”: ${(erro as Error).message}.`);
+    }
   };
 
   const itensDoApud = (m: ModeloResolvido): ItemDeMenu[] => [
@@ -63,20 +140,48 @@ export default function Galeria({ aoUsar }: Props) {
           { tipo: "acao", id: "renomear", rotulo: "Renomear…", aoEscolher: () => pedir({ tipo: "renomear", modelo: m }) },
         ] satisfies ItemDeMenu[])
       : []),
+    ...(m.resolvido ? ([{ tipo: "acao", id: "mandar", rotulo: "Mandar…", aoEscolher: () => void mandar(m) }] satisfies ItemDeMenu[]) : []),
     { tipo: "acao", id: "apagar", rotulo: "Apagar…", aoEscolher: () => pedir({ tipo: "apagar", modelo: m }) },
   ];
 
   return (
-    <>
+    <div
+      className={`galeria ${soltando ? "soltando" : ""}`}
+      onDragEnter={(e) => comArquivos(e) && setSoltando(true)}
+      onDragOver={(e) => {
+        if (!comArquivos(e)) return;
+        e.preventDefault();
+        e.dataTransfer.dropEffect = "copy";
+        setSoltando(true);
+      }}
+      onDragLeave={(e) => {
+        // Só apaga a área quando o arquivo sai da página (e não ao passar de um cartão para outro).
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setSoltando(false);
+      }}
+      onDrop={(e) => void aoSoltar(e)}
+    >
       <div className="painel-cabecalho">
         <div style={{ flex: 1, minWidth: 240 }}>
           <h1>Modelos</h1>
           <p className="dica-grande">Um modelo guarda como cada elemento do texto deve ficar. Você usa, ajusta e guarda os seus.</p>
         </div>
+        <button type="button" className="btn grande" onClick={() => void importar()}>
+          Importar…
+        </button>
         <button type="button" className="btn grande" onClick={() => pedir({ tipo: "novo" })}>
           Novo modelo…
         </button>
       </div>
+
+      {problema && (
+        <div className="faixa-erro caixa" role="alert">
+          <span>{problema}</span>
+          <span style={{ flex: 1 }} />
+          <button type="button" className="btn" onClick={() => setProblema(null)}>
+            Fechar aviso
+          </button>
+        </div>
+      )}
 
       {aviso && (
         <div className="faixa-ok caixa" role="status">
@@ -158,7 +263,9 @@ export default function Galeria({ aoUsar }: Props) {
         </div>
       )}
 
-      <p className="dica-grande rodape-painel">Os seus modelos ficam na pasta Modelos, dentro da pasta dos trabalhos, como arquivos .apudmodelo.</p>
+      <p className="dica-grande rodape-painel">
+        Os seus modelos ficam na pasta Modelos, dentro da pasta dos trabalhos, como arquivos .apudmodelo. Para receber um modelo de alguém, clique em “Importar…” ou arraste o arquivo para esta página.
+      </p>
 
       {pedido?.tipo === "novo" && (
         <JanelaDoNovoModelo
@@ -211,9 +318,33 @@ export default function Galeria({ aoUsar }: Props) {
           }}
         />
       )}
-    </>
+      {soltando && (
+        <div className="gl-solta" aria-hidden="true">
+          <b>Solte o arquivo do modelo aqui</b>
+        </div>
+      )}
+
+      {recebido && plano?.ok && planoSeAtualizar?.ok && (
+        <JanelaDeImportar
+          arquivo={recebido.arquivo}
+          plano={plano.plano}
+          planoSeAtualizar={planoSeAtualizar.plano}
+          atualizar={recebido.atualizar}
+          aoMudarAtualizar={(atualizar) => setRecebido({ ...recebido, atualizar })}
+          aoCancelar={() => setRecebido(null)}
+          aoImportar={async () => {
+            await loja.importar(plano.plano);
+            setRecebido(null);
+            setAviso(avisoDeImportado(plano.plano));
+          }}
+        />
+      )}
+    </div>
   );
 }
+
+/** A frase termina em ponto, sem repetir o que já vem com ele. */
+const comPonto = (frase: string) => (/[.!?]$/.test(frase) ? frase : `${frase}.`);
 
 /** O desenho pequeno de uma página no alto do cartão, com a logo do modelo quando ele tem. */
 function Miniatura({ logo }: { logo?: Parameters<typeof enderecoDaImagem>[0] }) {

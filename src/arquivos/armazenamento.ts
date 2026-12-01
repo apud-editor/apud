@@ -65,6 +65,22 @@ export interface PastaDeModelos {
   renomear(arquivo: string, nome: string): Promise<string>;
   /** Apaga o arquivo (4b-1; a tela confirma antes). */
   apagar(arquivo: string): Promise<void>;
+  /**
+   * Manda o modelo a outra pessoa (4b-3): abre a janela "Salvar como" do Windows
+   * e grava o arquivo onde a pessoa escolher. Devolve onde ficou, ou nulo se ela cancelou.
+   */
+  mandar(nomeSugerido: string, texto: string): Promise<string | null>;
+  /**
+   * Abre a janela "Abrir" do Windows para a pessoa escolher o arquivo de um
+   * modelo que recebeu (4b-3). Nulo se ela cancelou; erro se o arquivo não serve.
+   */
+  escolherArquivo(): Promise<ArquivoEscolhido | null>;
+}
+
+/** O arquivo de modelo que a pessoa escolheu para importar: o nome e o texto. */
+export interface ArquivoEscolhido {
+  arquivo: string;
+  conteudo: string;
 }
 
 /** Arquivos das fontes do Windows que o Apud procura. */
@@ -152,6 +168,14 @@ const modelosNoPrograma: PastaDeModelos = {
   salvar: (arquivo, conteudo) => chamar("salvar_modelo", { arquivo, conteudo }),
   renomear: (arquivo, nome) => chamar("renomear_modelo", { arquivo, nome }),
   apagar: (arquivo) => chamar("apagar_modelo", { arquivo }),
+  mandar: async (nomeSugerido, texto) => {
+    try {
+      return await invoke<string | null>("mandar_modelo", new TextEncoder().encode(texto), { headers: { nome: encodeURIComponent(nomeSugerido) } });
+    } catch (e) {
+      throw erro(e);
+    }
+  },
+  escolherArquivo: () => chamar<ArquivoEscolhido | null>("escolher_modelo"),
 };
 
 // ---------------------------------------------------------------------------
@@ -192,7 +216,7 @@ export function arquivoNaPasta(pasta: string | null, nome: string): string {
   return pasta === null ? nome : `${pasta}/${nome}`;
 }
 
-type PastaNoNavegador = Omit<PastaDeModelos, "criar"> & Pick<Armazenamento, "pastas" | "criarPasta" | "renomearPasta" | "apagarPasta" | "mover"> & {
+type PastaNoNavegador = Omit<PastaDeModelos, "criar" | "mandar" | "escolherArquivo"> & Pick<Armazenamento, "pastas" | "criarPasta" | "renomearPasta" | "apagarPasta" | "mover"> & {
   criar(nome: string, conteudo: string, pasta?: string): Promise<string>;
 };
 
@@ -325,7 +349,32 @@ function pastaNoNavegador(chave: string, extensao: string, semNome: string, comP
 
 /** A pasta dos modelos da pessoa na prévia do navegador. */
 export function modelosDoNavegador(): PastaDeModelos {
-  return pastaNoNavegador(CHAVE_DOS_MODELOS, ".apudmodelo", "Modelo sem nome", false);
+  return {
+    ...pastaNoNavegador(CHAVE_DOS_MODELOS, ".apudmodelo", "Modelo sem nome", false),
+    // Na prévia no navegador, o arquivo vai para os downloads e é escolhido numa janela do próprio navegador.
+    mandar: async (nomeSugerido, texto) => {
+      const url = URL.createObjectURL(new Blob([texto], { type: "application/octet-stream" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeSugerido;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return `Downloads/${nomeSugerido}`;
+    },
+    escolherArquivo: () =>
+      new Promise<ArquivoEscolhido | null>((resolve, reject) => {
+        const entrada = document.createElement("input");
+        entrada.type = "file";
+        entrada.accept = ".apudmodelo";
+        entrada.addEventListener("cancel", () => resolve(null));
+        entrada.addEventListener("change", () => {
+          const arquivo = entrada.files?.[0];
+          if (!arquivo) return resolve(null);
+          arquivo.text().then((conteudo) => resolve({ arquivo: arquivo.name, conteudo }), reject);
+        });
+        entrada.click();
+      }),
+  };
 }
 
 export function armazenamentoDoNavegador(): Armazenamento {

@@ -1,0 +1,107 @@
+// Parte 4b-3: o texto da janela "o modelo mudou" (uma linha por mudança, as do
+// mesmo atalho juntas) e o selo "Modelo novo" do Painel.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { carregarModelo } from "../../scripts/prova-lib";
+import { escreverArquivoDeModelo, modeloAPartirDe, novaRevisao } from "../modelos/arquivo-de-modelo";
+import { conferirModelos, type Arquivo } from "../modelos/conferir";
+import { conferirModelosDaPessoa } from "../modelos/da-pessoa";
+import { oQueMudou } from "../modelos/mudou";
+import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
+import { trabalhosComModeloNovo } from "./modelo-ao-abrir";
+import { frasePorQuantidade, linhasDoModeloMudou, revisoesParaMostrar } from "./o-modelo-mudou";
+import { trabalhoNovo } from "./trabalho";
+
+const raiz = join(import.meta.dirname, "..", "..");
+const doApud: Arquivo[] = ["em-branco.txt", "abnt.txt", "apa.txt"].map((nome) => ({ nome, conteudo: readFileSync(join(raiz, "modelos", nome), "utf8") }));
+const resolvido = (arquivos: Arquivo[], nome: string): ModeloResolvido => {
+  const r = conferirModelos(arquivos).find((x) => x.resolvido?.identificacao.nome === nome);
+  if (!r?.resolvido) throw new Error(`o modelo ${nome} não confere`);
+  return r.resolvido;
+};
+const apa = resolvido(doApud, "APA");
+
+/** A APA numa revisão nova, com as linhas trocadas. */
+function apaComRevisao(trocas: Array<[RegExp, string]>): ModeloResolvido {
+  const arquivos = doApud.map((a) => {
+    if (a.nome !== "apa.txt") return a;
+    let conteudo = a.conteudo.replace(/^revisão: (\d+)$/m, (_, n) => `revisão: ${Number(n) + 1}`);
+    for (const [de, para] of trocas) {
+      const antes = conteudo;
+      conteudo = conteudo.replace(de, para);
+      if (conteudo === antes) throw new Error(`a troca de “${de}” não achou a linha`);
+    }
+    return { nome: a.nome, conteudo };
+  });
+  return resolvido(arquivos, "APA");
+}
+
+describe("as linhas da janela \"o modelo mudou\"", () => {
+  const agora = apaComRevisao([[/^fonte e tamanho: Times New Roman 12 pt( +\|)/m, "fonte e tamanho: Arial 11 pt$1"]]);
+
+  it("as duas linhas do mesmo atalho viram uma linha só, com uma caixa que liga as duas chaves", () => {
+    const mudou = oQueMudou(apa, agora)!;
+    expect(mudou.perguntar).toHaveLength(2);
+    const linhas = linhasDoModeloMudou(mudou);
+    expect(linhas).toHaveLength(1);
+    const [l] = linhas;
+    expect(l.titulo).toBe("Texto › fonte e tamanho");
+    expect(l.chaves.sort()).toEqual(["texto › fonte", "texto › tamanho"]);
+    expect(l.valores).toEqual([
+      { rotulo: "fonte", antes: "Times New Roman", depois: "Arial" },
+      { rotulo: "tamanho", antes: "12 pt", depois: "11 pt" },
+    ]);
+    expect(l.quem).toBe("APA");
+    expect(frasePorQuantidade(linhas.length)).toBe("1 mudança");
+  });
+
+  it("um valor sozinho mostra onde ele está no título e só o antes e o depois", () => {
+    const so = apaComRevisao([[/^recuo da primeira linha: [^\n|]+( +\|)/m, "recuo da primeira linha: 2 cm$1"]]);
+    const mudou = oQueMudou(apa, so)!;
+    const linhas = linhasDoModeloMudou(mudou);
+    expect(linhas.length).toBeGreaterThan(0);
+    const l = linhas.find((x) => x.titulo.endsWith("recuo da primeira linha"))!;
+    expect(l.valores).toHaveLength(1);
+    expect(l.valores[0].rotulo).toBeUndefined();
+    expect(l.valores[0].depois).toBe("2 cm");
+  });
+
+  it("a nota da revisão e a revisão de cada modelo aparecem no alto", () => {
+    const mudou = oQueMudou(apa, agora)!;
+    const r = revisoesParaMostrar(mudou);
+    expect(r).toHaveLength(1);
+    expect(r[0].texto).toBe(`“APA” passou da revisão ${apa.identificacao.revisao} para a ${agora.identificacao.revisao}.`);
+  });
+
+  it("a escolha do trabalho num valor que mudou aparece como frase, e continua valendo", () => {
+    const mudou = oQueMudou(apa, agora, { "Texto › fonte": "Calibri" })!;
+    const [l] = linhasDoModeloMudou(mudou);
+    expect(l.escolhas).toEqual(["Neste trabalho você escolheu “Calibri”; a sua escolha continua valendo por cima."]);
+  });
+});
+
+describe("o selo \"Modelo novo\" do Painel", () => {
+  const revista = modeloAPartirDe(carregarModelo("abnt.txt"), "Revista X", { codigo: "m-aaaaaaaaaaaa", data: "01/12/2026" });
+  const daPessoa = (m: typeof revista) => conferirModelosDaPessoa(doApud, [{ nome: "x.apudmodelo", conteudo: escreverArquivoDeModelo(m) }]);
+  const embutido = (nome: string) => (nome === "ABNT" ? carregarModelo("abnt.txt") : undefined);
+  const trabalhoCom = (m: ModeloResolvido) =>
+    trabalhoNovo({ dados: { tipo: "tcc", idioma: "pt-BR", titulo: "T", autores: ["Ana"], ano: 2026 }, resumo: null }, m);
+
+  it("só o trabalho cujo modelo mudou no que mexe no PDF ganha o selo", () => {
+    const [antes] = daPessoa(revista);
+    const fonte: ValorNoModelo = { valor: { tipo: "texto", valor: "Arial" }, texto: "Arial", origem: "Normas da revista", situacao: { tipo: "ajustavel" }, de: "Revista X" };
+    const [depois] = daPessoa(novaRevisao({ ...revista, diferencas: new Map([["texto", new Map([["fonte", fonte]])]]) }, "A revista pede Arial."));
+    const igual = { arquivo: "igual.apud", trabalho: trabalhoCom(antes.resolvido!) };
+    const semTrabalho = { arquivo: "estragado.apud" };
+    const com = trabalhosComModeloNovo([igual, semTrabalho], embutido, [depois]);
+    expect([...com]).toEqual(["igual.apud"]);
+    expect([...trabalhosComModeloNovo([igual, semTrabalho], embutido, [antes])]).toEqual([]);
+  });
+
+  it("um trabalho de um modelo que a pessoa não tem mais não ganha o selo", () => {
+    const [antes] = daPessoa(revista);
+    expect([...trabalhosComModeloNovo([{ arquivo: "a.apud", trabalho: trabalhoCom(antes.resolvido!) }], embutido, [])]).toEqual([]);
+  });
+});

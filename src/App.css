@@ -5474,3 +5474,171 @@ body.arrastando-divisa * {
   color: var(--destaque-escuro);
   flex: none;
 }
+
+/* ---------------------------------------------------------------------------
+   Mandar e importar modelos e "o modelo mudou" (parte 4b-3)
+   --------------------------------------------------------------------------- */
+
+/* O selo "Modelo novo" ao lado do modelo, na lista dos trabalhos: só o contorno, para não brigar com o selo do modelo. */
+.selo-novo {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 9px;
+  border: 1px solid var(--destaque);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--destaque);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A galeria é uma caixa só, para receber o arquivo arrastado em qualquer ponto da página. */
+.galeria {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.gl-solta {
+  position: fixed;
+  inset: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px dashed var(--destaque);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--destaque-claro) 92%, transparent);
+  color: var(--destaque-escuro);
+  font-size: 18px;
+  pointer-events: none;
+  z-index: 40;
+}
+/* A frase num cartão, para não brigar com o texto da página que fica por baixo. */
+.gl-solta b {
+  padding: 14px 24px;
+  border-radius: 12px;
+  background: var(--folha);
+  box-shadow: var(--sombra);
+}
+
+/* A janela de importar. */
+.janela-de-importar {
+  width: min(560px, 100%);
+}
+.im-linha {
+  margin: 0;
+}
+.im-pergunta .opcao-escolha {
+  align-items: flex-start;
+}
+.im-pergunta .opcao-escolha input {
+  margin-top: 4px;
+}
+.im-pequeno {
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+}
+.im-avisos {
+  margin: 0;
+  padding: 8px 12px 8px 28px;
+  border-radius: 8px;
+  background: var(--aviso-fundo);
+  color: var(--aviso-texto);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+/* A faixa no alto do trabalho: fica até a pessoa decidir. */
+.faixa-do-modelo {
+  flex: none;
+  gap: 12px;
+}
+
+/* A janela "o modelo mudou". A lista de mudanças rola dentro da janela quando é longa. */
+.janela-do-modelo-mudou {
+  width: min(640px, 100%);
+  max-height: calc(100vh - 10vh);
+  display: flex;
+  flex-direction: column;
+}
+.mm-revisoes {
+  margin: 0;
+  padding-left: 20px;
+  font-size: 13.5px;
+}
+.mm-nota {
+  display: block;
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+}
+.mm-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+.mm-linha {
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.mm-linha.on {
+  border-color: var(--chip-borda);
+  background: var(--destaque-claro);
+}
+.mm-linha label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+}
+.mm-linha input {
+  margin-top: 3px;
+}
+.mm-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.mm-titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+}
+.mm-quem {
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+}
+.mm-valor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  font-size: 13.5px;
+}
+.mm-rotulo {
+  color: var(--tinta-suave);
+}
+.mm-antes {
+  color: var(--tinta-suave);
+  text-decoration: line-through;
+}
+.mm-seta {
+  color: var(--tinta-suave);
+}
+.mm-depois {
+  font-weight: 600;
+}
+.mm-escolha {
+  color: var(--aviso-texto);
+  font-size: 12.5px;
+}
+.mm-botoes {
+  flex: none;
+}

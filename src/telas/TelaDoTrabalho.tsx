@@ -26,6 +26,10 @@ import { estilosEmbutidos, textoNoModelo } from "../modelos/embutidos";
 import { opcoesDeModelo, problemaDoNome } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
+import JanelaOModeloMudou from "./JanelaOModeloMudou";
+import { frasePorQuantidade, linhasDoModeloMudou } from "./o-modelo-mudou";
+import type { TrabalhoAoAbrir } from "./modelo-ao-abrir";
+import { trabalhoComModeloNovo } from "../modelos/mudou";
 import MenuSuspenso from "./MenuSuspenso";
 import { JanelaDoNome } from "./JanelasDosModelos";
 import { modeloParaSalvar, oQueOsDadosLevam, trabalhoNoModeloNovo } from "./salvar-como-modelo";
@@ -73,9 +77,11 @@ interface Props {
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
   /** O modelo de agora entrou sozinho ao abrir (4b-1, modelo-ao-abrir.ts): o trabalho precisa ser salvo. */
   atualizadoAoAbrir?: boolean;
+  /** O modelo mudou no que mexe no PDF (4b-3): a faixa "o modelo mudou" e a janela com as escolhas. */
+  perguntaDoModelo?: TrabalhoAoAbrir["aPerguntar"];
 }
 
-export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir }: Props) {
+export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
@@ -344,6 +350,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelos, nomeDaNorma]);
   const [salvarComoModelo, setSalvarComoModelo] = useState(false);
+  // "O modelo mudou" (4b-3): a pergunta que veio ao abrir, a janela aberta e o aviso do que foi decidido.
+  const [modeloMudou, setModeloMudou] = useState(perguntaDoModelo);
+  const [mudouAberta, setMudouAberta] = useState(false);
+  const [avisoDoModelo, setAvisoDoModelo] = useState<string | null>(null);
 
   const trocarNorma = (id: string) => {
     if (id === modeloAtual.current.identificacao.id) return;
@@ -371,6 +381,40 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     }
   };
 
+
+  /**
+   * A pessoa decidiu sobre o que o modelo mudou: aplica as mudanças marcadas na
+   * cópia do modelo do trabalho (as escolhas dele continuam por cima) e grava.
+   * O que ficou sem marca é lembrado no arquivo e não é perguntado de novo.
+   */
+  const aplicarModeloMudou = (aceitas: string[]) => {
+    if (!modeloMudou) return;
+    try {
+      const { atual, mudou } = modeloMudou;
+      const feito = trabalhoComModeloNovo({ ...trabalho, modelo: modeloAtual.current, ajustes: ajustes.current }, atual, aceitas);
+      // Antes de trocar: um modelo que não monta (com as escolhas do trabalho) não entra.
+      normaDoTrabalho(feito.trabalho.modelo, estilosEmbutidos(), feito.trabalho.ajustes[feito.trabalho.modelo.identificacao.nome] ?? {});
+      const linhas = linhasDoModeloMudou(mudou);
+      const marcadas = new Set(aceitas);
+      const aplicadas = linhas.filter((l) => l.chaves.every((c) => marcadas.has(c))).length;
+      ajustes.current = feito.trabalho.ajustes;
+      usarModelo(feito.trabalho.modelo, false);
+      const saidas = feito.escolhasQueSairam.length;
+      setAvisoDoModelo(
+        (aplicadas === linhas.length
+          ? "As mudanças do modelo foram aplicadas neste trabalho."
+          : aplicadas === 0
+            ? "O trabalho continua como estava. O Apud não vai perguntar de novo sobre estas mudanças."
+            : `Foram aplicadas ${aplicadas} de ${frasePorQuantidade(linhas.length)}. As outras ficam como estavam, e o Apud não vai perguntar de novo sobre elas.`) +
+          (saidas ? ` ${saidas === 1 ? "Uma escolha sua saiu" : `${saidas} escolhas suas saíram`} porque o modelo não ${saidas === 1 ? "a aceita" : "as aceita"} mais.` : ""),
+      );
+      setModeloMudou(undefined);
+      setMudouAberta(false);
+    } catch (e) {
+      setMudouAberta(false);
+      setProblema(`Não consegui aplicar as mudanças do modelo: ${(e as Error).message}.`);
+    }
+  };
 
   /** Fonte nova ou editada (o código é o mesmo). O PDF e as citações se refazem. */
   const salvarReferencia = (r: Referencia) => {
@@ -596,6 +640,25 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           />
         </div>
       </header>
+      {modeloMudou && (
+        <div className="faixa-aviso faixa-info faixa-do-modelo" role="status">
+          <span>
+            O modelo <b>{modeloMudou.atual.identificacao.nome}</b> mudou desde que este trabalho foi feito: {frasePorQuantidade(linhasDoModeloMudou(modeloMudou.mudou).length)} para você decidir.
+          </span>
+          <button type="button" className="btn" onClick={() => setMudouAberta(true)}>
+            Ver o que mudou
+          </button>
+        </div>
+      )}
+      {avisoDoModelo && (
+        <div className="faixa-ok" role="status">
+          <span>{avisoDoModelo}</span>
+          <span style={{ flex: 1 }} />
+          <button type="button" className="btn" onClick={() => setAvisoDoModelo(null)}>
+            Fechar aviso
+          </button>
+        </div>
+      )}
       {exportado && (
         <div className="faixa-ok" role="status">
           <span>
@@ -734,6 +797,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             if (tirar.length || por.length) mudarAbertura((a) => aplicarTroca(a, tirar, por), true);
           }}
         />
+      )}
+      {mudouAberta && modeloMudou && (
+        <JanelaOModeloMudou nomeDoModelo={modeloMudou.atual.identificacao.nome} mudou={modeloMudou.mudou} aoAplicar={aplicarModeloMudou} aoAdiar={() => setMudouAberta(false)} />
       )}
       {salvarComoModelo && (
         <JanelaDeSalvarComoModelo

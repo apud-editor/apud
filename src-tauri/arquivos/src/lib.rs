@@ -382,6 +382,25 @@ fn nome_de_pasta(nome: &str) -> Result<String, String> {
     Ok(base)
 }
 
+/// O maior arquivo de modelo que o Apud abre de fora da pasta: 40 MB (uma logo grande cabe com folga).
+pub const TAMANHO_MAXIMO_DO_MODELO: u64 = 40 * 1024 * 1024;
+
+/// Lê o arquivo de modelo que a pessoa escolheu na janela "Abrir" do Windows
+/// (um arquivo que alguém mandou, em qualquer pasta). Confere a extensão, o
+/// tamanho e se é texto, e devolve o motivo em português quando não dá.
+pub fn ler_modelo_de_fora(caminho: &Path) -> Result<String, String> {
+    let nome = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    if !nome.to_lowercase().ends_with(EXTENSAO_DO_MODELO) {
+        return Err(format!("“{nome}” não é um arquivo de modelo do Apud ({EXTENSAO_DO_MODELO})"));
+    }
+    let tamanho = fs::metadata(caminho).map_err(|e| format!("não consegui abrir “{nome}”: {}", traduzir(&e)))?.len();
+    if tamanho > TAMANHO_MAXIMO_DO_MODELO {
+        return Err(format!("“{nome}” é grande demais para ser um modelo do Apud"));
+    }
+    let bytes = fs::read(caminho).map_err(|e| format!("não consegui abrir “{nome}”: {}", traduzir(&e)))?;
+    String::from_utf8(bytes).map_err(|_| format!("“{nome}” não é texto: o arquivo do modelo está estragado"))
+}
+
 /// Grava um arquivo inteiro sem risco de deixá-lo pela metade: o conteúdo vai
 /// para um temporário na mesma pasta, que é gravado até o fim no disco e só
 /// então toma o lugar do arquivo. Serve para os .apud e para os PDFs exportados.
@@ -497,6 +516,24 @@ mod testes {
         let raiz = std::env::temp_dir().join(format!("apud-teste-{nome}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&raiz);
         Pasta::abrir(raiz).unwrap()
+    }
+
+    #[test]
+    fn ler_modelo_de_fora_confere_a_extensao_o_tamanho_e_o_texto() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-de-fora-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        fs::create_dir_all(&raiz).unwrap();
+        let bom = raiz.join("Revista X.APUDMODELO");
+        fs::write(&bom, "{\"formato\":\"apud-modelo\"}").unwrap();
+        assert_eq!(ler_modelo_de_fora(&bom).unwrap(), "{\"formato\":\"apud-modelo\"}");
+        let errado = raiz.join("nota.txt");
+        fs::write(&errado, "oi").unwrap();
+        assert!(ler_modelo_de_fora(&errado).unwrap_err().contains("não é um arquivo de modelo do Apud"));
+        let binario = raiz.join("estragado.apudmodelo");
+        fs::write(&binario, [0xff, 0xfe, 0x00, 0xc3]).unwrap();
+        assert!(ler_modelo_de_fora(&binario).unwrap_err().contains("não é texto"));
+        assert!(ler_modelo_de_fora(&raiz.join("some.apudmodelo")).unwrap_err().contains("não consegui abrir"));
+        let _ = fs::remove_dir_all(&raiz);
     }
 
     #[test]
