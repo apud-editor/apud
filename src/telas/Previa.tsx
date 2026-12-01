@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Documento } from "../documento/modelo";
 import { documentoParaTypst } from "../conversor/typst";
 import { doProcessadorNoWorker } from "../citacoes/lista-no-worker";
@@ -10,6 +10,7 @@ import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { avisoDeFonte } from "./fonte";
 import { Escrevendo } from "../marca/Marca";
 import { useEsperaVisivel } from "../marca/espera";
+import { dividirPaginas, paginasParaMontar } from "./paginas-do-svg";
 import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
 import { aoMudarOTexto, gravarPreviaAutomatica, lerPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
 
@@ -59,8 +60,30 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   /** Onde cada bloco ficou na última montagem, e a altura de cada folha (pt). */
   const posicoes = useRef<PosicaoDoBloco[]>([]);
   const alturas = useRef<number[]>([]);
+  // Trabalho grande: a tela recebe as páginas vazias e cada uma ganha o conteúdo quando chega perto de ser vista (paginas-do-svg.ts).
+  const partes = useMemo(() => (svg ? dividirPaginas(svg) : null), [svg]);
+  const partesRef = useRef(partes);
+  partesRef.current = partes;
   const lerCursorRef = useRef(lerCursor);
   lerCursorRef.current = lerCursor;
+
+  /** Põe o conteúdo nas páginas que estão à vista (ou perto) e ainda estão vazias. */
+  const montarAsVisiveis = () => {
+    const dividido = partesRef.current;
+    const doc = caixa.current?.querySelector("svg.typst-doc");
+    const painel = lateral.current;
+    if (!dividido || !doc || !painel) return;
+    const paginas = doc.querySelectorAll<SVGGElement>(":scope > g.typst-page");
+    const largura = Number(doc.getAttribute("width")) || 1;
+    const caixaDoDesenho = doc.getBoundingClientRect();
+    const escala = caixaDoDesenho.width / largura;
+    const topoDoDesenho = caixaDoDesenho.top - painel.getBoundingClientRect().top + painel.scrollTop;
+    const precisam = paginasParaMontar(alturas.current, ESPACO, escala, topoDoDesenho, painel.scrollTop, painel.clientHeight, painel.clientHeight / 2);
+    for (const i of precisam) {
+      const g = paginas[i];
+      if (g && !g.firstChild) g.innerHTML = dividido.conteudos[i];
+    }
+  };
 
   /** Rola a prévia até o bloco do cursor, se ele não estiver à vista. */
   const acompanhar = () => {
@@ -106,8 +129,30 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     doc.setAttribute("viewBox", `0 0 ${largura} ${altura}`);
     doc.setAttribute("width", String(largura));
     doc.setAttribute("height", String(altura));
+    montarAsVisiveis();
     acompanhar();
   }, [svg]);
+
+  // Rolou ou mudou o tamanho: as páginas que chegaram perto ganham conteúdo.
+  useEffect(() => {
+    const painel = lateral.current;
+    if (!painel) return;
+    let quadro = 0;
+    const aoRolar = () => {
+      if (quadro) return;
+      quadro = requestAnimationFrame(() => {
+        quadro = 0;
+        montarAsVisiveis();
+      });
+    };
+    painel.addEventListener("scroll", aoRolar, { passive: true });
+    window.addEventListener("resize", aoRolar);
+    return () => {
+      painel.removeEventListener("scroll", aoRolar);
+      window.removeEventListener("resize", aoRolar);
+      if (quadro) cancelAnimationFrame(quadro);
+    };
+  }, []);
 
   // O cursor mudou de bloco: a prévia vai atrás.
   useEffect(() => {
@@ -259,10 +304,10 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       )}
       {svg ? (
         // O SVG vem do motor Typst, a partir do texto do próprio trabalho.
-        <div ref={caixa} className="previa-paginas" dangerouslySetInnerHTML={{ __html: svg }} />
+        <div ref={caixa} className="previa-paginas" dangerouslySetInnerHTML={{ __html: partes ? partes.esqueleto : svg }} />
       ) : situacao === "montando" ? (
         <div className="previa-espera">
-          <Escrevendo altura={48} />
+          <Escrevendo altura={48} rapida />
           <p className="dica">Montando as páginas… Na primeira vez, o motor de PDF leva alguns segundos para começar.</p>
         </div>
       ) : null}

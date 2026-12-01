@@ -100,7 +100,7 @@ class Motor {
     const r = await this.pedir("previa", typst, arquivos);
     if (r.tipo === "erro") throw new Error(r.mensagem);
     if (r.tipo !== "previa") throw new Error("resposta inesperada do motor");
-    return { svg: r.svg, posicoes: r.posicoes };
+    return { svg: tirarEstilos(r.svg), posicoes: r.posicoes };
   }
 
   async pdf(typst: string, arquivos: ArquivoDoTypst[] = []): Promise<Uint8Array> {
@@ -112,3 +112,14 @@ class Motor {
 }
 
 export const motor = new Motor();
+
+/**
+ * O Typst manda um bloco de estilo (<style>) dentro de cada SVG. Cada vez que
+ * um <style> entra na tela, o navegador refaz o estilo da janela inteira
+ * (o editor também), e isso trava tudo por quase um segundo num trabalho
+ * grande. As mesmas regras ficam fixas no App.css (".previa-paginas"), então
+ * o bloco é tirado aqui.
+ */
+export function tirarEstilos(svg: string): string {
+  return svg.replace(/<style[\s\S]*?<\/style>/g, "");
+}
