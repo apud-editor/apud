@@ -764,6 +764,13 @@ export const CASOS: CasoDeCodigo[] = [
     descricao: "o mesmo trabalho (4a-1) em APA: o Espaço de meia linha de espaço duplo e o de 12 pt; 6 pt entre as referências, somados ao espaço duplo",
     codigo: () => codigo(documentoComEspacosDa4a1(), "apa.txt", { "Lista de referências › espaço entre as referências": "6 pt" }, { titulo: "Trabalho de teste do Apud" }),
   },
+  // Etapa 4a-2 (decisão 12): a peça trocável das citações.
+  {
+    nome: "prova-abnt-com-citacoes-da-apa",
+    descricao:
+      "o documento de prova no modelo de exemplo “ABNT com citações da APA” (modelos/exemplos): a página, a abertura, os títulos e a citação longa da ABNT; as chamadas em autor e data da APA, “(Silva, 2019, p. 15)”, e a lista pelo apa.csl, com o recuo de 1,27 cm, a entrelinha dupla e sem linha em branco entre as referências; o título da lista, REFERÊNCIAS, escrito no próprio modelo",
+    codigo: () => codigo(documentoDeProva().documento, "abnt-com-citacoes-da-apa.txt", {}, { titulo: "Documento de prova" }),
+  },
 ];
 
 /**

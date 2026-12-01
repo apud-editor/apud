@@ -19,7 +19,7 @@ import type { Situacao } from "../perfis/tipos";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, atalho, propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
-import type { IdentificacaoDoModelo, ModeloResolvido, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import type { IdentificacaoDoModelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 type Json = Record<string, unknown>;
 
@@ -41,7 +41,17 @@ function situacaoDoArquivo(v: unknown): Situacao | null {
   return null;
 }
 
-function identificacaoParaArquivo(id: IdentificacaoDoModelo): Json {
+/** A referência a outro modelo (herda de, citações de), como vai para o arquivo: o código só quando há. */
+function referenciaParaArquivo(r: ReferenciaAModelo): Json {
+  return { ...(r.id ? { id: r.id } : {}), nome: r.nome, ...(r.versao ? { versao: r.versao } : {}), revisao: r.revisao };
+}
+
+function referenciaDoArquivo(h: unknown): ReferenciaAModelo | null {
+  if (!objeto(h) || !texto(h.nome) || typeof h.revisao !== "number" || (h.versao !== undefined && !texto(h.versao)) || (h.id !== undefined && !texto(h.id))) return null;
+  return { ...(h.id ? { id: h.id as string } : {}), nome: h.nome, ...(h.versao ? { versao: h.versao as string } : {}), revisao: h.revisao };
+}
+
+export function identificacaoParaArquivo(id: IdentificacaoDoModelo): Json {
   return {
     id: id.id,
     nome: id.nome,
@@ -49,19 +59,17 @@ function identificacaoParaArquivo(id: IdentificacaoDoModelo): Json {
     revisao: id.revisao,
     dataDaRevisao: id.dataDaRevisao,
     notaDaRevisao: id.notaDaRevisao,
-    ...(id.herdaDe ? { herdaDe: id.herdaDe } : {}),
+    ...(id.herdaDe ? { herdaDe: referenciaParaArquivo(id.herdaDe) } : {}),
+    ...(id.citacoesDe ? { citacoesDe: referenciaParaArquivo(id.citacoesDe) } : {}),
   };
 }
 
-function identificacaoDoArquivo(v: unknown): IdentificacaoDoModelo | null {
+export function identificacaoDoArquivo(v: unknown): IdentificacaoDoModelo | null {
   if (!objeto(v) || !texto(v.id) || !texto(v.nome) || typeof v.revisao !== "number" || !texto(v.dataDaRevisao) || !texto(v.notaDaRevisao)) return null;
   if (v.versao !== undefined && !texto(v.versao)) return null;
-  let herdaDe: IdentificacaoDoModelo["herdaDe"];
-  if (v.herdaDe !== undefined) {
-    const h = v.herdaDe;
-    if (!objeto(h) || !texto(h.nome) || typeof h.revisao !== "number" || (h.versao !== undefined && !texto(h.versao))) return null;
-    herdaDe = { nome: h.nome, revisao: h.revisao, ...(h.versao ? { versao: h.versao as string } : {}) };
-  }
+  const herdaDe = v.herdaDe === undefined ? undefined : referenciaDoArquivo(v.herdaDe);
+  const citacoesDe = v.citacoesDe === undefined ? undefined : referenciaDoArquivo(v.citacoesDe);
+  if (herdaDe === null || citacoesDe === null) return null;
   return {
     id: v.id,
     nome: v.nome,
@@ -70,10 +78,16 @@ function identificacaoDoArquivo(v: unknown): IdentificacaoDoModelo | null {
     dataDaRevisao: v.dataDaRevisao,
     notaDaRevisao: v.notaDaRevisao,
     ...(herdaDe ? { herdaDe } : {}),
+    ...(citacoesDe ? { citacoesDe } : {}),
   };
 }
 
-function valoresParaArquivo(valores: ValoresPorElemento): Json {
+/**
+ * Os valores como vão para o arquivo. `comDe: false` não escreve de que
+ * modelo veio cada valor: no arquivo de um modelo da pessoa (4a-2), as
+ * diferenças são todas dele, e o nome pode mudar.
+ */
+export function valoresParaArquivo(valores: ValoresPorElemento, comDe = true): Json {
   const saida: Json = {};
   for (const [elemento, props] of valores) {
     const doElemento: Json = {};
@@ -82,7 +96,7 @@ function valoresParaArquivo(valores: ValoresPorElemento): Json {
         valor: v.texto,
         origem: v.origem,
         ...(situacaoParaArquivo(v.situacao) !== undefined ? { situacao: situacaoParaArquivo(v.situacao) } : {}),
-        de: v.de,
+        ...(comDe ? { de: v.de } : {}),
         ...(v.nota ? { nota: v.nota } : {}),
         ...(v.atalho ? { atalho: v.atalho } : {}),
       };
@@ -92,8 +106,12 @@ function valoresParaArquivo(valores: ValoresPorElemento): Json {
   return saida;
 }
 
-/** Os valores conferidos, ou o motivo do erro. `atalhos` diz se são os registros dos atalhos. */
-function valoresDoArquivo(v: unknown, atalhos: boolean): ValoresPorElemento | string {
+/**
+ * Os valores conferidos, ou o motivo do erro. `atalhos` diz se são os
+ * registros dos atalhos. Com `de`, o arquivo não diz de que modelo veio cada
+ * valor: todos são desse (o modelo da pessoa, 4a-2).
+ */
+export function valoresDoArquivo(v: unknown, atalhos: boolean, de?: string): ValoresPorElemento | string {
   if (!objeto(v)) return "faltam os valores";
   const saida: ValoresPorElemento = new Map();
   for (const [elemento, props] of Object.entries(v)) {
@@ -107,7 +125,7 @@ function valoresDoArquivo(v: unknown, atalhos: boolean): ValoresPorElemento | st
         return `o elemento “${elemento}” não existe neste Apud`;
       }
       if (!tipo) return `“${nome}” não existe em “${elemento}” neste Apud`;
-      if (!objeto(bruto) || !texto(bruto.valor) || !texto(bruto.origem) || !texto(bruto.de)) return `o valor de “${nome}” em “${elemento}” está estragado`;
+      if (!objeto(bruto) || !texto(bruto.valor) || !texto(bruto.origem) || (de === undefined && !texto(bruto.de))) return `o valor de “${nome}” em “${elemento}” está estragado`;
       const lido = tipo.ler(bruto.valor, nome);
       if (!lido.ok) return `o valor de “${nome}” em “${elemento}” está estragado: ${lido.erro}`;
       const situacao = situacaoDoArquivo(bruto.situacao);
@@ -119,7 +137,7 @@ function valoresDoArquivo(v: unknown, atalhos: boolean): ValoresPorElemento | st
         texto: lido.texto,
         origem: bruto.origem,
         situacao,
-        de: bruto.de,
+        de: de ?? (bruto.de as string),
         ...(bruto.nota ? { nota: bruto.nota as string } : {}),
         ...(bruto.atalho ? { atalho: bruto.atalho as string } : {}),
       });

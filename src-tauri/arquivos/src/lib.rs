@@ -1,4 +1,6 @@
 //! Os arquivos .apud no disco: listar, ler, criar, salvar e renomear.
+//! Desde a parte 4a-2, também os modelos da pessoa (.apudmodelo), na pasta
+//! Documentos\Apud\Modelos, com as mesmas garantias.
 //!
 //! Este módulo não sabe o que tem dentro de um .apud (isso é da interface).
 //! O trabalho dele é nunca perder nem estragar um arquivo:
@@ -17,6 +19,8 @@ use std::thread::sleep;
 use std::time::{Duration, UNIX_EPOCH};
 
 pub const EXTENSAO: &str = ".apud";
+/// A extensão dos modelos da pessoa (parte 4a-2, escolha do Francisco).
+pub const EXTENSAO_DO_MODELO: &str = ".apudmodelo";
 
 /// Um arquivo encontrado na pasta, para o painel.
 #[derive(Debug, Clone, PartialEq)]
@@ -29,31 +33,45 @@ pub struct ArquivoLido {
     pub conteudo: Result<String, String>,
 }
 
-/// A pasta dos trabalhos (no Windows, Documentos\Apud).
+/// A pasta dos trabalhos (no Windows, Documentos\Apud) ou a dos modelos da
+/// pessoa (Documentos\Apud\Modelos). Cada uma só mexe nos arquivos da
+/// extensão dela.
 pub struct Pasta {
     raiz: PathBuf,
+    extensao: &'static str,
+    /// O nome do arquivo quando o nome dado não serve ("Trabalho sem título").
+    sem_nome: &'static str,
 }
 
 impl Pasta {
-    /// Abre a pasta, criando se ainda não existir.
+    /// Abre a pasta dos trabalhos (.apud), criando se ainda não existir.
     pub fn abrir(raiz: impl Into<PathBuf>) -> Result<Pasta, String> {
+        Pasta::abrir_com(raiz, EXTENSAO, "Trabalho sem título")
+    }
+
+    /// Abre a pasta dos modelos da pessoa (.apudmodelo), criando se ainda não existir.
+    pub fn abrir_modelos(raiz: impl Into<PathBuf>) -> Result<Pasta, String> {
+        Pasta::abrir_com(raiz, EXTENSAO_DO_MODELO, "Modelo sem nome")
+    }
+
+    fn abrir_com(raiz: impl Into<PathBuf>, extensao: &'static str, sem_nome: &'static str) -> Result<Pasta, String> {
         let raiz = raiz.into();
         fs::create_dir_all(&raiz)
             .map_err(|e| format!("não consegui criar a pasta {}: {}", raiz.display(), traduzir(&e)))?;
-        Ok(Pasta { raiz })
+        Ok(Pasta { raiz, extensao, sem_nome })
     }
 
     pub fn raiz(&self) -> &Path {
         &self.raiz
     }
 
-    /// Lista os arquivos .apud, do mais recente para o mais antigo.
+    /// Lista os arquivos da extensão da pasta, do mais recente para o mais antigo.
     pub fn listar(&self) -> Result<Vec<ArquivoLido>, String> {
         let entradas = fs::read_dir(&self.raiz).map_err(|e| format!("não consegui ler a pasta: {}", traduzir(&e)))?;
         let mut lista = Vec::new();
         for entrada in entradas.flatten() {
             let arquivo = entrada.file_name().to_string_lossy().into_owned();
-            if nome_valido(&arquivo).is_err() || !entrada.path().is_file() {
+            if nome_valido_com(&arquivo, self.extensao).is_err() || !entrada.path().is_file() {
                 continue;
             }
             let modificado = entrada
@@ -87,7 +105,7 @@ impl Pasta {
 
     /// Cria um arquivo novo a partir de um nome ("Relato de estágio"). Devolve o nome do arquivo criado.
     pub fn criar(&self, nome: &str, conteudo: &str) -> Result<String, String> {
-        let arquivo = self.nome_livre(&nome_de_arquivo(nome), None);
+        let arquivo = self.nome_livre(&nome_de_arquivo_com(nome, self.extensao, self.sem_nome), None);
         let destino = self.raiz.join(&arquivo);
         // create_new: falha se o arquivo aparecer de repente, em vez de passar por cima.
         let mut f = OpenOptions::new()
@@ -104,7 +122,7 @@ impl Pasta {
     /// Troca o nome do arquivo para combinar com o novo nome do trabalho. Devolve o novo nome do arquivo.
     pub fn renomear(&self, arquivo: &str, novo_nome: &str) -> Result<String, String> {
         let origem = self.caminho(arquivo)?;
-        let desejado = nome_de_arquivo(novo_nome);
+        let desejado = nome_de_arquivo_com(novo_nome, self.extensao, self.sem_nome);
         if desejado.to_lowercase() == arquivo.to_lowercase() {
             // Mesmo nome (no Windows, maiúsculas e minúsculas não contam): só troca a grafia.
             if desejado != arquivo {
@@ -128,13 +146,13 @@ impl Pasta {
 
     /// Caminho completo de um arquivo, depois de conferir que o nome é aceitável.
     fn caminho(&self, arquivo: &str) -> Result<PathBuf, String> {
-        nome_valido(arquivo)?;
+        nome_valido_com(arquivo, self.extensao)?;
         Ok(self.raiz.join(arquivo))
     }
 
     /// "Nome.apud", ou "Nome (2).apud" se já existir, e assim por diante.
     fn nome_livre(&self, desejado: &str, ignorar: Option<&str>) -> String {
-        let base = desejado.strip_suffix(EXTENSAO).unwrap_or(desejado);
+        let base = desejado.strip_suffix(self.extensao).unwrap_or(desejado);
         let ocupado = |n: &str| {
             ignorar.map_or(true, |i| !i.eq_ignore_ascii_case(n)) && self.raiz.join(n).exists()
         };
@@ -142,7 +160,7 @@ impl Pasta {
             return desejado.to_string();
         }
         (2..)
-            .map(|i| format!("{base} ({i}){EXTENSAO}"))
+            .map(|i| format!("{base} ({i}){}", self.extensao))
             .find(|n| !ocupado(n))
             .unwrap()
     }
@@ -193,8 +211,13 @@ fn renomear_com_tentativas(de: &Path, para: &Path) -> io::Result<()> {
 
 /// Confere se é um nome de arquivo .apud simples, sem pastas no meio.
 pub fn nome_valido(arquivo: &str) -> Result<(), String> {
-    let ok = arquivo.ends_with(EXTENSAO)
-        && arquivo.len() > EXTENSAO.len()
+    nome_valido_com(arquivo, EXTENSAO)
+}
+
+/// Confere se é um nome de arquivo simples com a extensão pedida, sem pastas no meio.
+pub fn nome_valido_com(arquivo: &str, extensao: &str) -> Result<(), String> {
+    let ok = arquivo.ends_with(extensao)
+        && arquivo.len() > extensao.len()
         && !arquivo.starts_with('.')
         && !arquivo.contains(['/', '\\', ':'])
         && !arquivo.contains("..");
@@ -207,6 +230,11 @@ pub fn nome_valido(arquivo: &str) -> Result<(), String> {
 
 /// Transforma o nome do trabalho num nome de arquivo que o Windows aceita.
 pub fn nome_de_arquivo(nome: &str) -> String {
+    nome_de_arquivo_com(nome, EXTENSAO, "Trabalho sem título")
+}
+
+/// Transforma um nome (de trabalho ou de modelo) num nome de arquivo que o Windows aceita.
+pub fn nome_de_arquivo_com(nome: &str, extensao: &str, sem_nome: &str) -> String {
     let mut base: String = nome
         .chars()
         .map(|c| if "<>:\"/\\|?*".contains(c) || c.is_control() { ' ' } else { c })
@@ -228,9 +256,9 @@ pub fn nome_de_arquivo(nome: &str) -> String {
             && ["COM", "LPT"].contains(&&maiusculo[..3])
             && maiusculo[3..].chars().all(|c| c.is_ascii_digit()));
     if base.is_empty() || reservado {
-        base = format!("Trabalho sem título{}", if reservado { format!(" {base}") } else { String::new() });
+        base = format!("{sem_nome}{}", if reservado { format!(" {base}") } else { String::new() });
     }
-    format!("{base}{EXTENSAO}")
+    format!("{base}{extensao}")
 }
 
 /// Mensagens de erro do sistema em português.
@@ -253,6 +281,26 @@ mod testes {
         let raiz = std::env::temp_dir().join(format!("apud-teste-{nome}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&raiz);
         Pasta::abrir(raiz).unwrap()
+    }
+
+    #[test]
+    fn a_pasta_dos_modelos_so_mexe_nos_modelos() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-modelos-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let trabalhos = Pasta::abrir(&raiz).unwrap();
+        let modelos = Pasta::abrir_modelos(raiz.join("Modelos")).unwrap();
+        assert_eq!(trabalhos.criar("APA – Revista X", "t").unwrap(), "APA – Revista X.apud");
+        assert_eq!(modelos.criar("APA – Revista X", "m").unwrap(), "APA – Revista X.apudmodelo");
+        assert_eq!(modelos.criar("APA – Revista X", "m2").unwrap(), "APA – Revista X (2).apudmodelo");
+        assert_eq!(modelos.criar("???", "m3").unwrap(), "Modelo sem nome.apudmodelo");
+        // Cada pasta lista só a sua extensão (a pasta Modelos fica dentro da dos trabalhos).
+        assert_eq!(trabalhos.listar().unwrap().len(), 1);
+        assert_eq!(modelos.listar().unwrap().len(), 3);
+        assert!(modelos.ler("APA – Revista X.apud").is_err());
+        assert!(trabalhos.ler("Modelos/APA – Revista X.apudmodelo").is_err());
+        assert_eq!(modelos.renomear("APA – Revista X (2).apudmodelo", "Revista Y").unwrap(), "Revista Y.apudmodelo");
+        modelos.salvar("Revista Y.apudmodelo", "m4").unwrap();
+        assert_eq!(modelos.ler("Revista Y.apudmodelo").unwrap(), "m4");
     }
 
     #[test]

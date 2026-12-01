@@ -10,7 +10,7 @@ Bloco de Notas.
 | `em-branco.txt` | O modelo **Em branco**: a raiz de todos os outros, com valores neutros |
 | `abnt.txt` | ABNT 2025 (NBR 14724:2024, 6023:2025, 10520:2023, 6024:2012, 6027:2012, 6028:2021) = Em branco + diferenças |
 | `apa.txt` | APA 7ª edição = Em branco + diferenças |
-| `exemplos/` | Exemplo de modelo de uma faculdade, que herda da ABNT |
+| `exemplos/` | Exemplos: o modelo de uma faculdade, que herda da ABNT, e o da peça trocável das citações (a forma da ABNT com as citações da APA) |
 | `estilos/abnt.csl` e `estilos/apa.csl` | Estilos de citação no formato do Zotero (CSL), que montam a lista de referências |
 | `estilos/termos/` | Os termos do CSL em pt-BR e en-US ("Disponível em", os meses, "org."), do repositório citation-style-language/locales (CC BY-SA 3.0). Desde a parte 5a, a lista é montada pelo citeproc-js, fora do Typst, e ele lê estes termos. Depois de trocar um arquivo, rode `npm run termos-do-csl` |
 
@@ -65,6 +65,14 @@ destaque: maiúsculas, negrito | NBR 6024:2012 (UFSCar) | ajustável
 
 - **A ficha**, no começo: o nome do modelo, de quem ele herda (o Em branco não
   herda de ninguém), a versão da norma, a revisão, a data e o que mudou.
+- **A peça trocável das citações** (desde a parte 4a-2, decisão 12): a linha
+  `citações de: APA 7, revisão 17`, na ficha, traz de outro modelo as regras
+  de Citações e referências inteiras (com o estilo CSL) e a forma da Lista de
+  referências (o título, a entrelinha, o espaço entre as referências e o recuo
+  das linhas seguintes). Assim sai, por exemplo, a forma da ABNT com as
+  citações e as referências da APA (`exemplos/abnt-com-citacoes-da-apa.txt`).
+  O que o próprio modelo escreve vale por cima. Como `herda de`, ela fica presa
+  a uma revisão, e o Apud avisa quando o outro modelo muda.
 - **Cada seção** (`== ... ==`) é um elemento, pelo caminho na árvore.
 - **Cada linha** é `propriedade: valor | origem | situação`:
   - a **origem** diz de onde vem o valor (a norma e o manual onde foi conferido);
@@ -134,6 +142,25 @@ marca `<!-- apud: nome da regra -->` fica no arquivo .csl, logo antes do
 elemento que a regra comanda, e o ajuste de cada valor está em
 `src/citacoes/estilos.ts`. A mesma regra pode mudar coisas diferentes em cada
 estilo (`referências, prenomes` no abnt.csl e no apa.csl).
+
+## Os modelos da pessoa
+
+Desde a parte 4a-2, a pessoa pode ter os próprios modelos, feitos a partir de
+outro, em quantos níveis quiser (APA › revista › a cópia dela). Eles ficam em
+`Documentos\Apud\Modelos`, um arquivo `.apudmodelo` por modelo, e são o mesmo
+arquivo que se manda para outra pessoa. As telas para criar, mudar e importar
+chegam na parte 4b.
+
+- Um modelo da pessoa guarda o que muda em relação ao de onde vem, como os
+  desta pasta, e fica preso à revisão dele.
+- Ele é escrito pelo Apud, em JSON (como a cópia do modelo dentro do .apud), e
+  não à mão.
+- Cada um tem um **código** próprio (`m-` e 12 letras e números), que não muda
+  quando o modelo é renomeado: é por ele que os modelos de baixo e os
+  trabalhos o acham. Os desta pasta se acham pelo nome.
+- Um modelo da pessoa não pode ter o nome de um que vem no Apud (ABNT, APA, Em
+  branco).
+- O formato está explicado em `src/modelos/arquivo-de-modelo.ts`.
 
 ## Como atualizar um modelo quando a norma muda
 

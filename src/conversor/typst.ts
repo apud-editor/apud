@@ -539,7 +539,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
       if (listaJaSaiu || !motor.citadas.length) return "";
       listaJaSaiu = true;
       if (!opcoes.lista) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever a lista");
-      return listaDeReferencias(opcoes.lista, r, medidas);
+      return listaDeReferencias(opcoes.lista, r);
     },
   };
   if (elementos.length) {
@@ -1519,21 +1519,25 @@ function listaDeSiglasParaTypst(lista: ListaDeSiglas, r: Leitor, m: Medidas): st
  * do citeproc-js (citacoes/lista.ts), e cada referência vira um bloco:
  *   - ABNT: espaço simples e uma linha em branco entre as referências;
  *   - APA: o espaço do texto, sem linha em branco, e as linhas seguintes recuadas.
+ * A entrelinha é a da própria lista (desde a 4a-2; antes, a simples ou a do texto).
  */
-function listaDeReferencias(lista: ListaPronta, r: Leitor, m: Medidas): string {
+function listaDeReferencias(lista: ListaPronta, r: Leitor): string {
   const rotulo = r.texto("referencias", "título");
   const centralizado = r.texto("titulos.semNumero", "alinhamento") === "centralizado";
   const titulo = `heading(level: 1, numbering: none, outlined: true)[${escaparTexto(rotulo)}]`;
-  const simples = r.numero("referencias", "entrelinha") === 1;
+  // A entrelinha da própria lista (4a-2): com a peça das citações, a lista da APA (dupla) pode
+  // estar num trabalho da ABNT (texto em 1,5). Nos modelos de antes, ela era a simples ou a do texto.
+  const k = r.numero("referencias", "entrelinha");
+  const simples = k === 1;
   const branco = espacoTypst(r.espaco("referencias", "espaço entre as referências"), `${numero(LINHA_SIMPLES)}em`);
-  const entreLinhas = simples ? "0em" : m.entre;
-  const entreReferencias = simples ? branco : `${m.entre} + ${branco}`;
+  const entreAsLinhas = simples ? "0em" : entreLinhas(k);
+  const entreReferencias = simples ? branco : `${entreAsLinhas} + ${branco}`;
   const justificar = r.texto("referencias", "alinhamento") !== "à esquerda";
   const pendente = r.medida("referencias", "recuo das linhas seguintes");
   return [
     centralizado ? `#align(center, ${titulo})` : `#${titulo}`,
     `#{`,
-    `  set par(justify: ${justificar}, first-line-indent: 0pt, hanging-indent: ${pendente}, leading: ${entreLinhas}, spacing: ${entreReferencias})`,
+    `  set par(justify: ${justificar}, first-line-indent: 0pt, hanging-indent: ${pendente}, leading: ${entreAsLinhas}, spacing: ${entreReferencias})`,
     `  set block(spacing: ${entreReferencias})`,
     // Em português, o Typst repete na linha de baixo o hífen da quebra ("contra-" /
     // "-pessoas"), como manda a regra para palavras. Num endereço da internet isso

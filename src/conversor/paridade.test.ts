@@ -36,13 +36,33 @@ existe: não | teste
 existe: não | teste
 `;
 
+/**
+ * Um modelo da pessoa num arquivo .apudmodelo (4a-2), em mais um nível (vem
+ * do "Meu modelo", pelo código) e com as citações da ABNT (a peça trocável).
+ */
+const REVISTA_DA_PESSOA = JSON.stringify({
+  formato: "apud-modelo",
+  versao: 1,
+  modelo: {
+    id: "m-0a1b2c3d4e5f",
+    nome: "Revista da pessoa",
+    revisao: 1,
+    dataDaRevisao: "01/12/2026",
+    notaDaRevisao: "Teste da 4a-2.",
+    herdaDe: { id: "meu-modelo", nome: "Meu modelo", revisao: 1 },
+    citacoesDe: { id: "abnt", nome: "ABNT", versao: "2025", revisao: 20 },
+    valores: { texto: { fonte: { valor: "Arial", origem: "teste" } } },
+    atalhos: {},
+  },
+});
+
 function modelos(): Array<[string, ModeloResolvido]> {
   const ler = (pasta: string): Arquivo[] =>
     readdirSync(pasta)
       .filter((n) => n.endsWith(".txt"))
       .map((nome) => ({ nome, conteudo: readFileSync(join(pasta, nome), "utf8") }));
   const arquivos = [...ler(join(raiz, "modelos")), ...ler(join(raiz, "modelos", "exemplos")), { nome: "meu-modelo.txt", conteudo: MODELO_DA_PESSOA }];
-  const resultados = conferirModelos(arquivos);
+  const resultados = conferirModelos(arquivos, [{ nome: "revista-da-pessoa.apudmodelo", conteudo: REVISTA_DA_PESSOA }]);
   return resultados.map((r) => {
     if (!r.resolvido) throw new Error(`${r.arquivo}: ${JSON.stringify(r.mensagens)}`);
     return [r.arquivo, r.resolvido] as [string, ModeloResolvido];
@@ -106,7 +126,15 @@ function documentoComTudo(): Documento {
 
 describe("paridade entre as normas: todo modelo oferece tudo", () => {
   it("há os modelos de sempre e o da pessoa", () => {
-    expect(TODOS.map(([n]) => n).sort()).toEqual(["abnt-universidade-exemplo.txt", "abnt.txt", "apa.txt", "em-branco.txt", "meu-modelo.txt"]);
+    expect(TODOS.map(([n]) => n).sort()).toEqual([
+      "abnt-com-citacoes-da-apa.txt",
+      "abnt-universidade-exemplo.txt",
+      "abnt.txt",
+      "apa.txt",
+      "em-branco.txt",
+      "meu-modelo.txt",
+      "revista-da-pessoa.apudmodelo",
+    ]);
   });
 
   for (const [nome, modelo] of TODOS) {

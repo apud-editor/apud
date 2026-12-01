@@ -34,6 +34,24 @@ export interface Armazenamento {
   abrirPdfExportado(): Promise<void>;
 }
 
+/**
+ * A pasta dos modelos da pessoa (parte 4a-2): no programa, os arquivos
+ * .apudmodelo em Documentos\Apud\Modelos (escolha do Francisco, 01/12/2026);
+ * na prévia no navegador, a memória do navegador. Os mesmos cuidados dos
+ * trabalhos: salvar sem deixar o arquivo pela metade e nunca passar por cima
+ * de outro.
+ */
+export interface PastaDeModelos {
+  pasta(): Promise<string>;
+  listar(): Promise<ArquivoNaPasta[]>;
+  ler(arquivo: string): Promise<string>;
+  /** Cria um arquivo novo; devolve o nome do arquivo (pode ganhar "(2)"). */
+  criar(nome: string, conteudo: string): Promise<string>;
+  salvar(arquivo: string, conteudo: string): Promise<void>;
+  /** Troca o nome do arquivo; devolve o nome novo. */
+  renomear(arquivo: string, nome: string): Promise<string>;
+}
+
 /** Arquivos das fontes do Windows que o Apud procura. */
 export const FONTES_DO_WINDOWS = [
   "times.ttf",
@@ -103,10 +121,24 @@ const noPrograma: Armazenamento = {
   abrirPdfExportado: () => chamar("abrir_pdf_exportado"),
 };
 
+const modelosNoPrograma: PastaDeModelos = {
+  pasta: () => chamar("pasta_dos_modelos"),
+  listar: () =>
+    chamar<Array<{ arquivo: string; modificado: number; conteudo: string | null; erro: string | null }>>("listar_modelos").then((l) =>
+      l.map((a) => ({ arquivo: a.arquivo, modificado: a.modificado, conteudo: a.conteudo ?? undefined, erro: a.erro ?? undefined })),
+    ),
+  ler: (arquivo) => chamar("ler_modelo", { arquivo }),
+  criar: (nome, conteudo) => chamar("criar_modelo", { nome, conteudo }),
+  salvar: (arquivo, conteudo) => chamar("salvar_modelo", { arquivo, conteudo }),
+  renomear: (arquivo, nome) => chamar("renomear_modelo", { arquivo, nome }),
+};
+
 // ---------------------------------------------------------------------------
 // Prévia no navegador
 
 const CHAVE = "apud:previa:";
+/** Os modelos da pessoa na prévia do navegador (4a-2). */
+const CHAVE_DOS_MODELOS = "apud:modelo:";
 
 /** O nome sem os caracteres que o Windows não aceita (< > : " / \ | ? *), espaços repetidos nem pontos e espaços nas pontas. */
 export function nomeSemCaracteresProibidos(nome: string): string {
@@ -123,33 +155,33 @@ export function nomeDoPdf(nome: string): string {
   return `${nomeSemCaracteresProibidos(nome) || "Trabalho sem título"}.pdf`;
 }
 
-/** Mesmo jeito de escolher nomes do programa, simplificado. */
-function nomeDeArquivo(nome: string): string {
-  return `${nomeSemCaracteresProibidos(nome) || "Trabalho sem título"}.apud`;
-}
-
-function nomeLivre(desejado: string, ignorar?: string): string {
-  const ocupado = (n: string) => n !== ignorar && localStorage.getItem(CHAVE + n) !== null;
-  if (!ocupado(desejado)) return desejado;
-  const base = desejado.slice(0, -5);
-  for (let i = 2; ; i++) if (!ocupado(`${base} (${i}).apud`)) return `${base} (${i}).apud`;
-}
-
-export function armazenamentoDoNavegador(): Armazenamento {
+/**
+ * Uma pasta na memória do navegador (a prévia), com o mesmo jeito de escolher
+ * nomes do programa, simplificado: a dos trabalhos (.apud) e, desde a 4a-2, a
+ * dos modelos (.apudmodelo).
+ */
+function pastaNoNavegador(chave: string, extensao: string, semNome: string): PastaDeModelos {
+  const nomeDeArquivo = (nome: string) => `${nomeSemCaracteresProibidos(nome) || semNome}${extensao}`;
+  const nomeLivre = (desejado: string, ignorar?: string): string => {
+    const ocupado = (n: string) => n !== ignorar && localStorage.getItem(chave + n) !== null;
+    if (!ocupado(desejado)) return desejado;
+    const base = desejado.slice(0, -extensao.length);
+    for (let i = 2; ; i++) if (!ocupado(`${base} (${i})${extensao}`)) return `${base} (${i})${extensao}`;
+  };
   const ler = (arquivo: string) => {
-    const s = localStorage.getItem(CHAVE + arquivo);
+    const s = localStorage.getItem(chave + arquivo);
     if (s === null) throw new Error(`o arquivo ${arquivo} não está mais na pasta`);
     return JSON.parse(s) as { conteudo: string; modificado: number };
   };
   const gravar = (arquivo: string, conteudo: string) =>
-    localStorage.setItem(CHAVE + arquivo, JSON.stringify({ conteudo, modificado: Date.now() }));
+    localStorage.setItem(chave + arquivo, JSON.stringify({ conteudo, modificado: Date.now() }));
   return {
     pasta: async () => "memória do navegador (prévia)",
     listar: async () =>
       Object.keys(localStorage)
-        .filter((k) => k.startsWith(CHAVE))
+        .filter((k) => k.startsWith(chave))
         .map((k) => {
-          const a = k.slice(CHAVE.length);
+          const a = k.slice(chave.length);
           const { conteudo, modificado } = ler(a);
           return { arquivo: a, modificado, conteudo };
         })
@@ -170,9 +202,20 @@ export function armazenamentoDoNavegador(): Armazenamento {
       const novo = nomeLivre(desejado, arquivo);
       const { conteudo } = ler(arquivo);
       gravar(novo, conteudo);
-      if (novo !== arquivo) localStorage.removeItem(CHAVE + arquivo);
+      if (novo !== arquivo) localStorage.removeItem(chave + arquivo);
       return novo;
     },
+  };
+}
+
+/** A pasta dos modelos da pessoa na prévia do navegador. */
+export function modelosDoNavegador(): PastaDeModelos {
+  return pastaNoNavegador(CHAVE_DOS_MODELOS, ".apudmodelo", "Modelo sem nome");
+}
+
+export function armazenamentoDoNavegador(): Armazenamento {
+  return {
+    ...pastaNoNavegador(CHAVE, ".apud", "Trabalho sem título"),
     mostrarPasta: async () => {},
     fontesDoComputador: async () => [],
     exportarPdf: async (nomeSugerido, pdf) => {
@@ -190,3 +233,6 @@ export function armazenamentoDoNavegador(): Armazenamento {
 }
 
 export const armazenamento: Armazenamento = rodandoNoPrograma ? noPrograma : armazenamentoDoNavegador();
+
+/** Os modelos da pessoa (4a-2): Documentos\Apud\Modelos no programa, a memória do navegador na prévia. */
+export const pastaDeModelos: PastaDeModelos = rodandoNoPrograma ? modelosNoPrograma : modelosDoNavegador();

@@ -939,6 +939,11 @@ export function elemento(id: string): DefinicaoDeElemento {
   return e;
 }
 
+/** O elemento pelo identificador, ou undefined (sem erro): para conferir um arquivo. */
+export function elementoPeloId(id: string): DefinicaoDeElemento | undefined {
+  return PORID.get(id);
+}
+
 /** O elemento e os de cima, do mais perto ao Texto. */
 export function linhagem(id: string): DefinicaoDeElemento[] {
   const saida: DefinicaoDeElemento[] = [];
