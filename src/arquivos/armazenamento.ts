@@ -20,11 +20,24 @@ export interface Armazenamento {
   pasta(): Promise<string>;
   listar(): Promise<ArquivoNaPasta[]>;
   ler(arquivo: string): Promise<string>;
-  /** Cria um arquivo novo; devolve o nome do arquivo (pode ganhar "(2)"). */
-  criar(nome: string, conteudo: string): Promise<string>;
+  /**
+   * Cria um arquivo novo; devolve o nome do arquivo (pode ganhar "(2)").
+   * Com `pasta`, o arquivo nasce dentro dela e o nome vem como "Pasta/Trabalho.apud".
+   */
+  criar(nome: string, conteudo: string, pasta?: string): Promise<string>;
   salvar(arquivo: string, conteudo: string): Promise<void>;
-  /** Troca o nome do arquivo; devolve o nome novo. */
+  /** Troca o nome do arquivo (ele fica na pasta em que está); devolve o nome novo. */
   renomear(arquivo: string, nome: string): Promise<string>;
+  /** As pastas dos trabalhos (4b-2), as vazias também: pastas de verdade, de um nível só. */
+  pastas(): Promise<string[]>;
+  /** Cria uma pasta; devolve o nome dela (pode ganhar "(2)"). */
+  criarPasta(nome: string): Promise<string>;
+  /** Troca o nome de uma pasta; devolve o nome novo. */
+  renomearPasta(pasta: string, nome: string): Promise<string>;
+  /** Apaga uma pasta vazia (a tela tira os trabalhos de lá antes). */
+  apagarPasta(pasta: string): Promise<void>;
+  /** Leva um trabalho para uma pasta, ou, com `null`, para fora de todas. Devolve o nome novo. */
+  mover(arquivo: string, pasta: string | null): Promise<string>;
   mostrarPasta(): Promise<void>;
   /** A Times New Roman e a Arial instaladas no computador, para o PDF usar as fontes de verdade. */
   fontesDoComputador(): Promise<Array<{ nome: string; dados: Uint8Array }>>;
@@ -96,9 +109,14 @@ const noPrograma: Armazenamento = {
       "listar_trabalhos",
     ).then((l) => l.map((a) => ({ arquivo: a.arquivo, modificado: a.modificado, conteudo: a.conteudo ?? undefined, erro: a.erro ?? undefined }))),
   ler: (arquivo) => chamar("ler_trabalho", { arquivo }),
-  criar: (nome, conteudo) => chamar("criar_trabalho", { nome, conteudo }),
+  criar: (nome, conteudo, pasta) => chamar("criar_trabalho", { nome, conteudo, pasta: pasta ?? null }),
   salvar: (arquivo, conteudo) => chamar("salvar_trabalho", { arquivo, conteudo }),
   renomear: (arquivo, nome) => chamar("renomear_trabalho", { arquivo, nome }),
+  pastas: () => chamar("listar_pastas"),
+  criarPasta: (nome) => chamar("criar_pasta", { nome }),
+  renomearPasta: (pasta, nome) => chamar("renomear_pasta", { pasta, nome }),
+  apagarPasta: (pasta) => chamar("apagar_pasta", { pasta }),
+  mover: (arquivo, pasta) => chamar("mover_trabalho", { arquivo, pasta }),
   mostrarPasta: () => chamar("mostrar_pasta"),
   fontesDoComputador: async () => {
     const lidas = await Promise.all(
@@ -158,18 +176,67 @@ export function nomeDoPdf(nome: string): string {
   return `${nomeSemCaracteresProibidos(nome) || "Trabalho sem título"}.pdf`;
 }
 
+/** A lista das pastas dos trabalhos na prévia (4b-2). Não começa com a chave dos trabalhos, para não ser lida como um. */
+const CHAVE_DAS_PASTAS = "apud:pastas-da-previa";
+/** O nome que o Apud reserva para a pasta dos modelos. */
+const PASTA_DOS_MODELOS = "Modelos";
+
+/** "Pasta/Trabalho.apud" vira a pasta e o nome; sem barra, a pasta é nenhuma. */
+export function partesDoArquivo(arquivo: string): { pasta: string | null; nome: string } {
+  const i = arquivo.indexOf("/");
+  return i < 0 ? { pasta: null, nome: arquivo } : { pasta: arquivo.slice(0, i), nome: arquivo.slice(i + 1) };
+}
+
+/** "Pasta/Trabalho.apud", ou só "Trabalho.apud" fora de todas as pastas. */
+export function arquivoNaPasta(pasta: string | null, nome: string): string {
+  return pasta === null ? nome : `${pasta}/${nome}`;
+}
+
+type PastaNoNavegador = Omit<PastaDeModelos, "criar"> & Pick<Armazenamento, "pastas" | "criarPasta" | "renomearPasta" | "apagarPasta" | "mover"> & {
+  criar(nome: string, conteudo: string, pasta?: string): Promise<string>;
+};
+
 /**
  * Uma pasta na memória do navegador (a prévia), com o mesmo jeito de escolher
- * nomes do programa, simplificado: a dos trabalhos (.apud) e, desde a 4a-2, a
- * dos modelos (.apudmodelo).
+ * nomes do programa, simplificado: a dos trabalhos (.apud, com pastas desde a
+ * 4b-2) e, desde a 4a-2, a dos modelos (.apudmodelo, sem pastas).
  */
-function pastaNoNavegador(chave: string, extensao: string, semNome: string): PastaDeModelos {
+function pastaNoNavegador(chave: string, extensao: string, semNome: string, comPastas: boolean): PastaNoNavegador {
   const nomeDeArquivo = (nome: string) => `${nomeSemCaracteresProibidos(nome) || semNome}${extensao}`;
-  const nomeLivre = (desejado: string, ignorar?: string): string => {
-    const ocupado = (n: string) => n !== ignorar && localStorage.getItem(chave + n) !== null;
+  const semPastas = () => {
+    if (!comPastas) throw new Error("esta pasta não tem pastas dentro");
+  };
+  const lerPastas = (): string[] => {
+    try {
+      const l = JSON.parse(localStorage.getItem(CHAVE_DAS_PASTAS) ?? "[]");
+      return Array.isArray(l) ? l.filter((x): x is string => typeof x === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  const gravarPastas = (l: string[]) => localStorage.setItem(CHAVE_DAS_PASTAS, JSON.stringify(l));
+  const existePasta = (p: string) => lerPastas().includes(p);
+  /** A pasta tem de existir (ou ser nenhuma). */
+  const conferirPasta = (p: string | null) => {
+    if (p === null) return;
+    semPastas();
+    if (!existePasta(p)) throw new Error(`a pasta ${p} não existe`);
+  };
+  const nomeLivre = (pasta: string | null, desejado: string, ignorar?: string): string => {
+    const ocupado = (n: string) => n !== ignorar && localStorage.getItem(chave + arquivoNaPasta(pasta, n)) !== null;
     if (!ocupado(desejado)) return desejado;
     const base = desejado.slice(0, -extensao.length);
     for (let i = 2; ; i++) if (!ocupado(`${base} (${i})${extensao}`)) return `${base} (${i})${extensao}`;
+  };
+  const nomeDePasta = (nome: string) => {
+    const n = nomeSemCaracteresProibidos(nome) || "Pasta sem nome";
+    if (n.toLowerCase() === PASTA_DOS_MODELOS.toLowerCase()) throw new Error(`o nome “${PASTA_DOS_MODELOS}” é da pasta dos modelos; escolha outro`);
+    return n;
+  };
+  const pastaLivre = (desejado: string, ignorar?: string) => {
+    const usadas = lerPastas().filter((p) => p !== ignorar).map((p) => p.toLowerCase());
+    if (!usadas.includes(desejado.toLowerCase())) return desejado;
+    for (let i = 2; ; i++) if (!usadas.includes(`${desejado} (${i})`.toLowerCase())) return `${desejado} (${i})`;
   };
   const ler = (arquivo: string) => {
     const s = localStorage.getItem(chave + arquivo);
@@ -178,51 +245,92 @@ function pastaNoNavegador(chave: string, extensao: string, semNome: string): Pas
   };
   const gravar = (arquivo: string, conteudo: string) =>
     localStorage.setItem(chave + arquivo, JSON.stringify({ conteudo, modificado: Date.now() }));
+  const doArquivo = (arquivo: string) => (arquivo.startsWith(chave) ? arquivo.slice(chave.length) : arquivo);
   return {
     pasta: async () => "memória do navegador (prévia)",
     listar: async () =>
       Object.keys(localStorage)
         .filter((k) => k.startsWith(chave))
         .map((k) => {
-          const a = k.slice(chave.length);
+          const a = doArquivo(k);
           const { conteudo, modificado } = ler(a);
           return { arquivo: a, modificado, conteudo };
         })
         .sort((a, b) => b.modificado - a.modificado),
     ler: async (arquivo) => ler(arquivo).conteudo,
-    criar: async (nome, conteudo) => {
-      const a = nomeLivre(nomeDeArquivo(nome));
-      gravar(a, conteudo);
-      return a;
+    criar: async (nome, conteudo, pasta) => {
+      conferirPasta(pasta ?? null);
+      const a = nomeLivre(pasta ?? null, nomeDeArquivo(nome));
+      gravar(arquivoNaPasta(pasta ?? null, a), conteudo);
+      return arquivoNaPasta(pasta ?? null, a);
     },
     salvar: async (arquivo, conteudo) => {
       ler(arquivo);
       gravar(arquivo, conteudo);
     },
     renomear: async (arquivo, nome) => {
+      const { pasta, nome: atual } = partesDoArquivo(arquivo);
       const desejado = nomeDeArquivo(nome);
-      if (desejado === arquivo) return arquivo;
-      const novo = nomeLivre(desejado, arquivo);
+      if (desejado === atual) return arquivo;
+      const novo = nomeLivre(pasta, desejado, atual);
       const { conteudo } = ler(arquivo);
-      gravar(novo, conteudo);
-      if (novo !== arquivo) localStorage.removeItem(chave + arquivo);
-      return novo;
+      gravar(arquivoNaPasta(pasta, novo), conteudo);
+      if (novo !== atual) localStorage.removeItem(chave + arquivo);
+      return arquivoNaPasta(pasta, novo);
     },
     apagar: async (arquivo) => {
       ler(arquivo);
       localStorage.removeItem(chave + arquivo);
+    },
+    pastas: async () => (comPastas ? [...lerPastas()].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase())) : []),
+    criarPasta: async (nome) => {
+      semPastas();
+      const livre = pastaLivre(nomeDePasta(nome));
+      gravarPastas([...lerPastas(), livre]);
+      return livre;
+    },
+    renomearPasta: async (pasta, nome) => {
+      semPastas();
+      if (!existePasta(pasta)) throw new Error(`a pasta ${pasta} não está mais lá`);
+      const novo = pastaLivre(nomeDePasta(nome), pasta);
+      if (novo === pasta) return pasta;
+      gravarPastas(lerPastas().map((p) => (p === pasta ? novo : p)));
+      for (const k of Object.keys(localStorage).filter((k) => k.startsWith(`${chave}${pasta}/`))) {
+        const v = localStorage.getItem(k)!;
+        localStorage.setItem(`${chave}${novo}/${k.slice(chave.length + pasta.length + 1)}`, v);
+        localStorage.removeItem(k);
+      }
+      return novo;
+    },
+    apagarPasta: async (pasta) => {
+      semPastas();
+      if (!existePasta(pasta)) throw new Error(`a pasta ${pasta} não está mais lá`);
+      if (Object.keys(localStorage).some((k) => k.startsWith(`${chave}${pasta}/`))) {
+        throw new Error(`a pasta ${pasta} ainda tem arquivos; tire-os de lá antes de apagar`);
+      }
+      gravarPastas(lerPastas().filter((p) => p !== pasta));
+    },
+    mover: async (arquivo, pasta) => {
+      const { pasta: atual, nome } = partesDoArquivo(arquivo);
+      const { conteudo } = ler(arquivo);
+      conferirPasta(pasta);
+      if (atual === pasta) return arquivo;
+      const novo = nomeLivre(pasta, nome);
+      gravar(arquivoNaPasta(pasta, novo), conteudo);
+      localStorage.removeItem(chave + arquivo);
+      return arquivoNaPasta(pasta, novo);
     },
   };
 }
 
 /** A pasta dos modelos da pessoa na prévia do navegador. */
 export function modelosDoNavegador(): PastaDeModelos {
-  return pastaNoNavegador(CHAVE_DOS_MODELOS, ".apudmodelo", "Modelo sem nome");
+  return pastaNoNavegador(CHAVE_DOS_MODELOS, ".apudmodelo", "Modelo sem nome", false);
 }
 
 export function armazenamentoDoNavegador(): Armazenamento {
   return {
-    ...pastaNoNavegador(CHAVE, ".apud", "Trabalho sem título"),
+    ...pastaNoNavegador(CHAVE, ".apud", "Trabalho sem título", true),
     mostrarPasta: async () => {},
     fontesDoComputador: async () => [],
     exportarPdf: async (nomeSugerido, pdf) => {

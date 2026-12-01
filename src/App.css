@@ -5320,3 +5320,157 @@ body.arrastando-divisa * {
   gap: 4px 14px;
   margin-top: 10px;
 }
+
+/* As pastas dos trabalhos (parte 4b-2): cartões de pasta acima da lista, como no protótipo, e a linha do trabalho com o ⋯. */
+.pa-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 10px;
+  padding-left: 8px;
+}
+.pa-voltar.alvo,
+.pa-pasta.alvo {
+  border-color: var(--destaque);
+  background: var(--hov);
+}
+.pa-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.pa-titulo h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pa-pastas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.pa-pasta,
+.pa-nova {
+  position: relative;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+  background: var(--folha);
+}
+.pa-pasta:hover {
+  border-color: var(--borda-forte);
+}
+.pa-nova {
+  border-style: dashed;
+  background: transparent;
+}
+.pa-nova:hover {
+  border-color: var(--destaque);
+}
+.pa-abrir {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pa-abrir .ic {
+  color: var(--destaque-escuro);
+  margin-bottom: 4px;
+}
+.pa-nova .pa-abrir {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  color: var(--tinta-suave);
+}
+.pa-nova .pa-abrir .ic {
+  margin-bottom: 0;
+}
+.pa-nome {
+  padding-right: 28px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pa-nova .pa-nome {
+  padding-right: 0;
+}
+.pa-quantos {
+  font-size: 12.5px;
+  color: var(--tinta-suave);
+}
+.pa-mais {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.linha-trabalho {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--borda);
+  background: var(--folha);
+}
+.linha-trabalho:last-child {
+  border-bottom: 0;
+}
+.linha-trabalho:hover {
+  background: var(--hov);
+}
+.linha-trabalho.arrastando {
+  opacity: 0.5;
+}
+.linha-trabalho > .linha {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  border-bottom: 0;
+  background: transparent;
+}
+.linha-acoes {
+  padding-right: 12px;
+}
+/* O título da tabela acompanha as colunas, que ganharam o ⋯ no fim. */
+.tabela > .linha.cabecalho {
+  padding-right: 72px;
+}
+.pa-destinos {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  max-height: 50vh;
+  overflow: auto;
+}
+.pa-destino {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--folha);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pa-destino:hover {
+  border-color: var(--destaque);
+  background: var(--hov);
+}
+.pa-destino .ic {
+  color: var(--destaque-escuro);
+  flex: none;
+}

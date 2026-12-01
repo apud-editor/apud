@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { armazenamento, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { armazenamento, partesDoArquivo, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
 import SeletorDeTema from "../tema/SeletorDeTema";
@@ -11,6 +11,21 @@ import Galeria from "./Galeria";
 import { lojaDeModelos } from "./modelos-disponiveis";
 import { modeloAoAbrir } from "./modelo-ao-abrir";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
+import MenuSuspenso from "./MenuSuspenso";
+import type { ItemDeMenu } from "./menus";
+import { Icone } from "../editor/icones";
+import { JanelaDoNome } from "./JanelasDosModelos";
+import { JanelaDeDesfazerPasta, JanelaDeMover } from "./JanelasDasPastas";
+import {
+  contagemDasPastas,
+  destinosDoTrabalho,
+  lembrarPasta,
+  nomeLimpoDaPasta,
+  pastaLembrada,
+  problemaDoNomeDaPasta,
+  quantosTrabalhos,
+  trabalhosDaPasta,
+} from "./pastas";
 
 interface Linha {
   arquivo: string;
@@ -26,8 +41,23 @@ interface Props {
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
 }
 
+/** As janelinhas das pastas (4b-2). `depois`: o trabalho que vai para a pasta nova assim que ela existir. */
+type JanelaDaPasta =
+  | { tipo: "nova"; depois?: string }
+  | { tipo: "renomear"; pasta: string }
+  | { tipo: "desfazer"; pasta: string }
+  | { tipo: "mover"; linha: Linha };
+
 export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props) {
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
+  const [pastas, setPastas] = useState<string[]>([]);
+  // A pasta aberta (null: a lista geral). Lembrada ao abrir um trabalho e voltar.
+  const [pastaAberta, setPastaAberta] = useState<string | null>(pastaLembrada());
+  const [janela, setJanela] = useState<JanelaDaPasta | null>(null);
+  // Arrastar um trabalho para uma pasta: qual trabalho vai, e qual alvo está aceso.
+  const [arrastando, setArrastando] = useState<string | null>(null);
+  const [alvo, setAlvo] = useState<string | null | undefined>(undefined);
+  const vivo = useRef(true);
   const [pasta, setPasta] = useState("");
   const [problema, setProblema] = useState<string | null>(null);
   // O assistente aberto, com o modelo já escolhido quando veio do "Usar este modelo" da galeria.
@@ -36,36 +66,131 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
   // As abas do alto (4b-1, do protótipo): os trabalhos e a galeria dos modelos.
   const [aba, setAba] = useState<"trabalhos" | "modelos">("trabalhos");
 
+  const irParaPasta = useCallback((pasta: string | null) => {
+    lembrarPasta(pasta);
+    setPastaAberta(pasta);
+  }, []);
+
+  /** Lê de novo a pasta dos trabalhos e as pastas dentro dela. */
+  const carregar = useCallback(async () => {
+    try {
+      const [lista, dasPastas] = await Promise.all([armazenamento.listar(), armazenamento.pastas()]);
+      if (!vivo.current) return;
+      setPastas(dasPastas);
+      // Uma pasta que sumiu (apagada fora do Apud) não deixa a tela presa nela.
+      setPastaAberta((atual) => {
+        const ficou = atual === null || dasPastas.includes(atual) ? atual : null;
+        lembrarPasta(ficou);
+        return ficou;
+      });
+      setLinhas(
+        lista.map((a) => {
+          if (a.erro !== undefined || a.conteudo === undefined) return { arquivo: a.arquivo, modificado: a.modificado, erro: a.erro };
+          const r = lerArquivo(a.conteudo);
+          return r.ok
+            ? { arquivo: a.arquivo, modificado: a.modificado, trabalho: r.trabalho }
+            : { arquivo: a.arquivo, modificado: a.modificado, erro: r.erro };
+        }),
+      );
+    } catch (e) {
+      if (!vivo.current) return;
+      setProblema(`Não consegui ler a pasta dos trabalhos: ${(e as Error).message}.`);
+      setLinhas((atual) => atual ?? []);
+    }
+  }, []);
+
   useEffect(() => {
-    let ativo = true;
+    vivo.current = true;
     (async () => {
       try {
         setPasta(await armazenamento.pasta());
-        const lista = await armazenamento.listar();
-        if (!ativo) return;
-        setLinhas(
-          lista.map((a) => {
-            if (a.erro !== undefined || a.conteudo === undefined) return { arquivo: a.arquivo, modificado: a.modificado, erro: a.erro };
-            const r = lerArquivo(a.conteudo);
-            return r.ok
-              ? { arquivo: a.arquivo, modificado: a.modificado, trabalho: r.trabalho }
-              : { arquivo: a.arquivo, modificado: a.modificado, erro: r.erro };
-          }),
-        );
-      } catch (e) {
-        if (ativo) setProblema(`Não consegui ler a pasta dos trabalhos: ${(e as Error).message}.`);
-        if (ativo) setLinhas([]);
+      } catch {
+        // o endereço só aparece no pé da tela; a lista abaixo conta o problema, se houver
       }
+      await carregar();
     })();
     return () => {
-      ativo = false;
+      vivo.current = false;
     };
-  }, []);
+  }, [carregar]);
+
+  /** Faz uma mudança nas pastas e lê tudo de novo; o erro vai para a faixa de avisos. */
+  const fazer = async (f: () => Promise<unknown>, quandoFalha: string) => {
+    try {
+      await f();
+    } catch (e) {
+      setProblema(`${quandoFalha}: ${(e as Error).message}.`);
+    }
+    await carregar();
+  };
+
+  const criarPasta = async (nome: string, depois?: string) => {
+    const criada = await armazenamento.criarPasta(nomeLimpoDaPasta(nome));
+    if (depois !== undefined) {
+      try {
+        await armazenamento.mover(depois, criada);
+      } catch (e) {
+        setProblema(`Criei a pasta “${criada}”, mas não consegui mover o trabalho: ${(e as Error).message}.`);
+      }
+    }
+    await carregar();
+    setJanela(null);
+  };
+
+  const renomearPasta = async (pasta: string, nome: string) => {
+    const nova = await armazenamento.renomearPasta(pasta, nomeLimpoDaPasta(nome));
+    if (pastaAberta === pasta) irParaPasta(nova);
+    await carregar();
+    setJanela(null);
+  };
+
+  /** Desfazer: os trabalhos voltam para a lista geral e só a pasta sai. Nada é apagado. */
+  const desfazerPasta = async (pasta: string) => {
+    try {
+      const dela = (await armazenamento.listar()).filter((a) => partesDoArquivo(a.arquivo).pasta === pasta);
+      for (const a of dela) await armazenamento.mover(a.arquivo, null);
+      await armazenamento.apagarPasta(pasta);
+    } finally {
+      await carregar();
+    }
+    if (pastaAberta === pasta) irParaPasta(null);
+    setJanela(null);
+  };
+
+  const moverPara = async (arquivo: string, pasta: string | null) => {
+    await armazenamento.mover(arquivo, pasta);
+    await carregar();
+    setJanela(null);
+  };
+
+  const soltarEm = (pasta: string | null) => {
+    const arquivo = arrastando;
+    setArrastando(null);
+    setAlvo(undefined);
+    if (arquivo === null || partesDoArquivo(arquivo).pasta === pasta) return;
+    void fazer(() => armazenamento.mover(arquivo, pasta), "Não consegui mover o trabalho");
+  };
+
+  /** O alvo de um arrastar: acende quando um trabalho passa por cima e solta quando solta. */
+  const comoAlvo = (pasta: string | null) => ({
+    onDragOver: (ev: React.DragEvent) => {
+      if (arrastando === null) return;
+      ev.preventDefault();
+      setAlvo(pasta);
+    },
+    onDragLeave: (ev: React.DragEvent) => {
+      if (!ev.currentTarget.contains(ev.relatedTarget as Node | null)) setAlvo(undefined);
+    },
+    onDrop: (ev: React.DragEvent) => {
+      ev.preventDefault();
+      soltarEm(pasta);
+    },
+  });
 
   /** O assistente terminou: grava o trabalho e abre. */
   const criarTrabalho = async (trabalho: Trabalho) => {
     try {
-      const arquivo = await armazenamento.criar(trabalho.nome, escreverArquivo(trabalho));
+      const arquivo = await armazenamento.criar(trabalho.nome, escreverArquivo(trabalho), pastaAberta ?? undefined);
       aoAbrir(arquivo, trabalho, false);
     } catch (e) {
       setAssistente(null);
@@ -93,6 +218,17 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
       setProblema(`Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`);
     }
   };
+
+  // O que a tela mostra: os trabalhos da pasta aberta, ou os que não estão em nenhuma.
+  const daVista = trabalhosDaPasta(linhas ?? [], pastaAberta);
+
+  const itensDoTrabalho = (l: Linha): ItemDeMenu[] => [
+    { tipo: "acao", id: "mover", rotulo: "Mover para…", aoEscolher: () => setJanela({ tipo: "mover", linha: l }) },
+  ];
+  const itensDaPasta = (p: string): ItemDeMenu[] => [
+    { tipo: "acao", id: "renomear", rotulo: "Renomear", aoEscolher: () => setJanela({ tipo: "renomear", pasta: p }) },
+    { tipo: "acao", id: "desfazer", rotulo: "Desfazer a pasta…", aoEscolher: () => setJanela({ tipo: "desfazer", pasta: p }) },
+  ];
 
   if (assistente) return <Assistente modeloInicial={assistente.modelo} aoCriar={criarTrabalho} aoCancelar={() => setAssistente(null)} />;
 
@@ -125,8 +261,21 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
           <>
           <div className="painel-cabecalho">
             <div style={{ flex: 1, minWidth: 240 }}>
-              <h1>Seus trabalhos</h1>
-              <p className="dica-grande">Você escreve o conteúdo, e o Apud aplica a norma.</p>
+              {pastaAberta !== null && (
+                <button type="button" className={`btn pa-voltar ${alvo === null ? "alvo" : ""}`} onClick={() => irParaPasta(null)} {...comoAlvo(null)}>
+                  <Icone nome="chevronEsquerda" />
+                  Todos os trabalhos
+                </button>
+              )}
+              <div className="pa-titulo">
+                <h1>{pastaAberta ?? "Seus trabalhos"}</h1>
+                {pastaAberta !== null && (
+                  <MenuSuspenso rotulo={<Icone nome="pontos" />} rotuloAcessivel={`Mais opções da pasta ${pastaAberta}`} classeDoBotao="btn quadrado" itens={() => itensDaPasta(pastaAberta)} />
+                )}
+              </div>
+              <p className="dica-grande">
+                {pastaAberta !== null ? `${quantosTrabalhos(trabalhosDaPasta(linhas ?? [], pastaAberta).length)} nesta pasta.` : "Você escreve o conteúdo, e o Apud aplica a norma."}
+              </p>
             </div>
             {rodandoNoPrograma && (
               <button type="button" className="btn grande" onClick={() => armazenamento.mostrarPasta().catch(() => {})}>
@@ -148,6 +297,29 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
             </div>
           )}
 
+          {pastaAberta === null && linhas !== null && (
+            <ul className="pa-pastas" aria-label="Pastas">
+              {contagemDasPastas(linhas, pastas).map(({ pasta: p, quantos }) => (
+                <li key={p} className={`pa-pasta ${alvo === p ? "alvo" : ""}`} {...comoAlvo(p)}>
+                  <button type="button" className="pa-abrir" onClick={() => irParaPasta(p)} aria-label={`Abrir a pasta ${p}, ${quantosTrabalhos(quantos).toLowerCase()}`}>
+                    <Icone nome="pasta" tamanho={22} />
+                    <span className="pa-nome">{p}</span>
+                    <span className="pa-quantos">{quantosTrabalhos(quantos)}</span>
+                  </button>
+                  <div className="pa-mais">
+                    <MenuSuspenso rotulo={<Icone nome="pontos" />} rotuloAcessivel={`Mais opções da pasta ${p}`} classeDoBotao="btn quadrado" lado="direita" itens={() => itensDaPasta(p)} />
+                  </div>
+                </li>
+              ))}
+              <li className="pa-nova">
+                <button type="button" className="pa-abrir" onClick={() => setJanela({ tipo: "nova" })}>
+                  <Icone nome="pastaMais" tamanho={22} />
+                  <span className="pa-nome">Nova pasta</span>
+                </button>
+              </li>
+            </ul>
+          )}
+
           <div className="tabela">
             <div className="linha cabecalho">
               <span>Nome</span>
@@ -156,39 +328,72 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
             </div>
             {linhas === null ? (
               <p className="vazio">Procurando os trabalhos…</p>
-            ) : linhas.length === 0 ? (
-              <div className="vazio vazio-com-favo">
-                <FavoApagado altura={72} />
-                <p>Nenhum trabalho ainda. Clique em “Novo trabalho” para começar.</p>
-              </div>
+            ) : daVista.length === 0 ? (
+              pastaAberta !== null ? (
+                <div className="vazio vazio-com-favo">
+                  <FavoApagado altura={72} />
+                  <p>Esta pasta está vazia. Na lista geral, use “Mover para…” no ⋯ de um trabalho, ou arraste o trabalho até a pasta.</p>
+                </div>
+              ) : linhas.length === 0 ? (
+                <div className="vazio vazio-com-favo">
+                  <FavoApagado altura={72} />
+                  <p>Nenhum trabalho ainda. Clique em “Novo trabalho” para começar.</p>
+                </div>
+              ) : (
+                <p className="vazio">Todos os seus trabalhos estão dentro das pastas acima.</p>
+              )
             ) : (
-              linhas.map((l, _i, todas) => (
-                <button key={l.arquivo} type="button" className="linha" onClick={() => abrir(l)}>
-                  {l.trabalho ? (
-                    <>
-                      <span className="nome">
-                        {l.trabalho.nome}
-                        {/* Dois trabalhos com o mesmo nome: mostra o arquivo para diferenciar. */}
-                        {todas.some((o) => o !== l && o.trabalho?.nome === l.trabalho!.nome) && (
-                          <span className="arquivo-linha">{l.arquivo}</span>
-                        )}
-                      </span>
-                      <span>
-                        <span className="selo-norma">{l.trabalho.modelo.identificacao.nome}</span>
-                      </span>
-                      <span className="data">{quando(l.trabalho.modificadoEm, l.modificado)}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="nome">
-                        {l.arquivo}
-                        <span className="erro-linha">Não consegui ler este arquivo</span>
-                      </span>
-                      <span />
-                      <span className="data">{quando("", l.modificado)}</span>
-                    </>
-                  )}
-                </button>
+              daVista.map((l, _i, todas) => (
+                <div
+                  key={l.arquivo}
+                  className={`linha-trabalho ${arrastando === l.arquivo ? "arrastando" : ""}`}
+                  draggable
+                  onDragStart={(ev) => {
+                    ev.dataTransfer.setData("text/plain", l.arquivo);
+                    ev.dataTransfer.effectAllowed = "move";
+                    setArrastando(l.arquivo);
+                  }}
+                  onDragEnd={() => {
+                    setArrastando(null);
+                    setAlvo(undefined);
+                  }}
+                >
+                  <button type="button" className="linha" onClick={() => abrir(l)}>
+                    {l.trabalho ? (
+                      <>
+                        <span className="nome">
+                          {l.trabalho.nome}
+                          {/* Dois trabalhos com o mesmo nome: mostra o arquivo para diferenciar. */}
+                          {todas.some((o) => o !== l && o.trabalho?.nome === l.trabalho!.nome) && (
+                            <span className="arquivo-linha">{partesDoArquivo(l.arquivo).nome}</span>
+                          )}
+                        </span>
+                        <span>
+                          <span className="selo-norma">{l.trabalho.modelo.identificacao.nome}</span>
+                        </span>
+                        <span className="data">{quando(l.trabalho.modificadoEm, l.modificado)}</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="nome">
+                          {partesDoArquivo(l.arquivo).nome}
+                          <span className="erro-linha">Não consegui ler este arquivo</span>
+                        </span>
+                        <span />
+                        <span className="data">{quando("", l.modificado)}</span>
+                      </>
+                    )}
+                  </button>
+                  <div className="linha-acoes">
+                    <MenuSuspenso
+                      rotulo={<Icone nome="pontos" />}
+                      rotuloAcessivel={`Mais opções de ${l.trabalho?.nome ?? partesDoArquivo(l.arquivo).nome}`}
+                      classeDoBotao="btn quadrado"
+                      lado="direita"
+                      itens={() => itensDoTrabalho(l)}
+                    />
+                  </div>
+                </div>
               ))
             )}
           </div>
@@ -204,6 +409,50 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
         </div>
       </main>
       {sobre && <JanelaSobre aoFechar={() => setSobre(false)} />}
+      {janela?.tipo === "nova" && (
+        <JanelaDoNome
+          titulo="Nova pasta"
+          rotuloDoCampo="Nome da pasta"
+          explicacao={
+            rodandoNoPrograma
+              ? "A pasta aparece de verdade no seu computador, dentro da pasta dos trabalhos. Você pode mover trabalhos para ela."
+              : "Uma pasta guarda trabalhos juntos. Você pode mover trabalhos para ela."
+          }
+          inicial=""
+          problema={(nome) => problemaDoNomeDaPasta(nome, pastas)}
+          botao="Criar a pasta"
+          aoConfirmar={(nome) => criarPasta(nome, janela.depois)}
+          aoCancelar={() => setJanela(null)}
+        />
+      )}
+      {janela?.tipo === "renomear" && (
+        <JanelaDoNome
+          titulo={`Renomear a pasta “${janela.pasta}”`}
+          rotuloDoCampo="Nome da pasta"
+          inicial={janela.pasta}
+          problema={(nome) => problemaDoNomeDaPasta(nome, pastas, janela.pasta)}
+          botao="Renomear"
+          aoConfirmar={(nome) => renomearPasta(janela.pasta, nome)}
+          aoCancelar={() => setJanela(null)}
+        />
+      )}
+      {janela?.tipo === "desfazer" && (
+        <JanelaDeDesfazerPasta
+          pasta={janela.pasta}
+          quantos={trabalhosDaPasta(linhas ?? [], janela.pasta).length}
+          aoConfirmar={() => desfazerPasta(janela.pasta)}
+          aoCancelar={() => setJanela(null)}
+        />
+      )}
+      {janela?.tipo === "mover" && (
+        <JanelaDeMover
+          nome={janela.linha.trabalho?.nome ?? partesDoArquivo(janela.linha.arquivo).nome}
+          destinos={destinosDoTrabalho(janela.linha.arquivo, pastas)}
+          aoEscolher={(pasta) => moverPara(janela.linha.arquivo, pasta)}
+          aoNovaPasta={() => setJanela({ tipo: "nova", depois: janela.linha.arquivo })}
+          aoCancelar={() => setJanela(null)}
+        />
+      )}
     </div>
   );
 }

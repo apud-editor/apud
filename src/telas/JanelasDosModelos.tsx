@@ -18,10 +18,12 @@ interface PropsDoNome {
   aoCancelar: () => void;
   /** O que vem entre o campo e os botões (uma opção a mais). */
   children?: ReactNode;
+  /** O nome do campo (4b-2: as pastas dos trabalhos usam esta janela também). */
+  rotuloDoCampo?: string;
 }
 
 /** A janela que pede o nome de um modelo, com o motivo quando o nome não serve. */
-export function JanelaDoNome({ titulo, explicacao, inicial, problema, botao, aoConfirmar, aoCancelar, children }: PropsDoNome) {
+export function JanelaDoNome({ titulo, explicacao, inicial, problema, botao, aoConfirmar, aoCancelar, children, rotuloDoCampo = "Nome do modelo" }: PropsDoNome) {
   const [nome, setNome] = useState(inicial);
   const [tentou, setTentou] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function JanelaDoNome({ titulo, explicacao, inicial, problema, botao, aoC
         }}
       >
         <label className="campo-form">
-          <span>Nome do modelo</span>
+          <span>{rotuloDoCampo}</span>
           <input
             value={nome}
             onChange={(e) => setNome(e.target.value)}

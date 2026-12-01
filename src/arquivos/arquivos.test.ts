@@ -1138,6 +1138,11 @@ function falso() {
       gravados.push(c);
     }),
     renomear: vi.fn(async (_a: string, nome: string) => `${nome}.apud`),
+    pastas: async () => [],
+    criarPasta: async (nome: string) => nome,
+    renomearPasta: async (_p: string, nome: string) => nome,
+    apagarPasta: async () => {},
+    mover: async (a: string) => a,
     mostrarPasta: async () => {},
     fontesDoComputador: async () => [],
     exportarPdf: async () => null,
