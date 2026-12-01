@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { ACELERAR_AO_TERMINAR, COLMEIA_A_VISTA, Escrevendo, FavoApagado, VIRAR_COLMEIA, terminarAEscrita } from "./Marca";
+import { ACELERAR_AO_TERMINAR, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, RECUO, TRANCO, misturarCaminhos, terminarAEscrita } from "./Marca";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LINHAS_DA_PAGINA, LINHAS_DO_FAVO } from "./desenho";
 import { Situacao } from "../telas/TelaDoTrabalho";
 
@@ -57,9 +57,9 @@ describe("o favo se escrevendo (carregando)", () => {
     expect(largura).toBeCloseTo((48 * CAIXA_DO_FAVO.largura) / CAIXA_DO_FAVO.altura, 0);
   });
 
-  it("a abelha monta a página: as linhas nascem uma por vez, de cima para baixo, em 0,425 s cada, na forma de página", () => {
-    expect(css).toMatch(/\.mk-e-linha\s*\{\s*d:\s*var\(--mk-pagina\);\s*animation:\s*mk-escreve-linha 0\.425s linear both;\s*animation-delay:\s*calc\(var\(--i\) \* 525ms\)/);
-    expect(css).toMatch(/mk-escreve-abelha 2\.525s linear both/);
+  it("a abelha monta a página: as linhas nascem uma por vez, de cima para baixo, em 0,34 s cada (2,02 s ao todo), na forma de página", () => {
+    expect(css).toMatch(/\.mk-e-linha\s*\{\s*d:\s*var\(--mk-pagina\);\s*animation:\s*mk-escreve-linha 0\.34s linear both;\s*animation-delay:\s*calc\(var\(--i\) \* 420ms\)/);
+    expect(css).toMatch(/mk-escreve-abelha 2\.02s linear both/);
     // As linhas só mudam de largura (clip-path da esquerda para a direita).
     expect(css).toMatch(/from\s*\{\s*clip-path:\s*inset\(0 100% 0 0\)/);
     expect(conta(html, "--mk-pagina:path(")).toBe(5);
@@ -73,8 +73,8 @@ describe("o favo se escrevendo (carregando)", () => {
     const bloco = css.slice(i, css.indexOf("@keyframes mk-respira"));
     const tempos = [...bloco.matchAll(/([\d.]+)%\s*\{([^}]*)\}/g)]
       .filter((m) => m[2].includes("translate"))
-      .map((m) => (Number(m[1]) / 100) * 2.525);
-    const esperados = [0, 0.425, 0.525, 0.95, 1.05, 1.475, 1.575, 2.0, 2.1, 2.525];
+      .map((m) => (Number(m[1]) / 100) * 2.02);
+    const esperados = [0, 0.34, 0.42, 0.76, 0.84, 1.18, 1.26, 1.6, 1.68, 2.02];
     expect(tempos.length).toBe(esperados.length);
     tempos.forEach((t, k) => expect(Math.abs(t - esperados[k])).toBeLessThan(0.005));
     // Na página, a abelha fica um ponto à frente da escrita (o mesmo vão do favo pronto)
@@ -98,7 +98,7 @@ describe("o favo se escrevendo (carregando)", () => {
 
   it("depois de escrito, só a abelha respira, devagar, e é a única repetição do arquivo", () => {
     expect(conta(css, "infinite")).toBe(1);
-    expect(css).toMatch(/mk-respira 1\.9s ease-in-out 2\.6s infinite/);
+    expect(css).toMatch(/mk-respira 1\.9s ease-in-out 2\.1s infinite/);
     expect(css).toMatch(/@keyframes mk-respira\s*\{[^}]*\}[^}]*scale: 1\.16/s);
   });
 });
@@ -126,7 +126,18 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
     return { desenho, feitas, escrita, respira };
   }
 
-  it("a abelha acaba a página depressa, para de respirar, e as linhas voltam ao favo, todas juntas; depois avisa", async () => {
+  it("misturarCaminhos: 0 é o primeiro, 1 é o segundo, e passa de 1 sem mudar a altura", () => {
+    expect(misturarCaminhos("M0 10 L20 10Z", "M10 10 L10 10Z", 0)).toBe("M0 10 L20 10Z");
+    expect(misturarCaminhos("M0 10 L20 10Z", "M10 10 L10 10Z", 1)).toBe("M10 10 L10 10Z");
+    expect(misturarCaminhos("M0 10 L20 10Z", "M10 10 L10 10Z", 0.5)).toBe("M5 10 L15 10Z");
+    // As linhas da página e do favo têm os mesmos y: o recuo só muda a largura.
+    LINHAS_DA_PAGINA.forEach((p, i) => {
+      const ys = (c: string) => (c.match(/-?\d+(?:\.\d+)?/g) ?? []).filter((_, k) => k % 2 === 1).map(Number);
+      ys(misturarCaminhos(p, LINHAS_DO_FAVO[i], 1 - RECUO)).forEach((y, k) => expect(y).toBeCloseTo(ys(LINHAS_DO_FAVO[i])[k], 1));
+    });
+  });
+
+  it("a abelha acaba a página depressa, para de respirar, faz a pausa carregando, e a página se encaixa na colmeia com a batida em onda; depois avisa", async () => {
     vi.useFakeTimers();
     const { desenho, feitas, escrita, respira } = falso();
     let avisou = false;
@@ -135,15 +146,37 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
     expect(respira.ritmo).toBe(1);
     await vi.advanceTimersByTimeAsync(0);
     expect(respira.cancelada).toBe(true);
+    expect(PAUSA_ANTES).toBe(500);
     const linhas = feitas.filter((f) => f.classe === "linha");
     expect(linhas).toHaveLength(5);
     linhas.forEach((f, i) => {
-      expect(f.quadros).toEqual([{ d: `path("${LINHAS_DA_PAGINA[i]}")` }, { d: `path("${LINHAS_DO_FAVO[i]}")` }]);
-      expect(f.opcoes.duration).toBe(VIRAR_COLMEIA);
-      expect(f.opcoes.delay ?? 0).toBe(0);
+      // Todas esperam a pausa e são puxadas juntas até a batida.
+      expect(f.opcoes.delay).toBe(PAUSA_ANTES);
+      expect(f.quadros[0].easing).toBe("cubic-bezier(0.5, 0, 0.75, 0)");
+      const espera = (4 - i) * ONDA;
+      const total = ATRACAO + espera + TRANCO + ASSENTAR;
+      expect(f.opcoes.duration).toBe(total);
+      const pagina = `path("${LINHAS_DA_PAGINA[i]}")`;
+      const favo = `path("${LINHAS_DO_FAVO[i]}")`;
+      const recuo = `path("${misturarCaminhos(LINHAS_DA_PAGINA[i], LINHAS_DO_FAVO[i], 1 - RECUO)}")`;
+      // A onda sobe: a última linha (i = 4) bate e volta primeiro; as de cima esperam no favo.
+      if (espera > 0) {
+        expect(f.quadros.map((q) => q.d)).toEqual([pagina, favo, favo, recuo, favo]);
+        expect(f.quadros.map((q) => q.offset)).toEqual([0, ATRACAO / total, (ATRACAO + espera) / total, (ATRACAO + espera + TRANCO) / total, 1]);
+      } else {
+        expect(f.quadros.map((q) => q.d)).toEqual([pagina, favo, recuo, favo]);
+      }
     });
-    const abelha = feitas.find((f) => f.classe === "abelha")!;
-    expect(abelha.quadros.at(-1)).toEqual({ translate: "0 0" });
+    expect((linhas[0].opcoes.duration as number) - (linhas[4].opcoes.duration as number)).toBe(4 * ONDA);
+    const [anda, carga, mola] = feitas.filter((f) => f.classe === "abelha");
+    expect(anda.quadros.at(-1)!.translate).toBe("0 0");
+    expect(anda.opcoes.delay).toBe(PAUSA_ANTES);
+    // A abelha encolhe de leve no fim da pausa e solta na batida, balançando até parar.
+    expect(carga.quadros.map((q) => q.scale)).toEqual([1, CARGA.ate]);
+    expect((carga.opcoes.delay as number) + (carga.opcoes.duration as number)).toBe(PAUSA_ANTES);
+    expect(mola.opcoes.delay).toBe(PAUSA_ANTES + ATRACAO);
+    expect(mola.quadros.map((q) => q.scale)).toEqual(MOLA_DA_ABELHA.map(([, e]) => e));
+    expect(mola.quadros[0].scale).toBe(CARGA.ate);
     // A colmeia fica à vista um instante antes do aviso.
     expect(avisou).toBe(false);
     await vi.advanceTimersByTimeAsync(COLMEIA_A_VISTA);
@@ -237,5 +270,32 @@ describe("as regras do kit para a abelha na interface", () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     expect(css).not.toMatch(/yellow|amarel|gold|orange/i);
     expect(css).toMatch(/\.btn \.mk-e-linha,\s*\.btn \.mk-e-abelha\s*\{\s*fill:\s*currentColor/);
+  });
+});
+
+describe("o carregando em todas as esperas (0d-5)", () => {
+  const tela = (nome: string) => readFileSync(new URL(`../telas/${nome}`, import.meta.url), "utf8");
+  // Cada texto de espera da interface e o arquivo onde mora.
+  const esperas: [string, string][] = [
+    ["Previa.tsx", "Montando as páginas…"],
+    ["Previa.tsx", "atualizando…"],
+    ["TelaDoTrabalho.tsx", "Montando o PDF…"],
+    ["Gaveta.tsx", "Buscando no Crossref…"],
+    ["FolhaEmFaixas.tsx", "Lendo a imagem…"],
+    ["AberturaEmBlocos.tsx", "Lendo o arquivo…"],
+    ["Painel.tsx", "Procurando os trabalhos…"],
+    ["Galeria.tsx", "Procurando os modelos…"],
+  ];
+
+  it("toda espera da interface tem o carregando ao lado, ligado à regra da espera (só se demorar, some depois da colmeia)", () => {
+    for (const [arquivo, texto] of esperas) {
+      const codigo = tela(arquivo);
+      expect(codigo, `${arquivo}: ${texto}`).toContain(texto);
+      expect(codigo, `${arquivo}: <Escrevendo`).toMatch(/<Escrevendo altura=\{\d+\} pronto=\{[^}]+\} aoTerminar=\{/);
+    }
+  });
+
+  it("na Prévia, o \"atualizando…\" do alto só vale depois da primeira entrega (na primeira montagem, só o carregando do meio)", () => {
+    expect(tela("Previa.tsx")).toContain("useEspera(atualizando && entregue)");
   });
 });

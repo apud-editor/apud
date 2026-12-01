@@ -1,4 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { Escrevendo } from "../marca/Marca";
+import { useEspera } from "../marca/espera";
 import {
   adicionarAAbertura,
   ehFolhaMontada,
@@ -690,6 +692,7 @@ function ListaDeParesNaTela({ bloco, modelo, aoMudar }: { bloco: ListaDeSiglas; 
  */
 function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalografica; modelo: ModeloResolvido; imagens: ImagensNoEditor; aoMudar: PropsDoBloco["aoMudar"] }) {
   const [lendo, setLendo] = useState(false);
+  const esperaDaFicha = useEspera(lendo);
   const [problema, setProblema] = useState<string | null>(null);
   const imagem = bloco.imagem ? imagens.buscar(bloco.imagem) : undefined;
   const faltaNoArquivo = !!bloco.imagem && !imagem;
@@ -742,8 +745,9 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
         </p>
       )}
       <div className="ab-ficha-botoes">
-        <button type="button" className="btn" disabled={lendo} onClick={escolher} title="Uma imagem (PNG, JPEG, GIF, WebP ou SVG) ou um PDF, como a biblioteca mandou">
-          {lendo ? "Lendo o arquivo…" : imagem ? "Trocar a ficha…" : "Pôr a ficha da biblioteca…"}
+        <button type="button" className="btn" disabled={lendo || esperaDaFicha.visivel} onClick={escolher} title="Uma imagem (PNG, JPEG, GIF, WebP ou SVG) ou um PDF, como a biblioteca mandou">
+          {esperaDaFicha.visivel && <Escrevendo altura={14} pronto={esperaDaFicha.pronto} aoTerminar={esperaDaFicha.terminou} />}
+          {lendo || esperaDaFicha.visivel ? "Lendo o arquivo…" : imagem ? "Trocar a ficha…" : "Pôr a ficha da biblioteca…"}
         </button>
         {(imagem || faltaNoArquivo) && (
           <button type="button" className="btn" onClick={tirar} title="A página fica reservada, em branco">

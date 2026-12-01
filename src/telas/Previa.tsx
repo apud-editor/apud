@@ -45,10 +45,11 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   const [desatualizada, setDesatualizada] = useState(false);
   /** Há uma montagem em andamento (a de agora ou a que "Atualizar" pediu). */
   const [atualizando, setAtualizando] = useState(false);
-  // Atualizar costuma levar centésimos de segundo: o aviso só aparece se demorar (marca/espera.ts).
-  const esperaDoAtualizar = useEspera(atualizando);
   /** As páginas já foram mostradas: na primeira montagem, só depois de a página do carregando virar colmeia (0d-4). */
   const [entregue, setEntregue] = useState(false);
+  // Atualizar costuma levar centésimos de segundo: o aviso só aparece se demorar (marca/espera.ts).
+  // Só depois da primeira entrega: na primeira montagem, o carregando grande do meio já mostra a espera (0d-5).
+  const esperaDoAtualizar = useEspera(atualizando && entregue);
   /** O relógio da pausa antes de montar (700 ms depois da última mudança). */
   const relogio = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ocupado = useRef(false);
