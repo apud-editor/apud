@@ -261,7 +261,7 @@ export function prepararEstilo(csl: string): void {
 
 /**
  * Monta a lista de referências das obras, com o estilo CSL já ajustado pelo
- * modelo (perfis/csl.ts). As obras vêm na ordem da primeira citação; a ordem
+ * modelo (citacoes/estilos.ts). As obras vêm na ordem da primeira citação; a ordem
  * da lista é a do estilo.
  */
 export function montarLista(csl: string, itens: ItemCsl[]): ListaPronta {

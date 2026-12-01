@@ -3,11 +3,11 @@
 //
 // O CSL não tem campos para algumas regras da ABNT, como o subtítulo sem
 // destaque e a data incerta. Aqui o Apud arruma os dados antes de chamar o
-// estilo. Cada ajuste só acontece se o modelo tiver a regra correspondente, e
-// o lugar de cada dado (genre, archive, call-number) vem do estilo que vai
-// ler: é a "forma dos dados" do estilo (FORMA_DOS_DADOS), e não a norma do
-// modelo. Assim um modelo que herda da ABNT, ou um que troque o estilo,
-// continua certo.
+// estilo. Cada ajuste vem do valor de uma regra do modelo (a lista única,
+// modelos/citacoes.ts; até a 5a-2, da presença da regra), e o lugar de cada
+// dado (genre, archive, call-number) vem do estilo que vai ler: é a "forma dos
+// dados" do estilo (FORMA_DOS_DADOS), e não a norma do modelo. Assim um modelo
+// que herda da ABNT, ou um que troque o estilo, continua certo.
 //
 // Até a 5a-1, os dados passavam pelo formato do hayagriva (o do Typst) e por
 // uma ponte. Desde a 5a-2 vão direto para o CSL-JSON, com o mesmo resultado,
@@ -19,6 +19,7 @@
 
 import { niveisDaInstituicao, type Autor, type Referencia } from "../documento/modelo";
 import type { PerfilResolvido } from "../perfis";
+import { LeitorDeCitacoes, ORDEM_DAS_LETRAS } from "../modelos/citacoes";
 import { dataNoCsl, nomeNoCsl, paraCslJson, TIPO_NO_CSL, type ItemCsl, type NomeCsl } from "./csl-json";
 
 export { PARTICULAS } from "./csl-json";
@@ -62,11 +63,6 @@ export function designacaoDosAnais(titulo: string): { designacao: string; cortou
   return { designacao: partes[0], cortou: partes.length > 1 };
 }
 
-const temRegra = (perfil: PerfilResolvido, chave: string) => {
-  const r = perfil.regras.get(chave);
-  return r !== undefined && r.situacao.tipo !== "desligada";
-};
-
 const maiusculas = (s: string) => s.toLocaleUpperCase("pt-BR");
 const primeiraMaiuscula = (texto: string) => texto.charAt(0).toLocaleUpperCase("pt-BR") + texto.slice(1);
 
@@ -100,20 +96,23 @@ interface Titulo {
 }
 
 /**
- * Subtítulo: na ABNT, o de um título com destaque vai para "genre", que o
- * estilo escreve sem destaque (**Psicologia clínica**: fundamentos). O de
- * capítulos, artigos, trabalhos em evento, notícias e leis, cujo título já sai
- * sem destaque, junta ao título depois de dois-pontos. Nas outras normas,
- * sempre junta (na APA, com a primeira letra maiúscula).
+ * Subtítulo: com "referências, destaque do subtítulo: nenhum" (ABNT), o de um
+ * título com destaque vai para "genre", que o abnt.csl escreve sem destaque
+ * (**Psicologia clínica**: fundamentos). O de capítulos, artigos, trabalhos em
+ * evento, notícias e leis, cujo título já sai sem destaque, junta ao título
+ * depois de dois-pontos. Nos outros casos, sempre junta (com "referências,
+ * título da obra: maiúscula só na primeira palavra…", da APA, com a primeira
+ * letra maiúscula). O subtítulo em "genre" é da forma dos dados do abnt.csl: no
+ * apa.csl, o "genre" é outra coisa, e o subtítulo junta ao título.
  */
-function titulo(t: string, sub: string | undefined, semDestaqueAqui: boolean, perfil: PerfilResolvido): Titulo {
+function titulo(t: string, sub: string | undefined, semDestaqueAqui: boolean, regras: LeitorDeCitacoes, forma: FormaDosDados): Titulo {
   if (sub === undefined) return { titulo: t };
-  if (temRegra(perfil, "referências, destaque do subtítulo") && !semDestaqueAqui) return { titulo: t, subtitulo: sub };
-  return { titulo: `${t}: ${temRegra(perfil, "referências, título da obra") ? primeiraMaiuscula(sub) : sub}` };
+  if (forma === "abnt" && regras.e("referências, destaque do subtítulo", "nenhum") && !semDestaqueAqui) return { titulo: t, subtitulo: sub };
+  return { titulo: `${t}: ${regras.e("referências, título da obra", "como escrito") ? sub : primeiraMaiuscula(sub)}` };
 }
 
 /** Uma referência citada, pronta para o estilo do Apud. */
-function prepararUma(ref: Referencia, perfil: PerfilResolvido, forma: Exclude<FormaDosDados, "csl">): ItemCsl {
+function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<FormaDosDados, "csl">): ItemCsl {
   const abnt = forma === "abnt";
   const p = ref.publicacao;
   const item: ItemCsl = { id: ref.id, type: "" };
@@ -122,8 +121,8 @@ function prepararUma(ref: Referencia, perfil: PerfilResolvido, forma: Exclude<Fo
   };
 
   // Os nomes: a partícula no campo próprio e, na ABNT, o sobrenome em maiúsculas.
-  const sobrenomeEmMaiusculas = perfil.regras.get("referências, sobrenome")?.texto === "maiúsculas";
-  const soAPrincipal = temRegra(perfil, "referências, entidade subordinada");
+  const sobrenomeEmMaiusculas = regras.e("referências, sobrenome", "maiúsculas");
+  const soAPrincipal = regras.e("referências, entidade subordinada", "só a principal em maiúsculas");
   const nomes = (autores: Autor[]) =>
     autores.map((a) => {
       const n = nomeNoCsl(a);
@@ -139,14 +138,18 @@ function prepararUma(ref: Referencia, perfil: PerfilResolvido, forma: Exclude<Fo
   else item.type = TIPO_NO_CSL[ref.tipo];
 
   // O título. Obra sem autor (ABNT): entra pelo título, com a primeira palavra
-  // em maiúsculas, e a chamada usa a primeira palavra e [...].
+  // em maiúsculas ("referências, obra sem autor"), e a chamada usa a primeira
+  // palavra e [...] ("citação, obra sem autor").
   let principal: Titulo;
-  if (!temAutor && temRegra(perfil, "citação, obra sem autor")) {
-    const { inicio, resto } = primeirasPalavras(ref.subtitulo ? `${ref.titulo}: ${ref.subtitulo}` : ref.titulo);
-    principal = { titulo: [maiusculas(inicio), resto].filter(Boolean).join(" ") };
-    item["title-short"] = `${inicio} [...]`;
+  const primeiraEmMaiusculas = !temAutor && regras.e("referências, obra sem autor", "entra pelo título, primeira palavra em maiúsculas");
+  const chamadaCurta = !temAutor && regras.e("citação, obra sem autor", "primeira palavra do título e [...]");
+  if (primeiraEmMaiusculas || chamadaCurta) {
+    const inteiro = ref.subtitulo ? `${ref.titulo}: ${ref.subtitulo}` : ref.titulo;
+    const { inicio, resto } = primeirasPalavras(inteiro);
+    principal = { titulo: primeiraEmMaiusculas ? [maiusculas(inicio), resto].filter(Boolean).join(" ") : inteiro };
+    if (chamadaCurta) item["title-short"] = `${inicio} [...]`;
   } else {
-    principal = titulo(ref.titulo, ref.subtitulo, TITULO_SEM_DESTAQUE.has(ref.tipo), perfil);
+    principal = titulo(ref.titulo, ref.subtitulo, TITULO_SEM_DESTAQUE.has(ref.tipo), regras, forma);
   }
   // Lei na ABNT: o "[Constituição (1988)]." do começo do título vai sem destaque
   // (em genre), e o resto do título leva o negrito (NBR 6023:2025, 7.11.1).
@@ -158,19 +161,19 @@ function prepararUma(ref: Referencia, perfil: PerfilResolvido, forma: Exclude<Fo
   else if (p?.organizadores?.length) item.editor = nomes(p.organizadores);
 
   // A obra maior: a revista, o livro do capítulo, os anais, o jornal, a rede social.
-  const obraMaior = p ? titulo(p.titulo, p.subtitulo, false, perfil) : undefined;
+  const obraMaior = p ? titulo(p.titulo, p.subtitulo, false, regras, forma) : undefined;
   let tituloDaObraMaior = obraMaior?.titulo;
 
   // A data. Data incerta: na ABNT sai como escrita ([201-?]); na APA, sem data (s.d.).
   if (ref.data) item.issued = dataNoCsl(ref.data);
-  if (ref.dataIncerta !== undefined && temRegra(perfil, "referências, data provável")) {
+  if (ref.dataIncerta !== undefined && regras.textoOuVazio("referências, data provável")) {
     item["call-number"] = ref.dataIncerta;
     const ano = anoDaDataIncerta(ref.dataIncerta);
     if (ano) item.issued = { "date-parts": [[ano]] };
   }
 
   // O endereço, o acesso e o DOI. APA: com DOI, o endereço não aparece.
-  if (ref.url && !(ref.doi && temRegra(perfil, "referências, título da obra"))) {
+  if (ref.url && !(ref.doi && regras.sim("referências, doi dispensa endereço e acesso"))) {
     item.URL = ref.url;
     if (ref.acesso) item.accessed = dataNoCsl(ref.acesso);
   }
@@ -239,7 +242,7 @@ function prepararUma(ref: Referencia, perfil: PerfilResolvido, forma: Exclude<Fo
     editora = ref.editora;
     cidade = ref.cidade;
   }
-  const comCidade = perfil.regras.get("referências, cidade da editora")?.texto === "mostrar" && ["livro", "relatorio", "capitulo", "evento"].includes(ref.tipo);
+  const comCidade = regras.e("referências, cidade da editora", "mostrar") && ["livro", "relatorio", "capitulo", "evento"].includes(ref.tipo);
   if (comCidade && editora && cidade) {
     editora = `${cidade}: ${editora}`;
     cidade = undefined;
@@ -289,8 +292,9 @@ function dataParaOrdenar(item: ItemCsl): string {
  * Mesmo autor e mesmo ano: letras depois do ano (2020a, 2020b). O Apud calcula
  * as letras e passa o ano já escrito ao estilo, no campo call-number, para a
  * chamada e a lista usarem as mesmas letras. A ordem vem da regra "citação,
- * mesmo autor e ano, ordem das letras" (a APA: pela data completa, depois pelo
- * título); sem ela, pelo título, como a lista da ABNT (NBR 6023:2025, 9.1).
+ * mesmo autor e ano, ordem das letras": "pela data" (a APA: a data completa, e
+ * com a mesma data, o título; só o ano vem antes) ou "pelo título" (a lista da
+ * ABNT, NBR 6023:2025, 9.1). Desde a 5a-3, é um valor, e não a presença da regra.
  */
 function marcarLetras(itens: ItemCsl[], soAPrincipal: boolean, pelaData: boolean) {
   const grupos = new Map<string, ItemCsl[]>();
@@ -315,9 +319,11 @@ function marcarLetras(itens: ItemCsl[], soAPrincipal: boolean, pelaData: boolean
  */
 export function prepararReferencias(referencias: Referencia[], perfil: PerfilResolvido): Record<string, ItemCsl> {
   const forma = formaDosDados(perfil);
-  const itens = referencias.map((r) => (forma === "csl" ? paraCslJson(r) : prepararUma(r, perfil, forma)));
-  if (forma !== "csl" && temRegra(perfil, "citação, mesmo autor e ano")) {
-    marcarLetras(itens, temRegra(perfil, "citação, entidade subordinada"), temRegra(perfil, "citação, mesmo autor e ano, ordem das letras"));
+  if (forma === "csl") return Object.fromEntries(referencias.map((r) => [r.id, paraCslJson(r)]));
+  const regras = new LeitorDeCitacoes(perfil);
+  const itens = referencias.map((r) => prepararUma(r, regras, forma));
+  if (regras.e("citação, mesmo autor e ano", "letras depois do ano")) {
+    marcarLetras(itens, regras.e("citação, entidade subordinada", "só a entidade principal"), regras.e("citação, mesmo autor e ano, ordem das letras", ORDEM_DAS_LETRAS.pelaData));
   }
   return Object.fromEntries(itens.map((i) => [i.id, i]));
 }

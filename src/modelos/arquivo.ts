@@ -16,6 +16,7 @@
 //   }
 
 import type { Situacao } from "../perfis/tipos";
+import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, atalho, propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
 import type { IdentificacaoDoModelo, ModeloResolvido, ValorNoModelo, ValoresPorElemento } from "./tipos";
@@ -293,6 +294,67 @@ export function copiaDaVersao12(v: unknown): unknown {
   return copia;
 }
 
+/**
+ * Na etapa 5a-3, as regras de citação viraram uma lista só, lida pelo valor.
+ * A cópia do modelo de um arquivo das versões 5 a 18 tem duas regras no jeito
+ * antigo, que mudam aqui, com o mesmo resultado:
+ *   - "citação, mesmo sobrenome e ano: acrescentar iniciais" (ABNT) vira
+ *     "citação, mesmo sobrenome: acrescentar iniciais no mesmo ano", e a
+ *     "citação, mesmo sobrenome: iniciais antes do sobrenome, em qualquer ano"
+ *     (APA) vira "acrescentar iniciais em qualquer ano". O lugar das iniciais
+ *     (antes ou depois do sobrenome) vem escrito junto, como saía;
+ *   - "citação, mesmo autor e ano, ordem das letras: pela data completa, depois
+ *     pelo título" (APA) vira "pela data".
+ * Recebe e devolve o JSON da cópia, antes de ser conferido. Uma regra de
+ * citação com efeito que estava "desligada" fica para neutroNasDesligadas. As outras regras
+ * novas (o ano, o que vem depois do autor, o DOI da APA...) vêm de
+ * completarCopia, com o valor que reproduz o que o trabalho fazia.
+ */
+export function copiaDaVersao18(v: unknown): unknown {
+  if (!objeto(v) || !objeto(v.valores)) return v;
+  const copia = structuredClone(v) as Json & { valores: Record<string, Record<string, Json>> };
+  const citacoes = copia.valores.citacoes;
+  if (!citacoes) return copia;
+  const lugar = (de: Json, valor: string): Json => ({ ...de, valor });
+  const antigaDaAbnt = citacoes["citação, mesmo sobrenome e ano"];
+  const antigaDaApa = citacoes["citação, mesmo sobrenome"];
+  if (objeto(antigaDaAbnt) && antigaDaAbnt.situacao !== "desligada") {
+    citacoes["citação, mesmo sobrenome"] = { ...antigaDaAbnt, valor: MESMO_SOBRENOME.noMesmoAno };
+    citacoes["citação, lugar das iniciais"] ??= lugar(antigaDaAbnt, "depois do sobrenome");
+    citacoes["citação narrativa, lugar das iniciais"] ??= lugar(antigaDaAbnt, "depois do sobrenome");
+  } else if (objeto(antigaDaApa) && antigaDaApa.valor === "iniciais antes do sobrenome, em qualquer ano" && antigaDaApa.situacao !== "desligada") {
+    citacoes["citação, mesmo sobrenome"] = { ...antigaDaApa, valor: MESMO_SOBRENOME.emQualquerAno };
+    citacoes["citação, lugar das iniciais"] ??= lugar(antigaDaApa, "antes do sobrenome");
+    citacoes["citação narrativa, lugar das iniciais"] ??= lugar(antigaDaApa, "antes do sobrenome");
+  }
+  delete citacoes["citação, mesmo sobrenome e ano"];
+  const ordem = citacoes["citação, mesmo autor e ano, ordem das letras"];
+  if (objeto(ordem) && ordem.valor === "pela data completa, depois pelo título") citacoes["citação, mesmo autor e ano, ordem das letras"] = { ...ordem, valor: ORDEM_DAS_LETRAS.pelaData };
+  return copia;
+}
+
+/**
+ * Até a 5a-2, uma regra de citação "desligada" valia como se não existisse, e
+ * a falta dela é hoje o valor neutro, o do Em branco. Numa cópia das versões 5
+ * a 18, a regra com efeito que estava desligada passa a ter o valor do Em
+ * branco que vem no Apud (com a origem de lá). Sem o Em branco, ela sai, e
+ * completarCopia a traz do modelo de referência.
+ */
+export function neutroNasDesligadas(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  const citacoes = copia.valores.get("citacoes");
+  const desligadas = [...(citacoes ?? [])].filter(([nome, v]) => v.situacao.tipo === "desligada" && regraDeCitacao(nome)?.aplicada);
+  if (!desligadas.length) return copia;
+  const novas = new Map(citacoes);
+  for (const [nome] of desligadas) {
+    const neutro = emBranco?.valores.get("citacoes")?.get(nome);
+    if (neutro) {
+      const { arquivo: _arquivo, linha: _linha, ...semLugar } = neutro;
+      novas.set(nome, semLugar);
+    } else novas.delete(nome);
+  }
+  return { ...copia, valores: new Map([...copia.valores, ["citacoes", novas]]) };
+}
+
 /** As escolhas do trabalho que apontavam para o que mudou de lugar na etapa 3h (a forma do título da página de título). */
 export function ajustesDaVersao12(regras: Record<string, string>): Record<string, string> {
   const pagina = "Abertura › Página de título › ";
@@ -320,6 +382,11 @@ export function ajustesDaVersao12(regras: Record<string, string>): Record<string
  * situação de lá. Nada do que a cópia já tem é trocado, então o PDF de um
  * trabalho antigo continua igual. Sem modelo de referência, a cópia fica como
  * está.
+ *
+ * Desde a 5a-3, entram também as regras de citação com efeito (a lista única,
+ * modelos/citacoes.ts): uma cópia das versões 5 a 18 não tem as que a norma
+ * dela não tinha (na APA, a "entidade subordinada"; na ABNT, a "lei"), e o
+ * modelo da mesma norma dá o valor que faz o mesmo que a falta da regra fazia.
  */
 export function completarCopia(copia: ModeloResolvido, referencia: ModeloResolvido | undefined): ModeloResolvido {
   if (!referencia) return copia;
@@ -327,7 +394,8 @@ export function completarCopia(copia: ModeloResolvido, referencia: ModeloResolvi
   for (const e of ELEMENTOS) {
     if (e.reservado) continue;
     for (const p of e.propriedades) {
-      if (p.grupo === "norma" || p.grupo === "citações" || p.reservada) continue;
+      // Das regras de citação, só as que têm efeito (desde a 5a-3, todo modelo tem um valor para elas).
+      if (p.grupo === "norma" || p.reservada || (p.grupo === "citações" && !regraDeCitacao(p.nome)?.aplicada)) continue;
       if (valorEfetivo(copia, e.id, p.nome)) continue;
       const v = valorEfetivo(referencia, e.id, p.nome);
       if (!v) continue;

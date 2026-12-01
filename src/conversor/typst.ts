@@ -191,10 +191,9 @@ class Leitor {
     return v.tipo === "simnao" && v.valor;
   }
 
-  /** Uma regra de citação (elemento Citações e referências), ou undefined se o modelo não a tem. */
-  citacao(chave: string): string | undefined {
-    const v = this.modelo.valores.get("citacoes")?.get(chave);
-    return v && v.situacao.tipo !== "desligada" ? v.texto : undefined;
+  /** Uma regra de citação (elemento Citações e referências), como texto. Todo modelo tem um valor (o Em branco dá o neutro). */
+  citacao(chave: string): string {
+    return this.texto("citacoes", chave);
   }
 }
 
@@ -1578,8 +1577,7 @@ interface Escrita {
 /** Na APA, o destaque seu vai dentro da citação, depois do trecho em itálico: "[ênfase adicionada]". */
 function enfaseDepoisDoDestaque(r: Leitor): string | undefined {
   if (r.citacao("citação, destaque seu, onde") !== "entre colchetes, depois do trecho destacado") return undefined;
-  const expressao = r.citacao("citação, destaque seu");
-  return expressao ? `[${expressao}]` : undefined;
+  return `[${r.citacao("citação, destaque seu")}]`;
 }
 
 /**

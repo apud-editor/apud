@@ -1,17 +1,17 @@
-// Regras que o perfil APA precisa ter, na ordem do checklist (APA 7ª edição).
+// Regras que o perfil APA da versão 1 tinha, na ordem do checklist (APA 7ª
+// edição). Na versão 2, servem só para dar o tipo às regras do grupo "o que a
+// norma diz" dos elementos (modelos/elementos.ts). As de citações e
+// referências saíram na etapa 5a-3: estão na lista única de regras de citação
+// (modelos/citacoes.ts).
 
 import { secao, type EsquemaNorma } from "./esquema";
-import { NOMES_DOS_TIPOS } from "./tipos-de-referencia";
 import {
-  arquivoCsl,
   destaque,
   espacamento,
   lista,
   medida,
-  modelo,
   opcao,
   quantidade,
-  simNao,
   texto,
 } from "./valores";
 
@@ -155,93 +155,6 @@ export const ESQUEMA_APA: EsquemaNorma = {
       ["notas de rodapé, tamanho da fonte", medida("pt", 6, 14), []],
       ["notas de rodapé, espaçamento", espacamento(), []],
       ["notas de rodapé, filete", medida("cm", 1, 15), []],
-    ]),
-
-    ...secao("APA 7: citações e referências", [
-      ["estilo csl", arquivoCsl(), []],
-      ["modelo, citação entre parênteses", modelo(), "Chamada"],
-      ["modelo, citação narrativa", modelo(), "Chamada"],
-      ["citação, dois autores entre parênteses", opcao("&"), "Dois autores"],
-      ["citação narrativa, separador entre autores", opcao("vírgula", "ponto e vírgula"), "Dois autores"],
-      ["citação narrativa, antes do último autor", texto(), "Dois autores"],
-      ["citação, três ou mais autores", opcao("primeiro autor e et al."), "Três ou mais autores"],
-      [
-        "citação, obras iguais com et al.",
-        opcao("nomes até diferenciar"),
-        "Duas obras que ficam iguais com et al.",
-      ],
-      // Fora do checklist: regra de revista (APA 6), registrada em 20/11/2026.
-      [
-        "citação, primeira vez com três a cinco autores",
-        opcao("primeiro autor e et al.", "todos os autores"),
-        [],
-      ],
-      ["citação em bloco, a partir de", quantidade("palavra", "palavras", 10, 200), ["Citação curta", "Citação em bloco"]],
-      ["citação curta, aspas", opcao("duplas"), "Citação curta"],
-      ["citação, página na citação direta", opcao("obrigatória"), "Citação curta"],
-      ["citação, rótulo da página", texto(), "Citação curta"],
-      // Revisão 4: regras para o Apud montar as chamadas (antes vinham do CSL).
-      ["citação, rótulo de várias páginas", texto(), []],
-      ["citação, traço entre páginas", opcao("–", "-"), []],
-      ["citação, mesmo sobrenome", opcao("iniciais antes do sobrenome, em qualquer ano"), []],
-      ["citação, obra sem autor, título em itálico", lista(NOMES_DOS_TIPOS), []],
-      ["citação, obra sem autor, título entre aspas", lista(NOMES_DOS_TIPOS), []],
-      ["citação, lei", opcao("pelo título, sem destaque"), []],
-      ["citação, sem data, marcador", texto(), []],
-      ["citação curta, passou do limite", opcao("avisar"), "Citação curta"],
-      ["citação direta sem página", opcao("avisar"), "Citação curta"],
-      ["citação em bloco, recuo", medida("cm", 0, 5), "Citação em bloco"],
-      ["citação em bloco, aspas", opcao("não"), "Citação em bloco"],
-      ["citação em bloco, ponto final", opcao("antes da chamada", "depois da chamada"), "Citação em bloco"],
-      ["comunicação pessoal", opcao("só no texto, sem referência"), "Comunicação pessoal"],
-      ["falas de participantes", opcao("no texto, sem referência"), "Falas de participantes"],
-      // Fora do checklist: permitem trocar de ABNT para APA sem reescrever o trabalho.
-      ["citação de citação, expressão", texto(), []],
-      ["citação de citação, vírgula antes", simNao(), []],
-      ["citação, destaque seu", texto(), []],
-      ["citação, destaque seu, onde", opcao("entre colchetes, depois do trecho destacado", "na chamada"), []],
-      ["citação, tradução sua", texto(), []],
-      ["citação, mesmo autor e ano", opcao("letras depois do ano"), []],
-      ["citação, mesmo autor e ano, ordem das letras", opcao("pela data completa, depois pelo título"), []],
-      ["referências, página nova", opcao("sim"), "Título da lista"],
-      ["referências, linhas em branco entre elas", opcao("nenhuma"), "Forma da lista"],
-      ["referências, recuo das linhas seguintes", medida("cm", 0, 5), "Forma da lista"],
-      ["referências, ordem", opcao("alfabética pelo sobrenome do primeiro autor"), "Ordem"],
-      ["referências, autor", opcao("Sobrenome, iniciais com ponto"), "Autor"],
-      ["referências, antes do último autor", opcao("&"), "Autor"],
-      // Fora do checklist: regras de revista (APA 6), registradas em 20/11/2026.
-      [
-        "referências, prenomes",
-        opcao("iniciais", "por extenso"),
-        [],
-        {
-          // Por extenso: só na lista. As chamadas são montadas pelo Apud
-          // (citacoes/motor.ts), com iniciais para desempatar: (J. Pavan, 2025a).
-          tipo: "atributos",
-          porOpcao: {
-            iniciais: {},
-            "por extenso": { "name@initialize": "false", "citation@disambiguate-add-givenname": "false" },
-          },
-        },
-      ],
-      ["referências, cidade da editora", opcao("não mostrar", "mostrar"), []],
-      [
-        "referências, quantos autores",
-        opcao("até 20, todos; com 21 ou mais, os 19 primeiros, reticências e o último"),
-        "Quantos autores",
-      ],
-      [
-        "referências, título da obra",
-        opcao("maiúscula só na primeira palavra e em nomes próprios"),
-        "Título da obra",
-      ],
-      ["modelo, artigo", modelo(), "Artigo"],
-      ["modelo, livro", modelo(), "Livro"],
-      ["modelo, tese", modelo(), "Tese ou dissertação"],
-      ["modelo, relatório", modelo(), "Relatório ou nota técnica"],
-      ["modelo, trabalho em evento", modelo(), "Trabalho em evento"],
-      ["modelo, notícia", modelo(), "Notícia"],
-      ["modelo, rede social", modelo(), "Rede social"],
     ]),
   ],
 };

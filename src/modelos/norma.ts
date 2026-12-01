@@ -2,10 +2,10 @@
 // de citação na forma que o motor lê e o estilo CSL já ligado a elas. É o que
 // o conversor e as telas precisam para montar o PDF e as citações.
 
-import { aplicarPerfilNoCsl } from "../perfis/csl";
+import { aplicarRegrasNoCsl, ligacoesDoEstilo } from "../citacoes/estilos";
 import type { PerfilResolvido } from "../perfis/tipos";
 import { aplicarAjustes } from "./ajustes";
-import { esquemaDeCitacoes, perfilDeCitacoes } from "./ponte";
+import { perfilDeCitacoes } from "./ponte";
 import type { Mensagem, ModeloResolvido } from "./tipos";
 
 export interface Estilo {
@@ -17,7 +17,7 @@ export interface Estilo {
 export interface NormaDoTrabalho {
   /** O modelo, já com as escolhas do trabalho: o que o conversor lê. */
   modelo: ModeloResolvido;
-  /** As regras de citações e referências, na forma que o motor de citações lê (até a etapa 5). */
+  /** As regras de citações e referências, na forma que o motor de citações lê. */
   perfil: PerfilResolvido;
   /** O estilo CSL da lista de referências, já com as escolhas do modelo e do trabalho. */
   csl: string;
@@ -46,9 +46,9 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   const perfil = perfilDeCitacoes(modelo);
   const nomeDoCsl = perfil.regras.get("estilo csl")?.texto;
   const estilo = estilos.find((e) => e.nome === nomeDoCsl);
-  const esquema = esquemaDeCitacoes(modelo);
-  if (!estilo || !esquema) throw new Error(`não achei o estilo de citação ${nomeDoCsl ?? "(nenhum)"} do modelo ${modelo.identificacao.nome}`);
-  return { modelo, perfil, csl: aplicarPerfilNoCsl(estilo.conteudo, perfil, esquema), problemas, avisos };
+  if (!estilo) throw new Error(`não achei o estilo de citação ${nomeDoCsl ?? "(nenhum)"} do modelo ${modelo.identificacao.nome}`);
+  // O que cada valor muda no estilo é do próprio estilo (citacoes/estilos.ts), e não da norma.
+  return { modelo, perfil, csl: aplicarRegrasNoCsl(estilo.conteudo, perfil, ligacoesDoEstilo(estilo.nome)), problemas, avisos };
 }
 
 /** "ABNT 2025, revisão 10" ou "ABNT – Universidade X, revisão 2". */

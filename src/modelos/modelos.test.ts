@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { normalizar } from "../perfis/texto";
+import { REGRAS_COM_VALOR_NEUTRO } from "./citacoes";
 import { conferirModelos, idDoModelo, type Arquivo } from "./conferir";
 import { caminho, ELEMENTOS, elemento, elementoPeloCaminho, linhagem, propriedade } from "./elementos";
 import { deOndeVem, valorEfetivo, valorProprio } from "./herdar";
@@ -150,7 +151,7 @@ describe("conferência dos modelos", () => {
   it("o Em branco está certo e é a raiz", () => {
     const [r] = conferirModelos([emBranco]);
     expect(r.mensagens).toEqual([]);
-    expect(r.resolvido!.identificacao).toMatchObject({ id: "em-branco", nome: "Em branco", revisao: 10 });
+    expect(r.resolvido!.identificacao).toMatchObject({ id: "em-branco", nome: "Em branco", revisao: 11 });
     expect(r.resolvido!.identificacao.herdaDe).toBeUndefined();
   });
 
@@ -190,8 +191,8 @@ describe("conferência dos modelos", () => {
   });
 
   it("monta a cadeia de herança e avisa quando o modelo de cima mudou de revisão", () => {
-    const r = conferir(filho("== Texto ==\nfonte: Arial | x", "modelo: Teste\nherda de: Em branco, revisão 11"));
-    expect(r[1].mensagens).toEqual([expect.objectContaining({ gravidade: "aviso", texto: expect.stringMatching(/revisão 11 de Em branco, que agora está na revisão 10/) })]);
+    const r = conferir(filho("== Texto ==\nfonte: Arial | x", "modelo: Teste\nherda de: Em branco, revisão 12"));
+    expect(r[1].mensagens).toEqual([expect.objectContaining({ gravidade: "aviso", texto: expect.stringMatching(/revisão 12 de Em branco, que agora está na revisão 11/) })]);
     expect(r[1].resolvido!.cadeia.map((c) => c.nome)).toEqual(["Em branco", "Teste"]);
   });
 
@@ -307,7 +308,15 @@ describe("modelo Em branco (decisão 13)", () => {
     }
   });
 
-  it("nenhuma regra de citação: o jeito de citar vem da norma (decisão 13)", () => {
-    expect(r().valores.get("citacoes")).toBeUndefined();
+  it("dá o valor neutro a toda regra de citação com efeito, menos o estilo CSL, que é da norma (etapa 5a-3)", () => {
+    const citacoes = r().valores.get("citacoes")!;
+    expect([...citacoes.keys()].sort()).toEqual([...REGRAS_COM_VALOR_NEUTRO].sort());
+    expect(citacoes.has("estilo csl")).toBe(false);
+    // Alguns valores neutros: a forma que valia quando a norma não tinha a regra.
+    expect(citacoes.get("citação, entidade subordinada")?.texto).toBe("o nome inteiro");
+    expect(citacoes.get("citação, mesmo sobrenome")?.texto).toBe("não acrescentar");
+    expect(citacoes.get("citação curta, até")?.texto).toBe("sem limite");
+    expect(citacoes.get("citação, ano")?.texto).toBe("mostrar");
+    expect(citacoes.get("referências, doi dispensa endereço e acesso")?.texto).toBe("não");
   });
 });

@@ -74,26 +74,38 @@ export function distanciaLateral(): TipoValor {
 }
 
 /** Texto que também aceita "nenhuma" (por exemplo, nada a escrever quando a fonte é sua). */
-export function textoOuNenhum(): TipoValor {
+export function textoOuNenhum(palavra: "nenhuma" | "nenhum" = "nenhuma"): TipoValor {
   return {
-    descricao: "um texto ou “nenhuma”",
+    descricao: `um texto ou “${palavra}”`,
     permiteEscolha: true,
     ler(valor, regra) {
       const t = valor.trim().replace(/\s+/g, " ");
-      if (!t) return { ok: false, erro: `“${regra}” está sem valor. Escreva “nenhuma” se não houver texto.` };
-      if (igual(t, "nenhuma")) return { ok: true, valor: { tipo: "texto", valor: "" }, texto: "nenhuma" };
+      if (!t) return { ok: false, erro: `“${regra}” está sem valor. Escreva “${palavra}” se não houver texto.` };
+      if (igual(t, palavra)) return { ok: true, valor: { tipo: "texto", valor: "" }, texto: palavra };
       return { ok: true, valor: { tipo: "texto", valor: t }, texto: t };
     },
   };
+}
+
+/** A palavra que, num limite, quer dizer "não há limite" (etapa 5a-3). */
+export const SEM_LIMITE = "sem limite";
+
+/** Um número de linhas ou de palavras, ou "sem limite" (o limite da citação curta). */
+export function quantidadeOuSemLimite(singular: string, plural: string, minimo: number, maximo: number): TipoValor {
+  return ou(
+    `um número de ${plural}, como “3 ${plural}”, ou “${SEM_LIMITE}”`,
+    quantidade(singular, plural, minimo, maximo),
+    palavra([SEM_LIMITE], { ok: true, valor: { tipo: "opcao", valor: SEM_LIMITE }, texto: SEM_LIMITE }),
+  );
 }
 
 /**
  * Uma lista de itens conhecidos que também pode ficar vazia ("nenhuma"): as
  * peças de uma faixa da capa (etapa 3c), em que o Meio pode não ter nada.
  */
-export function listaOuNenhuma(vocabulario: readonly string[]): TipoValor {
+export function listaOuNenhuma(vocabulario?: readonly string[]): TipoValor {
   return ou(
-    `uma lista separada por vírgulas (${listarComE(vocabulario)}) ou “nenhuma”`,
+    vocabulario ? `uma lista separada por vírgulas (${listarComE(vocabulario)}) ou “nenhuma”` : "uma lista separada por vírgulas ou “nenhuma”",
     lista(vocabulario),
     palavra(["nenhuma"], { ok: true, valor: { tipo: "lista", itens: [] }, texto: "nenhuma" }),
   );
