@@ -3,6 +3,8 @@
 // o conversor e as telas precisam para montar o PDF e as citações.
 
 import { aplicarRegrasNoCsl, ligacoesDoEstilo } from "../citacoes/estilos";
+import { estiloParaMontar } from "../citacoes/estilo-importado";
+import { aplicarMudancasDoModelo } from "../citacoes/por-cima";
 import type { PerfilResolvido } from "../perfis/tipos";
 import { aplicarAjustes } from "./ajustes";
 import { perfilDeCitacoes } from "./ponte";
@@ -19,8 +21,13 @@ export interface NormaDoTrabalho {
   modelo: ModeloResolvido;
   /** As regras de citações e referências, na forma que o motor de citações lê. */
   perfil: PerfilResolvido;
-  /** O estilo CSL da lista de referências, já com as escolhas do modelo e do trabalho. */
+  /**
+   * O estilo CSL da lista de referências, já com as escolhas do modelo e do
+   * trabalho. Num estilo importado dependente (4a-3), é o pai, que é quem monta.
+   */
   csl: string;
+  /** O estilo é importado de uma revista ou universidade (4a-3), e não um dos do Apud. */
+  estiloImportado: boolean;
   /** Escolhas do trabalho que não puderam ser aplicadas (o modelo segue sem elas). */
   problemas: Mensagem[];
   /** Escolhas do trabalho aplicadas que tiram o trabalho da norma (valor fixo mudado com "Todos os iguais"). */
@@ -45,10 +52,15 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   }
   const perfil = perfilDeCitacoes(modelo);
   const nomeDoCsl = perfil.regras.get("estilo csl")?.texto;
-  const estilo = estilos.find((e) => e.nome === nomeDoCsl);
-  if (!estilo) throw new Error(`não achei o estilo de citação ${nomeDoCsl ?? "(nenhum)"} do modelo ${modelo.identificacao.nome}`);
-  // O que cada valor muda no estilo é do próprio estilo (citacoes/estilos.ts), e não da norma.
-  return { modelo, perfil, csl: aplicarRegrasNoCsl(estilo.conteudo, perfil, ligacoesDoEstilo(estilo.nome)), problemas, avisos };
+  if (!nomeDoCsl) throw new Error(`o modelo ${modelo.identificacao.nome} não escolhe o estilo de citação (estilo csl)`);
+  // Um estilo importado (4a-3) vem com o modelo; num dependente, quem monta é o pai.
+  const estilo = estiloParaMontar(nomeDoCsl, modelo.estilos ?? [], estilos);
+  if (typeof estilo === "string") throw new Error(`${estilo} (modelo ${modelo.identificacao.nome})`);
+  // O que cada valor muda num estilo do Apud é do próprio estilo (citacoes/estilos.ts), e não da
+  // norma; um estilo importado não tem marcas. Por cima, em qualquer estilo, as mudanças que o
+  // modelo pede (citacoes/por-cima.ts; "como no estilo" não muda nada).
+  const comAsRegras = estilo.importado ? estilo.conteudo : aplicarRegrasNoCsl(estilo.conteudo, perfil, ligacoesDoEstilo(estilo.nome));
+  return { modelo, perfil, csl: aplicarMudancasDoModelo(comAsRegras, perfil), estiloImportado: estilo.importado, problemas, avisos };
 }
 
 /** "ABNT 2025, revisão 10" ou "ABNT – Universidade X, revisão 2". */

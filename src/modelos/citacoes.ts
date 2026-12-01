@@ -36,7 +36,7 @@ import type { PerfilResolvido, Regra, Valor } from "../perfis/tipos";
 import { normalizar } from "../perfis/texto";
 import { NOMES_DOS_TIPOS } from "../perfis/tipos-de-referencia";
 import { arquivoCsl, lista, meses, modelo, opcao, simNao, texto, type TipoValor } from "../perfis/valores";
-import { listaOuNenhuma, quantidadeOuSemLimite, textoOuNenhum } from "./valores";
+import { COMO_NO_ESTILO, etAlPorCima, listaOuNenhuma, mesesOuComoNoEstilo, quantidadeOuSemLimite, textoOuComoNoEstilo, textoOuNenhum } from "./valores";
 
 export interface RegraDeCitacao {
   nome: string;
@@ -186,6 +186,25 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // APA: com o DOI, o endereço e o acesso não aparecem.
   com("referências, doi dispensa endereço e acesso", simNao()),
   com("meses", meses()),
+
+  // --- As mudanças por cima do estilo (4a-3, decisão 10): o Apud muda o arquivo
+  // do estilo por programa, ao carregar, em qualquer estilo (também num
+  // importado de uma revista, que não tem as marcas do Apud). "como no estilo"
+  // (o Em branco) não muda nada: sem pedido, a lista sai como no Zotero. Valem
+  // só na lista de referências (escolha do Francisco, 01/12/2026), menos o et
+  // al., que tem uma regra para a citação e outra para a lista
+  // (citacoes/por-cima.ts).
+  com("estilo, et al. na citação", etAlPorCima()),
+  com("estilo, et al. na lista", etAlPorCima()),
+  com("estilo, prenomes", opcao(COMO_NO_ESTILO, "por extenso", "iniciais")),
+  // Entre os dois últimos autores: "e" (o termo do idioma), "&" ou nada (só o separador).
+  com("estilo, antes do último autor", opcao(COMO_NO_ESTILO, "e", "&", "nenhum")),
+  com("estilo, sobrenome", opcao(COMO_NO_ESTILO, "maiúsculas", "como escrito")),
+  // As palavras são termos do idioma; só mudam quando o estilo usa o termo (e não a palavra escrita direto).
+  com("estilo, rótulo do endereço", textoOuComoNoEstilo()),
+  com("estilo, rótulo do acesso", textoOuComoNoEstilo()),
+  com("estilo, in", textoOuComoNoEstilo()),
+  com("estilo, meses", mesesOuComoNoEstilo()),
   // Os modelos servem para conferência: quem monta a referência é o estilo CSL.
   so("modelo, citação entre parênteses", modelo()),
   so("modelo, citação narrativa", modelo()),

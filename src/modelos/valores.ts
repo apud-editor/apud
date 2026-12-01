@@ -5,7 +5,7 @@
 import { textoDoTamanho, type TamanhoDoEspaco } from "../documento/modelo";
 import type { Valor } from "../perfis/tipos";
 import { listarComE, normalizar, semAcentos } from "../perfis/texto";
-import { lerNumero, lista, medida, quantidade, type Leitura, type TipoValor } from "../perfis/valores";
+import { lerNumero, lista, medida, meses, quantidade, texto, type Leitura, type TipoValor } from "../perfis/valores";
 
 const igual = (a: string, b: string) => semAcentos(normalizar(a)) === semAcentos(normalizar(b));
 
@@ -158,4 +158,85 @@ export function listaOuNenhuma(vocabulario?: readonly string[]): TipoValor {
     lista(vocabulario),
     palavra(["nenhuma"], { ok: true, valor: { tipo: "lista", itens: [] }, texto: "nenhuma" }),
   );
+}
+
+// ---------------------------------------------------------------------------
+// O estilo importado (4a-3)
+
+/**
+ * A palavra que, nas mudanças por cima de um estilo e no recuo da lista, quer
+ * dizer "deixar como o estilo faz" (decisões 10 e 17). É o valor do Em branco:
+ * sem pedido do modelo, a lista de um estilo importado sai como no Zotero.
+ */
+export const COMO_NO_ESTILO = "como no estilo";
+
+const comoNoEstilo = palavra([COMO_NO_ESTILO], { ok: true, valor: { tipo: "opcao", valor: COMO_NO_ESTILO }, texto: COMO_NO_ESTILO });
+
+/** O valor é "como no estilo" (nada a mudar). */
+export const ehComoNoEstilo = (v: Valor) => v.tipo === "opcao" && v.valor === COMO_NO_ESTILO;
+
+/**
+ * O recuo das linhas seguintes da lista de referências: uma medida em cm ou,
+ * desde a 4a-3, "como no estilo" (1,27 cm se o estilo CSL pede o recuo,
+ * nenhum se não pede; escolha do Francisco, 01/12/2026).
+ */
+export function recuoDaLista(maximo = 5): TipoValor {
+  return ou(`uma medida em cm ou “${COMO_NO_ESTILO}”`, medida("cm", 0, maximo), comoNoEstilo);
+}
+
+/** O recuo das linhas seguintes que o estilo pede (hanging-indent): 1,27 cm, como a APA e o Word. */
+export const RECUO_DO_ESTILO_EM_CM = 1.27;
+
+/** Um texto, ou "como no estilo" (as palavras por cima do estilo: "Disponível em", "In"). */
+export function textoOuComoNoEstilo(): TipoValor {
+  return ou(`um texto ou “${COMO_NO_ESTILO}”`, comoNoEstilo, texto());
+}
+
+/** As abreviaturas dos 12 meses, ou "como no estilo". */
+export function mesesOuComoNoEstilo(): TipoValor {
+  return ou(`as abreviaturas dos 12 meses, separadas por vírgulas, ou “${COMO_NO_ESTILO}”`, comoNoEstilo, meses());
+}
+
+/** O et al. por cima do estilo, já entendido: "todos" os autores, ou a partir de quantos e quantos nomes antes. */
+export type EtAlPorCima = "todos" | { aPartirDe: number; primeiros: number };
+
+/** O maior número de autores para o et al. (o estilo da APA usa 100 para dizer "nunca"). */
+const MAIOR_ET_AL = 99;
+
+/**
+ * Lê o texto do et al. por cima do estilo: "todos os autores", "a partir de 4
+ * autores" (o primeiro e et al.) ou "a partir de 7 autores, os 6 primeiros"
+ * (Vancouver). undefined quando o texto não é um desses (ou é "como no estilo").
+ */
+export function lerEtAl(t: string): EtAlPorCima | undefined {
+  const n = normalizar(t);
+  if (n === "todos os autores") return "todos";
+  const m = n.match(/^a partir de (\d+) autores(?:,\s*(?:o primeiro|os (\d+) primeiros))?$/);
+  if (!m) return undefined;
+  const aPartirDe = Number(m[1]);
+  const primeiros = m[2] ? Number(m[2]) : 1;
+  if (aPartirDe < 2 || aPartirDe > MAIOR_ET_AL || primeiros < 1 || primeiros >= aPartirDe) return undefined;
+  return { aPartirDe, primeiros };
+}
+
+/** O texto do et al. como o modelo escreve. */
+export function textoDoEtAl(e: EtAlPorCima): string {
+  if (e === "todos") return "todos os autores";
+  return e.primeiros === 1 ? `a partir de ${e.aPartirDe} autores` : `a partir de ${e.aPartirDe} autores, os ${e.primeiros} primeiros`;
+}
+
+/** O et al. por cima de um estilo: "como no estilo", "todos os autores", "a partir de 4 autores" ou "a partir de 7 autores, os 6 primeiros". */
+export function etAlPorCima(): TipoValor {
+  const descricao = `“${COMO_NO_ESTILO}”, “todos os autores”, “a partir de 4 autores” ou “a partir de 7 autores, os 6 primeiros”`;
+  return {
+    descricao,
+    permiteEscolha: true,
+    ler(valor, regra): Leitura {
+      if (igual(valor, COMO_NO_ESTILO)) return { ok: true, valor: { tipo: "opcao", valor: COMO_NO_ESTILO }, texto: COMO_NO_ESTILO };
+      const lido = lerEtAl(valor);
+      if (!lido) return { ok: false, erro: `“${regra}” precisa ser ${descricao} (o número de nomes antes do et al. é menor que o de autores).` };
+      const t = textoDoEtAl(lido);
+      return { ok: true, valor: { tipo: "opcao", valor: t }, texto: t };
+    },
+  };
 }

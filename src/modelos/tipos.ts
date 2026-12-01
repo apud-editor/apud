@@ -14,6 +14,7 @@
 
 import type { Situacao, Valor } from "../perfis/tipos";
 import type { TipoValor } from "../perfis/valores";
+import type { EstiloDoModelo } from "../citacoes/estilo-importado";
 
 export type { Mensagem, Situacao, Valor } from "../perfis/tipos";
 
@@ -145,6 +146,11 @@ export interface Modelo {
    * conferência, antes de somar este modelo (herdar.ts, resolver).
    */
   pecaDasCitacoes?: ModeloResolvido;
+  /**
+   * Os estilos CSL importados que este modelo leva (4a-3): o de uma revista ou
+   * universidade e, se ele for dependente, o pai. Os estilos do Apud não entram.
+   */
+  estilos?: EstiloDoModelo[];
 }
 
 /** Um modelo já somado aos de cima: o que o Apud usa para montar o PDF. */
@@ -156,4 +162,10 @@ export interface ModeloResolvido {
   valores: ValoresPorElemento;
   /** Os atalhos que continuam valendo (nenhuma das propriedades deles foi mudada depois). */
   atalhos: ValoresPorElemento;
+  /**
+   * O estilo CSL importado que o modelo usa (4a-3), com o pai, se for
+   * dependente: só os de que ele precisa (a regra "estilo csl"). Vai também na
+   * cópia do modelo no .apud, para o trabalho abrir igual mesmo sem o modelo.
+   */
+  estilos?: EstiloDoModelo[];
 }

@@ -104,7 +104,7 @@ import { separarNumero } from "../documento/estrutura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { valorEfetivo } from "../modelos/herdar";
 import { semEspaco, tamanhoDoValor } from "../modelos/valores";
-import { alturaDaLinhaEmPontos } from "./fluidez";
+import { alturaDaLinhaEmPontos, recuoDaListaEmCm } from "./fluidez";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
 import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, type LugarDoNumero, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
@@ -1533,7 +1533,9 @@ function listaDeReferencias(lista: ListaPronta, r: Leitor): string {
   const entreAsLinhas = simples ? "0em" : entreLinhas(k);
   const entreReferencias = simples ? branco : `${entreAsLinhas} + ${branco}`;
   const justificar = r.texto("referencias", "alinhamento") !== "à esquerda";
-  const pendente = r.medida("referencias", "recuo das linhas seguintes");
+  // Desde a 4a-3, "como no estilo": o recuo que o estilo CSL pede (1,27 cm ou nenhum).
+  const recuo = recuoDaListaEmCm(r.modelo, lista.recuoDoEstilo);
+  const pendente = recuo === 0 ? "0pt" : `${numero(recuo)}cm`;
   return [
     centralizado ? `#align(center, ${titulo})` : `#${titulo}`,
     `#{`,

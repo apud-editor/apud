@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { imagemDoDisco, mapearImagens, PASTA_TESTES } from "../../scripts/prova-lib";
+import { imagemDoDisco, mapearImagens, modeloComEstiloDoZotero, PASTA_TESTES } from "../../scripts/prova-lib";
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
@@ -50,11 +50,14 @@ const REVISTA_DA_PESSOA = JSON.stringify({
     dataDaRevisao: "01/12/2026",
     notaDaRevisao: "Teste da 4a-2.",
     herdaDe: { id: "meu-modelo", nome: "Meu modelo", revisao: 1 },
-    citacoesDe: { id: "abnt", nome: "ABNT", versao: "2025", revisao: 20 },
+    citacoesDe: { id: "abnt", nome: "ABNT", versao: "2025", revisao: 21 },
     valores: { texto: { fonte: { valor: "Arial", origem: "teste" } } },
     atalhos: {},
   },
 });
+
+/** Um modelo da pessoa com um estilo importado (4a-3): a forma da APA, a lista da Revista Brasileira de Ciências do Esporte. */
+const REVISTA_COM_ESTILO_IMPORTADO = modeloComEstiloDoZotero("apa.txt", "dependentes/revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl").arquivo;
 
 function modelos(): Array<[string, ModeloResolvido]> {
   const ler = (pasta: string): Arquivo[] =>
@@ -62,7 +65,11 @@ function modelos(): Array<[string, ModeloResolvido]> {
       .filter((n) => n.endsWith(".txt"))
       .map((nome) => ({ nome, conteudo: readFileSync(join(pasta, nome), "utf8") }));
   const arquivos = [...ler(join(raiz, "modelos")), ...ler(join(raiz, "modelos", "exemplos")), { nome: "meu-modelo.txt", conteudo: MODELO_DA_PESSOA }];
-  const resultados = conferirModelos(arquivos, [{ nome: "revista-da-pessoa.apudmodelo", conteudo: REVISTA_DA_PESSOA }]);
+  const resultados = conferirModelos(arquivos, [
+    { nome: "revista-da-pessoa.apudmodelo", conteudo: REVISTA_DA_PESSOA },
+    // 4a-3: um modelo da pessoa com o estilo de uma revista brasileira importado do Zotero (dependente, com o pai).
+    { nome: "revista-com-estilo-importado.apudmodelo", conteudo: REVISTA_COM_ESTILO_IMPORTADO },
+  ]);
   return resultados.map((r) => {
     if (!r.resolvido) throw new Error(`${r.arquivo}: ${JSON.stringify(r.mensagens)}`);
     return [r.arquivo, r.resolvido] as [string, ModeloResolvido];
@@ -133,6 +140,7 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
       "apa.txt",
       "em-branco.txt",
       "meu-modelo.txt",
+      "revista-com-estilo-importado.apudmodelo",
       "revista-da-pessoa.apudmodelo",
     ]);
   });

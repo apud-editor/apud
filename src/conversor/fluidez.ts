@@ -5,7 +5,9 @@
 
 import { ehTexto, type CitacaoLonga, type Espaco, type TamanhoDoEspaco, type Trecho } from "../documento/modelo";
 import { valorNoBloco } from "../modelos/excecoes";
+import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { ehComoNoEstilo, RECUO_DO_ESTILO_EM_CM } from "../modelos/valores";
 
 /** Altura da linha simples, em vezes o tamanho da fonte, como no Word (a mesma do conversor do Typst). */
 const LINHA_SIMPLES = 1.15;
@@ -76,4 +78,19 @@ export function paragrafosDaCitacaoNoWord(b: CitacaoLonga, modelo: ModeloResolvi
   const v = valorNoBloco(modelo, "citacaoLonga", "recuo dos parágrafos seguintes", b.excecoes)?.valor;
   if (!v || v.tipo !== "medida" || (v.unidade !== "cm" && v.numero !== 0)) throw new Error("o recuo dos parágrafos seguintes da citação longa precisa ser em cm");
   return b.paragrafos.filter(temTexto).map((trechos, i) => ({ trechos, primeiraLinha: i === 0 ? 0 : v.numero }));
+}
+
+/**
+ * O recuo das linhas seguintes da lista de referências, em cm, para o PDF e
+ * para o Word (4a-3). "como no estilo" (o estilo importado de uma revista)
+ * segue o estilo CSL: 1,27 cm quando ele pede o recuo (hanging-indent), nenhum
+ * quando não pede (escolha do Francisco, 01/12/2026). O que o estilo pede vem
+ * da lista pronta (`ListaPronta.recuoDoEstilo`, citacoes/lista.ts).
+ */
+export function recuoDaListaEmCm(modelo: ModeloResolvido, recuoDoEstilo: boolean): number {
+  const v = valorEfetivo(modelo, "referencias", "recuo das linhas seguintes")?.valor;
+  if (!v) throw new Error(`o modelo ${modelo.identificacao.nome} não dá valor ao recuo das linhas seguintes da lista de referências`);
+  if (ehComoNoEstilo(v)) return recuoDoEstilo ? RECUO_DO_ESTILO_EM_CM : 0;
+  if (v.tipo !== "medida" || v.unidade !== "cm") throw new Error("o recuo das linhas seguintes da lista de referências precisa ser em cm ou “como no estilo”");
+  return v.numero;
 }

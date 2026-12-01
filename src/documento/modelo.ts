@@ -86,13 +86,15 @@
 //      pontos, como o Word: { "linhas": 0.5 }, { "pontos": 6 }. Um documento
 //      até a 19 só tem linhas inteiras de 1 a 5, e abre como está.
 //  21. Etapa 4a-2. O documento é o mesmo da 20 (mudou a cópia do modelo).
+//  22. Etapa 4a-3. O documento é o mesmo da 21 (a cópia do modelo leva o
+//      estilo CSL importado e as regras novas das mudanças por cima do estilo).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 21;
+export const VERSAO_DO_FORMATO = 22;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

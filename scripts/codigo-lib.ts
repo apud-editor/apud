@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypstComLista as documentoParaTypst, type OpcoesComEstilo as OpcoesDoConversor } from "../src/conversor/com-lista";
 import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type ItemDeLista, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
-import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
+import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, imagemDoDisco, normaComEstiloDoZotero, PASTA_TESTES, PASTA_PROVA } from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
@@ -771,7 +771,34 @@ export const CASOS: CasoDeCodigo[] = [
       "o documento de prova no modelo de exemplo “ABNT com citações da APA” (modelos/exemplos): a página, a abertura, os títulos e a citação longa da ABNT; as chamadas em autor e data da APA, “(Silva, 2019, p. 15)”, e a lista pelo apa.csl, com o recuo de 1,27 cm, a entrelinha dupla e sem linha em branco entre as referências; o título da lista, REFERÊNCIAS, escrito no próprio modelo",
     codigo: () => codigo(documentoDeProva().documento, "abnt-com-citacoes-da-apa.txt", {}, { titulo: "Documento de prova" }),
   },
+  // Etapa 4a-3 (decisões 9, 10 e 17): o estilo CSL importado de uma revista.
+  {
+    nome: "prova-estilo-importado-dependente",
+    descricao:
+      "o documento de prova num modelo da pessoa feito a partir da APA, com o estilo da Revista Brasileira de Ciências do Esporte importado do Zotero (um dependente, montado pelo pai, Elsevier NLM/Vancouver autor e data): a forma da página é a da APA; a lista vem do estilo da revista, sem recuo (o estilo não pede), com os dados como o Zotero os daria",
+    codigo: () => codigoComEstiloImportado("apa.txt", "dependentes/revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl"),
+  },
+  {
+    nome: "prova-estilo-importado-com-mudancas",
+    descricao:
+      "o documento de prova num modelo da pessoa feito a partir da ABNT, com o estilo da APA do Zotero importado e as cinco mudanças por cima pedidas pelo modelo: o et al. na lista a partir de 3 autores, os prenomes por extenso, “e” antes do último autor, o sobrenome em maiúsculas e as palavras (“In” vira “Em”); a lista com o recuo de 1,27 cm que o estilo pede",
+    codigo: () =>
+      codigoComEstiloImportado("abnt.txt", "apa.csl", undefined, {
+        "estilo, et al. na lista": "a partir de 3 autores",
+        "estilo, prenomes": "por extenso",
+        "estilo, antes do último autor": "e",
+        "estilo, sobrenome": "maiúsculas",
+        "estilo, in": "Em",
+      }),
+  },
 ];
+
+/** O documento de prova num modelo da pessoa com um estilo do Zotero importado (4a-3, testes/estilos). */
+function codigoComEstiloImportado(base: string, estilo: string, pai?: string, regras: Record<string, string> = {}): string {
+  const n = normaComEstiloDoZotero(base, estilo, pai, regras);
+  const typst = documentoParaTypst(comoNaNorma(documentoDeProva().documento, n.modelo), n.modelo, { titulo: "Documento de prova", csl: n.csl });
+  return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
+}
 
 /**
  * O trabalho de teste da 3m-1 com os Espaços da 4a-1: o de 2 linhas vira meia

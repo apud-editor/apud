@@ -34,7 +34,7 @@ import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
-import { distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, textoOuNenhum } from "./valores";
+import { distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, recuoDaLista, textoOuNenhum } from "./valores";
 
 // ---------------------------------------------------------------------------
 // As regras da versão 1 que ficam com o mesmo nome (grupo "norma")
@@ -600,7 +600,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     propriedades: [
       montagem("título", texto()),
       aparencia("espaço entre as referências", espacoEmBranco()),
-      aparencia("recuo das linhas seguintes", medida("cm", 0, 5)),
+      // Desde a 4a-3, também "como no estilo": num estilo importado, o recuo que o estilo CSL pede.
+      aparencia("recuo das linhas seguintes", recuoDaLista()),
       // Etapa 3g: a lista começa numa página nova, como a seção primária (na
       // ABNT, menos em artigo). Some com "só este" (Delete na linha no editor).
       opcoes("página nova", opcao(...PAGINA_NOVA)),
