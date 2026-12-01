@@ -88,8 +88,9 @@ describe("logo e símbolo", () => {
 });
 
 describe("a animação \"o parágrafo se escreve\"", () => {
-  it("as linhas nascem uma por vez, e a abelha vai na ponta", () => {
-    for (let i = 1; i <= 5; i++) expect(css).toContain(`.mk-linha-${i} { --i: ${i - 1}; }`);
+  it("só a última linha se escreve, e a abelha vai na ponta", () => {
+    expect(css).toContain(".mk-linha-5 .mk-tinta");
+    for (let i = 1; i <= 4; i++) expect(css).not.toContain(`.mk-linha-${i} `);
     expect(css).toContain("@keyframes mk-escreve");
     expect(css).toContain("@keyframes mk-abelha");
     expect(css).toContain("clip-path: inset(0 100% 0 0)");
@@ -113,6 +114,6 @@ describe("a animação \"o parágrafo se escreve\"", () => {
     expect(i).toBeGreaterThan(0);
     const reduzido = css.slice(i);
     expect(reduzido).toContain("animation: none");
-    for (const peca of [".mk-tinta", ".mk-rastro", ".mk-abelha"]) expect(reduzido).toContain(peca);
+    for (const peca of [".mk-linha-5 .mk-tinta", ".mk-linha-5 .mk-rastro", ".mk-abelha"]) expect(reduzido).toContain(peca);
   });
 });
