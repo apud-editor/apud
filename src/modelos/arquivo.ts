@@ -19,27 +19,33 @@
 // "estilos" (desde a versão 22 do .apud, 4a-3) só aparece com um estilo CSL
 // importado: o estilo da revista e, se ele for dependente, o pai, como vieram.
 // O trabalho leva a cópia deles para abrir igual mesmo sem o modelo.
+//
+// "recusadas" (desde a versão 23, 4a-4) só aparece quando a pessoa recusou
+// alguma mudança do modelo ("o modelo mudou", modelos/mudou.ts):
+//   "recusadas": [ { "elemento": "referencias", "propriedade": "página nova",
+//                    "valor": "menos em artigo", "situacao": "ajustável" },
+//                  { "estilo": "revista-x.csl", "impressao": "c-1f3a9b0e7d2c4" } ]
 
 import type { Situacao } from "../perfis/tipos";
 import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, atalho, propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
-import type { IdentificacaoDoModelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import type { IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 type Json = Record<string, unknown>;
 
 const objeto = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
 const texto = (v: unknown): v is string => typeof v === "string";
 
-function situacaoParaArquivo(s: Situacao): unknown {
+export function situacaoParaArquivo(s: Situacao): unknown {
   if (s.tipo === "confirmada") return undefined;
   if (s.tipo === "ajustavel") return "ajustável";
   if (s.tipo === "desligada") return "desligada";
   return { escolha: s.opcoes };
 }
 
-function situacaoDoArquivo(v: unknown): Situacao | null {
+export function situacaoDoArquivo(v: unknown): Situacao | null {
   if (v === undefined) return { tipo: "confirmada" };
   if (v === "ajustável") return { tipo: "ajustavel" };
   if (v === "desligada") return { tipo: "desligada" };
@@ -161,7 +167,31 @@ export function modeloParaArquivo(m: ModeloResolvido): Json {
     valores: valoresParaArquivo(m.valores),
     atalhos: valoresParaArquivo(m.atalhos),
     ...(m.estilos?.length ? { estilos: m.estilos.map(({ nome, conteudo }) => ({ nome, conteudo })) } : {}),
+    ...(m.recusadas?.length ? { recusadas: m.recusadas.map(recusadaParaArquivo) } : {}),
   };
+}
+
+function recusadaParaArquivo(r: Recusada): Json {
+  if ("estilo" in r) return { estilo: r.estilo, impressao: r.impressao };
+  const situacao = situacaoParaArquivo(r.situacao);
+  return { elemento: r.elemento, propriedade: r.propriedade, valor: r.valor, ...(situacao !== undefined ? { situacao } : {}) };
+}
+
+/** As mudanças recusadas da cópia (4a-4), conferidas, ou o motivo do erro. */
+function recusadasDoArquivo(v: unknown): Recusada[] | string {
+  if (!Array.isArray(v)) return "as mudanças recusadas estão estragadas";
+  const saida: Recusada[] = [];
+  for (const r of v) {
+    if (objeto(r) && texto(r.estilo) && texto(r.impressao)) {
+      saida.push({ estilo: r.estilo, impressao: r.impressao });
+      continue;
+    }
+    if (!objeto(r) || !texto(r.elemento) || !texto(r.propriedade) || !texto(r.valor)) return "uma das mudanças recusadas está estragada";
+    const situacao = situacaoDoArquivo(r.situacao);
+    if (!situacao) return "uma das mudanças recusadas está estragada";
+    saida.push({ elemento: r.elemento, propriedade: r.propriedade, valor: r.valor, situacao });
+  }
+  return saida;
 }
 
 /** A cópia do modelo lida do .apud e conferida, ou o motivo do erro. */
@@ -180,10 +210,12 @@ export function modeloDoArquivo(v: unknown): ModeloResolvido | string {
   const atalhos = valoresDoArquivo(v.atalhos, true);
   if (typeof atalhos === "string") return `a cópia do modelo está estragada: ${atalhos}`;
   // Os estilos importados (4a-3, versão 22).
-  if (v.estilos === undefined) return { identificacao, cadeia, valores, atalhos };
-  const estilos = lerEstilosDoArquivo(v.estilos);
+  const estilos = v.estilos === undefined ? [] : lerEstilosDoArquivo(v.estilos);
   if (typeof estilos === "string") return `a cópia do modelo está estragada: ${estilos}`;
-  return { identificacao, cadeia, valores, atalhos, ...(estilos.length ? { estilos } : {}) };
+  // As mudanças do modelo que a pessoa recusou (4a-4, versão 23).
+  const recusadas = v.recusadas === undefined ? [] : recusadasDoArquivo(v.recusadas);
+  if (typeof recusadas === "string") return `a cópia do modelo está estragada: ${recusadas}`;
+  return { identificacao, cadeia, valores, atalhos, ...(estilos.length ? { estilos } : {}), ...(recusadas.length ? { recusadas } : {}) };
 }
 
 // ---------------------------------------------------------------------------

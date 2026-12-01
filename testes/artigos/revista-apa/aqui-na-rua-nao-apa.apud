@@ -1,6 +1,6 @@
 {
   "formato": "apud",
-  "versao": 22,
+  "versao": 23,
   "nome": "Aqui na rua, não (Revista Psicologia Política, APA)",
   "modelo": {
     "id": "apa",
@@ -2040,7 +2040,7 @@
   "criadoEm": "2026-11-20T00:00:00.000Z",
   "modificadoEm": "2026-11-20T00:00:00.000Z",
   "documento": {
-    "versao": 22,
+    "versao": 23,
     "dados": {
       "tipo": "artigo",
       "idioma": "pt-BR",
