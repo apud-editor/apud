@@ -53,7 +53,7 @@ describe("o bloco do cursor", () => {
   it("a citação longa também tem, com as exceções dela; os outros blocos ainda não", () => {
     const d = doc([{ tipo: "quebra" }, { tipo: "citacaoLonga", paragrafos: [[{ texto: "x" }]], excecoes: { tamanho: "11 pt" } }]);
     expect(blocoAjustavel(d.child(0))).toBeNull();
-    expect(blocoAjustavel(d.child(1))).toEqual({ elemento: "citacaoLonga", tipo: "citação longa", excecoes: { tamanho: "11 pt" } });
+    expect(blocoAjustavel(d.child(1))).toEqual({ elemento: "citacaoLonga", tipo: "citação longa", excecoes: { tamanho: "11 pt" }, paragrafos: 1 });
     expect(nomeDoBloco(blocoAjustavel(d.child(1))!)).toBe("Citação longa");
     expect(blocoAjustavel(undefined)).toBeNull();
   });

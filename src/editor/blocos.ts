@@ -3,6 +3,8 @@
 
 import type { ChainedCommands, Editor } from "@tiptap/core";
 import { NO_DA_CITACAO_LONGA, NO_DA_DEFINICAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PALAVRA_DO_TERMO, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_TERMO } from "../documento/tiptap";
+import { ATALHO_DO_TIPO, TIPOS_POR_NUMERO } from "./atalhos-do-tipo";
+import type { TipoDoTransformar } from "./transformar";
 
 export interface TipoDeBloco {
   id: string;
@@ -12,8 +14,12 @@ export interface TipoDeBloco {
   /** Muda o bloco onde está o cursor para este tipo. */
   aplicar: (c: ChainedCommands) => ChainedCommands;
   ativo: (e: Editor) => boolean;
-  /** Só aparece na barra "/", não no seletor de tipo do bloco (porque insere, em vez de mudar o bloco). */
+  /** Só aparece na barra "/", não no menu de estilo (porque insere, em vez de mudar o bloco). */
   soNaBarra?: boolean;
+  /** Os tipos que o menu de estilo e o "Transformar em…" mudam: a qual tipo do `transformarBloco` este corresponde. */
+  para?: TipoDoTransformar;
+  /** O atalho escrito ("Ctrl+Shift+2"), mostrado ao lado do nome. */
+  atalho?: string;
   /**
    * O bloco não é só "mudar o tipo do bloco": precisa do estado do editor, de
    * uma pergunta (qual imagem, qual o texto da nota) ou das duas. A barra só
@@ -28,6 +34,8 @@ const titulo = (nivel: 1 | 2 | 3 | 4 | 5): TipoDeBloco => ({
   buscas: ["titulo", "seção", "secao", `t${nivel}`, `nivel ${nivel}`],
   aplicar: (c) => c.transformarBloco(`titulo${nivel}`),
   ativo: (e) => e.isActive("heading", { level: nivel }),
+  para: `titulo${nivel}`,
+  atalho: ATALHO_DO_TIPO[`titulo${nivel}`],
 });
 
 export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
@@ -37,6 +45,8 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     buscas: ["paragrafo", "texto"],
     aplicar: (c) => c.transformarBloco("texto"),
     ativo: (e) => e.isActive("paragraph") && !e.isActive("listItem"),
+    para: "texto",
+    atalho: ATALHO_DO_TIPO.texto,
   },
   titulo(1),
   titulo(2),
@@ -49,6 +59,8 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     buscas: ["lista", "alinea", "alínea", "itens", "topicos"],
     aplicar: (c) => (c.toggleBulletList as () => ChainedCommands)(),
     ativo: (e) => e.isActive("bulletList"),
+    para: "lista",
+    atalho: ATALHO_DO_TIPO.lista,
   },
   {
     id: "lista-sequencia",
@@ -56,6 +68,8 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     buscas: ["lista", "numerada", "passos", "sequencia", "ordem"],
     aplicar: (c) => (c.toggleOrderedList as () => ChainedCommands)(),
     ativo: (e) => e.isActive("orderedList"),
+    para: "listaNumerada",
+    atalho: ATALHO_DO_TIPO.listaNumerada,
   },
   {
     id: "quebra",
@@ -64,6 +78,7 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     aplicar: (c) => (c.setHorizontalRule as () => ChainedCommands)(),
     ativo: () => false,
     soNaBarra: true,
+    atalho: "Ctrl+Enter",
   },
   {
     // Etapa 3m-1 (decisão 20): o espaço entre blocos; o parágrafo vazio continua não saindo no PDF.
@@ -73,6 +88,7 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     aplicar: (c) => c.inserirEspaco(),
     ativo: () => false,
     soNaBarra: true,
+    atalho: "Ctrl+Shift+Enter",
   },
   {
     id: "citacao-longa",
@@ -80,6 +96,8 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     buscas: ["citacao", "citação", "recuada", "bloco", "transcricao", "transcrição", "mais de 3 linhas", "40 palavras"],
     aplicar: (c) => c.transformarBloco("citacao"),
     ativo: (e) => e.isActive(NO_DA_CITACAO_LONGA),
+    para: "citacao",
+    atalho: ATALHO_DO_TIPO.citacao,
   },
   {
     id: "figura",
@@ -161,6 +179,24 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     soNaBarra: true,
   },
 ];
+
+/**
+ * Os tipos do menu de estilo e do "Transformar em…", na ordem do número do
+ * atalho (0 Parágrafo, 1 a 5 Títulos, 6 Citação longa, 7 Lista, 8 Lista em sequência).
+ * O nome vem do mesmo lugar da barra "/": "Parágrafo" (e não "Texto") porque é o
+ * nome do elemento no modelo e no painel (escolha do Francisco, 30/11/2026).
+ */
+export interface TipoDoMenu {
+  id: string;
+  para: TipoDoTransformar;
+  rotulo: string;
+  atalho: string;
+}
+
+export const TIPOS_DO_MENU: TipoDoMenu[] = TIPOS_POR_NUMERO.map((para) => {
+  const t = TIPOS_DE_BLOCO.find((x) => x.para === para)!;
+  return { id: t.id, para, rotulo: t.rotulo, atalho: ATALHO_DO_TIPO[para] };
+});
 
 /** Tira acentos e maiúsculas, para "titulo" achar "Título". */
 export function simplificar(s: string): string {

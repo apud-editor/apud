@@ -30,8 +30,9 @@ import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada, colagemDoApud } from "./citar";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
-import { EspacoEntreBlocos, novoParagrafoNoMesmoBloco, TecladoDaCitacao } from "./fluidez";
+import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, TecladoDaCitacao } from "./fluidez";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
+import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
 import { nosDasPartes, ReferenciasCruzadasNoTexto } from "./partes";
 import { ControleDaReferenciaCruzada, referenciaCruzadaRapida } from "./referencia-cruzada";
 import { excecoesQueValem } from "../modelos/excecoes";
@@ -600,7 +601,11 @@ export function extensoesDoApud(
     // entre os atalhos do Apud (o TipTap lê a lista ao contrário), antes só dos de fábrica.
     TecladoDaCitacao,
     StarterKit.configure({
-      heading: { levels: [1, 2, 3, 4, 5] },
+      // Etapa 3m-2: o parágrafo, os títulos e as listas vêm abaixo, sem os atalhos de fábrica (tipo-do-bloco.ts).
+      heading: false,
+      paragraph: false,
+      bulletList: false,
+      orderedList: false,
       // Fora do Apud de propósito: são formatação, não significado. A citação
       // longa é um bloco próprio do Apud (nos.ts), no lugar do blockquote.
       blockquote: false,
@@ -612,6 +617,12 @@ export function extensoesDoApud(
       strike: false,
       underline: false,
     }),
+    ParagrafoDoApud,
+    TituloDoApud.configure({ levels: [1, 2, 3, 4, 5] }),
+    ListaDoApud,
+    ListaEmSequenciaDoApud,
+    // Ctrl+Shift+0 a 8 e a digitação no começo da linha (decisão 25).
+    TipoDoBlocoRapido,
     Superscript,
     QuebraDePagina,
     EspacoEntreBlocos,
@@ -623,7 +634,7 @@ export function extensoesDoApud(
     notaDoQuadroNoTexto(titulos),
     destaqueDosBlocos,
     Placeholder.configure({
-      placeholder: ({ node }) => {
+      placeholder: ({ node, pos, editor }) => {
         switch (node.type.name) {
           case "heading":
             return titulos.numera(node.attrs.level) ? "Título (o número, o Apud põe sozinho)" : "Título. Para numerar, escreva o número antes: 1.1 Contexto";
@@ -640,7 +651,7 @@ export function extensoesDoApud(
           case NO_DA_DEFINICAO:
             return "Definição (Enter começa outro termo)";
           default:
-            return "Escreva aqui. Digite / para escolher o tipo de bloco e @ para citar.";
+            return linhaVaziaEntreBlocos(editor.state.doc, pos) ? DICA_DA_LINHA_VAZIA : "Escreva aqui. Digite / para escolher o tipo de bloco e @ para citar.";
         }
       },
     }),

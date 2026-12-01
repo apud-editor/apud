@@ -137,19 +137,87 @@ textarea {
   background: var(--borda-forte);
 }
 
-/* Estilo do bloco (Parágrafo, Título 1...): um seletor com cara de botão. */
+/* Estilo do bloco (Parágrafo, Título 1...): uma pílula com o nome e a seta, que abre a lista do Apud (MenuDoTipo.tsx, etapa 3m-2). */
 .fb-bloco {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   height: 32px;
   min-width: 150px;
-  padding: 0 8px;
+  padding: 0 8px 0 10px;
   border: 1px solid var(--borda-forte);
   border-radius: 8px;
   background: var(--cab);
   color: var(--tinta);
+  font: inherit;
   font-size: 13px;
   font-weight: 600;
+  text-align: left;
   cursor: pointer;
+}
+.fb-bloco:hover:not(:disabled) {
+  background: var(--hov);
+}
+.fb-bloco:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.menu-do-tipo {
+  position: relative;
+  display: inline-flex;
+}
+/* A lista dos tipos de bloco: as linhas dos menus do cabeçalho (.mn-item), com o atalho à direita. */
+.lista-de-tipos {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 30;
+  min-width: 270px;
+  padding: 6px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  background: var(--folha);
+  box-shadow: var(--sombra);
+}
+.lista-de-tipos.na-janelinha {
+  position: static;
+  min-width: 0;
+  margin-top: 8px;
+  padding: 4px;
+  border-color: var(--borda);
+  box-shadow: none;
+}
+.transformar-em {
+  margin-top: 12px;
+}
+.transformar-em > .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  font-size: 13px;
+}
+
+/* O aviso das exceções "só este" que saem ao mudar o tipo do bloco (etapa 3m-2): discreto, no pé da tela. */
+.aviso-do-tipo {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 8px 8px 8px 14px;
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  border: 1px solid var(--chip-borda);
+  border-radius: 10px;
+  box-shadow: var(--sombra);
+  font-size: 13px;
 }
 
 /* Coluna estreita de ícones, à direita de tudo. */
@@ -409,6 +477,42 @@ textarea {
 .texto > .quebra.espaco.linhas-5 {
   padding: 16px 0;
 }
+/* Etapa 3m-2: com o Espaço selecionado, os cinco tamanhos aparecem à direita, com as teclas 1 a 5 escritas ao lado. */
+.texto > .quebra.espaco .espaco-tamanhos {
+  display: none;
+  order: 1;
+  align-items: center;
+  gap: 4px;
+}
+.texto > .quebra.espaco.ProseMirror-selectednode .espaco-tamanhos {
+  display: inline-flex;
+}
+.espaco-tamanhos button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.espaco-tamanhos button:hover {
+  background: var(--hov);
+}
+.espaco-tamanhos button.on {
+  background: var(--destaque-claro);
+  border-color: var(--destaque);
+  color: var(--destaque-escuro);
+}
+.espaco-tamanhos .espaco-teclas {
+  margin-left: 4px;
+  color: var(--tinta-suave);
+  font-size: 12px;
+}
 
 .texto > ul::after {
   content: "Lista";
@@ -539,6 +643,17 @@ textarea {
 .opcao:hover,
 .opcao.quente {
   background: var(--destaque-claro);
+}
+.menu-blocos .opcao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.opcao-atalho {
+  flex: none;
+  color: var(--tinta-suave);
+  font-size: 12px;
 }
 
 .rodape-menu {

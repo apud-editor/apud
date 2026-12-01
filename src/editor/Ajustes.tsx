@@ -10,10 +10,13 @@
 
 import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
+import { Selection } from "@tiptap/pm/state";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
 import { useArrastar } from "./arrastar";
 import { destacar } from "./destaque";
 import { Icone } from "./icones";
+import { TransformarEm } from "./MenuDoTipo";
+import { ehTransformavel, tipoDoBloco, type TipoDoTransformar } from "./transformar";
 import { notaSelecionada } from "./notas";
 import { indiceDepoisDeMover, lacunaAoMover, moverBloco, podeMover } from "./mover";
 import {
@@ -63,6 +66,8 @@ interface PropsDaJanelinha {
   aoFechar: () => void;
   /** "Mais opções…": abre o painel completo. Sem isto, o botão fica apagado (a Abertura ganha o dela na 3e-3). */
   aoMaisOpcoes?: () => void;
+  /** "Transformar em…": o tipo do bloco de agora e o que fazer ao escolher outro. Sem isto (figura, tabela, as peças da capa), a linha não aparece. */
+  transformar?: { tipoAtual: TipoDoTransformar | null; aoEscolher: (para: TipoDoTransformar) => void };
   /** Se o bloco tem para onde andar um lugar. */
   podeMover: { cima: boolean; baixo: boolean };
   aoMover: (sentido: "cima" | "baixo") => void;
@@ -186,6 +191,8 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
           {a}
         </p>
       ))}
+
+      {p.transformar && <TransformarEm tipoAtual={p.transformar.tipoAtual} aoEscolher={p.transformar.aoEscolher} />}
 
       <div className="janelinha-mover" role="group" aria-label="Mudar de lugar">
         <button type="button" className="btn" disabled={!p.podeMover.cima} onClick={() => p.aoMover("cima")}>
@@ -485,6 +492,13 @@ export function AjustesDoBloco({
     return indiceDepoisDeMover(indice, lacuna);
   };
 
+  /** "Transformar em…": o cursor vai para o bloco da janelinha (ela segue o bloco sob o mouse) e o tipo muda. */
+  const transformarEste = (indice: number, para: TipoDoTransformar) => {
+    editor.view.dispatch(editor.state.tr.setSelection(Selection.near(editor.state.doc.resolve(posDoBloco(editor.state.doc, indice) + 1))));
+    setJanela(null);
+    editor.chain().focus().transformarBloco(para).run();
+  };
+
   const voltar = () => {
     if (!janela || !bloco) return;
     const no = editor.state.doc.child(janela.indice);
@@ -553,6 +567,11 @@ export function AjustesDoBloco({
                     aoAbrirPainel(janela.aplicarA);
                     setJanela(null);
                   }
+                : undefined
+            }
+            transformar={
+              ehTransformavel(doc.maybeChild(janela.indice))
+                ? { tipoAtual: tipoDoBloco(doc.child(janela.indice)), aoEscolher: (para) => transformarEste(janela.indice, para) }
                 : undefined
             }
             podeMover={{ cima: janela.indice > 0, baixo: janela.indice < doc.childCount - 1 }}

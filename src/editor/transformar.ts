@@ -13,12 +13,14 @@
 //     parágrafos, e a lista, um parágrafo por item;
 //   - entre dois tipos de lista, a lista só troca o marcador, com os subitens;
 //   - as exceções "só este" que valem no tipo novo ficam; as que não valem
-//     saem e são contadas (a 3m-2 avisa, e o Ctrl+Z volta tudo, de uma vez).
+//     saem e são contadas: ficam na marca da transação (META_DO_TRANSFORMAR) e
+//     em editor.storage.transformarBloco.saiu, e a tela avisa (3m-2). O Ctrl+Z
+//     volta tudo, de uma vez.
 // Os outros blocos (figura, tabela, quebra...) ficam como estão.
 
 import { Extension } from "@tiptap/core";
 import { Fragment, type Node as NoPM, type Schema } from "@tiptap/pm/model";
-import { TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Excecoes, NivelDeTitulo } from "../documento/modelo";
 import { elementoDoNoDoEditor, NO_DA_CITACAO_LONGA } from "../documento/tiptap";
 import { excecoesQueValem } from "../modelos/excecoes";
@@ -38,6 +40,13 @@ export interface ResultadoDoTransformar {
   saiu: ExcecoesQueSairam[];
 }
 
+/** O que a transação do transformar leva na marca (`tr.getMeta`): o tipo novo e o que saiu, para a tela avisar (3m-2). */
+export const META_DO_TRANSFORMAR = new PluginKey("transformarBloco");
+export interface MarcaDoTransformar {
+  para: TipoDoTransformar;
+  saiu: ExcecoesQueSairam[];
+}
+
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     transformarBloco: {
@@ -48,6 +57,9 @@ declare module "@tiptap/core" {
 }
 
 const TRANSFORMAVEIS = new Set(["paragraph", "heading", NO_DA_CITACAO_LONGA, "bulletList", "orderedList"]);
+
+/** O bloco de cima muda de tipo (parágrafo, título, citação longa ou lista)? Figura, tabela, quebra e Espaço, não. */
+export const ehTransformavel = (no: NoPM | null | undefined): boolean => !!no && TRANSFORMAVEIS.has(no.type.name);
 const ehLista = (n: NoPM) => n.type.name === "bulletList" || n.type.name === "orderedList";
 
 /** O "só esta" da lista ao trocar os marcadores pela numeração (ou o contrário): o marcador não serve na outra. */
@@ -83,7 +95,7 @@ function linhasDoBloco(no: NoPM, pos: number, bloco: number, linhas: Linha[]) {
 }
 
 /** O tipo de agora de um bloco, como os tipos do transformar (null nos que não mudam). */
-function tipoDoBloco(no: NoPM): TipoDoTransformar | null {
+export function tipoDoBloco(no: NoPM): TipoDoTransformar | null {
   switch (no.type.name) {
     case "paragraph":
       return "texto";
@@ -120,10 +132,16 @@ function trocarDeLista(lista: NoPM, schema: Schema, para: "bulletList" | "ordere
 /**
  * Muda o tipo dos blocos de cima que a seleção toca. Devolve null quando não
  * há o que mudar (nenhum bloco que muda de tipo, ou todos já são do tipo pedido).
+ *
+ * Com `base`, a mudança entra numa transação que já está andando (a digitação
+ * "# " apaga o "# " e muda o tipo na mesma jogada): o texto e a seleção são os
+ * dela, e o Ctrl+Z volta tudo junto.
  */
-export function transformar(state: EditorState, para: TipoDoTransformar): ResultadoDoTransformar | null {
-  const { doc, schema } = state;
-  const { $from, $to } = state.selection;
+export function transformar(state: EditorState, para: TipoDoTransformar, base?: Transaction): ResultadoDoTransformar | null {
+  const { schema } = state;
+  const tr = base ?? state.tr;
+  const doc = tr.doc;
+  const { $from, $to } = tr.selection;
   const primeiro = $from.index(0);
   const ultimo = Math.max(primeiro, $to.pos > $from.pos && $to.parentOffset === 0 && $to.depth > 0 && $to.index(0) > primeiro ? $to.index(0) - 1 : $to.index(0));
   // Os blocos tocados que mudam de tipo, em sequências seguidas (uma figura no meio separa duas).
@@ -140,7 +158,6 @@ export function transformar(state: EditorState, para: TipoDoTransformar): Result
   }
   if (!grupos.length || grupos.every((g) => g.nos.every((n) => tipoDoBloco(n) === para))) return null;
 
-  const tr = state.tr;
   const saiu: ExcecoesQueSairam[] = [];
   const elemento = elementoDoTipo(para);
   const paraLista = para === "lista" ? "bulletList" : para === "listaNumerada" ? "orderedList" : null;
@@ -182,7 +199,10 @@ export function transformar(state: EditorState, para: TipoDoTransformar): Result
         if (ex) Object.keys(ex).forEach((k) => ficaram[i].add(k));
         novos.push(nova);
       });
+      // A troca tem o mesmo tamanho, então a seleção volta para as mesmas posições (sem isto, o cursor pulava para o fim da lista).
+      const antes = { de: $from.pos, ate: $to.pos };
       tr.replaceWith(g.pos, fimDoGrupo, novos);
+      if (antes.de >= g.pos && antes.ate <= fimDoGrupo) novaSelecao = antes;
       g.nos.forEach((n, i) => registrarSaidas(n, ficaram[i], saiu));
       continue;
     }
@@ -227,6 +247,8 @@ export function transformar(state: EditorState, para: TipoDoTransformar): Result
   }
   // A seleção está no primeiro grupo (o último a ser trocado), cujas posições não mudam depois.
   if (novaSelecao) tr.setSelection(TextSelection.create(tr.doc, novaSelecao.de, novaSelecao.ate));
+  const marca: MarcaDoTransformar = { para, saiu };
+  tr.setMeta(META_DO_TRANSFORMAR, marca);
   return { tr, saiu };
 }
 
