@@ -40,16 +40,34 @@ export const TipoDoBlocoRapido = Extension.create({
 
   addProseMirrorPlugins() {
     const editor = this.editor;
+    // As teclas (pelo código) cujo "apertar" o editor já viu. O Windows pode engolir o "apertar" de
+    // algumas combinações (o Ctrl+Shift+0 no teclado de alguns computadores) e deixar chegar só o "soltar".
+    const apertadas = new Set<string>();
     return [
       new Plugin({
         key: new PluginKey("tipoDoBlocoRapido"),
         props: {
           handleKeyDown: (_view, ev) => {
+            apertadas.add(ev.code);
             const tipo = tipoDoAtalho(ev);
             if (!tipo) return false;
             // Num bloco que não muda de tipo (figura, tabela, Espaço), a tecla não faz nada, mas também não vaza.
             editor.commands.transformarBloco(tipo);
             return true;
+          },
+          handleDOMEvents: {
+            blur: () => {
+              apertadas.clear();
+              return false;
+            },
+            keyup: (_view, ev) => {
+              const viuOApertar = apertadas.delete(ev.code);
+              // Só vale quando o "apertar" não chegou (senão o atalho agiria duas vezes).
+              const tipo = viuOApertar ? null : tipoDoAtalho({ code: ev.code, ctrlKey: ev.ctrlKey, shiftKey: ev.shiftKey, altKey: ev.altKey, metaKey: ev.metaKey });
+              if (!tipo) return false;
+              editor.commands.transformarBloco(tipo);
+              return true;
+            },
           },
         },
       }),
