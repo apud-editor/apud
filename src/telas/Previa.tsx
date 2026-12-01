@@ -9,7 +9,7 @@ import { textoNoModelo } from "../modelos/embutidos";
 import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { avisoDeFonte } from "./fonte";
 import { Escrevendo } from "../marca/Marca";
-import { useEsperaVisivel } from "../marca/espera";
+import { useEspera } from "../marca/espera";
 import { dividirPaginas, paginasParaMontar } from "./paginas-do-svg";
 import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
 import { aoMudarOTexto, gravarPreviaAutomatica, lerPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
@@ -46,7 +46,9 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   /** Há uma montagem em andamento (a de agora ou a que "Atualizar" pediu). */
   const [atualizando, setAtualizando] = useState(false);
   // Atualizar costuma levar centésimos de segundo: o aviso só aparece se demorar (marca/espera.ts).
-  const avisarAtualizando = useEsperaVisivel(atualizando);
+  const esperaDoAtualizar = useEspera(atualizando);
+  /** As páginas já foram mostradas: na primeira montagem, só depois de a página do carregando virar colmeia (0d-4). */
+  const [entregue, setEntregue] = useState(false);
   /** O relógio da pausa antes de montar (700 ms depois da última mudança). */
   const relogio = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ocupado = useRef(false);
@@ -131,7 +133,7 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
     doc.setAttribute("height", String(altura));
     montarAsVisiveis();
     acompanhar();
-  }, [svg]);
+  }, [svg, entregue]);
 
   // Rolou ou mudou o tamanho: as páginas que chegaram perto ganham conteúdo.
   useEffect(() => {
@@ -259,9 +261,9 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       <div className="previa-topo">
         <span className="previa-titulo">Prévia do PDF</span>
         {selo && <span className="selo-norma">{selo}</span>}
-        {avisarAtualizando && svg && (
+        {esperaDoAtualizar.visivel && entregue && (
           <span className="dica dica-com-favo">
-            <Escrevendo altura={14} rapida />
+            <Escrevendo altura={14} pronto={esperaDoAtualizar.pronto} aoTerminar={esperaDoAtualizar.terminou} />
             atualizando…
           </span>
         )}
@@ -302,12 +304,13 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
           Não consegui montar a prévia: {erro}
         </p>
       )}
-      {svg ? (
+      {svg && entregue ? (
         // O SVG vem do motor Typst, a partir do texto do próprio trabalho.
         <div ref={caixa} className="previa-paginas" dangerouslySetInnerHTML={{ __html: partes ? partes.esqueleto : svg }} />
-      ) : situacao === "montando" ? (
+      ) : situacao !== "erro" ? (
+        // A primeira montagem: a abelha monta a página e, quando as páginas chegam, ela vira colmeia e só então elas aparecem.
         <div className="previa-espera">
-          <Escrevendo altura={48} rapida />
+          <Escrevendo altura={48} pronto={svg !== null} aoTerminar={() => setEntregue(true)} />
           <p className="dica">Montando as páginas… Na primeira vez, o motor de PDF leva alguns segundos para começar.</p>
         </div>
       ) : null}

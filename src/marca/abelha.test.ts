@@ -7,9 +7,9 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
-import { Escrevendo, FavoApagado } from "./Marca";
-import { ABELHA, CAIXA_DO_FAVO } from "./desenho";
+import { describe, expect, it, vi } from "vitest";
+import { ACELERAR_AO_TERMINAR, COLMEIA_A_VISTA, Escrevendo, FavoApagado, VIRAR_COLMEIA, terminarAEscrita } from "./Marca";
+import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LINHAS_DA_PAGINA, LINHAS_DO_FAVO } from "./desenho";
 import { Situacao } from "../telas/TelaDoTrabalho";
 
 const css = readFileSync(new URL("./abelha.css", import.meta.url), "utf8");
@@ -57,66 +57,117 @@ describe("o favo se escrevendo (carregando)", () => {
     expect(largura).toBeCloseTo((48 * CAIXA_DO_FAVO.largura) / CAIXA_DO_FAVO.altura, 0);
   });
 
-  it("as linhas nascem uma por vez, de cima para baixo, em 0,425 s cada, e tudo acaba em menos de 3 s", () => {
-    expect(css).toMatch(/animation:\s*mk-escreve-linha 0\.425s linear both/);
-    expect(css).toMatch(/animation-delay:\s*calc\(var\(--i\) \* 525ms\)/);
+  it("a abelha monta a página: as linhas nascem uma por vez, de cima para baixo, em 0,425 s cada, na forma de página", () => {
+    expect(css).toMatch(/\.mk-e-linha\s*\{\s*d:\s*var\(--mk-pagina\);\s*animation:\s*mk-escreve-linha 0\.425s linear both;\s*animation-delay:\s*calc\(var\(--i\) \* 525ms\)/);
     expect(css).toMatch(/mk-escreve-abelha 2\.525s linear both/);
-    expect(4 * 0.525 + 0.425).toBeLessThan(3);
     // As linhas só mudam de largura (clip-path da esquerda para a direita).
     expect(css).toMatch(/from\s*\{\s*clip-path:\s*inset\(0 100% 0 0\)/);
+    expect(conta(html, "--mk-pagina:path(")).toBe(5);
+    LINHAS_DA_PAGINA.forEach((p) => expect(html).toContain(p));
+    // O desenho em si é o favo: quem pediu menos movimento vê o favo pronto.
+    LINHAS_DO_FAVO.forEach((d) => expect(html).toContain(`d="${d}"`));
   });
 
   it("a abelha anda junto com a escrita: chega ao começo de cada linha quando ela começa e ao fim quando ela termina", () => {
     const i = css.indexOf("@keyframes mk-escreve-abelha");
     const bloco = css.slice(i, css.indexOf("@keyframes mk-respira"));
-    // Os tempos (em segundos) dos quadros-chave que têm `translate`.
     const tempos = [...bloco.matchAll(/([\d.]+)%\s*\{([^}]*)\}/g)]
       .filter((m) => m[2].includes("translate"))
       .map((m) => (Number(m[1]) / 100) * 2.525);
-    // Duas por linha: o começo (i × 0,525 s) e o fim (0,425 s depois). A abelha também
-    // espera a escrita no começo (0 s) e termina junto com a última linha (2,525 s).
     const esperados = [0, 0.425, 0.525, 0.95, 1.05, 1.475, 1.575, 2.0, 2.1, 2.525];
     expect(tempos.length).toBe(esperados.length);
     tempos.forEach((t, k) => expect(Math.abs(t - esperados[k])).toBeLessThan(0.005));
+    // Na página, a abelha fica um ponto à frente da escrita (o mesmo vão do favo pronto)
+    // e termina logo depois da última linha, onde fica a abelha da página.
+    const xs = passosDaAbelha().map((p) => p.x);
+    const vao = ABELHA_NA_PAGINA.cx - 520;
+    expect(xs[1]).toBeCloseTo(834 + vao - ABELHA.cx, 0);
+    expect(xs[2]).toBeCloseTo(190 + vao - ABELHA.cx, 0);
+    expect(xs[9]).toBeCloseTo(ABELHA_NA_PAGINA.cx - ABELHA.cx, 0);
   });
 
-  it("a versão rápida (esperas curtas) escreve as cinco linhas em 0,87 s, com a abelha junto, e só muda os tempos", () => {
-    const rapido = createElement(Escrevendo, { altura: 14, rapida: true });
-    expect(renderToStaticMarkup(rapido)).toContain('class="mk-escrevendo mk-rapida"');
-    expect(renderToStaticMarkup(createElement(Escrevendo, { altura: 14 }))).toContain('class="mk-escrevendo"');
-    expect(css).toMatch(/\.mk-rapida \.mk-e-linha\s*\{\s*animation:\s*mk-escreve-linha 0\.15s linear both;\s*animation-delay:\s*calc\(var\(--i\) \* 180ms\)/);
-    expect(css).toMatch(/mk-escreve-abelha-rapida 0\.87s linear both/);
-    expect(4 * 0.18 + 0.15).toBeCloseTo(0.87, 5);
-    // Os tempos dos quadros-chave seguem os das linhas e as posições são as mesmas da versão normal.
-    const i = css.indexOf("@keyframes mk-escreve-abelha-rapida");
-    const bloco = css.slice(i, css.indexOf("}\n  }\n", i) + 1);
-    const tempos = [...bloco.matchAll(/([\d.]+)%\s*\{([^}]*)\}/g)]
-      .filter((m) => m[2].includes("translate"))
-      .map((m) => (Number(m[1]) / 100) * 0.87);
-    const esperados = [0, 0.15, 0.18, 0.33, 0.36, 0.51, 0.54, 0.69, 0.72, 0.87];
-    expect(tempos.length).toBe(esperados.length);
-    tempos.forEach((t, k) => expect(Math.abs(t - esperados[k])).toBeLessThan(0.005));
-    const normal = css.slice(css.indexOf("@keyframes mk-escreve-abelha {"), css.indexOf("@keyframes mk-respira"));
-    const posicoes = (t: string) => [...t.matchAll(/translate:\s*(-?[\d.]+)px\s+(-?[\d.]+|0)(?:px)?/g)].map((m) => `${m[1]} ${m[2]}`);
-    expect(posicoes(bloco)).toEqual(posicoes(normal));
-  });
-
-  it("a abelha só desce de linha em linha (nunca sobe) e termina no ponto final", () => {
+  it("a abelha só desce de linha em linha (nunca sobe) e termina no ponto final da página", () => {
     const passos = passosDaAbelha();
     expect(passos.length).toBeGreaterThanOrEqual(9);
     const ys = passos.map((p) => p.y);
     ys.forEach((y, k) => k > 0 && expect(y).toBeGreaterThanOrEqual(ys[k - 1]));
-    expect(passos[passos.length - 1]).toEqual({ x: 0, y: 0 });
+    expect(passos[passos.length - 1]).toEqual({ x: Number((ABELHA_NA_PAGINA.cx - ABELHA.cx).toFixed(1)), y: 0 });
     // O começo é na primeira linha, bem acima do ponto final.
     expect(passos[0].y).toBeLessThan(-500);
   });
 
   it("depois de escrito, só a abelha respira, devagar, e é a única repetição do arquivo", () => {
-    // Há duas respirações (a da escrita normal e a da rápida), e são as únicas repetições.
-    expect(conta(css, "infinite")).toBe(2);
-    expect(conta(css, "mk-respira 1.9s ease-in-out")).toBe(2);
+    expect(conta(css, "infinite")).toBe(1);
     expect(css).toMatch(/mk-respira 1\.9s ease-in-out 2\.6s infinite/);
     expect(css).toMatch(/@keyframes mk-respira\s*\{[^}]*\}[^}]*scale: 1\.16/s);
+  });
+});
+
+describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () => {
+  /** Um desenho de mentira: as animações da escrita, a respiração e o que `animate` recebe. */
+  function falso() {
+    const feitas: { classe: string; quadros: Keyframe[]; opcoes: KeyframeAnimationOptions }[] = [];
+    const animacao = (nome: string) => {
+      const a = { animationName: nome, ritmo: 1, cancelada: false, finished: Promise.resolve(), updatePlaybackRate(r: number) { a.ritmo = r; }, cancel() { a.cancelada = true; } };
+      return a;
+    };
+    const escrita = [animacao("mk-escreve-linha"), animacao("mk-escreve-abelha")];
+    const respira = animacao("mk-respira");
+    const peca = (classe: string) => ({
+      animate(quadros: Keyframe[], opcoes: KeyframeAnimationOptions) {
+        feitas.push({ classe, quadros, opcoes });
+        return { finished: Promise.resolve() } as unknown as Animation;
+      },
+    });
+    const desenho = {
+      getAnimations: () => [...escrita, respira] as unknown as Animation[],
+      querySelectorAll: (sel: string) => (sel === ".mk-e-linha" ? [0, 1, 2, 3, 4].map(() => peca("linha")) : [peca("abelha")]),
+    };
+    return { desenho, feitas, escrita, respira };
+  }
+
+  it("a abelha acaba a página depressa, para de respirar, e as linhas voltam ao favo, todas juntas; depois avisa", async () => {
+    vi.useFakeTimers();
+    const { desenho, feitas, escrita, respira } = falso();
+    let avisou = false;
+    terminarAEscrita(desenho, false, () => (avisou = true));
+    escrita.forEach((a) => expect(a.ritmo).toBe(ACELERAR_AO_TERMINAR));
+    expect(respira.ritmo).toBe(1);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(respira.cancelada).toBe(true);
+    const linhas = feitas.filter((f) => f.classe === "linha");
+    expect(linhas).toHaveLength(5);
+    linhas.forEach((f, i) => {
+      expect(f.quadros).toEqual([{ d: `path("${LINHAS_DA_PAGINA[i]}")` }, { d: `path("${LINHAS_DO_FAVO[i]}")` }]);
+      expect(f.opcoes.duration).toBe(VIRAR_COLMEIA);
+      expect(f.opcoes.delay ?? 0).toBe(0);
+    });
+    const abelha = feitas.find((f) => f.classe === "abelha")!;
+    expect(abelha.quadros.at(-1)).toEqual({ translate: "0 0" });
+    // A colmeia fica à vista um instante antes do aviso.
+    expect(avisou).toBe(false);
+    await vi.advanceTimersByTimeAsync(COLMEIA_A_VISTA);
+    expect(avisou).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("para quem pediu menos movimento, avisa na hora, sem mexer em nada", () => {
+    const { desenho, feitas } = falso();
+    let avisou = false;
+    terminarAEscrita(desenho, true, () => (avisou = true));
+    expect(avisou).toBe(true);
+    expect(feitas).toHaveLength(0);
+  });
+
+  it("se a tela sai no meio, não avisa", async () => {
+    vi.useFakeTimers();
+    const { desenho } = falso();
+    let avisou = false;
+    const cancelar = terminarAEscrita(desenho, false, () => (avisou = true));
+    cancelar();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(avisou).toBe(false);
+    vi.useRealTimers();
   });
 });
 
@@ -178,7 +229,7 @@ describe("as regras do kit para a abelha na interface", () => {
 
   it("nada pisca, treme ou gira, e as linhas nunca mudam de altura nem sobem e descem", () => {
     expect(css).not.toMatch(/scaleY|translateY|rotate|blink|shake|skew/);
-    // Os únicos `scale` são os da abelha (o ponto e a respiração); as linhas só usam clip-path.
+    // Os únicos `scale` são os da abelha (o ponto e a respiração); as linhas só usam clip-path e `d`.
     expect(css).not.toMatch(/\.mk-e-linha[^}]*scale/);
   });
 
