@@ -80,6 +80,27 @@ describe("o favo se escrevendo (carregando)", () => {
     tempos.forEach((t, k) => expect(Math.abs(t - esperados[k])).toBeLessThan(0.005));
   });
 
+  it("a versão rápida (esperas curtas) escreve as cinco linhas em 0,87 s, com a abelha junto, e só muda os tempos", () => {
+    const rapido = createElement(Escrevendo, { altura: 14, rapida: true });
+    expect(renderToStaticMarkup(rapido)).toContain('class="mk-escrevendo mk-rapida"');
+    expect(renderToStaticMarkup(createElement(Escrevendo, { altura: 14 }))).toContain('class="mk-escrevendo"');
+    expect(css).toMatch(/\.mk-rapida \.mk-e-linha\s*\{\s*animation:\s*mk-escreve-linha 0\.15s linear both;\s*animation-delay:\s*calc\(var\(--i\) \* 180ms\)/);
+    expect(css).toMatch(/mk-escreve-abelha-rapida 0\.87s linear both/);
+    expect(4 * 0.18 + 0.15).toBeCloseTo(0.87, 5);
+    // Os tempos dos quadros-chave seguem os das linhas e as posições são as mesmas da versão normal.
+    const i = css.indexOf("@keyframes mk-escreve-abelha-rapida");
+    const bloco = css.slice(i, css.indexOf("}\n  }\n", i) + 1);
+    const tempos = [...bloco.matchAll(/([\d.]+)%\s*\{([^}]*)\}/g)]
+      .filter((m) => m[2].includes("translate"))
+      .map((m) => (Number(m[1]) / 100) * 0.87);
+    const esperados = [0, 0.15, 0.18, 0.33, 0.36, 0.51, 0.54, 0.69, 0.72, 0.87];
+    expect(tempos.length).toBe(esperados.length);
+    tempos.forEach((t, k) => expect(Math.abs(t - esperados[k])).toBeLessThan(0.005));
+    const normal = css.slice(css.indexOf("@keyframes mk-escreve-abelha {"), css.indexOf("@keyframes mk-respira"));
+    const posicoes = (t: string) => [...t.matchAll(/translate:\s*(-?[\d.]+)px\s+(-?[\d.]+|0)(?:px)?/g)].map((m) => `${m[1]} ${m[2]}`);
+    expect(posicoes(bloco)).toEqual(posicoes(normal));
+  });
+
   it("a abelha só desce de linha em linha (nunca sobe) e termina no ponto final", () => {
     const passos = passosDaAbelha();
     expect(passos.length).toBeGreaterThanOrEqual(9);
@@ -91,7 +112,9 @@ describe("o favo se escrevendo (carregando)", () => {
   });
 
   it("depois de escrito, só a abelha respira, devagar, e é a única repetição do arquivo", () => {
-    expect(conta(css, "infinite")).toBe(1);
+    // Há duas respirações (a da escrita normal e a da rápida), e são as únicas repetições.
+    expect(conta(css, "infinite")).toBe(2);
+    expect(conta(css, "mk-respira 1.9s ease-in-out")).toBe(2);
     expect(css).toMatch(/mk-respira 1\.9s ease-in-out 2\.6s infinite/);
     expect(css).toMatch(/@keyframes mk-respira\s*\{[^}]*\}[^}]*scale: 1\.16/s);
   });

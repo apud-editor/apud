@@ -53,6 +53,7 @@ import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
 import { montarMenus } from "./menus";
 import { Escrevendo, Simbolo } from "../marca/Marca";
+import { useEsperaVisivel } from "../marca/espera";
 import type { EscolhaDeTema } from "../tema/tema";
 
 interface Props {
@@ -230,6 +231,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
   const [configuracoes, setConfiguracoes] = useState<{ aba: AbaDasConfiguracoes } | null>(null);
   const [exportando, setExportando] = useState(false);
+  // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
+  const favoNoPdf = useEsperaVisivel(exportando);
   const [exportado, setExportado] = useState<string | null>(null);
   const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
   const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
@@ -517,7 +520,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           <button type="button" className="btn primario" onClick={exportar} disabled={exportando}>
             {exportando ? (
               <>
-                <Escrevendo altura={14} />
+                {favoNoPdf && <Escrevendo altura={14} rapida />}
                 Montando o PDF…
               </>
             ) : (
