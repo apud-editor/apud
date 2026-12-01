@@ -1,9 +1,9 @@
 // As referências e as citações no modelo do Apud.
 //
-// Como o resto do modelo, este formato é do Apud: não é o do Typst (hayagriva),
-// nem o do CSL, nem o do editor. Quem converte para o Typst é
-// src/citacoes/hayagriva.ts. Assim, se um dia o motor de PDF mudar, os
-// trabalhos continuam valendo.
+// Como o resto do modelo, este formato é do Apud: não é o do CSL (o do
+// Zotero), nem o do editor. Quem converte para o CSL-JSON, que o citeproc-js lê
+// para montar a lista, é src/citacoes/csl-json.ts (e preparar.ts, com as regras
+// do modelo). Assim, se um dia o motor da lista mudar, os trabalhos continuam valendo.
 //
 // Uma referência guarda os dados da obra, nunca a forma: "SILVA, João Pedro."
 // ou "Silva, J. P." quem decide é o perfil da norma.

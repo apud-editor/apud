@@ -154,32 +154,32 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
   set par(justify: false, first-line-indent: 0pt, hanging-indent: 1.27cm, leading: 1.15em, spacing: 1.15em + 0 * 1.15em)
   set block(spacing: 1.15em + 0 * 1.15em)
   show link: set text(lang: "en")
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Abrigo municipal amplia vagas no inverno. (2024, 3 de julho). "#emph[#"Jornal do Litoral"]#". "#link("https://jornaldolitoral.example.org/abrigo")[#"https://jornaldolitoral.example.org/abrigo"]]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Alves, Ana Maria, Brito, Bruno, Cunha, Carla, & Dias, Davi. (2022). "#emph[#"Avaliação psicológica"]#". Summus."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Associação Brasileira de Ensino de Psicologia. (2023). "#emph[#"Diretrizes para o estágio em psicologia"]#". ABEP."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Costa, Helena. (2021). O acolhimento no serviço de saúde mental. Em Rui Melo & Sara Nunes (Orgs.), "#emph[#"Psicologia e saúde coletiva: Práticas no SUS"]#" (pp. 9–30). Artmed."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Dias, Eva, & Lopes, Ivo. (2025). Vínculo terapêutico na atenção psicossocial. "#emph[#"Psicologia em Estudo"]#", "#emph[#"10"]#"(2), 1–15. "#link("https://doi.org/10.0000/pe.2025.0102")[#"https://doi.org/10.0000/pe.2025.0102"]]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Ferraz, Lia. (2024). Grupos terapêuticos com adolescentes. "#emph[#"Revista Brasileira de Psicoterapia"]#", "#emph[#"26"]#", Artigo e2024017."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Freitas, Lucas Moreira de. (2017). "#emph[#"A proteção social à população em situação de rua: Entre o direito e a tutela"]#" [Tese de doutorado, Universidade Estadual de Londrina]. "#link("https://repositorio.example.org/freitas2017")[#"https://repositorio.example.org/freitas2017"]]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Garcia, Paulo. (2015). "#emph[#"Terapia cognitiva"]#". Sinopsys."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#emph[#"Guia de normalização de trabalhos acadêmicos"]#". (2025). Editora Universitária."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"INPSI. (2011). "#emph[#"Censo da psicologia no Brasil"]#". INPSI."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Lei nº 10.216, de 6 de abril de 2001 (2001). "#link("https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm")[#"https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm"]]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Lima, Ana, Costa, Bruno, & Reis, Carla. (2018). "#emph[#"Saúde mental na atenção básica"]#". Artmed."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Morais, Tânia. (2024, 2 de maio). "#emph[#"Saúde mental de estudantes universitários"]#". Portal Psicologia Hoje. "#link("https://psicologiahoje.example.org/saude-mental-estudantes")[#"https://psicologiahoje.example.org/saude-mental-estudantes"]]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Moura, Lúcia. (s.d.). "#emph[#"Memórias do hospício"]#". Livraria Central."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Nogueira, Marcos. (2023). "#emph[#"Estimativa da população em situação de rua no Brasil"]#" (Nota Técnica nº 103). Instituto de Pesquisa Social."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Nunes, Teresa. (2016). "#emph[#"Diário de campo"]#"."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Pinto, Rosa. (2017). "#emph[#"Cartas a uma jovem terapeuta"]#"."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Prado, Juliana [@juprado]. (2025, 16 de fevereiro). "#emph[#"Acolhimento na orla: nossa equipe está nas ruas"]#" [Vídeo]. Instagram. "#link("https://www.instagram.com/reel/exemplo/")[#"https://www.instagram.com/reel/exemplo/"]]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Rudio, Franz. (2002). "#emph[#"Introdução ao projeto de pesquisa"]#". Vozes."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Rudio, Franz. (2003). "#emph[#"Orientação não diretiva"]#". Vozes."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Silva, João Pedro. (2019). "#emph[#"Psicologia clínica: Fundamentos e prática"]#" (2ª ed.). Vozes."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Silva, José. (2021). "#emph[#"Psicopatologia descritiva"]#". Manole."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Silva, Marta. (2021). "#emph[#"Psicoterapia breve"]#". Manole."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Smith, John. (2019). "#emph[#"Clinical supervision in practice"]#". Northfield Press."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Souza, Maria. (2020a). "#emph[#"Clínica ampliada"]#". Hucitec."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Souza, Maria. (2020b). "#emph[#"Escuta qualificada"]#". Hucitec."]
-  block(inset: (left: 1.5em))[#h(-1.5em)#"Teles, Luísa, & Andrade, Marcos. (2024). Categorizações de pessoas em situação de rua. Em "#emph[#"Anais do Seminário de Políticas Públicas"]#" (pp. 15–30). Editora do Seminário. "#link("https://anais.example.org/teles2024.pdf")[#"https://anais.example.org/teles2024.pdf"]]
+  block(par[#"Abrigo municipal amplia vagas no inverno. (2024, 3 de julho). "#emph[#"Jornal do Litoral"]#". "#link("https://jornaldolitoral.example.org/abrigo")[#"https://jornaldolitoral.example.org/abrigo"]])
+  block(par[#"Alves, Ana Maria, Brito, Bruno, Cunha, Carla, & Dias, Davi. (2022). "#emph[#"Avaliação psicológica"]#". Summus."])
+  block(par[#"Associação Brasileira de Ensino de Psicologia. (2023). "#emph[#"Diretrizes para o estágio em psicologia"]#". ABEP."])
+  block(par[#"Costa, Helena. (2021). O acolhimento no serviço de saúde mental. Em Rui Melo & Sara Nunes (Orgs.), "#emph[#"Psicologia e saúde coletiva: Práticas no SUS"]#" (pp. 9–30). Artmed."])
+  block(par[#"Dias, Eva, & Lopes, Ivo. (2025). Vínculo terapêutico na atenção psicossocial. "#emph[#"Psicologia em Estudo"]#", "#emph[#"10"]#"(2), 1–15. "#link("https://doi.org/10.0000/pe.2025.0102")[#"https://doi.org/10.0000/pe.2025.0102"]])
+  block(par[#"Ferraz, Lia. (2024). Grupos terapêuticos com adolescentes. "#emph[#"Revista Brasileira de Psicoterapia"]#", "#emph[#"26"]#", Artigo e2024017."])
+  block(par[#"Freitas, Lucas Moreira de. (2017). "#emph[#"A proteção social à população em situação de rua: Entre o direito e a tutela"]#" [Tese de doutorado, Universidade Estadual de Londrina]. "#link("https://repositorio.example.org/freitas2017")[#"https://repositorio.example.org/freitas2017"]])
+  block(par[#"Garcia, Paulo. (2015). "#emph[#"Terapia cognitiva"]#". Sinopsys."])
+  block(par[#emph[#"Guia de normalização de trabalhos acadêmicos"]#". (2025). Editora Universitária."])
+  block(par[#"INPSI. (2011). "#emph[#"Censo da psicologia no Brasil"]#". INPSI."])
+  block(par[#"Lei nº 10.216, de 6 de abril de 2001 (2001). "#link("https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm")[#"https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm"]])
+  block(par[#"Lima, Ana, Costa, Bruno, & Reis, Carla. (2018). "#emph[#"Saúde mental na atenção básica"]#". Artmed."])
+  block(par[#"Morais, Tânia. (2024, 2 de maio). "#emph[#"Saúde mental de estudantes universitários"]#". Portal Psicologia Hoje. "#link("https://psicologiahoje.example.org/saude-mental-estudantes")[#"https://psicologiahoje.example.org/saude-mental-estudantes"]])
+  block(par[#"Moura, Lúcia. (s.d.). "#emph[#"Memórias do hospício"]#". Livraria Central."])
+  block(par[#"Nogueira, Marcos. (2023). "#emph[#"Estimativa da população em situação de rua no Brasil"]#" (Nota Técnica nº 103). Instituto de Pesquisa Social."])
+  block(par[#"Nunes, Teresa. (2016). "#emph[#"Diário de campo"]#"."])
+  block(par[#"Pinto, Rosa. (2017). "#emph[#"Cartas a uma jovem terapeuta"]#"."])
+  block(par[#"Prado, Juliana [@juprado]. (2025, 16 de fevereiro). "#emph[#"Acolhimento na orla: nossa equipe está nas ruas"]#" [Vídeo]. Instagram. "#link("https://www.instagram.com/reel/exemplo/")[#"https://www.instagram.com/reel/exemplo/"]])
+  block(par[#"Rudio, Franz. (2002). "#emph[#"Introdução ao projeto de pesquisa"]#". Vozes."])
+  block(par[#"Rudio, Franz. (2003). "#emph[#"Orientação não diretiva"]#". Vozes."])
+  block(par[#"Silva, João Pedro. (2019). "#emph[#"Psicologia clínica: Fundamentos e prática"]#" (2ª ed.). Vozes."])
+  block(par[#"Silva, José. (2021). "#emph[#"Psicopatologia descritiva"]#". Manole."])
+  block(par[#"Silva, Marta. (2021). "#emph[#"Psicoterapia breve"]#". Manole."])
+  block(par[#"Smith, John. (2019). "#emph[#"Clinical supervision in practice"]#". Northfield Press."])
+  block(par[#"Souza, Maria. (2020a). "#emph[#"Clínica ampliada"]#". Hucitec."])
+  block(par[#"Souza, Maria. (2020b). "#emph[#"Escuta qualificada"]#". Hucitec."])
+  block(par[#"Teles, Luísa, & Andrade, Marcos. (2024). Categorizações de pessoas em situação de rua. Em "#emph[#"Anais do Seminário de Políticas Públicas"]#" (pp. 15–30). Editora do Seminário. "#link("https://anais.example.org/teles2024.pdf")[#"https://anais.example.org/teles2024.pdf"]])
 }
 

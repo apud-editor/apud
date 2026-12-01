@@ -274,6 +274,6 @@ describe("lista de referências", () => {
   it("só entram as obras citadas", () => {
     const refs = [livro("a", ["Alves, Ana"], 2020), livro("b", ["Brito, Bia"], 2021)];
     const { motor } = montar("abnt.txt", refs, [par(obra("b"))]);
-    expect(Object.keys(motor.referenciasDoTypst)).toEqual(["b"]);
+    expect(motor.itens.map((i) => i.id)).toEqual(["b"]);
   });
 });

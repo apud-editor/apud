@@ -1521,22 +1521,22 @@ function listaDeReferencias(lista: ListaPronta, r: Leitor, m: Medidas): string {
     // "-pessoas"), como manda a regra para palavras. Num endereço da internet isso
     // muda o endereço: nos endereços, o hífen não se repete.
     `  show link: set text(lang: "en")`,
-    ...lista.referencias.map((ref) => `  ${referenciaParaTypst(ref, lista.recuoDoEstilo)}`),
+    ...lista.referencias.map((ref) => `  ${referenciaParaTypst(ref)}`),
     `}`,
     "",
   ].join("\n");
 }
 
 /**
- * Uma referência pronta como um bloco do Typst, do jeito que o Typst montava a
- * lista até a 3m (typst-layout, regra da bibliography): um bloco por
- * referência; com o recuo do estilo (APA), o bloco tem 1,5 em de recuo à
- * esquerda e a primeira linha volta 1,5 em. O texto vai como texto do Typst
- * (#"…"), sem passar pela marcação: as aspas, o "*" e o "_" saem como estão.
+ * Uma referência pronta como um parágrafo do Typst, num bloco. O parágrafo de
+ * verdade (par) é o que faz valer o recuo das linhas seguintes do modelo (APA:
+ * 1,27 cm): até a 5a-1, cada referência era um bloco sem parágrafo, o Typst não
+ * aplicava o recuo do modelo, e a APA saía com o recuo de 1,5 em que o Typst
+ * punha por causa do estilo (0,63 cm). O texto vai como texto do Typst (#"…"),
+ * sem passar pela marcação: as aspas, o "*" e o "_" saem como estão.
  */
-export function referenciaParaTypst(ref: ReferenciaPronta, recuoDoEstilo: boolean): string {
-  const corpo = ref.pedacos.map(pedacoDaListaParaTypst).join("");
-  return recuoDoEstilo ? `block(inset: (left: 1.5em))[#h(-1.5em)${corpo}]` : `block[${corpo}]`;
+export function referenciaParaTypst(ref: ReferenciaPronta): string {
+  return `block(par[${ref.pedacos.map(pedacoDaListaParaTypst).join("")}])`;
 }
 
 /** Um pedaço da referência, com as marcas na mesma ordem em que o Typst as punha. */

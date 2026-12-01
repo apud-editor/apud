@@ -14,7 +14,6 @@ import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { criarMotor, citacoesDoTexto } from "../src/citacoes/motor";
 import { escaparTexto, pedacosParaTypst, referenciaParaTypst } from "../src/conversor/typst";
-import { itensDaLista } from "../src/citacoes/csl-json";
 import { montarLista, type PedacoDaLista, type ReferenciaPronta } from "../src/citacoes/lista";
 import { arquivosDasImagens } from "../src/conversor/elementos";
 import { pedidoNoModelo } from "../src/conversor/abertura";
@@ -472,7 +471,7 @@ export function rodarTrabalho({ documento, escritas }: { documento: Documento; e
   const { perfil, csl, modelo } = norma;
   const motor = criarMotor(documento, perfil);
   const titulo = valorEfetivo(modelo, "referencias", "título")?.texto ?? "Referências";
-  const lista = montarLista(csl, itensDaLista(motor.referenciasDoTypst));
+  const lista = montarLista(csl, motor.itens);
   // Na ordem do texto, para o motor saber qual é a primeira citação de cada obra.
   const avisos: string[] = [];
   const chamadas = citacoesDoTexto(documento.blocos).map((c, i) => {
@@ -485,7 +484,7 @@ export function rodarTrabalho({ documento, escritas }: { documento: Documento; e
     ...chamadas,
     `#heading(numbering: none)[${escaparTexto(titulo)}]`,
     `#{`,
-    ...lista.referencias.map((r) => `  ${referenciaParaTypst(r, lista.recuoDoEstilo)}`),
+    ...lista.referencias.map((r) => `  ${referenciaParaTypst(r)}`),
     `}`,
   ].join("\n");
 

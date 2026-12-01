@@ -43,8 +43,9 @@ export interface ListaPronta {
   referencias: ReferenciaPronta[];
   /**
    * O estilo pede recuo nas linhas seguintes (hanging-indent="true", a APA).
-   * O Typst punha, nesse caso, cada referência num bloco com 1,5 em de recuo à
-   * esquerda e a primeira linha puxada de volta; o conversor faz igual.
+   * Desde a 5a-2, quem decide o recuo no PDF é o modelo ("recuo das linhas
+   * seguintes" da Lista de referências); o valor do estilo fica aqui para um
+   * estilo importado sugerir o recuo (4a).
    */
   recuoDoEstilo: boolean;
 }
