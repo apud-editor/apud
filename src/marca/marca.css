@@ -1,78 +1,71 @@
-/* Logo e símbolo do Apud (componentes em Marca.tsx).
-   Todas as classes começam com "mk-" para não esbarrar nas de outras telas. */
+/* Marca do Apud, kit v2 (componentes em Marca.tsx; regras em claude/v2-marca-revisao.md).
+   Todas as classes começam com "mk-" para não esbarrar nas de outras telas.
+
+   Cores: o favo na cor de destaque (cobalto; azul claro no escuro); o nome e a
+   abelha na cor da logo (grafite; branco no escuro). */
 
 .mk-logo,
 .mk-simbolo {
   display: block;
   flex: none;
-  color: var(--logo); /* as letras usam currentColor */
+  overflow: visible;
+  color: var(--logo); /* o nome usa currentColor */
 }
 
-.mk-acento {
-  fill: var(--destaque); /* ponto, linha e cursor: azul cobalto (azul claro no escuro) */
+.mk-linha {
+  fill: var(--destaque);
 }
-
-.mk-linha,
-.mk-cursor {
+.mk-abelha {
+  fill: var(--logo);
   transform-box: fill-box;
-  transform-origin: left center;
+  transform-origin: center;
 }
 
-/* "Digitando": a linha encolhe e o cursor corre atrás dela e volta.
-   Acontece uma vez cada vez que o mouse entra ou o teclado chega no botão. */
-.mk-gatilho:hover .mk-linha,
-.mk-gatilho:focus-visible .mk-linha {
-  animation: mk-linha 0.8s ease 1;
-}
-.mk-gatilho:hover .mk-simbolo .mk-cursor,
-.mk-gatilho:focus-visible .mk-simbolo .mk-cursor {
-  animation: mk-cursor-simbolo 0.8s ease 1;
-}
-.mk-gatilho:hover .mk-logo .mk-cursor,
-.mk-gatilho:focus-visible .mk-logo .mk-cursor {
-  animation: mk-cursor-logo 0.8s ease 1;
-}
+.mk-linha-1 { --i: 0; }
+.mk-linha-2 { --i: 1; }
+.mk-linha-3 { --i: 2; }
+.mk-linha-4 { --i: 3; }
+.mk-linha-5 { --i: 4; }
 
-@keyframes mk-linha {
-  0% {
-    transform: scaleX(1);
+/* "O favo vira página" (escolha do Francisco, 01/12/2026): enquanto o mouse está
+   em cima (ou o teclado está no botão), as linhas do favo se alinham num parágrafo
+   justificado, com o recuo na primeira e a última curta, e a abelha anda até o fim
+   dela, como ponto final, com um quique. Ao sair, tudo volta a ser favo. As linhas
+   só mudam de largura, nunca de altura (viraria um equalizador de som), e começam
+   com um pequeno atraso uma da outra. Sai rápido e chega macio.
+   Cada linha traz a sua forma de página em --mk-pagina (Marca.tsx). */
+/* Só para quem não pediu menos movimento no sistema. Quem pediu vê o favo parado,
+   pronto, com a abelha no lugar (nada disto vale para ele). */
+@media (prefers-reduced-motion: no-preference) {
+  .mk-linha {
+    transition: d 0.45s cubic-bezier(0.3, 0, 0.2, 1) calc(var(--i) * 35ms);
   }
-  45% {
-    transform: scaleX(0.22);
+  .mk-abelha {
+    transition: translate 0.45s cubic-bezier(0.3, 0, 0.2, 1) 0.14s;
   }
-  100% {
-    transform: scaleX(1);
-  }
-}
-@keyframes mk-cursor-simbolo {
-  0% {
-    transform: translateX(0);
-  }
-  45% {
-    transform: translateX(-456px);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-@keyframes mk-cursor-logo {
-  0% {
-    transform: translateX(0);
-  }
-  45% {
-    transform: translateX(-243px);
-  }
-  100% {
-    transform: translateX(0);
-  }
-}
-
-/* Quem pediu menos movimento no sistema vê a marca parada. */
-@media (prefers-reduced-motion: reduce) {
   .mk-gatilho:hover .mk-linha,
-  .mk-gatilho:hover .mk-cursor,
-  .mk-gatilho:focus-visible .mk-linha,
-  .mk-gatilho:focus-visible .mk-cursor {
-    animation: none;
+  .mk-gatilho:focus-visible .mk-linha {
+    d: var(--mk-pagina);
+  }
+  .mk-gatilho:hover .mk-abelha,
+  .mk-gatilho:focus-visible .mk-abelha {
+    translate: var(--mk-passo) 0;
+    animation: mk-quique 0.8s linear 1;
+  }
+
+  /* O quique da abelha ao chegar no fim da linha (uma vez cada vez que o mouse entra). */
+  @keyframes mk-quique {
+    0%,
+    62% {
+      scale: 1;
+      animation-timing-function: ease-out;
+    }
+    76% {
+      scale: 1.22;
+      animation-timing-function: ease-in-out;
+    }
+    100% {
+      scale: 1;
+    }
   }
 }

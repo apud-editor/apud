@@ -11,6 +11,7 @@
 
 import { useEffect, useRef } from "react";
 import { prenderTab } from "../editor/foco";
+import { Logo } from "../marca/Marca";
 import cpal from "../licencas/citeproc-js-CPAL-1.0.txt?raw";
 import avisoDoCiteproc from "../licencas/citeproc-js-LICENSE.txt?raw";
 
@@ -65,6 +66,9 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
   return (
     <div className="janela-fundo" onClick={(e) => e.target === e.currentTarget && aoFechar()}>
       <div ref={janela} className="janela-citacao janela-sobre" role="dialog" aria-modal="true" aria-labelledby="titulo-do-sobre">
+        <div className="sobre-marca">
+          <Logo altura={34} titulo="apud" />
+        </div>
         <h2 id="titulo-do-sobre">Sobre o Apud</h2>
         <p className="dica-form">Editor de texto acadêmico: você escreve o conteúdo, e o modelo aplica a norma. Estas são as peças de outros que vêm nele:</p>
         <ul className="sobre-pecas">
