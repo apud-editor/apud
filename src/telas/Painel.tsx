@@ -3,7 +3,7 @@ import { armazenamento, partesDoArquivo, rodandoNoPrograma } from "../arquivos/a
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
 import SeletorDeTema from "../tema/SeletorDeTema";
-import { Escrevendo, FavoApagado, Logo } from "../marca/Marca";
+import { FavoApagado, Logo, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
@@ -338,9 +338,9 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
               <span>Última edição</span>
             </div>
             {linhas === null || esperaDosTrabalhos.visivel ? (
-              <p className="vazio vazio-esperando">
-                {esperaDosTrabalhos.visivel && <Escrevendo altura={14} pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />}
-                Procurando os trabalhos…
+              <p className="vazio">
+                {esperaDosTrabalhos.visivel && <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />}
+                Procurando os trabalhos{esperaDosTrabalhos.visivel ? "" : "…"}
               </p>
             ) : daVista.length === 0 ? (
               pastaAberta !== null ? (

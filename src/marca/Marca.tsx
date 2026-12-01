@@ -229,8 +229,9 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
 
 /**
  * O carregando (0d-2; desde a 0d-4, "a abelha monta a página e ela vira
- * colmeia", ideia do Francisco): para as esperas de verdade (a Prévia montando
- * as páginas, o PDF sendo montado). Enquanto espera, a abelha escreve as cinco
+ * colmeia", ideia do Francisco): só para as esperas grandes (a primeira
+ * montagem da Prévia e o PDF sendo montado; 0d-6). As pequenas usam a
+ * `AbelhaDaEspera`. Enquanto espera, a abelha escreve as cinco
  * linhas como uma página, da esquerda para a direita, uma por vez, e fica no fim
  * dela respirando devagar (abelha.css). Quando `pronto` fica verdadeiro (a espera
  * acabou), a página se encaixa na colmeia (`terminarAEscrita`) e o desenho avisa
@@ -257,6 +258,66 @@ export function Escrevendo({ altura, pronto = false, aoTerminar }: { altura: num
       ))}
       <circle className="mk-e-abelha" cx={ABELHA.cx} cy={ABELHA.cy} r={ABELHA.r} />
     </svg>
+  );
+}
+
+/** O pulso da abelha das esperas pequenas quando a espera acaba (0d-6). */
+export const PULSO_DAS_PALAVRAS = { ate: 1.7, duracao: 350 };
+
+/**
+ * A espera pequena acabou: as palavrinhas e a abelha param onde estão (as
+ * animações pausam), a abelha dá um pulso e então `pronto()`. Sem animação,
+ * `pronto()` na hora.
+ */
+export function terminarAsPalavras(desenho: DesenhoAnimado, semMovimento: boolean, pronto: () => void): () => void {
+  let cancelado = false;
+  if (semMovimento || typeof desenho.getAnimations !== "function") {
+    pronto();
+    return () => {};
+  }
+  desenho.getAnimations({ subtree: true }).forEach((a) => a.pause());
+  const abelha = desenho.querySelectorAll(".mk-palavras-abelha")[0];
+  if (!abelha) {
+    pronto();
+    return () => {};
+  }
+  const pulso = abelha.animate(
+    [{ scale: 1 }, { scale: PULSO_DAS_PALAVRAS.ate, offset: 0.35 }, { scale: 1 }] as Keyframe[],
+    { duration: PULSO_DAS_PALAVRAS.duracao, easing: "ease-out", fill: "forwards" },
+  );
+  void pulso.finished
+    .catch(() => undefined)
+    .then(() => {
+      if (!cancelado) pronto();
+    });
+  return () => {
+    cancelado = true;
+  };
+}
+
+/**
+ * A abelha das esperas pequenas (0d-6, escolha do Francisco: "palavras"): antes
+ * do texto da espera, a abelha escreve três palavrinhas e volta voando para o
+ * começo (abelha.css). Quando `pronto` fica verdadeiro, para onde está, dá um
+ * pulso e avisa `aoTerminar`. Use com `useEspera`, como o `Escrevendo`:
+ * `{espera.visivel && <AbelhaDaEspera …/>}Buscando no Crossref{espera.visivel ? "" : "…"}`.
+ */
+export function AbelhaDaEspera({ pronto = false, aoTerminar }: { pronto?: boolean; aoTerminar?: () => void }) {
+  const desenho = useRef<HTMLSpanElement>(null);
+  const aviso = useRef(aoTerminar);
+  aviso.current = aoTerminar;
+  useEffect(() => {
+    if (!pronto || !desenho.current) return;
+    const semMovimento = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    return terminarAsPalavras(desenho.current as unknown as DesenhoAnimado, semMovimento, () => aviso.current?.());
+  }, [pronto]);
+  return (
+    <span ref={desenho} className="mk-palavras" aria-hidden="true">
+      <span className="mk-palavra mk-palavra-0" />
+      <span className="mk-palavra mk-palavra-1" />
+      <span className="mk-palavra mk-palavra-2" />
+      <span className="mk-palavras-abelha" />
+    </span>
   );
 }
 

@@ -17,7 +17,7 @@
 // fina e editável ali mesmo (o título curto é um dado do trabalho).
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as MouseDoReact } from "react";
-import { Escrevendo } from "../marca/Marca";
+import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { FAIXAS, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
 import { elementoDaPeca, linhasDoDado } from "../conversor/pecas";
@@ -513,12 +513,8 @@ function AcoesDaFaixa({
           >
             {logo.lendo || esperaDaLogo.visivel ? (
               <>
-                {esperaDaLogo.visivel ? (
-                  <Escrevendo altura={13} pronto={esperaDaLogo.pronto} aoTerminar={esperaDaLogo.terminou} />
-                ) : (
-                  <Icone nome="mais" tamanho={13} />
-                )}{" "}
-                Lendo a imagem…
+                {esperaDaLogo.visivel ? <AbelhaDaEspera pronto={esperaDaLogo.pronto} aoTerminar={esperaDaLogo.terminou} /> : <Icone nome="mais" tamanho={13} />} Lendo a imagem
+                {esperaDaLogo.visivel ? "" : "…"}
               </>
             ) : (
               <>
@@ -1118,8 +1114,14 @@ function AjustesDaPeca(p: PropsDosAjustes) {
             )}
             {p.peca.tipo === "logo" && (
               <button type="button" className="btn" disabled={p.lendoImagem || esperaDaImagem.visivel} onClick={p.aoTrocarImagem} title="Escolhe outra imagem; ela vale para todas as folhas">
-                {esperaDaImagem.visivel && <Escrevendo altura={14} pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
-                {p.lendoImagem || esperaDaImagem.visivel ? "Lendo a imagem…" : "Trocar a imagem…"}
+                {p.lendoImagem || esperaDaImagem.visivel ? (
+                  <>
+                    {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
+                    Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
+                  </>
+                ) : (
+                  "Trocar a imagem…"
+                )}
               </button>
             )}
             <button type="button" className="btn" onClick={p.aoApagar} title={dado ? "A peça sai desta folha; o dado continua nas Configurações › Dados" : "A peça sai desta folha"}>
