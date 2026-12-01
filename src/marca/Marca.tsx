@@ -91,20 +91,35 @@ export function Simbolo({ altura, titulo = "apud" }: PropsDaMarca) {
 export const ACELERAR_AO_TERMINAR = 5;
 
 /**
- * O encaixe da colmeia (0d-5, "ímã com batida", escolha do Francisco vendo GIFs:
- * "um click mesmo sem som, como se tudo estivesse no lugar"). Em ms:
+ * O encaixe da colmeia (0d-5, escolhas do Francisco vendo GIFs: "um click mesmo
+ * sem som, como se tudo estivesse no lugar"; ímã com batida + onda nas linhas +
+ * a abelha carrega, mais sutil, com uma pausa antes). Em ms, depois que a página
+ * está pronta:
+ * - PAUSA_ANTES: a página fica parada; nos últimos CARGA.duracao, a abelha se
+ *   encolhe de leve (até CARGA.ate), como quem toma fôlego;
  * - ATRACAO: as linhas são puxadas para a forma do favo, cada vez mais rápido;
- * - TRANCO: batem no lugar e voltam um fio (RECUO da distância, para o lado da página);
- * - ASSENTAR: voltam ao favo e param;
- * - no instante da batida, a abelha dá um pulso forte e curto (PULSO_DA_BATIDA, até 1,65 em 25 ms);
+ * - a batida corre as linhas de baixo para cima (ONDA ms de uma para a outra):
+ *   cada uma volta um fio (RECUO do caminho, para o lado da página) em TRANCO e
+ *   assenta em ASSENTAR;
+ * - na batida, a abelha solta: cresce e balança até parar (MOLA_DA_ABELHA);
  * - depois, a colmeia fica à vista COLMEIA_A_VISTA antes de quem espera mostrar o resultado.
  * Só a largura das linhas muda, nunca a altura; nada treme nem gira.
  */
+export const PAUSA_ANTES = 500;
+export const CARGA = { ate: 0.85, duracao: 350 };
 export const ATRACAO = 150;
+export const ONDA = 30;
 export const TRANCO = 60;
 export const ASSENTAR = 90;
-export const RECUO = 0.055;
-export const PULSO_DA_BATIDA = { ate: 1.65, subida: 25, duracao: 245 };
+export const RECUO = 0.07;
+/** O tamanho da abelha depois da batida: [ms desde a batida, escala]. */
+export const MOLA_DA_ABELHA: [number, number][] = [
+  [0, 0.85],
+  [30, 1.5],
+  [140, 0.93],
+  [230, 1.04],
+  [310, 1],
+];
 export const COLMEIA_A_VISTA = 200;
 
 const ACELERA = "cubic-bezier(0.5, 0, 0.75, 0)";
@@ -121,6 +136,27 @@ export function misturarCaminhos(de: string, para: string, t: number): string {
   });
 }
 
+/**
+ * Os momentos de uma peça no encaixe (sem contar a pausa): a página; a batida no
+ * favo (fim da atração); o favo parado até a onda chegar (`espera` ms); o tranco
+ * (um fio de volta); o favo. Devolve os quadros (com a propriedade `nome`) e a duração.
+ */
+export function quadrosDoEncaixe(nome: string, pagina: string, favo: string, recuo: string, espera: number): { quadros: Keyframe[]; duracao: number } {
+  const duracao = ATRACAO + espera + TRANCO + ASSENTAR;
+  const momentos: [number, string, string | undefined][] = [
+    [0, pagina, ACELERA],
+    [ATRACAO, favo, "linear"],
+    [ATRACAO + espera, favo, FREIA],
+    [ATRACAO + espera + TRANCO, recuo, SUAVE],
+    [duracao, favo, undefined],
+  ];
+  const quadros = momentos
+    // Sem espera, a batida e o começo do tranco são o mesmo instante: fica só o segundo (que freia).
+    .filter((_, k) => k !== 1 || espera > 0)
+    .map(([ms, v, jeito]) => ({ offset: ms / duracao, ...(jeito ? { easing: jeito } : {}), [nome]: v }));
+  return { quadros: quadros as Keyframe[], duracao };
+}
+
 /** O mínimo do desenho que `terminarAEscrita` usa (dá para testar sem navegador). */
 export interface DesenhoAnimado {
   getAnimations?: (opcoes?: { subtree?: boolean }) => Animation[];
@@ -130,8 +166,9 @@ export interface DesenhoAnimado {
 /**
  * A espera acabou: a abelha acaba a página depressa (as animações da escrita
  * andam ACELERAR_AO_TERMINAR vezes mais rápido), para de respirar, e a página
- * se encaixa na colmeia (ver ATRACAO): as linhas, todas juntas, e a abelha, do
- * fim da página ao ponto final, com o pulso na batida. A colmeia fica à vista
+ * se encaixa na colmeia (ver PAUSA_ANTES): a pausa com a abelha carregando, as
+ * linhas puxadas todas juntas, a batida em onda de baixo para cima e a abelha,
+ * do fim da página ao ponto final, soltando na batida. A colmeia fica à vista
  * um instante e então `pronto()`. Sem animação (quem pediu menos movimento, ou
  * um navegador sem `getAnimations`), chama `pronto()` na hora.
  */
@@ -148,39 +185,35 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
   void Promise.all(escrita.map((a) => a.finished.catch(() => undefined))).then(async () => {
     if (cancelado) return;
     todas.filter(respira).forEach((a) => a.cancel());
-    const total = ATRACAO + TRANCO + ASSENTAR;
-    const batida = ATRACAO / total;
-    const fimDoTranco = (ATRACAO + TRANCO) / total;
-    const jeito: KeyframeAnimationOptions = { duration: total, fill: "forwards" };
-    // Os quatro momentos: a página, a batida no favo, o tranco (um fio de volta) e o favo.
-    const encaixe = (pagina: string, favo: string, recuo: string): Keyframe[] => [
-      { offset: 0, easing: ACELERA, v: pagina },
-      { offset: batida, easing: FREIA, v: favo },
-      { offset: fimDoTranco, easing: SUAVE, v: recuo },
-      { offset: 1, v: favo },
-    ];
+    const viradas: Animation[] = [];
     const linhas = Array.from(desenho.querySelectorAll(".mk-e-linha"));
-    const viradas = linhas.map((linha, i) => {
+    linhas.forEach((linha, i) => {
       const pagina = LINHAS_DA_PAGINA[i];
       const favo = LINHAS_DO_FAVO[i];
-      const quadros = encaixe(`path("${pagina}")`, `path("${favo}")`, `path("${misturarCaminhos(pagina, favo, 1 - RECUO)}")`).map(({ v, ...q }) => ({ ...q, d: v }));
-      return linha.animate(quadros as Keyframe[], jeito);
+      // A onda começa embaixo (a última linha, i = 4) e sobe.
+      const { quadros, duracao } = quadrosDoEncaixe("d", `path("${pagina}")`, `path("${favo}")`, `path("${misturarCaminhos(pagina, favo, 1 - RECUO)}")`, (4 - i) * ONDA);
+      viradas.push(linha.animate(quadros, { duration: duracao, delay: PAUSA_ANTES, fill: "both" }));
     });
     const abelha = desenho.querySelectorAll(".mk-e-abelha")[0];
     if (abelha) {
       const passo = ABELHA_NA_PAGINA.cx - ABELHA.cx;
-      const quadros = encaixe(`${passo.toFixed(1)}px 0`, "0 0", `${(passo * RECUO).toFixed(2)}px 0`).map(({ v, ...q }) => ({ ...q, translate: v }));
-      viradas.push(abelha.animate(quadros as Keyframe[], jeito));
-      const p = PULSO_DA_BATIDA;
+      // A abelha anda com a última linha (a primeira da onda).
+      const anda = quadrosDoEncaixe("translate", `${passo.toFixed(1)}px 0`, "0 0", `${(passo * RECUO).toFixed(2)}px 0`, 0);
+      viradas.push(abelha.animate(anda.quadros, { duration: anda.duracao, delay: PAUSA_ANTES, fill: "both" }));
       viradas.push(
-        abelha.animate(
-          [
-            { offset: 0, easing: FREIA, scale: 1 },
-            { offset: p.subida / p.duracao, easing: FREIA, scale: p.ate },
-            { offset: 1, scale: 1 },
-          ] as Keyframe[],
-          { duration: p.duracao, delay: ATRACAO, fill: "forwards" },
-        ),
+        abelha.animate([{ scale: 1, easing: SUAVE }, { scale: CARGA.ate }] as Keyframe[], {
+          duration: CARGA.duracao,
+          delay: PAUSA_ANTES - CARGA.duracao,
+          fill: "forwards",
+        }),
+      );
+      const fim = MOLA_DA_ABELHA[MOLA_DA_ABELHA.length - 1][0];
+      viradas.push(
+        abelha.animate(MOLA_DA_ABELHA.map(([ms, escala]) => ({ offset: ms / fim, easing: SUAVE, scale: escala })) as Keyframe[], {
+          duration: fim,
+          delay: PAUSA_ANTES + ATRACAO,
+          fill: "forwards",
+        }),
       );
     }
     await Promise.all(viradas.map((a) => a.finished.catch(() => undefined)));

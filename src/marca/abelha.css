@@ -42,24 +42,24 @@
   /* "A abelha monta a página e ela vira colmeia" (ideia do Francisco, 01/12/2026,
      0d-4). Enquanto a espera dura, as cinco linhas se escrevem na forma de página
      (a mesma do "favo vira página" da marca.css: recuo na primeira, pontas
-     alinhadas, a última curta): cada uma em 0,425 s, a seguinte 0,525 s depois da
-     anterior, 2,525 s ao todo. A página só vira colmeia quando a espera acaba, e
+     alinhadas, a última curta): cada uma em 0,34 s, a seguinte 0,42 s depois da
+     anterior, 2,02 s ao todo (0d-5: um pouco mais rápida que antes, 2,525 s). A página só vira colmeia quando a espera acaba, e
      isso é feito por código (`terminarAEscrita`, Marca.tsx): a abelha acaba a
      página depressa e as linhas voltam à forma do favo. Só a largura muda, nunca
      a altura. Cada linha traz a forma de página em --mk-pagina (Marca.tsx). */
   .mk-e-linha {
     d: var(--mk-pagina);
-    animation: mk-escreve-linha 0.425s linear both;
-    animation-delay: calc(var(--i) * 525ms);
+    animation: mk-escreve-linha 0.34s linear both;
+    animation-delay: calc(var(--i) * 420ms);
   }
   /* A abelha anda junto com a escrita, sempre um ponto à frente dela (os tempos
-     dos quadros-chave seguem os das linhas: começo da linha i em i × 0,525 s, fim
-     0,425 s depois) e termina logo depois da última linha da página, como ponto
+     dos quadros-chave seguem os das linhas: começo da linha i em i × 0,42 s, fim
+     0,34 s depois) e termina logo depois da última linha da página, como ponto
      final. Ali respira devagar (1,9 s por respiração) até a espera acabar. */
   .mk-e-abelha {
     animation:
-      mk-escreve-abelha 2.525s linear both,
-      mk-respira 1.9s ease-in-out 2.6s infinite;
+      mk-escreve-abelha 2.02s linear both,
+      mk-respira 1.9s ease-in-out 2.1s infinite;
   }
 
   @keyframes mk-escreve-linha {
