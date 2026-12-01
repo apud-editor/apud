@@ -9,6 +9,7 @@ import { textoNoModelo } from "../modelos/embutidos";
 import { rodandoNoPrograma } from "../arquivos/armazenamento";
 import { avisoDeFonte } from "./fonte";
 import { Escrevendo } from "../marca/Marca";
+import { useEsperaVisivel } from "../marca/espera";
 import { alturaNaPrevia, lugarDoBloco, rolagemPara, type PosicaoDoBloco } from "./acompanhar";
 import { aoMudarOTexto, gravarPreviaAutomatica, lerPreviaAutomatica, topoDaPrevia } from "./previa-automatica";
 
@@ -43,6 +44,8 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
   const [desatualizada, setDesatualizada] = useState(false);
   /** Há uma montagem em andamento (a de agora ou a que "Atualizar" pediu). */
   const [atualizando, setAtualizando] = useState(false);
+  // Atualizar costuma levar centésimos de segundo: o aviso só aparece se demorar (marca/espera.ts).
+  const avisarAtualizando = useEsperaVisivel(atualizando);
   /** O relógio da pausa antes de montar (700 ms depois da última mudança). */
   const relogio = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const ocupado = useRef(false);
@@ -211,9 +214,9 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
       <div className="previa-topo">
         <span className="previa-titulo">Prévia do PDF</span>
         {selo && <span className="selo-norma">{selo}</span>}
-        {atualizando && svg && (
+        {avisarAtualizando && svg && (
           <span className="dica dica-com-favo">
-            <Escrevendo altura={14} />
+            <Escrevendo altura={14} rapida />
             atualizando…
           </span>
         )}

@@ -94,12 +94,14 @@ export function Simbolo({ altura, titulo = "apud" }: PropsDaMarca) {
  * abelha respira devagar até a espera acabar (abelha.css). Parado e pronto para
  * quem pediu menos movimento. É só enfeite: o texto ao lado diz o que acontece.
  * Cores: favo e abelha na cor de destaque; dentro de um botão, na cor do texto.
+ * `rapida`: a escrita em 0,87 s, para as esperas curtas da Prévia e do PDF
+ * (a de 2,5 s é para a primeira montagem da Prévia, que leva alguns segundos).
  */
-export function Escrevendo({ altura }: { altura: number }) {
+export function Escrevendo({ altura, rapida = false }: { altura: number; rapida?: boolean }) {
   const c = CAIXA_DO_FAVO;
   const estilo: CSSProperties = { height: altura, width: (altura * c.largura) / c.altura };
   return (
-    <svg className="mk-escrevendo" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} aria-hidden="true" focusable="false">
+    <svg className={rapida ? "mk-escrevendo mk-rapida" : "mk-escrevendo"} viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} aria-hidden="true" focusable="false">
       {LINHAS_DO_FAVO.map((d, i) => (
         <path key={i} className="mk-e-linha" d={d} style={{ ["--i" as string]: i }} />
       ))}
