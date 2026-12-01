@@ -45,6 +45,12 @@ function atual(modelo: ModeloResolvido, d: Destino): ValorNoModelo | undefined {
   return valorEfetivo(modelo, d.elemento, d.propriedade);
 }
 
+/** As escolhas de um trabalho como uma camada de valores, como a de um modelo (as diferenças e os atalhos). */
+export interface CamadaDosAjustes {
+  diferencas: ValoresPorElemento;
+  atalhos: ValoresPorElemento;
+}
+
 /**
  * Aplica as escolhas de um trabalho sobre o modelo. Devolve o modelo com as
  * escolhas, ou só as mensagens de erro, se alguma não for aceita (aí nada se
@@ -52,6 +58,16 @@ function atual(modelo: ModeloResolvido, d: Destino): ValorNoModelo | undefined {
  * (valor que sai da norma) não impedem: o modelo volta junto com elas.
  */
 export function aplicarAjustes(modelo: ModeloResolvido, ajustes: Record<string, string>): { modelo?: ModeloResolvido; mensagens: Mensagem[] } {
+  const { camada, mensagens } = camadaDosAjustes(modelo, ajustes);
+  return camada ? { modelo: somar(modelo, camada), mensagens } : { mensagens };
+}
+
+/**
+ * As escolhas de um trabalho como uma camada por cima do modelo, conferidas
+ * como em aplicarAjustes. É também o que vira um modelo da pessoa no "Salvar
+ * como modelo" (4a-2: modeloDoTrabalho, em modelos/da-pessoa.ts).
+ */
+export function camadaDosAjustes(modelo: ModeloResolvido, ajustes: Record<string, string>): { camada?: CamadaDosAjustes; mensagens: Mensagem[] } {
   const mensagens: Mensagem[] = [];
   const diferencas: ValoresPorElemento = new Map();
   const atalhos: ValoresPorElemento = new Map();
@@ -112,5 +128,5 @@ export function aplicarAjustes(modelo: ModeloResolvido, ajustes: Record<string, 
   }
 
   if (mensagens.some((m) => m.gravidade === "erro")) return { mensagens: mensagens.filter((m) => m.gravidade === "erro") };
-  return { modelo: somar(modelo, { diferencas, atalhos }), mensagens };
+  return { camada: { diferencas, atalhos }, mensagens };
 }

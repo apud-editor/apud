@@ -92,8 +92,27 @@ export interface ValorNoModelo {
 /** Os valores de um modelo, por elemento e por propriedade. */
 export type ValoresPorElemento = Map<string, Map<string, ValorNoModelo>>;
 
+/**
+ * A referência a outro modelo, presa a uma revisão dele: de quem um modelo
+ * herda ("herda de: ABNT 2025, revisão 20") e de onde vêm as citações
+ * ("citações de: APA 7, revisão 17", 4a-2). Os modelos que vêm no Apud se
+ * acham pelo nome; os da pessoa (4a-2), pelo código (`id`), que não muda
+ * quando o modelo é renomeado.
+ */
+export interface ReferenciaAModelo {
+  /** O código do modelo (os da pessoa: "m-3f9a2c1d"). Sem ele, o modelo se acha pelo nome. */
+  id?: string;
+  nome: string;
+  versao?: string;
+  revisao: number;
+}
+
 export interface IdentificacaoDoModelo {
-  /** Identificador estável, tirado do nome: "Em branco" → "em-branco". */
+  /**
+   * Identificador estável. Nos modelos que vêm no Apud, tirado do nome
+   * ("Em branco" → "em-branco"); nos da pessoa (4a-2), o código próprio
+   * ("m-3f9a2c1d"), que não muda quando o modelo é renomeado.
+   */
   id: string;
   /** Nome para a pessoa: "ABNT", "Em branco", "ABNT – Universidade X". */
   nome: string;
@@ -103,7 +122,13 @@ export interface IdentificacaoDoModelo {
   dataDaRevisao: string;
   notaDaRevisao: string;
   /** De quem este modelo herda. Só o Em branco (a raiz) não herda de ninguém. */
-  herdaDe?: { nome: string; versao?: string; revisao: number };
+  herdaDe?: ReferenciaAModelo;
+  /**
+   * A peça trocável das citações (decisão 12, 4a-2): de qual modelo vêm as
+   * regras de Citações e referências, o estilo CSL e a forma da Lista de
+   * referências. O que este modelo escreve vale por cima.
+   */
+  citacoesDe?: ReferenciaAModelo;
 }
 
 /** Um modelo lido e conferido: só os valores que ele mesmo escreve. */
@@ -115,6 +140,11 @@ export interface Modelo {
   atalhos: ValoresPorElemento;
   /** O comentário acima de cada seção (elemento), quando há. */
   notasDosElementos: Map<string, string>;
+  /**
+   * O modelo de onde vêm as citações (citacoesDe), já somado: posto pela
+   * conferência, antes de somar este modelo (herdar.ts, resolver).
+   */
+  pecaDasCitacoes?: ModeloResolvido;
 }
 
 /** Um modelo já somado aos de cima: o que o Apud usa para montar o PDF. */

@@ -85,13 +85,14 @@
 //  20. Etapa 4a-1 (decisão 18). O Espaço entre blocos aceita meia linha e
 //      pontos, como o Word: { "linhas": 0.5 }, { "pontos": 6 }. Um documento
 //      até a 19 só tem linhas inteiras de 1 a 5, e abre como está.
+//  21. Etapa 4a-2. O documento é o mesmo da 20 (mudou a cópia do modelo).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 20;
+export const VERSAO_DO_FORMATO = 21;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

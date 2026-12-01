@@ -1,0 +1,25 @@
+# ==============================================================================
+# Exemplo da peça trocável das citações (parte 4a-2, decisão 12)
+#
+# A forma do trabalho é a da ABNT (página, títulos, capa, citação longa...), e
+# as citações e as referências são as da APA: a linha "citações de" traz da APA
+# as regras de Citações e referências inteiras (com o estilo CSL) e a forma da
+# Lista de referências (o título, a entrelinha, o espaço entre as referências e
+# o recuo das linhas seguintes). O que este modelo escreve vale por cima.
+#
+# Como a linha "herda de", a "citações de" fica presa a uma revisão: quando a
+# APA ganhar uma revisão nova, o Apud avisa, e você confere se ainda serve.
+# Este arquivo é só um exemplo; ele fica na pasta exemplos/ para não aparecer
+# no programa. Os modelos da pessoa ganham a mesma peça pelas telas (4b).
+# ==============================================================================
+
+modelo: ABNT com citações da APA
+herda de: ABNT 2025, revisão 20
+citações de: APA 7, revisão 17
+revisão: 1
+data da revisão: 01/12/2026
+nota da revisão: Revisão 1 (01/12/2026, parte 4a-2): a forma da ABNT com as citações e as referências da APA, pela peça trocável das citações. A lista de referências tem o título em maiúsculas, como os outros títulos sem número da ABNT.
+
+== Lista de referências ==
+# A peça traz o título da APA ("Referências"); aqui ele volta ao da ABNT, por cima.
+título: REFERÊNCIAS                     | NBR 14724:2024 (UFV 2026), como os outros títulos sem número da ABNT

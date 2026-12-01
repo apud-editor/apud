@@ -27,6 +27,11 @@ export function normasEmbutidas(): string[] {
   return conferidos().flatMap((r) => (r.resolvido && r.resolvido.cadeia.length === 2 ? [r.resolvido.identificacao.nome] : []));
 }
 
+/** Os textos dos modelos que vêm no Apud (modelos/*.txt), para conferir os da pessoa junto (4a-2, modelos/da-pessoa.ts). */
+export function textosDosModelos() {
+  return comoArquivos(textos());
+}
+
 /** Os estilos CSL das listas de referências (até a etapa 5). */
 export function estilosEmbutidos() {
   return comoArquivos(estilos());

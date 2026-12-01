@@ -22,7 +22,9 @@ try {
 
 let comErro = false;
 for (const r of conferirModelos([...lerPasta(PASTA), ...exemplos])) {
-  const nome = r.resolvido ? `${r.arquivo} (${r.resolvido.cadeia.map((c) => `${c.nome}, revisão ${c.revisao}`).join(" › ")})` : r.arquivo;
+  // A peça trocável das citações (4a-2): de onde vêm as citações, quando não é da cadeia.
+  const pecas = r.resolvido?.cadeia.flatMap((c) => (c.citacoesDe ? [`citações de ${c.citacoesDe.nome}, revisão ${c.citacoesDe.revisao}`] : [])) ?? [];
+  const nome = r.resolvido ? `${r.arquivo} (${r.resolvido.cadeia.map((c) => `${c.nome}, revisão ${c.revisao}`).join(" › ")}${pecas.length ? `; ${pecas.join("; ")}` : ""})` : r.arquivo;
   const erros = r.mensagens.filter((m) => m.gravidade === "erro");
   if (erros.length || !r.resolvido) comErro = true;
   console.log(`\n${nome}: ${erros.length ? `✗ ${erros.length} erro(s)` : "✓ sem erros"}`);

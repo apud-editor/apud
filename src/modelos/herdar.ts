@@ -32,14 +32,63 @@ function porCima(valores: ValoresPorElemento, atalhos: ValoresPorElemento, eleme
 }
 
 /**
+ * A peça trocável das citações (decisão 12; escolha do Francisco, 01/12/2026):
+ * as regras de Citações e referências inteiras (com o estilo CSL) e a forma da
+ * Lista de referências (o título, a entrelinha, o espaço entre as referências
+ * e o recuo das linhas seguintes). O resto da lista (o alinhamento, a página
+ * nova) e a citação longa ficam com a forma do modelo.
+ */
+export const PECA_DAS_CITACOES: Readonly<Record<string, "todas" | readonly string[]>> = {
+  citacoes: "todas",
+  referencias: ["título", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes"],
+};
+
+/**
+ * Os valores que a peça das citações traz do modelo de origem: os de
+ * Citações e referências, e os da forma da lista que valem nele (também os
+ * que a lista herda do Texto, como a entrelinha dupla da APA).
+ */
+export function valoresDaPeca(fonte: ModeloResolvido): Array<[elemento: string, propriedade: string, valor: ValorNoModelo]> {
+  const saida: Array<[string, string, ValorNoModelo]> = [];
+  for (const [elemento, quais] of Object.entries(PECA_DAS_CITACOES)) {
+    if (quais === "todas") {
+      for (const [p, v] of fonte.valores.get(elemento) ?? []) saida.push([elemento, p, v]);
+      continue;
+    }
+    for (const p of quais) {
+      const v = valorEfetivo(fonte, elemento, p);
+      if (v) saida.push([elemento, p, v]);
+    }
+  }
+  return saida;
+}
+
+/**
+ * Põe a peça das citações: as regras de Citações e referências são trocadas
+ * inteiras (as que só o modelo de cima tinha, como "o que a norma diz" da
+ * ABNT, saem), e a forma da lista vem por cima.
+ */
+function porAPeca(valores: ValoresPorElemento, atalhos: ValoresPorElemento, fonte: ModeloResolvido) {
+  for (const [elemento, quais] of Object.entries(PECA_DAS_CITACOES)) {
+    if (quais !== "todas") continue;
+    valores.delete(elemento);
+    atalhos.delete(elemento);
+  }
+  for (const [elemento, propriedade, v] of valoresDaPeca(fonte)) porCima(valores, atalhos, elemento, propriedade, v);
+}
+
+/**
  * Soma um modelo aos modelos de onde ele vem. `cadeia` vai da raiz (Em branco)
- * até o próprio modelo.
+ * até o próprio modelo. Um modelo com a peça das citações (pecaDasCitacoes,
+ * 4a-2) recebe primeiro os valores dela, por cima dos de cima, e depois os
+ * próprios: o que ele escreve vale por cima da peça.
  */
 export function resolver(cadeia: Modelo[]): ModeloResolvido {
   if (!cadeia.length) throw new Error("a cadeia de modelos está vazia");
   const valores: ValoresPorElemento = new Map();
   const atalhos: ValoresPorElemento = new Map();
   for (const modelo of cadeia) {
+    if (modelo.pecaDasCitacoes) porAPeca(valores, atalhos, modelo.pecaDasCitacoes);
     for (const [elemento, props] of modelo.atalhos) {
       if (!atalhos.has(elemento)) atalhos.set(elemento, new Map());
       for (const [nome, v] of props) atalhos.get(elemento)!.set(nome, v);
@@ -54,6 +103,26 @@ export function resolver(cadeia: Modelo[]): ModeloResolvido {
     valores: copiar(valores),
     atalhos: copiar(atalhos),
   };
+}
+
+/**
+ * Um modelo somado por cima do modelo de onde ele vem, já somado (o mesmo que
+ * resolver com a cadeia inteira): a peça das citações, se houver, e depois os
+ * valores dele. A conferência usa para somar os modelos em vários níveis sem
+ * refazer a conta dos de cima (4a-2).
+ */
+export function porCimaDe(base: ModeloResolvido, modelo: Modelo): ModeloResolvido {
+  const valores = copiar(base.valores);
+  const atalhos = copiar(base.atalhos);
+  if (modelo.pecaDasCitacoes) porAPeca(valores, atalhos, modelo.pecaDasCitacoes);
+  for (const [elemento, props] of modelo.atalhos) {
+    if (!atalhos.has(elemento)) atalhos.set(elemento, new Map());
+    for (const [nome, v] of props) atalhos.get(elemento)!.set(nome, v);
+  }
+  for (const [elemento, props] of modelo.diferencas) {
+    for (const [propriedade, v] of props) porCima(valores, atalhos, elemento, propriedade, v);
+  }
+  return { identificacao: modelo.identificacao, cadeia: [...base.cadeia, modelo.identificacao], valores, atalhos };
 }
 
 /**
