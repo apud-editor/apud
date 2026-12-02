@@ -34,20 +34,14 @@ export type LigacaoCsl =
   /** Troca as abreviaturas dos meses no bloco <terms>. */
   | { tipo: "meses" };
 
-const SEM_CAIXA_ALTA = { "text-case": null };
-
 /** As ligações de cada estilo do Apud, pelo nome do arquivo. */
 export const LIGACOES_DOS_ESTILOS: Readonly<Record<string, Readonly<Record<string, LigacaoCsl>>>> = {
   "abnt.csl": {
-    meses: { tipo: "meses" },
-    // Por extenso: SILVA, João. Abreviados: SILVA, J. ("iniciais" é a palavra da APA para o mesmo).
-    "referências, prenomes": {
-      tipo: "atributos",
-      porValor: { "por extenso": { initialize: "false" }, abreviados: { initialize: null }, iniciais: { initialize: null } },
-    },
-    // As maiúsculas são escritas pelo Apud (citacoes/preparar.ts), por causa da
-    // entidade subordinada: o estilo deixaria o nome inteiro em maiúsculas.
-    "referências, sobrenome": { tipo: "atributos", porValor: { maiúsculas: SEM_CAIXA_ALTA, "maiúsculas e minúsculas": SEM_CAIXA_ALTA } },
+    // Os prenomes, o sobrenome em maiúsculas, as palavras do endereço e do
+    // acesso e os meses saíram daqui na 5c: valem pelas mudanças por cima do
+    // estilo (citacoes/por-cima.ts), as mesmas em qualquer estilo. O sobrenome
+    // em maiúsculas continua escrito pelo Apud nos estilos dele
+    // (citacoes/preparar.ts), por causa da entidade subordinada.
     "referências, destaque do título": {
       tipo: "atributos",
       porValor: {
@@ -59,8 +53,8 @@ export const LIGACOES_DOS_ESTILOS: Readonly<Record<string, Readonly<Record<strin
     "referências, sem local": { tipo: "valor" },
     "referências, sem editora": { tipo: "valor" },
     "referências, sem local e editora": { tipo: "valor" },
-    "referências, rótulo do endereço": { tipo: "valor" },
-    "referências, rótulo do acesso": { tipo: "valor" },
+    // A ordem do mesmo autor na lista, com as letras 2020a e 2020b (5c): pelo título ou pela data.
+    "citação, mesmo autor e ano, ordem das letras": { tipo: "atributos", porValor: { "pelo título": { variable: "title" }, "pela data": { variable: "issued" } } },
     "autores, quatro ou mais": {
       tipo: "atributos",
       porValor: {
@@ -69,18 +63,8 @@ export const LIGACOES_DOS_ESTILOS: Readonly<Record<string, Readonly<Record<strin
       },
     },
   },
-  "apa.csl": {
-    // Por extenso: só na lista. As chamadas são montadas pelo Apud
-    // (citacoes/motor.ts), com iniciais para desempatar: (J. Pavan, 2025a).
-    "referências, prenomes": {
-      tipo: "atributos",
-      porValor: {
-        iniciais: {},
-        abreviados: {},
-        "por extenso": { "name@initialize": "false", "citation@disambiguate-add-givenname": "false" },
-      },
-    },
-  },
+  // Desde a 5c, os prenomes da APA valem pela mudança por cima (estilo, prenomes).
+  "apa.csl": {},
 };
 
 /** As ligações do estilo com esse nome (nenhuma, num estilo que não é do Apud). */

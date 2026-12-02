@@ -83,7 +83,9 @@
     <rights license="http://creativecommons.org/licenses/by-sa/3.0/">This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License</rights>
   </info>
   <locale xml:lang="pt-BR">
-    <!-- apud: meses -->
+    <!-- Os meses e as palavras do endereço e do acesso são termos: as mudanças
+         por cima do estilo (estilo, meses; estilo, rótulo do endereço; estilo,
+         rótulo do acesso) os trocam, como em qualquer estilo (etapa 5c). -->
     <terms>
       <term name="month-01" form="short">jan.</term>
       <term name="month-02" form="short">fev.</term>
@@ -102,6 +104,8 @@
         <multiple>org.</multiple>
       </term>
       <term name="in">In</term>
+      <term name="available at">Disponível em:</term>
+      <term name="accessed">Acesso em:</term>
       <term name="et-al">et al.</term>
       <term name="edition" form="short">ed.</term>
       <term name="page" form="short">
@@ -125,10 +129,8 @@
   <!-- Autor na lista de referências: SOBRENOME, Prenome; SOBRENOME, Prenome. -->
   <macro name="autor">
     <names variable="author">
-      <!-- apud: referências, prenomes -->
       <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
         <!-- As maiúsculas vêm escritas pelo Apud: BRASIL. Ministério da Saúde. -->
-        <!-- apud: referências, sobrenome -->
         <name-part name="family"/>
       </name>
       <et-al font-style="italic"/>
@@ -138,10 +140,8 @@
              com as marcas. Sem ele, o citeproc-js herda o nome do autor mas
              não a escolha dos prenomes (initialize). -->
         <names variable="editor">
-          <!-- apud: referências, prenomes -->
-          <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
-            <!-- apud: referências, sobrenome -->
-            <name-part name="family"/>
+              <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
+                <name-part name="family"/>
           </name>
           <et-al font-style="italic"/>
           <label form="short" prefix=" (" suffix=")" text-case="lowercase"/>
@@ -156,10 +156,8 @@
   <!-- Organizadores do livro, no capítulo: SOBRENOME, Prenome (org.) -->
   <macro name="organizadores">
     <names variable="editor">
-      <!-- apud: referências, prenomes -->
       <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
         <!-- As maiúsculas vêm escritas pelo Apud: BRASIL. Ministério da Saúde. -->
-        <!-- apud: referências, sobrenome -->
         <name-part name="family"/>
       </name>
       <et-al font-style="italic"/>
@@ -425,13 +423,11 @@
   <macro name="acesso">
     <group delimiter=". ">
       <group delimiter=" ">
-        <!-- apud: referências, rótulo do endereço -->
-        <text value="Disponível em:"/>
+        <text term="available at"/>
         <text variable="URL"/>
       </group>
       <group delimiter=" ">
-        <!-- apud: referências, rótulo do acesso -->
-        <text value="Acesso em:"/>
+        <text term="accessed"/>
         <date variable="accessed">
           <date-part name="day" suffix=" "/>
           <date-part name="month" form="short" suffix=" "/>
@@ -462,8 +458,13 @@
   <bibliography>
     <sort>
       <key macro="autor"/>
+      <!-- O mesmo autor: pelo título (NBR 6023:2025, 9.1) ou pela data, em ordem
+           cronológica (pedido do Francisco; a regra decide também as letras
+           2020a e 2020b). Sem o dia e o mês, o desempate continua pelo título. -->
+      <!-- apud: citação, mesmo autor e ano, ordem das letras -->
       <key variable="title"/>
       <key macro="ano"/>
+      <key variable="title"/>
     </sort>
     <layout>
       <choose>
@@ -580,15 +581,44 @@
         </else-if>
         <!-- apud modelo: modelo, lei = JURISDIÇÃO. **Lei nº 10.216, de 6 de abril de 2001**. Ementa. Cidade: Editora, ano. -->
         <else-if type="bill legislation" match="any">
-          <group delimiter=". " suffix=".">
-            <text macro="autor"/>
-            <text macro="titulo-da-lei"/>
-            <text variable="abstract"/>
-            <text macro="publicacao"/>
-            <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
-            <text variable="dimensions"/>
-            <text macro="acesso"/>
-          </group>
+          <choose>
+            <!-- A lei publicada dentro de outra obra (o Diário Oficial, um vade-mécum;
+                 NBR 6023:2025, 7.11; 5c): o destaque vai na obra, e a epígrafe fica
+                 sem destaque. BRASIL. Lei nº 10.406, de 10 de janeiro de 2002. Institui
+                 o Código Civil. **Diário Oficial da União**: seção 1, Brasília, DF, ano
+                 139, n. 8, p. 1-74, 11 jan. 2002. O volume vai como escrito ("ano 139"). -->
+            <if variable="container-title">
+              <group delimiter=". " suffix=".">
+                <text macro="autor"/>
+                <text variable="title"/>
+                <text variable="abstract"/>
+                <group delimiter=", ">
+                  <text macro="titulo-da-revista"/>
+                  <text macro="local"/>
+                  <text variable="volume"/>
+                  <group delimiter=" ">
+                    <label variable="issue" form="short"/>
+                    <text variable="issue"/>
+                  </group>
+                  <text macro="paginas"/>
+                  <text macro="data"/>
+                </group>
+                <text variable="dimensions"/>
+                <text macro="acesso"/>
+              </group>
+            </if>
+            <else>
+              <group delimiter=". " suffix=".">
+                <text macro="autor"/>
+                <text macro="titulo-da-lei"/>
+                <text variable="abstract"/>
+                <text macro="publicacao"/>
+                <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
+                <text variable="dimensions"/>
+                <text macro="acesso"/>
+              </group>
+            </else>
+          </choose>
         </else-if>
         <!-- apud modelo: modelo, tese = SOBRENOME, Prenome. **Título**: subtítulo. 2017. 312 f. Tese (Doutorado em Área) – Universidade, Cidade, 2017. -->
         <else-if type="thesis">

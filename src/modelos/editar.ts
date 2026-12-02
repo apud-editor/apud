@@ -19,6 +19,7 @@ import { atalho as definicaoDoAtalho, caminho, propriedade as definicaoDaProprie
 import { avisoDeEscolha, avisoDeNorma } from "./excecoes";
 import { porCimaDe, valorEfetivo } from "./herdar";
 import type { Modelo, ModeloResolvido, Situacao, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import { REGRAS_DA_LISTA_DO_MODELO_DE_CIMA } from "./arquivo-de-modelo";
 
 export type MudancaNoModelo = { ok: true; modelo: Modelo; avisos: string[] } | { ok: false; erro: string };
 
@@ -229,6 +230,8 @@ export function comEstiloDeCima(m: Modelo): Modelo {
   tirarDoMapa(diferencas, "citacoes", "estilo csl");
   const recuo = diferencas.get("referencias")?.get("recuo das linhas seguintes");
   if (recuo?.origem.startsWith("estilo importado")) tirarDoMapa(diferencas, "referencias", "recuo das linhas seguintes");
+  // As escolhas da lista que a importação pôs em "como no estilo" saem: volta a valer o modelo de cima (5c).
+  for (const nome of REGRAS_DA_LISTA_DO_MODELO_DE_CIMA) if (diferencas.get("citacoes")?.get(nome)?.origem.startsWith("estilo importado")) tirarDoMapa(diferencas, "citacoes", nome);
   const { estilos: _e, ...resto } = m;
   return { ...resto, diferencas };
 }

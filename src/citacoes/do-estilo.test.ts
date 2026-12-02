@@ -10,7 +10,7 @@ import { doProcessador, documentoParaTypstComLista } from "../conversor/com-list
 import { documentoVazio, type Referencia } from "../documento/modelo";
 import { citacaoSobrescrita, citacoesDoEstilo, pedidoAoEstilo } from "./do-estilo";
 import { montarCitacoes } from "./lista";
-import { pedacosComoTexto } from "./motor";
+import { citacoesDoTexto, pedacosComoTexto } from "./motor";
 import { textoDaCitacao } from "./todas";
 
 // Ler um estilo grande do Zotero leva até meio segundo no citeproc-js, e mais numa máquina lenta do GitHub.
@@ -40,6 +40,23 @@ describe("a citação vem do estilo; o Apud acrescenta o que é dele (decisão 1
     expect(c.get("[@garcia2015, local. 7]")).toBe("(Garcia, 2015, local. 7)");
     // A fala de participante não vai ao processador.
     expect(c.get("[sem referência: Usuária A]")).toBe("(Usuária A)");
+  });
+
+  it("a forma do autor na narrativa (5c): “só o ano” fica só com o resto do estilo; o “nome completo” vem do Apud", () => {
+    const { documento, escritas } = documentoDeProva();
+    const formas: Record<string, "só o ano" | "nome completo"> = { "@lima2018": "só o ano", "@dias2025 [p. 4]": "nome completo" };
+    citacoesDoTexto(documento.blocos).forEach((c, i) => {
+      if (c.tipo === "narrativa" && formas[escritas[i]]) c.autor = formas[escritas[i]];
+    });
+    for (const [estilo, pai, ano, nome] of [
+      [...RBCE, "(2018)", "Eva Dias e Ivo Lopes (2025, p. 4)"],
+      [...CARDIOLOGIA, "(2)", "Eva Dias e Ivo Lopes (10)"],
+    ] as const) {
+      const n = normaComEstiloDoZotero("abnt.txt", estilo, pai);
+      const { citacoes } = doProcessador(documento, n.modelo, n.csl);
+      const texto = new Map(citacoes!.map((m, i) => [escritas[i], pedacosComoTexto(m.pedacos)]));
+      expect([texto.get("@lima2018"), texto.get("@dias2025 [p. 4]")]).toEqual([ano, nome]);
+    }
   });
 
   it("a APA do Zotero: o que o CSL não sabe dizer sai como o estilo faz (o “&” também na narrativa, o título inteiro da lei)", () => {

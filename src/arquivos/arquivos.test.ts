@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { escreverArquivo, lerArquivo, type Trabalho } from "./formato";
 import { documentoVazio, type Referencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { modeloDoArquivo, modeloParaArquivo } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
@@ -89,6 +89,9 @@ const daEtapa5a3 = (n: string) => n.startsWith("citacoes › ") && regraDeCitaca
 const MUDARAM_NA_5A_3 = new Set(["citacoes › citação, mesmo sobrenome", "citacoes › citação, mesmo autor e ano, ordem das letras"]);
 /** A regra que a 5a-3 juntou a outra ("citação, mesmo sobrenome"). */
 const SAIU_NA_5A_3 = "citacoes › citação, mesmo sobrenome e ano";
+/** As regras da lista que viraram uma só na 5c (a antiga sai; a nova ganha o valor dela, se ela mudava o estilo). */
+const SAIRAM_NA_5C = new Set(REGRAS_QUE_VIRARAM_UMA.map((t) => `citacoes › ${t.antiga}`));
+const DA_5C = new Set([...REGRAS_QUE_VIRARAM_UMA.map((t) => `citacoes › ${t.nova}`), ...REGRAS_NOVAS_DA_5C.map((n) => `citacoes › ${n}`)]);
 
 /** A citação longa até a versão 17 (um parágrafo só, em "trechos") como ela abre desde a 18 (a lista dos parágrafos). */
 function citacoesDaVersao17(documento: { blocos: Record<string, unknown>[] }) {
@@ -107,21 +110,24 @@ const SAIRAM_NA_3H = new Set(["abertura.paginaDeTitulo › destaque do título",
 function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, comA3h = true, comA3k1a = true, comA3k1b = true) {
   const a = JSON.parse(antigo);
   const b = JSON.parse(regravado);
-  expect([b.versao, b.documento.versao]).toEqual([24, 24]);
+  expect([b.versao, b.documento.versao]).toEqual([25, 25]);
   const novos: string[] = [];
   for (const [el, props] of Object.entries(b.modelo.valores as Record<string, Record<string, unknown>>)) {
     for (const [nome, valor] of Object.entries(props)) {
       const antes = a.modelo.valores[el]?.[nome];
       if (antes === undefined) novos.push(`${el} › ${nome}`);
-      else if (!MUDARAM_NA_5A_3.has(`${el} › ${nome}`)) expect(valor).toEqual(antes);
+      else if (!MUDARAM_NA_5A_3.has(`${el} › ${nome}`) && !DA_5C.has(`${el} › ${nome}`)) expect(valor).toEqual(antes);
     }
   }
   expect(novos.length).toBeGreaterThan(0);
-  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !(comA3k1b && DA_3K_1B.has(n)) && !DA_3L_1.has(n) && !DA_3M_1.has(n) && !daEtapa5a3(n))).toEqual([]);
+  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !(comA3k1b && DA_3K_1B.has(n)) && !DA_3L_1.has(n) && !DA_3M_1.has(n) && !daEtapa5a3(n) && !DA_5C.has(n))).toEqual([]);
   for (const [el, props] of Object.entries(a.modelo.valores as Record<string, Record<string, unknown>>)) {
-    for (const nome of Object.keys(props)) if (!SAIRAM_NA_3H.has(`${el} › ${nome}`) && `${el} › ${nome}` !== SAIU_NA_5A_3) expect(b.modelo.valores[el]?.[nome], `${el} › ${nome}`).toBeDefined();
+    for (const nome of Object.keys(props)) if (!SAIRAM_NA_3H.has(`${el} › ${nome}`) && `${el} › ${nome}` !== SAIU_NA_5A_3 && !SAIRAM_NA_5C.has(`${el} › ${nome}`)) expect(b.modelo.valores[el]?.[nome], `${el} › ${nome}`).toBeDefined();
   }
   b.modelo.valores = a.modelo.valores;
+  // As escolhas do trabalho com as regras da lista que viraram uma só (5c).
+  const estilo = b.modelo.valores.citacoes?.["estilo csl"]?.valor ?? "";
+  a.ajustes = Object.fromEntries(Object.entries(a.ajustes as Record<string, Record<string, string>>).map(([n, r]) => [n, ajustesDaVersao24(r, estilo)]));
   a.versao = b.versao;
   a.documento.versao = b.documento.versao;
   // A única mudança no texto: a citação longa passa a ser a lista dos parágrafos (com um só).
@@ -133,7 +139,7 @@ const trabalho: Trabalho = {
   nome: "Relato de estágio",
   modelo: copiaNoArquivo("ABNT"),
   ajustes: {
-    ABNT: { "referências, prenomes": "abreviados", "Texto › fonte": "Arial" },
+    ABNT: { "estilo, prenomes": "iniciais", "Texto › fonte": "Arial" },
     APA: { "citação, primeira vez com três a cinco autores": "todos os autores" },
   },
   criadoEm: "2026-11-20T18:00:00.000Z",
@@ -182,7 +188,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa arquivo de uma versão mais nova do Apud", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.versao = 25;
+    novo.versao = 26;
     const r = lerArquivo(JSON.stringify(novo));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.erro).toContain("versão mais nova");
@@ -190,7 +196,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa texto numa versão do modelo que este Apud não conhece", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.documento.versao = 25;
+    novo.documento.versao = 26;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
     novo.documento.versao = 4;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
@@ -320,9 +326,9 @@ describe("formato do arquivo .apud", () => {
     expect(m.valores.get("abertura.pecas.titulo")?.get("destaque")).toMatchObject({ texto: "negrito", origem: "NBR 14724:2024, que não fixa o destaque", de: "ABNT" });
     expect([v("abertura.pecas.natureza", "entrelinha"), v("abertura.pecas.orientador", "entrelinha")]).toEqual(["simples", "simples"]);
     expect([v("abertura.pecas.natureza", "posição"), v("abertura.pecas.autor", "afastar")]).toEqual(["do meio para a direita", "sim"]);
-    // Gravado de novo, vai na versão 24 e abre igual.
+    // Gravado de novo, vai na versão 25 e abre igual.
     const regravado = escreverArquivo(r.trabalho);
-    expect(JSON.parse(regravado).versao).toBe(24);
+    expect(JSON.parse(regravado).versao).toBe(25);
     expect(lerArquivo(regravado)).toEqual(r);
   });
 
@@ -569,6 +575,13 @@ describe("formato do arquivo .apud", () => {
       expect(citacao(trabalho, "citação, mesmo autor e ano, ordem das letras")).toMatchObject({ texto: "pelo título", de: "ABNT" });
       // O que a cópia já tinha fica como estava.
       expect(citacao(trabalho, "citação, entidade subordinada")?.texto).toBe("só a entidade principal");
+      // As regras da 5c (versão 25): a que pode mudar o PDF entra com o neutro; as outras, com o valor da ABNT.
+      expect(citacao(trabalho, "citação, mesmo sobrenome e iniciais")).toMatchObject({ texto: "só as iniciais", de: "Em branco" });
+      expect(citacao(trabalho, "referências, jurisdição do órgão")).toMatchObject({ texto: "antes do órgão", de: "ABNT" });
+      // As regras da lista que viraram uma só: o mesmo valor, na regra nova.
+      expect(citacao(trabalho, "estilo, prenomes")).toMatchObject({ texto: "por extenso", de: "ABNT" });
+      expect(citacao(trabalho, "estilo, sobrenome")?.texto).toBe("maiúsculas");
+      expect(citacao(trabalho, "referências, prenomes")).toBeUndefined();
       expect(trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
       const [daCopia, doApud] = codigos(trabalho);
       expect(daCopia).toBe(doApud);
@@ -587,7 +600,9 @@ describe("formato do arquivo .apud", () => {
       // Antes, o DOI dispensava o endereço porque a APA tinha a regra do título da obra; agora a regra é própria, e vem da APA.
       expect(citacao(trabalho, "referências, doi dispensa endereço e acesso")).toMatchObject({ texto: "sim", de: "APA" });
       expect(citacao(trabalho, "citação, entidade subordinada")).toMatchObject({ texto: "o nome inteiro", de: "Em branco" });
-      expect(trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
+      // Os prenomes por extenso da revista: desde a 5c, a mudança por cima (a mesma lista).
+      expect(trabalho.ajustes).toEqual({ APA: { ...JSON.parse(texto).ajustes.APA, "referências, prenomes": undefined, "estilo, prenomes": "por extenso" } });
+      expect(citacao(trabalho, "estilo, prenomes")).toMatchObject({ texto: "iniciais", de: "APA" });
       const [daCopia, doApud] = codigos(trabalho);
       expect(daCopia).toBe(doApud);
       expect(lerArquivo(regravado)).toEqual(r);
@@ -888,13 +903,13 @@ describe("formato do arquivo .apud", () => {
     expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ok: true, trabalho });
   });
 
-  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 24", () => {
+  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 25", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
     expect(r).toEqual({ ok: true, trabalho });
-    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(24);
+    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(25);
   });
 
   /** A abertura como as versões 5 e 6 guardavam: caixas de marcar. */
@@ -914,7 +929,7 @@ describe("formato do arquivo .apud", () => {
   };
 
   for (const versao of [5, 6]) {
-    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 24`, () => {
+    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 25`, () => {
       const antigo = JSON.parse(escreverArquivo(trabalho));
       antigo.versao = versao;
       antigo.documento.versao = versao;
@@ -922,7 +937,7 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.blocos).toEqual(trabalho.documento.blocos);
-      expect(r.trabalho.documento.versao).toBe(24);
+      expect(r.trabalho.documento.versao).toBe(25);
       expect(r.trabalho.documento.abertura).toEqual({
         blocos: [
           { tipo: "capa" },
@@ -937,7 +952,7 @@ describe("formato do arquivo .apud", () => {
         semIdentificacao: true,
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
-      expect([regravado.versao, regravado.documento.versao]).toEqual([24, 24]);
+      expect([regravado.versao, regravado.documento.versao]).toEqual([25, 25]);
       expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
     });
   }
@@ -1320,7 +1335,7 @@ describe("um trabalho com tudo", () => {
 
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
-    expect(JSON.parse(texto).versao).toBe(24);
+    expect(JSON.parse(texto).versao).toBe(25);
     expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
   });
 

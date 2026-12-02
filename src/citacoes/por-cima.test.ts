@@ -115,6 +115,28 @@ describe("as mudanças valem em qualquer estilo (decisão 10)", () => {
     expect(comMeses.match(/<locale xml:lang="pt-BR">/g)).toHaveLength(1);
   });
 
+  it("o nome da revista (5c, decisão 30): a forma curta do campo da referência, ou o nome inteiro num estilo que abrevia", () => {
+    const obras: ItemCsl[] = [{ ...OBRAS[1], "container-title-short": "Rev. X" }];
+    const daRevista = (csl: string) => textoDaReferencia(montarLista(csl, obras).referencias[0]);
+    const apa = estiloDoZotero("apa.csl");
+    expect(daRevista(apa)).toContain("Revista X, 3");
+    expect(daRevista(aplicarMudancasPorCima(apa, { nomeDaRevista: "abreviado" }))).toContain("Rev. X, 3");
+    const nlm = estiloDoZotero("nlm-citation-sequence.csl");
+    expect(daRevista(nlm)).toContain("Rev X [Internet]");
+    expect(daRevista(aplicarMudancasPorCima(nlm, { nomeDaRevista: "por extenso" }))).toContain("Revista X [Internet]");
+    // Sem a forma curta no cadastro, o nome inteiro.
+    expect(textoDaReferencia(montarLista(aplicarMudancasPorCima(apa, { nomeDaRevista: "abreviado" }), [OBRAS[1]]).referencias[0])).toContain("Revista X, 3");
+  });
+
+  it("as palavras acertadas ao jeito do estilo (5c): sem os dois-pontos dobrados e sem o “em” dobrado da UFRGS", () => {
+    // A IEEE põe os dois-pontos depois do termo: “Acessado em:” não sai “Acessado em::”.
+    const ieee = aplicarMudancasPorCima(estiloDoZotero("ieee.csl"), { palavras: { "available at": "Disponível online em:", accessed: "Acessado em:" } });
+    expect(daObra(ieee, "artigo")).toContain("Acessado em: 15 de maio de 2025. [Online]. Disponível online em: https://x.org/a");
+    // A UFRGS escreve o acesso em dois termos, “acesso” e “em”: o segundo sai, e a palavra pedida vale inteira.
+    const ufrgs = aplicarMudancasPorCima(estiloDoZotero("associacao-brasileira-de-normas-tecnicas-ufrgs.csl"), { palavras: { "available at": "Disponível em:", accessed: "Consultado em:" } });
+    expect(daObra(ufrgs, "artigo")).toContain("Disponível em: https://x.org/a. Consultado em: 15 maio 2025.");
+  });
+
   it("todas juntas, em todos os estilos: a lista muda e continua inteira", () => {
     const todas: MudancasPorCima = { etAlNaLista: { aPartirDe: 3, primeiros: 1 }, prenomes: "iniciais", antesDoUltimo: "e", sobrenome: "maiúsculas", palavras: { "available at": "Acesso via" } };
     for (const nome of ESTILOS) {

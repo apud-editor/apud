@@ -17,6 +17,8 @@ import { documentoVazio, type Autor, type Citacao, type Documento, type ObraCita
 import { aplicarRegrasNoCsl, LIGACOES_DOS_ESTILOS, ligacoesDoEstilo, marcasDoEstilo } from "./estilos";
 import { criarMotor, pedacosComoTexto, type FormaDoAutor } from "./motor";
 import { prepararReferencias } from "./preparar";
+import { listaDoTrabalho } from "../conversor/com-lista";
+import { textoDaReferencia } from "./lista";
 
 const PASTA = join(import.meta.dirname, "..", "..", "modelos");
 const lerPasta = (pasta: string): Arquivo[] =>
@@ -68,6 +70,7 @@ const livro = (id: string, autores: string[], ano: number, titulo = `Obra ${id}`
 const obra = (referencia: string, pagina?: string): ObraCitada => (pagina ? { referencia, localizador: { tipo: "pagina", valor: pagina } } : { referencia });
 const par = (...obras: ObraCitada[]): Citacao => ({ tipo: "parenteses", obras });
 const narr = (o: ObraCitada): Citacao => ({ tipo: "narrativa", obra: o });
+const narrComo = (o: ObraCitada, autor: "nome completo" | "só o ano"): Citacao => ({ tipo: "narrativa", obra: o, autor });
 
 /** As citações montadas na ordem, com o modelo dado (e o estilo dele). */
 function montar(modelo: ModeloResolvido, referencias: Referencia[], citacoes: Citacao[], forma?: FormaDoAutor) {
@@ -128,9 +131,10 @@ describe("as marcas para a 5c", () => {
 
   it("o lugar das iniciais pode ser outro entre parênteses e na narrativa (dois valores)", () => {
     const abnt = modeloPronto("abnt.txt");
-    expect(montar(abnt, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "Pavan, J. (2025)"]);
-    const narrativaAntes = modeloDeTeste("ABNT 2025, revisão 21", "citação narrativa, lugar das iniciais: antes do sobrenome");
-    expect(montar(narrativaAntes, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "J. Pavan (2025)"]);
+    // NBR 10520:2023, 6.1.5: (Barbosa, C., 1958) entre parênteses; "Segundo O. Barbosa (1958)" na narrativa (desde a 5c).
+    expect(montar(abnt, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "J. Pavan (2025)"]);
+    const narrativaDepois = modeloDeTeste("ABNT 2025, revisão 22", "citação narrativa, lugar das iniciais: depois do sobrenome");
+    expect(montar(narrativaDepois, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "Pavan, J. (2025)"]);
   });
 
   it("“nome completo”: o nome do cadastro por extenso; “só o ano”: só o ano e a página", () => {
@@ -140,7 +144,31 @@ describe("as marcas para a 5c", () => {
     expect(montar(abnt, pavan, [narr(obra("leonel")), par(obra("lima", "3"))], "só o ano")).toEqual(["(2025)", "(2018, p. 3)"]);
     expect(montar(modeloPronto("apa.txt"), pavan, [narr(obra("julia"))], "só o ano")).toEqual(["(2025)"]);
     // Sem a forma, como sempre (as iniciais entram porque a outra Pavan também é citada).
-    expect(montar(abnt, pavan, [narr(obra("leonel")), narr(obra("julia"))])).toEqual(["Pavan, L. A. (2025)", "Pavan, J. (2025)"]);
+    expect(montar(abnt, pavan, [narr(obra("leonel")), narr(obra("julia"))])).toEqual(["L. A. Pavan (2025)", "J. Pavan (2025)"]);
+  });
+
+  it("a forma guardada na citação narrativa (5c) vale sem pedir; o nome pelo qual a pessoa é conhecida entra no “nome completo”", () => {
+    const abnt = modeloPronto("abnt.txt");
+    const conhecido = [livro("castro", ["Castro, Francisco Diniz Só de"], 2024, "Título", {}), ...pavan];
+    (conhecido[0].autores[0] as { nomeConhecido?: string }).nomeConhecido = "Francisco Castro";
+    expect(montar(abnt, conhecido, [narrComo(obra("castro"), "nome completo"), narrComo(obra("castro", "4"), "só o ano"), narr(obra("castro"))])).toEqual([
+      "Francisco Castro (2024)",
+      "(2024, p. 4)",
+      "Castro (2024)",
+    ]);
+    // Sem o nome conhecido, o do cadastro por extenso.
+    expect(montar(abnt, pavan, [narrComo(obra("leonel"), "nome completo")])).toEqual(["Leonel Arcângelo Pavan (2025)"]);
+  });
+
+  it("as iniciais também coincidem: a ABNT escreve os prenomes por extenso; a APA, só o sobrenome; o Em branco, as iniciais", () => {
+    const barbosa = [livro("cassio", ["Barbosa, Cássio"], 1965), livro("celso", ["Barbosa, Celso"], 1965), livro("olavo", ["Barbosa, Olavo"], 1965)];
+    const citacoes = [par(obra("cassio")), narr(obra("celso")), par(obra("olavo"))];
+    // NBR 10520:2023, 6.1.5: (Barbosa, Cássio, 1965); "De acordo com Celso Barbosa (1965)"; Olavo não coincide nas iniciais.
+    expect(montar(modeloPronto("abnt.txt"), barbosa, citacoes)).toEqual(["(Barbosa, Cássio, 1965)", "Celso Barbosa (1965)", "(Barbosa, O., 1965)"]);
+    // APA 7, 8.20: com as mesmas iniciais, a chamada de sempre.
+    expect(montar(modeloPronto("apa.txt"), barbosa, citacoes)).toEqual(["(Barbosa, 1965)", "Barbosa (1965)", "(O. Barbosa, 1965)"]);
+    const soIniciais = modeloDeTeste("ABNT 2025, revisão 22", "citação, mesmo sobrenome e iniciais: só as iniciais");
+    expect(montar(soIniciais, barbosa, citacoes)).toEqual(["(Barbosa, C., 1965)", "C. Barbosa (1965)", "(Barbosa, O., 1965)"]);
   });
 
   it("a ordem das letras 2020a e 2020b é um valor: “pelo título” (ABNT) ou “pela data” (APA)", () => {
@@ -153,8 +181,55 @@ describe("as marcas para a 5c", () => {
       return [itens.depois["call-number"], itens.antes["call-number"]];
     };
     expect(letras(modeloPronto("abnt.txt"))).toEqual(["2020a", "2020b"]);
-    expect(letras(modeloDeTeste("ABNT 2025, revisão 21", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual(["2020b", "2020a"]);
+    expect(letras(modeloDeTeste("ABNT 2025, revisão 22", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual(["2020b", "2020a"]);
     expect(letras(modeloPronto("apa.txt"))).toEqual(["2020b", "2020a"]);
+  });
+
+  it("“pela data” na ABNT (5c): a lista também sai em ordem cronológica, e as letras batem com ela", () => {
+    const refs = [
+      livro("set", ["Souza, Ana"], 2020, "A obra de setembro", { data: { ano: 2020, mes: 9 } }),
+      livro("fev", ["Souza, Ana"], 2020, "B obra de fevereiro", { data: { ano: 2020, mes: 2 } }),
+      livro("velha", ["Souza, Ana"], 2018, "Z obra de 2018"),
+    ];
+    const lista = (m: ModeloResolvido) => {
+      const n = normaDoTrabalho(m, ESTILOS);
+      const doc: Documento = { ...documentoVazio(), referencias: refs, blocos: [{ tipo: "paragrafo", trechos: refs.map((r) => ({ citacao: par(obra(r.id)) })) }, { tipo: "referencias" }] };
+      return listaDoTrabalho(doc, n.modelo, n.csl)!.referencias.map(textoDaReferencia).map((t) => t.replace(/^SOUZA, Ana\. (.+?)\. Petrópolis: Vozes, (\S+?)\.$/, "$1 $2"));
+    };
+    // ABNT (NBR 6023:2025, 9.1): pelo título.
+    expect(lista(modeloPronto("abnt.txt"))).toEqual(["A obra de setembro 2020a", "B obra de fevereiro 2020b", "Z obra de 2018 2018"]);
+    // Pela data: a mais antiga primeiro, com a letra a.
+    expect(lista(modeloDeTeste("ABNT 2025, revisão 22", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual([
+      "Z obra de 2018 2018",
+      "B obra de fevereiro 2020a",
+      "A obra de setembro 2020b",
+    ]);
+  });
+
+  it("a instituição em partes (5c, decisão 23): a jurisdição antes do órgão na ABNT, sem ela na APA; a sigla como o modelo pede", () => {
+    const ms: Referencia = { id: "ms", tipo: "livro", autores: [{ instituicao: "Ministério da Saúde", jurisdicao: "Brasil" }], titulo: "Saúde mental", data: { ano: 2014 }, editora: "MS", cidade: "Brasília" };
+    const ibge: Referencia = { id: "ibge", tipo: "livro", autores: [{ instituicao: "Instituto Brasileiro de Geografia e Estatística", sigla: "IBGE" }], titulo: "Censo", data: { ano: 2020 }, editora: "IBGE", cidade: "Rio de Janeiro" };
+    const refs = [ms, ibge];
+    const citacoes = [par(obra("ms")), par(obra("ibge")), narr(obra("ibge")), par(obra("ibge"))];
+    // ABNT: (Brasil, 2014), a entidade principal; o nome por extenso, que é a entrada da lista.
+    expect(montar(modeloPronto("abnt.txt"), refs, citacoes)).toEqual(["(Brasil, 2014)", "(Instituto Brasileiro de Geografia e Estatística, 2020)", "Instituto Brasileiro de Geografia e Estatística (2020)", "(Instituto Brasileiro de Geografia e Estatística, 2020)"]);
+    // A ABNT com a entrada abreviada: a sigla na chamada e na lista.
+    const sigla = modeloDeTeste("ABNT 2025, revisão 22", "citação, sigla da instituição: só a sigla");
+    expect(montar(sigla, refs, citacoes).slice(1)).toEqual(["(IBGE, 2020)", "IBGE (2020)", "(IBGE, 2020)"]);
+    // APA: sem a jurisdição; a sigla apresentada na primeira citação, se a pessoa pedir (APA 7, 8.21).
+    expect(montar(modeloPronto("apa.txt"), refs, citacoes)[0]).toBe("(Ministério da Saúde, 2014)");
+    const apresentada = modeloDeTeste("APA 7, revisão 19", "citação, sigla da instituição: apresentar na primeira citação");
+    expect(montar(apresentada, refs, citacoes).slice(1)).toEqual(["(Instituto Brasileiro de Geografia e Estatística [IBGE], 2020)", "IBGE (2020)", "(IBGE, 2020)"]);
+    expect(montar(apresentada, refs, [narr(obra("ibge")), par(obra("ibge"))])).toEqual(["Instituto Brasileiro de Geografia e Estatística (IBGE, 2020)", "(IBGE, 2020)"]);
+    // A lista: BRASIL. Ministério da Saúde (ABNT); Ministério da Saúde (APA); IBGE com a entrada abreviada.
+    const lista = (m: ModeloResolvido) => {
+      const n = normaDoTrabalho(m, ESTILOS);
+      const doc: Documento = { ...documentoVazio(), referencias: refs, blocos: [{ tipo: "paragrafo", trechos: citacoes.map((citacao) => ({ citacao })) }, { tipo: "referencias" }] };
+      return listaDoTrabalho(doc, n.modelo, n.csl)!.referencias.map(textoDaReferencia);
+    };
+    expect(lista(modeloPronto("abnt.txt"))).toEqual(["BRASIL. Ministério da Saúde. Saúde mental. Brasília: MS, 2014.", "INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. Censo. Rio de Janeiro: IBGE, 2020."]);
+    expect(lista(sigla)[1]).toBe("IBGE. Censo. Rio de Janeiro: IBGE, 2020.");
+    expect(lista(modeloPronto("apa.txt"))[1]).toMatch(/^Ministério da Saúde\. \(2014\)/);
   });
 
   it("de onde vem a citação: do Apud nos estilos do Apud; do estilo num estilo importado (decisão 17, a 4a liga)", () => {
@@ -169,7 +244,7 @@ describe("a lista única e os estilos", () => {
     const nomes = REGRAS_DE_CITACAO.map((r) => r.nome);
     expect(new Set(nomes).size).toBe(nomes.length);
     expect(REGRAS_COM_VALOR_NEUTRO).not.toContain("estilo csl");
-    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(61);
+    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(60);
   });
 
   it("cada marca de um estilo do Apud tem ligação, e cada ligação tem marca", () => {
@@ -198,9 +273,9 @@ describe("a lista única e os estilos", () => {
   });
 
   it("a conferência recusa uma regra com efeito desligada e um Em branco sem o valor neutro", () => {
-    expect(() => modeloDeTeste("ABNT 2025, revisão 21", "citação, entidade subordinada: só a entidade principal | teste | desligada")).toThrow(/tem efeito nas citações e não pode ficar desligada/);
+    expect(() => modeloDeTeste("ABNT 2025, revisão 22", "citação, entidade subordinada: só a entidade principal | teste | desligada")).toThrow(/tem efeito nas citações e não pode ficar desligada/);
     // As que só dizem o que a norma pede podem ficar desligadas.
-    expect(() => modeloDeTeste("ABNT 2025, revisão 21", "expressões latinas: só em notas de referência | teste | desligada")).not.toThrow();
+    expect(() => modeloDeTeste("ABNT 2025, revisão 22", "expressões latinas: só em notas de referência | teste | desligada")).not.toThrow();
     const semNeutro = MODELOS.map((m) => (m.nome === "em-branco.txt" ? { ...m, conteudo: m.conteudo.replace(/^citação, ano: .*$/m, "") } : m));
     const r = conferirModelos(semNeutro).find((x) => x.arquivo === "em-branco.txt")!;
     expect(r.mensagens.map((m) => m.texto)).toEqual([

@@ -47,13 +47,13 @@ function comRevisaoNova(arquivo: string, trocas: Array<[de: string | RegExp, par
 /** A linha da página nova da lista de referências, na ABNT. */
 const PAGINA_NOVA_DA_LISTA = /^página nova: menos em artigo( +\| NBR 14724:2024, que não fixa a página nova \(como)/m;
 
-/** A ABNT na revisão 22: o recuo do texto e a página nova da lista mudam; a errata (só anotação) também. */
-const abnt22 = comRevisaoNova("abnt.txt", [
+/** A ABNT na revisão 23: o recuo do texto e a página nova da lista mudam; a errata (só anotação) também. */
+const abnt23 = comRevisaoNova("abnt.txt", [
   [/^recuo da primeira linha: 1,25 cm( +\|)/m, "recuo da primeira linha: 1,5 cm$1"],
   [PAGINA_NOVA_DA_LISTA, "página nova: sim$1"],
   [/^(errata: opcional +\| )([^\n|]+)/m, "$1NBR 14724:2024, conferida de novo "],
 ]);
-const abntNova = resolvido(abnt22, "ABNT");
+const abntNova = resolvido(abnt23, "ABNT");
 
 const chaves = (m: { perguntar: Array<{ chave: string }> } | undefined) => m?.perguntar.map((x) => x.chave);
 const doValor = (m: { perguntar: Array<{ chave: string }> } | undefined, chave: string) => m?.perguntar.find((x) => x.chave === chave) as MudancaNoValor | undefined;
@@ -82,8 +82,8 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect([recuo.antes?.texto, recuo.depois?.texto, recuo.quem]).toEqual(["1,25 cm", "1,5 cm", "ABNT"]);
     expect(recuo.depois?.situacao).toEqual({ tipo: "ajustavel" });
     expect(m.cadeia).toEqual([
-      { id: "em-branco", nome: "Em branco", antes: 12, agora: 12 },
-      { id: "abnt", nome: "ABNT", antes: 21, agora: 22, nota: abntNova.identificacao.notaDaRevisao },
+      { id: "em-branco", nome: "Em branco", antes: 13, agora: 13 },
+      { id: "abnt", nome: "ABNT", antes: 22, agora: 23, nota: abntNova.identificacao.notaDaRevisao },
     ]);
     // A errata é uma anotação da norma: entra sozinha.
     expect(m.sozinhas).toBeGreaterThanOrEqual(1);
@@ -111,7 +111,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(1);
     const aplicado = aplicarMudancas(abnt, nova, []);
-    expect(aplicado.identificacao.revisao).toBe(22);
+    expect(aplicado.identificacao.revisao).toBe(23);
     expect(valorEfetivo(aplicado, "abertura.errata", "errata")?.origem).toMatch(/^outra fonte/);
     expect(aplicado.recusadas).toBeUndefined();
   });
@@ -121,7 +121,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     const m = oQueMudou(abnt, nova)!;
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(0);
-    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([12, 22]);
+    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([13, 23]);
   });
 });
 
@@ -130,7 +130,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
     const novo = aplicarMudancas(abnt, abntNova, ["texto › recuo da primeira linha"]);
     expect(texto(novo, "texto", "recuo da primeira linha")).toBe("1,5 cm");
     expect(texto(novo, "referencias", "página nova")).toBe("menos em artigo");
-    expect(novo.cadeia.map((c) => c.revisao)).toEqual([12, 22]);
+    expect(novo.cadeia.map((c) => c.revisao)).toEqual([13, 23]);
     expect(novo.recusadas).toEqual([{ elemento: "referencias", propriedade: "página nova", valor: "sim", situacao: { tipo: "ajustavel" } }]);
   });
 
@@ -143,7 +143,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
 
   it("numa revisão seguinte, pergunta de novo só se o modelo mudar o valor recusado outra vez", () => {
     const depois = aplicarMudancas(abnt, abntNova, ["texto › recuo da primeira linha"]);
-    // A revisão 23 muda a entrelinha; a página nova continua "sim" (já recusada).
+    // A revisão 24 muda a entrelinha; a página nova continua "sim" (já recusada).
     const r23 = resolvido(
       comRevisaoNova(
         "abnt.txt",
@@ -156,14 +156,14 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
       ),
       "ABNT",
     );
-    expect(r23.identificacao.revisao).toBe(23);
+    expect(r23.identificacao.revisao).toBe(24);
     const m = oQueMudou(depois, r23)!;
     expect(chaves(m)).toEqual(["texto › entrelinha"]);
     expect(m.jaRecusadas).toBe(1);
     const aplicado = aplicarMudancas(depois, r23, ["texto › entrelinha"]);
     expect(texto(aplicado, "referencias", "página nova")).toBe("menos em artigo");
     expect(aplicado.recusadas).toEqual(depois.recusadas);
-    // A revisão 24 muda a página nova de novo: aí pergunta.
+    // A revisão 25 muda a página nova de novo: aí pergunta.
     const r24 = resolvido(
       comRevisaoNova("abnt.txt", [[PAGINA_NOVA_DA_LISTA, "página nova: não$1"]], 3),
       "ABNT",
@@ -178,13 +178,13 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
       ["referencias", "página nova"],
     ])
       expect(texto(novo, el, p)).toBe(texto(abnt, el, p));
-    expect(novo.identificacao.revisao).toBe(22);
+    expect(novo.identificacao.revisao).toBe(23);
     expect(novo.recusadas).toHaveLength(2);
   });
 
   it("o modelo que tirou um valor: recusar mantém o da cópia; aceitar passa a herdar", () => {
     // A APA deixa de escrever o destaque do cabeçalho (ele passa a vir do Texto).
-    const semDestaque: ModeloResolvido = { ...apa, identificacao: { ...apa.identificacao, revisao: 19 }, valores: new Map([...apa.valores].map(([el, p]) => [el, new Map([...p].filter(([n]) => !(el === "pagina.cabecalho" && n === "destaque")))])) };
+    const semDestaque: ModeloResolvido = { ...apa, identificacao: { ...apa.identificacao, revisao: 20 }, valores: new Map([...apa.valores].map(([el, p]) => [el, new Map([...p].filter(([n]) => !(el === "pagina.cabecalho" && n === "destaque")))])) };
     const m = oQueMudou(apa, semDestaque)!;
     const destaque = doValor(m, "pagina.cabecalho › destaque")!;
     expect(destaque.depois?.herdadoDe).toBe("texto");
@@ -194,7 +194,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
 });
 
 describe("os atalhos e as escolhas do trabalho", () => {
-  // A APA na revisão 19, com Arial 11 pt no "fonte e tamanho".
+  // A APA na revisão 20, com Arial 11 pt no "fonte e tamanho".
   const apa19 = resolvido(comRevisaoNova("apa.txt", [[/^fonte e tamanho: Times New Roman 12 pt( +\|)/m, "fonte e tamanho: Arial 11 pt$1"]]), "APA");
 
   it("um atalho que muda vira um valor por propriedade, com o nome do atalho para a tela juntar", () => {
@@ -228,13 +228,13 @@ describe("os atalhos e as escolhas do trabalho", () => {
   });
 
   it("uma escolha que o modelo novo não aceita mais sai do trabalho, e a tela fica sabendo", () => {
-    // "referências, prenomes" deixa de ser uma escolha na ABNT.
-    const fixa = resolvido(comRevisaoNova("abnt.txt", [[/^(referências, prenomes: [^|]+\|[^|\n]+)\|[^\n]*$/m, "$1"]]), "ABNT");
-    const t = trabalho(abnt, { "referências, prenomes": "abreviados", "Texto › fonte": "Arial" });
+    // "estilo, prenomes" deixa de ser uma escolha na ABNT.
+    const fixa = resolvido(comRevisaoNova("abnt.txt", [[/^(estilo, prenomes: [^|]+\|[^|\n]+)\|[^\n]*$/m, "$1"]]), "ABNT");
+    const t = trabalho(abnt, { "estilo, prenomes": "iniciais", "Texto › fonte": "Arial" });
     const m = oQueMudouNoTrabalho(t, fixa)!;
-    expect(chaves(m)).toEqual(["citacoes › referências, prenomes"]);
+    expect(chaves(m)).toEqual(["citacoes › estilo, prenomes"]);
     const { trabalho: novo, escolhasQueSairam } = trabalhoComModeloNovo(t, fixa, chaves(m)!);
-    expect(escolhasQueSairam).toEqual(["referências, prenomes"]);
+    expect(escolhasQueSairam).toEqual(["estilo, prenomes"]);
     expect(novo.ajustes).toEqual({ ABNT: { "Texto › fonte": "Arial" } });
     expect(normaDoTrabalho(novo.modelo, estilosDoApud, novo.ajustes.ABNT).problemas).toEqual([]);
   });
@@ -263,8 +263,8 @@ describe("modelos em vários níveis e a peça das citações", () => {
     expect(chaves(m)).toEqual(["texto › entrelinha"]);
     expect(doValor(m, "texto › entrelinha")?.quem).toBe("APA");
     expect(m.cadeia.map((c) => [c.nome, c.antes, c.agora])).toEqual([
-      ["Em branco", 12, 12],
-      ["APA", 18, 19],
+      ["Em branco", 13, 13],
+      ["APA", 19, 20],
       ["Revista X", 1, 1],
       ["Minha cópia", 1, 1],
     ]);
@@ -287,12 +287,12 @@ describe("modelos em vários níveis e a peça das citações", () => {
   it("um modelo da pessoa renomeado: nada a perguntar, e as escolhas do trabalho vão para o nome novo", () => {
     const antes = daRevista;
     const renomeado = pastaCom(doApud, renomearModelo(revistaComValor, "Revista X (2027)"))[0].resolvido!;
-    const t = trabalho(antes, { "referências, prenomes": "por extenso" });
+    const t = trabalho(antes, { "estilo, prenomes": "por extenso" });
     const m = oQueMudouNoTrabalho(t, renomeado)!;
     expect(m.perguntar).toEqual([]);
     expect(m.cadeia.at(-1)).toEqual({ id: "m-aaaaaaaaaaaa", nome: "Revista X (2027)", nomeAntes: "Revista X", antes: 1, agora: 1 });
     const { trabalho: novo } = trabalhoComModeloNovo(t, renomeado, []);
-    expect(novo.ajustes).toEqual({ "Revista X (2027)": { "referências, prenomes": "por extenso" } });
+    expect(novo.ajustes).toEqual({ "Revista X (2027)": { "estilo, prenomes": "por extenso" } });
     expect(novo.modelo.identificacao.nome).toBe("Revista X (2027)");
   });
 });

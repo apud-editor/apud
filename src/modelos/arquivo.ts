@@ -39,6 +39,7 @@ import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, atalho, propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
+import { COMO_NO_ESTILO } from "./valores";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 type Json = Record<string, unknown>;
@@ -457,6 +458,91 @@ export function copiaDaVersao18(v: unknown): unknown {
   const ordem = citacoes["citação, mesmo autor e ano, ordem das letras"];
   if (objeto(ordem) && ordem.valor === "pela data completa, depois pelo título") citacoes["citação, mesmo autor e ano, ordem das letras"] = { ...ordem, valor: ORDEM_DAS_LETRAS.pelaData };
   return copia;
+}
+
+/**
+ * As regras de citação que entraram na 5c (versão 25). A cópia de um trabalho
+ * da versão 24 ou anterior não as tem, e ganha ao abrir:
+ *   - as que podem mudar o PDF de um trabalho antigo (as iniciais iguais):
+ *     o valor do Em branco (o neutro, que faz o que o Apud fazia antes), para
+ *     o PDF continuar igual. Quando o modelo do trabalho tem outro valor, "o
+ *     modelo mudou" pergunta;
+ *   - as que dependem de dados que um trabalho antigo não tem (as partes da
+ *     instituição, o nome curto da revista): o valor do modelo da mesma norma,
+ *     como as outras propriedades que a cópia não tem (completarCopia). O PDF
+ *     continua igual, e não há nada a perguntar.
+ */
+export const REGRAS_NOVAS_DA_5C: readonly string[] = ["citação, mesmo sobrenome e iniciais", "citação, sigla da instituição", "referências, jurisdição do órgão", "estilo, nome da revista"];
+const NOVAS_DA_5C_NO_NEUTRO = new Set(["citação, mesmo sobrenome e iniciais"]);
+
+/**
+ * As regras da lista que viraram uma só na 5c (escolha do Francisco,
+ * 02/12/2026): a antiga, que só valia nos estilos do Apud, pela marca no
+ * arquivo do estilo, e a mudança por cima, que vale em qualquer estilo. Para
+ * cada antiga: a nova, os estilos em que a antiga mudava alguma coisa e a
+ * troca dos valores.
+ */
+export const REGRAS_QUE_VIRARAM_UMA: ReadonlyArray<{ antiga: string; nova: string; estilos: readonly string[]; valores?: Readonly<Record<string, string>> }> = [
+  { antiga: "referências, prenomes", nova: "estilo, prenomes", estilos: ["abnt.csl", "apa.csl"], valores: { abreviados: "iniciais" } },
+  { antiga: "referências, sobrenome", nova: "estilo, sobrenome", estilos: ["abnt.csl"], valores: { "maiúsculas e minúsculas": "como escrito" } },
+  { antiga: "referências, rótulo do endereço", nova: "estilo, rótulo do endereço", estilos: ["abnt.csl"] },
+  { antiga: "referências, rótulo do acesso", nova: "estilo, rótulo do acesso", estilos: ["abnt.csl"] },
+  { antiga: "meses", nova: "estilo, meses", estilos: ["abnt.csl"] },
+];
+
+/** O valor de uma regra antiga na regra nova ("abreviados" vira "iniciais"). */
+const valorNaNova = (troca: (typeof REGRAS_QUE_VIRARAM_UMA)[number], valor: string) => troca.valores?.[valor] ?? valor;
+
+/**
+ * Até a 24 (no .apud) e a 3 (no .apudmodelo), os valores de Citações e
+ * referências em JSON com as regras antigas da lista. Cada antiga vira a nova,
+ * com a mesma origem, o comentário e a situação (as opções da escolha
+ * trocadas), quando a nova ainda está "como no estilo" e quando a antiga
+ * mudava alguma coisa no estilo de quem lê (`estilo`). Senão, a antiga só sai:
+ * num estilo importado, ela não mudava nada. Sem saber o estilo (um modelo da
+ * pessoa que o herda), vale o da ABNT, de onde vem a maior parte dos modelos.
+ * O PDF sai igual: a mudança por cima faz no estilo o que a marca fazia.
+ */
+export function regrasDaVersao24(citacoes: Record<string, unknown> | undefined, estilo: string | undefined): void {
+  if (!citacoes) return;
+  const doEstilo = (v: unknown) => (objeto(v) && typeof v.valor === "string" ? v.valor : undefined);
+  const qual = doEstilo(citacoes["estilo csl"]) ?? estilo ?? "abnt.csl";
+  for (const troca of REGRAS_QUE_VIRARAM_UMA) {
+    const antiga = citacoes[troca.antiga];
+    delete citacoes[troca.antiga];
+    if (!objeto(antiga) || typeof antiga.valor !== "string" || antiga.situacao === "desligada" || !troca.estilos.includes(qual)) continue;
+    const nova = citacoes[troca.nova];
+    if (objeto(nova) && typeof nova.valor === "string" && nova.valor !== COMO_NO_ESTILO) continue;
+    const situacao = objeto(antiga.situacao) && Array.isArray(antiga.situacao.escolha) ? { escolha: antiga.situacao.escolha.map((o) => (typeof o === "string" ? valorNaNova(troca, o) : o)) } : antiga.situacao;
+    citacoes[troca.nova] = { ...antiga, valor: valorNaNova(troca, antiga.valor), ...(situacao === undefined ? {} : { situacao }) };
+  }
+}
+
+/** As escolhas do trabalho (de um modelo) com as regras antigas da lista: a mesma conta de regrasDaVersao24. */
+export function ajustesDaVersao24(regras: Record<string, string>, estilo: string): Record<string, string> {
+  const saida: Record<string, string> = {};
+  for (const [chave, valor] of Object.entries(regras)) {
+    const troca = REGRAS_QUE_VIRARAM_UMA.find((t) => t.antiga === chave);
+    if (!troca) saida[chave] = valor;
+    else if (troca.estilos.includes(estilo) && saida[troca.nova] === undefined && regras[troca.nova] === undefined) saida[troca.nova] = valorNaNova(troca, valor);
+  }
+  return saida;
+}
+
+/** A cópia de um trabalho até a versão 24, com as regras novas da 5c (ver REGRAS_NOVAS_DA_5C). */
+export function copiaDaVersao24(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined, daNorma: ModeloResolvido | undefined = emBranco): ModeloResolvido {
+  const citacoes = copia.valores.get("citacoes");
+  const faltam = REGRAS_NOVAS_DA_5C.filter((nome) => !citacoes?.has(nome));
+  if (!faltam.length) return copia;
+  const novas = new Map(citacoes);
+  for (const nome of faltam) {
+    const de = NOVAS_DA_5C_NO_NEUTRO.has(nome) ? emBranco : daNorma;
+    const valor = (de && valorEfetivo(de, "citacoes", nome)) || emBranco?.valores.get("citacoes")?.get(nome);
+    if (!valor) continue;
+    const { arquivo: _arquivo, linha: _linha, ...semLugar } = valor;
+    novas.set(nome, semLugar);
+  }
+  return { ...copia, valores: new Map([...copia.valores, ["citacoes", novas]]) };
 }
 
 /**

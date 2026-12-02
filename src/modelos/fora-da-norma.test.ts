@@ -61,7 +61,7 @@ describe("fora da norma nas escolhas do trabalho (o “Todos os iguais”)", () 
   });
 
   it("as escolhas ajustáveis e as Escolhas do autor não aparecem", () => {
-    const modelo = comEscolhas("abnt.txt", { "Texto › fonte": "Arial", "Parágrafo › alinhamento": "à esquerda", "referências, prenomes": "abreviados" });
+    const modelo = comEscolhas("abnt.txt", { "Texto › fonte": "Arial", "Parágrafo › alinhamento": "à esquerda", "estilo, prenomes": "iniciais" });
     expect(foraDaNormaNasEscolhas(abnt, modelo)).toEqual([]);
   });
 

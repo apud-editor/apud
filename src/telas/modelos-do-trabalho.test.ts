@@ -37,7 +37,7 @@ function umTrabalho(modelo: ModeloResolvido, ajustes: Record<string, string> = {
 }
 
 describe("Salvar como modelo", () => {
-  const ajustes = { "Texto › fonte": "Arial", "referências, prenomes": "por extenso" };
+  const ajustes = { "Texto › fonte": "Arial", "estilo, prenomes": "por extenso" };
 
   it("leva as escolhas e os dados da instituição; o trabalho no modelo novo sai com o mesmo código Typst", async () => {
     const t = umTrabalho(abnt, ajustes);

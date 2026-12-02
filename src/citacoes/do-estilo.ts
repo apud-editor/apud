@@ -175,10 +175,13 @@ export function citacoesDoEstilo(doc: Documento, perfil: PerfilResolvido, csl: s
     // A narrativa: o autor do estilo (ou, num estilo numérico, o do Apud) e o resto. Sem o resto
     // (o MLA sem página: "Lima et al."), só o autor.
     const resto = daChamada(plano.resto);
-    const autorDoEstilo = soOAutor(daChamada(plano.autor));
-    if (!resto.length) return autorDoEstilo.length ? { ...apud, pedacos: [...autorDoEstilo, ...(plano.depois ? [{ texto: ` (${plano.depois})` }] : [])] } : apud;
     const c = citacoes[i] as Extract<Citacao, { tipo: "narrativa" }>;
-    const autor = autorDoEstilo.length ? autorDoEstilo : motor.nomesNaNarrativa(c.obra.referencia);
+    // A forma do autor (5c): "só o ano" fica só com o resto, o "suppress-author" do CSL; o "nome
+    // completo" vem do Apud (o CSL não tem essa forma), como o nome num estilo numérico.
+    if (c.autor === "só o ano") return resto.length ? { ...apud, pedacos: [...resto, ...(plano.depois ? [{ texto: ` (${plano.depois})` }] : [])] } : apud;
+    const autorDoEstilo = c.autor === "nome completo" ? [] : soOAutor(daChamada(plano.autor));
+    if (!resto.length) return autorDoEstilo.length ? { ...apud, pedacos: [...autorDoEstilo, ...(plano.depois ? [{ texto: ` (${plano.depois})` }] : [])] } : apud;
+    const autor = autorDoEstilo.length ? autorDoEstilo : motor.nomesNaNarrativa(c.obra.referencia, c.autor);
     const entre = sobrescritos(resto) ? [] : [{ texto: " " }];
     const depois = plano.depois ? [{ texto: ` (${plano.depois})` }] : [];
     return { ...apud, pedacos: [...autor, ...entre, ...resto, ...depois] };

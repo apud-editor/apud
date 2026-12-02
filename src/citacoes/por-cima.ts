@@ -16,8 +16,8 @@
 // é a exceção: tem uma regra para a citação e outra para a lista. Para mexer
 // só na lista, o Apud faz uma cópia das "macros" (os pedaços do estilo que a
 // citação e a lista chamam, como "author") que a lista usa, com o nome
-// começando por "apud-lista-", e muda só a cópia. A ordem da lista (<sort>)
-// continua com as macros de antes.
+// começando por "apud-lista-", e muda só a cópia. Desde a 5c, a ordem da
+// lista (<sort>) usa as cópias também: a lista se ordena como escreve.
 //
 // Sem pedido ("como no estilo", o valor do Em branco), o estilo fica como
 // veio, letra por letra: a lista sai como no Zotero.
@@ -28,6 +28,7 @@
 import type { PerfilResolvido } from "../perfis/tipos";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
 import { ehComoNoEstilo, lerEtAl, type EtAlPorCima } from "../modelos/valores";
+import { formaDosDados } from "./preparar";
 
 /** As mudanças que o modelo pede (undefined: como no estilo). */
 export interface MudancasPorCima {
@@ -40,6 +41,12 @@ export interface MudancasPorCima {
   palavras?: Record<string, string>;
   /** Os meses abreviados, de janeiro a dezembro. */
   meses?: string[];
+  /**
+   * O nome da revista na lista (5c, decisão 30): "abreviado" pede a forma
+   * curta (o dado vem do campo da referência; sem ele, sai o nome inteiro);
+   * "por extenso" tira a forma curta de um estilo que a pede (o Vancouver).
+   */
+  nomeDaRevista?: "por extenso" | "abreviado";
 }
 
 /** As mudanças por cima pedidas pelo modelo (a lista única de regras, modelos/citacoes.ts). */
@@ -55,7 +62,9 @@ export function mudancasDoModelo(perfil: PerfilResolvido): MudancasPorCima {
   if (prenomes) m.prenomes = prenomes as MudancasPorCima["prenomes"];
   const antes = pedido("estilo, antes do último autor");
   if (antes) m.antesDoUltimo = antes as MudancasPorCima["antesDoUltimo"];
-  const sobrenome = pedido("estilo, sobrenome");
+  // Nos estilos do Apud, quem escreve o sobrenome em maiúsculas é o Apud, nos dados
+  // (citacoes/preparar.ts), por causa da entidade subordinada: BRASIL. Ministério da Saúde.
+  const sobrenome = formaDosDados(perfil) === "csl" ? pedido("estilo, sobrenome") : undefined;
   if (sobrenome) m.sobrenome = sobrenome as MudancasPorCima["sobrenome"];
   const palavras: Record<string, string> = {};
   for (const [regra, termo] of PALAVRAS) {
@@ -63,6 +72,8 @@ export function mudancasDoModelo(perfil: PerfilResolvido): MudancasPorCima {
     if (t) palavras[termo] = t;
   }
   if (Object.keys(palavras).length) m.palavras = palavras;
+  const revista = pedido("estilo, nome da revista");
+  if (revista) m.nomeDaRevista = revista as MudancasPorCima["nomeDaRevista"];
   const meses = r.valor("estilo, meses");
   if (meses.tipo === "meses") m.meses = meses.itens;
   return m;
@@ -196,14 +207,14 @@ function alcancadas(texto: string, macros: Map<string, Macro>): Set<string> {
   return vistas;
 }
 
-/** Os trechos <layout> de um elemento (da citação ou da lista), de onde a forma começa. */
-function layouts(etiquetas: Etiqueta[], dono: "citation" | "bibliography"): Array<{ inicio: number; fim: number }> {
+/** Os trechos <layout> de um elemento (da citação ou da lista), de onde a forma começa; com `tambem`, outros (o <sort>). */
+function layouts(etiquetas: Etiqueta[], dono: "citation" | "bibliography", tambem: readonly string[] = []): Array<{ inicio: number; fim: number }> {
   const i = etiquetas.findIndex((e) => e.nome === dono && e.tipo !== "fecha");
   if (i < 0) return [];
   const fim = fechamento(etiquetas, i);
   const saida: Array<{ inicio: number; fim: number }> = [];
   for (let j = i + 1; j < fim; j++) {
-    if (etiquetas[j].nome === "layout" && etiquetas[j].tipo !== "fecha") {
+    if ((etiquetas[j].nome === "layout" || tambem.includes(etiquetas[j].nome)) && etiquetas[j].tipo !== "fecha") {
       const k = fechamento(etiquetas, j);
       saida.push({ inicio: etiquetas[j].inicio, fim: etiquetas[k].fim });
       j = k;
@@ -215,12 +226,14 @@ function layouts(etiquetas: Etiqueta[], dono: "citation" | "bibliography"): Arra
 /**
  * A lista passa a chamar cópias das macros que ela usa ("apud-lista-author"),
  * para as mudanças da lista não mexerem na citação. As cópias entram logo
- * depois da última macro. A ordem da lista (<sort>) continua com as de antes.
+ * depois da última macro. Desde a 5c, a ordem da lista (<sort>) também usa as
+ * cópias: a lista se ordena como ela escreve os nomes (SILVA, J. antes de
+ * SILVA, J. P.), como acontecia com as marcas dos estilos do Apud.
  */
 function separarAsMacrosDaLista(xml: string): string {
   const etiquetas = etiquetasDe(xml);
   const macros = macrosDe(xml, etiquetas);
-  const daLista = layouts(etiquetas, "bibliography");
+  const daLista = layouts(etiquetas, "bibliography", ["sort"]);
   if (!daLista.length || !macros.size) return xml;
   const usadas = new Set<string>();
   for (const l of daLista) for (const n of alcancadas(xml.slice(l.inicio, l.fim), macros)) usadas.add(n);
@@ -345,6 +358,43 @@ function mudarNomes(xml: string, trechos: Array<{ inicio: number; fim: number }>
   return trocas;
 }
 
+/** O nome da revista (container-title) na lista: a forma curta ou o nome inteiro, só nos trechos da lista. */
+function mudarRevista(xml: string, nome: NonNullable<MudancasPorCima["nomeDaRevista"]>): string {
+  const etiquetas = etiquetasDe(xml);
+  const macros = macrosDe(xml, etiquetas);
+  const trechos = [...layouts(etiquetas, "bibliography"), ...[...macros.values()].filter((x) => x.nome.startsWith(PREFIXO_DA_LISTA))];
+  const trocas: Troca[] = [];
+  for (const e of etiquetas) {
+    if (e.nome !== "text" || e.tipo === "fecha" || atributo(e.texto, "variable") !== "container-title") continue;
+    if (!trechos.some((t) => e.inicio >= t.inicio && e.fim <= t.fim)) continue;
+    trocas.push({ inicio: e.inicio, fim: e.fim, texto: mudarAtributos(e.texto, { form: nome === "abreviado" ? "short" : null }) });
+  }
+  return aplicarTrocas(xml, trocas);
+}
+
+/**
+ * As palavras pedidas, acertadas ao jeito do estilo (5c; medido nos 2.866
+ * estilos independentes do catálogo do Zotero):
+ *   - o estilo que já põe os dois-pontos depois do termo (suffix=": ", 138
+ *     estilos): a palavra pedida perde os dela ("Disponível em:" vira
+ *     "Disponível em"), para não sair "Disponível em::";
+ *   - o estilo que escreve o acesso em dois termos, "acesso" e "em" (6
+ *     estilos, 4 deles em pt-BR, como o da UFRGS): o segundo termo sai, e fica
+ *     um espaço no lugar dele, para não sair "Acesso em em".
+ * O estilo que escreve a palavra direto, sem termo (199 estilos, nenhum em
+ * pt-BR), continua sem a troca: o caso raro se resolve escrevendo à mão (5d).
+ */
+function palavrasNoEstilo(xml: string, palavras: Record<string, string>): { xml: string; palavras: Record<string, string> } {
+  const acertadas: Record<string, string> = {};
+  for (const [termo, texto] of Object.entries(palavras)) {
+    const doisPontos = new RegExp(`<text\\b[^>]*\\bterm="${termo}"[^>]*\\bsuffix=":`).test(xml);
+    acertadas[termo] = doisPontos ? texto.replace(/\s*:\s*$/, "") : texto;
+  }
+  let saida = xml;
+  if (palavras.accessed !== undefined) saida = saida.replace(/(<text\b[^>]*\bterm="accessed"[^>]*\/>\s*)<text\b[^>]*\bterm="at"[^>]*\/>/g, '$1<text value=" "/>');
+  return { xml: saida, palavras: acertadas };
+}
+
 /** As palavras: um bloco de termos do pt-BR dentro do estilo, que vale mais que o arquivo de termos. */
 function mudarPalavras(xml: string, palavras: Record<string, string>, meses: string[] | undefined): string {
   const termos: Array<[nome: string, forma: string | undefined, texto: string]> = Object.entries(palavras).map(([n, t]) => [n, undefined, t]);
@@ -389,7 +439,8 @@ export function aplicarMudancasPorCima(csl: string, m: MudancasPorCima): string 
   if (semMudancas(m)) return csl;
   const naLista: MudancasDosNomes = { etAl: m.etAlNaLista, prenomes: m.prenomes, antesDoUltimo: m.antesDoUltimo, sobrenome: m.sobrenome };
   const mudaNomes = Object.values(naLista).some((v) => v !== undefined) || m.etAlNaCitacao !== undefined;
-  let xml = mudaNomes ? separarAsMacrosDaLista(csl) : csl;
+  let xml = mudaNomes || m.nomeDaRevista ? separarAsMacrosDaLista(csl) : csl;
+  if (m.nomeDaRevista) xml = mudarRevista(xml, m.nomeDaRevista);
 
   if (mudaNomes) {
     const etiquetas = etiquetasDe(xml);
@@ -436,5 +487,6 @@ export function aplicarMudancasPorCima(csl: string, m: MudancasPorCima): string 
     xml = aplicarTrocas(xml, trocas);
   }
 
-  return mudarPalavras(xml, m.palavras ?? {}, m.meses);
+  const noEstilo = palavrasNoEstilo(xml, m.palavras ?? {});
+  return mudarPalavras(noEstilo.xml, noEstilo.palavras, m.meses);
 }

@@ -49,6 +49,8 @@ export const REGRAS_DOS_AUTORES = [
   "citação, obras iguais com et al.",
   "citação, primeira vez com três a cinco autores",
   "citação, mesmo sobrenome",
+  "citação, mesmo sobrenome e iniciais",
+  "citação, sigla da instituição",
   "citação, lugar das iniciais",
   "citação narrativa, lugar das iniciais",
   "citação, entidade subordinada",
@@ -77,8 +79,7 @@ export const REGRAS_DAS_EXPRESSOES = [
 ] as const;
 export const REGRAS_DOS_AVISOS = ["citação direta sem página", "citação curta, até", "citação em bloco, a partir de", "citação curta, passou do limite"] as const;
 export const REGRAS_DA_LISTA = [
-  "referências, sobrenome",
-  "referências, prenomes",
+  "referências, jurisdição do órgão",
   "referências, entidade subordinada",
   "referências, destaque do título",
   "referências, destaque do subtítulo",
@@ -90,10 +91,7 @@ export const REGRAS_DA_LISTA = [
   "referências, sem local e editora",
   "referências, data provável",
   "referências, cidade da editora",
-  "referências, rótulo do endereço",
-  "referências, rótulo do acesso",
   "referências, doi dispensa endereço e acesso",
-  "meses",
 ] as const;
 export const REGRAS_POR_CIMA_DO_ESTILO = [
   "estilo, et al. na citação",
@@ -105,6 +103,7 @@ export const REGRAS_POR_CIMA_DO_ESTILO = [
   "estilo, rótulo do acesso",
   "estilo, in",
   "estilo, meses",
+  "estilo, nome da revista",
 ] as const;
 /** As partes que só o motor do Apud lê: num estilo importado, a chamada e a lista vêm do estilo, e elas não mudam nada. */
 export const PARTES_SO_DO_MOTOR_DO_APUD = new Set(["d-autores", "d-ano", "g-lista"]);

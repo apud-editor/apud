@@ -13,6 +13,7 @@
 // edição do evento, a cidade da revista (vai em publisher-place), as partes da
 // instituição (vai como um nome só).
 
+import { nomeDaInstituicao } from "./instituicao";
 import { ehInstituicao, type Autor, type Data, type Referencia, type TipoDeReferencia } from "../documento/modelo";
 
 /** Uma obra no formato CSL-JSON (https://citeproc-js.readthedocs.io/en/latest/csl-json/markup.html). */
@@ -49,7 +50,8 @@ export const PARTICULAS = new Set(["de", "da", "do", "das", "dos", "e", "d'"]);
  * isso, a APA abreviaria a partícula como se fosse prenome (L. F. d.).
  */
 export function nomeNoCsl(a: Autor): NomeCsl {
-  if (ehInstituicao(a)) return { literal: a.instituicao };
+  // A instituição em partes (5c): o CSL-JSON não tem campo para elas, e vai o nome inteiro, com a jurisdição antes.
+  if (ehInstituicao(a)) return { literal: nomeDaInstituicao(a) };
   const prenomes = a.prenomes?.trim();
   if (!prenomes) return { family: a.sobrenome };
   const palavras = prenomes.split(/\s+/);
@@ -78,6 +80,8 @@ export function paraCslJson(ref: Referencia): ItemCsl {
     author: nomes.length && !organizados ? nomes : undefined,
     editor: organizados && nomes.length ? nomes : p?.organizadores?.length ? p.organizadores.map(nomeNoCsl) : undefined,
     "container-title": p ? comSubtitulo(p.titulo, p.subtitulo) : undefined,
+    // O nome curto da revista (5c, decisão 30): só aparece quando o estilo o pede.
+    "container-title-short": p?.tituloAbreviado?.trim(),
     issued: ref.data ? dataNoCsl(ref.data) : ref.dataIncerta ? { literal: ref.dataIncerta } : undefined,
     URL: ref.url,
     accessed: ref.url && ref.acesso ? dataNoCsl(ref.acesso) : undefined,
@@ -91,6 +95,7 @@ export function paraCslJson(ref: Referencia): ItemCsl {
     issue: p?.numero,
     genre: ref.tipo === "tese" && ref.tipoDoTrabalho ? [ref.tipoDoTrabalho, ref.grau && `(${ref.grau})`].filter(Boolean).join(" ") : ref.tipo === "rede-social" ? ref.tipoDaPostagem : undefined,
     "collection-title": ref.serie,
+    archive: ref.tipo === "tese" ? ref.repositorio?.trim() : undefined,
     "number-of-pages": ref.folhas,
     abstract: ref.ementa,
     event: ref.evento?.nome,

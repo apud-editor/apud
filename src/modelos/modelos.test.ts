@@ -97,8 +97,8 @@ describe("árvore de elementos", () => {
   it("as regras de citações e referências mantêm os nomes da versão 1, e as da página saíram delas", () => {
     const nomes = elemento("citacoes").propriedades.map((p) => p.nome);
     expect(nomes).toContain("citação, rótulo da página");
-    expect(nomes).toContain("referências, prenomes");
-    expect(nomes).toContain("meses");
+    expect(nomes).toContain("estilo, prenomes");
+    expect(nomes).toContain("estilo, meses");
     expect(nomes).not.toContain("citação longa, recuo");
     expect(nomes).not.toContain("rótulo das referências");
     expect(new Set(nomes).size).toBe(nomes.length);
@@ -151,7 +151,7 @@ describe("conferência dos modelos", () => {
   it("o Em branco está certo e é a raiz", () => {
     const [r] = conferirModelos([emBranco]);
     expect(r.mensagens).toEqual([]);
-    expect(r.resolvido!.identificacao).toMatchObject({ id: "em-branco", nome: "Em branco", revisao: 12 });
+    expect(r.resolvido!.identificacao).toMatchObject({ id: "em-branco", nome: "Em branco", revisao: 13 });
     expect(r.resolvido!.identificacao.herdaDe).toBeUndefined();
   });
 
@@ -191,8 +191,8 @@ describe("conferência dos modelos", () => {
   });
 
   it("monta a cadeia de herança e avisa quando o modelo de cima mudou de revisão", () => {
-    const r = conferir(filho("== Texto ==\nfonte: Arial | x", "modelo: Teste\nherda de: Em branco, revisão 13"));
-    expect(r[1].mensagens).toEqual([expect.objectContaining({ gravidade: "aviso", texto: expect.stringMatching(/revisão 13 de Em branco, que agora está na revisão 12/) })]);
+    const r = conferir(filho("== Texto ==\nfonte: Arial | x", "modelo: Teste\nherda de: Em branco, revisão 14"));
+    expect(r[1].mensagens).toEqual([expect.objectContaining({ gravidade: "aviso", texto: expect.stringMatching(/revisão 14 de Em branco, que agora está na revisão 13/) })]);
     expect(r[1].resolvido!.cadeia.map((c) => c.nome)).toEqual(["Em branco", "Teste"]);
   });
 

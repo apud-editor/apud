@@ -11,7 +11,7 @@ import { conferirModelosDaPessoa } from "../modelos/da-pessoa";
 import { oQueMudou } from "../modelos/mudou";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
 import { trabalhosComModeloNovo } from "./modelo-ao-abrir";
-import { frasePorQuantidade, linhasDoModeloMudou, revisoesParaMostrar } from "./o-modelo-mudou";
+import { frasePorQuantidade, linhasDoModeloMudou, revisoesParaMostrar, notaDaUltimaRevisao } from "./o-modelo-mudou";
 import { trabalhoNovo } from "./trabalho";
 
 const raiz = join(import.meta.dirname, "..", "..");
@@ -103,5 +103,13 @@ describe("o selo \"Modelo novo\" do Painel", () => {
   it("um trabalho de um modelo que a pessoa não tem mais não ganha o selo", () => {
     const [antes] = daPessoa(revista);
     expect([...trabalhosComModeloNovo([{ arquivo: "a.apud", trabalho: trabalhoCom(antes.resolvido!) }], embutido, [])]).toEqual([]);
+  });
+});
+
+describe("a nota da revisão na janela (5c)", () => {
+  it("só a nota da revisão nova, sem o histórico das de antes", () => {
+    expect(notaDaUltimaRevisao("Conferido sobre a revisão 13 do Em branco. Revisão 21: Conferido sobre a 12. Revisão 20: A lista única.")).toBe("Conferido sobre a revisão 13 do Em branco.");
+    expect(notaDaUltimaRevisao("Revisão 13 (etapa 5c): as palavras. Revisão 12 (etapa 4a-3): o estilo.")).toBe("Revisão 13 (etapa 5c): as palavras.");
+    expect(notaDaUltimaRevisao("Uma nota só.")).toBe("Uma nota só.");
   });
 });

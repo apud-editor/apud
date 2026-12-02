@@ -5,6 +5,12 @@ export function normalizar(texto: string): string {
   return texto.normalize("NFC").trim().replace(/\s+/g, " ").toLowerCase();
 }
 
+/**
+ * Quem pede uma regra, para os avisos: "A ABNT", "A APA"; um modelo de
+ * faculdade ou da pessoa: "O modelo ABNT – Universidade X".
+ */
+export const quemPede = (nomeDoModelo: string) => (/^(ABNT|APA)$/.test(nomeDoModelo) ? `A ${nomeDoModelo}` : `O modelo ${nomeDoModelo}`);
+
 /** Tira os acentos, para comparar "nao" com "não" ao sugerir correções. */
 export function semAcentos(texto: string): string {
   return texto.normalize("NFD").replace(/[̀-ͯ]/g, "");
