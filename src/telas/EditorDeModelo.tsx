@@ -13,8 +13,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Trabalho } from "../arquivos/formato";
 import { ehCodigoDaPessoa, modeloAPartirDe, novaRevisao, novoCodigoDeModelo, renomearModelo } from "../modelos/arquivo-de-modelo";
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
-import { mudancasNaoSalvas, mudarNoModelo } from "../modelos/editar";
-import { nomeDaCopia, nomeComVersao, problemaDoNome } from "../modelos/galeria";
+import { comEstiloDeCima, mudancasNaoSalvas, mudarNoModelo } from "../modelos/editar";
+import { nomeDaCopia, nomeComVersao, problemaDoNome, tituloDoEstiloImportado } from "../modelos/galeria";
+import { comEstiloImportado } from "../modelos/arquivo-de-modelo";
+import { valorEfetivo } from "../modelos/herdar";
+import { origemDasCitacoes } from "../citacoes/motor";
+import { perfilDeCitacoes } from "../modelos/ponte";
+import { EscolhaDoEstilo } from "./JanelaDoNovoModelo";
+import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
+import type { EstiloEscolhido } from "./estilo-da-revista";
 import { porCimaDe } from "../modelos/herdar";
 import type { Modelo, ModeloResolvido, ReferenciaAModelo } from "../modelos/tipos";
 import { AbelhaDaEspera, Simbolo } from "../marca/Marca";
@@ -25,7 +32,7 @@ import TelaDoTrabalho, { type EdicaoNaTela } from "./TelaDoTrabalho";
 import { lojaDeModelos, useModelos, type ModelosDisponiveis } from "./modelos-disponiveis";
 import { JanelaDoNome } from "./JanelasDosModelos";
 import Janela from "./Janela";
-import { buscarRegras, documentoDeExemplo, elementosAlterados, MODULOS, nomeNoIndice } from "./editor-de-modelo";
+import { alvoDoElemento, buscarRegras, documentoDeExemplo, elementosAlterados, MODULOS, nomeNoIndice, PARTES_SO_DO_MOTOR_DO_APUD } from "./editor-de-modelo";
 import type { EscolhaDeTema } from "../tema/tema";
 
 /** O modelo que a galeria mandou abrir: um do Apud (as mudanças viram um modelo novo) ou um da pessoa. */
@@ -136,7 +143,7 @@ function EditorAberto({
     return { nome: "Documento de exemplo", modelo: resolvido, ajustes: {}, criadoEm: agora, modificadoEm: agora, documento: documentoDeExemplo(resolvido) };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const [janela, setJanela] = useState<"salvar" | "sair" | null>(null);
+  const [janela, setJanela] = useState<"salvar" | "sair" | "estilo" | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
   const mudar = (elemento: string, escrita: Escrita): ReturnType<EdicaoNaTela["mudar"]> => {
@@ -212,6 +219,61 @@ function EditorAberto({
 
   const alterados = useMemo(() => elementosAlterados(deCima, resolvido), [deCima, resolvido]);
 
+  // O estilo das referências (4b-6b): o do modelo de cima, ou o de uma revista que este modelo escreve.
+  const estiloProprio = atual.diferencas.get("citacoes")?.has("estilo csl") ?? false;
+  const doEstiloImportado = origemDasCitacoes(perfilDeCitacoes(resolvido)) === "estilo";
+  const nomeDoEstilo = tituloDoEstiloImportado(resolvido) ?? (valorEfetivo(resolvido, "citacoes", "estilo csl")?.texto ?? "").replace(/\.csl$/, "").toUpperCase();
+
+  /** Troca o estilo: o de uma revista (escolhido no catálogo ou num .csl) ou, com null, o do modelo de cima. */
+  const trocarEstilo = (escolhido: EstiloEscolhido | null) => {
+    const novo = escolhido ? comEstiloImportado(atualAgora.current, escolhido.estilo) : comEstiloDeCima(atualAgora.current);
+    try {
+      somar(novo);
+    } catch (e) {
+      throw new Error(`Não consegui usar esse estilo: ${(e as Error).message}`);
+    }
+    atualAgora.current = novo;
+    setAtual(novo);
+    setJanela(null);
+  };
+
+  /** O que o painel mostra para um item do índice: as regras da parte e, antes delas, o estilo ou a nota do estilo importado. */
+  const alvoDoItem = (id: string, linha?: string) => {
+    const alvo = alvoDoElemento(id, linha);
+    if (id === "g-estilo") {
+      return {
+        ...alvo,
+        antes: (
+          <div className="em-estilo">
+            <p className="pc-rotulo">Estilo das referências</p>
+            <p className="em-estilo-nome">
+              <b>{nomeDoEstilo || "nenhum"}</b>
+              {estiloProprio ? <span className="pc-alterado">Alterado</span> : <span className="pc-origem">da {nomeDeCima}</span>}
+            </p>
+            {doEstiloImportado && <p className="pc-nota">Este estilo vem da revista; confira o resultado na Prévia.</p>}
+            <button type="button" className="btn" onClick={() => setJanela("estilo")}>
+              Trocar o estilo…
+            </button>
+            <p className="pc-nota">As mudanças abaixo valem por cima de qualquer estilo, também o de uma revista. “Como no estilo” não muda nada.</p>
+          </div>
+        ),
+      };
+    }
+    if (doEstiloImportado && PARTES_SO_DO_MOTOR_DO_APUD.has(id)) {
+      return {
+        ...alvo,
+        linhas: [],
+        antes: (
+          <p className="pc-nota em-nota-do-estilo">
+            Este modelo usa o estilo de uma revista ({nomeDoEstilo}): {id === "g-lista" ? "a lista de referências" : "a chamada no texto"} sai como o estilo faz, e estas regras não mudam
+            nada. Para mudar o que o estilo faz, use as mudanças em “Estilo das referências”.
+          </p>
+        ),
+      };
+    }
+    return alvo;
+  };
+
   const contexto = useMemo(() => ({ nome, nomeDeCima }), [nome, nomeDeCima]);
   const naTela: EdicaoNaTela = {
     contexto,
@@ -219,6 +281,7 @@ function EditorAberto({
     modelo: resolvido,
     mudar,
     cabecalho,
+    alvoDoItem,
     indice: (abrir, atualNoPainel) => <IndiceDoModelo deCima={deCima} modelo={resolvido} alterados={alterados} atual={atualNoPainel} aoAbrir={abrir} nomeDeCima={nomeDeCima} />,
   };
 
@@ -255,6 +318,7 @@ function EditorAberto({
             aoConfirmar={gravar}
           />
         ))}
+      {janela === "estilo" && <JanelaDoEstilo nomeDeCima={nomeDeCima} temProprio={estiloProprio} aoTrocar={trocarEstilo} aoCancelar={() => setJanela(null)} />}
       {janela === "sair" && (
         <Janela idDoTitulo="titulo-sair-do-editor" titulo="Sair sem salvar?" aoFechar={() => setJanela(null)} classe="janela-do-nome" focoInicial="button.primario">
           <p className="dica-form">
@@ -342,9 +406,9 @@ function IndiceDoModelo({
           </p>
           {soMudou && alterados.size === 0 && <p className="dica em-vazio">Nada mudou ainda: este modelo segue {nomeDeCima} em tudo.</p>}
           {MODULOS.map((m) => {
-            const itens = soMudou ? m.itens.filter((i) => alterados.has(i.elemento)) : m.itens;
+            const itens = soMudou ? m.itens.filter((i) => alterados.has(i.id)) : m.itens;
             if (soMudou && !itens.length) return null;
-            const quantos = m.itens.filter((i) => alterados.has(i.elemento)).length;
+            const quantos = m.itens.filter((i) => alterados.has(i.id)).length;
             return (
               <section key={m.letra} className="em-modulo" aria-label={`${m.letra} · ${m.nome}`}>
                 <h3>
@@ -354,9 +418,9 @@ function IndiceDoModelo({
                   {quantos > 0 && <span className="em-numero" title={`${quantos} ${quantos === 1 ? "elemento mudado" : "elementos mudados"}`}>{quantos}</span>}
                 </h3>
                 {itens.map((i) => (
-                  <button key={i.elemento} type="button" className={`em-item ${atual === i.elemento ? "on" : ""}`} aria-current={atual === i.elemento ? "true" : undefined} onClick={() => aoAbrir(i.elemento)}>
+                  <button key={i.id} type="button" className={`em-item ${atual === i.id ? "on" : ""}`} aria-current={atual === i.id ? "true" : undefined} onClick={() => aoAbrir(i.id)}>
                     <span>{i.nome}</span>
-                    {alterados.has(i.elemento) && <span className="em-ponto" aria-label="alterado" title="Alterado neste modelo" />}
+                    {alterados.has(i.id) && <span className="em-ponto" aria-label="alterado" title="Alterado neste modelo" />}
                   </button>
                 ))}
                 {m.depois && !soMudou && <p className="em-depois">{m.depois}</p>}
@@ -366,5 +430,66 @@ function IndiceDoModelo({
         </>
       )}
     </nav>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Trocar o estilo das referências (4b-6b)
+
+/** "Trocar o estilo…": o do modelo de cima, ou o de uma revista (a mesma busca do "Novo modelo…"). */
+function JanelaDoEstilo({
+  nomeDeCima,
+  temProprio,
+  aoTrocar,
+  aoCancelar,
+}: {
+  nomeDeCima: string;
+  temProprio: boolean;
+  aoTrocar: (e: EstiloEscolhido | null) => void;
+  aoCancelar: () => void;
+}) {
+  const [daRevista, setDaRevista] = useState(true);
+  const [escolhido, setEscolhido] = useState<EstiloEscolhido | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  return (
+    <Janela idDoTitulo="titulo-do-estilo" titulo="Trocar o estilo das referências" aoFechar={aoCancelar} classe="janela-do-nome janela-do-novo-modelo" focoInicial="input[type=search]">
+      <p className="dica-form">O estilo monta a lista de referências (e, num estilo de revista, também a chamada no texto). As mudanças por cima do estilo continuam valendo.</p>
+      <fieldset className="grupo-form gl-estilo">
+        <legend>Estilo das referências</legend>
+        <label className="opcao-escolha">
+          <input type="radio" name="estilo-do-editor" checked={!daRevista} onChange={() => setDaRevista(false)} />
+          <span>O da {nomeDeCima}{temProprio ? "" : " (o de agora)"}</span>
+        </label>
+        <label className="opcao-escolha">
+          <input type="radio" name="estilo-do-editor" checked={daRevista} onChange={() => setDaRevista(true)} />
+          <span>O de uma revista</span>
+        </label>
+        {daRevista && <EscolhaDoEstilo escolhido={escolhido} aoEscolher={setEscolhido} abrirCatalogo={catalogoDoApud} />}
+      </fieldset>
+      {erro && (
+        <p className="erro-form" role="alert">
+          {erro}
+        </p>
+      )}
+      <div className="troca-botoes">
+        <button type="button" className="btn" onClick={aoCancelar}>
+          Cancelar
+        </button>
+        <button
+          type="button"
+          className="btn primario"
+          onClick={() => {
+            if (daRevista && !escolhido) return setErro("Escolha o estilo da revista: procure pelo nome dela ou importe o arquivo .csl que ela mandou.");
+            try {
+              aoTrocar(daRevista ? escolhido : null);
+            } catch (e) {
+              setErro((e as Error).message);
+            }
+          }}
+        >
+          Usar este estilo
+        </button>
+      </div>
+    </Janela>
   );
 }

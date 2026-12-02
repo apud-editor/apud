@@ -7,7 +7,8 @@ import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import { mudarNoModelo } from "../modelos/editar";
 import { porCimaDe } from "../modelos/herdar";
 import { painelDoElemento } from "../modelos/painel";
-import { buscarRegras, documentoDeExemplo, elementosAlterados, MODULOS, nomeNoIndice } from "./editor-de-modelo";
+import { alvoDoElemento, buscarRegras, documentoDeExemplo, elementosAlterados, itemDaRegra, MODULOS, nomeNoIndice, REGRAS_DOS_AVISOS } from "./editor-de-modelo";
+import { REGRAS_DE_CITACAO } from "../modelos/citacoes";
 
 const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");
@@ -20,8 +21,16 @@ describe("o índice dos 7 módulos", () => {
       for (const m of MODULOS) for (const i of m.itens) expect(() => painelDoElemento(modelo, modelo, i.elemento), `${modelo.identificacao.nome}: ${i.elemento}`).not.toThrow();
     }
     expect(nomeNoIndice("citacaoLonga")).toBe("Citação longa");
-    // As regras das citações e o estilo chegam na 4b-6b: o módulo diz isso.
-    expect(MODULOS.find((m) => m.letra === "D")!.depois).toContain("próxima parte");
+    expect(nomeNoIndice("d-ano")).toBe("Ano e página");
+  });
+
+  it("toda regra de citação com efeito (menos o estilo, que se troca à parte) está em uma parte só de D ou G (4b-6b)", () => {
+    const nasPartes = MODULOS.flatMap((m) => m.itens.flatMap((i) => i.linhas ?? []));
+    const comEfeito = REGRAS_DE_CITACAO.filter((r) => r.aplicada && r.nome !== "estilo csl").map((r) => r.nome);
+    expect([...nasPartes].sort()).toEqual([...comEfeito].sort());
+    expect(new Set(nasPartes).size).toBe(nasPartes.length);
+    expect(itemDaRegra("citação, ano")?.id).toBe("d-ano");
+    expect(alvoDoElemento("d-avisos")).toMatchObject({ elemento: "citacoes", nome: "Avisos", linhas: [...REGRAS_DOS_AVISOS] });
   });
 
   it("a busca acha a regra pelo nome, sem acento, e o elemento pelo nome dele", () => {
@@ -31,6 +40,10 @@ describe("o índice dos 7 módulos", () => {
     const citacao = buscarRegras(apa, apa, "citação longa");
     expect(citacao[0]).toEqual({ elemento: "citacaoLonga", rotulo: "Citação longa", onde: "A · Página e tipografia" });
     expect(buscarRegras(apa, apa, "   ")).toEqual([]);
+    // "et al." leva às regras dele (decisão 2), nas citações e nas mudanças por cima do estilo.
+    expect(buscarRegras(apa, apa, "et al").map((r) => `${r.onde} › ${r.rotulo}`)).toEqual(
+      expect.arrayContaining(["D · Autores na chamada › Obras iguais com et al.", "G · Estilo das referências › Et al. na citação", "G · Estilo das referências › Et al. na lista"]),
+    );
     expect(buscarRegras(apa, apa, "xyzzy")).toEqual([]);
   });
 
@@ -43,6 +56,10 @@ describe("o índice dos 7 módulos", () => {
     const linha = painelDoElemento(apa, somado, "paragrafo", undefined, "Revista X").secoes[0].abas.aparência.find((l) => l.propriedade === "alinhamento")!;
     expect(linha).toMatchObject({ origem: "este trabalho", onde: "texto", todosEm: "paragrafo" });
     expect(elementosAlterados(apa, porCimaDe(apa, revista())).size).toBe(0);
+    // Uma regra de citação acende a parte dela; um estilo próprio acende "Estilo das referências".
+    const ano = mudarNoModelo(apa, revista(), "citacoes", [["citação, ano", "não mostrar"]]);
+    if (!ano.ok) throw new Error(ano.erro);
+    expect([...elementosAlterados(apa, porCimaDe(apa, ano.modelo))]).toEqual(["d-ano"]);
   });
 });
 

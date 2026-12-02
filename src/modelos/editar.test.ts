@@ -6,7 +6,9 @@ import { describe, expect, it } from "vitest";
 import { escreverArquivoDeModelo, modeloAPartirDe } from "./arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "./conferir";
 import { conferirModelosDaPessoa } from "./da-pessoa";
-import { elementosComValorProprio, mudancasNaoSalvas, mudarNoModelo, mudarUmValor, origemNoModelo } from "./editar";
+import { comEstiloDeCima, elementosComValorProprio, mudancasNaoSalvas, mudarNoModelo, mudarUmValor, origemNoModelo } from "./editar";
+import { comEstiloImportado } from "./arquivo-de-modelo";
+import { importarEstilo } from "../citacoes/estilo-importado";
 import { porCimaDe, valorEfetivo } from "./herdar";
 import type { Modelo, ModeloResolvido } from "./tipos";
 
@@ -86,11 +88,14 @@ describe("mudar um valor no modelo da pessoa", () => {
     expect(v).toMatchObject({ texto: "3 cm", origem: "Normas da Revista X", nota: "A revista pede 2 cm." });
   });
 
-  it("vale também para a montagem e as opções, mesmo fixas na norma; as regras de citação ficam para a parte delas", () => {
+  it("vale também para a montagem e as opções, mesmo fixas na norma, e para as regras de citação (4b-6b); o estilo se troca à parte", () => {
     const titulo = mudar(revista(abnt), "referencias", "título", "BIBLIOGRAFIA", abnt);
     expect(titulo.modelo.diferencas.get("referencias")?.get("título")?.texto).toBe("BIBLIOGRAFIA");
+    const etAl = mudar(revista(), "citacoes", "citação, três ou mais autores", "todos os autores");
+    expect(etAl.modelo.diferencas.get("citacoes")?.get("citação, três ou mais autores")?.texto).toBe("todos os autores");
+    expect(texto(porCimaDe(apa, etAl.modelo), "citacoes", "citação, três ou mais autores")).toBe("todos os autores");
     const citacao = mudarUmValor(apa, revista(), "citacoes", "estilo csl", "abnt");
-    expect(citacao.ok).toBe(false);
+    expect(citacao).toEqual({ ok: false, erro: "O estilo das referências se troca em “Trocar o estilo…”." });
     expect(mudarUmValor(apa, revista(), "texto", "cor", "azul")).toEqual({ ok: false, erro: "Texto não tem “cor”." });
     expect(mudarUmValor(apa, revista(), "citacaoLonga", "recuo à esquerda", "bastante").ok).toBe(false);
   });
@@ -106,5 +111,21 @@ describe("mudar um valor no modelo da pessoa", () => {
     expect([texto(lidos[0].resolvido!, "citacaoLonga", "espaço antes"), texto(lidos[0].resolvido!, "citacaoLonga", "espaço depois")]).toEqual(["6 pt", "meia linha"]);
     expect(elementosComValorProprio(r.modelo)).toEqual(new Set(["citacaoLonga"]));
     expect(mudancasNaoSalvas(revista(), r.modelo).map((d) => `${d.propriedade}: ${d.depois}`)).toEqual(["espaço antes: 6 pt", "espaço depois: meia linha"]);
+  });
+
+  it("o estilo de uma revista entra e sai: volta ao da APA, sem o estilo guardado nem o recuo “como no estilo” (4b-6b)", () => {
+    const csl = readFileSync(join(raiz, "testes", "estilos", "ieee.csl"), "utf8");
+    const importado = importarEstilo(csl);
+    if (!importado.ok) throw new Error(importado.erro);
+    const com = comEstiloImportado(revista(), importado.estilo);
+    const somado = porCimaDe(apa, com);
+    expect(texto(somado, "citacoes", "estilo csl")).toBe(importado.estilo.nome);
+    expect(texto(somado, "referencias", "recuo das linhas seguintes")).toBe("como no estilo");
+    const volta = comEstiloDeCima(com);
+    expect(volta.estilos).toBeUndefined();
+    expect(volta.diferencas.get("citacoes")).toBeUndefined();
+    expect(volta.diferencas.get("referencias")).toBeUndefined();
+    expect(texto(porCimaDe(apa, volta), "citacoes", "estilo csl")).toBe(texto(apa, "citacoes", "estilo csl"));
+    expect(mudancasNaoSalvas(revista(), volta)).toEqual([]);
   });
 });

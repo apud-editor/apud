@@ -65,7 +65,7 @@ describe("as linhas de cada elemento", () => {
   });
 
   it("um elemento sem painel é recusado com o motivo", () => {
-    expect(() => painelDoElemento(abnt, abnt, "citacoes")).toThrow("Citações e referências não tem painel");
+    expect(() => painelDoElemento(abnt, abnt, "equacoes")).toThrow("não tem painel");
   });
 });
 

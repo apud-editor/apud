@@ -11,14 +11,19 @@
 import { documentoVazio, ordenarAbertura, VERSAO_DO_FORMATO, type Bloco, type Documento, type Imagem, type Referencia, type Trecho } from "../documento/modelo";
 import { caminho, elemento as definicaoDoElemento, elementoPeloId } from "../modelos/elementos";
 import { painelDoElemento, ABAS, type LinhaDoPainel } from "../modelos/painel";
+import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
 import { aberturaPadrao, comDadosDoModelo, limparDados, resumoDoAssistente } from "./trabalho";
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
 
 export interface ItemDoIndice {
+  /** O que o índice acende e a busca leva: o elemento, ou uma parte das regras de citação ("d-autores"). */
+  id: string;
   elemento: string;
   nome: string;
+  /** Só estas linhas do painel (as regras de citação, divididas em partes). */
+  linhas?: readonly string[];
 }
 
 export interface ModuloDoIndice {
@@ -29,7 +34,80 @@ export interface ModuloDoIndice {
   depois?: string;
 }
 
-const item = (elemento: string, nome?: string): ItemDoIndice => ({ elemento, nome: nome ?? definicaoDoElemento(elemento).nome });
+const item = (elemento: string, nome?: string): ItemDoIndice => ({ id: elemento, elemento, nome: nome ?? definicaoDoElemento(elemento).nome });
+const regras = (id: string, nome: string, linhas: readonly string[]): ItemDoIndice => ({ id, elemento: "citacoes", nome, linhas });
+
+/** As regras de citação de cada parte (4b-6b): a chamada (autores; ano e página; expressões; avisos) e a lista. */
+export const REGRAS_DOS_AUTORES = [
+  "citação, autor na chamada",
+  "citação, separador entre autores",
+  "citação, dois autores entre parênteses",
+  "citação narrativa, separador entre autores",
+  "citação narrativa, antes do último autor",
+  "citação, três ou mais autores",
+  "autores, quatro ou mais",
+  "citação, obras iguais com et al.",
+  "citação, primeira vez com três a cinco autores",
+  "citação, mesmo sobrenome",
+  "citação, lugar das iniciais",
+  "citação narrativa, lugar das iniciais",
+  "citação, entidade subordinada",
+  "citação, lei",
+  "citação, obra sem autor",
+  "citação, obra sem autor, título em itálico",
+  "citação, obra sem autor, título entre aspas",
+] as const;
+export const REGRAS_DO_ANO_E_DA_PAGINA = [
+  "citação, ano",
+  "citação, depois do autor",
+  "citação, sem data, marcador",
+  "citação, mesmo autor e ano",
+  "citação, mesmo autor e ano, ordem das letras",
+  "citação, rótulo da página",
+  "citação, rótulo de várias páginas",
+  "citação, traço entre páginas",
+] as const;
+export const REGRAS_DAS_EXPRESSOES = [
+  "citação de citação, expressão",
+  "citação de citação, destaque",
+  "citação de citação, vírgula antes",
+  "citação, destaque seu",
+  "citação, destaque seu, onde",
+  "citação, tradução sua",
+] as const;
+export const REGRAS_DOS_AVISOS = ["citação direta sem página", "citação curta, até", "citação em bloco, a partir de", "citação curta, passou do limite"] as const;
+export const REGRAS_DA_LISTA = [
+  "referências, sobrenome",
+  "referências, prenomes",
+  "referências, entidade subordinada",
+  "referências, destaque do título",
+  "referências, destaque do subtítulo",
+  "referências, título da obra",
+  "referências, obra sem autor",
+  "referências, em itálico",
+  "referências, sem local",
+  "referências, sem editora",
+  "referências, sem local e editora",
+  "referências, data provável",
+  "referências, cidade da editora",
+  "referências, rótulo do endereço",
+  "referências, rótulo do acesso",
+  "referências, doi dispensa endereço e acesso",
+  "meses",
+] as const;
+export const REGRAS_POR_CIMA_DO_ESTILO = [
+  "estilo, et al. na citação",
+  "estilo, et al. na lista",
+  "estilo, prenomes",
+  "estilo, antes do último autor",
+  "estilo, sobrenome",
+  "estilo, rótulo do endereço",
+  "estilo, rótulo do acesso",
+  "estilo, in",
+  "estilo, meses",
+] as const;
+/** As partes que só o motor do Apud lê: num estilo importado, a chamada e a lista vêm do estilo, e elas não mudam nada. */
+export const PARTES_SO_DO_MOTOR_DO_APUD = new Set(["d-autores", "d-ano", "g-lista"]);
 
 /** O índice: os 7 módulos e os elementos de cada um, na ordem em que aparecem no trabalho. */
 export const MODULOS: readonly ModuloDoIndice[] = [
@@ -68,31 +146,61 @@ export const MODULOS: readonly ModuloDoIndice[] = [
     nome: "Títulos",
     itens: [1, 2, 3, 4, 5].map((n) => item(`titulos.nivel${n}`, `Título ${n}`)).concat(item("titulos.repetido", "Título repetido no começo")),
   },
-  { letra: "D", nome: "Citações", itens: [], depois: "As regras das citações chegam na próxima parte." },
+  {
+    letra: "D",
+    nome: "Citações",
+    itens: [
+      regras("d-autores", "Autores na chamada", REGRAS_DOS_AUTORES),
+      regras("d-ano", "Ano e página", REGRAS_DO_ANO_E_DA_PAGINA),
+      regras("d-expressoes", "Apud, grifo e tradução", REGRAS_DAS_EXPRESSOES),
+      regras("d-avisos", "Avisos", REGRAS_DOS_AVISOS),
+    ],
+  },
   {
     letra: "E",
     nome: "Ilustrações",
     itens: [item("ilustracoes.figura", "Figura"), item("ilustracoes.tabela", "Tabela"), item("ilustracoes.tabela.quadro", "Quadro")],
   },
   { letra: "F", nome: "Notas", itens: [item("nota", "Nota de rodapé")] },
-  { letra: "G", nome: "Referências", itens: [item("referencias", "Lista de referências")], depois: "O estilo das referências chega na próxima parte." },
+  {
+    letra: "G",
+    nome: "Referências",
+    itens: [
+      regras("g-estilo", "Estilo das referências", REGRAS_POR_CIMA_DO_ESTILO),
+      item("referencias", "Lista de referências"),
+      regras("g-lista", "Autores e títulos na lista", REGRAS_DA_LISTA),
+    ],
+  },
 ];
 
-/** O nome de um elemento no índice ("Citação longa"), ou o da árvore. */
-export function nomeNoIndice(elemento: string): string {
-  for (const m of MODULOS) for (const i of m.itens) if (i.elemento === elemento) return i.nome;
-  return elementoPeloId(elemento)?.nome ?? elemento;
+/** O item do índice com esse id (um elemento, ou uma parte das regras de citação). */
+export function itemDoIndice(id: string): ItemDoIndice | undefined {
+  for (const m of MODULOS) for (const i of m.itens) if (i.id === id) return i;
+  return undefined;
 }
 
-/** O alvo do painel para um elemento escolhido no índice (sem bloco: não há "só este"). */
-export function alvoDoElemento(elemento: string, linha?: string): Omit<AlvoDoPainel, "chave" | "escreverExcecoes"> {
-  return { elemento, nome: nomeNoIndice(elemento), frase: "este elemento", ...(linha ? { linha } : {}) };
+/** O item do índice em que a regra de citação mora ("citação, ano" → "d-ano"). */
+export function itemDaRegra(nome: string): ItemDoIndice | undefined {
+  for (const m of MODULOS) for (const i of m.itens) if (i.linhas?.includes(nome)) return i;
+  return undefined;
+}
+
+/** O nome de um elemento (ou de um item) no índice ("Citação longa"), ou o da árvore. */
+export function nomeNoIndice(id: string): string {
+  return itemDoIndice(id)?.nome ?? elementoPeloId(id)?.nome ?? id;
+}
+
+/** O alvo do painel para um item escolhido no índice (sem bloco: não há "só este"). */
+export function alvoDoElemento(id: string, linha?: string): Omit<AlvoDoPainel, "chave" | "escreverExcecoes"> {
+  const i = itemDoIndice(id);
+  return { elemento: i?.elemento ?? id, nome: nomeNoIndice(id), frase: "este elemento", ...(i?.linhas ? { linhas: i.linhas } : {}), ...(linha ? { linha } : {}) };
 }
 
 /** As linhas do painel de um elemento, em todas as abas e partes (Figura: também a identificação e a fonte). */
-function linhasDoPainel(deCima: ModeloResolvido, modelo: ModeloResolvido, elemento: string, camada: string): LinhaDoPainel[] {
+function linhasDoPainel(deCima: ModeloResolvido, modelo: ModeloResolvido, i: ItemDoIndice, camada: string): LinhaDoPainel[] {
   try {
-    return painelDoElemento(deCima, modelo, elemento, undefined, camada).secoes.flatMap((s) => ABAS.flatMap((a) => s.abas[a]));
+    const todas = painelDoElemento(deCima, modelo, i.elemento, undefined, camada).secoes.flatMap((s) => ABAS.flatMap((a) => s.abas[a]));
+    return i.linhas ? todas.filter((l) => i.linhas!.includes(l.propriedade)) : todas;
   } catch {
     return [];
   }
@@ -108,11 +216,14 @@ export function elementosAlterados(deCima: ModeloResolvido, modelo: ModeloResolv
   const saida = new Set<string>();
   // Só o que o elemento escreve (ou o grupo dele, como Títulos), e não o que ele segue de um de cima (o Parágrafo segue o alinhamento do Texto).
   const proprio = (l: LinhaDoPainel) => l.origem === "este trabalho" && !l.doTrabalho && (!l.onde || l.onde === l.todosEm);
-  for (const m of MODULOS) for (const i of m.itens) if (linhasDoPainel(deCima, modelo, i.elemento, nome).some(proprio)) saida.add(i.elemento);
+  for (const m of MODULOS) for (const i of m.itens) if (linhasDoPainel(deCima, modelo, i, nome).some(proprio)) saida.add(i.id);
+  // O estilo das referências não é uma linha do painel: o modelo que escreve o dele acende "Estilo das referências".
+  if (valorEfetivo(modelo, "citacoes", "estilo csl")?.de === nome) saida.add("g-estilo");
   return saida;
 }
 
 export interface RegraAchada {
+  /** O item do índice (o elemento, ou a parte das regras de citação). */
   elemento: string;
   /** A propriedade (a linha do painel); sem ela, o achado é o próprio elemento. */
   linha?: string;
@@ -134,20 +245,21 @@ export function buscarRegras(deCima: ModeloResolvido, modelo: ModeloResolvido, t
     return palavras.every((p) => n.includes(p));
   };
   const elementos: RegraAchada[] = [];
-  const regras: RegraAchada[] = [];
+  const achadas: RegraAchada[] = [];
   for (const m of MODULOS) {
     for (const i of m.itens) {
       const onde = `${m.letra} · ${i.nome}`;
-      if (casa(`${i.nome} ${m.nome}`)) elementos.push({ elemento: i.elemento, rotulo: i.nome, onde: `${m.letra} · ${m.nome}` });
+      if (casa(`${i.nome} ${m.nome}`)) elementos.push({ elemento: i.id, rotulo: i.nome, onde: `${m.letra} · ${m.nome}` });
       const vistas = new Set<string>();
-      for (const l of linhasDoPainel(deCima, modelo, i.elemento, modelo.identificacao.nome)) {
-        if (vistas.has(l.propriedade) || !casa(`${l.rotulo} ${i.nome}`)) continue;
+      for (const l of linhasDoPainel(deCima, modelo, i, modelo.identificacao.nome)) {
+        // O nome inteiro da regra também conta ("citação, três ou mais autores" acha com "citação").
+        if (vistas.has(l.propriedade) || !casa(`${l.rotulo} ${l.propriedade} ${i.nome}`)) continue;
         vistas.add(l.propriedade);
-        regras.push({ elemento: i.elemento, linha: l.propriedade, rotulo: l.rotulo, onde });
+        achadas.push({ elemento: i.id, linha: l.propriedade, rotulo: l.rotulo, onde });
       }
     }
   }
-  return [...elementos, ...regras].slice(0, maximo);
+  return [...elementos, ...achadas].slice(0, maximo);
 }
 
 /** O caminho do elemento ("Títulos › Nível 2"), para as dicas. */

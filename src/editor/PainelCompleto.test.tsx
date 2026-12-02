@@ -81,4 +81,24 @@ describe("o painel completo", () => {
     expect(html).toContain("da ABNT 2025");
     expect(html).toContain("o modelo sai da norma");
   });
+
+  it("uma parte das regras de citação: só as linhas pedidas, na ordem, sem abas, com o que vem antes (4b-6b)", () => {
+    const html = renderToStaticMarkup(
+      <EdicaoDoModeloContexto.Provider value={{ nome: "Faculdade X", nomeDeCima: "ABNT 2025" }}>
+        <PainelCompleto
+          alvo={alvo({ elemento: "citacoes", nome: "Avisos", chave: "d", linhas: ["citação curta, até", "citação direta sem página"], antes: <p className="nota-de-teste">antes das linhas</p> })}
+          base={abnt}
+          modelo={abnt}
+          aoMudarTodos={() => ({ ok: true, avisos: [] })}
+          aoFechar={() => {}}
+          aoAbrirPrevia={() => {}}
+        />
+      </EdicaoDoModeloContexto.Provider>,
+    );
+    expect(html).toContain("nota-de-teste");
+    expect(html).not.toContain("pc-abas");
+    const linhas = [...html.matchAll(/data-propriedade="([^"]+)"/g)].map((m) => m[1]);
+    expect(linhas).toEqual(["citação curta, até", "citação direta sem página"]);
+    expect(html).toContain("Citação curta, até");
+  });
 });
