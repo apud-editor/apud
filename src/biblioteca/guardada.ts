@@ -6,8 +6,9 @@
 //   inteiro, uma gravação por vez, sempre com a biblioteca mais recente.
 // - Um arquivo estragado ou de um Apud mais novo deixa a biblioteca
 //   "indisponível": o Apud não grava por cima dele, e os trabalhos funcionam
-//   como antes (cada um tem a cópia das suas obras). A tela de refazer a
-//   biblioteca a partir dos trabalhos fica para as telas da 5e.
+//   como antes (cada um tem a cópia das suas obras). Na gaveta (5e-2), a
+//   pessoa pode refazê-la a partir dos trabalhos: o arquivo de antes é
+//   guardado com outro nome.
 // - Uma gravação que falha fica guardada na memória e é tentada de novo na
 //   próxima mudança.
 
@@ -15,7 +16,7 @@ import { guardaDaBiblioteca, type GuardaDaBiblioteca } from "../arquivos/armazen
 import type { Trabalho } from "../arquivos/formato";
 import type { Referencia } from "../documento/modelo";
 import { escreverBiblioteca, lerBiblioteca } from "./arquivo";
-import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, trazerOsTrabalhos, type Biblioteca, type ObraQueMudou } from "./biblioteca";
+import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, trazerOsTrabalhos, type Biblioteca, type ObraQueMudou, type TrabalhoParaABiblioteca } from "./biblioteca";
 
 export type EstadoDaBiblioteca = { tipo: "pronta"; biblioteca: Biblioteca } | { tipo: "indisponivel"; erro: string };
 
@@ -24,6 +25,8 @@ export interface LojaDaBiblioteca {
   carregar(): Promise<EstadoDaBiblioteca>;
   /** A biblioteca de agora, ou nulo se ela ainda não carregou ou está indisponível. */
   atual(): Biblioteca | null;
+  /** Em que pé ela está: nulo antes de carregar; "pronta" ou "indisponivel" (com o motivo) depois. */
+  estado(): EstadoDaBiblioteca | null;
   /**
    * Muda a biblioteca na memória agora e grava o arquivo em seguida. Devolve o
    * valor de `f`, ou nulo se a biblioteca não está pronta (nada muda).
@@ -33,8 +36,19 @@ export interface LojaDaBiblioteca {
   gravando(): Promise<void>;
   /** O erro da última gravação, se ela falhou. */
   erroAoGravar(): string | null;
-  /** Avisa a cada mudança (para as telas). Devolve como parar de ouvir. */
+  /**
+   * Avisa a cada mudança da biblioteca e quando uma gravação falha ou volta a
+   * dar certo (para as telas). Devolve como parar de ouvir.
+   */
   ouvir(f: (b: Biblioteca) => void): () => void;
+  /**
+   * Refaz a biblioteca a partir dos trabalhos, quando o arquivo dela está
+   * estragado ou é de um Apud mais novo (5e-2): guarda o arquivo de antes com
+   * outro nome, começa uma biblioteca nova com as obras dos trabalhos (as
+   * ligações que eles já têm valem) e a grava. Devolve onde a cópia ficou. Se
+   * a cópia não puder ser guardada, nada muda.
+   */
+  refazer(trabalhos: readonly TrabalhoParaABiblioteca[], agora?: string): Promise<{ copia: string }>;
 }
 
 export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBiblioteca {
@@ -44,6 +58,9 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
   let agendada = false;
   let erro: string | null = null;
   const ouvintes = new Set<(b: Biblioteca) => void>();
+  const avisar = (b: Biblioteca) => {
+    for (const o of ouvintes) o(b);
+  };
 
   const gravar = () => {
     if (agendada) return;
@@ -51,6 +68,7 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
     fila = fila.then(async () => {
       agendada = false;
       if (estado?.tipo !== "pronta") return;
+      const antes = erro;
       try {
         // O texto é montado na hora de gravar: sempre a biblioteca mais recente.
         await guarda.salvar(escreverBiblioteca(estado.biblioteca));
@@ -58,10 +76,12 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
       } catch (e) {
         erro = e instanceof Error ? e.message : String(e);
       }
+      // A tela só precisa saber quando o estado da gravação mudou (falhou, ou voltou a dar certo).
+      if (erro !== antes && estado?.tipo === "pronta") avisar(estado.biblioteca);
     });
   };
 
-  return {
+  const loja: LojaDaBiblioteca = {
     carregar() {
       carregando ??= (async (): Promise<EstadoDaBiblioteca> => {
         try {
@@ -73,16 +93,18 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
           return (estado = { tipo: "indisponivel", erro: `não consegui abrir a biblioteca: ${e instanceof Error ? e.message : String(e)}` });
         }
       })();
-      return carregando;
+      // Depois de refazer, quem pergunta de novo recebe o estado de agora, e não o da primeira leitura.
+      return carregando.then(() => estado as EstadoDaBiblioteca);
     },
     atual: () => (estado?.tipo === "pronta" ? estado.biblioteca : null),
+    estado: () => estado,
     mudar(f) {
       if (estado?.tipo !== "pronta") return null;
       const { biblioteca, valor } = f(estado.biblioteca);
       if (biblioteca !== estado.biblioteca) {
         estado = { tipo: "pronta", biblioteca };
         gravar();
-        for (const o of ouvintes) o(biblioteca);
+        avisar(biblioteca);
       }
       return { valor };
     },
@@ -92,7 +114,20 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
       ouvintes.add(f);
       return () => ouvintes.delete(f);
     },
+    async refazer(trabalhos, agora = agoraEmTexto()) {
+      await loja.carregar();
+      if (estado?.tipo !== "indisponivel") throw new Error("a biblioteca está em ordem: não precisa ser refeita");
+      // Primeiro a cópia: se ela falhar, o arquivo de antes continua como está e nada muda.
+      const copia = await guarda.guardarEstragada();
+      const biblioteca = trazerOsTrabalhos(BIBLIOTECA_VAZIA, trabalhos, agora);
+      estado = { tipo: "pronta", biblioteca };
+      erro = null;
+      gravar();
+      avisar(biblioteca);
+      return { copia };
+    },
   };
+  return loja;
 }
 
 /** A biblioteca da pessoa (no programa, Documentos\Apud\Biblioteca.apudbiblioteca). */

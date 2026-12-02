@@ -13,6 +13,7 @@ import type { ModeloParaEditar } from "./EditorDeModelo";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "../biblioteca/guardada";
+import type { ObraQueMudou } from "../biblioteca/biblioteca";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
@@ -42,7 +43,7 @@ interface Props {
    * Abre o trabalho; `atualizado`: o modelo de agora entrou sozinho e o trabalho precisa ser salvo;
    * `aPerguntar`: o modelo mudou no que mexe no PDF, e o trabalho mostra a faixa "o modelo mudou" (4b-3).
    */
-  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"]) => void;
+  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], obrasQueMudaram?: ObraQueMudou[]) => void;
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
   /** "Editar o modelo" da galeria (4b-6a): abre o Editor de modelo. */
@@ -235,8 +236,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       const disponiveis = await lojaDeModelos().carregar().catch(() => null);
       const ao = disponiveis ? modeloAoAbrir(r.trabalho, modeloEmbutidoSeHouver, disponiveis.daPessoa) : { trabalho: r.trabalho, atualizado: false };
       // As obras se ligam à biblioteca da pessoa (5e), só na memória; com a biblioteca indisponível, o trabalho abre como está.
-      const { trabalho } = await ligarOTrabalhoAoAbrir(bibliotecaDaPessoa, ao.trabalho);
-      aoAbrir(l.arquivo, trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined);
+      const { trabalho, mudaram } = await ligarOTrabalhoAoAbrir(bibliotecaDaPessoa, ao.trabalho);
+      aoAbrir(l.arquivo, trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined, mudaram);
     } catch (e) {
       setProblema(`Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`);
     }

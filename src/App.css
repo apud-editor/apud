@@ -1482,6 +1482,44 @@ button.linha:hover {
 .fonte-texto .dica-form {
   margin: 2px 0 0;
 }
+/* A aba "Biblioteca" da gaveta (5e-2). */
+.gaveta-abas {
+  margin: -4px 0 12px;
+}
+.biblioteca-da-gaveta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.biblioteca-da-gaveta .fontes {
+  margin-top: 0;
+}
+.biblioteca-indisponivel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+.biblioteca-indisponivel .dica-form {
+  margin: 0;
+}
+/* A pergunta de refazer não apaga nada (o arquivo de antes fica guardado): sem o vermelho de "apagar". */
+.confirmar-refazer {
+  padding: 10px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--cab);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.confirmar-refazer p {
+  margin: 0 0 8px;
+}
+.confirmar-refazer .acoes-form {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
 .confirmar-apagar {
   margin-top: 8px;
   padding: 10px 12px;

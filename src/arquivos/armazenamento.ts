@@ -88,6 +88,11 @@ export interface GuardaDaBiblioteca {
   ler(): Promise<string | null>;
   /** Grava o arquivo inteiro (cria na primeira vez). */
   salvar(conteudo: string): Promise<void>;
+  /**
+   * Guarda o arquivo de agora com outro nome, antes de a pessoa refazer a
+   * biblioteca (5e-2). Devolve onde a cópia ficou (para dizer à pessoa).
+   */
+  guardarEstragada(): Promise<string>;
 }
 
 /** O arquivo de modelo que a pessoa escolheu para importar: o nome e o texto. */
@@ -194,6 +199,7 @@ const modelosNoPrograma: PastaDeModelos = {
 const bibliotecaNoPrograma: GuardaDaBiblioteca = {
   ler: () => chamar<string | null>("ler_biblioteca"),
   salvar: (conteudo) => chamar("salvar_biblioteca", { conteudo }),
+  guardarEstragada: () => chamar<string>("guardar_biblioteca_estragada"),
 };
 
 /** A biblioteca na prévia do navegador (5e): uma chave que não começa com a dos trabalhos nem a dos modelos. */
@@ -203,6 +209,12 @@ export function bibliotecaDoNavegador(): GuardaDaBiblioteca {
   return {
     ler: async () => localStorage.getItem(CHAVE_DA_BIBLIOTECA),
     salvar: async (conteudo) => localStorage.setItem(CHAVE_DA_BIBLIOTECA, conteudo),
+    guardarEstragada: async () => {
+      const texto = localStorage.getItem(CHAVE_DA_BIBLIOTECA);
+      if (texto === null) throw new Error("não há biblioteca para guardar");
+      localStorage.setItem(`${CHAVE_DA_BIBLIOTECA}-estragada`, texto);
+      return "Biblioteca (estragada).apudbiblioteca";
+    },
   };
 }
 

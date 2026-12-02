@@ -422,6 +422,32 @@ pub fn salvar_biblioteca(caminho: &Path, conteudo: &str) -> Result<(), String> {
     gravar_atomico(caminho, conteudo.as_bytes()).map_err(|e| format!("não consegui salvar a biblioteca: {}", traduzir(&e)))
 }
 
+/// Guarda uma cópia do arquivo da biblioteca com outro nome, antes de a
+/// pessoa refazê-la (5e-2): "Biblioteca (estragada).apudbiblioteca" e, se esse
+/// já existe, "Biblioteca (estragada 2).apudbiblioteca", e assim por diante.
+/// Devolve o nome da cópia. O arquivo de antes fica onde está, e a cópia nunca
+/// passa por cima de outro arquivo.
+pub fn guardar_biblioteca_estragada(caminho: &Path) -> Result<String, String> {
+    let pasta = caminho.parent().ok_or_else(|| "pasta inválida".to_string())?;
+    let nome = caminho.file_stem().ok_or_else(|| "nome inválido".to_string())?.to_string_lossy().into_owned();
+    let extensao = caminho.extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+    let bytes = fs::read(caminho).map_err(|e| format!("não consegui ler a biblioteca para guardar uma cópia: {}", traduzir(&e)))?;
+    for numero in 1u32..1000 {
+        let sufixo = if numero == 1 { "estragada".to_string() } else { format!("estragada {numero}") };
+        let novo = if extensao.is_empty() { format!("{nome} ({sufixo})") } else { format!("{nome} ({sufixo}).{extensao}") };
+        // `create_new` falha se o arquivo já existe: a cópia nunca passa por cima de outra.
+        match fs::OpenOptions::new().write(true).create_new(true).open(pasta.join(&novo)) {
+            Ok(mut f) => {
+                f.write_all(&bytes).and_then(|_| f.sync_all()).map_err(|e| format!("não consegui guardar a cópia da biblioteca: {}", traduzir(&e)))?;
+                return Ok(novo);
+            }
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("não consegui guardar a cópia da biblioteca: {}", traduzir(&e))),
+        }
+    }
+    Err("já existem cópias demais da biblioteca estragada nesta pasta".to_string())
+}
+
 /// Grava um arquivo inteiro sem risco de deixá-lo pela metade: o conteúdo vai
 /// para um temporário na mesma pasta, que é gravado até o fim no disco e só
 /// então toma o lugar do arquivo. Serve para os .apud e para os PDFs exportados.
@@ -795,6 +821,29 @@ mod testes {
         fs::write(p.raiz().join("anotacoes.txt"), "x").unwrap();
         let nomes: Vec<_> = p.listar().unwrap().into_iter().map(|a| a.arquivo).collect();
         assert_eq!(nomes, vec!["A.apud"]);
+    }
+
+    #[test]
+    fn a_biblioteca_estragada_e_guardada_com_outro_nome_sem_passar_por_cima_de_nada() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-estragada-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let trabalhos = Pasta::abrir(&raiz).unwrap();
+        let caminho = raiz.join(ARQUIVO_DA_BIBLIOTECA);
+        assert!(guardar_biblioteca_estragada(&caminho).is_err(), "sem o arquivo, não há o que guardar");
+        fs::write(&caminho, b"{ pela metade").unwrap();
+        let primeira = guardar_biblioteca_estragada(&caminho).unwrap();
+        assert_eq!(primeira, "Biblioteca (estragada).apudbiblioteca");
+        assert_eq!(fs::read(raiz.join(&primeira)).unwrap(), b"{ pela metade");
+        // O arquivo de antes fica onde está, e uma segunda cópia ganha outro nome (a primeira não é tocada).
+        fs::write(&caminho, b"outra coisa").unwrap();
+        let segunda = guardar_biblioteca_estragada(&caminho).unwrap();
+        assert_eq!(segunda, "Biblioteca (estragada 2).apudbiblioteca");
+        assert_eq!(fs::read(raiz.join(&primeira)).unwrap(), b"{ pela metade");
+        assert_eq!(fs::read(raiz.join(&segunda)).unwrap(), b"outra coisa");
+        assert_eq!(fs::read(&caminho).unwrap(), b"outra coisa");
+        // As cópias não aparecem como trabalho.
+        assert!(trabalhos.listar().unwrap().is_empty());
+        let _ = fs::remove_dir_all(&raiz);
     }
 
     #[test]
