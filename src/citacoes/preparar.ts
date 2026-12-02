@@ -136,10 +136,10 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   const organizados = ref.tipo === "livro" && ref.autoresOrganizadores && ref.autores.length > 0;
   const temAutor = ref.autores.length > 0;
 
-  // O tipo, como o Typst lia: a lei sem editora nem cidade é um projeto de lei
-  // (bill) no CSL; o artigo, o trabalho em evento e a notícia sem a obra maior são "article".
-  if (ref.tipo === "lei" && ref.editora === undefined && ref.cidade === undefined) item.type = "bill";
-  else if (!p && (ref.tipo === "artigo" || ref.tipo === "evento" || ref.tipo === "noticia")) item.type = "article";
+  // O tipo: o artigo, o trabalho em evento e a notícia sem a obra maior são "article". A lei é
+  // sempre "legislation", como o Zotero a daria (até a 5c, a lei sem editora nem cidade ia como
+  // "bill", um projeto de lei, como o Typst lia; nos estilos do Apud as duas saem iguais, conferido na 5c).
+  if (!p && (ref.tipo === "artigo" || ref.tipo === "evento" || ref.tipo === "noticia")) item.type = "article";
   else item.type = TIPO_NO_CSL[ref.tipo];
 
   // O título. Obra sem autor (ABNT): entra pelo título, com a primeira palavra
@@ -204,6 +204,8 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
       if (abnt) item.archive = `${tipo} (${ref.grau})`;
       else genre = `${tipo} de ${ref.grau.split(/\s+/)[0].toLocaleLowerCase("pt-BR")}`;
     } else genre ??= ref.tipoDoTrabalho;
+    // O repositório da tese (5c): a APA o escreve antes do endereço (APA 7, 10.6).
+    if (!abnt && ref.repositorio?.trim()) item.archive = ref.repositorio.trim();
   }
   if (ref.tipo === "relatorio" && ref.serie !== undefined) {
     // "(Nota Técnica, n. 103)" na ABNT, em archive; na APA, a série em genre.
@@ -229,7 +231,10 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   // leem: "Instagram: @jupavan" na ABNT, "Pavan, J. [@jupavan]" na APA.
   pos("archive_location", ref.tipo === "rede-social" ? ref.perfil : undefined);
   if (ref.tipo === "lei") pos("abstract", ref.ementa);
-  pos("container-title", tituloDaObraMaior);
+  // A lei dentro de outra obra (5c) só tem a forma na ABNT (NBR 6023:2025, 7.11). A APA não trata
+  // da lei brasileira: ela sai como antes, pelo título e o ano (e o endereço), sem a obra.
+  const leiSemAObra = ref.tipo === "lei" && !abnt;
+  if (!leiSemAObra) pos("container-title", tituloDaObraMaior);
 
   // A editora e a cidade. No capítulo e no trabalho em evento, a cidade é a do
   // livro ou dos anais, se escrita; no artigo e na notícia, só a cidade da
@@ -238,6 +243,11 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   let editora: string | undefined;
   let cidade: string | undefined;
   if (ref.tipo === "artigo" || ref.tipo === "noticia") cidade = p?.cidade;
+  else if (ref.tipo === "lei" && p && abnt) {
+    // A lei publicada dentro de outra obra (o Diário Oficial; 5c): a cidade é a da publicação.
+    cidade = p.cidade ?? ref.cidade;
+    editora = ref.editora;
+  }
   else if (ref.tipo === "capitulo" || ref.tipo === "evento") {
     // Sem o livro ou os anais, o Typst não tinha onde pôr a editora: ela não saía.
     editora = p ? ref.editora : undefined;
@@ -254,11 +264,13 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   }
   pos("publisher", editora);
   pos("publisher-place", cidade);
-  pos("page", ref.tipo === "capitulo" || ref.tipo === "artigo" || ref.tipo === "evento" ? ref.paginas : undefined);
+  pos("page", ref.tipo === "capitulo" || ref.tipo === "artigo" || ref.tipo === "evento" || (ref.tipo === "lei" && p && abnt) ? ref.paginas : undefined);
   pos("number-of-pages", ref.tipo === "tese" ? ref.folhas : undefined);
   pos("edition", ref.tipo === "livro" || (ref.tipo === "capitulo" && p) ? ref.edicao : undefined);
-  pos("volume", p?.volume);
-  pos("issue", p?.numero);
+  if (!leiSemAObra) {
+    pos("volume", p?.volume);
+    pos("issue", p?.numero);
+  }
   return item;
 }
 

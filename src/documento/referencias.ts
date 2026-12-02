@@ -128,7 +128,10 @@ export interface Evento {
  * - artigo: autores, titulo, subtitulo, publicacao (a revista: titulo, cidade,
  *   volume, numero), data (com o mês, se houver), paginas ou numeroEletronico, doi
  * - site: autores, titulo, editora (o site ou a instituição), cidade, data
- * - lei: autores (a jurisdição: Brasil), titulo, ementa, cidade, editora, data
+ * - lei: autores (a jurisdição: Brasil), titulo, ementa, cidade, editora, data;
+ *   publicada dentro de outra obra (desde a 5c): publicacao (o Diário Oficial,
+ *   com a seção no subtítulo, a cidade, o volume como escrito, "ano 139", e o
+ *   número) e paginas
  * - tese: autores, titulo, subtitulo, tipoDoTrabalho (Tese, Dissertação),
  *   grau (Doutorado em Psicologia), editora (a universidade), cidade, data, folhas
  * - relatorio: autores, titulo, serie (Nota Técnica), numeroNaSerie, cidade, editora, data
@@ -168,6 +171,12 @@ export interface Referencia {
   tipoDoTrabalho?: string;
   /** Tese: "Doutorado em Serviço Social". */
   grau?: string;
+  /**
+   * Tese publicada num repositório: o nome dele ("Repositório Institucional da
+   * UFRN"; 5c, versão 25). A APA o escreve antes do endereço (APA 7, 10.6); a
+   * ABNT não o pede (o endereço basta).
+   */
+  repositorio?: string;
   /** Relatório: o nome da série ("Nota Técnica") e o número nela. */
   serie?: string;
   numeroNaSerie?: string;

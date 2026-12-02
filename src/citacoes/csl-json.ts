@@ -95,6 +95,7 @@ export function paraCslJson(ref: Referencia): ItemCsl {
     issue: p?.numero,
     genre: ref.tipo === "tese" && ref.tipoDoTrabalho ? [ref.tipoDoTrabalho, ref.grau && `(${ref.grau})`].filter(Boolean).join(" ") : ref.tipo === "rede-social" ? ref.tipoDaPostagem : undefined,
     "collection-title": ref.serie,
+    archive: ref.tipo === "tese" ? ref.repositorio?.trim() : undefined,
     "number-of-pages": ref.folhas,
     abstract: ref.ementa,
     event: ref.evento?.nome,

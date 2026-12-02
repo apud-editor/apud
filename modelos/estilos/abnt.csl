@@ -581,15 +581,44 @@
         </else-if>
         <!-- apud modelo: modelo, lei = JURISDIÇÃO. **Lei nº 10.216, de 6 de abril de 2001**. Ementa. Cidade: Editora, ano. -->
         <else-if type="bill legislation" match="any">
-          <group delimiter=". " suffix=".">
-            <text macro="autor"/>
-            <text macro="titulo-da-lei"/>
-            <text variable="abstract"/>
-            <text macro="publicacao"/>
-            <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
-            <text variable="dimensions"/>
-            <text macro="acesso"/>
-          </group>
+          <choose>
+            <!-- A lei publicada dentro de outra obra (o Diário Oficial, um vade-mécum;
+                 NBR 6023:2025, 7.11; 5c): o destaque vai na obra, e a epígrafe fica
+                 sem destaque. BRASIL. Lei nº 10.406, de 10 de janeiro de 2002. Institui
+                 o Código Civil. **Diário Oficial da União**: seção 1, Brasília, DF, ano
+                 139, n. 8, p. 1-74, 11 jan. 2002. O volume vai como escrito ("ano 139"). -->
+            <if variable="container-title">
+              <group delimiter=". " suffix=".">
+                <text macro="autor"/>
+                <text variable="title"/>
+                <text variable="abstract"/>
+                <group delimiter=", ">
+                  <text macro="titulo-da-revista"/>
+                  <text macro="local"/>
+                  <text variable="volume"/>
+                  <group delimiter=" ">
+                    <label variable="issue" form="short"/>
+                    <text variable="issue"/>
+                  </group>
+                  <text macro="paginas"/>
+                  <text macro="data"/>
+                </group>
+                <text variable="dimensions"/>
+                <text macro="acesso"/>
+              </group>
+            </if>
+            <else>
+              <group delimiter=". " suffix=".">
+                <text macro="autor"/>
+                <text macro="titulo-da-lei"/>
+                <text variable="abstract"/>
+                <text macro="publicacao"/>
+                <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
+                <text variable="dimensions"/>
+                <text macro="acesso"/>
+              </group>
+            </else>
+          </choose>
         </else-if>
         <!-- apud modelo: modelo, tese = SOBRENOME, Prenome. **Título**: subtítulo. 2017. 312 f. Tese (Doutorado em Área) – Universidade, Cidade, 2017. -->
         <else-if type="thesis">

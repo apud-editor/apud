@@ -1183,6 +1183,7 @@ const CAMPOS_DE_TEXTO = [
   "folhas",
   "tipoDoTrabalho",
   "grau",
+  "repositorio",
   "serie",
   "numeroNaSerie",
   "ementa",
