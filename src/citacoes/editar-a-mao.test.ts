@@ -15,6 +15,7 @@ import { acrescentarObra, comFormaNoTexto } from "./leve";
 import { textoDaReferencia } from "./lista";
 import { criarMotor, pedacosComoTexto, type CitacaoMontada } from "./motor";
 import { montarTodas } from "./todas";
+import { contarCitacoes } from "../referencias/lista";
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -128,6 +129,10 @@ describe("a obra original de um apud como obra cadastrada (ideia 24)", () => {
     const [m] = montarTodas(documento(apud({ referenciaOriginal: "apagada" })), abnt.perfil);
     expect(pedacosComoTexto(m.pedacos)).toBe("(Freud, 1915 *apud* Costa, 2021, p. 12)");
     expect(m.avisos.map((a) => a.tipo)).toEqual(["referencia-apagada"]);
+  });
+
+  it("a gaveta conta a original como uma citação (apagá-la pede confirmação)", () => {
+    expect(Object.fromEntries(contarCitacoes(documento(apud()).blocos))).toEqual({ freud: 1, costa: 1 });
   });
 
   it("sem a obra cadastrada, como antes", () => {
