@@ -89,6 +89,16 @@ export const PAGINA_NOVA = ["não", "sim", "menos em artigo"] as const;
 /** Onde ficam as listas de referências (5d-1b): uma no fim do trabalho, ou uma no fim de cada capítulo. */
 export const LUGAR_DAS_LISTAS = ["no fim do trabalho", "ao fim de cada capítulo"] as const;
 
+/**
+ * A ordem das referências na lista (5d-3, pedido do Francisco, 02/12/2026):
+ * como o estilo CSL manda (a de antes), alfabética (pelo texto da referência,
+ * como sai) ou pelo ano. Em qualquer uma, as obras do mesmo autor e ano seguem
+ * as letras 2020a e 2020b das citações. Ficam para depois: "pela ordem em que
+ * aparecem no texto" (o sistema numérico, na parte Sistemas).
+ */
+export const ORDENS_DAS_REFERENCIAS = ["como o estilo manda", "alfabética", "pelo ano, da mais antiga", "pelo ano, da mais nova"] as const;
+export type OrdemDasReferencias = (typeof ORDENS_DAS_REFERENCIAS)[number];
+
 /** Os papéis (etapa 3k-1a). O Carta é só o tamanho: 21,59 × 27,94 cm (8,5 × 11 polegadas). */
 export const PAPEIS = ["A4", "Carta"] as const;
 export type Papel = (typeof PAPEIS)[number];
@@ -620,6 +630,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // de cada capítulo (um bloco da lista em cada um, com as obras citadas desde
       // o bloco de antes). É do trabalho inteiro (escolha do Francisco, 02/12/2026).
       opcoes("listas", opcao(...LUGAR_DAS_LISTAS)),
+      // 5d-3: a ordem das referências (do trabalho inteiro, em todas as listas).
+      opcoes("ordem", opcao(...ORDENS_DAS_REFERENCIAS)),
       // 5d-1b (ideia 32): o título da lista das obras consultadas, quando ela sai à parte.
       montagem("título das obras consultadas", texto()),
       ...daNorma("referências"),

@@ -564,10 +564,10 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
       const lista = listaDoBloco.get(b);
       const partes: string[] = [];
       // As referências escritas à mão e as movidas (5d-1b) são do bloco, "só esta".
-      if (lista?.referencias.length) partes.push(listaDeReferencias({ ...lista, referencias: comAsMudancas(lista.referencias, b as Extract<Bloco, { tipo: "referencias" }>).referencias }, r, { porCapitulo: prontas!.porCapitulo }));
+      if (lista?.referencias.length) partes.push(listaDeReferencias({ ...lista, referencias: comAsMudancas(lista.referencias, b as Extract<Bloco, { tipo: "referencias" }>, prontas!.ordem).referencias }, r, { porCapitulo: prontas!.porCapitulo }));
       const consultadas = b === ondeAsConsultadas ? prontas?.consultadas : undefined;
       if (consultadas?.referencias.length) {
-        partes.push(listaDeReferencias({ ...consultadas, referencias: comAsMudancas(consultadas.referencias, b as Extract<Bloco, { tipo: "referencias" }>).referencias }, r, { titulo: r.texto("referencias", "título das obras consultadas") || "Obras consultadas" }));
+        partes.push(listaDeReferencias({ ...consultadas, referencias: comAsMudancas(consultadas.referencias, b as Extract<Bloco, { tipo: "referencias" }>, prontas!.ordem).referencias }, r, { titulo: r.texto("referencias", "título das obras consultadas") || "Obras consultadas" }));
       }
       return partes.join("\n");
     },

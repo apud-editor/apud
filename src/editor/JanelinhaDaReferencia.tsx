@@ -1,7 +1,8 @@
 // A janelinha de uma referência da lista (parte 5d-2): aparece embaixo da
 // referência, ao clicar nela no bloco "Lista de referências". Ali a pessoa
 // escreve a referência à mão (decisão 6), a move de lugar (decisão 15) e volta
-// ao que o Apud monta, sem sair do texto. Tudo vale "só nesta lista": fica no
+// ao que o Apud monta, sem sair do texto. Desde a 5d-3, só a escrita à mão se
+// move: a automática segue a ordem do modelo (Lista de referências › ordem). Tudo vale "só nesta lista": fica no
 // bloco, e o PDF sai igual (citacoes/lista-a-mao.ts).
 
 import type { Editor as EditorTipTap } from "@tiptap/react";
@@ -46,7 +47,7 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
   const estilo = (naPrincipal ? dados?.estilo : dados?.consultadas)?.find((r) => r.id === estado.referencia);
   const mudancas = no ? mudancasDoNo(no.attrs) : {};
   const listaDoEstilo = (naPrincipal ? dados?.estilo : dados?.consultadas) ?? [];
-  const aviso = (naPrincipal ? prontas?.principal.avisos : prontas?.consultadas?.avisos)?.find((a) => a.referencia === estado.referencia);
+  const avisos = ((naPrincipal ? prontas?.principal.avisos : prontas?.consultadas?.avisos) ?? []).filter((a) => a.referencia === estado.referencia);
 
   const fechar = () => {
     controle.fechar();
@@ -68,8 +69,10 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
     if (texto.trim() && texto !== antes) gravar({ aMao: escrevendoAMao(mudancas.aMao, estado.referencia, texto, textoDaReferencia(estilo)) });
     setTexto(null);
   };
+  const ordem = dados?.ordem;
+  const podeIr = (para: ParaOnde) => movendoNaLista(listaDoEstilo, mudancas, estado.referencia, para, ordem) !== undefined;
   const mover = (para: ParaOnde) => {
-    const novas = movendoNaLista(listaDoEstilo, mudancas, estado.referencia, para);
+    const novas = movendoNaLista(listaDoEstilo, mudancas, estado.referencia, para, ordem);
     if (novas !== undefined) gravar({ movidas: novas });
   };
 
@@ -93,7 +96,7 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
     }
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-  }, [estado.posicao, texto, ref?.automatica, aviso]);
+  }, [estado.posicao, texto, ref?.automatica, avisos.length]);
 
   // Clicar fora grava o que foi escrito e fecha (como sair de uma célula); Esc descarta.
   const ultimo = useRef({ guardarTexto });
@@ -129,7 +132,7 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
           ev.stopPropagation();
           if (texto !== null) setTexto(null);
           else fechar();
-        } else if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && texto === null) {
+        } else if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && texto === null && aMao) {
           ev.preventDefault();
           mover(ev.key === "ArrowUp" ? "cima" : "baixo");
         }
@@ -147,35 +150,41 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
                 Automático: <PedacosDaLista pedacos={ref.automatica} />
               </span>
             )}
-            {aviso && <span className="aviso-form">Atenção: {aviso.mensagem}</span>}
+            {avisos.map((a) => (
+              <span key={a.tipo} className="aviso-form">
+                Atenção: {a.mensagem}
+              </span>
+            ))}
           </div>
           <div className="jc-acoes lr-acoes">
             <button type="button" className="mini" onClick={() => setTexto(textoDaReferenciaAMao(ref.pedacos))}>
               {aMao ? "Mudar o texto…" : "Escrever à mão…"}
             </button>
             {aMao && (
-              <button type="button" className="mini" onClick={() => gravar({ aMao: noAutomatico(mudancas.aMao, estado.referencia) })}>
+              <button type="button" className="mini" onClick={() => gravar({ aMao: noAutomatico(mudancas.aMao, estado.referencia), movidas: noLugarDoEstilo(mudancas.movidas, estado.referencia) })}>
                 Voltar ao automático
               </button>
             )}
           </div>
-          <div className="jc-acoes lr-acoes" role="group" aria-label="Mover a referência">
-            <button type="button" className="mini" onClick={() => mover("cima")} disabled={movendoNaLista(listaDoEstilo, mudancas, estado.referencia, "cima") === undefined}>
-              Subir
-            </button>
-            <button type="button" className="mini" onClick={() => mover("baixo")} disabled={movendoNaLista(listaDoEstilo, mudancas, estado.referencia, "baixo") === undefined}>
-              Descer
-            </button>
-            <button type="button" className="mini" onClick={() => mover("comeco")} disabled={movendoNaLista(listaDoEstilo, mudancas, estado.referencia, "comeco") === undefined}>
-              Para o começo
-            </button>
-            {ref.movida && (
-              <button type="button" className="mini" onClick={() => gravar({ movidas: noLugarDoEstilo(mudancas.movidas, estado.referencia) })}>
-                Voltar ao lugar do estilo
+          {aMao && (
+            <div className="jc-acoes lr-acoes" role="group" aria-label="Mover a referência">
+              <button type="button" className="mini" onClick={() => mover("cima")} disabled={!podeIr("cima")}>
+                Subir
               </button>
-            )}
-          </div>
-          <Teclas className="rodape-menu" dicas={[["Alt ↑ ↓", "mover"], ["Esc", "fechar"]]} />
+              <button type="button" className="mini" onClick={() => mover("baixo")} disabled={!podeIr("baixo")}>
+                Descer
+              </button>
+              <button type="button" className="mini" onClick={() => mover("comeco")} disabled={!podeIr("comeco")}>
+                Para o começo
+              </button>
+              {ref.movida && (
+                <button type="button" className="mini" onClick={() => gravar({ movidas: noLugarDoEstilo(mudancas.movidas, estado.referencia) })}>
+                  Voltar ao lugar automático
+                </button>
+              )}
+            </div>
+          )}
+          <Teclas className="rodape-menu" dicas={aMao ? [["Alt ↑ ↓", "mover"], ["Esc", "fechar"]] : [["Esc", "fechar"]]} />
         </>
       ) : (
         <div className="campo-form">

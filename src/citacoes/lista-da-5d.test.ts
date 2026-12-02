@@ -140,14 +140,17 @@ describe("a lista ao fim de cada capítulo", () => {
 describe("a referência escrita à mão e a movida (só nesta lista)", () => {
   const pronta = (id: string, texto: string): ReferenciaPronta => ({ id, pedacos: [{ texto }] });
   const tres = [pronta("a", "A."), pronta("b", "B."), pronta("c", "C.")];
-  const ordem = (bloco: Partial<ListaDeReferencias>) => comAsMudancas(tres, bloco).referencias.map((r) => r.id);
+  // Desde a 5d-3, só a escrita à mão se move: as três estão escritas à mão, com o texto do Apud.
+  const todasAMao = Object.fromEntries(tres.map((r) => [r.id, { texto: r.pedacos, automatica: textoDaReferencia(r) }]));
+  const ordem = (bloco: Partial<ListaDeReferencias>) => comAsMudancas(tres, { aMao: todasAMao, ...bloco }).referencias.map((r) => r.id);
 
-  it("mover: logo depois de outra, ou para o começo; em ordem; a de referência que saiu da lista é ignorada", () => {
+  it("mover: logo depois de outra, ou para o começo; em ordem; a de referência que saiu da lista é ignorada; a automática não se move", () => {
     expect(ordem({ movidas: [{ referencia: "c", depoisDe: null }] })).toEqual(["c", "a", "b"]);
     expect(ordem({ movidas: [{ referencia: "a", depoisDe: "c" }] })).toEqual(["b", "c", "a"]);
     expect(ordem({ movidas: [{ referencia: "a", depoisDe: "c" }, { referencia: "b", depoisDe: "a" }] })).toEqual(["c", "a", "b"]);
     expect(ordem({ movidas: [{ referencia: "a", depoisDe: "saiu" }, { referencia: "saiu", depoisDe: null }] })).toEqual(["a", "b", "c"]);
-    expect(comAsMudancas(tres, { movidas: [{ referencia: "c", depoisDe: null }] }).referencias[0].movida).toBe(true);
+    expect(comAsMudancas(tres, { aMao: todasAMao, movidas: [{ referencia: "c", depoisDe: null }] }).referencias[0].movida).toBe(true);
+    expect(comAsMudancas(tres, { movidas: [{ referencia: "c", depoisDe: null }] }).referencias.map((r) => r.id)).toEqual(["a", "b", "c"]);
   });
 
   it("à mão: o texto da pessoa, com as marcas; o aviso quando o montado muda; um texto vazio não vale", () => {
@@ -157,7 +160,7 @@ describe("a referência escrita à mão e a movida (só nesta lista)", () => {
     expect(r.avisos).toEqual([{ tipo: "a-mao-mudou", referencia: "c", mensagem: expect.stringContaining("“C.”") }]);
   });
 
-  it("no PDF: a referência à mão e a movida, na lista e nas consultadas do mesmo bloco", () => {
+  it("no PDF: a referência à mão e movida para o começo; a movida automática (das consultadas) não vale mais (5d-3)", () => {
     const bloco = lista({
       aMao: { costa: { texto: [{ texto: "COSTA, Ana. " }, { texto: "Escrita à mão", negrito: true }, { texto: "." }], automatica: "COSTA, Ana. Obra de Costa. São Paulo: Editora, 2021." } },
       movidas: [{ referencia: "costa", depoisDe: null }, { referencia: "dias", depoisDe: null }],
@@ -165,7 +168,7 @@ describe("a referência escrita à mão e a movida (só nesta lista)", () => {
     const d = doc([cita("alves", "costa"), bloco], { dias: "consultada", braga: "consultada" });
     const codigo = documentoParaTypst(d, abnt.modelo, { listas: doProcessador(d, abnt.modelo, abnt.csl).listas });
     const linhas = codigo.split("\n").filter((l) => l.includes("block(par["));
-    expect(linhas.map((l) => l.match(/#"([A-Z]+), Ana/)?.[1])).toEqual(["COSTA", "ALVES", "DIAS", "BRAGA"]);
+    expect(linhas.map((l) => l.match(/#"([A-Z]+), Ana/)?.[1])).toEqual(["COSTA", "ALVES", "BRAGA", "DIAS"]);
     expect(codigo).toContain('#strong[#"Escrita à mão"]');
   });
 });

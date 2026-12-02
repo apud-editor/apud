@@ -10,11 +10,15 @@
 // (ideia 32). O plano diz quais obras vão em cada uma.
 
 import { obraOriginalDaCitacao, obrasDaCitacao, type Documento } from "../documento/modelo";
+import { ORDENS_DAS_REFERENCIAS, type OrdemDasReferencias } from "../modelos/elementos";
+import { LeitorDeCitacoes } from "../modelos/citacoes";
 import { valorEfetivo } from "../modelos/herdar";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { ItemCsl } from "./csl-json";
-import { citacoesDoTexto, criarMotor } from "./motor";
+import { citacoesDoTexto, criarMotor, type Motor } from "./motor";
+import type { OrdemPedida } from "./ordem-da-lista";
+import { letrasDasObras } from "./preparar";
 
 /**
  * As obras da lista de referências do trabalho (a do fim, ou todas as das
@@ -47,10 +51,25 @@ export interface PlanoDasListas {
   consultadas: ItemCsl[];
   /** O modelo pede uma lista ao fim de cada capítulo. */
   porCapitulo: boolean;
+  /** A ordem das referências (5d-3): a regra do modelo e as letras do ano. */
+  ordem: OrdemPedida;
 }
 
 /** O modelo pede uma lista ao fim de cada capítulo (5d-1b), e não só no fim do trabalho. */
 export const listasPorCapitulo = (modelo: ModeloResolvido): boolean => valorEfetivo(modelo, "referencias", "listas")?.texto === "ao fim de cada capítulo";
+
+/** A ordem das referências que o modelo pede (5d-3); sem a regra (a cópia de um trabalho antigo), a do estilo. */
+export function ordemDasReferencias(modelo: ModeloResolvido): OrdemDasReferencias {
+  const valor = valorEfetivo(modelo, "referencias", "ordem")?.texto;
+  return (ORDENS_DAS_REFERENCIAS as readonly string[]).includes(valor ?? "") ? (valor as OrdemDasReferencias) : "como o estilo manda";
+}
+
+/** A ordem pedida: a regra e as letras do ano das obras das listas. */
+function ordemPedida(modelo: ModeloResolvido, motor: Motor): OrdemPedida {
+  const regras = new LeitorDeCitacoes(motor.perfil);
+  const soAPrincipal = regras.e("citação, entidade subordinada", "só a entidade principal");
+  return { regra: ordemDasReferencias(modelo), letras: letrasDasObras([...motor.itens, ...motor.consultadas], soAPrincipal) };
+}
 
 /**
  * O plano das listas do trabalho (5d-1b).
@@ -67,9 +86,10 @@ export const listasPorCapitulo = (modelo: ModeloResolvido): boolean => valorEfet
 export function planoDasListas(doc: Documento, modelo: ModeloResolvido): PlanoDasListas {
   const porCapitulo = listasPorCapitulo(modelo);
   const blocos = doc.blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
-  if (!blocos.length) return { listas: [], consultadas: [], porCapitulo };
+  if (!blocos.length) return { listas: [], consultadas: [], porCapitulo, ordem: { regra: ordemDasReferencias(modelo), letras: {} } };
   const motor = criarMotor(doc, perfilDeCitacoes(modelo));
-  if (!porCapitulo) return { listas: motor.itens.length ? [{ bloco: blocos[0], itens: motor.itens }] : [], consultadas: motor.consultadas, porCapitulo };
+  const ordem = ordemPedida(modelo, motor);
+  if (!porCapitulo) return { listas: motor.itens.length ? [{ bloco: blocos[0], itens: motor.itens }] : [], consultadas: motor.consultadas, porCapitulo, ordem };
   const daLista = new Set(motor.citadas);
   const citadasNoTexto = new Set<string>();
   const listas = blocos.map((bloco, k): ListaPlanejada => {
@@ -86,5 +106,5 @@ export function planoDasListas(doc: Documento, modelo: ModeloResolvido): PlanoDa
     if (ultimo) ids.push(...motor.citadas.filter((id) => !citadasNoTexto.has(id) && !ids.includes(id)));
     return { bloco, itens: ids.map((id) => motor.item(id)!) };
   });
-  return { listas, consultadas: motor.consultadas, porCapitulo };
+  return { listas, consultadas: motor.consultadas, porCapitulo, ordem };
 }

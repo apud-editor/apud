@@ -330,6 +330,32 @@ function marcarLetras(itens: ItemCsl[], soAPrincipal: boolean, pelaData: boolean
   }
 }
 
+/** Uma obra com a letra do ano (5d-3): o ano escrito com a letra e o grupo do mesmo autor e ano. */
+export interface LetraDaObra {
+  /** "2020a", como sai na chamada e na lista. */
+  ano: string;
+  /** As obras do mesmo grupo têm o mesmo valor. */
+  grupo: string;
+}
+
+/**
+ * As obras que ganharam a letra do ano (2020a, 2020b) em marcarLetras, pelo
+ * código, com o grupo do mesmo autor e ano (5d-3): a lista segue a ordem das
+ * letras dentro de cada grupo, em qualquer ordem que o modelo peça, e o aviso
+ * da referência escrita à mão confere a letra. A letra é a última do ano já
+ * escrito (call-number): um ano sem letra termina num número ou num colchete
+ * ("[2020?]").
+ */
+export function letrasDasObras(itens: ItemCsl[], soAPrincipal: boolean): Record<string, LetraDaObra> {
+  const letras: Record<string, LetraDaObra> = {};
+  for (const item of itens) {
+    const ano = item["call-number"];
+    if (typeof ano !== "string" || !/\d[\]?]*[a-z]$/.test(ano)) continue;
+    letras[item.id] = { ano, grupo: `${chaveDosAutores(item, soAPrincipal)}|${ano.slice(0, -1)}` };
+  }
+  return letras;
+}
+
 /**
  * As referências citadas no trabalho (na ordem da primeira citação), prontas
  * para o estilo do modelo, pelo código da obra.

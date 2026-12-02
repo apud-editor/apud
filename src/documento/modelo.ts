@@ -109,13 +109,17 @@
 //      a 26 abre como está. A cópia do modelo ganha as regras novas no valor de
 //      hoje (a lista no fim do trabalho; as consultadas numa lista separada,
 //      "Obras consultadas").
+//  28. Etapa 5d-3. A cópia do modelo ganha a ordem das referências (Lista de
+//      referências › ordem) no valor do Em branco, "como o estilo manda" (a de
+//      antes). O documento não muda; só a referência escrita à mão se move na
+//      lista (uma movida automática de antes deixa de valer).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 27;
+export const VERSAO_DO_FORMATO = 28;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

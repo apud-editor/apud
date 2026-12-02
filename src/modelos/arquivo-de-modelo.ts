@@ -47,6 +47,8 @@
 // Versão 6 (5d-1b): a lista de referências ao fim de cada capítulo ("listas"),
 // o título das obras consultadas e onde elas saem ("referências, obras
 // consultadas"). Um arquivo da versão 5 abre como está.
+// Versão 7 (5d-3): a ordem das referências ("ordem", na Lista de referências).
+// Um arquivo da versão 6 abre como está.
 //
 // O código ("id") é do modelo e não muda quando ele é renomeado: é por ele
 // que os modelos de baixo e os trabalhos o acham. Cada valor é lido de novo
@@ -69,10 +71,10 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * 4a-4; 4: as regras da lista que viraram uma só, 5c; 5: a regra "citação de
  * citação, nas referências" com efeito, que pode valer "também a obra
  * original", 5d-1a; 6: a lista ao fim de cada capítulo e as obras consultadas,
- * 5d-1b). Um arquivo das versões 4 e 5 abre como está; um Apud de antes recusa
+ * 5d-1b; 7: a ordem das referências, 5d-3). Um arquivo das versões 4 a 6 abre como está; um Apud de antes recusa
  * o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 6;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 7;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;
