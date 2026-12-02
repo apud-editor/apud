@@ -21,6 +21,7 @@ import { registrarAntesDeSair } from "./sair";
 import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
 import { comAMarca, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
+import { bibliotecaDaPessoa, gravarDoTrabalho } from "../biblioteca/guardada";
 import { listasPorCapitulo } from "../citacoes/dados-da-lista";
 import { listasDoEditor } from "../citacoes/lista-no-editor";
 import { ListasNoTexto } from "../editor/listas-no-texto";
@@ -498,10 +499,18 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     if (edicao && edicao.modelo !== modeloAtual.current) trocarCopiaDoModelo(edicao.modelo);
   }, [edicao?.modelo]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Fonte nova ou editada (o código é o mesmo). O PDF e as citações se refazem. */
-  const salvarReferencia = (r: Referencia) => {
-    const existe = referencias.current.some((x) => x.id === r.id);
-    referencias.current = existe ? referencias.current.map((x) => (x.id === r.id ? r : x)) : [...referencias.current, r];
+  /**
+   * Fonte nova ou editada (o código é o mesmo). O PDF e as citações se refazem.
+   * Desde a 5e, a obra vai também para a biblioteca da pessoa (mudar num
+   * trabalho muda a biblioteca; os outros trabalhos que a usam perguntam ao
+   * abrir). O formulário não conhece a ligação: ela vem da obra de antes. O
+   * documento de exemplo do Editor de modelo não mexe na biblioteca.
+   */
+  const salvarReferencia = (nova: Referencia) => {
+    const antes = referencias.current.find((x) => x.id === nova.id);
+    const comLigacao = antes?.biblioteca && !nova.biblioteca ? { ...nova, biblioteca: antes.biblioteca } : nova;
+    const r = edicao ? comLigacao : gravarDoTrabalho(bibliotecaDaPessoa, comLigacao, trabalho.criadoEm, referencias.current);
+    referencias.current = antes ? referencias.current.map((x) => (x.id === r.id ? r : x)) : [...referencias.current, r];
     depoisDeMudarOsDados();
   };
 

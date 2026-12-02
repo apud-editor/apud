@@ -203,6 +203,28 @@ export interface Referencia {
    * endereço (Disponível em); a APA, no fim.
    */
   notas?: string;
+  /**
+   * A ligação com a obra na biblioteca da pessoa (etapa 5e, versão 29; ideia 5
+   * da decisão 37). O trabalho continua levando a cópia inteira da obra (abre
+   * igual em outro computador); a ligação diz qual obra da biblioteca ela é
+   * e qual revisão dela o trabalho já viu (src/biblioteca/biblioteca.ts).
+   * Nunca chega ao motor das referências: não muda o PDF nem o Word.
+   */
+  biblioteca?: LigacaoComABiblioteca;
+}
+
+/**
+ * A ligação de uma obra do trabalho com a obra da biblioteca (5e):
+ *   - codigo: o código da obra na biblioteca, que não se repete entre
+ *     trabalhos (o `id` da obra é só do trabalho, e as citações apontam para ele);
+ *   - revisao: a última revisão da obra da biblioteca que o trabalho já viu:
+ *     aceitou, recusou ou escreveu. Quando a biblioteca tem uma revisão mais
+ *     nova e os dados são outros, o trabalho pergunta; a resposta sobe a revisão,
+ *     e ele não pergunta de novo até a obra mudar outra vez.
+ */
+export interface LigacaoComABiblioteca {
+  codigo: string;
+  revisao: number;
 }
 
 /** Um código novo para uma referência, diferente dos que já existem. */

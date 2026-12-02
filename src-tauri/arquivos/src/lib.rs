@@ -401,6 +401,27 @@ pub fn ler_modelo_de_fora(caminho: &Path) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| format!("“{nome}” não é texto: o arquivo do modelo está estragado"))
 }
 
+/// O arquivo da biblioteca de referências da pessoa (parte 5e, escolha do
+/// Francisco: um arquivo só), na pasta dos trabalhos.
+pub const ARQUIVO_DA_BIBLIOTECA: &str = "Biblioteca.apudbiblioteca";
+
+/// Lê o arquivo da biblioteca. Nada (`None`) quando ele ainda não existe: a
+/// biblioteca começa vazia. Quem confere o que tem dentro é a interface.
+pub fn ler_biblioteca(caminho: &Path) -> Result<Option<String>, String> {
+    match fs::read(caminho) {
+        Ok(bytes) => String::from_utf8(bytes)
+            .map(Some)
+            .map_err(|_| "o arquivo da biblioteca não é texto: está estragado".to_string()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(format!("não consegui abrir a biblioteca: {}", traduzir(&e))),
+    }
+}
+
+/// Grava a biblioteca inteira, sem risco de deixá-la pela metade (cria na primeira vez).
+pub fn salvar_biblioteca(caminho: &Path, conteudo: &str) -> Result<(), String> {
+    gravar_atomico(caminho, conteudo.as_bytes()).map_err(|e| format!("não consegui salvar a biblioteca: {}", traduzir(&e)))
+}
+
 /// Grava um arquivo inteiro sem risco de deixá-lo pela metade: o conteúdo vai
 /// para um temporário na mesma pasta, que é gravado até o fim no disco e só
 /// então toma o lugar do arquivo. Serve para os .apud e para os PDFs exportados.
@@ -516,6 +537,25 @@ mod testes {
         let raiz = std::env::temp_dir().join(format!("apud-teste-{nome}-{}", std::process::id()));
         let _ = fs::remove_dir_all(&raiz);
         Pasta::abrir(raiz).unwrap()
+    }
+
+    #[test]
+    fn a_biblioteca_comeca_vazia_e_e_gravada_inteira_sem_aparecer_na_lista() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-biblioteca-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let trabalhos = Pasta::abrir(&raiz).unwrap();
+        let caminho = raiz.join(ARQUIVO_DA_BIBLIOTECA);
+        assert_eq!(ler_biblioteca(&caminho).unwrap(), None, "sem o arquivo, a biblioteca começa vazia");
+        salvar_biblioteca(&caminho, "{\"formato\":\"apud-biblioteca\"}").unwrap();
+        salvar_biblioteca(&caminho, "{\"formato\":\"apud-biblioteca\",\"versao\":1}").unwrap();
+        assert_eq!(ler_biblioteca(&caminho).unwrap().as_deref(), Some("{\"formato\":\"apud-biblioteca\",\"versao\":1}"));
+        // Não sobra temporário, e a biblioteca não é um trabalho.
+        assert_eq!(fs::read_dir(&raiz).unwrap().count(), 1);
+        assert!(trabalhos.listar().unwrap().is_empty());
+        assert!(trabalhos.ler(ARQUIVO_DA_BIBLIOTECA).is_err());
+        fs::write(&caminho, [0xff, 0xfe, 0x00]).unwrap();
+        assert!(ler_biblioteca(&caminho).unwrap_err().contains("não é texto"));
+        let _ = fs::remove_dir_all(&raiz);
     }
 
     #[test]

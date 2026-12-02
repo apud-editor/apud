@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 24; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 29; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -258,6 +258,16 @@
 //   move), e o arquivo continua guardando-as como estão. Um arquivo da versão 27
 //   (ou anterior) abre como está.
 //
+// Versão 29 (etapa 5e): a biblioteca de referências da pessoa. Cada obra pode
+//   levar a ligação com a obra da biblioteca ("biblioteca": { "codigo",
+//   "revisao" }: o código da obra na biblioteca e a revisão dela que o trabalho
+//   já viu). O trabalho continua com a cópia inteira de cada obra, e a ligação
+//   nunca chega ao motor das referências: o PDF sai igual. A versão subiu para
+//   que um Apud que só conhece a 28 recuse o arquivo com o aviso "feito numa
+//   versão mais nova", em vez de jogar fora as ligações ao salvar. Um arquivo
+//   da versão 28 (ou anterior) abre como está, e as obras dele se ligam à
+//   biblioteca ao abrir (src/biblioteca/biblioteca.ts).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -347,7 +357,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 28;
+export const VERSAO_DO_ARQUIVO = 29;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1327,6 +1337,11 @@ export function conferirReferencia(v: unknown): Referencia | null {
     if (!objeto(p) || !texto(p.titulo)) return null;
     if (!["subtitulo", "cidade", "volume", "numero", "tituloAbreviado"].every((c) => opcional(p[c], texto))) return null;
     if (!opcional(p.organizadores, autores)) return null;
+  }
+  // Versão 29 (5e): a ligação com a obra da biblioteca.
+  if (v.biblioteca !== undefined) {
+    const b = v.biblioteca;
+    if (!objeto(b) || !texto(b.codigo) || !b.codigo || typeof b.revisao !== "number" || !Number.isInteger(b.revisao) || b.revisao < 1) return null;
   }
   return structuredClone(v) as unknown as Referencia;
 }
