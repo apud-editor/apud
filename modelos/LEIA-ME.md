@@ -163,6 +163,19 @@ Desde a 5c, também:
   vale também na lista do abnt.csl: "pela data" põe a lista em ordem
   cronológica, com as letras 2020a e 2020b na mesma ordem.
 
+Desde a 5c-2:
+- **`citação, autor na chamada: maiúsculas`** põe em maiúsculas só a entrada
+  entre parênteses, (SILVA, 2019), e deixa a da frase em maiúsculas e
+  minúsculas, Silva (2019), como a NBR 10520:2002 fazia (antes, o motor punha
+  as duas em maiúsculas, o que nenhuma norma pede). No modelo ABNT, a regra é
+  uma escolha: maiúsculas e minúsculas (NBR 10520:2023, o padrão) ou
+  maiúsculas (a forma até 2022);
+- **as notas na tela** (`src/modelos/notas-das-regras.ts`): uma regra que só
+  um estilo do Apud lê pelas marcas (o destaque do título, as palavras sem
+  local e sem editora) mostra "neste estilo não muda nada" num modelo com
+  outro estilo; a sigla, a jurisdição e a ordem "pela data" dizem quando
+  dependem do cadastro.
+
 ## Os modelos da pessoa
 
 Desde a parte 4a-2, a pessoa pode ter os próprios modelos, feitos a partir de
