@@ -95,6 +95,8 @@ export const REGRAS_DA_LISTA = [
   "referências, cidade da editora",
   "referências, doi dispensa endereço e acesso",
 ] as const;
+/** As obras que entram na lista sem citação (5d-1b): valem em qualquer estilo. */
+export const REGRAS_DAS_OBRAS_SEM_CITACAO = ["referências, obras consultadas"] as const;
 export const REGRAS_POR_CIMA_DO_ESTILO = [
   "estilo, et al. na citação",
   "estilo, et al. na lista",
@@ -171,6 +173,7 @@ export const MODULOS: readonly ModuloDoIndice[] = [
     itens: [
       regras("g-estilo", "Estilo das referências", REGRAS_POR_CIMA_DO_ESTILO),
       item("referencias", "Lista de referências"),
+      regras("g-sem-citacao", "Obras consultadas", REGRAS_DAS_OBRAS_SEM_CITACAO),
       regras("g-lista", "Autores e títulos na lista", REGRAS_DA_LISTA),
     ],
   },

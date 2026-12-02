@@ -103,13 +103,19 @@
 //      Apud escrevia, para avisar quando mudar). Tudo opcional: um documento
 //      até a 25 abre como está. A cópia do modelo ganha a regra "citação de
 //      citação, nas referências" no valor neutro (só a obra consultada).
+//  27. Etapa 5d-1b. A obra pode entrar na lista sem citação ("nas referências"
+//      ou "consultada", Documento.obrasSemCitacao), e o bloco da lista guarda as
+//      referências escritas à mão e as movidas. Tudo opcional: um documento até
+//      a 26 abre como está. A cópia do modelo ganha as regras novas no valor de
+//      hoje (a lista no fim do trabalho; as consultadas numa lista separada,
+//      "Obras consultadas").
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 26;
+export const VERSAO_DO_FORMATO = 27;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -277,12 +283,66 @@ export const mesmoTamanho = (a: TamanhoDoEspaco, b: TamanhoDoEspaco) =>
 /**
  * A lista de referências: o título (da norma) e as obras citadas, na ordem da
  * norma. A pessoa põe o bloco onde quiser, normalmente no fim do trabalho.
+ * Com a lista por capítulo (5d), um bloco no fim de cada capítulo, cada um com
+ * as obras citadas desde o bloco de antes.
  */
 export interface ListaDeReferencias {
   tipo: "referencias";
   /** "Só este" (etapa 3g): { "página nova": "não" } tira a página nova antes da lista. */
   excecoes?: Excecoes;
+  /**
+   * As referências escritas à mão nesta lista (5d, versão 27; decisão 6), pelo
+   * código da obra: o texto da pessoa vale por cima do que o processador monta,
+   * como "só esta". O texto à mão não acompanha a obra: o Apud avisa quando o
+   * montado muda.
+   */
+  aMao?: Record<string, ReferenciaAMao>;
+  /**
+   * As referências movidas nesta lista (5d, versão 27; decisão 15), na ordem em
+   * que a pessoa as moveu: cada uma vai logo depois de outra (ou para o começo),
+   * por cima da ordem que o estilo dá.
+   */
+  movidas?: MovidaNaLista[];
 }
+
+/** Um pedaço de uma referência escrita à mão: o texto e as marcas (como a lista pronta do processador). */
+export interface TrechoDaReferencia {
+  texto: string;
+  italico?: true;
+  negrito?: true;
+  sublinhado?: true;
+  versalete?: true;
+  sobrescrito?: true;
+  subscrito?: true;
+  /** O pedaço é um endereço que se clica (a URL ou o DOI). */
+  endereco?: string;
+}
+
+/** Uma referência escrita à mão (5d): o texto da pessoa e o que o Apud escrevia quando ela escreveu. */
+export interface ReferenciaAMao {
+  texto: TrechoDaReferencia[];
+  /** O texto que o processador montava, sem as marcas, para saber quando mudou e avisar. */
+  automatica: string;
+}
+
+/** Uma referência movida na lista (5d): vai logo depois de outra, ou para o começo (depoisDe: null). */
+export interface MovidaNaLista {
+  referencia: string;
+  depoisDe: string | null;
+}
+
+/**
+ * Uma obra que entra na lista sem citação no texto (5d, versão 27):
+ *   - "nas referências": na própria lista de referências, como se citada (o
+ *     botão "adicionar nas referências", pedido do Francisco, 02/12/2026: a
+ *     obra citada à mão ou dentro de uma imagem);
+ *   - "consultada": lida e não citada (ideia 32 da decisão 37, do Zotero); o
+ *     modelo decide se ela sai junto das referências ou numa lista separada
+ *     ("Obras consultadas").
+ */
+export type ObraSemCitacao = "nas referências" | "consultada";
+
+export const OBRAS_SEM_CITACAO: readonly ObraSemCitacao[] = ["nas referências", "consultada"];
 
 /**
  * Citação longa (em bloco): mais de 3 linhas na ABNT, 40 palavras ou mais na
@@ -849,6 +909,11 @@ export interface Documento {
   tituloRepetido?: TituloRepetido;
   /** Etapa 3m-1 (versão 18): a Abertura estava aberta no editor. Ausente: recolhida, como ela começa. */
   aberturaAberta?: true;
+  /**
+   * As obras que entram na lista sem citação (5d, versão 27), pelo código da
+   * obra: "nas referências" ou "consultada". A marca é do trabalho, e não da obra.
+   */
+  obrasSemCitacao?: Record<string, ObraSemCitacao>;
 }
 
 export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sobrescrito"];

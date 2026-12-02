@@ -10,9 +10,9 @@
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { perfilDeCitacoes } from "../modelos/ponte";
-import { itensDoTrabalho } from "./dados-da-lista";
+import { itensDoTrabalho, planoDasListas } from "./dados-da-lista";
 import { citacoesDoEstilo, pedidoAoEstilo } from "./do-estilo";
-import type { CitacoesDoEstilo, ItemCsl, ListaPronta, ObraNaChamada } from "./lista";
+import type { CitacoesDoEstilo, ItemCsl, ListaPronta, ListasProntas, ObraNaChamada } from "./lista";
 import type { PedidoDaLista, RespostaDaLista } from "./lista.worker";
 import { origemDasCitacoes, type CitacaoMontada } from "./motor";
 
@@ -22,7 +22,8 @@ class MotorDaLista {
   private worker: Worker | null = null;
   private proximoId = 1;
   private esperando = new Map<number, Espera>();
-  private ultima: { chave: string; lista: Promise<ListaPronta> } | null = null;
+  /** As últimas listas pedidas (com a lista por capítulo, uma por capítulo). */
+  private ultimas = new Map<string, Promise<ListaPronta>>();
   private ultimasCitacoes: { chave: string; pronto: Promise<CitacoesDoEstilo> } | null = null;
   private preparados = new Set<string>();
 
@@ -43,7 +44,7 @@ class MotorDaLista {
       for (const espera of this.esperando.values()) espera.rejeitar(new Error(e.message || "o motor da lista de referências parou"));
       this.esperando.clear();
       this.worker = null;
-      this.ultima = null;
+      this.ultimas.clear();
       this.ultimasCitacoes = null;
       this.preparados.clear();
     };
@@ -62,7 +63,8 @@ class MotorDaLista {
   /** A lista pronta das obras, com o estilo. */
   montar(csl: string, itens: ItemCsl[]): Promise<ListaPronta> {
     const chave = `${csl}\u0000${JSON.stringify(itens)}`;
-    if (this.ultima?.chave === chave) return this.ultima.lista;
+    const guardada = this.ultimas.get(chave);
+    if (guardada) return guardada;
     this.preparados.add(csl);
     const id = this.proximoId++;
     const lista = new Promise<ListaPronta>((resolver, rejeitar) => {
@@ -70,10 +72,11 @@ class MotorDaLista {
       const pedido: PedidoDaLista = { tipo: "montar", id, csl, itens };
       this.abrir().postMessage(pedido);
     });
-    this.ultima = { chave, lista };
+    this.ultimas.set(chave, lista);
+    while (this.ultimas.size > 32) this.ultimas.delete(this.ultimas.keys().next().value!);
     // Um erro não fica guardado: o próximo pedido tenta de novo.
     lista.catch(() => {
-      if (this.ultima?.lista === lista) this.ultima = null;
+      if (this.ultimas.get(chave) === lista) this.ultimas.delete(chave);
     });
     return lista;
   }
@@ -117,17 +120,24 @@ export async function citacoesDoEstiloNoWorker(doc: Documento, modelo: ModeloRes
 }
 
 /**
- * O que o conversor precisa do processador, montado no worker: a lista e, num
+ * O que o conversor precisa do processador, montado no worker: as listas
+ * (5d-1b: uma por capítulo, se o modelo pede, e as consultadas à parte) e, num
  * estilo importado (4a-3b), as citações do texto, do mesmo processador.
  */
-export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<{ lista?: ListaPronta; citacoes?: CitacaoMontada[] }> {
+export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<{ listas?: ListasProntas; citacoes?: CitacaoMontada[] }> {
   const perfil = perfilDeCitacoes(modelo);
-  if (origemDasCitacoes(perfil) === "apud") return { lista: await listaDoTrabalhoNoWorker(doc, modelo, csl) };
+  const plano = planoDasListas(doc, modelo);
+  const temListas = plano.listas.length > 0 || plano.consultadas.length > 0;
+  const montar = async (principal?: ListaPronta): Promise<ListasProntas> => {
+    const porBloco = await Promise.all(plano.listas.map(async (l) => ({ bloco: l.bloco, lista: !plano.porCapitulo && principal ? principal : await motorDaLista.montar(csl, l.itens) })));
+    const consultadas = plano.consultadas.length ? await motorDaLista.montar(csl, plano.consultadas) : undefined;
+    return { porBloco, porCapitulo: plano.porCapitulo, ...(consultadas ? { consultadas } : {}) };
+  };
+  if (origemDasCitacoes(perfil) === "apud") return temListas ? { listas: await montar() } : {};
   const pedido = pedidoAoEstilo(doc, perfil, csl);
-  if (!pedido.itens.length) return { citacoes: citacoesDoEstilo(doc, perfil, csl, []) };
+  if (!pedido.itens.length) return { ...(temListas ? { listas: await montar() } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, []) };
   const pronto = await motorDaLista.citar(csl, pedido.itens, pedido.chamadas);
-  const temLista = doc.blocos.some((b) => b.tipo === "referencias");
-  return { ...(temLista ? { lista: pronto.lista } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
+  return { ...(temListas ? { listas: await montar(pronto.lista) } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
 }
 
 /**

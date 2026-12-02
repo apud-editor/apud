@@ -133,8 +133,20 @@ export interface Motor {
    * montar a lista (citacoes/lista.ts).
    */
   itens: ItemCsl[];
-  /** As referências citadas, na ordem da primeira citação. */
+  /**
+   * As referências da lista: as citadas, na ordem da primeira citação, e
+   * depois as que entram sem citação (5d-1b: "nas referências" e, quando o
+   * modelo as junta, as consultadas), na ordem do cadastro.
+   */
   citadas: string[];
+  /**
+   * As obras consultadas que saem numa lista à parte (5d-1b), na ordem do
+   * cadastro, já no CSL-JSON: o que vai para o citeproc-js montar a lista
+   * "Obras consultadas". Vazia quando o modelo as junta às referências.
+   */
+  consultadas: ItemCsl[];
+  /** Uma obra da lista (ou das consultadas) no CSL-JSON, pelo código: a lista por capítulo (5d-1b) monta só as do capítulo. */
+  item(referencia: string): ItemCsl | undefined;
   /**
    * Os nomes de uma obra como a citação narrativa os escreve ("Lima, Costa e
    * Reis"), sem o ano: num estilo importado numérico, que não tem a forma "só
@@ -196,15 +208,23 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     }
   }
   const unicas = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) === i);
-  const naLista = unicas(citadas);
+  // As obras sem citação (5d-1b), na ordem do cadastro: "nas referências" vai para a lista; a
+  // consultada, para a lista ou para uma lista à parte, como o modelo pede.
+  const marcas = doc.obrasSemCitacao ?? {};
+  const consultadasJunto = regras.e("referências, obras consultadas", "junto das referências");
+  const citadasDeVerdade = unicas(citadas);
+  const semCitacao = doc.referencias.filter((r) => !citadasDeVerdade.includes(r.id) && (marcas[r.id] === "nas referências" || (marcas[r.id] === "consultada" && consultadasJunto))).map((r) => r.id);
+  const naLista = [...citadasDeVerdade, ...semCitacao];
+  const aParte = consultadasJunto ? [] : doc.referencias.filter((r) => !naLista.includes(r.id) && marcas[r.id] === "consultada").map((r) => r.id);
   const soNoTexto = unicas(doTexto).filter((id) => !naLista.includes(id));
   const preparadas = {
+    // A obra que só aparece no texto e as consultadas à parte não entram nas letras (2020a) das da lista.
+    ...(soNoTexto.length ? prepararReferencias(soNoTexto.map((id) => porId.get(id)!), perfil) : {}),
+    ...(aParte.length ? prepararReferencias(aParte.map((id) => porId.get(id)!), perfil) : {}),
     ...prepararReferencias(
       naLista.map((id) => porId.get(id)!),
       perfil,
     ),
-    // A obra que só aparece no texto não entra nas letras (2020a) das que vão para a lista.
-    ...(soNoTexto.length ? prepararReferencias(soNoTexto.map((id) => porId.get(id)!), perfil) : {}),
   };
   // A instituição em partes (5c, decisão 23): com ou sem a jurisdição, e a sigla, como o modelo pede.
   // ABNT: a instituição com subordinação entra na chamada só pela entidade principal (Brasil, 2014).
@@ -233,6 +253,8 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     origem: origemDasCitacoes(perfil),
     itens: naLista.map((id) => preparadas[id]),
     citadas: naLista,
+    consultadas: aParte.map((id) => preparadas[id]),
+    item: (id) => (naLista.includes(id) || aParte.includes(id) ? preparadas[id] : undefined),
     montar(c, forma) {
       const montada = montarCitacao(c, ctx, forma ?? formaDaCitacao(c));
       const original = obraOriginalDaCitacao(c);

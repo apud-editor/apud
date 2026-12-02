@@ -368,8 +368,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       const { modelo, csl } = lerNorma.current();
       const doc = lerDocumento.current();
       // A lista e, num estilo importado (4a-3b), as citações do texto vêm do processador, no worker.
-      const { lista, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
-      const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, lista, citacoes }), arquivosDasImagens(doc, modelo));
+      const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
+      const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, listas, citacoes }), arquivosDasImagens(doc, modelo));
       const onde = await armazenamento.exportarPdf(nomeDoPdf(nomeSalvo.current), pdf);
       if (onde) setExportado(onde);
     } catch (e) {

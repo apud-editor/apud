@@ -841,7 +841,45 @@ export const CASOS: CasoDeCodigo[] = [
       return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
     },
   },
+  // Etapa 5d-1b (decisões 6 e 15; ideias 24 e 32 da decisão 37).
+  {
+    nome: "lista-por-capitulo-abnt",
+    descricao:
+      "o documento de prova em ABNT com a lista ao fim de cada capítulo: um bloco da lista no fim da Introdução e do Desenvolvimento, e o do fim do trabalho com as Considerações finais; cada lista com as obras citadas no capítulo, sem página nova e fora do sumário",
+    codigo: () => codigo(provaPorCapitulo(), "abnt.txt", { "Lista de referências › listas": "ao fim de cada capítulo" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "obras-sem-citacao-e-lista-a-mao-abnt",
+    descricao:
+      "o documento de prova em ABNT com as obras que entram sem citação (uma “nas referências” e duas consultadas, na lista separada “Obras consultadas”) e, no bloco da lista, uma referência escrita à mão e duas movidas (uma para o começo da lista, outra para o começo das consultadas)",
+    codigo: () => codigo(provaDa5d1b(), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
 ];
+
+/** O documento de prova com um bloco da lista no fim de cada capítulo (5d-1b). */
+function provaPorCapitulo(): Documento {
+  const { documento } = documentoDeProva();
+  const capitulos = documento.blocos.flatMap((b, i) => (i > 0 && b.tipo === "titulo" && b.nivel === 1 ? [i] : []));
+  for (const i of capitulos.reverse()) documento.blocos.splice(i, 0, { tipo: "referencias" });
+  return documento;
+}
+
+/** O documento de prova com as obras sem citação e as mudanças à mão na lista (5d-1b). */
+function provaDa5d1b(): Documento {
+  const { documento } = documentoDeProva();
+  documento.referencias.push(
+    { id: "lida1", tipo: "livro", autores: [{ sobrenome: "Basaglia", prenomes: "Franco" }], titulo: "A instituição negada", cidade: "Rio de Janeiro", editora: "Graal", data: { ano: 1985 } },
+    { id: "lida2", tipo: "livro", autores: [{ sobrenome: "Amarante", prenomes: "Paulo" }], titulo: "Saúde mental e atenção psicossocial", cidade: "Rio de Janeiro", editora: "Fiocruz", data: { ano: 2007 } },
+    { id: "semcitar", tipo: "livro", autores: [{ sobrenome: "Goffman", prenomes: "Erving" }], titulo: "Manicômios, prisões e conventos", cidade: "São Paulo", editora: "Perspectiva", data: { ano: 1974 } },
+  );
+  documento.obrasSemCitacao = { lida1: "consultada", lida2: "consultada", semcitar: "nas referências" };
+  const lista = documento.blocos.find((b) => b.tipo === "referencias")!;
+  Object.assign(lista, {
+    aMao: { semcitar: { texto: [{ texto: "GOFFMAN, Erving. " }, { texto: "Manicômios, prisões e conventos", negrito: true }, { texto: ". Tradução de Dante Moreira Leite. São Paulo: Perspectiva, 1974." }], automatica: "" } },
+    movidas: [{ referencia: "semcitar", depoisDe: null }, { referencia: "lida1", depoisDe: null }],
+  });
+  return documento;
+}
 
 /**
  * O documento de prova com o que a 5d-1a acrescentou: o texto livre antes e

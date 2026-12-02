@@ -569,6 +569,36 @@ export function copiaDaVersao25(copia: ModeloResolvido, emBranco: ModeloResolvid
 }
 
 /**
+ * As propriedades que entraram na 5d-1b (versão 27 do .apud), pelo elemento:
+ * a lista de referências no fim do trabalho ou ao fim de cada capítulo, o
+ * título da lista das obras consultadas e onde elas saem. A cópia do modelo de
+ * um trabalho da versão 26 ou anterior que não as tem ganha o valor do Em
+ * branco (o de hoje). O PDF continua igual: o trabalho antigo não tem obra
+ * consultada.
+ */
+export const PROPRIEDADES_NOVAS_DA_5D_1B: ReadonlyArray<readonly [string, string]> = [
+  ["citacoes", "referências, obras consultadas"],
+  ["referencias", "listas"],
+  ["referencias", "título das obras consultadas"],
+];
+
+/** A cópia de um trabalho até a versão 26, com as propriedades da 5d-1b no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_5D_1B). */
+export function copiaDaVersao26(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  if (!emBranco) return copia;
+  let valores: ValoresPorElemento | undefined;
+  for (const [elemento, nome] of PROPRIEDADES_NOVAS_DA_5D_1B) {
+    if (valorEfetivo(copia, elemento, nome)) continue;
+    const valor = emBranco.valores.get(elemento)?.get(nome);
+    if (!valor) continue;
+    valores ??= new Map([...copia.valores].map(([el, props]) => [el, new Map(props)]));
+    if (!valores.has(elemento)) valores.set(elemento, new Map());
+    const { arquivo: _arquivo, linha: _linha, ...semLugar } = valor;
+    valores.get(elemento)!.set(nome, semLugar);
+  }
+  return valores ? { ...copia, valores } : copia;
+}
+
+/**
  * Até a 5a-2, uma regra de citação "desligada" valia como se não existisse, e
  * a falta dela é hoje o valor neutro, o do Em branco. Numa cópia das versões 5
  * a 18, a regra com efeito que estava desligada passa a ter o valor do Em

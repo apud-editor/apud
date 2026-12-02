@@ -113,7 +113,8 @@ import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaRefe
 import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documento/partes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
-import type { ListaPronta, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
+import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
+import { comAsMudancas } from "../citacoes/lista-a-mao";
 
 /** Altura da linha simples, em "em" (vezes o tamanho da fonte), como no Word. */
 const LINHA_SIMPLES = 1.15;
@@ -122,13 +123,14 @@ export interface OpcoesDoConversor {
   /** Nome do trabalho, que vai para as propriedades do PDF. */
   titulo?: string;
   /**
-   * A lista de referências pronta, montada pelo citeproc-js com o estilo CSL do
-   * modelo (citacoes/lista.ts): no programa, no worker da lista
+   * As listas de referências prontas, montadas pelo citeproc-js com o estilo
+   * CSL do modelo (citacoes/lista.ts): no programa, no worker da lista
    * (citacoes/lista-no-worker.ts); nos scripts e nos testes, na hora
-   * (conversor/com-lista.ts). Obrigatória quando o texto tem a lista de
-   * referências e citações.
+   * (conversor/com-lista.ts). Desde a 5d-1b, uma por bloco da lista que sai
+   * (ao fim de cada capítulo, se o modelo pede) e as consultadas à parte.
+   * Obrigatórias quando o texto tem a lista de referências e obras para ela.
    */
-  lista?: ListaPronta;
+  listas?: ListasProntas;
   /**
    * Num estilo importado (4a-3b, decisão 17), as citações do texto montadas
    * pelo processador, na ordem do texto (citacoesDoTexto), com o que é do Apud
@@ -526,8 +528,15 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const caminhos = caminhosDasImagens(doc, modelo);
   // A lista de referências sai onde está o primeiro bloco "Lista de referências".
   // Sem o bloco, o PDF sai sem lista (o editor avisa). Um segundo bloco não repete a lista.
+  // Desde a 5d-1b, com a lista ao fim de cada capítulo, cada bloco tem a sua (opcoes.listas
+  // diz qual sai em cada bloco), e as consultadas à parte saem depois da última.
   const temLista = doc.blocos.some((b) => b.tipo === "referencias");
-  let listaJaSaiu = false;
+  const prontas = opcoes.listas;
+  const listaDoBloco = new Map<Bloco, ListaPronta>((prontas?.porBloco ?? []).map((l) => [doc.blocos[l.bloco], l.lista]));
+  // As consultadas à parte saem com o bloco da última lista (ou no primeiro bloco, se não há lista).
+  const ondeAsConsultadas = prontas?.consultadas ? doc.blocos[prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? doc.blocos.findIndex((b) => b.tipo === "referencias")] : undefined;
+  const jaSairam = new Set<Bloco>();
+  const temObras = (b: Bloco) => (listaDoBloco.get(b)?.referencias.length ?? 0) > 0 || (b === ondeAsConsultadas && (prontas?.consultadas?.referencias.length ?? 0) > 0);
   const escrita: Escrita = {
     motor,
     semLista: !temLista,
@@ -545,12 +554,22 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
       // Um link para a figura ou tabela (a etiqueta pode se repetir na tabela que passa de página: vale a primeira).
       return etiqueta ? `#context link(query(<${etiqueta}>).first().location())[${t}]` : t;
     },
-    temALista: () => !listaJaSaiu && motor.citadas.length > 0,
-    lista: () => {
-      if (listaJaSaiu || !motor.citadas.length) return "";
-      listaJaSaiu = true;
-      if (!opcoes.lista) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever a lista");
-      return listaDeReferencias(opcoes.lista, r);
+    temALista: (b) => !jaSairam.has(b) && temObras(b),
+    porCapitulo: !!prontas?.porCapitulo,
+    lista: (b) => {
+      if (jaSairam.has(b)) return "";
+      if (!prontas && motor.citadas.length) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever a lista");
+      if (!temObras(b)) return "";
+      jaSairam.add(b);
+      const lista = listaDoBloco.get(b);
+      const partes: string[] = [];
+      // As referências escritas à mão e as movidas (5d-1b) são do bloco, "só esta".
+      if (lista?.referencias.length) partes.push(listaDeReferencias({ ...lista, referencias: comAsMudancas(lista.referencias, b as Extract<Bloco, { tipo: "referencias" }>).referencias }, r, { porCapitulo: prontas!.porCapitulo }));
+      const consultadas = b === ondeAsConsultadas ? prontas?.consultadas : undefined;
+      if (consultadas?.referencias.length) {
+        partes.push(listaDeReferencias({ ...consultadas, referencias: comAsMudancas(consultadas.referencias, b as Extract<Bloco, { tipo: "referencias" }>).referencias }, r, { titulo: r.texto("referencias", "título das obras consultadas") || "Obras consultadas" }));
+      }
+      return partes.join("\n");
     },
   };
   if (elementos.length) {
@@ -575,7 +594,8 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     // A página nova vem antes da marca da prévia: a marca fica na página do título.
     if (b.tipo === "titulo" && medidas.formasDosTitulos.get(b)?.paginaNova) l(b.nivel === 1 ? paginaNovaDaSecaoPrimaria : PAGINA_NOVA);
     // A lista de referências (quando sai), o glossário, os apêndices e os anexos (etapa 3g).
-    if (comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || escrita.temALista())) l(paginaNovaDaSecaoPrimaria);
+    // A lista ao fim de cada capítulo (5d-1b) não começa página nova: ela fecha o capítulo.
+    if (comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || (escrita.temALista(b) && !escrita.porCapitulo))) l(paginaNovaDaSecaoPrimaria);
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
     const seguinte = doc.blocos[i + 1];
     if (b.tipo === "titulo" && medidas.naMesmaLinha.has(b.nivel) && temConteudo(b.trechos) && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos)) {
@@ -1534,10 +1554,15 @@ function listaDeSiglasParaTypst(lista: ListaDeSiglas, r: Leitor, m: Medidas): st
  * Desde a 5c (pedido do uso), a fonte, o tamanho e o alinhamento também são os
  * da própria lista: quando são os do Texto, o código sai como antes.
  */
-function listaDeReferencias(lista: ListaPronta, r: Leitor): string {
-  const rotulo = r.texto("referencias", "título");
+/**
+ * Uma lista de referências: o título e as referências. Desde a 5d-1b, também a
+ * das obras consultadas (com o título dela) e a de cada capítulo, que não
+ * entra no sumário (o sumário teria um "Referências" em cada capítulo).
+ */
+function listaDeReferencias(lista: ListaPronta, r: Leitor, forma: { titulo?: string; porCapitulo?: boolean } = {}): string {
+  const rotulo = forma.titulo ?? r.texto("referencias", "título");
   const centralizado = r.texto("titulos.semNumero", "alinhamento") === "centralizado";
-  const titulo = `heading(level: 1, numbering: none, outlined: true)[${escaparTexto(rotulo)}]`;
+  const titulo = `heading(level: 1, numbering: none, outlined: ${forma.porCapitulo ? "false" : "true"})[${escaparTexto(rotulo)}]`;
   // A entrelinha da própria lista (4a-2): com a peça das citações, a lista da APA (dupla) pode
   // estar num trabalho da ABNT (texto em 1,5). Nos modelos de antes, ela era a simples ou a do texto.
   const k = r.numero("referencias", "entrelinha");
@@ -1610,10 +1635,12 @@ interface Escrita {
   imagem: (id: string) => { imagem: Imagem; caminho: string } | undefined;
   /** APA: a expressão "[ênfase adicionada]", que vai logo depois do trecho destacado. */
   enfase?: string;
-  /** O Typst da lista de referências, para o bloco da lista. */
-  lista: () => string;
-  /** Se o bloco da lista vai mostrar a lista (o primeiro bloco, com obras citadas). */
-  temALista: () => boolean;
+  /** O Typst da lista de referências, para o bloco da lista (e, no último, as consultadas à parte). */
+  lista: (b: Bloco) => string;
+  /** Se o bloco da lista vai mostrar uma lista (no fim do trabalho, o primeiro bloco, com obras). */
+  temALista: (b: Bloco) => boolean;
+  /** As listas saem ao fim de cada capítulo (5d-1b). */
+  porCapitulo: boolean;
   /** As etiquetas das notas com "só esta" (etapa 3d), que a regra do rodapé lê. */
   notas?: Map<NotaDeRodape, string>;
   /** O Typst de uma referência cruzada (etapa 3g): "Tabela 2", com o link, ou o aviso de alvo apagado. */
@@ -1796,7 +1823,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "espaco":
       return espacoParaTypst(b, m);
     case "referencias":
-      return e.lista();
+      return e.lista(b);
     case "citacaoLonga":
       return b.paragrafos.some(temConteudo) ? citacaoLongaParaTypst(b, m, e) : "";
     case "figura":

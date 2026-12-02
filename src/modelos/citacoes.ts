@@ -74,6 +74,9 @@ export const LUGAR_DAS_INICIAIS = ["antes do sobrenome", "depois do sobrenome"] 
 /** A obra original de uma citação de citação na lista de referências (5d). */
 export const OBRA_ORIGINAL_NAS_REFERENCIAS = ["só a obra consultada", "também a obra original"] as const;
 
+/** As obras consultadas (lidas e não citadas, 5d-1b): numa lista separada ou junto das referências. */
+export const OBRAS_CONSULTADAS = ["numa lista separada", "junto das referências"] as const;
+
 /** A ordem das letras 2020a e 2020b (e, na 5c, a da lista). */
 export const ORDEM_DAS_LETRAS = { peloTitulo: "pelo título", pelaData: "pela data" } as const;
 
@@ -234,6 +237,13 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("referências, endereço entre < >", opcao("não")),
   // APA: com o DOI, o endereço e o acesso não aparecem.
   com("referências, doi dispensa endereço e acesso", simNao()),
+  // As obras consultadas, lidas e não citadas (5d-1b, ideia 32 da decisão 37): numa lista separada,
+  // logo depois das referências (o título é da Lista de referências), ou junto delas. As obras que a
+  // pessoa põe "nas referências" sem citação vão sempre junto.
+  com("referências, obras consultadas", opcao(...OBRAS_CONSULTADAS), {
+    nome: "Obras consultadas",
+    explicacao: "As obras que você leu e não citou, marcadas como consultadas: numa lista separada, logo depois das referências, ou junto das referências, na ordem do estilo.",
+  }),
 
   // --- As mudanças por cima do estilo (4a-3, decisão 10): o Apud muda o arquivo
   // do estilo por programa, ao carregar, em qualquer estilo (também num

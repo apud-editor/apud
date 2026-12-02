@@ -188,11 +188,11 @@ export default function Previa({ lerTexto, lerNorma, mudancas, nome, aoFechar, c
         const { modelo, csl } = lerNorma.current();
         setSelo(modelo.identificacao.nome);
         const doc = ler();
-        // A lista de referências vem pronta do worker dela (parte 5a); sem mudança nas obras, ela nem é montada de novo.
+        // As listas de referências vêm prontas do worker (parte 5a; 5d-1b: uma por capítulo, se o modelo pede); sem mudança nas obras, nem são montadas de novo.
         // Num estilo importado, as citações do texto também (4a-3b).
-        const { lista, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
+        const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
         if (!ativo) return;
-        const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, lista, citacoes, marcarBlocos: true }), arquivosDasImagens(doc, modelo));
+        const pronto = await motor.previa(documentoParaTypst(doc, modelo, { titulo: nomeRef.current, listas, citacoes, marcarBlocos: true }), arquivosDasImagens(doc, modelo));
         if (!ativo) return;
         posicoes.current = pronto.posicoes;
         setSvg(pronto.svg);
