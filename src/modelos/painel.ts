@@ -370,8 +370,11 @@ function deOndeVemEmPalavras(origem: OrigemNoPainel, elemento: string, onde: str
 function situacaoNaNorma(base: ModeloResolvido, elemento: string, propriedade: string): { situacao: SituacaoNoPainel; atalho?: string } {
   const v = valorEfetivo(base, elemento, propriedade);
   if (!v) return { situacao: { tipo: "livre" } };
-  if (v.atalho) {
-    const par = base.atalhos.get(deOndeVem(base, elemento, propriedade) ?? elemento)?.get(v.atalho);
+  // O par ("fonte e tamanho", na APA) só vale no elemento que o escreve: num elemento que só segue o
+  // valor dele (a Lista de referências, que pode ter fonte e tamanho próprios desde a 5c), cada um é uma linha.
+  const onde = deOndeVem(base, elemento, propriedade) ?? elemento;
+  if (v.atalho && onde === elemento) {
+    const par = base.atalhos.get(onde)?.get(v.atalho);
     if (par?.situacao.tipo === "escolha") return { situacao: { tipo: "escolha", opcoes: par.situacao.opcoes, norma: par.de, origem: par.origem }, atalho: v.atalho };
   }
   if (v.situacao.tipo === "escolha") return { situacao: { tipo: "escolha", opcoes: v.situacao.opcoes, norma: v.de, origem: v.origem } };
