@@ -367,6 +367,7 @@ function Linha({
       <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} aoEscrever={aoEscrever} />
       {soLer && <p className="pc-nota">Esta opção só muda para todos os iguais.</p>}
       {exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
+      {l.nota && <p className="pc-nota pc-nota-da-regra">{l.nota}</p>}
       {l.foraDaNorma && !soLer && (
         <p className="pc-fora" role="note">
           {edicao ? avisoParaOModelo(l.foraDaNorma.aviso) : l.foraDaNorma.aviso}

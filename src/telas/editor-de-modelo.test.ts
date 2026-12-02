@@ -47,6 +47,20 @@ describe("o índice dos 7 módulos", () => {
     expect(buscarRegras(apa, apa, "xyzzy")).toEqual([]);
   });
 
+  it("as regras da 5c na tela (5c-2): no lugar delas no índice, com o rótulo, e achadas pela busca (também pelas opções)", () => {
+    const achar = (texto: string) => buscarRegras(abnt, abnt, texto).map((r) => `${r.onde} › ${r.rotulo}`);
+    expect(achar("mesmo sobrenome e iniciais")).toContain("D · Autores na chamada › Mesmo sobrenome e iniciais");
+    expect(achar("sigla")).toContain("D · Autores na chamada › Sigla da instituição");
+    expect(achar("jurisdição")).toContain("G · Autores e títulos na lista › Jurisdição do órgão");
+    expect(achar("revista")).toContain("G · Estilo das referências › Nome da revista");
+    // Pelas opções e pelo nome das Escolhas do autor.
+    expect(achar("maiúsculas")).toContain("D · Autores na chamada › Autor na chamada");
+    expect(achar("sobrenome entre parênteses")).toContain("D · Autores na chamada › Autor na chamada");
+    expect(achar("abreviado")).toContain("G · Estilo das referências › Nome da revista");
+    // A forma da própria lista (5c-2): a fonte, o tamanho e o alinhamento.
+    for (const p of ["Fonte", "Tamanho", "Alinhamento"]) expect(achar(`lista de referências ${p}`)).toContain(`G · Lista de referências › ${p}`);
+  });
+
   it("“Alterado” acende só no elemento que o modelo muda, e não nos que só seguem o valor dele", () => {
     const r = mudarNoModelo(apa, revista(), "texto", [["alinhamento", "justificado"]]);
     if (!r.ok) throw new Error(r.erro);

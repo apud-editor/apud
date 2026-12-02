@@ -29,6 +29,7 @@ import { foraDaNormaNasEscolhas, foraDaNormaNoBloco, type ValorForaDaNorma } fro
 import { deOndeVem, valorEfetivo } from "./herdar";
 import type { Grupo, ModeloResolvido, ValorNoModelo } from "./tipos";
 import { REGRAS_DE_CITACAO } from "./citacoes";
+import { notaDoEstilo, notaDosDados } from "./notas-das-regras";
 
 export type Aba = "aparência" | "montagem" | "opções";
 export const ABAS: readonly Aba[] = ["aparência", "montagem", "opções"];
@@ -123,6 +124,11 @@ export interface LinhaDoPainel {
   doTrabalho?: true;
   /** Quando o valor sai da norma: o que ela pede e a frase de aviso. */
   foraDaNorma?: ValorForaDaNorma;
+  /**
+   * Uma nota curta sobre a regra (5c-2): neste estilo ela não muda nada, ou só
+   * muda algo quando o cadastro tem o dado (modelos/notas-das-regras.ts).
+   */
+  nota?: string;
 }
 
 export interface RegraDaNorma {
@@ -251,7 +257,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   ],
   "ilustracoes.identificacao": ["separador", "destaque do número", "título na linha de baixo", "destaque do título", "entrelinha"],
   "ilustracoes.fonte": ["rótulo da fonte", "fonte quando é sua", "rótulo da nota", "destaque do rótulo da nota", "fonte dentro da nota", "tamanho", "entrelinha"],
-  referencias: ["título", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento", "página nova"],
+  // 5c-2: a fonte e o tamanho da própria lista (a 5c-1 fez por dentro; sem eles, os do Texto).
+  referencias: ["título", "fonte", "tamanho", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento", "página nova"],
   "abertura.capa": DAS_FAIXAS_COM_DATA,
   "abertura.folhaDeRosto": [...DAS_FAIXAS_COM_DATA, "rótulo do orientador", "rótulo do professor"],
   // Etapa 3k-1b: a página de título no alto do texto (MLA), ligada (ocupa a página) em todos os modelos de hoje.
@@ -399,6 +406,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
         : origem === "este trabalho"
           ? foraDasEscolhas.find((f) => (f.elemento === onde || f.elemento === em) && (normalizar(f.propriedade) === normalizar(p) || f.propriedade === atalho))
           : undefined;
+    const nota = prop.grupo === "citações" ? [notaDoEstilo(prop.nome, valorEfetivo(modelo, "citacoes", "estilo csl")?.texto), notaDosDados(prop.nome)].filter(Boolean).join(" ") : "";
     abas[aba].push({
       propriedade: prop.nome,
       rotulo: prop.grupo === "citações" ? rotuloDaRegra(prop.nome) : rotuloDe(prop.nome),
@@ -417,6 +425,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
       ...(atalho ? { atalho } : {}),
       ...(doTrabalho ? { doTrabalho } : {}),
       ...(fora ? { foraDaNorma: fora } : {}),
+      ...(nota ? { nota } : {}),
     });
   }
   // "O que a norma diz": as regras guardadas do elemento e dos de cima, até o Texto (que tem o painel dele).

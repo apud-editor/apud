@@ -153,13 +153,13 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // --- A chamada: as expressões
   com("citação, destaque seu", texto(), {
     nome: "Aviso de grifo seu na citação",
-    explicacao: "Como a citação avisa que o destaque no trecho é seu: (SILVA, 2019, p. 15, grifo nosso).",
+    explicacao: "Como a citação avisa que o destaque no trecho é seu: (Silva, 2019, p. 15, grifo nosso).",
   }),
   // ABNT: (Silva, 2019, p. 15, grifo nosso). APA: [ênfase adicionada], logo depois do trecho.
   com("citação, destaque seu, onde", opcao("na chamada", "entre colchetes, depois do trecho destacado")),
   com("citação, tradução sua", texto(), {
     nome: "Aviso de tradução sua na citação",
-    explicacao: "Como a citação avisa que a tradução do trecho é sua: (SILVA, 2019, p. 15, tradução nossa).",
+    explicacao: "Como a citação avisa que a tradução do trecho é sua: (Silva, 2019, p. 15, tradução nossa).",
   }),
   com("citação de citação, expressão", texto()),
   com("citação de citação, destaque", opcao("normal", "itálico")),

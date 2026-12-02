@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { Abertura, DadosDoTrabalho, TipoDeTrabalho } from "../documento/modelo";
+import type { Abertura, DadosDoTrabalho, Referencia, TipoDeTrabalho } from "../documento/modelo";
 import { prenderTab } from "../editor/foco";
 import { Personalizar } from "../editor/Ajustes";
 import type { Escrita, LinhaDaJanelinha } from "../editor/janelinha";
@@ -32,6 +32,8 @@ interface Props {
   /** Os modelos que o trabalho pode usar (os do Apud e os da pessoa, 4b-1). */
   modelos: Array<{ id: string; nome: string; grupo: "apud" | "pessoa" }>;
   escolhas: EscolhaDoAutor[];
+  /** As obras do trabalho, para os avisos das Escolhas do autor (5c-2). */
+  referencias?: readonly Referencia[];
   aoMudarDados: (d: DadosDoTrabalho) => void;
   aoMudarAbertura: (fazer: (a: Abertura) => Abertura) => void;
   /** Troca o modelo do trabalho, pelo código. */
@@ -184,7 +186,7 @@ export default function Configuracoes(p: Props) {
 
           {p.aba === "dados" && <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} formaDasAfiliacoes={p.formaDasAfiliacoes} />}
 
-          {p.aba === "escolhas" && <EscolhasDoAutor escolhas={p.escolhas} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} />}
+          {p.aba === "escolhas" && <EscolhasDoAutor escolhas={p.escolhas} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} referencias={p.referencias} />}
         </div>
       </div>
     </div>

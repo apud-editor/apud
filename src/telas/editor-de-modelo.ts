@@ -12,6 +12,7 @@ import { documentoVazio, ordenarAbertura, VERSAO_DO_FORMATO, type Bloco, type Do
 import { caminho, elemento as definicaoDoElemento, elementoPeloId } from "../modelos/elementos";
 import { painelDoElemento, ABAS, type LinhaDoPainel } from "../modelos/painel";
 import { valorEfetivo } from "../modelos/herdar";
+import { regraDeCitacao } from "../modelos/citacoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
 import { aberturaPadrao, comDadosDoModelo, limparDados, resumoDoAssistente } from "./trabalho";
@@ -253,8 +254,11 @@ export function buscarRegras(deCima: ModeloResolvido, modelo: ModeloResolvido, t
       if (casa(`${i.nome} ${m.nome}`)) elementos.push({ elemento: i.id, rotulo: i.nome, onde: `${m.letra} · ${m.nome}` });
       const vistas = new Set<string>();
       for (const l of linhasDoPainel(deCima, modelo, i, modelo.identificacao.nome)) {
-        // O nome inteiro da regra também conta ("citação, três ou mais autores" acha com "citação").
-        if (vistas.has(l.propriedade) || !casa(`${l.rotulo} ${l.propriedade} ${i.nome}`)) continue;
+        // O nome inteiro da regra também conta ("citação, três ou mais autores" acha com "citação"); desde a
+        // 5c-2, também as opções ("maiúsculas" acha o autor na chamada) e o nome das Escolhas do autor.
+        const daCitacao = regraDeCitacao(l.propriedade);
+        const extra = daCitacao ? `${l.opcoes?.join(" ") ?? ""} ${daCitacao.naTela?.nome ?? ""}` : "";
+        if (vistas.has(l.propriedade) || !casa(`${l.rotulo} ${l.propriedade} ${i.nome} ${extra}`)) continue;
         vistas.add(l.propriedade);
         achadas.push({ elemento: i.id, linha: l.propriedade, rotulo: l.rotulo, onde });
       }

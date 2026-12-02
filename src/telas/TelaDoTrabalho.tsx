@@ -914,6 +914,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           modelo={modeloAtual.current}
           modelos={opcoes}
           escolhas={escolhas}
+          referencias={referencias.current}
           aoMudarDados={mudarDados}
           aoMudarAbertura={(f) => mudarAbertura(f, true)}
           aoTrocarNorma={trocarNorma}
