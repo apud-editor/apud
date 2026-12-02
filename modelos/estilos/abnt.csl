@@ -458,8 +458,13 @@
   <bibliography>
     <sort>
       <key macro="autor"/>
+      <!-- O mesmo autor: pelo título (NBR 6023:2025, 9.1) ou pela data, em ordem
+           cronológica (pedido do Francisco; a regra decide também as letras
+           2020a e 2020b). Sem o dia e o mês, o desempate continua pelo título. -->
+      <!-- apud: citação, mesmo autor e ano, ordem das letras -->
       <key variable="title"/>
       <key macro="ano"/>
+      <key variable="title"/>
     </sort>
     <layout>
       <choose>

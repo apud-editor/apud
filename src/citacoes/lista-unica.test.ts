@@ -17,6 +17,8 @@ import { documentoVazio, type Autor, type Citacao, type Documento, type ObraCita
 import { aplicarRegrasNoCsl, LIGACOES_DOS_ESTILOS, ligacoesDoEstilo, marcasDoEstilo } from "./estilos";
 import { criarMotor, pedacosComoTexto, type FormaDoAutor } from "./motor";
 import { prepararReferencias } from "./preparar";
+import { listaDoTrabalho } from "../conversor/com-lista";
+import { textoDaReferencia } from "./lista";
 
 const PASTA = join(import.meta.dirname, "..", "..", "modelos");
 const lerPasta = (pasta: string): Arquivo[] =>
@@ -181,6 +183,27 @@ describe("as marcas para a 5c", () => {
     expect(letras(modeloPronto("abnt.txt"))).toEqual(["2020a", "2020b"]);
     expect(letras(modeloDeTeste("ABNT 2025, revisão 21", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual(["2020b", "2020a"]);
     expect(letras(modeloPronto("apa.txt"))).toEqual(["2020b", "2020a"]);
+  });
+
+  it("“pela data” na ABNT (5c): a lista também sai em ordem cronológica, e as letras batem com ela", () => {
+    const refs = [
+      livro("set", ["Souza, Ana"], 2020, "A obra de setembro", { data: { ano: 2020, mes: 9 } }),
+      livro("fev", ["Souza, Ana"], 2020, "B obra de fevereiro", { data: { ano: 2020, mes: 2 } }),
+      livro("velha", ["Souza, Ana"], 2018, "Z obra de 2018"),
+    ];
+    const lista = (m: ModeloResolvido) => {
+      const n = normaDoTrabalho(m, ESTILOS);
+      const doc: Documento = { ...documentoVazio(), referencias: refs, blocos: [{ tipo: "paragrafo", trechos: refs.map((r) => ({ citacao: par(obra(r.id)) })) }, { tipo: "referencias" }] };
+      return listaDoTrabalho(doc, n.modelo, n.csl)!.referencias.map(textoDaReferencia).map((t) => t.replace(/^SOUZA, Ana\. (.+?)\. Petrópolis: Vozes, (\S+?)\.$/, "$1 $2"));
+    };
+    // ABNT (NBR 6023:2025, 9.1): pelo título.
+    expect(lista(modeloPronto("abnt.txt"))).toEqual(["A obra de setembro 2020a", "B obra de fevereiro 2020b", "Z obra de 2018 2018"]);
+    // Pela data: a mais antiga primeiro, com a letra a.
+    expect(lista(modeloDeTeste("ABNT 2025, revisão 21", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual([
+      "Z obra de 2018 2018",
+      "B obra de fevereiro 2020a",
+      "A obra de setembro 2020b",
+    ]);
   });
 
   it("de onde vem a citação: do Apud nos estilos do Apud; do estilo num estilo importado (decisão 17, a 4a liga)", () => {

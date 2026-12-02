@@ -53,6 +53,8 @@ export const LIGACOES_DOS_ESTILOS: Readonly<Record<string, Readonly<Record<strin
     "referências, sem local": { tipo: "valor" },
     "referências, sem editora": { tipo: "valor" },
     "referências, sem local e editora": { tipo: "valor" },
+    // A ordem do mesmo autor na lista, com as letras 2020a e 2020b (5c): pelo título ou pela data.
+    "citação, mesmo autor e ano, ordem das letras": { tipo: "atributos", porValor: { "pelo título": { variable: "title" }, "pela data": { variable: "issued" } } },
     "autores, quatro ou mais": {
       tipo: "atributos",
       porValor: {
