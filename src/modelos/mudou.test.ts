@@ -228,13 +228,13 @@ describe("os atalhos e as escolhas do trabalho", () => {
   });
 
   it("uma escolha que o modelo novo não aceita mais sai do trabalho, e a tela fica sabendo", () => {
-    // "referências, prenomes" deixa de ser uma escolha na ABNT.
-    const fixa = resolvido(comRevisaoNova("abnt.txt", [[/^(referências, prenomes: [^|]+\|[^|\n]+)\|[^\n]*$/m, "$1"]]), "ABNT");
-    const t = trabalho(abnt, { "referências, prenomes": "abreviados", "Texto › fonte": "Arial" });
+    // "estilo, prenomes" deixa de ser uma escolha na ABNT.
+    const fixa = resolvido(comRevisaoNova("abnt.txt", [[/^(estilo, prenomes: [^|]+\|[^|\n]+)\|[^\n]*$/m, "$1"]]), "ABNT");
+    const t = trabalho(abnt, { "estilo, prenomes": "iniciais", "Texto › fonte": "Arial" });
     const m = oQueMudouNoTrabalho(t, fixa)!;
-    expect(chaves(m)).toEqual(["citacoes › referências, prenomes"]);
+    expect(chaves(m)).toEqual(["citacoes › estilo, prenomes"]);
     const { trabalho: novo, escolhasQueSairam } = trabalhoComModeloNovo(t, fixa, chaves(m)!);
-    expect(escolhasQueSairam).toEqual(["referências, prenomes"]);
+    expect(escolhasQueSairam).toEqual(["estilo, prenomes"]);
     expect(novo.ajustes).toEqual({ ABNT: { "Texto › fonte": "Arial" } });
     expect(normaDoTrabalho(novo.modelo, estilosDoApud, novo.ajustes.ABNT).problemas).toEqual([]);
   });
@@ -287,12 +287,12 @@ describe("modelos em vários níveis e a peça das citações", () => {
   it("um modelo da pessoa renomeado: nada a perguntar, e as escolhas do trabalho vão para o nome novo", () => {
     const antes = daRevista;
     const renomeado = pastaCom(doApud, renomearModelo(revistaComValor, "Revista X (2027)"))[0].resolvido!;
-    const t = trabalho(antes, { "referências, prenomes": "por extenso" });
+    const t = trabalho(antes, { "estilo, prenomes": "por extenso" });
     const m = oQueMudouNoTrabalho(t, renomeado)!;
     expect(m.perguntar).toEqual([]);
     expect(m.cadeia.at(-1)).toEqual({ id: "m-aaaaaaaaaaaa", nome: "Revista X (2027)", nomeAntes: "Revista X", antes: 1, agora: 1 });
     const { trabalho: novo } = trabalhoComModeloNovo(t, renomeado, []);
-    expect(novo.ajustes).toEqual({ "Revista X (2027)": { "referências, prenomes": "por extenso" } });
+    expect(novo.ajustes).toEqual({ "Revista X (2027)": { "estilo, prenomes": "por extenso" } });
     expect(novo.modelo.identificacao.nome).toBe("Revista X (2027)");
   });
 });

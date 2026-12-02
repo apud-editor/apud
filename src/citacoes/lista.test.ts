@@ -126,9 +126,9 @@ describe("a lista montada pelo citeproc-js", () => {
   it("o organizador no lugar do autor sai com os prenomes como a escolha pede (antes, a APA abreviava)", () => {
     const org: Referencia = { id: "o", tipo: "livro", autoresOrganizadores: true, autores: [pessoa("Spink", "Mary Jane Paris")], titulo: "Práticas discursivas", data: { ano: 2013 }, editora: "Cortez" };
     expect(lista("[@o]", [org], "apa.txt")[0]).toMatch(/^Spink, M\. J\. P\. \(Org\.\)/);
-    expect(lista("[@o]", [org], "apa.txt", { "referências, prenomes": "por extenso" })[0]).toMatch(/^Spink, Mary Jane Paris \(Org\.\)/);
+    expect(lista("[@o]", [org], "apa.txt", { "estilo, prenomes": "por extenso" })[0]).toMatch(/^Spink, Mary Jane Paris \(Org\.\)/);
     expect(lista("[@o]", [org])[0]).toMatch(/^SPINK, Mary Jane Paris \(org\.\)/);
-    expect(lista("[@o]", [org], "abnt.txt", { "referências, prenomes": "abreviados" })[0]).toMatch(/^SPINK, M\. J\. P\. \(org\.\)/);
+    expect(lista("[@o]", [org], "abnt.txt", { "estilo, prenomes": "iniciais" })[0]).toMatch(/^SPINK, M\. J\. P\. \(org\.\)/);
   });
 
   it("APA: duas instituições como autoras, com a vírgula antes do “&” (o pacote antigo do npm tirava)", () => {

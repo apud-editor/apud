@@ -139,8 +139,8 @@ describe("todos os iguais", () => {
   it("vai para as escolhas do trabalho pelo caminho do elemento", () => {
     expect(chaveDaEscolha("paragrafo", "alinhamento")).toBe("Parágrafo › alinhamento");
     expect(chaveDaEscolha("titulos.nivel2", "destaque")).toBe("Títulos › Nível 2 › destaque");
-    const r = mudarTodos(abnt, { "referências, prenomes": "abreviados" }, "titulos.nivel2", "destaque", "negrito");
-    expect(r).toEqual({ ok: true, resultado: { "referências, prenomes": "abreviados", "Títulos › Nível 2 › destaque": "negrito" } });
+    const r = mudarTodos(abnt, { "estilo, prenomes": "iniciais" }, "titulos.nivel2", "destaque", "negrito");
+    expect(r).toEqual({ ok: true, resultado: { "estilo, prenomes": "iniciais", "Títulos › Nível 2 › destaque": "negrito" } });
     // E o trabalho passa a usar a escolha.
     expect(valorNoBloco(aplicarAjustes(abnt, (r as { resultado: Record<string, string> }).resultado).modelo!, "titulos.nivel2", "destaque")?.texto).toBe("negrito");
   });

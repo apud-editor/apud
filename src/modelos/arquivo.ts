@@ -39,6 +39,7 @@ import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, atalho, propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
+import { COMO_NO_ESTILO } from "./valores";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 type Json = Record<string, unknown>;
@@ -466,6 +467,60 @@ export function copiaDaVersao18(v: unknown): unknown {
  * modelo do trabalho tem outro valor, "o modelo mudou" pergunta.
  */
 export const REGRAS_NOVAS_DA_5C: readonly string[] = ["citação, mesmo sobrenome e iniciais"];
+
+/**
+ * As regras da lista que viraram uma só na 5c (escolha do Francisco,
+ * 02/12/2026): a antiga, que só valia nos estilos do Apud, pela marca no
+ * arquivo do estilo, e a mudança por cima, que vale em qualquer estilo. Para
+ * cada antiga: a nova, os estilos em que a antiga mudava alguma coisa e a
+ * troca dos valores.
+ */
+export const REGRAS_QUE_VIRARAM_UMA: ReadonlyArray<{ antiga: string; nova: string; estilos: readonly string[]; valores?: Readonly<Record<string, string>> }> = [
+  { antiga: "referências, prenomes", nova: "estilo, prenomes", estilos: ["abnt.csl", "apa.csl"], valores: { abreviados: "iniciais" } },
+  { antiga: "referências, sobrenome", nova: "estilo, sobrenome", estilos: ["abnt.csl"], valores: { "maiúsculas e minúsculas": "como escrito" } },
+  { antiga: "referências, rótulo do endereço", nova: "estilo, rótulo do endereço", estilos: ["abnt.csl"] },
+  { antiga: "referências, rótulo do acesso", nova: "estilo, rótulo do acesso", estilos: ["abnt.csl"] },
+  { antiga: "meses", nova: "estilo, meses", estilos: ["abnt.csl"] },
+];
+
+/** O valor de uma regra antiga na regra nova ("abreviados" vira "iniciais"). */
+const valorNaNova = (troca: (typeof REGRAS_QUE_VIRARAM_UMA)[number], valor: string) => troca.valores?.[valor] ?? valor;
+
+/**
+ * Até a 24 (no .apud) e a 3 (no .apudmodelo), os valores de Citações e
+ * referências em JSON com as regras antigas da lista. Cada antiga vira a nova,
+ * com a mesma origem, o comentário e a situação (as opções da escolha
+ * trocadas), quando a nova ainda está "como no estilo" e quando a antiga
+ * mudava alguma coisa no estilo de quem lê (`estilo`). Senão, a antiga só sai:
+ * num estilo importado, ela não mudava nada. Sem saber o estilo (um modelo da
+ * pessoa que o herda), vale o da ABNT, de onde vem a maior parte dos modelos.
+ * O PDF sai igual: a mudança por cima faz no estilo o que a marca fazia.
+ */
+export function regrasDaVersao24(citacoes: Record<string, unknown> | undefined, estilo: string | undefined): void {
+  if (!citacoes) return;
+  const doEstilo = (v: unknown) => (objeto(v) && typeof v.valor === "string" ? v.valor : undefined);
+  const qual = doEstilo(citacoes["estilo csl"]) ?? estilo ?? "abnt.csl";
+  for (const troca of REGRAS_QUE_VIRARAM_UMA) {
+    const antiga = citacoes[troca.antiga];
+    delete citacoes[troca.antiga];
+    if (!objeto(antiga) || typeof antiga.valor !== "string" || antiga.situacao === "desligada" || !troca.estilos.includes(qual)) continue;
+    const nova = citacoes[troca.nova];
+    if (objeto(nova) && typeof nova.valor === "string" && nova.valor !== COMO_NO_ESTILO) continue;
+    const situacao = objeto(antiga.situacao) && Array.isArray(antiga.situacao.escolha) ? { escolha: antiga.situacao.escolha.map((o) => (typeof o === "string" ? valorNaNova(troca, o) : o)) } : antiga.situacao;
+    citacoes[troca.nova] = { ...antiga, valor: valorNaNova(troca, antiga.valor), ...(situacao === undefined ? {} : { situacao }) };
+  }
+}
+
+/** As escolhas do trabalho (de um modelo) com as regras antigas da lista: a mesma conta de regrasDaVersao24. */
+export function ajustesDaVersao24(regras: Record<string, string>, estilo: string): Record<string, string> {
+  const saida: Record<string, string> = {};
+  for (const [chave, valor] of Object.entries(regras)) {
+    const troca = REGRAS_QUE_VIRARAM_UMA.find((t) => t.antiga === chave);
+    if (!troca) saida[chave] = valor;
+    else if (troca.estilos.includes(estilo) && saida[troca.nova] === undefined && regras[troca.nova] === undefined) saida[troca.nova] = valorNaNova(troca, valor);
+  }
+  return saida;
+}
 
 /** A cópia de um trabalho até a versão 24, com as regras novas da 5c no valor neutro (o do Em branco). */
 export function copiaDaVersao24(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {

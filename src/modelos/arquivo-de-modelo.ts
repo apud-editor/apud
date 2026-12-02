@@ -45,9 +45,9 @@
 // pelo tipo da propriedade, e um arquivo estragado, ou de um Apud mais novo,
 // é recusado com o motivo, sem ser alterado.
 
-import { lerEstilosDoArquivo, type EstiloImportado } from "../citacoes/estilo-importado";
+import { ehEstiloDoApud, lerEstilosDoArquivo, type EstiloImportado } from "../citacoes/estilo-importado";
 import { regraDeCitacao } from "./citacoes";
-import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
+import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, REGRAS_QUE_VIRARAM_UMA, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
 import { caminho, elementoPeloId } from "./elementos";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, Modelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { COMO_NO_ESTILO } from "./valores";
@@ -59,7 +59,7 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * A versão do formato do arquivo de modelo. Sobe quando o formato mudar (2: os
  * estilos importados, 4a-3; 3: os dados da instituição e os modelos de cima, 4a-4).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 3;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 4;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;
@@ -134,6 +134,8 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
   if (!objeto(dados) || dados.formato !== "apud-modelo") return { ok: false, erro: "o arquivo não é um modelo do Apud" };
   if (typeof dados.versao !== "number" || !Number.isInteger(dados.versao) || dados.versao < 1) return { ok: false, erro: "falta a versão do arquivo do modelo" };
   if (dados.versao > VERSAO_DO_ARQUIVO_DE_MODELO) return { ok: false, erro: "este modelo foi feito numa versão mais nova do Apud. Atualize o Apud para usá-lo" };
+  // Até a versão 3, as regras da lista que viraram uma só na 5c: convertidas ao ler.
+  if (dados.versao < 4) for (const m of [dados.modelo, ...(Array.isArray(dados.deCima) ? dados.deCima : [])]) modeloAntesDa5c(m);
   const modelo = modeloDoJson(dados.modelo);
   if (typeof modelo === "string") return { ok: false, erro: modelo };
   // Os modelos de cima que vieram junto (versão 3): cada um conferido como o modelo.
@@ -148,6 +150,24 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
     }
   }
   return { ok: true, modelo, deCima };
+}
+
+/**
+ * Um modelo em JSON de um arquivo até a versão 3: as regras da lista que
+ * viraram uma só (regrasDaVersao24). O estilo é o do próprio modelo ou, se ele
+ * o herda, o do modelo do Apud de onde vem (APA: apa.csl; os outros: o da ABNT).
+ */
+function modeloAntesDa5c(m: unknown): void {
+  if (!objeto(m) || !objeto(m.valores) || !objeto(m.valores.citacoes)) return;
+  const de = objeto(m.herdaDe) && typeof m.herdaDe.nome === "string" ? m.herdaDe.nome : "";
+  const daPeca = objeto(m.citacoesDe) && typeof m.citacoesDe.nome === "string" ? m.citacoesDe.nome : "";
+  const citacoes = m.valores.citacoes as Record<string, unknown>;
+  regrasDaVersao24(citacoes, (daPeca || de) === "APA" ? "apa.csl" : undefined);
+  // Um estilo importado pelo próprio modelo não herda as escolhas da lista que a ABNT passou a escrever na 5c.
+  const estilo = objeto(citacoes["estilo csl"]) ? (citacoes["estilo csl"] as { valor?: unknown }).valor : undefined;
+  if (typeof estilo === "string" && !ehEstiloDoApud(estilo)) {
+    for (const nome of REGRAS_DA_LISTA_DO_MODELO_DE_CIMA) citacoes[nome] ??= { valor: COMO_NO_ESTILO, origem: "estilo importado" };
+  }
 }
 
 /** Um modelo do arquivo (o "modelo" ou um dos "deCima"), conferido, ou o motivo do erro. */
@@ -307,6 +327,13 @@ export function comDadosDaInstituicao(m: Modelo, dados: DadosDaInstituicao | und
  * cima do estilo ficam como estão: sem pedido, a lista sai como no Zotero.
  * As telas são da 4b.
  */
+/**
+ * As mudanças por cima que um modelo do Apud escreve para o estilo dele (a ABNT:
+ * o sobrenome em maiúsculas, os prenomes, as palavras, os meses; desde a 5c) e
+ * que um estilo importado não herda: ao importar, voltam a "como no estilo".
+ */
+export const REGRAS_DA_LISTA_DO_MODELO_DE_CIMA = REGRAS_QUE_VIRARAM_UMA.map((t) => t.nova);
+
 export function comEstiloImportado(m: Modelo, importado: EstiloImportado): Modelo {
   const nome = m.identificacao.nome;
   const origem = `estilo importado: ${importado.ficha.titulo}`;
@@ -323,6 +350,15 @@ export function comEstiloImportado(m: Modelo, importado: EstiloImportado): Model
     situacao: { tipo: "ajustavel" },
     de: nome,
   });
+  // As escolhas da lista do modelo de cima (os prenomes e o sobrenome da ABNT, as palavras, os
+  // meses) são dele: o estilo da revista sai como no Zotero, e a pessoa pede o que quiser por cima (5c).
+  // O que o próprio modelo já escreve fica (vale em qualquer estilo).
+  for (const nomeDaRegra of REGRAS_DA_LISTA_DO_MODELO_DE_CIMA) {
+    const propria = m.diferencas.get("citacoes")?.get(nomeDaRegra);
+    if (propria && !propria.origem.startsWith("estilo importado")) continue;
+    const lido = regraDeCitacao(nomeDaRegra)!.tipo.ler(COMO_NO_ESTILO, nomeDaRegra);
+    if (lido.ok) por("citacoes", nomeDaRegra, { valor: lido.valor, texto: lido.texto, origem, situacao: { tipo: "confirmada" }, de: nome });
+  }
   // Os estilos que o modelo já tinha e não são do novo saem (um modelo usa um estilo só).
   return { ...m, diferencas, estilos: importado.estilos.map(({ nome: n, conteudo }) => ({ nome: n, conteudo })) };
 }

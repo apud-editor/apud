@@ -78,6 +78,8 @@ export function paraCslJson(ref: Referencia): ItemCsl {
     author: nomes.length && !organizados ? nomes : undefined,
     editor: organizados && nomes.length ? nomes : p?.organizadores?.length ? p.organizadores.map(nomeNoCsl) : undefined,
     "container-title": p ? comSubtitulo(p.titulo, p.subtitulo) : undefined,
+    // O nome curto da revista (5c, decisão 30): só aparece quando o estilo o pede.
+    "container-title-short": p?.tituloAbreviado?.trim(),
     issued: ref.data ? dataNoCsl(ref.data) : ref.dataIncerta ? { literal: ref.dataIncerta } : undefined,
     URL: ref.url,
     accessed: ref.url && ref.acesso ? dataNoCsl(ref.acesso) : undefined,

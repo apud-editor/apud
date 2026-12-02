@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { escreverArquivo, lerArquivo, type Trabalho } from "./formato";
 import { documentoVazio, type Referencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { modeloDoArquivo, modeloParaArquivo } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
@@ -89,6 +89,9 @@ const daEtapa5a3 = (n: string) => n.startsWith("citacoes › ") && regraDeCitaca
 const MUDARAM_NA_5A_3 = new Set(["citacoes › citação, mesmo sobrenome", "citacoes › citação, mesmo autor e ano, ordem das letras"]);
 /** A regra que a 5a-3 juntou a outra ("citação, mesmo sobrenome"). */
 const SAIU_NA_5A_3 = "citacoes › citação, mesmo sobrenome e ano";
+/** As regras da lista que viraram uma só na 5c (a antiga sai; a nova ganha o valor dela, se ela mudava o estilo). */
+const SAIRAM_NA_5C = new Set(REGRAS_QUE_VIRARAM_UMA.map((t) => `citacoes › ${t.antiga}`));
+const DA_5C = new Set([...REGRAS_QUE_VIRARAM_UMA.map((t) => `citacoes › ${t.nova}`), ...REGRAS_NOVAS_DA_5C.map((n) => `citacoes › ${n}`)]);
 
 /** A citação longa até a versão 17 (um parágrafo só, em "trechos") como ela abre desde a 18 (a lista dos parágrafos). */
 function citacoesDaVersao17(documento: { blocos: Record<string, unknown>[] }) {
@@ -113,15 +116,18 @@ function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, com
     for (const [nome, valor] of Object.entries(props)) {
       const antes = a.modelo.valores[el]?.[nome];
       if (antes === undefined) novos.push(`${el} › ${nome}`);
-      else if (!MUDARAM_NA_5A_3.has(`${el} › ${nome}`)) expect(valor).toEqual(antes);
+      else if (!MUDARAM_NA_5A_3.has(`${el} › ${nome}`) && !DA_5C.has(`${el} › ${nome}`)) expect(valor).toEqual(antes);
     }
   }
   expect(novos.length).toBeGreaterThan(0);
-  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !(comA3k1b && DA_3K_1B.has(n)) && !DA_3L_1.has(n) && !DA_3M_1.has(n) && !daEtapa5a3(n))).toEqual([]);
+  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !(comA3k1b && DA_3K_1B.has(n)) && !DA_3L_1.has(n) && !DA_3M_1.has(n) && !daEtapa5a3(n) && !DA_5C.has(n))).toEqual([]);
   for (const [el, props] of Object.entries(a.modelo.valores as Record<string, Record<string, unknown>>)) {
-    for (const nome of Object.keys(props)) if (!SAIRAM_NA_3H.has(`${el} › ${nome}`) && `${el} › ${nome}` !== SAIU_NA_5A_3) expect(b.modelo.valores[el]?.[nome], `${el} › ${nome}`).toBeDefined();
+    for (const nome of Object.keys(props)) if (!SAIRAM_NA_3H.has(`${el} › ${nome}`) && `${el} › ${nome}` !== SAIU_NA_5A_3 && !SAIRAM_NA_5C.has(`${el} › ${nome}`)) expect(b.modelo.valores[el]?.[nome], `${el} › ${nome}`).toBeDefined();
   }
   b.modelo.valores = a.modelo.valores;
+  // As escolhas do trabalho com as regras da lista que viraram uma só (5c).
+  const estilo = b.modelo.valores.citacoes?.["estilo csl"]?.valor ?? "";
+  a.ajustes = Object.fromEntries(Object.entries(a.ajustes as Record<string, Record<string, string>>).map(([n, r]) => [n, ajustesDaVersao24(r, estilo)]));
   a.versao = b.versao;
   a.documento.versao = b.documento.versao;
   // A única mudança no texto: a citação longa passa a ser a lista dos parágrafos (com um só).
@@ -133,7 +139,7 @@ const trabalho: Trabalho = {
   nome: "Relato de estágio",
   modelo: copiaNoArquivo("ABNT"),
   ajustes: {
-    ABNT: { "referências, prenomes": "abreviados", "Texto › fonte": "Arial" },
+    ABNT: { "estilo, prenomes": "iniciais", "Texto › fonte": "Arial" },
     APA: { "citação, primeira vez com três a cinco autores": "todos os autores" },
   },
   criadoEm: "2026-11-20T18:00:00.000Z",
@@ -587,7 +593,9 @@ describe("formato do arquivo .apud", () => {
       // Antes, o DOI dispensava o endereço porque a APA tinha a regra do título da obra; agora a regra é própria, e vem da APA.
       expect(citacao(trabalho, "referências, doi dispensa endereço e acesso")).toMatchObject({ texto: "sim", de: "APA" });
       expect(citacao(trabalho, "citação, entidade subordinada")).toMatchObject({ texto: "o nome inteiro", de: "Em branco" });
-      expect(trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
+      // Os prenomes por extenso da revista: desde a 5c, a mudança por cima (a mesma lista).
+      expect(trabalho.ajustes).toEqual({ APA: { ...JSON.parse(texto).ajustes.APA, "referências, prenomes": undefined, "estilo, prenomes": "por extenso" } });
+      expect(citacao(trabalho, "estilo, prenomes")).toMatchObject({ texto: "iniciais", de: "APA" });
       const [daCopia, doApud] = codigos(trabalho);
       expect(daCopia).toBe(doApud);
       expect(lerArquivo(regravado)).toEqual(r);

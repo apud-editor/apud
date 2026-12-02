@@ -299,6 +299,9 @@ import {
   copiaDaVersao18,
   neutroNasDesligadas,
   copiaDaVersao24,
+  ajustesDaVersao24,
+  regrasDaVersao24,
+  REGRAS_QUE_VIRARAM_UMA,
   modeloDoArquivo,
   modeloParaArquivo,
   referenciaDaCopia,
@@ -379,6 +382,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const anteriorA5a3 = dados.versao < 19;
   const ate3h = dados.modelo === undefined ? undefined : anteriorA3h ? copiaDaVersao12(antigo ? copiaDaVersao8(dados.modelo) : dados.modelo) : dados.modelo;
   const convertida = anteriorA5a3 ? copiaDaVersao18(ate3h) : ate3h;
+  // Até a 24, as regras da lista que viraram uma só na 5c (referências, prenomes → estilo, prenomes).
+  const anteriorA5c = dados.versao < 25;
+  if (anteriorA5c) copiaAntesDa5c(convertida);
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
   // Até a versão 18, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
@@ -391,7 +397,11 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const modelo = incompleta ? completarCopia(comA5c, referenciaDaCopia(comA5c, embutido)) : comA5c;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
-  const converter = (regras: Record<string, string>) => (anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras);
+  const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
+  const converter = (regras: Record<string, string>) => {
+    const ate3h = anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras;
+    return anteriorA5c ? ajustesDaVersao24(ate3h, estilo) : ate3h;
+  };
   const ajustes = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, converter(regras)]));
   const documento = conferirDocumento(dados.documento);
   if (typeof documento === "string") return { ok: false, erro: documento };
@@ -406,6 +416,17 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
       documento,
     },
   };
+}
+
+/** A cópia do modelo (em JSON) de um arquivo até a 24: as regras da lista que viraram uma só, também nas mudanças recusadas. */
+function copiaAntesDa5c(copia: unknown): void {
+  if (!objeto(copia) || !objeto(copia.valores)) return;
+  const citacoes = copia.valores.citacoes;
+  if (objeto(citacoes)) regrasDaVersao24(citacoes, undefined);
+  if (Array.isArray(copia.recusadas)) {
+    const antigas = new Set(REGRAS_QUE_VIRARAM_UMA.map((t) => t.antiga));
+    copia.recusadas = copia.recusadas.filter((r) => !(objeto(r) && r.elemento === "citacoes" && antigas.has(r.propriedade as string)));
+  }
 }
 
 // ---------------------------------------------------------------------------

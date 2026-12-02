@@ -83,7 +83,9 @@
     <rights license="http://creativecommons.org/licenses/by-sa/3.0/">This work is licensed under a Creative Commons Attribution-ShareAlike 3.0 License</rights>
   </info>
   <locale xml:lang="pt-BR">
-    <!-- apud: meses -->
+    <!-- Os meses e as palavras do endereço e do acesso são termos: as mudanças
+         por cima do estilo (estilo, meses; estilo, rótulo do endereço; estilo,
+         rótulo do acesso) os trocam, como em qualquer estilo (etapa 5c). -->
     <terms>
       <term name="month-01" form="short">jan.</term>
       <term name="month-02" form="short">fev.</term>
@@ -102,6 +104,8 @@
         <multiple>org.</multiple>
       </term>
       <term name="in">In</term>
+      <term name="available at">Disponível em:</term>
+      <term name="accessed">Acesso em:</term>
       <term name="et-al">et al.</term>
       <term name="edition" form="short">ed.</term>
       <term name="page" form="short">
@@ -125,10 +129,8 @@
   <!-- Autor na lista de referências: SOBRENOME, Prenome; SOBRENOME, Prenome. -->
   <macro name="autor">
     <names variable="author">
-      <!-- apud: referências, prenomes -->
       <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
         <!-- As maiúsculas vêm escritas pelo Apud: BRASIL. Ministério da Saúde. -->
-        <!-- apud: referências, sobrenome -->
         <name-part name="family"/>
       </name>
       <et-al font-style="italic"/>
@@ -138,10 +140,8 @@
              com as marcas. Sem ele, o citeproc-js herda o nome do autor mas
              não a escolha dos prenomes (initialize). -->
         <names variable="editor">
-          <!-- apud: referências, prenomes -->
-          <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
-            <!-- apud: referências, sobrenome -->
-            <name-part name="family"/>
+              <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
+                <name-part name="family"/>
           </name>
           <et-al font-style="italic"/>
           <label form="short" prefix=" (" suffix=")" text-case="lowercase"/>
@@ -156,10 +156,8 @@
   <!-- Organizadores do livro, no capítulo: SOBRENOME, Prenome (org.) -->
   <macro name="organizadores">
     <names variable="editor">
-      <!-- apud: referências, prenomes -->
       <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
         <!-- As maiúsculas vêm escritas pelo Apud: BRASIL. Ministério da Saúde. -->
-        <!-- apud: referências, sobrenome -->
         <name-part name="family"/>
       </name>
       <et-al font-style="italic"/>
@@ -425,13 +423,11 @@
   <macro name="acesso">
     <group delimiter=". ">
       <group delimiter=" ">
-        <!-- apud: referências, rótulo do endereço -->
-        <text value="Disponível em:"/>
+        <text term="available at"/>
         <text variable="URL"/>
       </group>
       <group delimiter=" ">
-        <!-- apud: referências, rótulo do acesso -->
-        <text value="Acesso em:"/>
+        <text term="accessed"/>
         <date variable="accessed">
           <date-part name="day" suffix=" "/>
           <date-part name="month" form="short" suffix=" "/>

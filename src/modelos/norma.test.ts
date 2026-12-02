@@ -24,8 +24,8 @@ describe("escolhas do trabalho por cima do modelo", () => {
   });
 
   it("uma escolha de citação vai para Citações e referências, e a ponte a entrega ao motor", () => {
-    const norma = carregarNorma("abnt.txt", { "referências, prenomes": "abreviados" });
-    expect(norma.perfil.regras.get("referências, prenomes")?.texto).toBe("abreviados");
+    const norma = carregarNorma("abnt.txt", { "estilo, prenomes": "iniciais" });
+    expect(norma.perfil.regras.get("estilo, prenomes")?.texto).toBe("iniciais");
     expect(norma.csl).not.toBe(carregarNorma("abnt.txt").csl);
   });
 
@@ -83,14 +83,14 @@ describe("modelos que vêm no programa", () => {
   });
 
   it("a norma embutida tem o modelo, as regras de citação e o CSL; escolhas com erro voltam como problemas", () => {
-    const n = normaEmbutida("ABNT", { "referências, prenomes": "abreviados" });
+    const n = normaEmbutida("ABNT", { "estilo, prenomes": "iniciais" });
     expect(n.problemas).toEqual([]);
     expect(nomeDoModelo(n.modelo)).toBe("ABNT 2025, revisão 21");
     expect(n.perfil.identificacao).toMatchObject({ perfil: "ABNT", versao: "2025", revisao: 21 });
     expect(n.csl).toContain("<style");
-    const errada = normaEmbutida("APA", { "referências, prenomes": "talvez" });
+    const errada = normaEmbutida("APA", { "estilo, prenomes": "talvez" });
     expect(errada.problemas).toHaveLength(1);
-    expect(errada.perfil.regras.get("referências, prenomes")?.texto).toBe("iniciais");
+    expect(errada.perfil.regras.get("estilo, prenomes")?.texto).toBe("iniciais");
     expect(perfilEmbutido("APA").regras.get("citação, rótulo de várias páginas")?.texto).toBe("pp.");
     expect(() => modeloEmbutido("Vancouver")).toThrow("o Apud não tem o modelo Vancouver");
   });

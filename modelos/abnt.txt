@@ -528,13 +528,9 @@ referências, ordem: alfabética pelo sobrenome do primeiro autor | NBR 6023:202
 # elementos da referência (o título, depois do autor), com os números em ordem
 # crescente; o ano não decide. As letras (2020a, 2020b) seguem essa ordem.
 referências, mesmo autor: pelo título, com os números em ordem crescente | NBR 6023:2025, 9.1
-# Exemplo: SILVA, João
-referências, sobrenome: maiúsculas      | NBR 6023:2025 (UFRB)
 # Exemplo: BRASIL. Ministério do Desenvolvimento Social (revisão 5).
 referências, entidade subordinada: só a principal em maiúsculas | NBR 6023:2025 (UFPE 2026; Unicamp)
 referências, entre sobrenome e prenomes: vírgula | NBR 6023:2025 (UFRB)
-# Por extenso: SILVA, João. Abreviados: SILVA, J. Igual na lista toda.
-referências, prenomes: por extenso      | NBR 6023:2025 (UFU) | escolha: por extenso, abreviados
 referências, até três autores: todos, separados por ponto e vírgula | NBR 6023:2025 (UFRB)
 referências, quatro ou mais autores: a mesma escolha das citações | NBR 6023:2025 (UFRB)
 referências, destaque do título: negrito | NBR 6023:2025 (Unicamp) | escolha: negrito, itálico, sublinhado
@@ -573,9 +569,18 @@ modelo, rede social: SOBRENOME, Prenome. **Texto da postagem**. Cidade, 16 fev. 
 modelo, lei: JURISDIÇÃO. **Lei nº 10.216, de 6 de abril de 2001**. Ementa. Cidade: Editora, ano. | NBR 6023:2025, 7.11.1 e 7.11.2
 referências, artigo sem página: número eletrônico no lugar das páginas | NBR 6023:2025 (UFRB)
 referências, issn: não mostrar          | NBR 6023:2025, que o tornou opcional (UFRB)
-# Exemplo: Disponível em: https://exemplo.org. Acesso em: 15 maio 2025.
-referências, rótulo do endereço: Disponível em: | NBR 6023:2025 (UFRB)
-referências, rótulo do acesso: Acesso em: | NBR 6023:2025 (UFRB)
 referências, endereço entre < >: não    | NBR 6023:2025 (UFRB)
 referências, doi dispensa endereço e acesso: não | NBR 6023:2025 (UFRB)
-meses: jan., fev., mar., abr., maio, jun., jul., ago., set., out., nov., dez. | NBR 6023:2025, anexo A (Facha)
+# Os nomes, as palavras e os meses da lista são as mudanças por cima do estilo
+# (desde a 5c, as mesmas em qualquer estilo; até a revisão 21, eram as regras
+# “referências, sobrenome”, “referências, prenomes”, “referências, rótulo do
+# endereço”, “referências, rótulo do acesso” e “meses”, que só valiam no
+# estilo da ABNT do Apud). O PDF sai igual.
+# Exemplo: SILVA, João
+estilo, sobrenome: maiúsculas           | NBR 6023:2025 (UFRB)
+# Por extenso: SILVA, João. Iniciais (abreviados): SILVA, J. Igual na lista toda.
+estilo, prenomes: por extenso           | NBR 6023:2025 (UFU) | escolha: por extenso, iniciais
+# Exemplo: Disponível em: https://exemplo.org. Acesso em: 15 maio 2025.
+estilo, rótulo do endereço: Disponível em: | NBR 6023:2025 (UFRB)
+estilo, rótulo do acesso: Acesso em:    | NBR 6023:2025 (UFRB)
+estilo, meses: jan., fev., mar., abr., maio, jun., jul., ago., set., out., nov., dez. | NBR 6023:2025, anexo A (Facha)

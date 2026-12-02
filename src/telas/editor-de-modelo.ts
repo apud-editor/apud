@@ -49,6 +49,7 @@ export const REGRAS_DOS_AUTORES = [
   "citação, obras iguais com et al.",
   "citação, primeira vez com três a cinco autores",
   "citação, mesmo sobrenome",
+  "citação, mesmo sobrenome e iniciais",
   "citação, lugar das iniciais",
   "citação narrativa, lugar das iniciais",
   "citação, entidade subordinada",
@@ -77,8 +78,6 @@ export const REGRAS_DAS_EXPRESSOES = [
 ] as const;
 export const REGRAS_DOS_AVISOS = ["citação direta sem página", "citação curta, até", "citação em bloco, a partir de", "citação curta, passou do limite"] as const;
 export const REGRAS_DA_LISTA = [
-  "referências, sobrenome",
-  "referências, prenomes",
   "referências, entidade subordinada",
   "referências, destaque do título",
   "referências, destaque do subtítulo",
@@ -90,10 +89,7 @@ export const REGRAS_DA_LISTA = [
   "referências, sem local e editora",
   "referências, data provável",
   "referências, cidade da editora",
-  "referências, rótulo do endereço",
-  "referências, rótulo do acesso",
   "referências, doi dispensa endereço e acesso",
-  "meses",
 ] as const;
 export const REGRAS_POR_CIMA_DO_ESTILO = [
   "estilo, et al. na citação",

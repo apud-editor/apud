@@ -16,8 +16,8 @@
 // é a exceção: tem uma regra para a citação e outra para a lista. Para mexer
 // só na lista, o Apud faz uma cópia das "macros" (os pedaços do estilo que a
 // citação e a lista chamam, como "author") que a lista usa, com o nome
-// começando por "apud-lista-", e muda só a cópia. A ordem da lista (<sort>)
-// continua com as macros de antes.
+// começando por "apud-lista-", e muda só a cópia. Desde a 5c, a ordem da
+// lista (<sort>) usa as cópias também: a lista se ordena como escreve.
 //
 // Sem pedido ("como no estilo", o valor do Em branco), o estilo fica como
 // veio, letra por letra: a lista sai como no Zotero.
@@ -28,6 +28,7 @@
 import type { PerfilResolvido } from "../perfis/tipos";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
 import { ehComoNoEstilo, lerEtAl, type EtAlPorCima } from "../modelos/valores";
+import { formaDosDados } from "./preparar";
 
 /** As mudanças que o modelo pede (undefined: como no estilo). */
 export interface MudancasPorCima {
@@ -55,7 +56,9 @@ export function mudancasDoModelo(perfil: PerfilResolvido): MudancasPorCima {
   if (prenomes) m.prenomes = prenomes as MudancasPorCima["prenomes"];
   const antes = pedido("estilo, antes do último autor");
   if (antes) m.antesDoUltimo = antes as MudancasPorCima["antesDoUltimo"];
-  const sobrenome = pedido("estilo, sobrenome");
+  // Nos estilos do Apud, quem escreve o sobrenome em maiúsculas é o Apud, nos dados
+  // (citacoes/preparar.ts), por causa da entidade subordinada: BRASIL. Ministério da Saúde.
+  const sobrenome = formaDosDados(perfil) === "csl" ? pedido("estilo, sobrenome") : undefined;
   if (sobrenome) m.sobrenome = sobrenome as MudancasPorCima["sobrenome"];
   const palavras: Record<string, string> = {};
   for (const [regra, termo] of PALAVRAS) {
@@ -196,14 +199,14 @@ function alcancadas(texto: string, macros: Map<string, Macro>): Set<string> {
   return vistas;
 }
 
-/** Os trechos <layout> de um elemento (da citação ou da lista), de onde a forma começa. */
-function layouts(etiquetas: Etiqueta[], dono: "citation" | "bibliography"): Array<{ inicio: number; fim: number }> {
+/** Os trechos <layout> de um elemento (da citação ou da lista), de onde a forma começa; com `tambem`, outros (o <sort>). */
+function layouts(etiquetas: Etiqueta[], dono: "citation" | "bibliography", tambem: readonly string[] = []): Array<{ inicio: number; fim: number }> {
   const i = etiquetas.findIndex((e) => e.nome === dono && e.tipo !== "fecha");
   if (i < 0) return [];
   const fim = fechamento(etiquetas, i);
   const saida: Array<{ inicio: number; fim: number }> = [];
   for (let j = i + 1; j < fim; j++) {
-    if (etiquetas[j].nome === "layout" && etiquetas[j].tipo !== "fecha") {
+    if ((etiquetas[j].nome === "layout" || tambem.includes(etiquetas[j].nome)) && etiquetas[j].tipo !== "fecha") {
       const k = fechamento(etiquetas, j);
       saida.push({ inicio: etiquetas[j].inicio, fim: etiquetas[k].fim });
       j = k;
@@ -215,12 +218,14 @@ function layouts(etiquetas: Etiqueta[], dono: "citation" | "bibliography"): Arra
 /**
  * A lista passa a chamar cópias das macros que ela usa ("apud-lista-author"),
  * para as mudanças da lista não mexerem na citação. As cópias entram logo
- * depois da última macro. A ordem da lista (<sort>) continua com as de antes.
+ * depois da última macro. Desde a 5c, a ordem da lista (<sort>) também usa as
+ * cópias: a lista se ordena como ela escreve os nomes (SILVA, J. antes de
+ * SILVA, J. P.), como acontecia com as marcas dos estilos do Apud.
  */
 function separarAsMacrosDaLista(xml: string): string {
   const etiquetas = etiquetasDe(xml);
   const macros = macrosDe(xml, etiquetas);
-  const daLista = layouts(etiquetas, "bibliography");
+  const daLista = layouts(etiquetas, "bibliography", ["sort"]);
   if (!daLista.length || !macros.size) return xml;
   const usadas = new Set<string>();
   for (const l of daLista) for (const n of alcancadas(xml.slice(l.inicio, l.fim), macros)) usadas.add(n);

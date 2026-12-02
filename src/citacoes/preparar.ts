@@ -120,8 +120,9 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
     if (valor !== undefined && valor !== "") item[campo] = valor;
   };
 
-  // Os nomes: a partícula no campo próprio e, na ABNT, o sobrenome em maiúsculas.
-  const sobrenomeEmMaiusculas = regras.e("referências, sobrenome", "maiúsculas");
+  // Os nomes: a partícula no campo próprio e, na ABNT, o sobrenome em maiúsculas
+  // (desde a 5c, a mudança por cima "estilo, sobrenome", que nos estilos do Apud é escrita aqui).
+  const sobrenomeEmMaiusculas = regras.e("estilo, sobrenome", "maiúsculas");
   const soAPrincipal = regras.e("referências, entidade subordinada", "só a principal em maiúsculas");
   const nomes = (autores: Autor[]) =>
     autores.map((a) => {

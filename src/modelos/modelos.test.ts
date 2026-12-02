@@ -97,8 +97,8 @@ describe("árvore de elementos", () => {
   it("as regras de citações e referências mantêm os nomes da versão 1, e as da página saíram delas", () => {
     const nomes = elemento("citacoes").propriedades.map((p) => p.nome);
     expect(nomes).toContain("citação, rótulo da página");
-    expect(nomes).toContain("referências, prenomes");
-    expect(nomes).toContain("meses");
+    expect(nomes).toContain("estilo, prenomes");
+    expect(nomes).toContain("estilo, meses");
     expect(nomes).not.toContain("citação longa, recuo");
     expect(nomes).not.toContain("rótulo das referências");
     expect(new Set(nomes).size).toBe(nomes.length);

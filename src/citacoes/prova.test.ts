@@ -77,7 +77,7 @@ describe("documento de prova no Typst", () => {
   it("as escolhas do autor mudam a saída da ABNT", () => {
     const r = rodarProva("abnt.txt", {
       "autores, quatro ou mais": "primeiro com et al.",
-      "referências, prenomes": "abreviados",
+      "estilo, prenomes": "iniciais",
       "referências, destaque do título": "itálico",
       "citação, destaque seu": "grifo próprio",
     });
@@ -108,7 +108,7 @@ describe("documento de prova no Typst", () => {
 
   it("APA com prenomes por extenso e cidade da editora, como pedem algumas revistas", () => {
     const r = rodarProva("apa.txt", {
-      "referências, prenomes": "por extenso",
+      "estilo, prenomes": "por extenso",
       "referências, cidade da editora": "mostrar",
     });
     const chamada = (escrita: string) => r.chamadas.find((c) => c.escrita === escrita)?.saida;

@@ -450,11 +450,11 @@ citação direta sem página: avisar        | Em branco
 citação curta, até: sem limite           | Em branco
 citação em bloco, a partir de: sem limite | Em branco
 citação curta, passou do limite: avisar  | Em branco
-# A lista de referências: o sobrenome e o título como escritos. As palavras e o
-# destaque do título valem no estilo da ABNT do Apud (abnt.csl), como ele é escrito.
-referências, sobrenome: maiúsculas e minúsculas | Em branco
+# A lista de referências: o título como escrito. O destaque do título e as
+# palavras sem local e sem editora valem no estilo da ABNT do Apud (abnt.csl),
+# como ele é escrito. O sobrenome, os prenomes, as palavras do endereço e do
+# acesso e os meses são as mudanças por cima do estilo, logo abaixo (desde a 5c).
 referências, entidade subordinada: o nome inteiro em maiúsculas | Em branco
-referências, prenomes: por extenso       | Em branco
 referências, destaque do título: negrito | Em branco
 referências, destaque do subtítulo: o mesmo do título | Em branco
 referências, título da obra: como escrito | Em branco
@@ -466,10 +466,7 @@ referências, sem local e editora: [S. l.: s. n.] | Em branco
 # Sem a data provável, a obra sem data fica sem data (s.d.).
 referências, data provável: nenhuma      | Em branco
 referências, cidade da editora: não mostrar | Em branco
-referências, rótulo do endereço: Disponível em: | Em branco
-referências, rótulo do acesso: Acesso em: | Em branco
 referências, doi dispensa endereço e acesso: não | Em branco
-meses: jan., fev., mar., abr., maio, jun., jul., ago., set., out., nov., dez. | Em branco
 # As mudanças por cima do estilo (etapa 4a-3): o Apud muda o arquivo do estilo
 # CSL por programa, ao carregar, também num estilo importado de uma revista
 # (que não tem as marcas do Apud). “como no estilo” não muda nada: sem pedido,

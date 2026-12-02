@@ -27,4 +27,4 @@ fonte: Arial                            | Manual de normalização da Universida
 recuo da primeira linha: 1,5 cm         | Manual de normalização da Universidade Exemplo (2025) | ajustável
 
 == Citações e referências ==
-referências, prenomes: abreviados       | Manual de normalização da Universidade Exemplo (2025) | escolha: por extenso, abreviados
+estilo, prenomes: iniciais              | Manual de normalização da Universidade Exemplo (2025) | escolha: por extenso, iniciais

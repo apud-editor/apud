@@ -389,7 +389,6 @@
     <!-- Substitutes for missing authors: order prioritizes primary creators (e.g., composer, author) over secondary roles (e.g., editor, curator), with title as the final fallback. -->
     <names variable="composer">
       <!-- Apud: prenomes por extenso só na lista (as chamadas usam outra macro). -->
-      <!-- apud: referências, prenomes -->
       <name and="symbol" delimiter-precedes-last="always" name-as-sort-order="all"/>
       <label form="short" prefix=" (" suffix=")" text-case="title"/>
       <substitute>
@@ -447,7 +446,6 @@
              nome do autor mas não a escolha "por extenso" (initialize), e o
              organizador saía com iniciais. -->
         <names variable="editor">
-          <!-- apud: referências, prenomes -->
           <name and="symbol" delimiter-precedes-last="always" name-as-sort-order="all"/>
           <label form="short" prefix=" (" suffix=")" text-case="title"/>
         </names>
@@ -1763,7 +1761,6 @@
   <macro name="source-monographic-author">
     <names variable="container-author">
       <!-- Apud: organizadores também por extenso, quando é a escolha. -->
-      <!-- apud: referências, prenomes -->
       <name and="symbol"/>
       <label prefix=" (" suffix=")" text-case="title"/>
       <substitute>
@@ -1775,7 +1772,6 @@
         </names>
         <!-- TODO: Translator omitted on the assumption that editor-translators are uncommon for chapter citations. If needed, direct entry or automatic population of `editor-translator` can produce combined labels. -->
         <names delimiter="; " variable="editor">
-          <!-- apud: referências, prenomes -->
           <name and="symbol"/>
           <label form="short" prefix=" (" suffix=")" text-case="title"/>
         </names>
@@ -2304,7 +2300,6 @@
     </group>
   </macro>
   <!-- Citation -->
-  <!-- apud: referências, prenomes -->
   <citation collapse="year" disambiguate-add-givenname="true" disambiguate-add-names="true" et-al-min="3" et-al-use-first="1" givenname-disambiguation-rule="primary-name-with-initials">
     <sort>
       <key macro="author-sort" names-min="3" names-use-first="1"/>

@@ -410,16 +410,19 @@ describe("escolhas do autor", () => {
   const abnt = carregarPerfil("abnt.txt").perfil;
   const apa = carregarPerfil("apa.txt").perfil;
 
-  it("ABNT: as 5 regras de escolha que mexem em citações e referências, com o padrão do perfil", () => {
+  it("ABNT: as 6 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c)", () => {
     const e = escolhasDoAutor(abnt);
     expect(e.map((x) => x.chave)).toEqual([
+      "autores, quatro ou mais",
+      "citação, mesmo sobrenome",
       "citação, destaque seu",
       "citação, tradução sua",
-      "autores, quatro ou mais",
-      "referências, prenomes",
       "referências, destaque do título",
+      "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["grifo nosso", "tradução nossa", "todos", "por extenso", "negrito"]);
+    expect(e.map((x) => x.padrao)).toEqual(["todos", "acrescentar iniciais no mesmo ano", "grifo nosso", "tradução nossa", "negrito", "por extenso"]);
+    // O pedido do uso (5c): as iniciais sempre que há dois autores com o mesmo sobrenome.
+    expect(e.find((x) => x.chave === "citação, mesmo sobrenome")!.opcoes).toEqual(["acrescentar iniciais no mesmo ano", "acrescentar iniciais em qualquer ano"]);
     expect(e.every((x) => x.atual === x.padrao)).toBe(true);
     expect(e.find((x) => x.chave === "referências, destaque do título")!.opcoes).toEqual(["negrito", "itálico", "sublinhado"]);
   });
@@ -428,15 +431,15 @@ describe("escolhas do autor", () => {
     const e = escolhasDoAutor(apa);
     expect(e.map((x) => x.chave)).toEqual([
       "citação, primeira vez com três a cinco autores",
-      "referências, prenomes",
       "referências, cidade da editora",
+      "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["primeiro autor e et al.", "iniciais", "não mostrar"]);
+    expect(e.map((x) => x.padrao)).toEqual(["primeiro autor e et al.", "não mostrar", "iniciais"]);
   });
 
   it("não traz regras de outros assuntos (fonte, impressão) nem as fixas da norma", () => {
     for (const perfil of [abnt, apa]) {
-      for (const x of escolhasDoAutor(perfil)) expect(/^(citação|referências|autores)/.test(x.chave)).toBe(true);
+      for (const x of escolhasDoAutor(perfil)) expect(/^(citação|referências|autores|estilo)/.test(x.chave)).toBe(true);
     }
     expect(escolhasDoAutor(apa).map((x) => x.chave)).not.toContain("fonte");
     expect(escolhasDoAutor(abnt).map((x) => x.chave)).not.toContain("impressão");
@@ -452,24 +455,24 @@ describe("escolhas do autor", () => {
   });
 
   it("o ajuste do trabalho vale como escolha atual; ajuste que não é uma opção é ignorado", () => {
-    const e = escolhasDoAutor(abnt, { "referências, prenomes": "abreviados", "autores, quatro ou mais": "qualquer coisa" });
-    expect(e.find((x) => x.chave === "referências, prenomes")!.atual).toBe("abreviados");
+    const e = escolhasDoAutor(abnt, { "estilo, prenomes": "iniciais", "autores, quatro ou mais": "qualquer coisa" });
+    expect(e.find((x) => x.chave === "estilo, prenomes")!.atual).toBe("iniciais");
     expect(e.find((x) => x.chave === "autores, quatro ou mais")!.atual).toBe("todos");
   });
 
   it("escolher grava só o que difere do padrão, e não mexe nas outras normas", () => {
-    const antes = { ABNT: { "referências, prenomes": "abreviados" }, APA: { "referências, cidade da editora": "mostrar" } };
+    const antes = { ABNT: { "estilo, prenomes": "iniciais" }, APA: { "referências, cidade da editora": "mostrar" } };
     const copia = structuredClone(antes);
     const a = ajustesComEscolha(antes, "ABNT", "autores, quatro ou mais", "primeiro com et al.", "todos");
     expect(a).toEqual({
-      ABNT: { "referências, prenomes": "abreviados", "autores, quatro ou mais": "primeiro com et al." },
+      ABNT: { "estilo, prenomes": "iniciais", "autores, quatro ou mais": "primeiro com et al." },
       APA: { "referências, cidade da editora": "mostrar" },
     });
     expect(antes).toEqual(copia);
     // Voltar ao padrão tira o ajuste; sem ajustes, a norma some do arquivo.
     const b = ajustesComEscolha(a, "ABNT", "autores, quatro ou mais", "todos", "todos");
-    expect(b.ABNT).toEqual({ "referências, prenomes": "abreviados" });
-    expect(ajustesComEscolha(b, "ABNT", "referências, prenomes", "por extenso", "por extenso")).toEqual({ APA: { "referências, cidade da editora": "mostrar" } });
+    expect(b.ABNT).toEqual({ "estilo, prenomes": "iniciais" });
+    expect(ajustesComEscolha(b, "ABNT", "estilo, prenomes", "por extenso", "por extenso")).toEqual({ APA: { "referências, cidade da editora": "mostrar" } });
   });
 
   it("toda opção de toda escolha é aceita pelo perfil (nenhum ajuste vira erro)", () => {

@@ -35,7 +35,7 @@
 import type { PerfilResolvido, Regra, Valor } from "../perfis/tipos";
 import { normalizar } from "../perfis/texto";
 import { NOMES_DOS_TIPOS } from "../perfis/tipos-de-referencia";
-import { arquivoCsl, lista, meses, modelo, opcao, simNao, texto, type TipoValor } from "../perfis/valores";
+import { arquivoCsl, lista, modelo, opcao, simNao, texto, type TipoValor } from "../perfis/valores";
 import { COMO_NO_ESTILO, etAlPorCima, listaOuNenhuma, mesesOuComoNoEstilo, quantidadeOuSemLimite, textoOuComoNoEstilo, textoOuNenhum } from "./valores";
 
 export interface RegraDeCitacao {
@@ -43,9 +43,16 @@ export interface RegraDeCitacao {
   tipo: TipoValor;
   /** O Apud aplica o valor (o Em branco dá um a toda regra assim). */
   aplicada?: boolean;
+  /**
+   * Como a regra aparece nas "Escolhas do autor", quando o modelo a deixa como
+   * escolha (desde a 5c, decisão 11: as Escolhas do autor da fase 2 são parte
+   * desta lista, e a tela segue a ordem dela): o nome curto e a explicação, em
+   * português simples. Só texto da tela; as opções e o padrão vêm do modelo.
+   */
+  naTela?: { nome: string; explicacao: string };
 }
 
-const com = (nome: string, tipo: TipoValor): RegraDeCitacao => ({ nome, tipo, aplicada: true });
+const com = (nome: string, tipo: TipoValor, naTela?: RegraDeCitacao["naTela"]): RegraDeCitacao => ({ nome, tipo, aplicada: true, ...(naTela ? { naTela } : {}) });
 const so = (nome: string, tipo: TipoValor): RegraDeCitacao => ({ nome, tipo });
 
 /** Os valores de "citação, mesmo sobrenome" (autores diferentes com o mesmo sobrenome). */
@@ -87,11 +94,20 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // O et al.: "três ou mais" vale primeiro; "quatro ou mais" é a escolha da ABNT,
   // que também ajusta a lista de referências (abnt.csl).
   com("citação, três ou mais autores", opcao("todos os autores", "primeiro autor e et al.")),
-  com("autores, quatro ou mais", opcao("todos", "primeiro com et al.")),
+  com("autores, quatro ou mais", opcao("todos", "primeiro com et al."), {
+    nome: "Obras com quatro ou mais autores",
+    explicacao: "Citar todos os autores ou só o primeiro, com et al. Vale para as citações e para a lista de referências.",
+  }),
   com("citação, obras iguais com et al.", opcao("só o primeiro autor", "nomes até diferenciar")),
   // Regra de revista (APA 6): todos os autores na primeira citação de uma obra com 3 a 5 autores.
-  com("citação, primeira vez com três a cinco autores", opcao("primeiro autor e et al.", "todos os autores")),
-  com("citação, mesmo sobrenome", opcao(MESMO_SOBRENOME.nao, MESMO_SOBRENOME.noMesmoAno, MESMO_SOBRENOME.emQualquerAno)),
+  com("citação, primeira vez com três a cinco autores", opcao("primeiro autor e et al.", "todos os autores"), {
+    nome: "Primeira citação com três a cinco autores",
+    explicacao: "A APA 7 cita só o primeiro autor com et al. Algumas revistas pedem todos os autores na primeira vez.",
+  }),
+  com("citação, mesmo sobrenome", opcao(MESMO_SOBRENOME.nao, MESMO_SOBRENOME.noMesmoAno, MESMO_SOBRENOME.emQualquerAno), {
+    nome: "Autores diferentes com o mesmo sobrenome",
+    explicacao: "Quando a citação acrescenta as iniciais para distinguir: só no mesmo ano, (Silva, J., 2019; Silva, M., 2019), ou sempre que dois autores têm o mesmo sobrenome.",
+  }),
   // Se as iniciais também coincidem (5c): ABNT, os prenomes por extenso (Barbosa, Cássio, 1965); APA, só o sobrenome.
   com("citação, mesmo sobrenome e iniciais", opcao(...MESMO_SOBRENOME_E_INICIAIS)),
   com("citação, lugar das iniciais", opcao(...LUGAR_DAS_INICIAIS)),
@@ -125,10 +141,16 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("citação, várias obras", opcao("ponto e vírgula, em ordem alfabética")),
 
   // --- A chamada: as expressões
-  com("citação, destaque seu", texto()),
+  com("citação, destaque seu", texto(), {
+    nome: "Aviso de grifo seu na citação",
+    explicacao: "Como a citação avisa que o destaque no trecho é seu: (SILVA, 2019, p. 15, grifo nosso).",
+  }),
   // ABNT: (Silva, 2019, p. 15, grifo nosso). APA: [ênfase adicionada], logo depois do trecho.
   com("citação, destaque seu, onde", opcao("na chamada", "entre colchetes, depois do trecho destacado")),
-  com("citação, tradução sua", texto()),
+  com("citação, tradução sua", texto(), {
+    nome: "Aviso de tradução sua na citação",
+    explicacao: "Como a citação avisa que a tradução do trecho é sua: (SILVA, 2019, p. 15, tradução nossa).",
+  }),
   com("citação de citação, expressão", texto()),
   com("citação de citação, destaque", opcao("normal", "itálico")),
   com("citação de citação, vírgula antes", simNao()),
@@ -155,17 +177,17 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // --- A lista de referências
   so("referências, ordem", opcao("alfabética pelo sobrenome do primeiro autor")),
   so("referências, mesmo autor", opcao("pelo título, com os números em ordem crescente")),
-  com("referências, sobrenome", opcao("maiúsculas e minúsculas", "maiúsculas")),
   com("referências, entidade subordinada", opcao("o nome inteiro em maiúsculas", "só a principal em maiúsculas")),
   so("referências, entre sobrenome e prenomes", opcao("vírgula")),
-  // "abreviados" (ABNT) e "iniciais" (APA) dizem o mesmo: cada norma com a sua palavra.
-  com("referências, prenomes", opcao("por extenso", "abreviados", "iniciais")),
   so("referências, autor", opcao("Sobrenome, iniciais com ponto")),
   so("referências, antes do último autor", opcao("&")),
   so("referências, até três autores", opcao("todos, separados por ponto e vírgula")),
   so("referências, quatro ou mais autores", opcao("a mesma escolha das citações")),
   so("referências, quantos autores", opcao("até 20, todos; com 21 ou mais, os 19 primeiros, reticências e o último")),
-  com("referências, destaque do título", opcao("negrito", "itálico", "sublinhado")),
+  com("referências, destaque do título", opcao("negrito", "itálico", "sublinhado"), {
+    nome: "Destaque do título na lista",
+    explicacao: "Como o título da obra se destaca na lista de referências.",
+  }),
   // ABNT: **Título**: subtítulo (o subtítulo sem o destaque do título).
   com("referências, destaque do subtítulo", opcao("o mesmo do título", "nenhum")),
   // APA: a primeira letra do subtítulo em maiúscula (Título: Subtítulo).
@@ -182,15 +204,15 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   com("referências, data provável", textoOuNenhum()),
   so("referências, década certa", texto()),
   so("referências, década provável", texto()),
-  com("referências, cidade da editora", opcao("não mostrar", "mostrar")),
+  com("referências, cidade da editora", opcao("não mostrar", "mostrar"), {
+    nome: "Cidade da editora na lista",
+    explicacao: "A APA 7 não mostra a cidade da editora. Algumas revistas pedem.",
+  }),
   so("referências, artigo sem página", opcao("número eletrônico no lugar das páginas")),
   so("referências, issn", opcao("não mostrar")),
-  com("referências, rótulo do endereço", texto()),
-  com("referências, rótulo do acesso", texto()),
   so("referências, endereço entre < >", opcao("não")),
   // APA: com o DOI, o endereço e o acesso não aparecem.
   com("referências, doi dispensa endereço e acesso", simNao()),
-  com("meses", meses()),
 
   // --- As mudanças por cima do estilo (4a-3, decisão 10): o Apud muda o arquivo
   // do estilo por programa, ao carregar, em qualquer estilo (também num
@@ -198,10 +220,18 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // (o Em branco) não muda nada: sem pedido, a lista sai como no Zotero. Valem
   // só na lista de referências (escolha do Francisco, 01/12/2026), menos o et
   // al., que tem uma regra para a citação e outra para a lista
-  // (citacoes/por-cima.ts).
+  // (citacoes/por-cima.ts). Desde a 5c, valem também para os estilos do Apud
+  // no lugar das antigas "referências, prenomes", "referências, sobrenome",
+  // "referências, rótulo do endereço", "referências, rótulo do acesso" e
+  // "meses", que só valiam no abnt.csl (escolha do Francisco, 02/12/2026: uma
+  // regra só para cada assunto). Os trabalhos e os modelos antigos são
+  // convertidos ao abrir (modelos/arquivo.ts, regrasDaVersao24).
   com("estilo, et al. na citação", etAlPorCima()),
   com("estilo, et al. na lista", etAlPorCima()),
-  com("estilo, prenomes", opcao(COMO_NO_ESTILO, "por extenso", "iniciais")),
+  com("estilo, prenomes", opcao(COMO_NO_ESTILO, "por extenso", "iniciais"), {
+    nome: "Prenomes na lista de referências",
+    explicacao: "Se os prenomes dos autores saem por extenso (SILVA, João) ou só com as iniciais (SILVA, J.) na lista.",
+  }),
   // Entre os dois últimos autores: "e" (o termo do idioma), "&" ou nada (só o separador).
   com("estilo, antes do último autor", opcao(COMO_NO_ESTILO, "e", "&", "nenhum")),
   com("estilo, sobrenome", opcao(COMO_NO_ESTILO, "maiúsculas", "como escrito")),
