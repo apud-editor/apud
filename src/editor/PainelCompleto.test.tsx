@@ -4,6 +4,10 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { carregarModelo } from "../../scripts/prova-lib";
 import PainelCompleto, { type AlvoDoPainel } from "./PainelCompleto";
+import { EdicaoDoModeloContexto } from "./edicao-do-modelo";
+import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
+import { mudarNoModelo } from "../modelos/editar";
+import { porCimaDe } from "../modelos/herdar";
 
 const abnt = carregarModelo("abnt.txt");
 
@@ -59,5 +63,22 @@ describe("o painel completo", () => {
 
   it("sem bloco selecionado, explica em vez de ficar vazio", () => {
     expect(desenhar(null).length).toBeGreaterThan(50);
+  });
+
+  it("no Editor de modelo: sem “só este”, o que o modelo muda é “Alterado”, e Voltar volta ao de cima (4b-6a)", () => {
+    const r = mudarNoModelo(abnt, modeloAPartirDe(abnt, "Faculdade X", { codigo: "m-1a2b3c4d" }), "citacaoLonga", [["recuo à esquerda", "2 cm"]]);
+    if (!r.ok) throw new Error(r.erro);
+    const html = renderToStaticMarkup(
+      <EdicaoDoModeloContexto.Provider value={{ nome: "Faculdade X", nomeDeCima: "ABNT 2025" }}>
+        <PainelCompleto alvo={alvo({ elemento: "citacaoLonga", nome: "Citação longa", chave: "c1" })} base={abnt} modelo={porCimaDe(abnt, r.modelo)} aoMudarTodos={() => ({ ok: true, avisos: [] })} aoFechar={() => {}} aoAbrirPrevia={() => {}} />
+      </EdicaoDoModeloContexto.Provider>,
+    );
+    expect(html).toContain("Regras: Citação longa");
+    expect(html).not.toContain("Todos os iguais");
+    expect(html).toContain("Muda o modelo Faculdade X");
+    expect(html.match(/pc-alterado/g)).toHaveLength(1);
+    expect(html).toContain("Voltar ao da ABNT 2025");
+    expect(html).toContain("da ABNT 2025");
+    expect(html).toContain("o modelo sai da norma");
   });
 });

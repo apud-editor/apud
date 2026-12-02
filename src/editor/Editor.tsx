@@ -77,6 +77,8 @@ interface Props {
   imagens?: ImagensNoEditor;
   /** Recebe o "controle remoto" do editor (desfazer, inserir...), para os menus do cabeçalho. */
   comandos?: React.MutableRefObject<ComandosDoEditor | null>;
+  /** O que vai na coluna da esquerda no lugar da Estrutura (o índice do Editor de modelo, 4b-6a). */
+  esquerda?: React.ReactNode;
 }
 
 export default function Editor({
@@ -97,6 +99,7 @@ export default function Editor({
   aoCadastrarReferencia,
   imagens: imagensDadas,
   comandos,
+  esquerda,
 }: Props) {
   const controle = useMemo(() => new ControleDaBarra(), []);
   const janela = useMemo(() => new ControleDaJanela(), []);
@@ -377,7 +380,7 @@ export default function Editor({
       )}
       <AvisosDoTexto citacoes={citacoes} />
       <div className="colunas">
-        {estruturaRecolhida ? (
+        {esquerda ?? (estruturaRecolhida ? (
           <div className="estrutura-tira">
             <button type="button" className="fb" aria-label={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} title={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} onClick={alternarEstrutura}>
               <Icone nome="barraMostrar" />
@@ -385,7 +388,7 @@ export default function Editor({
           </div>
         ) : (
           <Estrutura blocos={blocos} editor={editor} aparencia={aparencia} titulos={titulos} aoEsconder={alternarEstrutura} />
-        )}
+        ))}
         {/* "ver-elementos" vale também para os blocos da Abertura, que ficam acima do texto. */}
         <main className={`folha ${verElementos ? "ver-elementos" : ""}`} ref={folha}>
           {antes}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import Editor from "../editor/Editor";
 import type { ComandosDoEditor } from "../editor/comandos";
 import {
@@ -49,6 +49,7 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta from "./Gaveta";
 import ColunaDeIcones from "./ColunaDeIcones";
 import { painelDoAtalho, type Painel } from "./atalhos";
+import { alvoDoElemento } from "./editor-de-modelo";
 import PainelDoCursor from "../editor/PainelDoCursor";
 import type { PedidoDoPainel } from "../editor/PainelCompleto";
 import { escreverTodos, linhasDaFonte, type Escrita } from "../editor/janelinha";
@@ -65,6 +66,31 @@ import { itensDosModelos, montarMenus } from "./menus";
 import { Escrevendo, Simbolo } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { EscolhaDeTema } from "../tema/tema";
+import { EdicaoDoModeloContexto, type EdicaoDoModelo } from "../editor/edicao-do-modelo";
+import type { Armazenamento } from "../arquivos/armazenamento";
+
+/**
+ * O Editor de modelo (4b-6a) abre o documento de exemplo nesta mesma tela: o
+ * texto, a Abertura, o ⚙, o painel e a Prévia são os do trabalho. O que muda:
+ * o cabeçalho e a coluna da esquerda são dele, nada é gravado no disco (o
+ * documento de exemplo não é salvo), e "todos os iguais" escreve no modelo.
+ */
+export interface EdicaoNaTela {
+  contexto: EdicaoDoModelo;
+  /** O modelo de cima, já somado: a base do painel (a norma, os cadeados, "Voltar ao da APA"). */
+  deCima: ModeloResolvido;
+  /** O modelo que está sendo editado, somado ao de cima. Quando ele muda por fora (Descartar, Salvar), a tela troca a cópia. */
+  modelo: ModeloResolvido;
+  /** Escreve uma mudança no modelo; devolve o modelo novo, somado. */
+  mudar: (elemento: string, escrita: Escrita) => { ok: true; avisos: string[]; modelo: ModeloResolvido } | { ok: false; erro: string };
+  cabecalho: ReactNode;
+  /** O índice dos módulos: `abrir` mostra as regras de um elemento (e põe uma linha à vista). `atual` é o elemento das regras abertas. */
+  indice: (abrir: (elemento: string, linha?: string) => void, atual: string | null) => ReactNode;
+}
+
+/** No Editor de modelo, o documento de exemplo não vai para o disco. */
+const semGravar = (a: Armazenamento): Armazenamento =>
+  Object.assign(Object.create(a) as Armazenamento, { salvar: async () => {}, renomear: async (arquivo: string) => arquivo });
 
 interface Props {
   arquivo: string;
@@ -79,9 +105,11 @@ interface Props {
   atualizadoAoAbrir?: boolean;
   /** O modelo mudou no que mexe no PDF (4b-3): a faixa "o modelo mudou" e a janela com as escolhas. */
   perguntaDoModelo?: TrabalhoAoAbrir["aPerguntar"];
+  /** Dentro do Editor de modelo (4b-6a): o documento de exemplo, que escreve no modelo. */
+  edicao?: EdicaoNaTela;
 }
 
-export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo }: Props) {
+export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, edicao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
@@ -196,7 +224,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     [cursor],
   );
   // O painel da direita: a prévia do PDF ou a gaveta de referências. Um de cada vez, como no protótipo.
-  const [painel, setPainel] = useState<Painel | null>(null);
+  // No Editor de modelo, as regras (o painel completo) começam abertas.
+  const [painel, setPainel] = useState<Painel | null>(edicao ? "ajustes" : null);
+  // O elemento que o índice do Editor de modelo mostrou no painel (e a linha que a busca pediu).
+  const [alvoDoIndice, setAlvoDoIndice] = useState<{ elemento: string; linha?: string; n: number } | null>(null);
+  const [elementoNoPainel, setElementoNoPainel] = useState<string | null>(null);
   const alternarPainel = (qual: Painel) => setPainel((atual) => (atual === qual ? null : qual));
   // O painel completo das opções do bloco: a janelinha do ⚙ ("Mais opções…") o abre já no modo dela.
   const [pedidoDoPainel, setPedidoDoPainel] = useState<PedidoDoPainel>({ n: 0, modo: null });
@@ -211,7 +243,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     abrirPainelDeOpcoes(modo);
   };
   useEffect(() => {
-    if (painel !== "ajustes") setLugarNaAbertura(null);
+    if (painel !== "ajustes") {
+      setLugarNaAbertura(null);
+      setAlvoDoIndice(null);
+    }
   }, [painel]);
 
   // O estilo da lista de referências fica pronto no worker logo que o trabalho abre (ou a norma muda):
@@ -254,7 +289,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const salvamento = useMemo(
     () =>
       new SalvamentoAutomatico({
-        armazenamento,
+        armazenamento: edicao ? semGravar(armazenamento) : armazenamento,
         arquivo,
         conteudo: () =>
           escreverArquivo({
@@ -274,7 +309,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   useEffect(() => {
     const parar = salvamento.ouvir(setSituacao);
     // Ao fechar o programa: grava o que faltar. Se não conseguir, não deixa fechar sem avisar.
-    const desregistrar = registrarAntesDeSair(async () => {
+    // (O documento de exemplo do Editor de modelo não é gravado: quem pergunta é o editor.)
+    const desregistrar = edicao ? () => {} : registrarAntesDeSair(async () => {
       try {
         await salvamento.salvarAgora();
         return true;
@@ -416,6 +452,18 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     }
   };
 
+  /** No Editor de modelo: o modelo mudou (uma regra, Descartar, Salvar). O texto de exemplo se refaz com ele. */
+  const trocarCopiaDoModelo = (m: ModeloResolvido) => {
+    modeloAtual.current = m;
+    norma.current = null;
+    aparencia.mudar(rotuloDaLista());
+    avisarTitulos();
+    depoisDeMudarOsDados();
+  };
+  useEffect(() => {
+    if (edicao && edicao.modelo !== modeloAtual.current) trocarCopiaDoModelo(edicao.modelo);
+  }, [edicao?.modelo]); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** Fonte nova ou editada (o código é o mesmo). O PDF e as citações se refazem. */
   const salvarReferencia = (r: Referencia) => {
     const existe = referencias.current.some((x) => x.id === r.id);
@@ -503,6 +551,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
    * camada das Escolhas do autor), com o aviso de quando o valor sai da norma.
    */
   const mudarTodos = (elemento: string, escrita: Escrita): { ok: true; avisos: string[] } | { ok: false; erro: string } => {
+    if (edicao) {
+      const r = edicao.mudar(elemento, escrita);
+      if (!r.ok) return r;
+      trocarCopiaDoModelo(r.modelo);
+      return { ok: true, avisos: r.avisos };
+    }
     const nome = modeloAtual.current.identificacao.nome;
     const r = escreverTodos(modeloAtual.current, ajustes.current[nome] ?? {}, elemento, escrita);
     if (!r.ok) return r;
@@ -554,8 +608,19 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     aoVoltar();
   };
 
-  return (
-    <div className="tela">
+  // O índice do Editor de modelo pediu as regras de um elemento: o painel mostra ele (até a pessoa clicar no texto).
+  const alvoDoIndiceNoPainel: AlvoDoPainel | null = alvoDoIndice
+    ? { ...alvoDoElemento(alvoDoIndice.elemento, alvoDoIndice.linha), chave: `indice:${alvoDoIndice.elemento}:${alvoDoIndice.linha ?? ""}:${alvoDoIndice.n}`, escreverExcecoes: () => {} }
+    : null;
+  const abrirDoIndice = (elemento: string, linha?: string) => {
+    setLugarNaAbertura(null);
+    setAlvoDoIndice({ elemento, ...(linha ? { linha } : {}), n: Date.now() });
+    setPainel("ajustes");
+  };
+
+  const tela = (
+    <div className={`tela ${edicao ? "tela-do-editor-de-modelo" : ""}`}>
+      {edicao ? edicao.cabecalho : (
       <header className="cab" data-tauri-drag-region>
         <button
           type="button"
@@ -640,6 +705,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           />
         </div>
       </header>
+      )}
       {modeloMudou && (
         <div className="faixa-aviso faixa-info faixa-do-modelo" role="status">
           <span>
@@ -715,6 +781,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         }}
         lerTexto={lerTexto}
         aoMoverCursor={moverCursor}
+        esquerda={edicao?.indice(abrirDoIndice, painel === "ajustes" ? (alvoDoIndice?.elemento ?? alvoDaAbertura?.elemento ?? elementoNoPainel) : null)}
         antes={
           <>
           <AberturaEmBlocos
@@ -746,7 +813,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           />
           </>
         }
-        colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} />}
+        colunaDeIcones={<ColunaDeIcones aberto={painel} aoAlternar={alternarPainel} {...(edicao ? { paineis: ["previa", "ajustes"] as Painel[], rotuloDasOpcoes: "Regras do modelo" } : {})} />}
         lateral={
           painel === "previa" ? (
             <Previa
@@ -775,11 +842,15 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               <PainelDoCursor
                 editor={editor}
                 titulos={titulos}
-                lerBase={() => modeloAtual.current}
+                lerBase={() => (edicao ? edicao.deCima : modeloAtual.current)}
                 aoMudarTodos={mudarTodos}
                 pedido={pedidoDoPainel}
-                alvoDeFora={alvoDaAbertura}
-                aoSoltarAlvoDeFora={() => setLugarNaAbertura(null)}
+                alvoDeFora={alvoDaAbertura ?? alvoDoIndiceNoPainel}
+                aoSoltarAlvoDeFora={() => {
+                  setLugarNaAbertura(null);
+                  setAlvoDoIndice(null);
+                }}
+                {...(edicao ? { aoVerAlvo: setElementoNoPainel } : {})}
                 aoFechar={() => setPainel(null)}
                 aoAbrirPrevia={() => setPainel("previa")}
               />
@@ -853,6 +924,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       )}
     </div>
   );
+  return edicao ? <EdicaoDoModeloContexto.Provider value={edicao.contexto}>{tela}</EdicaoDoModeloContexto.Provider> : tela;
 }
 
 export function Situacao({ s }: { s: SituacaoDoSalvamento }) {

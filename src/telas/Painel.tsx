@@ -9,6 +9,7 @@ import { CreditoDoCiteproc, JanelaSobre } from "./Sobre";
 import type { EscolhaDeTema } from "../tema/tema";
 import type { ModeloResolvido } from "../modelos/tipos";
 import Galeria from "./Galeria";
+import type { ModeloParaEditar } from "./EditorDeModelo";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
@@ -43,6 +44,10 @@ interface Props {
   aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"]) => void;
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
+  /** "Editar o modelo" da galeria (4b-6a): abre o Editor de modelo. */
+  aoEditarModelo?: (alvo: ModeloParaEditar) => void;
+  /** A aba que abre (ao voltar do Editor de modelo, a dos modelos). */
+  abaInicial?: "trabalhos" | "modelos";
 }
 
 /** As janelinhas das pastas (4b-2). `depois`: o trabalho que vai para a pasta nova assim que ela existir. */
@@ -52,7 +57,7 @@ type JanelaDaPasta =
   | { tipo: "desfazer"; pasta: string }
   | { tipo: "mover"; linha: Linha };
 
-export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props) {
+export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial }: Props) {
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
   const esperaDosTrabalhos = useEspera(linhas === null);
   const [pastas, setPastas] = useState<string[]>([]);
@@ -69,7 +74,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
   const [assistente, setAssistente] = useState<{ modelo?: ModeloResolvido } | null>(null);
   const [sobre, setSobre] = useState(false);
   // As abas do alto (4b-1, do protótipo): os trabalhos e a galeria dos modelos.
-  const [aba, setAba] = useState<"trabalhos" | "modelos">("trabalhos");
+  const [aba, setAba] = useState<"trabalhos" | "modelos">(abaInicial ?? "trabalhos");
   // Os trabalhos cujo modelo mudou desde que foram feitos ganham o selo "Modelo novo" (4b-3).
   const modelosDeAgora = useModelos();
   const comModeloNovo = useMemo(
@@ -267,7 +272,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema }: Props
       <main className="painel">
         <div className="painel-conteudo">
           {aba === "modelos" ? (
-            <Galeria aoUsar={(modelo) => setAssistente({ modelo })} />
+            <Galeria aoUsar={(modelo) => setAssistente({ modelo })} {...(aoEditarModelo ? { aoEditar: aoEditarModelo } : {})} />
           ) : (
           <>
           <div className="painel-cabecalho">

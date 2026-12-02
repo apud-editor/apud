@@ -14,6 +14,7 @@ import { Selection } from "@tiptap/pm/state";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
 import { useArrastar } from "./arrastar";
 import { destacar } from "./destaque";
+import { avisoParaOModelo, useEdicaoDoModelo } from "./edicao-do-modelo";
 import { Icone } from "./icones";
 import { TransformarEm } from "./MenuDoTipo";
 import { ehTransformavel, tipoDoBloco, type TipoDoTransformar } from "./transformar";
@@ -215,6 +216,7 @@ export function Personalizar({ linha, p, aoEscrever }: { linha: string; p: Perso
 
 export function JanelinhaDoBloco(p: PropsDaJanelinha) {
   const soEste = p.soEste ?? { rotulo: "Só este", marca: " · só neste", soNeste: "só este" };
+  const edicao = useEdicaoDoModelo();
   return (
     <div
       className={`janelinha ${p.classe ?? ""}`}
@@ -236,18 +238,25 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
           <Icone nome="fechar" tamanho={16} />
         </button>
       </div>
-      <p className="janelinha-origem">{p.origem}</p>
-      <p className="dica">Vale no PDF. Veja o efeito na Prévia.</p>
+      {edicao ? (
+        // No Editor de modelo (4b-6a), tudo muda o modelo: sem "só este".
+        <p className="janelinha-origem">Muda o modelo {edicao.nome}: vale para todos os iguais. Veja o efeito na Prévia.</p>
+      ) : (
+        <>
+          <p className="janelinha-origem">{p.origem}</p>
+          <p className="dica">Vale no PDF. Veja o efeito na Prévia.</p>
 
-      <p className="janelinha-rotulo">Aplicar a</p>
-      <div className="janelinha-seg" role="group" aria-label="Aplicar a">
-        <button type="button" className={p.aplicarA === "todos" ? "on" : ""} aria-pressed={p.aplicarA === "todos"} onClick={() => p.aoMudarAplicarA("todos")}>
-          Todos os iguais
-        </button>
-        <button type="button" className={p.aplicarA === "este" ? "on" : ""} aria-pressed={p.aplicarA === "este"} onClick={() => p.aoMudarAplicarA("este")}>
-          {soEste.rotulo}
-        </button>
-      </div>
+          <p className="janelinha-rotulo">Aplicar a</p>
+          <div className="janelinha-seg" role="group" aria-label="Aplicar a">
+            <button type="button" className={p.aplicarA === "todos" ? "on" : ""} aria-pressed={p.aplicarA === "todos"} onClick={() => p.aoMudarAplicarA("todos")}>
+              Todos os iguais
+            </button>
+            <button type="button" className={p.aplicarA === "este" ? "on" : ""} aria-pressed={p.aplicarA === "este"} onClick={() => p.aoMudarAplicarA("este")}>
+              {soEste.rotulo}
+            </button>
+          </div>
+        </>
+      )}
 
       <LinhasDaJanelinha linhas={p.linhas.filter((l) => !l.doTrabalho)} aplicarA={p.aplicarA} marca={soEste.marca} aoEscolher={(escrita) => p.aoEscolher(escrita)} />
 
@@ -276,7 +285,7 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
       {p.erro && <ErroDaJanelinha texto={p.erro} />}
       {p.avisos.map((a) => (
         <p key={a} className="janelinha-aviso" role="status">
-          {a}
+          {edicao ? avisoParaOModelo(a) : a}
         </p>
       ))}
 

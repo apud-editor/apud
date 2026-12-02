@@ -1,0 +1,70 @@
+// O Editor de modelo (4b-6a): o índice, a busca, o "Alterado" e o documento de exemplo.
+
+import { describe, expect, it } from "vitest";
+import { carregarModelo, carregarNorma } from "../../scripts/prova-lib";
+import { documentoParaTypstComLista } from "../conversor/com-lista";
+import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
+import { mudarNoModelo } from "../modelos/editar";
+import { porCimaDe } from "../modelos/herdar";
+import { painelDoElemento } from "../modelos/painel";
+import { buscarRegras, documentoDeExemplo, elementosAlterados, MODULOS, nomeNoIndice } from "./editor-de-modelo";
+
+const abnt = carregarModelo("abnt.txt");
+const apa = carregarModelo("apa.txt");
+const revista = () => modeloAPartirDe(apa, "Revista X", { codigo: "m-1a2b3c4d", data: "01/12/2026" });
+
+describe("o índice dos 7 módulos", () => {
+  it("são os sete módulos do pedido, na ordem, e cada elemento tem painel na ABNT e na APA", () => {
+    expect(MODULOS.map((m) => `${m.letra} ${m.nome}`)).toEqual(["A Página e tipografia", "B Abertura e paginação", "C Títulos", "D Citações", "E Ilustrações", "F Notas", "G Referências"]);
+    for (const modelo of [abnt, apa]) {
+      for (const m of MODULOS) for (const i of m.itens) expect(() => painelDoElemento(modelo, modelo, i.elemento), `${modelo.identificacao.nome}: ${i.elemento}`).not.toThrow();
+    }
+    expect(nomeNoIndice("citacaoLonga")).toBe("Citação longa");
+    // As regras das citações e o estilo chegam na 4b-6b: o módulo diz isso.
+    expect(MODULOS.find((m) => m.letra === "D")!.depois).toContain("próxima parte");
+  });
+
+  it("a busca acha a regra pelo nome, sem acento, e o elemento pelo nome dele", () => {
+    const recuo = buscarRegras(apa, apa, "recuo a esquerda");
+    expect(recuo.map((r) => `${r.onde} › ${r.rotulo}`)).toContain("A · Citação longa › Recuo à esquerda");
+    expect(recuo.every((r) => r.linha === "recuo à esquerda")).toBe(true);
+    const citacao = buscarRegras(apa, apa, "citação longa");
+    expect(citacao[0]).toEqual({ elemento: "citacaoLonga", rotulo: "Citação longa", onde: "A · Página e tipografia" });
+    expect(buscarRegras(apa, apa, "   ")).toEqual([]);
+    expect(buscarRegras(apa, apa, "xyzzy")).toEqual([]);
+  });
+
+  it("“Alterado” acende só no elemento que o modelo muda, e não nos que só seguem o valor dele", () => {
+    const r = mudarNoModelo(apa, revista(), "texto", [["alinhamento", "justificado"]]);
+    if (!r.ok) throw new Error(r.erro);
+    const somado = porCimaDe(apa, r.modelo);
+    expect([...elementosAlterados(apa, somado)]).toEqual(["texto"]);
+    // No painel do Parágrafo, a linha vem do modelo (no Texto): "este trabalho" é a camada do modelo.
+    const linha = painelDoElemento(apa, somado, "paragrafo", undefined, "Revista X").secoes[0].abas.aparência.find((l) => l.propriedade === "alinhamento")!;
+    expect(linha).toMatchObject({ origem: "este trabalho", onde: "texto", todosEm: "paragrafo" });
+    expect(elementosAlterados(apa, porCimaDe(apa, revista())).size).toBe(0);
+  });
+});
+
+describe("o documento de exemplo", () => {
+  it("tem um bloco de cada tipo e a Abertura que o modelo põe num TCC", () => {
+    const tipos = (doc: ReturnType<typeof documentoDeExemplo>) => new Set(doc.blocos.map((b) => (b.tipo === "titulo" ? `titulo${b.nivel}` : b.tipo === "lista" ? `lista${b.sequencia ? "-seq" : ""}` : b.tipo)));
+    const naAbnt = documentoDeExemplo(abnt);
+    expect([...tipos(naAbnt)].sort()).toEqual(["citacaoLonga", "figura", "lista", "lista-seq", "paragrafo", "referencias", "tabela", "titulo1", "titulo2", "titulo3", "titulo4", "titulo5"]);
+    expect(naAbnt.abertura.blocos.map((b) => b.tipo)).toEqual(expect.arrayContaining(["capa", "folhaDeRosto", "resumo", "sumario"]));
+    expect(documentoDeExemplo(apa).abertura.blocos.map((b) => b.tipo)).toEqual(expect.arrayContaining(["paginaDeTitulo", "resumo"]));
+    // As citações apontam para as obras que vão junto; a figura, para a imagem que vai junto.
+    expect(naAbnt.referencias.map((r) => r.id).sort()).toEqual(["costa2021", "dias2025", "silva2019"]);
+    expect(naAbnt.imagens.map((i) => i.id)).toEqual(["exemplo-fluxo-1"]);
+  });
+
+  it("vira código Typst na ABNT e na APA (a Prévia do editor monta)", () => {
+    for (const arquivo of ["abnt.txt", "apa.txt"]) {
+      const { modelo: m, csl } = carregarNorma(arquivo);
+      const typst = documentoParaTypstComLista(documentoDeExemplo(m), m, { csl });
+      expect(typst).toContain("O acolhimento num serviço");
+      expect(typst).toContain("Etapas do acolhimento");
+      expect(typst).toContain("Psicologia clínica");
+    }
+  });
+});

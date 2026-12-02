@@ -6,6 +6,7 @@ import type { Excecoes, NotaDeRodape } from "../documento/modelo";
 import { campoParaNota, notaParaCampo, type EstadoDaJanelaDaNota } from "./notas";
 import { prenderTab } from "./foco";
 import { ErroDaJanelinha, LinhasDaJanelinha, type MudarTodos } from "./Ajustes";
+import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import { linhasDaJanelinha, escreverSoEste, type AplicarA, type BlocoAjustavel, type Escrita } from "./janelinha";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import type { TitulosDoTrabalho } from "./titulos";
@@ -47,7 +48,8 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   // Os ajustes desta nota no PDF: "só esta" fica aqui até Salvar; "todos os iguais" vale na hora.
   const [excecoes, setExcecoes] = useState<Excecoes | undefined>(estado.nota?.excecoes ?? undefined);
   const [mudouExcecoes, setMudouExcecoes] = useState(false);
-  const [aplicarA, setAplicarA] = useState<AplicarA>(estado.nota?.excecoes ? "este" : "todos");
+  const edicao = useEdicaoDoModelo();
+  const [aplicarA, setAplicarA] = useState<AplicarA>(estado.nota?.excecoes && !edicao ? "este" : "todos");
   const [avisos, setAvisos] = useState<string[]>([]);
   const [erroDoAjuste, setErroDoAjuste] = useState<string | null>(null);
   const janela = useRef<HTMLFormElement>(null);
@@ -188,14 +190,17 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
         {linhasDoAjuste.length > 0 && (
           <div className="ajustes-da-nota" role="group" aria-label="Ajustes desta nota no PDF">
             <p className="janelinha-rotulo">Ajustes desta nota no PDF</p>
-            <div className="janelinha-seg" role="group" aria-label="Aplicar a">
-              <button type="button" className={aplicarA === "todos" ? "on" : ""} aria-pressed={aplicarA === "todos"} onClick={() => setAplicarA("todos")}>
-                Todas as notas
-              </button>
-              <button type="button" className={aplicarA === "este" ? "on" : ""} aria-pressed={aplicarA === "este"} onClick={() => setAplicarA("este")}>
-                Só esta
-              </button>
-            </div>
+            {/* No Editor de modelo (4b-6a), tudo muda o modelo: sem "só esta". */}
+            {!edicao && (
+              <div className="janelinha-seg" role="group" aria-label="Aplicar a">
+                <button type="button" className={aplicarA === "todos" ? "on" : ""} aria-pressed={aplicarA === "todos"} onClick={() => setAplicarA("todos")}>
+                  Todas as notas
+                </button>
+                <button type="button" className={aplicarA === "este" ? "on" : ""} aria-pressed={aplicarA === "este"} onClick={() => setAplicarA("este")}>
+                  Só esta
+                </button>
+              </div>
+            )}
             <LinhasDaJanelinha linhas={linhasDoAjuste} aplicarA={aplicarA} marca=" · só nesta" aoEscolher={escolherAjuste} />
             {erroDoAjuste && <ErroDaJanelinha texto={erroDoAjuste} />}
             {avisos.map((a) => (

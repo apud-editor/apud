@@ -10,6 +10,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { AVISO_DO_ESTILO_DA_REVISTA } from "./estilo-da-revista";
 import { JanelaDoNovoModelo, NOME_DO_EM_BRANCO } from "./JanelaDoNovoModelo";
 import { JanelaDeApagar, JanelaDoNome } from "./JanelasDosModelos";
+import type { ModeloParaEditar } from "./EditorDeModelo";
 import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
@@ -21,6 +22,8 @@ import { avisoDeImportado, avisoDeMandado, ehArquivoDeModelo, mandarModelo, plan
 interface Props {
   /** "Usar este modelo": abre o assistente com ele escolhido. */
   aoUsar: (modelo: ModeloResolvido) => void;
+  /** "Editar o modelo" (4b-6a): abre o Editor de modelo. */
+  aoEditar?: (alvo: ModeloParaEditar) => void;
 }
 
 /** Uma janela aberta na galeria. */
@@ -40,7 +43,7 @@ type Pedido =
  * "Importar…" (ou arrastar o arquivo para a página) confere o que chegou e
  * pergunta o que fazer antes de gravar. A conta é de modelos/importar.ts.
  */
-export default function Galeria({ aoUsar }: Props) {
+export default function Galeria({ aoUsar, aoEditar }: Props) {
   const modelos = useModelos();
   const esperaDosModelos = useEspera(!modelos);
   const [pedido, setPedido] = useState<Pedido | null>(null);
@@ -135,12 +138,14 @@ export default function Galeria({ aoUsar }: Props) {
 
   const itensDoApud = (m: ModeloResolvido): ItemDeMenu[] => [
     { tipo: "acao", id: "usar", rotulo: "Usar este modelo", aoEscolher: () => aoUsar(m) },
+    ...(aoEditar ? ([{ tipo: "acao", id: "editar", rotulo: "Editar o modelo", aoEscolher: () => aoEditar({ doApud: m }) }] satisfies ItemDeMenu[]) : []),
     { tipo: "acao", id: "novo", rotulo: "Novo modelo a partir deste…", aoEscolher: () => pedir({ tipo: "novo", base: m }) },
   ];
   const itensDaPessoa = (m: ModeloDaPessoa): ItemDeMenu[] => [
     ...(m.resolvido
       ? ([
           { tipo: "acao", id: "usar", rotulo: "Usar este modelo", aoEscolher: () => aoUsar(m.resolvido!) },
+          ...(aoEditar ? ([{ tipo: "acao", id: "editar", rotulo: "Editar o modelo", aoEscolher: () => aoEditar({ daPessoa: m }) }] satisfies ItemDeMenu[]) : []),
           { tipo: "acao", id: "novo", rotulo: "Novo modelo a partir deste…", aoEscolher: () => pedir({ tipo: "novo", base: m.resolvido }) },
           { tipo: "separador", id: "sep" },
         ] satisfies ItemDeMenu[])

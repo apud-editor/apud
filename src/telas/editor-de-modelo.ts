@@ -1,0 +1,307 @@
+// O Editor de modelo (4b-6a, decisão 2), em funções puras: o índice dos 7
+// módulos do pedido do Francisco (A página e tipografia, B abertura e
+// paginação, C títulos, D citações, E ilustrações, F notas, G referências), a
+// busca de regra, o "Alterado" de cada elemento e o documento de exemplo, que
+// tem um bloco de cada tipo para a pessoa clicar e ver as regras dele.
+//
+// A tela é EditorDeModelo.tsx; a conta de escrever no modelo é
+// modelos/editar.ts. As regras de citação (D) e o estilo das referências (G)
+// chegam na 4b-6b.
+
+import { documentoVazio, ordenarAbertura, VERSAO_DO_FORMATO, type Bloco, type Documento, type Imagem, type Referencia, type Trecho } from "../documento/modelo";
+import { caminho, elemento as definicaoDoElemento, elementoPeloId } from "../modelos/elementos";
+import { painelDoElemento, ABAS, type LinhaDoPainel } from "../modelos/painel";
+import type { ModeloResolvido } from "../modelos/tipos";
+import { normalizar } from "../perfis/texto";
+import { aberturaPadrao, comDadosDoModelo, limparDados, resumoDoAssistente } from "./trabalho";
+import type { AlvoDoPainel } from "../editor/PainelCompleto";
+
+export interface ItemDoIndice {
+  elemento: string;
+  nome: string;
+}
+
+export interface ModuloDoIndice {
+  letra: string;
+  nome: string;
+  itens: ItemDoIndice[];
+  /** O módulo ainda não tem regras no editor (chega na 4b-6b). */
+  depois?: string;
+}
+
+const item = (elemento: string, nome?: string): ItemDoIndice => ({ elemento, nome: nome ?? definicaoDoElemento(elemento).nome });
+
+/** O índice: os 7 módulos e os elementos de cada um, na ordem em que aparecem no trabalho. */
+export const MODULOS: readonly ModuloDoIndice[] = [
+  {
+    letra: "A",
+    nome: "Página e tipografia",
+    itens: [item("pagina", "Página e margens"), item("pagina.cabecalho", "Cabeçalho"), item("texto", "Texto"), item("paragrafo", "Parágrafo"), item("listas", "Listas"), item("citacaoLonga", "Citação longa")],
+  },
+  {
+    letra: "B",
+    nome: "Abertura e paginação",
+    itens: [
+      item("abertura.capa", "Capa"),
+      item("abertura.folhaDeRosto", "Folha de rosto"),
+      item("abertura.paginaDeTitulo", "Página de título"),
+      item("abertura.fichaCatalografica", "Ficha catalográfica"),
+      item("abertura.errata", "Errata"),
+      item("abertura.folhaDeAprovacao", "Folha de aprovação"),
+      item("abertura.dedicatoria", "Dedicatória"),
+      item("abertura.agradecimentos", "Agradecimentos"),
+      item("abertura.epigrafe", "Epígrafe"),
+      item("abertura.resumo", "Resumo"),
+      item("abertura.listas.ilustracoes", "Lista de ilustrações"),
+      item("abertura.listas.tabelas", "Lista de tabelas"),
+      item("abertura.listas.siglas", "Lista de siglas"),
+      item("abertura.listas.simbolos", "Lista de símbolos"),
+      item("abertura.sumario", "Sumário"),
+      item("pagina.numero", "Número da página"),
+      item("depois.glossario", "Glossário"),
+      item("depois.apendice", "Apêndice"),
+      item("depois.anexo", "Anexo"),
+    ],
+  },
+  {
+    letra: "C",
+    nome: "Títulos",
+    itens: [1, 2, 3, 4, 5].map((n) => item(`titulos.nivel${n}`, `Título ${n}`)).concat(item("titulos.repetido", "Título repetido no começo")),
+  },
+  { letra: "D", nome: "Citações", itens: [], depois: "As regras das citações chegam na próxima parte." },
+  {
+    letra: "E",
+    nome: "Ilustrações",
+    itens: [item("ilustracoes.figura", "Figura"), item("ilustracoes.tabela", "Tabela"), item("ilustracoes.tabela.quadro", "Quadro")],
+  },
+  { letra: "F", nome: "Notas", itens: [item("nota", "Nota de rodapé")] },
+  { letra: "G", nome: "Referências", itens: [item("referencias", "Lista de referências")], depois: "O estilo das referências chega na próxima parte." },
+];
+
+/** O nome de um elemento no índice ("Citação longa"), ou o da árvore. */
+export function nomeNoIndice(elemento: string): string {
+  for (const m of MODULOS) for (const i of m.itens) if (i.elemento === elemento) return i.nome;
+  return elementoPeloId(elemento)?.nome ?? elemento;
+}
+
+/** O alvo do painel para um elemento escolhido no índice (sem bloco: não há "só este"). */
+export function alvoDoElemento(elemento: string, linha?: string): Omit<AlvoDoPainel, "chave" | "escreverExcecoes"> {
+  return { elemento, nome: nomeNoIndice(elemento), frase: "este elemento", ...(linha ? { linha } : {}) };
+}
+
+/** As linhas do painel de um elemento, em todas as abas e partes (Figura: também a identificação e a fonte). */
+function linhasDoPainel(deCima: ModeloResolvido, modelo: ModeloResolvido, elemento: string, camada: string): LinhaDoPainel[] {
+  try {
+    return painelDoElemento(deCima, modelo, elemento, undefined, camada).secoes.flatMap((s) => ABAS.flatMap((a) => s.abas[a]));
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Os elementos do índice que o modelo muda em relação ao de cima: alguma linha
+ * do painel dele é escrita pelo próprio modelo, no elemento (o ponto do índice
+ * e "só o que mudou").
+ */
+export function elementosAlterados(deCima: ModeloResolvido, modelo: ModeloResolvido): Set<string> {
+  const nome = modelo.identificacao.nome;
+  const saida = new Set<string>();
+  // Só o que o elemento escreve (ou o grupo dele, como Títulos), e não o que ele segue de um de cima (o Parágrafo segue o alinhamento do Texto).
+  const proprio = (l: LinhaDoPainel) => l.origem === "este trabalho" && !l.doTrabalho && (!l.onde || l.onde === l.todosEm);
+  for (const m of MODULOS) for (const i of m.itens) if (linhasDoPainel(deCima, modelo, i.elemento, nome).some(proprio)) saida.add(i.elemento);
+  return saida;
+}
+
+export interface RegraAchada {
+  elemento: string;
+  /** A propriedade (a linha do painel); sem ela, o achado é o próprio elemento. */
+  linha?: string;
+  rotulo: string;
+  /** "A · Citação longa". */
+  onde: string;
+}
+
+/**
+ * A busca de regra ("et al." leva à regra; "recuo" mostra todos os recuos):
+ * todas as palavras, sem acento, no nome da regra, no do elemento ou no do
+ * módulo. Primeiro os elementos, depois as regras, na ordem do índice.
+ */
+export function buscarRegras(deCima: ModeloResolvido, modelo: ModeloResolvido, texto: string, maximo = 40): RegraAchada[] {
+  const palavras = normalizar(texto).split(/\s+/).filter(Boolean);
+  if (!palavras.length) return [];
+  const casa = (t: string) => {
+    const n = normalizar(t);
+    return palavras.every((p) => n.includes(p));
+  };
+  const elementos: RegraAchada[] = [];
+  const regras: RegraAchada[] = [];
+  for (const m of MODULOS) {
+    for (const i of m.itens) {
+      const onde = `${m.letra} · ${i.nome}`;
+      if (casa(`${i.nome} ${m.nome}`)) elementos.push({ elemento: i.elemento, rotulo: i.nome, onde: `${m.letra} · ${m.nome}` });
+      const vistas = new Set<string>();
+      for (const l of linhasDoPainel(deCima, modelo, i.elemento, modelo.identificacao.nome)) {
+        if (vistas.has(l.propriedade) || !casa(`${l.rotulo} ${i.nome}`)) continue;
+        vistas.add(l.propriedade);
+        regras.push({ elemento: i.elemento, linha: l.propriedade, rotulo: l.rotulo, onde });
+      }
+    }
+  }
+  return [...elementos, ...regras].slice(0, maximo);
+}
+
+/** O caminho do elemento ("Títulos › Nível 2"), para as dicas. */
+export const caminhoNoIndice = (elemento: string) => caminho(elemento);
+
+// ---------------------------------------------------------------------------
+// O documento de exemplo
+
+const t = (texto: string): Trecho => ({ texto });
+const it = (texto: string): Trecho => ({ texto, marcas: ["italico"] });
+
+/** As obras citadas no exemplo (as do documento de prova). */
+const REFERENCIAS_DO_EXEMPLO: Referencia[] = [
+  {
+    id: "costa2021",
+    tipo: "capitulo",
+    autores: [{ sobrenome: "Costa", prenomes: "Helena" }],
+    titulo: "O acolhimento no serviço de saúde mental",
+    data: { ano: 2021 },
+    cidade: "Porto Alegre",
+    editora: "Artmed",
+    paginas: "9-30",
+    publicacao: { titulo: "Psicologia e saúde coletiva", subtitulo: "práticas no SUS", organizadores: [{ sobrenome: "Melo", prenomes: "Rui" }, { sobrenome: "Nunes", prenomes: "Sara" }] },
+  },
+  {
+    id: "dias2025",
+    tipo: "artigo",
+    autores: [{ sobrenome: "Dias", prenomes: "Eva" }, { sobrenome: "Lopes", prenomes: "Ivo" }],
+    titulo: "Vínculo terapêutico na atenção psicossocial",
+    data: { ano: 2025, mes: 3 },
+    paginas: "1-15",
+    publicacao: { titulo: "Psicologia em Estudo", cidade: "Maringá", volume: "10", numero: "2" },
+    doi: "10.0000/pe.2025.0102",
+  },
+  {
+    id: "silva2019",
+    tipo: "livro",
+    autores: [{ sobrenome: "Silva", prenomes: "João Pedro" }],
+    titulo: "Psicologia clínica",
+    subtitulo: "fundamentos e prática",
+    data: { ano: 2019 },
+    edicao: "2",
+    cidade: "Petrópolis",
+    editora: "Vozes",
+  },
+] as Referencia[];
+
+/** A figura do exemplo: um fluxo de três passos, desenhado em SVG (só letras sem acento, para caber no base64 direto). */
+const SVG_DA_FIGURA = `<svg xmlns="http://www.w3.org/2000/svg" width="480" height="140" viewBox="0 0 480 140"><rect width="480" height="140" fill="#fff"/><g font-family="Arial" font-size="15" text-anchor="middle" fill="#222"><rect x="10" y="45" width="130" height="50" rx="8" fill="#e8eefd" stroke="#1248d2"/><text x="75" y="75">Chegada</text><rect x="175" y="45" width="130" height="50" rx="8" fill="#e8eefd" stroke="#1248d2"/><text x="240" y="75">Escuta</text><rect x="340" y="45" width="130" height="50" rx="8" fill="#e8eefd" stroke="#1248d2"/><text x="405" y="75">Plano</text></g><g stroke="#1248d2" stroke-width="2"><line x1="140" y1="70" x2="170" y2="70"/><line x1="305" y1="70" x2="335" y2="70"/></g></svg>`;
+
+const FIGURA_DO_EXEMPLO: Imagem = { id: "exemplo-fluxo-1", formato: "svg", dados: btoa(SVG_DA_FIGURA), largura: 480, altura: 140, nome: "fluxo.svg" };
+
+const BLOCOS_DO_EXEMPLO: Bloco[] = [
+  { tipo: "titulo", nivel: 1, trechos: [t("Introdução")] },
+  {
+    tipo: "paragrafo",
+    trechos: [
+      t("O acolhimento é a porta de entrada do serviço. Segundo "),
+      { citacao: { tipo: "narrativa", obra: { referencia: "dias2025" } } },
+      t(", a escuta qualificada reduz as desistências nas primeiras semanas, e o vínculo se forma cedo "),
+      { citacao: { tipo: "parenteses", obras: [{ referencia: "silva2019" }] } },
+      t("."),
+    ],
+  },
+  {
+    tipo: "citacaoLonga",
+    paragrafos: [
+      [
+        t("A escuta não é um procedimento: é uma posição ética diante do sofrimento do outro, e é nela que o serviço se reconhece como lugar de cuidado, e não apenas de triagem, encaminhamento ou espera "),
+        { citacao: { tipo: "parenteses", direta: true, obras: [{ referencia: "costa2021", localizador: { tipo: "pagina", valor: "23" } }] } },
+        t("."),
+      ],
+    ],
+  },
+  {
+    tipo: "paragrafo",
+    trechos: [
+      t("Este trabalho descreve a rotina do acolhimento num serviço-escola"),
+      { nota: { trechos: [{ texto: "O nome do serviço foi omitido, como combinado com a coordenação." }] } },
+      t(" e o que mudou depois da supervisão em grupo."),
+    ],
+  },
+  { tipo: "titulo", nivel: 2, trechos: [t("Objetivos")] },
+  {
+    tipo: "lista",
+    sequencia: false,
+    itens: [{ trechos: [t("descrever as etapas do acolhimento;")] }, { trechos: [t("comparar o tempo de espera antes e depois da mudança;")] }, { trechos: [t("propor um roteiro para a primeira escuta.")] }],
+  },
+  { tipo: "titulo", nivel: 1, trechos: [t("Método")] },
+  { tipo: "titulo", nivel: 2, trechos: [t("Participantes")] },
+  { tipo: "paragrafo", trechos: [t("Participaram 30 pessoas atendidas entre março e junho, que aceitaram responder a uma entrevista curta.")] },
+  { tipo: "titulo", nivel: 3, trechos: [t("Como os dados foram lidos")] },
+  { tipo: "paragrafo", trechos: [t("As entrevistas foram transcritas e lidas por temas, em três passos, como mostra a Figura 1.")] },
+  { tipo: "figura", imagem: FIGURA_DO_EXEMPLO.id, titulo: [t("Etapas do acolhimento")], fonte: [], fontePropria: true, largura: 70 },
+  {
+    tipo: "tabela",
+    titulo: [t("Temas das entrevistas")],
+    fonte: [],
+    fontePropria: true,
+    cabecalho: 1,
+    linhas: [
+      [[t("Tema")], [t("Relatos")], [t("%")]],
+      [[t("Escuta e acolhimento")], [t("12")], [t("40")]],
+      [[t("Acesso ao serviço")], [t("9")], [t("30")]],
+      [[t("Tempo de espera")], [t("9")], [t("30")]],
+    ],
+  },
+  { tipo: "titulo", nivel: 1, trechos: [t("Resultados")] },
+  { tipo: "titulo", nivel: 4, trechos: [t("A primeira escuta")] },
+  { tipo: "paragrafo", trechos: [t("A maioria das pessoas citou a primeira conversa como o momento em que decidiu continuar.")] },
+  { tipo: "titulo", nivel: 5, trechos: [t("Quem acolhe")] },
+  { tipo: "paragrafo", trechos: [t("Ser recebido pela mesma pessoa nas duas primeiras vezes apareceu em "), it("quase todos"), t(" os relatos.")] },
+  {
+    tipo: "lista",
+    sequencia: true,
+    itens: [{ trechos: [t("chegada e cadastro;")] }, { trechos: [t("primeira escuta;")] }, { trechos: [t("plano de cuidado combinado com a pessoa.")] }],
+  },
+  { tipo: "titulo", nivel: 1, trechos: [t("Considerações finais")] },
+  { tipo: "paragrafo", trechos: [t("O acolhimento mudou quando passou a ser feito por quem continua o atendimento.")] },
+  { tipo: "referencias" },
+];
+
+/**
+ * O documento de exemplo do Editor de modelo: um trabalho curto com um bloco
+ * de cada tipo (títulos dos cinco níveis, parágrafo com citações e nota,
+ * citação longa, as duas listas, figura, tabela e a lista de referências) e a
+ * Abertura que o modelo põe num TCC (capa e folha de rosto na ABNT, a página
+ * de título na APA), com o resumo. Não é salvo: serve para ver as regras.
+ */
+export function documentoDeExemplo(modelo: ModeloResolvido, agora = new Date()): Documento {
+  const doc = documentoVazio();
+  const dados = limparDados(
+    comDadosDoModelo(
+      {
+        ...doc.dados,
+        tipo: "tcc",
+        titulo: "O acolhimento num serviço-escola",
+        subtitulo: "um estudo de exemplo",
+        autores: ["Ana Souza"],
+        ano: agora.getFullYear(),
+        curso: "Psicologia",
+        instituicao: "Universidade Exemplo",
+        orientador: "Maria Lima",
+        cidade: "Cidade Exemplo",
+      },
+      modelo,
+    ),
+  );
+  let abertura = aberturaPadrao("tcc", modelo);
+  const resumo = resumoDoAssistente(
+    "pt-BR",
+    "Este é um resumo de exemplo. Ele mostra como o modelo arruma o título, o texto e as palavras-chave do resumo.",
+    "acolhimento; escuta; serviço-escola",
+  );
+  if (resumo) abertura = { ...abertura, blocos: ordenarAbertura([...abertura.blocos, resumo]) };
+  return { versao: VERSAO_DO_FORMATO, dados, abertura, blocos: BLOCOS_DO_EXEMPLO, referencias: REFERENCIAS_DO_EXEMPLO, imagens: [FIGURA_DO_EXEMPLO] };
+}

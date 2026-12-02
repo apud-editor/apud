@@ -5854,3 +5854,183 @@ body.arrastando-divisa * {
 .gl-importar-csl {
   display: flex;
 }
+
+/* ---------------------------------------------------------------------------
+   O Editor de modelo (4b-6a): o cabeçalho, o índice dos 7 módulos e o "Alterado". */
+.cab-do-editor-de-modelo {
+  grid-template-rows: auto;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+.cab-do-editor-de-modelo .em-aviso {
+  grid-column: 1 / -1;
+  margin: 8px -20px -10px -14px;
+}
+.em-titulo {
+  min-width: 0;
+}
+.em-titulo h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.em-titulo .dica {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+}
+.em-selo {
+  flex: none;
+  padding: 2px 9px;
+  border: 1px solid var(--chip-borda);
+  border-radius: 999px;
+  background: var(--chip);
+  color: var(--destaque-escuro);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.em-indice {
+  width: 250px;
+  flex: none;
+  padding: 14px 12px 24px;
+  border-right: 1px solid var(--borda);
+  background: var(--cab);
+  overflow: auto;
+}
+.em-busca {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 9px;
+  background: var(--fundo);
+  color: var(--tinta-suave);
+}
+.em-busca:focus-within {
+  border-color: var(--destaque);
+}
+.em-busca input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13px;
+}
+.em-so-mudou {
+  margin: 8px 0 2px;
+  padding: 6px 2px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--tinta);
+}
+.em-cadeia {
+  margin: 4px 2px 6px;
+  color: var(--tinta-suave);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.em-cadeia b {
+  color: var(--tinta);
+}
+.em-modulo h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 6px 4px;
+  color: var(--tinta-suave);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.em-numero {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-size: 11px;
+  text-align: center;
+  letter-spacing: 0;
+}
+.em-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  cursor: pointer;
+}
+.em-item:hover {
+  background: var(--hov);
+}
+.em-item.on {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-weight: 600;
+}
+.em-ponto {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--destaque);
+}
+.em-depois,
+.em-vazio {
+  margin: 2px 8px 0;
+  color: var(--tinta-suave);
+  font-size: 12px;
+}
+.em-contagem {
+  margin: 12px 4px 6px;
+  color: var(--tinta-suave);
+  font-size: 12px;
+}
+.em-achado {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+.em-onde {
+  color: var(--tinta-suave);
+  font-size: 11.5px;
+  font-weight: 400;
+}
+.pc-alterado {
+  margin-left: auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-size: 11px;
+  font-weight: 700;
+}
+.pc-linha.pc-achada {
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px var(--destaque);
+}
+.cab-do-editor-de-modelo .cab-simbolo {
+  grid-row: 1;
+}
+.cab-do-editor-de-modelo .em-aviso {
+  grid-row: 2;
+}
