@@ -2,7 +2,7 @@
 // espera acaba, fica "terminando" (a página vira colmeia) até o desenho avisar.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ATRASO_DA_ESPERA, FOLGA_PARA_TERMINAR, criarEspera, type EstadoDaEspera } from "./espera";
+import { ATRASO_DA_ESPERA, FOLGA_PARA_TERMINAR, MINIMO_A_VISTA, criarEspera, type EstadoDaEspera } from "./espera";
 
 describe("a espera do carregando", () => {
   let estados: EstadoDaEspera[];
@@ -47,7 +47,7 @@ describe("a espera do carregando", () => {
   it("sem o aviso do desenho, some sozinha depois da folga", () => {
     const e = nova();
     e.definir(true);
-    vi.advanceTimersByTime(ATRASO_DA_ESPERA);
+    vi.advanceTimersByTime(ATRASO_DA_ESPERA + MINIMO_A_VISTA);
     e.definir(false);
     vi.advanceTimersByTime(FOLGA_PARA_TERMINAR - 1);
     expect(estados.at(-1)).toBe("terminando");
@@ -67,13 +67,37 @@ describe("a espera do carregando", () => {
   it("uma espera nova no meio da virada: termina a colmeia e a nova tem o seu atraso", () => {
     const e = nova();
     e.definir(true);
-    vi.advanceTimersByTime(ATRASO_DA_ESPERA);
+    vi.advanceTimersByTime(ATRASO_DA_ESPERA + MINIMO_A_VISTA);
     e.definir(false);
     e.definir(true);
     e.terminou();
     expect(estados).toEqual(["esperando", "terminando", "escondida"]);
     vi.advanceTimersByTime(ATRASO_DA_ESPERA);
     expect(estados.at(-1)).toBe("esperando");
+  });
+
+  it("uma vez à vista, fica pelo menos o mínimo, para não piscar (correção de 02/12/2026)", () => {
+    expect(MINIMO_A_VISTA).toBe(600);
+    const e = nova();
+    e.definir(true);
+    vi.advanceTimersByTime(ATRASO_DA_ESPERA + 50);
+    e.definir(false);
+    expect(estados).toEqual(["esperando"]);
+    vi.advanceTimersByTime(MINIMO_A_VISTA - 51);
+    expect(estados).toEqual(["esperando"]);
+    vi.advanceTimersByTime(1);
+    expect(estados).toEqual(["esperando", "terminando"]);
+  });
+
+  it("uma espera que volta dentro do mínimo continua à vista, sem virar colmeia", () => {
+    const e = nova();
+    e.definir(true);
+    vi.advanceTimersByTime(ATRASO_DA_ESPERA + 50);
+    e.definir(false);
+    vi.advanceTimersByTime(100);
+    e.definir(true);
+    vi.advanceTimersByTime(5000);
+    expect(estados).toEqual(["esperando"]);
   });
 
   it("ao sair da tela, nada fica agendado", () => {

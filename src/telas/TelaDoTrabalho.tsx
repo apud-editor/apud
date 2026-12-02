@@ -767,7 +767,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             {exportando || esperaDoPdf.visivel ? (
               <>
                 {/* Montando: a abelha monta a página; o PDF ficou pronto: ela vira colmeia e o botão volta (0d-4). */}
-                {esperaDoPdf.visivel && <Escrevendo altura={14} pronto={esperaDoPdf.pronto} aoTerminar={esperaDoPdf.terminou} />}
+                {esperaDoPdf.visivel && <Escrevendo altura={14} pronto={esperaDoPdf.pronto} aoTerminar={esperaDoPdf.terminou} curto />}
                 Montando o PDF…
               </>
             ) : (
