@@ -66,13 +66,14 @@ describe("janela da citação na tela", () => {
       "Grifo e tradução",
       "Citação de citação (apud)",
       "Fala sem referência",
+      "Escrever à mão",
     ]) {
       expect(html).toContain(`>${titulo}</span>`);
     }
-    expect(html.match(/aria-expanded="false"/g)).toHaveLength(6);
+    expect(html.match(/aria-expanded="false"/g)).toHaveLength(7);
     expect(html).not.toContain('aria-expanded="true"');
     // O que está dentro das seções só aparece quando a pessoa abre.
-    for (const escondido of ["Indireta", "Direta <", "Como a obra entra no texto", "+ outra obra", "Grifo meu", "Tradução minha", "Quem fala", "Obra original"]) {
+    for (const escondido of ["Indireta", "Direta <", "Como a obra entra no texto", "+ outra obra", "Grifo meu", "Tradução minha", "Quem fala", "Obra original", "Texto da citação"]) {
       expect(html).not.toContain(escondido);
     }
     // Ainda sem obra: a janela explica em vez de mostrar uma citação vazia.

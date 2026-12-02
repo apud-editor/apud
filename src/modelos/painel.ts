@@ -258,7 +258,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "ilustracoes.identificacao": ["separador", "destaque do número", "título na linha de baixo", "destaque do título", "entrelinha"],
   "ilustracoes.fonte": ["rótulo da fonte", "fonte quando é sua", "rótulo da nota", "destaque do rótulo da nota", "fonte dentro da nota", "tamanho", "entrelinha"],
   // 5c-2: a fonte e o tamanho da própria lista (a 5c-1 fez por dentro; sem eles, os do Texto).
-  referencias: ["título", "fonte", "tamanho", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento", "página nova"],
+  // 5d-2: onde ficam as listas (uma no fim do trabalho, ou uma ao fim de cada capítulo) e o título das obras consultadas.
+  referencias: ["título", "listas", "título das obras consultadas", "fonte", "tamanho", "entrelinha", "espaço entre as referências", "recuo das linhas seguintes", "alinhamento", "página nova"],
   "abertura.capa": DAS_FAIXAS_COM_DATA,
   "abertura.folhaDeRosto": [...DAS_FAIXAS_COM_DATA, "rótulo do orientador", "rótulo do professor"],
   // Etapa 3k-1b: a página de título no alto do texto (MLA), ligada (ocupa a página) em todos os modelos de hoje.

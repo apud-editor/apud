@@ -1,4 +1,6 @@
 import { useId, useState } from "react";
+import { MarcasDaObra } from "./MarcasDaObra";
+import type { ObraSemCitacao } from "../documento/modelo";
 import type { Referencia, TipoDeReferencia } from "../documento/modelo";
 import {
   camposDoTipo,
@@ -33,6 +35,12 @@ interface Props {
   existentes: string[];
   aoSalvar: (r: Referencia) => void;
   aoCancelar: () => void;
+  /**
+   * A marca da fonte que não é citada no texto (5d-2): "nas referências" ou "consultada". Só
+   * vem para uma fonte já cadastrada e ainda não citada; sem `aoMarcar`, o formulário não mostra a marca.
+   */
+  marca?: ObraSemCitacao | null;
+  aoMarcar?: (marca: ObraSemCitacao | null) => void;
 }
 
 /**
@@ -45,7 +53,7 @@ interface Props {
  * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
  * raro já preenchido aparece aberto.
  */
-export default function FormularioDeReferencia({ base, origemDoi, existentes, aoSalvar, aoCancelar }: Props) {
+export default function FormularioDeReferencia({ base, origemDoi, existentes, aoSalvar, aoCancelar, marca, aoMarcar }: Props) {
   const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : formularioVazio()));
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
   /** Os campos raros que a pessoa abriu pelo "+" (os preenchidos já aparecem). */
@@ -245,6 +253,13 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
           Confira {erros.length === 1 ? "o campo marcado" : `os ${erros.length} campos marcados`}.
           {erros.filter((e) => !e.campo).map((e) => ` ${e.mensagem}`)}
         </p>
+      )}
+
+      {aoMarcar && (
+        <div className="campo-form">
+          <span className="janela-rotulo">Sem citação no texto</span>
+          <MarcasDaObra marca={marca} aoMarcar={aoMarcar} />
+        </div>
       )}
 
       <div className="acoes-form">

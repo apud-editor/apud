@@ -124,14 +124,46 @@ export function podeAcrescentarObra(c: Citacao): boolean {
  * a ser entre parênteses (autor no texto só vale com uma obra, como na janela
  * completa). A marca de citação direta continua.
  */
-export function acrescentarObra(c: Citacao, referencia: string, localizador?: Localizador): Resultado {
+export function acrescentarObra(c: Citacao, referencia: string, localizador?: Localizador, depois?: string): Resultado {
   if (!podeAcrescentarObra(c)) return { ok: false, mensagem: "Para acrescentar outra obra a esta citação, use “Mais opções…”." };
   const obras = obrasDaCitacao(c);
   if (obras.some((o) => o.referencia === referencia)) return { ok: false, mensagem: JA_ESTA };
-  const nova: ObraCitada = { referencia, ...(localizador ? { localizador } : {}) };
+  const nova: ObraCitada = { referencia, ...(localizador ? { localizador } : {}), ...(depois?.trim() ? { depois: depois.trim() } : {}) };
   const direta = c.tipo !== "sem-referencia" && c.direta ? { direta: true as const } : {};
   const aMao = c.tipo !== "sem-referencia" && c.aMao ? { aMao: c.aMao } : {};
   return conferida({ tipo: "parenteses", ...direta, obras: [...obras, nova], ...aMao });
+}
+
+/** O texto livre de uma obra (5d-2): o que vem antes e o que vem depois dela dentro da citação. */
+export interface TextoLivre {
+  antes: string;
+  depois: string;
+}
+
+/** O texto livre de cada obra da citação, como a janelinha o mostra. */
+export function textosLivresDa(c: Citacao): TextoLivre[] {
+  return obrasDaCitacao(c).map((o) => ({ antes: o.antes ?? "", depois: o.depois ?? "" }));
+}
+
+/**
+ * Põe na citação o texto livre escrito nas caixas da janelinha (um par por
+ * obra, "cf." e "grifos no original"). Um texto vazio tira o que havia; quem não
+ * mudou volta idêntico. As outras partes da citação (o que se escreveu à mão, a
+ * página, o grifo) continuam.
+ */
+export function aplicarTextosLivres(c: Citacao, textos: TextoLivre[]): Citacao {
+  const obras = obrasDaCitacao(c);
+  if (!obras.length) return c;
+  const novas = obras.map((o, i) => {
+    const antes = (textos[i]?.antes ?? o.antes ?? "").trim();
+    const depois = (textos[i]?.depois ?? o.depois ?? "").trim();
+    if (antes === (o.antes ?? "") && depois === (o.depois ?? "")) return o;
+    const { antes: _a, depois: _d, ...resto } = o;
+    return { ...resto, ...(antes ? { antes } : {}), ...(depois ? { depois } : {}) };
+  });
+  if (novas.every((o, i) => o === obras[i])) return c;
+  const r = conferida(comAsObras(c, novas));
+  return r.ok ? r.citacao : c;
 }
 
 /** Tira a obra número `indice` (a citação entre parênteses precisa ficar com pelo menos uma). */
@@ -176,10 +208,13 @@ export interface LinhaDaJanelinha {
   referencia: string;
   /** O que o campo da página mostra ao abrir. */
   pagina: string;
+  /** O texto livre antes e depois da obra (5d-2). */
+  antes: string;
+  depois: string;
 }
 
 /** As ações da janelinha, na ordem em que aparecem. A tela só escreve o nome de cada uma. */
-export type AcaoDaJanelinha = "outra-obra" | "mais-opcoes" | "remover";
+export type AcaoDaJanelinha = "outra-obra" | "mais-opcoes" | "escrever-a-mao" | "voltar-ao-automatico" | "remover";
 
 export interface DescricaoDaJanelinha {
   linhas: LinhaDaJanelinha[];
@@ -190,16 +225,24 @@ export interface DescricaoDaJanelinha {
  * O que a janelinha mostra para uma citação. É a mesma em qualquer norma: a
  * norma só muda o texto que o motor escreve na pré-visualização, não os campos.
  *
- * Lugar do "Escrever à mão" (parte 5d, decisão 6): como mais uma ação desta
- * lista, no menu ⋯ da janelinha, entre "Mais opções…" e "Remover citação".
- * Na janela completa, é mais uma linha das seções que se abrem com um clique
- * (seções.ts). Nenhuma das duas telas precisa ser refeita para recebê-lo.
+ * "Escrever à mão" (parte 5d-2, decisão 6): no menu ⋯ da janelinha, entre
+ * "Mais opções…" e "Remover citação"; abre a janela completa na seção dele. Com
+ * o texto já escrito à mão, o menu oferece "Voltar ao automático". Na janela
+ * completa, é a última das seções (seções.ts).
  */
 export function descreverJanelinha(c: Citacao): DescricaoDaJanelinha {
-  const linhas = obrasDaCitacao(c).map((o, indice) => ({ indice, referencia: o.referencia, pagina: textoDoLocalizador(o.localizador) }));
+  const linhas = obrasDaCitacao(c).map((o, indice) => ({
+    indice,
+    referencia: o.referencia,
+    pagina: textoDoLocalizador(o.localizador),
+    antes: o.antes ?? "",
+    depois: o.depois ?? "",
+  }));
   const acoes: AcaoDaJanelinha[] = [];
   if (podeAcrescentarObra(c)) acoes.push("outra-obra");
-  acoes.push("mais-opcoes", "remover");
+  acoes.push("mais-opcoes");
+  if (c.tipo !== "sem-referencia") acoes.push(c.aMao ? "voltar-ao-automatico" : "escrever-a-mao");
+  acoes.push("remover");
   return { linhas, acoes };
 }
 

@@ -7,13 +7,12 @@
 // na ABNT, na APA e num modelo da pessoa, e valem também quando a chamada for
 // um número ou uma nota (sistemas que vêm depois).
 //
-// Lugar do "Escrever à mão" (parte 5d, decisão 6): como mais uma linha desta
-// lista, depois de "Fala sem referência". É só acrescentar um item a SECOES e
-// a tela o desenha como as outras; nada precisa ser refeito.
+// "Escrever à mão" (parte 5d-2, decisão 6): a última seção, depois de "Fala sem
+// referência". A pessoa escreve o texto da citação, que vale no lugar do montado.
 
 import type { FormularioDeCitacao } from "./janela";
 
-export type IdDaSecao = "varias" | "forma" | "onde" | "marcas" | "apud" | "fala";
+export type IdDaSecao = "varias" | "forma" | "onde" | "marcas" | "apud" | "fala" | "amao";
 
 export interface SecaoDaJanela {
   id: IdDaSecao;
@@ -73,6 +72,12 @@ export const SECOES: SecaoDaJanela[] = [
     titulo: "Fala sem referência",
     emUso: (f) => f.oQue === "fala",
     resumo: (f) => (f.oQue === "fala" ? f.fala.trim() : ""),
+  },
+  {
+    id: "amao",
+    titulo: "Escrever à mão",
+    emUso: (f) => !!f.aMao,
+    resumo: (f) => (f.aMao ? f.aMao.texto.map((t) => t.texto).join("").trim() : ""),
   },
 ];
 

@@ -11,6 +11,7 @@ import {
   type DadosDoTrabalho,
   type Documento,
   type Imagem,
+  type ObraSemCitacao,
   type Referencia,
 } from "../documento/modelo";
 import { armazenamento, nomeDoPdf, rodandoNoPrograma } from "../arquivos/armazenamento";
@@ -19,6 +20,10 @@ import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/sal
 import { registrarAntesDeSair } from "./sair";
 import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
+import { comAMarca, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
+import { listasPorCapitulo } from "../citacoes/dados-da-lista";
+import { listasDoEditor } from "../citacoes/lista-no-editor";
+import { ListasNoTexto } from "../editor/listas-no-texto";
 import { citacoesDoEstiloNoWorker, doProcessadorNoWorker, motorDaLista } from "../citacoes/lista-no-worker";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { arquivosDasImagens } from "../conversor/elementos";
@@ -120,6 +125,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   // As referências não passam pelo editor: ficam aqui, e o documento é montado
   // na hora de gravar. Assim, nada que aconteça no editor apaga uma referência.
   const referencias = useRef<Referencia[]>(trabalho.documento.referencias);
+  // As obras que entram na lista sem citação no texto (5d-2): "nas referências" e "consultada". Ficam aqui, como as referências.
+  const obrasSemCitacao = useRef<MarcasDasObras | undefined>(trabalho.documento.obrasSemCitacao);
   // Os dados do trabalho, a abertura (capa, resumos...) e as imagens também
   // ficam aqui, fora do editor, e voltam inteiros ao gravar. Os dados e a
   // abertura são mudados pelas Configurações e pela Abertura em blocos;
@@ -186,9 +193,26 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const citacoes = useMemo(
     () =>
       new CitacoesNoTexto((blocos) => {
-        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current };
+        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current, ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}) };
         const n = lerNorma.current();
         return origemDasCitacoes(n.perfil) === "estilo" ? citacoesDoEstiloNoWorker(doc, n.modelo, n.csl) : montarTodas(doc, n.perfil);
+      }, () => ({
+        // Os avisos do texto (5d-2): com a lista ao fim de cada capítulo, vários blocos são o esperado; e uma obra
+        // marcada "nas referências" ou "consultada" pede a lista mesmo sem citação.
+        porCapitulo: listasPorCapitulo(lerNorma.current().modelo),
+        semCitacao: temObraSemCitacao(obrasSemCitacao.current, referencias.current.map((r) => r.id)),
+      })),
+    [],
+  );
+  // A lista de referências como texto no editor (5d-2): o mesmo cálculo do PDF (doProcessadorNoWorker),
+  // refeito depois das citações, que mudam com o texto, as obras e a norma.
+  const listasNoTexto = useMemo(
+    () =>
+      new ListasNoTexto(async (blocos) => {
+        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current, ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}) };
+        const n = lerNorma.current();
+        const { listas } = await doProcessadorNoWorker(doc, n.modelo, n.csl);
+        return listasDoEditor(doc, listas, textoNoModelo(n.modelo, "referencias", "título das obras consultadas") || "Obras consultadas");
       }),
     [],
   );
@@ -206,6 +230,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       abertura: abertura.current,
       blocos: ultimoTexto.current,
       referencias: referencias.current,
+      ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}),
       imagens: imagens.current.filter((i) => usadas.has(i.id)),
       ...(tituloRepetido.current ? { tituloRepetido: tituloRepetido.current } : {}),
       ...(aberturaAberta.current ? { aberturaAberta: true as const } : {}),
@@ -483,6 +508,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   /** As citações dessa fonte continuam no texto: o motor as marca como referência apagada. */
   const apagarReferencia = (id: string) => {
     referencias.current = referencias.current.filter((x) => x.id !== id);
+    obrasSemCitacao.current = marcasDasQueExistem(obrasSemCitacao.current, referencias.current.map((x) => x.id));
+    depoisDeMudarOsDados();
+  };
+
+  /** Marca a obra que não é citada: "nas referências" ou "consultada" (`null` tira a marca). A lista e o PDF se refazem. */
+  const marcarObra = (id: string, marca: ObraSemCitacao | null) => {
+    obrasSemCitacao.current = comAMarca(obrasSemCitacao.current, id, marca);
     depoisDeMudarOsDados();
   };
 
@@ -779,6 +811,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         titulos={titulos}
         aoMudarTodos={mudarTodos}
         citacoes={citacoes}
+        listas={listasNoTexto}
         lerReferencias={lerReferencias}
         previaDaCitacao={previa}
         aoCadastrarReferencia={() => setPainel("referencias")}
@@ -843,6 +876,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               mudancas={mudancas}
               aoSalvar={salvarReferencia}
               aoApagar={apagarReferencia}
+              marcas={obrasSemCitacao.current ?? {}}
+              aoMarcar={marcarObra}
               aoAbrirEscolhas={() => setConfiguracoes({ aba: "escolhas" })}
               aoFechar={() => setPainel(null)}
             />

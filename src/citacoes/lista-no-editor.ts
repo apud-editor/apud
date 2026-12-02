@@ -1,0 +1,50 @@
+// A lista de referências como texto dentro do editor (parte 5d-2, decisão 14 da
+// V2: tudo o que sai no PDF tem um lugar no editor). O bloco mostra as mesmas
+// referências do PDF, pela mesma conta (`doProcessadorNoWorker`, as listas
+// prontas); aqui só se separa o que cada bloco do texto mostra. As mudanças da
+// pessoa (escrever à mão, mover) são aplicadas na hora de desenhar, com a mesma
+// função do PDF (`comAsMudancas`), a partir do que o bloco guarda.
+//
+// Só conta, sem tela: roda nos testes e no navegador.
+
+import type { Bloco, Documento } from "../documento/modelo";
+import type { ListasProntas, ReferenciaPronta } from "./lista";
+
+/** O que um bloco "Lista de referências" do texto mostra, como o processador monta (antes das mudanças da pessoa). */
+export interface ListaDoBlocoNoEditor {
+  /** A lista deste bloco, na ordem que o estilo dá. Vazia: o bloco não tem lista (a de outro bloco já traz as obras, ou nada foi citado). */
+  estilo: ReferenciaPronta[];
+  /** As obras consultadas à parte, quando o modelo as separa e saem neste bloco (o último). */
+  consultadas?: ReferenciaPronta[];
+}
+
+/** As listas do texto, um item por bloco "Lista de referências", na ordem do texto. */
+export interface ListasDoEditor {
+  /** O modelo pede uma lista ao fim de cada capítulo. */
+  porCapitulo: boolean;
+  blocos: ListaDoBlocoNoEditor[];
+  /** O título da lista das obras consultadas (do modelo). */
+  tituloDasConsultadas: string;
+}
+
+/** Quantos blocos "Lista de referências" o texto tem. */
+export const blocosDeLista = (blocos: Bloco[]): number => blocos.filter((b) => b.tipo === "referencias").length;
+
+/**
+ * Separa as listas prontas por bloco do texto. Segue a regra do PDF
+ * (conversor/typst.ts): as consultadas à parte saem no bloco da última lista
+ * (ou no primeiro bloco, quando não há lista).
+ */
+export function listasDoEditor(doc: Pick<Documento, "blocos">, prontas: ListasProntas | undefined, tituloDasConsultadas = "Obras consultadas"): ListasDoEditor {
+  const posicoes = doc.blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
+  const ondeAsConsultadas = prontas?.consultadas ? (prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? posicoes[0]) : undefined;
+  return {
+    porCapitulo: !!prontas?.porCapitulo,
+    tituloDasConsultadas,
+    blocos: posicoes.map((posicao) => {
+      const lista = prontas?.porBloco.find((l) => l.bloco === posicao)?.lista;
+      const consultadas = posicao === ondeAsConsultadas ? prontas?.consultadas : undefined;
+      return { estilo: lista?.referencias ?? [], ...(consultadas?.referencias.length ? { consultadas: consultadas.referencias } : {}) };
+    }),
+  };
+}

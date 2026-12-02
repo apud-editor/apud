@@ -1,5 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Bloco, Referencia } from "../documento/modelo";
+import { MarcasDaObra } from "./MarcasDaObra";
+import { NOME_DA_MARCA, situacaoDaObra, type MarcasDasObras } from "../referencias/marcas";
+import type { ObraSemCitacao } from "../documento/modelo";
 import { avisoDeApagar, buscarReferencias, contarCitacoes, ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
@@ -20,6 +23,10 @@ interface Props {
   /** Fonte nova, ou a editada (o código é o mesmo). */
   aoSalvar: (r: Referencia) => void;
   aoApagar: (id: string) => void;
+  /** As obras que entram na lista sem citação no texto (5d-2): "nas referências" e "consultada". */
+  marcas?: MarcasDasObras;
+  /** Marca a obra (ou tira a marca, com `null`). Sem isto, a gaveta não mostra as marcas. */
+  aoMarcar?: (id: string, marca: ObraSemCitacao | null) => void;
   /** As escolhas do autor ficam nas Configurações: o botão leva até lá. */
   aoAbrirEscolhas: () => void;
   aoFechar: () => void;
@@ -35,7 +42,7 @@ type EstadoDoDoi =
   | { tipo: "repetida"; existente: Referencia };
 
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, mudancas, aoSalvar, aoApagar, aoAbrirEscolhas, aoFechar, consultar }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, aoAbrirEscolhas, aoFechar, consultar }: Props) {
   const [busca, setBusca] = useState("");
   const [formulario, setFormulario] = useState<{ base?: Referencia; origemDoi?: { avisos: string[] } } | null>(null);
   const [textoDoi, setTextoDoi] = useState("");
@@ -116,6 +123,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           base={formulario.base}
           origemDoi={formulario.origemDoi}
           existentes={referencias.map((r) => r.id)}
+          {...(aoMarcar && formulario.base && (citacoes.get(formulario.base.id) ?? 0) === 0 ? { marca: marcas[formulario.base.id] ?? null, aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(formulario.base!.id, m) } : {})}
           aoSalvar={(r) => {
             aoSalvar(r);
             setFormulario(null);
@@ -240,7 +248,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                         {resumo.titulo}
                         <br />
                         <span className="dica-form">
-                          {resumo.tipo} · {vezes === 0 ? "ainda não citada" : vezes === 1 ? "citada 1 vez" : `citada ${vezes} vezes`}
+                          {resumo.tipo} · {situacaoDaObra(vezes, marcas[r.id])}
                         </span>
                       </span>
                       <button type="button" className="mini" onClick={() => setFormulario({ base: r })}>
@@ -250,9 +258,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                         Apagar
                       </button>
                     </div>
+                    {aoMarcar && vezes === 0 && <MarcasDaObra marca={marcas[r.id]} aoMarcar={(m) => aoMarcar(r.id, m)} />}
                     {apagando === r.id && (
                       <div className="confirmar-apagar" role="alertdialog" aria-label="Confirmar que vai apagar a fonte">
-                        <p>{avisoDeApagar(vezes) ?? "Apagar esta fonte? Isso não pode ser desfeito."}</p>
+                        <p>{avisoDeApagar(vezes) ?? (marcas[r.id] ? `Esta fonte está marcada como ${NOME_DA_MARCA[marcas[r.id]]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta fonte? Isso não pode ser desfeito.")}</p>
                         <div className="acoes-form">
                           <button type="button" className="btn" onClick={() => setApagando(null)}>
                             Cancelar

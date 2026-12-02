@@ -54,6 +54,18 @@ describe("o que se digita depois do @", () => {
     expect(consultaRapida("silva p.")).toEqual({ busca: "silva" });
     expect(consultaRapida("art")).toEqual({ busca: "art" });
   });
+  it("o texto livre depois da obra (5d-2): o que vem depois do localizador e de uma vírgula", () => {
+    expect(consultaRapida("silva 15, grifos no original")).toEqual({ busca: "silva", localizador: pagina("15"), depois: "grifos no original" });
+    expect(consultaRapida("silva art. 5, vetado")).toEqual({ busca: "silva", localizador: { tipo: "outro", rotulo: "art.", valor: "5" }, depois: "vetado" });
+    expect(consultaRapida("silva, p. 15, grifos no original")).toEqual({ busca: "silva", localizador: pagina("15"), depois: "grifos no original" });
+    // Sem localizador antes, a vírgula continua sendo a do localizador: nada de texto livre.
+    expect(consultaRapida("silva, grifos no original")).toEqual({ busca: "silva", localizadorNaoEntendido: "grifos no original" });
+    expect(consultaRapida("silva 2019, grifos")).toEqual({ busca: "silva 2019", localizadorNaoEntendido: "grifos" });
+    // Duas páginas escritas: o comportamento de antes (vale a última).
+    expect(consultaRapida("silva 4, 9")).toEqual({ busca: "silva 4", localizador: pagina("9") });
+    // A vírgula solta no fim não vira texto (continua como antes: ainda é busca).
+    expect(consultaRapida("silva 15,")).toEqual({ busca: "silva 15" });
+  });
   it("um localizador que não entendi não é jogado fora em silêncio", () => {
     expect(consultaRapida("silva, vários")).toEqual({ busca: "silva", localizadorNaoEntendido: "vários" });
   });
@@ -68,6 +80,10 @@ describe("o que se digita depois do @", () => {
 describe("a citação rápida", () => {
   it("entre parênteses, com ou sem página; ou com o autor no texto", () => {
     expect(citacaoRapida("silva2019")).toEqual({ tipo: "parenteses", obras: [{ referencia: "silva2019" }] });
+    expect(citacaoRapida("silva2019", pagina("15"), false, undefined, "grifos no original")).toEqual({
+      tipo: "parenteses",
+      obras: [{ referencia: "silva2019", localizador: pagina("15"), depois: "grifos no original" }],
+    });
     expect(citacaoRapida("silva2019", pagina("15"))).toEqual({
       tipo: "parenteses",
       obras: [{ referencia: "silva2019", localizador: pagina("15") }],

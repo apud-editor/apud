@@ -7,9 +7,11 @@ import { carregarNorma } from "../../scripts/prova-lib";
 import { conferirCitacao } from "../arquivos/formato";
 import type { Citacao, Referencia } from "../documento/modelo";
 import { citacaoParaFormulario, formularioParaCitacao } from "./janela";
+import { comACitacaoAMao, semACitacaoAMao } from "./a-mao-na-tela";
 import {
   acrescentarObra,
   aplicarPaginas,
+  aplicarTextosLivres,
   comFormaNoTexto,
   exemploDaForma,
   formaNoTexto,
@@ -20,6 +22,7 @@ import {
   localizadorDepoisDaVirgula,
   podeAcrescentarObra,
   textoDoLocalizador,
+  textosLivresDa,
   tirarObra,
   trocarLocalizador,
   trocarObra,
@@ -208,13 +211,44 @@ describe("o localizador digitado depois da citação: o que junta e o que não j
 describe("a janelinha mostra as mesmas linhas em qualquer norma", () => {
   it("uma linha por obra com a página, e as ações certas para cada forma", () => {
     expect(descreverJanelinha(um("silva", pagina("15")))).toEqual({
-      linhas: [{ indice: 0, referencia: "silva", pagina: "15" }],
-      acoes: ["outra-obra", "mais-opcoes", "remover"],
+      linhas: [{ indice: 0, referencia: "silva", pagina: "15", antes: "", depois: "" }],
+      acoes: ["outra-obra", "mais-opcoes", "escrever-a-mao", "remover"],
     });
     const varias: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "costa", localizador: pagina("3") }] };
     expect(descreverJanelinha(varias).linhas.map((l) => l.pagina)).toEqual(["", "3"]);
     // No apud, "+ Outra obra" não se oferece (a janela completa é o caminho).
-    expect(descreverJanelinha({ tipo: "apud", original: "Freud, 1915", obra: { referencia: "silva" } }).acoes).toEqual(["mais-opcoes", "remover"]);
+    expect(descreverJanelinha({ tipo: "apud", original: "Freud, 1915", obra: { referencia: "silva" } }).acoes).toEqual(["mais-opcoes", "escrever-a-mao", "remover"]);
+    // Com o texto já escrito à mão, o menu oferece voltar ao automático; a fala sem referência não tem nenhum dos dois.
+    expect(descreverJanelinha(comACitacaoAMao(um(), "(Silva, 2019)", "(Silva, 2019)")).acoes).toEqual(["outra-obra", "mais-opcoes", "voltar-ao-automatico", "remover"]);
+    expect(descreverJanelinha({ tipo: "sem-referencia", texto: "Usuária A" }).acoes).not.toContain("escrever-a-mao");
+  });
+
+  it("o texto livre antes e depois de cada obra (5d-2): lê, grava e tira o que ficou vazio", () => {
+    const c: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva", antes: "cf." }, { referencia: "costa" }] };
+    expect(textosLivresDa(c)).toEqual([
+      { antes: "cf.", depois: "" },
+      { antes: "", depois: "" },
+    ]);
+    expect(descreverJanelinha(c).linhas.map((l) => [l.antes, l.depois])).toEqual([["cf.", ""], ["", ""]]);
+    const novo = aplicarTextosLivres(c, [{ antes: "  cf.  ", depois: "grifos no original " }, { antes: "", depois: "" }]);
+    expect(novo).toEqual({ tipo: "parenteses", obras: [{ referencia: "silva", antes: "cf.", depois: "grifos no original" }, { referencia: "costa" }] });
+    // Esvaziar a caixa tira o campo; nada mudou, a mesma citação volta.
+    expect(aplicarTextosLivres(c, [{ antes: "", depois: "" }, { antes: "", depois: "" }])).toEqual({ tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "costa" }] });
+    expect(aplicarTextosLivres(c, textosLivresDa(c))).toBe(c);
+    expect(conferirCitacao(novo)).toEqual(novo);
+  });
+
+  it("escrever à mão e voltar ao automático (5d-2): a citação é a mesma, só ganha ou perde o texto", () => {
+    const c = um("silva", pagina("15"));
+    const aMao = comACitacaoAMao(c, "(SILVA, 2019, p. 15, *grifo nosso*)", "(Silva, 2019, p. 15)");
+    expect(aMao).toEqual({ ...c, aMao: { texto: [{ texto: "(SILVA, 2019, p. 15, " }, { texto: "grifo nosso", italico: true }, { texto: ")" }], automatica: "(Silva, 2019, p. 15)" } });
+    expect(naNorma(aMao).abnt).toBe("(SILVA, 2019, p. 15, grifo nosso)");
+    expect(conferirCitacao(aMao)).toEqual(aMao);
+    expect(semACitacaoAMao(aMao)).toEqual(c);
+    // O que não tem texto à mão fica como estava; a fala sem referência não aceita texto à mão.
+    expect(semACitacaoAMao(c)).toBe(c);
+    const fala: Citacao = { tipo: "sem-referencia", texto: "Usuária A" };
+    expect(comACitacaoAMao(fala, "x", "x")).toBe(fala);
   });
 
   it("abrir e confirmar sem mexer devolve a mesma citação, em todas as formas", () => {

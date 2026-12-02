@@ -202,7 +202,8 @@ export type ResultadoDaJanela = { ok: true; citacao: Citacao } | { ok: false; er
 export function formularioParaCitacao(f: FormularioDeCitacao): ResultadoDaJanela {
   const erros: ErroDoFormulario[] = [];
   const direta = f.direta ? { direta: true as const } : {};
-  const aMao = f.aMao ? { aMao: f.aMao } : {};
+  // Um texto à mão vazio não vale (o motor também o ignora): a citação volta ao automático.
+  const aMao = f.aMao?.texto.some((t) => t.texto.trim()) ? { aMao: f.aMao } : {};
   let citacao: Citacao | null = null;
 
   if (f.oQue === "fala") {

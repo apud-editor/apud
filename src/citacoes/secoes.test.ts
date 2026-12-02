@@ -11,8 +11,8 @@ const com = (parcial: Partial<FormularioDeCitacao>, obra: Partial<ReturnType<typ
 });
 
 describe("as seções da janela de citar", () => {
-  it("são seis, e nenhuma função da janela antiga ficou sem seção", () => {
-    expect(SECOES.map((s) => s.id)).toEqual(["varias", "forma", "onde", "marcas", "apud", "fala"]);
+  it("são sete, e nenhuma função da janela antiga ficou sem seção", () => {
+    expect(SECOES.map((s) => s.id)).toEqual(["varias", "forma", "onde", "marcas", "apud", "fala", "amao"]);
     expect(SECOES.map((s) => s.titulo)).toEqual([
       "Várias obras",
       "Citação direta e autor no texto",
@@ -20,6 +20,7 @@ describe("as seções da janela de citar", () => {
       "Grifo e tradução",
       "Citação de citação (apud)",
       "Fala sem referência",
+      "Escrever à mão",
     ]);
   });
 
@@ -37,6 +38,7 @@ describe("as seções da janela de citar", () => {
     expect(secoesEmUso(com({}, { traducao: true }))).toEqual(["marcas"]);
     expect(secoesEmUso(com({ oQue: "apud", original: "Freud, 1915" }))).toEqual(["apud"]);
     expect(secoesEmUso(com({ oQue: "fala", fala: "Usuária A" }))).toEqual(["fala"]);
+    expect(secoesEmUso(com({ aMao: { texto: [{ texto: "(Silva, 2019)" }], automatica: "(Silva, 2019)" } }))).toEqual(["amao"]);
     expect(secoesEmUso({ ...com({}), obras: [obraVazia(), obraVazia()] })).toEqual(["varias"]);
   });
 
