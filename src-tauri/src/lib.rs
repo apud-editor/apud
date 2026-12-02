@@ -352,12 +352,9 @@ pub fn run() {
             let documentos = app.path().document_dir().map_err(|e| format!("não encontrei a pasta Documentos: {e}"));
             let pasta = documentos.clone().and_then(|d| Pasta::abrir(d.join("Apud")));
             // Os modelos da pessoa: Documentos\Apud\Modelos (parte 4a-2).
-            let modelos = documentos.clone().and_then(|d| Pasta::abrir_modelos(d.join("Apud").join("Modelos")));
-            // A biblioteca de referências (parte 5e): Documentos\Apud\Biblioteca.apudbiblioteca.
-            let biblioteca = match (&pasta, documentos) {
-                (Ok(_), Ok(d)) => Ok(d.join("Apud").join(ARQUIVO_DA_BIBLIOTECA)),
-                (Err(e), _) | (_, Err(e)) => Err(e.clone()),
-            };
+            let modelos = documentos.and_then(|d| Pasta::abrir_modelos(d.join("Apud").join("Modelos")));
+            // A biblioteca de referências (parte 5e): Documentos\Apud\Biblioteca.apudbiblioteca, na pasta dos trabalhos.
+            let biblioteca = pasta.as_ref().map(|p| p.raiz().join(ARQUIVO_DA_BIBLIOTECA)).map_err(|e| e.clone());
             app.manage(Estado { pasta, modelos, biblioteca, trava: Mutex::new(()), ultimo_pdf: Mutex::new(None) });
             Ok(())
         })
