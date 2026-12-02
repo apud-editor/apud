@@ -12,6 +12,7 @@ import Galeria from "./Galeria";
 import type { ModeloParaEditar } from "./EditorDeModelo";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "./modelo-ao-abrir";
+import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "../biblioteca/guardada";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
@@ -99,14 +100,18 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
         lembrarPasta(ficou);
         return ficou;
       });
-      setLinhas(
-        lista.map((a) => {
-          if (a.erro !== undefined || a.conteudo === undefined) return { arquivo: a.arquivo, modificado: a.modificado, erro: a.erro };
-          const r = lerArquivo(a.conteudo);
-          return r.ok
-            ? { arquivo: a.arquivo, modificado: a.modificado, trabalho: r.trabalho }
-            : { arquivo: a.arquivo, modificado: a.modificado, erro: r.erro };
-        }),
+      const lidas: Linha[] = lista.map((a) => {
+        if (a.erro !== undefined || a.conteudo === undefined) return { arquivo: a.arquivo, modificado: a.modificado, erro: a.erro };
+        const r = lerArquivo(a.conteudo);
+        return r.ok
+          ? { arquivo: a.arquivo, modificado: a.modificado, trabalho: r.trabalho }
+          : { arquivo: a.arquivo, modificado: a.modificado, erro: r.erro };
+      });
+      setLinhas(lidas);
+      // A primeira abertura do Apud com a biblioteca (5e): as obras dos trabalhos que já existem entram nela, uma vez só, sem mexer neles.
+      void trazerOsTrabalhosUmaVez(
+        bibliotecaDaPessoa,
+        lidas.flatMap((l) => (l.trabalho ? [l.trabalho] : [])),
       );
     } catch (e) {
       if (!vivo.current) return;
@@ -229,7 +234,9 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       // O modelo de agora (4b-1): o que não muda o PDF entra sozinho. Sem a pasta dos modelos, abre como está.
       const disponiveis = await lojaDeModelos().carregar().catch(() => null);
       const ao = disponiveis ? modeloAoAbrir(r.trabalho, modeloEmbutidoSeHouver, disponiveis.daPessoa) : { trabalho: r.trabalho, atualizado: false };
-      aoAbrir(l.arquivo, ao.trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined);
+      // As obras se ligam à biblioteca da pessoa (5e), só na memória; com a biblioteca indisponível, o trabalho abre como está.
+      const { trabalho } = await ligarOTrabalhoAoAbrir(bibliotecaDaPessoa, ao.trabalho);
+      aoAbrir(l.arquivo, trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined);
     } catch (e) {
       setProblema(`Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`);
     }

@@ -113,13 +113,17 @@
 //      referências › ordem) no valor do Em branco, "como o estilo manda" (a de
 //      antes). O documento não muda; só a referência escrita à mão se move na
 //      lista (uma movida automática de antes deixa de valer).
+//  29. Etapa 5e. A obra pode estar ligada à biblioteca da pessoa
+//      (Referencia.biblioteca: o código da obra na biblioteca e a revisão que o
+//      trabalho já viu). Opcional: um documento até a 28 abre como está, sem
+//      ligações, e as ganha ao abrir. A cópia do modelo não muda.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 28;
+export const VERSAO_DO_FORMATO = 29;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

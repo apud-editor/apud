@@ -5,6 +5,7 @@
 // em fechar sai mesmo assim (a pessoa decide).
 
 import { rodandoNoPrograma } from "../arquivos/armazenamento";
+import { bibliotecaDaPessoa } from "../biblioteca/guardada";
 
 type AntesDeSair = () => Promise<boolean>;
 
@@ -28,6 +29,8 @@ export async function vigiarFechamento(): Promise<void> {
   vigiando = true;
   const { getCurrentWindow } = await import("@tauri-apps/api/window");
   await getCurrentWindow().onCloseRequested(async (evento) => {
+    // A biblioteca de referências (5e) termina de gravar antes de fechar (é rápido: um arquivo só).
+    await bibliotecaDaPessoa.gravando();
     if (!atual || jaAvisou) return; // nada aberto, ou a pessoa já foi avisada e fechou de novo
     const ok = await atual();
     if (!ok) {

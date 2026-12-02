@@ -1,9 +1,10 @@
 // Parte "de dentro" do programa: abre a janela e cuida dos arquivos .apud e,
-// desde a parte 4a-2, dos modelos da pessoa (.apudmodelo, em Documentos\Apud\Modelos).
+// desde a parte 4a-2, dos modelos da pessoa (.apudmodelo, em Documentos\Apud\Modelos) e,
+// desde a 5e, da biblioteca de referências (Documentos\Apud\Biblioteca.apudbiblioteca).
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_atomico, ler_modelo_de_fora, traduzir_erro, Pasta, EXTENSAO_DO_MODELO};
+use apud_arquivos::{gravar_atomico, ler_biblioteca as ler_arquivo_da_biblioteca, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -16,6 +17,8 @@ struct Estado {
     pasta: Result<Pasta, String>,
     /// Os modelos da pessoa: Documentos\Apud\Modelos (escolha do Francisco, 01/12/2026).
     modelos: Result<Pasta, String>,
+    /// A biblioteca de referências da pessoa: Documentos\Apud\Biblioteca.apudbiblioteca (parte 5e).
+    biblioteca: Result<PathBuf, String>,
     trava: Mutex<()>,
     /// O último PDF exportado, para o botão "Abrir o PDF".
     ultimo_pdf: Mutex<Option<PathBuf>>,
@@ -148,6 +151,22 @@ fn renomear_modelo(estado: State<Estado>, arquivo: String, nome: String) -> Resu
 #[tauri::command]
 fn apagar_modelo(estado: State<Estado>, arquivo: String) -> Result<(), String> {
     estado.usar_modelos(|p| p.apagar(&arquivo))
+}
+
+// A biblioteca de referências da pessoa (parte 5e): um arquivo só, na pasta dos trabalhos.
+
+/// O texto da biblioteca, ou nada quando ela ainda não existe.
+#[tauri::command]
+fn ler_biblioteca(estado: State<Estado>) -> Result<Option<String>, String> {
+    let _vez = estado.trava.lock().unwrap_or_else(|e| e.into_inner());
+    ler_arquivo_da_biblioteca(estado.biblioteca.as_ref().map_err(|e| e.clone())?)
+}
+
+/// Grava a biblioteca inteira, sem risco de deixá-la pela metade.
+#[tauri::command]
+fn salvar_biblioteca(estado: State<Estado>, conteudo: String) -> Result<(), String> {
+    let _vez = estado.trava.lock().unwrap_or_else(|e| e.into_inner());
+    salvar_arquivo_da_biblioteca(estado.biblioteca.as_ref().map_err(|e| e.clone())?, &conteudo)
 }
 
 /// Abre a pasta dos trabalhos no Explorador de Arquivos.
@@ -334,7 +353,9 @@ pub fn run() {
             let pasta = documentos.clone().and_then(|d| Pasta::abrir(d.join("Apud")));
             // Os modelos da pessoa: Documentos\Apud\Modelos (parte 4a-2).
             let modelos = documentos.and_then(|d| Pasta::abrir_modelos(d.join("Apud").join("Modelos")));
-            app.manage(Estado { pasta, modelos, trava: Mutex::new(()), ultimo_pdf: Mutex::new(None) });
+            // A biblioteca de referências (parte 5e): Documentos\Apud\Biblioteca.apudbiblioteca, na pasta dos trabalhos.
+            let biblioteca = pasta.as_ref().map(|p| p.raiz().join(ARQUIVO_DA_BIBLIOTECA)).map_err(|e| e.clone());
+            app.manage(Estado { pasta, modelos, biblioteca, trava: Mutex::new(()), ultimo_pdf: Mutex::new(None) });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -356,6 +377,8 @@ pub fn run() {
             salvar_modelo,
             renomear_modelo,
             apagar_modelo,
+            ler_biblioteca,
+            salvar_biblioteca,
             mostrar_pasta,
             ler_fonte,
             exportar_pdf,

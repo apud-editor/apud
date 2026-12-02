@@ -77,6 +77,19 @@ export interface PastaDeModelos {
   escolherArquivo(): Promise<ArquivoEscolhido | null>;
 }
 
+/**
+ * O arquivo da biblioteca de referências da pessoa (etapa 5e): no programa,
+ * Documentos\Apud\Biblioteca.apudbiblioteca (escolha do Francisco, 02/12/2026:
+ * um arquivo só); na prévia no navegador, a memória do navegador. Gravado como
+ * os trabalhos: sem risco de ficar pela metade.
+ */
+export interface GuardaDaBiblioteca {
+  /** O texto do arquivo, ou nulo quando ele ainda não existe (a biblioteca começa vazia). */
+  ler(): Promise<string | null>;
+  /** Grava o arquivo inteiro (cria na primeira vez). */
+  salvar(conteudo: string): Promise<void>;
+}
+
 /** O arquivo de modelo que a pessoa escolheu para importar: o nome e o texto. */
 export interface ArquivoEscolhido {
   arquivo: string;
@@ -177,6 +190,21 @@ const modelosNoPrograma: PastaDeModelos = {
   },
   escolherArquivo: () => chamar<ArquivoEscolhido | null>("escolher_modelo"),
 };
+
+const bibliotecaNoPrograma: GuardaDaBiblioteca = {
+  ler: () => chamar<string | null>("ler_biblioteca"),
+  salvar: (conteudo) => chamar("salvar_biblioteca", { conteudo }),
+};
+
+/** A biblioteca na prévia do navegador (5e): uma chave que não começa com a dos trabalhos nem a dos modelos. */
+const CHAVE_DA_BIBLIOTECA = "apud:biblioteca-da-previa";
+
+export function bibliotecaDoNavegador(): GuardaDaBiblioteca {
+  return {
+    ler: async () => localStorage.getItem(CHAVE_DA_BIBLIOTECA),
+    salvar: async (conteudo) => localStorage.setItem(CHAVE_DA_BIBLIOTECA, conteudo),
+  };
+}
 
 // ---------------------------------------------------------------------------
 // Prévia no navegador
@@ -400,3 +428,6 @@ export const armazenamento: Armazenamento = rodandoNoPrograma ? noPrograma : arm
 
 /** Os modelos da pessoa (4a-2): Documentos\Apud\Modelos no programa, a memória do navegador na prévia. */
 export const pastaDeModelos: PastaDeModelos = rodandoNoPrograma ? modelosNoPrograma : modelosDoNavegador();
+
+/** A biblioteca de referências da pessoa (5e): Documentos\Apud\Biblioteca.apudbiblioteca no programa, a memória do navegador na prévia. */
+export const guardaDaBiblioteca: GuardaDaBiblioteca = rodandoNoPrograma ? bibliotecaNoPrograma : bibliotecaDoNavegador();
