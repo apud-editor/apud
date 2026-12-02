@@ -175,6 +175,16 @@ describe("as linhas da citação longa", () => {
     expect(completarComUnidade("2 cm", "cm")).toBe("2 cm");
   });
 
+  it("o tamanho do trabalho também tem o Personalizar…: na ABNT escreve o tamanho; na APA, o par com a fonte", () => {
+    const na = (modelo: typeof abnt) => linhasDaFonte(modelo).find((l) => l.rotulo === "Tamanho da letra")!;
+    const abntPersonalizar = na(abnt).personalizar!;
+    expect(abntPersonalizar.ativo).toBe(false);
+    expect(escritaDoPersonalizar(abntPersonalizar, ["10,5"])).toEqual({ ok: true, escrita: [["tamanho", "10,5 pt"]] });
+    const apaPersonalizar = na(apa).personalizar!;
+    const fonteDaApa = linhasDaFonte(apa)[0].opcoes.find((o) => o.ativa)!.rotulo;
+    expect(escritaDoPersonalizar(apaPersonalizar, ["13"])).toEqual({ ok: true, escrita: [["fonte e tamanho", `${fonteDaApa} 13 pt`]] });
+  });
+
   it("um valor da pessoa passa pelo modelo: aceita 1,5 linha e 6 pt, recusa lixo com mensagem", () => {
     const bom = escreverSoEste(abnt, citacao(), [["espaço antes", "6 pt"], ["espaço depois", "1,5 linha"]]);
     expect(bom).toMatchObject({ ok: true, excecoes: { "espaço antes": "6 pt", "espaço depois": "1,5 linha" } });

@@ -486,16 +486,22 @@ textarea {
   padding: 16px 0;
 }
 /* Etapa 3m-2: com o Espaço selecionado, os cinco tamanhos aparecem à direita, com as teclas 1 a 5 escritas ao lado. */
+.texto > .quebra.espaco > span {
+  white-space: nowrap;
+}
 .texto > .quebra.espaco .espaco-tamanhos {
   display: none;
   order: 1;
+  min-width: 0;
   align-items: center;
   gap: 4px;
 }
 .texto > .quebra.espaco.ProseMirror-selectednode .espaco-tamanhos {
   display: inline-flex;
+  flex-wrap: wrap;
 }
 .espaco-tamanhos button {
+  flex: none;
   width: 24px;
   height: 24px;
   padding: 0;
@@ -527,6 +533,7 @@ textarea {
   color: var(--destaque-escuro);
 }
 .espaco-outro-campo {
+  flex-basis: 100%;
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -552,7 +559,7 @@ textarea {
   font-weight: 500;
 }
 .espaco-outro-erro {
-  flex-basis: 100%;
+  flex: 1 1 100%;
   color: var(--erro-forte);
   font-size: 12px;
 }
@@ -561,6 +568,7 @@ textarea {
 }
 .espaco-tamanhos .espaco-teclas {
   margin-left: 4px;
+  white-space: nowrap;
   color: var(--tinta-suave);
   font-size: 12px;
 }
@@ -1196,6 +1204,10 @@ button.linha:hover {
 .rotulo-da-fonte {
   width: 70px;
   font-size: 14px;
+}
+.linha-da-fonte .janelinha-personalizar {
+  flex-basis: 100%;
+  margin: -4px 0 0 82px;
 }
 
 /* Lista de referências no texto: um bloco que mostra o título da norma. */

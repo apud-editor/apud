@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Abertura, DadosDoTrabalho, TipoDeTrabalho } from "../documento/modelo";
 import { prenderTab } from "../editor/foco";
+import { Personalizar } from "../editor/Ajustes";
 import type { Escrita, LinhaDaJanelinha } from "../editor/janelinha";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -225,6 +226,7 @@ export function FonteDoTrabalho(p: {
               </button>
             ))}
           </div>
+          {l.personalizar && <Personalizar linha={l.rotulo} p={l.personalizar} aoEscrever={escolher} />}
         </div>
       ))}
       {mensagens.erro && (

@@ -9,7 +9,7 @@
 // - No fim, recolhido, "O que a norma diz": regras que o Apud guarda sem aplicar sozinho.
 // - Segue o bloco do cursor. Vale no PDF; o editor não imita o PDF (veja a Prévia).
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Excecoes } from "../documento/modelo";
 import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -410,6 +410,8 @@ const PERSONALIZAR = "__personalizar__";
  */
 function ListaComPersonalizar({ id, l, comuns, valor, desligado, aoEscrever }: { id: string; l: LinhaDoPainel; comuns: readonly string[]; valor: string; desligado: boolean; aoEscrever: (texto: string) => void }) {
   const [personalizando, setPersonalizando] = useState(false);
+  // O campo fecha quando o valor mudou (o modelo aceitou); se o modelo recusou, fica aberto com o que a pessoa escreveu.
+  useEffect(() => setPersonalizando(false), [valor]);
   const minusculo = valor.toLocaleLowerCase("pt-BR");
   const atual = comuns.find((o) => o.toLocaleLowerCase("pt-BR") === minusculo);
   return (
@@ -441,10 +443,7 @@ function ListaComPersonalizar({ id, l, comuns, valor, desligado, aoEscrever }: {
           l={l}
           valor={valor}
           desligado={desligado}
-          aoEscrever={(texto) => {
-            setPersonalizando(false);
-            aoEscrever(texto);
-          }}
+          aoEscrever={aoEscrever}
           aoFechar={() => setPersonalizando(false)}
           comFoco
         />
@@ -469,7 +468,15 @@ function Botoes({ id, rotulo, opcoes, desligado, aoEscolher }: { id: string; rot
 function Campo({ id, l, valor, desligado, aoEscrever, aoFechar, comFoco }: { id: string; l: LinhaDoPainel; valor: string; desligado: boolean; aoEscrever: (texto: string) => void; aoFechar?: () => void; comFoco?: boolean }) {
   const [rascunho, setRascunho] = useState(valor);
   useEffect(() => setRascunho(valor), [valor]);
+  // Esc desfaz: o blur que vem logo depois não pode escrever o rascunho (o estado ainda é o de antes do Esc).
+  const desfez = useRef(false);
   const confirmar = () => {
+    if (desfez.current) {
+      desfez.current = false;
+      setRascunho(valor);
+      aoFechar?.();
+      return;
+    }
     if (rascunho.trim() === valor.trim() || !rascunho.trim()) {
       setRascunho(valor);
       aoFechar?.();
@@ -492,6 +499,7 @@ function Campo({ id, l, valor, desligado, aoEscrever, aoFechar, comFoco }: { id:
         if (ev.key === "Enter") ev.currentTarget.blur();
         if (ev.key === "Escape") {
           ev.stopPropagation();
+          desfez.current = true;
           setRascunho(valor);
           ev.currentTarget.blur();
         }

@@ -149,6 +149,8 @@ export interface CampoDoPersonalizar {
   valor: string;
   /** A unidade que completa um número sozinho ("1,5" vira "1,5 cm"). Sem ela, o número sozinho vai como está e o modelo diz se serve. */
   unidade?: "cm" | "pt";
+  /** Como o valor vira escrita, quando não é só "propriedade = valor" (a fonte do trabalho escreve o par "fonte e tamanho"). */
+  escrever?: (texto: string) => Escrita;
 }
 
 /**
@@ -220,7 +222,10 @@ export function escritaDoPersonalizar(p: PersonalizarDaLinha, escritos: string[]
   const escrita: Escrita = [];
   p.campos.forEach((c, i) => {
     const t = (escritos[i] ?? "").trim();
-    if (t) escrita.push([c.propriedade, completarComUnidade(t, c.unidade)]);
+    if (!t) return;
+    const completo = completarComUnidade(t, c.unidade);
+    if (c.escrever) escrita.push(...c.escrever(completo));
+    else escrita.push([c.propriedade, completo]);
   });
   return escrita.length ? { ok: true, escrita } : { ok: false, erro: `Escreva o valor, como ${p.exemplos}.` };
 }
@@ -517,23 +522,38 @@ export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
   };
   const escritaDoTamanho = (n: number): Escrita => (par ? [["fonte e tamanho", `${fonte} ${n} pt`]] : [["tamanho", `${n} pt`]]);
   const propriedades = par ? ["fonte e tamanho"] : ["fonte", "tamanho"];
+  const linhaDaFonte: LinhaDaJanelinha = {
+    rotulo: "Fonte do trabalho",
+    forma: "opcoes",
+    propriedades,
+    deExcecao: false,
+    doTrabalho: true,
+    opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, ativa: normalizar(f) === normalizar(fonte), escrita: escritaDaFonte(f), todosEm: "texto" })),
+  };
+  const linhaDoTamanho: LinhaDaJanelinha = {
+    rotulo: "Tamanho da letra",
+    forma: "opcoes",
+    propriedades,
+    deExcecao: false,
+    doTrabalho: true,
+    opcoes: TAMANHOS_DO_TRABALHO.map((n) => ({ rotulo: String(n), ativa: tamanho === n, escrita: escritaDoTamanho(n), todosEm: "texto" })),
+  };
+  // O tamanho que não tem botão (10,5 pt, 13,5 pt…) vale pelo "Personalizar…"; na APA, escreve o par com a fonte de agora.
   return [
-    {
-      rotulo: "Fonte do trabalho",
-      forma: "opcoes",
-      propriedades,
-      deExcecao: false,
-      doTrabalho: true,
-      opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, ativa: normalizar(f) === normalizar(fonte), escrita: escritaDaFonte(f), todosEm: "texto" })),
-    },
-    {
-      rotulo: "Tamanho da letra",
-      forma: "opcoes",
-      propriedades,
-      deExcecao: false,
-      doTrabalho: true,
-      opcoes: TAMANHOS_DO_TRABALHO.map((n) => ({ rotulo: String(n), ativa: tamanho === n, escrita: escritaDoTamanho(n), todosEm: "texto" })),
-    },
+    linhaDaFonte,
+    comPersonalizar(
+      linhaDoTamanho,
+      [
+        {
+          rotulo: "Tamanho da letra",
+          propriedade: propriedades[0],
+          valor: valorEfetivo(modelo, "texto", "tamanho")?.texto ?? "",
+          unidade: "pt",
+          escrever: (t) => (par ? [["fonte e tamanho", `${fonte} ${t}`]] : [["tamanho", t]]),
+        },
+      ],
+      "10,5 pt, 13 pt",
+    ),
   ];
 }
 

@@ -49,8 +49,8 @@ describe("o controle de cada linha", () => {
 });
 
 describe("valores digitados", () => {
-  const medida = { controle: "medida", tipo: "uma medida em cm" } as unknown as LinhaDoPainel;
-  const quantidade = { controle: "quantidade", tipo: "um número de linhas" } as unknown as LinhaDoPainel;
+  const medida = { controle: "medida", propriedade: "largura", tipo: "uma medida em cm" } as unknown as LinhaDoPainel;
+  const quantidade = { controle: "quantidade", propriedade: "níveis", tipo: "um número de linhas" } as unknown as LinhaDoPainel;
 
   it("o número ganha a unidade da linha", () => {
     expect(completarValor(medida, "1,25")).toBe("1,25 cm");
@@ -71,6 +71,11 @@ describe("valores digitados", () => {
     expect(completarValor(espaco, "1,5")).toBe("1,5 linha");
     expect(completarValor(espaco, "3")).toBe("3 linhas");
     expect(completarValor(espaco, "6 pt")).toBe("6 pt");
+    // Com 6 pt valendo, o controle do espaço é uma medida: a lista e a regra continuam as mesmas.
+    const emPontos = { ...espaco, controle: "medida" } as unknown as LinhaDoPainel;
+    expect(familiaDaLista(emPontos)).toBe("espaço");
+    expect(completarValor(emPontos, "2")).toBe("2 linhas");
+    expect(valoresComuns(emPontos)).toContain("meia linha");
   });
 });
 

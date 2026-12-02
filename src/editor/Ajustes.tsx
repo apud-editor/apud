@@ -125,6 +125,19 @@ export function LinhasDaJanelinha({ linhas, aplicarA, marca, aoEscolher }: { lin
   );
 }
 
+/** O erro da janelinha: se caiu fora da tela (a janelinha é alta), rola até ele para a pessoa ver o que o modelo recusou. */
+export function ErroDaJanelinha({ texto }: { texto: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    ref.current?.scrollIntoView?.({ block: "nearest" });
+  }, [texto]);
+  return (
+    <p ref={ref} className="janelinha-erro" role="alert">
+      {texto}
+    </p>
+  );
+}
+
 /**
  * O "Personalizar…" de uma linha de botões (4b-5, decisão 18): um botão pequeno
  * que abre um campo (ou dois, em "antes e depois") para escrever qualquer valor
@@ -254,16 +267,13 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
                     </button>
                   ))}
                 </div>
+                {l.personalizar && <Personalizar linha={l.rotulo} p={l.personalizar} aoEscrever={(escrita) => p.aoEscolher(escrita, l.opcoes[0]?.todosEm)} />}
               </div>
             ))}
         </div>
       )}
 
-      {p.erro && (
-        <p className="janelinha-erro" role="alert">
-          {p.erro}
-        </p>
-      )}
+      {p.erro && <ErroDaJanelinha texto={p.erro} />}
       {p.avisos.map((a) => (
         <p key={a} className="janelinha-aviso" role="status">
           {a}

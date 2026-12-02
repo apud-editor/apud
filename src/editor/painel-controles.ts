@@ -21,13 +21,14 @@ export function escritaDaLinha(l: LinhaDoPainel, texto: string): Escrita {
 export function completarValor(l: LinhaDoPainel, escrito: string): string {
   const t = escrito.trim();
   if (!/^\d+(?:[.,]\d+)?$/.test(t)) return t;
+  // O espaço (4a-1) aceita linhas, meia linha e pontos: o número sozinho vale como linhas. O controle dele
+  // muda com o valor que vale (6 pt é uma medida; 1 linha, uma quantidade), mas a regra é a mesma.
+  if (familiaDaLista(l) === "espaço") return `${t} ${Number(t.replace(",", ".")) < 2 ? "linha" : "linhas"}`;
   if (l.controle === "medida") {
     const unidade = /uma medida em (cm|pt)/.exec(l.tipo)?.[1];
     return unidade ? `${t} ${unidade}` : t;
   }
   if (l.controle === "quantidade") {
-    // O espaço (4a-1) também aceita meia linha e pontos: o número sozinho vale como linhas.
-    if (familiaDaLista(l) === "espaço") return `${t} ${Number(t.replace(",", ".")) < 2 ? "linha" : "linhas"}`;
     const plural = /^um número de ([^,]+)/.exec(l.tipo)?.[1];
     if (!plural) return t;
     return `${t} ${Number(t.replace(",", ".")) === 1 ? singular(plural) : plural}`;
@@ -46,7 +47,8 @@ export const VALORES_COMUNS: Record<FamiliaDaLista, readonly string[]> = {
 
 /** A que família de valores comuns a linha pertence, se pertence a alguma: pelo tipo que o modelo aceita. */
 export function familiaDaLista(l: Pick<LinhaDoPainel, "controle" | "tipo" | "propriedade">): FamiliaDaLista | null {
-  if (l.controle === "quantidade" && l.tipo.includes("meia linha")) return "espaço";
+  // O espaço troca de controle com o valor (linhas são uma quantidade; pontos, uma medida): a família é a mesma.
+  if ((l.controle === "quantidade" || l.controle === "medida") && l.tipo.includes("meia linha")) return "espaço";
   if (l.controle !== "medida") return null;
   if (l.propriedade.startsWith("recuo") && l.tipo.startsWith("uma medida em cm")) return "recuo";
   if (l.propriedade === "tamanho" && l.tipo.startsWith("uma medida em pt")) return "tamanho";

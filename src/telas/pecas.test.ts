@@ -199,9 +199,9 @@ describe("o ⚙ da peça", () => {
 
   it("o espaço antes da peça tem meia linha, e um valor da pessoa acende o Personalizar… (4b-5)", () => {
     const linhaDoEspaco = (peca: PecaDaFolha) => linhasDaPeca(abnt, peca, "este").find((l) => l.rotulo === "Espaço antes")!;
-    expect(linhaDoEspaco(titulo).opcoes.map((o) => o.rotulo)).toEqual(["Nenhum", "Meia linha", "1 linha", "2 linhas", "3 linhas"]);
+    expect(linhaDoEspaco(titulo).opcoes.map((o) => o.rotulo)).toEqual(["Nenhum", "½ linha", "1 linha", "2 linhas", "3 linhas"]);
     expect(linhaDoEspaco(titulo).personalizar?.ativo).toBe(false);
-    for (const [escrito, botao] of [["meia linha", "Meia linha"], ["2 linhas", "2 linhas"]]) {
+    for (const [escrito, botao] of [["meia linha", "½ linha"], ["2 linhas", "2 linhas"]]) {
       const l = linhaDoEspaco({ ...titulo, excecoes: { "espaço antes": escrito } } as PecaDaFolha);
       expect(l.opcoes.filter((o) => o.ativa).map((o) => o.rotulo), escrito).toEqual([botao]);
     }

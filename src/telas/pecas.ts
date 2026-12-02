@@ -253,7 +253,7 @@ const LARGURAS_DA_LOGO = [2, 3, 4, 5, 6, 8];
 // Os botões do espaço antes da peça; o resto (1,5 linha, 6 pt…) é do "Personalizar…" (4b-5).
 const ESPACOS = [
   { rotulo: "Nenhum", escrito: "nenhuma", tamanho: { linhas: 0 } },
-  { rotulo: "Meia linha", escrito: "meia linha", tamanho: { linhas: 0.5 } },
+  { rotulo: "½ linha", escrito: "meia linha", tamanho: { linhas: 0.5 } },
   { rotulo: "1 linha", escrito: "1 linha", tamanho: { linhas: 1 } },
   { rotulo: "2 linhas", escrito: "2 linhas", tamanho: { linhas: 2 } },
   { rotulo: "3 linhas", escrito: "3 linhas", tamanho: { linhas: 3 } },
