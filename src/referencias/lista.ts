@@ -6,7 +6,7 @@
 // 20/11/2026: o Typst do navegador não devolve o texto da lista sozinho).
 
 import { citacoesDoTexto } from "../citacoes/motor";
-import { ehInstituicao, obrasDaCitacao, type Autor, type Bloco, type Referencia } from "../documento/modelo";
+import { ehInstituicao, obraOriginalDaCitacao, obrasDaCitacao, type Autor, type Bloco, type Referencia } from "../documento/modelo";
 import { NOME_DO_TIPO_NA_TELA } from "./formulario";
 
 export interface ResumoDaReferencia {
@@ -87,7 +87,9 @@ export function ordenarParaGaveta(referencias: Referencia[]): Referencia[] {
 export function contarCitacoes(blocos: Bloco[]): Map<string, number> {
   const contagem = new Map<string, number>();
   for (const c of citacoesDoTexto(blocos)) {
-    for (const o of obrasDaCitacao(c)) contagem.set(o.referencia, (contagem.get(o.referencia) ?? 0) + 1);
+    // A obra original cadastrada de um apud (5d) também conta: apagá-la pede confirmação.
+    const original = obraOriginalDaCitacao(c);
+    for (const id of [...(original ? [original] : []), ...obrasDaCitacao(c).map((o) => o.referencia)]) contagem.set(id, (contagem.get(id) ?? 0) + 1);
   }
   return contagem;
 }

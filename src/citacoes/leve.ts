@@ -130,7 +130,8 @@ export function acrescentarObra(c: Citacao, referencia: string, localizador?: Lo
   if (obras.some((o) => o.referencia === referencia)) return { ok: false, mensagem: JA_ESTA };
   const nova: ObraCitada = { referencia, ...(localizador ? { localizador } : {}) };
   const direta = c.tipo !== "sem-referencia" && c.direta ? { direta: true as const } : {};
-  return conferida({ tipo: "parenteses", ...direta, obras: [...obras, nova] });
+  const aMao = c.tipo !== "sem-referencia" && c.aMao ? { aMao: c.aMao } : {};
+  return conferida({ tipo: "parenteses", ...direta, obras: [...obras, nova], ...aMao });
 }
 
 /** Tira a obra número `indice` (a citação entre parênteses precisa ficar com pelo menos uma). */
@@ -231,10 +232,12 @@ export function comFormaNoTexto(c: Citacao, forma: FormaNoTexto): Citacao {
   if (formaNoTexto(c) === null || formaNoTexto(c) === forma) return c;
   const obra = obrasDaCitacao(c)[0];
   const direta = c.tipo !== "sem-referencia" && c.direta ? { direta: true } : {};
+  // O texto escrito à mão (5d) continua: só a pessoa o tira ("voltar ao automático").
+  const aMao = c.tipo !== "sem-referencia" && c.aMao ? { aMao: c.aMao } : {};
   const nova: Citacao =
     forma === "parenteses"
-      ? { tipo: "parenteses", ...direta, obras: [obra] }
-      : { tipo: "narrativa", ...direta, obra, ...(forma === "sobrenome" ? {} : { autor: forma }) };
+      ? { tipo: "parenteses", ...direta, obras: [obra], ...aMao }
+      : { tipo: "narrativa", ...direta, obra, ...(forma === "sobrenome" ? {} : { autor: forma }), ...aMao };
   return conferirCitacao(nova) ?? c;
 }
 

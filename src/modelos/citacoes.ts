@@ -71,6 +71,9 @@ export const MESMO_SOBRENOME_E_INICIAIS = ["só as iniciais", "prenomes por exte
 /** Onde as iniciais entram: "J. Silva" ou "Silva, J.". */
 export const LUGAR_DAS_INICIAIS = ["antes do sobrenome", "depois do sobrenome"] as const;
 
+/** A obra original de uma citação de citação na lista de referências (5d). */
+export const OBRA_ORIGINAL_NAS_REFERENCIAS = ["só a obra consultada", "também a obra original"] as const;
+
 /** A ordem das letras 2020a e 2020b (e, na 5c, a da lista). */
 export const ORDEM_DAS_LETRAS = { peloTitulo: "pelo título", pelaData: "pela data" } as const;
 
@@ -164,7 +167,13 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   com("citação de citação, expressão", texto()),
   com("citação de citação, destaque", opcao("normal", "itálico")),
   com("citação de citação, vírgula antes", simNao()),
-  so("citação de citação, nas referências", opcao("só a obra consultada")),
+  // A obra original de um apud, quando é uma obra cadastrada (5d, ideia 24 da decisão 37): a ABNT
+  // (NBR 10520:2023) e a APA (APA 7, 8.6) põem na lista só a obra consultada; algumas faculdades
+  // pedem também a original. Até a 5d, a regra só dizia o que a norma pede.
+  com("citação de citação, nas referências", opcao(...OBRA_ORIGINAL_NAS_REFERENCIAS), {
+    nome: "Obra original da citação de citação",
+    explicacao: "Na citação de citação (Freud, 1915 apud Costa, 2021), a lista de referências traz só a obra que você leu (Costa), como a norma pede, ou também a original (Freud), quando ela está cadastrada.",
+  }),
   so("citação, supressão", texto()),
   so("citação, comentário seu", texto()),
   so("citação sem referência", opcao("permitida")),

@@ -247,6 +247,8 @@ import {
   TIPOS_DE_REFERENCIA,
   FORMAS_DO_AUTOR_NO_TEXTO,
   type FormaDoAutorNoTexto,
+  type CitacaoAMao,
+  type TrechoAMao,
   TIPOS_DE_TRABALHO,
   PRIMEIRA_VERSAO_DO_FORMATO,
   VERSAO_DO_FORMATO,
@@ -299,6 +301,7 @@ import {
   copiaDaVersao18,
   neutroNasDesligadas,
   copiaDaVersao24,
+  copiaDaVersao25,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -312,7 +315,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 25;
+export const VERSAO_DO_ARQUIVO = 26;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -394,7 +397,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const semDesligadas = anteriorA5a3 ? neutroNasDesligadas(lido, embutido("Em branco")) : lido;
   // Até a 24, sem as regras de citação da 5c: entram com o valor neutro (o do Em branco), antes de completar o resto.
   const comA5c = dados.versao < 25 ? copiaDaVersao24(semDesligadas, embutido("Em branco"), referenciaDaCopia(semDesligadas, embutido)) : semDesligadas;
-  const modelo = incompleta ? completarCopia(comA5c, referenciaDaCopia(comA5c, embutido)) : comA5c;
+  // Até a 25, sem as regras que ganharam efeito na 5d: entram com o valor neutro (o do Em branco).
+  const comA5d = dados.versao < 26 ? copiaDaVersao25(comA5c, embutido("Em branco")) : comA5c;
+  const modelo = incompleta ? completarCopia(comA5d, referenciaDaCopia(comA5d, embutido)) : comA5d;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -1116,7 +1121,22 @@ function conferirObra(v: unknown): ObraCitada | null {
   }
   if (v.grifo) obra.grifo = true;
   if (v.traducao) obra.traducao = true;
+  // O texto livre antes e depois da obra (5d, versão 26).
+  if (!opcional(v.antes, texto) || !opcional(v.depois, texto)) return null;
+  if (v.antes) obra.antes = v.antes;
+  if (v.depois) obra.depois = v.depois;
   return obra;
+}
+
+/** O texto escrito à mão (5d, versão 26): os pedaços (só o itálico) e o que o Apud escrevia. */
+function conferirAMao(v: unknown): CitacaoAMao | null {
+  if (!objeto(v) || !texto(v.automatica) || !Array.isArray(v.texto)) return null;
+  const pedacos: TrechoAMao[] = [];
+  for (const p of v.texto) {
+    if (!objeto(p) || !texto(p.texto) || !opcional(p.italico, simOuNao)) return null;
+    pedacos.push(p.italico ? { texto: p.texto, italico: true } : { texto: p.texto });
+  }
+  return { texto: pedacos, automatica: v.automatica };
 }
 
 /**
@@ -1126,24 +1146,34 @@ function conferirObra(v: unknown): ObraCitada | null {
 export function conferirCitacao(v: unknown): Citacao | null {
   if (!objeto(v) || !opcional(v.direta, simOuNao)) return null;
   const direta = v.direta ? { direta: true } : {};
+  // O texto escrito à mão (5d, versão 26), em qualquer citação com obra.
+  let aMao: { aMao?: CitacaoAMao } = {};
+  if (v.aMao !== undefined && v.tipo !== "sem-referencia") {
+    const lido = conferirAMao(v.aMao);
+    if (!lido) return null;
+    aMao = { aMao: lido };
+  }
   switch (v.tipo) {
     case "parenteses": {
       if (!Array.isArray(v.obras) || v.obras.length === 0) return null;
       const obras = v.obras.map(conferirObra);
       if (obras.some((o) => !o)) return null;
-      return { tipo: "parenteses", ...direta, obras: obras as ObraCitada[] };
+      return { tipo: "parenteses", ...direta, obras: obras as ObraCitada[], ...aMao };
     }
     case "narrativa": {
       const obra = conferirObra(v.obra);
       // A forma do autor (5c, versão 25): sem ela, só o sobrenome.
       if (v.autor !== undefined && !(FORMAS_DO_AUTOR_NO_TEXTO as readonly unknown[]).includes(v.autor)) return null;
       const autor = v.autor ? { autor: v.autor as FormaDoAutorNoTexto } : {};
-      return obra && { tipo: "narrativa", ...direta, obra, ...autor };
+      return obra && { tipo: "narrativa", ...direta, obra, ...autor, ...aMao };
     }
     case "apud": {
       const obra = conferirObra(v.obra);
       if (!obra || !texto(v.original)) return null;
-      return { tipo: "apud", ...direta, original: v.original, obra };
+      // A obra original cadastrada (5d, versão 26).
+      if (!opcional(v.referenciaOriginal, texto)) return null;
+      const original = v.referenciaOriginal ? { referenciaOriginal: v.referenciaOriginal } : {};
+      return { tipo: "apud", ...direta, original: v.original, ...original, obra, ...aMao };
     }
     case "sem-referencia":
       return texto(v.texto) ? { tipo: "sem-referencia", texto: v.texto } : null;
