@@ -1057,8 +1057,8 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
           key={chaveDoItem(item, i)}
           item={item}
           escolhido={i === estado.selecionado}
-          previa={i === estado.selecionado && item.tipo === "obra" ? () => textoDaPrevia(item, estado.consulta.localizador, previa, estado.base) : null}
-          chaveDaPrevia={item.tipo === "obra" ? JSON.stringify([item.referencia.id, estado.consulta.localizador, estado.base]) : ""}
+          previa={i === estado.selecionado && item.tipo === "obra" ? () => textoDaPrevia(item, estado.consulta.localizador, previa, estado.base, estado.soOAno) : null}
+          chaveDaPrevia={item.tipo === "obra" ? JSON.stringify([item.referencia.id, estado.consulta.localizador, estado.base, estado.soOAno]) : ""}
           aoEscolher={() => controle.confirmar(i)}
         />
       ))}
@@ -1067,7 +1067,9 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
         dicas={
           controle.modo === "outra-obra"
             ? [["↑ ↓", "escolher"], ["Enter", "acrescentar"], ["Esc", "fechar"]]
-            : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", "autor no texto"], ["Esc", "fechar"]]
+            : estado.soOAno
+              ? [["↑ ↓", "escolher"], ["Enter", "inserir só o ano"], ["Esc", "fechar"]]
+              : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", "autor no texto"], ["-@", "só o ano"], ["Esc", "fechar"]]
         }
       />
     </div>
@@ -1081,13 +1083,14 @@ function textoDaPrevia(
   localizador: Parameters<typeof citacaoRapida>[1],
   previa?: PreviaDaCitacao,
   base?: Citacao | null,
+  soOAno = false,
 ): ReturnType<PreviaDaCitacao> {
   // No ";": como a citação fica com a obra acrescentada.
   if (base) {
     const nova = acrescentarObra(base, item.referencia.id, localizador);
     return nova.ok ? (previa?.(nova.citacao) ?? null) : null;
   }
-  return previa?.(citacaoRapida(item.referencia.id, localizador)) ?? null;
+  return previa?.(citacaoRapida(item.referencia.id, localizador, soOAno, soOAno ? "só o ano" : undefined)) ?? null;
 }
 
 function LinhaDoArroba({

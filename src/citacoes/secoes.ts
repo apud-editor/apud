@@ -38,7 +38,8 @@ export const SECOES: SecaoDaJanela[] = [
     id: "forma",
     titulo: "Citação direta e autor no texto",
     emUso: (f) => f.direta || (f.oQue === "obra" && f.autorNoTexto),
-    resumo: (f) => [f.direta ? "direta" : "", f.oQue === "obra" && f.autorNoTexto ? "autor no texto" : ""].filter(Boolean).join(", "),
+    // Desde a 5c-2, com a forma do nome: "nome completo", "só o ano".
+    resumo: (f) => [f.direta ? "direta" : "", f.oQue === "obra" && f.autorNoTexto ? (f.autor ?? "autor no texto") : ""].filter(Boolean).join(", "),
   },
   {
     id: "onde",

@@ -1,13 +1,14 @@
 import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Citacao, Referencia } from "../documento/modelo";
-import { aplicarPaginas, acrescentarObra, descreverJanelinha, tirarObra, trocarObra } from "../citacoes/leve";
+import { aplicarPaginas, acrescentarObra, comFormaNoTexto, descreverJanelinha, formaNoTexto, tirarObra, trocarObra, type FormaNoTexto } from "../citacoes/leve";
 import { obrasDaCitacao } from "../documento/modelo";
 import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
 import type { EstadoDaEdicao } from "./edicao-da-citacao";
 import { Icone } from "./icones";
 import { ondeFica } from "./posicao";
 import { Teclas } from "./Teclas";
+import { FormasDoAutor } from "./FormasDoAutor";
 
 /** O cabeçalho e a barra do editor ficam por cima da janelinha: ela não sobe até eles. */
 const TOPO_LIVRE = 132;
@@ -36,6 +37,11 @@ const MAXIMO_NA_LISTA = 6;
  * A janelinha de editar a citação (parte 3i): a obra e a página, embaixo da
  * citação. Trocar a página é escrever e dar Enter; trocar a obra é clicar no
  * nome dela e escolher outra. "Mais opções…" abre a janela completa.
+ *
+ * Desde a 5c-2, a citação de uma obra só tem a linha "Como entra no texto":
+ * entre parênteses, o sobrenome, o nome completo ou só o ano (FormasDoAutor).
+ * Ela fica entre a obra e a prévia; o texto livre antes e depois da citação
+ * (5d, ideia 31) entra em cada obra, embaixo da página, sem mexer nela.
  *
  * Os campos são os mesmos em qualquer norma e em qualquer sistema de citação:
  * o texto da citação vem sempre do motor (o `previa`).
@@ -167,6 +173,13 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
     focarPagina(escolhendo);
   };
 
+  const forma = escolhendo === null ? formaNoTexto(citacaoAgora) : null;
+  const trocarForma = (f: FormaNoTexto) => {
+    const base = rascunho.ok ? rascunho.citacao : c;
+    setC(comFormaNoTexto(base, f));
+    setErro(null);
+  };
+
   const tirar = (i: number) => {
     const base = rascunho.ok ? rascunho.citacao : c;
     const r = tirarObra(base, i);
@@ -256,6 +269,8 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
           );
         })}
       </ul>
+
+      {forma !== null && <FormasDoAutor id="jc-formas" rotulo="Como entra no texto" citacao={citacaoAgora} atual={forma} previa={previa} aoEscolher={trocarForma} />}
 
       {escolhendo !== null && (
         <div className="jc-lista">

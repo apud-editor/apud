@@ -3641,6 +3641,61 @@ button.ab-pagina-nova:focus {
   overflow-y: auto;
   scrollbar-width: thin;
 }
+/* A linha "Como entra no texto" (5c-2): as formas da citação de uma obra só,
+   na janelinha e na janela de citar. Botões que quebram de linha, porque o
+   nome completo de três autores é comprido. */
+.formas-do-autor {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.formas-rotulo {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 12px;
+  font-weight: 600;
+}
+.formas-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.formas-opcoes button {
+  max-width: 100%;
+  padding: 4px 11px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+.formas-opcoes button:hover {
+  border-color: var(--destaque);
+}
+.formas-opcoes button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--destaque-claro);
+}
+.formas-opcoes button.on {
+  border-color: var(--destaque);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  .formas-opcoes button {
+    transition: none;
+  }
+}
+.janela-secao-corpo .formas-do-autor {
+  margin-top: 4px;
+}
+
 .jc-previa {
   display: flex;
   flex-direction: column;

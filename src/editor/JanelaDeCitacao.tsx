@@ -15,6 +15,8 @@ import { SECOES, secoesEmUso, type IdDaSecao } from "../citacoes/secoes";
 import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
 import type { EstadoDaJanela } from "./citacoes";
 import { prenderTab } from "./foco";
+import { FormasDoAutor } from "./FormasDoAutor";
+import { exemploDaForma, type FormaNoTexto } from "../citacoes/leve";
 import { Icone } from "./icones";
 
 interface Props {
@@ -91,7 +93,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
   };
 
   const maisUmaObra = () => {
-    setF((atual) => ({ ...atual, obras: [...atual.obras, obraVazia()], autorNoTexto: false }));
+    setF((atual) => ({ ...atual, obras: [...atual.obras, obraVazia()], autorNoTexto: false, autor: undefined }));
     setAtiva(f.obras.length);
     setBusca("");
     setTimeout(() => campoDeBusca.current?.focus());
@@ -126,6 +128,11 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
     () => (citacaoDoFormulario.ok ? previa(citacaoDoFormulario.citacao) : null),
     JSON.stringify(citacaoDoFormulario.ok ? citacaoDoFormulario.citacao : null),
   );
+
+  // A linha "Como entra no texto" (5c-2): a forma de agora e a citação dos exemplos (só a obra escolhida, sem página).
+  const formaDoFormulario: FormaNoTexto = !f.autorNoTexto ? "parenteses" : (f.autor ?? "sobrenome");
+  const obraEscolhida = f.oQue === "obra" && linhas.length === 1 ? linhas[0].referencia : "";
+  const citacaoDaObra = useMemo(() => (obraEscolhida ? exemploDaForma({ tipo: "parenteses", obras: [{ referencia: obraEscolhida }] }, "parenteses") : null), [obraEscolhida]);
 
   const janela = useRef<HTMLFormElement>(null);
 
@@ -361,19 +368,21 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                             Direta <span className="dica-form">— você copia o trecho; a norma pede a página</span>
                           </span>
                         </label>
-                        {f.oQue === "obra" && (
-                          <label className="opcao-escolha">
-                            <input
-                              type="checkbox"
-                              checked={f.autorNoTexto && linhas.length === 1}
-                              disabled={linhas.length > 1}
-                              onChange={(ev) => mudar({ autorNoTexto: ev.target.checked })}
+                        {f.oQue === "obra" &&
+                          (linhas.length === 1 ? (
+                            <FormasDoAutor
+                              id="citacao-formas"
+                              rotulo="Como a obra entra no texto"
+                              citacao={citacaoDaObra}
+                              atual={formaDoFormulario}
+                              previa={previa}
+                              aoEscolher={(forma: FormaNoTexto) =>
+                                mudar(forma === "parenteses" ? { autorNoTexto: false, autor: undefined } : { autorNoTexto: true, autor: forma === "sobrenome" ? undefined : forma })
+                              }
                             />
-                            <span>
-                              Autor no texto <span className="dica-form">— o nome entra na frase: Silva (2019). {linhas.length > 1 ? "Só com uma obra." : ""}</span>
-                            </span>
-                          </label>
-                        )}
+                          ) : (
+                            <p className="dica-form">Com várias obras, a citação fica entre parênteses.</p>
+                          ))}
                       </>
                     )}
 

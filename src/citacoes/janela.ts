@@ -7,7 +7,7 @@
 // ABNT ou da APA é o motor de citações (motor.ts), com as regras do perfil.
 
 import { conferirCitacao } from "../arquivos/formato";
-import type { Citacao, Localizador, ObraCitada } from "../documento/modelo";
+import type { Citacao, FormaDoAutorNoTexto, Localizador, ObraCitada } from "../documento/modelo";
 
 /** O que a pessoa está citando. */
 export type OQueSeCita =
@@ -45,6 +45,11 @@ export interface FormularioDeCitacao {
   oQue: OQueSeCita;
   /** Autor no texto: "Silva (2019)". Só com uma obra. */
   autorNoTexto: boolean;
+  /**
+   * Com o autor no texto, a forma do nome (5c): o nome completo, "Leonel Pavan
+   * (2025)", ou só o ano, "(2025)". Sem ela, o sobrenome: "Pavan (2025)".
+   */
+  autor?: FormaDoAutorNoTexto;
   /** Citação direta (transcrição do trecho): a norma pede a página. */
   direta: boolean;
   /** Em "obra": uma ou mais. Em "apud": só a primeira (a obra que você leu). */
@@ -102,7 +107,7 @@ export function citacaoParaFormulario(c: Citacao): FormularioDeCitacao {
     case "parenteses":
       return { ...base, direta: !!c.direta, obras: c.obras.map(obraParaFormulario) };
     case "narrativa":
-      return { ...base, autorNoTexto: true, direta: !!c.direta, obras: [obraParaFormulario(c.obra)] };
+      return { ...base, autorNoTexto: true, ...(c.autor ? { autor: c.autor } : {}), direta: !!c.direta, obras: [obraParaFormulario(c.obra)] };
     case "apud":
       return { ...base, oQue: "apud", direta: !!c.direta, original: c.original, obras: [obraParaFormulario(c.obra)] };
     case "sem-referencia":
@@ -194,7 +199,7 @@ export function formularioParaCitacao(f: FormularioDeCitacao): ResultadoDaJanela
       // Autor no texto só vale com uma obra; com várias, a citação fica entre parênteses.
       citacao =
         lista.length === 1 && f.autorNoTexto
-          ? { tipo: "narrativa", ...direta, obra: lista[0] }
+          ? { tipo: "narrativa", ...direta, obra: lista[0], ...(f.autor ? { autor: f.autor } : {}) }
           : { tipo: "parenteses", ...direta, obras: lista };
     }
   }

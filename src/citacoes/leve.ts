@@ -17,7 +17,7 @@
 // (conferirCitacao), como o que a janela completa monta (janela.ts).
 
 import { conferirCitacao } from "../arquivos/formato";
-import { obrasDaCitacao, type Citacao, type Localizador, type ObraCitada } from "../documento/modelo";
+import { obrasDaCitacao, type Citacao, type FormaDoAutorNoTexto, type Localizador, type ObraCitada } from "../documento/modelo";
 import { localizadorDoTexto } from "./rapida";
 
 export type Resultado = { ok: true; citacao: Citacao } | { ok: false; mensagem: string };
@@ -200,4 +200,51 @@ export function descreverJanelinha(c: Citacao): DescricaoDaJanelinha {
   if (podeAcrescentarObra(c)) acoes.push("outra-obra");
   acoes.push("mais-opcoes", "remover");
   return { linhas, acoes };
+}
+
+// ---------------------------------------------------------------------------
+// A forma do autor (5c-2): a linha "Como entra no texto" da janelinha e da
+// janela de citar. Uma citação de uma obra só pode estar entre parênteses ou
+// com o autor no texto, e com o autor no texto guarda a forma do nome
+// (`Citacao.autor`, 5c-1): o sobrenome (sem o campo), o nome completo ou só o
+// ano. As quatro formas ficam numa linha só, como o "Suprimir autor" do Zotero
+// (escolha do Francisco, 02/12/2026: a caixa "Autor no texto" virou parte dela).
+
+export type FormaNoTexto = "parenteses" | "sobrenome" | FormaDoAutorNoTexto;
+
+/** As formas, na ordem da linha: (Silva, 2019) · Silva (2019) · João Silva (2019) · (2019). */
+export const FORMAS_NO_TEXTO: readonly FormaNoTexto[] = ["parenteses", "sobrenome", "nome completo", "só o ano"];
+
+/**
+ * A forma de uma citação, se ela pode trocar de forma: só a de uma obra, entre
+ * parênteses ou com o autor no texto. Com várias obras, a citação de citação e
+ * a fala sem referência não têm a linha (null).
+ */
+export function formaNoTexto(c: Citacao): FormaNoTexto | null {
+  if (c.tipo === "parenteses") return c.obras.length === 1 ? "parenteses" : null;
+  if (c.tipo === "narrativa") return c.autor ?? "sobrenome";
+  return null;
+}
+
+/** A mesma citação na forma pedida (a obra, a página e a citação direta ficam). Sem a linha, volta como está. */
+export function comFormaNoTexto(c: Citacao, forma: FormaNoTexto): Citacao {
+  if (formaNoTexto(c) === null || formaNoTexto(c) === forma) return c;
+  const obra = obrasDaCitacao(c)[0];
+  const direta = c.tipo !== "sem-referencia" && c.direta ? { direta: true } : {};
+  const nova: Citacao =
+    forma === "parenteses"
+      ? { tipo: "parenteses", ...direta, obras: [obra] }
+      : { tipo: "narrativa", ...direta, obra, ...(forma === "sobrenome" ? {} : { autor: forma }) };
+  return conferirCitacao(nova) ?? c;
+}
+
+/**
+ * A citação como exemplo de cada forma, com o nome da própria obra e sem a
+ * página: "Pavan (2025)", e não "Pavan (2025, p. 4)". A linha mostra só o
+ * jeito do nome; a página aparece na prévia "Na norma", embaixo.
+ */
+export function exemploDaForma(c: Citacao, forma: FormaNoTexto): Citacao {
+  const obra = obrasDaCitacao(c)[0];
+  if (!obra || formaNoTexto(c) === null) return c;
+  return comFormaNoTexto({ tipo: "parenteses", obras: [{ referencia: obra.referencia }] }, forma);
 }

@@ -10,6 +10,10 @@ import { citacaoParaFormulario, formularioParaCitacao } from "./janela";
 import {
   acrescentarObra,
   aplicarPaginas,
+  comFormaNoTexto,
+  exemploDaForma,
+  formaNoTexto,
+  FORMAS_NO_TEXTO,
   comLocalizadorDigitado,
   descreverJanelinha,
   lerLocalizador,
@@ -228,5 +232,42 @@ describe("a janelinha mostra as mesmas linhas em qualquer norma", () => {
       const r = formularioParaCitacao(citacaoParaFormulario(c));
       expect(r.ok && r.citacao).toEqual(c);
     }
+  });
+});
+
+describe("a forma do autor (5c-2): a linha “Como entra no texto”", () => {
+  const leonel: Referencia = { id: "leonel", tipo: "livro", autores: [{ sobrenome: "Pavan", prenomes: "Leonel" }], titulo: "Obra", data: { ano: 2025 } };
+  const naAbnt = (c: Citacao) => textoDaCitacao(previaDaCitacao([], [...refs, leonel], abnt, c));
+
+  it("só a citação de uma obra tem a linha: entre parênteses ou com o autor no texto", () => {
+    expect(formaNoTexto(um())).toBe("parenteses");
+    expect(formaNoTexto({ tipo: "narrativa", obra: { referencia: "silva" } })).toBe("sobrenome");
+    expect(formaNoTexto({ tipo: "narrativa", obra: { referencia: "silva" }, autor: "só o ano" })).toBe("só o ano");
+    expect(formaNoTexto({ tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "costa" }] })).toBeNull();
+    expect(formaNoTexto({ tipo: "apud", original: "Freud, 1915", obra: { referencia: "silva" } })).toBeNull();
+    expect(formaNoTexto({ tipo: "sem-referencia", texto: "Usuária A" })).toBeNull();
+  });
+
+  it("troca a forma e guarda a obra, a página e a citação direta; cada forma sai do motor", () => {
+    const c: Citacao = { tipo: "parenteses", direta: true, obras: [{ referencia: "leonel", localizador: pagina("4") }] };
+    const textos = FORMAS_NO_TEXTO.map((f) => naAbnt(comFormaNoTexto(c, f)));
+    expect(textos).toEqual(["(Pavan, 2025, p. 4)", "Pavan (2025, p. 4)", "Leonel Pavan (2025, p. 4)", "(2025, p. 4)"]);
+    expect(comFormaNoTexto(c, "só o ano")).toEqual({ tipo: "narrativa", direta: true, obra: { referencia: "leonel", localizador: pagina("4") }, autor: "só o ano" });
+    // Voltar ao sobrenome tira o campo (sem ele, o sobrenome, como até a versão 24).
+    expect(comFormaNoTexto(comFormaNoTexto(c, "nome completo"), "sobrenome")).toEqual({ tipo: "narrativa", direta: true, obra: { referencia: "leonel", localizador: pagina("4") } });
+    expect(comFormaNoTexto(comFormaNoTexto(c, "só o ano"), "parenteses")).toEqual(c);
+    // Tudo passa pela conferência do arquivo.
+    for (const f of FORMAS_NO_TEXTO) expect(conferirCitacao(comFormaNoTexto(c, f))).toEqual(comFormaNoTexto(c, f));
+  });
+
+  it("com várias obras (ou no apud), a forma não muda nada", () => {
+    const duas: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva" }, { referencia: "costa" }] };
+    expect(comFormaNoTexto(duas, "sobrenome")).toBe(duas);
+  });
+
+  it("o exemplo de cada forma: o nome da própria obra, sem a página", () => {
+    const c: Citacao = { tipo: "narrativa", obra: { referencia: "leonel", localizador: pagina("4") }, autor: "nome completo" };
+    expect(FORMAS_NO_TEXTO.map((f) => naAbnt(exemploDaForma(c, f)))).toEqual(["(Pavan, 2025)", "Pavan (2025)", "Leonel Pavan (2025)", "(2025)"]);
+    expect(naNorma(exemploDaForma(um("silva", pagina("9")), "sobrenome")).apa).toBe("Silva (2019)");
   });
 });
