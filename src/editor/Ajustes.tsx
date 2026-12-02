@@ -429,6 +429,9 @@ const posDoBloco = (doc: EditorTipTap["state"]["doc"], indice: number) => {
   return pos;
 };
 
+/** O respiro entre a janelinha do ⚙ e as bordas da folha que se vê. */
+const MARGEM_NA_FOLHA = 8;
+
 export function AjustesDoBloco({
   editor,
   folha,
@@ -562,6 +565,29 @@ export function AjustesDoBloco({
   const blocoDoAlvo = blocoAjustavel(doc.maybeChild(alvo));
   const lugarDoAlvo = folha.current && podeMover(doc.maybeChild(alvo)) ? medirBloco(editor, folha.current, alvo) : null;
   const lugarDaJanela = folha.current && janela && bloco ? medirBloco(editor, folha.current, janela.indice) : null;
+
+  // A janelinha inteira à vista (correção de 02/12/2026: perto do fim da tela, ela passava da
+  // janela). Embaixo do ⚙ quando cabe; senão, em cima do bloco; senão, a folha rola o mínimo
+  // para ela caber. Mais alta que a folha, ela rola por dentro.
+  useLayoutEffect(() => {
+    const lugar = caixa.current;
+    const f = folha.current;
+    const jan = lugar?.firstElementChild as HTMLElement | null | undefined;
+    if (!lugar || !f || !jan || !lugarDaJanela) return;
+    jan.style.maxHeight = `${Math.max(f.clientHeight - 2 * MARGEM_NA_FOLHA, 200)}px`;
+    jan.style.overflowY = "auto";
+    const altura = jan.offsetHeight;
+    const embaixo = lugarDaJanela.top + 32;
+    const fimVisivel = f.scrollTop + f.clientHeight - MARGEM_NA_FOLHA;
+    let topo = embaixo;
+    if (embaixo + altura > fimVisivel) {
+      const emCima = lugarDaJanela.top - MARGEM_NA_FOLHA - altura;
+      if (emCima >= f.scrollTop + MARGEM_NA_FOLHA) topo = emCima;
+      else f.scrollTop += embaixo + altura - fimVisivel;
+    }
+    lugar.style.top = `${topo}px`;
+    // Só quando a janelinha abre ou muda (e não quando a pessoa rola a folha para longe dela).
+  }, [janela, lugarDaJanela?.top, lugarDaJanela?.left]); // eslint-disable-line react-hooks/exhaustive-deps
   const modelo = titulos.modelo;
 
   const escolher = (escrita: Escrita, todosEm?: string) => {

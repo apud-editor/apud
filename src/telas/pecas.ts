@@ -328,7 +328,7 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
   linhas.push(
     comPersonalizar(
       linha("Espaço antes", "espaço antes", ESPACOS.map((e) => ({ rotulo: e.rotulo, escrito: e.escrito, ativa: ehEsteTamanho(espacoAntes?.valor, e.tamanho) }))),
-      [{ rotulo: "Espaço antes", propriedade: "espaço antes", valor: espacoAntes?.texto ?? "nenhuma" }],
+      [{ rotulo: "Espaço antes", propriedade: "espaço antes", valor: espacoAntes?.texto ?? "nenhuma", unidade: "linha" }],
       "1,5 linha, 6 pt, meia linha",
     ),
   );
@@ -384,81 +384,7 @@ function comExcecoes(peca: PecaDaFolha, excecoes: Excecoes | undefined): PecaDaF
   return nova;
 }
 
-// ---------------------------------------------------------------------------
-// Desfazer a arrumação das folhas (Ctrl+Z com o foco na folha)
-
-/** O campo `faixas` de cada folha mexida, como estava (undefined: a folha seguia o modelo). */
-export type PassoDaArrumacao = Array<{ folha: FolhaEmFaixas; faixas: FaixasDaFolha | undefined }>;
-
-/** As faixas que a folha guarda, ou null se ela não está na abertura. */
-function faixasGuardadas(abertura: Abertura, folha: FolhaEmFaixas): FaixasDaFolha | undefined | null {
-  const b = abertura.blocos.find((x) => x.tipo === folha);
-  return b && ehFolhaMontada(b) ? b.faixas : null;
-}
-
-function comFaixasGuardadas(abertura: Abertura, passo: PassoDaArrumacao): Abertura {
-  return {
-    ...abertura,
-    blocos: abertura.blocos.map((b) => {
-      const p = passo.find((x) => x.folha === b.tipo);
-      if (!p || !ehFolhaMontada(b)) return b;
-      const novo: FolhaMontada = { ...b };
-      if (p.faixas) novo.faixas = structuredClone(p.faixas);
-      else delete novo.faixas;
-      return novo;
-    }),
-  };
-}
-
-/**
- * O histórico da arrumação: só as faixas da capa, da folha de rosto e da página de título, para o
- * Ctrl+Z não desfazer o que a pessoa escreveu nos outros blocos. O desfazer do
- * texto continua separado (cada campo tem o seu).
- */
-export class HistoricoDaArrumacao {
-  private feitos: PassoDaArrumacao[] = [];
-  private desfeitos: PassoDaArrumacao[] = [];
-  constructor(private readonly limite = 100) {}
-
-  /** Guarda como as folhas estavam antes de uma mudança. */
-  guardar(antes: Abertura, folhas: FolhaEmFaixas[]): void {
-    const passo = folhas.flatMap((folha) => {
-      const f = faixasGuardadas(antes, folha);
-      return f === null ? [] : [{ folha, faixas: f && structuredClone(f) }];
-    });
-    if (!passo.length) return;
-    this.feitos.push(passo);
-    if (this.feitos.length > this.limite) this.feitos.shift();
-    this.desfeitos = [];
-  }
-
-  get podeDesfazer() {
-    return this.feitos.length > 0;
-  }
-  get podeRefazer() {
-    return this.desfeitos.length > 0;
-  }
-
-  /** A abertura com a última mudança desfeita, ou null se não há o que desfazer. */
-  desfazer(atual: Abertura): Abertura | null {
-    return this.andar(atual, this.feitos, this.desfeitos);
-  }
-
-  refazer(atual: Abertura): Abertura | null {
-    return this.andar(atual, this.desfeitos, this.feitos);
-  }
-
-  private andar(atual: Abertura, de: PassoDaArrumacao[], para: PassoDaArrumacao[]): Abertura | null {
-    const passo = de.pop();
-    if (!passo) return null;
-    para.push(passo.flatMap(({ folha }) => {
-      const f = faixasGuardadas(atual, folha);
-      return f === null ? [] : [{ folha, faixas: f && structuredClone(f) }];
-    }));
-    return comFaixasGuardadas(atual, passo);
-  }
-}
-
+// O desfazer da arrumação das folhas ficou no histórico da Abertura inteira (historico-da-abertura.ts, 02/12/2026).
 
 // ---------------------------------------------------------------------------
 // A logo (parte 3c-2b): uma imagem só por trabalho, usada em todas as folhas

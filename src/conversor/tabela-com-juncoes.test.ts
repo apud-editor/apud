@@ -81,3 +81,36 @@ describe("tabela com células juntadas (3f)", () => {
     expect(paginas(codigo(documento(tabelaDeRegioes(), tabelaDeRegioes({ fios: "todos os fios" })), "apa.txt"))).toBeGreaterThanOrEqual(1);
   });
 });
+
+describe("a largura automática com uma célula juntada na primeira coluna (correção de 02/12/2026)", () => {
+  const c = (t: string) => [{ texto: t }];
+  const longo = "Acolhimento inicial com escuta qualificada, avaliação de risco e encaminhamento para a equipe de referência do território";
+  const comJuncao = (especie?: "quadro", juncoes = [{ linha: 1, coluna: 0, linhas: 1, colunas: 2 }]): Tabela => ({
+    tipo: "tabela",
+    especie,
+    titulo: c("Etapas"),
+    fonte: c("A autora."),
+    cabecalho: 1,
+    linhas: [
+      [c("Etapa"), c("Responsável"), c("Descrição")],
+      [c(longo), c(""), c("Primeira consulta")],
+      [c("Triagem"), c("Equipe"), c(longo)],
+    ],
+    juncoes,
+  });
+
+  it("a primeira coluna é medida só pelas células dela que não se juntam para o lado (ABNT, o quadro; APA, a tabela)", () => {
+    for (const [arquivo, especie] of [["abnt.txt", "quadro"], ["apa.txt", undefined]] as const) {
+      const t = daTabela(codigo(documento(comJuncao(especie)), arquivo));
+      expect(t, arquivo).toContain("let natural = calc.max(0pt, ..([Etapa], [Triagem],).map(medir))");
+      expect(t, arquivo).toContain("grade((primeira, ..((1fr,) * 2)))");
+      expect(paginas(codigo(documento(comJuncao(especie)), arquivo)), arquivo).toBe(1);
+    }
+  });
+
+  it("sem uma junção que saia da primeira coluna para o lado, o código é o de sempre", () => {
+    const t = daTabela(codigo(documento(comJuncao("quadro", [{ linha: 1, coluna: 1, linhas: 1, colunas: 2 }]))));
+    expect(t).not.toContain("let natural");
+    expect(t).toContain("grade((auto, ..((1fr,) * 2)))");
+  });
+});

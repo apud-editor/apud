@@ -20,14 +20,13 @@ import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia } from "../ref
 import type { EstadoDaEdicao } from "./edicao-da-citacao";
 import { Icone } from "./icones";
 import { ondeFica } from "./posicao";
+import { MARGEM_DA_TELA, topoLivre, useSeguirAAncora } from "./seguir";
 import { Teclas } from "./Teclas";
 import { FormasDoAutor } from "./FormasDoAutor";
 import type { IdDaSecao } from "../citacoes/secoes";
 import { semACitacaoAMao } from "../citacoes/a-mao-na-tela";
 
 /** O cabeçalho e a barra do editor ficam por cima da janelinha: ela não sobe até eles. */
-const TOPO_LIVRE = 132;
-const MARGEM_DA_TELA = 8;
 
 interface Props {
   estado: EstadoDaEdicao;
@@ -43,6 +42,8 @@ interface Props {
   aoFechar: () => void;
   /** Abre a gaveta de referências para cadastrar uma obra. */
   aoCadastrar?: () => void;
+  /** A citação no texto: a janelinha anda com ela quando a tela rola (sem isto, fica parada). */
+  ancora?: () => Element | null;
 }
 
 /** As obras que já têm texto livre: as caixas delas começam abertas. */
@@ -64,7 +65,7 @@ const MAXIMO_NA_LISTA = 6;
  * Os campos são os mesmos em qualquer norma e em qualquer sistema de citação:
  * o texto da citação vem sempre do motor (o `previa`).
  */
-export default function JanelinhaDaCitacao({ estado, referencias, previa, aoAplicar, aoAbrirJanela, aoRemover, aoFechar, aoCadastrar }: Props) {
+export default function JanelinhaDaCitacao({ estado, referencias, previa, aoAplicar, aoAbrirJanela, aoRemover, aoFechar, aoCadastrar, ancora }: Props) {
   const original = estado.citacao!;
   const [c, setC] = useState<Citacao>(original);
   const [paginas, setPaginas] = useState<string[]>(() => descreverJanelinha(original).linhas.map((l) => l.pagina));
@@ -97,19 +98,27 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
   const ultimo = useRef({ rascunho, mudou });
   ultimo.current = { rascunho, mudou };
 
+  // A janelinha anda com a citação quando a tela rola; com a citação fora da vista, faz o que o clique fora faz.
+  const posicao = useSeguirAAncora(estado.posicao, ancora, caixa, () => {
+    const { rascunho: r, mudou: m } = ultimo.current;
+    if (m && r.ok) aoAplicar(r.citacao);
+    else aoFechar();
+  });
+
   // Põe a janelinha embaixo da citação, ou em cima se embaixo não couber; mede de novo quando a lista abre.
   useLayoutEffect(() => {
     const el = caixa.current;
-    if (!el || !estado.posicao) return;
+    if (!el || !posicao) return;
+    const TOPO_LIVRE = topoLivre();
     // Mede com a altura natural; se não couber nem embaixo nem em cima, fica do lado com mais espaço e rola por dentro.
     el.style.maxHeight = "";
     const r = el.getBoundingClientRect();
-    const { x } = ondeFica(estado.posicao, r.width, r.height, window.innerWidth, window.innerHeight);
-    const embaixo = window.innerHeight - estado.posicao.y - MARGEM_DA_TELA;
-    const emCima = estado.posicao.acima - TOPO_LIVRE;
-    let y = estado.posicao.y;
+    const { x } = ondeFica(posicao, r.width, r.height, window.innerWidth, window.innerHeight);
+    const embaixo = window.innerHeight - posicao.y - MARGEM_DA_TELA;
+    const emCima = posicao.acima - TOPO_LIVRE;
+    let y = posicao.y;
     if (r.height > embaixo) {
-      if (r.height <= emCima) y = estado.posicao.acima - r.height;
+      if (r.height <= emCima) y = posicao.acima - r.height;
       else if (embaixo >= emCima) el.style.maxHeight = `${Math.max(embaixo, 160)}px`;
       else {
         y = TOPO_LIVRE;
@@ -118,7 +127,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
     }
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-  }, [estado.posicao, escolhendo, linhas.length, menuAberto, erro]);
+  }, [posicao, escolhendo, linhas.length, menuAberto, erro]);
 
   // A página da primeira obra já vem pronta para escrever.
   useEffect(() => {
@@ -255,7 +264,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
   };
 
   return (
-    <div ref={caixa} className="janelinha-citacao" role="dialog" aria-label="Editar citação" onKeyDown={aoApertarNaCaixa} style={estado.posicao ? undefined : { visibility: "hidden" }}>
+    <div ref={caixa} className="janelinha-citacao" role="dialog" aria-label="Editar citação" onKeyDown={aoApertarNaCaixa} style={posicao ? undefined : { visibility: "hidden" }}>
       <ul className="jc-obras">
         {linhas.map((_, i) => {
           const resumo = nomeDaObra(i);

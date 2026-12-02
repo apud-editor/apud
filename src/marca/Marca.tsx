@@ -122,6 +122,15 @@ export const MOLA_DA_ABELHA: [number, number][] = [
 ];
 export const COLMEIA_A_VISTA = 200;
 
+/**
+ * O final curto (correção de 02/12/2026, o Francisco: "a animação do exportar PDF
+ * muito devagar"): no botão, o PDF já estava pronto e o botão ainda esperava 1,3 s
+ * a colmeia se encaixar num desenho de 14 px. No final curto, a abelha acaba a
+ * página bem mais depressa, sem a pausa antes do encaixe, e a colmeia fica à vista
+ * só um instante: uns 0,4 s ao todo.
+ */
+export const FINAL_CURTO = { acelerar: 15, pausaAntes: 0, colmeiaAVista: 60, ritmoDoEncaixe: 2 };
+
 const ACELERA = "cubic-bezier(0.5, 0, 0.75, 0)";
 const FREIA = "cubic-bezier(0.33, 1, 0.68, 1)";
 const SUAVE = "cubic-bezier(0.65, 0, 0.35, 1)";
@@ -172,8 +181,11 @@ export interface DesenhoAnimado {
  * um instante e então `pronto()`. Sem animação (quem pediu menos movimento, ou
  * um navegador sem `getAnimations`), chama `pronto()` na hora.
  */
-export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean, pronto: () => void): () => void {
+export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean, pronto: () => void, curto = false): () => void {
   let cancelado = false;
+  const acelerar = curto ? FINAL_CURTO.acelerar : ACELERAR_AO_TERMINAR;
+  const pausa = curto ? FINAL_CURTO.pausaAntes : PAUSA_ANTES;
+  const aVista = curto ? FINAL_CURTO.colmeiaAVista : COLMEIA_A_VISTA;
   if (semMovimento || typeof desenho.getAnimations !== "function") {
     pronto();
     return () => {};
@@ -181,7 +193,7 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
   const todas = desenho.getAnimations({ subtree: true });
   const respira = (a: Animation) => (a as CSSAnimation).animationName === "mk-respira";
   const escrita = todas.filter((a) => !respira(a));
-  escrita.forEach((a) => a.updatePlaybackRate(ACELERAR_AO_TERMINAR));
+  escrita.forEach((a) => a.updatePlaybackRate(acelerar));
   void Promise.all(escrita.map((a) => a.finished.catch(() => undefined))).then(async () => {
     if (cancelado) return;
     todas.filter(respira).forEach((a) => a.cancel());
@@ -192,35 +204,39 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
       const favo = LINHAS_DO_FAVO[i];
       // A onda começa embaixo (a última linha, i = 4) e sobe.
       const { quadros, duracao } = quadrosDoEncaixe("d", `path("${pagina}")`, `path("${favo}")`, `path("${misturarCaminhos(pagina, favo, 1 - RECUO)}")`, (4 - i) * ONDA);
-      viradas.push(linha.animate(quadros, { duration: duracao, delay: PAUSA_ANTES, fill: "both" }));
+      viradas.push(linha.animate(quadros, { duration: duracao, delay: pausa, fill: "both" }));
     });
     const abelha = desenho.querySelectorAll(".mk-e-abelha")[0];
     if (abelha) {
       const passo = ABELHA_NA_PAGINA.cx - ABELHA.cx;
       // A abelha anda com a última linha (a primeira da onda).
       const anda = quadrosDoEncaixe("translate", `${passo.toFixed(1)}px 0`, "0 0", `${(passo * RECUO).toFixed(2)}px 0`, 0);
-      viradas.push(abelha.animate(anda.quadros, { duration: anda.duracao, delay: PAUSA_ANTES, fill: "both" }));
-      viradas.push(
-        abelha.animate([{ scale: 1, easing: SUAVE }, { scale: CARGA.ate }] as Keyframe[], {
-          duration: CARGA.duracao,
-          delay: PAUSA_ANTES - CARGA.duracao,
-          fill: "forwards",
-        }),
-      );
+      viradas.push(abelha.animate(anda.quadros, { duration: anda.duracao, delay: pausa, fill: "both" }));
+      // A abelha toma fôlego na pausa (no final curto, não há pausa nem fôlego).
+      if (pausa >= CARGA.duracao)
+        viradas.push(
+          abelha.animate([{ scale: 1, easing: SUAVE }, { scale: CARGA.ate }] as Keyframe[], {
+            duration: CARGA.duracao,
+            delay: pausa - CARGA.duracao,
+            fill: "forwards",
+          }),
+        );
       const fim = MOLA_DA_ABELHA[MOLA_DA_ABELHA.length - 1][0];
       viradas.push(
         abelha.animate(MOLA_DA_ABELHA.map(([ms, escala]) => ({ offset: ms / fim, easing: SUAVE, scale: escala })) as Keyframe[], {
           duration: fim,
-          delay: PAUSA_ANTES + ATRACAO,
+          delay: pausa + ATRACAO,
           fill: "forwards",
         }),
       );
     }
+    // No final curto, o encaixe corre duas vezes mais rápido (a mesma batida, em metade do tempo).
+    if (curto) viradas.forEach((a) => a.updatePlaybackRate?.(FINAL_CURTO.ritmoDoEncaixe));
     await Promise.all(viradas.map((a) => a.finished.catch(() => undefined)));
     if (cancelado) return;
     setTimeout(() => {
       if (!cancelado) pronto();
-    }, COLMEIA_A_VISTA);
+    }, aVista);
   });
   return () => {
     cancelado = true;
@@ -240,7 +256,7 @@ export function terminarAEscrita(desenho: DesenhoAnimado, semMovimento: boolean,
  * ao lado diz o que acontece. Cores: favo e abelha na cor de destaque; dentro de
  * um botão, na cor do texto.
  */
-export function Escrevendo({ altura, pronto = false, aoTerminar }: { altura: number; pronto?: boolean; aoTerminar?: () => void }) {
+export function Escrevendo({ altura, pronto = false, aoTerminar, curto = false }: { altura: number; pronto?: boolean; aoTerminar?: () => void; curto?: boolean }) {
   const c = CAIXA_DO_FAVO;
   const estilo: CSSProperties = { height: altura, width: (altura * c.largura) / c.altura };
   const desenho = useRef<SVGSVGElement>(null);
@@ -249,8 +265,8 @@ export function Escrevendo({ altura, pronto = false, aoTerminar }: { altura: num
   useEffect(() => {
     if (!pronto || !desenho.current) return;
     const semMovimento = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return terminarAEscrita(desenho.current, semMovimento, () => aviso.current?.());
-  }, [pronto]);
+    return terminarAEscrita(desenho.current, semMovimento, () => aviso.current?.(), curto);
+  }, [pronto, curto]);
   return (
     <svg ref={desenho} className="mk-escrevendo" viewBox={`${c.x} ${c.y} ${c.largura} ${c.altura}`} style={estilo} aria-hidden="true" focusable="false">
       {LINHAS_DO_FAVO.map((d, i) => (

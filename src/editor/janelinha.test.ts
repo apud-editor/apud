@@ -173,6 +173,17 @@ describe("as linhas da citação longa", () => {
     expect(completarComUnidade("10,5", "pt")).toBe("10,5 pt");
     expect(completarComUnidade("meia linha")).toBe("meia linha");
     expect(completarComUnidade("2 cm", "cm")).toBe("2 cm");
+    // Correção de 02/12/2026 (Francisco): o número sozinho no espaço vale como linhas, como no "Outro…" do Espaço.
+    expect(escritaDoPersonalizar(p, ["2", "1"])).toEqual({ ok: true, escrita: [["espaço antes", "2 linhas"], ["espaço depois", "1 linha"]] });
+    expect(completarComUnidade("0,5", "linha")).toBe("0,5 linha");
+  });
+
+  it("o espaçamento entre linhas tem o Personalizar…, para os múltiplos sem botão (1,15, 1,25), como o Word", () => {
+    const paragrafo = linha(linhasDaJanelinha(abnt, "disciplina", { elemento: "paragrafo", tipo: "parágrafo" }, "todos"), "Espaçamento entre linhas");
+    expect(paragrafo.personalizar?.ativo).toBe(false);
+    expect(escritaDoPersonalizar(paragrafo.personalizar!, ["1,15"])).toEqual({ ok: true, escrita: [["entrelinha", "1,15"]] });
+    const proprio = linha(linhasDaJanelinha(abnt, "disciplina", { elemento: "paragrafo", tipo: "parágrafo", excecoes: { entrelinha: "1,15" } }, "este"), "Espaçamento entre linhas");
+    expect(proprio.personalizar).toMatchObject({ ativo: true, resumo: "1,15" });
   });
 
   it("o tamanho do trabalho também tem o Personalizar…: na ABNT escreve o tamanho; na APA, o par com a fonte", () => {

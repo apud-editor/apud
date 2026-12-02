@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { ACELERAR_AO_TERMINAR, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, AbelhaDaEspera, PULSO_DAS_PALAVRAS, RECUO, TRANCO, misturarCaminhos, terminarAEscrita, terminarAsPalavras } from "./Marca";
+import { ACELERAR_AO_TERMINAR, FINAL_CURTO, ASSENTAR, ATRACAO, CARGA, COLMEIA_A_VISTA, Escrevendo, FavoApagado, MOLA_DA_ABELHA, ONDA, PAUSA_ANTES, AbelhaDaEspera, PULSO_DAS_PALAVRAS, RECUO, TRANCO, misturarCaminhos, terminarAEscrita, terminarAsPalavras } from "./Marca";
 import { ABELHA, ABELHA_NA_PAGINA, CAIXA_DO_FAVO, LINHAS_DA_PAGINA, LINHAS_DO_FAVO } from "./desenho";
 import { Situacao } from "../telas/TelaDoTrabalho";
 
@@ -183,6 +183,26 @@ describe("a página vira colmeia quando a espera acaba (terminarAEscrita)", () =
     expect(avisou).toBe(false);
     await vi.advanceTimersByTimeAsync(COLMEIA_A_VISTA);
     expect(avisou).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("no final curto (o botão do PDF, 02/12/2026), a abelha acaba depressa, sem pausa nem fôlego, e avisa logo", async () => {
+    vi.useFakeTimers();
+    const { desenho, feitas, escrita } = falso();
+    let avisou = false;
+    terminarAEscrita(desenho, false, () => (avisou = true), true);
+    escrita.forEach((a) => expect(a.ritmo).toBe(FINAL_CURTO.acelerar));
+    await vi.advanceTimersByTimeAsync(0);
+    feitas.filter((f) => f.classe === "linha").forEach((f) => expect(f.opcoes.delay).toBe(0));
+    const abelha = feitas.filter((f) => f.classe === "abelha");
+    // Sem o fôlego da pausa: só o andar e a mola.
+    expect(abelha).toHaveLength(2);
+    expect(abelha[1].opcoes.delay).toBe(ATRACAO);
+    await vi.advanceTimersByTimeAsync(FINAL_CURTO.colmeiaAVista);
+    expect(avisou).toBe(true);
+    // O encaixe inteiro, depois da página acabada, cabe em meio segundo.
+    const maior = Math.max(...feitas.map((f) => ((f.opcoes.delay as number) ?? 0) + (f.opcoes.duration as number)));
+    expect(maior / FINAL_CURTO.ritmoDoEncaixe + FINAL_CURTO.colmeiaAVista).toBeLessThan(400);
     vi.useRealTimers();
   });
 

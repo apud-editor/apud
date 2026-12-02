@@ -11,6 +11,12 @@
 import { useEffect, useRef, useState } from "react";
 
 export const ATRASO_DA_ESPERA = 300;
+/**
+ * Uma vez à vista, a espera fica pelo menos isto (ms) antes de terminar
+ * (correção de 02/12/2026, o Francisco: "a da prévia muito rápida"): uma espera
+ * de 0,35 s mostrava a abelha e a tirava num piscar.
+ */
+export const MINIMO_A_VISTA = 600;
 /** Quanto a espera fica "terminando", no máximo, se o desenho não avisar que terminou. */
 export const FOLGA_PARA_TERMINAR = 3000;
 
@@ -25,10 +31,12 @@ export interface Espera {
   parar(): void;
 }
 
-export function criarEspera(aoMudar: (estado: EstadoDaEspera) => void, atraso = ATRASO_DA_ESPERA, folga = FOLGA_PARA_TERMINAR): Espera {
+export function criarEspera(aoMudar: (estado: EstadoDaEspera) => void, atraso = ATRASO_DA_ESPERA, folga = FOLGA_PARA_TERMINAR, minimo = MINIMO_A_VISTA): Espera {
   let ativa = false;
   let estado: EstadoDaEspera = "escondida";
   let relogio: ReturnType<typeof setTimeout> | undefined;
+  /** Quando a espera ficou à vista (para o mínimo). */
+  let desde = 0;
 
   const limpar = () => {
     if (relogio !== undefined) clearTimeout(relogio);
@@ -43,8 +51,17 @@ export function criarEspera(aoMudar: (estado: EstadoDaEspera) => void, atraso = 
     limpar();
     relogio = setTimeout(() => {
       relogio = undefined;
+      desde = Date.now();
       mudar("esperando");
     }, atraso);
+  };
+  const terminar = () => {
+    mudar("terminando");
+    limpar();
+    relogio = setTimeout(() => {
+      relogio = undefined;
+      esconder();
+    }, folga);
   };
   const esconder = () => {
     limpar();
@@ -61,12 +78,18 @@ export function criarEspera(aoMudar: (estado: EstadoDaEspera) => void, atraso = 
         if (nova) agendarAparecer();
         else limpar();
       } else if (estado === "esperando" && !nova) {
-        mudar("terminando");
+        // Ficou à vista há pouco: espera o mínimo antes de terminar (a não ser que outra espera comece).
+        const falta = minimo - (Date.now() - desde);
         limpar();
-        relogio = setTimeout(() => {
-          relogio = undefined;
-          esconder();
-        }, folga);
+        if (falta <= 0) terminar();
+        else
+          relogio = setTimeout(() => {
+            relogio = undefined;
+            if (!ativa) terminar();
+          }, falta);
+      } else if (estado === "esperando" && nova) {
+        // Voltou a esperar dentro do mínimo: continua à vista, sem terminar.
+        limpar();
       }
       // "terminando": termina de virar colmeia; uma espera nova é vista em `esconder`.
     },

@@ -5,7 +5,6 @@
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
 import { aberturaVazia, dadosVazios, type Abertura, type FaixasDaFolha, type FolhaMontada, type PecaDaFolha } from "../documento/modelo";
-import { faixasDoModelo } from "../conversor/pecas";
 import { escreverTodos } from "../editor/janelinha";
 import { estilosEmbutidos } from "../modelos/embutidos";
 import { normaDoTrabalho } from "../modelos/norma";
@@ -20,7 +19,6 @@ import {
   escreverNaPeca,
   escreverSoEstaPeca,
   folhasComLogo,
-  HistoricoDaArrumacao,
   lacunaAoMoverPeca,
   lacunaDaSolturaNaFolha,
   lacunaNaFaixa,
@@ -249,48 +247,6 @@ describe("o ⚙ da peça", () => {
   });
 });
 
-describe("desfazer a arrumação", () => {
-  const comCapa = (faixas?: FaixasDaFolha): Abertura => ({
-    ...aberturaVazia(),
-    blocos: [{ tipo: "capa", ...(faixas ? { faixas } : {}) }, { tipo: "dedicatoria", paragrafos: [[{ texto: "A minha mãe" }]] }],
-  });
-
-  it("desfaz e refaz só as faixas, sem mexer no texto dos outros blocos", () => {
-    const h = new HistoricoDaArrumacao();
-    const antes = comCapa();
-    const mudadas = moverPeca(faixasDoModelo(abnt, "capa"), { faixa: "topo", indice: 2 }, { faixa: "pe", antes: 0 })!;
-    h.guardar(antes, ["capa"]);
-    // Depois de arrumar, a pessoa escreveu na dedicatória.
-    const depois: Abertura = { ...comCapa(mudadas), blocos: [{ tipo: "capa", faixas: mudadas }, { tipo: "dedicatoria", paragrafos: [[{ texto: "Ao meu pai" }]] }] };
-    expect(h.podeDesfazer).toBe(true);
-    const desfeita = h.desfazer(depois)!;
-    expect(desfeita.blocos[0]).toEqual({ tipo: "capa" });
-    expect(desfeita.blocos[1]).toEqual(depois.blocos[1]);
-    expect(h.desfazer(desfeita)).toBeNull();
-    const refeita = h.refazer(desfeita)!;
-    expect(refeita.blocos[0]).toEqual({ tipo: "capa", faixas: mudadas });
-    // Uma mudança nova apaga o que dava para refazer.
-    h.desfazer(refeita);
-    h.guardar(desfeita, ["capa"]);
-    expect(h.podeRefazer).toBe(false);
-  });
-
-  it("uma folha que saiu da abertura fica de fora; o limite guarda só as últimas mudanças", () => {
-    const h = new HistoricoDaArrumacao(2);
-    h.guardar(comCapa(), ["capa", "folhaDeRosto"]);
-    h.guardar(comCapa(), ["capa"]);
-    h.guardar(comCapa(), ["capa"]);
-    let a: Abertura | null = comCapa({ topo: [], meio: [], pe: [] });
-    let vezes = 0;
-    while ((a = h.desfazer(a!))) vezes++;
-    expect(vezes).toBe(2);
-    expect(new HistoricoDaArrumacao().desfazer(comCapa())).toBeNull();
-    const semFolhas = new HistoricoDaArrumacao();
-    semFolhas.guardar(aberturaVazia(), ["capa"]);
-    expect(semFolhas.podeDesfazer).toBe(false);
-  });
-});
-
 // "Todos os iguais" numa peça muda a forma no modelo do trabalho (as escolhas), nas duas folhas.
 it("a escolha do trabalho chega à peça pela mesma herança do PDF", () => {
   const r = escreverTodos(abnt, {}, "abertura.pecas.titulo", [["tamanho", "16 pt"]]);
@@ -319,10 +275,6 @@ describe("a logo do trabalho", () => {
     expect((nova.blocos[0] as FolhaMontada).faixas!.topo[0]).toEqual(logo("nova", { largura: "2 cm" }));
     expect((nova.blocos[1] as FolhaMontada).faixas!.topo[0]).toEqual(logo("nova"));
     expect(nova.blocos[2]).toBe(a.blocos[2]);
-    // O desfazer guarda as duas folhas e devolve a imagem velha às duas.
-    const h = new HistoricoDaArrumacao();
-    h.guardar(a, folhasComLogo(a));
-    expect(logoDoTrabalho(h.desfazer(nova)!)).toBe("velha");
   });
 });
 

@@ -18,6 +18,8 @@ import { armazenamento, nomeDoPdf, rodandoNoPrograma } from "../arquivos/armazen
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { registrarAntesDeSair } from "./sair";
+import { lembrarPasta } from "./pastas";
+import { escolherCorretor, useCorretor } from "../tema/corretor";
 import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
 import { comAMarca, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
@@ -318,6 +320,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
   const [configuracoes, setConfiguracoes] = useState<{ aba: AbaDasConfiguracoes } | null>(null);
   const [exportando, setExportando] = useState(false);
+  const corretor = useCorretor();
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
   const esperaDoPdf = useEspera(exportando);
   const [exportado, setExportado] = useState<string | null>(null);
@@ -686,7 +689,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     [nomeDaNorma, versaoDosDados],
   );
 
-  const voltar = async (mesmoSemSalvar = false) => {
+  /**
+   * Volta ao Painel. Com `paraOInicio` (o clique na logo, pedido do Francisco em
+   * 02/12/2026), volta à lista geral, e não à pasta aberta da última vez.
+   */
+  const voltar = async (mesmoSemSalvar = false, paraOInicio = false) => {
     if (!mesmoSemSalvar) {
       try {
         await salvamento.salvarAgora();
@@ -695,6 +702,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         return;
       }
     }
+    if (paraOInicio) lembrarPasta(null);
     aoVoltar();
   };
 
@@ -715,9 +723,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         <button
           type="button"
           className="cab-simbolo mk-gatilho"
-          onClick={() => voltar()}
-          aria-label="Voltar para a lista de trabalhos"
-          title="Voltar para a lista de trabalhos"
+          onClick={() => voltar(false, true)}
+          aria-label="Voltar para o início"
+          title="Voltar para o início"
         >
           <Simbolo altura={34} titulo="" />
         </button>
@@ -761,7 +769,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             {exportando || esperaDoPdf.visivel ? (
               <>
                 {/* Montando: a abelha monta a página; o PDF ficou pronto: ela vira colmeia e o botão volta (0d-4). */}
-                {esperaDoPdf.visivel && <Escrevendo altura={14} pronto={esperaDoPdf.pronto} aoTerminar={esperaDoPdf.terminou} />}
+                {esperaDoPdf.visivel && <Escrevendo altura={14} pronto={esperaDoPdf.pronto} aoTerminar={esperaDoPdf.terminou} curto />}
                 Montando o PDF…
               </>
             ) : (
@@ -772,6 +780,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         <div className="cab-andar2" data-tauri-drag-region>
           <BarraDeMenus
             menus={montarMenus({
+              corretorLigado: corretor,
+              aoAlternarCorretor: () => escolherCorretor(!corretor),
               norma: modeloAtual.current.identificacao.id,
               modelos: opcoes,
               aoSalvarComoModelo: () => setSalvarComoModelo(true),

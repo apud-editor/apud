@@ -13,7 +13,8 @@ const desenhar = (b: BlocoAjustavel) => renderToStaticMarkup(<LinhasDaJanelinha 
 describe("o Personalizar… na janelinha", () => {
   it("cada linha de medida e de espaço tem o botão, apagado enquanto um botão da linha vale", () => {
     const html = desenhar(citacao());
-    expect(html.match(/Personalizar…/g)?.length).toBe(3);
+    // Recuo à esquerda, recuo dos seguintes, espaço antes e depois e, desde 02/12/2026, o espaçamento entre linhas.
+    expect(html.match(/Personalizar…/g)?.length).toBe(4);
     expect(html).not.toContain("janelinha-personalizar-botao on");
     // O campo só aparece depois do clique.
     expect(html).not.toContain("janelinha-personalizar-campos");

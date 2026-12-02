@@ -61,7 +61,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
     content: notaParaCampo(estado.nota),
     autofocus: "end",
     editorProps: {
-      attributes: { class: "campo-da-nota", "aria-label": "Texto da nota de rodapé", spellcheck: "true", lang: "pt-BR" },
+      attributes: { class: "campo-da-nota", "aria-label": "Texto da nota de rodapé", lang: "pt-BR" },
       // Enter confirma (a nota é um parágrafo só).
       handleKeyDown: (_v, ev) => {
         if (ev.key !== "Enter") return false;

@@ -147,8 +147,12 @@ export interface CampoDoPersonalizar {
   propriedade: string;
   /** O valor que vale agora, como o modelo o escreve ("1,25 cm", "meia linha"). */
   valor: string;
-  /** A unidade que completa um número sozinho ("1,5" vira "1,5 cm"). Sem ela, o número sozinho vai como está e o modelo diz se serve. */
-  unidade?: "cm" | "pt";
+  /**
+   * A unidade que completa um número sozinho, como o Word faz ("4" vira "4 cm";
+   * no espaço, "2" vira "2 linhas", como o "Outro…" do Espaço e o painel completo).
+   * Sem ela, o número sozinho vai como está e o modelo diz se serve.
+   */
+  unidade?: "cm" | "pt" | "linha";
   /** Como o valor vira escrita, quando não é só "propriedade = valor" (a fonte do trabalho escreve o par "fonte e tamanho"). */
   escrever?: (texto: string) => Escrita;
 }
@@ -209,9 +213,11 @@ function resumoDosCampos(campos: CampoDoPersonalizar[]): string {
 }
 
 /** O número sozinho ganha a unidade do campo; o resto vai como a pessoa escreveu. */
-export function completarComUnidade(escrito: string, unidade?: "cm" | "pt"): string {
+export function completarComUnidade(escrito: string, unidade?: "cm" | "pt" | "linha"): string {
   const t = escrito.trim();
-  return unidade && /^\d+(?:[.,]\d+)?$/.test(t) ? `${t} ${unidade}` : t;
+  if (!unidade || !/^\d+(?:[.,]\d+)?$/.test(t)) return t;
+  if (unidade === "linha") return `${t} ${Number(t.replace(",", ".")) < 2 ? "linha" : "linhas"}`;
+  return `${t} ${unidade}`;
 }
 
 /**
@@ -262,14 +268,22 @@ function chave(rotulo: string, propriedades: string[], ligada: boolean, escrita:
 /** O valor do "fios" que tira os fios das laterais (o que a ABNT pede). */
 const FIOS_SEM_LATERAIS = "acima e abaixo do cabeçalho e no fim, sem fios nas laterais";
 
-/** "Espaçamento entre linhas": simples, 1,5 e duplo. */
+/** O espaçamento entre linhas como o campo do "Personalizar…" mostra: "simples", "1,15", "duplo". */
+export const textoDaEntrelinha = (numero: number | undefined) =>
+  numero === undefined ? "" : numero === 1 ? "simples" : numero === 2 ? "duplo" : String(numero).replace(".", ",");
+
+/** "Espaçamento entre linhas": simples, 1,5 e duplo; o "Personalizar…" aceita os múltiplos de 1 a 3 (1,15, 1,25…), como o Word. */
 function linhaDeEntrelinha(entrelinha: ValorNoModelo["valor"] | undefined): Omit<LinhaDaJanelinha, "deExcecao"> {
   const numero = entrelinha?.tipo === "espacamento" ? entrelinha.numero : undefined;
-  return opcoes("Espaçamento entre linhas", "entrelinha", [
-    { rotulo: "1", escrito: "simples", ativa: numero === 1 },
-    { rotulo: "1,5", escrito: "1,5", ativa: numero === 1.5 },
-    { rotulo: "2", escrito: "duplo", ativa: numero === 2 },
-  ]);
+  return comPersonalizar(
+    opcoes("Espaçamento entre linhas", "entrelinha", [
+      { rotulo: "1", escrito: "simples", ativa: numero === 1 },
+      { rotulo: "1,5", escrito: "1,5", ativa: numero === 1.5 },
+      { rotulo: "2", escrito: "duplo", ativa: numero === 2 },
+    ]),
+    [{ rotulo: "Espaçamento entre linhas", propriedade: "entrelinha", valor: textoDaEntrelinha(numero) }],
+    "1,15, 1,25",
+  );
 }
 
 /**
@@ -292,8 +306,8 @@ function linhaDeEspacoAntesEDepois(antes: ValorNoModelo | undefined, depois: Val
   return comPersonalizar(
     linha,
     [
-      { rotulo: "Antes", propriedade: "espaço antes", valor: textoDoEspaco(antes) },
-      { rotulo: "Depois", propriedade: "espaço depois", valor: textoDoEspaco(depois) },
+      { rotulo: "Antes", propriedade: "espaço antes", valor: textoDoEspaco(antes), unidade: "linha" },
+      { rotulo: "Depois", propriedade: "espaço depois", valor: textoDoEspaco(depois), unidade: "linha" },
     ],
     "meia linha, 1,5 linha, 6 pt",
   );
@@ -329,15 +343,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
 
   const linhas: Array<Omit<LinhaDaJanelinha, "deExcecao">> = [];
   if (bloco.tipo === "parágrafo") {
-    const entrelinha = v("entrelinha")?.valor;
-    const numero = entrelinha?.tipo === "espacamento" ? entrelinha.numero : undefined;
-    linhas.push(
-      opcoes("Espaçamento entre linhas", "entrelinha", [
-        { rotulo: "1", escrito: "simples", ativa: numero === 1 },
-        { rotulo: "1,5", escrito: "1,5", ativa: numero === 1.5 },
-        { rotulo: "2", escrito: "duplo", ativa: numero === 2 },
-      ]),
-    );
+    linhas.push(linhaDeEntrelinha(v("entrelinha")?.valor));
     const alinhamento = opcao("alinhamento");
     linhas.push(
       opcoes("Alinhamento", "alinhamento", [
@@ -366,15 +372,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
       return x?.tipo === "medida" ? x.numero : undefined;
     };
     linhas.push(linhaDeTamanho("tamanho", v("tamanho"), [9, 10, 11, 12]));
-    const entrelinha = v("entrelinha")?.valor;
-    const numero = entrelinha?.tipo === "espacamento" ? entrelinha.numero : undefined;
-    linhas.push(
-      opcoes("Espaçamento entre linhas", "entrelinha", [
-        { rotulo: "1", escrito: "simples", ativa: numero === 1 },
-        { rotulo: "1,5", escrito: "1,5", ativa: numero === 1.5 },
-        { rotulo: "2", escrito: "duplo", ativa: numero === 2 },
-      ]),
-    );
+    linhas.push(linhaDeEntrelinha(v("entrelinha")?.valor));
     const recuo = medida("recuo à esquerda");
     linhas.push(
       linhaDeRecuo("Recuo à esquerda", "recuo à esquerda", v("recuo à esquerda"), [

@@ -50,7 +50,8 @@ import {
 import type { MudarTodos } from "../editor/Ajustes";
 import type { LugarNaAbertura } from "./alvo-da-abertura";
 import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
-import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, folhasComLogo, HistoricoDaArrumacao, logoDoTrabalho, trocarImagemDaLogo } from "./pecas";
+import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, folhasComLogo, logoDoTrabalho, trocarImagemDaLogo } from "./pecas";
+import { HistoricoDaAbertura, teclaDoHistorico } from "./historico-da-abertura";
 import type { ImagensNoEditor } from "../editor/imagens";
 import { IDIOMAS_DO_RESUMO, palavrasChaveDoTexto, palavrasChaveParaTexto } from "./trabalho";
 import TabelaDaAbertura from "./TabelaDaAbertura";
@@ -113,7 +114,7 @@ interface Props {
  * a ordem é da norma. "Adicionar à abertura" põe um bloco; "Tirar da abertura",
  * no ⚙, tira e guarda o que foi escrito.
  */
-export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar, aoMudarDados, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, aoMudarAberta, pedidoDeIr }: Props) {
+export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo, aoMudar: aoMudarDeFora, aoMudarDados: aoMudarDadosDeFora, pedidoDeAdicionar = 0, aoMudarTodos, imagens, aoAbrirPainel, lerBlocos, mudancas, abertaDeInicio = false, aoMudarAberta, pedidoDeIr }: Props) {
   const [menuAberto, setMenuAberto] = useState(false);
   // A Abertura se recolhe numa linha só (a seta no divisor), para escrever o texto sem ela à vista.
   const [aberta, setAberta] = useState(abertaDeInicio);
@@ -126,6 +127,59 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   }, [aberta, aoMudarAberta]);
   const [ajustes, setAjustes] = useState<string | null>(null);
   const secao = useRef<HTMLElement>(null);
+
+  // O Ctrl+Z e o Ctrl+Y da Abertura inteira (correção de 02/12/2026): cada mudança guarda
+  // como a Abertura e os dados estavam antes; a digitação seguida num campo é um passo só.
+  const historico = useRef(new HistoricoDaAbertura());
+  const dadosAtuais = useRef(dados);
+  dadosAtuais.current = dados;
+  // A Abertura de agora (o texto digitado muda sem redesenhar, e a propriedade fica para trás).
+  const aberturaAtual = useRef(abertura);
+  aberturaAtual.current = abertura;
+  // Desfazer redesenha os blocos (os textos longos só leem o que está escrito quando aparecem).
+  const [versao, setVersao] = useState(0);
+  const aoMudar = (fazer: (a: Abertura) => Abertura, redesenhar: boolean, grupo?: string) =>
+    aoMudarDeFora((a) => {
+      const novo = fazer(a);
+      if (novo !== a) historico.current.guardar({ abertura: a, dados: dadosAtuais.current }, grupo);
+      aberturaAtual.current = novo;
+      return novo;
+    }, redesenhar);
+  const aoMudarDados = (d: DadosDoTrabalho) => {
+    historico.current.guardar({ abertura: aberturaAtual.current, dados: dadosAtuais.current }, "dados");
+    dadosAtuais.current = d;
+    aoMudarDadosDeFora(d);
+  };
+  const andarNoHistorico = (para: "desfazer" | "refazer") => {
+    let destino: ReturnType<HistoricoDaAbertura["desfazer"]> = null;
+    aoMudarDeFora((a) => {
+      destino = historico.current[para]({ abertura: a, dados: dadosAtuais.current });
+      aberturaAtual.current = destino ? destino.abertura : a;
+      return aberturaAtual.current;
+    }, true);
+    const d = (destino as ReturnType<HistoricoDaAbertura["desfazer"]>)?.dados;
+    if (!destino) return;
+    setAjustes(null);
+    if (d && d !== dadosAtuais.current) {
+      dadosAtuais.current = d;
+      aoMudarDadosDeFora(d);
+    }
+    setVersao((v) => v + 1);
+    // O foco fica na Abertura, para o próximo Ctrl+Z.
+    requestAnimationFrame(() => secao.current?.focus({ preventScroll: true }));
+  };
+  const desfazer = () => andarNoHistorico("desfazer");
+  const refazer = () => andarNoHistorico("refazer");
+  /** Ctrl+Z e Ctrl+Y fora de um campo aberto (dentro dele, vale o desfazer do próprio campo). */
+  const teclasDoHistorico = (ev: React.KeyboardEvent) => {
+    if (ev.defaultPrevented) return;
+    const acao = teclaDoHistorico(ev);
+    if (!acao) return;
+    if ((ev.target as HTMLElement).closest("input, textarea, [contenteditable='true']")) return;
+    ev.preventDefault();
+    if (acao === "desfazer") desfazer();
+    else refazer();
+  };
   const opcoes = opcoesDeAdicionar(abertura, modelo);
   const blocos = abertura.blocos;
   // Depois de pôr um bloco, o cursor vai para o primeiro campo dele.
@@ -189,37 +243,26 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     aoMudar((a) => tirarDaAbertura(a, indice), true);
   };
 
-  // O desfazer da arrumação da capa e da folha de rosto (só as faixas; Ctrl+Z na folha).
-  const historico = useRef(new HistoricoDaArrumacao());
-  /** Muda as faixas de uma folha, guardando como estavam para o Ctrl+Z. */
+  /** Muda as faixas de uma folha (o Ctrl+Z traz como estavam). */
   const arrumarFolha = (indice: number, fazer: (b: FolhaMontada) => FolhaMontada) =>
     aoMudar((a) => {
       const b = a.blocos[indice];
       if (!b || !ehFolhaMontada(b) || !ehFolhaEmFaixas(b.tipo)) return a;
       const novo = fazer(b);
       if (JSON.stringify(novo.faixas) === JSON.stringify(b.faixas)) return a;
-      historico.current.guardar(a, [b.tipo]);
       return { ...a, blocos: a.blocos.map((x, i) => (i === indice ? novo : x)) };
     }, true);
   /** A logo com outra imagem, nas duas folhas (o Ctrl+Z traz a de antes). */
-  const trocarLogo = (imagem: string) =>
-    aoMudar((a) => {
-      const folhas = folhasComLogo(a);
-      if (!folhas.length) return a;
-      historico.current.guardar(a, folhas);
-      return trocarImagemDaLogo(a, imagem);
-    }, true);
-  const desfazer = () => aoMudar((a) => historico.current.desfazer(a) ?? a, true);
-  const refazer = () => aoMudar((a) => historico.current.refazer(a) ?? a, true);
+  const trocarLogo = (imagem: string) => aoMudar((a) => (folhasComLogo(a).length ? trocarImagemDaLogo(a, imagem) : a), true);
 
-  /** Muda um bloco sem redesenhar (o texto que a pessoa digita). */
+  /** Muda um bloco. Sem redesenhar, é o texto que a pessoa digita: a rajada no mesmo bloco é um passo só do Ctrl+Z. */
   const mudarBloco = (indice: number, fazer: (b: BlocoDaAbertura) => BlocoDaAbertura, redesenhar = false) =>
-    aoMudar((a) => ({ ...a, blocos: a.blocos.map((b, i) => (i === indice ? fazer(b) : b)) }), redesenhar);
+    aoMudar((a) => ({ ...a, blocos: a.blocos.map((b, i) => (i === indice ? fazer(b) : b)) }), redesenhar, redesenhar ? undefined : `bloco:${indice}`);
 
   const linhas = linhasDePaginaNova(blocos, modelo);
   
   return (
-    <section ref={secao} className={`ab ${aberta ? "" : "recolhida"}`} aria-label="Abertura do trabalho">
+    <section ref={secao} className={`ab ${aberta ? "" : "recolhida"}`} aria-label="Abertura do trabalho" tabIndex={-1} onKeyDown={teclasDoHistorico}>
       {aberta ? (
         <div className="ab-divisor">
           <button type="button" className="ab-recolher" aria-expanded={true} title="Recolher a abertura numa linha só" onClick={() => setAberta(false)}>
@@ -257,7 +300,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
           const chave = chaveDoBloco(blocos, i);
           const linha = linhas[i];
           return (
-            <div key={chave} className="ab-lugar">
+            <div key={`${chave}:${versao}`} className="ab-lugar">
               {linha && <LinhaDePaginaNova podeSair={linha.podeSair} nome={nomeDoBlocoDaAbertura(b)} aoTirar={() => mudarBloco(i, (x) => comPaginaNova(x, modelo, false), true)} />}
               <BlocoNaTela
                 chave={chave}
