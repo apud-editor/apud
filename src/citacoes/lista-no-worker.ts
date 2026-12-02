@@ -12,7 +12,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { itensDoTrabalho, planoDasListas } from "./dados-da-lista";
 import { citacoesDoEstilo, pedidoAoEstilo } from "./do-estilo";
-import type { CitacoesDoEstilo, ItemCsl, ListaPronta, ListasProntas, ObraNaChamada } from "./lista";
+import { listasNaOrdem, type CitacoesDoEstilo, type ItemCsl, type ListaPronta, type ListasProntas, type ObraNaChamada } from "./lista";
 import type { PedidoDaLista, RespostaDaLista } from "./lista.worker";
 import { origemDasCitacoes, type CitacaoMontada } from "./motor";
 
@@ -131,7 +131,7 @@ export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolv
   const montar = async (principal?: ListaPronta): Promise<ListasProntas> => {
     const porBloco = await Promise.all(plano.listas.map(async (l) => ({ bloco: l.bloco, lista: !plano.porCapitulo && principal ? principal : await motorDaLista.montar(csl, l.itens) })));
     const consultadas = plano.consultadas.length ? await motorDaLista.montar(csl, plano.consultadas) : undefined;
-    return { porBloco, porCapitulo: plano.porCapitulo, ...(consultadas ? { consultadas } : {}) };
+    return listasNaOrdem(csl, plano, porBloco, consultadas);
   };
   if (origemDasCitacoes(perfil) === "apud") return temListas ? { listas: await montar() } : {};
   const pedido = pedidoAoEstilo(doc, perfil, csl);

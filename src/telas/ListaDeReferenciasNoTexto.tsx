@@ -11,7 +11,8 @@
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { comAsMudancas, type ReferenciaNaLista } from "../citacoes/lista-a-mao";
+import { comAsMudancas, type AvisoDaLista, type ReferenciaNaLista } from "../citacoes/lista-a-mao";
+import type { OrdemDasListas } from "../citacoes/ordem-da-lista";
 import type { PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
 import { movendoNaLista, type ParaOnde } from "../citacoes/lista-na-tela";
 import { AbelhaDaEspera } from "../marca/Marca";
@@ -63,12 +64,24 @@ export function gravarNoBloco(editor: EditorTipTap, pos: number, parcial: { aMao
  * modelo as separa e saem neste bloco, as consultadas.
  */
 export function listasDoBloco(
-  dados: { estilo: ReferenciaPronta[]; consultadas?: ReferenciaPronta[] } | undefined,
+  dados: { estilo: ReferenciaPronta[]; consultadas?: ReferenciaPronta[]; ordem?: OrdemDasListas } | undefined,
   attrs: Record<string, unknown>,
 ): { principal: ReturnType<typeof comAsMudancas>; consultadas?: ReturnType<typeof comAsMudancas> } | null {
   if (!dados) return null;
   const mudancas = mudancasDoNo(attrs);
-  return { principal: comAsMudancas(dados.estilo, mudancas), ...(dados.consultadas ? { consultadas: comAsMudancas(dados.consultadas, mudancas) } : {}) };
+  return { principal: comAsMudancas(dados.estilo, mudancas, dados.ordem), ...(dados.consultadas ? { consultadas: comAsMudancas(dados.consultadas, mudancas, dados.ordem) } : {}) };
+}
+
+/** O aviso embaixo da lista: quantas referências escritas à mão pedem atenção, e por quê. */
+export function avisoGeralDaLista(avisos: AvisoDaLista[]): string {
+  const contar = (tipo: AvisoDaLista["tipo"]) => new Set(avisos.filter((a) => a.tipo === tipo).map((a) => a.referencia)).size;
+  const mudou = contar("a-mao-mudou");
+  const letra = contar("letra-do-ano");
+  const frases: string[] = [];
+  if (mudou) frases.push(mudou === 1 ? "Uma referência escrita à mão não acompanha as mudanças." : `${mudou} referências escritas à mão não acompanham as mudanças.`);
+  if (letra) frases.push(letra === 1 ? "Uma referência escrita à mão não traz a letra do ano das citações." : `${letra} referências escritas à mão não trazem a letra do ano das citações.`);
+  if (!frases.length) return "";
+  return `${frases.join(" ")} ${letra ? "Clique na referência para ver o aviso." : "Clique nela para ver o que o Apud escreveria agora."}`;
 }
 
 interface Props {
@@ -106,22 +119,22 @@ function ListaNoBloco({ vista, listas, editor, controle, tituloDasConsultadas }:
   const ordem = lido && editor ? ordemDe(editor, lido.pos) : 0;
 
   const tem = !!prontas && (prontas.principal.referencias.length > 0 || !!prontas.consultadas?.referencias.length);
-  const nAvisos = (prontas?.principal.avisos.length ?? 0) + (prontas?.consultadas?.avisos.length ?? 0);
+  const avisoGeral = avisoGeralDaLista([...(prontas?.principal.avisos ?? []), ...(prontas?.consultadas?.avisos ?? [])]);
 
   return (
     <>
       {tem ? (
         <>
-          <ListaDeObras lista={prontas!.principal.referencias} avisos={prontas!.principal.avisos.map((a) => a.referencia)} lido={lido} editor={editor} controle={controle} listas={listas} estilo={dados!.estilo} />
+          <ListaDeObras lista={prontas!.principal.referencias} avisos={prontas!.principal.avisos} lido={lido} editor={editor} controle={controle} listas={listas} estilo={dados!.estilo} ordem={dados!.ordem} />
           {prontas!.consultadas && prontas!.consultadas.referencias.length > 0 && (
             <>
               <strong className="lr-subtitulo">{tituloDasConsultadas}</strong>
-              <ListaDeObras lista={prontas!.consultadas.referencias} avisos={prontas!.consultadas.avisos.map((a) => a.referencia)} lido={lido} editor={editor} controle={controle} listas={listas} estilo={dados!.consultadas!} />
+              <ListaDeObras lista={prontas!.consultadas.referencias} avisos={prontas!.consultadas.avisos} lido={lido} editor={editor} controle={controle} listas={listas} estilo={dados!.consultadas!} ordem={dados!.ordem} />
             </>
           )}
-          {nAvisos > 0 && (
+          {avisoGeral && (
             <span className="lr-aviso-geral" role="status">
-              {nAvisos === 1 ? "Uma referência escrita à mão não acompanha as mudanças." : `${nAvisos} referências escritas à mão não acompanham as mudanças.`} Clique nela para ver o que o Apud escreveria agora.
+              {avisoGeral}
             </span>
           )}
         </>
@@ -155,17 +168,19 @@ function ordemDe(editor: EditorTipTap, pos: number): number {
 
 interface ListaProps {
   lista: ReferenciaNaLista[];
-  /** Os códigos das referências escritas à mão que não acompanharam as mudanças. */
-  avisos: string[];
+  /** Os avisos das referências escritas à mão (o texto não acompanhou as mudanças, ou não traz a letra do ano). */
+  avisos: AvisoDaLista[];
   lido: { pos: number } | null;
   editor: EditorTipTap | null;
   controle: ControleDaReferenciaNaLista;
   listas: ListasNoTexto;
   /** A lista como o estilo a monta (para saber para onde cada referência pode ir). */
   estilo: ReferenciaPronta[];
+  /** A ordem das listas (5d-3). */
+  ordem?: OrdemDasListas;
 }
 
-function ListaDeObras({ lista, avisos, lido, editor, controle, listas, estilo }: ListaProps) {
+function ListaDeObras({ lista, avisos, lido, editor, controle, listas, estilo, ordem }: ListaProps) {
   const abrir = (ev: { currentTarget: HTMLElement }, id: string) => {
     if (!lido) return;
     const r = ev.currentTarget.getBoundingClientRect();
@@ -175,7 +190,7 @@ function ListaDeObras({ lista, avisos, lido, editor, controle, listas, estilo }:
     if (!lido || !editor) return;
     const no = editor.state.doc.nodeAt(lido.pos);
     if (!no) return;
-    const novas = movendoNaLista(estilo, mudancasDoNo(no.attrs), id, para);
+    const novas = movendoNaLista(estilo, mudancasDoNo(no.attrs), id, para, ordem);
     if (novas === undefined) return;
     gravarNoBloco(editor, lido.pos, { movidas: novas });
     listas.blocoMudou();
@@ -191,10 +206,10 @@ function ListaDeObras({ lista, avisos, lido, editor, controle, listas, estilo }:
           className={`lr-ref ${r.automatica ? "a-mao" : ""} ${r.movida ? "movida" : ""}`.trim()}
           tabIndex={0}
           role="button"
-          aria-label="Referência. Enter abre as opções; Alt com seta para cima ou para baixo move."
+          aria-label={r.automatica ? "Referência escrita à mão. Enter abre as opções; Alt com seta para cima ou para baixo move." : "Referência. Enter abre as opções."}
           onClick={(ev) => abrir(ev, r.id)}
           onKeyDown={(ev) => {
-            if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown")) {
+            if (ev.altKey && (ev.key === "ArrowUp" || ev.key === "ArrowDown") && r.automatica) {
               ev.preventDefault();
               mover(r.id, ev.key === "ArrowUp" ? "cima" : "baixo");
             } else if (ev.key === "Enter" || ev.key === " " || ev.key === "F2") {
@@ -206,11 +221,12 @@ function ListaDeObras({ lista, avisos, lido, editor, controle, listas, estilo }:
           <span className="lr-texto">
             <PedacosDaLista pedacos={r.pedacos} />
           </span>
-          {(r.automatica || r.movida || avisos.includes(r.id)) && (
+          {(r.automatica || r.movida || avisos.some((a) => a.referencia === r.id)) && (
             <span className="lr-selos">
               {r.automatica && <span className="lr-selo">à mão</span>}
               {r.movida && <span className="lr-selo">movida</span>}
-              {avisos.includes(r.id) && <span className="lr-selo lr-selo-aviso">mudou</span>}
+              {avisos.some((a) => a.referencia === r.id && a.tipo === "a-mao-mudou") && <span className="lr-selo lr-selo-aviso">mudou</span>}
+              {avisos.some((a) => a.referencia === r.id && a.tipo === "letra-do-ano") && <span className="lr-selo lr-selo-aviso">letra do ano</span>}
             </span>
           )}
         </li>

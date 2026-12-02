@@ -251,6 +251,13 @@
 //   fim do trabalho e as consultadas numa lista separada, "Obras consultadas".
 //   Um arquivo da versão 26 (ou anterior) abre como está.
 //
+// Versão 28 (etapa 5d-3): a ordem das referências ("ordem", na Lista de
+//   referências da cópia do modelo). A cópia ganha a regra no valor do Em
+//   branco, "como o estilo manda" (copiaDaVersao27): o PDF sai igual. As
+//   movidas de uma referência automática deixam de valer (só a escrita à mão se
+//   move), e o arquivo continua guardando-as como estão. Um arquivo da versão 27
+//   (ou anterior) abre como está.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -326,6 +333,7 @@ import {
   copiaDaVersao24,
   copiaDaVersao25,
   copiaDaVersao26,
+  copiaDaVersao27,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -339,7 +347,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 27;
+export const VERSAO_DO_ARQUIVO = 28;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -424,7 +432,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // Até a 25, sem as regras que ganharam efeito na 5d: entram com o valor neutro (o do Em branco).
   const comA5d1a = dados.versao < 26 ? copiaDaVersao25(comA5c, embutido("Em branco")) : comA5c;
   // Até a 26, sem as propriedades da lista da 5d-1b: entram com o valor do Em branco (o de hoje).
-  const comA5d = dados.versao < 27 ? copiaDaVersao26(comA5d1a, embutido("Em branco")) : comA5d1a;
+  const comA5d1b = dados.versao < 27 ? copiaDaVersao26(comA5d1a, embutido("Em branco")) : comA5d1a;
+  // Até a 27, sem a ordem das referências da 5d-3: entra com o valor do Em branco (a ordem do estilo, a de antes).
+  const comA5d = dados.versao < 28 ? copiaDaVersao27(comA5d1b, embutido("Em branco")) : comA5d1b;
   const modelo = incompleta ? completarCopia(comA5d, referenciaDaCopia(comA5d, embutido)) : comA5d;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };

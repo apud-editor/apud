@@ -151,7 +151,7 @@ describe("conferência dos modelos", () => {
   it("o Em branco está certo e é a raiz", () => {
     const [r] = conferirModelos([emBranco]);
     expect(r.mensagens).toEqual([]);
-    expect(r.resolvido!.identificacao).toMatchObject({ id: "em-branco", nome: "Em branco", revisao: 15 });
+    expect(r.resolvido!.identificacao).toMatchObject({ id: "em-branco", nome: "Em branco", revisao: 16 });
     expect(r.resolvido!.identificacao.herdaDe).toBeUndefined();
   });
 
@@ -191,8 +191,8 @@ describe("conferência dos modelos", () => {
   });
 
   it("monta a cadeia de herança e avisa quando o modelo de cima mudou de revisão", () => {
-    const r = conferir(filho("== Texto ==\nfonte: Arial | x", "modelo: Teste\nherda de: Em branco, revisão 16"));
-    expect(r[1].mensagens).toEqual([expect.objectContaining({ gravidade: "aviso", texto: expect.stringMatching(/revisão 16 de Em branco, que agora está na revisão 15/) })]);
+    const r = conferir(filho("== Texto ==\nfonte: Arial | x", "modelo: Teste\nherda de: Em branco, revisão 17"));
+    expect(r[1].mensagens).toEqual([expect.objectContaining({ gravidade: "aviso", texto: expect.stringMatching(/revisão 17 de Em branco, que agora está na revisão 16/) })]);
     expect(r[1].resolvido!.cadeia.map((c) => c.nome)).toEqual(["Em branco", "Teste"]);
   });
 

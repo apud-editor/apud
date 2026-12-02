@@ -17,6 +17,7 @@ import CSL, { type Engine } from "citeproc";
 import type { ItemCsl } from "./csl-json";
 import { TERMOS_DO_CSL } from "./termos-do-csl";
 import type { PlanoDasListas } from "./dados-da-lista";
+import { naOrdemPedida, ordemDasListas, type OrdemDasListas } from "./ordem-da-lista";
 
 export type { ItemCsl } from "./csl-json";
 
@@ -325,6 +326,23 @@ export interface ListasProntas {
   /** As obras consultadas numa lista à parte, que sai logo depois da última lista. */
   consultadas?: ListaPronta;
   porCapitulo: boolean;
+  /** A ordem das listas (5d-3), para as mudanças à mão (citacoes/lista-a-mao.ts). */
+  ordem?: OrdemDasListas;
+}
+
+/**
+ * As listas do plano já montadas pelo processador, na ordem que o modelo pede
+ * (5d-3, citacoes/ordem-da-lista.ts). O Node (montarListas) e o worker
+ * (lista-no-worker.ts) usam a mesma.
+ */
+export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Array<{ bloco: number; lista: ListaPronta }>, consultadas?: ListaPronta): ListasProntas {
+  const itensDoBloco = new Map(plano.listas.map((l) => [l.bloco, l.itens]));
+  return {
+    porBloco: porBloco.map(({ bloco, lista }) => ({ bloco, lista: naOrdemPedida(lista, itensDoBloco.get(bloco) ?? [], plano.ordem) })),
+    porCapitulo: plano.porCapitulo,
+    ...(consultadas ? { consultadas: naOrdemPedida(consultadas, plano.consultadas, plano.ordem) } : {}),
+    ordem: ordemDasListas(csl, plano.ordem),
+  };
 }
 
 /**
@@ -334,7 +352,7 @@ export interface ListasProntas {
  */
 export function montarListas(csl: string, plano: PlanoDasListas, principal?: ListaPronta): ListasProntas {
   const porBloco = plano.listas.map((l) => ({ bloco: l.bloco, lista: !plano.porCapitulo && principal ? principal : montarLista(csl, l.itens) }));
-  return { porBloco, porCapitulo: plano.porCapitulo, ...(plano.consultadas.length ? { consultadas: montarLista(csl, plano.consultadas) } : {}) };
+  return listasNaOrdem(csl, plano, porBloco, plano.consultadas.length ? montarLista(csl, plano.consultadas) : undefined);
 }
 
 /** A lista do fim do trabalho (ou a do primeiro capítulo): a de antes da 5d-1b. */

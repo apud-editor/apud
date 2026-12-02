@@ -851,8 +851,13 @@ export const CASOS: CasoDeCodigo[] = [
   {
     nome: "obras-sem-citacao-e-lista-a-mao-abnt",
     descricao:
-      "o documento de prova em ABNT com as obras que entram sem citação (uma “nas referências” e duas consultadas, na lista separada “Obras consultadas”) e, no bloco da lista, uma referência escrita à mão e duas movidas (uma para o começo da lista, outra para o começo das consultadas)",
+      "o documento de prova em ABNT com as obras que entram sem citação (uma “nas referências” e duas consultadas, na lista separada “Obras consultadas”) e, no bloco da lista, duas referências escritas à mão e movidas (uma para o começo da lista, outra para o começo das consultadas; desde a 5d-3, só a escrita à mão se move)",
     codigo: () => codigo(provaDa5d1b(), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "ordem-pelo-ano-abnt",
+    descricao: "o documento de prova em ABNT com a lista de referências pelo ano, da mais nova (5d-3); as obras do mesmo autor e ano continuam na ordem das letras das citações",
+    codigo: () => codigo(documentoDeProva().documento, "abnt.txt", { "Lista de referências › ordem": "pelo ano, da mais nova" }, { titulo: "Documento de prova" }),
   },
 ];
 
@@ -875,7 +880,11 @@ function provaDa5d1b(): Documento {
   documento.obrasSemCitacao = { lida1: "consultada", lida2: "consultada", semcitar: "nas referências" };
   const lista = documento.blocos.find((b) => b.tipo === "referencias")!;
   Object.assign(lista, {
-    aMao: { semcitar: { texto: [{ texto: "GOFFMAN, Erving. " }, { texto: "Manicômios, prisões e conventos", negrito: true }, { texto: ". Tradução de Dante Moreira Leite. São Paulo: Perspectiva, 1974." }], automatica: "" } },
+    aMao: {
+      semcitar: { texto: [{ texto: "GOFFMAN, Erving. " }, { texto: "Manicômios, prisões e conventos", negrito: true }, { texto: ". Tradução de Dante Moreira Leite. São Paulo: Perspectiva, 1974." }], automatica: "" },
+      // Desde a 5d-3, só a escrita à mão se move: a de Basaglia está escrita à mão com o mesmo texto do Apud.
+      lida1: { texto: [{ texto: "BASAGLIA, Franco. " }, { texto: "A instituição negada", negrito: true }, { texto: ". Rio de Janeiro: Graal, 1985." }], automatica: "BASAGLIA, Franco. A instituição negada. Rio de Janeiro: Graal, 1985." },
+    },
     movidas: [{ referencia: "semcitar", depoisDe: null }, { referencia: "lida1", depoisDe: null }],
   });
   return documento;

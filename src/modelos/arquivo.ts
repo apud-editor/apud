@@ -582,11 +582,11 @@ export const PROPRIEDADES_NOVAS_DA_5D_1B: ReadonlyArray<readonly [string, string
   ["referencias", "título das obras consultadas"],
 ];
 
-/** A cópia de um trabalho até a versão 26, com as propriedades da 5d-1b no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_5D_1B). */
-export function copiaDaVersao26(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+/** A cópia com as propriedades que faltam no valor do Em branco (o de hoje). */
+function comAsDoEmBranco(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined, propriedades: ReadonlyArray<readonly [string, string]>): ModeloResolvido {
   if (!emBranco) return copia;
   let valores: ValoresPorElemento | undefined;
-  for (const [elemento, nome] of PROPRIEDADES_NOVAS_DA_5D_1B) {
+  for (const [elemento, nome] of propriedades) {
     if (valorEfetivo(copia, elemento, nome)) continue;
     const valor = emBranco.valores.get(elemento)?.get(nome);
     if (!valor) continue;
@@ -596,6 +596,24 @@ export function copiaDaVersao26(copia: ModeloResolvido, emBranco: ModeloResolvid
     valores.get(elemento)!.set(nome, semLugar);
   }
   return valores ? { ...copia, valores } : copia;
+}
+
+/** A cópia de um trabalho até a versão 26, com as propriedades da 5d-1b no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_5D_1B). */
+export function copiaDaVersao26(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_5D_1B);
+}
+
+/**
+ * A propriedade que entrou na 5d-3 (versão 28 do .apud): a ordem das
+ * referências na lista. A cópia de um trabalho da versão 27 ou anterior ganha
+ * o valor do Em branco, "como o estilo manda" (a ordem de antes): o PDF
+ * continua igual.
+ */
+export const PROPRIEDADES_NOVAS_DA_5D_3: ReadonlyArray<readonly [string, string]> = [["referencias", "ordem"]];
+
+/** A cópia de um trabalho até a versão 27, com a ordem das referências no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_5D_3). */
+export function copiaDaVersao27(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_5D_3);
 }
 
 /**

@@ -9,6 +9,7 @@
 
 import type { Bloco, Documento } from "../documento/modelo";
 import type { ListasProntas, ReferenciaPronta } from "./lista";
+import type { OrdemDasListas } from "./ordem-da-lista";
 
 /** O que um bloco "Lista de referências" do texto mostra, como o processador monta (antes das mudanças da pessoa). */
 export interface ListaDoBlocoNoEditor {
@@ -16,6 +17,8 @@ export interface ListaDoBlocoNoEditor {
   estilo: ReferenciaPronta[];
   /** As obras consultadas à parte, quando o modelo as separa e saem neste bloco (o último). */
   consultadas?: ReferenciaPronta[];
+  /** A ordem das listas (5d-3): onde entra a escrita à mão e as letras do ano. */
+  ordem?: OrdemDasListas;
 }
 
 /** As listas do texto, um item por bloco "Lista de referências", na ordem do texto. */
@@ -44,7 +47,7 @@ export function listasDoEditor(doc: Pick<Documento, "blocos">, prontas: ListasPr
     blocos: posicoes.map((posicao) => {
       const lista = prontas?.porBloco.find((l) => l.bloco === posicao)?.lista;
       const consultadas = posicao === ondeAsConsultadas ? prontas?.consultadas : undefined;
-      return { estilo: lista?.referencias ?? [], ...(consultadas?.referencias.length ? { consultadas: consultadas.referencias } : {}) };
+      return { estilo: lista?.referencias ?? [], ...(consultadas?.referencias.length ? { consultadas: consultadas.referencias } : {}), ...(prontas?.ordem ? { ordem: prontas.ordem } : {}) };
     }),
   };
 }

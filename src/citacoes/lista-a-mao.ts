@@ -12,13 +12,22 @@
 //   - a movida vai logo depois de outra referência (ou para o começo), na ordem
 //     em que a pessoa as moveu. Se a de referência saiu da lista, a movida fica
 //     no lugar que o estilo dá.
+//
+// Desde a 5d-3 (pedido do Francisco, 02/12/2026), a ordem das referências
+// automáticas é a do modelo (citacoes/ordem-da-lista.ts), e só as escritas à
+// mão se movem: o Apud as ordena pelo cadastro, e o texto da pessoa pode dizer
+// outra coisa. Numa lista que segue o texto das referências (a alfabética), a
+// escrita à mão entra no lugar pelo próprio texto; a pessoa ainda pode movê-la.
+// Uma movida de uma referência automática (de antes da 5d-3) não vale mais.
 
 import type { ListaDeReferencias, ReferenciaAMao, TrechoDaReferencia } from "../documento/modelo";
 import { textoDaReferencia, type PedacoDaLista, type ReferenciaPronta } from "./lista";
+import { compararTextos, type OrdemDasListas } from "./ordem-da-lista";
 
 /** Um aviso sobre uma referência da lista. O PDF sai mesmo assim. */
 export interface AvisoDaLista {
-  tipo: "a-mao-mudou";
+  /** "a-mao-mudou": o que o Apud montaria mudou; "letra-do-ano": o texto à mão não traz a letra do ano das citações (5d-3). */
+  tipo: "a-mao-mudou" | "letra-do-ano";
   referencia: string;
   mensagem: string;
 }
@@ -42,15 +51,36 @@ const comoPedacos = (texto: TrechoDaReferencia[]): PedacoDaLista[] => texto.map(
 /** Um texto à mão vale quando tem alguma letra. */
 const escrito = (a: ReferenciaAMao | undefined): a is ReferenciaAMao => !!a && a.texto.some((t) => t.texto.trim());
 
+/** As referências escritas à mão de um bloco, pelo código (só as que têm alguma letra). */
+export function escritasAMao(bloco: Pick<ListaDeReferencias, "aMao">): Set<string> {
+  return new Set(Object.entries(bloco.aMao ?? {}).flatMap(([id, a]) => (escrito(a) ? [id] : [])));
+}
+
+/** A lista com as escritas à mão no lugar pelo próprio texto (5d-3), na ordem em que estavam. */
+function noLugarPeloTexto(lista: ReferenciaNaLista[], escritas: Set<string>): ReferenciaNaLista[] {
+  const texto = (r: ReferenciaNaLista) => textoDaReferencia(r);
+  const resto = lista.filter((r) => !escritas.has(r.id));
+  for (const r of lista.filter((x) => escritas.has(x.id))) {
+    const t = texto(r);
+    const lugar = resto.findIndex((outra) => compararTextos(t, texto(outra)) < 0);
+    resto.splice(lugar < 0 ? resto.length : lugar, 0, r);
+  }
+  return resto;
+}
+
 /**
  * A lista com o que a pessoa mudou à mão no bloco: as referências escritas à
- * mão (com o aviso quando o montado mudou) e as movidas.
+ * mão (com o aviso quando o montado mudou, e quando a letra do ano não bate) e
+ * as movidas. `ordem` vem com as listas prontas (ListasProntas.ordem): sem ela,
+ * as escritas à mão ficam no lugar da obra.
  */
-export function comAsMudancas(referencias: ReferenciaPronta[], bloco: Pick<ListaDeReferencias, "aMao" | "movidas">): ListaComAsMudancas {
+export function comAsMudancas(referencias: ReferenciaPronta[], bloco: Pick<ListaDeReferencias, "aMao" | "movidas">, ordem?: OrdemDasListas): ListaComAsMudancas {
   const avisos: AvisoDaLista[] = [];
+  const escritas = new Set<string>();
   let lista: ReferenciaNaLista[] = referencias.map((r) => {
     const aMao = bloco.aMao?.[r.id];
     if (!escrito(aMao)) return r;
+    escritas.add(r.id);
     const agora = textoDaReferencia(r);
     if (agora !== aMao.automatica) {
       avisos.push({
@@ -59,9 +89,19 @@ export function comAsMudancas(referencias: ReferenciaPronta[], bloco: Pick<Lista
         mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${agora}”. Para voltar ao automático, abra a referência na lista.`,
       });
     }
+    const letra = ordem?.letras[r.id];
+    if (letra && !aMao.texto.map((t) => t.texto).join("").includes(letra)) {
+      avisos.push({
+        tipo: "letra-do-ano",
+        referencia: r.id,
+        mensagem: `nas citações do texto, esta obra aparece com o ano “${letra}”, e a referência escrita à mão não traz essa letra. Confira o ano da referência.`,
+      });
+    }
     return { id: r.id, pedacos: comoPedacos(aMao.texto), automatica: r.pedacos };
   });
+  if (ordem?.peloTexto && escritas.size) lista = noLugarPeloTexto(lista, escritas);
   for (const m of bloco.movidas ?? []) {
+    if (!escritas.has(m.referencia)) continue;
     const de = lista.findIndex((r) => r.id === m.referencia);
     if (de < 0) continue;
     const depois = m.depoisDe === null ? -1 : lista.findIndex((r) => r.id === m.depoisDe);
