@@ -38,6 +38,7 @@ import { ControleDoArroba, type ItemDoArroba } from "./arroba";
 import { abrirReferenciaNoCursor, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type ItemDaReferencia } from "./referencia-cruzada";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
 import { ondeFica, type Posicao } from "./posicao";
+import { topoLivre } from "./seguir";
 import { ControleDoReconhecimento, transformarEmCitacao } from "./reconhecer";
 import { TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
 import { destacar } from "./destaque";
@@ -481,6 +482,7 @@ export default function Editor({
         <JanelinhaDaCitacao
           key={estadoDaEdicao.chave}
           estado={estadoDaEdicao}
+          ancora={() => (editor?.view.nodeDOM(estadoDaEdicao.pos) as Element | null) ?? null}
           referencias={lerReferencias!()}
           previa={previaDaCitacao ?? (() => null)}
           aoFechar={fecharEdicao}
@@ -1263,7 +1265,7 @@ function useDentroDaTela(caixa: React.RefObject<HTMLDivElement | null>, posicao:
     const el = caixa.current;
     if (!el || !posicao) return;
     const r = el.getBoundingClientRect();
-    const { x, y } = ondeFica(posicao, r.width, r.height, window.innerWidth, window.innerHeight);
+    const { x, y } = ondeFica(posicao, r.width, r.height, window.innerWidth, window.innerHeight, topoLivre());
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
   }, [caixa, posicao, dependencia]);

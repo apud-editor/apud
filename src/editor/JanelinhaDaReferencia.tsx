@@ -13,10 +13,9 @@ import { escrevendoAMao, movendoNaLista, noAutomatico, noLugarDoEstilo, type Par
 import { gravarNoBloco, listasDoBloco, mudancasDoNo, PedacosDaLista } from "../telas/ListaDeReferenciasNoTexto";
 import type { ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
 import { ondeFica } from "./posicao";
+import { MARGEM_DA_TELA, topoLivre, useSeguirAAncora } from "./seguir";
 import { Teclas } from "./Teclas";
 
-const TOPO_LIVRE = 132;
-const MARGEM_DA_TELA = 8;
 
 interface Props {
   controle: ControleDaReferenciaNaLista;
@@ -77,17 +76,29 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
   };
 
   // Põe a janelinha embaixo da referência, ou em cima se embaixo não couber.
+  // A janelinha anda com a referência quando a tela rola; com ela fora da vista, grava o que foi escrito e fecha (como o clique fora).
+  const posicao = useSeguirAAncora(
+    estado.posicao,
+    () => (editor.view.nodeDOM(estado.pos) as Element | null)?.querySelector(`.lr-ref[data-referencia="${CSS.escape(estado.referencia)}"]`) ?? null,
+    caixa,
+    () => {
+      ultimo.current.guardarTexto();
+      controle.fechar();
+    },
+  );
+
   useLayoutEffect(() => {
     const el = caixa.current;
-    if (!el || !estado.posicao) return;
+    if (!el || !posicao) return;
+    const TOPO_LIVRE = topoLivre();
     el.style.maxHeight = "";
     const r = el.getBoundingClientRect();
-    const { x } = ondeFica(estado.posicao, r.width, r.height, window.innerWidth, window.innerHeight);
-    const embaixo = window.innerHeight - estado.posicao.y - MARGEM_DA_TELA;
-    const emCima = estado.posicao.acima - TOPO_LIVRE;
-    let y = estado.posicao.y;
+    const { x } = ondeFica(posicao, r.width, r.height, window.innerWidth, window.innerHeight);
+    const embaixo = window.innerHeight - posicao.y - MARGEM_DA_TELA;
+    const emCima = posicao.acima - TOPO_LIVRE;
+    let y = posicao.y;
     if (r.height > embaixo) {
-      if (r.height <= emCima) y = estado.posicao.acima - r.height;
+      if (r.height <= emCima) y = posicao.acima - r.height;
       else if (embaixo >= emCima) el.style.maxHeight = `${Math.max(embaixo, 160)}px`;
       else {
         y = TOPO_LIVRE;
@@ -96,7 +107,7 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
     }
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
-  }, [estado.posicao, texto, ref?.automatica, avisos.length]);
+  }, [posicao, texto, ref?.automatica, avisos.length]);
 
   // Clicar fora grava o que foi escrito e fecha (como sair de uma célula); Esc descarta.
   const ultimo = useRef({ guardarTexto });
@@ -125,7 +136,7 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
       className="janelinha-citacao janelinha-da-referencia"
       role="dialog"
       aria-label="Referência da lista"
-      style={estado.posicao ? undefined : { visibility: "hidden" }}
+      style={posicao ? undefined : { visibility: "hidden" }}
       onKeyDown={(ev) => {
         if (ev.key === "Escape") {
           ev.preventDefault();
