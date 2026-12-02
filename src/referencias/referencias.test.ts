@@ -410,9 +410,11 @@ describe("escolhas do autor", () => {
   const abnt = carregarPerfil("abnt.txt").perfil;
   const apa = carregarPerfil("apa.txt").perfil;
 
-  it("ABNT: as 7 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c)", () => {
+  it("ABNT: as 8 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c)", () => {
     const e = escolhasDoAutor(abnt);
     expect(e.map((x) => x.chave)).toEqual([
+      // 5c-2 (decisão 37, ideia 3): o sobrenome entre parênteses em maiúsculas, como a ABNT pedia até 2022.
+      "citação, autor na chamada",
       "autores, quatro ou mais",
       "citação, mesmo sobrenome",
       "citação, sigla da instituição",
@@ -421,11 +423,12 @@ describe("escolhas do autor", () => {
       "referências, destaque do título",
       "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "negrito", "por extenso"]);
+    expect(e.map((x) => x.padrao)).toEqual(["maiúsculas e minúsculas", "todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "negrito", "por extenso"]);
     // O pedido do uso (5c): as iniciais sempre que há dois autores com o mesmo sobrenome.
     expect(e.find((x) => x.chave === "citação, mesmo sobrenome")!.opcoes).toEqual(["acrescentar iniciais no mesmo ano", "acrescentar iniciais em qualquer ano"]);
     expect(e.every((x) => x.atual === x.padrao)).toBe(true);
     expect(e.find((x) => x.chave === "referências, destaque do título")!.opcoes).toEqual(["negrito", "itálico", "sublinhado"]);
+    expect(e[0]).toMatchObject({ nome: "Sobrenome entre parênteses", opcoes: ["maiúsculas e minúsculas", "maiúsculas"] });
   });
 
   it("APA: as 3 escolhas de revista e a sigla apresentada na primeira citação (5c)", () => {

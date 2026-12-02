@@ -83,7 +83,7 @@ describe("a peça trocável das citações (decisão 12)", () => {
   });
 
   it("presa à revisão: a APA numa revisão nova dá um aviso; outra versão, um erro; o modelo que não existe, outro", () => {
-    const comRevisao = (r: number) => conferirModelos([...doApud, emTexto("Teste", `herda de: ABNT 2025, revisão 22\ncitações de: APA 7, revisão ${r}`)]).find((x) => x.arquivo === "Teste.txt")!;
+    const comRevisao = (r: number) => conferirModelos([...doApud, emTexto("Teste", `herda de: ABNT 2025, revisão 23\ncitações de: APA 7, revisão ${r}`)]).find((x) => x.arquivo === "Teste.txt")!;
     expect(comRevisao(19).mensagens).toEqual([]);
     expect(comRevisao(17).mensagens).toEqual([
       {
@@ -92,17 +92,17 @@ describe("a peça trocável das citações (decisão 12)", () => {
       },
     ]);
     expect(comRevisao(17).resolvido).toBeDefined();
-    const outraVersao = conferirModelos([...doApud, emTexto("Teste", "herda de: ABNT 2025, revisão 22\ncitações de: APA 6, revisão 19")]).find((x) => x.arquivo === "Teste.txt")!;
+    const outraVersao = conferirModelos([...doApud, emTexto("Teste", "herda de: ABNT 2025, revisão 23\ncitações de: APA 6, revisão 19")]).find((x) => x.arquivo === "Teste.txt")!;
     expect(outraVersao.resolvido).toBeUndefined();
     expect(outraVersao.mensagens[0].texto).toBe("as citações deste modelo vêm de “APA 6”, mas o modelo APA é da versão 7.");
-    const semModelo = conferirModelos([...doApud, emTexto("Teste", "herda de: ABNT 2025, revisão 22\ncitações de: Vancouver, revisão 1")]).find((x) => x.arquivo === "Teste.txt")!;
+    const semModelo = conferirModelos([...doApud, emTexto("Teste", "herda de: ABNT 2025, revisão 23\ncitações de: Vancouver, revisão 1")]).find((x) => x.arquivo === "Teste.txt")!;
     expect(semModelo.mensagens[0].texto).toBe("não achei o modelo “Vancouver”, de onde vêm as citações.");
   });
 
   it("uma volta (A tira as citações de B, e B herda de A) é recusada", () => {
     const r = conferirModelos([
       ...doApud,
-      emTexto("A", "herda de: ABNT 2025, revisão 22\ncitações de: B, revisão 1"),
+      emTexto("A", "herda de: ABNT 2025, revisão 23\ncitações de: B, revisão 1"),
       emTexto("B", "herda de: A, revisão 1"),
     ]);
     for (const x of r.filter((y) => y.arquivo === "A.txt" || y.arquivo === "B.txt")) {
@@ -112,7 +112,7 @@ describe("a peça trocável das citações (decisão 12)", () => {
   });
 
   it("a ficha confere a escrita da linha", () => {
-    const r = conferirModelos([...doApud, emTexto("Teste", "herda de: ABNT 2025, revisão 22\ncitações de: APA")]).find((x) => x.arquivo === "Teste.txt")!;
+    const r = conferirModelos([...doApud, emTexto("Teste", "herda de: ABNT 2025, revisão 23\ncitações de: APA")]).find((x) => x.arquivo === "Teste.txt")!;
     expect(r.mensagens[0]).toMatchObject({ gravidade: "erro", texto: expect.stringContaining("“citações de: ABNT 2025, revisão 10”") });
   });
 });
@@ -167,7 +167,7 @@ describe("os modelos da pessoa (decisão 4), em arquivos .apudmodelo", () => {
     const m = comCitacoesDe(revista, abnt);
     const r = conferirModelosDaPessoa(doApud, [arquivo("x.apudmodelo", escreverArquivoDeModelo(m))])[0];
     expect(r.mensagens).toEqual([]);
-    expect(r.resolvido!.identificacao.citacoesDe).toEqual({ id: "abnt", nome: "ABNT", versao: "2025", revisao: 22 });
+    expect(r.resolvido!.identificacao.citacoesDe).toEqual({ id: "abnt", nome: "ABNT", versao: "2025", revisao: 23 });
     expect(texto(r.resolvido!, "citacoes", "estilo csl")).toBe("abnt.csl");
     expect(texto(r.resolvido!, "texto", "entrelinha")).toBe(texto(apa, "texto", "entrelinha"));
     expect(comCitacoesDe(m, undefined).identificacao).not.toHaveProperty("citacoesDe");
@@ -253,7 +253,7 @@ describe("o trabalho feito com um modelo da pessoa (o .apud na versão 21)", () 
     const escrito = escreverArquivo(trabalho);
     const json = JSON.parse(escrito);
     expect(json.versao).toBe(25);
-    expect(json.modelo).toMatchObject({ id: "m-ffffffffffff", herdaDe: { id: "abnt", nome: "ABNT", versao: "2025", revisao: 22 }, citacoesDe: { id: "apa", nome: "APA", versao: "7", revisao: 19 } });
+    expect(json.modelo).toMatchObject({ id: "m-ffffffffffff", herdaDe: { id: "abnt", nome: "ABNT", versao: "2025", revisao: 23 }, citacoesDe: { id: "apa", nome: "APA", versao: "7", revisao: 19 } });
     const lido = lerArquivo(escrito, (nome) => (nome === "Em branco" ? doApudPeloNome("Em branco") : undefined));
     if (!lido.ok) throw new Error(lido.erro);
     // A cópia não guarda de que linha do .txt veio cada valor: lida e gravada de novo, sai igual.

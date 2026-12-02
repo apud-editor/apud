@@ -85,7 +85,11 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("sistema de chamada", opcao("autor-data")),
 
   // --- A chamada: os autores
-  com("citação, autor na chamada", opcao("maiúsculas e minúsculas", "maiúsculas")),
+  // "maiúsculas": só entre parênteses, (SILVA, 2019), como a NBR 10520:2002; na frase, Silva (2019).
+  com("citação, autor na chamada", opcao("maiúsculas e minúsculas", "maiúsculas"), {
+    nome: "Sobrenome entre parênteses",
+    explicacao: "(Silva, 2019), como a NBR 10520:2023 pede, ou (SILVA, 2019), como a ABNT pedia até 2022. Na frase, continua Silva (2019).",
+  }),
   // ABNT: (Lima; Costa; Reis, 2018). APA: (Lima, Costa, & Reis, 2020).
   com("citação, separador entre autores", opcao("vírgula", "ponto e vírgula")),
   // Entre os dois últimos nomes, entre parênteses: "&" na APA; "nenhum" usa o separador.

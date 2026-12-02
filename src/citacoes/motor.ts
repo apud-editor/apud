@@ -383,15 +383,28 @@ export function semDataNoNome(titulo: string): string {
 /** APA: a lei entra pelo título, mesmo com autor (Brasil). */
 const leiPeloTitulo = (regras: Regras) => regras.e("citação, lei", "pelo título, sem destaque");
 
+/**
+ * "maiúsculas" na regra `citação, autor na chamada` (a NBR 10520:2002, que a
+ * ABNT seguiu até 2022): a entrada entre parênteses em maiúsculas, (SILVA,
+ * 2019), e a da frase em maiúsculas e minúsculas, Silva (2019). Desde a 5c-2;
+ * antes, o motor punha também a da frase em maiúsculas, o que nenhuma norma
+ * pede (e nenhum modelo do Apud usava).
+ */
+const emMaiusculas = (regras: Regras, forma: "parenteses" | "narrativa") => forma === "parenteses" && regras.e("citação, autor na chamada", "maiúsculas");
+
+/** A primeira palavra em maiúsculas: a entrada de uma obra sem autor, (GUIA [...], 2025), como na lista. */
+const primeiraPalavraEmMaiusculas = (s: string) => s.replace(/^([^\p{L}\p{N}]*)(\S+)/u, (_, antes: string, palavra: string) => antes + palavra.toLocaleUpperCase("pt-BR"));
+
 /** Obra sem autor (ou lei, na APA): o título, na forma da norma. */
-function tituloNaChamada(obra: Obra, ctx: Contexto): Pedaco[] {
+function tituloNaChamada(obra: Obra, ctx: Contexto, forma: "parenteses" | "narrativa" = "parenteses"): Pedaco[] {
   const { regras } = ctx;
   const { modelo } = obra;
   const tipo = normalizar(NOME_DO_TIPO[modelo.tipo]);
+  const entrada = (s: string) => (emMaiusculas(regras, forma) ? primeiraPalavraEmMaiusculas(s) : s);
   // ABNT: primeira palavra do título e [...], já preparado em preparar.ts.
   const curto = obra.item["title-short"];
-  if (typeof curto === "string") return [t(curto)];
-  const titulo = modelo.titulo.trim();
+  if (typeof curto === "string") return [t(entrada(curto))];
+  const titulo = entrada(modelo.titulo.trim());
   if (modelo.tipo === "lei" && leiPeloTitulo(regras)) return [t(semDataNoNome(titulo))];
   if (regras.itens("citação, obra sem autor, título em itálico").includes(tipo)) return [it(titulo)];
   if (regras.itens("citação, obra sem autor, título entre aspas").includes(tipo)) return [t(`“${titulo}”`)];
@@ -407,10 +420,10 @@ function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa
   const { regras } = ctx;
   // APA: a lei entra pelo título, mesmo com autor (Brasil).
   if (obra.modelo.autores.length === 0 || (obra.modelo.tipo === "lei" && leiPeloTitulo(regras))) {
-    return tituloNaChamada(obra, ctx);
+    return tituloNaChamada(obra, ctx, forma);
   }
 
-  const caixaAlta = regras.e("citação, autor na chamada", "maiúsculas");
+  const caixaAlta = emMaiusculas(regras, forma);
   // A sigla apresentada na primeira citação (APA 7, 8.21): (Instituto … [IBGE], 2020); depois, (IBGE, 2020).
   // Na narrativa, a sigla vai com o ano: Instituto … (IBGE, 2020) (montarCitacao).
   const primeira = !ctx.jaCitadas.has(id);

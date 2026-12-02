@@ -47,7 +47,7 @@ function comRevisaoNova(arquivo: string, trocas: Array<[de: string | RegExp, par
 /** A linha da página nova da lista de referências, na ABNT. */
 const PAGINA_NOVA_DA_LISTA = /^página nova: menos em artigo( +\| NBR 14724:2024, que não fixa a página nova \(como)/m;
 
-/** A ABNT na revisão 23: o recuo do texto e a página nova da lista mudam; a errata (só anotação) também. */
+/** A ABNT na revisão seguinte à de hoje: o recuo do texto e a página nova da lista mudam; a errata (só anotação) também. */
 const abnt23 = comRevisaoNova("abnt.txt", [
   [/^recuo da primeira linha: 1,25 cm( +\|)/m, "recuo da primeira linha: 1,5 cm$1"],
   [PAGINA_NOVA_DA_LISTA, "página nova: sim$1"],
@@ -83,7 +83,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect(recuo.depois?.situacao).toEqual({ tipo: "ajustavel" });
     expect(m.cadeia).toEqual([
       { id: "em-branco", nome: "Em branco", antes: 13, agora: 13 },
-      { id: "abnt", nome: "ABNT", antes: 22, agora: 23, nota: abntNova.identificacao.notaDaRevisao },
+      { id: "abnt", nome: "ABNT", antes: 23, agora: 24, nota: abntNova.identificacao.notaDaRevisao },
     ]);
     // A errata é uma anotação da norma: entra sozinha.
     expect(m.sozinhas).toBeGreaterThanOrEqual(1);
@@ -111,7 +111,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(1);
     const aplicado = aplicarMudancas(abnt, nova, []);
-    expect(aplicado.identificacao.revisao).toBe(23);
+    expect(aplicado.identificacao.revisao).toBe(24);
     expect(valorEfetivo(aplicado, "abertura.errata", "errata")?.origem).toMatch(/^outra fonte/);
     expect(aplicado.recusadas).toBeUndefined();
   });
@@ -121,7 +121,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     const m = oQueMudou(abnt, nova)!;
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(0);
-    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([13, 23]);
+    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([13, 24]);
   });
 });
 
@@ -130,7 +130,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
     const novo = aplicarMudancas(abnt, abntNova, ["texto › recuo da primeira linha"]);
     expect(texto(novo, "texto", "recuo da primeira linha")).toBe("1,5 cm");
     expect(texto(novo, "referencias", "página nova")).toBe("menos em artigo");
-    expect(novo.cadeia.map((c) => c.revisao)).toEqual([13, 23]);
+    expect(novo.cadeia.map((c) => c.revisao)).toEqual([13, 24]);
     expect(novo.recusadas).toEqual([{ elemento: "referencias", propriedade: "página nova", valor: "sim", situacao: { tipo: "ajustavel" } }]);
   });
 
@@ -156,7 +156,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
       ),
       "ABNT",
     );
-    expect(r23.identificacao.revisao).toBe(24);
+    expect(r23.identificacao.revisao).toBe(25);
     const m = oQueMudou(depois, r23)!;
     expect(chaves(m)).toEqual(["texto › entrelinha"]);
     expect(m.jaRecusadas).toBe(1);
@@ -178,7 +178,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
       ["referencias", "página nova"],
     ])
       expect(texto(novo, el, p)).toBe(texto(abnt, el, p));
-    expect(novo.identificacao.revisao).toBe(23);
+    expect(novo.identificacao.revisao).toBe(24);
     expect(novo.recusadas).toHaveLength(2);
   });
 
