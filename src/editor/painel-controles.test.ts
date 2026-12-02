@@ -5,6 +5,8 @@ import { carregarModelo } from "../../scripts/prova-lib";
 import { controleDoValor, painelDoElemento, ABAS, type LinhaDoPainel } from "../modelos/painel";
 import {
   completarValor,
+  familiaDaLista,
+  valoresComuns,
   destaqueDepoisDe,
   destaqueLigado,
   escreveEmTodos,
@@ -47,14 +49,54 @@ describe("o controle de cada linha", () => {
 });
 
 describe("valores digitados", () => {
-  const medida = { controle: "medida", tipo: "uma medida em cm" } as unknown as LinhaDoPainel;
-  const quantidade = { controle: "quantidade", tipo: "um número de linhas" } as unknown as LinhaDoPainel;
+  const medida = { controle: "medida", propriedade: "largura", tipo: "uma medida em cm" } as unknown as LinhaDoPainel;
+  const quantidade = { controle: "quantidade", propriedade: "níveis", tipo: "um número de linhas" } as unknown as LinhaDoPainel;
 
   it("o número ganha a unidade da linha", () => {
     expect(completarValor(medida, "1,25")).toBe("1,25 cm");
     expect(completarValor(medida, "2 cm")).toBe("2 cm");
     expect(completarValor(quantidade, "1")).toBe("1 linha");
     expect(completarValor(quantidade, "2")).toBe("2 linhas");
+  });
+
+  it("o recuo e o espaço (4b-5) completam o número sem enrolar com o resto do tipo", () => {
+    const recuo = { controle: "medida", propriedade: "recuo da primeira linha", tipo: "uma medida em cm, “nenhum” ou “como no texto”" } as unknown as LinhaDoPainel;
+    const espaco = {
+      controle: "quantidade",
+      propriedade: "espaço antes",
+      tipo: "um número de linhas, como “1 linha” ou “meia linha”, pontos, como “6 pt”, ou “nenhuma”",
+    } as unknown as LinhaDoPainel;
+    expect(completarValor(recuo, "1,5")).toBe("1,5 cm");
+    expect(completarValor(recuo, "nenhum")).toBe("nenhum");
+    expect(completarValor(espaco, "1,5")).toBe("1,5 linha");
+    expect(completarValor(espaco, "3")).toBe("3 linhas");
+    expect(completarValor(espaco, "6 pt")).toBe("6 pt");
+    // Com 6 pt valendo, o controle do espaço é uma medida: a lista e a regra continuam as mesmas.
+    const emPontos = { ...espaco, controle: "medida" } as unknown as LinhaDoPainel;
+    expect(familiaDaLista(emPontos)).toBe("espaço");
+    expect(completarValor(emPontos, "2")).toBe("2 linhas");
+    expect(valoresComuns(emPontos)).toContain("meia linha");
+  });
+});
+
+describe("as listas com valores comuns e o Personalizar… (4b-5)", () => {
+  it("cada linha de medida e de espaço do painel tem a sua lista; as outras ficam como estavam", () => {
+    const abnt = carregarModelo("abnt.txt");
+    const porLinha = (el: string) => painelDoElemento(abnt, abnt, el).secoes.flatMap((s) => Object.values(s.abas).flat());
+    const familias = (el: string) => Object.fromEntries(porLinha(el).filter((l) => familiaDaLista(l)).map((l) => [l.propriedade, familiaDaLista(l)]));
+    expect(familias("paragrafo")).toEqual({ "recuo da primeira linha": "recuo", tamanho: "tamanho" });
+    expect(familias("citacaoLonga")).toMatchObject({ "recuo à esquerda": "recuo", "recuo dos parágrafos seguintes": "recuo", "espaço antes": "espaço", "espaço depois": "espaço" });
+    // Entrelinha tem os seus três botões; não é medida.
+    expect(porLinha("paragrafo").find((l) => l.propriedade === "entrelinha")?.controle).toBe("espaçamento");
+  });
+
+  it("a lista de recuo traz “como no texto” só onde o tipo aceita", () => {
+    const recuoComTexto = { controle: "medida" as const, propriedade: "recuo dos parágrafos seguintes", tipo: "uma medida em cm, “nenhum” ou “como no texto”" };
+    const recuoSimples = { controle: "medida" as const, propriedade: "recuo à esquerda", tipo: "uma medida em cm" };
+    expect(valoresComuns(recuoComTexto)).toContain("como no texto");
+    expect(valoresComuns(recuoSimples)).not.toContain("como no texto");
+    expect(valoresComuns({ controle: "medida", propriedade: "tamanho", tipo: "uma medida em pt" })).toContain("10,5 pt");
+    expect(valoresComuns({ controle: "texto", propriedade: "fonte", tipo: "um nome" })).toBeNull();
   });
 });
 

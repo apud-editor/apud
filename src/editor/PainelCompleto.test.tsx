@@ -47,6 +47,16 @@ describe("o painel completo", () => {
     }
   });
 
+  it("as linhas de medida e de espaço trazem a lista com “Personalizar…” (4b-5)", () => {
+    const html = desenhar(alvo());
+    expect(html).toContain("Personalizar…");
+    // A lista traz os valores comuns do recuo, como no Word.
+    expect(html).toContain("1,25 cm");
+    const citacao = desenhar(alvo({ elemento: "citacaoLonga", nome: "Citação longa", chave: "c1" }));
+    expect(citacao).toContain("meia linha");
+    expect(citacao).toContain("6 pt");
+  });
+
   it("sem bloco selecionado, explica em vez de ficar vazio", () => {
     expect(desenhar(null).length).toBeGreaterThan(50);
   });

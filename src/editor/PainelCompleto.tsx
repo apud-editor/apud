@@ -9,7 +9,7 @@
 // - No fim, recolhido, "O que a norma diz": regras que o Apud guarda sem aplicar sozinho.
 // - Segue o bloco do cursor. Vale no PDF; o editor não imita o PDF (veja a Prévia).
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Excecoes } from "../documento/modelo";
 import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -29,6 +29,7 @@ import {
   opcoesDaLinha,
   partesDoDestaqueNaLinha,
   podeVoltarAoDoModelo,
+  valoresComuns,
   secoesDaAba,
   valorDoModeloNaLinha,
   valorNaTela,
@@ -391,9 +392,64 @@ function Controle({
         </div>
       );
     }
-    default:
+    default: {
+      const comuns = valoresComuns(l);
+      if (comuns) return <ListaComPersonalizar id={id} l={l} comuns={comuns} valor={valor} desligado={desligado} aoEscrever={aoEscrever} />;
       return <Campo id={id} l={l} valor={valor} desligado={desligado} aoEscrever={aoEscrever} />;
+    }
   }
+}
+
+/** Uma entrada da lista que não é valor: abre o campo para escrever qualquer um. */
+const PERSONALIZAR = "__personalizar__";
+
+/**
+ * Medida e espaço (4b-5, decisão 18): uma lista com os valores comuns e, no fim,
+ * "Personalizar…", que abre o campo para qualquer valor que o modelo aceite.
+ * O valor que não está na lista aparece como o que vale (e o campo abre com ele).
+ */
+function ListaComPersonalizar({ id, l, comuns, valor, desligado, aoEscrever }: { id: string; l: LinhaDoPainel; comuns: readonly string[]; valor: string; desligado: boolean; aoEscrever: (texto: string) => void }) {
+  const [personalizando, setPersonalizando] = useState(false);
+  // O campo fecha quando o valor mudou (o modelo aceitou); se o modelo recusou, fica aberto com o que a pessoa escreveu.
+  useEffect(() => setPersonalizando(false), [valor]);
+  const minusculo = valor.toLocaleLowerCase("pt-BR");
+  const atual = comuns.find((o) => o.toLocaleLowerCase("pt-BR") === minusculo);
+  return (
+    <div className="pc-lista-personalizar">
+      <select
+        id={id}
+        className="pc-select"
+        value={atual ?? valor}
+        disabled={desligado}
+        onChange={(ev) => {
+          if (ev.target.value === PERSONALIZAR) setPersonalizando(true);
+          else {
+            setPersonalizando(false);
+            aoEscrever(ev.target.value);
+          }
+        }}
+      >
+        {!atual && <option value={valor}>{valor}</option>}
+        {comuns.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+        <option value={PERSONALIZAR}>Personalizar…</option>
+      </select>
+      {personalizando && (
+        <Campo
+          id={`${id}-personalizar`}
+          l={l}
+          valor={valor}
+          desligado={desligado}
+          aoEscrever={aoEscrever}
+          aoFechar={() => setPersonalizando(false)}
+          comFoco
+        />
+      )}
+    </div>
+  );
 }
 
 function Botoes({ id, rotulo, opcoes, desligado, aoEscolher }: { id: string; rotulo: string; opcoes: Array<[string, string, boolean]>; desligado: boolean; aoEscolher: (escrito: string) => void }) {
@@ -409,12 +465,21 @@ function Botoes({ id, rotulo, opcoes, desligado, aoEscolher }: { id: string; rot
 }
 
 /** Medida, quantidade, texto e lista: um campo que escreve ao sair dele ou ao apertar Enter. Esc desfaz. */
-function Campo({ id, l, valor, desligado, aoEscrever }: { id: string; l: LinhaDoPainel; valor: string; desligado: boolean; aoEscrever: (texto: string) => void }) {
+function Campo({ id, l, valor, desligado, aoEscrever, aoFechar, comFoco }: { id: string; l: LinhaDoPainel; valor: string; desligado: boolean; aoEscrever: (texto: string) => void; aoFechar?: () => void; comFoco?: boolean }) {
   const [rascunho, setRascunho] = useState(valor);
   useEffect(() => setRascunho(valor), [valor]);
+  // Esc desfaz: o blur que vem logo depois não pode escrever o rascunho (o estado ainda é o de antes do Esc).
+  const desfez = useRef(false);
   const confirmar = () => {
+    if (desfez.current) {
+      desfez.current = false;
+      setRascunho(valor);
+      aoFechar?.();
+      return;
+    }
     if (rascunho.trim() === valor.trim() || !rascunho.trim()) {
       setRascunho(valor);
+      aoFechar?.();
       return;
     }
     aoEscrever(rascunho);
@@ -426,6 +491,7 @@ function Campo({ id, l, valor, desligado, aoEscrever }: { id: string; l: LinhaDo
       type="text"
       value={rascunho}
       disabled={desligado}
+      autoFocus={comFoco}
       title={l.tipo}
       onChange={(ev) => setRascunho(ev.target.value)}
       onBlur={confirmar}
@@ -433,6 +499,7 @@ function Campo({ id, l, valor, desligado, aoEscrever }: { id: string; l: LinhaDo
         if (ev.key === "Enter") ev.currentTarget.blur();
         if (ev.key === "Escape") {
           ev.stopPropagation();
+          desfez.current = true;
           setRascunho(valor);
           ev.currentTarget.blur();
         }

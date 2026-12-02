@@ -18,7 +18,9 @@ import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
 import { NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_GLOSSARIO } from "../documento/tiptap";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
-import type { NotaDeRodape } from "../documento/modelo";
+import type { NotaDeRodape, TamanhoDoEspaco } from "../documento/modelo";
+import { mesmoTamanho } from "../documento/modelo";
+import { tamanhoDoValor } from "../modelos/valores";
 
 /** Um bloco do texto que tem janelinha: parágrafo, título, citação longa, lista, figura, tabela (ou a nota de rodapé, que abre na janela dela). */
 export interface BlocoAjustavel {
@@ -139,11 +141,39 @@ export interface OpcaoDaLinha {
   todosEm?: string;
 }
 
+/** Um campo do "Personalizar…" (4b-5, decisão 18): a propriedade que ele escreve e o valor de agora. */
+export interface CampoDoPersonalizar {
+  rotulo: string;
+  propriedade: string;
+  /** O valor que vale agora, como o modelo o escreve ("1,25 cm", "meia linha"). */
+  valor: string;
+  /** A unidade que completa um número sozinho ("1,5" vira "1,5 cm"). Sem ela, o número sozinho vai como está e o modelo diz se serve. */
+  unidade?: "cm" | "pt";
+  /** Como o valor vira escrita, quando não é só "propriedade = valor" (a fonte do trabalho escreve o par "fonte e tamanho"). */
+  escrever?: (texto: string) => Escrita;
+}
+
+/**
+ * O "Personalizar…" de uma linha de botões: qualquer valor que o modelo aceite
+ * (a decisão 18: a lista traz os valores comuns, e Personalizar aceita o resto).
+ */
+export interface PersonalizarDaLinha {
+  campos: CampoDoPersonalizar[];
+  /** Como escrever, em exemplos ("1,5 cm, 2 cm"). */
+  exemplos: string;
+  /** Nenhum botão da linha acende: o valor de agora é um valor da pessoa. */
+  ativo: boolean;
+  /** O valor de agora, em palavras, para o botão ("6 pt"). */
+  resumo: string;
+}
+
 export interface LinhaDaJanelinha {
   rotulo: string;
   /** "opcoes": um botão por valor; "chave": um interruptor. */
   forma: "opcoes" | "chave";
   opcoes: OpcaoDaLinha[];
+  /** O "Personalizar…" da linha (só nas linhas de medida e de espaço). */
+  personalizar?: PersonalizarDaLinha;
   /** As propriedades que a linha mexe (para saber se o bloco tem exceção nela). */
   propriedades: string[];
   /** O bloco tem uma exceção "só este" em alguma dessas propriedades. */
@@ -166,6 +196,65 @@ function opcoes(rotulo: string, propriedade: string, escolhas: Array<{ rotulo: s
   };
 }
 
+/** Põe o "Personalizar…" na linha: ele acende quando nenhum botão acende. */
+export function comPersonalizar<L extends Omit<LinhaDaJanelinha, "deExcecao">>(linha: L, campos: CampoDoPersonalizar[], exemplos: string): L {
+  const resumo = resumoDosCampos(campos);
+  return { ...linha, personalizar: { campos, exemplos, ativo: !linha.opcoes.some((o) => o.ativa), resumo } };
+}
+
+/** "6 pt"; com dois campos de valores diferentes, "antes 6 pt, depois 1 linha". */
+function resumoDosCampos(campos: CampoDoPersonalizar[]): string {
+  if (campos.length === 1 || campos.every((c) => c.valor === campos[0].valor)) return campos[0].valor;
+  return campos.map((c) => `${c.rotulo.toLocaleLowerCase("pt-BR")} ${c.valor}`).join(", ");
+}
+
+/** O número sozinho ganha a unidade do campo; o resto vai como a pessoa escreveu. */
+export function completarComUnidade(escrito: string, unidade?: "cm" | "pt"): string {
+  const t = escrito.trim();
+  return unidade && /^\d+(?:[.,]\d+)?$/.test(t) ? `${t} ${unidade}` : t;
+}
+
+/**
+ * O que o "Personalizar…" escreve: um campo por propriedade, na ordem.
+ * Campo vazio fica de fora; sem nenhum preenchido, devolve o motivo.
+ */
+export function escritaDoPersonalizar(p: PersonalizarDaLinha, escritos: string[]): { ok: true; escrita: Escrita } | { ok: false; erro: string } {
+  const escrita: Escrita = [];
+  p.campos.forEach((c, i) => {
+    const t = (escritos[i] ?? "").trim();
+    if (!t) return;
+    const completo = completarComUnidade(t, c.unidade);
+    if (c.escrever) escrita.push(...c.escrever(completo));
+    else escrita.push([c.propriedade, completo]);
+  });
+  return escrita.length ? { ok: true, escrita } : { ok: false, erro: `Escreva o valor, como ${p.exemplos}.` };
+}
+
+/** O tamanho de um espaço do modelo (linhas ou pontos), ou undefined se o valor não é um espaço. */
+function tamanhoDoEspacoDe(valor: ValorNoModelo["valor"] | undefined): TamanhoDoEspaco | undefined {
+  if (!valor) return undefined;
+  try {
+    return tamanhoDoValor(valor as Parameters<typeof tamanhoDoValor>[0]);
+  } catch {
+    return undefined;
+  }
+}
+
+export const ehEsteTamanho = (valor: ValorNoModelo["valor"] | undefined, t: TamanhoDoEspaco) => {
+  const atual = tamanhoDoEspacoDe(valor);
+  return !!atual && mesmoTamanho(atual, t);
+};
+
+/** Os tamanhos de espaço que têm botão (nenhum, meia linha, uma linha): o resto é do "Personalizar…". */
+export const TAMANHOS_COM_BOTAO: Array<{ rotulo: string; escrito: string; tamanho: TamanhoDoEspaco }> = [
+  { rotulo: "Nenhum", escrito: "nenhuma", tamanho: { linhas: 0 } },
+  { rotulo: "Meia linha", escrito: "meia linha", tamanho: { linhas: 0.5 } },
+  { rotulo: "1 linha", escrito: "1 linha", tamanho: { linhas: 1 } },
+];
+
+/** "Espaço antes" ou "depois" como o campo do "Personalizar…" mostra: o texto do modelo, ou "nenhuma". */
+const textoDoEspaco = (v: ValorNoModelo | undefined) => v?.texto ?? "nenhuma";
+
 function chave(rotulo: string, propriedades: string[], ligada: boolean, escrita: Escrita): Omit<LinhaDaJanelinha, "deExcecao"> {
   return { rotulo, forma: "chave", propriedades, opcoes: [{ rotulo, ativa: ligada, escrita }] };
 }
@@ -183,19 +272,46 @@ function linhaDeEntrelinha(entrelinha: ValorNoModelo["valor"] | undefined): Omit
   ]);
 }
 
-/** "Espaço antes e depois": as duas propriedades juntas, nenhum ou uma linha. */
-function linhaDeEspacoAntesEDepois(antes: ValorNoModelo["valor"] | undefined, depois: ValorNoModelo["valor"] | undefined): Omit<LinhaDaJanelinha, "deExcecao"> {
-  const linhasAntes = antes?.tipo === "quantidade" ? antes.numero : undefined;
-  const linhasDepois = depois?.tipo === "quantidade" ? depois.numero : undefined;
-  return {
+/**
+ * "Espaço antes e depois": as duas propriedades juntas. Botões: nenhum, meia
+ * linha e uma linha (o botão só acende quando as duas valem o mesmo). Desde a
+ * 4b-5, o "Personalizar…" aceita qualquer espaço (linhas, meia linha, pontos),
+ * antes e depois separados.
+ */
+function linhaDeEspacoAntesEDepois(antes: ValorNoModelo | undefined, depois: ValorNoModelo | undefined): Omit<LinhaDaJanelinha, "deExcecao"> {
+  const linha = {
     rotulo: "Espaço antes e depois",
-    forma: "opcoes",
+    forma: "opcoes" as const,
     propriedades: ["espaço antes", "espaço depois"],
-    opcoes: [
-      { rotulo: "Nenhum", ativa: linhasAntes === 0 && linhasDepois === 0, escrita: [["espaço antes", "nenhuma"], ["espaço depois", "nenhuma"]] },
-      { rotulo: "1 linha", ativa: linhasAntes === 1 && linhasDepois === 1, escrita: [["espaço antes", "1 linha"], ["espaço depois", "1 linha"]] },
-    ],
+    opcoes: TAMANHOS_COM_BOTAO.map((t) => ({
+      rotulo: t.rotulo,
+      ativa: ehEsteTamanho(antes?.valor, t.tamanho) && ehEsteTamanho(depois?.valor, t.tamanho),
+      escrita: [["espaço antes", t.escrito], ["espaço depois", t.escrito]] as Escrita,
+    })),
   };
+  return comPersonalizar(
+    linha,
+    [
+      { rotulo: "Antes", propriedade: "espaço antes", valor: textoDoEspaco(antes) },
+      { rotulo: "Depois", propriedade: "espaço depois", valor: textoDoEspaco(depois) },
+    ],
+    "meia linha, 1,5 linha, 6 pt",
+  );
+}
+
+/** Uma linha de botões de medida em cm com o "Personalizar…" (recuos). */
+function linhaDeRecuo(rotulo: string, propriedade: string, valor: ValorNoModelo | undefined, botoes: Array<{ rotulo: string; escrito: string; ativa: boolean }>): Omit<LinhaDaJanelinha, "deExcecao"> {
+  return comPersonalizar(opcoes(rotulo, propriedade, botoes), [{ rotulo, propriedade, valor: valor?.texto ?? "nenhum", unidade: "cm" }], "1,5 cm, 2 cm, nenhum");
+}
+
+/** Uma linha de botões de tamanho da letra com o "Personalizar…" (pontos). */
+function linhaDeTamanho(propriedade: string, valor: ValorNoModelo | undefined, tamanhos: number[]): Omit<LinhaDaJanelinha, "deExcecao"> {
+  const pt = valor?.valor.tipo === "medida" ? valor.valor.numero : undefined;
+  return comPersonalizar(
+    opcoes("Tamanho da letra", propriedade, tamanhos.map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: pt === n }))),
+    [{ rotulo: "Tamanho da letra", propriedade, valor: valor?.texto ?? "", unidade: "pt" }],
+    "10,5 pt, 13 pt",
+  );
 }
 
 /**
@@ -231,12 +347,16 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
         { rotulo: "Direita", escrito: "à direita", ativa: alinhamento === "à direita" },
       ]),
     );
-    const recuo = v("recuo da primeira linha")?.valor;
-    const comRecuo = !(recuo?.tipo === "medida" && recuo.numero === 0);
+    const recuoDaPrimeira = v("recuo da primeira linha");
+    const recuo = recuoDaPrimeira?.valor;
+    const semRecuo = recuo?.tipo === "medida" && recuo.numero === 0;
+    // "Sim" é o recuo do texto (o que a norma pede). Um recuo de outra medida é da pessoa: acende o "Personalizar…".
+    const doTexto = valorEfetivo(modelo, "texto", "recuo da primeira linha");
+    const comRecuo = !semRecuo && (recuoDaPrimeira?.texto === doTexto?.texto || recuoDaPrimeira?.texto === "como no texto");
     linhas.push(
-      opcoes("Recuo da primeira linha", "recuo da primeira linha", [
+      linhaDeRecuo("Recuo da primeira linha", "recuo da primeira linha", recuoDaPrimeira, [
         { rotulo: "Sim", escrito: "como no texto", ativa: comRecuo },
-        { rotulo: "Não", escrito: "nenhum", ativa: !comRecuo },
+        { rotulo: "Não", escrito: "nenhum", ativa: !!semRecuo },
       ]),
     );
     linhas.push(...linhasDaFonte(modelo));
@@ -245,14 +365,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
       const x = v(propriedade)?.valor;
       return x?.tipo === "medida" ? x.numero : undefined;
     };
-    const tamanho = medida("tamanho");
-    linhas.push(
-      opcoes(
-        "Tamanho da letra",
-        "tamanho",
-        [9, 10, 11, 12].map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: tamanho === n })),
-      ),
-    );
+    linhas.push(linhaDeTamanho("tamanho", v("tamanho"), [9, 10, 11, 12]));
     const entrelinha = v("entrelinha")?.valor;
     const numero = entrelinha?.tipo === "espacamento" ? entrelinha.numero : undefined;
     linhas.push(
@@ -264,7 +377,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     );
     const recuo = medida("recuo à esquerda");
     linhas.push(
-      opcoes("Recuo à esquerda", "recuo à esquerda", [
+      linhaDeRecuo("Recuo à esquerda", "recuo à esquerda", v("recuo à esquerda"), [
         { rotulo: "4 cm", escrito: "4 cm", ativa: recuo === 4 },
         { rotulo: "2 cm", escrito: "2 cm", ativa: recuo === 2 },
         { rotulo: "1,27 cm", escrito: "1,27 cm", ativa: recuo === 1.27 },
@@ -276,7 +389,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     if ((bloco.paragrafos ?? 1) >= 2) {
       const seguintes = medida("recuo dos parágrafos seguintes");
       linhas.push(
-        opcoes("Recuo dos parágrafos seguintes", "recuo dos parágrafos seguintes", [
+        linhaDeRecuo("Recuo dos parágrafos seguintes", "recuo dos parágrafos seguintes", v("recuo dos parágrafos seguintes"), [
           { rotulo: "Nenhum", escrito: "0 cm", ativa: seguintes === 0 },
           { rotulo: "1,25 cm", escrito: "1,25 cm", ativa: seguintes === 1.25 },
           { rotulo: "1,27 cm", escrito: "1,27 cm", ativa: seguintes === 1.27 },
@@ -291,19 +404,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
         { rotulo: "Justificado", escrito: "justificado", ativa: alinhamento === "justificado" },
       ]),
     );
-    const antes = v("espaço antes")?.valor;
-    const depois = v("espaço depois")?.valor;
-    const linhasAntes = antes?.tipo === "quantidade" ? antes.numero : undefined;
-    const linhasDepois = depois?.tipo === "quantidade" ? depois.numero : undefined;
-    linhas.push({
-      rotulo: "Espaço antes e depois",
-      forma: "opcoes",
-      propriedades: ["espaço antes", "espaço depois"],
-      opcoes: [
-        { rotulo: "Nenhum", ativa: linhasAntes === 0 && linhasDepois === 0, escrita: [["espaço antes", "nenhuma"], ["espaço depois", "nenhuma"]] },
-        { rotulo: "1 linha", ativa: linhasAntes === 1 && linhasDepois === 1, escrita: [["espaço antes", "1 linha"], ["espaço depois", "1 linha"]] },
-      ],
-    });
+    linhas.push(linhaDeEspacoAntesEDepois(v("espaço antes"), v("espaço depois")));
   } else if (bloco.tipo === "lista") {
     const medida = (propriedade: string) => {
       const x = v(propriedade)?.valor;
@@ -317,7 +418,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     linhas.push(linhaDeEntrelinha(v("entrelinha")?.valor));
     const recuo = medida("recuo à esquerda");
     linhas.push(
-      opcoes("Recuo à esquerda", "recuo à esquerda", [
+      linhaDeRecuo("Recuo à esquerda", "recuo à esquerda", v("recuo à esquerda"), [
         { rotulo: "Nenhum", escrito: "0 cm", ativa: recuo === 0 },
         { rotulo: "1,25 cm", escrito: "1,25 cm", ativa: recuo === 1.25 },
         { rotulo: "2 cm", escrito: "2 cm", ativa: recuo === 2 },
@@ -346,17 +447,9 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
           { rotulo: "Sem fios laterais", escrito: FIOS_SEM_LATERAIS, ativa: fios === FIOS_SEM_LATERAIS },
         ]),
       );
-      const tamanho = v("tamanho")?.valor;
-      const pt = tamanho?.tipo === "medida" ? tamanho.numero : undefined;
-      linhas.push(
-        opcoes(
-          "Tamanho da letra",
-          "tamanho",
-          [10, 11, 12].map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: pt === n })),
-        ),
-      );
+      linhas.push(linhaDeTamanho("tamanho", v("tamanho"), [10, 11, 12]));
     }
-    linhas.push(linhaDeEspacoAntesEDepois(v("espaço antes")?.valor, v("espaço depois")?.valor));
+    linhas.push(linhaDeEspacoAntesEDepois(v("espaço antes"), v("espaço depois")));
   } else if (bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "apêndice" || bloco.tipo === "anexo") {
     // Só a página nova (o painel completo tem o resto). A lista de referências tem o "menos em artigo" da ABNT.
     const atual = v("página nova")?.texto;
@@ -367,15 +460,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     ];
     linhas.push(opcoes("Começar em página nova", "página nova", escolhas));
   } else if (bloco.tipo === "nota") {
-    const tamanho = v("tamanho")?.valor;
-    const pt = tamanho?.tipo === "medida" ? tamanho.numero : undefined;
-    linhas.push(
-      opcoes(
-        "Tamanho da letra",
-        "tamanho",
-        [9, 10, 11, 12].map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: pt === n })),
-      ),
-    );
+    linhas.push(linhaDeTamanho("tamanho", v("tamanho"), [9, 10, 11, 12]));
     linhas.push(linhaDeEntrelinha(v("entrelinha")?.valor));
   } else {
     const nivel = bloco.nivel!;
@@ -437,23 +522,38 @@ export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
   };
   const escritaDoTamanho = (n: number): Escrita => (par ? [["fonte e tamanho", `${fonte} ${n} pt`]] : [["tamanho", `${n} pt`]]);
   const propriedades = par ? ["fonte e tamanho"] : ["fonte", "tamanho"];
+  const linhaDaFonte: LinhaDaJanelinha = {
+    rotulo: "Fonte do trabalho",
+    forma: "opcoes",
+    propriedades,
+    deExcecao: false,
+    doTrabalho: true,
+    opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, ativa: normalizar(f) === normalizar(fonte), escrita: escritaDaFonte(f), todosEm: "texto" })),
+  };
+  const linhaDoTamanho: LinhaDaJanelinha = {
+    rotulo: "Tamanho da letra",
+    forma: "opcoes",
+    propriedades,
+    deExcecao: false,
+    doTrabalho: true,
+    opcoes: TAMANHOS_DO_TRABALHO.map((n) => ({ rotulo: String(n), ativa: tamanho === n, escrita: escritaDoTamanho(n), todosEm: "texto" })),
+  };
+  // O tamanho que não tem botão (10,5 pt, 13,5 pt…) vale pelo "Personalizar…"; na APA, escreve o par com a fonte de agora.
   return [
-    {
-      rotulo: "Fonte do trabalho",
-      forma: "opcoes",
-      propriedades,
-      deExcecao: false,
-      doTrabalho: true,
-      opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, ativa: normalizar(f) === normalizar(fonte), escrita: escritaDaFonte(f), todosEm: "texto" })),
-    },
-    {
-      rotulo: "Tamanho da letra",
-      forma: "opcoes",
-      propriedades,
-      deExcecao: false,
-      doTrabalho: true,
-      opcoes: TAMANHOS_DO_TRABALHO.map((n) => ({ rotulo: String(n), ativa: tamanho === n, escrita: escritaDoTamanho(n), todosEm: "texto" })),
-    },
+    linhaDaFonte,
+    comPersonalizar(
+      linhaDoTamanho,
+      [
+        {
+          rotulo: "Tamanho da letra",
+          propriedade: propriedades[0],
+          valor: valorEfetivo(modelo, "texto", "tamanho")?.texto ?? "",
+          unidade: "pt",
+          escrever: (t) => (par ? [["fonte e tamanho", `${fonte} ${t}`]] : [["tamanho", t]]),
+        },
+      ],
+      "10,5 pt, 13 pt",
+    ),
   ];
 }
 

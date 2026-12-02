@@ -15,6 +15,8 @@ import {
   desteBloco,
   escreverSoEste,
   escreverTodos,
+  escritaDoPersonalizar,
+  completarComUnidade,
   excecoesDoBloco,
   linhasDaFonte,
   linhasDaJanelinha,
@@ -106,6 +108,8 @@ describe("as linhas da citação longa", () => {
     const linhas = linhasDaJanelinha(abnt, "disciplina", citacao(), "todos");
     expect(linhas.map((l) => l.rotulo)).toEqual(["Tamanho da letra", "Espaçamento entre linhas", "Recuo à esquerda", "Alinhamento", "Espaço antes e depois"]);
     expect(linhas.map((l) => ativas(l))).toEqual([["10"], ["1"], ["4 cm"], ["Justificado"], ["1 linha"]]);
+    // Com os valores do modelo, o "Personalizar…" fica apagado.
+    expect(linhas.filter((l) => l.personalizar?.ativo).map((l) => l.rotulo)).toEqual([]);
   });
 
   it("na APA: o tamanho do texto, espaço duplo, recuo de 1,27 cm", () => {
@@ -117,10 +121,75 @@ describe("as linhas da citação longa", () => {
 
   it("“espaço antes e depois” escreve as duas propriedades de uma vez", () => {
     const linhas = linhasDaJanelinha(abnt, "disciplina", citacao(), "todos");
-    expect(linha(linhas, "Espaço antes e depois").opcoes[1].escrita).toEqual([
+    expect(linha(linhas, "Espaço antes e depois").opcoes.map((o) => o.rotulo)).toEqual(["Nenhum", "Meia linha", "1 linha"]);
+    expect(linha(linhas, "Espaço antes e depois").opcoes[2].escrita).toEqual([
       ["espaço antes", "1 linha"],
       ["espaço depois", "1 linha"],
     ]);
+    expect(linha(linhas, "Espaço antes e depois").opcoes[1].escrita).toEqual([
+      ["espaço antes", "meia linha"],
+      ["espaço depois", "meia linha"],
+    ]);
+  });
+
+  it("“meia linha” e pontos acendem o que é deles; o resto acende o Personalizar…", () => {
+    const meia = linhasDaJanelinha(abnt, "disciplina", citacao({ "espaço antes": "meia linha", "espaço depois": "meia linha" }), "este");
+    expect(ativas(linha(meia, "Espaço antes e depois"))).toEqual(["Meia linha"]);
+    expect(linha(meia, "Espaço antes e depois").personalizar?.ativo).toBe(false);
+    const pontos = linhasDaJanelinha(abnt, "disciplina", citacao({ "espaço antes": "6 pt", "espaço depois": "1 linha" }), "este");
+    const l = linha(pontos, "Espaço antes e depois");
+    expect(ativas(l)).toEqual([]);
+    expect(l.personalizar?.ativo).toBe(true);
+    expect(l.personalizar?.resumo).toBe("antes 6 pt, depois 1 linha");
+    expect(l.personalizar?.campos.map((c) => [c.propriedade, c.valor])).toEqual([
+      ["espaço antes", "6 pt"],
+      ["espaço depois", "1 linha"],
+    ]);
+  });
+
+  it("um recuo fora da lista acende o Personalizar… com o valor da pessoa", () => {
+    const linhas = linhasDaJanelinha(abnt, "disciplina", citacao({ "recuo à esquerda": "3,5 cm" }), "este");
+    const r = linha(linhas, "Recuo à esquerda");
+    expect(ativas(r)).toEqual([]);
+    expect(r.personalizar).toMatchObject({ ativo: true, resumo: "3,5 cm" });
+    expect(r.personalizar?.campos[0]).toMatchObject({ propriedade: "recuo à esquerda", unidade: "cm" });
+  });
+
+  it("o Personalizar… completa o número com a unidade e escreve cada campo", () => {
+    const linhas = linhasDaJanelinha(abnt, "disciplina", citacao(), "todos");
+    const p = linha(linhas, "Espaço antes e depois").personalizar!;
+    expect(escritaDoPersonalizar(p, ["6 pt", "1,5 linha"])).toEqual({
+      ok: true,
+      escrita: [
+        ["espaço antes", "6 pt"],
+        ["espaço depois", "1,5 linha"],
+      ],
+    });
+    // Campo vazio fica de fora; tudo vazio devolve o motivo.
+    expect(escritaDoPersonalizar(p, ["", "2 linhas"])).toEqual({ ok: true, escrita: [["espaço depois", "2 linhas"]] });
+    expect(escritaDoPersonalizar(p, ["", " "])).toEqual({ ok: false, erro: "Escreva o valor, como meia linha, 1,5 linha, 6 pt." });
+    const recuo = linha(linhas, "Recuo à esquerda").personalizar!;
+    expect(escritaDoPersonalizar(recuo, ["3,5"])).toEqual({ ok: true, escrita: [["recuo à esquerda", "3,5 cm"]] });
+    expect(completarComUnidade("10,5", "pt")).toBe("10,5 pt");
+    expect(completarComUnidade("meia linha")).toBe("meia linha");
+    expect(completarComUnidade("2 cm", "cm")).toBe("2 cm");
+  });
+
+  it("o tamanho do trabalho também tem o Personalizar…: na ABNT escreve o tamanho; na APA, o par com a fonte", () => {
+    const na = (modelo: typeof abnt) => linhasDaFonte(modelo).find((l) => l.rotulo === "Tamanho da letra")!;
+    const abntPersonalizar = na(abnt).personalizar!;
+    expect(abntPersonalizar.ativo).toBe(false);
+    expect(escritaDoPersonalizar(abntPersonalizar, ["10,5"])).toEqual({ ok: true, escrita: [["tamanho", "10,5 pt"]] });
+    const apaPersonalizar = na(apa).personalizar!;
+    const fonteDaApa = linhasDaFonte(apa)[0].opcoes.find((o) => o.ativa)!.rotulo;
+    expect(escritaDoPersonalizar(apaPersonalizar, ["13"])).toEqual({ ok: true, escrita: [["fonte e tamanho", `${fonteDaApa} 13 pt`]] });
+  });
+
+  it("um valor da pessoa passa pelo modelo: aceita 1,5 linha e 6 pt, recusa lixo com mensagem", () => {
+    const bom = escreverSoEste(abnt, citacao(), [["espaço antes", "6 pt"], ["espaço depois", "1,5 linha"]]);
+    expect(bom).toMatchObject({ ok: true, excecoes: { "espaço antes": "6 pt", "espaço depois": "1,5 linha" } });
+    const ruim = escreverSoEste(abnt, citacao(), [["recuo à esquerda", "bastante"]]);
+    expect(ruim.ok).toBe(false);
   });
 
   it("a exceção de uma citação vale só nela, e o alto da janelinha diz isso", () => {

@@ -5,7 +5,7 @@ import Superscript from "@tiptap/extension-superscript";
 import type { Excecoes, NotaDeRodape } from "../documento/modelo";
 import { campoParaNota, notaParaCampo, type EstadoDaJanelaDaNota } from "./notas";
 import { prenderTab } from "./foco";
-import { LinhasDaJanelinha, type MudarTodos } from "./Ajustes";
+import { ErroDaJanelinha, LinhasDaJanelinha, type MudarTodos } from "./Ajustes";
 import { linhasDaJanelinha, escreverSoEste, type AplicarA, type BlocoAjustavel, type Escrita } from "./janelinha";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import type { TitulosDoTrabalho } from "./titulos";
@@ -197,11 +197,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
               </button>
             </div>
             <LinhasDaJanelinha linhas={linhasDoAjuste} aplicarA={aplicarA} marca=" · só nesta" aoEscolher={escolherAjuste} />
-            {erroDoAjuste && (
-              <p className="janelinha-erro" role="alert">
-                {erroDoAjuste}
-              </p>
-            )}
+            {erroDoAjuste && <ErroDaJanelinha texto={erroDoAjuste} />}
             {avisos.map((a) => (
               <p key={a} className="janelinha-aviso" role="status">
                 {a}
