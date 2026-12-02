@@ -97,13 +97,19 @@
 //      a instituição autora, a jurisdição e a sigla; a revista, o nome curto.
 //      Tudo opcional: um documento até a 24 abre como está. A cópia do modelo
 //      ganha as regras de citação novas no valor neutro (o do Em branco).
+//  26. Etapa 5d-1a. Cada obra da citação pode ter o texto livre antes e depois
+//      ("cf.", "grifos no original"); a citação de citação, a obra original
+//      cadastrada; e a citação com obra, o texto escrito à mão (com o que o
+//      Apud escrevia, para avisar quando mudar). Tudo opcional: um documento
+//      até a 25 abre como está. A cópia do modelo ganha a regra "citação de
+//      citação, nas referências" no valor neutro (só a obra consultada).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 25;
+export const VERSAO_DO_FORMATO = 26;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

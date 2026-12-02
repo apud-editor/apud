@@ -40,6 +40,11 @@
 //     separa (modelos/importar.ts).
 // Um arquivo das versões 1 e 2 abre como está.
 //
+// Versão 4 (5c): as regras da lista que viraram uma só (convertidas ao ler).
+// Versão 5 (5d-1a): a regra "citação de citação, nas referências" ganhou efeito
+// e pode valer "também a obra original". Nada muda na forma do arquivo: um da
+// versão 4 abre como está.
+//
 // O código ("id") é do modelo e não muda quando ele é renomeado: é por ele
 // que os modelos de baixo e os trabalhos o acham. Cada valor é lido de novo
 // pelo tipo da propriedade, e um arquivo estragado, ou de um Apud mais novo,
@@ -57,9 +62,13 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
 
 /**
  * A versão do formato do arquivo de modelo. Sobe quando o formato mudar (2: os
- * estilos importados, 4a-3; 3: os dados da instituição e os modelos de cima, 4a-4).
+ * estilos importados, 4a-3; 3: os dados da instituição e os modelos de cima,
+ * 4a-4; 4: as regras da lista que viraram uma só, 5c; 5: a regra "citação de
+ * citação, nas referências" com efeito, que pode valer "também a obra
+ * original", 5d-1a). Um arquivo da versão 4 abre como está; um Apud de antes
+ * da 5d recusa o da 5, com o aviso de sempre (o valor novo não vale nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 4;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 5;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

@@ -7,7 +7,7 @@
 // ABNT ou da APA é o motor de citações (motor.ts), com as regras do perfil.
 
 import { conferirCitacao } from "../arquivos/formato";
-import type { Citacao, FormaDoAutorNoTexto, Localizador, ObraCitada } from "../documento/modelo";
+import type { Citacao, CitacaoAMao, FormaDoAutorNoTexto, Localizador, ObraCitada } from "../documento/modelo";
 
 /** O que a pessoa está citando. */
 export type OQueSeCita =
@@ -39,6 +39,9 @@ export interface ObraNoFormulario {
   grifo: boolean;
   /** Tradução nossa. */
   traducao: boolean;
+  /** O texto livre antes e depois da obra (5d): "cf.", "grifos no original". */
+  antes: string;
+  depois: string;
 }
 
 export interface FormularioDeCitacao {
@@ -56,6 +59,17 @@ export interface FormularioDeCitacao {
   obras: ObraNoFormulario[];
   /** Só em "apud": a obra original, escrita por você ("Freud, 1915"). */
   original: string;
+  /**
+   * Só em "apud": a obra original cadastrada (5d). Com ela, a chamada sai na
+   * forma do modelo, e `original` guarda o texto para o caso de a obra ser apagada.
+   */
+  referenciaOriginal?: string;
+  /**
+   * O texto escrito à mão (5d), que vale por cima do montado. A janela o
+   * guarda como veio, para editar a citação sem perdê-lo; quem escreve e
+   * apaga é a tela da 5d-2.
+   */
+  aMao?: CitacaoAMao;
   /** Só em "fala": quem fala ("Usuária A"). */
   fala: string;
 }
@@ -73,6 +87,8 @@ export const obraVazia = (): ObraNoFormulario => ({
   valor: "",
   grifo: false,
   traducao: false,
+  antes: "",
+  depois: "",
 });
 
 export const formularioNovo = (): FormularioDeCitacao => ({
@@ -98,18 +114,29 @@ function obraParaFormulario(o: ObraCitada): ObraNoFormulario {
     valor: l?.valor ?? "",
     grifo: !!o.grifo,
     traducao: !!o.traducao,
+    antes: o.antes ?? "",
+    depois: o.depois ?? "",
   };
 }
 
 export function citacaoParaFormulario(c: Citacao): FormularioDeCitacao {
   const base = formularioNovo();
+  const aMao = c.tipo !== "sem-referencia" && c.aMao ? { aMao: c.aMao } : {};
   switch (c.tipo) {
     case "parenteses":
-      return { ...base, direta: !!c.direta, obras: c.obras.map(obraParaFormulario) };
+      return { ...base, direta: !!c.direta, obras: c.obras.map(obraParaFormulario), ...aMao };
     case "narrativa":
-      return { ...base, autorNoTexto: true, ...(c.autor ? { autor: c.autor } : {}), direta: !!c.direta, obras: [obraParaFormulario(c.obra)] };
+      return { ...base, autorNoTexto: true, ...(c.autor ? { autor: c.autor } : {}), direta: !!c.direta, obras: [obraParaFormulario(c.obra)], ...aMao };
     case "apud":
-      return { ...base, oQue: "apud", direta: !!c.direta, original: c.original, obras: [obraParaFormulario(c.obra)] };
+      return {
+        ...base,
+        oQue: "apud",
+        direta: !!c.direta,
+        original: c.original,
+        ...(c.referenciaOriginal ? { referenciaOriginal: c.referenciaOriginal } : {}),
+        obras: [obraParaFormulario(c.obra)],
+        ...aMao,
+      };
     case "sem-referencia":
       return { ...base, oQue: "fala", fala: c.texto };
   }
@@ -156,11 +183,14 @@ function obraDoFormulario(o: ObraNoFormulario, indice: number, erros: ErroDoForm
   if (localizador) obra.localizador = localizador;
   if (o.grifo) obra.grifo = true;
   if (o.traducao) obra.traducao = true;
+  if (o.antes?.trim()) obra.antes = o.antes.trim();
+  if (o.depois?.trim()) obra.depois = o.depois.trim();
   return obra;
 }
 
 /** Uma linha que a pessoa abriu com "+ outra obra" e não usou: não conta. */
-const linhaEmBranco = (o: ObraNoFormulario) => !o.referencia && !o.valor.trim() && !o.rotulo.trim() && !o.grifo && !o.traducao;
+const linhaEmBranco = (o: ObraNoFormulario) =>
+  !o.referencia && !o.valor.trim() && !o.rotulo.trim() && !o.grifo && !o.traducao && !o.antes?.trim() && !o.depois?.trim();
 
 export type ResultadoDaJanela = { ok: true; citacao: Citacao } | { ok: false; erros: ErroDoFormulario[] };
 
@@ -172,6 +202,7 @@ export type ResultadoDaJanela = { ok: true; citacao: Citacao } | { ok: false; er
 export function formularioParaCitacao(f: FormularioDeCitacao): ResultadoDaJanela {
   const erros: ErroDoFormulario[] = [];
   const direta = f.direta ? { direta: true as const } : {};
+  const aMao = f.aMao ? { aMao: f.aMao } : {};
   let citacao: Citacao | null = null;
 
   if (f.oQue === "fala") {
@@ -182,7 +213,8 @@ export function formularioParaCitacao(f: FormularioDeCitacao): ResultadoDaJanela
     const original = f.original.trim();
     if (!original) erros.push({ campo: "original", mensagem: "Escreva a obra original, como Freud, 1915." });
     const lida = obraDoFormulario(f.obras[0] ?? obraVazia(), 0, erros);
-    if (original && lida) citacao = { tipo: "apud", ...direta, original, obra: lida };
+    const cadastrada = f.referenciaOriginal ? { referenciaOriginal: f.referenciaOriginal } : {};
+    if (original && lida) citacao = { tipo: "apud", ...direta, original, ...cadastrada, obra: lida, ...aMao };
   } else {
     // Os números dos erros são os da tela: as linhas em branco são puladas, mas não renumeradas.
     const usadas = f.obras.map((o, i) => ({ o, i })).filter(({ o, i }) => i === 0 || !linhaEmBranco(o));
@@ -199,8 +231,8 @@ export function formularioParaCitacao(f: FormularioDeCitacao): ResultadoDaJanela
       // Autor no texto só vale com uma obra; com várias, a citação fica entre parênteses.
       citacao =
         lista.length === 1 && f.autorNoTexto
-          ? { tipo: "narrativa", ...direta, obra: lista[0], ...(f.autor ? { autor: f.autor } : {}) }
-          : { tipo: "parenteses", ...direta, obras: lista };
+          ? { tipo: "narrativa", ...direta, obra: lista[0], ...(f.autor ? { autor: f.autor } : {}), ...aMao }
+          : { tipo: "parenteses", ...direta, obras: lista, ...aMao };
     }
   }
 

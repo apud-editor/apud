@@ -233,6 +233,38 @@ export interface ObraCitada {
   grifo?: boolean;
   /** Tradução sua (tradução nossa). */
   traducao?: boolean;
+  /**
+   * O texto livre antes e depois da obra, escritos pela pessoa (etapa 5d,
+   * versão 26; ideia 31 da decisão 37, do Zotero): "cf.", "ver também",
+   * "e.g." antes; "grifos no original" depois. Ficam dentro dos parênteses:
+   * (cf. Silva, 2019, p. 15, grifos no original). É o jeito seguro de mudar
+   * uma citação sem perder a atualização automática. Num estilo importado,
+   * vão ao processador como o "prefix" e o "suffix" do CSL.
+   */
+  antes?: string;
+  depois?: string;
+}
+
+/**
+ * Uma citação escrita à mão (etapa 5d, versão 26; decisão 6 da V2): o texto
+ * da pessoa vale por cima do que o motor ou o processador montam, como "só
+ * esta". A obra continua ligada (vai para a lista e entra nas contas das
+ * outras citações). O texto à mão não acompanha a obra: quando o que o Apud
+ * escreveria muda, o motor avisa. Voltar ao automático é tirar o campo.
+ */
+export interface CitacaoAMao {
+  /** O texto da pessoa, em pedaços (só o itálico tem marca). */
+  texto: TrechoAMao[];
+  /**
+   * O que o Apud escrevia quando a pessoa escreveu à mão, com o itálico entre
+   * asteriscos (*assim*), para saber quando mudou e avisar.
+   */
+  automatica: string;
+}
+
+export interface TrechoAMao {
+  texto: string;
+  italico?: true;
 }
 
 /**
@@ -256,17 +288,28 @@ export const FORMAS_DO_AUTOR_NO_TEXTO: readonly FormaDoAutorNoTexto[] = ["nome c
  *   o nome completo (João Silva (2019)) ou só o ano ((2019))
  * - apud: citação de citação. "original" é a obra que você não leu, escrita
  *   por você ("Freud, 1915"); só a obra lida vai para as referências:
- *   (Freud, 1915 apud Costa, 2021)
+ *   (Freud, 1915 apud Costa, 2021). Desde a 5d (versão 26), a obra original
+ *   pode ser uma obra cadastrada (`referenciaOriginal`): a chamada dela sai na
+ *   forma do modelo, e o modelo decide se ela entra na lista ("citação de
+ *   citação, nas referências"). O texto `original` continua guardado: vale
+ *   quando a obra cadastrada foi apagada;
  * - sem-referencia: fala de paciente ou participante, ou comunicação pessoal,
  *   que não entra na lista: (Usuária A)
  *
  * "direta" marca a citação direta (transcrição): a norma pede a página.
+ * "aMao" (5d) é o texto escrito à mão, que vale por cima do montado.
  */
 export type Citacao =
-  | { tipo: "parenteses"; direta?: boolean; obras: ObraCitada[] }
-  | { tipo: "narrativa"; direta?: boolean; obra: ObraCitada; autor?: FormaDoAutorNoTexto }
-  | { tipo: "apud"; direta?: boolean; original: string; obra: ObraCitada }
+  | { tipo: "parenteses"; direta?: boolean; obras: ObraCitada[]; aMao?: CitacaoAMao }
+  | { tipo: "narrativa"; direta?: boolean; obra: ObraCitada; autor?: FormaDoAutorNoTexto; aMao?: CitacaoAMao }
+  | { tipo: "apud"; direta?: boolean; original: string; referenciaOriginal?: string; obra: ObraCitada; aMao?: CitacaoAMao }
   | { tipo: "sem-referencia"; texto: string };
+
+/** A obra original cadastrada de uma citação de citação (5d), quando há. */
+export const obraOriginalDaCitacao = (c: Citacao): string | undefined => (c.tipo === "apud" && c.referenciaOriginal) || undefined;
+
+/** O texto escrito à mão de uma citação (5d), quando há. */
+export const citacaoAMao = (c: Citacao): CitacaoAMao | undefined => (c.tipo === "sem-referencia" ? undefined : c.aMao);
 
 /** As obras de uma citação (nenhuma, na citação sem referência). */
 export function obrasDaCitacao(c: Citacao): ObraCitada[] {

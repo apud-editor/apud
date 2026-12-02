@@ -33,9 +33,11 @@ import { autoresComAInstituicao, siglaDaInstituicao } from "./instituicao";
 import { LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
+  citacaoAMao,
   ehCitacao,
   ehInstituicao,
   niveisDaInstituicao,
+  obraOriginalDaCitacao,
   obrasDaCitacao,
   textosDosBlocos,
   type Bloco,
@@ -69,7 +71,8 @@ export type TipoDeAviso =
   | "sem-data"
   | "sem-titulo"
   | "sem-referencia-vazia"
-  | "citacao-curta-longa";
+  | "citacao-curta-longa"
+  | "a-mao-mudou";
 
 /** Algo que falta numa citação ou referência. O PDF sai mesmo assim (decisão de 20/11/2026). */
 export interface Aviso {
@@ -84,6 +87,12 @@ export interface CitacaoMontada {
   /** As referências que esta citação põe na lista (as que existem). */
   obras: string[];
   avisos: Aviso[];
+  /**
+   * Quando a citação está escrita à mão (5d): o que o Apud escreveria. Os
+   * pedaços de cima são os da pessoa. Serve à tela ("Automático: …") e ao
+   * estilo importado, que troca o automático pelo do processador.
+   */
+  automatica?: Pedaco[];
 }
 
 /**
@@ -132,6 +141,13 @@ export interface Motor {
    * o autor", o nome da narrativa vem daqui (4a-3b).
    */
   nomesNaNarrativa(referencia: string, forma?: FormaDoAutor): Pedaco[];
+  /**
+   * A obra original de uma citação de citação como a chamada a escreve
+   * ("Freud, 1915"): pela obra cadastrada, na forma do modelo (5d), ou o
+   * texto que a pessoa escreveu. Num estilo importado, o Apud a põe antes do
+   * "apud" (citacoes/do-estilo.ts).
+   */
+  original(c: Extract<Citacao, { tipo: "apud" }>): Pedaco[];
 }
 
 // ---------------------------------------------------------------------------
@@ -167,16 +183,29 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   const porId = new Map(doc.referencias.map((r) => [r.id, r]));
 
   // Só as obras citadas entram na lista, nos desempates e nas letras (2020a).
+  // A obra original cadastrada de um apud (5d) entra também, antes da lida, quando
+  // o modelo a põe na lista; senão, ela só aparece no texto (soNoTexto).
+  const originalNaLista = regras.e("citação de citação, nas referências", "também a obra original");
   const citadas: string[] = [];
+  const doTexto: string[] = [];
   for (const c of citacoesDoTexto(doc.blocos)) {
+    const original = obraOriginalDaCitacao(c);
+    if (original && porId.has(original)) (originalNaLista ? citadas : doTexto).push(original);
     for (const o of obrasDaCitacao(c)) {
-      if (porId.has(o.referencia) && !citadas.includes(o.referencia)) citadas.push(o.referencia);
+      if (porId.has(o.referencia)) citadas.push(o.referencia);
     }
   }
-  const preparadas = prepararReferencias(
-    citadas.map((id) => porId.get(id)!),
-    perfil,
-  );
+  const unicas = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) === i);
+  const naLista = unicas(citadas);
+  const soNoTexto = unicas(doTexto).filter((id) => !naLista.includes(id));
+  const preparadas = {
+    ...prepararReferencias(
+      naLista.map((id) => porId.get(id)!),
+      perfil,
+    ),
+    // A obra que só aparece no texto não entra nas letras (2020a) das que vão para a lista.
+    ...(soNoTexto.length ? prepararReferencias(soNoTexto.map((id) => porId.get(id)!), perfil) : {}),
+  };
   // A instituição em partes (5c, decisão 23): com ou sem a jurisdição, e a sigla, como o modelo pede.
   // ABNT: a instituição com subordinação entra na chamada só pela entidade principal (Brasil, 2014).
   const principal = regras.e("citação, entidade subordinada", "só a entidade principal");
@@ -195,17 +224,19 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
           }),
         }
       : r;
-  const obras = new Map<string, Obra>(citadas.map((id) => [id, { modelo: naChamada(porId.get(id)!), item: preparadas[id] }]));
+  const obras = new Map<string, Obra>([...naLista, ...soNoTexto].map((id) => [id, { modelo: naChamada(porId.get(id)!), item: preparadas[id] }]));
   const jaCitadas = new Set<string>();
 
-  const ctx: Contexto = { regras, obras, jaCitadas };
+  const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista) };
   return {
     perfil,
     origem: origemDasCitacoes(perfil),
-    itens: citadas.map((id) => preparadas[id]),
-    citadas,
+    itens: naLista.map((id) => preparadas[id]),
+    citadas: naLista,
     montar(c, forma) {
       const montada = montarCitacao(c, ctx, forma ?? formaDaCitacao(c));
+      const original = obraOriginalDaCitacao(c);
+      if (original) jaCitadas.add(original);
       for (const o of obrasDaCitacao(c)) jaCitadas.add(o.referencia);
       return montada;
     },
@@ -213,6 +244,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
       const obra = obras.get(referencia);
       return obra ? juntar(nomesDaChamada(referencia, obra, "narrativa", ctx, forma)) : [t(APAGADA)];
     },
+    original: (c) => juntar(pedacosDaOriginal(c, ctx)),
   };
 }
 
@@ -223,8 +255,11 @@ export function formaDaCitacao(c: Citacao): FormaDoAutor {
 
 interface Contexto {
   regras: Regras;
+  /** As obras que as citações usam: as da lista e as que só aparecem no texto (a original de um apud, 5d). */
   obras: Map<string, Obra>;
   jaCitadas: Set<string>;
+  /** As que vão para a lista. */
+  naLista: Set<string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -237,7 +272,7 @@ const mesmasMarcas = (a: Pedaco, b: Pedaco) =>
   !!a.italico === !!b.italico && !!a.negrito === !!b.negrito && !!a.sobrescrito === !!b.sobrescrito && !!a.subscrito === !!b.subscrito && !!a.versalete === !!b.versalete;
 
 /** Junta pedaços vizinhos com o mesmo destaque. */
-function juntar(pedacos: Pedaco[]): Pedaco[] {
+export function juntar(pedacos: Pedaco[]): Pedaco[] {
   const saida: Pedaco[] = [];
   for (const p of pedacos) {
     if (!p.texto) continue;
@@ -499,10 +534,28 @@ function complemento(o: ObraCitada, regras: Regras): string {
   return partes.filter(Boolean).join(", ");
 }
 
-/** O ano (se o modelo o mostra) e o que vem depois dele: "2019, p. 15". */
+/**
+ * O texto livre depois da obra (5d), no fim do que vem depois do ano: "2019, p.
+ * 15, grifos no original". Começando por pontuação ("; ver também"), ele entra
+ * colado; sem nada antes, sai sem a pontuação do começo.
+ */
+export function comODepois(base: string, depois: string | undefined): string {
+  const livre = depois?.trim();
+  if (!livre) return base;
+  if (!base) return livre.replace(/^[,;:]\s*/u, "");
+  return /^[,;:.]/u.test(livre) ? `${base}${livre}` : `${base}, ${livre}`;
+}
+
+/** O texto livre antes da obra (5d), na frente dos nomes: "cf. Silva, 2019". */
+function comOAntes(o: ObraCitada, pedacos: Pedaco[]): Pedaco[] {
+  const antes = o.antes?.trim();
+  return antes ? [t(`${antes} `), ...pedacos] : pedacos;
+}
+
+/** O ano (se o modelo o mostra) e o que vem depois dele: "2019, p. 15", com o texto livre depois (5d). */
 function anoEComplemento(o: ObraCitada, obra: Obra, regras: Regras): string {
   const extra = complemento(o, regras);
-  return [mostraOAno(regras) ? anoDaChamada(obra, regras) : "", extra].filter(Boolean).join(", ");
+  return comODepois([mostraOAno(regras) ? anoDaChamada(obra, regras) : "", extra].filter(Boolean).join(", "), o.depois);
 }
 
 /** Os nomes e, depois deles, o ano e a página: "Silva, 2019, p. 15", "Silva 23" (MLA). */
@@ -576,7 +629,9 @@ function entreParenteses(obras: ObraCitada[], ctx: Contexto): Pedaco[] {
     const daAnterior = anterior && ctx.obras.get(anterior[0].referencia);
     // Mesmo autor e o mesmo nome na chamada: duas leis do Brasil, na APA, são citadas pelo título e não se juntam.
     const nomeNaChamada = (id: string, o: Obra) => pedacosComoTexto(nomesDaChamada(id, o, "parenteses", ctx));
+    // Uma obra com texto livre antes ("ver também") começa um grupo: o texto é dela.
     const mesmoAutor =
+      !o.antes?.trim() &&
       obra !== undefined &&
       daAnterior !== undefined &&
       obra.modelo.autores.length > 0 &&
@@ -589,7 +644,7 @@ function entreParenteses(obras: ObraCitada[], ctx: Contexto): Pedaco[] {
     const primeira = ctx.obras.get(grupo[0].referencia);
     if (!primeira) return [t(APAGADA)];
     const anos = grupo.map((o) => anoEComplemento(o, ctx.obras.get(o.referencia)!, ctx.regras)).filter(Boolean).join(", ");
-    return nomesEAno(nomesDaChamada(grupo[0].referencia, primeira, "parenteses", ctx), anos, ctx.regras);
+    return comOAntes(grupo[0], nomesEAno(nomesDaChamada(grupo[0].referencia, primeira, "parenteses", ctx), anos, ctx.regras));
   });
   return [t("("), ...partes.flatMap((p, i) => (i ? [t("; "), ...p] : p)), t(")")];
 }
@@ -597,9 +652,10 @@ function entreParenteses(obras: ObraCitada[], ctx: Contexto): Pedaco[] {
 function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoMontada {
   const { regras } = ctx;
   const avisos = obrasDaCitacao(c).flatMap((o) => avisosDaObra(o, c.tipo === "sem-referencia" ? false : c.direta, ctx));
-  const obras = obrasDaCitacao(c)
-    .map((o) => o.referencia)
-    .filter((id) => ctx.obras.has(id));
+  // A obra original cadastrada de um apud (5d): os avisos dela (sem data, apagada) e, se vai para a lista, ela.
+  const original = obraOriginalDaCitacao(c);
+  if (original) avisos.unshift(...avisosDaOriginal(original, ctx));
+  const obras = [...(original && ctx.naLista.has(original) ? [original] : []), ...obrasDaCitacao(c).map((o) => o.referencia)].filter((id) => ctx.naLista.has(id));
   let pedacos: Pedaco[];
 
   // "Só o ano" (5c): a pessoa escreveu o nome no texto; a citação põe só "(2025, p. 3)".
@@ -607,36 +663,41 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
   if (forma === "só o ano" && sozinha) {
     const obra = ctx.obras.get(sozinha.referencia);
     const anos = obra ? anoEComplemento(sozinha, obra, regras) : APAGADA;
-    return { pedacos: anos ? [t(`(${anos})`)] : [], obras, avisos };
+    return comAMao(c, { pedacos: anos ? juntar([t("("), ...comOAntes(sozinha, [t(anos)]), t(")")]) : [], obras, avisos });
   }
 
   switch (c.tipo) {
-    case "parenteses":
+    case "parenteses": {
+      const [unica] = c.obras;
+      const obra = ctx.obras.get(unica.referencia);
       pedacos =
-        forma === "nome completo" && c.obras.length === 1 && ctx.obras.has(c.obras[0].referencia)
-          ? [t("("), ...nomesEAno(nomesDaChamada(c.obras[0].referencia, ctx.obras.get(c.obras[0].referencia)!, "parenteses", ctx, forma), anoEComplemento(c.obras[0], ctx.obras.get(c.obras[0].referencia)!, regras), regras), t(")")]
+        forma === "nome completo" && c.obras.length === 1 && obra
+          ? [t("("), ...comOAntes(unica, nomesEAno(nomesDaChamada(unica.referencia, obra, "parenteses", ctx, forma), anoEComplemento(unica, obra, regras), regras)), t(")")]
           : entreParenteses(c.obras, ctx);
       break;
+    }
 
     case "narrativa": {
-      // Lima, Costa e Reis (2018, p. 4). MLA, sem página: só os nomes.
+      // Lima, Costa e Reis (2018, p. 4). MLA, sem página: só os nomes. O texto livre antes (5d) vai
+      // na frente do nome, "cf. Silva (2019)", e o depois, dentro dos parênteses.
       const obra = ctx.obras.get(c.obra.referencia);
       const siglaAntes = obra && !ctx.jaCitadas.has(c.obra.referencia) && forma !== "só o ano" ? siglaNaPrimeira(obra) : "";
       const anos = obra ? [siglaAntes, anoEComplemento(c.obra, obra, regras)].filter(Boolean).join(", ") : "";
       pedacos = obra
-        ? [...nomesDaChamada(c.obra.referencia, obra, "narrativa", ctx, forma), ...(anos ? [t(` (${anos})`)] : [])]
+        ? comOAntes(c.obra, [...nomesDaChamada(c.obra.referencia, obra, "narrativa", ctx, forma), ...(anos ? [t(` (${anos})`)] : [])])
         : [t(`(${APAGADA})`)];
       break;
     }
 
     case "apud": {
       // ABNT: (Freud, 1915 apud Costa, 2021, p. 12). APA: (Freud, 1915, como citado em Costa, 2021).
+      // O texto livre antes (5d) vai no começo: (cf. Freud, 1915 apud Costa, 2021).
       const obra = ctx.obras.get(c.obra.referencia);
       const expressao = regras.texto("citação de citação, expressão");
       const termo = regras.e("citação de citação, destaque", "itálico") ? it(expressao) : t(expressao);
       const virgula = regras.sim("citação de citação, vírgula antes") ? "," : "";
       const lida = obra ? nomesEAno(nomesDaChamada(c.obra.referencia, obra, "parenteses", ctx), anoEComplemento(c.obra, obra, regras), regras) : [t(APAGADA)];
-      pedacos = [t(`(${c.original.trim()}${virgula} `), termo, t(" "), ...lida, t(")")];
+      pedacos = [t("("), ...comOAntes(c.obra, [...pedacosDaOriginal(c, ctx), t(`${virgula} `), termo, t(" "), ...lida]), t(")")];
       break;
     }
 
@@ -647,7 +708,49 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
       pedacos = [t(`(${c.texto.trim()})`)];
       break;
   }
-  return { pedacos: juntar(pedacos), obras, avisos };
+  return comAMao(c, { pedacos: juntar(pedacos), obras, avisos });
+}
+
+/**
+ * A obra original de uma citação de citação (5d): a obra cadastrada, como a
+ * chamada a escreve no modelo ("Freud, 1915"), ou o texto que a pessoa
+ * escreveu (também quando a obra cadastrada foi apagada).
+ */
+function pedacosDaOriginal(c: Extract<Citacao, { tipo: "apud" }>, ctx: Contexto): Pedaco[] {
+  const id = c.referenciaOriginal;
+  const obra = id ? ctx.obras.get(id) : undefined;
+  if (!id || !obra) return [t(c.original.trim())];
+  return nomesEAno(nomesDaChamada(id, obra, "parenteses", ctx), anoEComplemento({ referencia: id }, obra, ctx.regras), ctx.regras);
+}
+
+/** Os avisos da obra original cadastrada de um apud: apagada (fica o texto escrito), sem data, sem título. */
+function avisosDaOriginal(id: string, ctx: Contexto): Aviso[] {
+  if (!ctx.obras.has(id)) {
+    return [{ tipo: "referencia-apagada", referencia: id, mensagem: "a obra original desta citação de citação não existe mais: ficou o texto escrito. Escolha a obra de novo, se quiser." }];
+  }
+  return avisosDaObra({ referencia: id }, false, ctx);
+}
+
+/**
+ * A citação escrita à mão (5d, decisão 6): o texto da pessoa no lugar do
+ * montado, como "só esta". O montado fica em `automatica`, e, quando ele não é
+ * mais o que era quando a pessoa escreveu (a obra mudou, outra citação entrou
+ * antes), o motor avisa: o texto à mão não acompanha. Um texto à mão vazio não
+ * vale (fica o automático). O estilo importado chama de novo, com o
+ * automático do processador (citacoes/do-estilo.ts).
+ */
+export function comAMao(c: Citacao, montada: CitacaoMontada): CitacaoMontada {
+  const aMao = citacaoAMao(c);
+  const { automatica: _antes, ...semAMao } = montada;
+  const avisos = semAMao.avisos.filter((a) => a.tipo !== "a-mao-mudou");
+  if (!aMao || !aMao.texto.some((p) => p.texto.trim())) return { ...semAMao, avisos };
+  if (pedacosComoTexto(semAMao.pedacos) !== aMao.automatica) {
+    avisos.push({
+      tipo: "a-mao-mudou",
+      mensagem: `esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${pedacosComoTexto(semAMao.pedacos, false)}”. Para voltar ao automático, abra a citação.`,
+    });
+  }
+  return { ...semAMao, pedacos: juntar(aMao.texto.map((p) => (p.italico ? it(p.texto) : t(p.texto)))), automatica: semAMao.pedacos, avisos };
 }
 
 /** A sigla que a narrativa apresenta com o ano na primeira citação: Instituto … (IBGE, 2020). */

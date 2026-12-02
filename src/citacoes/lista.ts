@@ -357,7 +357,11 @@ export function montarCitacoes(csl: string, itens: ItemCsl[], chamadas: ObraNaCh
   // Cada chamada leva só as obras que existem (uma referência apagada fica de fora).
   const validas = chamadas.map((c) => c.filter((o) => conhecidas.has(o.id)));
   const pedidas = validas.flatMap((c, i) => (c.length ? [{ citationID: `apud-${i}`, citationItems: c, properties: { noteIndex: 0 } }] : []));
-  const feitas = pedidas.length ? estilo.motor.rebuildProcessorState(pedidas, "apud", []) : [];
+  // As obras da lista que nenhuma chamada leva (a obra original de um apud, 5d, que o Apud escreve
+  // no texto) vão como "não citadas": o processador as põe na lista mesmo assim.
+  const nasChamadas = new Set(validas.flat().map((o) => o.id));
+  const naoCitadas = ids.filter((id) => !nasChamadas.has(id));
+  const feitas = pedidas.length ? estilo.motor.rebuildProcessorState(pedidas, "apud", naoCitadas) : [];
   const porChamada = new Map(feitas.map(([id, , html]) => [id, html]));
   const citacoes = validas.map((_, i) => {
     const html = porChamada.get(`apud-${i}`) ?? "";

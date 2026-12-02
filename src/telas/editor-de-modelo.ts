@@ -74,6 +74,7 @@ export const REGRAS_DAS_EXPRESSOES = [
   "citação de citação, expressão",
   "citação de citação, destaque",
   "citação de citação, vírgula antes",
+  "citação de citação, nas referências",
   "citação, destaque seu",
   "citação, destaque seu, onde",
   "citação, tradução sua",

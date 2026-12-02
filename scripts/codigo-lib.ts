@@ -822,7 +822,54 @@ export const CASOS: CasoDeCodigo[] = [
       "o documento de prova em ABNT com o que a 5c acrescentou: a citação com o autor no texto só com o ano, “(2018)”, e com o nome completo, “Eva Dias e Ivo Lopes (2025, p. 4)”; dois autores Silva do mesmo ano com o autor no texto, com a inicial antes do sobrenome, como o exemplo 4 da NBR 10520:2023 (6.1.5), “J. Silva (2021)”; a lista de referências com a forma própria, em Arial 10 pt e justificada",
     codigo: () => codigo(provaDa5c(), "abnt.txt", { "Lista de referências › fonte": "Arial", "Lista de referências › tamanho": "10 pt", "Lista de referências › alinhamento": "justificado" }, { titulo: "Documento de prova" }),
   },
+  // Etapa 5d-1a (decisão 6; ideias 24 e 31 da decisão 37).
+  {
+    nome: "texto-livre-apud-cadastrado-e-a-mao-abnt",
+    descricao:
+      "o documento de prova em ABNT com o que a 5d-1a acrescentou: o texto livre antes e depois da obra, “(cf. Silva, 2019, p. 15, grifos no original)”, também com o autor no texto, “ver também Alves (2022, p. 40)”; a obra original do apud cadastrada e, com a escolha “também a obra original”, na lista; uma citação escrita à mão, “(Souza, 2020a, 2020b, passim)”",
+    codigo: () => codigo(provaDa5d(), "abnt.txt", { "citação de citação, nas referências": "também a obra original" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "texto-livre-apud-cadastrado-e-a-mao-estilo-importado",
+    descricao:
+      "o mesmo documento num estilo importado do Zotero (a revista brasileira, dependente do Elsevier autor e data): o texto livre vai ao processador como o prefixo e o sufixo do CSL; a obra original cadastrada, escrita pelo Apud, entra na lista do processador como obra não citada; a citação à mão fica, comparada com o que o processador monta",
+    codigo: () => {
+      const n = normaComEstiloDoZotero("abnt.txt", "dependentes/revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl", {
+        "citação de citação, nas referências": "também a obra original",
+      });
+      const typst = documentoParaTypst(comoNaNorma(provaDa5d(), n.modelo), n.modelo, { titulo: "Documento de prova", csl: n.csl });
+      return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
+    },
+  },
 ];
+
+/**
+ * O documento de prova com o que a 5d-1a acrescentou: o texto livre antes e
+ * depois de algumas obras, a obra original do apud cadastrada (Freud, 1915) e
+ * uma citação escrita à mão.
+ */
+function provaDa5d(): Documento {
+  const { documento, escritas } = documentoDeProva();
+  documento.referencias.push({
+    id: "freud1915",
+    tipo: "livro",
+    autores: [{ sobrenome: "Freud", prenomes: "Sigmund" }],
+    titulo: "Os instintos e seus destinos",
+    cidade: "Rio de Janeiro",
+    editora: "Imago",
+    data: { ano: 1915 },
+  });
+  citacoesDoTexto(documento.blocos).forEach((c, i) => {
+    const escrita = escritas[i];
+    if (escrita === "[@silva2019, p. 15]" && c.tipo === "parenteses") Object.assign(c.obras[0], { antes: "cf.", depois: "grifos no original" });
+    if (escrita === "@alves2022 [p. 40]" && c.tipo === "narrativa") c.obra.antes = "ver também";
+    if (c.tipo === "apud") c.referenciaOriginal = "freud1915";
+    if (escrita === "[@souza2020a; @souza2020b]" && c.tipo === "parenteses") {
+      c.aMao = { texto: [{ texto: "(Souza, 2020a, 2020b, " }, { texto: "passim", italico: true }, { texto: ")" }], automatica: "(Souza, 2020a, 2020b)" };
+    }
+  });
+  return documento;
+}
 
 /** O documento de prova com as formas do autor (5c) e a citação narrativa de dois autores com o mesmo sobrenome. */
 function provaDa5c(): Documento {
