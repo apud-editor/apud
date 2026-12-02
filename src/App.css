@@ -1498,6 +1498,41 @@ button.linha:hover {
 .linha-autor .erro-campo {
   grid-column: 1 / -1;
 }
+/* Os campos raros do formulário (5c-2): o "+" junto do que eles completam. */
+.linha-autor .mover-mais {
+  margin-right: auto;
+}
+.linha-autor .linha-inteira,
+.partes-da-instituicao {
+  grid-column: 1 / -1;
+}
+.partes-da-instituicao {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.partes-da-instituicao .dica-campo {
+  grid-column: 1 / -1;
+}
+.dica-campo {
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--tinta-suave);
+}
+.grade-form .mais-campo {
+  grid-column: 1 / -1;
+  justify-self: start;
+  margin-top: -8px;
+}
+.grupo-da-pergunta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.grupo-da-pergunta .marcar-form {
+  font-weight: 400;
+}
 .adicionar-autor {
   display: flex;
   gap: 4px;
