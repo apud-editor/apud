@@ -7,7 +7,7 @@ import { getSchema } from "@tiptap/core";
 import { Node as NoPM } from "@tiptap/pm/model";
 import { EditorState, NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
-import { DICA_DA_CITACAO_VAZIA, dicaDaCitacaoVazia, enterNaCitacao, espacoSelecionado, mudarEspaco, novoParagrafoNoMesmoBloco, rotuloDoEspaco } from "./fluidez";
+import { BOTOES_DO_ESPACO, DICA_DA_CITACAO_VAZIA, dicaDaCitacaoVazia, dicaDoBotaoDoEspaco, enterNaCitacao, espacoSelecionado, lerTamanhoDoEspaco, mudarEspaco, novoParagrafoNoMesmoBloco, rotuloDoEspaco } from "./fluidez";
 import { transformar, type TipoDoTransformar } from "./transformar";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import type { Bloco, Citacao, Trecho } from "../documento/modelo";
@@ -276,3 +276,45 @@ describe("mudar o tipo do bloco sem perder nada (3m-1, decisão 25)", () => {
     expect(r.estado.selection.$from.parent.type.name).toBe("heading");
   });
 });
+
+describe("o Espaço com ½ e “Outro…” (4b-5, decisão 18)", () => {
+  it("os botões são meia linha e as linhas de 1 a 5; só as linhas têm tecla", () => {
+    expect([...BOTOES_DO_ESPACO]).toEqual([0.5, 1, 2, 3, 4, 5]);
+    expect(dicaDoBotaoDoEspaco(0.5)).toBe("Meia linha");
+    expect(dicaDoBotaoDoEspaco(3)).toBe("3 linhas · tecla 3");
+  });
+
+  it("“Outro…” lê meia linha, linhas de meia em meia e pontos, como o modelo", () => {
+    const tamanho = (t: string) => {
+      const r = lerTamanhoDoEspaco(t);
+      return r.ok ? r.tamanho : r.erro;
+    };
+    expect(tamanho("meia linha")).toEqual({ linhas: 0.5 });
+    expect(tamanho("1,5 linha")).toEqual({ linhas: 1.5 });
+    expect(tamanho("2 linhas")).toEqual({ linhas: 2 });
+    expect(tamanho("6 pt")).toEqual({ pontos: 6 });
+    expect(tamanho("7,5 pt")).toEqual({ pontos: 7.5 });
+    // O número sozinho vale como linhas.
+    expect(tamanho("1,5")).toEqual({ linhas: 1.5 });
+    expect(tamanho("4")).toEqual({ linhas: 4 });
+  });
+
+  it("“Outro…” recusa o que o Espaço não guarda, com a mensagem de como escrever", () => {
+    for (const ruim of ["", "   ", "0", "0 pt", "6 linhas", "1,3 linha", "80 pt", "muito", "2 cm", "nenhuma"]) {
+      const r = lerTamanhoDoEspaco(ruim);
+      expect(r.ok, ruim).toBe(false);
+      if (!r.ok) expect(r.erro).toContain("meia linha a 5 linhas");
+    }
+  });
+
+  it("o tamanho de “Outro…” entra no Espaço selecionado e volta igual ao arquivo", () => {
+    const s = estado([{ tipo: "paragrafo", trechos: t("Antes.") }, { tipo: "espaco", linhas: 1 }]);
+    const pos = s.doc.firstChild!.nodeSize;
+    const selecionado = s.apply(s.tr.setSelection(NodeSelection.create(s.doc, pos)));
+    const lido = lerTamanhoDoEspaco("1,5 linha");
+    if (!lido.ok) throw new Error(lido.erro);
+    const novo = selecionado.apply(mudarEspaco(selecionado, lido.tamanho)!);
+    expect(blocos(novo)[1]).toEqual({ tipo: "espaco", linhas: 1.5 });
+  });
+});
+

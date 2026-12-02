@@ -18,7 +18,8 @@ import { canInsertNode, Extension, isNodeSelection, Node } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import { LINHAS_DO_ESPACO, mesmoTamanho, tamanhoDoEspacoValido, textoDoTamanho, type TamanhoDoEspaco } from "../documento/modelo";
+import { espacoEmBranco, tamanhoDoValor } from "../modelos/valores";
+import { LINHAS_DO_ESPACO, MAIOR_ESPACO, mesmoTamanho, tamanhoDoEspacoValido, textoDoTamanho, type TamanhoDoEspaco } from "../documento/modelo";
 import { atributosDoTamanho, NO_DA_CITACAO_LONGA, NO_DO_ESPACO, tamanhoDoNo } from "../documento/tiptap";
 import { aoApertarEnter } from "./localizador-digitado";
 
@@ -55,7 +56,37 @@ export function linhaVaziaEntreBlocos(doc: NoPM, pos: number): boolean {
 }
 
 /** A dica do Espaço (a que aparece ao passar o mouse): como mudar o tamanho e apagar. */
-export const DICA_DO_ESPACO = "Espaço entre blocos. Clique num tamanho (ou aperte 1 a 5) para mudar; Delete apaga.";
+export const DICA_DO_ESPACO = "Espaço entre blocos. Clique num tamanho (½, 1 a 5 ou Outro…; ou aperte 1 a 5) para mudar; Delete apaga.";
+
+/** Os tamanhos com botão: meia linha e as linhas de 1 a 5 (só estas têm tecla). */
+export const BOTOES_DO_ESPACO = [0.5, ...LINHAS_DO_ESPACO] as const;
+
+/** O que diz a dica do botão: "meia linha" ou "3 linhas · tecla 3". */
+export const dicaDoBotaoDoEspaco = (linhas: number) => (linhas === 0.5 ? "Meia linha" : rotuloDoTamanhoDoEspaco(linhas));
+
+/**
+ * Lê o que a pessoa escreveu em "Outro…" (4b-5, decisão 18): "meia linha",
+ * "1,5 linha", "2 linhas", "6 pt"… O número sozinho vale como linhas ("1,5").
+ * É a mesma leitura do modelo (espacoEmBranco), então o Espaço do texto e o
+ * espaço do modelo aceitam os mesmos tamanhos.
+ */
+export function lerTamanhoDoEspaco(texto: string): { ok: true; tamanho: TamanhoDoEspaco } | { ok: false; erro: string } {
+  const t = texto.trim();
+  const ERRO = `Escreva de meia linha a ${MAIOR_ESPACO.linhas} linhas (como “1,5 linha”) ou de 1 a ${MAIOR_ESPACO.pontos} pt (como “6 pt”).`;
+  if (!t) return { ok: false, erro: ERRO };
+  const solto = t.match(/^(\d+(?:[.,]\d+)?)$/);
+  const completo = solto ? `${solto[1]} ${Number(solto[1].replace(",", ".")) < 2 ? "linha" : "linhas"}` : t;
+  const lido = espacoEmBranco(MAIOR_ESPACO.linhas).ler(completo, "espaço");
+  if (!lido.ok) return { ok: false, erro: ERRO };
+  let tamanho: TamanhoDoEspaco;
+  try {
+    tamanho = tamanhoDoValor(lido.valor);
+  } catch {
+    return { ok: false, erro: ERRO };
+  }
+  const valido = tamanhoDoEspacoValido(tamanho);
+  return valido ? { ok: true, tamanho: valido } : { ok: false, erro: ERRO };
+}
 
 /** O que diz o botão de cada tamanho: "3 linhas · tecla 3". */
 export const rotuloDoTamanhoDoEspaco = (linhas: number) => `${linhas} ${linhas === 1 ? "linha" : "linhas"} · tecla ${linhas}`;
@@ -127,23 +158,90 @@ export const EspacoEntreBlocos = Node.create({
       const picker = document.createElement("div");
       picker.className = "espaco-tamanhos";
       picker.setAttribute("role", "group");
-      picker.setAttribute("aria-label", "Tamanho do espaço, em linhas");
-      const botoes = (LINHAS_DO_ESPACO as readonly number[]).map((n) => {
+      picker.setAttribute("aria-label", "Tamanho do espaço");
+      const botoes = (BOTOES_DO_ESPACO as readonly number[]).map((n) => {
         const b = document.createElement("button");
         b.type = "button";
         b.tabIndex = -1; // pelo teclado, as teclas 1 a 5 com o Espaço selecionado
         b.dataset.linhas = String(n);
-        b.textContent = String(n);
-        b.title = rotuloDoTamanhoDoEspaco(n);
-        b.setAttribute("aria-label", rotuloDoTamanhoDoEspaco(n));
+        b.textContent = n === 0.5 ? "½" : String(n);
+        b.title = dicaDoBotaoDoEspaco(n);
+        b.setAttribute("aria-label", dicaDoBotaoDoEspaco(n));
         picker.appendChild(b);
         return b;
       });
+      // "Outro…": um campo para qualquer tamanho (1,5 linha, 6 pt…). Enter aplica, Esc fecha.
+      const outro = document.createElement("button");
+      outro.type = "button";
+      outro.tabIndex = -1;
+      outro.className = "espaco-outro";
+      outro.textContent = "Outro…";
+      outro.title = "Escrever outro tamanho, como 1,5 linha ou 6 pt";
+      outro.setAttribute("aria-expanded", "false");
+      picker.appendChild(outro);
+      const campo = document.createElement("form");
+      campo.className = "espaco-outro-campo";
+      campo.hidden = true;
+      const entrada = document.createElement("input");
+      entrada.type = "text";
+      entrada.className = "espaco-outro-entrada";
+      entrada.placeholder = "1,5 linha · 6 pt";
+      entrada.spellcheck = false;
+      entrada.autocomplete = "off";
+      entrada.setAttribute("aria-label", "Outro tamanho do espaço: meia linha, linhas ou pontos");
+      const aplicar = document.createElement("button");
+      aplicar.type = "submit";
+      aplicar.tabIndex = -1;
+      aplicar.className = "espaco-outro-aplicar";
+      aplicar.textContent = "Aplicar";
+      const erro = document.createElement("span");
+      erro.className = "espaco-outro-erro";
+      erro.setAttribute("role", "alert");
+      erro.hidden = true;
+      campo.append(entrada, aplicar, erro);
+      picker.appendChild(campo);
       const dica = document.createElement("span");
       dica.className = "espaco-teclas";
       dica.textContent = "Teclas 1 a 5";
       picker.appendChild(dica);
       dom.append(nome, picker);
+
+      const abrirOutro = (abrir: boolean) => {
+        campo.hidden = !abrir;
+        outro.setAttribute("aria-expanded", String(abrir));
+        erro.hidden = true;
+        if (abrir) {
+          const t = tamanhoDoNo(atual.attrs);
+          entrada.value = temTecla(t) || ("linhas" in t && t.linhas === 0.5) ? "" : textoDoTamanho(t);
+          entrada.focus();
+          entrada.select();
+        } else {
+          editor.view.focus();
+        }
+      };
+      outro.addEventListener("click", () => abrirOutro(campo.hidden));
+      campo.addEventListener("submit", (ev) => {
+        ev.preventDefault();
+        const lido = lerTamanhoDoEspaco(entrada.value);
+        if (!lido.ok) {
+          erro.textContent = lido.erro;
+          erro.hidden = false;
+          return;
+        }
+        const pos = getPos();
+        if (pos === undefined) return;
+        const tr = editor.state.tr.setNodeMarkup(pos, undefined, atributosDoTamanho(lido.tamanho));
+        tr.setSelection(NodeSelection.create(tr.doc, pos));
+        editor.view.dispatch(tr);
+        abrirOutro(false);
+      });
+      entrada.addEventListener("keydown", (ev) => {
+        if (ev.key === "Escape") {
+          ev.preventDefault();
+          ev.stopPropagation();
+          abrirOutro(false);
+        }
+      });
 
       const pintar = () => {
         const t = tamanhoDoNo(atual.attrs);
@@ -158,15 +256,22 @@ export const EspacoEntreBlocos = Node.create({
         else dom.removeAttribute("data-pontos");
         nome.textContent = rotuloDoEspaco(t);
         botoes.forEach((b, i) => {
-          const ativo = LINHAS_DO_ESPACO[i] === linhas;
+          const ativo = BOTOES_DO_ESPACO[i] === linhas;
           b.classList.toggle("on", ativo);
           b.setAttribute("aria-pressed", String(ativo));
         });
+        // "Outro…" acende quando o tamanho não é de nenhum botão (1,5 linha, 6 pt…).
+        const dosBotoes = linhas !== undefined && (BOTOES_DO_ESPACO as readonly number[]).includes(linhas);
+        outro.classList.toggle("on", !dosBotoes);
       };
       pintar();
 
       // mousedown sem foco: o editor não perde a seleção. O clique muda o tamanho e deixa o Espaço selecionado.
-      picker.addEventListener("mousedown", (ev) => ev.preventDefault());
+      // (Só o campo do "Outro…" recebe o foco: é nele que se escreve.)
+      picker.addEventListener("mousedown", (ev) => {
+        if ((ev.target as HTMLElement).closest(".espaco-outro-entrada")) return;
+        ev.preventDefault();
+      });
       picker.addEventListener("click", (ev) => {
         const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("button[data-linhas]");
         const pos = getPos();

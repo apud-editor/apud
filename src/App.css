@@ -516,6 +516,49 @@ textarea {
   border-color: var(--destaque);
   color: var(--destaque-escuro);
 }
+.espaco-tamanhos button.espaco-outro {
+  width: auto;
+  padding: 0 8px;
+  font-weight: 500;
+}
+.espaco-tamanhos button.espaco-outro.on {
+  background: var(--destaque-claro);
+  border-color: var(--destaque);
+  color: var(--destaque-escuro);
+}
+.espaco-outro-campo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.espaco-outro-campo[hidden] {
+  display: none;
+}
+.espaco-outro-entrada {
+  width: 120px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 12px;
+}
+.espaco-tamanhos button.espaco-outro-aplicar {
+  width: auto;
+  padding: 0 8px;
+  font-weight: 500;
+}
+.espaco-outro-erro {
+  flex-basis: 100%;
+  color: var(--erro-forte);
+  font-size: 12px;
+}
+.espaco-outro-erro[hidden] {
+  display: none;
+}
 .espaco-tamanhos .espaco-teclas {
   margin-left: 4px;
   color: var(--tinta-suave);
@@ -3863,6 +3906,67 @@ button.ab-pagina-nova:focus {
   background: var(--botao-texto);
 }
 .janelinha-aviso,
+.janelinha-personalizar {
+  margin-top: 4px;
+}
+.janelinha-personalizar-botao {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--tinta-suave);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.janelinha-personalizar-botao:hover {
+  background: var(--hov);
+}
+.janelinha-personalizar-botao.on {
+  color: var(--destaque-escuro);
+}
+.janelinha-personalizar-campos {
+  display: grid;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 8px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  background: var(--cab);
+}
+.janelinha-personalizar-campo {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  align-items: center;
+  gap: 6px;
+  color: var(--tinta-suave);
+  font-size: 12px;
+  font-weight: 600;
+}
+.janelinha-personalizar-campo input {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 6px;
+  background: var(--fundo);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13px;
+}
+.janelinha-personalizar-dica {
+  margin: 0;
+  color: var(--tinta-suave);
+  font-size: 12px;
+}
+.janelinha-personalizar-erro {
+  margin: 0;
+  color: var(--erro-forte);
+  font-size: 12px;
+}
+.janelinha-personalizar-aplicar {
+  justify-self: end;
+}
 .janelinha-erro {
   margin: 10px 0 0;
   padding: 8px 10px;
@@ -4247,6 +4351,11 @@ body.arrastando-bloco * {
 }
 .pc-botoes {
   width: 100%;
+}
+.pc-lista-personalizar {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
 }
 .pc-select,
 .pc-campo {

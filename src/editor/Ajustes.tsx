@@ -33,7 +33,9 @@ import {
   type AplicarA,
   type BlocoAjustavel,
   type Escrita,
+  escritaDoPersonalizar,
   type LinhaDaJanelinha,
+  type PersonalizarDaLinha,
 } from "./janelinha";
 import type { TitulosDoTrabalho } from "./titulos";
 
@@ -100,6 +102,7 @@ export function LinhasDaJanelinha({ linhas, aplicarA, marca, aoEscolher }: { lin
                 </button>
               ))}
             </div>
+            {l.personalizar && <Personalizar linha={l.rotulo} p={l.personalizar} aoEscrever={aoEscolher} />}
           </div>
         ) : (
           <button
@@ -119,6 +122,81 @@ export function LinhasDaJanelinha({ linhas, aplicarA, marca, aoEscolher }: { lin
         ),
       )}
     </>
+  );
+}
+
+/**
+ * O "Personalizar…" de uma linha de botões (4b-5, decisão 18): um botão pequeno
+ * que abre um campo (ou dois, em "antes e depois") para escrever qualquer valor
+ * que o modelo aceite. O botão mostra o valor da pessoa quando nenhum outro
+ * acende. Enter escreve; Esc fecha só o campo.
+ */
+export function Personalizar({ linha, p, aoEscrever }: { linha: string; p: PersonalizarDaLinha; aoEscrever: (escrita: Escrita) => void }) {
+  const [aberto, setAberto] = useState(false);
+  const valores = p.campos.map((c) => c.valor).join("\u0000");
+  const [escritos, setEscritos] = useState(() => p.campos.map((c) => c.valor));
+  const [problema, setProblema] = useState<string | null>(null);
+  // Depois de escrever, os campos mostram o valor que passou a valer.
+  useEffect(() => setEscritos(p.campos.map((c) => c.valor)), [valores]); // eslint-disable-line react-hooks/exhaustive-deps
+  const aplicar = () => {
+    const r = escritaDoPersonalizar(p, escritos);
+    if (!r.ok) return setProblema(r.erro);
+    setProblema(null);
+    aoEscrever(r.escrita);
+  };
+  return (
+    <div className="janelinha-personalizar">
+      <button
+        type="button"
+        className={`janelinha-personalizar-botao ${p.ativo ? "on" : ""}`}
+        aria-expanded={aberto}
+        aria-label={`Personalizar: ${linha}`}
+        onClick={() => setAberto((a) => !a)}
+      >
+        Personalizar…
+        {p.ativo && <span className="janelinha-personalizar-valor"> · {p.resumo}</span>}
+      </button>
+      {aberto && (
+        <form
+          className="janelinha-personalizar-campos"
+          onSubmit={(ev) => {
+            ev.preventDefault();
+            aplicar();
+          }}
+          onKeyDown={(ev) => {
+            if (ev.key === "Escape") {
+              ev.preventDefault();
+              ev.stopPropagation();
+              setAberto(false);
+            }
+          }}
+        >
+          {p.campos.map((c, i) => (
+            <label key={c.propriedade} className="janelinha-personalizar-campo">
+              <span>{p.campos.length > 1 ? c.rotulo : "Valor"}</span>
+              <input
+                type="text"
+                value={escritos[i] ?? ""}
+                autoFocus={i === 0}
+                spellCheck={false}
+                autoComplete="off"
+                aria-invalid={problema ? true : undefined}
+                onChange={(ev) => setEscritos((v) => v.map((x, k) => (k === i ? ev.target.value : x)))}
+              />
+            </label>
+          ))}
+          <p className="janelinha-personalizar-dica">Por exemplo: {p.exemplos}.</p>
+          {problema && (
+            <p className="janelinha-personalizar-erro" role="alert">
+              {problema}
+            </p>
+          )}
+          <button type="submit" className="btn primario janelinha-personalizar-aplicar">
+            Aplicar
+          </button>
+        </form>
+      )}
+    </div>
   );
 }
 

@@ -22,15 +22,43 @@ export function completarValor(l: LinhaDoPainel, escrito: string): string {
   const t = escrito.trim();
   if (!/^\d+(?:[.,]\d+)?$/.test(t)) return t;
   if (l.controle === "medida") {
-    const unidade = /em (cm|pt)$/.exec(l.tipo)?.[1];
+    const unidade = /uma medida em (cm|pt)/.exec(l.tipo)?.[1];
     return unidade ? `${t} ${unidade}` : t;
   }
   if (l.controle === "quantidade") {
-    const plural = /^um número de (.+)$/.exec(l.tipo)?.[1];
+    // O espaço (4a-1) também aceita meia linha e pontos: o número sozinho vale como linhas.
+    if (familiaDaLista(l) === "espaço") return `${t} ${Number(t.replace(",", ".")) < 2 ? "linha" : "linhas"}`;
+    const plural = /^um número de ([^,]+)/.exec(l.tipo)?.[1];
     if (!plural) return t;
     return `${t} ${Number(t.replace(",", ".")) === 1 ? singular(plural) : plural}`;
   }
   return t;
+}
+
+/** Os valores que a lista de uma linha de medida ou de espaço traz (4b-5, decisão 18); o resto é do "Personalizar…". */
+export type FamiliaDaLista = "espaço" | "recuo" | "tamanho";
+
+export const VALORES_COMUNS: Record<FamiliaDaLista, readonly string[]> = {
+  espaço: ["nenhuma", "meia linha", "1 linha", "1,5 linha", "2 linhas", "3 linhas", "6 pt", "12 pt"],
+  recuo: ["nenhum", "0,63 cm", "1,25 cm", "1,27 cm", "2 cm", "4 cm"],
+  tamanho: ["9 pt", "10 pt", "10,5 pt", "11 pt", "12 pt", "14 pt"],
+};
+
+/** A que família de valores comuns a linha pertence, se pertence a alguma: pelo tipo que o modelo aceita. */
+export function familiaDaLista(l: Pick<LinhaDoPainel, "controle" | "tipo" | "propriedade">): FamiliaDaLista | null {
+  if (l.controle === "quantidade" && l.tipo.includes("meia linha")) return "espaço";
+  if (l.controle !== "medida") return null;
+  if (l.propriedade.startsWith("recuo") && l.tipo.startsWith("uma medida em cm")) return "recuo";
+  if (l.propriedade === "tamanho" && l.tipo.startsWith("uma medida em pt")) return "tamanho";
+  return null;
+}
+
+/** A lista da linha: os valores comuns da família, mais "como no texto" e "como no estilo" quando o tipo aceita. */
+export function valoresComuns(l: Pick<LinhaDoPainel, "controle" | "tipo" | "propriedade">): readonly string[] | null {
+  const familia = familiaDaLista(l);
+  if (!familia) return null;
+  const extras = familia === "recuo" ? ["como no texto", "como no estilo"].filter((e) => l.tipo.includes(`“${e}”`)) : [];
+  return [...VALORES_COMUNS[familia], ...extras];
 }
 
 /** "linhas" → "linha", "linhas em branco" → "linha em branco", "níveis" → "nível". */

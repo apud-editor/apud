@@ -197,6 +197,26 @@ describe("o ⚙ da peça", () => {
     expect(linhas[1].opcoes.find((o) => o.ativa)?.rotulo).toBe("3 cm");
   });
 
+  it("o espaço antes da peça tem meia linha, e um valor da pessoa acende o Personalizar… (4b-5)", () => {
+    const linhaDoEspaco = (peca: PecaDaFolha) => linhasDaPeca(abnt, peca, "este").find((l) => l.rotulo === "Espaço antes")!;
+    expect(linhaDoEspaco(titulo).opcoes.map((o) => o.rotulo)).toEqual(["Nenhum", "Meia linha", "1 linha", "2 linhas", "3 linhas"]);
+    expect(linhaDoEspaco(titulo).personalizar?.ativo).toBe(false);
+    for (const [escrito, botao] of [["meia linha", "Meia linha"], ["2 linhas", "2 linhas"]]) {
+      const l = linhaDoEspaco({ ...titulo, excecoes: { "espaço antes": escrito } } as PecaDaFolha);
+      expect(l.opcoes.filter((o) => o.ativa).map((o) => o.rotulo), escrito).toEqual([botao]);
+    }
+    // 6 pt e 1,5 linha não são de nenhum botão: acendem o Personalizar…, com o valor.
+    for (const escrito of ["6 pt", "1,5 linha"]) {
+      const l = linhaDoEspaco({ ...titulo, excecoes: { "espaço antes": escrito } } as PecaDaFolha);
+      expect(l.opcoes.some((o) => o.ativa), escrito).toBe(false);
+      expect(l.personalizar).toMatchObject({ ativo: true, resumo: escrito });
+    }
+    // A logo e o tamanho da letra também têm o Personalizar…, em cm e em pt.
+    const logo = linhasDaPeca(abnt, { tipo: "logo", imagem: "x" }, "este").find((l) => l.rotulo === "Largura da logo")!;
+    expect(logo.personalizar?.campos[0]).toMatchObject({ propriedade: "largura", unidade: "cm" });
+    expect(linhasDaPeca(abnt, titulo, "este").find((l) => l.rotulo === "Tamanho da letra")!.personalizar?.campos[0]).toMatchObject({ propriedade: "tamanho", unidade: "pt" });
+  });
+
   it("“só esta” escreve a exceção na peça; o igual ao modelo não vira exceção; o aviso de norma vem junto", () => {
     const r = escreverSoEstaPeca(abnt, titulo, [["tamanho", "14 pt"]]);
     if (!r.ok) throw new Error(r.erro);

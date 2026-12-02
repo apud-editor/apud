@@ -27,7 +27,7 @@ import {
   type PecaDaFolha,
 } from "../documento/modelo";
 import { camposDaFolha, elementoDaPeca, faixasDaFolha as faixasDasPecas, faixasDoModelo, valorDaPeca } from "../conversor/pecas";
-import { alternarDestaque, type AplicarA, type Escrita, type LinhaDaJanelinha } from "../editor/janelinha";
+import { alternarDestaque, comPersonalizar, ehEsteTamanho, type AplicarA, type Escrita, type LinhaDaJanelinha } from "../editor/janelinha";
 import { lacunaDaSoltura, type Faixa as FaixaNaTela } from "../editor/mover";
 import { elemento as definicaoDoElemento } from "../modelos/elementos";
 import { deOndeVemNoBloco, mudarSoEste, propriedadesComExcecao, tirarExcecao } from "../modelos/excecoes";
@@ -250,11 +250,13 @@ const POSICOES = [
 ];
 const TAMANHOS = [10, 11, 12, 14, 16, 18];
 const LARGURAS_DA_LOGO = [2, 3, 4, 5, 6, 8];
+// Os botões do espaço antes da peça; o resto (1,5 linha, 6 pt…) é do "Personalizar…" (4b-5).
 const ESPACOS = [
-  { rotulo: "Nenhum", escrito: "nenhuma", n: 0 },
-  { rotulo: "1 linha", escrito: "1 linha", n: 1 },
-  { rotulo: "2 linhas", escrito: "2 linhas", n: 2 },
-  { rotulo: "3 linhas", escrito: "3 linhas", n: 3 },
+  { rotulo: "Nenhum", escrito: "nenhuma", tamanho: { linhas: 0 } },
+  { rotulo: "Meia linha", escrito: "meia linha", tamanho: { linhas: 0.5 } },
+  { rotulo: "1 linha", escrito: "1 linha", tamanho: { linhas: 1 } },
+  { rotulo: "2 linhas", escrito: "2 linhas", tamanho: { linhas: 2 } },
+  { rotulo: "3 linhas", escrito: "3 linhas", tamanho: { linhas: 3 } },
 ];
 
 /**
@@ -292,7 +294,13 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
   linhas.push(linha("Posição na página", "posição", posicoes.map((p) => ({ ...p, ativa: posicao === p.escrito }))));
   if (peca.tipo === "logo") {
     const largura = numero("largura");
-    linhas.push(linha("Largura da logo", "largura", LARGURAS_DA_LOGO.map((n) => ({ rotulo: `${n} cm`, escrito: `${n} cm`, ativa: largura === n }))));
+    linhas.push(
+      comPersonalizar(
+        linha("Largura da logo", "largura", LARGURAS_DA_LOGO.map((n) => ({ rotulo: `${n} cm`, escrito: `${n} cm`, ativa: largura === n }))),
+        [{ rotulo: "Largura da logo", propriedade: "largura", valor: v("largura")?.texto ?? "", unidade: "cm" }],
+        "3,5 cm, 7 cm",
+      ),
+    );
   } else {
     const d = v("destaque");
     const dv = d?.valor.tipo === "destaque" ? d.valor : undefined;
@@ -306,12 +314,23 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
       linhas.push(chave(rotulo, "destaque", ligada, [["destaque", alternarDestaque(texto, parte, !ligada)]]));
     }
     const tamanho = numero("tamanho");
-    linhas.push(linha("Tamanho da letra", "tamanho", TAMANHOS.map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: tamanho === n }))));
+    linhas.push(
+      comPersonalizar(
+        linha("Tamanho da letra", "tamanho", TAMANHOS.map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: tamanho === n }))),
+        [{ rotulo: "Tamanho da letra", propriedade: "tamanho", valor: v("tamanho")?.texto ?? "", unidade: "pt" }],
+        "13 pt, 20 pt",
+      ),
+    );
   }
-  // Só as linhas acendem um botão: um espaço em pontos (4a-1) não é "1 linha".
-  const espacoAntes = v("espaço antes")?.valor;
-  const antes = espacoAntes?.tipo === "quantidade" ? espacoAntes.numero : undefined;
-  linhas.push(linha("Espaço antes", "espaço antes", ESPACOS.map((e) => ({ rotulo: e.rotulo, escrito: e.escrito, ativa: antes === e.n }))));
+  // Um botão só acende se o espaço é exatamente aquele (um espaço em pontos não é "1 linha"); qualquer outro vale pelo "Personalizar…".
+  const espacoAntes = v("espaço antes");
+  linhas.push(
+    comPersonalizar(
+      linha("Espaço antes", "espaço antes", ESPACOS.map((e) => ({ rotulo: e.rotulo, escrito: e.escrito, ativa: ehEsteTamanho(espacoAntes?.valor, e.tamanho) }))),
+      [{ rotulo: "Espaço antes", propriedade: "espaço antes", valor: espacoAntes?.texto ?? "nenhuma" }],
+      "1,5 linha, 6 pt, meia linha",
+    ),
+  );
   const af = v("afastar")?.valor;
   const afastar = af?.tipo === "simnao" && af.valor;
   linhas.push(chave("Afastar da peça de cima", "afastar", afastar, [["afastar", afastar ? "não" : "sim"]]));
