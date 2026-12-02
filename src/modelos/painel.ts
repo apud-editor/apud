@@ -28,6 +28,7 @@ import { propriedadesComExcecao, valorNoBloco } from "./excecoes";
 import { foraDaNormaNasEscolhas, foraDaNormaNoBloco, type ValorForaDaNorma } from "./fora-da-norma";
 import { deOndeVem, valorEfetivo } from "./herdar";
 import type { Grupo, ModeloResolvido, ValorNoModelo } from "./tipos";
+import { REGRAS_DE_CITACAO } from "./citacoes";
 
 export type Aba = "aparência" | "montagem" | "opções";
 export const ABAS: readonly Aba[] = ["aparência", "montagem", "opções"];
@@ -197,6 +198,9 @@ const DA_LISTA_DE_SIGLAS: Linha[] = ["título", "ordem", "destaque do termo", "p
  * usam a lista do grupo ("titulos", "abertura.pecas").
  */
 export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
+  // 4b-6b: as regras de citação com efeito, para o Editor de modelo (cada item do índice mostra uma parte delas).
+  // O estilo CSL não é uma linha: troca-se pela busca do catálogo ("Trocar o estilo…").
+  citacoes: REGRAS_DE_CITACAO.filter((r) => r.aplicada && r.nome !== "estilo csl").map((r) => r.nome),
   texto: ["fonte", "tamanho", "entrelinha", "alinhamento", "recuo da primeira linha", "hifenização"],
   // Etapa 3k-1a: o papel e o frente e verso.
   pagina: ["margem superior", "margem inferior", "margem esquerda", "margem direita", "papel", "impressão", "margens, inverter no verso"],
@@ -316,8 +320,14 @@ export const ELEMENTOS_COM_PAINEL: readonly string[] = [
 // ---------------------------------------------------------------------------
 // A conta
 
-const ABA_DO_GRUPO: Partial<Record<Grupo, Aba>> = { aparência: "aparência", montagem: "montagem", opções: "opções" };
+// As regras de citação (4b-6b) só aparecem no Editor de modelo, numa aba só: a das opções.
+const ABA_DO_GRUPO: Partial<Record<Grupo, Aba>> = { aparência: "aparência", montagem: "montagem", opções: "opções", citações: "opções" };
 
+/** "Citação, separador entre autores" → "Separador entre autores": o grupo já diz de que parte é. */
+export function rotuloDaRegra(p: string): string {
+  const curto = p.replace(/^(citação|referências|estilo), /, "");
+  return curto.charAt(0).toLocaleUpperCase("pt-BR") + curto.slice(1);
+}
 const rotuloDe = (p: string) => p.charAt(0).toLocaleUpperCase("pt-BR") + p.slice(1);
 
 /** Os nomes dos blocos para "Só neste parágrafo", "Só nesta lista". */
@@ -391,7 +401,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
           : undefined;
     abas[aba].push({
       propriedade: prop.nome,
-      rotulo: rotuloDe(prop.nome),
+      rotulo: prop.grupo === "citações" ? rotuloDaRegra(prop.nome) : rotuloDe(prop.nome),
       aba,
       tipo: prop.tipo.descricao,
       ...(prop.tipo.opcoes ? { opcoes: prop.tipo.opcoes } : {}),

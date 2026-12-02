@@ -84,8 +84,10 @@ export interface EdicaoNaTela {
   /** Escreve uma mudança no modelo; devolve o modelo novo, somado. */
   mudar: (elemento: string, escrita: Escrita) => { ok: true; avisos: string[]; modelo: ModeloResolvido } | { ok: false; erro: string };
   cabecalho: ReactNode;
-  /** O índice dos módulos: `abrir` mostra as regras de um elemento (e põe uma linha à vista). `atual` é o elemento das regras abertas. */
-  indice: (abrir: (elemento: string, linha?: string) => void, atual: string | null) => ReactNode;
+  /** O índice dos módulos: `abrir` mostra as regras de um item (e põe uma linha à vista). `atual` é o item das regras abertas. */
+  indice: (abrir: (item: string, linha?: string) => void, atual: string | null) => ReactNode;
+  /** O que o painel mostra para um item do índice (o elemento, as linhas, o que vem antes delas). */
+  alvoDoItem: (item: string, linha?: string) => Omit<AlvoDoPainel, "chave" | "escreverExcecoes">;
 }
 
 /** No Editor de modelo, o documento de exemplo não vai para o disco. */
@@ -610,7 +612,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
 
   // O índice do Editor de modelo pediu as regras de um elemento: o painel mostra ele (até a pessoa clicar no texto).
   const alvoDoIndiceNoPainel: AlvoDoPainel | null = alvoDoIndice
-    ? { ...alvoDoElemento(alvoDoIndice.elemento, alvoDoIndice.linha), chave: `indice:${alvoDoIndice.elemento}:${alvoDoIndice.linha ?? ""}:${alvoDoIndice.n}`, escreverExcecoes: () => {} }
+    ? { ...(edicao?.alvoDoItem ?? alvoDoElemento)(alvoDoIndice.elemento, alvoDoIndice.linha), chave: `indice:${alvoDoIndice.elemento}:${alvoDoIndice.linha ?? ""}:${alvoDoIndice.n}`, escreverExcecoes: () => {} }
     : null;
   const abrirDoIndice = (elemento: string, linha?: string) => {
     setLugarNaAbertura(null);

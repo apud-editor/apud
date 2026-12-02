@@ -9,9 +9,9 @@
 // - No fim, recolhido, "O que a norma diz": regras que o Apud guarda sem aplicar sozinho.
 // - Segue o bloco do cursor. Vale no PDF; o editor não imita o PDF (veja a Prévia).
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Excecoes } from "../documento/modelo";
-import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel } from "../modelos/painel";
+import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel, type Painel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
 import { explicacaoDaLinha, explicacaoDaSecao } from "./exemplos-do-painel";
@@ -54,6 +54,10 @@ export interface AlvoDoPainel {
   excecoes?: Excecoes;
   /** A linha que a busca do Editor de modelo pediu: o painel abre na aba dela e a põe à vista. */
   linha?: string;
+  /** Só estas linhas, nesta ordem (uma parte das regras de citação, no Editor de modelo, 4b-6b). Sem abas. */
+  linhas?: readonly string[];
+  /** O que vem antes das linhas (o estilo das referências e "Trocar o estilo…", uma nota). */
+  antes?: ReactNode;
   /** Escreve (ou apaga, com undefined) as exceções do alvo. */
   escreverExcecoes: (excecoes: Excecoes | undefined) => void;
 }
@@ -76,6 +80,18 @@ interface Props {
 }
 
 const ROTULO_DA_ABA: Record<Aba, string> = { aparência: "Aparência", montagem: "Montagem", opções: "Opções" };
+
+/** O painel com só as linhas pedidas, na ordem pedida (as que não existem ficam de fora). */
+function soAsLinhas(p: Painel, linhas: readonly string[]): Painel {
+  const ordem = new Map(linhas.map((l, i) => [l, i]));
+  return {
+    ...p,
+    secoes: p.secoes.map((s) => ({
+      ...s,
+      abas: Object.fromEntries(ABAS.map((a) => [a, s.abas[a].filter((l) => ordem.has(l.propriedade)).sort((x, y) => ordem.get(x.propriedade)! - ordem.get(y.propriedade)!)])) as typeof s.abas,
+    })),
+  };
+}
 
 export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedido, aoFechar, aoAbrirPrevia }: Props) {
   // No Editor de modelo (4b-6a), tudo muda o modelo: não há "só este".
@@ -105,11 +121,12 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     if (!alvo) return null;
     try {
       // Em "todos", cada linha mostra o valor do elemento, sem a exceção do bloco (o mesmo que a janelinha).
-      return painelDoElemento(base, modelo, alvo.elemento, modo === "este" ? alvo.excecoes : undefined, edicao?.nome);
+      const p = painelDoElemento(base, modelo, alvo.elemento, modo === "este" ? alvo.excecoes : undefined, edicao?.nome);
+      return alvo.linhas ? soAsLinhas(p, alvo.linhas) : p;
     } catch {
       return null;
     }
-  }, [base, modelo, alvo?.elemento, alvo?.excecoes, modo, edicao?.nome]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [base, modelo, alvo?.elemento, alvo?.excecoes, alvo?.linhas, modo, edicao?.nome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Uma linha pedida pela busca do Editor de modelo: a aba dela, e a linha à vista.
   const linhaPedida = alvo?.linha;
@@ -194,12 +211,15 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     );
   }
 
-  const secoes = secoesDaAba(painel.secoes, aba);
+  // Com as linhas pedidas (uma parte das regras de citação), sem abas: todas as linhas, de qualquer aba.
+  const secoes = alvo.linhas
+    ? painel.secoes.map((secao) => ({ secao, linhas: ABAS.flatMap((a) => secao.abas[a]) })).filter((x) => x.linhas.length > 0)
+    : secoesDaAba(painel.secoes, aba);
   const normaDiz = painel.secoes.flatMap((s) => s.oQueANormaDiz.map((r) => ({ ...r, secao: s.nome })));
   const temExcecoes = !!alvo.excecoes && Object.keys(alvo.excecoes).length > 0;
 
   return (
-    <aside className="pc" aria-label={`Opções: ${alvo.nome}`} data-ajustes="">
+    <aside className="pc" aria-label={`${edicao ? "Regras" : "Opções"}: ${alvo.nome}`} data-ajustes="">
       {cabecalho}
       {painel.secoes[0]?.caminho !== alvo.nome && <p className="pc-caminho">{painel.secoes[0]?.caminho}</p>}
       <p className="dica pc-dica">Vale no PDF. Veja o efeito na Prévia.</p>
@@ -220,13 +240,15 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
         <p className="dica pc-dica">Este elemento muda para todos os iguais; ele não tem “só este”.</p>
       )}
 
-      <div className="pc-abas" role="tablist" aria-label="Seções do painel">
+      {alvo.antes}
+
+      {!alvo.linhas && <div className="pc-abas" role="tablist" aria-label="Seções do painel">
         {ABAS.map((a) => (
           <button key={a} type="button" role="tab" aria-selected={aba === a} className={aba === a ? "on" : ""} onClick={() => setAba(a)}>
             {ROTULO_DA_ABA[a]}
           </button>
         ))}
-      </div>
+      </div>}
 
       {erro && (
         <p className="janelinha-erro" role="alert">
@@ -240,7 +262,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       ))}
 
       <div className="pc-linhas" role="tabpanel">
-        {secoes.length === 0 && <p className="dica">Nada nesta aba para {alvo.frase}.</p>}
+        {secoes.length === 0 && !alvo.linhas && <p className="dica">Nada nesta aba para {alvo.frase}.</p>}
         {secoes.map(({ secao, linhas }, i) => (
           <section key={secao.elemento} className="pc-secao" aria-label={secao.nome}>
             {(painel.secoes.length > 1 || i > 0) && <h3 className="pc-secao-nome">{secao.nome}</h3>}
@@ -352,7 +374,7 @@ function Linha({
       )}
       {l.situacao.tipo === "escolha" && !l.foraDaNorma && !soLer && (
         <p className="pc-nota">
-          A {l.situacao.norma} oferece: {l.situacao.opcoes.join(", ")}.
+          A {l.situacao.norma} oferece: {l.situacao.opcoes.join(", ").replace(/\.$/, "")}.
         </p>
       )}
       {voltar && (

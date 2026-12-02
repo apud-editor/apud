@@ -10,8 +10,9 @@
 //
 // Diferente das escolhas do trabalho, o modelo pode mudar qualquer valor de
 // aparência, montagem ou opções, mesmo um que a norma fixa: o aviso diz que o
-// modelo sai da norma naquele ponto. As regras de Citações e referências ficam
-// para a 4b-6b.
+// modelo sai da norma naquele ponto. Vale também para as regras de Citações e
+// referências (4b-6b); o estilo CSL se troca à parte (comEstiloImportado,
+// comEstiloDeCima).
 
 import { listarComE, normalizar } from "../perfis/texto";
 import { atalho as definicaoDoAtalho, caminho, propriedade as definicaoDaPropriedade } from "./elementos";
@@ -95,7 +96,7 @@ export function mudarUmValor(deCima: ModeloResolvido, modelo: Modelo, elemento: 
   const def = definicaoDaPropriedade(elemento, propriedade);
   const at = def ? undefined : definicaoDoAtalho(elemento, propriedade);
   if (!def && !at) return { ok: false, erro: `${caminho(elemento)} não tem “${propriedade}”.` };
-  if (def && def.grupo === "citações") return { ok: false, erro: `As regras de citação se mudam na parte Citações do modelo (chega na próxima parte).` };
+  if (def && normalizar(def.nome) === "estilo csl") return { ok: false, erro: "O estilo das referências se troca em “Trocar o estilo…”." };
   const nome = (def ?? at)!.nome;
   const lido = (def ?? at)!.tipo.ler(escrito, nome);
   if (!lido.ok) return { ok: false, erro: lido.erro };
@@ -207,4 +208,18 @@ export function propriedadesProprias(m: Modelo, elemento: string): string {
   const nomes = new Set<string>();
   for (const [p, v] of m.diferencas.get(elemento) ?? []) nomes.add(v.atalho ?? p);
   return listarComE([...nomes]);
+}
+
+/**
+ * O modelo volta a usar o estilo das referências do modelo de cima (4b-6b):
+ * sai o estilo importado que ele escrevia, com o pai, e o recuo "como no
+ * estilo" que a importação tinha posto (comEstiloImportado). O resto fica.
+ */
+export function comEstiloDeCima(m: Modelo): Modelo {
+  const diferencas = copiar(m.diferencas);
+  tirarDoMapa(diferencas, "citacoes", "estilo csl");
+  const recuo = diferencas.get("referencias")?.get("recuo das linhas seguintes");
+  if (recuo?.origem.startsWith("estilo importado")) tirarDoMapa(diferencas, "referencias", "recuo das linhas seguintes");
+  const { estilos: _e, ...resto } = m;
+  return { ...resto, diferencas };
 }
