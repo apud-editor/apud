@@ -91,8 +91,8 @@ describe("as listas com valores comuns e o Personalizar… (4b-5)", () => {
   });
 
   it("a lista de recuo traz “como no texto” só onde o tipo aceita", () => {
-    const recuoComTexto = { controle: "medida", propriedade: "recuo dos parágrafos seguintes", tipo: "uma medida em cm, “nenhum” ou “como no texto”" };
-    const recuoSimples = { controle: "medida", propriedade: "recuo à esquerda", tipo: "uma medida em cm" };
+    const recuoComTexto = { controle: "medida" as const, propriedade: "recuo dos parágrafos seguintes", tipo: "uma medida em cm, “nenhum” ou “como no texto”" };
+    const recuoSimples = { controle: "medida" as const, propriedade: "recuo à esquerda", tipo: "uma medida em cm" };
     expect(valoresComuns(recuoComTexto)).toContain("como no texto");
     expect(valoresComuns(recuoSimples)).not.toContain("como no texto");
     expect(valoresComuns({ controle: "medida", propriedade: "tamanho", tipo: "uma medida em pt" })).toContain("10,5 pt");
