@@ -103,9 +103,19 @@ export function revisoesParaMostrar(mudou: ModeloMudou): RevisaoParaMostrar[] {
   const saida: RevisaoParaMostrar[] = [];
   for (const r of mudou.cadeia) {
     const texto = fraseDaRevisao(r);
-    if (texto) saida.push({ texto, ...(r.nota ? { nota: r.nota } : {}) });
+    const nota = r.nota ? notaDaUltimaRevisao(r.nota) : "";
+    if (texto) saida.push({ texto, ...(nota ? { nota } : {}) });
   }
   return saida;
+}
+
+/**
+ * Só a nota da revisão nova. Os modelos do Apud escrevem a nota de cada revisão
+ * na frente das de antes ("… Revisão 21: … Revisão 20: …"): a janela mostra só
+ * a primeira, e não o histórico inteiro, que passava da altura da janela (5c).
+ */
+export function notaDaUltimaRevisao(nota: string): string {
+  return nota.split(/\s(?=Revisão \d+(?: \([^)]*\))?:)/)[0].trim();
 }
 
 function fraseDaRevisao(r: RevisaoNaCadeia): string | undefined {
