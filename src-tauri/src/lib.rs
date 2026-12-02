@@ -4,7 +4,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_atomico, ler_biblioteca as ler_arquivo_da_biblioteca, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{gravar_atomico, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -167,6 +167,13 @@ fn ler_biblioteca(estado: State<Estado>) -> Result<Option<String>, String> {
 fn salvar_biblioteca(estado: State<Estado>, conteudo: String) -> Result<(), String> {
     let _vez = estado.trava.lock().unwrap_or_else(|e| e.into_inner());
     salvar_arquivo_da_biblioteca(estado.biblioteca.as_ref().map_err(|e| e.clone())?, &conteudo)
+}
+
+/// Guarda o arquivo da biblioteca com outro nome (a pessoa vai refazê-la) e devolve o nome da cópia.
+#[tauri::command]
+fn guardar_biblioteca_estragada(estado: State<Estado>) -> Result<String, String> {
+    let _vez = estado.trava.lock().unwrap_or_else(|e| e.into_inner());
+    guardar_arquivo_da_biblioteca_estragada(estado.biblioteca.as_ref().map_err(|e| e.clone())?)
 }
 
 /// Abre a pasta dos trabalhos no Explorador de Arquivos.
@@ -379,6 +386,7 @@ pub fn run() {
             apagar_modelo,
             ler_biblioteca,
             salvar_biblioteca,
+            guardar_biblioteca_estragada,
             mostrar_pasta,
             ler_fonte,
             exportar_pdf,

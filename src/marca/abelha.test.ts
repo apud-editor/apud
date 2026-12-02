@@ -365,6 +365,8 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["JanelaDoNovoModelo.tsx", "Abrindo o catálogo de estilos"],
     ["EditorDeModelo.tsx", "Abrindo o modelo"],
     ["EditorDeModelo.tsx", "Lendo a imagem"],
+    ["BibliotecaNaGaveta.tsx", "Lendo os trabalhos"],
+    ["BibliotecaNaGaveta.tsx", "Refazendo a biblioteca"],
   ];
 
   it("as esperas grandes têm o carregando completo, ligado à regra da espera", () => {

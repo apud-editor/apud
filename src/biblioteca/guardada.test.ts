@@ -12,13 +12,19 @@ const AGORA = "2026-12-02T12:00:00.000Z";
 
 /** Um arquivo na memória, que conta as gravações e pode falhar. */
 function guardaDeTeste(inicial: string | null = null) {
-  const g = { texto: inicial, gravacoes: 0, falhar: false };
+  const g = { texto: inicial, gravacoes: 0, falhar: false, copias: [] as string[], falharACopia: false };
   const guarda: GuardaDaBiblioteca = {
     ler: async () => g.texto,
     salvar: async (conteudo) => {
       if (g.falhar) throw new Error("o disco está cheio");
       g.texto = conteudo;
       g.gravacoes++;
+    },
+    guardarEstragada: async () => {
+      if (g.falharACopia) throw new Error("não consegui guardar a cópia");
+      if (g.texto === null) throw new Error("não há biblioteca para guardar");
+      g.copias.push(g.texto);
+      return `Biblioteca (estragada${g.copias.length > 1 ? ` ${g.copias.length}` : ""}).apudbiblioteca`;
     },
   };
   return { g, guarda };
@@ -156,5 +162,73 @@ describe("a biblioteca na memória e no arquivo", () => {
     const mudada = gravarNaBiblioteca(loja.atual()!, { ...aberto.trabalho.documento.referencias[0], id: "r1", editora: "Vozes" }, { trabalho: "B", doTrabalho: [], agora: AGORA });
     loja.mudar(() => ({ biblioteca: mudada.biblioteca, valor: 0 }));
     expect((await ligarOTrabalhoAoAbrir(loja, aberto.trabalho, AGORA)).mudaram).toHaveLength(1);
+  });
+
+  it("a tela é avisada quando a gravação falha e quando volta a dar certo, e não a cada gravação que dá certo", async () => {
+    const { g, guarda } = guardaDeTeste();
+    const loja = criarLojaDaBiblioteca(guarda);
+    await loja.carregar();
+    const avisos: Array<string | null> = [];
+    loja.ouvir(() => avisos.push(loja.erroAoGravar()));
+    g.falhar = true;
+    const obra = gravarDoTrabalho(loja, silva, AGORA, [], AGORA);
+    await loja.gravando();
+    g.falhar = false;
+    gravarDoTrabalho(loja, { ...obra, editora: "Vozes" }, AGORA, [], AGORA);
+    await loja.gravando();
+    gravarDoTrabalho(loja, { ...obra, editora: "Outra" }, AGORA, [], AGORA);
+    await loja.gravando();
+    // Cada mudança avisa (com o estado de gravação que havia na hora); a falha e a volta ao normal avisam de novo.
+    expect(avisos).toEqual([null, "o disco está cheio", "o disco está cheio", null, null]);
+  });
+});
+
+describe("refazer a biblioteca a partir dos trabalhos (5e-2)", () => {
+  const trabalho = { nome: "Relato", criadoEm: "2026-11-20T18:40:00.000Z", documento: { referencias: [silva] } } as unknown as Trabalho;
+
+  it("guarda o arquivo estragado com outro nome, começa uma biblioteca nova com as obras dos trabalhos e a grava", async () => {
+    const { g, guarda } = guardaDeTeste("{ pela metade");
+    const loja = criarLojaDaBiblioteca(guarda);
+    expect((await loja.carregar()).tipo).toBe("indisponivel");
+    expect(loja.estado()).toMatchObject({ tipo: "indisponivel", erro: expect.stringContaining("não é válido") });
+    let avisos = 0;
+    loja.ouvir(() => avisos++);
+    const { copia } = await loja.refazer([{ criadoEm: trabalho.criadoEm, referencias: trabalho.documento.referencias }], AGORA);
+    expect(copia).toBe("Biblioteca (estragada).apudbiblioteca");
+    expect(g.copias).toEqual(["{ pela metade"]);
+    expect(loja.estado()?.tipo).toBe("pronta");
+    expect(loja.atual()!.obras).toHaveLength(1);
+    expect(loja.atual()!.trabalhosLidos).toBe(true);
+    await loja.gravando();
+    expect(lerBiblioteca(g.texto!)).toMatchObject({ ok: true });
+    expect(avisos).toBeGreaterThan(0);
+    // O trabalho abre ligado à biblioteca nova.
+    const aberto = await ligarOTrabalhoAoAbrir(loja, trabalho, AGORA);
+    expect(aberto.trabalho.documento.referencias[0].biblioteca?.codigo).toBe(loja.atual()!.obras[0].codigo);
+  });
+
+  it("as ligações que os trabalhos já têm valem: a obra volta com o mesmo código", async () => {
+    const { guarda } = guardaDeTeste(JSON.stringify({ formato: "apud-biblioteca", versao: 99, obras: [] }));
+    const loja = criarLojaDaBiblioteca(guarda);
+    await loja.carregar();
+    const ligada = { ...silva, biblioteca: { codigo: "bfixo0000001", revisao: 3 } };
+    await loja.refazer([{ criadoEm: trabalho.criadoEm, referencias: [ligada] }], AGORA);
+    expect(loja.atual()!.obras[0]).toMatchObject({ codigo: "bfixo0000001", revisao: 3 });
+  });
+
+  it("se a cópia não puder ser guardada, nada muda; e uma biblioteca em ordem não se refaz", async () => {
+    const { g, guarda } = guardaDeTeste("{ pela metade");
+    const loja = criarLojaDaBiblioteca(guarda);
+    await loja.carregar();
+    g.falharACopia = true;
+    await expect(loja.refazer([], AGORA)).rejects.toThrow("não consegui guardar a cópia");
+    expect(loja.estado()?.tipo).toBe("indisponivel");
+    await loja.gravando();
+    expect(g.gravacoes).toBe(0);
+    expect(g.texto).toBe("{ pela metade");
+    const { guarda: boa } = guardaDeTeste();
+    const lojaBoa = criarLojaDaBiblioteca(boa);
+    await lojaBoa.carregar();
+    await expect(lojaBoa.refazer([], AGORA)).rejects.toThrow("em ordem");
   });
 });

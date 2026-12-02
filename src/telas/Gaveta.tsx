@@ -8,6 +8,9 @@ import type { EscolhaDoAutor } from "../referencias/escolhas";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
 import { buscarPorDoi, type Consultador } from "../referencias/buscaDoi";
 import FormularioDeReferencia from "./FormularioDeReferencia";
+import BibliotecaNaGaveta from "./BibliotecaNaGaveta";
+import type { LojaDaBiblioteca } from "../biblioteca/guardada";
+import type { TrabalhoDaPasta } from "../biblioteca/dos-trabalhos";
 import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 
@@ -32,6 +35,38 @@ interface Props {
   aoFechar: () => void;
   /** Quem consulta o Crossref. Só os testes trocam; no programa vale o padrão (a internet). */
   consultar?: Consultador;
+  /**
+   * A biblioteca da pessoa (5e-2): a aba "Biblioteca", ao lado de "Neste trabalho". Sem isto
+   * (o documento de exemplo do Editor de modelo), a gaveta não tem a aba.
+   */
+  biblioteca?: {
+    loja: LojaDaBiblioteca;
+    /** O arquivo do trabalho aberto, o nome dele e a data de criação (para o "usada em" e para saber quais obras ele já tem). */
+    arquivo: string;
+    nome: string;
+    criadoEm: string;
+    lerTrabalhos: () => Promise<TrabalhoDaPasta[]>;
+    /** A obra da biblioteca entra neste trabalho. */
+    aoTrazer: (obra: Referencia) => void;
+  };
+}
+
+type AbaDaGaveta = "trabalho" | "biblioteca";
+
+/** A biblioteca na tela: carrega uma vez e acompanha as mudanças e as gravações que falham. */
+function useBibliotecaDaPessoa(loja: LojaDaBiblioteca | undefined) {
+  const [, atualizar] = useState(0);
+  useEffect(() => {
+    if (!loja) return;
+    let vivo = true;
+    void loja.carregar().then(() => vivo && atualizar((v) => v + 1));
+    const parar = loja.ouvir(() => atualizar((v) => v + 1));
+    return () => {
+      vivo = false;
+      parar();
+    };
+  }, [loja]);
+  return { estado: loja?.estado() ?? null, biblioteca: loja?.atual() ?? null, erroAoGravar: loja?.erroAoGravar() ?? null };
 }
 
 /** O que a busca pelo DOI mostra abaixo do campo. */
@@ -42,7 +77,9 @@ type EstadoDoDoi =
   | { tipo: "repetida"; existente: Referencia };
 
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, aoAbrirEscolhas, aoFechar, consultar }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, aoAbrirEscolhas, aoFechar, consultar, biblioteca: daBiblioteca }: Props) {
+  const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
+  const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
   const [formulario, setFormulario] = useState<{ base?: Referencia; origemDoi?: { avisos: string[] } } | null>(null);
   const [textoDoi, setTextoDoi] = useState("");
@@ -118,7 +155,56 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         </button>
       </div>
 
-      {formulario ? (
+      {daBiblioteca && !formulario && (
+        <div className="abas gaveta-abas" role="tablist" aria-label="Onde procurar as obras">
+          {(
+            [
+              ["trabalho", "Neste trabalho"],
+              ["biblioteca", "Biblioteca"],
+            ] as const
+          ).map(([id, rotulo], i, todas) => (
+            <button
+              key={id}
+              id={`aba-da-gaveta-${id}`}
+              type="button"
+              role="tab"
+              aria-selected={aba === id}
+              aria-controls="painel-da-gaveta"
+              tabIndex={aba === id ? 0 : -1}
+              className={`aba ${aba === id ? "on" : ""}`}
+              onClick={() => setAba(id)}
+              onKeyDown={(ev) => {
+                // As setas passam de uma aba para a outra, como nas Configurações.
+                if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+                ev.preventDefault();
+                const [proxima] = todas[(i + (ev.key === "ArrowRight" ? 1 : todas.length - 1)) % todas.length];
+                setAba(proxima);
+                document.getElementById(`aba-da-gaveta-${proxima}`)?.focus();
+              }}
+            >
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+      {naBiblioteca.erroAoGravar && !formulario && (
+        <p className="erro-doi" role="status">
+          {naBiblioteca.erroAoGravar.charAt(0).toUpperCase() + naBiblioteca.erroAoGravar.slice(1)}. O Apud tenta de novo na próxima mudança.
+        </p>
+      )}
+
+      {daBiblioteca && aba === "biblioteca" && !formulario ? (
+        <div id="painel-da-gaveta" role="tabpanel" aria-labelledby="aba-da-gaveta-biblioteca">
+          <BibliotecaNaGaveta
+            loja={daBiblioteca.loja}
+            estado={naBiblioteca.estado}
+            biblioteca={naBiblioteca.biblioteca}
+            aberto={{ arquivo: daBiblioteca.arquivo, nome: daBiblioteca.nome, criadoEm: daBiblioteca.criadoEm, referencias }}
+            lerTrabalhos={daBiblioteca.lerTrabalhos}
+            aoTrazer={daBiblioteca.aoTrazer}
+          />
+        </div>
+      ) : formulario ? (
         <FormularioDeReferencia
           base={formulario.base}
           origemDoi={formulario.origemDoi}
