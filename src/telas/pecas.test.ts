@@ -16,6 +16,7 @@ import {
   camposQueFaltam,
   comFaixas,
   copiaDasFaixas,
+  escritaDasFaixasNoModelo,
   escreverNaPeca,
   escreverSoEstaPeca,
   folhasComLogo,
@@ -322,5 +323,35 @@ describe("a logo do trabalho", () => {
     const h = new HistoricoDaArrumacao();
     h.guardar(a, folhasComLogo(a));
     expect(logoDoTrabalho(h.desfazer(nova)!)).toBe("velha");
+  });
+});
+
+describe("arrumar a capa no Editor de modelo escreve as peças do modelo (4b-6c)", () => {
+  it("a arrumação vira as listas do Topo, do Meio e do Pé", () => {
+    const f = moverPeca(capaDaAbnt(), { faixa: "topo", indice: 2 }, { faixa: "pe", antes: 0 })!;
+    const r = escritaDasFaixasNoModelo(f, abnt, "capa");
+    expect(r).toEqual({
+      ok: true,
+      escrita: [
+        ["peças do topo", "instituição, curso"],
+        ["peças do meio", "título, subtítulo"],
+        ["peças do pé", "autor, cidade, ano"],
+      ],
+    });
+  });
+
+  it("a logo entra como a peça “logo”; uma faixa vazia fica “nenhuma”", () => {
+    const f = { ...capaDaAbnt(), meio: [] };
+    f.topo = [{ tipo: "logo", imagem: "img-logo" }, ...f.topo];
+    const r = escritaDasFaixasNoModelo(f, abnt, "capa");
+    expect(r.ok && r.escrita[0]).toEqual(["peças do topo", "logo, instituição, curso, autor"]);
+    expect(r.ok && r.escrita[1]).toEqual(["peças do meio", "nenhuma"]);
+  });
+
+  it("um texto escrito só na folha é do trabalho, e não do modelo", () => {
+    const f = capaDaAbnt();
+    f.meio = [...f.meio, { tipo: "texto", texto: "Volume 1" } as PecaDaFolha];
+    const r = escritaDasFaixasNoModelo(f, abnt, "capa");
+    expect(r.ok).toBe(false);
   });
 });

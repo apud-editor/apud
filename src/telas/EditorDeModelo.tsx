@@ -15,7 +15,10 @@ import { ehCodigoDaPessoa, modeloAPartirDe, novaRevisao, novoCodigoDeModelo, ren
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
 import { comEstiloDeCima, mudancasNaoSalvas, mudarNoModelo } from "../modelos/editar";
 import { nomeDaCopia, nomeComVersao, problemaDoNome, tituloDoEstiloImportado } from "../modelos/galeria";
-import { comEstiloImportado } from "../modelos/arquivo-de-modelo";
+import { comDadosDaInstituicao, comEstiloImportado } from "../modelos/arquivo-de-modelo";
+import type { DadosDaInstituicao } from "../modelos/tipos";
+import type { Imagem } from "../documento/modelo";
+import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS } from "../editor/imagens";
 import { valorEfetivo } from "../modelos/herdar";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -217,7 +220,22 @@ function EditorAberto({
     </header>
   );
 
-  const alterados = useMemo(() => elementosAlterados(deCima, resolvido), [deCima, resolvido]);
+  const alterados = useMemo(() => {
+    const a = elementosAlterados(deCima, resolvido);
+    if (atual.dadosDaInstituicao) a.add("b-instituicao");
+    return a;
+  }, [deCima, resolvido, atual.dadosDaInstituicao]);
+
+  /** Os dados da instituição que este modelo escreve (4b-6c): um campo vazio volta a seguir o modelo de cima. */
+  const mudarDados = (novos: DadosDaInstituicao) => {
+    const novo = comDadosDaInstituicao(atualAgora.current, novos);
+    atualAgora.current = novo;
+    setAtual(novo);
+  };
+  const trocarLogo = (logo: Imagem | null) => {
+    const { logo: _antiga, ...resto } = atualAgora.current.dadosDaInstituicao ?? {};
+    mudarDados(logo ? { ...resto, logo } : resto);
+  };
 
   // O estilo das referências (4b-6b): o do modelo de cima, ou o de uma revista que este modelo escreve.
   const estiloProprio = atual.diferencas.get("citacoes")?.has("estilo csl") ?? false;
@@ -259,6 +277,27 @@ function EditorAberto({
         ),
       };
     }
+    if (id === "b-instituicao") {
+      return {
+        ...alvo,
+        antes: (
+          <DadosDaInstituicaoNoEditor
+            proprios={atual.dadosDaInstituicao ?? {}}
+            deCima={deCima.dadosDaInstituicao ?? {}}
+            logo={resolvido.dadosDaInstituicao?.logo}
+            logoNaCapa={capaPedeALogo(resolvido)}
+            nomeDeCima={nomeDeCima}
+            aoMudar={mudarDados}
+            aoTrocarLogo={trocarLogo}
+            aoPorNaCapa={() => {
+              const topo = valorEfetivo(resolvido, "abertura.capa", "peças do topo")?.valor;
+              const itens = topo?.tipo === "lista" ? topo.itens : [];
+              mudar("abertura.capa", [["peças do topo", ["logo", ...itens].join(", ")]]);
+            }}
+          />
+        ),
+      };
+    }
     if (doEstiloImportado && PARTES_SO_DO_MOTOR_DO_APUD.has(id)) {
       return {
         ...alvo,
@@ -274,7 +313,7 @@ function EditorAberto({
     return alvo;
   };
 
-  const contexto = useMemo(() => ({ nome, nomeDeCima }), [nome, nomeDeCima]);
+  const contexto = useMemo(() => ({ nome, nomeDeCima, aoTrocarLogo: trocarLogo }), [nome, nomeDeCima]); // eslint-disable-line react-hooks/exhaustive-deps
   const naTela: EdicaoNaTela = {
     contexto,
     deCima,
@@ -340,7 +379,12 @@ function EditorAberto({
 
 /** A nota da revisão, de início: as mudanças em palavras ("Citação longa › recuo à esquerda: 2 cm"). */
 function resumoDasMudancas(m: ReturnType<typeof mudancasNaoSalvas>, nomeDeCima: string): string {
-  const partes = m.map((d) => `${nomeNoIndice(d.elemento)} › ${d.propriedade}: ${d.depois ?? `volta ao da ${nomeDeCima}`}`);
+  const NOMES_DOS_DADOS: Record<string, string> = { instituicao: "nome", curso: "curso", cidade: "cidade", logo: "logo" };
+  const partes = m.map((d) =>
+    d.elemento === "dadosDaInstituicao"
+      ? `Instituição › ${NOMES_DOS_DADOS[d.propriedade] ?? d.propriedade}: ${d.propriedade === "logo" ? (d.depois ? "nova imagem" : "sem logo") : (d.depois ?? `volta ao da ${nomeDeCima}`)}`
+      : `${nomeNoIndice(d.elemento)} › ${d.propriedade}: ${d.depois ?? `volta ao da ${nomeDeCima}`}`,
+  );
   const texto = partes.join("; ");
   return texto.length > 110 ? `${partes.length} regras mudadas no Editor de modelo.` : texto;
 }
@@ -491,5 +535,148 @@ function JanelaDoEstilo({
         </button>
       </div>
     </Janela>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Os dados da instituição e a logo (4b-6c, decisão 5)
+
+/** A capa do modelo pede a peça "logo" em alguma faixa. */
+function capaPedeALogo(m: ModeloResolvido): boolean {
+  return ["peças do topo", "peças do meio", "peças do pé"].some((p) => {
+    const v = valorEfetivo(m, "abertura.capa", p)?.valor;
+    return v?.tipo === "lista" && v.itens.includes("logo");
+  });
+}
+
+const CAMPOS_DA_INSTITUICAO: Array<{ campo: "instituicao" | "curso" | "cidade"; rotulo: string }> = [
+  { campo: "instituicao", rotulo: "Nome da instituição" },
+  { campo: "curso", rotulo: "Curso" },
+  { campo: "cidade", rotulo: "Cidade" },
+];
+
+function DadosDaInstituicaoNoEditor({
+  proprios,
+  deCima,
+  logo,
+  logoNaCapa,
+  nomeDeCima,
+  aoMudar,
+  aoTrocarLogo,
+  aoPorNaCapa,
+}: {
+  proprios: DadosDaInstituicao;
+  deCima: DadosDaInstituicao;
+  logo: Imagem | undefined;
+  logoNaCapa: boolean;
+  nomeDeCima: string;
+  aoMudar: (d: DadosDaInstituicao) => void;
+  aoTrocarLogo: (logo: Imagem | null) => void;
+  aoPorNaCapa: () => void;
+}) {
+  const [lendo, setLendo] = useState(false);
+  const [problema, setProblema] = useState<string | null>(null);
+  // Espera pequena (0d-6): ler e reduzir uma foto grande pode demorar.
+  const esperaDaImagem = useEspera(lendo);
+  const escolher = async () => {
+    setProblema(null);
+    setLendo(true);
+    try {
+      const imagem = await escolherArquivo(TIPOS_ACEITOS, lerImagemDoArquivo);
+      if (imagem) aoTrocarLogo(imagem);
+    } catch (e) {
+      setProblema(e instanceof ImagemRecusada ? e.message : "Não consegui usar essa imagem. Tente outro arquivo.");
+    } finally {
+      setLendo(false);
+    }
+  };
+  return (
+    <div className="em-instituicao">
+      <p className="pc-nota">O nome, o curso e a cidade já vêm preenchidos num trabalho novo com este modelo (depois, são do trabalho). A logo sai onde o modelo pede a peça “logo”.</p>
+      {CAMPOS_DA_INSTITUICAO.map(({ campo, rotulo }) => (
+        <CampoDaInstituicao
+          key={campo}
+          rotulo={rotulo}
+          valor={proprios[campo] ?? ""}
+          deCima={deCima[campo]}
+          nomeDeCima={nomeDeCima}
+          aoMudar={(v) => aoMudar({ ...proprios, [campo]: v })}
+        />
+      ))}
+      <p className="pc-rotulo em-rotulo-logo">Logo</p>
+      {logo ? (
+        <div className="em-logo">
+          <img src={enderecoDaImagem(logo)} alt="A logo do modelo" />
+          <div className="em-logo-botoes">
+            <button type="button" className="btn" disabled={lendo || esperaDaImagem.visivel} onClick={() => void escolher()}>
+              {lendo || esperaDaImagem.visivel ? (
+                <>
+                  {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
+                  Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
+                </>
+              ) : (
+                "Trocar a imagem…"
+              )}
+            </button>
+            {proprios.logo && (
+              <button type="button" className="btn" onClick={() => aoTrocarLogo(null)}>
+                Tirar a logo
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="btn" disabled={lendo || esperaDaImagem.visivel} onClick={() => void escolher()}>
+          {lendo || esperaDaImagem.visivel ? (
+            <>
+              {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
+              Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
+            </>
+          ) : (
+            "Escolher a imagem…"
+          )}
+        </button>
+      )}
+      {logo && !logoNaCapa && (
+        <p className="pc-nota">
+          A capa deste modelo ainda não tem a logo.{" "}
+          <button type="button" className="pc-voltar" onClick={aoPorNaCapa}>
+            Pôr a logo no Topo da capa
+          </button>
+        </p>
+      )}
+      {problema && (
+        <p className="janelinha-erro" role="alert">
+          {problema}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Um campo que escreve ao sair dele ou com Enter; vazio, segue o modelo de cima. Esc desfaz. */
+function CampoDaInstituicao({ rotulo, valor, deCima, nomeDeCima, aoMudar }: { rotulo: string; valor: string; deCima?: string; nomeDeCima: string; aoMudar: (v: string) => void }) {
+  const [rascunho, setRascunho] = useState(valor);
+  useEffect(() => setRascunho(valor), [valor]);
+  return (
+    <label className="campo-form em-campo">
+      <span>
+        {rotulo}
+        {valor ? <span className="pc-alterado">Alterado</span> : deCima ? <span className="pc-origem">da {nomeDeCima}</span> : null}
+      </span>
+      <input
+        value={rascunho}
+        placeholder={deCima ?? "vazio: o trabalho preenche"}
+        onChange={(e) => setRascunho(e.target.value)}
+        onBlur={() => rascunho.trim() !== valor && aoMudar(rascunho.trim())}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+          if (e.key === "Escape") {
+            e.stopPropagation();
+            setRascunho(valor);
+          }
+        }}
+      />
+    </label>
   );
 }

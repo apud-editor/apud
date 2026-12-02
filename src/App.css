@@ -6062,3 +6062,52 @@ body.arrastando-divisa * {
   border-radius: 8px;
   background: var(--fundo);
 }
+
+/* 4b-6c: o nome, o curso, a cidade e a logo da instituição no Editor de modelo. */
+.em-instituicao {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0 10px;
+  padding: 12px;
+  border: 1px solid var(--borda);
+  border-radius: 10px;
+  background: var(--fundo);
+}
+.em-instituicao .pc-nota {
+  margin: 0;
+}
+.em-campo > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.em-campo .pc-origem,
+.em-campo .pc-alterado {
+  margin-left: 0;
+}
+.em-rotulo-logo {
+  margin: 2px 0 -4px;
+}
+.em-logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.em-logo img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  padding: 6px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--papel);
+}
+.em-logo-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.em-instituicao > .btn {
+  align-self: flex-start;
+}

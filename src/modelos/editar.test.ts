@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { escreverArquivoDeModelo, modeloAPartirDe } from "./arquivo-de-modelo";
+import { comDadosDaInstituicao, escreverArquivoDeModelo, modeloAPartirDe } from "./arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "./conferir";
 import { conferirModelosDaPessoa } from "./da-pessoa";
 import { comEstiloDeCima, elementosComValorProprio, mudancasNaoSalvas, mudarNoModelo, mudarUmValor, origemNoModelo } from "./editar";
@@ -127,5 +127,22 @@ describe("mudar um valor no modelo da pessoa", () => {
     expect(volta.diferencas.get("referencias")).toBeUndefined();
     expect(texto(porCimaDe(apa, volta), "citacoes", "estilo csl")).toBe(texto(apa, "citacoes", "estilo csl"));
     expect(mudancasNaoSalvas(revista(), volta)).toEqual([]);
+  });
+});
+
+describe("os dados da instituição no Editor de modelo (4b-6c)", () => {
+  it("o nome, o curso, a cidade e a logo contam como mudanças não salvas", () => {
+    const salvo = revista();
+    const logo = { id: "img-logo", formato: "png" as const, dados: "AAAA", largura: 10, altura: 10 };
+    const novo = comDadosDaInstituicao(salvo, { instituicao: "Univali", cidade: "Itajaí", logo });
+    const m = mudancasNaoSalvas(salvo, novo);
+    expect(m.map((d) => `${d.elemento} › ${d.propriedade}: ${d.depois}`)).toEqual([
+      "dadosDaInstituicao › instituicao: Univali",
+      "dadosDaInstituicao › cidade: Itajaí",
+      "dadosDaInstituicao › logo: img-logo",
+    ]);
+    // Um campo vazio volta a seguir o modelo de cima.
+    expect(comDadosDaInstituicao(novo, { cidade: "  " }).dadosDaInstituicao).toBeUndefined();
+    expect(mudancasNaoSalvas(novo, novo)).toEqual([]);
   });
 });

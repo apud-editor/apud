@@ -4,6 +4,7 @@ import type { ComandosDoEditor } from "../editor/comandos";
 import {
   VERSAO_DO_FORMATO,
   imagensUsadas,
+  comALogoDoModelo,
   type Abertura,
   type Bloco,
   type Citacao,
@@ -196,6 +197,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     // Se o editor não estiver disponível, usa o último texto lido: nunca grava um texto vazio por engano.
     if (lerTexto.current) ultimoTexto.current = lerTexto.current();
     const usadas = imagensUsadas(ultimoTexto.current, abertura.current);
+    // Uma folha arrumada à mão que mostra a logo do modelo guarda a imagem no trabalho (escolha do Francisco, 4b):
+    // se o modelo trocar ou tirar a logo depois, a folha continua como a pessoa deixou.
+    imagens.current = comALogoDoModelo(imagens.current, usadas, modeloAtual.current.dadosDaInstituicao?.logo);
     return {
       versao: VERSAO_DO_FORMATO,
       dados: limparDados(dados.current),
@@ -457,6 +461,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   /** No Editor de modelo: o modelo mudou (uma regra, Descartar, Salvar). O texto de exemplo se refaz com ele. */
   const trocarCopiaDoModelo = (m: ModeloResolvido) => {
     modeloAtual.current = m;
+    // O exemplo mostra o nome, o curso e a cidade que o modelo traz (4b-6c).
+    const doModelo = m.dadosDaInstituicao;
+    if (doModelo) dados.current = { ...dados.current, ...Object.fromEntries((["instituicao", "curso", "cidade"] as const).filter((c) => doModelo[c]).map((c) => [c, doModelo[c]])) };
     norma.current = null;
     aparencia.mudar(rotuloDaLista());
     avisarTitulos();

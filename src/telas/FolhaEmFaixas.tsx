@@ -23,6 +23,7 @@ import { FAIXAS, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, ty
 import { elementoDaPeca, linhasDoDado } from "../conversor/pecas";
 import { JanelinhaDoBloco, type MudarTodos } from "../editor/Ajustes";
 import { useEdicaoDoModelo } from "../editor/edicao-do-modelo";
+import { ELEMENTO_DA_FOLHA } from "../conversor/pecas";
 import { Icone } from "../editor/icones";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS, type ImagensNoEditor } from "../editor/imagens";
 import type { AplicarA, Escrita } from "../editor/janelinha";
@@ -36,6 +37,7 @@ import {
   apagarPeca,
   camposQueFaltam,
   copiaDasFaixas,
+  escritaDasFaixasNoModelo,
   ehFolhaEmFaixas,
   escreverNaPeca,
   escreverSoEstaPeca,
@@ -117,6 +119,9 @@ export default function FolhaEmFaixas(p: Props) {
   const faixas = faixasDaFolha(tipo, dados, modelo, p.semIdentificacao, bloco.faixas);
   const arrumavel = ehFolhaEmFaixas(tipo);
   const edicao = useEdicaoDoModelo();
+  // No Editor de modelo (4b-6c), arrumar a capa, a folha de rosto ou a de aprovação muda as peças do modelo.
+  // A página de título monta as peças por outras regras (os campos de cada modo): lá, só a forma de cada peça.
+  const noModelo = !!edicao && tipo !== "paginaDeTitulo";
   const funcaoDoOrientador = tipo === "folhaDeAprovacao" ? funcaoPadraoDoOrientador(modelo) : "";
   const formaDaAfiliacao = formaDasAfiliacoes(modelo, tipo);
   // A linha do cabeçalho só existe na página de título (o título curto é da APA).
@@ -134,6 +139,17 @@ export default function FolhaEmFaixas(p: Props) {
   const pecaEm = (l: LugarDaPeca): PecaDaFolha | undefined => noDocumento?.[l.faixa][l.indice];
 
   const arrumar: Arrumar = (fazer, depois) => {
+    if (noModelo) {
+      const folhaDoModelo = tipo as Parameters<typeof escritaDasFaixasNoModelo>[2];
+      const nova = fazer(copiaDasFaixas(modelo, folhaDoModelo, undefined, dados));
+      if (!nova) return;
+      const r = escritaDasFaixasNoModelo(nova, modelo, folhaDoModelo);
+      const feito = r.ok ? p.aoMudarTodos?.(ELEMENTO_DA_FOLHA[folhaDoModelo], r.escrita) : r;
+      if (feito && !feito.ok) return setProblemaDaLogo(feito.erro);
+      setProblemaDaLogo(null);
+      if (depois) focar.current = depois;
+      return;
+    }
     if (depois) focar.current = depois;
     p.aoArrumar(fazer, depois);
   };
@@ -173,14 +189,31 @@ export default function FolhaEmFaixas(p: Props) {
       setLendoLogo(false);
     }
   };
+  /** No Editor de modelo: a imagem escolhida vira a logo do modelo. */
+  const lerLogoDoModelo = async (): Promise<string | null> => {
+    setProblemaDaLogo(null);
+    setLendoLogo(true);
+    try {
+      const imagem = await escolherImagem();
+      if (!imagem) return null;
+      edicao?.aoTrocarLogo?.(imagem);
+      return imagem.id;
+    } catch (e) {
+      setProblemaDaLogo(e instanceof ImagemRecusada ? e.message : "Não consegui usar essa imagem. Tente outro arquivo.");
+      return null;
+    } finally {
+      setLendoLogo(false);
+    }
+  };
   const porLogo = async (faixa: NomeDaFaixa) => {
-    const imagem = p.logoDoTrabalho ?? (await lerLogo());
+    const imagem = noModelo ? (modelo.dadosDaInstituicao?.logo?.id ?? (await lerLogoDoModelo())) : (p.logoDoTrabalho ?? (await lerLogo()));
     if (!imagem) return;
     // A logo entra no começo da faixa (o lugar de costume: no alto, antes do nome da instituição).
     const lugar = { faixa, indice: 0 };
     arrumar((fx) => porPeca(fx, faixa, { tipo: "logo", imagem }, 0).faixas, { lugar, alvo: "peca" });
   };
   const trocarLogo = async () => {
+    if (edicao) return void (await lerLogoDoModelo());
     const imagem = await lerLogo();
     if (imagem) p.aoTrocarLogo(imagem);
   };
@@ -315,7 +348,7 @@ export default function FolhaEmFaixas(p: Props) {
                 >
                   <span className="ab-peca-margem">
                     {/* No Editor de modelo (4b-6a), as peças não mudam de lugar no exemplo: a ordem é do modelo (Montagem). */}
-                    {!edicao && <button
+                    {(!edicao || noModelo) && <button
                       type="button"
                       className="ab-alca"
                       aria-label={`Arrastar a peça ${peca.rotulo} para outro lugar`}
@@ -386,13 +419,14 @@ export default function FolhaEmFaixas(p: Props) {
                 </div>
               );
             })}
-            {arrumavel && noDocumento && f.chave && !edicao && (
+            {arrumavel && noDocumento && f.chave && (!edicao || noModelo) && (
               <AcoesDaFaixa
+                semTexto={!!edicao}
                 faixa={f.chave}
                 vazia={!f.pecas.length}
                 faltam={camposQueFaltam(noDocumento, tipo)}
                 folha={tipo}
-                logo={temLogo(noDocumento) ? null : { mesmaDaOutraFolha: !!p.logoDoTrabalho, lendo: lendoLogo, aoPor: () => void porLogo(f.chave!) }}
+                logo={temLogo(noDocumento) ? null : { mesmaDaOutraFolha: noModelo ? !!modelo.dadosDaInstituicao?.logo : !!p.logoDoTrabalho, lendo: lendoLogo, aoPor: () => void porLogo(f.chave!) }}
                 aoPor={(peca) => {
                   const lugar = { faixa: f.chave!, indice: noDocumento[f.chave!].length };
                   // Um dado ainda vazio no trabalho já abre o campo, para preencher.
@@ -431,7 +465,10 @@ function AcoesDaFaixa({
   folha,
   aoPor,
   logo,
+  semTexto,
 }: {
+  /** Sem "+ Texto" (no Editor de modelo, um texto só da folha é do trabalho). */
+  semTexto?: boolean;
   faixa: NomeDaFaixa;
   vazia: boolean;
   faltam: ReturnType<typeof camposQueFaltam>;
@@ -499,9 +536,11 @@ function AcoesDaFaixa({
         >
           <Icone nome="mais" tamanho={13} /> Peça
         </button>
-        <button type="button" className="ab-mais-peca" title="Um texto só nesta folha (o programa de pós-graduação, o volume…)" onClick={() => setNovoTexto(true)}>
-          <Icone nome="mais" tamanho={13} /> Texto
-        </button>
+        {!semTexto && (
+          <button type="button" className="ab-mais-peca" title="Um texto só nesta folha (o programa de pós-graduação, o volume…)" onClick={() => setNovoTexto(true)}>
+            <Icone nome="mais" tamanho={13} /> Texto
+          </button>
+        )}
         {logo && (
           <button
             type="button"
@@ -1052,8 +1091,10 @@ function AjustesDaPeca(p: PropsDosAjustes) {
 
   // No Editor de modelo (4b-6a), o ⚙ da peça só muda a forma (no modelo): mudar de lugar, escrever só aqui e apagar são do trabalho.
   const edicao = useEdicaoDoModelo();
-  const cima = edicao ? null : lacunaAoMoverPeca(p.faixas, p.lugar, "cima");
-  const baixo = edicao ? null : lacunaAoMoverPeca(p.faixas, p.lugar, "baixo");
+  // Na capa, na folha de rosto e na de aprovação, mudar de lugar e apagar mudam as peças do modelo (4b-6c).
+  const soAForma = !!edicao && p.folha === "paginaDeTitulo";
+  const cima = soAForma ? null : lacunaAoMoverPeca(p.faixas, p.lugar, "cima");
+  const baixo = soAForma ? null : lacunaAoMoverPeca(p.faixas, p.lugar, "baixo");
   const dado = p.peca.tipo === "dado";
   const escritoAqui = dado && p.peca.tipo === "dado" && p.peca.texto !== undefined;
 
@@ -1085,7 +1126,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
         podeMover={{ cima: !!cima, baixo: !!baixo }}
         aoMover={(sentido) => p.aoMover(sentido === "cima" ? cima : baixo)}
         soEste={{ rotulo: "Só esta", marca: " · só nesta", soNeste: "só esta" }}
-        semMover={!!edicao}
+        semMover={soAForma}
         outrosLugares={
           <div className="ab-mover-faixa">
             <p className="janelinha-rotulo">Mover para a faixa</p>
@@ -1106,9 +1147,9 @@ function AjustesDaPeca(p: PropsDosAjustes) {
           </div>
         }
         classe="janelinha-da-peca"
-        extras={edicao ? undefined : 
+        extras={soAForma ? undefined : 
           <div className="janelinha-mover ab-peca-extras">
-            {dado && !escritoAqui && (
+            {dado && !escritoAqui && !edicao && (
               <button type="button" className="btn" onClick={p.aoEscreverSoAqui} title="O texto passa a ser só desta folha; o dado do trabalho não muda">
                 Escrever diferente só aqui
               </button>
