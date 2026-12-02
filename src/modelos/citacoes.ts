@@ -36,6 +36,7 @@ import type { PerfilResolvido, Regra, Valor } from "../perfis/tipos";
 import { normalizar } from "../perfis/texto";
 import { NOMES_DOS_TIPOS } from "../perfis/tipos-de-referencia";
 import { arquivoCsl, lista, modelo, opcao, simNao, texto, type TipoValor } from "../perfis/valores";
+import { USOS_DA_SIGLA } from "../citacoes/instituicao";
 import { COMO_NO_ESTILO, etAlPorCima, listaOuNenhuma, mesesOuComoNoEstilo, quantidadeOuSemLimite, textoOuComoNoEstilo, textoOuNenhum } from "./valores";
 
 export interface RegraDeCitacao {
@@ -112,6 +113,11 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   com("citação, mesmo sobrenome e iniciais", opcao(...MESMO_SOBRENOME_E_INICIAIS)),
   com("citação, lugar das iniciais", opcao(...LUGAR_DAS_INICIAIS)),
   com("citação narrativa, lugar das iniciais", opcao(...LUGAR_DAS_INICIAIS)),
+  // A sigla da instituição autora (5c, decisão 23): só quando o cadastro tem a sigla.
+  com("citação, sigla da instituição", opcao(...USOS_DA_SIGLA), {
+    nome: "Sigla da instituição autora",
+    explicacao: "Quando a instituição tem sigla no cadastro: o nome por extenso, só a sigla (na chamada e na lista), ou a sigla apresentada na primeira citação e usada depois: (Instituto Brasileiro de Geografia e Estatística [IBGE], 2020), depois (IBGE, 2020).",
+  }),
   // ABNT: BRASIL. Ministério da Saúde, na lista, vira (Brasil, 2014) na chamada.
   com("citação, entidade subordinada", opcao("o nome inteiro", "só a entidade principal")),
   // APA: a lei entra pelo título, mesmo com autor: (Lei nº 10.216, 2001).
@@ -177,6 +183,8 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // --- A lista de referências
   so("referências, ordem", opcao("alfabética pelo sobrenome do primeiro autor")),
   so("referências, mesmo autor", opcao("pelo título, com os números em ordem crescente")),
+  // A jurisdição de um órgão de governo, quando o cadastro a tem à parte (5c, decisão 23).
+  com("referências, jurisdição do órgão", opcao("antes do órgão", "não mostrar")),
   com("referências, entidade subordinada", opcao("o nome inteiro em maiúsculas", "só a principal em maiúsculas")),
   so("referências, entre sobrenome e prenomes", opcao("vírgula")),
   so("referências, autor", opcao("Sobrenome, iniciais com ponto")),

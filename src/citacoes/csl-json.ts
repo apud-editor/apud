@@ -13,6 +13,7 @@
 // edição do evento, a cidade da revista (vai em publisher-place), as partes da
 // instituição (vai como um nome só).
 
+import { nomeDaInstituicao } from "./instituicao";
 import { ehInstituicao, type Autor, type Data, type Referencia, type TipoDeReferencia } from "../documento/modelo";
 
 /** Uma obra no formato CSL-JSON (https://citeproc-js.readthedocs.io/en/latest/csl-json/markup.html). */
@@ -49,7 +50,8 @@ export const PARTICULAS = new Set(["de", "da", "do", "das", "dos", "e", "d'"]);
  * isso, a APA abreviaria a partícula como se fosse prenome (L. F. d.).
  */
 export function nomeNoCsl(a: Autor): NomeCsl {
-  if (ehInstituicao(a)) return { literal: a.instituicao };
+  // A instituição em partes (5c): o CSL-JSON não tem campo para elas, e vai o nome inteiro, com a jurisdição antes.
+  if (ehInstituicao(a)) return { literal: nomeDaInstituicao(a) };
   const prenomes = a.prenomes?.trim();
   if (!prenomes) return { family: a.sobrenome };
   const palavras = prenomes.split(/\s+/);

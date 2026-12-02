@@ -410,31 +410,33 @@ describe("escolhas do autor", () => {
   const abnt = carregarPerfil("abnt.txt").perfil;
   const apa = carregarPerfil("apa.txt").perfil;
 
-  it("ABNT: as 6 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c)", () => {
+  it("ABNT: as 7 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c)", () => {
     const e = escolhasDoAutor(abnt);
     expect(e.map((x) => x.chave)).toEqual([
       "autores, quatro ou mais",
       "citação, mesmo sobrenome",
+      "citação, sigla da instituição",
       "citação, destaque seu",
       "citação, tradução sua",
       "referências, destaque do título",
       "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["todos", "acrescentar iniciais no mesmo ano", "grifo nosso", "tradução nossa", "negrito", "por extenso"]);
+    expect(e.map((x) => x.padrao)).toEqual(["todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "negrito", "por extenso"]);
     // O pedido do uso (5c): as iniciais sempre que há dois autores com o mesmo sobrenome.
     expect(e.find((x) => x.chave === "citação, mesmo sobrenome")!.opcoes).toEqual(["acrescentar iniciais no mesmo ano", "acrescentar iniciais em qualquer ano"]);
     expect(e.every((x) => x.atual === x.padrao)).toBe(true);
     expect(e.find((x) => x.chave === "referências, destaque do título")!.opcoes).toEqual(["negrito", "itálico", "sublinhado"]);
   });
 
-  it("APA: as 3 escolhas de revista", () => {
+  it("APA: as 3 escolhas de revista e a sigla apresentada na primeira citação (5c)", () => {
     const e = escolhasDoAutor(apa);
     expect(e.map((x) => x.chave)).toEqual([
       "citação, primeira vez com três a cinco autores",
+      "citação, sigla da instituição",
       "referências, cidade da editora",
       "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["primeiro autor e et al.", "não mostrar", "iniciais"]);
+    expect(e.map((x) => x.padrao)).toEqual(["primeiro autor e et al.", "não usar", "não mostrar", "iniciais"]);
   });
 
   it("não traz regras de outros assuntos (fonte, impressão) nem as fixas da norma", () => {

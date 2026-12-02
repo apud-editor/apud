@@ -20,6 +20,7 @@
 import { niveisDaInstituicao, type Autor, type Referencia } from "../documento/modelo";
 import type { PerfilResolvido } from "../perfis";
 import { LeitorDeCitacoes, ORDEM_DAS_LETRAS } from "../modelos/citacoes";
+import { autoresComAInstituicao } from "./instituicao";
 import { dataNoCsl, nomeNoCsl, paraCslJson, TIPO_NO_CSL, type ItemCsl, type NomeCsl } from "./csl-json";
 
 export { PARTICULAS } from "./csl-json";
@@ -124,8 +125,11 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   // (desde a 5c, a mudança por cima "estilo, sobrenome", que nos estilos do Apud é escrita aqui).
   const sobrenomeEmMaiusculas = regras.e("estilo, sobrenome", "maiúsculas");
   const soAPrincipal = regras.e("referências, entidade subordinada", "só a principal em maiúsculas");
+  // A instituição em partes (5c, decisão 23): a jurisdição antes do órgão (ou não) e, com "só a sigla", a sigla.
+  const comJurisdicao = regras.e("referências, jurisdição do órgão", "antes do órgão");
+  const soASigla = regras.e("citação, sigla da instituição", "só a sigla");
   const nomes = (autores: Autor[]) =>
-    autores.map((a) => {
+    autoresComAInstituicao(autores, comJurisdicao, soASigla).map((a) => {
       const n = nomeNoCsl(a);
       return sobrenomeEmMaiusculas ? emMaiusculas(n, soAPrincipal) : n;
     });

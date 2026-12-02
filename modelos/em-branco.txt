@@ -431,6 +431,9 @@ citação, mesmo sobrenome e iniciais: só as iniciais | Em branco
 citação, lugar das iniciais: antes do sobrenome | Em branco
 citação narrativa, lugar das iniciais: antes do sobrenome | Em branco
 citação, entidade subordinada: o nome inteiro | Em branco
+# A instituição autora com a sigla no cadastro (desde a 5c): o nome por
+# extenso, como até a revisão 12.
+citação, sigla da instituição: não usar  | Em branco
 citação, lei: pelo autor                 | Em branco
 citação, obra sem autor: o título inteiro | Em branco
 citação, obra sem autor, título em itálico: nenhuma | Em branco
@@ -455,6 +458,9 @@ citação curta, passou do limite: avisar  | Em branco
 # como ele é escrito. O sobrenome, os prenomes, as palavras do endereço e do
 # acesso e os meses são as mudanças por cima do estilo, logo abaixo (desde a 5c).
 referências, entidade subordinada: o nome inteiro em maiúsculas | Em branco
+# A jurisdição do órgão de governo, quando o cadastro a tem à parte (desde a
+# 5c): antes do órgão, como quem a escrevia no nome (Brasil. Ministério da Saúde).
+referências, jurisdição do órgão: antes do órgão | Em branco
 referências, destaque do título: negrito | Em branco
 referências, destaque do subtítulo: o mesmo do título | Em branco
 referências, título da obra: como escrito | Em branco

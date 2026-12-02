@@ -29,6 +29,7 @@
 
 import type { PerfilResolvido } from "../perfis";
 import { normalizar, quemPede, semAcentos } from "../perfis/texto";
+import { autoresComAInstituicao, siglaDaInstituicao } from "./instituicao";
 import { LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
@@ -43,6 +44,7 @@ import {
   type Localizador,
   type ObraCitada,
   type Referencia,
+  type Instituicao,
 } from "../documento/modelo";
 import type { ItemCsl } from "./csl-json";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
@@ -175,11 +177,23 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     citadas.map((id) => porId.get(id)!),
     perfil,
   );
+  // A instituição em partes (5c, decisão 23): com ou sem a jurisdição, e a sigla, como o modelo pede.
   // ABNT: a instituição com subordinação entra na chamada só pela entidade principal (Brasil, 2014).
   const principal = regras.e("citação, entidade subordinada", "só a entidade principal");
+  const comJurisdicao = regras.e("referências, jurisdição do órgão", "antes do órgão");
+  const sigla = regras.texto("citação, sigla da instituição");
   const naChamada = (r: Referencia): Referencia =>
-    principal && r.autores.some(ehInstituicao)
-      ? { ...r, autores: r.autores.map((a) => (ehInstituicao(a) ? { instituicao: niveisDaInstituicao(a.instituicao)[0] } : a)) }
+    r.autores.some(ehInstituicao)
+      ? {
+          ...r,
+          autores: r.autores.map((a) => {
+            if (!ehInstituicao(a)) return a;
+            const [escrita] = autoresComAInstituicao([a], comJurisdicao, sigla === "só a sigla") as Instituicao[];
+            const nome = principal ? niveisDaInstituicao(escrita.instituicao)[0] : escrita.instituicao;
+            const s = siglaDaInstituicao(a);
+            return { instituicao: nome, ...(sigla === "apresentar na primeira citação" && s ? { sigla: s } : {}) };
+          }),
+        }
       : r;
   const obras = new Map<string, Obra>(citadas.map((id) => [id, { modelo: naChamada(porId.get(id)!), item: preparadas[id] }]));
   const jaCitadas = new Set<string>();
@@ -257,12 +271,14 @@ interface NomeNaChamada {
   instituicao: boolean;
   /** O nome pelo qual a pessoa é conhecida (5c), para a citação com o nome completo. */
   conhecido?: string;
+  /** A sigla da instituição, quando o modelo a apresenta na primeira citação (5c, APA 7, 8.21). */
+  sigla?: string;
 }
 
 function nomesDe(ref: Referencia): NomeNaChamada[] {
   return ref.autores.map((a) =>
     ehInstituicao(a)
-      ? { sobrenome: a.instituicao.trim(), prenomes: "", instituicao: true }
+      ? { sobrenome: a.instituicao.trim(), prenomes: "", instituicao: true, ...(a.sigla ? { sigla: a.sigla } : {}) }
       : { sobrenome: a.sobrenome.trim(), prenomes: (a.prenomes ?? "").trim(), instituicao: false, ...(a.nomeConhecido?.trim() ? { conhecido: a.nomeConhecido.trim() } : {}) },
   );
 }
@@ -395,7 +411,12 @@ function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa
   }
 
   const caixaAlta = regras.e("citação, autor na chamada", "maiúsculas");
-  const autores = nomesDe(obra.modelo);
+  // A sigla apresentada na primeira citação (APA 7, 8.21): (Instituto … [IBGE], 2020); depois, (IBGE, 2020).
+  // Na narrativa, a sigla vai com o ano: Instituto … (IBGE, 2020) (montarCitacao).
+  const primeira = !ctx.jaCitadas.has(id);
+  const autores = nomesDe(obra.modelo).map((a) =>
+    a.sigla ? { ...a, sobrenome: !primeira ? a.sigla : forma === "parenteses" ? `${a.sobrenome} [${a.sigla}]` : a.sobrenome } : a,
+  );
   // "Nome completo" (5c): o nome pelo qual a pessoa é conhecida, ou o do cadastro por extenso: "Leonel Pavan".
   const completo = (a: NomeNaChamada) => (autor !== "nome completo" ? a.sobrenome : (a.conhecido ?? (a.prenomes ? `${a.prenomes} ${a.sobrenome}` : a.sobrenome)));
   const nomes = autores.map((a) => (caixaAlta ? completo(a).toLocaleUpperCase("pt-BR") : completo(a)));
@@ -587,7 +608,8 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
     case "narrativa": {
       // Lima, Costa e Reis (2018, p. 4). MLA, sem página: só os nomes.
       const obra = ctx.obras.get(c.obra.referencia);
-      const anos = obra ? anoEComplemento(c.obra, obra, regras) : "";
+      const siglaAntes = obra && !ctx.jaCitadas.has(c.obra.referencia) && forma !== "só o ano" ? siglaNaPrimeira(obra) : "";
+      const anos = obra ? [siglaAntes, anoEComplemento(c.obra, obra, regras)].filter(Boolean).join(", ") : "";
       pedacos = obra
         ? [...nomesDaChamada(c.obra.referencia, obra, "narrativa", ctx, forma), ...(anos ? [t(` (${anos})`)] : [])]
         : [t(`(${APAGADA})`)];
@@ -613,6 +635,12 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
       break;
   }
   return { pedacos: juntar(pedacos), obras, avisos };
+}
+
+/** A sigla que a narrativa apresenta com o ano na primeira citação: Instituto … (IBGE, 2020). */
+function siglaNaPrimeira(obra: Obra): string {
+  const comSigla = nomesDe(obra.modelo).find((a) => a.sigla);
+  return comSigla?.sigla ?? "";
 }
 
 /** As citações que levam grifo (destaque seu), para o conversor pôr a expressão no lugar certo. */

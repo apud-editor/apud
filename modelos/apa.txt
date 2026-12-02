@@ -276,6 +276,13 @@ citação, traço entre páginas: –         | APA 7 (site da APA: citações d
 # Autores diferentes com o mesmo sobrenome, em qualquer ano: as iniciais antes
 # do sobrenome, também na citação narrativa. Exemplo: (J. Pavan, 2025a).
 citação, mesmo sobrenome: acrescentar iniciais em qualquer ano | APA 7 (site da APA: autores com o mesmo sobrenome)
+# A instituição com sigla no cadastro (5c): o nome por extenso é o padrão; a
+# sigla pode ser apresentada na primeira citação e usada depois (APA 7, 8.21):
+# (Instituto Brasileiro de Geografia e Estatística [IBGE], 2020), depois (IBGE, 2020).
+citação, sigla da instituição: não usar | APA 7, 8.21 | escolha: não usar, apresentar na primeira citação
+# O órgão de governo sem a jurisdição, quando ela está à parte no cadastro (5c):
+# Ministério da Saúde, e não Brasil. Ministério da Saúde.
+referências, jurisdição do órgão: não mostrar | APA 7, 9.11 (site da APA: autor grupo)
 # Se as iniciais também coincidem, a chamada fica só com o sobrenome, como de
 # costume (APA 7, 8.20; até a revisão 18, as iniciais iguais continuavam).
 citação, mesmo sobrenome e iniciais: só o sobrenome | APA 7, 8.20

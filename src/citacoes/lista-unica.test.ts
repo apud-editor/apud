@@ -206,6 +206,32 @@ describe("as marcas para a 5c", () => {
     ]);
   });
 
+  it("a instituição em partes (5c, decisão 23): a jurisdição antes do órgão na ABNT, sem ela na APA; a sigla como o modelo pede", () => {
+    const ms: Referencia = { id: "ms", tipo: "livro", autores: [{ instituicao: "Ministério da Saúde", jurisdicao: "Brasil" }], titulo: "Saúde mental", data: { ano: 2014 }, editora: "MS", cidade: "Brasília" };
+    const ibge: Referencia = { id: "ibge", tipo: "livro", autores: [{ instituicao: "Instituto Brasileiro de Geografia e Estatística", sigla: "IBGE" }], titulo: "Censo", data: { ano: 2020 }, editora: "IBGE", cidade: "Rio de Janeiro" };
+    const refs = [ms, ibge];
+    const citacoes = [par(obra("ms")), par(obra("ibge")), narr(obra("ibge")), par(obra("ibge"))];
+    // ABNT: (Brasil, 2014), a entidade principal; o nome por extenso, que é a entrada da lista.
+    expect(montar(modeloPronto("abnt.txt"), refs, citacoes)).toEqual(["(Brasil, 2014)", "(Instituto Brasileiro de Geografia e Estatística, 2020)", "Instituto Brasileiro de Geografia e Estatística (2020)", "(Instituto Brasileiro de Geografia e Estatística, 2020)"]);
+    // A ABNT com a entrada abreviada: a sigla na chamada e na lista.
+    const sigla = modeloDeTeste("ABNT 2025, revisão 21", "citação, sigla da instituição: só a sigla");
+    expect(montar(sigla, refs, citacoes).slice(1)).toEqual(["(IBGE, 2020)", "IBGE (2020)", "(IBGE, 2020)"]);
+    // APA: sem a jurisdição; a sigla apresentada na primeira citação, se a pessoa pedir (APA 7, 8.21).
+    expect(montar(modeloPronto("apa.txt"), refs, citacoes)[0]).toBe("(Ministério da Saúde, 2014)");
+    const apresentada = modeloDeTeste("APA 7, revisão 18", "citação, sigla da instituição: apresentar na primeira citação");
+    expect(montar(apresentada, refs, citacoes).slice(1)).toEqual(["(Instituto Brasileiro de Geografia e Estatística [IBGE], 2020)", "IBGE (2020)", "(IBGE, 2020)"]);
+    expect(montar(apresentada, refs, [narr(obra("ibge")), par(obra("ibge"))])).toEqual(["Instituto Brasileiro de Geografia e Estatística (IBGE, 2020)", "(IBGE, 2020)"]);
+    // A lista: BRASIL. Ministério da Saúde (ABNT); Ministério da Saúde (APA); IBGE com a entrada abreviada.
+    const lista = (m: ModeloResolvido) => {
+      const n = normaDoTrabalho(m, ESTILOS);
+      const doc: Documento = { ...documentoVazio(), referencias: refs, blocos: [{ tipo: "paragrafo", trechos: citacoes.map((citacao) => ({ citacao })) }, { tipo: "referencias" }] };
+      return listaDoTrabalho(doc, n.modelo, n.csl)!.referencias.map(textoDaReferencia);
+    };
+    expect(lista(modeloPronto("abnt.txt"))).toEqual(["BRASIL. Ministério da Saúde. Saúde mental. Brasília: MS, 2014.", "INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. Censo. Rio de Janeiro: IBGE, 2020."]);
+    expect(lista(sigla)[1]).toBe("IBGE. Censo. Rio de Janeiro: IBGE, 2020.");
+    expect(lista(modeloPronto("apa.txt"))[1]).toMatch(/^Ministério da Saúde\. \(2014\)/);
+  });
+
   it("de onde vem a citação: do Apud nos estilos do Apud; do estilo num estilo importado (decisão 17, a 4a liga)", () => {
     const doc = documentoVazio();
     expect(criarMotor(doc, perfilDeCitacoes(modeloPronto("abnt.txt"))).origem).toBe("apud");
@@ -218,7 +244,7 @@ describe("a lista única e os estilos", () => {
     const nomes = REGRAS_DE_CITACAO.map((r) => r.nome);
     expect(new Set(nomes).size).toBe(nomes.length);
     expect(REGRAS_COM_VALOR_NEUTRO).not.toContain("estilo csl");
-    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(58);
+    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(60);
   });
 
   it("cada marca de um estilo do Apud tem ligação, e cada ligação tem marca", () => {

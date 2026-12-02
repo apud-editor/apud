@@ -50,6 +50,7 @@ export const REGRAS_DOS_AUTORES = [
   "citação, primeira vez com três a cinco autores",
   "citação, mesmo sobrenome",
   "citação, mesmo sobrenome e iniciais",
+  "citação, sigla da instituição",
   "citação, lugar das iniciais",
   "citação narrativa, lugar das iniciais",
   "citação, entidade subordinada",
@@ -78,6 +79,7 @@ export const REGRAS_DAS_EXPRESSOES = [
 ] as const;
 export const REGRAS_DOS_AVISOS = ["citação direta sem página", "citação curta, até", "citação em bloco, a partir de", "citação curta, passou do limite"] as const;
 export const REGRAS_DA_LISTA = [
+  "referências, jurisdição do órgão",
   "referências, entidade subordinada",
   "referências, destaque do título",
   "referências, destaque do subtítulo",
