@@ -239,6 +239,8 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   com("estilo, rótulo do endereço", textoOuComoNoEstilo()),
   com("estilo, rótulo do acesso", textoOuComoNoEstilo()),
   com("estilo, in", textoOuComoNoEstilo()),
+  // O nome da revista (5c, decisão 30): a forma curta vem do campo da referência ("Psicol. Soc.").
+  com("estilo, nome da revista", opcao(COMO_NO_ESTILO, "por extenso", "abreviado")),
   com("estilo, meses", mesesOuComoNoEstilo()),
   // Os modelos servem para conferência: quem monta a referência é o estilo CSL.
   so("modelo, citação entre parênteses", modelo()),

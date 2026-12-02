@@ -1531,6 +1531,8 @@ function listaDeSiglasParaTypst(lista: ListaDeSiglas, r: Leitor, m: Medidas): st
  *   - ABNT: espaço simples e uma linha em branco entre as referências;
  *   - APA: o espaço do texto, sem linha em branco, e as linhas seguintes recuadas.
  * A entrelinha é a da própria lista (desde a 4a-2; antes, a simples ou a do texto).
+ * Desde a 5c (pedido do uso), a fonte, o tamanho e o alinhamento também são os
+ * da própria lista: quando são os do Texto, o código sai como antes.
  */
 function listaDeReferencias(lista: ListaPronta, r: Leitor): string {
   const rotulo = r.texto("referencias", "título");
@@ -1543,14 +1545,22 @@ function listaDeReferencias(lista: ListaPronta, r: Leitor): string {
   const branco = espacoTypst(r.espaco("referencias", "espaço entre as referências"), `${numero(LINHA_SIMPLES)}em`);
   const entreAsLinhas = simples ? "0em" : entreLinhas(k);
   const entreReferencias = simples ? branco : `${entreAsLinhas} + ${branco}`;
-  const justificar = r.texto("referencias", "alinhamento") !== "à esquerda";
+  const alinhamento = r.texto("referencias", "alinhamento");
+  const justificar = alinhamento === "justificado";
+  // A fonte e o tamanho da própria lista (5c), só quando não são os do Texto.
+  const daLetra = [
+    r.texto("referencias", "fonte") !== r.texto("texto", "fonte") ? `font: ${fontes(r.texto("referencias", "fonte"))}` : "",
+    r.medida("referencias", "tamanho") !== r.medida("texto", "tamanho") ? `size: ${r.medida("referencias", "tamanho")}` : "",
+  ].filter(Boolean);
   // Desde a 4a-3, "como no estilo": o recuo que o estilo CSL pede (1,27 cm ou nenhum).
   const recuo = recuoDaListaEmCm(r.modelo, lista.recuoDoEstilo);
   const pendente = recuo === 0 ? "0pt" : `${numero(recuo)}cm`;
   return [
     centralizado ? `#align(center, ${titulo})` : `#${titulo}`,
     `#{`,
+    ...(daLetra.length ? [`  set text(${daLetra.join(", ")})`] : []),
     `  set par(justify: ${justificar}, first-line-indent: 0pt, hanging-indent: ${pendente}, leading: ${entreAsLinhas}, spacing: ${entreReferencias})`,
+    ...(alinhamento === "centralizado" || alinhamento === "à direita" ? [`  set align(${ALINHAMENTO_DO_TEXTO[alinhamento]})`] : []),
     `  set block(spacing: ${entreReferencias})`,
     // Em português, o Typst repete na linha de baixo o hífen da quebra ("contra-" /
     // "-pessoas"), como manda a regra para palavras. Num endereço da internet isso

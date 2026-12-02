@@ -466,7 +466,7 @@ export function copiaDaVersao18(v: unknown): unknown {
  * que faz o que o Apud fazia antes), para o PDF continuar igual. Quando o
  * modelo do trabalho tem outro valor, "o modelo mudou" pergunta.
  */
-export const REGRAS_NOVAS_DA_5C: readonly string[] = ["citação, mesmo sobrenome e iniciais"];
+export const REGRAS_NOVAS_DA_5C: readonly string[] = ["citação, mesmo sobrenome e iniciais", "estilo, nome da revista"];
 
 /**
  * As regras da lista que viraram uma só na 5c (escolha do Francisco,

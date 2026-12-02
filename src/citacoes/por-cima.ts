@@ -41,6 +41,12 @@ export interface MudancasPorCima {
   palavras?: Record<string, string>;
   /** Os meses abreviados, de janeiro a dezembro. */
   meses?: string[];
+  /**
+   * O nome da revista na lista (5c, decisão 30): "abreviado" pede a forma
+   * curta (o dado vem do campo da referência; sem ele, sai o nome inteiro);
+   * "por extenso" tira a forma curta de um estilo que a pede (o Vancouver).
+   */
+  nomeDaRevista?: "por extenso" | "abreviado";
 }
 
 /** As mudanças por cima pedidas pelo modelo (a lista única de regras, modelos/citacoes.ts). */
@@ -66,6 +72,8 @@ export function mudancasDoModelo(perfil: PerfilResolvido): MudancasPorCima {
     if (t) palavras[termo] = t;
   }
   if (Object.keys(palavras).length) m.palavras = palavras;
+  const revista = pedido("estilo, nome da revista");
+  if (revista) m.nomeDaRevista = revista as MudancasPorCima["nomeDaRevista"];
   const meses = r.valor("estilo, meses");
   if (meses.tipo === "meses") m.meses = meses.itens;
   return m;
@@ -350,6 +358,43 @@ function mudarNomes(xml: string, trechos: Array<{ inicio: number; fim: number }>
   return trocas;
 }
 
+/** O nome da revista (container-title) na lista: a forma curta ou o nome inteiro, só nos trechos da lista. */
+function mudarRevista(xml: string, nome: NonNullable<MudancasPorCima["nomeDaRevista"]>): string {
+  const etiquetas = etiquetasDe(xml);
+  const macros = macrosDe(xml, etiquetas);
+  const trechos = [...layouts(etiquetas, "bibliography"), ...[...macros.values()].filter((x) => x.nome.startsWith(PREFIXO_DA_LISTA))];
+  const trocas: Troca[] = [];
+  for (const e of etiquetas) {
+    if (e.nome !== "text" || e.tipo === "fecha" || atributo(e.texto, "variable") !== "container-title") continue;
+    if (!trechos.some((t) => e.inicio >= t.inicio && e.fim <= t.fim)) continue;
+    trocas.push({ inicio: e.inicio, fim: e.fim, texto: mudarAtributos(e.texto, { form: nome === "abreviado" ? "short" : null }) });
+  }
+  return aplicarTrocas(xml, trocas);
+}
+
+/**
+ * As palavras pedidas, acertadas ao jeito do estilo (5c; medido nos 2.866
+ * estilos independentes do catálogo do Zotero):
+ *   - o estilo que já põe os dois-pontos depois do termo (suffix=": ", 138
+ *     estilos): a palavra pedida perde os dela ("Disponível em:" vira
+ *     "Disponível em"), para não sair "Disponível em::";
+ *   - o estilo que escreve o acesso em dois termos, "acesso" e "em" (6
+ *     estilos, 4 deles em pt-BR, como o da UFRGS): o segundo termo sai, e fica
+ *     um espaço no lugar dele, para não sair "Acesso em em".
+ * O estilo que escreve a palavra direto, sem termo (199 estilos, nenhum em
+ * pt-BR), continua sem a troca: o caso raro se resolve escrevendo à mão (5d).
+ */
+function palavrasNoEstilo(xml: string, palavras: Record<string, string>): { xml: string; palavras: Record<string, string> } {
+  const acertadas: Record<string, string> = {};
+  for (const [termo, texto] of Object.entries(palavras)) {
+    const doisPontos = new RegExp(`<text\\b[^>]*\\bterm="${termo}"[^>]*\\bsuffix=":`).test(xml);
+    acertadas[termo] = doisPontos ? texto.replace(/\s*:\s*$/, "") : texto;
+  }
+  let saida = xml;
+  if (palavras.accessed !== undefined) saida = saida.replace(/(<text\b[^>]*\bterm="accessed"[^>]*\/>\s*)<text\b[^>]*\bterm="at"[^>]*\/>/g, '$1<text value=" "/>');
+  return { xml: saida, palavras: acertadas };
+}
+
 /** As palavras: um bloco de termos do pt-BR dentro do estilo, que vale mais que o arquivo de termos. */
 function mudarPalavras(xml: string, palavras: Record<string, string>, meses: string[] | undefined): string {
   const termos: Array<[nome: string, forma: string | undefined, texto: string]> = Object.entries(palavras).map(([n, t]) => [n, undefined, t]);
@@ -394,7 +439,8 @@ export function aplicarMudancasPorCima(csl: string, m: MudancasPorCima): string 
   if (semMudancas(m)) return csl;
   const naLista: MudancasDosNomes = { etAl: m.etAlNaLista, prenomes: m.prenomes, antesDoUltimo: m.antesDoUltimo, sobrenome: m.sobrenome };
   const mudaNomes = Object.values(naLista).some((v) => v !== undefined) || m.etAlNaCitacao !== undefined;
-  let xml = mudaNomes ? separarAsMacrosDaLista(csl) : csl;
+  let xml = mudaNomes || m.nomeDaRevista ? separarAsMacrosDaLista(csl) : csl;
+  if (m.nomeDaRevista) xml = mudarRevista(xml, m.nomeDaRevista);
 
   if (mudaNomes) {
     const etiquetas = etiquetasDe(xml);
@@ -441,5 +487,6 @@ export function aplicarMudancasPorCima(csl: string, m: MudancasPorCima): string 
     xml = aplicarTrocas(xml, trocas);
   }
 
-  return mudarPalavras(xml, m.palavras ?? {}, m.meses);
+  const noEstilo = palavrasNoEstilo(xml, m.palavras ?? {});
+  return mudarPalavras(noEstilo.xml, noEstilo.palavras, m.meses);
 }

@@ -31,6 +31,7 @@ import {
   PASTA_PROVA,
 } from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";
+import { citacoesDoTexto } from "../src/citacoes/motor";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
 
@@ -814,7 +815,35 @@ export const CASOS: CasoDeCodigo[] = [
         "estilo, in": "Em",
       }),
   },
+  // Etapa 5c (pedidos do uso e NBR 10520:2023, 6.1.5).
+  {
+    nome: "formas-do-autor-e-forma-da-lista-abnt",
+    descricao:
+      "o documento de prova em ABNT com o que a 5c acrescentou: a citação com o autor no texto só com o ano, “(2018)”, e com o nome completo, “Eva Dias e Ivo Lopes (2025, p. 4)”; dois autores Silva do mesmo ano com o autor no texto, com a inicial antes do sobrenome, como o exemplo 4 da NBR 10520:2023 (6.1.5), “J. Silva (2021)”; a lista de referências com a forma própria, em Arial 10 pt e justificada",
+    codigo: () => codigo(provaDa5c(), "abnt.txt", { "Lista de referências › fonte": "Arial", "Lista de referências › tamanho": "10 pt", "Lista de referências › alinhamento": "justificado" }, { titulo: "Documento de prova" }),
+  },
 ];
+
+/** O documento de prova com as formas do autor (5c) e a citação narrativa de dois autores com o mesmo sobrenome. */
+function provaDa5c(): Documento {
+  const { documento, escritas } = documentoDeProva();
+  const formas: Record<string, "só o ano" | "nome completo"> = { "@lima2018": "só o ano", "@dias2025 [p. 4]": "nome completo" };
+  citacoesDoTexto(documento.blocos).forEach((c, i) => {
+    if (c.tipo === "narrativa" && formas[escritas[i]]) c.autor = formas[escritas[i]];
+  });
+  const i = documento.blocos.findIndex((b) => b.tipo === "referencias");
+  documento.blocos.splice(i, 0, {
+    tipo: "paragrafo",
+    trechos: [
+      { texto: "Segundo " },
+      { citacao: { tipo: "narrativa", obra: { referencia: "silvaj2021" } } },
+      { texto: " e " },
+      { citacao: { tipo: "narrativa", obra: { referencia: "silvam2021" } } },
+      { texto: ", a escuta também é cuidado." },
+    ],
+  });
+  return documento;
+}
 
 /** O documento de prova num modelo da pessoa com um estilo do Zotero importado (4a-3, testes/estilos). */
 /** O documento de prova num modelo da pessoa (4a-4): a capa, a folha de rosto e o texto como num trabalho começado nele. */

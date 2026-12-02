@@ -481,3 +481,6 @@ estilo, rótulo do endereço: como no estilo | Em branco
 estilo, rótulo do acesso: como no estilo | Em branco
 estilo, in: como no estilo               | Em branco
 estilo, meses: como no estilo            | Em branco
+# O nome da revista na lista (desde a 5c): “abreviado” pede a forma curta, que
+# vem do campo da referência; sem ela, sai o nome inteiro.
+estilo, nome da revista: como no estilo  | Em branco

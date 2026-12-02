@@ -101,6 +101,7 @@ export const REGRAS_POR_CIMA_DO_ESTILO = [
   "estilo, rótulo do acesso",
   "estilo, in",
   "estilo, meses",
+  "estilo, nome da revista",
 ] as const;
 /** As partes que só o motor do Apud lê: num estilo importado, a chamada e a lista vêm do estilo, e elas não mudam nada. */
 export const PARTES_SO_DO_MOTOR_DO_APUD = new Set(["d-autores", "d-ano", "g-lista"]);
