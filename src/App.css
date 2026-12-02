@@ -1227,6 +1227,93 @@ button.linha:hover {
   outline: 2px solid var(--destaque);
   outline-offset: 2px;
 }
+/* As referências montadas dentro do bloco (5d-2): a mesma lista do PDF, uma por linha. */
+.texto .lista-referencias-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.lr-lista {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.lr-ref {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.95em;
+  line-height: 1.45;
+  user-select: text;
+}
+.lr-ref:hover {
+  background: var(--destaque-claro);
+}
+.lr-ref:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+.lr-texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lr-selos {
+  display: inline-flex;
+  gap: 4px;
+  flex: none;
+}
+.lr-selo {
+  font-size: 11px;
+  padding: 1px 6px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 999px;
+  color: var(--tinta-suave);
+  white-space: nowrap;
+}
+.lr-selo-aviso {
+  border-color: var(--destaque);
+  color: var(--destaque);
+}
+/* As marcas de uma obra sem citação (gaveta e formulário). */
+.marcas-da-obra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.lr-subtitulo {
+  margin-top: 6px;
+}
+.lr-aviso-geral {
+  font-size: 12.5px;
+  color: var(--tinta-suave);
+}
+.lr-espera {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+}
+.lr-espera:empty {
+  display: none;
+}
+.lr-acoes {
+  flex-wrap: wrap;
+}
+.janelinha-da-referencia {
+  width: 460px;
+}
 
 /* Gaveta lateral "Referências": as fontes cadastradas, o formulário e as escolhas do autor. */
 .gaveta {
@@ -1669,6 +1756,26 @@ button.linha:hover {
   min-width: 0;
   font-size: 14px;
 }
+/* A obra original do apud, cadastrada (5d-2): o cartão da obra com "Trocar" e "Voltar ao texto". */
+.campo-form > .janela-obra-nome {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--fundo);
+}
+.jc-acoes-da-original {
+  display: inline-flex;
+  gap: 6px;
+  flex: none;
+}
+.janela-original-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
 .janela-onde {
   display: flex;
   gap: 8px;
@@ -1960,6 +2067,19 @@ button.linha:hover {
   flex-direction: row;
   align-items: center;
   justify-content: space-between;
+}
+/* Os avisos do texto, um por linha, e o botão das listas que faltam ao lado (5d-2). */
+.faixa-aviso-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+.faixa-aviso > button {
+  flex: none;
+  margin-left: 12px;
+  white-space: nowrap;
 }
 
 /* ---------------------------------------------------------------------------
@@ -3575,6 +3695,49 @@ button.ab-pagina-nova:focus {
   display: flex;
   align-items: stretch;
   gap: 8px;
+}
+/* O texto livre antes e depois da obra (5d-2): o link discreto e as duas caixas. */
+.jc-automatica {
+  display: block;
+  font-size: 0.85em;
+  color: var(--tinta-suave);
+  margin-top: 2px;
+}
+
+.jc-mais-texto {
+  align-self: flex-start;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--destaque);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.jc-mais-texto:hover {
+  text-decoration: underline;
+}
+.jc-texto-livre {
+  display: flex;
+  gap: 8px;
+}
+.jc-texto-livre input {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 5px 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  font-size: 13.5px;
+}
+.jc-texto-livre input::placeholder {
+  color: var(--tinta-suave);
+}
+.jc-texto-livre input:focus,
+.jc-texto-livre input:focus-visible {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
 }
 .jc-nome {
   flex: 1;

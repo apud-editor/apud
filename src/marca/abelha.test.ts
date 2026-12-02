@@ -357,6 +357,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
   const pequenas: [string, string][] = [
     ["Previa.tsx", "atualizando"],
     ["Gaveta.tsx", "Buscando no Crossref"],
+    ["ListaDeReferenciasNoTexto.tsx", "Montando a lista"],
     ["FolhaEmFaixas.tsx", "Lendo a imagem"],
     ["AberturaEmBlocos.tsx", "Lendo o arquivo"],
     ["Painel.tsx", "Procurando os trabalhos"],

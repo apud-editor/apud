@@ -8,6 +8,7 @@ import type { Bloco, Citacao } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { avisosDoTexto, type AvisoDoTexto } from "../citacoes/todas";
 import { citacoesDoEditor } from "./citar";
+import type { IdDaSecao } from "../citacoes/secoes";
 
 /** Quanto tempo esperar depois da última mudança para refazer as citações. */
 export const PAUSA_DAS_CITACOES_MS = 300;
@@ -21,9 +22,19 @@ export type CalcularCitacoes = (blocos: Bloco[]) => CitacaoMontada[] | Promise<C
 type Distribuicao = { pares: [NoPM, CitacaoMontada][]; avisos: AvisoDoTexto[] } | null;
 
 /** Casa as citações do editor com as montadas: as duas listas seguem a ordem do texto. Se não baterem, null. */
-function casar(nos: { no: NoPM }[], montadas: CitacaoMontada[], blocos: Bloco[]): Distribuicao {
+function casar(nos: { no: NoPM }[], montadas: CitacaoMontada[], blocos: Bloco[], opcoes: OpcoesDosAvisos): Distribuicao {
   if (montadas.length !== nos.length) return null;
-  return { pares: nos.map(({ no }, i) => [no, montadas[i]]), avisos: avisosDoTexto(blocos) };
+  return { pares: nos.map(({ no }, i) => [no, montadas[i]]), avisos: avisosDoTexto(blocos, opcoes) };
+}
+
+/**
+ * O que os avisos do texto precisam saber do trabalho (5d-2): se a lista sai ao
+ * fim de cada capítulo (vários blocos são então o esperado) e se há obras que
+ * entram na lista sem citação (a lista é necessária mesmo sem citações).
+ */
+export interface OpcoesDosAvisos {
+  porCapitulo?: boolean;
+  semCitacao?: boolean;
 }
 
 /**
@@ -32,11 +43,11 @@ function casar(nos: { no: NoPM }[], montadas: CitacaoMontada[], blocos: Bloco[])
  * devolve null e o editor mostra a forma simples. Num estilo importado, a
  * resposta vem depois (uma promessa), para as peças do editor de quando foi pedida.
  */
-export function distribuirCitacoes(doc: NoPM, calcular: CalcularCitacoes): Distribuicao | Promise<Distribuicao> {
+export function distribuirCitacoes(doc: NoPM, calcular: CalcularCitacoes, opcoes: OpcoesDosAvisos = {}): Distribuicao | Promise<Distribuicao> {
   const blocos = blocosDoEditor(doc.toJSON());
   const nos = citacoesDoEditor(doc);
   const montadas = calcular(blocos);
-  return montadas instanceof Promise ? montadas.then((m) => casar(nos, m, blocos)) : casar(nos, montadas, blocos);
+  return montadas instanceof Promise ? montadas.then((m) => casar(nos, m, blocos, opcoes)) : casar(nos, montadas, blocos, opcoes);
 }
 
 /**
@@ -55,7 +66,11 @@ export class CitacoesNoTexto extends EventTarget {
   /** Sobe a cada pedido: uma resposta do worker que chega depois de um pedido mais novo é deixada de lado. */
   private pedido = 0;
 
-  constructor(private calcular: CalcularCitacoes) {
+  constructor(
+    private calcular: CalcularCitacoes,
+    /** O que os avisos do texto precisam saber do trabalho (a lista por capítulo, as obras sem citação). */
+    private opcoesDosAvisos: () => OpcoesDosAvisos = () => ({}),
+  ) {
     super();
   }
 
@@ -95,7 +110,7 @@ export class CitacoesNoTexto extends EventTarget {
     // Nunca derruba o editor: o texto continua, com as citações na forma simples.
     const falhou = (e: unknown) => console.warn("Não consegui montar as citações na norma:", e);
     try {
-      const feito = distribuirCitacoes(this.editor.state.doc, this.calcular);
+      const feito = distribuirCitacoes(this.editor.state.doc, this.calcular, this.opcoesDosAvisos());
       if (!(feito instanceof Promise)) return aplicar(feito);
       // Num estilo importado, o editor espera o worker: até lá, cada citação fica com o texto que tinha.
       feito.then(
@@ -129,6 +144,8 @@ export interface EstadoDaJanela {
   de: number;
   ate: number;
   citacao: Citacao | null;
+  /** Uma seção que a janela abre de saída (5d-2: "Escrever à mão", pelo ⋯ da janelinha). */
+  secao?: IdDaSecao;
 }
 
 const FECHADA: EstadoDaJanela = { aberta: false, chave: 0, modo: "inserir", origem: "botao", de: 0, ate: 0, citacao: null };
@@ -152,8 +169,8 @@ export class ControleDaJanela {
     this.mudar({ aberta: true, chave: this.estado.chave + 1, modo: "inserir", origem, de, ate, citacao: null });
   }
 
-  abrirParaEditar(pos: number, citacao: Citacao) {
-    this.mudar({ aberta: true, chave: this.estado.chave + 1, modo: "editar", origem: "clique", de: pos, ate: pos + 1, citacao });
+  abrirParaEditar(pos: number, citacao: Citacao, secao?: IdDaSecao) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, modo: "editar", origem: "clique", de: pos, ate: pos + 1, citacao, ...(secao ? { secao } : {}) });
   }
 
   fechar() {

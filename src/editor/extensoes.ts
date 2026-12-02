@@ -25,6 +25,7 @@ import {
 import type { Citacao } from "../documento/modelo";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { arrobaRapido, arrobaDoPontoEVirgula, ControleDoArroba } from "./arroba";
+import { ListasNoTexto } from "./listas-no-texto";
 import { ControleDaEdicaoDaCitacao, pedirEdicao } from "./edicao-da-citacao";
 import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
@@ -362,7 +363,7 @@ export class AparenciaDaNorma extends EventTarget {
   }
 }
 
-function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma) {
+function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma, listas: ListasNoTexto) {
   return Node.create({
     name: NO_DA_LISTA_DE_REFERENCIAS,
     group: "block",
@@ -384,20 +385,45 @@ function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma) {
       return ["div", { "data-lista-de-referencias": "", class: "lista-referencias" }];
     },
     addNodeView() {
-      return () => {
+      return ({ node, getPos }) => {
+        let no = node;
         const caixa = document.createElement("div");
         caixa.className = "lista-referencias";
         caixa.setAttribute("data-lista-de-referencias", "");
         caixa.contentEditable = "false";
         const titulo = document.createElement("strong");
-        const nota = document.createElement("span");
-        nota.className = "dica";
-        nota.textContent = "As obras citadas entram aqui, na ordem e na forma da norma.";
-        caixa.append(titulo, nota);
+        // A tela do trabalho desenha as referências montadas aqui dentro (telas/ListaDeReferenciasNoTexto.tsx).
+        const corpo = document.createElement("div");
+        corpo.className = "lista-referencias-corpo";
+        corpo.setAttribute("data-lista-corpo", "");
+        caixa.append(titulo, corpo);
         const mostrar = () => (titulo.textContent = aparencia.rotuloDasReferencias);
         mostrar();
         aparencia.addEventListener("mudou", mostrar);
-        return { dom: caixa, destroy: () => aparencia.removeEventListener("mudou", mostrar) };
+        const desregistrar = listas.registrar({
+          dom: corpo,
+          ler: () => {
+            const pos = getPos();
+            return typeof pos === "number" ? { pos, no } : null;
+          },
+        });
+        return {
+          dom: caixa,
+          // O que a pessoa mudou à mão (escrita e movidas) chega por aqui; a lista se desenha de novo.
+          update: (novo) => {
+            if (novo.type !== no.type) return false;
+            no = novo;
+            listas.blocoMudou();
+            return true;
+          },
+          // Os cliques nas referências são da lista (abrem a janelinha); o resto é do editor (selecionar o bloco).
+          stopEvent: (ev) => ev.target instanceof Element && !!ev.target.closest("[data-referencia], [data-lista-acao]"),
+          ignoreMutation: () => true,
+          destroy: () => {
+            aparencia.removeEventListener("mudou", mostrar);
+            desregistrar();
+          },
+        };
       };
     },
   });
@@ -624,6 +650,8 @@ export function extensoesDoApud(
   referencias: ReferenciasCruzadasNoTexto = new ReferenciasCruzadasNoTexto(),
   /** A lista para escolher a figura ou tabela da referência cruzada (etapa 3g-2). */
   listaDaReferencia: ControleDaReferenciaCruzada = new ControleDaReferenciaCruzada(),
+  /** As referências montadas dentro do bloco "Lista de referências" (5d-2). Sem isto (nos testes), o bloco mostra só o aviso. */
+  listas: ListasNoTexto = new ListasNoTexto(() => Promise.resolve(null)),
 ) {
   return [
     // Etapa 3m-1: o Enter da citação longa. Primeiro da lista para ficar por último
@@ -692,7 +720,7 @@ export function extensoesDoApud(
     ...(rapido.outraObra ? [arrobaDoPontoEVirgula(rapido.outraObra, janela)] : []),
     reconhecerCitacaoEscrita(rapido.reconhecimento),
     citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
-    listaDeReferenciasNoEditor(aparencia),
+    listaDeReferenciasNoEditor(aparencia, listas),
     ...nosDaFase3(controles),
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),

@@ -18,6 +18,8 @@ import { prenderTab } from "./foco";
 import { FormasDoAutor } from "./FormasDoAutor";
 import { exemploDaForma, type FormaNoTexto } from "../citacoes/leve";
 import { Icone } from "./icones";
+import { pedacosComoTexto } from "../citacoes/motor";
+import { textoDaCitacaoAMao, trechosDaCitacao } from "../citacoes/a-mao-na-tela";
 
 interface Props {
   estado: EstadoDaJanela;
@@ -50,16 +52,40 @@ const MAXIMO_NA_LISTA = 20;
  */
 export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirmar, aoRemover, aoFechar, aoEscreverArroba, aoCadastrar }: Props) {
   const [f, setF] = useState<FormularioDeCitacao>(() => (estado.citacao ? citacaoParaFormulario(estado.citacao) : formularioNovo()));
-  const [abertas, setAbertas] = useState<Set<IdDaSecao>>(() => new Set(secoesEmUso(estado.citacao ? citacaoParaFormulario(estado.citacao) : formularioNovo())));
+  const [abertas, setAbertas] = useState<Set<IdDaSecao>>(() => {
+    const em = new Set(secoesEmUso(estado.citacao ? citacaoParaFormulario(estado.citacao) : formularioNovo()));
+    // Aberta pelo ⋯ da janelinha ("Escrever à mão…"): a seção já vem aberta.
+    if (estado.secao) em.add(estado.secao);
+    return em;
+  });
+  // O texto escrito à mão, como a pessoa o vê (com o itálico entre asteriscos).
+  const [textoMao, setTextoMao] = useState(() => (estado.citacao && estado.citacao.tipo !== "sem-referencia" && estado.citacao.aMao ? textoDaCitacaoAMao(estado.citacao.aMao.texto) : ""));
   const [ativaGuardada, setAtiva] = useState(0);
   const [busca, setBusca] = useState("");
   const [quente, setQuente] = useState(0);
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
   const campoDeBusca = useRef<HTMLInputElement>(null);
+  // A obra original do apud (5d-2): a lista de obras cadastradas, quando a pessoa a abre.
+  const [escolhendoOriginal, setEscolhendoOriginal] = useState(false);
+  const [buscaOriginal, setBuscaOriginal] = useState("");
 
   const porId = useMemo(() => new Map(referencias.map((r) => [r.id, r])), [referencias]);
   const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(referencias, busca)), [referencias, busca]);
   const editando = estado.modo === "editar";
+  const originalCadastrada = f.referenciaOriginal ? porId.get(f.referenciaOriginal) : undefined;
+  const opcoesDaOriginal = useMemo(
+    () => (escolhendoOriginal ? ordenarParaGaveta(buscarReferencias(referencias, buscaOriginal)).filter((r) => r.id !== f.obras[0]?.referencia).slice(0, 8) : []),
+    [escolhendoOriginal, referencias, buscaOriginal, f.obras],
+  );
+  const escolherOriginal = (r: Referencia) => {
+    const resumo = resumoDaReferencia(r);
+    // O texto continua escrito com a chamada, para o caso de a obra ser apagada (a citação ainda sai).
+    // Sem autor, a chamada é o começo do título (como nas citações sem autor).
+    const quem = resumo.autores === "(sem autor)" ? resumo.titulo : resumo.autores;
+    mudar({ referenciaOriginal: r.id, original: `${quem}, ${resumo.ano}` });
+    setEscolhendoOriginal(false);
+    setBuscaOriginal("");
+  };
   const usaObras = f.oQue !== "fala";
   const linhas = f.oQue === "obra" ? f.obras : f.obras.slice(0, 1);
   // Ao trocar de forma, a linha ativa pode não existir mais (só a primeira vale no apud).
@@ -128,6 +154,28 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
     () => (citacaoDoFormulario.ok ? previa(citacaoDoFormulario.citacao) : null),
     JSON.stringify(citacaoDoFormulario.ok ? citacaoDoFormulario.citacao : null),
   );
+
+  // O que o Apud escreveria agora, com o itálico entre asteriscos: de onde começa o texto à mão e o que "Automático" mostra.
+  const automaticoAgora = resultado ? pedacosComoTexto(resultado.automatica ?? resultado.pedacos) : "";
+  const escreverAMao = () => {
+    setTextoMao(automaticoAgora);
+    mudar({ aMao: { texto: trechosDaCitacao(automaticoAgora), automatica: automaticoAgora } });
+  };
+  const mudarTextoAMao = (valor: string) => {
+    setTextoMao(valor);
+    // Escrever de novo confirma o que o Apud escreveria agora (some o aviso de que mudou).
+    mudar({ aMao: { texto: trechosDaCitacao(valor), automatica: automaticoAgora } });
+  };
+  const voltarAoAutomatico = () => {
+    setTextoMao("");
+    mudar({ aMao: undefined });
+  };
+  // Aberta pelo ⋯: já começa com o texto montado para a pessoa mexer, assim que ele chega.
+  useEffect(() => {
+    if (estado.secao === "amao" && !f.aMao && automaticoAgora) escreverAMao();
+    // só quando o texto montado chega
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [automaticoAgora]);
 
   // A linha "Como entra no texto" (5c-2): a forma de agora e a citação dos exemplos (só a obra escolhida, sem página).
   const formaDoFormulario: FormaNoTexto = !f.autorNoTexto ? "parenteses" : (f.autor ?? "sobrenome");
@@ -246,6 +294,17 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                     {(erroDe(`obras.${i}.rotulo`) || erroDe(`obras.${i}.valor`)) && (
                       <span className="erro-form">{erroDe(`obras.${i}.rotulo`) ?? erroDe(`obras.${i}.valor`)}</span>
                     )}
+                    {/* O texto livre antes e depois da obra (5d-2, ideia 31): "cf.", "grifos no original". */}
+                    <div className="jc-texto-livre">
+                      <label className="oculto" htmlFor={`citacao-antes-${i}`}>
+                        Texto antes da obra{linhas.length > 1 ? ` ${i + 1}` : ""}
+                      </label>
+                      <input id={`citacao-antes-${i}`} value={o.antes} placeholder="Antes: cf." onChange={(ev) => mudarObra(i, { antes: ev.target.value })} />
+                      <label className="oculto" htmlFor={`citacao-depois-${i}`}>
+                        Texto depois da obra{linhas.length > 1 ? ` ${i + 1}` : ""}
+                      </label>
+                      <input id={`citacao-depois-${i}`} value={o.depois} placeholder="Depois: grifos no original" onChange={(ev) => mudarObra(i, { depois: ev.target.value })} />
+                    </div>
                   </li>
                 );
               })}
@@ -313,6 +372,11 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
               <span className="janela-texto">
                 <PedacosDaCitacao pedacos={resultado.pedacos} />
               </span>
+              {resultado.automatica && (
+                <span className="jc-automatica">
+                  Automático: <PedacosDaCitacao pedacos={resultado.automatica} />
+                </span>
+              )}
               {resultado.avisos.map((a, i) => (
                 <span key={i} className="aviso-form">
                   Atenção: {a.mensagem}
@@ -441,15 +505,95 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                         {f.oQue === "apud" && (
                           <div className="campo-form">
                             <label htmlFor="citacao-original">Obra original (a que você não leu)</label>
-                            <input
-                              id="citacao-original"
-                              value={f.original}
-                              placeholder="Freud, 1915"
-                              onChange={(ev) => mudar({ original: ev.target.value })}
-                              aria-invalid={!!erroDe("original")}
-                            />
-                            {erroDe("original") && <span className="erro-form">{erroDe("original")}</span>}
-                            <span className="dica-form">Escreva autor e ano, como no texto. Só a obra que você leu entra na lista de referências.</span>
+                            {f.referenciaOriginal ? (
+                              // A original é uma obra cadastrada (5d-2): a chamada sai na forma do modelo, e o texto fica guardado.
+                              <div className="janela-obra-nome" id="citacao-original">
+                                {originalCadastrada ? (
+                                  <span className="jc-nome-texto">
+                                    <span className="jc-nome-autor">
+                                      <b>{resumoDaReferencia(originalCadastrada).autores}</b> <span className="obra-ano">({resumoDaReferencia(originalCadastrada).ano})</span>
+                                    </span>
+                                    <span className="jc-nome-titulo">{resumoDaReferencia(originalCadastrada).titulo}</span>
+                                  </span>
+                                ) : (
+                                  <span className="erro-form">Referência apagada. Vale o texto “{f.original}”; escolha a obra de novo, se quiser.</span>
+                                )}
+                                <span className="jc-acoes-da-original">
+                                  <button type="button" className="mini" onClick={() => setEscolhendoOriginal(true)}>
+                                    Trocar
+                                  </button>
+                                  <button type="button" className="mini" onClick={() => mudar({ referenciaOriginal: undefined })}>
+                                    Voltar ao texto
+                                  </button>
+                                </span>
+                              </div>
+                            ) : (
+                              <>
+                                <input
+                                  id="citacao-original"
+                                  value={f.original}
+                                  placeholder="Freud, 1915"
+                                  onChange={(ev) => mudar({ original: ev.target.value })}
+                                  aria-invalid={!!erroDe("original")}
+                                />
+                                {erroDe("original") && <span className="erro-form">{erroDe("original")}</span>}
+                                <span className="dica-form">
+                                  Escreva autor e ano, como no texto.{" "}
+                                  {referencias.length > 1 && (
+                                    <button type="button" className="jc-mais-texto" onClick={() => setEscolhendoOriginal(true)}>
+                                      Ou escolha uma obra cadastrada
+                                    </button>
+                                  )}
+                                </span>
+                              </>
+                            )}
+                            {escolhendoOriginal && (
+                              <div className="janela-original-lista">
+                                <label className="oculto" htmlFor="citacao-busca-original">
+                                  Buscar a obra original por autor ou título
+                                </label>
+                                <input
+                                  id="citacao-busca-original"
+                                  type="search"
+                                  className="busca-de-fontes"
+                                  autoFocus
+                                  placeholder="Buscar a obra original: autor ou título"
+                                  value={buscaOriginal}
+                                  onChange={(ev) => setBuscaOriginal(ev.target.value)}
+                                  onKeyDown={(ev) => {
+                                    if (ev.key === "Enter") {
+                                      ev.preventDefault();
+                                      if (opcoesDaOriginal[0]) escolherOriginal(opcoesDaOriginal[0]);
+                                    } else if (ev.key === "Escape") {
+                                      // O Esc fecha só a lista; a janela fica.
+                                      ev.preventDefault();
+                                      ev.stopPropagation();
+                                      setEscolhendoOriginal(false);
+                                    }
+                                  }}
+                                />
+                                {opcoesDaOriginal.length === 0 ? (
+                                  <p className="dica-form">Nenhuma obra com essa busca.</p>
+                                ) : (
+                                  <ul className="fontes janela-fontes" aria-label="Obras cadastradas">
+                                    {opcoesDaOriginal.map((r, k) => {
+                                      const resumo = resumoDaReferencia(r);
+                                      return (
+                                        <li key={r.id} className="fonte">
+                                          <button type="button" className={`fonte-escolha ${k === 0 ? "quente" : ""}`} onClick={() => escolherOriginal(r)}>
+                                            <span className="obra-autores">
+                                              {resumo.autores} <span className="obra-ano">({resumo.ano})</span>
+                                            </span>
+                                            <span className="obra-titulo">{resumo.titulo}</span>
+                                          </button>
+                                        </li>
+                                      );
+                                    })}
+                                  </ul>
+                                )}
+                              </div>
+                            )}
+                            <span className="dica-form">Só a obra que você leu entra na lista de referências, a menos que o modelo peça a original também.</span>
                           </div>
                         )}
                       </>
@@ -480,6 +624,27 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                         )}
                       </>
                     )}
+
+                    {s.id === "amao" &&
+                      (f.aMao ? (
+                        <div className="campo-form">
+                          <label htmlFor="citacao-a-mao">Texto da citação</label>
+                          <textarea id="citacao-a-mao" rows={2} value={textoMao} onChange={(ev) => mudarTextoAMao(ev.target.value)} />
+                          <span className="dica-form">Para o itálico, ponha o trecho entre asteriscos: *et al.*. Este texto vale no lugar do que o Apud montaria e não acompanha as mudanças da obra.</span>
+                          <div className="jc-acoes-da-original">
+                            <button type="button" className="mini" onClick={voltarAoAutomatico}>
+                              Voltar ao automático
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <>
+                          <p className="dica-form">Escreva você mesmo como a citação sai no texto, quando a norma ou o seu caso pedem algo que o Apud não monta.</p>
+                          <button type="button" className="mini" onClick={escreverAMao} disabled={!automaticoAgora}>
+                            Escrever o texto à mão
+                          </button>
+                        </>
+                      ))}
                   </div>
                 )}
               </div>

@@ -13,6 +13,10 @@ import { ehTransformavel, META_DO_TRANSFORMAR, type MarcaDoTransformar } from ".
 import { fraseDoQueSaiu } from "./atalhos-do-tipo";
 import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud, inserirQuebra } from "./extensoes";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
+import { posicoesDasListasQueFaltam } from "./listas-que-faltam";
+import { ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
+import JanelinhaDaReferenciaNaLista from "./JanelinhaDaReferencia";
+import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
 import { escreverArroba, inserirCitacao, trocarCitacao } from "./citar";
 import { citacaoRapida } from "../citacoes/rapida";
 import JanelaDeCitacao from "./JanelaDeCitacao";
@@ -67,6 +71,8 @@ interface Props {
   aoMudarTodos?: MudarTodos;
   /** Quem sabe escrever as citações na norma (o texto mostrado em cada citação e os avisos do texto). */
   citacoes?: CitacoesNoTexto;
+  /** As referências montadas dentro do bloco "Lista de referências" (5d-2). Sem isto, o bloco mostra só o aviso. */
+  listas?: ListasNoTexto;
   /** As referências do trabalho, para a janela da citação. Sem isto, não há "@" nem "Citar @". */
   lerReferencias?: () => Referencia[];
   /** Como uma citação ficaria na norma, para a janela. */
@@ -94,6 +100,7 @@ export default function Editor({
   titulos: titulosDados,
   aoMudarTodos,
   citacoes: citacoesDadas,
+  listas: listasDadas,
   lerReferencias,
   previaDaCitacao,
   aoCadastrarReferencia,
@@ -134,6 +141,9 @@ export default function Editor({
   const aparencia = useMemo(() => aparenciaDada ?? new AparenciaDaNorma(), [aparenciaDada]);
   const titulos = useMemo(() => titulosDados ?? new TitulosDoTrabalho(), [titulosDados]);
   const citacoes = useMemo(() => citacoesDadas ?? new CitacoesNoTexto(() => []), [citacoesDadas]);
+  const listas = useMemo(() => listasDadas ?? new ListasNoTexto(() => Promise.resolve(null)), [listasDadas]);
+  // A janelinha de uma referência da lista (5d-2).
+  const referenciaNaLista = useMemo(() => new ControleDaReferenciaNaLista(), []);
   const podeCitar = !!lerReferencias;
   const notaCtl = useMemo(() => new ControleDaNota(), []);
   const imagens = useMemo(() => imagensDadas ?? new ImagensNoEditor(() => [], () => {}), [imagensDadas]);
@@ -160,7 +170,7 @@ export default function Editor({
   arroba.aoCadastrar = aoCadastrarReferencia ?? null;
 
   const editor = useEditor({
-    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, undefined, listaDaReferencia),
+    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, undefined, listaDaReferencia, listas),
     content: editorDosBlocos(inicial),
     editorProps: { attributes: { class: "texto", "aria-label": "Texto do trabalho", spellcheck: "true", lang: "pt-BR" } },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
@@ -231,6 +241,18 @@ export default function Editor({
     citacoes.agendar(0);
     return () => citacoes.ligar(null);
   }, [editor, citacoes]);
+
+  // As listas de referências do texto (5d-2): refeitas depois das citações, que mudam com o texto, as obras e a norma.
+  useEffect(() => {
+    if (!editor) return;
+    listas.ligar(editor);
+    listas.agendar(0);
+    const desligar = citacoes.ouvir(() => listas.agendar());
+    return () => {
+      desligar();
+      listas.ligar(null);
+    };
+  }, [editor, citacoes, listas]);
 
   reconhecimento.aoTransformar = (t) => {
     if (!editor) return;
@@ -378,7 +400,7 @@ export default function Editor({
           </button>
         </div>
       )}
-      <AvisosDoTexto citacoes={citacoes} />
+      <AvisosDoTexto citacoes={citacoes} editor={editor} />
       <div className="colunas">
         {esquerda ?? (estruturaRecolhida ? (
           <div className="estrutura-tira">
@@ -419,6 +441,8 @@ export default function Editor({
       <MenuDoArroba controle={arroba} previa={previaDaCitacao} />
       <MenuDoArroba controle={outraObra} previa={previaDaCitacao} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
+      <ListasDosBlocos listas={listas} editor={editor} controle={referenciaNaLista} tituloDasConsultadas={listas.pronta?.tituloDasConsultadas ?? "Obras consultadas"} />
+      <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} aoFechar={() => editor?.commands.focus()} />
       <AvisoDeCitacao controle={reconhecimento} />
       {estadoDaNota.aberta && (
         <JanelaDaNota
@@ -475,9 +499,9 @@ export default function Editor({
             editor.commands.focus();
             citacoes.agendar(0);
           }}
-          aoAbrirJanela={(c) => {
+          aoAbrirJanela={(c, secao) => {
             edicao.fechar();
-            janela.abrirParaEditar(estadoDaEdicao.pos, c);
+            janela.abrirParaEditar(estadoDaEdicao.pos, c, secao);
           }}
           aoRemover={() => {
             if (!editor) return;
@@ -526,14 +550,32 @@ export default function Editor({
 }
 
 /** Avisos sobre o texto todo (falta a lista de referências, ou ela aparece mais de uma vez). Não impedem o PDF. */
-function AvisosDoTexto({ citacoes }: { citacoes: CitacoesNoTexto }) {
+function AvisosDoTexto({ citacoes, editor }: { citacoes: CitacoesNoTexto; editor: EditorTipTap | null }) {
   useSyncExternalStore(citacoes.ouvir, citacoes.ler);
   if (citacoes.avisosDoTexto.length === 0) return null;
+  const faltam = citacoes.avisosDoTexto.some((a) => a.tipo === "capitulo-sem-lista");
+  // Com a lista ao fim de cada capítulo (5d-2): põe o bloco da lista no fim de cada capítulo que cita e não tem.
+  const inserirAsQueFaltam = () => {
+    if (!editor) return;
+    const tipo = editor.schema.nodes[NO_DA_LISTA_DE_REFERENCIAS];
+    const tr = editor.state.tr;
+    for (const pos of posicoesDasListasQueFaltam(editor.state.doc)) tr.insert(pos, tipo.create());
+    if (!tr.docChanged) return;
+    editor.view.dispatch(tr);
+    citacoes.agendar(0);
+  };
   return (
     <div className="faixa-aviso" role="status">
-      {citacoes.avisosDoTexto.map((a) => (
-        <span key={a.tipo}>{a.mensagem}</span>
-      ))}
+      <div className="faixa-aviso-textos">
+        {citacoes.avisosDoTexto.map((a, i) => (
+          <span key={`${a.tipo}-${i}`}>{a.mensagem}</span>
+        ))}
+      </div>
+      {faltam && (
+        <button type="button" className="mini" onClick={inserirAsQueFaltam}>
+          Inserir as listas que faltam
+        </button>
+      )}
     </div>
   );
 }
@@ -966,7 +1008,7 @@ function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho, aoEsconder 
                 <>
                   {rotulo}
                   <span className="dica" style={{ display: "block" }}>
-                    lista montada pela norma
+                    obras citadas, na forma da norma
                   </span>
                 </>
               ) : t.glossario ? (
@@ -1057,8 +1099,8 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
           key={chaveDoItem(item, i)}
           item={item}
           escolhido={i === estado.selecionado}
-          previa={i === estado.selecionado && item.tipo === "obra" ? () => textoDaPrevia(item, estado.consulta.localizador, previa, estado.base, estado.soOAno) : null}
-          chaveDaPrevia={item.tipo === "obra" ? JSON.stringify([item.referencia.id, estado.consulta.localizador, estado.base, estado.soOAno]) : ""}
+          previa={i === estado.selecionado && item.tipo === "obra" ? () => textoDaPrevia(item, estado.consulta.localizador, estado.consulta.depois, previa, estado.base, estado.soOAno) : null}
+          chaveDaPrevia={item.tipo === "obra" ? JSON.stringify([item.referencia.id, estado.consulta.localizador, estado.consulta.depois, estado.base, estado.soOAno]) : ""}
           aoEscolher={() => controle.confirmar(i)}
         />
       ))}
@@ -1081,16 +1123,17 @@ const chaveDoItem = (i: ItemDoArroba, k: number) => (i.tipo === "obra" ? i.refer
 function textoDaPrevia(
   item: Extract<ItemDoArroba, { tipo: "obra" }>,
   localizador: Parameters<typeof citacaoRapida>[1],
+  depois: string | undefined,
   previa?: PreviaDaCitacao,
   base?: Citacao | null,
   soOAno = false,
 ): ReturnType<PreviaDaCitacao> {
   // No ";": como a citação fica com a obra acrescentada.
   if (base) {
-    const nova = acrescentarObra(base, item.referencia.id, localizador);
+    const nova = acrescentarObra(base, item.referencia.id, localizador, depois);
     return nova.ok ? (previa?.(nova.citacao) ?? null) : null;
   }
-  return previa?.(citacaoRapida(item.referencia.id, localizador, soOAno, soOAno ? "só o ano" : undefined)) ?? null;
+  return previa?.(citacaoRapida(item.referencia.id, localizador, soOAno, soOAno ? "só o ano" : undefined, depois)) ?? null;
 }
 
 function LinhaDoArroba({

@@ -50,6 +50,8 @@ export interface EscolhaDoArroba {
   /** Shift+Enter: o autor faz parte da frase, "Silva (2019)". */
   autorNoTexto: boolean;
   localizador?: Localizador;
+  /** O texto livre depois da obra: "@silva 15, grifos no original" (5d-2). */
+  depois?: string;
 }
 
 /** As linhas da lista para o que foi digitado depois do "@". */
@@ -161,7 +163,7 @@ export class ControleDoArroba {
   confirmar(indice = this.estado.selecionado, autorNoTexto = false) {
     const item = this.estado.itens[indice];
     if (!item || !escolhivel(item) || !this.comando) return;
-    this.comando({ item, autorNoTexto, localizador: this.estado.consulta.localizador });
+    this.comando({ item, autorNoTexto, localizador: this.estado.consulta.localizador, depois: this.estado.consulta.depois });
   }
 
   /** As setas andam entre as linhas que se escolhem; Enter e Tab escolhem. O Esc é do próprio editor. */
@@ -223,12 +225,12 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
           },
           items: ({ query }) => itensDoArroba(controle.lerReferencias(), consultaRapida(query)),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
-            const { item, autorNoTexto, localizador } = props;
+            const { item, autorNoTexto, localizador, depois } = props;
             if (item.tipo === "obra") {
               // "-@silva": o traço sai junto, e a citação entra com só o ano.
               const soOAno = tracoDoSoOAno(editor.state, range.from);
               const de = soOAno ? range.from - 1 : range.from;
-              const citacao = soOAno ? citacaoRapida(item.referencia.id, localizador, true, "só o ano") : citacaoRapida(item.referencia.id, localizador, autorNoTexto);
+              const citacao = soOAno ? citacaoRapida(item.referencia.id, localizador, true, "só o ano", depois) : citacaoRapida(item.referencia.id, localizador, autorNoTexto, undefined, depois);
               editor.view.dispatch(inserirCitacao(editor.state, de, range.to, citacao));
               return;
             }
@@ -293,11 +295,11 @@ export function arrobaDoPontoEVirgula(controle: ControleDoArroba, janela: Contro
             return itens;
           },
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
-            const { item, localizador } = props;
+            const { item, localizador, depois } = props;
             const alvo = citacaoAntes(editor, range.from);
             if (!alvo) return;
             if (item.tipo === "obra") {
-              const nova = acrescentarObra(alvo.citacao, item.referencia.id, localizador);
+              const nova = acrescentarObra(alvo.citacao, item.referencia.id, localizador, depois);
               if (!nova.ok) return;
               // Uma mudança só: tira o que foi digitado depois do ";" (e o ";") e acrescenta a obra. Ctrl+Z desfaz as duas coisas.
               const tr = editor.state.tr.delete(range.from, range.to).setNodeMarkup(alvo.pos, undefined, { dados: nova.citacao });

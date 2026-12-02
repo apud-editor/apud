@@ -1,7 +1,20 @@
 import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Citacao, Referencia } from "../documento/modelo";
-import { aplicarPaginas, acrescentarObra, comFormaNoTexto, descreverJanelinha, formaNoTexto, tirarObra, trocarObra, type FormaNoTexto } from "../citacoes/leve";
+import {
+  aplicarPaginas,
+  aplicarTextosLivres,
+  acrescentarObra,
+  comFormaNoTexto,
+  descreverJanelinha,
+  formaNoTexto,
+  textosLivresDa,
+  tirarObra,
+  trocarObra,
+  type FormaNoTexto,
+  type ResultadoDasPaginas,
+  type TextoLivre,
+} from "../citacoes/leve";
 import { obrasDaCitacao } from "../documento/modelo";
 import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
 import type { EstadoDaEdicao } from "./edicao-da-citacao";
@@ -9,6 +22,8 @@ import { Icone } from "./icones";
 import { ondeFica } from "./posicao";
 import { Teclas } from "./Teclas";
 import { FormasDoAutor } from "./FormasDoAutor";
+import type { IdDaSecao } from "../citacoes/secoes";
+import { semACitacaoAMao } from "../citacoes/a-mao-na-tela";
 
 /** O cabeçalho e a barra do editor ficam por cima da janelinha: ela não sobe até eles. */
 const TOPO_LIVRE = 132;
@@ -22,13 +37,16 @@ interface Props {
   /** Grava a citação no texto e fecha. */
   aoAplicar: (c: Citacao) => void;
   /** "Mais opções…": abre a janela completa, já com o que foi mudado aqui. */
-  aoAbrirJanela: (c: Citacao) => void;
+  aoAbrirJanela: (c: Citacao, secao?: IdDaSecao) => void;
   aoRemover: () => void;
   /** Fecha sem mudar nada. */
   aoFechar: () => void;
   /** Abre a gaveta de referências para cadastrar uma obra. */
   aoCadastrar?: () => void;
 }
+
+/** As obras que já têm texto livre: as caixas delas começam abertas. */
+const comTexto = (textos: TextoLivre[]) => new Set(textos.flatMap((t, i) => (t.antes || t.depois ? [i] : [])));
 
 /** Quantas obras a lista da janelinha mostra de uma vez; as outras aparecem ao digitar mais. */
 const MAXIMO_NA_LISTA = 6;
@@ -50,6 +68,9 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
   const original = estado.citacao!;
   const [c, setC] = useState<Citacao>(original);
   const [paginas, setPaginas] = useState<string[]>(() => descreverJanelinha(original).linhas.map((l) => l.pagina));
+  // O texto livre antes e depois de cada obra (5d-2): as caixas só aparecem quando a pessoa pede, ou quando a obra já tem texto.
+  const [textos, setTextos] = useState<TextoLivre[]>(() => textosLivresDa(original));
+  const [abertos, setAbertos] = useState<Set<number>>(() => comTexto(textosLivresDa(original)));
   /** Escolhendo a obra: a linha a trocar, ou "nova" para acrescentar outra. */
   const [escolhendo, setEscolhendo] = useState<number | "nova" | null>(null);
   const [busca, setBusca] = useState("");
@@ -62,7 +83,10 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
   const porId = useMemo(() => new Map(referencias.map((r) => [r.id, r])), [referencias]);
 
   // O que a citação ficaria com as páginas escritas (e o erro, se alguma não se entende).
-  const rascunho = useMemo(() => aplicarPaginas(c, paginas), [c, paginas]);
+  const rascunho = useMemo((): ResultadoDasPaginas => {
+    const r = aplicarPaginas(c, paginas);
+    return r.ok ? { ok: true, citacao: aplicarTextosLivres(r.citacao, textos) } : r;
+  }, [c, paginas, textos]);
   const citacaoAgora = rascunho.ok ? rascunho.citacao : c;
   // Num estilo importado, a prévia chega do worker (4a-3b).
   const montada = usePrevia(() => previa(citacaoAgora), JSON.stringify(citacaoAgora));
@@ -142,6 +166,23 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
   const vistas = opcoes.slice(0, MAXIMO_NA_LISTA);
   const ativoValido = Math.min(ativo, Math.max(0, vistas.length - 1));
 
+  /** Depois de trocar, acrescentar ou tirar uma obra: os campos voltam a refletir a citação nova. */
+  const sincronizar = (citacao: Citacao, refazerAsCaixas = false) => {
+    setPaginas(descreverJanelinha(citacao).linhas.map((l) => l.pagina));
+    const t = textosLivresDa(citacao);
+    setTextos(t);
+    setAbertos((antes) => (refazerAsCaixas ? comTexto(t) : new Set([...antes, ...comTexto(t)])));
+  };
+
+  const abrirTexto = (i: number) => {
+    setAbertos((antes) => new Set(antes).add(i));
+    setTimeout(() => document.getElementById(`jc-antes-${i}`)?.focus());
+  };
+  const mudarTexto = (i: number, parte: keyof TextoLivre, valor: string) => {
+    setTextos((atuais) => atuais.map((t, k) => (k === i ? { ...t, [parte]: valor } : t)));
+    setErro(null);
+  };
+
   const abrirLista = (alvo: number | "nova") => {
     setEscolhendo(alvo);
     setBusca("");
@@ -158,7 +199,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
       const nova = acrescentarObra(base, r.id);
       if (!nova.ok) return setErro({ indice: 0, mensagem: nova.mensagem });
       setC(nova.citacao);
-      setPaginas(descreverJanelinha(nova.citacao).linhas.map((l) => l.pagina));
+      sincronizar(nova.citacao);
       setEscolhendo(null);
       setErro(null);
       focarPagina(descreverJanelinha(nova.citacao).linhas.length - 1);
@@ -167,7 +208,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
     const troca = trocarObra(base, escolhendo, r.id);
     if (!troca.ok) return setErro({ indice: escolhendo, mensagem: troca.mensagem });
     setC(troca.citacao);
-    setPaginas(descreverJanelinha(troca.citacao).linhas.map((l) => l.pagina));
+    sincronizar(troca.citacao);
     setEscolhendo(null);
     setErro(null);
     focarPagina(escolhendo);
@@ -185,7 +226,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
     const r = tirarObra(base, i);
     if (!r.ok) return;
     setC(r.citacao);
-    setPaginas(descreverJanelinha(r.citacao).linhas.map((l) => l.pagina));
+    sincronizar(r.citacao, true);
     setErro(null);
     focarPagina(Math.max(0, i - 1));
   };
@@ -200,6 +241,12 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
       setEscolhendo(null);
       focarPagina(voltar);
     } else aoFechar();
+  };
+
+  const aoEnterNoTexto = (ev: React.KeyboardEvent) => {
+    if (ev.key !== "Enter") return;
+    ev.preventDefault();
+    confirmar();
   };
 
   const nomeDaObra = (i: number) => {
@@ -264,6 +311,36 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
                   </button>
                 )}
               </div>
+              {abertos.has(i) ? (
+                <div className="jc-texto-livre">
+                  <label className="oculto" htmlFor={`jc-antes-${i}`}>
+                    Texto antes da obra {i + 1}
+                  </label>
+                  <input
+                    id={`jc-antes-${i}`}
+                    className="jc-antes"
+                    value={textos[i]?.antes ?? ""}
+                    placeholder="Antes: cf."
+                    onChange={(ev) => mudarTexto(i, "antes", ev.target.value)}
+                    onKeyDown={aoEnterNoTexto}
+                  />
+                  <label className="oculto" htmlFor={`jc-depois-${i}`}>
+                    Texto depois da obra {i + 1}
+                  </label>
+                  <input
+                    id={`jc-depois-${i}`}
+                    className="jc-depois"
+                    value={textos[i]?.depois ?? ""}
+                    placeholder="Depois: grifos no original"
+                    onChange={(ev) => mudarTexto(i, "depois", ev.target.value)}
+                    onKeyDown={aoEnterNoTexto}
+                  />
+                </div>
+              ) : (
+                <button type="button" className="jc-mais-texto" onClick={() => abrirTexto(i)}>
+                  + texto antes e depois
+                </button>
+              )}
               {mensagem && <span className="erro-form">{mensagem}</span>}
             </li>
           );
@@ -346,6 +423,11 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
               <span className="janela-texto">
                 <PedacosDaCitacao pedacos={montada.pedacos} />
               </span>
+              {montada.automatica && (
+                <span className="jc-automatica">
+                  Automático: <PedacosDaCitacao pedacos={montada.automatica} />
+                </span>
+              )}
               {montada.avisos.map((a, i) => (
                 <span key={i} className="aviso-form">
                   Atenção: {a.mensagem}
@@ -375,6 +457,16 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
             </button>
             {menuAberto && (
               <div className="jc-menu-caixa" role="menu">
+                {acoes.includes("escrever-a-mao") && (
+                  <button type="button" role="menuitem" className="opcao" onClick={() => aoAbrirJanela(citacaoAgora, "amao")}>
+                    Escrever à mão…
+                  </button>
+                )}
+                {acoes.includes("voltar-ao-automatico") && (
+                  <button type="button" role="menuitem" className="opcao" onClick={() => aoAplicar(semACitacaoAMao(citacaoAgora))}>
+                    Voltar ao automático
+                  </button>
+                )}
                 {acoes.includes("remover") && (
                   <button type="button" role="menuitem" className="opcao" onClick={aoRemover}>
                     Remover citação

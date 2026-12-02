@@ -31,8 +31,8 @@ export function localizadorDoTexto(texto: string): Localizador | null {
   return null;
 }
 
-function obraNoFormulario(referencia: string, l?: Localizador, grifo = false, traducao = false): ObraNoFormulario {
-  const base = { ...obraVazia(), referencia, grifo, traducao };
+function obraNoFormulario(referencia: string, l?: Localizador, grifo = false, traducao = false, depois = ""): ObraNoFormulario {
+  const base = { ...obraVazia(), referencia, grifo, traducao, depois };
   if (!l) return base;
   if (l.tipo === "pagina") return { ...base, onde: "pagina", valor: l.valor };
   if (!l.rotulo.trim() && TEMPO.test(l.valor.trim())) return { ...base, onde: "tempo", valor: l.valor };
@@ -42,9 +42,10 @@ function obraNoFormulario(referencia: string, l?: Localizador, grifo = false, tr
 /**
  * Uma citação de uma obra só, pela mesma conferência da janela. Com o autor no
  * texto, `autor` é a forma do nome (5c-2): "só o ano" é o `-@silva` do "@".
+ * `depois` é o texto livre depois da obra (5d-2): "@silva 15, grifos no original".
  */
-export function citacaoRapida(referencia: string, localizador?: Localizador, autorNoTexto = false, autor?: FormaDoAutorNoTexto): Citacao {
-  const f = { ...formularioNovo(), autorNoTexto: autorNoTexto || !!autor, ...(autor ? { autor } : {}), obras: [obraNoFormulario(referencia, localizador)] };
+export function citacaoRapida(referencia: string, localizador?: Localizador, autorNoTexto = false, autor?: FormaDoAutorNoTexto, depois = ""): Citacao {
+  const f = { ...formularioNovo(), autorNoTexto: autorNoTexto || !!autor, ...(autor ? { autor } : {}), obras: [obraNoFormulario(referencia, localizador, false, false, depois)] };
   const r = formularioParaCitacao(f);
   if (!r.ok) throw new Error(r.erros.map((e) => e.mensagem).join(" "));
   return r.citacao;
@@ -60,6 +61,12 @@ export interface ConsultaRapida {
   localizador?: Localizador;
   /** Depois da vírgula veio algo que não entendi como localizador. */
   localizadorNaoEntendido?: string;
+  /**
+   * O texto livre depois da obra (5d-2, escolha do Francisco): o que vem depois
+   * do localizador e de uma vírgula, "@silva 15, grifos no original". Só vale
+   * com um localizador escrito antes (sem ele, a vírgula é do localizador).
+   */
+  depois?: string;
 }
 
 /**
@@ -67,6 +74,11 @@ export interface ConsultaRapida {
  * no fim e só pode ser localizador ("silva 15", "silva art. 5", "silva 3:20")
  * é o localizador; o resto é a busca. Um número de quatro dígitos ("silva 2019")
  * é ano, e continua sendo busca.
+ *
+ * O texto livre depois da obra (5d-2): com o localizador escrito, uma vírgula e
+ * mais texto, "silva 15, grifos no original" e "silva, p. 15, grifos no
+ * original": o que vem depois do localizador é o `depois`. Se o que vem depois
+ * da vírgula também é um localizador ("silva 4, 9"), continua valendo o de antes.
  */
 export function consultaRapida(texto: string): ConsultaRapida {
   const i = texto.indexOf(",");
@@ -74,8 +86,19 @@ export function consultaRapida(texto: string): ConsultaRapida {
   const busca = texto.slice(0, i).trim();
   const resto = texto.slice(i + 1).trim();
   if (!resto) return { busca };
+  const doInicio = semVirgula(busca);
+  // "silva 15, grifos…": o localizador veio antes da vírgula, e o que sobra é o texto livre.
+  if (doInicio.localizador && !localizadorDoTexto(resto)) return { busca: doInicio.busca, localizador: doInicio.localizador, depois: resto };
   const localizador = localizadorDoTexto(resto);
-  return localizador ? { busca, localizador } : { busca, localizadorNaoEntendido: resto };
+  if (localizador) return { busca, localizador };
+  // "silva, p. 15, grifos…": o localizador depois da primeira vírgula, e o texto livre depois da segunda.
+  const j = resto.indexOf(",");
+  if (j >= 0) {
+    const primeiro = localizadorDoTexto(resto.slice(0, j));
+    const depois = resto.slice(j + 1).trim();
+    if (primeiro && depois) return { busca, localizador: primeiro, depois };
+  }
+  return { busca, localizadorNaoEntendido: resto };
 }
 
 /** O tipo de localizador, sozinho ("art", "cap.", "p"): a pessoa ainda vai digitar o número. */
