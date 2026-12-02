@@ -126,7 +126,7 @@ describe("o PDF usa a citação do processador", () => {
   it("o conversor pede as citações prontas num estilo importado, e as escreve com as marcas", () => {
     const { documento } = documentoDeProva();
     const n = normaComEstiloDoZotero("abnt.txt", ...CARDIOLOGIA);
-    expect(() => documentoParaTypst(documento, n.modelo, { lista: doProcessador(documento, n.modelo, n.csl).lista })).toThrow(/faltam as citações prontas do estilo importado/);
+    expect(() => documentoParaTypst(documento, n.modelo, { listas: doProcessador(documento, n.modelo, n.csl).listas })).toThrow(/faltam as citações prontas do estilo importado/);
     const typst = documentoParaTypstComLista(documento, n.modelo, { csl: n.csl });
     expect(typst).toContain("#metadata(\"apud-obra\")\\(1\\)");
     // Sem citações no texto, não é preciso nada.

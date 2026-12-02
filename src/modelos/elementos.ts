@@ -86,6 +86,9 @@ export const ORDENS_DA_LISTA = ["alfabética", "como a pessoa escreveu"] as cons
 /** Os valores da página nova dos títulos (e da lista de referências). */
 export const PAGINA_NOVA = ["não", "sim", "menos em artigo"] as const;
 
+/** Onde ficam as listas de referências (5d-1b): uma no fim do trabalho, ou uma no fim de cada capítulo. */
+export const LUGAR_DAS_LISTAS = ["no fim do trabalho", "ao fim de cada capítulo"] as const;
+
 /** Os papéis (etapa 3k-1a). O Carta é só o tamanho: 21,59 × 27,94 cm (8,5 × 11 polegadas). */
 export const PAPEIS = ["A4", "Carta"] as const;
 export type Papel = (typeof PAPEIS)[number];
@@ -613,6 +616,12 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // Etapa 3g: a lista começa numa página nova, como a seção primária (na
       // ABNT, menos em artigo). Some com "só este" (Delete na linha no editor).
       opcoes("página nova", opcao(...PAGINA_NOVA)),
+      // 5d-1b (ideia 24 da decisão 37): uma lista no fim do trabalho, ou uma no fim
+      // de cada capítulo (um bloco da lista em cada um, com as obras citadas desde
+      // o bloco de antes). É do trabalho inteiro (escolha do Francisco, 02/12/2026).
+      opcoes("listas", opcao(...LUGAR_DAS_LISTAS)),
+      // 5d-1b (ideia 32): o título da lista das obras consultadas, quando ela sai à parte.
+      montagem("título das obras consultadas", texto()),
       ...daNorma("referências"),
     ],
   },

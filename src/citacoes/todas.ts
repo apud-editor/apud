@@ -17,6 +17,7 @@ import {
   type Citacao,
   type Documento,
   type Referencia,
+  textoSimples,
 } from "../documento/modelo";
 import { avisoDeLimite, limiteDoPerfil } from "./limite";
 import { citacoesDoTexto, criarMotor, pedacosComoTexto, type CitacaoMontada } from "./motor";
@@ -64,31 +65,61 @@ export const textoDaCitacao = (m: CitacaoMontada): string => pedacosComoTexto(m.
 // Avisos sobre o texto como um todo (nada disso impede o PDF)
 
 export interface AvisoDoTexto {
-  tipo: "sem-lista" | "lista-repetida";
+  tipo: "sem-lista" | "lista-repetida" | "capitulo-sem-lista";
   mensagem: string;
 }
 
 /**
- * - há citações de obras e nenhum bloco "Lista de referências": as obras
- *   não aparecem no PDF;
- * - há mais de um bloco "Lista de referências": a lista sai repetida.
+ * - há citações de obras (ou obras que entram sem citação, 5d-1b) e nenhum
+ *   bloco "Lista de referências": as obras não aparecem no PDF;
+ * - há mais de um bloco "Lista de referências": a lista sai repetida. Com a
+ *   lista ao fim de cada capítulo (5d-1b), vários blocos são o esperado, e o
+ *   aviso é o do capítulo com citações e sem o bloco no fim: as obras dele saem
+ *   na lista de outro capítulo.
  * Fala sem referência não conta: ela não vai para a lista.
  */
-export function avisosDoTexto(blocos: Bloco[]): AvisoDoTexto[] {
+export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; semCitacao?: boolean } = {}): AvisoDoTexto[] {
   const listas = blocos.filter((b) => b.tipo === "referencias").length;
   const citaObras = citacoesDoTexto(blocos).some((c) => obrasDaCitacao(c).length > 0);
   const avisos: AvisoDoTexto[] = [];
-  if (citaObras && listas === 0) {
+  if ((citaObras || opcoes.semCitacao) && listas === 0) {
     avisos.push({
       tipo: "sem-lista",
       mensagem: "O texto tem citações, mas falta a lista de referências. Digite / e escolha “Lista de referências” onde ela deve sair.",
     });
   }
-  if (listas > 1) {
+  if (opcoes.porCapitulo) {
+    if (listas > 0) avisos.push(...capitulosSemLista(blocos));
+  } else if (listas > 1) {
     avisos.push({
       tipo: "lista-repetida",
       mensagem: `A lista de referências aparece ${listas} vezes. Deixe só uma: apague as outras.`,
     });
   }
+  return avisos;
+}
+
+/** Com a lista ao fim de cada capítulo (5d-1b): os capítulos (do título de nível 1 ao próximo) com citações e sem o bloco da lista. */
+function capitulosSemLista(blocos: Bloco[]): AvisoDoTexto[] {
+  const avisos: AvisoDoTexto[] = [];
+  let titulo: string | undefined;
+  let inicio = 0;
+  const fechar = (fim: number) => {
+    const trecho = blocos.slice(inicio, fim);
+    const cita = citacoesDoTexto(trecho).some((c) => obrasDaCitacao(c).length > 0);
+    if (titulo !== undefined && cita && !trecho.some((b) => b.tipo === "referencias")) {
+      avisos.push({
+        tipo: "capitulo-sem-lista",
+        mensagem: `O capítulo “${titulo}” tem citações, mas não tem a lista de referências no fim: as obras dele saem na lista de outro capítulo. Digite / no fim do capítulo e escolha “Lista de referências”.`,
+      });
+    }
+  };
+  blocos.forEach((b, i) => {
+    if (b.tipo !== "titulo" || b.nivel !== 1) return;
+    fechar(i);
+    titulo = textoSimples(b.trechos).trim() || "sem título";
+    inicio = i;
+  });
+  fechar(blocos.length);
   return avisos;
 }

@@ -16,6 +16,7 @@
 import CSL, { type Engine } from "citeproc";
 import type { ItemCsl } from "./csl-json";
 import { TERMOS_DO_CSL } from "./termos-do-csl";
+import type { PlanoDasListas } from "./dados-da-lista";
 
 export type { ItemCsl } from "./csl-json";
 
@@ -211,6 +212,8 @@ interface EstiloPronto {
   motor: Engine;
   /** As obras que o motor tem agora, pelo código, como texto (para saber o que mudou). */
   obras: Map<string, string>;
+  /** O último pedido de citações deixou obras não citadas no processador (5d). */
+  comNaoCitadas?: boolean;
   itens: Map<string, ItemCsl>;
 }
 
@@ -218,9 +221,9 @@ interface EstiloPronto {
 const estilos = new Map<string, EstiloPronto>();
 const MAXIMO_DE_ESTILOS = 4;
 
-/** As últimas listas montadas: a Prévia pede a mesma lista a cada letra digitada. */
+/** As últimas listas montadas: a Prévia pede a mesma lista a cada letra digitada (com a lista por capítulo, uma por capítulo). */
 const listas = new Map<string, ListaPronta>();
-const MAXIMO_DE_LISTAS = 8;
+const MAXIMO_DE_LISTAS = 32;
 
 function guardar<T>(mapa: Map<string, T>, chave: string, valor: T, maximo: number) {
   mapa.delete(chave);
@@ -267,6 +270,12 @@ function porAsObras(estilo: EstiloPronto, itens: ItemCsl[]): string[] {
   const ids = itens.map((i) => i.id);
   const novas = new Map(itens.map((i) => [i.id, JSON.stringify(i)]));
   const mudaram = ids.filter((id) => estilo.obras.has(id) && estilo.obras.get(id) !== novas.get(id));
+  // As não citadas de um pedido de citações de antes (5d) saem: a lista é só destas obras. Antes
+  // de trocar as obras, porque o processador relê as que tinha.
+  if (estilo.comNaoCitadas) {
+    estilo.motor.updateUncitedItems([]);
+    estilo.comNaoCitadas = false;
+  }
   estilo.itens.clear();
   for (const i of itens) estilo.itens.set(i.id, i);
   if (mudaram.length) estilo.motor.updateItems(ids.filter((id) => !mudaram.includes(id)));
@@ -305,6 +314,31 @@ export function montarLista(csl: string, itens: ItemCsl[]): ListaPronta {
   guardar(listas, chave, lista, MAXIMO_DE_LISTAS);
   return lista;
 }
+
+/**
+ * As listas de um trabalho prontas (5d-1b): uma por bloco "Lista de
+ * referências" que sai (no fim do trabalho, uma só; ao fim de cada capítulo,
+ * uma por capítulo) e as obras consultadas à parte.
+ */
+export interface ListasProntas {
+  porBloco: Array<{ bloco: number; lista: ListaPronta }>;
+  /** As obras consultadas numa lista à parte, que sai logo depois da última lista. */
+  consultadas?: ListaPronta;
+  porCapitulo: boolean;
+}
+
+/**
+ * Monta as listas do plano (citacoes/dados-da-lista.ts). Num estilo importado,
+ * a lista do fim do trabalho já vem do mesmo processador das citações
+ * (`principal`), para os números e as letras baterem.
+ */
+export function montarListas(csl: string, plano: PlanoDasListas, principal?: ListaPronta): ListasProntas {
+  const porBloco = plano.listas.map((l) => ({ bloco: l.bloco, lista: !plano.porCapitulo && principal ? principal : montarLista(csl, l.itens) }));
+  return { porBloco, porCapitulo: plano.porCapitulo, ...(plano.consultadas.length ? { consultadas: montarLista(csl, plano.consultadas) } : {}) };
+}
+
+/** A lista do fim do trabalho (ou a do primeiro capítulo): a de antes da 5d-1b. */
+export const listaPrincipal = (listas: ListasProntas | undefined): ListaPronta | undefined => listas?.porBloco[0]?.lista;
 
 // ---------------------------------------------------------------------------
 // As citações no texto, num estilo importado (4a-3b, decisão 17)
@@ -362,6 +396,7 @@ export function montarCitacoes(csl: string, itens: ItemCsl[], chamadas: ObraNaCh
   const nasChamadas = new Set(validas.flat().map((o) => o.id));
   const naoCitadas = ids.filter((id) => !nasChamadas.has(id));
   const feitas = pedidas.length ? estilo.motor.rebuildProcessorState(pedidas, "apud", naoCitadas) : [];
+  if (pedidas.length && naoCitadas.length) estilo.comNaoCitadas = true;
   const porChamada = new Map(feitas.map(([id, , html]) => [id, html]));
   const citacoes = validas.map((_, i) => {
     const html = porChamada.get(`apud-${i}`) ?? "";

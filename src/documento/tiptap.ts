@@ -35,6 +35,7 @@ import {
   type AlinhamentoDaCelula,
   type Bloco,
   type Citacao,
+  type ListaDeReferencias,
   type Excecoes,
   type Identificacao,
   type ItemDeLista,
@@ -119,7 +120,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     case NO_DO_ESPACO:
       return [{ tipo: "espaco", ...tamanhoDoNo(no.attrs) }];
     case NO_DA_LISTA_DE_REFERENCIAS:
-      return [{ tipo: "referencias", ...excecoesDe(no) }];
+      return [{ tipo: "referencias", ...excecoesDe(no), ...mudancasDaListaDe(no) }];
     case NO_DA_PARTE:
       return [{ tipo: no.attrs?.tipo === "anexo" ? "anexo" : "apendice", trechos: trechosDe(no), ...excecoesDe(no) }];
     case NO_DO_GLOSSARIO:
@@ -166,6 +167,16 @@ function excecoesDe(no: JSONContent): { excecoes?: Excecoes } {
   const elemento = elementoDoNo(no.type ?? "", no.type === NO_DA_PARTE ? no.attrs?.tipo : no.attrs?.level);
   const ex = elemento ? excecoesQueValem(elemento, no.attrs?.excecoes) : undefined;
   return ex ? { excecoes: ex } : {};
+}
+
+/** As referências escritas à mão e as movidas no bloco da lista (5d-1b), quando o nó as tem. */
+function mudancasDaListaDe(no: JSONContent): Pick<ListaDeReferencias, "aMao" | "movidas"> {
+  const aMao = no.attrs?.aMao;
+  const movidas = no.attrs?.movidas;
+  return {
+    ...(aMao && typeof aMao === "object" && Object.keys(aMao).length ? { aMao: structuredClone(aMao) as ListaDeReferencias["aMao"] } : {}),
+    ...(Array.isArray(movidas) && movidas.length ? { movidas: structuredClone(movidas) as ListaDeReferencias["movidas"] } : {}),
+  };
 }
 
 /** O identificador da figura ou tabela (etapa 3g), se o nó tem um válido. */
@@ -388,8 +399,15 @@ function noDoBloco(b: Bloco): JSONContent {
       return { type: "quebraDePagina" };
     case "espaco":
       return { type: NO_DO_ESPACO, attrs: atributosDoTamanho(b) };
-    case "referencias":
-      return b.excecoes ? { type: NO_DA_LISTA_DE_REFERENCIAS, attrs: { excecoes: { ...b.excecoes } } } : { type: NO_DA_LISTA_DE_REFERENCIAS };
+    case "referencias": {
+      // As referências escritas à mão e as movidas nesta lista (5d-1b) vão com o bloco.
+      const attrs = {
+        ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}),
+        ...(b.aMao ? { aMao: structuredClone(b.aMao) } : {}),
+        ...(b.movidas ? { movidas: structuredClone(b.movidas) } : {}),
+      };
+      return Object.keys(attrs).length ? { type: NO_DA_LISTA_DE_REFERENCIAS, attrs } : { type: NO_DA_LISTA_DE_REFERENCIAS };
+    }
     case "apendice":
     case "anexo":
       return comTexto({ type: NO_DA_PARTE, attrs: { tipo: b.tipo, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);

@@ -6,8 +6,8 @@
 // testes, que rodam no Node, não há tela para travar: este atalho monta a lista
 // ali mesmo e chama o conversor.
 
-import { itensDoTrabalho } from "../citacoes/dados-da-lista";
-import { montarCitacoes, montarLista, type ListaPronta } from "../citacoes/lista";
+import { itensDoTrabalho, planoDasListas } from "../citacoes/dados-da-lista";
+import { montarCitacoes, montarLista, montarListas, type ListaPronta, type ListasProntas } from "../citacoes/lista";
 import { citacoesDoEstilo, pedidoAoEstilo } from "../citacoes/do-estilo";
 import { origemDasCitacoes, type CitacaoMontada } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -27,21 +27,23 @@ export function listaDoTrabalho(doc: Documento, modelo: ModeloResolvido, csl: st
 }
 
 /**
- * O que o conversor precisa do processador, montado agora: a lista e, num
- * estilo importado (4a-3b), as citações do texto, do mesmo processador.
+ * O que o conversor precisa do processador, montado agora: as listas (5d-1b:
+ * uma por capítulo, se o modelo pede, e as consultadas à parte) e, num estilo
+ * importado (4a-3b), as citações do texto, do mesmo processador.
  */
-export function doProcessador(doc: Documento, modelo: ModeloResolvido, csl: string): { lista?: ListaPronta; citacoes?: CitacaoMontada[] } {
+export function doProcessador(doc: Documento, modelo: ModeloResolvido, csl: string): { listas?: ListasProntas; citacoes?: CitacaoMontada[] } {
   const perfil = perfilDeCitacoes(modelo);
-  if (origemDasCitacoes(perfil) === "apud") return { lista: listaDoTrabalho(doc, modelo, csl) };
+  const plano = planoDasListas(doc, modelo);
+  const temListas = plano.listas.length > 0 || plano.consultadas.length > 0;
+  if (origemDasCitacoes(perfil) === "apud") return temListas ? { listas: montarListas(csl, plano) } : {};
   const pedido = pedidoAoEstilo(doc, perfil, csl);
   const pronto = montarCitacoes(csl, pedido.itens, pedido.chamadas);
-  const temLista = doc.blocos.some((b) => b.tipo === "referencias") && pedido.itens.length > 0;
-  return { ...(temLista ? { lista: pronto.lista } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
+  return { ...(temListas ? { listas: montarListas(csl, plano, pronto.lista) } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
 }
 
-/** documentoParaTypst com a lista de referências (e, num estilo importado, as citações) montada na hora (a partir do estilo CSL). */
+/** documentoParaTypst com as listas de referências (e, num estilo importado, as citações) montadas na hora (a partir do estilo CSL). */
 export function documentoParaTypstComLista(doc: Documento, modelo: ModeloResolvido, opcoes: OpcoesComEstilo = {}): string {
   const { csl, ...resto } = opcoes;
-  const pronto = csl && (!resto.lista || (!resto.citacoes && origemDasCitacoes(perfilDeCitacoes(modelo)) === "estilo")) ? doProcessador(doc, modelo, csl) : {};
-  return documentoParaTypst(doc, modelo, { ...resto, lista: resto.lista ?? pronto.lista, citacoes: resto.citacoes ?? pronto.citacoes });
+  const pronto = csl && (!resto.listas || (!resto.citacoes && origemDasCitacoes(perfilDeCitacoes(modelo)) === "estilo")) ? doProcessador(doc, modelo, csl) : {};
+  return documentoParaTypst(doc, modelo, { ...resto, listas: resto.listas ?? pronto.listas, citacoes: resto.citacoes ?? pronto.citacoes });
 }

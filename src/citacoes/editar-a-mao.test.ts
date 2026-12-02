@@ -193,11 +193,11 @@ describe("num estilo importado (o processador)", () => {
   it("a obra original cadastrada: a chamada do Apud; com “também a obra original”, ela entra na lista do processador", () => {
     const apud: Citacao = { tipo: "apud", original: "x", referenciaOriginal: "freud", obra: obra("costa") };
     expect(noEstilo(documento(apud))).toEqual(["(Freud, 1915 *apud* Costa, 2021)"]);
-    expect(doProcessador(documento(apud), n.modelo, n.csl).lista!.referencias.map((r) => r.id)).toEqual(["costa"]);
+    expect(doProcessador(documento(apud), n.modelo, n.csl).listas!.porBloco[0].lista.referencias.map((r) => r.id)).toEqual(["costa"]);
     const comOriginal = normaComEstiloDoZotero("abnt.txt", "dependentes/revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl", {
       "citação de citação, nas referências": "também a obra original",
     });
-    expect(doProcessador(documento(apud), comOriginal.modelo, comOriginal.csl).lista!.referencias.map((r) => r.id).sort()).toEqual(["costa", "freud"]);
+    expect(doProcessador(documento(apud), comOriginal.modelo, comOriginal.csl).listas!.porBloco[0].lista.referencias.map((r) => r.id).sort()).toEqual(["costa", "freud"]);
   });
 
   it("a citação à mão: o automático é o do processador, e o aviso compara com ele", () => {

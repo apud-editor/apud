@@ -456,7 +456,7 @@ describe("escolhas do autor", () => {
   const abnt = carregarPerfil("abnt.txt").perfil;
   const apa = carregarPerfil("apa.txt").perfil;
 
-  it("ABNT: as 9 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c, 5d)", () => {
+  it("ABNT: as 10 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c, 5d)", () => {
     const e = escolhasDoAutor(abnt);
     expect(e.map((x) => x.chave)).toEqual([
       // 5c-2 (decisão 37, ideia 3): o sobrenome entre parênteses em maiúsculas, como a ABNT pedia até 2022.
@@ -469,9 +469,11 @@ describe("escolhas do autor", () => {
       // 5d-1a (decisão 37, ideia 24): a obra original da citação de citação também na lista.
       "citação de citação, nas referências",
       "referências, destaque do título",
+      // 5d-1b (decisão 37, ideia 32): as obras consultadas numa lista separada ou junto.
+      "referências, obras consultadas",
       "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["maiúsculas e minúsculas", "todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "só a obra consultada", "negrito", "por extenso"]);
+    expect(e.map((x) => x.padrao)).toEqual(["maiúsculas e minúsculas", "todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "só a obra consultada", "negrito", "numa lista separada", "por extenso"]);
     expect(e.find((x) => x.chave === "citação de citação, nas referências")).toMatchObject({ nome: "Obra original da citação de citação", opcoes: ["só a obra consultada", "também a obra original"] });
     // O pedido do uso (5c): as iniciais sempre que há dois autores com o mesmo sobrenome.
     expect(e.find((x) => x.chave === "citação, mesmo sobrenome")!.opcoes).toEqual(["acrescentar iniciais no mesmo ano", "acrescentar iniciais em qualquer ano"]);
@@ -487,9 +489,10 @@ describe("escolhas do autor", () => {
       "citação, sigla da instituição",
       "citação de citação, nas referências",
       "referências, cidade da editora",
+      "referências, obras consultadas",
       "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["primeiro autor e et al.", "não usar", "só a obra consultada", "não mostrar", "iniciais"]);
+    expect(e.map((x) => x.padrao)).toEqual(["primeiro autor e et al.", "não usar", "só a obra consultada", "não mostrar", "numa lista separada", "iniciais"]);
   });
 
   it("não traz regras de outros assuntos (fonte, impressão) nem as fixas da norma", () => {

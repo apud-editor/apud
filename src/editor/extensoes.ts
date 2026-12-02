@@ -369,6 +369,14 @@ function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma) {
     atom: true,
     selectable: true,
     draggable: false,
+    // As referências escritas à mão e as movidas nesta lista (5d-1b): vão e voltam com o
+    // bloco (documento/tiptap.ts). As telas de escrever e mover são da 5d-2.
+    addAttributes() {
+      return {
+        aMao: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
+        movidas: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
+      };
+    },
     parseHTML() {
       return [{ tag: "div[data-lista-de-referencias]" }];
     },

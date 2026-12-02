@@ -233,6 +233,24 @@
 //   vez de abrir a capa sem a logo e jogá-la fora ao salvar. Um arquivo da
 //   versão 23 (ou anterior) abre como está.
 //
+// Versão 25 (etapa 5c): a forma do autor na citação, as partes da instituição,
+//   o nome conhecido e o nome curto da revista; as regras da lista que viraram
+//   uma só (copiaAntesDa5c, copiaDaVersao24).
+//
+// Versão 26 (etapa 5d-1a): o texto livre antes e depois de cada obra da
+//   citação ("antes", "depois"), a obra original cadastrada do apud
+//   ("referenciaOriginal") e a citação escrita à mão ("aMao": o texto da pessoa
+//   e o que o Apud escrevia). A cópia ganha "citação de citação, nas
+//   referências" no valor neutro (copiaDaVersao25).
+//
+// Versão 27 (etapa 5d-1b): a lista. As obras que entram sem citação
+//   ("obrasSemCitacao": { código: "nas referências" | "consultada" }), e o bloco
+//   da lista com as referências escritas à mão ("aMao": { código: { texto,
+//   automatica } }) e as movidas ("movidas": [{ referencia, depoisDe }]). A
+//   cópia ganha as regras novas no valor de hoje (copiaDaVersao26): a lista no
+//   fim do trabalho e as consultadas numa lista separada, "Obras consultadas".
+//   Um arquivo da versão 26 (ou anterior) abre como está.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -249,6 +267,11 @@ import {
   type FormaDoAutorNoTexto,
   type CitacaoAMao,
   type TrechoAMao,
+  type ReferenciaAMao,
+  type TrechoDaReferencia,
+  type MovidaNaLista,
+  type ObraSemCitacao,
+  OBRAS_SEM_CITACAO,
   TIPOS_DE_TRABALHO,
   PRIMEIRA_VERSAO_DO_FORMATO,
   VERSAO_DO_FORMATO,
@@ -302,6 +325,7 @@ import {
   neutroNasDesligadas,
   copiaDaVersao24,
   copiaDaVersao25,
+  copiaDaVersao26,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -315,7 +339,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 26;
+export const VERSAO_DO_ARQUIVO = 27;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -398,7 +422,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // Até a 24, sem as regras de citação da 5c: entram com o valor neutro (o do Em branco), antes de completar o resto.
   const comA5c = dados.versao < 25 ? copiaDaVersao24(semDesligadas, embutido("Em branco"), referenciaDaCopia(semDesligadas, embutido)) : semDesligadas;
   // Até a 25, sem as regras que ganharam efeito na 5d: entram com o valor neutro (o do Em branco).
-  const comA5d = dados.versao < 26 ? copiaDaVersao25(comA5c, embutido("Em branco")) : comA5c;
+  const comA5d1a = dados.versao < 26 ? copiaDaVersao25(comA5c, embutido("Em branco")) : comA5c;
+  // Até a 26, sem as propriedades da lista da 5d-1b: entram com o valor do Em branco (o de hoje).
+  const comA5d = dados.versao < 27 ? copiaDaVersao26(comA5d1a, embutido("Em branco")) : comA5d1a;
   const modelo = incompleta ? completarCopia(comA5d, referenciaDaCopia(comA5d, embutido)) : comA5d;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
@@ -508,6 +534,13 @@ function conferirDocumento(v: unknown): Documento | string {
   }
   // Versão 18 (etapa 3m-1): a Abertura lembra se estava aberta.
   if (v.aberturaAberta !== undefined && v.aberturaAberta !== true) return "a Abertura aberta ou recolhida está estragada";
+  // Versão 27 (5d-1b): as obras que entram na lista sem citação. Uma marca de obra apagada não estraga nada.
+  let obrasSemCitacao: Record<string, ObraSemCitacao> | undefined;
+  if (v.obrasSemCitacao !== undefined) {
+    const marcas = v.obrasSemCitacao;
+    if (!objeto(marcas) || !Object.values(marcas).every((m) => (OBRAS_SEM_CITACAO as readonly unknown[]).includes(m))) return "as obras sem citação estão estragadas";
+    obrasSemCitacao = { ...(marcas as Record<string, ObraSemCitacao>) };
+  }
   // Figura com imagem que não está no arquivo não estraga o trabalho: o Apud avisa na figura.
   return {
     versao: VERSAO_DO_FORMATO,
@@ -518,7 +551,41 @@ function conferirDocumento(v: unknown): Documento | string {
     imagens,
     ...(tituloRepetido?.excecoes ? { tituloRepetido } : {}),
     ...(v.aberturaAberta ? { aberturaAberta: true as const } : {}),
+    ...(obrasSemCitacao && Object.keys(obrasSemCitacao).length ? { obrasSemCitacao } : {}),
   };
+}
+
+const MARCAS_DA_REFERENCIA = ["italico", "negrito", "sublinhado", "versalete", "sobrescrito", "subscrito"] as const;
+
+/** As referências escritas à mão de uma lista (5d-1b): pelo código da obra, o texto em pedaços e o que o Apud escrevia. */
+function conferirReferenciasAMao(v: unknown): Record<string, ReferenciaAMao> | null {
+  if (!objeto(v)) return null;
+  const saida: Record<string, ReferenciaAMao> = {};
+  for (const [id, r] of Object.entries(v)) {
+    if (!objeto(r) || !texto(r.automatica) || !Array.isArray(r.texto)) return null;
+    const pedacos: TrechoDaReferencia[] = [];
+    for (const p of r.texto) {
+      if (!objeto(p) || !texto(p.texto) || !opcional(p.endereco, texto)) return null;
+      if (!MARCAS_DA_REFERENCIA.every((m) => opcional(p[m], simOuNao))) return null;
+      const pedaco: TrechoDaReferencia = { texto: p.texto };
+      for (const m of MARCAS_DA_REFERENCIA) if (p[m]) pedaco[m] = true;
+      if (p.endereco) pedaco.endereco = p.endereco;
+      pedacos.push(pedaco);
+    }
+    saida[id] = { texto: pedacos, automatica: r.automatica };
+  }
+  return saida;
+}
+
+/** As referências movidas de uma lista (5d-1b): cada uma logo depois de outra, ou no começo (null). */
+function conferirMovidas(v: unknown): MovidaNaLista[] | null {
+  if (!Array.isArray(v)) return null;
+  const saida: MovidaNaLista[] = [];
+  for (const m of v) {
+    if (!objeto(m) || !texto(m.referencia) || !m.referencia || !(m.depoisDe === null || texto(m.depoisDe))) return null;
+    saida.push({ referencia: m.referencia, depoisDe: m.depoisDe as string | null });
+  }
+  return saida;
 }
 
 /** O bloco conferido; null se estiver estragado; um texto com o motivo, quando há um (exceção estragada). */
@@ -564,7 +631,13 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
     case "referencias": {
       // Versão 12 (etapa 3g): "só este" na página nova da lista.
       const ex = excecoesDoBloco(b, "referencias");
-      return typeof ex === "string" ? ex : { tipo: "referencias", ...ex };
+      if (typeof ex === "string") return ex;
+      // Versão 27 (5d-1b): as referências escritas à mão e as movidas nesta lista.
+      const aMao = b.aMao === undefined ? undefined : conferirReferenciasAMao(b.aMao);
+      if (aMao === null) return "as referências escritas à mão na lista estão estragadas";
+      const movidas = b.movidas === undefined ? undefined : conferirMovidas(b.movidas);
+      if (movidas === null) return "as referências movidas na lista estão estragadas";
+      return { tipo: "referencias", ...ex, ...(aMao && Object.keys(aMao).length ? { aMao } : {}), ...(movidas?.length ? { movidas } : {}) };
     }
     // Etapa 3g (versão 12): o começo de um apêndice ou anexo, e o glossário.
     case "apendice":

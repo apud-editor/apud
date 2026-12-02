@@ -4,20 +4,87 @@
 // Fica separado de lista.ts de propósito: a tela (a Prévia, a exportação)
 // calcula os dados aqui, sem carregar o citeproc-js, e manda montar a lista no
 // worker (lista-no-worker.ts).
+//
+// Desde a 5d-1b, um trabalho pode ter mais de uma lista: uma ao fim de cada
+// capítulo (ideia 24 da decisão 37), e as obras consultadas numa lista à parte
+// (ideia 32). O plano diz quais obras vão em cada uma.
 
-import type { Documento } from "../documento/modelo";
+import { obraOriginalDaCitacao, obrasDaCitacao, type Documento } from "../documento/modelo";
+import { valorEfetivo } from "../modelos/herdar";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { ItemCsl } from "./csl-json";
-import { criarMotor } from "./motor";
+import { citacoesDoTexto, criarMotor } from "./motor";
 
 /**
- * As obras citadas no trabalho, preparadas pelas regras do modelo, na ordem da
- * primeira citação. São as mesmas que o conversor põe na lista (o mesmo motor
- * de citações, com o mesmo modelo).
+ * As obras da lista de referências do trabalho (a do fim, ou todas as das
+ * listas por capítulo juntas), preparadas pelas regras do modelo, na ordem da
+ * primeira citação, e depois as que entram sem citação. São as mesmas que o
+ * conversor põe na lista (o mesmo motor de citações, com o mesmo modelo).
  */
 export function itensDoTrabalho(doc: Documento, modelo: ModeloResolvido): ItemCsl[] {
   const temLista = doc.blocos.some((b) => b.tipo === "referencias");
   if (!temLista) return [];
   return criarMotor(doc, perfilDeCitacoes(modelo)).itens;
+}
+
+/** Uma lista de referências do trabalho: o bloco "Lista de referências" onde ela sai e as obras dela. */
+export interface ListaPlanejada {
+  /** A posição do bloco no texto (doc.blocos). */
+  bloco: number;
+  itens: ItemCsl[];
+}
+
+/** As listas de um trabalho (5d-1b). */
+export interface PlanoDasListas {
+  /**
+   * As listas que saem, na ordem do texto: no fim do trabalho, uma só, no
+   * primeiro bloco da lista; ao fim de cada capítulo, uma por bloco (pode vir
+   * vazia: o capítulo não citou nada).
+   */
+  listas: ListaPlanejada[];
+  /** As obras consultadas numa lista à parte, que sai logo depois da última lista. */
+  consultadas: ItemCsl[];
+  /** O modelo pede uma lista ao fim de cada capítulo. */
+  porCapitulo: boolean;
+}
+
+/** O modelo pede uma lista ao fim de cada capítulo (5d-1b), e não só no fim do trabalho. */
+export const listasPorCapitulo = (modelo: ModeloResolvido): boolean => valorEfetivo(modelo, "referencias", "listas")?.texto === "ao fim de cada capítulo";
+
+/**
+ * O plano das listas do trabalho (5d-1b).
+ *   - No fim do trabalho (o de hoje): uma lista, no primeiro bloco, com todas
+ *     as obras; um segundo bloco não repete a lista.
+ *   - Ao fim de cada capítulo: cada bloco lista as obras citadas desde o bloco
+ *     de antes (o primeiro, desde o começo do texto), na ordem em que aparecem
+ *     ali; a mesma obra citada em dois capítulos sai nas duas listas. O último
+ *     bloco leva também o que vem depois dele (nada se perde) e as obras que
+ *     entram sem citação ("nas referências").
+ *   - As consultadas à parte (quando o modelo as separa) saem depois da última lista.
+ * As letras 2020a e 2020b são as do trabalho inteiro, as mesmas das citações.
+ */
+export function planoDasListas(doc: Documento, modelo: ModeloResolvido): PlanoDasListas {
+  const porCapitulo = listasPorCapitulo(modelo);
+  const blocos = doc.blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
+  if (!blocos.length) return { listas: [], consultadas: [], porCapitulo };
+  const motor = criarMotor(doc, perfilDeCitacoes(modelo));
+  if (!porCapitulo) return { listas: motor.itens.length ? [{ bloco: blocos[0], itens: motor.itens }] : [], consultadas: motor.consultadas, porCapitulo };
+  const daLista = new Set(motor.citadas);
+  const citadasNoTexto = new Set<string>();
+  const listas = blocos.map((bloco, k): ListaPlanejada => {
+    const ultimo = k === blocos.length - 1;
+    const trecho = doc.blocos.slice(k === 0 ? 0 : blocos[k - 1] + 1, ultimo ? doc.blocos.length : bloco);
+    const ids: string[] = [];
+    for (const c of citacoesDoTexto(trecho)) {
+      const original = obraOriginalDaCitacao(c);
+      for (const id of [...(original ? [original] : []), ...obrasDaCitacao(c).map((o) => o.referencia)]) {
+        if (daLista.has(id) && !ids.includes(id)) ids.push(id);
+      }
+    }
+    ids.forEach((id) => citadasNoTexto.add(id));
+    if (ultimo) ids.push(...motor.citadas.filter((id) => !citadasNoTexto.has(id) && !ids.includes(id)));
+    return { bloco, itens: ids.map((id) => motor.item(id)!) };
+  });
+  return { listas, consultadas: motor.consultadas, porCapitulo };
 }
