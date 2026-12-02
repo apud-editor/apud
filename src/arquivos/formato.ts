@@ -245,6 +245,8 @@ import {
   LINHAS_DO_ESPACO,
   tamanhoDoEspacoValido,
   TIPOS_DE_REFERENCIA,
+  FORMAS_DO_AUTOR_NO_TEXTO,
+  type FormaDoAutorNoTexto,
   TIPOS_DE_TRABALHO,
   PRIMEIRA_VERSAO_DO_FORMATO,
   VERSAO_DO_FORMATO,
@@ -296,6 +298,7 @@ import {
   copiaDaVersao12,
   copiaDaVersao18,
   neutroNasDesligadas,
+  copiaDaVersao24,
   modeloDoArquivo,
   modeloParaArquivo,
   referenciaDaCopia,
@@ -306,7 +309,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 24;
+export const VERSAO_DO_ARQUIVO = 25;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -383,7 +386,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // até a 21, as mudanças por cima do estilo da 4a-3: é completada ao abrir.
   const incompleta = dados.versao < 22;
   const semDesligadas = anteriorA5a3 ? neutroNasDesligadas(lido, embutido("Em branco")) : lido;
-  const modelo = incompleta ? completarCopia(semDesligadas, referenciaDaCopia(semDesligadas, embutido)) : lido;
+  // Até a 24, sem as regras de citação da 5c: entram com o valor neutro (o do Em branco), antes de completar o resto.
+  const comA5c = dados.versao < 25 ? copiaDaVersao24(semDesligadas, embutido("Em branco")) : semDesligadas;
+  const modelo = incompleta ? completarCopia(comA5c, referenciaDaCopia(comA5c, embutido)) : comA5c;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const converter = (regras: Record<string, string>) => (anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras);
@@ -1109,7 +1114,10 @@ export function conferirCitacao(v: unknown): Citacao | null {
     }
     case "narrativa": {
       const obra = conferirObra(v.obra);
-      return obra && { tipo: "narrativa", ...direta, obra };
+      // A forma do autor (5c, versão 25): sem ela, só o sobrenome.
+      if (v.autor !== undefined && !(FORMAS_DO_AUTOR_NO_TEXTO as readonly unknown[]).includes(v.autor)) return null;
+      const autor = v.autor ? { autor: v.autor as FormaDoAutorNoTexto } : {};
+      return obra && { tipo: "narrativa", ...direta, obra, ...autor };
     }
     case "apud": {
       const obra = conferirObra(v.obra);
@@ -1135,8 +1143,9 @@ function conferirData(v: unknown): v is Data {
 
 function conferirAutor(v: unknown): v is Autor {
   if (!objeto(v)) return false;
-  if (v.instituicao !== undefined) return texto(v.instituicao) && v.sobrenome === undefined;
-  return texto(v.sobrenome) && opcional(v.prenomes, texto);
+  // As partes da instituição e o nome pelo qual a pessoa é conhecida: desde a 5c (versão 25).
+  if (v.instituicao !== undefined) return texto(v.instituicao) && v.sobrenome === undefined && opcional(v.jurisdicao, texto) && opcional(v.sigla, texto);
+  return texto(v.sobrenome) && opcional(v.prenomes, texto) && opcional(v.nomeConhecido, texto);
 }
 
 const autores = (v: unknown): v is Autor[] => Array.isArray(v) && v.every(conferirAutor);
@@ -1181,7 +1190,7 @@ export function conferirReferencia(v: unknown): Referencia | null {
   if (v.publicacao !== undefined) {
     const p = v.publicacao;
     if (!objeto(p) || !texto(p.titulo)) return null;
-    if (!["subtitulo", "cidade", "volume", "numero"].every((c) => opcional(p[c], texto))) return null;
+    if (!["subtitulo", "cidade", "volume", "numero", "tituloAbreviado"].every((c) => opcional(p[c], texto))) return null;
     if (!opcional(p.organizadores, autores)) return null;
   }
   return structuredClone(v) as unknown as Referencia;

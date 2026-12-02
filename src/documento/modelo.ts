@@ -92,13 +92,18 @@
 //      mudanças do modelo que a pessoa recusou, "o modelo mudou").
 //  24. Etapa 4a-4. O documento é o mesmo da 23 (a cópia do modelo leva os
 //      dados da instituição, com a logo).
+//  25. Etapa 5c. A citação narrativa pode guardar a forma do autor ("nome
+//      completo" ou "só o ano"); a pessoa autora, o nome pelo qual é conhecida;
+//      a instituição autora, a jurisdição e a sigla; a revista, o nome curto.
+//      Tudo opcional: um documento até a 24 abre como está. A cópia do modelo
+//      ganha as regras de citação novas no valor neutro (o do Em branco).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 24;
+export const VERSAO_DO_FORMATO = 25;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

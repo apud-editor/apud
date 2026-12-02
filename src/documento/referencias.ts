@@ -31,6 +31,13 @@ export type TipoDeReferencia = (typeof TIPOS_DE_REFERENCIA)[number];
 export interface Pessoa {
   sobrenome: string;
   prenomes?: string;
+  /**
+   * O nome pelo qual a pessoa é conhecida, para a citação com o nome completo
+   * (etapa 5c, versão 25): "Francisco Castro" para "Francisco Diniz Só de
+   * Castro". A lista de referências continua com o nome inteiro, como a norma
+   * pede. O CSL-JSON não tem esse campo (a 5f decide como ele vai e volta).
+   */
+  nomeConhecido?: string;
 }
 
 /**
@@ -40,6 +47,19 @@ export interface Pessoa {
  */
 export interface Instituicao {
   instituicao: string;
+  /**
+   * A instituição em partes (decisão 23, etapa 5c, versão 25). Sem elas, o
+   * nome vale como está escrito, como até a versão 24. Com elas, o modelo
+   * decide o que sai e onde (citacoes/instituicao.ts):
+   *   - a jurisdição de um órgão de governo ("Brasil"): a ABNT a põe antes do
+   *     órgão (BRASIL. Ministério da Saúde); a APA não a põe;
+   *   - a sigla ("IBGE"): pode ir na chamada, no lugar do nome por extenso.
+   * O `instituicao` continua sendo o nome inteiro, escrito como sai (o órgão e
+   * as subordinações, com ponto entre elas), para quem não lê as partes (o
+   * CSL-JSON, um Apud de antes).
+   */
+  jurisdicao?: string;
+  sigla?: string;
 }
 
 export type Autor = Pessoa | Instituicao;
@@ -82,6 +102,12 @@ export interface Publicacao {
   cidade?: string;
   volume?: string;
   numero?: string;
+  /**
+   * O nome curto (abreviado) da revista, como a própria revista ou o Crossref
+   * escrevem ("Psicol. Soc."; decisão 30, etapa 5c, versão 25). Vai como
+   * `container-title-short` no CSL-JSON; o modelo decide se a lista o usa.
+   */
+  tituloAbreviado?: string;
 }
 
 /** O evento de um trabalho publicado em anais. */
@@ -201,11 +227,24 @@ export interface ObraCitada {
 }
 
 /**
+ * Como o autor entra na citação narrativa (etapa 5c, versão 25; pedido do
+ * Francisco depois da 3l-2). Sem o campo, só o sobrenome: "Pavan (2025)".
+ *   - "nome completo": o nome do cadastro por extenso, ou o nome pelo qual a
+ *     pessoa é conhecida: "Leonel Pavan (2025)". Acompanha o cadastro;
+ *   - "só o ano": a pessoa escreve o nome na frase, e a citação põe só
+ *     "(2025)", como o "Suprimir autor" do Zotero.
+ */
+export type FormaDoAutorNoTexto = "nome completo" | "só o ano";
+
+export const FORMAS_DO_AUTOR_NO_TEXTO: readonly FormaDoAutorNoTexto[] = ["nome completo", "só o ano"];
+
+/**
  * Uma citação, guardada como uma peça dentro do texto.
  *
  * - parenteses: (Silva, 2019, p. 15), também com várias obras:
  *   (Ferreira, 2006; Silva, 2007)
- * - narrativa: o autor faz parte da frase: Silva (2019, p. 15)
+ * - narrativa: o autor faz parte da frase: Silva (2019, p. 15); com "autor",
+ *   o nome completo (João Silva (2019)) ou só o ano ((2019))
  * - apud: citação de citação. "original" é a obra que você não leu, escrita
  *   por você ("Freud, 1915"); só a obra lida vai para as referências:
  *   (Freud, 1915 apud Costa, 2021)
@@ -216,7 +255,7 @@ export interface ObraCitada {
  */
 export type Citacao =
   | { tipo: "parenteses"; direta?: boolean; obras: ObraCitada[] }
-  | { tipo: "narrativa"; direta?: boolean; obra: ObraCitada }
+  | { tipo: "narrativa"; direta?: boolean; obra: ObraCitada; autor?: FormaDoAutorNoTexto }
   | { tipo: "apud"; direta?: boolean; original: string; obra: ObraCitada }
   | { tipo: "sem-referencia"; texto: string };
 

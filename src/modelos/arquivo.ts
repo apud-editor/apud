@@ -460,6 +460,29 @@ export function copiaDaVersao18(v: unknown): unknown {
 }
 
 /**
+ * As regras de citação que entraram na 5c (versão 25). A cópia de um trabalho
+ * da versão 24 ou anterior não as tem: ganha o valor do Em branco (o neutro,
+ * que faz o que o Apud fazia antes), para o PDF continuar igual. Quando o
+ * modelo do trabalho tem outro valor, "o modelo mudou" pergunta.
+ */
+export const REGRAS_NOVAS_DA_5C: readonly string[] = ["citação, mesmo sobrenome e iniciais"];
+
+/** A cópia de um trabalho até a versão 24, com as regras novas da 5c no valor neutro (o do Em branco). */
+export function copiaDaVersao24(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  const citacoes = copia.valores.get("citacoes");
+  const faltam = REGRAS_NOVAS_DA_5C.filter((nome) => !citacoes?.has(nome));
+  if (!faltam.length || !emBranco) return copia;
+  const novas = new Map(citacoes);
+  for (const nome of faltam) {
+    const neutro = emBranco.valores.get("citacoes")?.get(nome);
+    if (!neutro) continue;
+    const { arquivo: _arquivo, linha: _linha, ...semLugar } = neutro;
+    novas.set(nome, semLugar);
+  }
+  return { ...copia, valores: new Map([...copia.valores, ["citacoes", novas]]) };
+}
+
+/**
  * Até a 5a-2, uma regra de citação "desligada" valia como se não existisse, e
  * a falta dela é hoje o valor neutro, o do Em branco. Numa cópia das versões 5
  * a 18, a regra com efeito que estava desligada passa a ter o valor do Em

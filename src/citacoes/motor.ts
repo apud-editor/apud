@@ -28,7 +28,7 @@
 // norma) escrevem os pedaços cada um do seu jeito.
 
 import type { PerfilResolvido } from "../perfis";
-import { normalizar, semAcentos } from "../perfis/texto";
+import { normalizar, quemPede, semAcentos } from "../perfis/texto";
 import { LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
@@ -85,10 +85,11 @@ export interface CitacaoMontada {
 }
 
 /**
- * Como o autor aparece numa citação (preparado na 5a-3 para a 5c, pedido do
- * Francisco depois da 3l-2; a citação ainda não guarda a forma no .apud):
- *   - "sobrenome": como hoje, "Pavan (2025)", "(Pavan, 2025)";
- *   - "nome completo": o nome do cadastro por extenso, "Leonel Pavan (2025)";
+ * Como o autor aparece numa citação (preparado na 5a-3; desde a 5c, a citação
+ * narrativa guarda a forma no .apud, `Citacao.autor`):
+ *   - "sobrenome": como sempre, "Pavan (2025)", "(Pavan, 2025)";
+ *   - "nome completo": o nome do cadastro por extenso, ou o nome pelo qual a
+ *     pessoa é conhecida (`Pessoa.nomeConhecido`), "Leonel Pavan (2025)";
  *   - "só o ano": a pessoa escreve o nome no texto, e a citação põe só
  *     "(2025)", como o "Suprimir autor" do Zotero ("suppress-author" do CSL).
  */
@@ -128,7 +129,7 @@ export interface Motor {
    * Reis"), sem o ano: num estilo importado numérico, que não tem a forma "só
    * o autor", o nome da narrativa vem daqui (4a-3b).
    */
-  nomesNaNarrativa(referencia: string): Pedaco[];
+  nomesNaNarrativa(referencia: string, forma?: FormaDoAutor): Pedaco[];
 }
 
 // ---------------------------------------------------------------------------
@@ -189,16 +190,21 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     origem: origemDasCitacoes(perfil),
     itens: citadas.map((id) => preparadas[id]),
     citadas,
-    montar(c, forma = "sobrenome") {
-      const montada = montarCitacao(c, ctx, forma);
+    montar(c, forma) {
+      const montada = montarCitacao(c, ctx, forma ?? formaDaCitacao(c));
       for (const o of obrasDaCitacao(c)) jaCitadas.add(o.referencia);
       return montada;
     },
-    nomesNaNarrativa(referencia) {
+    nomesNaNarrativa(referencia, forma) {
       const obra = obras.get(referencia);
-      return obra ? juntar(nomesDaChamada(referencia, obra, "narrativa", ctx)) : [t(APAGADA)];
+      return obra ? juntar(nomesDaChamada(referencia, obra, "narrativa", ctx, forma)) : [t(APAGADA)];
     },
   };
+}
+
+/** A forma do autor que a citação guarda (5c): só a narrativa tem; sem ela, o sobrenome. */
+export function formaDaCitacao(c: Citacao): FormaDoAutor {
+  return (c.tipo === "narrativa" && c.autor) || "sobrenome";
 }
 
 interface Contexto {
@@ -249,13 +255,15 @@ interface NomeNaChamada {
   sobrenome: string;
   prenomes: string;
   instituicao: boolean;
+  /** O nome pelo qual a pessoa é conhecida (5c), para a citação com o nome completo. */
+  conhecido?: string;
 }
 
 function nomesDe(ref: Referencia): NomeNaChamada[] {
   return ref.autores.map((a) =>
     ehInstituicao(a)
       ? { sobrenome: a.instituicao.trim(), prenomes: "", instituicao: true }
-      : { sobrenome: a.sobrenome.trim(), prenomes: (a.prenomes ?? "").trim(), instituicao: false },
+      : { sobrenome: a.sobrenome.trim(), prenomes: (a.prenomes ?? "").trim(), instituicao: false, ...(a.nomeConhecido?.trim() ? { conhecido: a.nomeConhecido.trim() } : {}) },
   );
 }
 
@@ -274,34 +282,52 @@ function chaveDosAutores(ref: Referencia): string {
  *   - "em qualquer ano" (APA): olhando só o primeiro autor: (J. P. Silva, 2019), (J. Silva, 2021).
  * O lugar das iniciais (antes ou depois do sobrenome) vem de outra regra, uma
  * para a chamada entre parênteses e outra para a narrativa (nomesDaChamada).
+ * Devolve os prenomes das outras pessoas com quem a obra coincide (nenhum:
+ * não precisa das iniciais).
  */
-function precisaDeIniciais(obra: Obra, ctx: Contexto): boolean {
+function coincidencias(obra: Obra, ctx: Contexto): string[] {
   const { regras } = ctx;
   const quando = regras.texto("citação, mesmo sobrenome");
-  if (quando === MESMO_SOBRENOME.nao) return false;
+  if (quando === MESMO_SOBRENOME.nao) return [];
   const emQualquerAno = quando === MESMO_SOBRENOME.emQualquerAno;
   const [meu] = nomesDe(obra.modelo);
-  if (!meu || meu.instituicao || !meu.prenomes) return false;
+  if (!meu || meu.instituicao || !meu.prenomes) return [];
   // Os sobrenomes como a chamada os escreve (até o et al.).
   const limite = limiteDoEtAl(regras);
   const naChamada = (o: Obra) => {
     const s = nomesDe(o.modelo).map((n) => n.sobrenome.toLowerCase());
     return JSON.stringify(s.length >= limite ? [s[0]] : s);
   };
-  return [...ctx.obras.values()].some((outra) => {
-    if (outra === obra) return false;
+  return [...ctx.obras.values()].flatMap((outra) => {
+    if (outra === obra) return [];
     const [dele] = nomesDe(outra.modelo);
-    return (
+    const coincide =
       dele !== undefined &&
       !dele.instituicao &&
       dele.sobrenome.toLowerCase() === meu.sobrenome.toLowerCase() &&
       dele.prenomes.toLowerCase() !== meu.prenomes.toLowerCase() &&
-      (emQualquerAno || (anoSemLetra(outra) === anoSemLetra(obra) && naChamada(outra) === naChamada(obra)))
-    );
+      (emQualquerAno || (anoSemLetra(outra) === anoSemLetra(obra) && naChamada(outra) === naChamada(obra)));
+    return coincide ? [dele.prenomes] : [];
   });
 }
 
-/** A partir de quantos autores a chamada usa et al. (Infinity: nunca). "Três ou mais" vale primeiro. */
+/**
+ * Os prenomes que distinguem o primeiro autor: as iniciais ("O.") ou, se as
+ * iniciais também coincidem e o modelo pede ("citação, mesmo sobrenome e
+ * iniciais", NBR 10520:2023, 6.1.5), os prenomes por extenso ("Cássio").
+ * Vazio: não precisa distinguir.
+ */
+function prenomesQueDistinguem(obra: Obra, ctx: Contexto): string {
+  const outros = coincidencias(obra, ctx);
+  if (!outros.length) return "";
+  const meus = nomesDe(obra.modelo)[0].prenomes;
+  const minhas = iniciais(meus);
+  // As iniciais também coincidem: os prenomes por extenso (ABNT) ou só o sobrenome (APA).
+  if (!outros.some((p) => iniciais(p) === minhas)) return minhas;
+  const quando = ctx.regras.texto("citação, mesmo sobrenome e iniciais");
+  return quando === "prenomes por extenso" ? meus : quando === "só o sobrenome" ? "" : minhas;
+}
+
 function limiteDoEtAl(regras: Regras): number {
   if (regras.e("citação, três ou mais autores", "primeiro autor e et al.")) return 3;
   if (regras.e("autores, quatro ou mais", "primeiro com et al.")) return 4;
@@ -370,12 +396,13 @@ function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa
 
   const caixaAlta = regras.e("citação, autor na chamada", "maiúsculas");
   const autores = nomesDe(obra.modelo);
-  // "Nome completo" (5c): o nome do cadastro por extenso, "Leonel Pavan".
-  const completo = (a: NomeNaChamada) => (autor === "nome completo" && a.prenomes ? `${a.prenomes} ${a.sobrenome}` : a.sobrenome);
+  // "Nome completo" (5c): o nome pelo qual a pessoa é conhecida, ou o do cadastro por extenso: "Leonel Pavan".
+  const completo = (a: NomeNaChamada) => (autor !== "nome completo" ? a.sobrenome : (a.conhecido ?? (a.prenomes ? `${a.prenomes} ${a.sobrenome}` : a.sobrenome)));
   const nomes = autores.map((a) => (caixaAlta ? completo(a).toLocaleUpperCase("pt-BR") : completo(a)));
-  if (autor !== "nome completo" && precisaDeIniciais(obra, ctx)) {
+  const distingue = autor === "nome completo" ? "" : prenomesQueDistinguem(obra, ctx);
+  if (distingue) {
     const lugar = regras.texto(forma === "narrativa" ? "citação narrativa, lugar das iniciais" : "citação, lugar das iniciais");
-    nomes[0] = lugar === "antes do sobrenome" ? `${iniciais(autores[0].prenomes)} ${nomes[0]}` : `${nomes[0]}, ${iniciais(autores[0].prenomes)}`;
+    nomes[0] = lugar === "antes do sobrenome" ? `${distingue} ${nomes[0]}` : `${nomes[0]}, ${distingue}`;
   }
 
   const limite = limiteDoEtAl(regras);
@@ -477,7 +504,7 @@ function avisosDaObra(o: ObraCitada, direta: boolean | undefined, ctx: Contexto)
     avisos.push({
       tipo: "sem-data",
       referencia: o.referencia,
-      mensagem: `a obra de ${nome} está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].`,
+      mensagem: `a obra de ${nome} está sem data. ${quemPede(ctx.regras.perfil.identificacao.perfil)} não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].`,
     });
   }
   if (!obra.modelo.titulo.trim()) {

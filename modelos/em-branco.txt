@@ -424,8 +424,10 @@ autores, quatro ou mais: todos           | Em branco
 citação, obras iguais com et al.: só o primeiro autor | Em branco
 citação, primeira vez com três a cinco autores: primeiro autor e et al. | Em branco
 # Dois autores diferentes com o mesmo sobrenome: sem iniciais. Quando há, o
-# lugar delas: J. Silva.
+# lugar delas: J. Silva. Se as iniciais também coincidem, continuam só as
+# iniciais (a ABNT pede os prenomes por extenso; a APA, só o sobrenome).
 citação, mesmo sobrenome: não acrescentar | Em branco
+citação, mesmo sobrenome e iniciais: só as iniciais | Em branco
 citação, lugar das iniciais: antes do sobrenome | Em branco
 citação narrativa, lugar das iniciais: antes do sobrenome | Em branco
 citação, entidade subordinada: o nome inteiro | Em branco

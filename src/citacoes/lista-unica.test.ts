@@ -68,6 +68,7 @@ const livro = (id: string, autores: string[], ano: number, titulo = `Obra ${id}`
 const obra = (referencia: string, pagina?: string): ObraCitada => (pagina ? { referencia, localizador: { tipo: "pagina", valor: pagina } } : { referencia });
 const par = (...obras: ObraCitada[]): Citacao => ({ tipo: "parenteses", obras });
 const narr = (o: ObraCitada): Citacao => ({ tipo: "narrativa", obra: o });
+const narrComo = (o: ObraCitada, autor: "nome completo" | "só o ano"): Citacao => ({ tipo: "narrativa", obra: o, autor });
 
 /** As citações montadas na ordem, com o modelo dado (e o estilo dele). */
 function montar(modelo: ModeloResolvido, referencias: Referencia[], citacoes: Citacao[], forma?: FormaDoAutor) {
@@ -128,9 +129,10 @@ describe("as marcas para a 5c", () => {
 
   it("o lugar das iniciais pode ser outro entre parênteses e na narrativa (dois valores)", () => {
     const abnt = modeloPronto("abnt.txt");
-    expect(montar(abnt, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "Pavan, J. (2025)"]);
-    const narrativaAntes = modeloDeTeste("ABNT 2025, revisão 21", "citação narrativa, lugar das iniciais: antes do sobrenome");
-    expect(montar(narrativaAntes, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "J. Pavan (2025)"]);
+    // NBR 10520:2023, 6.1.5: (Barbosa, C., 1958) entre parênteses; "Segundo O. Barbosa (1958)" na narrativa (desde a 5c).
+    expect(montar(abnt, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "J. Pavan (2025)"]);
+    const narrativaDepois = modeloDeTeste("ABNT 2025, revisão 21", "citação narrativa, lugar das iniciais: depois do sobrenome");
+    expect(montar(narrativaDepois, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "Pavan, J. (2025)"]);
   });
 
   it("“nome completo”: o nome do cadastro por extenso; “só o ano”: só o ano e a página", () => {
@@ -140,7 +142,31 @@ describe("as marcas para a 5c", () => {
     expect(montar(abnt, pavan, [narr(obra("leonel")), par(obra("lima", "3"))], "só o ano")).toEqual(["(2025)", "(2018, p. 3)"]);
     expect(montar(modeloPronto("apa.txt"), pavan, [narr(obra("julia"))], "só o ano")).toEqual(["(2025)"]);
     // Sem a forma, como sempre (as iniciais entram porque a outra Pavan também é citada).
-    expect(montar(abnt, pavan, [narr(obra("leonel")), narr(obra("julia"))])).toEqual(["Pavan, L. A. (2025)", "Pavan, J. (2025)"]);
+    expect(montar(abnt, pavan, [narr(obra("leonel")), narr(obra("julia"))])).toEqual(["L. A. Pavan (2025)", "J. Pavan (2025)"]);
+  });
+
+  it("a forma guardada na citação narrativa (5c) vale sem pedir; o nome pelo qual a pessoa é conhecida entra no “nome completo”", () => {
+    const abnt = modeloPronto("abnt.txt");
+    const conhecido = [livro("castro", ["Castro, Francisco Diniz Só de"], 2024, "Título", {}), ...pavan];
+    (conhecido[0].autores[0] as { nomeConhecido?: string }).nomeConhecido = "Francisco Castro";
+    expect(montar(abnt, conhecido, [narrComo(obra("castro"), "nome completo"), narrComo(obra("castro", "4"), "só o ano"), narr(obra("castro"))])).toEqual([
+      "Francisco Castro (2024)",
+      "(2024, p. 4)",
+      "Castro (2024)",
+    ]);
+    // Sem o nome conhecido, o do cadastro por extenso.
+    expect(montar(abnt, pavan, [narrComo(obra("leonel"), "nome completo")])).toEqual(["Leonel Arcângelo Pavan (2025)"]);
+  });
+
+  it("as iniciais também coincidem: a ABNT escreve os prenomes por extenso; a APA, só o sobrenome; o Em branco, as iniciais", () => {
+    const barbosa = [livro("cassio", ["Barbosa, Cássio"], 1965), livro("celso", ["Barbosa, Celso"], 1965), livro("olavo", ["Barbosa, Olavo"], 1965)];
+    const citacoes = [par(obra("cassio")), narr(obra("celso")), par(obra("olavo"))];
+    // NBR 10520:2023, 6.1.5: (Barbosa, Cássio, 1965); "De acordo com Celso Barbosa (1965)"; Olavo não coincide nas iniciais.
+    expect(montar(modeloPronto("abnt.txt"), barbosa, citacoes)).toEqual(["(Barbosa, Cássio, 1965)", "Celso Barbosa (1965)", "(Barbosa, O., 1965)"]);
+    // APA 7, 8.20: com as mesmas iniciais, a chamada de sempre.
+    expect(montar(modeloPronto("apa.txt"), barbosa, citacoes)).toEqual(["(Barbosa, 1965)", "Barbosa (1965)", "(O. Barbosa, 1965)"]);
+    const soIniciais = modeloDeTeste("ABNT 2025, revisão 21", "citação, mesmo sobrenome e iniciais: só as iniciais");
+    expect(montar(soIniciais, barbosa, citacoes)).toEqual(["(Barbosa, C., 1965)", "C. Barbosa (1965)", "(Barbosa, O., 1965)"]);
   });
 
   it("a ordem das letras 2020a e 2020b é um valor: “pelo título” (ABNT) ou “pela data” (APA)", () => {
@@ -169,7 +195,7 @@ describe("a lista única e os estilos", () => {
     const nomes = REGRAS_DE_CITACAO.map((r) => r.nome);
     expect(new Set(nomes).size).toBe(nomes.length);
     expect(REGRAS_COM_VALOR_NEUTRO).not.toContain("estilo csl");
-    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(61);
+    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(62);
   });
 
   it("cada marca de um estilo do Apud tem ligação, e cada ligação tem marca", () => {

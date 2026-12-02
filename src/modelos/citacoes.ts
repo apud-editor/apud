@@ -57,6 +57,9 @@ export const MESMO_SOBRENOME = {
   emQualquerAno: "acrescentar iniciais em qualquer ano",
 } as const;
 
+/** Quando as iniciais também coincidem (5c; NBR 10520:2023, 6.1.5; APA 7, 8.20). */
+export const MESMO_SOBRENOME_E_INICIAIS = ["só as iniciais", "prenomes por extenso", "só o sobrenome"] as const;
+
 /** Onde as iniciais entram: "J. Silva" ou "Silva, J.". */
 export const LUGAR_DAS_INICIAIS = ["antes do sobrenome", "depois do sobrenome"] as const;
 
@@ -89,6 +92,8 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // Regra de revista (APA 6): todos os autores na primeira citação de uma obra com 3 a 5 autores.
   com("citação, primeira vez com três a cinco autores", opcao("primeiro autor e et al.", "todos os autores")),
   com("citação, mesmo sobrenome", opcao(MESMO_SOBRENOME.nao, MESMO_SOBRENOME.noMesmoAno, MESMO_SOBRENOME.emQualquerAno)),
+  // Se as iniciais também coincidem (5c): ABNT, os prenomes por extenso (Barbosa, Cássio, 1965); APA, só o sobrenome.
+  com("citação, mesmo sobrenome e iniciais", opcao(...MESMO_SOBRENOME_E_INICIAIS)),
   com("citação, lugar das iniciais", opcao(...LUGAR_DAS_INICIAIS)),
   com("citação narrativa, lugar das iniciais", opcao(...LUGAR_DAS_INICIAIS)),
   // ABNT: BRASIL. Ministério da Saúde, na lista, vira (Brasil, 2014) na chamada.

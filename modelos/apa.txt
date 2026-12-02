@@ -276,6 +276,9 @@ citação, traço entre páginas: –         | APA 7 (site da APA: citações d
 # Autores diferentes com o mesmo sobrenome, em qualquer ano: as iniciais antes
 # do sobrenome, também na citação narrativa. Exemplo: (J. Pavan, 2025a).
 citação, mesmo sobrenome: acrescentar iniciais em qualquer ano | APA 7 (site da APA: autores com o mesmo sobrenome)
+# Se as iniciais também coincidem, a chamada fica só com o sobrenome, como de
+# costume (APA 7, 8.20; até a revisão 18, as iniciais iguais continuavam).
+citação, mesmo sobrenome e iniciais: só o sobrenome | APA 7, 8.20
 citação, lugar das iniciais: antes do sobrenome | APA 7 (site da APA: autores com o mesmo sobrenome)
 citação narrativa, lugar das iniciais: antes do sobrenome | APA 7 (site da APA: autores com o mesmo sobrenome)
 citação, obra sem autor, título em itálico: livro, relatório, tese, site, rede social | APA 7 (site da APA: autor ausente)

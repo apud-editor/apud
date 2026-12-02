@@ -484,12 +484,18 @@ citação narrativa, antes do último autor: e | NBR 10520:2023 (UFC)
 # A mesma escolha vale para as citações e para as referências.
 autores, quatro ou mais: todos          | NBR 10520:2023 e NBR 6023:2025 (UFC; UFRB) | escolha: todos, primeiro com et al.
 # Dois autores diferentes com o mesmo sobrenome, no mesmo ano: as iniciais
-# depois do sobrenome. Exemplo: (Silva, J., 2019; Silva, M., 2019). Na citação
-# narrativa, a ABNT escreve hoje "Silva, J. (2019)"; a 5c confere na NBR 10520
-# se pode ser "J. Silva (2019)" (pedido do Francisco, 30/11/2026).
-citação, mesmo sobrenome: acrescentar iniciais no mesmo ano | NBR 10520:2023 (UFC)
-citação, lugar das iniciais: depois do sobrenome | NBR 10520:2023 (UFC)
-citação narrativa, lugar das iniciais: depois do sobrenome | NBR 10520:2023 (UFC)
+# dos prenomes (NBR 10520:2023, 6.1.5). Entre parênteses, depois do
+# sobrenome: (Barbosa, C., 1958; Barbosa, O., 1958). Na citação narrativa,
+# antes: "Segundo O. Barbosa (1958)", o exemplo 4 da norma (conferido na 5c,
+# 02/12/2026; até a revisão 21, "Barbosa, O. (1958)"). Se as iniciais também
+# coincidem, os prenomes por extenso: (Barbosa, Cássio, 1965), "De acordo com
+# Cássio Barbosa (1965)". A pessoa pode pedir as iniciais em qualquer ano, como
+# na APA, sempre que há dois autores diferentes com o mesmo sobrenome (pedido
+# do Francisco).
+citação, mesmo sobrenome: acrescentar iniciais no mesmo ano | NBR 10520:2023, 6.1.5 | escolha: acrescentar iniciais no mesmo ano, acrescentar iniciais em qualquer ano
+citação, mesmo sobrenome e iniciais: prenomes por extenso | NBR 10520:2023, 6.1.5
+citação, lugar das iniciais: depois do sobrenome | NBR 10520:2023, 6.1.5, exemplo 1
+citação narrativa, lugar das iniciais: antes do sobrenome | NBR 10520:2023, 6.1.5, exemplo 4
 # Instituição com subordinação, escrita com ponto entre os níveis (revisão 5).
 # Exemplo: BRASIL. Ministério da Saúde, na lista, vira (Brasil, 2014) na chamada.
 citação, entidade subordinada: só a entidade principal | NBR 10520:2023: a chamada usa o primeiro elemento da referência (UFPE 2026; Unicamp)
