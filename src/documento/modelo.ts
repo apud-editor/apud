@@ -967,6 +967,15 @@ export function imagensUsadas(blocos: Bloco[], abertura?: Abertura): Set<string>
   return new Set([...blocos.flatMap((b) => (b.tipo === "figura" ? [b.imagem] : [])), ...logos]);
 }
 
+/**
+ * As imagens do trabalho com a logo do modelo, quando uma folha arrumada à mão a
+ * mostra e ela ainda não está guardada (escolha do Francisco, 4b-6c): se o modelo
+ * trocar ou tirar a logo depois, a folha continua como a pessoa deixou.
+ */
+export function comALogoDoModelo(imagens: Imagem[], usadas: Set<string>, logo: Imagem | undefined): Imagem[] {
+  return logo && usadas.has(logo.id) && !imagens.some((i) => i.id === logo.id) ? [...imagens, logo] : imagens;
+}
+
 // ---------------------------------------------------------------------------
 // A abertura em blocos
 

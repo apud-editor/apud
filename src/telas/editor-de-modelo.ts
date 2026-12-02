@@ -120,6 +120,8 @@ export const MODULOS: readonly ModuloDoIndice[] = [
     letra: "B",
     nome: "Abertura e paginação",
     itens: [
+      // 4b-6c: o nome, o curso, a cidade e a logo da instituição (decisão 5), com as regras da peça da logo.
+      { id: "b-instituicao", elemento: "abertura.pecas.logo", nome: "Instituição e logo" },
       item("abertura.capa", "Capa"),
       item("abertura.folhaDeRosto", "Folha de rosto"),
       item("abertura.paginaDeTitulo", "Página de título"),

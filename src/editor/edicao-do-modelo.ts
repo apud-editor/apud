@@ -5,12 +5,15 @@
 // modelo de cima.
 
 import { createContext, useContext } from "react";
+import type { Imagem } from "../documento/modelo";
 
 export interface EdicaoDoModelo {
   /** O nome do modelo que está sendo editado: os valores dele dizem que vêm dele (ValorNoModelo.de). */
   nome: string;
   /** O nome do modelo de cima ("APA"), para "Voltar ao da APA". */
   nomeDeCima: string;
+  /** A logo nova do modelo (4b-6c): "+ Logo" e "Trocar a imagem" na capa do exemplo mudam a logo do modelo. Null tira. */
+  aoTrocarLogo?: (imagem: Imagem | null) => void;
 }
 
 export const EdicaoDoModeloContexto = createContext<EdicaoDoModelo | null>(null);

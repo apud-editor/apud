@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { JSONContent } from "@tiptap/core";
-import { documentoVazio, imagensUsadas, textoSimples, textosDosBlocos, type Bloco, type Citacao } from "./modelo";
+import { comALogoDoModelo, documentoVazio, imagensUsadas, textoSimples, textosDosBlocos, type Bloco, type Citacao } from "./modelo";
 import {
   blocosDoEditor,
   editorDosBlocos,
@@ -386,6 +386,19 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
 
   it("as imagens usadas são as das figuras", () => {
     expect([...imagensUsadas(BLOCOS_DA_FASE_3)]).toEqual(["img-a1b2", "img-c3d4"]);
+  });
+
+  it("a logo do modelo entra nas imagens do trabalho só quando uma folha arrumada a mostra (4b-6c)", () => {
+    const logo = { id: "img-logo", formato: "png" as const, dados: "AAAA", largura: 10, altura: 10 };
+    const outra = { ...logo, id: "img-fig" };
+    // Usada e faltando: entra.
+    expect(comALogoDoModelo([outra], new Set(["img-fig", "img-logo"]), logo).map((i) => i.id)).toEqual(["img-fig", "img-logo"]);
+    // Já guardada: não repete.
+    const ja = [outra, logo];
+    expect(comALogoDoModelo(ja, new Set(["img-logo"]), logo)).toBe(ja);
+    // Nenhuma folha a mostra, ou o modelo não tem logo: nada muda.
+    expect(comALogoDoModelo([outra], new Set(["img-fig"]), logo)).toEqual([outra]);
+    expect(comALogoDoModelo([outra], new Set(["img-logo"]), undefined)).toEqual([outra]);
   });
 
   it("um documento vazio tem a abertura sem blocos e os dados sem título", () => {

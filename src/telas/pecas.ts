@@ -26,10 +26,11 @@ import {
   type NomeDaFaixa,
   type PecaDaFolha,
 } from "../documento/modelo";
-import { camposDaFolha, elementoDaPeca, faixasDaFolha as faixasDasPecas, faixasDoModelo, valorDaPeca } from "../conversor/pecas";
+import { camposDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha as faixasDasPecas, faixasDoModelo, valorDaPeca } from "../conversor/pecas";
+import { valorEfetivo } from "../modelos/herdar";
 import { alternarDestaque, comPersonalizar, ehEsteTamanho, type AplicarA, type Escrita, type LinhaDaJanelinha } from "../editor/janelinha";
 import { lacunaDaSoltura, type Faixa as FaixaNaTela } from "../editor/mover";
-import { elemento as definicaoDoElemento } from "../modelos/elementos";
+import { elemento as definicaoDoElemento, PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
 import { deOndeVemNoBloco, mudarSoEste, propriedadesComExcecao, tirarExcecao } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
@@ -499,4 +500,43 @@ export function trocarImagemDaLogo(abertura: Abertura, imagem: string): Abertura
       return { ...b, faixas };
     }),
   };
+}
+
+// ---------------------------------------------------------------------------
+// A capa do modelo (4b-6c): as faixas arrumadas no Editor de modelo viram as
+// peças do topo, do meio e do pé do próprio modelo
+
+const NOME_DO_CAMPO = new Map(Object.entries(PECAS_DA_FOLHA).map(([nome, campo]) => [campo as string, nome]));
+
+/**
+ * O que o Editor de modelo escreve quando a pessoa arruma a capa (ou a folha
+ * de rosto, ou a de aprovação) do documento de exemplo: as listas "peças do
+ * topo", "peças do meio" e "peças do pé" da folha, com os nomes como o modelo
+ * os escreve ("instituição, curso, autor"). Um texto escrito só numa folha não
+ * cabe num modelo (é do trabalho). A logo que o modelo pede, mas ainda não tem
+ * (a peça não aparece), continua onde estava.
+ */
+export function escritaDasFaixasNoModelo(faixas: FaixasDaFolha, modelo: ModeloResolvido, folha: Exclude<FolhaEmFaixas, "paginaDeTitulo">): { ok: true; escrita: Escrita } | { ok: false; erro: string } {
+  const escrita: Escrita = [];
+  const semLogo = !modelo.dadosDaInstituicao?.logo;
+  const temLogo = FAIXAS.some((f) => faixas[f].some((p) => p.tipo === "logo"));
+  for (const f of FAIXAS) {
+    const nomes: string[] = [];
+    for (const p of faixas[f]) {
+      if (p.tipo === "texto") return { ok: false, erro: "Um texto escrito só numa folha é do trabalho, e não do modelo." };
+      if (p.tipo === "logo") nomes.push(PECA_DA_LOGO);
+      else {
+        const nome = NOME_DO_CAMPO.get(p.campo);
+        if (!nome) return { ok: false, erro: `A peça “${p.campo}” não pode ir para o modelo.` };
+        nomes.push(nome);
+      }
+    }
+    const propriedade = `peças do ${f === "pe" ? "pé" : f}`;
+    if (semLogo && !temLogo) {
+      const antes = valorEfetivo(modelo, ELEMENTO_DA_FOLHA[folha], propriedade)?.valor;
+      if (antes?.tipo === "lista" && antes.itens[0] === PECA_DA_LOGO) nomes.unshift(PECA_DA_LOGO);
+    }
+    escrita.push([propriedade, nomes.length ? nomes.join(", ") : "nenhuma"]);
+  }
+  return { ok: true, escrita };
 }

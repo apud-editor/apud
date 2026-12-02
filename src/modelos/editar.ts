@@ -195,6 +195,15 @@ export function mudancasNaoSalvas(salvo: Modelo, atual: Modelo): DiferencaEntreV
   };
   comparar(salvo.diferencas, atual.diferencas, true);
   comparar(salvo.atalhos, atual.atalhos, false);
+  // Os dados da instituição (4b-6c): o nome, o curso, a cidade e a logo (pelo código da imagem).
+  for (const campo of ["instituicao", "curso", "cidade"] as const) {
+    const antes = salvo.dadosDaInstituicao?.[campo];
+    const depois = atual.dadosDaInstituicao?.[campo];
+    if (antes !== depois) saida.push({ elemento: "dadosDaInstituicao", propriedade: campo, ...(antes ? { antes } : {}), ...(depois ? { depois } : {}) });
+  }
+  const logoAntes = salvo.dadosDaInstituicao?.logo?.id;
+  const logoDepois = atual.dadosDaInstituicao?.logo?.id;
+  if (logoAntes !== logoDepois) saida.push({ elemento: "dadosDaInstituicao", propriedade: "logo", ...(logoAntes ? { antes: logoAntes } : {}), ...(logoDepois ? { depois: logoDepois } : {}) });
   return saida;
 }
 
