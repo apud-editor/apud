@@ -52,6 +52,7 @@ describe("as seções da janela de citar", () => {
   it("a linha fechada resume o que está valendo", () => {
     const resumo = (id: string, f: FormularioDeCitacao) => SECOES.find((s) => s.id === id)!.resumo(f);
     expect(resumo("forma", com({ direta: true, autorNoTexto: true }))).toBe("direta, autor no texto");
+    expect(resumo("forma", com({ autorNoTexto: true, autor: "só o ano" }))).toBe("só o ano");
     expect(resumo("marcas", com({}, { grifo: true, traducao: true }))).toBe("grifo meu, tradução minha");
     expect(resumo("onde", com({}, { onde: "tempo", valor: "1:56" }))).toBe("tempo");
     expect(resumo("apud", com({ oQue: "apud", original: " Freud, 1915 " }))).toBe("Freud, 1915");

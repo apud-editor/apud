@@ -68,6 +68,18 @@ describe("janela do @: cada forma vira a citação certa", () => {
     expect(naNorma(c)).toEqual({ abnt: "Lima, Costa e Reis (2018)", apa: "Lima et al. (2018)" });
   });
 
+  it("a forma do nome (5c-2): o nome completo e só o ano vão e voltam pela janela, sem se perder", () => {
+    for (const autor of ["nome completo", "só o ano"] as const) {
+      const c: Citacao = { tipo: "narrativa", obra: { referencia: "lima", localizador: { tipo: "pagina", valor: "3" } }, autor };
+      const f = citacaoParaFormulario(c);
+      expect(f).toMatchObject({ autorNoTexto: true, autor });
+      expect(citacaoDe(f)).toEqual(c);
+    }
+    expect(naNorma(citacaoDe(com({ autorNoTexto: true, autor: "só o ano" }, { referencia: "lima" })))).toEqual({ abnt: "(2018)", apa: "(2018)" });
+    // Entre parênteses, a forma não vale.
+    expect(citacaoDe(com({ autorNoTexto: false, autor: "só o ano" }, { referencia: "lima" }))).toEqual({ tipo: "parenteses", obras: [{ referencia: "lima" }] });
+  });
+
   it("várias obras: cada uma com a sua página, em ordem alfabética na norma", () => {
     const f = { ...formularioNovo(), obras: [
       { ...obraVazia(), referencia: "silva", valor: "15" },

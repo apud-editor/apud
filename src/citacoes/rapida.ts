@@ -9,7 +9,7 @@
 // Nada de norma fica aqui: quem escreve a citação na ABNT ou na APA continua
 // sendo o motor de citações. Funções puras, sem tela, para testar sem navegador.
 
-import { ehInstituicao, niveisDaInstituicao, type Autor, type Citacao, type Localizador, type Referencia } from "../documento/modelo";
+import { ehInstituicao, niveisDaInstituicao, type Autor, type Citacao, type FormaDoAutorNoTexto, type Localizador, type Referencia } from "../documento/modelo";
 import { buscarReferencias, ordenarParaGaveta, simplificar } from "../referencias/lista";
 import { formularioNovo, formularioParaCitacao, obraVazia, TEMPO, type ObraNoFormulario } from "./janela";
 
@@ -39,9 +39,12 @@ function obraNoFormulario(referencia: string, l?: Localizador, grifo = false, tr
   return { ...base, onde: "outro", rotulo: l.rotulo, valor: l.valor };
 }
 
-/** Uma citação de uma obra só, pela mesma conferência da janela. */
-export function citacaoRapida(referencia: string, localizador?: Localizador, autorNoTexto = false): Citacao {
-  const f = { ...formularioNovo(), autorNoTexto, obras: [obraNoFormulario(referencia, localizador)] };
+/**
+ * Uma citação de uma obra só, pela mesma conferência da janela. Com o autor no
+ * texto, `autor` é a forma do nome (5c-2): "só o ano" é o `-@silva` do "@".
+ */
+export function citacaoRapida(referencia: string, localizador?: Localizador, autorNoTexto = false, autor?: FormaDoAutorNoTexto): Citacao {
+  const f = { ...formularioNovo(), autorNoTexto: autorNoTexto || !!autor, ...(autor ? { autor } : {}), obras: [obraNoFormulario(referencia, localizador)] };
   const r = formularioParaCitacao(f);
   if (!r.ok) throw new Error(r.erros.map((e) => e.mensagem).join(" "));
   return r.citacao;

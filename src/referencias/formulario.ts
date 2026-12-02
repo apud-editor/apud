@@ -64,6 +64,7 @@ export const CAMPOS_DE_TEXTO = [
   "folhas",
   "tipoDoTrabalho",
   "grau",
+  "repositorio",
   "serie",
   "numeroNaSerie",
   "ementa",
@@ -76,6 +77,7 @@ export const CAMPOS_DE_TEXTO = [
   "publicacao.cidade",
   "publicacao.volume",
   "publicacao.numero",
+  "publicacao.tituloAbreviado",
   "evento.nome",
   "evento.numero",
   "evento.ano",
@@ -91,7 +93,29 @@ export interface CampoDeTexto {
   exemplo?: string;
   /** Campo curto: dois por linha. */
   curto?: boolean;
+  /**
+   * Campo raro (5c-2, escolha do Francisco: o "+" junto do que ele completa):
+   * fica fechado, com um "+ rótulo" logo depois do campo de antes, e abre ao
+   * clicar. Um campo raro já preenchido aparece aberto. A 5e e a 5f usam o
+   * mesmo jeito para os campos que trouxerem.
+   */
+  raro?: boolean;
+  /** Uma explicação curta embaixo do campo (por enquanto, só nos raros). */
+  dica?: string;
+  /**
+   * O campo faz parte de um grupo que abre por uma pergunta (5c-2): na lei,
+   * "Publicada no Diário Oficial (ou dentro de outra obra)" abre o título da
+   * publicação, a seção, a cidade, o volume, o número e as páginas.
+   */
+  grupo?: GrupoDoFormulario;
 }
+
+/** Os grupos que abrem por uma pergunta (o jeito do Mettzer: a pergunta abre só os campos do caso). */
+export type GrupoDoFormulario = "lei-publicada";
+
+export const PERGUNTA_DO_GRUPO: Record<GrupoDoFormulario, string> = {
+  "lei-publicada": "Publicada no Diário Oficial (ou dentro de outra obra)",
+};
 
 export interface DescricaoDoTipo {
   /** O título do campo de autores, que muda conforme o tipo ("Jurisdição" na lei). */
@@ -105,6 +129,10 @@ export interface DescricaoDoTipo {
 }
 
 const c = (chave: ChaveDoCampo, rotulo: string, exemplo?: string, curto = false): CampoDeTexto => ({ chave, rotulo, exemplo, curto });
+/** Um campo raro, que abre pelo "+" (5c-2). */
+const raro = (chave: ChaveDoCampo, rotulo: string, exemplo: string, dica: string): CampoDeTexto => ({ chave, rotulo, exemplo, raro: true, dica });
+/** Um campo do grupo que abre por uma pergunta (5c-2). */
+const doGrupo = (grupo: GrupoDoFormulario, chave: ChaveDoCampo, rotulo: string, exemplo?: string, curto = false): CampoDeTexto => ({ chave, rotulo, exemplo, curto, grupo });
 
 /** O que cada tipo usa, na ordem em que os campos aparecem (conforme o comentário de Referencia). A data, o endereço e a data de acesso são de todos. */
 export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
@@ -138,6 +166,7 @@ export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
       c("titulo", "Título do artigo"),
       c("subtitulo", "Subtítulo"),
       c("publicacao.titulo", "Revista", "Psicologia em Estudo"),
+      raro("publicacao.tituloAbreviado", "Nome abreviado da revista", "Psicol. Estud.", "Como a própria revista abrevia o nome. O modelo decide se a lista o usa."),
       c("publicacao.cidade", "Cidade da revista", "Maringá"),
       c("publicacao.volume", "Volume", "10", true),
       c("publicacao.numero", "Número", "2", true),
@@ -161,6 +190,13 @@ export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
       c("ementa", "Ementa"),
       c("cidade", "Cidade", "Brasília, DF", true),
       c("editora", "Quem publicou", "Presidência da República", true),
+      // A lei publicada dentro de outra obra (5c; NBR 6023:2025, 7.11): o Diário Oficial e as páginas.
+      doGrupo("lei-publicada", "publicacao.titulo", "Título da publicação", "Diário Oficial da União"),
+      doGrupo("lei-publicada", "publicacao.subtitulo", "Seção", "seção 1"),
+      doGrupo("lei-publicada", "publicacao.cidade", "Cidade da publicação", "Brasília, DF", true),
+      doGrupo("lei-publicada", "publicacao.volume", "Volume, como escrito", "ano 139", true),
+      doGrupo("lei-publicada", "publicacao.numero", "Número", "8", true),
+      doGrupo("lei-publicada", "paginas", "Páginas", "1-74", true),
     ],
   },
   tese: {
@@ -171,6 +207,7 @@ export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
       c("tipoDoTrabalho", "Tipo do trabalho", "Tese, Dissertação…", true),
       c("grau", "Grau", "Doutorado em Psicologia", true),
       c("editora", "Universidade"),
+      raro("repositorio", "Repositório", "Repositório Institucional da UEL", "Onde a tese está publicada na internet. A APA o escreve antes do endereço; a ABNT não o pede."),
       c("cidade", "Cidade", "Londrina", true),
       c("folhas", "Total de folhas", "312", true),
     ],
@@ -238,8 +275,20 @@ export function camposDoTipo(tipo: TipoDeReferencia): CampoDeTexto[] {
 // O formulário: tudo como texto, como a pessoa digitou
 
 export type AutorNoFormulario =
-  | { tipo: "pessoa"; sobrenome: string; prenomes: string }
-  | { tipo: "instituicao"; nome: string };
+  | {
+      tipo: "pessoa";
+      sobrenome: string;
+      prenomes: string;
+      /** O nome pelo qual a pessoa é conhecida (5c): "Francisco Castro". Abre pelo "+". */
+      conhecido?: string;
+    }
+  | {
+      tipo: "instituicao";
+      nome: string;
+      /** A sigla ("IBGE") e a jurisdição de um órgão de governo ("Brasil"), decisão 23 (5c). Abrem pelo "+". */
+      sigla?: string;
+      jurisdicao?: string;
+    };
 
 /** Ano, mês e dia como texto. Vazio quando a pessoa não preencheu. */
 export interface DataNoFormulario {
@@ -286,7 +335,8 @@ export function formularioVazio(tipo: TipoDeReferencia = TIPOS_NO_FORMULARIO[0])
 const comoTexto = (v: string | number | undefined) => (v === undefined ? "" : String(v));
 
 function autorNoFormulario(a: Autor): AutorNoFormulario {
-  return ehInstituicao(a) ? { tipo: "instituicao", nome: a.instituicao } : { tipo: "pessoa", sobrenome: a.sobrenome, prenomes: a.prenomes ?? "" };
+  if (ehInstituicao(a)) return { tipo: "instituicao", nome: a.instituicao, ...(a.sigla ? { sigla: a.sigla } : {}), ...(a.jurisdicao ? { jurisdicao: a.jurisdicao } : {}) };
+  return { tipo: "pessoa", sobrenome: a.sobrenome, prenomes: a.prenomes ?? "", ...(a.nomeConhecido ? { conhecido: a.nomeConhecido } : {}) };
 }
 
 function dataNoFormulario(d: Data | undefined): DataNoFormulario {
@@ -382,17 +432,18 @@ function lerAutores(linhas: AutorNoFormulario[], campo: string, erros: ErroDoFor
   const saida: Autor[] = [];
   linhas.forEach((a, i) => {
     if (a.tipo === "instituicao") {
-      const nome = limpar(a.nome);
-      if (nome) saida.push({ instituicao: nome });
+      const [nome, sigla, jurisdicao] = [limpar(a.nome), limpar(a.sigla ?? ""), limpar(a.jurisdicao ?? "")];
+      if (!nome && (sigla || jurisdicao)) erros.push({ campo: `${campo}.${i}.nome`, mensagem: "Escreva o nome da instituição; a sigla e a jurisdição vêm junto com ele." });
+      if (nome) saida.push({ instituicao: nome, ...(jurisdicao ? { jurisdicao } : {}), ...(sigla ? { sigla } : {}) });
       return;
     }
-    const [sobrenome, prenomes] = [limpar(a.sobrenome), limpar(a.prenomes)];
+    const [sobrenome, prenomes, conhecido] = [limpar(a.sobrenome), limpar(a.prenomes), limpar(a.conhecido ?? "")];
     if (!sobrenome && !prenomes) return; // linha em branco: some
     if (!sobrenome) {
       erros.push({ campo: `${campo}.${i}.sobrenome`, mensagem: "Falta o sobrenome." });
       return;
     }
-    saida.push(prenomes ? { sobrenome, prenomes } : { sobrenome });
+    saida.push({ sobrenome, ...(prenomes ? { prenomes } : {}), ...(conhecido ? { nomeConhecido: conhecido } : {}) });
   });
   return saida;
 }

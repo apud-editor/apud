@@ -72,7 +72,7 @@ describe("janela da citação na tela", () => {
     expect(html.match(/aria-expanded="false"/g)).toHaveLength(6);
     expect(html).not.toContain('aria-expanded="true"');
     // O que está dentro das seções só aparece quando a pessoa abre.
-    for (const escondido of ["Indireta", "Direta <", "Autor no texto <", "+ outra obra", "Grifo meu", "Tradução minha", "Quem fala", "Obra original"]) {
+    for (const escondido of ["Indireta", "Direta <", "Como a obra entra no texto", "+ outra obra", "Grifo meu", "Tradução minha", "Quem fala", "Obra original"]) {
       expect(html).not.toContain(escondido);
     }
     // Ainda sem obra: a janela explica em vez de mostrar uma citação vazia.
@@ -129,17 +129,30 @@ describe("janela da citação na tela", () => {
     expect(html).toContain("2 obras");
   });
 
-  it("com várias obras e a seção da forma aberta, o autor no texto fica desligado", () => {
+  it("com várias obras e a seção da forma aberta, a linha das formas dá lugar a um aviso (só entre parênteses)", () => {
     const c: Citacao = { tipo: "parenteses", direta: true, obras: [{ referencia: "silva" }, { referencia: "souza" }] };
     const html = janela(aberta({ modo: "editar", citacao: c }));
-    expect(html).toContain("Só com uma obra.");
+    expect(html).toContain("Com várias obras, a citação fica entre parênteses.");
+    expect(html).not.toContain("Como a obra entra no texto");
+  });
+
+  it("a linha “Como a obra entra no texto” (5c-2): as quatro formas com o nome da obra, e a da citação acesa", () => {
+    const c: Citacao = { tipo: "narrativa", obra: { referencia: "silva", localizador: { tipo: "pagina", valor: "15" } }, autor: "nome completo" };
+    const html = janela(aberta({ modo: "editar", citacao: c }));
+    expect(html).toContain("Como a obra entra no texto");
+    // Sem a página: a linha mostra o jeito do nome; a página está na prévia.
+    for (const forma of ["(Silva, 2019)", "Silva (2019)", "Ana Silva (2019)", "(2019)"]) expect(html).toContain(`>${forma}</button>`);
+    expect(html).toContain('class="on" aria-pressed="true" title="Nome completo no texto"');
+    expect(html).toContain("Ana Silva (2019, p. 15)");
+    // A seção mostra a forma no resumo.
+    expect(html).toContain("nome completo");
   });
 
   it("as seções que a citação já usa começam abertas, e só elas", () => {
     const direta = janela(aberta({ modo: "editar", citacao: { tipo: "parenteses", direta: true, obras: [{ referencia: "silva" }] } }));
     expect(direta.match(/aria-expanded="true"/g)).toHaveLength(1);
     expect(direta).toContain("Indireta");
-    expect(direta).toContain("Autor no texto");
+    expect(direta).toContain("Como a obra entra no texto");
     expect(direta).not.toContain("Grifo meu");
 
     const marcas = janela(aberta({ modo: "editar", citacao: { tipo: "parenteses", obras: [{ referencia: "silva", grifo: true, traducao: true }] } }));

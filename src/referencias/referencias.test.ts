@@ -36,8 +36,10 @@ const CAMPOS_DO_TIPO: Record<TipoDeReferencia, string[]> = {
   capitulo: ["publicacao", "edicao", "cidade", "editora", "paginas"],
   artigo: ["subtitulo", "publicacao", "paginas", "numeroEletronico"],
   site: ["editora", "cidade"],
-  lei: ["ementa", "cidade", "editora"],
-  tese: ["subtitulo", "tipoDoTrabalho", "grau", "editora", "cidade", "folhas"],
+  // Desde a 5c-2, a lei publicada no Diário Oficial: a publicação e as páginas.
+  lei: ["ementa", "cidade", "editora", "publicacao", "paginas"],
+  // Desde a 5c-2, o repositório.
+  tese: ["subtitulo", "tipoDoTrabalho", "grau", "editora", "repositorio", "cidade", "folhas"],
   relatorio: ["serie", "numeroNaSerie", "cidade", "editora"],
   evento: ["evento", "publicacao", "cidade", "editora", "paginas"],
   noticia: ["publicacao"],
@@ -103,6 +105,48 @@ describe("do formulário para a referência: os 10 tipos", () => {
     });
   }
 
+  it("os campos raros da 5c-2 vão e voltam: o nome conhecido, a sigla e a jurisdição, o nome da revista, o repositório e a lei no Diário Oficial", () => {
+    const f = completo("artigo");
+    f.autores = [
+      { tipo: "pessoa", sobrenome: "Castro", prenomes: "Francisco Diniz Só de", conhecido: " Francisco   Castro " },
+      { tipo: "instituicao", nome: "Ministério da Saúde", sigla: "MS", jurisdicao: "Brasil" },
+      { tipo: "pessoa", sobrenome: "Lima", prenomes: "Ana", conhecido: "" },
+      { tipo: "instituicao", nome: "IBGE", sigla: "", jurisdicao: "" },
+    ];
+    const r = aceitar(f);
+    expect(r.autores).toEqual([
+      { sobrenome: "Castro", prenomes: "Francisco Diniz Só de", nomeConhecido: "Francisco Castro" },
+      { instituicao: "Ministério da Saúde", jurisdicao: "Brasil", sigla: "MS" },
+      { sobrenome: "Lima", prenomes: "Ana" },
+      { instituicao: "IBGE" },
+    ]);
+    // Editar abre os campos com o que já tem.
+    const volta = referenciaParaFormulario(r);
+    expect(volta.autores.slice(0, 2)).toEqual([
+      { tipo: "pessoa", sobrenome: "Castro", prenomes: "Francisco Diniz Só de", conhecido: "Francisco Castro" },
+      { tipo: "instituicao", nome: "Ministério da Saúde", sigla: "MS", jurisdicao: "Brasil" },
+    ]);
+    expect(volta.texto["publicacao.tituloAbreviado"]).toBe("valor de publicacao.tituloAbreviado");
+    expect(aceitar(volta)).toEqual({ ...r, id: expect.any(String) });
+    // A sigla e a jurisdição sem o nome da instituição: o erro diz o que falta.
+    const semNome = completo("livro");
+    semNome.autores = [{ tipo: "instituicao", nome: "", sigla: "IBGE" }];
+    const erro = formularioParaReferencia(semNome, { existentes: [] });
+    expect(erro.ok).toBe(false);
+    expect(!erro.ok && erro.erros[0]).toEqual({ campo: "autores.0.nome", mensagem: "Escreva o nome da instituição; a sigla e a jurisdição vêm junto com ele." });
+    // A lei no Diário Oficial: a publicação com a seção no subtítulo, e as páginas.
+    const lei = aceitar(completo("lei"));
+    expect(lei.publicacao).toEqual({
+      titulo: "valor de publicacao.titulo",
+      subtitulo: "valor de publicacao.subtitulo",
+      cidade: "valor de publicacao.cidade",
+      volume: "valor de publicacao.volume",
+      numero: "valor de publicacao.numero",
+    });
+    expect(lei.paginas).toBe("valor de paginas");
+    expect(aceitar(completo("tese")).repositorio).toBe("valor de repositorio");
+  });
+
   it("capítulo e trabalho em evento guardam os organizadores dentro da publicação", () => {
     expect(aceitar(completo("capitulo")).publicacao?.organizadores).toEqual([{ sobrenome: "Melo", prenomes: "Rui" }]);
     expect(aceitar(completo("evento")).publicacao?.organizadores).toEqual([{ sobrenome: "Melo", prenomes: "Rui" }]);
@@ -119,6 +163,8 @@ describe("do formulário para a referência: os 10 tipos", () => {
       cidade: "valor de publicacao.cidade",
       volume: "valor de publicacao.volume",
       numero: "valor de publicacao.numero",
+      // 5c-2: o nome abreviado da revista.
+      tituloAbreviado: "valor de publicacao.tituloAbreviado",
     });
     const evento = aceitar(completo("evento"));
     expect(evento.evento).toEqual({
@@ -410,9 +456,11 @@ describe("escolhas do autor", () => {
   const abnt = carregarPerfil("abnt.txt").perfil;
   const apa = carregarPerfil("apa.txt").perfil;
 
-  it("ABNT: as 7 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c)", () => {
+  it("ABNT: as 8 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c)", () => {
     const e = escolhasDoAutor(abnt);
     expect(e.map((x) => x.chave)).toEqual([
+      // 5c-2 (decisão 37, ideia 3): o sobrenome entre parênteses em maiúsculas, como a ABNT pedia até 2022.
+      "citação, autor na chamada",
       "autores, quatro ou mais",
       "citação, mesmo sobrenome",
       "citação, sigla da instituição",
@@ -421,11 +469,12 @@ describe("escolhas do autor", () => {
       "referências, destaque do título",
       "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "negrito", "por extenso"]);
+    expect(e.map((x) => x.padrao)).toEqual(["maiúsculas e minúsculas", "todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "negrito", "por extenso"]);
     // O pedido do uso (5c): as iniciais sempre que há dois autores com o mesmo sobrenome.
     expect(e.find((x) => x.chave === "citação, mesmo sobrenome")!.opcoes).toEqual(["acrescentar iniciais no mesmo ano", "acrescentar iniciais em qualquer ano"]);
     expect(e.every((x) => x.atual === x.padrao)).toBe(true);
     expect(e.find((x) => x.chave === "referências, destaque do título")!.opcoes).toEqual(["negrito", "itálico", "sublinhado"]);
+    expect(e[0]).toMatchObject({ nome: "Sobrenome entre parênteses", opcoes: ["maiúsculas e minúsculas", "maiúsculas"] });
   });
 
   it("APA: as 3 escolhas de revista e a sigla apresentada na primeira citação (5c)", () => {

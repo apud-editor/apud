@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { escolhasDoAutor } from "../referencias/escolhas";
-import { camposDoTipo, DESCRICAO_DOS_TIPOS, NOME_DO_TIPO_NA_TELA, TIPOS_NO_FORMULARIO } from "../referencias/formulario";
+import { camposDoTipo, DESCRICAO_DOS_TIPOS, NOME_DO_TIPO_NA_TELA, PERGUNTA_DO_GRUPO, TIPOS_NO_FORMULARIO } from "../referencias/formulario";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import Gaveta from "./Gaveta";
 
@@ -145,18 +145,48 @@ describe("formulário na tela", () => {
   for (const tipo of TIPOS_NO_FORMULARIO) {
     it(`${NOME_DO_TIPO_NA_TELA[tipo]}: mostra os campos do tipo e não o DOI`, () => {
       const pagina = html(tipo);
-      for (const c of camposDoTipo(tipo)) expect(pagina, c.rotulo).toContain(c.rotulo);
+      // Os campos raros aparecem como "+ rótulo" (5c-2); os do grupo da lei, só depois da pergunta.
+      for (const c of camposDoTipo(tipo)) {
+        if (c.raro) expect(pagina, c.rotulo).toContain(`+ ${c.rotulo}`);
+        else if (c.grupo) expect(pagina, c.rotulo).toContain(PERGUNTA_DO_GRUPO[c.grupo]);
+        else expect(pagina, c.rotulo).toContain(c.rotulo);
+      }
       expect(pagina).toContain(DESCRICAO_DOS_TIPOS[tipo].rotuloDosAutores);
       expect(pagina).toContain("Data de acesso");
       expect(pagina).toContain("Ou data incerta");
       expect(pagina).not.toContain("DOI");
       expect(pagina.includes("Total de folhas")).toBe(tipo === "tese");
       expect(pagina.includes("Organizadores d")).toBe(tipo === "capitulo" || tipo === "evento");
-      // Só o livro tem a caixa "são os organizadores"; todos têm as notas.
-      expect(pagina.includes('type="checkbox"')).toBe(tipo === "livro");
+      // O livro tem a caixa "são os organizadores", e a lei, a do Diário Oficial (5c-2); todos têm as notas.
+      expect(pagina.includes('type="checkbox"')).toBe(tipo === "livro" || tipo === "lei");
       expect(pagina).toContain("Notas (tradução, publicação original…)");
     });
   }
+
+  it("os campos raros já preenchidos aparecem abertos (5c-2): o nome conhecido, a sigla, a revista abreviada, a lei no Diário Oficial", () => {
+    const artigo: Referencia = {
+      id: "x",
+      tipo: "artigo",
+      autores: [{ sobrenome: "Castro", prenomes: "Francisco", nomeConhecido: "Francisco Castro" }, { instituicao: "Instituto Brasileiro de Geografia e Estatística", sigla: "IBGE" }, { sobrenome: "Lima" }],
+      titulo: "T",
+      publicacao: { titulo: "Psicologia & Sociedade", tituloAbreviado: "Psicol. Soc." },
+    };
+    const pagina = renderToStaticMarkup(createElement(FormularioDeReferencia, { base: artigo, existentes: [], aoSalvar: nada, aoCancelar: nada }));
+    expect(pagina).toContain('value="Francisco Castro"');
+    expect(pagina).toContain('value="IBGE"');
+    expect(pagina).toContain("Jurisdição (órgão de governo)");
+    expect(pagina).toContain('value="Psicol. Soc."');
+    expect(pagina).not.toContain("+ Nome abreviado da revista");
+    // A terceira autora não tem nome conhecido: o "+" continua lá.
+    expect(pagina.match(/\+ Nome pelo qual é conhecida/g)).toHaveLength(1);
+    // A dica da decisão 23 ("escreva Brasil. Ministério da Saúde") saiu: a jurisdição tem campo próprio.
+    expect(pagina).not.toContain("Brasil. Ministério da Saúde");
+    const lei: Referencia = { id: "y", tipo: "lei", autores: [{ sobrenome: "Brasil" }], titulo: "Lei nº 10.406", publicacao: { titulo: "Diário Oficial da União", subtitulo: "seção 1" }, paginas: "1-74" };
+    const daLei = renderToStaticMarkup(createElement(FormularioDeReferencia, { base: lei, existentes: [], aoSalvar: nada, aoCancelar: nada }));
+    expect(daLei).toMatch(/type="checkbox" id="[^"]*grupo-lei-publicada" checked=""/);
+    expect(daLei).toContain('value="Diário Oficial da União"');
+    expect(daLei).toContain('value="1-74"');
+  });
 
   it("a lista de tipos tem os 10, os mais comuns primeiro", () => {
     const pagina = html("livro");

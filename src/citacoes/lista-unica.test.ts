@@ -133,7 +133,7 @@ describe("as marcas para a 5c", () => {
     const abnt = modeloPronto("abnt.txt");
     // NBR 10520:2023, 6.1.5: (Barbosa, C., 1958) entre parênteses; "Segundo O. Barbosa (1958)" na narrativa (desde a 5c).
     expect(montar(abnt, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "J. Pavan (2025)"]);
-    const narrativaDepois = modeloDeTeste("ABNT 2025, revisão 22", "citação narrativa, lugar das iniciais: depois do sobrenome");
+    const narrativaDepois = modeloDeTeste("ABNT 2025, revisão 23", "citação narrativa, lugar das iniciais: depois do sobrenome");
     expect(montar(narrativaDepois, pavan, [par(obra("leonel")), narr(obra("julia"))])).toEqual(["(Pavan, L. A., 2025)", "Pavan, J. (2025)"]);
   });
 
@@ -160,6 +160,15 @@ describe("as marcas para a 5c", () => {
     expect(montar(abnt, pavan, [narrComo(obra("leonel"), "nome completo")])).toEqual(["Leonel Arcângelo Pavan (2025)"]);
   });
 
+  it("“maiúsculas” no autor da chamada (5c-2): só entre parênteses, como a NBR 10520:2002; na frase, maiúsculas e minúsculas", () => {
+    const refs = [...pavan, livro("guia", [], 2025, "Guia de normalização")];
+    const citacoes = [par(obra("lima", "3")), narr(obra("lima")), narrComo(obra("leonel"), "nome completo"), par(obra("guia")), narr(obra("guia"))];
+    const ate2022 = modeloDeTeste("ABNT 2025, revisão 23", "citação, autor na chamada: maiúsculas");
+    expect(montar(ate2022, refs, citacoes)).toEqual(["(LIMA; REIS, 2018, p. 3)", "Lima e Reis (2018)", "Leonel Arcângelo Pavan (2025)", "(GUIA [...], 2025)", "Guia [...] (2025)"]);
+    // O padrão da ABNT (NBR 10520:2023): maiúsculas e minúsculas nos dois lugares.
+    expect(montar(modeloPronto("abnt.txt"), refs, citacoes)).toEqual(["(Lima; Reis, 2018, p. 3)", "Lima e Reis (2018)", "Leonel Arcângelo Pavan (2025)", "(Guia [...], 2025)", "Guia [...] (2025)"]);
+  });
+
   it("as iniciais também coincidem: a ABNT escreve os prenomes por extenso; a APA, só o sobrenome; o Em branco, as iniciais", () => {
     const barbosa = [livro("cassio", ["Barbosa, Cássio"], 1965), livro("celso", ["Barbosa, Celso"], 1965), livro("olavo", ["Barbosa, Olavo"], 1965)];
     const citacoes = [par(obra("cassio")), narr(obra("celso")), par(obra("olavo"))];
@@ -167,7 +176,7 @@ describe("as marcas para a 5c", () => {
     expect(montar(modeloPronto("abnt.txt"), barbosa, citacoes)).toEqual(["(Barbosa, Cássio, 1965)", "Celso Barbosa (1965)", "(Barbosa, O., 1965)"]);
     // APA 7, 8.20: com as mesmas iniciais, a chamada de sempre.
     expect(montar(modeloPronto("apa.txt"), barbosa, citacoes)).toEqual(["(Barbosa, 1965)", "Barbosa (1965)", "(O. Barbosa, 1965)"]);
-    const soIniciais = modeloDeTeste("ABNT 2025, revisão 22", "citação, mesmo sobrenome e iniciais: só as iniciais");
+    const soIniciais = modeloDeTeste("ABNT 2025, revisão 23", "citação, mesmo sobrenome e iniciais: só as iniciais");
     expect(montar(soIniciais, barbosa, citacoes)).toEqual(["(Barbosa, C., 1965)", "C. Barbosa (1965)", "(Barbosa, O., 1965)"]);
   });
 
@@ -181,7 +190,7 @@ describe("as marcas para a 5c", () => {
       return [itens.depois["call-number"], itens.antes["call-number"]];
     };
     expect(letras(modeloPronto("abnt.txt"))).toEqual(["2020a", "2020b"]);
-    expect(letras(modeloDeTeste("ABNT 2025, revisão 22", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual(["2020b", "2020a"]);
+    expect(letras(modeloDeTeste("ABNT 2025, revisão 23", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual(["2020b", "2020a"]);
     expect(letras(modeloPronto("apa.txt"))).toEqual(["2020b", "2020a"]);
   });
 
@@ -199,7 +208,7 @@ describe("as marcas para a 5c", () => {
     // ABNT (NBR 6023:2025, 9.1): pelo título.
     expect(lista(modeloPronto("abnt.txt"))).toEqual(["A obra de setembro 2020a", "B obra de fevereiro 2020b", "Z obra de 2018 2018"]);
     // Pela data: a mais antiga primeiro, com a letra a.
-    expect(lista(modeloDeTeste("ABNT 2025, revisão 22", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual([
+    expect(lista(modeloDeTeste("ABNT 2025, revisão 23", "citação, mesmo autor e ano, ordem das letras: pela data"))).toEqual([
       "Z obra de 2018 2018",
       "B obra de fevereiro 2020a",
       "A obra de setembro 2020b",
@@ -214,7 +223,7 @@ describe("as marcas para a 5c", () => {
     // ABNT: (Brasil, 2014), a entidade principal; o nome por extenso, que é a entrada da lista.
     expect(montar(modeloPronto("abnt.txt"), refs, citacoes)).toEqual(["(Brasil, 2014)", "(Instituto Brasileiro de Geografia e Estatística, 2020)", "Instituto Brasileiro de Geografia e Estatística (2020)", "(Instituto Brasileiro de Geografia e Estatística, 2020)"]);
     // A ABNT com a entrada abreviada: a sigla na chamada e na lista.
-    const sigla = modeloDeTeste("ABNT 2025, revisão 22", "citação, sigla da instituição: só a sigla");
+    const sigla = modeloDeTeste("ABNT 2025, revisão 23", "citação, sigla da instituição: só a sigla");
     expect(montar(sigla, refs, citacoes).slice(1)).toEqual(["(IBGE, 2020)", "IBGE (2020)", "(IBGE, 2020)"]);
     // APA: sem a jurisdição; a sigla apresentada na primeira citação, se a pessoa pedir (APA 7, 8.21).
     expect(montar(modeloPronto("apa.txt"), refs, citacoes)[0]).toBe("(Ministério da Saúde, 2014)");
@@ -273,9 +282,9 @@ describe("a lista única e os estilos", () => {
   });
 
   it("a conferência recusa uma regra com efeito desligada e um Em branco sem o valor neutro", () => {
-    expect(() => modeloDeTeste("ABNT 2025, revisão 22", "citação, entidade subordinada: só a entidade principal | teste | desligada")).toThrow(/tem efeito nas citações e não pode ficar desligada/);
+    expect(() => modeloDeTeste("ABNT 2025, revisão 23", "citação, entidade subordinada: só a entidade principal | teste | desligada")).toThrow(/tem efeito nas citações e não pode ficar desligada/);
     // As que só dizem o que a norma pede podem ficar desligadas.
-    expect(() => modeloDeTeste("ABNT 2025, revisão 22", "expressões latinas: só em notas de referência | teste | desligada")).not.toThrow();
+    expect(() => modeloDeTeste("ABNT 2025, revisão 23", "expressões latinas: só em notas de referência | teste | desligada")).not.toThrow();
     const semNeutro = MODELOS.map((m) => (m.nome === "em-branco.txt" ? { ...m, conteudo: m.conteudo.replace(/^citação, ano: .*$/m, "") } : m));
     const r = conferirModelos(semNeutro).find((x) => x.arquivo === "em-branco.txt")!;
     expect(r.mensagens.map((m) => m.texto)).toEqual([

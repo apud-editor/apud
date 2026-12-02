@@ -11,6 +11,7 @@
 
 import type { AjustesDoTrabalho } from "../arquivos/formato";
 import { REGRAS_DE_CITACAO } from "../modelos/citacoes";
+import { notaDoEstilo } from "../modelos/notas-das-regras";
 import { normalizar } from "../perfis/texto";
 import type { PerfilResolvido } from "../perfis/tipos";
 
@@ -24,6 +25,8 @@ export interface EscolhaDoAutor {
   padrao: string;
   /** A opção que vale hoje neste trabalho (o padrão, se a pessoa não trocou). */
   atual: string;
+  /** Neste estilo, a regra não muda nada (5c-2; modelos/notas-das-regras.ts). */
+  nota?: string;
 }
 
 /** A primeira letra em maiúscula, para a opção aparecer como "Por extenso". */
@@ -38,6 +41,7 @@ export const comInicialMaiuscula = (s: string) => s.charAt(0).toLocaleUpperCase(
 export function escolhasDoAutor(base: PerfilResolvido, ajustes: Record<string, string> = {}): EscolhaDoAutor[] {
   const dados = new Map(Object.entries(ajustes).map(([k, v]) => [normalizar(k), v]));
   const saida: EscolhaDoAutor[] = [];
+  const estilo = base.regras.get("estilo csl")?.texto;
   for (const definicao of REGRAS_DE_CITACAO) {
     const regra = base.regras.get(definicao.nome);
     if (!regra || regra.situacao.tipo !== "escolha") continue;
@@ -51,6 +55,8 @@ export function escolhasDoAutor(base: PerfilResolvido, ajustes: Record<string, s
       padrao: regra.texto,
       atual: ajustado !== undefined && opcoes.includes(ajustado) ? ajustado : regra.texto,
     });
+    const nota = notaDoEstilo(regra.chave, estilo);
+    if (nota) saida[saida.length - 1].nota = nota;
   }
   return saida;
 }

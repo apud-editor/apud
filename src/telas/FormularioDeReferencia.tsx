@@ -7,10 +7,13 @@ import {
   formularioVazio,
   instituicaoVazia,
   NOME_DO_TIPO_NA_TELA,
+  PERGUNTA_DO_GRUPO,
   pessoaVazia,
   referenciaParaFormulario,
   TIPOS_NO_FORMULARIO,
   type AutorNoFormulario,
+  type CampoDeTexto,
+  type ChaveDoCampo,
   type DataNoFormulario,
   type ErroDoFormulario,
   type Formulario,
@@ -32,10 +35,23 @@ interface Props {
   aoCancelar: () => void;
 }
 
-/** O formulário "Adicionar à mão": um por tipo, só com os campos que o tipo usa. */
+/**
+ * O formulário "Adicionar à mão": um por tipo, só com os campos que o tipo usa.
+ *
+ * Os campos raros (5c-2, escolha do Francisco) abrem por um "+" junto do que
+ * eles completam: o nome pelo qual a pessoa é conhecida e a sigla e a
+ * jurisdição da instituição, na linha de cada autor; o nome abreviado da
+ * revista, embaixo da revista; o repositório, embaixo da universidade. A lei
+ * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
+ * raro já preenchido aparece aberto.
+ */
 export default function FormularioDeReferencia({ base, origemDoi, existentes, aoSalvar, aoCancelar }: Props) {
   const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : formularioVazio()));
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
+  /** Os campos raros que a pessoa abriu pelo "+" (os preenchidos já aparecem). */
+  const [abertos, setAbertos] = useState<Set<ChaveDoCampo>>(() => new Set());
+  /** Os grupos abertos pela pergunta: de início, os que já têm algum dado. */
+  const [grupos, setGrupos] = useState<Set<string>>(() => new Set(camposDoTipo(f.tipo).filter((c) => c.grupo && f.texto[c.chave].trim()).map((c) => c.grupo!)));
   const prefixo = useId();
   const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
   const erroDe = (campo: string) => erros.find((e) => e.campo === campo)?.mensagem;
@@ -105,6 +121,7 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
         prefixo="autores"
         id={id}
         comDica
+        comPartes={f.tipo !== "lei"}
       />
       {descricao.rotuloDosAutoresOrganizadores && (
         <label className="marcar-form" htmlFor={id("autoresOrganizadores")}>
@@ -118,21 +135,77 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
         </label>
       )}
 
-      <div className="grade-form">
-        {camposDoTipo(f.tipo).map((c) => (
-          <label key={c.chave} className={`campo-form ${c.curto ? "" : "inteiro"}`} htmlFor={id(c.chave)}>
-            {c.rotulo}
-            <input
-              id={id(c.chave)}
-              value={f.texto[c.chave]}
-              placeholder={c.exemplo}
-              aria-invalid={erroDe(c.chave) ? true : undefined}
-              onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })}
-            />
-            {erroDe(c.chave) && <span className="erro-campo">{erroDe(c.chave)}</span>}
-          </label>
-        ))}
-      </div>
+      {pedacosDosCampos(camposDoTipo(f.tipo)).map((pedaco, k) => {
+        const campos = pedaco.campos.map((c) => {
+          const visivel = !c.raro || abertos.has(c.chave) || !!f.texto[c.chave].trim() || !!erroDe(c.chave);
+          if (!visivel) {
+            return (
+              <button
+                key={c.chave}
+                type="button"
+                className="mini mais-campo"
+                onClick={() => {
+                  setAbertos((a) => new Set(a).add(c.chave));
+                  setTimeout(() => document.getElementById(id(c.chave))?.focus());
+                }}
+              >
+                + {c.rotulo}
+              </button>
+            );
+          }
+          return (
+            <label key={c.chave} className={`campo-form ${c.curto ? "" : "inteiro"}`} htmlFor={id(c.chave)}>
+              {c.rotulo}
+              <input
+                id={id(c.chave)}
+                value={f.texto[c.chave]}
+                placeholder={c.exemplo}
+                aria-invalid={erroDe(c.chave) ? true : undefined}
+                onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })}
+              />
+              {c.dica && <span className="dica-campo">{c.dica}</span>}
+              {erroDe(c.chave) && <span className="erro-campo">{erroDe(c.chave)}</span>}
+            </label>
+          );
+        });
+        if (!pedaco.grupo) {
+          return (
+            <div key={k} className="grade-form">
+              {campos}
+            </div>
+          );
+        }
+        const grupo = pedaco.grupo;
+        const aberto = grupos.has(grupo);
+        return (
+          <div key={k} className="grupo-da-pergunta">
+            <label className="marcar-form" htmlFor={id(`grupo-${grupo}`)}>
+              <input
+                type="checkbox"
+                id={id(`grupo-${grupo}`)}
+                checked={aberto}
+                onChange={(ev) => {
+                  const marcado = ev.target.checked;
+                  setGrupos((g) => {
+                    const n = new Set(g);
+                    if (marcado) n.add(grupo);
+                    else n.delete(grupo);
+                    return n;
+                  });
+                  // Desmarcar tira os dados do grupo: o que não aparece não vai para a referência.
+                  if (!marcado) setF({ ...f, texto: { ...f.texto, ...Object.fromEntries(pedaco.campos.map((c) => [c.chave, ""])) } });
+                }}
+              />
+              {PERGUNTA_DO_GRUPO[grupo]}
+            </label>
+            {aberto && (
+              <div className="grupo-form">
+                <div className="grade-form">{campos}</div>
+              </div>
+            )}
+          </div>
+        );
+      })}
 
       {descricao.rotuloDosOrganizadores && (
         <Autores
@@ -197,6 +270,8 @@ function Autores(p: {
   prefixo: "autores" | "organizadores";
   id: (campo: string) => string;
   comDica?: boolean;
+  /** Os autores da obra (não os organizadores) têm o "+" do nome conhecido e da sigla e da jurisdição (5c-2). */
+  comPartes?: boolean;
 }) {
   const { linhas, aoMudar } = p;
   const trocar = (i: number, nova: AutorNoFormulario) => aoMudar(linhas.map((l, j) => (j === i ? nova : l)));
@@ -213,7 +288,7 @@ function Autores(p: {
         <p className="dica-form">Partículas como de, da e dos vão no fim dos prenomes: Lucas Freitas de. A ordem aqui é a ordem na referência.</p>
       )}
       {linhas.some((l) => l.tipo === "instituicao") && (
-        <p className="dica-form">Órgão de governo ou parte de uma instituição: escreva os níveis com ponto entre eles, como Brasil. Ministério da Saúde.</p>
+        <p className="dica-form">Parte de uma instituição: escreva os níveis com ponto entre eles, como Ministério da Saúde. Secretaria de Atenção Primária.</p>
       )}
       {linhas.length === 0 && <p className="dica-form">Nenhum por enquanto.</p>}
       {linhas.map((a, i) => (
@@ -245,14 +320,53 @@ function Autores(p: {
             </>
           ) : (
             <input
+              id={p.id(`${p.prefixo}.${i}.nome`)}
               aria-label={`Nome da instituição ${i + 1}`}
+              aria-invalid={p.erroDe(`${p.prefixo}.${i}.nome`) ? true : undefined}
               className="dobro"
               placeholder={p.exemplo ?? "Nome da instituição, ou a sigla"}
               value={a.nome}
               onChange={(ev) => trocar(i, { ...a, nome: ev.target.value })}
             />
           )}
+          {p.comPartes && a.tipo === "pessoa" && a.conhecido !== undefined && (
+            <label className="campo-form linha-inteira" htmlFor={p.id(`${p.prefixo}.${i}.conhecido`)}>
+              Nome pelo qual é conhecida
+              <input
+                id={p.id(`${p.prefixo}.${i}.conhecido`)}
+                placeholder="Francisco Castro"
+                value={a.conhecido}
+                onChange={(ev) => trocar(i, { ...a, conhecido: ev.target.value })}
+              />
+              <span className="dica-campo">Só na citação com o nome completo. A lista de referências continua com o nome inteiro.</span>
+            </label>
+          )}
+          {p.comPartes && a.tipo === "instituicao" && (a.sigla !== undefined || a.jurisdicao !== undefined) && (
+            <div className="partes-da-instituicao">
+              <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.sigla`)}>
+                Sigla
+                <input id={p.id(`${p.prefixo}.${i}.sigla`)} placeholder="IBGE" value={a.sigla ?? ""} onChange={(ev) => trocar(i, { ...a, sigla: ev.target.value })} />
+              </label>
+              <label className="campo-form" htmlFor={p.id(`${p.prefixo}.${i}.jurisdicao`)}>
+                Jurisdição (órgão de governo)
+                <input id={p.id(`${p.prefixo}.${i}.jurisdicao`)} placeholder="Brasil" value={a.jurisdicao ?? ""} onChange={(ev) => trocar(i, { ...a, jurisdicao: ev.target.value })} />
+              </label>
+              <span className="dica-campo">O modelo decide se a sigla vai na citação e se a jurisdição vai antes do órgão na lista.</span>
+            </div>
+          )}
           <span className="mover">
+            {p.comPartes && (a.tipo === "pessoa" ? a.conhecido === undefined : a.sigla === undefined && a.jurisdicao === undefined) && (
+              <button
+                type="button"
+                className="mini mover-mais"
+                onClick={() => {
+                  trocar(i, a.tipo === "pessoa" ? { ...a, conhecido: "" } : { ...a, sigla: "", jurisdicao: "" });
+                  setTimeout(() => document.getElementById(p.id(`${p.prefixo}.${i}.${a.tipo === "pessoa" ? "conhecido" : "sigla"}`))?.focus());
+                }}
+              >
+                + {a.tipo === "pessoa" ? "Nome pelo qual é conhecida" : "Sigla e jurisdição"}
+              </button>
+            )}
             <button type="button" className="mini" aria-label={`Subir o autor ${i + 1}`} disabled={i === 0} onClick={() => mover(i, -1)}>
               ↑
             </button>
@@ -264,6 +378,7 @@ function Autores(p: {
             </button>
           </span>
           {p.erroDe(`${p.prefixo}.${i}.sobrenome`) && <span className="erro-campo">{p.erroDe(`${p.prefixo}.${i}.sobrenome`)}</span>}
+          {p.erroDe(`${p.prefixo}.${i}.nome`) && <span className="erro-campo">{p.erroDe(`${p.prefixo}.${i}.nome`)}</span>}
         </div>
       ))}
       <div className="adicionar-autor">
@@ -331,4 +446,15 @@ function DataDigitada(p: {
       {(["ano", "mes", "dia"] as const).map((parte) => p.erroDe(`${p.campo}.${parte}`) && <span key={parte} className="erro-campo larga">{p.erroDe(`${p.campo}.${parte}`)}</span>)}
     </div>
   );
+}
+
+/** Os campos em pedaços: os de sempre numa grade, e cada grupo que abre por uma pergunta à parte. */
+function pedacosDosCampos(campos: CampoDeTexto[]): Array<{ grupo?: NonNullable<CampoDeTexto["grupo"]>; campos: CampoDeTexto[] }> {
+  const saida: Array<{ grupo?: NonNullable<CampoDeTexto["grupo"]>; campos: CampoDeTexto[] }> = [];
+  for (const c of campos) {
+    const ultimo = saida[saida.length - 1];
+    if (ultimo && ultimo.grupo === c.grupo) ultimo.campos.push(c);
+    else saida.push({ grupo: c.grupo, campos: [c] });
+  }
+  return saida;
 }

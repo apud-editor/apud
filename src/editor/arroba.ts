@@ -10,13 +10,17 @@
 // na mesma citação: (Silva, 2019; Costa, 2020). É o mesmo controle e a mesma
 // tela, com outro sinal e outro destino (arrobaDoPontoEVirgula).
 //
+// Só o ano (5c-2, escolha do Francisco): "-@silva", com o traço antes do "@",
+// como no Pandoc e no Obsidian, insere a citação com o autor no texto e só o
+// ano: "(2019)". A pessoa escreve o nome na frase ("Segundo Silva -@silva").
+//
 // Esta parte guarda o estado da lista (como a barra "/") e liga o "@" ao
 // editor. A tela da lista está em CitarRapido.tsx; a lógica de consulta e de
 // montar a citação, em citacoes/rapida.ts (sem editor, testada à parte).
 
 import { Extension, type Editor, type Range } from "@tiptap/core";
 import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
-import { PluginKey, Selection } from "@tiptap/pm/state";
+import { PluginKey, Selection, type EditorState } from "@tiptap/pm/state";
 import { ehInstituicao, niveisDaInstituicao, obrasDaCitacao, type Autor, type Citacao, type Localizador, type Referencia } from "../documento/modelo";
 import { NO_DA_CITACAO } from "../documento/tiptap";
 import { acrescentarObra } from "../citacoes/leve";
@@ -86,9 +90,25 @@ export interface EstadoDoArroba {
   totalDeObras: number;
   /** No ";": a citação a que a obra escolhida vai se juntar (para a lista mostrar como fica). No "@": null. */
   base: Citacao | null;
+  /** "-@silva" (5c-2): a citação entra com o autor no texto e só o ano, "(2019)". */
+  soOAno: boolean;
 }
 
-const FECHADO: EstadoDoArroba = { aberta: false, itens: [], selecionado: -1, posicao: null, consulta: { busca: "" }, totalDeObras: 0, base: null };
+const FECHADO: EstadoDoArroba = { aberta: false, itens: [], selecionado: -1, posicao: null, consulta: { busca: "" }, totalDeObras: 0, base: null, soOAno: false };
+
+/**
+ * O "-" logo antes do "@" pede só o ano ("-@silva"). Ele precisa estar no
+ * começo do parágrafo ou depois de um espaço (ou de outra citação): em
+ * "fim-@silva", é só texto.
+ */
+export function tracoDoSoOAno(state: EditorState, arroba: number): boolean {
+  const $a = state.doc.resolve(arroba);
+  const fim = $a.parentOffset;
+  if (!$a.parent || !(fim >= 1)) return false;
+  const antes = $a.parent.textBetween(Math.max(0, fim - 2), fim, undefined, "￼");
+  if (!antes.endsWith("-")) return false;
+  return antes.length < 2 || /[\s￼]/u.test(antes[0]);
+}
 
 export class ControleDoArroba {
   estado: EstadoDoArroba = FECHADO;
@@ -129,6 +149,7 @@ export class ControleDoArroba {
       consulta,
       totalDeObras: this.lerReferencias().length,
       base,
+      soOAno: this.modo === "arroba" && tracoDoSoOAno(p.editor.state, p.range.from),
     });
   }
 
@@ -189,11 +210,13 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
           pluginKey: new PluginKey("arrobaRapido"),
           char: "@",
           startOfLine: false,
-          allowedPrefixes: [" "],
+          // O "-" é o "-@silva", só o ano (5c-2); o allow confere o que vem antes dele.
+          allowedPrefixes: [" ", "-"],
           // Com espaços, a busca pode ter mais de uma palavra ("silva 2019") e o localizador depois da vírgula.
           allowSpaces: true,
           allow: ({ state, range }) => {
             if (!controle.ativo) return false;
+            if (range.from > 0 && state.doc.textBetween(range.from - 1, range.from, undefined, "￼") === "-" && !tracoDoSoOAno(state, range.from)) return false;
             const digitado = state.doc.textBetween(range.from + 1, range.to, undefined, "￼");
             if (/[\s,]/.test(digitado) && obrasDoArroba(controle.lerReferencias(), consultaRapida(digitado).busca).length === 0) return false;
             return true;
@@ -202,12 +225,17 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
             const { item, autorNoTexto, localizador } = props;
             if (item.tipo === "obra") {
-              editor.view.dispatch(inserirCitacao(editor.state, range.from, range.to, citacaoRapida(item.referencia.id, localizador, autorNoTexto)));
+              // "-@silva": o traço sai junto, e a citação entra com só o ano.
+              const soOAno = tracoDoSoOAno(editor.state, range.from);
+              const de = soOAno ? range.from - 1 : range.from;
+              const citacao = soOAno ? citacaoRapida(item.referencia.id, localizador, true, "só o ano") : citacaoRapida(item.referencia.id, localizador, autorNoTexto);
+              editor.view.dispatch(inserirCitacao(editor.state, de, range.to, citacao));
               return;
             }
-            // Os outros caminhos saem do que foi digitado: o "@silva" some e a janela (ou a gaveta) abre no lugar.
-            editor.view.dispatch(editor.state.tr.delete(range.from, range.to));
-            if (item.tipo === "janela") janela.abrirParaInserir("botao", range.from);
+            // Os outros caminhos saem do que foi digitado: o "@silva" (e o traço do "-@") some e a janela (ou a gaveta) abre no lugar.
+            const de = tracoDoSoOAno(editor.state, range.from) ? range.from - 1 : range.from;
+            editor.view.dispatch(editor.state.tr.delete(de, range.to));
+            if (item.tipo === "janela") janela.abrirParaInserir("botao", de);
             else if (item.tipo === "cadastrar") controle.aoCadastrar?.();
           },
           render: () => ({

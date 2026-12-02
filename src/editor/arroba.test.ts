@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import { consultaRapida, criarReconhecedor } from "../citacoes/rapida";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
-import { ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula } from "./arroba";
+import { ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
+import { citacaoRapida } from "../citacoes/rapida";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { ControleDoReconhecimento, reconhecidasNoDoc, transformarEmCitacao, trechoNoCursor } from "./reconhecer";
 
@@ -190,5 +191,28 @@ describe('o ";" que acrescenta outra obra à citação', () => {
   it("o controle do ';' tem o seu modo e o do '@' continua igual", () => {
     expect(new ControleDoArroba("outra-obra").modo).toBe("outra-obra");
     expect(new ControleDoArroba().modo).toBe("arroba");
+  });
+});
+
+describe("“-@silva”: só o ano (5c-2)", () => {
+  const estado = (texto: string) => EditorState.create({ doc: doc([{ tipo: "paragrafo", trechos: [{ texto }] }]) });
+  /** A posição do "@" no parágrafo (o parágrafo começa na posição 1). */
+  const arroba = (texto: string) => 1 + texto.indexOf("@");
+
+  it("o traço logo antes do @, no começo ou depois de um espaço, pede só o ano", () => {
+    for (const texto of ["-@silva", "Segundo Silva -@silva", "Segundo Silva -@silva 15"]) expect(tracoDoSoOAno(estado(texto), arroba(texto))).toBe(true);
+  });
+
+  it("sem o traço, ou com o traço colado numa palavra, é o @ de sempre", () => {
+    for (const texto of ["@silva", "texto @silva", "fim-@silva", "a--@silva"]) expect(tracoDoSoOAno(estado(texto), arroba(texto))).toBe(false);
+  });
+
+  it("a citação entra com o autor no texto e só o ano, com a página junto", () => {
+    expect(citacaoRapida("silva", { tipo: "pagina", valor: "15" }, true, "só o ano")).toEqual({
+      tipo: "narrativa",
+      obra: { referencia: "silva", localizador: { tipo: "pagina", valor: "15" } },
+      autor: "só o ano",
+    });
+    expect(citacaoRapida("silva", undefined, false, "só o ano").tipo).toBe("narrativa");
   });
 });
