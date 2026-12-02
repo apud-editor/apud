@@ -73,6 +73,8 @@ interface PropsDaJanelinha {
   transformar?: { tipoAtual: TipoDoTransformar | null; aoEscolher: (para: TipoDoTransformar) => void };
   /** Se o bloco tem para onde andar um lugar. */
   podeMover: { cima: boolean; baixo: boolean };
+  /** Sem "Mover para cima/baixo" (o ⚙ de uma peça no Editor de modelo). */
+  semMover?: boolean;
   aoMover: (sentido: "cima" | "baixo") => void;
   style?: CSSProperties;
   /** O nome do "só este" ("Só esta", nas peças da capa) e a marca na linha com exceção. */
@@ -291,15 +293,17 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
 
       {p.transformar && <TransformarEm tipoAtual={p.transformar.tipoAtual} aoEscolher={p.transformar.aoEscolher} />}
 
-      <div className="janelinha-mover" role="group" aria-label="Mudar de lugar">
-        <button type="button" className="btn" disabled={!p.podeMover.cima} onClick={() => p.aoMover("cima")}>
-          <Icone nome="cima" tamanho={15} /> Mover para cima
-        </button>
-        <button type="button" className="btn" disabled={!p.podeMover.baixo} onClick={() => p.aoMover("baixo")}>
-          <Icone nome="baixo" tamanho={15} /> Mover para baixo
-        </button>
-        {p.outrosLugares}
-      </div>
+      {!p.semMover && (
+        <div className="janelinha-mover" role="group" aria-label="Mudar de lugar">
+          <button type="button" className="btn" disabled={!p.podeMover.cima} onClick={() => p.aoMover("cima")}>
+            <Icone nome="cima" tamanho={15} /> Mover para cima
+          </button>
+          <button type="button" className="btn" disabled={!p.podeMover.baixo} onClick={() => p.aoMover("baixo")}>
+            <Icone nome="baixo" tamanho={15} /> Mover para baixo
+          </button>
+          {p.outrosLugares}
+        </div>
+      )}
       {p.extras}
 
       <div className="janelinha-pe">

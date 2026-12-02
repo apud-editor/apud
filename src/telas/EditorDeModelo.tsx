@@ -17,7 +17,8 @@ import { mudancasNaoSalvas, mudarNoModelo } from "../modelos/editar";
 import { nomeDaCopia, nomeComVersao, problemaDoNome } from "../modelos/galeria";
 import { porCimaDe } from "../modelos/herdar";
 import type { Modelo, ModeloResolvido, ReferenciaAModelo } from "../modelos/tipos";
-import { Simbolo } from "../marca/Marca";
+import { AbelhaDaEspera, Simbolo } from "../marca/Marca";
+import { useEspera } from "../marca/espera";
 import { Icone } from "../editor/icones";
 import type { Escrita } from "../editor/janelinha";
 import TelaDoTrabalho, { type EdicaoNaTela } from "./TelaDoTrabalho";
@@ -69,7 +70,17 @@ function edicaoInicial(alvo: ModeloParaEditar, modelos: ModelosDisponiveis): Edi
 
 export default function EditorDeModelo(p: Props) {
   const modelos = useModelos();
-  if (!modelos) return <div className="tela tela-do-editor-de-modelo" aria-busy="true" />;
+  // Os modelos costumam já estar lidos (a galeria leu); se a leitura demorar, a abelha pequena espera junto (0d-6).
+  const espera = useEspera(!modelos);
+  if (!modelos || espera.visivel)
+    return (
+      <div className="tela tela-do-editor-de-modelo">
+        <p className="vazio em-abrindo">
+          {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
+          Abrindo o modelo{espera.visivel ? "" : "…"}
+        </p>
+      </div>
+    );
   return <EditorComModelos {...p} modelos={modelos} />;
 }
 
@@ -236,7 +247,7 @@ function EditorAberto({
                 Sobe para a revisão {edicao.salvo.identificacao.revisao + 1}. Os trabalhos que usam este modelo vão mostrar o aviso “o modelo mudou”, e cada um decide o que aceita. Escreva, se quiser, o que mudou: aparece nesse aviso.
               </>
             }
-            inicial={resumoDasMudancas(naoSalvas)}
+            inicial={resumoDasMudancas(naoSalvas, nomeDeCima)}
             rotuloDoCampo="O que mudou (opcional)"
             problema={() => undefined}
             botao="Salvar modelo"
@@ -264,8 +275,8 @@ function EditorAberto({
 }
 
 /** A nota da revisão, de início: as mudanças em palavras ("Citação longa › recuo à esquerda: 2 cm"). */
-function resumoDasMudancas(m: ReturnType<typeof mudancasNaoSalvas>): string {
-  const partes = m.map((d) => `${nomeNoIndice(d.elemento)} › ${d.propriedade}: ${d.depois ?? "como no modelo de cima"}`);
+function resumoDasMudancas(m: ReturnType<typeof mudancasNaoSalvas>, nomeDeCima: string): string {
+  const partes = m.map((d) => `${nomeNoIndice(d.elemento)} › ${d.propriedade}: ${d.depois ?? `volta ao da ${nomeDeCima}`}`);
   const texto = partes.join("; ");
   return texto.length > 110 ? `${partes.length} regras mudadas no Editor de modelo.` : texto;
 }
