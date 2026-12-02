@@ -205,3 +205,12 @@ describe("a barra de menus fechada", () => {
     expect(html).not.toContain('role="menu"');
   });
 });
+
+describe("o corretor ortográfico no menu Arquivo (02/12/2026)", () => {
+  it("aparece nas Preferências, marcado quando está ligado", () => {
+    const arquivo = (ligado: boolean) => montarMenus(contexto({ corretorLigado: ligado, aoAlternarCorretor: () => {} })).find((m) => m.id === "arquivo")!;
+    const item = (ligado: boolean) => arquivo(ligado).itens.find((i) => i.id === "corretor");
+    expect(item(true)).toMatchObject({ tipo: "opcao", rotulo: "Corretor ortográfico", marcado: true });
+    expect(item(false)).toMatchObject({ marcado: false });
+  });
+});

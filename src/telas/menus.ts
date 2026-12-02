@@ -116,6 +116,9 @@ export interface ContextoDosMenus {
   /** Abre o painel da página: papel, frente e verso, margens e numeração (etapa 3k-2). */
   aoAbrirPagina: () => void;
   aoEscolherTema: (e: EscolhaDeTema) => void;
+  /** O corretor ortográfico (Preferências, 02/12/2026): ligado ou não, e como trocar. */
+  corretorLigado?: boolean;
+  aoAlternarCorretor?: () => void;
   /** Troca o modelo do trabalho (pelo código). */
   aoTrocarNorma: (id: string) => void;
   /** "Salvar como modelo…" (4b-1). */
@@ -167,6 +170,12 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           rotulo: "Preferências · Tema do programa",
         },
         ...temas,
+        ...(c.aoAlternarCorretor
+          ? ([
+              { tipo: "titulo", id: "pref-texto", rotulo: "Preferências · Texto" },
+              { tipo: "opcao", id: "corretor", rotulo: "Corretor ortográfico", marcado: !!c.corretorLigado, aoEscolher: c.aoAlternarCorretor },
+            ] as ItemDeMenu[])
+          : []),
       ],
     },
     {

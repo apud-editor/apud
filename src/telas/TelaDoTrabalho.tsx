@@ -19,6 +19,7 @@ import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { registrarAntesDeSair } from "./sair";
 import { lembrarPasta } from "./pastas";
+import { escolherCorretor, useCorretor } from "../tema/corretor";
 import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
 import { comAMarca, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
@@ -319,6 +320,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
   const [configuracoes, setConfiguracoes] = useState<{ aba: AbaDasConfiguracoes } | null>(null);
   const [exportando, setExportando] = useState(false);
+  const corretor = useCorretor();
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
   const esperaDoPdf = useEspera(exportando);
   const [exportado, setExportado] = useState<string | null>(null);
@@ -778,6 +780,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         <div className="cab-andar2" data-tauri-drag-region>
           <BarraDeMenus
             menus={montarMenus({
+              corretorLigado: corretor,
+              aoAlternarCorretor: () => escolherCorretor(!corretor),
               norma: modeloAtual.current.identificacao.id,
               modelos: opcoes,
               aoSalvarComoModelo: () => setSalvarComoModelo(true),

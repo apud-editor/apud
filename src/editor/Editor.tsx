@@ -173,7 +173,7 @@ export default function Editor({
   const editor = useEditor({
     extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, undefined, listaDaReferencia, listas),
     content: editorDosBlocos(inicial),
-    editorProps: { attributes: { class: "texto", "aria-label": "Texto do trabalho", spellcheck: "true", lang: "pt-BR" } },
+    editorProps: { attributes: { class: "texto", "aria-label": "Texto do trabalho", lang: "pt-BR" } },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
     onSelectionUpdate: ({ editor }) => aoMoverCursorRef.current?.(editor.state.selection.$head.index(0)),
     onUpdate: ({ editor }) => {
