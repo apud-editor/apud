@@ -22,6 +22,7 @@ import { useEspera } from "../marca/espera";
 import { FAIXAS, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
 import { elementoDaPeca, linhasDoDado } from "../conversor/pecas";
 import { JanelinhaDoBloco, type MudarTodos } from "../editor/Ajustes";
+import { useEdicaoDoModelo } from "../editor/edicao-do-modelo";
 import { Icone } from "../editor/icones";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS, type ImagensNoEditor } from "../editor/imagens";
 import type { AplicarA, Escrita } from "../editor/janelinha";
@@ -115,6 +116,7 @@ export default function FolhaEmFaixas(p: Props) {
   const { tipo, bloco, dados, modelo } = p;
   const faixas = faixasDaFolha(tipo, dados, modelo, p.semIdentificacao, bloco.faixas);
   const arrumavel = ehFolhaEmFaixas(tipo);
+  const edicao = useEdicaoDoModelo();
   const funcaoDoOrientador = tipo === "folhaDeAprovacao" ? funcaoPadraoDoOrientador(modelo) : "";
   const formaDaAfiliacao = formaDasAfiliacoes(modelo, tipo);
   // A linha do cabeçalho só existe na página de título (o título curto é da APA).
@@ -312,7 +314,8 @@ export default function FolhaEmFaixas(p: Props) {
                   data-lugar={chaveDoLugar(lugar)}
                 >
                   <span className="ab-peca-margem">
-                    <button
+                    {/* No Editor de modelo (4b-6a), as peças não mudam de lugar no exemplo: a ordem é do modelo (Montagem). */}
+                    {!edicao && <button
                       type="button"
                       className="ab-alca"
                       aria-label={`Arrastar a peça ${peca.rotulo} para outro lugar`}
@@ -325,7 +328,7 @@ export default function FolhaEmFaixas(p: Props) {
                       }}
                     >
                       <Icone nome="alca" tamanho={15} />
-                    </button>
+                    </button>}
                     <button
                       type="button"
                       className="ab-peca-engrenagem"
@@ -383,7 +386,7 @@ export default function FolhaEmFaixas(p: Props) {
                 </div>
               );
             })}
-            {arrumavel && noDocumento && f.chave && (
+            {arrumavel && noDocumento && f.chave && !edicao && (
               <AcoesDaFaixa
                 faixa={f.chave}
                 vazia={!f.pecas.length}
@@ -1047,8 +1050,10 @@ function AjustesDaPeca(p: PropsDosAjustes) {
     setAvisos(r.avisos);
   };
 
-  const cima = lacunaAoMoverPeca(p.faixas, p.lugar, "cima");
-  const baixo = lacunaAoMoverPeca(p.faixas, p.lugar, "baixo");
+  // No Editor de modelo (4b-6a), o ⚙ da peça só muda a forma (no modelo): mudar de lugar, escrever só aqui e apagar são do trabalho.
+  const edicao = useEdicaoDoModelo();
+  const cima = edicao ? null : lacunaAoMoverPeca(p.faixas, p.lugar, "cima");
+  const baixo = edicao ? null : lacunaAoMoverPeca(p.faixas, p.lugar, "baixo");
   const dado = p.peca.tipo === "dado";
   const escritoAqui = dado && p.peca.tipo === "dado" && p.peca.texto !== undefined;
 
@@ -1080,6 +1085,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
         podeMover={{ cima: !!cima, baixo: !!baixo }}
         aoMover={(sentido) => p.aoMover(sentido === "cima" ? cima : baixo)}
         soEste={{ rotulo: "Só esta", marca: " · só nesta", soNeste: "só esta" }}
+        semMover={!!edicao}
         outrosLugares={
           <div className="ab-mover-faixa">
             <p className="janelinha-rotulo">Mover para a faixa</p>
@@ -1100,7 +1106,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
           </div>
         }
         classe="janelinha-da-peca"
-        extras={
+        extras={edicao ? undefined : 
           <div className="janelinha-mover ab-peca-extras">
             {dado && !escritoAqui && (
               <button type="button" className="btn" onClick={p.aoEscreverSoAqui} title="O texto passa a ser só desta folha; o dado do trabalho não muda">

@@ -114,6 +114,8 @@ export interface LinhaDoPainel {
   temExcecao: boolean;
   /** O elemento onde "Todos os iguais" escreve (o próprio, ou um de cima, como Títulos e Texto). */
   todosEm: string;
+  /** O elemento de onde o valor vem (o próprio, ou um de cima que ele segue, como o Texto). */
+  onde?: string;
   /** Quando "Todos os iguais" escreve pelo atalho da escolha em par ("fonte e tamanho", na APA). */
   atalho?: string;
   /** A linha vale para o trabalho todo (a fonte e o tamanho do Texto, no painel do parágrafo). */
@@ -363,7 +365,7 @@ function situacaoNaNorma(base: ModeloResolvido, elemento: string, propriedade: s
 
 const temExcecaoEm = (excecoes: Excecoes | undefined, p: string) => !!excecoes && Object.keys(excecoes).some((k) => normalizar(k) === normalizar(p));
 
-function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, excecoes: Excecoes | undefined, foraDasEscolhas: ValorForaDaNorma[]): SecaoDoPainel {
+function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, excecoes: Excecoes | undefined, foraDasEscolhas: ValorForaDaNorma[], camada: string): SecaoDoPainel {
   const def = definicaoDoElemento(elemento);
   const abas: Record<Aba, LinhaDoPainel[]> = { aparência: [], montagem: [], opções: [] };
   const comExcecao = propriedadesComExcecao(elemento);
@@ -378,7 +380,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
     const v = valorNoBloco(modelo, em, prop.nome, doBloco);
     if (!v) throw new Error(`o modelo ${modelo.identificacao.nome} não dá valor a “${p}” em ${em}`);
     const temExcecao = aceitaSoEste && temExcecaoEm(excecoes, p);
-    const origem: OrigemNoPainel = temExcecao ? "só este" : v.de === "este trabalho" ? "este trabalho" : "modelo";
+    const origem: OrigemNoPainel = temExcecao ? "só este" : v.de === camada ? "este trabalho" : "modelo";
     const onde = deOndeVem(modelo, em, prop.nome);
     const { situacao, atalho } = situacaoNaNorma(base, em, prop.nome);
     const fora =
@@ -401,6 +403,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
       aceitaSoEste,
       temExcecao,
       todosEm: em,
+      ...(onde ? { onde } : {}),
       ...(atalho ? { atalho } : {}),
       ...(doTrabalho ? { doTrabalho } : {}),
       ...(fora ? { foraDaNorma: fora } : {}),
@@ -424,11 +427,13 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
  * situação na norma, se aceita "só este" e o que sai da norma. `base` é a
  * cópia do modelo do trabalho (sem as escolhas), `modelo` é o do trabalho
  * (com elas), e `excecoes`, o "só este" do bloco do cursor, se houver.
+ * `camada` é quem escreve as mudanças (as escolhas do trabalho; no Editor de
+ * modelo, 4b-6, o próprio modelo, e `base` é o modelo de cima).
  */
-export function painelDoElemento(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, excecoes?: Excecoes): Painel {
+export function painelDoElemento(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, excecoes?: Excecoes, camada = "este trabalho"): Painel {
   if (!linhasDoElemento(elemento)) throw new Error(`${caminho(elemento)} não tem painel`);
-  const foraDasEscolhas = foraDaNormaNasEscolhas(base, modelo);
-  const secoes = [secao(base, modelo, elemento, excecoes, foraDasEscolhas), ...(PARTES[elemento] ?? []).map((parte) => secao(base, modelo, parte, undefined, foraDasEscolhas))];
+  const foraDasEscolhas = foraDaNormaNasEscolhas(base, modelo, camada);
+  const secoes = [secao(base, modelo, elemento, excecoes, foraDasEscolhas, camada), ...(PARTES[elemento] ?? []).map((parte) => secao(base, modelo, parte, undefined, foraDasEscolhas, camada))];
   return {
     elemento,
     nome: definicaoDoElemento(elemento).nome,

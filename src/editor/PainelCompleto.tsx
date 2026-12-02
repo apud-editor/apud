@@ -15,6 +15,10 @@ import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel } from "../modelos
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
 import { explicacaoDaLinha, explicacaoDaSecao } from "./exemplos-do-painel";
+import { avisoParaOModelo, useEdicaoDoModelo, type EdicaoDoModelo } from "./edicao-do-modelo";
+import { elementoPeloId } from "../modelos/elementos";
+
+const nomeDoElemento = (id: string) => elementoPeloId(id)?.nome ?? id;
 import { Icone } from "./icones";
 import type { Escrita } from "./janelinha";
 import {
@@ -48,6 +52,8 @@ export interface AlvoDoPainel {
   /** "este parágrafo", "esta lista": para as frases. */
   frase: string;
   excecoes?: Excecoes;
+  /** A linha que a busca do Editor de modelo pediu: o painel abre na aba dela e a põe à vista. */
+  linha?: string;
   /** Escreve (ou apaga, com undefined) as exceções do alvo. */
   escreverExcecoes: (excecoes: Excecoes | undefined) => void;
 }
@@ -72,7 +78,10 @@ interface Props {
 const ROTULO_DA_ABA: Record<Aba, string> = { aparência: "Aparência", montagem: "Montagem", opções: "Opções" };
 
 export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedido, aoFechar, aoAbrirPrevia }: Props) {
-  const [modo, setModo] = useState<ModoDoPainel>(alvo?.excecoes ? "este" : "todos");
+  // No Editor de modelo (4b-6a), tudo muda o modelo: não há "só este".
+  const edicao = useEdicaoDoModelo();
+  const [modoEscolhido, setModo] = useState<ModoDoPainel>(alvo?.excecoes ? "este" : "todos");
+  const modo: ModoDoPainel = edicao ? "todos" : modoEscolhido;
   const [aba, setAba] = useState<Aba>("aparência");
   const [avisos, setAvisos] = useState<string[]>([]);
   const [erro, setErro] = useState<string | null>(null);
@@ -96,11 +105,26 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     if (!alvo) return null;
     try {
       // Em "todos", cada linha mostra o valor do elemento, sem a exceção do bloco (o mesmo que a janelinha).
-      return painelDoElemento(base, modelo, alvo.elemento, modo === "este" ? alvo.excecoes : undefined);
+      return painelDoElemento(base, modelo, alvo.elemento, modo === "este" ? alvo.excecoes : undefined, edicao?.nome);
     } catch {
       return null;
     }
-  }, [base, modelo, alvo?.elemento, alvo?.excecoes, modo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [base, modelo, alvo?.elemento, alvo?.excecoes, modo, edicao?.nome]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Uma linha pedida pela busca do Editor de modelo: a aba dela, e a linha à vista.
+  const linhaPedida = alvo?.linha;
+  useEffect(() => {
+    if (!linhaPedida || !painel) return;
+    const naAba = ABAS.find((a) => painel.secoes.some((sc) => sc.abas[a].some((l) => l.propriedade === linhaPedida)));
+    if (naAba) setAba(naAba);
+    requestAnimationFrame(() => {
+      const el = document.querySelector<HTMLElement>(`.pc-linha[data-propriedade="${CSS.escape(linhaPedida)}"]`);
+      if (!el) return;
+      el.scrollIntoView?.({ block: "center" });
+      el.classList.add("pc-achada");
+      window.setTimeout(() => el.classList.remove("pc-achada"), 1600);
+    });
+  }, [chave, linhaPedida, painel !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Outro alvo: se o elemento não tem nada na aba escolhida, o painel vai para a primeira em que ele tem (a Página só tem Opções).
   useEffect(() => {
@@ -115,7 +139,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     if (escreveEmTodos(l, modo)) {
       const r = aoMudarTodos(l.todosEm, escrita);
       setErro(r.ok ? null : r.erro);
-      setAvisos(r.ok ? r.avisos : []);
+      setAvisos(r.ok ? (edicao ? r.avisos.map(avisoParaOModelo) : r.avisos) : []);
       return;
     }
     const r = escreverSoEsteNoAlvo(modelo, alvo, escrita);
@@ -146,7 +170,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
 
   const cabecalho = (
     <div className="pc-topo">
-      <strong className="pc-titulo">{alvo ? `Opções: ${alvo.nome}` : "Opções do bloco"}</strong>
+      <strong className="pc-titulo">{alvo ? `${edicao ? "Regras" : "Opções"}: ${alvo.nome}` : edicao ? "Regras do modelo" : "Opções do bloco"}</strong>
       <span style={{ flex: 1 }} />
       <button type="button" className="btn" style={{ minHeight: 32 }} onClick={aoAbrirPrevia} title="Mostra a Prévia do PDF, no lugar deste painel (Alt+P)">
         Prévia
@@ -161,7 +185,11 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     return (
       <aside className="pc" aria-label="Opções do bloco" data-ajustes="">
         {cabecalho}
-        <p className="dica pc-vazio">Clique num parágrafo, título, lista, figura, tabela ou citação para ver as opções dele aqui.</p>
+        <p className="dica pc-vazio">
+          {edicao
+            ? "Clique num bloco do documento de exemplo, ou num elemento do índice, para ver as regras dele aqui."
+            : "Clique num parágrafo, título, lista, figura, tabela ou citação para ver as opções dele aqui."}
+        </p>
       </aside>
     );
   }
@@ -176,7 +204,9 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       {painel.secoes[0]?.caminho !== alvo.nome && <p className="pc-caminho">{painel.secoes[0]?.caminho}</p>}
       <p className="dica pc-dica">Vale no PDF. Veja o efeito na Prévia.</p>
 
-      {painel.aceitaSoEste ? (
+      {edicao ? (
+        <p className="dica pc-dica">Muda o modelo {edicao.nome}: vale para todos os iguais, em todo trabalho com este modelo.</p>
+      ) : painel.aceitaSoEste ? (
         <div className="janelinha-seg pc-modo" role="group" aria-label="Aplicar a">
           <button type="button" className={modo === "todos" ? "on" : ""} aria-pressed={modo === "todos"} onClick={() => setModo("todos")}>
             Todos os iguais
@@ -225,6 +255,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
                 exemplo={explicacaoDaLinha(modelo, secao.elemento, t.linha.propriedade, valorNaTela(linhas, t.linha))}
                 modo={modo}
                 frase={alvo.frase}
+                edicao={edicao}
                 aoEscrever={(texto) => escrever(t.linha, escritaDaLinha(t.linha, completarValor(t.linha, texto)))}
                 aoVoltar={() => voltar(t.linha)}
               />
@@ -263,6 +294,7 @@ function Linha({
   exemplo,
   modo,
   frase,
+  edicao,
   aoEscrever,
   aoVoltar,
 }: {
@@ -274,14 +306,18 @@ function Linha({
   exemplo?: string;
   modo: ModoDoPainel;
   frase: string;
+  /** No Editor de modelo: o que o modelo escreve é "Alterado", e Voltar volta ao de cima. */
+  edicao?: EdicaoDoModelo | null;
   aoEscrever: (texto: string) => void;
   aoVoltar: () => void;
 }) {
   const soLer = linhaSoParaLer(l, modo);
-  const voltar = !soLer && podeVoltarAoDoModelo(l, modo);
+  // No Editor de modelo, um valor que o elemento só segue (do Texto, por exemplo) volta no elemento de onde vem.
+  const voltar = !soLer && podeVoltarAoDoModelo(l, modo) && !(edicao && l.onde && l.onde !== l.todosEm);
   const id = `pc-${l.todosEm}-${l.propriedade}`.replace(/[^\w-]+/g, "-");
   const fixa = l.situacao.tipo === "fixa" ? l.situacao : null;
   const soEste = l.temExcecao && modo === "este";
+  const alterado = !!edicao && l.origem === "este trabalho";
   return (
     <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade}>
       <div className="pc-rotulo-linha">
@@ -289,23 +325,29 @@ function Linha({
           {rotulo}
         </label>
         {fixa && (
-          <span className="pc-cadeado" title={`A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${fixa.origem}). Mudar tira o trabalho da norma neste ponto.`}>
+          <span className="pc-cadeado" title={`A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${fixa.origem}). Mudar tira o ${edicao ? "modelo" : "trabalho"} da norma neste ponto.`}>
             <Icone nome="cadeado" tamanho={13} />
             <span className="oculto">A norma fixa este valor</span>
           </span>
         )}
-        <span className={`pc-origem ${soEste ? "so-este" : ""}`}>
-          {soEste && <span className="pc-ponto" aria-hidden="true" />}
-          {l.deOndeVem}
-          {l.doTrabalho && " · vale para o texto todo"}
-        </span>
+        {alterado ? (
+          <span className="pc-alterado" title={`O modelo ${edicao!.nome} muda este valor; o da ${edicao!.nomeDeCima} é outro.`}>
+            {l.onde && l.onde !== l.todosEm ? `Alterado em ${nomeDoElemento(l.onde)}` : "Alterado"}
+          </span>
+        ) : (
+          <span className={`pc-origem ${soEste ? "so-este" : ""}`}>
+            {soEste && <span className="pc-ponto" aria-hidden="true" />}
+            {edicao ? `da ${edicao.nomeDeCima}` : l.deOndeVem}
+            {l.doTrabalho && " · vale para o texto todo"}
+          </span>
+        )}
       </div>
       <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} aoEscrever={aoEscrever} />
       {soLer && <p className="pc-nota">Esta opção só muda para todos os iguais.</p>}
       {exemplo && <p className="pc-nota pc-exemplo">{exemplo}</p>}
       {l.foraDaNorma && !soLer && (
         <p className="pc-fora" role="note">
-          {l.foraDaNorma.aviso}
+          {edicao ? avisoParaOModelo(l.foraDaNorma.aviso) : l.foraDaNorma.aviso}
         </p>
       )}
       {l.situacao.tipo === "escolha" && !l.foraDaNorma && !soLer && (
@@ -314,8 +356,13 @@ function Linha({
         </p>
       )}
       {voltar && (
-        <button type="button" className="pc-voltar" onClick={aoVoltar} title={modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}>
-          Voltar ao do modelo
+        <button
+          type="button"
+          className="pc-voltar"
+          onClick={aoVoltar}
+          title={edicao ? `Volta ao valor da ${edicao.nomeDeCima}, neste modelo.` : modo === "este" ? `Tira o “só este” desta opção: ${frase} volta a seguir o modelo.` : "Volta ao valor do modelo, neste trabalho."}
+        >
+          {edicao ? `Voltar ao da ${edicao.nomeDeCima}` : "Voltar ao do modelo"}
         </button>
       )}
     </div>

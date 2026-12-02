@@ -17,10 +17,16 @@ const BOTOES: {
 export default function ColunaDeIcones({
   aberto,
   aoAlternar,
+  paineis,
+  rotuloDasOpcoes,
 }: {
   /** Qual painel está aberto agora (nenhum = null). */
   aberto: Painel | null;
   aoAlternar: (p: Painel) => void;
+  /** Só estes painéis (o Editor de modelo, 4b-6a: a Prévia e as regras). */
+  paineis?: Painel[];
+  /** Outro nome para as Opções do bloco ("Regras do modelo"). */
+  rotuloDasOpcoes?: string;
 }) {
   return (
     <div
@@ -29,7 +35,8 @@ export default function ColunaDeIcones({
       aria-label="Painéis"
       aria-orientation="vertical"
     >
-      {BOTOES.map((b) => {
+      {BOTOES.filter((b) => !paineis || paineis.includes(b.painel)).map((b0) => {
+        const b = b0.painel === "ajustes" && rotuloDasOpcoes ? { ...b0, rotulo: rotuloDasOpcoes } : b0;
         const atalho = ATALHOS_DOS_PAINEIS[b.painel].texto;
         return (
           <button

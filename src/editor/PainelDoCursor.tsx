@@ -84,6 +84,7 @@ export default function PainelDoCursor({
   aoSoltarAlvoDeFora,
   aoFechar,
   aoAbrirPrevia,
+  aoVerAlvo,
 }: {
   editor: EditorTipTap | null;
   titulos: TitulosDoTrabalho;
@@ -97,11 +98,17 @@ export default function PainelDoCursor({
   aoSoltarAlvoDeFora?: () => void;
   aoFechar: () => void;
   aoAbrirPrevia: () => void;
+  /** O elemento que o painel mostra agora (o índice do Editor de modelo o acende). */
+  aoVerAlvo?: (elemento: string | null) => void;
 }) {
   useSyncExternalStore(titulos.ouvir, () => titulos.versao);
   const sel = useEditorState({ editor, selector: ({ editor: e }) => (e ? selecaoDoPainel(e) : null) });
   const modelo = titulos.modelo;
   const temAlvoDeFora = !!alvoDeFora;
+  const elementoVisto = alvoDeFora?.elemento ?? sel?.elemento ?? null;
+  useEffect(() => {
+    aoVerAlvo?.(elementoVisto);
+  }, [elementoVisto, aoVerAlvo]);
   useEffect(() => {
     if (!editor || !temAlvoDeFora || !aoSoltarAlvoDeFora) return;
     editor.on("selectionUpdate", aoSoltarAlvoDeFora);

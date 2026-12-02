@@ -6,9 +6,11 @@ import { useTema } from "./tema/useTema";
 import ControlesDaJanela from "./janela/ControlesDaJanela";
 import type { Trabalho } from "./arquivos/formato";
 import type { TrabalhoAoAbrir } from "./telas/modelo-ao-abrir";
+import EditorDeModelo, { type ModeloParaEditar } from "./telas/EditorDeModelo";
 
 type Tela =
-  | { tipo: "painel" }
+  | { tipo: "painel"; aba?: "trabalhos" | "modelos" }
+  | { tipo: "modelo"; alvo: ModeloParaEditar }
   | { tipo: "trabalho"; arquivo: string; trabalho: Trabalho; novo: boolean; atualizado?: boolean; aPerguntar?: TrabalhoAoAbrir["aPerguntar"] };
 
 export default function App() {
@@ -24,7 +26,9 @@ export default function App() {
     <>
       {/* Uma vez só, fora das telas: o programa abre sem a barra do Windows. */}
       <ControlesDaJanela />
-      {tela.tipo === "trabalho" ? (
+      {tela.tipo === "modelo" ? (
+        <EditorDeModelo alvo={tela.alvo} aoVoltar={() => setTela({ tipo: "painel", aba: "modelos" })} temaEscolhido={tema.escolha} aoEscolherTema={tema.escolher} />
+      ) : tela.tipo === "trabalho" ? (
         <TelaDoTrabalho
           key={tela.arquivo}
           arquivo={tela.arquivo}
@@ -43,6 +47,8 @@ export default function App() {
           }
           temaEscolhido={tema.escolha}
           aoEscolherTema={tema.escolher}
+          aoEditarModelo={(alvo) => setTela({ tipo: "modelo", alvo })}
+          abaInicial={tela.aba}
         />
       )}
     </>

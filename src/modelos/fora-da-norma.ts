@@ -94,12 +94,12 @@ export function foraDaNormaNoBloco(base: ModeloResolvido, modelo: ModeloResolvid
  * por escolha: uma escolha de atalho (a fonte e o tamanho em par) conta uma
  * vez só, mesmo escrevendo duas propriedades.
  */
-export function foraDaNormaNasEscolhas(base: ModeloResolvido, modelo: ModeloResolvido): ValorForaDaNorma[] {
+export function foraDaNormaNasEscolhas(base: ModeloResolvido, modelo: ModeloResolvido, camada = "este trabalho"): ValorForaDaNorma[] {
   const saida: ValorForaDaNorma[] = [];
   const vistos = new Set<string>();
   for (const [elemento, props] of modelo.valores) {
     for (const [propriedade, final] of props) {
-      if (final.de !== "este trabalho") continue;
+      if (final.de !== camada) continue;
       if (!definicaoDaPropriedade(elemento, propriedade) && !definicaoDoAtalho(elemento, propriedade)) continue;
       const fora = comparar(base, modelo, elemento, propriedade, final, "todos os iguais");
       if (!fora) continue;

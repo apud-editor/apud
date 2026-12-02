@@ -123,6 +123,18 @@ export class LojaDeModelos {
   }
 
   /**
+   * Grava uma revisão nova de um modelo da pessoa (o Editor de modelo, 4b-6a)
+   * no mesmo arquivo. O texto é conferido antes: um modelo que a leitura
+   * recusaria não é gravado, e o arquivo continua como estava.
+   */
+  async salvarRevisao(m: ModeloDaPessoa, novo: Modelo): Promise<ModeloDaPessoa> {
+    const texto = escreverArquivoDeModelo(novo);
+    await this.conferirAntes(texto, m.arquivo);
+    await this.pasta.salvar(m.arquivo, texto);
+    return this.depoisDeGravar(novo.identificacao.id, m.arquivo);
+  }
+
+  /**
    * Grava o que a conferência da importação planejou (4b-3): os modelos novos, as
    * cópias e as atualizações, cada um no próprio arquivo. A lista é lida de novo
    * no fim, com ou sem erro no meio (o que já entrou continua na pasta).
