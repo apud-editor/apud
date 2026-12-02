@@ -462,11 +462,18 @@ export function copiaDaVersao18(v: unknown): unknown {
 
 /**
  * As regras de citação que entraram na 5c (versão 25). A cópia de um trabalho
- * da versão 24 ou anterior não as tem: ganha o valor do Em branco (o neutro,
- * que faz o que o Apud fazia antes), para o PDF continuar igual. Quando o
- * modelo do trabalho tem outro valor, "o modelo mudou" pergunta.
+ * da versão 24 ou anterior não as tem, e ganha ao abrir:
+ *   - as que podem mudar o PDF de um trabalho antigo (as iniciais iguais):
+ *     o valor do Em branco (o neutro, que faz o que o Apud fazia antes), para
+ *     o PDF continuar igual. Quando o modelo do trabalho tem outro valor, "o
+ *     modelo mudou" pergunta;
+ *   - as que dependem de dados que um trabalho antigo não tem (as partes da
+ *     instituição, o nome curto da revista): o valor do modelo da mesma norma,
+ *     como as outras propriedades que a cópia não tem (completarCopia). O PDF
+ *     continua igual, e não há nada a perguntar.
  */
 export const REGRAS_NOVAS_DA_5C: readonly string[] = ["citação, mesmo sobrenome e iniciais", "citação, sigla da instituição", "referências, jurisdição do órgão", "estilo, nome da revista"];
+const NOVAS_DA_5C_NO_NEUTRO = new Set(["citação, mesmo sobrenome e iniciais"]);
 
 /**
  * As regras da lista que viraram uma só na 5c (escolha do Francisco,
@@ -522,16 +529,17 @@ export function ajustesDaVersao24(regras: Record<string, string>, estilo: string
   return saida;
 }
 
-/** A cópia de um trabalho até a versão 24, com as regras novas da 5c no valor neutro (o do Em branco). */
-export function copiaDaVersao24(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+/** A cópia de um trabalho até a versão 24, com as regras novas da 5c (ver REGRAS_NOVAS_DA_5C). */
+export function copiaDaVersao24(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined, daNorma: ModeloResolvido | undefined = emBranco): ModeloResolvido {
   const citacoes = copia.valores.get("citacoes");
   const faltam = REGRAS_NOVAS_DA_5C.filter((nome) => !citacoes?.has(nome));
-  if (!faltam.length || !emBranco) return copia;
+  if (!faltam.length) return copia;
   const novas = new Map(citacoes);
   for (const nome of faltam) {
-    const neutro = emBranco.valores.get("citacoes")?.get(nome);
-    if (!neutro) continue;
-    const { arquivo: _arquivo, linha: _linha, ...semLugar } = neutro;
+    const de = NOVAS_DA_5C_NO_NEUTRO.has(nome) ? emBranco : daNorma;
+    const valor = (de && valorEfetivo(de, "citacoes", nome)) || emBranco?.valores.get("citacoes")?.get(nome);
+    if (!valor) continue;
+    const { arquivo: _arquivo, linha: _linha, ...semLugar } = valor;
     novas.set(nome, semLugar);
   }
   return { ...copia, valores: new Map([...copia.valores, ["citacoes", novas]]) };

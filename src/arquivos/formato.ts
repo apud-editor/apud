@@ -393,7 +393,7 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const incompleta = dados.versao < 22;
   const semDesligadas = anteriorA5a3 ? neutroNasDesligadas(lido, embutido("Em branco")) : lido;
   // Até a 24, sem as regras de citação da 5c: entram com o valor neutro (o do Em branco), antes de completar o resto.
-  const comA5c = dados.versao < 25 ? copiaDaVersao24(semDesligadas, embutido("Em branco")) : semDesligadas;
+  const comA5c = dados.versao < 25 ? copiaDaVersao24(semDesligadas, embutido("Em branco"), referenciaDaCopia(semDesligadas, embutido)) : semDesligadas;
   const modelo = incompleta ? completarCopia(comA5c, referenciaDaCopia(comA5c, embutido)) : comA5c;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };

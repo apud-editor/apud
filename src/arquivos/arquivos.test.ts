@@ -575,6 +575,13 @@ describe("formato do arquivo .apud", () => {
       expect(citacao(trabalho, "citação, mesmo autor e ano, ordem das letras")).toMatchObject({ texto: "pelo título", de: "ABNT" });
       // O que a cópia já tinha fica como estava.
       expect(citacao(trabalho, "citação, entidade subordinada")?.texto).toBe("só a entidade principal");
+      // As regras da 5c (versão 25): a que pode mudar o PDF entra com o neutro; as outras, com o valor da ABNT.
+      expect(citacao(trabalho, "citação, mesmo sobrenome e iniciais")).toMatchObject({ texto: "só as iniciais", de: "Em branco" });
+      expect(citacao(trabalho, "referências, jurisdição do órgão")).toMatchObject({ texto: "antes do órgão", de: "ABNT" });
+      // As regras da lista que viraram uma só: o mesmo valor, na regra nova.
+      expect(citacao(trabalho, "estilo, prenomes")).toMatchObject({ texto: "por extenso", de: "ABNT" });
+      expect(citacao(trabalho, "estilo, sobrenome")?.texto).toBe("maiúsculas");
+      expect(citacao(trabalho, "referências, prenomes")).toBeUndefined();
       expect(trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
       const [daCopia, doApud] = codigos(trabalho);
       expect(daCopia).toBe(doApud);

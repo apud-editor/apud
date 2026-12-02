@@ -141,7 +141,27 @@ O que cada valor muda num estilo CSL é do próprio estilo, e não da norma: a
 marca `<!-- apud: nome da regra -->` fica no arquivo .csl, logo antes do
 elemento que a regra comanda, e o ajuste de cada valor está em
 `src/citacoes/estilos.ts`. A mesma regra pode mudar coisas diferentes em cada
-estilo (`referências, prenomes` no abnt.csl e no apa.csl).
+estilo. Desde a 5c, as regras que só valiam pelas marcas e tinham uma igual
+entre as mudanças por cima do estilo (os prenomes, o sobrenome em maiúsculas,
+"Disponível em", "Acesso em" e os meses) viraram uma só: as `estilo, …`, que
+valem em qualquer estilo (ver "O estilo importado de uma revista"). Nos
+estilos do Apud, o sobrenome em maiúsculas continua escrito pelo Apud, por
+causa da entidade subordinada (BRASIL. Ministério da Saúde).
+
+Desde a 5c, também:
+- **as Escolhas do autor** são parte desta lista: o nome curto e a explicação
+  de cada uma ficam junto da regra (`src/modelos/citacoes.ts`), e a tela segue
+  a ordem da lista;
+- **autores diferentes com o mesmo sobrenome:** `citação, mesmo sobrenome e
+  iniciais` diz o que fazer quando as iniciais também coincidem (a ABNT, os
+  prenomes por extenso; a APA, só o sobrenome);
+- **a instituição em partes** (a jurisdição e a sigla, quando o cadastro as
+  tem à parte): `referências, jurisdição do órgão` (antes do órgão ou não) e
+  `citação, sigla da instituição` (não usar, só a sigla, ou apresentar na
+  primeira citação);
+- **a ordem do mesmo autor** (`citação, mesmo autor e ano, ordem das letras`)
+  vale também na lista do abnt.csl: "pela data" põe a lista em ordem
+  cronológica, com as letras 2020a e 2020b na mesma ordem.
 
 ## Os modelos da pessoa
 
@@ -193,9 +213,11 @@ chega na parte 4b.
   importado não pode ter o nome de um estilo do Apud: a APA do Zotero entra
   como `apa-importado.csl`.
 - **Os dados vão como o Zotero os daria.** As regras de Citações e referências
-  que mudam a lista pelas marcas do Apud (`referências, prenomes`,
-  `referências, destaque do título`...) não mexem num estilo importado, que não
-  tem marcas.
+  que mudam a lista pelas marcas do Apud (`referências, destaque do título`,
+  `referências, sem local`...) não mexem num estilo importado, que não tem
+  marcas. Ao importar, as mudanças por cima que o modelo de cima escreve para o
+  estilo dele (a ABNT: o sobrenome em maiúsculas, os prenomes, as palavras, os
+  meses) voltam a `como no estilo`; o que o próprio modelo escreve continua.
 - **As mudanças por cima do estilo** funcionam em qualquer estilo, também nos
   do Apud. O Apud muda o arquivo do estilo por programa, ao carregar, e o
   arquivo guardado não muda. `como no estilo` (o valor do Em branco) não muda
@@ -211,8 +233,17 @@ chega na parte 4b.
   - `estilo, rótulo do endereço` ("Disponível em"), `estilo, rótulo do
     acesso` ("Acesso em"), `estilo, in` ("In") e `estilo, meses` (as 12
     abreviaturas). São termos do idioma: só mudam quando o estilo usa o termo,
-    e não a palavra escrita direto. O estilo pode pôr outras palavras em volta
-    (a UFRGS escreve "Acesso em" com o termo "acesso" e a palavra "em").
+    e não a palavra escrita direto (199 dos 2.866 estilos do catálogo, nenhum
+    em pt-BR). Desde a 5c, o Apud acerta a palavra ao jeito do estilo: tira os
+    dois-pontos quando o estilo já os põe depois do termo, e, quando o estilo
+    escreve o acesso em dois termos ("acesso" e "em", como a UFRGS), tira o
+    segundo;
+  - `estilo, nome da revista` (desde a 5c): `abreviado` pede a forma curta,
+    que vem do campo da referência (sem ela, sai o nome inteiro), e `por
+    extenso` tira a forma curta de um estilo que a pede (o Vancouver).
+- **As maiúsculas nos títulos** (a 5c conferiu): o citeproc-js só muda a caixa
+  dos títulos de obras em inglês, e o Apud não diz o idioma da obra; os títulos
+  saem como escritos em qualquer estilo. Por isso não há regra para elas.
 - **O recuo das linhas seguintes da lista** aceita `como no estilo`: 1,27 cm
   se o estilo pede o recuo, nenhum se não pede. Ao importar, o modelo passa a
   ter esse valor; a pessoa pode trocar.
