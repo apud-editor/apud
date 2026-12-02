@@ -2168,6 +2168,33 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     ].join("\n");
   }
   // Na largura do texto: a primeira coluna no tamanho do conteúdo, as outras divididas (APA).
+  //
+  // Uma célula juntada que começa na primeira coluna e passa para a seguinte (correção de
+  // 02/12/2026, o Francisco: "largura automática do quadro sai bugada com célula mesclada"):
+  // o Typst dava à primeira coluna (auto) a largura do texto inteiro dessa célula, e as outras
+  // ficavam espremidas, com o texto por cima. Aí a primeira coluna é medida só pelas células
+  // dela que não se juntam para o lado, e fica com essa medida (sem passar da largura que
+  // deixa as outras com pelo menos 3em cada). Sem essa junção, o código é o de sempre.
+  const juntaAPrimeira = colunas > 1 && (b.juncoes ?? []).some((j) => j.coluna === 0 && j.colunas > 1);
+  if (juntaAPrimeira) {
+    const daPrimeira = b.linhas.flatMap((linha, l) => {
+      const j = juncoes.get(chaveDaCelula(l, 0));
+      return mapa[l][0].dona && !(j && j.colunas > 1) ? [`[${trechosParaTypst(linha[0], e)}]`] : [];
+    });
+    const letra = il.tamanhoDaTabela ? `set text(size: ${il.tamanhoDaTabela}); ` : "";
+    return [
+      `#block(above: ${il.fora}, below: ${il.foraDepois}, width: 100%, layout(espaco => {`,
+      grade,
+      `  let medir(c) = measure(block(inset: (x: 0.4em), { ${letra}set par(leading: ${il.entreDoCorpo}, spacing: ${il.entreDoCorpo}); c })).width`,
+      `  let natural = calc.max(0pt, ..(${daPrimeira.join(", ")},).map(medir))`,
+      `  let primeira = calc.min(natural, espaco.width - (${colunas - 1} * 3em).to-absolute())`,
+      `  [`,
+      partes(`grade((primeira, ..((1fr,) * ${colunas - 1})))`, !continuidade),
+      `  ]`,
+      `}))`,
+      "",
+    ].join("\n");
+  }
   const larguras = colunas > 1 ? `(auto, ..((1fr,) * ${colunas - 1}))` : `(1fr,)`;
   // Com a continuidade do IBGE (o quadro da ABNT, que fica na largura do texto), o título vai no
   // cabeçalho que se repete em cada página, e não também acima da grade (3l-2).

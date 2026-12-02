@@ -5,7 +5,6 @@
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
 import { aberturaVazia, dadosVazios, type Abertura, type FaixasDaFolha, type FolhaMontada, type PecaDaFolha } from "../documento/modelo";
-import { faixasDoModelo } from "../conversor/pecas";
 import { escreverTodos } from "../editor/janelinha";
 import { estilosEmbutidos } from "../modelos/embutidos";
 import { normaDoTrabalho } from "../modelos/norma";

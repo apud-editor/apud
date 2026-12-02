@@ -38,7 +38,6 @@ import {
   nomeDoCampo,
   origemDaPeca,
   pecaSemExcecoes,
-  porPeca,
   trocarImagemDaLogo,
 } from "./pecas";
 
