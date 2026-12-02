@@ -54,10 +54,16 @@ textarea {
   border-bottom: 1px solid var(--borda);
 }
 
+.ab:focus {
+  outline: none;
+}
 .topo-logo {
   display: flex;
   align-items: center;
   padding: 4px 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
 }
 
 .aviso {

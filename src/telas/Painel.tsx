@@ -259,9 +259,18 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   return (
     <div className="tela">
       <header className="topo" data-tauri-drag-region>
-        <span className="topo-logo mk-gatilho" data-tauri-drag-region>
+        <button
+          type="button"
+          className="topo-logo mk-gatilho"
+          aria-label="Ir para o início"
+          title="Ir para o início"
+          onClick={() => {
+            setAba("trabalhos");
+            irParaPasta(null);
+          }}
+        >
           <Logo altura={32} />
-        </span>
+        </button>
         <nav className="topo-abas" aria-label="Partes do Apud">
           {(
             [

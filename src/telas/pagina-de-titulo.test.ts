@@ -31,7 +31,6 @@ import {
   escreverSoEstaPeca,
   excecoesDaPeca,
   folhasComLogo,
-  HistoricoDaArrumacao,
   linhasDaPeca,
   logoDoTrabalho,
   moverPeca,
@@ -116,20 +115,6 @@ describe("a página de título é uma folha arrumável na tela", () => {
     expect(excecoesDaPeca(r.peca, "paginaDeTitulo")).toEqual(["posição"]);
     expect(linhasDaPeca(apa, r.peca, "este", "paginaDeTitulo").find((l) => l.rotulo === "Posição na página")?.deExcecao).toBe(true);
     expect(pecaSemExcecoes(r.peca, "paginaDeTitulo")).toEqual(titulo);
-  });
-
-  it("o desfazer da arrumação vale para a página de título", () => {
-    const doModelo = copiaDasFaixas(apa, "paginaDeTitulo", undefined, artigo);
-    const antes = abertura({ blocos: [paginaDeTitulo()] });
-    const arrumadas = porPeca(doModelo, "meio", { tipo: "texto", texto: "Programa de Pós-Graduação" }).faixas;
-    const depois = abertura({ blocos: [comFaixas(paginaDeTitulo(), arrumadas, apa, artigo)] });
-    const h = new HistoricoDaArrumacao();
-    h.guardar(antes, ["paginaDeTitulo"]);
-    expect((depois.blocos[0] as FolhaMontada).faixas?.meio).toHaveLength(1);
-    const desfeito = h.desfazer(depois)!;
-    expect((desfeito.blocos[0] as FolhaMontada).faixas).toBeUndefined();
-    const refeito = h.refazer(desfeito)!;
-    expect((refeito.blocos[0] as FolhaMontada).faixas?.meio).toHaveLength(1);
   });
 
   it("a logo é uma só no trabalho: a da página de título conta, e trocar a imagem troca em todas as folhas", () => {

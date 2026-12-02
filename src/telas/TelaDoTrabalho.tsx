@@ -18,6 +18,7 @@ import { armazenamento, nomeDoPdf, rodandoNoPrograma } from "../arquivos/armazen
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { registrarAntesDeSair } from "./sair";
+import { lembrarPasta } from "./pastas";
 import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
 import { comAMarca, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
@@ -686,7 +687,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     [nomeDaNorma, versaoDosDados],
   );
 
-  const voltar = async (mesmoSemSalvar = false) => {
+  /**
+   * Volta ao Painel. Com `paraOInicio` (o clique na logo, pedido do Francisco em
+   * 02/12/2026), volta à lista geral, e não à pasta aberta da última vez.
+   */
+  const voltar = async (mesmoSemSalvar = false, paraOInicio = false) => {
     if (!mesmoSemSalvar) {
       try {
         await salvamento.salvarAgora();
@@ -695,6 +700,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         return;
       }
     }
+    if (paraOInicio) lembrarPasta(null);
     aoVoltar();
   };
 
@@ -715,9 +721,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         <button
           type="button"
           className="cab-simbolo mk-gatilho"
-          onClick={() => voltar()}
-          aria-label="Voltar para a lista de trabalhos"
-          title="Voltar para a lista de trabalhos"
+          onClick={() => voltar(false, true)}
+          aria-label="Voltar para o início"
+          title="Voltar para o início"
         >
           <Simbolo altura={34} titulo="" />
         </button>

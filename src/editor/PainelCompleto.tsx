@@ -426,7 +426,8 @@ function Controle({
         ["1,5", "1,5", valor === "1,5"],
         ["2", "duplo", valor === "duplo"],
       ];
-      return <Botoes id={id} rotulo={l.rotulo} opcoes={opcoes} desligado={desligado} aoEscolher={aoEscrever} />;
+      // Os múltiplos que não têm botão (1,15, 1,25…) valem pelo "Personalizar…", como na janelinha.
+      return <EspacamentoComPersonalizar id={id} l={l} opcoes={opcoes} valor={valor} desligado={desligado} aoEscrever={aoEscrever} />;
     }
     case "botões": {
       const opcoes = opcoesDaLinha(l).map((o): [string, string, boolean] => [o, o, o.toLocaleLowerCase("pt-BR") === valor.toLocaleLowerCase("pt-BR")]);
@@ -518,6 +519,29 @@ function ListaComPersonalizar({ id, l, comuns, valor, desligado, aoEscrever }: {
           comFoco
         />
       )}
+    </div>
+  );
+}
+
+/** O espaçamento entre linhas: os três botões e, ao lado, o "Personalizar…" para os outros múltiplos (1,15, 1,25…). */
+function EspacamentoComPersonalizar({ id, l, opcoes, valor, desligado, aoEscrever }: { id: string; l: LinhaDoPainel; opcoes: Array<[string, string, boolean]>; valor: string; desligado: boolean; aoEscrever: (texto: string) => void }) {
+  const [personalizando, setPersonalizando] = useState(false);
+  useEffect(() => setPersonalizando(false), [valor]);
+  const proprio = !opcoes.some(([, , ativa]) => ativa);
+  return (
+    <div className="pc-lista-personalizar">
+      <Botoes id={id} rotulo={l.rotulo} opcoes={opcoes} desligado={desligado} aoEscolher={aoEscrever} />
+      <button
+        type="button"
+        className={`janelinha-personalizar-botao ${proprio ? "on" : ""}`}
+        aria-expanded={personalizando}
+        aria-label={`Personalizar: ${l.rotulo}`}
+        disabled={desligado}
+        onClick={() => setPersonalizando((a) => !a)}
+      >
+        Personalizar…{proprio && valor ? <span className="janelinha-personalizar-valor"> · {valor}</span> : null}
+      </button>
+      {personalizando && <Campo id={`${id}-personalizar`} l={l} valor={valor} desligado={desligado} aoEscrever={aoEscrever} aoFechar={() => setPersonalizando(false)} comFoco />}
     </div>
   );
 }
