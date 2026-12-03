@@ -22,18 +22,28 @@ interface Props {
   bases: ModeloResolvido[];
   baseInicial: ModeloResolvido;
   problema: (nome: string) => string | undefined;
-  aoCriar: (nome: string, base: ModeloResolvido, estilo: EstiloEscolhido | null) => Promise<void>;
+  /** Cria o modelo; com `editar`, o Editor de modelo abre logo depois (pedido do Francisco, 03/12/2026). */
+  aoCriar: (nome: string, base: ModeloResolvido, estilo: EstiloEscolhido | null, editar: boolean) => Promise<void>;
+  /** Há o Editor de modelo: o botão principal é "Criar e editar", com "Só criar" ao lado. */
+  comEditar?: boolean;
   aoCancelar: () => void;
   /** De onde vem o catálogo (os testes põem o deles). */
   abrirCatalogo?: () => Promise<CatalogoDoZotero>;
 }
 
-export function JanelaDoNovoModelo({ bases, baseInicial, problema, aoCriar, aoCancelar, abrirCatalogo = catalogoDoApud }: Props) {
+export function JanelaDoNovoModelo({ bases, baseInicial, problema, aoCriar, aoCancelar, comEditar = false, abrirCatalogo = catalogoDoApud }: Props) {
   const [base, setBase] = useState(baseInicial);
   const [doEstilo, setDoEstilo] = useState<"base" | "revista">(baseInicial.identificacao.nome === NOME_DO_EM_BRANCO ? "revista" : "base");
   const [escolhido, setEscolhido] = useState<EstiloEscolhido | null>(null);
   const emBranco = base.identificacao.nome === NOME_DO_EM_BRANCO;
   const daRevista = emBranco || doEstilo === "revista";
+
+  const criar = async (nome: string, editar: boolean) => {
+    if (daRevista && !escolhido) {
+      throw new Error("Escolha o estilo da revista: procure pelo nome dela ou importe o arquivo .csl que ela mandou.");
+    }
+    await aoCriar(nome, base, daRevista ? escolhido : null, editar);
+  };
 
   const trocarBase = (b: ModeloResolvido) => {
     setBase(b);
@@ -47,14 +57,10 @@ export function JanelaDoNovoModelo({ bases, baseInicial, problema, aoCriar, aoCa
       explicacao="O modelo novo começa igual ao modelo de onde vem e guarda só o que você mudar nele. Quando a base ganhar uma revisão, os seus trabalhos perguntam se querem a mudança."
       inicial=""
       problema={problema}
-      botao="Criar o modelo"
+      botao={comEditar ? "Criar e editar" : "Criar o modelo"}
+      {...(comEditar ? { outroBotao: { rotulo: "Só criar", aoConfirmar: (nome: string) => criar(nome, false) } } : {})}
       aoCancelar={aoCancelar}
-      aoConfirmar={async (nome) => {
-        if (daRevista && !escolhido) {
-          throw new Error("Escolha o estilo da revista: procure pelo nome dela ou importe o arquivo .csl que ela mandou.");
-        }
-        await aoCriar(nome, base, daRevista ? escolhido : null);
-      }}
+      aoConfirmar={(nome) => criar(nome, comEditar)}
     >
       <fieldset className="grupo-form gl-bases">
         <legend>Vem de</legend>

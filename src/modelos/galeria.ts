@@ -1,11 +1,12 @@
 // A galeria dos modelos (parte 4b-1): as contas das telas, sem tela e sem
 // disco. O que cada cartão diz, o nome de uma cópia, o nome que um modelo
-// novo pode ter, quem depende de um modelo antes de apagá-lo e duplicar.
+// novo pode ter, quem vem de um modelo (para a janela de apagar) e duplicar.
 
 import { fichaDoEstilo } from "../citacoes/estilo-importado";
 import { dataDeHoje, novoCodigoDeModelo, renomearModelo } from "./arquivo-de-modelo";
 import type { ModeloDaPessoa } from "./da-pessoa";
 import { valorEfetivo } from "./herdar";
+import { vemDe } from "./soltar";
 import type { Modelo, ModeloResolvido } from "./tipos";
 
 /** O nome de um modelo com a versão da norma, como a pessoa conhece: "APA 7", "ABNT", "Revista X". */
@@ -97,13 +98,11 @@ export function duplicarModelo(m: Modelo, nome: string, opcoes: { codigo?: strin
 
 /**
  * Os modelos da pessoa que vêm de um modelo (herdam dele ou tiram dele as
- * citações), para a galeria recusar apagá-lo: os de baixo quebrariam.
+ * citações), para a janela de apagar dizer quem passa a valer sozinho
+ * (modelos/soltar.ts).
  */
 export function quemDependeDe(codigo: string, daPessoa: ModeloDaPessoa[]): string[] {
-  return daPessoa
-    .filter((m) => m.modelo && m.modelo.identificacao.id !== codigo)
-    .filter((m) => m.modelo!.identificacao.herdaDe?.id === codigo || m.modelo!.identificacao.citacoesDe?.id === codigo)
-    .map((m) => m.modelo!.identificacao.nome);
+  return daPessoa.filter((m) => m.modelo && vemDe(m.modelo, codigo)).map((m) => m.modelo!.identificacao.nome);
 }
 
 /** Uma opção do seletor de modelo do trabalho (cabeçalho, menu Modelo e Configurações). */

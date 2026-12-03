@@ -99,7 +99,7 @@ describe("duplicar e apagar", () => {
     );
   });
 
-  it("um modelo de que outro vem (herda ou tira as citações) não pode ser apagado", () => {
+  it("os modelos que vêm de um modelo (herdam dele ou tiram dele as citações)", () => {
     const deBaixo = modeloAPartirDe(conferirModelosDaPessoa(doApud, [{ nome: "a.apudmodelo", conteudo: escreverArquivoDeModelo(revista) }])[0].resolvido!, "Cópia da revista", {
       codigo: "m-dddddddddddd",
     });

@@ -9,7 +9,8 @@ import { escreverArquivoDeModelo, renomearModelo } from "../modelos/arquivo-de-m
 import { modelosDoApud, textosDosModelos } from "../modelos/embutidos";
 import type { Arquivo } from "../modelos/conferir";
 import { conferirModelosDaPessoa, lerPastaDeModelos, modeloDaPessoaPeloCodigo, type ModeloDaPessoa } from "../modelos/da-pessoa";
-import { duplicarModelo, quemDependeDe } from "../modelos/galeria";
+import { duplicarModelo } from "../modelos/galeria";
+import { planoDeApagar } from "../modelos/soltar";
 import { importarModelo, type PlanoDeImportacao } from "../modelos/importar";
 import type { Modelo, ModeloResolvido } from "../modelos/tipos";
 
@@ -147,21 +148,32 @@ export class LojaDeModelos {
     }
   }
 
-  /** Apaga o arquivo. Recusa, explicando, se outro modelo da pessoa vem dele. */
+  /**
+   * Apaga o arquivo. Os modelos da pessoa que vêm dele (herdam dele ou tiram
+   * dele as citações) passam a valer sozinhos antes (modelos/soltar.ts): cada
+   * um é gravado com o que herdava, e só depois o arquivo sai. O plano é
+   * conferido antes de qualquer gravação (cada modelo que fica dá o mesmo de
+   * antes); se ele não dá, ou uma gravação falha, o modelo não é apagado. Um
+   * de baixo que já foi gravado fica solto, e funciona igual com o de cima.
+   */
   async apagar(m: ModeloDaPessoa): Promise<void> {
-    const codigo = m.modelo?.identificacao.id;
-    const dependem = codigo ? quemDependeDe(codigo, this.atual?.daPessoa ?? []) : [];
-    if (dependem.length) throw new Error(mensagemDeQuemDepende(m.modelo!.identificacao.nome, dependem));
-    await this.pasta.apagar(m.arquivo);
-    await this.recarregar();
+    const { arquivos } = await this.recarregar();
+    const nome = m.modelo?.identificacao.nome ?? m.arquivo;
+    const plano = planoDeApagar(this.textosDoApud(), arquivos, m.arquivo);
+    if (typeof plano === "string") throw new Error(`Não consegui apagar “${nome}”: ${plano}. Nada foi apagado.`);
+    try {
+      for (const s of plano.soltar) {
+        try {
+          await this.pasta.salvar(s.arquivo, s.texto);
+        } catch (e) {
+          throw new Error(`Não consegui gravar o modelo “${s.nome}”, que vem de “${nome}”: ${(e as Error).message}. “${nome}” não foi apagado.`);
+        }
+      }
+      await this.pasta.apagar(plano.apagar);
+    } finally {
+      await this.recarregar();
+    }
   }
-}
-
-/** A explicação de por que um modelo não pode ser apagado: outros vêm dele. */
-export function mensagemDeQuemDepende(nome: string, dependem: string[]): string {
-  const lista = dependem.length === 1 ? `o modelo “${dependem[0]}” vem` : `os modelos ${dependem.map((d) => `“${d}”`).join(", ")} vêm`;
-  const um = dependem.length === 1;
-  return `Não dá para apagar “${nome}”: ${lista} dele e ${um ? "deixaria" : "deixariam"} de funcionar. Apague primeiro ${um ? "esse modelo" : "esses modelos"}.`;
 }
 
 let loja: LojaDeModelos | null = null;

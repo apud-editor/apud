@@ -81,6 +81,15 @@ describe("a janela Novo modelo (4b-4)", () => {
     expect(h).not.toContain("Importar um arquivo .csl");
   });
 
+  it("com o Editor de modelo, o botão principal é “Criar e editar”, com “Só criar” ao lado (03/12/2026); sem ele, “Criar o modelo”", () => {
+    const com = renderToStaticMarkup(
+      <JanelaDoNovoModelo bases={prontos} baseInicial={abnt} problema={() => undefined} aoCriar={async () => {}} aoCancelar={() => {}} comEditar abrirCatalogo={async () => catalogo} />,
+    );
+    expect(com).toMatch(/Cancelar<\/button><button type="button" class="btn">Só criar<\/button><button type="submit" class="btn primario">Criar e editar<\/button>/);
+    expect(html()).toContain('<button type="submit" class="btn primario">Criar o modelo</button>');
+    expect(html()).not.toContain("Só criar");
+  });
+
   it("oferece o Em branco como base, avisando que ele não tem estilo", () => {
     expect(html()).toContain("Em branco (sem estilo das referências)");
   });

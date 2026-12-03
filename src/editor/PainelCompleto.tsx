@@ -93,6 +93,9 @@ function soAsLinhas(p: Painel, linhas: readonly string[]): Painel {
   };
 }
 
+/** "da ABNT", "da APA", mas "do Em branco" (o modelo). */
+const daOuDo = (nome: string) => (nome === "Em branco" ? "do" : "da");
+
 export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedido, aoFechar, aoAbrirPrevia }: Props) {
   // No Editor de modelo (4b-6a), tudo muda o modelo: não há "só este".
   const edicao = useEdicaoDoModelo();
@@ -353,13 +356,13 @@ function Linha({
           </span>
         )}
         {alterado ? (
-          <span className="pc-alterado" title={`O modelo ${edicao!.nome} muda este valor; o da ${edicao!.nomeDeCima} é outro.`}>
+          <span className="pc-alterado" title={`O modelo ${edicao!.nome} muda este valor; o ${daOuDo(edicao!.nomeDeCima)} ${edicao!.nomeDeCima} é outro.`}>
             {l.onde && l.onde !== l.todosEm ? `Alterado em ${nomeDoElemento(l.onde)}` : "Alterado"}
           </span>
         ) : (
           <span className={`pc-origem ${soEste ? "so-este" : ""}`}>
             {soEste && <span className="pc-ponto" aria-hidden="true" />}
-            {edicao ? `da ${edicao.nomeDeCima}` : l.deOndeVem}
+            {edicao ? `${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : l.deOndeVem}
             {l.doTrabalho && " · vale para o texto todo"}
           </span>
         )}
