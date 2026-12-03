@@ -114,10 +114,11 @@ describe("Novo capítulo deste livro", () => {
     expect([f.texto.url, f.texto.titulo, f.texto.notas, f.acesso.ano]).toEqual(["", "", "", ""]);
   });
 
-  it("um livro de autores: eles vêm como autores do capítulo; salvo com o título, é uma obra nova", () => {
+  it("um livro de autores: os nomes não vêm (nem como autores do capítulo, nem como organizadores); salvo, é uma obra nova", () => {
     const f = capituloDoLivro(livro("dele", "Freire", { ano: 1987 }, "Pedagogia do oprimido"));
-    expect(f.autores).toEqual([{ tipo: "pessoa", sobrenome: "Freire", prenomes: "Ana" }]);
+    expect(f.autores).toEqual([{ tipo: "pessoa", sobrenome: "", prenomes: "" }]);
     expect(f.organizadores).toEqual([]);
+    f.autores = [{ tipo: "pessoa", sobrenome: "Freire", prenomes: "Paulo" }];
     f.texto.titulo = "Justificativa da pedagogia do oprimido";
     f.texto.paginas = "31-50";
     const r = formularioParaReferencia(f, { existentes: ["dele"] });

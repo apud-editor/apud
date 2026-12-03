@@ -366,9 +366,9 @@ export function referenciaParaFormulario(r: Referencia): Formulario {
 /**
  * "Novo capítulo deste livro" (5e-4, decisão 22): o formulário de um capítulo novo, já com o que é do
  * livro. Vão o título e o subtítulo do livro, a edição, a cidade, a editora e a data. Os nomes:
- *   - num livro organizado, os nomes do livro são os organizadores, e os autores do capítulo ficam por escrever;
- *   - num livro de autores, eles vêm como autores do capítulo (o caso comum: o capítulo do próprio autor),
- *     e a pessoa troca se for outro.
+ *   - os autores do capítulo ficam sempre por escrever (escolha do Francisco, 02/12/2026: nunca vêm do livro);
+ *   - num livro organizado, os nomes do livro vão para os organizadores; num livro de autores, não vão
+ *     (seriam escritos com "org." na lista).
  * O endereço, o DOI, a data de acesso e as notas são do livro, e não vão (o capítulo tem os seus).
  * O capítulo é uma obra nova, sem ligação com o livro: mudar o livro depois não muda o capítulo.
  */
@@ -382,9 +382,7 @@ export function capituloDoLivro(livro: Referencia): Formulario {
   f.texto.editora = doLivro.texto.editora;
   f.data = doLivro.data;
   f.dataIncerta = doLivro.dataIncerta;
-  const nomes = livro.autores.map(autorNoFormulario);
-  if (livro.autoresOrganizadores) f.organizadores = nomes;
-  else if (nomes.length) f.autores = nomes;
+  if (livro.autoresOrganizadores) f.organizadores = livro.autores.map(autorNoFormulario);
   return f;
 }
 
