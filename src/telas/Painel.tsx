@@ -13,6 +13,8 @@ import type { ModeloParaEditar } from "./EditorDeModelo";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "../biblioteca/guardada";
+import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
+import BibliotecaDaPessoa from "./BibliotecaDaPessoa";
 import type { ObraQueMudou } from "../biblioteca/biblioteca";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import MenuSuspenso from "./MenuSuspenso";
@@ -49,7 +51,7 @@ interface Props {
   /** "Editar o modelo" da galeria (4b-6a): abre o Editor de modelo. */
   aoEditarModelo?: (alvo: ModeloParaEditar) => void;
   /** A aba que abre (ao voltar do Editor de modelo, a dos modelos). */
-  abaInicial?: "trabalhos" | "modelos";
+  abaInicial?: "trabalhos" | "modelos" | "biblioteca";
 }
 
 /** As janelinhas das pastas (4b-2). `depois`: o trabalho que vai para a pasta nova assim que ela existir. */
@@ -76,7 +78,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   const [assistente, setAssistente] = useState<{ modelo?: ModeloResolvido } | null>(null);
   const [sobre, setSobre] = useState(false);
   // As abas do alto (4b-1, do protótipo): os trabalhos e a galeria dos modelos.
-  const [aba, setAba] = useState<"trabalhos" | "modelos">(abaInicial ?? "trabalhos");
+  const [aba, setAba] = useState<"trabalhos" | "modelos" | "biblioteca">(abaInicial ?? "trabalhos");
   // Os trabalhos cujo modelo mudou desde que foram feitos ganham o selo "Modelo novo" (4b-3).
   const modelosDeAgora = useModelos();
   const comModeloNovo = useMemo(
@@ -276,6 +278,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
             [
               ["trabalhos", "Trabalhos"],
               ["modelos", "Modelos"],
+              ["biblioteca", "Biblioteca"],
             ] as const
           ).map(([id, rotulo]) => (
             <button key={id} type="button" className={`topo-aba ${aba === id ? "on" : ""}`} aria-current={aba === id ? "page" : undefined} onClick={() => setAba(id)}>
@@ -290,6 +293,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
         <div className="painel-conteudo">
           {aba === "modelos" ? (
             <Galeria aoUsar={(modelo) => setAssistente({ modelo })} {...(aoEditarModelo ? { aoEditar: aoEditarModelo } : {})} />
+          ) : aba === "biblioteca" ? (
+            <BibliotecaDaPessoa loja={bibliotecaDaPessoa} lerTrabalhos={() => lerOsTrabalhosDaPasta(armazenamento)} />
           ) : (
           <>
           <div className="painel-cabecalho">

@@ -15,6 +15,7 @@ import { comOTrabalhoAberto, type TrabalhoAberto, type TrabalhoDaPasta } from ".
 import type { EstadoDaBiblioteca, LojaDaBiblioteca } from "../biblioteca/guardada";
 import { resumoDaReferencia } from "../referencias/lista";
 import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
+import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
 import { useEspera } from "../marca/espera";
 import { fraseDeUsadaEm } from "./biblioteca-da-gaveta";
 
@@ -36,11 +37,7 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
   const [lidos, setLidos] = useState<TrabalhoDaPasta[] | null>(null);
   const esperaDosTrabalhos = useEspera(lidos === null);
   const [trouxe, setTrouxe] = useState<string | null>(null);
-  const [confirmando, setConfirmando] = useState(false);
-  const [refazendo, setRefazendo] = useState(false);
-  const esperaDaBiblioteca = useEspera(refazendo);
   const [feito, setFeito] = useState<{ obras: number; copia: string } | null>(null);
-  const [problema, setProblema] = useState<string | null>(null);
 
   // Lê uma vez, ao abrir a aba. Sem conseguir ler a pasta, a aba segue só com o trabalho aberto.
   useEffect(() => {
@@ -71,21 +68,6 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
     setTrouxe(`${r.autores} (${r.ano}) entrou neste trabalho.`);
   };
 
-  const refazer = async () => {
-    setConfirmando(false);
-    setRefazendo(true);
-    setProblema(null);
-    try {
-      const trabalhos = comOTrabalhoAberto(await lerTrabalhos(), aberto);
-      const { copia } = await loja.refazer(trabalhos);
-      setFeito({ obras: loja.atual()?.obras.length ?? 0, copia });
-    } catch (e) {
-      setProblema(`Não consegui refazer a biblioteca: ${(e as Error).message}. O arquivo continua como estava.`);
-    } finally {
-      setRefazendo(false);
-    }
-  };
-
   if (estado === null) {
     return (
       <p className="dica-form" role="status">
@@ -97,39 +79,12 @@ export default function BibliotecaNaGaveta({ loja, estado, biblioteca, aberto, l
   return (
     <div className="biblioteca-da-gaveta">
       {estado.tipo === "indisponivel" ? (
-        <div className="biblioteca-indisponivel">
-          <p className="dica-form">{estado.erro.charAt(0).toUpperCase() + estado.erro.slice(1)}. Os seus trabalhos continuam funcionando como sempre.</p>
-          {confirmando ? (
-            <div className="confirmar-refazer" role="alertdialog" aria-label="Confirmar que vai refazer a biblioteca">
-              <p>O arquivo atual fica guardado com outro nome, e uma biblioteca nova é feita com as obras dos seus trabalhos.</p>
-              <div className="acoes-form">
-                <button type="button" className="btn" onClick={() => setConfirmando(false)}>
-                  Cancelar
-                </button>
-                <button type="button" className="btn primario" onClick={() => void refazer()}>
-                  Refazer a biblioteca
-                </button>
-              </div>
-            </div>
-          ) : (
-            !refazendo && (
-              <button type="button" className="btn" onClick={() => setConfirmando(true)}>
-                Refazer a biblioteca a partir dos trabalhos
-              </button>
-            )
-          )}
-          {(refazendo || esperaDaBiblioteca.visivel) && (
-            <p className="dica-form" role="status">
-              {esperaDaBiblioteca.visivel && <AbelhaDaEspera pronto={esperaDaBiblioteca.pronto} aoTerminar={esperaDaBiblioteca.terminou} />}
-              Refazendo a biblioteca{esperaDaBiblioteca.visivel ? "" : "…"}
-            </p>
-          )}
-          {problema && (
-            <p className="erro-doi" role="alert">
-              {problema}
-            </p>
-          )}
-        </div>
+        <BibliotecaIndisponivel
+          erro={estado.erro}
+          loja={loja}
+          lerTrabalhos={async () => comOTrabalhoAberto(await lerTrabalhos(), aberto)}
+          aoRefazer={setFeito}
+        />
       ) : (
         <>
           {feito && (

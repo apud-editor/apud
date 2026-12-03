@@ -376,7 +376,7 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
   // As pequenas, a abelha das palavrinhas antes do texto (no código o texto vem sem "…": as reticências voltam enquanto a abelha não aparece).
   const pequenas: [string, string][] = [
     ["Previa.tsx", "atualizando"],
-    ["Gaveta.tsx", "Buscando no Crossref"],
+    ["BuscaPorDoi.tsx", "Buscando no Crossref"],
     ["ListaDeReferenciasNoTexto.tsx", "Montando a lista"],
     ["FolhaEmFaixas.tsx", "Lendo a imagem"],
     ["AberturaEmBlocos.tsx", "Lendo o arquivo"],
@@ -386,7 +386,8 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["EditorDeModelo.tsx", "Abrindo o modelo"],
     ["EditorDeModelo.tsx", "Lendo a imagem"],
     ["BibliotecaNaGaveta.tsx", "Lendo os trabalhos"],
-    ["BibliotecaNaGaveta.tsx", "Refazendo a biblioteca"],
+    ["BibliotecaIndisponivel.tsx", "Refazendo a biblioteca"],
+    ["BibliotecaDaPessoa.tsx", "Lendo os trabalhos"],
   ];
 
   it("as esperas grandes têm o carregando completo, ligado à regra da espera", () => {

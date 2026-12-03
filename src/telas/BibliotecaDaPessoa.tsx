@@ -1,0 +1,217 @@
+// A aba "Biblioteca" da tela inicial (5e-5): as obras de todos os trabalhos, num lugar só, com a
+// busca e a ordem da gaveta, e o que a pessoa pode fazer sem abrir um trabalho: cadastrar uma obra
+// (à mão ou pelo DOI), editar e apagar a que nenhum trabalho usa. Escolhas do Francisco (02/12/2026).
+//
+// As contas estão em src/biblioteca (cadastrarNaBiblioteca, mudarNaBiblioteca, apagarDaBiblioteca,
+// usadaEm); esta tela só as liga. Editar sobe a revisão da obra, e os trabalhos que a usam perguntam
+// ao abrir ("as obras mudaram", 5e-2). Apagar só vale para a obra que nenhum trabalho usa: um
+// trabalho que ainda a tem a traz de volta à biblioteca ao abrir.
+
+import { useEffect, useMemo, useState } from "react";
+import type { Referencia } from "../documento/modelo";
+import { apagarDaBiblioteca, cadastrarNaBiblioteca, mudarNaBiblioteca, usadaEm } from "../biblioteca/biblioteca";
+import type { TrabalhoDaPasta } from "../biblioteca/dos-trabalhos";
+import type { LojaDaBiblioteca } from "../biblioteca/guardada";
+import type { Consultador } from "../referencias/buscaDoi";
+import { buscarReferencias, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, resumoDaReferencia, type OrdemDaGaveta } from "../referencias/lista";
+import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
+import { useEspera } from "../marca/espera";
+import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
+import { fraseDeUsadaEm, motivoDeNaoApagar } from "./biblioteca-da-gaveta";
+import BuscaPorDoi from "./BuscaPorDoi";
+import FormularioDeReferencia from "./FormularioDeReferencia";
+import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
+import { useBibliotecaDaPessoa } from "./use-biblioteca-da-pessoa";
+
+interface Props {
+  loja: LojaDaBiblioteca;
+  /** Lê os trabalhos da pasta (os testes trocam; no programa, a pasta de verdade). */
+  lerTrabalhos: () => Promise<TrabalhoDaPasta[]>;
+  /** Quem consulta o Crossref. Só os testes trocam; no programa vale o padrão (a internet). */
+  consultar?: Consultador;
+}
+
+/** Os trabalhos da pasta: ainda lendo, lidos, ou a pasta não abriu (aí não se sabe o que cada um usa). */
+type Leitura = { tipo: "lendo" } | { tipo: "lidos"; trabalhos: TrabalhoDaPasta[] } | { tipo: "falhou" };
+
+/** O formulário aberto: o `codigo` é o da obra que está sendo editada; sem ele, é uma obra nova (à mão ou vinda do DOI). */
+interface FormularioAberto {
+  base?: Referencia;
+  codigo?: string;
+  origemDoi?: { avisos: string[] };
+}
+
+export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Props) {
+  const { estado, biblioteca, erroAoGravar } = useBibliotecaDaPessoa(loja);
+  const [busca, setBusca] = useState("");
+  const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
+  const [formulario, setFormulario] = useState<FormularioAberto | null>(null);
+  const [apagando, setApagando] = useState<string | null>(null);
+  const [leitura, setLeitura] = useState<Leitura>({ tipo: "lendo" });
+  const esperaDosTrabalhos = useEspera(leitura.tipo === "lendo");
+  const [feito, setFeito] = useState<{ obras: number; copia: string } | null>(null);
+
+  // Os trabalhos, lidos uma vez ao abrir a aba: é deles que vem o "usada em".
+  useEffect(() => {
+    let vivo = true;
+    lerTrabalhos().then(
+      (trabalhos) => vivo && setLeitura({ tipo: "lidos", trabalhos }),
+      () => vivo && setLeitura({ tipo: "falhou" }),
+    );
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const usadas = useMemo(() => (biblioteca && leitura.tipo === "lidos" ? usadaEm(biblioteca, leitura.trabalhos) : new Map<string, string[]>()), [biblioteca, leitura]);
+  const obras = useMemo(() => biblioteca?.obras.map((o) => o.obra) ?? [], [biblioteca]);
+  const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(obras, busca), ordem), [obras, busca, ordem]);
+
+  const salvar = (r: Referencia) => {
+    const agora = new Date().toISOString();
+    const codigo = formulario?.codigo;
+    loja.mudar((b) => ({ biblioteca: codigo ? mudarNaBiblioteca(b, codigo, r, agora) : cadastrarNaBiblioteca(b, r, agora).biblioteca, valor: null }));
+    setFormulario(null);
+  };
+  const apagar = (codigo: string) => {
+    setApagando(null);
+    loja.mudar((b) => ({ biblioteca: apagarDaBiblioteca(b, codigo), valor: null }));
+  };
+
+  return (
+    <div className="biblioteca-da-pessoa">
+      <div className="painel-cabecalho">
+        <div style={{ flex: 1, minWidth: 240 }}>
+          <h1>Biblioteca</h1>
+          <p className="dica-grande">As obras de todos os seus trabalhos, num lugar só. Cada trabalho guarda a cópia das que usa.</p>
+        </div>
+        {estado?.tipo === "pronta" && !formulario && (
+          <button type="button" className="btn grande" onClick={() => setFormulario({})}>
+            Adicionar à mão
+          </button>
+        )}
+      </div>
+
+      {estado === null ? (
+        <p className="dica-form" role="status">
+          Abrindo a biblioteca…
+        </p>
+      ) : estado.tipo === "indisponivel" ? (
+        <BibliotecaIndisponivel erro={estado.erro} loja={loja} lerTrabalhos={lerTrabalhos} aoRefazer={setFeito} />
+      ) : formulario ? (
+        <FormularioDeReferencia
+          base={formulario.base}
+          origemDoi={formulario.origemDoi}
+          existentes={obras.map((o) => o.id)}
+          aoSalvar={salvar}
+          aoCancelar={() => setFormulario(null)}
+        />
+      ) : (
+        <>
+          {feito && (
+            <p className="dica-form" role="status">
+              A biblioteca foi refeita com {feito.obras === 1 ? "1 obra" : `${feito.obras} obras`}. O arquivo de antes ficou como “{feito.copia}”, na pasta dos trabalhos.
+            </p>
+          )}
+          {erroAoGravar && (
+            <p className="erro-doi" role="status">
+              {erroAoGravar.charAt(0).toUpperCase() + erroAoGravar.slice(1)}. O Apud tenta de novo na próxima mudança.
+            </p>
+          )}
+          <BuscaPorDoi
+            referencias={obras}
+            consultar={consultar}
+            aoAchar={(referencia, avisos) => setFormulario({ base: referencia, origemDoi: { avisos } })}
+            aoEditarRepetida={(existente) => setFormulario({ base: existente, codigo: existente.id })}
+          />
+
+          <div className="busca-e-ordem">
+            <label className="oculto" htmlFor="busca-da-biblioteca">
+              Buscar na biblioteca por autor ou título
+            </label>
+            <input id="busca-da-biblioteca" type="search" className="busca-de-fontes" placeholder="Buscar por autor ou título" value={busca} onChange={(ev) => setBusca(ev.target.value)} />
+            {obras.length > 1 && (
+              <select
+                className="seletor ordem-da-gaveta"
+                aria-label="Ordem das obras"
+                value={ordem}
+                onChange={(ev) => {
+                  const nova = ev.target.value as OrdemDaGaveta;
+                  setOrdem(nova);
+                  gravarOrdemDaGaveta(nova);
+                }}
+              >
+                {ORDENS_DA_GAVETA.map((o) => (
+                  <option key={o} value={o}>
+                    {NOME_DA_ORDEM_DA_GAVETA[o]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+
+          {leitura.tipo === "lendo" && esperaDosTrabalhos.visivel && (
+            <p className="dica-form" role="status">
+              <AbelhaDaEspera pronto={esperaDosTrabalhos.pronto} aoTerminar={esperaDosTrabalhos.terminou} />
+              Lendo os trabalhos
+            </p>
+          )}
+          {leitura.tipo === "falhou" && <p className="dica-form">Não consegui ler os trabalhos. Dá para editar as obras, mas não para apagar.</p>}
+
+          {obras.length === 0 ? (
+            <div className="vazio-com-favo vazio-da-gaveta">
+              <FavoApagado altura={56} />
+              <p className="dica-form">A biblioteca ainda está vazia. As obras que você cadastrar em qualquer trabalho entram nela sozinhas.</p>
+            </div>
+          ) : vistas.length === 0 ? (
+            <p className="dica-form">Nenhuma obra com essa busca.</p>
+          ) : (
+            <ul className="fontes">
+              {vistas.map((r) => {
+                const resumo = resumoDaReferencia(r);
+                const usada = fraseDeUsadaEm(usadas.get(r.id));
+                const motivo = motivoDeNaoApagar(leitura, usadas.get(r.id));
+                return (
+                  <li key={r.id} className="fonte">
+                    <div className="fonte-linha">
+                      <span className="fonte-texto">
+                        <b>{resumo.autores}</b> ({resumo.ano})
+                        <br />
+                        {resumo.titulo}
+                        <br />
+                        <span className="dica-form">
+                          {resumo.tipo}
+                          {usada ? ` · ${usada}` : ""}
+                        </span>
+                      </span>
+                      <button type="button" className="mini" onClick={() => setFormulario({ base: r, codigo: r.id })}>
+                        Editar
+                      </button>
+                      <button type="button" className="mini" disabled={motivo !== null} title={motivo ?? undefined} onClick={() => setApagando(apagando === r.id ? null : r.id)}>
+                        Apagar
+                      </button>
+                    </div>
+                    {apagando === r.id && (
+                      <div className="confirmar-apagar" role="alertdialog" aria-label="Confirmar que vai apagar a obra">
+                        <p>Apagar esta obra da biblioteca? Nenhum trabalho a usa. Isso não pode ser desfeito.</p>
+                        <div className="acoes-form">
+                          <button type="button" className="btn" onClick={() => setApagando(null)}>
+                            Cancelar
+                          </button>
+                          <button type="button" className="btn perigo" onClick={() => apagar(r.id)}>
+                            Apagar a obra
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

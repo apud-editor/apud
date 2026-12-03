@@ -461,3 +461,31 @@ export function usadaEm(b: Biblioteca, trabalhos: readonly TrabalhoComNome[]): M
   }
   return new Map([...saida].map(([c, nomes]) => [c, [...nomes].sort((x, y) => x.localeCompare(y, "pt-BR"))]));
 }
+
+// ---------------------------------------------------------------------------
+// A pessoa mexe na biblioteca pela tela inicial (5e-5), sem trabalho aberto
+
+/** Uma obra cadastrada direto na biblioteca. Os trabalhos só a veem quando a trazem pela gaveta. */
+export function cadastrarNaBiblioteca(b: Biblioteca, r: Referencia, agora: string, sorteio?: () => number): { biblioteca: Biblioteca; obra: ObraDaBiblioteca } {
+  const codigo = novoCodigoDaBiblioteca(
+    b.obras.map((o) => o.codigo),
+    sorteio,
+  );
+  return criar(b, r, codigo, 1, agora, null);
+}
+
+/**
+ * A obra da biblioteca editada pela tela inicial: com dados novos, sobe a
+ * revisão (os trabalhos que a usam perguntam ao abrir, como quando a mudança
+ * vem de outro trabalho); com os mesmos dados, nada muda.
+ */
+export function mudarNaBiblioteca(b: Biblioteca, codigo: string, r: Referencia, agora: string): Biblioteca {
+  const atual = obraDaBiblioteca(b, codigo);
+  if (!atual || mesmosDados(atual.obra, r)) return b;
+  return trocar(b, { ...atual, revisao: atual.revisao + 1, modificadaEm: agora, obra: paraABiblioteca(r, codigo) });
+}
+
+/** A obra sai da biblioteca. Quem decide se pode (nenhum trabalho a usa) é a tela: um trabalho que ainda a tem a traz de volta ao abrir. */
+export function apagarDaBiblioteca(b: Biblioteca, codigo: string): Biblioteca {
+  return b.obras.some((o) => o.codigo === codigo) ? { ...b, obras: b.obras.filter((o) => o.codigo !== codigo) } : b;
+}

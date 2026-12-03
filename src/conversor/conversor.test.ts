@@ -252,6 +252,24 @@ describe("citações e lista de referências no PDF", () => {
     expect(() => compilar(typst)).not.toThrow();
   });
 
+  it("a fonte da figura ligada a uma obra (5e-5): \"Adaptado de\" e a citação saem na linha da fonte, e a obra vai para a lista", () => {
+    const figura: Documento["blocos"][number] = {
+      tipo: "figura",
+      imagem: "img",
+      titulo: [{ texto: "Fluxo" }],
+      fonte: [{ texto: "Adaptado de " }, { citacao: { tipo: "narrativa", obra: { referencia: "s", localizador: { tipo: "pagina", valor: "15" } } } }],
+    };
+    const doc: Documento = {
+      ...comCitacao,
+      imagens: [{ id: "img", formato: "png", dados: "iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8DAwPAfAAcAAf9+CLHQAAAAAElFTkSuQmCC", largura: 302, altura: 151 }],
+      blocos: [figura, { tipo: "referencias" }],
+    };
+    const typst = documentoParaTypst(doc, perfil, { csl });
+    expect(typst.replace(/\\/g, "")).toMatch(/Fonte: Adaptado de #metadata\("apud-obra"\)Silva \(2019, p\. 15\)/);
+    expect(typst).toContain("Psicologia clínica");
+    expect(typst).not.toContain("Fora da lista");
+  });
+
   it("só as obras citadas vão para a lista", () => {
     const typst = documentoParaTypst(comCitacao, perfil, { csl });
     expect(typst).toContain("Psicologia clínica");
