@@ -20,6 +20,7 @@ import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
 import { escreverArroba, inserirCitacao, trocarCitacao } from "./citar";
 import { citacaoRapida } from "../citacoes/rapida";
 import JanelaDeCitacao from "./JanelaDeCitacao";
+import { FonteDaObra } from "./FonteDaObra";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import { acrescentarObra } from "../citacoes/leve";
@@ -387,7 +388,7 @@ export default function Editor({
         verElementos={verElementos}
         aoAlternarVerElementos={() => setVerElementos((v) => !v)}
       />
-      <BarraDaIlustracao editor={editor} aoEscolherImagem={escolherImagem} />
+      <BarraDaIlustracao editor={editor} aoEscolherImagem={escolherImagem} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
       {preparandoImagem && (
         <div className="faixa-aviso faixa-info" role="status">
           <span>Preparando a imagem… Fotos grandes são reduzidas ao tamanho de impressão, o que leva alguns segundos.</span>
@@ -742,7 +743,18 @@ function Ferramenta(p: {
 
 const LARGURAS_DA_FIGURA = [100, 80, 60, 50, 40, 30];
 
-function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap | null; aoEscolherImagem: (pos: number) => void }) {
+function BarraDaIlustracao({
+  editor,
+  aoEscolherImagem,
+  lerReferencias,
+  aoCitar,
+}: {
+  editor: EditorTipTap | null;
+  aoEscolherImagem: (pos: number) => void;
+  /** Sem isto (o documento de exemplo do Editor de modelo), não há citações: a barra não tem "Fonte da obra…". */
+  lerReferencias?: () => Referencia[];
+  aoCitar?: () => void;
+}) {
   const estado = useEditorState({
     editor,
     selector: ({ editor: e }) => {
@@ -799,6 +811,7 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
       {rotulo}
     </button>
   );
+  const fonteDaObra = lerReferencias ? <FonteDaObra editor={editor} posDoBloco={estado.pos} lerReferencias={lerReferencias} aoAcrescentar={aoCitar} /> : null;
   const fontePropria = (
     <label className="marcar-simples" title="Marque quando a figura ou tabela é sua. A norma escolhe como mostrar (na ABNT, “Fonte: Elaborado pelo próprio autor”).">
       <input type="checkbox" checked={estado.fontePropria} onChange={(ev) => mudar({ fontePropria: ev.target.checked })} />
@@ -831,6 +844,7 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
             ))}
           </select>
         </label>
+        {fonteDaObra}
         {fontePropria}
         <span style={{ flex: 1 }} />
         {botao("Apagar figura", "Apaga a figura inteira, com o título e a fonte", apagar, "perigo")}
@@ -946,6 +960,7 @@ function BarraDaIlustracao({ editor, aoEscolherImagem }: { editor: EditorTipTap 
         <input type="checkbox" checked={estado.cabecalho} onChange={() => comando((c) => c.toggleHeaderRow())()} />
         Primeira linha é o cabeçalho
       </label>
+      {fonteDaObra}
       {fontePropria}
       <span style={{ flex: 1 }} />
       {quadro ? botao("Apagar quadro", "Apaga o quadro inteiro, com o título e a fonte", apagar, "perigo") : botao("Apagar tabela", "Apaga a tabela inteira, com o título e a fonte", apagar, "perigo")}

@@ -7,15 +7,15 @@ import { avisoDeApagar, buscarReferencias, contarCitacoes, NOME_DA_ORDEM_DA_GAVE
 import { capituloDoLivro, type Formulario } from "../referencias/formulario";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
-import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
-import { buscarPorDoi, type Consultador } from "../referencias/buscaDoi";
+import type { Consultador } from "../referencias/buscaDoi";
+import BuscaPorDoi from "./BuscaPorDoi";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import BibliotecaNaGaveta from "./BibliotecaNaGaveta";
+import { useBibliotecaDaPessoa } from "./use-biblioteca-da-pessoa";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import type { TrabalhoDaPasta } from "../biblioteca/dos-trabalhos";
-import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
-import { useEspera } from "../marca/espera";
+import { FavoApagado } from "../marca/Marca";
 
 interface Props {
   referencias: Referencia[];
@@ -63,29 +63,6 @@ interface Props {
 
 type AbaDaGaveta = "trabalho" | "biblioteca";
 
-/** A biblioteca na tela: carrega uma vez e acompanha as mudanças e as gravações que falham. */
-function useBibliotecaDaPessoa(loja: LojaDaBiblioteca | undefined) {
-  const [, atualizar] = useState(0);
-  useEffect(() => {
-    if (!loja) return;
-    let vivo = true;
-    void loja.carregar().then(() => vivo && atualizar((v) => v + 1));
-    const parar = loja.ouvir(() => atualizar((v) => v + 1));
-    return () => {
-      vivo = false;
-      parar();
-    };
-  }, [loja]);
-  return { estado: loja?.estado() ?? null, biblioteca: loja?.atual() ?? null, erroAoGravar: loja?.erroAoGravar() ?? null };
-}
-
-/** O que a busca pelo DOI mostra abaixo do campo. */
-type EstadoDoDoi =
-  | { tipo: "parado" }
-  | { tipo: "buscando" }
-  | { tipo: "erro"; mensagem: string }
-  | { tipo: "repetida"; existente: Referencia };
-
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
 export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, aoAbrirEscolhas, aoFechar, consultar, estilo, biblioteca: daBiblioteca }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
@@ -93,10 +70,6 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   const [busca, setBusca] = useState("");
   const [formulario, setFormulario] = useState<{ base?: Referencia; origemDoi?: { avisos: string[] }; rascunho?: { formulario: Formulario; titulo: string } } | null>(null);
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
-  const [textoDoi, setTextoDoi] = useState("");
-  const [estadoDoi, setEstadoDoi] = useState<EstadoDoDoi>({ tipo: "parado" });
-  // A busca em andamento. Fechar a gaveta (ou cancelar) a interrompe.
-  const buscaEmCurso = useRef<AbortController | null>(null);
   const [apagando, setApagando] = useState<string | null>(null);
   const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
   const [anos, setAnos] = useState<Record<string, string>>(() => lerAnosComLetra?.() ?? {});
@@ -123,51 +96,12 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     if (lerAnosComLetra) setAnos(lerAnosComLetra());
   }, [referencias, lerAnosComLetra]);
 
-  useEffect(() => () => buscaEmCurso.current?.abort(), []);
-
   // O formulário (novo, editar, "+ Capítulo") abre do começo, e não na altura em que a lista estava rolada.
   const gaveta = useRef<HTMLElement>(null);
   const comFormulario = !!formulario;
   useEffect(() => {
     if (gaveta.current) gaveta.current.scrollTop = 0;
   }, [comFormulario]);
-
-  const buscarDoi = async () => {
-    buscaEmCurso.current?.abort();
-    const controle = new AbortController();
-    buscaEmCurso.current = controle;
-    setEstadoDoi({ tipo: "buscando" });
-    const desfecho = await buscarPorDoi(textoDoi, referencias, controle.signal, consultar);
-    // Cancelada, ou já começou outra busca: esta resposta não vale mais.
-    if (buscaEmCurso.current !== controle) return;
-    buscaEmCurso.current = null;
-    switch (desfecho.tipo) {
-      case "achou":
-        // Abre o formulário já preenchido. Nada é salvo: a pessoa confere e salva.
-        setEstadoDoi({ tipo: "parado" });
-        setTextoDoi("");
-        setFormulario({ base: desfecho.referencia, origemDoi: { avisos: desfecho.avisos } });
-        break;
-      case "repetida":
-        setEstadoDoi({ tipo: "repetida", existente: desfecho.existente });
-        break;
-      case "erro":
-        setEstadoDoi({ tipo: "erro", mensagem: desfecho.mensagem });
-        break;
-      case "cancelada":
-        setEstadoDoi({ tipo: "parado" });
-        break;
-    }
-  };
-
-  const cancelarBusca = () => {
-    buscaEmCurso.current?.abort();
-    buscaEmCurso.current = null;
-    setEstadoDoi({ tipo: "parado" });
-  };
-
-  const buscando = estadoDoi.tipo === "buscando";
-  const esperaDoCrossref = useEspera(buscando);
 
   const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(referencias, busca), ordem), [referencias, busca, ordem]);
 
@@ -247,80 +181,12 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         />
       ) : (
         <>
-          <form
-            className="doi-busca"
-            noValidate
-            onSubmit={(ev) => {
-              ev.preventDefault();
-              if (!buscando) void buscarDoi();
-            }}
-          >
-            <label className="gaveta-rotulo" htmlFor="doi-da-fonte">
-              Buscar pelo DOI
-            </label>
-            <div className="doi-linha">
-              <input
-                id="doi-da-fonte"
-                value={textoDoi}
-                placeholder="Cole o DOI aqui"
-                autoComplete="off"
-                spellCheck={false}
-                readOnly={buscando}
-                aria-invalid={estadoDoi.tipo === "erro" ? true : undefined}
-                aria-describedby={estadoDoi.tipo === "erro" ? "doi-erro" : undefined}
-                onChange={(ev) => {
-                  setTextoDoi(ev.target.value);
-                  if (estadoDoi.tipo === "erro" || estadoDoi.tipo === "repetida") setEstadoDoi({ tipo: "parado" });
-                }}
-              />
-              {buscando ? (
-                <button type="button" className="btn" onClick={cancelarBusca}>
-                  Cancelar
-                </button>
-              ) : (
-                <button type="submit" className="btn primario">
-                  Buscar
-                </button>
-              )}
-            </div>
-            {estadoDoi.tipo === "parado" && (
-              <p className="dica-form">Cole o DOI, ou o endereço https://doi.org/…. O Apud busca os dados no Crossref e abre a fonte para você conferir antes de salvar.</p>
-            )}
-            {(buscando || esperaDoCrossref.visivel) && (
-              <p className="dica-form" role="status">
-                {esperaDoCrossref.visivel && <AbelhaDaEspera pronto={esperaDoCrossref.pronto} aoTerminar={esperaDoCrossref.terminou} />}
-                Buscando no Crossref{esperaDoCrossref.visivel ? "" : "…"}
-              </p>
-            )}
-            {estadoDoi.tipo === "erro" && (
-              <p className="erro-doi" id="doi-erro" role="alert">
-                {estadoDoi.mensagem}
-              </p>
-            )}
-            {estadoDoi.tipo === "repetida" && (
-              <div className="doi-repetida" role="status">
-                <p>Este DOI já está nas suas fontes. Não criei outra igual:</p>
-                <p className="fonte-texto">
-                  <b>{resumoDaReferencia(estadoDoi.existente).autores}</b> ({resumoDaReferencia(estadoDoi.existente).ano})
-                  <br />
-                  {resumoDaReferencia(estadoDoi.existente).titulo}
-                </p>
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => {
-                    setFormulario({ base: estadoDoi.existente });
-                    setEstadoDoi({ tipo: "parado" });
-                    setTextoDoi("");
-                  }}
-                >
-                  Editar essa fonte
-                </button>
-              </div>
-            )}
-          </form>
-
-          <EmailDoCrossref />
+          <BuscaPorDoi
+            referencias={referencias}
+            consultar={consultar}
+            aoAchar={(referencia, avisos) => setFormulario({ base: referencia, origemDoi: { avisos } })}
+            aoEditarRepetida={(existente) => setFormulario({ base: existente })}
+          />
 
           <div className="gaveta-secao-topo">
             <span className="gaveta-rotulo">Fontes cadastradas</span>
@@ -448,69 +314,5 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         </>
       )}
     </aside>
-  );
-}
-
-/**
- * O e-mail da pessoa para o Crossref (opcional). Fica só neste computador e só
- * vai junto com a busca pelo DOI: o Crossref responde melhor a quem se identifica.
- */
-function EmailDoCrossref() {
-  const [guardado, setGuardado] = useState(() => lerEmailDeContato());
-  const [texto, setTexto] = useState(guardado);
-  const [aviso, setAviso] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
-  const mudou = texto.trim() !== guardado;
-
-  const guardar = () => {
-    const r = gravarEmailDeContato(texto);
-    if (!r.ok) {
-      setAviso({ tipo: "erro", texto: r.erro });
-      return;
-    }
-    setGuardado(r.email);
-    setTexto(r.email);
-    setAviso({ tipo: "ok", texto: r.email ? "E-mail guardado. As próximas buscas vão com ele." : "E-mail apagado. As buscas continuam funcionando, sem ele." });
-  };
-
-  return (
-    <details className="email-crossref">
-      <summary className="dica-form">{guardado ? `E-mail para o Crossref: ${guardado}` : "E-mail para o Crossref (opcional)"}</summary>
-      <form
-        noValidate
-        onSubmit={(ev) => {
-          ev.preventDefault();
-          guardar();
-        }}
-      >
-        <p className="dica-form">
-          O Crossref responde mais rápido e com mais estabilidade a quem se identifica. O e-mail fica só neste computador e só vai junto com a
-          busca pelo DOI, para o Crossref. Sem ele, a busca funciona do mesmo jeito.
-        </p>
-        <div className="doi-linha">
-          <input
-            id="email-do-crossref"
-            type="email"
-            aria-label="Seu e-mail para o Crossref"
-            placeholder="nome@exemplo.com"
-            autoComplete="email"
-            spellCheck={false}
-            value={texto}
-            aria-invalid={aviso?.tipo === "erro" ? true : undefined}
-            onChange={(ev) => {
-              setTexto(ev.target.value);
-              setAviso(null);
-            }}
-          />
-          <button type="submit" className="btn" disabled={!mudou}>
-            {texto.trim() || !guardado ? "Guardar" : "Apagar"}
-          </button>
-        </div>
-        {aviso && (
-          <p className={aviso.tipo === "erro" ? "erro-doi" : "dica-form"} role={aviso.tipo === "erro" ? "alert" : "status"}>
-            {aviso.texto}
-          </p>
-        )}
-      </form>
-    </details>
   );
 }
