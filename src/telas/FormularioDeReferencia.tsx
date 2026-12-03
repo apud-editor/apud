@@ -4,6 +4,7 @@ import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import type { PedacoDaLista } from "../citacoes/lista";
 import { esbocoDaReferencia, fazFalta } from "../referencias/previa-do-formulario";
+import { paraMinusculas, pedeMinusculas } from "../referencias/minusculas";
 import type { ObraSemCitacao } from "../documento/modelo";
 import type { Referencia, TipoDeReferencia } from "../documento/modelo";
 import {
@@ -35,6 +36,11 @@ interface Props {
    * Crossref, que ainda não foi salva. O formulário avisa o que conferir.
    */
   origemDoi?: { avisos: string[] };
+  /**
+   * Uma fonte nova que já começa preenchida (5e-4: "Novo capítulo deste livro", com o livro). Sem
+   * `base`, é sempre uma fonte nova: salvar cria outra obra, e o formulário diz `titulo` no alto.
+   */
+  rascunho?: { formulario: Formulario; titulo: string };
   /** Os códigos que já existem, para o código novo não repetir. */
   existentes: string[];
   aoSalvar: (r: Referencia) => void;
@@ -58,6 +64,14 @@ const oQueFoiDigitado = (f: Formulario): string => JSON.stringify({ ...f, tipo: 
 /** O que se diz de um campo preenchido que o modelo não mostra (descoberto em src/referencias/previa-do-formulario.ts). */
 const SEM_USO = "Este modelo não mostra este dado.";
 
+/** Os campos de título que têm o "Passar para minúsculas" (5e-4) e o subtítulo que vai junto. */
+const SUBTITULO_DO_TITULO: Partial<Record<ChaveDoCampo, ChaveDoCampo>> = { titulo: "subtitulo", "publicacao.titulo": "publicacao.subtitulo" };
+/** Só o título do livro no capítulo: o nome da revista, dos anais e do jornal é nome próprio. */
+const comMinusculas = (tipo: TipoDeReferencia, chave: ChaveDoCampo) => chave === "titulo" || (chave === "publicacao.titulo" && tipo === "capitulo");
+
+/** A data de hoje no formulário (o botão "Hoje" da data de acesso; 5e-4, decisão 21). */
+const hojeNoFormulario = (agora = new Date()): DataNoFormulario => ({ ano: String(agora.getFullYear()), mes: String(agora.getMonth() + 1), dia: String(agora.getDate()) });
+
 /**
  * O formulário "Adicionar à mão": um por tipo, só com os campos que o tipo usa.
  *
@@ -68,8 +82,10 @@ const SEM_USO = "Este modelo não mostra este dado.";
  * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
  * raro já preenchido aparece aberto.
  */
-export default function FormularioDeReferencia({ base, origemDoi, existentes, aoSalvar, aoCancelar, marca, aoMarcar, estilo }: Props) {
-  const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : formularioVazio()));
+export default function FormularioDeReferencia({ base, origemDoi, rascunho, existentes, aoSalvar, aoCancelar, marca, aoMarcar, estilo }: Props) {
+  const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : rascunho ? rascunho.formulario : formularioVazio()));
+  /** O título e o subtítulo de antes do "Passar para minúsculas", enquanto a pessoa não mexe neles: o botão vira "Desfazer". */
+  const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: string; subtitulo: string; depois: string; subDepois: string } | null>(null);
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
   /** Os campos raros que a pessoa abriu pelo "+" (os preenchidos já aparecem). */
   const [abertos, setAbertos] = useState<Set<ChaveDoCampo>>(() => new Set());
@@ -82,7 +98,7 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
   /** A referência pronta do que está no formulário (nula sem título); a anterior fica na tela enquanto a nova se monta. */
   const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
   // A faixa dos campos vazios só vale numa fonte já cadastrada ou do DOI, ou depois que a pessoa começa a preencher.
-  const comecou = !!base || oQueFoiDigitado(f) !== inicial.current;
+  const comecou = !!base || !!rascunho || oQueFoiDigitado(f) !== inicial.current;
   const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
   const erroDe = (campo: string) => erros.find((e) => e.campo === campo)?.mensagem;
   const id = (campo: string) => `${prefixo}-${campo}`;
@@ -127,6 +143,35 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
   const semAutor = !!estilo && comecou && f.autores.every((a) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim()));
   const semData = !!estilo && comecou && !f.data.ano.trim() && !f.dataIncerta.trim();
 
+  /** "Passar para minúsculas" (5e-4): o título e o subtítulo juntos; depois de usar, "Desfazer" até a pessoa mexer neles. */
+  const botaoDasMinusculas = (chave: ChaveDoCampo) => {
+    const sub = SUBTITULO_DO_TITULO[chave]!;
+    const [titulo, subtitulo] = [f.texto[chave], f.texto[sub]];
+    const desfazer = antesDasMinusculas?.chave === chave && antesDasMinusculas.depois === titulo && antesDasMinusculas.subDepois === subtitulo ? antesDasMinusculas : null;
+    if (!desfazer && !pedeMinusculas(titulo) && !pedeMinusculas(subtitulo)) return null;
+    return (
+      <button
+        type="button"
+        className="mini mais-campo"
+        title={desfazer ? "Volta o título como estava" : "Deixa maiúscula só a primeira letra (e as siglas). Confira os nomes próprios."}
+        onClick={(ev) => {
+          // O botão fica dentro do rótulo do campo: o clique não pode ir para o campo.
+          ev.preventDefault();
+          if (desfazer) {
+            setF({ ...f, texto: { ...f.texto, [chave]: desfazer.titulo, [sub]: desfazer.subtitulo } });
+            setAntesDasMinusculas(null);
+            return;
+          }
+          const [novo, novoSub] = [paraMinusculas(titulo), paraMinusculas(subtitulo, "como estava")];
+          setF({ ...f, texto: { ...f.texto, [chave]: novo, [sub]: novoSub } });
+          setAntesDasMinusculas({ chave, titulo, subtitulo, depois: novo, subDepois: novoSub });
+        }}
+      >
+        {desfazer ? "Desfazer as minúsculas" : "Passar para minúsculas"}
+      </button>
+    );
+  };
+
   const salvar = () => {
     const r = formularioParaReferencia(f, { existentes, base });
     if (r.ok) aoSalvar(r.referencia);
@@ -141,14 +186,14 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
   return (
     <form
       className="form-ref"
-      aria-label={origemDoi ? "Conferir fonte do DOI" : base ? "Editar fonte" : "Nova fonte"}
+      aria-label={origemDoi ? "Conferir fonte do DOI" : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
       noValidate
       onSubmit={(ev) => {
         ev.preventDefault();
         salvar();
       }}
     >
-      <p className="form-ref-titulo">{origemDoi ? "Conferir a fonte do DOI" : base ? "Editar fonte" : "Nova fonte"}</p>
+      <p className="form-ref-titulo">{origemDoi ? "Conferir a fonte do DOI" : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
 
       {origemDoi && (
         <div className="aviso-doi" role="status">
@@ -236,6 +281,7 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
                 onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })}
               />
               {c.dica && <span className="dica-campo">{c.dica}</span>}
+              {comMinusculas(f.tipo, c.chave) && botaoDasMinusculas(c.chave)}
               {!!estilo && !!mostrados && !mostrados.has(c.chave) && !!f.texto[c.chave].trim() && <span className="dica-campo sem-uso">{SEM_USO}</span>}
               {erroDe(c.chave) && <span className="erro-campo">{erroDe(c.chave)}</span>}
             </label>
@@ -311,6 +357,10 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
         <legend>Data de acesso</legend>
         <p className="dica-form">Para fontes da internet: o dia em que você viu a página.</p>
         <DataDigitada valor={f.acesso} aoMudar={(acesso) => setF({ ...f, acesso })} campo="acesso" erroDe={erroDe} id={id} />
+        {/* Decisão 21 (escolha do Francisco, 02/12/2026): o Apud não preenche sozinho; vazia, a obra sai sem "Acesso em". */}
+        <button type="button" className="mini hoje-do-acesso" onClick={() => setF({ ...f, acesso: hojeNoFormulario() })}>
+          Hoje
+        </button>
       </fieldset>
 
       {erros.length > 0 && (

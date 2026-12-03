@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 import { consultaRapida, criarReconhecedor } from "../citacoes/rapida";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
-import { ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
+import { citacoesDoEditor, ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
+import { contarCitacoes, vezesDasObras } from "../referencias/lista";
 import { citacaoRapida } from "../citacoes/rapida";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import { ControleDoReconhecimento, reconhecidasNoDoc, transformarEmCitacao, trechoNoCursor } from "./reconhecer";
@@ -21,6 +22,21 @@ const doc = (blocos: Bloco[]) => NoPM.fromJSON(esquema, editorDosBlocos(blocos))
 const tecla = (key: string, extra: Partial<KeyboardEvent> = {}) => ({ key, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...extra }) as KeyboardEvent;
 
 describe("a lista do @", () => {
+  it("as obras mais citadas no trabalho vêm primeiro (5e-4), contadas no próprio editor", () => {
+    const [a, b] = [referencias[3], referencias[5]];
+    const cit = (id: string) => ({ citacao: { tipo: "parenteses" as const, obras: [{ referencia: id }] } });
+    const blocos: Bloco[] = [
+      { tipo: "paragrafo", trechos: [{ texto: "Um " }, cit(b.id), { texto: " e " }, cit(b.id), { nota: { trechos: [{ texto: "Nota" }] } }] },
+      { tipo: "paragrafo", trechos: [cit(a.id)] },
+    ];
+    const vezes = vezesDasObras(citacoesDoEditor(doc(blocos)));
+    // A mesma conta da gaveta (que lê os blocos).
+    expect([...vezes]).toEqual([...contarCitacoes(blocos)]);
+    expect(vezes.get(b.id)).toBe(2);
+    const obras = itensDoArroba(referencias, consultaRapida(""), vezes).flatMap((i) => (i.tipo === "obra" ? [i.referencia.id] : []));
+    expect(obras.slice(0, 2)).toEqual([b.id, a.id]);
+  });
+
   it("mostra as obras que combinam e sempre as duas saídas fixas", () => {
     const itens = itensDoArroba(referencias, consultaRapida("costa"));
     expect(itens.filter((i) => i.tipo === "obra").length).toBeGreaterThan(0);

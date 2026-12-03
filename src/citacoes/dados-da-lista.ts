@@ -64,6 +64,17 @@ export function ordemDasReferencias(modelo: ModeloResolvido): OrdemDasReferencia
   return (ORDENS_DAS_REFERENCIAS as readonly string[]).includes(valor ?? "") ? (valor as OrdemDasReferencias) : "como o estilo manda";
 }
 
+/**
+ * O ano com a letra de cada obra que a tem (5e-4, para a gaveta): "2020a", "2020b", pelo código da
+ * obra, as mesmas letras das citações e da lista. Só as obras que entram na lista têm letra; num
+ * modelo sem as letras (ou num estilo importado, que faz as suas), nenhuma.
+ */
+export function anosComLetra(doc: Documento, modelo: ModeloResolvido): Record<string, string> {
+  const motor = criarMotor(doc, perfilDeCitacoes(modelo));
+  const soAPrincipal = new LeitorDeCitacoes(motor.perfil).e("citação, entidade subordinada", "só a entidade principal");
+  return Object.fromEntries(Object.entries(letrasDasObras([...motor.itens, ...motor.consultadas], soAPrincipal)).map(([id, l]) => [id, l.ano]));
+}
+
 /** A ordem pedida: a regra e as letras do ano das obras das listas. */
 function ordemPedida(modelo: ModeloResolvido, motor: Motor): OrdemPedida {
   const regras = new LeitorDeCitacoes(motor.perfil);

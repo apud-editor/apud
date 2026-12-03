@@ -28,7 +28,7 @@ import { decidirAsMudancas, type ObraQueMudou } from "../biblioteca/biblioteca";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import JanelaAsObrasMudaram from "./JanelaAsObrasMudaram";
 import { avisoDepoisDeDecidir, fraseDaFaixa, linhasDasObrasQueMudaram } from "./obras-mudaram";
-import { listasPorCapitulo } from "../citacoes/dados-da-lista";
+import { anosComLetra, listasPorCapitulo } from "../citacoes/dados-da-lista";
 import { listasDoEditor } from "../citacoes/lista-no-editor";
 import { ListasNoTexto } from "../editor/listas-no-texto";
 import { citacoesDoEstiloNoWorker, doProcessadorNoWorker, motorDaLista } from "../citacoes/lista-no-worker";
@@ -675,6 +675,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   };
 
   const lerBlocos = useCallback(() => lerDocumento.current().blocos, []);
+  // O "2020a" das obras na gaveta (5e-4): as mesmas letras das citações e da lista.
+  const lerAnosComLetra = useCallback(() => anosComLetra(lerDocumento.current(), lerNorma.current().modelo), []);
   const lerReferencias = useCallback(() => referencias.current, []);
   /** Como uma citação ficaria na norma, para a janela do "@". */
   const previa = useCallback((c: Citacao) => {
@@ -952,6 +954,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               escolhas={escolhas}
               nomeDaNorma={nomeDaNorma}
               lerBlocos={lerBlocos}
+              lerAnosComLetra={lerAnosComLetra}
               mudancas={mudancas}
               aoSalvar={salvarReferencia}
               aoApagar={apagarReferencia}
