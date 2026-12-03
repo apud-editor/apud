@@ -8,12 +8,13 @@ import { modelosDoNavegador } from "../arquivos/armazenamento";
 import { escreverArquivoDeModelo, modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "../modelos/conferir";
 import type { ValorNoModelo } from "../modelos/tipos";
-import { LojaDeModelos, mensagemDeQuemDepende } from "./modelos-disponiveis";
+import { LojaDeModelos } from "./modelos-disponiveis";
 
 const raiz = join(import.meta.dirname, "..", "..");
 const doApud: Arquivo[] = ["em-branco.txt", "abnt.txt", "apa.txt"].map((nome) => ({ nome, conteudo: readFileSync(join(raiz, "modelos", nome), "utf8") }));
 const prontos = conferirModelos(doApud).map((r) => r.resolvido!).filter((m) => m.cadeia.length === 2);
 const apa = prontos.find((m) => m.identificacao.nome === "APA")!;
+const arial = (de: string): ValorNoModelo => ({ valor: { tipo: "texto", valor: "Arial" }, texto: "Arial", origem: "teste", situacao: { tipo: "confirmada" }, de });
 
 class Memoria {
   private dados = new Map<string, string>();
@@ -62,13 +63,33 @@ describe("a loja dos modelos (4b-1)", () => {
     expect(agora.resolvido?.cadeia.map((c) => c.nome)).toEqual(["Em branco", "APA", "Revista Y", "Minha revista"]);
   });
 
-  it("apagar tira o arquivo; recusa, explicando, quando outro modelo vem dele", async () => {
-    const revista = await loja.criar(modeloAPartirDe(apa, "Revista X"));
+  it("apagar tira o arquivo; o modelo que vem dele passa a valer sozinho, igual", async () => {
+    const revista = await loja.criar(modeloAPartirDe(apa, "Revista X", { diferencas: new Map([["texto", new Map([["fonte", arial("Revista X")]])]]) }));
     const deBaixo = await loja.criar(modeloAPartirDe(revista.resolvido!, "Minha revista"));
-    await expect(loja.apagar(revista)).rejects.toThrow(mensagemDeQuemDepende("Revista X", ["Minha revista"]));
-    await loja.apagar(deBaixo);
     await loja.apagar(revista);
+    const m = await loja.recarregar();
+    expect(m.daPessoa.map((x) => x.arquivo)).toEqual(["Minha revista.apudmodelo"]);
+    const solto = m.daPessoa[0];
+    expect(solto.mensagens).toEqual([]);
+    expect(solto.modelo!.identificacao).toMatchObject({ id: deBaixo.modelo!.identificacao.id, revisao: 1, herdaDe: { id: "apa" } });
+    expect(solto.resolvido!.cadeia.map((c) => c.nome)).toEqual(["Em branco", "APA", "Minha revista"]);
+    expect(solto.resolvido!.valores.get("texto")?.get("fonte")).toMatchObject({ texto: "Arial", de: "Minha revista" });
+    await loja.apagar(solto);
     expect((await loja.recarregar()).daPessoa).toEqual([]);
+  });
+
+  it("se a gravação de um modelo de baixo falha, o de cima não é apagado", async () => {
+    const pasta = modelosDoNavegador();
+    const comFalha = { ...pasta, salvar: async () => Promise.reject(new Error("o disco está cheio")) };
+    loja = new LojaDeModelos(comFalha, () => doApud, () => prontos);
+    const revista = await loja.criar(modeloAPartirDe(apa, "Revista X"));
+    await loja.criar(modeloAPartirDe(revista.resolvido!, "Minha revista"));
+    await expect(loja.apagar(revista)).rejects.toThrow("Não consegui gravar o modelo “Minha revista”, que vem de “Revista X”: o disco está cheio. “Revista X” não foi apagado.");
+    const m = await loja.recarregar();
+    expect(m.daPessoa.map((x) => [x.arquivo, !!x.resolvido]).sort()).toEqual([
+      ["Minha revista.apudmodelo", true],
+      ["Revista X.apudmodelo", true],
+    ]);
   });
 
   it("um modelo que a leitura recusaria não é gravado, e a mensagem diz o motivo", async () => {
@@ -90,9 +111,3 @@ describe("a loja dos modelos (4b-1)", () => {
   });
 });
 
-describe("a mensagem de quem depende", () => {
-  it("no singular e no plural", () => {
-    expect(mensagemDeQuemDepende("X", ["A"])).toBe("Não dá para apagar “X”: o modelo “A” vem dele e deixaria de funcionar. Apague primeiro esse modelo.");
-    expect(mensagemDeQuemDepende("X", ["A", "B"])).toMatch(/os modelos “A”, “B” vêm dele e deixariam de funcionar\. Apague primeiro esses modelos\./);
-  });
-});

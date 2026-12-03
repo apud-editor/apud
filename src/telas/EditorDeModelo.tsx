@@ -20,6 +20,7 @@ import type { DadosDaInstituicao } from "../modelos/tipos";
 import type { Imagem } from "../documento/modelo";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS } from "../editor/imagens";
 import { valorEfetivo } from "../modelos/herdar";
+import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { EscolhaDoEstilo } from "./JanelaDoNovoModelo";
@@ -48,11 +49,16 @@ interface Props {
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
 }
 
-/** O modelo de uma referência ("herda de", "citações de"), entre os do Apud e os da pessoa. */
-function modeloDaReferencia(ref: ReferenciaAModelo | undefined, modelos: ModelosDisponiveis): ModeloResolvido | undefined {
+/**
+ * O modelo de uma referência ("herda de", "citações de"), entre os do Apud e os
+ * da pessoa. O Em branco não está entre os do Apud que se usam num trabalho
+ * (modelosDoApud), mas um modelo da pessoa pode vir dele (achado pelo
+ * Francisco, 03/12/2026: o modelo feito do Em branco não abria no editor).
+ */
+export function modeloDaReferencia(ref: ReferenciaAModelo | undefined, modelos: ModelosDisponiveis): ModeloResolvido | undefined {
   if (!ref) return undefined;
   if (ref.id && ehCodigoDaPessoa(ref.id)) return modelos.daPessoa.find((m) => m.modelo?.identificacao.id === ref.id)?.resolvido;
-  return modelos.doApud.find((m) => m.identificacao.id === ref.id || m.identificacao.nome === ref.nome);
+  return modelos.doApud.find((m) => m.identificacao.id === ref.id || m.identificacao.nome === ref.nome) ?? modeloEmbutidoSeHouver(ref.nome);
 }
 
 /** O que a tela edita: o modelo (o da pessoa, ou a cópia de um do Apud), o de cima e a peça das citações. */

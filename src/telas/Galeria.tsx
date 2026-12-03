@@ -5,7 +5,7 @@ import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { comEstiloImportado, modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
-import { descricaoDoModeloDoApud, linhasDoCartao, nomeComVersao, nomeDaCopia, problemaDoModelo, problemaDoNome } from "../modelos/galeria";
+import { descricaoDoModeloDoApud, linhasDoCartao, nomeComVersao, nomeDaCopia, problemaDoModelo, problemaDoNome, quemDependeDe } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { AVISO_DO_ESTILO_DA_REVISTA } from "./estilo-da-revista";
 import { JanelaDoNovoModelo, NOME_DO_EM_BRANCO } from "./JanelaDoNovoModelo";
@@ -289,10 +289,13 @@ export default function Galeria({ aoUsar, aoEditar }: Props) {
           baseInicial={pedido.base ?? modelos.doApud.find((m) => m.identificacao.nome === "ABNT") ?? bases[0]}
           problema={(n) => problemaDoNome(n, nomesDoApud, nomesDaPessoa)}
           aoCancelar={fechar}
-          aoCriar={async (nome, base, estilo) => {
+          comEditar={!!aoEditar}
+          aoCriar={async (nome, base, estilo, editar) => {
             const novo = modeloAPartirDe(base, nome);
-            await loja.criar(estilo ? comEstiloImportado(novo, estilo.estilo) : novo);
+            const criado = await loja.criar(estilo ? comEstiloImportado(novo, estilo.estilo) : novo);
             fechar();
+            // "Criar e editar": o modelo novo abre no Editor de modelo (pedido do Francisco, 03/12/2026).
+            if (editar && aoEditar) return aoEditar({ daPessoa: criado });
             setAviso(
               `O modelo “${nome}” foi criado a partir de ${nomeComVersao(base.identificacao)}` +
                 (estilo ? `, com o estilo “${estilo.estilo.ficha.titulo}”. ${AVISO_DO_ESTILO_DA_REVISTA}` : "."),
@@ -331,6 +334,7 @@ export default function Galeria({ aoUsar, aoEditar }: Props) {
       {pedido?.tipo === "apagar" && (
         <JanelaDeApagar
           nome={pedido.modelo.modelo?.identificacao.nome ?? pedido.modelo.arquivo}
+          vemDele={pedido.modelo.modelo ? quemDependeDe(pedido.modelo.modelo.identificacao.id, modelos.daPessoa) : []}
           aoCancelar={fechar}
           aoConfirmar={async () => {
             await loja.apagar(pedido.modelo);
