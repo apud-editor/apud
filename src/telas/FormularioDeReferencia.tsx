@@ -1,5 +1,9 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { MarcasDaObra } from "./MarcasDaObra";
+import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
+import type { EstiloDoFormulario } from "./estilo-do-formulario";
+import type { PedacoDaLista } from "../citacoes/lista";
+import { esbocoDaReferencia, fazFalta } from "../referencias/previa-do-formulario";
 import type { ObraSemCitacao } from "../documento/modelo";
 import type { Referencia, TipoDeReferencia } from "../documento/modelo";
 import {
@@ -41,7 +45,18 @@ interface Props {
    */
   marca?: ObraSemCitacao | null;
   aoMarcar?: (marca: ObraSemCitacao | null) => void;
+  /**
+   * O estilo do trabalho (5e-3): a referência pronta no pé do formulário e a faixa nos campos
+   * vazios que o modelo mostra. Sem ele (o documento de exemplo do Editor de modelo), nada disso aparece.
+   */
+  estilo?: EstiloDoFormulario;
 }
+
+/** O que a pessoa digitou, sem o tipo: o formulário só marca o que falta depois que ela começa a preencher. */
+const oQueFoiDigitado = (f: Formulario): string => JSON.stringify({ ...f, tipo: undefined });
+
+/** O que se diz de um campo preenchido que o modelo não mostra (descoberto em src/referencias/previa-do-formulario.ts). */
+const SEM_USO = "Este modelo não mostra este dado.";
 
 /**
  * O formulário "Adicionar à mão": um por tipo, só com os campos que o tipo usa.
@@ -53,7 +68,7 @@ interface Props {
  * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
  * raro já preenchido aparece aberto.
  */
-export default function FormularioDeReferencia({ base, origemDoi, existentes, aoSalvar, aoCancelar, marca, aoMarcar }: Props) {
+export default function FormularioDeReferencia({ base, origemDoi, existentes, aoSalvar, aoCancelar, marca, aoMarcar, estilo }: Props) {
   const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : formularioVazio()));
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
   /** Os campos raros que a pessoa abriu pelo "+" (os preenchidos já aparecem). */
@@ -61,9 +76,56 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
   /** Os grupos abertos pela pergunta: de início, os que já têm algum dado. */
   const [grupos, setGrupos] = useState<Set<string>>(() => new Set(camposDoTipo(f.tipo).filter((c) => c.grupo && f.texto[c.chave].trim()).map((c) => c.grupo!)));
   const prefixo = useId();
+  const inicial = useRef(oQueFoiDigitado(f));
+  /** Os campos de texto que o modelo mostra neste tipo (nulo enquanto a conta não terminou). */
+  const [mostrados, setMostrados] = useState<Set<ChaveDoCampo> | null>(null);
+  /** A referência pronta do que está no formulário (nula sem título); a anterior fica na tela enquanto a nova se monta. */
+  const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
+  // A faixa dos campos vazios só vale numa fonte já cadastrada ou do DOI, ou depois que a pessoa começa a preencher.
+  const comecou = !!base || oQueFoiDigitado(f) !== inicial.current;
   const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
   const erroDe = (campo: string) => erros.find((e) => e.campo === campo)?.mensagem;
   const id = (campo: string) => `${prefixo}-${campo}`;
+
+  useEffect(() => {
+    if (!estilo) return;
+    let vivo = true;
+    setMostrados(null);
+    estilo
+      .camposMostrados(f.tipo)
+      .then((m) => vivo && setMostrados(m))
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [estilo, f.tipo]);
+
+  const codigos = existentes.join("\n");
+  useEffect(() => {
+    if (!estilo) return;
+    const esboco = esbocoDaReferencia(f, { existentes: codigos ? codigos.split("\n") : [], base });
+    if (!esboco) {
+      setPronta(null);
+      return;
+    }
+    let vivo = true;
+    // Uma pausa curta: a obra se monta quando a pessoa para de digitar, e não a cada tecla.
+    const relogio = setTimeout(() => {
+      estilo
+        .montar([esboco])
+        .then(([pedacos]) => vivo && setPronta(pedacos?.length ? pedacos : null))
+        .catch(() => vivo && setPronta(null));
+    }, 250);
+    return () => {
+      vivo = false;
+      clearTimeout(relogio);
+    };
+  }, [estilo, f, codigos, base]);
+
+  /** O campo está vazio, o modelo o mostra e a pessoa já começou: ganha a faixa. */
+  const falta = (c: CampoDeTexto) => !!estilo && comecou && !c.raro && !!mostrados?.has(c.chave) && fazFalta(f.tipo, c.chave) && !f.texto[c.chave].trim();
+  const semAutor = !!estilo && comecou && f.autores.every((a) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim()));
+  const semData = !!estilo && comecou && !f.data.ano.trim() && !f.dataIncerta.trim();
 
   const salvar = () => {
     const r = formularioParaReferencia(f, { existentes, base });
@@ -130,6 +192,7 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
         id={id}
         comDica
         comPartes={f.tipo !== "lei"}
+        falta={semAutor}
       />
       {descricao.rotuloDosAutoresOrganizadores && (
         <label className="marcar-form" htmlFor={id("autoresOrganizadores")}>
@@ -162,8 +225,9 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
             );
           }
           return (
-            <label key={c.chave} className={`campo-form ${c.curto ? "" : "inteiro"}`} htmlFor={id(c.chave)}>
+            <label key={c.chave} className={`campo-form ${c.curto ? "" : "inteiro"} ${falta(c) ? "falta" : ""}`} htmlFor={id(c.chave)} title={falta(c) ? "Vazio: o modelo mostra este dado" : undefined}>
               {c.rotulo}
+              {falta(c) && <span className="oculto"> (vazio; o modelo mostra este dado)</span>}
               <input
                 id={id(c.chave)}
                 value={f.texto[c.chave]}
@@ -172,6 +236,7 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
                 onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })}
               />
               {c.dica && <span className="dica-campo">{c.dica}</span>}
+              {!!estilo && !!mostrados && !mostrados.has(c.chave) && !!f.texto[c.chave].trim() && <span className="dica-campo sem-uso">{SEM_USO}</span>}
               {erroDe(c.chave) && <span className="erro-campo">{erroDe(c.chave)}</span>}
             </label>
           );
@@ -226,7 +291,7 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
         />
       )}
 
-      <fieldset className="grupo-form">
+      <fieldset className={`grupo-form ${semData ? "falta" : ""}`} title={semData ? "Vazio: o modelo mostra este dado" : undefined}>
         <legend>Data de publicação</legend>
         <DataDigitada valor={f.data} aoMudar={(data) => setF({ ...f, data })} campo="data" erroDe={erroDe} id={id} />
         <label className="campo-form" htmlFor={id("dataIncerta")}>
@@ -262,13 +327,21 @@ export default function FormularioDeReferencia({ base, origemDoi, existentes, ao
         </div>
       )}
 
-      <div className="acoes-form">
-        <button type="button" className="btn" onClick={aoCancelar}>
-          Cancelar
-        </button>
-        <button type="submit" className="btn primario">
-          Salvar fonte
-        </button>
+      <div className="pe-do-form">
+        {estilo && (
+          <div className="ref-pronta" aria-live="polite">
+            <span className="ref-pronta-rotulo">Como fica na lista</span>
+            {pronta ? <p className="ref-pronta-texto"><PedacosDaLista pedacos={pronta} /></p> : <p className="ref-pronta-texto vazia">Escreva o título para ver a referência.</p>}
+          </div>
+        )}
+        <div className="acoes-form">
+          <button type="button" className="btn" onClick={aoCancelar}>
+            Cancelar
+          </button>
+          <button type="submit" className="btn primario">
+            Salvar fonte
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -287,6 +360,8 @@ function Autores(p: {
   comDica?: boolean;
   /** Os autores da obra (não os organizadores) têm o "+" do nome conhecido e da sigla e da jurisdição (5c-2). */
   comPartes?: boolean;
+  /** Nenhum autor escrito, e o modelo mostra o autor: a faixa de campo vazio (5e-3). */
+  falta?: boolean;
 }) {
   const { linhas, aoMudar } = p;
   const trocar = (i: number, nova: AutorNoFormulario) => aoMudar(linhas.map((l, j) => (j === i ? nova : l)));
@@ -297,7 +372,7 @@ function Autores(p: {
   };
 
   return (
-    <fieldset className="grupo-form">
+    <fieldset className={`grupo-form ${p.falta ? "falta" : ""}`} title={p.falta ? "Vazio: o modelo mostra este dado" : undefined}>
       <legend>{p.rotulo}</legend>
       {p.comDica && (
         <p className="dica-form">Partículas como de, da e dos vão no fim dos prenomes: Lucas Freitas de. A ordem aqui é a ordem na referência.</p>

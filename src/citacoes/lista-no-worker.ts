@@ -82,6 +82,20 @@ class MotorDaLista {
   }
 
   /**
+   * A lista pronta de obras soltas, sem guardar a resposta: o formulário de fonte (5e-3) monta a cada
+   * pausa na digitação, e não deve tirar da memória as listas do trabalho.
+   */
+  montarSolto(csl: string, itens: ItemCsl[]): Promise<ListaPronta> {
+    this.preparados.add(csl);
+    const id = this.proximoId++;
+    return new Promise<ListaPronta>((resolver, rejeitar) => {
+      this.esperando.set(id, { resolver: resolver as Espera["resolver"], rejeitar });
+      const pedido: PedidoDaLista = { tipo: "montar", id, csl, itens };
+      this.abrir().postMessage(pedido);
+    });
+  }
+
+  /**
    * Num estilo importado (4a-3b): as citações do texto e a lista, montadas no
    * worker pelo mesmo processador. Pedidos iguais seguidos (o editor e a
    * Prévia) recebem a mesma resposta.

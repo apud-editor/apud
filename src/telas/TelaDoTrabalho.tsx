@@ -60,6 +60,7 @@ import { CitacoesNoTexto } from "../editor/citacoes";
 import { documentoDaPrevia, montarTodas, previaDaCitacao } from "../citacoes/todas";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta from "./Gaveta";
+import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
 import { painelDoAtalho, type Painel } from "./atalhos";
 import { alvoDoElemento } from "./editor-de-modelo";
@@ -177,6 +178,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     }
     return norma.current;
   });
+  // O estilo do trabalho para o formulário de fonte (5e-3): lê a norma de agora a cada pedido.
+  const estiloDoForm = useMemo(() => estiloDoFormulario(() => lerNorma.current()), []);
   const rotuloDaLista = () => textoNoModelo(lerNorma.current().modelo, "referencias", "título") ?? "Referências";
   const aparencia = useMemo(() => new AparenciaDaNorma(rotuloDaLista()), []);
   // Os títulos automáticos do editor (número em cinza, página nova): seguem o
@@ -210,7 +213,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         // marcada "nas referências" ou "consultada" pede a lista mesmo sem citação.
         porCapitulo: listasPorCapitulo(lerNorma.current().modelo),
         semCitacao: temObraSemCitacao(obrasSemCitacao.current, referencias.current.map((r) => r.id)),
-      })),
+      }), () => referencias.current),
     [],
   );
   // A lista de referências como texto no editor (5d-2): o mesmo cálculo do PDF (doProcessadorNoWorker),
@@ -956,6 +959,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               aoMarcar={marcarObra}
               aoAbrirEscolhas={() => setConfiguracoes({ aba: "escolhas" })}
               aoFechar={() => setPainel(null)}
+              estilo={estiloDoForm}
               {...(edicao
                 ? {}
                 : {

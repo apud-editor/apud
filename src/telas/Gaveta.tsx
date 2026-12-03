@@ -8,6 +8,7 @@ import type { EscolhaDoAutor } from "../referencias/escolhas";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
 import { buscarPorDoi, type Consultador } from "../referencias/buscaDoi";
 import FormularioDeReferencia from "./FormularioDeReferencia";
+import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import BibliotecaNaGaveta from "./BibliotecaNaGaveta";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import type { TrabalhoDaPasta } from "../biblioteca/dos-trabalhos";
@@ -35,6 +36,8 @@ interface Props {
   aoFechar: () => void;
   /** Quem consulta o Crossref. Só os testes trocam; no programa vale o padrão (a internet). */
   consultar?: Consultador;
+  /** O estilo do trabalho para o formulário de fonte (5e-3): a referência pronta no pé e a faixa nos campos vazios. */
+  estilo?: EstiloDoFormulario;
   /**
    * A biblioteca da pessoa (5e-2): a aba "Biblioteca", ao lado de "Neste trabalho". Sem isto
    * (o documento de exemplo do Editor de modelo), a gaveta não tem a aba.
@@ -77,7 +80,7 @@ type EstadoDoDoi =
   | { tipo: "repetida"; existente: Referencia };
 
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, aoAbrirEscolhas, aoFechar, consultar, biblioteca: daBiblioteca }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, aoAbrirEscolhas, aoFechar, consultar, estilo, biblioteca: daBiblioteca }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
@@ -209,6 +212,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           base={formulario.base}
           origemDoi={formulario.origemDoi}
           existentes={referencias.map((r) => r.id)}
+          estilo={estilo}
           {...(aoMarcar && formulario.base && (citacoes.get(formulario.base.id) ?? 0) === 0 ? { marca: marcas[formulario.base.id] ?? null, aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(formulario.base!.id, m) } : {})}
           aoSalvar={(r) => {
             aoSalvar(r);

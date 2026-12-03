@@ -4,7 +4,7 @@
 
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { blocosDoEditor } from "../documento/tiptap";
-import type { Bloco, Citacao } from "../documento/modelo";
+import type { Bloco, Citacao, Referencia } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { avisosDoTexto, type AvisoDoTexto } from "../citacoes/todas";
 import { citacoesDoEditor } from "./citar";
@@ -70,6 +70,8 @@ export class CitacoesNoTexto extends EventTarget {
     private calcular: CalcularCitacoes,
     /** O que os avisos do texto precisam saber do trabalho (a lista por capítulo, as obras sem citação). */
     private opcoesDosAvisos: () => OpcoesDosAvisos = () => ({}),
+    /** As obras do trabalho: o cartão ao passar o mouse na citação (5e-3) diz de que obra ela é. */
+    readonly referencias: () => Referencia[] = () => [],
   ) {
     super();
   }
