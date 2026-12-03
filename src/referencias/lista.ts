@@ -6,7 +6,7 @@
 // 20/11/2026: o Typst do navegador não devolve o texto da lista sozinho).
 
 import { citacoesDoTexto } from "../citacoes/motor";
-import { ehInstituicao, obraOriginalDaCitacao, obrasDaCitacao, type Autor, type Bloco, type Referencia } from "../documento/modelo";
+import { ehInstituicao, obraOriginalDaCitacao, obrasDaCitacao, type Autor, type Bloco, type Citacao, type Referencia } from "../documento/modelo";
 import { NOME_DO_TIPO_NA_TELA } from "./formulario";
 
 export interface ResumoDaReferencia {
@@ -74,24 +74,51 @@ export function buscarReferencias(referencias: Referencia[], consulta: string): 
   });
 }
 
-/** Ordem da gaveta: por autor, depois por ano e por título. Não muda a lista que o Apud guarda. */
-export function ordenarParaGaveta(referencias: Referencia[]): Referencia[] {
-  const chave = (r: Referencia) => [simplificar(r.autores.map(nomeDoAutor).join(" ")), r.data?.ano ?? 9999, simplificar(r.titulo)] as const;
-  return [...referencias].sort((a, b) => {
+/**
+ * As ordens da gaveta (5e-4): pelo autor (a de sempre), pelo ano (as mais novas primeiro) e pelo
+ * cadastro (as últimas cadastradas primeiro). Nenhuma muda a lista que o Apud guarda nem a do PDF.
+ */
+export const ORDENS_DA_GAVETA = ["autor", "ano", "cadastro"] as const;
+export type OrdemDaGaveta = (typeof ORDENS_DA_GAVETA)[number];
+
+export const NOME_DA_ORDEM_DA_GAVETA: Record<OrdemDaGaveta, string> = {
+  autor: "Autor (A–Z)",
+  ano: "Ano (mais novas)",
+  cadastro: "Cadastro (últimas)",
+};
+
+const anoDaObra = (r: Referencia): number | undefined => r.data?.ano ?? (r.dataIncerta?.match(/\d{4}/) ? Number(r.dataIncerta.match(/\d{4}/)![0]) : undefined);
+
+/**
+ * Ordem da gaveta. "autor": por autor, depois por ano e por título. "ano": as mais novas primeiro
+ * (sem ano, no fim), e no mesmo ano pelo autor. "cadastro": as últimas cadastradas primeiro
+ * (`referencias` vem na ordem do cadastro, a de `Documento.referencias`).
+ */
+export function ordenarParaGaveta(referencias: Referencia[], ordem: OrdemDaGaveta = "autor"): Referencia[] {
+  if (ordem === "cadastro") return [...referencias].reverse();
+  const chave = (r: Referencia) => [simplificar(r.autores.map(nomeDoAutor).join(" ")), anoDaObra(r) ?? 9999, simplificar(r.titulo)] as const;
+  const porAutor = (a: Referencia, b: Referencia) => {
     const [x, y] = [chave(a), chave(b)];
     return x[0].localeCompare(y[0], "pt-BR") || x[1] - y[1] || x[2].localeCompare(y[2], "pt-BR");
-  });
+  };
+  if (ordem === "ano") return [...referencias].sort((a, b) => (anoDaObra(b) ?? -1) - (anoDaObra(a) ?? -1) || porAutor(a, b));
+  return [...referencias].sort(porAutor);
 }
 
-/** Quantas vezes cada fonte é citada no texto (uma citação com duas obras conta uma vez para cada). */
-export function contarCitacoes(blocos: Bloco[]): Map<string, number> {
+/** Quantas vezes cada obra aparece nestas citações (uma citação com duas obras conta uma vez para cada). */
+export function vezesDasObras(citacoes: Iterable<Citacao>): Map<string, number> {
   const contagem = new Map<string, number>();
-  for (const c of citacoesDoTexto(blocos)) {
+  for (const c of citacoes) {
     // A obra original cadastrada de um apud (5d) também conta: apagá-la pede confirmação.
     const original = obraOriginalDaCitacao(c);
     for (const id of [...(original ? [original] : []), ...obrasDaCitacao(c).map((o) => o.referencia)]) contagem.set(id, (contagem.get(id) ?? 0) + 1);
   }
   return contagem;
+}
+
+/** Quantas vezes cada fonte é citada no texto (uma citação com duas obras conta uma vez para cada). */
+export function contarCitacoes(blocos: Bloco[]): Map<string, number> {
+  return vezesDasObras(citacoesDoTexto(blocos));
 }
 
 /** O que a confirmação de apagar diz. Sem citações, não precisa de confirmação (devolve null). */

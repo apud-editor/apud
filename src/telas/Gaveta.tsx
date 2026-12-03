@@ -3,7 +3,9 @@ import type { Bloco, Referencia } from "../documento/modelo";
 import { MarcasDaObra } from "./MarcasDaObra";
 import { NOME_DA_MARCA, situacaoDaObra, type MarcasDasObras } from "../referencias/marcas";
 import type { ObraSemCitacao } from "../documento/modelo";
-import { avisoDeApagar, buscarReferencias, contarCitacoes, ordenarParaGaveta, resumoDaReferencia } from "../referencias/lista";
+import { avisoDeApagar, buscarReferencias, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, resumoDaReferencia, type OrdemDaGaveta } from "../referencias/lista";
+import { capituloDoLivro, type Formulario } from "../referencias/formulario";
+import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
 import { buscarPorDoi, type Consultador } from "../referencias/buscaDoi";
@@ -22,6 +24,11 @@ interface Props {
   nomeDaNorma: string;
   /** Lê o texto de agora, para contar quantas vezes cada fonte é citada. */
   lerBlocos: () => Bloco[];
+  /**
+   * O ano com a letra das obras que a têm ("2020a"; 5e-4), lido de novo com a contagem das citações.
+   * Sem isto, a gaveta mostra só o ano.
+   */
+  lerAnosComLetra?: () => Record<string, string>;
   /** Avisa quando o texto muda (a contagem espera uma pausa). */
   mudancas: EventTarget;
   /** Fonte nova, ou a editada (o código é o mesmo). */
@@ -80,33 +87,50 @@ type EstadoDoDoi =
   | { tipo: "repetida"; existente: Referencia };
 
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, aoAbrirEscolhas, aoFechar, consultar, estilo, biblioteca: daBiblioteca }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, aoAbrirEscolhas, aoFechar, consultar, estilo, biblioteca: daBiblioteca }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
-  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDoi?: { avisos: string[] } } | null>(null);
+  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDoi?: { avisos: string[] }; rascunho?: { formulario: Formulario; titulo: string } } | null>(null);
+  const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
   const [textoDoi, setTextoDoi] = useState("");
   const [estadoDoi, setEstadoDoi] = useState<EstadoDoDoi>({ tipo: "parado" });
   // A busca em andamento. Fechar a gaveta (ou cancelar) a interrompe.
   const buscaEmCurso = useRef<AbortController | null>(null);
   const [apagando, setApagando] = useState<string | null>(null);
   const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
+  const [anos, setAnos] = useState<Record<string, string>>(() => lerAnosComLetra?.() ?? {});
 
-  // A contagem de citações acompanha o texto, depois de uma pausa.
+  // A contagem de citações (e as letras do ano, que dependem delas) acompanha o texto, depois de uma pausa.
   useEffect(() => {
     let relogio: ReturnType<typeof setTimeout> | undefined;
     const atualizar = () => {
       clearTimeout(relogio);
-      relogio = setTimeout(() => setCitacoes(contarCitacoes(lerBlocos())), 400);
+      relogio = setTimeout(() => {
+        setCitacoes(contarCitacoes(lerBlocos()));
+        if (lerAnosComLetra) setAnos(lerAnosComLetra());
+      }, 400);
     };
     mudancas.addEventListener("mudou", atualizar);
     return () => {
       clearTimeout(relogio);
       mudancas.removeEventListener("mudou", atualizar);
     };
-  }, [lerBlocos, mudancas]);
+  }, [lerBlocos, lerAnosComLetra, mudancas]);
+
+  // Uma obra salva, apagada ou trazida da biblioteca pode mudar as letras (uma segunda obra de Silva, 2020).
+  useEffect(() => {
+    if (lerAnosComLetra) setAnos(lerAnosComLetra());
+  }, [referencias, lerAnosComLetra]);
 
   useEffect(() => () => buscaEmCurso.current?.abort(), []);
+
+  // O formulário (novo, editar, "+ Capítulo") abre do começo, e não na altura em que a lista estava rolada.
+  const gaveta = useRef<HTMLElement>(null);
+  const comFormulario = !!formulario;
+  useEffect(() => {
+    if (gaveta.current) gaveta.current.scrollTop = 0;
+  }, [comFormulario]);
 
   const buscarDoi = async () => {
     buscaEmCurso.current?.abort();
@@ -145,10 +169,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   const buscando = estadoDoi.tipo === "buscando";
   const esperaDoCrossref = useEspera(buscando);
 
-  const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(referencias, busca)), [referencias, busca]);
+  const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(referencias, busca), ordem), [referencias, busca, ordem]);
 
   return (
-    <aside className="gaveta" aria-label="Referências do trabalho">
+    <aside className="gaveta" aria-label="Referências do trabalho" ref={gaveta}>
       <div className="gaveta-topo">
         <span className="gaveta-titulo">Referências</span>
         <span className="dica-form">{referencias.length === 1 ? "1 fonte" : `${referencias.length} fontes`}</span>
@@ -211,6 +235,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         <FormularioDeReferencia
           base={formulario.base}
           origemDoi={formulario.origemDoi}
+          rascunho={formulario.rascunho}
           existentes={referencias.map((r) => r.id)}
           estilo={estilo}
           {...(aoMarcar && formulario.base && (citacoes.get(formulario.base.id) ?? 0) === 0 ? { marca: marcas[formulario.base.id] ?? null, aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(formulario.base!.id, m) } : {})}
@@ -305,17 +330,37 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             </button>
           </div>
 
-          <label className="oculto" htmlFor="busca-de-fontes">
-            Buscar por autor ou título
-          </label>
-          <input
-            id="busca-de-fontes"
-            type="search"
-            className="busca-de-fontes"
-            placeholder="Buscar por autor ou título"
-            value={busca}
-            onChange={(ev) => setBusca(ev.target.value)}
-          />
+          <div className="busca-e-ordem">
+            <label className="oculto" htmlFor="busca-de-fontes">
+              Buscar por autor ou título
+            </label>
+            <input
+              id="busca-de-fontes"
+              type="search"
+              className="busca-de-fontes"
+              placeholder="Buscar por autor ou título"
+              value={busca}
+              onChange={(ev) => setBusca(ev.target.value)}
+            />
+            {referencias.length > 1 && (
+              <select
+                className="seletor ordem-da-gaveta"
+                aria-label="Ordem das fontes"
+                value={ordem}
+                onChange={(ev) => {
+                  const nova = ev.target.value as OrdemDaGaveta;
+                  setOrdem(nova);
+                  gravarOrdemDaGaveta(nova);
+                }}
+              >
+                {ORDENS_DA_GAVETA.map((o) => (
+                  <option key={o} value={o}>
+                    {NOME_DA_ORDEM_DA_GAVETA[o]}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
 
           {referencias.length === 0 ? (
             <div className="vazio-com-favo vazio-da-gaveta">
@@ -333,7 +378,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                   <li key={r.id} className="fonte">
                     <div className="fonte-linha">
                       <span className="fonte-texto">
-                        <b>{resumo.autores}</b> ({resumo.ano})
+                        <b>{resumo.autores}</b> ({anos[r.id] ?? resumo.ano})
                         <br />
                         {resumo.titulo}
                         <br />
@@ -344,6 +389,17 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                       <button type="button" className="mini" onClick={() => setFormulario({ base: r })}>
                         Editar
                       </button>
+                      {r.tipo === "livro" && (
+                        <button
+                          type="button"
+                          className="mini"
+                          title="Novo capítulo deste livro"
+                          aria-label={`Novo capítulo de ${resumo.titulo}`}
+                          onClick={() => setFormulario({ rascunho: { formulario: capituloDoLivro(r), titulo: "Novo capítulo deste livro" } })}
+                        >
+                          + Capítulo
+                        </button>
+                      )}
                       <button type="button" className="mini" onClick={() => setApagando(apagando === r.id ? null : r.id)}>
                         Apagar
                       </button>

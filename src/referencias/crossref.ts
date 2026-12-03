@@ -262,7 +262,7 @@ export function converterCrossref(resposta: unknown, opcoes: OpcoesDaConversao):
   // Alguns registros repetem o subtítulo dentro do título.
   if (subtitulo && titulo.toLowerCase().includes(subtitulo.toLowerCase())) subtitulo = undefined;
   if (estaTodoEmMaiusculas(titulo) || (subtitulo !== undefined && estaTodoEmMaiusculas(subtitulo))) {
-    avisos.push("O título veio todo em maiúsculas. O Apud não mexe nele: corrija se quiser.");
+    avisos.push("O título veio todo em maiúsculas. “Passar para minúsculas”, embaixo do título, deixa maiúscula só a primeira letra; confira os nomes próprios.");
   }
 
   const doi = normalizarDoi(texto(m.DOI)) ?? opcoes.doiPedido;
@@ -294,7 +294,10 @@ export function converterCrossref(resposta: unknown, opcoes: OpcoesDaConversao):
       // Uma pré-publicação não tem revista: o repositório (a "editora") ocupa o lugar dela.
       const revista = maior ?? (m.type === "posted-content" ? editora : undefined);
       if (revista) {
-        r.publicacao = semVazios({ titulo: revista, volume: texto(m.volume), numero: texto(m.issue) });
+        // O nome curto da revista ("Psicol. Soc."), que o Crossref manda junto (5e-4): o modelo decide se a lista o usa.
+        const curto = texto(m["short-container-title"]);
+        const abreviado = curto && curto.toLowerCase() !== revista.toLowerCase() ? curto : undefined;
+        r.publicacao = semVazios({ titulo: revista, tituloAbreviado: abreviado, volume: texto(m.volume), numero: texto(m.issue) });
       }
       if (pagina) {
         // Intervalo de páginas ("45-60", "S1-S10") ou página só com números; o resto é o número do artigo ("e2024017").

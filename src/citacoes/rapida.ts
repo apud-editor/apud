@@ -123,9 +123,16 @@ function semVirgula(texto: string): ConsultaRapida {
   return { busca: texto };
 }
 
-/** As obras que a listinha mostra: as que combinam com a busca, na ordem da gaveta. */
-export function obrasDoArroba(referencias: Referencia[], busca: string): Referencia[] {
-  return ordenarParaGaveta(buscarReferencias(referencias, busca));
+/**
+ * As obras que a listinha mostra: as que combinam com a busca, as mais citadas no trabalho primeiro
+ * (5e-4, decisão 32; `vezes`, de `vezesDasObras`) e, entre as citadas o mesmo número de vezes, na
+ * ordem da gaveta (pelo autor). Sem a contagem, só a ordem da gaveta.
+ */
+export function obrasDoArroba(referencias: Referencia[], busca: string, vezes?: ReadonlyMap<string, number>): Referencia[] {
+  const obras = ordenarParaGaveta(buscarReferencias(referencias, busca));
+  if (!vezes?.size) return obras;
+  // O sort do JavaScript é estável: o empate fica na ordem da gaveta.
+  return obras.sort((a, b) => (vezes.get(b.id) ?? 0) - (vezes.get(a.id) ?? 0));
 }
 
 // ---------------------------------------------------------------------------

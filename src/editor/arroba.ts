@@ -21,11 +21,12 @@
 import { Extension, type Editor, type Range } from "@tiptap/core";
 import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
 import { PluginKey, Selection, type EditorState } from "@tiptap/pm/state";
+import type { Node as NoDoEditor } from "@tiptap/pm/model";
 import { ehInstituicao, niveisDaInstituicao, obrasDaCitacao, type Autor, type Citacao, type Localizador, type Referencia } from "../documento/modelo";
 import { NO_DA_CITACAO } from "../documento/tiptap";
 import { acrescentarObra } from "../citacoes/leve";
 import { citacaoRapida, consultaRapida, obrasDoArroba, type ConsultaRapida } from "../citacoes/rapida";
-import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia, simplificar, type ResumoDaReferencia } from "../referencias/lista";
+import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia, simplificar, vezesDasObras, type ResumoDaReferencia } from "../referencias/lista";
 import type { ControleDaJanela } from "./citacoes";
 import { inserirCitacao } from "./citar";
 import type { Posicao } from "./posicao";
@@ -54,9 +55,23 @@ export interface EscolhaDoArroba {
   depois?: string;
 }
 
-/** As linhas da lista para o que foi digitado depois do "@". */
-export function itensDoArroba(referencias: Referencia[], consulta: ConsultaRapida): ItemDoArroba[] {
-  const obras = obrasDoArroba(referencias, consulta.busca);
+/**
+ * As citações do texto como estão no editor agora, também as das figuras e tabelas (para o "@" pôr
+ * as obras mais citadas primeiro; 5e-4). Só percorre o documento: não o converte em blocos a cada
+ * tecla. (As notas de rodapé só guardam texto: não têm citação.)
+ */
+export function citacoesDoEditor(doc: NoDoEditor): Citacao[] {
+  const citacoes: Citacao[] = [];
+  doc.descendants((no) => {
+    if (no.type.name === NO_DA_CITACAO && no.attrs.dados) citacoes.push(no.attrs.dados as Citacao);
+    return true;
+  });
+  return citacoes;
+}
+
+/** As linhas da lista para o que foi digitado depois do "@" (com `vezes`, as obras mais citadas primeiro). */
+export function itensDoArroba(referencias: Referencia[], consulta: ConsultaRapida, vezes?: ReadonlyMap<string, number>): ItemDoArroba[] {
+  const obras = obrasDoArroba(referencias, consulta.busca, vezes);
   const itens: ItemDoArroba[] = obras.slice(0, MAXIMO_NA_LISTA).map((r) => ({ tipo: "obra", referencia: r, resumo: resumoDaReferencia(r) }));
   if (obras.length > MAXIMO_NA_LISTA) itens.push({ tipo: "restantes", quantas: obras.length - MAXIMO_NA_LISTA });
   itens.push({ tipo: "janela" }, { tipo: "cadastrar" });
@@ -223,7 +238,8 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
             if (/[\s,]/.test(digitado) && obrasDoArroba(controle.lerReferencias(), consultaRapida(digitado).busca).length === 0) return false;
             return true;
           },
-          items: ({ query }) => itensDoArroba(controle.lerReferencias(), consultaRapida(query)),
+          // As obras mais citadas no trabalho primeiro (decisão 32).
+          items: ({ query, editor }) => itensDoArroba(controle.lerReferencias(), consultaRapida(query), vezesDasObras(citacoesDoEditor(editor.state.doc))),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
             const { item, autorNoTexto, localizador, depois } = props;
             if (item.tipo === "obra") {
