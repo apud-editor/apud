@@ -14,6 +14,7 @@ import {
   colarNaGrade,
   cursorNaGrade,
   gradeDoTextoColado,
+  planilhaColada,
   ilustracaoDoCursor,
   inserirFigura,
   inserirTabela,
@@ -159,6 +160,19 @@ describe("colar da planilha", () => {
     expect(gradeDoTextoColado("só um valor")).toBeNull();
     expect(gradeDoTextoColado("um valor\r\n")).toBeNull();
     expect(gradeDoTextoColado("")).toBeNull();
+  });
+
+  it("só é planilha se o que foi copiado é uma tabela: texto com Tab (recuo do Word, \"1.<Tab>item\") não vai para a coluna do lado", () => {
+    const html = "<meta charset='utf-8'><table><tr><td>Ano</td><td>Total</td></tr><tr><td>2020</td><td>10</td></tr></table>";
+    expect(planilhaColada("Ano\tTotal\n2020\t10", html)).toEqual([
+      ["Ano", "Total"],
+      ["2020", "10"],
+    ]);
+    expect(planilhaColada("\tParágrafo com recuo", "<p>\tParágrafo com recuo</p>")).toBeNull();
+    expect(planilhaColada("1.\tItem da lista", "<p>1.\tItem da lista</p>")).toBeNull();
+    expect(planilhaColada("Ano\tTotal\n2020\t10", "")).toBeNull();
+    // uma célula só do Excel (com <table>) continua sendo uma colagem normal
+    expect(planilhaColada("só um valor", html)).toBeNull();
   });
 
   const tabela: Bloco = {
