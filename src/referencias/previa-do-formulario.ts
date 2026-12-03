@@ -1,0 +1,178 @@
+// O que o formulário de fonte mostra além dos campos (5e-3): a referência pronta no pé, no estilo
+// do trabalho, e quais campos o modelo usa (para marcar os vazios que ele usaria).
+//
+// Só conta, sem tela e sem worker: quem monta as obras é de fora (o worker no programa, o citeproc
+// direto nos testes). Assim a conta se testa sem navegador.
+
+import type { Referencia, TipoDeReferencia } from "../documento/modelo";
+import type { ItemCsl } from "../citacoes/csl-json";
+import type { ListaPronta, PedacoDaLista } from "../citacoes/lista";
+import { prepararReferencias } from "../citacoes/preparar";
+import type { PerfilResolvido } from "../perfis";
+import {
+  CAMPOS_DE_TEXTO,
+  camposDoTipo,
+  formularioParaReferencia,
+  formularioVazio,
+  type ChaveDoCampo,
+  type ErroDoFormulario,
+  type Formulario,
+} from "./formulario";
+
+/** Quem monta uma lista de obras no estilo do trabalho (o worker, ou o citeproc direto nos testes). */
+export type MontarItens = (itens: ItemCsl[]) => Promise<ListaPronta>;
+
+/** O texto de uma referência pronta, sem as marcas. */
+export const textoDosPedacos = (pedacos: PedacoDaLista[]): string => pedacos.map((p) => p.texto).join("");
+
+// ---------------------------------------------------------------------------
+// O esboço: a referência que o formulário já permite montar, mesmo incompleto
+
+/** Tira do formulário o que o erro reclama, para o esboço sair com o resto (sem o dado que ainda não está certo). */
+function semOErro(f: Formulario, e: ErroDoFormulario): Formulario | null {
+  const campo = e.campo;
+  if (campo === "titulo") return null;
+  const texto = { ...f.texto };
+  const limparGrupo = (g: "publicacao" | "evento") => {
+    for (const k of CAMPOS_DE_TEXTO) if (k.startsWith(`${g}.`)) texto[k] = "";
+  };
+  if (campo === "publicacao.titulo" || campo === "evento.nome") {
+    limparGrupo(campo.startsWith("publicacao") ? "publicacao" : "evento");
+    return { ...f, texto };
+  }
+  if (campo.startsWith("autores.") || campo.startsWith("organizadores.")) {
+    const [lista, i] = campo.split(".");
+    const chave = lista === "autores" ? "autores" : "organizadores";
+    return { ...f, [chave]: f[chave].filter((_, j) => j !== Number(i)) };
+  }
+  if (campo.startsWith("data.") || campo === "dataIncerta") return { ...f, data: { ano: "", mes: "", dia: "" }, dataIncerta: "" };
+  if (campo.startsWith("acesso.")) return { ...f, acesso: { ano: "", mes: "", dia: "" } };
+  return null;
+}
+
+/**
+ * A referência do formulário como ela está agora. Com o título escrito, o esboço sai mesmo que falte
+ * ou esteja errado o resto: o que não está certo fica de fora. Sem título, não há o que mostrar (`null`).
+ */
+export function esbocoDaReferencia(f: Formulario, opcoes: { existentes: string[]; base?: Referencia }): Referencia | null {
+  let atual = f;
+  for (let volta = 0; volta < 8; volta++) {
+    const r = formularioParaReferencia(atual, opcoes);
+    if (r.ok) return r.referencia;
+    const primeiro = r.erros[0];
+    const proximo = primeiro ? semOErro(atual, primeiro) : null;
+    if (!proximo) return null;
+    atual = proximo;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Os campos que o modelo usa
+
+/** Complementos que a maioria das obras não tem: vazios, não são falta (ficam sem a faixa). */
+const COMPLEMENTOS: ReadonlySet<ChaveDoCampo> = new Set<ChaveDoCampo>(["subtitulo", "publicacao.subtitulo", "edicao", "numeroEletronico", "notas"]);
+/** Os tipos de obra que se leem na internet: nestes, o endereço faz falta. */
+const TIPOS_DA_INTERNET: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["site", "noticia", "rede-social"]);
+
+/**
+ * O campo vazio faz falta numa obra deste tipo? Os complementos (subtítulo, edição, notas, número
+ * eletrônico) e o endereço de uma obra que não é da internet não fazem: a faixa de campo vazio
+ * (5e-3) não os marca, para não acender o formulário inteiro.
+ */
+export const fazFalta = (tipo: TipoDeReferencia, chave: ChaveDoCampo): boolean => !COMPLEMENTOS.has(chave) && (chave !== "url" || TIPOS_DA_INTERNET.has(tipo));
+
+const NOME_DO_GRUPO: Record<"publicacao" | "evento", ChaveDoCampo> = { publicacao: "publicacao.titulo", evento: "evento.nome" };
+
+/**
+ * O formulário de amostra com só alguns campos de texto preenchidos (o título, o autor e o ano
+ * vão sempre). Um grupo (publicação, evento) só vale com o nome dele.
+ */
+function amostraCom(tipo: TipoDeReferencia, ligados: Set<ChaveDoCampo>): Formulario {
+  const f = formularioVazio(tipo);
+  const campos = camposDoTipo(tipo);
+  for (const c of campos) if (ligados.has(c.chave)) f.texto[c.chave] = c.exemplo ?? `Amostra ${c.chave}`;
+  // Sem o nome do grupo, o formulário recusa o resto dele: o campo some junto.
+  for (const g of ["publicacao", "evento"] as const) {
+    if (!f.texto[NOME_DO_GRUPO[g]]) for (const k of CAMPOS_DE_TEXTO) if (k.startsWith(`${g}.`)) f.texto[k] = "";
+  }
+  f.texto.titulo = "Título de amostra";
+  f.autores = [{ tipo: "pessoa", sobrenome: "Autor", prenomes: "Antônio" }];
+  f.data = { ano: "2019", mes: "5", dia: "12" };
+  f.acesso = ligados.has("url") ? { ano: "2024", mes: "3", dia: "9" } : f.acesso;
+  return f;
+}
+
+/**
+ * Quais campos de texto do tipo o modelo mostra na referência.
+ *
+ * Descobre-se montando a obra de amostra de dois jeitos: tirando o campo de uma obra completa e
+ * pondo o campo numa obra mínima. Os dois, porque um estilo escolhe entre campos que se repetem
+ * (num artigo, as páginas só saem quando não há número eletrônico) e porque um campo só aparece
+ * com outro (o volume, com a revista). Basta mudar a referência em um deles.
+ */
+export async function camposQueOModeloMostra(tipo: TipoDeReferencia, perfil: PerfilResolvido, montar: MontarItens): Promise<Set<ChaveDoCampo>> {
+  const campos = camposDoTipo(tipo)
+    .map((c) => c.chave)
+    .filter((k): k is Exclude<ChaveDoCampo, "titulo"> => k !== "titulo");
+  const todos = new Set<ChaveDoCampo>(campos);
+  const nomes = new Set<ChaveDoCampo>(Object.values(NOME_DO_GRUPO).filter((n) => todos.has(n)));
+  const ehNome = (k: ChaveDoCampo) => nomes.has(k);
+
+  // O nome de cada variante muda de uma para outra, e a comparação é entre pares.
+  const pedidos = new Map<string, Set<ChaveDoCampo>>();
+  const pedir = (nome: string, ligados: Iterable<ChaveDoCampo>) => pedidos.set(nome, new Set(ligados));
+  pedir("completa", todos);
+  pedir("minima", []);
+  // Um campo costuma depender do nome da publicação ou do evento (as páginas saem dentro da revista):
+  // a obra mínima de comparação já traz esses nomes.
+  pedir("com-nomes", nomes);
+  for (const k of campos) {
+    const sem = new Set(todos);
+    sem.delete(k);
+    pedir(`sem:${k}`, sem);
+    pedir(`so:${k}`, ehNome(k) ? [k] : [...nomes, k]);
+  }
+
+  const referencias = new Map<string, Referencia>();
+  let n = 0;
+  for (const [nome, ligados] of pedidos) {
+    const r = formularioParaReferencia(amostraCom(tipo, ligados), { existentes: [] });
+    // Cada variante tem o seu autor: a lista não junta as obras (letras do ano, traço do mesmo autor).
+    if (r.ok) referencias.set(nome, { ...r.referencia, id: `v${n}`, autores: [{ sobrenome: `Zz${String.fromCharCode(97 + (n % 26))}${String.fromCharCode(97 + Math.floor(n / 26))}x`, prenomes: "Antônio" }] });
+    n++;
+  }
+  if (!referencias.has("completa")) return new Set();
+  const itens = [...referencias.values()].flatMap((r) => Object.values(prepararReferencias([r], perfil)));
+  const lista = await montar(itens);
+  const textos = new Map(lista.referencias.map((r) => [r.id, textoDosPedacos(r.pedacos)]));
+  const texto = (nome: string): string | undefined => {
+    const r = referencias.get(nome);
+    // O sobrenome de cada variante tira-se antes de comparar.
+    return r && (textos.get(r.id) ?? "").replace(/zz[a-z]{2}x/gi, "").replace(/\s+/g, " ").trim();
+  };
+
+  // O título sai em toda referência.
+  const mostrados = new Set<ChaveDoCampo>(["titulo"]);
+  for (const k of campos) {
+    const semOCampo = texto(`sem:${k}`);
+    const soOCampo = texto(`so:${k}`);
+    const referencia = texto(ehNome(k) ? "minima" : "com-nomes");
+    if ((semOCampo !== undefined && semOCampo !== texto("completa")) || (soOCampo !== undefined && referencia !== undefined && soOCampo !== referencia)) mostrados.add(k);
+  }
+  return mostrados;
+}
+
+// ---------------------------------------------------------------------------
+// A referência pronta de uma obra solta
+
+/** As obras no estilo do trabalho, uma a uma, na ordem dada (sem juntar autores nem pôr letras no ano). */
+export async function obrasNoEstilo(referencias: Referencia[], perfil: PerfilResolvido, montar: MontarItens): Promise<PedacoDaLista[][]> {
+  if (!referencias.length) return [];
+  // Cada obra é preparada sozinha e ganha um código só dela: a lista não as junta.
+  const comCodigo = referencias.map((r, i) => ({ ...r, id: `o${i}` }));
+  const itens = comCodigo.flatMap((r) => Object.values(prepararReferencias([r], perfil)));
+  const lista = await montar(itens);
+  const porId = new Map(lista.referencias.map((r) => [r.id, r.pedacos]));
+  return comCodigo.map((r) => porId.get(r.id) ?? []);
+}

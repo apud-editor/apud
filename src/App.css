@@ -1526,6 +1526,109 @@ button.linha:hover {
   justify-content: flex-end;
   gap: 8px;
 }
+
+/*
+ * O pé do formulário de fonte (5e-3): a referência pronta e os botões ficam à vista enquanto a
+ * pessoa rola os campos. A gaveta tem 24 px de respiro nas laterais e embaixo; o pé os come
+ * (margens negativas) para encostar nas bordas.
+ */
+.pe-do-form {
+  position: sticky;
+  bottom: -24px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 -24px -24px;
+  padding: 12px 24px 16px;
+  background: var(--folha);
+  border-top: 1px solid var(--borda);
+}
+.ref-pronta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ref-pronta-rotulo {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tinta-suave);
+}
+.ref-pronta-texto {
+  margin: 0;
+  max-height: 7.5em;
+  overflow-y: auto;
+  font-size: 13.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ref-pronta-texto.vazia {
+  color: var(--tinta-suave);
+}
+
+/* O campo vazio que o modelo mostra (5e-3, escolha do Francisco: a faixa fina âmbar na lateral). */
+.form-ref .campo-form.falta {
+  position: relative;
+}
+.form-ref .campo-form.falta::before {
+  content: "";
+  position: absolute;
+  left: -8px;
+  top: 2px;
+  bottom: 2px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--aviso-realce);
+}
+.form-ref .grupo-form.falta {
+  border-left: 3px solid var(--aviso-realce);
+  padding-left: 10px;
+}
+.dica-campo.sem-uso {
+  font-style: italic;
+}
+
+/* O cartão da citação (5e-3, decisão 32): uma espiada ao passar o mouse, sem botões. */
+.cartao-da-citacao {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: max-content;
+  max-width: 340px;
+  padding: 10px 12px;
+  background: var(--folha);
+  color: var(--tinta);
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  box-shadow: var(--sombra);
+  font-size: 13px;
+  line-height: 1.4;
+  text-indent: 0;
+  text-align: left;
+  pointer-events: none;
+}
+.cartao-obra {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.cartao-quem b {
+  font-weight: 600;
+}
+.cartao-titulo {
+  color: var(--tinta-suave);
+}
+.cartao-mais {
+  color: var(--tinta-suave);
+  font-size: 12.5px;
+}
+.cartao-aviso {
+  padding-left: 8px;
+  border-left: 3px solid var(--aviso-realce);
+  color: var(--aviso-texto);
+}
 .confirmar-apagar {
   margin-top: 8px;
   padding: 10px 12px;

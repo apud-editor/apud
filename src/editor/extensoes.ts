@@ -42,6 +42,7 @@ import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
 import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
 import { destaqueDosBlocos } from "./destaque";
+import { agendarOCartao, conteudoDoCartao, esconderOCartao } from "./cartao-da-citacao";
 import { colarNaGrade, cursorNaGrade, gradeDoTextoColado, tabelaDaPlanilha } from "./ilustracoes";
 
 // ---------------------------------------------------------------------------
@@ -513,14 +514,16 @@ function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
           const avisos = m?.avisos ?? [];
           const apagada = avisos.some((a) => a.tipo === "referencia-apagada");
           dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}`;
-          if (avisos.length) dom.title = avisos.map((a) => `Atenção: ${a.mensagem}`).join("\n");
-          else dom.title = "Clique para editar ou apagar esta citação";
+          // O que a citação diz e o que falta nela vêm no cartão ao passar o mouse (cartao-da-citacao.ts).
           dom.replaceChildren(...(m ? pedacosNoDom(m.pedacos) : [document.createTextNode(dados ? descrever(dados) : "")]));
           dom.setAttribute("aria-label", `Citação ${dom.textContent}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);
         };
         desenhar();
         citacoes.addEventListener("mudou", desenhar);
+        dom.addEventListener("mouseenter", () => agendarOCartao(dom, () => conteudoDoCartao(citacoes.textoDe(atual), citacoes.referencias())));
+        dom.addEventListener("mouseleave", esconderOCartao);
         dom.addEventListener("click", () => {
+          esconderOCartao();
           const pos = getPos();
           const dados = atual.attrs.dados as Citacao | null;
           if (typeof pos === "number" && dados) pedirEdicao(edicao, janela, pos, dados, dom.getBoundingClientRect());
@@ -535,6 +538,7 @@ function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
           },
           destroy() {
             citacoes.removeEventListener("mudou", desenhar);
+            esconderOCartao();
           },
         };
       };
