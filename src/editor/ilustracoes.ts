@@ -153,6 +153,19 @@ export function gradeDoTextoColado(texto: string): string[][] | null {
   return limpas.map((l) => [...l, ...Array.from({ length: largura - l.length }, () => "")]);
 }
 
+/**
+ * A grade que o texto colado traz, só quando o que foi copiado é mesmo uma
+ * tabela (Excel, Calc, Word, Google Docs: todos põem uma <table> no HTML da
+ * área de transferência). Texto comum também traz tabulações e quebras de
+ * linha (o recuo de um parágrafo do Word, "1.<Tab>item"), e com elas parecia
+ * planilha: o texto ia para a coluna do lado. Sem <table>, devolve null e a
+ * colagem normal cuida.
+ */
+export function planilhaColada(texto: string, html: string): string[][] | null {
+  if (!/<table[\s>]/i.test(html)) return null;
+  return gradeDoTextoColado(texto);
+}
+
 /** A tabela do cursor, a linha e a coluna da célula onde ele está. */
 function celulaDoCursor(state: EditorState) {
   const { $from } = state.selection;

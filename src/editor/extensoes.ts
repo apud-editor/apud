@@ -43,7 +43,7 @@ import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
 import { destaqueDosBlocos } from "./destaque";
 import { agendarOCartao, conteudoDoCartao, esconderOCartao } from "./cartao-da-citacao";
-import { colarNaGrade, cursorNaGrade, gradeDoTextoColado, tabelaDaPlanilha } from "./ilustracoes";
+import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
 
 // ---------------------------------------------------------------------------
 // Colar como texto simples (decisão da versão 1). A exceção é o que foi
@@ -72,15 +72,16 @@ const ColarSemFormatacao = Extension.create({
           handlePaste: (_view, event) => {
             // Trecho copiado do Apud: o editor cola como está, com as citações.
             if (colagemDoApud(event.clipboardData?.getData("text/html") ?? "")) return false;
-            // Planilha (Excel, Calc): dentro de uma tabela, preenche a grade; num parágrafo vazio, cria a tabela.
-            const planilha = gradeDoTextoColado(event.clipboardData?.getData("text/plain") ?? "");
+            // Planilha (Excel, Calc, tabela do Word): dentro de uma tabela, preenche a grade; num parágrafo vazio, cria a tabela.
+            // Só vale se o que foi copiado é uma tabela: texto comum com Tab não é planilha.
+            const planilha = planilhaColada(
+              event.clipboardData?.getData("text/plain") ?? "",
+              event.clipboardData?.getData("text/html") ?? "",
+            );
+            const estado = editor.state;
+            const naGrade = cursorNaGrade(estado);
             if (planilha) {
-              const estado = editor.state;
-              const tr = cursorNaGrade(estado)
-                ? colarNaGrade(estado, planilha)
-                : /<table[\s>]/i.test(event.clipboardData?.getData("text/html") ?? "")
-                  ? tabelaDaPlanilha(estado, planilha)
-                  : null;
+              const tr = naGrade ? colarNaGrade(estado, planilha) : tabelaDaPlanilha(estado, planilha);
               if (tr) {
                 editor.view.dispatch(tr);
                 return true;
@@ -88,9 +89,10 @@ const ColarSemFormatacao = Extension.create({
             }
             const partes = paragrafosColados(event.clipboardData?.getData("text/plain") ?? "");
             if (partes.length === 0) return true; // sem texto (uma imagem, por exemplo): ignora
+            // A célula da tabela tem um parágrafo só: vários viram uma linha só, na própria célula.
             const conteudo =
-              partes.length === 1
-                ? { type: "text", text: partes[0] }
+              partes.length === 1 || naGrade
+                ? { type: "text", text: partes.join(" ") }
                 : partes.map((p) => ({ type: "paragraph", content: [{ type: "text", text: p }] }));
             editor.chain().focus().insertContent(conteudo).run();
             return true;
