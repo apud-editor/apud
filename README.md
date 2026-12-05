@@ -2,7 +2,19 @@
 
 Editor de texto acadêmico em que você escreve o conteúdo e a ferramenta aplica a norma (ABNT ou APA) sozinha.
 
-**Estado atual:** versão 2 em construção. Os trabalhos são gravados no .apud versão 14, que leva uma cópia do modelo (Em branco, ABNT, APA ou o de uma faculdade) e as exceções "só este". O Apud numera os títulos, monta a capa, a folha de rosto, o sumário, as listas e as partes depois do texto (glossário, apêndice, anexo), e cita pela janela, pelo "@" ou escrevendo à mão. Citar ficou mais leve (parte 3i): a janela mostra só a obra e a página, o resto abre por seções, e uma janelinha sob a citação troca a página ou a obra e acrescenta outra obra. A Abertura ficou completa por dentro (parte 3j-1): errata, folha de aprovação com a banca, listas de abreviaturas e siglas e de símbolos, o resumo em qualquer idioma e o título repetido da APA com o "só este"; as telas dessas partes vêm na 3j-2.
+**Estado atual:** versão 2 em construção. Cada trabalho é um arquivo .apud que leva uma cópia do modelo (Em branco, ABNT, APA ou um modelo da pessoa, de uma faculdade ou de uma revista), e as obras citadas ficam também na biblioteca da pessoa. O andamento de cada parte está em `documentos/plano-v2.md`.
+
+Os números que mudam a cada parte não ficam neste arquivo. Para saber o atual, veja no código:
+
+| O quê | Onde |
+| --- | --- |
+| Versão do arquivo .apud | `VERSAO_DO_ARQUIVO` em `src/arquivos/formato.ts` (e `VERSAO_DO_FORMATO` em `src/documento/modelo.ts`) |
+| Versão da biblioteca | `VERSAO_DA_BIBLIOTECA` em `src/biblioteca/arquivo.ts` |
+| Versão do arquivo de modelo (`.apudmodelo`) | `VERSAO_DO_ARQUIVO_DE_MODELO` em `src/modelos/arquivo-de-modelo.ts` |
+| Revisão de cada modelo | a linha `revisão:` em `modelos/*.txt` |
+| Tipos de obra | `TIPOS_DE_REFERENCIA` em `src/documento/referencias.ts` |
+
+As regras de trabalho para quem programa (inclusive o Claude) estão em `CLAUDE.md`, e o guia dos documentos, em `documentos/LEIA-ME.md`.
 
 ## Como o projeto é organizado
 
@@ -25,6 +37,9 @@ Editor de texto acadêmico em que você escreve o conteúdo e a ferramenta aplic
 | `src/modelos/` | Os modelos: a árvore de elementos, a leitura e a conferência dos arquivos de modelo (mensagens em português), as heranças e a cópia do modelo no .apud |
 | `src/perfis/` | O que as citações ainda leem na forma da versão 1 (esquema das regras e ajuste do estilo CSL), até a etapa 5 |
 | `src/citacoes/` | O motor de citações (prepara as referências e monta as chamadas) e a lógica de citar mais leve: a janela por seções, a janelinha sob a citação, o ";" para outra obra e o localizador digitado depois da citação |
+| `src/biblioteca/`, `src/referencias/` e `src/trazer/` | A biblioteca de obras da pessoa, o cadastro das obras (formulário, DOI, ISBN) e trazer e levar referências (CSL-JSON, BibTeX, RIS) |
+| `CLAUDE.md` | As regras de trabalho do projeto |
+| `documentos/` | O plano da V2, as pendências, o registro de cada parte e os guias de consulta. Guia em `documentos/LEIA-ME.md` |
 | `scripts/` | Comandos de conferência: `npm run conferir-modelos`, `npm run codigo`, `npm run prova` e `npm run artigos` |
 
 ## Como baixar a versão de teste
@@ -53,3 +68,7 @@ npm run exemplo-pdf  # PDF de um texto de exemplo em ABNT (testes/prova/saida/)
 npm run catalogo -- <pasta>  # gera de novo o catálogo de estilos do Zotero (public/catalogo/), a cada versão do Apud;
                              # <pasta> é um clone de github.com/citation-style-language/styles
 ```
+
+## Licença
+
+O código do Apud é livre, pela licença MIT (arquivo `LICENSE`). As peças de outros que vão no programa mantêm a licença delas: o citeproc-js (CPAL 1.0), o Typst e o typst.ts (Apache 2.0), as fontes (SIL Open Font License, com a licença na pasta `public/fontes/`) e os estilos e os termos do CSL (CC BY-SA 3.0). A lista completa, com o texto de cada licença, está na janela "Sobre o Apud".

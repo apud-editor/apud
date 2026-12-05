@@ -1006,6 +1006,43 @@ describe("formato do arquivo .apud", () => {
   });
 });
 
+describe("o trabalho de verdade da versão 33 (5f-3a), de onde parte a conversão da próxima versão", () => {
+  // O trabalho de teste com o que a 5e e a 5f acrescentaram em uso: as obras dos tipos novos, a obra
+  // traduzida (tradutor, obra original, ISBN, idioma, chave), a marca "fora da lista", as obras sem
+  // citação, os dois blocos "Referência da obra" (um também na lista) e as obras ligadas à biblioteca.
+  // Gravado pelo escreverArquivo do Apud da 5f-3b (main em 8456e8f, 05/12/2026), aberto e gravado de novo.
+  // Quando o formato subir, o teste da conversão parte deste arquivo (CLAUDE.md, "Mudança no formato").
+  const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-33.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const doc = r.trabalho.documento;
+
+  it("abre, tem os recursos da 5e e da 5f e volta igual ao salvar", () => {
+    expect(JSON.parse(texto).versao).toBe(33);
+    const blocos = doc.blocos.filter((b) => b.tipo === "referenciaDaObra");
+    expect(blocos).toEqual([
+      { tipo: "referenciaDaObra", obra: "lispector1944" },
+      { tipo: "referenciaDaObra", obra: "freud2011", naLista: true },
+    ]);
+    const freud = doc.referencias.find((x) => x.id === "freud2011");
+    expect(freud).toMatchObject({ original: { data: { ano: 1930 } }, isbn: "9788563560155", idioma: "pt-BR", chave: "freud2011" });
+    expect(freud?.papeis?.tradutor).toHaveLength(1);
+    expect(doc.referencias.map((x) => x.tipo)).toEqual(expect.arrayContaining(["jurisprudencia", "norma-tecnica"]));
+    expect(doc.foraDaLista).toEqual(["kobayashi1998"]);
+    expect(doc.obrasSemCitacao).toEqual({ ibge2023: "nas referências", mattos1987: "consultada" });
+    expect(doc.referencias.every((x) => x.biblioteca)).toBe(true);
+    expect(escreverArquivo(r.trabalho)).toBe(texto);
+  });
+
+  it("dá o código Typst, com a referência da obra no bloco", () => {
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toContain("LISPECTOR");
+    expect(codigo).toContain("FREUD");
+  });
+});
+
 describe("arquivos da versão de testes (versões 1 a 4)", () => {
   const MENSAGEM = "este trabalho foi feito na versão de testes do Apud e não abre nesta versão";
 
