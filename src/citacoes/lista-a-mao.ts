@@ -20,7 +20,7 @@
 // escrita à mão entra no lugar pelo próprio texto; a pessoa ainda pode movê-la.
 // Uma movida de uma referência automática (de antes da 5d-3) não vale mais.
 
-import type { ListaDeReferencias, ReferenciaAMao, TrechoDaReferencia } from "../documento/modelo";
+import type { ListaDeReferencias, ReferenciaAMao, ReferenciaDaObra, TrechoDaReferencia } from "../documento/modelo";
 import { textoDaReferencia, type PedacoDaLista, type ReferenciaPronta } from "./lista";
 import { compararTextos, type OrdemDasListas } from "./ordem-da-lista";
 
@@ -112,4 +112,36 @@ export function comAsMudancas(referencias: ReferenciaPronta[], bloco: Pick<Lista
     lista = [...sem.slice(0, lugar), movida, ...sem.slice(lugar)];
   }
   return { referencias: lista, avisos };
+}
+
+/**
+ * A referência de um bloco "Referência da obra" (5f-3) com a escrita à mão
+ * (escolha do Francisco, 05/12/2026: como na lista): o texto da pessoa vale por
+ * cima do montado, com o aviso quando o montado muda e quando a letra do ano
+ * das citações não está no texto. Sem a referência montada (a obra foi
+ * apagada), o texto à mão sai sozinho; sem os dois, nada.
+ */
+export function referenciaDoBloco(pronta: ReferenciaPronta | undefined, bloco: Pick<ReferenciaDaObra, "obra" | "aMao">, ordem?: OrdemDasListas): { referencia?: ReferenciaNaLista; avisos: AvisoDaLista[] } {
+  const aMao = bloco.aMao;
+  if (!escrito(aMao)) return { ...(pronta ? { referencia: pronta } : {}), avisos: [] };
+  const avisos: AvisoDaLista[] = [];
+  if (pronta) {
+    const agora = textoDaReferencia(pronta);
+    if (agora !== aMao.automatica) {
+      avisos.push({
+        tipo: "a-mao-mudou",
+        referencia: bloco.obra,
+        mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${agora}”. Para voltar ao automático, abra o bloco da referência.`,
+      });
+    }
+  }
+  const letra = ordem?.letras[bloco.obra];
+  if (letra && !aMao.texto.map((t) => t.texto).join("").includes(letra)) {
+    avisos.push({
+      tipo: "letra-do-ano",
+      referencia: bloco.obra,
+      mensagem: `nas citações do texto, esta obra aparece com o ano “${letra}”, e a referência escrita à mão não traz essa letra. Confira o ano da referência.`,
+    });
+  }
+  return { referencia: { id: bloco.obra, pedacos: comoPedacos(aMao.texto), ...(pronta ? { automatica: pronta.pedacos } : {}) }, avisos };
 }

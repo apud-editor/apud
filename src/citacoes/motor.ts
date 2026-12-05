@@ -46,6 +46,7 @@ import {
   type Localizador,
   type ObraCitada,
   type Referencia,
+  type ReferenciaDaObra,
   type Instituicao,
 } from "../documento/modelo";
 import { autoresDaChamadaDoItem, type ItemCsl } from "./csl-json";
@@ -148,6 +149,12 @@ export interface Motor {
   /** Uma obra da lista (ou das consultadas) no CSL-JSON, pelo código: a lista por capítulo (5d-1b) monta só as do capítulo. */
   item(referencia: string): ItemCsl | undefined;
   /**
+   * As obras dos blocos "Referência da obra" (5f-3), uma vez cada, na ordem do
+   * texto, no CSL-JSON: as que entram na lista, como nela (com a letra do ano);
+   * as que ficam só no bloco, sem a letra.
+   */
+  obrasDosBlocos: ItemCsl[];
+  /**
    * Os nomes de uma obra como a citação narrativa os escreve ("Lima, Costa e
    * Reis"), sem o ano: num estilo importado numérico, que não tem a forma "só
    * o autor", o nome da narrativa vem daqui (4a-3b).
@@ -164,6 +171,31 @@ export interface Motor {
 
 // ---------------------------------------------------------------------------
 // Leitura do texto
+
+/** Os blocos "Referência da obra" do texto (5f-3), na ordem em que aparecem. */
+export const blocosDaObra = (blocos: Bloco[]): ReferenciaDaObra[] => blocos.filter((b): b is ReferenciaDaObra => b.tipo === "referenciaDaObra");
+
+/**
+ * As obras da lista na ordem em que aparecem no texto: as citadas e, desde a
+ * 5f-3, as dos blocos "Referência da obra" que as põem também na lista (no
+ * lugar do bloco). `naLista` diz quais dessas obras contam (a marca "fora
+ * da lista" do trabalho vale sobre o bloco).
+ */
+export function obrasNaOrdemDoTexto(blocos: Bloco[], naLista: (obra: string) => boolean): Array<{ obra: string; original?: true; doBloco?: true }> {
+  const saida: Array<{ obra: string; original?: true; doBloco?: true }> = [];
+  for (const b of blocos) {
+    if (b.tipo === "referenciaDaObra") {
+      if (b.naLista && naLista(b.obra)) saida.push({ obra: b.obra, doBloco: true });
+      continue;
+    }
+    for (const c of citacoesDoTexto([b])) {
+      const original = obraOriginalDaCitacao(c);
+      if (original) saida.push({ obra: original, original: true });
+      for (const o of obrasDaCitacao(c)) saida.push({ obra: o.referencia });
+    }
+  }
+  return saida;
+}
 
 /** Todas as citações do texto, na ordem em que aparecem. */
 export function citacoesDoTexto(blocos: Bloco[]): Citacao[] {
@@ -198,17 +230,23 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   // A obra original cadastrada de um apud (5d) entra também, antes da lida, quando
   // o modelo a põe na lista; senão, ela só aparece no texto (soNoTexto).
   const originalNaLista = regras.e("citação de citação, nas referências", "também a obra original");
+  // As obras dos blocos "Referência da obra" (5f-3): por padrão, a obra fica só no bloco, fora da
+  // lista, mesmo citada no texto (escolha do Francisco, 05/12/2026); um bloco com "também na lista"
+  // a põe na lista, no lugar do bloco. A marca "fora da lista" do trabalho vale sobre o bloco.
+  const dosBlocos = blocosDaObra(doc.blocos).filter((b) => porId.has(b.obra));
+  const blocoNaLista = new Set(dosBlocos.filter((b) => b.naLista).map((b) => b.obra));
+  const soNoBloco = dosBlocos.filter((b) => !blocoNaLista.has(b.obra)).map((b) => b.obra);
   // As obras marcadas "fora da lista" (5f-1a) também só aparecem no texto.
-  const fora = new Set(doc.foraDaLista ?? []);
+  const fora = new Set([...(doc.foraDaLista ?? []), ...soNoBloco]);
   const citadas: string[] = [];
   const doTexto: string[] = [];
-  for (const c of citacoesDoTexto(doc.blocos)) {
-    const original = obraOriginalDaCitacao(c);
-    if (original && porId.has(original)) (originalNaLista && !fora.has(original) ? citadas : doTexto).push(original);
-    for (const o of obrasDaCitacao(c)) {
-      if (porId.has(o.referencia)) (fora.has(o.referencia) ? doTexto : citadas).push(o.referencia);
-    }
+  for (const o of obrasNaOrdemDoTexto(doc.blocos, (id) => blocoNaLista.has(id))) {
+    if (!porId.has(o.obra)) continue;
+    if (o.original) (originalNaLista && !fora.has(o.obra) ? citadas : doTexto).push(o.obra);
+    else (fora.has(o.obra) ? doTexto : citadas).push(o.obra);
   }
+  // A obra do bloco que só aparece nele é preparada como a que só aparece no texto (sem a letra).
+  doTexto.push(...dosBlocos.map((b) => b.obra).filter((id) => fora.has(id)));
   const unicas = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) === i);
   // As obras sem citação (5d-1b), na ordem do cadastro: "nas referências" vai para a lista; a
   // consultada, para a lista ou para uma lista à parte, como o modelo pede.
@@ -262,6 +300,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     citadas: naLista,
     consultadas: aParte.map((id) => preparadas[id]),
     item: (id) => (naLista.includes(id) || aParte.includes(id) ? preparadas[id] : undefined),
+    obrasDosBlocos: unicas(dosBlocos.map((b) => b.obra)).map((id) => preparadas[id]),
     montar(c, forma) {
       const montada = montarCitacao(c, ctx, forma ?? formaDaCitacao(c));
       const original = obraOriginalDaCitacao(c);

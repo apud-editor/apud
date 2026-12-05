@@ -17,6 +17,7 @@ import {
   NO_DA_PARTE,
   NO_DA_FONTE_DA_ILUSTRACAO,
   NO_DA_LISTA_DE_REFERENCIAS,
+  NO_DA_REFERENCIA_DA_OBRA,
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DO_TITULO_DA_ILUSTRACAO,
   NOS_COM_EXCECOES,
@@ -364,6 +365,34 @@ export class AparenciaDaNorma extends EventTarget {
     this.rotuloDasReferencias = rotulo;
     this.dispatchEvent(new Event("mudou"));
   }
+}
+
+/**
+ * O bloco "Referência da obra" (5f-3a): por enquanto, só o nó, para o bloco ir e
+ * voltar do arquivo sem se perder (documento/tiptap.ts). A tela (mostrar a
+ * referência montada, escolher a obra, "também na lista", escrever à mão) é da 5f-3b.
+ */
+function referenciaDaObraNoEditor() {
+  return Node.create({
+    name: NO_DA_REFERENCIA_DA_OBRA,
+    group: "block",
+    atom: true,
+    selectable: true,
+    draggable: false,
+    addAttributes() {
+      return {
+        obra: { default: null, parseHTML: (el) => el.getAttribute("data-obra"), renderHTML: (a) => (a.obra ? { "data-obra": a.obra } : {}) },
+        naLista: { default: false, parseHTML: () => false, renderHTML: () => ({}) },
+        aMao: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
+      };
+    },
+    parseHTML() {
+      return [{ tag: "div[data-referencia-da-obra]" }];
+    },
+    renderHTML({ HTMLAttributes }) {
+      return ["div", { ...HTMLAttributes, "data-referencia-da-obra": "", class: "referencia-da-obra", contenteditable: "false" }, "Referência da obra"];
+    },
+  });
 }
 
 function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma, listas: ListasNoTexto) {
@@ -727,6 +756,7 @@ export function extensoesDoApud(
     reconhecerCitacaoEscrita(rapido.reconhecimento),
     citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
     listaDeReferenciasNoEditor(aparencia, listas),
+    referenciaDaObraNoEditor(),
     ...nosDaFase3(controles),
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),

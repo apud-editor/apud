@@ -82,6 +82,7 @@ import {
   type Resumo,
   type Trecho,
   type TrechoDeTexto,
+  type ReferenciaDaObra,
 } from "../documento/modelo";
 import { caminhosDasImagens, imagensDoTrabalho, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
 import { afiliacoesDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, membrosDaBanca, textoDaPeca, type MembroNaFolha, type PedacoDaPeca } from "./pecas";
@@ -114,7 +115,7 @@ import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documen
 import type { ModeloResolvido } from "../modelos/tipos";
 import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
 import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
-import { comAsMudancas } from "../citacoes/lista-a-mao";
+import { comAsMudancas, referenciaDoBloco } from "../citacoes/lista-a-mao";
 
 /** Altura da linha simples, em "em" (vezes o tamanho da fonte), como no Word. */
 const LINHA_SIMPLES = 1.15;
@@ -570,6 +571,13 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
         partes.push(listaDeReferencias({ ...consultadas, referencias: comAsMudancas(consultadas.referencias, b as Extract<Bloco, { tipo: "referencias" }>, prontas!.ordem).referencias }, r, { titulo: r.texto("referencias", "título das obras consultadas") || "Obras consultadas" }));
       }
       return partes.join("\n");
+    },
+    referenciaDaObra: (b) => {
+      const existe = doc.referencias.some((x) => x.id === b.obra);
+      if (existe && !prontas?.daObra) throw new Error("falta a referência pronta (citacoes/lista.ts) para escrever o bloco “Referência da obra”");
+      const pronta = prontas?.daObra?.[b.obra];
+      const { referencia } = referenciaDoBloco(existe ? pronta?.referencias[0] : undefined, b, prontas?.ordem);
+      return referencia ? referenciaDaObraParaTypst(referencia, pronta?.recuoDoEstilo ?? false, r) : "";
     },
   };
   if (elementos.length) {
@@ -1563,6 +1571,28 @@ function listaDeReferencias(lista: ListaPronta, r: Leitor, forma: { titulo?: str
   const rotulo = forma.titulo ?? r.texto("referencias", "título");
   const centralizado = r.texto("titulos.semNumero", "alinhamento") === "centralizado";
   const titulo = `heading(level: 1, numbering: none, outlined: ${forma.porCapitulo ? "false" : "true"})[${escaparTexto(rotulo)}]`;
+  return [
+    centralizado ? `#align(center, ${titulo})` : `#${titulo}`,
+    `#{`,
+    ...formaDaLista(lista.recuoDoEstilo, r),
+    ...lista.referencias.map((ref) => `  ${referenciaParaTypst(ref)}`),
+    `}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * O bloco "Referência da obra" (5f-3; decisão 38, item 1): a referência de uma
+ * obra no meio do texto (a resenha, a ficha de leitura), na forma da própria
+ * lista de referências (fonte, tamanho, entrelinha, alinhamento, recuo das
+ * linhas seguintes), com o espaço entre as referências antes e depois.
+ */
+function referenciaDaObraParaTypst(ref: ReferenciaPronta, recuoDoEstilo: boolean, r: Leitor): string {
+  return [`#{`, ...formaDaLista(recuoDoEstilo, r), `  ${referenciaParaTypst(ref)}`, `}`, ""].join("\n");
+}
+
+/** As regras da forma da lista de referências, dentro de um bloco do Typst (#{ … }): a lista e o bloco "Referência da obra" (5f-3). */
+function formaDaLista(recuoDoEstilo: boolean, r: Leitor): string[] {
   // A entrelinha da própria lista (4a-2): com a peça das citações, a lista da APA (dupla) pode
   // estar num trabalho da ABNT (texto em 1,5). Nos modelos de antes, ela era a simples ou a do texto.
   const k = r.numero("referencias", "entrelinha");
@@ -1578,11 +1608,9 @@ function listaDeReferencias(lista: ListaPronta, r: Leitor, forma: { titulo?: str
     r.medida("referencias", "tamanho") !== r.medida("texto", "tamanho") ? `size: ${r.medida("referencias", "tamanho")}` : "",
   ].filter(Boolean);
   // Desde a 4a-3, "como no estilo": o recuo que o estilo CSL pede (1,27 cm ou nenhum).
-  const recuo = recuoDaListaEmCm(r.modelo, lista.recuoDoEstilo);
+  const recuo = recuoDaListaEmCm(r.modelo, recuoDoEstilo);
   const pendente = recuo === 0 ? "0pt" : `${numero(recuo)}cm`;
   return [
-    centralizado ? `#align(center, ${titulo})` : `#${titulo}`,
-    `#{`,
     ...(daLetra.length ? [`  set text(${daLetra.join(", ")})`] : []),
     `  set par(justify: ${justificar}, first-line-indent: 0pt, hanging-indent: ${pendente}, leading: ${entreAsLinhas}, spacing: ${entreReferencias})`,
     ...(alinhamento === "centralizado" || alinhamento === "à direita" ? [`  set align(${ALINHAMENTO_DO_TEXTO[alinhamento]})`] : []),
@@ -1591,10 +1619,7 @@ function listaDeReferencias(lista: ListaPronta, r: Leitor, forma: { titulo?: str
     // "-pessoas"), como manda a regra para palavras. Num endereço da internet isso
     // muda o endereço: nos endereços, o hífen não se repete.
     `  show link: set text(lang: "en")`,
-    ...lista.referencias.map((ref) => `  ${referenciaParaTypst(ref)}`),
-    `}`,
-    "",
-  ].join("\n");
+  ];
 }
 
 /**
@@ -1637,6 +1662,8 @@ interface Escrita {
   enfase?: string;
   /** O Typst da lista de referências, para o bloco da lista (e, no último, as consultadas à parte). */
   lista: (b: Bloco) => string;
+  /** O Typst de um bloco "Referência da obra" (5f-3): a referência da obra, na forma da lista. */
+  referenciaDaObra: (b: ReferenciaDaObra) => string;
   /** Se o bloco da lista vai mostrar uma lista (no fim do trabalho, o primeiro bloco, com obras). */
   temALista: (b: Bloco) => boolean;
   /** As listas saem ao fim de cada capítulo (5d-1b). */
@@ -1824,6 +1851,8 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       return espacoParaTypst(b, m);
     case "referencias":
       return e.lista(b);
+    case "referenciaDaObra":
+      return e.referenciaDaObra(b);
     case "citacaoLonga":
       return b.paragrafos.some(temConteudo) ? citacaoLongaParaTypst(b, m, e) : "";
     case "figura":

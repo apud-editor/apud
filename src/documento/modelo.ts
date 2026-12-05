@@ -137,13 +137,17 @@
 //      apresentador, entrevistador, destinatario) e três campos (versao,
 //      escala, canal). Tudo opcional: um documento até a 31 abre como está, e
 //      a cópia do modelo não muda.
+//  33. Etapa 5f-3a. O bloco "Referência da obra" (ReferenciaDaObra; decisão
+//      38, item 1): a referência de uma obra no meio do texto, para a resenha e
+//      a ficha de leitura. Um documento até a 32 abre como está, e a cópia do
+//      modelo não muda.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 32;
+export const VERSAO_DO_FORMATO = 33;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -360,6 +364,30 @@ export interface MovidaNaLista {
 }
 
 /**
+ * A referência de uma obra no meio do texto (5f-3, versão 33; decisão 38, item
+ * 1): a resenha e o fichamento põem a referência da obra antes do texto
+ * (manual da Univali). O bloco mostra a referência montada pelo estilo, pelo
+ * mesmo processador da lista, na forma da lista (fonte, entrelinha,
+ * alinhamento, recuo). Aponta sempre para uma obra cadastrada (escolha do
+ * Francisco, 05/12/2026): o que não tem cadastro completo vira uma referência
+ * genérica.
+ *
+ * Por padrão a obra fica só aqui, fora da lista do fim (escolha do Francisco,
+ * 05/12/2026), mesmo citada no texto: na resenha, "(p. 20)" da obra resenhada
+ * não a põe na lista. Fora da lista, ela sai da conta das letras 2020a e 2020b,
+ * como a marca "fora da lista" do trabalho (Documento.foraDaLista).
+ */
+export interface ReferenciaDaObra {
+  tipo: "referenciaDaObra";
+  /** O código da obra (Documento.referencias). */
+  obra: string;
+  /** A obra entra também na lista de referências. Ausente: só neste bloco. */
+  naLista?: true;
+  /** A referência escrita à mão (como na lista, 5d; escolha do Francisco, 05/12/2026): vale por cima da montada. */
+  aMao?: ReferenciaAMao;
+}
+
+/**
  * Uma obra que entra na lista sem citação no texto (5d, versão 27):
  *   - "nas referências": na própria lista de referências, como se citada (o
  *     botão "adicionar nas referências", pedido do Francisco, 02/12/2026: a
@@ -527,7 +555,7 @@ export interface Glossario {
   excecoes?: Excecoes;
 }
 
-export type Bloco = Titulo | Paragrafo | Lista | QuebraDePagina | Espaco | ListaDeReferencias | CitacaoLonga | Figura | Tabela | ParteDepoisDoTexto | Glossario;
+export type Bloco = Titulo | Paragrafo | Lista | QuebraDePagina | Espaco | ListaDeReferencias | ReferenciaDaObra | CitacaoLonga | Figura | Tabela | ParteDepoisDoTexto | Glossario;
 
 /** Os tipos de bloco que começam uma parte depois do texto e terminam a de antes. */
 export const ehParteDepoisDoTexto = (b: Bloco): b is ParteDepoisDoTexto => b.tipo === "apendice" || b.tipo === "anexo";

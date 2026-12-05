@@ -36,6 +36,7 @@ import {
   type Bloco,
   type Citacao,
   type ListaDeReferencias,
+  type ReferenciaDaObra,
   type Excecoes,
   type Identificacao,
   type ItemDeLista,
@@ -55,6 +56,8 @@ import { gradeDoEditor, gradeParaOEditor, type GradeDaTabela, type LinhaDoEditor
 export const NO_DA_CITACAO = "citacao";
 /** Nome do nó da lista de referências no editor. */
 export const NO_DA_LISTA_DE_REFERENCIAS = "listaDeReferencias";
+/** Nome do nó do bloco "Referência da obra" no editor (5f-3). */
+export const NO_DA_REFERENCIA_DA_OBRA = "referenciaDaObra";
 /** Nomes dos nós da fase 3 no editor (editor/nos.ts). */
 export const NO_DA_CITACAO_LONGA = "citacaoLonga";
 /** Etapa 3m-1: o Espaço entre blocos (decisão 20). */
@@ -121,6 +124,20 @@ function blocosDoNo(no: JSONContent): Bloco[] {
       return [{ tipo: "espaco", ...tamanhoDoNo(no.attrs) }];
     case NO_DA_LISTA_DE_REFERENCIAS:
       return [{ tipo: "referencias", ...excecoesDe(no), ...mudancasDaListaDe(no) }];
+    case NO_DA_REFERENCIA_DA_OBRA: {
+      // Sem a obra, o bloco não tem o que mostrar e não vai para o arquivo.
+      const obra = no.attrs?.obra;
+      if (typeof obra !== "string" || !obra) return [];
+      const aMao = no.attrs?.aMao;
+      return [
+        {
+          tipo: "referenciaDaObra",
+          obra,
+          ...(no.attrs?.naLista ? { naLista: true as const } : {}),
+          ...(aMao && typeof aMao === "object" ? { aMao: structuredClone(aMao) as ReferenciaDaObra["aMao"] } : {}),
+        },
+      ];
+    }
     case NO_DA_PARTE:
       return [{ tipo: no.attrs?.tipo === "anexo" ? "anexo" : "apendice", trechos: trechosDe(no), ...excecoesDe(no) }];
     case NO_DO_GLOSSARIO:
@@ -408,6 +425,8 @@ function noDoBloco(b: Bloco): JSONContent {
       };
       return Object.keys(attrs).length ? { type: NO_DA_LISTA_DE_REFERENCIAS, attrs } : { type: NO_DA_LISTA_DE_REFERENCIAS };
     }
+    case "referenciaDaObra":
+      return { type: NO_DA_REFERENCIA_DA_OBRA, attrs: { obra: b.obra, naLista: !!b.naLista, aMao: b.aMao ? structuredClone(b.aMao) : null } };
     case "apendice":
     case "anexo":
       return comTexto({ type: NO_DA_PARTE, attrs: { tipo: b.tipo, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
