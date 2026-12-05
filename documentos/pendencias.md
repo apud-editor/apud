@@ -110,6 +110,9 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 - **Os campos e os papéis novos** (ideias 29, 30 e 34): o tradutor e o ilustrador, a obra original, ISBN, ISSN, idioma, resumo, volume, número de volumes e de páginas, a coleção do livro, a chave legível e o `semForma`; a regra "citação, data da obra original" ("(Freud, 1930/2011)" na APA). O .apud na versão 30, a biblioteca na 2.
 - **Dois acertos no apa.csl, achados na 5f-1a:** o volume do livro saía "(V. 2)", e agora sai "(Vol. 2)" (APA 7, 9.20); a obra original saía "(Trabalho original publicado 1930)", sem o "em", e agora sai "(Trabalho original publicado em 1930)". Nenhum PDF de antes mudou (nenhuma obra tinha esses dados).
 
+**Resolvidas na 5f-2a (05/12/2026; detalhes em documentos/estado/5f-2a.md):**
+- **O teste instável** src/modelos/soltar.test.ts ("o PDF do modelo de baixo sai igual, byte a byte"), que falhava de vez em quando também no GitHub: o Typst põe a hora da compilação no PDF, e dois PDFs feitos um depois do outro saíam diferentes quando o relógio virava o segundo entre eles (conferido: o mesmo PDF, com um segundo de intervalo, sai diferente; com a hora fixa, igual). O teste passa a hora fixa.
+
 ## Deixado pela 5f-2a (05/12/2026; documentos/estado/5f-2a.md)
 1. **Para a 5f-2b:** BibTeX e RIS pela citation-js 0.9.0 (MIT; a moo é BSD e a whatwg-mimetype, MIT), passando pelo CSL-JSON da 5f-2a. Medido em 05/12/2026: o BibTeX traz bem o tradutor, a data original, o nome curto da revista e a coleção; o RIS traz o filme ("MPCT") como programa de TV e perde o diretor; levar para o BibTeX põe a tese em `@misc` e o capítulo em `@inbook`, com "[Online; accessed …]" no note. A `sync-fetch-undici` da citation-js serve para buscar endereços no Node e precisa ficar fora do pacote do navegador.
 2. **Para a 5f-2c:** o ISBN pela BrasilAPI (que junta a CBL, o Mercado Editorial, a Open Library e o Google Books), com a Open Library de reserva, e a busca por título no Crossref com a lista para escolher.
@@ -121,7 +124,7 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 2. **Para a 5f-2:** o canal do vídeo não tem lugar no CSL-JSON (como os papéis da patente).
 3. **Para a 5f-4:** os oito tipos na escolha do tipo, com os casos (filme ou vídeo, música ou podcast, entrevista, carta ou e-mail, programa ou conjunto de dados) e os papéis (direção, produção, intérpretes, roteiro, compositor, quem apresenta, quem entrevista, o destinatário).
 4. ~~**A conferir com o Francisco**~~ **resolvido pela norma mais recente** (escolha do Francisco, 05/12/2026): "Destinatário:" no singular, como o exemplo da NBR 6023:2025; "Entrevistadores:" como a NBR 6023:2025; "[Álbum]" e "[Canção]" como a APA 7.
-5. **Um teste instável, de antes:** src/modelos/soltar.test.ts ("o PDF do modelo de baixo sai igual, byte a byte") falha de vez em quando na bateria inteira e passa sozinho; compara dois PDFs compilados um depois do outro. Ver se o PDF leva a hora da compilação.
+5. ~~**Um teste instável, de antes**~~ **resolvido na 5f-2a:** o PDF leva a hora da compilação, e os dois PDFs do teste saíam diferentes quando o relógio virava o segundo entre eles. O teste passa a hora fixa ao Typst (`creationTimestamp`).
 6. **Para a 6 (Word):** nada novo.
 
 ## Deixado pela 5f-1b-1 (05/12/2026; documentos/estado/5f-1b-1.md)

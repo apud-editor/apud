@@ -164,7 +164,9 @@ describe("apagar um modelo de que outro vem: o de baixo fica independente", () =
       // A primeira linha é um comentário com o nome e a revisão do modelo: a mesma nos dois.
       const r = compilador.compile({ mainFileContent: typst.replace(/^\/\/ Gerado pelo Apud .*\n/, "") });
       if (!r.result) throw new Error("o Typst não compilou");
-      return Buffer.from(compilador.pdf(r.result));
+      // A mesma hora nos dois PDFs: sem ela, o Typst põe a hora da compilação no arquivo, e dois PDFs feitos
+      // um depois do outro saíam diferentes quando o relógio virava o segundo entre eles (o teste falhava às vezes).
+      return Buffer.from(compilador.pdf(r.result, { creationTimestamp: 1_764_892_800 }));
     };
     const a = pdf(antes);
     const b = pdf(agora);
