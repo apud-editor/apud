@@ -39,8 +39,12 @@ import type { Biblioteca, ObraDaBiblioteca, OrigemDaObra } from "./biblioteca";
  *      a referência genérica), com os campos deles. Um arquivo da versão 2 abre
  *      como está. A versão subiu para que um Apud que só conhece a 2 recuse a
  *      biblioteca ("versão mais nova") em vez de recusá-la por uma obra de tipo novo.
+ *   4. Etapa 5f-1b-2: os outros oito tipos novos do .apud 32 (filme e vídeo,
+ *      documento sonoro, entrevista e correspondência, programa e conjunto de
+ *      dados, pré-impressão, imagem, mapa, apresentação de slides), pelo mesmo
+ *      motivo. Um arquivo da versão 3 abre como está.
  */
-export const VERSAO_DA_BIBLIOTECA = 3;
+export const VERSAO_DA_BIBLIOTECA = 4;
 
 /** O nome do arquivo, na pasta dos trabalhos. */
 export const ARQUIVO_DA_BIBLIOTECA = "Biblioteca.apudbiblioteca";

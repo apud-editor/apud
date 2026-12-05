@@ -58,6 +58,14 @@ export const NOME_DO_TIPO_NA_TELA: Record<TipoDeReferencia, string> = {
   verbete: "Verbete de dicionário ou enciclopédia",
   "documento-de-arquivo": "Documento de arquivo ou manuscrito",
   generica: "Referência genérica",
+  "filme-e-video": "Filme ou vídeo",
+  "documento-sonoro": "Documento sonoro (música, podcast)",
+  "entrevista-e-correspondencia": "Entrevista ou correspondência",
+  "software-e-dados": "Programa ou conjunto de dados",
+  "pre-impressao": "Pré-impressão (preprint)",
+  imagem: "Imagem ou obra de arte",
+  mapa: "Mapa",
+  apresentacao: "Apresentação de slides",
 };
 
 /**
@@ -87,6 +95,9 @@ export const CAMPOS_DE_TEXTO = [
   "descricao",
   "arquivo",
   "localNoArquivo",
+  "versao",
+  "escala",
+  "canal",
   "notas",
   "url",
   "publicacao.titulo",
@@ -338,6 +349,94 @@ export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
   generica: {
     rotuloDosAutores: "Autores (para a citação no texto)",
     campos: [c("titulo", "Título (para a citação e a ordem da lista)")],
+  },
+  // Os tipos da 5f-1b-2. Os papéis (a direção, os intérpretes, o destinatário…) e o caso do tipo ainda não
+  // têm tela, e ficam como estão ao editar; a 5f-4 os põe na tela.
+  "filme-e-video": {
+    rotuloDosAutores: "Autores (se houver; o filme entra pelo título)",
+    campos: [
+      c("titulo", "Título", "Central do Brasil"),
+      c("cidade", "Cidade", "Rio de Janeiro", true),
+      c("editora", "Produtora ou plataforma", "Riofilme", true),
+      c("descricao", "Descrição física", "1 DVD (106 min)"),
+      c("canal", "Canal (vídeo na internet)", "Canal do Fulano"),
+    ],
+  },
+  "documento-sonoro": {
+    rotuloDosAutores: "Autores (se houver; o disco entra pelo título)",
+    campos: [
+      c("titulo", "Título", "Mosaico"),
+      c("publicacao.titulo", "Disco ou podcast (da faixa ou do episódio)"),
+      c("cidade", "Cidade", "Rio de Janeiro", true),
+      c("editora", "Gravadora ou produtora", "Biscoito Fino", true),
+      c("descricao", "Descrição física", "1 CD (37 min)"),
+    ],
+  },
+  "entrevista-e-correspondencia": {
+    rotuloDosAutores: "Quem foi entrevistado ou quem escreveu",
+    campos: [
+      c("titulo", "Título ou denominação", "[Carta enviada para suas irmãs]"),
+      c("publicacao.titulo", "Revista ou jornal (entrevista publicada)"),
+      c("publicacao.cidade", "Cidade da revista", undefined, true),
+      c("publicacao.volume", "Volume", undefined, true),
+      c("publicacao.numero", "Número", undefined, true),
+      c("paginas", "Páginas", undefined, true),
+      c("cidade", "Cidade", "Lisboa", true),
+      c("editora", "Editora", undefined, true),
+      c("descricao", "Descrição física", "1 carta"),
+      c("arquivo", "Arquivo ou acervo"),
+      c("localNoArquivo", "Lugar no arquivo"),
+    ],
+  },
+  "software-e-dados": {
+    rotuloDosAutores: "Autores ou instituição",
+    campos: [
+      c("titulo", "Título", "Censo Demográfico 2022"),
+      c("subtitulo", "Subtítulo"),
+      c("versao", "Versão", "10.11.6", true),
+      c("cidade", "Cidade", "Rio de Janeiro", true),
+      c("editora", "Editora ou instituição", "IBGE", true),
+      c("descricao", "Descrição física", "1 arquivo CSV"),
+    ],
+  },
+  "pre-impressao": {
+    rotuloDosAutores: "Autores",
+    campos: [
+      c("titulo", "Título"),
+      c("subtitulo", "Subtítulo"),
+      c("editora", "Repositório", "PsyArXiv"),
+    ],
+  },
+  imagem: {
+    rotuloDosAutores: "Autores",
+    campos: [
+      c("titulo", "Título", "[Sem título]"),
+      c("cidade", "Cidade", undefined, true),
+      c("editora", "Editora", undefined, true),
+      c("descricao", "Descrição física", "1 fotografia, color., 46 x 63 cm"),
+      c("arquivo", "Acervo ou coleção", "Coleção particular"),
+    ],
+  },
+  mapa: {
+    rotuloDosAutores: "Autores ou instituição",
+    campos: [
+      c("titulo", "Título", "Brasil e parte da América do Sul"),
+      c("subtitulo", "Subtítulo", "mapa político"),
+      c("cidade", "Cidade", "São Paulo", true),
+      c("editora", "Editora", "Michalany", true),
+      c("descricao", "Descrição física", "1 mapa, color., 79 x 95 cm"),
+      c("escala", "Escala", "1:600.000", true),
+    ],
+  },
+  apresentacao: {
+    rotuloDosAutores: "Autores",
+    campos: [
+      c("titulo", "Título"),
+      c("subtitulo", "Subtítulo"),
+      c("cidade", "Cidade", undefined, true),
+      c("editora", "Instituição, evento ou site", undefined, true),
+      c("descricao", "Descrição", "28 slides"),
+    ],
   },
 };
 

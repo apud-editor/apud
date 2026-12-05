@@ -37,7 +37,12 @@
       Ellen Gracie"); na patente, os papéis ("Depositante: X. Procurador: Y"),
       na ordem direta (5f-1b);
     - event-date: a data do julgamento da jurisprudência (5f-1b);
-    - medium: a descrição do documento de arquivo ("1 manuscrito, 45 f."; 5f-1b).
+    - medium: a descrição física ("1 manuscrito, 45 f."; 5f-1b; "1 DVD (106
+      min)", "1 carta", "1 mapa, color."; 5f-1b-2);
+    - references: desde a 5f-1b-2, também os papéis do filme, do som, da
+      entrevista e da carta ("Direção: X. Intérpretes: A; B", "Destinatário: Y");
+    - archive: no vídeo, "Publicado pelo canal X" (5f-1b-2);
+    - status: na pré-impressão, "Preprint" (5f-1b-2).
 
     QUEM MONTA A LISTA (parte 5a)
     Desde a 5a, a lista é montada pelo citeproc-js, o processador do Zotero,
@@ -830,11 +835,15 @@
              Descrição física.", e o arquivo vai no fim, com o lugar nele. Com a
              instituição (o trabalho não publicado de um departamento), "Cidade:
              Instituição, data". -->
-        <else-if type="manuscript">
+        <!-- apud modelo: modelo, correspondência = SOBRENOME, Prenome. **[Carta enviada para suas irmãs]**. Destinatário: Nome. Lisboa, 4 ago. 1944. 1 carta. -->
+        <!-- Desde a 5f-1b-2, também a carta e o e-mail (NBR 6023:2025, 7.5 e 7.6),
+             com o destinatário (em references) depois do título. -->
+        <else-if type="manuscript personal_communication" match="any">
           <group delimiter=". " suffix=".">
             <text macro="autor"/>
             <text macro="titulo-destacado"/>
             <text macro="outras-pessoas"/>
+            <text variable="references"/>
             <group delimiter=", ">
               <choose>
                 <if variable="publisher">
@@ -853,6 +862,168 @@
             </group>
             <text macro="doi"/>
             <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
+            <text variable="dimensions"/>
+            <text macro="acesso"/>
+          </group>
+        </else-if>
+        <!-- apud modelo: modelo, filme e vídeo = TÍTULO do filme. Direção: Nome. Produção: Nome. Intérpretes: Nome; Nome. Roteiro: Nome. Cidade: Produtora, ano. 1 DVD (106 min). -->
+        <!-- apud modelo: modelo, documento sonoro = TÍTULO. Compositor: Nome. Intérprete: Nome. Cidade: Gravadora, ano. 1 CD (37 min). (A faixa e o episódio: In: DISCO, sem negrito.) -->
+        <!-- O filme e o vídeo (NBR 6023:2025, 7.13.1 e 7.13.2) e o documento sonoro
+             (7.13.3 a 7.13.5; 5f-1b-2): entram pelo título, quando não têm autor; os
+             papéis (em references) depois dele; a descrição física (em medium) depois
+             da data; o vídeo na internet, "Publicado pelo canal X" (em archive). -->
+        <else-if type="motion_picture song" match="any">
+          <group delimiter=". " suffix=".">
+            <text macro="autor"/>
+            <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
+            <text variable="references"/>
+            <group delimiter=": ">
+              <text term="in" font-style="italic"/>
+              <text variable="container-title"/>
+            </group>
+            <text macro="publicacao-com-data"/>
+            <text variable="medium"/>
+            <text variable="archive"/>
+            <text macro="doi"/>
+            <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
+            <text variable="dimensions"/>
+            <text macro="acesso"/>
+          </group>
+        </else-if>
+        <!-- apud modelo: modelo, entrevista = SOBRENOME, Prenome. Título da entrevista. Entrevistador: Nome. **Título da Revista**, Cidade, n. 79, mar. 2010. -->
+        <!-- A entrevista (5f-1b-2): publicada numa revista ou num jornal, como o
+             artigo, com o entrevistador (em references) depois do título; sozinha
+             (gravada), com o título em destaque e a descrição física. -->
+        <else-if type="interview">
+          <choose>
+            <if variable="container-title">
+              <group delimiter=". " suffix=".">
+                <text macro="autor"/>
+                <text variable="title"/>
+                <text macro="outras-pessoas"/>
+                <text variable="references"/>
+                <group delimiter=", ">
+                  <text macro="titulo-da-revista"/>
+                  <text macro="local"/>
+                  <text macro="volume-numero-paginas"/>
+                  <text macro="mes-e-ano"/>
+                </group>
+                <text macro="doi"/>
+                <text variable="dimensions"/>
+                <text macro="acesso"/>
+              </group>
+            </if>
+            <else>
+              <group delimiter=". " suffix=".">
+                <text macro="autor"/>
+                <text macro="titulo-destacado"/>
+                <text macro="outras-pessoas"/>
+                <text variable="references"/>
+                <text macro="publicacao-com-data"/>
+                <text variable="medium"/>
+                <text macro="doi"/>
+                <text variable="dimensions"/>
+                <text macro="acesso"/>
+              </group>
+            </else>
+          </choose>
+        </else-if>
+        <!-- apud modelo: modelo, programa e conjunto de dados = AUTOR. **Título**. Versão 0.18.3. Cidade: Editora, ano. 1 arquivo CSV. -->
+        <!-- O programa e o conjunto de dados (5f-1b-2), como o documento de acesso
+             exclusivo em meio eletrônico (NBR 6023:2025, 7.20): a versão depois do título. -->
+        <else-if type="software dataset" match="any">
+          <group delimiter=". " suffix=".">
+            <text macro="autor"/>
+            <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
+            <group delimiter=" ">
+              <text value="Versão"/>
+              <text variable="version"/>
+            </group>
+            <text macro="edicao"/>
+            <text macro="publicacao"/>
+            <text variable="medium"/>
+            <text macro="doi"/>
+            <text variable="dimensions"/>
+            <text macro="acesso"/>
+          </group>
+        </else-if>
+        <!-- apud modelo: modelo, pré-impressão = SOBRENOME, Prenome. Título. **Repositório**, 10 abr. 2023. Preprint. DOI: 10.0000/xxxx. -->
+        <!-- A pré-impressão (5f-1b-2). A NBR 6023:2025 não tem modelo próprio: o
+             repositório leva o destaque, como a revista de um artigo em meio
+             eletrônico, e "Preprint" (em status) diz o que ela é. -->
+        <else-if type="article" variable="status" match="all">
+          <group delimiter=". " suffix=".">
+            <text macro="autor"/>
+            <text variable="title"/>
+            <text macro="outras-pessoas"/>
+            <group delimiter=", ">
+              <text macro="titulo-da-revista"/>
+              <text macro="data"/>
+            </group>
+            <text variable="status"/>
+            <text macro="doi"/>
+            <text variable="dimensions"/>
+            <text macro="acesso"/>
+          </group>
+        </else-if>
+        <!-- apud modelo: modelo, imagem e obra de arte = SOBRENOME, Prenome. **Título**. 1987. 1 original de arte, óleo sobre tela, 40 cm x 50 cm. Coleção particular. -->
+        <!-- O documento iconográfico (NBR 6023:2025, 7.15 e 7.16; 5f-1b-2): a data e a
+             descrição do suporte; com a editora ou a cidade (um cartaz), "Cidade: Editora, data". -->
+        <else-if type="graphic">
+          <group delimiter=". " suffix=".">
+            <text macro="autor"/>
+            <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
+            <choose>
+              <if variable="publisher publisher-place" match="any">
+                <text macro="publicacao-com-data"/>
+              </if>
+              <else>
+                <text macro="data"/>
+              </else>
+            </choose>
+            <text variable="medium"/>
+            <group delimiter=", ">
+              <text variable="archive"/>
+              <text variable="archive_location"/>
+            </group>
+            <text macro="doi"/>
+            <text variable="dimensions"/>
+            <text macro="acesso"/>
+          </group>
+        </else-if>
+        <!-- apud modelo: modelo, mapa = AUTOR. **Título**: subtítulo. Cidade: Editora, ano. 1 mapa, color., 79 cm x 95 cm. Escala 1:600.000. -->
+        <!-- O documento cartográfico (NBR 6023:2025, 7.17 e 7.18; 5f-1b-2): a escala no fim. -->
+        <else-if type="map">
+          <group delimiter=". " suffix=".">
+            <text macro="autor"/>
+            <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
+            <text macro="publicacao"/>
+            <text variable="medium"/>
+            <group delimiter=" ">
+              <text value="Escala"/>
+              <text variable="scale"/>
+            </group>
+            <text macro="doi"/>
+            <text variable="dimensions"/>
+            <text macro="acesso"/>
+          </group>
+        </else-if>
+        <!-- apud modelo: modelo, apresentação de slides = SOBRENOME, Prenome. **Título**. Cidade: Instituição, 10 ago. 2022. 28 slides. -->
+        <!-- A apresentação de slides (5f-1b-2). A NBR 6023:2025 não tem modelo
+             próprio: a forma segue o documento eletrônico (7.20), com a data
+             completa e a descrição. -->
+        <else-if type="speech">
+          <group delimiter=". " suffix=".">
+            <text macro="autor"/>
+            <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
+            <text macro="publicacao-com-data"/>
+            <text variable="medium"/>
+            <text macro="doi"/>
             <text variable="dimensions"/>
             <text macro="acesso"/>
           </group>

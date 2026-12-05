@@ -18,8 +18,11 @@ import type { TrechoDaReferencia } from "./modelo";
  * (versão 31; ideia 8 da decisão 37, o grupo A escolhido pelo Francisco em
  * 05/12/2026), mais 6: a jurisprudência, a norma técnica, a patente, o verbete
  * de dicionário ou enciclopédia, o documento de arquivo (o manuscrito, o
- * trabalho não publicado) e a referência genérica. Os outros 8 do grupo A
- * entram na 5f-1b-2.
+ * trabalho não publicado) e a referência genérica. Desde a 5f-1b-2 (versão
+ * 32), os outros 8 do grupo A: o filme e o vídeo, o documento sonoro (a
+ * música, o podcast), a entrevista e a correspondência (a carta, o e-mail), o
+ * programa e o conjunto de dados, a pré-impressão, a imagem e a obra de arte,
+ * o mapa e a apresentação de slides.
  */
 export const TIPOS_DE_REFERENCIA = [
   "livro",
@@ -38,6 +41,14 @@ export const TIPOS_DE_REFERENCIA = [
   "verbete",
   "documento-de-arquivo",
   "generica",
+  "filme-e-video",
+  "documento-sonoro",
+  "entrevista-e-correspondencia",
+  "software-e-dados",
+  "pre-impressao",
+  "imagem",
+  "mapa",
+  "apresentacao",
 ] as const;
 
 export type TipoDeReferencia = (typeof TIPOS_DE_REFERENCIA)[number];
@@ -49,6 +60,11 @@ export type TipoDeReferencia = (typeof TIPOS_DE_REFERENCIA)[number];
  */
 export const SUBTIPOS: Partial<Record<TipoDeReferencia, readonly string[]>> = {
   verbete: ["dicionário", "enciclopédia"],
+  // Desde a 5f-1b-2.
+  "filme-e-video": ["filme", "vídeo"],
+  "documento-sonoro": ["música", "podcast"],
+  "entrevista-e-correspondencia": ["entrevista", "carta", "e-mail"],
+  "software-e-dados": ["programa", "conjunto de dados"],
 };
 
 /** Uma pessoa: "Oliveira" e "Lucas Freitas de" (a partícula fica no fim dos prenomes). */
@@ -157,10 +173,27 @@ export interface Evento {
  * onde estavam (`autores`, `autoresOrganizadores`, `publicacao.organizadores`).
  * Desde a 5f-1b (versão 31), os da patente (NBR 6023:2025, 7.9): o depositante,
  * o titular e o procurador, que saem na ordem direta, como escritos
- * ("Depositante: Universidade Estadual de Campinas"). Os papéis dos outros
- * tipos novos (quem dirigiu um filme, quem entrevistou) entram na 5f-1b-2.
+ * ("Depositante: Universidade Estadual de Campinas"). Desde a 5f-1b-2, os
+ * do filme (a direção, a produção, os intérpretes, o roteiro; NBR 6023:2025,
+ * 7.13.1), do documento sonoro (o compositor, o intérprete, quem apresenta o
+ * podcast; 7.13.3 a 7.13.5), da entrevista (quem entrevistou) e da
+ * correspondência (o destinatário; 7.5), também na ordem direta.
  */
-export const PAPEIS_DA_OBRA = ["tradutor", "ilustrador", "depositante", "titular", "procurador"] as const;
+export const PAPEIS_DA_OBRA = [
+  "tradutor",
+  "ilustrador",
+  "depositante",
+  "titular",
+  "procurador",
+  "diretor",
+  "produtor",
+  "roteirista",
+  "interprete",
+  "compositor",
+  "apresentador",
+  "entrevistador",
+  "destinatario",
+] as const;
 
 export type PapelNaObra = (typeof PAPEIS_DA_OBRA)[number];
 
@@ -225,6 +258,38 @@ export interface ObraOriginal {
  *   referência escrita pela pessoa, com o itálico e o negrito). É também a
  *   referência escrita à mão que não é de nenhuma obra (escolha do Francisco,
  *   05/12/2026)
+ *
+ * Desde a 5f-1b-2 (versão 32):
+ * - filme-e-video: autores (se houver; o filme entra pelo título), titulo,
+ *   subtipo (filme ou vídeo), papeis (diretor, produtor, interprete,
+ *   roteirista), cidade, editora (a produtora ou a plataforma), data,
+ *   descricao ("1 DVD (117 min)", "1 vídeo (3 min)"), canal (o vídeo na
+ *   internet: "Publicado pelo canal X") (NBR 6023:2025, 7.13.1 e 7.13.2)
+ * - documento-sonoro: autores (se houver), titulo, subtipo (música ou
+ *   podcast), papeis (compositor, interprete, apresentador), publicacao (o
+ *   disco da faixa, o podcast do episódio), cidade, editora (a gravadora, a
+ *   produtora), data, descricao ("1 CD (37 min)", "1 CD, faixa 7",
+ *   "Podcast") (7.13.3 a 7.13.5)
+ * - entrevista-e-correspondencia: autores (quem foi entrevistado, quem
+ *   escreveu), titulo ("[Carta enviada para suas irmãs]"), subtipo
+ *   (entrevista, carta ou e-mail), papeis (entrevistador, destinatario),
+ *   publicacao (a revista ou o jornal da entrevista, com a cidade, o volume e o
+ *   número), paginas, cidade, editora, data, descricao ("1 carta"),
+ *   arquivo e localNoArquivo (7.5 e 7.6)
+ * - software-e-dados: autores, titulo, subtitulo, subtipo (programa ou
+ *   conjunto de dados), versao, cidade, editora, data, descricao ("1 arquivo
+ *   CSV"), doi (7.20, documento de acesso exclusivo em meio eletrônico)
+ * - pre-impressao: autores, titulo, subtitulo, editora (o repositório:
+ *   PsyArXiv, SciELO Preprints), data, doi. A NBR 6023:2025 não tem modelo
+ *   próprio: a forma segue o artigo em meio eletrônico, com "Preprint"
+ * - imagem: autores, titulo ("[Sem título]"), cidade, editora, data,
+ *   descricao ("1 fotografia, color.", "1 original de arte, óleo sobre tela,
+ *   40 x 50 cm"), arquivo (o acervo: "Coleção particular") (7.15 e 7.16)
+ * - mapa: autores, titulo, subtitulo, cidade, editora, data, descricao ("1
+ *   mapa, color., 79 x 95 cm"), escala ("1:600.000") (7.17 e 7.18)
+ * - apresentacao: autores, titulo, subtitulo, cidade, editora (a instituição,
+ *   o evento ou o site), data, descricao ("28 slides"). A NBR 6023:2025 não
+ *   tem modelo próprio: a forma segue o documento eletrônico (7.20)
  *
  * Todos aceitam url e acesso (data em que a página foi vista), doi e notas.
  * Sem autores, a obra entra pelo título, como a norma manda.
@@ -358,6 +423,13 @@ export interface Referencia {
    * citação e à ordem da lista.
    */
   textoPronto?: TrechoDaReferencia[];
+  // Os campos dos tipos da 5f-1b-2 (versão 32).
+  /** O programa e o conjunto de dados: a versão ("10.11.6"; a ABNT escreve "Versão 10.11.6."). */
+  versao?: string;
+  /** O mapa: a escala ("1:600.000"; a ABNT escreve "Escala 1:600.000."). */
+  escala?: string;
+  /** O vídeo na internet: o canal ("Publicado pelo canal X", NBR 6023:2025, 7.13.2; na APA, ele entra no lugar do autor). */
+  canal?: string;
   /**
    * A ligação com a obra na biblioteca da pessoa (etapa 5e, versão 29; ideia 5
    * da decisão 37). O trabalho continua levando a cópia inteira da obra (abre

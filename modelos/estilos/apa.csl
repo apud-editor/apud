@@ -141,6 +141,12 @@
   </locale>
   <locale xml:lang="pt">
     <terms>
+      <!-- Apud (5f-1b-2): quem apresenta um podcast é "Apresentador", como nas traduções da APA
+           (o termo do CSL em português, "anfitrião", é o de quem recebe convidados). -->
+      <term name="host">
+        <single>apresentador</single>
+        <multiple>apresentadores</multiple>
+      </term>
       <term name="edition" gender="feminine">
         <single>edição</single>
         <multiple>edições</multiple>

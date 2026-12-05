@@ -1,0 +1,157 @@
+[
+  {
+    "id": "central1998",
+    "tipo": "filme-e-video",
+    "subtipo": "filme",
+    "autores": [],
+    "titulo": "Central do Brasil",
+    "papeis": {
+      "diretor": [{ "sobrenome": "Salles Júnior", "prenomes": "Walter" }],
+      "produtor": [{ "sobrenome": "Cohn", "prenomes": "Arthur" }],
+      "interprete": [{ "sobrenome": "Montenegro", "prenomes": "Fernanda" }, { "sobrenome": "Oliveira", "prenomes": "Vinicius de" }],
+      "roteirista": [{ "sobrenome": "Bernstein", "prenomes": "Marcos" }, { "sobrenome": "Carneiro", "prenomes": "João Emanuel" }]
+    },
+    "editora": "Le Studio Canal; Riofilme",
+    "data": { "ano": 1998 },
+    "descricao": "1 DVD (106 min)"
+  },
+  {
+    "id": "fichamento2020",
+    "tipo": "filme-e-video",
+    "subtipo": "vídeo",
+    "autores": [],
+    "titulo": "Como fazer um fichamento",
+    "editora": "YouTube",
+    "data": { "ano": 2020, "mes": 3, "dia": 15 },
+    "descricao": "1 vídeo (12 min)",
+    "canal": "Biblioteca Exemplo",
+    "url": "https://www.youtube.com/watch?v=exemplo",
+    "acesso": { "ano": 2026, "mes": 12, "dia": 5 }
+  },
+  {
+    "id": "mosaico2005",
+    "tipo": "documento-sonoro",
+    "subtipo": "música",
+    "autores": [],
+    "titulo": "Mosaico",
+    "papeis": { "compositor": [{ "sobrenome": "Toquinho" }], "interprete": [{ "sobrenome": "Toquinho" }] },
+    "cidade": "Rio de Janeiro",
+    "editora": "Biscoito Fino",
+    "data": { "ano": 2005 },
+    "descricao": "1 CD (37 min)"
+  },
+  {
+    "id": "podcast2021",
+    "tipo": "documento-sonoro",
+    "subtipo": "podcast",
+    "autores": [],
+    "titulo": "Episódio 12: a escrita acadêmica",
+    "papeis": { "apresentador": [{ "sobrenome": "Lima", "prenomes": "Carla" }] },
+    "publicacao": { "titulo": "Podcast Escrever" },
+    "cidade": "Itajaí",
+    "editora": "Univali",
+    "data": { "ano": 2021, "mes": 6, "dia": 2 },
+    "descricao": "Podcast",
+    "url": "https://exemplo.org/podcast/12",
+    "acesso": { "ano": 2026, "mes": 12, "dia": 5 }
+  },
+  {
+    "id": "hamel2010",
+    "tipo": "entrevista-e-correspondencia",
+    "subtipo": "entrevista",
+    "autores": [{ "sobrenome": "Hamel", "prenomes": "Gary" }],
+    "titulo": "Eficiência não basta: as empresas precisam inovar na gestão",
+    "papeis": { "entrevistador": [{ "sobrenome": "Stanley", "prenomes": "Chris" }] },
+    "publicacao": { "titulo": "HSM Management", "cidade": "São Paulo", "numero": "79" },
+    "data": { "ano": 2010, "mes": 3 }
+  },
+  {
+    "id": "lispector1944",
+    "tipo": "entrevista-e-correspondencia",
+    "subtipo": "carta",
+    "autores": [{ "sobrenome": "Lispector", "prenomes": "Clarice" }],
+    "titulo": "[Carta enviada para suas irmãs]",
+    "papeis": { "destinatario": [{ "sobrenome": "Lispector", "prenomes": "Elisa" }, { "sobrenome": "Lispector", "prenomes": "Tânia" }] },
+    "cidade": "Lisboa",
+    "data": { "ano": 1944, "mes": 8, "dia": 4 },
+    "descricao": "1 carta"
+  },
+  {
+    "id": "ibge2023",
+    "tipo": "software-e-dados",
+    "subtipo": "conjunto de dados",
+    "autores": [{ "instituicao": "Instituto Brasileiro de Geografia e Estatística", "sigla": "IBGE" }],
+    "titulo": "Censo Demográfico 2022",
+    "subtitulo": "resultados do universo",
+    "cidade": "Rio de Janeiro",
+    "editora": "IBGE",
+    "data": { "ano": 2023 },
+    "descricao": "1 arquivo CSV",
+    "url": "https://exemplo.org/censo",
+    "acesso": { "ano": 2026, "mes": 12, "dia": 5 }
+  },
+  {
+    "id": "jasp2024",
+    "tipo": "software-e-dados",
+    "subtipo": "programa",
+    "autores": [{ "instituicao": "JASP Team" }],
+    "titulo": "JASP",
+    "versao": "0.18.3",
+    "cidade": "Amsterdam",
+    "editora": "University of Amsterdam",
+    "data": { "ano": 2024 },
+    "url": "https://jasp-stats.org",
+    "acesso": { "ano": 2026, "mes": 12, "dia": 5 }
+  },
+  {
+    "id": "silva2023",
+    "tipo": "pre-impressao",
+    "autores": [{ "sobrenome": "Silva", "prenomes": "Ana" }],
+    "titulo": "Ansiedade e escrita acadêmica",
+    "subtitulo": "um estudo exploratório",
+    "editora": "PsyArXiv",
+    "data": { "ano": 2023, "mes": 4, "dia": 10 },
+    "doi": "10.31234/osf.io/abcd1"
+  },
+  {
+    "id": "kobayashi1998",
+    "tipo": "imagem",
+    "autores": [{ "sobrenome": "Kobayashi", "prenomes": "K." }],
+    "titulo": "Doença do xixi",
+    "data": { "ano": 1998 },
+    "descricao": "1 fotografia, color., 46 cm x 63 cm"
+  },
+  {
+    "id": "mattos1987",
+    "tipo": "imagem",
+    "autores": [{ "sobrenome": "Mattos", "prenomes": "M. D." }],
+    "titulo": "Paisagem-Quatro Barras",
+    "data": { "ano": 1987 },
+    "descricao": "1 original de arte, óleo sobre tela, 40 cm x 50 cm",
+    "arquivo": "Coleção particular"
+  },
+  {
+    "id": "brasil1981",
+    "tipo": "mapa",
+    "autores": [],
+    "titulo": "Brasil e parte da América do Sul",
+    "subtitulo": "mapa político, escolar, rodoviário, turístico e regional",
+    "cidade": "São Paulo",
+    "editora": "Michalany",
+    "data": { "ano": 1981 },
+    "descricao": "1 mapa, color., 79 cm x 95 cm",
+    "escala": "1:600.000"
+  },
+  {
+    "id": "souza2022",
+    "tipo": "apresentacao",
+    "autores": [{ "sobrenome": "Souza", "prenomes": "Ana Beatriz" }],
+    "titulo": "Normas da ABNT para trabalhos acadêmicos",
+    "cidade": "Itajaí",
+    "editora": "Univali",
+    "data": { "ano": 2022, "mes": 8, "dia": 10 },
+    "descricao": "28 slides",
+    "url": "https://exemplo.org/slides",
+    "acesso": { "ano": 2026, "mes": 12, "dia": 5 }
+  }
+]

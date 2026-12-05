@@ -51,6 +51,14 @@ const CAMPOS_DO_TIPO: Record<TipoDeReferencia, string[]> = {
   verbete: ["publicacao", "edicao", "cidade", "editora", "paginas"],
   "documento-de-arquivo": ["subtitulo", "cidade", "editora", "descricao", "arquivo", "localNoArquivo"],
   generica: [],
+  "filme-e-video": ["cidade", "editora", "descricao", "canal"],
+  "documento-sonoro": ["publicacao", "cidade", "editora", "descricao"],
+  "entrevista-e-correspondencia": ["publicacao", "paginas", "cidade", "editora", "descricao", "arquivo", "localNoArquivo"],
+  "software-e-dados": ["subtitulo", "versao", "cidade", "editora", "descricao"],
+  "pre-impressao": ["subtitulo", "editora"],
+  imagem: ["cidade", "editora", "descricao", "arquivo"],
+  mapa: ["subtitulo", "cidade", "editora", "descricao", "escala"],
+  apresentacao: ["subtitulo", "cidade", "editora", "descricao"],
 };
 const DE_TODOS = ["id", "tipo", "autores", "titulo", "data", "url", "acesso", "notas"];
 
@@ -309,7 +317,7 @@ describe("editar uma referência", () => {
   it("ida e volta: as 27 obras do documento de prova e as da 5f-1b saem iguais do formulário, em todos os tipos", () => {
     // Desde a 5f-1b, com os tipos novos: o que o formulário ainda não mostra (a data do julgamento, os papéis da patente,
     // o caso do verbete, o texto da referência genérica) fica como estava.
-    const todas = [...provas, ...JSON.parse(readFileSync(join(PASTA_PROVA, "tipos-da-5f-1b.json"), "utf8")) as Referencia[]];
+    const todas = [...provas, ...["tipos-da-5f-1b.json", "tipos-da-5f-1b-2.json"].flatMap((f) => JSON.parse(readFileSync(join(PASTA_PROVA, f), "utf8")) as Referencia[])];
     expect(new Set(todas.map((r) => r.tipo))).toEqual(new Set(TIPOS_DE_REFERENCIA));
     for (const original of todas) {
       // O código não muda, e nada se perde (o DOI, que o formulário não mostra, continua).
