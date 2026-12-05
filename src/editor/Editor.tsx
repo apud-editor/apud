@@ -14,7 +14,10 @@ import { fraseDoQueSaiu } from "./atalhos-do-tipo";
 import { AparenciaDaNorma, ControleDaBarra, extensoesDoApud, inserirQuebra } from "./extensoes";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { posicoesDasListasQueFaltam } from "./listas-que-faltam";
-import { ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
+import { ControleDaObraNoBloco, ControleDaReferenciaNaLista, ListasNoTexto } from "./listas-no-texto";
+import JanelinhaDaObraNoBloco from "./JanelinhaDaObraNoBloco";
+import { BlocosDaObra } from "../telas/ReferenciaDaObraNoTexto";
+import { posicaoDoRetangulo } from "./seguir";
 import JanelinhaDaReferenciaNaLista from "./JanelinhaDaReferencia";
 import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
 import { escreverArroba, inserirCitacao, trocarCitacao } from "./citar";
@@ -146,6 +149,8 @@ export default function Editor({
   const listas = useMemo(() => listasDadas ?? new ListasNoTexto(() => Promise.resolve(null)), [listasDadas]);
   // A janelinha de uma referência da lista (5d-2).
   const referenciaNaLista = useMemo(() => new ControleDaReferenciaNaLista(), []);
+  // A janelinha do bloco "Referência da obra" (5f-3b).
+  const obraNoBloco = useMemo(() => new ControleDaObraNoBloco(), []);
   const podeCitar = !!lerReferencias;
   const notaCtl = useMemo(() => new ControleDaNota(), []);
   const imagens = useMemo(() => imagensDadas ?? new ImagensNoEditor(() => [], () => {}), [imagensDadas]);
@@ -306,6 +311,16 @@ export default function Editor({
     campo.click();
   };
 
+  /** Abre a janelinha com a busca da obra, embaixo do cursor; escolhida a obra, o bloco entra ali. */
+  const pedirReferenciaDaObra = () => {
+    if (!editor) return;
+    // Em cima de uma linha vazia, o bloco a substitui; senão entra depois do bloco do cursor.
+    const { $from } = editor.state.selection;
+    const pos = $from.parent.type.name === "paragraph" && $from.parent.content.size === 0 ? $from.before() : $from.after($from.depth > 0 ? 1 : 0);
+    const c = editor.view.coordsAtPos(editor.state.selection.from);
+    obraNoBloco.abrir("inserir", pos, posicaoDoRetangulo(c));
+  };
+
   // Blocos da barra "/" e do botão que precisam de mais que mudar o tipo do bloco.
   useEffect(() => {
     if (!editor) return;
@@ -315,6 +330,7 @@ export default function Editor({
         editor.view.dispatch(o === "quadro" ? inserirQuadro(editor.state) : inserirTabela(editor.state));
         editor.commands.focus();
       } else if (o === "referencia") abrirReferenciaNoCursor(editor.view, listaDaReferencia, titulos.modelo);
+      else if (o === "referencia-da-obra") pedirReferenciaDaObra();
       else escolherImagem();
     };
     return () => {
@@ -348,6 +364,7 @@ export default function Editor({
             (editor.view.nodeDOM(onde) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
           } else editor.chain().focus().insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }).run();
         } else if (o === "referencia") controle.aoPedir?.("referencia");
+        else if (o === "referencia-da-obra") pedirReferenciaDaObra();
         else if (o === "citacao") janela.abrirParaInserir("botao", editor.state.selection.to);
         else controle.aoPedir?.(o);
       },
@@ -444,6 +461,8 @@ export default function Editor({
       <MenuDoArroba controle={outraObra} previa={previaDaCitacao} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
       <ListasDosBlocos listas={listas} editor={editor} controle={referenciaNaLista} tituloDasConsultadas={listas.pronta?.tituloDasConsultadas ?? "Obras consultadas"} />
+      <BlocosDaObra listas={listas} editor={editor} controle={obraNoBloco} />
+      <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => editor?.commands.focus()} />
       <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} aoFechar={() => editor?.commands.focus()} />
       <AvisoDeCitacao controle={reconhecimento} />
       {estadoDaNota.aberta && (

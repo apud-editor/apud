@@ -5,7 +5,7 @@
 // Typst e aparece na prévia e no PDF. A gaveta mostra um resumo (decisão de
 // 20/11/2026: o Typst do navegador não devolve o texto da lista sozinho).
 
-import { citacoesDoTexto } from "../citacoes/motor";
+import { blocosDaObra, citacoesDoTexto } from "../citacoes/motor";
 import { ehInstituicao, obraOriginalDaCitacao, obrasDaCitacao, type Autor, type Bloco, type Citacao, type Referencia } from "../documento/modelo";
 import { NOME_DO_TIPO_NA_TELA } from "./formulario";
 
@@ -121,10 +121,31 @@ export function contarCitacoes(blocos: Bloco[]): Map<string, number> {
   return vezesDasObras(citacoesDoTexto(blocos));
 }
 
-/** O que a confirmação de apagar diz. Sem citações, não precisa de confirmação (devolve null). */
-export function avisoDeApagar(vezes: number): string | null {
-  if (vezes <= 0) return null;
-  const quantas = vezes === 1 ? "citada 1 vez" : `citada ${vezes} vezes`;
-  const marcadas = vezes === 1 ? "A citação fica marcada" : "As citações ficam marcadas";
-  return `Esta fonte é ${quantas} no texto. ${marcadas} como referência apagada.`;
+/** Em quantos blocos "Referência da obra" cada fonte está (5f-3b). */
+export function contarBlocosDaObra(blocos: Bloco[]): Map<string, number> {
+  const n = new Map<string, number>();
+  for (const b of blocosDaObra(blocos)) n.set(b.obra, (n.get(b.obra) ?? 0) + 1);
+  return n;
+}
+
+/**
+ * O que a confirmação de apagar diz. Sem citações e sem blocos de referência
+ * da obra, não precisa de confirmação (devolve null).
+ */
+export function avisoDeApagar(vezes: number, nosBlocos = 0): string | null {
+  if (vezes <= 0 && nosBlocos <= 0) return null;
+  const partes: string[] = [];
+  if (vezes > 0) {
+    const quantas = vezes === 1 ? "citada 1 vez" : `citada ${vezes} vezes`;
+    const marcadas = vezes === 1 ? "A citação fica marcada" : "As citações ficam marcadas";
+    partes.push(`Esta fonte é ${quantas} no texto. ${marcadas} como referência apagada.`);
+  }
+  if (nosBlocos > 0) {
+    partes.push(
+      nosBlocos === 1
+        ? `${vezes > 0 ? "Ela também está" : "Esta fonte está"} em 1 bloco de referência da obra. O bloco fica sem referência até você escolher outra obra.`
+        : `${vezes > 0 ? "Ela também está" : "Esta fonte está"} em ${nosBlocos} blocos de referência da obra. Os blocos ficam sem referência até você escolher outra obra.`,
+    );
+  }
+  return partes.join(" ");
 }

@@ -126,7 +126,7 @@ export interface ContextoDosMenus {
   aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
-  inserir: (o: "imagem" | "tabela" | "quadro" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias") => void;
+  inserir: (o: "imagem" | "tabela" | "quadro" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra") => void;
 }
 
 /** Só o que o programa faz hoje: cada item já existia, em botão, atalho ou tela. */
@@ -248,6 +248,12 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           id: "lista-de-referencias",
           rotulo: "Lista de referências",
           aoEscolher: () => c.inserir("lista-de-referencias"),
+        },
+        {
+          tipo: "acao",
+          id: "referencia-da-obra",
+          rotulo: "Referência da obra…",
+          aoEscolher: () => c.inserir("referencia-da-obra"),
         },
         {
           tipo: "acao",

@@ -25,7 +25,7 @@ export interface TipoDeBloco {
    * uma pergunta (qual imagem, qual o texto da nota) ou das duas. A barra só
    * apaga o "/..." e pede à tela (Editor.tsx); `aplicar` não faz nada.
    */
-  pedir?: "imagem" | "tabela" | "quadro" | "nota" | "referencia";
+  pedir?: "imagem" | "tabela" | "quadro" | "nota" | "referencia" | "referencia-da-obra";
 }
 
 const titulo = (nivel: 1 | 2 | 3 | 4 | 5): TipoDeBloco => ({
@@ -143,6 +143,16 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     aplicar: (c) => c.insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }),
     ativo: () => false,
     soNaBarra: true,
+  },
+  // Desde a 5f-3b: a referência de uma obra no meio do texto (a resenha, a ficha de leitura).
+  {
+    id: "referencia-da-obra",
+    rotulo: "Referência da obra",
+    buscas: ["referencia", "referência", "obra", "resenha", "fichamento", "ficha de leitura", "livro", "artigo"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+    pedir: "referencia-da-obra",
   },
   {
     id: "referencia-cruzada",
