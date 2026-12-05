@@ -145,9 +145,9 @@ describe("os tipos novos no CSL-JSON (para levar e trazer, 5f-2)", () => {
   });
 });
 
-describe("o arquivo .apud na versão 31 e a biblioteca na versão 3", () => {
+describe("o arquivo .apud desde a versão 31 e a biblioteca desde a versão 3", () => {
   it("as obras dos tipos novos vão e voltam no arquivo; um caso que não é do tipo estraga a obra", () => {
-    expect(VERSAO_DO_ARQUIVO).toBe(31);
+    expect(VERSAO_DO_ARQUIVO).toBeGreaterThanOrEqual(31);
     const r = lerArquivo(readFileSync(new URL("../../testes/artigos/univali-abnt/aqui-na-rua-nao-abnt.apud", import.meta.url), "utf8"));
     if (!r.ok) throw new Error(r.erro);
     // Com códigos próprios (o artigo de verdade já tem um "souza2019").
@@ -162,8 +162,8 @@ describe("o arquivo .apud na versão 31 e a biblioteca na versão 3", () => {
     expect(conferirReferencia({ ...porId("bertazzoli2008"), papeis: { inventor: [] } })).toBeNull();
   });
 
-  it("a biblioteca grava na 3 e guarda as obras dos tipos novos; a da versão 2 abre como está", () => {
-    expect(VERSAO_DA_BIBLIOTECA).toBe(3);
+  it("a biblioteca grava na versão atual e guarda as obras dos tipos novos; a da versão 2 abre como está", () => {
+    expect(VERSAO_DA_BIBLIOTECA).toBeGreaterThanOrEqual(3);
     let biblioteca = BIBLIOTECA_VAZIA;
     for (const obra of prova) biblioteca = cadastrarNaBiblioteca(biblioteca, obra, "2026-12-05T12:00:00.000Z").biblioteca;
     const texto = escreverBiblioteca(biblioteca);

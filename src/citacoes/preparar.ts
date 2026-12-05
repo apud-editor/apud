@@ -17,11 +17,11 @@
 // usam a mesma comparação do citeproc-js, e um teste confere que batem com a
 // ordem da lista.
 
-import { niveisDaInstituicao, type Autor, type Referencia } from "../documento/modelo";
+import { niveisDaInstituicao, type Autor, type PapelNaObra, type Referencia } from "../documento/modelo";
 import type { PerfilResolvido } from "../perfis";
 import { LeitorDeCitacoes, ORDEM_DAS_LETRAS } from "../modelos/citacoes";
 import { autoresComAInstituicao } from "./instituicao";
-import { AUTORES_DA_CHAMADA, dataNoCsl, nomeNoCsl, paraCslJson, TEXTO_PRONTO, tipoNoCsl, type ItemCsl, type NomeCsl } from "./csl-json";
+import { AUTORES_DA_CHAMADA, dataNoCsl, nomeNoCsl, PAPEL_NO_CSL, paraCslJson, TEXTO_PRONTO, tipoNoCsl, type ItemCsl, type NomeCsl } from "./csl-json";
 import { nomeDaInstituicao } from "./instituicao";
 import { ehInstituicao } from "../documento/modelo";
 
@@ -93,7 +93,7 @@ function emMaiusculas(n: NomeCsl, soAPrincipal: boolean): NomeCsl {
  * lei e a jurisprudência escolhem o destaque no estilo: na epígrafe, ou na
  * publicação quando há (5f-1b).
  */
-const TITULO_SEM_DESTAQUE = new Set(["capitulo", "artigo", "evento", "noticia", "lei", "verbete", "jurisprudencia"]);
+const TITULO_SEM_DESTAQUE = new Set(["capitulo", "artigo", "evento", "noticia", "lei", "verbete", "jurisprudencia", "pre-impressao"]);
 
 /** A parte de uma obra maior que leva a editora, a cidade, a edição e as páginas do livro: o capítulo e o verbete (5f-1b). */
 const PARTE_DE_LIVRO = new Set(["capitulo", "verbete"]);
@@ -101,12 +101,74 @@ const PARTE_DE_LIVRO = new Set(["capitulo", "verbete"]);
 /** Um nome na ordem direta, como escrito: "Maria Cristina Valim Lourenço Gomes", "Universidade Estadual de Campinas". */
 const naOrdemDireta = (a: Autor) => (ehInstituicao(a) ? nomeDaInstituicao(a) : [a.prenomes, a.sobrenome].filter(Boolean).join(" "));
 
-/** Os papéis da patente (5f-1b; NBR 6023:2025, 7.9), na ordem da norma e com o rótulo: "Depositante: X; Y. Procurador: Z". */
-const PAPEIS_DA_PATENTE = [
+/**
+ * Os papéis que a ABNT escreve depois do título, na ordem direta, com o rótulo (no plural quando a
+ * norma o põe) e na ordem dos exemplos da NBR 6023:2025: a patente (7.9, "Depositante: X. Procurador:
+ * Y"; 5f-1b), o filme (7.13.1, "Direção: X. Produção: Y. Intérpretes: A; B. Roteiro: C"), o documento
+ * sonoro (7.13.3 a 7.13.5, "Compositor: X. Intérprete: Y", "Locução: Z"), a entrevista
+ * ("Entrevistador: X", "Entrevistadores: X; Y") e a correspondência (7.5, "Destinatário: X"; 5f-1b-2).
+ */
+const PAPEIS_NA_ABNT: ReadonlyArray<readonly [PapelNaObra, string, string?]> = [
+  ["diretor", "Direção"],
+  ["produtor", "Produção"],
+  ["compositor", "Compositor", "Compositores"],
+  ["interprete", "Intérprete", "Intérpretes"],
+  ["roteirista", "Roteiro"],
+  ["apresentador", "Locução"],
+  ["entrevistador", "Entrevistador", "Entrevistadores"],
+  ["destinatario", "Destinatário"],
   ["depositante", "Depositante"],
   ["titular", "Titular"],
   ["procurador", "Procurador"],
-] as const;
+];
+
+/** Os papéis com o rótulo, como a ABNT os escreve depois do título (ou nada). */
+function papeisNaAbnt(ref: Referencia): string | undefined {
+  const partes = PAPEIS_NA_ABNT.flatMap(([papel, rotulo, plural]) => {
+    const quem = ref.papeis?.[papel];
+    return quem?.length ? [`${quem.length > 1 && plural ? plural : rotulo}: ${quem.map(naOrdemDireta).join("; ")}`] : [];
+  });
+  return partes.length ? partes.join(". ") : undefined;
+}
+
+/** Os tipos que levam a descrição física depois da data, na ABNT (em medium; 5f-1b e 5f-1b-2). */
+const COM_DESCRICAO_FISICA = new Set(["documento-de-arquivo", "filme-e-video", "documento-sonoro", "entrevista-e-correspondencia", "software-e-dados", "imagem", "mapa", "apresentacao"]);
+
+/** A parte de uma obra maior que entra pelo título dela, sem destaque, quando a obra maior não tem autor (5f-1b-2): o verbete e a faixa ou o episódio. */
+const PARTE_PELO_TITULO_DO_TODO = new Set(["verbete", "documento-sonoro"]);
+
+/**
+ * Os nomes pelos quais a obra sem autor entra na APA (5f-1b-2), como o apa.csl os põe no lugar do
+ * autor: o filme pela direção, o vídeo pelo canal (APA 7, 10.12: "Fulano. (2020). *Título* [Vídeo].
+ * YouTube."), a música pelo intérprete ou pelo compositor, o podcast por quem o apresenta (10.13).
+ */
+function quemEntraNaApa(ref: Referencia): { variavel: string; autores: Autor[]; tirar?: string[] } | undefined {
+  const papeis = ref.papeis ?? {};
+  if (ref.tipo === "filme-e-video") {
+    if (papeis.diretor?.length) return { variavel: "director", autores: papeis.diretor };
+    if (ref.canal?.trim()) return { variavel: "author", autores: [{ instituicao: ref.canal.trim() }] };
+  }
+  if (ref.tipo === "documento-sonoro") {
+    if (ref.subtipo === "podcast" && papeis.apresentador?.length) return { variavel: "host", autores: papeis.apresentador };
+    // A música (APA 7, 10.13): o apa.csl põe o compositor no lugar do autor e o intérprete entre
+    // colchetes, "[Interpretado por …]". Quando são as mesmas pessoas, o artista sai uma vez só.
+    const { compositor, interprete } = papeis;
+    const mesmos = compositor?.length && interprete?.length && JSON.stringify(compositor) === JSON.stringify(interprete);
+    if (mesmos) return { variavel: "author", autores: interprete!, tirar: ["performer", "composer"] };
+    if (compositor?.length) return { variavel: "composer", autores: compositor };
+    if (interprete?.length) return { variavel: "author", autores: interprete, tirar: ["performer"] };
+  }
+  return undefined;
+}
+
+/** O que a APA escreve entre colchetes depois do título, pelo caso do tipo (5f-1b-2). */
+const NA_APA_ENTRE_COLCHETES: Record<string, string> = {
+  filme: "Filme",
+  vídeo: "Vídeo",
+  podcast: "Episódio de podcast",
+  programa: "Programa de computador",
+  "conjunto de dados": "Conjunto de dados",
+};
 
 /** O relator da jurisprudência com o rótulo: "Relator: Min. X", ou como escrito quando a pessoa já escreveu a palavra ("Relatora: Min. Ellen Gracie"). */
 const comORotuloDoRelator = (relator: string) => (/^relator/i.test(relator) ? relator : `Relator: ${relator}`);
@@ -188,7 +250,9 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
     // A NBR 6023:2025 não tem modelo próprio para ela; é a forma dos guias das bibliotecas.
     principal = titulo(ref.numero, ref.subtitulo ? `${ref.titulo}: ${ref.subtitulo}` : ref.titulo, false, regras, forma);
   } else {
-    principal = titulo(ref.titulo, ref.subtitulo, TITULO_SEM_DESTAQUE.has(ref.tipo), regras, forma);
+    // A entrevista publicada numa revista (5f-1b-2) tem o título sem destaque, como o artigo.
+    const semDestaque = TITULO_SEM_DESTAQUE.has(ref.tipo) || (ref.tipo === "entrevista-e-correspondencia" && p !== undefined);
+    principal = titulo(ref.titulo, ref.subtitulo, semDestaque, regras, forma);
   }
   // Lei na ABNT: o "[Constituição (1988)]." do começo do título vai sem destaque
   // (em genre), e o resto do título leva o negrito (NBR 6023:2025, 7.11.1).
@@ -258,14 +322,56 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   if (ref.tipo === "patente") {
     if (ref.dataDoDeposito) item.submitted = dataNoCsl(ref.dataDoDeposito);
     if (semData && ref.dataDoDeposito) item["call-number"] = String(ref.dataDoDeposito.ano);
-    if (abnt) {
-      const papeis = PAPEIS_DA_PATENTE.flatMap(([papel, rotulo]) => {
-        const quem = ref.papeis?.[papel];
-        return quem?.length ? [`${rotulo}: ${quem.map(naOrdemDireta).join("; ")}`] : [];
-      });
-      pos("references", papeis.join(". "));
-    }
     pos("number", ref.numero ? (abnt ? ref.numero : numeroDaPatenteNaApa(ref.numero)) : undefined);
+  }
+  // Os papéis depois do título, na ABNT (em references; a patente na 5f-1b, o filme, o som, a entrevista e
+  // a carta na 5f-1b-2). A jurisprudência usa references para o relator e não tem papéis.
+  if (abnt && ref.tipo !== "jurisprudencia") pos("references", papeisNaAbnt(ref));
+  // Na APA, os papéis vão nas variáveis de nome do CSL, que o apa.csl escreve: a direção, o entrevistador, o destinatário…
+  if (!abnt) {
+    for (const [papel, variavel] of Object.entries(PAPEL_NO_CSL)) {
+      if (papel === "tradutor" || papel === "ilustrador") continue;
+      const quem = ref.papeis?.[papel as PapelNaObra];
+      if (quem?.length) item[variavel] = nomes(quem);
+    }
+    // A obra sem autor que o apa.csl põe por outro nome no lugar do autor: a citação segue (AUTORES_DA_CHAMADA).
+    const outro = temAutor ? undefined : quemEntraNaApa(ref);
+    if (outro) {
+      item[outro.variavel] = nomes(outro.autores);
+      item[AUTORES_DA_CHAMADA] = outro.autores;
+      for (const v of outro.tirar ?? []) delete item[v];
+    }
+    // A entrevista publicada sai como o artigo da revista, sem o entrevistador solto entre parênteses.
+    if (ref.tipo === "entrevista-e-correspondencia" && p) delete item.interviewer;
+    // A carta e o e-mail (5f-1b-2): o apa.csl os trata como comunicação pessoal, que fica fora da lista
+    // (APA 7, 8.9). A carta que se cita com referência é a publicada ou guardada num arquivo: sai como
+    // documento de arquivo, com a descrição entre colchetes (10.8). A comunicação pessoal de verdade
+    // é a citação sem referência do Apud.
+    if (item.type === "personal_communication") item.type = "manuscript";
+    pos("genre", ref.subtipo ? NA_APA_ENTRE_COLCHETES[ref.subtipo] : undefined);
+  }
+
+  // Os campos da 5f-1b-2: a versão do programa ("Versão 0.18.3"), a escala do mapa ("Escala 1:600.000") e,
+  // na ABNT, o canal do vídeo ("Publicado pelo canal X", em archive; NBR 6023:2025, 7.13.2).
+  pos("version", ref.versao);
+  pos("scale", ref.escala);
+  if (abnt && ref.tipo === "filme-e-video" && ref.canal?.trim()) item.archive = `Publicado pelo canal ${ref.canal.trim()}`;
+  // A descrição física (5f-1b-2), na ABNT depois da data (em medium): "1 DVD (106 min)", "1 carta",
+  // "1 mapa, color.". Na APA, a da imagem e da apresentação vai entre colchetes (em genre).
+  if (abnt && COM_DESCRICAO_FISICA.has(ref.tipo)) pos("medium", ref.descricao);
+  if (!abnt && (ref.tipo === "imagem" || ref.tipo === "apresentacao" || (ref.tipo === "entrevista-e-correspondencia" && ref.subtipo !== "entrevista"))) pos("genre", ref.descricao);
+  if (ref.tipo === "imagem" || ref.tipo === "entrevista-e-correspondencia") {
+    pos("archive", ref.arquivo);
+    pos("archive_location", ref.localNoArquivo);
+  }
+  // A pré-impressão (5f-1b-2). ABNT, sem modelo próprio na norma: o repositório com o destaque, como a
+  // revista de um artigo, e "Preprint" (em status): "**PsyArXiv**, 10 abr. 2023. Preprint. DOI: …". APA
+  // (10.8): "*Título* [Preprint]. PsyArXiv.", o repositório como a editora.
+  if (ref.tipo === "pre-impressao") {
+    if (abnt) {
+      pos("status", "Preprint");
+      pos("container-title", ref.editora?.trim());
+    } else pos("genre", "Preprint");
   }
   // O número da norma técnica: na APA, "(NBR 6023)" depois do título (na ABNT, ele é o título).
   if (ref.tipo === "norma-tecnica" && !abnt) pos("number", ref.numero);
@@ -274,7 +380,7 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   // 45 f.", e o arquivo com o lugar nele no fim, como a correspondência (NBR 6023:2025, 7.5). APA:
   // a descrição entre colchetes (em genre), [Manuscrito não publicado], e o arquivo (APA 7, 10.8).
   if (ref.tipo === "documento-de-arquivo") {
-    pos(abnt ? "medium" : "genre", ref.descricao);
+    if (!abnt) pos("genre", ref.descricao);
     pos("archive", ref.arquivo);
     pos("archive_location", ref.localNoArquivo);
   }
@@ -339,7 +445,8 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   // O verbete de um dicionário sem autor nem organizador (5f-1b): o dicionário entra pelo título,
   // com a primeira palavra em maiúsculas, e sem o destaque (NBR 6023:2025, 7.4: "POLÍTICA. In:
   // DICIONÁRIO da língua portuguesa"), como a obra sem autor; o abnt.csl não põe o negrito.
-  if (ref.tipo === "verbete" && abnt && p && !p.organizadores?.length && !p.autores?.length && tituloDaObraMaior !== undefined && regras.e("referências, obra sem autor", "entra pelo título, primeira palavra em maiúsculas")) {
+  // Desde a 5f-1b-2, também o disco da faixa e o podcast do episódio (NBR 6023:2025, 7.13.4: "In: FACE a face").
+  if (PARTE_PELO_TITULO_DO_TODO.has(ref.tipo) && abnt && p && !p.organizadores?.length && !p.autores?.length && tituloDaObraMaior !== undefined && regras.e("referências, obra sem autor", "entra pelo título, primeira palavra em maiúsculas")) {
     const { inicio, resto } = primeirasPalavras(tituloDaObraMaior);
     tituloDaObraMaior = [maiusculas(inicio), resto].filter(Boolean).join(" ");
   }
@@ -351,7 +458,9 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   // Paulo: Cortez", só em livros, relatórios e no livro de um capítulo ou dos anais.
   let editora: string | undefined;
   let cidade: string | undefined;
-  if (ref.tipo === "artigo" || ref.tipo === "noticia") cidade = p?.cidade;
+  if (ref.tipo === "artigo" || ref.tipo === "noticia" || (ref.tipo === "entrevista-e-correspondencia" && p)) cidade = p?.cidade;
+  // A pré-impressão na ABNT: o repositório já foi como a obra maior (5f-1b-2).
+  else if (ref.tipo === "pre-impressao" && abnt) cidade = ref.cidade;
   else if ((ref.tipo === "lei" || ref.tipo === "jurisprudencia") && p && abnt) {
     // A lei publicada dentro de outra obra (o Diário Oficial; 5c), e desde a 5f-1b a jurisprudência (a
     // Lex, o Diário da Justiça): a cidade é a da publicação.
@@ -374,7 +483,7 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   }
   pos("publisher", editora);
   pos("publisher-place", cidade);
-  pos("page", PARTE_DE_LIVRO.has(ref.tipo) || ref.tipo === "artigo" || ref.tipo === "evento" || (ref.tipo === "lei" && p && abnt) || (ref.tipo === "jurisprudencia" && p) ? ref.paginas : undefined);
+  pos("page", PARTE_DE_LIVRO.has(ref.tipo) || ref.tipo === "artigo" || ref.tipo === "entrevista-e-correspondencia" || ref.tipo === "evento" || (ref.tipo === "lei" && p && abnt) || (ref.tipo === "jurisprudencia" && p) ? ref.paginas : undefined);
   pos("number-of-pages", ref.tipo === "tese" ? ref.folhas : ref.tipo === "livro" || ref.tipo === "norma-tecnica" ? ref.numeroDePaginas : undefined);
   pos("edition", ref.tipo === "livro" || ref.tipo === "norma-tecnica" || (PARTE_DE_LIVRO.has(ref.tipo) && p) ? ref.edicao : undefined);
   // O livro e o capítulo (5f-1a): o volume do livro, o número de volumes e a coleção com o número.

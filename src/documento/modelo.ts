@@ -130,13 +130,20 @@
 //      relator, dataDoJulgamento, dataDoDeposito, descricao, arquivo,
 //      localNoArquivo, textoPronto). Tudo opcional: um documento até a 30 abre
 //      como está, e a cópia do modelo não muda.
+//  32. Etapa 5f-1b-2. Os outros oito tipos de obra do grupo A
+//      (filme-e-video, documento-sonoro, entrevista-e-correspondencia,
+//      software-e-dados, pre-impressao, imagem, mapa, apresentacao), os papéis
+//      deles (diretor, produtor, roteirista, interprete, compositor,
+//      apresentador, entrevistador, destinatario) e três campos (versao,
+//      escala, canal). Tudo opcional: um documento até a 31 abre como está, e
+//      a cópia do modelo não muda.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 31;
+export const VERSAO_DO_FORMATO = 32;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

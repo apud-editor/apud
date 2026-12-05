@@ -291,6 +291,14 @@
 //   PDF sai igual. A versão subiu para que um Apud que só conhece a 30 recuse
 //   o arquivo ("versão mais nova") em vez de recusar a obra de um tipo novo.
 //
+// Versão 32 (etapa 5f-1b-2): os outros oito tipos de obra (filme e vídeo,
+//   documento sonoro, entrevista e correspondência, programa e conjunto de
+//   dados, pré-impressão, imagem e obra de arte, mapa, apresentação de
+//   slides), os papéis deles (a direção, a produção, os intérpretes, o roteiro,
+//   o compositor, quem apresenta, quem entrevista, o destinatário) e três
+//   campos ("versao", "escala", "canal"). Tudo opcional: um arquivo da versão
+//   31 (ou anterior) abre como está, e a cópia do modelo não muda.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -384,7 +392,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 31;
+export const VERSAO_DO_ARQUIVO = 32;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1374,6 +1382,10 @@ const CAMPOS_DE_TEXTO = [
   "descricao",
   "arquivo",
   "localNoArquivo",
+  // Versão 32 (5f-1b-2).
+  "versao",
+  "escala",
+  "canal",
 ] as const;
 
 /**

@@ -13,13 +13,13 @@ import { anoDoItem, formaDosDados, prepararReferencias } from "./preparar";
 const PASTA = join(import.meta.dirname, "..", "..", "testes", "prova");
 const doApud = JSON.parse(readFileSync(join(PASTA, "referencias.json"), "utf8")) as Referencia[];
 const porId = (id: string) => doApud.find((r) => r.id === id)!;
-const daProva5f1b = JSON.parse(readFileSync(join(PASTA, "tipos-da-5f-1b.json"), "utf8")) as Referencia[];
+const daProva5f1b = ["tipos-da-5f-1b.json", "tipos-da-5f-1b-2.json"].flatMap((f) => JSON.parse(readFileSync(join(PASTA, f), "utf8")) as Referencia[]);
 const abnt = carregarNorma("abnt.txt").perfil;
 const apa = carregarNorma("apa.txt").perfil;
 const preparada = (id: string, perfil = abnt) => prepararReferencias([porId(id)], perfil)[id];
 
 describe("as referências do documento de prova", () => {
-  it("são 27, dos 10 tipos da versão 1; com as da 5f-1b (testes/prova/tipos-da-5f-1b.json), todos os tipos", () => {
+  it("são 27, dos 10 tipos da versão 1; com as da 5f-1b (testes/prova/tipos-da-5f-1b.json e tipos-da-5f-1b-2.json), todos os tipos", () => {
     expect(doApud).toHaveLength(27);
     expect(new Set(doApud.map((r) => r.tipo)).size).toBe(10);
     expect(new Set([...doApud, ...daProva5f1b].map((r) => r.tipo))).toEqual(new Set(TIPOS_DE_REFERENCIA));

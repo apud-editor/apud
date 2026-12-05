@@ -27,7 +27,7 @@
 // procurador, e o texto da referência genérica.
 
 import { nomeDaInstituicao } from "./instituicao";
-import { ehInstituicao, type Autor, type Data, type Referencia, type TipoDeReferencia, type TrechoDaReferencia } from "../documento/modelo";
+import { ehInstituicao, type Autor, type Data, type PapelNaObra, type Referencia, type TipoDeReferencia, type TrechoDaReferencia } from "../documento/modelo";
 
 /** Uma obra no formato CSL-JSON (https://citeproc-js.readthedocs.io/en/latest/csl-json/markup.html). */
 export type ItemCsl = { id: string; type: string } & Record<string, unknown>;
@@ -54,11 +54,42 @@ export const TIPO_NO_CSL: Record<TipoDeReferencia, string> = {
   verbete: "entry-dictionary",
   "documento-de-arquivo": "manuscript",
   generica: "document",
+  // Desde a 5f-1b-2 (o vídeo, o podcast e o e-mail vão como o Zotero os leva: filme, gravação de som, carta).
+  "filme-e-video": "motion_picture",
+  "documento-sonoro": "song",
+  "entrevista-e-correspondencia": "interview",
+  "software-e-dados": "software",
+  "pre-impressao": "article",
+  imagem: "graphic",
+  mapa: "map",
+  apresentacao: "speech",
 };
+
+/**
+ * Os papéis das pessoas no CSL (5f-1a e 5f-1b-2): as variáveis de nome que o Zotero usa. Os da patente
+ * (depositante, titular, procurador) não têm variável no CSL (a 5f-2 decide).
+ */
+export const PAPEL_NO_CSL: Partial<Record<PapelNaObra, string>> = {
+  tradutor: "translator",
+  ilustrador: "illustrator",
+  diretor: "director",
+  produtor: "producer",
+  roteirista: "script-writer",
+  interprete: "performer",
+  compositor: "composer",
+  apresentador: "host",
+  entrevistador: "interviewer",
+  destinatario: "recipient",
+};
+
+/** Os tipos cuja descrição é física (o suporte, a duração) e vai em medium; nos outros, ela diz o que o documento é (genre). */
+const DESCRICAO_FISICA = new Set<TipoDeReferencia>(["filme-e-video", "documento-sonoro", "imagem", "software-e-dados"]);
 
 /** O tipo do CSL de uma obra: o do tipo e, quando o caso muda o tipo, o do caso (5f-1b: o verbete de enciclopédia). */
 export function tipoNoCsl(ref: Referencia): string {
   if (ref.tipo === "verbete" && ref.subtipo === "enciclopédia") return "entry-encyclopedia";
+  if (ref.tipo === "entrevista-e-correspondencia" && (ref.subtipo === "carta" || ref.subtipo === "e-mail")) return "personal_communication";
+  if (ref.tipo === "software-e-dados" && ref.subtipo === "conjunto de dados") return "dataset";
   return TIPO_NO_CSL[ref.tipo];
 }
 
@@ -150,7 +181,10 @@ export function paraCslJson(ref: Referencia): ItemCsl {
     "collection-number": ref.tipo === "relatorio" ? undefined : ref.numeroNaSerie,
     volume: ref.volume ?? p?.volume,
     issue: p?.numero,
-    genre: ref.tipo === "tese" && ref.tipoDoTrabalho ? [ref.tipoDoTrabalho, ref.grau && `(${ref.grau})`].filter(Boolean).join(" ") : ref.tipo === "rede-social" ? ref.tipoDaPostagem : ref.descricao,
+    genre: ref.tipo === "tese" && ref.tipoDoTrabalho ? [ref.tipoDoTrabalho, ref.grau && `(${ref.grau})`].filter(Boolean).join(" ") : ref.tipo === "rede-social" ? ref.tipoDaPostagem : DESCRICAO_FISICA.has(ref.tipo) ? undefined : ref.descricao,
+    medium: DESCRICAO_FISICA.has(ref.tipo) ? ref.descricao : undefined,
+    version: ref.versao,
+    scale: ref.escala,
     "collection-title": ref.serie,
     archive: ref.tipo === "tese" ? ref.repositorio?.trim() : ref.arquivo,
     archive_location: ref.localNoArquivo,
@@ -162,8 +196,7 @@ export function paraCslJson(ref: Referencia): ItemCsl {
     note: ref.notas?.trim(),
     // Os campos de descrição (5f-1a).
     "container-author": nomesNoCsl(p?.autores),
-    translator: nomesNoCsl(ref.papeis?.tradutor),
-    illustrator: nomesNoCsl(ref.papeis?.ilustrador),
+    ...Object.fromEntries(Object.entries(PAPEL_NO_CSL).map(([papel, variavel]) => [variavel, nomesNoCsl(ref.papeis?.[papel as PapelNaObra])])),
     "original-title": o?.titulo,
     "original-date": o?.data ? dataNoCsl(o.data) : undefined,
     "original-publisher": o?.editora,
