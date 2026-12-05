@@ -2,7 +2,7 @@
 
 **Onde mora este documento (desde 05/12/2026):** aqui, no repositório (`documentos/pendencias.md`), e não mais no Projeto do Claude, onde se chamava claude/pendencias.md (escolha do Francisco, 05/12/2026). Cada PR atualiza esta lista no mesmo PR do código. O plano está em `documentos/plano-v2.md`, e o registro de cada parte, desde a 5f-1a, em `documentos/estado/`.
 
-Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao começar uma parte nova, conferir esta lista. Ao fazer o PR de uma pendência, mover o item para "Resolvidas" e apagar o item de "Deixado por". (Atualizada em 05/12/2026, depois da 5f-1b-2: a próxima parte é a 5f-2.)
+Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao começar uma parte nova, conferir esta lista. Ao fazer o PR de uma pendência, mover o item para "Resolvidas" e apagar o item de "Deixado por". (Atualizada em 05/12/2026, depois da 5f-2a: a próxima parte é a 5f-2b.)
 
 **Resolvidas na 3j-1 (PR #57, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-5.md):**
 - O tamanho da citação longa na APA em "Todos os iguais" (era também o da tabela, da fonte e nota, dos títulos e do número da página).
@@ -109,6 +109,12 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 - **As duas pendências da 5e-4** (o antigo item 2 de "Deixado pela 5e"), por dentro: a marca "fora da lista" (`Documento.foraDaLista`; fora das letras 2020a e 2020b, escolha do Francisco) e o autor do livro no capítulo sem "(org.)" (`publicacao.autores`, o `container-author`; o abnt.csl aprendeu). As telas são da 5f-4.
 - **Os campos e os papéis novos** (ideias 29, 30 e 34): o tradutor e o ilustrador, a obra original, ISBN, ISSN, idioma, resumo, volume, número de volumes e de páginas, a coleção do livro, a chave legível e o `semForma`; a regra "citação, data da obra original" ("(Freud, 1930/2011)" na APA). O .apud na versão 30, a biblioteca na 2.
 - **Dois acertos no apa.csl, achados na 5f-1a:** o volume do livro saía "(V. 2)", e agora sai "(Vol. 2)" (APA 7, 9.20); a obra original saía "(Trabalho original publicado 1930)", sem o "em", e agora sai "(Trabalho original publicado em 1930)". Nenhum PDF de antes mudou (nenhuma obra tinha esses dados).
+
+## Deixado pela 5f-2a (05/12/2026; documentos/estado/5f-2a.md)
+1. **Para a 5f-2b:** BibTeX e RIS pela citation-js 0.9.0 (MIT; a moo é BSD e a whatwg-mimetype, MIT), passando pelo CSL-JSON da 5f-2a. Medido em 05/12/2026: o BibTeX traz bem o tradutor, a data original, o nome curto da revista e a coleção; o RIS traz o filme ("MPCT") como programa de TV e perde o diretor; levar para o BibTeX põe a tese em `@misc` e o capítulo em `@inbook`, com "[Online; accessed …]" no note. A `sync-fetch-undici` da citation-js serve para buscar endereços no Node e precisa ficar fora do pacote do navegador.
+2. **Para a 5f-2c:** o ISBN pela BrasilAPI (que junta a CBL, o Mercado Editorial, a Open Library e o Google Books), com a Open Library de reserva, e a busca por título no Crossref com a lista para escolher.
+3. **Para a 5f-4:** a tela de trazer (o arquivo, a lista para conferir com as repetidas, "já está na biblioteca", "trazer assim mesmo" e as perdas) e a de levar (da biblioteca e do trabalho, em CSL-JSON, BibTeX e RIS).
+4. **Os dados que só o Apud guarda** voltam da cópia mesmo quando a obra foi editada no Zotero, menos os que ficam dentro dos nomes (o nome conhecido e as partes da instituição, que voltam só com a cópia inteira; na jurisprudência, a jurisdição volta pelo tribunal).
 
 ## Deixado pela 5f-1b-2 (05/12/2026; documentos/estado/5f-1b-2.md)
 1. **A conferir no Windows pelo Francisco**, no instalador do PR: um trabalho em ABNT e um em APA de antes abrem sem "o modelo mudou", e o PDF sai igual; cadastrar uma obra funciona como antes, e a biblioteca abre depois de fechar e abrir o Apud.
