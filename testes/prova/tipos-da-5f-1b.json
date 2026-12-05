@@ -1,0 +1,100 @@
+[
+  {
+    "id": "stf2006",
+    "tipo": "jurisprudencia",
+    "autores": [{ "instituicao": "Supremo Tribunal Federal (2. Turma)", "jurisdicao": "Brasil" }],
+    "titulo": "Recurso Extraordinário 313060/SP",
+    "ementa": "Leis 10.927/91 e 11.262 do município de São Paulo. Seguro obrigatório contra furto e roubo de automóveis",
+    "relator": "Relatora: Min. Ellen Gracie",
+    "dataDoJulgamento": { "ano": 2005, "mes": 11, "dia": 29 },
+    "cidade": "Brasília, DF",
+    "editora": "Supremo Tribunal Federal",
+    "dataIncerta": "[2006]",
+    "url": "http://redir.stf.jus.br/paginadorpub/paginador.jsp?docTP=AC&docID=260670",
+    "acesso": { "ano": 2011, "mes": 8, "dia": 19 }
+  },
+  {
+    "id": "stj2007",
+    "tipo": "jurisprudencia",
+    "autores": [{ "instituicao": "Superior Tribunal de Justiça (1. Seção)", "jurisdicao": "Brasil" }],
+    "titulo": "Súmula n° 333",
+    "ementa": "Cabe mandado de segurança contra ato praticado em licitação promovida por sociedade de economia mista ou empresa pública",
+    "publicacao": { "titulo": "Diário da Justiça", "subtitulo": "seção 1", "cidade": "Brasília, DF", "volume": "ano 82", "numero": "32" },
+    "paginas": "246",
+    "data": { "ano": 2007, "mes": 2, "dia": 14 }
+  },
+  {
+    "id": "abnt2025",
+    "tipo": "norma-tecnica",
+    "autores": [{ "instituicao": "Associação Brasileira de Normas Técnicas", "sigla": "ABNT" }],
+    "numero": "ABNT NBR 6023",
+    "titulo": "Informação e documentação",
+    "subtitulo": "referências: elaboração",
+    "edicao": "3",
+    "cidade": "Rio de Janeiro",
+    "editora": "ABNT",
+    "data": { "ano": 2025 },
+    "numeroDePaginas": "68"
+  },
+  {
+    "id": "bertazzoli2008",
+    "tipo": "patente",
+    "autores": [{ "sobrenome": "Bertazzoli", "prenomes": "Rodnei" }],
+    "titulo": "Eletrodos de difusão gasosa modificados com catalisadores redox, processo e reator eletroquímico de síntese de peróxido de hidrogênio utilizando os mesmos",
+    "papeis": {
+      "depositante": [{ "instituicao": "Universidade Estadual de Campinas" }],
+      "procurador": [{ "sobrenome": "Gomes", "prenomes": "Maria Cristina Valim Lourenço" }]
+    },
+    "numero": "BR n. PI0600460-1A",
+    "dataDoDeposito": { "ano": 2006, "mes": 1, "dia": 27 },
+    "data": { "ano": 2008, "mes": 3, "dia": 25 }
+  },
+  {
+    "id": "politica1998",
+    "tipo": "verbete",
+    "autores": [],
+    "titulo": "Política",
+    "subtipo": "dicionário",
+    "publicacao": { "titulo": "Dicionário da língua portuguesa" },
+    "cidade": "Lisboa",
+    "editora": "Priberam Informática",
+    "data": { "ano": 1998 },
+    "url": "https://dicionario.priberam.org/política",
+    "acesso": { "ano": 1999, "mes": 3, "dia": 8 }
+  },
+  {
+    "id": "batuque2012",
+    "tipo": "verbete",
+    "autores": [],
+    "titulo": "Batuque",
+    "publicacao": { "titulo": "Dicionário do folclore brasileiro", "autores": [{ "sobrenome": "Cascudo", "prenomes": "Luís da Câmara" }] },
+    "edicao": "12",
+    "cidade": "São Paulo",
+    "editora": "Global",
+    "data": { "ano": 2012 },
+    "paginas": "59"
+  },
+  {
+    "id": "souza2019",
+    "tipo": "documento-de-arquivo",
+    "autores": [{ "sobrenome": "Souza", "prenomes": "Ana Beatriz" }],
+    "titulo": "Cadernos de campo",
+    "cidade": "Itajaí",
+    "data": { "ano": 2019, "mes": 5 },
+    "descricao": "1 manuscrito, 45 f.",
+    "arquivo": "Arquivo Histórico de Itajaí",
+    "localNoArquivo": "Fundo Souza, caixa 3"
+  },
+  {
+    "id": "lima2021",
+    "tipo": "generica",
+    "autores": [{ "sobrenome": "Lima", "prenomes": "Carla" }],
+    "titulo": "Mapa afetivo do bairro",
+    "data": { "ano": 2021 },
+    "textoPronto": [
+      { "texto": "LIMA, Carla. " },
+      { "texto": "Mapa afetivo do bairro", "negrito": true },
+      { "texto": ". Itajaí: edição da autora, 2021. 1 cartaz, color., 60 x 90 cm." }
+    ]
+  }
+]

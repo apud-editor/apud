@@ -124,13 +124,19 @@
 //      uma obra citada (Documento.foraDaLista). Tudo opcional: um documento até
 //      a 29 abre como está. A cópia do modelo ganha a regra "citação, data da
 //      obra original" no valor neutro (não mostrar).
+//  31. Etapa 5f-1b. Seis tipos de obra novos (jurisprudencia, norma-tecnica,
+//      patente, verbete, documento-de-arquivo, generica), os papéis da patente
+//      (depositante, titular, procurador) e os campos deles (subtipo, numero,
+//      relator, dataDoJulgamento, dataDoDeposito, descricao, arquivo,
+//      localNoArquivo, textoPronto). Tudo opcional: um documento até a 30 abre
+//      como está, e a cópia do modelo não muda.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 30;
+export const VERSAO_DO_FORMATO = 31;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

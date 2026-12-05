@@ -280,6 +280,17 @@
 //   Tudo opcional: um arquivo da versão 29 (ou anterior) abre como está, e o
 //   PDF sai igual.
 //
+// Versão 31 (etapa 5f-1b): seis tipos de obra novos (jurisprudência, norma
+//   técnica, patente, verbete, documento de arquivo e a referência genérica),
+//   os papéis da patente (depositante, titular, procurador) e os campos deles:
+//   o caso do tipo ("subtipo"), o número do documento ("numero"), o relator e
+//   a data do julgamento, a data do depósito, a descrição, o arquivo e o lugar
+//   nele, e o texto da referência genérica ("textoPronto", em pedaços com as
+//   marcas, como a referência escrita à mão). Tudo opcional, e a cópia do
+//   modelo não muda: um arquivo da versão 30 (ou anterior) abre como está, e o
+//   PDF sai igual. A versão subiu para que um Apud que só conhece a 30 recuse
+//   o arquivo ("versão mais nova") em vez de recusar a obra de um tipo novo.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -293,6 +304,8 @@ import {
   tamanhoDoEspacoValido,
   TIPOS_DE_REFERENCIA,
   PAPEIS_DA_OBRA,
+  SUBTIPOS,
+  type TipoDeReferencia,
   FORMAS_DO_AUTOR_NO_TEXTO,
   type FormaDoAutorNoTexto,
   type CitacaoAMao,
@@ -371,7 +384,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 30;
+export const VERSAO_DO_ARQUIVO = 31;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -600,21 +613,29 @@ function conferirDocumento(v: unknown): Documento | string {
 
 const MARCAS_DA_REFERENCIA = ["italico", "negrito", "sublinhado", "versalete", "sobrescrito", "subscrito"] as const;
 
+/** Os pedaços de uma referência escrita pela pessoa (5d-1b; desde a 5f-1b, também a referência genérica). */
+function conferirTrechosDaReferencia(v: unknown): TrechoDaReferencia[] | null {
+  if (!Array.isArray(v)) return null;
+  const pedacos: TrechoDaReferencia[] = [];
+  for (const p of v) {
+    if (!objeto(p) || !texto(p.texto) || !opcional(p.endereco, texto)) return null;
+    if (!MARCAS_DA_REFERENCIA.every((m) => opcional(p[m], simOuNao))) return null;
+    const pedaco: TrechoDaReferencia = { texto: p.texto };
+    for (const m of MARCAS_DA_REFERENCIA) if (p[m]) pedaco[m] = true;
+    if (p.endereco) pedaco.endereco = p.endereco;
+    pedacos.push(pedaco);
+  }
+  return pedacos;
+}
+
 /** As referências escritas à mão de uma lista (5d-1b): pelo código da obra, o texto em pedaços e o que o Apud escrevia. */
 function conferirReferenciasAMao(v: unknown): Record<string, ReferenciaAMao> | null {
   if (!objeto(v)) return null;
   const saida: Record<string, ReferenciaAMao> = {};
   for (const [id, r] of Object.entries(v)) {
-    if (!objeto(r) || !texto(r.automatica) || !Array.isArray(r.texto)) return null;
-    const pedacos: TrechoDaReferencia[] = [];
-    for (const p of r.texto) {
-      if (!objeto(p) || !texto(p.texto) || !opcional(p.endereco, texto)) return null;
-      if (!MARCAS_DA_REFERENCIA.every((m) => opcional(p[m], simOuNao))) return null;
-      const pedaco: TrechoDaReferencia = { texto: p.texto };
-      for (const m of MARCAS_DA_REFERENCIA) if (p[m]) pedaco[m] = true;
-      if (p.endereco) pedaco.endereco = p.endereco;
-      pedacos.push(pedaco);
-    }
+    if (!objeto(r) || !texto(r.automatica)) return null;
+    const pedacos = conferirTrechosDaReferencia(r.texto);
+    if (!pedacos) return null;
     saida[id] = { texto: pedacos, automatica: r.automatica };
   }
   return saida;
@@ -1347,6 +1368,12 @@ const CAMPOS_DE_TEXTO = [
   "numeroDeVolumes",
   "numeroDePaginas",
   "chave",
+  // Versão 31 (5f-1b): os campos dos tipos novos.
+  "numero",
+  "relator",
+  "descricao",
+  "arquivo",
+  "localNoArquivo",
 ] as const;
 
 /**
@@ -1382,6 +1409,10 @@ export function conferirReferencia(v: unknown): Referencia | null {
     if (!objeto(o) || !["titulo", "editora", "cidade"].every((c) => opcional(o[c], texto)) || !opcional(o.data, conferirData)) return null;
   }
   if (!opcional(v.semForma, objeto)) return null;
+  // Versão 31 (5f-1b): o caso do tipo (da lista do tipo), as datas do julgamento e do depósito e o texto da genérica.
+  if (v.subtipo !== undefined && !(SUBTIPOS[v.tipo as TipoDeReferencia] ?? []).includes(v.subtipo as string)) return null;
+  if (!opcional(v.dataDoJulgamento, conferirData) || !opcional(v.dataDoDeposito, conferirData)) return null;
+  if (v.textoPronto !== undefined && !conferirTrechosDaReferencia(v.textoPronto)) return null;
   // Versão 29 (5e): a ligação com a obra da biblioteca.
   if (v.biblioteca !== undefined) {
     const b = v.biblioteca;

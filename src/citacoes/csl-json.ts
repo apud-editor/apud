@@ -17,9 +17,17 @@
 // tradutor em translator, a obra original em original-*, a chave em
 // citation-key, o autor do livro em container-author…), e o que veio de fora
 // sem lugar (semForma) volta como chegou, sem passar por cima de um campo do Apud.
+//
+// Desde a 5f-1b, os tipos novos vão para os tipos do Zotero (TIPO_NO_CSL), com
+// o número do documento em number, a data do depósito da patente em submitted,
+// a data do julgamento em issued (quando a jurisprudência não tem a data da
+// publicação), o tribunal em authority e a descrição, o arquivo e o lugar nele
+// do documento de arquivo em genre, archive e archive_location. Não têm lugar
+// no CSL-JSON (a 5f-2 decide): o relator, o depositante, o titular e o
+// procurador, e o texto da referência genérica.
 
 import { nomeDaInstituicao } from "./instituicao";
-import { ehInstituicao, type Autor, type Data, type Referencia, type TipoDeReferencia } from "../documento/modelo";
+import { ehInstituicao, type Autor, type Data, type Referencia, type TipoDeReferencia, type TrechoDaReferencia } from "../documento/modelo";
 
 /** Uma obra no formato CSL-JSON (https://citeproc-js.readthedocs.io/en/latest/csl-json/markup.html). */
 export type ItemCsl = { id: string; type: string } & Record<string, unknown>;
@@ -39,7 +47,41 @@ export const TIPO_NO_CSL: Record<TipoDeReferencia, string> = {
   evento: "paper-conference",
   noticia: "article-newspaper",
   "rede-social": "post",
+  // Desde a 5f-1b, os tipos do Zotero (Caso, Norma, Patente, Verbete de dicionário, Manuscrito, Documento).
+  jurisprudencia: "legal_case",
+  "norma-tecnica": "standard",
+  patente: "patent",
+  verbete: "entry-dictionary",
+  "documento-de-arquivo": "manuscript",
+  generica: "document",
 };
+
+/** O tipo do CSL de uma obra: o do tipo e, quando o caso muda o tipo, o do caso (5f-1b: o verbete de enciclopédia). */
+export function tipoNoCsl(ref: Referencia): string {
+  if (ref.tipo === "verbete" && ref.subtipo === "enciclopédia") return "entry-encyclopedia";
+  return TIPO_NO_CSL[ref.tipo];
+}
+
+/**
+ * O campo do item que leva o texto da referência genérica (5f-1b) até a lista: o processador não o
+ * lê, e a lista troca o que ele montou por este texto (citacoes/lista.ts), em qualquer estilo.
+ * Nunca vai para fora (paraCslJson não o põe; quem o põe é prepararReferencias).
+ */
+export const TEXTO_PRONTO = "apud-texto-pronto";
+
+/** O texto da referência genérica guardado no item, ou nada. */
+export const textoProntoDoItem = (item: ItemCsl | undefined): TrechoDaReferencia[] | undefined => item?.[TEXTO_PRONTO] as TrechoDaReferencia[] | undefined;
+
+/**
+ * O campo do item que diz por quem a obra sem autor entra na citação, quando o estilo a põe no lugar
+ * do autor por outro nome (5f-1b): o verbete sem autor na APA entra pelo autor do dicionário ou por
+ * quem o publica (APA 7, 10.3: "Merriam-Webster. (n.d.). Culture."), e a citação no texto segue
+ * (Merriam-Webster, n.d.). Só os estilos do Apud o põem (preparar.ts); o motor o lê (motor.ts).
+ */
+export const AUTORES_DA_CHAMADA = "apud-autores-da-chamada";
+
+/** Os autores pelos quais a obra entra na citação, quando o estilo os põe (ou nada). */
+export const autoresDaChamadaDoItem = (item: ItemCsl | undefined): Autor[] | undefined => item?.[AUTORES_DA_CHAMADA] as Autor[] | undefined;
 
 /** As partes da data do CSL: { "date-parts": [[2024, 5, 2]] }. */
 export function dataNoCsl(d: Data): { "date-parts": number[][] } {
@@ -84,14 +126,18 @@ export function paraCslJson(ref: Referencia): ItemCsl {
   const o = ref.original;
   const item = sem({
     id: ref.id,
-    type: TIPO_NO_CSL[ref.tipo],
+    type: tipoNoCsl(ref),
     title: comSubtitulo(ref.titulo, ref.subtitulo),
     author: nomes.length && !organizados ? nomes : undefined,
     editor: organizados && nomes.length ? nomes : p?.organizadores?.length ? p.organizadores.map(nomeNoCsl) : undefined,
     "container-title": p ? comSubtitulo(p.titulo, p.subtitulo) : undefined,
     // O nome curto da revista (5c, decisão 30): só aparece quando o estilo o pede.
     "container-title-short": p?.tituloAbreviado?.trim(),
-    issued: ref.data ? dataNoCsl(ref.data) : ref.dataIncerta ? { literal: ref.dataIncerta } : undefined,
+    issued: ref.data ? dataNoCsl(ref.data) : ref.dataIncerta ? { literal: ref.dataIncerta } : ref.dataDoJulgamento ? dataNoCsl(ref.dataDoJulgamento) : undefined,
+    // A data do depósito da patente (5f-1b), como o Zotero a leva ("filingDate").
+    submitted: ref.dataDoDeposito ? dataNoCsl(ref.dataDoDeposito) : undefined,
+    // O tribunal da jurisprudência (5f-1b), como o Zotero o leva ("court"): o nome sem a jurisdição.
+    authority: ref.tipo === "jurisprudencia" ? ref.autores.filter(ehInstituicao).map((a) => a.instituicao)[0] : undefined,
     URL: ref.url,
     accessed: ref.url && ref.acesso ? dataNoCsl(ref.acesso) : undefined,
     DOI: ref.doi,
@@ -100,13 +146,14 @@ export function paraCslJson(ref: Referencia): ItemCsl {
     "publisher-place": ref.cidade ?? p?.cidade,
     page: ref.paginas,
     // O número na série é o número do relatório; nos outros tipos (a coleção do livro, 5f-1a), o da coleção.
-    number: ref.numeroEletronico ?? (ref.tipo === "relatorio" ? ref.numeroNaSerie : undefined),
+    number: ref.numeroEletronico ?? (ref.tipo === "relatorio" ? ref.numeroNaSerie : undefined) ?? ref.numero,
     "collection-number": ref.tipo === "relatorio" ? undefined : ref.numeroNaSerie,
     volume: ref.volume ?? p?.volume,
     issue: p?.numero,
-    genre: ref.tipo === "tese" && ref.tipoDoTrabalho ? [ref.tipoDoTrabalho, ref.grau && `(${ref.grau})`].filter(Boolean).join(" ") : ref.tipo === "rede-social" ? ref.tipoDaPostagem : undefined,
+    genre: ref.tipo === "tese" && ref.tipoDoTrabalho ? [ref.tipoDoTrabalho, ref.grau && `(${ref.grau})`].filter(Boolean).join(" ") : ref.tipo === "rede-social" ? ref.tipoDaPostagem : ref.descricao,
     "collection-title": ref.serie,
-    archive: ref.tipo === "tese" ? ref.repositorio?.trim() : undefined,
+    archive: ref.tipo === "tese" ? ref.repositorio?.trim() : ref.arquivo,
+    archive_location: ref.localNoArquivo,
     "number-of-pages": ref.folhas ?? ref.numeroDePaginas,
     "number-of-volumes": ref.numeroDeVolumes,
     abstract: ref.ementa ?? ref.resumo,

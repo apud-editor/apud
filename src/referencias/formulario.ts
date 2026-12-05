@@ -22,7 +22,12 @@ import {
 // ---------------------------------------------------------------------------
 // O que cada tipo de fonte pede
 
-/** Os tipos na ordem em que aparecem no formulário: os mais comuns primeiro (escolha do Francisco, 20/11/2026). */
+/**
+ * Os tipos na ordem em que aparecem no formulário: os mais comuns primeiro (escolha do Francisco,
+ * 20/11/2026). Os tipos novos da 5f-1b (jurisprudência, norma técnica, patente, verbete, documento
+ * de arquivo, referência genérica) entram na tela na 5f-4, em botões com perguntas curtas; até lá,
+ * o formulário os abre (a descrição deles está aqui), mas não os oferece na escolha do tipo.
+ */
 export const TIPOS_NO_FORMULARIO: readonly TipoDeReferencia[] = [
   "artigo",
   "livro",
@@ -47,6 +52,12 @@ export const NOME_DO_TIPO_NA_TELA: Record<TipoDeReferencia, string> = {
   lei: "Lei",
   noticia: "Notícia",
   "rede-social": "Postagem em rede social",
+  jurisprudencia: "Jurisprudência",
+  "norma-tecnica": "Norma técnica",
+  patente: "Patente",
+  verbete: "Verbete de dicionário ou enciclopédia",
+  "documento-de-arquivo": "Documento de arquivo ou manuscrito",
+  generica: "Referência genérica",
 };
 
 /**
@@ -70,6 +81,12 @@ export const CAMPOS_DE_TEXTO = [
   "ementa",
   "perfil",
   "tipoDaPostagem",
+  // Desde a 5f-1b, os dos tipos novos.
+  "numero",
+  "relator",
+  "descricao",
+  "arquivo",
+  "localNoArquivo",
   "notas",
   "url",
   "publicacao.titulo",
@@ -111,10 +128,11 @@ export interface CampoDeTexto {
 }
 
 /** Os grupos que abrem por uma pergunta (o jeito do Mettzer: a pergunta abre só os campos do caso). */
-export type GrupoDoFormulario = "lei-publicada";
+export type GrupoDoFormulario = "lei-publicada" | "jurisprudencia-publicada";
 
 export const PERGUNTA_DO_GRUPO: Record<GrupoDoFormulario, string> = {
   "lei-publicada": "Publicada no Diário Oficial (ou dentro de outra obra)",
+  "jurisprudencia-publicada": "Publicada no Diário da Justiça (ou dentro de outra obra)",
 };
 
 export interface DescricaoDoTipo {
@@ -254,6 +272,72 @@ export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
       c("publicacao.titulo", "Rede social", "Instagram", true),
       c("cidade", "Cidade", undefined, true),
     ],
+  },
+  // Os tipos da 5f-1b. Os campos sem tela ainda (a data do julgamento e a do depósito, os papéis da
+  // patente, o caso do verbete, o texto da referência genérica) ficam como estão ao editar; a 5f-4 os põe na tela.
+  jurisprudencia: {
+    rotuloDosAutores: "Jurisdição e tribunal",
+    exemploDosAutores: "Brasil. Supremo Tribunal Federal (2. Turma)",
+    campos: [
+      c("titulo", "Tipo e número", "Recurso Extraordinário 313060/SP"),
+      c("ementa", "Ementa"),
+      c("relator", "Relator", "Min. Ellen Gracie"),
+      c("cidade", "Cidade", "Brasília, DF", true),
+      c("editora", "Quem publicou", "Supremo Tribunal Federal", true),
+      doGrupo("jurisprudencia-publicada", "publicacao.titulo", "Título da publicação", "Diário da Justiça"),
+      doGrupo("jurisprudencia-publicada", "publicacao.subtitulo", "Seção ou subtítulo", "seção 1"),
+      doGrupo("jurisprudencia-publicada", "publicacao.cidade", "Cidade da publicação", "Brasília, DF", true),
+      doGrupo("jurisprudencia-publicada", "publicacao.volume", "Volume, como escrito", "ano 82", true),
+      doGrupo("jurisprudencia-publicada", "publicacao.numero", "Número", "32", true),
+      doGrupo("jurisprudencia-publicada", "paginas", "Páginas", "246", true),
+    ],
+  },
+  "norma-tecnica": {
+    rotuloDosAutores: "Quem publica a norma",
+    exemploDosAutores: "Associação Brasileira de Normas Técnicas",
+    campos: [
+      c("numero", "Número da norma", "ABNT NBR 6023", true),
+      c("titulo", "Título", "Informação e documentação"),
+      c("subtitulo", "Subtítulo", "referências: elaboração"),
+      c("edicao", "Edição", "3", true),
+      c("cidade", "Cidade", "Rio de Janeiro", true),
+      c("editora", "Editora", "ABNT", true),
+    ],
+  },
+  patente: {
+    rotuloDosAutores: "Inventores",
+    campos: [
+      c("titulo", "Título da invenção"),
+      c("numero", "Número da patente", "BR n. PI0600460-1A", true),
+    ],
+  },
+  verbete: {
+    rotuloDosAutores: "Autor do verbete (se houver)",
+    rotuloDosOrganizadores: "Organizadores do dicionário ou da enciclopédia",
+    campos: [
+      c("titulo", "Verbete", "Política"),
+      c("publicacao.titulo", "Dicionário ou enciclopédia", "Dicionário da língua portuguesa"),
+      c("edicao", "Edição", "12", true),
+      c("cidade", "Cidade", "Lisboa", true),
+      c("editora", "Editora", "Priberam Informática"),
+      c("paginas", "Páginas", "59", true),
+    ],
+  },
+  "documento-de-arquivo": {
+    rotuloDosAutores: "Autores",
+    campos: [
+      c("titulo", "Título ou denominação", "Diário de viagem"),
+      c("subtitulo", "Subtítulo"),
+      c("cidade", "Cidade", "Rio de Janeiro", true),
+      c("editora", "Instituição (se houver)", undefined, true),
+      c("descricao", "Descrição", "1 manuscrito, 45 f."),
+      c("arquivo", "Arquivo ou acervo", "Arquivo Nacional"),
+      c("localNoArquivo", "Lugar no arquivo", "Fundo Rui Barbosa, caixa 3"),
+    ],
+  },
+  generica: {
+    rotuloDosAutores: "Autores (para a citação no texto)",
+    campos: [c("titulo", "Título (para a citação e a ordem da lista)")],
   },
 };
 

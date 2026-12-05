@@ -2,7 +2,7 @@
 
 **Onde mora este documento (desde 05/12/2026):** aqui, no repositório (`documentos/pendencias.md`), e não mais no Projeto do Claude, onde se chamava claude/pendencias.md (escolha do Francisco, 05/12/2026). Cada PR atualiza esta lista no mesmo PR do código. O plano está em `documentos/plano-v2.md`, e o registro de cada parte, desde a 5f-1a, em `documentos/estado/`.
 
-Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao começar uma parte nova, conferir esta lista. Ao fazer o PR de uma pendência, mover o item para "Resolvidas" e apagar o item de "Deixado por". (Atualizada em 05/12/2026, depois da 5f-1a: a próxima parte é a 5f-1b.)
+Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao começar uma parte nova, conferir esta lista. Ao fazer o PR de uma pendência, mover o item para "Resolvidas" e apagar o item de "Deixado por". (Atualizada em 05/12/2026, depois da 5f-1b-1: a próxima parte é a 5f-1b-2.)
 
 **Resolvidas na 3j-1 (PR #57, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-5.md):**
 - O tamanho da citação longa na APA em "Todos os iguais" (era também o da tabela, da fonte e nota, dos títulos e do número da página).
@@ -98,17 +98,32 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 - **PR #104 (apagar um modelo que serve de base; claude/estado-v2-apagar-modelo-base.md):** apagar um modelo de que outros dependem (o de baixo passa a valer sozinho, com o mesmo PDF), o modelo feito a partir do Em branco que não abria no Editor de modelo e o "Criar e editar" da janela "Novo modelo" (as notas de 03/12 de claude/v2-notas-do-francisco-02-12.md).
 - **PR #105 (o colar dentro de tabela; feito noutra conversa, conferido no `main` em 05/12/2026: merge em 03/12/2026, commit 38ec8ef, "Corrige o colar dentro de tabela: texto com Tab não vira planilha"):** texto comum com tabulações e quebras de linha (o recuo de um parágrafo do Word, "1.<Tab>item") era tratado como planilha: o texto ia para a coluna do lado e a célula do cursor era sobrescrita. Agora só vale como planilha o que traz uma `<table>` no HTML copiado (Excel, Calc, Word, Google Docs); sem isso, o texto entra inteiro na célula do cursor, e vários parágrafos viram uma linha só, porque a célula tem um parágrafo só. Mexeu em src/editor/extensoes.ts e ilustracoes.ts, com um teste novo. Nada muda no .apud, no PDF nem no Word.
 
+**Resolvidas na 5f-1b-1 (05/12/2026; detalhes em documentos/estado/5f-1b-1.md):**
+- **Seis dos 14 tipos novos** (o antigo item 2 de "Deixado pela 5f-1a"): a jurisprudência, a norma técnica, a patente, o verbete, o documento de arquivo e a referência genérica (também a referência à mão sem obra), com os papéis da patente. O .apud na versão 31, a biblioteca na 3.
+- **A chamada da ABNT da obra sem autor de título de uma palavra** saía com a supressão "[...]" sem nada suprimido ("(Política [...], 1998)"); agora, "(Política, 1998)". Nenhum PDF de antes mudou.
+
 **Resolvidas na 5f-1a (PR #106, 05/12/2026; detalhes em documentos/estado/5f-1a.md):**
 - **As duas pendências da 5e-4** (o antigo item 2 de "Deixado pela 5e"), por dentro: a marca "fora da lista" (`Documento.foraDaLista`; fora das letras 2020a e 2020b, escolha do Francisco) e o autor do livro no capítulo sem "(org.)" (`publicacao.autores`, o `container-author`; o abnt.csl aprendeu). As telas são da 5f-4.
 - **Os campos e os papéis novos** (ideias 29, 30 e 34): o tradutor e o ilustrador, a obra original, ISBN, ISSN, idioma, resumo, volume, número de volumes e de páginas, a coleção do livro, a chave legível e o `semForma`; a regra "citação, data da obra original" ("(Freud, 1930/2011)" na APA). O .apud na versão 30, a biblioteca na 2.
 - **Dois acertos no apa.csl, achados na 5f-1a:** o volume do livro saía "(V. 2)", e agora sai "(Vol. 2)" (APA 7, 9.20); a obra original saía "(Trabalho original publicado 1930)", sem o "em", e agora sai "(Trabalho original publicado em 1930)". Nenhum PDF de antes mudou (nenhuma obra tinha esses dados).
+
+## Deixado pela 5f-1b-1 (05/12/2026; documentos/estado/5f-1b-1.md)
+1. **A conferir no Windows pelo Francisco**, no instalador do PR:
+   - abrir um trabalho em ABNT e um em APA de antes: abrem sem a pergunta "o modelo mudou", e o PDF sai igual;
+   - cadastrar uma obra na gaveta e no Painel (funciona como antes) e, depois de fechar e abrir o Apud, a biblioteca abre.
+2. **Para a 5f-1b-2:** os outros 8 tipos do grupo A (filme e vídeo, documento sonoro, entrevista e correspondência, software e conjunto de dados, pré-impressão, imagem e obra de arte, mapa, apresentação de slides), com os casos em `SUBTIPOS` e os papéis em `PAPEIS_DA_OBRA`.
+3. **Para a 5f-2:** o relator, os papéis da patente e o texto da referência genérica não têm lugar no CSL-JSON (no Zotero, a Patente tem o "assignee"; o Caso não tem o relator).
+4. **Para a 5f-4:** os seis tipos na escolha do tipo (botões e perguntas curtas) e os campos sem tela: as datas do julgamento e do depósito, os papéis da patente, o caso do verbete (dicionário ou enciclopédia) e o texto da referência genérica, com o itálico e o negrito.
+5. **A conferir com o Francisco:** o negrito da jurisprudência publicada no Diário da Justiça (o Apud o põe na publicação, como na lei; o exemplo da Súmula 333 na NBR 6023:2025 pode trazê-lo na súmula) e a jurisprudência na APA (a forma das decisões judiciais, APA 7, 11.4, e a citação pelo nome do caso, sem itálico, como a lei).
+6. **Para depois:** o capítulo de um livro sem autor nem organizador entrar pelo título, sem negrito ("In: TÍTULO do livro"), como o verbete já entra (NBR 6023:2025). Não mudou na 5f-1b-1, para os PDFs de antes saírem iguais.
+7. **Para a 6 (Word):** nada novo. As referências chegam prontas do processador (a genérica, já com o texto da pessoa).
 
 ## Deixado pela 5f-1a (05/12/2026; PR #106; documentos/estado/5f-1a.md)
 1. **A conferir no Windows pelo Francisco**, no instalador do PR:
    - abrir um trabalho em APA de antes: "o modelo mudou" pergunta a "data da obra original"; aceitar ou recusar não muda o PDF;
    - abrir um trabalho em ABNT de antes: abre, e o PDF sai igual;
    - cadastrar uma obra na gaveta e no Painel (funciona como antes) e, depois de fechar e abrir o Apud, a biblioteca abre.
-2. **Para a 5f-1b:** os 14 tipos novos, com a referência genérica (também para a referência à mão sem obra) e os papéis deles (diretor, entrevistador, destinatário, inventor…), na lista `PAPEIS_DA_OBRA`.
+2. ~~**Para a 5f-1b:** os 14 tipos novos~~ seis feitos na 5f-1b-1 (ver "Deixado pela 5f-1b-1"); os outros 8, na 5f-1b-2.
 3. **Para a 5f-2:** levar e trazer com `paraCslJson` (já com os campos novos e o `semForma`), `chavesLegiveis` para as obras sem chave e o nome conhecido (que o CSL-JSON não tem).
 4. **Para a 5f-3:** a obra do bloco "Referência da obra" que fica só no começo não deve entrar nas letras 2020a e 2020b, como a "fora da lista".
 5. **Para a 5f-4:** os campos novos no formulário (com o "+" dos campos raros), o "autor do livro" no capítulo (e o "+ Capítulo" de um livro de autores levando os nomes) e a marca "fora da lista" na gaveta e na janelinha da referência; a troca da chave legível.
