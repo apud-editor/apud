@@ -3,6 +3,7 @@ name = "apud"
 version = "0.0.1"
 description = "Editor de texto acadêmico com normas ABNT e APA"
 edition = "2021"
+license = "MIT"
 
 [lib]
 name = "apud_lib"
