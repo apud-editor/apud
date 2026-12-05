@@ -7,7 +7,7 @@
     do Zotero (licença CC BY-SA 3.0), sem mudar as regras da APA. O Apud mudou:
     - o idioma padrão para português do Brasil (default-locale="pt-BR");
     - termos em português no bloco <locale xml:lang="pt">: "2ª ed." (e não
-      "2º ed."), "Org." e "Orgs.";
+      "2º ed."), "Org." e "Orgs.", "Vol." e "Vols." (desde a 5f-1a);
     - datas de sites no formato "2024, 2 de maio" (macro date-issued-month-day);
     - "2ª ed.": o Typst não usa o gênero de "edição", então o ordinal vem
       escrito (macro label-edition);
@@ -159,6 +159,14 @@
       </term>
       <!-- Apud: número de relatório, como em (Nota Técnica nº 103). -->
       <term name="number" form="short">nº</term>
+      <!-- Apud (5f-1a): a obra traduzida ou reeditada, "(Trabalho original publicado em 1915)" (APA 7, 9.39 e 9.40).
+           O termo do pt-BR não tem o "em", que o inglês não usa ("Original work published 1915"). -->
+      <term name="original-work-published">trabalho original publicado em</term>
+      <!-- Apud (5f-1a): o volume do livro, (Vol. 2), como a APA 7 (9.20) escreve. -->
+      <term name="volume" form="short">
+        <single>Vol.</single>
+        <multiple>Vols.</multiple>
+      </term>
     </terms>
   </locale>
   <locale xml:lang="ro">

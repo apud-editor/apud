@@ -77,6 +77,9 @@ export const OBRA_ORIGINAL_NAS_REFERENCIAS = ["só a obra consultada", "também 
 /** As obras consultadas (lidas e não citadas, 5d-1b): numa lista separada ou junto das referências. */
 export const OBRAS_CONSULTADAS = ["numa lista separada", "junto das referências"] as const;
 
+/** A data da obra original na chamada (5f-1a): só a da obra consultada, ou as duas, (Freud, 1915/2010). */
+export const DATA_DA_OBRA_ORIGINAL = ["não mostrar", "antes do ano, com barra"] as const;
+
 /** A ordem das letras 2020a e 2020b (e, na 5c, a da lista). */
 export const ORDEM_DAS_LETRAS = { peloTitulo: "pelo título", pelaData: "pela data" } as const;
 
@@ -145,6 +148,9 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   com("citação, ano", opcao("mostrar", "não mostrar")),
   com("citação, depois do autor", opcao("vírgula", "espaço")),
   com("citação, sem data, marcador", texto()),
+  // A obra traduzida ou reeditada (5f-1a, ideia 29), com a data da obra original no cadastro:
+  // a APA põe as duas, (Freud, 1915/2010) (APA 7, 8.15); a ABNT, só a da obra consultada.
+  com("citação, data da obra original", opcao(...DATA_DA_OBRA_ORIGINAL)),
   com("citação, mesmo autor e ano", opcao("letras depois do ano", "sem letras")),
   com("citação, mesmo autor e ano, ordem das letras", opcao(ORDEM_DAS_LETRAS.peloTitulo, ORDEM_DAS_LETRAS.pelaData)),
   com("citação, rótulo da página", textoOuNenhum("nenhum")),

@@ -65,9 +65,11 @@ describe("gravar uma obra num trabalho", () => {
     expect(o.revisao).toBe(1);
     expect(o.obra.id).toBe(o.codigo);
     expect(o.obra.biblioteca).toBeUndefined();
-    expect(mesmosDados(o.obra, silva)).toBe(true);
-    expect(obra).toEqual({ ...silva, biblioteca: { codigo: o.codigo, revisao: 1 } });
-    expect(o.origens).toEqual([{ trabalho: A, obra: "silva2019", dados: impressaoDosDados(silva), revisao: 1 }]);
+    // A obra cadastrada ganha a chave legível (5f-1a), na biblioteca e no trabalho.
+    const comAChave = { ...silva, chave: "silva2019" };
+    expect(mesmosDados(o.obra, comAChave)).toBe(true);
+    expect(obra).toEqual({ ...comAChave, biblioteca: { codigo: o.codigo, revisao: 1 } });
+    expect(o.origens).toEqual([{ trabalho: A, obra: "silva2019", dados: impressaoDosDados(comAChave), revisao: 1 }]);
     // Não mexe no que recebeu.
     expect(BIBLIOTECA_VAZIA.obras).toHaveLength(0);
     expect(silva.biblioteca).toBeUndefined();

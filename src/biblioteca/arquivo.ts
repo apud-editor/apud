@@ -6,7 +6,7 @@
 //
 //   {
 //     "formato": "apud-biblioteca",
-//     "versao": 1,
+//     "versao": 2,
 //     "trabalhosLidos": true,
 //     "obras": [
 //       { "codigo": "b0k3x…", "revisao": 2, "cadastradaEm": "…", "modificadaEm": "…",
@@ -24,7 +24,18 @@
 import { conferirReferencia } from "../arquivos/formato";
 import type { Biblioteca, ObraDaBiblioteca, OrigemDaObra } from "./biblioteca";
 
-export const VERSAO_DA_BIBLIOTECA = 1;
+/**
+ * A versão do arquivo da biblioteca.
+ *   1. Etapa 5e: a primeira.
+ *   2. Etapa 5f-1a: as obras ganham os campos de descrição do .apud 30 (as outras
+ *      pessoas, a obra original, ISBN, ISSN, idioma, resumo, volume, páginas, a
+ *      chave legível; os autores do livro de um capítulo). A obra nova ganha a
+ *      chave ao entrar. Um arquivo da versão 1 abre como está. A versão subiu
+ *      para que um Apud que só conhece a 1 recuse a biblioteca ("versão mais
+ *      nova") em vez de perder, ao editar uma obra, o que o formulário dele não
+ *      conhece (os autores do livro de um capítulo).
+ */
+export const VERSAO_DA_BIBLIOTECA = 2;
 
 /** O nome do arquivo, na pasta dos trabalhos. */
 export const ARQUIVO_DA_BIBLIOTECA = "Biblioteca.apudbiblioteca";

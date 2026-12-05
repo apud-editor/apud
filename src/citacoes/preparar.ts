@@ -164,6 +164,16 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   if (temAutor && !organizados) item.author = nomes(ref.autores);
   if (organizados) item.editor = nomes(ref.autores);
   else if (p?.organizadores?.length) item.editor = nomes(p.organizadores);
+  // Os autores do livro de um capítulo (5f-1a): sem "(org.)", e no lugar dos organizadores.
+  if (p?.autores?.length) item["container-author"] = nomes(p.autores);
+  // As outras pessoas da obra (5f-1a): o tradutor e o ilustrador, na ordem direta e como escritos
+  // ("Tradução: Sonia da Silva"; na APA, "(S. da Silva, Trad.)"), sem as maiúsculas do autor.
+  if (ref.papeis?.tradutor?.length) item.translator = ref.papeis.tradutor.map(nomeNoCsl);
+  if (ref.papeis?.ilustrador?.length) item.illustrator = ref.papeis.ilustrador.map(nomeNoCsl);
+  // A obra original (5f-1a): a APA escreve só a data no fim, "(Trabalho original publicado em 1915)"
+  // (APA 7, 9.39 e 9.40); o título, a editora e a cidade originais ficam para levar a obra para fora. O
+  // abnt.csl não a lê.
+  if (ref.original?.data) item["original-date"] = dataNoCsl(ref.original.data);
 
   // A obra maior: a revista, o livro do capítulo, os anais, o jornal, a rede social.
   const obraMaior = p ? titulo(p.titulo, p.subtitulo, false, regras, forma) : undefined;
@@ -265,12 +275,23 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   pos("publisher", editora);
   pos("publisher-place", cidade);
   pos("page", ref.tipo === "capitulo" || ref.tipo === "artigo" || ref.tipo === "evento" || (ref.tipo === "lei" && p && abnt) ? ref.paginas : undefined);
-  pos("number-of-pages", ref.tipo === "tese" ? ref.folhas : undefined);
+  pos("number-of-pages", ref.tipo === "tese" ? ref.folhas : ref.tipo === "livro" ? ref.numeroDePaginas : undefined);
   pos("edition", ref.tipo === "livro" || (ref.tipo === "capitulo" && p) ? ref.edicao : undefined);
-  if (!leiSemAObra) {
+  // O livro e o capítulo (5f-1a): o volume do livro, o número de volumes e a coleção com o número.
+  // ABNT: "v. 2", "3 v.", "(Primeiros Passos, 52)"; a APA escreve o volume, "(Vol. 2)", e não a coleção.
+  const livroOuCapitulo = ref.tipo === "livro" || ref.tipo === "capitulo";
+  if (livroOuCapitulo) {
+    pos("volume", ref.volume);
+    pos("number-of-volumes", ref.tipo === "livro" ? ref.numeroDeVolumes : undefined);
+  }
+  if (ref.tipo === "livro" && abnt) {
+    pos("collection-title", ref.serie);
+    pos("collection-number", ref.numeroNaSerie);
+  }
+  if (!leiSemAObra && !(livroOuCapitulo && ref.volume)) {
     pos("volume", p?.volume);
     pos("issue", p?.numero);
-  }
+  } else if (!leiSemAObra) pos("issue", p?.numero);
   return item;
 }
 

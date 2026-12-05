@@ -617,6 +617,19 @@ export function copiaDaVersao27(copia: ModeloResolvido, emBranco: ModeloResolvid
 }
 
 /**
+ * A regra que entrou na 5f-1a (versão 30 do .apud): a data da obra original na
+ * chamada. A cópia de um trabalho da versão 29 ou anterior ganha o valor do Em
+ * branco, "não mostrar": o PDF continua igual (nenhuma obra de antes tem a data
+ * original).
+ */
+export const PROPRIEDADES_NOVAS_DA_5F_1A: ReadonlyArray<readonly [string, string]> = [["citacoes", "citação, data da obra original"]];
+
+/** A cópia de um trabalho até a versão 29, com a regra da 5f-1a no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_5F_1A). */
+export function copiaDaVersao29(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_5F_1A);
+}
+
+/**
  * Até a 5a-2, uma regra de citação "desligada" valia como se não existisse, e
  * a falta dela é hoje o valor neutro, o do Em branco. Numa cópia das versões 5
  * a 18, a regra com efeito que estava desligada passa a ter o valor do Em

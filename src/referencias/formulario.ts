@@ -534,7 +534,12 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
   if (erros.length) return { ok: false, erros };
 
   const { base } = opcoes;
-  const resto = Object.fromEntries(Object.entries(base ?? {}).filter(([k]) => !CHAVES_DO_FORMULARIO.has(k) && k !== "id" && k !== "titulo"));
+  // O que o formulário deste tipo não mostra fica como estava, quando o tipo não mudou (5f-1a): a
+  // coleção de um livro, os autores do livro de um capítulo, que vêm de fora (5f-2) antes de terem
+  // tela (5f-4). Com o tipo trocado, o que é de outro tipo fica de fora, como antes.
+  const mesmoTipo = base?.tipo === f.tipo;
+  const naoMostrados = new Set(mesmoTipo ? CAMPOS_DE_TEXTO.filter((k) => !k.includes(".") && !usa(k)) : []);
+  const resto = Object.fromEntries(Object.entries(base ?? {}).filter(([k]) => (!CHAVES_DO_FORMULARIO.has(k) || naoMostrados.has(k as ChaveDoCampo)) && k !== "id" && k !== "titulo"));
   const referencia: Record<string, unknown> = {
     id: base?.id ?? novoIdDeReferencia(opcoes.existentes, opcoes.sorteio),
     tipo: f.tipo,
@@ -551,7 +556,11 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
   if (dataIncerta) referencia.dataIncerta = dataIncerta;
   if (acesso) referencia.acesso = acesso;
   if (evento) referencia.evento = evento;
-  if (publicacao) referencia.publicacao = organizadores.length ? { ...publicacao, organizadores } : publicacao;
+  if (publicacao) {
+    // Do livro ou da revista, o que o formulário não mostra (os autores do livro, 5f-1a) fica como estava.
+    const naoMostrado = mesmoTipo && base?.publicacao ? Object.fromEntries(Object.entries(base.publicacao).filter(([k]) => k !== "organizadores" && !usa(`publicacao.${k}` as ChaveDoCampo))) : {};
+    referencia.publicacao = { ...naoMostrado, ...publicacao, ...(organizadores.length ? { organizadores } : {}) };
+  }
 
   const conferida = conferirReferencia(referencia);
   if (!conferida) return { ok: false, erros: [{ campo: "", mensagem: "O Apud não conseguiu aceitar esta fonte. Confira os campos." }] };

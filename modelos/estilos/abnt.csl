@@ -121,6 +121,11 @@
         <multiple>n.</multiple>
       </term>
       <term name="page-range-delimiter">-</term>
+      <!-- As outras pessoas da obra (5f-1a; NBR 6023:2025, outros tipos de
+           responsabilidade, depois do título): "Tradução: Sonia da Silva",
+           "Ilustrações: Paulo Lyra", como nos exemplos da norma desde 2018. -->
+      <term name="translator" form="verb">Tradução:</term>
+      <term name="illustrator" form="verb">Ilustrações:</term>
     </terms>
   </locale>
 
@@ -153,16 +158,46 @@
     </names>
   </macro>
 
-  <!-- Organizadores do livro, no capítulo: SOBRENOME, Prenome (org.) -->
+  <!-- Organizadores do livro, no capítulo: SOBRENOME, Prenome (org.). Desde a
+       5f-1a, o livro de autores (container-author) leva os nomes sem "(org.)":
+       In: HOLANDA, Sérgio Buarque de. **Raízes do Brasil**. -->
   <macro name="organizadores">
-    <names variable="editor">
-      <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
-        <!-- As maiúsculas vêm escritas pelo Apud: BRASIL. Ministério da Saúde. -->
-        <name-part name="family"/>
-      </name>
-      <et-al font-style="italic"/>
-      <label form="short" prefix=" (" suffix=")" text-case="lowercase"/>
-    </names>
+    <choose>
+      <if variable="container-author">
+        <names variable="container-author">
+          <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
+            <name-part name="family"/>
+          </name>
+          <et-al font-style="italic"/>
+        </names>
+      </if>
+      <else>
+        <names variable="editor">
+          <name name-as-sort-order="all" sort-separator=", " delimiter="; " delimiter-precedes-last="always" initialize="false" initialize-with=". ">
+            <!-- As maiúsculas vêm escritas pelo Apud: BRASIL. Ministério da Saúde. -->
+            <name-part name="family"/>
+          </name>
+          <et-al font-style="italic"/>
+          <label form="short" prefix=" (" suffix=")" text-case="lowercase"/>
+        </names>
+      </else>
+    </choose>
+  </macro>
+
+  <!-- As outras pessoas da obra (5f-1a), na ordem direta, como escritas, com
+       ponto e vírgula entre os nomes: Tradução: Maria Antonia Simões Nunes;
+       Duílio Colombini. Ilustrações: Paulo Lyra. -->
+  <macro name="outras-pessoas">
+    <group delimiter=". ">
+      <names variable="translator">
+        <label form="verb" suffix=" "/>
+        <name delimiter="; " delimiter-precedes-last="always" initialize="false"/>
+      </names>
+      <names variable="illustrator">
+        <label form="verb" suffix=" "/>
+        <name delimiter="; " delimiter-precedes-last="always" initialize="false"/>
+      </names>
+    </group>
   </macro>
 
   <!-- Autor na chamada: (Silva, 2019). -->
@@ -370,6 +405,23 @@
     </group>
   </macro>
 
+  <!-- O livro (5f-1a; NBR 6023:2025): o volume, o número de páginas ou de
+       volumes e a coleção, quando escritos: v. 2. 290 p. (Primeiros Passos, 52). -->
+  <macro name="descricao-do-livro">
+    <group delimiter=". ">
+      <group delimiter=" ">
+        <label variable="volume" form="short"/>
+        <text variable="volume"/>
+      </group>
+      <text variable="number-of-pages" suffix=" p"/>
+      <text variable="number-of-volumes" suffix=" v"/>
+      <group delimiter=", " prefix="(" suffix=")">
+        <text variable="collection-title"/>
+        <text variable="collection-number"/>
+      </group>
+    </group>
+  </macro>
+
   <!-- Tese: 312 f. Tese (Doutorado em Psicologia) – Universidade, Cidade, ano. -->
   <macro name="nota-de-tese">
     <group delimiter=". ">
@@ -504,9 +556,17 @@
                 <text macro="titulo-do-livro"/>
               </group>
             </group>
+            <text macro="outras-pessoas"/>
             <text macro="edicao"/>
             <text macro="publicacao"/>
-            <text macro="paginas"/>
+            <!-- v. 2, p. 9-30 (o volume do livro, 5f-1a) -->
+            <group delimiter=", ">
+              <group delimiter=" ">
+                <label variable="volume" form="short"/>
+                <text variable="volume"/>
+              </group>
+              <text macro="paginas"/>
+            </group>
             <text macro="doi"/>
             <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
             <text variable="dimensions"/>
@@ -536,6 +596,7 @@
           <group delimiter=". " suffix=".">
             <text macro="autor"/>
             <text variable="title"/>
+            <text macro="outras-pessoas"/>
             <group delimiter=", ">
               <text macro="titulo-da-revista"/>
               <!-- Cidade da revista ou do jornal; [S. l.] quando falta (NBR 6023:2025, elemento essencial). -->
@@ -572,6 +633,7 @@
           <group delimiter=". " suffix=".">
             <text macro="autor"/>
             <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
             <text macro="publicacao-com-data"/>
             <text macro="doi"/>
             <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
@@ -625,6 +687,7 @@
           <group delimiter=". " suffix=".">
             <text macro="autor"/>
             <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
             <text macro="ano"/>
             <text macro="nota-de-tese"/>
             <text macro="doi"/>
@@ -638,6 +701,7 @@
           <group delimiter=". " suffix=".">
             <text macro="autor"/>
             <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
             <text macro="edicao"/>
             <text macro="publicacao"/>
             <text macro="serie"/>
@@ -648,12 +712,15 @@
           </group>
         </else-if>
         <!-- apud modelo: modelo, livro = SOBRENOME, Prenome. **Título**: subtítulo. 2. ed. Cidade: Editora, ano. -->
+        <!-- Desde a 5f-1a, com o tradutor depois do título e o volume, as páginas e a coleção depois do ano. -->
         <else>
           <group delimiter=". " suffix=".">
             <text macro="autor"/>
             <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
             <text macro="edicao"/>
             <text macro="publicacao"/>
+            <text macro="descricao-do-livro"/>
             <text macro="doi"/>
             <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
             <text variable="dimensions"/>

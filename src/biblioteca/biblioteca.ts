@@ -27,6 +27,7 @@
 
 import type { Referencia } from "../documento/modelo";
 import { buscarReferencias, ordenarParaGaveta } from "../referencias/lista";
+import { comChave } from "../referencias/chave";
 
 /**
  * De que trabalho e de que obra dele uma obra da biblioteca veio, com os dados
@@ -177,10 +178,15 @@ function pelaOrigem(b: Biblioteca, trabalho: string, r: Referencia): { obra: Obr
   return undefined;
 }
 
-/** A obra da biblioteca com os mesmos dados, entre as que o trabalho ainda não usa. */
+/**
+ * A obra da biblioteca com os mesmos dados, entre as que o trabalho ainda não usa. A obra sem
+ * chave legível (cadastrada agora, ou de antes da 5f) é idêntica à da biblioteca que só difere
+ * na chave: a chave é dada pela biblioteca (5f-1a).
+ */
 function identica(b: Biblioteca, r: Referencia, jaUsadas: ReadonlySet<string>): ObraDaBiblioteca | undefined {
   const dados = dadosDaObra(r);
-  return b.obras.find((o) => !jaUsadas.has(o.codigo) && dadosDaObra(o.obra) === dados);
+  const semChave = (o: Referencia) => (r.chave === undefined && o.chave !== undefined ? { ...o, chave: undefined } : o);
+  return b.obras.find((o) => !jaUsadas.has(o.codigo) && dadosDaObra(semChave(o.obra)) === dados);
 }
 
 const codigosLigados = (referencias: readonly Referencia[], fora?: string): Set<string> =>
@@ -205,22 +211,41 @@ function empurrar(b: Biblioteca, r: Referencia, atual: ObraDaBiblioteca, agora: 
   return { biblioteca: trocar(b, nova), obra: { ...r, biblioteca: { codigo: atual.codigo, revisao } } };
 }
 
-/** A obra sem ligação: a idêntica que o trabalho ainda não usa, ou uma obra nova na biblioteca. */
-function ligarOuCriar(b: Biblioteca, r: Referencia, trabalho: string, jaUsadas: ReadonlySet<string>, agora: string, sorteio?: () => number): { biblioteca: Biblioteca; obra: Referencia } {
+/**
+ * A obra sem ligação: a idêntica que o trabalho ainda não usa, ou uma obra nova na biblioteca.
+ * Com `cadastro` (a pessoa cadastrou a obra agora, 5f-1a), a obra nova ganha a chave legível
+ * (`silva2020`), que vai também para a cópia do trabalho. A obra de antes, que entra ao abrir
+ * um trabalho, entra como está: ganhar a chave só na biblioteca faria os trabalhos perguntarem
+ * "as obras mudaram".
+ */
+function ligarOuCriar(
+  b: Biblioteca,
+  r: Referencia,
+  trabalho: string,
+  jaUsadas: ReadonlySet<string>,
+  agora: string,
+  sorteio?: () => number,
+  cadastro = false,
+): { biblioteca: Biblioteca; obra: Referencia } {
   const igual = identica(b, r, jaUsadas);
   if (igual) {
     return {
       biblioteca: trocar(b, comOrigem(igual, origemDe(trabalho, r, igual.revisao))),
-      obra: { ...r, biblioteca: { codigo: igual.codigo, revisao: igual.revisao } },
+      // A chave da biblioteca vem junto (5f-1a): sem ela, as duas cópias ficariam diferentes.
+      obra: { ...r, ...(r.chave === undefined && igual.obra.chave !== undefined ? { chave: igual.obra.chave } : {}), biblioteca: { codigo: igual.codigo, revisao: igual.revisao } },
     };
   }
   const codigo = novoCodigoDaBiblioteca(
     b.obras.map((o) => o.codigo),
     sorteio,
   );
-  const { biblioteca, obra } = criar(b, r, codigo, 1, agora, origemDe(trabalho, r, 1));
-  return { biblioteca, obra: { ...r, biblioteca: { codigo: obra.codigo, revisao: obra.revisao } } };
+  const nova = cadastro ? comChave(r, todasAsObras(b)) : r;
+  const { biblioteca, obra } = criar(b, nova, codigo, 1, agora, origemDe(trabalho, nova, 1));
+  return { biblioteca, obra: { ...nova, biblioteca: { codigo: obra.codigo, revisao: obra.revisao } } };
 }
+
+/** As obras da biblioteca, na ordem do cadastro (a das chaves calculadas). */
+const todasAsObras = (b: Biblioteca): Referencia[] => b.obras.map((o) => o.obra);
 
 /**
  * A obra cadastrada ou mudada num trabalho vai para a biblioteca (escolha do
@@ -235,7 +260,7 @@ function ligarOuCriar(b: Biblioteca, r: Referencia, trabalho: string, jaUsadas: 
  */
 export function gravarNaBiblioteca(b: Biblioteca, r: Referencia, opcoes: OpcoesDeGravar): { biblioteca: Biblioteca; obra: Referencia } {
   const { trabalho, doTrabalho, agora, sorteio } = opcoes;
-  if (!r.biblioteca) return ligarOuCriar(b, r, trabalho, codigosLigados(doTrabalho, r.id), agora, sorteio);
+  if (!r.biblioteca) return ligarOuCriar(b, r, trabalho, codigosLigados(doTrabalho, r.id), agora, sorteio, true);
   const atual = obraDaBiblioteca(b, r.biblioteca.codigo);
   if (!atual) {
     const { biblioteca, obra } = criar(b, r, r.biblioteca.codigo, r.biblioteca.revisao, agora, null);
@@ -471,7 +496,8 @@ export function cadastrarNaBiblioteca(b: Biblioteca, r: Referencia, agora: strin
     b.obras.map((o) => o.codigo),
     sorteio,
   );
-  return criar(b, r, codigo, 1, agora, null);
+  // A obra nova ganha a chave legível (5f-1a), sem repetir as das outras.
+  return criar(b, comChave(r, todasAsObras(b)), codigo, 1, agora, null);
 }
 
 /**

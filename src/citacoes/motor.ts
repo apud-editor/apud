@@ -198,13 +198,15 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   // A obra original cadastrada de um apud (5d) entra também, antes da lida, quando
   // o modelo a põe na lista; senão, ela só aparece no texto (soNoTexto).
   const originalNaLista = regras.e("citação de citação, nas referências", "também a obra original");
+  // As obras marcadas "fora da lista" (5f-1a) também só aparecem no texto.
+  const fora = new Set(doc.foraDaLista ?? []);
   const citadas: string[] = [];
   const doTexto: string[] = [];
   for (const c of citacoesDoTexto(doc.blocos)) {
     const original = obraOriginalDaCitacao(c);
-    if (original && porId.has(original)) (originalNaLista ? citadas : doTexto).push(original);
+    if (original && porId.has(original)) (originalNaLista && !fora.has(original) ? citadas : doTexto).push(original);
     for (const o of obrasDaCitacao(c)) {
-      if (porId.has(o.referencia)) citadas.push(o.referencia);
+      if (porId.has(o.referencia)) (fora.has(o.referencia) ? doTexto : citadas).push(o.referencia);
     }
   }
   const unicas = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) === i);
@@ -213,9 +215,9 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   const marcas = doc.obrasSemCitacao ?? {};
   const consultadasJunto = regras.e("referências, obras consultadas", "junto das referências");
   const citadasDeVerdade = unicas(citadas);
-  const semCitacao = doc.referencias.filter((r) => !citadasDeVerdade.includes(r.id) && (marcas[r.id] === "nas referências" || (marcas[r.id] === "consultada" && consultadasJunto))).map((r) => r.id);
+  const semCitacao = doc.referencias.filter((r) => !citadasDeVerdade.includes(r.id) && !fora.has(r.id) && (marcas[r.id] === "nas referências" || (marcas[r.id] === "consultada" && consultadasJunto))).map((r) => r.id);
   const naLista = [...citadasDeVerdade, ...semCitacao];
-  const aParte = consultadasJunto ? [] : doc.referencias.filter((r) => !naLista.includes(r.id) && marcas[r.id] === "consultada").map((r) => r.id);
+  const aParte = consultadasJunto ? [] : doc.referencias.filter((r) => !naLista.includes(r.id) && !fora.has(r.id) && marcas[r.id] === "consultada").map((r) => r.id);
   const soNoTexto = unicas(doTexto).filter((id) => !naLista.includes(id));
   const preparadas = {
     // A obra que só aparece no texto e as consultadas à parte não entram nas letras (2020a) das da lista.
@@ -524,9 +526,16 @@ function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa
 // ---------------------------------------------------------------------------
 // Ano, página e expressões
 
-/** "2019", "2020a", "[201-?]", ou o marcador de obra sem data do modelo. */
+/**
+ * "2019", "2020a", "[201-?]", ou o marcador de obra sem data do modelo. A obra traduzida ou
+ * reeditada, com a data original no cadastro, leva as duas quando o modelo pede (5f-1a; APA 7,
+ * 8.15): "1915/2010".
+ */
 function anoDaChamada(obra: Obra, regras: Regras): string {
-  return anoDoItem(obra.item) || regras.texto("citação, sem data, marcador");
+  const ano = anoDoItem(obra.item);
+  const original = obra.modelo.original?.data?.ano;
+  if (ano && original !== undefined && regras.e("citação, data da obra original", "antes do ano, com barra")) return `${original}/${ano}`;
+  return ano || regras.texto("citação, sem data, marcador");
 }
 
 /** O ano na chamada: o MLA não o mostra ("(Silva 23)"). */

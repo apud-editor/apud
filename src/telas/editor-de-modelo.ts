@@ -64,6 +64,7 @@ export const REGRAS_DO_ANO_E_DA_PAGINA = [
   "citação, ano",
   "citação, depois do autor",
   "citação, sem data, marcador",
+  "citação, data da obra original",
   "citação, mesmo autor e ano",
   "citação, mesmo autor e ano, ordem das letras",
   "citação, rótulo da página",

@@ -12,6 +12,11 @@
 // o perfil (@) da rede social, a ementa da lei (vai em abstract), o número da
 // edição do evento, a cidade da revista (vai em publisher-place), as partes da
 // instituição (vai como um nome só).
+//
+// Desde a 5f-1a, os campos de descrição vão cada um para a variável dele (o
+// tradutor em translator, a obra original em original-*, a chave em
+// citation-key, o autor do livro em container-author…), e o que veio de fora
+// sem lugar (semForma) volta como chegou, sem passar por cima de um campo do Apud.
 
 import { nomeDaInstituicao } from "./instituicao";
 import { ehInstituicao, type Autor, type Data, type Referencia, type TipoDeReferencia } from "../documento/modelo";
@@ -68,12 +73,16 @@ function sem(o: ItemCsl): ItemCsl {
   return o;
 }
 
+/** Os nomes de um papel no CSL-JSON, ou nada. */
+const nomesNoCsl = (autores: readonly Autor[] | undefined): NomeCsl[] | undefined => (autores?.length ? autores.map(nomeNoCsl) : undefined);
+
 /** Uma referência do Apud no CSL-JSON, sem regra de norma nenhuma (como o Zotero exportaria). */
 export function paraCslJson(ref: Referencia): ItemCsl {
   const p = ref.publicacao;
   const nomes = ref.autores.map(nomeNoCsl);
   const organizados = ref.tipo === "livro" && ref.autoresOrganizadores;
-  return sem({
+  const o = ref.original;
+  const item = sem({
     id: ref.id,
     type: TIPO_NO_CSL[ref.tipo],
     title: comSubtitulo(ref.titulo, ref.subtitulo),
@@ -90,16 +99,36 @@ export function paraCslJson(ref: Referencia): ItemCsl {
     publisher: ref.editora,
     "publisher-place": ref.cidade ?? p?.cidade,
     page: ref.paginas,
-    number: ref.numeroEletronico ?? ref.numeroNaSerie,
-    volume: p?.volume,
+    // O número na série é o número do relatório; nos outros tipos (a coleção do livro, 5f-1a), o da coleção.
+    number: ref.numeroEletronico ?? (ref.tipo === "relatorio" ? ref.numeroNaSerie : undefined),
+    "collection-number": ref.tipo === "relatorio" ? undefined : ref.numeroNaSerie,
+    volume: ref.volume ?? p?.volume,
     issue: p?.numero,
     genre: ref.tipo === "tese" && ref.tipoDoTrabalho ? [ref.tipoDoTrabalho, ref.grau && `(${ref.grau})`].filter(Boolean).join(" ") : ref.tipo === "rede-social" ? ref.tipoDaPostagem : undefined,
     "collection-title": ref.serie,
     archive: ref.tipo === "tese" ? ref.repositorio?.trim() : undefined,
-    "number-of-pages": ref.folhas,
-    abstract: ref.ementa,
+    "number-of-pages": ref.folhas ?? ref.numeroDePaginas,
+    "number-of-volumes": ref.numeroDeVolumes,
+    abstract: ref.ementa ?? ref.resumo,
     event: ref.evento?.nome,
     "event-place": ref.evento?.cidade,
     note: ref.notas?.trim(),
+    // Os campos de descrição (5f-1a).
+    "container-author": nomesNoCsl(p?.autores),
+    translator: nomesNoCsl(ref.papeis?.tradutor),
+    illustrator: nomesNoCsl(ref.papeis?.ilustrador),
+    "original-title": o?.titulo,
+    "original-date": o?.data ? dataNoCsl(o.data) : undefined,
+    "original-publisher": o?.editora,
+    "original-publisher-place": o?.cidade,
+    ISBN: ref.isbn,
+    ISSN: ref.issn,
+    language: ref.idioma,
+    "citation-key": ref.chave,
   });
+  // O que veio de fora sem lugar (5f-2) volta como chegou, sem passar por cima de um campo do Apud.
+  for (const [campo, valor] of Object.entries(ref.semForma ?? {})) {
+    if (!(campo in item) && campo !== "id" && campo !== "type") item[campo] = valor;
+  }
+  return item;
 }

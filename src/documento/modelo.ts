@@ -117,13 +117,20 @@
 //      (Referencia.biblioteca: o código da obra na biblioteca e a revisão que o
 //      trabalho já viu). Opcional: um documento até a 28 abre como está, sem
 //      ligações, e as ganha ao abrir. A cópia do modelo não muda.
+//  30. Etapa 5f-1a. As obras ganham os campos de descrição (as outras pessoas,
+//      a obra original, ISBN, ISSN, idioma, resumo, volume, número de volumes e
+//      de páginas, a chave legível e o que veio de fora sem lugar), e o livro
+//      de um capítulo, os autores (sem "org."). O trabalho pode tirar da lista
+//      uma obra citada (Documento.foraDaLista). Tudo opcional: um documento até
+//      a 29 abre como está. A cópia do modelo ganha a regra "citação, data da
+//      obra original" no valor neutro (não mostrar).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 29;
+export const VERSAO_DO_FORMATO = 30;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -922,6 +929,13 @@ export interface Documento {
    * obra: "nas referências" ou "consultada". A marca é do trabalho, e não da obra.
    */
   obrasSemCitacao?: Record<string, ObraSemCitacao>;
+  /**
+   * As obras citadas no texto que ficam fora da lista (5f-1a, versão 30;
+   * pendência da 5e-4), pelo código: a autocitação na revisão cega, a
+   * comunicação pessoal cadastrada. A citação continua no texto, sem a letra
+   * do ano (2020a) das obras da lista. A marca é do trabalho, e não da obra.
+   */
+  foraDaLista?: string[];
 }
 
 export const ORDEM_DAS_MARCAS: readonly Marca[] = ["negrito", "italico", "sobrescrito"];

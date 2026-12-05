@@ -268,6 +268,18 @@
 //   da versão 28 (ou anterior) abre como está, e as obras dele se ligam à
 //   biblioteca ao abrir (src/biblioteca/biblioteca.ts).
 //
+// Versão 30 (etapa 5f-1a): os campos e os papéis novos das obras. Cada obra
+//   pode levar as outras pessoas ("papeis": { "tradutor": [...], "ilustrador":
+//   [...] }), a obra original ("original": { titulo, data, editora, cidade }),
+//   o ISBN, o ISSN, o idioma, o resumo, o volume, o número de volumes, o número
+//   de páginas, a chave legível ("chave": "silva2020") e o que veio de fora sem
+//   lugar ("semForma"); o livro de um capítulo, os autores ("publicacao":
+//   { "autores": [...] }, sem "(org.)"). O trabalho pode tirar da lista uma
+//   obra citada ("foraDaLista": [códigos]). A cópia ganha a regra "citação,
+//   data da obra original" no valor neutro, "não mostrar" (copiaDaVersao29).
+//   Tudo opcional: um arquivo da versão 29 (ou anterior) abre como está, e o
+//   PDF sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -280,6 +292,7 @@ import {
   LINHAS_DO_ESPACO,
   tamanhoDoEspacoValido,
   TIPOS_DE_REFERENCIA,
+  PAPEIS_DA_OBRA,
   FORMAS_DO_AUTOR_NO_TEXTO,
   type FormaDoAutorNoTexto,
   type CitacaoAMao,
@@ -344,6 +357,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
+  copiaDaVersao29,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -357,7 +371,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 29;
+export const VERSAO_DO_ARQUIVO = 30;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -445,7 +459,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA5d1b = dados.versao < 27 ? copiaDaVersao26(comA5d1a, embutido("Em branco")) : comA5d1a;
   // Até a 27, sem a ordem das referências da 5d-3: entra com o valor do Em branco (a ordem do estilo, a de antes).
   const comA5d = dados.versao < 28 ? copiaDaVersao27(comA5d1b, embutido("Em branco")) : comA5d1b;
-  const modelo = incompleta ? completarCopia(comA5d, referenciaDaCopia(comA5d, embutido)) : comA5d;
+  // Até a 29, sem a regra da data da obra original da 5f-1a: entra com o valor neutro (o do Em branco).
+  const comA5f1a = dados.versao < 30 ? copiaDaVersao29(comA5d, embutido("Em branco")) : comA5d;
+  const modelo = incompleta ? completarCopia(comA5f1a, referenciaDaCopia(comA5f1a, embutido)) : comA5f1a;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -561,6 +577,12 @@ function conferirDocumento(v: unknown): Documento | string {
     if (!objeto(marcas) || !Object.values(marcas).every((m) => (OBRAS_SEM_CITACAO as readonly unknown[]).includes(m))) return "as obras sem citação estão estragadas";
     obrasSemCitacao = { ...(marcas as Record<string, ObraSemCitacao>) };
   }
+  // Versão 30 (5f-1a): as obras citadas que ficam fora da lista. Uma obra apagada na lista não estraga nada.
+  let foraDaLista: string[] | undefined;
+  if (v.foraDaLista !== undefined) {
+    if (!Array.isArray(v.foraDaLista) || !v.foraDaLista.every((id) => texto(id) && id)) return "as obras fora da lista estão estragadas";
+    foraDaLista = [...new Set(v.foraDaLista as string[])];
+  }
   // Figura com imagem que não está no arquivo não estraga o trabalho: o Apud avisa na figura.
   return {
     versao: VERSAO_DO_FORMATO,
@@ -572,6 +594,7 @@ function conferirDocumento(v: unknown): Documento | string {
     ...(tituloRepetido?.excecoes ? { tituloRepetido } : {}),
     ...(v.aberturaAberta ? { aberturaAberta: true as const } : {}),
     ...(obrasSemCitacao && Object.keys(obrasSemCitacao).length ? { obrasSemCitacao } : {}),
+    ...(foraDaLista?.length ? { foraDaLista } : {}),
   };
 }
 
@@ -1315,6 +1338,15 @@ const CAMPOS_DE_TEXTO = [
   "doi",
   "url",
   "notas",
+  // Versão 30 (5f-1a): os campos de descrição.
+  "isbn",
+  "issn",
+  "idioma",
+  "resumo",
+  "volume",
+  "numeroDeVolumes",
+  "numeroDePaginas",
+  "chave",
 ] as const;
 
 /**
@@ -1337,7 +1369,19 @@ export function conferirReferencia(v: unknown): Referencia | null {
     if (!objeto(p) || !texto(p.titulo)) return null;
     if (!["subtitulo", "cidade", "volume", "numero", "tituloAbreviado"].every((c) => opcional(p[c], texto))) return null;
     if (!opcional(p.organizadores, autores)) return null;
+    // Versão 30 (5f-1a): os autores do livro de um capítulo (sem "org.").
+    if (!opcional(p.autores, autores)) return null;
   }
+  // Versão 30 (5f-1a): as outras pessoas da obra, a obra original e o que veio de fora sem lugar.
+  if (v.papeis !== undefined) {
+    const papeis = v.papeis;
+    if (!objeto(papeis) || !Object.entries(papeis).every(([papel, nomes]) => (PAPEIS_DA_OBRA as readonly string[]).includes(papel) && autores(nomes))) return null;
+  }
+  if (v.original !== undefined) {
+    const o = v.original;
+    if (!objeto(o) || !["titulo", "editora", "cidade"].every((c) => opcional(o[c], texto)) || !opcional(o.data, conferirData)) return null;
+  }
+  if (!opcional(v.semForma, objeto)) return null;
   // Versão 29 (5e): a ligação com a obra da biblioteca.
   if (v.biblioteca !== undefined) {
     const b = v.biblioteca;
