@@ -114,7 +114,7 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 1. **A conferir no Windows pelo Francisco**, no instalador do PR: um trabalho em ABNT e um em APA de antes abrem sem "o modelo mudou", e o PDF sai igual; cadastrar uma obra funciona como antes, e a biblioteca abre depois de fechar e abrir o Apud.
 2. **Para a 5f-2:** o canal do vídeo não tem lugar no CSL-JSON (como os papéis da patente).
 3. **Para a 5f-4:** os oito tipos na escolha do tipo, com os casos (filme ou vídeo, música ou podcast, entrevista, carta ou e-mail, programa ou conjunto de dados) e os papéis (direção, produção, intérpretes, roteiro, compositor, quem apresenta, quem entrevista, o destinatário).
-4. **A conferir com o Francisco:** "Destinatário:" no singular com mais de um nome, como o exemplo da norma. (A entrevista e a música na APA foram resolvidas pelo padrão da norma, escolha do Francisco: "Entrevistadores:" como a NBR 6023:2025, e "[Álbum]" e "[Canção]" como a APA 7.)
+4. ~~**A conferir com o Francisco**~~ **resolvido pela norma mais recente** (escolha do Francisco, 05/12/2026): "Destinatário:" no singular, como o exemplo da NBR 6023:2025; "Entrevistadores:" como a NBR 6023:2025; "[Álbum]" e "[Canção]" como a APA 7.
 5. **Um teste instável, de antes:** src/modelos/soltar.test.ts ("o PDF do modelo de baixo sai igual, byte a byte") falha de vez em quando na bateria inteira e passa sozinho; compara dois PDFs compilados um depois do outro. Ver se o PDF leva a hora da compilação.
 6. **Para a 6 (Word):** nada novo.
 
@@ -125,7 +125,7 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 2. ~~**Para a 5f-1b-2:** os outros 8 tipos do grupo A~~ feitos na 5f-1b-2 (ver "Deixado pela 5f-1b-2").
 3. **Para a 5f-2:** o relator, os papéis da patente e o texto da referência genérica não têm lugar no CSL-JSON (no Zotero, a Patente tem o "assignee"; o Caso não tem o relator).
 4. **Para a 5f-4:** os seis tipos na escolha do tipo (botões e perguntas curtas) e os campos sem tela: as datas do julgamento e do depósito, os papéis da patente, o caso do verbete (dicionário ou enciclopédia) e o texto da referência genérica, com o itálico e o negrito.
-5. **A conferir com o Francisco:** o negrito da jurisprudência publicada no Diário da Justiça (o Apud o põe na publicação, como na lei; o exemplo da Súmula 333 na NBR 6023:2025 pode trazê-lo na súmula) e a jurisprudência na APA (a forma das decisões judiciais, APA 7, 11.4, e a citação pelo nome do caso, sem itálico, como a lei).
+5. ~~**A conferir com o Francisco**~~ **resolvido pela norma mais recente** (05/12/2026): o negrito da jurisprudência como os exemplos da NBR 6023:2025 (na publicação, quando há; no tipo e no número, quando sozinha) e a jurisprudência na APA como as decisões judiciais da APA 7 (11.4).
 6. **Para depois:** o capítulo de um livro sem autor nem organizador entrar pelo título, sem negrito ("In: TÍTULO do livro"), como o verbete já entra (NBR 6023:2025). Não mudou na 5f-1b-1, para os PDFs de antes saírem iguais.
 7. **Para a 6 (Word):** nada novo. As referências chegam prontas do processador (a genérica, já com o texto da pessoa).
 
