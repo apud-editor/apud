@@ -114,7 +114,7 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 1. **A conferir no Windows pelo Francisco**, no instalador do PR: um trabalho em ABNT e um em APA de antes abrem sem "o modelo mudou", e o PDF sai igual; cadastrar uma obra funciona como antes, e a biblioteca abre depois de fechar e abrir o Apud.
 2. **Para a 5f-2:** o canal do vídeo não tem lugar no CSL-JSON (como os papéis da patente).
 3. **Para a 5f-4:** os oito tipos na escolha do tipo, com os casos (filme ou vídeo, música ou podcast, entrevista, carta ou e-mail, programa ou conjunto de dados) e os papéis (direção, produção, intérpretes, roteiro, compositor, quem apresenta, quem entrevista, o destinatário).
-4. **A conferir com o Francisco:** "Entrevistador: X" na entrevista publicada (a norma de 2018 trazia "[Entrevista cedida a] X"); "Destinatário:" no singular com mais de um nome, como o exemplo da norma; "[Gravação de áudio]" na música, na APA (o termo do apa.csl; a APA 7 escreve "[Song]" ou "[Album]").
+4. **A conferir com o Francisco:** "Destinatário:" no singular com mais de um nome, como o exemplo da norma. (A entrevista e a música na APA foram resolvidas pelo padrão da norma, escolha do Francisco: "Entrevistadores:" como a NBR 6023:2025, e "[Álbum]" e "[Canção]" como a APA 7.)
 5. **Um teste instável, de antes:** src/modelos/soltar.test.ts ("o PDF do modelo de baixo sai igual, byte a byte") falha de vez em quando na bateria inteira e passa sozinho; compara dois PDFs compilados um depois do outro. Ver se o PDF leva a hora da compilação.
 6. **Para a 6 (Word):** nada novo.
 

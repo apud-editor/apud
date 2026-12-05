@@ -349,6 +349,9 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
     // é a citação sem referência do Apud.
     if (item.type === "personal_communication") item.type = "manuscript";
     pos("genre", ref.subtipo ? NA_APA_ENTRE_COLCHETES[ref.subtipo] : undefined);
+    // A música (APA 7, 10.13): "[Álbum]" no disco inteiro e "[Canção]" na faixa, que vem com o disco
+    // (escolha do Francisco, 05/12/2026: o padrão da APA, e não o "[Gravação de áudio]" do apa.csl).
+    if (ref.tipo === "documento-sonoro" && ref.subtipo === "música") pos("genre", p ? "Canção" : "Álbum");
   }
 
   // Os campos da 5f-1b-2: a versão do programa ("Versão 0.18.3"), a escala do mapa ("Escala 1:600.000") e,

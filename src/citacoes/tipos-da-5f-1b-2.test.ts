@@ -110,8 +110,8 @@ describe("os oito tipos novos na APA (APA 7)", () => {
       "Salles Júnior, W. (Diretor). (1998). *Central do Brasil* [Filme]. Le Studio Canal; Riofilme.",
       "Silva, A. (2023). *Ansiedade e escrita acadêmica: Um estudo exploratório* [Preprint]. PsyArXiv. https://doi.org/10.31234/osf.io/abcd1",
       "Souza, A. B. (2022, 10 de agosto). *Normas da ABNT para trabalhos acadêmicos* [28 slides]. Univali. https://exemplo.org/slides",
-      // A música: o artista uma vez só, quando compõe e interpreta.
-      "Toquinho. (2005). *Mosaico* [Gravação de áudio]. Biscoito Fino.",
+      // A música: o artista uma vez só, quando compõe e interpreta; o disco inteiro, [Álbum] (10.13).
+      "Toquinho. (2005). *Mosaico* [Álbum]. Biscoito Fino.",
     ]);
   });
 
@@ -138,6 +138,12 @@ describe("os oito tipos novos na APA (APA 7)", () => {
     const [texto] = daLista(doc([jura]), apa);
     expect(texto).toMatch(/^Costa, S\. \(2005\)\. \*Jura secreta\* \[.*Simone.*\]/);
     expect(chamadas(doc([jura]), apa)).toEqual(["(Costa, 2005)"]);
+  });
+
+  it("a faixa de um disco: [Canção] e o disco depois de “Em”, como a APA 7 (10.13)", () => {
+    const faixa: Referencia = { ...porId("mosaico2005"), id: "faixa", titulo: "Aquarela", publicacao: { titulo: "Mosaico" }, descricao: "1 CD, faixa 3" };
+    expect(daLista(doc([faixa]), apa)).toEqual(["Toquinho. (2005). Aquarela [Canção]. Em *Mosaico*. Biscoito Fino."]);
+    expect(daLista(doc([faixa]), abnt)).toEqual(["AQUARELA. Compositor: Toquinho. Intérprete: Toquinho. *In*: MOSAICO. Rio de Janeiro: Biscoito Fino, 2005. 1 CD, faixa 3."]);
   });
 });
 
