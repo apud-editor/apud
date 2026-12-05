@@ -34,7 +34,7 @@ O registro da parte pode dizer "subiu para a 33", mas nenhum documento de orient
 
 ## Antes de abrir o PR (obrigatório)
 Faça o commit de tudo e rode `npm run conferir-tudo`. Ele roda, na ordem, os mesmos passos do check "Testes" do GitHub mais o build, para no primeiro que falhar e, quando todos passam, grava a marca do commit testado (`.conferir-tudo-ok`, fora do git). A lista dos passos mora em `scripts/conferir-tudo.mjs`, e só lá.
-- **O gancho:** o `.claude/settings.json` liga um gancho (`.claude/hooks/antes-do-pr.mjs`) que barra o `gh pr create` se a marca não existir, se for de outro commit ou se houver mudanças sem commit. Ele não roda teste: só lê a marca. Nunca crie a marca à mão.
+- **O gancho:** o `.claude/settings.json` liga um gancho (`.claude/hooks/antes-do-pr.mjs`) que barra a abertura do PR (`gh pr create` ou `gh api repos/…/pulls`, o jeito das sessões na nuvem) se a marca não existir, se for de outro commit ou se houver mudanças sem commit. Ele não roda teste: só lê a marca. Nunca crie a marca à mão.
 - Se mudar o que o check "Testes" roda (`.github/workflows/testes.yml`), ponha o mesmo passo no `scripts/conferir-tudo.mjs`: um teste avisa se faltar.
 - **Todo erro corrigido ganha um teste** que falharia sem a correção.
 - Teste o que der daqui: testes automáticos, PDFs e o editor num Chrome de verdade. Peça ao Francisco só o que não dá para testar daqui: o instalador no Windows, as fontes do Windows, a janela "Salvar como", a impressão de verdade e o .docx no Word.

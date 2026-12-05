@@ -153,6 +153,46 @@ describe("o gancho antes de abrir o PR", () => {
     }
   });
 
+  it("pega o PR aberto pela API (o jeito das sessões na nuvem, onde o gh pr create é recusado)", () => {
+    const { pasta } = repositorio();
+    const formas = [
+      "gh api repos/apud-editor/apud/pulls -f title=x -f head=b -f base=main -f body=y",
+      "gh api repos/apud-editor/apud/pulls -F body=@/tmp/corpo.md -f title=x -f head=b -f base=main",
+      "gh api repos/{owner}/{repo}/pulls --method POST --input pr.json",
+      "gh api -X POST repos/apud-editor/apud/pulls",
+      "gh api repos/apud-editor/apud/pulls --method=POST",
+      "git push -u origin b && gh api repos/o/r/pulls -f title=x -f head=b -f base=main",
+      "gh api repos/o/r/pulls -f title='a; b | c' -f head=b -f base=main",
+      "gh api repos/o/r/pulls -f title=x -F draft=true",
+      "GH_TOKEN=abc gh api /repos/o/r/pulls -f title=x",
+    ];
+    for (const c of formas) {
+      expect(gancho(c, pasta).codigo, c).toBe(2);
+      expect(gancho(c, pasta, "PowerShell").codigo, `PowerShell: ${c}`).toBe(2);
+    }
+    const r = gancho(formas[0], pasta);
+    expect(r.erro).toContain(FRASE);
+  });
+
+  it("deixa passar o que usa a API mas não abre PR (listar, ver, comentar, marcar como pronto, outros endereços)", () => {
+    const { pasta } = repositorio();
+    const livres = [
+      "gh api repos/o/r/pulls",
+      "gh api repos/o/r/pulls?state=open",
+      "gh api repos/o/r/pulls -X GET -f state=open",
+      "gh api repos/o/r/pulls/12",
+      "gh api repos/o/r/pulls/12/comments -f body=oi",
+      "gh api repos/o/r/pulls/12/ccr/ready_for_review -X POST",
+      "gh api repos/o/r/pulls/12 -X PATCH -f state=closed",
+      "gh api repos/o/r/issues -f title=x",
+      "gh api user",
+      "gh api repos/o/r/pulls/12 ; gh api repos/o/r/issues -f title=x",
+      "echo gh api repos/o/r/pulls -f title=x",
+      'git commit -m "abre o PR com gh api repos/o/r/pulls -f title=x"',
+    ];
+    for (const c of livres) expect(gancho(c, pasta).codigo, c).toBe(0);
+  });
+
   it("ignora o que chega sem comando ou com lixo na entrada", () => {
     const { pasta } = repositorio();
     const semComando = spawnSync("node", [GANCHO], { input: JSON.stringify({ tool_name: "Bash", tool_input: {}, cwd: pasta }), encoding: "utf8" });
