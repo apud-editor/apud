@@ -3,7 +3,7 @@
 // saída e o stderr como resposta), dentro de um repositório git de mentira.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -97,17 +97,18 @@ describe("o gancho antes de abrir o PR", () => {
     expect(r.erro).toContain("novo.txt");
   });
 
-  it("não conta como mudança sem commit o .apud que o npm run artigos regrava (e conta o resto)", () => {
+  it("conta como mudança sem commit também o .apud de testes/artigos regravado", () => {
     const { pasta, marca, head } = repositorio();
     mkdirSync(join(pasta, "testes", "artigos", "um"), { recursive: true });
     writeFileSync(join(pasta, "testes", "artigos", "um", "a.apud"), "{}\n");
     git(pasta, "add", "-A");
     git(pasta, "commit", "-q", "-m", "artigo");
     writeFileSync(marca, JSON.stringify({ commit: head() }));
-    writeFileSync(join(pasta, "testes", "artigos", "um", "a.apud"), "{ \"regravado\": true }\n");
     expect(gancho("gh pr create", pasta).codigo).toBe(0);
-    writeFileSync(join(pasta, "testes", "artigos", "um", "b.txt"), "outro\n");
-    expect(gancho("gh pr create", pasta).codigo).toBe(2);
+    writeFileSync(join(pasta, "testes", "artigos", "um", "a.apud"), '{ "regravado": true }\n');
+    const r = gancho("gh pr create", pasta);
+    expect(r.codigo).toBe(2);
+    expect(r.erro).toContain("a.apud");
   });
 
   it("bloqueia a marca ilegível", () => {
@@ -220,10 +221,9 @@ describe("o .claude/settings.json", () => {
 });
 
 describe("a lista de scripts/conferir-tudo.mjs", () => {
-  const { marca, passos, geradosPelosTestes } = JSON.parse(spawnSync("node", [SCRIPT, "--listar"], { encoding: "utf8" }).stdout) as {
+  const { marca, passos } = JSON.parse(spawnSync("node", [SCRIPT, "--listar"], { encoding: "utf8" }).stdout) as {
     marca: string;
     passos: { nome: string; comando: string }[];
-    geradosPelosTestes: string[];
   };
 
   it("cobre tudo o que o check 'Testes' do GitHub roda (e o build)", () => {
@@ -244,13 +244,69 @@ describe("a lista de scripts/conferir-tudo.mjs", () => {
     }
   });
 
-  it("usa a mesma lista de arquivos gerados pelos testes que o gancho", () => {
-    expect(geradosPelosTestes.length).toBeGreaterThan(0);
-    expect(readFileSync(GANCHO, "utf8")).toContain(`const GERADOS_PELOS_TESTES = ${JSON.stringify(geradosPelosTestes)};`);
-  });
-
   it("usa a mesma marca do gancho e do .gitignore", () => {
     expect(readFileSync(GANCHO, "utf8")).toContain(`const NOME_DA_MARCA = "${marca}";`);
     expect(readFileSync(join(RAIZ, ".gitignore"), "utf8").split("\n")).toContain(marca);
+  });
+});
+
+describe("o npm run conferir-tudo (o script, com passos de mentira numa cópia)", () => {
+  /** Copia o script para um repositório de mentira e troca os passos pelos dados. */
+  function comPassos(comandos: string[]) {
+    const { pasta } = repositorio();
+    mkdirSync(join(pasta, "scripts"), { recursive: true });
+    mkdirSync(join(pasta, "testes", "artigos", "um"), { recursive: true });
+    writeFileSync(join(pasta, "testes", "artigos", "um", "a.apud"), '{ "versao": 1 }\n');
+    const fonte = readFileSync(SCRIPT, "utf8").replace(
+      /export const PASSOS = \[[\s\S]*?\n\];/,
+      `export const PASSOS = ${JSON.stringify(comandos.map((comando, i) => ({ nome: `Passo ${i + 1}`, comando })))};`,
+    );
+    writeFileSync(join(pasta, "scripts", "conferir-tudo.mjs"), fonte);
+    git(pasta, "add", "-A");
+    git(pasta, "commit", "-q", "-m", "script");
+    const rodar = () => spawnSync("node", ["scripts/conferir-tudo.mjs"], { cwd: pasta, encoding: "utf8" });
+    return { pasta, rodar, marca: join(pasta, ".conferir-tudo-ok") };
+  }
+  const ok = `node -e "process.exit(0)"`;
+  const regravaOApud = `node -e "require('fs').writeFileSync('testes/artigos/um/a.apud','{ \\"versao\\": 2 }\\n')"`;
+
+  it("grava a marca do commit testado quando tudo passa e nada fica sujo", () => {
+    const { pasta, rodar, marca } = comPassos([ok, ok]);
+    const r = rodar();
+    expect(r.status, r.stderr).toBe(0);
+    expect(JSON.parse(readFileSync(marca, "utf8")).commit).toBe(git(pasta, "rev-parse", "HEAD"));
+  });
+
+  it("para no primeiro passo que falha e não grava a marca", () => {
+    const { rodar, marca } = comPassos([ok, `node -e "process.exit(3)"`, `node -e "console.log('NAO-DEVIA-RODAR')"`]);
+    const r = rodar();
+    expect(r.status).toBe(1);
+    expect(r.stdout).not.toContain("NAO-DEVIA-RODAR");
+    expect(existsSync(marca)).toBe(false);
+  });
+
+  it("quando os testes regravam o .apud (o formato subiu de versão), não grava a marca e pede o commit", () => {
+    const { pasta, rodar, marca } = comPassos([ok, regravaOApud]);
+    const r = rodar();
+    expect(r.status).toBe(1);
+    expect(existsSync(marca)).toBe(false);
+    expect(r.stderr).toContain("testes/artigos/um/a.apud");
+    expect(r.stderr).toContain("faça o commit deles");
+    // Depois do commit dos regravados, a rodada seguinte passa e grava a marca.
+    git(pasta, "add", "-A");
+    git(pasta, "commit", "-q", "-m", "regravados");
+    const de_novo = rodar();
+    expect(de_novo.status, de_novo.stderr).toBe(0);
+    expect(existsSync(marca)).toBe(true);
+  });
+
+  it("nem começa com mudanças sem commit, e apaga a marca velha", () => {
+    const { pasta, rodar, marca } = comPassos([ok]);
+    writeFileSync(marca, JSON.stringify({ commit: "velho" }));
+    writeFileSync(join(pasta, "solto.txt"), "x\n");
+    const r = rodar();
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain("sem commit");
+    expect(existsSync(marca)).toBe(false);
   });
 });

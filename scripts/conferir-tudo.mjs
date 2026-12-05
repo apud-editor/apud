@@ -26,16 +26,10 @@ export const PASSOS = [
   { nome: "Artigos de teste", comando: "npm run artigos" },
 ];
 
-// Arquivos que o próprio `npm run artigos` reescreve a cada rodada (o .apud de cada artigo de teste,
-// que está no git, mas é gerado). Eles não contam como "mudança sem commit": o PR leva o que foi
-// commitado, não o que o teste regravou. O gancho usa a mesma lista (o teste confere).
-export const GERADOS_PELOS_TESTES = ["testes/artigos/*/*.apud"];
-const SEM_OS_GERADOS = [".", ...GERADOS_PELOS_TESTES.map((g) => `:(exclude)${g}`)];
-
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const git = (...args) => execFileSync("git", args, { cwd: RAIZ, encoding: "utf8" }).trimEnd();
-const mudancasSemCommit = () => git("status", "--porcelain", "--", ...SEM_OS_GERADOS);
+const mudancasSemCommit = () => git("status", "--porcelain");
 
 const curto = (commit) => commit.slice(0, 7);
 
@@ -44,7 +38,7 @@ const minutos = (ms) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : `${Math.fl
 function principal() {
   if (process.argv.includes("--listar")) {
     // Usado pelo teste, para comparar a lista com o check do GitHub.
-    console.log(JSON.stringify({ marca: NOME_DA_MARCA, passos: PASSOS, geradosPelosTestes: GERADOS_PELOS_TESTES }));
+    console.log(JSON.stringify({ marca: NOME_DA_MARCA, passos: PASSOS }));
     return 0;
   }
 
@@ -97,9 +91,11 @@ function principal() {
   }
   if (depois.commit !== commit || depois.sujo) {
     console.error(
-      "\n✗ Todos os passos passaram, mas o commit mudou ou os testes deixaram arquivos novos no repositório:\n" +
+      "\n✗ Todos os passos passaram, mas o commit mudou ou os testes mexeram em arquivos do repositório:\n" +
         `${depois.sujo || "(o commit mudou)"}\n` +
-        "  Não gravei a marca. Resolva isso (os arquivos novos devem entrar no commit ou no .gitignore) e rode de novo.",
+        "  Não gravei a marca. Se são os .apud de testes/artigos, o formato do arquivo mudou de versão e o\n" +
+        "  `npm run artigos` os regravou: confira o que mudou, faça o commit deles e rode npm run conferir-tudo de novo.\n" +
+        "  Se são outros arquivos, eles devem entrar no commit ou no .gitignore.",
     );
     return 1;
   }

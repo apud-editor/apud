@@ -91,8 +91,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 8. **As pontas da 5e-3:** a conta dos campos usados quando a norma troca com o formulário aberto; o cartão da citação pelo teclado (5e).
 9. **Da biblioteca** (5e): juntar obras repetidas e completar enquanto digita ficaram de fora (as obras parecidas dos trabalhos de antes ficam duas na biblioteca). Também não há lixeira nem desfazer do "Apagar" (a confirmação é a segurança).
 10. **A cada versão do Apud, gerar de novo o catálogo de estilos do Zotero** (4b-4): `npm run catalogo -- <clone de citation-style-language/styles>` (o clone raso basta). Hoje ele é uma fotografia do commit aa3089d8 (01/12/2026).
-11. **Os dois .apud de `testes/artigos/` estão no git, mas o `npm run artigos` os regrava a cada rodada** (gancho do PR). Estavam na versão 24; a rodada deixa a versão 33 e um diff de centenas de linhas. Hoje o `conferir-tudo` e o gancho **ignoram** esses arquivos (lista `GERADOS_PELOS_TESTES`). As opções: seguir assim; commitar a versão nova de vez em quando; ou tirá-los do git (o `npm run artigos` os recria e o check do GitHub os guarda em "Artifacts"). Tirar do git apaga arquivos do repositório, então só com o "sim" do Francisco.
-12. **O Plano do projeto** (o artefato) pode ganhar uma linha com o motor escolhido (citeproc-js pela CPAL) e o resultado das provas, se o Francisco quiser.
+11. **O Plano do projeto** (o artefato) pode ganhar uma linha com o motor escolhido (citeproc-js pela CPAL) e o resultado das provas, se o Francisco quiser.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **O formulário guarda o que não mostra** quando o tipo não muda (5f-1a), por exemplo um dado que veio de fora e a pessoa não vê para apagar. A tela da 5f-4 mostra os campos novos.
