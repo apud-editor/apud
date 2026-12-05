@@ -1,0 +1,197 @@
+// Testa o gancho .claude/hooks/antes-do-pr.mjs e a lista de scripts/conferir-tudo.mjs.
+// O gancho é rodado de verdade (como o Claude Code o roda: um JSON na entrada, o código de
+// saída e o stderr como resposta), dentro de um repositório git de mentira.
+
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+
+const RAIZ = join(import.meta.dirname, "..");
+const GANCHO = join(RAIZ, ".claude", "hooks", "antes-do-pr.mjs");
+const SCRIPT = join(RAIZ, "scripts", "conferir-tudo.mjs");
+const FRASE = "rode npm run conferir-tudo antes de abrir o PR";
+
+const git = (cwd: string, ...args: string[]) => {
+  const r = spawnSync("git", args, { cwd, encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
+  return r.stdout.trim();
+};
+
+const pastas: string[] = [];
+afterEach(() => {
+  for (const p of pastas.splice(0)) rmSync(p, { recursive: true, force: true });
+});
+
+/** Um repositório de mentira, com um commit, o .gitignore da marca e a árvore limpa. */
+function repositorio(): { pasta: string; marca: string; head: () => string } {
+  const pasta = mkdtempSync(join(tmpdir(), "apud-gancho-"));
+  pastas.push(pasta);
+  const { marca } = JSON.parse(spawnSync("node", [SCRIPT, "--listar"], { encoding: "utf8" }).stdout) as { marca: string };
+  git(pasta, "init", "-q");
+  git(pasta, "config", "user.email", "teste@exemplo.com");
+  git(pasta, "config", "user.name", "Teste");
+  git(pasta, "config", "commit.gpgsign", "false");
+  writeFileSync(join(pasta, ".gitignore"), `${marca}\n`);
+  writeFileSync(join(pasta, "a.txt"), "um\n");
+  git(pasta, "add", "-A");
+  git(pasta, "commit", "-q", "-m", "primeiro");
+  return { pasta, marca: join(pasta, marca), head: () => git(pasta, "rev-parse", "HEAD") };
+}
+
+/** Roda o gancho como o Claude Code roda. */
+function gancho(comando: string, cwd: string, ferramenta = "Bash") {
+  const r = spawnSync("node", [GANCHO], {
+    input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: ferramenta, tool_input: { command: comando }, cwd }),
+    encoding: "utf8",
+  });
+  return { codigo: r.status, erro: r.stderr };
+}
+
+describe("o gancho antes de abrir o PR", () => {
+  it("deixa passar o que não é abrir PR, mesmo sem a marca", () => {
+    const { pasta } = repositorio();
+    for (const c of ["npm test", "git push -u origin minha-branch", "gh pr list", "gh pr view 12", 'gh pr list --search "pr create"']) {
+      expect(gancho(c, pasta).codigo, c).toBe(0);
+    }
+  });
+
+  it("não confunde falar em 'gh pr create' (mensagem de commit, echo) com abrir o PR", () => {
+    const { pasta } = repositorio();
+    expect(gancho('git commit -m "o gancho barra o gh pr create"', pasta).codigo).toBe(0);
+    expect(gancho("echo gh pr create", pasta).codigo).toBe(0);
+  });
+
+  it("bloqueia o PR sem a marca, com a mensagem pedida", () => {
+    const { pasta } = repositorio();
+    const r = gancho('gh pr create --title "x" --body "y"', pasta);
+    expect(r.codigo).toBe(2);
+    expect(r.erro).toContain(FRASE);
+    expect(r.erro).toContain("não existe");
+  });
+
+  it("bloqueia a marca de outro commit", () => {
+    const { pasta, marca, head } = repositorio();
+    writeFileSync(marca, JSON.stringify({ commit: head() }));
+    writeFileSync(join(pasta, "a.txt"), "dois\n");
+    git(pasta, "commit", "-q", "-am", "segundo");
+    const r = gancho("gh pr create", pasta);
+    expect(r.codigo).toBe(2);
+    expect(r.erro).toContain(FRASE);
+    expect(r.erro).toContain("outro commit");
+  });
+
+  it("bloqueia mudanças sem commit, mesmo com a marca do commit atual (arquivo mudado ou novo)", () => {
+    const { pasta, marca, head } = repositorio();
+    writeFileSync(marca, JSON.stringify({ commit: head() }));
+    writeFileSync(join(pasta, "a.txt"), "mudou\n");
+    let r = gancho("gh pr create", pasta);
+    expect(r.codigo).toBe(2);
+    expect(r.erro).toContain(FRASE);
+    expect(r.erro).toContain("sem commit");
+    git(pasta, "checkout", "--", "a.txt");
+    writeFileSync(join(pasta, "novo.txt"), "solto\n");
+    r = gancho("gh pr create", pasta);
+    expect(r.codigo).toBe(2);
+    expect(r.erro).toContain("novo.txt");
+  });
+
+  it("bloqueia a marca ilegível", () => {
+    const { pasta, marca } = repositorio();
+    writeFileSync(marca, "isto não é json");
+    expect(gancho("gh pr create", pasta).codigo).toBe(2);
+  });
+
+  it("libera quando a marca é do commit atual e não há mudanças soltas", () => {
+    const { pasta, marca, head } = repositorio();
+    writeFileSync(marca, JSON.stringify({ commit: head() }));
+    const r = gancho("gh pr create --title x", pasta);
+    expect(r.codigo).toBe(0);
+    expect(r.erro).toBe("");
+  });
+
+  it("bloqueia (e não libera) quando não consegue ler o git", () => {
+    const pasta = mkdtempSync(join(tmpdir(), "apud-sem-git-"));
+    pastas.push(pasta);
+    const r = gancho("gh pr create", pasta);
+    expect(r.codigo).toBe(2);
+    expect(r.erro).toContain(FRASE);
+  });
+
+  it("pega as formas de escrever o comando, no Bash e no PowerShell", () => {
+    const { pasta } = repositorio();
+    const formas = [
+      "gh pr create",
+      "gh   pr   create --fill",
+      "cd /algum/lugar && gh pr create --title x",
+      "git push -u origin b; gh pr create",
+      "git push -u origin b\ngh pr create --body-file corpo.md",
+      "gh --repo apud-editor/apud pr create",
+      "gh -R apud-editor/apud pr create",
+      "GH_TOKEN=abc gh pr create",
+      'bash -c "gh pr create --fill"',
+      "echo $(gh pr create --fill)",
+      "gh.exe pr create",
+    ];
+    for (const c of formas) {
+      expect(gancho(c, pasta).codigo, c).toBe(2);
+      expect(gancho(c, pasta, "PowerShell").codigo, `PowerShell: ${c}`).toBe(2);
+    }
+  });
+
+  it("ignora o que chega sem comando ou com lixo na entrada", () => {
+    const { pasta } = repositorio();
+    const semComando = spawnSync("node", [GANCHO], { input: JSON.stringify({ tool_name: "Bash", tool_input: {}, cwd: pasta }), encoding: "utf8" });
+    expect(semComando.status).toBe(0);
+    const lixo = spawnSync("node", [GANCHO], { input: "isto não é json", encoding: "utf8" });
+    expect(lixo.status).toBe(0);
+  });
+});
+
+describe("o .claude/settings.json", () => {
+  const config = JSON.parse(readFileSync(join(RAIZ, ".claude", "settings.json"), "utf8"));
+  const grupo = config.hooks.PreToolUse[0];
+  const gancho1 = grupo.hooks[0];
+
+  it("liga o gancho nas duas ferramentas de terminal (a do Windows é PowerShell)", () => {
+    expect(grupo.matcher).toBe("Bash|PowerShell");
+  });
+
+  it("aponta para um script que existe e falha fechado", () => {
+    expect(gancho1.type).toBe("command");
+    expect(gancho1.command).toBe("node");
+    expect(gancho1.args).toEqual(["${CLAUDE_PROJECT_DIR}/.claude/hooks/antes-do-pr.mjs"]);
+    expect(gancho1.onFailure).toBe("block");
+  });
+});
+
+describe("a lista de scripts/conferir-tudo.mjs", () => {
+  const { marca, passos } = JSON.parse(spawnSync("node", [SCRIPT, "--listar"], { encoding: "utf8" }).stdout) as {
+    marca: string;
+    passos: { nome: string; comando: string }[];
+  };
+
+  it("cobre tudo o que o check 'Testes' do GitHub roda (e o build)", () => {
+    const yml = readFileSync(join(RAIZ, ".github", "workflows", "testes.yml"), "utf8");
+    const doGitHub = [...yml.matchAll(/^\s+run:\s*(.+?)\s*$/gm)].map((m) => m[1]).filter((c) => c !== "npm ci");
+    expect(doGitHub.length).toBeGreaterThan(0);
+    const nossos = passos.map((p) => p.comando);
+    for (const c of doGitHub) expect(nossos, `falta "${c}" no conferir-tudo`).toContain(c);
+    expect(nossos[0]).toBe("npm run build");
+  });
+
+  it("só usa comandos que existem no package.json", () => {
+    const scripts = JSON.parse(readFileSync(join(RAIZ, "package.json"), "utf8")).scripts as Record<string, string>;
+    expect(scripts["conferir-tudo"]).toBe("node scripts/conferir-tudo.mjs");
+    for (const { comando } of passos) {
+      const m = comando.match(/^npm (?:run )?(\S+)$/);
+      if (m) expect(scripts, comando).toHaveProperty(m[1]);
+    }
+  });
+
+  it("usa a mesma marca do gancho e do .gitignore", () => {
+    expect(readFileSync(GANCHO, "utf8")).toContain(`const NOME_DA_MARCA = "${marca}";`);
+    expect(readFileSync(join(RAIZ, ".gitignore"), "utf8").split("\n")).toContain(marca);
+  });
+});
