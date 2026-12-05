@@ -1736,7 +1736,7 @@ button.linha:hover {
 }
 .linha-autor {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr);
   gap: 6px;
   align-items: center;
 }
@@ -1795,6 +1795,149 @@ button.linha:hover {
 .adicionar-autor {
   display: flex;
   gap: 4px;
+}
+
+/* O tipo de fonte no formulário (5f-4a): os mais usados em botões e o menu "Mais tipos…" por grupos. */
+.escolha-do-tipo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  position: relative;
+}
+.tipos-em-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.tipo-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 18px;
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tipo-botao:hover {
+  background: var(--hov);
+}
+.tipo-botao.sel {
+  background: var(--destaque-claro);
+  border-color: var(--destaque);
+  color: var(--destaque-escuro);
+}
+.tipo-botao.sel .ic {
+  color: var(--destaque);
+}
+.tipo-botao.mais {
+  color: var(--destaque);
+  border-style: dashed;
+}
+.menu-dos-tipos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 12px;
+  background: var(--folha);
+  box-shadow: var(--sombra);
+}
+.menu-dos-tipos-grupo h4 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--discreto);
+  font-weight: 700;
+}
+.tipo-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: calc(100% + 16px);
+  margin: 0 -8px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.tipo-item .ic {
+  flex: none;
+  color: var(--tinta-suave);
+}
+.tipo-item:hover {
+  background: var(--hov);
+}
+.tipo-item.sel {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-weight: 600;
+}
+.tipo-item.sel .ic {
+  color: var(--destaque);
+}
+.pergunta-do-caso {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.escolha-segmentada {
+  display: inline-flex;
+  border: 1px solid var(--borda-forte);
+  border-radius: 9px;
+  overflow: hidden;
+}
+.escolha-segmentada button {
+  padding: 7px 14px;
+  border: 0;
+  background: var(--cab);
+  color: var(--tinta);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.escolha-segmentada button + button {
+  border-left: 1px solid var(--borda-forte);
+}
+.escolha-segmentada button:hover:not(.sel) {
+  background: var(--hov);
+}
+.escolha-segmentada button.sel {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+}
+.botoes-de-mais {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.botoes-de-mais .janela-rotulo {
+  margin-right: 4px;
+  color: var(--tinta-suave);
+}
+.mais-dados {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mais-dados .grade-form {
+  align-items: flex-start;
 }
 .data-form {
   display: grid;

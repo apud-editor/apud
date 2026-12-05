@@ -32,6 +32,8 @@ export const textoDosPedacos = (pedacos: PedacoDaLista[]): string => pedacos.map
 function semOErro(f: Formulario, e: ErroDoFormulario): Formulario | null {
   const campo = e.campo;
   if (campo === "titulo") return null;
+  // A chave repetida ou com letra que não serve: o esboço sai sem ela (o Apud escolheria uma).
+  if (campo === "chave") return { ...f, texto: { ...f.texto, chave: "" } };
   const texto = { ...f.texto };
   const limparGrupo = (g: "publicacao" | "evento") => {
     for (const k of CAMPOS_DE_TEXTO) if (k.startsWith(`${g}.`)) texto[k] = "";
@@ -40,13 +42,25 @@ function semOErro(f: Formulario, e: ErroDoFormulario): Formulario | null {
     limparGrupo(campo.startsWith("publicacao") ? "publicacao" : "evento");
     return { ...f, texto };
   }
-  if (campo.startsWith("autores.") || campo.startsWith("organizadores.")) {
+  if (campo.startsWith("autores.") || campo.startsWith("organizadores.") || campo.startsWith("autoresDoLivro.")) {
     const [lista, i] = campo.split(".");
-    const chave = lista === "autores" ? "autores" : "organizadores";
+    const chave = lista === "autores" ? "autores" : lista === "organizadores" ? "organizadores" : "autoresDoLivro";
     return { ...f, [chave]: f[chave].filter((_, j) => j !== Number(i)) };
   }
-  if (campo.startsWith("data.") || campo === "dataIncerta") return { ...f, data: { ano: "", mes: "", dia: "" }, dataIncerta: "" };
-  if (campo.startsWith("acesso.")) return { ...f, acesso: { ano: "", mes: "", dia: "" } };
+  // Uma pessoa de um papel (tradutor, diretor…) sem sobrenome: a linha sai, as outras ficam.
+  const doPapel = /^papeis\.([^.]+)\.(\d+)\./.exec(campo);
+  if (doPapel) {
+    const [, papel, i] = doPapel;
+    const linhas = f.papeis[papel as keyof Formulario["papeis"]];
+    if (!linhas) return null;
+    return { ...f, papeis: { ...f.papeis, [papel]: linhas.filter((_, j) => j !== Number(i)) } };
+  }
+  const vazia = { ano: "", mes: "", dia: "" };
+  if (campo.startsWith("data.") || campo === "dataIncerta") return { ...f, data: vazia, dataIncerta: "" };
+  if (campo.startsWith("acesso.")) return { ...f, acesso: vazia };
+  if (campo.startsWith("dataDoJulgamento.")) return { ...f, dataDoJulgamento: vazia };
+  if (campo.startsWith("dataDoDeposito.")) return { ...f, dataDoDeposito: vazia };
+  if (campo.startsWith("dataOriginal.")) return { ...f, dataOriginal: vazia };
   return null;
 }
 
@@ -54,7 +68,7 @@ function semOErro(f: Formulario, e: ErroDoFormulario): Formulario | null {
  * A referência do formulário como ela está agora. Com o título escrito, o esboço sai mesmo que falte
  * ou esteja errado o resto: o que não está certo fica de fora. Sem título, não há o que mostrar (`null`).
  */
-export function esbocoDaReferencia(f: Formulario, opcoes: { existentes: string[]; base?: Referencia }): Referencia | null {
+export function esbocoDaReferencia(f: Formulario, opcoes: { existentes: string[]; base?: Referencia; outras?: readonly Referencia[] }): Referencia | null {
   let atual = f;
   for (let volta = 0; volta < 8; volta++) {
     const r = formularioParaReferencia(atual, opcoes);
@@ -71,7 +85,24 @@ export function esbocoDaReferencia(f: Formulario, opcoes: { existentes: string[]
 // Os campos que o modelo usa
 
 /** Complementos que a maioria das obras não tem: vazios, não são falta (ficam sem a faixa). */
-const COMPLEMENTOS: ReadonlySet<ChaveDoCampo> = new Set<ChaveDoCampo>(["subtitulo", "publicacao.subtitulo", "edicao", "numeroEletronico", "notas"]);
+const COMPLEMENTOS: ReadonlySet<ChaveDoCampo> = new Set<ChaveDoCampo>([
+  "subtitulo",
+  "publicacao.subtitulo",
+  "edicao",
+  "numeroEletronico",
+  "notas",
+  // Os dados de descrição (5f-4a): ficam no "+ Mais dados" e a maioria das obras não os tem.
+  "isbn",
+  "issn",
+  "idioma",
+  "resumo",
+  "chave",
+  "volume",
+  "numeroDeVolumes",
+  "numeroDePaginas",
+  "serie",
+  "numeroNaSerie",
+]);
 /** Os tipos de obra que se leem na internet: nestes, o endereço faz falta. */
 const TIPOS_DA_INTERNET: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["site", "noticia", "rede-social"]);
 
@@ -88,9 +119,10 @@ const NOME_DO_GRUPO: Record<"publicacao" | "evento", ChaveDoCampo> = { publicaca
  * O formulário de amostra com só alguns campos de texto preenchidos (o título, o autor e o ano
  * vão sempre). Um grupo (publicação, evento) só vale com o nome dele.
  */
-function amostraCom(tipo: TipoDeReferencia, ligados: Set<ChaveDoCampo>): Formulario {
+function amostraCom(tipo: TipoDeReferencia, ligados: Set<ChaveDoCampo>, caso?: string): Formulario {
   const f = formularioVazio(tipo);
-  const campos = camposDoTipo(tipo);
+  if (caso !== undefined && caso !== "") f.subtipo = caso;
+  const campos = camposDoTipo(tipo, f.subtipo || undefined);
   for (const c of campos) if (ligados.has(c.chave)) f.texto[c.chave] = c.exemplo ?? `Amostra ${c.chave}`;
   // Sem o nome do grupo, o formulário recusa o resto dele: o campo some junto.
   for (const g of ["publicacao", "evento"] as const) {
@@ -111,8 +143,8 @@ function amostraCom(tipo: TipoDeReferencia, ligados: Set<ChaveDoCampo>): Formula
  * (num artigo, as páginas só saem quando não há número eletrônico) e porque um campo só aparece
  * com outro (o volume, com a revista). Basta mudar a referência em um deles.
  */
-export async function camposQueOModeloMostra(tipo: TipoDeReferencia, perfil: PerfilResolvido, montar: MontarItens): Promise<Set<ChaveDoCampo>> {
-  const campos = camposDoTipo(tipo)
+export async function camposQueOModeloMostra(tipo: TipoDeReferencia, perfil: PerfilResolvido, montar: MontarItens, caso?: string): Promise<Set<ChaveDoCampo>> {
+  const campos = camposDoTipo(tipo, caso || undefined)
     .map((c) => c.chave)
     .filter((k): k is Exclude<ChaveDoCampo, "titulo"> => k !== "titulo");
   const todos = new Set<ChaveDoCampo>(campos);
@@ -137,7 +169,7 @@ export async function camposQueOModeloMostra(tipo: TipoDeReferencia, perfil: Per
   const referencias = new Map<string, Referencia>();
   let n = 0;
   for (const [nome, ligados] of pedidos) {
-    const r = formularioParaReferencia(amostraCom(tipo, ligados), { existentes: [] });
+    const r = formularioParaReferencia(amostraCom(tipo, ligados, caso), { existentes: [] });
     // Cada variante tem o seu autor: a lista não junta as obras (letras do ano, traço do mesmo autor).
     if (r.ok) referencias.set(nome, { ...r.referencia, id: `v${n}`, autores: [{ sobrenome: `Zz${String.fromCharCode(97 + (n % 26))}${String.fromCharCode(97 + Math.floor(n / 26))}x`, prenomes: "Antônio" }] });
     n++;

@@ -14,7 +14,7 @@ export interface EstiloDoFormulario {
   /** As obras no estilo do trabalho, uma a uma, na ordem dada. */
   montar(referencias: Referencia[]): Promise<PedacoDaLista[][]>;
   /** Os campos de texto do tipo que o modelo mostra na referência (guardado: uma conta por tipo e estilo). */
-  camposMostrados(tipo: TipoDeReferencia): Promise<Set<ChaveDoCampo>>;
+  camposMostrados(tipo: TipoDeReferencia, caso?: string): Promise<Set<ChaveDoCampo>>;
 }
 
 /**
@@ -23,23 +23,25 @@ export interface EstiloDoFormulario {
  */
 export function estiloDoFormulario(lerNorma: () => NormaDoTrabalho, montarItens?: (csl: string, itens: ItemCsl[]) => Promise<ListaPronta>): EstiloDoFormulario {
   const montarNoWorker = montarItens ?? ((csl, itens) => motorDaLista.montarSolto(csl, itens));
-  const guardados = new Map<string, Map<TipoDeReferencia, Promise<Set<ChaveDoCampo>>>>();
+  // Uma conta por estilo, tipo e caso do tipo (o canal é do vídeo; o arquivo, da carta).
+  const guardados = new Map<string, Map<string, Promise<Set<ChaveDoCampo>>>>();
   return {
     montar(referencias) {
       const { perfil, csl } = lerNorma();
       const montar: MontarItens = (itens) => montarNoWorker(csl, itens);
       return obrasNoEstilo(referencias, perfil, montar);
     },
-    camposMostrados(tipo) {
+    camposMostrados(tipo, caso) {
       const { perfil, csl } = lerNorma();
-      const doEstilo = guardados.get(csl) ?? new Map<TipoDeReferencia, Promise<Set<ChaveDoCampo>>>();
+      const doEstilo = guardados.get(csl) ?? new Map<string, Promise<Set<ChaveDoCampo>>>();
       guardados.set(csl, doEstilo);
-      const guardado = doEstilo.get(tipo);
+      const chave = `${tipo}|${caso ?? ""}`;
+      const guardado = doEstilo.get(chave);
       if (guardado) return guardado;
-      const conta = camposQueOModeloMostra(tipo, perfil, (itens) => montarNoWorker(csl, itens));
-      doEstilo.set(tipo, conta);
+      const conta = camposQueOModeloMostra(tipo, perfil, (itens) => montarNoWorker(csl, itens), caso);
+      doEstilo.set(chave, conta);
       // Uma conta que falha não fica guardada.
-      conta.catch(() => doEstilo.delete(tipo));
+      conta.catch(() => doEstilo.delete(chave));
       return conta;
     },
   };

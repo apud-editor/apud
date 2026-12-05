@@ -19,6 +19,7 @@ import {
   NOME_DO_TIPO_NA_TELA,
   pessoaVazia,
   referenciaParaFormulario,
+  temObraOriginal,
   TIPOS_NO_FORMULARIO,
   type Formulario,
 } from "./formulario";
@@ -40,32 +41,35 @@ const CAMPOS_DO_TIPO: Record<TipoDeReferencia, string[]> = {
   lei: ["ementa", "cidade", "editora", "publicacao", "paginas"],
   // Desde a 5c-2, o repositório.
   tese: ["subtitulo", "tipoDoTrabalho", "grau", "editora", "repositorio", "cidade", "folhas"],
-  relatorio: ["serie", "numeroNaSerie", "cidade", "editora"],
+  relatorio: ["cidade", "editora"],
   evento: ["evento", "publicacao", "cidade", "editora", "paginas"],
   noticia: ["publicacao"],
   "rede-social": ["perfil", "tipoDaPostagem", "publicacao", "cidade"],
-  // Desde a 5f-1b, os tipos novos (os campos sem tela ainda, como as datas do julgamento e do depósito, não contam).
+  // Desde a 5f-1b, os tipos novos (as datas, os papéis, o caso e o texto da genérica têm testes à parte, em formulario-5f4.test.ts).
   jurisprudencia: ["ementa", "relator", "cidade", "editora", "publicacao", "paginas"],
   "norma-tecnica": ["numero", "subtitulo", "edicao", "cidade", "editora"],
   patente: ["numero"],
   verbete: ["publicacao", "edicao", "cidade", "editora", "paginas"],
   "documento-de-arquivo": ["subtitulo", "cidade", "editora", "descricao", "arquivo", "localNoArquivo"],
   generica: [],
-  "filme-e-video": ["cidade", "editora", "descricao", "canal"],
+  // O canal é do vídeo (o segundo caso), e o arquivo, da carta e do e-mail: com o primeiro caso, ficam de fora.
+  "filme-e-video": ["cidade", "editora", "descricao"],
   "documento-sonoro": ["publicacao", "cidade", "editora", "descricao"],
-  "entrevista-e-correspondencia": ["publicacao", "paginas", "cidade", "editora", "descricao", "arquivo", "localNoArquivo"],
+  "entrevista-e-correspondencia": ["publicacao", "paginas", "cidade", "editora", "descricao"],
   "software-e-dados": ["subtitulo", "versao", "cidade", "editora", "descricao"],
   "pre-impressao": ["subtitulo", "editora"],
   imagem: ["cidade", "editora", "descricao", "arquivo"],
   mapa: ["subtitulo", "cidade", "editora", "descricao", "escala"],
   apresentacao: ["subtitulo", "cidade", "editora", "descricao"],
 };
-const DE_TODOS = ["id", "tipo", "autores", "titulo", "data", "url", "acesso", "notas"];
+/** Desde a 5f-4a, todo tipo aceita os dados de descrição (ISBN, idioma, resumo, chave…), que a tela abre pelo "+". */
+const DE_TODOS = ["id", "tipo", "autores", "titulo", "data", "url", "acesso", "notas", "isbn", "issn", "volume", "numeroDeVolumes", "numeroDePaginas", "serie", "numeroNaSerie", "idioma", "resumo", "chave"];
 
 /** Um formulário com tudo preenchido, para o tipo. */
 function completo(tipo: TipoDeReferencia): Formulario {
   const f = formularioVazio(tipo);
   for (const campo of CAMPOS_DE_TEXTO) f.texto[campo] = `valor de ${campo}`;
+  f.texto.chave = "valor-de-chave";
   f.autores = [
     { tipo: "pessoa", sobrenome: "Silva", prenomes: "João Pedro" },
     { tipo: "instituicao", nome: "IBGE" },
@@ -94,10 +98,11 @@ const simples = (mudar: (f: Formulario) => void = () => {}) => {
 };
 
 describe("tipos no formulário", () => {
-  it("os 10 tipos da versão 1 aparecem, uma vez cada, com os mais comuns primeiro; os da 5f-1b entram na escolha na 5f-4", () => {
-    const daVersao1 = TIPOS_DE_REFERENCIA.slice(0, 10);
-    expect([...TIPOS_NO_FORMULARIO].sort()).toEqual([...daVersao1].sort());
+  it("os 24 tipos aparecem, uma vez cada, com os 10 de antes primeiro (os mais comuns na frente)", () => {
+    expect([...TIPOS_NO_FORMULARIO].sort()).toEqual([...TIPOS_DE_REFERENCIA].sort());
+    expect(new Set(TIPOS_NO_FORMULARIO).size).toBe(TIPOS_DE_REFERENCIA.length);
     expect(TIPOS_NO_FORMULARIO.slice(0, 4)).toEqual(["artigo", "livro", "capitulo", "tese"]);
+    expect([...TIPOS_NO_FORMULARIO.slice(0, 10)].sort()).toEqual([...TIPOS_DE_REFERENCIA.slice(0, 10)].sort());
     expect(Object.keys(NOME_DO_TIPO_NA_TELA).sort()).toEqual([...TIPOS_DE_REFERENCIA].sort());
   });
 
@@ -106,11 +111,12 @@ describe("tipos no formulário", () => {
   });
 });
 
-describe("do formulário para a referência: os 10 tipos", () => {
+describe("do formulário para a referência: os 24 tipos", () => {
   for (const tipo of TIPOS_DE_REFERENCIA) {
     it(`${tipo}: usa só os campos do tipo e passa na conferência do .apud`, () => {
       const r = aceitar(completo(tipo), ["r000001"]);
-      expect(Object.keys(r).sort()).toEqual([...DE_TODOS, ...CAMPOS_DO_TIPO[tipo]].sort());
+      // A obra original (5f-4a) é dos tipos que aceitam tradução.
+      expect(Object.keys(r).sort()).toEqual([...DE_TODOS, ...CAMPOS_DO_TIPO[tipo], ...(temObraOriginal(tipo) ? ["original"] : [])].sort());
       expect(conferirReferencia(r)).toEqual(r);
       expect(r.tipo).toBe(tipo);
       expect(r.id).toMatch(/^r[0-9a-z]{6}$/);

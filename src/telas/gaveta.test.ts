@@ -7,7 +7,18 @@ import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { escolhasDoAutor } from "../referencias/escolhas";
-import { camposDoTipo, DESCRICAO_DOS_TIPOS, NOME_DO_TIPO_NA_TELA, PERGUNTA_DO_GRUPO, TIPOS_NO_FORMULARIO } from "../referencias/formulario";
+import {
+  camposDoTipo,
+  DESCRICAO_DOS_TIPOS,
+  GRUPOS_DE_TIPOS,
+  NOME_DO_TIPO_NA_TELA,
+  PAPEIS_DO_TIPO,
+  PERGUNTA_DO_CASO,
+  PERGUNTA_DO_GRUPO,
+  primeiroCaso,
+  TIPOS_EM_BOTOES,
+  TIPOS_NO_FORMULARIO,
+} from "../referencias/formulario";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import Gaveta from "./Gaveta";
 
@@ -146,8 +157,10 @@ describe("formulário na tela", () => {
     it(`${NOME_DO_TIPO_NA_TELA[tipo]}: mostra os campos do tipo e não o DOI`, () => {
       const pagina = html(tipo);
       // Os campos raros aparecem como "+ rótulo" (5c-2); os do grupo da lei, só depois da pergunta.
-      for (const c of camposDoTipo(tipo)) {
-        if (c.raro) expect(pagina, c.rotulo).toContain(`+ ${c.rotulo}`);
+      for (const c of camposDoTipo(tipo, primeiroCaso(tipo) || undefined)) {
+        // Um dado de descrição que não é do tipo (o ISBN numa patente) só aparece quando a obra já o tem.
+        if (c.fora) expect(pagina, c.rotulo).not.toContain(`+ ${c.rotulo}`);
+        else if (c.raro) expect(pagina, c.rotulo).toContain(`+ ${c.rotulo}`);
         else if (c.grupo) expect(pagina, c.rotulo).toContain(PERGUNTA_DO_GRUPO[c.grupo]);
         else expect(pagina, c.rotulo).toContain(c.rotulo);
       }
@@ -156,9 +169,9 @@ describe("formulário na tela", () => {
       expect(pagina).toContain("Ou data incerta");
       expect(pagina).not.toContain("DOI");
       expect(pagina.includes("Total de folhas")).toBe(tipo === "tese");
-      expect(pagina.includes("Organizadores d")).toBe(tipo === "capitulo" || tipo === "evento");
-      // O livro tem a caixa "são os organizadores", e a lei, a do Diário Oficial (5c-2); todos têm as notas.
-      expect(pagina.includes('type="checkbox"')).toBe(tipo === "livro" || tipo === "lei");
+      expect(pagina.includes("Organizadores d")).toBe(tipo === "capitulo" || tipo === "evento" || tipo === "verbete");
+      // O livro tem a caixa "são os organizadores", e a lei e a jurisprudência, a do Diário (5c-2); todos têm as notas.
+      expect(pagina.includes('type="checkbox"')).toBe(tipo === "livro" || tipo === "lei" || tipo === "jurisprudencia");
       expect(pagina).toContain("Notas (tradução, publicação original…)");
     });
   }
@@ -188,10 +201,138 @@ describe("formulário na tela", () => {
     expect(daLei).toContain('value="1-74"');
   });
 
-  it("a lista de tipos tem os 10, os mais comuns primeiro", () => {
-    const pagina = html("livro");
-    const posicoes = TIPOS_NO_FORMULARIO.map((t) => pagina.indexOf(`>${NOME_DO_TIPO_NA_TELA[t]}<`));
-    expect(posicoes.every((p) => p > 0)).toBe(true);
-    expect([...posicoes].sort((a, b) => a - b)).toEqual(posicoes);
+  const abrir = (base: Referencia | undefined, tipoEmDestaque?: { ultimo?: Referencia["tipo"] | null; menuAberto?: boolean }) =>
+    renderToStaticMarkup(createElement(FormularioDeReferencia, { base, existentes: [], aoSalvar: nada, aoCancelar: nada, tipoEmDestaque: tipoEmDestaque ?? { ultimo: null } }));
+  const nova = (tipo: Referencia["tipo"], extra: Partial<Referencia> = {}): Referencia => ({ id: "x", tipo, autores: [], titulo: "T", ...extra });
+
+  it("os tipos: seis em botões e o resto no “Mais tipos…”, que abre os 24 por grupos (5f-4a)", () => {
+    const fechado = abrir(nova("livro"));
+    for (const t of TIPOS_EM_BOTOES) expect(fechado, t).toContain(`${NOME_DO_TIPO_NA_TELA[t]}</button>`);
+    expect(fechado).toContain("Mais tipos…");
+    expect(fechado).not.toContain("menu-dos-tipos");
+    expect(fechado).not.toContain("Patente");
+    // O tipo atual está marcado.
+    expect(fechado).toMatch(/class="tipo-botao sel"[^>]*aria-pressed="true"[^>]*>(<svg.*?<\/svg>)Livro/);
+
+    const aberto = abrir(nova("livro"), { ultimo: null, menuAberto: true });
+    for (const g of GRUPOS_DE_TIPOS) {
+      expect(aberto, g.nome).toContain(`<h4>${g.nome}</h4>`);
+      for (const t of g.tipos) expect(aberto, t).toContain(NOME_DO_TIPO_NA_TELA[t]);
+    }
+    expect(aberto.match(/class="tipo-item[ "]/g)).toHaveLength(24);
+  });
+
+  it("o tipo escolhido e o último cadastrado entram nos botões quando não são dos seis", () => {
+    const comPatente = abrir(nova("patente"), { ultimo: "mapa" });
+    expect(comPatente).toMatch(/class="tipo-botao sel"[^>]*>(<svg.*?<\/svg>)Patente/);
+    expect(comPatente).toMatch(/class="tipo-botao "[^>]*>(<svg.*?<\/svg>)Mapa/);
+    // Sem último e com um tipo dos seis, nada a mais.
+    expect(abrir(nova("livro"), { ultimo: null }).match(/class="tipo-botao[ "]/g)).toHaveLength(7);
+  });
+
+  it("os tipos com casos perguntam qual é o caso; o tipo sem casos não pergunta", () => {
+    for (const tipo of ["verbete", "filme-e-video", "documento-sonoro", "entrevista-e-correspondencia", "software-e-dados"] as const) {
+      const pagina = abrir(nova(tipo));
+      expect(pagina, tipo).toContain(PERGUNTA_DO_CASO[tipo]!);
+      expect(pagina, tipo).toContain('role="radio"');
+    }
+    expect(abrir(nova("livro"))).not.toContain("escolha-segmentada");
+  });
+
+  it("o filme tem a direção aberta e o vídeo tem o canal; o podcast, quem apresenta", () => {
+    const filme = abrir(nova("filme-e-video"));
+    expect(filme).toContain("<legend>Direção</legend>");
+    expect(filme).toContain("+ Produção");
+    expect(filme).not.toContain("Canal (vídeo na internet)");
+    const video = abrir(nova("filme-e-video", { subtipo: "vídeo" }));
+    expect(video).toContain("Canal (vídeo na internet)");
+    expect(video).not.toContain("<legend>Direção</legend>");
+    const podcast = abrir(nova("documento-sonoro", { subtipo: "podcast" }));
+    expect(podcast).toContain("<legend>Quem apresenta</legend>");
+    expect(podcast).not.toContain("+ Compositor");
+  });
+
+  it("a carta tem o destinatário e o arquivo; a entrevista, a revista", () => {
+    const carta = abrir(nova("entrevista-e-correspondencia", { subtipo: "carta" }));
+    expect(carta).toContain("<legend>Destinatário</legend>");
+    expect(carta).toContain("Arquivo ou acervo");
+    expect(carta).not.toContain("Revista ou jornal (entrevista publicada)");
+    const entrevista = abrir(nova("entrevista-e-correspondencia"));
+    expect(entrevista).toContain("<legend>Quem entrevista</legend>");
+    expect(entrevista).toContain("Revista ou jornal (entrevista publicada)");
+  });
+
+  it("a patente tem o depositante e as duas datas; a jurisprudência, a data do julgamento", () => {
+    const patente = abrir(nova("patente"));
+    expect(patente).toContain("<legend>Depositante</legend>");
+    expect(patente).toContain("<legend>Data da concessão</legend>");
+    expect(patente).toContain("<legend>Data do depósito</legend>");
+    expect(patente).toContain("+ Titular");
+    expect(abrir(nova("jurisprudencia"))).toContain("<legend>Data do julgamento</legend>");
+    expect(abrir(nova("livro"))).not.toContain("Data do julgamento");
+  });
+
+  it("a referência genérica tem a área do texto da referência com o itálico e o negrito", () => {
+    const pagina = abrir(nova("generica", { textoPronto: [{ texto: "SILVA. " }, { texto: "Obra", italico: true }] }));
+    expect(pagina).toContain("Texto da referência");
+    expect(pagina).toContain("SILVA. *Obra*");
+    expect(abrir(nova("livro"))).not.toContain("Texto da referência");
+  });
+
+  it("o tradutor abre a obra original; sem tradutor, a obra original é um “+”", () => {
+    const sem = abrir(nova("livro"));
+    expect(sem).toContain("+ Tradutor");
+    expect(sem).toContain("+ Ilustrador");
+    expect(sem).toContain("+ Obra original");
+    expect(sem).not.toContain("<legend>Obra original</legend>");
+    const traduzido = abrir(nova("livro", { papeis: { tradutor: [{ sobrenome: "Souza", prenomes: "Paulo" }] } }));
+    expect(traduzido).toContain("<legend>Tradutores</legend>");
+    expect(traduzido).toContain("<legend>Obra original</legend>");
+    expect(traduzido).toContain("Título da obra original");
+    expect(traduzido).not.toContain("+ Tradutor");
+    expect(traduzido).toContain("+ Ilustrador");
+    // Um tipo que não aceita tradução não tem a obra original.
+    expect(abrir(nova("site"))).not.toContain("Obra original");
+  });
+
+  it("um papel que a obra já traz de outro tipo aparece (um tradutor numa patente), para poder apagar", () => {
+    const pagina = abrir(nova("patente", { papeis: { tradutor: [{ sobrenome: "Souza" }] } }));
+    expect(pagina).toContain("<legend>Tradutores</legend>");
+    expect(pagina).toContain('value="Souza"');
+  });
+
+  it("o capítulo pergunta se o livro é de organizadores ou de autores, e mostra só a lista da resposta", () => {
+    const organizado = abrir(nova("capitulo"));
+    expect(organizado).toContain("O livro é de");
+    expect(organizado).toContain("<legend>Organizadores do livro</legend>");
+    expect(organizado).not.toContain("<legend>Autores do livro</legend>");
+    const deAutores = abrir(nova("capitulo", { publicacao: { titulo: "Raízes do Brasil", autores: [{ sobrenome: "Holanda", prenomes: "Sérgio" }] } }));
+    expect(deAutores).toContain("<legend>Autores do livro</legend>");
+    expect(deAutores).not.toContain("<legend>Organizadores do livro</legend>");
+    expect(deAutores).toContain('value="Holanda"');
+  });
+
+  it("os dados de descrição: o “+” do tipo, e o dado já preenchido aberto", () => {
+    const livro = abrir(nova("livro"));
+    for (const r of ["ISBN", "Volume", "Número de volumes", "Número de páginas", "Coleção", "Número na coleção", "Idioma", "Resumo", "Chave para outros programas"]) expect(livro, r).toContain(`+ ${r}`);
+    expect(livro).not.toContain("+ ISSN");
+    expect(abrir(nova("artigo"))).toContain("+ ISSN");
+    const cheio = abrir(nova("livro", { isbn: "978-85-359-1484-9", resumo: "Um ensaio.", chave: "freud2011" }));
+    expect(cheio).toContain('value="978-85-359-1484-9"');
+    expect(cheio).toContain("Um ensaio.</textarea>");
+    expect(cheio).toContain('value="freud2011"');
+    expect(cheio).not.toContain("+ ISBN");
+    // O ISBN de uma patente (veio de fora) aparece preenchido para a pessoa poder apagar.
+    expect(abrir(nova("patente", { isbn: "978-85-359-1484-9" }))).toContain('value="978-85-359-1484-9"');
+  });
+
+  it("todo tipo com papéis tem o botão de cada papel que não é essencial", () => {
+    for (const [tipo, papeis] of Object.entries(PAPEIS_DO_TIPO)) {
+      const pagina = abrir(nova(tipo as Referencia["tipo"]));
+      for (const p of papeis ?? []) {
+        if (p.casos && !p.casos.includes(primeiroCaso(tipo as Referencia["tipo"]))) continue;
+        expect(pagina.includes(`+ ${p.botao}`) || pagina.includes(`<legend>${p.legenda}</legend>`), `${tipo} ${p.papel}`).toBe(true);
+      }
+    }
   });
 });

@@ -104,6 +104,7 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Pr
           base={formulario.base}
           origemDoi={formulario.origemDoi}
           existentes={obras.map((o) => o.id)}
+          outras={obras}
           aoSalvar={salvar}
           aoCancelar={() => setFormulario(null)}
         />

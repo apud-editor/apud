@@ -163,3 +163,12 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 
 ## Resolvida em 05/12/2026, na arrumação dos documentos (repositório público)
 - **A licença do próprio Apud** (deixada pelas provas, 30/11/2026): MIT, escolha do Francisco em 05/12/2026. O arquivo `LICENSE` e o campo `license` no package.json e nos dois Cargo.toml. Todas as dependências são compatíveis com ela; o citeproc-js continua pela CPAL, como escolhido em 30/11/2026, e o crédito na tela de início cumpre o que ela pede.
+
+## Resolvidas na 5f-4a, o formulário (05/12/2026)
+- **Os 24 tipos na escolha do tipo** (5f-1b-1 e 5f-1b-2): os seis mais usados em botões e o "Mais tipos…" com os 24 por grupos. Os campos sem tela: as datas do julgamento e do depósito, os papéis (patente, filme, música e podcast, entrevista, carta e e-mail), o caso do tipo (verbete, filme e vídeo, música ou podcast, entrevista, carta ou e-mail, programa ou conjunto de dados) e o texto da referência genérica com itálico e negrito.
+- **Os campos novos no formulário** (5f-1a): o tradutor e o ilustrador, a obra original, o ISBN, o ISSN, o idioma, o resumo, o volume, o número de volumes, o número de páginas, a coleção e o número, pelo "+".
+- **O "autor do livro" no capítulo** (e no verbete), e o "+ Capítulo" de um livro de autores levando os nomes (5f-1a).
+- **A troca da chave legível** (5f-1a): o campo "Chave para outros programas", com o erro e a sugestão quando outra obra já usa a chave.
+- **Os dados de descrição no pé "Como fica na lista" e na dica "quem usa cada campo"** (5e-3): os campos novos entram nas contas.
+- **O formulário guarda o que não mostra** (item do "Ver no uso" da 5f-1a): reescrito; só o DOI, o `semForma` e o que o tipo não usa continuam sem tela.
+

@@ -268,7 +268,7 @@ describe("o arquivo .apud desde a versão 30 e a biblioteca desde a versão 2", 
   });
 });
 
-describe("o formulário guarda o que não mostra (até as telas da 5f-4)", () => {
+describe("o formulário guarda o que não mostra (a 5f-4a mostra quase tudo)", () => {
   it("os autores do livro de um capítulo, a coleção de um livro e os campos novos ficam ao editar", () => {
     const capitulo = formularioParaReferencia(referenciaParaFormulario(candido), { existentes: [], base: candido });
     expect(capitulo).toMatchObject({ ok: true, referencia: { publicacao: { titulo: "Raízes do Brasil", autores: candido.publicacao!.autores } } });
@@ -276,9 +276,18 @@ describe("o formulário guarda o que não mostra (até as telas da 5f-4)", () =>
     expect(livro).toMatchObject({ ok: true, referencia: { serie: "Primeiros Passos", numeroNaSerie: "39", volume: "2", isbn: lane.isbn, papeis: freud.papeis } });
   });
 
-  it("trocar o tipo deixa de fora o que é do outro tipo, como antes", () => {
+  it("trocar o tipo deixa de fora o que é só do outro tipo, como antes", () => {
+    const livroComPerfil = { ...lane, tipoDaPostagem: "Vídeo" };
+    const f = { ...referenciaParaFormulario(livroComPerfil), tipo: "site" as const };
+    const r = formularioParaReferencia(f, { existentes: [], base: livroComPerfil });
+    expect(r.ok && r.referencia.tipoDaPostagem).toBeFalsy();
+  });
+
+  it("os dados de descrição (coleção, ISBN…) são de todos os tipos desde a 5f-4a: ficam, e a tela os mostra preenchidos", () => {
+    // Antes da 5f-4a a tela não os mostrava e a troca de tipo os deixava de fora; agora o que a tela mostra é o que vai.
     const f = { ...referenciaParaFormulario(lane), tipo: "site" as const };
     const r = formularioParaReferencia(f, { existentes: [], base: lane });
-    expect(r.ok && r.referencia.serie).toBeFalsy();
+    expect(r.ok && r.referencia.serie).toBe("Primeiros Passos");
+    expect(r.ok && r.referencia.isbn).toBe(lane.isbn);
   });
 });

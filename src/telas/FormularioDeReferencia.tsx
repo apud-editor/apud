@@ -3,21 +3,32 @@ import { MarcasDaObra } from "./MarcasDaObra";
 import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import type { PedacoDaLista } from "../citacoes/lista";
+import { EscolhaDoTipo } from "./EscolhaDoTipo";
+import { gravarUltimoTipo, lerUltimoTipo } from "./ultimo-tipo";
 import { esbocoDaReferencia, fazFalta } from "../referencias/previa-do-formulario";
+import { chaveSemLetra } from "../referencias/chave";
 import { paraMinusculas, pedeMinusculas } from "../referencias/minusculas";
 import type { ObraSemCitacao } from "../documento/modelo";
 import type { Referencia, TipoDeReferencia } from "../documento/modelo";
 import {
+  CAMPOS_DA_OBRA_ORIGINAL,
   camposDoTipo,
+  casosDoTipo,
+  comOCaso,
   DESCRICAO_DOS_TIPOS,
   formularioParaReferencia,
   formularioVazio,
   instituicaoVazia,
-  NOME_DO_TIPO_NA_TELA,
+  linhaDoPapel,
+  papeisNaTela,
+  papelEhEssencial,
+  PERGUNTA_DO_CASO,
   PERGUNTA_DO_GRUPO,
   pessoaVazia,
   referenciaParaFormulario,
-  TIPOS_NO_FORMULARIO,
+  rotuloDoCaso,
+  temObraOriginal,
+  trocarDeTipo,
   type AutorNoFormulario,
   type CampoDeTexto,
   type ChaveDoCampo,
@@ -43,6 +54,8 @@ interface Props {
   rascunho?: { formulario: Formulario; titulo: string };
   /** Os códigos que já existem, para o código novo não repetir. */
   existentes: string[];
+  /** As outras obras do mesmo lugar (o trabalho, na gaveta; a biblioteca, no Painel): a chave legível não repete a delas (5f-4a). */
+  outras?: readonly Referencia[];
   aoSalvar: (r: Referencia) => void;
   aoCancelar: () => void;
   /**
@@ -56,10 +69,12 @@ interface Props {
    * vazios que o modelo mostra. Sem ele (o documento de exemplo do Editor de modelo), nada disso aparece.
    */
   estilo?: EstiloDoFormulario;
+  /** Só para os testes: o último tipo cadastrado (sem ele, vale o que está guardado neste computador) e o menu "Mais tipos…" aberto. */
+  tipoEmDestaque?: { ultimo?: TipoDeReferencia | null; menuAberto?: boolean };
 }
 
-/** O que a pessoa digitou, sem o tipo: o formulário só marca o que falta depois que ela começa a preencher. */
-const oQueFoiDigitado = (f: Formulario): string => JSON.stringify({ ...f, tipo: undefined });
+/** O que a pessoa digitou, sem o tipo nem o caso do tipo: o formulário só marca o que falta depois que ela começa a preencher. */
+const oQueFoiDigitado = (f: Formulario): string => JSON.stringify({ ...f, tipo: undefined, subtipo: undefined });
 
 /** O que se diz de um campo preenchido que o modelo não mostra (descoberto em src/referencias/previa-do-formulario.ts). */
 const SEM_USO = "Este modelo não mostra este dado.";
@@ -82,7 +97,7 @@ const hojeNoFormulario = (agora = new Date()): DataNoFormulario => ({ ano: Strin
  * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
  * raro já preenchido aparece aberto.
  */
-export default function FormularioDeReferencia({ base, origemDoi, rascunho, existentes, aoSalvar, aoCancelar, marca, aoMarcar, estilo }: Props) {
+export default function FormularioDeReferencia({ base, origemDoi, rascunho, existentes, outras, aoSalvar, aoCancelar, marca, aoMarcar, estilo, tipoEmDestaque }: Props) {
   const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : rascunho ? rascunho.formulario : formularioVazio()));
   /** O título e o subtítulo de antes do "Passar para minúsculas", enquanto a pessoa não mexe neles: o botão vira "Desfazer". */
   const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: string; subtitulo: string; depois: string; subDepois: string } | null>(null);
@@ -102,24 +117,44 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
   const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
   const erroDe = (campo: string) => erros.find((e) => e.campo === campo)?.mensagem;
   const id = (campo: string) => `${prefixo}-${campo}`;
+  /** O último tipo cadastrado entra nos botões do alto (guardado neste computador). */
+  const [ultimo] = useState(() => (tipoEmDestaque && "ultimo" in tipoEmDestaque ? tipoEmDestaque.ultimo : lerUltimoTipo()));
+  const casos = casosDoTipo(f.tipo);
+  const papeis = papeisNaTela(f);
+  // Os papéis essenciais do tipo (o depositante da patente, a direção do filme) já aparecem abertos, mesmo vazios.
+  const papeisFechados = papeis.filter((p) => !f.papeis[p.papel] && !papelEhEssencial(p, f.subtipo));
+  /** A obra original abre com o tradutor, ou pelo "+", e fica aberta quando já tem algum dado. */
+  const [originalAberta, setOriginalAberta] = useState(false);
+  const obraOriginalAberta = temObraOriginal(f.tipo) && (originalAberta || !!f.papeis.tradutor?.length || !!f.dataOriginal.ano.trim() || CAMPOS_DA_OBRA_ORIGINAL.some((c) => !!f.texto[c.chave].trim()));
+  const campos = camposDoTipo(f.tipo, f.subtipo);
+  const principais = campos.filter((c) => !c.emMais);
+  /** Os dados de descrição que a tela oferece: os do tipo, e os de outro tipo só quando a obra já os traz. */
+  const mais = campos.filter((c) => c.emMais && (!c.fora || !!f.texto[c.chave].trim()));
+  const visivel = (c: CampoDeTexto) => !c.raro || abertos.has(c.chave) || !!f.texto[c.chave].trim() || !!erroDe(c.chave);
+  const opcoesDoFormulario = { existentes, base, outras };
+  /** A chave que o Apud escolheria para a obra como está (o exemplo do campo vazio da chave). */
+  const chaveEscolhida = (() => {
+    const r = f.texto.titulo.trim() ? esbocoDaReferencia(f, { existentes: [], base }) : null;
+    return r ? chaveSemLetra(r) : undefined;
+  })();
 
   useEffect(() => {
     if (!estilo) return;
     let vivo = true;
     setMostrados(null);
     estilo
-      .camposMostrados(f.tipo)
+      .camposMostrados(f.tipo, f.subtipo)
       .then((m) => vivo && setMostrados(m))
       .catch(() => {});
     return () => {
       vivo = false;
     };
-  }, [estilo, f.tipo]);
+  }, [estilo, f.tipo, f.subtipo]);
 
   const codigos = existentes.join("\n");
   useEffect(() => {
     if (!estilo) return;
-    const esboco = esbocoDaReferencia(f, { existentes: codigos ? codigos.split("\n") : [], base });
+    const esboco = esbocoDaReferencia(f, { existentes: codigos ? codigos.split("\n") : [], base, outras });
     if (!esboco) {
       setPronta(null);
       return;
@@ -136,7 +171,7 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
       vivo = false;
       clearTimeout(relogio);
     };
-  }, [estilo, f, codigos, base]);
+  }, [estilo, f, codigos, base, outras]);
 
   /** O campo está vazio, o modelo o mostra e a pessoa já começou: ganha a faixa. */
   const falta = (c: CampoDeTexto) => !!estilo && comecou && !c.raro && !!mostrados?.has(c.chave) && fazFalta(f.tipo, c.chave) && !f.texto[c.chave].trim();
@@ -172,9 +207,53 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
     );
   };
 
+  /** Um campo de texto do tipo: aberto, ou o "+ rótulo" que o abre (os raros, os dados de descrição). */
+  const campoDeTexto = (c: CampoDeTexto) => {
+    if (!visivel(c)) {
+      return (
+        <button
+          key={c.chave}
+          type="button"
+          className="mini mais-campo"
+          onClick={() => {
+            setAbertos((a) => new Set(a).add(c.chave));
+            setTimeout(() => document.getElementById(id(c.chave))?.focus());
+          }}
+        >
+          + {c.rotulo}
+        </button>
+      );
+    }
+    const exemplo = c.chave === "chave" ? (chaveEscolhida ?? c.exemplo) : c.exemplo;
+    const comum = {
+      id: id(c.chave),
+      value: f.texto[c.chave],
+      placeholder: exemplo,
+      "aria-invalid": erroDe(c.chave) ? (true as const) : undefined,
+    };
+    return (
+      <label key={c.chave} className={`campo-form ${c.curto ? "" : "inteiro"} ${falta(c) ? "falta" : ""}`} htmlFor={id(c.chave)} title={falta(c) ? "Vazio: o modelo mostra este dado" : undefined}>
+        {c.rotulo}
+        {falta(c) && <span className="oculto"> (vazio; o modelo mostra este dado)</span>}
+        {c.area ? (
+          <textarea {...comum} rows={3} onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })} />
+        ) : (
+          <input {...comum} onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })} />
+        )}
+        {c.dica && <span className="dica-campo">{c.dica}</span>}
+        {comMinusculas(f.tipo, c.chave) && botaoDasMinusculas(c.chave)}
+        {!!estilo && !!mostrados && !c.semNota && !mostrados.has(c.chave) && !!f.texto[c.chave].trim() && <span className="dica-campo sem-uso">{SEM_USO}</span>}
+        {erroDe(c.chave) && <span className="erro-campo">{erroDe(c.chave)}</span>}
+      </label>
+    );
+  };
+
   const salvar = () => {
-    const r = formularioParaReferencia(f, { existentes, base });
-    if (r.ok) aoSalvar(r.referencia);
+    const r = formularioParaReferencia(f, opcoesDoFormulario);
+    if (r.ok) {
+      gravarUltimoTipo(f.tipo);
+      aoSalvar(r.referencia);
+    }
     else {
       setErros(r.erros);
       // Leva a pessoa ao primeiro problema.
@@ -216,17 +295,29 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
         </p>
       )}
 
-      <label className="campo-form" htmlFor={id("tipo")}>
-        Tipo de fonte
-        <select id={id("tipo")} value={f.tipo} onChange={(ev) => setF({ ...f, tipo: ev.target.value as TipoDeReferencia })}>
-          {/* Um tipo que a escolha ainda não oferece (os da 5f-1b, até a 5f-4) aparece quando a obra já é dele. */}
-          {(TIPOS_NO_FORMULARIO.includes(f.tipo) ? TIPOS_NO_FORMULARIO : [...TIPOS_NO_FORMULARIO, f.tipo]).map((t) => (
-            <option key={t} value={t}>
-              {NOME_DO_TIPO_NA_TELA[t]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <EscolhaDoTipo
+        tipo={f.tipo}
+        ultimo={ultimo}
+        abertoDeInicio={tipoEmDestaque?.menuAberto}
+        aoEscolher={(tipo) => {
+          setF(trocarDeTipo(f, tipo));
+          // As perguntas abertas e os campos raros abertos eram do tipo de antes.
+          setGrupos(new Set());
+        }}
+      />
+
+      {casos.length > 0 && (
+        <div className="pergunta-do-caso" role="radiogroup" aria-label={PERGUNTA_DO_CASO[f.tipo]}>
+          <span className="janela-rotulo">{PERGUNTA_DO_CASO[f.tipo]}</span>
+          <div className="escolha-segmentada">
+            {casos.map((c) => (
+              <button key={c} type="button" role="radio" aria-checked={c === f.subtipo} className={c === f.subtipo ? "sel" : ""} onClick={() => setF(comOCaso(f, c))}>
+                {rotuloDoCaso(c)}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       <Autores
         rotulo={descricao.rotuloDosAutores}
@@ -252,42 +343,67 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
         </label>
       )}
 
-      {pedacosDosCampos(camposDoTipo(f.tipo)).map((pedaco, k) => {
-        const campos = pedaco.campos.map((c) => {
-          const visivel = !c.raro || abertos.has(c.chave) || !!f.texto[c.chave].trim() || !!erroDe(c.chave);
-          if (!visivel) {
-            return (
-              <button
-                key={c.chave}
-                type="button"
-                className="mini mais-campo"
-                onClick={() => {
-                  setAbertos((a) => new Set(a).add(c.chave));
-                  setTimeout(() => document.getElementById(id(c.chave))?.focus());
-                }}
-              >
-                + {c.rotulo}
-              </button>
-            );
-          }
-          return (
-            <label key={c.chave} className={`campo-form ${c.curto ? "" : "inteiro"} ${falta(c) ? "falta" : ""}`} htmlFor={id(c.chave)} title={falta(c) ? "Vazio: o modelo mostra este dado" : undefined}>
-              {c.rotulo}
-              {falta(c) && <span className="oculto"> (vazio; o modelo mostra este dado)</span>}
-              <input
-                id={id(c.chave)}
-                value={f.texto[c.chave]}
-                placeholder={c.exemplo}
-                aria-invalid={erroDe(c.chave) ? true : undefined}
-                onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })}
-              />
-              {c.dica && <span className="dica-campo">{c.dica}</span>}
-              {comMinusculas(f.tipo, c.chave) && botaoDasMinusculas(c.chave)}
-              {!!estilo && !!mostrados && !mostrados.has(c.chave) && !!f.texto[c.chave].trim() && <span className="dica-campo sem-uso">{SEM_USO}</span>}
-              {erroDe(c.chave) && <span className="erro-campo">{erroDe(c.chave)}</span>}
-            </label>
-          );
-        });
+      {/* As outras pessoas da obra: as essenciais do tipo já abertas; as outras, pelo "+" (como o "Nome pelo qual é conhecida"). */}
+      {papeis.map((papel) => {
+        const linhas = f.papeis[papel.papel] ?? (papelEhEssencial(papel, f.subtipo) ? [linhaDoPapel(papel)] : undefined);
+        if (!linhas) return null;
+        return (
+          <Autores
+            key={papel.papel}
+            rotulo={papel.legenda}
+            termo={papel.botao.toLowerCase()}
+            linhas={linhas}
+            aoMudar={(novas) => {
+              // Sem nenhuma linha, o papel que não é essencial volta a ser um "+".
+              const { [papel.papel]: _tira, ...resto } = f.papeis;
+              setF({ ...f, papeis: novas.length || papelEhEssencial(papel, f.subtipo) ? { ...resto, [papel.papel]: novas } : resto });
+            }}
+            erroDe={erroDe}
+            prefixo={`papeis.${papel.papel}`}
+            id={id}
+          />
+        );
+      })}
+      {obraOriginalAberta && (
+        <fieldset className="grupo-form">
+          <legend>Obra original</legend>
+          <div className="grade-form">
+            {CAMPOS_DA_OBRA_ORIGINAL.map((c) => (
+              <label key={c.chave} className={`campo-form ${c.curto ? "" : "inteiro"}`} htmlFor={id(c.chave)}>
+                {c.rotulo}
+                <input id={id(c.chave)} value={f.texto[c.chave]} placeholder={c.exemplo} onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })} />
+              </label>
+            ))}
+          </div>
+          <DataDigitada valor={f.dataOriginal} aoMudar={(dataOriginal) => setF({ ...f, dataOriginal })} campo="dataOriginal" legenda="Data da obra original" erroDe={erroDe} id={id} />
+        </fieldset>
+      )}
+      {(papeisFechados.length > 0 || (temObraOriginal(f.tipo) && !obraOriginalAberta)) && (
+        <div className="botoes-de-mais">
+          {papeisFechados.map((papel) => (
+            <button
+              key={papel.papel}
+              type="button"
+              className="mini mais-campo"
+              onClick={() => {
+                setF({ ...f, papeis: { ...f.papeis, [papel.papel]: [linhaDoPapel(papel)] } });
+                // O tradutor abre junto a obra original (escolha do Francisco): quem traduz, traduziu de alguma obra.
+                if (papel.papel === "tradutor" && temObraOriginal(f.tipo)) setOriginalAberta(true);
+              }}
+            >
+              + {papel.botao}
+            </button>
+          ))}
+          {temObraOriginal(f.tipo) && !obraOriginalAberta && (
+            <button type="button" className="mini mais-campo" onClick={() => setOriginalAberta(true)}>
+              + Obra original
+            </button>
+          )}
+        </div>
+      )}
+
+      {pedacosDosCampos(principais).map((pedaco, k) => {
+        const campos = pedaco.campos.map((c) => campoDeTexto(c));
         if (!pedaco.grupo) {
           return (
             <div key={k} className="grade-form">
@@ -327,19 +443,67 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
         );
       })}
 
-      {descricao.rotuloDosOrganizadores && (
-        <Autores
-          rotulo={descricao.rotuloDosOrganizadores}
-          linhas={f.organizadores}
-          aoMudar={(organizadores) => setF({ ...f, organizadores })}
-          erroDe={erroDe}
-          prefixo="organizadores"
-          id={id}
-        />
+      {descricao.textoDaReferencia && (
+        <label className="campo-form inteiro" htmlFor={id("textoPronto")}>
+          Texto da referência
+          <textarea
+            id={id("textoPronto")}
+            rows={3}
+            value={f.textoPronto}
+            placeholder="SOBRENOME, Nome. *Título em itálico*. Cidade: Editora, 2019."
+            onChange={(ev) => setF({ ...f, textoPronto: ev.target.value })}
+          />
+          <span className="dica-campo">Escreva a referência inteira, como ela sai na lista. Entre *asteriscos*, itálico; entre **dois asteriscos**, negrito.</span>
+        </label>
       )}
 
+      {descricao.rotuloDosOrganizadores &&
+        (descricao.rotuloDosAutoresDoLivro ? (
+          <>
+            <div className="pergunta-do-caso" role="radiogroup" aria-label="O livro é de">
+              <span className="janela-rotulo">{f.tipo === "capitulo" ? "O livro é de" : "O dicionário ou a enciclopédia é de"}</span>
+              <div className="escolha-segmentada">
+                <button type="button" role="radio" aria-checked={!f.livroDeAutores} className={!f.livroDeAutores ? "sel" : ""} onClick={() => setF({ ...f, livroDeAutores: false })}>
+                  Organizadores
+                </button>
+                <button type="button" role="radio" aria-checked={f.livroDeAutores} className={f.livroDeAutores ? "sel" : ""} onClick={() => setF({ ...f, livroDeAutores: true })}>
+                  Autores
+                </button>
+              </div>
+            </div>
+            {f.livroDeAutores ? (
+              <Autores
+                rotulo={descricao.rotuloDosAutoresDoLivro}
+                linhas={f.autoresDoLivro}
+                aoMudar={(autoresDoLivro) => setF({ ...f, autoresDoLivro })}
+                erroDe={erroDe}
+                prefixo="autoresDoLivro"
+                id={id}
+              />
+            ) : (
+              <Autores
+                rotulo={descricao.rotuloDosOrganizadores}
+                linhas={f.organizadores}
+                aoMudar={(organizadores) => setF({ ...f, organizadores })}
+                erroDe={erroDe}
+                prefixo="organizadores"
+                id={id}
+              />
+            )}
+          </>
+        ) : (
+          <Autores
+            rotulo={descricao.rotuloDosOrganizadores}
+            linhas={f.organizadores}
+            aoMudar={(organizadores) => setF({ ...f, organizadores })}
+            erroDe={erroDe}
+            prefixo="organizadores"
+            id={id}
+          />
+        ))}
+
       <fieldset className={`grupo-form ${semData ? "falta" : ""}`} title={semData ? "Vazio: o modelo mostra este dado" : undefined}>
-        <legend>Data de publicação</legend>
+        <legend>{descricao.legendaDaData ?? "Data de publicação"}</legend>
         <DataDigitada valor={f.data} aoMudar={(data) => setF({ ...f, data })} campo="data" erroDe={erroDe} id={id} />
         <label className="campo-form" htmlFor={id("dataIncerta")}>
           Ou data incerta
@@ -354,6 +518,13 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
         </label>
       </fieldset>
 
+      {(descricao.datasExtras ?? []).map((extra) => (
+        <fieldset key={extra.campo} className="grupo-form">
+          <legend>{extra.legenda}</legend>
+          <DataDigitada valor={f[extra.campo]} aoMudar={(d) => setF({ ...f, [extra.campo]: d })} campo={extra.campo} erroDe={erroDe} id={id} />
+        </fieldset>
+      ))}
+
       <fieldset className="grupo-form">
         <legend>Data de acesso</legend>
         <p className="dica-form">Para fontes da internet: o dia em que você viu a página.</p>
@@ -363,6 +534,19 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
           Hoje
         </button>
       </fieldset>
+
+      {/* Os dados de descrição (ISBN, idioma, resumo, coleção, chave…): cada um abre pelo seu "+". */}
+      {mais.length > 0 && (
+        <div className="mais-dados" role="group" aria-label="Mais dados da obra">
+          {mais.some((c) => visivel(c)) && <div className="grade-form">{mais.filter(visivel).map((c) => campoDeTexto(c))}</div>}
+          {mais.some((c) => !visivel(c)) && (
+            <div className="botoes-de-mais">
+              <span className="janela-rotulo">Mais dados:</span>
+              {mais.filter((c) => !visivel(c)).map((c) => campoDeTexto(c))}
+            </div>
+          )}
+        </div>
+      )}
 
       {erros.length > 0 && (
         <p className="erro-form" role="alert">
@@ -406,7 +590,10 @@ function Autores(p: {
   linhas: AutorNoFormulario[];
   aoMudar: (linhas: AutorNoFormulario[]) => void;
   erroDe: (campo: string) => string | undefined;
-  prefixo: "autores" | "organizadores";
+  /** O começo do nome do campo nos erros: "autores", "organizadores", "autoresDoLivro", "papeis.tradutor". */
+  prefixo: string;
+  /** Como a pessoa da linha se chama nos rótulos de leitor de tela: "autor", "tradutor". */
+  termo?: string;
   id: (campo: string) => string;
   comDica?: boolean;
   /** Os autores da obra (não os organizadores) têm o "+" do nome conhecido e da sigla e da jurisdição (5c-2). */
@@ -415,6 +602,8 @@ function Autores(p: {
   falta?: boolean;
 }) {
   const { linhas, aoMudar } = p;
+  /** O texto de leitor de tela de uma linha: "Sobrenome do autor 1", ou "Sobrenome (tradutor) 1" nas outras pessoas da obra. */
+  const nomeDe = (antes: string, depois: string, i: number) => (p.termo ? `${antes} (${p.termo}) ${i + 1}` : `${antes} ${depois} ${i + 1}`);
   const trocar = (i: number, nova: AutorNoFormulario) => aoMudar(linhas.map((l, j) => (j === i ? nova : l)));
   const mover = (i: number, passo: -1 | 1) => {
     const copia = [...linhas];
@@ -435,7 +624,7 @@ function Autores(p: {
       {linhas.map((a, i) => (
         <div key={i} className="linha-autor">
           <select
-            aria-label={`Tipo do autor ${i + 1}`}
+            aria-label={nomeDe("Tipo", "do autor", i)}
             value={a.tipo}
             onChange={(ev) => trocar(i, ev.target.value === "pessoa" ? pessoaVazia() : instituicaoVazia())}
           >
@@ -446,14 +635,14 @@ function Autores(p: {
             <>
               <input
                 id={p.id(`${p.prefixo}.${i}.sobrenome`)}
-                aria-label={`Sobrenome do autor ${i + 1}`}
+                aria-label={nomeDe("Sobrenome", "do autor", i)}
                 aria-invalid={p.erroDe(`${p.prefixo}.${i}.sobrenome`) ? true : undefined}
                 placeholder="Sobrenome"
                 value={a.sobrenome}
                 onChange={(ev) => trocar(i, { ...a, sobrenome: ev.target.value })}
               />
               <input
-                aria-label={`Prenomes do autor ${i + 1}`}
+                aria-label={nomeDe("Prenomes", "do autor", i)}
                 placeholder="Prenomes"
                 value={a.prenomes}
                 onChange={(ev) => trocar(i, { ...a, prenomes: ev.target.value })}
@@ -462,7 +651,7 @@ function Autores(p: {
           ) : (
             <input
               id={p.id(`${p.prefixo}.${i}.nome`)}
-              aria-label={`Nome da instituição ${i + 1}`}
+              aria-label={p.termo ? nomeDe("Nome da instituição", "", i) : `Nome da instituição ${i + 1}`}
               aria-invalid={p.erroDe(`${p.prefixo}.${i}.nome`) ? true : undefined}
               className="dobro"
               placeholder={p.exemplo ?? "Nome da instituição, ou a sigla"}
@@ -508,13 +697,13 @@ function Autores(p: {
                 + {a.tipo === "pessoa" ? "Nome pelo qual é conhecida" : "Sigla e jurisdição"}
               </button>
             )}
-            <button type="button" className="mini" aria-label={`Subir o autor ${i + 1}`} disabled={i === 0} onClick={() => mover(i, -1)}>
+            <button type="button" className="mini" aria-label={nomeDe("Subir", "o autor", i)} disabled={i === 0} onClick={() => mover(i, -1)}>
               ↑
             </button>
-            <button type="button" className="mini" aria-label={`Descer o autor ${i + 1}`} disabled={i === linhas.length - 1} onClick={() => mover(i, 1)}>
+            <button type="button" className="mini" aria-label={nomeDe("Descer", "o autor", i)} disabled={i === linhas.length - 1} onClick={() => mover(i, 1)}>
               ↓
             </button>
-            <button type="button" className="mini" aria-label={`Tirar o autor ${i + 1}`} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))}>
+            <button type="button" className="mini" aria-label={nomeDe("Tirar", "o autor", i)} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))}>
               Tirar
             </button>
           </span>
@@ -537,13 +726,16 @@ function Autores(p: {
 function DataDigitada(p: {
   valor: DataNoFormulario;
   aoMudar: (d: DataNoFormulario) => void;
-  campo: "data" | "acesso";
+  /** O começo do nome do campo nos erros: "data", "acesso", "dataDoJulgamento", "dataOriginal". */
+  campo: string;
+  /** O título da data para quem usa leitor de tela, quando a data está solta (a da obra original). */
+  legenda?: string;
   erroDe: (campo: string) => string | undefined;
   id: (campo: string) => string;
 }) {
   const { valor, aoMudar } = p;
   return (
-    <div className="data-form">
+    <div className="data-form" role={p.legenda ? "group" : undefined} aria-label={p.legenda}>
       <label className="campo-form" htmlFor={p.id(`${p.campo}.ano`)}>
         Ano
         <input
