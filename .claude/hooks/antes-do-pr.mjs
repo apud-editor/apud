@@ -17,6 +17,9 @@ import { join } from "node:path";
 // Igual a NOME_DA_MARCA de scripts/conferir-tudo.mjs; o teste confere que os dois combinam.
 const NOME_DA_MARCA = ".conferir-tudo-ok";
 const PEDIDO = "rode npm run conferir-tudo antes de abrir o PR";
+// Igual a GERADOS_PELOS_TESTES de scripts/conferir-tudo.mjs (o teste confere): arquivos que o
+// `npm run artigos` regrava a cada rodada e que não contam como "mudança sem commit".
+const GERADOS_PELOS_TESTES = ["testes/artigos/*/*.apud"];
 
 // `gh pr create` no começo de um comando: depois de ;, &&, ||, |, quebra de linha, ( , `$(`,
 // crase, ou dentro de `bash -c "..."`. Aceita variáveis na frente (FOO=1 gh ...) e opções globais do
@@ -37,7 +40,7 @@ const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8",
 export function problemasAntesDoPR(cwd) {
   const raiz = git(cwd, "rev-parse", "--show-toplevel");
   const head = git(raiz, "rev-parse", "HEAD");
-  const sujos = git(raiz, "status", "--porcelain").split("\n").filter(Boolean);
+  const sujos = git(raiz, "status", "--porcelain", "--", ".", ...GERADOS_PELOS_TESTES.map((g) => `:(exclude)${g}`)).split("\n").filter(Boolean);
   const problemas = [];
 
   const caminho = join(raiz, NOME_DA_MARCA);

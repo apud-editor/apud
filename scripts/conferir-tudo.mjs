@@ -26,9 +26,16 @@ export const PASSOS = [
   { nome: "Artigos de teste", comando: "npm run artigos" },
 ];
 
+// Arquivos que o próprio `npm run artigos` reescreve a cada rodada (o .apud de cada artigo de teste,
+// que está no git, mas é gerado). Eles não contam como "mudança sem commit": o PR leva o que foi
+// commitado, não o que o teste regravou. O gancho usa a mesma lista (o teste confere).
+export const GERADOS_PELOS_TESTES = ["testes/artigos/*/*.apud"];
+const SEM_OS_GERADOS = [".", ...GERADOS_PELOS_TESTES.map((g) => `:(exclude)${g}`)];
+
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..");
 
-const git = (...args) => execFileSync("git", args, { cwd: RAIZ, encoding: "utf8" }).trim();
+const git = (...args) => execFileSync("git", args, { cwd: RAIZ, encoding: "utf8" }).trimEnd();
+const mudancasSemCommit = () => git("status", "--porcelain", "--", ...SEM_OS_GERADOS);
 
 const curto = (commit) => commit.slice(0, 7);
 
@@ -37,7 +44,7 @@ const minutos = (ms) => (ms < 60_000 ? `${Math.round(ms / 1000)} s` : `${Math.fl
 function principal() {
   if (process.argv.includes("--listar")) {
     // Usado pelo teste, para comparar a lista com o check do GitHub.
-    console.log(JSON.stringify({ marca: NOME_DA_MARCA, passos: PASSOS }));
+    console.log(JSON.stringify({ marca: NOME_DA_MARCA, passos: PASSOS, geradosPelosTestes: GERADOS_PELOS_TESTES }));
     return 0;
   }
 
@@ -48,7 +55,7 @@ function principal() {
   let sujo;
   try {
     commit = git("rev-parse", "HEAD");
-    sujo = git("status", "--porcelain");
+    sujo = mudancasSemCommit();
   } catch {
     console.error("✗ Não consegui ler o git deste repositório. Rode este comando dentro da pasta do Apud.");
     return 1;
@@ -84,7 +91,7 @@ function principal() {
   // Os testes não podem ter mexido no commit nem deixado arquivos soltos: senão a marca mentiria.
   let depois;
   try {
-    depois = { commit: git("rev-parse", "HEAD"), sujo: git("status", "--porcelain") };
+    depois = { commit: git("rev-parse", "HEAD"), sujo: mudancasSemCommit() };
   } catch {
     depois = { commit: "", sujo: "?" };
   }

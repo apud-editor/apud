@@ -3,7 +3,7 @@
 // saída e o stderr como resposta), dentro de um repositório git de mentira.
 
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -97,6 +97,19 @@ describe("o gancho antes de abrir o PR", () => {
     expect(r.erro).toContain("novo.txt");
   });
 
+  it("não conta como mudança sem commit o .apud que o npm run artigos regrava (e conta o resto)", () => {
+    const { pasta, marca, head } = repositorio();
+    mkdirSync(join(pasta, "testes", "artigos", "um"), { recursive: true });
+    writeFileSync(join(pasta, "testes", "artigos", "um", "a.apud"), "{}\n");
+    git(pasta, "add", "-A");
+    git(pasta, "commit", "-q", "-m", "artigo");
+    writeFileSync(marca, JSON.stringify({ commit: head() }));
+    writeFileSync(join(pasta, "testes", "artigos", "um", "a.apud"), "{ \"regravado\": true }\n");
+    expect(gancho("gh pr create", pasta).codigo).toBe(0);
+    writeFileSync(join(pasta, "testes", "artigos", "um", "b.txt"), "outro\n");
+    expect(gancho("gh pr create", pasta).codigo).toBe(2);
+  });
+
   it("bloqueia a marca ilegível", () => {
     const { pasta, marca } = repositorio();
     writeFileSync(marca, "isto não é json");
@@ -167,9 +180,10 @@ describe("o .claude/settings.json", () => {
 });
 
 describe("a lista de scripts/conferir-tudo.mjs", () => {
-  const { marca, passos } = JSON.parse(spawnSync("node", [SCRIPT, "--listar"], { encoding: "utf8" }).stdout) as {
+  const { marca, passos, geradosPelosTestes } = JSON.parse(spawnSync("node", [SCRIPT, "--listar"], { encoding: "utf8" }).stdout) as {
     marca: string;
     passos: { nome: string; comando: string }[];
+    geradosPelosTestes: string[];
   };
 
   it("cobre tudo o que o check 'Testes' do GitHub roda (e o build)", () => {
@@ -188,6 +202,11 @@ describe("a lista de scripts/conferir-tudo.mjs", () => {
       const m = comando.match(/^npm (?:run )?(\S+)$/);
       if (m) expect(scripts, comando).toHaveProperty(m[1]);
     }
+  });
+
+  it("usa a mesma lista de arquivos gerados pelos testes que o gancho", () => {
+    expect(geradosPelosTestes.length).toBeGreaterThan(0);
+    expect(readFileSync(GANCHO, "utf8")).toContain(`const GERADOS_PELOS_TESTES = ${JSON.stringify(geradosPelosTestes)};`);
   });
 
   it("usa a mesma marca do gancho e do .gitignore", () => {

@@ -91,7 +91,8 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 8. **As pontas da 5e-3:** a conta dos campos usados quando a norma troca com o formulário aberto; o cartão da citação pelo teclado (5e).
 9. **Da biblioteca** (5e): juntar obras repetidas e completar enquanto digita ficaram de fora (as obras parecidas dos trabalhos de antes ficam duas na biblioteca). Também não há lixeira nem desfazer do "Apagar" (a confirmação é a segurança).
 10. **A cada versão do Apud, gerar de novo o catálogo de estilos do Zotero** (4b-4): `npm run catalogo -- <clone de citation-style-language/styles>` (o clone raso basta). Hoje ele é uma fotografia do commit aa3089d8 (01/12/2026).
-11. **O Plano do projeto** (o artefato) pode ganhar uma linha com o motor escolhido (citeproc-js pela CPAL) e o resultado das provas, se o Francisco quiser.
+11. **Os dois .apud de `testes/artigos/` estão no git, mas o `npm run artigos` os regrava a cada rodada** (gancho do PR). Estavam na versão 24; a rodada deixa a versão 33 e um diff de centenas de linhas. Hoje o `conferir-tudo` e o gancho **ignoram** esses arquivos (lista `GERADOS_PELOS_TESTES`). As opções: seguir assim; commitar a versão nova de vez em quando; ou tirá-los do git (o `npm run artigos` os recria e o check do GitHub os guarda em "Artifacts"). Tirar do git apaga arquivos do repositório, então só com o "sim" do Francisco.
+12. **O Plano do projeto** (o artefato) pode ganhar uma linha com o motor escolhido (citeproc-js pela CPAL) e o resultado das provas, se o Francisco quiser.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
 - **O formulário guarda o que não mostra** quando o tipo não muda (5f-1a), por exemplo um dado que veio de fora e a pessoa não vê para apagar. A tela da 5f-4 mostra os campos novos.
@@ -123,6 +124,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
+0. **O gancho do PR** (documentos/estado/gancho-antes-do-pr.md), no Claude Code do computador: `/hooks` mostra o gancho em `PreToolUse`; um PR pedido sem o `npm run conferir-tudo` é barrado com a frase "rode npm run conferir-tudo antes de abrir o PR"; e o `conferir-tudo` inteiro grava a marca no Windows.
 1. **Um trabalho de antes abre e sai igual.** Abrir um trabalho seu em ABNT e um em APA, de antes da 5f: abrem (em APA, "o modelo mudou" pode perguntar a "data da obra original"; aceitar ou recusar não muda o PDF), a Prévia e o PDF saem iguais, e, depois de salvar, abrem de novo. Isso confere de uma vez a conversão de todas as versões (5f-3a, 5f-1b, 5f-1a, 5d, 5c, 5a-3, 4a).
 2. **A biblioteca** (5f-1a, 5f-1b e 5e-5):
    - cadastrar uma obra na gaveta e no Painel; depois de fechar e abrir o Apud, a biblioteca abre;

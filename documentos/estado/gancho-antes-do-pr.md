@@ -17,6 +17,8 @@ A regra "rodar os passos antes do PR" dependia de o Claude lembrar. Agora ela é
 - **Não usei o filtro `if` do gancho:** ele é "melhor esforço" (a documentação diz isso) e podia deixar escapar formas como `gh --repo x pr create`. O script faz o filtro, e é ele que decide.
 - **Falar de "gh pr create" não bloqueia:** só conta quando é o começo de um comando (depois de `&&`, `;`, `|`, linha nova, `$(`, `bash -c`). Mensagem de commit ou `echo` com essas palavras passa.
 
+- **Os .apud de `testes/artigos/` não contam como "mudança sem commit":** o `npm run artigos` regrava dois arquivos que estão no git (estavam na versão 24; ficam na 33), então, sem essa exceção, o repositório ficava sujo depois dos 7 passos e a marca nunca era gravada (foi o que a primeira rodada de verdade mostrou). A lista `GERADOS_PELOS_TESTES` está nos dois scripts (o teste confere que combinam). Se o Francisco preferir tirar esses arquivos do git, é uma pendência (documentos/pendencias.md, "Sem parte ainda", item 11): a exceção some junto.
+
 ## O que NÃO cobre (limites conhecidos)
 - Abrir o PR por outro caminho: o site do GitHub, `gh api` fazendo POST em `/pulls`, ou uma ferramenta de GitHub ligada ao Claude no futuro. Se isso passar a ser usado, o gancho precisa de mais uma regra.
 - O gancho não impede de criar a marca à mão (o `CLAUDE.md` proíbe). Ele impede o esquecimento, não a má-fé.
