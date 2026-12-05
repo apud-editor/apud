@@ -1,0 +1,101 @@
+# Apud: regras para o Claude
+
+Este arquivo é lido no começo de toda sessão. É a porta de entrada do trabalho no Apud e vale mais que qualquer prompt antigo. O prompt da parte diz *o que* fazer; este arquivo diz *como* trabalhar. Se os dois discordarem, pergunte ao Francisco.
+
+## O projeto
+Apud é um editor de texto acadêmico. A pessoa escreve o conteúdo, e o modelo do trabalho aplica a norma (ABNT, APA e outras) sozinho. O resultado sai em PDF e em Word. É um programa de computador feito com Tauri (Rust) e React/TypeScript, e o Windows é o primeiro sistema. O objetivo é ser útil para o máximo possível de pessoas do meio acadêmico.
+
+## O que vale quando duas fontes discordam
+1. **O código e os testes dizem o que o Apud faz hoje.** Sobre isso, nenhum documento vale mais que o código.
+2. `documentos/plano-v2.md` diz o que se quer: a ordem da V2, as decisões e o andamento. Se o código contradiz uma decisão do plano, é um erro ou uma pendência: avise o Francisco, não trate o código como regra nova.
+3. `documentos/estado/`: o registro da última parte.
+4. Qualquer outro documento (`documentos/consulta/`, `documentos/historico/`, o Projeto do Claude): consulta ou registro.
+
+**Números que mudam não se copiam para documentos de orientação.** Quem precisa deles lê no código:
+- o arquivo .apud: `VERSAO_DO_ARQUIVO` em `src/arquivos/formato.ts`, e o documento dentro dele: `VERSAO_DO_FORMATO` em `src/documento/modelo.ts`;
+- a biblioteca: `VERSAO_DA_BIBLIOTECA` em `src/biblioteca/arquivo.ts`;
+- o `.apudmodelo`: `VERSAO_DO_ARQUIVO_DE_MODELO` em `src/modelos/arquivo-de-modelo.ts`;
+- a revisão de cada modelo: a linha `revisão:` em `modelos/*.txt`;
+- os tipos de obra: `TIPOS_DE_REFERENCIA` em `src/documento/referencias.ts`.
+
+O registro da parte pode dizer "subiu para a 33", mas nenhum documento de orientação guarda o número atual.
+
+## Ordem de leitura numa parte nova
+1. Este arquivo.
+2. O prompt da parte (em `documentos/prompts/` ou colado pelo Francisco na conversa).
+3. A linha da parte em `documentos/plano-v2.md` (seção "Ordem da V2").
+4. As pendências abertas da parte em `documentos/pendencias.md`.
+5. O registro da última parte em `documentos/estado/`.
+6. O que o prompt ou o plano mandarem consultar em `documentos/consulta/`.
+
+## Quem faz o quê
+- O Claude programa. O Francisco não programa: ele testa, decide e aprova.
+- A cada parte, o Claude explica em linguagem simples o que mudou, por que mudou, que decisões tomou e como testar. Todo termo técnico vem explicado na primeira vez em que aparece.
+
+## Antes de abrir o PR (obrigatório)
+Rodar e ver passar os mesmos passos do check "Testes" do GitHub, mais o build:
+```
+npm run build
+npm run conferir-modelos
+npm test
+cargo test --manifest-path src-tauri/arquivos/Cargo.toml
+npm run prova
+npm run exemplo-pdf
+npm run artigos
+```
+- **Todo erro corrigido ganha um teste** que falharia sem a correção.
+- Teste o que der daqui: testes automáticos, PDFs e o editor num Chrome de verdade. Peça ao Francisco só o que não dá para testar daqui: o instalador no Windows, as fontes do Windows, a janela "Salvar como", a impressão de verdade e o .docx no Word.
+- **Toda tela nova ou mexida é conferida num Chrome de verdade:** nos dois temas, a 1400 e a 1000 px de largura, com e sem movimento reduzido, e sem erros no console. Nenhum teste automático desenha a tela do trabalho inteira, então é essa conferência que pega travamentos.
+- O PR diz o que já foi testado e traz, passo a passo, o que o Francisco precisa conferir.
+
+## Mudança no formato de um arquivo
+Quando mudar o formato do .apud, da biblioteca ou do `.apudmodelo`:
+- **antes de subir a versão,** gravar em `src/arquivos/exemplos/` um arquivo real da versão atual (com os recursos novos em uso) e testar a conversão a partir dele;
+- subir a versão e escrever a conversão dos arquivos antigos;
+- lembrar que cada .apud leva uma cópia do modelo: a cópia antiga também precisa ser convertida.
+
+## Documentação no mesmo PR
+Todo PR leva, junto com o código:
+- o registro da parte em `documentos/estado/<parte>.md`;
+- a linha da parte em `documentos/plano-v2.md`;
+- as pendências em `documentos/pendencias.md`: o que foi resolvido sai de lá e vai para `documentos/historico/pendencias-resolvidas.md`; o que ficou entra na parte em que vai ser feito.
+
+## PRs e merge
+- Um PR por parte (ou subparte), a partir do `main` atualizado.
+- Se um PR depende de outro e o de baixo já entrou, refazer o de cima sobre o `main` e rodar tudo de novo antes do merge.
+- O Claude faz o merge só depois do "sim" do Francisco **e** com os testes verdes. Ele sempre pergunta antes.
+
+## Decisões que o Claude toma sozinho e as que pergunta
+- **Normas, na dúvida:** seguir a mais recente (NBR 6023:2025, NBR 10520:2023, APA 7ª edição) sem perguntar e registrar a escolha no estado da parte.
+- **Licenças:** uma biblioteca livre sem condições (como a MIT) não precisa de decisão; basta dizer a licença. Se não for, explicar as opções e perguntar.
+- **Ordem do trabalho:** é decidida pela lógica de chegar ao objetivo, nunca por urgência. Toda ideia nova ganha um lugar no plano.
+- **Visual:** o protótipo da v2 é um guia, não um molde. Antes de fazer ou mexer numa tela, abra o protótipo e o guia dele (`documentos/consulta/v2-prototipo-guia.md`).
+  - O Claude decide sozinho e conta no PR: pequenos ajustes, como espaçamentos, tamanhos e estados que o protótipo não mostra.
+  - O Claude pergunta antes: disposição, elemento importante, cor, tipografia, ícone, logo, animação ou o jeito de uma funcionalidade. Para animação ou ícone, mostra GIFs das opções.
+  - O que for aprovado e valer para as próximas telas entra no protótipo e nos documentos.
+  - A marca vale pelo kit v2 (`documentos/consulta/v2-marca-revisao.md`), não pelo protótipo.
+  - Em decisões de UX/UI, o Claude diz o que tomou das referências do Francisco: iA Writer, Bear, Ulysses, Notion, Obsidian e Zotero (`documentos/consulta/v2-ux-referencias.md`).
+  - Evitar avisos e linhas de explicação desnecessárias na interface.
+  - Toda espera nova usa um dos dois carregandos (o grande ou o pequeno) e entra numa das duas listas do teste de esperas (`src/marca/abelha.test.ts`).
+
+## Modelo (Opus ou Sonnet)
+O Francisco escolhe o modelo; o Claude não troca sozinho. No início de cada parte, o Claude diz qual basta (a linha da parte no plano já indica). Se a conversa estiver no Opus e o Sonnet bastar, avisa para trocar.
+- **Opus:** arquitetura e planejamento, o conversor para Typst, os motores de citação e de referências, os modelos de norma, o exportador para Word, a interpretação das normas, erros difíceis e tudo o que pode perder ou corromper arquivos (formato do .apud, conversão de arquivos antigos).
+- **Sonnet:** telas, textos da interface, testes, configuração, instalador, pequenas correções e documentação.
+- Na dúvida, começar pelo Sonnet. Se ele travar ou errar duas vezes na mesma coisa, passar para o Opus.
+- Tarefas isoladas e bem definidas, durante uma parte no Opus, podem ir para um agente com Sonnet, desde que isso economize de verdade. Para tarefas pequenas não vale, porque cada agente começa do zero.
+
+## Termos fixos
+- Diga "modelo", não "perfil".
+- A V2 se divide em etapas (4, 5, 6) e partes (3i, 5a). "Fase" é só da versão 1.
+- O que vem depois da V2 se chama "depois da V2".
+- Diga "ajustável", não "depende da faculdade".
+
+## Onde fica cada coisa
+- O código: `src/` (interface), `src-tauri/` (programa) e `modelos/` (normas; guia em `modelos/LEIA-ME.md`).
+- Os testes: `testes/` (o documento de prova, os artigos e os estilos do Zotero) e os `*.test.ts` ao lado do código. Os comandos de conferência ficam em `scripts/`, e o check do GitHub, em `.github/workflows/testes.yml`.
+- Os documentos: `documentos/` (guia em `documentos/LEIA-ME.md`): o plano, as pendências, os registros (`estado/`), os prompts (`prompts/`), a consulta (`consulta/`) e o histórico (`historico/`, só registro; não orienta o trabalho).
+- Os artefatos no claude.ai (abrem só por lá):
+  - Plano do projeto, o mapa geral para o Francisco: https://claude.ai/artifact/EoEB5SDWy6Z2JfBv6X3aBK
+  - Checklist das normas: https://claude.ai/artifact/5M4b89T6rGGLWrcSYkrfWa ("depende da faculdade" ali quer dizer "ajustável")
+  - Protótipo da v2: https://claude.ai/artifact/SD11mofpK5CCdAcRmr7DYN (o logo, o ícone e a animação dele são os antigos)

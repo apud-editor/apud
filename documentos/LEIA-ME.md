@@ -1,11 +1,29 @@
-# Documentos do Apud no repositório
+# Documentos do Apud
 
-Desde 05/12/2026 (escolha do Francisco), os documentos que mudam a cada parte moram aqui, e cada PR os atualiza junto com o código:
+As regras de trabalho estão no `CLAUDE.md`, na raiz do repositório. Esta pasta guarda o resto, separado pelo que cada documento faz.
 
-- **plano-v2.md:** a ordem da V2, as decisões e o andamento de cada parte (antes, claude/v2-modelos-configuraveis.md no Projeto do Claude).
-- **pendencias.md:** o que cada parte deixou, o que foi resolvido e o que o Francisco confere no Windows (antes, claude/pendencias.md).
-- **estado/:** o registro de cada parte, um arquivo por PR (desde a 5f-1a).
+## O que orienta o trabalho
+| Documento | O que é | Quem atualiza |
+| --- | --- | --- |
+| `plano-v2.md` | A ordem da V2, as decisões e o andamento de cada parte | Cada PR, na linha da parte |
+| `pendencias.md` | Só o que está aberto, agrupado pela parte em que vai ser feito | Cada PR: tira o que resolveu, põe o que deixou |
+| `estado/` | O registro de cada parte desde a 5f-1a, um arquivo por PR: as escolhas do Francisco, o que entrou, o que foi testado, o que ele confere no Windows e o que ficou | Cada PR, o seu |
+| `prompts/` | O prompt da parte em andamento e os das próximas (hoje, o da 5f) | Quem escreve o pedido da próxima parte. Quando a parte termina, o prompt vai para `historico/` |
 
-A porta de entrada continua no Projeto do Claude: claude/instrucoes-de-trabalho.md, com o jeito de trabalhar e o mapa de todos os documentos. Os prompts das partes, os documentos de consulta (as comparações, as provas, a marca) e os registros de antes da 5f também continuam lá.
+## Consulta
+`consulta/` reúne os estudos e as referências que as partes leem quando o prompt ou o plano mandam. **Não mandam no trabalho:** quando discordam do código ou do plano, valem o código e o plano. São eles:
+- **o visual:** o guia do protótipo (`v2-prototipo-guia.md`), a identidade visual (`v2-identidade-visual.md`), a marca nova, kit v2 (`v2-marca-revisao.md`, que vale sobre os outros dois na marca), e as referências de UX (`v2-ux-referencias.md`);
+- **as decisões e as normas:** as decisões 1 a 23 (`v2-decisoes.md`), a paridade entre as normas (`v2-paridade-entre-as-normas.md`) e o manual da Univali, decisão 38 (`v2-manual-univali.md`);
+- **as ideias e as comparações:** as ideias adotadas, decisão 37 (`v2-ideias-do-fastformat.md`), os tipos de obra (`v2-tipos-de-obra-5f.md`), as notas do Francisco no uso (`v2-notas-do-francisco-02-12.md`), a comparação com outros programas (`v2-concorrentes.md`) e os estudos por dentro do FastFormat, do Mettzer, do Zotero, do Overleaf com o abnTeX2 e dos editores de Typst;
+- **as provas:** a do Word (`prova-v2-word.md`) e a do motor de referências (`prova-v2-motor-referencias.md`).
 
-**No fim de cada PR:** o registro da parte em `estado/`, a linha da parte no plano (item da ordem) e as pendências. Só documentos: nenhum serviço de documentos separado.
+Estes documentos foram copiados do Projeto do Claude sem mudar o texto. Podem trazer números e estados velhos; o número atual está no código (ver o `CLAUDE.md`).
+
+## Histórico
+`historico/` é só registro e não orienta o trabalho (ver `historico/LEIA-ME.md`): os prompts e os registros das partes já feitas, a porta de entrada antiga do Projeto (`instrucoes-de-trabalho.md`), a lista de pendências como estava antes da arrumação e as pendências resolvidas.
+
+## Os nomes antigos
+Os documentos antigos citam outros como `claude/<nome>.md`, que era o nome deles no Projeto do Claude. Desde a arrumação de 05/12/2026, o mesmo `<nome>.md` está numa destas pastas: `consulta/`, `prompts/` ou `historico/`. No Projeto ficam só a porta de entrada curta, que manda ler o `CLAUDE.md`, e os links dos artefatos.
+
+## No fim de cada PR
+O registro da parte em `estado/`, a linha da parte no plano e as pendências. Tudo no mesmo PR do código.

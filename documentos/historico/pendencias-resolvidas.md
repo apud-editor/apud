@@ -1,0 +1,162 @@
+# Pendências resolvidas do Apud (registro)
+
+**Só registro: não orienta o trabalho.** O que está aberto fica em `documentos/pendencias.md`. Cada PR que resolve uma pendência a tira de lá e a acrescenta aqui, no fim, com a parte e o PR.
+
+A lista inteira como estava antes da arrumação de 05/12/2026 (abertas e resolvidas juntas) está em `documentos/historico/pendencias-ate-05-12-2026.md`. Os nomes `claude/<nome>.md` citados abaixo eram documentos do Projeto do Claude; desde 05/12/2026 estão em `documentos/consulta/` ou `documentos/historico/` (ver `documentos/LEIA-ME.md`).
+
+## Resolvidas até a 5f-2a (copiadas como estavam em documentos/pendencias.md)
+
+**Resolvidas na 3j-1 (PR #57, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-5.md):**
+- O tamanho da citação longa na APA em "Todos os iguais" (era também o da tabela, da fonte e nota, dos títulos e do número da página).
+- Os comentários "o verificador da versão 2 vai avisar" do modelos/abnt.txt.
+
+**Resolvidas na 3k-2 (PR #61, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-6.md):**
+- O 404 no console ao abrir a prévia do navegador (era o favicon). **Desde a 0d-1 (PR #76), a prévia tem favicon de verdade** (public/favicon.ico, o do kit).
+- "Figura 0.1" antes do primeiro capítulo, com a numeração por capítulo: fica assim (o Word e o LaTeX fazem igual; nenhuma norma trata do caso).
+- A ficha catalográfica que não conta repetia o número da página de antes quando o número aparece desde a primeira página contada: agora fica sem número.
+- As telas da 3k-1a (papel, impressão, hifenização, numeração em partes, forma do número do título, níveis do sumário, formato da data, numeração das ilustrações) e da 3k-1b (a lista das afiliações com a ligação de cada autor, as linhas do painel, o aviso da afiliação de ninguém).
+- Versão sem identificação: as afiliações agora somem junto com os autores (escolha do Francisco).
+
+**Resolvidas na 3l-2 (PR #63, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-7.md):**
+- O quadro da barra ("No PDF: Tabela · …") e a janelinha diziam "Tabela" num quadro: agora dizem "Quadro", no masculino, também no painel.
+- Colunas estreitas quebravam a palavra no editor ("Sema-na"): com larguras escolhidas, a coluna cresce na tela o que a palavra pedir (o PDF segue a porcentagem).
+- "Distribuir as colunas" e "Largura automática" estão no botão "Largura" da barra da tabela.
+- A nota discreta do quadro na APA (`notaDoQuadro`) aparece no bloco.
+- **Defeito achado na 3l-2 e corrigido no mesmo PR:** na ABNT, o quadro sem larguras saía com o título repetido no PDF.
+
+**Resolvida na 3m-1 (PR #64, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-8.md):**
+- A Abertura recolhida ou aberta, lembrada por trabalho (deixada pela 3j-2): `Documento.aberturaAberta` no .apud versão 18.
+
+**Resolvidas na 3m-2 (PR #65, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-8.md):**
+- O Ctrl+Alt+0 a 5 de fábrica (AltGr do teclado brasileiro) desligado; o Ctrl+Shift+7 e o 8 de fábrica, que estavam ao contrário da decisão 25, trocados.
+- O aviso das exceções "só este" que saem ao mudar o tipo do bloco.
+- As quatro perguntas ao Francisco da 3m-2 (menu de estilo do Apud, "Parágrafo" no menu, dica da linha vazia, linha do recuo na janelinha).
+- **Defeito achado na 3m-2 e corrigido no mesmo PR:** ao trocar de Lista para Lista em sequência (ou o contrário), o cursor pulava para o fim da lista.
+
+**Resolvidas na 3m-3 (PR #66, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-8b-3m-3.md), achadas pelo Francisco no Windows:**
+- O Ctrl+Shift+0 (Parágrafo) não funcionava: o Windows engolia o "tecla apertada" e deixava chegar só o "tecla solta". Os atalhos Ctrl+Shift+número agora também agem no "soltar" quando o "apertar" não chega. Confirmado no Windows. O Ctrl+Shift+P também vale como Parágrafo (é o que os menus mostram).
+- Não havia como descobrir nem fazer a saída da lista pelo teclado: dica no item vazio, Enter no item vazio vai ao parágrafo que já existe embaixo (sem linha vazia) e Alt+Enter vai ao bloco de baixo.
+
+**Resolvidas na 5a-1 e na 5a-2 (PRs #67 e #68, 01/12/2026; detalhes em claude/estado-v2-etapa-5-parte-1.md):**
+- As escolhas que as provas deixaram para a 5a (o antigo item 2 de "Deixado pelas provas"): as aspas tipográficas nos títulos (aceitas), a versão do citeproc-js (o código do GitHub, preso ao commit `56e7ef3`) e o crédito da CPAL na tela de início, com a licença em "Sobre o Apud".
+- **Defeito antigo achado na 5a-1 e corrigido na 5a-2 (escolha do Francisco):** na APA, as linhas seguintes da lista de referências saíam com 0,63 cm de recuo, e não com o 1,27 cm do modelo.
+
+**Resolvida na 5a-3 (PR #69, 01/12/2026; detalhes em claude/estado-v2-etapa-5-parte-1.md):**
+- A lista única de regras de citação (o antigo item 1 de "Deixado pela 5a-1 e pela 5a-2"): uma lista só, lida pelo valor, com as ligações do CSL no estilo, o MLA e o Chicago pelos valores, as marcas para a 5c e o .apud na versão 19.
+
+**Resolvida na 4a-1 (PR #70, 01/12/2026; detalhes em claude/estado-v2-etapa-4-parte-1.md):**
+- Os espaços em pontos e meia linha (o antigo item 4 de "Deixado pela 3m-1", decisão 18): os espaços do modelo e o Espaço entre blocos aceitam "meia linha", "1,5 linha" e "6 pt"; o .apud na versão 20.
+
+**Resolvida na 4a-3 (PRs #72 e #73, 01/12/2026; detalhes em claude/estado-v2-etapa-4-parte-1.md):**
+- O estilo importado (o antigo item 3 de "Deixado pela 5a-1 e pela 5a-2"), conferido com estilos reais do Zotero:
+  - os dados vão como o Zotero os daria;
+  - o recuo da lista segue o estilo ("como no estilo": 1,27 cm se ele pede, nenhum se não pede), e a pessoa pode trocar;
+  - a citação no texto vem do processador, e o editor espera o worker para mostrá-la (`Motor.origem` ligado);
+  - o estilo e o pai ficam guardados no modelo e no trabalho, com o .apud na versão 22.
+
+**Resolvidas na 4a-4 (PRs #74 e #75, 01/12/2026; detalhes em claude/estado-v2-etapa-4-parte-1.md):**
+- O antigo item 3 de "Deixado pela 4a-2": a diferença valor a valor ("o modelo mudou", com as recusadas lembradas no .apud versão 23) e o arquivo para mandar com os modelos de cima que não vêm no Apud (`.apudmodelo` versão 3), mais a logo e os dados da instituição no modelo (.apud versão 24) e importar com conferência.
+- Em parte, o item 2 de "Deixado pela 4a-2" (as escolhas guardadas pelo nome do modelo): quando o trabalho percebe que o modelo da pessoa foi renomeado ("o modelo mudou"), as escolhas vão para o nome novo (`trabalhoComModeloNovo`). A 4b-1 já chama isso ao abrir o trabalho quando nada pergunta; a 4b-3 chama ao decidir na janela "o modelo mudou".
+
+**Resolvidas na 0d (PRs #76 e #77, 01/12/2026; detalhes em claude/estado-v2-etapa-0d.md):**
+- A marca nova no app (decisão 36): o favo de parágrafo no cabeçalho, o logotipo favo + "apud", os ícones do programa e o favicon do kit v2, e a animação "o favo vira página" (0d-1).
+- A abelha na interface (0d-2): o favo se escrevendo nas esperas da Prévia e do PDF, o ponto ao lado do "Salvo" e o favo apagado nas telas vazias, com "reduzir movimento".
+
+**Resolvidas na 4b-1, na 4b-2 e na 4b-3 (PRs #82, #83 e #84, 01/12/2026; detalhes em claude/estado-v2-etapa-4-parte-2.md):**
+- 4b-1: a galeria de modelos (duplicar, renomear, apagar), "Salvar como modelo" e o seletor de modelo no cabeçalho; o comando para apagar um `.apudmodelo` (antigo item 2 de "Deixado pela 4a-2").
+- 4b-2: as pastas para os trabalhos (decisão 14): pastas reais de um nível em Documentos\Apud, cartões acima da lista, mover pelo ⋯ ou arrastando, renomear e "Desfazer a pasta". O .apud continua na versão 24; o PDF e o Word não mudaram.
+- 4b-3: mandar e importar o `.apudmodelo` (janelas "Salvar como" e "Abrir" do Windows e arrastar o arquivo) e a tela "o modelo mudou" (faixa no trabalho, janela com uma linha por mudança e o selo "Modelo novo" no Painel). Nada muda para o PDF nem para o Word.
+
+**Resolvidas na 5c-1 (PR #92, 02/12/2026; detalhes em claude/estado-v2-etapa-5-parte-2.md), por dentro (as telas, na 5c-2):**
+- As marcas da 5a-3 (o antigo item 2 de "Deixado pela 5a-3"): "nome completo" e "só o ano" guardados na citação (.apud versão 25), com o nome pelo qual a pessoa é conhecida; o lugar das iniciais na narrativa da ABNT, conferido na NBR 10520:2023 (6.1.5): "O. Barbosa (1958)" (escolha do Francisco); a ordem "pela data" também na lista do abnt.csl; as regras `referências, …` repetidas viraram as `estilo, …` (escolha do Francisco); o aviso "obra sem data" com o nome do modelo; as Escolhas do autor na ordem da lista única.
+- As maiúsculas nos títulos (o antigo item 2 de "Deixado pelas provas"): testadas; o citeproc-js só muda a caixa de obras em inglês, e o Apud não diz o idioma. Nenhuma regra nova.
+- A lei como "bill" (o antigo item 4 de "Deixado pela 5a-1 e pela 5a-2"): a lei vai sempre como "legislation"; nos estilos do Apud, as duas saem iguais.
+- As palavras por cima e o nome curto da revista (o antigo item 3 de "Deixado pela 4a-3"): as palavras acertadas ao jeito do estilo (os dois-pontos, o "acesso" + "em" da UFRGS), medido nos 2.866 estilos do catálogo; `estilo, nome da revista` com o campo novo do cadastro.
+- As regras `referências, …` e `estilo, …` (o antigo item 10 de "Deixado pela 4b"): viraram uma só onde eram iguais; a nota nas que só o abnt.csl tem foi feita na 5c-2.
+- Também: "sempre com a inicial" (escolha na ABNT), as iniciais iguais (`citação, mesmo sobrenome e iniciais`), a forma da própria lista (fonte, tamanho, alinhamento), a instituição em partes (jurisdição e sigla, decisão 23), a lei dentro de outra obra, o repositório da tese e a janela "o modelo mudou" com só a nota da revisão nova.
+
+**Resolvidas na 5c-2 (PR #93, 02/12/2026; detalhes em claude/estado-v2-etapa-5-parte-2.md), as telas da 5c:**
+- A forma do autor na tela: a linha "Como entra no texto" na janelinha da citação e na janela de citar, e `-@silva` no "@" (só o ano); o item 1 de "Para a 5c-2".
+- O formulário da referência com o "+" junto do campo: o nome conhecido, a sigla e a jurisdição (a dica da decisão 23 saiu), o nome abreviado da revista, o repositório da tese e a lei publicada dentro de outra obra.
+- As regras novas e as notas nas Escolhas do autor e no Editor de modelo ("neste estilo não muda nada", o aviso da ordem "pela data" sem o dia e o mês, a sigla), a forma da lista (fonte, tamanho, alinhamento) no painel, e a `citação, autor na chamada` como escolha na ABNT 23 (ideia 3 da decisão 37).
+- **Defeito do motor achado e corrigido (escolha do Francisco):** a regra "autor na chamada: maiúsculas" escrevia o sobrenome em maiúsculas também na frase ("SILVA (2019)"); a NBR 10520:2002 (5) pede só entre parênteses. Nenhum PDF mudou.
+- **Defeito antigo achado e corrigido:** editar na janela de citar uma citação com o autor no texto ("nome completo" ou "só o ano") perdia a forma ao salvar.
+- **Defeito achado e corrigido:** o atalho "fonte e tamanho" do painel, aberto na Lista de referências da APA, mudava o Texto em vez da lista.
+
+**Resolvidas na 5d (PRs #94, #95, #96 e #97, 02/12/2026; detalhes em claude/estado-v2-etapa-5-parte-3.md):**
+- **5d-1a (as citações, por dentro):** o texto livre antes e depois da obra (ideia 31), a obra original do apud como obra cadastrada e a escolha de pô-la na lista (ideia 24) e a citação escrita à mão (decisão 6); o .apud na versão 26.
+- **5d-1b (a lista, por dentro):** as obras que entram na lista sem citação ("nas referências" e "consultada", numa lista separada; ideia 32), a lista ao fim de cada capítulo (ideia 24), a referência escrita à mão e movida (decisões 6 e 15); o .apud na versão 27 e o `.apudmodelo` na versão 6.
+- **5d-2 (as telas):** o "+ texto antes e depois" e o "Escrever à mão" na citação, a obra original cadastrada na janela de citar, a lista como texto no bloco (clicar abre a janelinha da referência: escrever à mão, mover, voltar ao automático), as marcas na gaveta e no formulário, as linhas `listas` e `título das obras consultadas` no painel, "Inserir as listas que faltam" e os avisos por capítulo.
+- **Defeito achado e corrigido na 5d-2:** o trabalho não guardava `Documento.obrasSemCitacao` ao salvar (a 5d-1b só cuidou do arquivo).
+- **5d-3 (a ordem das referências; pedido do Francisco depois da 5d-2):** mover uma referência não mudava as letras 2025a e 2025b, e a lista podia sair com "2025b" antes de "2025a". Agora a ordem é a regra Lista de referências › `ordem` (como o estilo manda, alfabética, pelo ano), o mesmo autor e ano segue sempre as letras, só a referência escrita à mão se move (e entra no lugar pelo próprio texto), e há o aviso "letra do ano". O .apud na versão 28 e o `.apudmodelo` na versão 7. Também fecha, em qualquer estilo, o antigo item 9 da 5c (a ABNT "pela data" e a ordem da lista).
+
+**Resolvidas na 5e (PRs #98, #99, #101, #102 e #103, 02/12/2026; detalhes em claude/estado-v2-etapa-5e-5.md, que tem o índice dos registros de cada parte):**
+- **5e-1 e 5e-2 (a biblioteca da pessoa):** um arquivo só (`Documentos\Apud\Biblioteca.apudbiblioteca`), as obras ligadas pelo código (.apud na versão 29), a gaveta com as abas "Neste trabalho" e "Biblioteca" e a pergunta "as obras mudaram" (ideia 5; o antigo item 10 de "Deixado pela 5d").
+- **5e-3 (o formulário de fonte e o cartão da citação):** a referência pronta no pé do formulário, o sinal dos campos vazios (faixa âmbar), a dica "Este modelo não mostra este dado" e o cartão pequeno ao passar o mouse na citação (ideias 6, 7 e 33).
+- **5e-4 (a gaveta e o formulário):** "+ Capítulo" no livro, a ordem da gaveta, o "2020a" na gaveta, "Hoje" na data de acesso (decisão 21), "Passar para minúsculas", o nome abreviado da revista pelo DOI e as obras mais citadas primeiro no "@".
+- **5e-5 (a biblioteca na tela inicial e a fonte da ilustração):** a aba Biblioteca no Painel e "Fonte da obra…" na figura e na tabela (ideia 27).
+
+**Resolvidos nos PRs #104 e #105 (03/12/2026):**
+- **PR #104 (apagar um modelo que serve de base; claude/estado-v2-apagar-modelo-base.md):** apagar um modelo de que outros dependem (o de baixo passa a valer sozinho, com o mesmo PDF), o modelo feito a partir do Em branco que não abria no Editor de modelo e o "Criar e editar" da janela "Novo modelo" (as notas de 03/12 de claude/v2-notas-do-francisco-02-12.md).
+- **PR #105 (o colar dentro de tabela; feito noutra conversa, conferido no `main` em 05/12/2026: merge em 03/12/2026, commit 38ec8ef, "Corrige o colar dentro de tabela: texto com Tab não vira planilha"):** texto comum com tabulações e quebras de linha (o recuo de um parágrafo do Word, "1.<Tab>item") era tratado como planilha: o texto ia para a coluna do lado e a célula do cursor era sobrescrita. Agora só vale como planilha o que traz uma `<table>` no HTML copiado (Excel, Calc, Word, Google Docs); sem isso, o texto entra inteiro na célula do cursor, e vários parágrafos viram uma linha só, porque a célula tem um parágrafo só. Mexeu em src/editor/extensoes.ts e ilustracoes.ts, com um teste novo. Nada muda no .apud, no PDF nem no Word.
+
+**Resolvidas na 5f-1b-2 (05/12/2026; detalhes em documentos/estado/5f-1b-2.md):**
+- **Os outros oito tipos novos** (o item 2 de "Deixado pela 5f-1b-1"), com os casos e os papéis. O .apud na versão 32, a biblioteca na 4. Os 14 tipos do grupo A estão feitos por dentro.
+
+**Resolvidas na 5f-1b-1 (05/12/2026; detalhes em documentos/estado/5f-1b-1.md):**
+- **Seis dos 14 tipos novos** (o antigo item 2 de "Deixado pela 5f-1a"): a jurisprudência, a norma técnica, a patente, o verbete, o documento de arquivo e a referência genérica (também a referência à mão sem obra), com os papéis da patente. O .apud na versão 31, a biblioteca na 3.
+- **A chamada da ABNT da obra sem autor de título de uma palavra** saía com a supressão "[...]" sem nada suprimido ("(Política [...], 1998)"); agora, "(Política, 1998)". Nenhum PDF de antes mudou.
+
+**Resolvidas na 5f-1a (PR #106, 05/12/2026; detalhes em documentos/estado/5f-1a.md):**
+- **As duas pendências da 5e-4** (o antigo item 2 de "Deixado pela 5e"), por dentro: a marca "fora da lista" (`Documento.foraDaLista`; fora das letras 2020a e 2020b, escolha do Francisco) e o autor do livro no capítulo sem "(org.)" (`publicacao.autores`, o `container-author`; o abnt.csl aprendeu). As telas são da 5f-4.
+- **Os campos e os papéis novos** (ideias 29, 30 e 34): o tradutor e o ilustrador, a obra original, ISBN, ISSN, idioma, resumo, volume, número de volumes e de páginas, a coleção do livro, a chave legível e o `semForma`; a regra "citação, data da obra original" ("(Freud, 1930/2011)" na APA). O .apud na versão 30, a biblioteca na 2.
+- **Dois acertos no apa.csl, achados na 5f-1a:** o volume do livro saía "(V. 2)", e agora sai "(Vol. 2)" (APA 7, 9.20); a obra original saía "(Trabalho original publicado 1930)", sem o "em", e agora sai "(Trabalho original publicado em 1930)". Nenhum PDF de antes mudou (nenhuma obra tinha esses dados).
+
+**Resolvidas na 5f-2a (05/12/2026; detalhes em documentos/estado/5f-2a.md):**
+- **O teste instável** src/modelos/soltar.test.ts ("o PDF do modelo de baixo sai igual, byte a byte"), que falhava de vez em quando também no GitHub: o Typst põe a hora da compilação no PDF, e dois PDFs feitos um depois do outro saíam diferentes quando o relógio virava o segundo entre eles (conferido: o mesmo PDF, com um segundo de intervalo, sai diferente; com a hora fixa, igual). O teste passa a hora fixa.
+
+## Arrumação dos documentos (copiada como estava)
+**Feita em 30/11/2026, depois das provas:**
+- claude/v2-decisoes.md:
+  - o topo aponta para o plano (hoje documentos/plano-v2.md);
+  - entraram as cópias curtas das decisões 24, 25, 32 e 33;
+  - a Decisão 7 foi anotada;
+  - a "Ordem de construção" virou o registro das partes feitas, e o que vinha depois, o "Marco da v2" e a "v2.1" passam a apontar para o plano;
+  - a 3i entrou em "Em aberto" e em "A testar no Windows";
+- claude/estado-v2-etapa-3.md, claude/estado-v2-etapa-3-parte-3.md e claude/plano-v2-etapa-3.md;
+- claude/v2-identidade-visual.md e claude/v2-prototipo-guia.md;
+- o mapa em claude/instrucoes-de-trabalho.md.
+
+**Feitas de 30/11 a 01/12/2026, depois de cada parte (3j-2 a 4b):** o mapa das instruções, o estado da parte, o item da ordem e as escolhas do Francisco no plano, esta lista e o prompt da parte seguinte.
+
+**Feita em 02/12/2026, depois da 5c-1:** claude/estado-v2-etapa-5-parte-2.md (novo, com as escolhas do Francisco para a 5c), o mapa das instruções (próximo passo: 5c-2), o item 10 da ordem e as escolhas do Francisco no plano, esta lista e o prompt claude/prompt-v2-etapa-5c-2.md.
+
+**Feita em 02/12/2026, depois da 5c-2:** claude/estado-v2-etapa-5-parte-2.md (a seção da 5c-2), o mapa das instruções (próximo passo: 5d), o item 10 da ordem no plano, esta lista, a ideia 3 marcada como feita em claude/v2-ideias-do-fastformat.md e o prompt claude/prompt-v2-etapa-5d.md.
+
+**Feita em 02/12/2026, depois da 5d-2 (a 5d inteira):** claude/estado-v2-etapa-5-parte-3.md (a seção da 5d-2), o mapa das instruções (a 5d feita; próximo passo: 5e), o item 11 da ordem e as escolhas do Francisco da 5d no plano, esta lista ("Resolvidas na 5d" e "Deixado pela 5d"), as ideias 24, 31 e 32 marcadas como feitas em claude/v2-ideias-do-fastformat.md e o prompt claude/prompt-v2-etapa-5e.md.
+
+**Feita em 02/12/2026, depois da 5d-3 (a ordem das referências):** claude/estado-v2-etapa-5-parte-3.md (as escolhas e a seção da 5d-3, os merges dos PRs #96 e #97), a decisão 15, o item 11 da ordem e as escolhas do Francisco no plano, esta lista, o mapa das instruções e os números do prompt da 5e.
+
+**Feita em 05/12/2026, o serviço de documentos da 5f (claude/prompt-v2-servico-de-documentos-5f.md; só documentos, nenhum código mudou):**
+- **a 5e feita** no plano (o item 12 e as duas pendências da 5e-4 no item 13), nesta lista ("Resolvidas na 5e" e "Deixado pela 5e") e nas ideias 5, 6, 7, 27, 33 (o sinal) e a lista da 8 de claude/v2-ideias-do-fastformat.md;
+- **o PR #104** no plano, nesta lista ("Deixado pelo PR #104", com o "A conferir no Windows") e em claude/v2-notas-do-francisco-02-12.md; **o PR #105** conferido no `main` (commit 38ec8ef) e registrado aqui;
+- **a decisão 38** (o manual da Univali) no plano, e cada item na parte dele (5f, 3n-1, 3n-2 e 3n-4);
+- **as escolhas do Francisco para a 5f (05/12/2026)** no plano (item 13) e no começo de claude/prompt-v2-etapa-5f.md, e a pergunta da seção 7 de claude/v2-tipos-de-obra-5f.md respondida;
+- as instruções de trabalho: o aviso de documentos atrasados tirado, os documentos novos no mapa e o próximo passo, a 5f-1 (Opus).
+
+**O jeito novo (05/12/2026, escolha do Francisco depois do teste na 5f-1a):** o plano e esta lista moram no repositório, e cada PR atualiza, no mesmo PR do código, o estado da parte (`documentos/estado/`), a linha do plano e esta lista. No Projeto do Claude fica a porta de entrada (claude/instrucoes-de-trabalho.md) e os documentos de consulta e históricos; o serviço de documentos separado deixa de existir.
+
+**Fica, se o Francisco quiser:** pôr no começo de cada documento histórico (a lista está em claude/instrucoes-de-trabalho.md) a linha "Histórico: registra o que foi feito e não orienta mais o trabalho". Até lá, o mapa das instruções basta.
+
+## Tirados dos "Deixado por…" na arrumação de 05/12/2026 (conferidos no código, main em 8456e8f)
+Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só diziam "nada novo".
+
+- **Da 5f-1a, item 3 (para a 5f-2), da 5f-1b-1, item 3, e da 5f-1b-2, item 2:** levar e trazer com `paraCslJson`, `chavesLegiveis`, o nome conhecido, o relator, os papéis da patente, o canal do vídeo e o texto da referência genérica. **Feito na 5f-2a:** o que o CSL-JSON não tem vai inteiro no campo `apud` e volta da cópia (src/trazer/csl-json.ts, `soDoApud`).
+- **Da 5f-1a, item 4 (para a 5f-3):** a obra do bloco "Referência da obra" fora das letras 2020a e 2020b. **Feito na 5f-3a.**
+- **Dos itens marcados como feitos** (riscados) da 5f-2a (1 e 2), da 5f-1b-2 (4 e 5), da 5f-1b-1 (2 e 5), da 5f-1a (2), da 5e (2 e 6: os 14 tipos entraram na 5f-1b), da 5d (10), da 5c-2 (3 e 4: o sinal dos vazios na 5e-3; o "+" serve aos campos da 5f), da 5c-1 (2), da 4b (9, a parte das peças; 10), da provas (2 e 3: a licença da citation-js, MIT, e o que ela cobre, medido na 5f-2b), da 5a-1 e 5a-2 (1, 3 e 4), da 5a-3 (2), da 4a-1 (2, feito na 4b-5), da 4a-2 (2, o apagar e o seletor; 3), da 4a-3 (2, o catálogo e as notas da chamada), da 4a-4 (2), da 0d (2), da 3m-1 (1) e da 3m-2 (1).
+- **Da 4a-3, item 2, "o 'como no estilo' do recuo da lista no painel: nenhum botão acende":** feito na 4b-5. A linha virou uma lista com "como no estilo" (`valoresComuns`, src/editor/painel-controles.ts).
+- **Da 4a-1, item 2, e da 4b, item 8 (o espaço entre as referências e o "Personalizar…" no Editor de modelo):** o Editor de modelo usa o mesmo painel do trabalho (`TelaDoTrabalho` dentro de src/telas/EditorDeModelo.tsx), com a mesma lista (`ListaComPersonalizar`).
+- **Da 0d, item 1, os ícones:** conferidos no Windows pelo Francisco em 01/12/2026 (o ícone velho na barra era o cache do Windows).
+- **Da 5f-2c, item 2:** a busca pelo DOI passou a usar `pedirJson`; nada mudou para a pessoa.
+- **"Fica, se o Francisco quiser: pôr no começo de cada documento histórico a linha 'Histórico…'":** feito de outro jeito na arrumação de 05/12/2026. Os históricos estão em `documentos/historico/`, com um LEIA-ME.
+- **"Para a 6 (Word): nada novo"**, que estava em vários "Deixado por…" (5f-1a, 5f-1b-1, 5f-1b-2, PR #104, 5e, 5c-2, 5a-3, 4b, 4a-2, 0d, 3l-2, 3m-2 e 3m-3): não era pendência e saiu da lista aberta.

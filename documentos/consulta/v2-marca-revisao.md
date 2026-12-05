@@ -1,0 +1,134 @@
+# Marca do Apud: kit completo, versão 2 (aprovada em 01/12/2026)
+
+Continuação de claude/v2-identidade-visual.md (decisão 3). O Francisco aprovou o **favo de parágrafo com recuo e abelha maior** (quadro 22) e o nome em **Outfit Medium**. O kit completo, com aplicações, está no **quadro 23**. **A troca da marca no app entrou no plano da V2 como a parte 0d**, entre a 4a e a 4b (decisão 36 de claude/v2-modelos-configuraveis.md). **A 0d-1 (PR #76, 01/12/2026) já trocou a marca no app** (claude/estado-v2-etapa-0d.md).
+
+Canvas: https://claude.ai/artifact/RMdQK1BABxVrZfoyvLdxYs
+- quadro 23 = kit atual;
+- quadro 18 = kit v1, substituído.
+
+Apresentação do kit (20 slides): https://claude.ai/artifact/LoZ5GEu9tFgTZX235focP7
+
+## A marca
+- **Símbolo: favo de parágrafo.**
+  - Cinco linhas cortadas pelas bordas de um hexágono de topo reto (como texto justificado), com cantos macios (soft 0,26 da espessura).
+  - **Recuo** na primeira linha (1,25 vez a espessura), como o recuo de parágrafo da ABNT.
+  - A última linha vai até o meio e termina na **abelha**: o ponto, com 1,32 vez o raio do ponto antigo.
+  - Não usar cápsulas centralizadas: parecem equalizador de app de música.
+  - História: Sêneca, carta 84 (as abelhas colhem de muitas flores e fazem um mel próprio). A abelha leva uma ideia de um texto a outro, o "citado por" de *apud*.
+- **Nome:** "apud" em Outfit Medium (500), track −8 em 920, sem ponto, sem efeitos.
+- **Favo e nome:**
+  - mesma altura (topo do "d" ao pé do "p");
+  - linha do favo com a espessura da haste (fill_ratio 0,60);
+  - vão de 0,24 da largura do favo;
+  - na versão vertical, vão de 150 para um favo de 1000 de altura.
+- **Cores por fundo:**
+  - claro: favo cobalto, nome e abelha grafite;
+  - escuro: favo azul claro, nome e abelha brancos;
+  - sobre o cobalto: favo e nome brancos, abelha azul claro;
+  - uma cor só: grafite ou branco.
+- **Ícone:**
+  - principal: favo branco e abelha azul claro sobre cobalto;
+  - escuro: favo azul claro e abelha branca sobre grafite;
+  - claro: favo cobalto e abelha grafite sobre branco.
+- **Ícone de 16 a 23 px, desenhado no grid:** linhas de 2 px nas alturas 2/5/8/11, nas faixas x 6–12, 3–13, 3–13 e 4–8 (recuo na primeira); abelha 2×2 em x 10, y 11.
+
+## A abelha (regras)
+- É sempre o ponto: nunca asas, listras ou carinha. Assim respeita a regra inicial de "sem mascote".
+- Uma só por peça, na cor de destaque.
+- Pousa no fim da linha.
+- Voa em pontilhado curvo.
+- Cor:
+  - no claro, grafite no logo e cobalto na interface;
+  - no escuro, branco ou azul claro;
+  - sobre o cobalto, azul claro ou branco;
+  - nunca amarelo.
+
+## Movimento: o parágrafo se escreve
+O Francisco lembrou que, nas animações, a colmeia é formada por **linhas de parágrafo**. Por isso, o favo nunca aparece pronto: **é escrito**.
+- As linhas nascem da esquerda para a direita, uma por vez, na ordem de leitura. A primeira começa no recuo; cada uma leva cerca de 0,4 s.
+- **"A abelha escreve"** (padrão, também usada como carregamento; no app, desde a 0d-2, o favo se escreve uma vez e a abelha respira até a espera acabar, em vez de repetir): a abelha vai na ponta de cada linha e no fim fica como ponto final, com um pequeno quique.
+- **"Ponto final"**: as linhas se escrevem sozinhas e a abelha chega voando em curva para fechar.
+- **"Colmeia sendo escrita"** (abertura do site): as células são escritas uma a uma, e só a última, inteira e à direita do meio, ganha a abelha em cobalto.
+- **Nunca:**
+  - linhas subindo e descendo, crescendo a partir do centro ou mudando de altura (vira equalizador de som);
+  - abelha piscando, tremendo ou girando.
+- Movimento sai rápido e chega macio. Com "reduzir movimento", o favo aparece escrito, com a abelha parada.
+- **Ao passar o mouse, no app: "o favo vira página"** (escolha do Francisco na 0d-1, 01/12/2026, entre dez ideias; PR #76). Enquanto o mouse está em cima do favo, as linhas se alinham num parágrafo justificado (pontas retas, recuo na primeira, a última curta) e a abelha anda até o fim da última, com um quique; ao sair, volta a ser favo. Só a largura muda, nunca a altura. **"A abelha escreve" fica para o carregamento** (0d-2). Detalhes em claude/v2-identidade-visual.md (decisão 5) e claude/estado-v2-etapa-0d.md.
+- **Implementação de referência:** apps.py
+  - escrevendo(fim='pousa' ou 'chega'): ciclo de 5 s; cada linha é revelada por um clipPath de largura animada;
+  - colmeia_escrita: ciclo de 9 s;
+  - ambas em SVG SMIL.
+  - No app, reproduzir com CSS/JS respeitando prefers-reduced-motion.
+
+## Kit v2 (quadro 23)
+1. Versões: horizontal, vertical, nome e símbolo.
+2. Ícone, com o de 16 px ampliado.
+3. Cores e contrastes:
+   - paleta: cobalto #1248D2, grafite #262626, branco #FFFFFF, azul claro #8EABFF;
+   - fundos de apoio: #F6F8FC e #1A1B1E;
+   - pares permitidos: grafite/branco 15,1; cobalto/branco 7,3; azul claro/fundo escuro 7,7; branco/fundo escuro 17,2; azul claro/grafite 6,8; azul claro/cobalto 3,3 (só formas);
+   - pares proibidos: azul claro/branco 2,2; cobalto/grafite 2,1; cobalto/fundo escuro 2,4;
+   - amarelo, vermelho e verde ficam fora da marca.
+4. Letras, todas OFL:
+   - Outfit: marca e títulos;
+   - Open Sans: interface;
+   - Source Serif 4: texto longo e o itálico de *apud*, porque a Outfit não tem itálico.
+5. A abelha: regras e as animações em que o parágrafo se escreve.
+6. Padronagem: a colmeia, com versões claro, escuro, cobalto e com voo. Os tons saem do cobalto misturado ao fundo (86% nas linhas, 78% nos pontos).
+7. No app:
+   - carregando (a abelha escreve);
+   - "Salvo" pulsando;
+   - estado vazio;
+   - da citação à referência: num *apud*, a abelha pousaria na obra consultada, que é a que vai para a lista segundo a NBR 10520. **Ideia em aberto:** o Francisco ainda não sabe se funciona e decide depois;
+   - progresso das seções como células.
+8. Fora do app:
+   - site, com a colmeia sendo escrita ("Você escreve. O Apud cuida da norma.");
+   - post 1080×1080;
+   - capa de slides;
+   - adesivos: favo, nome, "apud · citado por" e "(Eu, 2026)".
+9. Regras:
+   - área de proteção: altura-x;
+   - mínimos: horizontal 100 px/25 mm, vertical 72 px/18 mm, nome 56 px/14 mm, ícone 24 px, pequeno 16–23 px;
+   - proibido: esticar; abelha em cor de aviso; ponto no nome; cobalto no escuro; efeitos; tirar o recuo; desenhar a abelha; redigitar o nome; girar.
+10. Arquivos.
+
+**Arquivos:** apud-kit-v2.zip, também na pasta kit-v2 do apud-marca.zip.
+- Pastas 1-imagotipo-horizontal, 2-imagotipo-vertical, 3-nome, 4-simbolo, 5-icone, 6-padronagem, 7-animacoes, 8-aplicacoes e 9-regras.
+- Em 7-animacoes: abelha-escreve claro/escuro/ícone, ponto-final claro/escuro, carregando claro/escuro e colmeia-sendo-escrita.
+- favicon.ico com 16/32/48.
+- LEIAME.txt.
+- **Para a 0d:** os arquivos precisam chegar ao repositório. O Francisco anexa o apud-kit-v2.zip na conversa da 0d (o Claude não guarda arquivos entre conversas), ou o Claude os gera de novo pelos geradores abaixo. **Na 0d-1**, o desenho do favo, da abelha e do nome entrou em src/marca/desenho.ts, os ícones em src-tauri/icons e o favicon em public/favicon.ico; a 0d-2 ainda precisa do zip, se quiser partir das animações do kit (7-animacoes).
+
+**Geradores (Python, com shapely):**
+- kit2.py: versões, ícones, 16 px e regras;
+- apps.py: padronagem, adesivo, escrevendo e colmeia_escrita;
+- favo2.py: paragrafo;
+- letra4.py: nome.
+
+## Onde cada peça entra no plano (decisão 36)
+- **0d-1, trocar a marca: feita** (PR #76, 01/12/2026): símbolo do cabeçalho, logotipo favo + "apud" (Painel, assistente e "Sobre"), ícones do programa e favicon, e a animação "o favo vira página" no lugar do "Digitando". claude/v2-identidade-visual.md (decisões 3, 4 e 5) atualizado.
+- **0d-2, a abelha na interface: feita** (PR #77, 01/12/2026): o carregamento ("A abelha escreve" numa versão em que o favo se escreve uma vez e só a abelha respira até a espera acabar: Prévia e botão do PDF), o ponto ao lado do "Salvo" (apagado ao salvar, firme com um pulso ao salvar) e o favo apagado com a abelha parada nas telas vazias (Seus trabalhos sem trabalhos e a gaveta sem fontes). Tudo com "reduzir movimento". Ver claude/v2-identidade-visual.md (decisão 5b) e claude/estado-v2-etapa-0d.md.
+- **4b:** a galeria e o seletor de modelo já nascem com a marca nova.
+- **Polimento:** o progresso das seções como células, para a revisão julgar.
+- **Depois da V2, na abertura ao público:** site, posts, capa de apresentação e adesivos.
+- **Em aberto, sem lugar no plano:** o voo da abelha da citação à lista de referências. O Francisco decide depois se entra. Se entrar, só na 5d ou depois dela, porque precisa da lista como texto no editor.
+
+## Histórico das rodadas (resumo)
+- **Quadros 1 a 8:**
+  - diagnóstico: o ponto sobre o cursor formava "Ai";
+  - três direções;
+  - kit da direção 1;
+  - escrita, imagotipos, tipos de símbolo;
+  - favo de parágrafos (quadro 7);
+  - favo e nome conversando, com um ponto só no favo (quadro 8).
+- **Quadros 9 a 17 (letra do nome):**
+  - recusados: bico de pena, respiro, Source Sans, mel, célula, itálico/mono/grifo;
+  - escolhida a **Outfit Medium** entre seis letras limpas (quadro 17).
+- **Quadro 18:** kit v1, com o favo de quinas vivas.
+- **Quadro 19:** favo mais redondo (cantos suaves, cápsulas, redondo, cúpula).
+- **Quadro 20:** aplicações e a ideia do ponto-abelha, sugerida pelo Francisco.
+- **Quadro 21:** favo amigável em cápsulas com 4 jeitos de abelha. Escolhida a **abelha maior**.
+- **Quadro 22:** favo de parágrafo (justificado, com recuo, com palavras). Escolhido o **com recuo**, porque as cápsulas pareciam app de música.
+- **Quadro 23:** kit completo v2. Em seguida, as animações foram refeitas para "o parágrafo se escreve".
+- **Apresentação:** 20 slides com o kit inteiro, com as animações tocando ao apresentar.
+- **0d-1 (01/12/2026), a animação do mouse no app:** as cinco linhas se escrevendo (longa e rápida demais), só a última linha (pouca personalidade), dez ideias em GIF e a escolha de "justificar", que virou **"o favo vira página"**, enquanto o mouse fica.
