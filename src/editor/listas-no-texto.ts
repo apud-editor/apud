@@ -10,7 +10,7 @@
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { blocosDoEditor, NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
 import type { Bloco } from "../documento/modelo";
-import { blocosDeLista, type ListasDoEditor } from "../citacoes/lista-no-editor";
+import { blocosParaMontar, type ListasDoEditor } from "../citacoes/lista-no-editor";
 import type { Posicao } from "./posicao";
 
 /** Quanto tempo esperar, depois das citações, para refazer as listas. */
@@ -47,6 +47,7 @@ export class ListasNoTexto extends EventTarget {
   private espera: ReturnType<typeof setTimeout> | undefined;
   private pedido = 0;
   private vistas = new Set<VistaDoBloco>();
+  private vistasDaObra = new Set<VistaDoBloco>();
 
   constructor(private calcular: CalcularListas) {
     super();
@@ -83,6 +84,21 @@ export class ListasNoTexto extends EventTarget {
     };
   }
 
+  /** Os blocos "Referência da obra" que estão no texto agora (5f-3b). */
+  blocosDaObra(): VistaDoBloco[] {
+    return [...this.vistasDaObra];
+  }
+
+  /** O nó do bloco "Referência da obra" avisa que está na tela (o React desenha a referência dentro dele). */
+  registrarObra(vista: VistaDoBloco): () => void {
+    this.vistasDaObra.add(vista);
+    this.avisar();
+    return () => {
+      this.vistasDaObra.delete(vista);
+      this.avisar();
+    };
+  }
+
   /** O bloco mudou (o que a pessoa escreveu à mão ou moveu): a tela refaz a lista. */
   blocoMudou() {
     this.avisar();
@@ -105,8 +121,8 @@ export class ListasNoTexto extends EventTarget {
     if (!this.editor) return;
     const vez = ++this.pedido;
     const blocos = blocosDoEditor(this.editor.state.doc.toJSON());
-    // Sem nenhum bloco de lista, não há o que montar.
-    if (!blocosDeLista(blocos)) {
+    // Sem nenhum bloco de lista nem de referência da obra, não há o que montar.
+    if (!blocosParaMontar(blocos)) {
       this.pronta = null;
       this.esperando = false;
       return this.avisar();
@@ -164,6 +180,45 @@ export class ControleDaReferenciaNaLista {
 
   abrir(pos: number, referencia: string, posicao: Posicao) {
     this.mudar({ aberta: true, chave: this.estado.chave + 1, pos, referencia, posicao });
+  }
+
+  fechar() {
+    if (this.estado.aberta) this.mudar({ ...this.estado, aberta: false });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// A janelinha do bloco "Referência da obra" (5f-3b)
+
+export interface EstadoDaObraNoBloco {
+  aberta: boolean;
+  /** Sobe a cada abertura: a janelinha começa do zero toda vez. */
+  chave: number;
+  /** "inserir": escolher a obra de um bloco novo (pos é onde ele entra); "bloco": o bloco que já está no texto (pos é onde ele está). */
+  modo: "inserir" | "bloco";
+  pos: number;
+  posicao: Posicao | null;
+}
+
+const FECHADA_DA_OBRA: EstadoDaObraNoBloco = { aberta: false, chave: 0, modo: "bloco", pos: 0, posicao: null };
+
+export class ControleDaObraNoBloco {
+  estado: EstadoDaObraNoBloco = FECHADA_DA_OBRA;
+  private ouvintes = new Set<() => void>();
+
+  ouvir = (f: () => void) => {
+    this.ouvintes.add(f);
+    return () => this.ouvintes.delete(f);
+  };
+  ler = () => this.estado;
+
+  private mudar(e: EstadoDaObraNoBloco) {
+    this.estado = e;
+    this.ouvintes.forEach((f) => f());
+  }
+
+  abrir(modo: EstadoDaObraNoBloco["modo"], pos: number, posicao: Posicao) {
+    this.mudar({ aberta: true, chave: this.estado.chave + 1, modo, pos, posicao });
   }
 
   fechar() {

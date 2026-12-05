@@ -6633,3 +6633,42 @@ body.arrastando-divisa * {
   flex: none;
   white-space: nowrap;
 }
+
+/* A referência da obra no texto (5f-3b): só a referência, na forma da lista, sem moldura de bloco de lista. */
+.texto .referencia-da-obra {
+  margin: 10px 0;
+  padding: 2px 0;
+  border-radius: 6px;
+  user-select: none;
+}
+.texto .referencia-da-obra.ProseMirror-selectednode {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}
+.ro-ref {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.5;
+  user-select: text;
+}
+.ro-ref:hover {
+  background: var(--destaque-claro);
+}
+.ro-ref:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+.ro-texto {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ro-ref.sem-obra .ro-texto {
+  color: var(--tinta-suave);
+  font-style: italic;
+}
