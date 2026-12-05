@@ -2,7 +2,7 @@
 
 **Onde mora este documento (desde 05/12/2026):** aqui, no repositório (`documentos/pendencias.md`), e não mais no Projeto do Claude, onde se chamava claude/pendencias.md (escolha do Francisco, 05/12/2026). Cada PR atualiza esta lista no mesmo PR do código. O plano está em `documentos/plano-v2.md`, e o registro de cada parte, desde a 5f-1a, em `documentos/estado/`.
 
-Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao começar uma parte nova, conferir esta lista. Ao fazer o PR de uma pendência, mover o item para "Resolvidas" e apagar o item de "Deixado por". (Atualizada em 05/12/2026, depois da 5f-2b: a próxima parte é a 5f-2c.)
+Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao começar uma parte nova, conferir esta lista. Ao fazer o PR de uma pendência, mover o item para "Resolvidas" e apagar o item de "Deixado por". (Atualizada em 05/12/2026, depois da 5f-2c: a próxima parte é a 5f-3.)
 
 **Resolvidas na 3j-1 (PR #57, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-5.md):**
 - O tamanho da citação longa na APA em "Todos os iguais" (era também o da tabela, da fonte e nota, dos títulos e do número da página).
@@ -113,6 +113,10 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 **Resolvidas na 5f-2a (05/12/2026; detalhes em documentos/estado/5f-2a.md):**
 - **O teste instável** src/modelos/soltar.test.ts ("o PDF do modelo de baixo sai igual, byte a byte"), que falhava de vez em quando também no GitHub: o Typst põe a hora da compilação no PDF, e dois PDFs feitos um depois do outro saíam diferentes quando o relógio virava o segundo entre eles (conferido: o mesmo PDF, com um segundo de intervalo, sai diferente; com a hora fixa, igual). O teste passa a hora fixa.
 
+## Deixado pela 5f-2c (05/12/2026; documentos/estado/5f-2c.md)
+1. **Para a 5f-4:** as telas de buscar pelo ISBN e pelo título (a lista para escolher, com "já está no trabalho") e o "colar no @" (`oQueFoiColado`). **Conferir no Windows** se a BrasilAPI e a Open Library respondem ao programa (o Crossref já responde); se uma recusar o pedido vindo do programa, passá-lo pelo lado do Rust (o plugin de rede do Tauri).
+2. **A busca pelo DOI** passou a usar o pedido comum (`pedirJson`); nada mudou para a pessoa.
+
 ## Deixado pela 5f-2b (05/12/2026; documentos/estado/5f-2b.md)
 1. **Para a 5f-4:** carregar a citation-js só quando a pessoa for trazer ou levar um arquivo (import dinâmico; ela pesa cerca de 69 KB comprimidos) e pôr a linha dela, com a da `moo` (BSD-3), na janela "Sobre o Apud" (`PECAS_DE_OUTROS`, src/telas/Sobre.tsx) quando ela passar a ir no programa.
 2. **O que o BibTeX e o RIS perdem** está no registro (documentos/estado/5f-2b.md); a tela de levar pode dizer que o CSL-JSON é o formato sem perda.
@@ -120,7 +124,7 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 
 ## Deixado pela 5f-2a (05/12/2026; documentos/estado/5f-2a.md)
 1. ~~**Para a 5f-2b**~~ **feito na 5f-2b:** BibTeX e RIS pela citation-js 0.9.0 (MIT; a moo é BSD e a whatwg-mimetype, MIT), passando pelo CSL-JSON da 5f-2a. Medido em 05/12/2026: o BibTeX traz bem o tradutor, a data original, o nome curto da revista e a coleção; o RIS traz o filme ("MPCT") como programa de TV e perde o diretor; levar para o BibTeX põe a tese em `@misc` e o capítulo em `@inbook`, com "[Online; accessed …]" no note. A `sync-fetch-undici` da citation-js serve para buscar endereços no Node e precisa ficar fora do pacote do navegador.
-2. **Para a 5f-2c:** o ISBN pela BrasilAPI (que junta a CBL, o Mercado Editorial, a Open Library e o Google Books), com a Open Library de reserva, e a busca por título no Crossref com a lista para escolher.
+2. ~~**Para a 5f-2c**~~ **feito na 5f-2c:** o ISBN pela BrasilAPI (que junta a CBL, o Mercado Editorial, a Open Library e o Google Books), com a Open Library de reserva, e a busca por título no Crossref com a lista para escolher.
 3. **Para a 5f-4:** a tela de trazer (o arquivo, a lista para conferir com as repetidas, "já está na biblioteca", "trazer assim mesmo" e as perdas) e a de levar (da biblioteca e do trabalho, em CSL-JSON, BibTeX e RIS).
 4. **Os dados que só o Apud guarda** voltam da cópia mesmo quando a obra foi editada no Zotero, menos os que ficam dentro dos nomes (o nome conhecido e as partes da instituição, que voltam só com a cópia inteira; na jurisprudência, a jurisdição volta pelo tribunal).
 
