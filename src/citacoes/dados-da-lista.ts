@@ -9,14 +9,14 @@
 // capítulo (ideia 24 da decisão 37), e as obras consultadas numa lista à parte
 // (ideia 32). O plano diz quais obras vão em cada uma.
 
-import { obraOriginalDaCitacao, obrasDaCitacao, type Documento } from "../documento/modelo";
+import type { Documento } from "../documento/modelo";
 import { ORDENS_DAS_REFERENCIAS, type OrdemDasReferencias } from "../modelos/elementos";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
 import { valorEfetivo } from "../modelos/herdar";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { ItemCsl } from "./csl-json";
-import { citacoesDoTexto, criarMotor, type Motor } from "./motor";
+import { blocosDaObra, criarMotor, obrasNaOrdemDoTexto, type Motor } from "./motor";
 import type { OrdemPedida } from "./ordem-da-lista";
 import { letrasDasObras } from "./preparar";
 
@@ -53,7 +53,16 @@ export interface PlanoDasListas {
   porCapitulo: boolean;
   /** A ordem das referências (5d-3): a regra do modelo e as letras do ano. */
   ordem: OrdemPedida;
+  /**
+   * As obras dos blocos "Referência da obra" (5f-3), uma vez cada, na ordem do
+   * texto: cada bloco mostra a referência da sua obra, montada pelo mesmo
+   * processador. Saem mesmo sem o bloco da lista no trabalho (a ficha de leitura).
+   */
+  daObra: ItemCsl[];
 }
+
+/** O plano tem o que montar no processador: uma lista, as consultadas ou a referência de um bloco "Referência da obra" (5f-3). */
+export const temOQueMontar = (plano: PlanoDasListas): boolean => plano.listas.length > 0 || plano.consultadas.length > 0 || plano.daObra.length > 0;
 
 /** O modelo pede uma lista ao fim de cada capítulo (5d-1b), e não só no fim do trabalho. */
 export const listasPorCapitulo = (modelo: ModeloResolvido): boolean => valorEfetivo(modelo, "referencias", "listas")?.texto === "ao fim de cada capítulo";
@@ -97,25 +106,27 @@ function ordemPedida(modelo: ModeloResolvido, motor: Motor): OrdemPedida {
 export function planoDasListas(doc: Documento, modelo: ModeloResolvido): PlanoDasListas {
   const porCapitulo = listasPorCapitulo(modelo);
   const blocos = doc.blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
-  if (!blocos.length) return { listas: [], consultadas: [], porCapitulo, ordem: { regra: ordemDasReferencias(modelo), letras: {} } };
+  const temBlocosDaObra = blocosDaObra(doc.blocos).length > 0;
+  if (!blocos.length && !temBlocosDaObra) return { listas: [], consultadas: [], porCapitulo, ordem: { regra: ordemDasReferencias(modelo), letras: {} }, daObra: [] };
   const motor = criarMotor(doc, perfilDeCitacoes(modelo));
   const ordem = ordemPedida(modelo, motor);
-  if (!porCapitulo) return { listas: motor.itens.length ? [{ bloco: blocos[0], itens: motor.itens }] : [], consultadas: motor.consultadas, porCapitulo, ordem };
+  const daObra = motor.obrasDosBlocos;
+  // Sem o bloco da lista, só os blocos "Referência da obra" (5f-3): a ficha de leitura sem lista.
+  if (!blocos.length) return { listas: [], consultadas: [], porCapitulo, ordem, daObra };
+  if (!porCapitulo) return { listas: motor.itens.length ? [{ bloco: blocos[0], itens: motor.itens }] : [], consultadas: motor.consultadas, porCapitulo, ordem, daObra };
   const daLista = new Set(motor.citadas);
   const citadasNoTexto = new Set<string>();
   const listas = blocos.map((bloco, k): ListaPlanejada => {
     const ultimo = k === blocos.length - 1;
     const trecho = doc.blocos.slice(k === 0 ? 0 : blocos[k - 1] + 1, ultimo ? doc.blocos.length : bloco);
     const ids: string[] = [];
-    for (const c of citacoesDoTexto(trecho)) {
-      const original = obraOriginalDaCitacao(c);
-      for (const id of [...(original ? [original] : []), ...obrasDaCitacao(c).map((o) => o.referencia)]) {
-        if (daLista.has(id) && !ids.includes(id)) ids.push(id);
-      }
+    // A obra de um bloco "Referência da obra" que a põe na lista (5f-3) entra na lista do capítulo dele.
+    for (const { obra: id } of obrasNaOrdemDoTexto(trecho, (obra) => daLista.has(obra))) {
+      if (daLista.has(id) && !ids.includes(id)) ids.push(id);
     }
     ids.forEach((id) => citadasNoTexto.add(id));
     if (ultimo) ids.push(...motor.citadas.filter((id) => !citadasNoTexto.has(id) && !ids.includes(id)));
     return { bloco, itens: ids.map((id) => motor.item(id)!) };
   });
-  return { listas, consultadas: motor.consultadas, porCapitulo, ordem };
+  return { listas, consultadas: motor.consultadas, porCapitulo, ordem, daObra };
 }

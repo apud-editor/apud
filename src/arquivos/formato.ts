@@ -299,6 +299,17 @@
 //   campos ("versao", "escala", "canal"). Tudo opcional: um arquivo da versão
 //   31 (ou anterior) abre como está, e a cópia do modelo não muda.
 //
+// Versão 33 (etapa 5f-3a): o bloco "Referência da obra" (decisão 38, item 1),
+//   para a resenha e a ficha de leitura, que põem a referência da obra antes do
+//   texto:
+//     { "tipo": "referenciaDaObra", "obra": "<código>", "naLista": true,
+//       "aMao": { "texto": [...], "automatica": "…" } }
+//   Só "obra" é obrigatório: sem "naLista", a obra fica só no bloco, fora da
+//   lista de referências; "aMao" é a referência escrita à mão, como na lista.
+//   A versão subiu para que um Apud que só conhece a 32 recuse o arquivo em vez
+//   de apagar o bloco ao salvar. Um arquivo da versão 32 (ou anterior) abre como
+//   está, e a cópia do modelo não muda.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -392,7 +403,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 32;
+export const VERSAO_DO_ARQUIVO = 33;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -710,6 +721,15 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       const movidas = b.movidas === undefined ? undefined : conferirMovidas(b.movidas);
       if (movidas === null) return "as referências movidas na lista estão estragadas";
       return { tipo: "referencias", ...ex, ...(aMao && Object.keys(aMao).length ? { aMao } : {}), ...(movidas?.length ? { movidas } : {}) };
+    }
+    // Versão 33 (5f-3): o bloco "Referência da obra", ligado a uma obra pelo código.
+    case "referenciaDaObra": {
+      if (versao < 33) return null;
+      if (!texto(b.obra) || !b.obra) return "o bloco “Referência da obra” não diz qual é a obra";
+      if (b.naLista !== undefined && b.naLista !== true) return null;
+      const aMao = b.aMao === undefined ? undefined : conferirReferenciasAMao({ [b.obra]: b.aMao })?.[b.obra];
+      if (aMao === undefined && b.aMao !== undefined) return "a referência escrita à mão no bloco “Referência da obra” está estragada";
+      return { tipo: "referenciaDaObra", obra: b.obra, ...(b.naLista ? { naLista: true } : {}), ...(aMao ? { aMao } : {}) };
     }
     // Etapa 3g (versão 12): o começo de um apêndice ou anexo, e o glossário.
     case "apendice":

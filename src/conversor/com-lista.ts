@@ -6,7 +6,7 @@
 // testes, que rodam no Node, não há tela para travar: este atalho monta a lista
 // ali mesmo e chama o conversor.
 
-import { itensDoTrabalho, planoDasListas } from "../citacoes/dados-da-lista";
+import { itensDoTrabalho, planoDasListas, temOQueMontar } from "../citacoes/dados-da-lista";
 import { montarCitacoes, montarLista, montarListas, type ListaPronta, type ListasProntas } from "../citacoes/lista";
 import { citacoesDoEstilo, pedidoAoEstilo } from "../citacoes/do-estilo";
 import { origemDasCitacoes, type CitacaoMontada } from "../citacoes/motor";
@@ -34,7 +34,7 @@ export function listaDoTrabalho(doc: Documento, modelo: ModeloResolvido, csl: st
 export function doProcessador(doc: Documento, modelo: ModeloResolvido, csl: string): { listas?: ListasProntas; citacoes?: CitacaoMontada[] } {
   const perfil = perfilDeCitacoes(modelo);
   const plano = planoDasListas(doc, modelo);
-  const temListas = plano.listas.length > 0 || plano.consultadas.length > 0;
+  const temListas = temOQueMontar(plano);
   if (origemDasCitacoes(perfil) === "apud") return temListas ? { listas: montarListas(csl, plano) } : {};
   const pedido = pedidoAoEstilo(doc, perfil, csl);
   const pronto = montarCitacoes(csl, pedido.itens, pedido.chamadas);

@@ -165,9 +165,9 @@ describe("os tipos novos no CSL-JSON (para levar e trazer, 5f-2)", () => {
   });
 });
 
-describe("o arquivo .apud na versão 32 e a biblioteca na versão 4", () => {
+describe("o arquivo .apud desde a versão 32 e a biblioteca na versão 4", () => {
   it("as obras dos tipos novos vão e voltam no arquivo; um caso ou um papel que não existe estraga a obra", () => {
-    expect(VERSAO_DO_ARQUIVO).toBe(32);
+    expect(VERSAO_DO_ARQUIVO).toBe(33);
     const r = lerArquivo(readFileSync(new URL("../../testes/artigos/univali-abnt/aqui-na-rua-nao-abnt.apud", import.meta.url), "utf8"));
     if (!r.ok) throw new Error(r.erro);
     const novas = prova.map((o) => ({ ...o, id: `f1b2-${o.id}` }));

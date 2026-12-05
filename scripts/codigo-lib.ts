@@ -172,7 +172,7 @@ function comExcecoesNosBlocos(doc: Documento, blocos: Record<number, Record<stri
   const d = structuredClone(doc);
   for (const [i, ex] of Object.entries(blocos)) {
     const b = d.blocos[Number(i)];
-    if (!b || b.tipo === "quebra" || b.tipo === "espaco" || b.tipo === "referencias") throw new Error(`o bloco ${i} não aceita exceções`);
+    if (!b || b.tipo === "quebra" || b.tipo === "espaco" || b.tipo === "referencias" || b.tipo === "referenciaDaObra") throw new Error(`o bloco ${i} não aceita exceções`);
     b.excecoes = ex;
   }
   for (const [i, ex] of Object.entries(notas)) {

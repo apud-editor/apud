@@ -38,6 +38,12 @@ export interface PedacoDaLista {
 export interface ReferenciaPronta {
   id: string;
   pedacos: PedacoDaLista[];
+  /**
+   * Num estilo numérico, quantas letras do começo são a margem da esquerda (o
+   * número, "[3]", e o espaço depois dele). O bloco "Referência da obra" (5f-3)
+   * mostra a referência sem ela.
+   */
+  margem?: number;
 }
 
 /** A lista inteira, na ordem que o estilo dá. */
@@ -206,6 +212,22 @@ function semMarcas(p: PedacoDaLista): PedacoDaLista {
 /** O texto de uma referência pronta, sem as marcas. */
 export const textoDaReferencia = (r: ReferenciaPronta): string => r.pedacos.map((p) => p.texto).join("");
 
+/** A referência sem a margem da esquerda de um estilo numérico (o número, "[3]"), para o bloco "Referência da obra" (5f-3). */
+export function semAMargem(r: ReferenciaPronta): ReferenciaPronta {
+  if (!r.margem) return r;
+  let falta = r.margem;
+  const pedacos: PedacoDaLista[] = [];
+  for (const p of r.pedacos) {
+    if (falta >= p.texto.length) {
+      falta -= p.texto.length;
+      continue;
+    }
+    pedacos.push({ ...p, texto: p.texto.slice(falta) });
+    falta = 0;
+  }
+  return { id: r.id, pedacos };
+}
+
 // ---------------------------------------------------------------------------
 // O processador, com o estilo pronto guardado
 
@@ -291,8 +313,19 @@ function porAsObras(estilo: EstiloPronto, itens: ItemCsl[]): string[] {
  * sai como escrito, sem o acabamento do processador (como a referência escrita à mão).
  */
 function comOTextoPronto(html: string, pronto: PedacoDaLista[]): PedacoDaLista[] {
-  const margem = html.includes("csl-left-margin") ? pedacosDoHtml(html.split(/<div class="csl-right-inline"/)[0]) : [];
+  const margem = pedacosDaMargem(html);
   return juntarPedacos([...margem, ...(margem.length ? [{ texto: " " }] : []), ...pronto.map((p) => ({ ...p }))]);
+}
+
+/** A margem da esquerda de um estilo numérico (o número, "[3]"), em pedaços; nos outros estilos, nada. */
+function pedacosDaMargem(html: string): PedacoDaLista[] {
+  return html.includes("csl-left-margin") ? pedacosDoHtml(html.split(/<div class="csl-right-inline"/)[0]) : [];
+}
+
+/** Quantas letras do começo da referência são a margem da esquerda, com o espaço depois dela (0: nenhuma). */
+function tamanhoDaMargem(html: string): number {
+  const margem = pedacosDaMargem(html).map((p) => p.texto).join("");
+  return margem ? margem.length + 1 : 0;
 }
 
 /** A lista das obras que o processador tem agora. */
@@ -305,7 +338,8 @@ function listaDoProcessador(estilo: EstiloPronto, temObras: boolean): ListaPront
     lista.referencias = entradas.map((html, i) => {
       const id = parametros.entry_ids[i][0];
       const pronto = textoProntoDoItem(estilo.itens.get(id));
-      return { id, pedacos: pronto ? comOTextoPronto(html, pronto) : acabamento(pedacosDoHtml(html)) };
+      const margem = tamanhoDaMargem(html);
+      return { id, pedacos: pronto ? comOTextoPronto(html, pronto) : acabamento(pedacosDoHtml(html)), ...(margem ? { margem } : {}) };
     });
   }
   return lista;
@@ -342,6 +376,13 @@ export interface ListasProntas {
   porCapitulo: boolean;
   /** A ordem das listas (5d-3), para as mudanças à mão (citacoes/lista-a-mao.ts). */
   ordem?: OrdemDasListas;
+  /**
+   * A referência de cada obra dos blocos "Referência da obra" (5f-3), pelo
+   * código, já sem a margem de um estilo numérico, com o recuo que o estilo
+   * pede. A obra que está numa lista tem o mesmo texto da lista (a letra do
+   * ano, num estilo importado); a que fica só no bloco é montada sozinha.
+   */
+  daObra?: Record<string, ListaPronta>;
 }
 
 /**
@@ -359,6 +400,37 @@ export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Arra
   };
 }
 
+/** A referência de uma obra numa das listas prontas, com o recuo da lista. */
+function naListaPronta(listas: ListasProntas, id: string): ListaPronta | undefined {
+  for (const lista of [...listas.porBloco.map((l) => l.lista), ...(listas.consultadas ? [listas.consultadas] : [])]) {
+    const r = lista.referencias.find((x) => x.id === id);
+    if (r) return { referencias: [r], recuoDoEstilo: lista.recuoDoEstilo };
+  }
+  return undefined;
+}
+
+/** As obras dos blocos "Referência da obra" (5f-3) que não estão em nenhuma lista pronta: cada uma se monta sozinha. */
+export function obrasSoltasDosBlocos(plano: PlanoDasListas, listas: ListasProntas): ItemCsl[] {
+  return plano.daObra.filter((i) => !naListaPronta(listas, i.id));
+}
+
+/**
+ * As listas prontas com a referência de cada bloco "Referência da obra" (5f-3):
+ * a da lista, quando a obra está nela, ou a montada sozinha (`soltas`, uma por
+ * obra de obrasSoltasDosBlocos, na mesma ordem). Sem a margem de um estilo numérico.
+ */
+export function comOsBlocosDaObra(listas: ListasProntas, plano: PlanoDasListas, soltas: ListaPronta[]): ListasProntas {
+  if (!plano.daObra.length) return listas;
+  const porId = new Map(obrasSoltasDosBlocos(plano, listas).map((i, k) => [i.id, soltas[k]]));
+  const daObra: Record<string, ListaPronta> = {};
+  for (const { id } of plano.daObra) {
+    const lista = naListaPronta(listas, id) ?? porId.get(id);
+    const r = lista?.referencias.find((x) => x.id === id);
+    if (lista && r) daObra[id] = { referencias: [semAMargem(r)], recuoDoEstilo: lista.recuoDoEstilo };
+  }
+  return { ...listas, daObra };
+}
+
 /**
  * Monta as listas do plano (citacoes/dados-da-lista.ts). Num estilo importado,
  * a lista do fim do trabalho já vem do mesmo processador das citações
@@ -366,7 +438,8 @@ export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Arra
  */
 export function montarListas(csl: string, plano: PlanoDasListas, principal?: ListaPronta): ListasProntas {
   const porBloco = plano.listas.map((l) => ({ bloco: l.bloco, lista: !plano.porCapitulo && principal ? principal : montarLista(csl, l.itens) }));
-  return listasNaOrdem(csl, plano, porBloco, plano.consultadas.length ? montarLista(csl, plano.consultadas) : undefined);
+  const listas = listasNaOrdem(csl, plano, porBloco, plano.consultadas.length ? montarLista(csl, plano.consultadas) : undefined);
+  return comOsBlocosDaObra(listas, plano, obrasSoltasDosBlocos(plano, listas).map((i) => montarLista(csl, [i])));
 }
 
 /** A lista do fim do trabalho (ou a do primeiro capítulo): a de antes da 5d-1b. */

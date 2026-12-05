@@ -10,9 +10,9 @@
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { perfilDeCitacoes } from "../modelos/ponte";
-import { itensDoTrabalho, planoDasListas } from "./dados-da-lista";
+import { itensDoTrabalho, planoDasListas, temOQueMontar } from "./dados-da-lista";
 import { citacoesDoEstilo, pedidoAoEstilo } from "./do-estilo";
-import { listasNaOrdem, type CitacoesDoEstilo, type ItemCsl, type ListaPronta, type ListasProntas, type ObraNaChamada } from "./lista";
+import { comOsBlocosDaObra, listasNaOrdem, obrasSoltasDosBlocos, type CitacoesDoEstilo, type ItemCsl, type ListaPronta, type ListasProntas, type ObraNaChamada } from "./lista";
 import type { PedidoDaLista, RespostaDaLista } from "./lista.worker";
 import { origemDasCitacoes, type CitacaoMontada } from "./motor";
 
@@ -141,11 +141,14 @@ export async function citacoesDoEstiloNoWorker(doc: Documento, modelo: ModeloRes
 export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<{ listas?: ListasProntas; citacoes?: CitacaoMontada[] }> {
   const perfil = perfilDeCitacoes(modelo);
   const plano = planoDasListas(doc, modelo);
-  const temListas = plano.listas.length > 0 || plano.consultadas.length > 0;
+  const temListas = temOQueMontar(plano);
   const montar = async (principal?: ListaPronta): Promise<ListasProntas> => {
     const porBloco = await Promise.all(plano.listas.map(async (l) => ({ bloco: l.bloco, lista: !plano.porCapitulo && principal ? principal : await motorDaLista.montar(csl, l.itens) })));
     const consultadas = plano.consultadas.length ? await motorDaLista.montar(csl, plano.consultadas) : undefined;
-    return listasNaOrdem(csl, plano, porBloco, consultadas);
+    const listas = listasNaOrdem(csl, plano, porBloco, consultadas);
+    // A referência dos blocos "Referência da obra" (5f-3) que não está numa lista: montada sozinha.
+    const soltas = await Promise.all(obrasSoltasDosBlocos(plano, listas).map((i) => motorDaLista.montar(csl, [i])));
+    return comOsBlocosDaObra(listas, plano, soltas);
   };
   if (origemDasCitacoes(perfil) === "apud") return temListas ? { listas: await montar() } : {};
   const pedido = pedidoAoEstilo(doc, perfil, csl);

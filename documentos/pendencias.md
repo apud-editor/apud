@@ -2,7 +2,7 @@
 
 **Onde mora este documento (desde 05/12/2026):** aqui, no repositório (`documentos/pendencias.md`), e não mais no Projeto do Claude, onde se chamava claude/pendencias.md (escolha do Francisco, 05/12/2026). Cada PR atualiza esta lista no mesmo PR do código. O plano está em `documentos/plano-v2.md`, e o registro de cada parte, desde a 5f-1a, em `documentos/estado/`.
 
-Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao começar uma parte nova, conferir esta lista. Ao fazer o PR de uma pendência, mover o item para "Resolvidas" e apagar o item de "Deixado por". (Atualizada em 05/12/2026, depois da 5f-2c: a próxima parte é a 5f-3.)
+Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao começar uma parte nova, conferir esta lista. Ao fazer o PR de uma pendência, mover o item para "Resolvidas" e apagar o item de "Deixado por". (Atualizada em 05/12/2026, depois da 5f-3a: a próxima parte é a 5f-3b.)
 
 **Resolvidas na 3j-1 (PR #57, 30/11/2026; detalhes em claude/estado-v2-etapa-3-parte-5.md):**
 - O tamanho da citação longa na APA em "Todos os iguais" (era também o da tabela, da fonte e nota, dos títulos e do número da página).
@@ -112,6 +112,16 @@ Lista curta de correções prontas ou combinadas que ainda não viraram PR. Ao c
 
 **Resolvidas na 5f-2a (05/12/2026; detalhes em documentos/estado/5f-2a.md):**
 - **O teste instável** src/modelos/soltar.test.ts ("o PDF do modelo de baixo sai igual, byte a byte"), que falhava de vez em quando também no GitHub: o Typst põe a hora da compilação no PDF, e dois PDFs feitos um depois do outro saíam diferentes quando o relógio virava o segundo entre eles (conferido: o mesmo PDF, com um segundo de intervalo, sai diferente; com a hora fixa, igual). O teste passa a hora fixa.
+
+## Deixado pela 5f-3a (05/12/2026; documentos/estado/5f-3a.md)
+1. **Para a 5f-3b, a tela do bloco "Referência da obra":**
+   - inserir pelo menu Inserir e pelo "/", escolhendo a obra com a busca da gaveta e do "@";
+   - a referência montada dentro do bloco no editor (`ListasProntas.daObra`, a mesma conta do PDF);
+   - a janelinha do bloco: trocar a obra, "também na lista de referências", "Escrever à mão" e "Voltar ao automático", com os avisos de `referenciaDoBloco`;
+   - o aviso do bloco cuja obra foi apagada;
+   - na gaveta, a confirmação de apagar uma obra que está num bloco (hoje só conta as citações).
+2. **A conferir no Windows pelo Francisco**, no instalador do PR: um trabalho de antes abre e salva (agora na versão 33), e o PDF sai igual.
+3. **Para o Word (6):** o bloco é um parágrafo na forma da lista, já sem o número de um estilo numérico, com o espaço entre as referências antes e depois.
 
 ## Deixado pela 5f-2c (05/12/2026; documentos/estado/5f-2c.md)
 1. **Para a 5f-4:** as telas de buscar pelo ISBN e pelo título (a lista para escolher, com "já está no trabalho") e o "colar no @" (`oQueFoiColado`). **Conferir no Windows** se a BrasilAPI e a Open Library respondem ao programa (o Crossref já responde); se uma recusar o pedido vindo do programa, passá-lo pelo lado do Rust (o plugin de rede do Tauri).

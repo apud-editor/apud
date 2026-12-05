@@ -177,7 +177,7 @@ export function documentoDeTeste(): Documento {
     if (acima) {
       const anterior = blocos[blocos.length - 1];
       const elemento = anterior && elementoDoBloco(anterior);
-      if (!elemento || anterior.tipo === "quebra" || anterior.tipo === "espaco" || anterior.tipo === "referencias") throw new Error("“só este acima” depois de um bloco que não aceita exceções");
+      if (!elemento || anterior.tipo === "quebra" || anterior.tipo === "espaco" || anterior.tipo === "referencias" || anterior.tipo === "referenciaDaObra") throw new Error("“só este acima” depois de um bloco que não aceita exceções");
       const excecoes = lerPedidas(acima[1], elemento, `“${anterior.tipo}”`);
       if (excecoes) anterior.excecoes = excecoes;
       continue;
