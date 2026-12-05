@@ -15,3 +15,6 @@ testes/trabalho-de-teste/saida/
 
 # Gerado pelo TypeScript a cada compilação
 *.tsbuildinfo
+
+# Marca de que o npm run conferir-tudo passou neste commit (o gancho .claude/hooks/antes-do-pr.mjs lê)
+.conferir-tudo-ok

@@ -123,6 +123,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
+0. **O gancho do PR** (documentos/estado/gancho-antes-do-pr.md), no Claude Code do computador: `/hooks` mostra o gancho em `PreToolUse`; um PR pedido sem o `npm run conferir-tudo` é barrado com a frase "rode npm run conferir-tudo antes de abrir o PR"; e o `conferir-tudo` inteiro grava a marca no Windows.
 1. **Um trabalho de antes abre e sai igual.** Abrir um trabalho seu em ABNT e um em APA, de antes da 5f: abrem (em APA, "o modelo mudou" pode perguntar a "data da obra original"; aceitar ou recusar não muda o PDF), a Prévia e o PDF saem iguais, e, depois de salvar, abrem de novo. Isso confere de uma vez a conversão de todas as versões (5f-3a, 5f-1b, 5f-1a, 5d, 5c, 5a-3, 4a).
 2. **A biblioteca** (5f-1a, 5f-1b e 5e-5):
    - cadastrar uma obra na gaveta e no Painel; depois de fechar e abrir o Apud, a biblioteca abre;

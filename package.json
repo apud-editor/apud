@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "test": "tsc -p tsconfig.node.json && vitest run",
+    "conferir-tudo": "node scripts/conferir-tudo.mjs",
     "prova": "tsx scripts/prova.ts",
     "exemplo-pdf": "tsx scripts/exemplo-pdf.ts",
     "artigos": "tsx scripts/artigos.ts",
