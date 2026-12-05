@@ -14,6 +14,13 @@ export const NOME_DO_TIPO: Record<TipoDeReferencia, string> = {
   evento: "trabalho em evento",
   noticia: "notícia",
   "rede-social": "rede social",
+  // Desde a 5f-1b.
+  jurisprudencia: "jurisprudência",
+  "norma-tecnica": "norma técnica",
+  patente: "patente",
+  verbete: "verbete",
+  "documento-de-arquivo": "documento de arquivo",
+  generica: "referência genérica",
 };
 
 export const NOMES_DOS_TIPOS: readonly string[] = Object.values(NOME_DO_TIPO);

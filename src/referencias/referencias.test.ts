@@ -44,6 +44,13 @@ const CAMPOS_DO_TIPO: Record<TipoDeReferencia, string[]> = {
   evento: ["evento", "publicacao", "cidade", "editora", "paginas"],
   noticia: ["publicacao"],
   "rede-social": ["perfil", "tipoDaPostagem", "publicacao", "cidade"],
+  // Desde a 5f-1b, os tipos novos (os campos sem tela ainda, como as datas do julgamento e do depósito, não contam).
+  jurisprudencia: ["ementa", "relator", "cidade", "editora", "publicacao", "paginas"],
+  "norma-tecnica": ["numero", "subtitulo", "edicao", "cidade", "editora"],
+  patente: ["numero"],
+  verbete: ["publicacao", "edicao", "cidade", "editora", "paginas"],
+  "documento-de-arquivo": ["subtitulo", "cidade", "editora", "descricao", "arquivo", "localNoArquivo"],
+  generica: [],
 };
 const DE_TODOS = ["id", "tipo", "autores", "titulo", "data", "url", "acesso", "notas"];
 
@@ -79,8 +86,9 @@ const simples = (mudar: (f: Formulario) => void = () => {}) => {
 };
 
 describe("tipos no formulário", () => {
-  it("os 10 tipos aparecem, uma vez cada, com os mais comuns primeiro", () => {
-    expect([...TIPOS_NO_FORMULARIO].sort()).toEqual([...TIPOS_DE_REFERENCIA].sort());
+  it("os 10 tipos da versão 1 aparecem, uma vez cada, com os mais comuns primeiro; os da 5f-1b entram na escolha na 5f-4", () => {
+    const daVersao1 = TIPOS_DE_REFERENCIA.slice(0, 10);
+    expect([...TIPOS_NO_FORMULARIO].sort()).toEqual([...daVersao1].sort());
     expect(TIPOS_NO_FORMULARIO.slice(0, 4)).toEqual(["artigo", "livro", "capitulo", "tese"]);
     expect(Object.keys(NOME_DO_TIPO_NA_TELA).sort()).toEqual([...TIPOS_DE_REFERENCIA].sort());
   });
@@ -298,9 +306,12 @@ describe("o que o formulário recusa", () => {
 });
 
 describe("editar uma referência", () => {
-  it("ida e volta: as 27 obras do documento de prova saem iguais do formulário, em todos os tipos", () => {
-    expect(new Set(provas.map((r) => r.tipo))).toEqual(new Set(TIPOS_DE_REFERENCIA));
-    for (const original of provas) {
+  it("ida e volta: as 27 obras do documento de prova e as da 5f-1b saem iguais do formulário, em todos os tipos", () => {
+    // Desde a 5f-1b, com os tipos novos: o que o formulário ainda não mostra (a data do julgamento, os papéis da patente,
+    // o caso do verbete, o texto da referência genérica) fica como estava.
+    const todas = [...provas, ...JSON.parse(readFileSync(join(PASTA_PROVA, "tipos-da-5f-1b.json"), "utf8")) as Referencia[]];
+    expect(new Set(todas.map((r) => r.tipo))).toEqual(new Set(TIPOS_DE_REFERENCIA));
+    for (const original of todas) {
       // O código não muda, e nada se perde (o DOI, que o formulário não mostra, continua).
       const comBase = formularioParaReferencia(referenciaParaFormulario(original), { existentes: [], base: original });
       expect(comBase.ok && comBase.referencia, original.id).toEqual(original);

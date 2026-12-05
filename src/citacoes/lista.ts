@@ -14,7 +14,7 @@
 // Francisco em 30/11/2026), código em https://github.com/Juris-M/citeproc-js
 
 import CSL, { type Engine } from "citeproc";
-import type { ItemCsl } from "./csl-json";
+import { textoProntoDoItem, type ItemCsl } from "./csl-json";
 import { TERMOS_DO_CSL } from "./termos-do-csl";
 import type { PlanoDasListas } from "./dados-da-lista";
 import { naOrdemPedida, ordemDasListas, type OrdemDasListas } from "./ordem-da-lista";
@@ -285,6 +285,16 @@ function porAsObras(estilo: EstiloPronto, itens: ItemCsl[]): string[] {
   return ids;
 }
 
+/**
+ * A referência genérica (5f-1b): o texto da pessoa no lugar do que o processador montou, em qualquer
+ * estilo. Num estilo numérico, a margem da esquerda (o número, "[3]") fica antes do texto. O texto
+ * sai como escrito, sem o acabamento do processador (como a referência escrita à mão).
+ */
+function comOTextoPronto(html: string, pronto: PedacoDaLista[]): PedacoDaLista[] {
+  const margem = html.includes("csl-left-margin") ? pedacosDoHtml(html.split(/<div class="csl-right-inline"/)[0]) : [];
+  return juntarPedacos([...margem, ...(margem.length ? [{ texto: " " }] : []), ...pronto.map((p) => ({ ...p }))]);
+}
+
 /** A lista das obras que o processador tem agora. */
 function listaDoProcessador(estilo: EstiloPronto, temObras: boolean): ListaPronta {
   const resultado = temObras ? estilo.motor.makeBibliography() : false;
@@ -292,7 +302,11 @@ function listaDoProcessador(estilo: EstiloPronto, temObras: boolean): ListaPront
   if (resultado) {
     const [parametros, entradas] = resultado;
     lista.recuoDoEstilo = Boolean(parametros.hangingindent);
-    lista.referencias = entradas.map((html, i) => ({ id: parametros.entry_ids[i][0], pedacos: acabamento(pedacosDoHtml(html)) }));
+    lista.referencias = entradas.map((html, i) => {
+      const id = parametros.entry_ids[i][0];
+      const pronto = textoProntoDoItem(estilo.itens.get(id));
+      return { id, pedacos: pronto ? comOTextoPronto(html, pronto) : acabamento(pedacosDoHtml(html)) };
+    });
   }
   return lista;
 }

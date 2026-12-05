@@ -48,7 +48,7 @@ import {
   type Referencia,
   type Instituicao,
 } from "../documento/modelo";
-import type { ItemCsl } from "./csl-json";
+import { autoresDaChamadaDoItem, type ItemCsl } from "./csl-json";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
 
 /**
@@ -246,7 +246,12 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
           }),
         }
       : r;
-  const obras = new Map<string, Obra>([...naLista, ...soNoTexto].map((id) => [id, { modelo: naChamada(porId.get(id)!), item: preparadas[id] }]));
+  // A obra sem autor que o estilo põe no lugar do autor por outro nome (5f-1b: o verbete na APA) entra assim também na citação.
+  const comOsAutoresDaChamada = (r: Referencia, item: ItemCsl | undefined): Referencia => {
+    const outros = r.autores.length ? undefined : autoresDaChamadaDoItem(item);
+    return outros?.length ? { ...r, autores: outros } : r;
+  };
+  const obras = new Map<string, Obra>([...naLista, ...soNoTexto].map((id) => [id, { modelo: naChamada(comOsAutoresDaChamada(porId.get(id)!, preparadas[id])), item: preparadas[id] }]));
   const jaCitadas = new Set<string>();
 
   const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista) };
@@ -443,6 +448,13 @@ export function semDataNoNome(titulo: string): string {
 const leiPeloTitulo = (regras: Regras) => regras.e("citação, lei", "pelo título, sem destaque");
 
 /**
+ * A obra que a regra "citação, lei" faz entrar pelo título: a lei e, desde a 5f-1b, a jurisprudência,
+ * que a APA também cita pelo nome do caso (APA 7, 11.4): (Recurso Extraordinário 313060/SP, 2005).
+ * Na ABNT, as duas entram pela jurisdição: (Brasil, 2006).
+ */
+const entraPeloTitulo = (tipo: string, regras: Regras) => (tipo === "lei" || tipo === "jurisprudencia") && leiPeloTitulo(regras);
+
+/**
  * "maiúsculas" na regra `citação, autor na chamada` (a NBR 10520:2002, que a
  * ABNT seguiu até 2022): a entrada entre parênteses em maiúsculas, (SILVA,
  * 2019), e a da frase em maiúsculas e minúsculas, Silva (2019). Desde a 5c-2;
@@ -464,7 +476,7 @@ function tituloNaChamada(obra: Obra, ctx: Contexto, forma: "parenteses" | "narra
   const curto = obra.item["title-short"];
   if (typeof curto === "string") return [t(entrada(curto))];
   const titulo = entrada(modelo.titulo.trim());
-  if (modelo.tipo === "lei" && leiPeloTitulo(regras)) return [t(semDataNoNome(titulo))];
+  if (entraPeloTitulo(modelo.tipo, regras)) return [t(modelo.tipo === "lei" ? semDataNoNome(titulo) : titulo)];
   if (regras.itens("citação, obra sem autor, título em itálico").includes(tipo)) return [it(titulo)];
   if (regras.itens("citação, obra sem autor, título entre aspas").includes(tipo)) return [t(`“${titulo}”`)];
   return [t(titulo)];
@@ -478,7 +490,7 @@ function tituloNaChamada(obra: Obra, ctx: Contexto, forma: "parenteses" | "narra
 function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa", ctx: Contexto, autor: FormaDoAutor = "sobrenome"): Pedaco[] {
   const { regras } = ctx;
   // APA: a lei entra pelo título, mesmo com autor (Brasil).
-  if (obra.modelo.autores.length === 0 || (obra.modelo.tipo === "lei" && leiPeloTitulo(regras))) {
+  if (obra.modelo.autores.length === 0 || entraPeloTitulo(obra.modelo.tipo, regras)) {
     return tituloNaChamada(obra, ctx, forma);
   }
 
@@ -641,7 +653,7 @@ function ordem(o: ObraCitada, ctx: Contexto): string {
   const obra = ctx.obras.get(o.referencia);
   if (!obra) return "￿";
   // Lei na APA: entra pelo título, então é o título que conta na ordem.
-  const peloTitulo = obra.modelo.tipo === "lei" && leiPeloTitulo(ctx.regras);
+  const peloTitulo = entraPeloTitulo(obra.modelo.tipo, ctx.regras);
   const nomes = (peloTitulo ? "" : nomesDe(obra.modelo).map((n) => n.sobrenome).join(" ")) || obra.modelo.titulo;
   return `${semAcentos(nomes.toLowerCase())} ${anoDaChamada(obra, ctx.regras)}`;
 }

@@ -219,7 +219,8 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
       <label className="campo-form" htmlFor={id("tipo")}>
         Tipo de fonte
         <select id={id("tipo")} value={f.tipo} onChange={(ev) => setF({ ...f, tipo: ev.target.value as TipoDeReferencia })}>
-          {TIPOS_NO_FORMULARIO.map((t) => (
+          {/* Um tipo que a escolha ainda não oferece (os da 5f-1b, até a 5f-4) aparece quando a obra já é dele. */}
+          {(TIPOS_NO_FORMULARIO.includes(f.tipo) ? TIPOS_NO_FORMULARIO : [...TIPOS_NO_FORMULARIO, f.tipo]).map((t) => (
             <option key={t} value={t}>
               {NOME_DO_TIPO_NA_TELA[t]}
             </option>

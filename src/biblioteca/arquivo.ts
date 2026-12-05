@@ -34,8 +34,13 @@ import type { Biblioteca, ObraDaBiblioteca, OrigemDaObra } from "./biblioteca";
  *      para que um Apud que só conhece a 1 recuse a biblioteca ("versão mais
  *      nova") em vez de perder, ao editar uma obra, o que o formulário dele não
  *      conhece (os autores do livro de um capítulo).
+ *   3. Etapa 5f-1b: as obras podem ser dos seis tipos novos do .apud 31
+ *      (jurisprudência, norma técnica, patente, verbete, documento de arquivo e
+ *      a referência genérica), com os campos deles. Um arquivo da versão 2 abre
+ *      como está. A versão subiu para que um Apud que só conhece a 2 recuse a
+ *      biblioteca ("versão mais nova") em vez de recusá-la por uma obra de tipo novo.
  */
-export const VERSAO_DA_BIBLIOTECA = 2;
+export const VERSAO_DA_BIBLIOTECA = 3;
 
 /** O nome do arquivo, na pasta dos trabalhos. */
 export const ARQUIVO_DA_BIBLIOTECA = "Biblioteca.apudbiblioteca";

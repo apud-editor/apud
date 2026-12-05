@@ -8,10 +8,19 @@
 // Uma referência guarda os dados da obra, nunca a forma: "SILVA, João Pedro."
 // ou "Silva, J. P." quem decide é o perfil da norma.
 
+import type { TrechoDaReferencia } from "./modelo";
+
 // ---------------------------------------------------------------------------
 // Referências
 
-/** Os tipos de referência da versão 1, na ordem em que aparecem no cadastro. */
+/**
+ * Os tipos de referência. Os 10 primeiros são da versão 1; desde a 5f-1b
+ * (versão 31; ideia 8 da decisão 37, o grupo A escolhido pelo Francisco em
+ * 05/12/2026), mais 6: a jurisprudência, a norma técnica, a patente, o verbete
+ * de dicionário ou enciclopédia, o documento de arquivo (o manuscrito, o
+ * trabalho não publicado) e a referência genérica. Os outros 8 do grupo A
+ * entram na 5f-1b-2.
+ */
 export const TIPOS_DE_REFERENCIA = [
   "livro",
   "capitulo",
@@ -23,9 +32,24 @@ export const TIPOS_DE_REFERENCIA = [
   "evento",
   "noticia",
   "rede-social",
+  "jurisprudencia",
+  "norma-tecnica",
+  "patente",
+  "verbete",
+  "documento-de-arquivo",
+  "generica",
 ] as const;
 
 export type TipoDeReferencia = (typeof TIPOS_DE_REFERENCIA)[number];
+
+/**
+ * Os casos de um tipo (5f-1b, escolha do Francisco: um tipo por item do grupo
+ * A, com a escolha dentro): o caso decide o tipo no CSL-JSON e, quando a norma
+ * os distingue, a forma. Sem o campo, vale o primeiro.
+ */
+export const SUBTIPOS: Partial<Record<TipoDeReferencia, readonly string[]>> = {
+  verbete: ["dicionário", "enciclopédia"],
+};
 
 /** Uma pessoa: "Oliveira" e "Lucas Freitas de" (a partícula fica no fim dos prenomes). */
 export interface Pessoa {
@@ -131,10 +155,12 @@ export interface Evento {
  * Os papéis das outras pessoas da obra (5f-1a, versão 30; ideia 29 da decisão
  * 37): quem traduziu e quem ilustrou. Os autores e os organizadores continuam
  * onde estavam (`autores`, `autoresOrganizadores`, `publicacao.organizadores`).
- * Os papéis dos tipos novos (quem dirigiu um filme, quem entrevistou) entram
- * aqui na 5f-1b.
+ * Desde a 5f-1b (versão 31), os da patente (NBR 6023:2025, 7.9): o depositante,
+ * o titular e o procurador, que saem na ordem direta, como escritos
+ * ("Depositante: Universidade Estadual de Campinas"). Os papéis dos outros
+ * tipos novos (quem dirigiu um filme, quem entrevistou) entram na 5f-1b-2.
  */
-export const PAPEIS_DA_OBRA = ["tradutor", "ilustrador"] as const;
+export const PAPEIS_DA_OBRA = ["tradutor", "ilustrador", "depositante", "titular", "procurador"] as const;
 
 export type PapelNaObra = (typeof PAPEIS_DA_OBRA)[number];
 
@@ -171,6 +197,34 @@ export interface ObraOriginal {
  * - noticia: autores (muitas vezes nenhum), titulo, publicacao (o jornal, com a cidade), data
  * - rede-social: autores, titulo (o texto da postagem), perfil (@perfil),
  *   tipoDaPostagem (Vídeo), publicacao (a rede: Instagram), cidade, data
+ *
+ * Desde a 5f-1b (versão 31):
+ * - jurisprudencia: autores (o tribunal, uma instituição com a jurisdição:
+ *   Brasil e "Supremo Tribunal Federal (2. Turma)"), titulo (o tipo e o
+ *   número: "Recurso Extraordinário 313060/SP", "Súmula n° 333"), ementa,
+ *   relator, dataDoJulgamento, cidade e editora (quem publica na internet),
+ *   data (a da publicação); publicada dentro de outra obra: publicacao (a Lex,
+ *   o Diário da Justiça, com a seção no subtítulo, a cidade, o volume e o
+ *   número) e paginas (NBR 6023:2025, 7.11.3 e 7.11.4)
+ * - norma-tecnica: autores (quem publica: Associação Brasileira de Normas
+ *   Técnicas, com a sigla), numero ("ABNT NBR 6023"), titulo (o nome),
+ *   subtitulo, edicao, cidade, editora, data, numeroDePaginas
+ * - patente: autores (os inventores), titulo, papeis (depositante, titular,
+ *   procurador), numero ("BR n. PI0600460-1A"), dataDoDeposito, data (a da
+ *   concessão) (NBR 6023:2025, 7.9 e 7.10)
+ * - verbete: autores (do verbete, se houver), titulo (a palavra), subtipo
+ *   (dicionário ou enciclopédia), publicacao (o dicionário, com os
+ *   organizadores ou os autores), edicao, cidade, editora, data, paginas (como
+ *   a parte de uma monografia, NBR 6023:2025, 7.3 e 7.4)
+ * - documento-de-arquivo: autores, titulo, subtitulo, cidade, editora (a
+ *   instituição, se houver), data, descricao ("1 manuscrito, 45 f.",
+ *   "Manuscrito não publicado"), arquivo (o acervo) e localNoArquivo ("Fundo
+ *   Rui Barbosa, caixa 3"). A NBR 6023:2025 não tem modelo próprio: a forma
+ *   segue a correspondência (7.5)
+ * - generica: autores, titulo e data (para citar e ordenar) e textoPronto (a
+ *   referência escrita pela pessoa, com o itálico e o negrito). É também a
+ *   referência escrita à mão que não é de nenhuma obra (escolha do Francisco,
+ *   05/12/2026)
  *
  * Todos aceitam url e acesso (data em que a página foi vista), doi e notas.
  * Sem autores, a obra entra pelo título, como a norma manda.
@@ -277,6 +331,33 @@ export interface Referencia {
    * quando a obra for levada para fora. Nunca chega aos estilos do Apud.
    */
   semForma?: Record<string, unknown>;
+  // Os campos dos tipos novos (5f-1b, versão 31).
+  /** O caso do tipo (SUBTIPOS): "dicionário" ou "enciclopédia" no verbete. */
+  subtipo?: string;
+  /** O número do documento: o da norma ("ABNT NBR 6023") e o da patente ("BR n. PI0600460-1A"). */
+  numero?: string;
+  /**
+   * Jurisprudência: quem relatou, como escrito ("Min. Ellen Gracie"). A lista
+   * escreve "Relator: Min. Ellen Gracie"; quando a pessoa já escreve a palavra
+   * ("Relatora: Min. Ellen Gracie"), sai como escrito.
+   */
+  relator?: string;
+  /** Jurisprudência: a data do julgamento ("julgado em 29 nov. 2005", NBR 6023:2025, 7.11.3). */
+  dataDoJulgamento?: Data;
+  /** Patente: a data do depósito ("Depósito: 27 jan. 2006"). A da concessão é a `data`. */
+  dataDoDeposito?: Data;
+  /** Documento de arquivo: o que ele é, como sai ("1 manuscrito, 45 f."; "Manuscrito não publicado"). */
+  descricao?: string;
+  /** Documento de arquivo: o arquivo ou o acervo ("Arquivo Nacional") e o lugar nele ("Fundo Rui Barbosa, caixa 3"). */
+  arquivo?: string;
+  localNoArquivo?: string;
+  /**
+   * Referência genérica: o texto da referência, escrito pela pessoa, com as
+   * marcas (o itálico, o negrito). Sai na lista como escrito, em qualquer
+   * estilo (citacoes/lista.ts); os autores, o título e a data servem à
+   * citação e à ordem da lista.
+   */
+  textoPronto?: TrechoDaReferencia[];
   /**
    * A ligação com a obra na biblioteca da pessoa (etapa 5e, versão 29; ideia 5
    * da decisão 37). O trabalho continua levando a cópia inteira da obra (abre

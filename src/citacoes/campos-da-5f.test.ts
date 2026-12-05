@@ -12,7 +12,7 @@ import { documentoVazio, type Bloco, type Citacao, type Documento, type Referenc
 import { formularioParaReferencia, referenciaParaFormulario } from "../referencias/formulario";
 import { chaveLivre, chaveSemLetra, chavesLegiveis, comChave } from "../referencias/chave";
 import { BIBLIOTECA_VAZIA, cadastrarNaBiblioteca, gravarNaBiblioteca, ligarAoAbrir, mesmosDados } from "../biblioteca/biblioteca";
-import { escreverBiblioteca, lerBiblioteca } from "../biblioteca/arquivo";
+import { escreverBiblioteca, lerBiblioteca, VERSAO_DA_BIBLIOTECA } from "../biblioteca/arquivo";
 import { planoDasListas } from "./dados-da-lista";
 import { paraCslJson } from "./csl-json";
 import { textoDaReferencia, type ListasProntas } from "./lista";
@@ -216,7 +216,7 @@ describe("“fora da lista” (pendência da 5e-4)", () => {
   });
 });
 
-describe("o arquivo .apud na versão 30 e a biblioteca na versão 2", () => {
+describe("o arquivo .apud desde a versão 30 e a biblioteca desde a versão 2", () => {
   const trabalho = (): Trabalho => {
     const r = lerArquivo(readFileSync(new URL("../../testes/artigos/univali-abnt/aqui-na-rua-nao-abnt.apud", import.meta.url), "utf8"));
     if (!r.ok) throw new Error(r.erro);
@@ -225,7 +225,7 @@ describe("o arquivo .apud na versão 30 e a biblioteca na versão 2", () => {
 
   it("um trabalho da versão 29 abre; a cópia ganha a regra da data original no valor neutro", () => {
     const t = trabalho();
-    expect(VERSAO_DO_ARQUIVO).toBe(30);
+    expect(VERSAO_DO_ARQUIVO).toBeGreaterThanOrEqual(30);
     expect(t.modelo.valores.get("citacoes")?.get("citação, data da obra original")?.texto).toBe("não mostrar");
   });
 
@@ -246,10 +246,10 @@ describe("o arquivo .apud na versão 30 e a biblioteca na versão 2", () => {
     expect(lerArquivo(JSON.stringify(estragada))).toMatchObject({ ok: false, erro: "as obras fora da lista estão estragadas" });
   });
 
-  it("a biblioteca da versão 1 abre como está; a de agora grava na 2", () => {
+  it("a biblioteca da versão 1 abre como está; a de agora grava na versão atual", () => {
     const { biblioteca } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, freud, "2026-12-05T12:00:00.000Z");
     const texto = escreverBiblioteca(biblioteca);
-    expect(JSON.parse(texto).versao).toBe(2);
+    expect(JSON.parse(texto).versao).toBe(VERSAO_DA_BIBLIOTECA);
     const antiga = JSON.parse(texto);
     antiga.versao = 1;
     expect(lerBiblioteca(JSON.stringify(antiga))).toMatchObject({ ok: true });

@@ -32,7 +32,12 @@
     - title-short: o título curto da obra sem autor, como "Guia [...]";
     - number: o número eletrônico de artigos sem página (e2025001);
     - dimensions: as notas da referência (elementos complementares), antes
-      do endereço.
+      do endereço;
+    - references: na jurisprudência, o relator com o rótulo ("Relatora: Min.
+      Ellen Gracie"); na patente, os papéis ("Depositante: X. Procurador: Y"),
+      na ordem direta (5f-1b);
+    - event-date: a data do julgamento da jurisprudência (5f-1b);
+    - medium: a descrição do documento de arquivo ("1 manuscrito, 45 f."; 5f-1b).
 
     QUEM MONTA A LISTA (parte 5a)
     Desde a 5a, a lista é montada pelo citeproc-js, o processador do Zotero,
@@ -258,6 +263,61 @@
   </macro>
 
   <!-- ===== Datas ===== -->
+
+  <!-- A jurisprudência (5f-1b; NBR 6023:2025, 7.11.3): o relator e a data do
+       julgamento, abreviada, "Relatora: Min. Ellen Gracie, julgado em 29 nov.
+       2005"; sem o relator, "Julgado em 29 nov. 2005". -->
+  <macro name="julgamento">
+    <choose>
+      <if variable="references">
+        <group delimiter=", ">
+          <text variable="references"/>
+          <group delimiter=" ">
+            <text value="julgado em"/>
+            <date variable="event-date">
+              <date-part name="day" suffix=" "/>
+              <date-part name="month" form="short" suffix=" "/>
+              <date-part name="year"/>
+            </date>
+          </group>
+        </group>
+      </if>
+      <else>
+        <group delimiter=" ">
+          <text value="Julgado em"/>
+          <date variable="event-date">
+            <date-part name="day" suffix=" "/>
+            <date-part name="month" form="short" suffix=" "/>
+            <date-part name="year"/>
+          </date>
+        </group>
+      </else>
+    </choose>
+  </macro>
+
+  <!-- A patente (5f-1b; NBR 6023:2025, 7.9): "Depósito: 27 jan. 2006.
+       Concessão: 25 mar. 2008." A concessão é a data da obra (com a letra do
+       ano, quando há); sem ela, só o depósito. -->
+  <macro name="datas-da-patente">
+    <group delimiter=". ">
+      <group delimiter=" ">
+        <text value="Depósito:"/>
+        <date variable="submitted">
+          <date-part name="day" suffix=" "/>
+          <date-part name="month" form="short" suffix=" "/>
+          <date-part name="year"/>
+        </date>
+      </group>
+      <choose>
+        <if variable="issued">
+          <group delimiter=" ">
+            <text value="Concessão:"/>
+            <text macro="data"/>
+          </group>
+        </if>
+      </choose>
+    </group>
+  </macro>
 
   <!-- Ano. Data incerta vem escrita pelo Apud: [2019?], [201-], [201-?]. -->
   <macro name="ano">
@@ -545,6 +605,8 @@
           </group>
         </if>
         <!-- apud modelo: modelo, capítulo = SOBRENOME, Prenome. Título do capítulo. *In*: SOBRENOME, Prenome (org.). **Título do livro**. Cidade: Editora, ano. p. 9-30. -->
+        <!-- apud modelo: modelo, verbete = VERBETE. *In*: SOBRENOME, Prenome (org.). **Título do dicionário**. Cidade: Editora, ano. p. 59. (Sem autor nem organizador: *In*: DICIONÁRIO da língua portuguesa., sem negrito.) -->
+        <!-- O verbete (5f-1b) é a parte de uma monografia (NBR 6023:2025, 7.3 e 7.4). -->
         <else-if type="chapter entry-encyclopedia entry-dictionary" match="any">
           <group delimiter=". " suffix=".">
             <text macro="autor"/>
@@ -553,7 +615,26 @@
               <text term="in" font-style="italic"/>
               <group delimiter=". ">
                 <text macro="organizadores"/>
-                <text macro="titulo-do-livro"/>
+                <choose>
+                  <!-- O dicionário sem autor nem organizador entra pelo título, com a
+                       primeira palavra em maiúsculas (o Apud a escreve) e sem o destaque. -->
+                  <if type="entry-encyclopedia entry-dictionary" match="any">
+                    <choose>
+                      <if variable="editor container-author" match="none">
+                        <group delimiter=": ">
+                          <text variable="container-title"/>
+                          <text variable="genre"/>
+                        </group>
+                      </if>
+                      <else>
+                        <text macro="titulo-do-livro"/>
+                      </else>
+                    </choose>
+                  </if>
+                  <else>
+                    <text macro="titulo-do-livro"/>
+                  </else>
+                </choose>
               </group>
             </group>
             <text macro="outras-pessoas"/>
@@ -682,6 +763,100 @@
             </else>
           </choose>
         </else-if>
+        <!-- apud modelo: modelo, jurisprudência = JURISDIÇÃO. Tribunal (Turma). **Tipo e número**. Ementa. Relator: Min. Nome, julgado em 29 nov. 2005. Cidade: Editora, ano. -->
+        <!-- A jurisprudência (5f-1b; NBR 6023:2025, 7.11.3 e 7.11.4), como a lei:
+             sozinha, o destaque vai no tipo e no número; publicada dentro de outra
+             obra (a Lex, o Diário da Justiça), na obra: BRASIL. Supremo Tribunal
+             Federal (2. Turma). Recurso Extraordinário 313060/SP. [...]. Relatora:
+             Min. Ellen Gracie, julgado em 29 nov. 2005. **Lex**: jurisprudência do
+             Supremo Tribunal Federal, São Paulo, v. 28, n. 327, p. 226-230, 2006.
+             O volume vai como escrito ("v. 28", "ano 82"). -->
+        <else-if type="legal_case">
+          <choose>
+            <if variable="container-title">
+              <group delimiter=". " suffix=".">
+                <text macro="autor"/>
+                <text variable="title"/>
+                <text variable="abstract"/>
+                <text macro="julgamento"/>
+                <group delimiter=", ">
+                  <text macro="titulo-da-revista"/>
+                  <text macro="local"/>
+                  <text variable="volume"/>
+                  <group delimiter=" ">
+                    <label variable="issue" form="short"/>
+                    <text variable="issue"/>
+                  </group>
+                  <text macro="paginas"/>
+                  <text macro="data"/>
+                </group>
+                <text variable="dimensions"/>
+                <text macro="acesso"/>
+              </group>
+            </if>
+            <else>
+              <group delimiter=". " suffix=".">
+                <text macro="autor"/>
+                <!-- apud: referências, destaque do título -->
+                <text variable="title" font-weight="bold"/>
+                <text variable="abstract"/>
+                <text macro="julgamento"/>
+                <text macro="publicacao"/>
+                <text variable="dimensions"/>
+                <text macro="acesso"/>
+              </group>
+            </else>
+          </choose>
+        </else-if>
+        <!-- apud modelo: modelo, patente = SOBRENOME, Prenome. **Título**. Depositante: Nome. Procurador: Nome. BR n. PI0600460-1A. Depósito: 27 jan. 2006. Concessão: 25 mar. 2008. -->
+        <!-- A patente (5f-1b; NBR 6023:2025, 7.9 e 7.10). Os papéis vêm escritos
+             pelo Apud, na ordem direta (em references). -->
+        <else-if type="patent">
+          <group delimiter=". " suffix=".">
+            <text macro="autor"/>
+            <text macro="titulo-destacado"/>
+            <text variable="references"/>
+            <text variable="number"/>
+            <text macro="datas-da-patente"/>
+            <text macro="doi"/>
+            <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
+            <text variable="dimensions"/>
+            <text macro="acesso"/>
+          </group>
+        </else-if>
+        <!-- apud modelo: modelo, documento de arquivo = SOBRENOME, Prenome. **Título**. Cidade, data. 1 manuscrito, 45 f. Arquivo, lugar no arquivo. -->
+        <!-- O documento de arquivo e o manuscrito (5f-1b). A NBR 6023:2025 não tem
+             modelo próprio: a forma segue a correspondência (7.5), "Local, data.
+             Descrição física.", e o arquivo vai no fim, com o lugar nele. Com a
+             instituição (o trabalho não publicado de um departamento), "Cidade:
+             Instituição, data". -->
+        <else-if type="manuscript">
+          <group delimiter=". " suffix=".">
+            <text macro="autor"/>
+            <text macro="titulo-destacado"/>
+            <text macro="outras-pessoas"/>
+            <group delimiter=", ">
+              <choose>
+                <if variable="publisher">
+                  <text macro="local-e-editora"/>
+                </if>
+                <else>
+                  <text macro="local"/>
+                </else>
+              </choose>
+              <text macro="data"/>
+            </group>
+            <text variable="medium"/>
+            <group delimiter=", ">
+              <text variable="archive"/>
+              <text variable="archive_location"/>
+            </group>
+            <text macro="doi"/>
+            <!-- Notas (tradução, publicação original…), como a pessoa escreveu. -->
+            <text variable="dimensions"/>
+            <text macro="acesso"/>
+          </group>
+        </else-if>
         <!-- apud modelo: modelo, tese = SOBRENOME, Prenome. **Título**: subtítulo. 2017. 312 f. Tese (Doutorado em Área) – Universidade, Cidade, 2017. -->
         <else-if type="thesis">
           <group delimiter=". " suffix=".">
@@ -712,6 +887,11 @@
           </group>
         </else-if>
         <!-- apud modelo: modelo, livro = SOBRENOME, Prenome. **Título**: subtítulo. 2. ed. Cidade: Editora, ano. -->
+        <!-- apud modelo: modelo, norma técnica = ORGANIZAÇÃO. **ABNT NBR 6023**: título: subtítulo. 3. ed. Cidade: Editora, ano. 68 p. -->
+        <!-- A norma técnica (5f-1b) sai como o livro: o Apud põe o número no
+             título e o nome no subtítulo (a NBR 6023:2025 não tem modelo próprio;
+             é a forma dos guias das bibliotecas). A referência genérica (5f-1b)
+             também passa por aqui, mas a lista a troca pelo texto da pessoa. -->
         <!-- Desde a 5f-1a, com o tradutor depois do título e o volume, as páginas e a coleção depois do ano. -->
         <else>
           <group delimiter=". " suffix=".">
