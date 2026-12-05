@@ -372,7 +372,7 @@ export class AparenciaDaNorma extends EventTarget {
  * voltar do arquivo sem se perder (documento/tiptap.ts). A tela (mostrar a
  * referência montada, escolher a obra, "também na lista", escrever à mão) é da 5f-3b.
  */
-function referenciaDaObraNoEditor() {
+function referenciaDaObraNoEditor(listas: ListasNoTexto) {
   return Node.create({
     name: NO_DA_REFERENCIA_DA_OBRA,
     group: "block",
@@ -391,6 +391,43 @@ function referenciaDaObraNoEditor() {
     },
     renderHTML({ HTMLAttributes }) {
       return ["div", { ...HTMLAttributes, "data-referencia-da-obra": "", class: "referencia-da-obra", contenteditable: "false" }, "Referência da obra"];
+    },
+    addNodeView() {
+      return ({ node, getPos }) => {
+        let no = node;
+        const caixa = document.createElement("div");
+        caixa.className = "referencia-da-obra";
+        caixa.setAttribute("data-referencia-da-obra", "");
+        caixa.contentEditable = "false";
+        // A tela do trabalho desenha a referência montada aqui dentro (telas/ReferenciaDaObraNoTexto.tsx).
+        const corpo = document.createElement("div");
+        corpo.className = "referencia-da-obra-corpo";
+        corpo.setAttribute("data-obra-corpo", "");
+        caixa.append(corpo);
+        const desregistrar = listas.registrarObra({
+          dom: corpo,
+          ler: () => {
+            const pos = getPos();
+            return typeof pos === "number" ? { pos, no } : null;
+          },
+        });
+        return {
+          dom: caixa,
+          // Trocar a obra, a marca "também na lista" e o texto à mão chegam por aqui; a referência se desenha de novo.
+          update: (novo) => {
+            if (novo.type !== no.type) return false;
+            no = novo;
+            listas.blocoMudou();
+            // A obra ou a marca "também na lista" mudaram: a conta do processador muda também.
+            listas.agendar(0);
+            return true;
+          },
+          // O clique na referência é do bloco (abre a janelinha); o resto é do editor (selecionar o bloco).
+          stopEvent: (ev) => ev.target instanceof Element && !!ev.target.closest("[data-obra-ref]"),
+          ignoreMutation: () => true,
+          destroy: desregistrar,
+        };
+      };
     },
   });
 }
@@ -756,7 +793,7 @@ export function extensoesDoApud(
     reconhecerCitacaoEscrita(rapido.reconhecimento),
     citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
     listaDeReferenciasNoEditor(aparencia, listas),
-    referenciaDaObraNoEditor(),
+    referenciaDaObraNoEditor(listas),
     ...nosDaFase3(controles),
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),

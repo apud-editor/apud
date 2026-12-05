@@ -3,7 +3,7 @@ import type { Bloco, Referencia } from "../documento/modelo";
 import { MarcasDaObra } from "./MarcasDaObra";
 import { NOME_DA_MARCA, situacaoDaObra, type MarcasDasObras } from "../referencias/marcas";
 import type { ObraSemCitacao } from "../documento/modelo";
-import { avisoDeApagar, buscarReferencias, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, resumoDaReferencia, type OrdemDaGaveta } from "../referencias/lista";
+import { avisoDeApagar, buscarReferencias, contarBlocosDaObra, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, resumoDaReferencia, type OrdemDaGaveta } from "../referencias/lista";
 import { capituloDoLivro, type Formulario } from "../referencias/formulario";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
@@ -72,6 +72,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
   const [apagando, setApagando] = useState<string | null>(null);
   const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
+  const [nosBlocos, setNosBlocos] = useState(() => contarBlocosDaObra(lerBlocos()));
   const [anos, setAnos] = useState<Record<string, string>>(() => lerAnosComLetra?.() ?? {});
 
   // A contagem de citações (e as letras do ano, que dependem delas) acompanha o texto, depois de uma pausa.
@@ -81,6 +82,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       clearTimeout(relogio);
       relogio = setTimeout(() => {
         setCitacoes(contarCitacoes(lerBlocos()));
+        setNosBlocos(contarBlocosDaObra(lerBlocos()));
         if (lerAnosComLetra) setAnos(lerAnosComLetra());
       }, 400);
     };
@@ -273,7 +275,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                     {aoMarcar && vezes === 0 && <MarcasDaObra marca={marcas[r.id]} aoMarcar={(m) => aoMarcar(r.id, m)} />}
                     {apagando === r.id && (
                       <div className="confirmar-apagar" role="alertdialog" aria-label="Confirmar que vai apagar a fonte">
-                        <p>{avisoDeApagar(vezes) ?? (marcas[r.id] ? `Esta fonte está marcada como ${NOME_DA_MARCA[marcas[r.id]]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta fonte? Isso não pode ser desfeito.")}</p>
+                        <p>{avisoDeApagar(vezes, nosBlocos.get(r.id) ?? 0) ?? (marcas[r.id] ? `Esta fonte está marcada como ${NOME_DA_MARCA[marcas[r.id]]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta fonte? Isso não pode ser desfeito.")}</p>
                         <div className="acoes-form">
                           <button type="button" className="btn" onClick={() => setApagando(null)}>
                             Cancelar

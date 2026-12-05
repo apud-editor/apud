@@ -28,10 +28,20 @@ export interface ListasDoEditor {
   blocos: ListaDoBlocoNoEditor[];
   /** O título da lista das obras consultadas (do modelo). */
   tituloDasConsultadas: string;
+  /**
+   * A referência de cada obra dos blocos "Referência da obra" (5f-3b), pelo
+   * código, como o PDF a escreve (a mesma conta, sem o número de um estilo numérico).
+   */
+  daObra: Record<string, ReferenciaPronta>;
+  /** A ordem das listas (5d-3): as letras do ano, para o aviso da referência escrita à mão num bloco. */
+  ordem?: OrdemDasListas;
 }
 
 /** Quantos blocos "Lista de referências" o texto tem. */
 export const blocosDeLista = (blocos: Bloco[]): number => blocos.filter((b) => b.tipo === "referencias").length;
+
+/** Quantos blocos pedem a conta do processador no editor: a lista de referências e, desde a 5f-3b, a referência da obra. */
+export const blocosParaMontar = (blocos: Bloco[]): number => blocos.filter((b) => b.tipo === "referencias" || b.tipo === "referenciaDaObra").length;
 
 /**
  * Separa as listas prontas por bloco do texto. Segue a regra do PDF
@@ -44,6 +54,8 @@ export function listasDoEditor(doc: Pick<Documento, "blocos">, prontas: ListasPr
   return {
     porCapitulo: !!prontas?.porCapitulo,
     tituloDasConsultadas,
+    daObra: Object.fromEntries(Object.entries(prontas?.daObra ?? {}).flatMap(([id, l]) => (l.referencias[0] ? [[id, l.referencias[0]]] : []))),
+    ...(prontas?.ordem ? { ordem: prontas.ordem } : {}),
     blocos: posicoes.map((posicao) => {
       const lista = prontas?.porBloco.find((l) => l.bloco === posicao)?.lista;
       const consultadas = posicao === ondeAsConsultadas ? prontas?.consultadas : undefined;

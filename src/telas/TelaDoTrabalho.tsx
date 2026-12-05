@@ -141,7 +141,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const foraDaLista = useRef<string[] | undefined>(trabalho.documento.foraDaLista);
   /** As marcas das obras no trabalho, como vão para o documento. */
   const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista"> => ({
-    ...marcasDoTrabalho(),
+    ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}),
     ...(foraDaLista.current?.length ? { foraDaLista: foraDaLista.current } : {}),
   });
   // Os dados do trabalho, a abertura (capa, resumos...) e as imagens também
