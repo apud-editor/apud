@@ -18,17 +18,23 @@ describe("cadastrar na biblioteca", () => {
     expect(obra.obra.id).toBe(obra.codigo);
     expect(obra.obra.biblioteca).toBeUndefined();
     expect(obra.origens).toBeUndefined();
+    // A chave legível (5f-1a): do sobrenome e do ano.
+    expect(obra.obra.chave).toBe("silva2019");
   });
 
   it("duas obras ganham dois códigos", () => {
     const um = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, silva, AGORA);
     const dois = cadastrarNaBiblioteca(um.biblioteca, { ...silva, titulo: "Outro" }, AGORA);
     expect(new Set(dois.biblioteca.obras.map((o) => o.codigo)).size).toBe(2);
+    // E duas chaves: a segunda obra do mesmo autor e ano ganha a letra (5f-1a).
+    expect(dois.biblioteca.obras.map((o) => o.obra.chave)).toEqual(["silva2019", "silva2019a"]);
   });
 });
 
 describe("editar na biblioteca", () => {
   const { biblioteca: b, obra } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, silva, AGORA);
+  // A obra como o formulário a devolve: com a chave que a biblioteca deu (5f-1a).
+  const comAChave = { ...silva, chave: "silva2019" };
 
   it("dados novos sobem a revisão e a data de mudança, e o código fica", () => {
     const nova = mudarNaBiblioteca(b, obra.codigo, { ...silva, editora: "Vozes" }, DEPOIS);
@@ -38,7 +44,7 @@ describe("editar na biblioteca", () => {
   });
 
   it("os mesmos dados não mudam nada (o mesmo objeto)", () => {
-    expect(mudarNaBiblioteca(b, obra.codigo, { ...silva, id: "qualquer" }, DEPOIS)).toBe(b);
+    expect(mudarNaBiblioteca(b, obra.codigo, { ...comAChave, id: "qualquer" }, DEPOIS)).toBe(b);
   });
 
   it("um código que não existe não muda nada", () => {
@@ -48,7 +54,7 @@ describe("editar na biblioteca", () => {
   it("o trabalho que usa a obra pergunta ao abrir, e a resposta Atualizar traz os dados novos", () => {
     const g = gravarNaBiblioteca(BIBLIOTECA_VAZIA, silva, { trabalho: A, doTrabalho: [], agora: AGORA });
     const doTrabalho = [g.obra];
-    const editada = mudarNaBiblioteca(g.biblioteca, g.obra.biblioteca!.codigo, { ...silva, editora: "Vozes" }, DEPOIS);
+    const editada = mudarNaBiblioteca(g.biblioteca, g.obra.biblioteca!.codigo, { ...comAChave, editora: "Vozes" }, DEPOIS);
     const aoAbrir = ligarAoAbrir(editada, { criadoEm: A, referencias: doTrabalho }, DEPOIS);
     expect(aoAbrir.mudaram).toHaveLength(1);
     expect(aoAbrir.mudaram[0]).toMatchObject({ obra: "silva2019", campos: ["editora"] });

@@ -103,6 +103,14 @@ export interface Publicacao {
   volume?: string;
   numero?: string;
   /**
+   * Os autores do livro de um capítulo, quando são autores e não
+   * organizadores (5f-1a, versão 30; pendência da 5e-4): o prefácio ou o
+   * capítulo de uma pessoa num livro de outro autor. Vão como
+   * `container-author` no CSL-JSON e saem sem "(org.)": "In: HOLANDA, Sérgio
+   * Buarque de. **Raízes do Brasil**". Com eles, os organizadores não saem.
+   */
+  autores?: Autor[];
+  /**
    * O nome curto (abreviado) da revista, como a própria revista ou o Crossref
    * escrevem ("Psicol. Soc."; decisão 30, etapa 5c, versão 25). Vai como
    * `container-title-short` no CSL-JSON; o modelo decide se a lista o usa.
@@ -116,6 +124,30 @@ export interface Evento {
   /** Número da edição do evento: "20" (20.º seminário). */
   numero?: string;
   ano?: string;
+  cidade?: string;
+}
+
+/**
+ * Os papéis das outras pessoas da obra (5f-1a, versão 30; ideia 29 da decisão
+ * 37): quem traduziu e quem ilustrou. Os autores e os organizadores continuam
+ * onde estavam (`autores`, `autoresOrganizadores`, `publicacao.organizadores`).
+ * Os papéis dos tipos novos (quem dirigiu um filme, quem entrevistou) entram
+ * aqui na 5f-1b.
+ */
+export const PAPEIS_DA_OBRA = ["tradutor", "ilustrador"] as const;
+
+export type PapelNaObra = (typeof PAPEIS_DA_OBRA)[number];
+
+/**
+ * A obra original de uma tradução ou de uma reedição (5f-1a, versão 30; ideia
+ * 29): o título, a data, a editora e a cidade da primeira publicação. A APA
+ * escreve "(Freud, 1915/2010)" na citação e "(Trabalho original publicado em
+ * 1915)" na lista; a ABNT não pede nada disso (o tradutor, sim).
+ */
+export interface ObraOriginal {
+  titulo?: string;
+  data?: Data;
+  editora?: string;
   cidade?: string;
 }
 
@@ -144,6 +176,14 @@ export interface Evento {
  * Sem autores, a obra entra pelo título, como a norma manda.
  * Livro organizado: autoresOrganizadores diz que os nomes em autores são os
  * organizadores, e a lista escreve (org.) ou (Org.) depois deles.
+ *
+ * Desde a 5f-1a (versão 30), qualquer tipo aceita também os campos de
+ * descrição (ideias 29, 30 e 34): as outras pessoas (papeis), a obra original,
+ * o ISBN, o ISSN, o idioma, o resumo, o volume e o número de volumes, o número
+ * de páginas, a série com o número (até a 5f, só do relatório), a chave
+ * legível e o que veio de fora sem lugar (semForma). Os que a norma não pede
+ * na lista (ISBN, ISSN, idioma, resumo, chave) não mudam o PDF: servem para
+ * levar e trazer a obra (CSL-JSON, BibTeX, RIS).
  */
 export interface Referencia {
   /** Código interno, que as citações usam. A pessoa nunca vê. */
@@ -177,7 +217,10 @@ export interface Referencia {
    * ABNT não o pede (o endereço basta).
    */
   repositorio?: string;
-  /** Relatório: o nome da série ("Nota Técnica") e o número nela. */
+  /**
+   * A série e o número nela: no relatório, "Nota Técnica" e "103"; desde a
+   * 5f-1a, também a coleção do livro ("Primeiros Passos", "52").
+   */
   serie?: string;
   numeroNaSerie?: string;
   /** Lei: a ementa. */
@@ -203,6 +246,37 @@ export interface Referencia {
    * endereço (Disponível em); a APA, no fim.
    */
   notas?: string;
+  /** As outras pessoas da obra, por papel (5f-1a): { tradutor: [...] }. */
+  papeis?: Partial<Record<PapelNaObra, Autor[]>>;
+  /** A obra original de uma tradução ou reedição (5f-1a). */
+  original?: ObraOriginal;
+  /** ISBN do livro e ISSN da revista, como escritos (5f-1a; não saem na lista). */
+  isbn?: string;
+  issn?: string;
+  /** O idioma da obra, como o Zotero o guarda ("pt-BR", "en"; 5f-1a). */
+  idioma?: string;
+  /** O resumo da obra (5f-1a; não sai na lista). Na lei, vale a ementa. */
+  resumo?: string;
+  /** O volume do livro ("2") e o número de volumes da obra ("3"; 5f-1a). */
+  volume?: string;
+  numeroDeVolumes?: string;
+  /** O número de páginas do livro ("290"; 5f-1a). Na tese, as folhas. */
+  numeroDePaginas?: string;
+  /**
+   * A chave legível da obra (5f-1a, ideia 34): `silva2020`, do sobrenome e do
+   * ano, que vai e volta no BibTeX e no CSL-JSON (citation-key). O código
+   * interno (`id`) continua o mesmo, e as citações usam o código. A obra nova
+   * da biblioteca ganha a chave ao ser gravada (biblioteca/biblioteca.ts); a
+   * obra de antes não tem, e quem leva as obras para fora a calcula
+   * (chavesLegiveis).
+   */
+  chave?: string;
+  /**
+   * O que veio de fora (CSL-JSON, BibTeX, RIS; 5f-2) e não tem lugar no Apud,
+   * pelo nome do campo no CSL-JSON, guardado sem forma para voltar igual
+   * quando a obra for levada para fora. Nunca chega aos estilos do Apud.
+   */
+  semForma?: Record<string, unknown>;
   /**
    * A ligação com a obra na biblioteca da pessoa (etapa 5e, versão 29; ideia 5
    * da decisão 37). O trabalho continua levando a cópia inteira da obra (abre

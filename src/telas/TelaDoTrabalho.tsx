@@ -137,6 +137,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const referencias = useRef<Referencia[]>(trabalho.documento.referencias);
   // As obras que entram na lista sem citação no texto (5d-2): "nas referências" e "consultada". Ficam aqui, como as referências.
   const obrasSemCitacao = useRef<MarcasDasObras | undefined>(trabalho.documento.obrasSemCitacao);
+  // As obras citadas que ficam fora da lista (5f-1a; a tela é da 5f-4). Ficam aqui e voltam inteiras ao gravar.
+  const foraDaLista = useRef<string[] | undefined>(trabalho.documento.foraDaLista);
+  /** As marcas das obras no trabalho, como vão para o documento. */
+  const marcasDoTrabalho = (): Pick<Documento, "obrasSemCitacao" | "foraDaLista"> => ({
+    ...marcasDoTrabalho(),
+    ...(foraDaLista.current?.length ? { foraDaLista: foraDaLista.current } : {}),
+  });
   // Os dados do trabalho, a abertura (capa, resumos...) e as imagens também
   // ficam aqui, fora do editor, e voltam inteiros ao gravar. Os dados e a
   // abertura são mudados pelas Configurações e pela Abertura em blocos;
@@ -205,7 +212,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const citacoes = useMemo(
     () =>
       new CitacoesNoTexto((blocos) => {
-        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current, ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}) };
+        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() };
         const n = lerNorma.current();
         return origemDasCitacoes(n.perfil) === "estilo" ? citacoesDoEstiloNoWorker(doc, n.modelo, n.csl) : montarTodas(doc, n.perfil);
       }, () => ({
@@ -221,7 +228,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const listasNoTexto = useMemo(
     () =>
       new ListasNoTexto(async (blocos) => {
-        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current, ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}) };
+        const doc: Documento = { versao: VERSAO_DO_FORMATO, dados: dados.current, abertura: abertura.current, blocos, referencias: referencias.current, imagens: imagens.current, ...marcasDoTrabalho() };
         const n = lerNorma.current();
         const { listas } = await doProcessadorNoWorker(doc, n.modelo, n.csl);
         return listasDoEditor(doc, listas, textoNoModelo(n.modelo, "referencias", "título das obras consultadas") || "Obras consultadas");
@@ -242,7 +249,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       abertura: abertura.current,
       blocos: ultimoTexto.current,
       referencias: referencias.current,
-      ...(obrasSemCitacao.current ? { obrasSemCitacao: obrasSemCitacao.current } : {}),
+      ...marcasDoTrabalho(),
       imagens: imagens.current.filter((i) => usadas.has(i.id)),
       ...(tituloRepetido.current ? { tituloRepetido: tituloRepetido.current } : {}),
       ...(aberturaAberta.current ? { aberturaAberta: true as const } : {}),
@@ -539,6 +546,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const apagarReferencia = (id: string) => {
     referencias.current = referencias.current.filter((x) => x.id !== id);
     obrasSemCitacao.current = marcasDasQueExistem(obrasSemCitacao.current, referencias.current.map((x) => x.id));
+    foraDaLista.current = foraDaLista.current?.filter((x) => x !== id);
     tirarDasQueMudaram(id);
     depoisDeMudarOsDados();
   };
