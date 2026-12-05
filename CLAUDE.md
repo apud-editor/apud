@@ -22,11 +22,11 @@ O registro da parte pode dizer "subiu para a 33", mas nenhum documento de orient
 
 ## Ordem de leitura numa parte nova
 1. Este arquivo.
-2. O prompt da parte, em `apud-documentos/prompts/` (o repositório privado; ver abaixo). Se o Francisco colar o prompt na conversa, vale o colado.
+2. O prompt da parte: **o que o Francisco cola na conversa.** O original fica guardado em `apud-documentos/prompts/` (o repositório privado; ver abaixo), que a sessão não lê. Se não houver prompt colado, não procure no repositório privado: peça o prompt ao Francisco.
 3. A linha da parte em `documentos/plano-v2.md` (seção "Ordem da V2").
 4. As pendências abertas da parte em `documentos/pendencias.md`.
 5. O registro da última parte em `documentos/estado/`.
-6. O que o prompt ou o plano mandarem consultar: os guias em `documentos/consulta/` ou, quando citarem `apud-documentos/…`, o repositório privado (ver abaixo).
+6. O que o prompt ou o plano mandarem consultar: os guias em `documentos/consulta/` ou, quando citarem `apud-documentos/…`, o trecho que o Francisco colar (o repositório privado não abre na sessão; ver abaixo).
 
 ## Quem faz o quê
 - O Claude programa. O Francisco não programa: ele testa, decide e aprova.
@@ -86,11 +86,11 @@ O Francisco escolhe o modelo; o Claude não troca sozinho. No início de cada pa
 
 ## O repositório privado apud-editor/apud-documentos
 Este repositório é público (código aberto). O que é só do trabalho interno fica num repositório **privado**, apud-editor/apud-documentos:
-- `prompts/`: o prompt da parte em andamento e os das próximas. **Ler no começo de toda parte.** Os prompts novos são escritos aqui, nunca neste repositório público;
-- `consulta/`: as comparações com outros programas (`v2-concorrentes.md` e os "-por-dentro"), as ideias da decisão 37 (`v2-ideias-do-fastformat.md`, `v2-fastformat-o-que-se-altera.md`) e as notas do Francisco no uso (`v2-notas-do-francisco-02-12.md`). **Ler só quando o prompt ou o plano citarem** (`apud-documentos/consulta/…`), por exemplo numa parte que recebe uma ideia da decisão 37;
-- `historico/`: os prompts e os registros das partes de antes da 5f, a porta de entrada antiga do Projeto e a lista de pendências como estava antes de 05/12/2026. **Só registro: não orienta o trabalho.** Ler só para entender por que algo foi feito de um jeito.
+- `prompts/`: o prompt da parte em andamento e os das próximas. Os prompts novos são escritos aqui, nunca neste repositório público. **A sessão não lê esta pasta: o Francisco cola o prompt da parte na conversa no começo de toda parte;**
+- `consulta/`: as comparações com outros programas (`v2-concorrentes.md` e os "-por-dentro"), as ideias da decisão 37 (`v2-ideias-do-fastformat.md`, `v2-fastformat-o-que-se-altera.md`) e as notas do Francisco no uso (`v2-notas-do-francisco-02-12.md`). **Só importa quando o prompt ou o plano citarem** (`apud-documentos/consulta/…`), por exemplo numa parte que recebe uma ideia da decisão 37; nesse caso o Francisco cola só o trecho necessário;
+- `historico/`: os prompts e os registros das partes de antes da 5f, a porta de entrada antiga do Projeto e a lista de pendências como estava antes de 05/12/2026. **Só registro: não orienta o trabalho.** Serve só para entender por que algo foi feito de um jeito; se for preciso, o Francisco cola o trecho.
 
-Para ler, peça o repositório à sessão (ele só abre para quem tem acesso dado pelo Francisco). Nada de lá é copiado para este repositório. Quando a parte termina, o prompt dela passa de `prompts/` para `historico/`.
+**A sessão não lê este repositório** (ele não está ligado à sessão, e uma tentativa de ler dá erro de acesso). Não tente contornar, não peça para acrescentá-lo e não invente o conteúdo: se faltar algo de lá, diga o que falta, peça ao Francisco para colar e siga com o resto. Nada de lá é copiado para este repositório. Quando a parte termina, o prompt dela passa de `prompts/` para `historico/`.
 
 ## Onde fica cada coisa
 - O código: `src/` (interface), `src-tauri/` (programa) e `modelos/` (normas; guia em `modelos/LEIA-ME.md`).

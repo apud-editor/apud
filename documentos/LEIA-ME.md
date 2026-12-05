@@ -18,8 +18,8 @@ Leia quando o prompt ou o plano mandarem. **Não mandam no trabalho:** quando di
 
 ## O repositório privado apud-editor/apud-documentos
 O que é do trabalho interno fica fora deste repositório público, em apud-editor/apud-documentos (privado). Os documentos daqui o citam como `apud-documentos/…`.
-- `prompts/`: o prompt da parte em andamento e os das próximas; os prompts novos são escritos lá. Ler no começo de toda parte.
-- `consulta/`: as comparações com outros programas (`v2-concorrentes.md` e os estudos "-por-dentro" do Mettzer, do Zotero, do Overleaf com o abnTeX2 e dos editores de Typst), as ideias adotadas na decisão 37 (`v2-ideias-do-fastformat.md`, `v2-fastformat-o-que-se-altera.md`) e as notas do Francisco no uso (`v2-notas-do-francisco-02-12.md`). Ler só quando o prompt ou o plano citarem.
+- `prompts/`: o prompt da parte em andamento e os das próximas; os prompts novos são escritos lá. A sessão não lê esse repositório: o Francisco cola o prompt da parte na conversa.
+- `consulta/`: as comparações com outros programas (`v2-concorrentes.md` e os estudos "-por-dentro" do Mettzer, do Zotero, do Overleaf com o abnTeX2 e dos editores de Typst), as ideias adotadas na decisão 37 (`v2-ideias-do-fastformat.md`, `v2-fastformat-o-que-se-altera.md`) e as notas do Francisco no uso (`v2-notas-do-francisco-02-12.md`). Só importam quando o prompt ou o plano citarem; então o Francisco cola o trecho.
 - `historico/`: os prompts e os registros das partes de antes da 5f, a porta de entrada antiga do Projeto e a lista de pendências como estava antes de 05/12/2026. Só registro: não orienta o trabalho.
 
 ## Os nomes antigos
