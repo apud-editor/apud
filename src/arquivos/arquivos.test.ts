@@ -1074,6 +1074,37 @@ describe("o artigo em APA da versão 33 (5g-2), com o nome completo e o órgão 
   });
 });
 
+describe("o trabalho em ABNT da versão 34 (5g-3), com leis, jurisprudência e norma técnica", () => {
+  // Gravado pelo escreverArquivo do Apud da 5g-2 (main em 6f63988, 06/12/2026), antes de a 5g-3 subir a
+  // versão: a lei, o decreto, a Constituição, a jurisprudência e a norma técnica citados entre parênteses e
+  // na narrativa (com o sobrenome, o nome completo e só o ano), na cópia da ABNT de hoje.
+  const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-abnt-juridico-versao-34.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre e volta igual ao salvar (a não ser pela versão)", () => {
+    expect(JSON.parse(texto).versao).toBe(34);
+    expect(escreverArquivo(t)).toBe(texto.replace(/"versao": 34/g, `"versao": ${VERSAO_DO_ARQUIVO}`));
+  });
+
+  it("as citações e a lista saem como saíam na versão 34", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    // Sem as marcas de onde está cada obra (#metadata), que não mudam o texto.
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl }).replaceAll(`#metadata("apud-obra")`, "");
+    for (const trecho of [
+      String.raw`A política sobre drogas mudou \(Brasil\, 2019\, art\. 5\)\. Segundo Brasil \(2019\)\, a internação é exceção\.`,
+      String.raw`O decreto \(Brasil\, 2009\) e a Constituição \(Brasil\, 1988\, art\. 196\) tratam da saúde\. A Brasil \(1988\) garante o direito\; a Lei nº 13\.840 \(2019\) o regula\.`,
+      String.raw`O tribunal decidiu assim \(Brasil\, 2006\)\, como lembra Brasil \(2006\)\.`,
+      String.raw`A norma de referências \(Associação Brasileira de Normas Técnicas\, 2018\) e Associação Brasileira de Normas Técnicas \(2018\) orientam a lista\.`,
+      `#"BRASIL. "#strong[#"Lei nº 13.840, de 5 de junho de 2019"]#". Dispõe sobre o Sistema Nacional de Políticas Públicas sobre Drogas. Brasília, DF: Presidência da República, 2019."`,
+      `#"ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. "#strong[#"ABNT NBR 6023"]#": Informação e documentação: referências: elaboração. Rio de Janeiro: ABNT, 2018."`,
+    ]) {
+      expect(codigo).toContain(trecho);
+    }
+  });
+});
+
 describe("a forma do autor “nome do cadastro” (5g-2, versão 34)", () => {
   it("vai e volta no arquivo; uma forma que não existe estraga o texto", () => {
     const comForma = (autor: unknown): Trabalho => ({

@@ -1,0 +1,124 @@
+{
+  "formato": "apud-biblioteca",
+  "versao": 4,
+  "obras": [
+    {
+      "codigo": "brasil2019",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-06T20:00:00.000Z",
+      "modificadaEm": "2026-12-06T20:00:00.000Z",
+      "obra": {
+        "id": "brasil2019",
+        "tipo": "lei",
+        "autores": [
+          {
+            "instituicao": "Brasil"
+          }
+        ],
+        "titulo": "Lei nº 13.840, de 5 de junho de 2019",
+        "ementa": "Dispõe sobre o Sistema Nacional de Políticas Públicas sobre Drogas",
+        "cidade": "Brasília, DF",
+        "editora": "Presidência da República",
+        "data": {
+          "ano": 2019
+        }
+      }
+    },
+    {
+      "codigo": "brasil2009",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-06T20:00:00.000Z",
+      "modificadaEm": "2026-12-06T20:00:00.000Z",
+      "obra": {
+        "id": "brasil2009",
+        "tipo": "lei",
+        "autores": [
+          {
+            "instituicao": "Brasil"
+          }
+        ],
+        "titulo": "Decreto nº 7.053, de 23 de dezembro de 2009",
+        "ementa": "Institui a Política Nacional para a População em Situação de Rua",
+        "cidade": "Brasília, DF",
+        "editora": "Presidência da República",
+        "data": {
+          "ano": 2009
+        }
+      }
+    },
+    {
+      "codigo": "brasil1988",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-06T20:00:00.000Z",
+      "modificadaEm": "2026-12-06T20:00:00.000Z",
+      "obra": {
+        "id": "brasil1988",
+        "tipo": "lei",
+        "autores": [
+          {
+            "instituicao": "Brasil"
+          }
+        ],
+        "titulo": "[Constituição (1988)]. Constituição da República Federativa do Brasil",
+        "cidade": "Brasília, DF",
+        "editora": "Senado Federal",
+        "data": {
+          "ano": 1988
+        }
+      }
+    },
+    {
+      "codigo": "stf2006",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-06T20:00:00.000Z",
+      "modificadaEm": "2026-12-06T20:00:00.000Z",
+      "obra": {
+        "id": "stf2006",
+        "tipo": "jurisprudencia",
+        "autores": [
+          {
+            "instituicao": "Supremo Tribunal Federal (2. Turma)",
+            "jurisdicao": "Brasil"
+          }
+        ],
+        "titulo": "Recurso Extraordinário 313060/SP",
+        "ementa": "Seguro obrigatório contra furto e roubo de automóveis",
+        "relator": "Relatora: Min. Ellen Gracie",
+        "dataDoJulgamento": {
+          "ano": 2005,
+          "mes": 11,
+          "dia": 29
+        },
+        "cidade": "Brasília, DF",
+        "editora": "Supremo Tribunal Federal",
+        "data": {
+          "ano": 2006
+        }
+      }
+    },
+    {
+      "codigo": "abnt2018",
+      "revisao": 1,
+      "cadastradaEm": "2026-12-06T20:00:00.000Z",
+      "modificadaEm": "2026-12-06T20:00:00.000Z",
+      "obra": {
+        "id": "abnt2018",
+        "tipo": "norma-tecnica",
+        "autores": [
+          {
+            "instituicao": "Associação Brasileira de Normas Técnicas",
+            "sigla": "ABNT"
+          }
+        ],
+        "numero": "ABNT NBR 6023",
+        "titulo": "Informação e documentação",
+        "subtitulo": "referências: elaboração",
+        "cidade": "Rio de Janeiro",
+        "editora": "ABNT",
+        "data": {
+          "ano": 2018
+        }
+      }
+    }
+  ]
+}
