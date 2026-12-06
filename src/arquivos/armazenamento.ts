@@ -465,7 +465,7 @@ export function obrasDoNavegador(): ArquivosDeObras {
         entrada.accept = EXTENSOES_DA_ESCOLHA.join(",");
         entrada.multiple = true; // vários PDFs de uma vez (5f-5a)
         entrada.addEventListener("cancel", () => resolve(null));
-        entrada.addEventListener("change", () => escolhaDeArquivos([...(entrada.files ?? [])]).then(resolve, reject));
+        entrada.addEventListener("change", () => escolhaDeArquivos(Array.from(entrada.files ?? [])).then(resolve, reject));
         entrada.click();
       }),
   };

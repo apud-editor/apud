@@ -190,7 +190,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         ? {
             onDragOver: (ev: React.DragEvent) => ev.dataTransfer.types.includes("Files") && ev.preventDefault(),
             onDrop: (ev: React.DragEvent) => {
-              const arquivos = [...ev.dataTransfer.files];
+              const arquivos = Array.from(ev.dataTransfer.files);
               if (arquivos.length === 0) return;
               ev.preventDefault();
               void soltarObras(arquivos);

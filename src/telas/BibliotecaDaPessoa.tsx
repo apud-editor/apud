@@ -128,7 +128,7 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
       className="biblioteca-da-pessoa"
       onDragOver={(ev) => ev.dataTransfer.types.includes("Files") && ev.preventDefault()}
       onDrop={(ev) => {
-        const arquivos = [...ev.dataTransfer.files];
+        const arquivos = Array.from(ev.dataTransfer.files);
         if (arquivos.length === 0) return;
         ev.preventDefault();
         void soltarObras(arquivos);
