@@ -401,6 +401,31 @@ pub fn ler_modelo_de_fora(caminho: &Path) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| format!("“{nome}” não é texto: o arquivo do modelo está estragado"))
 }
 
+/// Os tipos de arquivo de obras que o Apud traz (parte 5f-4b): CSL-JSON, BibTeX e RIS.
+pub const EXTENSOES_DAS_OBRAS: [&str; 4] = ["json", "csl", "bib", "ris"];
+
+/// O maior arquivo de obras que o Apud abre de fora: 40 MB (uma biblioteca de milhares de obras cabe com folga).
+pub const TAMANHO_MAXIMO_DAS_OBRAS: u64 = 40 * 1024 * 1024;
+
+/// Lê o arquivo de obras que a pessoa escolheu na janela "Abrir" do Windows (um .json, .csl, .bib ou
+/// .ris, em qualquer pasta). Confere a extensão, o tamanho e se é texto, e devolve o motivo em
+/// português quando não dá. Quem confere o que tem dentro é a interface.
+pub fn ler_obras_de_fora(caminho: &Path) -> Result<String, String> {
+    let nome = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let extensao = caminho.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    if !EXTENSOES_DAS_OBRAS.contains(&extensao.as_str()) {
+        return Err(format!("“{nome}” não é um arquivo de obras que o Apud conheça (.json, .bib ou .ris)"));
+    }
+    let tamanho = fs::metadata(caminho).map_err(|e| format!("não consegui abrir “{nome}”: {}", traduzir(&e)))?.len();
+    if tamanho > TAMANHO_MAXIMO_DAS_OBRAS {
+        return Err(format!("“{nome}” é grande demais para ser um arquivo de obras"));
+    }
+    let bytes = fs::read(caminho).map_err(|e| format!("não consegui abrir “{nome}”: {}", traduzir(&e)))?;
+    // Alguns programas gravam o texto com a marca de ordem dos bytes (BOM); ela sai, o resto tem de ser UTF-8.
+    let sem_marca = bytes.strip_prefix(&[0xef, 0xbb, 0xbf][..]).unwrap_or(&bytes).to_vec();
+    String::from_utf8(sem_marca).map_err(|_| format!("“{nome}” não é texto em UTF-8: o arquivo está estragado ou foi salvo em outra codificação"))
+}
+
 /// O arquivo da biblioteca de referências da pessoa (parte 5e, escolha do
 /// Francisco: um arquivo só), na pasta dos trabalhos.
 pub const ARQUIVO_DA_BIBLIOTECA: &str = "Biblioteca.apudbiblioteca";
@@ -599,6 +624,29 @@ mod testes {
         fs::write(&binario, [0xff, 0xfe, 0x00, 0xc3]).unwrap();
         assert!(ler_modelo_de_fora(&binario).unwrap_err().contains("não é texto"));
         assert!(ler_modelo_de_fora(&raiz.join("some.apudmodelo")).unwrap_err().contains("não consegui abrir"));
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn ler_obras_de_fora_confere_a_extensao_o_tamanho_e_o_texto() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-de-obras-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        fs::create_dir_all(&raiz).unwrap();
+        for nome in ["Zotero.JSON", "refs.bib", "base.ris", "estilo.csl"] {
+            let bom = raiz.join(nome);
+            fs::write(&bom, "[]").unwrap();
+            assert_eq!(ler_obras_de_fora(&bom).unwrap(), "[]", "{nome}");
+        }
+        let com_marca = raiz.join("marca.json");
+        fs::write(&com_marca, [&[0xef, 0xbb, 0xbf][..], b"[]"].concat()).unwrap();
+        assert_eq!(ler_obras_de_fora(&com_marca).unwrap(), "[]");
+        let errado = raiz.join("trabalho.apud");
+        fs::write(&errado, "oi").unwrap();
+        assert!(ler_obras_de_fora(&errado).unwrap_err().contains("não é um arquivo de obras"));
+        let binario = raiz.join("estragado.bib");
+        fs::write(&binario, [0xff, 0xfe, 0x00, 0xc3]).unwrap();
+        assert!(ler_obras_de_fora(&binario).unwrap_err().contains("não é texto"));
+        assert!(ler_obras_de_fora(&raiz.join("some.ris")).unwrap_err().contains("não consegui abrir"));
         let _ = fs::remove_dir_all(&raiz);
     }
 

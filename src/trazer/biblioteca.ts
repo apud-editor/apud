@@ -6,8 +6,9 @@
 // eles, o mesmo título, o mesmo primeiro autor e o mesmo ano (sem diferença de maiúsculas,
 // acentos e pontuação). Duas obras iguais no mesmo arquivo também contam: a segunda é repetida.
 
-import { ehInstituicao, type Referencia } from "../documento/modelo";
-import { cadastrarNaBiblioteca, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
+import { ehInstituicao, novoIdDeReferencia, type Referencia } from "../documento/modelo";
+import { cadastrarNaBiblioteca, trazerParaOTrabalho, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
+import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import { normalizarDoi } from "../referencias/doi";
 
 /** O texto para comparar: minúsculas, sem acentos e só letras e números. */
@@ -86,4 +87,50 @@ export function trazerParaABiblioteca(b: Biblioteca, obras: readonly Referencia[
     novas.push(entrou);
   });
   return { biblioteca, novas, repetidas };
+}
+
+/**
+ * As obras que acabaram de entrar na biblioteca e entram também no trabalho aberto (trazer pela gaveta,
+ * escolha do Francisco, 06/12/2026): a cópia de cada uma, ligada à da biblioteca e com um código que não
+ * repete o das outras do trabalho (nem o das que entram junto).
+ */
+export function paraOTrabalhoDasTrazidas(novas: readonly ObraDaBiblioteca[], doTrabalho: readonly Referencia[], novoId: (existentes: string[]) => string = novoIdDeReferencia): Referencia[] {
+  const todas = [...doTrabalho];
+  const entram: Referencia[] = [];
+  for (const o of novas) {
+    const { obra, nova } = trazerParaOTrabalho(o, todas, novoId);
+    if (!nova) continue;
+    todas.push(obra);
+    entram.push(obra);
+  }
+  return entram;
+}
+
+/** O que a conta de trazer deixou: quantas obras entraram, quantas já estavam, e as cópias que entram no trabalho. */
+export interface DepoisDeTrazer {
+  entraram: number;
+  jaEstavam: number;
+  /** As obras que entram também no trabalho aberto (vazio no Painel, que só trabalha com a biblioteca). */
+  noTrabalho: Referencia[];
+}
+
+/**
+ * Faz as obras trazidas entrarem na biblioteca da pessoa (a conta de `trazerParaABiblioteca`, gravada pela loja)
+ * e, quando há um trabalho aberto (`doTrabalho`), devolve as cópias que entram nele. Nulo quando a biblioteca
+ * não está pronta (não abriu): nada entra.
+ */
+export function trazerParaALoja(
+  loja: Pick<LojaDaBiblioteca, "mudar">,
+  obras: readonly Referencia[],
+  tambem: ReadonlySet<number>,
+  doTrabalho?: readonly Referencia[],
+  agora = new Date().toISOString(),
+): DepoisDeTrazer | null {
+  const feito = loja.mudar((b) => {
+    const r = trazerParaABiblioteca(b, obras, agora, { tambem });
+    return { biblioteca: r.biblioteca, valor: r };
+  });
+  if (!feito) return null;
+  const { novas, repetidas } = feito.valor;
+  return { entraram: novas.length, jaEstavam: repetidas.length, noTrabalho: doTrabalho ? paraOTrabalhoDasTrazidas(novas, doTrabalho) : [] };
 }

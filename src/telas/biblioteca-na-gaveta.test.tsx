@@ -97,7 +97,7 @@ describe("as abas da gaveta", () => {
     renderToStaticMarkup(
       <Gaveta referencias={[silva]} escolhas={[]} nomeDaNorma="ABNT" lerBlocos={() => []} mudancas={new EventTarget()} aoSalvar={() => {}} aoApagar={() => {}} aoAbrirEscolhas={() => {}} aoFechar={() => {}} {...(biblioteca ? { biblioteca } : {})} />,
     );
-  const daBiblioteca = (loja: LojaDaBiblioteca) => ({ loja, arquivo: "B.apud", nome: "Relato", criadoEm: B, lerTrabalhos: async () => [], aoTrazer: () => {} });
+  const daBiblioteca = (loja: LojaDaBiblioteca) => ({ loja, arquivo: "B.apud", nome: "Relato", criadoEm: B, lerTrabalhos: async () => [], aoTrazer: () => {}, aoTrazerVarias: () => {} });
 
   it("com a biblioteca, duas abas: \"Neste trabalho\" (aberta) e \"Biblioteca\"", () => {
     const html = gaveta(daBiblioteca(lojaPronta(comDuasObras())));

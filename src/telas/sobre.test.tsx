@@ -43,7 +43,7 @@ describe("a janela Sobre o Apud", () => {
   });
 
   it("lista as outras peças com a licença de cada uma", () => {
-    for (const t of ["citeproc-js", "Catálogo de estilos do Zotero", "citation-style-language/styles", "brotli-dec-wasm", "CC BY-SA 3.0", "Typst", "Apache-2.0", "OFL-1.1", "Ícones Tabler", "MIT"]) expect(html).toContain(t);
+    for (const t of ["citeproc-js", "Catálogo de estilos do Zotero", "citation-style-language/styles", "brotli-dec-wasm", "CC BY-SA 3.0", "Typst", "Apache-2.0", "OFL-1.1", "Ícones Tabler", "MIT", "citation-js", "moo", "BSD-3-Clause"]) expect(html).toContain(t);
   });
 
   it("fecha pelo botão Fechar", () => {

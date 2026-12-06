@@ -4,7 +4,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_atomico, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{gravar_atomico, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, ler_modelo_de_fora, ler_obras_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -322,6 +322,73 @@ async fn escolher_modelo(app: AppHandle, estado: State<'_, Estado>) -> Result<Op
     Ok(Some(ModeloEscolhido { arquivo, conteudo }))
 }
 
+/// Pergunta onde salvar e grava um arquivo com as obras (CSL-JSON, BibTeX ou RIS) para levar a outro
+/// programa (parte 5f-4b). O texto chega em bytes; o nome sugerido, no cabeçalho "nome". Devolve onde
+/// ficou, ou nada se a pessoa cancelou.
+#[tauri::command]
+async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
+    let InvokeBody::Raw(texto) = request.body() else {
+        return Err("as obras não chegaram".into());
+    };
+    let nome = request
+        .headers()
+        .get("nome")
+        .and_then(|v| v.to_str().ok())
+        .map(|v| percent_decode(v))
+        .unwrap_or_else(|| "Obras.json".to_string());
+    let nome = nome_sem_caracteres_proibidos(&nome);
+    let extensao = std::path::Path::new(&nome).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    let (nome_do_filtro, extensoes): (&str, &[&str]) = match extensao.as_str() {
+        "bib" => ("BibTeX", &["bib"]),
+        "ris" => ("RIS", &["ris"]),
+        _ => ("CSL-JSON", &["json"]),
+    };
+    let mut janela = app.dialog().file().set_title("Levar as obras").set_file_name(&nome).add_filter(nome_do_filtro, extensoes);
+    if let Ok(pasta) = &estado.pasta {
+        janela = janela.set_directory(pasta.raiz());
+    }
+    let Some(escolhido) = janela.blocking_save_file() else {
+        return Ok(None); // a pessoa cancelou
+    };
+    let mut destino = escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?;
+    if destino.extension().map_or(true, |e| !extensoes.iter().any(|x| e.eq_ignore_ascii_case(*x))) {
+        let mut nome = destino.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        nome.push('.');
+        nome.push_str(extensoes[0]);
+        destino.set_file_name(nome);
+    }
+    gravar_atomico(&destino, texto).map_err(|e| format!("não consegui salvar as obras: {}", traduzir_erro(&e)))?;
+    Ok(Some(destino.display().to_string()))
+}
+
+/// O arquivo de obras que a pessoa escolheu para trazer (parte 5f-4b).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ObrasEscolhidas {
+    arquivo: String,
+    conteudo: String,
+}
+
+/// Pergunta qual arquivo de obras trazer (janela "Abrir" do Windows) e o lê. Nada se a pessoa cancelou.
+#[tauri::command]
+async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>) -> Result<Option<ObrasEscolhidas>, String> {
+    let mut janela = app
+        .dialog()
+        .file()
+        .set_title("Trazer obras de outro programa")
+        .add_filter("Obras (CSL-JSON, BibTeX, RIS)", &["json", "csl", "bib", "ris"]);
+    if let Ok(pasta) = &estado.pasta {
+        janela = janela.set_directory(pasta.raiz());
+    }
+    let Some(escolhido) = janela.blocking_pick_file() else {
+        return Ok(None); // a pessoa cancelou
+    };
+    let caminho = escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?;
+    let arquivo = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let conteudo = ler_obras_de_fora(&caminho)?;
+    Ok(Some(ObrasEscolhidas { arquivo, conteudo }))
+}
+
 #[tauri::command]
 fn abrir_pdf_exportado(estado: State<Estado>) -> Result<(), String> {
     let caminho = estado.ultimo_pdf.lock().unwrap_or_else(|e| e.into_inner()).clone();
@@ -392,6 +459,8 @@ pub fn run() {
             exportar_pdf,
             mandar_modelo,
             escolher_modelo,
+            mandar_obras,
+            escolher_obras,
             abrir_pdf_exportado
         ])
         .run(tauri::generate_context!())

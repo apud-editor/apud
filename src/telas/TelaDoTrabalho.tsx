@@ -22,7 +22,7 @@ import { lembrarPasta } from "./pastas";
 import { escolherCorretor, useCorretor } from "../tema/corretor";
 import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
-import { comAMarca, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
+import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
 import { bibliotecaDaPessoa, gravarDoTrabalho } from "../biblioteca/guardada";
 import { decidirAsMudancas, type ObraQueMudou } from "../biblioteca/biblioteca";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
@@ -575,6 +575,18 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     depoisDeMudarOsDados();
   };
 
+  /** As obras trazidas de um arquivo (5f-4b) entram no trabalho, todas de uma vez (uma só conta da lista e do PDF). */
+  const trazerVariasDaBiblioteca = (obras: Referencia[]) => {
+    referencias.current = [...referencias.current, ...obras];
+    depoisDeMudarOsDados();
+  };
+
+  /** Põe a obra citada fora da lista de referências, ou de volta nela (5f-4b; o Documento.foraDaLista é da versão 30). */
+  const marcarForaDaLista = (id: string, fora: boolean) => {
+    foraDaLista.current = comForaDaLista(foraDaLista.current, id, fora);
+    depoisDeMudarOsDados();
+  };
+
   /** Marca a obra que não é citada: "nas referências" ou "consultada" (`null` tira a marca). A lista e o PDF se refazem. */
   const marcarObra = (id: string, marca: ObraSemCitacao | null) => {
     obrasSemCitacao.current = comAMarca(obrasSemCitacao.current, id, marca);
@@ -968,6 +980,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               aoApagar={apagarReferencia}
               marcas={obrasSemCitacao.current ?? {}}
               aoMarcar={marcarObra}
+              foraDaLista={foraDaLista.current}
+              aoForaDaLista={marcarForaDaLista}
               aoAbrirEscolhas={() => setConfiguracoes({ aba: "escolhas" })}
               aoFechar={() => setPainel(null)}
               estilo={estiloDoForm}
@@ -981,6 +995,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
                       criadoEm: trabalho.criadoEm,
                       lerTrabalhos: () => lerOsTrabalhosDaPasta(armazenamento),
                       aoTrazer: trazerDaBiblioteca,
+                      aoTrazerVarias: trazerVariasDaBiblioteca,
                     },
                   })}
             />

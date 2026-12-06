@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Bloco, Referencia } from "../documento/modelo";
-import { MarcasDaObra } from "./MarcasDaObra";
+import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
 import { NOME_DA_MARCA, situacaoDaObra, type MarcasDasObras } from "../referencias/marcas";
 import type { ObraSemCitacao } from "../documento/modelo";
 import { avisoDeApagar, buscarReferencias, contarBlocosDaObra, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, resumoDaReferencia, type OrdemDaGaveta } from "../referencias/lista";
@@ -16,6 +16,12 @@ import { useBibliotecaDaPessoa } from "./use-biblioteca-da-pessoa";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import type { TrabalhoDaPasta } from "../biblioteca/dos-trabalhos";
 import { FavoApagado } from "../marca/Marca";
+import type { ArquivoEscolhido } from "../arquivos/armazenamento";
+import { arquivosDeObras } from "../arquivos/armazenamento";
+import { trazerParaALoja } from "../trazer/biblioteca";
+import { formatoDoArquivo } from "../trazer/arquivo";
+import TrazerObras from "./TrazerObras";
+import LevarObras from "./LevarObras";
 
 interface Props {
   referencias: Referencia[];
@@ -38,6 +44,10 @@ interface Props {
   marcas?: MarcasDasObras;
   /** Marca a obra (ou tira a marca, com `null`). Sem isto, a gaveta não mostra as marcas. */
   aoMarcar?: (id: string, marca: ObraSemCitacao | null) => void;
+  /** As obras citadas que ficam fora da lista de referências (5f-1a, tela na 5f-4b). */
+  foraDaLista?: string[];
+  /** Põe a obra citada fora da lista, ou de volta nela. Sem isto, a gaveta não mostra a marca. */
+  aoForaDaLista?: (id: string, fora: boolean) => void;
   /** As escolhas do autor ficam nas Configurações: o botão leva até lá. */
   aoAbrirEscolhas: () => void;
   aoFechar: () => void;
@@ -58,13 +68,15 @@ interface Props {
     lerTrabalhos: () => Promise<TrabalhoDaPasta[]>;
     /** A obra da biblioteca entra neste trabalho. */
     aoTrazer: (obra: Referencia) => void;
+    /** As obras trazidas de um arquivo (5f-4b) entram neste trabalho, todas de uma vez. */
+    aoTrazerVarias: (obras: Referencia[]) => void;
   };
 }
 
 type AbaDaGaveta = "trabalho" | "biblioteca";
 
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, aoAbrirEscolhas, aoFechar, consultar, estilo, biblioteca: daBiblioteca }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, estilo, biblioteca: daBiblioteca }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
@@ -73,6 +85,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   const [apagando, setApagando] = useState<string | null>(null);
   const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
   const [nosBlocos, setNosBlocos] = useState(() => contarBlocosDaObra(lerBlocos()));
+  /** O arquivo de obras escolhido para trazer (5f-4b), ou nada. */
+  const [trazendo, setTrazendo] = useState<ArquivoEscolhido | null>(null);
+  /** A última frase de "levei" ou do que deu errado ao escolher o arquivo (5f-4b). */
+  const [avisoDeObras, setAvisoDeObras] = useState<{ tipo: "feito" | "erro"; texto: string } | null>(null);
   const [anos, setAnos] = useState<Record<string, string>>(() => lerAnosComLetra?.() ?? {});
 
   // A contagem de citações (e as letras do ano, que dependem delas) acompanha o texto, depois de uma pausa.
@@ -105,10 +121,44 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     if (gaveta.current) gaveta.current.scrollTop = 0;
   }, [comFormulario]);
 
+  /** "Trazer…": a janela "Abrir" e, escolhido o arquivo, a lista para conferir. */
+  const escolherObras = async () => {
+    setAvisoDeObras(null);
+    try {
+      const arquivo = await arquivosDeObras.escolher();
+      if (arquivo) setTrazendo(arquivo);
+    } catch (e) {
+      setAvisoDeObras({ tipo: "erro", texto: e instanceof Error ? e.message : "Não consegui abrir o arquivo." });
+    }
+  };
+
+  /** Soltar um arquivo de obras na gaveta (5f-4b): vale o mesmo que escolhê-lo. */
+  const soltarObras = async (arquivo: File) => {
+    if (formulario) return; // com o formulário aberto, o arquivo não vale
+    setAvisoDeObras(null);
+    if (!formatoDoArquivo(arquivo.name)) return setAvisoDeObras({ tipo: "erro", texto: `“${arquivo.name}” não é um arquivo de obras (.json, .bib ou .ris).` });
+    setTrazendo({ arquivo: arquivo.name, conteudo: await arquivo.text() });
+  };
+
   const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(referencias, busca), ordem), [referencias, busca, ordem]);
 
   return (
-    <aside className="gaveta" aria-label="Referências do trabalho" ref={gaveta}>
+    <aside
+      className="gaveta"
+      aria-label="Referências do trabalho"
+      ref={gaveta}
+      {...(daBiblioteca
+        ? {
+            onDragOver: (ev: React.DragEvent) => ev.dataTransfer.types.includes("Files") && ev.preventDefault(),
+            onDrop: (ev: React.DragEvent) => {
+              const arquivo = ev.dataTransfer.files[0];
+              if (!arquivo) return;
+              ev.preventDefault();
+              void soltarObras(arquivo);
+            },
+          }
+        : {})}
+    >
       <div className="gaveta-topo">
         <span className="gaveta-titulo">Referências</span>
         <span className="dica-form">{referencias.length === 1 ? "1 fonte" : `${referencias.length} fontes`}</span>
@@ -118,7 +168,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         </button>
       </div>
 
-      {daBiblioteca && !formulario && (
+      {daBiblioteca && !formulario && !trazendo && (
         <div className="abas gaveta-abas" role="tablist" aria-label="Onde procurar as obras">
           {(
             [
@@ -150,13 +200,29 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           ))}
         </div>
       )}
-      {naBiblioteca.erroAoGravar && !formulario && (
+      {naBiblioteca.erroAoGravar && !formulario && !trazendo && (
         <p className="erro-doi" role="status">
           {naBiblioteca.erroAoGravar.charAt(0).toUpperCase() + naBiblioteca.erroAoGravar.slice(1)}. O Apud tenta de novo na próxima mudança.
         </p>
       )}
 
-      {daBiblioteca && aba === "biblioteca" && !formulario ? (
+      {daBiblioteca && trazendo ? (
+        <TrazerObras
+          arquivo={trazendo}
+          existentes={[...referencias.map((r) => r.id), ...(naBiblioteca.biblioteca?.obras.map((o) => o.codigo) ?? [])]}
+          outras={referencias}
+          biblioteca={naBiblioteca.biblioteca}
+          estilo={estilo}
+          tambemNoTrabalho
+          aoTrazer={(obras, tambem) => {
+            const r = trazerParaALoja(daBiblioteca.loja, obras, tambem, referencias);
+            if (!r) return null;
+            if (r.noTrabalho.length) daBiblioteca.aoTrazerVarias(r.noTrabalho);
+            return { entraram: r.entraram, jaEstavam: r.jaEstavam };
+          }}
+          aoFechar={() => setTrazendo(null)}
+        />
+      ) : daBiblioteca && aba === "biblioteca" && !formulario ? (
         <div id="painel-da-gaveta" role="tabpanel" aria-labelledby="aba-da-gaveta-biblioteca">
           <BibliotecaNaGaveta
             loja={daBiblioteca.loja}
@@ -176,6 +242,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           outras={referencias}
           estilo={estilo}
           {...(aoMarcar && formulario.base && (citacoes.get(formulario.base.id) ?? 0) === 0 ? { marca: marcas[formulario.base.id] ?? null, aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(formulario.base!.id, m) } : {})}
+          {...(aoForaDaLista && formulario.base && (citacoes.get(formulario.base.id) ?? 0) > 0 ? { foraDaLista: foraDaLista.includes(formulario.base.id), aoForaDaLista: (f: boolean) => aoForaDaLista(formulario.base!.id, f) } : {})}
           aoSalvar={(r) => {
             aoSalvar(r);
             setFormulario(null);
@@ -191,13 +258,26 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             aoEditarRepetida={(existente) => setFormulario({ base: existente })}
           />
 
-          <div className="gaveta-secao-topo">
+          <div className={`gaveta-secao-topo ${daBiblioteca ? "quebra" : ""}`}>
             <span className="gaveta-rotulo">Fontes cadastradas</span>
             <span style={{ flex: 1 }} />
+            {daBiblioteca && (
+              <>
+                <button type="button" className="btn" style={{ minHeight: 32 }} onClick={() => void escolherObras()} title="Trazer obras do Zotero, do Mendeley ou de outro programa">
+                  Trazer…
+                </button>
+                <LevarObras obras={referencias} nomeDoArquivo={daBiblioteca.nome || "Obras do trabalho"} aoAvisar={setAvisoDeObras} />
+              </>
+            )}
             <button type="button" className="btn" style={{ minHeight: 32 }} onClick={() => setFormulario({})}>
               Adicionar à mão
             </button>
           </div>
+          {avisoDeObras && (
+            <p className={avisoDeObras.tipo === "erro" ? "erro-doi" : "dica-form"} role="status">
+              {avisoDeObras.texto}
+            </p>
+          )}
 
           <div className="busca-e-ordem">
             <label className="oculto" htmlFor="busca-de-fontes">
@@ -252,7 +332,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                         {resumo.titulo}
                         <br />
                         <span className="dica-form">
-                          {resumo.tipo} · {situacaoDaObra(vezes, marcas[r.id])}
+                          {resumo.tipo} · {situacaoDaObra(vezes, marcas[r.id], nosBlocos.get(r.id) ?? 0)}
                         </span>
                       </span>
                       <button type="button" className="mini" onClick={() => setFormulario({ base: r })}>
@@ -274,6 +354,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                       </button>
                     </div>
                     {aoMarcar && vezes === 0 && <MarcasDaObra marca={marcas[r.id]} aoMarcar={(m) => aoMarcar(r.id, m)} />}
+                    {aoForaDaLista && vezes > 0 && <ForaDaListaDaObra fora={foraDaLista.includes(r.id)} aoMudar={(f) => aoForaDaLista(r.id, f)} />}
                     {apagando === r.id && (
                       <div className="confirmar-apagar" role="alertdialog" aria-label="Confirmar que vai apagar a fonte">
                         <p>{avisoDeApagar(vezes, nosBlocos.get(r.id) ?? 0) ?? (marcas[r.id] ? `Esta fonte está marcada como ${NOME_DA_MARCA[marcas[r.id]]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta fonte? Isso não pode ser desfeito.")}</p>

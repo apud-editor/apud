@@ -1,0 +1,126 @@
+// As telas de trazer e levar obras (5f-4b), desenhadas sem navegador (renderToStaticMarkup).
+
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import type { Referencia } from "../documento/modelo";
+import { BIBLIOTECA_VAZIA, cadastrarNaBiblioteca } from "../biblioteca/biblioteca";
+import type { LojaDaBiblioteca } from "../biblioteca/guardada";
+import { ForaDaListaDaObra } from "./MarcasDaObra";
+import FormularioDeReferencia from "./FormularioDeReferencia";
+import Gaveta from "./Gaveta";
+import { ListaParaConferir, posicoesJaNaBiblioteca } from "./TrazerObras";
+import { MenuDeFormatos } from "./LevarObras";
+
+const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "A." }], titulo, data: { ano: 2020 } }) as unknown as Referencia;
+const nada = () => {};
+
+describe("a lista para conferir ao trazer", () => {
+  const obras = [
+    { referencia: livro("a", "Silva", "Um livro novo"), perdas: [] },
+    { referencia: livro("b", "Souza", "Um livro repetido"), perdas: ["o campo “extra” ficou guardado, sem forma"] },
+  ];
+  const html = renderToStaticMarkup(<ListaParaConferir obras={obras} marcadas={new Set([0])} repetidas={new Set([1])} aoMarcar={nada} aoConferir={nada} />);
+
+  it("a obra nova vem marcada, e a repetida desmarcada, com o aviso de que já está na biblioteca", () => {
+    const [primeira, segunda] = html.split("<li ").slice(1);
+    expect(primeira).toMatch(/<input[^>]*type="checkbox"[^>]*checked=""/);
+    expect(primeira).not.toContain("já está na biblioteca");
+    expect(segunda).not.toMatch(/checked=""/);
+    expect(segunda).toContain("já está na biblioteca");
+  });
+
+  it("cada caixinha diz a obra, e há um \"Conferir\" por obra", () => {
+    expect(html).toContain('aria-label="Trazer ');
+    expect(html.match(/>Conferir</g)).toHaveLength(2);
+  });
+
+  it("o que não coube só aparece na obra que tem perdas", () => {
+    expect(html.match(/O que não coube/g)).toHaveLength(1);
+    expect(html).toContain("ficou guardado, sem forma");
+  });
+});
+
+describe("quais obras já estão na biblioteca", () => {
+  it("acha as que a biblioteca tem e as repetidas dentro do próprio arquivo", () => {
+    const { biblioteca } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, livro("x", "Silva", "Um livro novo"), "2026-12-06T10:00:00Z");
+    const lidas = [livro("a", "Silva", "Um livro novo"), livro("b", "Souza", "Outro"), livro("c", "Souza", "Outro")];
+    expect([...posicoesJaNaBiblioteca(biblioteca, lidas)]).toEqual([0, 2]);
+  });
+  it("sem biblioteca aberta, nenhuma é repetida", () => {
+    expect(posicoesJaNaBiblioteca(null, [livro("a", "Silva", "Um")]).size).toBe(0);
+  });
+});
+
+describe("o menu de \"Levar…\"", () => {
+  it("oferece os três formatos, dizendo que o CSL-JSON não perde nada", () => {
+    const html = renderToStaticMarkup(<MenuDeFormatos aoEscolher={nada} />);
+    expect(html).toContain("CSL-JSON");
+    expect(html).toContain("BibTeX");
+    expect(html).toContain("RIS");
+    expect(html).toContain("Não perde nada");
+    expect(html.match(/role="menuitem"/g)).toHaveLength(3);
+  });
+});
+
+describe("o formulário de uma obra que veio de um arquivo", () => {
+  const abrir = () =>
+    renderToStaticMarkup(
+      <FormularioDeReferencia base={livro("a", "Silva", "Um livro")} origemDoArquivo={{ arquivo: "zotero.bib", perdas: ["o campo “extra” ficou guardado"] }} existentes={[]} aoSalvar={nada} aoCancelar={nada} />,
+    );
+  it("diz de onde a obra veio e o que ficou de fora, sem falar do Crossref", () => {
+    const html = abrir();
+    expect(html).toContain("Conferir a obra do arquivo");
+    expect(html).toContain("zotero.bib");
+    expect(html).toContain("o campo “extra” ficou guardado");
+    expect(html).not.toContain("Crossref");
+    expect(html).toContain("Guardar a correção");
+    expect(html).toContain("Voltar à lista");
+  });
+});
+
+describe("a marca \"fora da lista\"", () => {
+  it("na linha da obra citada: o botão para tirar da lista, e o selo quando já está fora", () => {
+    expect(renderToStaticMarkup(<ForaDaListaDaObra fora={false} aoMudar={nada} />)).toContain("tirar da lista de referências");
+    const fora = renderToStaticMarkup(<ForaDaListaDaObra fora aoMudar={nada} />);
+    expect(fora).toContain("fora da lista");
+    expect(fora).toContain("pôr na lista");
+  });
+
+  const loja = { estado: () => ({ tipo: "pronta", biblioteca: BIBLIOTECA_VAZIA }), atual: () => BIBLIOTECA_VAZIA, erroAoGravar: () => null, carregar: async () => ({ tipo: "pronta", biblioteca: BIBLIOTECA_VAZIA }), ouvir: () => () => {} } as unknown as LojaDaBiblioteca;
+  const citada = [{ tipo: "paragrafo", trechos: [{ citacao: { tipo: "parenteses", obras: [{ referencia: "a" }] } }] }] as never;
+  const gaveta = (extra: object = {}, daBiblioteca = true) =>
+    renderToStaticMarkup(
+      <Gaveta
+        referencias={[livro("a", "Silva", "Citada"), livro("b", "Souza", "Não citada")]}
+        escolhas={[]}
+        nomeDaNorma="ABNT"
+        lerBlocos={() => citada}
+        mudancas={new EventTarget()}
+        aoSalvar={nada}
+        aoApagar={nada}
+        aoAbrirEscolhas={nada}
+        aoFechar={nada}
+        {...(daBiblioteca ? { biblioteca: { loja, arquivo: "T.apud", nome: "Relato", criadoEm: "2026-12-01T10:00:00Z", lerTrabalhos: async () => [], aoTrazer: nada, aoTrazerVarias: nada } } : {})}
+        {...extra}
+      />,
+    );
+
+  it("a gaveta oferece o controle só na obra citada, e só quando quem a usa o liga", () => {
+    const html = gaveta({ aoForaDaLista: nada });
+    expect(html.match(/tirar da lista de referências/g)).toHaveLength(1);
+    expect(gaveta()).not.toContain("tirar da lista de referências");
+  });
+
+  it("a obra que já está fora mostra o selo", () => {
+    expect(gaveta({ aoForaDaLista: nada, foraDaLista: ["a"] })).toContain("fora da lista");
+  });
+
+  it("com a biblioteca, a gaveta tem \"Trazer…\" e \"Levar…\"; sem ela (documento de exemplo), não tem", () => {
+    const com = gaveta();
+    expect(com).toContain("Trazer…");
+    expect(com).toContain("Levar…");
+    const sem = gaveta({}, false);
+    expect(sem).not.toContain("Trazer…");
+    expect(sem).not.toContain("Levar…");
+  });
+});

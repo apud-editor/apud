@@ -6815,3 +6815,83 @@ body.arrastando-divisa * {
   color: var(--tinta-suave);
   font-style: italic;
 }
+
+/* Trazer e levar obras (5f-4b) */
+.trazer-obras {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trazer-caixa {
+  flex: none;
+  margin: 3px 6px 0 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--destaque);
+}
+.trazer-perdas {
+  margin: 4px 0 0 22px;
+  font-size: 13px;
+  color: var(--tinta-suave);
+}
+.trazer-perdas summary {
+  cursor: pointer;
+}
+.trazer-perdas ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+.levar-obras {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.menu-levar {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 250px;
+  margin-top: 4px;
+  padding: 4px;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--folha);
+  box-shadow: var(--sombra);
+}
+.menu-levar-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.menu-levar-item:hover,
+.menu-levar-item:focus-visible {
+  background: var(--hov);
+}
+/* Com "Trazer…" e "Levar…" a mais, os botões vão para uma linha embaixo do título da seção (a gaveta é estreita). */
+.gaveta-secao-topo.quebra {
+  flex-wrap: wrap;
+}
+.gaveta-secao-topo.quebra .gaveta-rotulo {
+  flex: 1 0 100%;
+}
+.gaveta-secao-topo.quebra > span[style] {
+  display: none;
+}
+.trazer-obras .gaveta-secao-topo {
+  margin: 0;
+}
+.trazer-obras .dica-form {
+  margin: 0;
+}
