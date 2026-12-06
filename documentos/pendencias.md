@@ -6,20 +6,21 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 05/12/2026 (main em 8456e8f, depois da 5f-3b). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
+- Conferido no código em 05/12/2026 (depois da 5f-4a). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
-## 5f-4, as telas da 5f (Sonnet)
-1. **Os tipos novos na escolha do tipo** (5f-1b-1 e 5f-1b-2). O formulário ainda só oferece os 10 de antes (`TIPOS_NO_FORMULARIO`, src/referencias/formulario.ts):
-   - os seis da 5f-1b-1 (botões e perguntas curtas) e os campos deles sem tela: as datas do julgamento e do depósito, os papéis da patente, o caso do verbete (dicionário ou enciclopédia) e o texto da referência genérica, com o itálico e o negrito;
-   - os oito da 5f-1b-2, com os casos (filme ou vídeo, música ou podcast, entrevista, carta ou e-mail, programa ou conjunto de dados) e os papéis (direção, produção, intérpretes, roteiro, compositor, quem apresenta, quem entrevista, o destinatário).
-2. **Os campos novos no formulário** (5f-1a), com o "+" dos campos raros. Também:
-   - o "autor do livro" no capítulo, e o "+ Capítulo" de um livro de autores levando os nomes;
-   - a marca "fora da lista" na gaveta e na janelinha da referência;
-   - a troca da chave legível.
-3. **A tela de trazer** (5f-2a): o arquivo, a lista para conferir com as repetidas, "já está na biblioteca", "trazer assim mesmo" e as perdas. **A de levar**, da biblioteca e do trabalho, em CSL-JSON, BibTeX e RIS. Ela pode dizer que o CSL-JSON é o formato sem perda (5f-2b; as perdas estão em documentos/estado/5f-2b.md). Hoje src/trazer/ não tem tela.
-4. **A citation-js carregada só quando a pessoa for trazer ou levar** (5f-2b): import dinâmico, porque ela pesa cerca de 69 KB comprimidos. Hoje src/trazer/bibtex-ris.ts a importa direto. Quando ela passar a ir no programa, pôr a linha dela, com a da `moo` (BSD-3), na janela "Sobre o Apud" (`PECAS_DE_OUTROS`, src/telas/Sobre.tsx).
-5. **As telas de buscar pelo ISBN e pelo título** (5f-2c): a lista para escolher, com "já está no trabalho". **O "colar no @"** (`oQueFoiColado`, hoje só em src/referencias/buscaIsbn.ts). Conferir no Windows se a BrasilAPI e a Open Library respondem ao programa (o Crossref já responde). Se uma recusar o pedido vindo do programa, passá-lo pelo lado do Rust: o plugin de rede do Tauri, que o programa ainda não tem.
-6. **Na gaveta, a obra que só está num bloco "Referência da obra" aparece como "ainda não citada"** (5f-3b; `situacaoDaObra`, src/referencias/marcas.ts). Pode valer dizer "em 1 bloco".
+## 5f-4b, trazer, levar e a marca "fora da lista" (Sonnet)
+1. **A tela de trazer** (5f-2a): o arquivo, a lista para conferir com as repetidas, "já está na biblioteca", "trazer assim mesmo" e as perdas. **A de levar**, da biblioteca e do trabalho, em CSL-JSON, BibTeX e RIS. Ela pode dizer que o CSL-JSON é o formato sem perda (5f-2b; as perdas estão em documentos/estado/5f-2b.md). Hoje src/trazer/ não tem tela. A janela "Salvar como" segue o jeito do `exportar_pdf`.
+2. **A citation-js carregada só quando a pessoa for trazer ou levar** (5f-2b): import dinâmico, porque ela pesa cerca de 69 KB comprimidos. Hoje src/trazer/bibtex-ris.ts a importa direto. Quando ela passar a ir no programa, pôr a linha dela, com a da `moo` (BSD-3), na janela "Sobre o Apud" (`PECAS_DE_OUTROS`, src/telas/Sobre.tsx).
+3. **A marca "fora da lista" na gaveta e na janelinha da referência** (5f-1a): hoje `foraDaLista` só é lido em src/telas/TelaDoTrabalho.tsx e não tem onde ligar.
+4. **Na gaveta, a obra que só está num bloco "Referência da obra" aparece como "ainda não citada"** (5f-3b; `situacaoDaObra`, src/referencias/marcas.ts). Pode valer dizer "em 1 bloco".
+5. **O "origemDoi" do formulário** diz que os dados "vieram do Crossref". Com as obras trazidas de arquivo e da busca por ISBN, o texto precisa dizer de onde vieram (5f-4a).
+
+## 5f-4c, buscar e colar (Sonnet)
+1. **As telas de buscar pelo ISBN e pelo título** (5f-2c): a lista para escolher, com "já está no trabalho". **O "colar no @"** (`oQueFoiColado`, hoje só em src/referencias/buscaIsbn.ts). Conferir no Windows se a BrasilAPI e a Open Library respondem ao programa (o Crossref já responde). Se uma recusar o pedido vindo do programa, passá-lo pelo lado do Rust: o plugin de rede do Tauri, que o programa ainda não tem.
+2. **A dica "Este modelo não mostra este dado" para o que não é texto** (5f-4a): hoje ela vale só para os campos de texto (`camposQueOModeloMostra`). Os papéis, a obra original, as datas do julgamento e do depósito e o caso do tipo ainda não são sondados pelo estilo.
+
+## 5f-5, arrastar o PDF (Sonnet; Opus se a leitura do PDF pedir)
+1. **Cadastrar pelo endereço (URL)** (pedido do uso; escolha do Francisco em 05/12/2026: vai para a 5f-5, junto de arrastar o PDF): o Apud lê da página o título, o autor, a data e o site e abre o formulário para conferir. Pode ler o texto colado ou o endereço digitado no "@" (5f-4c).
 
 ## Sistemas numérico e de notas
 1. **A obra "fora da lista" num estilo numérico** sai, no texto, na forma autor e data do Apud, como a obra original de um apud (5f-1a). Os Sistemas decidem a forma dela.
@@ -94,7 +95,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 11. **O Plano do projeto** (o artefato) pode ganhar uma linha com o motor escolhido (citeproc-js pela CPAL) e o resultado das provas, se o Francisco quiser.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
-- **O formulário guarda o que não mostra** quando o tipo não muda (5f-1a), por exemplo um dado que veio de fora e a pessoa não vê para apagar. A tela da 5f-4 mostra os campos novos.
+- **O formulário guarda o que não mostra** quando o tipo não muda (5f-1a): o DOI (já aparece escrito no alto), o `semForma` (o que o CSL-JSON, o BibTeX e o RIS trouxeram sem lugar no Apud) e o que veio do Zotero e o tipo não usa. De propósito: a obra volta igual ao levar. Desde a 5f-4a, todo dado de descrição (ISBN, idioma, coleção…) e todo papel que a obra traz aparecem na tela, de qualquer tipo, para a pessoa poder apagar.
 - **Os dados que só o Apud guarda** voltam da cópia mesmo quando a obra foi editada no Zotero. A exceção são os que ficam dentro dos nomes: o nome conhecido e as partes da instituição só voltam com a cópia inteira; na jurisprudência, a jurisdição volta pelo tribunal (5f-2a).
 - **Um modelo de baixo que já tem um problema impede apagar o de cima**, com o motivo (PR #104). Se acontecer, dá para soltar pela soma das camadas, sem a conferência pelo resultado.
 - **Da 5d:**

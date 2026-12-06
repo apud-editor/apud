@@ -56,10 +56,14 @@ function letra(n: number): string {
  */
 export function chaveLivre(r: Referencia, usadas: ReadonlySet<string>): string {
   const base = chaveSemLetra(r);
-  if (!usadas.has(base)) return base;
+  return usadas.has(base) ? chaveComLetra(base, usadas) : base;
+}
+
+/** A primeira chave livre com letra depois de uma chave que já é de outra obra: `silva2020a`, `silva2020b`… (a tela sugere quando a pessoa repete uma chave). As usadas valem sem diferença de maiúsculas. */
+export function chaveComLetra(chave: string, usadas: ReadonlySet<string>): string {
   for (let i = 0; ; i++) {
-    const chave = base + letra(i);
-    if (!usadas.has(chave)) return chave;
+    const nova = chave + letra(i);
+    if (!usadas.has(nova) && !usadas.has(nova.toLowerCase())) return nova;
   }
 }
 

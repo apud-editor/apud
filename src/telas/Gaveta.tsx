@@ -173,6 +173,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           origemDoi={formulario.origemDoi}
           rascunho={formulario.rascunho}
           existentes={referencias.map((r) => r.id)}
+          outras={referencias}
           estilo={estilo}
           {...(aoMarcar && formulario.base && (citacoes.get(formulario.base.id) ?? 0) === 0 ? { marca: marcas[formulario.base.id] ?? null, aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(formulario.base!.id, m) } : {})}
           aoSalvar={(r) => {
