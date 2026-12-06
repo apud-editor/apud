@@ -5,6 +5,7 @@
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
 use apud_arquivos::{gravar_atomico, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -394,6 +395,36 @@ fn abrir_pdf_exportado(estado: State<Estado>) -> Result<(), String> {
     }
 }
 
+/// O que a interface recebe de uma página da internet (5f-5b).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PaginaLida {
+    status: u16,
+    tipo: String,
+    endereco_final: String,
+    texto: String,
+}
+
+/// O "User-Agent" do Apud: o nome, a versão e onde achar quem é (o Crossref pede um contato).
+fn user_agent_do_apud() -> String {
+    format!("Apud/{} (editor de texto academico; +https://github.com/apud-editor/apud)", env!("CARGO_PKG_VERSION"))
+}
+
+/// Lê uma página (ou o JSON de um serviço) da internet. A lógica e os limites (só http e https, só GET, o tempo, o
+/// tamanho, os redirecionamentos e a recusa da rede local) moram em apud-leitor (pasta leitor/), com testes.
+/// O erro volta como um código curto que a interface traduz: "invalido", "rede-local", "sem-internet", "demorou",
+/// "grande-demais" ou "redirecionamentos".
+#[tauri::command]
+async fn ler_pagina(endereco: String, aceitar: String) -> Result<PaginaLida, String> {
+    let opcoes = OpcoesDoLeitor::novo(user_agent_do_apud(), aceitar);
+    // O pedido espera pela rede: sai da fila principal para não travar a janela.
+    tauri::async_runtime::spawn_blocking(move || ler_pagina_da_internet(&endereco, &opcoes))
+        .await
+        .map_err(|_| "sem-internet".to_string())?
+        .map(|p| PaginaLida { status: p.status, tipo: p.tipo, endereco_final: p.endereco_final, texto: p.texto })
+        .map_err(|e| e.codigo().to_string())
+}
+
 /// Desfaz o "%20" e companhia do nome que veio da interface (encodeURIComponent).
 fn percent_decode(s: &str) -> String {
     let bytes = s.as_bytes();
@@ -457,7 +488,8 @@ pub fn run() {
             escolher_modelo,
             mandar_obras,
             escolher_obras,
-            abrir_pdf_exportado
+            abrir_pdf_exportado,
+            ler_pagina
         ])
         .run(tauri::generate_context!())
         .expect("erro ao iniciar o Apud");

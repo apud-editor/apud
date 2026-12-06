@@ -33,6 +33,10 @@ jobs:
       - name: Testes da gravação dos arquivos
         run: cargo test --manifest-path src-tauri/arquivos/Cargo.toml
 
+      # 3b. O leitor de páginas da internet (módulo em Rust: os limites e a recusa da rede local).
+      - name: Testes do leitor de páginas
+        run: cargo test --manifest-path src-tauri/leitor/Cargo.toml
+
       # 4. Documento de prova: compara com os gabaritos e gera os PDFs.
       - name: Documento de prova
         run: npm run prova

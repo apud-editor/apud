@@ -10,6 +10,8 @@ testes/prova/saida/
 
 src-tauri/arquivos/target
 src-tauri/arquivos/Cargo.lock
+src-tauri/leitor/target
+src-tauri/leitor/Cargo.lock
 testes/artigos/saida/
 testes/trabalho-de-teste/saida/
 
