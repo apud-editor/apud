@@ -212,11 +212,11 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
             }}
           />
           {buscando ? (
-            <button type="button" className="btn" onClick={cancelarBusca}>
+            <button key="cancelar" type="button" className="btn" onClick={cancelarBusca}>
               Cancelar
             </button>
           ) : (
-            <button type="submit" className="btn primario">
+            <button key="buscar" type="submit" className="btn primario">
               Buscar
             </button>
           )}

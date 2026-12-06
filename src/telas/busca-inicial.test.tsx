@@ -65,3 +65,44 @@ describe("a busca que um PDF deixa pronta vale uma vez só", () => {
     expect(consultar.mock.calls.length).toBe(consultasAntes);
   });
 });
+
+describe("o Cancelar da busca em andamento", () => {
+  let raiz: Root;
+  let div: HTMLDivElement;
+  beforeEach(() => {
+    div = document.createElement("div");
+    document.body.appendChild(div);
+    raiz = createRoot(div);
+  });
+  afterEach(() => {
+    act(() => raiz.unmount());
+    div.remove();
+  });
+
+  it("cancela de verdade: a busca não recomeça (o botão Cancelar não pode ser o mesmo elemento que vira o Buscar)", async () => {
+    // Uma consulta que não responde, até a pessoa cancelar.
+    const consultar = vi.fn((_doi: string, sinal: AbortSignal) => new Promise<RespostaDaConsulta>((resolve) => sinal.addEventListener("abort", () => resolve({ ok: false, erro: "cancelada" }))));
+    await act(async () => raiz.render(<BuscaDeObra referencias={[]} consultar={consultar} aoAchar={() => {}} aoEditarRepetida={() => {}} />));
+    const campo = div.querySelector<HTMLInputElement>("#busca-de-obra")!;
+    await act(async () => {
+      const definir = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!;
+      definir.call(campo, "10.1234/livro.2019.7");
+      campo.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => div.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
+    expect(consultar).toHaveBeenCalledTimes(1);
+    const cancelar = [...div.querySelectorAll("button")].find((b) => b.textContent === "Cancelar")!;
+    expect(cancelar).toBeTruthy();
+
+    await act(async () => cancelar.click());
+    await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+
+    // A causa do defeito: o React reaproveitava o mesmo botão do HTML (que passava de "button" para "submit" no meio do
+    // clique), e o navegador, depois do clique, enviava o formulário. Os dois botões precisam ser elementos diferentes.
+    const buscar = div.querySelector("button[type=submit]")!;
+    expect(buscar).not.toBe(cancelar);
+    expect(consultar).toHaveBeenCalledTimes(1); // não buscou de novo
+    expect(div.textContent).not.toContain("Buscando a obra");
+    expect(div.querySelector("button[type=submit]")?.textContent).toBe("Buscar");
+  });
+});
