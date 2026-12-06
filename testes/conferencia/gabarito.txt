@@ -1,0 +1,501 @@
+# Gabarito da conferência ABNT ↔ APA (5g-1)
+#
+# Cada caso de scripts/conferencia-casos.ts como sai no PDF, nas duas normas: o texto
+# do caso e a lista de referências. Itálico entre * *, negrito entre ** **, a citação
+# longa com "> ", os avisos com "! ". O comando "npm run conferencia" compara a saída com este arquivo.
+# Só mude este arquivo depois de conferir a mudança contra a norma.
+
+=== um-autor: um autor, entre parênteses e na narrativa, com a página
+--- ABNT
+Texto (Silva, 2019, p. 15). Para Silva (2019, p. 15), texto.
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Texto (Silva, 2019, p. 15). Para Silva (2019, p. 15), texto.
+== Referências ==
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== nome-completo: a narrativa com o nome completo do cadastro
+--- ABNT
+Como diz João Pedro Silva (2019), texto.
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Como diz João Pedro Silva (2019), texto.
+== Referências ==
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== nome-conhecido: a narrativa com o nome pelo qual a pessoa é conhecida
+--- ABNT
+Como diz Juliana Pavan (2025), texto.
+== REFERÊNCIAS ==
+- PAVAN, Juliana Martins. **Escuta e cuidado**. Petrópolis: Vozes, 2025.
+--- APA
+Como diz Juliana Pavan (2025), texto.
+== Referências ==
+- Pavan, J. M. (2025). *Escuta e cuidado*. Vozes.
+
+=== so-o-ano: a narrativa com só o ano (o nome escrito na frase)
+--- ABNT
+Para Pavan (2025, p. 3), texto.
+== REFERÊNCIAS ==
+- PAVAN, Juliana Martins. **Escuta e cuidado**. Petrópolis: Vozes, 2025.
+--- APA
+Para Pavan (2025, p. 3), texto.
+== Referências ==
+- Pavan, J. M. (2025). *Escuta e cuidado*. Vozes.
+
+=== dois-autores: dois autores, entre parênteses e na narrativa
+--- ABNT
+Texto (Dias; Lopes, 2025, p. 4). Para Dias e Lopes (2025), texto.
+== REFERÊNCIAS ==
+- DIAS, Eva; LOPES, Ivo. **Vínculo terapêutico na atenção psicossocial**. Petrópolis: Vozes, 2025.
+--- APA
+Texto (Dias & Lopes, 2025, p. 4). Para Dias e Lopes (2025), texto.
+== Referências ==
+- Dias, E., & Lopes, I. (2025). *Vínculo terapêutico na atenção psicossocial*. Vozes.
+
+=== tres-autores: três autores, entre parênteses e na narrativa
+--- ABNT
+Texto (Lima; Costa; Reis, 2018). Para Lima, Costa e Reis (2018), texto.
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- APA
+Texto (Lima et al., 2018). Para Lima et al. (2018), texto.
+== Referências ==
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+
+=== quatro-autores: quatro autores (todos na ABNT, o et al. na APA), entre parênteses e na narrativa
+--- ABNT
+Texto (Alves; Brito; Cunha; Dias, 2022). Para Alves, Brito, Cunha e Dias (2022, p. 40), texto.
+== REFERÊNCIAS ==
+- ALVES, Ana Maria; BRITO, Bruno; CUNHA, Carla; DIAS, Davi. **Avaliação psicológica**. São Paulo: Summus, 2022.
+--- APA
+Texto (Alves et al., 2022). Para Alves et al. (2022, p. 40), texto.
+== Referências ==
+- Alves, A. M., Brito, B., Cunha, C., & Dias, D. (2022). *Avaliação psicológica*. Summus.
+
+=== et-al-ate-diferenciar: duas obras do mesmo ano que ficariam iguais com o et al.
+--- ABNT
+Texto (Kapoor; Bloom; Montez, 2017) e (Kapoor; Bloom; Zucker, 2017).
+== REFERÊNCIAS ==
+- KAPOOR, Anil; BLOOM, Bela; MONTEZ, Caio. **Cuidado em rede**. Petrópolis: Vozes, 2017.
+- KAPOOR, Anil; BLOOM, Bela; ZUCKER, Dora. **Cuidado em território**. Petrópolis: Vozes, 2017.
+--- APA
+Texto (Kapoor, Bloom, & Montez, 2017) e (Kapoor, Bloom, & Zucker, 2017).
+== Referências ==
+- Kapoor, A., Bloom, B., & Montez, C. (2017). *Cuidado em rede*. Vozes.
+- Kapoor, A., Bloom, B., & Zucker, D. (2017). *Cuidado em território*. Vozes.
+
+=== mesmo-sobrenome: o mesmo sobrenome, pessoas diferentes (as iniciais)
+--- ABNT
+Texto (Silva, J., 2021; Silva, M., 2021). Para J. Silva (2021), texto.
+== REFERÊNCIAS ==
+- SILVA, José. **Psicopatologia descritiva**. Barueri: Manole, 2021.
+- SILVA, Marta. **Psicoterapia breve**. Barueri: Manole, 2021.
+--- APA
+Texto (J. Silva, 2021; M. Silva, 2021). Para J. Silva (2021), texto.
+== Referências ==
+- Silva, J. (2021). *Psicopatologia descritiva*. Manole.
+- Silva, M. (2021). *Psicoterapia breve*. Manole.
+
+=== mesmo-sobrenome-anos-diferentes: o mesmo sobrenome em anos diferentes
+--- ABNT
+Texto (Silva, 2019) e (Silva, 2021).
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- SILVA, José. **Psicopatologia descritiva**. Barueri: Manole, 2021.
+--- APA
+Texto (J. P. Silva, 2019) e (J. Silva, 2021).
+== Referências ==
+- Silva, J. (2021). *Psicopatologia descritiva*. Manole.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== mesmas-iniciais: o mesmo sobrenome e as mesmas iniciais (os prenomes por extenso)
+--- ABNT
+Texto (Barbosa, Cássio, 2020) e (Barbosa, Celso, 2020).
+== REFERÊNCIAS ==
+- BARBOSA, Cássio. **Clínica do trabalho**. Petrópolis: Vozes, 2020.
+- BARBOSA, Celso. **Clínica da família**. Petrópolis: Vozes, 2020.
+--- APA
+Texto (Barbosa, 2020) e (Barbosa, 2020).
+== Referências ==
+- Barbosa, C. (2020). *Clínica da família*. Vozes.
+- Barbosa, C. (2020). *Clínica do trabalho*. Vozes.
+
+=== instituicao: a instituição por extenso
+--- ABNT
+Texto (Associação Brasileira de Ensino de Psicologia, 2023). Para a Associação Brasileira de Ensino de Psicologia (2023), texto.
+== REFERÊNCIAS ==
+- ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. **Diretrizes para o estágio em psicologia**. Brasília: ABEP, 2023.
+--- APA
+Texto (Associação Brasileira de Ensino de Psicologia, 2023). Para a Associação Brasileira de Ensino de Psicologia (2023), texto.
+== Referências ==
+- Associação Brasileira de Ensino de Psicologia. (2023). *Diretrizes para o estágio em psicologia*. ABEP.
+
+=== instituicao-com-sigla: a instituição com a sigla: a primeira citação e as seguintes
+--- ABNT
+Texto (Instituto Brasileiro de Geografia e Estatística, 2020) e (Instituto Brasileiro de Geografia e Estatística, 2020). Para o Instituto Brasileiro de Geografia e Estatística (2020), texto.
+== REFERÊNCIAS ==
+- INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.
+--- APA
+Texto (Instituto Brasileiro de Geografia e Estatística, 2020) e (Instituto Brasileiro de Geografia e Estatística, 2020). Para o Instituto Brasileiro de Geografia e Estatística (2020), texto.
+== Referências ==
+- Instituto Brasileiro de Geografia e Estatística. (2020). *Censo demográfico*. IBGE.
+
+=== instituicao-com-sigla-narrativa: a instituição com a sigla, citada primeiro na narrativa
+--- ABNT
+Para o Instituto Brasileiro de Geografia e Estatística (2020), texto (Instituto Brasileiro de Geografia e Estatística, 2020).
+== REFERÊNCIAS ==
+- INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.
+--- APA
+Para o Instituto Brasileiro de Geografia e Estatística (2020), texto (Instituto Brasileiro de Geografia e Estatística, 2020).
+== Referências ==
+- Instituto Brasileiro de Geografia e Estatística. (2020). *Censo demográfico*. IBGE.
+
+=== instituicao-subordinada: o órgão de governo com a jurisdição e a subordinação
+--- ABNT
+Texto (Brasil, 2014). Para o Brasil (2014), texto.
+== REFERÊNCIAS ==
+- BRASIL. Ministério da Saúde. Secretaria de Atenção à Saúde. **Cadernos de atenção básica**. Brasília: Ministério da Saúde, 2014.
+--- APA
+Texto (Ministério da Saúde. Secretaria de Atenção à Saúde, 2014). Para o Ministério da Saúde. Secretaria de Atenção à Saúde (2014), texto.
+== Referências ==
+- Ministério da Saúde. Secretaria de Atenção à Saúde. (2014). *Cadernos de atenção básica*. Ministério da Saúde.
+
+=== sem-autor: o livro sem autor (pelo título)
+--- ABNT
+Texto (Guia [...], 2025, p. 3). No Guia [...] (2025), texto.
+== REFERÊNCIAS ==
+- GUIA de normalização de trabalhos acadêmicos. Curitiba: Editora Universitária, 2025.
+--- APA
+Texto (*Guia de normalização de trabalhos acadêmicos*, 2025, p. 3). No *Guia de normalização de trabalhos acadêmicos* (2025), texto.
+== Referências ==
+- *Guia de normalização de trabalhos acadêmicos*. (2025). Editora Universitária.
+
+=== sem-autor-noticia: a notícia sem autor (pelo título)
+--- ABNT
+Texto (Abrigo [...], 2024).
+== REFERÊNCIAS ==
+- ABRIGO municipal amplia vagas no inverno. **Jornal do Litoral**, Itajaí, 3 jul. 2024. Disponível em: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]. Acesso em: 3 jul. 2024.
+--- APA
+Texto (“Abrigo municipal amplia vagas no inverno”, 2024).
+== Referências ==
+- Abrigo municipal amplia vagas no inverno. (2024, 3 de julho). *Jornal do Litoral*. #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]
+
+=== lei: a lei
+--- ABNT
+Texto (Brasil, 2001). A Brasil (2001) diz.
+== REFERÊNCIAS ==
+- BRASIL. **Lei nº 10.216, de 6 de abril de 2001**. Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais. Brasília, DF: Presidência da República, 2001.
+--- APA
+Texto (Lei nº 10.216, 2001). A Lei nº 10.216 (2001) diz.
+== Referências ==
+- Lei nº 10.216, de 6 de abril de 2001 (2001).
+
+=== jurisprudencia: a jurisprudência
+--- ABNT
+Texto (Brasil, 2006).
+== REFERÊNCIAS ==
+- BRASIL. Supremo Tribunal Federal (2. Turma). **Recurso Extraordinário 313060/SP**. Seguro obrigatório contra furto e roubo de automóveis. Relatora: Min. Ellen Gracie, julgado em 29 nov. 2005. Brasília, DF: Supremo Tribunal Federal, 2006.
+--- APA
+Texto (Recurso Extraordinário 313060/SP, 2005).
+== Referências ==
+- Recurso Extraordinário 313060/SP (Supremo Tribunal Federal (2. Turma) 2005).
+
+=== verbete: o verbete sem autor, de um dicionário com autor
+--- ABNT
+Texto (Batuque, 2012).
+== REFERÊNCIAS ==
+- BATUQUE. *In*: CASCUDO, Luís da Câmara. **Dicionário do folclore brasileiro**. 12. ed. São Paulo: Global, 2012. p. 59.
+--- APA
+Texto (Cascudo, 2012).
+== Referências ==
+- Cascudo, L. da C. (2012). Batuque. Em *Dicionário do folclore brasileiro* (12ª ed., p. 59). Global.
+
+=== sem-data: a obra sem data
+--- ABNT
+Texto (Nunes, s.d.). Para Nunes (s.d.), texto.
+== REFERÊNCIAS ==
+- NUNES, Teresa. **Diário de campo**. Recife: Massangana.
+! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+--- APA
+Texto (Nunes, s.d.). Para Nunes (s.d.), texto.
+== Referências ==
+- Nunes, T. (s.d.). *Diário de campo*. Massangana.
+
+=== data-provavel: a obra com a data provável
+--- ABNT
+Texto (Moura, [201-?]).
+== REFERÊNCIAS ==
+- MOURA, Lúcia. **Memórias do hospício**. Recife: Livraria Central, [201-?].
+--- APA
+Texto (Moura, s.d.).
+== Referências ==
+- Moura, L. (s.d.). *Memórias do hospício*. Livraria Central.
+
+=== letras-do-ano: o mesmo autor e ano (2020a e 2020b), separadas e juntas
+--- ABNT
+Texto (Souza, 2020a), (Souza, 2020b) e (Souza, 2020a, 2020b).
+== REFERÊNCIAS ==
+- SOUZA, Maria. **Clínica ampliada**. São Paulo: Hucitec, 2020a.
+- SOUZA, Maria. **Escuta qualificada**. São Paulo: Hucitec, 2020b.
+--- APA
+Texto (Souza, 2020a), (Souza, 2020b) e (Souza, 2020a, 2020b).
+== Referências ==
+- Souza, M. (2020a). *Clínica ampliada*. Hucitec.
+- Souza, M. (2020b). *Escuta qualificada*. Hucitec.
+
+=== mesmo-autor-anos: o mesmo autor em anos diferentes, numa citação só
+--- ABNT
+Texto (Rudio, 2002, 2003).
+== REFERÊNCIAS ==
+- RUDIO, Franz. **Introdução ao projeto de pesquisa**. Petrópolis: Vozes, 2002.
+- RUDIO, Franz. **Orientação não diretiva**. Petrópolis: Vozes, 2003.
+--- APA
+Texto (Rudio, 2002, 2003).
+== Referências ==
+- Rudio, F. (2002). *Introdução ao projeto de pesquisa*. Vozes.
+- Rudio, F. (2003). *Orientação não diretiva*. Vozes.
+
+=== data-original: a tradução com a data da obra original
+--- ABNT
+Texto (Freud, 2010, p. 12). Para Freud (2010), texto.
+== REFERÊNCIAS ==
+- FREUD, Sigmund. **O mal-estar na civilização**. Tradução: Paulo César de Souza. São Paulo: Penguin, 2010.
+--- APA
+Texto (Freud, 1930/2010, p. 12). Para Freud (1930/2010), texto.
+== Referências ==
+- Freud, S. (2010). *O mal-estar na civilização* (P. C. de Souza, Trad.). Penguin. (Trabalho original publicado em 1930)
+
+=== varias-obras: várias obras numa citação (a ordem alfabética)
+--- ABNT
+Texto (Associação Brasileira de Ensino de Psicologia, 2023; Ferraz, 2024; Lima; Costa; Reis, 2018; Silva, 2019).
+== REFERÊNCIAS ==
+- ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. **Diretrizes para o estágio em psicologia**. Brasília: ABEP, 2023.
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Texto (Associação Brasileira de Ensino de Psicologia, 2023; Ferraz, 2024; Lima et al., 2018; Silva, 2019).
+== Referências ==
+- Associação Brasileira de Ensino de Psicologia. (2023). *Diretrizes para o estágio em psicologia*. ABEP.
+- Ferraz, L. (2024). *Grupos terapêuticos com adolescentes*. Vozes.
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== apud-escrito: o apud com a obra original escrita à mão
+--- ABNT
+Texto (Freud, 1915 *apud* Costa, 2021, p. 12).
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- APA
+Texto (Freud, 1915, como citado em Costa, 2021, p. 12).
+== Referências ==
+- Costa, H. (2021). O acolhimento no serviço de saúde mental. Em R. Melo & S. Nunes (Orgs.), *Psicologia e saúde coletiva* (pp. 9–30). Artmed.
+
+=== apud-cadastrado: o apud com a obra original cadastrada
+--- ABNT
+Texto (Freud, 1915 *apud* Costa, 2021, p. 12).
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- APA
+Texto (Freud, 1915, como citado em Costa, 2021, p. 12).
+== Referências ==
+- Costa, H. (2021). O acolhimento no serviço de saúde mental. Em R. Melo & S. Nunes (Orgs.), *Psicologia e saúde coletiva* (pp. 9–30). Artmed.
+
+=== apud-com-antes: o apud com o texto antes e depois
+--- ABNT
+Texto (cf. Freud, 1915 *apud* Costa, 2021, p. 12, grifos no original).
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- APA
+Texto (cf. Freud, 1915, como citado em Costa, 2021, p. 12, grifos no original).
+== Referências ==
+- Costa, H. (2021). O acolhimento no serviço de saúde mental. Em R. Melo & S. Nunes (Orgs.), *Psicologia e saúde coletiva* (pp. 9–30). Artmed.
+
+=== paginas: um intervalo de páginas
+--- ABNT
+Texto (Silva, 2019, p. 4-5).
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Texto (Silva, 2019, pp. 4–5).
+== Referências ==
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== localizador-outro: os localizadores que não são página (local., cap., min)
+--- ABNT
+Texto (Garcia, 2015, local. 7), (Silva, 2019, cap. 3) e (Ferraz, 2024, min 12).
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Texto (Garcia, 2015, local. 7), (Silva, 2019, cap. 3) e (Ferraz, 2024, min 12).
+== Referências ==
+- Ferraz, L. (2024). *Grupos terapêuticos com adolescentes*. Vozes.
+- Garcia, P. (2015). *Terapia cognitiva*. Sinopsys.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== antes-e-depois: o texto antes e depois da obra, entre parênteses e na narrativa
+--- ABNT
+Texto (cf. Silva, 2019, p. 15, grifos no original). E ver Ferraz (2024, passim).
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Texto (cf. Silva, 2019, p. 15, grifos no original). E ver Ferraz (2024, passim).
+== Referências ==
+- Ferraz, L. (2024). *Grupos terapêuticos com adolescentes*. Vozes.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== antes-em-varias: o texto antes de uma das obras de uma citação com várias
+--- ABNT
+Texto (Rudio, 2002; ver também Rudio, 2003).
+== REFERÊNCIAS ==
+- RUDIO, Franz. **Introdução ao projeto de pesquisa**. Petrópolis: Vozes, 2002.
+- RUDIO, Franz. **Orientação não diretiva**. Petrópolis: Vozes, 2003.
+--- APA
+Texto (Rudio, 2002; ver também Rudio, 2003).
+== Referências ==
+- Rudio, F. (2002). *Introdução ao projeto de pesquisa*. Vozes.
+- Rudio, F. (2003). *Orientação não diretiva*. Vozes.
+
+=== grifo: a citação direta com o destaque seu (grifo nosso)
+--- ABNT
+Ele diz que “o cuidado é *escuta*” (Silva, 2019, p. 47, grifo nosso).
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Ele diz que “o cuidado é *escuta* [ênfase adicionada]” (Silva, 2019, p. 47).
+== Referências ==
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== traducao: a citação direta traduzida por quem escreve (tradução nossa)
+--- ABNT
+Ele diz que “a supervisão é uma relação” (Smith, 2019, p. 4, tradução nossa).
+== REFERÊNCIAS ==
+- SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
+--- APA
+Ele diz que “a supervisão é uma relação” (Smith, 2019, p. 4, tradução nossa).
+== Referências ==
+- Smith, J. (2019). *Clinical supervision in practice*. Northfield Press.
+
+=== grifo-e-traducao: o destaque seu e a tradução juntos, na narrativa
+--- ABNT
+Para Smith (2019, p. 9, grifo nosso, tradução nossa), “a supervisão é *cuidado*”.
+== REFERÊNCIAS ==
+- SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
+--- APA
+Para Smith (2019, p. 9, tradução nossa), “a supervisão é *cuidado* [ênfase adicionada]”.
+== Referências ==
+- Smith, J. (2019). *Clinical supervision in practice*. Northfield Press.
+
+=== direta-curta: a citação direta curta, no parágrafo
+--- ABNT
+Para Lima, Costa e Reis (2018, p. 4), “o acolhimento começa na porta”.
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- APA
+Para Lima et al. (2018, p. 4), “o acolhimento começa na porta”.
+== Referências ==
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+
+=== direta-sem-pagina: a citação direta sem a página (o aviso, e o PDF sai igual)
+--- ABNT
+Ela diz que “o vínculo vem primeiro” (Ferraz, 2024).
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+! direta-sem-pagina: a citação direta de Ferraz está sem página. A norma pede a página (ou outro localizador, como local. 7).
+--- APA
+Ela diz que “o vínculo vem primeiro” (Ferraz, 2024).
+== Referências ==
+- Ferraz, L. (2024). *Grupos terapêuticos com adolescentes*. Vozes.
+! direta-sem-pagina: a citação direta de Ferraz está sem página. A norma pede a página (ou outro localizador, como local. 7).
+
+=== direta-longa: a citação direta longa, em bloco, com dois parágrafos
+--- ABNT
+Texto antes da citação longa.
+> O acolhimento é uma prática que atravessa todo o serviço.
+>
+> Ele começa na porta e segue no cuidado (Lima; Costa; Reis, 2018, p. 4-5).
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- APA
+Texto antes da citação longa.
+> O acolhimento é uma prática que atravessa todo o serviço.
+>
+> Ele começa na porta e segue no cuidado. (Lima et al., 2018, pp. 4–5)
+== Referências ==
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+
+=== direta-longa-com-grifo: a citação direta longa com o destaque seu
+--- ABNT
+> O acolhimento é uma prática que *atravessa todo o serviço* e começa na porta (Silva, 2019, p. 20, grifo nosso).
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+> O acolhimento é uma prática que *atravessa todo o serviço* [ênfase adicionada] e começa na porta. (Silva, 2019, p. 20)
+== Referências ==
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== direta-longa-grifo-em-outro-paragrafo: a citação direta longa de dois parágrafos, com o destaque seu no primeiro
+--- ABNT
+> O acolhimento é uma prática que *atravessa todo o serviço*.
+>
+> Ele começa na porta (Silva, 2019, p. 20-21, grifo nosso).
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+> O acolhimento é uma prática que *atravessa todo o serviço* [ênfase adicionada].
+>
+> Ele começa na porta. (Silva, 2019, pp. 20–21)
+== Referências ==
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== grifo-narrativa: o destaque seu na narrativa, com o trecho citado depois
+--- ABNT
+Para Silva (2019, p. 47, grifo nosso), “o cuidado é *escuta*”.
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Para Silva (2019, p. 47), “o cuidado é *escuta* [ênfase adicionada]”.
+== Referências ==
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+
+=== fala-de-participante: a fala de participante e a comunicação pessoal
+--- ABNT
+“Fui bem recebida” (Usuária A). (R. Melo, comunicação pessoal, 3 de março de 2026).
+--- APA
+“Fui bem recebida” (Usuária A). (R. Melo, comunicação pessoal, 3 de março de 2026).
+
+=== a-mao: a citação escrita à mão na ABNT: não muda com a norma, e a APA avisa que o montado mudou
+--- ABNT
+Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- APA
+Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
+== Referências ==
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Lima et al., 2018, p. 4)”. Para voltar ao automático, abra a citação.
+
+=== fora-da-lista: a obra “fora da lista”: citada no texto, fora da lista
+--- ABNT
+Texto (Ferraz, 2024) e (Garcia, 2015).
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+--- APA
+Texto (Ferraz, 2024) e (Garcia, 2015).
+== Referências ==
+- Ferraz, L. (2024). *Grupos terapêuticos com adolescentes*. Vozes.
+
+=== referencia-da-obra: o bloco “Referência da obra” (a resenha) e a citação da obra
+--- ABNT
+- TELES, Luísa. **A clínica na rua**. Petrópolis: Vozes, 2016.
+A autora Teles (2016, p. 8) escreve sobre a rua (Teles, 2016, p. 9).
+--- APA
+- Teles, L. (2016). *A clínica na rua*. Vozes.
+A autora Teles (2016, p. 8) escreve sobre a rua (Teles, 2016, p. 9).

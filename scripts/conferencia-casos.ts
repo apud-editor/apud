@@ -1,0 +1,253 @@
+// Os casos da conferência ABNT ↔ APA (5g-1): todas as formas de citação que o
+// Apud tem, cada uma num caso com nome. A lista saiu do código, e não de
+// memória: o tipo `Citacao` e `ObraCitada` (src/documento/referencias.ts), as
+// formas do autor (`FormaDoAutor`, src/citacoes/motor.ts) e as regras que o
+// motor lê (os autores, a instituição, o título, o ano, o localizador, o apud,
+// o grifo, a tradução, o texto à mão).
+//
+// Feito para crescer: a 5g-2 (o nome completo), a 5g-3 (citar pelo nome), os
+// Sistemas (o numérico e as notas) e a etapa 6 (o Word) acrescentam casos aqui.
+// Como acrescentar: documentos/estado/5g-1.md. Em resumo: uma obra nova em OBRAS
+// (se precisar), um caso novo em CASOS, `npm run conferencia -- --gravar`, e a
+// conferência do que mudou em testes/conferencia/gabarito.txt contra as normas.
+
+import type { Bloco, Citacao, Documento, ObraCitada, Referencia, Trecho } from "../src/documento/modelo";
+
+export interface CasoDaConferencia {
+  /** Um nome curto, sem espaços: aparece no gabarito e no nome do teste. */
+  nome: string;
+  /** O que o caso cobre, em poucas palavras. */
+  descricao: string;
+  /** O texto do caso (as obras são as de OBRAS; a lista entra sozinha no fim). */
+  blocos: Bloco[];
+  /** O que o trabalho tem além do texto (as obras "fora da lista", por exemplo). */
+  documento?: Partial<Pick<Documento, "foraDaLista" | "obrasSemCitacao">>;
+}
+
+// ---------------------------------------------------------------------------
+// As obras de prova
+
+const pessoa = (sobrenome: string, prenomes: string, extra: { nomeConhecido?: string } = {}) => ({ sobrenome, prenomes, ...extra });
+const livro = (id: string, autores: Referencia["autores"], ano: number, titulo: string, extra: Partial<Referencia> = {}): Referencia => ({
+  id,
+  tipo: "livro",
+  autores,
+  titulo,
+  data: { ano },
+  cidade: "Petrópolis",
+  editora: "Vozes",
+  ...extra,
+});
+
+export const OBRAS: Referencia[] = [
+  livro("silva2019", [pessoa("Silva", "João Pedro")], 2019, "Psicologia clínica", { subtitulo: "fundamentos e prática" }),
+  livro("pavan2025", [pessoa("Pavan", "Juliana Martins", { nomeConhecido: "Juliana Pavan" })], 2025, "Escuta e cuidado"),
+  livro("dias2025", [pessoa("Dias", "Eva"), pessoa("Lopes", "Ivo")], 2025, "Vínculo terapêutico na atenção psicossocial"),
+  livro("lima2018", [pessoa("Lima", "Ana"), pessoa("Costa", "Bruno"), pessoa("Reis", "Carla")], 2018, "Saúde mental na atenção básica", { cidade: "Porto Alegre", editora: "Artmed" }),
+  livro("alves2022", [pessoa("Alves", "Ana Maria"), pessoa("Brito", "Bruno"), pessoa("Cunha", "Carla"), pessoa("Dias", "Davi")], 2022, "Avaliação psicológica", { cidade: "São Paulo", editora: "Summus" }),
+  // Duas obras do mesmo ano que ficariam iguais com o et al. (APA 7, 8.18).
+  livro("kapoor2017a", [pessoa("Kapoor", "Anil"), pessoa("Bloom", "Bela"), pessoa("Montez", "Caio")], 2017, "Cuidado em rede"),
+  livro("kapoor2017b", [pessoa("Kapoor", "Anil"), pessoa("Bloom", "Bela"), pessoa("Zucker", "Dora")], 2017, "Cuidado em território"),
+  // O mesmo sobrenome, pessoas diferentes.
+  livro("silvaj2021", [pessoa("Silva", "José")], 2021, "Psicopatologia descritiva", { cidade: "Barueri", editora: "Manole" }),
+  livro("silvam2021", [pessoa("Silva", "Marta")], 2021, "Psicoterapia breve", { cidade: "Barueri", editora: "Manole" }),
+  // O mesmo sobrenome e as mesmas iniciais (NBR 10520:2023, 6.1.5).
+  livro("barbosac2020", [pessoa("Barbosa", "Cássio")], 2020, "Clínica do trabalho"),
+  livro("barbosac2020b", [pessoa("Barbosa", "Celso")], 2020, "Clínica da família"),
+  // O mesmo autor e ano (2020a, 2020b) e o mesmo autor em anos diferentes.
+  livro("souza2020a", [pessoa("Souza", "Maria")], 2020, "Clínica ampliada", { cidade: "São Paulo", editora: "Hucitec" }),
+  livro("souza2020b", [pessoa("Souza", "Maria")], 2020, "Escuta qualificada", { cidade: "São Paulo", editora: "Hucitec" }),
+  livro("rudio2002", [pessoa("Rudio", "Franz")], 2002, "Introdução ao projeto de pesquisa"),
+  livro("rudio2003", [pessoa("Rudio", "Franz")], 2003, "Orientação não diretiva"),
+  // As instituições: por extenso, com a sigla, e o órgão de governo com a jurisdição e a subordinação.
+  livro("abep2023", [{ instituicao: "Associação Brasileira de Ensino de Psicologia" }], 2023, "Diretrizes para o estágio em psicologia", { cidade: "Brasília", editora: "ABEP" }),
+  livro("ibge2020", [{ instituicao: "Instituto Brasileiro de Geografia e Estatística", sigla: "IBGE" }], 2020, "Censo demográfico", { cidade: "Rio de Janeiro", editora: "IBGE" }),
+  livro("saude2014", [{ instituicao: "Ministério da Saúde. Secretaria de Atenção à Saúde", jurisdicao: "Brasil" }], 2014, "Cadernos de atenção básica", { cidade: "Brasília", editora: "Ministério da Saúde" }),
+  // Sem autor: o livro (o título em itálico na APA) e a notícia (entre aspas na APA).
+  livro("guia2025", [], 2025, "Guia de normalização de trabalhos acadêmicos", { cidade: "Curitiba", editora: "Editora Universitária" }),
+  {
+    id: "abrigo2024",
+    tipo: "noticia",
+    autores: [],
+    titulo: "Abrigo municipal amplia vagas no inverno",
+    data: { ano: 2024, mes: 7, dia: 3 },
+    publicacao: { titulo: "Jornal do Litoral", cidade: "Itajaí" },
+    url: "https://jornaldolitoral.example.org/abrigo",
+    acesso: { ano: 2024, mes: 7, dia: 3 },
+  },
+  // A lei e a jurisprudência (a APA as cita pelo título; a ABNT, pela jurisdição).
+  {
+    id: "brasil2001",
+    tipo: "lei",
+    autores: [{ instituicao: "Brasil" }],
+    titulo: "Lei nº 10.216, de 6 de abril de 2001",
+    data: { ano: 2001 },
+    cidade: "Brasília, DF",
+    editora: "Presidência da República",
+    ementa: "Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais",
+  },
+  {
+    id: "stf2006",
+    tipo: "jurisprudencia",
+    autores: [{ instituicao: "Supremo Tribunal Federal (2. Turma)", jurisdicao: "Brasil" }],
+    titulo: "Recurso Extraordinário 313060/SP",
+    ementa: "Seguro obrigatório contra furto e roubo de automóveis",
+    relator: "Relatora: Min. Ellen Gracie",
+    dataDoJulgamento: { ano: 2005, mes: 11, dia: 29 },
+    cidade: "Brasília, DF",
+    editora: "Supremo Tribunal Federal",
+    data: { ano: 2006 },
+  },
+  // O verbete sem autor, de um dicionário com autor (a APA o cita pelo autor do dicionário).
+  {
+    id: "batuque2012",
+    tipo: "verbete",
+    autores: [],
+    titulo: "Batuque",
+    publicacao: { titulo: "Dicionário do folclore brasileiro", autores: [pessoa("Cascudo", "Luís da Câmara")] },
+    edicao: "12",
+    cidade: "São Paulo",
+    editora: "Global",
+    data: { ano: 2012 },
+    paginas: "59",
+  },
+  // Sem data, e com a data provável.
+  { id: "nunes", tipo: "livro", autores: [pessoa("Nunes", "Teresa")], titulo: "Diário de campo", cidade: "Recife", editora: "Massangana" },
+  { id: "moura201x", tipo: "livro", autores: [pessoa("Moura", "Lúcia")], titulo: "Memórias do hospício", dataIncerta: "[201-?]", cidade: "Recife", editora: "Livraria Central" },
+  // A tradução, com a data da obra original (APA 7, 8.15: 1930/2010).
+  livro("freud2010", [pessoa("Freud", "Sigmund")], 2010, "O mal-estar na civilização", {
+    cidade: "São Paulo",
+    editora: "Penguin",
+    papeis: { tradutor: [pessoa("Souza", "Paulo César de")] },
+    original: { titulo: "Das Unbehagen in der Kultur", data: { ano: 1930 } },
+  }),
+  // A obra lida e a obra original de uma citação de citação (o apud).
+  {
+    id: "costa2021",
+    tipo: "capitulo",
+    autores: [pessoa("Costa", "Helena")],
+    titulo: "O acolhimento no serviço de saúde mental",
+    data: { ano: 2021 },
+    cidade: "Porto Alegre",
+    editora: "Artmed",
+    paginas: "9-30",
+    publicacao: { titulo: "Psicologia e saúde coletiva", organizadores: [pessoa("Melo", "Rui"), pessoa("Nunes", "Sara")] },
+  },
+  livro("freud1915", [pessoa("Freud", "Sigmund")], 1915, "Triebe und Triebschicksale", { cidade: "Viena", editora: "Heller" }),
+  livro("smith2019", [pessoa("Smith", "John")], 2019, "Clinical supervision in practice", { cidade: "New York", editora: "Northfield Press" }),
+  livro("garcia2015", [pessoa("Garcia", "Paulo")], 2015, "Terapia cognitiva", { cidade: "Novo Hamburgo", editora: "Sinopsys" }),
+  livro("ferraz2024", [pessoa("Ferraz", "Lia")], 2024, "Grupos terapêuticos com adolescentes"),
+  livro("resenhada2016", [pessoa("Teles", "Luísa")], 2016, "A clínica na rua"),
+];
+
+// ---------------------------------------------------------------------------
+// Peças para escrever os casos
+
+type ExtraDaObra = Omit<ObraCitada, "referencia">;
+const obra = (referencia: string, extra: ExtraDaObra = {}): ObraCitada => ({ referencia, ...extra });
+/** A página ("15", "4-5") ou outro localizador ("local. 7"). */
+const pg = (valor: string): ExtraDaObra => ({ localizador: { tipo: "pagina", valor } });
+const outro = (rotulo: string, valor: string): ExtraDaObra => ({ localizador: { tipo: "outro", rotulo, valor } });
+const par = (...obras: ObraCitada[]): Citacao => ({ tipo: "parenteses", obras });
+const narr = (o: ObraCitada, extra: Partial<Extract<Citacao, { tipo: "narrativa" }>> = {}): Citacao => ({ tipo: "narrativa", obra: o, ...extra });
+const direta = <C extends Citacao>(c: C): C => ({ ...c, direta: true });
+
+/** Um parágrafo: os textos e as citações na ordem; "*assim*" é itálico. */
+function p(...partes: Array<string | Citacao>): Bloco {
+  const trechos: Trecho[] = partes.flatMap((x): Trecho[] => {
+    if (typeof x !== "string") return [{ citacao: x }];
+    return x.split(/(\*[^*]+\*)/).filter(Boolean).map((t) => (t.startsWith("*") ? { texto: t.slice(1, -1), marcas: ["italico"] } : { texto: t }));
+  });
+  return { tipo: "paragrafo", trechos };
+}
+
+// ---------------------------------------------------------------------------
+// Os casos
+
+export const CASOS: CasoDaConferencia[] = [
+  // As formas do autor (FormaDoAutor) e a citação entre parênteses e na narrativa.
+  { nome: "um-autor", descricao: "um autor, entre parênteses e na narrativa, com a página", blocos: [p("Texto ", par(obra("silva2019", pg("15"))), ". Para ", narr(obra("silva2019", pg("15"))), ", texto.")] },
+  { nome: "nome-completo", descricao: "a narrativa com o nome completo do cadastro", blocos: [p("Como diz ", narr(obra("silva2019"), { autor: "nome completo" }), ", texto.")] },
+  { nome: "nome-conhecido", descricao: "a narrativa com o nome pelo qual a pessoa é conhecida", blocos: [p("Como diz ", narr(obra("pavan2025"), { autor: "nome completo" }), ", texto.")] },
+  { nome: "so-o-ano", descricao: "a narrativa com só o ano (o nome escrito na frase)", blocos: [p("Para Pavan ", narr(obra("pavan2025", pg("3")), { autor: "só o ano" }), ", texto.")] },
+  { nome: "dois-autores", descricao: "dois autores, entre parênteses e na narrativa", blocos: [p("Texto ", par(obra("dias2025", pg("4"))), ". Para ", narr(obra("dias2025")), ", texto.")] },
+  { nome: "tres-autores", descricao: "três autores, entre parênteses e na narrativa", blocos: [p("Texto ", par(obra("lima2018")), ". Para ", narr(obra("lima2018")), ", texto.")] },
+  { nome: "quatro-autores", descricao: "quatro autores (todos na ABNT, o et al. na APA), entre parênteses e na narrativa", blocos: [p("Texto ", par(obra("alves2022")), ". Para ", narr(obra("alves2022", pg("40"))), ", texto.")] },
+  { nome: "et-al-ate-diferenciar", descricao: "duas obras do mesmo ano que ficariam iguais com o et al.", blocos: [p("Texto ", par(obra("kapoor2017a")), " e ", par(obra("kapoor2017b")), ".")] },
+  { nome: "mesmo-sobrenome", descricao: "o mesmo sobrenome, pessoas diferentes (as iniciais)", blocos: [p("Texto ", par(obra("silvaj2021"), obra("silvam2021")), ". Para ", narr(obra("silvaj2021")), ", texto.")] },
+  { nome: "mesmo-sobrenome-anos-diferentes", descricao: "o mesmo sobrenome em anos diferentes", blocos: [p("Texto ", par(obra("silva2019")), " e ", par(obra("silvaj2021")), ".")] },
+  { nome: "mesmas-iniciais", descricao: "o mesmo sobrenome e as mesmas iniciais (os prenomes por extenso)", blocos: [p("Texto ", par(obra("barbosac2020")), " e ", par(obra("barbosac2020b")), ".")] },
+  // As instituições.
+  { nome: "instituicao", descricao: "a instituição por extenso", blocos: [p("Texto ", par(obra("abep2023")), ". Para a ", narr(obra("abep2023")), ", texto.")] },
+  { nome: "instituicao-com-sigla", descricao: "a instituição com a sigla: a primeira citação e as seguintes", blocos: [p("Texto ", par(obra("ibge2020")), " e ", par(obra("ibge2020")), ". Para o ", narr(obra("ibge2020")), ", texto.")] },
+  { nome: "instituicao-com-sigla-narrativa", descricao: "a instituição com a sigla, citada primeiro na narrativa", blocos: [p("Para o ", narr(obra("ibge2020")), ", texto ", par(obra("ibge2020")), ".")] },
+  { nome: "instituicao-subordinada", descricao: "o órgão de governo com a jurisdição e a subordinação", blocos: [p("Texto ", par(obra("saude2014")), ". Para o ", narr(obra("saude2014")), ", texto.")] },
+  // Sem autor, lei, jurisprudência e verbete.
+  { nome: "sem-autor", descricao: "o livro sem autor (pelo título)", blocos: [p("Texto ", par(obra("guia2025", pg("3"))), ". No ", narr(obra("guia2025")), ", texto.")] },
+  { nome: "sem-autor-noticia", descricao: "a notícia sem autor (pelo título)", blocos: [p("Texto ", par(obra("abrigo2024")), ".")] },
+  { nome: "lei", descricao: "a lei", blocos: [p("Texto ", par(obra("brasil2001")), ". A ", narr(obra("brasil2001")), " diz.")] },
+  { nome: "jurisprudencia", descricao: "a jurisprudência", blocos: [p("Texto ", par(obra("stf2006")), ".")] },
+  { nome: "verbete", descricao: "o verbete sem autor, de um dicionário com autor", blocos: [p("Texto ", par(obra("batuque2012")), ".")] },
+  // O ano.
+  { nome: "sem-data", descricao: "a obra sem data", blocos: [p("Texto ", par(obra("nunes")), ". Para ", narr(obra("nunes")), ", texto.")] },
+  { nome: "data-provavel", descricao: "a obra com a data provável", blocos: [p("Texto ", par(obra("moura201x")), ".")] },
+  { nome: "letras-do-ano", descricao: "o mesmo autor e ano (2020a e 2020b), separadas e juntas", blocos: [p("Texto ", par(obra("souza2020a")), ", ", par(obra("souza2020b")), " e ", par(obra("souza2020a"), obra("souza2020b")), ".")] },
+  { nome: "mesmo-autor-anos", descricao: "o mesmo autor em anos diferentes, numa citação só", blocos: [p("Texto ", par(obra("rudio2002"), obra("rudio2003")), ".")] },
+  { nome: "data-original", descricao: "a tradução com a data da obra original", blocos: [p("Texto ", par(obra("freud2010", pg("12"))), ". Para ", narr(obra("freud2010")), ", texto.")] },
+  // Várias obras numa citação.
+  { nome: "varias-obras", descricao: "várias obras numa citação (a ordem alfabética)", blocos: [p("Texto ", par(obra("silva2019"), obra("ferraz2024"), obra("lima2018"), obra("abep2023")), ".")] },
+  // O apud.
+  { nome: "apud-escrito", descricao: "o apud com a obra original escrita à mão", blocos: [p("Texto ", { tipo: "apud", original: "Freud, 1915", obra: obra("costa2021", pg("12")) }, ".")] },
+  { nome: "apud-cadastrado", descricao: "o apud com a obra original cadastrada", blocos: [p("Texto ", { tipo: "apud", original: "Freud, 1915", referenciaOriginal: "freud1915", obra: obra("costa2021", pg("12")) }, ".")] },
+  { nome: "apud-com-antes", descricao: "o apud com o texto antes e depois", blocos: [p("Texto ", { tipo: "apud", original: "Freud, 1915", obra: obra("costa2021", { antes: "cf.", depois: "grifos no original", ...pg("12") }) }, ".")] },
+  // Os localizadores.
+  { nome: "paginas", descricao: "um intervalo de páginas", blocos: [p("Texto ", par(obra("silva2019", pg("4-5"))), ".")] },
+  { nome: "localizador-outro", descricao: "os localizadores que não são página (local., cap., min)", blocos: [p("Texto ", par(obra("garcia2015", outro("local.", "7"))), ", ", par(obra("silva2019", outro("cap.", "3"))), " e ", par(obra("ferraz2024", outro("min", "12"))), ".")] },
+  // O texto livre antes e depois.
+  { nome: "antes-e-depois", descricao: "o texto antes e depois da obra, entre parênteses e na narrativa", blocos: [p("Texto ", par(obra("silva2019", { antes: "cf.", depois: "grifos no original", ...pg("15") })), ". E ", narr(obra("ferraz2024", { antes: "ver", depois: "passim" })), ".")] },
+  { nome: "antes-em-varias", descricao: "o texto antes de uma das obras de uma citação com várias", blocos: [p("Texto ", par(obra("rudio2002"), obra("rudio2003", { antes: "ver também" })), ".")] },
+  // O grifo, a tradução e a citação direta.
+  { nome: "grifo", descricao: "a citação direta com o destaque seu (grifo nosso)", blocos: [p("Ele diz que “o cuidado é *escuta*” ", direta(par(obra("silva2019", { grifo: true, ...pg("47") }))), ".")] },
+  { nome: "traducao", descricao: "a citação direta traduzida por quem escreve (tradução nossa)", blocos: [p("Ele diz que “a supervisão é uma relação” ", direta(par(obra("smith2019", { traducao: true, ...pg("4") }))), ".")] },
+  { nome: "grifo-e-traducao", descricao: "o destaque seu e a tradução juntos, na narrativa", blocos: [p("Para ", direta(narr(obra("smith2019", { grifo: true, traducao: true, ...pg("9") }))), ", “a supervisão é *cuidado*”.")] },
+  { nome: "direta-curta", descricao: "a citação direta curta, no parágrafo", blocos: [p("Para ", direta(narr(obra("lima2018", pg("4")))), ", “o acolhimento começa na porta”.")] },
+  { nome: "direta-sem-pagina", descricao: "a citação direta sem a página (o aviso, e o PDF sai igual)", blocos: [p("Ela diz que “o vínculo vem primeiro” ", direta(par(obra("ferraz2024"))), ".")] },
+  {
+    nome: "direta-longa",
+    descricao: "a citação direta longa, em bloco, com dois parágrafos",
+    blocos: [
+      p("Texto antes da citação longa."),
+      { tipo: "citacaoLonga", paragrafos: [[{ texto: "O acolhimento é uma prática que atravessa todo o serviço." }], [{ texto: "Ele começa na porta e segue no cuidado " }, { citacao: direta(par(obra("lima2018", pg("4-5")))) }, { texto: "." }]] },
+    ],
+  },
+  {
+    nome: "direta-longa-com-grifo",
+    descricao: "a citação direta longa com o destaque seu",
+    blocos: [{ tipo: "citacaoLonga", paragrafos: [[{ texto: "O acolhimento é uma prática que " }, { texto: "atravessa todo o serviço", marcas: ["italico"] }, { texto: " e começa na porta " }, { citacao: direta(par(obra("silva2019", { grifo: true, ...pg("20") }))) }, { texto: "." }]] }],
+  },
+  {
+    nome: "direta-longa-grifo-em-outro-paragrafo",
+    descricao: "a citação direta longa de dois parágrafos, com o destaque seu no primeiro",
+    blocos: [
+      {
+        tipo: "citacaoLonga",
+        paragrafos: [
+          [{ texto: "O acolhimento é uma prática que " }, { texto: "atravessa todo o serviço", marcas: ["italico"] }, { texto: "." }],
+          [{ texto: "Ele começa na porta " }, { citacao: direta(par(obra("silva2019", { grifo: true, ...pg("20-21") }))) }, { texto: "." }],
+        ],
+      },
+    ],
+  },
+  { nome: "grifo-narrativa", descricao: "o destaque seu na narrativa, com o trecho citado depois", blocos: [p("Para ", direta(narr(obra("silva2019", { grifo: true, ...pg("47") }))), ", “o cuidado é *escuta*”.")] },
+  // A fala de participante e a comunicação pessoal (sem referência).
+  { nome: "fala-de-participante", descricao: "a fala de participante e a comunicação pessoal", blocos: [p("“Fui bem recebida” ", { tipo: "sem-referencia", texto: "Usuária A" }, ". ", { tipo: "sem-referencia", texto: "R. Melo, comunicação pessoal, 3 de março de 2026" }, ".")] },
+  // A citação escrita à mão (a pessoa a escreveu na ABNT).
+  {
+    nome: "a-mao",
+    descricao: "a citação escrita à mão na ABNT: não muda com a norma, e a APA avisa que o montado mudou",
+    blocos: [p("Texto ", { tipo: "parenteses", obras: [obra("lima2018", pg("4"))], aMao: { texto: [{ texto: "(Lima; Costa; Reis, 2018, p. 4, " }, { texto: "passim", italico: true }, { texto: ")" }], automatica: "(Lima; Costa; Reis, 2018, p. 4)" } }, ".")],
+  },
+  // A obra "fora da lista" (5f-1a) e o bloco "Referência da obra" (5f-3).
+  { nome: "fora-da-lista", descricao: "a obra “fora da lista”: citada no texto, fora da lista", blocos: [p("Texto ", par(obra("ferraz2024")), " e ", par(obra("garcia2015")), ".")], documento: { foraDaLista: ["garcia2015"] } },
+  { nome: "referencia-da-obra", descricao: "o bloco “Referência da obra” (a resenha) e a citação da obra", blocos: [{ tipo: "referenciaDaObra", obra: "resenhada2016" }, p("A autora ", narr(obra("resenhada2016", pg("8"))), " escreve sobre a rua ", par(obra("resenhada2016", pg("9"))), ".")] },
+];

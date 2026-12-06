@@ -63,6 +63,26 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   return { modelo, perfil, csl: aplicarMudancasDoModelo(comAsRegras, perfil), estiloImportado: estilo.importado, problemas, avisos };
 }
 
+/**
+ * Trocar o modelo do trabalho, como a tela faz ("trocar o modelo",
+ * TelaDoTrabalho.usarModelo): o trabalho passa a levar a cópia do modelo novo,
+ * e as escolhas de cada modelo ficam guardadas pelo nome (voltar ao anterior as
+ * encontra como estavam). O texto, as obras e as citações não mudam: só a norma
+ * com que saem. Um modelo que não monta (sem o estilo das referências, por
+ * exemplo) não entra: o erro sobe, e o trabalho continua como estava.
+ *
+ * A conferência ABNT ↔ APA (5g-1, src/citacoes/conferencia.test.ts) troca por
+ * aqui, pelo mesmo caminho da tela.
+ */
+export function trocarOModelo<T extends { modelo: ModeloResolvido; ajustes: Record<string, Record<string, string>> }>(
+  trabalho: T,
+  novo: ModeloResolvido,
+  estilos: Estilo[],
+): { trabalho: T; norma: NormaDoTrabalho } {
+  const norma = normaDoTrabalho(novo, estilos, trabalho.ajustes[novo.identificacao.nome] ?? {});
+  return { trabalho: { ...trabalho, modelo: novo }, norma };
+}
+
 /** "ABNT 2025, revisão 10" ou "ABNT – Universidade X, revisão 2". */
 export function nomeDoModelo(modelo: ModeloResolvido): string {
   const id = modelo.identificacao;

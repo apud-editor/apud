@@ -50,7 +50,7 @@ import { trabalhoComModeloNovo } from "../modelos/mudou";
 import MenuSuspenso from "./MenuSuspenso";
 import { JanelaDoNome } from "./JanelasDosModelos";
 import { modeloParaSalvar, oQueOsDadosLevam, trabalhoNoModeloNovo } from "./salvar-como-modelo";
-import { normaDoTrabalho, nomeDoModelo } from "../modelos/norma";
+import { normaDoTrabalho, nomeDoModelo, trocarOModelo } from "../modelos/norma";
 import { foraDaNormaNoTrabalho, type LugarDoBloco } from "../modelos/fora-da-norma";
 import { paraOndeIr } from "./fora-da-norma-lista";
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
@@ -459,12 +459,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   /** O trabalho passa a usar outro modelo (o do Apud, um da pessoa, ou o que acabou de ser salvo). */
   const usarModelo = (m: ModeloResolvido, perguntar = true) => {
     try {
-      // Antes de trocar: um modelo que não monta (sem o estilo das referências, por exemplo) não entra.
-      normaDoTrabalho(m, estilosEmbutidos(), ajustes.current[m.identificacao.nome] ?? {});
+      // Um modelo que não monta (sem o estilo das referências, por exemplo) não entra: trocarOModelo dá o erro.
+      // É o mesmo caminho da conferência ABNT ↔ APA (5g-1).
+      const troca = trocarOModelo({ modelo: modeloAtual.current, ajustes: ajustes.current }, m, estilosEmbutidos());
       // A norma é um ponto de partida: nada sai da Abertura sozinho. A pergunta diz o que a nova norma não pede e o que ela põe de início.
       if (perguntar) setTrocaDeNorma(perguntaDaTroca(abertura.current, m, dados.current.tipo));
-      modeloAtual.current = m;
-      norma.current = null;
+      modeloAtual.current = troca.trabalho.modelo;
+      norma.current = troca.norma;
       setNomeDaNorma(m.identificacao.nome);
       aparencia.mudar(rotuloDaLista());
       avisarTitulos();

@@ -1681,29 +1681,49 @@ function enfaseDepoisDoDestaque(r: Leitor): string | undefined {
 }
 
 /**
- * Põe a expressão de destaque (APA) logo depois do último trecho em itálico
- * antes de cada citação com grifo. Se não há trecho em itálico, nada muda.
+ * Põe a expressão de destaque (APA) logo depois do trecho destacado (o último
+ * em itálico) de cada citação com grifo. O trecho citado fica entre a citação
+ * e a anterior; na citação narrativa sem itálico antes ("Para Smith (2019),
+ * “… *cuidado*”"), ele vem depois, até a próxima citação, e é lá que a
+ * expressão entra (5g-1: antes, ela sumia). Sem trecho em itálico, nada muda.
  */
 export function posicionarEnfase(trechos: Trecho[], enfase: string | undefined): Trecho[] {
   if (!enfase || !trechos.some((t) => ehCitacao(t) && temGrifo(t.citacao))) return trechos;
-  const saida: Trecho[] = [];
-  let inicio = 0;
-  for (const t of trechos) {
-    if (ehCitacao(t)) {
-      if (temGrifo(t.citacao)) {
-        for (let j = saida.length - 1; j >= inicio; j--) {
-          const antes = saida[j];
-          if (ehTexto(antes) && antes.marcas?.includes("italico")) {
-            saida.splice(j + 1, 0, { texto: ` ${enfase}` } as TrechoDeTexto);
-            break;
-          }
-        }
-      }
-      saida.push(t);
-      inicio = saida.length;
-    } else {
-      saida.push(t);
-    }
+  const ehItalico = (t: Trecho) => ehTexto(t) && !!t.marcas?.includes("italico");
+  const ultimoItalico = (de: number, ate: number) => {
+    for (let j = ate - 1; j > de; j--) if (ehItalico(trechos[j])) return j;
+    return -1;
+  };
+  const citacoes = trechos.flatMap((t, i) => (ehCitacao(t) ? [i] : []));
+  // Os trechos em itálico que recebem a expressão depois deles.
+  const marcados = new Set<number>();
+  citacoes.forEach((i, k) => {
+    const t = trechos[i];
+    if (!ehCitacao(t) || !temGrifo(t.citacao)) return;
+    const antes = ultimoItalico(k ? citacoes[k - 1] : -1, i);
+    // Só a narrativa vem antes do trecho citado; a entre parênteses vem depois dele (e o itálico de depois é de outra citação).
+    const depois = t.citacao.tipo === "narrativa" ? ultimoItalico(i, citacoes[k + 1] ?? trechos.length) : -1;
+    const j = antes >= 0 ? antes : depois;
+    if (j >= 0) marcados.add(j);
+  });
+  return trechos.flatMap((t, i) => (marcados.has(i) ? [t, { texto: ` ${enfase}` } as TrechoDeTexto] : [t]));
+}
+
+/**
+ * A expressão de destaque (APA) nos parágrafos de uma citação longa, vistos
+ * como um texto só: a chamada com grifo fica no último parágrafo, e o trecho
+ * destacado pode estar num parágrafo antes (5g-1: antes, a expressão sumia).
+ * Cada pedaço novo fica no parágrafo do trecho em itálico que ele segue.
+ */
+export function enfaseNosParagrafos<T extends Trecho>(paragrafos: T[][], enfase: string | undefined): Trecho[][] {
+  const todos = paragrafos.flat();
+  if (!enfase || !todos.some((t) => ehCitacao(t) && temGrifo(t.citacao))) return paragrafos;
+  const doParagrafo = new Map<Trecho, number>(paragrafos.flatMap((p, i) => p.map((t) => [t, i] as const)));
+  const saida: Trecho[][] = paragrafos.map(() => []);
+  let atual = 0;
+  for (const t of posicionarEnfase(todos, enfase)) {
+    atual = doParagrafo.get(t) ?? atual;
+    saida[atual].push(t);
   }
   return saida;
 }
@@ -1936,8 +1956,10 @@ function citacaoLongaParaTypst(b: CitacaoLonga, m: Medidas, e: Escrita): string 
   // Com "só este" (etapa 3b), as medidas são lidas de novo para este bloco, com as exceções dele.
   const c = b.excecoes ? citacaoLonga(new LeitorDoBloco(m.modelo, "citacaoLonga", b.excecoes), m.entre, m.passo, b.excecoes) : m.citacaoLonga;
   // Etapa 3m-1: os parágrafos vazios não saem (como no texto); o ponto final vai no último, onde fica a chamada.
-  const paragrafos = b.paragrafos.filter(temConteudo);
-  const corpo = paragrafos.map((p, i) => trechosParaTypst(i === paragrafos.length - 1 ? pontoDaCitacaoLonga(p, c.ponto) : p, e)).join("\n\n");
+  // O destaque seu (APA) olha a citação inteira: o trecho em itálico pode estar num parágrafo antes do da chamada (5g-1).
+  const paragrafos = enfaseNosParagrafos(b.paragrafos.filter(temConteudo), e.enfase);
+  const semEnfase: Escrita = { ...e, enfase: undefined };
+  const corpo = paragrafos.map((p, i) => trechosParaTypst(i === paragrafos.length - 1 ? pontoDaCitacaoLonga(p, c.ponto) : p, semEnfase)).join("\n\n");
   const alinhar = c.alinhamento
     ? [`#set par(justify: ${c.alinhamento === "justificado"})`, ...(c.alinhamento === "justificado" ? [] : [`#set align(${ALINHAMENTO_TYPST[c.alinhamento] ?? "left"})`])]
     : [];

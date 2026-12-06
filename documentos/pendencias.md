@@ -6,13 +6,17 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 06/12/2026 (depois da 5f-5b). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
+- Conferido no código em 06/12/2026 (depois da 5g-1). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
+
+## 5g-2, o nome completo na citação
+1. **Na APA, o órgão de governo com subordinação entra com todos os níveis** (5g-1): "(Ministério da Saúde. Secretaria de Atenção à Saúde, 2014)". A APA 7 (9.11) pede o órgão mais específico como autor, "(Secretaria de Atenção à Saúde, 2014)", e os de cima como editora. Pede um valor novo na regra "citação, entidade subordinada" (o mais específico) e a mesma mudança na lista do estilo da APA; muda o PDF desses trabalhos em APA. O caso `instituicao-subordinada` da conferência mostra a forma de hoje.
 
 ## Sistemas numérico e de notas
 1. **A obra "fora da lista" num estilo numérico** sai, no texto, na forma autor e data do Apud, como a obra original de um apud (5f-1a). Os Sistemas decidem a forma dela.
 2. **A citação sobrescrita** ("texto¹") (4a-3): o que é do Apud fica fora do número ("Freud, 1915 *apud* ²", "² (grifo nosso)"). Falta a forma numérica de verdade (parênteses, colchetes, a ordem da lista) e os estilos de notas, que hoje o Apud recusa ao importar (src/citacoes/estilo-importado.ts).
 3. **A regra `ordem` "pela ordem em que aparecem no texto"** e o número [1], [2] como jeito de separar o mesmo autor e ano, no Vancouver (5d-3). As regras já têm espaço para os valores.
 4. **A obra original do apud numa nota de rodapé**, se pedirem (5d). Alguns guias da ABNT pedem; hoje o valor é "só a obra consultada" (NBR 10520:2023 e APA 7, 8.6).
+5. **A conferência ABNT ↔ APA ganha os casos do numérico e das notas** (5g-1): um modelo numérico e um de notas entram na troca (scripts/conferencia-casos.ts; como acrescentar está em documentos/estado/5g-1.md). **A citação dentro da nota de rodapé** entra junto: hoje a nota só aceita texto (`NotaDeRodape.trechos`).
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
@@ -39,6 +43,8 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
    - os dados estão em `afiliacoesDoTrabalho` e nos `pedacos` de `textoDaPeca`.
 9. **As tabelas** (3l-1): a largura de cada coluna em `larguraDasColunas` (cm, ou "automática": largura do texto, ou "AutoAjuste ao conteúdo" na largura do conteúdo); os fios em `fiosDaTabela` (o quadro com todas as bordas). Os dois estão em src/conversor/tabelas.ts.
 10. **A logo do modelo** é mais uma imagem da capa: as imagens vêm de `imagensDoTrabalho(doc, modelo)`, e as faixas, de `faixasDaFolha`, como no PDF (4a-4).
+11. **O destaque seu na APA** (5g-1): o "[ênfase adicionada]" vai logo depois do trecho em itálico da citação com grifo: antes dela, ou, na narrativa, depois dela (`posicionarEnfase`); na citação longa, olhando todos os parágrafos (`enfaseNosParagrafos`), em src/conversor/typst.ts.
+12. **A conferência ABNT ↔ APA também no Word** (5g-1, 6c): o gabarito (testes/conferencia/gabarito.txt) ganha a saída do .docx de cada caso.
 
 ## Polimento (decisão 26)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
@@ -162,3 +168,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 15. **A Abertura** (3j-2): digitar muito rápido logo depois do Enter numa célula de texto da errata ou das listas; o seletor de data no idioma do Windows; arrastar as peças da folha de aprovação com o mouse real.
 16. **A leitura do PDF no programa instalado** (5f-5a; o Francisco já conferiu em 06/12/2026 e achou o defeito do Cancelar, corrigido na 5f-5b): resta conferir os casos que ele não citou, um PDF escaneado, um com senha e a janela "Abrir" com vários .pdf.
 17. **A busca por endereço e pelo Rust** (5f-5b; o passo a passo está em `documentos/estado/5f-5b.md`): ISBN brasileiro e estrangeiro (BrasilAPI e Open Library), um DOI (Crossref), o endereço de um artigo da SciELO, de um de revista OJS e de uma notícia, no campo da gaveta e no "@"; uma página sem dados; o mesmo endereço duas vezes; o Cancelar; e que o instalador instala e abre sem reclamação do antivírus. **Se a BrasilAPI ou a Open Library ainda recusarem, a correção vira a parte seguinte.**
+18. **A troca ABNT ↔ APA com um trabalho seu** (5g-1; o passo a passo está em `documentos/estado/5g-1.md`): trocar para a APA e de volta, o PDF de antes e o de depois iguais, e o "[ênfase adicionada]" na citação narrativa com o destaque seu.
