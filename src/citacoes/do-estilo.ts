@@ -34,6 +34,7 @@ import { LeitorDeCitacoes } from "../modelos/citacoes";
 import type { ItemCsl } from "./csl-json";
 import type { ObraNaChamada, PedacoDaLista } from "./lista";
 import { citacoesDoTexto, comAMao, comODepois, criarMotor, juntar, type CitacaoMontada, type Pedaco } from "./motor";
+import { ehNomeCompleto } from "./nome-completo";
 import { montarTodas } from "./todas";
 
 /** O que vai para o processador: as obras citadas e as chamadas, na ordem do texto. */
@@ -224,9 +225,10 @@ export function citacoesDoEstilo(doc: Documento, perfil: PerfilResolvido, csl: s
     const antes = plano.antes ?? [];
     const depois = plano.depois ? [{ texto: ` (${plano.depois})` }] : [];
     // A forma do autor (5c): "só o ano" fica só com o resto, o "suppress-author" do CSL; o "nome
-    // completo" vem do Apud (o CSL não tem essa forma), como o nome num estilo numérico.
+    // completo" e o "nome do cadastro" (5g-2) vêm do Apud (o CSL não tem essas formas), como o nome
+    // num estilo numérico.
     if (narrativa.autor === "só o ano") return resto.length ? doEstilo([...antes, ...resto, ...depois]) : apud;
-    const autorDoEstilo = narrativa.autor === "nome completo" ? [] : soOAutor(daChamada(plano.autor));
+    const autorDoEstilo = ehNomeCompleto(narrativa.autor) ? [] : soOAutor(daChamada(plano.autor));
     if (!resto.length) return autorDoEstilo.length ? doEstilo([...antes, ...autorDoEstilo, ...depois]) : apud;
     const autor = autorDoEstilo.length ? autorDoEstilo : motor.nomesNaNarrativa(narrativa.obra.referencia, narrativa.autor);
     const entre = sobrescritos(resto) ? [] : [{ texto: " " }];

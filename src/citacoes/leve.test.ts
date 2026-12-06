@@ -16,6 +16,8 @@ import {
   exemploDaForma,
   formaNoTexto,
   FORMAS_NO_TEXTO,
+  formaNaLinha,
+  formasNoTexto,
   comLocalizadorDigitado,
   descreverJanelinha,
   lerLocalizador,
@@ -285,7 +287,7 @@ describe("a forma do autor (5c-2): a linha “Como entra no texto”", () => {
   it("troca a forma e guarda a obra, a página e a citação direta; cada forma sai do motor", () => {
     const c: Citacao = { tipo: "parenteses", direta: true, obras: [{ referencia: "leonel", localizador: pagina("4") }] };
     const textos = FORMAS_NO_TEXTO.map((f) => naAbnt(comFormaNoTexto(c, f)));
-    expect(textos).toEqual(["(Pavan, 2025, p. 4)", "Pavan (2025, p. 4)", "Leonel Pavan (2025, p. 4)", "(2025, p. 4)"]);
+    expect(textos).toEqual(["(Pavan, 2025, p. 4)", "Pavan (2025, p. 4)", "Leonel Pavan (2025, p. 4)", "Leonel Pavan (2025, p. 4)", "(2025, p. 4)"]);
     expect(comFormaNoTexto(c, "só o ano")).toEqual({ tipo: "narrativa", direta: true, obra: { referencia: "leonel", localizador: pagina("4") }, autor: "só o ano" });
     // Voltar ao sobrenome tira o campo (sem ele, o sobrenome, como até a versão 24).
     expect(comFormaNoTexto(comFormaNoTexto(c, "nome completo"), "sobrenome")).toEqual({ tipo: "narrativa", direta: true, obra: { referencia: "leonel", localizador: pagina("4") } });
@@ -301,7 +303,29 @@ describe("a forma do autor (5c-2): a linha “Como entra no texto”", () => {
 
   it("o exemplo de cada forma: o nome da própria obra, sem a página", () => {
     const c: Citacao = { tipo: "narrativa", obra: { referencia: "leonel", localizador: pagina("4") }, autor: "nome completo" };
-    expect(FORMAS_NO_TEXTO.map((f) => naAbnt(exemploDaForma(c, f)))).toEqual(["(Pavan, 2025)", "Pavan (2025)", "Leonel Pavan (2025)", "(2025)"]);
+    expect(formasNoTexto(leonel).map((f) => naAbnt(exemploDaForma(c, f)))).toEqual(["(Pavan, 2025)", "Pavan (2025)", "Leonel Pavan (2025)", "(2025)"]);
     expect(naNorma(exemploDaForma(um("silva", pagina("9")), "sobrenome")).apa).toBe("Silva (2019)");
+  });
+
+  // 5g-2: a obra com o nome pelo qual a pessoa é conhecida tem os dois botões do nome.
+  const juliana: Referencia = { id: "juliana", tipo: "livro", autores: [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: "Juliana Pavan" }], titulo: "Escuta", data: { ano: 2025 } };
+  const comJuliana = (c: Citacao) => textoDaCitacao(previaDaCitacao([], [...refs, juliana], abnt, c));
+
+  it("com o nome conhecido, cinco formas: o nome conhecido e o do cadastro (5g-2)", () => {
+    const c: Citacao = { tipo: "parenteses", obras: [{ referencia: "juliana" }] };
+    expect(formasNoTexto(juliana)).toEqual(FORMAS_NO_TEXTO);
+    expect(formasNoTexto(juliana).map((f) => comJuliana(exemploDaForma(c, f)))).toEqual(["(Pavan, 2025)", "Pavan (2025)", "Juliana Pavan (2025)", "Juliana Martins Pavan (2025)", "(2025)"]);
+    expect(comFormaNoTexto(c, "nome do cadastro")).toEqual({ tipo: "narrativa", obra: { referencia: "juliana" }, autor: "nome do cadastro" });
+    expect(conferirCitacao(comFormaNoTexto(c, "nome do cadastro"))).toEqual(comFormaNoTexto(c, "nome do cadastro"));
+  });
+
+  it("sem o nome conhecido (ou igual ao do cadastro), quatro; o “nome do cadastro” acende o “nome completo”", () => {
+    expect(formasNoTexto(leonel)).not.toContain("nome do cadastro");
+    expect(formasNoTexto(undefined)).toHaveLength(4);
+    const igual: Referencia = { ...juliana, autores: [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: " juliana  martins PAVAN " }] };
+    expect(formasNoTexto(igual)).toHaveLength(4);
+    expect(formaNaLinha("nome do cadastro", leonel)).toBe("nome completo");
+    expect(formaNaLinha("nome do cadastro", juliana)).toBe("nome do cadastro");
+    expect(formaNaLinha("sobrenome", leonel)).toBe("sobrenome");
   });
 });

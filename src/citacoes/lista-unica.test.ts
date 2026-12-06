@@ -70,7 +70,7 @@ const livro = (id: string, autores: string[], ano: number, titulo = `Obra ${id}`
 const obra = (referencia: string, pagina?: string): ObraCitada => (pagina ? { referencia, localizador: { tipo: "pagina", valor: pagina } } : { referencia });
 const par = (...obras: ObraCitada[]): Citacao => ({ tipo: "parenteses", obras });
 const narr = (o: ObraCitada): Citacao => ({ tipo: "narrativa", obra: o });
-const narrComo = (o: ObraCitada, autor: "nome completo" | "só o ano"): Citacao => ({ tipo: "narrativa", obra: o, autor });
+const narrComo = (o: ObraCitada, autor: "nome completo" | "nome do cadastro" | "só o ano"): Citacao => ({ tipo: "narrativa", obra: o, autor });
 
 /** As citações montadas na ordem, com o modelo dado (e o estilo dele). */
 function montar(modelo: ModeloResolvido, referencias: Referencia[], citacoes: Citacao[], forma?: FormaDoAutor) {
@@ -158,6 +158,28 @@ describe("as marcas para a 5c", () => {
     ]);
     // Sem o nome conhecido, o do cadastro por extenso.
     expect(montar(abnt, pavan, [narrComo(obra("leonel"), "nome completo")])).toEqual(["Leonel Arcângelo Pavan (2025)"]);
+  });
+
+  it("“nome do cadastro” (5g-2): sempre o nome do cadastro; com várias pessoas, a forma vale para a citação inteira", () => {
+    const juliana = livro("juliana", ["Pavan, Juliana Martins"], 2025, "Escuta");
+    (juliana.autores[0] as { nomeConhecido?: string }).nomeConhecido = "Juliana Pavan";
+    const dupla = livro("dupla2", ["Pavan, Juliana Martins", "Souza, Marcos Antônio"], 2024, "Clínica");
+    (dupla.autores[0] as { nomeConhecido?: string }).nomeConhecido = "Juliana Pavan";
+    const refs = [juliana, dupla, ...pavan];
+    const citacoes = [
+      narrComo(obra("juliana"), "nome completo"),
+      narrComo(obra("juliana", "3"), "nome do cadastro"),
+      narrComo(obra("dupla2"), "nome completo"),
+      narrComo(obra("dupla2"), "nome do cadastro"),
+      narrComo(obra("leonel"), "nome do cadastro"),
+    ];
+    const esperado = ["Juliana Pavan (2025)", "Juliana Martins Pavan (2025, p. 3)", "Juliana Pavan e Marcos Antônio Souza (2024)", "Juliana Martins Pavan e Marcos Antônio Souza (2024)", "Leonel Arcângelo Pavan (2025)"];
+    expect(montar(modeloPronto("abnt.txt"), refs, citacoes)).toEqual(esperado);
+    expect(montar(modeloPronto("apa.txt"), refs, citacoes)).toEqual(esperado);
+    // Na frase, a NBR 10520:2002 também escreve em maiúsculas e minúsculas.
+    expect(montar(modeloDeTeste("ABNT 2025, revisão 26", "citação, autor na chamada: maiúsculas"), refs, citacoes)).toEqual(esperado);
+    // Entre parênteses, a forma pedida ao motor (os exemplos da tela) também vale.
+    expect(montar(modeloPronto("abnt.txt"), refs, [par(obra("juliana"))], "nome do cadastro")).toEqual(["(Juliana Martins Pavan, 2025)"]);
   });
 
   it("“maiúsculas” no autor da chamada (5c-2): só entre parênteses, como a NBR 10520:2002; na frase, maiúsculas e minúsculas", () => {

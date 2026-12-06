@@ -184,7 +184,7 @@ describe("o bloco no arquivo .apud (versão 33) e no editor", () => {
   };
 
   it("vai e volta; sem a obra, ou com o texto à mão estragado, o arquivo está estragado; a versão 32 não tem o bloco", () => {
-    expect(VERSAO_DO_ARQUIVO).toBe(33);
+    expect(VERSAO_DO_ARQUIVO).toBeGreaterThanOrEqual(33);
     const t = trabalho();
     const obra = t.documento.referencias[0].id;
     const aMao = aReferenciaAMao("Texto *à mão*.", "Montada.");

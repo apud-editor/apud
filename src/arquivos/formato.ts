@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 29; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 34; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -310,6 +310,15 @@
 //   de apagar o bloco ao salvar. Um arquivo da versão 32 (ou anterior) abre como
 //   está, e a cópia do modelo não muda.
 //
+// Versão 34 (etapa 5g-2): a citação narrativa ganha a forma do autor "nome do
+//   cadastro" ("autor": "nome do cadastro"), sempre com o nome do cadastro por
+//   extenso, mesmo quando a pessoa tem o nome pelo qual é conhecida; o "nome
+//   completo" de antes continua igual (o nome conhecido ou, sem ele, o do
+//   cadastro). A versão subiu para que um Apud que só conhece a 33 recuse o
+//   arquivo com o aviso de versão mais nova, em vez de dizer que o texto está
+//   estragado. Um arquivo da versão 33 (ou anterior) abre como está, e a cópia
+//   do modelo não muda.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -403,7 +412,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 33;
+export const VERSAO_DO_ARQUIVO = 34;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1327,7 +1336,7 @@ export function conferirCitacao(v: unknown): Citacao | null {
     }
     case "narrativa": {
       const obra = conferirObra(v.obra);
-      // A forma do autor (5c, versão 25): sem ela, só o sobrenome.
+      // A forma do autor (5c, versão 25; o "nome do cadastro", 5g-2, versão 34): sem ela, só o sobrenome.
       if (v.autor !== undefined && !(FORMAS_DO_AUTOR_NO_TEXTO as readonly unknown[]).includes(v.autor)) return null;
       const autor = v.autor ? { autor: v.autor as FormaDoAutorNoTexto } : {};
       return obra && { tipo: "narrativa", ...direta, obra, ...autor, ...aMao };

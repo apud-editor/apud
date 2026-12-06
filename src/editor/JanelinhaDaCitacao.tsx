@@ -364,7 +364,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
         })}
       </ul>
 
-      {forma !== null && <FormasDoAutor id="jc-formas" rotulo="Como entra no texto" citacao={citacaoAgora} atual={forma} previa={previa} aoEscolher={trocarForma} />}
+      {forma !== null && <FormasDoAutor id="jc-formas" rotulo="Como entra no texto" citacao={citacaoAgora} obra={porId.get(obrasDaCitacao(citacaoAgora)[0]?.referencia ?? "")} atual={forma} previa={previa} aoEscolher={trocarForma} />}
 
       {escolhendo !== null && (
         <div className="jc-lista">

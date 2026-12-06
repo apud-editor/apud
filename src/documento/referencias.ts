@@ -519,14 +519,18 @@ export interface TrechoAMao {
 /**
  * Como o autor entra na citação narrativa (etapa 5c, versão 25; pedido do
  * Francisco depois da 3l-2). Sem o campo, só o sobrenome: "Pavan (2025)".
- *   - "nome completo": o nome do cadastro por extenso, ou o nome pelo qual a
- *     pessoa é conhecida: "Leonel Pavan (2025)". Acompanha o cadastro;
+ *   - "nome completo": o nome pelo qual a pessoa é conhecida ou, se ela não
+ *     tem outro, o do cadastro por extenso: "Juliana Pavan (2025)". Acompanha
+ *     o cadastro;
+ *   - "nome do cadastro" (5g-2, versão 34): sempre o nome do cadastro por
+ *     extenso, mesmo com o nome conhecido: "Juliana Martins Pavan (2025)";
  *   - "só o ano": a pessoa escreve o nome na frase, e a citação põe só
  *     "(2025)", como o "Suprimir autor" do Zotero.
+ * As duas com o nome inteiro estão em citacoes/nome-completo.ts.
  */
-export type FormaDoAutorNoTexto = "nome completo" | "só o ano";
+export type FormaDoAutorNoTexto = "nome completo" | "nome do cadastro" | "só o ano";
 
-export const FORMAS_DO_AUTOR_NO_TEXTO: readonly FormaDoAutorNoTexto[] = ["nome completo", "só o ano"];
+export const FORMAS_DO_AUTOR_NO_TEXTO: readonly FormaDoAutorNoTexto[] = ["nome completo", "nome do cadastro", "só o ano"];
 
 /**
  * Uma citação, guardada como uma peça dentro do texto.

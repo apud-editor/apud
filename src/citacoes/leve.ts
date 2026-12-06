@@ -17,7 +17,8 @@
 // (conferirCitacao), como o que a janela completa monta (janela.ts).
 
 import { conferirCitacao } from "../arquivos/formato";
-import { obrasDaCitacao, type Citacao, type FormaDoAutorNoTexto, type Localizador, type ObraCitada } from "../documento/modelo";
+import { obrasDaCitacao, type Citacao, type FormaDoAutorNoTexto, type Localizador, type ObraCitada, type Referencia } from "../documento/modelo";
+import { temNomeConhecido } from "./nome-completo";
 import { localizadorDoTexto } from "./rapida";
 
 export type Resultado = { ok: true; citacao: Citacao } | { ok: false; mensagem: string };
@@ -251,13 +252,32 @@ export function descreverJanelinha(c: Citacao): DescricaoDaJanelinha {
 // janela de citar. Uma citação de uma obra só pode estar entre parênteses ou
 // com o autor no texto, e com o autor no texto guarda a forma do nome
 // (`Citacao.autor`, 5c-1): o sobrenome (sem o campo), o nome completo ou só o
-// ano. As quatro formas ficam numa linha só, como o "Suprimir autor" do Zotero
+// ano. As formas ficam numa linha só, como o "Suprimir autor" do Zotero
 // (escolha do Francisco, 02/12/2026: a caixa "Autor no texto" virou parte dela).
+
+//
+// Desde a 5g-2, a obra em que alguma pessoa tem o nome pelo qual é conhecida
+// (diferente do nome do cadastro) tem cinco: o nome conhecido e o nome do
+// cadastro são dois botões (escolha do Francisco, 06/12/2026). Nas outras, os
+// dois dão o mesmo texto, e fica o "nome completo".
 
 export type FormaNoTexto = "parenteses" | "sobrenome" | FormaDoAutorNoTexto;
 
-/** As formas, na ordem da linha: (Silva, 2019) · Silva (2019) · João Silva (2019) · (2019). */
-export const FORMAS_NO_TEXTO: readonly FormaNoTexto[] = ["parenteses", "sobrenome", "nome completo", "só o ano"];
+/** As formas, na ordem da linha: (Pavan, 2025) · Pavan (2025) · Juliana Pavan (2025) · Juliana Martins Pavan (2025) · (2025). */
+export const FORMAS_NO_TEXTO: readonly FormaNoTexto[] = ["parenteses", "sobrenome", "nome completo", "nome do cadastro", "só o ano"];
+
+/** As formas da linha para a obra: as cinco quando ela tem nome conhecido; senão, as quatro, sem o "nome do cadastro". */
+export function formasNoTexto(obra: Referencia | undefined): readonly FormaNoTexto[] {
+  return temNomeConhecido(obra) ? FORMAS_NO_TEXTO : FORMAS_NO_TEXTO.filter((f) => f !== "nome do cadastro");
+}
+
+/**
+ * O botão aceso para a forma da citação: numa obra sem nome conhecido, o
+ * "nome do cadastro" (de quando ela tinha) é o mesmo texto do "nome completo".
+ */
+export function formaNaLinha(forma: FormaNoTexto, obra: Referencia | undefined): FormaNoTexto {
+  return forma === "nome do cadastro" && !temNomeConhecido(obra) ? "nome completo" : forma;
+}
 
 /**
  * A forma de uma citação, se ela pode trocar de forma: só a de uma obra, entre

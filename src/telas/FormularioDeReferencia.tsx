@@ -726,7 +726,7 @@ function Autores(p: {
                 value={a.conhecido}
                 onChange={(ev) => trocar(i, { ...a, conhecido: ev.target.value })}
               />
-              <span className="dica-campo">Só na citação com o nome completo. A lista de referências continua com o nome inteiro.</span>
+              <span className="dica-campo">Para a citação com o nome no texto. A lista de referências continua com o nome inteiro.</span>
             </label>
           )}
           {p.comPartes && a.tipo === "instituicao" && (a.sigla !== undefined || a.jurisdicao !== undefined) && (
