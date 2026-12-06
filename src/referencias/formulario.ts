@@ -234,7 +234,8 @@ const doGrupo = (grupo: GrupoDoFormulario, chave: ChaveDoCampo, rotulo: string, 
 const nosCasos = (subtipos: readonly string[], campo: CampoDeTexto): CampoDeTexto => ({ ...campo, subtipos });
 
 /** O nome pelo qual a obra é conhecida (5g-3): na lei, na jurisprudência e na norma técnica, pelo "+". */
-const nomeConhecido = (exemplo: string) => raro("nomeConhecido", "Nome pelo qual é conhecida", exemplo, "Para citar pelo nome no texto. A lista de referências não muda.");
+// Sem a nota "Este modelo não mostra este dado": ele é da citação, e a lista não o mostra mesmo.
+const nomeConhecido = (exemplo: string): CampoDeTexto => ({ ...raro("nomeConhecido", "Nome pelo qual é conhecida", exemplo, "Para citar pelo nome no texto. A lista de referências não muda."), semNota: true });
 
 /** O que cada tipo usa, na ordem em que os campos aparecem (conforme o comentário de Referencia). A data, o endereço e a data de acesso são de todos. */
 export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {

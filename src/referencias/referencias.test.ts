@@ -620,3 +620,13 @@ describe("livro organizado no formulário", () => {
     expect(aceitar(f).autoresOrganizadores).toBeUndefined();
   });
 });
+
+describe("o nome pelo qual a obra é conhecida (5g-3)", () => {
+  it("na lei, na jurisprudência e na norma técnica, pelo “+”, sem a nota “este modelo não mostra” (é da citação)", () => {
+    for (const tipo of ["lei", "jurisprudencia", "norma-tecnica"] as const) {
+      const campo = camposDoTipo(tipo).find((c) => c.chave === "nomeConhecido");
+      expect(campo, tipo).toMatchObject({ rotulo: "Nome pelo qual é conhecida", raro: true, semNota: true });
+    }
+    expect(camposDoTipo("livro").some((c) => c.chave === "nomeConhecido")).toBe(false);
+  });
+});
