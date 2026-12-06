@@ -22,7 +22,8 @@ import { Extension, type Editor, type Range } from "@tiptap/core";
 import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
 import { PluginKey, Selection, type EditorState } from "@tiptap/pm/state";
 import type { Node as NoDoEditor } from "@tiptap/pm/model";
-import { ehInstituicao, niveisDaInstituicao, obrasDaCitacao, type Autor, type Citacao, type Localizador, type Referencia } from "../documento/modelo";
+import { obrasDaCitacao, type Citacao, type Localizador, type Referencia } from "../documento/modelo";
+import { formaDosNomesEscritos, nomesDoAutor, type FormaDoNomeCompleto } from "../citacoes/nome-completo";
 import { NO_DA_CITACAO } from "../documento/tiptap";
 import { acrescentarObra } from "../citacoes/leve";
 import { acharPorDoi } from "../referencias/doi";
@@ -75,6 +76,28 @@ export interface EscolhaDoArroba {
   localizador?: Localizador;
   /** O texto livre depois da obra: "@silva 15, grifos no original" (5d-2). */
   depois?: string;
+  /** O que foi digitado para procurar a obra: com Shift+Enter, o nome completo digitado entra como foi escrito (5g-2). */
+  busca?: string;
+}
+
+/**
+ * Com Shift+Enter, a forma do nome que o que foi digitado pede (5g-2, escolhas
+ * 1 e 3 do Francisco, 06/12/2026): igual ao nome conhecido da primeira pessoa
+ * da obra, "Juliana Pavan (2025)"; igual ao nome do cadastro, "Juliana Martins
+ * Pavan (2025)". O sobrenome, parte do nome, o título ou o ano: null, como sempre.
+ */
+export function formaDoNomeDigitado(referencia: Referencia, busca: string): FormaDoNomeCompleto | null {
+  return formaDosNomesEscritos(referencia, [busca]);
+}
+
+/**
+ * A citação da obra escolhida na lista do "@": Enter, entre parênteses; Shift+Enter, com o autor no
+ * texto (e o nome completo digitado como foi escrito, 5g-2); "-@", só o ano.
+ */
+export function citacaoDaObraEscolhida(referencia: Referencia, e: Omit<EscolhaDoArroba, "item">, soOAno: boolean): Citacao {
+  if (soOAno) return citacaoRapida(referencia.id, e.localizador, true, "só o ano", e.depois);
+  const nome = e.autorNoTexto && e.busca ? (formaDoNomeDigitado(referencia, e.busca) ?? undefined) : undefined;
+  return citacaoRapida(referencia.id, e.localizador, e.autorNoTexto, nome, e.depois);
 }
 
 /**
@@ -104,10 +127,6 @@ export function itensDoArroba(referencias: Referencia[], consulta: ConsultaRapid
   itens.push({ tipo: "janela" }, { tipo: "cadastrar" });
   return itens;
 }
-
-/** Os nomes que identificam o autor numa busca: o sobrenome, ou a instituição e o primeiro nível dela. */
-const nomesDoAutor = (a: Autor): string[] =>
-  ehInstituicao(a) ? [simplificar(a.instituicao), simplificar(niveisDaInstituicao(a.instituicao)[0])] : [simplificar(a.sobrenome)];
 
 /**
  * As obras do ";" (outra obra para a mesma citação). Mais exigente que o "@":
@@ -207,7 +226,7 @@ export class ControleDoArroba {
   confirmar(indice = this.estado.selecionado, autorNoTexto = false) {
     const item = this.estado.itens[indice];
     if (!item || !escolhivel(item) || !this.comando) return;
-    this.comando({ item, autorNoTexto, localizador: this.estado.consulta.localizador, depois: this.estado.consulta.depois });
+    this.comando({ item, autorNoTexto, localizador: this.estado.consulta.localizador, depois: this.estado.consulta.depois, busca: this.estado.consulta.busca });
   }
 
   /** As setas andam entre as linhas que se escolhem; Enter e Tab escolhem. O Esc é do próprio editor. */
@@ -292,7 +311,7 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
           // As obras mais citadas no trabalho primeiro (decisão 32).
           items: ({ query, editor }) => itensDoArroba(controle.lerReferencias(), consultaRapida(query), vezesDasObras(citacoesDoEditor(editor.state.doc)), identificadorNoTexto(query)),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
-            const { item, autorNoTexto, localizador, depois } = props;
+            const { item, autorNoTexto, localizador, depois, busca } = props;
             if (item.tipo === "identificador") {
               // A obra que o trabalho já tem é citada na hora; senão, o texto fica onde está e a janelinha busca a obra.
               if (item.existente) {
@@ -308,7 +327,7 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
               // "-@silva": o traço sai junto, e a citação entra com só o ano.
               const soOAno = tracoDoSoOAno(editor.state, range.from);
               const de = soOAno ? range.from - 1 : range.from;
-              const citacao = soOAno ? citacaoRapida(item.referencia.id, localizador, true, "só o ano", depois) : citacaoRapida(item.referencia.id, localizador, autorNoTexto, undefined, depois);
+              const citacao = citacaoDaObraEscolhida(item.referencia, { autorNoTexto, localizador, depois, busca }, soOAno);
               editor.view.dispatch(inserirCitacao(editor.state, de, range.to, citacao));
               return;
             }

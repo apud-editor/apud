@@ -10,7 +10,11 @@ import type { Citacao, Referencia } from "../documento/modelo";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 
 const livro = (id: string, sobrenome: string, prenomes: string, ano: number): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes }], titulo: `Obra ${id}`, data: { ano } });
-const refs = [livro("pavan", "Pavan", "Leonel", 2025), livro("lima", "Lima", "Ana", 2018)];
+const refs = [
+  livro("pavan", "Pavan", "Leonel", 2025),
+  livro("lima", "Lima", "Ana", 2018),
+  { ...livro("juliana", "Pavan", "Juliana Martins", 2024), autores: [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: "Juliana Pavan" }] },
+];
 const nada = () => {};
 
 function janelinha(citacao: Citacao, norma = "abnt.txt", fora?: { lista: string[]; aoMudar: (id: string, fora: boolean) => void }) {
@@ -43,6 +47,29 @@ describe("a janelinha da citação com a forma do autor", () => {
     const html = janelinha({ tipo: "narrativa", obra: { referencia: "pavan" }, autor: "só o ano" }, "apa.txt");
     expect(html).toContain('class="on" aria-pressed="true" title="Só o ano (o nome você escreve na frase)"');
     expect(html).toContain(">Leonel Pavan (2025)</button>");
+  });
+
+  it("na obra com o nome conhecido (5g-2): cinco botões, o nome conhecido e o do cadastro", () => {
+    const html = janelinha({ tipo: "parenteses", obras: [{ referencia: "juliana" }] });
+    for (const forma of ["(Pavan, 2024)", "Pavan (2024)", "Juliana Pavan (2024)", "Juliana Martins Pavan (2024)", "(2024)"]) expect(html).toContain(`>${forma}</button>`);
+    expect(html).toContain('title="Nome pelo qual é conhecida no texto"');
+    expect(html).toContain('title="Nome completo do cadastro no texto"');
+    expect(html).not.toContain('title="Nome completo no texto"');
+  });
+
+  it("na obra com o nome conhecido, a forma do cadastro guardada é a acesa (ABNT e APA)", () => {
+    for (const norma of ["abnt.txt", "apa.txt"]) {
+      const html = janelinha({ tipo: "narrativa", obra: { referencia: "juliana" }, autor: "nome do cadastro" }, norma);
+      expect(html).toContain('class="on" aria-pressed="true" title="Nome completo do cadastro no texto"');
+      expect(html.match(/aria-pressed="true"/g)).toHaveLength(1);
+    }
+  });
+
+  it("sem o nome conhecido, quatro botões; a forma do cadastro guardada acende o “nome completo”", () => {
+    const html = janelinha({ tipo: "narrativa", obra: { referencia: "pavan" }, autor: "nome do cadastro" });
+    expect(html.match(/<button type="button"[^>]*aria-pressed/g)).toHaveLength(4);
+    expect(html).toContain('class="on" aria-pressed="true" title="Nome completo no texto"');
+    expect(html).not.toContain("Nome completo do cadastro no texto");
   });
 
   it("com várias obras, e na citação de citação, a linha não aparece", () => {

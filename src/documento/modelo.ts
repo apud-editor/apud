@@ -141,13 +141,16 @@
 //      38, item 1): a referência de uma obra no meio do texto, para a resenha e
 //      a ficha de leitura. Um documento até a 32 abre como está, e a cópia do
 //      modelo não muda.
+//  34. Etapa 5g-2. A citação narrativa pode guardar a forma do autor "nome do
+//      cadastro" (o nome do cadastro por extenso, mesmo com o nome conhecido).
+//      Um documento até a 33 abre como está, e a cópia do modelo não muda.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 33;
+export const VERSAO_DO_FORMATO = 34;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

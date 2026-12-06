@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 29; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 34; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -310,6 +310,15 @@
 //   de apagar o bloco ao salvar. Um arquivo da versão 32 (ou anterior) abre como
 //   está, e a cópia do modelo não muda.
 //
+// Versão 34 (etapa 5g-2): a citação narrativa ganha a forma do autor "nome do
+//   cadastro" ("autor": "nome do cadastro"), sempre com o nome do cadastro por
+//   extenso, mesmo quando a pessoa tem o nome pelo qual é conhecida; o "nome
+//   completo" de antes continua igual (o nome conhecido ou, sem ele, o do
+//   cadastro). A versão subiu para que um Apud que só conhece a 33 recuse o
+//   arquivo com o aviso de versão mais nova, em vez de dizer que o texto está
+//   estragado. Um arquivo da versão 33 (ou anterior) abre como está, e a cópia
+//   do modelo não muda.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -384,6 +393,7 @@ import {
   copiaDaVersao8,
   copiaDaVersao12,
   copiaDaVersao18,
+  copiaDaVersao18ComASubordinacao,
   neutroNasDesligadas,
   copiaDaVersao24,
   copiaDaVersao25,
@@ -403,7 +413,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 33;
+export const VERSAO_DO_ARQUIVO = 34;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -482,7 +492,8 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // da 3k-1a (até a 14), da 3k-1b (até a 15), da 3l-1 (até a 16), da 3m-1 (até a 17) e as regras de citação da 5a-3 (até a 18);
   // até a 21, as mudanças por cima do estilo da 4a-3: é completada ao abrir.
   const incompleta = dados.versao < 22;
-  const semDesligadas = anteriorA5a3 ? neutroNasDesligadas(lido, embutido("Em branco")) : lido;
+  // Até a 18, a cópia da APA não tinha as regras da subordinação: entram com o valor neutro (o do Em branco; 5g-2).
+  const semDesligadas = anteriorA5a3 ? copiaDaVersao18ComASubordinacao(neutroNasDesligadas(lido, embutido("Em branco")), embutido("Em branco")) : lido;
   // Até a 24, sem as regras de citação da 5c: entram com o valor neutro (o do Em branco), antes de completar o resto.
   const comA5c = dados.versao < 25 ? copiaDaVersao24(semDesligadas, embutido("Em branco"), referenciaDaCopia(semDesligadas, embutido)) : semDesligadas;
   // Até a 25, sem as regras que ganharam efeito na 5d: entram com o valor neutro (o do Em branco).
@@ -1327,7 +1338,7 @@ export function conferirCitacao(v: unknown): Citacao | null {
     }
     case "narrativa": {
       const obra = conferirObra(v.obra);
-      // A forma do autor (5c, versão 25): sem ela, só o sobrenome.
+      // A forma do autor (5c, versão 25; o "nome do cadastro", 5g-2, versão 34): sem ela, só o sobrenome.
       if (v.autor !== undefined && !(FORMAS_DO_AUTOR_NO_TEXTO as readonly unknown[]).includes(v.autor)) return null;
       const autor = v.autor ? { autor: v.autor as FormaDoAutorNoTexto } : {};
       return obra && { tipo: "narrativa", ...direta, obra, ...autor, ...aMao };

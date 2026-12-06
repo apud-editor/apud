@@ -29,14 +29,13 @@
 
 import type { PerfilResolvido } from "../perfis";
 import { normalizar, quemPede, semAcentos } from "../perfis/texto";
-import { autoresComAInstituicao, siglaDaInstituicao } from "./instituicao";
-import { LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
+import { autoresComAInstituicao, nivelDaEntidade, siglaDaInstituicao } from "./instituicao";
+import { LeitorDeCitacoes, MESMO_SOBRENOME, nivelNaChamada } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
   citacaoAMao,
   ehCitacao,
   ehInstituicao,
-  niveisDaInstituicao,
   obraOriginalDaCitacao,
   obrasDaCitacao,
   textosDosBlocos,
@@ -50,6 +49,7 @@ import {
   type Instituicao,
 } from "../documento/modelo";
 import { autoresDaChamadaDoItem, type ItemCsl } from "./csl-json";
+import { ehNomeCompleto } from "./nome-completo";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
 
 /**
@@ -100,12 +100,15 @@ export interface CitacaoMontada {
  * Como o autor aparece numa citação (preparado na 5a-3; desde a 5c, a citação
  * narrativa guarda a forma no .apud, `Citacao.autor`):
  *   - "sobrenome": como sempre, "Pavan (2025)", "(Pavan, 2025)";
- *   - "nome completo": o nome do cadastro por extenso, ou o nome pelo qual a
- *     pessoa é conhecida (`Pessoa.nomeConhecido`), "Leonel Pavan (2025)";
+ *   - "nome completo": o nome pelo qual a pessoa é conhecida
+ *     (`Pessoa.nomeConhecido`) ou, sem ele, o do cadastro por extenso,
+ *     "Juliana Pavan (2025)";
+ *   - "nome do cadastro" (5g-2): sempre o do cadastro por extenso, "Juliana
+ *     Martins Pavan (2025)" (citacoes/nome-completo.ts);
  *   - "só o ano": a pessoa escreve o nome no texto, e a citação põe só
  *     "(2025)", como o "Suprimir autor" do Zotero ("suppress-author" do CSL).
  */
-export type FormaDoAutor = "sobrenome" | "nome completo" | "só o ano";
+export type FormaDoAutor = "sobrenome" | "nome completo" | "nome do cadastro" | "só o ano";
 
 /**
  * De onde vem a citação no texto (decisão 17). Nos estilos do Apud, do motor
@@ -268,7 +271,8 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   };
   // A instituição em partes (5c, decisão 23): com ou sem a jurisdição, e a sigla, como o modelo pede.
   // ABNT: a instituição com subordinação entra na chamada só pela entidade principal (Brasil, 2014).
-  const principal = regras.e("citação, entidade subordinada", "só a entidade principal");
+  // APA (5g-2): pelo órgão mais específico (Secretaria de Atenção à Saúde, 2014).
+  const nivel = nivelNaChamada(regras);
   const comJurisdicao = regras.e("referências, jurisdição do órgão", "antes do órgão");
   const sigla = regras.texto("citação, sigla da instituição");
   const naChamada = (r: Referencia): Referencia =>
@@ -278,7 +282,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
           autores: r.autores.map((a) => {
             if (!ehInstituicao(a)) return a;
             const [escrita] = autoresComAInstituicao([a], comJurisdicao, sigla === "só a sigla") as Instituicao[];
-            const nome = principal ? niveisDaInstituicao(escrita.instituicao)[0] : escrita.instituicao;
+            const nome = nivelDaEntidade(escrita.instituicao, nivel);
             const s = siglaDaInstituicao(a);
             return { instituicao: nome, ...(sigla === "apresentar na primeira citação" && s ? { sigla: s } : {}) };
           }),
@@ -540,10 +544,12 @@ function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa
   const autores = nomesDe(obra.modelo).map((a) =>
     a.sigla ? { ...a, sobrenome: !primeira ? a.sigla : forma === "parenteses" ? `${a.sobrenome} [${a.sigla}]` : a.sobrenome } : a,
   );
-  // "Nome completo" (5c): o nome pelo qual a pessoa é conhecida, ou o do cadastro por extenso: "Leonel Pavan".
-  const completo = (a: NomeNaChamada) => (autor !== "nome completo" ? a.sobrenome : (a.conhecido ?? (a.prenomes ? `${a.prenomes} ${a.sobrenome}` : a.sobrenome)));
+  // "Nome completo" (5c): o nome pelo qual a pessoa é conhecida, ou o do cadastro por extenso: "Juliana Pavan".
+  // "Nome do cadastro" (5g-2): sempre o do cadastro por extenso, "Juliana Martins Pavan". Vale para todas as pessoas da obra.
+  const doCadastro = (a: NomeNaChamada) => (a.prenomes ? `${a.prenomes} ${a.sobrenome}` : a.sobrenome);
+  const completo = (a: NomeNaChamada) => (autor === "nome completo" ? (a.conhecido ?? doCadastro(a)) : autor === "nome do cadastro" ? doCadastro(a) : a.sobrenome);
   const nomes = autores.map((a) => (caixaAlta ? completo(a).toLocaleUpperCase("pt-BR") : completo(a)));
-  const distingue = autor === "nome completo" ? "" : prenomesQueDistinguem(obra, ctx);
+  const distingue = ehNomeCompleto(autor) ? "" : prenomesQueDistinguem(obra, ctx);
   if (distingue) {
     const lugar = regras.texto(forma === "narrativa" ? "citação narrativa, lugar das iniciais" : "citação, lugar das iniciais");
     nomes[0] = lugar === "antes do sobrenome" ? `${distingue} ${nomes[0]}` : `${nomes[0]}, ${distingue}`;
@@ -753,7 +759,7 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
       const [unica] = c.obras;
       const obra = ctx.obras.get(unica.referencia);
       pedacos =
-        forma === "nome completo" && c.obras.length === 1 && obra
+        ehNomeCompleto(forma) && c.obras.length === 1 && obra
           ? [t("("), ...comOAntes(unica, nomesEAno(nomesDaChamada(unica.referencia, obra, "parenteses", ctx, forma), anoEComplemento(unica, obra, regras), regras)), t(")")]
           : entreParenteses(c.obras, ctx);
       break;

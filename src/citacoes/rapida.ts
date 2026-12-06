@@ -9,7 +9,8 @@
 // Nada de norma fica aqui: quem escreve a citação na ABNT ou na APA continua
 // sendo o motor de citações. Funções puras, sem tela, para testar sem navegador.
 
-import { ehInstituicao, niveisDaInstituicao, type Autor, type Citacao, type FormaDoAutorNoTexto, type Localizador, type Referencia } from "../documento/modelo";
+import { type Citacao, type FormaDoAutorNoTexto, type Localizador, type Referencia } from "../documento/modelo";
+import { formaDosNomesEscritos, nomesDoAutor, type FormaDoNomeCompleto } from "./nome-completo";
 import { buscarReferencias, ordenarParaGaveta, simplificar } from "../referencias/lista";
 import { identificadorNoTexto } from "../referencias/buscaDeObra";
 import { formularioNovo, formularioParaCitacao, obraVazia, TEMPO, type ObraNoFormulario } from "./janela";
@@ -154,7 +155,8 @@ const ANO = String.raw`\d{4}[a-z]?|s\.\s?d\.`;
 
 /** Os nomes de uma chamada: "Silva e Costa", "SILVA; COSTA", "Silva, Costa & Reis", "Silva et al.". */
 function nomesDaChamada(texto: string): { nomes: string[]; etAl: boolean } | null {
-  let t = texto.trim();
+  // Os espaços a mais entre as palavras de um nome não contam (5g-2: "Juliana  Pavan" é "Juliana Pavan").
+  let t = texto.trim().replace(/\s+/g, " ");
   let etAl = false;
   const m = t.match(/^(.*?)\s*,?\s*et al\.?$/i);
   if (m) {
@@ -166,10 +168,19 @@ function nomesDaChamada(texto: string): { nomes: string[]; etAl: boolean } | nul
   return { nomes, etAl };
 }
 
-const nomesDoAutor = (a: Autor): string[] =>
-  ehInstituicao(a) ? [simplificar(a.instituicao), simplificar(niveisDaInstituicao(a.instituicao)[0])] : [simplificar(a.sobrenome)];
+/** A obra achada e, quando os nomes foram escritos por inteiro (5g-2), a forma do nome que os reproduz. */
+interface ObraAchada {
+  referencia: string;
+  forma?: FormaDoNomeCompleto;
+}
 
-/** Procura a obra de um grupo de nomes e um ano. Só devolve se for uma só. */
+/**
+ * Procura a obra de um grupo de nomes e um ano. Só devolve se for uma só.
+ * Cada nome é o sobrenome (como sempre) ou, desde a 5g-2, o nome inteiro da
+ * pessoa, igual ao nome conhecido ou ao do cadastro (escolha 1 do Francisco,
+ * 06/12/2026): "Juliana Pavan e Leonel Silva". Os nomes valem todos de um
+ * jeito ou todos do outro; a mistura fica como antes (não acha).
+ */
 class Indice {
   private porAno = new Map<number | "sd", Referencia[]>();
   constructor(referencias: Referencia[]) {
@@ -179,21 +190,25 @@ class Indice {
       this.porAno.set(k, [...(this.porAno.get(k) ?? []), r]);
     }
   }
-  obra(nomes: string[], etAl: boolean, ano: string): string | null {
+  obra(nomes: string[], etAl: boolean, ano: string): ObraAchada | null {
     const sd = /^s\.\s?d\.$/.test(ano);
     const candidatas = (sd ? this.porAno.get("sd") : this.porAno.get(Number(ano.slice(0, 4)))) ?? [];
     const alvo = nomes.map(simplificar);
-    const achadas = candidatas.filter((r) => {
-      if (etAl ? r.autores.length < 2 || r.autores.length < alvo.length : r.autores.length !== alvo.length) return false;
-      return alvo.every((n, i) => nomesDoAutor(r.autores[i]).includes(n));
+    const achadas = candidatas.flatMap((r): ObraAchada[] => {
+      if (etAl ? r.autores.length < 2 || r.autores.length < alvo.length : r.autores.length !== alvo.length) return [];
+      if (alvo.every((n, i) => nomesDoAutor(r.autores[i]).includes(n))) return [{ referencia: r.id }];
+      const forma = formaDosNomesEscritos(r, nomes);
+      return forma ? [{ referencia: r.id, forma }] : [];
     });
-    return achadas.length === 1 ? achadas[0].id : null;
+    return achadas.length === 1 ? achadas[0] : null;
   }
 }
 
 /** A obra citada: nomes, ano e, se houver, o que vem depois do ano (página, grifo...). */
 interface ObraLida {
   referencia: string;
+  /** Os nomes escritos por inteiro (5g-2): a forma da citação narrativa. */
+  forma?: FormaDoNomeCompleto;
   localizador?: Localizador;
   grifo: boolean;
   traducao: boolean;
@@ -215,9 +230,9 @@ function obraLida(indice: Indice, nomes: string, ano: string, resto: string | un
   const n = nomesDaChamada(nomes);
   if (!n) return null;
   // Um nome de instituição pode ter "e" ou vírgula ("Ministério da Saúde e Cultura"): tenta também inteiro.
-  const referencia = indice.obra(n.nomes, n.etAl, ano) ?? (NOME_VALIDO.test(nomes.trim()) ? indice.obra([nomes.trim()], false, ano) : null);
+  const achada = indice.obra(n.nomes, n.etAl, ano) ?? (NOME_VALIDO.test(nomes.trim()) ? indice.obra([nomes.trim()], false, ano) : null);
   const extra = restoDaObra(resto);
-  return referencia && extra ? { referencia, ...extra } : null;
+  return achada && extra ? { ...achada, ...extra } : null;
 }
 
 /** Uma obra entre parênteses: "Silva, 2019, p. 15". */
@@ -281,9 +296,10 @@ export function criarReconhecedor(referencias: Referencia[]): (texto: string) =>
       const antes = texto.slice(0, m.index!);
       if (!/\s$/.test(antes)) continue;
       // As palavras antes do parêntese, até o fim da frase: do nome mais longo para o mais curto.
+      // Até 16 palavras: os nomes inteiros de várias pessoas (5g-2) são compridos.
       const palavras = [...antes.matchAll(/\S+/g)].map((p) => ({ texto: p[0], de: p.index! }));
       let inicio = palavras.length;
-      while (inicio > 0 && palavras.length - inicio < 8) {
+      while (inicio > 0 && palavras.length - inicio < 16) {
         inicio--;
         // A palavra de trás fecha outra frase ("et al." não fecha): esta frase começa aqui.
         const atras = palavras[inicio - 1]?.texto;
@@ -296,7 +312,8 @@ export function criarReconhecedor(referencias: Referencia[]): (texto: string) =>
         const nomes = antes.slice(palavras[i].de).trim();
         const obra = obraLida(indice, nomes, m[1].toLowerCase(), m[2]);
         if (!obra) continue;
-        achadas.push({ de: palavras[i].de, ate: m.index! + m[0].length, citacao: { tipo: "narrativa", obra: obraCitada(obra) } });
+        // Os nomes escritos por inteiro (5g-2) ficam como foram escritos: a forma do nome vai na citação.
+        achadas.push({ de: palavras[i].de, ate: m.index! + m[0].length, citacao: { tipo: "narrativa", obra: obraCitada(obra), ...(obra.forma ? { autor: obra.forma } : {}) } });
         break;
       }
     }

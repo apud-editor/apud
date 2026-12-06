@@ -43,6 +43,8 @@ export const OBRAS: Referencia[] = [
   livro("silva2019", [pessoa("Silva", "João Pedro")], 2019, "Psicologia clínica", { subtitulo: "fundamentos e prática" }),
   livro("pavan2025", [pessoa("Pavan", "Juliana Martins", { nomeConhecido: "Juliana Pavan" })], 2025, "Escuta e cuidado"),
   livro("dias2025", [pessoa("Dias", "Eva"), pessoa("Lopes", "Ivo")], 2025, "Vínculo terapêutico na atenção psicossocial"),
+  // Duas pessoas, uma com o nome pelo qual é conhecida e outra sem (5g-2).
+  livro("ramos2023", [pessoa("Ramos", "Beatriz Helena", { nomeConhecido: "Bia Ramos" }), pessoa("Teixeira", "Otávio")], 2023, "Oficinas terapêuticas"),
   livro("lima2018", [pessoa("Lima", "Ana"), pessoa("Costa", "Bruno"), pessoa("Reis", "Carla")], 2018, "Saúde mental na atenção básica", { cidade: "Porto Alegre", editora: "Artmed" }),
   livro("alves2022", [pessoa("Alves", "Ana Maria"), pessoa("Brito", "Bruno"), pessoa("Cunha", "Carla"), pessoa("Dias", "Davi")], 2022, "Avaliação psicológica", { cidade: "São Paulo", editora: "Summus" }),
   // Duas obras do mesmo ano que ficariam iguais com o et al. (APA 7, 8.18).
@@ -169,6 +171,12 @@ export const CASOS: CasoDaConferencia[] = [
   { nome: "um-autor", descricao: "um autor, entre parênteses e na narrativa, com a página", blocos: [p("Texto ", par(obra("silva2019", pg("15"))), ". Para ", narr(obra("silva2019", pg("15"))), ", texto.")] },
   { nome: "nome-completo", descricao: "a narrativa com o nome completo do cadastro", blocos: [p("Como diz ", narr(obra("silva2019"), { autor: "nome completo" }), ", texto.")] },
   { nome: "nome-conhecido", descricao: "a narrativa com o nome pelo qual a pessoa é conhecida", blocos: [p("Como diz ", narr(obra("pavan2025"), { autor: "nome completo" }), ", texto.")] },
+  { nome: "nome-do-cadastro", descricao: "a narrativa com o nome completo do cadastro, numa obra com o nome conhecido", blocos: [p("Como diz ", narr(obra("pavan2025"), { autor: "nome do cadastro" }), ", texto.")] },
+  {
+    nome: "nome-conhecido-varias-pessoas",
+    descricao: "duas pessoas na narrativa, uma com o nome conhecido e outra sem, nas duas formas do nome completo",
+    blocos: [p("Para ", narr(obra("ramos2023"), { autor: "nome completo" }), ", texto. Para ", narr(obra("ramos2023", pg("7")), { autor: "nome do cadastro" }), ", texto.")],
+  },
   { nome: "so-o-ano", descricao: "a narrativa com só o ano (o nome escrito na frase)", blocos: [p("Para Pavan ", narr(obra("pavan2025", pg("3")), { autor: "só o ano" }), ", texto.")] },
   { nome: "dois-autores", descricao: "dois autores, entre parênteses e na narrativa", blocos: [p("Texto ", par(obra("dias2025", pg("4"))), ". Para ", narr(obra("dias2025")), ", texto.")] },
   { nome: "tres-autores", descricao: "três autores, entre parênteses e na narrativa", blocos: [p("Texto ", par(obra("lima2018")), ". Para ", narr(obra("lima2018")), ", texto.")] },

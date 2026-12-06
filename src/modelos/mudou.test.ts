@@ -264,7 +264,7 @@ describe("modelos em vários níveis e a peça das citações", () => {
     expect(doValor(m, "texto › entrelinha")?.quem).toBe("APA");
     expect(m.cadeia.map((c) => [c.nome, c.antes, c.agora])).toEqual([
       ["Em branco", 17, 17],
-      ["APA", 25, 26],
+      ["APA", 26, 27],
       ["Revista X", 1, 1],
       ["Minha cópia", 1, 1],
     ]);

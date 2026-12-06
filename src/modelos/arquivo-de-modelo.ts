@@ -71,10 +71,12 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * 4a-4; 4: as regras da lista que viraram uma só, 5c; 5: a regra "citação de
  * citação, nas referências" com efeito, que pode valer "também a obra
  * original", 5d-1a; 6: a lista ao fim de cada capítulo e as obras consultadas,
- * 5d-1b; 7: a ordem das referências, 5d-3). Um arquivo das versões 4 a 6 abre como está; um Apud de antes recusa
+ * 5d-1b; 7: a ordem das referências, 5d-3; 8: o órgão mais específico nas
+ * regras "citação, entidade subordinada" e "referências, entidade
+ * subordinada", 5g-2). Um arquivo das versões 4 a 7 abre como está; um Apud de antes recusa
  * o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 7;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 8;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

@@ -182,3 +182,76 @@ describe("reconhecer a citação escrita à mão", () => {
     expect(um("(Silva, ￼2019)")).toEqual([]);
   });
 });
+
+describe("o nome completo na citação (5g-2)", () => {
+  const livro = (id: string, autores: Referencia["autores"], ano: number): Referencia => ({ id, tipo: "livro", autores, titulo: `Obra ${id}`, data: { ano } });
+  const pavan = livro("pavan2025", [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: "Juliana Pavan" }], 2025);
+  const semConhecido = livro("pavan2025", [{ sobrenome: "Pavan", prenomes: "Juliana Martins" }], 2025);
+  const dupla = livro("dupla2024", [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: "Juliana Pavan" }, { sobrenome: "Silva", prenomes: "Leonel" }], 2024);
+  const castro = livro("castro2020", [{ sobrenome: "Castro", prenomes: "Francisco Diniz Só de", nomeConhecido: "Chico Castro" }], 2020);
+  const saude = livro("saude2014", [{ instituicao: "Ministério da Saúde. Secretaria de Atenção à Saúde", jurisdicao: "Brasil" }], 2014);
+  const lendo = (refs: Referencia[]) => {
+    const r = criarReconhecedor(refs);
+    return (texto: string) => r(texto).map((x) => ({ recorte: texto.slice(x.de, x.ate), citacao: x.citacao }));
+  };
+
+  it("na frase: o nome conhecido ou o do cadastro, inteiro, dá a forma que o reproduz", () => {
+    const um = lendo([pavan, dupla, castro]);
+    expect(um("Como diz Juliana Pavan (2025), a escuta")).toEqual([{ recorte: "Juliana Pavan (2025)", citacao: { tipo: "narrativa", obra: { referencia: "pavan2025" }, autor: "nome completo" } }]);
+    expect(um("Como diz Juliana Martins Pavan (2025, p. 3), a escuta")).toEqual([
+      { recorte: "Juliana Martins Pavan (2025, p. 3)", citacao: { tipo: "narrativa", obra: { referencia: "pavan2025", localizador: pagina("3") }, autor: "nome do cadastro" } },
+    ]);
+    // Sem acento, em maiúsculas, com espaço a mais: o mesmo nome.
+    expect(um("Segundo JULIANA  PÁVAN (2025)")[0]).toMatchObject({ recorte: "JULIANA  PÁVAN (2025)", citacao: { autor: "nome completo" } });
+    expect(um("Segundo Chico Castro (2020)")[0].citacao).toEqual({ tipo: "narrativa", obra: { referencia: "castro2020" }, autor: "nome completo" });
+    // O sobrenome, como sempre.
+    expect(um("Segundo Pavan (2025)")).toEqual([{ recorte: "Pavan (2025)", citacao: { tipo: "narrativa", obra: { referencia: "pavan2025" } } }]);
+  });
+
+  it("várias pessoas: todos pelo nome inteiro; a mistura fica como antes", () => {
+    const um = lendo([pavan, dupla, castro]);
+    expect(um("Para Juliana Pavan e Leonel Silva (2024), texto")).toEqual([
+      { recorte: "Juliana Pavan e Leonel Silva (2024)", citacao: { tipo: "narrativa", obra: { referencia: "dupla2024" }, autor: "nome completo" } },
+    ]);
+    expect(um("Para Juliana Martins Pavan e Leonel Silva (2024), texto")[0]).toMatchObject({ recorte: "Juliana Martins Pavan e Leonel Silva (2024)", citacao: { autor: "nome do cadastro" } });
+    expect(um("Para Juliana Pavan et al. (2024), texto")[0]).toMatchObject({ recorte: "Juliana Pavan et al. (2024)", citacao: { autor: "nome completo" } });
+    // O nome inteiro de uma e o sobrenome da outra: só os sobrenomes, como antes da 5g-2.
+    expect(um("Para Juliana Pavan e Silva (2024), texto").map((x) => x.recorte)).toEqual(["Pavan e Silva (2024)"]);
+    // Nenhuma forma reproduz o nome do cadastro de quem tem o conhecido junto com o conhecido de outra pessoa.
+    const duasConhecidas = livro("duas2023", [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: "Juliana Pavan" }, { sobrenome: "Castro", prenomes: "Francisco", nomeConhecido: "Chico Castro" }], 2023);
+    expect(lendo([duasConhecidas])("Para Juliana Martins Pavan e Chico Castro (2023)").map((x) => x.recorte)).toEqual([]);
+    expect(lendo([duasConhecidas])("Para Juliana Pavan e Chico Castro (2023)")[0].citacao).toMatchObject({ autor: "nome completo" });
+  });
+
+  it("só vale o nome igual: sem o nome conhecido, “Juliana Pavan” não é o cadastro “Juliana Martins Pavan”", () => {
+    const um = lendo([semConhecido]);
+    expect(um("Como diz Juliana Pavan (2025), texto")).toEqual([{ recorte: "Pavan (2025)", citacao: { tipo: "narrativa", obra: { referencia: "pavan2025" } } }]);
+    // O nome do cadastro numa obra sem nome conhecido: o "nome completo" (as duas formas dão o mesmo texto).
+    expect(um("Como diz Juliana Martins Pavan (2025), texto")[0].citacao).toMatchObject({ autor: "nome completo" });
+  });
+
+  it("entre parênteses: o nome inteiro é reconhecido e vira a citação da norma, com o sobrenome", () => {
+    const um = lendo([pavan, castro, ...referencias]);
+    expect(um("Texto (Juliana Pavan, 2025).")).toEqual([{ recorte: "(Juliana Pavan, 2025)", citacao: { tipo: "parenteses", obras: [{ referencia: "pavan2025" }] } }]);
+    expect(um("Texto (Juliana Pavan, 2025, p. 3; Silva, 2019).")[0].citacao).toEqual({
+      tipo: "parenteses",
+      obras: [{ referencia: "pavan2025", localizador: pagina("3") }, { referencia: "silva2019" }],
+    });
+    expect(um("Texto (Chico Castro, 2020, grifo nosso).")[0].citacao).toEqual({ tipo: "parenteses", obras: [{ referencia: "castro2020", grifo: true }] });
+  });
+
+  it("duas obras possíveis: nada, como sempre", () => {
+    const outra = livro("pavan2025b", [{ sobrenome: "Pavan", prenomes: "Juliana", nomeConhecido: "Juliana Pavan" }], 2025);
+    expect(lendo([pavan, outra])("Como diz Juliana Pavan (2025), texto")).toEqual([]);
+  });
+
+  it("o órgão subordinado pelo nível mais específico (o que a APA escreve)", () => {
+    expect(lendo([saude])("Texto (Secretaria de Atenção à Saúde, 2014).")[0].citacao).toEqual({ tipo: "parenteses", obras: [{ referencia: "saude2014" }] });
+    expect(lendo([saude])("Para a Secretaria de Atenção à Saúde (2014), texto")[0].recorte).toBe("Secretaria de Atenção à Saúde (2014)");
+  });
+
+  it("a busca do @ procura também no nome conhecido", () => {
+    expect(obrasDoArroba([pavan, castro, ...referencias], "chico castro").map((r) => r.id)).toEqual(["castro2020"]);
+    expect(obrasDoArroba([pavan, castro, ...referencias], "juliana pavan").map((r) => r.id)).toEqual(["pavan2025"]);
+  });
+});

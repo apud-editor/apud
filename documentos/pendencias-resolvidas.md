@@ -198,3 +198,7 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O "Cancelar" do formulário de um PDF reabria o formulário** (achado pelo Francisco no Windows, 5f-5a): a busca pronta que o PDF deixa agora vale uma vez só (`useBuscaInicial`).
 - **O "Cancelar" durante uma busca a recomeçava** (5f-4c, achado na 5f-5b): o botão Cancelar e o Buscar eram o mesmo elemento da tela; agora são dois.
 - **A conferência da leitura do PDF no Windows** (5f-5a): o Francisco conferiu; o único defeito foi o do Cancelar. Restam o PDF escaneado, o com senha e a janela "Abrir" com vários arquivos (grupo "A conferir no Windows").
+
+## Resolvidas na 5g-2, o nome completo na citação (06/12/2026)
+- **Na APA, o órgão de governo com subordinação entrava com todos os níveis** (5g-1): agora o autor é o órgão mais específico, "(Secretaria de Atenção à Saúde, 2014)", e os de cima vão como editora na lista (APA 7, 9.11), pelos valores novos "só a entidade mais específica" e "a mais específica como autor, as de cima como editora" nas regras de entidade subordinada. A editora do cadastro, quando preenchida, continua valendo. O caso `instituicao-subordinada` da conferência mostra a forma nova.
+- **As notas do Francisco de 02/12 sobre o nome completo** (5g): o reconhecedor acha "Juliana Pavan (2025)"; o "@" chega ao nome completo digitando (Shift+Enter); com o nome conhecido cadastrado, a linha "Como entra no texto" tem as duas formas.

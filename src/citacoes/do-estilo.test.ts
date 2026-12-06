@@ -44,7 +44,7 @@ describe("a citação vem do estilo; o Apud acrescenta o que é dele (decisão 1
 
   it("a forma do autor na narrativa (5c): “só o ano” fica só com o resto do estilo; o “nome completo” vem do Apud", () => {
     const { documento, escritas } = documentoDeProva();
-    const formas: Record<string, "só o ano" | "nome completo"> = { "@lima2018": "só o ano", "@dias2025 [p. 4]": "nome completo" };
+    const formas: Record<string, "só o ano" | "nome completo" | "nome do cadastro"> = { "@lima2018": "só o ano", "@dias2025 [p. 4]": "nome completo" };
     citacoesDoTexto(documento.blocos).forEach((c, i) => {
       if (c.tipo === "narrativa" && formas[escritas[i]]) c.autor = formas[escritas[i]];
     });
@@ -56,6 +56,24 @@ describe("a citação vem do estilo; o Apud acrescenta o que é dele (decisão 1
       const { citacoes } = doProcessador(documento, n.modelo, n.csl);
       const texto = new Map(citacoes!.map((m, i) => [escritas[i], pedacosComoTexto(m.pedacos)]));
       expect([texto.get("@lima2018"), texto.get("@dias2025 [p. 4]")]).toEqual([ano, nome]);
+    }
+  });
+
+  it("o “nome do cadastro” (5g-2) também vem do Apud, com o nome do cadastro mesmo havendo o nome conhecido", () => {
+    const { documento, escritas } = documentoDeProva();
+    const dias = documento.referencias.find((r) => r.id === "dias2025")!;
+    (dias.autores[0] as { nomeConhecido?: string }).nomeConhecido = "Evinha Dias";
+    for (const [autor, nome] of [
+      ["nome completo", "Evinha Dias e Ivo Lopes (2025, p. 4)"],
+      ["nome do cadastro", "Eva Dias e Ivo Lopes (2025, p. 4)"],
+    ] as const) {
+      citacoesDoTexto(documento.blocos).forEach((c, i) => {
+        if (c.tipo === "narrativa" && escritas[i] === "@dias2025 [p. 4]") c.autor = autor;
+      });
+      const n = normaComEstiloDoZotero("abnt.txt", ...RBCE);
+      const { citacoes } = doProcessador(documento, n.modelo, n.csl);
+      const texto = new Map(citacoes!.map((m, i) => [escritas[i], pedacosComoTexto(m.pedacos)]));
+      expect(texto.get("@dias2025 [p. 4]")).toBe(nome);
     }
   });
 

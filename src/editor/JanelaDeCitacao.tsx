@@ -438,6 +438,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                               id="citacao-formas"
                               rotulo="Como a obra entra no texto"
                               citacao={citacaoDaObra}
+                              obra={porId.get(obraEscolhida)}
                               atual={formaDoFormulario}
                               previa={previa}
                               aoEscolher={(forma: FormaNoTexto) =>

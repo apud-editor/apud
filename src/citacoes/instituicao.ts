@@ -14,7 +14,7 @@
 // O CSL-JSON (o que um estilo importado recebe e o que a 5f vai exportar) não
 // tem campo para as partes: vai o nome inteiro, com a jurisdição antes.
 
-import { ehInstituicao, type Autor, type Instituicao } from "../documento/modelo";
+import { ehInstituicao, niveisDaInstituicao, type Autor, type Instituicao } from "../documento/modelo";
 
 /** O nome da instituição como a lista o escreve: com a jurisdição antes do órgão, ou sem ela. */
 export function nomeDaInstituicao(a: Instituicao, comJurisdicao = true): string {
@@ -40,4 +40,26 @@ export function autoresComAInstituicao(autores: Autor[], comJurisdicao: boolean,
     const sigla = siglaDaInstituicao(a);
     return { instituicao: soASigla && sigla ? sigla : nomeDaInstituicao(a, comJurisdicao) };
   });
+}
+
+/**
+ * Que nível de uma instituição com subordinação vale (as regras "citação,
+ * entidade subordinada" e "referências, entidade subordinada"):
+ *   - "inteiro": o nome inteiro, "Ministério da Saúde. Secretaria de Atenção à Saúde";
+ *   - "principal": só a entidade principal, o primeiro nível (a ABNT: "Brasil",
+ *     com a jurisdição antes do órgão);
+ *   - "mais específica": o último nível, "Secretaria de Atenção à Saúde" (a
+ *     APA 7, 9.11, 5g-2: os de cima vão como editora na lista).
+ */
+export type NivelDaEntidade = "inteiro" | "principal" | "mais específica";
+
+export function nivelDaEntidade(nome: string, nivel: NivelDaEntidade): string {
+  if (nivel === "inteiro") return nome;
+  const niveis = niveisDaInstituicao(nome);
+  return nivel === "principal" ? niveis[0] : niveis[niveis.length - 1];
+}
+
+/** Os níveis de cima de um órgão subordinado, para a editora da APA (9.11): "Ministério da Saúde". Vazio sem subordinação. */
+export function niveisDeCima(nome: string): string {
+  return niveisDaInstituicao(nome).slice(0, -1).join(", ");
 }

@@ -38,7 +38,7 @@ import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
 import { ATALHO_DA_ESTRUTURA, ehAtalhoDaEstrutura, gravarEstruturaRecolhida, lerEstruturaRecolhida } from "./estrutura-recolhida";
 import { Icone, type NomeDoIcone } from "./icones";
-import { ControleDoArroba, trechoDoColado, type ItemDoArroba, type PedidoDeColar } from "./arroba";
+import { ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type EstadoDoArroba, type ItemDoArroba, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { resumoDaReferencia } from "../referencias/lista";
 import { abrirReferenciaNoCursor, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type ItemDaReferencia } from "./referencia-cruzada";
@@ -1199,11 +1199,17 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
             ? [["↑ ↓", "escolher"], ["Enter", "acrescentar"], ["Esc", "fechar"]]
             : estado.soOAno
               ? [["↑ ↓", "escolher"], ["Enter", "inserir só o ano"], ["Esc", "fechar"]]
-              : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", "autor no texto"], ["-@", "só o ano"], ["Esc", "fechar"]]
+              : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", nomeCompletoDigitado(estado) ? "nome completo no texto" : "autor no texto"], ["-@", "só o ano"], ["Esc", "fechar"]]
         }
       />
     </div>
   );
+}
+
+/** A busca do "@" é o nome completo de quem escreveu a obra escolhida (5g-2): o Shift+Enter põe o nome como foi digitado. */
+function nomeCompletoDigitado(estado: EstadoDoArroba): boolean {
+  const item = estado.itens[estado.selecionado];
+  return item?.tipo === "obra" && !!formaDoNomeDigitado(item.referencia, estado.consulta.busca);
 }
 
 const chaveDoItem = (i: ItemDoArroba, k: number) => (i.tipo === "obra" ? i.referencia.id : `${i.tipo}-${k}`);

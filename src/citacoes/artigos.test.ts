@@ -161,10 +161,35 @@ describe("instituição com subordinação (ABNT, revisão 5)", () => {
     expect(r.referencias[0]).toBe("OLIVEIRA, Luciano Márcio Freitas de. Cap. *In*: UGÁ, Vivian (org.). **Livro**. Natal: EDUFRN, 2019.");
   });
 
-  it("na APA a chamada mantém o nome inteiro (a APA não separa os níveis)", () => {
-    const r = montar("[@ms]", [livro("ms", "Brasil. Ministério da Saúde", "Política Nacional")], "apa.txt");
-    expect(chamadas(r)).toEqual(["(Brasil. Ministério da Saúde, 2014)"]);
+  it("na APA (5g-2, APA 7, 9.11): o órgão mais específico é o autor, e os de cima vão como editora", () => {
+    const semEditora = { ...livro("sas", "Ministério da Saúde. Secretaria de Atenção à Saúde", "Cadernos de atenção básica"), editora: undefined, cidade: undefined };
+    const r = montar("[@sas] e @sas", [semEditora], "apa.txt");
+    expect(chamadas(r)).toEqual(["(Secretaria de Atenção à Saúde, 2014)", "Secretaria de Atenção à Saúde (2014)"]);
+    expect(r.referencias).toEqual(["Secretaria de Atenção à Saúde. (2014). *Cadernos de atenção básica*. Ministério da Saúde."]);
+    // Três níveis: os dois de cima, do mais alto ao mais baixo, separados por vírgula.
+    const tres = { ...semEditora, id: "dab", autores: [instituicao("Ministério da Saúde. Secretaria de Atenção à Saúde. Departamento de Atenção Básica")] };
+    const r3 = montar("[@dab]", [tres], "apa.txt");
+    expect(chamadas(r3)).toEqual(["(Departamento de Atenção Básica, 2014)"]);
+    expect(r3.referencias).toEqual(["Departamento de Atenção Básica. (2014). *Cadernos de atenção básica*. Ministério da Saúde, Secretaria de Atenção à Saúde."]);
   });
+
+  it("na APA, a editora escrita no cadastro continua valendo; sem subordinação, nada muda", () => {
+    const r = montar("[@sas] [@abep]", [
+      livro("sas", "Ministério da Saúde. Secretaria de Atenção à Saúde", "Cadernos"),
+      { ...livro("abep", "Associação Brasileira de Ensino de Psicologia", "Diretrizes", 2023), editora: undefined },
+    ], "apa.txt");
+    expect(chamadas(r)).toEqual(["(Secretaria de Atenção à Saúde, 2014)", "(Associação Brasileira de Ensino de Psicologia, 2023)"]);
+    expect(r.referencias).toEqual(["Associação Brasileira de Ensino de Psicologia. (2023). *Diretrizes*.", "Secretaria de Atenção à Saúde. (2014). *Cadernos*. MS."]);
+  });
+
+  it("na APA, dois ministérios com a secretaria do mesmo nome no mesmo ano: as chamadas ficariam iguais, então entram as letras", () => {
+    const r = montar("[@a] [@b]", [livro("a", "Ministério da Saúde. Secretaria Executiva", "Saúde"), livro("b", "Ministério da Educação. Secretaria Executiva", "Educação")], "apa.txt");
+    expect(chamadas(r)).toEqual(["(Secretaria Executiva, 2014b)", "(Secretaria Executiva, 2014a)"]);
+    // Os da mesma secretaria e de secretarias diferentes do mesmo ministério: sem letras.
+    const r2 = montar("[@a] [@c]", [livro("a", "Ministério da Saúde. Secretaria Executiva", "Saúde"), livro("c", "Ministério da Saúde. Secretaria de Vigilância", "Vigilância")], "apa.txt");
+    expect(chamadas(r2)).toEqual(["(Secretaria Executiva, 2014)", "(Secretaria de Vigilância, 2014)"]);
+  });
+
 });
 
 describe("mesmo sobrenome no mesmo ano (ABNT)", () => {
