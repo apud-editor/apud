@@ -12,11 +12,12 @@
 
 import type { Referencia } from "../documento/modelo";
 import { converterCrossref } from "./crossref";
-import { acharPorDoi, normalizarDoi } from "./doi";
+import { normalizarDoi } from "./doi";
+import { igualEntre } from "../trazer/biblioteca";
 import { lerEmailDeContato } from "./contato";
 import { acharPorIsbn, converterBrasilApi, converterOpenLibrary, normalizarIsbn } from "./isbn";
 import { pedirJson, type PedidoDeEndereco } from "./rede";
-import type { DesfechoDaBusca } from "./buscaDoi";
+import type { DesfechoDaBusca, OrigemDaBusca } from "./buscaDoi";
 
 // ---------------------------------------------------------------------------
 // O que a pessoa colou
@@ -43,6 +44,12 @@ export const MENSAGEM_DO_ISBN_INVALIDO = "Isso não parece um ISBN. Ele tem 10 o
 export const MENSAGEM_DO_ISBN_SEM_INTERNET = "Não consegui falar com a BrasilAPI nem com a Open Library. Confira a conexão com a internet e tente de novo.";
 export const MENSAGEM_DO_ISBN_NAO_ACHADO = "Nem a BrasilAPI nem a Open Library conhecem este ISBN. Confira os números ou use “Adicionar à mão”.";
 
+/** O livro achado: se o trabalho já tem a mesma obra (pelo título, autor e ano), é repetida. */
+function depoisDeAchar(referencia: Referencia, avisos: string[], origem: OrigemDaBusca, referencias: readonly Referencia[]): DesfechoDaBusca {
+  const existente = igualEntre(referencias, referencia);
+  return existente ? { tipo: "repetida", existente } : { tipo: "achou", referencia, avisos, origem };
+}
+
 /**
  * A busca inteira pelo ISBN. "pedir" é quem fala com a internet (pedirJson na tela; respostas de
  * exemplo nos testes).
@@ -65,7 +72,7 @@ export async function buscarPorIsbn(
   if (sinal.aborted || (!brasil.ok && brasil.erro === "cancelada")) return { tipo: "cancelada" };
   if (brasil.ok) {
     const convertida = converterBrasilApi(brasil.json, isbn, opcoes);
-    if (convertida.ok) return { tipo: "achou", referencia: convertida.referencia, avisos: convertida.avisos };
+    if (convertida.ok) return depoisDeAchar(convertida.referencia, convertida.avisos, "BrasilAPI", referencias);
   }
 
   // A reserva: a Open Library, quando a BrasilAPI não achou, não respondeu ou respondeu o que o Apud não entende.
@@ -73,7 +80,7 @@ export async function buscarPorIsbn(
   if (sinal.aborted || (!aberta.ok && aberta.erro === "cancelada")) return { tipo: "cancelada" };
   if (aberta.ok) {
     const convertida = converterOpenLibrary(aberta.json, isbn, opcoes);
-    if (convertida.ok) return { tipo: "achou", referencia: convertida.referencia, avisos: convertida.avisos };
+    if (convertida.ok) return depoisDeAchar(convertida.referencia, convertida.avisos, "Open Library", referencias);
   }
   const semInternet = !brasil.ok && brasil.erro === "sem-internet" && !aberta.ok && aberta.erro === "sem-internet";
   return { tipo: "erro", mensagem: semInternet ? MENSAGEM_DO_ISBN_SEM_INTERNET : MENSAGEM_DO_ISBN_NAO_ACHADO };
@@ -92,7 +99,7 @@ export function enderecoDaBuscaPorTitulo(texto: string, email = ""): string {
 }
 
 export const MENSAGEM_DO_TITULO_CURTO = "Escreva pelo menos uma palavra do título (com três letras ou mais).";
-export const MENSAGEM_DO_TITULO_SEM_RESULTADO = "O Crossref não achou nenhuma obra com esse título. Tente outras palavras, o nome de um autor junto, ou “Adicionar à mão”.";
+export const MENSAGEM_DO_TITULO_SEM_RESULTADO = "O Crossref não achou nenhuma obra com esse título. Tente outras palavras, o nome de um autor junto, ou “Adicionar à mão”. Para um livro, o ISBN costuma achar melhor.";
 
 const MENSAGENS_DO_CROSSREF: Record<string, string> = {
   "sem-internet": "Não consegui falar com o Crossref. Confira a conexão com a internet e tente de novo.",
@@ -134,7 +141,7 @@ export async function buscarPorTitulo(
     const convertida = converterCrossref({ message: item }, { existentes, sorteio });
     if (!convertida.ok) continue;
     existentes.add(convertida.referencia.id);
-    const jaNoTrabalho = convertida.referencia.doi ? acharPorDoi(referencias, convertida.referencia.doi) : undefined;
+    const jaNoTrabalho = igualEntre(referencias, convertida.referencia);
     obras.push({ referencia: convertida.referencia, avisos: convertida.avisos, ...(jaNoTrabalho ? { jaNoTrabalho } : {}) });
   }
   return obras.length ? { tipo: "lista", obras } : { tipo: "erro", mensagem: MENSAGEM_DO_TITULO_SEM_RESULTADO };

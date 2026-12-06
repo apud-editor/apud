@@ -3,6 +3,7 @@ import Editor from "../editor/Editor";
 import type { ComandosDoEditor } from "../editor/comandos";
 import {
   VERSAO_DO_FORMATO,
+  novoIdDeReferencia,
   imagensUsadas,
   comALogoDoModelo,
   type Abertura,
@@ -24,7 +25,10 @@ import Previa from "./Previa";
 import { documentoParaTypst } from "../conversor/typst";
 import { comAMarca, comForaDaLista, marcasDasQueExistem, temObraSemCitacao, type MarcasDasObras } from "../referencias/marcas";
 import { bibliotecaDaPessoa, gravarDoTrabalho } from "../biblioteca/guardada";
-import { decidirAsMudancas, type ObraQueMudou } from "../biblioteca/biblioteca";
+import { decidirAsMudancas, trazerParaOTrabalho, type ObraQueMudou } from "../biblioteca/biblioteca";
+import { resolverIdentificador } from "../referencias/buscaDeObra";
+import type { CadastroPeloArroba } from "./JanelinhaDoColado";
+import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import JanelaAsObrasMudaram from "./JanelaAsObrasMudaram";
 import { avisoDepoisDeDecidir, fraseDaFaixa, linhasDasObrasQueMudaram } from "./obras-mudaram";
@@ -581,6 +585,42 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     depoisDeMudarOsDados();
   };
 
+  /** O formulário que o "Conferir no formulário" do "@" pede à gaveta, e o que fazer se a pessoa salvar (5f-4c). */
+  const [pedidoDeFormulario, setPedidoDeFormulario] = useState<{ chave: number; base: Referencia; origem: OrigemDaBuscaNaTela; aoSalvar: (obra: Referencia) => void } | null>(null);
+  /** Colar um DOI ou ISBN no "@": o editor chama estas funções (a identidade é fixa; o que elas fazem se lê na hora). */
+  const cadastroAtual = useRef<CadastroPeloArroba | null>(null);
+  cadastroAtual.current = {
+    resolver: async (colado, sinal) => {
+      const r = await resolverIdentificador(colado, referencias.current, edicao ? null : bibliotecaDaPessoa.atual(), sinal);
+      if (r.tipo === "no-trabalho") return { tipo: "obra", obra: r.obra };
+      if (r.tipo === "na-biblioteca") {
+        // Só a biblioteca tem: entra neste trabalho, ligada a ela (como "Usar neste trabalho"), e é citada.
+        const { obra, nova } = trazerParaOTrabalho(r.obra, referencias.current, (existentes) => novoIdDeReferencia(existentes));
+        if (nova) trazerDaBiblioteca(obra);
+        return { tipo: "obra", obra };
+      }
+      return r;
+    },
+    montar: (r) => estiloDoForm.montar([r]).then(([pedacos]) => (pedacos?.length ? pedacos : null)),
+    salvar: (r) => {
+      salvarReferencia(r);
+      return referencias.current.find((x) => x.id === r.id) ?? r;
+    },
+    conferir: (base, origem, aoSalvar) => {
+      setPedidoDeFormulario({ chave: Date.now(), base, origem, aoSalvar });
+      setPainel("referencias");
+    },
+  };
+  const cadastroDoArroba = useMemo<CadastroPeloArroba>(
+    () => ({
+      resolver: (c, s) => cadastroAtual.current!.resolver(c, s),
+      montar: (r) => cadastroAtual.current!.montar(r),
+      salvar: (r) => cadastroAtual.current!.salvar(r),
+      conferir: (r, o, f) => cadastroAtual.current!.conferir(r, o, f),
+    }),
+    [],
+  );
+
   /** Põe a obra citada fora da lista de referências, ou de volta nela (5f-4b; o Documento.foraDaLista é da versão 30). */
   const marcarForaDaLista = (id: string, fora: boolean) => {
     foraDaLista.current = comForaDaLista(foraDaLista.current, id, fora);
@@ -916,6 +956,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         lerReferencias={lerReferencias}
         previaDaCitacao={previa}
         aoCadastrarReferencia={() => setPainel("referencias")}
+        cadastro={cadastroDoArroba}
+        foraDaLista={foraDaLista.current}
+        aoForaDaLista={marcarForaDaLista}
         imagens={imagensNoEditor}
         comandos={comandos}
         aoMudar={() => {
@@ -985,6 +1028,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               aoAbrirEscolhas={() => setConfiguracoes({ aba: "escolhas" })}
               aoFechar={() => setPainel(null)}
               estilo={estiloDoForm}
+              pedidoDeFormulario={pedidoDeFormulario}
               {...(edicao
                 ? {}
                 : {

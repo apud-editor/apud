@@ -1,3 +1,4 @@
+import { ForaDaListaDaObra } from "../telas/MarcasDaObra";
 import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Citacao, Referencia } from "../documento/modelo";
@@ -42,6 +43,12 @@ interface Props {
   aoFechar: () => void;
   /** Abre a gaveta de referências para cadastrar uma obra. */
   aoCadastrar?: () => void;
+  /**
+   * As obras citadas que ficam fora da lista de referências, e como mudar isso (5f-4c, a marca da 5f-4b). A marca é
+   * da obra no trabalho, e vale na hora (não espera o "Enter" da citação). Sem `aoForaDaLista`, a janelinha não a mostra.
+   */
+  foraDaLista?: string[];
+  aoForaDaLista?: (id: string, fora: boolean) => void;
   /** A citação no texto: a janelinha anda com ela quando a tela rola (sem isto, fica parada). */
   ancora?: () => Element | null;
 }
@@ -65,7 +72,7 @@ const MAXIMO_NA_LISTA = 6;
  * Os campos são os mesmos em qualquer norma e em qualquer sistema de citação:
  * o texto da citação vem sempre do motor (o `previa`).
  */
-export default function JanelinhaDaCitacao({ estado, referencias, previa, aoAplicar, aoAbrirJanela, aoRemover, aoFechar, aoCadastrar, ancora }: Props) {
+export default function JanelinhaDaCitacao({ estado, referencias, previa, aoAplicar, aoAbrirJanela, aoRemover, aoFechar, aoCadastrar, foraDaLista = [], aoForaDaLista, ancora }: Props) {
   const original = estado.citacao!;
   const [c, setC] = useState<Citacao>(original);
   const [paginas, setPaginas] = useState<string[]>(() => descreverJanelinha(original).linhas.map((l) => l.pagina));
@@ -320,6 +327,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
                   </button>
                 )}
               </div>
+              {aoForaDaLista && resumo && <ForaDaListaDaObra fora={foraDaLista.includes(linhas[i].referencia)} aoMudar={(f) => aoForaDaLista(linhas[i].referencia, f)} />}
               {abertos.has(i) ? (
                 <div className="jc-texto-livre">
                   <label className="oculto" htmlFor={`jc-antes-${i}`}>

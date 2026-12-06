@@ -7,14 +7,13 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import type { ItemCsl } from "../citacoes/csl-json";
 import type { ListaPronta, PedacoDaLista } from "../citacoes/lista";
 import { motorDaLista } from "../citacoes/lista-no-worker";
-import type { ChaveDoCampo } from "../referencias/formulario";
-import { camposQueOModeloMostra, obrasNoEstilo, type MontarItens } from "../referencias/previa-do-formulario";
+import { camposQueOModeloMostra, obrasNoEstilo, type ChaveMostrada, type MontarItens } from "../referencias/previa-do-formulario";
 
 export interface EstiloDoFormulario {
   /** As obras no estilo do trabalho, uma a uma, na ordem dada. */
   montar(referencias: Referencia[]): Promise<PedacoDaLista[][]>;
-  /** Os campos de texto do tipo que o modelo mostra na referência (guardado: uma conta por tipo e estilo). */
-  camposMostrados(tipo: TipoDeReferencia, caso?: string): Promise<Set<ChaveDoCampo>>;
+  /** O que do tipo o modelo mostra na referência: os campos de texto, os papéis, a obra original, as datas e o caso (guardado: uma conta por tipo e estilo). */
+  camposMostrados(tipo: TipoDeReferencia, caso?: string): Promise<Set<ChaveMostrada>>;
 }
 
 /**
@@ -24,7 +23,7 @@ export interface EstiloDoFormulario {
 export function estiloDoFormulario(lerNorma: () => NormaDoTrabalho, montarItens?: (csl: string, itens: ItemCsl[]) => Promise<ListaPronta>): EstiloDoFormulario {
   const montarNoWorker = montarItens ?? ((csl, itens) => motorDaLista.montarSolto(csl, itens));
   // Uma conta por estilo, tipo e caso do tipo (o canal é do vídeo; o arquivo, da carta).
-  const guardados = new Map<string, Map<string, Promise<Set<ChaveDoCampo>>>>();
+  const guardados = new Map<string, Map<string, Promise<Set<ChaveMostrada>>>>();
   return {
     montar(referencias) {
       const { perfil, csl } = lerNorma();
@@ -33,7 +32,7 @@ export function estiloDoFormulario(lerNorma: () => NormaDoTrabalho, montarItens?
     },
     camposMostrados(tipo, caso) {
       const { perfil, csl } = lerNorma();
-      const doEstilo = guardados.get(csl) ?? new Map<string, Promise<Set<ChaveDoCampo>>>();
+      const doEstilo = guardados.get(csl) ?? new Map<string, Promise<Set<ChaveMostrada>>>();
       guardados.set(csl, doEstilo);
       const chave = `${tipo}|${caso ?? ""}`;
       const guardado = doEstilo.get(chave);

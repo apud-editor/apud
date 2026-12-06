@@ -70,12 +70,12 @@ describe("gaveta de referências", () => {
 describe("busca pelo DOI na gaveta", () => {
   it("o campo do DOI fica no topo, antes das fontes e de 'Adicionar à mão', com o botão Buscar", () => {
     const html = gaveta([]);
-    expect(html).toContain("Buscar pelo DOI");
-    expect(html).toContain("Cole o DOI aqui");
+    expect(html).toContain("Buscar por DOI, ISBN ou título");
+    expect(html).toContain("Cole o DOI ou o ISBN, ou escreva o título");
     expect(html).toContain(">Buscar<");
-    expect(html).toContain("https://doi.org/");
-    expect(html.indexOf("Buscar pelo DOI")).toBeLessThan(html.indexOf("Fontes cadastradas"));
-    expect(html.indexOf("Buscar pelo DOI")).toBeLessThan(html.indexOf("Adicionar à mão"));
+    expect(html).toContain("Um DOI ou um ISBN abre a obra");
+    expect(html.indexOf("Buscar por DOI, ISBN ou título")).toBeLessThan(html.indexOf("Fontes cadastradas"));
+    expect(html.indexOf("Buscar por DOI, ISBN ou título")).toBeLessThan(html.indexOf("Adicionar à mão"));
     // Parada, a busca não mostra erro, "buscando" nem fonte repetida.
     expect(html).not.toContain("Buscando no Crossref");
     expect(html).not.toContain("role=\"alert\"");
@@ -84,8 +84,8 @@ describe("busca pelo DOI na gaveta", () => {
 
   it("o campo tem rótulo ligado e não corrige a digitação", () => {
     const html = gaveta([]);
-    expect(html).toMatch(/<label[^>]*for="doi-da-fonte"[^>]*>Buscar pelo DOI<\/label>/);
-    expect(html).toMatch(/<input[^>]*id="doi-da-fonte"/);
+    expect(html).toMatch(/<label[^>]*for="busca-de-obra"[^>]*>Buscar por DOI, ISBN ou título<\/label>/);
+    expect(html).toMatch(/<input[^>]*id="busca-de-obra"/);
     // (O gerador de HTML do React escreve esses dois atributos com maiúscula no meio.)
     expect(html).toContain('autoComplete="off"');
     expect(html).toContain('spellCheck="false"');
@@ -94,7 +94,7 @@ describe("busca pelo DOI na gaveta", () => {
   it("aparece nas duas normas, e os resumos continuam: o DOI não atrapalha a lista", () => {
     for (const norma of ["abnt.txt", "apa.txt"]) {
       const html = gaveta([livro("a", "Silva", "Psicologia clínica")], norma);
-      expect(html).toContain("Buscar pelo DOI");
+      expect(html).toContain("Buscar por DOI, ISBN ou título");
       expect(html).toContain("Psicologia clínica");
     }
   });
@@ -109,21 +109,21 @@ describe("formulário que veio do DOI", () => {
     doi: "10.1234/rpa.2018.0012",
     publicacao: { titulo: "Revista de Psicologia Aplicada" },
   };
-  const abrir = (origemDoi?: { avisos: string[] }) =>
-    renderToStaticMarkup(createElement(FormularioDeReferencia, { base, origemDoi, existentes: [], aoSalvar: nada, aoCancelar: nada }));
+  const abrir = (avisos?: string[], servico: "Crossref" | "BrasilAPI" | "Open Library" = "Crossref", busca: "doi" | "isbn" | "titulo" = "doi") =>
+    renderToStaticMarkup(createElement(FormularioDeReferencia, { base, origemDaBusca: avisos ? { servico, busca, avisos } : undefined, existentes: [], aoSalvar: nada, aoCancelar: nada }));
 
   it("diz que os dados vieram do Crossref, que a pessoa deve conferir e que nada foi salvo ainda", () => {
-    const html = abrir({ avisos: [] });
+    const html = abrir([]);
     expect(html).toContain("Conferir a fonte do DOI");
     expect(html).toContain("vieram do Crossref");
-    expect(html).toContain("só entra no trabalho quando você clicar em “Salvar fonte”");
+    expect(html).toContain("só é salva quando você clicar em “Salvar fonte”");
     expect(html).toContain("ficou em branco");
     expect(html).toContain("Salvar fonte");
     expect(html).toContain("Cancelar");
   });
 
   it("mostra cada aviso, e o formulário vem preenchido", () => {
-    const html = abrir({ avisos: ["O título veio todo em maiúsculas.", "Um autor veio só com um nome."] });
+    const html = abrir(["O título veio todo em maiúsculas.", "Um autor veio só com um nome."]);
     expect(html).toContain("O título veio todo em maiúsculas.");
     expect(html).toContain("Um autor veio só com um nome.");
     expect(html).toContain('value="Supervisão no estágio"');
@@ -132,11 +132,11 @@ describe("formulário que veio do DOI", () => {
   });
 
   it("sem avisos, não desenha uma lista vazia", () => {
-    expect(abrir({ avisos: [] })).not.toContain("<ul");
+    expect(abrir([])).not.toContain("<ul");
   });
 
   it("mostra o DOI que fica guardado com a fonte", () => {
-    expect(abrir({ avisos: [] })).toContain("10.1234/rpa.2018.0012");
+    expect(abrir([])).toContain("10.1234/rpa.2018.0012");
   });
 
   it("fonte editada à mão (sem DOI trazido) não mostra o aviso do Crossref", () => {

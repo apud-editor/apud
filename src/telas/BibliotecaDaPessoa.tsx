@@ -23,7 +23,8 @@ import LevarObras from "./LevarObras";
 import { useEspera } from "../marca/espera";
 import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
 import { fraseDeUsadaEm, motivoDeNaoApagar } from "./biblioteca-da-gaveta";
-import BuscaPorDoi from "./BuscaPorDoi";
+import type { PedidoDeEndereco } from "../referencias/rede";
+import BuscaDeObra, { type OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import { useBibliotecaDaPessoa } from "./use-biblioteca-da-pessoa";
@@ -34,6 +35,8 @@ interface Props {
   lerTrabalhos: () => Promise<TrabalhoDaPasta[]>;
   /** Quem consulta o Crossref. Só os testes trocam; no programa vale o padrão (a internet). */
   consultar?: Consultador;
+  /** Quem pede o ISBN e o título. Só os testes trocam. */
+  pedir?: PedidoDeEndereco;
 }
 
 /** Os trabalhos da pasta: ainda lendo, lidos, ou a pasta não abriu (aí não se sabe o que cada um usa). */
@@ -43,12 +46,14 @@ type Leitura = { tipo: "lendo" } | { tipo: "lidos"; trabalhos: TrabalhoDaPasta[]
 interface FormularioAberto {
   base?: Referencia;
   codigo?: string;
-  origemDoi?: { avisos: string[] };
+  origemDaBusca?: OrigemDaBuscaNaTela;
 }
 
-export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Props) {
+export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedir }: Props) {
   const { estado, biblioteca, erroAoGravar } = useBibliotecaDaPessoa(loja);
   const [busca, setBusca] = useState("");
+  /** A lista de obras da busca por título está aberta: ela ocupa o lugar das obras da biblioteca (5f-4c). */
+  const [listaAberta, setListaAberta] = useState(false);
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
   const [formulario, setFormulario] = useState<FormularioAberto | null>(null);
   const [apagando, setApagando] = useState<string | null>(null);
@@ -154,7 +159,7 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Pr
       ) : formulario ? (
         <FormularioDeReferencia
           base={formulario.base}
-          origemDoi={formulario.origemDoi}
+          origemDaBusca={formulario.origemDaBusca}
           existentes={obras.map((o) => o.id)}
           outras={obras}
           aoSalvar={salvar}
@@ -177,13 +182,18 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Pr
               {avisoDeObras.texto}
             </p>
           )}
-          <BuscaPorDoi
+          <BuscaDeObra
             referencias={obras}
             consultar={consultar}
-            aoAchar={(referencia, avisos) => setFormulario({ base: referencia, origemDoi: { avisos } })}
+            pedir={pedir}
+            lugar="biblioteca"
+            aoAchar={(referencia, origemDaBusca) => setFormulario({ base: referencia, origemDaBusca })}
             aoEditarRepetida={(existente) => setFormulario({ base: existente, codigo: existente.id })}
+            aoMostrarLista={setListaAberta}
           />
 
+          {!listaAberta && (
+          <>
           <div className="busca-e-ordem">
             <label className="oculto" htmlFor="busca-da-biblioteca">
               Buscar na biblioteca por autor ou título
@@ -267,6 +277,8 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Pr
                 );
               })}
             </ul>
+          )}
+          </>
           )}
         </>
       )}

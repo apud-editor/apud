@@ -124,6 +124,57 @@ describe("os campos que o modelo mostra", () => {
   });
 });
 
+describe("o que não é texto (5f-4c): papéis, obra original, datas e caso", () => {
+  const sonda = (tipo: Parameters<typeof camposQueOModeloMostra>[0], n: typeof ABNT, caso?: string) => camposQueOModeloMostra(tipo, n.perfil, montarCom(n), caso);
+
+  it("os papéis do livro: os dois estilos escrevem o tradutor e o ilustrador", async () => {
+    for (const n of [ABNT, APA]) {
+      const m = await sonda("livro", n);
+      expect(m.has("papel:tradutor")).toBe(true);
+      expect(m.has("papel:ilustrador")).toBe(true);
+    }
+  });
+
+  it("a obra original: a APA a escreve, e a ABNT, não (a dica avisa quem preencheu)", async () => {
+    expect((await sonda("livro", APA)).has("original")).toBe(true);
+    expect((await sonda("livro", ABNT)).has("original")).toBe(false);
+    // Um tipo sem tradutor não tem obra original para sondar.
+    expect((await sonda("site", APA)).has("original")).toBe(false);
+  });
+
+  it("a patente: a ABNT escreve o depositante, o titular, o procurador e a data do depósito; a APA, nenhum", async () => {
+    const abnt = await sonda("patente", ABNT);
+    for (const k of ["papel:depositante", "papel:titular", "papel:procurador", "data:dataDoDeposito"] as const) expect(abnt.has(k), k).toBe(true);
+    const apa = await sonda("patente", APA);
+    for (const k of ["papel:depositante", "papel:titular", "papel:procurador", "data:dataDoDeposito"] as const) expect(apa.has(k), k).toBe(false);
+  });
+
+  it("a data do julgamento sai nas duas normas e só existe na jurisprudência", async () => {
+    for (const n of [ABNT, APA]) {
+      expect((await sonda("jurisprudencia", n)).has("data:dataDoJulgamento")).toBe(true);
+      expect((await sonda("livro", n)).has("data:dataDoJulgamento")).toBe(false);
+    }
+  });
+
+  it("os papéis valem no caso do tipo: a direção, no filme e no vídeo; o compositor, só na música", async () => {
+    expect((await sonda("filme-e-video", ABNT, "filme")).has("papel:diretor")).toBe(true);
+    const musica = await sonda("documento-sonoro", ABNT, "música");
+    expect(musica.has("papel:compositor")).toBe(true);
+    const podcast = await sonda("documento-sonoro", ABNT, "podcast");
+    expect(podcast.has("papel:compositor")).toBe(false);
+    expect(podcast.has("papel:apresentador")).toBe(true);
+  });
+
+  it("o caso do tipo conta quando trocar de caso muda a referência", async () => {
+    // A ABNT escreve a entrevista de outro jeito que a carta; no filme e no vídeo, igual. Na APA é ao contrário.
+    expect((await sonda("entrevista-e-correspondencia", ABNT, "entrevista")).has("caso")).toBe(true);
+    expect((await sonda("filme-e-video", ABNT, "filme")).has("caso")).toBe(false);
+    expect((await sonda("filme-e-video", APA, "filme")).has("caso")).toBe(true);
+    // O tipo sem casos nunca tem "caso".
+    expect((await sonda("livro", ABNT)).has("caso")).toBe(false);
+  });
+});
+
 describe("o que faz falta", () => {
   it("os complementos vazios não são falta; o resto é", () => {
     for (const k of ["subtitulo", "publicacao.subtitulo", "edicao", "numeroEletronico", "notas"] as const) expect(fazFalta("livro", k), k).toBe(false);

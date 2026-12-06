@@ -1482,6 +1482,58 @@ button.linha:hover {
   margin-top: 4px;
 }
 
+/* A lista da busca por título e a janelinha do DOI ou ISBN colado no "@" (5f-4c) */
+.resultados-da-busca {
+  margin-bottom: 12px;
+}
+.resultados-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.resultados-topo .dica-form {
+  margin: 0;
+}
+.obra-achada .fonte-texto b {
+  font-weight: 600;
+}
+.marca-da-busca {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--destaque-claro);
+  color: var(--destaque);
+  font-size: 12px;
+  font-weight: 600;
+}
+.janelinha-do-colado {
+  gap: 8px;
+}
+.janelinha-do-colado .dica-form,
+.janelinha-do-colado .erro-doi {
+  margin: 0;
+}
+.referencia-pronta {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.avisos-do-colado {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--tinta-suave);
+}
+.opcao-identificador {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
 /* Lista de fontes */
 .fontes {
   list-style: none;

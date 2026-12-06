@@ -43,7 +43,7 @@ describe("a aba Biblioteca da tela inicial", () => {
     const html = marcar({ tipo: "pronta", biblioteca: BIBLIOTECA_VAZIA });
     expect(html).toContain("A biblioteca ainda está vazia");
     expect(html).toContain("Adicionar à mão");
-    expect(html).toContain("Buscar pelo DOI");
+    expect(html).toContain("Buscar por DOI, ISBN ou título");
   });
 
   it("lista todas as obras, cada uma com Editar e Apagar, e a busca e a ordem", () => {
@@ -66,7 +66,7 @@ describe("a aba Biblioteca da tela inicial", () => {
     expect(html).toContain("O arquivo está estragado. Os seus trabalhos continuam funcionando como sempre.");
     expect(html).toContain("Refazer a biblioteca a partir dos trabalhos");
     expect(html).not.toContain("Adicionar à mão");
-    expect(html).not.toContain("Buscar pelo DOI");
+    expect(html).not.toContain("Buscar por DOI, ISBN ou título");
   });
 
   it("a gravação que falhou é dita num lugar discreto", () => {

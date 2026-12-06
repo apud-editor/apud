@@ -13,7 +13,7 @@ const livro = (id: string, sobrenome: string, prenomes: string, ano: number): Re
 const refs = [livro("pavan", "Pavan", "Leonel", 2025), livro("lima", "Lima", "Ana", 2018)];
 const nada = () => {};
 
-function janelinha(citacao: Citacao, norma = "abnt.txt") {
+function janelinha(citacao: Citacao, norma = "abnt.txt", fora?: { lista: string[]; aoMudar: (id: string, fora: boolean) => void }) {
   const perfil = carregarNorma(norma).perfil;
   return renderToStaticMarkup(
     <JanelinhaDaCitacao
@@ -24,6 +24,7 @@ function janelinha(citacao: Citacao, norma = "abnt.txt") {
       aoAbrirJanela={nada}
       aoRemover={nada}
       aoFechar={nada}
+      {...(fora ? { foraDaLista: fora.lista, aoForaDaLista: fora.aoMudar } : {})}
     />,
   );
 }
@@ -47,5 +48,21 @@ describe("a janelinha da citação com a forma do autor", () => {
   it("com várias obras, e na citação de citação, a linha não aparece", () => {
     expect(janelinha({ tipo: "parenteses", obras: [{ referencia: "pavan" }, { referencia: "lima" }] })).not.toContain("Como entra no texto");
     expect(janelinha({ tipo: "apud", original: "Freud, 1915", obra: { referencia: "pavan" } })).not.toContain("Como entra no texto");
+  });
+});
+
+describe("a marca \"fora da lista\" na janelinha da citação (5f-4c)", () => {
+  const citacao: Citacao = { tipo: "parenteses", obras: [{ referencia: "pavan" }, { referencia: "lima" }] };
+
+  it("sem o `aoForaDaLista`, a janelinha não mostra a marca", () => {
+    expect(janelinha(citacao)).not.toContain("tirar da lista de referências");
+  });
+
+  it("cada obra citada ganha a sua marca: 'tirar da lista' ou, se já está fora, o selo e 'pôr na lista'", () => {
+    const html = janelinha(citacao, "abnt.txt", { lista: ["lima"], aoMudar: nada });
+    // Pavan está na lista (oferece tirar); Lima está fora (mostra o selo).
+    expect(html.match(/tirar da lista de referências/g)).toHaveLength(1);
+    expect(html.match(/fora da lista/g)).toHaveLength(1);
+    expect(html).toContain("pôr na lista");
   });
 });

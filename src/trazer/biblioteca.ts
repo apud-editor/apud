@@ -38,6 +38,17 @@ function marcas(r: Referencia): string[] {
   return saida;
 }
 
+/** As duas são a mesma obra (a regra de repetida da 5f-2a: DOI, ISBN, ou título, primeiro autor e ano). */
+export function mesmaObra(a: Referencia, b: Referencia): boolean {
+  const minhas = new Set(marcas(a));
+  return marcas(b).some((m) => minhas.has(m));
+}
+
+/** A obra da lista que é a mesma que `r`, se houver (o trabalho, na gaveta; a biblioteca, no Painel). */
+export function igualEntre(obras: readonly Referencia[], r: Referencia): Referencia | undefined {
+  return obras.find((o) => mesmaObra(o, r));
+}
+
 /** A obra da biblioteca que é a mesma que esta, se houver. */
 export function jaNaBiblioteca(b: Biblioteca, r: Referencia): ObraDaBiblioteca | undefined {
   const minhas = new Set(marcas(r));

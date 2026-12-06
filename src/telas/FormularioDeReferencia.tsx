@@ -1,11 +1,13 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
 import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import type { PedacoDaLista } from "../citacoes/lista";
+import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
+import { fraseDaOrigem, TITULO_DA_CONFERENCIA } from "../referencias/buscaDeObra";
 import { EscolhaDoTipo } from "./EscolhaDoTipo";
 import { gravarUltimoTipo, lerUltimoTipo } from "./ultimo-tipo";
-import { esbocoDaReferencia, fazFalta } from "../referencias/previa-do-formulario";
+import { esbocoDaReferencia, fazFalta, type ChaveMostrada } from "../referencias/previa-do-formulario";
 import { chaveSemLetra } from "../referencias/chave";
 import { paraMinusculas, pedeMinusculas } from "../referencias/minusculas";
 import type { ObraSemCitacao } from "../documento/modelo";
@@ -20,6 +22,7 @@ import {
   formularioVazio,
   instituicaoVazia,
   linhaDoPapel,
+  papeisDoTipo,
   papeisNaTela,
   papelEhEssencial,
   PERGUNTA_DO_CASO,
@@ -43,10 +46,10 @@ interface Props {
   /** A fonte que está sendo editada. Sem ela, é uma fonte nova. */
   base?: Referencia;
   /**
-   * Quando a fonte veio da busca pelo DOI: "base" é então a fonte trazida do
-   * Crossref, que ainda não foi salva. O formulário avisa o que conferir.
+   * Quando a fonte veio da busca por DOI, ISBN ou título (5f-4c): "base" é então a fonte trazida do
+   * serviço, que ainda não foi salva. O formulário diz de onde vieram os dados e avisa o que conferir.
    */
-  origemDoi?: { avisos: string[] };
+  origemDaBusca?: OrigemDaBuscaNaTela;
   /**
    * Quando a obra veio de um arquivo de fora (5f-4b, "Trazer…"): `base` é a obra lida, ainda não guardada.
    * O formulário diz de onde ela veio e o que ficou de fora; salvar só devolve a correção para a lista.
@@ -108,7 +111,7 @@ const hojeNoFormulario = (agora = new Date()): DataNoFormulario => ({ ano: Strin
  * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
  * raro já preenchido aparece aberto.
  */
-export default function FormularioDeReferencia({ base, origemDoi, origemDoArquivo, rascunho, existentes, outras, aoSalvar, aoCancelar, marca, aoMarcar, foraDaLista, aoForaDaLista, estilo, tipoEmDestaque }: Props) {
+export default function FormularioDeReferencia({ base, origemDaBusca, origemDoArquivo, rascunho, existentes, outras, aoSalvar, aoCancelar, marca, aoMarcar, foraDaLista, aoForaDaLista, estilo, tipoEmDestaque }: Props) {
   const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : rascunho ? rascunho.formulario : formularioVazio()));
   /** O título e o subtítulo de antes do "Passar para minúsculas", enquanto a pessoa não mexe neles: o botão vira "Desfazer". */
   const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: string; subtitulo: string; depois: string; subDepois: string } | null>(null);
@@ -120,7 +123,7 @@ export default function FormularioDeReferencia({ base, origemDoi, origemDoArquiv
   const prefixo = useId();
   const inicial = useRef(oQueFoiDigitado(f));
   /** Os campos de texto que o modelo mostra neste tipo (nulo enquanto a conta não terminou). */
-  const [mostrados, setMostrados] = useState<Set<ChaveDoCampo> | null>(null);
+  const [mostrados, setMostrados] = useState<Set<ChaveMostrada> | null>(null);
   /** A referência pronta do que está no formulário (nula sem título); a anterior fica na tela enquanto a nova se monta. */
   const [pronta, setPronta] = useState<PedacoDaLista[] | null>(null);
   // A faixa dos campos vazios só vale numa fonte já cadastrada ou do DOI, ou depois que a pessoa começa a preencher.
@@ -183,6 +186,13 @@ export default function FormularioDeReferencia({ base, origemDoi, origemDoArquiv
       clearTimeout(relogio);
     };
   }, [estilo, f, codigos, base, outras]);
+
+  /** O que não é um campo de texto (um papel, a obra original, uma data, o caso do tipo): o modelo não o mostra? (5f-4c) */
+  const semUso = (chave: ChaveMostrada) => !!estilo && !!mostrados && !mostrados.has(chave);
+  /** O modelo mostra este dado e a pessoa já começou: o dado vazio ganha a faixa. */
+  const modeloMostra = (chave: ChaveMostrada) => !!estilo && comecou && !!mostrados?.has(chave);
+  const pessoaVazia = (a: AutorNoFormulario) => (a.tipo === "pessoa" ? !a.sobrenome.trim() : !a.nome.trim());
+  const dicaSemUso = <span className="dica-campo sem-uso">{SEM_USO}</span>;
 
   /** O campo está vazio, o modelo o mostra e a pessoa já começou: ganha a faixa. */
   const falta = (c: CampoDeTexto) => !!estilo && comecou && !c.raro && !!mostrados?.has(c.chave) && fazFalta(f.tipo, c.chave) && !f.texto[c.chave].trim();
@@ -276,14 +286,14 @@ export default function FormularioDeReferencia({ base, origemDoi, origemDoArquiv
   return (
     <form
       className="form-ref"
-      aria-label={origemDoArquivo ? "Conferir obra do arquivo" : origemDoi ? "Conferir fonte do DOI" : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
+      aria-label={origemDoArquivo ? "Conferir obra do arquivo" : origemDaBusca ? TITULO_DA_CONFERENCIA[origemDaBusca.busca] : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
       noValidate
       onSubmit={(ev) => {
         ev.preventDefault();
         salvar();
       }}
     >
-      <p className="form-ref-titulo">{origemDoArquivo ? "Conferir a obra do arquivo" : origemDoi ? "Conferir a fonte do DOI" : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
+      <p className="form-ref-titulo">{origemDoArquivo ? "Conferir a obra do arquivo" : origemDaBusca ? TITULO_DA_CONFERENCIA[origemDaBusca.busca] : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
 
       {origemDoArquivo && (
         <div className="aviso-doi" role="status">
@@ -299,15 +309,12 @@ export default function FormularioDeReferencia({ base, origemDoi, origemDoArquiv
           )}
         </div>
       )}
-      {origemDoi && (
+      {origemDaBusca && (
         <div className="aviso-doi" role="status">
-          <p>
-            Estes dados vieram do Crossref. Confira cada campo e corrija o que precisar: a fonte só entra no trabalho quando você clicar em “Salvar fonte”. O que o
-            Crossref não trouxe ficou em branco.
-          </p>
-          {origemDoi.avisos.length > 0 && (
+          <p>{fraseDaOrigem(origemDaBusca.servico)}</p>
+          {origemDaBusca.avisos.length > 0 && (
             <ul>
-              {origemDoi.avisos.map((a) => (
+              {origemDaBusca.avisos.map((a) => (
                 <li key={a}>{a}</li>
               ))}
             </ul>
@@ -341,6 +348,7 @@ export default function FormularioDeReferencia({ base, origemDoi, origemDoArquiv
               </button>
             ))}
           </div>
+          {comecou && semUso("caso") && dicaSemUso}
         </div>
       )}
 
@@ -372,21 +380,28 @@ export default function FormularioDeReferencia({ base, origemDoi, origemDoArquiv
       {papeis.map((papel) => {
         const linhas = f.papeis[papel.papel] ?? (papelEhEssencial(papel, f.subtipo) ? [linhaDoPapel(papel)] : undefined);
         if (!linhas) return null;
+        const chave = `papel:${papel.papel}` as const;
+        const preenchido = linhas.some((a) => !pessoaVazia(a));
+        // Só os papéis do tipo foram sondados: o que veio de outro tipo (um tradutor numa patente) fica sem a nota.
+        const doTipo = papeisDoTipo(f.tipo, f.subtipo).some((p) => p.papel === papel.papel);
         return (
-          <Autores
-            key={papel.papel}
-            rotulo={papel.legenda}
-            termo={papel.botao.toLowerCase()}
-            linhas={linhas}
-            aoMudar={(novas) => {
-              // Sem nenhuma linha, o papel que não é essencial volta a ser um "+".
-              const { [papel.papel]: _tira, ...resto } = f.papeis;
-              setF({ ...f, papeis: novas.length || papelEhEssencial(papel, f.subtipo) ? { ...resto, [papel.papel]: novas } : resto });
-            }}
-            erroDe={erroDe}
-            prefixo={`papeis.${papel.papel}`}
-            id={id}
-          />
+          <Fragment key={papel.papel}>
+            <Autores
+              rotulo={papel.legenda}
+              termo={papel.botao.toLowerCase()}
+              linhas={linhas}
+              aoMudar={(novas) => {
+                // Sem nenhuma linha, o papel que não é essencial volta a ser um "+".
+                const { [papel.papel]: _tira, ...resto } = f.papeis;
+                setF({ ...f, papeis: novas.length || papelEhEssencial(papel, f.subtipo) ? { ...resto, [papel.papel]: novas } : resto });
+              }}
+              erroDe={erroDe}
+              prefixo={`papeis.${papel.papel}`}
+              id={id}
+              falta={doTipo && !preenchido && modeloMostra(chave)}
+            />
+            {doTipo && preenchido && semUso(chave) && dicaSemUso}
+          </Fragment>
         );
       })}
       {obraOriginalAberta && (
@@ -401,6 +416,7 @@ export default function FormularioDeReferencia({ base, origemDoi, origemDoArquiv
             ))}
           </div>
           <DataDigitada valor={f.dataOriginal} aoMudar={(dataOriginal) => setF({ ...f, dataOriginal })} campo="dataOriginal" legenda="Data da obra original" erroDe={erroDe} id={id} />
+          {semUso("original") && (CAMPOS_DA_OBRA_ORIGINAL.some((c) => f.texto[c.chave].trim()) || !!f.dataOriginal.ano.trim()) && dicaSemUso}
         </fieldset>
       )}
       {(papeisFechados.length > 0 || (temObraOriginal(f.tipo) && !obraOriginalAberta)) && (
@@ -543,12 +559,18 @@ export default function FormularioDeReferencia({ base, origemDoi, origemDoArquiv
         </label>
       </fieldset>
 
-      {(descricao.datasExtras ?? []).map((extra) => (
-        <fieldset key={extra.campo} className="grupo-form">
-          <legend>{extra.legenda}</legend>
-          <DataDigitada valor={f[extra.campo]} aoMudar={(d) => setF({ ...f, [extra.campo]: d })} campo={extra.campo} erroDe={erroDe} id={id} />
-        </fieldset>
-      ))}
+      {(descricao.datasExtras ?? []).map((extra) => {
+        const chave = `data:${extra.campo}` as const;
+        const preenchida = !!f[extra.campo].ano.trim();
+        const falta = !preenchida && modeloMostra(chave);
+        return (
+          <fieldset key={extra.campo} className={`grupo-form ${falta ? "falta" : ""}`} title={falta ? "Vazio: o modelo mostra este dado" : undefined}>
+            <legend>{extra.legenda}</legend>
+            <DataDigitada valor={f[extra.campo]} aoMudar={(d) => setF({ ...f, [extra.campo]: d })} campo={extra.campo} erroDe={erroDe} id={id} />
+            {preenchida && semUso(chave) && dicaSemUso}
+          </fieldset>
+        );
+      })}
 
       <fieldset className="grupo-form">
         <legend>Data de acesso</legend>

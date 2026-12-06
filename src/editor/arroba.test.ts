@@ -8,6 +8,7 @@ import { Node as NoPM } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
 import { consultaRapida, criarReconhecedor } from "../citacoes/rapida";
+import { identificadorNoTexto } from "../referencias/buscaDeObra";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { citacoesDoEditor, ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
@@ -230,5 +231,41 @@ describe("“-@silva”: só o ano (5c-2)", () => {
       autor: "só o ano",
     });
     expect(citacaoRapida("silva", undefined, false, "só o ano").tipo).toBe("narrativa");
+  });
+});
+
+describe("colar um DOI ou ISBN no @ (5f-4c)", () => {
+  const livro = { id: "lv", tipo: "livro", autores: [{ sobrenome: "Azevedo", prenomes: "Aluísio" }], titulo: "O cortiço", data: { ano: 2009 }, isbn: "9788535914849" } as unknown as Referencia;
+
+  it("o ISBN com a palavra ISBN e espaços é lido inteiro: os números não viram localizador", () => {
+    expect(consultaRapida("ISBN 978-85-359-1484-9")).toEqual({ busca: "ISBN 978-85-359-1484-9" });
+    expect(consultaRapida("ISBN 8535914846")).toEqual({ busca: "ISBN 8535914846" });
+    // Um nome e a página continuam sendo busca e localizador.
+    expect(consultaRapida("silva 15").localizador).toEqual({ tipo: "pagina", valor: "15" });
+  });
+
+  it("o DOI colado, com o endereço do doi.org, abre a linha de cadastrar e citar, antes das saídas fixas", () => {
+    const colado = identificadorNoTexto("https://doi.org/10.1590/S1517-97022003000100005")!;
+    const itens = itensDoArroba([], consultaRapida("https://doi.org/10.1590/S1517-97022003000100005"), undefined, colado);
+    expect(itens.map((i) => i.tipo)).toEqual(["identificador", "janela", "cadastrar"]);
+    expect(itens[0]).toMatchObject({ colado: { tipo: "doi", doi: "10.1590/s1517-97022003000100005" } });
+  });
+
+  it("a obra que o trabalho já tem (pelo ISBN) vem em `existente`: é citada na hora, sem buscar", () => {
+    const colado = identificadorNoTexto("ISBN 85-359-1484-6")!;
+    const itens = itensDoArroba([livro], consultaRapida("ISBN 85-359-1484-6"), undefined, colado);
+    expect(itens[0]).toMatchObject({ tipo: "identificador", existente: { id: "lv" } });
+  });
+
+  it("a linha do identificador já vem escolhida (Enter cadastra e cita) e Enter não é do texto", () => {
+    const controle = new ControleDoArroba();
+    controle.lerReferencias = () => [];
+    controle.ativo = true;
+    let escolhida: unknown;
+    const itens = itensDoArroba([], consultaRapida("10.1590/abc"), undefined, identificadorNoTexto("10.1590/abc"));
+    controle.abrir({ command: (e: unknown) => (escolhida = e), clientRect: () => null, query: "10.1590/abc", items: itens, range: { from: 1, to: 12 }, editor: { state: { doc: doc([{ tipo: "paragrafo", trechos: [{ texto: "x" }] }]) } } } as never);
+    expect(controle.estado.selecionado).toBe(0);
+    expect(controle.tecla(tecla("Enter"))).toBe(true);
+    expect((escolhida as { item: { tipo: string } }).item.tipo).toBe("identificador");
   });
 });

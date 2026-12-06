@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { Bloco, Referencia } from "../documento/modelo";
+import { novoIdDeReferencia, type Bloco, type Referencia } from "../documento/modelo";
+import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
 import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
 import { NOME_DA_MARCA, situacaoDaObra, type MarcasDasObras } from "../referencias/marcas";
 import type { ObraSemCitacao } from "../documento/modelo";
@@ -8,7 +9,8 @@ import { capituloDoLivro, type Formulario } from "../referencias/formulario";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import type { Consultador } from "../referencias/buscaDoi";
-import BuscaPorDoi from "./BuscaPorDoi";
+import type { PedidoDeEndereco } from "../referencias/rede";
+import BuscaDeObra, { type OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import BibliotecaNaGaveta from "./BibliotecaNaGaveta";
@@ -53,6 +55,13 @@ interface Props {
   aoFechar: () => void;
   /** Quem consulta o Crossref. Só os testes trocam; no programa vale o padrão (a internet). */
   consultar?: Consultador;
+  /** Quem pede o ISBN e o título. Só os testes trocam. */
+  pedir?: PedidoDeEndereco;
+  /**
+   * O formulário que o "@" pede (5f-4c, "Conferir no formulário" de um DOI ou ISBN colado): abre preenchido, e
+   * `aoSalvar` roda se a pessoa salvar (a citação entra no texto). Cancelar não faz nada.
+   */
+  pedidoDeFormulario?: { chave: number; base: Referencia; origem: OrigemDaBuscaNaTela; aoSalvar: (obra: Referencia) => void } | null;
   /** O estilo do trabalho para o formulário de fonte (5e-3): a referência pronta no pé e a faixa nos campos vazios. */
   estilo?: EstiloDoFormulario;
   /**
@@ -76,11 +85,13 @@ interface Props {
 type AbaDaGaveta = "trabalho" | "biblioteca";
 
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
-export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, estilo, biblioteca: daBiblioteca }: Props) {
+export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, lerAnosComLetra, mudancas, aoSalvar, aoApagar, marcas = {}, aoMarcar, foraDaLista = [], aoForaDaLista, aoAbrirEscolhas, aoFechar, consultar, pedir, estilo, pedidoDeFormulario, biblioteca: daBiblioteca }: Props) {
   const [aba, setAba] = useState<AbaDaGaveta>("trabalho");
   const naBiblioteca = useBibliotecaDaPessoa(daBiblioteca?.loja);
   const [busca, setBusca] = useState("");
-  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDoi?: { avisos: string[] }; rascunho?: { formulario: Formulario; titulo: string } } | null>(null);
+  /** A lista de obras da busca por título está aberta: ela ocupa o lugar das fontes cadastradas (5f-4c). */
+  const [listaAberta, setListaAberta] = useState(false);
+  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDaBusca?: OrigemDaBuscaNaTela; rascunho?: { formulario: Formulario; titulo: string } } | null>(null);
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
   const [apagando, setApagando] = useState<string | null>(null);
   const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
@@ -90,6 +101,18 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   /** A última frase de "levei" ou do que deu errado ao escolher o arquivo (5f-4b). */
   const [avisoDeObras, setAvisoDeObras] = useState<{ tipo: "feito" | "erro"; texto: string } | null>(null);
   const [anos, setAnos] = useState<Record<string, string>>(() => lerAnosComLetra?.() ?? {});
+
+  // O "@" pediu o formulário de uma obra de fora: abre na aba do trabalho, preenchido (5f-4c).
+  const aoSalvarDoPedido = useRef<((obra: Referencia) => void) | null>(null);
+  const ultimoPedido = useRef<number | null>(null);
+  useEffect(() => {
+    if (!pedidoDeFormulario || ultimoPedido.current === pedidoDeFormulario.chave) return;
+    ultimoPedido.current = pedidoDeFormulario.chave;
+    aoSalvarDoPedido.current = pedidoDeFormulario.aoSalvar;
+    setAba("trabalho");
+    setTrazendo(null);
+    setFormulario({ base: pedidoDeFormulario.base, origemDaBusca: pedidoDeFormulario.origem });
+  }, [pedidoDeFormulario]);
 
   // A contagem de citações (e as letras do ano, que dependem delas) acompanha o texto, depois de uma pausa.
   useEffect(() => {
@@ -236,7 +259,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       ) : formulario ? (
         <FormularioDeReferencia
           base={formulario.base}
-          origemDoi={formulario.origemDoi}
+          origemDaBusca={formulario.origemDaBusca}
           rascunho={formulario.rascunho}
           existentes={referencias.map((r) => r.id)}
           outras={referencias}
@@ -245,19 +268,38 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           {...(aoForaDaLista && formulario.base && (citacoes.get(formulario.base.id) ?? 0) > 0 ? { foraDaLista: foraDaLista.includes(formulario.base.id), aoForaDaLista: (f: boolean) => aoForaDaLista(formulario.base!.id, f) } : {})}
           aoSalvar={(r) => {
             aoSalvar(r);
+            // A obra do "@" foi salva: a citação entra no texto (5f-4c).
+            const depois = aoSalvarDoPedido.current;
+            aoSalvarDoPedido.current = null;
+            setFormulario(null);
+            depois?.(r);
+          }}
+          aoCancelar={() => {
+            aoSalvarDoPedido.current = null;
             setFormulario(null);
           }}
-          aoCancelar={() => setFormulario(null)}
         />
       ) : (
         <>
-          <BuscaPorDoi
+          <BuscaDeObra
             referencias={referencias}
             consultar={consultar}
-            aoAchar={(referencia, avisos) => setFormulario({ base: referencia, origemDoi: { avisos } })}
+            pedir={pedir}
+            biblioteca={
+              daBiblioteca
+                ? {
+                    biblioteca: naBiblioteca.biblioteca ?? null,
+                    aoUsar: (o) => daBiblioteca.aoTrazer(trazerParaOTrabalho(o, referencias, (existentes) => novoIdDeReferencia(existentes)).obra),
+                  }
+                : undefined
+            }
+            aoAchar={(referencia, origemDaBusca) => setFormulario({ base: referencia, origemDaBusca })}
             aoEditarRepetida={(existente) => setFormulario({ base: existente })}
+            aoMostrarLista={setListaAberta}
           />
 
+          {!listaAberta && (
+          <>
           <div className={`gaveta-secao-topo ${daBiblioteca ? "quebra" : ""}`}>
             <span className="gaveta-rotulo">Fontes cadastradas</span>
             <span style={{ flex: 1 }} />
@@ -395,6 +437,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           </section>
 
           <p className="dica-form rodape-gaveta">A lista muda de forma sozinha quando você troca de norma. A forma exata de cada referência aparece na prévia e no PDF.</p>
+          </>
+          )}
         </>
       )}
     </aside>
