@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 34; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 35; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -319,6 +319,14 @@
 //   estragado. Um arquivo da versão 33 (ou anterior) abre como está, e a cópia
 //   do modelo não muda.
 //
+// Versão 35 (etapa 5g-3): a lei, a jurisprudência e a norma técnica pelo nome.
+//   A citação narrativa ganha as formas "nome da obra" ("Lei nº 13.840, de 5 de
+//   junho de 2019 (Brasil, 2019)"), "nome curto da obra" ("Lei nº 13.840
+//   (Brasil, 2019)") e "nome popular da obra" ("Lei Maria da Penha (Brasil,
+//   2006)"), e a referência, o campo "nomeConhecido" (o nome pelo qual a obra é
+//   conhecida). A versão subiu pelo mesmo motivo da 34. Um arquivo da versão 34
+//   (ou anterior) abre como está, e a cópia do modelo não muda.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -413,7 +421,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 34;
+export const VERSAO_DO_ARQUIVO = 35;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -1417,6 +1425,8 @@ const CAMPOS_DE_TEXTO = [
   "versao",
   "escala",
   "canal",
+  // Versão 35 (5g-3): o nome pelo qual a lei, a jurisprudência ou a norma é conhecida.
+  "nomeConhecido",
 ] as const;
 
 /**

@@ -144,13 +144,17 @@
 //  34. Etapa 5g-2. A citação narrativa pode guardar a forma do autor "nome do
 //      cadastro" (o nome do cadastro por extenso, mesmo com o nome conhecido).
 //      Um documento até a 33 abre como está, e a cópia do modelo não muda.
+//  35. Etapa 5g-3. A lei, a jurisprudência e a norma técnica pelo nome: a
+//      citação narrativa pode guardar as formas "nome da obra", "nome curto da
+//      obra" e "nome popular da obra", e a obra ganha o campo `nomeConhecido`.
+//      Um documento até a 34 abre como está, e a cópia do modelo não muda.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 34;
+export const VERSAO_DO_FORMATO = 35;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

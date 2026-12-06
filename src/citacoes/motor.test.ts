@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { criarMotor, pedacosComoTexto, type Aviso } from "./motor";
 import { posicionarEnfase } from "../conversor/typst";
-import { documentoVazio, type Autor, type Citacao, type Documento, type ObraCitada, type Referencia } from "../documento/modelo";
+import { documentoVazio, type Autor, type FormaDoAutorNoTexto, type Citacao, type Documento, type ObraCitada, type Referencia } from "../documento/modelo";
 
 const pessoa = (nome: string): Autor => {
   const [sobrenome, prenomes] = nome.split(",").map((s) => s.trim());
@@ -275,5 +275,64 @@ describe("lista de referências", () => {
     const refs = [livro("a", ["Alves, Ana"], 2020), livro("b", ["Brito, Bia"], 2021)];
     const { motor } = montar("abnt.txt", refs, [par(obra("b"))]);
     expect(motor.itens.map((i) => i.id)).toEqual(["b"]);
+  });
+});
+
+describe("pelo nome (5g-3): a lei, a decisão e a norma técnica na frase", () => {
+  const brasil = [{ instituicao: "Brasil" }];
+  const lei: Referencia = { id: "lei", tipo: "lei", autores: brasil, titulo: "Lei nº 13.840, de 5 de junho de 2019", data: { ano: 2019 } };
+  const penha: Referencia = { id: "penha", tipo: "lei", autores: brasil, titulo: "Lei nº 11.340, de 7 de agosto de 2006", nomeConhecido: "Lei Maria da Penha", data: { ano: 2006 } };
+  const cf: Referencia = { id: "cf", tipo: "lei", autores: brasil, titulo: "[Constituição (1988)]. Constituição da República Federativa do Brasil", nomeConhecido: "Constituição Federal", data: { ano: 1988 } };
+  const re: Referencia = { id: "re", tipo: "jurisprudencia", autores: [{ instituicao: "Supremo Tribunal Federal", jurisdicao: "Brasil" }], titulo: "Recurso Extraordinário 313060/SP", data: { ano: 2003 } };
+  const nbr: Referencia = { id: "nbr", tipo: "norma-tecnica", autores: [{ instituicao: "Associação Brasileira de Normas Técnicas", sigla: "ABNT" }], numero: "ABNT NBR 6023:2018", titulo: "Informação e documentação", data: { ano: 2018 } };
+  const semAutor: Referencia = { id: "sem", tipo: "lei", autores: [], titulo: "Lei nº 9.394, de 20 de dezembro de 1996", data: { ano: 1996 } };
+  const refs = [lei, penha, cf, re, nbr, semAutor];
+  const pelo = (id: string, autor: FormaDoAutorNoTexto, extra: Partial<ObraCitada> = {}): Citacao => ({ tipo: "narrativa", obra: { referencia: id, ...extra }, autor });
+  const art = (valor: string) => ({ localizador: { tipo: "outro" as const, rotulo: "art.", valor } });
+
+  it("ABNT: o nome e a chamada entre parênteses inteira", () => {
+    expect(
+      montar("abnt.txt", refs, [pelo("lei", "nome da obra"), pelo("lei", "nome curto da obra"), pelo("penha", "nome popular da obra"), pelo("cf", "nome popular da obra", art("196")), pelo("re", "nome da obra"), pelo("nbr", "nome curto da obra")]).textos,
+    ).toEqual([
+      "Lei nº 13.840, de 5 de junho de 2019 (Brasil, 2019)",
+      "Lei nº 13.840 (Brasil, 2019)",
+      "Lei Maria da Penha (Brasil, 2006)",
+      "Constituição Federal (Brasil, 1988, art. 196)",
+      "Recurso Extraordinário 313060/SP (Brasil, 2003)",
+      "ABNT NBR 6023 (Associação Brasileira de Normas Técnicas, 2018)",
+    ]);
+  });
+
+  it("ABNT de 2002: a chamada em maiúsculas, o nome como está", () => {
+    expect(montar("abnt.txt", refs, [pelo("lei", "nome curto da obra")], { "citação, autor na chamada": "maiúsculas" }).textos).toEqual(["Lei nº 13.840 (BRASIL, 2019)"]);
+  });
+
+  it("APA: a lei e a decisão já entram pelo nome, e a chamada é só o ano", () => {
+    expect(montar("apa.txt", refs, [pelo("lei", "nome da obra"), pelo("lei", "nome curto da obra"), pelo("penha", "nome popular da obra", art("5")), pelo("cf", "nome da obra"), pelo("re", "nome da obra")]).textos).toEqual([
+      "Lei nº 13.840, de 5 de junho de 2019 (2019)",
+      "Lei nº 13.840 (2019)",
+      "Lei Maria da Penha (2006, art. 5)",
+      "Constituição da República Federativa do Brasil (1988)",
+      "Recurso Extraordinário 313060/SP (2003)",
+    ]);
+  });
+
+  it("APA: a norma técnica, pela organização, com a sigla na primeira vez quando escolhida", () => {
+    const { textos } = montar("apa.txt", refs, [pelo("nbr", "nome curto da obra"), pelo("nbr", "nome curto da obra")], { "citação, sigla da instituição": "apresentar na primeira citação" });
+    expect(textos).toEqual(["ABNT NBR 6023 (Associação Brasileira de Normas Técnicas [ABNT], 2018)", "ABNT NBR 6023 (ABNT, 2018)"]);
+  });
+
+  it("sem autor: só o ano depois do nome", () => {
+    expect(montar("abnt.txt", refs, [pelo("sem", "nome curto da obra")]).textos).toEqual(["Lei nº 9.394 (1996)"]);
+  });
+
+  it("sem o nome popular no cadastro, o completo; num livro, a forma pelo nome é o sobrenome", () => {
+    const silva = livro("silva", ["Silva, Ana"], 2019);
+    expect(montar("abnt.txt", [lei, silva], [pelo("lei", "nome popular da obra"), pelo("silva", "nome da obra")]).textos).toEqual(["Lei nº 13.840, de 5 de junho de 2019 (Brasil, 2019)", "Silva (2019)"]);
+  });
+
+  it("as formas de antes não mudam", () => {
+    expect(montar("abnt.txt", refs, [narr(obra("lei")), par(obra("lei"))]).textos).toEqual(["Brasil (2019)", "(Brasil, 2019)"]);
+    expect(montar("apa.txt", refs, [narr(obra("lei")), par(obra("lei"))]).textos).toEqual(["Lei nº 13.840 (2019)", "(Lei nº 13.840, 2019)"]);
   });
 });

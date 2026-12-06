@@ -328,4 +328,25 @@ describe("a forma do autor (5c-2): a linha “Como entra no texto”", () => {
     expect(formaNaLinha("nome do cadastro", juliana)).toBe("nome do cadastro");
     expect(formaNaLinha("sobrenome", leonel)).toBe("sobrenome");
   });
+
+  // 5g-3: a lei, a decisão e a norma técnica pelo nome.
+  const penha: Referencia = { id: "penha", tipo: "lei", autores: [{ instituicao: "Brasil" }], titulo: "Lei nº 11.340, de 7 de agosto de 2006", nomeConhecido: "Lei Maria da Penha", data: { ano: 2006 } };
+  const re: Referencia = { id: "re", tipo: "jurisprudencia", autores: [{ instituicao: "Supremo Tribunal Federal", jurisdicao: "Brasil" }], titulo: "Recurso Extraordinário 313060/SP", data: { ano: 2006 } };
+
+  it("pelo nome (5g-3): os nomes da obra antes do “só o ano”; o curto só quando difere, o popular só quando há", () => {
+    expect(formasNoTexto(penha)).toEqual(["parenteses", "sobrenome", "nome completo", "nome da obra", "nome curto da obra", "nome popular da obra", "só o ano"]);
+    expect(formasNoTexto(re)).toEqual(["parenteses", "sobrenome", "nome completo", "nome da obra", "só o ano"]);
+    expect(formasNoTexto(leonel)).not.toContain("nome da obra");
+    const c: Citacao = { tipo: "parenteses", obras: [{ referencia: "penha", localizador: { tipo: "outro", rotulo: "art.", valor: "5" } }] };
+    expect(comFormaNoTexto(c, "nome popular da obra")).toEqual({ tipo: "narrativa", obra: c.obras[0], autor: "nome popular da obra" });
+    expect(conferirCitacao(comFormaNoTexto(c, "nome popular da obra"))).toEqual(comFormaNoTexto(c, "nome popular da obra"));
+    expect(textoDaCitacao(previaDaCitacao([], [penha], abnt, exemploDaForma(c, "nome popular da obra")))).toBe("Lei Maria da Penha (Brasil, 2006)");
+  });
+
+  it("pelo nome: a forma que a obra não tem acende o nome completo; num livro, o autor no texto", () => {
+    expect(formaNaLinha("nome popular da obra", re)).toBe("nome da obra");
+    expect(formaNaLinha("nome curto da obra", re)).toBe("nome da obra");
+    expect(formaNaLinha("nome curto da obra", penha)).toBe("nome curto da obra");
+    expect(formaNaLinha("nome da obra", leonel)).toBe("sobrenome");
+  });
 });

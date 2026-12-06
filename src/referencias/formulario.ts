@@ -128,6 +128,8 @@ export const CAMPOS_DE_TEXTO = [
   "versao",
   "escala",
   "canal",
+  // Desde a 5g-3, o nome pelo qual a lei, a jurisprudência ou a norma é conhecida (pelo "+").
+  "nomeConhecido",
   // Desde a 5f-4a, os campos de descrição da obra (5f-1a), que a tela abre pelo "+".
   "isbn",
   "issn",
@@ -231,6 +233,9 @@ const doGrupo = (grupo: GrupoDoFormulario, chave: ChaveDoCampo, rotulo: string, 
 /** Um campo que só vale em alguns casos do tipo (5f-4a). */
 const nosCasos = (subtipos: readonly string[], campo: CampoDeTexto): CampoDeTexto => ({ ...campo, subtipos });
 
+/** O nome pelo qual a obra é conhecida (5g-3): na lei, na jurisprudência e na norma técnica, pelo "+". */
+const nomeConhecido = (exemplo: string) => raro("nomeConhecido", "Nome pelo qual é conhecida", exemplo, "Para citar pelo nome no texto. A lista de referências não muda.");
+
 /** O que cada tipo usa, na ordem em que os campos aparecem (conforme o comentário de Referencia). A data, o endereço e a data de acesso são de todos. */
 export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
   livro: {
@@ -285,6 +290,7 @@ export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
     exemploDosAutores: "Brasil",
     campos: [
       c("titulo", "Título da lei", "Lei nº 10.216, de 6 de abril de 2001"),
+      nomeConhecido("Lei Maria da Penha"),
       c("ementa", "Ementa"),
       c("cidade", "Cidade", "Brasília, DF", true),
       c("editora", "Quem publicou", "Presidência da República", true),
@@ -361,6 +367,7 @@ export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
     exemploDosAutores: "Brasil. Supremo Tribunal Federal (2. Turma)",
     campos: [
       c("titulo", "Tipo e número", "Recurso Extraordinário 313060/SP"),
+      nomeConhecido("Caso Ellwanger"),
       c("ementa", "Ementa"),
       c("relator", "Relator", "Min. Ellen Gracie"),
       c("cidade", "Cidade", "Brasília, DF", true),
@@ -380,6 +387,7 @@ export const DESCRICAO_DOS_TIPOS: Record<TipoDeReferencia, DescricaoDoTipo> = {
       c("numero", "Número da norma", "ABNT NBR 6023", true),
       c("titulo", "Título", "Informação e documentação"),
       c("subtitulo", "Subtítulo", "referências: elaboração"),
+      nomeConhecido("Norma de referências"),
       c("edicao", "Edição", "3", true),
       c("cidade", "Cidade", "Rio de Janeiro", true),
       c("editora", "Editora", "ABNT", true),

@@ -7,13 +7,16 @@ import { describe, expect, it } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { previaDaCitacao } from "../citacoes/todas";
 import type { Citacao, Referencia } from "../documento/modelo";
+import { botoesSemRepetir } from "./FormasDoAutor";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 
 const livro = (id: string, sobrenome: string, prenomes: string, ano: number): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes }], titulo: `Obra ${id}`, data: { ano } });
-const refs = [
+const refs: Referencia[] = [
   livro("pavan", "Pavan", "Leonel", 2025),
   livro("lima", "Lima", "Ana", 2018),
   { ...livro("juliana", "Pavan", "Juliana Martins", 2024), autores: [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: "Juliana Pavan" }] },
+  { id: "penha", tipo: "lei", autores: [{ instituicao: "Brasil" }], titulo: "Lei nº 11.340, de 7 de agosto de 2006", nomeConhecido: "Lei Maria da Penha", data: { ano: 2006 } },
+  { id: "cf", tipo: "lei", autores: [{ instituicao: "Brasil" }], titulo: "[Constituição (1988)]. Constituição da República Federativa do Brasil", data: { ano: 1988 } },
 ];
 const nada = () => {};
 
@@ -91,5 +94,48 @@ describe("a marca \"fora da lista\" na janelinha da citação (5f-4c)", () => {
     expect(html.match(/tirar da lista de referências/g)).toHaveLength(1);
     expect(html.match(/fora da lista/g)).toHaveLength(1);
     expect(html).toContain("pôr na lista");
+  });
+});
+
+describe("pelo nome (5g-3): a linha da lei, sem botões repetidos", () => {
+  const botoes = (html: string) => [...html.matchAll(/<button type="button"[^>]*aria-pressed="(true|false)" title="([^"]*)"[^>]*>(.*?)<\/button>/g)].map((m) => [m[2], m[3].replace(/<[^>]+>/g, ""), m[1] === "true"]);
+
+  it("ABNT: a jurisdição, os três nomes da lei e só o ano; o nome completo de pessoa some (daria “Brasil (2006)” de novo)", () => {
+    expect(botoes(janelinha({ tipo: "parenteses", obras: [{ referencia: "penha" }] }))).toEqual([
+      ["Entre parênteses", "(Brasil, 2006)", true],
+      ["Autor no texto", "Brasil (2006)", false],
+      ["Nome completo da lei no texto", "Lei nº 11.340, de 7 de agosto de 2006 (Brasil, 2006)", false],
+      ["Nome curto da lei no texto", "Lei nº 11.340 (Brasil, 2006)", false],
+      ["Nome pelo qual a lei é conhecida no texto", "Lei Maria da Penha (Brasil, 2006)", false],
+      ["Só o ano (o nome você escreve na frase)", "(2006)", false],
+    ]);
+  });
+
+  it("APA: o curto é o “Autor no texto” (a APA já cita a lei pelo nome) e some; guardado, acende o “Autor no texto”", () => {
+    expect(botoes(janelinha({ tipo: "narrativa", obra: { referencia: "penha" }, autor: "nome curto da obra" }, "apa.txt"))).toEqual([
+      ["Entre parênteses", "(Lei nº 11.340, 2006)", false],
+      ["Autor no texto", "Lei nº 11.340 (2006)", true],
+      ["Nome completo da lei no texto", "Lei nº 11.340, de 7 de agosto de 2006 (2006)", false],
+      ["Nome pelo qual a lei é conhecida no texto", "Lei Maria da Penha (2006)", false],
+      ["Só o ano (o nome você escreve na frase)", "(2006)", false],
+    ]);
+  });
+
+  it("a Constituição sem nome popular: um botão só do nome, sem o curto (igual ao completo)", () => {
+    const titulos = botoes(janelinha({ tipo: "narrativa", obra: { referencia: "cf" }, autor: "nome da obra" })).map(([t, , acesa]) => [t, acesa]);
+    expect(titulos).toEqual([
+      ["Entre parênteses", false],
+      ["Autor no texto", false],
+      ["Nome completo da lei no texto", true],
+      ["Só o ano (o nome você escreve na frase)", false],
+    ]);
+  });
+
+  it("sem repetidos: fica o primeiro de cada texto, e acende o primeiro com o texto da forma guardada", () => {
+    const formas = ["parenteses", "sobrenome", "nome completo", "só o ano"] as const;
+    expect(botoesSemRepetir(formas, ["(A, 1)", "A (1)", "A (1)", "(1)"], "nome completo")).toEqual({ formas: ["parenteses", "sobrenome", "só o ano"], acesa: "sobrenome" });
+    // Enquanto as prévias não chegam, todos os botões.
+    expect(botoesSemRepetir(formas, null, "nome completo")).toEqual({ formas: [...formas], acesa: "nome completo" });
+    expect(botoesSemRepetir(formas, ["(A, 1)", null, "A (1)", "(1)"], "só o ano").formas).toHaveLength(4);
   });
 });

@@ -137,11 +137,13 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
     ];
     // A citação escrita à mão é da pessoa: ela não muda com a norma (o aviso diz que o montado mudou).
     const daPessoa = new Set(["a-mao"]);
+    // O número da norma técnica citada pelo nome (5g-3) é um nome, nas duas normas, e não um sobrenome em maiúsculas.
+    const semONumeroDaNorma = (t: string) => t.replace(/\bABNT NBR \d+(?::\d{4})?/g, "");
     for (const caso of CASOS.filter((c) => !daPessoa.has(c.nome))) {
       it(`${caso.nome}`, () => {
         const d = documentoDoCaso(caso);
         const naAbnt = texto(codigoDoTrabalho(d, abnt));
-        const naApa = texto(codigoDoTrabalho(d, apa));
+        const naApa = semONumeroDaNorma(texto(codigoDoTrabalho(d, apa)));
         for (const [nome, marca] of daApa) expect(naAbnt, `${nome} da APA apareceu na ABNT`).not.toMatch(marca);
         for (const [nome, marca] of daAbnt) expect(naApa, `${nome} da ABNT apareceu na APA`).not.toMatch(marca);
       });

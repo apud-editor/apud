@@ -24,6 +24,7 @@ import { PluginKey, Selection, type EditorState } from "@tiptap/pm/state";
 import type { Node as NoDoEditor } from "@tiptap/pm/model";
 import { obrasDaCitacao, type Citacao, type Localizador, type Referencia } from "../documento/modelo";
 import { formaDosNomesEscritos, nomesDoAutor, type FormaDoNomeCompleto } from "../citacoes/nome-completo";
+import { citaPeloNome, formaDoNomeDigitado as formaPeloNomeDigitado, type FormaPeloNome } from "../citacoes/pelo-nome";
 import { NO_DA_CITACAO } from "../documento/tiptap";
 import { acrescentarObra } from "../citacoes/leve";
 import { acharPorDoi } from "../referencias/doi";
@@ -85,8 +86,15 @@ export interface EscolhaDoArroba {
  * 1 e 3 do Francisco, 06/12/2026): igual ao nome conhecido da primeira pessoa
  * da obra, "Juliana Pavan (2025)"; igual ao nome do cadastro, "Juliana Martins
  * Pavan (2025)". O sobrenome, parte do nome, o título ou o ano: null, como sempre.
+ *
+ * Na lei, na jurisprudência e na norma técnica (5g-3, escolha 5 do Francisco):
+ * o número com a data, "@lei nº 13.840, de 5 de junho de 2019", cita pelo nome
+ * completo; o número sem a data, "@lei 13840", pelo curto; o nome popular (ou
+ * parte dele), "@maria da penha", pelo popular. O resto ("@brasil 2019"): null,
+ * "Brasil (2019)", como sempre.
  */
-export function formaDoNomeDigitado(referencia: Referencia, busca: string): FormaDoNomeCompleto | null {
+export function formaDoNomeDigitado(referencia: Referencia, busca: string): FormaDoNomeCompleto | FormaPeloNome | null {
+  if (citaPeloNome(referencia)) return formaPeloNomeDigitado(referencia, busca);
   return formaDosNomesEscritos(referencia, [busca]);
 }
 

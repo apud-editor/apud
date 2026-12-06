@@ -179,8 +179,8 @@ describe("o arquivo .apud desde a versão 32 e a biblioteca na versão 4", () =>
     expect(conferirReferencia({ ...porId("central1998"), papeis: { elenco: [] } })).toBeNull();
   });
 
-  it("a biblioteca grava na 4 e guarda as obras; a da versão 3 abre como está", () => {
-    expect(VERSAO_DA_BIBLIOTECA).toBe(4);
+  it("a biblioteca grava na 4 (ou depois) e guarda as obras; a da versão 3 abre como está", () => {
+    expect(VERSAO_DA_BIBLIOTECA).toBeGreaterThanOrEqual(4);
     let biblioteca = BIBLIOTECA_VAZIA;
     for (const obra of prova) biblioteca = cadastrarNaBiblioteca(biblioteca, obra, "2026-12-05T12:00:00.000Z").biblioteca;
     const texto = escreverBiblioteca(biblioteca);

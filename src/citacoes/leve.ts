@@ -19,6 +19,7 @@
 import { conferirCitacao } from "../arquivos/formato";
 import { obrasDaCitacao, type Citacao, type FormaDoAutorNoTexto, type Localizador, type ObraCitada, type Referencia } from "../documento/modelo";
 import { temNomeConhecido } from "./nome-completo";
+import { citaPeloNome, ehPeloNome, FORMAS_PELO_NOME, nomesDaObra, temNomeCurto } from "./pelo-nome";
 import { localizadorDoTexto } from "./rapida";
 
 export type Resultado = { ok: true; citacao: Citacao } | { ok: false; mensagem: string };
@@ -266,17 +267,33 @@ export type FormaNoTexto = "parenteses" | "sobrenome" | FormaDoAutorNoTexto;
 /** As formas, na ordem da linha: (Pavan, 2025) · Pavan (2025) · Juliana Pavan (2025) · Juliana Martins Pavan (2025) · (2025). */
 export const FORMAS_NO_TEXTO: readonly FormaNoTexto[] = ["parenteses", "sobrenome", "nome completo", "nome do cadastro", "só o ano"];
 
-/** As formas da linha para a obra: as cinco quando ela tem nome conhecido; senão, as quatro, sem o "nome do cadastro". */
+/**
+ * As formas da linha para a obra: as cinco quando ela tem nome conhecido; senão, as quatro, sem o "nome do cadastro".
+ * Na lei, na jurisprudência e na norma técnica (5g-3), também os nomes da obra, antes do "só o ano": o
+ * completo, o curto (quando difere) e o popular (quando há). A tela ainda tira o botão que daria o mesmo
+ * texto de um anterior (escolha do Francisco, 06/12/2026; editor/FormasDoAutor.tsx).
+ */
 export function formasNoTexto(obra: Referencia | undefined): readonly FormaNoTexto[] {
-  return temNomeConhecido(obra) ? FORMAS_NO_TEXTO : FORMAS_NO_TEXTO.filter((f) => f !== "nome do cadastro");
+  const daPessoa = temNomeConhecido(obra) ? FORMAS_NO_TEXTO : FORMAS_NO_TEXTO.filter((f) => f !== "nome do cadastro");
+  const nomes = nomesDaObra(obra);
+  if (!nomes) return daPessoa;
+  const doNome = FORMAS_PELO_NOME.filter((f) => (f === "nome curto da obra" ? temNomeCurto(nomes) : f === "nome popular da obra" ? !!nomes.popular : true));
+  return [...daPessoa.filter((f) => f !== "só o ano"), ...doNome, "só o ano"];
 }
 
 /**
  * O botão aceso para a forma da citação: numa obra sem nome conhecido, o
  * "nome do cadastro" (de quando ela tinha) é o mesmo texto do "nome completo".
+ * Pelo nome (5g-3): o curto igual ao completo e o popular apagado acendem o
+ * completo; numa obra de outro tipo, o sobrenome (é como o motor a escreve).
  */
 export function formaNaLinha(forma: FormaNoTexto, obra: Referencia | undefined): FormaNoTexto {
-  return forma === "nome do cadastro" && !temNomeConhecido(obra) ? "nome completo" : forma;
+  if (forma === "nome do cadastro" && !temNomeConhecido(obra)) return "nome completo";
+  if (ehPeloNome(forma)) {
+    if (!citaPeloNome(obra)) return "sobrenome";
+    return formasNoTexto(obra).includes(forma) ? forma : "nome da obra";
+  }
+  return forma;
 }
 
 /**

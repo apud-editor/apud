@@ -77,6 +77,34 @@ describe("a citação vem do estilo; o Apud acrescenta o que é dele (decisão 1
     }
   });
 
+  it("pelo nome (5g-3): o nome vem do Apud e a chamada inteira, do estilo", () => {
+    const { documento, escritas } = documentoDeProva();
+    const lei = documento.referencias.find((r) => r.id === "brasil2001")!;
+    lei.nomeConhecido = "Lei da Reforma Psiquiátrica";
+    const i = escritas.indexOf("[@brasil2001]");
+    const textos = (autor: "nome da obra" | "nome curto da obra" | "nome popular da obra", estilo: string, pai?: string) => {
+      // Troca a citação da lei, entre parênteses, pela narrativa pelo nome com o artigo.
+      let k = 0;
+      const trocar = (x: unknown): unknown => {
+        if (Array.isArray(x)) return x.map(trocar);
+        if (x && typeof x === "object") {
+          if ("citacao" in x) return k++ === i ? { ...x, citacao: { tipo: "narrativa", obra: { referencia: "brasil2001", localizador: { tipo: "outro", rotulo: "art.", valor: "2" } }, autor } } : x;
+          return Object.fromEntries(Object.entries(x).map(([a, v]) => [a, trocar(v)]));
+        }
+        return x;
+      };
+      const doc = { ...documento, blocos: trocar(documento.blocos) as typeof documento.blocos };
+      const n = normaComEstiloDoZotero("abnt.txt", estilo, pai);
+      const { citacoes } = doProcessador(doc, n.modelo, n.csl);
+      return pedacosComoTexto(citacoes![i].pedacos);
+    };
+    expect(textos("nome curto da obra", ...RBCE)).toBe("Lei nº 10.216 (Brasil, 2001, art. 2)");
+    expect(textos("nome da obra", ...RBCE)).toBe("Lei nº 10.216, de 6 de abril de 2001 (Brasil, 2001, art. 2)");
+    expect(textos("nome popular da obra", ...RBCE)).toBe("Lei da Reforma Psiquiátrica (Brasil, 2001, art. 2)");
+    // No numérico, o nome e o número do estilo.
+    expect(textos("nome popular da obra", ...CARDIOLOGIA)).toMatch(/^Lei da Reforma Psiquiátrica \(\d+, art\. 2\)$/);
+  });
+
   it("a APA do Zotero: o que o CSL não sabe dizer sai como o estilo faz (o “&” também na narrativa, o título inteiro da lei)", () => {
     const c = citacoesNoEstilo("apa.txt", "apa.csl");
     expect(c.get("[@silva2019, p. 15]")).toBe("(J. P. Silva, 2019, p. 15)");
