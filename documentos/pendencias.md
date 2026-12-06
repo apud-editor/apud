@@ -6,16 +6,10 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 05/12/2026 (depois da 5f-4a). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
-
-## 5f-4b, trazer, levar e a marca "fora da lista" (Sonnet)
-1. **A tela de trazer** (5f-2a): o arquivo, a lista para conferir com as repetidas, "já está na biblioteca", "trazer assim mesmo" e as perdas. **A de levar**, da biblioteca e do trabalho, em CSL-JSON, BibTeX e RIS. Ela pode dizer que o CSL-JSON é o formato sem perda (5f-2b; as perdas estão em documentos/estado/5f-2b.md). Hoje src/trazer/ não tem tela. A janela "Salvar como" segue o jeito do `exportar_pdf`.
-2. **A citation-js carregada só quando a pessoa for trazer ou levar** (5f-2b): import dinâmico, porque ela pesa cerca de 69 KB comprimidos. Hoje src/trazer/bibtex-ris.ts a importa direto. Quando ela passar a ir no programa, pôr a linha dela, com a da `moo` (BSD-3), na janela "Sobre o Apud" (`PECAS_DE_OUTROS`, src/telas/Sobre.tsx).
-3. **A marca "fora da lista" na gaveta e na janelinha da referência** (5f-1a): hoje `foraDaLista` só é lido em src/telas/TelaDoTrabalho.tsx e não tem onde ligar.
-4. **Na gaveta, a obra que só está num bloco "Referência da obra" aparece como "ainda não citada"** (5f-3b; `situacaoDaObra`, src/referencias/marcas.ts). Pode valer dizer "em 1 bloco".
-5. **O "origemDoi" do formulário** diz que os dados "vieram do Crossref". Com as obras trazidas de arquivo e da busca por ISBN, o texto precisa dizer de onde vieram (5f-4a).
+- Conferido no código em 05/12/2026 (depois da 5f-4b). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## 5f-4c, buscar e colar (Sonnet)
+0. **A marca "fora da lista" na janelinha da citação** (5f-4b): hoje ela está na linha da obra citada, na gaveta, e no formulário dela. A janelinha que abre ao clicar numa citação (`JanelinhaDaCitacao`, props pelo `Editor.tsx`) ainda não a tem; ligar pede levar `foraDaLista` e o setter até o editor.
 1. **As telas de buscar pelo ISBN e pelo título** (5f-2c): a lista para escolher, com "já está no trabalho". **O "colar no @"** (`oQueFoiColado`, hoje só em src/referencias/buscaIsbn.ts). Conferir no Windows se a BrasilAPI e a Open Library respondem ao programa (o Crossref já responde). Se uma recusar o pedido vindo do programa, passá-lo pelo lado do Rust: o plugin de rede do Tauri, que o programa ainda não tem.
 2. **A dica "Este modelo não mostra este dado" para o que não é texto** (5f-4a): hoje ela vale só para os campos de texto (`camposQueOModeloMostra`). Os papéis, a obra original, as datas do julgamento e do depósito e o caso do tipo ainda não são sondados pelo estilo.
 

@@ -172,3 +172,10 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **Os dados de descrição no pé "Como fica na lista" e na dica "quem usa cada campo"** (5e-3): os campos novos entram nas contas.
 - **O formulário guarda o que não mostra** (item do "Ver no uso" da 5f-1a): reescrito; só o DOI, o `semForma` e o que o tipo não usa continuam sem tela.
 
+## Resolvidas na 5f-4b, trazer, levar e a marca "fora da lista" (06/12/2026)
+- **A tela de trazer** (5f-2a): o botão "Trazer…" na gaveta e na Biblioteca do Painel (também dá para arrastar o arquivo), a lista para conferir com uma caixinha em cada obra, "já está na biblioteca" nas repetidas (desmarcadas; marcar é "trazer assim mesmo"), "O que não coube" em cada obra com perdas, "Conferir" abrindo o formulário. **A de levar:** o "Levar…" com CSL-JSON ("não perde nada"), BibTeX e RIS, e a janela "Salvar como".
+- **A citation-js só quando a pessoa traz ou leva** (5f-2b): import dinâmico (`src/trazer/arquivo.ts`); `citation-js` e `moo` entraram na janela "Sobre o Apud".
+- **A marca "fora da lista" na gaveta** (5f-1a): na linha da obra citada e no formulário dela (a janelinha da citação ficou para a 5f-4c).
+- **"Em 1 bloco" na gaveta** (5f-3b): a obra que só está num bloco "Referência da obra" diz "em 1 bloco" (e "citada 2 vezes · em 1 bloco" quando há os dois).
+- **O "origemDoi" do formulário** (5f-4a): o formulário aberto por um arquivo diz "Esta obra veio do arquivo …" (`origemDoArquivo`); o texto do Crossref ficou como estava.
+

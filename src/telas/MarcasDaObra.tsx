@@ -30,3 +30,32 @@ export function MarcasDaObra({ marca, aoMarcar }: { marca: ObraSemCitacao | null
     </div>
   );
 }
+
+/** O que a marca "fora da lista" explica à pessoa. */
+export const EXPLICACAO_DE_FORA_DA_LISTA = "A obra continua citada no texto, mas não entra na lista de referências do fim (a obra que só se cita de passagem, como numa resenha).";
+
+/**
+ * A marca "fora da lista" (5f-1a, tela na 5f-4b): vale só para a obra citada no texto, a que sem a marca
+ * entraria na lista. Posta, vira um selo discreto com "pôr na lista".
+ */
+export function ForaDaListaDaObra({ fora, aoMudar }: { fora: boolean; aoMudar: (fora: boolean) => void }) {
+  if (fora) {
+    return (
+      <div className="marcas-da-obra">
+        <span className="lr-selo" title={EXPLICACAO_DE_FORA_DA_LISTA}>
+          fora da lista
+        </span>
+        <button type="button" className="mini" onClick={() => aoMudar(false)} aria-label="Pôr a obra de volta na lista de referências">
+          pôr na lista
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div className="marcas-da-obra">
+      <button type="button" className="mini" onClick={() => aoMudar(true)} title={EXPLICACAO_DE_FORA_DA_LISTA}>
+        tirar da lista de referências
+      </button>
+    </div>
+  );
+}

@@ -14,12 +14,13 @@ aplicarCorretorInicial();
 
 // Um arquivo solto fora da galeria dos modelos não pode ser aberto pela janela do
 // programa (ela navegaria para o arquivo e o Apud sumiria): o programa tem o
-// arrastar de arquivos do sistema desligado (4b-2), e só a galeria recebe arquivos.
+// arrastar de arquivos do sistema desligado (4b-2), e só recebem arquivos a galeria
+// dos modelos e, na 5f-4b, a gaveta de referências e a Biblioteca do Painel (obras do Zotero).
 const comArquivos = (e: DragEvent) => !!e.dataTransfer && [...e.dataTransfer.types].includes("Files");
 window.addEventListener("dragover", (e) => {
   if (!comArquivos(e)) return;
   e.preventDefault();
-  if (!document.querySelector(".galeria") && e.dataTransfer) e.dataTransfer.dropEffect = "none";
+  if (!document.querySelector(".galeria, .gaveta, .biblioteca-da-pessoa") && e.dataTransfer) e.dataTransfer.dropEffect = "none";
 });
 window.addEventListener("drop", (e) => {
   if (comArquivos(e)) e.preventDefault();

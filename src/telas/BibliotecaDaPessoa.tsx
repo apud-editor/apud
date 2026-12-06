@@ -15,6 +15,11 @@ import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import type { Consultador } from "../referencias/buscaDoi";
 import { buscarReferencias, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, resumoDaReferencia, type OrdemDaGaveta } from "../referencias/lista";
 import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
+import { arquivosDeObras, type ArquivoEscolhido } from "../arquivos/armazenamento";
+import { formatoDoArquivo } from "../trazer/arquivo";
+import { trazerParaALoja } from "../trazer/biblioteca";
+import TrazerObras from "./TrazerObras";
+import LevarObras from "./LevarObras";
 import { useEspera } from "../marca/espera";
 import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
 import { fraseDeUsadaEm, motivoDeNaoApagar } from "./biblioteca-da-gaveta";
@@ -50,6 +55,9 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Pr
   const [leitura, setLeitura] = useState<Leitura>({ tipo: "lendo" });
   const esperaDosTrabalhos = useEspera(leitura.tipo === "lendo");
   const [feito, setFeito] = useState<{ obras: number; copia: string } | null>(null);
+  /** O arquivo de obras escolhido para trazer (5f-4b), e a última frase de "levei" ou do que deu errado. */
+  const [trazendo, setTrazendo] = useState<ArquivoEscolhido | null>(null);
+  const [avisoDeObras, setAvisoDeObras] = useState<{ tipo: "feito" | "erro"; texto: string } | null>(null);
 
   // Os trabalhos, lidos uma vez ao abrir a aba: é deles que vem o "usada em".
   useEffect(() => {
@@ -74,22 +82,53 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Pr
     loja.mudar((b) => ({ biblioteca: codigo ? mudarNaBiblioteca(b, codigo, r, agora) : cadastrarNaBiblioteca(b, r, agora).biblioteca, valor: null }));
     setFormulario(null);
   };
+  const escolherObras = async () => {
+    setAvisoDeObras(null);
+    try {
+      const arquivo = await arquivosDeObras.escolher();
+      if (arquivo) setTrazendo(arquivo);
+    } catch (e) {
+      setAvisoDeObras({ tipo: "erro", texto: e instanceof Error ? e.message : "Não consegui abrir o arquivo." });
+    }
+  };
+  /** Soltar um arquivo de obras na Biblioteca vale o mesmo que escolhê-lo (5f-4b). */
+  const soltarObras = async (arquivo: File) => {
+    if (formulario || trazendo || estado?.tipo !== "pronta") return;
+    setAvisoDeObras(null);
+    if (!formatoDoArquivo(arquivo.name)) return setAvisoDeObras({ tipo: "erro", texto: `“${arquivo.name}” não é um arquivo de obras (.json, .bib ou .ris).` });
+    setTrazendo({ arquivo: arquivo.name, conteudo: await arquivo.text() });
+  };
   const apagar = (codigo: string) => {
     setApagando(null);
     loja.mudar((b) => ({ biblioteca: apagarDaBiblioteca(b, codigo), valor: null }));
   };
 
   return (
-    <div className="biblioteca-da-pessoa">
+    <div
+      className="biblioteca-da-pessoa"
+      onDragOver={(ev) => ev.dataTransfer.types.includes("Files") && ev.preventDefault()}
+      onDrop={(ev) => {
+        const arquivo = ev.dataTransfer.files[0];
+        if (!arquivo) return;
+        ev.preventDefault();
+        void soltarObras(arquivo);
+      }}
+    >
       <div className="painel-cabecalho">
         <div style={{ flex: 1, minWidth: 240 }}>
           <h1>Biblioteca</h1>
           <p className="dica-grande">As obras de todos os seus trabalhos, num lugar só. Cada trabalho guarda a cópia das que usa.</p>
         </div>
-        {estado?.tipo === "pronta" && !formulario && (
-          <button type="button" className="btn grande" onClick={() => setFormulario({})}>
-            Adicionar à mão
-          </button>
+        {estado?.tipo === "pronta" && !formulario && !trazendo && (
+          <>
+            <button type="button" className="btn grande" onClick={() => void escolherObras()} title="Trazer obras do Zotero, do Mendeley ou de outro programa">
+              Trazer…
+            </button>
+            <LevarObras grande obras={obras} nomeDoArquivo="Biblioteca do Apud" aoAvisar={setAvisoDeObras} />
+            <button type="button" className="btn grande" onClick={() => setFormulario({})}>
+              Adicionar à mão
+            </button>
+          </>
         )}
       </div>
 
@@ -99,6 +138,19 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Pr
         </p>
       ) : estado.tipo === "indisponivel" ? (
         <BibliotecaIndisponivel erro={estado.erro} loja={loja} lerTrabalhos={lerTrabalhos} aoRefazer={setFeito} />
+      ) : trazendo ? (
+        <TrazerObras
+          arquivo={trazendo}
+          existentes={obras.map((o) => o.id)}
+          outras={obras}
+          biblioteca={biblioteca}
+          tambemNoTrabalho={false}
+          aoTrazer={(trazidas, tambem) => {
+            const r = trazerParaALoja(loja, trazidas, tambem);
+            return r ? { entraram: r.entraram, jaEstavam: r.jaEstavam } : null;
+          }}
+          aoFechar={() => setTrazendo(null)}
+        />
       ) : formulario ? (
         <FormularioDeReferencia
           base={formulario.base}
@@ -118,6 +170,11 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar }: Pr
           {erroAoGravar && (
             <p className="erro-doi" role="status">
               {erroAoGravar.charAt(0).toUpperCase() + erroAoGravar.slice(1)}. O Apud tenta de novo na próxima mudança.
+            </p>
+          )}
+          {avisoDeObras && (
+            <p className={avisoDeObras.tipo === "erro" ? "erro-doi" : "dica-form"} role="status">
+              {avisoDeObras.texto}
             </p>
           )}
           <BuscaPorDoi

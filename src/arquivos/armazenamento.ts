@@ -95,6 +95,20 @@ export interface GuardaDaBiblioteca {
   guardarEstragada(): Promise<string>;
 }
 
+/**
+ * Levar e trazer obras de outros programas (5f-4b): CSL-JSON, BibTeX e RIS. No programa, as janelas
+ * "Salvar como" e "Abrir" do Windows; na prévia no navegador, os downloads e a janela do navegador.
+ */
+export interface ArquivosDeObras {
+  /**
+   * Abre a janela "Salvar como" e grava o texto onde a pessoa escolher. O nome sugerido já leva a
+   * extensão do formato (.json, .bib ou .ris). Devolve onde ficou, ou nulo se ela cancelou.
+   */
+  levar(nomeSugerido: string, texto: string): Promise<string | null>;
+  /** Abre a janela "Abrir" para escolher o arquivo de obras. Nulo se ela cancelou; erro se o arquivo não serve. */
+  escolher(): Promise<ArquivoEscolhido | null>;
+}
+
 /** O arquivo de modelo que a pessoa escolheu para importar: o nome e o texto. */
 export interface ArquivoEscolhido {
   arquivo: string;
@@ -194,6 +208,17 @@ const modelosNoPrograma: PastaDeModelos = {
     }
   },
   escolherArquivo: () => chamar<ArquivoEscolhido | null>("escolher_modelo"),
+};
+
+const obrasNoPrograma: ArquivosDeObras = {
+  levar: async (nomeSugerido, texto) => {
+    try {
+      return await invoke<string | null>("mandar_obras", new TextEncoder().encode(texto), { headers: { nome: encodeURIComponent(nomeSugerido) } });
+    } catch (e) {
+      throw erro(e);
+    }
+  },
+  escolher: () => chamar<ArquivoEscolhido | null>("escolher_obras"),
 };
 
 const bibliotecaNoPrograma: GuardaDaBiblioteca = {
@@ -417,6 +442,34 @@ export function modelosDoNavegador(): PastaDeModelos {
   };
 }
 
+/** Levar e trazer obras na prévia do navegador: o arquivo vai para os downloads e é escolhido numa janela do próprio navegador. */
+export function obrasDoNavegador(): ArquivosDeObras {
+  return {
+    levar: async (nomeSugerido, texto) => {
+      const url = URL.createObjectURL(new Blob([texto], { type: "text/plain;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nomeSugerido;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      return `Downloads/${nomeSugerido}`;
+    },
+    escolher: () =>
+      new Promise<ArquivoEscolhido | null>((resolve, reject) => {
+        const entrada = document.createElement("input");
+        entrada.type = "file";
+        entrada.accept = ".json,.csl,.bib,.ris";
+        entrada.addEventListener("cancel", () => resolve(null));
+        entrada.addEventListener("change", () => {
+          const arquivo = entrada.files?.[0];
+          if (!arquivo) return resolve(null);
+          arquivo.text().then((conteudo) => resolve({ arquivo: arquivo.name, conteudo }), reject);
+        });
+        entrada.click();
+      }),
+  };
+}
+
 export function armazenamentoDoNavegador(): Armazenamento {
   return {
     ...pastaNoNavegador(CHAVE, ".apud", "Trabalho sem título", true),
@@ -443,3 +496,6 @@ export const pastaDeModelos: PastaDeModelos = rodandoNoPrograma ? modelosNoProgr
 
 /** A biblioteca de referências da pessoa (5e): Documentos\Apud\Biblioteca.apudbiblioteca no programa, a memória do navegador na prévia. */
 export const guardaDaBiblioteca: GuardaDaBiblioteca = rodandoNoPrograma ? bibliotecaNoPrograma : bibliotecaDoNavegador();
+
+/** Os arquivos de obras (5f-4b): as janelas do Windows no programa, o navegador na prévia. */
+export const arquivosDeObras: ArquivosDeObras = rodandoNoPrograma ? obrasNoPrograma : obrasDoNavegador();

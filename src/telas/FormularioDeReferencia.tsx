@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { MarcasDaObra } from "./MarcasDaObra";
+import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
 import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import type { PedacoDaLista } from "../citacoes/lista";
@@ -48,6 +48,11 @@ interface Props {
    */
   origemDoi?: { avisos: string[] };
   /**
+   * Quando a obra veio de um arquivo de fora (5f-4b, "Trazer…"): `base` é a obra lida, ainda não guardada.
+   * O formulário diz de onde ela veio e o que ficou de fora; salvar só devolve a correção para a lista.
+   */
+  origemDoArquivo?: { arquivo: string; perdas: string[] };
+  /**
    * Uma fonte nova que já começa preenchida (5e-4: "Novo capítulo deste livro", com o livro). Sem
    * `base`, é sempre uma fonte nova: salvar cria outra obra, e o formulário diz `titulo` no alto.
    */
@@ -64,6 +69,12 @@ interface Props {
    */
   marca?: ObraSemCitacao | null;
   aoMarcar?: (marca: ObraSemCitacao | null) => void;
+  /**
+   * A marca "fora da lista" (5f-4b): só para uma fonte já cadastrada e citada no texto. Sem `aoForaDaLista`,
+   * o formulário não a mostra.
+   */
+  foraDaLista?: boolean;
+  aoForaDaLista?: (fora: boolean) => void;
   /**
    * O estilo do trabalho (5e-3): a referência pronta no pé do formulário e a faixa nos campos
    * vazios que o modelo mostra. Sem ele (o documento de exemplo do Editor de modelo), nada disso aparece.
@@ -97,7 +108,7 @@ const hojeNoFormulario = (agora = new Date()): DataNoFormulario => ({ ano: Strin
  * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
  * raro já preenchido aparece aberto.
  */
-export default function FormularioDeReferencia({ base, origemDoi, rascunho, existentes, outras, aoSalvar, aoCancelar, marca, aoMarcar, estilo, tipoEmDestaque }: Props) {
+export default function FormularioDeReferencia({ base, origemDoi, origemDoArquivo, rascunho, existentes, outras, aoSalvar, aoCancelar, marca, aoMarcar, foraDaLista, aoForaDaLista, estilo, tipoEmDestaque }: Props) {
   const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : rascunho ? rascunho.formulario : formularioVazio()));
   /** O título e o subtítulo de antes do "Passar para minúsculas", enquanto a pessoa não mexe neles: o botão vira "Desfazer". */
   const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: string; subtitulo: string; depois: string; subDepois: string } | null>(null);
@@ -265,15 +276,29 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
   return (
     <form
       className="form-ref"
-      aria-label={origemDoi ? "Conferir fonte do DOI" : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
+      aria-label={origemDoArquivo ? "Conferir obra do arquivo" : origemDoi ? "Conferir fonte do DOI" : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
       noValidate
       onSubmit={(ev) => {
         ev.preventDefault();
         salvar();
       }}
     >
-      <p className="form-ref-titulo">{origemDoi ? "Conferir a fonte do DOI" : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
+      <p className="form-ref-titulo">{origemDoArquivo ? "Conferir a obra do arquivo" : origemDoi ? "Conferir a fonte do DOI" : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
 
+      {origemDoArquivo && (
+        <div className="aviso-doi" role="status">
+          <p>
+            Esta obra veio do arquivo “{origemDoArquivo.arquivo}”. Confira cada campo e corrija o que precisar: a correção vale quando você trouxer as obras.
+          </p>
+          {origemDoArquivo.perdas.length > 0 && (
+            <ul>
+              {origemDoArquivo.perdas.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
       {origemDoi && (
         <div className="aviso-doi" role="status">
           <p>
@@ -562,6 +587,13 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
         </div>
       )}
 
+      {aoForaDaLista && (
+        <div className="campo-form">
+          <span className="janela-rotulo">Na lista de referências</span>
+          <ForaDaListaDaObra fora={!!foraDaLista} aoMudar={aoForaDaLista} />
+        </div>
+      )}
+
       <div className="pe-do-form">
         {estilo && (
           <div className="ref-pronta" aria-live="polite">
@@ -571,10 +603,10 @@ export default function FormularioDeReferencia({ base, origemDoi, rascunho, exis
         )}
         <div className="acoes-form">
           <button type="button" className="btn" onClick={aoCancelar}>
-            Cancelar
+            {origemDoArquivo ? "Voltar à lista" : "Cancelar"}
           </button>
           <button type="submit" className="btn primario">
-            Salvar fonte
+            {origemDoArquivo ? "Guardar a correção" : "Salvar fonte"}
           </button>
         </div>
       </div>

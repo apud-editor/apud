@@ -38,11 +38,36 @@ export function marcasDasQueExistem(marcas: MarcasDasObras | undefined, ids: str
 /** Algum trabalho tem obra sem citação marcada (a lista de referências é então necessária). */
 export const temObraSemCitacao = (marcas: MarcasDasObras | undefined, ids: string[]): boolean => !!marcas && ids.some((id) => marcas[id]);
 
-/** A linha de situação da obra na gaveta: quantas vezes é citada, ou a marca (só vale quando não é citada). */
-export function situacaoDaObra(vezes: number, marca: ObraSemCitacao | undefined): string {
-  if (vezes === 1) return "citada 1 vez";
-  if (vezes > 1) return `citada ${vezes} vezes`;
-  if (marca === "nas referências") return "entra nas referências, sem citação";
-  if (marca === "consultada") return "consultada, sem citação";
-  return "ainda não citada";
+/** Os códigos fora da lista depois de pôr ou tirar um (5f-4b). Sem nenhum, devolve `undefined` (o trabalho não guarda o campo). */
+export function comForaDaLista(lista: readonly string[] | undefined, id: string, fora: boolean): string[] | undefined {
+  const resto = (lista ?? []).filter((x) => x !== id);
+  const nova = fora ? [...resto, id] : resto;
+  return nova.length ? nova : undefined;
+}
+
+/** A lista só com as obras que ainda existem (apagar a fonte tira a marca dela). */
+export function foraDaListaDasQueExistem(lista: readonly string[] | undefined, ids: readonly string[]): string[] | undefined {
+  const ficam = (lista ?? []).filter((id) => ids.includes(id));
+  return ficam.length ? ficam : undefined;
+}
+
+/**
+ * A linha de situação da obra na gaveta: quantas vezes é citada, ou a marca (só vale quando não é citada),
+ * e em quantos blocos "Referência da obra" ela está (5f-3, mostrado na 5f-4b).
+ */
+export function situacaoDaObra(vezes: number, marca: ObraSemCitacao | undefined, nosBlocos = 0): string {
+  const base =
+    vezes === 1
+      ? "citada 1 vez"
+      : vezes > 1
+        ? `citada ${vezes} vezes`
+        : marca === "nas referências"
+          ? "entra nas referências, sem citação"
+          : marca === "consultada"
+            ? "consultada, sem citação"
+            : nosBlocos > 0
+              ? ""
+              : "ainda não citada";
+  const blocos = nosBlocos === 1 ? "em 1 bloco" : nosBlocos > 1 ? `em ${nosBlocos} blocos` : "";
+  return [base, blocos].filter(Boolean).join(" · ");
 }
