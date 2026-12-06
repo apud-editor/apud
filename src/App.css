@@ -6893,6 +6893,26 @@ body.arrastando-divisa * {
   margin: 4px 0 0;
   padding-left: 18px;
 }
+/* A lista de obras trazidas (5f-4b, 5f-5a): a etiqueta "já está na biblioteca" com mais destaque que o texto cinza. */
+.trazer-lista .marca-da-busca {
+  margin-top: 4px;
+  padding: 1px 8px;
+}
+.sem-obra-topo {
+  margin-top: 14px;
+}
+/* O nome do arquivo PDF, na parte "Não achei a obra" da lista (5f-5a). */
+.nome-do-pdf {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* O aviso à vista na linha de uma obra: o DOI achado no PDF pode ser de outra obra (5f-5a). */
+.alerta-da-obra {
+  display: block;
+  margin-top: 6px;
+  padding: 6px 8px;
+  font-size: 12.5px;
+}
 .levar-obras {
   position: relative;
   display: inline-flex;

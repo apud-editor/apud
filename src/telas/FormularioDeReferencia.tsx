@@ -4,7 +4,7 @@ import { PedacosDaLista } from "./ListaDeReferenciasNoTexto";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import type { PedacoDaLista } from "../citacoes/lista";
 import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
-import { fraseDaOrigem, TITULO_DA_CONFERENCIA } from "../referencias/buscaDeObra";
+import { deOndeVieram, fraseDaOrigem, TITULO_DA_CONFERENCIA_DO_PDF, tituloDaConferencia } from "../referencias/buscaDeObra";
 import { EscolhaDoTipo } from "./EscolhaDoTipo";
 import { gravarUltimoTipo, lerUltimoTipo } from "./ultimo-tipo";
 import { esbocoDaReferencia, fazFalta, type ChaveMostrada } from "../referencias/previa-do-formulario";
@@ -54,7 +54,7 @@ interface Props {
    * Quando a obra veio de um arquivo de fora (5f-4b, "Trazer…"): `base` é a obra lida, ainda não guardada.
    * O formulário diz de onde ela veio e o que ficou de fora; salvar só devolve a correção para a lista.
    */
-  origemDoArquivo?: { arquivo: string; perdas: string[] };
+  origemDoArquivo?: { arquivo: string; perdas: string[]; /** Na lista de PDFs (5f-5a): de onde vieram os dados da busca e o que conferir. */ busca?: OrigemDaBuscaNaTela };
   /**
    * Uma fonte nova que já começa preenchida (5e-4: "Novo capítulo deste livro", com o livro). Sem
    * `base`, é sempre uma fonte nova: salvar cria outra obra, e o formulário diz `titulo` no alto.
@@ -286,20 +286,24 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
   return (
     <form
       className="form-ref"
-      aria-label={origemDoArquivo ? "Conferir obra do arquivo" : origemDaBusca ? TITULO_DA_CONFERENCIA[origemDaBusca.busca] : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
+      aria-label={origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf) : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
       noValidate
       onSubmit={(ev) => {
         ev.preventDefault();
         salvar();
       }}
     >
-      <p className="form-ref-titulo">{origemDoArquivo ? "Conferir a obra do arquivo" : origemDaBusca ? TITULO_DA_CONFERENCIA[origemDaBusca.busca] : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
+      <p className="form-ref-titulo">{origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir a obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf) : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
 
       {origemDoArquivo && (
         <div className="aviso-doi" role="status">
           <p>
-            Esta obra veio do arquivo “{origemDoArquivo.arquivo}”. Confira cada campo e corrija o que precisar: a correção vale quando você trouxer as obras.
+            {origemDoArquivo.busca
+              ? `${deOndeVieram(origemDoArquivo.busca.servico, { nome: origemDoArquivo.arquivo, busca: origemDoArquivo.busca.busca })} `
+              : `Esta obra veio do arquivo “${origemDoArquivo.arquivo}”. `}
+            Confira cada campo e corrija o que precisar: a correção vale quando você trouxer as obras.
           </p>
+          {origemDoArquivo.busca?.avisos.map((a) => <p key={a}>{a}</p>)}
           {origemDoArquivo.perdas.length > 0 && (
             <ul>
               {origemDoArquivo.perdas.map((a) => (
@@ -311,7 +315,7 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
       )}
       {origemDaBusca && (
         <div className="aviso-doi" role="status">
-          <p>{fraseDaOrigem(origemDaBusca.servico)}</p>
+          <p>{fraseDaOrigem(origemDaBusca.servico, origemDaBusca.doPdf ? { nome: origemDaBusca.doPdf, busca: origemDaBusca.busca } : undefined)}</p>
           {origemDaBusca.avisos.length > 0 && (
             <ul>
               {origemDaBusca.avisos.map((a) => (

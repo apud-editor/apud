@@ -107,4 +107,13 @@ describe("a espera do carregando", () => {
     vi.advanceTimersByTime(5000);
     expect(estados).toEqual([]);
   });
+
+  it("montada de novo depois de parar (o React monta duas vezes no desenvolvimento), a espera ainda aparece", () => {
+    const e = nova();
+    e.definir(true);
+    e.parar();
+    e.definir(true);
+    vi.advanceTimersByTime(ATRASO_DA_ESPERA + 50);
+    expect(estados).toEqual(["esperando"]);
+  });
 });

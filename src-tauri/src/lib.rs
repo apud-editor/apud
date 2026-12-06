@@ -4,7 +4,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_atomico, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, ler_modelo_de_fora, ler_obras_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{gravar_atomico, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use serde::Serialize;
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -361,32 +361,28 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
     Ok(Some(destino.display().to_string()))
 }
 
-/// O arquivo de obras que a pessoa escolheu para trazer (parte 5f-4b).
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-struct ObrasEscolhidas {
-    arquivo: String,
-    conteudo: String,
-}
-
-/// Pergunta qual arquivo de obras trazer (janela "Abrir" do Windows) e o lê. Nada se a pessoa cancelou.
+/// Pergunta o que trazer (janela "Abrir" do Windows) e o lê: um arquivo de obras (CSL-JSON, BibTeX ou RIS,
+/// parte 5f-4b) ou, desde a 5f-5a, vários PDFs para o Apud achar o DOI e buscar a obra. A resposta é um bloco
+/// de bytes (formato em `empacotar_escolha`, que a interface desempacota); vazio quando a pessoa cancelou.
 #[tauri::command]
-async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>) -> Result<Option<ObrasEscolhidas>, String> {
+async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>) -> Result<Response, String> {
     let mut janela = app
         .dialog()
         .file()
-        .set_title("Trazer obras de outro programa")
-        .add_filter("Obras (CSL-JSON, BibTeX, RIS)", &["json", "csl", "bib", "ris"]);
+        .set_title("Trazer obras ou PDFs")
+        .add_filter("Obras (CSL-JSON, BibTeX, RIS) e PDFs", &["json", "csl", "bib", "ris", "pdf"]);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());
     }
-    let Some(escolhido) = janela.blocking_pick_file() else {
-        return Ok(None); // a pessoa cancelou
+    let Some(escolhidos) = janela.blocking_pick_files() else {
+        return Ok(Response::new(Vec::<u8>::new())); // a pessoa cancelou
     };
-    let caminho = escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?;
-    let arquivo = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-    let conteudo = ler_obras_de_fora(&caminho)?;
-    Ok(Some(ObrasEscolhidas { arquivo, conteudo }))
+    let mut caminhos = Vec::with_capacity(escolhidos.len());
+    for escolhido in escolhidos {
+        caminhos.push(escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?);
+    }
+    let arquivos = ler_escolha_de_obras(&caminhos)?;
+    Ok(Response::new(empacotar_escolha(&arquivos)))
 }
 
 #[tauri::command]

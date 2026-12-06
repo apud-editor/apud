@@ -16,7 +16,9 @@ import type { Consultador } from "../referencias/buscaDoi";
 import { buscarReferencias, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, resumoDaReferencia, type OrdemDaGaveta } from "../referencias/lista";
 import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
 import { arquivosDeObras, type ArquivoEscolhido } from "../arquivos/armazenamento";
-import { formatoDoArquivo } from "../trazer/arquivo";
+import { escolhaDeArquivos, type EscolhaDeObras } from "../trazer/arquivos-soltos";
+import type { PdfParaLer } from "../pdf/obra-do-pdf";
+import TrazerPdfs from "./TrazerPdfs";
 import { trazerParaALoja } from "../trazer/biblioteca";
 import TrazerObras from "./TrazerObras";
 import LevarObras from "./LevarObras";
@@ -24,7 +26,7 @@ import { useEspera } from "../marca/espera";
 import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
 import { fraseDeUsadaEm, motivoDeNaoApagar } from "./biblioteca-da-gaveta";
 import type { PedidoDeEndereco } from "../referencias/rede";
-import BuscaDeObra, { type OrigemDaBuscaNaTela } from "./BuscaDeObra";
+import BuscaDeObra, { type BuscaInicial, type OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import { useBibliotecaDaPessoa } from "./use-biblioteca-da-pessoa";
@@ -62,6 +64,10 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
   const [feito, setFeito] = useState<{ obras: number; copia: string } | null>(null);
   /** O arquivo de obras escolhido para trazer (5f-4b), e a última frase de "levei" ou do que deu errado. */
   const [trazendo, setTrazendo] = useState<ArquivoEscolhido | null>(null);
+  /** Os PDFs escolhidos ou soltos para o Apud achar a obra de cada um (5f-5a), ou nada. */
+  const [pdfs, setPdfs] = useState<PdfParaLer[] | null>(null);
+  /** A busca que um PDF deixou pronta no campo de buscar (5f-5a). */
+  const [buscaInicial, setBuscaInicial] = useState<BuscaInicial | null>(null);
   const [avisoDeObras, setAvisoDeObras] = useState<{ tipo: "feito" | "erro"; texto: string } | null>(null);
 
   // Os trabalhos, lidos uma vez ao abrir a aba: é deles que vem o "usada em".
@@ -87,21 +93,30 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
     loja.mudar((b) => ({ biblioteca: codigo ? mudarNaBiblioteca(b, codigo, r, agora) : cadastrarNaBiblioteca(b, r, agora).biblioteca, valor: null }));
     setFormulario(null);
   };
+  /** O que a pessoa trouxe (a janela "Abrir" ou o arrastar): um arquivo de obras ou PDFs (5f-5a). */
+  const abrirEscolha = (escolha: EscolhaDeObras) => {
+    if (escolha.tipo === "arquivo") setTrazendo(escolha.arquivo);
+    else setPdfs(escolha.pdfs);
+  };
   const escolherObras = async () => {
     setAvisoDeObras(null);
     try {
-      const arquivo = await arquivosDeObras.escolher();
-      if (arquivo) setTrazendo(arquivo);
+      const escolha = await arquivosDeObras.escolher();
+      if (escolha) abrirEscolha(escolha);
     } catch (e) {
       setAvisoDeObras({ tipo: "erro", texto: e instanceof Error ? e.message : "Não consegui abrir o arquivo." });
     }
   };
-  /** Soltar um arquivo de obras na Biblioteca vale o mesmo que escolhê-lo (5f-4b). */
-  const soltarObras = async (arquivo: File) => {
-    if (formulario || trazendo || estado?.tipo !== "pronta") return;
+  /** Soltar um arquivo de obras ou PDFs na Biblioteca vale o mesmo que escolhê-los (5f-4b, 5f-5a). */
+  const soltarObras = async (arquivos: File[]) => {
+    if (formulario || trazendo || pdfs || estado?.tipo !== "pronta") return;
     setAvisoDeObras(null);
-    if (!formatoDoArquivo(arquivo.name)) return setAvisoDeObras({ tipo: "erro", texto: `“${arquivo.name}” não é um arquivo de obras (.json, .bib ou .ris).` });
-    setTrazendo({ arquivo: arquivo.name, conteudo: await arquivo.text() });
+    try {
+      const escolha = await escolhaDeArquivos(arquivos);
+      if (escolha) abrirEscolha(escolha);
+    } catch (e) {
+      setAvisoDeObras({ tipo: "erro", texto: e instanceof Error ? e.message : "Não consegui abrir o arquivo." });
+    }
   };
   const apagar = (codigo: string) => {
     setApagando(null);
@@ -113,10 +128,10 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
       className="biblioteca-da-pessoa"
       onDragOver={(ev) => ev.dataTransfer.types.includes("Files") && ev.preventDefault()}
       onDrop={(ev) => {
-        const arquivo = ev.dataTransfer.files[0];
-        if (!arquivo) return;
+        const arquivos = [...ev.dataTransfer.files];
+        if (arquivos.length === 0) return;
         ev.preventDefault();
-        void soltarObras(arquivo);
+        void soltarObras(arquivos);
       }}
     >
       <div className="painel-cabecalho">
@@ -124,7 +139,7 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
           <h1>Biblioteca</h1>
           <p className="dica-grande">As obras de todos os seus trabalhos, num lugar só. Cada trabalho guarda a cópia das que usa.</p>
         </div>
-        {estado?.tipo === "pronta" && !formulario && !trazendo && (
+        {estado?.tipo === "pronta" && !formulario && !trazendo && !pdfs && (
           <>
             <button type="button" className="btn grande" onClick={() => void escolherObras()} title="Trazer obras do Zotero, do Mendeley ou de outro programa">
               Trazer…
@@ -143,6 +158,25 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
         </p>
       ) : estado.tipo === "indisponivel" ? (
         <BibliotecaIndisponivel erro={estado.erro} loja={loja} lerTrabalhos={lerTrabalhos} aoRefazer={setFeito} />
+      ) : pdfs ? (
+        <TrazerPdfs
+          pdfs={pdfs}
+          existentes={obras.map((o) => o.id)}
+          outras={obras}
+          biblioteca={biblioteca}
+          tambemNoTrabalho={false}
+          aoTrazer={(trazidas, tambem) => {
+            const r = trazerParaALoja(loja, trazidas, tambem);
+            return r ? { entraram: r.entraram, jaEstavam: r.jaEstavam } : null;
+          }}
+          aoBuscar={(busca) => {
+            setPdfs(null);
+            setBuscaInicial({ ...busca, chave: Date.now() });
+          }}
+          aoFechar={() => setPdfs(null)}
+          consultar={consultar}
+          pedir={pedir}
+        />
       ) : trazendo ? (
         <TrazerObras
           arquivo={trazendo}
@@ -183,6 +217,7 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
             </p>
           )}
           <BuscaDeObra
+            inicial={buscaInicial}
             referencias={obras}
             consultar={consultar}
             pedir={pedir}

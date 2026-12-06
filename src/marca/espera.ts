@@ -96,7 +96,12 @@ export function criarEspera(aoMudar: (estado: EstadoDaEspera) => void, atraso = 
     terminou() {
       if (estado === "terminando") esconder();
     },
-    parar: limpar,
+    parar() {
+      // A tela saiu: a espera deixa de ser pedida. Assim, se a mesma tela for montada de novo
+      // (o React faz isso duas vezes no modo de desenvolvimento), o "definir(true)" seguinte recomeça.
+      ativa = false;
+      limpar();
+    },
   };
 }
 

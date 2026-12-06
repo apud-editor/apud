@@ -426,6 +426,94 @@ pub fn ler_obras_de_fora(caminho: &Path) -> Result<String, String> {
     String::from_utf8(sem_marca).map_err(|_| format!("“{nome}” não é texto em UTF-8: o arquivo está estragado ou foi salvo em outra codificação"))
 }
 
+/// O maior PDF que o Apud lê de fora: 40 MB (o mesmo limite da interface, src/pdf/leitor.ts).
+pub const TAMANHO_MAXIMO_DO_PDF: u64 = 40 * 1024 * 1024;
+
+/// Quantos PDFs a pessoa pode escolher de uma vez (parte 5f-5a; o mesmo número da interface, PDFS_DE_UMA_VEZ).
+pub const PDFS_DE_UMA_VEZ: usize = 20;
+
+/// Quanto os PDFs escolhidos podem somar: 200 MB, para a resposta à interface não pesar demais.
+pub const SOMA_MAXIMA_DOS_PDFS: u64 = 200 * 1024 * 1024;
+
+/// Como um arquivo escolhido chegou: inteiro, grande demais (os bytes não vêm) ou sem abrir (o motivo vem no lugar dos bytes).
+pub const ESCOLHIDO_INTEIRO: u8 = 0;
+pub const ESCOLHIDO_GRANDE_DEMAIS: u8 = 1;
+pub const ESCOLHIDO_SEM_ABRIR: u8 = 2;
+
+/// Um arquivo que a pessoa escolheu para trazer: um arquivo de obras (texto) ou um PDF (bytes).
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArquivoEscolhido {
+    pub nome: String,
+    pub estado: u8,
+    pub dados: Vec<u8>,
+}
+
+fn nome_do_arquivo(caminho: &Path) -> String {
+    caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+fn e_pdf(caminho: &Path) -> bool {
+    caminho.extension().map_or(false, |e| e.eq_ignore_ascii_case("pdf"))
+}
+
+/// Lê o que a pessoa escolheu na janela "Abrir" para trazer obras (parte 5f-5a): um arquivo de obras
+/// (.json, .csl, .bib ou .ris) ou vários PDFs, mas não os dois juntos. Do PDF grande demais ou que não
+/// abre, só o motivo vai de volta (os outros PDFs seguem); a lista com mais PDFs que o limite, ou que
+/// soma demais, não é lida.
+pub fn ler_escolha_de_obras(caminhos: &[PathBuf]) -> Result<Vec<ArquivoEscolhido>, String> {
+    let pdfs = caminhos.iter().filter(|c| e_pdf(c)).count();
+    if pdfs == 0 {
+        return match caminhos {
+            [um] => Ok(vec![ArquivoEscolhido { nome: nome_do_arquivo(um), estado: ESCOLHIDO_INTEIRO, dados: ler_obras_de_fora(um)?.into_bytes() }]),
+            [] => Ok(vec![]),
+            _ => Err("escolha um arquivo de obras de cada vez (ou vários PDFs)".into()),
+        };
+    }
+    if pdfs != caminhos.len() {
+        return Err("escolha só PDFs, ou um arquivo de obras: os dois juntos, não".into());
+    }
+    if caminhos.len() > PDFS_DE_UMA_VEZ {
+        return Err(format!("escolha até {PDFS_DE_UMA_VEZ} PDFs de uma vez (foram {})", caminhos.len()));
+    }
+    let soma: u64 = caminhos.iter().filter_map(|c| fs::metadata(c).ok()).map(|m| m.len().min(TAMANHO_MAXIMO_DO_PDF)).sum();
+    if soma > SOMA_MAXIMA_DOS_PDFS {
+        return Err("esses PDFs somam grande demais para ler de uma vez: escolha menos PDFs".into());
+    }
+    Ok(caminhos
+        .iter()
+        .map(|c| {
+            let nome = nome_do_arquivo(c);
+            match fs::metadata(c) {
+                Err(e) => ArquivoEscolhido { estado: ESCOLHIDO_SEM_ABRIR, dados: format!("não consegui abrir “{nome}”: {}", traduzir(&e)).into_bytes(), nome },
+                Ok(m) if m.len() > TAMANHO_MAXIMO_DO_PDF => ArquivoEscolhido { nome, estado: ESCOLHIDO_GRANDE_DEMAIS, dados: vec![] },
+                Ok(_) => match fs::read(c) {
+                    Ok(bytes) => ArquivoEscolhido { nome, estado: ESCOLHIDO_INTEIRO, dados: bytes },
+                    Err(e) => ArquivoEscolhido { estado: ESCOLHIDO_SEM_ABRIR, dados: format!("não consegui abrir “{nome}”: {}", traduzir(&e)).into_bytes(), nome },
+                },
+            }
+        })
+        .collect())
+}
+
+/// Empacota os arquivos escolhidos num bloco só de bytes, que a interface desempacota (src/trazer/arquivos-soltos.ts,
+/// `desempacotarEscolha`): a quantidade (4 bytes), e para cada arquivo o tamanho do nome (4), o nome em UTF-8, o
+/// estado (1), o tamanho dos dados (4) e os dados. Os números são "little endian". Sem arquivos, o bloco é vazio.
+pub fn empacotar_escolha(arquivos: &[ArquivoEscolhido]) -> Vec<u8> {
+    if arquivos.is_empty() {
+        return vec![];
+    }
+    let mut saida = Vec::new();
+    saida.extend_from_slice(&(arquivos.len() as u32).to_le_bytes());
+    for a in arquivos {
+        saida.extend_from_slice(&(a.nome.len() as u32).to_le_bytes());
+        saida.extend_from_slice(a.nome.as_bytes());
+        saida.push(a.estado);
+        saida.extend_from_slice(&(a.dados.len() as u32).to_le_bytes());
+        saida.extend_from_slice(&a.dados);
+    }
+    saida
+}
+
 /// O arquivo da biblioteca de referências da pessoa (parte 5e, escolha do
 /// Francisco: um arquivo só), na pasta dos trabalhos.
 pub const ARQUIVO_DA_BIBLIOTECA: &str = "Biblioteca.apudbiblioteca";
@@ -625,6 +713,47 @@ mod testes {
         assert!(ler_modelo_de_fora(&binario).unwrap_err().contains("não é texto"));
         assert!(ler_modelo_de_fora(&raiz.join("some.apudmodelo")).unwrap_err().contains("não consegui abrir"));
         let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn ler_escolha_de_obras_aceita_um_arquivo_de_obras_ou_varios_pdfs_mas_nao_os_dois() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-de-pdfs-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        fs::create_dir_all(&raiz).unwrap();
+        let obras = raiz.join("refs.bib");
+        fs::write(&obras, "@book{a}").unwrap();
+        let a = raiz.join("a.PDF");
+        let b = raiz.join("b.pdf");
+        fs::write(&a, b"%PDF-1.4 a").unwrap();
+        fs::write(&b, b"%PDF-1.4 bb").unwrap();
+
+        // Um arquivo de obras: o texto, como sempre.
+        let r = ler_escolha_de_obras(&[obras.clone()]).unwrap();
+        assert_eq!(r, vec![ArquivoEscolhido { nome: "refs.bib".into(), estado: ESCOLHIDO_INTEIRO, dados: b"@book{a}".to_vec() }]);
+        // Vários PDFs: os bytes de cada um, na ordem.
+        let r = ler_escolha_de_obras(&[a.clone(), b.clone()]).unwrap();
+        assert_eq!(r.iter().map(|x| (x.nome.as_str(), x.estado)).collect::<Vec<_>>(), vec![("a.PDF", 0), ("b.pdf", 0)]);
+        assert_eq!(r[1].dados, b"%PDF-1.4 bb");
+        // Os dois juntos, ou dois arquivos de obras: recusado, com o motivo.
+        assert!(ler_escolha_de_obras(&[obras.clone(), a.clone()]).unwrap_err().contains("só PDFs"));
+        assert!(ler_escolha_de_obras(&[obras.clone(), obras.clone()]).unwrap_err().contains("de cada vez"));
+        // Um PDF que não existe não derruba os outros: vem o motivo no lugar dos bytes.
+        let r = ler_escolha_de_obras(&[a.clone(), raiz.join("some.pdf")]).unwrap();
+        assert_eq!(r[0].estado, ESCOLHIDO_INTEIRO);
+        assert_eq!(r[1].estado, ESCOLHIDO_SEM_ABRIR);
+        assert!(String::from_utf8(r[1].dados.clone()).unwrap().contains("não consegui abrir"));
+        // Mais PDFs que o limite: recusado.
+        let muitos: Vec<PathBuf> = (0..=PDFS_DE_UMA_VEZ).map(|_| a.clone()).collect();
+        assert!(ler_escolha_de_obras(&muitos).unwrap_err().contains("até 20 PDFs"));
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn empacotar_escolha_tem_o_formato_que_a_interface_desempacota() {
+        assert_eq!(empacotar_escolha(&[]), Vec::<u8>::new());
+        let bloco = empacotar_escolha(&[ArquivoEscolhido { nome: "ç.pdf".into(), estado: ESCOLHIDO_GRANDE_DEMAIS, dados: vec![7, 8, 9] }]);
+        // 1 arquivo; nome de 6 bytes ("ç" tem 2); estado 1; 3 bytes de dados. O mesmo bloco está em src/trazer/arquivos-soltos.test.ts.
+        assert_eq!(bloco, vec![1, 0, 0, 0, 6, 0, 0, 0, 0xc3, 0xa7, b'.', b'p', b'd', b'f', 1, 3, 0, 0, 0, 7, 8, 9]);
     }
 
     #[test]

@@ -6,6 +6,7 @@
 //   só para testar a interface. Nada disso vai para o computador.
 
 import { invoke } from "@tauri-apps/api/core";
+import { desempacotarEscolha, escolhaDeArquivos, EXTENSOES_DA_ESCOLHA, type EscolhaDeObras } from "../trazer/arquivos-soltos";
 
 export interface ArquivoNaPasta {
   arquivo: string;
@@ -105,8 +106,11 @@ export interface ArquivosDeObras {
    * extensão do formato (.json, .bib ou .ris). Devolve onde ficou, ou nulo se ela cancelou.
    */
   levar(nomeSugerido: string, texto: string): Promise<string | null>;
-  /** Abre a janela "Abrir" para escolher o arquivo de obras. Nulo se ela cancelou; erro se o arquivo não serve. */
-  escolher(): Promise<ArquivoEscolhido | null>;
+  /**
+   * Abre a janela "Abrir" para escolher o que trazer: um arquivo de obras ou, desde a 5f-5a, PDFs (vários de
+   * uma vez). Nulo se ela cancelou; erro se a escolha não serve.
+   */
+  escolher(): Promise<EscolhaDeObras | null>;
 }
 
 /** O arquivo de modelo que a pessoa escolheu para importar: o nome e o texto. */
@@ -218,7 +222,7 @@ const obrasNoPrograma: ArquivosDeObras = {
       throw erro(e);
     }
   },
-  escolher: () => chamar<ArquivoEscolhido | null>("escolher_obras"),
+  escolher: async () => desempacotarEscolha(await chamar<ArrayBuffer>("escolher_obras")),
 };
 
 const bibliotecaNoPrograma: GuardaDaBiblioteca = {
@@ -455,16 +459,13 @@ export function obrasDoNavegador(): ArquivosDeObras {
       return `Downloads/${nomeSugerido}`;
     },
     escolher: () =>
-      new Promise<ArquivoEscolhido | null>((resolve, reject) => {
+      new Promise<EscolhaDeObras | null>((resolve, reject) => {
         const entrada = document.createElement("input");
         entrada.type = "file";
-        entrada.accept = ".json,.csl,.bib,.ris";
+        entrada.accept = EXTENSOES_DA_ESCOLHA.join(",");
+        entrada.multiple = true; // vários PDFs de uma vez (5f-5a)
         entrada.addEventListener("cancel", () => resolve(null));
-        entrada.addEventListener("change", () => {
-          const arquivo = entrada.files?.[0];
-          if (!arquivo) return resolve(null);
-          arquivo.text().then((conteudo) => resolve({ arquivo: arquivo.name, conteudo }), reject);
-        });
+        entrada.addEventListener("change", () => escolhaDeArquivos([...(entrada.files ?? [])]).then(resolve, reject));
         entrada.click();
       }),
   };

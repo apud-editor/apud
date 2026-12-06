@@ -6,11 +6,13 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 06/12/2026 (depois da 5f-4c). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
+- Conferido no código em 06/12/2026 (depois da 5f-5a). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
-## 5f-5, arrastar o PDF (Sonnet; Opus se a leitura do PDF pedir)
-1. **Cadastrar pelo endereço (URL)** (pedido do uso; escolha do Francisco em 05/12/2026: vai para a 5f-5, junto de arrastar o PDF): o Apud lê da página o título, o autor, a data e o site e abre o formulário para conferir. Pode ler o texto colado ou o endereço digitado no "@" (hoje o "@" só reconhece DOI e ISBN colados, 5f-4c: `identificadorNoTexto`, src/referencias/buscaDeObra.ts).
+## 5f-5b, cadastrar pelo endereço (URL) (Sonnet; Opus se a leitura da página pedir)
+1. **Cadastrar pelo endereço (URL)** (pedido do uso; escolha do Francisco em 05/12/2026: vai para a 5f-5, depois de arrastar o PDF, que foi a 5f-5a): o Apud lê da página o título, o autor, a data e o site e abre o formulário para conferir. Pode ler o texto colado ou o endereço digitado no "@" (hoje o "@" só reconhece DOI e ISBN colados, 5f-4c: `identificadorNoTexto`, src/referencias/buscaDeObra.ts).
 2. **Conferir no Windows** que a BrasilAPI e a Open Library respondem ao programa instalado (o Crossref já responde); se uma recusar, passar o pedido pelo lado do Rust (o plugin de rede do Tauri, que o programa ainda não tem). Se falhar, a correção vira a parte seguinte (pedido do Francisco para a 5f-4c).
+3. **Conferir no Windows a leitura do PDF** (5f-5a): o pdf.js e o worker dele no programa instalado (ler um PDF de verdade, sem erro de "worker"); a janela "Abrir" com .pdf; o arrastar na gaveta e na Biblioteca. A parte do programa (Rust) que empacota os arquivos escolhidos (`escolher_obras`, src-tauri/src/lib.rs) **não foi compilada aqui** (falta a biblioteca gráfica do Linux); só a caixa `arquivos`, onde mora a lógica, foi testada.
+4. **PDF escaneado (só imagem):** hoje o Apud diz que não achou texto e abre a busca pelo título. Ler o texto da imagem (OCR) fica para depois da V2, se pedirem (5f-5a).
 
 ## Sistemas numérico e de notas
 1. **A obra "fora da lista" num estilo numérico** sai, no texto, na forma autor e data do Apud, como a obra original de um apud (5f-1a). Os Sistemas decidem a forma dela.
