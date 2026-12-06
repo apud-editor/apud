@@ -6,13 +6,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 06/12/2026 (depois da 5f-5a). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
-
-## 5f-5b, cadastrar pelo endereço (URL) (Sonnet; Opus se a leitura da página pedir)
-1. **Cadastrar pelo endereço (URL)** (pedido do uso; escolha do Francisco em 05/12/2026: vai para a 5f-5, depois de arrastar o PDF, que foi a 5f-5a): o Apud lê da página o título, o autor, a data e o site e abre o formulário para conferir. Pode ler o texto colado ou o endereço digitado no "@" (hoje o "@" só reconhece DOI e ISBN colados, 5f-4c: `identificadorNoTexto`, src/referencias/buscaDeObra.ts).
-2. **Conferir no Windows** que a BrasilAPI e a Open Library respondem ao programa instalado (o Crossref já responde); se uma recusar, passar o pedido pelo lado do Rust (o plugin de rede do Tauri, que o programa ainda não tem). Se falhar, a correção vira a parte seguinte (pedido do Francisco para a 5f-4c).
-3. **Conferir no Windows a leitura do PDF** (5f-5a): o pdf.js e o worker dele no programa instalado (ler um PDF de verdade, sem erro de "worker"); a janela "Abrir" com .pdf; o arrastar na gaveta e na Biblioteca. A parte do programa (Rust) que empacota os arquivos escolhidos (`escolher_obras`, src-tauri/src/lib.rs) **não foi compilada aqui** (falta a biblioteca gráfica do Linux); só a caixa `arquivos`, onde mora a lógica, foi testada.
-4. **PDF escaneado (só imagem):** hoje o Apud diz que não achou texto e abre a busca pelo título. Ler o texto da imagem (OCR) fica para depois da V2, se pedirem (5f-5a).
+- Conferido no código em 06/12/2026 (depois da 5f-5b). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## Sistemas numérico e de notas
 1. **A obra "fora da lista" num estilo numérico** sai, no texto, na forma autor e data do Apud, como a obra original de um apud (5f-1a). Os Sistemas decidem a forma dela.
@@ -72,6 +66,9 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 2. **O BibTeX clássico** (o do abnTeX2), além do BibLaTeX, se fizer falta (5f-2b).
 3. **A versão do Mac** (0d): a animação "o favo vira página" usa a propriedade `d` do CSS, que o WebKit não anima. Refazer o mesmo movimento por código (ou por SMIL).
 4. **Na abertura ao público** (0d): as peças de fora do app (o site com a colmeia sendo escrita, posts, capa de apresentação e adesivos).
+5. **Ler o texto de um PDF escaneado (só imagem)** (OCR; 5f-5a): hoje o Apud diz que não achou texto e abre a busca por título.
+6. **Ler o PDF direto do endereço colado** (5f-5b): hoje a mensagem pede para baixar o PDF e arrastar para a gaveta (o leitor de Rust devolve só texto). Guardar o PDF junto da obra também fica para depois.
+7. **Páginas que só mostram os dados depois de rodar scripts** (5f-5b): o leitor de Rust não executa JavaScript; a página chega sem dados e a mensagem oferece "Adicionar à mão".
 
 ## Sem parte ainda: decidir com o Francisco
 1. **A tabela longa no pé da página pode não se acertar** (3l-1). Quando só a primeira linha cabe no fim da página, o "(continua)" aumenta o cabeçalho, a tabela pula de página, o "(continua)" some, e ela volta. O Typst desiste depois de 5 tentativas ("layout did not converge"), e a tabela sai repetindo o título sem o "(continua)". A correção muda o PDF das tabelas de hoje. Na 3m, o Francisco preferiu deixar fora; a recomendação do Claude é uma parte curta própria, no Opus.
@@ -163,3 +160,5 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - Modelo › Página e numeração…: frente e verso e papel Carta, na Prévia;
     - o "Figura 1.1" na referência cruzada do editor, com "Ilustrações › numeração: por capítulo".
 15. **A Abertura** (3j-2): digitar muito rápido logo depois do Enter numa célula de texto da errata ou das listas; o seletor de data no idioma do Windows; arrastar as peças da folha de aprovação com o mouse real.
+16. **A leitura do PDF no programa instalado** (5f-5a; o Francisco já conferiu em 06/12/2026 e achou o defeito do Cancelar, corrigido na 5f-5b): resta conferir os casos que ele não citou, um PDF escaneado, um com senha e a janela "Abrir" com vários .pdf.
+17. **A busca por endereço e pelo Rust** (5f-5b; o passo a passo está em `documentos/estado/5f-5b.md`): ISBN brasileiro e estrangeiro (BrasilAPI e Open Library), um DOI (Crossref), o endereço de um artigo da SciELO, de um de revista OJS e de uma notícia, no campo da gaveta e no "@"; uma página sem dados; o mesmo endereço duas vezes; o Cancelar; e que o instalador instala e abre sem reclamação do antivírus. **Se a BrasilAPI ou a Open Library ainda recusarem, a correção vira a parte seguinte.**

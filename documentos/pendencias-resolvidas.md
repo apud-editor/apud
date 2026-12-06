@@ -190,3 +190,11 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **Arrastar o PDF** (5f-5, pedido do Francisco): um PDF solto na gaveta ou no Painel, ou escolhido em "Trazer…", abre o formulário preenchido pelo DOI (ou ISBN) achado nele, ou a busca por título já preenchida; vários PDFs abrem a lista de "Trazer…" com os achados marcados e os não achados à parte.
 - **A janela "Abrir" também mostra .pdf** e aceita vários arquivos (`escolher_obras` agora devolve os arquivos em bytes, `src/trazer/arquivos-soltos.ts`).
 - **A espera que nunca aparecia no modo de desenvolvimento** (descoberta na 5f-5a): `criarEspera.parar` não zerava `ativa`, e o React, que monta duas vezes em desenvolvimento, deixava o carregando sem aparecer. No programa instalado não acontecia.
+
+## Resolvidas na 5f-5b, cadastrar pelo endereço (06/12/2026)
+- **Cadastrar pelo endereço (URL)** (5f-5, pedido do uso): o endereço colado no campo único da gaveta e da Biblioteca do Painel, e no "@", lê o título, o autor, a data e o site da página (`citation_*`, Dublin Core, JSON-LD, Open Graph e `<title>`, nessa ordem) e abre o formulário para conferir; o DOI da página vai ao Crossref e o ISBN, à busca do ISBN. A leitura da página é a caixa de Rust `apud-leitor` (src-tauri/leitor).
+- **A BrasilAPI e a Open Library pelo lado do Rust** (5f-4c): `pedirJson` passa pelo Rust no programa instalado (e por `fetch` no navegador). Falta só o Francisco conferir no Windows (grupo "A conferir no Windows").
+- **A parte do programa (Rust) que ninguém compilava** (5f-5a, `escolher_obras`): o programa inteiro foi compilado aqui (`cargo check`) depois de instalar as bibliotecas gráficas do Linux.
+- **O "Cancelar" do formulário de um PDF reabria o formulário** (achado pelo Francisco no Windows, 5f-5a): a busca pronta que o PDF deixa agora vale uma vez só (`useBuscaInicial`).
+- **O "Cancelar" durante uma busca a recomeçava** (5f-4c, achado na 5f-5b): o botão Cancelar e o Buscar eram o mesmo elemento da tela; agora são dois.
+- **A conferência da leitura do PDF no Windows** (5f-5a): o Francisco conferiu; o único defeito foi o do Cancelar. Restam o PDF escaneado, o com senha e a janela "Abrir" com vários arquivos (grupo "A conferir no Windows").
