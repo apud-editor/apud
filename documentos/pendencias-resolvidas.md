@@ -202,3 +202,6 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 ## Resolvidas na 5g-2, o nome completo na citação (06/12/2026)
 - **Na APA, o órgão de governo com subordinação entrava com todos os níveis** (5g-1): agora o autor é o órgão mais específico, "(Secretaria de Atenção à Saúde, 2014)", e os de cima vão como editora na lista (APA 7, 9.11), pelos valores novos "só a entidade mais específica" e "a mais específica como autor, as de cima como editora" nas regras de entidade subordinada. A editora do cadastro, quando preenchida, continua valendo. O caso `instituicao-subordinada` da conferência mostra a forma nova.
 - **As notas do Francisco de 02/12 sobre o nome completo** (5g): o reconhecedor acha "Juliana Pavan (2025)"; o "@" chega ao nome completo digitando (Shift+Enter); com o nome conhecido cadastrado, a linha "Como entra no texto" tem as duas formas.
+
+## Resolvidas na 5g-3, citar pelo nome (06/12/2026)
+- **A nota do Francisco de 02/12 sobre citar a lei pelo nome** (5g): a lei (com a Constituição e os decretos), a jurisprudência e a norma técnica entram na frase pelo nome completo, pelo curto ou pelo nome pelo qual são conhecidas, seguidas da chamada da norma; "Lei nº 13.840 (Brasil, 2019)" escrito à mão ganha o sublinhado e o Tab; o "@" acha pelo número e pelo nome popular e cita pelo nome com Shift+Enter.
