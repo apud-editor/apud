@@ -1,0 +1,154 @@
+// A conferência ABNT ↔ APA (5g-1): um trabalho com todas as formas de citação
+// que o Apud tem, trocado de norma pelo mesmo caminho da tela (trocarOModelo,
+// src/modelos/norma.ts), e conferido em três coisas:
+//   - a ida e volta: ABNT → APA → ABNT dá o mesmo código Typst e o mesmo .apud;
+//   - cada norma por si: cada caso sai como o gabarito (testes/conferencia/gabarito.txt);
+//   - nada vaza de uma norma para a outra (o "apud" da ABNT na APA, o "&" da APA na ABNT…).
+//
+// Os casos ficam em scripts/conferencia-casos.ts. Como acrescentar um caso:
+// documentos/estado/5g-1.md.
+//
+// Uso:
+//   npm run conferencia              confere com o gabarito e mostra o que mudou
+//   npm run conferencia -- --gravar  grava a saída de agora como gabarito. Use só
+//                                    depois de conferir a mudança contra a norma.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { documentoParaTypstComLista } from "../src/conversor/com-lista";
+import { escreverArquivo, lerArquivo, type Trabalho } from "../src/arquivos/formato";
+import { documentoVazio, type Bloco, type Documento } from "../src/documento/modelo";
+import { montarTodas } from "../src/citacoes/todas";
+import { trocarOModelo, type Estilo, type NormaDoTrabalho } from "../src/modelos/norma";
+import type { ModeloResolvido } from "../src/modelos/tipos";
+import { carregarModelo, estilosDoApud, PASTA_TESTES } from "./prova-lib";
+import { CASOS, OBRAS, type CasoDaConferencia } from "./conferencia-casos";
+
+export { CASOS, OBRAS, type CasoDaConferencia };
+
+export const PASTA_DA_CONFERENCIA = join(PASTA_TESTES, "conferencia");
+export const ARQUIVO_DO_GABARITO = join(PASTA_DA_CONFERENCIA, "gabarito.txt");
+
+/** Os dois modelos que a conferência troca. Os testes os pegam da lista da tela (opcoesDeModelo). */
+export interface ModelosDaConferencia {
+  abnt: ModeloResolvido;
+  apa: ModeloResolvido;
+  estilos: Estilo[];
+}
+
+/** Os modelos da pasta modelos/ (fora do Vite, num script). */
+export function modelosDaPasta(): ModelosDaConferencia {
+  return { abnt: carregarModelo("abnt.txt"), apa: carregarModelo("apa.txt"), estilos: estilosDoApud() };
+}
+
+/** Marca o começo do texto do caso no código Typst (o que vem antes é o preâmbulo do modelo). */
+const COMECO = "Caso da conferência";
+
+/** O trabalho de um caso: as obras de prova, os blocos do caso e a lista de referências no fim. */
+export function documentoDoCaso(caso: CasoDaConferencia): Documento {
+  return {
+    ...documentoVazio(),
+    ...caso.documento,
+    referencias: structuredClone(OBRAS),
+    blocos: [{ tipo: "paragrafo", trechos: [{ texto: COMECO }] }, ...structuredClone(caso.blocos), { tipo: "referencias" }],
+  };
+}
+
+/** Todos os casos num trabalho só, um depois do outro (como num trabalho de verdade, eles se influenciam: 2020a). */
+export function documentoComTodos(): Documento {
+  const blocos: Bloco[] = CASOS.flatMap((c) => [{ tipo: "titulo", nivel: 1, trechos: [{ texto: c.nome }] } as Bloco, ...structuredClone(c.blocos)]);
+  const extras = CASOS.reduce<Partial<Documento>>((d, c) => ({ ...d, ...c.documento, foraDaLista: [...(d.foraDaLista ?? []), ...(c.documento?.foraDaLista ?? [])] }), {});
+  return { ...documentoVazio(), ...extras, referencias: structuredClone(OBRAS), blocos: [...blocos, { tipo: "referencias" }] };
+}
+
+/** Um trabalho começado na ABNT, como o Assistente o cria (telas/trabalho.ts): o modelo e as escolhas. */
+export function trabalhoNaAbnt(documento: Documento, modelos: ModelosDaConferencia, ajustes: Trabalho["ajustes"] = {}): Trabalho {
+  return { nome: "Conferência ABNT ↔ APA", modelo: modelos.abnt, ajustes, criadoEm: "2026-12-06T00:00:00.000Z", modificadoEm: "2026-12-06T00:00:00.000Z", documento };
+}
+
+/**
+ * Troca a norma do trabalho pelo caminho da tela e, como quem fecha e abre o
+ * programa, grava o .apud e o lê de novo.
+ */
+export function trocarEReabrir(t: Trabalho, novo: ModeloResolvido, modelos: ModelosDaConferencia): { trabalho: Trabalho; norma: NormaDoTrabalho } {
+  const { trabalho } = trocarOModelo(t, novo, modelos.estilos);
+  const lido = lerArquivo(escreverArquivo(trabalho), (nome) => [modelos.abnt, modelos.apa].find((m) => m.identificacao.nome === nome));
+  if (!lido.ok) throw new Error(`o .apud não abriu depois da troca: ${lido.erro}`);
+  // A norma do trabalho reaberto, como a tela a monta ao abrir (lerNorma).
+  return trocarOModelo(lido.trabalho, lido.trabalho.modelo, modelos.estilos);
+}
+
+/** O código Typst do trabalho na norma (o que vai para o PDF). */
+export function codigoDoTrabalho(documento: Documento, norma: NormaDoTrabalho): string {
+  return documentoParaTypstComLista(documento, norma.modelo, { csl: norma.csl });
+}
+
+/**
+ * O texto de um caso como sai no PDF, legível: o código Typst do texto do caso
+ * (sem o preâmbulo), com o itálico entre *asteriscos*, o negrito entre
+ * **asteriscos**, a citação longa com "> " e a lista de referências no fim.
+ */
+export function textoDoPdf(codigo: string): string {
+  const inicio = codigo.indexOf(COMECO);
+  if (inicio < 0) throw new Error("o código não tem o começo do caso");
+  let s = codigo.slice(inicio + COMECO.length);
+  // A lista: o título e cada referência.
+  s = s.replace(/#pagebreak\(weak: true\)\n#align\(center, heading\([^)]*\)\[([^\]]*)\]\)/g, "\n== $1 ==");
+  s = s.replace(/#\{\n(?:\s*(?:set|show) [^\n]*\n)*/g, "");
+  s = s.replace(/^\s*block\(par\[(.*)\]\)\s*$/gm, (_, dentro: string) => "- " + dentro);
+  s = s.replace(/^\}\s*$/gm, "");
+  // A citação longa: o bloco com recuo.
+  s = s.replace(/#block\([^\n]*\[\n(?:#set [^\n]*\n)*([\s\S]*?)\n\]\)/g, (_, dentro: string) => dentro.split("\n").map((l) => `> ${l}`).join("\n"));
+  s = s.replace(/#metadata\("[^"]*"\)/g, "");
+  s = s.replace(/#emph\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "*$1*").replace(/#strong\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "**$1**");
+  s = s.replace(/#"((?:[^"\\]|\\.)*)"/g, (_, t: string) => t.replace(/\\(.)/g, "$1"));
+  s = s.replace(/\*#"/g, "*");
+  s = s.replace(/\\(.)/g, "$1");
+  return s
+    .split("\n")
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim())
+    .join("\n");
+}
+
+/** Os avisos das citações do trabalho na norma (o PDF sai mesmo assim), com "! " na frente. */
+export function avisosDoCaso(documento: Documento, norma: NormaDoTrabalho): string[] {
+  return montarTodas(documento, norma.perfil).flatMap((m) => m.avisos.map((a) => `! ${a.tipo}: ${a.mensagem}`));
+}
+
+/** A saída de cada caso nas duas normas, no formato do gabarito. */
+export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
+  const abnt = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.abnt, modelos.estilos).norma;
+  const apa = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.apa, modelos.estilos).norma;
+  const partes = [
+    "# Gabarito da conferência ABNT ↔ APA (5g-1)",
+    "#",
+    "# Cada caso de scripts/conferencia-casos.ts como sai no PDF, nas duas normas: o texto",
+    "# do caso e a lista de referências. Itálico entre * *, negrito entre ** **, a citação",
+    "# longa com \"> \", os avisos com \"! \". O comando \"npm run conferencia\" compara a saída com este arquivo.",
+    "# Só mude este arquivo depois de conferir a mudança contra a norma.",
+  ];
+  for (const caso of CASOS) {
+    const d = documentoDoCaso(caso);
+    const naNorma = (n: NormaDoTrabalho) => [textoDoPdf(codigoDoTrabalho(d, n)), ...avisosDoCaso(d, n)];
+    partes.push("", `=== ${caso.nome}: ${caso.descricao}`, "--- ABNT", ...naNorma(abnt), "--- APA", ...naNorma(apa));
+  }
+  return partes.join("\n") + "\n";
+}
+
+export function lerGabaritoGravado(): string | undefined {
+  try {
+    return readFileSync(ARQUIVO_DO_GABARITO, "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+/** Os casos cujo trecho do gabarito mudou, com as duas versões. */
+export function casosQueMudaram(gravado: string, atual: string): Array<{ caso: string; antes: string; agora: string }> {
+  const porCaso = (s: string) => new Map(s.split(/\n(?==== )/).slice(1).map((b) => [b.slice(4, b.indexOf(":")), b.trim()]));
+  const a = porCaso(gravado);
+  const b = porCaso(atual);
+  const nomes = [...new Set([...a.keys(), ...b.keys()])];
+  return nomes.filter((n) => a.get(n) !== b.get(n)).map((n) => ({ caso: n, antes: a.get(n) ?? "(não havia)", agora: b.get(n) ?? "(saiu)" }));
+}
