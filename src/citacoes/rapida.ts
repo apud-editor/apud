@@ -11,6 +11,7 @@
 
 import { ehInstituicao, niveisDaInstituicao, type Autor, type Citacao, type FormaDoAutorNoTexto, type Localizador, type Referencia } from "../documento/modelo";
 import { buscarReferencias, ordenarParaGaveta, simplificar } from "../referencias/lista";
+import { identificadorNoTexto } from "../referencias/buscaDeObra";
 import { formularioNovo, formularioParaCitacao, obraVazia, TEMPO, type ObraNoFormulario } from "./janela";
 
 // ---------------------------------------------------------------------------
@@ -81,6 +82,8 @@ export interface ConsultaRapida {
  * da vírgula também é um localizador ("silva 4, 9"), continua valendo o de antes.
  */
 export function consultaRapida(texto: string): ConsultaRapida {
+  // Um DOI ou um ISBN colado (5f-4c) é lido inteiro, antes do localizador: "ISBN 8535914846" não é a página 8535914846.
+  if (identificadorNoTexto(texto)) return { busca: texto.trim() };
   const i = texto.indexOf(",");
   if (i < 0) return semVirgula(texto.trim());
   const busca = texto.slice(0, i).trim();

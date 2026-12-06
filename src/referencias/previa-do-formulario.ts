@@ -10,10 +10,16 @@ import type { ListaPronta, PedacoDaLista } from "../citacoes/lista";
 import { prepararReferencias } from "../citacoes/preparar";
 import type { PerfilResolvido } from "../perfis";
 import {
+  CAMPOS_DA_OBRA_ORIGINAL,
   CAMPOS_DE_TEXTO,
   camposDoTipo,
+  casosDoTipo,
+  DESCRICAO_DOS_TIPOS,
   formularioParaReferencia,
   formularioVazio,
+  papeisDoTipo,
+  primeiroCaso,
+  temObraOriginal,
   type ChaveDoCampo,
   type ErroDoFormulario,
   type Formulario,
@@ -113,17 +119,35 @@ const TIPOS_DA_INTERNET: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferenci
  */
 export const fazFalta = (tipo: TipoDeReferencia, chave: ChaveDoCampo): boolean => !COMPLEMENTOS.has(chave) && (chave !== "url" || TIPOS_DA_INTERNET.has(tipo));
 
+/**
+ * O que o formulário tem além dos campos de texto, e o modelo pode mostrar ou não (5f-4c): cada papel do tipo
+ * ("papel:tradutor"), a obra original (o título, a cidade, a editora e a data juntos), as datas do julgamento e do
+ * depósito, e o caso do tipo (filme ou vídeo).
+ */
+export type ChaveDoElemento = `papel:${string}` | "original" | "data:dataDoJulgamento" | "data:dataDoDeposito" | "caso";
+/** Tudo o que a sondagem do estilo diz se o modelo mostra. */
+export type ChaveMostrada = ChaveDoCampo | ChaveDoElemento;
+
 const NOME_DO_GRUPO: Record<"publicacao" | "evento", ChaveDoCampo> = { publicacao: "publicacao.titulo", evento: "evento.nome" };
 
 /**
  * O formulário de amostra com só alguns campos de texto preenchidos (o título, o autor e o ano
  * vão sempre). Um grupo (publicação, evento) só vale com o nome dele.
  */
-function amostraCom(tipo: TipoDeReferencia, ligados: Set<ChaveDoCampo>, caso?: string): Formulario {
+function amostraCom(tipo: TipoDeReferencia, ligados: ReadonlySet<ChaveMostrada>, caso?: string): Formulario {
   const f = formularioVazio(tipo);
   if (caso !== undefined && caso !== "") f.subtipo = caso;
   const campos = camposDoTipo(tipo, f.subtipo || undefined);
   for (const c of campos) if (ligados.has(c.chave)) f.texto[c.chave] = c.exemplo ?? `Amostra ${c.chave}`;
+  // Os papéis (cada um com um nome só dele), a obra original e as datas do tipo.
+  for (const p of papeisDoTipo(tipo, f.subtipo)) {
+    if (ligados.has(`papel:${p.papel}`)) f.papeis[p.papel] = [p.instituicao ? { tipo: "instituicao", nome: `Instituição ${p.papel}` } : { tipo: "pessoa", sobrenome: `Pessoa${p.papel}`, prenomes: "Maria" }];
+  }
+  if (ligados.has("original")) {
+    for (const c of CAMPOS_DA_OBRA_ORIGINAL) f.texto[c.chave] = c.exemplo ?? `Amostra ${c.chave}`;
+    f.dataOriginal = { ano: "1950", mes: "", dia: "" };
+  }
+  for (const extra of DESCRICAO_DOS_TIPOS[tipo].datasExtras ?? []) if (ligados.has(`data:${extra.campo}`)) f[extra.campo] = { ano: "2018", mes: "3", dia: "4" };
   // Sem o nome do grupo, o formulário recusa o resto dele: o campo some junto.
   for (const g of ["publicacao", "evento"] as const) {
     if (!f.texto[NOME_DO_GRUPO[g]]) for (const k of CAMPOS_DE_TEXTO) if (k.startsWith(`${g}.`)) f.texto[k] = "";
@@ -136,40 +160,56 @@ function amostraCom(tipo: TipoDeReferencia, ligados: Set<ChaveDoCampo>, caso?: s
 }
 
 /**
- * Quais campos de texto do tipo o modelo mostra na referência.
+ * O que o formulário do tipo tem que o modelo mostra na referência: os campos de texto e, desde a 5f-4c, os
+ * papéis, a obra original, as datas do julgamento e do depósito e o caso do tipo (`ChaveDoElemento`).
  *
  * Descobre-se montando a obra de amostra de dois jeitos: tirando o campo de uma obra completa e
  * pondo o campo numa obra mínima. Os dois, porque um estilo escolhe entre campos que se repetem
  * (num artigo, as páginas só saem quando não há número eletrônico) e porque um campo só aparece
- * com outro (o volume, com a revista). Basta mudar a referência em um deles.
+ * com outro (o volume, com a revista). Basta mudar a referência em um deles. O caso do tipo é
+ * mostrado quando trocar de caso (com a obra mínima) muda a referência.
  */
-export async function camposQueOModeloMostra(tipo: TipoDeReferencia, perfil: PerfilResolvido, montar: MontarItens, caso?: string): Promise<Set<ChaveDoCampo>> {
+export async function camposQueOModeloMostra(tipo: TipoDeReferencia, perfil: PerfilResolvido, montar: MontarItens, caso?: string): Promise<Set<ChaveMostrada>> {
+  const casoDaConta = caso || primeiroCaso(tipo);
   const campos = camposDoTipo(tipo, caso || undefined)
     .map((c) => c.chave)
     .filter((k): k is Exclude<ChaveDoCampo, "titulo"> => k !== "titulo");
-  const todos = new Set<ChaveDoCampo>(campos);
-  const nomes = new Set<ChaveDoCampo>(Object.values(NOME_DO_GRUPO).filter((n) => todos.has(n)));
-  const ehNome = (k: ChaveDoCampo) => nomes.has(k);
+  const elementos: ChaveDoElemento[] = [
+    ...papeisDoTipo(tipo, casoDaConta).map((p) => `papel:${p.papel}` as const),
+    ...(temObraOriginal(tipo) ? (["original"] as const) : []),
+    ...(DESCRICAO_DOS_TIPOS[tipo].datasExtras ?? []).map((e) => `data:${e.campo}` as const),
+  ];
+  const sondados: ChaveMostrada[] = [...campos, ...elementos];
+  const todos = new Set<ChaveMostrada>(sondados);
+  const nomes = new Set<ChaveMostrada>(Object.values(NOME_DO_GRUPO).filter((n) => todos.has(n)));
+  const ehNome = (k: ChaveMostrada) => nomes.has(k);
 
   // O nome de cada variante muda de uma para outra, e a comparação é entre pares.
-  const pedidos = new Map<string, Set<ChaveDoCampo>>();
-  const pedir = (nome: string, ligados: Iterable<ChaveDoCampo>) => pedidos.set(nome, new Set(ligados));
+  const pedidos = new Map<string, Set<ChaveMostrada>>();
+  const casoDe = new Map<string, string>();
+  const pedir = (nome: string, ligados: Iterable<ChaveMostrada>) => pedidos.set(nome, new Set(ligados));
   pedir("completa", todos);
   pedir("minima", []);
   // Um campo costuma depender do nome da publicação ou do evento (as páginas saem dentro da revista):
   // a obra mínima de comparação já traz esses nomes.
   pedir("com-nomes", nomes);
-  for (const k of campos) {
+  for (const k of sondados) {
     const sem = new Set(todos);
     sem.delete(k);
     pedir(`sem:${k}`, sem);
     pedir(`so:${k}`, ehNome(k) ? [k] : [...nomes, k]);
   }
+  // O caso do tipo: a obra mínima de cada um dos outros casos.
+  const outrosCasos = casosDoTipo(tipo).filter((c) => c !== casoDaConta);
+  for (const c of outrosCasos) {
+    pedir(`caso:${c}`, []);
+    casoDe.set(`caso:${c}`, c);
+  }
 
   const referencias = new Map<string, Referencia>();
   let n = 0;
   for (const [nome, ligados] of pedidos) {
-    const r = formularioParaReferencia(amostraCom(tipo, ligados, caso), { existentes: [] });
+    const r = formularioParaReferencia(amostraCom(tipo, ligados, casoDe.get(nome) ?? caso), { existentes: [] });
     // Cada variante tem o seu autor: a lista não junta as obras (letras do ano, traço do mesmo autor).
     if (r.ok) referencias.set(nome, { ...r.referencia, id: `v${n}`, autores: [{ sobrenome: `Zz${String.fromCharCode(97 + (n % 26))}${String.fromCharCode(97 + Math.floor(n / 26))}x`, prenomes: "Antônio" }] });
     n++;
@@ -185,13 +225,15 @@ export async function camposQueOModeloMostra(tipo: TipoDeReferencia, perfil: Per
   };
 
   // O título sai em toda referência.
-  const mostrados = new Set<ChaveDoCampo>(["titulo"]);
-  for (const k of campos) {
+  const mostrados = new Set<ChaveMostrada>(["titulo"]);
+  for (const k of sondados) {
     const semOCampo = texto(`sem:${k}`);
     const soOCampo = texto(`so:${k}`);
     const referencia = texto(ehNome(k) ? "minima" : "com-nomes");
     if ((semOCampo !== undefined && semOCampo !== texto("completa")) || (soOCampo !== undefined && referencia !== undefined && soOCampo !== referencia)) mostrados.add(k);
   }
+  const minima = texto("minima");
+  if (minima !== undefined && outrosCasos.some((c) => texto(`caso:${c}`) !== undefined && texto(`caso:${c}`) !== minima)) mostrados.add("caso");
   return mostrados;
 }
 

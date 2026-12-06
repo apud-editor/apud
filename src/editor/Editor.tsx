@@ -38,7 +38,9 @@ import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
 import { ATALHO_DA_ESTRUTURA, ehAtalhoDaEstrutura, gravarEstruturaRecolhida, lerEstruturaRecolhida } from "./estrutura-recolhida";
 import { Icone, type NomeDoIcone } from "./icones";
-import { ControleDoArroba, type ItemDoArroba } from "./arroba";
+import { ControleDoArroba, trechoDoColado, type ItemDoArroba, type PedidoDeColar } from "./arroba";
+import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
+import { resumoDaReferencia } from "../referencias/lista";
 import { abrirReferenciaNoCursor, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type ItemDaReferencia } from "./referencia-cruzada";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
 import { ondeFica, type Posicao } from "./posicao";
@@ -84,6 +86,11 @@ interface Props {
   previaDaCitacao?: PreviaDaCitacao;
   /** A janela da citação pede para cadastrar uma referência: abre a gaveta. */
   aoCadastrarReferencia?: () => void;
+  /** As obras citadas fora da lista de referências e como mudar isso: a marca na janelinha da citação (5f-4c). */
+  foraDaLista?: string[];
+  aoForaDaLista?: (id: string, fora: boolean) => void;
+  /** Colar um DOI ou ISBN no "@" cadastra a obra e a cita (5f-4c). Sem isto, a linha não faz nada além de abrir a janelinha de erro. */
+  cadastro?: CadastroPeloArroba;
   /** As imagens do trabalho (as figuras buscam e guardam aqui). Sem isto, o editor não aceita figuras novas. */
   imagens?: ImagensNoEditor;
   /** Recebe o "controle remoto" do editor (desfazer, inserir...), para os menus do cabeçalho. */
@@ -109,6 +116,9 @@ export default function Editor({
   lerReferencias,
   previaDaCitacao,
   aoCadastrarReferencia,
+  cadastro,
+  foraDaLista,
+  aoForaDaLista,
   imagens: imagensDadas,
   comandos,
   esquerda,
@@ -152,6 +162,8 @@ export default function Editor({
   // A janelinha do bloco "Referência da obra" (5f-3b).
   const obraNoBloco = useMemo(() => new ControleDaObraNoBloco(), []);
   const podeCitar = !!lerReferencias;
+  /** O DOI ou ISBN colado no "@" que a janelinha está buscando, e onde ela aparece (5f-4c). */
+  const [colar, setColar] = useState<{ pedido: PedidoDeColar; posicao: Posicao } | null>(null);
   const notaCtl = useMemo(() => new ControleDaNota(), []);
   const imagens = useMemo(() => imagensDadas ?? new ImagensNoEditor(() => [], () => {}), [imagensDadas]);
   const controlesDosNos = useMemo<ControlesDosNos>(() => ({ imagens, nota: notaCtl }), [imagens, notaCtl]);
@@ -191,6 +203,24 @@ export default function Editor({
       espera.current = window.setTimeout(() => setBlocos(blocosDoEditor(editor.getJSON())), 300);
     },
   });
+
+  // Escolher "Cadastrar e citar o DOI…" no "@": o trecho digitado fica no texto, e a janelinha busca a obra embaixo dele.
+  arroba.aoColar = cadastro
+    ? (pedido) => {
+        if (!editor) return;
+        const c = editor.view.coordsAtPos(pedido.ate);
+        setColar({ pedido, posicao: posicaoDoRetangulo(c) });
+      }
+    : null;
+  /** A citação entra no lugar do trecho "@…" (ou onde está o cursor, se o texto mudou). */
+  const citarColado = (pedido: PedidoDeColar, obra: Referencia) => {
+    if (!editor) return;
+    const trecho = trechoDoColado(editor.state.doc, pedido);
+    const { from, to } = editor.state.selection;
+    editor.view.dispatch(inserirCitacao(editor.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoRapida(obra.id, undefined, pedido.autorNoTexto)));
+    editor.commands.focus();
+    citacoes.agendar(0);
+  };
 
   useEffect(() => {
     if (!lerTexto || !editor) return;
@@ -498,6 +528,26 @@ export default function Editor({
           }}
         />
       )}
+      {podeCitar && cadastro && colar && (
+        <JanelinhaDoColado
+          colado={colar.pedido.colado}
+          cadastro={cadastro}
+          posicao={colar.posicao}
+          aoCitar={(obra) => {
+            citarColado(colar.pedido, obra);
+            setColar(null);
+          }}
+          aoConferir={(referencia, origem) => {
+            const pedido = colar.pedido;
+            setColar(null);
+            cadastro.conferir(referencia, origem, (obra) => citarColado(pedido, obra));
+          }}
+          aoFechar={() => {
+            setColar(null);
+            editor?.commands.focus();
+          }}
+        />
+      )}
       {podeCitar && estadoDaEdicao.aberta && estadoDaEdicao.citacao && (
         <JanelinhaDaCitacao
           key={estadoDaEdicao.chave}
@@ -505,6 +555,8 @@ export default function Editor({
           ancora={() => (editor?.view.nodeDOM(estadoDaEdicao.pos) as Element | null) ?? null}
           referencias={lerReferencias!()}
           previa={previaDaCitacao ?? (() => null)}
+          foraDaLista={foraDaLista}
+          aoForaDaLista={aoForaDaLista}
           aoFechar={fecharEdicao}
           aoCadastrar={
             aoCadastrarReferencia &&
@@ -1121,7 +1173,7 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
   const caixa = useRef<HTMLDivElement>(null);
   useDentroDaTela(caixa, estado.aberta ? estado.posicao : null, estado);
   if (!estado.aberta || !estado.posicao) return null;
-  const haObras = estado.itens.some((i) => i.tipo === "obra");
+  const haObras = estado.itens.some((i) => i.tipo === "obra" || i.tipo === "identificador");
 
   return (
     <div ref={caixa} className="menu-arroba" role="listbox" aria-label={controle.modo === "outra-obra" ? "Acrescentar outra obra à citação" : "Citar uma obra"}>
@@ -1155,6 +1207,14 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
 }
 
 const chaveDoItem = (i: ItemDoArroba, k: number) => (i.tipo === "obra" ? i.referencia.id : `${i.tipo}-${k}`);
+
+const rotuloDoIdentificador = (i: Extract<ItemDoArroba, { tipo: "identificador" }>) => {
+  if (i.existente) {
+    const r = resumoDaReferencia(i.existente);
+    return `Citar ${r.autores} (${r.ano}), já no trabalho`;
+  }
+  return i.colado.tipo === "doi" ? `Cadastrar e citar o DOI ${i.colado.doi}` : `Cadastrar e citar o ISBN ${i.colado.isbn}`;
+};
 
 function textoDaPrevia(
   item: Extract<ItemDoArroba, { tipo: "obra" }>,
@@ -1208,6 +1268,13 @@ function LinhaDoArroba({
             <PedacosDaCitacao pedacos={previa.pedacos} />
           </span>
         )}
+      </button>
+    );
+  }
+  if (item.tipo === "identificador") {
+    return (
+      <button type="button" role="option" aria-selected={escolhido} className={`${classe} opcao-fixa opcao-identificador`} onMouseDown={mouse}>
+        {rotuloDoIdentificador(item)}
       </button>
     );
   }

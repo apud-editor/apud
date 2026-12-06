@@ -65,9 +65,12 @@ export const MENSAGEM_DO_DOI_VAZIO = "Cole o DOI da fonte no campo.";
 export const MENSAGEM_DO_DOI_INVALIDO =
   "Isso não parece um DOI. Ele começa com “10.” e tem uma barra no meio, como 10.1037/0033-295x.84.2.191. Também vale o endereço https://doi.org/….";
 
+/** O serviço de onde os dados vieram (o formulário diz a origem certa, 5f-4c). */
+export type OrigemDaBusca = "Crossref" | "BrasilAPI" | "Open Library";
+
 export type DesfechoDaBusca =
-  /** Achou: a fonte vem para a pessoa conferir. Nada foi salvo. */
-  | { tipo: "achou"; referencia: Referencia; avisos: string[] }
+  /** Achou: a fonte vem para a pessoa conferir. Nada foi salvo. `origem` diz de onde vieram os dados. */
+  | { tipo: "achou"; referencia: Referencia; avisos: string[]; origem: OrigemDaBusca }
   /** O trabalho já tem esse DOI: mostra a fonte que existe. */
   | { tipo: "repetida"; existente: Referencia }
   | { tipo: "erro"; mensagem: string }
@@ -103,5 +106,5 @@ export async function buscarPorDoi(
   const repetida = convertida.referencia.doi ? acharPorDoi(referencias, convertida.referencia.doi) : undefined;
   if (repetida) return { tipo: "repetida", existente: repetida };
 
-  return { tipo: "achou", referencia: convertida.referencia, avisos: convertida.avisos };
+  return { tipo: "achou", referencia: convertida.referencia, avisos: convertida.avisos, origem: "Crossref" };
 }

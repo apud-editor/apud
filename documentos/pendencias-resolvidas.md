@@ -179,3 +179,9 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **"Em 1 bloco" na gaveta** (5f-3b): a obra que só está num bloco "Referência da obra" diz "em 1 bloco" (e "citada 2 vezes · em 1 bloco" quando há os dois).
 - **O "origemDoi" do formulário** (5f-4a): o formulário aberto por um arquivo diz "Esta obra veio do arquivo …" (`origemDoArquivo`); o texto do Crossref ficou como estava.
 
+## Resolvidas na 5f-4c, buscar e colar (06/12/2026)
+- **A marca "fora da lista" na janelinha da citação** (5f-4b): `JanelinhaDaCitacao` mostra "tirar da lista de referências" / "fora da lista" + "pôr na lista" em cada obra citada (props `foraDaLista` e `aoForaDaLista`, levadas pelo `Editor.tsx`).
+- **As telas de buscar pelo ISBN e pelo título** (5f-2c): um campo só, "Buscar por DOI, ISBN ou título" (`oQueFoiColado` decide), na gaveta e na Biblioteca do Painel; a lista do título com "já está no trabalho" e "já está na biblioteca"; o formulário diz a origem certa (Crossref, BrasilAPI, Open Library).
+- **O "colar no @"** (5f-2c): o DOI ou o ISBN colado no "@" abre a janelinha com a referência pronta ("Conferir no formulário" ou "Citar").
+- **A dica "Este modelo não mostra este dado" para o que não é texto** (5f-4a): os papéis, a obra original, as datas do julgamento e do depósito e o caso do tipo são sondados pelo estilo (`camposQueOModeloMostra`).
+- **A conferência no Windows da BrasilAPI e da Open Library** continua aberta (grupo da 5f-5 em `pendencias.md`).

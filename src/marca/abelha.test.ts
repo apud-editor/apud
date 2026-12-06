@@ -376,7 +376,8 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
   // As pequenas, a abelha das palavrinhas antes do texto (no código o texto vem sem "…": as reticências voltam enquanto a abelha não aparece).
   const pequenas: [string, string][] = [
     ["Previa.tsx", "atualizando"],
-    ["BuscaPorDoi.tsx", "Buscando no Crossref"],
+    ["BuscaDeObra.tsx", "Buscando a obra"],
+    ["JanelinhaDoColado.tsx", "Buscando a obra"],
     ["ListaDeReferenciasNoTexto.tsx", "Montando a lista"],
     ["ReferenciaDaObraNoTexto.tsx", "Montando a referência"],
     ["FolhaEmFaixas.tsx", "Lendo a imagem"],

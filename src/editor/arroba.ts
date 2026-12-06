@@ -19,12 +19,16 @@
 // montar a citação, em citacoes/rapida.ts (sem editor, testada à parte).
 
 import { Extension, type Editor, type Range } from "@tiptap/core";
-import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
+import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
 import { PluginKey, Selection, type EditorState } from "@tiptap/pm/state";
 import type { Node as NoDoEditor } from "@tiptap/pm/model";
 import { ehInstituicao, niveisDaInstituicao, obrasDaCitacao, type Autor, type Citacao, type Localizador, type Referencia } from "../documento/modelo";
 import { NO_DA_CITACAO } from "../documento/tiptap";
 import { acrescentarObra } from "../citacoes/leve";
+import { acharPorDoi } from "../referencias/doi";
+import { acharPorIsbn } from "../referencias/isbn";
+import { identificadorNoTexto } from "../referencias/buscaDeObra";
+import type { Colado } from "../referencias/buscaIsbn";
 import { citacaoRapida, consultaRapida, obrasDoArroba, type ConsultaRapida } from "../citacoes/rapida";
 import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia, simplificar, vezesDasObras, type ResumoDaReferencia } from "../referencias/lista";
 import type { ControleDaJanela } from "./citacoes";
@@ -41,7 +45,25 @@ export type ItemDoArroba =
   /** Abre a janela completa. */
   | { tipo: "janela" }
   /** Abre a gaveta de referências para cadastrar uma obra. */
-  | { tipo: "cadastrar" };
+  | { tipo: "cadastrar" }
+  /**
+   * Um DOI ou ISBN colado (5f-4c, decisão 32): cadastra a obra e a cita sem sair do texto. Se o trabalho já
+   * tem a obra, `existente` a cita na hora, sem buscar e sem duplicar.
+   */
+  | { tipo: "identificador"; colado: IdentificadorColado; existente?: Referencia };
+
+export type IdentificadorColado = Extract<Colado, { tipo: "doi" | "isbn" }>;
+
+/** O que a lista pede ao editor quando se escolhe "Cadastrar e citar…": o trecho digitado fica até a pessoa decidir. */
+export interface PedidoDeColar {
+  colado: IdentificadorColado;
+  /** O trecho "@…" digitado, e o texto dele para achá-lo de novo se o texto andar. */
+  de: number;
+  ate: number;
+  texto: string;
+  /** Shift+Enter: o autor faz parte da frase. */
+  autorNoTexto: boolean;
+}
 
 const escolhivel = (i: ItemDoArroba) => i.tipo !== "restantes";
 
@@ -70,7 +92,12 @@ export function citacoesDoEditor(doc: NoDoEditor): Citacao[] {
 }
 
 /** As linhas da lista para o que foi digitado depois do "@" (com `vezes`, as obras mais citadas primeiro). */
-export function itensDoArroba(referencias: Referencia[], consulta: ConsultaRapida, vezes?: ReadonlyMap<string, number>): ItemDoArroba[] {
+export function itensDoArroba(referencias: Referencia[], consulta: ConsultaRapida, vezes?: ReadonlyMap<string, number>, colado?: IdentificadorColado | null): ItemDoArroba[] {
+  // Um DOI ou ISBN colado: a linha de cadastrar e citar vem no alto, e a lista de obras não tem o que procurar.
+  if (colado) {
+    const existente = colado.tipo === "doi" ? acharPorDoi(referencias, colado.doi) : acharPorIsbn(referencias, colado.isbn);
+    return [{ tipo: "identificador", colado, ...(existente ? { existente } : {}) }, { tipo: "janela" }, { tipo: "cadastrar" }];
+  }
   const obras = obrasDoArroba(referencias, consulta.busca, vezes);
   const itens: ItemDoArroba[] = obras.slice(0, MAXIMO_NA_LISTA).map((r) => ({ tipo: "obra", referencia: r, resumo: resumoDaReferencia(r) }));
   if (obras.length > MAXIMO_NA_LISTA) itens.push({ tipo: "restantes", quantas: obras.length - MAXIMO_NA_LISTA });
@@ -136,6 +163,8 @@ export class ControleDoArroba {
   lerReferencias: () => Referencia[] = () => [];
   /** A lista pede para cadastrar uma obra: a tela abre a gaveta. */
   aoCadastrar: (() => void) | null = null;
+  /** Um DOI ou ISBN foi escolhido na lista (5f-4c): a tela busca a obra e abre a janelinha. */
+  aoColar: ((pedido: PedidoDeColar) => void) | null = null;
   private ouvintes = new Set<() => void>();
   private comando: ((e: EscolhaDoArroba) => void) | null = null;
 
@@ -161,7 +190,7 @@ export class ControleDoArroba {
     this.mudar({
       aberta: true,
       itens,
-      selecionado: itens.some((i) => i.tipo === "obra") ? 0 : -1,
+      selecionado: itens.some((i) => i.tipo === "obra" || i.tipo === "identificador") ? 0 : -1,
       posicao: r ? { x: r.left, y: r.bottom + 6, acima: r.top - 6 } : null,
       consulta,
       totalDeObras: this.lerReferencias().length,
@@ -202,6 +231,26 @@ export class ControleDoArroba {
   }
 }
 
+/**
+ * O trecho "@…" que ficou no texto enquanto a janelinha buscava a obra (5f-4c): onde estava, se ainda está
+ * lá; senão, o mais perto de `perto` que tem o mesmo texto. Nulo se o texto sumiu.
+ */
+export function trechoDoColado(doc: NoDoEditor, pedido: Pick<PedidoDeColar, "de" | "ate" | "texto">): { de: number; ate: number } | null {
+  const { de, ate, texto } = pedido;
+  if (ate <= doc.content.size && de >= 0 && doc.textBetween(de, ate, undefined, "￼") === texto) return { de, ate };
+  let melhor: { de: number; ate: number } | null = null;
+  doc.descendants((no, pos) => {
+    if (!no.isText || !no.text) return;
+    let i = no.text.indexOf(texto);
+    while (i >= 0) {
+      const achado = { de: pos + i, ate: pos + i + texto.length };
+      if (!melhor || Math.abs(achado.de - de) < Math.abs(melhor.de - de)) melhor = achado;
+      i = no.text.indexOf(texto, i + 1);
+    }
+  });
+  return melhor;
+}
+
 /** A citação logo antes da posição (e onde ela está), se for uma. */
 function citacaoAntes(editor: Editor, pos: number): { pos: number; citacao: Citacao } | null {
   const antes = editor.state.doc.resolve(pos).nodeBefore;
@@ -215,6 +264,8 @@ function citacaoAntes(editor: Editor, pos: number): { pos: number; citacao: Cita
  * digitado como texto. Se o que vem depois do "@" deixa de combinar com
  * qualquer obra e já tem espaço, a lista some sozinha: a pessoa está escrevendo.
  */
+const CHAVE_DO_ARROBA = new PluginKey("arrobaRapido");
+
 export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanela) {
   return Extension.create({
     name: "arrobaRapido",
@@ -224,7 +275,7 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
       return [
         Suggestion<ItemDoArroba, EscolhaDoArroba>({
           editor: this.editor,
-          pluginKey: new PluginKey("arrobaRapido"),
+          pluginKey: CHAVE_DO_ARROBA,
           char: "@",
           startOfLine: false,
           // O "-" é o "-@silva", só o ano (5c-2); o allow confere o que vem antes dele.
@@ -235,13 +286,24 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
             if (!controle.ativo) return false;
             if (range.from > 0 && state.doc.textBetween(range.from - 1, range.from, undefined, "￼") === "-" && !tracoDoSoOAno(state, range.from)) return false;
             const digitado = state.doc.textBetween(range.from + 1, range.to, undefined, "￼");
-            if (/[\s,]/.test(digitado) && obrasDoArroba(controle.lerReferencias(), consultaRapida(digitado).busca).length === 0) return false;
+            if (/[\s,]/.test(digitado) && !identificadorNoTexto(digitado) && obrasDoArroba(controle.lerReferencias(), consultaRapida(digitado).busca).length === 0) return false;
             return true;
           },
           // As obras mais citadas no trabalho primeiro (decisão 32).
-          items: ({ query, editor }) => itensDoArroba(controle.lerReferencias(), consultaRapida(query), vezesDasObras(citacoesDoEditor(editor.state.doc))),
+          items: ({ query, editor }) => itensDoArroba(controle.lerReferencias(), consultaRapida(query), vezesDasObras(citacoesDoEditor(editor.state.doc)), identificadorNoTexto(query)),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
             const { item, autorNoTexto, localizador, depois } = props;
+            if (item.tipo === "identificador") {
+              // A obra que o trabalho já tem é citada na hora; senão, o texto fica onde está e a janelinha busca a obra.
+              if (item.existente) {
+                editor.view.dispatch(inserirCitacao(editor.state, range.from, range.to, citacaoRapida(item.existente.id, undefined, autorNoTexto)));
+                return;
+              }
+              const texto = editor.state.doc.textBetween(range.from, range.to, undefined, "￼");
+              exitSuggestion(editor.view, CHAVE_DO_ARROBA);
+              controle.aoColar?.({ colado: item.colado, de: range.from, ate: range.to, texto, autorNoTexto });
+              return;
+            }
             if (item.tipo === "obra") {
               // "-@silva": o traço sai junto, e a citação entra com só o ano.
               const soOAno = tracoDoSoOAno(editor.state, range.from);

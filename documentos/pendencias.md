@@ -6,15 +6,11 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 05/12/2026 (depois da 5f-4b). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
-
-## 5f-4c, buscar e colar (Sonnet)
-0. **A marca "fora da lista" na janelinha da citação** (5f-4b): hoje ela está na linha da obra citada, na gaveta, e no formulário dela. A janelinha que abre ao clicar numa citação (`JanelinhaDaCitacao`, props pelo `Editor.tsx`) ainda não a tem; ligar pede levar `foraDaLista` e o setter até o editor.
-1. **As telas de buscar pelo ISBN e pelo título** (5f-2c): a lista para escolher, com "já está no trabalho". **O "colar no @"** (`oQueFoiColado`, hoje só em src/referencias/buscaIsbn.ts). Conferir no Windows se a BrasilAPI e a Open Library respondem ao programa (o Crossref já responde). Se uma recusar o pedido vindo do programa, passá-lo pelo lado do Rust: o plugin de rede do Tauri, que o programa ainda não tem.
-2. **A dica "Este modelo não mostra este dado" para o que não é texto** (5f-4a): hoje ela vale só para os campos de texto (`camposQueOModeloMostra`). Os papéis, a obra original, as datas do julgamento e do depósito e o caso do tipo ainda não são sondados pelo estilo.
+- Conferido no código em 06/12/2026 (depois da 5f-4c). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## 5f-5, arrastar o PDF (Sonnet; Opus se a leitura do PDF pedir)
-1. **Cadastrar pelo endereço (URL)** (pedido do uso; escolha do Francisco em 05/12/2026: vai para a 5f-5, junto de arrastar o PDF): o Apud lê da página o título, o autor, a data e o site e abre o formulário para conferir. Pode ler o texto colado ou o endereço digitado no "@" (5f-4c).
+1. **Cadastrar pelo endereço (URL)** (pedido do uso; escolha do Francisco em 05/12/2026: vai para a 5f-5, junto de arrastar o PDF): o Apud lê da página o título, o autor, a data e o site e abre o formulário para conferir. Pode ler o texto colado ou o endereço digitado no "@" (hoje o "@" só reconhece DOI e ISBN colados, 5f-4c: `identificadorNoTexto`, src/referencias/buscaDeObra.ts).
+2. **Conferir no Windows** que a BrasilAPI e a Open Library respondem ao programa instalado (o Crossref já responde); se uma recusar, passar o pedido pelo lado do Rust (o plugin de rede do Tauri, que o programa ainda não tem). Se falhar, a correção vira a parte seguinte (pedido do Francisco para a 5f-4c).
 
 ## Sistemas numérico e de notas
 1. **A obra "fora da lista" num estilo numérico** sai, no texto, na forma autor e data do Apud, como a obra original de um apud (5f-1a). Os Sistemas decidem a forma dela.
