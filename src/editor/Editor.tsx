@@ -39,7 +39,6 @@ import type { ComandosDoEditor } from "./comandos";
 import { ATALHO_DA_ESTRUTURA, ehAtalhoDaEstrutura, gravarEstruturaRecolhida, lerEstruturaRecolhida } from "./estrutura-recolhida";
 import { Icone, type NomeDoIcone } from "./icones";
 import { ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type EstadoDoArroba, type ItemDoArroba, type PedidoDeColar } from "./arroba";
-import { ehPeloNome } from "../citacoes/pelo-nome";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { resumoDaReferencia } from "../referencias/lista";
 import { abrirReferenciaNoCursor, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type ItemDaReferencia } from "./referencia-cruzada";
@@ -1200,21 +1199,17 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
             ? [["↑ ↓", "escolher"], ["Enter", "acrescentar"], ["Esc", "fechar"]]
             : estado.soOAno
               ? [["↑ ↓", "escolher"], ["Enter", "inserir só o ano"], ["Esc", "fechar"]]
-              : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", rotuloDoShiftEnter(estado)], ["-@", "só o ano"], ["Esc", "fechar"]]
+              : [["↑ ↓", "escolher"], ["Enter", "inserir"], ["Shift+Enter", nomeCompletoDigitado(estado) ? "nome completo no texto" : "autor no texto"], ["-@", "só o ano"], ["Esc", "fechar"]]
         }
       />
     </div>
   );
 }
 
-/**
- * O que o Shift+Enter faz: a busca do "@" é o nome completo de quem escreveu a obra escolhida (5g-2) ou um
- * nome da lei, da decisão ou da norma (5g-3): o Shift+Enter põe o nome como foi digitado.
- */
-function rotuloDoShiftEnter(estado: EstadoDoArroba): string {
+/** A busca do "@" é o nome completo de quem escreveu a obra escolhida (5g-2): o Shift+Enter põe o nome como foi digitado. */
+function nomeCompletoDigitado(estado: EstadoDoArroba): boolean {
   const item = estado.itens[estado.selecionado];
-  const forma = item?.tipo === "obra" ? formaDoNomeDigitado(item.referencia, estado.consulta.busca) : null;
-  return ehPeloNome(forma ?? undefined) ? "nome no texto" : forma ? "nome completo no texto" : "autor no texto";
+  return item?.tipo === "obra" && !!formaDoNomeDigitado(item.referencia, estado.consulta.busca);
 }
 
 const chaveDoItem = (i: ItemDoArroba, k: number) => (i.tipo === "obra" ? i.referencia.id : `${i.tipo}-${k}`);

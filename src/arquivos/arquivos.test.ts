@@ -110,7 +110,7 @@ const SAIRAM_NA_3H = new Set(["abertura.paginaDeTitulo › destaque do título",
 function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, comA3h = true, comA3k1a = true, comA3k1b = true) {
   const a = JSON.parse(antigo);
   const b = JSON.parse(regravado);
-  expect([b.versao, b.documento.versao]).toEqual([35, 35]);
+  expect([b.versao, b.documento.versao]).toEqual([34, 34]);
   const novos: string[] = [];
   for (const [el, props] of Object.entries(b.modelo.valores as Record<string, Record<string, unknown>>)) {
     for (const [nome, valor] of Object.entries(props)) {
@@ -188,7 +188,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa arquivo de uma versão mais nova do Apud", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.versao = 36;
+    novo.versao = 35;
     const r = lerArquivo(JSON.stringify(novo));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.erro).toContain("versão mais nova");
@@ -196,7 +196,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa texto numa versão do modelo que este Apud não conhece", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.documento.versao = 36;
+    novo.documento.versao = 35;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
     novo.documento.versao = 4;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
@@ -326,9 +326,9 @@ describe("formato do arquivo .apud", () => {
     expect(m.valores.get("abertura.pecas.titulo")?.get("destaque")).toMatchObject({ texto: "negrito", origem: "NBR 14724:2024, que não fixa o destaque", de: "ABNT" });
     expect([v("abertura.pecas.natureza", "entrelinha"), v("abertura.pecas.orientador", "entrelinha")]).toEqual(["simples", "simples"]);
     expect([v("abertura.pecas.natureza", "posição"), v("abertura.pecas.autor", "afastar")]).toEqual(["do meio para a direita", "sim"]);
-    // Gravado de novo, vai na versão 35 e abre igual.
+    // Gravado de novo, vai na versão 34 e abre igual.
     const regravado = escreverArquivo(r.trabalho);
-    expect(JSON.parse(regravado).versao).toBe(35);
+    expect(JSON.parse(regravado).versao).toBe(34);
     expect(lerArquivo(regravado)).toEqual(r);
   });
 
@@ -903,13 +903,13 @@ describe("formato do arquivo .apud", () => {
     expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ok: true, trabalho });
   });
 
-  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 35", () => {
+  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 34", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
     expect(r).toEqual({ ok: true, trabalho });
-    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(35);
+    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(34);
   });
 
   /** A abertura como as versões 5 e 6 guardavam: caixas de marcar. */
@@ -929,7 +929,7 @@ describe("formato do arquivo .apud", () => {
   };
 
   for (const versao of [5, 6]) {
-    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 35`, () => {
+    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 34`, () => {
       const antigo = JSON.parse(escreverArquivo(trabalho));
       antigo.versao = versao;
       antigo.documento.versao = versao;
@@ -937,7 +937,7 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.blocos).toEqual(trabalho.documento.blocos);
-      expect(r.trabalho.documento.versao).toBe(35);
+      expect(r.trabalho.documento.versao).toBe(34);
       expect(r.trabalho.documento.abertura).toEqual({
         blocos: [
           { tipo: "capa" },
@@ -952,7 +952,7 @@ describe("formato do arquivo .apud", () => {
         semIdentificacao: true,
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
-      expect([regravado.versao, regravado.documento.versao]).toEqual([35, 35]);
+      expect([regravado.versao, regravado.documento.versao]).toEqual([34, 34]);
       expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
     });
   }
@@ -1074,37 +1074,6 @@ describe("o artigo em APA da versão 33 (5g-2), com o nome completo e o órgão 
   });
 });
 
-describe("o trabalho em ABNT da versão 34 (5g-3), com leis, jurisprudência e norma técnica", () => {
-  // Gravado pelo escreverArquivo do Apud da 5g-2 (main em 6f63988, 06/12/2026), antes de a 5g-3 subir a
-  // versão: a lei, o decreto, a Constituição, a jurisprudência e a norma técnica citados entre parênteses e
-  // na narrativa (com o sobrenome, o nome completo e só o ano), na cópia da ABNT de hoje.
-  const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-abnt-juridico-versao-34.apud"), "utf8");
-  const r = lerArquivo(texto);
-  if (!r.ok) throw new Error(r.erro);
-  const t = r.trabalho;
-
-  it("abre e volta igual ao salvar (a não ser pela versão)", () => {
-    expect(JSON.parse(texto).versao).toBe(34);
-    expect(escreverArquivo(t)).toBe(texto.replace(/"versao": 34/g, `"versao": ${VERSAO_DO_ARQUIVO}`));
-  });
-
-  it("as citações e a lista saem como saíam na versão 34", () => {
-    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
-    // Sem as marcas de onde está cada obra (#metadata), que não mudam o texto.
-    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl }).replaceAll(`#metadata("apud-obra")`, "");
-    for (const trecho of [
-      String.raw`A política sobre drogas mudou \(Brasil\, 2019\, art\. 5\)\. Segundo Brasil \(2019\)\, a internação é exceção\.`,
-      String.raw`O decreto \(Brasil\, 2009\) e a Constituição \(Brasil\, 1988\, art\. 196\) tratam da saúde\. A Brasil \(1988\) garante o direito\; a Lei nº 13\.840 \(2019\) o regula\.`,
-      String.raw`O tribunal decidiu assim \(Brasil\, 2006\)\, como lembra Brasil \(2006\)\.`,
-      String.raw`A norma de referências \(Associação Brasileira de Normas Técnicas\, 2018\) e Associação Brasileira de Normas Técnicas \(2018\) orientam a lista\.`,
-      `#"BRASIL. "#strong[#"Lei nº 13.840, de 5 de junho de 2019"]#". Dispõe sobre o Sistema Nacional de Políticas Públicas sobre Drogas. Brasília, DF: Presidência da República, 2019."`,
-      `#"ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. "#strong[#"ABNT NBR 6023"]#": Informação e documentação: referências: elaboração. Rio de Janeiro: ABNT, 2018."`,
-    ]) {
-      expect(codigo).toContain(trecho);
-    }
-  });
-});
-
 describe("a forma do autor “nome do cadastro” (5g-2, versão 34)", () => {
   it("vai e volta no arquivo; uma forma que não existe estraga o texto", () => {
     const comForma = (autor: unknown): Trabalho => ({
@@ -1116,29 +1085,6 @@ describe("a forma do autor “nome do cadastro” (5g-2, versão 34)", () => {
       expect(r.ok && r.trabalho.documento.blocos[0]).toEqual(comForma(autor).documento.blocos[0]);
     }
     expect(lerArquivo(escreverArquivo(comForma("nome inventado"))).ok).toBe(false);
-  });
-});
-
-describe("citar pelo nome (5g-3, versão 35)", () => {
-  const lei: Referencia = { id: "brasil2006", tipo: "lei", autores: [{ instituicao: "Brasil" }], titulo: "Lei nº 11.340, de 7 de agosto de 2006", nomeConhecido: "Lei Maria da Penha", data: { ano: 2006 } };
-  const comForma = (autor: unknown): Trabalho => ({
-    ...trabalho,
-    documento: { ...trabalho.documento, referencias: [lei], blocos: [{ tipo: "paragrafo", trechos: [{ citacao: { tipo: "narrativa", obra: { referencia: "brasil2006" }, autor } as never }] }] },
-  });
-
-  it("as três formas pelo nome e o nome pelo qual a obra é conhecida vão e voltam no arquivo", () => {
-    for (const autor of ["nome da obra", "nome curto da obra", "nome popular da obra"]) {
-      const r = lerArquivo(escreverArquivo(comForma(autor)));
-      expect(r.ok && r.trabalho.documento.blocos[0]).toEqual(comForma(autor).documento.blocos[0]);
-      expect(r.ok && r.trabalho.documento.referencias[0].nomeConhecido).toBe("Lei Maria da Penha");
-    }
-    expect(lerArquivo(escreverArquivo(comForma("nome da lei"))).ok).toBe(false);
-  });
-
-  it("o nome conhecido que não é texto estraga a obra", () => {
-    const ruim = JSON.parse(escreverArquivo(comForma("nome da obra")));
-    ruim.documento.referencias[0].nomeConhecido = 13;
-    expect(lerArquivo(JSON.stringify(ruim)).ok).toBe(false);
   });
 });
 
@@ -1471,7 +1417,7 @@ describe("um trabalho com tudo", () => {
 
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
-    expect(JSON.parse(texto).versao).toBe(35);
+    expect(JSON.parse(texto).versao).toBe(34);
     expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
   });
 

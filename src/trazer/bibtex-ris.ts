@@ -11,8 +11,7 @@
 // guardar) vira o texto pela citation-js. O BibTeX sai no dialeto do BibLaTeX, que guarda os tipos
 // (o filme, a música, a carta, a norma, a patente, o conjunto de dados) e os campos novos (a data de
 // acesso, a data original, o tradutor), e que o Zotero, o Mendeley, o JabRef e o Overleaf leem. No
-// RIS, o Apud põe o TY que o Zotero usa para o vídeo (VIDEO) e para os slides (SLIDE), e o título
-// curto (ST) da lei e da norma, que a citation-js não escreve nem lê nesses tipos (5g-3).
+// RIS, o Apud põe o TY que o Zotero usa para o vídeo (VIDEO) e para os slides (SLIDE).
 //
 // Funções puras, sem rede: a citation-js só buscaria um endereço se recebesse um, e o Apud só lhe dá texto.
 
@@ -134,15 +133,7 @@ export function lerRis(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | 
     const { id, ...resto } = item;
     // A chave (ID) do registro volta como a chave legível; o código temporário da citation-js, não.
     const chave = typeof id === "string" && !/^temp_id_/.test(id) ? id : undefined;
-    // O título curto (ST), que a citation-js só lê em alguns tipos (não na lei nem na norma): o nome
-    // pelo qual a obra é conhecida (5g-3).
-    const curto = !resto["title-short"] ? /^ST  - (.+)$/m.exec(registro)?.[1]?.trim() : undefined;
-    itens.push({
-      ...resto,
-      ...(TIPO_DO_RIS[ty] ? { type: TIPO_DO_RIS[ty] } : {}),
-      ...(chave && !resto["citation-key"] ? { "citation-key": chave } : {}),
-      ...(curto ? { "title-short": curto } : {}),
-    });
+    itens.push({ ...resto, ...(TIPO_DO_RIS[ty] ? { type: TIPO_DO_RIS[ty] } : {}), ...(chave && !resto["citation-key"] ? { "citation-key": chave } : {}) });
   });
   const trazido = trazerItens(
     itens.filter((x) => x !== null),
@@ -191,8 +182,7 @@ function tyDoZotero(r: Referencia): string | undefined {
 /** O texto do arquivo .ris, com a chave legível de cada obra no ID. */
 export function textoEmRis(obras: readonly Referencia[]): string {
   if (!obras.length) return "";
-  const itens = semACopia(obras);
-  const texto = new Cite(itens).format("ris", { format: "text" }) as string;
+  const texto = new Cite(semACopia(obras)).format("ris", { format: "text" }) as string;
   // As linhas que a citation-js cortou a cada 70 letras voltam a ser uma só (o RIS não corta valores).
   const registros = registrosDoRis(texto, "");
   return registros
@@ -202,10 +192,6 @@ export function textoEmRis(obras: readonly Referencia[]): string {
       let saida = ty ? registro.replace(/^TY  - .*$/m, `TY  - ${ty}`) : registro;
       // A data incerta da ABNT ("[201-?]") vai no ano (PY), como escrita: a citation-js não a escreve.
       if (r && !r.data && r.dataIncerta && !/^PY  - /m.test(saida)) saida = saida.replace(/^(TY  - .*)$/m, `$1\nPY  - ${r.dataIncerta}`);
-      // O título curto (ST), que a citation-js não escreve na lei nem na norma: o nome pelo qual a
-      // obra é conhecida (5g-3), como o Zotero escreve o "Short Title".
-      const curto = itens[i]?.["title-short"];
-      if (typeof curto === "string" && !/^ST  - /m.test(saida)) saida = saida.replace(/^(TI  - .*)$/m, `$1\nST  - ${curto}`);
       return saida;
     })
     .join("");

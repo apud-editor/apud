@@ -256,65 +256,102 @@ describe("o nome completo na citação (5g-2)", () => {
   });
 });
 
-describe("pelo nome (5g-3): a lei escrita com a chamada", () => {
+describe("achar a lei pelo número (5g-3)", () => {
   const brasil = [{ instituicao: "Brasil" }];
-  const drogas: Referencia = { id: "brasil2019", tipo: "lei", autores: brasil, titulo: "Lei nº 13.840, de 5 de junho de 2019", data: { ano: 2019 } };
-  const penha: Referencia = { id: "brasil2006", tipo: "lei", autores: brasil, titulo: "Lei nº 11.340, de 7 de agosto de 2006", nomeConhecido: "Lei Maria da Penha", data: { ano: 2006 } };
-  const cf: Referencia = { id: "brasil1988", tipo: "lei", autores: brasil, titulo: "[Constituição (1988)]. Constituição da República Federativa do Brasil", nomeConhecido: "Constituição Federal", data: { ano: 1988 } };
-  const re: Referencia = { id: "stf2003", tipo: "jurisprudencia", autores: [{ instituicao: "Supremo Tribunal Federal", jurisdicao: "Brasil" }], titulo: "Recurso Extraordinário 313060/SP", data: { ano: 2003 } };
-  const sumula: Referencia = { id: "stj2010", tipo: "jurisprudencia", autores: [{ instituicao: "Superior Tribunal de Justiça", jurisdicao: "Brasil" }], titulo: "Súmula 333", data: { ano: 2010 } };
-  const nbr: Referencia = { id: "abnt2018", tipo: "norma-tecnica", autores: [{ instituicao: "Associação Brasileira de Normas Técnicas", sigla: "ABNT" }], numero: "ABNT NBR 6023:2018", titulo: "Informação e documentação", data: { ano: 2018 } };
-  const um = (() => {
-    const r = criarReconhecedor([drogas, penha, cf, re, sumula, nbr, ...referencias]);
-    return (texto: string) => r(texto).map((x) => ({ recorte: texto.slice(x.de, x.ate), citacao: x.citacao }));
-  })();
-  const pelo = (referencia: string, autor: string, extra = {}) => ({ tipo: "narrativa", obra: { referencia, ...extra }, autor });
-  const art = (valor: string) => ({ localizador: { tipo: "outro", rotulo: "art.", valor } });
+  const drogas: Referencia = { id: "brasil2019a", tipo: "lei", autores: brasil, titulo: "Lei nº 13.840, de 5 de junho de 2019", data: { ano: 2019 } };
+  const previdencia: Referencia = { id: "brasil2019b", tipo: "lei", autores: brasil, titulo: "Decreto nº 9.761, de 11 de abril de 2019", data: { ano: 2019 } };
+  const decreto8080: Referencia = { id: "brasil2019c", tipo: "lei", autores: brasil, titulo: "Decreto nº 8.080, de 2 de maio de 2019", data: { ano: 2019 } };
+  const sus: Referencia = { id: "brasil1990", tipo: "lei", autores: brasil, titulo: "Lei nº 8.080, de 19 de setembro de 1990", data: { ano: 1990 } };
+  const cf: Referencia = { id: "brasil1988a", tipo: "lei", autores: brasil, titulo: "[Constituição (1988)]. Constituição da República Federativa do Brasil", data: { ano: 1988 } };
+  const lei1988: Referencia = { id: "brasil1988b", tipo: "lei", autores: brasil, titulo: "Lei nº 7.649, de 25 de janeiro de 1988", data: { ano: 1988 } };
+  const re: Referencia = { id: "stf2003a", tipo: "jurisprudencia", autores: [{ instituicao: "Supremo Tribunal Federal", jurisdicao: "Brasil" }], titulo: "Recurso Extraordinário 313060/SP", data: { ano: 2003 } };
+  const sumula: Referencia = { id: "stf2003b", tipo: "jurisprudencia", autores: [{ instituicao: "Supremo Tribunal Federal", jurisdicao: "Brasil" }], titulo: "Súmula 333", data: { ano: 2003 } };
+  const r = criarReconhecedor([drogas, previdencia, decreto8080, sus, cf, lei1988, re, sumula, ...referencias]);
+  const achadas = (texto: string) => r(texto).map((x) => ({ recorte: texto.slice(x.de, x.ate), citacao: x.citacao }));
+  const entre = (referencia: string, extra = {}) => ({ tipo: "parenteses", obras: [{ referencia, ...extra }] });
 
-  it("todas as grafias do número, com a chamada depois: o recorte começa no nome", () => {
-    for (const nome of ["Lei nº 13.840", "Lei n. 13.840", "Lei 13.840", "Lei nº 13.840/2019", "Lei 13840", "lei nº 13.840"]) {
-      expect(um(`Segundo a ${nome} (Brasil, 2019), texto`), nome).toEqual([{ recorte: `${nome} (Brasil, 2019)`, citacao: pelo("brasil2019", "nome curto da obra") }]);
+  it("duas leis de Brasil 2019: o nome escrito antes acha a lei, e só a chamada vira citação (o nome fica no texto)", () => {
+    const t1 = "De acordo com a Lei nº 13.840, de 5 de junho de 2019, o tratamento é voluntário (Brasil, 2019).";
+    expect(achadas(t1)).toEqual([{ recorte: "(Brasil, 2019)", citacao: entre("brasil2019a") }]);
+    const t2 = "O Decreto nº 9.761, de 11 de abril de 2019, aprova a política (Brasil, 2019).";
+    expect(achadas(t2)).toEqual([{ recorte: "(Brasil, 2019)", citacao: entre("brasil2019b") }]);
+    // Sem nome na frase, a chamada continua ambígua: nada, como antes.
+    expect(achadas("O tratamento é voluntário (Brasil, 2019).")).toEqual([]);
+  });
+
+  it("todas as grafias do número; com o artigo; em maiúsculas; com a letra do ano", () => {
+    for (const nome of ["Lei nº 13.840", "Lei n. 13.840", "Lei 13.840", "Lei 13.840/2019", "Lei 13840", "lei nº 13.840"]) {
+      expect(achadas(`Segundo a ${nome}, o tratamento (Brasil, 2019).`), nome).toEqual([{ recorte: "(Brasil, 2019)", citacao: entre("brasil2019a") }]);
     }
-    expect(um("Segundo a Lei nº 13.840, de 5 de junho de 2019 (Brasil, 2019), texto")).toEqual([
-      { recorte: "Lei nº 13.840, de 5 de junho de 2019 (Brasil, 2019)", citacao: pelo("brasil2019", "nome da obra") },
-    ]);
-    expect(um("a NBR 6023 (ABNT, 2018) pede")[0]).toEqual({ recorte: "NBR 6023 (ABNT, 2018)", citacao: pelo("abnt2018", "nome curto da obra") });
-    expect(um("a Súmula 333 (Brasil, 2010) diz")[0]).toEqual({ recorte: "Súmula 333 (Brasil, 2010)", citacao: pelo("stj2010", "nome da obra") });
-    // O nome sem data tem só o completo.
-    expect(um("o RE 313060/SP (Brasil, 2003) diz")[0]).toEqual({ recorte: "RE 313060/SP (Brasil, 2003)", citacao: pelo("stf2003", "nome da obra") });
+    expect(achadas("A Lei 13.840 diz que o tratamento (Brasil, 2019, art. 5).")[0].citacao).toEqual(entre("brasil2019a", { localizador: { tipo: "outro", rotulo: "art.", valor: "5" } }));
+    expect(achadas("A Lei 13.840 diz que o tratamento (BRASIL, 2019b).")[0].citacao).toEqual(entre("brasil2019a"));
   });
 
-  it("o nome popular e o completo da Constituição; o artigo, em maiúsculas e só com o ano", () => {
-    expect(um("a Lei Maria da Penha (Brasil, 2006) protege")[0]).toEqual({ recorte: "Lei Maria da Penha (Brasil, 2006)", citacao: pelo("brasil2006", "nome popular da obra") });
-    expect(um("a Constituição Federal (Brasil, 1988, art. 196) diz")[0].citacao).toEqual(pelo("brasil1988", "nome popular da obra", art("196")));
-    expect(um("a Constituição da República Federativa do Brasil (BRASIL, 1988) diz")[0].citacao).toEqual(pelo("brasil1988", "nome da obra"));
-    // A forma da APA, só com o ano: o curto, que a APA escreve igual e a ABNT com a jurisdição.
-    expect(um("a Lei nº 13.840 (2019) diz")[0]).toEqual({ recorte: "Lei nº 13.840 (2019)", citacao: pelo("brasil2019", "nome curto da obra") });
+  it("a mais perto da chamada vale, mesmo com o ponto do “art.” e do “n.” no meio", () => {
+    expect(achadas("A Lei 13.840 e o Decreto 9.761 tratam disso, e o art. 3 do decreto diz (Brasil, 2019).")[0].citacao).toEqual(entre("brasil2019b"));
+    expect(achadas("O Decreto n. 9.761 diz que o tratamento (Brasil, 2019).")[0].citacao).toEqual(entre("brasil2019b"));
   });
 
-  it("sem a chamada, o ano errado, o autor errado, outro tipo ou outro número: nada pelo nome", () => {
-    expect(um("a Lei nº 13.840 diz")).toEqual([]);
-    expect(um("a Lei nº 13.840 (Brasil, 2018) diz")).toEqual([]);
-    expect(um("a Lei nº 13.840 (Silva, 2019) diz").filter((x) => x.citacao.tipo === "narrativa")).toEqual([]);
-    expect(um("o Decreto 13.840 (Brasil, 2019) diz").map((x) => x.recorte)).toEqual(["(Brasil, 2019)"]);
-    expect(um("a Lei 13.841 (Brasil, 2019) diz").map((x) => x.recorte)).toEqual(["(Brasil, 2019)"]);
+  it("na narrativa também: Brasil (2019)", () => {
+    expect(achadas("Conforme a Lei nº 13.840, Brasil (2019) garante o tratamento.")).toEqual([{ recorte: "Brasil (2019)", citacao: { tipo: "narrativa", obra: { referencia: "brasil2019a" } } }]);
+  });
+
+  it("a Constituição, pela palavra; a decisão e a súmula, pelo número", () => {
+    expect(achadas("A Constituição Federal garante a saúde (Brasil, 1988, art. 196).")[0].citacao).toEqual(entre("brasil1988a", { localizador: { tipo: "outro", rotulo: "art.", valor: "196" } }));
+    expect(achadas("A Lei nº 7.649 obriga o cadastro (Brasil, 1988).")[0].citacao).toEqual(entre("brasil1988b"));
+    expect(achadas("No RE 313060/SP, o tribunal (Brasil, 2003).")[0].citacao).toEqual(entre("stf2003a"));
+    expect(achadas("A Súmula 333 diz (Brasil, 2003).")[0].citacao).toEqual(entre("stf2003b"));
+  });
+
+  it("o que não bate não é sublinhado", () => {
+    // A lei escrita é de outro ano.
+    expect(achadas("A Lei nº 8.080, de 19 de setembro de 1990, diz (Brasil, 2019).")).toEqual([]);
+    // O número não está cadastrado.
+    expect(achadas("A Lei nº 13.841 diz (Brasil, 2019).")).toEqual([]);
+    // Duas leis na frase, e a mais perto não bate.
+    expect(achadas("A Lei 13.840 mudou a Lei 8.080 e diz (Brasil, 2019).")).toEqual([]);
+    // A lei escrita noutra frase.
+    expect(achadas("A Lei nº 13.840 é de 2019. O tratamento é voluntário (Brasil, 2019).")).toEqual([]);
+    // O nome escrito depois da chamada não conta.
+    expect(achadas("O tratamento (Brasil, 2019) da Lei 13.840.")).toEqual([]);
+  });
+
+  it("a Lei 8.080 não é o Decreto 8.080, cadastrados os dois", () => {
+    // O Decreto 8.080 é de 2019: o nome acha ele.
+    expect(achadas("O Decreto 8.080 regulamenta (Brasil, 2019).")[0].citacao).toEqual(entre("brasil2019c"));
+    // A Lei 8.080 é de 1990: não serve à chamada de 2019, mesmo com o Decreto 8.080 de 2019.
+    expect(achadas("A Lei 8.080 regulamenta (Brasil, 2019).")).toEqual([]);
+  });
+
+  it("a lei escrita sem chamada não é sublinhada", () => {
+    expect(achadas("A Lei nº 13.840, de 5 de junho de 2019, mudou o tratamento.")).toEqual([]);
+  });
+
+  it("com uma obra só, como antes: o nome escrito não muda nada", () => {
+    // Brasil 1990 tem uma obra só: acha, mesmo com outra lei escrita.
+    expect(achadas("A Lei 13.840 lembra que (Brasil, 1990).")[0].citacao).toEqual(entre("brasil1990"));
   });
 
   it("no @, a data por extenso do nome é busca, e o número não é página", () => {
     expect(consultaRapida("lei 13840")).toEqual({ busca: "lei 13840" });
+    expect(consultaRapida("sumula 333")).toEqual({ busca: "sumula 333" });
     expect(consultaRapida("lei nº 11.340, de 7 de agosto de 2006")).toEqual({ busca: "lei nº 11.340, de 7 de agosto de 2006" });
     expect(consultaRapida("lei nº 11.340, de 7 de agosto de 2006, art. 5")).toEqual({ busca: "lei nº 11.340, de 7 de agosto de 2006", localizador: { tipo: "outro", rotulo: "art.", valor: "5" } });
     expect(consultaRapida("lei 13.840, art. 5")).toEqual({ busca: "lei 13.840", localizador: { tipo: "outro", rotulo: "art.", valor: "5" } });
     // O resto continua como antes.
     expect(consultaRapida("silva 15")).toEqual({ busca: "silva", localizador: pagina("15") });
   });
+});
 
-  it("entre parênteses, a forma da APA: (Lei nº 13.840, 2019), também com outras obras", () => {
-    expect(um("Texto (Lei nº 13.840, 2019).")).toEqual([{ recorte: "(Lei nº 13.840, 2019)", citacao: { tipo: "parenteses", obras: [{ referencia: "brasil2019" }] } }]);
-    expect(um("Texto (Lei 13840, 2019, art. 5; Silva, 2019).")[0].citacao).toEqual({
-      tipo: "parenteses",
-      obras: [{ referencia: "brasil2019", ...art("5") }, { referencia: "silva2019" }],
-    });
-    expect(um("Texto (Lei nº 13.840, 2018).")).toEqual([]);
+describe("a jurisdição e a sigla na chamada (5g-3)", () => {
+  it("“(Brasil, 2006)” acha a decisão do Supremo, e “(ABNT, 2018)”, a norma, como o Apud escreve a chamada", () => {
+    const stf: Referencia = { id: "stf2006", tipo: "jurisprudencia", autores: [{ instituicao: "Supremo Tribunal Federal (2. Turma)", jurisdicao: "Brasil" }], titulo: "Recurso Extraordinário 313060/SP", data: { ano: 2006 } };
+    const nbr: Referencia = { id: "abnt2018", tipo: "norma-tecnica", autores: [{ instituicao: "Associação Brasileira de Normas Técnicas", sigla: "ABNT" }], numero: "ABNT NBR 6023:2018", titulo: "Informação e documentação", data: { ano: 2018 } };
+    const r = criarReconhecedor([stf, nbr]);
+    expect(r("Texto (Brasil, 2006).").map((x) => x.citacao)).toEqual([{ tipo: "parenteses", obras: [{ referencia: "stf2006" }] }]);
+    expect(r("Texto (BRASIL, 2006).").map((x) => x.citacao)).toEqual([{ tipo: "parenteses", obras: [{ referencia: "stf2006" }] }]);
+    expect(r("Texto (ABNT, 2018).").map((x) => x.citacao)).toEqual([{ tipo: "parenteses", obras: [{ referencia: "abnt2018" }] }]);
+    // Sem a jurisdição cadastrada, "Brasil" não é o Supremo.
+    expect(criarReconhecedor([{ ...stf, autores: [{ instituicao: "Supremo Tribunal Federal" }] }])("Texto (Brasil, 2006).")).toEqual([]);
   });
 });

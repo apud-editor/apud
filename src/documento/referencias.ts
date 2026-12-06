@@ -402,15 +402,6 @@ export interface Referencia {
   /** O número do documento: o da norma ("ABNT NBR 6023") e o da patente ("BR n. PI0600460-1A"). */
   numero?: string;
   /**
-   * O nome pelo qual a lei, a jurisprudência ou a norma técnica é conhecida
-   * (5g-3, versão 35): "Lei Maria da Penha", "ECA", "Constituição Federal".
-   * Serve à citação pelo nome ("Lei Maria da Penha (Brasil, 2006)"), ao "@" e
-   * ao reconhecimento; a lista de referências não muda. Vai e volta como o
-   * título curto (`title-short` no CSL-JSON, `shorttitle` no BibTeX, `ST` no
-   * RIS; trazer/csl-json.ts).
-   */
-  nomeConhecido?: string;
-  /**
    * Jurisprudência: quem relatou, como escrito ("Min. Ellen Gracie"). A lista
    * escreve "Relator: Min. Ellen Gracie"; quando a pessoa já escreve a palavra
    * ("Relatora: Min. Ellen Gracie"), sai como escrito.
@@ -534,18 +525,12 @@ export interface TrechoAMao {
  *   - "nome do cadastro" (5g-2, versão 34): sempre o nome do cadastro por
  *     extenso, mesmo com o nome conhecido: "Juliana Martins Pavan (2025)";
  *   - "só o ano": a pessoa escreve o nome na frase, e a citação põe só
- *     "(2025)", como o "Suprimir autor" do Zotero;
- *   - "nome da obra", "nome curto da obra" e "nome popular da obra" (5g-3,
- *     versão 35): a lei, a jurisprudência e a norma técnica pelo nome, seguido
- *     da chamada que a norma pede: "Lei nº 13.840, de 5 de junho de 2019
- *     (Brasil, 2019)", "Lei nº 13.840 (Brasil, 2019)" e "Lei Maria da Penha
- *     (Brasil, 2006)" (o `nomeConhecido` da obra).
- * As duas com o nome inteiro da pessoa estão em citacoes/nome-completo.ts; as
- * três pelo nome da obra, em citacoes/pelo-nome.ts.
+ *     "(2025)", como o "Suprimir autor" do Zotero.
+ * As duas com o nome inteiro estão em citacoes/nome-completo.ts.
  */
-export type FormaDoAutorNoTexto = "nome completo" | "nome do cadastro" | "só o ano" | "nome da obra" | "nome curto da obra" | "nome popular da obra";
+export type FormaDoAutorNoTexto = "nome completo" | "nome do cadastro" | "só o ano";
 
-export const FORMAS_DO_AUTOR_NO_TEXTO: readonly FormaDoAutorNoTexto[] = ["nome completo", "nome do cadastro", "só o ano", "nome da obra", "nome curto da obra", "nome popular da obra"];
+export const FORMAS_DO_AUTOR_NO_TEXTO: readonly FormaDoAutorNoTexto[] = ["nome completo", "nome do cadastro", "só o ano"];
 
 /**
  * Uma citação, guardada como uma peça dentro do texto.

@@ -140,33 +140,3 @@ describe("levar em BibTeX e RIS", () => {
     }
   });
 });
-
-describe("o nome pelo qual a obra é conhecida (5g-3) vai e volta", () => {
-  const lei: Referencia = { id: "brasil2006", chave: "brasil2006", tipo: "lei", autores: [{ instituicao: "Brasil" }], titulo: "Lei nº 11.340, de 7 de agosto de 2006", nomeConhecido: "Lei Maria da Penha", data: { ano: 2006 } };
-  const re: Referencia = { id: "stf2003", chave: "stf2003", tipo: "jurisprudencia", autores: [{ instituicao: "Supremo Tribunal Federal", jurisdicao: "Brasil" }], titulo: "Recurso Extraordinário 313060/SP", nomeConhecido: "Caso Ellwanger", data: { ano: 2003 } };
-  const nbr: Referencia = { id: "abnt2018", chave: "abnt2018", tipo: "norma-tecnica", autores: [{ instituicao: "Associação Brasileira de Normas Técnicas" }], numero: "ABNT NBR 6023:2018", titulo: "Informação e documentação", nomeConhecido: "Norma de referências", data: { ano: 2018 } };
-  const tres = [lei, re, nbr];
-  const nomes = (r: ReturnType<typeof lerBibtex>) => obras(r).map((o) => o.nomeConhecido);
-
-  it("no CSL-JSON, como title-short", () => {
-    expect(levarEmCslJson(tres).map((i) => i["title-short"])).toEqual(["Lei Maria da Penha", "Caso Ellwanger", "Norma de referências"]);
-  });
-
-  it("no BibTeX, como shorttitle", () => {
-    const bib = textoEmBibtex(tres);
-    expect(bib).toContain("shorttitle = {Lei {Maria} da {Penha}}");
-    expect(nomes(lerBibtex(bib, opcoes()))).toEqual(["Lei Maria da Penha", "Caso Ellwanger", "Norma de referências"]);
-  });
-
-  it("no RIS, como ST, também na lei e na norma (que a citation-js não escreve)", () => {
-    const ris = textoEmRis(tres);
-    expect(ris.match(/^ST  - .*$/gm)).toEqual(["ST  - Lei Maria da Penha", "ST  - Caso Ellwanger", "ST  - Norma de referências"]);
-    expect(nomes(lerRis(ris, opcoes()))).toEqual(["Lei Maria da Penha", "Caso Ellwanger", "Norma de referências"]);
-  });
-
-  it("num livro, o título curto continua fora do nome conhecido", () => {
-    const livro: Referencia = { id: "silva", chave: "silva", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "Ana" }], titulo: "Um título longo", data: { ano: 2019 } };
-    const ris = textoEmRis([livro]).replace(/^(TI  - .*)$/m, "$1\nST  - Curto");
-    expect(obras(lerRis(ris, opcoes()))[0].nomeConhecido).toBeUndefined();
-  });
-});

@@ -16,9 +16,6 @@
 // e o resto, sem o autor ("suppress-author"): "Silva e Souza (2019, p. 4)".
 // Num estilo numérico, que não tem a forma "só o autor", o nome vem do motor
 // do Apud: "Silva e Souza [2]".
-// A lei, a jurisprudência e a norma técnica pelo nome (5g-3): o nome vem do
-// Apud, e depois dele a chamada inteira do estilo: "Lei nº 13.840 (Brasil,
-// 2019)", "Lei nº 13.840 [1]", "Lei nº 13.840¹".
 //
 // Num estilo de citação sobrescrita ("texto¹"), o que o Apud acrescenta fica
 // fora do número: "Freud, 1915 apud ²" e "² (grifo nosso)". O sistema numérico
@@ -38,7 +35,6 @@ import type { ItemCsl } from "./csl-json";
 import type { ObraNaChamada, PedacoDaLista } from "./lista";
 import { citacoesDoTexto, comAMao, comODepois, criarMotor, juntar, type CitacaoMontada, type Pedaco } from "./motor";
 import { ehNomeCompleto } from "./nome-completo";
-import { citaPeloNome, ehPeloNome } from "./pelo-nome";
 import { montarTodas } from "./todas";
 
 /** O que vai para o processador: as obras citadas e as chamadas, na ordem do texto. */
@@ -116,7 +112,6 @@ function planejar(doc: Documento, perfil: PerfilResolvido, csl: string): { pedid
   const regras = new LeitorDeCitacoes(perfil);
   const sobrescrita = citacaoSobrescrita(csl);
   const existe = new Set(motor.citadas);
-  const porId = new Map(doc.referencias.map((r) => [r.id, r]));
   const chamadas: ObraNaChamada[][] = [];
   const nova = (obras: ObraNaChamada[]) => chamadas.push(obras) - 1;
   const planos = citacoesDoTexto(doc.blocos).map((c): Plano => {
@@ -132,13 +127,6 @@ function planejar(doc: Documento, perfil: PerfilResolvido, csl: string): { pedid
         // O texto livre antes (5d) vai na frente do autor, pelo Apud: "cf. Silva (2019)". Com só o
         // ano, dentro dos parênteses, pelo processador: "(cf. 2019)".
         const o = c.obra;
-        if (ehPeloNome(c.autor) && citaPeloNome(porId.get(o.referencia))) {
-          // Pelo nome (5g-3): o texto livre antes e o nome, pelo Apud, e a chamada inteira, pelo estilo.
-          const { antes: _livre, ...semOAntes } = o;
-          const nome = [...antesComoPedacos([o]), ...motor.nomesNaNarrativa(o.referencia, c.autor), ...(sobrescrita ? [] : [{ texto: " " }])];
-          const depois = sobrescrita ? depoisDoSobrescrito(o, regras) : "";
-          return { tipo: "chamada", chamada: nova([obraNaChamada(semOAntes, regras, sobrescrita)]), antes: juntar(nome), ...(depois ? { depois } : {}) };
-        }
         const depois = sobrescrita ? depoisDoSobrescrito(o, regras) : "";
         const dentro = c.autor === "só o ano" && !sobrescrita;
         const antes = dentro ? [] : antesComoPedacos([o]);

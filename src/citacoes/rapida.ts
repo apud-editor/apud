@@ -9,10 +9,9 @@
 // Nada de norma fica aqui: quem escreve a citação na ABNT ou na APA continua
 // sendo o motor de citações. Funções puras, sem tela, para testar sem navegador.
 
-import { type Citacao, type FormaDoAutorNoTexto, type Localizador, type Referencia } from "../documento/modelo";
-import { ehInstituicao } from "../documento/modelo";
+import { ehInstituicao, type Autor, type Citacao, type FormaDoAutorNoTexto, type Localizador, type Referencia } from "../documento/modelo";
 import { comparavel, formaDosNomesEscritos, nomesDoAutor, type FormaDoNomeCompleto } from "./nome-completo";
-import { chaveDaObra, designacao, designacaoNoFim, formaDoNomeEscrito, nomesDaObra, type FormaPeloNome } from "./pelo-nome";
+import { chaveDaObra, designacaoNoFim, designacoesNoTexto } from "./pelo-numero";
 import { buscarReferencias, ordenarParaGaveta, simplificar } from "../referencias/lista";
 import { identificadorNoTexto } from "../referencias/buscaDeObra";
 import { formularioNovo, formularioParaCitacao, obraVazia, TEMPO, type ObraNoFormulario } from "./janela";
@@ -182,81 +181,10 @@ function nomesDaChamada(texto: string): { nomes: string[]; etAl: boolean } | nul
   return { nomes, etAl };
 }
 
-/**
- * A obra achada e, quando os nomes foram escritos por inteiro (5g-2), a forma do nome que os reproduz; ou,
- * quando a obra foi escrita pelo nome (5g-3, "Lei nº 13.840"), a forma desse nome.
- */
+/** A obra achada e, quando os nomes foram escritos por inteiro (5g-2), a forma do nome que os reproduz. */
 interface ObraAchada {
   referencia: string;
-  forma?: FormaDoNomeCompleto | FormaPeloNome;
-}
-
-/** A obra tem o ano escrito ("2019", "2019a"; "s.d." na obra sem data). */
-function temOAno(r: Referencia, ano: string): boolean {
-  if (/^s\.\s?d\.$/i.test(ano)) return !r.data && !r.dataIncerta;
-  return r.data?.ano === Number(ano.slice(0, 4));
-}
-
-/** O autor escrito na chamada depois do nome da obra (5g-3): a jurisdição ("Brasil", "BRASIL"), a instituição ou a sigla ("ABNT"). */
-function ehOAutorDaObra(r: Referencia, escrito: string): boolean {
-  const alvo = comparavel(escrito);
-  return r.autores.some((a) => nomesDoAutor(a).includes(alvo) || (ehInstituicao(a) && [a.jurisdicao, a.sigla].some((n) => n && comparavel(n) === alvo)));
-}
-
-/**
- * As obras que se citam pelo nome (5g-3): a lei, a jurisprudência e a norma
- * técnica, pelo tipo e o número ("lei|13840") e pelos nomes inteiros (o
- * completo e o popular). Só vale a obra única: com duas obras do mesmo número
- * (duas edições da norma), nada.
- */
-class IndiceDosNomes {
-  private porChave = new Map<string, Referencia[]>();
-  private porNome = new Map<string, Referencia[]>();
-  /** Quantas palavras têm os nomes inteiros, do maior para o menor. */
-  private tamanhos: number[] = [];
-  constructor(referencias: Referencia[]) {
-    const tamanhos = new Set<number>();
-    const por = (mapa: Map<string, Referencia[]>, chave: string, r: Referencia) => {
-      const ja = mapa.get(chave) ?? [];
-      if (!ja.includes(r)) mapa.set(chave, [...ja, r]);
-    };
-    for (const r of referencias) {
-      const nomes = nomesDaObra(r);
-      if (!nomes) continue;
-      const chave = chaveDaObra(r);
-      if (chave) por(this.porChave, chave, r);
-      for (const nome of [nomes.completo, nomes.popular]) {
-        if (!nome) continue;
-        por(this.porNome, comparavel(nome), r);
-        tamanhos.add(nome.trim().split(/\s+/).length);
-      }
-    }
-    this.tamanhos = [...tamanhos].sort((a, b) => b - a);
-  }
-
-  /** A obra de um nome escrito inteiro: o tipo e o número ("Lei 13840/2019") ou um nome inteiro ("Lei Maria da Penha"). */
-  peloNome(escrito: string): Referencia | null {
-    const d = designacao(escrito);
-    const obras = (d && this.porChave.get(d.chave)) || this.porNome.get(comparavel(escrito)) || [];
-    return obras.length === 1 ? obras[0] : null;
-  }
-
-  /** A obra escrita pelo nome logo antes do fim do texto, e onde o nome começa. */
-  antesDoFim(texto: string): { obra: Referencia; de: number } | null {
-    // Basta olhar o fim: o nome de uma lei, com a data, cabe em 160 letras.
-    const inicio = Math.max(0, texto.length - 160);
-    const d = designacaoNoFim(texto.slice(inicio));
-    const pelaChave = d ? this.porChave.get(d.chave) : undefined;
-    if (d && pelaChave?.length === 1) return { obra: pelaChave[0], de: inicio + d.de };
-    const palavras = [...texto.matchAll(/\S+/g)].map((p) => p.index!);
-    for (const k of this.tamanhos) {
-      if (palavras.length < k) continue;
-      const de = palavras[palavras.length - k];
-      const obras = this.porNome.get(comparavel(texto.slice(de)));
-      if (obras?.length === 1) return { obra: obras[0], de };
-    }
-    return null;
-  }
+  forma?: FormaDoNomeCompleto;
 }
 
 /**
@@ -265,45 +193,56 @@ class IndiceDosNomes {
  * pessoa, igual ao nome conhecido ou ao do cadastro (escolha 1 do Francisco,
  * 06/12/2026): "Juliana Pavan e Leonel Silva". Os nomes valem todos de um
  * jeito ou todos do outro; a mistura fica como antes (não acha).
+ *
+ * Quando servem várias ("Brasil, 2019" com duas leis de 2019), desde a 5g-3
+ * desempata a lei, a decisão ou a norma escrita antes, na mesma frase
+ * (`desempate`: o tipo e o número, "lei|13840"): ele tem de ser de uma obra só,
+ * e essa obra, uma das que servem. Senão, nada.
  */
 class Indice {
   private porAno = new Map<number | "sd", Referencia[]>();
-  readonly nomes: IndiceDosNomes;
+  private porNumero = new Map<string, string[]>();
   constructor(referencias: Referencia[]) {
-    this.nomes = new IndiceDosNomes(referencias);
     for (const r of referencias) {
+      const n = chaveDaObra(r);
+      if (n) this.porNumero.set(n, [...(this.porNumero.get(n) ?? []), r.id]);
       const k = r.data ? r.data.ano : r.dataIncerta ? null : "sd";
       if (k === null) continue;
       this.porAno.set(k, [...(this.porAno.get(k) ?? []), r]);
     }
   }
-  /** A lei, a decisão ou a norma escrita pelo nome (5g-3), com o ano dela. */
-  peloNome(escrito: string, ano: string): ObraAchada | null {
-    const r = this.nomes.peloNome(escrito);
-    if (!r || !temOAno(r, ano)) return null;
-    const forma = formaDoNomeEscrito(r, escrito);
-    return { referencia: r.id, ...(forma ? { forma } : {}) };
-  }
-
-  obra(nomes: string[], etAl: boolean, ano: string): ObraAchada | null {
+  obra(nomes: string[], etAl: boolean, ano: string, desempate?: string): ObraAchada | null {
     const sd = /^s\.\s?d\.$/.test(ano);
     const candidatas = (sd ? this.porAno.get("sd") : this.porAno.get(Number(ano.slice(0, 4)))) ?? [];
     const alvo = nomes.map(simplificar);
     const achadas = candidatas.flatMap((r): ObraAchada[] => {
       if (etAl ? r.autores.length < 2 || r.autores.length < alvo.length : r.autores.length !== alvo.length) return [];
-      if (alvo.every((n, i) => nomesDoAutor(r.autores[i]).includes(n))) return [{ referencia: r.id }];
+      if (alvo.every((n, i) => nomesNaChamada(r.autores[i]).includes(n))) return [{ referencia: r.id }];
       const forma = formaDosNomesEscritos(r, nomes);
       return forma ? [{ referencia: r.id, forma }] : [];
     });
-    return achadas.length === 1 ? achadas[0] : null;
+    if (achadas.length === 1) return achadas[0];
+    const peloNumero = desempate ? this.porNumero.get(desempate) : undefined;
+    if (achadas.length < 2 || peloNumero?.length !== 1) return null;
+    return achadas.find((a) => a.referencia === peloNumero[0]) ?? null;
   }
+}
+
+/**
+ * Os nomes de um autor que a chamada pode ter: o sobrenome, a instituição e,
+ * desde a 5g-3, a jurisdição e a sigla, que a chamada do Apud também escreve
+ * ("Brasil, 2006" na decisão do Supremo Tribunal Federal; "ABNT, 2018").
+ */
+function nomesNaChamada(a: Autor): string[] {
+  const nomes = nomesDoAutor(a);
+  return ehInstituicao(a) ? [...nomes, ...[a.jurisdicao, a.sigla].flatMap((n) => (n?.trim() ? [comparavel(n)] : []))] : nomes;
 }
 
 /** A obra citada: nomes, ano e, se houver, o que vem depois do ano (página, grifo...). */
 interface ObraLida {
   referencia: string;
-  /** Os nomes escritos por inteiro (5g-2) ou o nome da obra (5g-3): a forma da citação narrativa. */
-  forma?: FormaDoNomeCompleto | FormaPeloNome;
+  /** Os nomes escritos por inteiro (5g-2): a forma da citação narrativa. */
+  forma?: FormaDoNomeCompleto;
   localizador?: Localizador;
   grifo: boolean;
   traducao: boolean;
@@ -321,35 +260,29 @@ function restoDaObra(texto: string | undefined): { localizador?: Localizador; gr
   return saida;
 }
 
-function obraLida(indice: Indice, nomes: string, ano: string, resto: string | undefined): ObraLida | null {
-  // A lei, a decisão ou a norma pelo nome (5g-3): "(Lei nº 13.840, 2019)", a forma da APA, e "Lei Maria da Penha (2006)".
-  const pelo = indice.peloNome(nomes.trim(), ano);
-  if (pelo) {
-    const extra = restoDaObra(resto);
-    return extra ? { ...pelo, ...extra } : null;
-  }
+function obraLida(indice: Indice, nomes: string, ano: string, resto: string | undefined, desempate?: string): ObraLida | null {
   const n = nomesDaChamada(nomes);
   if (!n) return null;
   // Um nome de instituição pode ter "e" ou vírgula ("Ministério da Saúde e Cultura"): tenta também inteiro.
-  const achada = indice.obra(n.nomes, n.etAl, ano) ?? (NOME_VALIDO.test(nomes.trim()) ? indice.obra([nomes.trim()], false, ano) : null);
+  const achada = indice.obra(n.nomes, n.etAl, ano, desempate) ?? (NOME_VALIDO.test(nomes.trim()) ? indice.obra([nomes.trim()], false, ano, desempate) : null);
   const extra = restoDaObra(resto);
   return achada && extra ? { ...achada, ...extra } : null;
 }
 
 /** Uma obra entre parênteses: "Silva, 2019, p. 15". */
-function obraEntreParenteses(indice: Indice, texto: string): ObraLida | null {
+function obraEntreParenteses(indice: Indice, texto: string, desempate?: string): ObraLida | null {
   const m = texto.trim().match(new RegExp(String.raw`^(.+?)\s*,?\s+(${ANO})(?:\s*,\s*(.+))?$`, "iu"));
-  return m ? obraLida(indice, m[1], m[2].toLowerCase(), m[3]) : null;
+  return m ? obraLida(indice, m[1], m[2].toLowerCase(), m[3], desempate) : null;
 }
 
 /** As obras de um parêntese: "Silva, 2019; Costa, 2020" ou "SILVA; COSTA, 2019" (autores separados por ;). */
-function obrasDoParentese(indice: Indice, texto: string): ObraLida[] | null {
+function obrasDoParentese(indice: Indice, texto: string, desempate?: string): ObraLida[] | null {
   const obras: ObraLida[] = [];
   let pendentes: string[] = [];
   for (const parte of texto.split(";")) {
     pendentes.push(parte);
     if (!new RegExp(String.raw`(?:^|[\s,])(?:${ANO})(?:\s*,|\s*$)`, "iu").test(parte)) continue;
-    const obra = obraEntreParenteses(indice, pendentes.join(";").replace(/;/g, " e "));
+    const obra = obraEntreParenteses(indice, pendentes.join(";").replace(/;/g, " e "), desempate);
     if (!obra) return null;
     obras.push(obra);
     pendentes = [];
@@ -365,32 +298,30 @@ const obraCitada = (o: ObraLida) => ({
 });
 
 const PARENTESE = /\(([^()]{3,200})\)/gu;
-/** Qualquer parêntese, também o "(2019)": o que vem depois do nome de uma lei (5g-3). */
-const DEPOIS_DO_NOME = /\(([^()]{1,200})\)/gu;
-/** O que vai dentro do parêntese depois do nome da obra: "Brasil, 2019, art. 5" ou "2019, art. 5". */
-const CHAMADA_DO_NOME = new RegExp(String.raw`^(?:(.+?)\s*,\s*)?(${ANO})(?:\s*,\s*(.+))?$`, "iu");
 
 /**
- * A lei, a decisão ou a norma escrita pelo nome, com a chamada logo depois (5g-3, escolhas 3 e 4 do
- * Francisco): "Lei nº 13.840 (Brasil, 2019)", "Lei 13.840/2019 (Brasil, 2019, art. 5)", "Lei Maria da
- * Penha (Brasil, 2006)" e, na forma da APA, "Lei nº 13.840 (2019)". O ano tem de bater; o autor, quando
- * escrito, também. O nome sozinho, sem a chamada, não é citação.
+ * As abreviaturas que terminam em ponto sem fechar a frase: "art. 5", "Rel.
+ * Min. Gilmar Mendes", "Silva et al.", "J. Silva" (a inicial, uma letra só).
  */
-function citacoesPeloNome(indice: Indice, texto: string): CitacaoReconhecida[] {
-  const achadas: CitacaoReconhecida[] = [];
-  for (const m of texto.matchAll(DEPOIS_DO_NOME)) {
-    const antes = texto.slice(0, m.index!);
-    const achada = indice.nomes.antesDoFim(antes.replace(/\s+$/u, ""));
-    if (!achada) continue;
-    const c = CHAMADA_DO_NOME.exec(m[1].trim());
-    if (!c || !temOAno(achada.obra, c[2].toLowerCase())) continue;
-    if (c[1] !== undefined && !ehOAutorDaObra(achada.obra, c[1])) continue;
-    const extra = restoDaObra(c[3]);
-    if (!extra) continue;
-    const forma = formaDoNomeEscrito(achada.obra, antes.slice(achada.de).trim()) ?? "nome da obra";
-    achadas.push({ de: achada.de, ate: m.index! + m[0].length, citacao: { tipo: "narrativa", obra: obraCitada({ referencia: achada.obra.id, ...extra }), autor: forma } });
+const ABREVIATURA = /(?:^|[^\p{L}])(?:\p{L}|al|arts?|incs?|pp?|n|cf|rel|min|des|dr|dra|sr|sra|prof|profa|ed|vol|proc|res|ex|obs)\.$/iu;
+
+/** Onde começa a frase em que está a posição: depois do último ".", "!" ou "?" seguido de espaço e maiúscula. */
+function comecoDaFrase(texto: string, ate: number): number {
+  let comeco = 0;
+  for (const m of texto.slice(0, ate).matchAll(/[.!?]["”’»)\]]*\s+(?=["“«(]?\p{Lu})/gu)) {
+    if (m[0][0] === "." && ABREVIATURA.test(texto.slice(Math.max(0, m.index! - 6), m.index! + 1))) continue;
+    comeco = m.index! + m[0].length;
   }
-  return achadas;
+  return comeco;
+}
+
+/**
+ * A lei, a decisão ou a norma escrita mais perto antes da chamada, na mesma
+ * frase (5g-3): "De acordo com a Lei nº 13.840, de 5 de junho de 2019, o
+ * tratamento [...] (Brasil, 2019)" dá "lei|13840". O que desempata a chamada.
+ */
+function numeroAntes(texto: string, ate: number): string | undefined {
+  return designacoesNoTexto(texto.slice(comecoDaFrase(texto, ate), ate)).at(-1)?.chave;
 }
 const NARRATIVA = new RegExp(String.raw`\((${ANO})(?:\s*,\s*([^()]+))?\)`, "giu");
 
@@ -409,11 +340,12 @@ export function criarReconhecedor(referencias: Referencia[]): (texto: string) =>
       const de = m.index!;
       const apud = dentro.split(/\s+apud\s+/i);
       let citacao: Citacao | null = null;
+      const desempate = numeroAntes(texto, de);
       if (apud.length === 2 && apud[0].trim()) {
-        const obras = obrasDoParentese(indice, apud[1]);
+        const obras = obrasDoParentese(indice, apud[1], desempate);
         if (obras?.length === 1) citacao = { tipo: "apud", original: apud[0].trim(), obra: obraCitada(obras[0]) };
       } else if (apud.length === 1) {
-        const obras = obrasDoParentese(indice, dentro);
+        const obras = obrasDoParentese(indice, dentro, desempate);
         if (obras) citacao = { tipo: "parenteses", obras: obras.map(obraCitada) };
       }
       if (citacao) achadas.push({ de, ate: de + m[0].length, citacao });
@@ -438,16 +370,13 @@ export function criarReconhecedor(referencias: Referencia[]): (texto: string) =>
         // "E Costa (2021)": o "E" é da frase, não do nome (sem isto o texto perderia o "E" ao virar citação).
         if (/^(e|and|et)$/i.test(palavras[i].texto)) continue;
         const nomes = antes.slice(palavras[i].de).trim();
-        const obra = obraLida(indice, nomes, m[1].toLowerCase(), m[2]);
+        const obra = obraLida(indice, nomes, m[1].toLowerCase(), m[2], numeroAntes(texto, palavras[i].de));
         if (!obra) continue;
         // Os nomes escritos por inteiro (5g-2) ficam como foram escritos: a forma do nome vai na citação.
         achadas.push({ de: palavras[i].de, ate: m.index! + m[0].length, citacao: { tipo: "narrativa", obra: obraCitada(obra), ...(obra.forma ? { autor: obra.forma } : {}) } });
         break;
       }
     }
-
-    // A lei, a decisão ou a norma pelo nome (5g-3): começa antes da chamada, e por isso ganha dela.
-    achadas.push(...citacoesPeloNome(indice, texto));
 
     achadas.sort((a, b) => a.de - b.de);
     return achadas.filter((a, i) => i === 0 || a.de >= achadas[i - 1].ate);

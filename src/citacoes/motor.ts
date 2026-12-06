@@ -50,7 +50,6 @@ import {
 } from "../documento/modelo";
 import { autoresDaChamadaDoItem, type ItemCsl } from "./csl-json";
 import { ehNomeCompleto } from "./nome-completo";
-import { citaPeloNome, ehPeloNome, nomeNaForma, semDataNoNome } from "./pelo-nome";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
 
 /**
@@ -107,14 +106,9 @@ export interface CitacaoMontada {
  *   - "nome do cadastro" (5g-2): sempre o do cadastro por extenso, "Juliana
  *     Martins Pavan (2025)" (citacoes/nome-completo.ts);
  *   - "só o ano": a pessoa escreve o nome no texto, e a citação põe só
- *     "(2025)", como o "Suprimir autor" do Zotero ("suppress-author" do CSL);
- *   - "nome da obra", "nome curto da obra" e "nome popular da obra" (5g-3): a
- *     lei, a jurisprudência e a norma técnica pelo nome, seguido da chamada
- *     que a norma pede: "Lei nº 13.840 (Brasil, 2019)" na ABNT, "Lei nº 13.840
- *     (2019)" na APA (citacoes/pelo-nome.ts). Numa obra de outro tipo, como o
- *     sobrenome.
+ *     "(2025)", como o "Suprimir autor" do Zotero ("suppress-author" do CSL).
  */
-export type FormaDoAutor = "sobrenome" | "nome completo" | "nome do cadastro" | "só o ano" | "nome da obra" | "nome curto da obra" | "nome popular da obra";
+export type FormaDoAutor = "sobrenome" | "nome completo" | "nome do cadastro" | "só o ano";
 
 /**
  * De onde vem a citação no texto (decisão 17). Nos estilos do Apud, do motor
@@ -320,10 +314,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     },
     nomesNaNarrativa(referencia, forma) {
       const obra = obras.get(referencia);
-      if (!obra) return [t(APAGADA)];
-      // Pelo nome (5g-3): o nome da obra, sem a chamada.
-      const nome = ehPeloNome(forma) ? nomeNaForma(obra.modelo, forma) : null;
-      return nome ? [t(nome)] : juntar(nomesDaChamada(referencia, obra, "narrativa", ctx, forma));
+      return obra ? juntar(nomesDaChamada(referencia, obra, "narrativa", ctx, forma)) : [t(APAGADA)];
     },
     original: (c) => juntar(pedacosDaOriginal(c, ctx)),
   };
@@ -491,8 +482,10 @@ function todosNaPrimeira(id: string, obra: Obra, ctx: Contexto): boolean {
   return n >= 3 && n <= 5;
 }
 
-/** "Lei nº 10.216, de 6 de abril de 2001" vira "Lei nº 10.216" (desde a 5g-3, em citacoes/pelo-nome.ts). */
-export { semDataNoNome };
+/** "Lei nº 10.216, de 6 de abril de 2001" vira "Lei nº 10.216": na chamada, o ano já vem depois. */
+export function semDataNoNome(titulo: string): string {
+  return titulo.replace(/,\s*de\s+\d{1,2}º?\s+de\s+\p{L}+\s+de\s+\d{4}\.?\s*$/u, "").trim() || titulo;
+}
 
 /** APA: a lei entra pelo título, mesmo com autor (Brasil). */
 const leiPeloTitulo = (regras: Regras) => regras.e("citação, lei", "pelo título, sem destaque");
@@ -776,12 +769,6 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
       // Lima, Costa e Reis (2018, p. 4). MLA, sem página: só os nomes. O texto livre antes (5d) vai
       // na frente do nome, "cf. Silva (2019)", e o depois, dentro dos parênteses.
       const obra = ctx.obras.get(c.obra.referencia);
-      // A lei, a jurisprudência e a norma técnica pelo nome (5g-3): o nome e a chamada que a norma pede.
-      const nome = obra && ehPeloNome(forma) && citaPeloNome(obra.modelo) ? nomeNaForma(obra.modelo, forma) : null;
-      if (obra && nome) {
-        pedacos = comOAntes(c.obra, [t(`${nome} `), ...chamadaDepoisDoNome(c.obra, obra, ctx)]);
-        break;
-      }
       const siglaAntes = obra && !ctx.jaCitadas.has(c.obra.referencia) && forma !== "só o ano" ? siglaNaPrimeira(obra) : "";
       const anos = obra ? [siglaAntes, anoEComplemento(c.obra, obra, regras)].filter(Boolean).join(", ") : "";
       pedacos = obra
@@ -810,21 +797,6 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
       break;
   }
   return comAMao(c, { pedacos: juntar(pedacos), obras, avisos });
-}
-
-/**
- * A chamada depois do nome da obra (5g-3): a que a norma pede, entre parênteses.
- * Quando a chamada já é o nome (a lei e a jurisprudência na APA, que entram
- * pelo título) ou a obra não tem autor, só o ano e o que vem depois dele: "Lei
- * nº 13.840 (2019, art. 5)". Senão, a chamada inteira, com o autor como a
- * norma o escreve (as maiúsculas, a sigla na primeira citação): "Lei nº 13.840
- * (Brasil, 2019, art. 5)", "ABNT NBR 6023 (Associação Brasileira de Normas
- * Técnicas [ABNT], 2018)". O texto livre antes vai na frente do nome.
- */
-function chamadaDepoisDoNome(o: ObraCitada, obra: Obra, ctx: Contexto): Pedaco[] {
-  const anos = anoEComplemento(o, obra, ctx.regras);
-  if (!obra.modelo.autores.length || entraPeloTitulo(obra.modelo.tipo, ctx.regras)) return anos ? [t(`(${anos})`)] : [];
-  return [t("("), ...nomesEAno(nomesDaChamada(o.referencia, obra, "parenteses", ctx), anos, ctx.regras), t(")")];
 }
 
 /**

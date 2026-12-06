@@ -38,7 +38,7 @@ const CAMPOS_DO_TIPO: Record<TipoDeReferencia, string[]> = {
   artigo: ["subtitulo", "publicacao", "paginas", "numeroEletronico"],
   site: ["editora", "cidade"],
   // Desde a 5c-2, a lei publicada no Diário Oficial: a publicação e as páginas.
-  lei: ["nomeConhecido", "ementa", "cidade", "editora", "publicacao", "paginas"],
+  lei: ["ementa", "cidade", "editora", "publicacao", "paginas"],
   // Desde a 5c-2, o repositório.
   tese: ["subtitulo", "tipoDoTrabalho", "grau", "editora", "repositorio", "cidade", "folhas"],
   relatorio: ["cidade", "editora"],
@@ -46,8 +46,8 @@ const CAMPOS_DO_TIPO: Record<TipoDeReferencia, string[]> = {
   noticia: ["publicacao"],
   "rede-social": ["perfil", "tipoDaPostagem", "publicacao", "cidade"],
   // Desde a 5f-1b, os tipos novos (as datas, os papéis, o caso e o texto da genérica têm testes à parte, em formulario-5f4.test.ts).
-  jurisprudencia: ["nomeConhecido", "ementa", "relator", "cidade", "editora", "publicacao", "paginas"],
-  "norma-tecnica": ["numero", "nomeConhecido", "subtitulo", "edicao", "cidade", "editora"],
+  jurisprudencia: ["ementa", "relator", "cidade", "editora", "publicacao", "paginas"],
+  "norma-tecnica": ["numero", "subtitulo", "edicao", "cidade", "editora"],
   patente: ["numero"],
   verbete: ["publicacao", "edicao", "cidade", "editora", "paginas"],
   "documento-de-arquivo": ["subtitulo", "cidade", "editora", "descricao", "arquivo", "localNoArquivo"],
@@ -618,15 +618,5 @@ describe("livro organizado no formulário", () => {
     const f = completo("capitulo");
     f.autoresOrganizadores = true;
     expect(aceitar(f).autoresOrganizadores).toBeUndefined();
-  });
-});
-
-describe("o nome pelo qual a obra é conhecida (5g-3)", () => {
-  it("na lei, na jurisprudência e na norma técnica, pelo “+”, sem a nota “este modelo não mostra” (é da citação)", () => {
-    for (const tipo of ["lei", "jurisprudencia", "norma-tecnica"] as const) {
-      const campo = camposDoTipo(tipo).find((c) => c.chave === "nomeConhecido");
-      expect(campo, tipo).toMatchObject({ rotulo: "Nome pelo qual é conhecida", raro: true, semNota: true });
-    }
-    expect(camposDoTipo("livro").some((c) => c.chave === "nomeConhecido")).toBe(false);
   });
 });

@@ -151,23 +151,3 @@ describe("trazer para a biblioteca sem duplicar (escolha do Francisco)", () => {
     expect(jaNaBiblioteca(naBiblioteca, capitulo)).toBeUndefined();
   });
 });
-
-describe("o nome pelo qual a obra é conhecida (5g-3)", () => {
-  it("o title-short do Zotero, na lei, na decisão e na norma, vira o nome conhecido; nos outros tipos, não", () => {
-    const zotero = (type: string, extra = {}) => ({ id: "x", type, title: "Lei nº 11.340, de 7 de agosto de 2006", "title-short": "Lei Maria da Penha", author: [{ literal: "Brasil" }], issued: { "date-parts": [[2006]] }, ...extra });
-    for (const type of ["legislation", "legal_case", "standard"]) expect(trazida(zotero(type)).referencia.nomeConhecido, type).toBe("Lei Maria da Penha");
-    const livro = trazida(zotero("book"));
-    expect(livro.referencia.nomeConhecido).toBeUndefined();
-  });
-
-  it("o nome conhecido vai como title-short só na saída, e a obra que volta igual não conta como editada fora", () => {
-    const lei: Referencia = { id: "brasil2006", tipo: "lei", autores: [{ instituicao: "Brasil" }], titulo: "Lei nº 11.340, de 7 de agosto de 2006", nomeConhecido: "Lei Maria da Penha", data: { ano: 2006 } };
-    // O processador dos estilos importados não o recebe: o PDF não muda sem a pessoa escolher.
-    expect(paraCslJson(lei)["title-short"]).toBeUndefined();
-    const [item] = levarEmCslJson([lei]);
-    expect(item["title-short"]).toBe("Lei Maria da Penha");
-    const volta = trazida(item);
-    expect(semCodigo(volta.referencia)).toEqual(semCodigo({ ...lei, chave: volta.referencia.chave } as Referencia));
-    expect(volta.perdas).toEqual([]);
-  });
-});

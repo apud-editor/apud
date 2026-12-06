@@ -43,13 +43,8 @@ import type { Biblioteca, ObraDaBiblioteca, OrigemDaObra } from "./biblioteca";
  *      documento sonoro, entrevista e correspondência, programa e conjunto de
  *      dados, pré-impressão, imagem, mapa, apresentação de slides), pelo mesmo
  *      motivo. Um arquivo da versão 3 abre como está.
- *   5. Etapa 5g-3: a lei, a jurisprudência e a norma técnica ganham o nome
- *      pelo qual são conhecidas (`nomeConhecido`, do .apud 35). Um arquivo da
- *      versão 4 abre como está. A versão subiu para que um Apud que só conhece
- *      a 4 recuse a biblioteca ("versão mais nova") em vez de mostrar a obra
- *      sem o campo novo no formulário.
  */
-export const VERSAO_DA_BIBLIOTECA = 5;
+export const VERSAO_DA_BIBLIOTECA = 4;
 
 /** O nome do arquivo, na pasta dos trabalhos. */
 export const ARQUIVO_DA_BIBLIOTECA = "Biblioteca.apudbiblioteca";

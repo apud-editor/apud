@@ -12,18 +12,12 @@
 // o Apud não sabe pôr num campo vai para `semForma`, pelo nome do campo no CSL-JSON, e volta
 // igual quando a obra for levada de novo; a tela diz o que ficou de fora (`perdas`).
 //
-// O nome pelo qual a lei, a jurisprudência ou a norma técnica é conhecida (5g-3) vai como o título
-// curto ("title-short", o "Título curto" do Zotero; o citation-js o leva como `shorttitle` no BibTeX e
-// `ST` no RIS) e volta dele, nesses três tipos. Só na saída: o `paraCslJson` também alimenta o
-// processador dos estilos importados, e o título curto mudaria a citação sem ninguém escolher.
-//
 // Nada aqui toca na rede, na tela ou no disco: o texto entra, as obras saem. O resultado passa
 // pela conferência do arquivo (conferirReferencia), e a tela o mostra para conferir antes de salvar.
 
 import { conferirReferencia } from "../arquivos/formato";
 import { novoIdDeReferencia, type Autor, type Data, type PapelNaObra, type Publicacao, type Referencia, type TipoDeReferencia } from "../documento/modelo";
 import { PAPEL_NO_CSL, paraCslJson, type ItemCsl } from "../citacoes/csl-json";
-import { citaPeloNome } from "../citacoes/pelo-nome";
 import { normalizarDoi } from "../referencias/doi";
 import { chavesLegiveis } from "../referencias/chave";
 
@@ -33,21 +27,13 @@ export const CAMPO_DO_APUD = "apud";
 // ---------------------------------------------------------------------------
 // Levar
 
-/** A obra como vai para fora: a do `paraCslJson` e, na lei, na jurisprudência e na norma técnica, o nome pelo qual é conhecida como título curto (5g-3). */
-function paraLevar(r: Referencia): ItemCsl {
-  const item = paraCslJson(r);
-  const conhecido = r.nomeConhecido?.trim();
-  if (conhecido && citaPeloNome(r)) item["title-short"] = conhecido;
-  return item;
-}
-
 /** As obras no CSL-JSON, com a chave legível como código e a cópia do Apud no campo extra. */
 export function levarEmCslJson(obras: readonly Referencia[]): ItemCsl[] {
   const chaves = chavesLegiveis(obras);
   return obras.map((r) => {
     const comAChave: Referencia = { ...r, chave: chaves[r.id] };
     const { id: _id, biblioteca: _ligacao, ...copia } = comAChave;
-    return { ...paraLevar(comAChave), id: chaves[r.id], [CAMPO_DO_APUD]: copia };
+    return { ...paraCslJson(comAChave), id: chaves[r.id], [CAMPO_DO_APUD]: copia };
   });
 }
 
@@ -267,7 +253,7 @@ export function deCslJson(item: unknown, opcoes: OpcoesDeTrazer): ObraTrazida | 
   // A cópia do Apud: vale inteira quando o item é o que ela levaria; senão, só o que o CSL-JSON não tem.
   const bruta = item[CAMPO_DO_APUD];
   const copia = objeto(bruta) ? conferirReferencia({ ...bruta, id }) : null;
-  if (copia && comoComparar(paraLevar(copia)) === comoComparar(item)) return { referencia: copia, perdas: [] };
+  if (copia && comoComparar(paraCslJson(copia)) === comoComparar(item)) return { referencia: copia, perdas: [] };
 
   const convertida = converter(item, id);
   if ("erro" in convertida) return convertida;
@@ -300,11 +286,6 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   const tituloInteiro = texto("title") ?? "";
   if (!tituloInteiro) perdas.push("a obra veio sem título");
   Object.assign(r, COM_SUBTITULO.has(tipo) ? separarSubtitulo(tituloInteiro) : { titulo: tituloInteiro });
-  // O título curto da lei, da jurisprudência e da norma técnica é o nome pelo qual ela é conhecida (5g-3).
-  if (citaPeloNome({ tipo })) {
-    const conhecido = texto("title-short");
-    if (conhecido) r.nomeConhecido = conhecido;
-  }
 
   // As pessoas.
   const autores = autoresDoCsl(pegar("author"));

@@ -71,7 +71,7 @@ describe("a ligação no arquivo .apud (versão 29)", () => {
     const ligado = { ...t, documento: { ...t.documento, referencias: [{ ...primeira, biblioteca: { codigo: "bxyz", revisao: 2 } }, ...resto] } };
     const texto = escreverArquivo(ligado);
     expect(JSON.parse(texto).versao).toBe(VERSAO_DO_ARQUIVO);
-    expect(VERSAO_DO_ARQUIVO).toBe(35);
+    expect(VERSAO_DO_ARQUIVO).toBe(34);
     const lido = lerArquivo(texto);
     if (!lido.ok) throw new Error(lido.erro);
     expect(lido.trabalho.documento.referencias[0].biblioteca).toEqual({ codigo: "bxyz", revisao: 2 });
@@ -230,17 +230,5 @@ describe("refazer a biblioteca a partir dos trabalhos (5e-2)", () => {
     const lojaBoa = criarLojaDaBiblioteca(boa);
     await lojaBoa.carregar();
     await expect(lojaBoa.refazer([], AGORA)).rejects.toThrow("em ordem");
-  });
-});
-
-describe("a biblioteca da versão 4 (5g-3), com leis, jurisprudência e norma técnica", () => {
-  // Gravada pelo escreverBiblioteca do Apud da 5g-2 (main em 6f63988), antes de a 5g-3 subir a versão.
-  const texto = readFileSync(new URL("../arquivos/exemplos/biblioteca-versao-4.apudbiblioteca", import.meta.url), "utf8");
-  it("abre e volta igual ao salvar (a não ser pela versão)", () => {
-    expect(JSON.parse(texto).versao).toBe(4);
-    const r = lerBiblioteca(texto);
-    if (!r.ok) throw new Error(r.erro);
-    expect(r.biblioteca.obras.map((o) => o.obra.tipo)).toEqual(["lei", "lei", "lei", "jurisprudencia", "norma-tecnica"]);
-    expect(escreverBiblioteca(r.biblioteca)).toBe(texto.replace(/"versao": 4/, `"versao": ${VERSAO_DA_BIBLIOTECA}`));
   });
 });
