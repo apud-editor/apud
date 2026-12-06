@@ -6,10 +6,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 06/12/2026 (depois da 5g-1). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
-
-## 5g-2, o nome completo na citação
-1. **Na APA, o órgão de governo com subordinação entra com todos os níveis** (5g-1): "(Ministério da Saúde. Secretaria de Atenção à Saúde, 2014)". A APA 7 (9.11) pede o órgão mais específico como autor, "(Secretaria de Atenção à Saúde, 2014)", e os de cima como editora. Pede um valor novo na regra "citação, entidade subordinada" (o mais específico) e a mesma mudança na lista do estilo da APA; muda o PDF desses trabalhos em APA. O caso `instituicao-subordinada` da conferência mostra a forma de hoje.
+- Conferido no código em 06/12/2026 (depois da 5g-2). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## Sistemas numérico e de notas
 1. **A obra "fora da lista" num estilo numérico** sai, no texto, na forma autor e data do Apud, como a obra original de um apud (5f-1a). Os Sistemas decidem a forma dela.
@@ -45,6 +42,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 10. **A logo do modelo** é mais uma imagem da capa: as imagens vêm de `imagensDoTrabalho(doc, modelo)`, e as faixas, de `faixasDaFolha`, como no PDF (4a-4).
 11. **O destaque seu na APA** (5g-1): o "[ênfase adicionada]" vai logo depois do trecho em itálico da citação com grifo: antes dela, ou, na narrativa, depois dela (`posicionarEnfase`); na citação longa, olhando todos os parágrafos (`enfaseNosParagrafos`), em src/conversor/typst.ts.
 12. **A conferência ABNT ↔ APA também no Word** (5g-1, 6c): o gabarito (testes/conferencia/gabarito.txt) ganha a saída do .docx de cada caso.
+13. **O nome completo e o órgão subordinado** (5g-2): a forma "nome do cadastro" chega pronta nos pedaços da citação (`CitacaoMontada.pedacos`), como as outras; na APA, a editora do órgão subordinado já vem no item da lista (o `publisher` de src/citacoes/preparar.ts).
 
 ## Polimento (decisão 26)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
@@ -90,6 +88,9 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 11. **O Plano do projeto** (o artefato) pode ganhar uma linha com o motor escolhido (citeproc-js pela CPAL) e o resultado das provas, se o Francisco quiser.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **Da 5g-2:**
+  - na pergunta "o modelo mudou" de um trabalho em APA, o valor de antes da regra "referências, entidade subordinada" aparece como "o nome inteiro em maiúsculas" (o nome do valor vem da ABNT; a APA nunca pôs em maiúsculas);
+  - na janela de citar, o resumo da seção "Citação direta e autor no texto" mostra o nome da forma guardada ("nome completo", "nome do cadastro"), e não o nome do botão.
 - **O formulário guarda o que não mostra** quando o tipo não muda (5f-1a): o DOI (já aparece escrito no alto), o `semForma` (o que o CSL-JSON, o BibTeX e o RIS trouxeram sem lugar no Apud) e o que veio do Zotero e o tipo não usa. De propósito: a obra volta igual ao levar. Desde a 5f-4a, todo dado de descrição (ISBN, idioma, coleção…) e todo papel que a obra traz aparecem na tela, de qualquer tipo, para a pessoa poder apagar.
 - **Os dados que só o Apud guarda** voltam da cópia mesmo quando a obra foi editada no Zotero. A exceção são os que ficam dentro dos nomes: o nome conhecido e as partes da instituição só voltam com a cópia inteira; na jurisprudência, a jurisdição volta pelo tribunal (5f-2a).
 - **Um modelo de baixo que já tem um problema impede apagar o de cima**, com o motivo (PR #104). Se acontecer, dá para soltar pela soma das camadas, sem a conferência pelo resultado.

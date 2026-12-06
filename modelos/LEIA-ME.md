@@ -128,7 +128,8 @@ modelo, de qualquer norma (desde a parte 5a-3; a lista fica em
 o Apud aplica tem um valor em todo modelo: o Em branco dá o valor neutro (o que
 vale quando a norma não diz nada), e a ABNT e a APA escrevem o seu. Exemplo:
 `citação, entidade subordinada` é `o nome inteiro` no Em branco e `só a
-entidade principal` na ABNT. Por isso uma regra dessas não pode ficar
+entidade principal` na ABNT (na APA, desde a 5g-2, `só a entidade mais
+específica`, com os órgãos de cima como editora na lista: APA 7, 9.11). Por isso uma regra dessas não pode ficar
 `desligada`: para não aplicar, escreva o valor neutro. As regras que só dizem o
 que a norma pede (`citação, várias obras`, os modelos de referência) podem ficar
 desligadas.
