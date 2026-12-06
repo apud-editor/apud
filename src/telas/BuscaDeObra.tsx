@@ -46,6 +46,11 @@ export interface BuscaInicial {
 interface Props {
   /** Uma busca que um PDF deixou pronta. */
   inicial?: BuscaInicial | null;
+  /**
+   * Avisa que a busca inicial já foi usada: quem a guarda deve esquecê-la. Sem isto, ao fechar o formulário
+   * (Cancelar ou Salvar) esta tela monta de novo, lê a mesma busca e abre o formulário outra vez.
+   */
+  aoUsarInicial?: () => void;
   /** As fontes de agora: uma obra que já está entre elas não vira outra igual. */
   referencias: readonly Referencia[];
   /** Quem consulta o Crossref pelo DOI. Só os testes trocam; no programa vale o padrão (a internet). */
@@ -78,7 +83,7 @@ type EstadoDaBusca =
   | { tipo: "lista"; obras: ObraEncontrada[] }
   | { tipo: "usada" };
 
-export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial }: Props) {
+export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial, aoUsarInicial }: Props) {
   const [texto, setTexto] = useState("");
   /** O PDF de onde veio o texto do campo; some quando a pessoa o muda (aí a busca já não é a do PDF). */
   const [doPdf, setDoPdf] = useState<BuscaInicial["doPdf"]>(undefined);
@@ -143,6 +148,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
   // Um PDF deixou a busca pronta (5f-5a): o campo se preenche e, com um DOI ou ISBN achado, a busca já roda.
   useEffect(() => {
     if (!inicial) return;
+    aoUsarInicial?.();
     setTexto(inicial.texto);
     setDoPdf(inicial.doPdf);
     setAvisoDoPdf(inicial.aviso ?? null);
