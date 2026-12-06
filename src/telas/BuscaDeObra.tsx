@@ -11,6 +11,7 @@ import type { Biblioteca, ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
 import type { Consultador, OrigemDaBusca } from "../referencias/buscaDoi";
 import { buscarObra } from "../referencias/buscaDeObra";
+import { avisoDaConferenciaDoDoi } from "../pdf/achados";
 import { oQueFoiColado, type ObraEncontrada } from "../referencias/buscaIsbn";
 import type { PedidoDeEndereco } from "../referencias/rede";
 import { resumoDaReferencia } from "../referencias/lista";
@@ -23,9 +24,28 @@ export interface OrigemDaBuscaNaTela {
   /** O que a pessoa colou: um DOI, um ISBN, ou o título (uma obra da lista). */
   busca: "doi" | "isbn" | "titulo";
   avisos: string[];
+  /** O nome do PDF de onde veio o DOI ou o ISBN (5f-5a): o formulário diz "pelo DOI achado no PDF …". */
+  doPdf?: string;
+}
+
+/**
+ * Uma busca que um PDF deixa pronta (5f-5a): o DOI ou ISBN achado nele (e a busca roda sozinha) ou o título que se
+ * leu (o campo abre preenchido, e quem busca é a pessoa, depois de conferir). `chave` muda a cada PDF.
+ */
+export interface BuscaInicial {
+  chave: number;
+  texto: string;
+  /** Busca já, sem esperar o clique (o DOI e o ISBN achados). */
+  buscarJa: boolean;
+  /** A frase sob o campo ("Não achei o DOI em x.pdf. Escrevi o título que li no PDF; confira e busque."). */
+  aviso?: string;
+  /** O PDF de onde veio: o nome e o texto da primeira página, para conferir o título da obra que o DOI trouxer. */
+  doPdf?: { nome: string; primeiraPagina: string };
 }
 
 interface Props {
+  /** Uma busca que um PDF deixou pronta. */
+  inicial?: BuscaInicial | null;
   /** As fontes de agora: uma obra que já está entre elas não vira outra igual. */
   referencias: readonly Referencia[];
   /** Quem consulta o Crossref pelo DOI. Só os testes trocam; no programa vale o padrão (a internet). */
@@ -54,12 +74,15 @@ type EstadoDaBusca =
   | { tipo: "erro"; mensagem: string }
   | { tipo: "repetida"; existente: Referencia }
   /** Está na biblioteca e não no trabalho. */
-  | { tipo: "na-biblioteca"; obra: ObraDaBiblioteca; referencia: Referencia; avisos: string[]; servico: OrigemDaBusca; busca: "doi" | "isbn" }
+  | { tipo: "na-biblioteca"; obra: ObraDaBiblioteca; referencia: Referencia; avisos: string[]; servico: OrigemDaBusca; busca: "doi" | "isbn"; doPdf?: string }
   | { tipo: "lista"; obras: ObraEncontrada[] }
   | { tipo: "usada" };
 
-export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista }: Props) {
+export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "trabalho", biblioteca, aoAchar, aoEditarRepetida, aoMostrarLista, inicial }: Props) {
   const [texto, setTexto] = useState("");
+  /** O PDF de onde veio o texto do campo; some quando a pessoa o muda (aí a busca já não é a do PDF). */
+  const [doPdf, setDoPdf] = useState<BuscaInicial["doPdf"]>(undefined);
+  const [avisoDoPdf, setAvisoDoPdf] = useState<string | null>(null);
   const [estado, setEstado] = useState<EstadoDaBusca>({ tipo: "parado" });
   // A busca em andamento. Fechar a tela (ou cancelar) a interrompe.
   const buscaEmCurso = useRef<AbortController | null>(null);
@@ -74,27 +97,32 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
   /** A obra está na biblioteca da pessoa (e, na gaveta, ainda não no trabalho)? */
   const daBiblioteca = (r: Referencia) => (biblioteca?.biblioteca ? jaNaBiblioteca(biblioteca.biblioteca, r) : undefined);
 
-  const buscar = async () => {
+  const buscar = async (pesquisa = texto, deUmPdf = doPdf) => {
     buscaEmCurso.current?.abort();
     const controle = new AbortController();
     buscaEmCurso.current = controle;
+    setAvisoDoPdf(null);
     setEstado({ tipo: "buscando" });
-    const desfecho = await buscarObra(texto, referencias, controle.signal, { consultar, pedir });
+    const desfecho = await buscarObra(pesquisa, referencias, controle.signal, { consultar, pedir });
     // Cancelada, ou já começou outra busca: esta resposta não vale mais.
     if (buscaEmCurso.current !== controle) return;
     buscaEmCurso.current = null;
     switch (desfecho.tipo) {
       case "achou": {
-        const busca = oQueFoiColado(texto).tipo === "isbn" ? "isbn" : "doi";
+        const busca = oQueFoiColado(pesquisa).tipo === "isbn" ? "isbn" : "doi";
+        // Achado pelo DOI de um PDF: o título da obra tem de aparecer na primeira página dele (5f-5a).
+        const conferencia = deUmPdf && busca === "doi" ? avisoDaConferenciaDoDoi(desfecho.referencia, deUmPdf.primeiraPagina) : null;
+        const avisos = conferencia ? [...desfecho.avisos, conferencia] : desfecho.avisos;
         const igual = daBiblioteca(desfecho.referencia);
         if (igual) {
-          setEstado({ tipo: "na-biblioteca", obra: igual, referencia: desfecho.referencia, avisos: desfecho.avisos, servico: desfecho.origem, busca });
+          setEstado({ tipo: "na-biblioteca", obra: igual, referencia: desfecho.referencia, avisos, servico: desfecho.origem, busca, doPdf: deUmPdf?.nome });
           break;
         }
         // Abre o formulário já preenchido. Nada é salvo: a pessoa confere e salva.
         setEstado({ tipo: "parado" });
         setTexto("");
-        aoAchar(desfecho.referencia, { servico: desfecho.origem, busca, avisos: desfecho.avisos });
+        setDoPdf(undefined);
+        aoAchar(desfecho.referencia, { servico: desfecho.origem, busca, avisos, ...(deUmPdf ? { doPdf: deUmPdf.nome } : {}) });
         break;
       }
       case "lista":
@@ -111,6 +139,18 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
         break;
     }
   };
+
+  // Um PDF deixou a busca pronta (5f-5a): o campo se preenche e, com um DOI ou ISBN achado, a busca já roda.
+  useEffect(() => {
+    if (!inicial) return;
+    setTexto(inicial.texto);
+    setDoPdf(inicial.doPdf);
+    setAvisoDoPdf(inicial.aviso ?? null);
+    setEstado({ tipo: "parado" });
+    if (inicial.buscarJa) void buscar(inicial.texto, inicial.doPdf);
+    // Só quando chega um PDF novo (a chave muda); `buscar` lê o que está na tela naquele momento.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inicial?.chave]);
 
   const cancelarBusca = () => {
     buscaEmCurso.current?.abort();
@@ -138,7 +178,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
         noValidate
         onSubmit={(ev) => {
           ev.preventDefault();
-          if (!buscando) void buscar();
+          if (!buscando) void buscar(texto, doPdf);
         }}
       >
         <label className="gaveta-rotulo" htmlFor="busca-de-obra">
@@ -156,6 +196,9 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
             aria-describedby={estado.tipo === "erro" ? "busca-de-obra-erro" : undefined}
             onChange={(ev) => {
               setTexto(ev.target.value);
+              // Mudou o texto que o PDF deixou: a busca já não é a do PDF.
+              setDoPdf(undefined);
+              setAvisoDoPdf(null);
               if (estado.tipo === "erro" || estado.tipo === "repetida" || estado.tipo === "na-biblioteca" || estado.tipo === "usada") setEstado({ tipo: "parado" });
             }}
           />
@@ -169,7 +212,12 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
             </button>
           )}
         </div>
-        {estado.tipo === "parado" && !listaAberta && (
+        {estado.tipo === "parado" && !listaAberta && avisoDoPdf && (
+          <p className="aviso-doi" role="status">
+            {avisoDoPdf}
+          </p>
+        )}
+        {estado.tipo === "parado" && !listaAberta && !avisoDoPdf && (
           <p className="dica-form">Um DOI ou um ISBN abre a obra para você conferir antes de salvar. Um título mostra as obras parecidas, e você escolhe a certa.</p>
         )}
         {(buscando || espera.visivel) && (
@@ -226,7 +274,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
                 className="btn"
                 title="Cadastra os dados que acabei de buscar como outra obra"
                 onClick={() => {
-                  aoAchar(estado.referencia, { servico: estado.servico, busca: estado.busca, avisos: estado.avisos });
+                  aoAchar(estado.referencia, { servico: estado.servico, busca: estado.busca, avisos: estado.avisos, ...(estado.doPdf ? { doPdf: estado.doPdf } : {}) });
                   setEstado({ tipo: "parado" });
                   setTexto("");
                 }}

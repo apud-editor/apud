@@ -185,3 +185,8 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O "colar no @"** (5f-2c): o DOI ou o ISBN colado no "@" abre a janelinha com a referência pronta ("Conferir no formulário" ou "Citar").
 - **A dica "Este modelo não mostra este dado" para o que não é texto** (5f-4a): os papéis, a obra original, as datas do julgamento e do depósito e o caso do tipo são sondados pelo estilo (`camposQueOModeloMostra`).
 - **A conferência no Windows da BrasilAPI e da Open Library** continua aberta (grupo da 5f-5 em `pendencias.md`).
+
+## Resolvidas na 5f-5a, arrastar o PDF (06/12/2026)
+- **Arrastar o PDF** (5f-5, pedido do Francisco): um PDF solto na gaveta ou no Painel, ou escolhido em "Trazer…", abre o formulário preenchido pelo DOI (ou ISBN) achado nele, ou a busca por título já preenchida; vários PDFs abrem a lista de "Trazer…" com os achados marcados e os não achados à parte.
+- **A janela "Abrir" também mostra .pdf** e aceita vários arquivos (`escolher_obras` agora devolve os arquivos em bytes, `src/trazer/arquivos-soltos.ts`).
+- **A espera que nunca aparecia no modo de desenvolvimento** (descoberta na 5f-5a): `criarEspera.parar` não zerava `ativa`, e o React, que monta duas vezes em desenvolvimento, deixava o carregando sem aparecer. No programa instalado não acontecia.

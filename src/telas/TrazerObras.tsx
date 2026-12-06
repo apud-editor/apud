@@ -16,11 +16,29 @@ import type { ArquivoEscolhido } from "../arquivos/armazenamento";
 import { lerArquivoDeFora } from "../trazer/arquivo";
 import { trazerParaABiblioteca } from "../trazer/biblioteca";
 import type { ObraTrazida } from "../trazer/csl-json";
+import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import { resumoDaReferencia } from "../referencias/lista";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
+
+/** Uma obra da lista para conferir: o que veio do arquivo ou do PDF, e de onde. */
+export interface ObraDaLista extends ObraTrazida {
+  /** O que a linha diz de onde a obra veio ("Artigo de revista · pelo DOI achado em x.pdf"), depois do tipo. */
+  nota?: string;
+  /** Um aviso que fica à vista na linha (o DOI achado no PDF pode ser de outra obra). */
+  alerta?: string;
+  /** Quando a obra veio de uma busca (o PDF), o formulário diz a origem, e não "veio do arquivo". */
+  origemDaBusca?: OrigemDaBuscaNaTela;
+}
+
+/** Um PDF em que o Apud não achou a obra: o nome, o motivo e o palpite do título para a busca preenchida. */
+export interface PdfSemObra {
+  nome: string;
+  motivo: string;
+  titulo?: string;
+}
 
 interface Props {
   arquivo: ArquivoEscolhido;
@@ -43,7 +61,7 @@ interface Props {
 
 type Leitura = { tipo: "lendo" } | { tipo: "erro"; mensagem: string } | { tipo: "lida"; obras: ObraTrazida[]; erros: string[] };
 
-const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
+export const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
 
 /** As posições das obras que a biblioteca já tem (ou que o mesmo arquivo já trouxe antes). */
 export function posicoesJaNaBiblioteca(biblioteca: Biblioteca | null, obras: readonly Referencia[]): Set<number> {
@@ -52,7 +70,7 @@ export function posicoesJaNaBiblioteca(biblioteca: Biblioteca | null, obras: rea
 }
 
 interface ListaProps {
-  obras: readonly ObraTrazida[];
+  obras: readonly ObraDaLista[];
   marcadas: ReadonlySet<number>;
   repetidas: ReadonlySet<number>;
   aoMarcar: (indice: number, marcada: boolean) => void;
@@ -82,8 +100,15 @@ export function ListaParaConferir({ obras, marcadas, repetidas, aoMarcar, aoConf
                 <br />
                 <span className="dica-form">
                   {resumo.tipo}
-                  {repetidas.has(i) ? " · já está na biblioteca" : ""}
+                  {o.nota ? ` · ${o.nota}` : ""}
                 </span>
+                {repetidas.has(i) && (
+                  <>
+                    <br />
+                    <span className="marca-da-busca">já está na biblioteca</span>
+                  </>
+                )}
+                {o.alerta && <span className="aviso-doi alerta-da-obra">{o.alerta}</span>}
               </span>
               <button type="button" className="mini" onClick={() => aoConferir(i)}>
                 Conferir
@@ -106,35 +131,45 @@ export function ListaParaConferir({ obras, marcadas, repetidas, aoMarcar, aoConf
   );
 }
 
-export default function TrazerObras({ arquivo, existentes, outras, biblioteca, estilo, tambemNoTrabalho, aoTrazer, aoFechar }: Props) {
-  const [leitura, setLeitura] = useState<Leitura>({ tipo: "lendo" });
-  const [obras, setObras] = useState<ObraTrazida[]>([]);
-  const [marcadas, setMarcadas] = useState<Set<number>>(new Set());
+export const cabecalhoDeTrazer = (
+  <div className="gaveta-secao-topo">
+    <span className="gaveta-rotulo">Trazer obras</span>
+  </div>
+);
+
+interface ObrasParaTrazerProps {
+  obras: ObraDaLista[];
+  /** A frase do alto, sobre o que foi lido. */
+  introducao: string;
+  /** O nome do arquivo de onde as obras vieram (o formulário diz "Esta obra veio do arquivo …"); sem ele, cada obra traz a própria origem. */
+  arquivo?: string;
+  /** Os itens que não deram para ler, com o motivo (recolhido, no alto). */
+  erros?: string[];
+  /** Os PDFs em que o Apud não achou a obra, numa parte à parte, cada um com o botão de buscar pelo título. */
+  semObra?: PdfSemObra[];
+  aoBuscarPeloTitulo?: (pdf: PdfSemObra) => void;
+  existentes: string[];
+  outras?: readonly Referencia[];
+  biblioteca: Biblioteca | null;
+  estilo?: EstiloDoFormulario;
+  tambemNoTrabalho: boolean;
+  aoTrazer: Props["aoTrazer"];
+  aoFechar: () => void;
+}
+
+/**
+ * A lista das obras lidas, para marcar as que vêm, conferir uma a uma e trazer (a 5f-4b, do arquivo; a 5f-5a, dos PDFs).
+ * Nada entra enquanto a pessoa não clicar em "Trazer".
+ */
+export function ObrasParaTrazer({ obras: lidas, introducao, arquivo, erros = [], semObra = [], aoBuscarPeloTitulo, existentes, outras, biblioteca, estilo, tambemNoTrabalho, aoTrazer, aoFechar }: ObrasParaTrazerProps) {
+  const [obras, setObras] = useState<ObraDaLista[]>(lidas);
+  // As obras novas já vêm marcadas, e as repetidas (já na biblioteca) desmarcadas.
+  const [marcadas, setMarcadas] = useState<Set<number>>(() => {
+    const jaTem = posicoesJaNaBiblioteca(biblioteca, lidas.map((o) => o.referencia));
+    return new Set(lidas.map((_, i) => i).filter((i) => !jaTem.has(i)));
+  });
   const [conferindo, setConferindo] = useState<number | null>(null);
   const [feito, setFeito] = useState<{ entraram: number; jaEstavam: number } | null | "falhou">(null);
-  const espera = useEspera(leitura.tipo === "lendo");
-
-  // Lê o arquivo uma vez. As obras novas já vêm marcadas, e as repetidas (já na biblioteca) desmarcadas.
-  useEffect(() => {
-    let vivo = true;
-    lerArquivoDeFora(arquivo.arquivo, arquivo.conteudo, { existentes }).then(
-      (r) => {
-        if (!vivo) return;
-        if ("erro" in r) return setLeitura({ tipo: "erro", mensagem: r.erro });
-        const lidas = r.obras;
-        const jaTem = posicoesJaNaBiblioteca(biblioteca, lidas.map((o) => o.referencia));
-        setObras(lidas);
-        setMarcadas(new Set(lidas.map((_, i) => i).filter((i) => !jaTem.has(i))));
-        setLeitura({ tipo: "lida", obras: lidas, erros: r.erros });
-      },
-      () => vivo && setLeitura({ tipo: "erro", mensagem: `Não consegui ler “${arquivo.arquivo}”.` }),
-    );
-    return () => {
-      vivo = false;
-    };
-    // Lê uma vez, ao abrir; a biblioteca e os códigos de agora entram na conta e não a refazem.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arquivo]);
 
   const repetidas = useMemo(() => posicoesJaNaBiblioteca(biblioteca, obras.map((o) => o.referencia)), [biblioteca, obras]);
 
@@ -145,16 +180,10 @@ export default function TrazerObras({ arquivo, existentes, outras, biblioteca, e
     setFeito(aoTrazer(escolhidas, tambem) ?? "falhou");
   };
 
-  const cabecalho = (
-    <div className="gaveta-secao-topo">
-      <span className="gaveta-rotulo">Trazer obras</span>
-    </div>
-  );
-
   if (feito) {
     return (
       <div className="trazer-obras" role="status">
-        {cabecalho}
+        {cabecalhoDeTrazer}
         {feito === "falhou" ? (
           <p className="erro-doi">A biblioteca não está aberta, e nenhuma obra entrou. Tente de novo daqui a pouco.</p>
         ) : (
@@ -174,42 +203,12 @@ export default function TrazerObras({ arquivo, existentes, outras, biblioteca, e
     );
   }
 
-  if (leitura.tipo === "lendo") {
-    return (
-      <div className="trazer-obras">
-        {cabecalho}
-        {espera.visivel && (
-          <p className="dica-form" role="status">
-            <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />
-            Lendo o arquivo
-          </p>
-        )}
-      </div>
-    );
-  }
-
-  if (leitura.tipo === "erro") {
-    return (
-      <div className="trazer-obras">
-        {cabecalho}
-        <p className="erro-doi" role="alert">
-          {leitura.mensagem.charAt(0).toUpperCase() + leitura.mensagem.slice(1)}
-        </p>
-        <div className="acoes-form">
-          <button type="button" className="btn" onClick={aoFechar}>
-            Fechar
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   if (conferindo !== null && obras[conferindo]) {
     const o = obras[conferindo];
     return (
       <FormularioDeReferencia
         base={o.referencia}
-        origemDoArquivo={{ arquivo: arquivo.arquivo, perdas: o.perdas }}
+        origemDoArquivo={{ arquivo: o.origemDaBusca?.doPdf ?? arquivo ?? "", perdas: o.perdas, busca: o.origemDaBusca }}
         existentes={[...existentes, ...obras.filter((_, i) => i !== conferindo).map((x) => x.referencia.id)]}
         outras={[...(outras ?? []), ...obras.filter((_, i) => i !== conferindo).map((x) => x.referencia)]}
         estilo={estilo}
@@ -226,15 +225,13 @@ export default function TrazerObras({ arquivo, existentes, outras, biblioteca, e
   const todasMarcadas = marcadas.size === total;
   return (
     <div className="trazer-obras">
-      {cabecalho}
-      <p className="dica-form">
-        {total === 0 ? `Não achei nenhuma obra em “${arquivo.arquivo}”.` : `${plural(total, "obra", "obras")} em “${arquivo.arquivo}”. Marque as que quer trazer; clique em “Conferir” para ver ou corrigir uma obra antes.`}
-      </p>
-      {leitura.erros.length > 0 && (
+      {cabecalhoDeTrazer}
+      <p className="dica-form">{introducao}</p>
+      {erros.length > 0 && (
         <details className="trazer-perdas aviso-doi">
-          <summary>{plural(leitura.erros.length, "obra não deu para ler", "obras não deram para ler")}</summary>
+          <summary>{plural(erros.length, "obra não deu para ler", "obras não deram para ler")}</summary>
           <ul>
-            {leitura.erros.map((e) => (
+            {erros.map((e) => (
               <li key={e}>{e}</li>
             ))}
           </ul>
@@ -263,6 +260,31 @@ export default function TrazerObras({ arquivo, existentes, outras, biblioteca, e
           />
         </>
       )}
+      {semObra.length > 0 && (
+        <>
+          <div className="gaveta-secao-topo sem-obra-topo">
+            <span className="gaveta-rotulo">{`Não achei a obra (${semObra.length})`}</span>
+          </div>
+          <ul className="fontes trazer-lista pdfs-sem-obra">
+            {semObra.map((p, i) => (
+              <li key={`${p.nome}-${i}`} className="fonte">
+                <div className="fonte-linha">
+                  <span className="fonte-texto">
+                    <span className="nome-do-pdf">{p.nome}</span>
+                    <br />
+                    <span className="dica-form">{p.motivo}</span>
+                  </span>
+                  {aoBuscarPeloTitulo && (
+                    <button type="button" className="mini" onClick={() => aoBuscarPeloTitulo(p)}>
+                      Buscar pelo título
+                    </button>
+                  )}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <div className="acoes-form">
         <button type="button" className="btn" onClick={aoFechar}>
           Cancelar
@@ -272,5 +294,75 @@ export default function TrazerObras({ arquivo, existentes, outras, biblioteca, e
         </button>
       </div>
     </div>
+  );
+}
+
+export default function TrazerObras({ arquivo, existentes, outras, biblioteca, estilo, tambemNoTrabalho, aoTrazer, aoFechar }: Props) {
+  const [leitura, setLeitura] = useState<Leitura>({ tipo: "lendo" });
+  const espera = useEspera(leitura.tipo === "lendo");
+
+  // Lê o arquivo uma vez.
+  useEffect(() => {
+    let vivo = true;
+    lerArquivoDeFora(arquivo.arquivo, arquivo.conteudo, { existentes }).then(
+      (r) => {
+        if (!vivo) return;
+        if ("erro" in r) return setLeitura({ tipo: "erro", mensagem: r.erro });
+        setLeitura({ tipo: "lida", obras: r.obras, erros: r.erros });
+      },
+      () => vivo && setLeitura({ tipo: "erro", mensagem: `Não consegui ler “${arquivo.arquivo}”.` }),
+    );
+    return () => {
+      vivo = false;
+    };
+    // Lê uma vez, ao abrir; a biblioteca e os códigos de agora entram na conta e não a refazem.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arquivo]);
+
+  if (leitura.tipo === "lendo") {
+    return (
+      <div className="trazer-obras">
+        {cabecalhoDeTrazer}
+        {espera.visivel && (
+          <p className="dica-form" role="status">
+            <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />
+            Lendo o arquivo
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (leitura.tipo === "erro") {
+    return (
+      <div className="trazer-obras">
+        {cabecalhoDeTrazer}
+        <p className="erro-doi" role="alert">
+          {leitura.mensagem.charAt(0).toUpperCase() + leitura.mensagem.slice(1)}
+        </p>
+        <div className="acoes-form">
+          <button type="button" className="btn" onClick={aoFechar}>
+            Fechar
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const total = leitura.obras.length;
+  return (
+    <ObrasParaTrazer
+      obras={leitura.obras}
+      arquivo={arquivo.arquivo}
+      erros={leitura.erros}
+      introducao={total === 0 ? `Não achei nenhuma obra em “${arquivo.arquivo}”.` : `${plural(total, "obra", "obras")} em “${arquivo.arquivo}”. Marque as que quer trazer; clique em “Conferir” para ver ou corrigir uma obra antes.`}
+      existentes={existentes}
+      outras={outras}
+      biblioteca={biblioteca}
+      estilo={estilo}
+      tambemNoTrabalho={tambemNoTrabalho}
+      aoTrazer={aoTrazer}
+      aoFechar={aoFechar}
+    />
   );
 }

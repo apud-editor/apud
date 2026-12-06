@@ -15,6 +15,7 @@ import { Logo } from "../marca/Marca";
 import fonteDoCatalogo from "../citacoes/catalogo-fonte.json";
 import cpal from "../licencas/citeproc-js-CPAL-1.0.txt?raw";
 import avisoDoCiteproc from "../licencas/citeproc-js-LICENSE.txt?raw";
+import licencaDoPdfjs from "../licencas/pdfjs-LICENSE-Apache-2.0.txt?raw";
 
 /** O crédito que a CPAL pede (Exhibit B do citeproc-js), sem tradução: é o texto do autor. */
 export const CREDITO_DO_CITEPROC = "(c) Frank Bennett · citeproc-js implements the Citation Style Language · citationstyles.org";
@@ -35,6 +36,7 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "brotli-dec-wasm", papel: "abre o catálogo de estilos", licenca: "MIT ou Apache-2.0", endereco: "https://github.com/ustclug-dev/brotli-dec-wasm" },
   { nome: "citation-js", papel: "lê e escreve os arquivos BibTeX e RIS ao trazer e levar obras", licenca: "MIT", endereco: "https://citation.js.org" },
   { nome: "moo", papel: "ajuda a citation-js a ler o BibTeX", licenca: "BSD-3-Clause", endereco: "https://github.com/no-context/moo" },
+  { nome: "pdf.js", papel: "lê o texto dos PDFs que você traz, para achar o DOI e buscar a obra", licenca: "Apache-2.0", endereco: "https://mozilla.github.io/pdf.js/" },
   { nome: "Typst", papel: "monta as páginas do PDF", licenca: "Apache-2.0", endereco: "https://typst.app" },
   { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
   { nome: "Open Sans", papel: "a fonte da tela", licenca: "OFL-1.1", endereco: "https://fonts.google.com/specimen/Open+Sans" },
@@ -98,6 +100,10 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
           <summary>Ler a licença do citeproc-js (CPAL-1.0)</summary>
           <pre>{avisoDoCiteproc.trim()}</pre>
           <pre>{cpal.trim()}</pre>
+        </details>
+        <details className="sobre-licenca-inteira">
+          <summary>Ler a licença do pdf.js (Apache-2.0)</summary>
+          <pre>{licencaDoPdfjs.trim()}</pre>
         </details>
         <div className="troca-botoes">
           <button type="button" className="btn primario" onClick={aoFechar}>

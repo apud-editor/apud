@@ -52,11 +52,26 @@ export async function buscarObra(entrada: string, referencias: readonly Referenc
 /** O título do formulário aberto pela busca: diz o que a pessoa colou e de onde veio. */
 export const TITULO_DA_CONFERENCIA = { doi: "Conferir a fonte do DOI", isbn: "Conferir o livro do ISBN", titulo: "Conferir a obra encontrada" } as const;
 
-/** O que o formulário diz sobre a origem dos dados ("Estes dados vieram da BrasilAPI…"). */
-export const deOndeVieram = (servico: OrigemDaBusca): string => `Estes dados vieram ${servico === "Crossref" ? "do" : "da"} ${servico}.`;
+/** O título do formulário aberto por um PDF (5f-5a): o DOI ou o ISBN veio dele. */
+export const TITULO_DA_CONFERENCIA_DO_PDF = "Conferir a obra do PDF";
 
-export function fraseDaOrigem(servico: OrigemDaBusca): string {
-  return `${deOndeVieram(servico)} Confira cada campo e corrija o que precisar: a fonte só é salva quando você clicar em “Salvar fonte”. O que não veio ficou em branco.`;
+/** De onde veio a busca de um PDF: o nome do arquivo e o que se achou nele (o título escolhido na lista não conta: a pessoa o escolheu). */
+export interface PdfDaBusca {
+  nome: string;
+  busca: "doi" | "isbn" | "titulo";
+}
+
+/** O título do formulário de uma obra buscada: o do PDF, se foi um DOI ou ISBN achado nele; senão, o de cada busca. */
+export const tituloDaConferencia = (busca: "doi" | "isbn" | "titulo", doPdf?: string): string => (doPdf && busca !== "titulo" ? TITULO_DA_CONFERENCIA_DO_PDF : TITULO_DA_CONFERENCIA[busca]);
+
+/** O que o formulário diz sobre a origem dos dados ("Estes dados vieram da BrasilAPI…", e, de um PDF, "…pelo DOI achado no PDF"). */
+export const deOndeVieram = (servico: OrigemDaBusca, pdf?: PdfDaBusca): string => {
+  const de = `${servico === "Crossref" ? "do" : "da"} ${servico}`;
+  return pdf && pdf.busca !== "titulo" ? `Estes dados vieram ${de}, pelo ${pdf.busca === "doi" ? "DOI" : "ISBN"} achado no PDF “${pdf.nome}”.` : `Estes dados vieram ${de}.`;
+};
+
+export function fraseDaOrigem(servico: OrigemDaBusca, pdf?: PdfDaBusca): string {
+  return `${deOndeVieram(servico, pdf)} Confira cada campo e corrija o que precisar: a fonte só é salva quando você clicar em “Salvar fonte”. O que não veio ficou em branco.`;
 }
 
 // ---------------------------------------------------------------------------

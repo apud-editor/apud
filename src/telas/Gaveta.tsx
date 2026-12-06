@@ -10,7 +10,7 @@ import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import type { Consultador } from "../referencias/buscaDoi";
 import type { PedidoDeEndereco } from "../referencias/rede";
-import BuscaDeObra, { type OrigemDaBuscaNaTela } from "./BuscaDeObra";
+import BuscaDeObra, { type BuscaInicial, type OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import BibliotecaNaGaveta from "./BibliotecaNaGaveta";
@@ -21,8 +21,10 @@ import { FavoApagado } from "../marca/Marca";
 import type { ArquivoEscolhido } from "../arquivos/armazenamento";
 import { arquivosDeObras } from "../arquivos/armazenamento";
 import { trazerParaALoja } from "../trazer/biblioteca";
-import { formatoDoArquivo } from "../trazer/arquivo";
+import { escolhaDeArquivos, type EscolhaDeObras } from "../trazer/arquivos-soltos";
+import type { PdfParaLer } from "../pdf/obra-do-pdf";
 import TrazerObras from "./TrazerObras";
+import TrazerPdfs from "./TrazerPdfs";
 import LevarObras from "./LevarObras";
 
 interface Props {
@@ -98,6 +100,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   const [nosBlocos, setNosBlocos] = useState(() => contarBlocosDaObra(lerBlocos()));
   /** O arquivo de obras escolhido para trazer (5f-4b), ou nada. */
   const [trazendo, setTrazendo] = useState<ArquivoEscolhido | null>(null);
+  /** Os PDFs escolhidos ou soltos para o Apud achar a obra de cada um (5f-5a), ou nada. */
+  const [pdfs, setPdfs] = useState<PdfParaLer[] | null>(null);
+  /** A busca que um PDF deixou pronta no campo de buscar (5f-5a). */
+  const [buscaInicial, setBuscaInicial] = useState<BuscaInicial | null>(null);
   /** A última frase de "levei" ou do que deu errado ao escolher o arquivo (5f-4b). */
   const [avisoDeObras, setAvisoDeObras] = useState<{ tipo: "feito" | "erro"; texto: string } | null>(null);
   const [anos, setAnos] = useState<Record<string, string>>(() => lerAnosComLetra?.() ?? {});
@@ -144,23 +150,33 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     if (gaveta.current) gaveta.current.scrollTop = 0;
   }, [comFormulario]);
 
-  /** "Trazer…": a janela "Abrir" e, escolhido o arquivo, a lista para conferir. */
+  /** O que a pessoa trouxe (a janela "Abrir" ou o arrastar): um arquivo de obras ou PDFs (5f-5a). */
+  const abrirEscolha = (escolha: EscolhaDeObras) => {
+    if (escolha.tipo === "arquivo") setTrazendo(escolha.arquivo);
+    else setPdfs(escolha.pdfs);
+  };
+
+  /** "Trazer…": a janela "Abrir" e, escolhido o arquivo (ou os PDFs), a lista para conferir. */
   const escolherObras = async () => {
     setAvisoDeObras(null);
     try {
-      const arquivo = await arquivosDeObras.escolher();
-      if (arquivo) setTrazendo(arquivo);
+      const escolha = await arquivosDeObras.escolher();
+      if (escolha) abrirEscolha(escolha);
     } catch (e) {
       setAvisoDeObras({ tipo: "erro", texto: e instanceof Error ? e.message : "Não consegui abrir o arquivo." });
     }
   };
 
-  /** Soltar um arquivo de obras na gaveta (5f-4b): vale o mesmo que escolhê-lo. */
-  const soltarObras = async (arquivo: File) => {
-    if (formulario) return; // com o formulário aberto, o arquivo não vale
+  /** Soltar um arquivo de obras ou PDFs na gaveta (5f-4b, 5f-5a): vale o mesmo que escolhê-los. */
+  const soltarObras = async (arquivos: File[]) => {
+    if (formulario || trazendo || pdfs) return; // com o formulário ou a lista aberta, o arquivo não vale
     setAvisoDeObras(null);
-    if (!formatoDoArquivo(arquivo.name)) return setAvisoDeObras({ tipo: "erro", texto: `“${arquivo.name}” não é um arquivo de obras (.json, .bib ou .ris).` });
-    setTrazendo({ arquivo: arquivo.name, conteudo: await arquivo.text() });
+    try {
+      const escolha = await escolhaDeArquivos(arquivos);
+      if (escolha) abrirEscolha(escolha);
+    } catch (e) {
+      setAvisoDeObras({ tipo: "erro", texto: e instanceof Error ? e.message : "Não consegui abrir o arquivo." });
+    }
   };
 
   const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(referencias, busca), ordem), [referencias, busca, ordem]);
@@ -174,10 +190,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         ? {
             onDragOver: (ev: React.DragEvent) => ev.dataTransfer.types.includes("Files") && ev.preventDefault(),
             onDrop: (ev: React.DragEvent) => {
-              const arquivo = ev.dataTransfer.files[0];
-              if (!arquivo) return;
+              const arquivos = Array.from(ev.dataTransfer.files);
+              if (arquivos.length === 0) return;
               ev.preventDefault();
-              void soltarObras(arquivo);
+              void soltarObras(arquivos);
             },
           }
         : {})}
@@ -191,7 +207,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
         </button>
       </div>
 
-      {daBiblioteca && !formulario && !trazendo && (
+      {daBiblioteca && !formulario && !trazendo && !pdfs && (
         <div className="abas gaveta-abas" role="tablist" aria-label="Onde procurar as obras">
           {(
             [
@@ -223,13 +239,37 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           ))}
         </div>
       )}
-      {naBiblioteca.erroAoGravar && !formulario && !trazendo && (
+      {naBiblioteca.erroAoGravar && !formulario && !trazendo && !pdfs && (
         <p className="erro-doi" role="status">
           {naBiblioteca.erroAoGravar.charAt(0).toUpperCase() + naBiblioteca.erroAoGravar.slice(1)}. O Apud tenta de novo na próxima mudança.
         </p>
       )}
 
-      {daBiblioteca && trazendo ? (
+      {daBiblioteca && pdfs ? (
+        <TrazerPdfs
+          pdfs={pdfs}
+          existentes={[...referencias.map((r) => r.id), ...(naBiblioteca.biblioteca?.obras.map((o) => o.codigo) ?? [])]}
+          outras={referencias}
+          biblioteca={naBiblioteca.biblioteca}
+          estilo={estilo}
+          tambemNoTrabalho
+          aoTrazer={(obras, tambem) => {
+            const r = trazerParaALoja(daBiblioteca.loja, obras, tambem, referencias);
+            if (!r) return null;
+            if (r.noTrabalho.length) daBiblioteca.aoTrazerVarias(r.noTrabalho);
+            return { entraram: r.entraram, jaEstavam: r.jaEstavam };
+          }}
+          aoBuscar={(busca) => {
+            // A busca (pelo título, ou pelo DOI achado) é do trabalho: a gaveta volta para essa aba.
+            setAba("trabalho");
+            setPdfs(null);
+            setBuscaInicial({ ...busca, chave: Date.now() });
+          }}
+          aoFechar={() => setPdfs(null)}
+          consultar={consultar}
+          pedir={pedir}
+        />
+      ) : daBiblioteca && trazendo ? (
         <TrazerObras
           arquivo={trazendo}
           existentes={[...referencias.map((r) => r.id), ...(naBiblioteca.biblioteca?.obras.map((o) => o.codigo) ?? [])]}
@@ -282,6 +322,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       ) : (
         <>
           <BuscaDeObra
+            inicial={buscaInicial}
             referencias={referencias}
             consultar={consultar}
             pedir={pedir}
