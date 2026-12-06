@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { escreverArquivo, lerArquivo, type Trabalho } from "./formato";
+import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
 import { documentoVazio, type Referencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
 import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
@@ -1040,6 +1040,37 @@ describe("o trabalho de verdade da versão 33 (5f-3a), de onde parte a conversã
     const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
     expect(codigo).toContain("LISPECTOR");
     expect(codigo).toContain("FREUD");
+  });
+});
+
+describe("o artigo em APA da versão 33 (5g-2), com o nome completo e o órgão de governo subordinado", () => {
+  // Gravado pelo escreverArquivo do Apud da 5g-1 (main em eaa6228, 06/12/2026), aberto e gravado de novo,
+  // antes de a 5g-2 subir a versão: as citações com o nome completo (com e sem o nome conhecido, e numa
+  // obra de duas pessoas) e o órgão de governo com subordinação, na cópia da APA da revisão 25.
+  const texto = readFileSync(join(import.meta.dirname, "exemplos", "artigo-apa-versao-33.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre e volta igual ao salvar (a não ser pela versão)", () => {
+    expect(JSON.parse(texto).versao).toBe(33);
+    expect(JSON.parse(escreverArquivo(t))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO });
+  });
+
+  it("as citações saem como saíam na versão 33 (a cópia do modelo é a de antes)", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    for (const trecho of [
+      String.raw`Como diz #metadata("apud-obra")Juliana Pavan \(2025\)\,`,
+      String.raw`Para #metadata("apud-obra")João Pedro Silva \(2019\, p\. 15\)\,`,
+      String.raw`Segundo #metadata("apud-obra")Chico Castro e Marcos Antônio Souza \(2024\)\,`,
+      String.raw`Pavan #metadata("apud-obra")\(2025\) concorda #metadata("apud-obra")#metadata("apud-obra")\(Castro \& Souza\, 2024\; Pavan\, 2025\)\.`,
+      String.raw`\(Ministério da Saúde\. Secretaria de Atenção à Saúde\, 2014\, p\. 12\)\.`,
+      String.raw`Para o #metadata("apud-obra")Ministério da Saúde\. Secretaria de Atenção à Saúde \(2014\)\,`,
+      `#"Ministério da Saúde. Secretaria de Atenção à Saúde. (2014). "#emph[#"Cadernos de atenção básica"]#". Ministério da Saúde."`,
+    ]) {
+      expect(codigo).toContain(trecho);
+    }
   });
 });
 

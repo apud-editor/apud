@@ -293,3 +293,24 @@ describe("importar com conferência", () => {
     ]);
   });
 });
+
+describe("o modelo de uma revista da versão 7 do .apudmodelo (5g-2)", () => {
+  // Gravado pelo escreverArquivoDeModelo do Apud da 5g-1 (main em eaa6228, 06/12/2026), antes de a 5g-2
+  // subir a versão do arquivo de modelo: um modelo da pessoa feito a partir da APA, com uma regra de citação mudada.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "apa-revista-versao-7.apudmodelo"), "utf8");
+
+  it("abre como está, com a regra da pessoa e preso à APA de antes", () => {
+    expect(JSON.parse(texto).versao).toBe(7);
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.modelo.identificacao).toMatchObject({ nome: "APA – Revista de Psicologia", herdaDe: { nome: "APA", revisao: 25 } });
+    expect(lido.modelo.diferencas.get("citacoes")?.get("citação, sigla da instituição")?.texto).toBe("apresentar na primeira citação");
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+  });
+
+  it("resolve sobre a APA de agora", () => {
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).identificacao.nome).toBe("APA – Revista de Psicologia");
+  });
+});

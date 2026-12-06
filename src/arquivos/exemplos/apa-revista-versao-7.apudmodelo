@@ -1,0 +1,26 @@
+{
+  "formato": "apud-modelo",
+  "versao": 7,
+  "modelo": {
+    "id": "m-revista5g2a1b",
+    "nome": "APA – Revista de Psicologia",
+    "revisao": 1,
+    "dataDaRevisao": "06/12/2026",
+    "notaDaRevisao": "Feito a partir de APA 7 (revisão 25).",
+    "herdaDe": {
+      "id": "apa",
+      "nome": "APA",
+      "versao": "7",
+      "revisao": 25
+    },
+    "valores": {
+      "citacoes": {
+        "citação, sigla da instituição": {
+          "valor": "apresentar na primeira citação",
+          "origem": "Normas da Revista de Psicologia"
+        }
+      }
+    },
+    "atalhos": {}
+  }
+}
