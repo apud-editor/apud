@@ -237,6 +237,21 @@ describe("as marcas para a 5c", () => {
     ]);
   });
 
+  it("o órgão mais específico (5g-2) vale em qualquer modelo; o Em branco e a ABNT continuam como eram", () => {
+    const sas: Referencia = { id: "sas", tipo: "livro", autores: [{ instituicao: "Ministério da Saúde. Secretaria de Atenção à Saúde", jurisdicao: "Brasil" }], titulo: "Cadernos", data: { ano: 2014 } };
+    const citacoes = [par(obra("sas")), narr(obra("sas"))];
+    expect(montar(modeloPronto("abnt.txt"), [sas], citacoes)).toEqual(["(Brasil, 2014)", "Brasil (2014)"]);
+    expect(montar(modeloPronto("apa.txt"), [sas], citacoes)).toEqual(["(Secretaria de Atenção à Saúde, 2014)", "Secretaria de Atenção à Saúde (2014)"]);
+    expect(montar(modeloDeTeste("ABNT 2025, revisão 26", "citação, entidade subordinada: só a entidade mais específica"), [sas], citacoes)).toEqual([
+      "(Secretaria de Atenção à Saúde, 2014)",
+      "Secretaria de Atenção à Saúde (2014)",
+    ]);
+    expect(montar(modeloDeTeste("ABNT 2025, revisão 26", "citação, entidade subordinada: o nome inteiro"), [sas], citacoes)).toEqual([
+      "(Brasil. Ministério da Saúde. Secretaria de Atenção à Saúde, 2014)",
+      "Brasil. Ministério da Saúde. Secretaria de Atenção à Saúde (2014)",
+    ]);
+  });
+
   it("a instituição em partes (5c, decisão 23): a jurisdição antes do órgão na ABNT, sem ela na APA; a sigla como o modelo pede", () => {
     const ms: Referencia = { id: "ms", tipo: "livro", autores: [{ instituicao: "Ministério da Saúde", jurisdicao: "Brasil" }], titulo: "Saúde mental", data: { ano: 2014 }, editora: "MS", cidade: "Brasília" };
     const ibge: Referencia = { id: "ibge", tipo: "livro", autores: [{ instituicao: "Instituto Brasileiro de Geografia e Estatística", sigla: "IBGE" }], titulo: "Censo", data: { ano: 2020 }, editora: "IBGE", cidade: "Rio de Janeiro" };

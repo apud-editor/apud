@@ -393,6 +393,7 @@ import {
   copiaDaVersao8,
   copiaDaVersao12,
   copiaDaVersao18,
+  copiaDaVersao18ComASubordinacao,
   neutroNasDesligadas,
   copiaDaVersao24,
   copiaDaVersao25,
@@ -491,7 +492,8 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // da 3k-1a (até a 14), da 3k-1b (até a 15), da 3l-1 (até a 16), da 3m-1 (até a 17) e as regras de citação da 5a-3 (até a 18);
   // até a 21, as mudanças por cima do estilo da 4a-3: é completada ao abrir.
   const incompleta = dados.versao < 22;
-  const semDesligadas = anteriorA5a3 ? neutroNasDesligadas(lido, embutido("Em branco")) : lido;
+  // Até a 18, a cópia da APA não tinha as regras da subordinação: entram com o valor neutro (o do Em branco; 5g-2).
+  const semDesligadas = anteriorA5a3 ? copiaDaVersao18ComASubordinacao(neutroNasDesligadas(lido, embutido("Em branco")), embutido("Em branco")) : lido;
   // Até a 24, sem as regras de citação da 5c: entram com o valor neutro (o do Em branco), antes de completar o resto.
   const comA5c = dados.versao < 25 ? copiaDaVersao24(semDesligadas, embutido("Em branco"), referenciaDaCopia(semDesligadas, embutido)) : semDesligadas;
   // Até a 25, sem as regras que ganharam efeito na 5d: entram com o valor neutro (o do Em branco).

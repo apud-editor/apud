@@ -630,6 +630,24 @@ export function copiaDaVersao29(copia: ModeloResolvido, emBranco: ModeloResolvid
 }
 
 /**
+ * As regras da instituição com subordinação, que a cópia da APA das versões 5
+ * a 18 não tem (a norma dela não as tinha). A falta delas valia o nome
+ * inteiro, que é o valor do Em branco; desde a 5g-2, a APA escreve o órgão
+ * mais específico (9.11). A cópia antiga ganha o valor do Em branco, e não o da
+ * APA de hoje (completarCopia), para o PDF continuar igual: a mudança da APA
+ * chega pelo "o modelo mudou", como numa cópia das versões de depois.
+ */
+export const REGRAS_DA_SUBORDINACAO: ReadonlyArray<readonly [string, string]> = [
+  ["citacoes", "citação, entidade subordinada"],
+  ["citacoes", "referências, entidade subordinada"],
+];
+
+/** A cópia de um trabalho das versões 5 a 18, com as regras da subordinação que faltam no valor do Em branco (ver REGRAS_DA_SUBORDINACAO). */
+export function copiaDaVersao18ComASubordinacao(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, REGRAS_DA_SUBORDINACAO);
+}
+
+/**
  * Até a 5a-2, uma regra de citação "desligada" valia como se não existisse, e
  * a falta dela é hoje o valor neutro, o do Em branco. Numa cópia das versões 5
  * a 18, a regra com efeito que estava desligada passa a ter o valor do Em

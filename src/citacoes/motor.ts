@@ -29,14 +29,13 @@
 
 import type { PerfilResolvido } from "../perfis";
 import { normalizar, quemPede, semAcentos } from "../perfis/texto";
-import { autoresComAInstituicao, siglaDaInstituicao } from "./instituicao";
-import { LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
+import { autoresComAInstituicao, nivelDaEntidade, siglaDaInstituicao } from "./instituicao";
+import { LeitorDeCitacoes, MESMO_SOBRENOME, nivelNaChamada } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
   citacaoAMao,
   ehCitacao,
   ehInstituicao,
-  niveisDaInstituicao,
   obraOriginalDaCitacao,
   obrasDaCitacao,
   textosDosBlocos,
@@ -272,7 +271,8 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   };
   // A instituição em partes (5c, decisão 23): com ou sem a jurisdição, e a sigla, como o modelo pede.
   // ABNT: a instituição com subordinação entra na chamada só pela entidade principal (Brasil, 2014).
-  const principal = regras.e("citação, entidade subordinada", "só a entidade principal");
+  // APA (5g-2): pelo órgão mais específico (Secretaria de Atenção à Saúde, 2014).
+  const nivel = nivelNaChamada(regras);
   const comJurisdicao = regras.e("referências, jurisdição do órgão", "antes do órgão");
   const sigla = regras.texto("citação, sigla da instituição");
   const naChamada = (r: Referencia): Referencia =>
@@ -282,7 +282,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
           autores: r.autores.map((a) => {
             if (!ehInstituicao(a)) return a;
             const [escrita] = autoresComAInstituicao([a], comJurisdicao, sigla === "só a sigla") as Instituicao[];
-            const nome = principal ? niveisDaInstituicao(escrita.instituicao)[0] : escrita.instituicao;
+            const nome = nivelDaEntidade(escrita.instituicao, nivel);
             const s = siglaDaInstituicao(a);
             return { instituicao: nome, ...(sigla === "apresentar na primeira citação" && s ? { sigla: s } : {}) };
           }),

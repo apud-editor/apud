@@ -35,6 +35,26 @@ Como diz Juliana Pavan (2025), texto.
 == Referências ==
 - Pavan, J. M. (2025). *Escuta e cuidado*. Vozes.
 
+=== nome-do-cadastro: a narrativa com o nome completo do cadastro, numa obra com o nome conhecido
+--- ABNT
+Como diz Juliana Martins Pavan (2025), texto.
+== REFERÊNCIAS ==
+- PAVAN, Juliana Martins. **Escuta e cuidado**. Petrópolis: Vozes, 2025.
+--- APA
+Como diz Juliana Martins Pavan (2025), texto.
+== Referências ==
+- Pavan, J. M. (2025). *Escuta e cuidado*. Vozes.
+
+=== nome-conhecido-varias-pessoas: duas pessoas na narrativa, uma com o nome conhecido e outra sem, nas duas formas do nome completo
+--- ABNT
+Para Bia Ramos e Otávio Teixeira (2023), texto. Para Beatriz Helena Ramos e Otávio Teixeira (2023, p. 7), texto.
+== REFERÊNCIAS ==
+- RAMOS, Beatriz Helena; TEIXEIRA, Otávio. **Oficinas terapêuticas**. Petrópolis: Vozes, 2023.
+--- APA
+Para Bia Ramos e Otávio Teixeira (2023), texto. Para Beatriz Helena Ramos e Otávio Teixeira (2023, p. 7), texto.
+== Referências ==
+- Ramos, B. H., & Teixeira, O. (2023). *Oficinas terapêuticas*. Vozes.
+
 === so-o-ano: a narrativa com só o ano (o nome escrito na frase)
 --- ABNT
 Para Pavan (2025, p. 3), texto.
@@ -159,9 +179,9 @@ Texto (Brasil, 2014). Para o Brasil (2014), texto.
 == REFERÊNCIAS ==
 - BRASIL. Ministério da Saúde. Secretaria de Atenção à Saúde. **Cadernos de atenção básica**. Brasília: Ministério da Saúde, 2014.
 --- APA
-Texto (Ministério da Saúde. Secretaria de Atenção à Saúde, 2014). Para o Ministério da Saúde. Secretaria de Atenção à Saúde (2014), texto.
+Texto (Secretaria de Atenção à Saúde, 2014). Para o Secretaria de Atenção à Saúde (2014), texto.
 == Referências ==
-- Ministério da Saúde. Secretaria de Atenção à Saúde. (2014). *Cadernos de atenção básica*. Ministério da Saúde.
+- Secretaria de Atenção à Saúde. (2014). *Cadernos de atenção básica*. Ministério da Saúde.
 
 === sem-autor: o livro sem autor (pelo título)
 --- ABNT

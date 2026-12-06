@@ -19,8 +19,8 @@
 
 import { niveisDaInstituicao, type Autor, type PapelNaObra, type Referencia } from "../documento/modelo";
 import type { PerfilResolvido } from "../perfis";
-import { LeitorDeCitacoes, ORDEM_DAS_LETRAS } from "../modelos/citacoes";
-import { autoresComAInstituicao } from "./instituicao";
+import { ENTIDADE_SUBORDINADA_NA_LISTA, LeitorDeCitacoes, nivelNaChamada, ORDEM_DAS_LETRAS } from "../modelos/citacoes";
+import { autoresComAInstituicao, nivelDaEntidade, niveisDeCima, type NivelDaEntidade } from "./instituicao";
 import { AUTORES_DA_CHAMADA, dataNoCsl, nomeNoCsl, PAPEL_NO_CSL, paraCslJson, TEXTO_PRONTO, tipoNoCsl, type ItemCsl, type NomeCsl } from "./csl-json";
 import { nomeDaInstituicao } from "./instituicao";
 import { ehInstituicao } from "../documento/modelo";
@@ -214,7 +214,9 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   // Os nomes: a partícula no campo próprio e, na ABNT, o sobrenome em maiúsculas
   // (desde a 5c, a mudança por cima "estilo, sobrenome", que nos estilos do Apud é escrita aqui).
   const sobrenomeEmMaiusculas = regras.e("estilo, sobrenome", "maiúsculas");
-  const soAPrincipal = regras.e("referências, entidade subordinada", "só a principal em maiúsculas");
+  const soAPrincipal = regras.e("referências, entidade subordinada", ENTIDADE_SUBORDINADA_NA_LISTA.principal);
+  // APA 7, 9.11 (5g-2): o órgão subordinado entra pelo nível mais específico, e os de cima vão como editora.
+  const maisEspecifica = regras.e("referências, entidade subordinada", ENTIDADE_SUBORDINADA_NA_LISTA.maisEspecifica);
   // A instituição em partes (5c, decisão 23): a jurisdição antes do órgão (ou não) e, com "só a sigla", a sigla.
   const comJurisdicao = regras.e("referências, jurisdição do órgão", "antes do órgão");
   const soASigla = regras.e("citação, sigla da instituição", "só a sigla");
@@ -225,6 +227,11 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
     });
   const organizados = ref.tipo === "livro" && ref.autoresOrganizadores && ref.autores.length > 0;
   const temAutor = ref.autores.length > 0;
+  // O autor da obra e, com o órgão mais específico (APA 7, 9.11), a editora que vem dos níveis de cima do
+  // primeiro autor, quando o cadastro não tem editora: "Ministério da Saúde".
+  const autoresEscritos = autoresComAInstituicao(ref.autores, comJurisdicao, soASigla);
+  const autoresDaObra = maisEspecifica ? autoresEscritos.map((a) => (ehInstituicao(a) ? { instituicao: nivelDaEntidade(a.instituicao, "mais específica") } : a)) : ref.autores;
+  const editoraDoOrgao = maisEspecifica && autoresEscritos[0] && ehInstituicao(autoresEscritos[0]) ? niveisDeCima(autoresEscritos[0].instituicao) : "";
 
   // O tipo: o artigo, o trabalho em evento e a notícia sem a obra maior são "article". A lei é
   // sempre "legislation", como o Zotero a daria (até a 5c, a lei sem editora nem cidade ia como
@@ -261,7 +268,7 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
 
   // A jurisprudência na APA (5f-1b): o apa.csl a monta pelo título e pelo tribunal (authority), sem autor.
   const casoNaApa = ref.tipo === "jurisprudencia" && !abnt;
-  if (temAutor && !organizados && !casoNaApa) item.author = nomes(ref.autores);
+  if (temAutor && !organizados && !casoNaApa) item.author = nomes(autoresDaObra);
   if (organizados) item.editor = nomes(ref.autores);
   else if (p?.organizadores?.length) item.editor = nomes(p.organizadores);
   // Os autores do livro de um capítulo (5f-1a): sem "(org.)", e no lugar dos organizadores.
@@ -476,7 +483,8 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
     cidade = p ? (p.cidade ?? ref.cidade) : undefined;
   } else if (ref.tipo === "rede-social" && ref.editora === undefined && ref.cidade === undefined) cidade = p?.cidade;
   else {
-    editora = ref.editora;
+    // A editora do cadastro vale (é a que a obra traz); sem ela, os níveis de cima do órgão (APA 7, 9.11; 5g-2).
+    editora = ref.editora || (organizados || casoNaApa ? undefined : editoraDoOrgao || undefined);
     cidade = ref.cidade;
   }
   const comCidade = regras.e("referências, cidade da editora", "mostrar") && ["livro", "relatorio", "capitulo", "evento", "verbete", "norma-tecnica"].includes(ref.tipo);
@@ -529,9 +537,10 @@ export function anoDoItem(item: ItemCsl): string {
 const comparar = new Intl.Collator("pt-BR", { sensitivity: "base", ignorePunctuation: true, numeric: true }).compare;
 
 /** Identifica as pessoas autoras de uma obra, para saber se duas obras são do mesmo autor. */
-function chaveDosAutores(item: ItemCsl, soAPrincipal: boolean): string {
+function chaveDosAutores(item: ItemCsl, nivel: NivelDaEntidade): string {
   const nomes = ((item.author ?? item.editor ?? []) as NomeCsl[]).map((n) => {
-    if ("literal" in n) return (soAPrincipal ? niveisDaInstituicao(n.literal)[0] : n.literal).toLowerCase();
+    // A instituição pelo nível que a chamada usa ("citação, entidade subordinada"): duas obras que dão a mesma chamada levam letras.
+    if ("literal" in n) return nivelDaEntidade(n.literal, nivel).toLowerCase();
     const prenomes = [n.given, n["dropping-particle"]].filter(Boolean).join(" ");
     return (prenomes ? `${n.family}, ${prenomes}` : n.family).toLowerCase();
   });
@@ -552,12 +561,12 @@ function dataParaOrdenar(item: ItemCsl): string {
  * com a mesma data, o título; só o ano vem antes) ou "pelo título" (a lista da
  * ABNT, NBR 6023:2025, 9.1). Desde a 5a-3, é um valor, e não a presença da regra.
  */
-function marcarLetras(itens: ItemCsl[], soAPrincipal: boolean, pelaData: boolean) {
+function marcarLetras(itens: ItemCsl[], nivel: NivelDaEntidade, pelaData: boolean) {
   const grupos = new Map<string, ItemCsl[]>();
   for (const item of itens) {
     const ano = anoDoItem(item);
     if (!ano) continue;
-    const chave = `${chaveDosAutores(item, soAPrincipal)}|${ano}`;
+    const chave = `${chaveDosAutores(item, nivel)}|${ano}`;
     grupos.set(chave, [...(grupos.get(chave) ?? []), item]);
   }
   for (const grupo of grupos.values()) {
@@ -585,12 +594,12 @@ export interface LetraDaObra {
  * escrito (call-number): um ano sem letra termina num número ou num colchete
  * ("[2020?]").
  */
-export function letrasDasObras(itens: ItemCsl[], soAPrincipal: boolean): Record<string, LetraDaObra> {
+export function letrasDasObras(itens: ItemCsl[], nivel: NivelDaEntidade): Record<string, LetraDaObra> {
   const letras: Record<string, LetraDaObra> = {};
   for (const item of itens) {
     const ano = item["call-number"];
     if (typeof ano !== "string" || !/\d[\]?]*[a-z]$/.test(ano)) continue;
-    letras[item.id] = { ano, grupo: `${chaveDosAutores(item, soAPrincipal)}|${ano.slice(0, -1)}` };
+    letras[item.id] = { ano, grupo: `${chaveDosAutores(item, nivel)}|${ano.slice(0, -1)}` };
   }
   return letras;
 }
@@ -605,7 +614,7 @@ export function prepararReferencias(referencias: Referencia[], perfil: PerfilRes
   const regras = new LeitorDeCitacoes(perfil);
   const itens = referencias.map((r) => comOTextoPronto(prepararUma(r, regras, forma), r));
   if (regras.e("citação, mesmo autor e ano", "letras depois do ano")) {
-    marcarLetras(itens, regras.e("citação, entidade subordinada", "só a entidade principal"), regras.e("citação, mesmo autor e ano, ordem das letras", ORDEM_DAS_LETRAS.pelaData));
+    marcarLetras(itens, nivelNaChamada(regras), regras.e("citação, mesmo autor e ano, ordem das letras", ORDEM_DAS_LETRAS.pelaData));
   }
   return Object.fromEntries(itens.map((i) => [i.id, i]));
 }

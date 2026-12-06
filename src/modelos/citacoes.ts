@@ -36,7 +36,7 @@ import type { PerfilResolvido, Regra, Valor } from "../perfis/tipos";
 import { normalizar } from "../perfis/texto";
 import { NOMES_DOS_TIPOS } from "../perfis/tipos-de-referencia";
 import { arquivoCsl, lista, modelo, opcao, simNao, texto, type TipoValor } from "../perfis/valores";
-import { USOS_DA_SIGLA } from "../citacoes/instituicao";
+import { USOS_DA_SIGLA, type NivelDaEntidade } from "../citacoes/instituicao";
 import { COMO_NO_ESTILO, etAlPorCima, listaOuNenhuma, mesesOuComoNoEstilo, quantidadeOuSemLimite, textoOuComoNoEstilo, textoOuNenhum } from "./valores";
 
 export interface RegraDeCitacao {
@@ -82,6 +82,27 @@ export const DATA_DA_OBRA_ORIGINAL = ["não mostrar", "antes do ano, com barra"]
 
 /** A ordem das letras 2020a e 2020b (e, na 5c, a da lista). */
 export const ORDEM_DAS_LETRAS = { peloTitulo: "pelo título", pelaData: "pela data" } as const;
+
+/** "citação, entidade subordinada": o nome inteiro (o Em branco), a entidade principal (ABNT) ou o órgão mais específico (APA 7, 9.11; 5g-2). */
+export const ENTIDADE_SUBORDINADA = { inteiro: "o nome inteiro", principal: "só a entidade principal", maisEspecifica: "só a entidade mais específica" } as const;
+
+/**
+ * "referências, entidade subordinada": com o sobrenome em maiúsculas, o nome
+ * inteiro ou só a principal (ABNT, BRASIL. Ministério da Saúde); ou o órgão
+ * mais específico como autor e os de cima como editora (APA 7, 9.11; 5g-2).
+ */
+export const ENTIDADE_SUBORDINADA_NA_LISTA = {
+  inteiro: "o nome inteiro em maiúsculas",
+  principal: "só a principal em maiúsculas",
+  maisEspecifica: "a mais específica como autor, as de cima como editora",
+} as const;
+
+/** O nível da instituição com subordinação que a chamada usa ("citação, entidade subordinada"). */
+export function nivelNaChamada(regras: LeitorDeCitacoes): NivelDaEntidade {
+  if (regras.e("citação, entidade subordinada", ENTIDADE_SUBORDINADA.principal)) return "principal";
+  if (regras.e("citação, entidade subordinada", ENTIDADE_SUBORDINADA.maisEspecifica)) return "mais específica";
+  return "inteiro";
+}
 
 /**
  * A lista, na ordem em que os modelos escrevem as regras: a chamada no texto
@@ -132,7 +153,8 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
     explicacao: "Quando a instituição tem sigla no cadastro: o nome por extenso, só a sigla (na chamada e na lista), ou a sigla apresentada na primeira citação e usada depois: (Instituto Brasileiro de Geografia e Estatística [IBGE], 2020), depois (IBGE, 2020).",
   }),
   // ABNT: BRASIL. Ministério da Saúde, na lista, vira (Brasil, 2014) na chamada.
-  com("citação, entidade subordinada", opcao("o nome inteiro", "só a entidade principal")),
+  // APA 7, 9.11 (5g-2): o órgão mais específico, (Secretaria de Atenção à Saúde, 2014).
+  com("citação, entidade subordinada", opcao(...Object.values(ENTIDADE_SUBORDINADA))),
   // APA: a lei entra pelo título, mesmo com autor: (Lei nº 10.216, 2001).
   com("citação, lei", opcao("pelo autor", "pelo título, sem destaque")),
   // Obra sem autor. ABNT: (Guia [...], 2025). APA: o título em itálico ou entre aspas, pelo tipo.
@@ -207,7 +229,8 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("referências, mesmo autor", opcao("pelo título, com os números em ordem crescente")),
   // A jurisdição de um órgão de governo, quando o cadastro a tem à parte (5c, decisão 23).
   com("referências, jurisdição do órgão", opcao("antes do órgão", "não mostrar")),
-  com("referências, entidade subordinada", opcao("o nome inteiro em maiúsculas", "só a principal em maiúsculas")),
+  // APA 7, 9.11 (5g-2): o órgão mais específico como autor e os de cima como editora.
+  com("referências, entidade subordinada", opcao(...Object.values(ENTIDADE_SUBORDINADA_NA_LISTA))),
   so("referências, entre sobrenome e prenomes", opcao("vírgula")),
   so("referências, autor", opcao("Sobrenome, iniciais com ponto")),
   so("referências, antes do último autor", opcao("&")),
