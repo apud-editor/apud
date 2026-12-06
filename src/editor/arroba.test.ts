@@ -11,7 +11,7 @@ import { consultaRapida, criarReconhecedor } from "../citacoes/rapida";
 import { identificadorNoTexto } from "../referencias/buscaDeObra";
 import type { Bloco, Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
-import { citacoesDoEditor, ControleDoArroba, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
+import { citacaoDaObraEscolhida, citacoesDoEditor, ControleDoArroba, formaDoNomeDigitado, itensDoArroba, MAXIMO_NA_LISTA, obrasDoPontoEVirgula, tracoDoSoOAno } from "./arroba";
 import { contarCitacoes, vezesDasObras } from "../referencias/lista";
 import { citacaoRapida } from "../citacoes/rapida";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
@@ -267,5 +267,61 @@ describe("colar um DOI ou ISBN no @ (5f-4c)", () => {
     expect(controle.estado.selecionado).toBe(0);
     expect(controle.tecla(tecla("Enter"))).toBe(true);
     expect((escolhida as { item: { tipo: string } }).item.tipo).toBe("identificador");
+  });
+});
+
+describe("o nome completo no @ e no texto (5g-2)", () => {
+  const livro = (id: string, autores: Referencia["autores"], ano: number): Referencia => ({ id, tipo: "livro", autores, titulo: `Escuta e cuidado ${id}`, data: { ano } });
+  const pavan = livro("pavan2025", [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: "Juliana Pavan" }], 2025);
+  const semConhecido = livro("pavan2025", [{ sobrenome: "Pavan", prenomes: "Juliana Martins" }], 2025);
+  const dupla = livro("dupla2024", [{ sobrenome: "Pavan", prenomes: "Juliana Martins", nomeConhecido: "Juliana Pavan" }, { sobrenome: "Silva", prenomes: "Leonel" }], 2024);
+  const escolha = (texto: string, autorNoTexto: boolean) => {
+    const q = consultaRapida(texto);
+    return { autorNoTexto, localizador: q.localizador, depois: q.depois, busca: q.busca };
+  };
+
+  it("Shift+Enter: o nome digitado igual ao conhecido ou ao do cadastro entra como foi escrito", () => {
+    expect(citacaoDaObraEscolhida(pavan, escolha("juliana pavan", true), false)).toEqual({ tipo: "narrativa", obra: { referencia: "pavan2025" }, autor: "nome completo" });
+    expect(citacaoDaObraEscolhida(pavan, escolha("Juliana Martins Pavan", true), false)).toEqual({ tipo: "narrativa", obra: { referencia: "pavan2025" }, autor: "nome do cadastro" });
+    // A página e o texto livre continuam valendo.
+    expect(citacaoDaObraEscolhida(pavan, escolha("juliana pavan 15", true), false)).toEqual({ tipo: "narrativa", obra: { referencia: "pavan2025", localizador: { tipo: "pagina", valor: "15" } }, autor: "nome completo" });
+    expect(citacaoDaObraEscolhida(pavan, escolha("juliana pavan 15, grifos no original", true), false)).toMatchObject({ autor: "nome completo", obra: { depois: "grifos no original" } });
+    // Na obra de duas pessoas, basta o nome da primeira.
+    expect(citacaoDaObraEscolhida(dupla, escolha("juliana pavan", true), false)).toMatchObject({ autor: "nome completo" });
+  });
+
+  it("o sobrenome, parte do nome, o título ou o ano citam como sempre; Enter é sempre entre parênteses", () => {
+    for (const busca of ["pavan", "juliana", "escuta", "pavan 2025", "leonel silva"]) {
+      expect(citacaoDaObraEscolhida(dupla, escolha(busca, true), false)).toEqual({ tipo: "narrativa", obra: { referencia: "dupla2024" } });
+    }
+    expect(citacaoDaObraEscolhida(pavan, escolha("juliana pavan", false), false)).toEqual({ tipo: "parenteses", obras: [{ referencia: "pavan2025" }] });
+    expect(citacaoDaObraEscolhida(pavan, escolha("juliana pavan", true), true)).toMatchObject({ autor: "só o ano" });
+    // Sem o nome conhecido, "juliana pavan" não é o nome do cadastro "Juliana Martins Pavan": o sobrenome.
+    expect(citacaoDaObraEscolhida(semConhecido, escolha("juliana pavan", true), false)).toEqual({ tipo: "narrativa", obra: { referencia: "pavan2025" } });
+  });
+
+  it("a dica do rodapé sabe quando a busca é o nome completo", () => {
+    expect(formaDoNomeDigitado(pavan, "juliana pavan")).toBe("nome completo");
+    expect(formaDoNomeDigitado(pavan, "pavan")).toBeNull();
+    expect(formaDoNomeDigitado(semConhecido, "juliana pavan")).toBeNull();
+  });
+
+  it("a escolha leva a busca, para o Shift+Enter saber o nome digitado", () => {
+    const c = new ControleDoArroba();
+    c.lerReferencias = () => [pavan];
+    let escolhido: unknown = null;
+    c.abrir({ items: itensDoArroba([pavan], consultaRapida("juliana pavan 3")), query: "juliana pavan 3", range: { from: 1, to: 17 }, editor: { state: { doc: { resolve: () => ({ nodeBefore: null }) } } }, command: (e: unknown) => (escolhido = e), clientRect: null } as never);
+    c.tecla(tecla("Enter", { shiftKey: true }));
+    expect(escolhido).toMatchObject({ autorNoTexto: true, busca: "juliana pavan", localizador: { tipo: "pagina", valor: "3" } });
+  });
+
+  it("o Tab troca o nome escrito pela citação com o mesmo nome", () => {
+    const reconhecer = criarReconhecedor([pavan, ...referencias]);
+    const e = EditorState.create({ schema: esquema, doc: doc([{ tipo: "paragrafo", trechos: [{ texto: "Como diz Juliana Pavan (2025), texto" }] }]) });
+    const [t] = reconhecidasNoDoc(e.doc, reconhecer);
+    const novo = e.apply(transformarEmCitacao(e, t));
+    expect(blocosDoEditor(novo.doc.toJSON())).toEqual([
+      { tipo: "paragrafo", trechos: [{ texto: "Como diz " }, { citacao: { tipo: "narrativa", obra: { referencia: "pavan2025" }, autor: "nome completo" } }, { texto: ", texto" }] },
+    ]);
   });
 });

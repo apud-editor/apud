@@ -49,9 +49,12 @@ export const simplificar = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** Tudo em que a busca procura: autores (e organizadores), título, subtítulo, ano e onde foi publicada. */
+/**
+ * Tudo em que a busca procura: autores (e organizadores, com o nome pelo qual a pessoa é conhecida,
+ * 5g-2: "chico castro" acha "Francisco Diniz Só de Castro"), título, subtítulo, ano e onde foi publicada.
+ */
 function textoDeBusca(r: Referencia): string {
-  const nomes = (autores: Autor[] = []) => autores.map((a) => (ehInstituicao(a) ? a.instituicao : `${a.sobrenome} ${a.prenomes ?? ""}`));
+  const nomes = (autores: Autor[] = []) => autores.map((a) => (ehInstituicao(a) ? a.instituicao : `${a.sobrenome} ${a.prenomes ?? ""} ${a.nomeConhecido ?? ""}`));
   return simplificar(
     [
       ...nomes(r.autores),
