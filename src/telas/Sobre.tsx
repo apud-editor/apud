@@ -37,6 +37,8 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "citation-js", papel: "lê e escreve os arquivos BibTeX e RIS ao trazer e levar obras", licenca: "MIT", endereco: "https://citation.js.org" },
   { nome: "moo", papel: "ajuda a citation-js a ler o BibTeX", licenca: "BSD-3-Clause", endereco: "https://github.com/no-context/moo" },
   { nome: "pdf.js", papel: "lê o texto dos PDFs que você traz, para achar o DOI e buscar a obra", licenca: "Apache-2.0", endereco: "https://mozilla.github.io/pdf.js/" },
+  { nome: "ureq e rustls", papel: "o programa lê as páginas e os serviços da internet (com os certificados do Windows)", licenca: "MIT ou Apache-2.0 (ureq); Apache-2.0, ISC ou MIT (rustls); Apache-2.0 e ISC (ring)", endereco: "https://github.com/algesten/ureq" },
+  { nome: "encoding_rs", papel: "lê os acentos das páginas que usam outras codificações", licenca: "Apache-2.0 ou MIT, e BSD-3-Clause", endereco: "https://github.com/hsivonen/encoding_rs" },
   { nome: "Typst", papel: "monta as páginas do PDF", licenca: "Apache-2.0", endereco: "https://typst.app" },
   { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
   { nome: "Open Sans", papel: "a fonte da tela", licenca: "OFL-1.1", endereco: "https://fonts.google.com/specimen/Open+Sans" },

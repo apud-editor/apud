@@ -19,6 +19,7 @@ import { arquivosDeObras, type ArquivoEscolhido } from "../arquivos/armazenament
 import { escolhaDeArquivos, type EscolhaDeObras } from "../trazer/arquivos-soltos";
 import type { PdfParaLer } from "../pdf/obra-do-pdf";
 import TrazerPdfs from "./TrazerPdfs";
+import { useBuscaInicial } from "./busca-inicial";
 import { trazerParaALoja } from "../trazer/biblioteca";
 import TrazerObras from "./TrazerObras";
 import LevarObras from "./LevarObras";
@@ -26,7 +27,7 @@ import { useEspera } from "../marca/espera";
 import BibliotecaIndisponivel from "./BibliotecaIndisponivel";
 import { fraseDeUsadaEm, motivoDeNaoApagar } from "./biblioteca-da-gaveta";
 import type { PedidoDeEndereco } from "../referencias/rede";
-import BuscaDeObra, { type BuscaInicial, type OrigemDaBuscaNaTela } from "./BuscaDeObra";
+import BuscaDeObra, { type OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import { useBibliotecaDaPessoa } from "./use-biblioteca-da-pessoa";
@@ -67,7 +68,7 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
   /** Os PDFs escolhidos ou soltos para o Apud achar a obra de cada um (5f-5a), ou nada. */
   const [pdfs, setPdfs] = useState<PdfParaLer[] | null>(null);
   /** A busca que um PDF deixou pronta no campo de buscar (5f-5a). */
-  const [buscaInicial, setBuscaInicial] = useState<BuscaInicial | null>(null);
+  const { deixarPronta, paraABusca } = useBuscaInicial();
   const [avisoDeObras, setAvisoDeObras] = useState<{ tipo: "feito" | "erro"; texto: string } | null>(null);
 
   // Os trabalhos, lidos uma vez ao abrir a aba: é deles que vem o "usada em".
@@ -171,7 +172,7 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
           }}
           aoBuscar={(busca) => {
             setPdfs(null);
-            setBuscaInicial({ ...busca, chave: Date.now() });
+            deixarPronta(busca);
           }}
           aoFechar={() => setPdfs(null)}
           consultar={consultar}
@@ -217,7 +218,7 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
             </p>
           )}
           <BuscaDeObra
-            inicial={buscaInicial}
+            {...paraABusca}
             referencias={obras}
             consultar={consultar}
             pedir={pedir}

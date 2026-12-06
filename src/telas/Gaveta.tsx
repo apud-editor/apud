@@ -10,7 +10,7 @@ import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
 import type { Consultador } from "../referencias/buscaDoi";
 import type { PedidoDeEndereco } from "../referencias/rede";
-import BuscaDeObra, { type BuscaInicial, type OrigemDaBuscaNaTela } from "./BuscaDeObra";
+import BuscaDeObra, { type OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
 import BibliotecaNaGaveta from "./BibliotecaNaGaveta";
@@ -25,6 +25,7 @@ import { escolhaDeArquivos, type EscolhaDeObras } from "../trazer/arquivos-solto
 import type { PdfParaLer } from "../pdf/obra-do-pdf";
 import TrazerObras from "./TrazerObras";
 import TrazerPdfs from "./TrazerPdfs";
+import { useBuscaInicial } from "./busca-inicial";
 import LevarObras from "./LevarObras";
 
 interface Props {
@@ -103,7 +104,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   /** Os PDFs escolhidos ou soltos para o Apud achar a obra de cada um (5f-5a), ou nada. */
   const [pdfs, setPdfs] = useState<PdfParaLer[] | null>(null);
   /** A busca que um PDF deixou pronta no campo de buscar (5f-5a). */
-  const [buscaInicial, setBuscaInicial] = useState<BuscaInicial | null>(null);
+  const { deixarPronta, paraABusca } = useBuscaInicial();
   /** A última frase de "levei" ou do que deu errado ao escolher o arquivo (5f-4b). */
   const [avisoDeObras, setAvisoDeObras] = useState<{ tipo: "feito" | "erro"; texto: string } | null>(null);
   const [anos, setAnos] = useState<Record<string, string>>(() => lerAnosComLetra?.() ?? {});
@@ -263,7 +264,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             // A busca (pelo título, ou pelo DOI achado) é do trabalho: a gaveta volta para essa aba.
             setAba("trabalho");
             setPdfs(null);
-            setBuscaInicial({ ...busca, chave: Date.now() });
+            deixarPronta(busca);
           }}
           aoFechar={() => setPdfs(null)}
           consultar={consultar}
@@ -322,7 +323,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
       ) : (
         <>
           <BuscaDeObra
-            inicial={buscaInicial}
+            {...paraABusca}
             referencias={referencias}
             consultar={consultar}
             pedir={pedir}

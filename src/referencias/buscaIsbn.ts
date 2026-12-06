@@ -13,6 +13,7 @@
 import type { Referencia } from "../documento/modelo";
 import { converterCrossref } from "./crossref";
 import { normalizarDoi } from "./doi";
+import { normalizarEndereco } from "./pagina";
 import { igualEntre } from "../trazer/biblioteca";
 import { lerEmailDeContato } from "./contato";
 import { acharPorIsbn, converterBrasilApi, converterOpenLibrary, normalizarIsbn } from "./isbn";
@@ -22,14 +23,17 @@ import type { DesfechoDaBusca, OrigemDaBusca } from "./buscaDoi";
 // ---------------------------------------------------------------------------
 // O que a pessoa colou
 
-/** O que um texto colado é: um DOI, um ISBN que confere, ou outro texto (para buscar pelo título). */
-export type Colado = { tipo: "doi"; doi: string } | { tipo: "isbn"; isbn: string } | { tipo: "texto"; texto: string };
+/** O que um texto colado é: um DOI, um ISBN que confere, o endereço de uma página (5f-5b), ou outro texto (para buscar pelo título). */
+export type Colado = { tipo: "doi"; doi: string } | { tipo: "isbn"; isbn: string } | { tipo: "endereco"; endereco: string } | { tipo: "texto"; texto: string };
 
 export function oQueFoiColado(texto: string): Colado {
   const doi = normalizarDoi(texto);
   if (doi) return { tipo: "doi", doi };
   const isbn = normalizarIsbn(texto);
   if (isbn) return { tipo: "isbn", isbn };
+  // O endereço do doi.org já voltou como DOI, acima. Um texto com espaços não é endereço.
+  const endereco = normalizarEndereco(texto);
+  if (endereco) return { tipo: "endereco", endereco };
   return { tipo: "texto", texto: texto.replace(/\s+/g, " ").trim() };
 }
 

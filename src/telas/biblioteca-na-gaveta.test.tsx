@@ -105,13 +105,13 @@ describe("as abas da gaveta", () => {
     expect(html).toContain("Neste trabalho");
     expect(html).toContain(">Biblioteca<");
     expect(html).toMatch(/id="aba-da-gaveta-trabalho"[^>]*aria-selected="true"/);
-    expect(html).toContain("Buscar por DOI, ISBN ou título");
+    expect(html).toContain("Buscar por DOI, ISBN, endereço ou título");
   });
 
   it("sem a biblioteca (o documento de exemplo do Editor de modelo), a gaveta é a de antes", () => {
     const html = gaveta();
     expect(html).not.toContain('role="tablist"');
-    expect(html).toContain("Buscar por DOI, ISBN ou título");
+    expect(html).toContain("Buscar por DOI, ISBN, endereço ou título");
   });
 
   it("a gravação da biblioteca que falhou aparece no alto, com o motivo", () => {

@@ -18,5 +18,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 # Leitura e gravação segura dos arquivos .apud (pasta arquivos/, com testes próprios).
 apud-arquivos = { path = "arquivos" }
+# Leitor de páginas da internet, com os limites de segurança (pasta leitor/, com testes próprios).
+apud-leitor = { path = "leitor" }
 # Janela "Salvar como" do Windows, para exportar o PDF.
 tauri-plugin-dialog = "2"

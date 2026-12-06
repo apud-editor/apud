@@ -1,0 +1,17 @@
+[package]
+name = "apud-leitor"
+version = "0.1.0"
+description = "Leitor de páginas da internet (cadastrar pelo endereço), com limites de segurança"
+edition = "2021"
+license = "MIT"
+
+# Sem a parte gráfica do Tauri: esta caixa é testada sozinha (cargo test).
+# - ureq (MIT ou Apache-2.0): pedidos HTTP simples, sem cookies.
+# - rustls (Apache-2.0, MIT ou ISC) com o provedor "ring": nada de OpenSSL nem de compilador extra no Windows.
+#   O certificado é conferido pelo Windows (platform-verifier), como os navegadores fazem; isso vale também atrás
+#   de uma rede da faculdade que troca os certificados.
+# - encoding_rs (MIT ou Apache-2.0): páginas antigas em ISO-8859-1 e windows-1252.
+[dependencies]
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier", "gzip"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+encoding_rs = "0.8"

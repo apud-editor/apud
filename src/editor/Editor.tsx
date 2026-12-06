@@ -1208,12 +1208,18 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
 
 const chaveDoItem = (i: ItemDoArroba, k: number) => (i.tipo === "obra" ? i.referencia.id : `${i.tipo}-${k}`);
 
+/** O endereço sem o "https://", cortado para caber na linha da lista. */
+const enderecoCurto = (e: string) => {
+  const limpo = e.replace(/^https?:\/\//i, "").replace(/\/$/, "");
+  return limpo.length > 48 ? `${limpo.slice(0, 47)}…` : limpo;
+};
+
 const rotuloDoIdentificador = (i: Extract<ItemDoArroba, { tipo: "identificador" }>) => {
   if (i.existente) {
     const r = resumoDaReferencia(i.existente);
     return `Citar ${r.autores} (${r.ano}), já no trabalho`;
   }
-  return i.colado.tipo === "doi" ? `Cadastrar e citar o DOI ${i.colado.doi}` : `Cadastrar e citar o ISBN ${i.colado.isbn}`;
+  return i.colado.tipo === "doi" ? `Cadastrar e citar o DOI ${i.colado.doi}` : i.colado.tipo === "isbn" ? `Cadastrar e citar o ISBN ${i.colado.isbn}` : `Cadastrar e citar a página ${enderecoCurto(i.colado.endereco)}`;
 };
 
 function textoDaPrevia(
