@@ -91,7 +91,7 @@ describe("o Cancelar da busca em andamento", () => {
     });
     await act(async () => div.querySelector<HTMLButtonElement>("button[type=submit]")!.click());
     expect(consultar).toHaveBeenCalledTimes(1);
-    const cancelar = [...div.querySelectorAll("button")].find((b) => b.textContent === "Cancelar")!;
+    const cancelar = Array.from(div.querySelectorAll("button")).find((b) => b.textContent === "Cancelar")!;
     expect(cancelar).toBeTruthy();
 
     await act(async () => cancelar.click());
