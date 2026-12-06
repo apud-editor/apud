@@ -286,14 +286,14 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
   return (
     <form
       className="form-ref"
-      aria-label={origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf) : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
+      aria-label={origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf, !!origemDaBusca.doEndereco) : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
       noValidate
       onSubmit={(ev) => {
         ev.preventDefault();
         salvar();
       }}
     >
-      <p className="form-ref-titulo">{origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir a obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf) : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
+      <p className="form-ref-titulo">{origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir a obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf, !!origemDaBusca.doEndereco) : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
 
       {origemDoArquivo && (
         <div className="aviso-doi" role="status">
@@ -315,7 +315,7 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
       )}
       {origemDaBusca && (
         <div className="aviso-doi" role="status">
-          <p>{fraseDaOrigem(origemDaBusca.servico, origemDaBusca.doPdf ? { nome: origemDaBusca.doPdf, busca: origemDaBusca.busca } : undefined)}</p>
+          <p>{fraseDaOrigem(origemDaBusca.servico, origemDaBusca.doPdf && origemDaBusca.busca !== "pagina" ? { nome: origemDaBusca.doPdf, busca: origemDaBusca.busca } : undefined, origemDaBusca.doEndereco)}</p>
           {origemDaBusca.avisos.length > 0 && (
             <ul>
               {origemDaBusca.avisos.map((a) => (

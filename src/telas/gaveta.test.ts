@@ -70,12 +70,12 @@ describe("gaveta de referências", () => {
 describe("busca pelo DOI na gaveta", () => {
   it("o campo do DOI fica no topo, antes das fontes e de 'Adicionar à mão', com o botão Buscar", () => {
     const html = gaveta([]);
-    expect(html).toContain("Buscar por DOI, ISBN ou título");
-    expect(html).toContain("Cole o DOI ou o ISBN, ou escreva o título");
+    expect(html).toContain("Buscar por DOI, ISBN, endereço ou título");
+    expect(html).toContain("Cole o DOI, o ISBN ou o endereço, ou escreva o título");
     expect(html).toContain(">Buscar<");
-    expect(html).toContain("Um DOI ou um ISBN abre a obra");
-    expect(html.indexOf("Buscar por DOI, ISBN ou título")).toBeLessThan(html.indexOf("Fontes cadastradas"));
-    expect(html.indexOf("Buscar por DOI, ISBN ou título")).toBeLessThan(html.indexOf("Adicionar à mão"));
+    expect(html).toContain("Um DOI, um ISBN ou o endereço de uma página abre a obra");
+    expect(html.indexOf("Buscar por DOI, ISBN, endereço ou título")).toBeLessThan(html.indexOf("Fontes cadastradas"));
+    expect(html.indexOf("Buscar por DOI, ISBN, endereço ou título")).toBeLessThan(html.indexOf("Adicionar à mão"));
     // Parada, a busca não mostra erro, "buscando" nem fonte repetida.
     expect(html).not.toContain("Buscando no Crossref");
     expect(html).not.toContain("role=\"alert\"");
@@ -84,7 +84,7 @@ describe("busca pelo DOI na gaveta", () => {
 
   it("o campo tem rótulo ligado e não corrige a digitação", () => {
     const html = gaveta([]);
-    expect(html).toMatch(/<label[^>]*for="busca-de-obra"[^>]*>Buscar por DOI, ISBN ou título<\/label>/);
+    expect(html).toMatch(/<label[^>]*for="busca-de-obra"[^>]*>Buscar por DOI, ISBN, endereço ou título<\/label>/);
     expect(html).toMatch(/<input[^>]*id="busca-de-obra"/);
     // (O gerador de HTML do React escreve esses dois atributos com maiúscula no meio.)
     expect(html).toContain('autoComplete="off"');
@@ -94,7 +94,7 @@ describe("busca pelo DOI na gaveta", () => {
   it("aparece nas duas normas, e os resumos continuam: o DOI não atrapalha a lista", () => {
     for (const norma of ["abnt.txt", "apa.txt"]) {
       const html = gaveta([livro("a", "Silva", "Psicologia clínica")], norma);
-      expect(html).toContain("Buscar por DOI, ISBN ou título");
+      expect(html).toContain("Buscar por DOI, ISBN, endereço ou título");
       expect(html).toContain("Psicologia clínica");
     }
   });

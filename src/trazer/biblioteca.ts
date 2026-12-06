@@ -10,6 +10,7 @@ import { ehInstituicao, novoIdDeReferencia, type Referencia } from "../documento
 import { cadastrarNaBiblioteca, trazerParaOTrabalho, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import { normalizarDoi } from "../referencias/doi";
+import { chaveDoEndereco } from "../referencias/pagina";
 
 /** O texto para comparar: minúsculas, sem acentos e só letras e números. */
 const paraComparar = (t: string | undefined) =>
@@ -30,6 +31,9 @@ function marcas(r: Referencia): string[] {
   const isbn = soOIsbn(r.isbn);
   // O mesmo ISBN só identifica a obra inteira: o capítulo e o verbete têm o ISBN do livro.
   if (isbn.length >= 10 && r.tipo !== "capitulo" && r.tipo !== "verbete") saida.push(`isbn:${isbn}`);
+  // O mesmo endereço é a mesma página (5f-5b): vale para o site e a notícia, cujo endereço é a própria obra.
+  const endereco = r.tipo === "site" || r.tipo === "noticia" ? chaveDoEndereco(r.url) : null;
+  if (endereco) saida.push(`url:${endereco}`);
   const primeiro = r.autores[0];
   const autor = primeiro ? (ehInstituicao(primeiro) ? primeiro.instituicao : primeiro.sobrenome) : "";
   const ano = r.data?.ano ?? r.dataIncerta ?? "";
@@ -38,7 +42,7 @@ function marcas(r: Referencia): string[] {
   return saida;
 }
 
-/** As duas são a mesma obra (a regra de repetida da 5f-2a: DOI, ISBN, ou título, primeiro autor e ano). */
+/** As duas são a mesma obra (a regra de repetida da 5f-2a: DOI, ISBN, ou título, primeiro autor e ano; desde a 5f-5b, também o endereço de um site ou de uma notícia). */
 export function mesmaObra(a: Referencia, b: Referencia): boolean {
   const minhas = new Set(marcas(a));
   return marcas(b).some((m) => minhas.has(m));

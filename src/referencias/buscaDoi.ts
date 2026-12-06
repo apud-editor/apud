@@ -66,11 +66,14 @@ export const MENSAGEM_DO_DOI_INVALIDO =
   "Isso não parece um DOI. Ele começa com “10.” e tem uma barra no meio, como 10.1037/0033-295x.84.2.191. Também vale o endereço https://doi.org/….";
 
 /** O serviço de onde os dados vieram (o formulário diz a origem certa, 5f-4c). */
-export type OrigemDaBusca = "Crossref" | "BrasilAPI" | "Open Library";
+export type OrigemDaBusca = "Crossref" | "BrasilAPI" | "Open Library" | "página";
+
+/** Como a busca começou, quando foi por um endereço (5f-5b): pelo DOI da página, pelo ISBN dela, ou só pelos dados dela. */
+export type ViaDoEndereco = "doi" | "isbn" | "pagina";
 
 export type DesfechoDaBusca =
   /** Achou: a fonte vem para a pessoa conferir. Nada foi salvo. `origem` diz de onde vieram os dados. */
-  | { tipo: "achou"; referencia: Referencia; avisos: string[]; origem: OrigemDaBusca }
+  | { tipo: "achou"; referencia: Referencia; avisos: string[]; origem: OrigemDaBusca; via?: ViaDoEndereco }
   /** O trabalho já tem esse DOI: mostra a fonte que existe. */
   | { tipo: "repetida"; existente: Referencia }
   | { tipo: "erro"; mensagem: string }

@@ -1,4 +1,4 @@
-// O campo único "Buscar por DOI, ISBN ou título" (5f-4c; a varinha do Zotero), da gaveta e da aba
+// O campo único "Buscar por DOI, ISBN, endereço ou título" (5f-4c; a varinha do Zotero), da gaveta e da aba
 // "Biblioteca" do Painel. O Apud vê o que foi colado: um DOI vai ao Crossref, um ISBN à BrasilAPI (com a
 // Open Library de reserva) e um título mostra as obras mais parecidas do Crossref, para a pessoa
 // escolher (nunca a primeira sozinha). A busca não salva nada: achando, quem usa abre o formulário já
@@ -9,7 +9,7 @@ import type { Referencia } from "../documento/modelo";
 import { igualEntre, jaNaBiblioteca } from "../trazer/biblioteca";
 import type { Biblioteca, ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
-import type { Consultador, OrigemDaBusca } from "../referencias/buscaDoi";
+import type { Consultador, OrigemDaBusca, ViaDoEndereco } from "../referencias/buscaDoi";
 import { buscarObra } from "../referencias/buscaDeObra";
 import { avisoDaConferenciaDoDoi } from "../pdf/achados";
 import { oQueFoiColado, type ObraEncontrada } from "../referencias/buscaIsbn";
@@ -21,9 +21,11 @@ import { useEspera } from "../marca/espera";
 /** De onde vieram os dados que o formulário mostra para conferir (o texto e o título dele dizem a origem certa). */
 export interface OrigemDaBuscaNaTela {
   servico: OrigemDaBusca;
-  /** O que a pessoa colou: um DOI, um ISBN, ou o título (uma obra da lista). */
-  busca: "doi" | "isbn" | "titulo";
+  /** O que a pessoa colou: um DOI, um ISBN, ou o título (uma obra da lista); "pagina" é a obra lida da própria página de um endereço. */
+  busca: "doi" | "isbn" | "titulo" | "pagina";
   avisos: string[];
+  /** Foi um endereço colado (5f-5b): o DOI ou o ISBN veio da página, ou os dados vieram só dela. */
+  doEndereco?: ViaDoEndereco;
   /** O nome do PDF de onde veio o DOI ou o ISBN (5f-5a): o formulário diz "pelo DOI achado no PDF …". */
   doPdf?: string;
 }
@@ -79,7 +81,7 @@ type EstadoDaBusca =
   | { tipo: "erro"; mensagem: string }
   | { tipo: "repetida"; existente: Referencia }
   /** Está na biblioteca e não no trabalho. */
-  | { tipo: "na-biblioteca"; obra: ObraDaBiblioteca; referencia: Referencia; avisos: string[]; servico: OrigemDaBusca; busca: "doi" | "isbn"; doPdf?: string }
+  | { tipo: "na-biblioteca"; obra: ObraDaBiblioteca; referencia: Referencia; avisos: string[]; servico: OrigemDaBusca; busca: "doi" | "isbn" | "pagina"; doPdf?: string; doEndereco?: ViaDoEndereco }
   | { tipo: "lista"; obras: ObraEncontrada[] }
   | { tipo: "usada" };
 
@@ -114,20 +116,21 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
     buscaEmCurso.current = null;
     switch (desfecho.tipo) {
       case "achou": {
-        const busca = oQueFoiColado(pesquisa).tipo === "isbn" ? "isbn" : "doi";
+        const doEndereco = desfecho.via;
+        const busca = doEndereco === "pagina" ? "pagina" : oQueFoiColado(pesquisa).tipo === "isbn" || doEndereco === "isbn" ? "isbn" : "doi";
         // Achado pelo DOI de um PDF: o título da obra tem de aparecer na primeira página dele (5f-5a).
-        const conferencia = deUmPdf && busca === "doi" ? avisoDaConferenciaDoDoi(desfecho.referencia, deUmPdf.primeiraPagina) : null;
+        const conferencia = deUmPdf && busca === "doi" && !doEndereco ? avisoDaConferenciaDoDoi(desfecho.referencia, deUmPdf.primeiraPagina) : null;
         const avisos = conferencia ? [...desfecho.avisos, conferencia] : desfecho.avisos;
         const igual = daBiblioteca(desfecho.referencia);
         if (igual) {
-          setEstado({ tipo: "na-biblioteca", obra: igual, referencia: desfecho.referencia, avisos, servico: desfecho.origem, busca, doPdf: deUmPdf?.nome });
+          setEstado({ tipo: "na-biblioteca", obra: igual, referencia: desfecho.referencia, avisos, servico: desfecho.origem, busca, doPdf: deUmPdf?.nome, ...(doEndereco ? { doEndereco } : {}) });
           break;
         }
         // Abre o formulário já preenchido. Nada é salvo: a pessoa confere e salva.
         setEstado({ tipo: "parado" });
         setTexto("");
         setDoPdf(undefined);
-        aoAchar(desfecho.referencia, { servico: desfecho.origem, busca, avisos, ...(deUmPdf ? { doPdf: deUmPdf.nome } : {}) });
+        aoAchar(desfecho.referencia, { servico: desfecho.origem, busca, avisos, ...(deUmPdf ? { doPdf: deUmPdf.nome } : {}), ...(doEndereco ? { doEndereco } : {}) });
         break;
       }
       case "lista":
@@ -188,13 +191,13 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
         }}
       >
         <label className="gaveta-rotulo" htmlFor="busca-de-obra">
-          Buscar por DOI, ISBN ou título
+          Buscar por DOI, ISBN, endereço ou título
         </label>
         <div className="doi-linha">
           <input
             id="busca-de-obra"
             value={texto}
-            placeholder="Cole o DOI ou o ISBN, ou escreva o título"
+            placeholder="Cole o DOI, o ISBN ou o endereço, ou escreva o título"
             autoComplete="off"
             spellCheck={false}
             readOnly={buscando}
@@ -224,7 +227,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
           </p>
         )}
         {estado.tipo === "parado" && !listaAberta && !avisoDoPdf && (
-          <p className="dica-form">Um DOI ou um ISBN abre a obra para você conferir antes de salvar. Um título mostra as obras parecidas, e você escolhe a certa.</p>
+          <p className="dica-form">Um DOI, um ISBN ou o endereço de uma página abre a obra para você conferir antes de salvar. Um título mostra as obras parecidas, e você escolhe a certa.</p>
         )}
         {(buscando || espera.visivel) && (
           <p className="dica-form" role="status">
@@ -280,7 +283,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
                 className="btn"
                 title="Cadastra os dados que acabei de buscar como outra obra"
                 onClick={() => {
-                  aoAchar(estado.referencia, { servico: estado.servico, busca: estado.busca, avisos: estado.avisos, ...(estado.doPdf ? { doPdf: estado.doPdf } : {}) });
+                  aoAchar(estado.referencia, { servico: estado.servico, busca: estado.busca, avisos: estado.avisos, ...(estado.doPdf ? { doPdf: estado.doPdf } : {}), ...(estado.doEndereco ? { doEndereco: estado.doEndereco } : {}) });
                   setEstado({ tipo: "parado" });
                   setTexto("");
                 }}

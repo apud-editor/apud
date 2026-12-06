@@ -55,7 +55,9 @@ export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, 
       if (r.tipo === "cancelada") return;
       if (r.tipo === "obra") return aoCitarRef.current(r.obra);
       if (r.tipo === "erro") return setEstado({ tipo: "erro", mensagem: r.mensagem });
-      const origem: OrigemDaBuscaNaTela = { servico: r.origem, busca: colado.tipo, avisos: r.avisos };
+      // Um endereço colado (5f-5b): os dados vieram da própria página, ou do serviço pelo DOI ou ISBN que ela traz.
+      const doEndereco = colado.tipo === "endereco" ? (r.via ?? "pagina") : undefined;
+      const origem: OrigemDaBuscaNaTela = { servico: r.origem, busca: colado.tipo === "endereco" ? (doEndereco === "pagina" ? "pagina" : doEndereco!) : colado.tipo, avisos: r.avisos, ...(doEndereco ? { doEndereco } : {}) };
       const pedacos = await cadastro.montar(r.referencia).catch(() => null);
       if (!controle.signal.aborted) setEstado({ tipo: "pronta", referencia: r.referencia, avisos: r.avisos, origem, pedacos });
     });
@@ -91,7 +93,7 @@ export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, 
       ref={caixa}
       className="janelinha-citacao janelinha-do-colado"
       role="dialog"
-      aria-label={colado.tipo === "doi" ? "Cadastrar e citar o DOI" : "Cadastrar e citar o ISBN"}
+      aria-label={colado.tipo === "doi" ? "Cadastrar e citar o DOI" : colado.tipo === "isbn" ? "Cadastrar e citar o ISBN" : "Cadastrar e citar a página"}
       onKeyDown={(ev) => {
         if (ev.key !== "Escape") return;
         ev.preventDefault();
@@ -119,7 +121,7 @@ export default function JanelinhaDoColado({ colado, cadastro, posicao, aoCitar, 
       )}
       {estado.tipo === "pronta" && (
         <>
-          <p className="dica-form">{deOndeVieram(estado.origem.servico)}</p>
+          <p className="dica-form">{deOndeVieram(estado.origem.servico, undefined, estado.origem.doEndereco)}</p>
           {estado.pedacos ? (
             <p className="referencia-pronta">
               <PedacosDaLista pedacos={estado.pedacos} />

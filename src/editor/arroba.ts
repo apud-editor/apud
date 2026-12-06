@@ -27,8 +27,8 @@ import { NO_DA_CITACAO } from "../documento/tiptap";
 import { acrescentarObra } from "../citacoes/leve";
 import { acharPorDoi } from "../referencias/doi";
 import { acharPorIsbn } from "../referencias/isbn";
-import { identificadorNoTexto } from "../referencias/buscaDeObra";
-import type { Colado } from "../referencias/buscaIsbn";
+import { mesmoEndereco } from "../referencias/pagina";
+import { identificadorNoTexto, type IdentificadorColado } from "../referencias/buscaDeObra";
 import { citacaoRapida, consultaRapida, obrasDoArroba, type ConsultaRapida } from "../citacoes/rapida";
 import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia, simplificar, vezesDasObras, type ResumoDaReferencia } from "../referencias/lista";
 import type { ControleDaJanela } from "./citacoes";
@@ -52,7 +52,7 @@ export type ItemDoArroba =
    */
   | { tipo: "identificador"; colado: IdentificadorColado; existente?: Referencia };
 
-export type IdentificadorColado = Extract<Colado, { tipo: "doi" | "isbn" }>;
+export type { IdentificadorColado };
 
 /** O que a lista pede ao editor quando se escolhe "Cadastrar e citar…": o trecho digitado fica até a pessoa decidir. */
 export interface PedidoDeColar {
@@ -95,7 +95,7 @@ export function citacoesDoEditor(doc: NoDoEditor): Citacao[] {
 export function itensDoArroba(referencias: Referencia[], consulta: ConsultaRapida, vezes?: ReadonlyMap<string, number>, colado?: IdentificadorColado | null): ItemDoArroba[] {
   // Um DOI ou ISBN colado: a linha de cadastrar e citar vem no alto, e a lista de obras não tem o que procurar.
   if (colado) {
-    const existente = colado.tipo === "doi" ? acharPorDoi(referencias, colado.doi) : acharPorIsbn(referencias, colado.isbn);
+    const existente = colado.tipo === "doi" ? acharPorDoi(referencias, colado.doi) : colado.tipo === "isbn" ? acharPorIsbn(referencias, colado.isbn) : referencias.find((r) => mesmoEndereco(r.url, colado.endereco));
     return [{ tipo: "identificador", colado, ...(existente ? { existente } : {}) }, { tipo: "janela" }, { tipo: "cadastrar" }];
   }
   const obras = obrasDoArroba(referencias, consulta.busca, vezes);
