@@ -310,6 +310,8 @@ describe("achar a lei pelo número (5g-3)", () => {
     expect(achadas("A Lei nº 13.841 diz (Brasil, 2019).")).toEqual([]);
     // Duas leis na frase, e a mais perto não bate.
     expect(achadas("A Lei 13.840 mudou a Lei 8.080 e diz (Brasil, 2019).")).toEqual([]);
+    // A mais perto não está cadastrada: a de longe não é usada.
+    expect(achadas("A Lei 13.840 mudou a Lei 13.999 e diz (Brasil, 2019).")).toEqual([]);
     // A lei escrita noutra frase.
     expect(achadas("A Lei nº 13.840 é de 2019. O tratamento é voluntário (Brasil, 2019).")).toEqual([]);
     // O nome escrito depois da chamada não conta.
