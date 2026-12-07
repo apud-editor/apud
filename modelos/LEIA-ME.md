@@ -272,7 +272,9 @@ chega na parte 4b.
   página ("art. 5", "local. 7"). Os avisos (página que falta, obra sem data)
   também continuam do Apud.
 - **Um estilo de notas** (a citação numa nota de rodapé, como o Chicago notas
-  e a ABNT notas) é recusado, com o aviso de que chega na parte Sistemas.
+  e a ABNT notas) entra desde a 14d-3: o estilo manda, e cada citação vira uma
+  nota, seja qual for o `sistema de chamada`. O Apud conta as notas (as da
+  pessoa e as do estilo numa numeração só), e o processador escreve o conteúdo.
 
 ## Os estilos prontos
 

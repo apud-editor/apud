@@ -251,3 +251,6 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 ## Resolvidas na 14d-2, as expressões latinas, a numeração e o lugar das notas (07/12/2026)
 - **A numeração das notas de rodapé contínua, a cada capítulo ou a cada página** (decisão 37, ideia 23, no plano dos Sistemas): "Numeração das notas" ganhou efeito, e "Lugar das notas" põe as notas no pé da página, no fim de cada capítulo ou no fim do trabalho.
 - **As expressões latinas que o estilo não tiver** (item 14 do plano, "Notas"): Ibid., Id., op. cit. e loc. cit., só na mesma página da nota a que se referem, por cima da forma das notas seguintes. passim, Cf. e et seq. continuam com a pessoa (a 14e, na janela da citação).
+
+## Resolvidas na 14d-3, os estilos de notas importados (07/12/2026)
+- **Os estilos de notas, que o Apud recusava ao importar** (4a-3, pendência 1 dos Sistemas): o estilo CSL de notas entra pela importação, pelo catálogo do Zotero e pela janela "Novo modelo". Com ele, cada citação vira uma nota, numa numeração só com as da pessoa, e o processador escreve o conteúdo (documentos/estado/14d-3.md).
