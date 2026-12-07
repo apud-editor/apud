@@ -213,20 +213,38 @@ function semMarcas(p: PedacoDaLista): PedacoDaLista {
 /** O texto de uma referência pronta, sem as marcas. */
 export const textoDaReferencia = (r: ReferenciaPronta): string => r.pedacos.map((p) => p.texto).join("");
 
+/** Os pedaços cortados na letra `n`: os de antes e os de depois, com as marcas. */
+function cortarPedacos(pedacos: PedacoDaLista[], n: number): [PedacoDaLista[], PedacoDaLista[]] {
+  const antes: PedacoDaLista[] = [];
+  const depois: PedacoDaLista[] = [];
+  let falta = n;
+  for (const p of pedacos) {
+    if (falta >= p.texto.length) {
+      antes.push({ ...p });
+      falta -= p.texto.length;
+    } else if (falta > 0) {
+      antes.push({ ...p, texto: p.texto.slice(0, falta) });
+      depois.push({ ...p, texto: p.texto.slice(falta) });
+      falta = 0;
+    } else depois.push({ ...p });
+  }
+  return [antes, depois];
+}
+
 /** A referência sem a margem da esquerda de um estilo numérico (o número, "[3]"), para o bloco "Referência da obra" (5f-3). */
 export function semAMargem(r: ReferenciaPronta): ReferenciaPronta {
   if (!r.margem) return r;
-  let falta = r.margem;
-  const pedacos: PedacoDaLista[] = [];
-  for (const p of r.pedacos) {
-    if (falta >= p.texto.length) {
-      falta -= p.texto.length;
-      continue;
-    }
-    pedacos.push({ ...p, texto: p.texto.slice(falta) });
-    falta = 0;
-  }
-  return { id: r.id, pedacos };
+  return { id: r.id, pedacos: cortarPedacos(r.pedacos, r.margem)[1] };
+}
+
+/**
+ * Só a margem da esquerda de um estilo numérico (o número e o espaço depois
+ * dele, "1. ", "[3] "), em pedaços; sem margem, nenhum. O processador junta o
+ * número com o começo da referência num pedaço só quando as marcas são as
+ * mesmas ("1. Silva JP…"): o corte é pela letra, e não pelo pedaço (14b-1).
+ */
+export function soAMargem(r: ReferenciaPronta): PedacoDaLista[] {
+  return r.margem ? cortarPedacos(r.pedacos, r.margem)[0] : [];
 }
 
 // ---------------------------------------------------------------------------

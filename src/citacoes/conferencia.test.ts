@@ -273,4 +273,29 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
       });
     }
   });
+
+  describe("a referência escrita à mão no numérico (14b-1)", () => {
+    const caso = CASOS.find((c) => c.nome === "lista-a-mao")!;
+    const [silva, lima] = (() => {
+      // O parágrafo do caso em dois: Silva e Lima, para trocar de lugar.
+      const trechos = (caso.blocos[0] as Extract<Documento["blocos"][number], { tipo: "paragrafo" }>).trechos;
+      return [{ tipo: "paragrafo" as const, trechos: trechos.slice(0, 3) }, { tipo: "paragrafo" as const, trechos: trechos.slice(3) }];
+    })();
+    const documentoCom = (blocos: Documento["blocos"]) => documentoDoCaso({ ...caso, blocos });
+    const aMao = (s: string) => s.split("\n").filter((l) => l.startsWith("- ") && l.includes("escrita à mão")).map((l) => l.slice(2, l.indexOf("LIMA")));
+    const normas = [
+      ...VARIANTES_DE_ESTILO.map((v) => ({ nome: v.nome, norma: () => normaDoEstiloPronto(modelos, v) })),
+      ...VARIANTES_NUMERICAS.map((v) => ({ nome: v.nome, norma: () => normaDaVariante(modelos, v.ajustes) })),
+    ];
+    for (const { nome, norma } of normas) {
+      it(`${nome}: o número fica na frente do texto da pessoa e muda ao arrastar o parágrafo`, () => {
+        const n = norma();
+        const antes = textoDoPdf(codigoDoTrabalho(documentoCom([silva, lima]), n));
+        const depois = textoDoPdf(codigoDoTrabalho(documentoCom([lima, silva]), n));
+        const [um, dois] = nome.includes("IEEE") ? ["[1] ", "[2] "] : nome.includes("Vancouver") ? ["1. ", "2. "] : ["1 ", "2 "];
+        expect(aMao(antes)).toEqual([dois]);
+        expect(aMao(depois)).toEqual([um]);
+      });
+    }
+  });
 });

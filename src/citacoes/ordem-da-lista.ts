@@ -40,7 +40,11 @@ export interface OrdemDasListas {
   peloTexto: boolean;
   /** O ano com a letra de cada obra que tem letra ("2020a"), para o aviso da referência escrita à mão. */
   letras: Record<string, string>;
-  /** No sistema numérico do Apud (14a): a referência escrita à mão fica depois do número, que o Apud mantém. */
+  /**
+   * A lista é numerada: no sistema numérico do Apud (14a) e num estilo de
+   * revista que numera as obras (o Vancouver, o IEEE; 14b-1). A referência
+   * escrita à mão fica depois do número, que o Apud mantém.
+   */
   numerica?: true;
 }
 
@@ -73,7 +77,8 @@ export function ordemNoEstilo(csl: string, pedida: OrdemPedida): OrdemPedida {
 /** O que a lista leva para as mudanças à mão, pela regra e pelo estilo. */
 export function ordemDasListas(csl: string, pedida: OrdemPedida): OrdemDasListas {
   const letras = Object.fromEntries(Object.entries(pedida.letras).map(([id, l]) => [id, l.ano]));
-  if (pedida.numeros) return { peloTexto: false, letras, numerica: true };
+  // Num estilo de revista numerado, a ordem é a do estilo (ordemNoEstilo): pelos números, e não pelo texto.
+  if (pedida.numeros || estiloNumerado(csl)) return { peloTexto: false, letras, numerica: true };
   const peloTexto = pedida.regra === "alfabética" || (pedida.regra === "como o estilo manda" && estiloOrdenaPeloAutor(csl));
   return { peloTexto, letras };
 }

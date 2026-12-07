@@ -6,18 +6,17 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 07/12/2026 (depois da 14a-2). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
+- Conferido no código em 07/12/2026 (depois da 14b-1). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## Sistemas numérico e de notas
-1. **14b, as telas do numérico** (14a-1 e 14a-2):
+1. **14b-2, as telas do numérico** (14a-1 e 14a-2):
    - escolher um estilo pronto (o Vancouver, o IEEE) pela tela: no Editor de modelo e ao criar um modelo a partir da ABNT. A lista e o título de cada um estão em `ESTILOS_PRONTOS` (src/citacoes/estilo-importado.ts); hoje só a regra `estilo csl` escrita no modelo os usa (14a-2);
    - nas Escolhas do autor, "Número da citação" aparece mesmo no autor-data (podia esconder ou apagar);
    - no editor, a chamada sobrescrita mostra um espaço antes do número (no PDF, ele cola na palavra);
    - o aviso "a-mao-mudou" escreve o sobrescrito como texto simples ("o Apud escreveria agora “1, p. 4”");
-   - a janelinha da referência à mão no numérico já tira o número do texto; falta conferir a tela inteira.
-2. **A referência escrita à mão num estilo importado numérico perde o número** (14a-2): o texto da pessoa toma o lugar da referência inteira, com o número. Na ABNT numérica, o Apud mantém o número (14a-1). Acertar muda o PDF de trabalhos salvos, então fica para uma parte com conversão ou com a pergunta "o modelo mudou"; a escolher na 14b.
-3. **14c, a citação dentro da nota de rodapé** (5g-1): hoje a nota só aceita texto (`NotaDeRodape.trechos`).
-4. **14d, o sistema de notas:**
+   - a janelinha da referência à mão no numérico (na ABNT numérica e, desde a 14b-1, num estilo de revista) já tira o número do texto; falta conferir a tela inteira.
+2. **14c, a citação dentro da nota de rodapé** (5g-1): hoje a nota só aceita texto (`NotaDeRodape.trechos`).
+3. **14d, o sistema de notas:**
    - a obra original do apud numa nota de rodapé, se pedirem (5d). Alguns guias da ABNT pedem; hoje o valor é "só a obra consultada" (NBR 10520:2023 e APA 7, 8.6);
    - os estilos de notas, que hoje o Apud recusa ao importar (src/citacoes/estilo-importado.ts; 4a-3);
    - a conferência ABNT ↔ APA ganha os casos das notas (5g-1; como acrescentar está em documentos/estado/5g-1.md);
@@ -29,7 +28,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 2. **As listas de referências** (5a, 4a-3, 5d e 5c-1):
    - chegam em `ListasProntas`, uma por bloco que sai mais as consultadas, do mesmo worker (`doProcessadorNoWorker`), já na ordem do modelo;
    - cada referência, em pedaços com as marcas e o endereço, vira um parágrafo do Word, com o recuo de `recuoDaListaEmCm(modelo, lista.recuoDoEstilo)`;
-   - a referência à mão e a movida vêm pela mesma `comAsMudancas(referencias, bloco, listas.ordem)`. O texto à mão de uma referência traz só itálico, negrito e endereço;
+   - a referência à mão e a movida vêm pela mesma `comAsMudancas(referencias, bloco, listas.ordem)`. O texto à mão de uma referência traz só itálico, negrito e endereço. Numa lista numerada (a ABNT numérica e, desde a 14b-1, um estilo de revista que numera na margem), o texto à mão vem sem o número, e o número, da lista pronta, vai na frente;
    - a lista de cada capítulo leva o título sem número, fica fora do sumário e não abre página; as consultadas vêm logo depois, com o título delas (`título das obras consultadas`);
    - a fonte, o tamanho e o alinhamento da lista vêm do elemento `referencias` (`r.texto("referencias", "fonte")`, `r.medida("referencias", "tamanho")`, `r.texto("referencias", "alinhamento")`).
 3. **As citações** (4a-3 e 5d): num estilo importado, chegam prontas do processador, na ordem do texto. Os pedaços podem ter negrito, sobrescrito, subscrito e versalete, além do itálico. O texto livre antes e depois, a citação à mão e a obra original chegam prontos (`CitacaoMontada.pedacos`).

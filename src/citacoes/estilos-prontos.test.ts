@@ -8,13 +8,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { carregarNorma, estiloDoZotero, estilosDoApud, modeloComEstiloDoZotero, modeloComEstiloPronto } from "../../scripts/prova-lib";
-import { doProcessador } from "../conversor/com-lista";
+import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
 import { documentoVazio, type Autor, type Bloco, type Citacao, type Documento, type ObraCitada, type Referencia } from "../documento/modelo";
 import { modeloParaArquivo } from "../modelos/arquivo";
 import { normaDoTrabalho } from "../modelos/norma";
 import { notaDoEstilo } from "../modelos/notas-das-regras";
 import { ESTILOS_PRONTOS, estiloParaMontar, estiloPronto, fichaDoEstilo, nomeDoEstiloImportado } from "./estilo-importado";
-import { textoDaReferencia, type ListasProntas } from "./lista";
+import { semAMargem, textoDaReferencia, type ListasProntas } from "./lista";
+import { comAsMudancas } from "./lista-a-mao";
 import type { Pedaco } from "./motor";
 import { estiloNumerado, numericoSemNotas, saiNumerico } from "./numerico";
 import { montarTodas } from "./todas";
@@ -209,5 +210,53 @@ describe("o caminho do processador num estilo numérico (14a-2)", () => {
     expect(depois.citacoes!.map((c) => comoTexto(c.pedacos))).toEqual(["[1]", "[2]"]);
     expect(textosDaLista(antes.listas).map((x) => x.slice(0, 12))).toEqual(["[1] A. Silva", "[2] B. Lima,"]);
     expect(textosDaLista(depois.listas).map((x) => x.slice(0, 12))).toEqual(["[1] B. Lima,", "[2] A. Silva"]);
+  });
+});
+
+describe("a referência escrita à mão num estilo numérico de revista (14b-1)", () => {
+  const ESTILOS = [
+    { estilo: "vancouver-nlm.csl", um: "1. ", dois: "2. " },
+    { estilo: "ieee.csl", um: "[1] ", dois: "[2] " },
+  ];
+  const aMao = (automatica: string) => ({ lima: { texto: [{ texto: "LIMA, Bruno. " }, { texto: "Texto meu", italico: true as const }, { texto: "." }], automatica } });
+
+  for (const { estilo, um, dois } of ESTILOS) {
+    it(`${estilo}: o número fica e o texto da pessoa vem depois; arrastar muda o número`, () => {
+      const n = abntCom(estilo);
+      const silva = paragrafo(par(obra("silva")));
+      const lima = paragrafo(par(obra("lima")));
+      const { listas } = doProcessador(documento([silva, lima, { tipo: "referencias" }]), n.modelo, n.csl);
+      expect(listas!.ordem).toMatchObject({ numerica: true });
+      const prontas = listas!.porBloco[0].lista.referencias;
+      // A janelinha guarda o que o Apud escreveria, sem o número.
+      const automatica = textoDaReferencia(semAMargem(prontas[1]));
+      expect(automatica.startsWith("Lima") || automatica.startsWith("B. Lima")).toBe(true);
+      const r = comAsMudancas(prontas, { aMao: aMao(automatica) }, listas!.ordem);
+      expect(textoDaReferencia(r.referencias[1])).toBe(`${dois}LIMA, Bruno. Texto meu.`);
+      expect(r.referencias[1].pedacos.find((p) => p.italico)?.texto).toBe("Texto meu");
+      expect(r.referencias[1].margem).toBe(prontas[1].margem);
+      expect(textoDaReferencia({ id: "lima", pedacos: r.referencias[1].automatica! })).toBe(automatica);
+      expect(r.avisos).toEqual([]);
+      // Arrastar o parágrafo de Lima para antes do de Silva: a referência à mão passa a ser a 1.
+      const depois = doProcessador(documento([lima, silva, { tipo: "referencias" }]), n.modelo, n.csl);
+      const r2 = comAsMudancas(depois.listas!.porBloco[0].lista.referencias, { aMao: aMao(automatica) }, depois.listas!.ordem);
+      expect(textoDaReferencia(r2.referencias[0])).toBe(`${um}LIMA, Bruno. Texto meu.`);
+      expect(r2.avisos).toEqual([]);
+    });
+
+    it(`${estilo}: no PDF, o número uma vez só, antes do texto da pessoa`, () => {
+      const n = abntCom(estilo);
+      const semLista = documento([paragrafo(par(obra("silva"))), paragrafo(par(obra("lima"))), { tipo: "referencias" }]);
+      const automatica = textoDaReferencia(semAMargem(doProcessador(semLista, n.modelo, n.csl).listas!.porBloco[0].lista.referencias[1]));
+      const d = documento([paragrafo(par(obra("silva"))), paragrafo(par(obra("lima"))), { tipo: "referencias", aMao: aMao(automatica) }]);
+      const codigo = documentoParaTypstComLista(d, n.modelo, { csl: n.csl });
+      expect(codigo).toContain(`block(par[#"${dois}"#"LIMA, Bruno. "#emph[#"Texto meu"]#"."])`);
+    });
+  }
+
+  it("nos estilos do Apud em autor e data, a lista não é numérica", () => {
+    const n = carregarNorma("abnt.txt");
+    const { listas } = doProcessador(documento([paragrafo(par(obra("silva"))), { tipo: "referencias" }]), n.modelo, n.csl);
+    expect(listas!.ordem?.numerica).toBeUndefined();
   });
 });

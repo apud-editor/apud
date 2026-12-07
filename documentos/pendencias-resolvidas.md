@@ -222,3 +222,6 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **A velocidade num estilo importado** (item 14 do plano, "só as que mudaram"): o processador refaz só a citação que mudou.
 - **A conferência ABNT ↔ APA ganha os estilos prontos** (5g-1): a ABNT com o Vancouver e com o IEEE, a volta e o arrastar.
 - **A obra com a data provável ganhava o aviso de "obra sem data" num estilo importado** (achado na conferência da 14a-2).
+
+## Resolvidas na 14b-1, a referência escrita à mão num estilo numérico de revista (07/12/2026)
+- **A referência escrita à mão num estilo importado numérico perdia o número** (14a-2, pendência 2 dos Sistemas): no Vancouver, no IEEE e num estilo importado que numera a lista na margem, o número fica na frente do texto da pessoa e acompanha a renumeração, como na ABNT numérica. A janelinha mostra e guarda o texto sem o número. Os trabalhos salvos com o número preso no texto o perdem ao abrir (.apud na versão 36).
