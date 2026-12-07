@@ -152,13 +152,16 @@
 //  37. Etapa 14c. A nota de rodapé aceita citações e referências cruzadas
 //      (TrechoDaNota). Um documento até a 36 abre como está, e a cópia do
 //      modelo não muda.
+//  38. Etapa 14d-1. O sistema de notas: o documento não muda (as regras novas
+//      são da cópia do modelo, src/arquivos/formato.ts). Um documento até a 37
+//      abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 37;
+export const VERSAO_DO_FORMATO = 38;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -1105,6 +1108,26 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
       case "espaco":
       case "referencias":
         break;
+    }
+  }
+  return saida;
+}
+
+/**
+ * Os textos onde uma nota de rodapé não cabe (14d): os títulos (também o do
+ * apêndice e do anexo) e o título, a fonte e a nota das ilustrações, que saem
+ * também no sumário e nas listas de ilustrações. No sistema de notas, a
+ * citação deles sai na forma da nota, no lugar, sem abrir uma nota (o
+ * conversor faz o mesmo, em conversor/typst.ts). Os mesmos objetos de textosDosBlocos.
+ */
+export function textosSemNota(blocos: Bloco[]): Set<Trecho[]> {
+  const saida = new Set<Trecho[]>();
+  for (const b of blocos) {
+    if (b.tipo === "titulo" || b.tipo === "apendice" || b.tipo === "anexo") saida.add(b.trechos);
+    if (b.tipo === "figura" || b.tipo === "tabela") {
+      saida.add(b.titulo);
+      saida.add(b.fonte);
+      if (b.nota) saida.add(b.nota);
     }
   }
   return saida;

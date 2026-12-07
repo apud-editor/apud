@@ -20,6 +20,7 @@ import {
   type Documento,
   type Referencia,
   textoSimples,
+  textosSemNota,
 } from "../documento/modelo";
 import { avisoDeLimite, limiteDoPerfil } from "./limite";
 import { citacoesDoTexto, criarMotor, pedacosComoTexto, type CitacaoMontada } from "./motor";
@@ -35,11 +36,14 @@ export function montarTodas(doc: Documento, perfil: PerfilResolvido): CitacaoMon
   const motor = criarMotor(doc, perfil);
   const limite = limiteDoPerfil(perfil);
   const montadas: CitacaoMontada[] = [];
-  // A mesma ordem de citacoesDoTexto (o motor depende dela).
+  const semNota = textosSemNota(doc.blocos);
+  // A mesma ordem de citacoesDoTexto (o motor depende dela). As notas da pessoa contam no ponto do
+  // número delas (14d: uma numeração só com as do Apud), como no conversor (trechosParaTypst).
   for (const trechos of textosDosBlocos(doc.blocos)) {
     for (const { trecho: t, indice, naNota } of trechosNaOrdemDeLeitura(trechos)) {
+      if (ehNota(t)) motor.notaDaPessoa();
       if (!ehCitacao(t)) continue;
-      const m = motor.montar(t.citacao);
+      const m = motor.montar(t.citacao, undefined, naNota ? "nota" : semNota.has(trechos) ? "sem nota" : "texto");
       const aviso = limite && !naNota ? avisoDeLimite(trechos, indice, limite) : null;
       montadas.push(aviso ? { ...m, avisos: [...m.avisos, aviso] } : m);
     }

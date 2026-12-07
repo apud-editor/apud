@@ -48,6 +48,9 @@ export function notaDoEstilo(regra: string, estilo: string | undefined): string 
   if (doNumero && !(estilo in FORMA_DOS_DADOS)) return "Neste estilo, não muda nada: o próprio estilo escreve o número.";
   // O sistema de chamada (14a-2): num estilo de revista, o estilo manda (o Vancouver e o IEEE numeram; a APA do Zotero, não).
   if (nome === normalizar("sistema de chamada") && !(estilo in FORMA_DOS_DADOS)) return "Neste estilo, não muda nada: a chamada e a lista seguem o próprio estilo.";
+  // O sistema de notas (14d): quem monta as notas é o Apud, nos estilos dele; num estilo de revista, é o estilo.
+  const dasNotas = [normalizar("notas, forma das seguintes"), normalizar("notas, autor na forma curta")].includes(nome);
+  if (dasNotas && !(estilo in FORMA_DOS_DADOS)) return "Neste estilo, não muda nada: o próprio estilo monta a citação.";
   // O et al. da ABNT vale na chamada e, no estilo dela, também na lista.
   if (nome === normalizar("autores, quatro ou mais") && !leNesteEstilo) {
     return "Vale na chamada. Na lista de referências, neste estilo, não muda nada: lá, use “Et al. na lista”, em Estilo das referências.";
@@ -113,7 +116,8 @@ export function notaDosDados(regra: string): string | undefined {
   if (nome === normalizar("citação, sigla da instituição")) return "Só muda algo quando a instituição autora tem a sigla no cadastro (na fonte, “+ Sigla e jurisdição”).";
   if (nome === normalizar("referências, jurisdição do órgão")) return "Só muda algo quando o órgão de governo tem a jurisdição à parte no cadastro (na fonte, “+ Sigla e jurisdição”).";
   if (nome === normalizar("citação, mesmo autor e ano, ordem das letras")) return "Pela data: as obras do mesmo autor e ano seguem o dia e o mês da publicação; quando falta o dia e o mês, o desempate continua pelo título.";
-  if (nome === normalizar("sistema de chamada")) return "No numérico, a lista sai na ordem dos números, e o mesmo autor e ano não ganha letra (2020a).";
+  if (nome === normalizar("sistema de chamada")) return "No numérico, a lista sai na ordem dos números, e o mesmo autor e ano não ganha letra (2020a). Nas notas, a primeira nota de uma obra traz a referência completa, e a lista continua no fim.";
+  if (nome === normalizar("citação de citação, nas referências")) return "A nota da obra original não sai no sistema numérico, que não usa notas.";
   if (nome === normalizar("estilo, nome da revista")) return "“Abreviado” usa o nome abreviado do cadastro; a revista sem ele sai por extenso.";
   return undefined;
 }

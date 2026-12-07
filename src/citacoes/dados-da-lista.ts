@@ -19,6 +19,7 @@ import type { ItemCsl } from "./csl-json";
 import { blocosDaObra, criarMotor, obrasNaOrdemDoTexto, type Motor } from "./motor";
 import type { OrdemPedida } from "./ordem-da-lista";
 import { letrasDasObras } from "./preparar";
+import { montaNotas } from "./notas";
 
 /**
  * As obras da lista de referências do trabalho (a do fim, ou todas as das
@@ -57,6 +58,8 @@ export interface PlanoDasListas {
    * As obras dos blocos "Referência da obra" (5f-3), uma vez cada, na ordem do
    * texto: cada bloco mostra a referência da sua obra, montada pelo mesmo
    * processador. Saem mesmo sem o bloco da lista no trabalho (a ficha de leitura).
+   * Desde a 14d, também as obras das notas do Apud (Motor.obrasDasNotas): a
+   * nota traz a referência completa, como na lista, ou montada sozinha.
    */
   daObra: ItemCsl[];
 }
@@ -108,10 +111,10 @@ export function planoDasListas(doc: Documento, modelo: ModeloResolvido): PlanoDa
   const porCapitulo = listasPorCapitulo(modelo);
   const blocos = doc.blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
   const temBlocosDaObra = blocosDaObra(doc.blocos).length > 0;
-  if (!blocos.length && !temBlocosDaObra) return { listas: [], consultadas: [], porCapitulo, ordem: { regra: ordemDasReferencias(modelo), letras: {} }, daObra: [] };
+  if (!blocos.length && !temBlocosDaObra && !montaNotas(perfilDeCitacoes(modelo))) return { listas: [], consultadas: [], porCapitulo, ordem: { regra: ordemDasReferencias(modelo), letras: {} }, daObra: [] };
   const motor = criarMotor(doc, perfilDeCitacoes(modelo));
   const ordem = ordemPedida(modelo, motor);
-  const daObra = motor.obrasDosBlocos;
+  const daObra = [...motor.obrasDosBlocos, ...motor.obrasDasNotas.filter((i) => !motor.obrasDosBlocos.some((b) => b.id === i.id))];
   // Sem o bloco da lista, só os blocos "Referência da obra" (5f-3): a ficha de leitura sem lista.
   if (!blocos.length) return { listas: [], consultadas: [], porCapitulo, ordem, daObra };
   if (!porCapitulo) return { listas: motor.itens.length ? [{ bloco: blocos[0], itens: motor.itens }] : [], consultadas: motor.consultadas, porCapitulo, ordem, daObra };

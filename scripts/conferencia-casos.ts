@@ -24,6 +24,10 @@ export interface CasoDaConferencia {
   documento?: Partial<Pick<Documento, "foraDaLista" | "obrasSemCitacao">>;
   /** O que a pessoa muda à mão na lista de referências do fim (14b-1): as referências escritas à mão. */
   lista?: Pick<ListaDeReferencias, "aMao">;
+  /** Um caso do sistema de notas (14d): sai também com as outras formas das notas seguintes (a completa e o "ref."). */
+  notas?: true;
+  /** Um caso com o apud de obra original cadastrada (14d): sai também com a obra original em nota de rodapé. */
+  originalEmNota?: true;
 }
 
 // ---------------------------------------------------------------------------
@@ -156,10 +160,14 @@ const par = (...obras: ObraCitada[]): Citacao => ({ tipo: "parenteses", obras })
 const narr = (o: ObraCitada, extra: Partial<Extract<Citacao, { tipo: "narrativa" }>> = {}): Citacao => ({ tipo: "narrativa", obra: o, ...extra });
 const direta = <C extends Citacao>(c: C): C => ({ ...c, direta: true });
 
-/** Um parágrafo: os textos e as citações na ordem; "*assim*" é itálico. */
-function p(...partes: Array<string | Citacao>): Bloco {
+/** Uma nota de rodapé da pessoa (14d), com texto e citações. */
+const nota = (...partes: Array<string | Citacao>): Trecho => ({ nota: { trechos: partes.map((x) => (typeof x === "string" ? { texto: x } : { citacao: x })) } });
+
+/** Um parágrafo: os textos, as citações e as notas na ordem; "*assim*" é itálico. */
+function p(...partes: Array<string | Citacao | Trecho>): Bloco {
   const trechos: Trecho[] = partes.flatMap((x): Trecho[] => {
-    if (typeof x !== "string") return [{ citacao: x }];
+    if (typeof x !== "string" && "nota" in x) return [x];
+    if (typeof x !== "string") return [{ citacao: x as Citacao }];
     return x.split(/(\*[^*]+\*)/).filter(Boolean).map((t) => (t.startsWith("*") ? { texto: t.slice(1, -1), marcas: ["italico"] } : { texto: t }));
   });
   return { tipo: "paragrafo", trechos };
@@ -226,7 +234,7 @@ export const CASOS: CasoDaConferencia[] = [
   { nome: "varias-obras", descricao: "várias obras numa citação (a ordem alfabética)", blocos: [p("Texto ", par(obra("silva2019"), obra("ferraz2024"), obra("lima2018"), obra("abep2023")), ".")] },
   // O apud.
   { nome: "apud-escrito", descricao: "o apud com a obra original escrita à mão", blocos: [p("Texto ", { tipo: "apud", original: "Freud, 1915", obra: obra("costa2021", pg("12")) }, ".")] },
-  { nome: "apud-cadastrado", descricao: "o apud com a obra original cadastrada", blocos: [p("Texto ", { tipo: "apud", original: "Freud, 1915", referenciaOriginal: "freud1915", obra: obra("costa2021", pg("12")) }, ".")] },
+  { nome: "apud-cadastrado", descricao: "o apud com a obra original cadastrada", originalEmNota: true, blocos: [p("Texto ", { tipo: "apud", original: "Freud, 1915", referenciaOriginal: "freud1915", obra: obra("costa2021", pg("12")) }, ".")] },
   { nome: "apud-com-antes", descricao: "o apud com o texto antes e depois", blocos: [p("Texto ", { tipo: "apud", original: "Freud, 1915", obra: obra("costa2021", { antes: "cf.", depois: "grifos no original", ...pg("12") }) }, ".")] },
   // Os localizadores.
   { nome: "paginas", descricao: "um intervalo de páginas", blocos: [p("Texto ", par(obra("silva2019", pg("4-5"))), ".")] },
@@ -301,6 +309,7 @@ export const CASOS: CasoDaConferencia[] = [
   {
     nome: "nota-com-citacao",
     descricao: "a citação dentro da nota de rodapé, contada no ponto da nota",
+    notas: true,
     blocos: [
       {
         tipo: "paragrafo",
@@ -315,5 +324,67 @@ export const CASOS: CasoDaConferencia[] = [
         ],
       },
     ],
+  },
+  // 14d-1: o sistema de notas (NBR 10520:2023, 8). Cada caso sai também na "ABNT em notas" (todos os casos saem), e
+  // estes também com a referência completa e com o "ref." nas notas seguintes.
+  {
+    nome: "notas-mesma-obra",
+    descricao: "a mesma obra três vezes, com outra no meio: a referência completa na primeira nota, depois a forma das seguintes",
+    notas: true,
+    blocos: [p("Primeiro ", par(obra("silva2019", pg("15"))), ". Outra obra ", par(obra("ferraz2024")), ". De novo ", par(obra("silva2019", pg("20"))), " e ", par(obra("silva2019")), ".")],
+  },
+  {
+    nome: "notas-com-nota-da-pessoa",
+    descricao: "a nota da pessoa no meio: uma numeração só, e a citação de dentro dela na forma da nota, no lugar",
+    notas: true,
+    blocos: [p("Texto ", par(obra("silva2019")), ". Explicação", nota("Sobre isso, ver ", par(obra("lima2018", pg("4"))), "."), ". Mais ", par(obra("lima2018", pg("9"))), ".")],
+  },
+  {
+    nome: "notas-varias-obras",
+    descricao: "várias obras numa chamada: uma nota só, separadas por ponto e vírgula",
+    notas: true,
+    blocos: [p("Texto ", par(obra("silva2019", pg("3")), obra("ferraz2024")), ". De novo ", par(obra("ferraz2024", pg("5")), obra("silva2019")), ".")],
+  },
+  {
+    nome: "notas-narrativa",
+    descricao: "a narrativa: o nome fica no texto, o resto vai na nota",
+    notas: true,
+    blocos: [p("Segundo ", narr(obra("lima2018", pg("4"))), ", texto. Para ", narr(obra("lima2018", { antes: "cf.", ...pg("6") })), ", texto. E ", narr(obra("lima2018"), { autor: "só o ano" }), ".")],
+  },
+  {
+    nome: "notas-apud",
+    descricao: "o apud nas notas: a original escrita e a cadastrada, e a consultada de novo",
+    notas: true,
+    originalEmNota: true,
+    blocos: [
+      p(
+        "Texto ",
+        { tipo: "apud", original: "Freud, 1915", obra: obra("costa2021", pg("12")) },
+        ". De novo ",
+        { tipo: "apud", original: "Freud, 1915", referenciaOriginal: "freud1915", obra: obra("costa2021", pg("14")) },
+        ". Outra vez ",
+        { tipo: "apud", original: "Freud, 1915", referenciaOriginal: "freud1915", obra: obra("costa2021") },
+        ".",
+      ),
+    ],
+  },
+  {
+    nome: "notas-fora-da-lista",
+    descricao: "a obra fora da lista nas notas: a referência completa na nota, e a lista sem ela",
+    notas: true,
+    blocos: [p("Texto ", par(obra("garcia2015", pg("7"))), " e ", par(obra("garcia2015")), ".")],
+    documento: { foraDaLista: ["garcia2015"] },
+  },
+  {
+    nome: "notas-a-mao",
+    descricao: "a citação escrita à mão: nas notas, o texto da pessoa é o conteúdo da nota",
+    notas: true,
+    blocos: [p("Texto ", { tipo: "parenteses", obras: [obra("silva2019", pg("15"))], aMao: { texto: [{ texto: "Ver SILVA, 2019, p. 15, " }, { texto: "passim", italico: true }], automatica: "SILVA, 2019. p. 15." } }, ".")],
+  },
+  {
+    nome: "notas-no-titulo",
+    descricao: "a citação num título: a nota não cabe, e ela sai no lugar",
+    notas: true,
+    blocos: [{ tipo: "titulo", nivel: 2, trechos: [{ texto: "A clínica segundo " }, { citacao: narr(obra("silva2019")) }] }, p("Texto ", par(obra("silva2019", pg("2"))), ".")],
   },
 ];

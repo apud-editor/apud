@@ -8,7 +8,8 @@
 // Só conta, sem tela: roda nos testes e no navegador.
 
 import type { Bloco, Documento } from "../documento/modelo";
-import type { ListasProntas, ReferenciaPronta } from "./lista";
+import type { ListasProntas, PedacoDaLista, ReferenciaPronta } from "./lista";
+import { referenciasDasNotasPeloId } from "./lista-a-mao";
 import type { OrdemDasListas } from "./ordem-da-lista";
 
 /** O que um bloco "Lista de referências" do texto mostra, como o processador monta (antes das mudanças da pessoa). */
@@ -33,6 +34,8 @@ export interface ListasDoEditor {
    * código, como o PDF a escreve (a mesma conta, sem o número de um estilo numérico).
    */
   daObra: Record<string, ReferenciaPronta>;
+  /** A referência completa de cada obra para as notas do Apud (14d), pelo código: como sai na lista, com o texto à mão. */
+  dasNotas: Record<string, PedacoDaLista[]>;
   /** A ordem das listas (5d-3): as letras do ano, para o aviso da referência escrita à mão num bloco. */
   ordem?: OrdemDasListas;
 }
@@ -49,11 +52,13 @@ export const blocosParaMontar = (blocos: Bloco[]): number => blocos.filter((b) =
  * (ou no primeiro bloco, quando não há lista).
  */
 export function listasDoEditor(doc: Pick<Documento, "blocos">, prontas: ListasProntas | undefined, tituloDasConsultadas = "Obras consultadas"): ListasDoEditor {
+  const dasNotas = Object.fromEntries(referenciasDasNotasPeloId(prontas, doc.blocos));
   const posicoes = doc.blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
   const ondeAsConsultadas = prontas?.consultadas ? (prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? posicoes[0]) : undefined;
   return {
     porCapitulo: !!prontas?.porCapitulo,
     tituloDasConsultadas,
+    dasNotas,
     daObra: Object.fromEntries(Object.entries(prontas?.daObra ?? {}).flatMap(([id, l]) => (l.referencias[0] ? [[id, l.referencias[0]]] : []))),
     ...(prontas?.ordem ? { ordem: prontas.ordem } : {}),
     blocos: posicoes.map((posicao) => {

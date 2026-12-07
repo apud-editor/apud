@@ -1,0 +1,234 @@
+// O sistema de notas (14d-1): cada citação vira o número de uma nota do Apud,
+// com a referência completa na primeira vez e a forma do modelo depois; as
+// notas da pessoa e as do Apud têm uma numeração só, na ordem de leitura.
+// Com o modelo da ABNT de verdade (modelos/abnt.txt) e o sistema trocado.
+
+import { describe, expect, it, vi } from "vitest";
+import { carregarNorma } from "../../scripts/prova-lib";
+import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
+import { documentoVazio, type Autor, type Bloco, type Citacao, type Documento, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota } from "../documento/modelo";
+import { referenciasDasNotas } from "./lista-a-mao";
+import { pedacosComoTexto, textoAutomatico, type CitacaoMontada } from "./motor";
+import { chamadaComANota, notaNoRotulo, pedacosDaNota } from "./notas";
+import { montarTodas } from "./todas";
+import { listasDoEditor } from "./lista-no-editor";
+import { conteudoDoCartao } from "../editor/cartao-da-citacao";
+import { textoDaNota } from "../editor/notas";
+
+// O processador lê o estilo uma vez por teste novo: na máquina do GitHub, pode passar de 5 s.
+vi.setConfig({ testTimeout: 60_000 });
+
+const pessoa = (nome: string): Autor => {
+  const [sobrenome, prenomes] = nome.split(",").map((s) => s.trim());
+  return prenomes ? { sobrenome, prenomes } : { sobrenome };
+};
+const livro = (id: string, autores: string[], ano: number, titulo = `Obra ${id}`): Referencia => ({
+  id,
+  tipo: "livro",
+  autores: autores.map(pessoa),
+  titulo,
+  data: { ano },
+  editora: "Vozes",
+  cidade: "Petrópolis",
+});
+const REFS = [
+  livro("silva", ["Silva, Ana"], 2019),
+  livro("souza", ["Souza, Bruno"], 2020),
+  livro("lima", ["Lima, Ana", "Costa, Bruno", "Reis, Carla"], 2018),
+  livro("freud", ["Freud, Sigmund"], 1915, "Luto e melancolia"),
+];
+const obra = (referencia: string, pagina?: string, extra: Partial<ObraCitada> = {}): ObraCitada => ({
+  referencia,
+  ...(pagina ? { localizador: { tipo: "pagina" as const, valor: pagina } } : {}),
+  ...extra,
+});
+const par = (...obras: ObraCitada[]): Citacao => ({ tipo: "parenteses", obras });
+const narr = (o: ObraCitada, autor?: "só o ano"): Citacao => ({ tipo: "narrativa", obra: o, ...(autor ? { autor } : {}) });
+const apud = (o: ObraCitada, original: string, referenciaOriginal?: string): Citacao => ({ tipo: "apud", obra: o, original, ...(referenciaOriginal ? { referenciaOriginal } : {}) });
+const nota = (...trechos: TrechoDaNota[]): Trecho => ({ nota: { trechos } });
+const paragrafo = (...trechos: Trecho[]): Bloco => ({ tipo: "paragrafo", trechos });
+const documento = (blocos: Bloco[], extra: Partial<Documento> = {}): Documento => ({ ...documentoVazio(), referencias: REFS, blocos: [...blocos, { tipo: "referencias" }], ...extra });
+
+const NOTAS = { "sistema de chamada": "notas" };
+
+/** Cada citação como sai: o que fica no texto e, entre colchetes, a nota com o número (ou "no lugar"). */
+function comoSaem(doc: Documento, ajustes: Record<string, string> = NOTAS): string[] {
+  const n = carregarNorma("abnt.txt", ajustes);
+  const referencias = referenciasDasNotas(doProcessador(doc, n.modelo, n.csl).listas, doc.blocos);
+  return montarTodas(doc, n.perfil).map((m) => textoDe(m, referencias));
+}
+const textoDe = (m: CitacaoMontada, referencias?: Parameters<typeof pedacosDaNota>[1]) => {
+  const texto = pedacosComoTexto(m.pedacos);
+  if (!m.nota) return texto;
+  const conteudo = pedacosDaNota(m.nota, referencias)
+    .map((p) => (p.negrito ? `**${p.texto}**` : p.italico ? `*${p.texto}*` : p.texto))
+    .join("");
+  return m.nota.numero === undefined ? `${texto}{${conteudo}}` : `${texto}[${m.nota.numero}: ${conteudo}]`;
+};
+
+describe("a nota da primeira vez e as seguintes", () => {
+  const doc = documento([paragrafo({ citacao: par(obra("silva", "15")) }, { texto: " e " }, { citacao: par(obra("silva", "20")) }, { texto: "." }), paragrafo({ citacao: par(obra("silva")) })]);
+
+  it("a primeira traz a referência completa, como na lista, e a página depois do ponto; as seguintes, a forma curta", () => {
+    expect(comoSaem(doc)).toEqual(["[1: SILVA, Ana. **Obra silva**. Petrópolis: Vozes, 2019. p. 15.]", "[2: SILVA, 2019, p. 20.]", "[3: SILVA, 2019.]"]);
+  });
+
+  it("a referência completa de novo, ou o “ref.” com o número da nota da primeira vez", () => {
+    expect(comoSaem(doc, { ...NOTAS, "notas, forma das seguintes": "referência completa" })[1]).toBe("[2: SILVA, Ana. **Obra silva**. Petrópolis: Vozes, 2019. p. 20.]");
+    expect(comoSaem(doc, { ...NOTAS, "notas, forma das seguintes": "ref. e o número da nota" }).slice(1)).toEqual(["[2: SILVA, ref. 1, p. 20.]", "[3: SILVA, ref. 1.]"]);
+  });
+
+  it("o autor da forma curta em maiúsculas e minúsculas, quando o modelo pede", () => {
+    expect(comoSaem(doc, { ...NOTAS, "notas, autor na forma curta": "maiúsculas e minúsculas" })[1]).toBe("[2: Silva, 2019, p. 20.]");
+  });
+
+  it("enquanto a lista não chega (o editor, logo depois de abrir), a forma curta no lugar da referência completa", () => {
+    const n = carregarNorma("abnt.txt", NOTAS);
+    expect(textoDe(montarTodas(doc, n.perfil)[0])).toBe("[1: SILVA, 2019. p. 15.]");
+  });
+});
+
+describe("as notas da pessoa e as do Apud: uma numeração só", () => {
+  it("a nota da pessoa no meio conta, e a citação de dentro dela sai na forma da nota, no lugar", () => {
+    const doc = documento([
+      paragrafo({ texto: "A" }, { citacao: par(obra("silva")) }, { texto: " B" }, nota({ texto: "Ver " }, { citacao: par(obra("souza", "3")) }, { texto: "." }), { texto: " C" }, { citacao: par(obra("souza")) }),
+    ]);
+    expect(comoSaem(doc)).toEqual(["[1: SILVA, Ana. **Obra silva**. Petrópolis: Vozes, 2019.]", "{SOUZA, Bruno. **Obra souza**. Petrópolis: Vozes, 2020. p. 3}", "[3: SOUZA, 2020.]"]);
+  });
+
+  it("o “ref.” aponta a nota da pessoa onde a obra saiu pela primeira vez", () => {
+    const doc = documento([paragrafo({ texto: "A" }, nota({ texto: "Ver " }, { citacao: par(obra("souza")) }, { texto: "." }), { texto: " C" }, { citacao: par(obra("souza", "9")) })]);
+    expect(comoSaem(doc, { ...NOTAS, "notas, forma das seguintes": "ref. e o número da nota" })).toEqual(["{SOUZA, Bruno. **Obra souza**. Petrópolis: Vozes, 2020}", "[2: SOUZA, ref. 1, p. 9.]"]);
+  });
+
+  it("num título a citação não abre nota: sai no lugar, e a primeira vez continua para a nota seguinte", () => {
+    const doc = documento([{ tipo: "titulo", nivel: 1, trechos: [{ texto: "Sobre " }, { citacao: par(obra("silva")) }] }, paragrafo({ citacao: par(obra("silva")) })]);
+    expect(comoSaem(doc)).toEqual(["{SILVA, Ana. **Obra silva**. Petrópolis: Vozes, 2019}", "[1: SILVA, Ana. **Obra silva**. Petrópolis: Vozes, 2019.]"]);
+  });
+});
+
+describe("os casos da chamada", () => {
+  it("narrativa: o nome fica no texto, o resto vai na nota", () => {
+    const doc = documento([paragrafo({ texto: "Segundo " }, { citacao: narr(obra("lima", "4", { antes: "cf." })) }), paragrafo({ citacao: narr(obra("lima"), "só o ano") })]);
+    expect(comoSaem(doc)).toEqual(["cf. Lima, Costa e Reis[1: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Obra lima**. Petrópolis: Vozes, 2018. p. 4.]", "[2: LIMA; COSTA; REIS, 2018.]"]);
+  });
+
+  it("várias obras: uma nota só, em ordem, separadas por ponto e vírgula", () => {
+    const doc = documento([paragrafo({ citacao: par(obra("souza", "3"), obra("silva")) }), paragrafo({ citacao: par(obra("souza"), obra("silva", "8")) })]);
+    expect(comoSaem(doc)).toEqual(["[1: SILVA, Ana. **Obra silva**. Petrópolis: Vozes, 2019; SOUZA, Bruno. **Obra souza**. Petrópolis: Vozes, 2020. p. 3.]", "[2: SILVA, 2019, p. 8; SOUZA, 2020.]"]);
+  });
+
+  it("apud: a original e, depois do apud, a consultada na forma da vez", () => {
+    const doc = documento([paragrafo({ citacao: apud(obra("souza", "12"), "Freud, 1915") }), paragrafo({ citacao: apud(obra("souza"), "", "freud") })]);
+    expect(comoSaem(doc)).toEqual(["[1: Freud, 1915 *apud* SOUZA, Bruno. **Obra souza**. Petrópolis: Vozes, 2020. p. 12.]", "[2: FREUD, 1915 *apud* SOUZA, 2020.]"]);
+  });
+
+  it("a obra fora da lista: a referência completa vem montada sozinha", () => {
+    const doc = documento([paragrafo({ citacao: par(obra("lima")) })], { foraDaLista: ["lima"] });
+    expect(comoSaem(doc)).toEqual(["[1: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Obra lima**. Petrópolis: Vozes, 2018.]"]);
+  });
+
+  it("o trabalho sem o bloco da lista também tem a referência completa nas notas", () => {
+    const doc: Documento = { ...documentoVazio(), referencias: REFS, blocos: [paragrafo({ citacao: par(obra("silva")) })] };
+    expect(comoSaem(doc)).toEqual(["[1: SILVA, Ana. **Obra silva**. Petrópolis: Vozes, 2019.]"]);
+  });
+
+  it("a fala de participante fica no texto, sem nota", () => {
+    const doc = documento([paragrafo({ citacao: { tipo: "sem-referencia", texto: "Participante 3" } }, { citacao: par(obra("silva")) })]);
+    expect(comoSaem(doc)).toEqual(["(Participante 3)", "[1: SILVA, Ana. **Obra silva**. Petrópolis: Vozes, 2019.]"]);
+  });
+
+  it("a referência escrita à mão na lista: a nota usa o texto da pessoa", () => {
+    const doc: Documento = {
+      ...documentoVazio(),
+      referencias: REFS,
+      blocos: [paragrafo({ citacao: par(obra("silva", "2")) }), { tipo: "referencias", aMao: { silva: { texto: [{ texto: "SILVA, Ana. Escrita à mão. 2019." }], automatica: "x" } } }],
+    };
+    expect(comoSaem(doc)).toEqual(["[1: SILVA, Ana. Escrita à mão. 2019. p. 2.]"]);
+  });
+
+  it("a citação escrita à mão: o texto da pessoa é o conteúdo da nota, com o aviso quando o automático muda", () => {
+    const n = carregarNorma("abnt.txt", NOTAS);
+    const semAMao = documento([paragrafo({ citacao: par(obra("silva", "5")) })]);
+    const automatico = pedacosComoTexto(textoAutomatico(montarTodas(semAMao, n.perfil)[0]));
+    expect(automatico).toBe("SILVA, 2019. p. 5.");
+    const aMao = (automatica: string): Citacao => ({ tipo: "parenteses", obras: [obra("silva", "5")], aMao: { texto: [{ texto: "Silva, à mão." }], automatica } });
+    const [igual] = montarTodas(documento([paragrafo({ citacao: aMao(automatico) })]), n.perfil);
+    expect(textoDe(igual)).toBe("[1: Silva, à mão.]");
+    expect(igual.avisos.map((a) => a.tipo)).not.toContain("a-mao-mudou");
+    const [mudou] = montarTodas(documento([paragrafo({ citacao: aMao("outro") })]), n.perfil);
+    expect(mudou.avisos.map((a) => a.tipo)).toContain("a-mao-mudou");
+  });
+});
+
+describe("a obra original em nota (a escolha 4)", () => {
+  const ORIGINAL = { "citação de citação, nas referências": "a obra original em nota de rodapé" };
+  const doc = documento([paragrafo({ citacao: apud(obra("souza", "12"), "", "freud") }, nota({ texto: "Da pessoa." })), paragrafo({ citacao: apud(obra("souza"), "", "freud") })]);
+
+  it("no autor e data: a chamada no texto e uma nota com a original, completa na primeira vez", () => {
+    expect(comoSaem(doc, ORIGINAL)).toEqual(["(Freud, 1915 *apud* Souza, 2020, p. 12)[1: FREUD, Sigmund. **Luto e melancolia**. Petrópolis: Vozes, 1915.]", "(Freud, 1915 *apud* Souza, 2020)[3: FREUD, 1915.]"]);
+  });
+
+  it("no sistema de notas: a original também na forma da nota, antes do apud", () => {
+    expect(comoSaem(doc, { ...NOTAS, ...ORIGINAL })).toEqual([
+      "[1: FREUD, Sigmund. **Luto e melancolia**. Petrópolis: Vozes, 1915. *apud* SOUZA, Bruno. **Obra souza**. Petrópolis: Vozes, 2020. p. 12.]",
+      "[3: FREUD, 1915 *apud* SOUZA, 2020.]",
+    ]);
+  });
+
+  it("no numérico, não abre nota", () => {
+    expect(comoSaem(doc, { ...ORIGINAL, "sistema de chamada": "numérico" }).every((t) => !t.includes("["))).toBe(true);
+  });
+
+  it("a original em nota não entra na lista", () => {
+    const n = carregarNorma("abnt.txt", ORIGINAL);
+    const listas = doProcessador(doc, n.modelo, n.csl).listas!;
+    expect(listas.porBloco[0].lista.referencias.map((r) => r.id)).toEqual(["souza"]);
+  });
+});
+
+describe("no PDF", () => {
+  it("a nota do Apud sai como nota de rodapé, colada na palavra de antes, e a da pessoa conta junto", () => {
+    const n = carregarNorma("abnt.txt", NOTAS);
+    const doc = documento([paragrafo({ texto: "Texto " }, { citacao: par(obra("silva", "15")) }, { texto: "." }, nota({ texto: "Ver " }, { citacao: par(obra("silva")) }, { texto: "." }))]);
+    const codigo = documentoParaTypstComLista(doc, n.modelo, { csl: n.csl });
+    expect(codigo).toContain(String.raw`Texto #metadata("apud-obra")#h(0pt, weak: true)#footnote[#"SILVA, Ana. "#strong[#"Obra silva"]#". Petrópolis: Vozes, 2019."#" p. 15"#"."]\.#footnote[Ver #metadata("apud-obra")#"SILVA, 2019"\.]`);
+  });
+
+  it("sem notas, nada muda: a mesma ABNT no autor e data não tem nota do Apud", () => {
+    const n = carregarNorma("abnt.txt");
+    const doc = documento([paragrafo({ texto: "Texto " }, { citacao: par(obra("silva", "15")) }, { texto: "." })]);
+    expect(documentoParaTypstComLista(doc, n.modelo, { csl: n.csl })).toContain(String.raw`Texto #metadata("apud-obra")\(Silva\, 2019\, p\. 15\)\.`);
+  });
+});
+
+describe("no editor", () => {
+  const doc = documento([paragrafo({ texto: "A " }, { citacao: par(obra("silva", "15")) }, nota({ texto: "Ver " }, { citacao: par(obra("silva")) }, { texto: "." }))]);
+  const n = carregarNorma("abnt.txt", NOTAS);
+  const [primeira, naNota] = montarTodas(doc, n.perfil);
+  const listas = listasDoEditor(doc, doProcessador(doc, n.modelo, n.csl).listas);
+  const referenciaDaNota = (id: string) => listas.dasNotas[id];
+
+  it("as listas do editor trazem a referência completa de cada obra para as notas", () => {
+    expect(listas.dasNotas.silva.map((p) => p.texto).join("")).toBe("SILVA, Ana. Obra silva. Petrópolis: Vozes, 2019.");
+  });
+
+  it("o cartão da citação mostra a nota, com o número e a referência completa quando a lista já chegou", () => {
+    expect(conteudoDoCartao(primeira, REFS, referenciaDaNota)?.nota).toBe("Nota 1: SILVA, Ana. Obra silva. Petrópolis: Vozes, 2019. p. 15.");
+    expect(conteudoDoCartao(primeira, REFS)?.nota).toBe("Nota 1: SILVA, 2019. p. 15.");
+    expect(conteudoDoCartao(primeira, REFS)?.obras.map((o) => o.autores)).toEqual(["Silva"]);
+  });
+
+  it("o rótulo da citação (para quem não vê a tela) diz a nota sem o ponto final, sem “p. 15..”", () => {
+    expect(notaNoRotulo(pedacosDaNota(primeira.nota!))).toBe("SILVA, 2019. p. 15");
+  });
+
+  it("a prévia das janelas mostra o número e a nota", () => {
+    expect(pedacosComoTexto(chamadaComANota(primeira))).toBe("1 (nota: SILVA, 2019. p. 15.)");
+  });
+
+  it("a dica do número da nota da pessoa mostra a citação de dentro na forma da nota", () => {
+    const daPessoa = (doc.blocos[0] as Extract<Bloco, { tipo: "paragrafo" }>).trechos[2] as { nota: Parameters<typeof textoDaNota>[0] };
+    expect(textoDaNota(daPessoa.nota, [naNota])).toBe("Ver SILVA, 2019.");
+  });
+});

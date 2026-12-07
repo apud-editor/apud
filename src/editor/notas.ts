@@ -7,6 +7,7 @@ import { NO_DA_NOTA, blocosDoEditor, editorDosBlocos, normalizar } from "../docu
 import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Citacao, type NotaDeRodape, type TrechoDaNota } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { chamadaColaNaPalavra, textoDoPedacoNoAviso } from "../citacoes/sobrescrito";
+import { pedacosDaNota } from "../citacoes/notas";
 
 export interface EstadoDaJanelaDaNota {
   aberta: boolean;
@@ -132,6 +133,8 @@ export function textoDaNota(
         // A chamada que começa sobrescrita (o número) cola na palavra de antes, como no PDF.
         if (chamadaColaNaPalavra(m.pedacos, texto)) texto = texto.trimEnd();
         texto += m.pedacos.map(textoDoPedacoNoAviso).join("");
+        // No sistema de notas (14d), a citação de dentro da nota sai na forma da nota, no lugar.
+        if (m.nota && m.nota.numero === undefined) texto += pedacosDaNota(m.nota).map(textoDoPedacoNoAviso).join("");
       }
     } else if (ehReferenciaCruzada(t)) texto += referencia(t.referenciaCruzada.alvo);
     else texto += t.texto;

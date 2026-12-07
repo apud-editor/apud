@@ -300,7 +300,8 @@ Chicago vão pelo mesmo caminho, depois da V2.
 - **O estilo manda no sistema de chamada:** com o Vancouver ou o IEEE, a
   chamada e a lista saem numeradas, seja qual for a regra `sistema de
   chamada`; com um estilo de revista em autor e data, a regra "numérico" não
-  muda nada. A lista segue a ordem dos números, mesmo com a `ordem`
+  muda nada, e "notas" também não (desde a 14d-1, o sistema de notas do Apud
+  só vale nos estilos dele). A lista segue a ordem dos números, mesmo com a `ordem`
   "alfabética", e a lista por capítulo continua a numeração do trabalho.
 - **A lista dos estilos** fica em `ESTILOS_PRONTOS`
   (`src/citacoes/estilo-importado.ts`). Para trocar um arquivo por uma versão

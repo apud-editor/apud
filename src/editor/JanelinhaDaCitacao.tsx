@@ -26,6 +26,7 @@ import { Teclas } from "./Teclas";
 import { FormasDoAutor } from "./FormasDoAutor";
 import type { IdDaSecao } from "../citacoes/secoes";
 import { semACitacaoAMao } from "../citacoes/a-mao-na-tela";
+import { chamadaComANota } from "../citacoes/notas";
 
 /** O cabeçalho e a barra do editor ficam por cima da janelinha: ela não sobe até eles. */
 
@@ -438,7 +439,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
           {montada ? (
             <>
               <span className="janela-texto">
-                <PedacosDaCitacao pedacos={montada.pedacos} />
+                <PedacosDaCitacao pedacos={chamadaComANota(montada)} />
               </span>
               {montada.automatica && (
                 <span className="jc-automatica">

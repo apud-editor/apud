@@ -54,7 +54,12 @@ export interface ComoCitar {
   atual: string;
 }
 
-const ROTULO_DO_SISTEMA: Record<string, string> = { [SISTEMAS_DE_CHAMADA.autorData]: "Autor e data", [SISTEMAS_DE_CHAMADA.numerico]: "Numérico" };
+const ROTULO_DO_SISTEMA: Record<string, string> = {
+  [SISTEMAS_DE_CHAMADA.autorData]: "Autor e data",
+  [SISTEMAS_DE_CHAMADA.numerico]: "Numérico",
+  // 14d: "Notas (ABNT)" (escolha do Francisco, 07/12/2026: já aparece na 14d; o acabamento é da 14e).
+  [SISTEMAS_DE_CHAMADA.notas]: "Notas",
+};
 
 /**
  * O nome da norma entre parênteses: "ABNT", "APA". Num modelo que vem de uma
@@ -130,6 +135,19 @@ export function ajustesComComoCitar(ajustes: AjustesDoTrabalho, norma: string, c
 /** As escolhas que só valem no numérico do Apud: a forma do número na chamada e na lista. */
 const REGRAS_DO_NUMERO = ["citação, forma do número", "referências, forma do número"].map(normalizar);
 
+/** As escolhas que só valem no sistema de notas do Apud (14d): a forma das notas seguintes e o autor na forma curta. */
+const REGRAS_DAS_NOTAS = ["notas, forma das seguintes", "notas, autor na forma curta"].map(normalizar);
+
+/** O sistema de chamada que vale no trabalho é o de notas do Apud (14d). */
+export function comoCitarEhNotasDoApud(c: ComoCitar | undefined): boolean {
+  return c?.opcoes.find((o) => o.id === c.atual)?.sistema === SISTEMAS_DE_CHAMADA.notas;
+}
+
+/** A regra só vale num outro sistema: a do número fora do numérico, a das notas fora das notas. */
+function foraDoSistema(chave: string, c: ComoCitar): boolean {
+  return (!comoCitarEhNumericoDoApud(c) && REGRAS_DO_NUMERO.includes(chave)) || (!comoCitarEhNotasDoApud(c) && REGRAS_DAS_NOTAS.includes(chave));
+}
+
 /**
  * As Escolhas do autor de um trabalho (14b-2): "Como citar" em primeiro lugar
  * no lugar de "Sistema de chamada", e a forma do número (na chamada e na
@@ -140,12 +158,11 @@ export function escolhasDoTrabalho(modelo: ModeloResolvido, ajustes: Record<stri
   const base = escolhasDoAutor(perfilDeCitacoes(modelo), ajustes);
   const c = comoCitar(modelo, ajustes);
   if (!c) return base;
-  const numerico = comoCitarEhNumericoDoApud(c);
-  const resto = base.filter((e) => e.chave !== normalizar(REGRA_DO_SISTEMA) && (numerico || !REGRAS_DO_NUMERO.includes(e.chave)));
+  const resto = base.filter((e) => e.chave !== normalizar(REGRA_DO_SISTEMA) && !foraDoSistema(e.chave, c));
   const como: EscolhaDoAutor = {
     chave: CHAVE_DO_COMO_CITAR,
     nome: "Como citar",
-    explicacao: "O jeito de citar no texto e de montar a lista de referências. No numérico, cada obra ganha um número na ordem em que aparece, e a lista segue essa ordem.",
+    explicacao: "O jeito de citar no texto e de montar a lista de referências. No numérico, cada obra ganha um número na ordem em que aparece, e a lista segue essa ordem. Nas notas, a citação vira o número de uma nota de rodapé, com a referência na nota.",
     opcoes: c.opcoes.map((o) => o.id),
     padrao: c.padrao,
     atual: c.atual,
@@ -209,8 +226,7 @@ export function modeloComComoCitar(deCima: ModeloResolvido, atual: Modelo, c: Co
  */
 export function linhasDaParte(id: string, linhas: readonly string[], c: ComoCitar | undefined): readonly string[] {
   if (!c) return linhas;
-  const numerico = comoCitarEhNumericoDoApud(c);
-  if (id === "d-sistema") return linhas.filter((l) => l !== REGRA_DO_SISTEMA && (numerico || !REGRAS_DO_NUMERO.includes(normalizar(l))));
-  if (id === "g-lista" && !numerico) return linhas.filter((l) => !REGRAS_DO_NUMERO.includes(normalizar(l)));
+  if (id === "d-sistema") return linhas.filter((l) => l !== REGRA_DO_SISTEMA && !foraDoSistema(normalizar(l), c));
+  if (id === "g-lista") return linhas.filter((l) => !foraDoSistema(normalizar(l), c));
   return linhas;
 }

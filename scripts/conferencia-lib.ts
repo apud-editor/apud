@@ -105,7 +105,7 @@ export function textoDoPdf(codigo: string): string {
   s = s.replace(/#block\([^\n]*\[\n(?:#set [^\n]*\n)*([\s\S]*?)\n\]\)/g, (_, dentro: string) => dentro.split("\n").map((l) => `> ${l}`).join("\n"));
   s = s.replace(/#metadata\("[^"]*"\)/g, "");
   // A nota de rodapé (14c): [nota: o texto dela], no ponto do número.
-  s = s.replace(/#footnote\[((?:[^\[\]]|\[(?:[^\[\]]|\[[^\]]*\])*\])*)\]/g, "[nota: $1]");
+  s = comAsNotasLegiveis(s);
   // O sobrescrito da chamada numérica (14a): ^{1, p. 15}.
   s = s.replace(/\s*#h\(0pt, weak: true\)/g, "").replace(/#super\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "^{$1}");
   s = s.replace(/#emph\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "*$1*").replace(/#strong\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "**$1**");
@@ -117,6 +117,39 @@ export function textoDoPdf(codigo: string): string {
     .map((l) => l.trimEnd())
     .filter((l) => l.trim())
     .join("\n");
+}
+
+/**
+ * Cada nota de rodapé do código ("#footnote[…]") como "[nota: …]". Conta os
+ * colchetes de dentro (o negrito, o itálico) e pula os textos entre aspas
+ * (#"[S. l.]") e os escapados (\[), que podem ter colchetes soltos: a nota do
+ * Apud (14d) traz a referência completa, como na lista.
+ */
+export function comAsNotasLegiveis(codigo: string): string {
+  const ABRE = "#footnote[";
+  let saida = "";
+  let de = 0;
+  for (let i = codigo.indexOf(ABRE); i >= 0; i = codigo.indexOf(ABRE, de)) {
+    let j = i + ABRE.length;
+    let fundo = 1;
+    while (j < codigo.length && fundo > 0) {
+      const c = codigo[j];
+      if (c === "\\") j += 2;
+      else if (c === "#" && codigo[j + 1] === '"') {
+        j += 2;
+        while (j < codigo.length && codigo[j] !== '"') j += codigo[j] === "\\" ? 2 : 1;
+        j++;
+      } else {
+        if (c === "[") fundo++;
+        else if (c === "]") fundo--;
+        j++;
+      }
+    }
+    if (fundo > 0) break;
+    saida += `${codigo.slice(de, i)}[nota: ${codigo.slice(i + ABRE.length, j - 1)}]`;
+    de = j;
+  }
+  return saida + codigo.slice(de);
 }
 
 /**
@@ -214,13 +247,30 @@ export function normaDoEstiloPronto(modelos: ModelosDaConferencia, v: { nome: st
   return normaDoTrabalho(modeloDoEstiloPronto(v), modelos.estilos);
 }
 
+/**
+ * As variantes das notas (14d-1), depois dos estilos prontos: a ABNT em notas,
+ * em todos os casos; com as outras formas das notas seguintes, só nos casos das
+ * notas; e a obra original em nota de rodapé (no autor e data e nas notas), só
+ * nos casos com a original cadastrada.
+ */
+const EM_NOTAS = { "sistema de chamada": "notas" };
+const ORIGINAL_EM_NOTA = { "citação de citação, nas referências": "a obra original em nota de rodapé" };
+export const VARIANTES_DAS_NOTAS: Array<{ nome: string; ajustes: Record<string, string>; doCaso?: (c: CasoDaConferencia) => boolean }> = [
+  { nome: "ABNT em notas", ajustes: EM_NOTAS },
+  { nome: "ABNT em notas (referência completa nas seguintes)", ajustes: { ...EM_NOTAS, "notas, forma das seguintes": "referência completa" }, doCaso: (c) => !!c.notas },
+  { nome: "ABNT em notas (ref. e o número da nota)", ajustes: { ...EM_NOTAS, "notas, forma das seguintes": "ref. e o número da nota" }, doCaso: (c) => !!c.notas },
+  { nome: "ABNT com a obra original em nota", ajustes: ORIGINAL_EM_NOTA, doCaso: (c) => !!c.originalEmNota },
+  { nome: "ABNT em notas, com a obra original em nota", ajustes: { ...EM_NOTAS, ...ORIGINAL_EM_NOTA }, doCaso: (c) => !!c.originalEmNota },
+];
+
 /** A saída de cada caso nas duas normas (e nas variantes numéricas da ABNT, 14a, e nos estilos prontos, 14a-2), no formato do gabarito. */
 export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
   const abnt = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.abnt, modelos.estilos).norma;
   const apa = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.apa, modelos.estilos).norma;
-  const variantes = [
+  const variantes: Array<{ nome: string; norma: NormaDoTrabalho; doCaso?: (c: CasoDaConferencia) => boolean }> = [
     ...VARIANTES_NUMERICAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes) })),
     ...VARIANTES_DE_ESTILO.map((v) => ({ nome: v.nome, norma: normaDoEstiloPronto(modelos, v) })),
+    ...VARIANTES_DAS_NOTAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes), ...(v.doCaso ? { doCaso: v.doCaso } : {}) })),
   ];
   const partes = [
     "# Gabarito da conferência ABNT ↔ APA (5g-1)",
@@ -231,13 +281,15 @@ export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
     "# Desde a 14a, cada caso traz também a ABNT numérica, nas três formas do número",
     "# (o sobrescrito entre ^{ }), depois da ABNT e da APA. Desde a 14a-2, também a ABNT com os",
     "# estilos prontos (o Vancouver e o IEEE), em que o processador do Zotero monta a citação e a lista.",
+    "# Desde a 14d-1, também a ABNT em notas (a nota entre [nota: ]) e, nos casos das notas, as outras",
+    "# formas das notas seguintes e a obra original em nota de rodapé.",
     "# Só mude este arquivo depois de conferir a mudança contra a norma.",
   ];
   for (const caso of CASOS) {
     const d = documentoDoCaso(caso);
     const naNorma = (n: NormaDoTrabalho) => [textoDoPdf(codigoDoTrabalho(d, n)), ...avisosDoCaso(d, n)];
     partes.push("", `=== ${caso.nome}: ${caso.descricao}`, "--- ABNT", ...naNorma(abnt), "--- APA", ...naNorma(apa));
-    for (const v of variantes) partes.push(`--- ${v.nome}`, ...naNorma(v.norma));
+    for (const v of variantes) if (!v.doCaso || v.doCaso(caso)) partes.push(`--- ${v.nome}`, ...naNorma(v.norma));
   }
   return partes.join("\n") + "\n";
 }

@@ -20,8 +20,9 @@
 // escrita à mão entra no lugar pelo próprio texto; a pessoa ainda pode movê-la.
 // Uma movida de uma referência automática (de antes da 5d-3) não vale mais.
 
-import type { ListaDeReferencias, ReferenciaAMao, ReferenciaDaObra, TrechoDaReferencia } from "../documento/modelo";
-import { semAMargem, soAMargem, textoDaReferencia, type PedacoDaLista, type ReferenciaPronta } from "./lista";
+import type { Bloco, ListaDeReferencias, ReferenciaAMao, ReferenciaDaObra, TrechoDaReferencia } from "../documento/modelo";
+import { semAMargem, soAMargem, textoDaReferencia, type ListasProntas, type PedacoDaLista, type ReferenciaPronta } from "./lista";
+import type { ReferenciasDasNotas } from "./notas";
 import { compararTextos, type OrdemDasListas } from "./ordem-da-lista";
 import { textoDoPedacoNoAviso } from "./sobrescrito";
 
@@ -191,4 +192,31 @@ function semAsPrimeirasLetras(trechos: TrechoDaReferencia[], n: number): TrechoD
     falta = 0;
   }
   return saida;
+}
+
+/**
+ * As referências completas para as notas do Apud (14d, citacoes/notas.ts):
+ * cada obra como sai na lista (com o texto à mão de quem a escreveu, sem a
+ * margem do número) e, para a que não
+ * está em nenhuma lista (fora da lista, a original de um apud, o trabalho sem
+ * o bloco da lista), a montada sozinha (ListasProntas.daObra).
+ */
+export function referenciasDasNotas(prontas: ListasProntas | undefined, blocos: Bloco[]): ReferenciasDasNotas {
+  const porId = referenciasDasNotasPeloId(prontas, blocos);
+  return (id) => porId.get(id);
+}
+
+/** As referências completas para as notas, num mapa pelo código da obra (o editor as guarda com as listas). */
+export function referenciasDasNotasPeloId(prontas: ListasProntas | undefined, blocos: Bloco[]): Map<string, PedacoDaLista[]> {
+  const porId = new Map<string, PedacoDaLista[]>();
+  for (const { bloco, lista } of prontas?.porBloco ?? []) {
+    const b = blocos[bloco];
+    const daPessoa = b?.tipo === "referencias" ? comAsMudancas(lista.referencias, b, prontas!.ordem).referencias : lista.referencias;
+    for (const r of daPessoa) if (!porId.has(r.id)) porId.set(r.id, semAMargem(r).pedacos);
+  }
+  for (const [id, lista] of Object.entries(prontas?.daObra ?? {})) {
+    const r = lista.referencias[0];
+    if (r && !porId.has(id)) porId.set(id, r.pedacos);
+  }
+  return porId;
 }

@@ -20,6 +20,7 @@ import {
   normaDaVariante,
   normaDoEstiloPronto,
   textoDoPdf,
+  VARIANTES_DAS_NOTAS,
   VARIANTES_DE_ESTILO,
   VARIANTES_NUMERICAS,
   trabalhoNaAbnt,
@@ -142,7 +143,7 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
       ["o et al. (a ABNT escreve todos os autores)", /et al\./],
     ];
     // A citação escrita à mão é da pessoa: ela não muda com a norma (o aviso diz que o montado mudou).
-    const daPessoa = new Set(["a-mao"]);
+    const daPessoa = new Set(["a-mao", "notas-a-mao"]);
     for (const caso of CASOS.filter((c) => !daPessoa.has(c.nome))) {
       it(`${caso.nome}`, () => {
         const d = documentoDoCaso(caso);
@@ -187,6 +188,38 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
     expect(deVolta.avisos).toEqual([]);
     // O texto da pessoa e o que o Apud escrevia quando ela escreveu ficam guardados como estavam.
     expect(r.depois.trabalho.documento).toEqual(documentoDoCaso(caso));
+  });
+
+  describe("o sistema de notas (14d-1)", () => {
+    const nome = modelos.abnt.identificacao.nome;
+
+    it("ABNT → cada forma das notas → ABNT, pelas Escolhas do autor: o mesmo código e o mesmo .apud", () => {
+      const original = documentoComTodos();
+      const inicio = trocarEReabrir(trabalhoNaAbnt(structuredClone(original), modelos), modelos.abnt, modelos);
+      const antes = { codigo: codigoDoTrabalho(inicio.trabalho.documento, inicio.norma), arquivo: arquivo(inicio.trabalho) };
+      for (const v of VARIANTES_DAS_NOTAS) {
+        let ajustes = inicio.trabalho.ajustes;
+        for (const [chave, valor] of Object.entries(v.ajustes)) ajustes = ajustesComEscolha(ajustes, nome, chave, valor, "");
+        const emNotas = trocarEReabrir({ ...inicio.trabalho, ajustes }, modelos.abnt, modelos);
+        expect(codigoDoTrabalho(emNotas.trabalho.documento, emNotas.norma), v.nome).not.toBe(antes.codigo);
+        let deVolta = emNotas.trabalho.ajustes;
+        for (const chave of Object.keys(v.ajustes)) deVolta = ajustesComEscolha(deVolta, nome, chave, inicio.norma.perfil.regras.get(chave)!.texto, inicio.norma.perfil.regras.get(chave)!.texto);
+        const fim = trocarEReabrir({ ...emNotas.trabalho, ajustes: deVolta }, modelos.abnt, modelos);
+        expect(codigoDoTrabalho(fim.trabalho.documento, fim.norma), v.nome).toBe(antes.codigo);
+        expect(arquivo(fim.trabalho), v.nome).toBe(antes.arquivo);
+        expect(fim.trabalho.documento).toEqual(original);
+      }
+    });
+
+    it("a ABNT em notas → APA → ABNT em notas: a escolha fica guardada na ABNT, e a APA não abre nota", () => {
+      const ajustes = { [nome]: VARIANTES_DAS_NOTAS[0].ajustes };
+      const r = idaEVolta(documentoComTodos(), ajustes);
+      expect(r.depois.codigo).toBe(r.antes.codigo);
+      expect(r.depois.arquivo).toBe(r.antes.arquivo);
+      expect(r.depois.trabalho.ajustes).toEqual(ajustes);
+      const naApa = trocarOModelo(trabalhoNaAbnt(documentoComTodos(), modelos), modelos.apa, modelos.estilos).norma;
+      expect(r.apa.codigo).toBe(codigoDoTrabalho(documentoComTodos(), naApa));
+    });
   });
 
   describe("a ABNT numérica (14a)", () => {
