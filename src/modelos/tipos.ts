@@ -146,6 +146,12 @@ export interface DadosDaInstituicao {
   cidade?: string;
   /** A logo da instituição: a imagem inteira, que vai no arquivo do modelo e na cópia do trabalho. */
   logo?: Imagem;
+  /**
+   * 3n-1a (ideia 25): a imagem de fundo (o papel timbrado, a moldura da capa),
+   * como a logo: a imagem inteira, no arquivo do modelo e na cópia do trabalho.
+   * Onde ela aparece é uma regra da Página ("imagem de fundo").
+   */
+  imagemDeFundo?: Imagem;
 }
 
 /** Um modelo lido e conferido: só os valores que ele mesmo escreve. */
@@ -185,7 +191,9 @@ export type Recusada =
   | { elemento: string; propriedade: string; valor: string; situacao: Situacao }
   | { estilo: string; impressao: string }
   /** A logo nova que a pessoa recusou: o código da imagem (tirado do conteúdo). Vazio: ela recusou tirar a logo. */
-  | { logo: string };
+  | { logo: string }
+  /** 3n-1a: a imagem de fundo nova que a pessoa recusou, como a logo. */
+  | { imagemDeFundo: string };
 
 /** Um modelo já somado aos de cima: o que o Apud usa para montar o PDF. */
 export interface ModeloResolvido {

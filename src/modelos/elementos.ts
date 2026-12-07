@@ -119,6 +119,14 @@ export type Papel = (typeof PAPEIS)[number];
 
 /** A impressão: só um lado da folha ou os dois (frente e verso). */
 export const IMPRESSOES = ["só frente", "frente e verso"] as const;
+/** 3n-1a: a contagem e o lado da numeração das linhas. */
+export const CONTAGENS_DAS_LINHAS = ["contínua", "a cada página"] as const;
+export const LADOS_DAS_LINHAS = ["esquerdo", "direito"] as const;
+/** 3n-1a: o texto em uma ou duas colunas. */
+export const COLUNAS_DO_TEXTO = ["uma", "duas"] as const;
+/** 3n-1a: onde a imagem de fundo do modelo (o papel timbrado, a moldura) aparece, e o tamanho dela. */
+export const ONDE_VAI_A_IMAGEM_DE_FUNDO = ["em nenhuma página", "todas as páginas", "só a capa", "só as páginas do texto"] as const;
+export const TAMANHOS_DA_IMAGEM_DE_FUNDO = ["a página inteira", "dentro das margens"] as const;
 
 /**
  * Os algarismos da numeração das páginas e dos títulos, só entre as formas que
@@ -338,7 +346,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "pagina",
     nome: "Página",
     pai: "texto",
-    descricao: "O papel e as margens.",
+    descricao: "O papel, as margens, as colunas, a numeração das linhas e a imagem de fundo.",
     propriedades: [
       opcoes("margem superior", medida("cm", 0.5, 6)),
       opcoes("margem inferior", medida("cm", 0.5, 6)),
@@ -353,6 +361,18 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // primárias têm as regras deles (Número da página, Nível 1).
       opcoes("impressão", opcao(...IMPRESSOES)),
       opcoes("margens, inverter no verso", simNao()),
+      // 3n-1a (ideia 4): a numeração das linhas, do texto em diante (a Abertura e as notas não levam número).
+      opcoes("numeração das linhas", simNao()),
+      opcoes("numeração das linhas, contagem", opcao(...CONTAGENS_DAS_LINHAS)),
+      opcoes("numeração das linhas, lado", opcao(...LADOS_DAS_LINHAS)),
+      // 3n-1a (ideia 36): o texto em duas colunas, do texto em diante; a Abertura que fica no alto da
+      // primeira página (o artigo) sai em largura cheia.
+      opcoes("colunas", opcao(...COLUNAS_DO_TEXTO)),
+      opcoes("espaço entre as colunas", medida("cm", 0.2, 3)),
+      // 3n-1a (ideia 25): a imagem de fundo do modelo (o papel timbrado, a moldura da capa), atrás do texto.
+      // A imagem fica no modelo, como a logo; aqui, onde ela aparece e o tamanho.
+      opcoes("imagem de fundo", opcao(...ONDE_VAI_A_IMAGEM_DE_FUNDO)),
+      opcoes("imagem de fundo, tamanho", opcao(...TAMANHOS_DA_IMAGEM_DE_FUNDO)),
       ...daNorma("papel, cor do texto", "papel, cor nas ilustrações"),
     ],
     atalhos: [
@@ -418,12 +438,14 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     nome: "Cabeçalho",
     pai: "pagina",
     descricao:
-      "O título curto no alto de cada página, do lado oposto ao número (APA profissional), e o sobrenome do autor junto do número (MLA). A letra e o tamanho vêm do Texto; a altura, do Número da página.",
+      "O título curto no alto de cada página, do lado oposto ao número (APA profissional), o título do capítulo em que a página está e o sobrenome do autor junto do número (MLA). A letra e o tamanho vêm do Texto; a altura, do Número da página.",
     propriedades: [
       opcoes("título curto", opcao(...TITULO_CURTO_NO_CABECALHO)),
       aparencia("posição", opcao("à esquerda", "centralizado")),
       // Etapa 3k-1b, preparado para o MLA: o sobrenome do autor junto do número ("Silva 3"), do mesmo lado.
       opcoes("sobrenome do autor", opcao(...SOBRENOME_NO_CABECALHO)),
+      // 3n-1a (ideia 21): o título do capítulo (nível 1) em que a página está, depois do título curto.
+      opcoes("título da seção", simNao()),
     ],
   },
   {

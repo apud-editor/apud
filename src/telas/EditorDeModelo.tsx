@@ -18,7 +18,7 @@ import { nomeDaCopia, nomeComVersao, problemaDoNome, tituloDoEstiloImportado } f
 import { comDadosDaInstituicao, comEstiloImportado } from "../modelos/arquivo-de-modelo";
 import type { DadosDaInstituicao } from "../modelos/tipos";
 import type { Imagem } from "../documento/modelo";
-import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS } from "../editor/imagens";
+import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, lerImagemDoArquivo, TIPOS_ACEITOS, TIPOS_DA_FICHA } from "../editor/imagens";
 import { valorEfetivo } from "../modelos/herdar";
 import { estilosEmbutidos, modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { origemDasCitacoes } from "../citacoes/motor";
@@ -243,6 +243,11 @@ function EditorAberto({
     const { logo: _antiga, ...resto } = atualAgora.current.dadosDaInstituicao ?? {};
     mudarDados(logo ? { ...resto, logo } : resto);
   };
+  // 3n-1a: a imagem de fundo (o papel timbrado, a moldura), como a logo.
+  const trocarFundo = (imagemDeFundo: Imagem | null) => {
+    const { imagemDeFundo: _antiga, ...resto } = atualAgora.current.dadosDaInstituicao ?? {};
+    mudarDados(imagemDeFundo ? { ...resto, imagemDeFundo } : resto);
+  };
 
   // O estilo das referências (4b-6b): o do modelo de cima, ou o de uma revista que este modelo escreve.
   const estiloProprio = atual.diferencas.get("citacoes")?.has("estilo csl") ?? false;
@@ -339,6 +344,10 @@ function EditorAberto({
               const itens = topo?.tipo === "lista" ? topo.itens : [];
               mudar("abertura.capa", [["peças do topo", ["logo", ...itens].join(", ")]]);
             }}
+            fundo={resolvido.dadosDaInstituicao?.imagemDeFundo}
+            fundoSemLugar={valorEfetivo(resolvido, "pagina", "imagem de fundo")?.texto === "em nenhuma página"}
+            aoTrocarFundo={trocarFundo}
+            aoPorEmTodas={() => mudar("pagina", [["imagem de fundo", "todas as páginas"]])}
           />
         ),
       };
@@ -609,6 +618,10 @@ function DadosDaInstituicaoNoEditor({
   aoMudar,
   aoTrocarLogo,
   aoPorNaCapa,
+  fundo,
+  fundoSemLugar,
+  aoTrocarFundo,
+  aoPorEmTodas,
 }: {
   proprios: DadosDaInstituicao;
   deCima: DadosDaInstituicao;
@@ -618,23 +631,11 @@ function DadosDaInstituicaoNoEditor({
   aoMudar: (d: DadosDaInstituicao) => void;
   aoTrocarLogo: (logo: Imagem | null) => void;
   aoPorNaCapa: () => void;
+  fundo: Imagem | undefined;
+  fundoSemLugar: boolean;
+  aoTrocarFundo: (fundo: Imagem | null) => void;
+  aoPorEmTodas: () => void;
 }) {
-  const [lendo, setLendo] = useState(false);
-  const [problema, setProblema] = useState<string | null>(null);
-  // Espera pequena (0d-6): ler e reduzir uma foto grande pode demorar.
-  const esperaDaImagem = useEspera(lendo);
-  const escolher = async () => {
-    setProblema(null);
-    setLendo(true);
-    try {
-      const imagem = await escolherArquivo(TIPOS_ACEITOS, lerImagemDoArquivo);
-      if (imagem) aoTrocarLogo(imagem);
-    } catch (e) {
-      setProblema(e instanceof ImagemRecusada ? e.message : "Não consegui usar essa imagem. Tente outro arquivo.");
-    } finally {
-      setLendo(false);
-    }
-  };
   return (
     <div className="em-instituicao">
       <p className="pc-nota">O nome, o curso e a cidade já vêm preenchidos num trabalho novo com este modelo (depois, são do trabalho). A logo sai onde o modelo pede a peça “logo”.</p>
@@ -648,40 +649,16 @@ function DadosDaInstituicaoNoEditor({
           aoMudar={(v) => aoMudar({ ...proprios, [campo]: v })}
         />
       ))}
-      <p className="pc-rotulo em-rotulo-logo">Logo</p>
-      {logo ? (
-        <div className="em-logo">
-          <img src={enderecoDaImagem(logo)} alt="A logo do modelo" />
-          <div className="em-logo-botoes">
-            <button type="button" className="btn" disabled={lendo || esperaDaImagem.visivel} onClick={() => void escolher()}>
-              {lendo || esperaDaImagem.visivel ? (
-                <>
-                  {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
-                  Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
-                </>
-              ) : (
-                "Trocar a imagem…"
-              )}
-            </button>
-            {proprios.logo && (
-              <button type="button" className="btn" onClick={() => aoTrocarLogo(null)}>
-                Tirar a logo
-              </button>
-            )}
-          </div>
-        </div>
-      ) : (
-        <button type="button" className="btn" disabled={lendo || esperaDaImagem.visivel} onClick={() => void escolher()}>
-          {lendo || esperaDaImagem.visivel ? (
-            <>
-              {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
-              Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
-            </>
-          ) : (
-            "Escolher a imagem…"
-          )}
-        </button>
-      )}
+      <ImagemDoModeloNoEditor
+        rotulo="Logo"
+        alt="A logo do modelo"
+        imagem={logo}
+        propria={!!proprios.logo}
+        tirar="Tirar a logo"
+        tipos={TIPOS_ACEITOS}
+        ler={lerImagemDoArquivo}
+        aoTrocar={aoTrocarLogo}
+      />
       {logo && !logoNaCapa && (
         <p className="pc-nota">
           A capa deste modelo ainda não tem a logo.{" "}
@@ -690,12 +667,104 @@ function DadosDaInstituicaoNoEditor({
           </button>
         </p>
       )}
+      {/* 3n-1a: a imagem de fundo (o papel timbrado, a moldura). Onde ela aparece fica em Página › imagem de fundo. */}
+      <ImagemDoModeloNoEditor
+        rotulo="Imagem de fundo"
+        alt="A imagem de fundo do modelo"
+        imagem={fundo}
+        propria={!!proprios.imagemDeFundo}
+        tirar="Tirar a imagem de fundo"
+        tipos={TIPOS_DA_FICHA}
+        ler={lerFichaDoArquivo}
+        aoTrocar={aoTrocarFundo}
+      />
+      {fundo && fundoSemLugar && (
+        <p className="pc-nota">
+          A imagem de fundo ainda não aparece em nenhuma página.{" "}
+          <button type="button" className="pc-voltar" onClick={aoPorEmTodas}>
+            Pôr em todas as páginas
+          </button>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Uma imagem que o modelo guarda inteira (a logo; desde a 3n-1a, a imagem de fundo): escolher, trocar e tirar. */
+function ImagemDoModeloNoEditor({
+  rotulo,
+  alt,
+  imagem,
+  propria,
+  tirar,
+  tipos,
+  ler,
+  aoTrocar,
+}: {
+  rotulo: string;
+  alt: string;
+  imagem: Imagem | undefined;
+  /** A imagem é deste modelo (e não do de cima): só então ela pode ser tirada aqui. */
+  propria: boolean;
+  tirar: string;
+  tipos: string;
+  ler: (arquivo: File) => Promise<Imagem>;
+  aoTrocar: (imagem: Imagem | null) => void;
+}) {
+  const [lendo, setLendo] = useState(false);
+  const [problema, setProblema] = useState<string | null>(null);
+  // Espera pequena (0d-6): ler e reduzir uma foto grande pode demorar.
+  const esperaDaImagem = useEspera(lendo);
+  const escolher = async () => {
+    setProblema(null);
+    setLendo(true);
+    try {
+      const nova = await escolherArquivo(tipos, ler);
+      if (nova) aoTrocar(nova);
+    } catch (e) {
+      setProblema(e instanceof ImagemRecusada ? e.message : "Não consegui usar essa imagem. Tente outro arquivo.");
+    } finally {
+      setLendo(false);
+    }
+  };
+  const ocupado = lendo || esperaDaImagem.visivel;
+  const botao = (texto: string) => (
+    <button type="button" className="btn" disabled={ocupado} onClick={() => void escolher()}>
+      {ocupado ? (
+        <>
+          {esperaDaImagem.visivel && <AbelhaDaEspera pronto={esperaDaImagem.pronto} aoTerminar={esperaDaImagem.terminou} />}
+          Lendo a imagem{esperaDaImagem.visivel ? "" : "…"}
+        </>
+      ) : (
+        texto
+      )}
+    </button>
+  );
+  return (
+    <>
+      <p className="pc-rotulo em-rotulo-logo">{rotulo}</p>
+      {imagem ? (
+        <div className="em-logo">
+          {/* Um PDF (a imagem de fundo pode ser um) não tem miniatura: vai o nome do arquivo. */}
+          {imagem.formato === "pdf" ? <span className="em-logo-pdf">{imagem.nome ?? "PDF"}</span> : <img src={enderecoDaImagem(imagem)} alt={alt} />}
+          <div className="em-logo-botoes">
+            {botao("Trocar a imagem…")}
+            {propria && (
+              <button type="button" className="btn" onClick={() => aoTrocar(null)}>
+                {tirar}
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        botao("Escolher a imagem…")
+      )}
       {problema && (
         <p className="janelinha-erro" role="alert">
           {problema}
         </p>
       )}
-    </div>
+    </>
   );
 }
 

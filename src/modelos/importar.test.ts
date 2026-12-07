@@ -62,7 +62,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(12);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(13);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(40);
+    expect(JSON.parse(texto).versao).toBe(41);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -138,6 +138,56 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const lido = lerArquivo(escreverArquivo(t), () => undefined);
     expect(lido.ok && oQueMudou(lido.trabalho.modelo, agora)).toBeUndefined();
     expect(aplicarMudancas(antes, agora, ["logo"]).dadosDaInstituicao?.logo?.id).toBe(OUTRA_LOGO.id);
+  });
+});
+
+describe("a imagem de fundo no modelo (3n-1a, ideia 25)", () => {
+  const PAPEL: Imagem = { ...OUTRA_LOGO, nome: "papel-timbrado.png" };
+  const comFundo = (fundo?: Imagem) => {
+    const m = daUniversidade();
+    return comDadosDaInstituicao(m, { ...m.dadosDaInstituicao, ...(fundo ? { imagemDeFundo: fundo } : {}) });
+  };
+
+  it("fica no arquivo do modelo (versão 13), inteira como a logo, e volta igual; estragada, o arquivo é recusado", () => {
+    const m = comFundo(PAPEL);
+    const json = JSON.parse(escreverArquivoDeModelo(m));
+    expect(json.versao).toBe(13);
+    expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO, imagemDeFundo: PAPEL });
+    const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
+    expect(lido.ok && lido.modelo.dadosDaInstituicao).toEqual(m.dadosDaInstituicao);
+    json.modelo.dadosDaInstituicao.imagemDeFundo.dados = "não é base64";
+    expect(lerArquivoDeModelo(JSON.stringify(json))).toEqual({ ok: false, erro: "o modelo está estragado: a imagem de fundo do modelo está estragada" });
+  });
+
+  it("a cópia do modelo no trabalho leva a imagem: o PDF sai igual sem o modelo, com a imagem entre as do trabalho", () => {
+    const r = resolvidoDe(comFundo(PAPEL))("m-111111111111");
+    const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
+    const texto = escreverArquivo(t);
+    expect(JSON.parse(texto).modelo.dadosDaInstituicao.imagemDeFundo.id).toBe(PAPEL.id);
+    const lido = lerArquivo(texto, () => undefined);
+    if (!lido.ok) throw new Error(lido.erro);
+    const ajustes = { "Página › imagem de fundo": "todas as páginas" };
+    const antes = normaDoTrabalho(r, estilos, ajustes);
+    const depois = normaDoTrabalho(lido.trabalho.modelo, estilos, ajustes);
+    const codigo = documentoParaTypstComLista(lido.trabalho.documento, depois.modelo, { csl: depois.csl });
+    expect(codigo).toContain("background: ");
+    expect(codigo).toBe(documentoParaTypstComLista(t.documento, antes.modelo, { csl: antes.csl }));
+    expect(arquivosDasImagens(lido.trabalho.documento, depois.modelo).map((a) => a.caminho)).toEqual(expect.arrayContaining([expect.stringMatching(new RegExp(`${PAPEL.id}\\.png$`))]));
+  });
+
+  it("o modelo pôs a imagem de fundo: a pessoa decide; recusada, fica sem e não pergunta de novo", () => {
+    const antes = resolvidoDe(comFundo())("m-111111111111");
+    const agora = resolvidoDe(novaRevisao(comFundo(PAPEL), "o papel timbrado da universidade"))("m-111111111111");
+    const mudou = oQueMudou(antes, agora)!;
+    expect(mudou.perguntar).toEqual([{ tipo: "logo", chave: "imagemDeFundo", depois: { id: PAPEL.id, nome: "papel-timbrado.png" }, quem: "ABNT – Universidade Y" }]);
+    const recusada = aplicarMudancas(antes, agora, []);
+    expect(recusada.dadosDaInstituicao?.imagemDeFundo).toBeUndefined();
+    expect(recusada.dadosDaInstituicao?.logo?.id).toBe(LOGO.id);
+    expect(recusada.recusadas).toEqual([{ imagemDeFundo: PAPEL.id }]);
+    const t: Trabalho = { nome: "T", modelo: recusada, ajustes: {}, criadoEm: "", modificadoEm: "", documento: documentoVazio() };
+    const lido = lerArquivo(escreverArquivo(t), () => undefined);
+    expect(lido.ok && oQueMudou(lido.trabalho.modelo, agora)).toBeUndefined();
+    expect(aplicarMudancas(antes, agora, ["imagemDeFundo"]).dadosDaInstituicao?.imagemDeFundo?.id).toBe(PAPEL.id);
   });
 });
 

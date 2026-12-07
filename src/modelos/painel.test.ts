@@ -19,6 +19,22 @@ function linha(painel: Painel, propriedade: string, secao = 0): LinhaDoPainel {
   return achada;
 }
 
+describe("as linhas da 3n-1a", () => {
+  it("a página por dentro aparece no painel, com o valor de hoje em todos os modelos", () => {
+    for (const m of [abnt, apa, emBranco, universidade]) {
+      const pagina = painelDoElemento(m, m, "pagina");
+      expect(linha(pagina, "numeração das linhas")).toMatchObject({ valor: "não", controle: "chave" });
+      expect(linha(pagina, "numeração das linhas, contagem")).toMatchObject({ valor: "contínua", opcoes: ["contínua", "a cada página"] });
+      expect(linha(pagina, "numeração das linhas, lado")).toMatchObject({ valor: "esquerdo", opcoes: ["esquerdo", "direito"] });
+      expect(linha(pagina, "colunas")).toMatchObject({ valor: "uma", opcoes: ["uma", "duas"] });
+      expect(linha(pagina, "espaço entre as colunas")).toMatchObject({ valor: "0,8 cm" });
+      expect(linha(pagina, "imagem de fundo")).toMatchObject({ valor: "em nenhuma página" });
+      expect(linha(pagina, "imagem de fundo, tamanho")).toMatchObject({ valor: "a página inteira", opcoes: ["a página inteira", "dentro das margens"] });
+      expect(linha(painelDoElemento(m, m, "pagina.cabecalho"), "título da seção")).toMatchObject({ valor: "não", controle: "chave" });
+    }
+  });
+});
+
 describe("as linhas da 3k-1b", () => {
   it("as marcas do MLA aparecem no painel: a página de título ocupa a página própria e o cabeçalho não leva o sobrenome", () => {
     for (const m of [abnt, apa, emBranco]) {

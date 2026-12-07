@@ -6862,6 +6862,25 @@ body.arrastando-divisa * {
   flex-wrap: wrap;
   gap: var(--esp-6);
 }
+/* 3n-1a: a imagem de fundo em PDF, que não tem miniatura: o nome do arquivo, no lugar dela. */
+.em-logo-pdf {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  padding: var(--esp-6);
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-8);
+  background: var(--papel);
+  /* O quadro é papel branco nos dois temas: a letra é a do papel, não a da tela. */
+  color: var(--papel-titulo);
+  font-size: var(--letra-11);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
 .em-instituicao > .btn {
   align-self: flex-start;
 }

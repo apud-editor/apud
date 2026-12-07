@@ -222,7 +222,8 @@ const BLOCOS_DA_FASE_3: Bloco[] = [
     fonte: [{ citacao: cNarrativa }, { texto: ", adaptado" }],
     nota: [{ texto: "Dados do serviço." }],
   },
-  { tipo: "figura", imagem: "img-c3d4", titulo: [{ texto: "Fluxo do atendimento" }], fonte: [], fontePropria: true },
+  // 3n-1a: a figura e a tabela nas duas colunas do texto.
+  { tipo: "figura", imagem: "img-c3d4", duasColunas: true, titulo: [{ texto: "Fluxo do atendimento" }], fonte: [], fontePropria: true },
   {
     tipo: "figura",
     imagem: "img-c3d4",
@@ -253,7 +254,7 @@ const BLOCOS_DA_FASE_3: Bloco[] = [
     fonte: [{ texto: "IBGE" }],
     nota: [{ texto: "Nota da tabela." }],
   },
-  { tipo: "tabela", titulo: [{ texto: "Sem cabeçalho" }], cabecalho: 0, linhas: [[[{ texto: "só" }]]], fonte: [] },
+  { tipo: "tabela", titulo: [{ texto: "Sem cabeçalho" }], cabecalho: 0, linhas: [[[{ texto: "só" }]]], duasColunas: true, fonte: [] },
   { tipo: "paragrafo", trechos: [] },
 ];
 
@@ -274,7 +275,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
   it("figura e tabela têm as partes na ordem do PDF: título, imagem ou grade, fonte e nota", () => {
     const [figura, tabela] = editorDosBlocos([BLOCOS_DA_FASE_3[2], BLOCOS_DA_FASE_3[5]]).content!;
     expect(figura.content!.map((c) => c.type)).toEqual([NO_DO_TITULO_DA_ILUSTRACAO, NO_DA_FONTE_DA_ILUSTRACAO, NO_DA_NOTA_DA_ILUSTRACAO]);
-    expect(figura.attrs).toEqual({ id: null, imagem: "img-a1b2", especie: "grafico", largura: 60, fontePropria: false });
+    expect(figura.attrs).toEqual({ id: null, imagem: "img-a1b2", especie: "grafico", largura: 60, duasColunas: false, fontePropria: false });
     expect(tabela.content!.map((c) => c.type)).toEqual([NO_DO_TITULO_DA_ILUSTRACAO, "table", NO_DA_FONTE_DA_ILUSTRACAO, NO_DA_NOTA_DA_ILUSTRACAO]);
     const linhas = tabela.content![1].content!;
     expect(linhas.map((l) => l.content!.map((c) => c.type))).toEqual([
@@ -403,7 +404,7 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
 
   it("um documento vazio tem a abertura sem blocos e os dados sem título", () => {
     const d = documentoVazio();
-    expect(d.versao).toBe(40);
+    expect(d.versao).toBe(41);
     expect(d.dados).toEqual({ tipo: "disciplina", idioma: "pt-BR", titulo: "", autores: [] });
     expect(d.abertura).toEqual({ blocos: [], guardados: [], semIdentificacao: false });
     expect(d.imagens).toEqual([]);

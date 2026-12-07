@@ -24,6 +24,7 @@ import {
   documentoDeProva,
   documentoDoTexto,
   imagemDoDisco,
+  modeloComImagemDeFundo,
   modeloDaUniversidadeComLogo,
   normaComEstiloDoZotero,
   normaDoModeloDaPessoa,
@@ -912,6 +913,55 @@ export const CASOS: CasoDeCodigo[] = [
     descricao: "o documento de prova na ABNT em notas, com as notas no fim do trabalho (14d-2): as notas antes da lista de referências, com o título no sumário e a página nova das referências",
     codigo: () => codigo(provaComCitacaoNaNota(), "abnt.txt", { "sistema de chamada": "notas", "Nota de rodapé › lugar das notas": "no fim do trabalho" }, { titulo: "Documento de prova" }),
   },
+  // 3n-1a: a página.
+  {
+    nome: "numeracao-das-linhas-abnt",
+    descricao:
+      "o documento de prova em ABNT com a numeração das linhas (3n-1a, ideia 4): do texto em diante (a Abertura não leva número), recomeçando a cada página, do lado direito, no tamanho do número da página; as notas de rodapé não levam número",
+    codigo: () =>
+      codigo(
+        documentoDeProva().documento,
+        "abnt.txt",
+        { "Página › numeração das linhas": "sim", "Página › numeração das linhas, contagem": "a cada página", "Página › numeração das linhas, lado": "direito" },
+        { titulo: "Documento de prova" },
+      ),
+  },
+  {
+    nome: "titulo-da-secao-no-cabecalho-apa",
+    descricao:
+      "o documento de prova em APA com o título curto sempre no cabeçalho e o título da seção (3n-1a, ideia 21): o título do capítulo (nível 1, no sumário) em que a página está, depois do título curto (“TÍTULO CURTO – Seção”); na página em que um capítulo começa, o dele; antes do primeiro capítulo, só o título curto",
+    codigo: () => codigo(documentoDeProva().documento, "apa.txt", { "Página › Cabeçalho › título curto": "sempre", "Página › Cabeçalho › título da seção": "sim" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "imagem-de-fundo-abnt",
+    descricao:
+      "o documento de prova num modelo da pessoa feito a partir da ABNT com a imagem de fundo (3n-1a, ideia 25): o papel timbrado em todas as páginas, na página inteira, atrás do texto; a imagem vem do modelo, como a logo",
+    codigo: () => codigoComModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "todas as páginas" }),
+  },
+  {
+    nome: "imagem-de-fundo-so-na-capa-abnt",
+    descricao:
+      "o mesmo modelo com a imagem de fundo só na capa (a moldura), dentro das margens, em frente e verso (3n-1a): na capa, a página 1, com a margem interna à esquerda",
+    codigo: () =>
+      codigoComModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "só a capa", "Página › imagem de fundo, tamanho": "dentro das margens", "Página › impressão": "frente e verso" }),
+  },
+  {
+    nome: "duas-colunas-artigo-abnt",
+    descricao:
+      "o documento de prova como artigo em ABNT, em duas colunas (3n-1a, ideia 36): a página de título no alto da primeira página, em largura cheia, e o texto em duas colunas logo abaixo, com 0,8 cm entre elas; a figura e a tabela marcadas ocupam as duas colunas, no alto ou no pé da página; a nota da afiliação, que o Typst perderia dentro do bloco de largura cheia, sai no pé da primeira página",
+    codigo: () => {
+      const doc = provaComo((d) => ({
+        ...d,
+        dados: { ...d.dados, tipo: "artigo" },
+        abertura: {
+          ...d.abertura,
+          blocos: d.abertura.blocos.filter((b) => b.tipo === "paginaDeTitulo"),
+        },
+        blocos: d.blocos.map((b) => (b.tipo === "figura" || b.tipo === "tabela" ? { ...b, duasColunas: true as const } : b)),
+      }));
+      return codigo(doc, "abnt.txt", { "Página › colunas": "duas", "Abertura › Página de título › ocupa uma página própria": "não" }, { titulo: "Documento de prova" }, true);
+    },
+  },
 ];
 
 /** O documento de prova com uma citação e uma referência cruzada para a tabela na primeira nota (14c). */
@@ -1013,8 +1063,8 @@ function provaDa5c(): Documento {
 
 /** O documento de prova num modelo da pessoa com um estilo do Zotero importado (4a-3, testes/estilos). */
 /** O documento de prova num modelo da pessoa (4a-4): a capa, a folha de rosto e o texto como num trabalho começado nele. */
-function codigoComModeloDaPessoa(m: Parameters<typeof normaDoModeloDaPessoa>[0]): string {
-  const n = normaDoModeloDaPessoa(m);
+function codigoComModeloDaPessoa(m: Parameters<typeof normaDoModeloDaPessoa>[0], ajustes: Record<string, string> = {}): string {
+  const n = normaDoModeloDaPessoa(m, ajustes);
   const typst = documentoParaTypst(comoNaNorma(documentoDeProva().documento, n.modelo), n.modelo, { titulo: "Documento de prova", csl: n.csl });
   return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
 }

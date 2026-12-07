@@ -83,11 +83,13 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * latinas, a numeração e o lugar das notas, 14d-2: "expressões latinas" e o
  * destaque delas com efeito, e "numeração das notas", "lugar das notas" e
  * "título das notas de fim" na Nota de rodapé; 12: a regra "marcador da sub-lista" ganha o valor
- * "hífen", 3n-4a). Um arquivo das versões 4 a 11 abre como está (o modelo da pessoa só
+ * "hífen", 3n-4a; 13: a página por dentro, 3n-1a: a numeração das linhas, as
+ * colunas, a imagem de fundo e o título da seção no cabeçalho, e a imagem de
+ * fundo nos dados da instituição, como a logo). Um arquivo das versões 4 a 12 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 12;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 13;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;
@@ -344,6 +346,7 @@ export function comDadosDaInstituicao(m: Modelo, dados: DadosDaInstituicao | und
     if (t) limpos[campo] = t;
   }
   if (dados?.logo) limpos.logo = dados.logo;
+  if (dados?.imagemDeFundo) limpos.imagemDeFundo = dados.imagemDeFundo;
   return Object.keys(limpos).length ? { ...resto, dadosDaInstituicao: limpos } : resto;
 }
 

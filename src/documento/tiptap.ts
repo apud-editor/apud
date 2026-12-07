@@ -154,6 +154,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
           imagem: String(no.attrs?.imagem ?? ""),
           ...(especie ? { especie } : {}),
           ...(Number.isFinite(largura) && largura >= 10 && largura <= 100 ? { largura } : {}),
+          ...duasColunasDe(no),
           ...identificacaoDe(no),
           ...excecoesDe(no),
         },
@@ -162,7 +163,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     case NO_DA_TABELA: {
       const grade = no.content?.find((f) => f.type === "table");
       const especie = ESPECIES_DA_TABELA.find((e) => e === no.attrs?.especie);
-      return [{ tipo: "tabela", ...idDe(no), ...gradeDe(grade), ...(especie ? { especie } : {}), ...identificacaoDe(no), ...excecoesDe(no) }];
+      return [{ tipo: "tabela", ...idDe(no), ...gradeDe(grade), ...(especie ? { especie } : {}), ...duasColunasDe(no), ...identificacaoDe(no), ...excecoesDe(no) }];
     }
     case "bulletList":
     case "orderedList":
@@ -197,6 +198,11 @@ function mudancasDaListaDe(no: JSONContent): Pick<ListaDeReferencias, "aMao" | "
 }
 
 /** O identificador da figura ou tabela (etapa 3g), se o nó tem um válido. */
+/** A figura ou a tabela nas duas colunas do texto (3n-1a): só quando marcada. */
+function duasColunasDe(no: JSONContent): { duasColunas?: true } {
+  return no.attrs?.duasColunas === true ? { duasColunas: true } : {};
+}
+
 function idDe(no: JSONContent): { id?: string } {
   const id = no.attrs?.id;
   return typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id) ? { id } : {};
@@ -455,7 +461,7 @@ function noDoBloco(b: Bloco): JSONContent {
     case "figura":
       return {
         type: NO_DA_FIGURA,
-        attrs: { id: b.id ?? null, imagem: b.imagem, especie: b.especie ?? null, largura: b.largura ?? null, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
+        attrs: { id: b.id ?? null, imagem: b.imagem, especie: b.especie ?? null, largura: b.largura ?? null, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
         content: partesDaIdentificacao(b),
       };
     case "tabela": {
@@ -463,7 +469,7 @@ function noDoBloco(b: Bloco): JSONContent {
       const grade = gradeParaJson(b);
       return {
         type: NO_DA_TABELA,
-        attrs: { id: b.id ?? null, especie: b.especie ?? null, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
+        attrs: { id: b.id ?? null, especie: b.especie ?? null, duasColunas: !!b.duasColunas, fontePropria: !!b.fontePropria, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) },
         content: [titulo, grade, ...resto],
       };
     }

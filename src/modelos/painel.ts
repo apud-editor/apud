@@ -209,12 +209,29 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   citacoes: REGRAS_DE_CITACAO.filter((r) => r.aplicada && r.nome !== "estilo csl").map((r) => r.nome),
   texto: ["fonte", "tamanho", "entrelinha", "alinhamento", "recuo da primeira linha", "hifenização"],
   // Etapa 3k-1a: o papel e o frente e verso.
-  pagina: ["margem superior", "margem inferior", "margem esquerda", "margem direita", "papel", "impressão", "margens, inverter no verso"],
+  // 3n-1a: a numeração das linhas, as colunas e a imagem de fundo.
+  pagina: [
+    "margem superior",
+    "margem inferior",
+    "margem esquerda",
+    "margem direita",
+    "papel",
+    "impressão",
+    "margens, inverter no verso",
+    "numeração das linhas",
+    "numeração das linhas, contagem",
+    "numeração das linhas, lado",
+    "colunas",
+    "espaço entre as colunas",
+    "imagem de fundo",
+    "imagem de fundo, tamanho",
+  ],
   "pagina.numero": ["posição", "distância vertical", "distância lateral", "contar desde", "mostrar desde", "tamanho", "página no verso, posição do número"],
   "pagina.numero.antesDoTexto": ["algarismos"],
   "pagina.numero.texto": ["algarismos", "contagem"],
   // Etapa 3h: o título curto no cabeçalho (APA profissional).
-  "pagina.cabecalho": ["título curto", "posição", "destaque", "tamanho", "sobrenome do autor"],
+  // 3n-1a: o título da seção (o capítulo em que a página está).
+  "pagina.cabecalho": ["título curto", "título da seção", "posição", "destaque", "tamanho", "sobrenome do autor"],
   // Etapa 3k-2: a hifenização é do documento inteiro, como a fonte e o tamanho (o parágrafo mostra as três).
   paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }, { p: "hifenização", em: "texto", doTrabalho: true }],
   titulos: DOS_TITULOS,

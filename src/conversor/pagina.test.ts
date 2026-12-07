@@ -102,6 +102,26 @@ describe("a ficha catalográfica (NBR 14724)", () => {
     expect(inicioDoTexto(conta, com).contagem).toBe(inicioDoTexto(codigo(com), com).contagem + 1);
   });
 
+  it("em frente e verso, a ficha (no verso da folha de rosto) conta: cada página da frente tem número ímpar até o fim (3n-1a)", () => {
+    const capitulos = Array.from({ length: 3 }, (_, k) => [
+      { tipo: "titulo" as const, nivel: 1 as const, trechos: [{ texto: `Capítulo ${k + 1}` }] },
+      { tipo: "paragrafo" as const, trechos: [{ texto: "Texto do capítulo. ".repeat(40) }] },
+    ]).flat();
+    const d = doc([{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "fichaCatalografica" }, { tipo: "sumario" }], { blocos: capitulos });
+    const typst = codigo(d, "abnt.txt", { "Página › impressão": "frente e verso" });
+    expect(typst).not.toContain("n => n - 1");
+    mapearImagens(compilador, d);
+    // O número que o primeiro plano da página mostra, ao lado da folha do papel.
+    const sonda = typst.replace("foreground: context {", "foreground: context { [#metadata((folha: here().page(), conta: counter(page).get().first())) <pg>];");
+    const paginas = compilador.query({ mainFileContent: sonda }, { selector: "<pg>", field: "value" }) as Array<{ folha: number; conta: number }>;
+    // A folha de rosto é a 1 (folha 3, depois da capa e do verso dela) e a ficha, a 2.
+    expect(paginas.find((p) => p.folha === 3)?.conta).toBe(1);
+    expect(paginas.find((p) => p.folha === 4)?.conta).toBe(2);
+    for (const p of paginas.filter((p) => p.folha >= 3)) expect(p.conta % 2, `folha ${p.folha}, número ${p.conta}`).toBe(p.folha % 2);
+    // Só de frente, nada muda: a ficha continua fora da contagem.
+    expect(codigo(d)).toContain("#counter(page).update(n => n - 1)");
+  });
+
   it("sem a ficha da biblioteca, a página fica em branco; com ela, a ficha sai no pé da página, com 12,5 cm", () => {
     const vazia = codigo(doc([{ tipo: "folhaDeRosto" }, { tipo: "fichaCatalografica" }]));
     expect(vazia).toContain("#block(width: 100%, height: 100%, {\n  []\n})");
@@ -121,6 +141,18 @@ describe("a ficha catalográfica (NBR 14724)", () => {
     const c = codigo(d);
     expect(c).toMatch(/place\(top \+ left, dx: -3cm, dy: -3cm, image\("[^"]+", width: 21cm, height: 29\.7cm, fit: "contain"\)\)/);
     compila(c, d);
+  });
+
+  it("a ficha de página inteira segue o papel do modelo e, em frente e verso, a margem do verso (3n-1a)", () => {
+    const pagina: Imagem = { ...logo, id: "pagina-a4", largura: 2100, altura: 2970 };
+    const d = doc([{ tipo: "folhaDeRosto" }, { tipo: "fichaCatalografica", imagem: pagina.id }], { imagens: [pagina] });
+    // Antes, a página era sempre 21 × 29,7 cm, e a margem, a esquerda, mesmo no verso.
+    const carta = codigo(d, "abnt.txt", { "Página › papel": "Carta" });
+    expect(carta).toMatch(/image\("[^"]+", width: 21\.59cm, height: 27\.94cm, fit: "contain"\)/);
+    const fv = codigo(d, "abnt.txt", { "Página › impressão": "frente e verso" });
+    // No verso (página par), a margem de dentro, a de 3 cm, fica à direita: a imagem recua só a de fora, 2 cm.
+    expect(fv).toMatch(/context \{ if calc\.odd\(here\(\)\.page\(\)\) \{ place\(top \+ left, dx: -3cm, [^}]+\} else \{ place\(top \+ left, dx: -2cm, /);
+    compila(fv, d);
   });
 
   it("a ficha da biblioteca pode ser um PDF (o Typst põe a primeira página dele)", () => {

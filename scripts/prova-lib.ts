@@ -156,6 +156,17 @@ export function modeloDaUniversidadeComLogo(): Modelo {
   return comDadosDaInstituicao(m, { instituicao: "Universidade com Logo", cidade: "Itajaí", logo });
 }
 
+/**
+ * 3n-1a: um modelo da pessoa feito a partir da ABNT com a imagem de fundo (o
+ * papel timbrado), como o Editor de modelo faz. A imagem é a logo de
+ * testes/trabalho-de-teste (o desenho não importa: só o lugar dela na página).
+ */
+export function modeloComImagemDeFundo(): Modelo {
+  const m = modeloAPartirDe(carregarModelo("abnt.txt"), "ABNT – Papel timbrado", { codigo: "m-3a1a3a1a3a1a", data: "07/12/2026", diferencas: new Map() });
+  const imagemDeFundo = imagemDoDisco(join(PASTA_TESTES, "trabalho-de-teste", "logo-universidade.png"), "papel-timbrado.png");
+  return comDadosDaInstituicao(m, { imagemDeFundo });
+}
+
 /** A norma de um modelo com um estilo do Zotero importado, com as escolhas de um trabalho. */
 export function normaComEstiloDoZotero(base: string, estilo: string, pai?: string, regras: Record<string, string> = {}, ajustes: Record<string, string> = {}): NormaDoTrabalho {
   const norma = normaDoTrabalho(modeloComEstiloDoZotero(base, estilo, pai, undefined, regras).modelo, estilos(), ajustes);

@@ -98,7 +98,7 @@ export function somarDadosDaInstituicao(...camadas: Array<DadosDaInstituicao | u
   const saida: DadosDaInstituicao = {};
   for (const c of camadas) {
     if (!c) continue;
-    for (const campo of ["instituicao", "curso", "cidade", "logo"] as const) if (c[campo] !== undefined) (saida as Record<string, unknown>)[campo] = c[campo];
+    for (const campo of ["instituicao", "curso", "cidade", "logo", "imagemDeFundo"] as const) if (c[campo] !== undefined) (saida as Record<string, unknown>)[campo] = c[campo];
   }
   return Object.keys(saida).length ? saida : undefined;
 }
