@@ -71,7 +71,7 @@ export function escolhasDoAutor(base: PerfilResolvido, ajustes: Record<string, s
  */
 export function ajustesComEscolha(ajustes: AjustesDoTrabalho, norma: string, chave: string, valor: string, padrao: string): AjustesDoTrabalho {
   const daNorma = { ...(ajustes[norma] ?? {}) };
-  for (const k of Object.keys(daNorma)) if (normalizar(k) === chave) delete daNorma[k];
+  for (const k of Object.keys(daNorma)) if (normalizar(k) === normalizar(chave)) delete daNorma[k];
   if (valor !== padrao) daNorma[chave] = valor;
   const saida = { ...ajustes };
   if (Object.keys(daNorma).length) saida[norma] = daNorma;
