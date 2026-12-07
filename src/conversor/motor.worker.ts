@@ -5,6 +5,7 @@ import { createTypstCompiler, createTypstRenderer, initOptions, loadFonts } from
 import compiladorWasm from "@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm?url";
 import renderizadorWasm from "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm?url";
 import type { ArquivoDoTypst } from "./elementos";
+import { doEndereco } from "./wasm";
 import type { PosicaoDoBloco } from "../telas/acompanhar";
 
 export type Pedido =
@@ -73,11 +74,11 @@ self.onmessage = async (e: MessageEvent<Pedido>) => {
     if (p.tipo === "iniciar") {
       pronto = Promise.all([
         compilador.init({
-          getModule: () => compiladorWasm,
+          getModule: () => doEndereco(compiladorWasm),
           // Sem internet: as fontes vêm do programa e do Windows, nunca de um servidor.
           beforeBuild: [initOptions.disableDefaultFontAssets(), loadFonts(p.fontes)],
         }),
-        renderizador.init({ getModule: () => renderizadorWasm }),
+        renderizador.init({ getModule: () => doEndereco(renderizadorWasm) }),
       ]).then(() => undefined);
       await pronto;
       responder({ tipo: "pronto" });

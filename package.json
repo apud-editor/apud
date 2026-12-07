@@ -26,9 +26,9 @@
     "@citation-js/core": "0.9.0",
     "@citation-js/plugin-bibtex": "0.9.0",
     "@citation-js/plugin-ris": "0.9.0",
-    "@myriaddreamin/typst-ts-renderer": "^0.7.0",
-    "@myriaddreamin/typst-ts-web-compiler": "^0.7.0",
-    "@myriaddreamin/typst.ts": "^0.7.0",
+    "@myriaddreamin/typst-ts-renderer": "0.8.0-rc4",
+    "@myriaddreamin/typst-ts-web-compiler": "0.8.0-rc4",
+    "@myriaddreamin/typst.ts": "0.8.0-rc4",
     "@tauri-apps/api": "^2",
     "@tiptap/extension-heading": "^3.35.0",
     "@tiptap/extension-horizontal-rule": "^3.35.0",
@@ -48,7 +48,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@myriaddreamin/typst-ts-node-compiler": "^0.7.0",
+    "@myriaddreamin/typst-ts-node-compiler": "0.8.0-rc4",
     "@tauri-apps/cli": "^2",
     "@types/node": "^22.20.5",
     "@types/react": "^19.0.0",
