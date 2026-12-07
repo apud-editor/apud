@@ -50,6 +50,15 @@ export function notasPeloApud(perfil: PerfilResolvido): boolean {
 }
 
 /**
+ * As citações vão em notas pelo estilo importado (14d-3): um estilo de notas
+ * (class="note"). O processador monta o conteúdo, e o Apud, a numeração.
+ */
+export const notasPeloEstilo = (perfil: PerfilResolvido): boolean => formaDosDados(perfil) === "csl" && !!perfil.estiloDeNotas;
+
+/** As citações do texto vão em notas: pelo Apud (o sistema de notas) ou pelo estilo importado. */
+export const citacoesEmNotas = (perfil: PerfilResolvido): boolean => notasPeloApud(perfil) || notasPeloEstilo(perfil);
+
+/**
  * O Apud põe a obra original de um apud numa nota (a escolha "a obra original
  * em nota de rodapé"): fora do numérico, num estilo do Apud.
  */

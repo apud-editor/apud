@@ -54,7 +54,7 @@ import { ehNomeCompleto } from "./nome-completo";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
 import { comIntervalos, formaDoNumero, numeraPeloApud, numerosDasObras, sinaisDoNumero } from "./numerico";
 import { textoDoPedacoNoAviso } from "./sobrescrito";
-import { ehTextoDaNota, notaSemAsReferencias, notasPeloApud, originalEmNotaPeloApud, type LatinaDaNota, type NotaMontada, type PedacoDaNota } from "./notas";
+import { ehTextoDaNota, notaSemAsReferencias, notasPeloApud, notasPeloEstilo, originalEmNotaPeloApud, type LatinaDaNota, type NotaMontada, type PedacoDaNota } from "./notas";
 
 /**
  * Um pedaço do texto de uma citação. O motor do Apud só usa o itálico; uma
@@ -161,7 +161,7 @@ export interface Motor {
    * de outro capítulo não diria qual), e as latinas recomeçam. Sem isso, nada.
    */
   novoCapitulo(): void;
-  /** O Apud põe as citações em notas (o sistema de notas, 14d). */
+  /** As citações vão em notas: o sistema de notas do Apud (14d) ou um estilo importado de notas (14d-3). */
   emNotas: boolean;
   /**
    * As obras cuja referência completa sai numa nota (14d), no CSL-JSON: no
@@ -350,14 +350,17 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
 
   // O sistema numérico (14a): nos estilos do Apud, o Apud numera as obras da lista pela ordem da primeira citação.
   const numeros = numeraPeloApud(perfil) ? numerosDasObras(naLista) : undefined;
-  // As notas (14d): o sistema de notas, e a obra original de um apud em nota (fora do numérico).
-  const emNotas = !numeros && notasPeloApud(perfil);
+  // As notas (14d): o sistema de notas, e a obra original de um apud em nota (fora do numérico). Num
+  // estilo importado de notas (14d-3), o motor conta as notas, e o processador escreve o conteúdo delas.
+  const peloApud = !numeros && notasPeloApud(perfil);
+  const emNotas = peloApud || notasPeloEstilo(perfil);
   const originalEmNota = !numeros && originalEmNotaPeloApud(perfil);
   const notas: EstadoDasNotas = { contagem: 0, inicio: 0, primeira: new Map(), ultima: new Map(), doAutor: new Map() };
-  const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), notas, emNotas, originalEmNota, ...(numeros ? { numeros } : {}) };
+  const latinas = peloApud && regras.e("expressões latinas", EXPRESSOES_LATINAS.emNotas);
+  const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), notas, emNotas, latinas, originalEmNota, ...(numeros ? { numeros } : {}) };
   const dasNotas = unicas(
     obrasNaOrdemDoTexto(doc.blocos, () => false)
-      .filter((o) => !o.doBloco && obras.has(o.obra) && (emNotas || (o.original && originalEmNota)))
+      .filter((o) => !o.doBloco && obras.has(o.obra) && (peloApud || (o.original && originalEmNota)))
       .map((o) => o.obra),
   );
   return {
@@ -420,8 +423,10 @@ interface Contexto {
   numeros?: Map<string, number>;
   /** As notas do Apud (14d). */
   notas: EstadoDasNotas;
-  /** O sistema de notas. */
+  /** O sistema de notas, ou um estilo importado de notas (14d-3). */
   emNotas: boolean;
+  /** As expressões latinas (14d-2): só no sistema de notas do Apud; num estilo importado, quem decide é o estilo. */
+  latinas: boolean;
   /** A obra original de um apud em nota. */
   originalEmNota: boolean;
 }
@@ -1048,7 +1053,7 @@ function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: Lu
   const sozinha = c.tipo === "narrativa" ? c.obra : c.tipo === "parenteses" && c.obras.length === 1 ? c.obras[0] : undefined;
   const soOAno = c.tipo === "narrativa" && forma === "só o ano";
   const latina =
-    sozinha && lugar === "texto" && numero !== undefined && regras.e("expressões latinas", EXPRESSOES_LATINAS.emNotas)
+    sozinha && lugar === "texto" && numero !== undefined && ctx.latinas
       ? latinaDaObra(sozinha, ctx, c.tipo === "parenteses" || soOAno || !ctx.obras.has(sozinha.referencia))
       : undefined;
   let noTexto: Pedaco[] = [];
@@ -1123,7 +1128,7 @@ function juntarNaNota(pedacos: PedacoDaNota[]): PedacoDaNota[] {
  * "automático" é a nota com a forma curta no lugar da referência completa
  * (assim o motor compara sem esperar a lista), e o aviso é o de sempre.
  */
-function comAMaoNaNota(c: Citacao, montada: CitacaoMontada): CitacaoMontada {
+export function comAMaoNaNota(c: Citacao, montada: CitacaoMontada): CitacaoMontada {
   const aMao = citacaoAMao(c);
   const nota = montada.nota!;
   const avisos = montada.avisos.filter((a) => a.tipo !== "a-mao-mudou");

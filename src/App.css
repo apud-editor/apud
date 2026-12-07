@@ -6522,9 +6522,6 @@ body.arrastando-divisa * {
   color: var(--tinta-suave);
   font-size: 12px;
 }
-.gl-achado.de-notas .gl-achado-info {
-  color: var(--aviso-texto);
-}
 .gl-importar-csl {
   display: flex;
 }

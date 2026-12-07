@@ -80,6 +80,12 @@ export interface PerfilResolvido {
    * a referência completa, e as latinas não passam de um capítulo para outro.
    */
   notasPorCapitulo?: true;
+  /**
+   * O estilo importado é de notas (14d-3; class="note", o Chicago de notas):
+   * cada citação vai numa nota de rodapé montada pelo processador, com a
+   * numeração das notas do Apud, seja qual for a regra "sistema de chamada".
+   */
+  estiloDeNotas?: true;
 }
 
 /** "ABNT 2025, revisão 1" ou "ABNT – Universidade X, revisão 2". */

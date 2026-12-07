@@ -9,7 +9,8 @@
 # Desde a 14d-1, também a ABNT em notas (a nota entre [nota: ]) e, nos casos das notas, as outras
 # formas das notas seguintes e a obra original em nota de rodapé. Desde a 14d-2, também as
 # expressões latinas ([nota: Ibid. | em outra página: a forma de sempre]), a numeração por capítulo
-# e as notas de fim.
+# e as notas de fim. Desde a 14d-3, também a ABNT com o Chicago de notas, um estilo de notas importado,
+# nos casos das notas.
 # Só mude este arquivo depois de conferir a mudança contra a norma.
 
 === um-autor: um autor, entre parênteses e na narrativa, com a página
@@ -2009,6 +2010,12 @@ A[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Pet
 - FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
 - LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT com o Chicago de notas
+A[nota: João Pedro Silva, *Psicologia clínica: fundamentos e prática* (Vozes, 2019).] B[nota: Ver Lia Ferraz, *Grupos terapêuticos com adolescentes* (Vozes, 2024), 8.] C[nota: Ana Lima et al., *Saúde mental na atenção básica* (Artmed, 2018).].
+== REFERÊNCIAS ==
+- Ferraz, Lia. *Grupos terapêuticos com adolescentes*. Vozes, 2024.
+- Lima, Ana, Bruno Costa, e Carla Reis. *Saúde mental na atenção básica*. Artmed, 2018.
+- Silva, João Pedro. *Psicologia clínica: fundamentos e prática*. Vozes, 2019.
 
 === notas-mesma-obra: a mesma obra três vezes, com outra no meio: a referência completa na primeira nota, depois a forma das seguintes
 --- ABNT
@@ -2066,6 +2073,11 @@ Primeiro[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e práti
 == REFERÊNCIAS ==
 - FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT com o Chicago de notas
+Primeiro[nota: João Pedro Silva, *Psicologia clínica: fundamentos e prática* (Vozes, 2019), 15.]. Outra obra[nota: Lia Ferraz, *Grupos terapêuticos com adolescentes* (Vozes, 2024).]. De novo[nota: Silva, *Psicologia clínica: fundamentos e prática*, 20.] e[nota: Silva, *Psicologia clínica: fundamentos e prática*.].
+== REFERÊNCIAS ==
+- Ferraz, Lia. *Grupos terapêuticos com adolescentes*. Vozes, 2024.
+- Silva, João Pedro. *Psicologia clínica: fundamentos e prática*. Vozes, 2019.
 
 === notas-com-nota-da-pessoa: a nota da pessoa no meio: uma numeração só, e a citação de dentro dela na forma da nota, no lugar
 --- ABNT
@@ -2123,6 +2135,11 @@ Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática.
 == REFERÊNCIAS ==
 - LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT com o Chicago de notas
+Texto[nota: João Pedro Silva, *Psicologia clínica: fundamentos e prática* (Vozes, 2019).]. Explicação[nota: Sobre isso, ver Ana Lima et al., *Saúde mental na atenção básica* (Artmed, 2018), 4.]. Mais[nota: Lima et al., *Saúde mental na atenção básica*, 9.].
+== REFERÊNCIAS ==
+- Lima, Ana, Bruno Costa, e Carla Reis. *Saúde mental na atenção básica*. Artmed, 2018.
+- Silva, João Pedro. *Psicologia clínica: fundamentos e prática*. Vozes, 2019.
 
 === notas-varias-obras: várias obras numa chamada: uma nota só, separadas por ponto e vírgula
 --- ABNT
@@ -2180,6 +2197,11 @@ Texto[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis:
 == REFERÊNCIAS ==
 - FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT com o Chicago de notas
+Texto[nota: João Pedro Silva, *Psicologia clínica: fundamentos e prática* (Vozes, 2019), 3; Lia Ferraz, *Grupos terapêuticos com adolescentes* (Vozes, 2024).]. De novo[nota: Ferraz, *Grupos terapêuticos com adolescentes*, 5; Silva, *Psicologia clínica: fundamentos e prática*.].
+== REFERÊNCIAS ==
+- Ferraz, Lia. *Grupos terapêuticos com adolescentes*. Vozes, 2024.
+- Silva, João Pedro. *Psicologia clínica: fundamentos e prática*. Vozes, 2019.
 
 === notas-narrativa: a narrativa: o nome fica no texto, o resto vai na nota
 --- ABNT
@@ -2226,6 +2248,10 @@ Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde 
 Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para cf. Lima, Costa e Reis[nota: *Ibid.*, p. 6. | em outra página: LIMA; COSTA; REIS, 2018, p. 6.], texto. E[nota: *Ibid.* | em outra página: LIMA; COSTA; REIS, 2018.].
 == REFERÊNCIAS ==
 - LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT com o Chicago de notas
+Segundo Lima, Costa e Reis[nota: Ana Lima et al., *Saúde mental na atenção básica* (Artmed, 2018), 4.], texto. Para cf. Lima, Costa e Reis[nota: Lima et al., *Saúde mental na atenção básica*, 6.], texto. E[nota: Lima et al., *Saúde mental na atenção básica*.].
+== REFERÊNCIAS ==
+- Lima, Ana, Bruno Costa, e Carla Reis. *Saúde mental na atenção básica*. Artmed, 2018.
 
 === notas-apud: o apud nas notas: a original escrita e a cadastrada, e a consultada de novo
 --- ABNT
@@ -2280,6 +2306,10 @@ Texto[nota: Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúd
 Texto[nota: Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12.]. De novo[nota: FREUD, 1915 *apud* COSTA, 2021, p. 14.]. Outra vez[nota: FREUD, 1915 *apud* COSTA, 2021.].
 == REFERÊNCIAS ==
 - COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT com o Chicago de notas
+Texto[nota: Freud, 1915 *apud* Helena Costa, “O acolhimento no serviço de saúde mental”, em *Psicologia e saúde coletiva*, org. por Rui Melo e Sara Nunes (Artmed, 2021), 12.]. De novo[nota: Freud, 1915 *apud* Costa, “O acolhimento no serviço de saúde mental”, 14.]. Outra vez[nota: Freud, 1915 *apud* Costa, “O acolhimento no serviço de saúde mental”.].
+== REFERÊNCIAS ==
+- Costa, Helena. “O acolhimento no serviço de saúde mental”. Em *Psicologia e saúde coletiva*, organizado por Rui Melo e Sara Nunes. Artmed, 2021.
 
 === notas-fora-da-lista: a obra fora da lista nas notas: a referência completa na nota, e a lista sem ela
 --- ABNT
@@ -2304,6 +2334,8 @@ Texto[nota: GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015.
 Texto[nota: GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015. p. 7.] e[nota: GARCIA, ref. 1.].
 --- ABNT em notas, com as expressões latinas
 Texto[nota: GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015. p. 7.] e[nota: *Ibid.* | em outra página: GARCIA, 2015.].
+--- ABNT com o Chicago de notas
+Texto[nota: Garcia, 2015, p. 7.] e[nota: Garcia, 2015.].
 
 === notas-a-mao: a citação escrita à mão: nas notas, o texto da pessoa é o conteúdo da nota
 --- ABNT
@@ -2357,6 +2389,10 @@ Texto[nota: Ver SILVA, 2019, p. 15, *passim*.].
 Texto[nota: Ver SILVA, 2019, p. 15, *passim*.].
 == REFERÊNCIAS ==
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT com o Chicago de notas
+Texto[nota: Ver SILVA, 2019, p. 15, *passim*.].
+== REFERÊNCIAS ==
+- Silva, João Pedro. *Psicologia clínica: fundamentos e prática*. Vozes, 2019.
 
 === notas-latinas: Ibid. (a mesma obra), Id. (o mesmo autor), loc. cit. (o mesmo lugar) e op. cit. (a mesma obra, com notas no meio)
 --- ABNT
@@ -2447,6 +2483,14 @@ E[nota: *Ibid.*, p. 30. | em outra página: SILVA, 2019, p. 30.]. Por fim[nota: 
 - FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
 - SILVA, João Pedro. **Clínica ampliada**. Petrópolis: Vozes, 2022.
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT com o Chicago de notas
+Primeiro[nota: João Pedro Silva, *Psicologia clínica: fundamentos e prática* (Vozes, 2019), 15.]. Logo depois[nota: Silva, *Psicologia clínica: fundamentos e prática*, 20.]. Outra obra dele[nota: João Pedro Silva, *Clínica ampliada* (Vozes, 2022), 3.].
+De volta[nota: Silva, *Psicologia clínica: fundamentos e prática*, 20.]. Outro autor[nota: Lia Ferraz, *Grupos terapêuticos com adolescentes* (Vozes, 2024).]. O mesmo lugar[nota: Silva, *Psicologia clínica: fundamentos e prática*, 20.].
+E[nota: Silva, *Psicologia clínica: fundamentos e prática*, 30.]. Por fim[nota: Ferraz, *Grupos terapêuticos com adolescentes*, 5.], e uma nota sua[nota: Sem obra.], e[nota: Ferraz, *Grupos terapêuticos com adolescentes*, 5.].
+== REFERÊNCIAS ==
+- Ferraz, Lia. *Grupos terapêuticos com adolescentes*. Vozes, 2024.
+- Silva, João Pedro. *Clínica ampliada*. Vozes, 2022.
+- Silva, João Pedro. *Psicologia clínica: fundamentos e prática*. Vozes, 2019.
 
 === notas-capitulos: dois capítulos, com uma nota da pessoa: a numeração das notas e as notas de fim
 --- ABNT
@@ -2602,6 +2646,16 @@ nota 5: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção bási
 == REFERÊNCIAS ==
 - LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT com o Chicago de notas
+#pagebreak(weak: true)
+#heading(level: 1, numbering: (..n) => "1")[Introdução]
+Texto[nota: João Pedro Silva, *Psicologia clínica: fundamentos e prática* (Vozes, 2019), 15.] e mais[nota: Explicação.]. De novo[nota: Silva, *Psicologia clínica: fundamentos e prática*, 16.].
+#pagebreak(weak: true)
+#heading(level: 1, numbering: (..n) => "2")[Desenvolvimento]
+Outra vez[nota: Silva, *Psicologia clínica: fundamentos e prática*, 40.] e[nota: Ana Lima et al., *Saúde mental na atenção básica* (Artmed, 2018).].
+== REFERÊNCIAS ==
+- Lima, Ana, Bruno Costa, e Carla Reis. *Saúde mental na atenção básica*. Artmed, 2018.
+- Silva, João Pedro. *Psicologia clínica: fundamentos e prática*. Vozes, 2019.
 
 === notas-no-titulo: a citação num título: a nota não cabe, e ela sai no lugar
 --- ABNT
@@ -2659,3 +2713,8 @@ Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática.
 Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 2.].
 == REFERÊNCIAS ==
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT com o Chicago de notas
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva (João Pedro Silva, *Psicologia clínica: fundamentos e prática* (Vozes, 2019))]
+Texto[nota: João Pedro Silva, *Psicologia clínica: fundamentos e prática* (Vozes, 2019), 2.].
+== REFERÊNCIAS ==
+- Silva, João Pedro. *Psicologia clínica: fundamentos e prática*. Vozes, 2019.

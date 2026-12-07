@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { brotliDecompressSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { montarCatalogo, type ArquivoDeEstilo } from "../../scripts/catalogo-lib";
-import { CatalogoDoZotero, ehEstiloDeNotas, paraBusca, type FonteDoCatalogo, type IndiceDoCatalogo } from "./catalogo";
+import { CatalogoDoZotero, paraBusca, type FonteDoCatalogo, type IndiceDoCatalogo } from "./catalogo";
 
 const raiz = join(import.meta.dirname, "..", "..");
 const pastaDeEstilos = join(raiz, "testes", "estilos");
@@ -69,10 +69,9 @@ describe("a busca", () => {
     expect(catalogo.buscar(issn).achados.map((x) => x.estilo.a)).toContain("revista-brasileira-de-ciencias-do-esporte");
   });
 
-  it("marca o estilo de notas, que o Apud ainda não monta, e filtra por português", () => {
+  it("acha o estilo de notas, como os outros (14d-3), e filtra por português", () => {
     const notas = catalogo.buscar("note").achados.find((x) => x.estilo.a === "associacao-brasileira-de-normas-tecnicas-note");
-    expect(notas?.deNotas).toBe(true);
-    expect(ehEstiloDeNotas({ f: "author-date" })).toBe(false);
+    expect(notas?.estilo.f).toBe("note");
     const pt = catalogo.buscar("a", { soPortugues: true }).achados;
     expect(pt.length).toBeGreaterThan(0);
     expect(pt.every((x) => /^pt/i.test(x.estilo.l ?? ""))).toBe(true);
@@ -103,10 +102,10 @@ describe("o estilo do catálogo vira o estilo de um modelo", () => {
     expect(r.estilo.estilos).toHaveLength(2);
   });
 
-  it("o estilo de notas é recusado, explicando", async () => {
+  it("o estilo de notas entra (14d-3)", async () => {
     const r = await catalogo.paraImportar(catalogo.porId("associacao-brasileira-de-normas-tecnicas-note")!);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.erro).toMatch(/estilo de notas/);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.estilo.ficha.classe).toBe("note");
   });
 
   it("um dependente sem o pai no catálogo é recusado, dizendo qual falta", async () => {
@@ -172,6 +171,6 @@ describe("o catálogo que vai no programa (public/catalogo)", () => {
 
   it("há estilos em português, e os de notas aparecem marcados", () => {
     expect(catalogo.buscar("a", { soPortugues: true, limite: 5 }).total).toBeGreaterThan(20);
-    expect(indice.estilos.filter(ehEstiloDeNotas).length).toBeGreaterThan(300);
+    expect(indice.estilos.filter((e) => e.f === "note").length).toBeGreaterThan(300);
   });
 });

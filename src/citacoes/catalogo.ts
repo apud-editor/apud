@@ -54,8 +54,6 @@ export interface FonteDoCatalogo {
 /** Um estilo achado pela busca. */
 export interface EstiloAchado {
   estilo: EstiloNoIndice;
-  /** O estilo de notas: o Apud ainda não monta (chega na parte Sistemas). */
-  deNotas: boolean;
 }
 
 export interface OpcoesDaBusca {
@@ -73,8 +71,6 @@ export function paraBusca(texto: string): string {
     .replace(/[^\p{L}\p{N}-]+/gu, " ")
     .trim();
 }
-
-export const ehEstiloDeNotas = (e: Pick<EstiloNoIndice, "f">) => e.f === "note";
 
 interface Linha {
   estilo: EstiloNoIndice;
@@ -141,7 +137,7 @@ export class CatalogoDoZotero {
       pontuados.push({ linha, pontos });
     }
     pontuados.sort((a, b) => b.pontos - a.pontos || a.linha.titulo.localeCompare(b.linha.titulo));
-    return { total: pontuados.length, achados: pontuados.slice(0, limite).map(({ linha }) => ({ estilo: linha.estilo, deNotas: ehEstiloDeNotas(linha.estilo) })) };
+    return { total: pontuados.length, achados: pontuados.slice(0, limite).map(({ linha }) => ({ estilo: linha.estilo })) };
   }
 
   /** O texto de um estilo: descompacta o bloco dele (e guarda, para o pai e os vizinhos). */

@@ -12,10 +12,10 @@
 // nome da revista e o endereço do estilo pai (`<link rel="independent-parent">`).
 // Quem monta é o pai, achado pelo código dele (`<id>`).
 //
-// Um estilo de notas (class="note": Chicago notas, ABNT notas) é recusado com
-// aviso: a citação dele vai numa nota de rodapé, e isso chega na parte Sistemas
-// (escolha do Francisco, 01/12/2026). Aceitam-se os estilos com a citação no
-// texto: autor e data, numérico e autor e página.
+// Aceitam-se os estilos com a citação no texto (autor e data, numérico, autor e
+// página) e, desde a 14d-3, os estilos de notas (class="note": o Chicago de
+// notas, a ABNT de notas): neles a citação vai numa nota de rodapé montada pelo
+// processador, com a numeração das notas do Apud (`ehEstiloDeNotas`).
 //
 // Este módulo é só leitura de texto, sem o citeproc-js: a conferência dos
 // modelos roda na tela, e o processador fica no worker.
@@ -160,9 +160,14 @@ export function nomeDoEstiloImportado(ficha: Pick<FichaDoEstilo, "id">): string 
   return ehEstiloDoApud(nome) ? `${base}-importado.csl` : nome;
 }
 
-/** A mensagem do estilo de notas (escolha do Francisco, 01/12/2026). */
-export const AVISO_DO_ESTILO_DE_NOTAS =
-  "é um estilo de notas (a citação vai numa nota de rodapé), e o Apud ainda não monta a citação em nota: isso chega na parte Sistemas. Por enquanto, escolha um estilo com a citação no texto (autor e data, numérico ou autor e página)";
+/**
+ * O estilo que monta é de notas (class="note", 14d-3): a citação vai numa nota
+ * de rodapé. `csl` é o estilo que monta (num dependente, o pai).
+ */
+export function ehEstiloDeNotas(csl: string): boolean {
+  const raiz = tirarComentarios(csl).match(/<style\b[^>]*>/)?.[0];
+  return !!raiz && atributo(raiz, "class") === "note";
+}
 
 /** O estilo importado e, num dependente, o pai: o que o modelo guarda. */
 export interface EstiloImportado {
@@ -176,22 +181,18 @@ export interface EstiloImportado {
 /**
  * Importa um estilo CSL (o arquivo que a revista manda, ou um do catálogo do
  * Zotero, 4b): confere o estilo e, se ele for dependente, o pai, e recusa,
- * explicando, o arquivo que não serve e o estilo de notas.
+ * explicando, o arquivo que não serve.
  */
 export function importarEstilo(conteudo: string, pai?: string): { ok: true; estilo: EstiloImportado } | { ok: false; erro: string } {
   const ficha = fichaDoEstilo(conteudo);
   if (typeof ficha === "string") return { ok: false, erro: ficha };
   const nome = nomeDoEstiloImportado(ficha);
-  if (!ficha.pai) {
-    if (ficha.classe === "note") return { ok: false, erro: `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}` };
-    return { ok: true, estilo: { nome, ficha, estilos: [{ nome, conteudo }] } };
-  }
+  if (!ficha.pai) return { ok: true, estilo: { nome, ficha, estilos: [{ nome, conteudo }] } };
   if (pai === undefined) return { ok: false, erro: `“${ficha.titulo}” depende de outro estilo (${ficha.pai}), que precisa vir junto` };
   const doPai = fichaDoEstilo(pai);
   if (typeof doPai === "string") return { ok: false, erro: `o estilo de que “${ficha.titulo}” depende não serve: ${doPai}` };
   if (doPai.id !== ficha.pai) return { ok: false, erro: `“${ficha.titulo}” depende de ${ficha.pai}, e não de ${doPai.id}` };
   if (doPai.pai) return { ok: false, erro: `o estilo de que “${ficha.titulo}” depende também é dependente: precisa ser um estilo completo` };
-  if (doPai.classe === "note") return { ok: false, erro: `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}` };
   let nomeDoPai = nomeDoEstiloImportado(doPai);
   if (nomeDoPai === nome) nomeDoPai = nomeDoPai.replace(/\.csl$/, "-pai.csl");
   return { ok: true, estilo: { nome, ficha, estilos: [{ nome, conteudo }, { nome: nomeDoPai, conteudo: pai }] } };
@@ -224,10 +225,7 @@ export function estiloParaMontar(nome: string, doModelo: readonly EstiloDoModelo
   if (!estilo) return `o estilo ${nome} não está guardado no modelo`;
   const ficha = fichaDoEstilo(estilo.conteudo);
   if (typeof ficha === "string") return `o estilo ${nome} não serve: ${ficha}`;
-  if (!ficha.pai) {
-    if (ficha.classe === "note") return `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}`;
-    return { nome, conteudo: estilo.conteudo, importado: true };
-  }
+  if (!ficha.pai) return { nome, conteudo: estilo.conteudo, importado: true };
   // O pai, primeiro entre os do modelo (a cópia guardada vence) e depois entre
   // os do Apud: um modelo escrito à mão pode usar um estilo pronto dependente
   // sem levar a cópia (14a-2).
@@ -237,8 +235,6 @@ export function estiloParaMontar(nome: string, doModelo: readonly EstiloDoModelo
   };
   const pai = doModelo.find(ehOPai) ?? doApud.find(ehOPai);
   if (!pai) return `o estilo ${nome} depende de outro (${ficha.pai}), que não está guardado no modelo`;
-  const doPai = fichaDoEstilo(pai.conteudo) as FichaDoEstilo;
-  if (doPai.classe === "note") return `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}`;
   return { nome, conteudo: pai.conteudo, importado: true };
 }
 

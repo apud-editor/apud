@@ -21,7 +21,7 @@ import { documentoVazio, type Bloco, type Documento } from "../src/documento/mod
 import { montarTodas } from "../src/citacoes/todas";
 import { trocarOModelo, type Estilo, type NormaDoTrabalho } from "../src/modelos/norma";
 import type { ModeloResolvido } from "../src/modelos/tipos";
-import { carregarModelo, estilosDoApud, modeloComEstiloPronto, PASTA_TESTES } from "./prova-lib";
+import { carregarModelo, estilosDoApud, modeloComEstiloDoZotero, modeloComEstiloPronto, PASTA_TESTES } from "./prova-lib";
 import { normaDoTrabalho } from "../src/modelos/norma";
 import { CASOS, OBRAS, type CasoDaConferencia } from "./conferencia-casos";
 
@@ -315,6 +315,19 @@ export const VARIANTES_DAS_NOTAS: Array<{ nome: string; ajustes: Record<string, 
   { nome: "ABNT em notas, no fim do trabalho", ajustes: { ...EM_NOTAS, "Nota de rodapé › lugar das notas": "no fim do trabalho" }, doCaso: (c) => !!c.capitulos },
 ];
 
+/**
+ * Os estilos de notas importados (14d-3), depois das notas do Apud, só nos
+ * casos das notas: a ABNT com o Chicago de notas (testes/estilos), como um
+ * modelo da pessoa feito da ABNT que guarda o estilo. O processador monta a
+ * nota; o Apud, a numeração.
+ */
+export const VARIANTES_DE_ESTILO_DE_NOTAS: Array<{ nome: string; estilo: string }> = [{ nome: "ABNT com o Chicago de notas", estilo: "chicago-notes-bibliography.csl" }];
+
+/** A norma da ABNT com um estilo importado de testes/estilos, como a tela a monta. */
+export function normaDoEstiloImportado(modelos: ModelosDaConferencia, v: { nome: string; estilo: string }): NormaDoTrabalho {
+  return normaDoTrabalho(modeloComEstiloDoZotero("abnt.txt", v.estilo, undefined, v.nome).modelo, modelos.estilos);
+}
+
 /** A saída de cada caso nas duas normas (e nas variantes numéricas da ABNT, 14a, e nos estilos prontos, 14a-2), no formato do gabarito. */
 export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
   const abnt = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.abnt, modelos.estilos).norma;
@@ -323,6 +336,7 @@ export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
     ...VARIANTES_NUMERICAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes) })),
     ...VARIANTES_DE_ESTILO.map((v) => ({ nome: v.nome, norma: normaDoEstiloPronto(modelos, v) })),
     ...VARIANTES_DAS_NOTAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes), ...(v.doCaso ? { doCaso: v.doCaso } : {}) })),
+    ...VARIANTES_DE_ESTILO_DE_NOTAS.map((v) => ({ nome: v.nome, norma: normaDoEstiloImportado(modelos, v), doCaso: (c: CasoDaConferencia) => !!c.notas })),
   ];
   const partes = [
     "# Gabarito da conferência ABNT ↔ APA (5g-1)",
@@ -336,7 +350,8 @@ export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
     "# Desde a 14d-1, também a ABNT em notas (a nota entre [nota: ]) e, nos casos das notas, as outras",
     "# formas das notas seguintes e a obra original em nota de rodapé. Desde a 14d-2, também as",
     "# expressões latinas ([nota: Ibid. | em outra página: a forma de sempre]), a numeração por capítulo",
-    "# e as notas de fim.",
+    "# e as notas de fim. Desde a 14d-3, também a ABNT com o Chicago de notas, um estilo de notas importado,",
+    "# nos casos das notas.",
     "# Só mude este arquivo depois de conferir a mudança contra a norma.",
   ];
   for (const caso of CASOS) {

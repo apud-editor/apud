@@ -56,11 +56,11 @@ describe("o arquivo .csl escolhido na janela (4b-4)", () => {
     expect(grande.ok).toBe(false);
   });
 
-  it("um estilo de notas é recusado explicando a parte Sistemas", async () => {
+  it("um estilo de notas entra (14d-3)", async () => {
     const notas = indice.estilos.find((e) => e.f === "note" && !e.p)!;
     const r = await estiloDeArquivo("chicago-notas.csl", await catalogo.texto(notas), catalogo);
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.erro).toMatch(/Sistemas/);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.escolhido.estilo.ficha.classe).toBe("note");
   });
 
   it("descreve o achado: como cita, idioma e sigla", () => {
