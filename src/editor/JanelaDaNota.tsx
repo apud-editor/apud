@@ -234,7 +234,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
         }}
       >
         <h2 id="titulo-da-nota">{editando ? "Editar nota de rodapé" : "Nota de rodapé"}</h2>
-        <p className="dica" style={{ margin: 0 }}>
+        <p className="dica sem-margem">
           O número é do Apud: ele conta as notas na ordem do texto. Você escreve só o que vai no pé da página.
         </p>
         <div className="ferramentas-da-nota" role="toolbar" aria-label="Formatação da nota">

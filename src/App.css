@@ -48,8 +48,8 @@ textarea {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 0 20px;
+  gap: var(--esp-14);
+  padding: 0 var(--esp-20);
   background: var(--cab);
   border-bottom: 1px solid var(--borda);
 }
@@ -60,7 +60,7 @@ textarea {
 .topo-logo {
   display: flex;
   align-items: center;
-  padding: 4px 0;
+  padding: var(--esp-4) 0;
   border: 0;
   background: none;
   cursor: pointer;
@@ -68,14 +68,14 @@ textarea {
 
 .aviso {
   color: var(--tinta-suave);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 
 /* "Salvando… / Salvo" com o ponto (a abelha) ao lado do texto (0d-2, abelha.css). */
 .aviso-com-ponto {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--esp-7);
   white-space: nowrap;
 }
 
@@ -100,8 +100,8 @@ textarea {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px;
-  padding: 5px 14px;
+  gap: var(--esp-2);
+  padding: var(--esp-5) var(--esp-14);
   background: var(--cab);
   border-bottom: 1px solid var(--borda);
 }
@@ -116,7 +116,7 @@ textarea {
   height: 36px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: none;
   color: var(--tinta-suave);
   cursor: pointer;
@@ -147,7 +147,7 @@ textarea {
   flex: none;
   width: 1px;
   height: 22px;
-  margin: 0 6px;
+  margin: 0 var(--esp-6);
   background: var(--borda-forte);
 }
 
@@ -157,16 +157,16 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--esp-8);
   height: 32px;
   min-width: 150px;
-  padding: 0 8px 0 10px;
+  padding: 0 var(--esp-8) 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
   color: var(--tinta);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
   text-align: left;
   cursor: pointer;
@@ -189,29 +189,29 @@ textarea {
   left: 0;
   z-index: 30;
   min-width: 270px;
-  padding: 6px;
+  padding: var(--esp-6);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--folha);
   box-shadow: var(--sombra);
 }
 .lista-de-tipos.na-janelinha {
   position: static;
   min-width: 0;
-  margin-top: 8px;
-  padding: 4px;
+  margin-top: var(--esp-8);
+  padding: var(--esp-4);
   border-color: var(--borda);
   box-shadow: none;
 }
 .transformar-em {
-  margin-top: 12px;
+  margin-top: var(--esp-12);
 }
 .transformar-em > .btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-6);
   min-height: 32px;
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 
 /* O aviso das exceções "só este" que saem ao mudar o tipo do bloco (etapa 3m-2): discreto, no pé da tela. */
@@ -223,15 +223,15 @@ textarea {
   z-index: 40;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--esp-10);
   max-width: min(560px, calc(100vw - 32px));
-  padding: 8px 8px 8px 14px;
+  padding: var(--esp-8) var(--esp-8) var(--esp-8) var(--esp-14);
   background: var(--destaque-claro);
   color: var(--destaque-escuro);
   border: 1px solid var(--chip-borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   box-shadow: var(--sombra);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 
 /* Coluna estreita de ícones, à direita de tudo. */
@@ -241,8 +241,8 @@ textarea {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding-top: 12px;
+  gap: var(--esp-6);
+  padding-top: var(--esp-12);
   background: var(--cab);
   border-left: 1px solid var(--borda);
 }
@@ -255,13 +255,13 @@ textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--esp-8);
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 var(--esp-14);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -283,15 +283,15 @@ textarea {
 }
 
 .btn sup {
-  font-size: 10px;
+  font-size: var(--letra-10);
 }
 
 .seletor {
   min-width: 170px;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
   font-weight: 600;
   cursor: pointer;
@@ -300,7 +300,7 @@ textarea {
 .divisor {
   width: 1px;
   height: 24px;
-  margin: 0 4px;
+  margin: 0 var(--esp-4);
   background: var(--borda);
 }
 
@@ -309,7 +309,7 @@ textarea {
 .estrutura {
   width: 220px;
   flex: none;
-  padding: 20px 12px;
+  padding: var(--esp-20) var(--esp-12);
   border-right: 1px solid var(--borda);
   overflow: auto;
 }
@@ -319,10 +319,10 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 0 0 8px;
+  margin: 0 0 var(--esp-8);
 }
 .estrutura-cabeca .rotulo-secao {
-  margin: 0 8px;
+  margin: 0 var(--esp-8);
 }
 .estrutura-cabeca .fb {
   width: 30px;
@@ -331,7 +331,7 @@ textarea {
 .estrutura-tira {
   flex: none;
   width: 40px;
-  padding: 16px 0;
+  padding: var(--esp-16) 0;
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -339,8 +339,8 @@ textarea {
 }
 
 .rotulo-secao {
-  margin: 0 8px 8px;
-  font-size: 11.5px;
+  margin: 0 var(--esp-8) var(--esp-8);
+  font-size: var(--letra-11-5);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -348,21 +348,29 @@ textarea {
 }
 
 .dica {
-  margin: 0 8px;
-  font-size: 12.5px;
+  margin: 0 var(--esp-8);
+  font-size: var(--letra-12-5);
   line-height: 1.45;
   color: var(--tinta-suave);
+}
+/* Vêm da tag p, para valer mais que ".janelinha .dica" e as outras regras de contexto (antes eram style na tag). */
+p.dica.com-margem {
+  margin: var(--esp-8);
+}
+p.dica.sem-margem,
+p.dica-form.sem-margem {
+  margin: 0;
 }
 
 .nav {
   display: block;
   width: 100%;
-  padding: 7px 8px;
+  padding: var(--esp-7) var(--esp-8);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: transparent;
   text-align: left;
-  font-size: 14px;
+  font-size: var(--letra-14);
   line-height: 1.35;
   cursor: pointer;
 }
@@ -385,15 +393,15 @@ textarea {
   max-width: 792px;
   min-height: 100%;
   margin: 0 auto;
-  padding: 32px 24px 320px 140px;
+  padding: 32px var(--esp-24) 320px 140px;
   outline: none;
-  font-size: 15px;
+  font-size: var(--letra-15);
   line-height: 1.7;
 }
 
 .texto > * {
   position: relative;
-  margin: 0 0 18px;
+  margin: 0 0 var(--esp-18);
 }
 
 /* O tipo de cada bloco, escrito na margem esquerda (como no protótipo). Fica escondido: só aparece no
@@ -405,7 +413,7 @@ textarea {
   width: 72px;
   opacity: 0;
   text-align: right;
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
   font-weight: 400;
   font-style: normal;
   line-height: 1.3;
@@ -443,10 +451,10 @@ textarea {
 .texto > .quebra {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 6px 0 24px;
+  gap: var(--esp-10);
+  margin: var(--esp-6) 0 var(--esp-24);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   cursor: pointer;
   user-select: none;
 }
@@ -465,7 +473,7 @@ textarea {
   color: var(--destaque);
   outline: 2px solid var(--destaque-claro);
   outline-offset: 4px;
-  border-radius: 4px;
+  border-radius: var(--canto-4);
 }
 
 .texto > .quebra::after {
@@ -474,22 +482,22 @@ textarea {
 
 /* Etapa 3m-1: o Espaço entre blocos, como a quebra, com a linha pontilhada; a altura cresce com as linhas. */
 .texto > .quebra.espaco {
-  margin: 4px 0 16px;
+  margin: var(--esp-4) 0 var(--esp-16);
 }
 .texto > .quebra.espaco::before {
   border-top-style: dotted;
 }
 .texto > .quebra.espaco.linhas-2 {
-  padding: 4px 0;
+  padding: var(--esp-4) 0;
 }
 .texto > .quebra.espaco.linhas-3 {
-  padding: 8px 0;
+  padding: var(--esp-8) 0;
 }
 .texto > .quebra.espaco.linhas-4 {
-  padding: 12px 0;
+  padding: var(--esp-12) 0;
 }
 .texto > .quebra.espaco.linhas-5 {
-  padding: 16px 0;
+  padding: var(--esp-16) 0;
 }
 /* Etapa 3m-2: com o Espaço selecionado, os cinco tamanhos aparecem à direita, com as teclas 1 a 5 escritas ao lado. */
 .texto > .quebra.espaco > span {
@@ -500,7 +508,7 @@ textarea {
   order: 1;
   min-width: 0;
   align-items: center;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 .texto > .quebra.espaco.ProseMirror-selectednode .espaco-tamanhos {
   display: inline-flex;
@@ -512,11 +520,11 @@ textarea {
   height: 24px;
   padding: 0;
   border: 1px solid var(--borda-forte);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--cab);
   color: var(--tinta);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   cursor: pointer;
 }
@@ -530,7 +538,7 @@ textarea {
 }
 .espaco-tamanhos button.espaco-outro {
   width: auto;
-  padding: 0 8px;
+  padding: 0 var(--esp-8);
   font-weight: 500;
 }
 .espaco-tamanhos button.espaco-outro.on {
@@ -542,7 +550,7 @@ textarea {
   flex-basis: 100%;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--esp-4);
   flex-wrap: wrap;
 }
 .espaco-outro-campo[hidden] {
@@ -551,32 +559,32 @@ textarea {
 .espaco-outro-entrada {
   width: 120px;
   height: 24px;
-  padding: 0 6px;
+  padding: 0 var(--esp-6);
   border: 1px solid var(--borda-forte);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--cab);
   color: var(--tinta);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .espaco-tamanhos button.espaco-outro-aplicar {
   width: auto;
-  padding: 0 8px;
+  padding: 0 var(--esp-8);
   font-weight: 500;
 }
 .espaco-outro-erro {
   flex: 1 1 100%;
   color: var(--erro-forte);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .espaco-outro-erro[hidden] {
   display: none;
 }
 .espaco-tamanhos .espaco-teclas {
-  margin-left: 4px;
+  margin-left: var(--esp-4);
   white-space: nowrap;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 
 .texto > ul::after {
@@ -591,10 +599,10 @@ textarea {
 .texto > .pagina-nova {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 6px 0 14px;
+  gap: var(--esp-10);
+  margin: var(--esp-6) 0 var(--esp-14);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   cursor: pointer;
   user-select: none;
 }
@@ -610,7 +618,7 @@ textarea {
   color: var(--destaque);
   outline: 2px solid var(--destaque-claro);
   outline-offset: 4px;
-  border-radius: 4px;
+  border-radius: var(--canto-4);
 }
 
 .texto .titulo-numero {
@@ -634,35 +642,35 @@ textarea {
   line-height: 1.35;
 }
 .texto h1 {
-  font-size: 22px;
+  font-size: var(--letra-22);
 }
 .texto h2 {
-  font-size: 19px;
+  font-size: var(--letra-19);
 }
 .texto h3 {
-  font-size: 17px;
+  font-size: var(--letra-17);
 }
 .texto h4 {
-  font-size: 15.5px;
+  font-size: var(--letra-15-5);
 }
 .texto h5 {
-  font-size: 15px;
+  font-size: var(--letra-15);
   font-weight: 600;
   color: var(--tinta-suave);
 }
 
 .texto ul,
 .texto ol {
-  padding-left: 24px;
+  padding-left: var(--esp-24);
 }
 
 .texto li > p {
-  margin: 0 0 4px;
+  margin: 0 0 var(--esp-4);
 }
 
 .texto li > ul,
 .texto li > ol {
-  margin: 4px 0 0;
+  margin: var(--esp-4) 0 0;
 }
 
 .texto sup {
@@ -686,22 +694,22 @@ textarea {
   width: 260px;
   max-height: 340px;
   overflow: auto;
-  padding: 6px;
+  padding: var(--esp-6);
   background: var(--folha);
   border: 1px solid var(--borda-forte);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   box-shadow: var(--sombra);
 }
 
 .opcao {
   display: block;
   width: 100%;
-  padding: 8px 10px;
+  padding: var(--esp-8) var(--esp-10);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: transparent;
   text-align: left;
-  font-size: 14px;
+  font-size: var(--letra-14);
   cursor: pointer;
 }
 
@@ -713,19 +721,19 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--esp-12);
 }
 .opcao-atalho {
   flex: none;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 
 .rodape-menu {
-  margin: 6px 4px 2px;
-  padding-top: 6px;
+  margin: var(--esp-6) var(--esp-4) var(--esp-2);
+  padding-top: var(--esp-6);
   border-top: 1px solid var(--borda);
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
 }
 
 /* Topo da tela do trabalho */
@@ -735,12 +743,12 @@ textarea {
   min-width: 0;
   max-width: 520px;
   height: 36px;
-  padding: 0 8px;
-  margin-left: -8px;
+  padding: 0 var(--esp-8);
+  margin-left: calc(var(--esp-8) * -1);
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: transparent;
-  font-size: 20px;
+  font-size: var(--letra-20);
   font-weight: 600;
   line-height: 1.2;
 }
@@ -762,11 +770,11 @@ textarea {
 
 .selo-norma {
   display: inline-block;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: var(--esp-2) var(--esp-10);
+  border-radius: var(--canto-redondo);
   background: var(--destaque-claro);
   color: var(--destaque-escuro);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   font-weight: 600;
 }
 
@@ -774,19 +782,19 @@ textarea {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 20px;
+  gap: var(--esp-10);
+  padding: var(--esp-10) var(--esp-20);
   background: var(--erro-fundo);
   border-bottom: 1px solid var(--erro-borda);
   color: var(--erro-texto);
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   line-height: 1.45;
 }
 
 .faixa-erro.caixa {
-  margin: 0 0 16px;
+  margin: 0 0 var(--esp-16);
   border: 1px solid var(--erro-borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
 }
 
 /* Painel */
@@ -800,34 +808,34 @@ textarea {
 .painel-conteudo {
   max-width: 960px;
   margin: 0 auto;
-  padding: 48px 24px 64px;
+  padding: 48px var(--esp-24) 64px;
 }
 
 .painel-cabecalho {
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 24px;
+  gap: var(--esp-12);
+  margin-bottom: var(--esp-24);
 }
 
 .painel-cabecalho h1 {
-  margin: 0 0 6px;
-  font-size: 28px;
+  margin: 0 0 var(--esp-6);
+  font-size: var(--letra-28);
   font-weight: 600;
   letter-spacing: -0.01em;
 }
 
 .dica-grande {
   margin: 0;
-  font-size: 14px;
+  font-size: var(--letra-14);
   line-height: 1.5;
   color: var(--tinta-suave);
 }
 
 .btn.grande {
   min-height: 40px;
-  padding: 0 18px;
+  padding: 0 var(--esp-18);
 }
 
 .btn.primario {
@@ -843,17 +851,17 @@ textarea {
 .tabela {
   background: var(--folha);
   border: 1px solid var(--borda);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   overflow: hidden;
 }
 
 .linha {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 140px 160px;
-  gap: 16px;
+  gap: var(--esp-16);
   align-items: center;
   width: 100%;
-  padding: 16px 24px;
+  padding: var(--esp-16) var(--esp-24);
   border: 0;
   border-bottom: 1px solid var(--borda);
   background: var(--folha);
@@ -870,45 +878,45 @@ button.linha:hover {
 }
 
 .linha.cabecalho {
-  padding-top: 12px;
-  padding-bottom: 12px;
+  padding-top: var(--esp-12);
+  padding-bottom: var(--esp-12);
   background: var(--fundo-claro);
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
   color: var(--tinta-suave);
   cursor: default;
 }
 
 .linha .nome {
-  font-size: 15px;
+  font-size: var(--letra-15);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
 .linha .data {
-  font-size: 14px;
+  font-size: var(--letra-14);
   color: var(--tinta-suave);
 }
 
 .erro-linha {
   display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
+  margin-top: var(--esp-2);
+  font-size: var(--letra-12-5);
   font-weight: 400;
   color: var(--erro-forte);
 }
 
 .arquivo-linha {
   display: block;
-  margin-top: 2px;
-  font-size: 12.5px;
+  margin-top: var(--esp-2);
+  font-size: var(--letra-12-5);
   font-weight: 400;
   color: var(--tinta-suave);
 }
 
 .vazio {
   margin: 0;
-  padding: 24px;
+  padding: var(--esp-24);
   color: var(--tinta-suave);
 }
 
@@ -917,24 +925,24 @@ button.linha:hover {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--esp-12);
   text-align: center;
 }
 .vazio-com-favo p {
   margin: 0;
 }
 .vazio-da-gaveta {
-  padding: 14px 0 6px;
+  padding: var(--esp-14) 0 var(--esp-6);
 }
 
 .rodape-painel {
-  margin: 16px 4px 0;
-  font-size: 13px;
+  margin: var(--esp-16) var(--esp-4) 0;
+  font-size: var(--letra-13);
 }
 
 /* Parte 5a: o crédito do citeproc-js (CPAL), no pé da tela de início, e a janela "Sobre o Apud". */
 .credito-citeproc {
-  margin-top: 6px;
+  margin-top: var(--esp-6);
 }
 .botao-texto {
   border: 0;
@@ -952,11 +960,11 @@ button.linha:hover {
 .botao-texto:focus-visible {
   outline: 2px solid var(--destaque);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--canto-2);
 }
 .sobre-marca {
   display: flex;
-  margin-bottom: 10px;
+  margin-bottom: var(--esp-10);
 }
 .janela-sobre {
   width: min(620px, 100%);
@@ -967,15 +975,15 @@ button.linha:hover {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  font-size: 14px;
+  gap: var(--esp-8);
+  font-size: var(--letra-14);
 }
 .sobre-papel {
   color: var(--tinta-suave);
 }
 .sobre-licenca {
   display: block;
-  font-size: 13px;
+  font-size: var(--letra-13);
   color: var(--tinta-suave);
 }
 .sobre-endereco {
@@ -984,17 +992,17 @@ button.linha:hover {
 }
 .sobre-licenca-inteira summary {
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 .sobre-licenca-inteira pre {
   max-height: 240px;
   overflow: auto;
   white-space: pre-wrap;
-  font-size: 12px;
+  font-size: var(--letra-12);
   background: var(--fundo);
   border: 1px solid var(--borda);
-  border-radius: 6px;
-  padding: 8px 10px;
+  border-radius: var(--canto-6);
+  padding: var(--esp-8) var(--esp-10);
 }
 
 /* Exportação */
@@ -1017,12 +1025,12 @@ button.linha:hover {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 20px;
+  gap: var(--esp-10);
+  padding: var(--esp-10) var(--esp-20);
   background: var(--ok-fundo);
   border-bottom: 1px solid var(--ok-borda);
   color: var(--ok-texto);
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -1036,7 +1044,7 @@ button.linha:hover {
   /* Em coluna, para o carregando ocupar o espaço que sobra e ficar no meio dele (0d-4). */
   display: flex;
   flex-direction: column;
-  padding: 16px 24px 24px;
+  padding: var(--esp-16) var(--esp-24) var(--esp-24);
   background: var(--borda);
   border-left: 1px solid var(--borda);
 }
@@ -1044,21 +1052,21 @@ button.linha:hover {
 .previa-topo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: var(--esp-8);
+  margin-bottom: var(--esp-12);
 }
 
 .previa-titulo {
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 600;
 }
 
 .previa-aviso {
-  margin: 0 0 12px;
-  padding: 8px 10px;
-  border-radius: 8px;
+  margin: 0 0 var(--esp-12);
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
   background: var(--aviso-fundo);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   line-height: 1.45;
 }
 
@@ -1076,11 +1084,11 @@ button.linha:hover {
   flex: 1 0 auto;
   justify-content: center;
   padding-bottom: 8vh;
-  margin: 24px 0;
+  margin: var(--esp-24) 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--esp-12);
   text-align: center;
 }
 .previa-espera .dica {
@@ -1090,7 +1098,7 @@ button.linha:hover {
 .dica-com-favo {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 
 /* As páginas vêm do Typst como um SVG; aqui ele ocupa a largura da coluna. */
@@ -1149,8 +1157,8 @@ button.linha:hover {
 :is(.texto, .campo-da-nota) .citacao {
   background: var(--destaque-claro);
   color: var(--destaque-escuro);
-  border-radius: 6px;
-  padding: 1px 6px;
+  border-radius: var(--canto-6);
+  padding: var(--esp-1) var(--esp-6);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1182,16 +1190,16 @@ button.linha:hover {
 .seletor-norma {
   display: inline-flex;
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   overflow: hidden;
 }
 .seletor-norma .seg {
   min-height: 34px;
-  padding: 0 14px;
+  padding: 0 var(--esp-14);
   border: 0;
   background: var(--cab);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1207,29 +1215,29 @@ button.linha:hover {
 .linha-da-fonte {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin: 6px 0;
+  gap: var(--esp-12);
+  margin: var(--esp-6) 0;
   flex-wrap: wrap;
 }
 .rotulo-da-fonte {
   width: 70px;
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 .linha-da-fonte .janelinha-personalizar {
   flex-basis: 100%;
-  margin: -4px 0 0 82px;
+  margin: calc(var(--esp-4) * -1) 0 0 82px;
 }
 
 /* Lista de referências no texto: um bloco que mostra o título da norma. */
 .texto .lista-referencias {
-  margin: 18px 0;
-  padding: 12px 14px;
+  margin: var(--esp-18) 0;
+  padding: var(--esp-12) var(--esp-14);
   border: 1px dashed var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--fundo);
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--esp-4);
   text-align: center;
   user-select: none;
 }
@@ -1241,24 +1249,24 @@ button.linha:hover {
 .texto .lista-referencias-corpo {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-6);
   text-align: left;
 }
 .lr-lista {
   list-style: none;
-  margin: 4px 0 0;
+  margin: var(--esp-4) 0 0;
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 .lr-ref {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
-  padding: 4px 8px;
-  border-radius: 6px;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-8);
+  border-radius: var(--canto-6);
   cursor: pointer;
   font-size: 0.95em;
   line-height: 1.45;
@@ -1278,14 +1286,14 @@ button.linha:hover {
 }
 .lr-selos {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--esp-4);
   flex: none;
 }
 .lr-selo {
-  font-size: 11px;
-  padding: 1px 6px;
+  font-size: var(--letra-11);
+  padding: var(--esp-1) var(--esp-6);
   border: 1px solid var(--borda-forte);
-  border-radius: 999px;
+  border-radius: var(--canto-redondo);
   color: var(--tinta-suave);
   white-space: nowrap;
 }
@@ -1298,21 +1306,21 @@ button.linha:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 4px;
+  gap: var(--esp-6);
+  margin-top: var(--esp-4);
 }
 .lr-subtitulo {
-  margin-top: 6px;
+  margin-top: var(--esp-6);
 }
 .lr-aviso-geral {
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   color: var(--tinta-suave);
 }
 .lr-espera {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--esp-6);
   min-height: 0;
 }
 .lr-espera:empty {
@@ -1330,7 +1338,7 @@ button.linha:hover {
   width: 440px;
   flex: none;
   overflow: auto;
-  padding: 16px 24px 24px;
+  padding: var(--esp-16) var(--esp-24) var(--esp-24);
   background: var(--folha);
   border-left: 1px solid var(--borda);
 }
@@ -1338,36 +1346,36 @@ button.linha:hover {
 .gaveta-secao-topo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .gaveta-topo {
-  margin-bottom: 14px;
+  margin-bottom: var(--esp-14);
 }
 .gaveta-secao-topo {
-  margin: 4px 0 10px;
+  margin: var(--esp-4) 0 var(--esp-10);
 }
 .gaveta-titulo {
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 600;
 }
 .gaveta-rotulo {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
 }
 .dica-form {
-  margin: 4px 0 8px;
-  font-size: 12.5px;
+  margin: var(--esp-4) 0 var(--esp-8);
+  font-size: var(--letra-12-5);
   line-height: 1.45;
   color: var(--tinta-suave);
 }
 .rodape-gaveta {
-  margin-top: 18px;
+  margin-top: var(--esp-18);
 }
 /* A busca e a ordem da gaveta (5e-4), numa linha. */
 .busca-e-ordem {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-8);
   align-items: center;
 }
 .busca-e-ordem .busca-de-fontes {
@@ -1386,21 +1394,21 @@ button.linha:hover {
 .busca-de-fontes {
   width: 100%;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 .mini {
   border: 0;
   background: none;
   color: var(--destaque);
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
   cursor: pointer;
-  padding: 4px 6px;
-  border-radius: 6px;
+  padding: var(--esp-4) var(--esp-6);
+  border-radius: var(--canto-6);
 }
 .mini:hover:not(:disabled) {
   background: var(--destaque-claro);
@@ -1420,22 +1428,22 @@ button.linha:hover {
 
 /* Busca pelo DOI, no topo da gaveta */
 .doi-busca {
-  margin-bottom: 18px;
+  margin-bottom: var(--esp-18);
 }
 .doi-linha {
   display: flex;
-  gap: 8px;
-  margin-top: 4px;
+  gap: var(--esp-8);
+  margin-top: var(--esp-4);
 }
 .doi-linha input {
   flex: 1;
   min-width: 0;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 400;
 }
 .doi-linha input[aria-invalid="true"] {
@@ -1446,54 +1454,54 @@ button.linha:hover {
   color: var(--tinta-suave);
 }
 .erro-doi {
-  margin: 8px 0 0;
-  padding: 8px 10px;
-  border-radius: 8px;
+  margin: var(--esp-8) 0 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
   background: var(--erro-fundo);
   color: var(--erro-texto);
-  font-size: 13px;
+  font-size: var(--letra-13);
   line-height: 1.45;
 }
 .doi-repetida {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  margin-top: var(--esp-8);
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-8);
   background: var(--destaque-claro);
-  font-size: 13px;
+  font-size: var(--letra-13);
   line-height: 1.45;
 }
 .doi-repetida p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--esp-6);
 }
 .doi-repetida .btn {
   min-height: 32px;
 }
 .aviso-doi {
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-8);
   background: var(--destaque-claro);
-  font-size: 13px;
+  font-size: var(--letra-13);
   line-height: 1.45;
 }
 .aviso-doi p {
   margin: 0;
 }
 .aviso-doi ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
+  margin: var(--esp-8) 0 0;
+  padding-left: var(--esp-18);
 }
 .aviso-doi li + li {
-  margin-top: 4px;
+  margin-top: var(--esp-4);
 }
 
 /* A lista da busca por título e a janelinha do DOI ou ISBN colado no "@" (5f-4c) */
 .resultados-da-busca {
-  margin-bottom: 12px;
+  margin-bottom: var(--esp-12);
 }
 .resultados-topo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
   flex-wrap: wrap;
 }
 .resultados-topo .dica-form {
@@ -1504,16 +1512,16 @@ button.linha:hover {
 }
 .marca-da-busca {
   display: inline-block;
-  margin-top: 2px;
-  padding: 0 6px;
-  border-radius: 6px;
+  margin-top: var(--esp-2);
+  padding: 0 var(--esp-6);
+  border-radius: var(--canto-6);
   background: var(--destaque-claro);
   color: var(--destaque);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
 }
 .janelinha-do-colado {
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .janelinha-do-colado .dica-form,
 .janelinha-do-colado .erro-doi {
@@ -1521,14 +1529,14 @@ button.linha:hover {
 }
 .referencia-pronta {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .avisos-do-colado {
   margin: 0;
-  padding-left: 18px;
-  font-size: 12.5px;
+  padding-left: var(--esp-18);
+  font-size: var(--letra-12-5);
   line-height: 1.45;
   color: var(--tinta-suave);
 }
@@ -1541,19 +1549,19 @@ button.linha:hover {
 /* Lista de fontes */
 .fontes {
   list-style: none;
-  margin: 8px 0 0;
+  margin: var(--esp-8) 0 0;
   padding: 0;
 }
 .fonte {
   border-bottom: 1px solid var(--borda);
-  padding: 10px 0;
-  font-size: 13.5px;
+  padding: var(--esp-10) 0;
+  font-size: var(--letra-13-5);
   line-height: 1.45;
 }
 .fonte-linha {
   display: flex;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 .fonte-texto {
   flex: 1;
@@ -1561,16 +1569,16 @@ button.linha:hover {
   overflow-wrap: anywhere;
 }
 .fonte-texto .dica-form {
-  margin: 2px 0 0;
+  margin: var(--esp-2) 0 0;
 }
 /* A aba "Biblioteca" da gaveta (5e-2). */
 .gaveta-abas {
-  margin: -4px 0 12px;
+  margin: calc(var(--esp-4) * -1) 0 var(--esp-12);
 }
 .biblioteca-da-gaveta {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .biblioteca-da-gaveta .fontes {
   margin-top: 0;
@@ -1579,27 +1587,27 @@ button.linha:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--esp-10);
 }
 .biblioteca-indisponivel .dica-form {
   margin: 0;
 }
 /* A pergunta de refazer não apaga nada (o arquivo de antes fica guardado): sem o vermelho de "apagar". */
 .confirmar-refazer {
-  padding: 10px 12px;
+  padding: var(--esp-10) var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   line-height: 1.45;
 }
 .confirmar-refazer p {
-  margin: 0 0 8px;
+  margin: 0 0 var(--esp-8);
 }
 .confirmar-refazer .acoes-form {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 
 /*
@@ -1613,19 +1621,19 @@ button.linha:hover {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 0 -24px -24px;
-  padding: 12px 24px 16px;
+  gap: var(--esp-10);
+  margin: 0 calc(var(--esp-24) * -1) calc(var(--esp-24) * -1);
+  padding: var(--esp-12) var(--esp-24) var(--esp-16);
   background: var(--folha);
   border-top: 1px solid var(--borda);
 }
 .ref-pronta {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
 }
 .ref-pronta-rotulo {
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   color: var(--tinta-suave);
 }
@@ -1633,7 +1641,7 @@ button.linha:hover {
   margin: 0;
   max-height: 7.5em;
   overflow-y: auto;
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -1652,12 +1660,12 @@ button.linha:hover {
   top: 2px;
   bottom: 2px;
   width: 3px;
-  border-radius: 2px;
+  border-radius: var(--canto-2);
   background: var(--aviso-realce);
 }
 .form-ref .grupo-form.falta {
   border-left: 3px solid var(--aviso-realce);
-  padding-left: 10px;
+  padding-left: var(--esp-10);
 }
 .dica-campo.sem-uso {
   font-style: italic;
@@ -1669,16 +1677,16 @@ button.linha:hover {
   z-index: 70;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
   width: max-content;
   max-width: 340px;
-  padding: 10px 12px;
+  padding: var(--esp-10) var(--esp-12);
   background: var(--folha);
   color: var(--tinta);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   box-shadow: var(--sombra);
-  font-size: 13px;
+  font-size: var(--letra-13);
   line-height: 1.4;
   text-indent: 0;
   text-align: left;
@@ -1687,7 +1695,7 @@ button.linha:hover {
 .cartao-obra {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--esp-1);
 }
 .cartao-quem b {
   font-weight: 600;
@@ -1696,9 +1704,9 @@ button.linha:hover {
 .cartao-numero {
   display: inline-block;
   min-width: 1.4em;
-  margin-right: 6px;
-  padding: 0 5px;
-  border-radius: 5px;
+  margin-right: var(--esp-6);
+  padding: 0 var(--esp-5);
+  border-radius: var(--canto-5);
   background: var(--destaque-claro);
   color: var(--destaque-escuro);
   font-weight: 600;
@@ -1709,47 +1717,47 @@ button.linha:hover {
 }
 .cartao-mais {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 /* A nota do Apud (14d), como sai no rodapé: separada da obra por um fio. */
 .cartao-nota {
-  padding-top: 6px;
+  padding-top: var(--esp-6);
   border-top: 1px solid var(--borda);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .cartao-aviso {
-  padding-left: 8px;
+  padding-left: var(--esp-8);
   border-left: 3px solid var(--aviso-realce);
   color: var(--aviso-texto);
 }
 .confirmar-apagar {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  margin-top: var(--esp-8);
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-8);
   background: var(--erro-fundo);
   color: var(--erro-texto);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .confirmar-apagar p {
-  margin: 0 0 8px;
+  margin: 0 0 var(--esp-8);
 }
 
 /* Formulário de fonte */
 .form-ref {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--esp-14);
 }
 .form-ref-titulo {
   margin: 0;
-  font-size: 15px;
+  font-size: var(--letra-15);
   font-weight: 600;
 }
 .campo-form {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  font-size: 13px;
+  gap: var(--esp-4);
+  font-size: var(--letra-13);
   font-weight: 600;
 }
 .campo-form {
@@ -1762,56 +1770,56 @@ button.linha:hover {
   width: 100%;
   height: 36px;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 400;
 }
 .form-ref [aria-invalid="true"] {
   border-color: var(--erro-forte);
 }
 .erro-campo {
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   font-weight: 400;
   color: var(--erro-forte);
 }
 .erro-form {
   margin: 0;
-  padding: 8px 10px;
-  border-radius: 8px;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
   background: var(--erro-fundo);
   color: var(--erro-texto);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .grade-form {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: var(--esp-12);
 }
 .grade-form .campo-form.inteiro {
   grid-column: 1 / -1;
 }
 .grupo-form {
   margin: 0;
-  padding: 12px;
+  padding: var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
   min-width: 0;
 }
 .grupo-form legend {
-  padding: 0 6px;
-  font-size: 13px;
+  padding: 0 var(--esp-6);
+  font-size: var(--letra-13);
   font-weight: 600;
 }
 .linha-autor {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px;
+  gap: var(--esp-6);
   align-items: center;
 }
 .linha-autor input.dobro {
@@ -1836,13 +1844,13 @@ button.linha:hover {
 .partes-da-instituicao {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .partes-da-instituicao .dica-campo {
   grid-column: 1 / -1;
 }
 .dica-campo {
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   font-weight: 400;
   line-height: 1.4;
   color: var(--tinta-suave);
@@ -1850,7 +1858,7 @@ button.linha:hover {
 .grade-form .mais-campo {
   grid-column: 1 / -1;
   justify-self: start;
-  margin-top: -8px;
+  margin-top: calc(var(--esp-8) * -1);
 }
 /* O "Passar para minúsculas" (5e-4), embaixo do título, à esquerda como os "+" dos campos raros. */
 .grade-form .campo-form > .mais-campo {
@@ -1861,41 +1869,41 @@ button.linha:hover {
 .grupo-da-pergunta {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .grupo-da-pergunta .marcar-form {
   font-weight: 400;
 }
 .adicionar-autor {
   display: flex;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 
 /* O tipo de fonte no formulário (5f-4a): os mais usados em botões e o menu "Mais tipos…" por grupos. */
 .escolha-do-tipo {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-6);
   position: relative;
 }
 .tipos-em-botoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--esp-8);
   align-items: center;
 }
 .tipo-botao {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: var(--esp-7);
   height: 36px;
-  padding: 0 12px;
+  padding: 0 var(--esp-12);
   border: 1px solid var(--borda-forte);
-  border-radius: 18px;
+  border-radius: var(--canto-18);
   background: var(--cab);
   color: var(--tinta);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1917,16 +1925,16 @@ button.linha:hover {
 .menu-dos-tipos {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: 14px 20px;
-  padding: 14px 16px;
+  gap: var(--esp-14) var(--esp-20);
+  padding: var(--esp-14) var(--esp-16);
   border: 1px solid var(--borda-forte);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   background: var(--folha);
   box-shadow: var(--sombra);
 }
 .menu-dos-tipos-grupo h4 {
-  margin: 0 0 6px;
-  font-size: 11px;
+  margin: 0 0 var(--esp-6);
+  font-size: var(--letra-11);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--discreto);
@@ -1935,16 +1943,16 @@ button.linha:hover {
 .tipo-item {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
   width: calc(100% + 16px);
-  margin: 0 -8px;
-  padding: 5px 8px;
+  margin: 0 calc(var(--esp-8) * -1);
+  padding: var(--esp-5) var(--esp-8);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--canto-7);
   background: none;
   color: var(--tinta);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--letra-13);
   text-align: left;
   cursor: pointer;
 }
@@ -1967,21 +1975,21 @@ button.linha:hover {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .escolha-segmentada {
   display: inline-flex;
   border: 1px solid var(--borda-forte);
-  border-radius: 9px;
+  border-radius: var(--canto-9);
   overflow: hidden;
 }
 .escolha-segmentada button {
-  padding: 7px 14px;
+  padding: var(--esp-7) var(--esp-14);
   border: 0;
   background: var(--cab);
   color: var(--tinta);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1999,16 +2007,16 @@ button.linha:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 .botoes-de-mais .janela-rotulo {
-  margin-right: 4px;
+  margin-right: var(--esp-4);
   color: var(--tinta-suave);
 }
 .mais-dados {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .mais-dados .grade-form {
   align-items: flex-start;
@@ -2016,7 +2024,7 @@ button.linha:hover {
 .data-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .data-form .erro-campo.larga {
   grid-column: 1 / -1;
@@ -2024,36 +2032,36 @@ button.linha:hover {
 .acoes-form {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 
 /* Escolhas do autor */
 .escolhas {
-  margin-top: 22px;
-  padding-top: 14px;
+  margin-top: var(--esp-22);
+  padding-top: var(--esp-14);
   border-top: 1px solid var(--borda);
 }
 .escolha {
-  margin: 10px 0 0;
-  padding: 10px 12px;
+  margin: var(--esp-10) 0 0;
+  padding: var(--esp-10) var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
 }
 .escolha legend {
-  padding: 0 6px;
-  font-size: 13px;
+  padding: 0 var(--esp-6);
+  font-size: var(--letra-13);
   font-weight: 600;
 }
 /* O grupo "Notas" das Escolhas do autor (14e): as escolhas juntas, com um título. */
 .escolhas-grupo {
-  margin-top: 16px;
-  padding: 2px 12px 12px;
+  margin-top: var(--esp-16);
+  padding: var(--esp-2) var(--esp-12) var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
 }
 .escolhas-grupo-nome {
-  margin: 10px 0 0;
-  font-size: 14px;
+  margin: var(--esp-10) 0 0;
+  font-size: var(--letra-14);
   font-weight: 700;
 }
 .escolhas-grupo .escolha {
@@ -2067,21 +2075,21 @@ button.linha:hover {
   width: 100%;
   max-width: 260px;
   height: 36px;
-  margin-top: 4px;
-  padding: 0 10px;
+  margin-top: var(--esp-4);
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
   color: inherit;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 .opcao-escolha {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 3px 0;
-  font-size: 13.5px;
+  gap: var(--esp-8);
+  padding: var(--esp-3) 0;
+  font-size: var(--letra-13-5);
 }
 
 @media (max-width: 1100px) {
@@ -2094,12 +2102,12 @@ button.linha:hover {
 .faixa-aviso {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 16px;
+  gap: var(--esp-2);
+  padding: var(--esp-8) var(--esp-16);
   background: var(--aviso-fundo);
   color: var(--aviso-texto);
   border-bottom: 1px solid var(--aviso-borda);
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 
 /* Janela da citação ("@"). */
@@ -2110,41 +2118,41 @@ button.linha:hover {
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: 5vh 16px;
+  padding: 5vh var(--esp-16);
   overflow-y: auto;
   z-index: 50;
 }
 .janela-citacao {
   background: var(--folha);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   box-shadow: var(--sombra);
   width: min(560px, 100%);
-  padding: 18px 20px;
+  padding: var(--esp-18) var(--esp-20);
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--esp-12);
 }
 .janela-citacao h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--letra-18);
 }
 .janela-grupo {
   border: 1px solid var(--borda);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border-radius: var(--canto-8);
+  padding: var(--esp-8) var(--esp-12);
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 .janela-grupo legend {
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
-  padding: 0 4px;
+  padding: 0 var(--esp-4);
 }
 .janela-rotulo {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
 }
 .janela-obras {
@@ -2153,15 +2161,15 @@ button.linha:hover {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .janela-obra {
   border: 1px solid var(--borda);
-  border-radius: 8px;
-  padding: 8px 10px;
+  border-radius: var(--canto-8);
+  padding: var(--esp-8) var(--esp-10);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .janela-obra.ativa {
   border-color: var(--destaque);
@@ -2169,37 +2177,37 @@ button.linha:hover {
 }
 .janela-obra-topo {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-8);
   align-items: flex-start;
 }
 .janela-obra-nome {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 /* A obra original do apud, cadastrada (5d-2): o cartão da obra com "Trocar" e "Voltar ao texto". */
 .campo-form > .janela-obra-nome {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-8);
   align-items: center;
-  padding: 6px 10px;
+  padding: var(--esp-6) var(--esp-10);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--fundo);
 }
 .jc-acoes-da-original {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--esp-6);
   flex: none;
 }
 .janela-original-lista {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .janela-onde {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-8);
   align-items: center;
   flex-wrap: wrap;
 }
@@ -2208,16 +2216,16 @@ button.linha:hover {
 }
 .jc-expressoes {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 .jc-expressao {
   min-height: 34px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: none;
   color: var(--tinta-suave);
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -2243,7 +2251,7 @@ button.linha:hover {
 }
 .janela-marcas {
   display: flex;
-  gap: 16px;
+  gap: var(--esp-16);
   flex-wrap: wrap;
 }
 .janela-fontes {
@@ -2258,11 +2266,11 @@ button.linha:hover {
   text-align: left;
   background: none;
   border: 0;
-  padding: 6px 8px;
+  padding: var(--esp-6) var(--esp-8);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
 }
 .fonte-escolha:hover:not(:disabled),
 .fonte-escolha.quente {
@@ -2275,10 +2283,10 @@ button.linha:hover {
 .janela-previa {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--esp-4);
   background: var(--fundo);
-  border-radius: 8px;
-  padding: 8px 12px;
+  border-radius: var(--canto-8);
+  padding: var(--esp-8) var(--esp-12);
 }
 .janela-texto {
   color: var(--destaque-escuro);
@@ -2286,7 +2294,7 @@ button.linha:hover {
 }
 .aviso-form {
   color: var(--aviso-texto);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .janela-acoes {
   align-items: center;
@@ -2312,9 +2320,9 @@ button.linha:hover {
   counter-increment: nota-de-rodape;
   display: inline-block;
   min-width: 1.1em;
-  margin: 0 1px;
-  padding: 0 3px;
-  border-radius: 4px;
+  margin: 0 var(--esp-1);
+  padding: 0 var(--esp-3);
+  border-radius: var(--canto-4);
   background: var(--destaque-claro);
   color: var(--destaque-escuro);
   font-size: 0.72em;
@@ -2358,10 +2366,10 @@ button.linha:hover {
 
 /* Citação longa: recuada, sem aspas, como sai no PDF. */
 .texto > blockquote.citacao-longa {
-  margin: 0 0 18px 48px;
-  padding-left: 12px;
+  margin: 0 0 var(--esp-18) 48px;
+  padding-left: var(--esp-12);
   border-left: 3px solid var(--borda-forte);
-  font-size: 14px;
+  font-size: var(--letra-14);
   line-height: 1.5;
 }
 .texto > blockquote.citacao-longa::after {
@@ -2369,7 +2377,7 @@ button.linha:hover {
 }
 /* Etapa 3m-1: os parágrafos da citação (Shift+Enter), juntos, com um respiro pequeno entre eles. */
 .texto > blockquote.citacao-longa > p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--esp-6);
 }
 .texto > blockquote.citacao-longa > p:last-child {
   margin-bottom: 0;
@@ -2377,10 +2385,10 @@ button.linha:hover {
 
 /* Figura: a imagem em cima; título, fonte e nota embaixo. */
 .texto > figure.figura {
-  margin: 0 0 18px;
-  padding: 10px 12px;
+  margin: 0 0 var(--esp-18);
+  padding: var(--esp-10) var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--fundo-claro);
 }
 .texto > figure.figura::after {
@@ -2395,26 +2403,26 @@ button.linha:hover {
   height: auto;
 }
 .figura-imagem.sem-imagem {
-  padding: 18px 12px;
+  padding: var(--esp-18) var(--esp-12);
   border: 1px dashed var(--aviso-realce);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--aviso-fundo);
   color: var(--aviso-texto);
-  font-size: 13px;
+  font-size: var(--letra-13);
   text-align: left;
 }
 .figura-partes {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  margin-top: 8px;
+  gap: var(--esp-4);
+  margin-top: var(--esp-8);
 }
 
 /* As três partes de texto (título, fonte, nota). A dica aparece quando a parte está vazia. */
 .texto .titulo-da-ilustracao,
 .texto .fonte-da-ilustracao,
 .texto .nota-da-ilustracao {
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   line-height: 1.45;
   min-height: 1.45em;
 }
@@ -2438,10 +2446,10 @@ button.linha:hover {
 
 /* Tabela: título, grade, fonte e nota. */
 .texto > div.tabela {
-  margin: 0 0 18px;
-  padding: 10px 12px;
+  margin: 0 0 var(--esp-18);
+  padding: var(--esp-10) var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--fundo-claro);
   overflow-x: auto;
 }
@@ -2454,18 +2462,18 @@ button.linha:hover {
 }
 .texto .tabela table {
   width: 100%;
-  margin: 8px 0;
+  margin: var(--esp-8) 0;
   border-collapse: collapse;
   table-layout: fixed;
 }
 .texto .tabela th,
 .texto .tabela td {
   min-width: 60px;
-  padding: 4px 8px;
+  padding: var(--esp-4) var(--esp-8);
   border: 1px solid var(--borda-forte);
   background: var(--folha);
   vertical-align: top;
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
 }
 .texto .tabela th {
   background: var(--hov);
@@ -2487,8 +2495,8 @@ button.linha:hover {
 
 /* Barra de opções da figura ou da tabela (aparece quando o cursor está nela). */
 .ferramentas.contexto {
-  gap: 8px;
-  padding: 6px 20px;
+  gap: var(--esp-8);
+  padding: var(--esp-6) var(--esp-20);
   min-height: 44px;
   background: var(--chip);
   border-bottom: 1px solid var(--chip-borda);
@@ -2496,19 +2504,19 @@ button.linha:hover {
 .contexto-sep {
   align-self: stretch;
   width: 1px;
-  margin: 4px 2px;
+  margin: var(--esp-4) var(--esp-2);
   background: var(--chip-borda);
 }
 .contexto-rotulo {
-  font-size: 13px;
+  font-size: var(--letra-13);
   color: var(--destaque-escuro);
 }
 .campo-simples,
 .marcar-simples {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: var(--esp-6);
+  font-size: var(--letra-13);
 }
 .campo-simples .seletor {
   min-width: 0;
@@ -2517,12 +2525,12 @@ button.linha:hover {
 /* Janela da nota de rodapé. */
 .ferramentas-da-nota {
   display: flex;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .area-da-nota {
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
-  padding: 8px 10px;
+  border-radius: var(--canto-8);
+  padding: var(--esp-8) var(--esp-10);
   min-height: 72px;
 }
 .campo-da-nota {
@@ -2552,13 +2560,13 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .faixa-aviso-textos {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
   flex: 1;
   min-width: 0;
 }
 .faixa-aviso > button {
   flex: none;
-  margin-left: 12px;
+  margin-left: var(--esp-12);
   white-space: nowrap;
 }
 
@@ -2571,11 +2579,11 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 }
 .passos {
   display: flex;
-  gap: 16px;
+  gap: var(--esp-16);
   list-style: none;
-  margin: 0 0 20px;
+  margin: 0 0 var(--esp-20);
   padding: 0;
-  font-size: 14px;
+  font-size: var(--letra-14);
   color: var(--tinta-suave);
 }
 .passos li.atual {
@@ -2590,7 +2598,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   height: 22px;
   border-radius: 50%;
   border: 1px solid var(--borda-forte);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .passos li.atual .passo-numero {
   background: var(--destaque);
@@ -2602,19 +2610,19 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 }
 .cartoes {
   border: 0;
-  margin: 12px 0 20px;
+  margin: var(--esp-12) 0 var(--esp-20);
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--esp-10);
 }
 .cartao-escolha {
   display: flex;
-  gap: 10px;
+  gap: var(--esp-10);
   align-items: flex-start;
-  padding: 12px;
+  padding: var(--esp-12);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--folha);
   cursor: pointer;
 }
@@ -2626,45 +2634,45 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .cartao-escolha > span {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
 }
 .acoes-assistente {
-  margin-top: 24px;
+  margin-top: var(--esp-24);
   align-items: center;
 }
 .linha-autor-simples {
   display: flex;
-  gap: 6px;
+  gap: var(--esp-6);
   align-items: center;
 }
 .linha-autor-simples input {
   flex: 1;
   min-width: 0;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
-  font-size: 14px;
+  border-radius: var(--canto-8);
+  font-size: var(--letra-14);
 }
 .dados-do-trabalho {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--esp-14);
 }
 .campo-form textarea,
 .campo-form select {
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 400;
-  padding: 8px 10px;
+  padding: var(--esp-8) var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
   resize: vertical;
 }
 .campo-form select {
   height: 36px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
 }
 
 .janela-configuracoes {
@@ -2674,15 +2682,15 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 }
 .abas {
   display: flex;
-  gap: 4px;
+  gap: var(--esp-4);
   border-bottom: 1px solid var(--borda);
 }
 .aba {
-  padding: 8px 14px;
+  padding: var(--esp-8) var(--esp-14);
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
-  font-size: 14px;
+  font-size: var(--letra-14);
   cursor: pointer;
 }
 .aba.on {
@@ -2693,28 +2701,28 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 4px 2px 8px;
+  gap: var(--esp-12);
+  padding: var(--esp-4) var(--esp-2) var(--esp-8);
 }
 /* A Abertura em blocos (etapa 3, parte 3a): acima do texto, na mesma coluna
    dele, com a etiqueta na margem, o contorno e o ⚙ como os blocos do texto. */
 .ab {
   max-width: 792px;
   margin: 0 auto;
-  padding: 28px 24px 0 140px;
-  font-size: 15px;
+  padding: var(--esp-28) var(--esp-24) 0 140px;
+  font-size: var(--letra-15);
   line-height: 1.7;
 }
 .ab-divisor {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 10px;
-  margin: 0 0 14px;
+  gap: var(--esp-6) var(--esp-10);
+  margin: 0 0 var(--esp-14);
 }
 .ab-divisor-nome {
   color: var(--tinta-suave);
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -2724,12 +2732,12 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   border-top: 1px solid var(--borda-forte);
 }
 .ab-divisor-texto {
-  margin: 26px 0 0;
+  margin: var(--esp-26) 0 0;
 }
 .ab-vazia {
-  margin: 0 0 6px;
+  margin: 0 0 var(--esp-6);
   color: var(--tinta-suave);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .ab-menu {
   position: relative;
@@ -2737,14 +2745,14 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-adicionar {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--esp-4);
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
   color: var(--destaque);
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
   cursor: pointer;
 }
@@ -2761,22 +2769,22 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   display: flex;
   flex-direction: column;
   min-width: 260px;
-  padding: 6px;
+  padding: var(--esp-6);
   background: var(--folha);
   border: 1px solid var(--borda-forte);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   box-shadow: var(--sombra);
 }
 .ab-opcao {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
+  gap: var(--esp-8);
+  padding: var(--esp-7) var(--esp-10);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: none;
   color: var(--tinta);
-  font-size: 14px;
+  font-size: var(--letra-14);
   text-align: left;
   cursor: pointer;
 }
@@ -2796,16 +2804,16 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   order: 3;
   flex-basis: 100%;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   line-height: 1.35;
 }
 .ab-etiqueta {
-  padding: 0 7px;
+  padding: 0 var(--esp-7);
   border: 1px solid var(--chip-borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--chip);
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: var(--letra-11);
   white-space: nowrap;
 }
 /* "a APA não pede": só informa; o elemento entra e sai no PDF do mesmo jeito (paridade entre as normas). */
@@ -2814,14 +2822,14 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   background: transparent;
 }
 .ab-opcoes-vazio {
-  margin: 6px 8px;
-  font-size: 13px;
+  margin: var(--esp-6) var(--esp-8);
+  font-size: var(--letra-13);
 }
 
 .ab-bloco {
   position: relative;
-  margin: 0 0 22px;
-  border-radius: 4px;
+  margin: 0 0 var(--esp-22);
+  border-radius: var(--canto-4);
 }
 /* A etiqueta do tipo na margem: ao passar o mouse, com o foco dentro, ou em todos com "Ver elementos". */
 .ab-bloco::after {
@@ -2832,7 +2840,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   width: 72px;
   opacity: 0;
   text-align: right;
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
   line-height: 1.3;
   color: var(--tinta-suave);
   pointer-events: none;
@@ -2866,19 +2874,19 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   opacity: 1;
 }
 .ab-situacao {
-  margin: 4px 0 0;
+  margin: var(--esp-4) 0 0;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 /* A nota discreta de um elemento que a norma não pede (uma capa na APA). */
 .ab-nota-da-norma {
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-style: italic;
 }
 .ab-montado {
   margin: 0;
   color: var(--tinta-suave);
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 
 /* Os textos da Abertura, direto no fluxo, sem moldura. */
@@ -2886,7 +2894,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   outline: none;
 }
 .campo-da-abertura p {
-  margin: 0 0 8px;
+  margin: 0 0 var(--esp-8);
 }
 .campo-da-abertura p:last-child {
   margin-bottom: 0;
@@ -2901,21 +2909,21 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-linha {
   display: flex;
   align-items: baseline;
-  gap: 8px;
-  margin-top: 6px;
-  font-size: 14px;
+  gap: var(--esp-8);
+  margin-top: var(--esp-6);
+  font-size: var(--letra-14);
 }
 .ab-linha-rotulo {
   flex: none;
   color: var(--tinta-suave);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .ab .ab-linha input {
   flex: 1;
   min-width: 0;
-  padding: 2px 6px;
+  padding: var(--esp-2) var(--esp-6);
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background-color: transparent;
   color: var(--tinta);
   font: inherit;
@@ -2946,28 +2954,28 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-folha {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 12px 14px;
+  gap: var(--esp-8);
+  padding: var(--esp-12) var(--esp-14);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--folha);
 }
 .ab-faixa {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--esp-4) var(--esp-12);
   align-items: flex-start;
 }
 .ab-faixa + .ab-faixa {
-  padding-top: 8px;
+  padding-top: var(--esp-8);
   border-top: 1px dashed var(--borda);
 }
 .ab-faixa-nome {
   flex: none;
   width: 34px;
-  padding-top: 6px;
+  padding-top: var(--esp-6);
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2977,21 +2985,21 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
 }
 .ab-peca {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 10px;
+  gap: 0 var(--esp-10);
   align-items: baseline;
   width: 100%;
-  padding: 4px 8px;
+  padding: var(--esp-4) var(--esp-8);
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: none;
   color: var(--tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
   line-height: 1.45;
   text-align: left;
   cursor: text;
@@ -3006,7 +3014,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   flex: none;
   width: 118px;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .ab-peca-valor {
   flex: 1 1 150px;
@@ -3020,7 +3028,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 }
 .ab-peca-nota {
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .ab-peca.editando {
   flex-wrap: wrap;
@@ -3032,9 +3040,9 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-peca.editando textarea {
   flex: 1;
   min-width: 0;
-  padding: 4px 6px;
+  padding: var(--esp-4) var(--esp-6);
   border: 1px solid var(--borda-forte);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--cab);
   color: var(--tinta);
   font: inherit;
@@ -3047,8 +3055,8 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-peca.editando > .dica,
 .ab-peca.editando > .erro-campo {
   flex-basis: 100%;
-  margin: 2px 0 0 128px;
-  font-size: 12px;
+  margin: var(--esp-2) 0 0 128px;
+  font-size: var(--letra-12);
 }
 /* Etapa 3c-2: as peças da capa e da folha de rosto, com a alça ⋮⋮ e o ⚙ de cada uma. */
 .ab-folha.arrumavel {
@@ -3058,8 +3066,8 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 2px;
-  border-radius: 8px;
+  gap: var(--esp-2);
+  border-radius: var(--canto-8);
 }
 .ab-peca-lugar > .ab-peca {
   flex: 1;
@@ -3073,7 +3081,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   display: flex;
   gap: 0;
   width: 44px;
-  padding-top: 3px;
+  padding-top: var(--esp-3);
   opacity: 0;
   transition: opacity 0.1s;
 }
@@ -3097,7 +3105,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: none;
   color: var(--tinta-suave);
   cursor: pointer;
@@ -3121,13 +3129,13 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 }
 .ab-selo-peca {
   display: inline-block;
-  margin-left: 8px;
-  padding: 0 7px;
+  margin-left: var(--esp-8);
+  padding: 0 var(--esp-7);
   border: 1px solid var(--chip-borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--chip);
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 600;
   line-height: 1.6;
   white-space: nowrap;
@@ -3137,7 +3145,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-selo-peca.excecao {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--esp-4);
   border-color: transparent;
   background: none;
   color: var(--tinta-suave);
@@ -3167,22 +3175,22 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   flex-basis: 100%;
 }
 .ab-mover-faixa .janelinha-rotulo {
-  margin-top: 2px;
+  margin-top: var(--esp-2);
 }
 /* A logo: uma miniatura sobre fundo de papel (as logos são feitas para o papel branco, também no tema escuro). */
 .ab-logo {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--esp-10);
   min-width: 0;
 }
 .ab-logo-miniatura {
   flex: none;
   max-width: 120px;
   max-height: 44px;
-  padding: 3px;
+  padding: var(--esp-3);
   border: 1px solid var(--borda);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--papel);
   object-fit: contain;
 }
@@ -3190,11 +3198,11 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   color: var(--aviso-texto);
 }
 .ab-problema-logo {
-  margin: 4px 0 0 46px;
-  font-size: 12.5px;
+  margin: var(--esp-4) 0 0 46px;
+  font-size: var(--letra-12-5);
 }
 .ab-voltar-ao-modelo {
-  margin-top: 12px;
+  margin-top: var(--esp-12);
 }
 /* "+ Peça" e "+ Texto": no fim de cada faixa, ao passar o mouse na folha (sempre, na faixa vazia). */
 .ab-faixa-acoes {
@@ -3202,7 +3210,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-6);
   min-height: 26px;
   margin-left: 46px;
   opacity: 0;
@@ -3216,21 +3224,21 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 }
 .ab-faixa-vazia {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   font-style: italic;
-  margin-right: 4px;
+  margin-right: var(--esp-4);
 }
 .ab-mais-peca {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: var(--esp-3);
   height: 24px;
-  padding: 0 8px;
+  padding: 0 var(--esp-8);
   border: 1px solid var(--borda);
-  border-radius: 7px;
+  border-radius: var(--canto-7);
   background: var(--cab);
   color: var(--destaque);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   cursor: pointer;
 }
@@ -3273,8 +3281,8 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   outline: none;
 }
 .ab-dica-folha {
-  margin: 2px 0 0;
-  font-size: 12px;
+  margin: var(--esp-2) 0 0;
+  font-size: var(--letra-12);
 }
 
 /* Etapa 3h-2: peças de vários campos (a afiliação e a nota do autor). */
@@ -3286,26 +3294,26 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .ab-parte {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
 }
 .ab-parte-rotulo {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .ab-parte-dica {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .ab-partes-botoes {
   flex-basis: 100%;
   display: flex;
-  gap: 8px;
-  margin: 4px 0 0 128px;
+  gap: var(--esp-8);
+  margin: var(--esp-4) 0 0 128px;
 }
 
 /* Etapa 3h-2: a linha "Cabeçalho: título curto", fina, no alto da página de título. */
@@ -3313,11 +3321,11 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px 8px;
-  padding: 0 2px 6px 6px;
+  gap: var(--esp-6) var(--esp-8);
+  padding: 0 var(--esp-2) var(--esp-6) var(--esp-6);
   border-bottom: 1px dashed var(--borda);
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .ab-cabecalho-rotulo {
   flex: none;
@@ -3326,13 +3334,13 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-cabecalho-campo {
   flex: 1 1 120px;
   min-width: 0;
-  padding: 1px 6px;
+  padding: var(--esp-1) var(--esp-6);
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: transparent;
   color: var(--tinta);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .ab-cabecalho-campo::placeholder {
   color: var(--tinta-suave);
@@ -3346,14 +3354,14 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   outline: none;
 }
 .ab-cabecalho-nota {
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
   font-style: italic;
 }
 .ab-cabecalho-nota:empty {
   display: none;
 }
 .ab-cabecalho-conta {
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
   font-variant-numeric: tabular-nums;
 }
 .ab-cabecalho-conta.passou {
@@ -3368,7 +3376,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: none;
   color: var(--tinta-suave);
   cursor: pointer;
@@ -3388,7 +3396,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   flex-basis: 100%;
   margin: 0;
   color: var(--aviso-texto);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .ab-cabecalho.desligado .ab-cabecalho-nota {
   flex: 1;
@@ -3398,20 +3406,20 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-ficha {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .ab-ficha-posta {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--esp-12);
 }
 .ab-ficha-miniatura {
   flex: none;
   max-width: 84px;
   max-height: 84px;
-  padding: 3px;
+  padding: var(--esp-3);
   border: 1px solid var(--borda);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--papel);
   object-fit: contain;
 }
@@ -3420,39 +3428,39 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   display: inline-flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: var(--esp-2);
   width: 64px;
-  padding: 8px 4px;
+  padding: var(--esp-8) var(--esp-4);
   border: 1px solid var(--borda);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--cab);
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 700;
 }
 .ab-ficha-info {
   min-width: 0;
 }
 .ab-ficha-nome {
-  margin: 0 0 2px;
-  font-size: 14px;
+  margin: 0 0 var(--esp-2);
+  font-size: var(--letra-14);
   overflow-wrap: anywhere;
 }
 .ab-ficha-botoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .ab-ficha-forma {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 
 /* Nas Configurações › Dados: um campo com a conta de letras ao lado (o título curto). */
 .campo-com-conta {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .campo-com-conta input {
   flex: 1;
@@ -3460,7 +3468,7 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .conta-do-campo {
   flex: none;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-variant-numeric: tabular-nums;
 }
 .conta-do-campo.passou {
@@ -3472,11 +3480,11 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-recolher {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  margin-left: -6px;
-  padding: 2px 6px;
+  gap: var(--esp-6);
+  margin-left: calc(var(--esp-6) * -1);
+  padding: var(--esp-2) var(--esp-6);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: none;
   cursor: pointer;
 }
@@ -3498,26 +3506,26 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 }
 .ab-quantos {
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .ab.recolhida .ab-divisor-texto {
-  margin-top: 10px;
+  margin-top: var(--esp-10);
 }
 
 /* A linha "Página nova" acima de um bloco da Abertura, como a dos títulos. Delete tira. */
 .ab-pagina-nova {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--esp-10);
   width: 100%;
-  margin: -8px 0 14px;
+  margin: calc(var(--esp-8) * -1) 0 var(--esp-14);
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--canto-4);
   background: none;
   color: var(--tinta-suave);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--letra-12);
   text-align: left;
   cursor: pointer;
   user-select: none;
@@ -3547,7 +3555,7 @@ button.ab-pagina-nova:focus {
 .escolhas-atalho {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
   align-items: flex-start;
 }
 
@@ -3558,7 +3566,7 @@ button.ab-pagina-nova:focus {
 
 /* E-mail para o Crossref, na gaveta, logo abaixo da busca pelo DOI. */
 .email-crossref {
-  margin: -4px 0 12px;
+  margin: calc(var(--esp-4) * -1) 0 var(--esp-12);
 }
 .email-crossref summary {
   cursor: pointer;
@@ -3566,16 +3574,16 @@ button.ab-pagina-nova:focus {
 .email-crossref form {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--esp-6);
+  margin-top: var(--esp-6);
 }
 
 /* Seletor de tema (Claro / Escuro / Sistema), no topo do Painel. */
 .tema-seletor {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: var(--esp-8);
+  font-size: var(--letra-13);
 }
 .tema-rotulo {
   color: var(--tinta-suave);
@@ -3583,11 +3591,11 @@ button.ab-pagina-nova:focus {
 }
 .tema-opcao {
   height: 32px;
-  padding: 0 12px;
+  padding: 0 var(--esp-12);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
   color: var(--tinta-suave);
   cursor: pointer;
@@ -3611,8 +3619,8 @@ button.ab-pagina-nova:focus {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto auto;
-  column-gap: 12px;
-  padding: 6px 20px 6px 14px;
+  column-gap: var(--esp-12);
+  padding: var(--esp-6) var(--esp-20) var(--esp-6) var(--esp-14);
   background: var(--cab);
   border-bottom: 1px solid var(--borda);
 }
@@ -3620,9 +3628,9 @@ button.ab-pagina-nova:focus {
   grid-row: 1 / span 2;
   align-self: center;
   display: flex;
-  padding: 8px;
+  padding: var(--esp-8);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: transparent;
   cursor: pointer;
 }
@@ -3633,7 +3641,7 @@ button.ab-pagina-nova:focus {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--esp-12);
 }
 .cab-andar1 > .btn,
 .cab-andar1 > .aviso,
@@ -3644,12 +3652,12 @@ button.ab-pagina-nova:focus {
   min-width: 0;
 }
 .cab-norma {
-  padding: 2px 10px;
+  padding: var(--esp-2) var(--esp-10);
   border: 1px solid var(--chip-borda);
-  border-radius: 999px;
+  border-radius: var(--canto-redondo);
   background: var(--chip);
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   font-weight: 600;
 }
 
@@ -3657,21 +3665,21 @@ button.ab-pagina-nova:focus {
 .mn-barra {
   display: flex;
   align-items: center;
-  gap: 2px;
-  margin-left: -4px;
+  gap: var(--esp-2);
+  margin-left: calc(var(--esp-4) * -1);
 }
 .mn-menu {
   position: relative;
 }
 .mn-botao {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: transparent;
   color: var(--tinta);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--letra-13);
   cursor: pointer;
 }
 .mn-botao:hover {
@@ -3687,9 +3695,9 @@ button.ab-pagina-nova:focus {
   left: 0;
   z-index: 30;
   min-width: 280px;
-  padding: 6px;
+  padding: var(--esp-6);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--folha);
   box-shadow: var(--sombra);
 }
@@ -3697,15 +3705,15 @@ button.ab-pagina-nova:focus {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
   min-height: 34px;
-  padding: 0 10px 0 6px;
+  padding: 0 var(--esp-10) 0 var(--esp-6);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: transparent;
   color: var(--tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
   text-align: left;
   cursor: pointer;
 }
@@ -3738,17 +3746,17 @@ button.ab-pagina-nova:focus {
 }
 .mn-atalho {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .mn-separador {
   height: 1px;
-  margin: 6px 4px;
+  margin: var(--esp-6) var(--esp-4);
   background: var(--borda);
 }
 .mn-titulo {
-  padding: 6px 10px 4px 26px;
+  padding: var(--esp-6) var(--esp-10) var(--esp-4) var(--esp-26);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
 }
 
@@ -3800,17 +3808,17 @@ button.ab-pagina-nova:focus {
   width: 380px;
   max-height: 380px;
   overflow: auto;
-  padding: 6px;
+  padding: var(--esp-6);
   background: var(--folha);
   border: 1px solid var(--borda-forte);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   box-shadow: var(--sombra);
 }
 
 .opcao-obra {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
 }
 
 .obra-autores {
@@ -3823,13 +3831,13 @@ button.ab-pagina-nova:focus {
 }
 
 .obra-titulo {
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   color: var(--tinta-suave);
 }
 
 .obra-previa {
-  margin-top: 2px;
-  font-size: 12.5px;
+  margin-top: var(--esp-2);
+  font-size: var(--letra-12-5);
   color: var(--destaque-escuro);
 }
 
@@ -3838,7 +3846,7 @@ button.ab-pagina-nova:focus {
 }
 
 .linha-restantes {
-  margin: 4px 10px;
+  margin: var(--esp-4) var(--esp-10);
 }
 
 /* Citação escrita à mão que o Apud reconheceu */
@@ -3854,19 +3862,19 @@ button.ab-pagina-nova:focus {
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 8px;
+  gap: var(--esp-10);
+  padding: var(--esp-6) var(--esp-8);
   background: var(--folha);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   box-shadow: var(--sombra);
 }
 
 .aviso-citacao kbd {
-  padding: 0 5px;
+  padding: 0 var(--esp-5);
   border: 1px solid var(--borda-forte);
-  border-radius: 4px;
-  font-size: 11.5px;
+  border-radius: var(--canto-4);
+  font-size: var(--letra-11-5);
 }
 
 /* Citar mais leve (parte 3i): a janela completa por seções, a janelinha sob a citação e as listas de obras.
@@ -3876,28 +3884,28 @@ button.ab-pagina-nova:focus {
 .teclas {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  gap: var(--esp-4) var(--esp-14);
   margin: 0;
-  font-size: 12px;
+  font-size: var(--letra-12);
   color: var(--tinta-suave);
 }
 .teclas-par {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--esp-5);
   white-space: nowrap;
 }
 .teclas kbd {
   display: inline-block;
   min-width: 20px;
-  padding: 1px 6px;
+  padding: var(--esp-1) var(--esp-6);
   border: 1px solid var(--borda-forte);
   border-bottom-width: 2px;
-  border-radius: 5px;
+  border-radius: var(--canto-5);
   background: var(--cab);
   color: var(--tinta);
   font: inherit;
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 600;
   line-height: 1.4;
   text-align: center;
@@ -3908,8 +3916,8 @@ button.ab-pagina-nova:focus {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 8px 12px 8px 14px;
+  gap: var(--esp-1);
+  padding: var(--esp-8) var(--esp-12) var(--esp-8) var(--esp-14);
 }
 .opcao-obra::before {
   content: "";
@@ -3918,14 +3926,14 @@ button.ab-pagina-nova:focus {
   top: 9px;
   bottom: 9px;
   width: 3px;
-  border-radius: 3px;
+  border-radius: var(--canto-3);
   background: transparent;
 }
 .opcao-obra.quente::before {
   background: var(--destaque);
 }
 .opcao-obra .obra-autores {
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 600;
   line-height: 1.35;
 }
@@ -3938,29 +3946,29 @@ button.ab-pagina-nova:focus {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   line-height: 1.35;
   color: var(--tinta-suave);
 }
 .opcao-obra .obra-previa {
   align-self: flex-start;
-  margin-top: 4px;
-  padding: 1px 8px;
-  border-radius: 6px;
+  margin-top: var(--esp-4);
+  padding: var(--esp-1) var(--esp-8);
+  border-radius: var(--canto-6);
   background: var(--cab);
   border: 1px solid var(--borda);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   color: var(--destaque-escuro);
 }
 .menu-arroba {
   width: 400px;
-  padding: 6px;
+  padding: var(--esp-6);
   animation: entra-popover 0.12s ease-out;
 }
 .menu-arroba .rodape-menu,
 .janelinha-citacao .rodape-menu {
-  margin: 6px 6px 2px;
-  padding-top: 8px;
+  margin: var(--esp-6) var(--esp-6) var(--esp-2);
+  padding-top: var(--esp-8);
 }
 @keyframes entra-popover {
   from {
@@ -3979,9 +3987,9 @@ button.ab-pagina-nova:focus {
 .janela-fontes {
   max-height: 232px;
   overflow-y: auto;
-  padding: 4px;
+  padding: var(--esp-4);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   scrollbar-width: thin;
 }
 .janela-fontes .fonte {
@@ -3994,9 +4002,9 @@ button.ab-pagina-nova:focus {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 1px;
-  padding: 7px 12px 7px 14px;
-  border-radius: 8px;
+  gap: var(--esp-1);
+  padding: var(--esp-7) var(--esp-12) var(--esp-7) var(--esp-14);
+  border-radius: var(--canto-8);
 }
 .janela-fontes .fonte-escolha::before {
   content: "";
@@ -4005,14 +4013,14 @@ button.ab-pagina-nova:focus {
   top: 8px;
   bottom: 8px;
   width: 3px;
-  border-radius: 3px;
+  border-radius: var(--canto-3);
   background: transparent;
 }
 .janela-fontes .fonte-escolha.quente::before {
   background: var(--destaque);
 }
 .janela-fontes .obra-autores {
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 600;
 }
 .janela-fontes .obra-ano {
@@ -4020,14 +4028,14 @@ button.ab-pagina-nova:focus {
   color: var(--tinta-suave);
 }
 .janela-fontes .obra-titulo {
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   color: var(--tinta-suave);
 }
 .janela-obra {
-  padding: 10px 12px;
-  border-radius: 12px;
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-12);
   background: var(--fundo);
-  gap: 8px;
+  gap: var(--esp-8);
   transition: border-color 0.12s, box-shadow 0.12s;
 }
 .janela-obra.ativa {
@@ -4037,7 +4045,7 @@ button.ab-pagina-nova:focus {
 .janela-obra-nome {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--esp-1);
   overflow: hidden;
 }
 .janela-obra-nome .jc-nome-autor,
@@ -4049,9 +4057,9 @@ button.ab-pagina-nova:focus {
 .janela-onde input.curto {
   width: 200px;
   height: 34px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
 }
 .janela-onde input.curto:focus,
 .janela-onde input.curto:focus-visible {
@@ -4061,27 +4069,27 @@ button.ab-pagina-nova:focus {
 }
 .janela-previa {
   border: 1px solid var(--borda);
-  padding: 10px 14px;
+  padding: var(--esp-10) var(--esp-14);
 }
 .janela-previa .janela-rotulo {
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--tinta-suave);
 }
 .janela-previa .janela-texto {
-  font-size: 15px;
+  font-size: var(--letra-15);
 }
 
 .janela-secoes {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .janela-secao {
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--folha);
   overflow: hidden;
   transition: border-color 0.12s;
@@ -4093,13 +4101,13 @@ button.ab-pagina-nova:focus {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: var(--esp-8);
+  padding: var(--esp-10) var(--esp-12);
   border: 0;
   background: transparent;
   color: var(--tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
   text-align: left;
   cursor: pointer;
 }
@@ -4108,7 +4116,7 @@ button.ab-pagina-nova:focus {
 }
 .janela-secao-botao:focus-visible {
   outline-offset: -2px;
-  border-radius: 10px;
+  border-radius: var(--canto-10);
 }
 .janela-secao-botao svg {
   flex: none;
@@ -4129,18 +4137,18 @@ button.ab-pagina-nova:focus {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  padding: 1px 9px;
-  border-radius: 999px;
+  padding: var(--esp-1) var(--esp-9);
+  border-radius: var(--canto-redondo);
   background: var(--destaque-claro);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   color: var(--destaque-escuro);
 }
 .janela-secao-corpo {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 10px 14px 14px 36px;
+  gap: var(--esp-8);
+  padding: var(--esp-10) var(--esp-14) var(--esp-14) 36px;
   border-top: 1px solid var(--borda);
   background: var(--fundo);
 }
@@ -4155,11 +4163,11 @@ button.ab-pagina-nova:focus {
   overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: var(--esp-10);
+  padding: var(--esp-12);
   background: var(--folha);
   border: 1px solid var(--borda-forte);
-  border-radius: 14px;
+  border-radius: var(--canto-14);
   box-shadow: var(--sombra);
   animation: entra-popover 0.12s ease-out;
 }
@@ -4169,34 +4177,34 @@ button.ab-pagina-nova:focus {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .jc-obra {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 .jc-linha {
   display: flex;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 /* O texto livre antes e depois da obra (5d-2): o link discreto e as duas caixas. */
 .jc-automatica {
   display: block;
   font-size: 0.85em;
   color: var(--tinta-suave);
-  margin-top: 2px;
+  margin-top: var(--esp-2);
 }
 
 .jc-mais-texto {
   align-self: flex-start;
-  padding: 0 2px;
+  padding: 0 var(--esp-2);
   border: 0;
   background: transparent;
   color: var(--destaque);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   cursor: pointer;
 }
 .jc-mais-texto:hover {
@@ -4204,16 +4212,16 @@ button.ab-pagina-nova:focus {
 }
 .jc-texto-livre {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .jc-texto-livre input {
   flex: 1;
   min-width: 0;
   min-height: 0;
-  padding: 5px 10px;
+  padding: var(--esp-5) var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
-  font-size: 13.5px;
+  border-radius: var(--canto-10);
+  font-size: var(--letra-13-5);
 }
 .jc-texto-livre input::placeholder {
   color: var(--tinta-suave);
@@ -4229,10 +4237,10 @@ button.ab-pagina-nova:focus {
   min-width: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 7px 10px;
+  gap: var(--esp-8);
+  padding: var(--esp-7) var(--esp-10);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--fundo);
   color: var(--tinta);
   font: inherit;
@@ -4249,13 +4257,13 @@ button.ab-pagina-nova:focus {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--esp-1);
 }
 .jc-nome-autor {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 14px;
+  font-size: var(--letra-14);
   line-height: 1.35;
 }
 .jc-nome-autor .obra-ano {
@@ -4265,7 +4273,7 @@ button.ab-pagina-nova:focus {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   line-height: 1.35;
   color: var(--tinta-suave);
 }
@@ -4278,10 +4286,10 @@ button.ab-pagina-nova:focus {
   width: 104px;
   flex: none;
   min-height: 0;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
-  font-size: 14px;
+  border-radius: var(--canto-10);
+  font-size: var(--letra-14);
 }
 .jc-pagina::placeholder {
   color: var(--tinta-suave);
@@ -4303,7 +4311,7 @@ button.ab-pagina-nova:focus {
   height: 30px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: transparent;
   color: var(--tinta-suave);
   cursor: pointer;
@@ -4317,7 +4325,7 @@ button.ab-pagina-nova:focus {
 .jc-lista {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .jc-lista [role="listbox"] {
   max-height: 300px;
@@ -4330,28 +4338,28 @@ button.ab-pagina-nova:focus {
 .formas-do-autor {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: var(--esp-5);
 }
 .formas-rotulo {
   margin: 0;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
 }
 .formas-opcoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .formas-opcoes button {
   max-width: 100%;
-  padding: 4px 11px;
+  padding: var(--esp-4) var(--esp-11);
   border: 1px solid var(--borda-forte);
-  border-radius: 999px;
+  border-radius: var(--canto-redondo);
   background: var(--cab);
   color: var(--tinta);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   line-height: 1.35;
   text-align: left;
   cursor: pointer;
@@ -4376,40 +4384,40 @@ button.ab-pagina-nova:focus {
   }
 }
 .janela-secao-corpo .formas-do-autor {
-  margin-top: 4px;
+  margin-top: var(--esp-4);
 }
 
 .jc-previa {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  border-radius: 10px;
+  gap: var(--esp-2);
+  padding: var(--esp-8) var(--esp-12);
+  border-radius: var(--canto-10);
   background: var(--destaque-claro);
 }
 .jc-previa-rotulo {
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--tinta-suave);
 }
 .jc-previa .janela-texto {
-  font-size: 15px;
+  font-size: var(--letra-15);
 }
 .jc-acoes {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding-top: 2px;
+  gap: var(--esp-4);
+  padding-top: var(--esp-2);
 }
 .jc-acoes .btn.primario {
   min-width: 64px;
   height: 34px;
-  padding: 0 18px;
+  padding: 0 var(--esp-18);
 }
 .jc-rodape {
-  padding-top: 8px;
+  padding-top: var(--esp-8);
   border-top: 1px solid var(--borda);
 }
 .jc-menu {
@@ -4420,11 +4428,11 @@ button.ab-pagina-nova:focus {
   right: 0;
   bottom: 100%;
   min-width: 180px;
-  margin-bottom: 6px;
-  padding: 4px;
+  margin-bottom: var(--esp-6);
+  padding: var(--esp-4);
   background: var(--folha);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   box-shadow: var(--sombra);
 }
 
@@ -4434,13 +4442,13 @@ button.ab-pagina-nova:focus {
   z-index: 4;
   width: 26px;
   height: 28px;
-  margin-top: 4px;
+  margin-top: var(--esp-4);
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
   color: var(--tinta-suave);
   cursor: pointer;
@@ -4471,11 +4479,11 @@ button.ab-pagina-nova:focus {
   top: -9px;
   width: auto;
   height: auto;
-  padding-left: 11px;
+  padding-left: var(--esp-11);
   border-radius: 0;
   background: radial-gradient(circle at 4px 50%, var(--aviso-realce) 3px, transparent 3.5px) no-repeat;
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 600;
   line-height: 1.5;
   text-indent: 0;
@@ -4489,11 +4497,11 @@ button.ab-pagina-nova:focus {
   top: -9px;
   width: auto;
   height: auto;
-  padding-left: 11px;
+  padding-left: var(--esp-11);
   border-radius: 0;
   background: radial-gradient(circle at 4px 50%, var(--aviso-realce) 3px, transparent 3.5px) no-repeat;
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 600;
   line-height: 1.5;
   text-indent: 0;
@@ -4522,13 +4530,13 @@ button.ab-pagina-nova:focus {
 }
 .janelinha {
   width: 340px;
-  padding: 14px;
+  padding: var(--esp-14);
   background: var(--folha);
   color: var(--tinta);
   border: 1px solid var(--borda-forte);
-  border-radius: 14px;
+  border-radius: var(--canto-14);
   box-shadow: var(--sombra);
-  font-size: 13px;
+  font-size: var(--letra-13);
   line-height: 1.4;
   text-indent: 0;
   text-align: left;
@@ -4537,25 +4545,25 @@ button.ab-pagina-nova:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 .janelinha-origem {
   margin: 0;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .janelinha .dica {
-  margin: 4px 0 0;
+  margin: var(--esp-4) 0 0;
 }
 /* "O trabalho todo" (etapa 3b): a fonte e o tamanho, separados do "Aplicar a". */
 .janelinha-trabalho {
-  margin-top: 14px;
-  padding-top: 10px;
+  margin-top: var(--esp-14);
+  padding-top: var(--esp-10);
   border-top: 1px solid var(--borda);
 }
 .janelinha-secao {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
 }
 .janelinha-seg.janelinha-grade {
@@ -4572,9 +4580,9 @@ button.ab-pagina-nova:focus {
   border-top: 1px solid var(--borda-forte);
 }
 .janelinha-rotulo {
-  margin: 12px 0 5px;
+  margin: var(--esp-12) 0 var(--esp-5);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
 }
 .janelinha-so-este {
@@ -4586,26 +4594,26 @@ button.ab-pagina-nova:focus {
   display: inline-block;
   width: 6px;
   height: 6px;
-  margin: 0 3px 1px 2px;
+  margin: 0 var(--esp-3) var(--esp-1) var(--esp-2);
   border-radius: 50%;
   background: var(--aviso-realce);
 }
 .janelinha-seg {
   display: flex;
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   overflow: hidden;
   background: var(--cab);
 }
 .janelinha-seg button {
   flex: 1 1 0;
   height: 32px;
-  padding: 0 4px;
+  padding: 0 var(--esp-4);
   border: 0;
   background: none;
   color: var(--tinta-suave);
   font-weight: 600;
-  font-size: 13px;
+  font-size: var(--letra-13);
   cursor: pointer;
 }
 .janelinha-seg button + button {
@@ -4622,9 +4630,9 @@ button.ab-pagina-nova:focus {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--esp-8);
   width: 100%;
-  padding: 7px 0;
+  padding: var(--esp-7) 0;
   border: 0;
   background: none;
   text-align: left;
@@ -4635,7 +4643,7 @@ button.ab-pagina-nova:focus {
   flex: none;
   width: 36px;
   height: 20px;
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--borda-forte);
 }
 .janelinha-tg::after {
@@ -4645,7 +4653,7 @@ button.ab-pagina-nova:focus {
   left: 2px;
   width: 16px;
   height: 16px;
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--papel);
 }
 .janelinha-chave.on .janelinha-tg {
@@ -4657,16 +4665,16 @@ button.ab-pagina-nova:focus {
 }
 .janelinha-aviso,
 .janelinha-personalizar {
-  margin-top: 4px;
+  margin-top: var(--esp-4);
 }
 .janelinha-personalizar-botao {
-  padding: 2px 4px;
+  padding: var(--esp-2) var(--esp-4);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: none;
   color: var(--tinta-suave);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   cursor: pointer;
 }
@@ -4678,50 +4686,50 @@ button.ab-pagina-nova:focus {
 }
 .janelinha-personalizar-campos {
   display: grid;
-  gap: 6px;
-  margin-top: 4px;
-  padding: 8px;
+  gap: var(--esp-6);
+  margin-top: var(--esp-4);
+  padding: var(--esp-8);
   border: 1px solid var(--borda-forte);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--cab);
 }
 .janelinha-personalizar-campo {
   display: grid;
   grid-template-columns: 64px 1fr;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-6);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
 }
 .janelinha-personalizar-campo input {
   height: 28px;
-  padding: 0 8px;
+  padding: 0 var(--esp-8);
   border: 1px solid var(--borda-forte);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--fundo);
   color: var(--tinta);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .janelinha-personalizar-dica {
   margin: 0;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .janelinha-personalizar-erro {
   margin: 0;
   color: var(--erro-forte);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .janelinha-personalizar-aplicar {
   justify-self: end;
 }
 .janelinha-erro {
-  margin: 10px 0 0;
-  padding: 8px 10px;
-  border-radius: 8px;
-  font-size: 12px;
+  margin: var(--esp-10) 0 0;
+  padding: var(--esp-8) var(--esp-10);
+  border-radius: var(--canto-8);
+  font-size: var(--letra-12);
 }
 .janelinha-aviso {
   background: var(--aviso-fundo);
@@ -4736,12 +4744,12 @@ button.ab-pagina-nova:focus {
 .janelinha-pe {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--esp-8);
+  margin-top: var(--esp-12);
 }
 .janelinha-pe .btn {
   min-height: 32px;
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .janelinha-pe .btn:disabled {
   opacity: 0.55;
@@ -4752,7 +4760,7 @@ button.ab-pagina-nova:focus {
 .quadro-valores {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
   /* Cresce primeiro (antes do espaço vazio da barra) até o tamanho do texto, mas na hora de
      quebrar a linha da barra conta só 120 px: assim ele encolhe (com "…") e não empurra o
      "Ver elementos" para a segunda linha (1000 px de largura). */
@@ -4760,14 +4768,14 @@ button.ab-pagina-nova:focus {
   min-width: 0;
   max-width: max-content;
   height: 32px;
-  margin: 0 4px;
-  padding: 0 10px 0 12px;
+  margin: 0 var(--esp-4);
+  padding: 0 var(--esp-10) 0 var(--esp-12);
   overflow: hidden;
   border: 1px solid var(--chip-borda);
-  border-radius: 16px;
+  border-radius: var(--canto-16);
   background: var(--chip);
   color: var(--tinta);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   cursor: pointer;
 }
 .quadro-valores:hover {
@@ -4789,12 +4797,12 @@ button.ab-pagina-nova:focus {
 .texto > .bloco-sobre:not(.quebra) {
   outline: 1px dashed var(--borda-forte);
   outline-offset: 6px;
-  border-radius: 4px;
+  border-radius: var(--canto-4);
 }
 .texto.ProseMirror-focused > .bloco-selecionado:not(.quebra) {
   outline: 1.5px solid var(--destaque);
   outline-offset: 6px;
-  border-radius: 4px;
+  border-radius: var(--canto-4);
 }
 .texto > .bloco-arrastado {
   opacity: 0.45;
@@ -4806,13 +4814,13 @@ button.ab-pagina-nova:focus {
   z-index: 4;
   width: 20px;
   height: 28px;
-  margin-top: 4px;
+  margin-top: var(--esp-4);
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: none;
   color: var(--tinta-suave);
   cursor: grab;
@@ -4834,9 +4842,9 @@ body.arrastando-bloco * {
   position: absolute;
   z-index: 5;
   height: 0;
-  margin-top: -1px;
+  margin-top: calc(var(--esp-1) * -1);
   border-top: 2px solid var(--destaque);
-  border-radius: 2px;
+  border-radius: var(--canto-2);
   pointer-events: none;
 }
 .linha-de-soltura::before {
@@ -4854,15 +4862,15 @@ body.arrastando-bloco * {
 .janelinha-mover {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 12px;
+  gap: var(--esp-8);
+  margin-top: var(--esp-12);
 }
 .janelinha-mover .btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-6);
   min-height: 32px;
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .janelinha-mover .btn:disabled {
   opacity: 0.55;
@@ -4875,9 +4883,9 @@ body.arrastando-bloco * {
 }
 .fb.fb-texto {
   width: auto;
-  gap: 6px;
-  padding: 0 10px;
-  font-size: 13px;
+  gap: var(--esp-6);
+  padding: 0 var(--esp-10);
+  font-size: var(--letra-13);
 }
 @media (max-width: 1180px) {
   .fb-rotulo {
@@ -4894,14 +4902,14 @@ body.arrastando-bloco * {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--esp-8);
   width: 100%;
-  margin: 0 0 12px;
-  padding: 4px 0;
+  margin: 0 0 var(--esp-12);
+  padding: var(--esp-4) 0;
   border: 0;
   background: none;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   text-align: left;
   cursor: pointer;
 }
@@ -4910,7 +4918,7 @@ body.arrastando-bloco * {
   flex: none;
   width: 36px;
   height: 20px;
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--borda-forte);
 }
 .previa-tg::after {
@@ -4920,7 +4928,7 @@ body.arrastando-bloco * {
   left: 2px;
   width: 16px;
   height: 16px;
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--papel);
 }
 .previa-chave.on .previa-tg {
@@ -4942,10 +4950,10 @@ body.arrastando-bloco * {
   display: flex;
   flex-direction: column;
   overflow: auto;
-  padding: 16px 20px 24px;
+  padding: var(--esp-16) var(--esp-20) var(--esp-24);
   background: var(--folha);
   border-left: 1px solid var(--borda);
-  font-size: 13px;
+  font-size: var(--letra-13);
   line-height: 1.4;
 }
 .pc > * {
@@ -4954,30 +4962,30 @@ body.arrastando-bloco * {
 .pc-topo {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .pc-titulo {
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 .pc-caminho {
-  margin: 2px 0 0;
+  margin: var(--esp-2) 0 0;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .pc-dica {
-  margin: 4px 0 10px;
+  margin: var(--esp-4) 0 var(--esp-10);
 }
 .pc-vazio {
-  margin: 20px 0;
+  margin: var(--esp-20) 0;
 }
 .pc-modo {
-  margin: 0 0 12px;
+  margin: 0 0 var(--esp-12);
 }
 .pc-modo button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 /* A bolinha âmbar discreta: o bloco tem "só este". */
 .pc-ponto {
@@ -4989,18 +4997,18 @@ body.arrastando-bloco * {
 }
 .pc-abas {
   display: flex;
-  gap: 4px;
-  margin: 0 0 6px;
+  gap: var(--esp-4);
+  margin: 0 0 var(--esp-6);
   border-bottom: 1px solid var(--borda);
 }
 .pc-abas button {
-  margin-bottom: -1px;
-  padding: 6px 10px;
+  margin-bottom: calc(var(--esp-1) * -1);
+  padding: var(--esp-6) var(--esp-10);
   border: 0;
   border-bottom: 2px solid transparent;
   background: none;
   color: var(--tinta-suave);
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
   cursor: pointer;
 }
@@ -5017,27 +5025,27 @@ body.arrastando-bloco * {
 }
 /* O grupo "Notas" do Editor de modelo (14e): as linhas das notas, juntas, com um título. */
 .pc-grupo {
-  margin-top: 4px;
+  margin-top: var(--esp-4);
 }
 .pc-grupo-nome {
-  margin: 16px 0 0;
-  padding-top: 10px;
+  margin: var(--esp-16) 0 0;
+  padding-top: var(--esp-10);
   border-top: 1px solid var(--borda);
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 700;
 }
 .pc-secao-nome {
-  margin: 16px 0 0;
-  padding-top: 10px;
+  margin: var(--esp-16) 0 0;
+  padding-top: var(--esp-10);
   border-top: 1px solid var(--borda);
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .pc-linha {
-  padding: 10px 0;
+  padding: var(--esp-10) 0;
   border-bottom: 1px solid var(--borda);
 }
 .pc-linha:last-child {
@@ -5047,11 +5055,11 @@ body.arrastando-bloco * {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 4px 8px;
-  margin-bottom: 5px;
+  gap: var(--esp-4) var(--esp-8);
+  margin-bottom: var(--esp-5);
 }
 .pc-rotulo {
-  font-size: 13px;
+  font-size: var(--letra-13);
   font-weight: 600;
 }
 .pc-cadeado {
@@ -5062,15 +5070,15 @@ body.arrastando-bloco * {
 .pc-origem {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--esp-5);
   margin-left: auto;
   color: var(--tinta-suave);
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
 }
 .pc-nota,
 .pc-fora {
-  margin: 5px 0 0;
-  font-size: 11.5px;
+  margin: var(--esp-5) 0 0;
+  font-size: var(--letra-11-5);
   line-height: 1.4;
 }
 .pc-nota {
@@ -5080,20 +5088,20 @@ body.arrastando-bloco * {
   color: var(--aviso-texto);
 }
 .pc-aviso {
-  margin: 8px 0 0;
-  padding: 7px 9px;
-  border-radius: 8px;
+  margin: var(--esp-8) 0 0;
+  padding: var(--esp-7) var(--esp-9);
+  border-radius: var(--canto-8);
   background: var(--aviso-fundo);
   color: var(--aviso-texto);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .pc-voltar {
-  margin: 6px 0 0;
+  margin: var(--esp-6) 0 0;
   padding: 0;
   border: 0;
   background: none;
   color: var(--destaque-escuro);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   cursor: pointer;
 }
@@ -5115,19 +5123,19 @@ body.arrastando-bloco * {
 }
 .pc-lista-personalizar {
   display: grid;
-  gap: 6px;
+  gap: var(--esp-6);
   min-width: 0;
 }
 .pc-select,
 .pc-campo {
   width: 100%;
   height: 32px;
-  padding: 0 8px;
+  padding: 0 var(--esp-8);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
   color: var(--tinta);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .pc-campo:focus-visible,
 .pc-select:focus-visible,
@@ -5139,16 +5147,16 @@ body.arrastando-bloco * {
 .pc-destaque {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .pc-destaque button {
   height: 28px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 14px;
+  border-radius: var(--canto-14);
   background: var(--cab);
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -5158,11 +5166,11 @@ body.arrastando-bloco * {
   color: var(--destaque-escuro);
 }
 .pc-chave {
-  padding: 2px 0;
+  padding: var(--esp-2) 0;
 }
 .pc-norma {
-  margin-top: 18px;
-  padding-top: 10px;
+  margin-top: var(--esp-18);
+  padding-top: var(--esp-10);
   border-top: 1px solid var(--borda);
 }
 .pc-norma summary {
@@ -5170,11 +5178,11 @@ body.arrastando-bloco * {
   font-weight: 600;
 }
 .pc-norma ul {
-  margin: 8px 0 0;
-  padding-left: 18px;
+  margin: var(--esp-8) 0 0;
+  padding-left: var(--esp-18);
 }
 .pc-norma li {
-  margin-bottom: 6px;
+  margin-bottom: var(--esp-6);
 }
 @media (max-width: 1100px) {
   .pc {
@@ -5184,8 +5192,8 @@ body.arrastando-bloco * {
 
 /* A lista "Fora da norma" das Configurações (3e-3). */
 .fora-da-norma-lista .fora-titulo {
-  margin: 12px 0 4px;
-  font-size: 12px;
+  margin: var(--esp-12) 0 var(--esp-4);
+  font-size: var(--letra-12);
   font-weight: 700;
   color: var(--tinta-suave);
 }
@@ -5195,14 +5203,14 @@ body.arrastando-bloco * {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--esp-10);
 }
 .fora-itens > li {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 2px;
-  padding-bottom: 10px;
+  gap: var(--esp-2);
+  padding-bottom: var(--esp-10);
   border-bottom: 1px solid var(--borda);
 }
 .fora-itens > li:last-child {
@@ -5215,7 +5223,7 @@ body.arrastando-bloco * {
   display: block;
 }
 .fora-itens .btn {
-  margin-top: 4px;
+  margin-top: var(--esp-4);
 }
 
 /* Etapa 3g-2: as partes do trabalho no editor. O divisor do apêndice e do anexo
@@ -5223,8 +5231,8 @@ body.arrastando-bloco * {
    título: não se apaga nem se seleciona) e a letra na etiqueta da margem. O editor
    não imita o PDF: só a estrutura (letra, página nova). */
 .texto > .parte-depois {
-  margin: 28px 0 12px;
-  padding: 6px 0;
+  margin: var(--esp-28) 0 var(--esp-12);
+  padding: var(--esp-6) 0;
   font-weight: 600;
 }
 .texto > .parte-depois::after {
@@ -5241,30 +5249,30 @@ body.arrastando-bloco * {
   margin-right: 0;
 }
 .texto > .glossario {
-  margin: 18px 0;
-  padding: 10px 12px;
+  margin: var(--esp-18) 0;
+  padding: var(--esp-10) var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--fundo-claro);
 }
 .texto > .glossario::after {
   content: "Glossário";
 }
 .texto .glossario-dica {
-  margin: 0 0 6px;
+  margin: 0 0 var(--esp-6);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   user-select: none;
 }
 .texto .glossario-novo {
-  margin: 6px 0 0;
-  padding: 2px 8px;
+  margin: var(--esp-6) 0 0;
+  padding: var(--esp-2) var(--esp-8);
   border: 1px dashed var(--borda-forte);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: transparent;
   color: var(--tinta-suave);
   font: inherit;
-  font-size: 12px;
+  font-size: var(--letra-12);
   cursor: pointer;
 }
 .texto .glossario-novo:hover,
@@ -5273,7 +5281,7 @@ body.arrastando-bloco * {
   color: var(--destaque);
 }
 .texto .termo-do-glossario {
-  margin: 2px 0;
+  margin: var(--esp-2) 0;
 }
 .texto .palavra-do-termo {
   font-weight: 600;
@@ -5294,8 +5302,8 @@ body.arrastando-bloco * {
 :is(.texto, .campo-da-nota) .referencia-cruzada {
   background: var(--destaque-claro);
   color: var(--destaque-escuro);
-  border-radius: 6px;
-  padding: 1px 6px;
+  border-radius: var(--canto-6);
+  padding: var(--esp-1) var(--esp-6);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -5311,10 +5319,10 @@ body.arrastando-bloco * {
 
 /* Etapa 3g-2: as linhas das listas de ilustrações e de tabelas, na Abertura. */
 .ab-linhas-da-lista {
-  margin: 4px 0 6px;
+  margin: var(--esp-4) 0 var(--esp-6);
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: var(--letra-14);
   line-height: 1.6;
 }
 .ab-linhas-da-lista .ab-prefixo {
@@ -5325,7 +5333,7 @@ body.arrastando-bloco * {
 .opcao-referencia {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--esp-10);
 }
 .referencia-icone {
   display: inline-flex;
@@ -5337,7 +5345,7 @@ body.arrastando-bloco * {
   flex: 1;
   min-width: 0;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
 }
 .referencia-numero {
   font-weight: 600;
@@ -5346,7 +5354,7 @@ body.arrastando-bloco * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   color: var(--tinta-suave);
 }
 .referencia-atual {
@@ -5375,22 +5383,22 @@ body.arrastando-bloco * {
 .troca-de-norma .grupo-form {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .troca-item {
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 14px;
+  gap: var(--esp-8);
+  font-size: var(--letra-14);
 }
 .troca-botoes {
   display: flex;
   justify-content: flex-end;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .troca-perde {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 
 /* Etapa 3j-2 -------------------------------------------------------------- */
@@ -5402,10 +5410,10 @@ body.arrastando-bloco * {
 .ab-recolhida {
   flex-wrap: wrap;
   max-width: 100%;
-  margin-left: -6px;
+  margin-left: calc(var(--esp-6) * -1);
   color: var(--tinta);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   text-align: left;
 }
 .ab-recolhida .ab-divisor-nome {
@@ -5434,42 +5442,42 @@ body.arrastando-bloco * {
 .ab-opcao-seta {
   flex: none;
   color: var(--tinta-suave);
-  font-size: 11px;
+  font-size: var(--letra-11);
 }
 .ab-subopcoes {
   display: flex;
   flex-direction: column;
-  margin: 0 0 4px 14px;
-  padding-left: 8px;
+  margin: 0 0 var(--esp-4) var(--esp-14);
+  padding-left: var(--esp-8);
   border-left: 1px solid var(--borda-forte);
 }
 .ab-subopcao {
-  padding: 5px 10px;
-  font-size: 13.5px;
+  padding: var(--esp-5) var(--esp-10);
+  font-size: var(--letra-13-5);
 }
 .ab-outro-idioma {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 2px 4px 6px 10px;
-  padding: 8px;
+  gap: var(--esp-6);
+  margin: var(--esp-2) var(--esp-4) var(--esp-6) var(--esp-10);
+  padding: var(--esp-8);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
 }
 .ab-outro-idioma label {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
 }
 .ab-outro-idioma input {
-  padding: 4px 6px;
+  padding: var(--esp-4) var(--esp-6);
   border: 1px solid var(--borda-forte);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--folha);
   color: var(--tinta);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
 }
 .ab-outro-idioma input:focus {
   border-color: var(--destaque);
@@ -5481,18 +5489,18 @@ body.arrastando-bloco * {
 
 /* As tabelinhas da errata e das listas de siglas e de símbolos. */
 .ab-tabela-caixa {
-  margin-top: 8px;
+  margin-top: var(--esp-8);
 }
 .ab-tabela {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--letra-14);
   table-layout: fixed;
 }
 .ab-tabela th {
-  padding: 2px 6px 4px;
+  padding: var(--esp-2) var(--esp-6) var(--esp-4);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   text-align: left;
 }
@@ -5501,7 +5509,7 @@ body.arrastando-bloco * {
   width: 92px;
 }
 .ab-tabela td {
-  padding: 2px 3px;
+  padding: var(--esp-2) var(--esp-3);
   vertical-align: top;
 }
 .ab-tabela .ab-tabela-acao {
@@ -5521,13 +5529,13 @@ body.arrastando-bloco * {
   box-sizing: border-box;
   width: 100%;
   min-height: 28px;
-  padding: 3px 6px;
+  padding: var(--esp-3) var(--esp-6);
   border: 1px solid transparent;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: none;
   color: var(--tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
@@ -5563,19 +5571,19 @@ body.arrastando-bloco * {
   margin: 0;
 }
 .ab-mais-linha {
-  margin-top: 6px;
+  margin-top: var(--esp-6);
 }
 .ab-referencia {
   flex-direction: column;
   align-items: stretch;
-  gap: 2px;
+  gap: var(--esp-2);
 }
 
 /* A folha de aprovação: a banca, um membro abaixo do outro, como no PDF. */
 .ab-peca-linhas {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: var(--esp-1);
 }
 .ab-peca-linha {
   display: block;
@@ -5583,7 +5591,7 @@ body.arrastando-bloco * {
 .ab-peca-banca {
   flex-direction: column;
   align-items: stretch;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .ab-peca-banca > .ab-peca-rotulo {
   width: auto;
@@ -5594,29 +5602,29 @@ body.arrastando-bloco * {
 .ab-banca {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .ab-membro {
   margin: 0;
-  padding: 6px 10px 8px;
+  padding: var(--esp-6) var(--esp-10) var(--esp-8);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
 }
 .ab-membro legend {
-  padding: 0 4px;
+  padding: 0 var(--esp-4);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
 }
 .ab-membro-campos {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px 10px;
+  gap: var(--esp-6) var(--esp-10);
 }
 .ab-membro-campo {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
   min-width: 0;
 }
 .ab-membro-campo.nome {
@@ -5624,32 +5632,32 @@ body.arrastando-bloco * {
 }
 .ab-parte-rotulo {
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .ab-membro-campo input {
   width: 100%;
   box-sizing: border-box;
-  padding: 4px 6px;
+  padding: var(--esp-4) var(--esp-6);
   border: 1px solid var(--borda-forte);
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: var(--cab);
   color: var(--tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 .ab-membro-campo input:focus {
   border-color: var(--destaque);
   outline: none;
 }
 .ab-parte-dica {
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .ab-membro-botoes,
 .ab-banca-botoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
+  gap: var(--esp-6);
+  margin-top: var(--esp-6);
 }
 .ab-banca-botoes {
   margin-top: 0;
@@ -5665,18 +5673,18 @@ body.arrastando-bloco * {
 .ab-titulo-repetido-lugar {
   max-width: 792px;
   margin: 0 auto;
-  padding: 6px 24px 0 140px;
-  font-size: 12px;
+  padding: var(--esp-6) var(--esp-24) 0 140px;
+  font-size: var(--letra-12);
 }
 .ab-titulo-repetido {
   display: flex;
   align-items: baseline;
-  gap: 10px;
+  gap: var(--esp-10);
   width: 100%;
   margin: 0;
-  padding: 2px 6px;
+  padding: var(--esp-2) var(--esp-6);
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--canto-4);
   background: none;
   color: var(--tinta-suave);
   font: inherit;
@@ -5723,9 +5731,9 @@ button.ab-titulo-repetido:focus-visible {
 }
 .ab-titulo-repetido-volta {
   flex: none;
-  padding: 0 8px;
+  padding: 0 var(--esp-8);
   border: 1px solid var(--borda);
-  border-radius: 7px;
+  border-radius: var(--canto-7);
   background: var(--cab);
   color: var(--destaque);
   font: inherit;
@@ -5762,18 +5770,18 @@ button.ab-titulo-repetido:focus-visible {
 }
 .marcas-do-autor {
   display: inline-flex;
-  gap: 3px;
+  gap: var(--esp-3);
   flex-shrink: 0;
 }
 .marca-do-autor {
   min-width: 24px;
   height: 24px;
-  padding: 0 6px;
+  padding: 0 var(--esp-6);
   border: 1px solid var(--borda-forte);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   background: none;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
@@ -5789,19 +5797,19 @@ button.ab-titulo-repetido:focus-visible {
 .lista-de-afiliacoes {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: var(--esp-6);
   min-width: 0;
 }
 .linha-afiliacao {
   display: flex;
-  gap: 6px;
+  gap: var(--esp-6);
   align-items: center;
 }
 .numero-da-afiliacao {
   width: 24px;
   flex-shrink: 0;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   color: var(--tinta-suave);
   font-variant-numeric: tabular-nums;
@@ -5810,23 +5818,23 @@ button.ab-titulo-repetido:focus-visible {
   flex: 1;
   min-width: 0;
   height: 36px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 .afiliacoes-dos-autores {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding-top: 4px;
+  gap: var(--esp-4);
+  padding-top: var(--esp-4);
 }
 .afiliacao-do-autor {
   display: flex;
-  gap: 8px;
+  gap: var(--esp-8);
   align-items: center;
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .nome-na-afiliacao {
   flex: 1;
@@ -5838,16 +5846,16 @@ button.ab-titulo-repetido:focus-visible {
 .previa-das-afiliacoes {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 10px 12px;
-  border-radius: 8px;
+  gap: var(--esp-2);
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-8);
   background: var(--fundo);
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   line-height: 1.5;
 }
 .previa-das-afiliacoes .rotulo-da-previa {
-  margin-bottom: 2px;
-  font-size: 12px;
+  margin-bottom: var(--esp-2);
+  font-size: var(--letra-12);
   font-weight: 600;
   color: var(--tinta-suave);
 }
@@ -5855,7 +5863,7 @@ button.ab-titulo-repetido:focus-visible {
   font-weight: 600;
 }
 .previa-afiliacao.em-nota {
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   color: var(--tinta-suave);
 }
 
@@ -5868,7 +5876,7 @@ button.ab-titulo-repetido:focus-visible {
   display: none;
   position: absolute;
   width: 11px;
-  margin-left: -5px;
+  margin-left: calc(var(--esp-5) * -1);
   cursor: col-resize;
   z-index: 2;
 }
@@ -5879,7 +5887,7 @@ button.ab-titulo-repetido:focus-visible {
   bottom: 0;
   left: 4px;
   width: 3px;
-  border-radius: 2px;
+  border-radius: var(--canto-2);
   background: var(--destaque);
 }
 .com-divisa > .divisa-da-coluna {
@@ -5889,11 +5897,11 @@ button.ab-titulo-repetido:focus-visible {
   display: none;
   position: absolute;
   transform: translate(-50%, calc(-100% - 6px));
-  padding: 3px 8px;
-  border-radius: 6px;
+  padding: var(--esp-3) var(--esp-8);
+  border-radius: var(--canto-6);
   background: var(--tinta);
   color: var(--folha);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
@@ -5926,22 +5934,22 @@ body.arrastando-divisa * {
   left: 0;
   z-index: 30;
   width: 290px;
-  padding: 12px 14px;
+  padding: var(--esp-12) var(--esp-14);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
   background: var(--folha);
   color: var(--tinta);
   border: 1px solid var(--borda-forte);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   box-shadow: var(--sombra);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .largura-campo {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: var(--esp-10);
 }
 .largura-rotulo {
   font-weight: 600;
@@ -5949,15 +5957,15 @@ body.arrastando-divisa * {
 .largura-numero {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-6);
   color: var(--tinta-suave);
 }
 .largura-numero .campo {
   width: 64px;
   height: 30px;
-  padding: 0 8px;
+  padding: 0 var(--esp-8);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--folha);
   color: var(--tinta);
   font: inherit;
@@ -5967,8 +5975,8 @@ body.arrastando-divisa * {
 .largura-acoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  padding-top: 4px;
+  gap: var(--esp-6);
+  padding-top: var(--esp-4);
   border-top: 1px solid var(--borda);
 }
 .largura-acoes .btn {
@@ -5977,7 +5985,7 @@ body.arrastando-divisa * {
 .largura-dica,
 .largura-problema {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--letra-12);
   color: var(--tinta-suave);
 }
 .largura-problema {
@@ -5993,9 +6001,9 @@ body.arrastando-divisa * {
 
 /* Etapa 3l-2: a nota discreta do quadro numa norma sem quadro (a APA), como a da Abertura. */
 .texto .tabela .nota-do-quadro {
-  margin: 6px 0 0;
+  margin: var(--esp-6) 0 0;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-style: italic;
   text-indent: 0;
   user-select: none;
@@ -6017,18 +6025,18 @@ body.arrastando-divisa * {
 /* Parte 4b-1: as abas do Painel (Trabalhos | Modelos), como no protótipo. */
 .topo-abas {
   display: flex;
-  gap: 4px;
-  margin-left: 12px;
+  gap: var(--esp-4);
+  margin-left: var(--esp-12);
 }
 .topo-aba {
   height: 34px;
-  padding: 0 14px;
+  padding: 0 var(--esp-14);
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--canto-redondo);
   background: none;
   color: var(--tinta-suave);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--letra-14);
   font-weight: 600;
   cursor: pointer;
 }
@@ -6042,9 +6050,9 @@ body.arrastando-divisa * {
 
 /* A galeria dos modelos (Galeria.tsx): cartões em três colunas, como no protótipo. */
 .gl-secao {
-  margin: 28px 0 12px;
+  margin: var(--esp-28) 0 var(--esp-12);
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -6052,7 +6060,7 @@ body.arrastando-divisa * {
 .gl-grade {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: var(--esp-16);
 }
 @media (max-width: 860px) {
   .gl-grade {
@@ -6062,10 +6070,10 @@ body.arrastando-divisa * {
 .gl-cartao {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 16px;
+  gap: var(--esp-10);
+  padding: var(--esp-16);
   border: 1px solid var(--borda);
-  border-radius: 14px;
+  border-radius: var(--canto-14);
   background: var(--folha);
 }
 .gl-cartao:hover {
@@ -6075,16 +6083,16 @@ body.arrastando-divisa * {
   height: 120px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px 18px;
+  gap: var(--esp-6);
+  padding: var(--esp-14) var(--esp-18);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--papel);
 }
 .gl-miniatura i {
   display: block;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--canto-2);
   background: var(--papel-linha);
 }
 .gl-miniatura i.curta {
@@ -6093,34 +6101,34 @@ body.arrastando-divisa * {
 .gl-miniatura i.gl-titulo {
   width: 55%;
   height: 6px;
-  margin: 0 auto 6px;
+  margin: 0 auto var(--esp-6);
   background: var(--papel-titulo);
 }
 .gl-miniatura img {
   display: block;
   max-width: 40%;
   max-height: 28px;
-  margin: 0 auto 6px;
+  margin: 0 auto var(--esp-6);
   object-fit: contain;
 }
 .gl-cabeca {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .gl-nome {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--esp-2);
 }
 .gl-nome b {
   overflow-wrap: anywhere;
 }
 .gl-linha {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .gl-usar {
   align-self: flex-start;
@@ -6129,7 +6137,7 @@ body.arrastando-divisa * {
 .gl-problema {
   margin: 0;
   color: var(--erro-texto);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .gl-cartao.com-problema {
   border-style: dashed;
@@ -6137,7 +6145,7 @@ body.arrastando-divisa * {
 .gl-bases {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 16px;
+  gap: var(--esp-4) var(--esp-16);
 }
 
 /* O menu que abre de um botão (MenuSuspenso.tsx): o mesmo desenho dos menus do cabeçalho. */
@@ -6156,9 +6164,9 @@ body.arrastando-divisa * {
 .cab-seletor {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--esp-4);
   font: inherit;
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   font-weight: 600;
   cursor: pointer;
 }
@@ -6168,7 +6176,7 @@ body.arrastando-divisa * {
   color: var(--destaque-escuro);
 }
 .cab-norma-seta {
-  font-size: 10px;
+  font-size: var(--letra-10);
 }
 .cab-andar1 > .ms-menu {
   flex: none;
@@ -6181,23 +6189,23 @@ body.arrastando-divisa * {
 .janela-do-nome-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--esp-12);
 }
 .modelos-da-pessoa {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 14px;
-  margin-top: 10px;
+  gap: var(--esp-4) var(--esp-14);
+  margin-top: var(--esp-10);
 }
 
 /* As pastas dos trabalhos (parte 4b-2): cartões de pasta acima da lista, como no protótipo, e a linha do trabalho com o ⋯. */
 .pa-voltar {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-bottom: 10px;
-  padding-left: 8px;
+  gap: var(--esp-4);
+  margin-bottom: var(--esp-10);
+  padding-left: var(--esp-8);
 }
 .pa-voltar.alvo,
 .pa-pasta.alvo {
@@ -6207,8 +6215,8 @@ body.arrastando-divisa * {
 .pa-titulo {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-bottom: 6px;
+  gap: var(--esp-8);
+  margin-bottom: var(--esp-6);
 }
 .pa-titulo h1 {
   margin: 0;
@@ -6217,8 +6225,8 @@ body.arrastando-divisa * {
 .pa-pastas {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 12px;
-  margin: 0 0 20px;
+  gap: var(--esp-12);
+  margin: 0 0 var(--esp-20);
   padding: 0;
   list-style: none;
 }
@@ -6226,7 +6234,7 @@ body.arrastando-divisa * {
 .pa-nova {
   position: relative;
   border: 1px solid var(--borda);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   background: var(--folha);
 }
 .pa-pasta:hover {
@@ -6243,12 +6251,12 @@ body.arrastando-divisa * {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: var(--esp-4);
   width: 100%;
   height: 100%;
-  padding: 14px 16px;
+  padding: var(--esp-14) var(--esp-16);
   border: 0;
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   background: transparent;
   color: inherit;
   text-align: left;
@@ -6256,19 +6264,19 @@ body.arrastando-divisa * {
 }
 .pa-abrir .ic {
   color: var(--destaque-escuro);
-  margin-bottom: 4px;
+  margin-bottom: var(--esp-4);
 }
 .pa-nova .pa-abrir {
   flex-direction: row;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
   color: var(--tinta-suave);
 }
 .pa-nova .pa-abrir .ic {
   margin-bottom: 0;
 }
 .pa-nome {
-  padding-right: 28px;
+  padding-right: var(--esp-28);
   font-weight: 600;
   overflow-wrap: anywhere;
 }
@@ -6276,7 +6284,7 @@ body.arrastando-divisa * {
   padding-right: 0;
 }
 .pa-quantos {
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
   color: var(--tinta-suave);
 }
 .pa-mais {
@@ -6307,7 +6315,7 @@ body.arrastando-divisa * {
   background: transparent;
 }
 .linha-acoes {
-  padding-right: 12px;
+  padding-right: var(--esp-12);
 }
 /* O título da tabela acompanha as colunas, que ganharam o ⋯ no fim. */
 .tabela > .linha.cabecalho {
@@ -6316,8 +6324,8 @@ body.arrastando-divisa * {
 .pa-destinos {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin: 0 0 14px;
+  gap: var(--esp-6);
+  margin: 0 0 var(--esp-14);
   padding: 0;
   list-style: none;
   max-height: 50vh;
@@ -6326,11 +6334,11 @@ body.arrastando-divisa * {
 .pa-destino {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--esp-10);
   width: 100%;
-  padding: 10px 12px;
+  padding: var(--esp-10) var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--folha);
   color: inherit;
   text-align: left;
@@ -6352,13 +6360,13 @@ body.arrastando-divisa * {
 /* O selo "Modelo novo" ao lado do modelo, na lista dos trabalhos: só o contorno, para não brigar com o selo do modelo. */
 .selo-novo {
   display: inline-block;
-  margin-left: 6px;
-  padding: 1px 9px;
+  margin-left: var(--esp-6);
+  padding: var(--esp-1) var(--esp-9);
   border: 1px solid var(--destaque);
-  border-radius: 999px;
+  border-radius: var(--canto-redondo);
   background: transparent;
   color: var(--destaque);
-  font-size: 12px;
+  font-size: var(--letra-12);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -6376,17 +6384,17 @@ body.arrastando-divisa * {
   align-items: center;
   justify-content: center;
   border: 2px dashed var(--destaque);
-  border-radius: 14px;
+  border-radius: var(--canto-14);
   background: color-mix(in srgb, var(--destaque-claro) 92%, transparent);
   color: var(--destaque-escuro);
-  font-size: 18px;
+  font-size: var(--letra-18);
   pointer-events: none;
   z-index: 40;
 }
 /* A frase num cartão, para não brigar com o texto da página que fica por baixo. */
 .gl-solta b {
-  padding: 14px 24px;
-  border-radius: 12px;
+  padding: var(--esp-14) var(--esp-24);
+  border-radius: var(--canto-12);
   background: var(--folha);
   box-shadow: var(--sombra);
 }
@@ -6402,26 +6410,26 @@ body.arrastando-divisa * {
   align-items: flex-start;
 }
 .im-pergunta .opcao-escolha input {
-  margin-top: 4px;
+  margin-top: var(--esp-4);
 }
 .im-pequeno {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .im-avisos {
   margin: 0;
-  padding: 8px 12px 8px 28px;
-  border-radius: 8px;
+  padding: var(--esp-8) var(--esp-12) var(--esp-8) var(--esp-28);
+  border-radius: var(--canto-8);
   background: var(--aviso-fundo);
   color: var(--aviso-texto);
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   line-height: 1.45;
 }
 
 /* A faixa no alto do trabalho: fica até a pessoa decidir. */
 .faixa-do-modelo {
   flex: none;
-  gap: 12px;
+  gap: var(--esp-12);
 }
 
 /* A janela "o modelo mudou". A lista de mudanças rola dentro da janela quando é longa. */
@@ -6433,13 +6441,13 @@ body.arrastando-divisa * {
 }
 .mm-revisoes {
   margin: 0;
-  padding-left: 20px;
-  font-size: 13.5px;
+  padding-left: var(--esp-20);
+  font-size: var(--letra-13-5);
 }
 .mm-nota {
   display: block;
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .mm-linhas {
   margin: 0;
@@ -6447,14 +6455,14 @@ body.arrastando-divisa * {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
   min-height: 0;
   overflow-y: auto;
 }
 .mm-linha {
   border: 1px solid var(--borda);
-  border-radius: 10px;
-  padding: 10px 12px;
+  border-radius: var(--canto-10);
+  padding: var(--esp-10) var(--esp-12);
 }
 .mm-linha.on {
   border-color: var(--chip-borda);
@@ -6463,34 +6471,34 @@ body.arrastando-divisa * {
 .mm-linha label {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
+  gap: var(--esp-10);
   cursor: pointer;
 }
 .mm-linha input {
-  margin-top: 3px;
+  margin-top: var(--esp-3);
 }
 .mm-corpo {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--esp-3);
   min-width: 0;
 }
 .mm-titulo {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px 10px;
+  gap: var(--esp-6) var(--esp-10);
 }
 .mm-quem {
   color: var(--tinta-suave);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .mm-valor {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
-  font-size: 13.5px;
+  gap: var(--esp-4) var(--esp-8);
+  font-size: var(--letra-13-5);
 }
 .mm-rotulo {
   color: var(--tinta-suave);
@@ -6507,7 +6515,7 @@ body.arrastando-divisa * {
 }
 .mm-escolha {
   color: var(--aviso-texto);
-  font-size: 12.5px;
+  font-size: var(--letra-12-5);
 }
 .mm-botoes {
   flex: none;
@@ -6522,35 +6530,35 @@ body.arrastando-divisa * {
 .gl-estilo {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 .gl-estilo-revista {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 10px 12px;
+  gap: var(--esp-8);
+  margin-top: var(--esp-8);
+  padding: var(--esp-10) var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--fundo-claro);
 }
 .gl-estilo-escolhido {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
-  padding: 8px 10px;
+  gap: var(--esp-4) var(--esp-10);
+  padding: var(--esp-8) var(--esp-10);
   border: 1px solid var(--destaque);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--destaque-claro);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .gl-estilo-escolhido .aviso-form {
   flex-basis: 100%;
 }
 .gl-estilo-origem {
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .gl-achados {
   list-style: none;
@@ -6559,7 +6567,7 @@ body.arrastando-divisa * {
   max-height: 220px;
   overflow-y: auto;
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--folha);
 }
 .gl-achados li + li {
@@ -6569,9 +6577,9 @@ body.arrastando-divisa * {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
+  gap: var(--esp-1);
   width: 100%;
-  padding: 7px 10px;
+  padding: var(--esp-7) var(--esp-10);
   border: 0;
   background: transparent;
   color: var(--tinta);
@@ -6591,11 +6599,11 @@ body.arrastando-divisa * {
   color: var(--tinta-suave);
 }
 .gl-achado-nome {
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
 }
 .gl-achado-info {
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .gl-importar-csl {
   display: flex;
@@ -6605,12 +6613,12 @@ body.arrastando-divisa * {
    O Editor de modelo (4b-6a): o cabeçalho, o índice dos 7 módulos e o "Alterado". */
 .cab-do-editor-de-modelo {
   grid-template-rows: auto;
-  padding-top: 10px;
-  padding-bottom: 10px;
+  padding-top: var(--esp-10);
+  padding-bottom: var(--esp-10);
 }
 .cab-do-editor-de-modelo .em-aviso {
   grid-column: 1 / -1;
-  margin: 8px -20px -10px -14px;
+  margin: var(--esp-8) calc(var(--esp-20) * -1) calc(var(--esp-10) * -1) calc(var(--esp-14) * -1);
 }
 .em-titulo {
   min-width: 0;
@@ -6618,32 +6626,32 @@ body.arrastando-divisa * {
 .em-titulo h1 {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--esp-10);
   margin: 0;
-  font-size: 17px;
+  font-size: var(--letra-17);
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .em-titulo .dica {
-  margin: 2px 0 0;
-  font-size: 12.5px;
+  margin: var(--esp-2) 0 0;
+  font-size: var(--letra-12-5);
 }
 .em-selo {
   flex: none;
-  padding: 2px 9px;
+  padding: var(--esp-2) var(--esp-9);
   border: 1px solid var(--chip-borda);
-  border-radius: 999px;
+  border-radius: var(--canto-redondo);
   background: var(--chip);
   color: var(--destaque-escuro);
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
   font-weight: 600;
 }
 .em-indice {
   width: 250px;
   flex: none;
-  padding: 14px 12px 24px;
+  padding: var(--esp-14) var(--esp-12) var(--esp-24);
   border-right: 1px solid var(--borda);
   background: var(--cab);
   overflow: auto;
@@ -6651,11 +6659,11 @@ body.arrastando-divisa * {
 .em-busca {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--esp-6);
   height: 34px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 9px;
+  border-radius: var(--canto-9);
   background: var(--fundo);
   color: var(--tinta-suave);
 }
@@ -6670,19 +6678,19 @@ body.arrastando-divisa * {
   background: none;
   color: var(--tinta);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .em-so-mudou {
-  margin: 8px 0 2px;
-  padding: 6px 2px;
+  margin: var(--esp-8) 0 var(--esp-2);
+  padding: var(--esp-6) var(--esp-2);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--letra-13);
   color: var(--tinta);
 }
 .em-cadeia {
-  margin: 4px 2px 6px;
+  margin: var(--esp-4) var(--esp-2) var(--esp-6);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
   line-height: 1.5;
 }
 .em-cadeia b {
@@ -6692,20 +6700,20 @@ body.arrastando-divisa * {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 14px 6px 4px;
+  margin: var(--esp-14) var(--esp-6) var(--esp-4);
   color: var(--tinta-suave);
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 .em-numero {
   min-width: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
+  padding: 0 var(--esp-5);
+  border-radius: var(--canto-redondo);
   background: var(--destaque-claro);
   color: var(--destaque-escuro);
-  font-size: 11px;
+  font-size: var(--letra-11);
   text-align: center;
   letter-spacing: 0;
 }
@@ -6713,15 +6721,15 @@ body.arrastando-divisa * {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--esp-8);
   width: 100%;
-  padding: 5px 8px;
+  padding: var(--esp-5) var(--esp-8);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--canto-7);
   background: none;
   color: var(--tinta);
   font: inherit;
-  font-size: 13.5px;
+  font-size: var(--letra-13-5);
   text-align: left;
   cursor: pointer;
 }
@@ -6742,36 +6750,36 @@ body.arrastando-divisa * {
 }
 .em-depois,
 .em-vazio {
-  margin: 2px 8px 0;
+  margin: var(--esp-2) var(--esp-8) 0;
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .em-contagem {
-  margin: 12px 4px 6px;
+  margin: var(--esp-12) var(--esp-4) var(--esp-6);
   color: var(--tinta-suave);
-  font-size: 12px;
+  font-size: var(--letra-12);
 }
 .em-achado {
   flex-direction: column;
   align-items: flex-start;
-  gap: 1px;
+  gap: var(--esp-1);
 }
 .em-onde {
   color: var(--tinta-suave);
-  font-size: 11.5px;
+  font-size: var(--letra-11-5);
   font-weight: 400;
 }
 .pc-alterado {
   margin-left: auto;
-  padding: 1px 8px;
-  border-radius: 999px;
+  padding: var(--esp-1) var(--esp-8);
+  border-radius: var(--canto-redondo);
   background: var(--destaque-claro);
   color: var(--destaque-escuro);
-  font-size: 11px;
+  font-size: var(--letra-11);
   font-weight: 700;
 }
 .pc-linha.pc-achada {
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   box-shadow: 0 0 0 2px var(--destaque);
 }
 .cab-do-editor-de-modelo .cab-simbolo {
@@ -6781,31 +6789,31 @@ body.arrastando-divisa * {
   grid-row: 2;
 }
 .em-estilo {
-  margin: 4px 0 10px;
-  padding: 12px;
+  margin: var(--esp-4) 0 var(--esp-10);
+  padding: var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--fundo);
 }
 .em-estilo .pc-rotulo {
   display: block;
-  margin: 0 0 4px;
+  margin: 0 0 var(--esp-4);
 }
 .em-estilo-nome {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 8px;
+  gap: var(--esp-8);
+  margin: 0 0 var(--esp-8);
 }
 .em-estilo-nome .pc-origem {
   margin-left: 0;
 }
 .em-estilo .btn {
-  margin-bottom: 6px;
+  margin-bottom: var(--esp-6);
 }
 .em-nota-do-estilo {
-  padding: 10px 12px;
-  border-radius: 8px;
+  padding: var(--esp-10) var(--esp-12);
+  border-radius: var(--canto-8);
   background: var(--fundo);
 }
 
@@ -6813,11 +6821,11 @@ body.arrastando-divisa * {
 .em-instituicao {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin: 4px 0 10px;
-  padding: 12px;
+  gap: var(--esp-10);
+  margin: var(--esp-4) 0 var(--esp-10);
+  padding: var(--esp-12);
   border: 1px solid var(--borda);
-  border-radius: 10px;
+  border-radius: var(--canto-10);
   background: var(--fundo);
 }
 .em-instituicao .pc-nota {
@@ -6826,33 +6834,33 @@ body.arrastando-divisa * {
 .em-campo > span {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .em-campo .pc-origem,
 .em-campo .pc-alterado {
   margin-left: 0;
 }
 .em-rotulo-logo {
-  margin: 2px 0 -4px;
+  margin: var(--esp-2) 0 calc(var(--esp-4) * -1);
 }
 .em-logo {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--esp-12);
 }
 .em-logo img {
   width: 72px;
   height: 72px;
   object-fit: contain;
-  padding: 6px;
+  padding: var(--esp-6);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--papel);
 }
 .em-logo-botoes {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--esp-6);
 }
 .em-instituicao > .btn {
   align-self: flex-start;
@@ -6863,7 +6871,7 @@ body.arrastando-divisa * {
   max-width: 720px;
 }
 .biblioteca-da-pessoa .fontes {
-  margin-top: 12px;
+  margin-top: var(--esp-12);
 }
 
 /* A fonte da figura ou tabela ligada a uma obra (5e-5): o botão "Fonte da obra…" da barra e a janelinha dele. */
@@ -6877,23 +6885,23 @@ body.arrastando-divisa * {
   left: 0;
   z-index: 30;
   width: 330px;
-  padding: 12px 14px;
+  padding: var(--esp-12) var(--esp-14);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--esp-8);
   background: var(--folha);
   color: var(--tinta);
   border: 1px solid var(--borda-forte);
-  border-radius: 12px;
+  border-radius: var(--canto-12);
   box-shadow: var(--sombra);
-  font-size: 13px;
+  font-size: var(--letra-13);
 }
 .menu-da-fonte .campo {
   width: 100%;
   height: 32px;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--folha);
   color: var(--tinta);
   font: inherit;
@@ -6912,9 +6920,9 @@ body.arrastando-divisa * {
 .fonte-da-obra-escolha {
   display: block;
   width: 100%;
-  padding: 6px 8px;
+  padding: var(--esp-6) var(--esp-8);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: none;
   color: inherit;
   font: inherit;
@@ -6928,19 +6936,19 @@ body.arrastando-divisa * {
 }
 .fonte-da-obra-escolha .dica-form {
   display: block;
-  margin: 2px 0 0;
+  margin: var(--esp-2) 0 0;
 }
 .fonte-escolhida {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--esp-8);
   overflow-wrap: anywhere;
 }
 .fonte-campo {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--esp-4);
 }
 .fonte-rotulo {
   font-weight: 600;
@@ -6952,9 +6960,9 @@ body.arrastando-divisa * {
 
 /* A referência da obra no texto (5f-3b): só a referência, na forma da lista, sem moldura de bloco de lista. */
 .texto .referencia-da-obra {
-  margin: 10px 0;
-  padding: 2px 0;
-  border-radius: 6px;
+  margin: var(--esp-10) 0;
+  padding: var(--esp-2) 0;
+  border-radius: var(--canto-6);
   user-select: none;
 }
 .texto .referencia-da-obra.ProseMirror-selectednode {
@@ -6965,9 +6973,9 @@ body.arrastando-divisa * {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 10px;
-  padding: 4px 8px;
-  border-radius: 6px;
+  gap: var(--esp-10);
+  padding: var(--esp-4) var(--esp-8);
+  border-radius: var(--canto-6);
   cursor: pointer;
   line-height: 1.5;
   user-select: text;
@@ -6993,34 +7001,34 @@ body.arrastando-divisa * {
 .trazer-obras {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--esp-10);
 }
 .trazer-caixa {
   flex: none;
-  margin: 3px 6px 0 0;
+  margin: var(--esp-3) var(--esp-6) 0 0;
   width: 16px;
   height: 16px;
   accent-color: var(--destaque);
 }
 .trazer-perdas {
-  margin: 4px 0 0 22px;
-  font-size: 13px;
+  margin: var(--esp-4) 0 0 var(--esp-22);
+  font-size: var(--letra-13);
   color: var(--tinta-suave);
 }
 .trazer-perdas summary {
   cursor: pointer;
 }
 .trazer-perdas ul {
-  margin: 4px 0 0;
-  padding-left: 18px;
+  margin: var(--esp-4) 0 0;
+  padding-left: var(--esp-18);
 }
 /* A lista de obras trazidas (5f-4b, 5f-5a): a etiqueta "já está na biblioteca" com mais destaque que o texto cinza. */
 .trazer-lista .marca-da-busca {
-  margin-top: 4px;
-  padding: 1px 8px;
+  margin-top: var(--esp-4);
+  padding: var(--esp-1) var(--esp-8);
 }
 .sem-obra-topo {
-  margin-top: 14px;
+  margin-top: var(--esp-14);
 }
 /* O nome do arquivo PDF, na parte "Não achei a obra" da lista (5f-5a). */
 .nome-do-pdf {
@@ -7030,15 +7038,15 @@ body.arrastando-divisa * {
 /* O aviso à vista na linha de uma obra: o DOI achado no PDF pode ser de outra obra (5f-5a). */
 .alerta-da-obra {
   display: block;
-  margin-top: 6px;
-  padding: 6px 8px;
-  font-size: 12.5px;
+  margin-top: var(--esp-6);
+  padding: var(--esp-6) var(--esp-8);
+  font-size: var(--letra-12-5);
 }
 .levar-obras {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--esp-8);
 }
 .menu-levar {
   position: absolute;
@@ -7048,20 +7056,20 @@ body.arrastando-divisa * {
   display: flex;
   flex-direction: column;
   min-width: 250px;
-  margin-top: 4px;
-  padding: 4px;
+  margin-top: var(--esp-4);
+  padding: var(--esp-4);
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--folha);
   box-shadow: var(--sombra);
 }
 .menu-levar-item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 7px 10px;
+  gap: var(--esp-2);
+  padding: var(--esp-7) var(--esp-10);
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--canto-6);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -7104,17 +7112,17 @@ body.arrastando-divisa * {
 .etapa-do-cronograma {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 64px auto 64px auto;
-  gap: 6px;
+  gap: var(--esp-6);
   align-items: center;
-  font-size: 14px;
+  font-size: var(--letra-14);
 }
 .etapa-do-cronograma input {
   width: 100%;
   height: 36px;
   min-width: 0;
-  padding: 0 10px;
+  padding: 0 var(--esp-10);
   border: 1px solid var(--borda-forte);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--cab);
-  font-size: 14px;
+  font-size: var(--letra-14);
 }

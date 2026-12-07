@@ -65,7 +65,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 20. **As expressões latinas contra as páginas do Word** (14d-2): o Word decide as páginas sozinho, e o Apud não sabe se duas notas ficam na mesma página. A etapa 6 decide o que fazer (por exemplo, a forma curta onde não dá para garantir a página) e conversa com o Francisco antes.
 21. **O PDF/A e o typst.ts** (3n-0): o Apud está numa versão de teste do typst.ts (a versão está no `package.json`). Antes do PDF/A, refazer a comparação dos PDFs com o typst.ts 0.8 estável (o método está em `documentos/estado/3n-0.md`) e conferir se ele já deixa escolher o padrão do PDF no compilador do navegador (hoje, só por dentro, `set_pdf_opts`) e dois padrões juntos (o PDF/A e o PDF/UA; hoje, o compilador do Node aceita um só).
 
-## Polimento (decisão 26)
+## Polimento (decisão 26; desde a decisão 39, só o acabamento do que já existe)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
 2. **Os endereços da janela "Sobre o Apud" são texto para copiar** (5a). Para abrir o navegador, o Tauri precisaria do plugin "opener", que o programa não tem.
 3. **Só um nível de pastas**, como a decisão 14 pedia (4b). A lista geral mostra só os trabalhos fora das pastas. Ver no uso se faz falta mais de um nível.
@@ -78,12 +78,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
    - numa célula de tabela, o menu de estilo fica desabilitado mostrando "Parágrafo";
    - a faixa "No PDF: …" da barra fica cortada a 1000 px quando o nome do estilo é longo;
    - o Enter no fim de uma citação ou de um título com texto cria um parágrafo novo, que pode deixar uma linha vazia antes do parágrafo de baixo (o Alt+Enter vai direto a ele).
-8. **Da marca** (0d):
-   - duas abelhas pequenas ao mesmo tempo, quando a Prévia atualiza durante a exportação do PDF (a regra "uma em movimento por vez" não é imposta pelo código);
-   - o progresso das seções em células do favo, ideia do kit;
-   - o protótipo ainda tem o logo, o ícone e as animações antigos. Atualizar só se o Francisco quiser;
-   - **o voo da abelha da citação à lista de referências** (decisão 36; escolha do Francisco, 02/12/2026). A lista como texto no editor já existe desde a 5d-2; falta o movimento, e o Francisco ainda decide se ele funciona.
-9. **"Ir até a citação" não existe** (14c): nem a gaveta nem o cartão da obra levam à citação. Quando existir, a citação de uma nota de rodapé leva ao número da nota e abre a janela dela (escolha do Francisco, 07/12/2026; plano, item 17).
+8. **Da marca** (0d): duas abelhas pequenas ao mesmo tempo, quando a Prévia atualiza durante a exportação do PDF (a regra "uma em movimento por vez" não é imposta pelo código).
 
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
@@ -95,6 +90,22 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 5. **Ler o texto de um PDF escaneado (só imagem)** (OCR; 5f-5a): hoje o Apud diz que não achou texto e abre a busca por título.
 6. **Ler o PDF direto do endereço colado** (5f-5b): hoje a mensagem pede para baixar o PDF e arrastar para a gaveta (o leitor de Rust devolve só texto). Guardar o PDF junto da obra também fica para depois.
 7. **Páginas que só mostram os dados depois de rodar scripts** (5f-5b): o leitor de Rust não executa JavaScript; a página chega sem dados e a mensagem oferece "Adicionar à mão".
+8. **O redesenho e a revisão completa (decisão 39, 07/12/2026)** (plano, "O redesenho e a revisão completa"): depois da V2, uma revisão completa do código e da UI/UX, com o sistema de design como primeiro passo (a escala das letras e dos espaçamentos, os componentes e a documentação), sobre as variáveis de medida da 0e. Entram nele:
+   - **o que a 0e deixou escrito à mão, de propósito:** os valores acima de 28 px (medidas de uma peça só: larguras, recuos), os tamanhos em `em` e `rem` (0,72em, 0,85em, 0,9rem e 0,95em de letra; 0,5em e outros de espaço), os `vh`, o 1,5 px do canto do desenho da abelha, as alturas de linha, os pesos da letra e as bordas de 1 px. O redesenho decide sobre eles;
+   - **a escala:** os valores quase iguais (11, 11,5 e 12 px; 12, 12,5 e 13 px de letra; os 20 espaçamentos de 1 a 28 px) viram uma escala curta, e os nomes das variáveis (que hoje trazem o valor em px) mudam junto;
+   - **a citação mais quieta no texto** (só a cor do acento, com o fundo ao passar o mouse ou ao selecionar; iA Writer e Bear);
+   - **a coluna de texto de 62 a 68 caracteres e o tema opcional "papel"** (branco quente; muda cor e tipografia aprovadas em 23/11/2026: só com o aval do Francisco, depois de ver lado a lado);
+   - **o voo da abelha da citação à lista de referências** (decisão 36; escolha do Francisco, 02/12/2026). A lista como texto no editor já existe desde a 5d-2; falta o movimento, e o Francisco ainda decide se ele funciona;
+   - **o progresso das seções em células do favo** (ideia do kit da marca);
+   - **o protótipo ainda tem o logo, o ícone e as animações antigos.** Atualizar só se o Francisco quiser.
+9. **Ideias novas que saíram do Polimento (decisão 39, 07/12/2026)** (plano, "Ideias novas que saíram do Polimento"):
+   - **"ir até a citação" não existe** (14c): nem a gaveta nem o cartão da obra levam à citação. Quando existir, a citação de uma nota de rodapé leva ao número da nota e abre a janela dela (escolha do Francisco, 07/12/2026);
+   - **escrever a nota de rodapé no pé da página, dentro do editor** (pedido na 14c), em vez da janela da nota;
+   - **a prévia ao vivo das regras** (ideia 28, do Mettzer);
+   - **as escolhas prontas como atalho** (ideia 10);
+   - **a miniatura de verdade dos modelos** (ideia 13), feita pelo Typst e guardada por revisão;
+   - **clicar na Prévia leva ao trecho no editor** (ideia 39, do Typst app);
+   - **a paleta de comandos Ctrl+K.**
 
 ## Sem parte ainda: decidir com o Francisco
 1. **A tabela longa no pé da página pode não se acertar** (3l-1). Quando só a primeira linha cabe no fim da página, o "(continua)" aumenta o cabeçalho, a tabela pula de página, o "(continua)" some, e ela volta. O Typst desiste depois de 5 tentativas ("layout did not converge"), e a tabela sai repetindo o título sem o "(continua)". A correção muda o PDF das tabelas de hoje. Na 3m, o Francisco preferiu deixar fora; a recomendação do Claude é uma parte curta própria, no Opus.

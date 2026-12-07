@@ -1223,7 +1223,7 @@ function MenuDeBlocos({ controle }: { controle: ControleDaBarra }) {
       style={{ left: estado.posicao.x, top: estado.posicao.y }}
     >
       {estado.itens.length === 0 ? (
-        <p className="dica" style={{ margin: 8 }}>
+        <p className="dica com-margem">
           Nenhum bloco com esse nome.
         </p>
       ) : (
@@ -1262,7 +1262,7 @@ function MenuDoArroba({ controle, previa, referenciaDaNota }: { controle: Contro
   return (
     <div ref={caixa} className="menu-arroba" role="listbox" aria-label={controle.modo === "outra-obra" ? "Acrescentar outra obra à citação" : "Citar uma obra"}>
       {!haObras && (
-        <p className="dica" style={{ margin: 8 }}>
+        <p className="dica com-margem">
           {estado.totalDeObras === 0 ? "Você ainda não cadastrou nenhuma obra." : "Nenhuma obra com esse nome. Continue escrevendo para seguir como texto."}
         </p>
       )}
@@ -1395,7 +1395,7 @@ function MenuDaReferenciaCruzada({ controle }: { controle: ControleDaReferenciaC
   return (
     <div ref={caixa} className="menu-arroba menu-referencia" role="listbox" aria-label="Escolher a figura ou a tabela da referência">
       {estado.semAlvos && (
-        <p className="dica" style={{ margin: 8 }}>
+        <p className="dica com-margem">
           O texto ainda não tem figuras nem tabelas. Insira uma para poder apontar para ela.
         </p>
       )}

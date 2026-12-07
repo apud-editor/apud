@@ -1,5 +1,5 @@
 /* A base visual do Apud: a fonte e as cores dos dois temas (Claro e Escuro).
-   As cores só existem aqui; o resto dos estilos usa as variáveis (var(--nome)).
+   As cores e as medidas só existem aqui; o resto dos estilos usa as variáveis (var(--nome)).
    Os valores vêm da tabela de claude/v2-identidade-visual.md. A Prévia do PDF
    fica sempre branca (--papel), porque é o PDF como sairá impresso. */
 
@@ -45,6 +45,74 @@
   font-weight: 700;
   font-display: swap;
   src: url("/fontes/open-sans/OpenSans-700-italic.woff2") format("woff2");
+}
+
+/* Medidas: o tamanho da letra, os cantos arredondados e os espaços (padding, margin e gap
+   de 1 a 28 px). Valem para os dois temas, por isso estão uma vez só.
+   Os valores são os de hoje, sem escala. A escala é do redesenho, depois da V2.
+   O número no nome é o valor em px de hoje (--letra-12-5 é 12,5 px). Nenhum valor se junta a
+   outro: o 12,5 continua 12,5, mesmo ao lado do 13.
+   Toda tela usa estas variáveis (var(--nome)); o teste de src/tema/tema.test.ts barra o número solto.
+   Ficam de fora e continuam escritas onde estão: as alturas de linha, os pesos da letra, as larguras
+   e alturas de peças, as bordas de 1 px, os valores acima de 28 px (medidas de uma peça só), os
+   valores em em, rem, % e vh, e o que as animações da marca usam. Um recuo negativo é
+   calc(var(--esp-N) * -1). Comentário de cada uma: onde ela mais aparece. */
+:root {
+  /* O tamanho da letra. */
+  --letra-10: 10px; /* o número pequeno do botão (sup) e a seta do seletor de norma */
+  --letra-11: 11px; /* rótulos pequenos em caixa-alta: selos, etiquetas da Abertura, grupos do menu de tipos */
+  --letra-11-5: 11.5px; /* títulos de seção pequenos, o rodapé do menu e o nome do divisor da Abertura */
+  --letra-12: 12px; /* textos de apoio: dicas da Abertura, quebras, tamanhos do espaço */
+  --letra-12-5: 12.5px; /* as dicas (.dica, .dica-form), o título e a prévia de cada obra, o selo da norma */
+  --letra-13: 13px; /* botões (.btn), avisos e o texto das peças da Abertura */
+  --letra-13-5: 13.5px; /* a tabela de trabalhos, as faixas de erro e de aviso, a referência pronta */
+  --letra-14: 14px; /* o texto corrido da interface: campos de formulário, autores, obras (é também o tamanho-base da página) */
+  --letra-15: 15px; /* o título h5 do texto, a Abertura e o texto das janelas de Prévia */
+  --letra-15-5: 15.5px; /* o título h4 do texto (só ali) */
+  --letra-17: 17px; /* o título h3 do texto e o título da tela do Editor de modelo (.em-titulo h1) */
+  --letra-18: 18px; /* o título da janela de citar (.janela-citacao h2) e a área de soltar da galeria (.gl-solta) */
+  --letra-19: 19px; /* o título h2 do texto (só ali) */
+  --letra-20: 20px; /* o nome do trabalho no topo da tela (.campo-nome) */
+  --letra-22: 22px; /* o título h1 do texto (só ali) */
+  --letra-28: 28px; /* o título da tela do Painel (.painel-cabecalho h1) */
+
+  /* Os cantos arredondados. O 50% do círculo e o 0 ficam escritos onde estão. */
+  --canto-2: 2px; /* marcas pequenas: a linha de soltura, a divisa da coluna, o botão de texto */
+  --canto-3: 3px; /* a opção de obra e a escolha da fonte */
+  --canto-4: 4px; /* a seleção, as quebras, a nota de rodapé e as peças da Abertura */
+  --canto-5: 5px; /* o número do cartão e as teclas */
+  --canto-6: 6px; /* itens pequenos: o texto selecionado, a estrutura (.nav), os botões do tamanho do espaço */
+  --canto-7: 7px; /* itens de lista de tipos e os botões pequenos da Abertura */
+  --canto-8: 8px; /* campos de formulário, linhas de autor e as caixas pequenas (o canto mais usado) */
+  --canto-9: 9px; /* a escolha segmentada e a caixa de busca */
+  --canto-10: 10px; /* caixas e cartões: a lista de tipos, o aviso do tipo, o cartão da citação */
+  --canto-12: 12px; /* os menus de blocos e de tipos, a tabela e os grupos de escolhas */
+  --canto-14: 14px; /* as janelinhas (citação, Ajustes) e o cartão da galeria */
+  --canto-16: 16px; /* o quadro de valores */
+  --canto-18: 18px; /* o botão de tipo (.tipo-botao) */
+  --canto-redondo: 999px; /* o canto todo redondo: as pílulas (selo da norma, seletor de norma, resumo da janela) */
+
+  /* Os espaços (padding, margin e gap). */
+  --esp-1: 1px; /* um fio de ar: o texto, a citação e os selos */
+  --esp-2: 2px; /* entre linhas coladas: o menu do rodapé, as dicas, a Abertura */
+  --esp-3: 3px; /* ajustes finos em peças da Abertura, tabelas e notas */
+  --esp-4: 4px; /* entre o rótulo e o campo; dentro do texto, das tabelas e das janelinhas */
+  --esp-5: 5px; /* o recuo das ferramentas, do cartão de número e dos itens de tipo */
+  --esp-6: 6px; /* entre botões e dentro de grupos de formulário */
+  --esp-7: 7px; /* o recuo de botões de tipo, da estrutura e dos avisos com ponto */
+  --esp-8: 8px; /* o espaço de todo dia: tabelas, rótulos, ações de formulário (o mais usado) */
+  --esp-9: 9px; /* selos e resumos de janela */
+  --esp-10: 10px; /* campos e linhas de formulário, itens de janela */
+  --esp-11: 11px; /* o texto e as opções de forma */
+  --esp-12: 12px; /* entre grupos: o transformar-em, a estrutura, os ícones */
+  --esp-14: 14px; /* o topo, a barra de ferramentas e os botões */
+  --esp-16: 16px; /* a tira da estrutura, o espaço, as caixas */
+  --esp-18: 18px; /* o painel da norma, listas de referências */
+  --esp-20: 20px; /* o topo, a estrutura e as faixas de aviso */
+  --esp-22: 22px; /* grupos de escolhas e a Abertura */
+  --esp-24: 24px; /* o texto, as quebras e o painel (cabeçalho e conteúdo) */
+  --esp-26: 26px; /* o divisor da Abertura e o título do menu */
+  --esp-28: 28px; /* as seções da galeria e o nome no Painel */
 }
 
 /* Tema Claro (também vale antes de o tema ser escolhido). */
@@ -163,7 +231,7 @@
 
 :root {
   font-family: "Open Sans", "Segoe UI", system-ui, sans-serif;
-  font-size: 14px;
+  font-size: var(--letra-14);
   color: var(--tinta);
   background: var(--fundo);
 }

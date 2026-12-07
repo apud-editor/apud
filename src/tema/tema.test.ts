@@ -88,6 +88,8 @@ describe("seletor de tema (tela)", () => {
   });
 });
 
+const ehMedida = (v: string) => /^--(letra|canto|esp)-/.test(v);
+
 describe("CSS: cores só nas variáveis dos temas", () => {
   const app = readFileSync("src/App.css", "utf-8");
   const tema = readFileSync("src/tema/tema.css", "utf-8");
@@ -102,6 +104,7 @@ describe("CSS: cores só nas variáveis dos temas", () => {
     const claro = tema.slice(tema.indexOf(':root[data-tema="claro"]'), tema.indexOf(':root[data-tema="escuro"]'));
     const escuro = tema.slice(tema.indexOf(':root[data-tema="escuro"]'));
     for (const v of usadas) {
+      if (ehMedida(v)) continue; // as medidas valem para os dois temas: ver o teste de baixo
       expect(claro, `${v} no claro`).toContain(`${v}:`);
       expect(escuro, `${v} no escuro`).toContain(`${v}:`);
     }
@@ -115,5 +118,81 @@ describe("CSS: cores só nas variáveis dos temas", () => {
     expect(app).not.toMatch(/Inter/);
     expect(tema + app).not.toMatch(/https?:\/\//);
     expect(tema).toContain('font-family: "Open Sans"');
+  });
+});
+
+// As medidas (0e): o tamanho da letra, os cantos e os espaços de 1 a 28 px têm nome em tema.css,
+// uma vez só (valem para os dois temas). A escala delas é do redesenho, depois da V2.
+describe("CSS: medidas só nas variáveis do tema.css", () => {
+  const tema = readFileSync("src/tema/tema.css", "utf-8");
+  const arquivos = {
+    "App.css": readFileSync("src/App.css", "utf-8"),
+    "marca.css": readFileSync("src/marca/marca.css", "utf-8"),
+    "abelha.css": readFileSync("src/marca/abelha.css", "utf-8"),
+  };
+  const semComentarios = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
+
+  /** Os valores (o que vem depois do ":") de cada declaração das propriedades pedidas. */
+  function valoresDe(css: string, propriedade: RegExp): { propriedade: string; valor: string }[] {
+    const achados: { propriedade: string; valor: string }[] = [];
+    for (const m of semComentarios(css).matchAll(/([a-z-]+)\s*:\s*([^;{}]*)(?=[;}])/g)) {
+      if (propriedade.test(m[1])) achados.push({ propriedade: m[1], valor: m[2].trim() });
+    }
+    return achados;
+  }
+  const letra = /^font-size$/;
+  const canto = /^border(-(top|bottom)-(left|right))?-radius$/;
+  const espaco = /^(padding|margin|gap|row-gap|column-gap)(-(top|right|bottom|left|inline|block))?$/;
+  /** Um número em px escrito à mão (com sinal e decimais). */
+  const pixels = (valor: string) => [...valor.matchAll(/(?<![\w.-])-?\d+(?:\.\d+)?px(?![\w-])/g)].map((m) => m[0]);
+
+  it("o App.css não tem tamanho de letra nem canto escrito à mão: tudo vem de var(--nome)", () => {
+    const soltos = [...valoresDe(arquivos["App.css"], letra), ...valoresDe(arquivos["App.css"], canto)].filter((d) => pixels(d.valor).length > 0);
+    expect(soltos).toEqual([]);
+    // Os tamanhos relativos (em, rem, %) e o 50% do círculo continuam: não são px.
+  });
+
+  it("os espaços de 1 a 28 px também não (os maiores são medidas de uma peça só)", () => {
+    for (const nome of ["App.css", "marca.css", "abelha.css"] as const) {
+      const soltos = valoresDe(arquivos[nome], espaco).filter((d) => pixels(d.valor).some((px) => Math.abs(parseFloat(px)) <= 28));
+      expect(soltos, nome).toEqual([]);
+    }
+  });
+
+  it("o marca.css e o abelha.css também não têm tamanho de letra nem canto em px (a abelha tem um de 1,5 px do desenho)", () => {
+    for (const nome of ["marca.css", "abelha.css"] as const) {
+      const soltos = [...valoresDe(arquivos[nome], letra), ...valoresDe(arquivos[nome], canto)].filter((d) => pixels(d.valor).length > 0 && d.valor !== "1.5px");
+      expect(soltos, nome).toEqual([]);
+    }
+  });
+
+  it("toda variável de medida usada existe no tema.css, uma vez só, no :root", () => {
+    const raiz = tema.slice(tema.indexOf(":root {"), tema.indexOf(':root,\n:root[data-tema="claro"]'));
+    const usadas = new Set<string>();
+    for (const css of Object.values(arquivos)) for (const m of css.matchAll(/var\((--(?:letra|canto|esp)-[a-z0-9-]+)\)/g)) usadas.add(m[1]);
+    expect(usadas.size).toBeGreaterThan(40);
+    for (const v of usadas) {
+      expect(raiz, `${v} no :root das medidas`).toContain(`${v}:`);
+      expect(tema.match(new RegExp(`${v}:`, "g"))?.length, `${v} declarada uma vez só`).toBe(1);
+    }
+  });
+
+  it("as medidas estão fora dos temas, e o número no nome é o valor", () => {
+    const temas = tema.slice(tema.indexOf(':root,\n:root[data-tema="claro"]'), tema.lastIndexOf(":root {"));
+    expect(temas).not.toMatch(/--(letra|canto|esp)-/);
+    const declaradas = [...tema.matchAll(/--esp-(\d+): (\d+)px;/g)];
+    expect(declaradas.length).toBeGreaterThan(0);
+    for (const [, n, px] of declaradas) expect(px).toBe(n); // o número do nome é o valor
+    const letras = [...tema.matchAll(/--letra-([\d-]+): ([\d.]+)px;/g)];
+    for (const [, n, px] of letras) expect(parseFloat(n.replace("-", "."))).toBe(parseFloat(px));
+    const cantos = [...tema.matchAll(/--canto-(\d+): (\d+)px;/g)];
+    for (const [, n, px] of cantos) expect(px).toBe(n);
+  });
+
+  it("nenhum .tsx escreve tamanho de letra, canto ou espaço à mão num style (a conta de um recuo, por exemplo, fica)", () => {
+    // Vigia só o que a 0e tirou: margin em número. O paddingLeft do Editor.tsx vem de uma conta.
+    for (const arq of ["src/editor/Editor.tsx", "src/editor/JanelaDaNota.tsx", "src/telas/FormularioDeReferencia.tsx", "src/editor/JanelinhaDaCitacao.tsx"]) {
+      expect(readFileSync(arq, "utf-8"), arq).not.toMatch(/style=\{\{[^}]*\b(margin|fontSize|borderRadius|gap)\s*:\s*\d/);
+    }
   });
 });

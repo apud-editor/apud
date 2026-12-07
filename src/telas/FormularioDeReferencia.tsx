@@ -326,7 +326,7 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
         </div>
       )}
       {base?.doi && (
-        <p className="dica-form" style={{ margin: 0 }}>
+        <p className="dica-form sem-margem">
           DOI guardado com a fonte: <b>{base.doi}</b>
         </p>
       )}

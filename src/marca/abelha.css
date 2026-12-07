@@ -37,7 +37,7 @@
   fill: currentColor;
 }
 .mk-escrevendo-dentro {
-  margin-right: 2px;
+  margin-right: var(--esp-2);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -139,7 +139,7 @@
   flex: none;
   width: 27px;
   height: 8px;
-  margin-right: 6px;
+  margin-right: var(--esp-6);
   vertical-align: middle;
 }
 .btn .mk-palavras,
