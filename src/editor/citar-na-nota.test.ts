@@ -2,6 +2,7 @@
 // nota casa com o texto montado dela, a dica do número da nota, o rascunho da
 // janela da nota (montado com o trabalho todo) e as teclas da janela.
 
+import { readFileSync } from "node:fs";
 import { getSchema } from "@tiptap/core";
 import { Node as NoPM } from "@tiptap/pm/model";
 import { EditorState, NodeSelection } from "@tiptap/pm/state";
@@ -186,5 +187,19 @@ describe("as teclas da janela da nota", () => {
     expect(escFechaANota(false, true)).toBe(true);
     expect(escFechaANota(true, true)).toBe(false);
     expect(escFechaANota(false, false)).toBe(false);
+  });
+});
+
+describe("as janelas do editor, uma por cima da outra", () => {
+  // Com a janela da citação aberta por cima da nota (o "Citar @" da nota), as duas eram irmãs com a mesma chave
+  // (o número da abertura, 1 nas duas): ao fechar a da citação, o React desenhava a janela da nota duas vezes.
+  it("cada janela tem a chave dela, que não se confunde com a das outras", () => {
+    const fonte = readFileSync(new URL("./Editor.tsx", import.meta.url), "utf8");
+    const chaves = ["JanelaDaNota", "JanelinhaDaCitacao", "JanelaDeCitacao"].map((nome) => {
+      const achada = new RegExp(`<${nome}\\s+key=\\{([^\\n]*)\\}\\n`).exec(fonte);
+      expect(achada, nome).not.toBeNull();
+      return /^`([a-z-]+)-\$\{/.exec(achada![1])?.[1];
+    });
+    expect(chaves).toEqual(["nota", "edicao", "citacao"]);
   });
 });
