@@ -201,6 +201,7 @@ export function dadosDaInstituicaoParaArquivo(d: DadosDaInstituicao): Json {
     ...(d.curso !== undefined ? { curso: d.curso } : {}),
     ...(d.cidade !== undefined ? { cidade: d.cidade } : {}),
     ...(d.logo ? { logo: { ...d.logo } } : {}),
+    ...(d.imagemDeFundo ? { imagemDeFundo: { ...d.imagemDeFundo } } : {}),
   };
 }
 
@@ -218,11 +219,18 @@ export function dadosDaInstituicaoDoArquivo(v: unknown): DadosDaInstituicao | st
     if (!logo) return "a logo da instituição está estragada";
     saida.logo = logo;
   }
+  // 3n-1a: a imagem de fundo (o papel timbrado, a moldura), conferida como a logo.
+  if (v.imagemDeFundo !== undefined) {
+    const fundo = imagemDoArquivo(v.imagemDeFundo);
+    if (!fundo) return "a imagem de fundo do modelo está estragada";
+    saida.imagemDeFundo = fundo;
+  }
   return saida;
 }
 
 function recusadaParaArquivo(r: Recusada): Json {
   if ("logo" in r) return { logo: r.logo };
+  if ("imagemDeFundo" in r) return { imagemDeFundo: r.imagemDeFundo };
   if ("estilo" in r) return { estilo: r.estilo, impressao: r.impressao };
   const situacao = situacaoParaArquivo(r.situacao);
   return { elemento: r.elemento, propriedade: r.propriedade, valor: r.valor, ...(situacao !== undefined ? { situacao } : {}) };
@@ -235,6 +243,10 @@ function recusadasDoArquivo(v: unknown): Recusada[] | string {
   for (const r of v) {
     if (objeto(r) && texto(r.logo)) {
       saida.push({ logo: r.logo });
+      continue;
+    }
+    if (objeto(r) && texto(r.imagemDeFundo)) {
+      saida.push({ imagemDeFundo: r.imagemDeFundo });
       continue;
     }
     if (objeto(r) && texto(r.estilo) && texto(r.impressao)) {
@@ -683,6 +695,30 @@ export const PROPRIEDADES_NOVAS_DA_14D_2: ReadonlyArray<readonly [string, string
   ["nota", "lugar das notas"],
   ["nota", "título das notas de fim"],
 ];
+
+/**
+ * As propriedades da página por dentro (3n-1a, versão 41 do .apud): a numeração
+ * das linhas, as colunas, a imagem de fundo e o título da seção no cabeçalho.
+ */
+export const PROPRIEDADES_NOVAS_DA_3N_1A: ReadonlyArray<readonly [string, string]> = [
+  ["pagina", "numeração das linhas"],
+  ["pagina", "numeração das linhas, contagem"],
+  ["pagina", "numeração das linhas, lado"],
+  ["pagina", "colunas"],
+  ["pagina", "espaço entre as colunas"],
+  ["pagina", "imagem de fundo"],
+  ["pagina", "imagem de fundo, tamanho"],
+  ["pagina.cabecalho", "título da seção"],
+];
+
+/**
+ * A cópia do modelo de um arquivo até a versão 40 ganha as propriedades da 3n-1a
+ * no valor do Em branco (sem numeração das linhas, uma coluna, sem imagem de
+ * fundo, sem o título da seção): o PDF sai igual.
+ */
+export function copiaDaVersao40(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_1A);
+}
 
 /**
  * As regras das expressões latinas, que ganharam efeito na 14d-2. A cópia da

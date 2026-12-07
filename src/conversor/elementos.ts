@@ -78,8 +78,11 @@ export function caminhoDaImagem(imagem: Imagem, i: number): string {
  * cópia dele no .apud), e não nas imagens do trabalho.
  */
 export function imagensDoTrabalho(doc: Documento, modelo?: ModeloResolvido): Imagem[] {
-  const logo = modelo?.dadosDaInstituicao?.logo;
-  return logo && !doc.imagens.some((im) => im.id === logo.id) ? [...doc.imagens, logo] : doc.imagens;
+  // 3n-1a: a imagem de fundo do modelo vem depois da logo (as posições de antes não mudam).
+  const doModelo = [modelo?.dadosDaInstituicao?.logo, modelo?.dadosDaInstituicao?.imagemDeFundo];
+  const saida = [...doc.imagens];
+  for (const im of doModelo) if (im && !saida.some((x) => x.id === im.id)) saida.push(im);
+  return saida.length === doc.imagens.length ? doc.imagens : saida;
 }
 
 /** Os caminhos das imagens, pelo código (com a logo do modelo). */
@@ -95,12 +98,12 @@ export interface ArquivoDoTypst {
 
 /**
  * As imagens que as figuras usam, prontas para o motor Typst. Com o modelo,
- * vai também a logo que ele traz (4a-4), para a capa que a pede nas faixas.
+ * vão também a logo que ele traz (4a-4), para a capa que a pede nas faixas, e
+ * a imagem de fundo (3n-1a).
  */
 export function arquivosDasImagens(doc: Documento, modelo?: ModeloResolvido): ArquivoDoTypst[] {
   const usadas = imagensUsadas(doc.blocos, doc.abertura);
-  const logo = modelo?.dadosDaInstituicao?.logo?.id;
-  if (logo) usadas.add(logo);
+  for (const im of [modelo?.dadosDaInstituicao?.logo, modelo?.dadosDaInstituicao?.imagemDeFundo]) if (im) usadas.add(im.id);
   return imagensDoTrabalho(doc, modelo).flatMap((im, i) => (usadas.has(im.id) ? [{ caminho: caminhoDaImagem(im, i), dados: deBase64(im.dados) }] : []));
 }
 

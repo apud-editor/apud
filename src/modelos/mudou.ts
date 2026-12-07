@@ -45,7 +45,7 @@ import { camadaDosAjustes, destinoDaEscolha } from "./ajustes";
 import { atalho as definicaoDoAtalho, elementoPeloId, propriedade as definicaoDaPropriedade, linhagem } from "./elementos";
 import { ehCodigoDaPessoa } from "./arquivo-de-modelo";
 import { valorEfetivo } from "./herdar";
-import type { IdentificacaoDoModelo, ModeloResolvido, Recusada, ValorNoModelo, ValoresPorElemento } from "./tipos";
+import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
 /** Um lado da mudança: o valor que vale ali (o do próprio elemento, ou o herdado de um elemento de cima). */
 export interface LadoDaMudanca {
@@ -93,10 +93,13 @@ export interface MudancaNoEstilo {
   quem: string;
 }
 
-/** A logo da instituição que o modelo trocou, pôs ou tirou (os dados da instituição, 4a-4). */
+/**
+ * A logo da instituição que o modelo trocou, pôs ou tirou (os dados da
+ * instituição, 4a-4). Desde a 3n-1a, também a imagem de fundo: a chave diz qual.
+ */
 export interface MudancaNaLogo {
   tipo: "logo";
-  chave: typeof CHAVE_DA_LOGO;
+  chave: ImagemDoModelo;
   /** O código e o nome do arquivo da logo de antes e da de agora. Sem um deles: o modelo pôs ou tirou a logo. */
   antes?: { id: string; nome?: string };
   depois?: { id: string; nome?: string };
@@ -107,6 +110,14 @@ export type Mudanca = MudancaNoValor | MudancaNoEstilo | MudancaNaLogo;
 
 /** A chave da mudança na logo, para `aceitas`. */
 export const CHAVE_DA_LOGO = "logo";
+/** As imagens que o modelo guarda inteiras (a logo, 4a-4; a imagem de fundo, 3n-1a): cada uma é a chave da mudança nela. */
+export const IMAGENS_DO_MODELO = [CHAVE_DA_LOGO, "imagemDeFundo"] as const;
+export type ImagemDoModelo = (typeof IMAGENS_DO_MODELO)[number];
+
+/** A recusa de uma imagem do modelo: o código da imagem nova (vazio: a pessoa recusou tirar a imagem). */
+function recusaDaImagem(qual: ImagemDoModelo, id: string): Recusada {
+  return qual === "logo" ? { logo: id } : { imagemDeFundo: id };
+}
 
 /** A revisão de um modelo da cadeia: a da cópia e a de agora. */
 export interface RevisaoNaCadeia {
@@ -179,6 +190,7 @@ function recusaDoValor(m: MudancaNoValor): Recusada {
 
 function mesmaRecusa(a: Recusada, b: Recusada): boolean {
   if ("logo" in a || "logo" in b) return "logo" in a && "logo" in b && a.logo === b.logo;
+  if ("imagemDeFundo" in a || "imagemDeFundo" in b) return "imagemDeFundo" in a && "imagemDeFundo" in b && a.imagemDeFundo === b.imagemDeFundo;
   if ("estilo" in a || "estilo" in b) return "estilo" in a && "estilo" in b && a.estilo === b.estilo && a.impressao === b.impressao;
   return a.elemento === b.elemento && a.propriedade === b.propriedade && a.valor === b.valor && mesmaSituacao(a.situacao, b.situacao);
 }
@@ -320,19 +332,21 @@ function comparar(copia: ModeloResolvido, atual: ModeloResolvido, ajustes: Recor
     perguntar.push({ tipo: "estilo", chave: chaveDoEstilo(nome), nome, antes: tituloDoEstilo(antes), depois: tituloDoEstilo(depois), quem });
   }
 
-  // A logo da instituição: o código da imagem é tirado do conteúdo, então outro código é outra imagem.
-  const logoAntes = copia.dadosDaInstituicao?.logo;
-  const logoDepois = atual.dadosDaInstituicao?.logo;
-  if ((logoAntes?.id ?? "") !== (logoDepois?.id ?? "")) {
-    const recusa: Recusada = { logo: logoDepois?.id ?? "" };
+  // A logo da instituição e a imagem de fundo (3n-1a): o código da imagem é tirado do conteúdo, então outro código é
+  // outra imagem.
+  for (const qual of IMAGENS_DO_MODELO) {
+    const imagemAntes = copia.dadosDaInstituicao?.[qual];
+    const imagemDepois = atual.dadosDaInstituicao?.[qual];
+    if ((imagemAntes?.id ?? "") === (imagemDepois?.id ?? "")) continue;
+    const recusa = recusaDaImagem(qual, imagemDepois?.id ?? "");
     const jaRecusada = recusadas.find((r) => mesmaRecusa(r, recusa));
     if (jaRecusada) {
       jaRecusadas++;
-      manter.add(CHAVE_DA_LOGO);
+      manter.add(qual);
       recusasQueFicam.push(jaRecusada);
     } else {
       const ficha = (l: { id: string; nome?: string }) => ({ id: l.id, ...(l.nome ? { nome: l.nome } : {}) });
-      perguntar.push({ tipo: "logo", chave: CHAVE_DA_LOGO, ...(logoAntes ? { antes: ficha(logoAntes) } : {}), ...(logoDepois ? { depois: ficha(logoDepois) } : {}), quem: atual.identificacao.nome });
+      perguntar.push({ tipo: "logo", chave: qual, ...(imagemAntes ? { antes: ficha(imagemAntes) } : {}), ...(imagemDepois ? { depois: ficha(imagemDepois) } : {}), quem: atual.identificacao.nome });
     }
   }
   // O nome da instituição, o curso e a cidade só preenchem um trabalho novo: entram sozinhos.
@@ -384,7 +398,7 @@ export function aplicarMudancas(copia: ModeloResolvido, atual: ModeloResolvido, 
     if (sim.has(m.chave)) continue;
     deVolta.add(m.chave);
     recusadasAgora.push(
-      m.tipo === "valor" ? recusaDoValor(m) : m.tipo === "logo" ? { logo: m.depois?.id ?? "" } : { estilo: m.nome, impressao: impressaoDigital(estilosUsados(atual).get(m.nome)!.conteudo) },
+      m.tipo === "valor" ? recusaDoValor(m) : m.tipo === "logo" ? recusaDaImagem(m.chave, m.depois?.id ?? "") : { estilo: m.nome, impressao: impressaoDigital(estilosUsados(atual).get(m.nome)!.conteudo) },
     );
   }
 
@@ -420,10 +434,13 @@ export function aplicarMudancas(copia: ModeloResolvido, atual: ModeloResolvido, 
   for (const e of atual.estilos ?? []) if (!recusados.has(e.nome)) porNome.set(e.nome, e);
   const estilos = estilosNecessarios([...porNome.values()], valores.get("citacoes")?.get("estilo csl")?.texto).map(({ nome, conteudo }) => ({ nome, conteudo }));
 
-  // Os dados da instituição: os de agora; a logo recusada volta como estava.
-  const { logo: _logo, ...textosAgora } = atual.dadosDaInstituicao ?? {};
-  const logo = deVolta.has(CHAVE_DA_LOGO) ? copia.dadosDaInstituicao?.logo : atual.dadosDaInstituicao?.logo;
-  const dadosDaInstituicao = { ...textosAgora, ...(logo ? { logo } : {}) };
+  // Os dados da instituição: os de agora; a logo e a imagem de fundo recusadas voltam como estavam.
+  const { logo: _logo, imagemDeFundo: _fundo, ...textosAgora } = atual.dadosDaInstituicao ?? {};
+  const dadosDaInstituicao: DadosDaInstituicao = { ...textosAgora };
+  for (const qual of IMAGENS_DO_MODELO) {
+    const imagem = deVolta.has(qual) ? copia.dadosDaInstituicao?.[qual] : atual.dadosDaInstituicao?.[qual];
+    if (imagem) dadosDaInstituicao[qual] = imagem;
+  }
 
   return {
     identificacao: atual.identificacao,

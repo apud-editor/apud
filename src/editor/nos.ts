@@ -195,6 +195,8 @@ const figura = (controles: ControlesDosNos) =>
         imagem: { default: "" },
         especie: { default: null },
         largura: { default: null },
+        // 3n-1a: a figura ocupa as duas colunas do texto (quando o modelo põe o texto em duas colunas).
+        duasColunas: { default: false },
         fontePropria: { default: false },
       };
     },
@@ -285,6 +287,8 @@ const TabelaDoApud = Node.create({
         parseHTML: (el) => (el.getAttribute("data-especie") === "quadro" ? "quadro" : null),
         renderHTML: (a) => (a.especie === "quadro" ? { "data-especie": "quadro" } : {}),
       },
+      // 3n-1a: a tabela ocupa as duas colunas do texto (quando o modelo põe o texto em duas colunas).
+      duasColunas: { default: false },
       fontePropria: { default: false },
     };
   },

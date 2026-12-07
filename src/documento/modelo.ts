@@ -161,13 +161,17 @@
 //  40. Etapa 3n-4a. O "marcador da sub-lista" ganha o valor "hífen": o
 //      documento não muda (a regra é da cópia do modelo, e "só esta lista" a
 //      guarda nas exceções). Um documento até a 39 abre como está.
+//  41. Etapa 3n-1a. A figura e a tabela podem ocupar as duas colunas do texto
+//      ("duasColunas": true), quando o modelo põe o texto em duas colunas. Um
+//      documento até a 40 abre como está; a cópia do modelo ganha as regras
+//      novas da página (src/arquivos/formato.ts).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 40;
+export const VERSAO_DO_FORMATO = 41;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -502,6 +506,11 @@ export interface Figura extends Identificacao {
   especie?: Exclude<EspecieDeIlustracao, "figura">;
   /** Largura na página, em porcentagem da largura do texto (10 a 100). Ausente: o tamanho da imagem (até a largura do texto). 100 é a largura toda. */
   largura?: number;
+  /**
+   * 3n-1a (versão 41): com o texto em duas colunas, a figura ocupa as duas, no
+   * alto (ou no pé) da página. Com uma coluna, não muda nada. Ausente: uma coluna.
+   */
+  duasColunas?: true;
   /** "Só esta" (etapa 3d): a posição e o espaço em volta desta figura. */
   excecoes?: Excecoes;
 }
@@ -566,6 +575,8 @@ export interface Tabela extends Identificacao {
    * a espécie Quadro (ABNT). Onde não tem (APA), sai como Tabela. Ausente: tabela.
    */
   especie?: EspecieDaTabela;
+  /** 3n-1a (versão 41): ocupa as duas colunas, como a figura (Figura.duasColunas). */
+  duasColunas?: true;
   /** "Só esta" (etapa 3d): posição, espaço, fios, alinhamento das células, largura, espaçamento e letra. */
   excecoes?: Excecoes;
 }

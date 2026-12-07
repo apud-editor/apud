@@ -373,6 +373,15 @@
 //   texto está estragado. Um arquivo da versão 39 (ou anterior) abre como está, e
 //   a cópia do modelo não muda.
 //
+// Versão 41 (etapa 3n-1a): a página por dentro. A Página ganha "numeração das
+//   linhas" (com a contagem e o lado), "colunas" (uma ou duas, com o espaço entre
+//   elas) e "imagem de fundo" (onde ela aparece e o tamanho); o Cabeçalho ganha
+//   "título da seção". A figura e a tabela podem ocupar as duas colunas
+//   ("duasColunas": true). A imagem de fundo fica no modelo, como a logo
+//   ("imagemDeFundo" nos dados da instituição). A cópia de um arquivo da versão
+//   40 (ou anterior) ganha as regras novas no valor do Em branco
+//   (copiaDaVersao40), e o PDF sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -454,7 +463,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, comARegraLigadaDa14a,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -471,7 +480,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 40;
+export const VERSAO_DO_ARQUIVO = 41;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -570,7 +579,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA14d1 = dados.versao < 38 ? copiaDaVersao37(comA14a, embutido("Em branco")) : comA14a;
   // Até a 38, sem a numeração e o lugar das notas da 14d-2, e com as latinas desligadas: o valor do Em branco.
   const comA14d2 = dados.versao < 39 ? copiaDaVersao38(comA14d1, embutido("Em branco")) : comA14d1;
-  const modelo = incompleta ? completarCopia(comA14d2, referenciaDaCopia(comA14d2, embutido)) : comA14d2;
+  // Até a 40, sem as regras da página da 3n-1a: entram com o valor do Em branco (o de hoje).
+  const comA3n1a = dados.versao < 41 ? copiaDaVersao40(comA14d2, embutido("Em branco")) : comA14d2;
+  const modelo = incompleta ? completarCopia(comA3n1a, referenciaDaCopia(comA3n1a, embutido)) : comA3n1a;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -869,6 +880,8 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       if (!texto(b.imagem) || !b.imagem) return null;
       if (b.especie !== undefined && b.especie !== "grafico" && b.especie !== "quadro") return null;
       if (b.largura !== undefined && !(typeof b.largura === "number" && b.largura >= 10 && b.largura <= 100)) return null;
+      const colunas = duasColunasDoArquivo(b, versao);
+      if (!colunas) return null;
       const id = conferirIdentificacao(b, versao);
       if (!id) return null;
       const ex = excecoesDoBloco(b, "ilustracoes.figura");
@@ -880,6 +893,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
         imagem: b.imagem,
         ...(b.especie ? { especie: b.especie } : {}),
         ...(b.largura !== undefined ? { largura: b.largura } : {}),
+        ...colunas,
         ...id,
         ...ex,
       };
@@ -901,6 +915,8 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       if (linhas.some((l) => l.length !== linhas[0].length)) return null;
       const cab = b.cabecalho;
       if (typeof cab !== "number" || !Number.isInteger(cab) || cab < 0 || cab > linhas.length) return null;
+      const colunas = duasColunasDoArquivo(b, versao);
+      if (!colunas) return null;
       const id = conferirIdentificacao(b, versao);
       if (!id) return null;
       // Células juntadas, alinhamentos e fios das linhas (versão 11, etapa 3f); as larguras das colunas (versão 17, etapa 3l-1).
@@ -911,11 +927,20 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       const especie = b.especie as EspecieDaTabela | undefined;
       const ex = excecoesDoBloco(b, especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela");
       if (!opcional(b.id, idDaIlustracao)) return null;
-      return typeof ex === "string" ? ex : { tipo: "tabela", ...(b.id ? { id: b.id as string } : {}), linhas, cabecalho: cab, ...grade, ...(especie ? { especie } : {}), ...id, ...ex };
+      return typeof ex === "string" ? ex : { tipo: "tabela", ...(b.id ? { id: b.id as string } : {}), linhas, cabecalho: cab, ...grade, ...(especie ? { especie } : {}), ...colunas, ...id, ...ex };
     }
     default:
       return null;
   }
+}
+
+/**
+ * A figura ou a tabela nas duas colunas (versão 41, etapa 3n-1a): só `true`, e só
+ * a partir da 41. `null` quando o dado está estragado.
+ */
+function duasColunasDoArquivo(b: Record<string, unknown>, versao: number): { duasColunas?: true } | null {
+  if (b.duasColunas === undefined) return {};
+  return versao >= 41 && b.duasColunas === true ? { duasColunas: true } : null;
 }
 
 /** O identificador de uma figura ou tabela (etapa 3g): letras, números, - e _. */

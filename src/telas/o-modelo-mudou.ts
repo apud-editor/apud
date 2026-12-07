@@ -66,9 +66,11 @@ export function linhasDoModeloMudou(mudou: ModeloMudou): LinhaDoModeloMudou[] {
       continue;
     }
     if (m.tipo === "logo") {
-      const antes = m.antes ? (m.antes.nome ?? "uma logo") : "sem logo";
-      const depois = m.depois ? (m.depois.nome ?? "uma logo") : "sem logo";
-      linhas.push({ chaves: [m.chave], titulo: "Logo da instituição", tipo: "logo", valores: [{ antes, depois }], quem: m.quem, escolhas: [] });
+      // 3n-1a: a imagem de fundo é uma imagem do modelo, como a logo.
+      const [uma, sem, titulo] = m.chave === "logo" ? ["uma logo", "sem logo", "Logo da instituição"] : ["uma imagem", "sem imagem de fundo", "Imagem de fundo"];
+      const antes = m.antes ? (m.antes.nome ?? uma) : sem;
+      const depois = m.depois ? (m.depois.nome ?? uma) : sem;
+      linhas.push({ chaves: [m.chave], titulo, tipo: "logo", valores: [{ antes, depois }], quem: m.quem, escolhas: [] });
       continue;
     }
     const valor: ValorDaLinha = { rotulo: m.propriedade, antes: textoDoLado(m.antes), depois: textoDoLado(m.depois) };

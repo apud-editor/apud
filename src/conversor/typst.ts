@@ -108,7 +108,7 @@ import { valorEfetivo } from "../modelos/herdar";
 import { semEspaco, tamanhoDoValor } from "../modelos/valores";
 import { alturaDaLinhaEmPontos, recuoDaListaEmCm } from "./fluidez";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
-import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "./numeracao";
+import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type PaginaImpressa, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
 import { numeracaoPorCapitulo, perfilDeCitacoes } from "../modelos/ponte";
 import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia, type ListaDaIlustracao, type NumeroDaIlustracao } from "../modelos/ilustracoes";
@@ -273,6 +273,8 @@ export function escaparTexto(s: string): string {
 
 /** As medidas que os blocos usam, já lidas do modelo. */
 interface Medidas {
+  /** 3n-1a: o texto em duas colunas (a figura e a tabela com "duasColunas" ocupam as duas). */
+  duasColunas: boolean;
   /** Espaço entre as caixas das linhas (entrelinhas). */
   entre: string;
   /** Uma linha inteira, para "1 linha em branco". */
@@ -470,6 +472,9 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const fichaSemNumero =
     !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && paginaNaoContadaSai(modelo, r.sim("abertura.fichaCatalografica", "contada"));
   const numeroDaPagina = fichaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
+  // 3n-1a (ideia 25): a imagem de fundo do modelo, atrás do texto.
+  const fundo = imagemDeFundo(doc, r, impressa, margens, elementos.some((el) => el.tipo === "capa"));
+  if (fundo) l(`  background: ${fundo},`);
   if (esconderAteOTexto) {
     l(`  foreground: context { let i = query(<apud-texto>); if ${noTexto} { ${numeroDaPagina} } },`);
   } else if (duasPartes) {
@@ -508,6 +513,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     listas: listas(r),
     citacaoLonga: citacaoLonga(r, entre, passo),
     ilustracoes: ilustracoes(r, entre, passo, margens),
+    duasColunas: r.texto("pagina", "colunas") === "duas",
     modelo,
     formaDoTexto: formaDoParagrafo(modelo, "texto"),
     formasDosTitulos: formasDosTitulos(doc, modelo, dentroDeParte),
@@ -594,12 +600,26 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
       return referencia ? referenciaDaObraParaTypst(referencia, pronta?.recuoDoEstilo ?? false, r) : "";
     },
   };
+  // 3n-1a (ideia 36): o texto em duas colunas. A troca vem logo depois da última folha inteira da Abertura (o
+  // Typst começa a página seguinte já em duas colunas, sem página em branco); o que fica no alto da primeira página
+  // do texto (a página de título do artigo, os resumos sem página nova) sai em largura cheia.
+  const colunas = medidas.duasColunas ? `#set page(columns: 2)\n#set columns(gutter: ${r.medida("pagina", "espaço entre as colunas")})\n` : "";
   if (elementos.length) {
-    for (const parte of aberturaParaTypst(doc, elementos, r, medidas, escrita, fichaSemNumero)) l(parte);
+    const partes = aberturaParaTypst(doc, elementos, r, medidas, escrita, fichaSemNumero);
+    for (const parte of colunas ? comAsColunas(partes, colunas, medidas) : partes) l(parte);
     // A marca do começo do texto: daqui em diante o número da página aparece (ABNT).
     l(`#metadata("texto") <apud-texto>`);
     // Etapa 3k-1a: o texto pode recomeçar a contagem em 1 (as páginas de antes, em romanos, por exemplo).
     if (numeracao.texto.contagem === "recomeça em 1") l(`#counter(page).update(1)`);
+  } else if (colunas) l(colunas);
+  // 3n-1a (ideia 4): a numeração das linhas, do texto em diante (as notas de rodapé não levam número).
+  if (r.sim("pagina", "numeração das linhas")) {
+    const escopo = r.texto("pagina", "numeração das linhas, contagem") === "a cada página" ? "page" : "document";
+    const lado = r.texto("pagina", "numeração das linhas, lado") === "direito" ? "right" : "left";
+    l(`#set par.line(numbering: n => text(size: ${tamanhoDoNumero}, weight: "regular", style: "normal")[#n], numbering-scope: "${escopo}", number-margin: ${lado})`);
+    // As notas e o filete delas (que o Typst numeraria como uma linha) ficam sem número.
+    l(`#show footnote.entry: set par.line(numbering: none)`);
+    l(`#set footnote.entry(separator: { set par.line(numbering: none); ${separadorDasNotas(r)} })`);
   }
   // APA: o título do trabalho se repete no começo do texto (menos com o "só este: não repetir", etapa 3j).
   if (tituloRepetido(modelo, doc)?.sai) {
@@ -667,6 +687,124 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
 }
 
 /**
+ * 3n-1a (ideia 36): a figura ou a tabela que ocupa as duas colunas sai por cima
+ * delas, no alto ou no pé da página (o Typst escolhe o mais perto). A tabela
+ * precisa caber numa página. Com uma coluna, nada muda.
+ */
+function nasDuasColunas(b: Figura | Tabela, codigo: string, m: Medidas): string {
+  if (!b.duasColunas || !m.duasColunas || !codigo) return codigo;
+  return `#place(auto, scope: "parent", float: true, clearance: ${m.passo})[\n${codigo.trimEnd()}\n]\n`;
+}
+
+/**
+ * 3n-1a: a troca para duas colunas no fim da Abertura. A troca vai logo depois da
+ * última parte que fecha a folha; as partes depois dela (a página de título no
+ * alto do texto, um resumo sem página nova) ficam em largura cheia, por cima das
+ * colunas, no alto da primeira página do texto.
+ */
+function comAsColunas(partes: string[], colunas: string, m: Medidas): string[] {
+  let k = partes.length - 1;
+  while (k >= 0 && !/#pagebreak\([^)]*\)\n$/.test(partes[k])) k--;
+  let notas = 0;
+  const cheia = (parte: string) => {
+    if (parte.trimStart().startsWith("#counter(")) return parte;
+    const { dentro, fora } = notasForaDoFlutuante(parte.trimEnd(), () => `${ETIQUETA_DA_NOTA_NO_ALTO}-${++notas}`);
+    return `#place(top, scope: "parent", float: true, clearance: ${m.passo})[\n${dentro}\n]\n${fora.length ? `#place(hide[${fora.join("")}])\n` : ""}`;
+  };
+  return [...partes.slice(0, k + 1), colunas, ...partes.slice(k + 1).map(cheia)];
+}
+
+/** O rótulo das notas da Abertura que sobe por cima das duas colunas (3n-1a). */
+const ETIQUETA_DA_NOTA_NO_ALTO = "apud-nota-no-alto";
+
+/**
+ * 3n-1a: o Typst perde a nota de rodapé de dentro de um flutuante que ocupa as
+ * duas colunas (`place(scope: "parent", float: true)`): a marca sai, a nota não.
+ * Cada nota escrita dentro da parte (`#footnote(...)[...]`, com ou sem rótulo)
+ * sai dela; no lugar fica só a marca, `#footnote(<rótulo>, ...)`, e a nota vai
+ * para `fora`, escondida no fluxo logo depois do flutuante, onde o Typst a põe
+ * no pé da página. As marcas que já são de outra nota (`#footnote(<rótulo>)`)
+ * ficam como estão.
+ */
+export function notasForaDoFlutuante(parte: string, novoRotulo: () => string): { dentro: string; fora: string[] } {
+  const fora: string[] = [];
+  let dentro = "";
+  let i = 0;
+  while (true) {
+    const achou = parte.indexOf("#footnote", i);
+    if (achou < 0) break;
+    let j = achou + "#footnote".length;
+    let argumentos = "";
+    if (parte[j] === "(") {
+      const fim = fechamento(parte, j, "(", ")");
+      argumentos = parte.slice(j + 1, fim);
+      j = fim + 1;
+    }
+    if (parte[j] !== "[") {
+      dentro += parte.slice(i, j);
+      i = j;
+      continue;
+    }
+    const fimDoCorpo = fechamento(parte, j, "[", "]");
+    const corpo = parte.slice(j, fimDoCorpo + 1);
+    j = fimDoCorpo + 1;
+    const rotulo = /^<([A-Za-z0-9_.:-]+)>/.exec(parte.slice(j));
+    const nome = rotulo ? rotulo[1] : novoRotulo();
+    if (rotulo) j += rotulo[0].length;
+    dentro += `${parte.slice(i, achou)}#footnote(<${nome}>${argumentos ? `, ${argumentos}` : ""})`;
+    fora.push(`#footnote${argumentos ? `(${argumentos})` : ""}${corpo}<${nome}>`);
+    i = j;
+  }
+  return { dentro: dentro + parte.slice(i), fora };
+}
+
+/**
+ * A posição do fecho do par aberto em `inicio`, pulando o que vem escapado (`\]`).
+ * Nos argumentos (`(`), pula também os textos entre aspas; no conteúdo (`[`), a
+ * aspa é só uma letra (`escaparTexto` não a escapa).
+ */
+function fechamento(s: string, inicio: number, abre: string, fecha: string): number {
+  let nivel = 0;
+  let aspas = false;
+  for (let k = inicio; k < s.length; k++) {
+    const c = s[k];
+    if (c === "\\") {
+      k++;
+      continue;
+    }
+    if (c === '"' && abre === "(") aspas = !aspas;
+    if (aspas) continue;
+    if (c === abre) nivel++;
+    else if (c === fecha && --nivel === 0) return k;
+  }
+  throw new Error(`o conversor não achou o fecho de ${abre} na Abertura`);
+}
+
+/**
+ * 3n-1a (ideia 25): a imagem de fundo do modelo (o papel timbrado, a moldura da
+ * capa), atrás do texto: em todas as páginas, só na capa (a página 1) ou só nas
+ * páginas do texto. Na página inteira, ou dentro das margens (em frente e verso,
+ * as margens trocam de lado no verso). Sem a imagem no modelo, nada sai.
+ */
+function imagemDeFundo(doc: Documento, r: Leitor, impressa: PaginaImpressa, margens: Medidas["margens"], temCapa: boolean): string {
+  const onde = r.texto("pagina", "imagem de fundo");
+  const imagem = r.modelo.dadosDaInstituicao?.imagemDeFundo;
+  if (!imagem || onde === "em nenhuma página" || (onde === "só a capa" && !temCapa)) return "";
+  const caminho = caminhosDasImagens(doc, r.modelo).get(imagem.id)!;
+  const img = `image(${texto(caminho)}, width: 100%, height: 100%, fit: "contain")`;
+  const dentro = (esq: string, dir: string) => `pad(left: ${esq}, right: ${dir}, top: ${margens.superior}, bottom: ${margens.inferior}, ${img})`;
+  const corpo =
+    r.texto("pagina", "imagem de fundo, tamanho") !== "dentro das margens"
+      ? img
+      : impressa.invertidasNoVerso
+        ? `if calc.odd(here().page()) { ${dentro(margens.esquerda, margens.direita)} } else { ${dentro(margens.direita, margens.esquerda)} }`
+        : dentro(margens.esquerda, margens.direita);
+  if (onde === "só a capa") return `context { if here().page() == 1 { ${corpo} } }`;
+  if (onde === "só as páginas do texto") return `context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { ${corpo} } }`;
+  return `context { ${corpo} }`;
+}
+
+/**
  * Onde fica o número da página: no canto ou no centro, a uma distância da borda
  * de cima (ou de baixo) e da lateral. A lateral pode ser "na margem": alinhado
  * à margem direita do texto (APA, como o cabeçalho do Word).
@@ -678,14 +816,24 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
  * título curto (nem título que caiba).
  */
 function cabecalhoParaTypst(doc: Documento, r: Leitor, margemEsquerda: string): string {
-  if (!cabecalhoComTituloCurto(r.modelo, doc.dados)) return "";
-  const curto = tituloCurtoDoTrabalho(doc.dados).texto;
-  if (!curto) return "";
+  const curto = cabecalhoComTituloCurto(r.modelo, doc.dados) ? tituloCurtoDoTrabalho(doc.dados).texto : "";
+  const comSecao = r.sim("pagina.cabecalho", "título da seção");
+  if (!curto && !comSecao) return "";
   const d = r.destaque("pagina.cabecalho", "destaque");
-  const corpo = aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(curto)}]` : escaparTexto(curto));
+  const fixo = curto ? aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(curto)}]` : escaparTexto(curto)) : "";
   const vertical = r.medida("pagina.numero", "distância vertical");
   const lugar = r.texto("pagina.cabecalho", "posição") === "centralizado" ? `top + center, dy: ${vertical}` : `top + left, dx: ${margemEsquerda}, dy: ${vertical}`;
-  return `place(${lugar}, text(size: ${r.medida("pagina.cabecalho", "tamanho")}, top-edge: "cap-height", bottom-edge: "baseline")[${corpo}])`;
+  const caixa = (corpo: string) => `place(${lugar}, text(size: ${r.medida("pagina.cabecalho", "tamanho")}, top-edge: "cap-height", bottom-edge: "baseline")[${corpo}])`;
+  if (!comSecao) return caixa(fixo);
+  // 3n-1a (ideia 21): o título do capítulo (nível 1, no sumário) em que a página está: o último que começa nesta
+  // página ou antes dela, do texto em diante. Só o texto do título, sem o número nem as notas.
+  const secao = aplicarDestaque(d, d.maiusculas ? "#upper(apud-secao)" : "#apud-secao");
+  const comAsDuas = fixo ? `${fixo} – ${secao}` : secao;
+  return (
+    `{ let apud-texto = query(<apud-texto>); ` +
+    `let apud-titulos = query(heading.where(level: 1, outlined: true)).filter(h => h.location().page() <= here().page() and (apud-texto.len() == 0 or h.location().page() >= apud-texto.first().location().page())); ` +
+    `if apud-titulos.len() == 0 { ${fixo ? caixa(fixo) : "none"} } else { let apud-secao = { show footnote: none; apud-titulos.last().body }; ${caixa(comAsDuas)} } }`
+  );
 }
 
 /** Uma medida em cm para o Typst, como o Leitor a escreve ("1.25cm"; zero sai como "0pt"). */
@@ -848,6 +996,11 @@ function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
   return { ...base, ...forma };
 }
 
+/** O filete das notas, numa caixa da altura de meia linha, para não encostar no texto da nota. */
+function separadorDasNotas(r: Leitor): string {
+  return `box(height: 0.5em, line(length: ${r.medida("nota", "filete")}, stroke: 0.5pt))`;
+}
+
 /**
  * Notas de rodapé: o filete, a fonte e o espaço vêm do modelo. Na ABNT, as
  * linhas seguintes ficam sob a primeira letra da nota (o número numa coluna
@@ -856,10 +1009,8 @@ function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
 function escreverNotas(l: (s?: string) => void, r: Leitor, justificado: boolean, comExcecao: Map<NotaDeRodape, string>, forma: FormaDasNotas) {
   const tamanho = r.medida("nota", "tamanho");
   const entre = entreLinhas(r.numero("nota", "entrelinha"));
-  const filete = r.medida("nota", "filete");
   const sob = r.texto("nota", "linhas seguintes") === "alinhadas sob a primeira letra";
-  // O filete fica numa caixa da altura de meia linha, para não encostar no texto da nota.
-  l(`#set footnote.entry(separator: box(height: 0.5em, line(length: ${filete}, stroke: 0.5pt)), clearance: ${numero(LINHA_SIMPLES)}em, gap: ${entre}, indent: 0pt)`);
+  l(`#set footnote.entry(separator: ${separadorDasNotas(r)}, clearance: ${numero(LINHA_SIMPLES)}em, gap: ${entre}, indent: 0pt)`);
   // "Só esta nota" (etapa 3d): o texto da nota sai no pé da página, longe do
   // número, então a forma dela vai numa tabela pela etiqueta da nota.
   const proprias = [...comExcecao].map(([nota, etiqueta]) => {
@@ -1312,7 +1463,7 @@ function fichaParaTypst(ficha: FichaCatalografica, r: Leitor, m: Medidas, e: Esc
   let corpo = "";
   if (achada && ehPaginaInteira(achada.imagem)) {
     // A página inteira: da borda do papel, por cima das margens.
-    corpo = `place(top + left, dx: -${m.margens.esquerda}, dy: -${m.margens.superior}, image(${texto(achada.caminho)}, width: 21cm, height: 29.7cm, fit: "contain"))`;
+    corpo = naPaginaInteira(achada.caminho, m);
   } else if (achada) {
     const lugar = { "no pé da página": "bottom", "no meio da página": "horizon", "no alto da página": "top" }[r.texto(el, "posição na página")] ?? "bottom";
     corpo = `align(${lugar} + center, image(${texto(achada.caminho)}, width: ${r.medida(el, "largura")}))`;
@@ -1339,10 +1490,25 @@ function paginaNaLista(modelo: ModeloResolvido): string {
   return formato === "1" ? "str(counter(page).at(q.first().location()).first())" : `numbering("${formato}", ..counter(page).at(q.first().location()))`;
 }
 
-/** Uma imagem com a proporção de uma página A4 em pé (a ficha que a biblioteca manda já montada na página). */
+/**
+ * Uma imagem (ou a primeira página de um PDF) na página inteira, da borda do
+ * papel, por cima das margens: a ficha que já vem montada numa página. Do
+ * tamanho do papel do modelo; em frente e verso, a margem da esquerda é a
+ * interna na frente e a externa no verso (3n-1a; antes, 21 × 29,7 cm e a margem
+ * da frente, sempre).
+ */
+function naPaginaInteira(caminho: string, m: Medidas): string {
+  const impressa = paginaImpressa(m.modelo);
+  const { largura, altura } = impressa.tamanho;
+  const imagem = `image(${texto(caminho)}, width: ${numero(largura)}cm, height: ${numero(altura)}cm, fit: "contain")`;
+  const lugar = (esquerda: string) => `place(top + left, dx: -${esquerda}, dy: -${m.margens.superior}, ${imagem})`;
+  return impressa.invertidasNoVerso ? `context { if calc.odd(here().page()) { ${lugar(m.margens.esquerda)} } else { ${lugar(m.margens.direita)} } }` : lugar(m.margens.esquerda);
+}
+
 /** A etiqueta da página que não conta e não leva número (a ficha catalográfica, etapa 3k-2). */
 const ETIQUETA_SEM_NUMERO = "apud-sem-numero";
 
+/** Uma imagem com a proporção de uma página A4 em pé (a ficha que a biblioteca manda já montada na página). */
 function ehPaginaInteira(i: Imagem): boolean {
   if (!i.largura || !i.altura) return false;
   return Math.abs(i.altura / i.largura - 29.7 / 21) < 0.02;
@@ -2001,9 +2167,9 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "citacaoLonga":
       return b.paragrafos.some(temConteudo) ? citacaoLongaParaTypst(b, m, e) : "";
     case "figura":
-      return figuraParaTypst(b, m, e);
+      return nasDuasColunas(b, figuraParaTypst(b, m, e), m);
     case "tabela":
-      return tabelaParaTypst(b, m, e);
+      return nasDuasColunas(b, tabelaParaTypst(b, m, e), m);
     case "apendice":
     case "anexo":
       return parteParaTypst(b, m, e);

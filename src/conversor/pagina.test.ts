@@ -143,6 +143,18 @@ describe("a ficha catalográfica (NBR 14724)", () => {
     compila(c, d);
   });
 
+  it("a ficha de página inteira segue o papel do modelo e, em frente e verso, a margem do verso (3n-1a)", () => {
+    const pagina: Imagem = { ...logo, id: "pagina-a4", largura: 2100, altura: 2970 };
+    const d = doc([{ tipo: "folhaDeRosto" }, { tipo: "fichaCatalografica", imagem: pagina.id }], { imagens: [pagina] });
+    // Antes, a página era sempre 21 × 29,7 cm, e a margem, a esquerda, mesmo no verso.
+    const carta = codigo(d, "abnt.txt", { "Página › papel": "Carta" });
+    expect(carta).toMatch(/image\("[^"]+", width: 21\.59cm, height: 27\.94cm, fit: "contain"\)/);
+    const fv = codigo(d, "abnt.txt", { "Página › impressão": "frente e verso" });
+    // No verso (página par), a margem de dentro, a de 3 cm, fica à direita: a imagem recua só a de fora, 2 cm.
+    expect(fv).toMatch(/context \{ if calc\.odd\(here\(\)\.page\(\)\) \{ place\(top \+ left, dx: -3cm, [^}]+\} else \{ place\(top \+ left, dx: -2cm, /);
+    compila(fv, d);
+  });
+
   it("a ficha da biblioteca pode ser um PDF (o Typst põe a primeira página dele)", () => {
     const pdf: Imagem = { id: "ficha-pdf", formato: "pdf", dados: Buffer.from(gerarPdfDeUmaPagina()).toString("base64"), nome: "ficha.pdf" };
     const d = doc([{ tipo: "folhaDeRosto" }, { tipo: "fichaCatalografica", imagem: pdf.id }], { imagens: [pdf] });

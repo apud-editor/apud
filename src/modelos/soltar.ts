@@ -136,6 +136,8 @@ export function soltarDoModelo(
   }
   const logo = antes.dadosDaInstituicao?.logo;
   if (logo && JSON.stringify(logo) !== JSON.stringify(base.dadosDaInstituicao?.logo)) dados.logo = logo;
+  const fundo = antes.dadosDaInstituicao?.imagemDeFundo;
+  if (fundo && JSON.stringify(fundo) !== JSON.stringify(base.dadosDaInstituicao?.imagemDeFundo)) dados.imagemDeFundo = fundo;
 
   return {
     identificacao,

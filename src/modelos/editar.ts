@@ -205,6 +205,10 @@ export function mudancasNaoSalvas(salvo: Modelo, atual: Modelo): DiferencaEntreV
   const logoAntes = salvo.dadosDaInstituicao?.logo?.id;
   const logoDepois = atual.dadosDaInstituicao?.logo?.id;
   if (logoAntes !== logoDepois) saida.push({ elemento: "dadosDaInstituicao", propriedade: "logo", ...(logoAntes ? { antes: logoAntes } : {}), ...(logoDepois ? { depois: logoDepois } : {}) });
+  // 3n-1a: a imagem de fundo, como a logo.
+  const fundoAntes = salvo.dadosDaInstituicao?.imagemDeFundo?.id;
+  const fundoDepois = atual.dadosDaInstituicao?.imagemDeFundo?.id;
+  if (fundoAntes !== fundoDepois) saida.push({ elemento: "dadosDaInstituicao", propriedade: "imagemDeFundo", ...(fundoAntes ? { antes: fundoAntes } : {}), ...(fundoDepois ? { depois: fundoDepois } : {}) });
   return saida;
 }
 
