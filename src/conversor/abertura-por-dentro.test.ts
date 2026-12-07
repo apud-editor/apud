@@ -4,8 +4,14 @@
 // monta (scripts/pdf-de-teste.ts): o texto e o lugar de cada pedaço.
 
 import { describe, expect, it } from "vitest";
-import { CM, compilador, inicioDoTexto, LARGURA_A4, lerPdf, linhaQueComeca, linhas, montar, textoDa, type PaginaDoPdf, type Pdf } from "../../scripts/pdf-de-teste";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { CM, compilador, inicioDoTexto, LARGURA_A4, lerPdf, linhaQueComeca, linhas, montar, raiz, textoDa, type PaginaDoPdf, type Pdf } from "../../scripts/pdf-de-teste";
 import type { Bloco, Documento, Imagem } from "../documento/modelo";
+import { lerArquivo } from "../arquivos/formato";
+import { normaDoTrabalho } from "../modelos/norma";
+import { estilosEmbutidos } from "../modelos/embutidos";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import {
   AJUSTES_DA_UNIVALI,
   AJUSTES_DO_ARTIGO,
@@ -284,5 +290,24 @@ describe("o artigo em ABNT (3n-1b, NBR 6022; decisão 38, item 9)", () => {
     };
     const comResumo = await lerPdf(montar("abnt.txt", AJUSTES, semPeca, true));
     expect(textoDa(comResumo[paginaCom(comResumo, "ABSTRACT")])).toContain(TITULO_EN);
+  });
+});
+
+describe("o exemplo para conferir no Windows (testes/exemplos/abertura-por-dentro.apud)", () => {
+  it("abre com a capa em PDF, a página em branco solta, a epígrafe e a página em branco no texto e os apêndices, e o PDF sai com tudo", async () => {
+    const lido = lerArquivo(readFileSync(join(raiz, "testes", "exemplos", "abertura-por-dentro.apud"), "utf8"));
+    if (!lido.ok) throw new Error(lido.erro);
+    const t = lido.trabalho;
+    const tipos = t.documento.abertura.blocos.map((b) => b.tipo);
+    expect(tipos.slice(0, 3)).toEqual(["capa", "paginaEmBranco", "folhaDeRosto"]);
+    expect(t.documento.abertura.blocos[0]).toMatchObject({ pdf: "capa-pronta-3n1b" });
+    expect(t.documento.blocos.filter((b) => b.tipo === "epigrafe" || b.tipo === "paginaEmBranco").map((b) => b.tipo)).toEqual(["epigrafe", "paginaEmBranco"]);
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const typst = documentoParaTypst(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    const pdf = await lerPdf({ doc: t.documento, modelo: n.modelo, typst });
+    expect(textoDa(pdf[0])).toContain("Capa feita fora do Apud");
+    expect(linhas(pdf[1])).toHaveLength(0);
+    expect(paginaCom(pdf, "A clínica começa pela escuta.")).toBeGreaterThan(0);
+    expect(paginaCom(pdf, "APÊNDICE A")).toBeGreaterThan(0);
   });
 });
