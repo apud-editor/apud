@@ -134,6 +134,8 @@ describe("os outros elementos", () => {
     const lista = painelDoElemento(abnt, abnt, "listas", { "recuo à esquerda": "2 cm" });
     expect(linha(lista, "recuo à esquerda")).toMatchObject({ valor: "2 cm", deOndeVem: "Só nesta lista" });
     expect(linha(lista, "marcador em sequência")).toMatchObject({ valor: "a)", aba: "montagem" });
+    // 3n-4a: o hífen é uma das opções do marcador da sub-lista (a ABNT fica no travessão).
+    expect(linha(lista, "marcador da sub-lista")).toMatchObject({ valor: "travessão", opcoes: ["igual ao da lista", "travessão", "meia-risca", "hífen"] });
     const figura = painelDoElemento(abnt, abnt, "ilustracoes.figura");
     expect(figura.secoes.map((s) => s.nome)).toEqual(["Figura", "Identificação", "Fonte e nota"]);
     expect(linha(figura, "separador", 1)).toMatchObject({ valor: "travessão", aceitaSoEste: false });

@@ -40,14 +40,14 @@ describe("barra / com os blocos da fase 3", () => {
     expect(buscarBlocos("imagem").map((t) => t.rotulo)).toEqual(["Figura"]);
     expect(buscarBlocos("excel").map((t) => t.rotulo)).toEqual(["Tabela"]);
     expect(buscarBlocos("rodape").map((t) => t.rotulo)).toEqual(["Nota de rodapé"]);
-    expect(buscarBlocos("").length).toBe(21);
+    expect(buscarBlocos("").length).toBe(22);
   });
 
   it("só a citação longa troca o tipo do bloco; figura, tabela e nota pedem à tela", () => {
     const porId = (id: string) => buscarBlocos("").find((t) => t.id === id)!;
     expect(porId("citacao-longa").pedir).toBeUndefined();
     expect(porId("citacao-longa").soNaBarra).toBeFalsy();
-    expect(["figura", "tabela", "quadro", "nota"].map((id) => porId(id).pedir)).toEqual(["imagem", "tabela", "quadro", "nota"]);
+    expect(["figura", "tabela", "quadro", "cronograma", "nota"].map((id) => porId(id).pedir)).toEqual(["imagem", "tabela", "quadro", "cronograma", "nota"]);
   });
 });
 

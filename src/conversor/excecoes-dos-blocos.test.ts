@@ -5,7 +5,10 @@
 import { describe, expect, it } from "vitest";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { carregarNorma, documentoDeProva, mapearImagens } from "../../scripts/prova-lib";
+import { carregarModelo, carregarNorma, documentoDeProva, mapearImagens, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
+import { modeloAPartirDe } from "../modelos/arquivo-de-modelo";
+import { propriedade } from "../modelos/elementos";
+import type { ValorNoModelo } from "../modelos/tipos";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import type { Bloco, Documento, Excecoes } from "../documento/modelo";
 
@@ -58,6 +61,30 @@ describe("“só esta lista”", () => {
     const semExcecao = codigo(prova());
     expect(semExcecao).toContain("#alinea(1.25cm, [a\\)], [a descrição do serviço");
     expect(semExcecao).not.toContain("#[\n#set par(justify: true, leading: 0em");
+    compila(typst, doc);
+  });
+
+  it("o marcador da sub-lista tem os três traços: travessão, meia-risca e hífen (3n-4a); na ABNT, sem escolha, é o travessão", () => {
+    // A ABNT e a APA fixam essa regra; um modelo da pessoa (como o da UNIVALI) escolhe o traço.
+    const sinais: Record<string, string> = { travessão: "—", "meia-risca": "–", hífen: "\\-" };
+    for (const [valor, sinal] of Object.entries(sinais)) {
+      const lido = propriedade("listas", "marcador da sub-lista")!.tipo.ler(valor, "marcador da sub-lista");
+      if (!lido.ok) throw new Error(lido.erro);
+      const escolha: ValorNoModelo = { valor: lido.valor, texto: lido.texto, origem: "Manual (teste)", situacao: { tipo: "confirmada" }, de: "Com traço" };
+      const modelo = modeloAPartirDe(carregarModelo("abnt.txt"), "Com traço", { codigo: "m-10a010a010a0", data: "07/12/2026", diferencas: new Map([["listas", new Map([["marcador da sub-lista", escolha]])]]) });
+      const norma = normaDoModeloDaPessoa(modelo);
+      const typst = documentoParaTypst(prova(), norma.modelo, { csl: norma.csl });
+      expect(typst, valor).toContain(`[${sinal}], [escuta inicial`);
+      compila(typst, prova());
+    }
+    expect(codigo(prova())).toContain("#alinea(1.25cm + 1 * 1.25cm, [—], [escuta inicial");
+  });
+
+  it("o hífen vale também “só esta lista”, mesmo na ABNT, que pede travessão", () => {
+    const doc = prova({ 3: { "marcador da sub-lista": "hífen" } });
+    const typst = codigo(doc);
+    expect(typst).toContain("#alinea(1.25cm + 1 * 1.25cm, [\\-], [escuta inicial");
+    expect(typst).not.toContain("[—], [escuta inicial");
     compila(typst, doc);
   });
 

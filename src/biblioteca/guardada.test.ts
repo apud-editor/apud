@@ -71,7 +71,7 @@ describe("a ligação no arquivo .apud (versão 29)", () => {
     const ligado = { ...t, documento: { ...t.documento, referencias: [{ ...primeira, biblioteca: { codigo: "bxyz", revisao: 2 } }, ...resto] } };
     const texto = escreverArquivo(ligado);
     expect(JSON.parse(texto).versao).toBe(VERSAO_DO_ARQUIVO);
-    expect(VERSAO_DO_ARQUIVO).toBe(39);
+    expect(VERSAO_DO_ARQUIVO).toBe(40);
     const lido = lerArquivo(texto);
     if (!lido.ok) throw new Error(lido.erro);
     expect(lido.trabalho.documento.referencias[0].biblioteca).toEqual({ codigo: "bxyz", revisao: 2 });

@@ -126,7 +126,7 @@ export interface ContextoDosMenus {
   aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
-  inserir: (o: "imagem" | "tabela" | "quadro" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra") => void;
+  inserir: (o: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra") => void;
 }
 
 /** Só o que o programa faz hoje: cada item já existia, em botão, atalho ou tela. */
@@ -230,6 +230,13 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           id: "quadro",
           rotulo: "Quadro",
           aoEscolher: () => c.inserir("quadro"),
+        },
+        {
+          // Etapa 3n-4a: pergunta as etapas e os meses e monta um Quadro pronto.
+          tipo: "acao",
+          id: "cronograma",
+          rotulo: "Cronograma…",
+          aoEscolher: () => c.inserir("cronograma"),
         },
         {
           tipo: "acao",

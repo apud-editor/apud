@@ -7093,3 +7093,28 @@ body.arrastando-divisa * {
   opacity: 0.55;
   cursor: not-allowed;
 }
+
+/* O cronograma (3n-4a): a janela de Inserir › Cronograma (JanelaDoCronograma.tsx). */
+.janela-do-cronograma {
+  width: min(600px, 100%);
+}
+.janela-do-cronograma .campo-dos-meses {
+  width: 140px;
+}
+.etapa-do-cronograma {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px auto 64px auto;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.etapa-do-cronograma input {
+  width: 100%;
+  height: 36px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  background: var(--cab);
+  font-size: 14px;
+}

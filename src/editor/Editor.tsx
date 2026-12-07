@@ -29,9 +29,10 @@ import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
+import JanelaDoCronograma from "./JanelaDoCronograma";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
-import { apagarIlustracao, ilustracaoDoCursor, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
+import { apagarIlustracao, ilustracaoDoCursor, inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import { alinhamentoDaSelecao, alinharCelulas, colunaDoCursor, fioDaSelecao, gradeDoBloco, juntarCelulas, largurasDaGrade, ligarFio, podeJuntar, podeSeparar, separarCelula } from "./tabela";
 import { LarguraDaTabela } from "./LarguraDaTabela";
 import type { AlinhamentoDaCelula } from "../documento/modelo";
@@ -175,6 +176,9 @@ export default function Editor({
   /** O DOI ou ISBN colado no "@" que a janelinha está buscando, e onde ela aparece (5f-4c). */
   const [colar, setColar] = useState<{ pedido: PedidoDeColar; posicao: Posicao } | null>(null);
   const notaCtl = useMemo(() => new ControleDaNota(), []);
+  /** A janela do cronograma (3n-4a): a chave da abertura de agora (ela nasce do zero a cada vez), ou null se fechada. */
+  const [cronograma, setCronograma] = useState<number | null>(null);
+  const cronogramas = useRef(0);
   const imagens = useMemo(() => imagensDadas ?? new ImagensNoEditor(() => [], () => {}), [imagensDadas]);
   const controlesDosNos = useMemo<ControlesDosNos>(() => ({ imagens, nota: notaCtl }), [imagens, notaCtl]);
   const [problemaDaImagem, setProblemaDaImagem] = useState<string | null>(null);
@@ -398,6 +402,7 @@ export default function Editor({
     if (!editor) return;
     controle.aoPedir = (o) => {
       if (o === "nota") notaCtl.abrirParaInserir(editor.state.selection.from, editor.state.selection.to);
+      else if (o === "cronograma") setCronograma(++cronogramas.current);
       else if (o === "tabela" || o === "quadro") {
         editor.view.dispatch(o === "quadro" ? inserirQuadro(editor.state) : inserirTabela(editor.state));
         editor.commands.focus();
@@ -538,6 +543,20 @@ export default function Editor({
       <JanelinhaDaObraNoBloco controle={obraNoBloco} listas={listas} editor={editor} {...(lerReferencias ? { lerReferencias } : {})} aoFechar={() => editor?.commands.focus()} />
       <JanelinhaDaReferenciaNaLista controle={referenciaNaLista} listas={listas} editor={editor} aoFechar={() => editor?.commands.focus()} />
       <AvisoDeCitacao controle={reconhecimento} />
+      {cronograma !== null && (
+        <JanelaDoCronograma
+          key={`cronograma-${cronograma}`}
+          aoCancelar={() => {
+            setCronograma(null);
+            editor?.commands.focus();
+          }}
+          aoConfirmar={(etapas, meses) => {
+            if (editor) editor.view.dispatch(inserirCronograma(editor.state, etapas, meses));
+            setCronograma(null);
+            editor?.commands.focus();
+          }}
+        />
+      )}
       {estadoDaNota.aberta && (
         <JanelaDaNota
           key={`nota-${estadoDaNota.chave}`}
