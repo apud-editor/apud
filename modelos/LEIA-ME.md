@@ -202,6 +202,11 @@ importar chegam na parte 4b.
   topo: logo, instituição, curso, autor`). Sem logo no modelo, a peça não sai.
   A logo vai inteira no arquivo do modelo e na cópia do modelo dentro do
   trabalho.
+- Desde a parte 3n-1a, os dados da instituição podem trazer também **a imagem
+  de fundo** (o papel timbrado, a moldura), que viaja como a logo. Onde ela
+  aparece é regra da Página (`imagem de fundo: em nenhuma página | todas as
+  páginas | só a capa | só as páginas do texto` e o tamanho); sem a imagem no
+  modelo, a regra não tem efeito.
 - **O arquivo para mandar a outra pessoa** é o mesmo `.apudmodelo`, com os
   modelos da pessoa de onde ele vem (`deCima`), para quem recebe conseguir
   usar. Os modelos que vêm no Apud não vão: quem recebe já os tem.

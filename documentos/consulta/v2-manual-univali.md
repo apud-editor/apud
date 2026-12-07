@@ -71,7 +71,7 @@
 
 ## 4. A conferir
 - **O título do apêndice na NBR 14724:2024** (item 4).
-- **A ficha catalográfica em frente e verso:** o modelo ABNT tem a ficha "não contada" (`#counter(page).update(n => n - 1)`), e em frente e verso ela ocupa o verso da folha de rosto. Conferir na Prévia se a numeração e o lado do número das páginas seguintes saem certos. Não testado. Se estiver errado, é um defeito a corrigir na 3n-1 (mexe na página).
+- **A ficha catalográfica em frente e verso:** o modelo ABNT tem a ficha "não contada" (`#counter(page).update(n => n - 1)`), e em frente e verso ela ocupa o verso da folha de rosto. **Conferido na 3n-1a (07/12/2026): estava errado** (número par em toda página da frente dali em diante) e foi corrigido: em frente e verso, a ficha conta; o "contada: não" vale só na impressão só de frente (documentos/estado/3n-1a.md).
 - **Os caminhos à mão** que o Claude indicou ao Francisco foram tirados do código, sem testar no programa: o "Texto a mais" logo abaixo do título sair colado a ele, com quebra de linha; o Backspace desfazer o "- " dentro de uma alínea (a regra de digitação de fábrica do TipTap vale dentro das listas).
 
 ## 5. O modelo da Univali, para referência

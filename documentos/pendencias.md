@@ -18,11 +18,13 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **A prévia da primeira vez só mostra a referência completa depois que o processador montou a lista** (14e): uma obra ainda não citada no texto mostra a forma curta. Dentro da janela da nota e no ";" do "@", a prévia continua montada no fim do texto.
    - **O estilo de notas importado não leva o itálico do Apud** em cf., passim e et seq. (14e): o destaque é do estilo.
 
-## 3n, o conversor e as telas que a 3n-4a deixou
+## 3n, o conversor e as telas que a 3n-4a e a 3n-1a deixaram
 1. **O espaço antes e depois do parágrafo** (3n-2 e 3n-4c, ideia 15): a regra existe no Texto (`espaço antes`, `espaço depois`), mas **o conversor não a lê** (só lê o espaço dos títulos, da citação longa, das ilustrações, das peças e da tabela). A 3n-2 faz o conversor ler (o valor `nenhuma` sai igual aos gabaritos; não vazar para a citação longa, que herda do Texto na APA); a 3n-4c põe as linhas no ⚙ e no painel (o padrão está em `linhaDeEspacoAntesEDepois`, `src/editor/janelinha.ts`, e em `"espaço antes", "espaço depois"` do painel e de `PROPRIEDADES_COM_EXCECAO`). O "só este" do parágrafo muda o .apud (versão nova).
 2. **O tamanho dos títulos por nível** (3n-2 e 3n-4c, ideia 16): o conversor lê um tamanho só (`typst.ts`, `#show heading: set text(size: …)`). A 3n-2 faz o conversor (os níveis 4 e 5 da APA correm no parágrafo; o sumário; o título sem número; os 62 gabaritos); a 3n-4c põe a linha "tamanho" em cada nível, no ⚙ e no painel (hoje `{ p: "tamanho", em: "titulos" }` em `DOS_TITULOS`, `src/modelos/painel.ts`).
 3. **O recuo "sob o texto da alínea" na sub-lista** (3n-2 e 3n-4c, decisão 38, item 7): o recuo da sub-lista passa a depender da largura do marcador do pai (`listaParaTypst`, `alinea` e `Medidas.listas`, em `typst.ts`); a tela precisa de um valor `ou(medida, palavra)` no tipo do recuo (`valores.ts`, `painel-controles.ts`). **Antes, conferir na tela** se `controleDoValor` (`painel.ts`) devolve botões quando o valor que vale é uma palavra do `ou(...)`: a linha pode aparecer sem botão.
 4. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
+5. **O texto logo depois do resumo no artigo em ABNT** (3n-1b, item 8; achado na 3n-1a): hoje o resumo abre página nova antes do texto, e a NBR 6022 põe o texto logo depois do resumo, na mesma página. Com as duas colunas, o texto do artigo começa na página seguinte à do resumo. O caso `duas-colunas-artigo-abnt` do gabarito usa só a página de título por isso; o `artigo-abnt-6022` da 3n-1b leva o resumo.
+6. **Os botões da 3n-1a** (3n-4b): "nas duas colunas" na figura e na tabela (o dado `duasColunas` existe, sem botão) e o lugar de verdade da imagem de fundo no Editor de modelo (hoje, a linha mínima em Instituição e logo).
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
@@ -39,7 +41,8 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 6. **Os parágrafos seguintes de um item de lista** (`ItemDeLista.maisParagrafos`) viram parágrafos do Word sem número, com o recuo do texto do item: na lista do Word, "sem marcador" na mesma lista (3m-1).
 7. **A página** (3k-1a):
    - no frente e verso, a folha em branco que o PDF põe antes da seção primária em página ímpar vira, no Word, a quebra "página ímpar" da seção, sem folha em branco escrita. O mapa de cada regra está em src/conversor/numeracao.ts (`numeracaoDasPaginas`, `paginaImpressa`);
-   - a ficha catalográfica que não conta e não mostra o número (marca `<apud-sem-numero>`) vira uma seção com o cabeçalho vazio, como a folha de rosto.
+   - a ficha catalográfica que não conta e não mostra o número (marca `<apud-sem-numero>`) vira uma seção com o cabeçalho vazio, como a folha de rosto. Desde a 3n-1a, em frente e verso a ficha conta (`paginaNaoContadaSai`, src/conversor/numeracao.ts), e o Word faz o mesmo;
+   - a ficha de página inteira usa o papel do modelo e, em frente e verso, a margem do verso (`naPaginaInteira`, src/conversor/typst.ts).
 8. **As afiliações** (3k-1b):
    - a lista com números vira texto com a marca "sobrescrito";
    - a nota de rodapé da afiliação vira uma nota do Word com a marca própria (\*, †, …);
@@ -64,6 +67,13 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 19. **O reinício da numeração das notas** (14d-2, ideia 23): a cada capítulo ou a cada página, pela numeração das notas do Word.
 20. **As expressões latinas contra as páginas do Word** (14d-2): o Word decide as páginas sozinho, e o Apud não sabe se duas notas ficam na mesma página. A etapa 6 decide o que fazer (por exemplo, a forma curta onde não dá para garantir a página) e conversa com o Francisco antes.
 21. **O PDF/A e o typst.ts** (3n-0): o Apud está numa versão de teste do typst.ts (a versão está no `package.json`). Antes do PDF/A, refazer a comparação dos PDFs com o typst.ts 0.8 estável (o método está em `documentos/estado/3n-0.md`) e conferir se ele já deixa escolher o padrão do PDF no compilador do navegador (hoje, só por dentro, `set_pdf_opts`) e dois padrões juntos (o PDF/A e o PDF/UA; hoje, o compilador do Node aceita um só).
+22. **A página da 3n-1a** (uma regra por linha; o que o PDF faz está em `src/conversor/typst.ts`):
+    - **a numeração das linhas:** os "Números de linha" do Word na seção do texto (contínua ou reiniciar a cada página), sem número na Abertura nem nas notas. O Word numera só à esquerda: o lado direito, a etapa 6 decide (por exemplo, o aviso na exportação);
+    - **o título da seção no cabeçalho:** um campo STYLEREF do estilo do título de nível 1 no cabeçalho das seções do texto, depois do título curto e de " – " quando os dois estão ligados;
+    - **a imagem de fundo:** uma imagem atrás do texto, ancorada no cabeçalho de cada seção em que ela aparece (todas, só a da capa, só as do texto), do tamanho do papel ou da área entre as margens; em frente e verso, cabeçalhos de página par e ímpar; um PDF entra como imagem da primeira página;
+    - **as colunas:** a seção do texto com duas colunas e o espaço entre elas; no artigo, a Abertura numa seção contínua de uma coluna antes;
+    - **a figura e a tabela nas duas colunas** (`duasColunas`): uma quebra de seção contínua de uma coluna em volta do bloco, ou uma caixa flutuante no alto da página com a largura do texto;
+    - **a nota de rodapé dentro da Abertura em largura cheia:** no Word, a nota fica onde está (a volta do PDF, `notasForaDoFlutuante`, não se aplica).
 
 ## Polimento (decisão 26; desde a decisão 39, só o acabamento do que já existe)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
@@ -123,6 +133,10 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 13. **Reconhecer a lei escrita à mão na forma da APA** (5g-3): "(Lei nº 13.840, 2019)" e "Lei nº 13.840 (2019)". O reconhecimento não sabe o modelo do trabalho (ele recebe só as obras), e reconhecer essa forma num trabalho em ABNT faria o Tab trocar o texto por outra coisa. Ficou de fora; para fazer, o reconhecimento precisa saber se o modelo cita a lei pelo título (`entraPeloTitulo`, src/citacoes/motor.ts) e ser refeito quando o modelo troca.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **Da 3n-1a:**
+  - a figura e a tabela nas duas colunas são blocos flutuantes: o Typst as põe no alto ou no pé da página onde couberem, que pode ser a seguinte. Uma tabela nas duas colunas precisa caber numa página (um bloco flutuante não se parte);
+  - numa coluna estreita, a citação longa (recuo de 4 cm na ABNT) fica com pouco espaço; a pessoa pode ajustar o recuo no modelo;
+  - com o título curto e o título da seção ligados, um título de capítulo comprido pode passar da linha do cabeçalho.
 - **Da 5g-3:**
   - o número só acha os tipos da tabela de src/citacoes/pelo-numero.ts (lei, lei complementar, decreto, decreto-lei, medida provisória, emenda constitucional, súmula, súmula vinculante, RE, REsp, HC, MS, ADI, ADPF e NBR), e a Constituição pela palavra. Uma portaria ou uma resolução escrita antes da chamada não desempata;
   - a frase termina num ".", "!" ou "?" seguido de maiúscula, menos depois das abreviaturas mais comuns ("art.", "n.", "Rel.", "Min.", "et al.", uma inicial). Uma abreviatura fora da lista, seguida de maiúscula, corta a frase, e a lei escrita antes dela não desempata;
@@ -231,3 +245,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 23. **As expressões latinas, a numeração e o lugar das notas** (14d-2; o passo a passo está em `documentos/estado/14d-2.md`): o Ibid. na mesma página e a forma curta depois da quebra, o op. cit. e o loc. cit., o cartão com as duas formas; a numeração por capítulo no editor e no PDF; as notas no fim de cada capítulo e no fim do trabalho, com o sumário.
 24. **Um estilo de notas de uma revista** (14d-3; o passo a passo está em `documentos/estado/14d-3.md`): o Chicago de notas pelo "Novo modelo…", as notas numeradas numa numeração só com as suas, a primeira completa e a segunda curta, o cartão, o PDF e a volta à ABNT.
 25. **O Typst 0.15** (3n-0; o passo a passo está em `documentos/estado/3n-0.md`): dois trabalhos seus (o artigo em APA e um em ABNT) com a Prévia acompanhando a escrita; o PDF de um deles comparado com um exportado antes da atualização, igual ou só com as duas diferenças explicadas (o sumário e as listas com as linhas mais juntas; a quebra de linha depois de uma aspa antes da chamada).
+26. **A página da 3n-1a** (o passo a passo está em `documentos/estado/3n-1a.md`): a numeração das linhas pelo Painel, nas duas contagens e nos dois lados; o título da seção no cabeçalho; o papel timbrado pelo Editor de modelo (Instituição e logo › Imagem de fundo) nos três lugares e "dentro das margens"; o artigo em duas colunas de `testes/exemplos/`; e a ficha catalográfica em frente e verso, com número ímpar nas páginas da frente.

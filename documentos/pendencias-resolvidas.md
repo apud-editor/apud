@@ -262,3 +262,8 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **A prévia da janela mostrava a forma curta numa obra já citada** (14d-1): a prévia monta a citação no lugar dela no texto, e mostra a nota da vez.
 - **A citação escrita à mão no sistema de notas dava o aviso "a-mao-mudou" logo** (14d-1): o aviso só aparece quando a nota que o Apud montaria muda depois.
 - **Sem o bloco da lista, o editor mostrava a nota curta** (14d-1): o editor mostra a nota completa.
+
+## Resolvidas na 3n-1a, a página por dentro (07/12/2026)
+- **A ficha catalográfica em frente e verso** (decisão 38, "A conferir"; 3k-2): fora da contagem, ela punha número par em toda página da frente dali em diante. Em frente e verso, a ficha passou a contar (NBR 14724:2024); o "contada: não" vale só na impressão só de frente (documentos/estado/3n-1a.md).
+- **A ficha de página inteira usava sempre 21 × 29,7 cm e a margem da frente** (achado junto): segue o papel do modelo e, em frente e verso, a margem do verso.
+- **A numeração das linhas, o título da seção no cabeçalho, a imagem de fundo e o texto em duas colunas** (decisão 37, ideias 4, 21, 25 e 36), por dentro; as telas de verdade ficam na 3n-4b.
