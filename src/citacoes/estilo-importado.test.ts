@@ -104,7 +104,9 @@ describe("o estilo que monta", () => {
     expect(estiloParaMontar("abnt.csl", [], doApud)).toMatchObject({ nome: "abnt.csl", importado: false });
     const ieee = { nome: "ieee.csl", conteudo: estiloDoZotero("ieee.csl") };
     expect(estiloParaMontar("ieee.csl", [ieee], doApud)).toEqual({ nome: "ieee.csl", conteudo: ieee.conteudo, importado: true });
-    expect(estiloParaMontar("ieee.csl", [], doApud)).toBe("o estilo ieee.csl não está guardado no modelo");
+    // Um estilo pronto (14a-2) vem no Apud: monta sem estar guardado no modelo.
+    expect(estiloParaMontar("ieee.csl", [], doApud)).toEqual({ nome: "ieee.csl", conteudo: ieee.conteudo, importado: true });
+    expect(estiloParaMontar("revista.csl", [], doApud)).toBe("o estilo revista.csl não está guardado no modelo");
   });
 
   it("num dependente, quem monta é o pai; sem o pai, o motivo", () => {
@@ -112,7 +114,12 @@ describe("o estilo que monta", () => {
     if (!r.ok) throw new Error(r.erro);
     const [dependente, pai] = r.estilo.estilos;
     expect(estiloParaMontar(dependente.nome, r.estilo.estilos, doApud)).toEqual({ nome: dependente.nome, conteudo: pai.conteudo, importado: true });
-    expect(estiloParaMontar(dependente.nome, [dependente], doApud)).toMatch(/depende de outro .*nlm-citation-sequence.*que não está guardado no modelo/);
+    // O pai do Vancouver vem no Apud (14a-2): sem a cópia no modelo, monta com o do programa.
+    expect(estiloParaMontar(dependente.nome, [dependente], doApud)).toEqual({ nome: dependente.nome, conteudo: pai.conteudo, importado: true });
+    // O pai que não vem no Apud tem de estar no modelo.
+    const rbce = importarEstilo(estiloDoZotero("dependentes/revista-brasileira-de-ciencias-do-esporte.csl"), estiloDoZotero("elsevier-vancouver-author-date.csl"));
+    if (!rbce.ok) throw new Error(rbce.erro);
+    expect(estiloParaMontar(rbce.estilo.nome, rbce.estilo.estilos.slice(0, 1), doApud)).toMatch(/depende de outro .*elsevier-vancouver-author-date.*que não está guardado no modelo/);
   });
 
   it("só os estilos de que o modelo precisa; o de baixo vale por cima", () => {

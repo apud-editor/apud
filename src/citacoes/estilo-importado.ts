@@ -33,6 +33,50 @@ export const ESTILOS_DO_APUD: readonly string[] = ["abnt.csl", "apa.csl"];
 /** É um dos estilos do Apud (e não um importado). */
 export const ehEstiloDoApud = (nome: string) => ESTILOS_DO_APUD.includes(nome);
 
+/** Um estilo pronto: um estilo do Zotero que vem no Apud (14a-2, decisão 16 da V2). */
+export interface EstiloPronto {
+  /** O nome do arquivo em modelos/estilos/, o mesmo que o estilo ganha ao ser importado do catálogo. */
+  nome: string;
+  /** O nome para a pessoa. */
+  titulo: string;
+  /** Num estilo dependente, o arquivo do pai, que também vem no Apud. */
+  pai?: string;
+}
+
+/**
+ * Os estilos prontos (14a-2, escolha do Francisco de 06/12/2026): o Vancouver e
+ * o IEEE vêm no Apud e servem a qualquer modelo, sem importar nada. São cópias
+ * sem mudança do repositório de estilos do CSL (modelos/LEIA-ME.md) e contam
+ * como estilos importados: o processador do Zotero monta a citação e a lista, e
+ * o modelo que usa um deles leva uma cópia (`estiloPronto`), como leva o estilo
+ * de uma revista. O MLA e o Chicago vão pelo mesmo caminho, depois da V2.
+ *
+ * O "Vancouver" é o dependente vancouver-nlm.csl (as recomendações do ICMJE)
+ * com o pai nlm-citation-sequence.csl: desde jan/2026 o repositório do CSL não
+ * tem mais o vancouver.csl independente. Os nomes dos arquivos são os que o
+ * estilo ganha ao ser importado do catálogo (`nomeDoEstiloImportado`), para que
+ * importar o mesmo estilo dê o mesmo nome.
+ */
+export const ESTILOS_PRONTOS: readonly EstiloPronto[] = [
+  { nome: "vancouver-nlm.csl", titulo: "Vancouver", pai: "nlm-citation-sequence.csl" },
+  { nome: "ieee.csl", titulo: "IEEE" },
+];
+
+/**
+ * Um estilo pronto, pronto para o modelo guardar (`comEstiloImportado`): o
+ * estilo e, num dependente, o pai, achados entre os estilos que vêm no Apud.
+ */
+export function estiloPronto(nome: string, doApud: readonly EstiloDoModelo[]): EstiloImportado | string {
+  const pronto = ESTILOS_PRONTOS.find((e) => e.nome === nome);
+  if (!pronto) return `${nome} não é um estilo pronto do Apud`;
+  const texto = (arquivo: string) => doApud.find((e) => e.nome === arquivo)?.conteudo;
+  const conteudo = texto(pronto.nome);
+  const pai = pronto.pai ? texto(pronto.pai) : undefined;
+  if (conteudo === undefined || (pronto.pai && pai === undefined)) return `não achei o estilo ${nome}, que vem no Apud`;
+  const r = importarEstilo(conteudo, pai);
+  return r.ok ? r.estilo : r.erro;
+}
+
 /** O nome de um arquivo de estilo: letras, números, ponto, hífen e sublinhado, terminado em .csl. */
 export const NOME_DE_ESTILO = /^[\w.-]+\.csl$/i;
 
@@ -184,10 +228,14 @@ export function estiloParaMontar(nome: string, doModelo: readonly EstiloDoModelo
     if (ficha.classe === "note") return `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}`;
     return { nome, conteudo: estilo.conteudo, importado: true };
   }
-  const pai = doModelo.find((e) => {
+  // O pai, primeiro entre os do modelo (a cópia guardada vence) e depois entre
+  // os do Apud: um modelo escrito à mão pode usar um estilo pronto dependente
+  // sem levar a cópia (14a-2).
+  const ehOPai = (e: EstiloDoModelo) => {
     const f = fichaDoEstilo(e.conteudo);
     return typeof f !== "string" && f.id === ficha.pai && !f.pai;
-  });
+  };
+  const pai = doModelo.find(ehOPai) ?? doApud.find(ehOPai);
   if (!pai) return `o estilo ${nome} depende de outro (${ficha.pai}), que não está guardado no modelo`;
   const doPai = fichaDoEstilo(pai.conteudo) as FichaDoEstilo;
   if (doPai.classe === "note") return `“${ficha.titulo}” ${AVISO_DO_ESTILO_DE_NOTAS}`;

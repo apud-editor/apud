@@ -1,0 +1,37 @@
+# A adesão ao tratamento da hipertensão na atenção primária (TCC, ABNT com o Vancouver): como o Apud monta (ABNT com o Vancouver 2025, revisão 1)
+
+== Chamadas ==
+[@ms2024; @who2023]  →  (1,2)
+[@ibge2020]  →  (3)
+[@barroso2021; @nunes2019; @oliveira2022]  →  (4–6)
+[@who2023, p. 3, +direta, +tradução]  →  (2, tradução nossa)
+@prado2020 [p. 412]  →  Prado e Matos (7)
+[@brasil1990]  →  (8)
+[@abnt2011]  →  (9)
+[@hipertensao2015]  →  (10)
+@barroso2021  →  Barroso e Souza (4)
+[@nunes2019, p. 50]  →  (5)
+@almeida2020  →  Almeida (11)
+@rocha2018  →  Rocha (12)
+[@rocha2018, p. 305, +grifo]  →  (12, grifo nosso)
+[@oliveira2022, p. 215]  →  (6)
+[@lima2017]  →  (13)
+[Rose, 1985 apud @prado2020, p. 98]  →  (Rose, 1985 *apud* 7)
+[@barroso2021; @oliveira2022; @lima2017]  →  (4,6,13)
+
+== Referências ==
+1. Brasil. Ministério da Saúde. Hipertensão arterial [Internet]. Brasília, DF: Ministério da Saúde; 2024 [citado 30 de novembro de 2026]. Disponível em: https://saude.example.gov.br/hipertensao
+2. World Health Organization. Global report on hypertension: the race against a silent killer. Geneva: WHO; 2023.
+3. Instituto Brasileiro de Geografia e Estatística. Pesquisa Nacional de Saúde 2019: microdados [1 arquivo CSV]. Rio de Janeiro: IBGE; 2020 [citado 30 de novembro de 2026]. Disponível em: https://dados.example.org/pns2019
+4. Barroso WK, Souza AL. Adesão ao tratamento anti-hipertensivo na atenção primária: uma revisão integrativa. Revista de Saúde Coletiva. junho de 2021;31(2):1–12. doi:10.0000/rsc.2021.0312
+5. Nunes C, Teixeira R, Moraes J. Fatores associados ao controle da pressão arterial em idosos. Cadernos de Saúde Pública. 2019;35(4):45–58.
+6. Oliveira M, Campos D, Ribeiro P, Santos H, Ferreira L, Gomes A, et al. Visitas domiciliares e controle da hipertensão: ensaio comunitário. Revista Brasileira de Medicina de Família e Comunidade. março de 2022;17(44):210–9.
+7. Prado H, Matos C. Medicina de família e comunidade: princípios e prática. 3º ed. Porto Alegre: Artmed; 2020.
+8. Brasil. Lei nº 8.080, de 19 de setembro de 1990. Brasília, DF: Presidência da República; 1990.
+9. Associação Brasileira de Normas Técnicas. Informação e documentação: trabalhos acadêmicos: apresentação. 3º ed. Rio de Janeiro: ABNT; 2011.
+10. Hipertensão. Em: Dicionário de termos técnicos de saúde. 2º ed. São Paulo: Manole; 2015. p. 212.
+11. Almeida RC. Autocuidado e adesão terapêutica em pessoas com hipertensão [Tese (Doutorado em Enfermagem)]. [Florianópolis]: Universidade Federal de Santa Catarina; 2020.
+12. Rocha B. O cuidado da pessoa com hipertensão. Em: Lemos F, Araújo T, organizadores. Tratado de atenção primária à saúde. São Paulo: Hucitec; 2018. p. 301–22.
+13. Lima O, Duarte S. Grupos de educação em saúde para pessoas com hipertensão. Em: Anais do Congresso Brasileiro de Saúde Coletiva. Curitiba: Abrasco; 2017. p. 88–90.
+
+== Avisos do motor ==

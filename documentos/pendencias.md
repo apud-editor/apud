@@ -6,20 +6,16 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 07/12/2026 (depois da 14a-1). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
+- Conferido no código em 07/12/2026 (depois da 14a-2). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## Sistemas numérico e de notas
-1. **14a-2, o processador num estilo de revista numérico** (14a-1; o resto das pendências 1 e 2 de antes):
-   - a obra "fora da lista" numa chamada mista some (só a sozinha sai, no autor e data);
-   - a lista por capítulo recomeça os números (cada lista é montada à parte);
-   - a ordem "alfabética" da lista embaralha os números;
-   - o que é do Apud no sobrescrito fica fora do número ("Freud, 1915 *apud* ²", "² (grifo nosso)").
-   Na ABNT numérica (14a-1), tudo isso já sai certo.
-2. **14b, as telas do numérico** (14a-1):
+1. **14b, as telas do numérico** (14a-1 e 14a-2):
+   - escolher um estilo pronto (o Vancouver, o IEEE) pela tela: no Editor de modelo e ao criar um modelo a partir da ABNT. A lista e o título de cada um estão em `ESTILOS_PRONTOS` (src/citacoes/estilo-importado.ts); hoje só a regra `estilo csl` escrita no modelo os usa (14a-2);
    - nas Escolhas do autor, "Número da citação" aparece mesmo no autor-data (podia esconder ou apagar);
    - no editor, a chamada sobrescrita mostra um espaço antes do número (no PDF, ele cola na palavra);
    - o aviso "a-mao-mudou" escreve o sobrescrito como texto simples ("o Apud escreveria agora “1, p. 4”");
    - a janelinha da referência à mão no numérico já tira o número do texto; falta conferir a tela inteira.
+2. **A referência escrita à mão num estilo importado numérico perde o número** (14a-2): o texto da pessoa toma o lugar da referência inteira, com o número. Na ABNT numérica, o Apud mantém o número (14a-1). Acertar muda o PDF de trabalhos salvos, então fica para uma parte com conversão ou com a pergunta "o modelo mudou"; a escolher na 14b.
 3. **14c, a citação dentro da nota de rodapé** (5g-1): hoje a nota só aceita texto (`NotaDeRodape.trechos`).
 4. **14d, o sistema de notas:**
    - a obra original do apud numa nota de rodapé, se pedirem (5d). Alguns guias da ABNT pedem; hoje o valor é "só a obra consultada" (NBR 10520:2023 e APA 7, 8.6);
@@ -60,6 +56,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
     - o número da lista é o primeiro pedaço da referência, com `margem`, e a lista vem já na ordem dos números (`ListasProntas`);
     - a lista por capítulo repete o número da obra; as consultadas não têm número;
     - a referência escrita à mão no numérico guarda o texto sem o número, que vem da lista pronta (`comAsMudancas` com `ordem.numerica`).
+15. **Os estilos prontos** (14a-2): o Vancouver e o IEEE são estilos importados, e as citações e as listas chegam prontas do processador (itens 2 e 3). A obra fora da lista já vem nos pedaços da citação, e as listas por capítulo já vêm com os números do trabalho.
 
 ## Polimento (decisão 26)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
@@ -195,3 +192,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 17. **A busca por endereço e pelo Rust** (5f-5b; o passo a passo está em `documentos/estado/5f-5b.md`): ISBN brasileiro e estrangeiro (BrasilAPI e Open Library), um DOI (Crossref), o endereço de um artigo da SciELO, de um de revista OJS e de uma notícia, no campo da gaveta e no "@"; uma página sem dados; o mesmo endereço duas vezes; o Cancelar; e que o instalador instala e abre sem reclamação do antivírus. **Se a BrasilAPI ou a Open Library ainda recusarem, a correção vira a parte seguinte.**
 18. **A troca ABNT ↔ APA com um trabalho seu** (5g-1; o passo a passo está em `documentos/estado/5g-1.md`): trocar para a APA e de volta, o PDF de antes e o de depois iguais, e o "[ênfase adicionada]" na citação narrativa com o destaque seu.
 19. **Achar a lei pelo número** (5g-3; o passo a passo está em `documentos/estado/5g-3.md`), num trabalho com duas leis do mesmo ano: "@lei" e o número sem ponto, com Enter; a frase com o nome de uma das leis e "(Brasil, ano)" no fim, só a chamada sublinhada, o Tab e a letra do ano certa no PDF; a mesma frase com uma lei não cadastrada, sem sublinhado.
+20. **O numérico** (14a-1 e 14a-2; o passo a passo está em `documentos/estado/14a-1.md` e `documentos/estado/14a-2.md`): um trabalho seu em ABNT no numérico, pelas Escolhas do autor, nas três formas, arrastar um parágrafo e o aviso das notas; o TCC de referência em Vancouver (`testes/artigos/tcc-saude-vancouver/`), com o PDF e o arrastar; e o editor sem travar ao escrever num trabalho grande em Vancouver.

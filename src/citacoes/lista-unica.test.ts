@@ -15,6 +15,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { documentoVazio, type Autor, type Citacao, type Documento, type ObraCitada, type Referencia } from "../documento/modelo";
 import { aplicarRegrasNoCsl, LIGACOES_DOS_ESTILOS, ligacoesDoEstilo, marcasDoEstilo } from "./estilos";
+import { ehEstiloDoApud, ESTILOS_PRONTOS } from "./estilo-importado";
 import { criarMotor, pedacosComoTexto, type FormaDoAutor } from "./motor";
 import { prepararReferencias } from "./preparar";
 import { listaDoTrabalho } from "../conversor/com-lista";
@@ -298,7 +299,12 @@ describe("a lista única e os estilos", () => {
       const marcas = new Set(marcasDoEstilo(conteudo));
       expect(new Set(Object.keys(ligacoesDoEstilo(nome))), nome).toEqual(marcas);
     }
-    expect(Object.keys(LIGACOES_DOS_ESTILOS).sort()).toEqual(ESTILOS.map((e) => e.nome).sort());
+    // Os estilos prontos (14a-2) também ficam na pasta, mas vêm do Zotero sem mudança: sem marcas.
+    const doApud = ESTILOS.filter((e) => ehEstiloDoApud(e.nome));
+    expect(Object.keys(LIGACOES_DOS_ESTILOS).sort()).toEqual(doApud.map((e) => e.nome).sort());
+    expect(ESTILOS.filter((e) => !ehEstiloDoApud(e.nome)).map((e) => e.nome).sort()).toEqual(
+      [...ESTILOS_PRONTOS.map((e) => e.nome), ...ESTILOS_PRONTOS.flatMap((e) => (e.pai ? [e.pai] : []))].sort(),
+    );
     // Um estilo que não é do Apud não tem ligações: as regras não mudam nada nele.
     expect(ligacoesDoEstilo("revista.csl")).toEqual({});
   });

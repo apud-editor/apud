@@ -221,6 +221,24 @@ describe("o texto de cada citação na norma, no editor", () => {
     expect(mesmo).toBe(antes); // o ProseMirror reaproveita a peça que não mudou
     expect(guarda.textoDe(mesmo)).toBeDefined();
   });
+
+  it("a citação que sai igual guarda o mesmo texto montado (14a-2): a peça do editor não se redesenha", () => {
+    const e = estado(texto);
+    const montar = calcular("abnt.txt");
+    let outro = false;
+    // A segunda volta monta de novo (objetos novos), com o mesmo texto; a terceira, com outro texto.
+    const guarda = new CitacoesNoTexto((blocos) => montar(blocos).map((m) => (outro ? { ...m, pedacos: [{ texto: "(1)" }] } : { ...m })));
+    guarda.ligar({ state: e });
+    guarda.recalcular();
+    const no = citacoesDoEditor(e.doc)[0].no;
+    const primeira = guarda.textoDe(no);
+    guarda.recalcular();
+    expect(guarda.textoDe(no)).toBe(primeira);
+    outro = true;
+    guarda.recalcular();
+    expect(guarda.textoDe(no)).not.toBe(primeira);
+    expect(guarda.textoDe(no)?.pedacos.map((p) => p.texto).join("")).toBe("(1)");
+  });
 });
 
 describe("colar", () => {

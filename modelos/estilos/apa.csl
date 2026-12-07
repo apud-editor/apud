@@ -15,14 +15,14 @@
       (2020a), no campo call-number (macro date-issued-year). Por isso o
       desempate por letras do próprio CSL foi desligado (no <citation>).
       Todas as chamadas no texto são montadas pelo Apud, com as regras do
-      perfil (src/citacoes/motor.ts); o bloco <citation> só serve a quem usar
+      modelo (src/citacoes/motor.ts); o bloco <citation> só serve a quem usar
       este arquivo fora do Apud;
     - desde a parte 5a, a lista é montada pelo citeproc-js, o processador do
       Zotero, fora do Typst. Ele ordena os acentos sozinho, então a chave de
       ordem que o Apud punha no campo note saiu.
 
     As marcas "apud modelo" guardam os modelos que este arquivo monta, para a
-    conferência comparar com o perfil perfis/apa.txt.
+    conferência comparar com o modelo modelos/apa.txt.
   -->
   <!-- apud modelo: modelo, citação entre parênteses = (Autor, ano) -->
   <!-- apud modelo: modelo, citação narrativa = Autor (ano) -->

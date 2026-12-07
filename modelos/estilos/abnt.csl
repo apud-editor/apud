@@ -8,16 +8,16 @@
     NBR 6023:2002. A estrutura de macros foi mantida; as regras foram
     reescritas para as edições atuais.
 
-    COMO O PERFIL COMANDA ESTE ARQUIVO
+    COMO O MODELO COMANDA ESTE ARQUIVO
     Uma marca <!- - apud: nome da regra - -> (sem os espaços entre os hífens)
     fica logo antes do elemento que a regra ajusta. Antes de gerar o PDF, o
-    Apud troca os atributos desse elemento conforme o valor no perfil
-    perfis/abnt.txt. As marcas "apud modelo" guardam o modelo que este
-    arquivo monta, para a conferência comparar com o perfil.
+    Apud troca os atributos desse elemento conforme o valor no modelo
+    modelos/abnt.txt. As marcas "apud modelo" guardam a forma que este
+    arquivo monta, para a conferência comparar com o modelo.
 
     QUEM FAZ O QUÊ
     As chamadas no texto, como (Silva, 2019, p. 15), são montadas pelo Apud
-    com as regras do perfil (src/citacoes/motor.ts), porque o Typst não
+    com as regras do modelo (src/citacoes/motor.ts), porque o Typst não
     aplica direito algumas regras da ABNT nas chamadas. Este estilo monta a
     lista de referências. O bloco <citation> abaixo existe porque o formato
     exige, e serve a quem usar este arquivo fora do Apud.

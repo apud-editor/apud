@@ -11,10 +11,12 @@ import {
   documentoDoTexto,
   lerGabarito,
   lerTextoComCitacoes,
+  normaDoArtigo,
   PASTA_TESTES,
   rodarTrabalho,
 } from "../../scripts/prova-lib";
 import { lerArquivo } from "../arquivos/formato";
+import { normaDoTrabalho } from "../modelos/norma";
 import { niveisDaInstituicao, type Referencia } from "../documento/modelo";
 
 const PASTA = join(PASTA_TESTES, "artigos");
@@ -28,7 +30,7 @@ describe("artigos de teste", () => {
     if (trabalho.tipo) lido.documento.dados.tipo = trabalho.tipo;
 
     it(`${pasta.name}: as chamadas e a lista saem iguais ao gabarito conferido`, () => {
-      const resultado = rodarTrabalho(lido, carregarNorma(trabalho.norma, trabalho.ajustes ?? {}));
+      const resultado = rodarTrabalho(lido, normaDoArtigo(trabalho).norma);
       expect(compararComGabarito(resultado, lerGabarito(trabalho.gabarito, dir))).toEqual([]);
     });
 
@@ -36,6 +38,16 @@ describe("artigos de teste", () => {
       const leitura = lerArquivo(readFileSync(join(dir, trabalho.arquivo), "utf8"));
       expect(leitura.ok).toBe(true);
       if (leitura.ok) expect(leitura.trabalho.documento).toEqual(lido.documento);
+    });
+
+    // 14a-2: o trabalho com um estilo pronto leva a cópia do estilo e abre igual, mesmo se o Apud mudar o arquivo dele.
+    it.runIf(Boolean(trabalho.estilo))(`${pasta.name}: o .apud leva a cópia do estilo e sai como o gabarito sem os estilos do programa`, () => {
+      const leitura = lerArquivo(readFileSync(join(dir, trabalho.arquivo), "utf8"));
+      if (!leitura.ok) throw new Error(leitura.erro);
+      const { modelo, ajustes } = leitura.trabalho;
+      const norma = normaDoTrabalho(modelo, [], ajustes[modelo.identificacao.nome] ?? {});
+      expect(norma.problemas).toEqual([]);
+      expect(compararComGabarito(rodarTrabalho(lido, norma), lerGabarito(trabalho.gabarito, dir))).toEqual([]);
     });
   }
 });

@@ -12,7 +12,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { itensDoTrabalho, planoDasListas, temOQueMontar } from "./dados-da-lista";
 import { citacoesDoEstilo, pedidoAoEstilo } from "./do-estilo";
-import { comOsBlocosDaObra, listasNaOrdem, obrasSoltasDosBlocos, type CitacoesDoEstilo, type ItemCsl, type ListaPronta, type ListasProntas, type ObraNaChamada } from "./lista";
+import { comOsBlocosDaObra, listaDaPrincipal, listasNaOrdem, obrasSoltasDosBlocos, type CitacoesDoEstilo, type ItemCsl, type ListaPronta, type ListasProntas, type ObraNaChamada } from "./lista";
 import type { PedidoDaLista, RespostaDaLista } from "./lista.worker";
 import { origemDasCitacoes, type CitacaoMontada } from "./motor";
 
@@ -24,7 +24,7 @@ class MotorDaLista {
   private esperando = new Map<number, Espera>();
   /** As últimas listas pedidas (com a lista por capítulo, uma por capítulo). */
   private ultimas = new Map<string, Promise<ListaPronta>>();
-  private ultimasCitacoes: { chave: string; pronto: Promise<CitacoesDoEstilo> } | null = null;
+  private ultimasCitacoes: { chave: string; comLista: boolean; pronto: Promise<CitacoesDoEstilo> } | null = null;
   private preparados = new Set<string>();
 
   private abrir(): Worker {
@@ -96,21 +96,22 @@ class MotorDaLista {
   }
 
   /**
-   * Num estilo importado (4a-3b): as citações do texto e a lista, montadas no
-   * worker pelo mesmo processador. Pedidos iguais seguidos (o editor e a
-   * Prévia) recebem a mesma resposta.
+   * Num estilo importado (4a-3b): as citações do texto e, com `comLista`, a
+   * lista, montadas no worker pelo mesmo processador. O editor pede só as
+   * citações: a lista custa tanto quanto elas (14a-2). Pedidos iguais seguidos
+   * (o editor e a Prévia) recebem a mesma resposta.
    */
-  citar(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][]): Promise<CitacoesDoEstilo> {
+  citar(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][], comLista = true): Promise<CitacoesDoEstilo> {
     const chave = `${csl}\u0000${JSON.stringify(itens)}\u0000${JSON.stringify(chamadas)}`;
-    if (this.ultimasCitacoes?.chave === chave) return this.ultimasCitacoes.pronto;
+    if (this.ultimasCitacoes?.chave === chave && (this.ultimasCitacoes.comLista || !comLista)) return this.ultimasCitacoes.pronto;
     this.preparados.add(csl);
     const id = this.proximoId++;
     const pronto = new Promise<CitacoesDoEstilo>((resolver, rejeitar) => {
       this.esperando.set(id, { resolver: resolver as Espera["resolver"], rejeitar });
-      const pedido: PedidoDaLista = { tipo: "citar", id, csl, itens, chamadas };
+      const pedido: PedidoDaLista = { tipo: "citar", id, csl, itens, chamadas, comLista };
       this.abrir().postMessage(pedido);
     });
-    this.ultimasCitacoes = { chave, pronto };
+    this.ultimasCitacoes = { chave, comLista, pronto };
     pronto.catch(() => {
       if (this.ultimasCitacoes?.pronto === pronto) this.ultimasCitacoes = null;
     });
@@ -129,7 +130,8 @@ export const motorDaLista = new MotorDaLista();
 export async function citacoesDoEstiloNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<CitacaoMontada[]> {
   const perfil = perfilDeCitacoes(modelo);
   const pedido = pedidoAoEstilo(doc, perfil, csl);
-  const pronto = pedido.itens.length ? await motorDaLista.citar(csl, pedido.itens, pedido.chamadas) : { citacoes: [] };
+  // Só as citações: a lista é da Prévia e do PDF (doProcessadorNoWorker).
+  const pronto = pedido.itens.length ? await motorDaLista.citar(csl, pedido.itens, pedido.chamadas, false) : { citacoes: [] };
   return citacoesDoEstilo(doc, perfil, csl, pronto.citacoes);
 }
 
@@ -143,7 +145,7 @@ export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolv
   const plano = planoDasListas(doc, modelo);
   const temListas = temOQueMontar(plano);
   const montar = async (principal?: ListaPronta): Promise<ListasProntas> => {
-    const porBloco = await Promise.all(plano.listas.map(async (l) => ({ bloco: l.bloco, lista: !plano.porCapitulo && principal ? principal : await motorDaLista.montar(csl, l.itens) })));
+    const porBloco = await Promise.all(plano.listas.map(async (l) => ({ bloco: l.bloco, lista: listaDaPrincipal(csl, plano, l.itens, principal) ?? (await motorDaLista.montar(csl, l.itens)) })));
     const consultadas = plano.consultadas.length ? await motorDaLista.montar(csl, plano.consultadas) : undefined;
     const listas = listasNaOrdem(csl, plano, porBloco, consultadas);
     // A referência dos blocos "Referência da obra" (5f-3) que não está numa lista: montada sozinha.

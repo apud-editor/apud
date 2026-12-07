@@ -576,9 +576,14 @@ function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
         const dom = document.createElement("span");
         dom.setAttribute("role", "button");
         dom.tabIndex = -1;
+        // O que está desenhado: com a mesma citação e o mesmo texto montado, não redesenha (14a-2: num trabalho
+        // com 400 citações, cada pausa refazia as 400).
+        let desenhado: { dados: unknown; m: unknown } | null = null;
         const desenhar = () => {
           const dados = atual.attrs.dados as Citacao | null;
           const m = citacoes.textoDe(atual);
+          if (desenhado && desenhado.dados === dados && desenhado.m === m) return;
+          desenhado = { dados, m };
           const avisos = m?.avisos ?? [];
           const apagada = avisos.some((a) => a.tipo === "referencia-apagada");
           dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}`;

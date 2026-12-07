@@ -1,0 +1,335 @@
+[
+  {
+    "id": "barroso2021",
+    "tipo": "artigo",
+    "autores": [
+      {
+        "sobrenome": "Barroso",
+        "prenomes": "Weimar Kunz"
+      },
+      {
+        "sobrenome": "Souza",
+        "prenomes": "Ana Lúcia"
+      }
+    ],
+    "titulo": "Adesão ao tratamento anti-hipertensivo na atenção primária",
+    "subtitulo": "uma revisão integrativa",
+    "data": {
+      "ano": 2021,
+      "mes": 6
+    },
+    "paginas": "1-12",
+    "publicacao": {
+      "titulo": "Revista de Saúde Coletiva",
+      "cidade": "Rio de Janeiro",
+      "volume": "31",
+      "numero": "2"
+    },
+    "doi": "10.0000/rsc.2021.0312",
+    "url": "https://doi.org/10.0000/rsc.2021.0312",
+    "acesso": {
+      "ano": 2026,
+      "mes": 11,
+      "dia": 30
+    }
+  },
+  {
+    "id": "nunes2019",
+    "tipo": "artigo",
+    "autores": [
+      {
+        "sobrenome": "Nunes",
+        "prenomes": "Clara"
+      },
+      {
+        "sobrenome": "Teixeira",
+        "prenomes": "Rafael"
+      },
+      {
+        "sobrenome": "Moraes",
+        "prenomes": "Júlia"
+      }
+    ],
+    "titulo": "Fatores associados ao controle da pressão arterial em idosos",
+    "data": {
+      "ano": 2019
+    },
+    "paginas": "45-58",
+    "publicacao": {
+      "titulo": "Cadernos de Saúde Pública",
+      "cidade": "Rio de Janeiro",
+      "volume": "35",
+      "numero": "4"
+    }
+  },
+  {
+    "id": "oliveira2022",
+    "tipo": "artigo",
+    "autores": [
+      {
+        "sobrenome": "Oliveira",
+        "prenomes": "Marta"
+      },
+      {
+        "sobrenome": "Campos",
+        "prenomes": "Diego"
+      },
+      {
+        "sobrenome": "Ribeiro",
+        "prenomes": "Paula"
+      },
+      {
+        "sobrenome": "Santos",
+        "prenomes": "Hugo"
+      },
+      {
+        "sobrenome": "Ferreira",
+        "prenomes": "Lívia"
+      },
+      {
+        "sobrenome": "Gomes",
+        "prenomes": "André"
+      },
+      {
+        "sobrenome": "Pires",
+        "prenomes": "Sônia"
+      }
+    ],
+    "titulo": "Visitas domiciliares e controle da hipertensão",
+    "subtitulo": "ensaio comunitário",
+    "data": {
+      "ano": 2022,
+      "mes": 3
+    },
+    "paginas": "210-219",
+    "publicacao": {
+      "titulo": "Revista Brasileira de Medicina de Família e Comunidade",
+      "volume": "17",
+      "numero": "44"
+    }
+  },
+  {
+    "id": "prado2020",
+    "tipo": "livro",
+    "autores": [
+      {
+        "sobrenome": "Prado",
+        "prenomes": "Helena"
+      },
+      {
+        "sobrenome": "Matos",
+        "prenomes": "Carlos"
+      }
+    ],
+    "titulo": "Medicina de família e comunidade",
+    "subtitulo": "princípios e prática",
+    "edicao": "3",
+    "cidade": "Porto Alegre",
+    "editora": "Artmed",
+    "data": {
+      "ano": 2020
+    }
+  },
+  {
+    "id": "rocha2018",
+    "tipo": "capitulo",
+    "autores": [
+      {
+        "sobrenome": "Rocha",
+        "prenomes": "Beatriz"
+      }
+    ],
+    "titulo": "O cuidado da pessoa com hipertensão",
+    "publicacao": {
+      "titulo": "Tratado de atenção primária à saúde",
+      "organizadores": [
+        {
+          "sobrenome": "Lemos",
+          "prenomes": "Fábio"
+        },
+        {
+          "sobrenome": "Araújo",
+          "prenomes": "Teresa"
+        }
+      ]
+    },
+    "cidade": "São Paulo",
+    "editora": "Hucitec",
+    "data": {
+      "ano": 2018
+    },
+    "paginas": "301-322"
+  },
+  {
+    "id": "brasil1990",
+    "tipo": "lei",
+    "autores": [
+      {
+        "instituicao": "Brasil"
+      }
+    ],
+    "titulo": "Lei nº 8.080, de 19 de setembro de 1990",
+    "ementa": "Dispõe sobre as condições para a promoção, proteção e recuperação da saúde",
+    "cidade": "Brasília, DF",
+    "editora": "Presidência da República",
+    "data": {
+      "ano": 1990
+    }
+  },
+  {
+    "id": "ms2024",
+    "tipo": "site",
+    "autores": [
+      {
+        "instituicao": "Brasil. Ministério da Saúde"
+      }
+    ],
+    "titulo": "Hipertensão arterial",
+    "data": {
+      "ano": 2024,
+      "mes": 5,
+      "dia": 17
+    },
+    "cidade": "Brasília, DF",
+    "editora": "Ministério da Saúde",
+    "url": "https://saude.example.gov.br/hipertensao",
+    "acesso": {
+      "ano": 2026,
+      "mes": 11,
+      "dia": 30
+    }
+  },
+  {
+    "id": "almeida2020",
+    "tipo": "tese",
+    "autores": [
+      {
+        "sobrenome": "Almeida",
+        "prenomes": "Renata Costa"
+      }
+    ],
+    "titulo": "Autocuidado e adesão terapêutica em pessoas com hipertensão",
+    "data": {
+      "ano": 2020
+    },
+    "cidade": "Florianópolis",
+    "editora": "Universidade Federal de Santa Catarina",
+    "folhas": "188",
+    "tipoDoTrabalho": "Tese",
+    "grau": "Doutorado em Enfermagem"
+  },
+  {
+    "id": "abnt2011",
+    "tipo": "norma-tecnica",
+    "autores": [
+      {
+        "instituicao": "Associação Brasileira de Normas Técnicas",
+        "sigla": "ABNT"
+      }
+    ],
+    "numero": "ABNT NBR 14724",
+    "titulo": "Informação e documentação",
+    "subtitulo": "trabalhos acadêmicos: apresentação",
+    "edicao": "3",
+    "cidade": "Rio de Janeiro",
+    "editora": "ABNT",
+    "data": {
+      "ano": 2011
+    },
+    "numeroDePaginas": "11"
+  },
+  {
+    "id": "ibge2020",
+    "tipo": "software-e-dados",
+    "subtipo": "conjunto de dados",
+    "autores": [
+      {
+        "instituicao": "Instituto Brasileiro de Geografia e Estatística",
+        "sigla": "IBGE"
+      }
+    ],
+    "titulo": "Pesquisa Nacional de Saúde 2019",
+    "subtitulo": "microdados",
+    "cidade": "Rio de Janeiro",
+    "editora": "IBGE",
+    "data": {
+      "ano": 2020
+    },
+    "descricao": "1 arquivo CSV",
+    "url": "https://dados.example.org/pns2019",
+    "acesso": {
+      "ano": 2026,
+      "mes": 11,
+      "dia": 30
+    }
+  },
+  {
+    "id": "hipertensao2015",
+    "tipo": "verbete",
+    "autores": [],
+    "titulo": "Hipertensão",
+    "publicacao": {
+      "titulo": "Dicionário de termos técnicos de saúde",
+      "autores": [
+        {
+          "sobrenome": "Vasconcelos",
+          "prenomes": "Eduardo"
+        }
+      ]
+    },
+    "edicao": "2",
+    "cidade": "São Paulo",
+    "editora": "Manole",
+    "data": {
+      "ano": 2015
+    },
+    "paginas": "212"
+  },
+  {
+    "id": "who2023",
+    "tipo": "relatorio",
+    "autores": [
+      {
+        "instituicao": "World Health Organization",
+        "sigla": "WHO"
+      }
+    ],
+    "titulo": "Global report on hypertension",
+    "subtitulo": "the race against a silent killer",
+    "cidade": "Geneva",
+    "editora": "WHO",
+    "data": {
+      "ano": 2023
+    }
+  },
+  {
+    "id": "lima2017",
+    "tipo": "evento",
+    "autores": [
+      {
+        "sobrenome": "Lima",
+        "prenomes": "Otávio"
+      },
+      {
+        "sobrenome": "Duarte",
+        "prenomes": "Sara"
+      }
+    ],
+    "titulo": "Grupos de educação em saúde para pessoas com hipertensão",
+    "data": {
+      "ano": 2017
+    },
+    "cidade": "Curitiba",
+    "editora": "Abrasco",
+    "paginas": "88-90",
+    "evento": {
+      "nome": "Congresso Brasileiro de Saúde Coletiva",
+      "numero": "12",
+      "ano": "2017",
+      "cidade": "Curitiba"
+    },
+    "publicacao": {
+      "titulo": "Anais do Congresso Brasileiro de Saúde Coletiva"
+    }
+  }
+]

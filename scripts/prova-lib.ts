@@ -12,7 +12,8 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { criarMotor, citacoesDoTexto } from "../src/citacoes/motor";
+import { criarMotor, citacoesDoTexto, origemDasCitacoes } from "../src/citacoes/motor";
+import { doProcessador } from "../src/conversor/com-lista";
 import { escaparTexto, pedacosParaTypst, referenciaParaTypst } from "../src/conversor/typst";
 import { montarLista, type PedacoDaLista, type ReferenciaPronta } from "../src/citacoes/lista";
 import { arquivosDasImagens } from "../src/conversor/elementos";
@@ -37,7 +38,7 @@ import {
 } from "../src/documento/modelo";
 import type { AlinhamentoDaCelula, TamanhoDoEspaco } from "../src/documento/modelo";
 import { conferirGrade, type GradeDaTabela } from "../src/documento/tabela";
-import { importarEstilo } from "../src/citacoes/estilo-importado";
+import { estiloPronto, importarEstilo, type EstiloImportado } from "../src/citacoes/estilo-importado";
 import { comDadosDaInstituicao, comEstiloImportado, escreverArquivoDeModelo, modeloAPartirDe } from "../src/modelos/arquivo-de-modelo";
 import { propriedade } from "../src/modelos/elementos";
 import type { Modelo } from "../src/modelos/tipos";
@@ -95,6 +96,22 @@ export const estilosDoApud = () => estilos();
 export function modeloComEstiloDoZotero(base: string, estilo: string, pai?: string, nome = "Revista de teste", regras: Record<string, string> = {}): { arquivo: string; modelo: ModeloResolvido } {
   const importado = importarEstilo(estiloDoZotero(estilo), pai ? estiloDoZotero(pai) : undefined);
   if (!importado.ok) throw new Error(importado.erro);
+  return modeloComEstilo(base, importado.estilo, nome, regras);
+}
+
+/**
+ * Um modelo da pessoa feito a partir de um modelo do Apud ("abnt.txt"), com um
+ * estilo pronto (14a-2: "vancouver-nlm.csl", "ieee.csl"), como a 14b vai fazer
+ * pela tela: o modelo guarda uma cópia do estilo (e do pai), como guarda o
+ * estilo de uma revista.
+ */
+export function modeloComEstiloPronto(base: string, estilo: string, nome = "ABNT com estilo pronto", regras: Record<string, string> = {}): { arquivo: string; modelo: ModeloResolvido } {
+  const pronto = estiloPronto(estilo, estilos());
+  if (typeof pronto === "string") throw new Error(pronto);
+  return modeloComEstilo(base, pronto, nome, regras);
+}
+
+function modeloComEstilo(base: string, importado: EstiloImportado, nome: string, regras: Record<string, string>): { arquivo: string; modelo: ModeloResolvido } {
   // As regras de Citações e referências que o modelo escreve (as mudanças por cima do estilo).
   const citacoes = new Map<string, ValorNoModelo>();
   for (const [regra, texto] of Object.entries(regras)) {
@@ -103,11 +120,11 @@ export function modeloComEstiloDoZotero(base: string, estilo: string, pai?: stri
     citacoes.set(regra, { valor: lido.valor, texto: lido.texto, origem: "teste", situacao: { tipo: "confirmada" }, de: nome });
   }
   const diferencas = citacoes.size ? new Map([["citacoes", citacoes]]) : undefined;
-  const m = comEstiloImportado(modeloAPartirDe(carregarModelo(base), nome, { codigo: "m-0e0e0e0e0e0e", data: "01/12/2026", diferencas }), importado.estilo);
+  const m = comEstiloImportado(modeloAPartirDe(carregarModelo(base), nome, { codigo: "m-0e0e0e0e0e0e", data: "01/12/2026", diferencas }), importado);
   const arquivo = escreverArquivoDeModelo(m);
   const exemplos = lerPasta(join(PASTA_MODELOS, "exemplos"), ".txt");
   const r = conferirModelos([...lerPasta(PASTA_MODELOS, ".txt"), ...exemplos], [{ nome: `${nome}.apudmodelo`, conteudo: arquivo }]).find((x) => x.arquivo === `${nome}.apudmodelo`)!;
-  if (!r.resolvido) throw new Error(`o modelo com o estilo ${estilo} tem erros:\n${r.mensagens.map(formatarMensagem).join("\n")}`);
+  if (!r.resolvido) throw new Error(`o modelo com o estilo ${importado.nome} tem erros:\n${r.mensagens.map(formatarMensagem).join("\n")}`);
   return { arquivo, modelo: r.resolvido };
 }
 
@@ -151,6 +168,27 @@ export function carregarNorma(arquivo: string, ajustes: Record<string, string> =
   const norma = normaDoTrabalho(carregarModelo(arquivo), estilos(), ajustes);
   if (norma.problemas.length) throw new Error(norma.problemas.map(formatarMensagem).join("\n"));
   return norma;
+}
+
+/** O que o trabalho.json de um artigo de teste (testes/artigos) diz sobre a norma. */
+export interface NormaDoArtigo {
+  /** O modelo da pasta modelos ("abnt.txt", "apa.txt"). */
+  norma: string;
+  /** Desde a 14a-2: um estilo pronto ("vancouver-nlm.csl"); o trabalho usa um modelo da pessoa feito do modelo acima, com o estilo. */
+  estilo?: string;
+  /** O nome desse modelo da pessoa. */
+  modelo?: string;
+  /** As escolhas do autor. */
+  ajustes?: Record<string, string>;
+}
+
+/** A norma de um artigo de teste e o modelo que o .apud guarda (sem as escolhas, que ficam em ajustes). */
+export function normaDoArtigo(t: NormaDoArtigo): { norma: NormaDoTrabalho; modelo: ModeloResolvido } {
+  if (!t.estilo) return { norma: carregarNorma(t.norma, t.ajustes ?? {}), modelo: carregarNorma(t.norma).modelo };
+  const { modelo } = modeloComEstiloPronto(t.norma, t.estilo, t.modelo ?? `${t.norma} com ${t.estilo}`);
+  const norma = normaDoTrabalho(modelo, estilos(), t.ajustes ?? {});
+  if (norma.problemas.length) throw new Error(norma.problemas.map(formatarMensagem).join("\n"));
+  return { norma, modelo };
 }
 
 // ---------------------------------------------------------------------------
@@ -553,13 +591,16 @@ export function rodarTrabalho({ documento, escritas }: { documento: Documento; e
   const { perfil, csl, modelo } = norma;
   const motor = criarMotor(documento, perfil);
   const titulo = valorEfetivo(modelo, "referencias", "título")?.texto ?? "Referências";
-  const lista = montarLista(csl, motor.itens);
+  // Num estilo importado (um estilo do Zotero ou um estilo pronto, 14a-2), o processador monta as
+  // chamadas e a lista, como no PDF; o Apud só dá os avisos.
+  const doEstilo = origemDasCitacoes(perfil) === "estilo" ? doProcessador(documento, modelo, csl) : undefined;
+  const lista = doEstilo?.listas?.porBloco[0]?.lista ?? montarLista(csl, motor.itens);
   // Na ordem do texto, para o motor saber qual é a primeira citação de cada obra.
   const avisos: string[] = [];
   const chamadas = citacoesDoTexto(documento.blocos).map((c, i) => {
     const m = motor.montar(c);
     for (const a of m.avisos) avisos.push(`${escritas[i]}: ${a.mensagem}`);
-    return `#block[C${i + 1}: ${pedacosParaTypst(m.pedacos)}]`;
+    return `#block[C${i + 1}: ${pedacosParaTypst((doEstilo?.citacoes?.[i] ?? m).pedacos)}]`;
   });
   const typst = [
     `#set text(lang: "pt", region: "BR")`,
