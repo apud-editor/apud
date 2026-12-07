@@ -113,7 +113,7 @@ describe("a ficha catalográfica (NBR 14724)", () => {
     mapearImagens(compilador, d);
     // O número que o primeiro plano da página mostra, ao lado da folha do papel.
     const sonda = typst.replace("foreground: context {", "foreground: context { [#metadata((folha: here().page(), conta: counter(page).get().first())) <pg>];");
-    const paginas = compilador.query({ mainFileContent: sonda }, { selector: "<pg>" }).map((x) => x.value as { folha: number; conta: number });
+    const paginas = compilador.query({ mainFileContent: sonda }, { selector: "<pg>", field: "value" }) as Array<{ folha: number; conta: number }>;
     // A folha de rosto é a 1 (folha 3, depois da capa e do verso dela) e a ficha, a 2.
     expect(paginas.find((p) => p.folha === 3)?.conta).toBe(1);
     expect(paginas.find((p) => p.folha === 4)?.conta).toBe(2);
