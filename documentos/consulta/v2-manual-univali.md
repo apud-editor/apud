@@ -5,14 +5,14 @@
 | Item | Parte | Modelo |
 |---|---|---|
 | 1. O bloco "Referência da obra" | 5f | Opus por dentro, Sonnet na tela |
-| 2. A folha de aprovação da faculdade | 3n-1 | Opus |
-| 3. O subtítulo na linha de baixo | 3n-1 | Opus (pequeno) |
+| 2. A folha de aprovação da faculdade | 3n-1 (**feito na 3n-1b**) | Opus |
+| 3. O subtítulo na linha de baixo | 3n-1 (**feito na 3n-1b**) | Opus (pequeno) |
 | 4. As maiúsculas do título do apêndice e do anexo | 3n-2 | Opus (regra de norma) |
 | 5. Os nomes das ilustrações vindos do modelo, com as listas por espécie | 3n-2 | Opus |
-| 6. A banca em outras disposições | 3n-1, junto do item 2 | Opus |
-| 7. O hífen na subalínea | 3n-4 | Sonnet (o valor novo, pequeno, por dentro também) |
-| 8. A epígrafe no começo de um capítulo | 3n-4 (o bloco novo por dentro no Opus) | Opus por dentro, Sonnet na tela |
-| 9. O artigo em ABNT: as datas e o título em outro idioma | 3n-1 | Opus |
+| 6. A banca em outras disposições | 3n-1, junto do item 2 (**feito na 3n-1b**) | Opus |
+| 7. O hífen na subalínea | 3n-4 (o hífen **feito na 3n-4a**) | Sonnet (o valor novo, pequeno, por dentro também) |
+| 8. A epígrafe no começo de um capítulo | 3n-4 (o bloco novo por dentro no Opus, **feito na 3n-1b**; a tela na 3n-4b) | Opus por dentro, Sonnet na tela |
+| 9. O artigo em ABNT: as datas e o título em outro idioma | 3n-1 (**feito na 3n-1b**, com o texto logo depois do resumo) | Opus |
 
 **Origem:** o Francisco mandou o livro digital da Univali, *Trabalhos acadêmico-científicos: normas para elaboração* (atualização de setembro de 2025, sobre a NBR 14724:2024, a NBR 6023:2025 e a NBR 10520:2023), e pediu o cruzamento com o Editor de modelo. A conferência foi feita no código (modelos/abnt.txt, modelos/em-branco.txt, src/modelos/elementos.ts, src/conversor/typst.ts e src/conversor/pecas.ts, main de 03/12/2026, depois do PR #104). O manual trata sobretudo de fichamento, resenha, paper, artigo, relatório e memorial; a Parte 2 traz a estrutura e a apresentação gráfica, que seguem a NBR 14724.
 
@@ -84,6 +84,7 @@ Um modelo novo a partir da ABNT 2025, com estas mudanças (o resto já bate com 
 - **Peças:** Autor com "afastar: não" e espaço antes de 1 linha (com "afastar: sim", o título desce para dois terços da página: visto no exemplo pelo Francisco); Título, Instituição e Autor com destaque "maiúsculas" (sem negrito).
 - **B · Folha de rosto:** rótulo do orientador "Orientador:".
 - **Folha de aprovação:** Banca sem rótulo e com a função do orientador "Orientador"; Data de aprovação sem rótulo (ou com a cidade do campus).
+- **Desde a 3n-1b (07/12/2026), o resto da folha de aprovação e do artigo:** no trabalho, o "Texto da folha de aprovação" (Configurações › Dados) com a frase da faculdade e a área de concentração; nas peças, Título com "subtítulo: na linha de baixo", Data de aprovação com "cidade antes da data: sim", Banca com "instituição: na linha do nome" e "função: na linha de baixo", e a peça Área de concentração na folha de aprovação. No artigo, as peças Título em outro idioma, Datas de submissão e aprovação e Identificação e disponibilidade na página de título.
 - **B · Resumo › Palavras-chave:** separador "ponto" (a NBR 6028 pede ponto e vírgula; vale o manual).
 - **C · Títulos:** Título 2 negrito, Título 3 itálico (Apêndice D) e Título 5 sublinhado (sugestão do Claude, para os cinco níveis ficarem diferentes).
 - **Et al.:** "todos" já serve. Para et al. só na citação: "Obras com quatro ou mais autores: primeiro com et al." mais "estilo, et al. na lista: todos os autores" (não testado).

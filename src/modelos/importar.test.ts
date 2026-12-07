@@ -62,7 +62,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
   const m = daUniversidade();
 
   it("ficam no arquivo do modelo (versão 4), com a logo inteira, e voltam iguais", () => {
-    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(13);
+    expect(VERSAO_DO_ARQUIVO_DE_MODELO).toBe(14);
     const json = JSON.parse(escreverArquivoDeModelo(m));
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(41);
+    expect(JSON.parse(texto).versao).toBe(42);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);
@@ -148,10 +148,10 @@ describe("a imagem de fundo no modelo (3n-1a, ideia 25)", () => {
     return comDadosDaInstituicao(m, { ...m.dadosDaInstituicao, ...(fundo ? { imagemDeFundo: fundo } : {}) });
   };
 
-  it("fica no arquivo do modelo (versão 13), inteira como a logo, e volta igual; estragada, o arquivo é recusado", () => {
+  it("fica no arquivo do modelo (desde a versão 13), inteira como a logo, e volta igual; estragada, o arquivo é recusado", () => {
     const m = comFundo(PAPEL);
     const json = JSON.parse(escreverArquivoDeModelo(m));
-    expect(json.versao).toBe(13);
+    expect(json.versao).toBe(VERSAO_DO_ARQUIVO_DE_MODELO);
     expect(json.modelo.dadosDaInstituicao).toEqual({ instituicao: "Universidade Y", curso: "Psicologia", cidade: "Itajaí", logo: LOGO, imagemDeFundo: PAPEL });
     const lido = lerArquivoDeModelo(escreverArquivoDeModelo(m));
     expect(lido.ok && lido.modelo.dadosDaInstituicao).toEqual(m.dadosDaInstituicao);

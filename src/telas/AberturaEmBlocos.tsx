@@ -13,6 +13,7 @@ import {
   type Errata,
   type FichaCatalografica,
   type FolhaMontada,
+  type PaginaEmBrancoDaAbertura,
   type ListaDeSiglas,
   type NomeDaFaixa,
   type Resumo,
@@ -23,7 +24,7 @@ import {
 } from "../documento/modelo";
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
 import { Icone } from "../editor/icones";
-import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, TIPOS_DA_FICHA } from "../editor/imagens";
+import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, lerFolhaProntaDoArquivo, TIPOS_DA_FICHA } from "../editor/imagens";
 import { comecaEmPaginaNovaNaAbertura, nomeDoIdiomaNoModelo, paginaDeTituloPropria, rotulosDoResumo } from "../conversor/abertura";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import type { ListaDaIlustracao } from "../modelos/ilustracoes";
@@ -305,6 +306,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
               <BlocoNaTela
                 chave={chave}
                 bloco={b}
+                abertura={abertura}
                 dados={dados}
                 modelo={modelo}
                 nomeDaNorma={nomeDaNorma}
@@ -561,6 +563,8 @@ function MenuDeAdicionar({
 interface PropsDoBloco {
   chave: string;
   bloco: BlocoDaAbertura;
+  /** 3n-1b: a Abertura inteira, para a peça "título em outro idioma" (os títulos dos resumos). */
+  abertura: Abertura;
   dados: DadosDoTrabalho;
   modelo: ModeloResolvido;
   nomeDaNorma: string;
@@ -607,10 +611,12 @@ function BlocoNaTela(p: PropsDoBloco) {
       >
         <Icone nome="engrenagem" tamanho={16} />
       </button>
-      {(b.tipo === "capa" || b.tipo === "folhaDeRosto" || b.tipo === "paginaDeTitulo" || b.tipo === "folhaDeAprovacao") && (
+      {(b.tipo === "capa" || b.tipo === "folhaDeRosto" || b.tipo === "paginaEmBranco") && <PdfProntoNaTela bloco={b} imagens={p.imagens} aoMudar={p.aoMudar} />}
+      {(((b.tipo === "capa" || b.tipo === "folhaDeRosto") && !b.pdf) || b.tipo === "paginaDeTitulo" || b.tipo === "folhaDeAprovacao") && (
         <FolhaEmFaixas
           tipo={b.tipo as FolhaComPecas}
           bloco={b}
+          abertura={p.abertura}
           dados={p.dados}
           modelo={p.modelo}
           nomeDoModelo={p.modelo.identificacao.nome}
@@ -812,6 +818,96 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
         </p>
       )}
       {forma && <p className="dica ab-ficha-forma">{forma}. Para mudar, use o ⚙ › Mais opções…</p>}
+    </div>
+  );
+}
+
+/**
+ * 3n-1b (ideia 2): a capa, a folha de rosto ou a página em branco num PDF (ou
+ * numa imagem) pronto, que sai na página inteira no lugar das peças. A tela
+ * mínima para testar; a tela de verdade fica para a 3n-4b. As peças da capa e
+ * da folha de rosto ficam guardadas: "Tirar o PDF" volta a elas.
+ */
+function PdfProntoNaTela({ bloco, imagens, aoMudar }: { bloco: FolhaMontada | PaginaEmBrancoDaAbertura; imagens: ImagensNoEditor; aoMudar: PropsDoBloco["aoMudar"] }) {
+  const [lendo, setLendo] = useState(false);
+  const espera = useEspera(lendo);
+  const [problema, setProblema] = useState<string | null>(null);
+  const imagem = bloco.pdf ? imagens.buscar(bloco.pdf) : undefined;
+  const faltaNoArquivo = !!bloco.pdf && !imagem;
+  const emBranco = bloco.tipo === "paginaEmBranco";
+
+  const escolher = async () => {
+    setProblema(null);
+    setLendo(true);
+    try {
+      const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFolhaProntaDoArquivo);
+      if (!nova) return;
+      imagens.adicionar(nova);
+      aoMudar((x) => ({ ...x, pdf: nova.id }) as BlocoDaAbertura, true);
+    } catch (e) {
+      setProblema(e instanceof ImagemRecusada ? e.message : "Não consegui usar esse arquivo. Tente outro.");
+    } finally {
+      setLendo(false);
+    }
+  };
+  const tirar = () => {
+    setProblema(null);
+    aoMudar((x) => {
+      const { pdf: _pdf, ...resto } = x as FolhaMontada;
+      return resto as BlocoDaAbertura;
+    }, true);
+  };
+
+  return (
+    <div className="ab-ficha">
+      {imagem ? (
+        <div className="ab-ficha-posta">
+          {imagem.formato === "pdf" ? (
+            <span className="ab-ficha-pdf" aria-hidden="true">
+              <Icone nome="arquivo" tamanho={26} />
+              <span>PDF</span>
+            </span>
+          ) : (
+            <img className="ab-ficha-miniatura" src={enderecoDaImagem(imagem)} alt="" />
+          )}
+          <div className="ab-ficha-info">
+            <p className="ab-ficha-nome">{descricaoDaFicha(imagem)}</p>
+            <p className="ab-montado">Sai na página inteira{emBranco ? "." : ", no lugar das peças."}</p>
+          </div>
+        </div>
+      ) : (
+        (emBranco || faltaNoArquivo) && (
+          <p className="ab-montado">
+            {faltaNoArquivo ? "O PDF que estava aqui não está no arquivo do trabalho. Ponha de novo." : "Uma página em branco, sem o número. Antes da folha de rosto, não conta."}
+          </p>
+        )
+      )}
+      <div className="ab-ficha-botoes">
+        <button type="button" className="btn" disabled={lendo || espera.visivel} onClick={escolher} title="Um PDF (vale a primeira página) ou uma imagem">
+          {lendo || espera.visivel ? (
+            <>
+              {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
+              Lendo o arquivo{espera.visivel ? "" : "…"}
+            </>
+          ) : imagem ? (
+            "Trocar o PDF…"
+          ) : emBranco ? (
+            "Pôr um PDF pronto…"
+          ) : (
+            "Usar um PDF pronto no lugar…"
+          )}
+        </button>
+        {(imagem || faltaNoArquivo) && (
+          <button type="button" className="btn" onClick={tirar} title={emBranco ? "A página fica em branco" : "As peças voltam"}>
+            Tirar o PDF
+          </button>
+        )}
+      </div>
+      {problema && (
+        <p className="erro-campo" role="alert">
+          {problema}
+        </p>
+      )}
     </div>
   );
 }

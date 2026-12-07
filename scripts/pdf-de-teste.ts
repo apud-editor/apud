@@ -1,0 +1,105 @@
+// Ler o PDF que o Typst monta, nos testes do conversor (3n-1a e 3n-1b): o texto
+// e o lugar de cada pedaço, e as imagens de cada página. Só para os testes.
+
+import { join } from "node:path";
+import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
+import { carregarNorma, comoNaNorma, documentoDeProva, mapearImagens, modeloComImagemDeFundo, normaDoModeloDaPessoa } from "./prova-lib";
+import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
+import type { Documento } from "../src/documento/modelo";
+import type { ModeloResolvido } from "../src/modelos/tipos";
+import type { Pdfjs } from "../src/pdf/leitor";
+
+export const raiz = join(import.meta.dirname, "..");
+export const compilador = NodeCompiler.create({ workspace: raiz, fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
+const carregarPdfjs = () => import("pdfjs-dist/legacy/build/pdf.mjs") as unknown as Promise<Pdfjs>;
+
+/** A largura da folha A4, em pontos. */
+export const LARGURA_A4 = 595.28;
+/** 1 cm em pontos. */
+export const CM = 72 / 2.54;
+
+export interface Pedaco {
+  texto: string;
+  /** Da esquerda da folha, em pontos. */
+  x: number;
+  /** Do alto da folha, em pontos. */
+  y: number;
+  /** Onde o pedaço acaba, da esquerda da folha. */
+  fim: number;
+}
+export interface PaginaDoPdf {
+  pedacos: Pedaco[];
+  /** Quantas imagens a página desenha. */
+  imagens: number;
+}
+
+/** As páginas do PDF, e onde o texto começa (a página da marca `<apud-texto>`, contando de 0). */
+export type Pdf = PaginaDoPdf[] & { inicio: number };
+
+/** O código do documento de prova, como num trabalho começado na norma. */
+export function montar(arquivo: string, ajustes: Record<string, string> = {}, mudar: (d: Documento) => Documento = (d) => d, tudoDaAbertura = false) {
+  const n = carregarNorma(arquivo, ajustes);
+  const prova = mudar(documentoDeProva().documento);
+  const doc = tudoDaAbertura ? prova : comoNaNorma(prova, n.modelo);
+  return { doc, modelo: n.modelo, typst: documentoParaTypst(doc, n.modelo, { titulo: "Documento de prova", csl: n.csl }) };
+}
+
+/** O documento de prova num modelo da pessoa feito da ABNT, com a imagem de fundo (o papel timbrado). */
+export function comImagemDeFundo(ajustes: Record<string, string>) {
+  const n = normaDoModeloDaPessoa(modeloComImagemDeFundo(), ajustes);
+  const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
+  return { doc, modelo: n.modelo, typst: documentoParaTypst(doc, n.modelo, { titulo: "Documento de prova", csl: n.csl }) };
+}
+
+/** O PDF, página por página: os pedaços de texto (com o lugar) e quantas imagens cada uma desenha. */
+export async function lerPdf({ doc, modelo, typst }: { doc: Documento; modelo: ModeloResolvido; typst: string }): Promise<Pdf> {
+  mapearImagens(compilador, doc, process.cwd(), modelo);
+  // Uma sonda invisível logo depois da marca do texto diz a folha em que o texto começa.
+  const marca = `#metadata("texto") <apud-texto>`;
+  const comSonda = typst.replace(marca, `${marca}\n#context [#metadata(here().page()) <inicio-do-texto>]`);
+  const inicio = (compilador.query({ mainFileContent: comSonda }, { selector: "<inicio-do-texto>" })[0]?.value as number | undefined) ?? 0;
+  const r = compilador.compile({ mainFileContent: typst });
+  if (!r.result) {
+    r.printDiagnostics();
+    throw new Error("o Typst não compilou");
+  }
+  const pdfjs = await carregarPdfjs();
+  const pdf = await pdfjs.getDocument({ data: new Uint8Array(compilador.pdf(r.result)) }).promise;
+  const paginas: PaginaDoPdf[] = [];
+  for (let i = 1; i <= pdf.numPages; i++) {
+    const pagina = await pdf.getPage(i);
+    const altura = pagina.view[3];
+    const { items } = await pagina.getTextContent();
+    const pedacos = items.flatMap((it) => ("str" in it && it.str.trim() ? [{ texto: it.str, x: it.transform[4], y: altura - it.transform[5], fim: it.transform[4] + it.width }] : []));
+    const { fnArray } = await pagina.getOperatorList();
+    paginas.push({ pedacos, imagens: fnArray.filter((f) => f === pdfjs.OPS.paintImageXObject).length });
+  }
+  return Object.assign(paginas, { inicio: inicio - 1 });
+}
+
+/**
+ * As linhas da página: o pdfjs parte a linha em pedaços ("1", " ", "INTRODUÇÃO"),
+ * e aqui eles se juntam pela altura, da esquerda para a direita.
+ */
+export function linhas(p: PaginaDoPdf): Pedaco[] {
+  const porAltura = new Map<number, Pedaco[]>();
+  for (const x of p.pedacos) {
+    const chave = [...porAltura.keys()].find((y) => Math.abs(y - x.y) < 1.5) ?? x.y;
+    porAltura.set(chave, [...(porAltura.get(chave) ?? []), x]);
+  }
+  return [...porAltura.entries()]
+    .sort(([a], [b]) => a - b)
+    .map(([y, ps]) => {
+      const ordem = ps.sort((a, b) => a.x - b.x);
+      return { texto: ordem.map((x) => x.texto).join(" ").replace(/\s+/g, " ").trim(), x: ordem[0].x, y, fim: Math.max(...ordem.map((x) => x.fim)) };
+    });
+}
+/** O texto de uma página, numa linha só. */
+export const textoDa = (p: PaginaDoPdf) => linhas(p).map((x) => x.texto).join(" ");
+/** A linha que começa com o texto, na página. */
+export const linhaQueComeca = (p: PaginaDoPdf, comeco: string) => linhas(p).find((x) => x.texto.startsWith(comeco));
+/** A primeira página do texto. */
+export const inicioDoTexto = (pdf: Pdf) => pdf.inicio;
+/** A linha mais alta da página (o cabeçalho). */
+export const linhaDoAlto = (p: PaginaDoPdf) => linhas(p)[0].texto;
+

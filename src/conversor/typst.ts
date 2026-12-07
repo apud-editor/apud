@@ -53,7 +53,9 @@ import {
   ehParteDepoisDoTexto,
   ehReferenciaCruzada,
   ehTexto,
+  type Epigrafe,
   type Glossario,
+  type PaginaEmBranco,
   type Errata,
   type ListaDeSiglas,
   paresEmOrdem,
@@ -86,7 +88,17 @@ import {
   type ReferenciaDaObra,
 } from "../documento/modelo";
 import { caminhosDasImagens, imagensDoTrabalho, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
-import { afiliacoesDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, membrosDaBanca, textoDaPeca, type MembroNaFolha, type PedacoDaPeca } from "./pecas";
+import {
+  afiliacoesDaFolha,
+  ELEMENTO_DA_FOLHA,
+  elementoDaPeca,
+  faixasDaFolha,
+  membrosDaBanca,
+  textoDaPeca,
+  tituloEmOutroIdiomaNaFolha,
+  type MembroNaFolha,
+  type PedacoDaPeca,
+} from "./pecas";
 import {
   cabecalhoComTituloCurto,
   paginaDeTituloPropria,
@@ -95,6 +107,7 @@ import {
   elementosDaAbertura,
   idiomaParaTypst,
   linhasDaErrata,
+  ocupaAFolha,
   palavrasChave,
   paginaNovaPodeSair,
   rotulosDoResumo,
@@ -471,7 +484,17 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   // quando o número aparece desde a primeira página contada. Na ABNT padrão o número só aparece no texto, e nada muda.
   const fichaSemNumero =
     !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && paginaNaoContadaSai(modelo, r.sim("abertura.fichaCatalografica", "contada"));
-  const numeroDaPagina = fichaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
+  // 3n-1b: a página em branco (a do texto que não mostra o número e a solta da Abertura) e a folha que separa os
+  // apêndices ou os anexos sem o número usam a mesma marca da ficha.
+  const separaSemNumero = (["depois.apendice", "depois.anexo"] as const).some(
+    (el) => doc.blocos.some((b) => b.tipo === (el === "depois.apendice" ? "apendice" : "anexo")) && r.sim(el, "folha que separa") && r.texto(el, "folha que separa, número") === "não aparece",
+  );
+  const comPaginaSemNumero =
+    fichaSemNumero ||
+    separaSemNumero ||
+    doc.blocos.some((b) => b.tipo === "paginaEmBranco" && !b.mostrarNumero) ||
+    elementos.some((el) => el.tipo === "paginaEmBranco");
+  const numeroDaPagina = comPaginaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
   // 3n-1a (ideia 25): a imagem de fundo do modelo, atrás do texto.
   const fundo = imagemDeFundo(doc, r, impressa, margens, elementos.some((el) => el.tipo === "capa"));
   if (fundo) l(`  background: ${fundo},`);
@@ -662,7 +685,11 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     }
     // A lista de referências (quando sai), o glossário, os apêndices e os anexos (etapa 3g).
     // A lista ao fim de cada capítulo (5d-1b) não começa página nova: ela fecha o capítulo.
-    if (comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || (escrita.temALista(b) && !escrita.porCapitulo))) l(paginaNovaDaSecaoPrimaria);
+    const paginaNova = comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || (escrita.temALista(b) && !escrita.porCapitulo));
+    if (paginaNova) l(paginaNovaDaSecaoPrimaria);
+    // 3n-1b (ideia 22, reabre a decisão 22): a folha que separa, antes do primeiro apêndice e do primeiro anexo.
+    const separa = folhaQueSepara(b, medidas, r);
+    if (separa) l(`${paginaNova ? "" : `${paginaNovaDaSecaoPrimaria}\n`}${separa}\n${paginaNovaDaSecaoPrimaria}`);
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
     const seguinte = doc.blocos[i + 1];
     if (b.tipo === "titulo" && medidas.naMesmaLinha.has(b.nivel) && temConteudo(b.trechos) && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos)) {
@@ -1208,6 +1235,8 @@ interface PecaNaFolha {
   entre: string;
   /** A peça sai sozinha, com a forma dela (a nota do autor: o rótulo e os parágrafos). */
   bloco?: boolean;
+  /** 3n-1b: no título, o subtítulo que vem junto vai na linha de baixo. */
+  subtituloEmbaixo?: boolean;
   /** O texto já escapado, antes do destaque, e o destaque (para juntar o título e o subtítulo). */
   bruto?: string;
   destaque?: Destaque;
@@ -1249,7 +1278,7 @@ function bancaParaTypst(membros: MembroNaFolha[], l: LeitorDoBloco, el: string, 
   const itens: string[] = [`set text(size: ${peca.tamanho})`, `set par(leading: ${peca.entre}, spacing: ${peca.entre}, justify: false, first-line-indent: 0pt)`];
   if (rotulo) itens.push(noLugar(`[${aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(rotulo)}]` : escaparTexto(rotulo))}]`));
   for (const membro of membros) {
-    const linhas = [membro.nome, membro.instituicao].filter(Boolean).map(escaparTexto).join(" \\\n");
+    const linhas = [membro.nome, ...membro.deBaixo].filter(Boolean).map(escaparTexto).join(" \\\n");
     if (!semEspaco(espaco)) itens.push(`v(${espacoTypst(espaco, m.passo)})`);
     itens.push(noLugar(`block(width: ${largura}, {\n    set align(${lado})\n    block(below: 0.4em, line(length: 100%, stroke: 0.5pt))\n    [${linhas}]\n  })`));
   }
@@ -1313,7 +1342,7 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
         : `rect(width: ${largura}, height: ${largura}, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Logo não encontrada no arquivo]))`;
       return { ...base, codigo, logo: true };
     }
-    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao, folha, afiliacoes);
+    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao, folha, afiliacoes, doc.abertura);
     if (t.escondida) return { ...base, codigo: "", logo: false };
     // A afiliação na nota de rodapé (ABNT) não ocupa lugar: ela sai no pé da página, pelas chamadas dos autores.
     if (!t.linhas.length || t.emNota) return undefined;
@@ -1328,7 +1357,9 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
     const d = l.destaque(el, "destaque");
     const linhas = (t.pedacos ? t.pedacos.map((ps) => ps.map(pedacoParaTypst).join("")) : t.linhas.map(escaparTexto)).join(" \\\n");
     const comMaiusculas = d.maiusculas ? `#upper[${linhas}]` : linhas;
-    return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false, bruto: comMaiusculas, destaque: d };
+    // 3n-1b (decisão 38, item 3): o subtítulo na linha de baixo do título, com os dois-pontos no fim do título.
+    const subtituloEmbaixo = p.tipo === "dado" && p.campo === "titulo" && l.texto(el, "subtítulo") === "na linha de baixo";
+    return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false, bruto: comMaiusculas, destaque: d, ...(subtituloEmbaixo ? { subtituloEmbaixo } : {}) };
   };
 
   // Um trecho: peças seguidas que saem juntas, com a mesma posição e a mesma letra.
@@ -1345,9 +1376,10 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
         const tituloESub = anterior.tipo === "dado" && anterior.campo === "titulo" && p.peca.tipo === "dado" && p.peca.campo === "subtitulo";
         const a = t.pecas[i - 1];
         // Título e subtítulo com o mesmo destaque (a APA): o destaque vale para os dois, com os dois-pontos.
+        const doisPontos = a.subtituloEmbaixo ? ": \\\n" : ": ";
         if (tituloESub && i === 1 && a.bruto !== undefined && p.bruto !== undefined && mesmoDestaque(a.destaque, p.destaque)) {
-          conteudo = aplicarDestaque(a.destaque!, `${a.bruto}: ${p.bruto}`);
-        } else conteudo += tituloESub ? `: ${p.codigo}` : ` \\\n${p.codigo}`;
+          conteudo = aplicarDestaque(a.destaque!, `${a.bruto}${doisPontos}${p.bruto}`);
+        } else conteudo += tituloESub ? `${doisPontos}${p.codigo}` : ` \\\n${p.codigo}`;
       }
     }
     if (primeira.bloco) return conteudo;
@@ -1514,6 +1546,43 @@ function ehPaginaInteira(i: Imagem): boolean {
   return Math.abs(i.altura / i.largura - 29.7 / 21) < 0.02;
 }
 
+/** O lugar da dedicatória e da epígrafe na folha (3n-1b, ideia 17). Um valor que o Apud não conhece fica no de sempre. */
+function posicaoDaFolhaCurta(posicao: string): { vertical: "top" | "horizon" | "bottom"; recuada: boolean } {
+  if (posicao === "em cima") return { vertical: "top", recuada: false };
+  if (posicao === "no meio") return { vertical: "horizon", recuada: false };
+  if (posicao === "embaixo") return { vertical: "bottom", recuada: false };
+  return { vertical: "bottom", recuada: true };
+}
+
+/**
+ * A epígrafe no começo de um capítulo (3n-1b, decisão 38 item 8): na ordem do
+ * texto, sem página própria, recuada como a da Abertura (a posição "recuada à
+ * direita" recua do meio; as outras ficam na largura do texto), com a autoria à
+ * direita (regra "autoria" da Epígrafe). A posição de cima a baixo não vale no texto.
+ */
+function epigrafeNoTextoParaTypst(b: Epigrafe, m: Medidas, e: Escrita): string {
+  const ps = b.paragrafos.filter((p) => p.some((t) => t.texto.trim()));
+  if (!ps.length && !b.autoria.trim()) return "";
+  const r = new Leitor(m.modelo);
+  const justificado = r.texto("texto", "alinhamento") === "justificado";
+  const autoria = r.sim("abertura.epigrafe", "autoria") && b.autoria.trim() ? `\n\n#align(right)[${escaparTexto(b.autoria.trim())}]` : "";
+  const corpo = `{\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre}, first-line-indent: 0pt)\n  [${ps.map((p) => trechosParaTypst(p, e)).join("\n\n")}${autoria}]\n}`;
+  const { recuada } = posicaoDaFolhaCurta(r.texto("abertura.epigrafe", "posição"));
+  return `#block(width: 100%, below: ${m.entre}, ${recuada ? `pad(left: 50%, ${corpo})` : corpo})\n`;
+}
+
+/**
+ * A página em branco no texto (3n-1b, ideia 22): a página de agora termina, vem uma
+ * página vazia de verdade, e o texto segue na seguinte. Sem o número, ela leva a
+ * marca da página sem número; "não contar" só vale na impressão só de frente.
+ */
+function paginaEmBrancoParaTypst(b: PaginaEmBranco, m: Medidas): string {
+  const marca = b.mostrarNumero ? "" : `#metadata(none) <${ETIQUETA_SEM_NUMERO}>\n`;
+  const naoConta = paginaNaoContadaSai(m.modelo, b.contar !== false) ? "#counter(page).update(n => n - 1)\n" : "";
+  // Uma página própria (`page`): duas quebras seguidas o Typst junta numa só, e a página vazia sumiria.
+  return `#page[\n${marca}${naoConta}]\n`;
+}
+
 function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: Leitor, m: Medidas, e: Escrita, fichaSemNumero = false): string[] {
   const justificado = r.texto("texto", "alinhamento") === "justificado";
   const partes: string[] = [];
@@ -1529,12 +1598,28 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
 
   // Onde começa a parte de cada elemento, para tirar a página nova do fim dela quando o seguinte não a quer.
   const inicioDe: number[] = [];
-  for (const el of elementos) {
+  // 3n-1b: uma página em branco solta antes da folha de rosto não conta, como a capa. A folha de rosto
+  // volta a ser a folha 1 por conta própria, porque em frente e verso o verso da página em branco contaria.
+  const rostoDepois = (i: number) => elementos.slice(i + 1).some((x) => x.tipo === "folhaDeRosto");
+  let brancaAntesDoRosto = false;
+  elementos.forEach((el, i) => {
     inicioDe.push(partes.length);
     switch (el.tipo) {
+      case "paginaEmBranco": {
+        if (!contarACapa && rostoDepois(i)) brancaAntesDoRosto = true;
+        const achada = el.bloco.pdf ? e.imagem(el.bloco.pdf) : undefined;
+        const corpo = achada ? naPaginaInteira(achada.caminho, m) : "[]";
+        partes.push(`#block(width: 100%, height: 100%, {\n  [#metadata(none)<${ETIQUETA_SEM_NUMERO}>]\n  ${corpo}\n})\n#pagebreak()\n`);
+        break;
+      }
       case "capa":
       case "folhaDeRosto": {
-        partes.push(comAContagemDasNotas(folha(folhaEmFaixasParaTypst(el.tipo, el.faixas, doc, m, e))));
+        if (el.tipo === "folhaDeRosto" && brancaAntesDoRosto) partes.push(`#counter(page).update(1)`);
+        // 3n-1b (ideia 2): o PDF pronto sai na página inteira, no lugar das faixas. Se ele sumiu do arquivo,
+        // a folha montada volta (as faixas ficam guardadas no bloco).
+        const pronto = el.pdf ? e.imagem(el.pdf) : undefined;
+        if (pronto) partes.push(`#block(width: 100%, height: 100%, ${naPaginaInteira(pronto.caminho, m)})\n#pagebreak()\n`);
+        else partes.push(comAContagemDasNotas(folha(folhaEmFaixasParaTypst(el.tipo, el.faixas, doc, m, e))));
         // A capa não conta: a folha de rosto é a folha 1 (NBR 14724).
         if (el.tipo === "capa" && !contarACapa) partes.push(`#counter(page).update(1)`);
         break;
@@ -1561,10 +1646,13 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         break;
       case "dedicatoria":
       case "epigrafe": {
-        // NBR 14724: no pé da página, do meio para a direita, sem título.
+        // NBR 14724: no pé da página, do meio para a direita, sem título. Desde a 3n-1b (ideia 17), a posição é
+        // regra: em cima, no meio, embaixo, ou embaixo e recuada à direita (a de sempre).
         const el2 = el.bloco;
         const autoria = el.tipo === "epigrafe" && r.sim("abertura.epigrafe", "autoria") && el.bloco.autoria.trim() ? `\n\n#align(right)[${escaparTexto(el.bloco.autoria.trim())}]` : "";
-        partes.push(folha(`align(bottom, pad(left: 50%, {\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre})\n  [${paragrafos(el2.paragrafos)}${autoria}]\n}))`));
+        const corpo = `{\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre})\n  [${paragrafos(el2.paragrafos)}${autoria}]\n}`;
+        const { vertical, recuada } = posicaoDaFolhaCurta(r.texto(`abertura.${el.tipo}`, "posição"));
+        partes.push(folha(`align(${vertical}, ${recuada ? `pad(left: 50%, ${corpo})` : corpo})`));
         break;
       }
       case "agradecimentos": {
@@ -1573,7 +1661,8 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         break;
       }
       case "resumo":
-        partes.push(resumoParaTypst(el.resumo, r, m, e));
+        // 3n-1b (NBR 6022): com o título em outro idioma numa folha, o resumo em outro idioma não o repete.
+        partes.push(resumoParaTypst(el.resumo, r, m, e, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc.abertura, m.modelo, doc.dados)));
         break;
       case "sumario":
         partes.push(sumarioParaTypst(doc, r, m));
@@ -1587,7 +1676,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         partes.push(listaDeSiglasParaTypst(el.bloco, r, m));
         break;
     }
-  }
+  });
   // Um elemento sem página nova ("só este", como dois resumos na mesma página)
   // fica logo depois do anterior: sai a quebra do fim da parte anterior. Só
   // depois de um elemento que não ocupa a folha inteira (paginaNovaPodeSair).
@@ -1609,6 +1698,14 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
   }
   // A página de título no alto do texto (etapa 3k-1b), por último na Abertura: o texto começa logo abaixo dela.
   if (elementos[elementos.length - 1]?.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(m.modelo)) {
+    partes[partes.length - 1] = partes[partes.length - 1].replace(/\n?#pagebreak\(\)\n$/, "\n");
+  }
+  // 3n-1b (decisão 38, item 9): no artigo em ABNT (NBR 6022), o texto começa logo depois do resumo, na mesma página.
+  // Só depois de um elemento que não ocupa a folha inteira (o resumo, o sumário...).
+  const ultimo = elementos[elementos.length - 1];
+  const textoEmPaginaNova = r.texto("abertura", "texto em página nova");
+  const semPaginaNova = textoEmPaginaNova === "não" || (textoEmPaginaNova === "menos em artigo" && m.tipoDoTrabalho === "artigo");
+  if (ultimo && semPaginaNova && !ocupaAFolha(ultimo.tipo, m.modelo)) {
     partes[partes.length - 1] = partes[partes.length - 1].replace(/\n?#pagebreak\(\)\n$/, "\n");
   }
   // Etapa 3k-1a, frente e verso: cada elemento antes do texto começa no anverso (página ímpar), com uma página em
@@ -1633,7 +1730,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
  * O rótulo de cada idioma vem do modelo (o Em branco tem os de português,
  * inglês, espanhol, francês, italiano e alemão; um idioma sem rótulo usa o do inglês).
  */
-function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita): string {
+function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita, semOTitulo = false): string {
   // Os rótulos do modelo para o idioma, ou os escritos pela pessoa (o resumo em "Outro idioma…", etapa 3j).
   const { rotulo, rotuloDasPalavrasChave: rotuloDasPalavras } = rotulosDoResumo(r.modelo, resumo);
   const k = r.numero("abertura.resumo", "entrelinha");
@@ -1647,7 +1744,7 @@ function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita): str
   const idioma = idiomaParaTypst(resumo.idioma);
   const justificado = r.texto("texto", "alinhamento") === "justificado";
   const linhas = [
-    resumo.titulo?.trim() ? `#align(center, block(below: ${m.passo})[#strong[${escaparTexto(resumo.titulo.trim())}]])` : "",
+    resumo.titulo?.trim() && !semOTitulo ? `#align(center, block(below: ${m.passo})[#strong[${escaparTexto(resumo.titulo.trim())}]])` : "",
     rotuloDeSecao(rotulo, r),
     `#{`,
     idioma ? `  set text(lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""})` : "",
@@ -2158,6 +2255,10 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "quebra":
       // "weak": duas quebras seguidas não deixam uma página em branco.
       return "#pagebreak(weak: true)\n";
+    case "paginaEmBranco":
+      return paginaEmBrancoParaTypst(b, m);
+    case "epigrafe":
+      return epigrafeNoTextoParaTypst(b, m, e);
     case "espaco":
       return espacoParaTypst(b, m);
     case "referencias":
@@ -2193,6 +2294,21 @@ function comecaEmPaginaNovaDepoisDoTexto(b: Bloco, m: Medidas): boolean {
 }
 
 const SEPARADORES: Record<string, string> = { travessão: " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
+
+/**
+ * A folha que separa os apêndices, ou os anexos (3n-1b, ideia 22; reabre a
+ * decisão 22): antes do primeiro, uma folha só com a palavra ("APÊNDICES"),
+ * no meio da página, com a forma dos títulos sem número. Conta na numeração e
+ * fica fora do sumário; o número aparece ou não, pela regra. Vazio quando o
+ * bloco não é o primeiro da parte ou quando o modelo não pede a folha.
+ */
+function folhaQueSepara(b: Bloco, m: Medidas, r: Leitor): string {
+  if (!ehParteDepoisDoTexto(b) || m.letras.get(b)?.letra !== "A") return "";
+  const el = b.tipo === "apendice" ? "depois.apendice" : "depois.anexo";
+  if (!r.sim(el, "folha que separa")) return "";
+  const marca = r.texto(el, "folha que separa, número") === "não aparece" ? `[#metadata(none)<${ETIQUETA_SEM_NUMERO}>]\n  ` : "";
+  return `#block(width: 100%, height: 100%, {\n  ${marca}align(center + horizon, [\n${rotuloDeSecao(r.texto(el, "folha que separa, texto"), r)}\n])\n})`;
+}
 
 /**
  * O título de um apêndice ou anexo, como título sem número que entra no

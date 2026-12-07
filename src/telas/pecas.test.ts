@@ -117,8 +117,22 @@ describe("arrastar: onde a peça cai", () => {
 
 describe("pôr, apagar e escrever nas peças", () => {
   it("“+ Peça” oferece os dados que faltam na folha, na ordem da lista (todas as peças, em qualquer folha: paridade)", () => {
-    expect(camposQueFaltam(capaDaAbnt())).toEqual(["natureza", "orientador", "disciplina", "afiliacao", "dataDeEntrega", "notaDoAutor", "dataDeAprovacao", "banca"]);
-    expect(camposQueFaltam({ topo: [], meio: [], pe: [] })).toHaveLength(15);
+    expect(camposQueFaltam(capaDaAbnt())).toEqual([
+      "natureza",
+      "orientador",
+      "disciplina",
+      "afiliacao",
+      "dataDeEntrega",
+      "notaDoAutor",
+      "dataDeAprovacao",
+      "banca",
+      // 3n-1b (decisão 38, itens 2 e 9).
+      "areaDeConcentracao",
+      "datasDeSubmissaoEAprovacao",
+      "tituloEmOutroIdioma",
+      "identificacaoEDisponibilidade",
+    ]);
+    expect(camposQueFaltam({ topo: [], meio: [], pe: [] })).toHaveLength(19);
     expect(nomeDoCampo("autores")).toBe("Autor");
   });
 

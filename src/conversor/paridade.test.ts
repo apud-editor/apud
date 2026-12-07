@@ -16,7 +16,7 @@ import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { elementosDaAbertura, pedidoNoModelo, tituloRepetido } from "./abertura";
 import { camposDaFolha, elementoDaPeca, valorDaPeca } from "./pecas";
 import { elemento as definicaoDoElemento } from "../modelos/elementos";
-import { CAMPOS_DAS_PECAS, documentoVazio, FOLHAS_EM_FAIXAS, ORDEM_DA_ABERTURA, type BlocoDaAbertura, type Documento, type TipoDaAbertura } from "../documento/modelo";
+import { CAMPOS_DAS_PECAS, documentoVazio, FOLHAS_EM_FAIXAS, ORDEM_DA_ABERTURA, TIPOS_SOLTOS_DA_ABERTURA, type BlocoDaAbertura, type Documento, type TipoDaAbertura } from "../documento/modelo";
 import { opcoesDeAdicionar, notaDaNorma } from "../telas/abertura";
 import { aberturaVazia } from "../documento/modelo";
 
@@ -155,7 +155,9 @@ describe("paridade entre as normas: todo modelo oferece tudo", () => {
         const opcoes = opcoesDeAdicionar(aberturaVazia(), modelo);
         const tipos = new Set(opcoes.map((o) => o.tipo));
         for (const t of ORDEM_DA_ABERTURA) expect(tipos.has(t), t).toBe(true);
-        for (const o of opcoes) expect(o.naoPedido).toBe(!pedidoNoModelo(modelo)(o.tipo));
+        for (const t of TIPOS_SOLTOS_DA_ABERTURA) expect(tipos.has(t), t).toBe(true);
+        // O bloco solto (a página em branco, 3n-1b) é da pessoa: nunca vem marcado.
+        for (const o of opcoes) expect(o.naoPedido).toBe(!TIPOS_SOLTOS_DA_ABERTURA.includes(o.tipo as never) && !pedidoNoModelo(modelo)(o.tipo));
       });
 
       it("o que está na Abertura sai no PDF, inteiro: tirar qualquer elemento muda o código", () => {

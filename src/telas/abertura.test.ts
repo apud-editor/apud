@@ -84,9 +84,21 @@ describe("Adicionar à abertura", () => {
       "Lista de abreviaturas e siglas",
       "Lista de símbolos",
       "Sumário",
+      "Página em branco",
     ]);
     expect(o.filter((x) => x.naoPedido).map((x) => x.tipo)).toEqual(["paginaDeTitulo"]);
     expect(o.every((x) => !x.guardado)).toBe(true);
+  });
+
+  it("a página em branco (3n-1b): entra logo depois da capa (ou no começo) e fica presa ao bloco de antes", () => {
+    const capa = abertura({ blocos: [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] });
+    let a = adicionarAAbertura(capa, "paginaEmBranco");
+    expect(a.blocos.map((b) => b.tipo)).toEqual(["capa", "paginaEmBranco", "resumo"]);
+    // A folha de rosto, que vem depois, entra depois da página em branco: ela fica entre a capa e a folha de rosto.
+    a = adicionarAAbertura(a, "folhaDeRosto");
+    expect(a.blocos.map((b) => b.tipo)).toEqual(["capa", "paginaEmBranco", "folhaDeRosto", "resumo"]);
+    expect(opcoesDeAdicionar(a, abnt).some((x) => x.tipo === "paginaEmBranco")).toBe(false);
+    expect(adicionarAAbertura(abertura({ blocos: [{ tipo: "folhaDeRosto" }] }), "paginaEmBranco").blocos.map((b) => b.tipo)).toEqual(["paginaEmBranco", "folhaDeRosto"]);
   });
 
   it("APA: oferece a mesma lista da ABNT (paridade); o que a APA não pede vem marcado, e o guardado volta com o texto", () => {

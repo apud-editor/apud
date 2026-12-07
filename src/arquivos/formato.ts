@@ -382,6 +382,22 @@
 //   40 (ou anterior) ganha as regras novas no valor do Em branco
 //   (copiaDaVersao40), e o PDF sai igual.
 //
+// Versão 42 (etapa 3n-1b): a Abertura por dentro. A capa e a folha de rosto
+//   podem vir de um PDF pronto ("pdf", uma imagem do trabalho); a Abertura ganha
+//   a página em branco solta ({ tipo: "paginaEmBranco", pdf? }), e o texto, a
+//   página em branco ({ tipo: "paginaEmBranco", contar?, mostrarNumero? }) e a
+//   epígrafe ({ tipo: "epigrafe", paragrafos, autoria }). Os dados do trabalho
+//   ganham "textoDaFolhaDeAprovacao", "areaDeConcentracao",
+//   "identificacaoEDisponibilidade" e "dataDeSubmissao", e as folhas, as peças
+//   da área de concentração, das datas de submissão e aprovação, do título em
+//   outro idioma e da identificação e disponibilidade. O modelo ganha a posição
+//   da dedicatória e da epígrafe, a página em branco da Abertura, "texto em
+//   página nova", a folha que separa os apêndices e os anexos, o subtítulo na
+//   linha de baixo, a cidade antes da data de aprovação, a função e a
+//   instituição da banca e os rótulos das peças novas. A cópia de um arquivo da
+//   versão 41 (ou anterior) ganha essas regras no valor do Em branco
+//   (copiaDaVersao41), e o PDF sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -410,6 +426,7 @@ import {
   PRIMEIRA_VERSAO_DO_FORMATO,
   VERSAO_DO_FORMATO,
   ORDEM_DA_ABERTURA,
+  ehBlocoSolto,
   CAMPOS_DAS_PECAS,
   FAIXAS,
   PARTES_DA_NOTA_DO_AUTOR,
@@ -463,7 +480,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, comARegraLigadaDa14a,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -480,7 +497,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 41;
+export const VERSAO_DO_ARQUIVO = 42;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -581,7 +598,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA14d2 = dados.versao < 39 ? copiaDaVersao38(comA14d1, embutido("Em branco")) : comA14d1;
   // Até a 40, sem as regras da página da 3n-1a: entram com o valor do Em branco (o de hoje).
   const comA3n1a = dados.versao < 41 ? copiaDaVersao40(comA14d2, embutido("Em branco")) : comA14d2;
-  const modelo = incompleta ? completarCopia(comA3n1a, referenciaDaCopia(comA3n1a, embutido)) : comA3n1a;
+  // Até a 41, sem as regras da Abertura da 3n-1b: entram com o valor do Em branco (o de hoje).
+  const comA3n1b = dados.versao < 42 ? copiaDaVersao41(comA3n1a, embutido("Em branco")) : comA3n1a;
+  const modelo = incompleta ? completarCopia(comA3n1b, referenciaDaCopia(comA3n1b, embutido)) : comA3n1b;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -687,7 +706,7 @@ function conferirDocumento(v: unknown): Documento | string {
   const dados = conferirDados(v.dados);
   if (!dados) return "os dados do trabalho (título, autores, curso...) estão estragados";
   // Versões 5 e 6: a abertura em caixas de marcar, convertida em blocos.
-  const abertura = v.versao < 7 ? conferirAberturaDaVersao6(v.abertura) : conferirAbertura(v.abertura);
+  const abertura = v.versao < 7 ? conferirAberturaDaVersao6(v.abertura) : conferirAbertura(v.abertura, v.versao);
   if (typeof abertura === "string") return abertura;
   if (!Array.isArray(v.imagens)) return "falta a lista de imagens do trabalho";
   const imagens: Imagem[] = [];
@@ -806,6 +825,20 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
     }
     case "quebra":
       return { tipo: "quebra" };
+    // 3n-1b (versão 42): a página em branco e a epígrafe no texto.
+    case "paginaEmBranco": {
+      if (versao < 42) return null;
+      if (b.contar !== undefined && b.contar !== false) return null;
+      if (b.mostrarNumero !== undefined && b.mostrarNumero !== true) return null;
+      return { tipo: "paginaEmBranco", ...(b.contar === false ? { contar: false as const } : {}), ...(b.mostrarNumero === true ? { mostrarNumero: true as const } : {}) };
+    }
+    case "epigrafe": {
+      if (versao < 42) return null;
+      const paragrafos = conferirParagrafos(b.paragrafos);
+      if (!paragrafos || !texto(b.autoria)) return null;
+      const ex = excecoesDoBloco(b, "abertura.epigrafe");
+      return typeof ex === "string" ? ex : { tipo: "epigrafe", paragrafos, autoria: b.autoria, ...ex };
+    }
     // Etapa 3m-1 (versão 18): o Espaço entre blocos, em linhas inteiras de 1 a 5.
     // Etapa 4a-1 (versão 20): também meia linha (de meia em meia até 5) e pontos (até 72 pt).
     case "espaco": {
@@ -1075,7 +1108,23 @@ function conferirSoTexto(v: unknown): TrechoDeTexto[] | null {
 // ---------------------------------------------------------------------------
 // Dados do trabalho, abertura e imagens (versão 4)
 
-const CAMPOS_DOS_DADOS = ["subtitulo", "curso", "instituicao", "orientador", "cidade", "disciplina", "natureza", "tituloCurto"] as const;
+const CAMPOS_DOS_DADOS = [
+  "subtitulo",
+  "curso",
+  "instituicao",
+  "orientador",
+  "cidade",
+  "disciplina",
+  "natureza",
+  "tituloCurto",
+  // 3n-1b (versão 42): a folha de aprovação da faculdade e o artigo em ABNT.
+  "textoDaFolhaDeAprovacao",
+  "areaDeConcentracao",
+  "identificacaoEDisponibilidade",
+] as const;
+
+/** As peças que só existem desde a versão 42 (3n-1b). */
+const PECAS_DA_VERSAO_42 = ["areaDeConcentracao", "datasDeSubmissaoEAprovacao", "tituloEmOutroIdioma", "identificacaoEDisponibilidade"] as const;
 
 /** A nota do autor (versão 13): só as quatro partes, cada uma um texto. */
 function conferirNotaDoAutor(v: unknown): v is NotaDoAutor {
@@ -1094,6 +1143,8 @@ function conferirDados(v: unknown): DadosDoTrabalho | null {
   if (!opcional(v.notaDoAutor, conferirNotaDoAutor)) return null;
   // Versão 14 (etapa 3j): a data da aprovação e a banca.
   if (!opcional(v.dataDeAprovacao, conferirData)) return null;
+  // Versão 42 (3n-1b): a data de submissão do artigo (NBR 6022).
+  if (!opcional(v.dataDeSubmissao, conferirData)) return null;
   if (v.banca !== undefined && !(Array.isArray(v.banca) && v.banca.every(conferirMembroDaBanca))) return null;
   // Versão 16 (etapa 3k-1b): as afiliações, cada uma com os autores dela.
   const quantos = v.autores.length;
@@ -1178,16 +1229,23 @@ function conferirListaDeSiglas(tipo: ListaDeSiglas["tipo"], v: Record<string, un
 }
 
 /** Um bloco da abertura (versão 7), sem as exceções; null se estiver estragado. */
-function conferirConteudoDaAbertura(v: Record<string, unknown>): BlocoDaAbertura | null {
+function conferirConteudoDaAbertura(v: Record<string, unknown>, versao: number): BlocoDaAbertura | null {
+  // 3n-1b (versão 42): a capa e a folha de rosto em PDF, e a página em branco solta. Um PDF que não está no
+  // arquivo não estraga o trabalho (como a ficha e a logo); o nome vazio, sim.
+  const pdf = v.pdf === undefined ? {} : versao >= 42 && texto(v.pdf) && v.pdf !== "" ? { pdf: v.pdf } : null;
+  if (!pdf) return null;
+  if ("pdf" in pdf && v.tipo !== "capa" && v.tipo !== "folhaDeRosto" && v.tipo !== "paginaEmBranco") return null;
   switch (v.tipo) {
     case "capa":
     case "folhaDeRosto":
     case "paginaDeTitulo":
     case "folhaDeAprovacao": {
-      if (v.faixas === undefined) return { tipo: v.tipo };
-      const faixas = conferirFaixas(v.faixas, v.tipo);
-      return typeof faixas === "string" ? null : { tipo: v.tipo, faixas };
+      if (v.faixas === undefined) return { tipo: v.tipo, ...pdf };
+      const faixas = conferirFaixas(v.faixas, v.tipo, versao);
+      return typeof faixas === "string" ? null : { tipo: v.tipo, faixas, ...pdf };
     }
+    case "paginaEmBranco":
+      return versao >= 42 ? { tipo: "paginaEmBranco", ...pdf } : null;
     case "errata":
       return conferirErrata(v);
     case "listaDeSiglas":
@@ -1218,10 +1276,12 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>): BlocoDaAbertura
 }
 
 /** Uma peça da capa ou da folha de rosto (versão 9), sem as exceções; null se estiver estragada. */
-function conferirConteudoDaPeca(v: Record<string, unknown>): PecaDaFolha | null {
+function conferirConteudoDaPeca(v: Record<string, unknown>, versao: number): PecaDaFolha | null {
   switch (v.tipo) {
     case "dado":
       if (!(CAMPOS_DAS_PECAS as readonly unknown[]).includes(v.campo) || !opcional(v.texto, texto)) return null;
+      // 3n-1b (versão 42): as peças da folha de aprovação da faculdade e do artigo em ABNT.
+      if (versao < 42 && (PECAS_DA_VERSAO_42 as readonly unknown[]).includes(v.campo)) return null;
       return { tipo: "dado", campo: v.campo as CampoDaPeca, ...(v.texto !== undefined ? { texto: v.texto as string } : {}) };
     case "texto":
       return texto(v.texto) ? { tipo: "texto", texto: v.texto } : null;
@@ -1237,13 +1297,13 @@ function conferirConteudoDaPeca(v: Record<string, unknown>): PecaDaFolha | null 
  * As faixas Topo, Meio e Pé de uma capa ou folha de rosto (versão 9) ou da
  * página de título (versão 13). Um texto com o motivo, se estiverem estragadas.
  */
-function conferirFaixas(v: unknown, folha: FolhaEmFaixas): FaixasDaFolha | string {
+function conferirFaixas(v: unknown, folha: FolhaEmFaixas, versao: number): FaixasDaFolha | string {
   if (!objeto(v) || !FAIXAS.every((f) => Array.isArray(v[f]))) return "as faixas estão estragadas";
   const saida: FaixasDaFolha = { topo: [], meio: [], pe: [] };
   for (const f of FAIXAS) {
     for (const p of v[f] as unknown[]) {
       if (!objeto(p)) return "uma peça está estragada";
-      const peca = conferirConteudoDaPeca(p);
+      const peca = conferirConteudoDaPeca(p, versao);
       if (!peca) return "uma peça está estragada";
       if (p.excecoes !== undefined) {
         const c = conferirExcecoes(elementoDaPeca(peca, folha), p.excecoes);
@@ -1260,13 +1320,13 @@ function conferirFaixas(v: unknown, folha: FolhaEmFaixas): FaixasDaFolha | strin
  * Um bloco da abertura (versão 7), com as exceções "só este" conferidas como
  * as do texto. Null se estiver estragado; um texto com o motivo, quando há um.
  */
-function conferirBlocoDaAbertura(v: unknown): BlocoDaAbertura | string | null {
+function conferirBlocoDaAbertura(v: unknown, versao: number): BlocoDaAbertura | string | null {
   if (!objeto(v)) return null;
   if ((v.tipo === "capa" || v.tipo === "folhaDeRosto" || v.tipo === "paginaDeTitulo" || v.tipo === "folhaDeAprovacao") && v.faixas !== undefined) {
-    const faixas = conferirFaixas(v.faixas, v.tipo);
+    const faixas = conferirFaixas(v.faixas, v.tipo, versao);
     if (typeof faixas === "string") return faixas;
   }
-  const bloco = conferirConteudoDaAbertura(v);
+  const bloco = conferirConteudoDaAbertura(v, versao);
   if (!bloco || v.excecoes === undefined) return bloco;
   const c = conferirExcecoes(ELEMENTO_DA_ABERTURA[bloco.tipo], v.excecoes);
   if (!c.ok) return c.erro;
@@ -1278,6 +1338,8 @@ function repetido(blocos: BlocoDaAbertura[], umPorIdioma: boolean): BlocoDaAbert
   const vistos = new Set<string>();
   for (const b of blocos) {
     if (b.tipo === "resumo" && !umPorIdioma) continue;
+    // A página em branco solta (3n-1b) pode vir várias vezes.
+    if (ehBlocoSolto(b)) continue;
     const chave = b.tipo === "resumo" ? `resumo ${b.idioma}${b.idioma === IDIOMA_OUTRO ? ` ${(b.rotulo ?? "").trim()}` : ""}` : b.tipo;
     if (vistos.has(chave)) return b;
     vistos.add(chave);
@@ -1301,19 +1363,22 @@ const NOME_NA_ABERTURA: Record<BlocoDaAbertura["tipo"], string> = {
   epigrafe: "epígrafe",
   resumo: "resumo",
   sumario: "sumário",
+  paginaEmBranco: "página em branco",
 };
 
 /** A abertura da versão 7: os blocos na ordem da norma, os guardados e a versão sem identificação. */
-function conferirAbertura(v: unknown): Abertura | string {
+function conferirAbertura(v: unknown, versao: number): Abertura | string {
   const erro = "os elementos antes do texto (capa, resumos...) estão estragados";
   if (!objeto(v) || !Array.isArray(v.blocos) || !Array.isArray(v.guardados) || typeof v.semIdentificacao !== "boolean") return erro;
   const blocos: BlocoDaAbertura[] = [];
   for (const [i, b] of v.blocos.entries()) {
-    const bloco = conferirBlocoDaAbertura(b);
+    const bloco = conferirBlocoDaAbertura(b, versao);
     if (!bloco) return `o bloco ${i + 1} da abertura está estragado`;
     if (typeof bloco === "string") return `o bloco ${i + 1} da abertura está estragado: ${bloco}`;
-    const anterior = blocos[blocos.length - 1];
-    if (anterior && ORDEM_DA_ABERTURA.indexOf(anterior.tipo) > ORDEM_DA_ABERTURA.indexOf(bloco.tipo)) {
+    // O bloco solto (3n-1b) fica onde está, preso ao de antes: a ordem se confere entre os outros.
+    const anterior = blocos.filter((x) => !ehBlocoSolto(x)).at(-1);
+    const naOrdem = (tipo: string) => (ORDEM_DA_ABERTURA as readonly string[]).indexOf(tipo);
+    if (anterior && !ehBlocoSolto(bloco) && naOrdem(anterior.tipo) > naOrdem(bloco.tipo)) {
       return `o bloco ${i + 1} da abertura (${NOME_NA_ABERTURA[bloco.tipo]}) está fora da ordem`;
     }
     blocos.push(bloco);
@@ -1322,7 +1387,7 @@ function conferirAbertura(v: unknown): Abertura | string {
   if (dobrado) return `a abertura tem ${NOME_NA_ABERTURA[dobrado.tipo]} duas vezes`;
   const guardados: TextoGuardavel[] = [];
   for (const [i, g] of v.guardados.entries()) {
-    const bloco = conferirBlocoDaAbertura(g);
+    const bloco = conferirBlocoDaAbertura(g, versao);
     if (!bloco || typeof bloco === "string" || !(TIPOS_GUARDAVEIS as readonly string[]).includes(bloco.tipo)) {
       return `o texto guardado ${i + 1} da abertura está estragado`;
     }

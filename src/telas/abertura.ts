@@ -14,6 +14,7 @@
 import {
   FAIXAS,
   ORDEM_DA_ABERTURA,
+  TIPOS_SOLTOS_DA_ABERTURA,
   PARTES_DA_NOTA_DO_AUTOR,
   type CampoDaPeca as CampoDaPecaDaFolha,
   type FaixasDaFolha as FaixasDaFolhaNoDocumento,
@@ -68,6 +69,7 @@ export const NOMES_DA_ABERTURA: Record<TipoDaAbertura, string> = {
   listaDeSiglas: "Lista de abreviaturas e siglas",
   listaDeSimbolos: "Lista de símbolos",
   sumario: "Sumário",
+  paginaEmBranco: "Página em branco",
 };
 
 /** "Resumo (Inglês)"; num idioma que o Apud não conhece, o rótulo escrito pela pessoa ("Resumo (Резюме)"); os outros, só o nome. */
@@ -113,7 +115,8 @@ export { quemPede } from "../perfis/texto";
  * ponto de partida, não um limite (paridade entre as normas, 29/11/2026).
  */
 export function notaDaNorma(b: BlocoDaAbertura, modelo: ModeloResolvido, nomeDaNorma: string): string | null {
-  if (pedidoNoModelo(modelo)(b.tipo)) return null;
+  // A página em branco solta (3n-1b) é da pessoa: nenhuma norma a pede, e o aviso seria só ruído.
+  if (b.tipo === "paginaEmBranco" || pedidoNoModelo(modelo)(b.tipo)) return null;
   return `${quemPede(nomeDaNorma)} não pede ${NOMES_DA_ABERTURA[b.tipo].toLowerCase()}: sai no PDF do mesmo jeito.`;
 }
 
@@ -213,7 +216,11 @@ export const DICA_DA_FICHA = "costuma ser pedida em teses e dissertações";
 export const DICA_DA_FOLHA_DE_APROVACAO = "pedida em TCC, dissertação e tese; a data e a banca ficam em Configurações › Dados";
 
 /** As dicas do "+ Adicionar à abertura". */
-const DICAS: Partial<Record<TipoDaAbertura, string>> = { fichaCatalografica: DICA_DA_FICHA, folhaDeAprovacao: DICA_DA_FOLHA_DE_APROVACAO };
+const DICAS: Partial<Record<TipoDaAbertura, string>> = {
+  fichaCatalografica: DICA_DA_FICHA,
+  folhaDeAprovacao: DICA_DA_FOLHA_DE_APROVACAO,
+  paginaEmBranco: "entra logo depois da capa; pode levar um PDF pronto",
+};
 
 /** O rótulo do item "Outro idioma…" da escolha do Resumo. */
 export const ROTULO_DE_OUTRO_IDIOMA = "Outro idioma…";
@@ -279,14 +286,17 @@ export function problemaDoOutroIdioma(abertura: Abertura, rotulos: RotulosDoResu
 export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): OpcaoDeAdicionar[] {
   const tem = pedidoNoModelo(modelo);
   const saida: OpcaoDeAdicionar[] = [];
-  for (const tipo of ORDEM_DA_ABERTURA) {
+  // A página em branco (3n-1b) é solta: vem por último na lista, e entra logo depois da capa.
+  for (const tipo of [...ORDEM_DA_ABERTURA, ...TIPOS_SOLTOS_DA_ABERTURA]) {
     if (tipo === "resumo") {
       saida.push({ tipo, rotulo: NOMES_DA_ABERTURA.resumo, guardado: false, naoPedido: !tem("resumo"), idiomas: idiomasDoResumo(abertura) });
       continue;
     }
     if (abertura.blocos.some((b) => b.tipo === tipo)) continue;
     const guardado = abertura.guardados.some((g) => g.tipo === tipo);
-    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, naoPedido: !tem(tipo), ...(DICAS[tipo] ? { dica: DICAS[tipo] } : {}) });
+    // O bloco solto não é da norma: a marca "a norma não pede" seria só ruído.
+    const naoPedido = tipo !== "paginaEmBranco" && !tem(tipo);
+    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, naoPedido, ...(DICAS[tipo] ? { dica: DICAS[tipo] } : {}) });
   }
   return saida;
 }
@@ -401,8 +411,9 @@ export function faixasDaFolha(
   modelo: ModeloResolvido,
   semIdentificacao: boolean,
   arrumadas?: FaixasDaFolhaNoDocumento,
+  abertura?: Abertura,
 ): Faixa[] {
-  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ tipo: "dado", campo, rotulo, ...valorDaPeca(campo, dados, modelo), ...extra });
+  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ tipo: "dado", campo, rotulo, ...valorDaPeca(campo, dados, modelo, abertura), ...extra });
   const naPaginaDeTitulo = tipo === "paginaDeTitulo";
   const escondida = semIdentificacao ? { escondido: true } : {};
   const autoria = () =>
@@ -436,6 +447,11 @@ export function faixasDaFolha(
         return p("dataDeEntrega", "Data de entrega", { dica: "Sai por extenso, como 29 de novembro de 2026." });
       case "dataDeAprovacao":
         return p("dataDeAprovacao", "Data da aprovação", { dica: "Vem depois da aprovação. Em branco, a folha sai com o espaço para preencher à mão." });
+      // 3n-1b (decisão 38, item 9): as datas do artigo e os títulos dos resumos (a tela de verdade é da 3n-4b).
+      case "datasDeSubmissaoEAprovacao":
+        return p("datasDeSubmissaoEAprovacao", ROTULO_DO_CAMPO.datasDeSubmissaoEAprovacao, { dica: "A data de submissão e a de aprovação ficam em Configurações › Dados." });
+      case "tituloEmOutroIdioma":
+        return p("tituloEmOutroIdioma", ROTULO_DO_CAMPO.tituloEmOutroIdioma, { dica: "Vem do título escrito em cada resumo em outro idioma." });
       case "banca": {
         const linhas = linhasDoDado("banca", dados, modelo, tipo);
         return p("banca", "Banca examinadora", {
@@ -513,6 +529,10 @@ const ROTULO_DO_CAMPO: Record<CampoDaPeca, string> = {
   notaDoAutor: "Nota do autor",
   dataDeAprovacao: "Data da aprovação",
   banca: "Banca examinadora",
+  areaDeConcentracao: "Área de concentração",
+  datasDeSubmissaoEAprovacao: "Datas de submissão e aprovação",
+  tituloEmOutroIdioma: "Título em outro idioma",
+  identificacaoEDisponibilidade: "Identificação e disponibilidade",
 };
 
 /**
@@ -525,7 +545,7 @@ export function funcaoPadraoDoOrientador(modelo: ModeloResolvido): string {
 }
 
 /** O valor que a peça mostra e o que vai no campo ao editar. */
-function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido): { valor: string; editavel: string } {
+function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido, abertura?: Abertura): { valor: string; editavel: string } {
   switch (campo) {
     case "autores": {
       const nomes = d.autores.map((a) => a.trim()).filter(Boolean);
@@ -546,6 +566,11 @@ function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResol
     }
     case "natureza":
       return { valor: naturezaDoTrabalho(d), editavel: d.natureza ?? "" };
+    case "datasDeSubmissaoEAprovacao":
+    case "tituloEmOutroIdioma": {
+      const linhas = linhasDoDado(campo, d, modelo, "capa", abertura);
+      return { valor: linhas.join("; "), editavel: linhas.join("\n") };
+    }
     // Etapa 3h: a afiliação junta o curso e a instituição; a nota do autor tem quatro partes.
     case "afiliacao": {
       // Etapa 3k-1b: com a lista de afiliações, as afiliações; sem ela, o curso e a instituição.
@@ -596,6 +621,10 @@ export function mudarPeca(d: DadosDoTrabalho, campo: CampoDaPeca, escrito: strin
     }
     case "banca":
       return { ok: false, erro: "A banca tem um campo para cada membro: mude em Configurações › Dados." };
+    case "datasDeSubmissaoEAprovacao":
+      return { ok: false, erro: "As duas datas ficam em Configurações › Dados." };
+    case "tituloEmOutroIdioma":
+      return { ok: false, erro: "O título em outro idioma vem do resumo: escreva no resumo de cada idioma." };
     case "natureza": {
       const novo = { ...d };
       const t = escrito.trim();

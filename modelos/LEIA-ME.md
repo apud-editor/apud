@@ -41,7 +41,7 @@ Texto
 │            Dedicatória, Epígrafe, Agradecimentos, Resumo (› Palavras-chave),
 │            Sumário, Ficha catalográfica, Errata, Folha de aprovação (com as
 │            peças Data de aprovação e Banca), Listas (› de ilustrações, de
-│            tabelas, de siglas, de símbolos)
+│            tabelas, de siglas, de símbolos), Página em branco (solta)
 ├ Depois do texto › Glossário, Apêndice, Anexo
 └ Citações e referências
 ```

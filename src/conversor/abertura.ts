@@ -21,6 +21,7 @@ import {
   IDIOMA_OUTRO,
   type ListaDeSiglas,
   type Documento,
+  type PaginaEmBrancoDaAbertura,
   type Resumo,
   type TextoDaAbertura,
   type TipoDaAbertura,
@@ -33,8 +34,8 @@ import type { ModeloResolvido } from "../modelos/tipos";
 // Quais elementos saem, e em que ordem
 
 export type ElementoDaAbertura =
-  | { tipo: "capa"; faixas?: FaixasDaFolha }
-  | { tipo: "folhaDeRosto"; faixas?: FaixasDaFolha }
+  | { tipo: "capa"; faixas?: FaixasDaFolha; pdf?: string }
+  | { tipo: "folhaDeRosto"; faixas?: FaixasDaFolha; pdf?: string }
   | { tipo: "fichaCatalografica"; bloco: FichaCatalografica }
   | { tipo: "paginaDeTitulo"; faixas?: FaixasDaFolha }
   | { tipo: "errata"; bloco: Errata }
@@ -47,7 +48,8 @@ export type ElementoDaAbertura =
   | { tipo: "listaDeTabelas"; excecoes?: Excecoes }
   | { tipo: "listaDeSiglas"; bloco: ListaDeSiglas }
   | { tipo: "listaDeSimbolos"; bloco: ListaDeSiglas }
-  | { tipo: "sumario"; excecoes?: Excecoes };
+  | { tipo: "sumario"; excecoes?: Excecoes }
+  | { tipo: "paginaEmBranco"; bloco: PaginaEmBrancoDaAbertura };
 
 /** O elemento da árvore de cada parte da abertura. */
 export const ELEMENTO_DA_ABERTURA: Record<ElementoDaAbertura["tipo"], string> = {
@@ -66,6 +68,7 @@ export const ELEMENTO_DA_ABERTURA: Record<ElementoDaAbertura["tipo"], string> = 
   listaDeSiglas: "abertura.listas.siglas",
   listaDeSimbolos: "abertura.listas.simbolos",
   sumario: "abertura.sumario",
+  paginaEmBranco: "abertura.paginaEmBranco",
 };
 
 /**
@@ -116,6 +119,9 @@ export function elementosDaAbertura(abertura: Abertura): ElementoDaAbertura[] {
         break;
       case "capa":
       case "folhaDeRosto":
+        // 3n-1b (ideia 2): o PDF pronto que sai no lugar da folha montada.
+        lista.push({ tipo: b.tipo, ...(b.faixas ? { faixas: b.faixas } : {}), ...(b.pdf ? { pdf: b.pdf } : {}) });
+        break;
       case "paginaDeTitulo":
       case "folhaDeAprovacao":
         lista.push(b.faixas ? { tipo: b.tipo, faixas: b.faixas } : { tipo: b.tipo });
@@ -129,6 +135,9 @@ export function elementosDaAbertura(abertura: Abertura): ElementoDaAbertura[] {
         break;
       case "fichaCatalografica":
         lista.push({ tipo: "fichaCatalografica", bloco: b });
+        break;
+      case "paginaEmBranco":
+        lista.push({ tipo: "paginaEmBranco", bloco: b });
         break;
     }
   }
@@ -154,7 +163,7 @@ export function linhasDaErrata(b: Errata): Errata["linhas"] {
  * Os elementos que ocupam a folha inteira (a capa, a dedicatória no pé da
  * página...): o que vem depois deles começa sempre numa página nova.
  */
-export const OCUPAM_A_FOLHA: ReadonlySet<TipoDaAbertura> = new Set(["capa", "folhaDeRosto", "fichaCatalografica", "paginaDeTitulo", "folhaDeAprovacao", "dedicatoria", "epigrafe"]);
+export const OCUPAM_A_FOLHA: ReadonlySet<TipoDaAbertura> = new Set(["capa", "folhaDeRosto", "fichaCatalografica", "paginaDeTitulo", "folhaDeAprovacao", "dedicatoria", "epigrafe", "paginaEmBranco"]);
 
 /**
  * Os elementos que podem ficar sem página nova ("só este"), por exemplo dois

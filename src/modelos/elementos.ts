@@ -77,6 +77,11 @@ export const SEPARADORES_DA_PARTE = ["travessão", "hífen", "ponto", "dois-pont
 /** Entre o termo do glossário e a definição. */
 export const SEPARADORES_DO_TERMO = ["dois-pontos", "travessão", "ponto"] as const;
 
+/** 3n-1b (decisão 38, item 3): o subtítulo na linha do título, depois de dois-pontos, ou na linha de baixo. */
+export const LUGARES_DO_SUBTITULO = ["na mesma linha", "na linha de baixo"] as const;
+/** 3n-1b (decisão 38, item 6): a função e a instituição de cada membro da banca, na linha do nome ou na de baixo. */
+export const LUGARES_NA_BANCA = ["na linha do nome", "na linha de baixo"] as const;
+
 /** Entre o nome do membro da banca e a função dele ("Prof. Dr. João Silva – Orientador"). */
 export const SEPARADORES_DA_FUNCAO = ["travessão", "hífen", "vírgula", "entre parênteses"] as const;
 
@@ -187,6 +192,11 @@ export const PECAS_DA_FOLHA = {
   // Etapa 3j: as peças da folha de aprovação.
   "data de aprovação": "dataDeAprovacao",
   banca: "banca",
+  // 3n-1b (decisão 38, itens 2 e 9): a folha de aprovação da faculdade e o artigo em ABNT.
+  "área de concentração": "areaDeConcentracao",
+  "datas de submissão e aprovação": "datasDeSubmissaoEAprovacao",
+  "título em outro idioma": "tituloEmOutroIdioma",
+  "identificação e disponibilidade": "identificacaoEDisponibilidade",
 } as const;
 const NOMES_DAS_PECAS = Object.keys(PECAS_DA_FOLHA);
 
@@ -196,7 +206,13 @@ const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; pro
   { chave: "instituicao", nome: "Instituição", descricao: "O nome da instituição." },
   { chave: "curso", nome: "Curso", descricao: "O curso (ou o departamento)." },
   { chave: "autor", nome: "Autor", descricao: "Os nomes de quem escreveu, um por linha." },
-  { chave: "titulo", nome: "Título", descricao: "O título do trabalho. Seguido do subtítulo, sai com ele na mesma linha, depois de dois-pontos." },
+  {
+    chave: "titulo",
+    nome: "Título",
+    descricao: "O título do trabalho. Seguido do subtítulo, sai com ele, depois de dois-pontos: na mesma linha ou na linha de baixo.",
+    // 3n-1b (decisão 38, item 3): "TÍTULO:" numa linha e o subtítulo na seguinte (a Univali e muitos manuais).
+    propriedades: [montagem("subtítulo", opcao(...LUGARES_DO_SUBTITULO))],
+  },
   { chave: "subtitulo", nome: "Subtítulo", descricao: "O subtítulo do trabalho." },
   {
     chave: "natureza",
@@ -226,14 +242,15 @@ const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; pro
   {
     chave: "dataDeAprovacao",
     nome: "Data de aprovação",
-    descricao: "A data em que o trabalho foi aprovado, depois do rótulo. Sem a data, sai o espaço para preencher à mão.",
-    propriedades: [montagem("rótulo", textoOuNenhum()), montagem("sem data", textoOuNenhum())],
+    descricao: "A data em que o trabalho foi aprovado, depois do rótulo (e, se pedir, da cidade). Sem a data, sai o espaço para preencher à mão.",
+    // 3n-1b (decisão 38, item 2): "Balneário Camboriú, 10 de outubro de 2020".
+    propriedades: [montagem("rótulo", textoOuNenhum()), montagem("sem data", textoOuNenhum()), montagem("cidade antes da data", simNao())],
   },
   {
     chave: "banca",
     nome: "Banca",
     descricao:
-      "A banca examinadora: o rótulo e, para cada membro, a linha da assinatura e, embaixo dela, a titulação, o nome e a função, e a instituição na linha de baixo.",
+      "A banca examinadora: o rótulo e, para cada membro, a linha da assinatura e, embaixo dela, a titulação e o nome, com a função e a instituição na mesma linha ou na de baixo.",
     propriedades: [
       montagem("rótulo", textoOuNenhum()),
       montagem("destaque do rótulo", destaque()),
@@ -241,7 +258,32 @@ const ELEMENTOS_DAS_PECAS: { chave: string; nome: string; descricao: string; pro
       aparencia("espaço para a assinatura", espacoEmBranco()),
       montagem("separador da função", opcao(...SEPARADORES_DA_FUNCAO)),
       montagem("função do orientador", textoOuNenhum()),
+      // 3n-1b (decisão 38, item 6): "Prof. Dr. Pedro Alves – UNIVALI" e, embaixo, "Orientador".
+      montagem("função", opcao(...LUGARES_NA_BANCA)),
+      montagem("instituição", opcao(...LUGARES_NA_BANCA)),
     ],
+  },
+  {
+    chave: "areaDeConcentracao",
+    nome: "Área de concentração",
+    descricao: "A área de concentração (NBR 14724), depois do rótulo, numa linha própria.",
+    propriedades: [montagem("rótulo", textoOuNenhum())],
+  },
+  {
+    chave: "datasDeSubmissaoEAprovacao",
+    nome: "Datas de submissão e aprovação",
+    descricao: "As datas em que o artigo foi submetido e aprovado (NBR 6022), uma por linha, cada uma depois do rótulo.",
+    propriedades: [montagem("rótulo da submissão", textoOuNenhum()), montagem("rótulo da aprovação", textoOuNenhum())],
+  },
+  {
+    chave: "tituloEmOutroIdioma",
+    nome: "Título em outro idioma",
+    descricao: "O título do trabalho nos idiomas dos resumos (NBR 6022), logo abaixo do título. Com esta peça na folha, o resumo não repete o título.",
+  },
+  {
+    chave: "identificacaoEDisponibilidade",
+    nome: "Identificação e disponibilidade",
+    descricao: "O endereço, o DOI e o que mais disser onde o artigo está disponível (NBR 6022).",
   },
   { chave: "texto", nome: "Texto a mais", descricao: "Um texto escrito só nesta folha (por exemplo, o programa de pós-graduação ou o volume)." },
 ];
@@ -257,6 +299,8 @@ export const TITULO_CURTO_NO_CABECALHO = ["não", "só no modo profissional", "s
 
 /** Onde fica o Meio, entre o Topo e o Pé: dividindo por igual o espaço que sobra, ou mais perto de um deles. */
 export const POSICOES_DO_MEIO = ["no meio", "mais para cima", "mais para baixo"] as const;
+/** 3n-1b (ideia 17): o lugar da dedicatória e da epígrafe na folha. A ABNT: embaixo, recuada à direita. */
+export const POSICOES_DA_FOLHA_CURTA = ["em cima", "no meio", "embaixo", "embaixo, recuada à direita"] as const;
 // A página de título aceita também todas as peças da capa (paridade entre as normas: um modelo pode pô-las de início).
 const CAMPOS_DA_PAGINA_DE_TITULO = [
   "título",
@@ -687,6 +731,9 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       // (agradecimentos, resumos, sumário), a pessoa pode tirar a página nova de um
       // bloco ("só este"), por exemplo para pôr dois resumos na mesma página.
       opcoes("página nova", simNao()),
+      // 3n-1b (decisão 38, item 9): o texto começa numa página nova depois da Abertura, ou logo depois do último
+      // elemento que não ocupa a folha inteira (o resumo do artigo, NBR 6022).
+      opcoes("texto em página nova", opcao(...PAGINA_NOVA)),
       // Etapa 3k-1a: como a data aparece na capa, na folha de rosto, na página de
       // título e na folha de aprovação ("30 de novembro de 2026" ou "30/11/2026").
       opcoes("formato da data", opcao(...FORMATOS_DA_DATA)),
@@ -770,15 +817,23 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "abertura.dedicatoria",
     nome: "Dedicatória",
     pai: "abertura",
-    descricao: "A dedicatória, no pé da página, à direita.",
-    propriedades: [existe(), ...daNorma("dedicatória", "dedicatória, posição")],
+    descricao: "A dedicatória, sem título, numa folha só dela (na ABNT, no pé da página, à direita).",
+    propriedades: [existe(), aparencia("posição", opcao(...POSICOES_DA_FOLHA_CURTA)), ...daNorma("dedicatória", "dedicatória, posição")],
   },
   {
     id: "abertura.epigrafe",
     nome: "Epígrafe",
     pai: "abertura",
-    descricao: "A epígrafe, no pé da página, à direita.",
-    propriedades: [existe(), opcoes("autoria", simNao()), ...daNorma("epígrafe", "epígrafe, posição")],
+    descricao: "A epígrafe, sem título, numa folha só dela (na ABNT, no pé da página, à direita), e a do começo de um capítulo, no texto.",
+    propriedades: [existe(), aparencia("posição", opcao(...POSICOES_DA_FOLHA_CURTA)), opcoes("autoria", simNao()), ...daNorma("epígrafe", "epígrafe, posição")],
+  },
+  {
+    // 3n-1b (ideia 22): a página em branco solta da Abertura (entre a capa e a folha de rosto, por exemplo).
+    id: "abertura.paginaEmBranco",
+    nome: "Página em branco",
+    pai: "abertura",
+    descricao: "Uma página em branco (ou com um PDF pronto) onde a pessoa puser. Antes da folha de rosto não conta, como a capa; depois, conta. Não mostra o número.",
+    propriedades: [existe()],
   },
   {
     id: "abertura.agradecimentos",
@@ -973,6 +1028,10 @@ function partesDepoisDoTexto(): DefinicaoDePropriedade[] {
     montagem("título na linha de baixo", simNao()),
     // APA: com um apêndice só, "Apêndice", sem a letra.
     opcoes("letra quando há um só", simNao()),
+    // 3n-1b (ideia 22, reabre a decisão 22): a folha só com a palavra ("APÊNDICES"), antes do primeiro.
+    opcoes("folha que separa", simNao()),
+    opcoes("folha que separa, texto", texto()),
+    opcoes("folha que separa, número", opcao("aparece", "não aparece")),
   ];
 }
 

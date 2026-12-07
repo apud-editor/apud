@@ -19,7 +19,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as MouseDoReact } from "react";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
-import { FAIXAS, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
+import { FAIXAS, type Abertura, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
 import { elementoDaPeca, linhasDoDado } from "../conversor/pecas";
 import { JanelinhaDoBloco, type MudarTodos } from "../editor/Ajustes";
 import { useEdicaoDoModelo } from "../editor/edicao-do-modelo";
@@ -72,6 +72,8 @@ export interface Foco {
 }
 
 interface Props {
+  /** 3n-1b: a Abertura, para a peça "título em outro idioma" mostrar os títulos dos resumos. */
+  abertura?: Abertura;
   tipo: FolhaComPecas;
   bloco: FolhaMontada;
   dados: DadosDoTrabalho;
@@ -116,7 +118,7 @@ interface Arrasto {
 
 export default function FolhaEmFaixas(p: Props) {
   const { tipo, bloco, dados, modelo } = p;
-  const faixas = faixasDaFolha(tipo, dados, modelo, p.semIdentificacao, bloco.faixas);
+  const faixas = faixasDaFolha(tipo, dados, modelo, p.semIdentificacao, bloco.faixas, p.abertura);
   const arrumavel = ehFolhaEmFaixas(tipo);
   const edicao = useEdicaoDoModelo();
   // No Editor de modelo (4b-6c), arrumar a capa, a folha de rosto ou a de aprovação muda as peças do modelo.

@@ -26,6 +26,7 @@ import type { ModeloResolvido, ValorNoModelo } from "../src/modelos/tipos";
 import { regraDeCitacao } from "../src/modelos/citacoes";
 import {
   documentoVazio,
+  ehBlocoSolto,
   type Bloco,
   type Citacao,
   type Documento,
@@ -308,7 +309,8 @@ export function documentoDeProva(): { documento: Documento; escritas: string[] }
  */
 export function comoNaNorma(doc: Documento, modelo: ModeloResolvido): Documento {
   const pede = pedidoNoModelo(modelo);
-  return { ...doc, abertura: { ...doc.abertura, blocos: doc.abertura.blocos.filter((b) => pede(b.tipo)) } };
+  // Os blocos soltos (a página em branco, 3n-1b) são da pessoa: nenhuma norma os pede, e eles ficam.
+  return { ...doc, abertura: { ...doc.abertura, blocos: doc.abertura.blocos.filter((b) => ehBlocoSolto(b) || pede(b.tipo)) } };
 }
 
 /** Uma imagem do disco no formato do .apud: o código vem do conteúdo, e a largura e a altura do cabeçalho do PNG. */

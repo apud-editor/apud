@@ -73,6 +73,7 @@ export function elementosDaNorma(modelo: ModeloResolvido): Record<ElementoDaAber
     listaDeSiglas: tem("listaDeSiglas"),
     listaDeSimbolos: tem("listaDeSimbolos"),
     sumario: tem("sumario"),
+    paginaEmBranco: tem("paginaEmBranco"),
   };
 }
 
@@ -105,6 +106,9 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
     cidade: d.cidade,
     disciplina: d.disciplina,
     tituloCurto: d.tituloCurto,
+    // 3n-1b: a área de concentração e a identificação e disponibilidade, numa linha.
+    areaDeConcentracao: d.areaDeConcentracao,
+    identificacaoEDisponibilidade: d.identificacaoEDisponibilidade,
   } as const;
   for (const [chave, valor] of Object.entries(texto)) {
     const v = limpo(valor);
@@ -114,6 +118,9 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
   if (d.dataDeEntrega) saida.dataDeEntrega = d.dataDeEntrega;
   const natureza = d.natureza?.trim();
   if (natureza) saida.natureza = natureza;
+  // 3n-1b: a frase da folha de aprovação mantém as quebras, como a natureza.
+  const daAprovacao = d.textoDaFolhaDeAprovacao?.trim();
+  if (daAprovacao) saida.textoDaFolhaDeAprovacao = daAprovacao;
   // Etapa 3h: a nota do autor, cada parte com as quebras que a pessoa pôs; partes vazias saem.
   const nota: NotaDoAutor = {};
   for (const parte of PARTES_DA_NOTA_DO_AUTOR) {
@@ -123,6 +130,7 @@ export function limparDados(d: DadosDoTrabalho): DadosDoTrabalho {
   if (Object.keys(nota).length) saida.notaDoAutor = nota;
   // Etapa 3j: a data da aprovação e a banca. Um membro sem nada escrito sai; o orientador fica (o nome vem do campo Orientador).
   if (d.dataDeAprovacao) saida.dataDeAprovacao = d.dataDeAprovacao;
+  if (d.dataDeSubmissao) saida.dataDeSubmissao = d.dataDeSubmissao;
   const banca = (d.banca ?? []).flatMap((m): MembroDaBanca[] => {
     const membro: MembroDaBanca = {};
     if (m.orientador) membro.orientador = true;

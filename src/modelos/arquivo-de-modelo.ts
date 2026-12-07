@@ -85,11 +85,15 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * "título das notas de fim" na Nota de rodapé; 12: a regra "marcador da sub-lista" ganha o valor
  * "hífen", 3n-4a; 13: a página por dentro, 3n-1a: a numeração das linhas, as
  * colunas, a imagem de fundo e o título da seção no cabeçalho, e a imagem de
- * fundo nos dados da instituição, como a logo). Um arquivo das versões 4 a 12 abre como está (o modelo da pessoa só
+ * fundo nos dados da instituição, como a logo; 14: a Abertura por dentro, 3n-1b:
+ * a posição da dedicatória e da epígrafe, a página em branco da Abertura, "texto
+ * em página nova", a folha que separa os apêndices e os anexos, o subtítulo, a
+ * cidade antes da data, a função e a instituição da banca e as peças novas da
+ * folha de aprovação e do artigo). Um arquivo das versões 4 a 13 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 13;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 14;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

@@ -165,13 +165,19 @@
 //      ("duasColunas": true), quando o modelo põe o texto em duas colunas. Um
 //      documento até a 40 abre como está; a cópia do modelo ganha as regras
 //      novas da página (src/arquivos/formato.ts).
+//  42. Etapa 3n-1b. O texto ganha a página em branco e a epígrafe; a Abertura,
+//      a página em branco solta e a capa e a folha de rosto em PDF ("pdf"); os
+//      dados, o texto da folha de aprovação, a área de concentração, a data de
+//      submissão e a identificação e disponibilidade, com as peças delas. Um
+//      documento até a 41 abre como está; a cópia do modelo ganha as regras
+//      novas da Abertura (src/arquivos/formato.ts).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 41;
+export const VERSAO_DO_FORMATO = 42;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -309,6 +315,20 @@ export interface Lista {
 /** Quebra de página: o que vem depois começa numa página nova. A pessoa decide onde. */
 export interface QuebraDePagina {
   tipo: "quebra";
+}
+
+/**
+ * A página em branco (3n-1b, ideia 22; versão 42): uma página vazia de verdade,
+ * em qualquer lugar do texto. Por padrão, conta na numeração e não mostra o
+ * número. "Não contar" só vale na impressão só de frente (em frente e verso,
+ * toda folha conta, como a ficha catalográfica desde a 3n-1a).
+ */
+export interface PaginaEmBranco {
+  tipo: "paginaEmBranco";
+  /** false: não conta na numeração. Ausente: conta. */
+  contar?: false;
+  /** true: mostra o número da página. Ausente: não mostra. */
+  mostrarNumero?: true;
 }
 
 /**
@@ -617,7 +637,26 @@ export interface Glossario {
   excecoes?: Excecoes;
 }
 
-export type Bloco = Titulo | Paragrafo | Lista | QuebraDePagina | Espaco | ListaDeReferencias | ReferenciaDaObra | CitacaoLonga | Figura | Tabela | ParteDepoisDoTexto | Glossario;
+/**
+ * Os blocos do texto. A epígrafe (3n-1b, decisão 38 item 8; versão 42) é a mesma
+ * da Abertura, no começo de um capítulo: os parágrafos e a autoria, recuada como a
+ * da Abertura, na ordem do texto (sem página própria).
+ */
+export type Bloco =
+  | Titulo
+  | Paragrafo
+  | Lista
+  | QuebraDePagina
+  | PaginaEmBranco
+  | Espaco
+  | ListaDeReferencias
+  | ReferenciaDaObra
+  | CitacaoLonga
+  | Figura
+  | Tabela
+  | ParteDepoisDoTexto
+  | Glossario
+  | Epigrafe;
 
 /** Os tipos de bloco que começam uma parte depois do texto e terminam a de antes. */
 export const ehParteDepoisDoTexto = (b: Bloco): b is ParteDepoisDoTexto => b.tipo === "apendice" || b.tipo === "anexo";
@@ -695,6 +734,18 @@ export interface DadosDoTrabalho {
    * ordem dos autores (afiliacoesDoTrabalho, em conversor/afiliacoes.ts).
    */
   afiliacoes?: Afiliacao[];
+  /**
+   * 3n-1b (decisão 38, item 2): a frase da folha de aprovação, quando a
+   * faculdade escreve uma própria ("Esta Monografia foi julgada adequada…").
+   * Ausente: a folha de aprovação mostra a natureza, como a folha de rosto.
+   */
+  textoDaFolhaDeAprovacao?: string;
+  /** 3n-1b (decisão 38, item 2): a área de concentração (NBR 14724), numa linha própria. */
+  areaDeConcentracao?: string;
+  /** 3n-1b (decisão 38, item 9): a data em que o artigo foi submetido (NBR 6022), ao lado da de aprovação. */
+  dataDeSubmissao?: Data;
+  /** 3n-1b (decisão 38, item 9): a identificação e a disponibilidade do artigo (NBR 6022): o endereço, o DOI. */
+  identificacaoEDisponibilidade?: string;
 }
 
 /**
@@ -812,7 +863,9 @@ export const ORDEM_DA_ABERTURA = [
   "listaDeSimbolos",
   "sumario",
 ] as const;
-export type TipoDaAbertura = (typeof ORDEM_DA_ABERTURA)[number];
+/** Os blocos soltos da Abertura (3n-1b): fora da ordem da norma, presos ao bloco de antes. */
+export const TIPOS_SOLTOS_DA_ABERTURA = ["paginaEmBranco"] as const;
+export type TipoDaAbertura = (typeof ORDEM_DA_ABERTURA)[number] | (typeof TIPOS_SOLTOS_DA_ABERTURA)[number];
 
 /**
  * Os blocos montados pelo Apud: com os dados do trabalho (as peças), com os
@@ -844,6 +897,11 @@ export const CAMPOS_DAS_PECAS = [
   // Etapa 3j: a folha de aprovação.
   "dataDeAprovacao",
   "banca",
+  // 3n-1b (decisão 38, itens 2 e 9): a folha de aprovação da faculdade e o artigo em ABNT (NBR 6022).
+  "areaDeConcentracao",
+  "datasDeSubmissaoEAprovacao",
+  "tituloEmOutroIdioma",
+  "identificacaoEDisponibilidade",
 ] as const;
 export type CampoDaPeca = (typeof CAMPOS_DAS_PECAS)[number];
 
@@ -879,6 +937,26 @@ export interface FolhaMontada {
    * as faixas do modelo ("peças do topo", "peças do meio", "peças do pé").
    */
   faixas?: FaixasDaFolha;
+  /**
+   * 3n-1b (ideia 2; versão 42): só na capa e na folha de rosto, um PDF (ou uma
+   * imagem) pronto, de Documento.imagens, que sai no lugar da folha montada, na
+   * página inteira. As faixas ficam guardadas: tirar o PDF volta a elas.
+   */
+  pdf?: string;
+}
+
+/**
+ * A página em branco da Abertura (3n-1b, ideia 22; versão 42): um "bloco solto",
+ * fora da ordem da norma, preso ao bloco de antes (entre a capa e a folha de
+ * rosto, por exemplo). Pode levar um PDF (ou uma imagem) pronto, na página
+ * inteira. Antes da folha de rosto não conta, como a capa; depois, conta. Não
+ * mostra o número.
+ */
+export interface PaginaEmBrancoDaAbertura {
+  tipo: "paginaEmBranco";
+  /** Um arquivo de Documento.imagens, na página inteira. Ausente: a página fica em branco. */
+  pdf?: string;
+  excecoes?: Excecoes;
 }
 
 /** Dedicatória ou agradecimentos: parágrafos da pessoa. */
@@ -979,7 +1057,7 @@ export interface ListaDeSiglas {
   excecoes?: Excecoes;
 }
 
-export type BlocoDaAbertura = FolhaMontada | TextoDaAbertura | Epigrafe | Resumo | FichaCatalografica | Errata | ListaDeSiglas;
+export type BlocoDaAbertura = FolhaMontada | TextoDaAbertura | Epigrafe | Resumo | FichaCatalografica | Errata | ListaDeSiglas | PaginaEmBrancoDaAbertura;
 /** Os blocos da abertura que têm texto da pessoa (os que podem ficar guardados). */
 export type TextoGuardavel = TextoDaAbertura | Epigrafe | Resumo | Errata | ListaDeSiglas;
 /** Os tipos dos blocos que podem ficar guardados. */
@@ -1121,7 +1199,12 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
           saida.push(t.definicao);
         });
         break;
+      case "epigrafe":
+        // 3n-1b: a epígrafe no começo de um capítulo (só texto, sem citação).
+        b.paragrafos.forEach((p) => saida.push(p));
+        break;
       case "quebra":
+      case "paginaEmBranco":
       case "espaco":
       case "referencias":
         break;
@@ -1187,6 +1270,9 @@ export function imagensUsadas(blocos: Bloco[], abertura?: Abertura): Set<string>
         ? [b.imagem]
         : [],
   );
+  // 3n-1b: a capa, a folha de rosto e a página em branco da Abertura em PDF.
+  const pdfs = (abertura?.blocos ?? []).flatMap((b) => ((ehFolhaMontada(b) || b.tipo === "paginaEmBranco") && b.pdf ? [b.pdf] : []));
+  logos.push(...pdfs);
   return new Set([...blocos.flatMap((b) => (b.tipo === "figura" ? [b.imagem] : [])), ...logos]);
 }
 
@@ -1202,16 +1288,25 @@ export function comALogoDoModelo(imagens: Imagem[], usadas: Set<string>, logo: I
 // ---------------------------------------------------------------------------
 // A abertura em blocos
 
-const posicaoNaOrdem = (tipo: TipoDaAbertura) => ORDEM_DA_ABERTURA.indexOf(tipo);
+const posicaoNaOrdem = (tipo: TipoDaAbertura) => (ORDEM_DA_ABERTURA as readonly string[]).indexOf(tipo);
 
 export const ehFolhaMontada = (b: BlocoDaAbertura): b is FolhaMontada => (FOLHAS_MONTADAS as readonly string[]).includes(b.tipo);
 
-/** Os blocos na ordem da norma; os resumos ficam na ordem em que estavam. */
+/** O bloco solto da Abertura (3n-1b): fora da ordem da norma, preso ao bloco de antes. */
+export const ehBlocoSolto = (b: BlocoDaAbertura): b is PaginaEmBrancoDaAbertura => b.tipo === "paginaEmBranco";
+
+/**
+ * Os blocos na ordem da norma; os resumos ficam na ordem em que estavam. Um bloco
+ * solto (a página em branco, 3n-1b) anda junto do bloco de antes; no começo,
+ * fica no começo.
+ */
 export function ordenarAbertura<T extends BlocoDaAbertura>(blocos: T[]): T[] {
-  return blocos
-    .map((b, i) => ({ b, i }))
-    .sort((x, y) => posicaoNaOrdem(x.b.tipo) - posicaoNaOrdem(y.b.tipo) || x.i - y.i)
-    .map((x) => x.b);
+  const grupos: { posicao: number; i: number; blocos: T[] }[] = [];
+  blocos.forEach((b, i) => {
+    if (ehBlocoSolto(b) && grupos.length) grupos[grupos.length - 1].blocos.push(b);
+    else grupos.push({ posicao: ehBlocoSolto(b) ? -1 : posicaoNaOrdem(b.tipo), i, blocos: [b] });
+  });
+  return grupos.sort((x, y) => x.posicao - y.posicao || x.i - y.i).flatMap((g) => g.blocos);
 }
 
 /** Se o bloco tem algo escrito pela pessoa (o que não pode se perder). */
@@ -1304,7 +1399,11 @@ export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idi
   const vazio = blocoVazioDaAbertura(tipo, idioma, rotulos);
   const guardado = abertura.guardados.find((g) => mesmoLugar(g, vazio));
   const bloco = guardado ? structuredClone(guardado) : vazio;
-  const depois = abertura.blocos.findIndex((b) => posicaoNaOrdem(b.tipo) > posicaoNaOrdem(tipo));
+  // O bloco solto (a página em branco, 3n-1b) entra logo depois da capa (o lugar de que mais se precisa: entre
+  // a capa e a folha de rosto) ou, sem capa, no começo. Os outros, no lugar da ordem da norma.
+  const depois = ehBlocoSolto(bloco)
+    ? abertura.blocos.findIndex((b) => b.tipo === "capa") + 1
+    : abertura.blocos.findIndex((b) => posicaoNaOrdem(b.tipo) > posicaoNaOrdem(tipo));
   const blocos = [...abertura.blocos];
   blocos.splice(depois === -1 ? blocos.length : depois, 0, bloco);
   return { ...abertura, blocos, guardados: guardado ? abertura.guardados.filter((g) => g !== guardado) : abertura.guardados };
