@@ -102,6 +102,8 @@ export function textoDoPdf(codigo: string): string {
   // A citação longa: o bloco com recuo.
   s = s.replace(/#block\([^\n]*\[\n(?:#set [^\n]*\n)*([\s\S]*?)\n\]\)/g, (_, dentro: string) => dentro.split("\n").map((l) => `> ${l}`).join("\n"));
   s = s.replace(/#metadata\("[^"]*"\)/g, "");
+  // A nota de rodapé (14c): [nota: o texto dela], no ponto do número.
+  s = s.replace(/#footnote\[((?:[^\[\]]|\[(?:[^\[\]]|\[[^\]]*\])*\])*)\]/g, "[nota: $1]");
   // O sobrescrito da chamada numérica (14a): ^{1, p. 15}.
   s = s.replace(/\s*#h\(0pt, weak: true\)/g, "").replace(/#super\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "^{$1}");
   s = s.replace(/#emph\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "*$1*").replace(/#strong\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "**$1**");
