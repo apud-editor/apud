@@ -2,8 +2,9 @@
 // final de cada fase. Cada pasta de testes/artigos tem:
 //   artigo.md          o texto, com as citações na forma curta do documento de prova
 //   referencias.json   as fontes, no formato do .apud
-//   trabalho.json      o nome, o tipo de trabalho ("artigo"), a norma ("abnt.txt" ou "apa.txt") e as escolhas do autor
-//   original-*.txt     como as citações e a lista saíram no original (para comparar)
+//   trabalho.json      o nome, o tipo de trabalho ("artigo"), a norma ("abnt.txt" ou "apa.txt") e as escolhas do autor;
+//                      desde a 14a-2, também um estilo pronto ("estilo": "vancouver-nlm.csl") e o nome do modelo
+//   original-*.txt     como as citações e a lista saíram no original (para comparar; o trabalho escrito para o Apud não tem)
 //   gabarito-*.txt     como o Apud deve montar, já conferido (os testes usam)
 //
 // Uso:
@@ -22,7 +23,7 @@ import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { escreverArquivo } from "../src/arquivos/formato";
 import type { Referencia, TipoDeTrabalho } from "../src/documento/modelo";
-import { carregarNorma, compararComGabarito, documentoDoTexto, lerGabarito, mapearImagens, PASTA_TESTES, rodarTrabalho } from "./prova-lib";
+import { compararComGabarito, documentoDoTexto, lerGabarito, mapearImagens, normaDoArtigo, PASTA_TESTES, rodarTrabalho, type NormaDoArtigo } from "./prova-lib";
 
 const PASTA = join(PASTA_TESTES, "artigos");
 const SAIDA = join(PASTA, "saida");
@@ -31,15 +32,13 @@ mkdirSync(SAIDA, { recursive: true });
 const gravar = process.argv.includes("--gravar");
 let algumaDiferenca = false;
 
-interface Trabalho {
+interface Trabalho extends NormaDoArtigo {
   nome: string;
-  /** O tipo de trabalho (os dois são artigos: sem página nova antes do título na ABNT). */
+  /** O tipo de trabalho (os artigos: sem página nova antes do título na ABNT). */
   tipo?: TipoDeTrabalho;
   arquivo: string;
-  norma: string;
-  original: string;
+  original?: string;
   gabarito: string;
-  ajustes?: Record<string, string>;
 }
 
 /** Sem marcas, acentos e caixa, para achar a mesma obra nas duas listas. */
@@ -63,7 +62,7 @@ for (const pasta of readdirSync(PASTA, { withFileTypes: true }).filter((d) => d.
   const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
   const lido = documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), referencias);
   if (trabalho.tipo) lido.documento.dados.tipo = trabalho.tipo;
-  const norma = carregarNorma(trabalho.norma, trabalho.ajustes ?? {});
+  const { norma, modelo } = normaDoArtigo(trabalho);
   const { identificacao: id } = norma.perfil;
 
   // O .apud, para abrir no programa (copie para Documentos\Apud).
@@ -73,8 +72,8 @@ for (const pasta of readdirSync(PASTA, { withFileTypes: true }).filter((d) => d.
     escreverArquivo({
       nome: trabalho.nome,
       // A cópia do modelo, sem as escolhas (elas ficam em ajustes).
-      modelo: carregarNorma(trabalho.norma).modelo,
-      ajustes: trabalho.ajustes ? { [id.perfil]: trabalho.ajustes } : {},
+      modelo,
+      ajustes: trabalho.ajustes ? { [modelo.identificacao.nome]: trabalho.ajustes } : {},
       criadoEm: agora,
       modificadoEm: agora,
       documento: lido.documento,
@@ -112,7 +111,7 @@ for (const pasta of readdirSync(PASTA, { withFileTypes: true }).filter((d) => d.
       for (const d of diferencas) console.log(`  ${d}`);
     } else console.log(`✓ igual ao ${trabalho.gabarito}`);
   }
-  if (!existsSync(join(dir, trabalho.original))) continue;
+  if (!trabalho.original || !existsSync(join(dir, trabalho.original))) continue;
 
   const original = lerGabarito(trabalho.original, dir);
   console.log(`\n-- Chamadas diferentes do original --`);

@@ -1,0 +1,12 @@
+{
+  "nome": "A adesão ao tratamento da hipertensão na atenção primária (TCC, ABNT com o Vancouver)",
+  "tipo": "tcc",
+  "arquivo": "adesao-hipertensao-vancouver.apud",
+  "norma": "abnt.txt",
+  "estilo": "vancouver-nlm.csl",
+  "modelo": "ABNT com o Vancouver",
+  "ajustes": {
+    "sistema de chamada": "numérico"
+  },
+  "gabarito": "gabarito-vancouver.txt"
+}

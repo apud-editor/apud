@@ -12,7 +12,8 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { criarMotor, citacoesDoTexto } from "../src/citacoes/motor";
+import { criarMotor, citacoesDoTexto, origemDasCitacoes } from "../src/citacoes/motor";
+import { doProcessador } from "../src/conversor/com-lista";
 import { escaparTexto, pedacosParaTypst, referenciaParaTypst } from "../src/conversor/typst";
 import { montarLista, type PedacoDaLista, type ReferenciaPronta } from "../src/citacoes/lista";
 import { arquivosDasImagens } from "../src/conversor/elementos";
@@ -167,6 +168,27 @@ export function carregarNorma(arquivo: string, ajustes: Record<string, string> =
   const norma = normaDoTrabalho(carregarModelo(arquivo), estilos(), ajustes);
   if (norma.problemas.length) throw new Error(norma.problemas.map(formatarMensagem).join("\n"));
   return norma;
+}
+
+/** O que o trabalho.json de um artigo de teste (testes/artigos) diz sobre a norma. */
+export interface NormaDoArtigo {
+  /** O modelo da pasta modelos ("abnt.txt", "apa.txt"). */
+  norma: string;
+  /** Desde a 14a-2: um estilo pronto ("vancouver-nlm.csl"); o trabalho usa um modelo da pessoa feito do modelo acima, com o estilo. */
+  estilo?: string;
+  /** O nome desse modelo da pessoa. */
+  modelo?: string;
+  /** As escolhas do autor. */
+  ajustes?: Record<string, string>;
+}
+
+/** A norma de um artigo de teste e o modelo que o .apud guarda (sem as escolhas, que ficam em ajustes). */
+export function normaDoArtigo(t: NormaDoArtigo): { norma: NormaDoTrabalho; modelo: ModeloResolvido } {
+  if (!t.estilo) return { norma: carregarNorma(t.norma, t.ajustes ?? {}), modelo: carregarNorma(t.norma).modelo };
+  const { modelo } = modeloComEstiloPronto(t.norma, t.estilo, t.modelo ?? `${t.norma} com ${t.estilo}`);
+  const norma = normaDoTrabalho(modelo, estilos(), t.ajustes ?? {});
+  if (norma.problemas.length) throw new Error(norma.problemas.map(formatarMensagem).join("\n"));
+  return { norma, modelo };
 }
 
 // ---------------------------------------------------------------------------
@@ -569,13 +591,16 @@ export function rodarTrabalho({ documento, escritas }: { documento: Documento; e
   const { perfil, csl, modelo } = norma;
   const motor = criarMotor(documento, perfil);
   const titulo = valorEfetivo(modelo, "referencias", "título")?.texto ?? "Referências";
-  const lista = montarLista(csl, motor.itens);
+  // Num estilo importado (um estilo do Zotero ou um estilo pronto, 14a-2), o processador monta as
+  // chamadas e a lista, como no PDF; o Apud só dá os avisos.
+  const doEstilo = origemDasCitacoes(perfil) === "estilo" ? doProcessador(documento, modelo, csl) : undefined;
+  const lista = doEstilo?.listas?.porBloco[0]?.lista ?? montarLista(csl, motor.itens);
   // Na ordem do texto, para o motor saber qual é a primeira citação de cada obra.
   const avisos: string[] = [];
   const chamadas = citacoesDoTexto(documento.blocos).map((c, i) => {
     const m = motor.montar(c);
     for (const a of m.avisos) avisos.push(`${escritas[i]}: ${a.mensagem}`);
-    return `#block[C${i + 1}: ${pedacosParaTypst(m.pedacos)}]`;
+    return `#block[C${i + 1}: ${pedacosParaTypst((doEstilo?.citacoes?.[i] ?? m).pedacos)}]`;
   });
   const typst = [
     `#set text(lang: "pt", region: "BR")`,

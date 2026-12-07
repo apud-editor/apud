@@ -15,9 +15,12 @@ import {
   documentoDoCaso,
   gabaritoDeAgora,
   lerGabaritoGravado,
+  modeloDoEstiloPronto,
   modelosDaPasta,
   normaDaVariante,
+  normaDoEstiloPronto,
   textoDoPdf,
+  VARIANTES_DE_ESTILO,
   VARIANTES_NUMERICAS,
   trabalhoNaAbnt,
   trocarEReabrir,
@@ -232,6 +235,41 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
         expect(lista(depois)).toEqual(["1 LIMA,", "2 SILVA"]);
         const um = v.ajustes["citação, forma do número"] === "sobrescrito" ? "^{1}" : v.ajustes["citação, forma do número"] === "entre colchetes" ? "[1]" : "(1)";
         expect(depois.split("\n")[0]).toContain(`Texto${um === "^{1}" ? "" : " "}${um}. Para Lima, Costa e Reis`);
+      });
+    }
+  });
+
+  describe("os estilos prontos (14a-2)", () => {
+    for (const v of VARIANTES_DE_ESTILO) {
+      it(`ABNT → ${v.nome} → ABNT: o mesmo código e o mesmo .apud; no meio, o .apud leva o estilo`, () => {
+        const original = documentoComTodos();
+        const inicio = trocarEReabrir(trabalhoNaAbnt(structuredClone(original), modelos), modelos.abnt, modelos);
+        const antes = { codigo: codigoDoTrabalho(inicio.trabalho.documento, inicio.norma), arquivo: arquivo(inicio.trabalho) };
+        const comEstilo = trocarEReabrir(inicio.trabalho, modeloDoEstiloPronto(v), modelos);
+        // Reaberto, o trabalho sai como a norma montada direto do modelo: a cópia do estilo foi junto.
+        expect(comEstilo.trabalho.modelo.estilos?.map((e) => e.nome)).toContain(v.estilo);
+        expect(codigoDoTrabalho(comEstilo.trabalho.documento, comEstilo.norma)).toBe(codigoDoTrabalho(original, normaDoEstiloPronto(modelos, v)));
+        expect(codigoDoTrabalho(comEstilo.trabalho.documento, comEstilo.norma)).not.toBe(antes.codigo);
+        const fim = trocarEReabrir(comEstilo.trabalho, modelos.abnt, modelos);
+        expect(codigoDoTrabalho(fim.trabalho.documento, fim.norma)).toBe(antes.codigo);
+        expect(arquivo(fim.trabalho)).toBe(antes.arquivo);
+        expect(fim.trabalho.documento).toEqual(original);
+      });
+
+      it(`${v.nome}: arrastar um parágrafo para antes de outro troca os números das obras e a ordem da lista`, () => {
+        const norma = normaDoEstiloPronto(modelos, v);
+        const silva = CASOS.find((c) => c.nome === "um-autor")!.blocos[0];
+        const lima = CASOS.find((c) => c.nome === "tres-autores")!.blocos[0];
+        const caso = (blocos: typeof silva[]) => documentoDoCaso({ nome: "arrastar", descricao: "", blocos });
+        const antes = textoDoPdf(codigoDoTrabalho(caso([silva, lima]), norma));
+        const depois = textoDoPdf(codigoDoTrabalho(caso([lima, silva]), norma));
+        // O número de cada obra na lista: "1. Silva JP" no Vancouver, "[1] J. P. Silva" no IEEE.
+        const lista = (s: string) => s.split("\n").filter((l) => l.startsWith("- ")).map((l) => `${l.slice(2).split(" ")[0]} ${l.match(/Silva|Lima/)![0]}`);
+        const [um, dois] = v.estilo === "ieee.csl" ? ["[1]", "[2]"] : ["1.", "2."];
+        expect(lista(antes)).toEqual([`${um} Silva`, `${dois} Lima`]);
+        expect(lista(depois)).toEqual([`${um} Lima`, `${dois} Silva`]);
+        const chamada = v.estilo === "ieee.csl" ? "[1]" : "(1)";
+        expect(depois.split("\n")[0]).toContain(`Texto ${chamada}. Para Lima, Costa e Reis`);
       });
     }
   });

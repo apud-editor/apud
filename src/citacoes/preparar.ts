@@ -524,8 +524,11 @@ function comOTextoPronto(item: ItemCsl, ref: Referencia): ItemCsl {
 /** O ano como sai na chamada e na lista: "2019", "2020a", "[201-?]", ou vazio se não há data. */
 export function anoDoItem(item: ItemCsl): string {
   if (item["call-number"] !== undefined) return String(item["call-number"]);
-  const partes = (item.issued as { "date-parts"?: number[][] } | undefined)?.["date-parts"]?.[0];
-  return partes?.[0] !== undefined ? String(partes[0]) : "";
+  const issued = item.issued as { "date-parts"?: number[][]; literal?: string } | undefined;
+  const partes = issued?.["date-parts"]?.[0];
+  if (partes?.[0] !== undefined) return String(partes[0]);
+  // Num estilo importado, a data provável vai como escrita ({ literal: "[201-?]" }): é data.
+  return issued?.literal ?? "";
 }
 
 /**

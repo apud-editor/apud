@@ -17,6 +17,7 @@ import { ESTILOS_PRONTOS, estiloParaMontar, estiloPronto, fichaDoEstilo, nomeDoE
 import { textoDaReferencia, type ListasProntas } from "./lista";
 import type { Pedaco } from "./motor";
 import { estiloNumerado, numericoSemNotas, saiNumerico } from "./numerico";
+import { montarTodas } from "./todas";
 
 // O processador lê o estilo uma vez por teste novo: na máquina do GitHub, pode passar de 5 s.
 vi.setConfig({ testTimeout: 60_000 });
@@ -149,6 +150,14 @@ describe("o sistema de chamada num estilo de revista: o estilo manda", () => {
 });
 
 describe("o caminho do processador num estilo numérico (14a-2)", () => {
+  it("a obra com a data provável não ganha o aviso de obra sem data; a obra sem data, sim", () => {
+    const { data: _, ...semAno } = livro("moura", "Moura, Lúcia", 0);
+    const refs = [{ ...semAno, dataIncerta: "[201-?]" }, { ...semAno, id: "nunes" }];
+    const d = documento([paragrafo(par(obra("moura")), par(obra("nunes"))), { tipo: "referencias" }], { referencias: refs });
+    const avisos = montarTodas(d, abntCom("vancouver-nlm.csl").perfil).map((m) => m.avisos.map((a) => a.tipo));
+    expect(avisos).toEqual([[], ["sem-data"]]);
+  });
+
   it("a obra fora da lista numa chamada mista: no autor e data do Apud, dentro dos sinais do estilo", () => {
     const d = documento([paragrafo(par(obra("silva"), obra("garcia"))), paragrafo(par(obra("garcia"))), { tipo: "referencias" }], { foraDaLista: ["garcia"] });
     expect(citacoes(d, abntCom("vancouver-nlm.csl"))).toEqual(["(1; Garcia, 2015)", "(Garcia, 2015)"]);

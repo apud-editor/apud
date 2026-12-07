@@ -21,7 +21,8 @@ import { documentoVazio, type Bloco, type Documento } from "../src/documento/mod
 import { montarTodas } from "../src/citacoes/todas";
 import { trocarOModelo, type Estilo, type NormaDoTrabalho } from "../src/modelos/norma";
 import type { ModeloResolvido } from "../src/modelos/tipos";
-import { carregarModelo, estilosDoApud, PASTA_TESTES } from "./prova-lib";
+import { carregarModelo, estilosDoApud, modeloComEstiloPronto, PASTA_TESTES } from "./prova-lib";
+import { normaDoTrabalho } from "../src/modelos/norma";
 import { CASOS, OBRAS, type CasoDaConferencia } from "./conferencia-casos";
 
 export { CASOS, OBRAS, type CasoDaConferencia };
@@ -135,11 +136,33 @@ export function normaDaVariante(modelos: ModelosDaConferencia, ajustes: Record<s
   return trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos, { [nome]: ajustes }), modelos.abnt, modelos.estilos).norma;
 }
 
-/** A saída de cada caso nas duas normas (e nas variantes numéricas da ABNT, 14a), no formato do gabarito. */
+/**
+ * Os estilos prontos (14a-2): a ABNT com o Vancouver e com o IEEE, como a 14b
+ * vai fazer pela tela (um modelo da pessoa feito da ABNT, que guarda o estilo).
+ * O processador do Zotero monta a citação e a lista; o Apud acrescenta o que é
+ * dele (o apud, o grifo, a obra fora da lista). Vêm depois das numéricas.
+ */
+export const VARIANTES_DE_ESTILO: Array<{ nome: string; estilo: string }> = [
+  { nome: "ABNT com o Vancouver", estilo: "vancouver-nlm.csl" },
+  { nome: "ABNT com o IEEE", estilo: "ieee.csl" },
+];
+
+/** O modelo da ABNT com um estilo pronto, com o nome da variante. */
+export const modeloDoEstiloPronto = (v: { nome: string; estilo: string }): ModeloResolvido => modeloComEstiloPronto("abnt.txt", v.estilo, v.nome).modelo;
+
+/** A norma da ABNT com um estilo pronto, como a tela a monta. */
+export function normaDoEstiloPronto(modelos: ModelosDaConferencia, v: { nome: string; estilo: string }): NormaDoTrabalho {
+  return normaDoTrabalho(modeloDoEstiloPronto(v), modelos.estilos);
+}
+
+/** A saída de cada caso nas duas normas (e nas variantes numéricas da ABNT, 14a, e nos estilos prontos, 14a-2), no formato do gabarito. */
 export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
   const abnt = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.abnt, modelos.estilos).norma;
   const apa = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.apa, modelos.estilos).norma;
-  const variantes = VARIANTES_NUMERICAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes) }));
+  const variantes = [
+    ...VARIANTES_NUMERICAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes) })),
+    ...VARIANTES_DE_ESTILO.map((v) => ({ nome: v.nome, norma: normaDoEstiloPronto(modelos, v) })),
+  ];
   const partes = [
     "# Gabarito da conferência ABNT ↔ APA (5g-1)",
     "#",
@@ -147,7 +170,8 @@ export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
     "# do caso e a lista de referências. Itálico entre * *, negrito entre ** **, a citação",
     "# longa com \"> \", os avisos com \"! \". O comando \"npm run conferencia\" compara a saída com este arquivo.",
     "# Desde a 14a, cada caso traz também a ABNT numérica, nas três formas do número",
-    "# (o sobrescrito entre ^{ }), depois da ABNT e da APA.",
+    "# (o sobrescrito entre ^{ }), depois da ABNT e da APA. Desde a 14a-2, também a ABNT com os",
+    "# estilos prontos (o Vancouver e o IEEE), em que o processador do Zotero monta a citação e a lista.",
     "# Só mude este arquivo depois de conferir a mudança contra a norma.",
   ];
   for (const caso of CASOS) {
