@@ -5,7 +5,22 @@
 
 import { describe, expect, it } from "vitest";
 import { CM, compilador, inicioDoTexto, LARGURA_A4, lerPdf, linhaQueComeca, linhas, montar, textoDa, type PaginaDoPdf, type Pdf } from "../../scripts/pdf-de-teste";
-import type { Bloco, BlocoDaAbertura, Documento, Imagem } from "../documento/modelo";
+import type { Bloco, Documento, Imagem } from "../documento/modelo";
+import {
+  AJUSTES_DA_UNIVALI,
+  AJUSTES_DO_ARTIGO,
+  comApendicesEAnexos,
+  comBlocoDepoisDoPrimeiroParagrafo,
+  comFolhaDaUnivali as comFolhaDaUnivaliDaProva,
+  comImagens,
+  comNaAberturaDepoisDe,
+  comoArtigoEmAbnt,
+  comPdfNo,
+  em,
+  EPIGRAFE_NO_TEXTO,
+  FRASE_DA_UNIVALI,
+  TITULO_EM_INGLES,
+} from "../../scripts/abertura-de-prova";
 
 /** A altura da folha A4, em pontos. */
 const ALTURA_A4 = 841.89;
@@ -17,12 +32,6 @@ const paginaCom = (pdf: Pdf, texto: string) => pdf.findIndex((p) => textoDa(p).i
 const numeroDaPagina = (p: PaginaDoPdf) => {
   const n = p.pedacos.find((x) => /^\d+$/.test(x.texto.trim()) && x.y < 3 * CM && x.x > LARGURA_A4 - 3 * CM);
   return n ? Number(n.texto) : undefined;
-};
-
-/** O documento com um bloco a mais logo depois do primeiro parágrafo do texto. */
-const comBlocoDepoisDoPrimeiroParagrafo = (bloco: Bloco) => (d: Documento) => {
-  const i = d.blocos.findIndex((b) => b.tipo === "paragrafo");
-  return { ...d, blocos: [...d.blocos.slice(0, i + 1), bloco, ...d.blocos.slice(i + 1)] };
 };
 
 describe("a posição da dedicatória e da epígrafe (3n-1b, ideia 17)", () => {
@@ -57,7 +66,7 @@ describe("a posição da dedicatória e da epígrafe (3n-1b, ideia 17)", () => {
 });
 
 describe("a epígrafe no começo de um capítulo (3n-1b, decisão 38 item 8)", () => {
-  const epigrafe: Bloco = { tipo: "epigrafe", paragrafos: [[{ texto: "A clínica começa pela escuta." }]], autoria: "Autora Fictícia" };
+  const epigrafe = EPIGRAFE_NO_TEXTO;
 
   it("sai na ordem do texto, recuada do meio, com a autoria à direita, na mesma página do capítulo", async () => {
     const pdf = await lerPdf(montar("abnt.txt", {}, comBlocoDepoisDoPrimeiroParagrafo(epigrafe)));
@@ -115,20 +124,12 @@ describe("a página em branco no texto (3n-1b, ideia 22)", () => {
   });
 });
 
-/** O documento com um bloco a mais na Abertura, logo depois do bloco do tipo dado. */
-const comNaAberturaDepoisDe = (tipo: string, bloco: BlocoDaAbertura) => (d: Documento) => {
-  const i = d.abertura.blocos.findIndex((b) => b.tipo === tipo);
-  return { ...d, abertura: { ...d.abertura, blocos: [...d.abertura.blocos.slice(0, i + 1), bloco, ...d.abertura.blocos.slice(i + 1)] } };
-};
-
 /** Um PDF de uma página do tamanho A4, feito pelo próprio Typst, com um texto no meio. */
 function pdfPronto(id: string, texto: string): Imagem {
   const r = compilador.compile({ mainFileContent: `#set page(paper: "a4")\n#align(center + horizon)[${texto}]` });
   return { id, formato: "pdf", dados: Buffer.from(compilador.pdf(r.result!)).toString("base64"), nome: `${id}.pdf`, largura: 595, altura: 842 };
 }
 
-const comImagens = (...imagens: Imagem[]) => (d: Documento) => ({ ...d, imagens: [...d.imagens, ...imagens] });
-const em = (...mudancas: ((d: Documento) => Documento)[]) => (d: Documento) => mudancas.reduce((x, f) => f(x), d);
 
 describe("a página em branco da Abertura, um bloco solto (3n-1b, ideia 22)", () => {
   const ROSTO = "Trabalho apresentado à disciplina";
@@ -167,12 +168,8 @@ describe("a capa e a folha de rosto em PDF (3n-1b, ideia 2)", () => {
   it("o PDF sai no lugar da folha montada, na página inteira; a contagem e o resto não mudam", async () => {
     const capa = pdfPronto("capa-pronta", "Capa feita no Canva");
     const rosto = pdfPronto("rosto-pronto", "Folha de rosto feita no Word");
-    const comPdf = (tipo: string, id: string) => (d: Documento) => ({
-      ...d,
-      abertura: { ...d.abertura, blocos: d.abertura.blocos.map((b) => (b.tipo === tipo ? { ...b, pdf: id } : b)) },
-    });
     const sem = await lerPdf(montar("abnt.txt"));
-    const pdf = await lerPdf(montar("abnt.txt", {}, em(comImagens(capa, rosto), comPdf("capa", capa.id), comPdf("folhaDeRosto", rosto.id))));
+    const pdf = await lerPdf(montar("abnt.txt", {}, em(comImagens(capa, rosto), comPdfNo("capa", capa.id), comPdfNo("folhaDeRosto", rosto.id))));
     expect(pdf.length).toBe(sem.length);
     expect(textoDa(pdf[0])).toContain("Capa feita no Canva");
     expect(textoDa(pdf[0])).not.toContain(textoDa(sem[0]).slice(0, 20));
@@ -187,18 +184,7 @@ describe("a capa e a folha de rosto em PDF (3n-1b, ideia 2)", () => {
 });
 
 describe("a folha que separa os apêndices e os anexos (3n-1b, ideia 22; reabre a decisão 22)", () => {
-  const comPartes = (d: Documento): Documento => ({
-    ...d,
-    blocos: [
-      ...d.blocos,
-      { tipo: "apendice", trechos: [{ texto: "Roteiro da entrevista" }] },
-      { tipo: "paragrafo", trechos: [{ texto: "Primeira pergunta do roteiro." }] },
-      { tipo: "apendice", trechos: [{ texto: "Termo de consentimento" }] },
-      { tipo: "paragrafo", trechos: [{ texto: "Texto do termo." }] },
-      { tipo: "anexo", trechos: [{ texto: "Parecer do comitê" }] },
-      { tipo: "paragrafo", trechos: [{ texto: "Texto do parecer." }] },
-    ],
-  });
+  const comPartes = comApendicesEAnexos;
   const LIGADA = { "Depois do texto › Apêndice › folha que separa": "sim", "Depois do texto › Anexo › folha que separa": "sim" };
 
   it("desligada em todos os modelos: o código de sempre", () => {
@@ -234,41 +220,9 @@ describe("a folha que separa os apêndices e os anexos (3n-1b, ideia 22; reabre 
 });
 
 describe("a folha de aprovação da faculdade (3n-1b, decisão 38, itens 2, 3 e 6)", () => {
-  const FRASE = "Este Trabalho foi julgado adequado e aprovado pelo Curso de Psicologia";
-  const comFolhaDaUnivali = (d: Documento): Documento => {
-    const i = d.abertura.blocos.findIndex((b) => b.tipo === "folhaDeRosto");
-    const folha: BlocoDaAbertura = {
-      tipo: "folhaDeAprovacao",
-      faixas: {
-        topo: [{ tipo: "dado", campo: "autores" }],
-        meio: [
-          { tipo: "dado", campo: "titulo" },
-          { tipo: "dado", campo: "subtitulo" },
-          { tipo: "dado", campo: "natureza" },
-          { tipo: "dado", campo: "areaDeConcentracao" },
-          { tipo: "dado", campo: "dataDeAprovacao" },
-        ],
-        pe: [{ tipo: "dado", campo: "banca" }],
-      },
-    };
-    return {
-      ...d,
-      dados: {
-        ...d.dados,
-        textoDaFolhaDeAprovacao: `${FRASE}, da Universidade do Vale do Itajaí.`,
-        areaDeConcentracao: "Psicologia Clínica",
-        dataDeAprovacao: { ano: 2026, mes: 12, dia: 10 },
-        banca: [{ orientador: true, titulacao: "Profa. Dra.", instituicao: "UNIVALI" }],
-      },
-      abertura: { ...d.abertura, blocos: [...d.abertura.blocos.slice(0, i + 1), folha, ...d.abertura.blocos.slice(i + 1)] },
-    };
-  };
-  const UNIVALI = {
-    "Abertura › Peças › Título › subtítulo": "na linha de baixo",
-    "Abertura › Peças › Data de aprovação › cidade antes da data": "sim",
-    "Abertura › Peças › Banca › função": "na linha de baixo",
-    "Abertura › Peças › Banca › instituição": "na linha do nome",
-  };
+  const FRASE = FRASE_DA_UNIVALI;
+  const comFolhaDaUnivali = comFolhaDaUnivaliDaProva;
+  const UNIVALI = AJUSTES_DA_UNIVALI;
 
   it("as regras de hoje: a folha mostra a frase da faculdade no lugar da natureza; o resto como antes", async () => {
     const pdf = await lerPdf(montar("abnt.txt", {}, comFolhaDaUnivali));
@@ -297,39 +251,9 @@ describe("a folha de aprovação da faculdade (3n-1b, decisão 38, itens 2, 3 e 
 });
 
 describe("o artigo em ABNT (3n-1b, NBR 6022; decisão 38, item 9)", () => {
-  const comoArtigo = (d: Documento): Documento => ({
-    ...d,
-    dados: {
-      ...d.dados,
-      tipo: "artigo",
-      dataDeSubmissao: { ano: 2026, mes: 9, dia: 1 },
-      dataDeAprovacao: { ano: 2026, mes: 11, dia: 20 },
-      identificacaoEDisponibilidade: "Disponível em: https://revista.exemplo.org/artigo/42",
-    },
-    abertura: {
-      ...d.abertura,
-      blocos: [
-        {
-          tipo: "paginaDeTitulo",
-          faixas: {
-            topo: [
-              { tipo: "dado", campo: "titulo" },
-              { tipo: "dado", campo: "subtitulo" },
-              { tipo: "dado", campo: "tituloEmOutroIdioma" },
-              { tipo: "dado", campo: "autores" },
-              { tipo: "dado", campo: "datasDeSubmissaoEAprovacao" },
-              { tipo: "dado", campo: "identificacaoEDisponibilidade" },
-            ],
-            meio: [],
-            pe: [],
-          },
-        },
-        ...d.abertura.blocos.filter((b) => b.tipo === "resumo").map((b) => ({ ...b, excecoes: { "página nova": "não" } }) as BlocoDaAbertura),
-      ],
-    },
-  });
-  const AJUSTES = { "Abertura › Página de título › ocupa uma página própria": "não" };
-  const TITULO_EN = "Welcoming in mental health: an internship experience report";
+  const comoArtigo = comoArtigoEmAbnt;
+  const AJUSTES = AJUSTES_DO_ARTIGO;
+  const TITULO_EN = TITULO_EM_INGLES;
 
   it("o texto começa logo depois do resumo, na mesma página (a regra “menos em artigo” da ABNT)", async () => {
     const pdf = await lerPdf(montar("abnt.txt", AJUSTES, comoArtigo, true));

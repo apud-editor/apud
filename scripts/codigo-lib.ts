@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypstComLista as documentoParaTypst, type OpcoesComEstilo as OpcoesDoConversor } from "../src/conversor/com-lista";
-import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type ItemDeLista, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
+import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem, type ItemDeLista, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import {
   carregarNorma,
   comoNaNorma,
@@ -32,6 +32,19 @@ import {
   PASTA_PROVA,
 } from "./prova-lib";
 import { documentoDeTeste } from "./trabalho-de-teste";
+import {
+  AJUSTES_DA_UNIVALI,
+  AJUSTES_DO_ARTIGO,
+  comApendicesEAnexos,
+  comBlocoDepoisDoPrimeiroParagrafo,
+  comFolhaDaUnivali,
+  comImagens,
+  comNaAberturaDepoisDe,
+  comoArtigoEmAbnt,
+  comPdfNo,
+  em,
+  EPIGRAFE_NO_TEXTO,
+} from "./abertura-de-prova";
 import { citacoesDoTexto } from "../src/citacoes/motor";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
@@ -962,7 +975,84 @@ export const CASOS: CasoDeCodigo[] = [
       return codigo(doc, "abnt.txt", { "Página › colunas": "duas", "Abertura › Página de título › ocupa uma página própria": "não" }, { titulo: "Documento de prova" }, true);
     },
   },
+  // 3n-1b: a Abertura por dentro.
+  {
+    nome: "capa-em-pdf-abnt",
+    descricao:
+      "o documento de prova em ABNT com a capa e a folha de rosto vindas de um PDF pronto (3n-1b, ideia 2): cada uma sai na página inteira, no lugar das faixas; a contagem e o resto da Abertura não mudam",
+    codigo: () =>
+      codigo(
+        provaComo(em(comImagens(pdfDeMentira("capa-pronta"), pdfDeMentira("rosto-pronto")), comPdfNo("capa", "capa-pronta"), comPdfNo("folhaDeRosto", "rosto-pronto"))),
+        "abnt.txt",
+        {},
+        { titulo: "Documento de prova" },
+      ),
+  },
+  {
+    nome: "posicao-da-dedicatoria-abnt",
+    descricao:
+      "o documento de prova em ABNT com a dedicatória no meio da folha e a epígrafe em cima (3n-1b, ideia 17): sem o recuo do meio para a direita, na margem esquerda",
+    codigo: () => codigo(documentoDeProva().documento, "abnt.txt", { "Abertura › Dedicatória › posição": "no meio", "Abertura › Epígrafe › posição": "em cima" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "epigrafe-no-texto-abnt",
+    descricao:
+      "o documento de prova em ABNT com uma epígrafe no começo do primeiro capítulo (3n-1b, decisão 38 item 8): na ordem do texto, sem página própria, recuada do meio para a direita como a da Abertura, com a autoria à direita",
+    codigo: () => codigo(provaComo(comBlocoDepoisDoPrimeiroParagrafo(EPIGRAFE_NO_TEXTO)), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "pagina-em-branco-abnt",
+    descricao:
+      "o documento de prova em ABNT com a página em branco (3n-1b, ideia 22): uma solta na Abertura, entre a capa e a folha de rosto (não conta, como a capa); e três no texto: a de sempre (conta, sem o número), uma que mostra o número e uma que não conta",
+    codigo: () =>
+      codigo(
+        provaComo(
+          em(
+            comNaAberturaDepoisDe("capa", { tipo: "paginaEmBranco" }),
+            comBlocoDepoisDoPrimeiroParagrafo({ tipo: "paginaEmBranco", contar: false }),
+            comBlocoDepoisDoPrimeiroParagrafo({ tipo: "paginaEmBranco", mostrarNumero: true }),
+            comBlocoDepoisDoPrimeiroParagrafo({ tipo: "paginaEmBranco" }),
+          ),
+        ),
+        "abnt.txt",
+        {},
+        { titulo: "Documento de prova" },
+      ),
+  },
+  {
+    nome: "folha-dos-apendices-abnt",
+    descricao:
+      "o documento de prova em ABNT com dois apêndices e um anexo, e a folha que separa ligada (3n-1b, ideia 22; reabre a decisão 22): “APÊNDICES” e “ANEXOS” no meio de uma folha própria, antes do primeiro de cada um; a folha conta e fica fora do sumário; a dos anexos não mostra o número",
+    codigo: () =>
+      codigo(
+        provaComo(comApendicesEAnexos),
+        "abnt.txt",
+        {
+          "Depois do texto › Apêndice › folha que separa": "sim",
+          "Depois do texto › Anexo › folha que separa": "sim",
+          "Depois do texto › Anexo › folha que separa, número": "não aparece",
+        },
+        { titulo: "Documento de prova" },
+      ),
+  },
+  {
+    nome: "folha-de-aprovacao-univali-abnt",
+    descricao:
+      "o documento de prova em ABNT com a folha de aprovação da Univali (3n-1b, decisão 38, itens 2, 3 e 6): a frase da faculdade no lugar da natureza, a área de concentração, a cidade antes da data, o subtítulo na linha de baixo do título e a instituição na linha do nome, com a função embaixo",
+    codigo: () => codigo(provaComo(comFolhaDaUnivali), "abnt.txt", AJUSTES_DA_UNIVALI, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "artigo-abnt-6022",
+    descricao:
+      "o documento de prova como artigo em ABNT (3n-1b, NBR 6022; decisão 38, item 9): a página de título no alto com o título em outro idioma, as datas de submissão e aprovação e a identificação; o resumo em inglês sem o título repetido; o texto começa logo depois do resumo, na mesma página (“texto em página nova: menos em artigo”)",
+    codigo: () => codigo(provaComo(comoArtigoEmAbnt), "abnt.txt", AJUSTES_DO_ARTIGO, { titulo: "Documento de prova" }, true),
+  },
 ];
+
+/** Um PDF de mentira para o gabarito: o código só leva o caminho da imagem, que vem do código e do formato. */
+function pdfDeMentira(id: string): Imagem {
+  return { id, formato: "pdf", dados: "JVBERi0xLjcK", nome: `${id}.pdf` };
+}
 
 /** O documento de prova com uma citação e uma referência cruzada para a tabela na primeira nota (14c). */
 function provaComCitacaoNaNota(): Documento {
