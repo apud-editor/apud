@@ -7,11 +7,14 @@
 // (escolha do Francisco, 01/12/2026), com o que tinha antes enquanto isso.
 
 import { useEffect, useMemo, useState } from "react";
-import type { Citacao } from "../documento/modelo";
+import type { Bloco, Citacao } from "../documento/modelo";
 import type { CitacaoMontada, Pedaco } from "../citacoes/motor";
 
-/** Como uma citação ficaria na norma: na hora, ou quando o worker responder. */
-export type PreviaDaCitacao = (c: Citacao) => CitacaoMontada | null | Promise<CitacaoMontada | null>;
+/**
+ * Como uma citação ficaria na norma: na hora, ou quando o worker responder.
+ * Com `lugar` (14e), a citação é montada no lugar dela no texto; sem ele, no fim.
+ */
+export type PreviaDaCitacao = (c: Citacao, lugar?: { blocos: Bloco[]; indice: number }) => CitacaoMontada | null | Promise<CitacaoMontada | null>;
 
 /**
  * O resultado de uma prévia que pode chegar depois. `chave` diz quando pedir

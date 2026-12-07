@@ -136,3 +136,17 @@ describe("os estilos de notas importados (14d-3)", () => {
     expect(mudou.avisos.find((a) => a.tipo === "a-mao-mudou")?.mensagem).toContain("João Pedro Silva, Psicologia clínica");
   });
 });
+
+describe("passim, Cf. e et seq. num estilo de notas importado (14e)", () => {
+  const com = (extra: Record<string, unknown>, pagina?: string): Documento => {
+    const { documento: doc } = documentoDoTexto("# Um\n\nTexto [@silva2019].\n\n# Referências\n\n[lista de referências]\n", REFERENCIAS);
+    for (const trechos of textosDosBlocos(doc.blocos)) for (const t of trechos) if ("citacao" in t && t.citacao.tipo === "parenteses") Object.assign(t.citacao.obras[0], extra, pagina ? { localizador: { tipo: "pagina", valor: pagina } } : {});
+    return doc;
+  };
+  const nota = (doc: Documento) => comEspacos(pedacosDaNota(citacoes(doc, CHICAGO)[0].nota!).map((p) => p.texto).join(""));
+
+  it("o estilo escreve o “Antes” na frente e o “Depois” no fim, como a pessoa pôs (o destaque é do estilo)", () => {
+    expect(nota(com({ antes: "Cf.", depois: "et seq." }, "15"))).toBe("Cf. João Pedro Silva, Psicologia clínica: fundamentos e prática, 2º ed. (Vozes, 2019), 15 et seq.");
+    expect(nota(com({ depois: "passim" }))).toBe("João Pedro Silva, Psicologia clínica: fundamentos e prática, 2º ed. (Vozes, 2019), passim.");
+  });
+});

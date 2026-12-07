@@ -112,7 +112,7 @@ describe("as notas da pessoa e as do Apud: uma numeração só", () => {
 describe("os casos da chamada", () => {
   it("narrativa: o nome fica no texto, o resto vai na nota", () => {
     const doc = documento([paragrafo({ texto: "Segundo " }, { citacao: narr(obra("lima", "4", { antes: "cf." })) }), paragrafo({ citacao: narr(obra("lima"), "só o ano") })]);
-    expect(comoSaem(doc)).toEqual(["cf. Lima, Costa e Reis[1: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Obra lima**. Petrópolis: Vozes, 2018. p. 4.]", "[2: LIMA; COSTA; REIS, 2018.]"]);
+    expect(comoSaem(doc)).toEqual(["*cf.* Lima, Costa e Reis[1: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Obra lima**. Petrópolis: Vozes, 2018. p. 4.]", "[2: LIMA; COSTA; REIS, 2018.]"]);
   });
 
   it("várias obras: uma nota só, em ordem, separadas por ponto e vírgula", () => {
@@ -241,7 +241,7 @@ describe("as expressões latinas (14d-2)", () => {
 
   it("na narrativa, o nome fica no texto e a latina vai na nota; o texto livre antes e depois ficam", () => {
     const doc = cita(narr(obra("silva", "15")), narr(obra("silva", "20")), par(obra("silva", "20", { antes: "Cf.", depois: "grifo nosso" })));
-    expect(latinas(doc)).toEqual(["—", "*Ibid.*, p. 20. (de 1)", "Cf. *Ibid.*, p. 20, grifo nosso. (de 2)"]);
+    expect(latinas(doc)).toEqual(["—", "*Ibid.*, p. 20. (de 1)", "*Cf.* *Ibid.*, p. 20, grifo nosso. (de 2)"]);
   });
 
   it("sem destaque, quando o modelo pede; e nada sem a regra, nem fora das notas", () => {
@@ -338,5 +338,45 @@ describe("no editor", () => {
   it("a dica do número da nota da pessoa mostra a citação de dentro na forma da nota", () => {
     const daPessoa = (doc.blocos[0] as Extract<Bloco, { tipo: "paragrafo" }>).trechos[2] as { nota: Parameters<typeof textoDaNota>[0] };
     expect(textoDaNota(daPessoa.nota, [naNota])).toBe("Ver SILVA, 2019.");
+  });
+});
+
+describe("passim, Cf. e et seq. nas notas (14e)", () => {
+  const cita = (...citacoes: Citacao[]) => documento([paragrafo(...citacoes.flatMap((citacao) => [{ texto: "Texto " }, { citacao }]))]);
+
+  it("a primeira nota: Cf. na frente, et seq. depois da página, sem vírgula, em itálico", () => {
+    const [nota1] = comoSaem(cita(par(obra("silva", "15", { antes: "Cf.", depois: "et seq." }))));
+    expect(nota1).toMatch(/^\[1: \*Cf\.\* SILVA, Ana\. .* p\. 15 \*et seq\.\*\]$/);
+  });
+
+  it("o passim no lugar da página, em itálico", () => {
+    const [nota1] = comoSaem(cita(par(obra("silva", undefined, { depois: "passim" }))));
+    expect(nota1).toMatch(/^\[1: SILVA, Ana\. .* 2019\. \*passim\*\.\]$/);
+  });
+
+  it("nas notas seguintes, a forma curta também: “SILVA, 2019, p. 15 et seq.”", () => {
+    const saidas = comoSaem(cita(par(obra("silva", "1")), par(obra("silva", "15", { depois: "et seq." })), par(obra("silva", undefined, { antes: "cf.", depois: "passim" }))));
+    expect(saidas[1]).toBe("[2: SILVA, 2019, p. 15 *et seq.*]");
+    expect(saidas[2]).toBe("[3: *cf.* SILVA, 2019, *passim*.]");
+  });
+
+  it("o texto livre depois continua: “et seq., grifo nosso”", () => {
+    const saidas = comoSaem(cita(par(obra("silva", "1")), par(obra("silva", "15", { depois: "et seq., grifos no original" }))));
+    expect(saidas[1]).toBe("[2: SILVA, 2019, p. 15 *et seq.*, grifos no original.]");
+  });
+
+  it("“sem destaque” (a regra das expressões latinas) deixa as três sem itálico", () => {
+    const [nota1] = comoSaem(cita(par(obra("silva", "15", { antes: "Cf.", depois: "et seq." }))), { ...NOTAS, "expressões latinas, destaque": "sem destaque" });
+    expect(nota1).toMatch(/^\[1: Cf\. SILVA, Ana\. .* p\. 15 et seq\.\]$/);
+  });
+
+  it("na narrativa, o Cf. no texto também sai em itálico", () => {
+    const [texto] = comoSaem(cita(narr(obra("silva", "15", { antes: "Cf." }))));
+    expect(texto).toMatch(/^\*Cf\.\* Silva\[1: /);
+  });
+
+  it("no autor e data, a vírgula some antes do et seq., e nada fica em itálico (as notas são do sistema de notas)", () => {
+    const [chamada] = comoSaem(cita(par(obra("silva", "15", { antes: "Cf.", depois: "et seq." }))), {});
+    expect(chamada).toBe("(Cf. Silva, 2019, p. 15 et seq.)");
   });
 });
