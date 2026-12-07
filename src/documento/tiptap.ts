@@ -89,6 +89,9 @@ export const NO_DO_TERMO = "termoDoGlossario";
 export const NO_DA_PALAVRA_DO_TERMO = "palavraDoTermo";
 export const NO_DA_DEFINICAO = "definicaoDoTermo";
 export const NO_DA_REFERENCIA_CRUZADA = "referenciaCruzada";
+/** 3n-1b: a epígrafe no começo de um capítulo e a página em branco, no texto. */
+export const NO_DA_EPIGRAFE = "epigrafeNoTexto";
+export const NO_DA_PAGINA_EM_BRANCO = "paginaEmBranco";
 
 const MARCA_DO_EDITOR: Record<Marca, string> = {
   negrito: "bold",
@@ -120,6 +123,10 @@ function blocosDoNo(no: JSONContent): Bloco[] {
       return [{ tipo: "titulo", nivel: nivelValido(no.attrs?.level), trechos: trechosDe(no), ...excecoesDe(no) }];
     case "quebraDePagina":
       return [{ tipo: "quebra" }];
+    case NO_DA_PAGINA_EM_BRANCO:
+      return [{ tipo: "paginaEmBranco", ...(no.attrs?.contar === false ? { contar: false as const } : {}), ...(no.attrs?.mostrarNumero === true ? { mostrarNumero: true as const } : {}) }];
+    case NO_DA_EPIGRAFE:
+      return [{ tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(no.attrs?.paragrafos), autoria: typeof no.attrs?.autoria === "string" ? no.attrs.autoria : "" }];
     case NO_DO_ESPACO:
       return [{ tipo: "espaco", ...tamanhoDoNo(no.attrs) }];
     case NO_DA_LISTA_DE_REFERENCIAS:
@@ -197,7 +204,22 @@ function mudancasDaListaDe(no: JSONContent): Pick<ListaDeReferencias, "aMao" | "
   };
 }
 
-/** O identificador da figura ou tabela (etapa 3g), se o nó tem um válido. */
+/**
+ * Os parágrafos da epígrafe guardados no nó (3n-1b): só os trechos de texto que
+ * valem, para o editor nunca entregar ao arquivo uma epígrafe estragada.
+ */
+function paragrafosDaEpigrafe(valor: unknown): TrechoDeTexto[][] {
+  if (!Array.isArray(valor)) return [];
+  return valor.filter(Array.isArray).map((p: unknown[]) =>
+    p
+      .filter((t): t is TrechoDeTexto => !!t && typeof t === "object" && typeof (t as TrechoDeTexto).texto === "string")
+      .map((t) => {
+        const marcas = ORDEM_DAS_MARCAS.filter((m) => Array.isArray(t.marcas) && t.marcas.includes(m));
+        return { texto: t.texto, ...(marcas.length ? { marcas } : {}) };
+      }),
+  );
+}
+
 /** A figura ou a tabela nas duas colunas do texto (3n-1a): só quando marcada. */
 function duasColunasDe(no: JSONContent): { duasColunas?: true } {
   return no.attrs?.duasColunas === true ? { duasColunas: true } : {};
@@ -420,6 +442,10 @@ function noDoBloco(b: Bloco): JSONContent {
       return comTexto({ type: "heading", attrs: { level: b.nivel, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
     case "quebra":
       return { type: "quebraDePagina" };
+    case "paginaEmBranco":
+      return { type: NO_DA_PAGINA_EM_BRANCO, attrs: { contar: b.contar !== false, mostrarNumero: !!b.mostrarNumero } };
+    case "epigrafe":
+      return { type: NO_DA_EPIGRAFE, attrs: { paragrafos: structuredClone(b.paragrafos), autoria: b.autoria } };
     case "espaco":
       return { type: NO_DO_ESPACO, attrs: atributosDoTamanho(b) };
     case "referencias": {

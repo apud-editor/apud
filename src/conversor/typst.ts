@@ -53,7 +53,9 @@ import {
   ehParteDepoisDoTexto,
   ehReferenciaCruzada,
   ehTexto,
+  type Epigrafe,
   type Glossario,
+  type PaginaEmBranco,
   type Errata,
   type ListaDeSiglas,
   paresEmOrdem,
@@ -471,7 +473,9 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   // quando o número aparece desde a primeira página contada. Na ABNT padrão o número só aparece no texto, e nada muda.
   const fichaSemNumero =
     !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && paginaNaoContadaSai(modelo, r.sim("abertura.fichaCatalografica", "contada"));
-  const numeroDaPagina = fichaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
+  // 3n-1b: a página em branco do texto que não mostra o número usa a mesma marca da ficha.
+  const comPaginaSemNumero = fichaSemNumero || doc.blocos.some((b) => b.tipo === "paginaEmBranco" && !b.mostrarNumero);
+  const numeroDaPagina = comPaginaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
   // 3n-1a (ideia 25): a imagem de fundo do modelo, atrás do texto.
   const fundo = imagemDeFundo(doc, r, impressa, margens, elementos.some((el) => el.tipo === "capa"));
   if (fundo) l(`  background: ${fundo},`);
@@ -1514,6 +1518,43 @@ function ehPaginaInteira(i: Imagem): boolean {
   return Math.abs(i.altura / i.largura - 29.7 / 21) < 0.02;
 }
 
+/** O lugar da dedicatória e da epígrafe na folha (3n-1b, ideia 17). Um valor que o Apud não conhece fica no de sempre. */
+function posicaoDaFolhaCurta(posicao: string): { vertical: "top" | "horizon" | "bottom"; recuada: boolean } {
+  if (posicao === "em cima") return { vertical: "top", recuada: false };
+  if (posicao === "no meio") return { vertical: "horizon", recuada: false };
+  if (posicao === "embaixo") return { vertical: "bottom", recuada: false };
+  return { vertical: "bottom", recuada: true };
+}
+
+/**
+ * A epígrafe no começo de um capítulo (3n-1b, decisão 38 item 8): na ordem do
+ * texto, sem página própria, recuada como a da Abertura (a posição "recuada à
+ * direita" recua do meio; as outras ficam na largura do texto), com a autoria à
+ * direita (regra "autoria" da Epígrafe). A posição de cima a baixo não vale no texto.
+ */
+function epigrafeNoTextoParaTypst(b: Epigrafe, m: Medidas, e: Escrita): string {
+  const ps = b.paragrafos.filter((p) => p.some((t) => t.texto.trim()));
+  if (!ps.length && !b.autoria.trim()) return "";
+  const r = new Leitor(m.modelo);
+  const justificado = r.texto("texto", "alinhamento") === "justificado";
+  const autoria = r.sim("abertura.epigrafe", "autoria") && b.autoria.trim() ? `\n\n#align(right)[${escaparTexto(b.autoria.trim())}]` : "";
+  const corpo = `{\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre}, first-line-indent: 0pt)\n  [${ps.map((p) => trechosParaTypst(p, e)).join("\n\n")}${autoria}]\n}`;
+  const { recuada } = posicaoDaFolhaCurta(r.texto("abertura.epigrafe", "posição"));
+  return `#block(width: 100%, below: ${m.entre}, ${recuada ? `pad(left: 50%, ${corpo})` : corpo})\n`;
+}
+
+/**
+ * A página em branco no texto (3n-1b, ideia 22): a página de agora termina, vem uma
+ * página vazia de verdade, e o texto segue na seguinte. Sem o número, ela leva a
+ * marca da página sem número; "não contar" só vale na impressão só de frente.
+ */
+function paginaEmBrancoParaTypst(b: PaginaEmBranco, m: Medidas): string {
+  const marca = b.mostrarNumero ? "" : `#metadata(none) <${ETIQUETA_SEM_NUMERO}>\n`;
+  const naoConta = paginaNaoContadaSai(m.modelo, b.contar !== false) ? "#counter(page).update(n => n - 1)\n" : "";
+  // Uma página própria (`page`): duas quebras seguidas o Typst junta numa só, e a página vazia sumiria.
+  return `#page[\n${marca}${naoConta}]\n`;
+}
+
 function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: Leitor, m: Medidas, e: Escrita, fichaSemNumero = false): string[] {
   const justificado = r.texto("texto", "alinhamento") === "justificado";
   const partes: string[] = [];
@@ -1561,10 +1602,13 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         break;
       case "dedicatoria":
       case "epigrafe": {
-        // NBR 14724: no pé da página, do meio para a direita, sem título.
+        // NBR 14724: no pé da página, do meio para a direita, sem título. Desde a 3n-1b (ideia 17), a posição é
+        // regra: em cima, no meio, embaixo, ou embaixo e recuada à direita (a de sempre).
         const el2 = el.bloco;
         const autoria = el.tipo === "epigrafe" && r.sim("abertura.epigrafe", "autoria") && el.bloco.autoria.trim() ? `\n\n#align(right)[${escaparTexto(el.bloco.autoria.trim())}]` : "";
-        partes.push(folha(`align(bottom, pad(left: 50%, {\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre})\n  [${paragrafos(el2.paragrafos)}${autoria}]\n}))`));
+        const corpo = `{\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre})\n  [${paragrafos(el2.paragrafos)}${autoria}]\n}`;
+        const { vertical, recuada } = posicaoDaFolhaCurta(r.texto(`abertura.${el.tipo}`, "posição"));
+        partes.push(folha(`align(${vertical}, ${recuada ? `pad(left: 50%, ${corpo})` : corpo})`));
         break;
       }
       case "agradecimentos": {
@@ -2158,6 +2202,10 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "quebra":
       // "weak": duas quebras seguidas não deixam uma página em branco.
       return "#pagebreak(weak: true)\n";
+    case "paginaEmBranco":
+      return paginaEmBrancoParaTypst(b, m);
+    case "epigrafe":
+      return epigrafeNoTextoParaTypst(b, m, e);
     case "espaco":
       return espacoParaTypst(b, m);
     case "referencias":

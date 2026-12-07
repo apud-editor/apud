@@ -312,6 +312,20 @@ export interface QuebraDePagina {
 }
 
 /**
+ * A página em branco (3n-1b, ideia 22; versão 42): uma página vazia de verdade,
+ * em qualquer lugar do texto. Por padrão, conta na numeração e não mostra o
+ * número. "Não contar" só vale na impressão só de frente (em frente e verso,
+ * toda folha conta, como a ficha catalográfica desde a 3n-1a).
+ */
+export interface PaginaEmBranco {
+  tipo: "paginaEmBranco";
+  /** false: não conta na numeração. Ausente: conta. */
+  contar?: false;
+  /** true: mostra o número da página. Ausente: não mostra. */
+  mostrarNumero?: true;
+}
+
+/**
  * O tamanho de um espaço (decisão 18, parte 4a-1): em linhas, com meia linha
  * (0,5, 1, 1,5, 2...), ou em pontos (6 pt), como o Word mede. A linha é a do
  * Texto (no Word, o tamanho da fonte × a entrelinha × 1,15). Vale para o
@@ -617,7 +631,26 @@ export interface Glossario {
   excecoes?: Excecoes;
 }
 
-export type Bloco = Titulo | Paragrafo | Lista | QuebraDePagina | Espaco | ListaDeReferencias | ReferenciaDaObra | CitacaoLonga | Figura | Tabela | ParteDepoisDoTexto | Glossario;
+/**
+ * Os blocos do texto. A epígrafe (3n-1b, decisão 38 item 8; versão 42) é a mesma
+ * da Abertura, no começo de um capítulo: os parágrafos e a autoria, recuada como a
+ * da Abertura, na ordem do texto (sem página própria).
+ */
+export type Bloco =
+  | Titulo
+  | Paragrafo
+  | Lista
+  | QuebraDePagina
+  | PaginaEmBranco
+  | Espaco
+  | ListaDeReferencias
+  | ReferenciaDaObra
+  | CitacaoLonga
+  | Figura
+  | Tabela
+  | ParteDepoisDoTexto
+  | Glossario
+  | Epigrafe;
 
 /** Os tipos de bloco que começam uma parte depois do texto e terminam a de antes. */
 export const ehParteDepoisDoTexto = (b: Bloco): b is ParteDepoisDoTexto => b.tipo === "apendice" || b.tipo === "anexo";
@@ -1121,7 +1154,12 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
           saida.push(t.definicao);
         });
         break;
+      case "epigrafe":
+        // 3n-1b: a epígrafe no começo de um capítulo (só texto, sem citação).
+        b.paragrafos.forEach((p) => saida.push(p));
+        break;
       case "quebra":
+      case "paginaEmBranco":
       case "espaco":
       case "referencias":
         break;

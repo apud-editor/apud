@@ -257,6 +257,8 @@ export const TITULO_CURTO_NO_CABECALHO = ["não", "só no modo profissional", "s
 
 /** Onde fica o Meio, entre o Topo e o Pé: dividindo por igual o espaço que sobra, ou mais perto de um deles. */
 export const POSICOES_DO_MEIO = ["no meio", "mais para cima", "mais para baixo"] as const;
+/** 3n-1b (ideia 17): o lugar da dedicatória e da epígrafe na folha. A ABNT: embaixo, recuada à direita. */
+export const POSICOES_DA_FOLHA_CURTA = ["em cima", "no meio", "embaixo", "embaixo, recuada à direita"] as const;
 // A página de título aceita também todas as peças da capa (paridade entre as normas: um modelo pode pô-las de início).
 const CAMPOS_DA_PAGINA_DE_TITULO = [
   "título",
@@ -770,15 +772,15 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "abertura.dedicatoria",
     nome: "Dedicatória",
     pai: "abertura",
-    descricao: "A dedicatória, no pé da página, à direita.",
-    propriedades: [existe(), ...daNorma("dedicatória", "dedicatória, posição")],
+    descricao: "A dedicatória, sem título, numa folha só dela (na ABNT, no pé da página, à direita).",
+    propriedades: [existe(), aparencia("posição", opcao(...POSICOES_DA_FOLHA_CURTA)), ...daNorma("dedicatória", "dedicatória, posição")],
   },
   {
     id: "abertura.epigrafe",
     nome: "Epígrafe",
     pai: "abertura",
-    descricao: "A epígrafe, no pé da página, à direita.",
-    propriedades: [existe(), opcoes("autoria", simNao()), ...daNorma("epígrafe", "epígrafe, posição")],
+    descricao: "A epígrafe, sem título, numa folha só dela (na ABNT, no pé da página, à direita), e a do começo de um capítulo, no texto.",
+    propriedades: [existe(), aparencia("posição", opcao(...POSICOES_DA_FOLHA_CURTA)), opcoes("autoria", simNao()), ...daNorma("epígrafe", "epígrafe, posição")],
   },
   {
     id: "abertura.agradecimentos",

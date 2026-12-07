@@ -334,9 +334,13 @@ posição do meio: no meio                 | Em branco
 
 == Abertura › Dedicatória ==
 existe: não                              | Em branco
+# 3n-1b (ideia 17): em cima, no meio, embaixo, ou embaixo e recuada à direita (a de sempre).
+posição: embaixo, recuada à direita      | Em branco
 
 == Abertura › Epígrafe ==
 existe: não                              | Em branco
+# 3n-1b: a posição vale para a folha da epígrafe; no texto, só o recuo ("recuada à direita").
+posição: embaixo, recuada à direita      | Em branco
 autoria: sim                             | Em branco
 
 == Abertura › Agradecimentos ==
