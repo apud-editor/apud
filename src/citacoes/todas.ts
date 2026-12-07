@@ -37,9 +37,12 @@ export function montarTodas(doc: Documento, perfil: PerfilResolvido): CitacaoMon
   const limite = limiteDoPerfil(perfil);
   const montadas: CitacaoMontada[] = [];
   const semNota = textosSemNota(doc.blocos);
+  // Os títulos de nível 1 (14d-2): o motor sabe onde começa cada capítulo, como no conversor.
+  const capitulos = new Set(doc.blocos.flatMap((b) => (b.tipo === "titulo" && b.nivel === 1 ? [b.trechos] : [])));
   // A mesma ordem de citacoesDoTexto (o motor depende dela). As notas da pessoa contam no ponto do
   // número delas (14d: uma numeração só com as do Apud), como no conversor (trechosParaTypst).
   for (const trechos of textosDosBlocos(doc.blocos)) {
+    if (capitulos.has(trechos)) motor.novoCapitulo();
     for (const { trecho: t, indice, naNota } of trechosNaOrdemDeLeitura(trechos)) {
       if (ehNota(t)) motor.notaDaPessoa();
       if (!ehCitacao(t)) continue;

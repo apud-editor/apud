@@ -49,6 +49,9 @@ export const REGRAS_DO_SISTEMA = [
   // O sistema de notas (14d): só aparecem com "Notas" (linhasDaParte, referencias/como-citar.ts).
   "notas, forma das seguintes",
   "notas, autor na forma curta",
+  // As expressões latinas das notas (14d-2): também só com "Notas".
+  "expressões latinas",
+  "expressões latinas, destaque",
   "sistema numérico, com notas explicativas",
 ] as const;
 export const REGRAS_DOS_AUTORES = [

@@ -3,13 +3,15 @@
 // notas da pessoa e as do Apud têm uma numeração só, na ordem de leitura.
 // Com o modelo da ABNT de verdade (modelos/abnt.txt) e o sistema trocado.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
 import { documentoVazio, type Autor, type Bloco, type Citacao, type Documento, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota } from "../documento/modelo";
 import { referenciasDasNotas } from "./lista-a-mao";
 import { pedacosComoTexto, textoAutomatico, type CitacaoMontada } from "./motor";
-import { chamadaComANota, notaNoRotulo, pedacosDaNota } from "./notas";
+import { chamadaComANota, notaNoRotulo, pedacosDaLatina, pedacosDaNota, textoDaNotaComALatina } from "./notas";
 import { montarTodas } from "./todas";
 import { listasDoEditor } from "./lista-no-editor";
 import { conteudoDoCartao } from "../editor/cartao-da-citacao";
@@ -187,6 +189,85 @@ describe("a obra original em nota (a escolha 4)", () => {
   });
 });
 
+describe("as expressões latinas (14d-2)", () => {
+  const LATINAS = { ...NOTAS, "expressões latinas": "só em notas de referência" };
+  const livroDaSilva2020 = livro("silva2", ["Silva, Ana"], 2021, "Outra obra");
+  /** A latina candidata de cada nota, com a nota de que depende e as que a desfazem; sem ela, "—". */
+  function latinas(doc: Documento, ajustes: Record<string, string> = LATINAS): string[] {
+    const n = carregarNorma("abnt.txt", ajustes);
+    return montarTodas(doc, n.perfil).map((m) => {
+      const l = m.nota?.latina;
+      if (!l) return "—";
+      const texto = pedacosDaLatina(m.nota!)!.map((p) => (p.italico ? `*${p.texto}*` : p.texto)).join("");
+      return `${texto} (de ${l.depende}${l.outras.length ? `; não com ${l.outras.join(", ")}` : ""})`;
+    });
+  }
+  const cita = (...citacoes: Citacao[]) => documento([paragrafo(...citacoes.flatMap((c) => [{ citacao: c }, { texto: " " }]))]);
+
+  it("Ibid. na mesma obra da nota anterior, com a página ou sozinho", () => {
+    const doc = cita(par(obra("silva", "15")), par(obra("silva", "20")), par(obra("silva")));
+    expect(latinas(doc)).toEqual(["—", "*Ibid.*, p. 20. (de 1)", "*Ibid.* (de 2)"]);
+  });
+
+  it("Id. no mesmo autor da nota anterior, com outra obra já citada; na primeira vez dela, a referência completa", () => {
+    const doc = { ...cita(par(obra("silva2", "1")), par(obra("silva", "15")), par(obra("silva2", "25"))), referencias: [...REFS, livroDaSilva2020] };
+    expect(latinas(doc)).toEqual(["—", "—", "*Id.*, 2021, p. 25. (de 2)"]);
+  });
+
+  it("dois Silva diferentes não são o mesmo autor: sem Id.", () => {
+    const doc = { ...cita(par(obra("silva", "15")), par(obra("silvaj", "25"))), referencias: [...REFS, livro("silvaj", ["Silva, José"], 2021)] };
+    expect(latinas(doc)).toEqual(["—", "—"]);
+  });
+
+  it("op. cit. e loc. cit. com notas no meio, e as notas com outra obra do mesmo autor", () => {
+    const doc = {
+      ...cita(par(obra("silva", "15")), par(obra("souza", "3")), par(obra("silva", "78")), par(obra("souza", "3")), par(obra("silva2")), par(obra("souza", "9")), par(obra("silva", "78"))),
+      referencias: [...REFS, livroDaSilva2020],
+    };
+    expect(latinas(doc)).toEqual(["—", "—", "SILVA, *op. cit.*, p. 78. (de 1)", "SOUZA, *loc. cit.* (de 2)", "—", "SOUZA, *op. cit.*, p. 9. (de 4)", "SILVA, *loc. cit.* (de 3; não com 5)"]);
+  });
+
+  it("a forma de sempre continua por baixo, para quando a latina não vale (outra página)", () => {
+    const doc = cita(par(obra("silva", "15")), par(obra("silva", "20")));
+    expect(comoSaem(doc, LATINAS)[1]).toBe("[2: SILVA, 2019, p. 20.]");
+  });
+
+  it("a nota da pessoa, a de várias obras e o apud cortam a sequência do Ibid.", () => {
+    const comNota = documento([paragrafo({ citacao: par(obra("silva", "1")) }, nota({ texto: "Explicação." }), { citacao: par(obra("silva", "2")) })]);
+    expect(latinas(comNota)).toEqual(["—", "SILVA, *op. cit.*, p. 2. (de 1)"]);
+    const varias = cita(par(obra("silva", "1")), par(obra("silva"), obra("souza")), par(obra("souza")), apud(obra("souza", "4"), "Freud, 1915"), par(obra("souza", "4")));
+    expect(latinas(varias)).toEqual(["—", "—", "SOUZA, *op. cit.* (de 2)", "—", "SOUZA, *loc. cit.* (de 4)"]);
+  });
+
+  it("na narrativa, o nome fica no texto e a latina vai na nota; o texto livre antes e depois ficam", () => {
+    const doc = cita(narr(obra("silva", "15")), narr(obra("silva", "20")), par(obra("silva", "20", { antes: "Cf.", depois: "grifo nosso" })));
+    expect(latinas(doc)).toEqual(["—", "*Ibid.*, p. 20. (de 1)", "Cf. *Ibid.*, p. 20, grifo nosso. (de 2)"]);
+  });
+
+  it("sem destaque, quando o modelo pede; e nada sem a regra, nem fora das notas", () => {
+    const doc = cita(par(obra("silva", "15")), par(obra("silva", "20")));
+    expect(latinas(doc, { ...LATINAS, "expressões latinas, destaque": "sem destaque" })[1]).toBe("Ibid., p. 20. (de 1)");
+    expect(latinas(doc, NOTAS)).toEqual(["—", "—"]);
+    expect(latinas(doc, { "expressões latinas": "só em notas de referência" })).toEqual(["—", "—"]);
+  });
+
+  it("com as notas que recomeçam a cada capítulo, a obra volta a ter a referência completa, e as latinas recomeçam", () => {
+    const titulo = (texto: string): Bloco => ({ tipo: "titulo", nivel: 1, trechos: [{ texto }] });
+    const doc = documento([titulo("Um"), paragrafo({ citacao: par(obra("silva", "1")) }), titulo("Dois"), paragrafo({ citacao: par(obra("silva", "1")) }, { texto: " " }, { citacao: par(obra("silva", "2")) })]);
+    const porCapitulo = { ...LATINAS, "Nota de rodapé › numeração das notas": "recomeça a cada capítulo" };
+    expect(comoSaem(doc, porCapitulo)[1]).toMatch(/^\[2: SILVA, Ana\. /);
+    expect(latinas(doc, porCapitulo)).toEqual(["—", "—", "*Ibid.*, p. 2. (de 2)"]);
+    // Contínua: a segunda é a forma curta, com o loc. cit. por cima.
+    expect(comoSaem(doc, LATINAS)[1]).toBe("[2: SILVA, 2019, p. 1.]");
+    expect(latinas(doc)[1]).toBe("*Ibid.*, p. 1. (de 1)");
+  });
+
+  it("a citação escrita à mão não tem latina", () => {
+    const aMao: Citacao = { ...par(obra("silva", "20")), aMao: { texto: [{ texto: "Ver Silva." }], automatica: "SILVA, 2019, p. 20." } } as Citacao;
+    expect(latinas(cita(par(obra("silva", "15")), aMao))).toEqual(["—", "—"]);
+  });
+});
+
 describe("no PDF", () => {
   it("a nota do Apud sai como nota de rodapé, colada na palavra de antes, e a da pessoa conta junto", () => {
     const n = carregarNorma("abnt.txt", NOTAS);
@@ -225,6 +306,33 @@ describe("no editor", () => {
 
   it("a prévia das janelas mostra o número e a nota", () => {
     expect(pedacosComoTexto(chamadaComANota(primeira))).toBe("1 (nota: SILVA, 2019. p. 15.)");
+  });
+
+  it("com a latina (14d-2), o cartão, o rótulo e a prévia mostram as duas formas", () => {
+    const d = documento([paragrafo({ citacao: par(obra("silva", "15")) }, { texto: " " }, { citacao: par(obra("silva", "20")) })]);
+    const [, segunda] = montarTodas(d, carregarNorma("abnt.txt", { ...NOTAS, "expressões latinas": "só em notas de referência" }).perfil);
+    expect(conteudoDoCartao(segunda, REFS)?.nota).toBe("Nota 2: Ibid., p. 20. Em outra página: SILVA, 2019, p. 20.");
+    expect(textoDaNotaComALatina(segunda.nota!)).toBe("Ibid., p. 20; em outra página: SILVA, 2019, p. 20");
+    // O "Ibid." sozinho continua com o ponto da abreviatura.
+    const [, sem] = montarTodas(documento([paragrafo({ citacao: par(obra("silva")) }, { texto: " " }, { citacao: par(obra("silva")) })]), carregarNorma("abnt.txt", { ...NOTAS, "expressões latinas": "só em notas de referência" }).perfil);
+    expect(textoDaNotaComALatina(sem.nota!)).toBe("Ibid.; em outra página: SILVA, 2019");
+    expect(pedacosComoTexto(chamadaComANota(segunda))).toBe("2 (nota: *Ibid.*, p. 20; em outra página: SILVA, 2019, p. 20.)");
+  });
+
+  it("o contador do texto recomeça no título de nível 1 com counter-set (o counter-reset no Chrome valeria só dentro do título)", () => {
+    const css = readFileSync(join(import.meta.dirname, "..", "App.css"), "utf8");
+    const regra = /\.notas-por-capitulo \.texto h1 \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(regra).toContain("counter-set: nota-de-rodape 0");
+    expect(regra).not.toContain("counter-reset");
+  });
+
+  it("com a numeração que recomeça a cada capítulo, o número que o editor mostra é o do capítulo, também no “ref.”", () => {
+    const titulo = (texto: string): Bloco => ({ tipo: "titulo", nivel: 1, trechos: [{ texto }] });
+    const d = documento([titulo("Um"), paragrafo({ citacao: par(obra("souza")) }), titulo("Dois"), paragrafo({ citacao: par(obra("silva", "1")) }, { texto: " " }, { citacao: par(obra("silva", "2")) })]);
+    const ajustes = { ...NOTAS, "Nota de rodapé › numeração das notas": "recomeça a cada capítulo", "notas, forma das seguintes": "ref. e o número da nota" };
+    const [, , terceira] = montarTodas(d, carregarNorma("abnt.txt", ajustes).perfil);
+    expect(terceira.nota).toMatchObject({ numero: 3, mostrado: 2 });
+    expect(conteudoDoCartao(terceira, REFS)?.nota).toBe("Nota 2: SILVA, ref. 1, p. 2.");
   });
 
   it("a dica do número da nota da pessoa mostra a citação de dentro na forma da nota", () => {

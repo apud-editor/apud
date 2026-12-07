@@ -104,6 +104,15 @@ export function textoDoPdf(codigo: string): string {
   // A citação longa: o bloco com recuo.
   s = s.replace(/#block\([^\n]*\[\n(?:#set [^\n]*\n)*([\s\S]*?)\n\]\)/g, (_, dentro: string) => dentro.split("\n").map((l) => `> ${l}`).join("\n"));
   s = s.replace(/#metadata\("[^"]*"\)/g, "");
+  // As expressões latinas, a numeração e as notas de fim (14d-2): a latina com a forma de outra página,
+  // "[nota: Ibid., p. 5. | em outra página: SILVA, 2020, p. 5.]"; a numeração que recomeça; o bloco das notas.
+  s = s.replace(/#metadata\(none\)<apud-nota-\d+>/g, "");
+  s = s.replace(/#context counter\(footnote\)\.at\(<apud-nota-(\d+)>\)\.first\(\)/g, "{o número da nota $1}");
+  s = s.replace(/#counter\(footnote\)\.update\(0\)/g, "(a numeração das notas recomeça)");
+  s = s.replace(/#align\(center, heading\(level: 1, numbering: none, outlined: (true|false)\)\[([^\]]*)\]\)/g, (_, noSumario: string, t: string) => `\n== ${t}${noSumario === "true" ? "" : " (fora do sumário)"} ==`);
+  s = comAsChamadasLegiveis(s, "apud-latina-nota", ([, , sim, nao]) => `[nota: ${sim} | em outra página: ${nao}]`);
+  s = comAsChamadasLegiveis(s, "apud-latina", ([, , sim, nao]) => `${sim} | em outra página: ${nao}`);
+  s = comAsChamadasLegiveis(s, "apud-nota-de-fim", ([n, , corpo]) => `nota ${n.replace(/"/g, "")}: ${corpo}`);
   // A nota de rodapé (14c): [nota: o texto dela], no ponto do número.
   s = comAsNotasLegiveis(s);
   // O sobrescrito da chamada numérica (14a): ^{1, p. 15}.
@@ -117,6 +126,44 @@ export function textoDoPdf(codigo: string): string {
     .map((l) => l.trimEnd())
     .filter((l) => l.trim())
     .join("\n");
+}
+
+/**
+ * Cada chamada de uma função do Typst ("#nome(a, (b), [c])") trocada pelo que
+ * `legivel` faz com os argumentos (o conteúdo entre colchetes, sem eles). Conta
+ * os parênteses e os colchetes de dentro e pula os textos entre aspas (#"…").
+ */
+export function comAsChamadasLegiveis(codigo: string, nome: string, legivel: (argumentos: string[]) => string): string {
+  const ABRE = `#${nome}(`;
+  let saida = "";
+  let de = 0;
+  for (let i = codigo.indexOf(ABRE); i >= 0; i = codigo.indexOf(ABRE, de)) {
+    let j = i + ABRE.length;
+    let fundo = 1;
+    let inicio = j;
+    const argumentos: string[] = [];
+    while (j < codigo.length && fundo > 0) {
+      const c = codigo[j];
+      if (c === "\\") j += 2;
+      else if (c === '"') {
+        j++;
+        while (j < codigo.length && codigo[j] !== '"') j += codigo[j] === "\\" ? 2 : 1;
+        j++;
+      } else {
+        if (c === "[" || c === "(") fundo++;
+        else if (c === "]" || c === ")") fundo--;
+        if ((c === "," && fundo === 1) || fundo === 0) {
+          argumentos.push(codigo.slice(inicio, j).trim());
+          inicio = j + 1;
+        }
+        j++;
+      }
+    }
+    if (fundo > 0) break;
+    saida += codigo.slice(de, i) + legivel(argumentos.map((a) => (a.startsWith("[") && a.endsWith("]") ? a.slice(1, -1) : a)));
+    de = j;
+  }
+  return saida + codigo.slice(de);
 }
 
 /**
@@ -261,6 +308,11 @@ export const VARIANTES_DAS_NOTAS: Array<{ nome: string; ajustes: Record<string, 
   { nome: "ABNT em notas (ref. e o número da nota)", ajustes: { ...EM_NOTAS, "notas, forma das seguintes": "ref. e o número da nota" }, doCaso: (c) => !!c.notas },
   { nome: "ABNT com a obra original em nota", ajustes: ORIGINAL_EM_NOTA, doCaso: (c) => !!c.originalEmNota },
   { nome: "ABNT em notas, com a obra original em nota", ajustes: { ...EM_NOTAS, ...ORIGINAL_EM_NOTA }, doCaso: (c) => !!c.originalEmNota },
+  // 14d-2: as expressões latinas nos casos das notas; a numeração por capítulo e as notas de fim nos casos com capítulos.
+  { nome: "ABNT em notas, com as expressões latinas", ajustes: { ...EM_NOTAS, "expressões latinas": "só em notas de referência" }, doCaso: (c) => !!c.notas },
+  { nome: "ABNT em notas, a numeração por capítulo", ajustes: { ...EM_NOTAS, "Nota de rodapé › numeração das notas": "recomeça a cada capítulo", "notas, forma das seguintes": "ref. e o número da nota" }, doCaso: (c) => !!c.capitulos },
+  { nome: "ABNT em notas, no fim de cada capítulo", ajustes: { ...EM_NOTAS, "Nota de rodapé › lugar das notas": "no fim de cada capítulo" }, doCaso: (c) => !!c.capitulos },
+  { nome: "ABNT em notas, no fim do trabalho", ajustes: { ...EM_NOTAS, "Nota de rodapé › lugar das notas": "no fim do trabalho" }, doCaso: (c) => !!c.capitulos },
 ];
 
 /** A saída de cada caso nas duas normas (e nas variantes numéricas da ABNT, 14a, e nos estilos prontos, 14a-2), no formato do gabarito. */
@@ -282,7 +334,9 @@ export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
     "# (o sobrescrito entre ^{ }), depois da ABNT e da APA. Desde a 14a-2, também a ABNT com os",
     "# estilos prontos (o Vancouver e o IEEE), em que o processador do Zotero monta a citação e a lista.",
     "# Desde a 14d-1, também a ABNT em notas (a nota entre [nota: ]) e, nos casos das notas, as outras",
-    "# formas das notas seguintes e a obra original em nota de rodapé.",
+    "# formas das notas seguintes e a obra original em nota de rodapé. Desde a 14d-2, também as",
+    "# expressões latinas ([nota: Ibid. | em outra página: a forma de sempre]), a numeração por capítulo",
+    "# e as notas de fim.",
     "# Só mude este arquivo depois de conferir a mudança contra a norma.",
   ];
   for (const caso of CASOS) {

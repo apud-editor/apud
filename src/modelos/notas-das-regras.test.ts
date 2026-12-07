@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { carregarModelo, carregarPerfil } from "../../scripts/prova-lib";
 import type { Referencia } from "../documento/modelo";
 import { escolhasDoAutor } from "../referencias/escolhas";
-import { avisoDosDados, notaDoEstilo, notaDosDados, obrasSemDiaEMes } from "./notas-das-regras";
+import { avisoDosDados, notaDaNotaDeRodape, notaDoEstilo, notaDosDados, obrasSemDiaEMes } from "./notas-das-regras";
 import { painelDoElemento } from "./painel";
 
 const livro = (id: string, sobrenome: string, data: Referencia["data"], extra: Partial<Referencia> = {}): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "Ana" }], titulo: `Obra ${id}`, data, ...extra });
@@ -72,5 +72,19 @@ describe("o aviso dos dados", () => {
     expect(notaDosDados("citação, mesmo autor e ano, ordem das letras")).toMatch(/^Pela data/);
     expect(notaDosDados("estilo, nome da revista")).toMatch(/a revista sem ele sai por extenso/);
     expect(notaDosDados("citação, ano")).toBeUndefined();
+  });
+});
+
+describe("as notas da Nota de rodapé e das expressões latinas (14d-2)", () => {
+  it("a numeração e o título das notas de fim dizem quando valem", () => {
+    expect(notaDaNotaDeRodape("numeração das notas")).toMatch(/pé da página/);
+    expect(notaDaNotaDeRodape("título das notas de fim")).toMatch(/fim de cada capítulo/);
+    expect(notaDaNotaDeRodape("tamanho")).toBeUndefined();
+  });
+
+  it("as expressões latinas: só no sistema de notas, pela página; num estilo de revista, não mudam nada", () => {
+    expect(notaDosDados("expressões latinas")).toMatch(/mesma página/);
+    expect(notaDoEstilo("expressões latinas", "revista.csl")).toMatch(/não muda nada/);
+    expect(notaDoEstilo("expressões latinas", "abnt.csl")).toBeUndefined();
   });
 });

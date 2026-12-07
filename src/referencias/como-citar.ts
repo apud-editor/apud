@@ -136,7 +136,7 @@ export function ajustesComComoCitar(ajustes: AjustesDoTrabalho, norma: string, c
 const REGRAS_DO_NUMERO = ["citação, forma do número", "referências, forma do número"].map(normalizar);
 
 /** As escolhas que só valem no sistema de notas do Apud (14d): a forma das notas seguintes e o autor na forma curta. */
-const REGRAS_DAS_NOTAS = ["notas, forma das seguintes", "notas, autor na forma curta"].map(normalizar);
+const REGRAS_DAS_NOTAS = ["notas, forma das seguintes", "notas, autor na forma curta", "expressões latinas", "expressões latinas, destaque"].map(normalizar);
 
 /** O sistema de chamada que vale no trabalho é o de notas do Apud (14d). */
 export function comoCitarEhNotasDoApud(c: ComoCitar | undefined): boolean {

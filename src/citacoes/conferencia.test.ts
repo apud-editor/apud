@@ -203,7 +203,8 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
         const emNotas = trocarEReabrir({ ...inicio.trabalho, ajustes }, modelos.abnt, modelos);
         expect(codigoDoTrabalho(emNotas.trabalho.documento, emNotas.norma), v.nome).not.toBe(antes.codigo);
         let deVolta = emNotas.trabalho.ajustes;
-        for (const chave of Object.keys(v.ajustes)) deVolta = ajustesComEscolha(deVolta, nome, chave, inicio.norma.perfil.regras.get(chave)!.texto, inicio.norma.perfil.regras.get(chave)!.texto);
+        // Voltar ao padrão tira o ajuste: vale para as regras e para as propriedades da Nota de rodapé (14d-2).
+        for (const chave of Object.keys(v.ajustes)) deVolta = ajustesComEscolha(deVolta, nome, chave, "", "");
         const fim = trocarEReabrir({ ...emNotas.trabalho, ajustes: deVolta }, modelos.abnt, modelos);
         expect(codigoDoTrabalho(fim.trabalho.documento, fim.norma), v.nome).toBe(antes.codigo);
         expect(arquivo(fim.trabalho), v.nome).toBe(antes.arquivo);
@@ -236,7 +237,8 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
         expect(codigoDoTrabalho(numerico.trabalho.documento, numerico.norma)).not.toBe(antes.codigo);
         // De volta ao padrão: escolher o valor do modelo tira o ajuste.
         let deVolta = numerico.trabalho.ajustes;
-        for (const chave of Object.keys(v.ajustes)) deVolta = ajustesComEscolha(deVolta, nome, chave, inicio.norma.perfil.regras.get(chave)!.texto, inicio.norma.perfil.regras.get(chave)!.texto);
+        // Voltar ao padrão tira o ajuste: vale para as regras e para as propriedades da Nota de rodapé (14d-2).
+        for (const chave of Object.keys(v.ajustes)) deVolta = ajustesComEscolha(deVolta, nome, chave, "", "");
         const fim = trocarEReabrir({ ...numerico.trabalho, ajustes: deVolta }, modelos.abnt, modelos);
         expect(codigoDoTrabalho(fim.trabalho.documento, fim.norma)).toBe(antes.codigo);
         expect(arquivo(fim.trabalho)).toBe(antes.arquivo);

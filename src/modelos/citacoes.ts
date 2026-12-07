@@ -104,6 +104,18 @@ export const SISTEMAS_DE_CHAMADA = { autorData: "autor-data", numerico: "numéri
  */
 export const FORMAS_DAS_NOTAS_SEGUINTES = { curta: "forma curta", completa: "referência completa", ref: "ref. e o número da nota" } as const;
 
+/**
+ * As expressões latinas das notas (14d-2; NBR 10520:2023, 8.1.2.3): Id., Ibid.,
+ * op. cit. e loc. cit. Ligadas, valem só nas notas de referência e só na mesma
+ * página da nota a que se referem: o Typst confere a página, e, onde não valem,
+ * sai a forma escolhida em "notas, forma das seguintes" (escolha do Francisco,
+ * 07/12/2026: as latinas ficam por cima dela).
+ */
+export const EXPRESSOES_LATINAS = { naoUsar: "não usar", emNotas: "só em notas de referência" } as const;
+
+/** O destaque das expressões latinas: itálico (NBR 10520:2023) ou sem destaque. */
+export const DESTAQUES_DAS_LATINAS = { italico: "itálico", sem: "sem destaque" } as const;
+
 /** O autor na forma curta da nota: em maiúsculas, como nos exemplos da NBR 10520:2023 ("SAGAN, op. cit."), ou como na chamada. */
 export const AUTOR_NA_FORMA_CURTA = { maiusculas: "maiúsculas", comoNaChamada: "maiúsculas e minúsculas" } as const;
 
@@ -168,6 +180,15 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   com("notas, autor na forma curta", opcao(...Object.values(AUTOR_NA_FORMA_CURTA)), {
     nome: "Autor na nota curta",
     explicacao: "No sistema de notas, o sobrenome na forma curta e no “ref.”: em maiúsculas (SILVA, 2020, p. 15), como nos exemplos da norma, ou em maiúsculas e minúsculas (Silva, 2020, p. 15).",
+  }),
+  // As expressões latinas (14d-2): por cima da forma das notas seguintes, só na mesma página.
+  com("expressões latinas", opcao(...Object.values(EXPRESSOES_LATINAS)), {
+    nome: "Expressões latinas nas notas",
+    explicacao: "No sistema de notas, a nota seguinte da mesma obra pode usar Ibid. (a mesma obra da nota anterior), Id. (o mesmo autor), op. cit. e loc. cit. Elas só valem na mesma página da nota a que se referem; noutra página, sai a forma escolhida para as notas seguintes.",
+  }),
+  com("expressões latinas, destaque", opcao(...Object.values(DESTAQUES_DAS_LATINAS)), {
+    nome: "Destaque das expressões latinas",
+    explicacao: "As expressões latinas das notas em itálico (Ibid., p. 5), como a norma pede, ou sem destaque.",
   }),
 
   // --- A chamada: os autores
@@ -268,8 +289,6 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("citação sem referência, nome de quem fala", opcao("pode ser omitido")),
   so("comunicação pessoal", opcao("só no texto, sem referência")),
   so("falas de participantes", opcao("no texto, sem referência")),
-  so("expressões latinas", opcao("só em notas de referência")),
-  so("expressões latinas, destaque", opcao("itálico")),
   // A NBR 10520:2023 não usa o sistema numérico com notas de rodapé (14a): "não pode" faz o Apud
   // avisar, sem impedir (citacoes/todas.ts). Revisto na 14d: fica, porque ali a norma diz "não deve".
   com("sistema numérico, com notas explicativas", opcao("pode", "não pode")),

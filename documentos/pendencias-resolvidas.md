@@ -247,3 +247,7 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O aviso das notas no numérico** (14a-1): revisto junto com o sistema de notas, fica, porque ali a norma diz "não deve" (decisão registrada no item 14 do plano).
 - **A conferência ABNT ↔ APA ganha os casos das notas** (5g-1): a ABNT em notas em todos os casos, as outras formas das notas seguintes e a obra original em nota, com oito casos novos e a ida e volta.
 - **As notas entram na lista "Como citar"** (14b-2): "Notas (ABNT)" já aparece nas Escolhas do autor, no Editor de modelo e no "Novo modelo" (escolha do Francisco, 07/12/2026); o acabamento das telas ficou para a 14e.
+
+## Resolvidas na 14d-2, as expressões latinas, a numeração e o lugar das notas (07/12/2026)
+- **A numeração das notas de rodapé contínua, a cada capítulo ou a cada página** (decisão 37, ideia 23, no plano dos Sistemas): "Numeração das notas" ganhou efeito, e "Lugar das notas" põe as notas no pé da página, no fim de cada capítulo ou no fim do trabalho.
+- **As expressões latinas que o estilo não tiver** (item 14 do plano, "Notas"): Ibid., Id., op. cit. e loc. cit., só na mesma página da nota a que se referem, por cima da forma das notas seguintes. passim, Cf. e et seq. continuam com a pessoa (a 14e, na janela da citação).

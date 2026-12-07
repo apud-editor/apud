@@ -2270,6 +2270,11 @@ button.linha:hover {
 .texto .citacao .nota-do-apud::before {
   content: counter(nota-de-rodape);
 }
+/* As notas que recomeçam a cada capítulo (14d-2): o título de nível 1 zera a contagem para o que vem depois dele
+   (counter-set, e não counter-reset: no Chrome, o reset num título valeria só dentro dele). */
+.notas-por-capitulo .texto h1 {
+  counter-set: nota-de-rodape 0;
+}
 .texto .nota-de-rodape:hover,
 .texto .nota-de-rodape.ProseMirror-selectednode {
   background: var(--destaque);

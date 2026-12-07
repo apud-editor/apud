@@ -356,6 +356,16 @@
 //   nova. A cópia de um arquivo da versão 37 (ou anterior) ganha as regras novas
 //   no valor do Em branco (copiaDaVersao37), e o PDF sai igual.
 //
+// Versão 39 (etapa 14d-2): as expressões latinas, a numeração e o lugar das
+//   notas. "Expressões latinas" e "expressões latinas, destaque" ganham efeito
+//   (não usar ou só em notas de referência; itálico ou sem destaque), e a Nota de
+//   rodapé ganha "numeração das notas" com efeito (contínua, a cada capítulo ou
+//   a cada página), "lugar das notas" (no pé da página, no fim de cada capítulo,
+//   no fim do trabalho) e "título das notas de fim". A cópia de um arquivo da
+//   versão 38 (ou anterior) ganha as propriedades novas no valor do Em branco, e
+//   as latinas que a ABNT tinha desligadas passam a "não usar" (copiaDaVersao38):
+//   o PDF sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -437,7 +447,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, comARegraLigadaDa14a,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -454,7 +464,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 38;
+export const VERSAO_DO_ARQUIVO = 39;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -551,7 +561,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA14a = dados.versao < 35 ? copiaDaVersao34(comA5f1a, embutido("Em branco")) : comA5f1a;
   // Até a 37, sem as regras do sistema de notas da 14d-1: entram com o valor neutro (o do Em branco).
   const comA14d1 = dados.versao < 38 ? copiaDaVersao37(comA14a, embutido("Em branco")) : comA14a;
-  const modelo = incompleta ? completarCopia(comA14d1, referenciaDaCopia(comA14d1, embutido)) : comA14d1;
+  // Até a 38, sem a numeração e o lugar das notas da 14d-2, e com as latinas desligadas: o valor do Em branco.
+  const comA14d2 = dados.versao < 39 ? copiaDaVersao38(comA14d1, embutido("Em branco")) : comA14d1;
+  const modelo = incompleta ? completarCopia(comA14d2, referenciaDaCopia(comA14d2, embutido)) : comA14d2;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";

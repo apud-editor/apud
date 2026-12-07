@@ -29,7 +29,7 @@ import { foraDaNormaNasEscolhas, foraDaNormaNoBloco, type ValorForaDaNorma } fro
 import { deOndeVem, valorEfetivo } from "./herdar";
 import type { Grupo, ModeloResolvido, ValorNoModelo } from "./tipos";
 import { REGRAS_DE_CITACAO } from "./citacoes";
-import { notaDoEstilo, notaDosDados } from "./notas-das-regras";
+import { notaDaNotaDeRodape, notaDoEstilo, notaDosDados } from "./notas-das-regras";
 
 export type Aba = "aparência" | "montagem" | "opções";
 export const ABAS: readonly Aba[] = ["aparência", "montagem", "opções"];
@@ -220,7 +220,7 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   titulos: DOS_TITULOS,
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
   citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento", "ponto final"],
-  nota: ["tamanho", "entrelinha", "filete", "linhas seguintes"],
+  nota: ["tamanho", "entrelinha", "filete", "linhas seguintes", "numeração das notas", "lugar das notas", "título das notas de fim"],
   "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", { p: "largura do título e da fonte", em: "ilustracoes" }, { p: "espécies", em: "ilustracoes" }, { p: "numeração", em: "ilustracoes" }],
   "ilustracoes.tabela": [
     "rótulo",
@@ -411,7 +411,12 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
         : origem === "este trabalho"
           ? foraDasEscolhas.find((f) => (f.elemento === onde || f.elemento === em) && (normalizar(f.propriedade) === normalizar(p) || f.propriedade === atalho))
           : undefined;
-    const nota = prop.grupo === "citações" ? [notaDoEstilo(prop.nome, valorEfetivo(modelo, "citacoes", "estilo csl")?.texto), notaDosDados(prop.nome)].filter(Boolean).join(" ") : "";
+    const nota =
+      prop.grupo === "citações"
+        ? [notaDoEstilo(prop.nome, valorEfetivo(modelo, "citacoes", "estilo csl")?.texto), notaDosDados(prop.nome)].filter(Boolean).join(" ")
+        : em === "nota"
+          ? (notaDaNotaDeRodape(prop.nome) ?? "")
+          : "";
     abas[aba].push({
       propriedade: prop.nome,
       rotulo: prop.grupo === "citações" ? rotuloDaRegra(prop.nome) : rotuloDe(prop.nome),

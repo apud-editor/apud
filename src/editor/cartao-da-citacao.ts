@@ -6,7 +6,7 @@
 
 import type { Referencia } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
-import { notaSemAsReferencias, pedacosDaNota, type ReferenciasDasNotas } from "../citacoes/notas";
+import { notaSemAsReferencias, numeroQueSai, pedacosDaLatina, pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
 import { resumoDaReferencia } from "../referencias/lista";
 import { ondeFica } from "./posicao";
 import { posicaoDoRetangulo, topoLivre } from "./seguir";
@@ -76,7 +76,8 @@ export function conteudoDoCartao(montada: CitacaoMontada | undefined, referencia
   });
   // As mensagens vêm para seguir o "Atenção:" da janelinha, em minúscula: aqui abrem a frase.
   const avisos = [...new Set(montada.avisos.map((a) => a.mensagem.charAt(0).toUpperCase() + a.mensagem.slice(1)))];
-  const nota = montada.nota?.numero !== undefined ? `Nota ${montada.nota.numero}: ${pedacosDaNota(montada.nota, referenciaDaNota).map((p) => p.texto).join("")}` : undefined;
+  // Com a latina (14d-2), as duas formas: ela vale na mesma página da nota de que depende, e a outra, noutra página.
+  const nota = montada.nota?.numero !== undefined ? `Nota ${numeroQueSai(montada.nota)}: ${notaComALatina(montada.nota, referenciaDaNota)}` : undefined;
   if (!doCartao.length && !avisos.length && !nota) return null;
   return { obras: doCartao, mais: Math.max(0, obras.length - OBRAS_NO_CARTAO), avisos, ...(nota ? { nota } : {}) };
 }
@@ -180,4 +181,11 @@ export function agendarOCartao(ancora: HTMLElement, conteudo: () => ConteudoDoCa
     const c = ancora.isConnected ? conteudo() : null;
     if (c) mostrar(ancora, c);
   }, ESPERA_DO_CARTAO_MS);
+}
+
+/** A nota no cartão: "Ibid., p. 5. Em outra página: SILVA, 2020, p. 5." com a latina; sem ela, a nota. */
+function notaComALatina(nota: NotaMontada, referencias?: ReferenciasDasNotas): string {
+  const deSempre = pedacosDaNota(nota, referencias).map((p) => p.texto).join("");
+  const latina = pedacosDaLatina(nota);
+  return latina ? `${latina.map((p) => p.texto).join("")} Em outra página: ${deSempre}` : deSempre;
 }

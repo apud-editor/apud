@@ -74,6 +74,12 @@ export interface PerfilResolvido {
   identificacao: Identificacao;
   /** As regras na ordem do arquivo original (a ordem do checklist). */
   regras: Map<string, Regra>;
+  /**
+   * As notas recomeçam a cada capítulo (14d-2; do elemento Nota de rodapé): no
+   * sistema de notas, a primeira nota de uma obra em cada capítulo volta a ter
+   * a referência completa, e as latinas não passam de um capítulo para outro.
+   */
+  notasPorCapitulo?: true;
 }
 
 /** "ABNT 2025, revisão 1" ou "ABNT – Universidade X, revisão 2". */

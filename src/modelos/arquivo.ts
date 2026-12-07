@@ -672,6 +672,45 @@ export function copiaDaVersao37(copia: ModeloResolvido, emBranco: ModeloResolvid
 }
 
 /**
+ * As propriedades da Nota de rodapé que entraram na 14d-2 (versão 39 do .apud):
+ * a numeração das notas (que a ABNT já tinha, sem efeito), o lugar das notas e
+ * o título das notas de fim. A cópia de um trabalho da versão 38 ou anterior
+ * ganha o valor do Em branco onde não tem ("contínua no trabalho todo", "no pé
+ * da página", "Notas"): o PDF continua igual.
+ */
+export const PROPRIEDADES_NOVAS_DA_14D_2: ReadonlyArray<readonly [string, string]> = [
+  ["nota", "numeração das notas"],
+  ["nota", "lugar das notas"],
+  ["nota", "título das notas de fim"],
+];
+
+/**
+ * As regras das expressões latinas, que ganharam efeito na 14d-2. A cópia da
+ * ABNT até a versão 38 as tinha desligadas ("só em notas de referência", sem
+ * efeito): passam ao valor do Em branco, "não usar" e "itálico", porque uma
+ * regra com efeito não pode estar desligada e os trabalhos de antes não usavam
+ * as latinas. Ligar é escolha da pessoa, nas Escolhas do autor.
+ */
+export const REGRAS_LATINAS_DA_14D_2: readonly string[] = ["expressões latinas", "expressões latinas, destaque"];
+
+/** A cópia de um trabalho até a versão 38: as propriedades da 14d-2 e as latinas no valor do Em branco (ver acima). */
+export function copiaDaVersao38(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  const comAsNovas = comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_14D_2);
+  if (!emBranco) return comAsNovas;
+  const citacoes = new Map(comAsNovas.valores.get("citacoes"));
+  let mudou = false;
+  for (const nome of REGRAS_LATINAS_DA_14D_2) {
+    const atual = citacoes.get(nome);
+    const neutro = emBranco.valores.get("citacoes")?.get(nome);
+    if (!neutro || (atual && atual.situacao.tipo !== "desligada")) continue;
+    const { arquivo: _arquivo, linha: _linha, ...semLugar } = neutro;
+    citacoes.set(nome, semLugar);
+    mudou = true;
+  }
+  return mudou ? { ...comAsNovas, valores: new Map([...comAsNovas.valores, ["citacoes", citacoes]]) } : comAsNovas;
+}
+
+/**
  * A cópia de um trabalho até a versão 34 com a regra que ganhou efeito na 14a
  * ligada, com o valor que tinha (ver REGRA_LIGADA_NA_14A). Vem antes das outras
  * conversões, para a das versões 5 a 18 (neutroNasDesligadas) não a trocar

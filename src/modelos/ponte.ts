@@ -10,6 +10,8 @@
 
 import { normalizar } from "../perfis/texto";
 import type { PerfilResolvido, Regra } from "../perfis/tipos";
+import { LUGARES_DAS_NOTAS, NUMERACOES_DAS_NOTAS } from "./elementos";
+import { valorEfetivo } from "./herdar";
 import type { ModeloResolvido } from "./tipos";
 
 /** As regras de citações e referências do modelo, na forma que o motor e o CSL leem. */
@@ -38,5 +40,18 @@ export function perfilDeCitacoes(modelo: ModeloResolvido): PerfilResolvido {
       ...(herdaDe ? { herdaDe: { perfil: herdaDe.nome, versao: herdaDe.versao ?? "", revisao: herdaDe.revisao } } : {}),
     },
     regras,
+    ...(numeracaoPorCapitulo(modelo) ? { notasPorCapitulo: true as const } : {}),
   };
+}
+
+/**
+ * A numeração das notas que recomeça a cada capítulo (14d-2). Com as notas no
+ * fim do trabalho, ela vale como contínua: as notas saem num bloco só, e o
+ * número não se repetiria nele.
+ */
+export function numeracaoPorCapitulo(modelo: ModeloResolvido): boolean {
+  return (
+    valorEfetivo(modelo, "nota", "numeração das notas")?.texto === NUMERACOES_DAS_NOTAS.capitulo &&
+    valorEfetivo(modelo, "nota", "lugar das notas")?.texto !== LUGARES_DAS_NOTAS.trabalho
+  );
 }

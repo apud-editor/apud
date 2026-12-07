@@ -26,7 +26,7 @@ import {
 import type { Citacao } from "../documento/modelo";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
-import { notaNoRotulo, pedacosDaNota, type ReferenciasDasNotas } from "../citacoes/notas";
+import { pedacosDaNota, textoDaNotaComALatina, type ReferenciasDasNotas } from "../citacoes/notas";
 import { arrobaRapido, arrobaDoPontoEVirgula, ControleDoArroba } from "./arroba";
 import { ListasNoTexto } from "./listas-no-texto";
 import { ControleDaEdicaoDaCitacao, pedirEdicao } from "./edicao-da-citacao";
@@ -622,7 +622,7 @@ export function citacaoNoEditor(
           const daNota = nota ? pedacosDaNota(nota, referenciaDaNota) : [];
           const comANota = nota?.numero !== undefined ? [marcaDaNotaDoApud()] : pedacosNoDom(daNota);
           dom.replaceChildren(...(m ? [...pedacosNoDom(m.pedacos), ...comANota] : [document.createTextNode(dados ? descrever(dados) : "")]));
-          const comNota = nota?.numero !== undefined ? `${m!.pedacos.length ? ", " : ""}nota: ${notaNoRotulo(daNota)}` : "";
+          const comNota = nota?.numero !== undefined ? `${m!.pedacos.length ? ", " : ""}nota: ${textoDaNotaComALatina(nota, referenciaDaNota)}` : "";
           dom.setAttribute("aria-label", `Citação ${dom.textContent}${comNota}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);
         };
         desenhar();

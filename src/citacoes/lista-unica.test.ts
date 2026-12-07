@@ -291,7 +291,7 @@ describe("a lista única e os estilos", () => {
     const nomes = REGRAS_DE_CITACAO.map((r) => r.nome);
     expect(new Set(nomes).size).toBe(nomes.length);
     expect(REGRAS_COM_VALOR_NEUTRO).not.toContain("estilo csl");
-    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(69);
+    expect(REGRAS_COM_VALOR_NEUTRO.length).toBe(71);
   });
 
   it("cada marca de um estilo do Apud tem ligação, e cada ligação tem marca", () => {
@@ -327,7 +327,9 @@ describe("a lista única e os estilos", () => {
   it("a conferência recusa uma regra com efeito desligada e um Em branco sem o valor neutro", () => {
     expect(() => modeloDeTeste("ABNT 2025, revisão 26", "citação, entidade subordinada: só a entidade principal | teste | desligada")).toThrow(/tem efeito nas citações e não pode ficar desligada/);
     // As que só dizem o que a norma pede podem ficar desligadas.
-    expect(() => modeloDeTeste("ABNT 2025, revisão 26", "expressões latinas: só em notas de referência | teste | desligada")).not.toThrow();
+    expect(() => modeloDeTeste("ABNT 2025, revisão 26", "citação, supressão: [...] | teste | desligada")).not.toThrow();
+    // As expressões latinas ganharam efeito na 14d-2: desligadas, são recusadas.
+    expect(() => modeloDeTeste("ABNT 2025, revisão 26", "expressões latinas: só em notas de referência | teste | desligada")).toThrow(/tem efeito nas citações e não pode ficar desligada/);
     const semNeutro = MODELOS.map((m) => (m.nome === "em-branco.txt" ? { ...m, conteudo: m.conteudo.replace(/^citação, ano: .*$/m, "") } : m));
     const r = conferirModelos(semNeutro).find((x) => x.arquivo === "em-branco.txt")!;
     expect(r.mensagens.map((m) => m.texto)).toEqual([

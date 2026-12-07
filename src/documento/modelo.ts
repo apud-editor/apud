@@ -155,13 +155,16 @@
 //  38. Etapa 14d-1. O sistema de notas: o documento não muda (as regras novas
 //      são da cópia do modelo, src/arquivos/formato.ts). Um documento até a 37
 //      abre como está.
+//  39. Etapa 14d-2. As expressões latinas, a numeração e o lugar das notas: o
+//      documento não muda (as regras novas são da cópia do modelo). Um
+//      documento até a 38 abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 38;
+export const VERSAO_DO_FORMATO = 39;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

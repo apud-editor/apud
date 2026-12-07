@@ -12,7 +12,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 1. **14d-3, os estilos de notas:** os estilos de notas, que hoje o Apud recusa ao importar (src/citacoes/estilo-importado.ts; 4a-3).
 2. **14e, as notas nas telas** (14d-1):
    - o acabamento de "Notas (ABNT)" na lista "Como citar" (a 14d-1 só a pôs na lista; `comoCitar` em src/referencias/como-citar.ts);
-   - o acabamento das linhas das notas nas Escolhas do autor (a forma das seguintes e o autor da nota curta já aparecem desde a 14d-1; o lugar das notas entra na 14d-2);
+   - o acabamento das linhas das notas nas Escolhas do autor (a forma das seguintes, o autor da nota curta e as expressões latinas já aparecem desde a 14d-1 e a 14d-2); a numeração, o lugar e o título das notas de fim (14d-2) estão só no Painel da Nota de rodapé, e podem entrar nas Escolhas do autor;
    - passim, Cf. e et seq. na janela da citação;
    - as prévias da janela da citação montam a citação como a última do texto: numa obra já citada, mostram a forma curta, e não a da vez (`chamadaComANota`, src/citacoes/notas.ts);
    - a citação escrita à mão no sistema de notas pode dar o aviso "a-mao-mudou" logo, porque o texto da pessoa vira a nota inteira.
@@ -143,6 +143,11 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
   - um trabalho arrumado à mão antes da 4b-6c e nunca salvo de novo, cujo modelo troque a logo, mostra "Logo não encontrada no arquivo". Basta abrir e salvar o trabalho antes de trocar a logo;
   - o texto do exemplo do Editor de modelo não é salvo, nem os dados da instituição escritos nele (o lugar deles é "Instituição e logo").
 - **Na lista de afiliações, o número da tela é o lugar na lista**, e o do PDF segue a ordem dos autores (3k-2). Se confundir, a lista pode se pôr sozinha na ordem do PDF.
+- **Das expressões latinas, da numeração e do lugar das notas (14d-2):**
+  - o editor não sabe a página: o cartão, o rótulo e a conferência mostram a latina e a forma de outra página, e só a Prévia e o PDF mostram a que vale;
+  - com a numeração a cada página, o editor mostra o número contínuo;
+  - as citações dentro de uma nota da pessoa contam para o op. cit. e o loc. cit., mas não ganham latina;
+  - com as notas no fim de cada capítulo, as notas de um elemento antes do texto (o Resumo) saem no fim do primeiro capítulo; com as notas no fim do trabalho, as de um apêndice saem num segundo bloco "Notas", no fim.
 - **Do sistema de notas (14d-1):**
   - sem um bloco da lista no texto, o editor mostra a nota na forma curta (o processador só monta a lista quando há bloco); o PDF sai certo;
   - na referência de um capítulo, a página da citação vem depois das páginas do capítulo: "… p. 9-30. p. 12." (a referência inteira, depois o localizador, como a norma pede);
@@ -204,3 +209,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 20. **O numérico** (14a-1 e 14a-2; o passo a passo está em `documentos/estado/14a-1.md` e `documentos/estado/14a-2.md`): um trabalho seu em ABNT no numérico, pelas Escolhas do autor, nas três formas, arrastar um parágrafo e o aviso das notas; o TCC de referência em Vancouver (`testes/artigos/tcc-saude-vancouver/`), com o PDF e o arrastar; e o editor sem travar ao escrever num trabalho grande em Vancouver.
 21. **A citação dentro da nota de rodapé** (14c; o passo a passo está em `documentos/estado/14c.md`): o "@", o "(Sobrenome, ano)" com o Tab e o "#" numa nota; "Numérico (ABNT)" e a volta; uma obra citada só na nota aparece na lista.
 22. **O sistema de notas** (14d-1; o passo a passo está em `documentos/estado/14d-1.md`): "Notas (ABNT)" em "Como citar"; a primeira nota com a referência completa e a segunda na forma curta; uma nota sua no meio, numa numeração só; a lista no fim; e a volta a "Autor e data (ABNT)" com o PDF igual.
+23. **As expressões latinas, a numeração e o lugar das notas** (14d-2; o passo a passo está em `documentos/estado/14d-2.md`): o Ibid. na mesma página e a forma curta depois da quebra, o op. cit. e o loc. cit., o cartão com as duas formas; a numeração por capítulo no editor e no PDF; as notas no fim de cada capítulo e no fim do trabalho, com o sumário.
