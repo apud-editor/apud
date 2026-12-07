@@ -29,6 +29,10 @@ export interface EscolhaDoAutor {
   nota?: string;
   /** O que a pessoa lê em cada opção, quando não é a própria opção ("Como citar", 14b-2). */
   rotulos?: Record<string, string>;
+  /** O grupo em que a escolha aparece na tela ("Notas", 14e): as escolhas seguidas do mesmo grupo ficam juntas. */
+  grupo?: string;
+  /** "texto": a escolha é um texto livre (o título das notas de fim), e não uma opção entre várias. `atual` é o texto. */
+  tipo?: "texto";
 }
 
 /** A primeira letra em maiúscula, para a opção aparecer como "Por extenso". */

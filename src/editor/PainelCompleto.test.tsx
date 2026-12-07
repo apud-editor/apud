@@ -101,4 +101,28 @@ describe("o painel completo", () => {
     expect(linhas).toEqual(["citação curta, até", "citação direta sem página"]);
     expect(html).toContain("Citação curta, até");
   });
+
+  it("um grupo de linhas de mais de um elemento, com título, depois das linhas do alvo (14e, “Notas”)", () => {
+    const html = renderToStaticMarkup(
+      <EdicaoDoModeloContexto.Provider value={{ nome: "Faculdade X", nomeDeCima: "ABNT 2025" }}>
+        <PainelCompleto
+          alvo={alvo({
+            elemento: "citacoes",
+            nome: "Como citar",
+            chave: "d",
+            linhas: ["citação curta, até"],
+            grupo: { titulo: "Notas", partes: [{ elemento: "citacoes", linhas: ["notas, forma das seguintes"] }, { elemento: "nota", linhas: ["numeração das notas", "lugar das notas", "título das notas de fim"] }] },
+          })}
+          base={abnt}
+          modelo={abnt}
+          aoMudarTodos={() => ({ ok: true, avisos: [] })}
+          aoFechar={() => {}}
+          aoAbrirPrevia={() => {}}
+        />
+      </EdicaoDoModeloContexto.Provider>,
+    );
+    const linhas = [...html.matchAll(/data-propriedade="([^"]+)"/g)].map((m) => m[1]);
+    expect(linhas).toEqual(["citação curta, até", "notas, forma das seguintes", "numeração das notas", "lugar das notas", "título das notas de fim"]);
+    expect(html.indexOf('aria-label="Notas"')).toBeGreaterThan(html.indexOf("citação curta, até"));
+  });
 });

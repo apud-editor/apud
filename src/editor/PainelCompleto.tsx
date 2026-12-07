@@ -56,6 +56,11 @@ export interface AlvoDoPainel {
   linha?: string;
   /** Só estas linhas, nesta ordem (uma parte das regras de citação, no Editor de modelo, 4b-6b). Sem abas. */
   linhas?: readonly string[];
+  /**
+   * Um grupo de linhas de mais de um elemento, com um título (14e, "Notas" na parte "Como citar" do Editor de
+   * modelo): as regras de citação e as da Nota de rodapé juntas. Vem depois das linhas do alvo.
+   */
+  grupo?: { titulo: string; partes: { elemento: string; linhas: readonly string[] }[] };
   /** O que vem antes das linhas (o estilo das referências e "Trocar o estilo…", uma nota). */
   antes?: ReactNode;
   /** Escreve (ou apaga, com undefined) as exceções do alvo. */
@@ -130,6 +135,20 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       return null;
     }
   }, [base, modelo, alvo?.elemento, alvo?.excecoes, alvo?.linhas, modo, edicao?.nome]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // O grupo (14e): cada parte é o painel de um elemento, só com as linhas pedidas.
+  const painelDoGrupo = useMemo(() => {
+    if (!alvo?.grupo) return [];
+    return alvo.grupo.partes.flatMap((parte) => {
+      try {
+        const p = soAsLinhas(painelDoElemento(base, modelo, parte.elemento, undefined, edicao?.nome), parte.linhas);
+        const ordem = new Map(parte.linhas.map((l, i) => [l, i]));
+        return p.secoes.map((secao) => ({ secao, linhas: ABAS.flatMap((a) => secao.abas[a]).sort((x, y) => ordem.get(x.propriedade)! - ordem.get(y.propriedade)!) })).filter((x) => x.linhas.length > 0);
+      } catch {
+        return [];
+      }
+    });
+  }, [base, modelo, alvo?.grupo, edicao?.nome]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Uma linha pedida pela busca do Editor de modelo: a aba dela, e a linha à vista.
   const linhaPedida = alvo?.linha;
@@ -218,6 +237,27 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
   const secoes = alvo.linhas
     ? painel.secoes.map((secao) => ({ secao, linhas: ABAS.flatMap((a) => secao.abas[a]) })).filter((x) => x.linhas.length > 0)
     : secoesDaAba(painel.secoes, aba);
+  const desenharSecao = (secao: Painel["secoes"][number], linhas: LinhaDoPainel[], comNome: boolean) => (
+    <section key={secao.elemento} className="pc-secao" aria-label={secao.nome}>
+      {comNome && <h3 className="pc-secao-nome">{secao.nome}</h3>}
+      {explicacaoDaSecao(modelo, secao.elemento) && <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, secao.elemento)}</p>}
+      {linhasNaTela(linhas).map((t) => (
+        <Linha
+          key={`${secao.elemento}/${t.linha.propriedade}`}
+          l={t.linha}
+          rotulo={t.rotulo}
+          controle={t.controle}
+          valor={valorNaTela(linhas, t.linha)}
+          exemplo={explicacaoDaLinha(modelo, secao.elemento, t.linha.propriedade, valorNaTela(linhas, t.linha))}
+          modo={modo}
+          frase={alvo.frase}
+          edicao={edicao}
+          aoEscrever={(texto) => escrever(t.linha, escritaDaLinha(t.linha, completarValor(t.linha, texto)))}
+          aoVoltar={() => voltar(t.linha)}
+        />
+      ))}
+    </section>
+  );
   const normaDiz = painel.secoes.flatMap((s) => s.oQueANormaDiz.map((r) => ({ ...r, secao: s.nome })));
   const temExcecoes = !!alvo.excecoes && Object.keys(alvo.excecoes).length > 0;
 
@@ -266,27 +306,13 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
 
       <div className="pc-linhas" role="tabpanel">
         {secoes.length === 0 && !alvo.linhas && <p className="dica">Nada nesta aba para {alvo.frase}.</p>}
-        {secoes.map(({ secao, linhas }, i) => (
-          <section key={secao.elemento} className="pc-secao" aria-label={secao.nome}>
-            {(painel.secoes.length > 1 || i > 0) && <h3 className="pc-secao-nome">{secao.nome}</h3>}
-            {explicacaoDaSecao(modelo, secao.elemento) && <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, secao.elemento)}</p>}
-            {linhasNaTela(linhas).map((t) => (
-              <Linha
-                key={`${secao.elemento}/${t.linha.propriedade}`}
-                l={t.linha}
-                rotulo={t.rotulo}
-                controle={t.controle}
-                valor={valorNaTela(linhas, t.linha)}
-                exemplo={explicacaoDaLinha(modelo, secao.elemento, t.linha.propriedade, valorNaTela(linhas, t.linha))}
-                modo={modo}
-                frase={alvo.frase}
-                edicao={edicao}
-                aoEscrever={(texto) => escrever(t.linha, escritaDaLinha(t.linha, completarValor(t.linha, texto)))}
-                aoVoltar={() => voltar(t.linha)}
-              />
-            ))}
+        {secoes.map(({ secao, linhas }, i) => desenharSecao(secao, linhas, painel.secoes.length > 1 || i > 0))}
+        {alvo.grupo && painelDoGrupo.length > 0 && (
+          <section className="pc-grupo" aria-label={alvo.grupo.titulo}>
+            <h3 className="pc-grupo-nome">{alvo.grupo.titulo}</h3>
+            {painelDoGrupo.map(({ secao, linhas }) => desenharSecao(secao, linhas, false))}
           </section>
-        ))}
+        )}
       </div>
 
       {normaDiz.length > 0 && (
