@@ -27,6 +27,6 @@ export function textoDoPedacoNoAviso(p: { texto: string; sobrescrito?: boolean }
  * o espaço que a pessoa deixou antes dela não aparece no editor (14b-2). `textoAntes` é o texto que vem
  * logo antes da citação; sem espaço no fim dele, não há o que colar.
  */
-export function chamadaColaNaPalavra(pedacos: ReadonlyArray<{ sobrescrito?: boolean }> | undefined, textoAntes: string | undefined): boolean {
+export function chamadaColaNaPalavra(pedacos: ReadonlyArray<{ texto: string; sobrescrito?: boolean }> | undefined, textoAntes: string | undefined): boolean {
   return !!pedacos?.[0]?.sobrescrito && /\s$/.test(textoAntes ?? "");
 }

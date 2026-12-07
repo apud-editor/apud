@@ -287,7 +287,7 @@ describe("a chamada sobrescrita cola na palavra, no editor (14b-2)", () => {
     expect(chamadaColaNaPalavra(numero, "como disse")).toBe(false);
     expect(chamadaColaNaPalavra(numero, undefined)).toBe(false);
     expect(chamadaColaNaPalavra([{ texto: "(1)" }], "como disse ")).toBe(false);
-    expect(chamadaColaNaPalavra([{ texto: "Silva ", sobrescrito: undefined }, { texto: "1", sobrescrito: true }], "ver ")).toBe(false);
+    expect(chamadaColaNaPalavra([{ texto: "Silva " }, { texto: "1", sobrescrito: true }], "ver ")).toBe(false);
     expect(chamadaColaNaPalavra(undefined, "ver ")).toBe(false);
   });
 });
