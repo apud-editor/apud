@@ -411,8 +411,9 @@ export function faixasDaFolha(
   modelo: ModeloResolvido,
   semIdentificacao: boolean,
   arrumadas?: FaixasDaFolhaNoDocumento,
+  abertura?: Abertura,
 ): Faixa[] {
-  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ tipo: "dado", campo, rotulo, ...valorDaPeca(campo, dados, modelo), ...extra });
+  const p = (campo: CampoDaPeca, rotulo: string, extra: Partial<Peca> = {}): Peca => ({ tipo: "dado", campo, rotulo, ...valorDaPeca(campo, dados, modelo, abertura), ...extra });
   const naPaginaDeTitulo = tipo === "paginaDeTitulo";
   const escondida = semIdentificacao ? { escondido: true } : {};
   const autoria = () =>
@@ -446,6 +447,11 @@ export function faixasDaFolha(
         return p("dataDeEntrega", "Data de entrega", { dica: "Sai por extenso, como 29 de novembro de 2026." });
       case "dataDeAprovacao":
         return p("dataDeAprovacao", "Data da aprovação", { dica: "Vem depois da aprovação. Em branco, a folha sai com o espaço para preencher à mão." });
+      // 3n-1b (decisão 38, item 9): as datas do artigo e os títulos dos resumos (a tela de verdade é da 3n-4b).
+      case "datasDeSubmissaoEAprovacao":
+        return p("datasDeSubmissaoEAprovacao", ROTULO_DO_CAMPO.datasDeSubmissaoEAprovacao, { dica: "A data de submissão e a de aprovação ficam em Configurações › Dados." });
+      case "tituloEmOutroIdioma":
+        return p("tituloEmOutroIdioma", ROTULO_DO_CAMPO.tituloEmOutroIdioma, { dica: "Vem do título escrito em cada resumo em outro idioma." });
       case "banca": {
         const linhas = linhasDoDado("banca", dados, modelo, tipo);
         return p("banca", "Banca examinadora", {
@@ -523,6 +529,10 @@ const ROTULO_DO_CAMPO: Record<CampoDaPeca, string> = {
   notaDoAutor: "Nota do autor",
   dataDeAprovacao: "Data da aprovação",
   banca: "Banca examinadora",
+  areaDeConcentracao: "Área de concentração",
+  datasDeSubmissaoEAprovacao: "Datas de submissão e aprovação",
+  tituloEmOutroIdioma: "Título em outro idioma",
+  identificacaoEDisponibilidade: "Identificação e disponibilidade",
 };
 
 /**
@@ -535,7 +545,7 @@ export function funcaoPadraoDoOrientador(modelo: ModeloResolvido): string {
 }
 
 /** O valor que a peça mostra e o que vai no campo ao editar. */
-function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido): { valor: string; editavel: string } {
+function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido, abertura?: Abertura): { valor: string; editavel: string } {
   switch (campo) {
     case "autores": {
       const nomes = d.autores.map((a) => a.trim()).filter(Boolean);
@@ -556,6 +566,11 @@ function valorDaPeca(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResol
     }
     case "natureza":
       return { valor: naturezaDoTrabalho(d), editavel: d.natureza ?? "" };
+    case "datasDeSubmissaoEAprovacao":
+    case "tituloEmOutroIdioma": {
+      const linhas = linhasDoDado(campo, d, modelo, "capa", abertura);
+      return { valor: linhas.join("; "), editavel: linhas.join("\n") };
+    }
     // Etapa 3h: a afiliação junta o curso e a instituição; a nota do autor tem quatro partes.
     case "afiliacao": {
       // Etapa 3k-1b: com a lista de afiliações, as afiliações; sem ela, o curso e a instituição.
@@ -606,6 +621,10 @@ export function mudarPeca(d: DadosDoTrabalho, campo: CampoDaPeca, escrito: strin
     }
     case "banca":
       return { ok: false, erro: "A banca tem um campo para cada membro: mude em Configurações › Dados." };
+    case "datasDeSubmissaoEAprovacao":
+      return { ok: false, erro: "As duas datas ficam em Configurações › Dados." };
+    case "tituloEmOutroIdioma":
+      return { ok: false, erro: "O título em outro idioma vem do resumo: escreva no resumo de cada idioma." };
     case "natureza": {
       const novo = { ...d };
       const t = escrito.trim();

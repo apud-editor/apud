@@ -728,6 +728,18 @@ export interface DadosDoTrabalho {
    * ordem dos autores (afiliacoesDoTrabalho, em conversor/afiliacoes.ts).
    */
   afiliacoes?: Afiliacao[];
+  /**
+   * 3n-1b (decisão 38, item 2): a frase da folha de aprovação, quando a
+   * faculdade escreve uma própria ("Esta Monografia foi julgada adequada…").
+   * Ausente: a folha de aprovação mostra a natureza, como a folha de rosto.
+   */
+  textoDaFolhaDeAprovacao?: string;
+  /** 3n-1b (decisão 38, item 2): a área de concentração (NBR 14724), numa linha própria. */
+  areaDeConcentracao?: string;
+  /** 3n-1b (decisão 38, item 9): a data em que o artigo foi submetido (NBR 6022), ao lado da de aprovação. */
+  dataDeSubmissao?: Data;
+  /** 3n-1b (decisão 38, item 9): a identificação e a disponibilidade do artigo (NBR 6022): o endereço, o DOI. */
+  identificacaoEDisponibilidade?: string;
 }
 
 /**
@@ -879,6 +891,11 @@ export const CAMPOS_DAS_PECAS = [
   // Etapa 3j: a folha de aprovação.
   "dataDeAprovacao",
   "banca",
+  // 3n-1b (decisão 38, itens 2 e 9): a folha de aprovação da faculdade e o artigo em ABNT (NBR 6022).
+  "areaDeConcentracao",
+  "datasDeSubmissaoEAprovacao",
+  "tituloEmOutroIdioma",
+  "identificacaoEDisponibilidade",
 ] as const;
 export type CampoDaPeca = (typeof CAMPOS_DAS_PECAS)[number];
 

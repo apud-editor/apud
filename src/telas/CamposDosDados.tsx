@@ -39,7 +39,12 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
   const comAfiliacoes = completo && !!dados.afiliacoes?.length;
   const anoErrado = Number.isNaN(lerAno(textoDoAno)) ? "Escreva o ano com números, como 2026." : erros.ano;
 
-  const campo = (chave: "subtitulo" | "curso" | "instituicao" | "orientador" | "cidade" | "disciplina", rotulo: string, dica?: string, inteiro = false) => (
+  const campo = (
+    chave: "subtitulo" | "curso" | "instituicao" | "orientador" | "cidade" | "disciplina" | "areaDeConcentracao" | "identificacaoEDisponibilidade",
+    rotulo: string,
+    dica?: string,
+    inteiro = false,
+  ) => (
     <label className={`campo-form ${inteiro ? "inteiro" : ""}`} htmlFor={id(chave)}>
       {rotulo}
       <input id={id(chave)} value={dados[chave] ?? ""} onChange={(e) => mudar({ [chave]: e.target.value })} autoComplete="off" />
@@ -164,6 +169,14 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
               />
               <span className="dica-form">Sai na página de título da APA.</span>
             </label>
+            {/* 3n-1b (decisão 38, itens 2 e 9): a tela de verdade é da 3n-4b. */}
+            {campo("areaDeConcentracao", "Área de concentração", "Sai pela peça “Área de concentração”.")}
+            <label className="campo-form" htmlFor={id("submissao")}>
+              Data de submissão
+              <input id={id("submissao")} type="date" value={dataParaCampo(dados.dataDeSubmissao)} onChange={(e) => mudar({ dataDeSubmissao: dataDoCampo(e.target.value) })} />
+              <span className="dica-form">Do artigo (NBR 6022), pela peça “Datas de submissão e aprovação”.</span>
+            </label>
+            {campo("identificacaoEDisponibilidade", "Identificação e disponibilidade", "O endereço ou o DOI do artigo (NBR 6022).", true)}
           </>
         )}
       </div>
@@ -303,6 +316,17 @@ function DadosDaFolhaDeAprovacao({
           value={dataParaCampo(dados.dataDeAprovacao)}
           onChange={(e) => aoMudar({ ...dados, dataDeAprovacao: dataDoCampo(e.target.value) })}
         />
+      </label>
+      <label className="campo-form inteiro" htmlFor={id("texto-da-aprovacao")}>
+        Texto da folha de aprovação
+        <textarea
+          id={id("texto-da-aprovacao")}
+          rows={3}
+          value={dados.textoDaFolhaDeAprovacao ?? ""}
+          placeholder={naturezaDoTrabalho(dados) || "Em branco, sai a natureza do trabalho, como na folha de rosto."}
+          onChange={(e) => aoMudar({ ...dados, textoDaFolhaDeAprovacao: e.target.value })}
+        />
+        <span className="dica-form">Quando a faculdade tem uma frase própria. Em branco, sai a natureza do trabalho.</span>
       </label>
       <div className="campo-form inteiro">
         <span id={id("banca")}>Banca examinadora</span>

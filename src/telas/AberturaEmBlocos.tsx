@@ -306,6 +306,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
               <BlocoNaTela
                 chave={chave}
                 bloco={b}
+                abertura={abertura}
                 dados={dados}
                 modelo={modelo}
                 nomeDaNorma={nomeDaNorma}
@@ -562,6 +563,8 @@ function MenuDeAdicionar({
 interface PropsDoBloco {
   chave: string;
   bloco: BlocoDaAbertura;
+  /** 3n-1b: a Abertura inteira, para a peça "título em outro idioma" (os títulos dos resumos). */
+  abertura: Abertura;
   dados: DadosDoTrabalho;
   modelo: ModeloResolvido;
   nomeDaNorma: string;
@@ -613,6 +616,7 @@ function BlocoNaTela(p: PropsDoBloco) {
         <FolhaEmFaixas
           tipo={b.tipo as FolhaComPecas}
           bloco={b}
+          abertura={p.abertura}
           dados={p.dados}
           modelo={p.modelo}
           nomeDoModelo={p.modelo.identificacao.nome}

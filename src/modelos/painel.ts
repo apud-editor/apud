@@ -190,9 +190,27 @@ const DAS_FAIXAS_COM_DATA: Linha[] = [...DAS_FAIXAS, DA_DATA];
 /** A nota do autor: o lugar do rótulo, o rótulo e o tamanho (os parágrafos seguem o alinhamento e o recuo do texto). */
 const DA_NOTA_DO_AUTOR: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "destaque do rótulo", "tamanho"];
 /** A banca (etapa 3j): o lugar, o rótulo, a linha da assinatura e a forma de cada membro. */
-const DA_BANCA: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "destaque do rótulo", "largura da linha", "espaço para a assinatura", "separador da função", "função do orientador", "tamanho"];
+const DA_BANCA: Linha[] = [
+  "posição",
+  "afastar",
+  "espaço antes",
+  "rótulo",
+  "destaque do rótulo",
+  "largura da linha",
+  "espaço para a assinatura",
+  "separador da função",
+  "função do orientador",
+  // 3n-1b (decisão 38, item 6).
+  "função",
+  "instituição",
+  "tamanho",
+];
 /** A data da aprovação (etapa 3j): a forma de uma peça, o rótulo e o que sai sem a data. */
-const DA_DATA_DE_APROVACAO: Linha[] = [...DAS_PECAS, "rótulo", "sem data", DA_DATA];
+const DA_DATA_DE_APROVACAO: Linha[] = [...DAS_PECAS, "rótulo", "sem data", "cidade antes da data", DA_DATA];
+/** 3n-1b (decisão 38, itens 2, 3 e 9): o título com o lugar do subtítulo, a área de concentração e as datas do artigo. */
+const DO_TITULO: Linha[] = [...DAS_PECAS, "subtítulo"];
+const DA_AREA: Linha[] = [...DAS_PECAS, "rótulo"];
+const DAS_DATAS_DO_ARTIGO: Linha[] = [...DAS_PECAS, "rótulo da submissão", "rótulo da aprovação", DA_DATA];
 /** A afiliação (etapa 3k-1b): a forma de uma peça, a forma das afiliações (lista com números ou nota de rodapé) e quando há números. */
 const DA_AFILIACAO: Linha[] = [...DAS_PECAS, "forma", "números"];
 /** O apêndice e o anexo (etapa 3g), com a folha que separa (3n-1b). */
@@ -296,7 +314,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.epigrafe": ["autoria", "posição"],
   "abertura.paginaEmBranco": [],
   "abertura.agradecimentos": ["título", "página nova"],
-  "abertura.resumo": [...IDIOMAS_DOS_RESUMOS.map((i) => `título em ${i}`), "entrelinha", "recuo da primeira linha", "página nova"],
+  // 3n-1b (NBR 6022): o texto logo depois do resumo, no artigo (a regra é da Abertura; aparece no resumo, onde se procura).
+  "abertura.resumo": [...IDIOMAS_DOS_RESUMOS.map((i) => `título em ${i}`), "entrelinha", "recuo da primeira linha", "página nova", { p: "texto em página nova", em: "abertura" }],
   "abertura.resumo.palavrasChave": [...IDIOMAS_DOS_RESUMOS.map((i) => `rótulo em ${i}`), "destaque do rótulo", "separador", "final", "espaço antes", "recuo da primeira linha"],
   "abertura.sumario": ["título", "ligação até a página", "página nova", "níveis"],
   // Etapa 3g: as listas da abertura e as partes depois do texto.
@@ -312,6 +331,9 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.pecas.banca": DA_BANCA,
   "abertura.pecas.dataDeAprovacao": DA_DATA_DE_APROVACAO,
   "abertura.pecas.afiliacao": DA_AFILIACAO,
+  "abertura.pecas.titulo": DO_TITULO,
+  "abertura.pecas.areaDeConcentracao": DA_AREA,
+  "abertura.pecas.datasDeSubmissaoEAprovacao": DAS_DATAS_DO_ARTIGO,
   // As peças da página de título (etapa 3h): as mesmas linhas das da capa.
   "abertura.paginaDeTitulo.pecas": DAS_PECAS,
   "abertura.paginaDeTitulo.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
@@ -319,6 +341,9 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.paginaDeTitulo.pecas.banca": DA_BANCA,
   "abertura.paginaDeTitulo.pecas.dataDeAprovacao": DA_DATA_DE_APROVACAO,
   "abertura.paginaDeTitulo.pecas.afiliacao": DA_AFILIACAO,
+  "abertura.paginaDeTitulo.pecas.titulo": DO_TITULO,
+  "abertura.paginaDeTitulo.pecas.areaDeConcentracao": DA_AREA,
+  "abertura.paginaDeTitulo.pecas.datasDeSubmissaoEAprovacao": DAS_DATAS_DO_ARTIGO,
 };
 
 /** As partes de um elemento, que o painel mostra em seções depois da dele. */

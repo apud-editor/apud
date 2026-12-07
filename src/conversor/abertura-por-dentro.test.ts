@@ -232,3 +232,133 @@ describe("a folha que separa os apêndices e os anexos (3n-1b, ideia 22; reabre 
     expect(pdf.filter((p) => textoDa(p).includes("APÊNDICES"))).toHaveLength(1);
   });
 });
+
+describe("a folha de aprovação da faculdade (3n-1b, decisão 38, itens 2, 3 e 6)", () => {
+  const FRASE = "Este Trabalho foi julgado adequado e aprovado pelo Curso de Psicologia";
+  const comFolhaDaUnivali = (d: Documento): Documento => {
+    const i = d.abertura.blocos.findIndex((b) => b.tipo === "folhaDeRosto");
+    const folha: BlocoDaAbertura = {
+      tipo: "folhaDeAprovacao",
+      faixas: {
+        topo: [{ tipo: "dado", campo: "autores" }],
+        meio: [
+          { tipo: "dado", campo: "titulo" },
+          { tipo: "dado", campo: "subtitulo" },
+          { tipo: "dado", campo: "natureza" },
+          { tipo: "dado", campo: "areaDeConcentracao" },
+          { tipo: "dado", campo: "dataDeAprovacao" },
+        ],
+        pe: [{ tipo: "dado", campo: "banca" }],
+      },
+    };
+    return {
+      ...d,
+      dados: {
+        ...d.dados,
+        textoDaFolhaDeAprovacao: `${FRASE}, da Universidade do Vale do Itajaí.`,
+        areaDeConcentracao: "Psicologia Clínica",
+        dataDeAprovacao: { ano: 2026, mes: 12, dia: 10 },
+        banca: [{ orientador: true, titulacao: "Profa. Dra.", instituicao: "UNIVALI" }],
+      },
+      abertura: { ...d.abertura, blocos: [...d.abertura.blocos.slice(0, i + 1), folha, ...d.abertura.blocos.slice(i + 1)] },
+    };
+  };
+  const UNIVALI = {
+    "Abertura › Peças › Título › subtítulo": "na linha de baixo",
+    "Abertura › Peças › Data de aprovação › cidade antes da data": "sim",
+    "Abertura › Peças › Banca › função": "na linha de baixo",
+    "Abertura › Peças › Banca › instituição": "na linha do nome",
+  };
+
+  it("as regras de hoje: a folha mostra a frase da faculdade no lugar da natureza; o resto como antes", async () => {
+    const pdf = await lerPdf(montar("abnt.txt", {}, comFolhaDaUnivali));
+    const folha = pdf[paginaCom(pdf, FRASE)];
+    expect(textoDa(folha)).not.toContain("Trabalho apresentado à disciplina");
+    expect(textoDa(folha)).toContain("Área de concentração: Psicologia Clínica");
+    expect(textoDa(folha)).toContain("Aprovado em: 10 de dezembro de 2026");
+    expect(linhaQueComeca(folha, "Profa. Dra. Marta Ribeiro")!.texto).toBe("Profa. Dra. Marta Ribeiro – Orientador(a)");
+    expect(textoDa(folha)).toContain("UNIVALI");
+    // A folha de rosto continua com a natureza.
+    expect(paginaCom(pdf, "Trabalho apresentado à disciplina")).toBeGreaterThanOrEqual(0);
+  });
+
+  it("como a Univali: o subtítulo embaixo, a cidade antes da data e a instituição na linha do nome, com a função embaixo", async () => {
+    const pdf = await lerPdf(montar("abnt.txt", UNIVALI, comFolhaDaUnivali));
+    const folha = pdf[paginaCom(pdf, FRASE)];
+    const ls = linhas(folha).map((l) => l.texto);
+    const titulo = ls.findIndex((l) => /acolhimento em saúde mental ?:$/i.test(l));
+    expect(titulo, ls.join(" | ")).toBeGreaterThanOrEqual(0);
+    expect(ls[titulo + 1]).toMatch(/^relato de uma experiência de estágio$/i);
+    expect(textoDa(folha)).toContain("Aprovado em: Itajaí, 10 de dezembro de 2026");
+    const nome = ls.indexOf("Profa. Dra. Marta Ribeiro – UNIVALI");
+    expect(nome, ls.join(" | ")).toBeGreaterThanOrEqual(0);
+    expect(ls[nome + 1]).toBe("Orientador(a)");
+  });
+});
+
+describe("o artigo em ABNT (3n-1b, NBR 6022; decisão 38, item 9)", () => {
+  const comoArtigo = (d: Documento): Documento => ({
+    ...d,
+    dados: {
+      ...d.dados,
+      tipo: "artigo",
+      dataDeSubmissao: { ano: 2026, mes: 9, dia: 1 },
+      dataDeAprovacao: { ano: 2026, mes: 11, dia: 20 },
+      identificacaoEDisponibilidade: "Disponível em: https://revista.exemplo.org/artigo/42",
+    },
+    abertura: {
+      ...d.abertura,
+      blocos: [
+        {
+          tipo: "paginaDeTitulo",
+          faixas: {
+            topo: [
+              { tipo: "dado", campo: "titulo" },
+              { tipo: "dado", campo: "subtitulo" },
+              { tipo: "dado", campo: "tituloEmOutroIdioma" },
+              { tipo: "dado", campo: "autores" },
+              { tipo: "dado", campo: "datasDeSubmissaoEAprovacao" },
+              { tipo: "dado", campo: "identificacaoEDisponibilidade" },
+            ],
+            meio: [],
+            pe: [],
+          },
+        },
+        ...d.abertura.blocos.filter((b) => b.tipo === "resumo").map((b) => ({ ...b, excecoes: { "página nova": "não" } }) as BlocoDaAbertura),
+      ],
+    },
+  });
+  const AJUSTES = { "Abertura › Página de título › ocupa uma página própria": "não" };
+  const TITULO_EN = "Welcoming in mental health: an internship experience report";
+
+  it("o texto começa logo depois do resumo, na mesma página (a regra “menos em artigo” da ABNT)", async () => {
+    const pdf = await lerPdf(montar("abnt.txt", AJUSTES, comoArtigo, true));
+    const resumo = paginaCom(pdf, "ABSTRACT");
+    expect(resumo).toBeGreaterThanOrEqual(0);
+    expect(inicioDoTexto(pdf)).toBe(resumo);
+    // No Em branco (e num trabalho que não é artigo), o texto continua numa página nova.
+    const tcc = await lerPdf(montar("abnt.txt", AJUSTES, (d) => ({ ...comoArtigo(d), dados: { ...comoArtigo(d).dados, tipo: "tcc" } }), true));
+    expect(inicioDoTexto(tcc)).toBe(paginaCom(tcc, "ABSTRACT") + 1);
+    const naoNoModelo = await lerPdf(montar("abnt.txt", { ...AJUSTES, "Abertura › texto em página nova": "sim" }, comoArtigo, true));
+    expect(inicioDoTexto(naoNoModelo)).toBe(paginaCom(naoNoModelo, "ABSTRACT") + 1);
+  });
+
+  it("o título em outro idioma logo abaixo do título (e o resumo não o repete), as datas e a identificação", async () => {
+    const pdf = await lerPdf(montar("abnt.txt", AJUSTES, comoArtigo, true));
+    const primeira = textoDa(pdf[0]);
+    expect(primeira).toContain(TITULO_EN);
+    expect(primeira).toContain("Data de submissão: 1 de setembro de 2026");
+    expect(primeira).toContain("Data de aprovação: 20 de novembro de 2026");
+    expect(primeira).toContain("Disponível em: https://revista.exemplo.org/artigo/42");
+    expect(pdf.filter((p) => textoDa(p).includes(TITULO_EN))).toHaveLength(1);
+    // Sem a peça, o resumo em inglês mostra o título, como antes.
+    const semPeca = (d: Documento) => {
+      const a = comoArtigo(d);
+      const [titulo, ...resto] = a.abertura.blocos;
+      if (titulo.tipo !== "paginaDeTitulo" || !titulo.faixas) throw new Error("sem página de título");
+      return { ...a, abertura: { ...a.abertura, blocos: [{ ...titulo, faixas: { ...titulo.faixas, topo: titulo.faixas.topo.filter((p) => p.tipo !== "dado" || p.campo !== "tituloEmOutroIdioma") } }, ...resto] } };
+    };
+    const comResumo = await lerPdf(montar("abnt.txt", AJUSTES, semPeca, true));
+    expect(textoDa(comResumo[paginaCom(comResumo, "ABSTRACT")])).toContain(TITULO_EN);
+  });
+});

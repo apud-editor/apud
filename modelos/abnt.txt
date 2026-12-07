@@ -233,6 +233,11 @@ espaço entre as referências: 1 linha em branco | NBR 6023:2025 (UFRB)
 # da seção primária (página nova nos trabalhos acadêmicos, não no artigo).
 página nova: menos em artigo            | NBR 14724:2024, que não fixa a página nova (como a seção primária) | ajustável
 
+== Abertura ==
+# 3n-1b: no artigo, o texto começa logo depois do resumo e das palavras-chave,
+# na mesma página (NBR 6022:2018); nos outros trabalhos, numa página nova.
+texto em página nova: menos em artigo   | NBR 6022:2018 | ajustável
+
 == Abertura › Capa ==
 # O Apud monta o trabalho na ordem destas linhas e pula os opcionais que
 # a pessoa não preencheu. Títulos centralizados e sem número: ver a seção
@@ -257,6 +262,8 @@ rótulo do professor: Professor(a):      | NBR 14724:2024, que não fixa o rótu
 == Abertura › Peças › Título ==
 # Revisão 8: a norma não fixa o destaque do título na capa nem na folha de rosto.
 destaque: negrito                       | NBR 14724:2024, que não fixa o destaque | ajustável
+# 3n-1b: o subtítulo depois de dois-pontos (NBR 14724); a linha é da faculdade.
+subtítulo: na mesma linha               | NBR 14724:2024, que não fixa a linha do subtítulo | ajustável
 
 == Abertura › Peças › Afiliação ==
 # Etapa 3k-1b: a NBR 6022 (artigo) recomenda os dados de vínculo do autor numa
@@ -281,6 +288,7 @@ entrelinha: simples                     | valor do código da versão 1
 # não fixa como escrever. Sem a data, sai o espaço para preencher à mão.
 rótulo: Aprovado em:                    | NBR 14724:2024, que não fixa o rótulo | ajustável
 sem data: ____/____/______              | NBR 14724:2024: a data vem depois da aprovação | ajustável
+cidade antes da data: não               | NBR 14724:2024, que não fixa como escrever a data | ajustável
 
 == Abertura › Peças › Banca ==
 # Etapa 3j: a NBR 14724 pede o nome, a titulação, a instituição e a assinatura
@@ -290,6 +298,18 @@ rótulo: Banca examinadora               | NBR 14724:2024, que não fixa o rótu
 destaque do rótulo: negrito             | NBR 14724:2024, que não fixa o destaque | ajustável
 separador da função: travessão          | NBR 14724:2024, que não fixa a forma | ajustável
 função do orientador: Orientador(a)     | NBR 14724:2024, que não fixa a forma (UFV 2026) | ajustável
+# 3n-1b: a NBR 14724 não fixa a disposição (a Univali põe a instituição na linha do nome e a função embaixo).
+função: na linha do nome                | NBR 14724:2024, que não fixa a disposição | ajustável
+instituição: na linha de baixo          | NBR 14724:2024, que não fixa a disposição | ajustável
+
+== Abertura › Peças › Área de concentração ==
+# 3n-1b: a NBR 14724 pede a área de concentração na folha de rosto e na de aprovação, sem fixar o rótulo.
+rótulo: Área de concentração:           | NBR 14724:2024, que não fixa o rótulo | ajustável
+
+== Abertura › Peças › Datas de submissão e aprovação ==
+# 3n-1b: a NBR 6022 pede as datas de submissão e de aprovação do artigo, sem fixar os rótulos.
+rótulo da submissão: Data de submissão: | NBR 6022:2018, que não fixa o rótulo | ajustável
+rótulo da aprovação: Data de aprovação: | NBR 6022:2018, que não fixa o rótulo | ajustável
 
 == Abertura › Página de título › Peças › Afiliação ==
 # A ABNT não pede página de título; quem a põe (o bloco de abertura de um

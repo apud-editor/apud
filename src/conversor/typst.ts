@@ -88,7 +88,17 @@ import {
   type ReferenciaDaObra,
 } from "../documento/modelo";
 import { caminhosDasImagens, imagensDoTrabalho, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
-import { afiliacoesDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha, membrosDaBanca, textoDaPeca, type MembroNaFolha, type PedacoDaPeca } from "./pecas";
+import {
+  afiliacoesDaFolha,
+  ELEMENTO_DA_FOLHA,
+  elementoDaPeca,
+  faixasDaFolha,
+  membrosDaBanca,
+  textoDaPeca,
+  tituloEmOutroIdiomaNaFolha,
+  type MembroNaFolha,
+  type PedacoDaPeca,
+} from "./pecas";
 import {
   cabecalhoComTituloCurto,
   paginaDeTituloPropria,
@@ -97,6 +107,7 @@ import {
   elementosDaAbertura,
   idiomaParaTypst,
   linhasDaErrata,
+  ocupaAFolha,
   palavrasChave,
   paginaNovaPodeSair,
   rotulosDoResumo,
@@ -1224,6 +1235,8 @@ interface PecaNaFolha {
   entre: string;
   /** A peça sai sozinha, com a forma dela (a nota do autor: o rótulo e os parágrafos). */
   bloco?: boolean;
+  /** 3n-1b: no título, o subtítulo que vem junto vai na linha de baixo. */
+  subtituloEmbaixo?: boolean;
   /** O texto já escapado, antes do destaque, e o destaque (para juntar o título e o subtítulo). */
   bruto?: string;
   destaque?: Destaque;
@@ -1265,7 +1278,7 @@ function bancaParaTypst(membros: MembroNaFolha[], l: LeitorDoBloco, el: string, 
   const itens: string[] = [`set text(size: ${peca.tamanho})`, `set par(leading: ${peca.entre}, spacing: ${peca.entre}, justify: false, first-line-indent: 0pt)`];
   if (rotulo) itens.push(noLugar(`[${aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(rotulo)}]` : escaparTexto(rotulo))}]`));
   for (const membro of membros) {
-    const linhas = [membro.nome, membro.instituicao].filter(Boolean).map(escaparTexto).join(" \\\n");
+    const linhas = [membro.nome, ...membro.deBaixo].filter(Boolean).map(escaparTexto).join(" \\\n");
     if (!semEspaco(espaco)) itens.push(`v(${espacoTypst(espaco, m.passo)})`);
     itens.push(noLugar(`block(width: ${largura}, {\n    set align(${lado})\n    block(below: 0.4em, line(length: 100%, stroke: 0.5pt))\n    [${linhas}]\n  })`));
   }
@@ -1329,7 +1342,7 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
         : `rect(width: ${largura}, height: ${largura}, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Logo não encontrada no arquivo]))`;
       return { ...base, codigo, logo: true };
     }
-    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao, folha, afiliacoes);
+    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao, folha, afiliacoes, doc.abertura);
     if (t.escondida) return { ...base, codigo: "", logo: false };
     // A afiliação na nota de rodapé (ABNT) não ocupa lugar: ela sai no pé da página, pelas chamadas dos autores.
     if (!t.linhas.length || t.emNota) return undefined;
@@ -1344,7 +1357,9 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
     const d = l.destaque(el, "destaque");
     const linhas = (t.pedacos ? t.pedacos.map((ps) => ps.map(pedacoParaTypst).join("")) : t.linhas.map(escaparTexto)).join(" \\\n");
     const comMaiusculas = d.maiusculas ? `#upper[${linhas}]` : linhas;
-    return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false, bruto: comMaiusculas, destaque: d };
+    // 3n-1b (decisão 38, item 3): o subtítulo na linha de baixo do título, com os dois-pontos no fim do título.
+    const subtituloEmbaixo = p.tipo === "dado" && p.campo === "titulo" && l.texto(el, "subtítulo") === "na linha de baixo";
+    return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false, bruto: comMaiusculas, destaque: d, ...(subtituloEmbaixo ? { subtituloEmbaixo } : {}) };
   };
 
   // Um trecho: peças seguidas que saem juntas, com a mesma posição e a mesma letra.
@@ -1361,9 +1376,10 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
         const tituloESub = anterior.tipo === "dado" && anterior.campo === "titulo" && p.peca.tipo === "dado" && p.peca.campo === "subtitulo";
         const a = t.pecas[i - 1];
         // Título e subtítulo com o mesmo destaque (a APA): o destaque vale para os dois, com os dois-pontos.
+        const doisPontos = a.subtituloEmbaixo ? ": \\\n" : ": ";
         if (tituloESub && i === 1 && a.bruto !== undefined && p.bruto !== undefined && mesmoDestaque(a.destaque, p.destaque)) {
-          conteudo = aplicarDestaque(a.destaque!, `${a.bruto}: ${p.bruto}`);
-        } else conteudo += tituloESub ? `: ${p.codigo}` : ` \\\n${p.codigo}`;
+          conteudo = aplicarDestaque(a.destaque!, `${a.bruto}${doisPontos}${p.bruto}`);
+        } else conteudo += tituloESub ? `${doisPontos}${p.codigo}` : ` \\\n${p.codigo}`;
       }
     }
     if (primeira.bloco) return conteudo;
@@ -1645,7 +1661,8 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         break;
       }
       case "resumo":
-        partes.push(resumoParaTypst(el.resumo, r, m, e));
+        // 3n-1b (NBR 6022): com o título em outro idioma numa folha, o resumo em outro idioma não o repete.
+        partes.push(resumoParaTypst(el.resumo, r, m, e, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc.abertura, m.modelo, doc.dados)));
         break;
       case "sumario":
         partes.push(sumarioParaTypst(doc, r, m));
@@ -1683,6 +1700,14 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
   if (elementos[elementos.length - 1]?.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(m.modelo)) {
     partes[partes.length - 1] = partes[partes.length - 1].replace(/\n?#pagebreak\(\)\n$/, "\n");
   }
+  // 3n-1b (decisão 38, item 9): no artigo em ABNT (NBR 6022), o texto começa logo depois do resumo, na mesma página.
+  // Só depois de um elemento que não ocupa a folha inteira (o resumo, o sumário...).
+  const ultimo = elementos[elementos.length - 1];
+  const textoEmPaginaNova = r.texto("abertura", "texto em página nova");
+  const semPaginaNova = textoEmPaginaNova === "não" || (textoEmPaginaNova === "menos em artigo" && m.tipoDoTrabalho === "artigo");
+  if (ultimo && semPaginaNova && !ocupaAFolha(ultimo.tipo, m.modelo)) {
+    partes[partes.length - 1] = partes[partes.length - 1].replace(/\n?#pagebreak\(\)\n$/, "\n");
+  }
   // Etapa 3k-1a, frente e verso: cada elemento antes do texto começa no anverso (página ímpar), com uma página em
   // branco no verso quando precisa. A ficha catalográfica fica no verso da folha de rosto (NBR 14724).
   if (emFrenteEVerso(m.modelo)) {
@@ -1705,7 +1730,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
  * O rótulo de cada idioma vem do modelo (o Em branco tem os de português,
  * inglês, espanhol, francês, italiano e alemão; um idioma sem rótulo usa o do inglês).
  */
-function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita): string {
+function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita, semOTitulo = false): string {
   // Os rótulos do modelo para o idioma, ou os escritos pela pessoa (o resumo em "Outro idioma…", etapa 3j).
   const { rotulo, rotuloDasPalavrasChave: rotuloDasPalavras } = rotulosDoResumo(r.modelo, resumo);
   const k = r.numero("abertura.resumo", "entrelinha");
@@ -1719,7 +1744,7 @@ function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita): str
   const idioma = idiomaParaTypst(resumo.idioma);
   const justificado = r.texto("texto", "alinhamento") === "justificado";
   const linhas = [
-    resumo.titulo?.trim() ? `#align(center, block(below: ${m.passo})[#strong[${escaparTexto(resumo.titulo.trim())}]])` : "",
+    resumo.titulo?.trim() && !semOTitulo ? `#align(center, block(below: ${m.passo})[#strong[${escaparTexto(resumo.titulo.trim())}]])` : "",
     rotuloDeSecao(rotulo, r),
     `#{`,
     idioma ? `  set text(lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""})` : "",

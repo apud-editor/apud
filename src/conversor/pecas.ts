@@ -19,9 +19,12 @@
 import {
   CAMPOS_DAS_PECAS,
   FAIXAS,
+  FOLHAS_EM_FAIXAS,
   PARTES_DA_NOTA_DO_AUTOR,
+  type Abertura,
   type CampoDaPeca,
   type DadosDoTrabalho,
+  type Data,
   type FaixasDaFolha,
   type FolhaEmFaixas,
   type MembroDaBanca,
@@ -251,6 +254,7 @@ export function textoDaPeca(
   semIdentificacao: boolean,
   folha: FolhaEmFaixas = "capa",
   afiliacoes?: AfiliacoesNaFolha,
+  abertura?: Abertura,
 ): TextoDaPeca {
   if (p.tipo === "logo") return { linhas: [], escondida: false, soAqui: false };
   if (p.tipo === "texto") return { linhas: linhasDe(p.texto), escondida: false, soAqui: true };
@@ -273,7 +277,26 @@ export function textoDaPeca(
       soAqui: false,
     };
   }
-  return { linhas: linhasDoDado(p.campo, dados, modelo, folha), escondida: false, soAqui: false };
+  return { linhas: linhasDoDado(p.campo, dados, modelo, folha, abertura), escondida: false, soAqui: false };
+}
+
+/**
+ * Os títulos do trabalho nos outros idiomas (3n-1b, decisão 38, item 9): os
+ * que a pessoa escreveu nos resumos em outro idioma, na ordem da Abertura.
+ */
+export function titulosEmOutroIdioma(abertura: Abertura | undefined, d: DadosDoTrabalho): string[] {
+  return (abertura?.blocos ?? []).flatMap((b) => (b.tipo === "resumo" && b.idioma !== d.idioma && b.titulo?.trim() ? [b.titulo.trim().replace(/\s+/g, " ")] : []));
+}
+
+/** Se alguma folha da Abertura mostra os títulos em outro idioma: aí o resumo não repete o título (3n-1b). */
+export function tituloEmOutroIdiomaNaFolha(abertura: Abertura, modelo: ModeloResolvido, d: DadosDoTrabalho): boolean {
+  return abertura.blocos.some(
+    (b) =>
+      (FOLHAS_EM_FAIXAS as readonly string[]).includes(b.tipo) &&
+      todasAsPecas(faixasDaFolha(modelo, b.tipo as FolhaEmFaixas, (b as { faixas?: FaixasDaFolha }).faixas, d)).some(
+        ({ peca }) => peca.tipo === "dado" && peca.campo === "tituloEmOutroIdioma",
+      ),
+  );
 }
 
 /**
@@ -289,7 +312,7 @@ const QUEM_ESCREVEU: ReadonlySet<CampoDaPeca> = new Set(["autores", "orientador"
  * autores saem numa linha ("Ana, Bia e Caio") e o professor sem rótulo.
  * A nota do autor dá um parágrafo por linha, na ordem da APA.
  */
-export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido, folha: FolhaEmFaixas = "capa"): string[] {
+export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: ModeloResolvido, folha: FolhaEmFaixas = "capa", abertura?: Abertura): string[] {
   const naPaginaDeTitulo = folha === "paginaDeTitulo";
   switch (campo) {
     case "autores": {
@@ -311,9 +334,27 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
       return ano ? [String(ano)] : [];
     }
     case "natureza": {
+      // 3n-1b (decisão 38, item 2): na folha de aprovação, a frase da faculdade, quando a pessoa a escreveu.
+      const propria = folha === "folhaDeAprovacao" ? d.textoDaFolhaDeAprovacao?.trim() : undefined;
+      if (propria) return linhasDe(propria);
       const n = naturezaDoTrabalho(d);
       return n ? [n] : [];
     }
+    case "areaDeConcentracao": {
+      const area = d.areaDeConcentracao?.trim().replace(/\s+/g, " ");
+      return area ? [`${textoDoModelo(modelo, `${GRUPO_DAS_PECAS[folha]}.areaDeConcentracao`, "rótulo")} ${area}`.trim()] : [];
+    }
+    case "datasDeSubmissaoEAprovacao": {
+      // 3n-1b (NBR 6022): uma linha por data escrita, cada uma depois do rótulo dela.
+      const el = `${GRUPO_DAS_PECAS[folha]}.datasDeSubmissaoEAprovacao`;
+      const datas: [Data | undefined, string][] = [
+        [d.dataDeSubmissao, "rótulo da submissão"],
+        [d.dataDeAprovacao, "rótulo da aprovação"],
+      ];
+      return datas.flatMap(([data, rotulo]) => (data ? [`${textoDoModelo(modelo, el, rotulo)} ${dataDoModelo(data, modelo)}`.trim()] : []));
+    }
+    case "tituloEmOutroIdioma":
+      return titulosEmOutroIdioma(abertura, d);
     case "orientador": {
       const nome = d.orientador?.trim();
       if (!nome) return [];
@@ -325,11 +366,14 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
       const el = `${GRUPO_DAS_PECAS[folha]}.dataDeAprovacao`;
       const rotulo = textoDoModelo(modelo, el, "rótulo");
       const data = d.dataDeAprovacao ? dataDoModelo(d.dataDeAprovacao, modelo) : textoDoModelo(modelo, el, "sem data");
-      return data ? [`${rotulo} ${data}`.trim()] : [];
+      // 3n-1b (decisão 38, item 2): "Balneário Camboriú, 10 de outubro de 2020".
+      const cidade = valorEfetivo(modelo, el, "cidade antes da data")?.valor;
+      const comCidade = cidade?.tipo === "simnao" && cidade.valor && d.cidade?.trim() ? `${d.cidade.trim()}, ${data}` : data;
+      return data ? [`${rotulo} ${comCidade}`.trim()] : [];
     }
     case "banca":
       // Na folha, cada membro sai com a linha da assinatura (typst.ts); aqui, uma linha por membro, para mostrar.
-      return membrosDaBanca(d, modelo, folha).map((m) => (m.instituicao ? `${m.nome} · ${m.instituicao}` : m.nome));
+      return membrosDaBanca(d, modelo, folha).map((m) => [m.nome, ...m.deBaixo].join(" · "));
     default: {
       const v = d[campo]?.trim();
       return v ? linhasDe(v) : [];
@@ -345,10 +389,10 @@ function textoDoModelo(modelo: ModeloResolvido, elemento: string, propriedade: s
 
 /** Um membro da banca como sai embaixo da linha da assinatura. */
 export interface MembroNaFolha {
-  /** "Prof. Dr. João Silva – Orientador": a titulação, o nome e a função. */
+  /** "Prof. Dr. João Silva – Orientador": a titulação e o nome, com a função e a instituição que vão na mesma linha. */
   nome: string;
-  /** A instituição, na linha de baixo. Vazia: não sai. */
-  instituicao: string;
+  /** As linhas de baixo (3n-1b): a instituição e, se pedir, a função. Sem nada escrito, a linha não sai. */
+  deBaixo: string[];
 }
 
 const SEPARADORES_DA_FUNCAO: Record<string, (f: string) => string> = {
@@ -370,6 +414,11 @@ export function membrosDaBanca(d: DadosDoTrabalho, modelo: ModeloResolvido, folh
   const el = `${GRUPO_DAS_PECAS[folha]}.banca`;
   const separador = SEPARADORES_DA_FUNCAO[valorEfetivo(modelo, el, "separador da função")?.texto ?? ""] ?? SEPARADORES_DA_FUNCAO.travessão;
   const funcaoDoOrientador = textoDoModelo(modelo, el, "função do orientador");
+  // 3n-1b (decisão 38, item 6): a função e a instituição, na linha do nome ou na de baixo (a de sempre: a função
+  // na linha do nome, a instituição embaixo). Na linha do nome, a instituição vem depois da função, com o mesmo separador.
+  const naLinhaDoNome = (p: string) => valorEfetivo(modelo, el, p)?.texto === "na linha do nome";
+  const funcaoNoNome = naLinhaDoNome("função") || valorEfetivo(modelo, el, "função") === undefined;
+  const instituicaoNoNome = naLinhaDoNome("instituição");
   const limpo = (s: string | undefined) => s?.trim().replace(/\s+/g, " ") ?? "";
   return (d.banca ?? []).flatMap((m: MembroDaBanca) => {
     const nome = limpo(m.orientador ? d.orientador : m.nome);
@@ -380,7 +429,9 @@ export function membrosDaBanca(d: DadosDoTrabalho, modelo: ModeloResolvido, folh
     // O campo Orientador costuma vir com a titulação ("Profa. Dra. Marta Ribeiro"): ela não sai duas vezes.
     const jaTem = !!titulacao && nome.toLocaleLowerCase("pt-BR").startsWith(titulacao.toLocaleLowerCase("pt-BR"));
     const quem = [jaTem ? "" : titulacao, nome].filter(Boolean).join(" ");
-    return [{ nome: quem && funcao ? quem + separador(funcao) : quem || funcao, instituicao }];
+    const naLinha = [funcaoNoNome ? funcao : "", instituicaoNoNome ? instituicao : ""].filter(Boolean);
+    const linha = naLinha.reduce((x, y) => (x ? x + separador(y) : y), quem);
+    return [{ nome: linha, deBaixo: [funcaoNoNome ? "" : funcao, instituicaoNoNome ? "" : instituicao].filter(Boolean) }];
   });
 }
 

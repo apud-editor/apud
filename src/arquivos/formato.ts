@@ -1076,7 +1076,23 @@ function conferirSoTexto(v: unknown): TrechoDeTexto[] | null {
 // ---------------------------------------------------------------------------
 // Dados do trabalho, abertura e imagens (versão 4)
 
-const CAMPOS_DOS_DADOS = ["subtitulo", "curso", "instituicao", "orientador", "cidade", "disciplina", "natureza", "tituloCurto"] as const;
+const CAMPOS_DOS_DADOS = [
+  "subtitulo",
+  "curso",
+  "instituicao",
+  "orientador",
+  "cidade",
+  "disciplina",
+  "natureza",
+  "tituloCurto",
+  // 3n-1b (versão 42): a folha de aprovação da faculdade e o artigo em ABNT.
+  "textoDaFolhaDeAprovacao",
+  "areaDeConcentracao",
+  "identificacaoEDisponibilidade",
+] as const;
+
+/** As peças que só existem desde a versão 42 (3n-1b). */
+const PECAS_DA_VERSAO_42 = ["areaDeConcentracao", "datasDeSubmissaoEAprovacao", "tituloEmOutroIdioma", "identificacaoEDisponibilidade"] as const;
 
 /** A nota do autor (versão 13): só as quatro partes, cada uma um texto. */
 function conferirNotaDoAutor(v: unknown): v is NotaDoAutor {
@@ -1095,6 +1111,8 @@ function conferirDados(v: unknown): DadosDoTrabalho | null {
   if (!opcional(v.notaDoAutor, conferirNotaDoAutor)) return null;
   // Versão 14 (etapa 3j): a data da aprovação e a banca.
   if (!opcional(v.dataDeAprovacao, conferirData)) return null;
+  // Versão 42 (3n-1b): a data de submissão do artigo (NBR 6022).
+  if (!opcional(v.dataDeSubmissao, conferirData)) return null;
   if (v.banca !== undefined && !(Array.isArray(v.banca) && v.banca.every(conferirMembroDaBanca))) return null;
   // Versão 16 (etapa 3k-1b): as afiliações, cada uma com os autores dela.
   const quantos = v.autores.length;
@@ -1191,7 +1209,7 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>, versao: number):
     case "paginaDeTitulo":
     case "folhaDeAprovacao": {
       if (v.faixas === undefined) return { tipo: v.tipo, ...pdf };
-      const faixas = conferirFaixas(v.faixas, v.tipo);
+      const faixas = conferirFaixas(v.faixas, v.tipo, versao);
       return typeof faixas === "string" ? null : { tipo: v.tipo, faixas, ...pdf };
     }
     case "paginaEmBranco":
@@ -1226,10 +1244,12 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>, versao: number):
 }
 
 /** Uma peça da capa ou da folha de rosto (versão 9), sem as exceções; null se estiver estragada. */
-function conferirConteudoDaPeca(v: Record<string, unknown>): PecaDaFolha | null {
+function conferirConteudoDaPeca(v: Record<string, unknown>, versao: number): PecaDaFolha | null {
   switch (v.tipo) {
     case "dado":
       if (!(CAMPOS_DAS_PECAS as readonly unknown[]).includes(v.campo) || !opcional(v.texto, texto)) return null;
+      // 3n-1b (versão 42): as peças da folha de aprovação da faculdade e do artigo em ABNT.
+      if (versao < 42 && (PECAS_DA_VERSAO_42 as readonly unknown[]).includes(v.campo)) return null;
       return { tipo: "dado", campo: v.campo as CampoDaPeca, ...(v.texto !== undefined ? { texto: v.texto as string } : {}) };
     case "texto":
       return texto(v.texto) ? { tipo: "texto", texto: v.texto } : null;
@@ -1245,13 +1265,13 @@ function conferirConteudoDaPeca(v: Record<string, unknown>): PecaDaFolha | null 
  * As faixas Topo, Meio e Pé de uma capa ou folha de rosto (versão 9) ou da
  * página de título (versão 13). Um texto com o motivo, se estiverem estragadas.
  */
-function conferirFaixas(v: unknown, folha: FolhaEmFaixas): FaixasDaFolha | string {
+function conferirFaixas(v: unknown, folha: FolhaEmFaixas, versao: number): FaixasDaFolha | string {
   if (!objeto(v) || !FAIXAS.every((f) => Array.isArray(v[f]))) return "as faixas estão estragadas";
   const saida: FaixasDaFolha = { topo: [], meio: [], pe: [] };
   for (const f of FAIXAS) {
     for (const p of v[f] as unknown[]) {
       if (!objeto(p)) return "uma peça está estragada";
-      const peca = conferirConteudoDaPeca(p);
+      const peca = conferirConteudoDaPeca(p, versao);
       if (!peca) return "uma peça está estragada";
       if (p.excecoes !== undefined) {
         const c = conferirExcecoes(elementoDaPeca(peca, folha), p.excecoes);
@@ -1271,7 +1291,7 @@ function conferirFaixas(v: unknown, folha: FolhaEmFaixas): FaixasDaFolha | strin
 function conferirBlocoDaAbertura(v: unknown, versao: number): BlocoDaAbertura | string | null {
   if (!objeto(v)) return null;
   if ((v.tipo === "capa" || v.tipo === "folhaDeRosto" || v.tipo === "paginaDeTitulo" || v.tipo === "folhaDeAprovacao") && v.faixas !== undefined) {
-    const faixas = conferirFaixas(v.faixas, v.tipo);
+    const faixas = conferirFaixas(v.faixas, v.tipo, versao);
     if (typeof faixas === "string") return faixas;
   }
   const bloco = conferirConteudoDaAbertura(v, versao);

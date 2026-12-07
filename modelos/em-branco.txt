@@ -176,6 +176,9 @@ título das obras consultadas: Obras consultadas | Em branco (escolha do Francis
 # Cada elemento antes do texto começa numa página nova.
 página nova: sim                         | Em branco, um elemento em cada folha
 formato da data: por extenso             | Em branco
+# 3n-1b: o texto começa numa página nova depois da Abertura ("menos em artigo":
+# no artigo, logo depois do resumo, na mesma página).
+texto em página nova: sim                | Em branco
 
 == Abertura › Capa ==
 existe: não                              | Em branco (decisão 13 da versão 2)
@@ -224,6 +227,8 @@ destaque do rótulo: negrito              | Em branco
 
 == Abertura › Peças › Título ==
 destaque: negrito                        | Em branco
+# 3n-1b (decisão 38, item 3): "TÍTULO:" numa linha e o subtítulo na seguinte.
+subtítulo: na mesma linha                | Em branco
 
 == Abertura › Peças › Natureza ==
 posição: do meio para a direita          | valor do código da versão 1
@@ -240,6 +245,8 @@ espaço antes: 1 linha                    | valor do código da versão 1
 rótulo: Aprovado em:                     | Em branco
 sem data: ____/____/______               | Em branco
 espaço antes: 1 linha                    | Em branco
+# 3n-1b (decisão 38, item 2): "Balneário Camboriú, 10 de outubro de 2020".
+cidade antes da data: não                | Em branco
 
 == Abertura › Peças › Banca ==
 # Cada membro: o espaço para assinar, a linha e, embaixo dela, a titulação, o
@@ -251,6 +258,18 @@ largura da linha: 10 cm                  | Em branco
 espaço para a assinatura: 2 linhas       | Em branco
 separador da função: travessão           | Em branco
 função do orientador: Orientador(a)      | Em branco
+# 3n-1b (decisão 38, item 6): a função e a instituição, na linha do nome ou na de baixo.
+função: na linha do nome                 | Em branco
+instituição: na linha de baixo           | Em branco
+
+== Abertura › Peças › Área de concentração ==
+# 3n-1b (decisão 38, item 2): a área de concentração (NBR 14724), numa linha própria.
+rótulo: Área de concentração:            | Em branco
+
+== Abertura › Peças › Datas de submissão e aprovação ==
+# 3n-1b (decisão 38, item 9): as datas do artigo (NBR 6022), uma por linha.
+rótulo da submissão: Data de submissão:  | Em branco
+rótulo da aprovação: Data de aprovação:  | Em branco
 
 == Abertura › Ficha catalográfica ==
 existe: não                              | Em branco (decisão 13 da versão 2)
@@ -291,6 +310,8 @@ números: quando as afiliações dos autores são diferentes | Em branco
 # O título fica algumas linhas abaixo do topo, em negrito, com o subtítulo.
 destaque: negrito                        | Em branco
 espaço antes: 3 linhas                   | Em branco
+# 3n-1b (decisão 38, item 3): "TÍTULO:" numa linha e o subtítulo na seguinte.
+subtítulo: na mesma linha                | Em branco
 
 == Abertura › Página de título › Peças › Subtítulo ==
 destaque: negrito                        | Em branco
@@ -308,6 +329,8 @@ destaque do rótulo: negrito              | Em branco
 # forma das da folha de aprovação.
 rótulo: Aprovado em:                     | Em branco
 sem data: ____/____/______               | Em branco
+# 3n-1b (decisão 38, item 2): "Balneário Camboriú, 10 de outubro de 2020".
+cidade antes da data: não                | Em branco
 
 == Abertura › Página de título › Peças › Banca ==
 rótulo: Banca examinadora                | Em branco
@@ -316,6 +339,18 @@ largura da linha: 10 cm                  | Em branco
 espaço para a assinatura: 2 linhas       | Em branco
 separador da função: travessão           | Em branco
 função do orientador: Orientador(a)      | Em branco
+# 3n-1b (decisão 38, item 6): a função e a instituição, na linha do nome ou na de baixo.
+função: na linha do nome                 | Em branco
+instituição: na linha de baixo           | Em branco
+
+== Abertura › Página de título › Peças › Área de concentração ==
+# 3n-1b (decisão 38, item 2): a área de concentração (NBR 14724), numa linha própria.
+rótulo: Área de concentração:            | Em branco
+
+== Abertura › Página de título › Peças › Datas de submissão e aprovação ==
+# 3n-1b (decisão 38, item 9): as datas do artigo (NBR 6022), uma por linha.
+rótulo da submissão: Data de submissão:  | Em branco
+rótulo da aprovação: Data de aprovação:  | Em branco
 
 == Abertura › Errata ==
 existe: não                              | Em branco
