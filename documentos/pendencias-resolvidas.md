@@ -205,3 +205,10 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 
 ## Resolvidas na 5g-3, achar a lei pelo número (06/12/2026)
 - **A nota do Francisco de 02/12 sobre citar a lei pelo nome** (5g), na forma da decisão de 06/12/2026, à noite (plano-v2, item da 5g): o nome da lei continua texto da pessoa; o "@" acha a lei, a decisão e a norma pelo número, com ou sem o ponto; e "Lei nº 13.840 [...] (Brasil, 2019)" escrito à mão sublinha a chamada da lei certa, mesmo com outra lei de Brasil 2019 cadastrada. A forma "pelo nome" foi feita e descartada antes do merge.
+
+## Resolvidas na 14a-1, a ABNT numérica (07/12/2026)
+- **A obra "fora da lista" num estilo numérico** (5f-1a, pendência 1 dos Sistemas): na ABNT numérica, ela sai no autor e data do Apud, depois dos números e dentro dos mesmos sinais, "(1; Brasil, 1988)"; sozinha, como antes. Num estilo de revista numérico, o resto vai na 14a-2.
+- **A citação sobrescrita** (4a-3, pendência 2 dos Sistemas): na ABNT numérica, a forma de verdade, entre parênteses, entre colchetes ou sobrescrita, com a lista na ordem dos números. No sobrescrito, sobem o número e o localizador; o que é do Apud fica na linha. Num estilo de revista, o resto vai na 14a-2; os estilos de notas, na 14d.
+- **A regra `ordem` "pela ordem em que aparecem no texto" e o número como jeito de separar o mesmo autor e ano** (5d-3, pendência 3 dos Sistemas): os dois valores entraram ("pela ordem em que aparecem no texto" e "pelo número"). No numérico, o motor já põe a lista na ordem dos números e tira as letras 2020a.
+- **A conferência ABNT ↔ APA ganha os casos do numérico** (5g-1, parte da pendência 5): a ABNT numérica nas três formas, um caso novo e o arrastar. As notas ficam para a 14d.
+

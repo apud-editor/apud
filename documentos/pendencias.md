@@ -6,14 +6,26 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 06/12/2026 (depois da 5g-3). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
+- Conferido no código em 07/12/2026 (depois da 14a-1). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## Sistemas numérico e de notas
-1. **A obra "fora da lista" num estilo numérico** sai, no texto, na forma autor e data do Apud, como a obra original de um apud (5f-1a). Os Sistemas decidem a forma dela.
-2. **A citação sobrescrita** ("texto¹") (4a-3): o que é do Apud fica fora do número ("Freud, 1915 *apud* ²", "² (grifo nosso)"). Falta a forma numérica de verdade (parênteses, colchetes, a ordem da lista) e os estilos de notas, que hoje o Apud recusa ao importar (src/citacoes/estilo-importado.ts).
-3. **A regra `ordem` "pela ordem em que aparecem no texto"** e o número [1], [2] como jeito de separar o mesmo autor e ano, no Vancouver (5d-3). As regras já têm espaço para os valores.
-4. **A obra original do apud numa nota de rodapé**, se pedirem (5d). Alguns guias da ABNT pedem; hoje o valor é "só a obra consultada" (NBR 10520:2023 e APA 7, 8.6).
-5. **A conferência ABNT ↔ APA ganha os casos do numérico e das notas** (5g-1): um modelo numérico e um de notas entram na troca (scripts/conferencia-casos.ts; como acrescentar está em documentos/estado/5g-1.md). **A citação dentro da nota de rodapé** entra junto: hoje a nota só aceita texto (`NotaDeRodape.trechos`).
+1. **14a-2, o processador num estilo de revista numérico** (14a-1; o resto das pendências 1 e 2 de antes):
+   - a obra "fora da lista" numa chamada mista some (só a sozinha sai, no autor e data);
+   - a lista por capítulo recomeça os números (cada lista é montada à parte);
+   - a ordem "alfabética" da lista embaralha os números;
+   - o que é do Apud no sobrescrito fica fora do número ("Freud, 1915 *apud* ²", "² (grifo nosso)").
+   Na ABNT numérica (14a-1), tudo isso já sai certo.
+2. **14b, as telas do numérico** (14a-1):
+   - nas Escolhas do autor, "Número da citação" aparece mesmo no autor-data (podia esconder ou apagar);
+   - no editor, a chamada sobrescrita mostra um espaço antes do número (no PDF, ele cola na palavra);
+   - o aviso "a-mao-mudou" escreve o sobrescrito como texto simples ("o Apud escreveria agora “1, p. 4”");
+   - a janelinha da referência à mão no numérico já tira o número do texto; falta conferir a tela inteira.
+3. **14c, a citação dentro da nota de rodapé** (5g-1): hoje a nota só aceita texto (`NotaDeRodape.trechos`).
+4. **14d, o sistema de notas:**
+   - a obra original do apud numa nota de rodapé, se pedirem (5d). Alguns guias da ABNT pedem; hoje o valor é "só a obra consultada" (NBR 10520:2023 e APA 7, 8.6);
+   - os estilos de notas, que hoje o Apud recusa ao importar (src/citacoes/estilo-importado.ts; 4a-3);
+   - a conferência ABNT ↔ APA ganha os casos das notas (5g-1; como acrescentar está em documentos/estado/5g-1.md);
+   - rever o aviso das notas no numérico (14a-1) junto com o sistema de notas.
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
@@ -43,6 +55,11 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 11. **O destaque seu na APA** (5g-1): o "[ênfase adicionada]" vai logo depois do trecho em itálico da citação com grifo: antes dela, ou, na narrativa, depois dela (`posicionarEnfase`); na citação longa, olhando todos os parágrafos (`enfaseNosParagrafos`), em src/conversor/typst.ts.
 12. **A conferência ABNT ↔ APA também no Word** (5g-1, 6c): o gabarito (testes/conferencia/gabarito.txt) ganha a saída do .docx de cada caso.
 13. **O nome completo e o órgão subordinado** (5g-2): a forma "nome do cadastro" chega pronta nos pedaços da citação (`CitacaoMontada.pedacos`), como as outras; na APA, a editora do órgão subordinado já vem no item da lista (o `publisher` de src/citacoes/preparar.ts).
+14. **A ABNT numérica** (14a-1):
+    - a chamada numérica chega pronta nos pedaços da citação (`CitacaoMontada.pedacos`), com o sobrescrito como pedaço `sobrescrito`. A chamada que começa sobrescrita cola na palavra de antes (no PDF, `#h(0pt, weak: true)`);
+    - o número da lista é o primeiro pedaço da referência, com `margem`, e a lista vem já na ordem dos números (`ListasProntas`);
+    - a lista por capítulo repete o número da obra; as consultadas não têm número;
+    - a referência escrita à mão no numérico guarda o texto sem o número, que vem da lista pronta (`comAsMudancas` com `ordem.numerica`).
 
 ## Polimento (decisão 26)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
