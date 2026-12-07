@@ -143,7 +143,7 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
       ["o et al. (a ABNT escreve todos os autores)", /et al\./],
     ];
     // A citação escrita à mão é da pessoa: ela não muda com a norma (o aviso diz que o montado mudou).
-    const daPessoa = new Set(["a-mao"]);
+    const daPessoa = new Set(["a-mao", "notas-a-mao"]);
     for (const caso of CASOS.filter((c) => !daPessoa.has(c.nome))) {
       it(`${caso.nome}`, () => {
         const d = documentoDoCaso(caso);
