@@ -110,14 +110,16 @@ import { alturaDaLinhaEmPontos, recuoDaListaEmCm } from "./fluidez";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
 import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, type LugarDoNumero, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
-import { perfilDeCitacoes } from "../modelos/ponte";
+import { numeracaoPorCapitulo, perfilDeCitacoes } from "../modelos/ponte";
 import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia, type ListaDaIlustracao, type NumeroDaIlustracao } from "../modelos/ilustracoes";
 import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documento/partes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
 import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
 import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
-import { pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
+import { notasPeloApud, pedacosDaLatina, pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
+import { EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES } from "../modelos/citacoes";
+import { LUGARES_DAS_NOTAS, NUMERACOES_DAS_NOTAS } from "../modelos/elementos";
 
 /** Altura da linha simples, em "em" (vezes o tamanho da fonte), como no Word. */
 const LINHA_SIMPLES = 1.15;
@@ -431,6 +433,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   // Página e número de página
   const impressa = paginaImpressa(modelo);
   const numeracao = numeracaoDasPaginas(modelo);
+  const formaDasNotas = formaDasNotasNoTypst(r, modelo);
   l(`#set page(`);
   l(`  paper: ${impressa.papel === "Carta" ? '"us-letter"' : '"a4"'},`);
   if (impressa.invertidasNoVerso) {
@@ -473,6 +476,8 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   } else {
     l(`  foreground: context ${numeroDaPagina},`);
   }
+  // A numeração das notas que recomeça a cada página (14d-2, ideia 23): o cabeçalho, que o Apud não usa, zera a contagem.
+  if (formaDasNotas.lugar === "pe" && formaDasNotas.numeracao === "pagina") l(`  header: counter(footnote).update(0),`);
   l(`)`);
 
   // Texto
@@ -515,7 +520,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     tipoDoTrabalho: doc.dados.tipo,
   };
   escreverTitulos(l, r, medidas);
-  escreverNotas(l, r, justificado, medidas.notasComExcecao);
+  escreverNotas(l, r, justificado, medidas.notasComExcecao, formaDasNotas);
 
   // Itens de lista: o marcador numa coluna, o texto alinhado ao lado.
   l(`#let alinea(recuo, marcador, corpo) = block(above: ${entre}, below: ${entre}, pad(left: recuo, grid(columns: (auto, 1fr), column-gutter: 0.25em, marcador, {`);
@@ -553,6 +558,8 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     },
     enfase: enfaseDepoisDoDestaque(r),
     notas: medidas.notasComExcecao,
+    formaDasNotas,
+    notasDeFim: { contagem: 0, numeros: new Map(), entradas: [] },
     referencia: (alvo) => {
       const n = alvos.get(alvo);
       if (!n) return escaparTexto(REFERENCIA_SEM_ALVO);
@@ -603,10 +610,35 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const marcar = (i: number) => {
     if (opcoes.marcarBlocos) l(`#metadata(${i}) <${MARCA_DO_BLOCO}>`);
   };
+  // As notas de fim (14d-2): no fim de cada capítulo, antes do título seguinte de nível 1 (e antes da lista do
+  // capítulo, ou do que vem depois do texto); no fim do trabalho, antes da lista de referências (ou do primeiro
+  // elemento depois do texto). As que vêm depois (num apêndice) saem no fim.
+  const fimDoTrabalho = formaDasNotas.lugar === "trabalho";
+  const fecharAsNotasDeFim = () => {
+    if (!escrita.notasDeFim.entradas.length) return;
+    if (fimDoTrabalho && comecaEmPaginaNovaDepoisDoTexto({ tipo: "referencias" }, medidas)) l(paginaNovaDaSecaoPrimaria);
+    l(notasDeFimParaTypst(escrita.notasDeFim.entradas, formaDasNotas.titulo, r, !fimDoTrabalho));
+    escrita.notasDeFim.entradas = [];
+  };
+  let notasDoTrabalhoSairam = false;
   for (let i = 0; i < doc.blocos.length; i++) {
     const b = doc.blocos[i];
+    const capitulo = b.tipo === "titulo" && b.nivel === 1;
+    const depoisDoTexto = b.tipo === "referencias" || b.tipo === "glossario" || ehParteDepoisDoTexto(b);
+    if (formaDasNotas.lugar === "capitulo" && (capitulo || depoisDoTexto)) fecharAsNotasDeFim();
+    if (fimDoTrabalho && depoisDoTexto && !notasDoTrabalhoSairam) {
+      fecharAsNotasDeFim();
+      notasDoTrabalhoSairam = true;
+    }
     // A página nova vem antes da marca da prévia: a marca fica na página do título.
     if (b.tipo === "titulo" && medidas.formasDosTitulos.get(b)?.paginaNova) l(b.nivel === 1 ? paginaNovaDaSecaoPrimaria : PAGINA_NOVA);
+    // A numeração das notas que recomeça a cada capítulo (14d-2, ideia 23): no título de nível 1 do texto.
+    // O motor também recomeça: a primeira nota de cada obra no capítulo volta a ter a referência completa.
+    if (capitulo) motor.novoCapitulo();
+    if (capitulo && formaDasNotas.numeracao === "capitulo") {
+      if (formaDasNotas.lugar === "pe") l(`#counter(footnote).update(0)`);
+      else escrita.notasDeFim.contagem = 0;
+    }
     // A lista de referências (quando sai), o glossário, os apêndices e os anexos (etapa 3g).
     // A lista ao fim de cada capítulo (5d-1b) não começa página nova: ela fecha o capítulo.
     if (comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || (escrita.temALista(b) && !escrita.porCapitulo))) l(paginaNovaDaSecaoPrimaria);
@@ -625,6 +657,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
       l(s);
     }
   }
+  fecharAsNotasDeFim();
   if (opcoes.marcarBlocos) {
     // (bloco, página, altura em pt) de cada marca.
     l(`#context [#metadata(query(<${MARCA_DO_BLOCO}>).map(m => { let p = m.location().position(); (m.value, p.page, p.y / 1pt) })) <${MARCA_DAS_POSICOES}>]`);
@@ -816,7 +849,7 @@ function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
  * linhas seguintes ficam sob a primeira letra da nota (o número numa coluna
  * própria); na APA, a nota corre como no Word.
  */
-function escreverNotas(l: (s?: string) => void, r: Leitor, justificado: boolean, comExcecao: Map<NotaDeRodape, string>) {
+function escreverNotas(l: (s?: string) => void, r: Leitor, justificado: boolean, comExcecao: Map<NotaDeRodape, string>, forma: FormaDasNotas) {
   const tamanho = r.medida("nota", "tamanho");
   const entre = entreLinhas(r.numero("nota", "entrelinha"));
   const filete = r.medida("nota", "filete");
@@ -843,6 +876,56 @@ function escreverNotas(l: (s?: string) => void, r: Leitor, justificado: boolean,
   }
   l(sob ? `  grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)` : `  [#super(n) #it.note.body]`);
   l(`}`);
+  // As expressões latinas (14d-2): valem só na mesma página da nota de que dependem, e sem outra obra do mesmo
+  // autor nela. Quem sabe a página é o Typst; a latina é mais curta que a forma de sempre, então só puxa texto
+  // para a página, e o resultado não fica trocando ("layout did not converge").
+  if (forma.latinas) {
+    l(`#let apud-vale(dep, outras) = { let p = here().page(); locate(dep).page() == p and outras.all(o => locate(o).page() != p) }`);
+    if (forma.lugar === "pe") l(`#let apud-latina-nota(dep, outras, sim, nao) = context footnote(if apud-vale(dep, outras) { sim } else { nao })`);
+    else l(`#let apud-latina(dep, outras, sim, nao) = context { if apud-vale(dep, outras) { sim } else { nao } }`);
+  }
+  // As notas de fim (14d-2): cada uma na forma das notas de rodapé, o número numa coluna própria (ABNT) ou no começo.
+  if (forma.lugar !== "pe") {
+    l(`#let apud-nota-de-fim(n, propria, corpo) = {`);
+    if (proprias.length) {
+      l(`  let p = if propria == none { none } else { apud-notas.at(propria, default: none) }`);
+      l(`  let entre = if p == none { ${entre} } else { p.entre }`);
+      l(`  set text(size: if p == none { ${tamanho} } else { p.tamanho })`);
+    } else {
+      l(`  let entre = ${entre}`);
+      l(`  set text(size: ${tamanho})`);
+    }
+    l(`  set par(justify: ${justificado}, leading: entre, spacing: entre, first-line-indent: 0pt)`);
+    l(sob ? `  block(spacing: entre, grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), corpo))` : `  block(spacing: entre, [#super(n) #corpo])`);
+    l(`}`);
+  }
+}
+
+/**
+ * A numeração e o lugar das notas (14d-2, ideia 23) e as expressões latinas.
+ * As notas de fim têm a numeração contínua ou por capítulo ("a cada página"
+ * vale como contínua: a página não tem nota; no fim do trabalho, "a cada
+ * capítulo" também, para o número não se repetir no bloco das notas).
+ */
+interface FormaDasNotas {
+  numeracao: "continua" | "capitulo" | "pagina";
+  lugar: "pe" | "capitulo" | "trabalho";
+  titulo: string;
+  /** As expressões latinas no sistema de notas do Apud. */
+  latinas: boolean;
+  /** As notas levam a etiqueta `<apud-nota-N>` (o número do motor): para as latinas e o "ref." que o Typst conta. */
+  etiquetas: boolean;
+}
+
+function formaDasNotasNoTypst(r: Leitor, modelo: ModeloResolvido): FormaDasNotas {
+  const n = r.texto("nota", "numeração das notas");
+  const lugarDoModelo = r.texto("nota", "lugar das notas");
+  const lugar = lugarDoModelo === LUGARES_DAS_NOTAS.capitulo ? "capitulo" : lugarDoModelo === LUGARES_DAS_NOTAS.trabalho ? "trabalho" : "pe";
+  const numeracao = numeracaoPorCapitulo(modelo) ? "capitulo" : n === NUMERACOES_DAS_NOTAS.pagina && lugar === "pe" ? "pagina" : "continua";
+  const emNotas = notasPeloApud(perfilDeCitacoes(modelo));
+  const latinas = emNotas && r.citacao("expressões latinas") === EXPRESSOES_LATINAS.emNotas;
+  const refContado = emNotas && lugar === "pe" && numeracao !== "continua" && r.citacao("notas, forma das seguintes") === FORMAS_DAS_NOTAS_SEGUINTES.ref;
+  return { numeracao, lugar, titulo: r.texto("nota", "título das notas de fim") || "Notas", latinas, etiquetas: latinas || refContado };
 }
 
 /**
@@ -1588,6 +1671,17 @@ function listaDeReferencias(lista: ListaPronta, r: Leitor, forma: { titulo?: str
 }
 
 /**
+ * O bloco das notas de fim (14d-2): o título sem número, como o da lista de
+ * referências (no fim de cada capítulo, fora do sumário, como a lista por
+ * capítulo; no fim do trabalho, no sumário), e as notas.
+ */
+function notasDeFimParaTypst(entradas: string[], rotulo: string, r: Leitor, doCapitulo: boolean): string {
+  const centralizado = r.texto("titulos.semNumero", "alinhamento") === "centralizado";
+  const titulo = `heading(level: 1, numbering: none, outlined: ${doCapitulo ? "false" : "true"})[${escaparTexto(rotulo)}]`;
+  return [centralizado ? `#align(center, ${titulo})` : `#${titulo}`, ...entradas, ""].join("\n");
+}
+
+/**
  * O bloco "Referência da obra" (5f-3; decisão 38, item 1): a referência de uma
  * obra no meio do texto (a resenha, a ficha de leitura), na forma da própria
  * lista de referências (fonte, tamanho, entrelinha, alinhamento, recuo das
@@ -1684,6 +1778,18 @@ interface Escrita {
   naNota?: boolean;
   /** Num lugar sem nota (14d, textosSemNota): os títulos e a identificação das ilustrações. */
   semNota?: boolean;
+  /** A numeração e o lugar das notas, e as notas de fim que ainda não saíram (14d-2). */
+  formaDasNotas: FormaDasNotas;
+  notasDeFim: NotasDeFim;
+}
+
+/** As notas de fim (14d-2): o conversor as numera e junta até o fim do capítulo ou do trabalho. */
+interface NotasDeFim {
+  contagem: number;
+  /** O número que sai de cada nota, pelo número do motor (para o "ref."). */
+  numeros: Map<number, number>;
+  /** As notas que ainda não saíram, já em Typst. */
+  entradas: string[];
 }
 
 /** Na APA, o destaque seu vai dentro da citação, depois do trecho em itálico: "[ênfase adicionada]". */
@@ -2378,9 +2484,8 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
       // A forma da nota (fonte, filete, linhas seguintes) está no #show footnote.entry. A nota conta
       // no motor (14d: uma numeração só com as do Apud), antes das citações de dentro dela.
       if (ehNota(t)) {
-        e.motor.notaDaPessoa();
-        const etiqueta = e.notas?.get(t.nota);
-        return `#footnote[${trechosParaTypst(t.nota.trechos, { ...e, naNota: true })}]${etiqueta ? `<${etiqueta}>` : ""}`;
+        const numero = e.motor.notaDaPessoa();
+        return notaParaTypst(numero, trechosParaTypst(t.nota.trechos, { ...e, naNota: true }), e, { propria: e.notas?.get(t.nota) });
       }
       if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada.alvo) : escaparTexto(REFERENCIA_SEM_ALVO);
       return textoComMarcas(t);
@@ -2395,8 +2500,51 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
  * número, o conteúdo no lugar (dentro da nota da pessoa, num título).
  */
 function notaDoApudParaTypst(nota: NotaMontada, e: Escrita): string {
-  const conteudo = pedacosDaNota(nota, e.referenciasDasNotas).map(pedacoDaListaParaTypst).join("");
-  return nota.numero === undefined ? conteudo : `#h(0pt, weak: true)#footnote[${conteudo}]`;
+  const conteudo = conteudoParaTypst(pedacosDaNota(nota, e.referenciasDasNotas, (n) => numeroDeOutraNota(n, e)));
+  if (nota.numero === undefined) return conteudo;
+  const latina = nota.latina && e.formaDasNotas.latinas ? { ...nota.latina, conteudo: conteudoParaTypst(pedacosDaLatina(nota)!) } : undefined;
+  return `#h(0pt, weak: true)${notaParaTypst(nota.numero, conteudo, e, { latina })}`;
+}
+
+/** O número de outra nota no "ref." (14d-2) que o Typst conta, quando a numeração recomeça (um marcador, trocado em conteudoParaTypst). */
+const MARCA_DO_NUMERO = "\uE000";
+
+function numeroDeOutraNota(n: number, e: Escrita): PedacoDaLista {
+  if (e.formaDasNotas.lugar !== "pe") return { texto: String(e.notasDeFim.numeros.get(n) ?? n) };
+  return { texto: e.formaDasNotas.numeracao === "continua" ? String(n) : `${MARCA_DO_NUMERO}${n}` };
+}
+
+function conteudoParaTypst(pedacos: PedacoDaLista[]): string {
+  return pedacos
+    .map((p) => (p.texto.startsWith(MARCA_DO_NUMERO) ? `#context counter(footnote).at(<${etiquetaDaNota(Number(p.texto.slice(1)))}>).first()` : pedacoDaListaParaTypst(p)))
+    .join("");
+}
+
+/** A etiqueta de uma nota (14d-2), pelo número do motor: a das notas da pessoa e a das do Apud. */
+const etiquetaDaNota = (n: number) => `apud-nota-${n}`;
+
+/**
+ * Uma nota (da pessoa ou do Apud), no pé da página ou no fim (14d-2). Com as
+ * latinas ou o "ref." que o Typst conta, ela leva a etiqueta `<apud-nota-N>`
+ * (numa marca vazia logo depois, para a nota da pessoa com "só esta" manter a
+ * dela). A latina sai pela página: `apud-latina-nota` no pé, `apud-latina` no fim.
+ */
+function notaParaTypst(numero: number, conteudo: string, e: Escrita, extra: { propria?: string; latina?: { depende: number; outras: number[]; conteudo: string } }): string {
+  const forma = e.formaDasNotas;
+  const marca = forma.etiquetas ? `#metadata(none)<${etiquetaDaNota(numero)}>` : "";
+  const latina = extra.latina;
+  const comALatina = (funcao: string) =>
+    `#${funcao}(<${etiquetaDaNota(latina!.depende)}>, (${latina!.outras.map((o) => `<${etiquetaDaNota(o)}>, `).join("")}), [${latina!.conteudo}], [${conteudo}])`;
+  if (forma.lugar === "pe") {
+    const nota = latina ? comALatina("apud-latina-nota") : `#footnote[${conteudo}]${extra.propria ? `<${extra.propria}>` : ""}`;
+    return `${nota}${marca}`;
+  }
+  const fim = e.notasDeFim;
+  const n = ++fim.contagem;
+  fim.numeros.set(numero, n);
+  const corpo = latina ? comALatina("apud-latina") : conteudo;
+  fim.entradas.push(`#apud-nota-de-fim(${texto(String(n))}, ${extra.propria ? texto(extra.propria) : "none"}, [${corpo}${marca}])`);
+  return `#super[${n}]`;
 }
 
 /** Um pedaço de texto com as marcas (sobrescrito, itálico, negrito). */

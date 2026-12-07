@@ -244,6 +244,17 @@ describe("as expressões latinas (14d-2)", () => {
     expect(latinas(doc, { "expressões latinas": "só em notas de referência" })).toEqual(["—", "—"]);
   });
 
+  it("com as notas que recomeçam a cada capítulo, a obra volta a ter a referência completa, e as latinas recomeçam", () => {
+    const titulo = (texto: string): Bloco => ({ tipo: "titulo", nivel: 1, trechos: [{ texto }] });
+    const doc = documento([titulo("Um"), paragrafo({ citacao: par(obra("silva", "1")) }), titulo("Dois"), paragrafo({ citacao: par(obra("silva", "1")) }, { texto: " " }, { citacao: par(obra("silva", "2")) })]);
+    const porCapitulo = { ...LATINAS, "Nota de rodapé › numeração das notas": "recomeça a cada capítulo" };
+    expect(comoSaem(doc, porCapitulo)[1]).toMatch(/^\[2: SILVA, Ana\. /);
+    expect(latinas(doc, porCapitulo)).toEqual(["—", "—", "*Ibid.*, p. 2. (de 2)"]);
+    // Contínua: a segunda é a forma curta, com o loc. cit. por cima.
+    expect(comoSaem(doc, LATINAS)[1]).toBe("[2: SILVA, 2019, p. 1.]");
+    expect(latinas(doc)[1]).toBe("*Ibid.*, p. 1. (de 1)");
+  });
+
   it("a citação escrita à mão não tem latina", () => {
     const aMao: Citacao = { ...par(obra("silva", "20")), aMao: { texto: [{ texto: "Ver Silva." }], automatica: "SILVA, 2019, p. 20." } } as Citacao;
     expect(latinas(cita(par(obra("silva", "15")), aMao))).toEqual(["—", "—"]);

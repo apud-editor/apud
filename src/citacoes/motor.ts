@@ -155,6 +155,12 @@ export interface Motor {
    * nota, antes das citações de dentro dela. Devolve o número.
    */
   notaDaPessoa(): number;
+  /**
+   * Um título de nível 1 (14d-2): com as notas que recomeçam a cada capítulo,
+   * a primeira nota de cada obra volta a ter a referência completa (o "ref. 1"
+   * de outro capítulo não diria qual), e as latinas recomeçam. Sem isso, nada.
+   */
+  novoCapitulo(): void;
   /** O Apud põe as citações em notas (o sistema de notas, 14d). */
   emNotas: boolean;
   /**
@@ -365,6 +371,13 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     obrasDosBlocos: unicas(dosBlocos.map((b) => b.obra)).map((id) => preparadas[id]),
     emNotas,
     obrasDasNotas: dasNotas.map((id) => preparadas[id]),
+    novoCapitulo: () => {
+      if (!perfil.notasPorCapitulo) return;
+      notas.primeira.clear();
+      notas.ultima.clear();
+      notas.doAutor.clear();
+      notas.anterior = undefined;
+    },
     notaDaPessoa: () => {
       notas.anterior = { numero: ++notas.contagem };
       return notas.contagem;
