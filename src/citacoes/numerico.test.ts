@@ -266,3 +266,19 @@ describe("o aviso das notas de rodapé no numérico", () => {
     expect(numericoSemNotas({ ...perfil, regras })).toBe(false);
   });
 });
+
+describe("o apud com texto livre antes (14a)", () => {
+  it("o texto antes abre a chamada, antes da original, como no autor e data", () => {
+    const apud: Citacao = { tipo: "apud", original: "Freud, 1915", obra: obra("costa", "12", { antes: "cf." }) };
+    expect(montar([apud]).textos).toEqual(["(cf. Freud, 1915 *apud* 1, p. 12)"]);
+    expect(montar([apud], "sobrescrito").textos).toEqual(["cf. Freud, 1915 *apud*^{1, p. 12}"]);
+  });
+});
+
+describe("o texto antes de uma das obras, no sobrescrito (14a)", () => {
+  it("o da primeira fica na linha; o de outra sobe com o número dela, como nos parênteses", () => {
+    const { textos } = montar([par(obra("silva")), par(obra("lima")), par(obra("silva"), obra("lima", undefined, { antes: "ver também" }))], "sobrescrito");
+    expect(textos[2]).toBe("^{1; ver também 2}");
+    expect(montar([par(obra("silva")), par(obra("lima")), par(obra("silva"), obra("lima", undefined, { antes: "ver também" }))]).textos[2]).toBe("(1; ver também 2)");
+  });
+});

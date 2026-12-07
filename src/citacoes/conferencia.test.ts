@@ -16,12 +16,15 @@ import {
   gabaritoDeAgora,
   lerGabaritoGravado,
   modelosDaPasta,
+  normaDaVariante,
   textoDoPdf,
+  VARIANTES_NUMERICAS,
   trabalhoNaAbnt,
   trocarEReabrir,
   type ModelosDaConferencia,
 } from "../../scripts/conferencia-lib";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
+import { ajustesComEscolha } from "../referencias/escolhas";
 import type { Documento } from "../documento/modelo";
 import { modelosDoApud } from "../modelos/embutidos";
 import { opcoesDeModelo } from "../modelos/galeria";
@@ -181,5 +184,55 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
     expect(deVolta.avisos).toEqual([]);
     // O texto da pessoa e o que o Apud escrevia quando ela escreveu ficam guardados como estavam.
     expect(r.depois.trabalho.documento).toEqual(documentoDoCaso(caso));
+  });
+
+  describe("a ABNT numérica (14a)", () => {
+    const nome = modelos.abnt.identificacao.nome;
+
+    it("ABNT → ABNT numérica → ABNT, pelas Escolhas do autor: o mesmo código e o mesmo .apud", () => {
+      const original = documentoComTodos();
+      const inicio = trocarEReabrir(trabalhoNaAbnt(structuredClone(original), modelos), modelos.abnt, modelos);
+      const antes = { codigo: codigoDoTrabalho(inicio.trabalho.documento, inicio.norma), arquivo: arquivo(inicio.trabalho) };
+      for (const v of VARIANTES_NUMERICAS) {
+        let ajustes = inicio.trabalho.ajustes;
+        for (const [chave, valor] of Object.entries(v.ajustes)) ajustes = ajustesComEscolha(ajustes, nome, chave, valor, "");
+        const numerico = trocarEReabrir({ ...inicio.trabalho, ajustes }, modelos.abnt, modelos);
+        expect(codigoDoTrabalho(numerico.trabalho.documento, numerico.norma)).not.toBe(antes.codigo);
+        // De volta ao padrão: escolher o valor do modelo tira o ajuste.
+        let deVolta = numerico.trabalho.ajustes;
+        for (const chave of Object.keys(v.ajustes)) deVolta = ajustesComEscolha(deVolta, nome, chave, inicio.norma.perfil.regras.get(chave)!.texto, inicio.norma.perfil.regras.get(chave)!.texto);
+        const fim = trocarEReabrir({ ...numerico.trabalho, ajustes: deVolta }, modelos.abnt, modelos);
+        expect(codigoDoTrabalho(fim.trabalho.documento, fim.norma)).toBe(antes.codigo);
+        expect(arquivo(fim.trabalho)).toBe(antes.arquivo);
+        expect(fim.trabalho.documento).toEqual(original);
+      }
+    });
+
+    it("a ABNT numérica → APA → ABNT numérica: a escolha fica guardada na ABNT e não passa para a APA", () => {
+      const ajustes = { [nome]: VARIANTES_NUMERICAS[0].ajustes };
+      const r = idaEVolta(documentoComTodos(), ajustes);
+      expect(r.depois.codigo).toBe(r.antes.codigo);
+      expect(r.depois.arquivo).toBe(r.antes.arquivo);
+      expect(r.depois.trabalho.ajustes).toEqual(ajustes);
+      // Na APA de passagem, nada de número.
+      const naApa = trocarOModelo(trabalhoNaAbnt(documentoComTodos(), modelos), modelos.apa, modelos.estilos).norma;
+      expect(r.apa.codigo).toBe(codigoDoTrabalho(documentoComTodos(), naApa));
+    });
+
+    for (const v of VARIANTES_NUMERICAS) {
+      it(`${v.nome}: arrastar um parágrafo para antes de outro troca os números das obras e a ordem da lista`, () => {
+        const norma = normaDaVariante(modelos, v.ajustes);
+        const silva = CASOS.find((c) => c.nome === "um-autor")!.blocos[0];
+        const lima = CASOS.find((c) => c.nome === "tres-autores")!.blocos[0];
+        const caso = (blocos: typeof silva[]) => documentoDoCaso({ nome: "arrastar", descricao: "", blocos });
+        const antes = textoDoPdf(codigoDoTrabalho(caso([silva, lima]), norma));
+        const depois = textoDoPdf(codigoDoTrabalho(caso([lima, silva]), norma));
+        const lista = (s: string) => s.split("\n").filter((l) => l.startsWith("- ")).map((l) => l.slice(2, 9));
+        expect(lista(antes)).toEqual(["1 SILVA", "2 LIMA,"]);
+        expect(lista(depois)).toEqual(["1 LIMA,", "2 SILVA"]);
+        const um = v.ajustes["citação, forma do número"] === "sobrescrito" ? "^{1}" : v.ajustes["citação, forma do número"] === "entre colchetes" ? "[1]" : "(1)";
+        expect(depois.split("\n")[0]).toContain(`Texto${um === "^{1}" ? "" : " "}${um}. Para Lima, Costa e Reis`);
+      });
+    }
   });
 });

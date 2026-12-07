@@ -856,13 +856,18 @@ function chamadaNumerica(c: Citacao, ctx: Contexto, forma: FormaDoAutor, numeros
   const naChamada = (o: ObraCitada): string => {
     const n = String(numeros.get(o.referencia));
     if (!sobrescrito) {
-      const antes = o.antes?.trim();
+      // No apud, o texto livre antes abre a chamada, antes da original: (cf. Freud, 1915 apud 3).
+      const antes = c.tipo === "apud" ? undefined : o.antes?.trim();
       return `${antes ? `${antes} ` : ""}${comODepois([n, complemento(o, regras)].filter(Boolean).join(", "), o.depois)}`;
     }
-    if (o.antes?.trim()) antesNaLinha.push(t(`${o.antes.trim()} `));
+    // O texto antes da primeira obra fica na linha (cf.¹); o de outra obra sobe com o número dela (¹ʼ ᵛᵉʳ ᵗᵃᵐᵇéᵐ ²), como nos parênteses.
+    const antes = o.antes?.trim();
+    const primeira = o === ordenadas[0];
+    if (antes && primeira) antesNaLinha.push(t(`${antes} `));
+    const comOAntes = (x: string) => (antes && !primeira ? `${antes} ${x}` : x);
     const extras = comODepois(complemento({ referencia: o.referencia, ...(o.grifo ? { grifo: o.grifo } : {}), ...(o.traducao ? { traducao: o.traducao } : {}) }, regras), o.depois);
     if (extras) depoisNaLinha.push([t(extras)]);
-    return o.localizador ? `${n}, ${localizadorComoTexto(o.localizador, regras)}` : n;
+    return comOAntes(o.localizador ? `${n}, ${localizadorComoTexto(o.localizador, regras)}` : n);
   };
   const textos = ordenadas.map(naChamada);
   const soNumeros = textos.every((x, i) => x === String(numeros.get(ordenadas[i].referencia)));
@@ -882,6 +887,7 @@ function chamadaNumerica(c: Citacao, ctx: Contexto, forma: FormaDoAutor, numeros
     const numeroDaOriginal = id && ctx.obras.has(id) ? numeros.get(id) : undefined;
     if (numeroDaOriginal !== undefined) antesDoNumero = sobrescrito ? [sup(String(numeroDaOriginal)), t(" "), termo] : [t(`${numeroDaOriginal} `), termo, t(" ")];
     else antesDoNumero = [...pedacosDaOriginal(c, ctx), t(`${virgula} `), termo, ...(sobrescrito ? [] : [t(" ")])];
+    if (!sobrescrito && c.obra.antes?.trim()) antesDoNumero = [t(`${c.obra.antes.trim()} `), ...antesDoNumero];
   }
 
   // Na narrativa, os nomes antes do número ("Silva (1)"); com "só o ano", só o número.
