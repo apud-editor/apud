@@ -9,7 +9,7 @@ import { documentoParaTypstComLista, doProcessador } from "../conversor/com-list
 import { documentoVazio, type Autor, type Bloco, type Citacao, type Documento, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota } from "../documento/modelo";
 import { referenciasDasNotas } from "./lista-a-mao";
 import { pedacosComoTexto, textoAutomatico, type CitacaoMontada } from "./motor";
-import { chamadaComANota, notaNoRotulo, pedacosDaLatina, pedacosDaNota } from "./notas";
+import { chamadaComANota, notaNoRotulo, pedacosDaLatina, pedacosDaNota, textoDaNotaComALatina } from "./notas";
 import { montarTodas } from "./todas";
 import { listasDoEditor } from "./lista-no-editor";
 import { conteudoDoCartao } from "../editor/cartao-da-citacao";
@@ -299,6 +299,26 @@ describe("no editor", () => {
 
   it("a prévia das janelas mostra o número e a nota", () => {
     expect(pedacosComoTexto(chamadaComANota(primeira))).toBe("1 (nota: SILVA, 2019. p. 15.)");
+  });
+
+  it("com a latina (14d-2), o cartão, o rótulo e a prévia mostram as duas formas", () => {
+    const d = documento([paragrafo({ citacao: par(obra("silva", "15")) }, { texto: " " }, { citacao: par(obra("silva", "20")) })]);
+    const [, segunda] = montarTodas(d, carregarNorma("abnt.txt", { ...NOTAS, "expressões latinas": "só em notas de referência" }).perfil);
+    expect(conteudoDoCartao(segunda, REFS)?.nota).toBe("Nota 2: Ibid., p. 20. Em outra página: SILVA, 2019, p. 20.");
+    expect(textoDaNotaComALatina(segunda.nota!)).toBe("Ibid., p. 20; em outra página: SILVA, 2019, p. 20");
+    // O "Ibid." sozinho continua com o ponto da abreviatura.
+    const [, sem] = montarTodas(documento([paragrafo({ citacao: par(obra("silva")) }, { texto: " " }, { citacao: par(obra("silva")) })]), carregarNorma("abnt.txt", { ...NOTAS, "expressões latinas": "só em notas de referência" }).perfil);
+    expect(textoDaNotaComALatina(sem.nota!)).toBe("Ibid.; em outra página: SILVA, 2019");
+    expect(pedacosComoTexto(chamadaComANota(segunda))).toBe("2 (nota: *Ibid.*, p. 20; em outra página: SILVA, 2019, p. 20.)");
+  });
+
+  it("com a numeração que recomeça a cada capítulo, o número que o editor mostra é o do capítulo, também no “ref.”", () => {
+    const titulo = (texto: string): Bloco => ({ tipo: "titulo", nivel: 1, trechos: [{ texto }] });
+    const d = documento([titulo("Um"), paragrafo({ citacao: par(obra("souza")) }), titulo("Dois"), paragrafo({ citacao: par(obra("silva", "1")) }, { texto: " " }, { citacao: par(obra("silva", "2")) })]);
+    const ajustes = { ...NOTAS, "Nota de rodapé › numeração das notas": "recomeça a cada capítulo", "notas, forma das seguintes": "ref. e o número da nota" };
+    const [, , terceira] = montarTodas(d, carregarNorma("abnt.txt", ajustes).perfil);
+    expect(terceira.nota).toMatchObject({ numero: 3, mostrado: 2 });
+    expect(conteudoDoCartao(terceira, REFS)?.nota).toBe("Nota 2: SILVA, ref. 1, p. 2.");
   });
 
   it("a dica do número da nota da pessoa mostra a citação de dentro na forma da nota", () => {

@@ -353,7 +353,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   // As notas (14d): o sistema de notas, e a obra original de um apud em nota (fora do numérico).
   const emNotas = !numeros && notasPeloApud(perfil);
   const originalEmNota = !numeros && originalEmNotaPeloApud(perfil);
-  const notas: EstadoDasNotas = { contagem: 0, primeira: new Map(), ultima: new Map(), doAutor: new Map() };
+  const notas: EstadoDasNotas = { contagem: 0, inicio: 0, primeira: new Map(), ultima: new Map(), doAutor: new Map() };
   const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), notas, emNotas, originalEmNota, ...(numeros ? { numeros } : {}) };
   const dasNotas = unicas(
     obrasNaOrdemDoTexto(doc.blocos, () => false)
@@ -377,6 +377,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
       notas.ultima.clear();
       notas.doAutor.clear();
       notas.anterior = undefined;
+      notas.inicio = notas.contagem;
     },
     notaDaPessoa: () => {
       notas.anterior = { numero: ++notas.contagem };
@@ -428,6 +429,8 @@ interface Contexto {
 interface EstadoDasNotas {
   /** Quantas notas já vieram, na ordem de leitura: as da pessoa e as do Apud. */
   contagem: number;
+  /** Quantas tinham vindo no começo do capítulo, quando a numeração recomeça nele (14d-2). */
+  inicio: number;
   /** A nota em que cada obra saiu pela primeira vez, com a referência completa ("ref. 1"). */
   primeira: Map<string, number>;
   /** As expressões latinas (14d-2): a nota anterior; a obra e o autor, só quando ela tem uma obra só. */
@@ -955,7 +958,8 @@ function obraNaNota(o: ObraCitada, ctx: Contexto, numero: number | undefined, co
     const curta = [...nomesEAno(nomes, anoEComplemento({ referencia: o.referencia }, obra, regras), regras), t(".")];
     pedacos = [{ referencia: o.referencia, curta }, ...(depois ? [t(` ${depois}`)] : [])];
   } else if (forma === FORMAS_DAS_NOTAS_SEGUINTES.ref) {
-    pedacos = [...nomes, t(`${depoisDoAutor(regras)}ref. `), { nota: primeira }, ...(depois ? [t(`, ${depois}`)] : [])];
+    const mostrado = primeira - ctx.notas.inicio;
+    pedacos = [...nomes, t(`${depoisDoAutor(regras)}ref. `), { nota: primeira, ...(mostrado !== primeira ? { mostrado } : {}) }, ...(depois ? [t(`, ${depois}`)] : [])];
   } else {
     pedacos = nomesEAno(nomes, anoEComplemento(o, obra, regras), regras);
   }
@@ -1073,6 +1077,7 @@ function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: Lu
     pedacos: juntarNaNota(conteudo),
     ...(lugar !== "texto" && noTexto.length ? { entreParenteses: true as const } : {}),
     ...(latina ? { latina } : {}),
+    ...(numero !== undefined && lugar === "texto" && ctx.notas.inicio ? { mostrado: numero - ctx.notas.inicio } : {}),
   };
   return { pedacos: juntar(noTexto), nota };
 }

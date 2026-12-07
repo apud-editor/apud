@@ -79,6 +79,8 @@ export interface ReferenciaNaNota {
  */
 export interface NumeroDeOutraNota {
   nota: number;
+  /** O número que ela tem no capítulo, quando a numeração recomeça a cada capítulo (o editor e a conferência). */
+  mostrado?: number;
 }
 
 export type PedacoDaNota = Pedaco | ReferenciaNaNota | NumeroDeOutraNota;
@@ -118,6 +120,22 @@ export interface NotaMontada {
   daOriginal?: true;
   /** A expressão latina candidata (14d-2), por cima de `pedacos`. */
   latina?: LatinaDaNota;
+  /** O número no capítulo, quando a numeração recomeça a cada capítulo (14d-2); `numero` continua o da conta toda. */
+  mostrado?: number;
+}
+
+/** O número que a nota mostra no editor: o do capítulo, quando a numeração recomeça nele (14d-2). */
+export const numeroQueSai = (nota: NotaMontada): number | undefined => nota.mostrado ?? nota.numero;
+
+/**
+ * A nota como sai, para o rótulo e o cartão: com a latina (14d-2), ela e a
+ * forma de sempre, que sai quando a nota de que a latina depende está em
+ * outra página ("Ibid., p. 5; em outra página: SILVA, 2020, p. 5").
+ */
+export function textoDaNotaComALatina(nota: NotaMontada, referencias?: ReferenciasDasNotas): string {
+  const deSempre = notaNoRotulo(pedacosDaNota(nota, referencias));
+  const latina = latinaSemOPonto(nota);
+  return latina ? `${latina.map((p) => p.texto).join("")}; em outra página: ${deSempre}` : deSempre;
 }
 
 /** A referência completa de uma obra, como sai na lista, pelo código. */
@@ -148,12 +166,12 @@ const semOPontoFinal = (pedacos: PedacoDaLista[]): PedacoDaLista[] => {
 export function pedacosDaNota(
   nota: Pick<NotaMontada, "numero" | "pedacos" | "entreParenteses">,
   referencias?: ReferenciasDasNotas,
-  numeroDeOutraNota: (n: number) => PedacoDaLista = (n) => ({ texto: String(n) }),
+  numeroDeOutraNota?: (n: number) => PedacoDaLista,
 ): PedacoDaLista[] {
   const saida: PedacoDaLista[] = [];
   nota.pedacos.forEach((p, i) => {
     if (ehNumeroDeOutraNota(p)) {
-      saida.push(numeroDeOutraNota(p.nota));
+      saida.push(numeroDeOutraNota ? numeroDeOutraNota(p.nota) : { texto: String(p.mostrado ?? p.nota) });
       return;
     }
     if (ehTextoDaNota(p)) {
@@ -173,6 +191,11 @@ export function pedacosDaNota(
   const fim = saida[saida.length - 1];
   if (fim && !/[.?!]\s*$/.test(fim.texto)) saida.push({ texto: "." });
   return saida;
+}
+
+/** A latina sem o ponto final que a nota põe ("Ibid., p. 5"; o "Ibid." sozinho fica com o dele), para juntar a outro texto. */
+function latinaSemOPonto(nota: NotaMontada): PedacoDaLista[] | undefined {
+  return nota.latina ? pedacosDaNota({ pedacos: nota.latina.pedacos }) : undefined;
 }
 
 /** O conteúdo da latina de uma nota (14d-2), com o ponto final, como a nota de sempre. */
@@ -198,7 +221,9 @@ export function chamadaComANota(m: { pedacos: Pedaco[]; nota?: NotaMontada }): P
   if (!m.nota) return m.pedacos;
   const conteudo = notaSemAsReferencias(m.nota);
   if (m.nota.numero === undefined) return [...m.pedacos, ...conteudo];
-  return [...m.pedacos, { texto: String(m.nota.numero), sobrescrito: true }, { texto: " (nota: " }, ...conteudo, { texto: ")" }];
+  const latina = latinaSemOPonto(m.nota);
+  const comALatina = latina ? [...latina.map(({ endereco: _e, sublinhado: _s, ...p }) => p), { texto: "; em outra página: " }] : [];
+  return [...m.pedacos, { texto: String(numeroQueSai(m.nota)), sobrescrito: true }, { texto: " (nota: " }, ...comALatina, ...conteudo, { texto: ")" }];
 }
 
 /** O texto de uma nota no rótulo da citação, para quem não vê a tela: sem o ponto final (o rótulo continua com ". Enter para editar"). */

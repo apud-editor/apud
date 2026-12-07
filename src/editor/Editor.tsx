@@ -2,6 +2,7 @@ import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-c
 import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
+import { numeracaoPorCapitulo } from "../modelos/ponte";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
 import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
@@ -159,6 +160,8 @@ export default function Editor({
   }, [alternarEstrutura]);
   const aparencia = useMemo(() => aparenciaDada ?? new AparenciaDaNorma(), [aparenciaDada]);
   const titulos = useMemo(() => titulosDados ?? new TitulosDoTrabalho(), [titulosDados]);
+  // As notas que recomeçam a cada capítulo (14d-2): o contador do texto recomeça no título de nível 1, como no PDF.
+  const notasPorCapitulo = useSyncExternalStore(titulos.ouvir, () => !!titulos.modelo && numeracaoPorCapitulo(titulos.modelo));
   const citacoes = useMemo(() => citacoesDadas ?? new CitacoesNoTexto(() => []), [citacoesDadas]);
   const listas = useMemo(() => listasDadas ?? new ListasNoTexto(() => Promise.resolve(null)), [listasDadas]);
   // A janelinha de uma referência da lista (5d-2).
@@ -491,7 +494,7 @@ export default function Editor({
           <Estrutura blocos={blocos} editor={editor} aparencia={aparencia} titulos={titulos} aoEsconder={alternarEstrutura} />
         ))}
         {/* "ver-elementos" vale também para os blocos da Abertura, que ficam acima do texto. */}
-        <main className={`folha ${verElementos ? "ver-elementos" : ""}`} ref={folha}>
+        <main className={`folha ${verElementos ? "ver-elementos" : ""}${notasPorCapitulo ? " notas-por-capitulo" : ""}`} ref={folha}>
           {antes}
           <EditorContent editor={editor} />
           {editor && (
