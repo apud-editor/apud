@@ -14,6 +14,7 @@ import {
   ehNota,
   obrasDaCitacao,
   textosDosBlocos,
+  trechosNaOrdemDeLeitura,
   type Bloco,
   type Citacao,
   type Documento,
@@ -26,7 +27,9 @@ import { citacoesDoTexto, criarMotor, pedacosComoTexto, type CitacaoMontada } fr
 /**
  * Todas as citações do documento, na ordem do texto, escritas na norma do
  * perfil. A citação direta com trecho entre aspas acima do limite da norma
- * ganha um aviso (sem trocar nada).
+ * ganha um aviso (sem trocar nada). A citação de uma nota de rodapé conta no
+ * ponto do número da nota (14c) e não tem o aviso do limite: a NBR 10520 e a
+ * APA definem o limite para o texto.
  */
 export function montarTodas(doc: Documento, perfil: PerfilResolvido): CitacaoMontada[] {
   const motor = criarMotor(doc, perfil);
@@ -34,12 +37,12 @@ export function montarTodas(doc: Documento, perfil: PerfilResolvido): CitacaoMon
   const montadas: CitacaoMontada[] = [];
   // A mesma ordem de citacoesDoTexto (o motor depende dela).
   for (const trechos of textosDosBlocos(doc.blocos)) {
-    trechos.forEach((t, i) => {
-      if (!ehCitacao(t)) return;
+    for (const { trecho: t, indice, naNota } of trechosNaOrdemDeLeitura(trechos)) {
+      if (!ehCitacao(t)) continue;
       const m = motor.montar(t.citacao);
-      const aviso = limite ? avisoDeLimite(trechos, i, limite) : null;
+      const aviso = limite && !naNota ? avisoDeLimite(trechos, indice, limite) : null;
       montadas.push(aviso ? { ...m, avisos: [...m.avisos, aviso] } : m);
-    });
+    }
   }
   return montadas;
 }

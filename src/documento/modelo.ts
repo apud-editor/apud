@@ -147,13 +147,18 @@
 //  35. Etapa 14a. O sistema numérico: o documento não muda (as regras novas
 //      são da cópia do modelo, src/arquivos/formato.ts). Um documento até a 34
 //      abre como está.
+//  36. Etapa 14b-1. A referência à mão da lista num estilo que numera na margem,
+//      sem o número (src/arquivos/formato.ts).
+//  37. Etapa 14c. A nota de rodapé aceita citações e referências cruzadas
+//      (TrechoDaNota). Um documento até a 36 abre como está, e a cópia do
+//      modelo não muda.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 36;
+export const VERSAO_DO_FORMATO = 37;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -176,10 +181,12 @@ export interface TrechoDeCitacao {
 /**
  * Uma nota de rodapé, no ponto do texto onde fica o número dela. O número é
  * do Apud (contínuo no trabalho todo); o texto da nota é da pessoa.
- * Na versão 1, a nota só tem texto com negrito, itálico e sobrescrito.
+ * Até a versão 36, a nota só tinha texto com negrito, itálico e sobrescrito;
+ * desde a 37 (etapa 14c), também citações e referências cruzadas. Nota dentro
+ * de nota, não.
  */
 export interface NotaDeRodape {
-  trechos: TrechoDeTexto[];
+  trechos: TrechoDaNota[];
   /** "Só esta" (etapa 3d): o tamanho e o espaçamento desta nota. */
   excecoes?: Excecoes;
 }
@@ -201,6 +208,35 @@ export interface TrechoDeReferenciaCruzada {
 
 /** O conteúdo de um parágrafo, título ou item de lista: texto, citações, notas e referências cruzadas. */
 export type Trecho = TrechoDeTexto | TrechoDeCitacao | TrechoDeNota | TrechoDeReferenciaCruzada;
+
+/** O conteúdo de uma nota de rodapé (14c): como o do parágrafo, sem outra nota dentro. */
+export type TrechoDaNota = TrechoDeTexto | TrechoDeCitacao | TrechoDeReferenciaCruzada;
+
+/** Um trecho na ordem de leitura (trechosNaOrdemDeLeitura). */
+export interface TrechoLido {
+  trecho: Trecho;
+  /** O índice do trecho em `trechos`: o da própria nota, para o que está dentro dela. */
+  indice: number;
+  /** Para o que está dentro de uma nota de rodapé: a nota. */
+  naNota?: NotaDeRodape;
+}
+
+/**
+ * Os trechos na ordem em que se leem (14c): o que está dentro de uma nota de
+ * rodapé vem logo depois do número dela. É a ordem das citações para tudo que
+ * as conta (a numeração do numérico, as letras 2020a, a "primeira vez" da APA,
+ * a lista pela ordem do texto): a citação da nota conta no ponto do texto onde
+ * está o número da nota (NBR 10520:2023, "na ordem em que aparecem no texto";
+ * é como o Zotero faz no Word).
+ */
+export function trechosNaOrdemDeLeitura(trechos: Trecho[]): TrechoLido[] {
+  const saida: TrechoLido[] = [];
+  trechos.forEach((trecho, indice) => {
+    saida.push({ trecho, indice });
+    if (ehNota(trecho)) for (const dentro of trecho.nota.trechos) saida.push({ trecho: dentro, indice, naNota: trecho.nota });
+  });
+  return saida;
+}
 
 export const ehCitacao = (t: Trecho): t is TrechoDeCitacao => "citacao" in t;
 export const ehNota = (t: Trecho): t is TrechoDeNota => "nota" in t;

@@ -805,7 +805,7 @@ export function extensoesDoApud(
     citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
     listaDeReferenciasNoEditor(aparencia, listas),
     referenciaDaObraNoEditor(listas),
-    ...nosDaFase3(controles),
+    ...nosDaFase3(controles, { citacoes, referencias }),
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),
   ];

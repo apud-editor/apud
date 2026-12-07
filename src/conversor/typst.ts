@@ -75,6 +75,7 @@ import {
   type NotaDeRodape,
   termosEmOrdem,
   textosDosBlocos,
+  trechosNaOrdemDeLeitura,
   type TipoDeTrabalho,
   type NivelDeTitulo,
   type Tabela,
@@ -482,7 +483,8 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
 
   // A etiqueta de cada figura e tabela, quando alguém precisa dela (etapa 3g).
   const comListas = elementos.some((el) => el.tipo === "listaDeIlustracoes" || el.tipo === "listaDeTabelas");
-  const comReferencias = textosDosBlocos(doc.blocos).some((ts) => ts.some(ehReferenciaCruzada));
+  // Também a referência que só existe numa nota de rodapé (14c): sem a etiqueta, o Typst não acharia o alvo.
+  const comReferencias = textosDosBlocos(doc.blocos).some((ts) => trechosNaOrdemDeLeitura(ts).some(({ trecho }) => ehReferenciaCruzada(trecho)));
   const etiquetas = new Map<Bloco, string>(comListas || comReferencias ? numeros.map((n, k) => [n.bloco, `apud-ilustracao-${k + 1}`]) : []);
   const alvos = ilustracoesPeloId(numeros);
   const partes = parteDeCadaBloco(doc.blocos);

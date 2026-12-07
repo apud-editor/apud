@@ -4,7 +4,9 @@
 
 import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { NO_DA_NOTA, blocosDoEditor, editorDosBlocos, normalizar } from "../documento/tiptap";
-import { ehTexto, type NotaDeRodape, type TrechoDeTexto } from "../documento/modelo";
+import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Citacao, type NotaDeRodape, type TrechoDaNota } from "../documento/modelo";
+import type { CitacaoMontada } from "../citacoes/motor";
+import { chamadaColaNaPalavra, textoDoPedacoNoAviso } from "../citacoes/sobrescrito";
 
 export interface EstadoDaJanelaDaNota {
   aberta: boolean;
@@ -83,7 +85,8 @@ export function notaSelecionada(state: EditorState): { pos: number; nota: NotaDe
 // ---------------------------------------------------------------------------
 // O campo de texto da janela é um editorzinho de um parágrafo só. Estas duas
 // funções levam a nota para ele e de volta, com a mesma conversão do editor
-// grande (negrito, itálico e sobrescrito).
+// grande (negrito, itálico e sobrescrito e, desde a 14c, as citações e as
+// referências cruzadas).
 
 export function notaParaCampo(nota: NotaDeRodape | null) {
   return editorDosBlocos([{ tipo: "paragrafo", trechos: nota?.trechos ?? [] }]);
@@ -92,15 +95,54 @@ export function notaParaCampo(nota: NotaDeRodape | null) {
 /**
  * Lê o que a pessoa escreveu no campo. Se ela colou mais de um parágrafo, eles
  * se juntam num só (a nota é um parágrafo). Devolve null se a nota ficou vazia.
+ * A citação e a referência cruzada ficam (14c); uma nota dentro de outra, não.
  */
 export function campoParaNota(json: Parameters<typeof blocosDoEditor>[0]): NotaDeRodape | null {
-  const trechos: TrechoDeTexto[] = [];
+  const trechos: TrechoDaNota[] = [];
   for (const bloco of blocosDoEditor(json)) {
     if (bloco.tipo !== "paragrafo") continue;
-    const texto = bloco.trechos.filter(ehTexto);
-    if (!texto.some((t) => t.texto.trim())) continue;
+    const daNota = bloco.trechos.filter((t): t is TrechoDaNota => !ehNota(t));
+    if (!daNota.some((t) => !ehTexto(t) || t.texto.trim())) continue;
     if (trechos.length) trechos.push({ texto: " " });
-    trechos.push(...texto);
+    trechos.push(...daNota);
   }
-  return trechos.length ? { trechos: normalizar(trechos) as TrechoDeTexto[] } : null;
+  return trechos.length ? { trechos: normalizar(trechos) as TrechoDaNota[] } : null;
+}
+
+/**
+ * O texto da nota como sai (14c), para a dica do número da nota no texto: a
+ * citação como o motor a montou ("(Silva, 2020)", "¹") e a referência cruzada
+ * como o Apud a escreve ("Tabela 2"). Até a primeira montagem, a citação sai
+ * na forma simples (`descrever`).
+ */
+export function textoDaNota(
+  nota: NotaDeRodape | null,
+  montadas: readonly CitacaoMontada[] = [],
+  referencia: (alvo: string) => string = () => "",
+  descrever: (c: Citacao) => string = () => "[citação]",
+): string {
+  if (!nota) return "";
+  let k = 0;
+  let texto = "";
+  for (const t of nota.trechos) {
+    if (ehCitacao(t)) {
+      const m = montadas[k++];
+      if (!m) texto += descrever(t.citacao);
+      else {
+        // A chamada que começa sobrescrita (o número) cola na palavra de antes, como no PDF.
+        if (chamadaColaNaPalavra(m.pedacos, texto)) texto = texto.trimEnd();
+        texto += m.pedacos.map(textoDoPedacoNoAviso).join("");
+      }
+    } else if (ehReferenciaCruzada(t)) texto += referencia(t.referenciaCruzada.alvo);
+    else texto += t.texto;
+  }
+  return texto;
+}
+
+/** A nota tem uma citação ou referência cruzada com aviso (14c): "grave" quando uma obra ou ilustração foi apagada. */
+export function avisoDaNota(nota: NotaDeRodape | null, montadas: readonly CitacaoMontada[], apagada: (alvo: string) => boolean): "grave" | "aviso" | null {
+  if (!nota) return null;
+  const avisos = montadas.flatMap((m) => m.avisos);
+  if (avisos.some((a) => a.tipo === "referencia-apagada") || nota.trechos.some((t) => ehReferenciaCruzada(t) && apagada(t.referenciaCruzada.alvo))) return "grave";
+  return avisos.length ? "aviso" : null;
 }

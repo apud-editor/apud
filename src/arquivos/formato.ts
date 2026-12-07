@@ -1,4 +1,4 @@
-// O formato do arquivo .apud (versão 34; a versão 5 foi a primeira da versão 2 do Apud).
+// O formato do arquivo .apud (versão 37; a versão 5 foi a primeira da versão 2 do Apud).
 //
 // É um arquivo de texto (JSON), legível em qualquer editor de texto: se um dia
 // algo der errado, o conteúdo do trabalho ainda pode ser recuperado à mão.
@@ -340,6 +340,12 @@
 //   começo do texto à mão e do que o Apud escrevia (aMaoSemONumero); o PDF
 //   continua com o número, agora o de hoje. Os outros arquivos abrem como estão.
 //
+// Versão 37 (etapa 14c): a nota de rodapé aceita citações e referências
+//   cruzadas, além do texto com negrito, itálico e sobrescrito:
+//   { "nota": { "trechos": [{ "texto": "Ver " }, { "citacao": {...} }] } }.
+//   Até a 36, uma citação dentro de uma nota estraga o bloco (a nota só tinha
+//   texto). Um arquivo até a 36 abre como está, e a cópia do modelo não muda.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -405,6 +411,7 @@ import {
   type TermoDoGlossario,
   type Trecho,
   type TrechoDeTexto,
+  type TrechoDaNota,
 } from "../documento/modelo";
 import { lerGradeDoArquivo } from "../documento/tabela";
 import {
@@ -437,7 +444,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 36;
+export const VERSAO_DO_ARQUIVO = 37;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -732,7 +739,7 @@ function conferirMovidas(v: unknown): MovidaNaLista[] | null {
 /** O bloco conferido; null se estiver estragado; um texto com o motivo, quando há um (exceção estragada). */
 function conferirBloco(b: unknown, versao: number): Bloco | string | null {
   if (!objeto(b)) return null;
-  const trechos = (x: unknown) => conferirTrechos(x, true);
+  const trechos = (x: unknown) => conferirTrechos(x, versao);
   switch (b.tipo) {
     case "paragrafo": {
       const t = trechos(b.trechos);
@@ -803,7 +810,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       for (const t of b.termos) {
         if (!objeto(t)) return null;
         const termo = conferirSoTexto(t.termo);
-        const definicao = conferirTrechos(t.definicao, true);
+        const definicao = conferirTrechos(t.definicao, versao);
         if (!termo || !definicao) return null;
         termos.push({ termo, definicao });
       }
@@ -819,7 +826,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
         if (!t) return null;
         paragrafos = [t];
       } else {
-        const p = conferirParagrafosDoBloco(b.paragrafos);
+        const p = conferirParagrafosDoBloco(b.paragrafos, versao);
         if (typeof p === "string") return `a citação longa ${p}`;
         paragrafos = p;
       }
@@ -831,7 +838,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       if (!texto(b.imagem) || !b.imagem) return null;
       if (b.especie !== undefined && b.especie !== "grafico" && b.especie !== "quadro") return null;
       if (b.largura !== undefined && !(typeof b.largura === "number" && b.largura >= 10 && b.largura <= 100)) return null;
-      const id = conferirIdentificacao(b);
+      const id = conferirIdentificacao(b, versao);
       if (!id) return null;
       const ex = excecoesDoBloco(b, "ilustracoes.figura");
       if (typeof ex === "string") return ex;
@@ -863,7 +870,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       if (linhas.some((l) => l.length !== linhas[0].length)) return null;
       const cab = b.cabecalho;
       if (typeof cab !== "number" || !Number.isInteger(cab) || cab < 0 || cab > linhas.length) return null;
-      const id = conferirIdentificacao(b);
+      const id = conferirIdentificacao(b, versao);
       if (!id) return null;
       // Células juntadas, alinhamentos e fios das linhas (versão 11, etapa 3f); as larguras das colunas (versão 17, etapa 3l-1).
       const grade = lerGradeDoArquivo(b, linhas, cab);
@@ -892,13 +899,13 @@ function excecoesDoBloco(b: Record<string, unknown>, elemento: string): { exceco
 }
 
 /** Título, fonte e nota de uma figura ou tabela. */
-function conferirIdentificacao(b: Record<string, unknown>): Identificacao | null {
-  const titulo = conferirTrechos(b.titulo, true);
-  const fonte = conferirTrechos(b.fonte, true);
+function conferirIdentificacao(b: Record<string, unknown>, versao: number): Identificacao | null {
+  const titulo = conferirTrechos(b.titulo, versao);
+  const fonte = conferirTrechos(b.fonte, versao);
   if (!titulo || !fonte || !opcional(b.fontePropria, simOuNao)) return null;
   let nota: Trecho[] | null | undefined;
   if (b.nota !== undefined) {
-    nota = conferirTrechos(b.nota, true);
+    nota = conferirTrechos(b.nota, versao);
     if (!nota) return null;
   }
   return { titulo, fonte, ...(b.fontePropria ? { fontePropria: true as const } : {}), ...(nota?.length ? { nota } : {}) };
@@ -908,12 +915,12 @@ function conferirIdentificacao(b: Record<string, unknown>): Identificacao | null
  * Os parágrafos de uma citação longa ou de um item (etapa 3m-1): uma lista de
  * parágrafos, cada um com os trechos dele. Devolve o motivo quando está estragada.
  */
-function conferirParagrafosDoBloco(v: unknown): Trecho[][] | string {
+function conferirParagrafosDoBloco(v: unknown, versao: number): Trecho[][] | string {
   if (!Array.isArray(v)) return "não tem a lista dos parágrafos";
   if (v.length === 0) return "não tem nenhum parágrafo";
   const paragrafos: Trecho[][] = [];
   for (const [i, p] of v.entries()) {
-    const t = conferirTrechos(p, true);
+    const t = conferirTrechos(p, versao);
     if (!t) return `tem o parágrafo ${i + 1} estragado`;
     paragrafos.push(t);
   }
@@ -925,13 +932,13 @@ function conferirItens(v: unknown, versao: number): ItemDeLista[] | null {
   const itens: ItemDeLista[] = [];
   for (const it of v) {
     if (!objeto(it)) return null;
-    const trechos = conferirTrechos(it.trechos, true);
+    const trechos = conferirTrechos(it.trechos, versao);
     if (!trechos) return null;
     const item: ItemDeLista = { trechos };
     // Etapa 3m-1 (versão 18): os parágrafos seguintes do item. Uma lista vazia é estragada (o item sem eles não tem o campo).
     if (it.maisParagrafos !== undefined) {
       if (versao < 18) return null;
-      const mais = conferirParagrafosDoBloco(it.maisParagrafos);
+      const mais = conferirParagrafosDoBloco(it.maisParagrafos, versao);
       if (typeof mais === "string") return null;
       item.maisParagrafos = mais;
     }
@@ -956,8 +963,12 @@ function conferirTrechoDeTexto(t: Record<string, unknown>): TrechoDeTexto | null
   return marcas.length ? { texto: t.texto, marcas } : { texto: t.texto };
 }
 
-/** Texto, citações e (desde a versão 4) notas de rodapé. */
-function conferirTrechos(v: unknown, comNotas: boolean): Trecho[] | null {
+/**
+ * Texto, citações e (desde a versão 4) notas de rodapé. Dentro de uma nota
+ * (`naNota`), outra nota estraga o bloco; e até a versão 36 a nota só tinha
+ * texto: uma citação ou referência cruzada nela também estraga o bloco (14c).
+ */
+function conferirTrechos(v: unknown, versao: number, naNota = false): Trecho[] | null {
   if (!Array.isArray(v)) return null;
   const trechos: Trecho[] = [];
   for (const t of v) {
@@ -976,8 +987,9 @@ function conferirTrechos(v: unknown, comNotas: boolean): Trecho[] | null {
       continue;
     }
     if (t.nota !== undefined) {
-      if (!comNotas || !objeto(t.nota)) return null;
-      const dentro = conferirSoTexto(t.nota.trechos);
+      if (naNota || !objeto(t.nota)) return null;
+      // Versão 37 (etapa 14c): a nota aceita citações e referências cruzadas.
+      const dentro = (versao < 37 ? conferirSoTexto(t.nota.trechos) : conferirTrechos(t.nota.trechos, versao, true)) as TrechoDaNota[] | null;
       if (!dentro) return null;
       // Versão 10 (etapa 3d): "só esta nota". Uma exceção estragada estraga o bloco.
       const ex = excecoesDoBloco(t.nota, ELEMENTO_DA_NOTA);
