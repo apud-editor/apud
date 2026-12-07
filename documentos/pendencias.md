@@ -6,21 +6,19 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Ao começar uma parte, leia o grupo dela.
 - Ao resolver um item, tire-o daqui e acrescente-o no fim de `documentos/pendencias-resolvidas.md`, com a parte e o PR.
 - O que uma parte deixar entra no grupo da parte em que vai ser feito, e não numa seção "Deixado pela …".
-- Conferido no código em 07/12/2026 (depois da 14b-1). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
+- Conferido no código em 07/12/2026 (depois da 14b-2). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## Sistemas numérico e de notas
-1. **14b-2, as telas do numérico** (14a-1 e 14a-2):
-   - escolher um estilo pronto (o Vancouver, o IEEE) pela tela: no Editor de modelo e ao criar um modelo a partir da ABNT. A lista e o título de cada um estão em `ESTILOS_PRONTOS` (src/citacoes/estilo-importado.ts); hoje só a regra `estilo csl` escrita no modelo os usa (14a-2);
-   - nas Escolhas do autor, "Número da citação" aparece mesmo no autor-data (podia esconder ou apagar);
-   - no editor, a chamada sobrescrita mostra um espaço antes do número (no PDF, ele cola na palavra);
-   - o aviso "a-mao-mudou" escreve o sobrescrito como texto simples ("o Apud escreveria agora “1, p. 4”");
-   - a janelinha da referência à mão no numérico (na ABNT numérica e, desde a 14b-1, num estilo de revista) já tira o número do texto; falta conferir a tela inteira.
-2. **14c, a citação dentro da nota de rodapé** (5g-1): hoje a nota só aceita texto (`NotaDeRodape.trechos`).
-3. **14d, o sistema de notas:**
+1. **14c, a citação dentro da nota de rodapé** (5g-1): hoje a nota só aceita texto (`NotaDeRodape.trechos`).
+2. **14d, o sistema de notas:**
    - a obra original do apud numa nota de rodapé, se pedirem (5d). Alguns guias da ABNT pedem; hoje o valor é "só a obra consultada" (NBR 10520:2023 e APA 7, 8.6);
    - os estilos de notas, que hoje o Apud recusa ao importar (src/citacoes/estilo-importado.ts; 4a-3);
    - a conferência ABNT ↔ APA ganha os casos das notas (5g-1; como acrescentar está em documentos/estado/5g-1.md);
    - rever o aviso das notas no numérico (14a-1) junto com o sistema de notas.
+   - as notas entram na lista "Como citar" (14b-2; `comoCitar` e `modeloComComoCitar` em src/referencias/como-citar.ts), como mais uma forma ("Notas (ABNT)"), nas Escolhas do autor, no Editor de modelo e no "Novo modelo".
+3. **Se fizer falta no uso (14b-2):**
+   - o estilo pronto escolhido no trabalho não leva cópia no .apud (vem do programa; o de um modelo leva). Se o Apud trocar o arquivo, o trabalho segue o novo. A cópia entraria na cópia do modelo do trabalho (`estiloEscolhido`, src/modelos/ajustes.ts);
+   - o cartão da citação de várias obras ("(1, 2)") não mostra os números: o motor só diz as obras, e não qual número é de qual (src/editor/cartao-da-citacao.ts).
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.

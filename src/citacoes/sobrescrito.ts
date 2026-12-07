@@ -21,3 +21,12 @@ export function emSobrescrito(texto: string): string {
 export function textoDoPedacoNoAviso(p: { texto: string; sobrescrito?: boolean }): string {
   return p.sobrescrito ? algarismosSobrescritos(p.texto) : p.texto;
 }
+
+/**
+ * A chamada que começa sobrescrita (o número, 14a) cola na palavra de antes, como no PDF (`#h(0pt, weak: true)`):
+ * o espaço que a pessoa deixou antes dela não aparece no editor (14b-2). `textoAntes` é o texto que vem
+ * logo antes da citação; sem espaço no fim dele, não há o que colar.
+ */
+export function chamadaColaNaPalavra(pedacos: ReadonlyArray<{ sobrescrito?: boolean }> | undefined, textoAntes: string | undefined): boolean {
+  return !!pedacos?.[0]?.sobrescrito && /\s$/.test(textoAntes ?? "");
+}

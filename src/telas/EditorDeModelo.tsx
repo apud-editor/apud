@@ -23,7 +23,7 @@ import { valorEfetivo } from "../modelos/herdar";
 import { estilosEmbutidos, modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
-import { comoCitarEhNumericoDoApud, comoCitarNoEditor, modeloComComoCitar } from "../referencias/como-citar";
+import { comoCitarNoEditor, linhasDaParte, modeloComComoCitar } from "../referencias/como-citar";
 import { EscolhaDoEstilo } from "./JanelaDoNovoModelo";
 import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
 import type { EstiloEscolhido } from "./estilo-da-revista";
@@ -283,10 +283,9 @@ function EditorAberto({
     const alvo = alvoDoElemento(id, linha);
     if (id === "d-sistema" && comoCitar) {
       // A regra "sistema de chamada" é a escolha de "Como citar"; a forma do número só vale no numérico do Apud.
-      const linhas = (alvo.linhas ?? []).filter((l) => l !== "sistema de chamada" && (comoCitarEhNumericoDoApud(comoCitar) || l !== "citação, forma do número"));
       return {
         ...alvo,
-        linhas,
+        linhas: linhasDaParte(id, alvo.linhas ?? [], comoCitar),
         antes: (
           <fieldset className="em-estilo em-como-citar">
             <legend className="pc-rotulo">Como citar</legend>
@@ -300,6 +299,8 @@ function EditorAberto({
         ),
       };
     }
+    // O número na frente de cada referência só vale no numérico do Apud (14b-2); fora dele, a linha não aparece.
+    if (id === "g-lista" && !doEstiloImportado) return { ...alvo, linhas: linhasDaParte(id, alvo.linhas ?? [], comoCitar) };
     if (id === "g-estilo") {
       return {
         ...alvo,

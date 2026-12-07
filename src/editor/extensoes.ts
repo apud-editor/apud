@@ -25,6 +25,7 @@ import {
 } from "../documento/tiptap";
 import type { Citacao } from "../documento/modelo";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
+import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
 import { arrobaRapido, arrobaDoPontoEVirgula, ControleDoArroba } from "./arroba";
 import { ListasNoTexto } from "./listas-no-texto";
 import { ControleDaEdicaoDaCitacao, pedirEdicao } from "./edicao-da-citacao";
@@ -586,7 +587,7 @@ function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
           // que a pessoa deixou antes dela não aparece. Sem espaço antes, nada a colar.
           const pos = getPos();
           const antes = typeof pos === "number" ? editor.state.doc.resolve(pos).nodeBefore : null;
-          const cola = !!m?.pedacos[0]?.sobrescrito && !!antes?.isText && /\s$/.test(antes.text ?? "");
+          const cola = chamadaColaNaPalavra(m?.pedacos, antes?.isText ? antes.text : undefined);
           if (desenhado && desenhado.dados === dados && desenhado.m === m && desenhado.cola === cola) return;
           desenhado = { dados, m, cola };
           const avisos = m?.avisos ?? [];

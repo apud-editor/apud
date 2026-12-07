@@ -201,3 +201,16 @@ export function modeloComComoCitar(deCima: ModeloResolvido, atual: Modelo, c: Co
   const deCimaSistema = valorEfetivo(deCima, "citacoes", REGRA_DO_SISTEMA)?.texto ?? "";
   return mudarUmValor(deCima, m, "citacoes", REGRA_DO_SISTEMA, escolhida.sistema ?? deCimaSistema);
 }
+
+/**
+ * As linhas do painel do Editor de modelo numa parte, com "Como citar" (14b-2): a regra "sistema de chamada" é a
+ * escolha de "Como citar" (sai da lista), e a forma do número, na chamada e na lista, só aparece no numérico do
+ * Apud. Nas outras partes, as linhas ficam como estão.
+ */
+export function linhasDaParte(id: string, linhas: readonly string[], c: ComoCitar | undefined): readonly string[] {
+  if (!c) return linhas;
+  const numerico = comoCitarEhNumericoDoApud(c);
+  if (id === "d-sistema") return linhas.filter((l) => l !== REGRA_DO_SISTEMA && (numerico || !REGRAS_DO_NUMERO.includes(normalizar(l))));
+  if (id === "g-lista" && !numerico) return linhas.filter((l) => !REGRAS_DO_NUMERO.includes(normalizar(l)));
+  return linhas;
+}

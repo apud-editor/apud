@@ -2,6 +2,7 @@
 // O que o trabalho guarda, o que sai no PDF e a volta ao modelo, igual a antes.
 
 import { describe, expect, it, vi } from "vitest";
+import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import { carregarModelo, carregarNorma, estilosDoApud, modeloComEstiloPronto } from "../../scripts/prova-lib";
 import { doProcessador, documentoParaTypstComLista } from "../conversor/com-lista";
 import { documentoVazio, type Bloco, type Citacao, type Documento, type ObraCitada, type Referencia } from "../documento/modelo";
@@ -10,8 +11,9 @@ import { porCimaDe, valorEfetivo } from "../modelos/herdar";
 import { normaDoTrabalho } from "../modelos/norma";
 import { modeloParaSalvar } from "../telas/salvar-como-modelo";
 import { comAsMudancas } from "../citacoes/lista-a-mao";
+import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
 import { montarTodas } from "../citacoes/todas";
-import { ajustesComComoCitar, comoCitar, comoCitarNoEditor, escolhasDoTrabalho, modeloComComoCitar } from "./como-citar";
+import { ajustesComComoCitar, comoCitar, comoCitarNoEditor, escolhasDoTrabalho, linhasDaParte, modeloComComoCitar } from "./como-citar";
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -104,6 +106,20 @@ describe("o PDF de cada escolha", () => {
     const volta = ajustesComComoCitar(vancouver, "ABNT", comoCitar(abnt, vancouver.ABNT)!, "sistema:autor-data");
     expect(volta).toEqual({});
     expect(typst(abnt, volta.ABNT ?? {})).toBe(antes);
+  });
+
+  it("ABNT › Vancouver › ABNT: o arquivo .apud do trabalho sai byte a byte igual, e o estilo escolhido abre de volta", () => {
+    const trabalho = (ajustes: Record<string, Record<string, string>>): Trabalho => ({ nome: "T", modelo: abnt, ajustes, criadoEm: "2026-12-07T00:00:00.000Z", modificadoEm: "2026-12-07T00:00:00.000Z", documento: doc() });
+    const antes = escreverArquivo(trabalho({}));
+    const vancouver = ajustesComComoCitar({}, "ABNT", comoCitar(abnt)!, "estilo:vancouver-nlm.csl");
+    const comEstilo = escreverArquivo(trabalho(vancouver));
+    expect(comEstilo).not.toBe(antes);
+    const aberto = lerArquivo(comEstilo);
+    if (!aberto.ok) throw new Error(aberto.erro);
+    expect(aberto.trabalho.ajustes).toEqual({ ABNT: { "estilo csl": "vancouver-nlm.csl" } });
+    expect(normaDoTrabalho(aberto.trabalho.modelo, doApud, aberto.trabalho.ajustes.ABNT).csl).toBe(normaDoTrabalho(abnt, doApud, vancouver.ABNT).csl);
+    const volta = ajustesComComoCitar(aberto.trabalho.ajustes, "ABNT", comoCitar(aberto.trabalho.modelo, aberto.trabalho.ajustes.ABNT)!, "sistema:autor-data");
+    expect(escreverArquivo({ ...aberto.trabalho, ajustes: volta })).toBe(antes);
   });
 
   it("ABNT › IEEE › Numérico (ABNT) › ABNT: idem, com o número do próprio Apud no meio", () => {
@@ -258,5 +274,43 @@ describe("os avisos “o Apud escreveria agora” com o número sobrescrito (14b
     const r = { id: "silva", pedacos, margem: 2 };
     const { avisos } = comAsMudancas([r], { aMao: { silva: { texto: [{ texto: "texto meu" }], automatica: "velho" } } });
     expect(avisos[0].mensagem).toContain("“1 SILVA²”");
+  });
+});
+
+describe("a chamada sobrescrita cola na palavra, no editor (14b-2)", () => {
+  const numero = [{ texto: "1", sobrescrito: true }];
+  it("cola quando a chamada começa sobrescrita e a pessoa deixou um espaço antes dela", () => {
+    expect(chamadaColaNaPalavra(numero, "como disse ")).toBe(true);
+    expect(chamadaColaNaPalavra(numero, "como disse ")).toBe(true);
+  });
+  it("não cola sem espaço antes, sem texto antes (outra citação, o começo do parágrafo) e fora do sobrescrito", () => {
+    expect(chamadaColaNaPalavra(numero, "como disse")).toBe(false);
+    expect(chamadaColaNaPalavra(numero, undefined)).toBe(false);
+    expect(chamadaColaNaPalavra([{ texto: "(1)" }], "como disse ")).toBe(false);
+    expect(chamadaColaNaPalavra([{ texto: "Silva ", sobrescrito: undefined }, { texto: "1", sobrescrito: true }], "ver ")).toBe(false);
+    expect(chamadaColaNaPalavra(undefined, "ver ")).toBe(false);
+  });
+});
+
+describe("as linhas do painel do Editor de modelo (14b-2)", () => {
+  const abnt = carregarModelo("abnt.txt");
+  const c = (ajustes = {}) => comoCitar(abnt, ajustes);
+  const sistema = ["sistema de chamada", "citação, forma do número", "sistema numérico, com notas explicativas"];
+  const lista = ["referências, forma do número", "referências, jurisdição do órgão"];
+
+  it("em “Como citar”, a regra do sistema sai (é a escolha), e a forma do número só vale no numérico", () => {
+    expect(linhasDaParte("d-sistema", sistema, c())).toEqual(["sistema numérico, com notas explicativas"]);
+    expect(linhasDaParte("d-sistema", sistema, c({ "sistema de chamada": "numérico" }))).toEqual(["citação, forma do número", "sistema numérico, com notas explicativas"]);
+  });
+
+  it("na lista, o número na frente de cada referência só aparece no numérico do Apud", () => {
+    expect(linhasDaParte("g-lista", lista, c())).toEqual(["referências, jurisdição do órgão"]);
+    expect(linhasDaParte("g-lista", lista, c({ "estilo csl": "ieee.csl" }))).toEqual(["referências, jurisdição do órgão"]);
+    expect(linhasDaParte("g-lista", lista, c({ "sistema de chamada": "numérico" }))).toEqual(lista);
+  });
+
+  it("as outras partes e um modelo sem estilo ficam como estão", () => {
+    expect(linhasDaParte("d-autores", ["citação, autor na chamada"], c())).toEqual(["citação, autor na chamada"]);
+    expect(linhasDaParte("d-sistema", sistema, undefined)).toEqual(sistema);
   });
 });

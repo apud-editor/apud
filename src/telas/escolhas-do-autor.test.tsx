@@ -3,7 +3,8 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { carregarPerfil } from "../../scripts/prova-lib";
+import { carregarModelo, carregarPerfil } from "../../scripts/prova-lib";
+import { escolhasDoTrabalho } from "../referencias/como-citar";
 import type { Referencia } from "../documento/modelo";
 import { escolhasDoAutor } from "../referencias/escolhas";
 import EscolhasDoAutor from "./EscolhasDoAutor";
@@ -26,5 +27,17 @@ describe("as Escolhas do autor", () => {
       <EscolhasDoAutor escolhas={escolhas} nomeDaNorma="ABNT" aoEscolher={() => {}} referencias={[{ ...ibge, autores: [{ instituicao: "Instituto Brasileiro de Geografia e Estatística", sigla: "IBGE" }] }]} />,
     );
     expect(comSigla).not.toContain("Nenhuma instituição autora");
+  });
+
+  it("“Como citar” (14b-2): a primeira escolha, com as formas da ABNT e os estilos prontos; o número da citação só no numérico", () => {
+    const abnt = carregarModelo("abnt.txt");
+    const html = (ajustes = {}) => renderToStaticMarkup(<EscolhasDoAutor escolhas={escolhasDoTrabalho(abnt, ajustes)} nomeDaNorma="ABNT" aoEscolher={() => {}} />);
+    const h = html();
+    expect(h.indexOf("Como citar")).toBeLessThan(h.indexOf("Sobrenome entre parênteses"));
+    for (const forma of ["Autor e data (ABNT)", "Numérico (ABNT)", "Vancouver", "IEEE"]) expect(h).toContain(`<span>${forma}</span>`);
+    expect(h).not.toContain("Sistema de chamada");
+    expect(h).not.toContain("Número da citação");
+    expect(html({ "sistema de chamada": "numérico" })).toContain("Número da citação");
+    expect(html({ "estilo csl": "ieee.csl" })).not.toContain("Número da citação");
   });
 });
