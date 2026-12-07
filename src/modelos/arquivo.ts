@@ -630,6 +630,49 @@ export function copiaDaVersao29(copia: ModeloResolvido, emBranco: ModeloResolvid
 }
 
 /**
+ * As regras que entraram (ou ganharam efeito) na 14a (versão 35 do .apud): o
+ * sistema de chamada, a forma do número na chamada e na lista, e o aviso do
+ * sistema numérico com notas de rodapé. A cópia de um trabalho da versão 34 ou
+ * anterior ganha o valor do Em branco (autor-data, entre parênteses, "1.",
+ * "pode"): o PDF continua igual. A cópia da ABNT já tinha "sistema de chamada:
+ * autor-data", que fica, e "sistema numérico, com notas explicativas: não
+ * pode", desligada: ela fica com o valor e deixa de estar desligada (uma regra
+ * com efeito não pode estar), como na ABNT de agora. O aviso só aparece num
+ * trabalho numérico, e os de antes são todos em autor e data.
+ */
+export const PROPRIEDADES_NOVAS_DA_14A: ReadonlyArray<readonly [string, string]> = [
+  ["citacoes", "sistema de chamada"],
+  ["citacoes", "citação, forma do número"],
+  ["citacoes", "referências, forma do número"],
+  ["citacoes", "sistema numérico, com notas explicativas"],
+];
+
+/** A cópia de um trabalho até a versão 34, com as regras da 14a no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_14A). */
+export function copiaDaVersao34(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_14A);
+}
+
+/**
+ * A cópia de um trabalho até a versão 34 com a regra que ganhou efeito na 14a
+ * ligada, com o valor que tinha (ver REGRA_LIGADA_NA_14A). Vem antes das outras
+ * conversões, para a das versões 5 a 18 (neutroNasDesligadas) não a trocar
+ * pelo valor do Em branco.
+ */
+export const comARegraLigadaDa14a = (copia: ModeloResolvido): ModeloResolvido => ligadaNaCopia(copia, "citacoes", REGRA_LIGADA_NA_14A);
+
+/** A regra que estava desligada na ABNT e ganhou efeito na 14a: na cópia, fica com o valor dela, ligada. */
+export const REGRA_LIGADA_NA_14A = "sistema numérico, com notas explicativas";
+
+/** A cópia com uma regra que estava desligada passando a valer, com o mesmo valor. */
+function ligadaNaCopia(copia: ModeloResolvido, elemento: string, nome: string): ModeloResolvido {
+  const v = copia.valores.get(elemento)?.get(nome);
+  if (!v || v.situacao.tipo !== "desligada") return copia;
+  const props = new Map(copia.valores.get(elemento));
+  props.set(nome, { ...v, situacao: { tipo: "confirmada" } });
+  return { ...copia, valores: new Map([...copia.valores, [elemento, props]]) };
+}
+
+/**
  * As regras da instituição com subordinação, que a cópia da APA das versões 5
  * a 18 não tem (a norma dela não as tinha). A falta delas valia o nome
  * inteiro, que é o valor do Em branco; desde a 5g-2, a APA escreve o órgão

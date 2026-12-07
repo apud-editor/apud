@@ -319,6 +319,18 @@
 //   estragado. Um arquivo da versão 33 (ou anterior) abre como está, e a cópia
 //   do modelo não muda.
 //
+// Versão 35 (etapa 14a): o sistema numérico. Quatro regras de Citações e
+//   referências passam a valer na cópia do modelo: "sistema de chamada"
+//   (autor-data ou numérico), "citação, forma do número" (entre parênteses,
+//   entre colchetes ou sobrescrito), "referências, forma do número" (1, 1.,
+//   (1) ou [1]) e "sistema numérico, com notas explicativas" (pode ou não
+//   pode); a "ordem" da lista ganha "pela ordem em que aparecem no texto" e
+//   "citação, mesmo autor e ano", "pelo número". A versão subiu para que um Apud
+//   que só conhece a 34 recuse o arquivo com o aviso de versão mais nova, em vez
+//   de dizer que a cópia do modelo está estragada. A cópia de um arquivo da
+//   versão 34 (ou anterior) ganha as regras novas no valor do Em branco
+//   (copiaDaVersao34), e o PDF sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -399,7 +411,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29,
+  copiaDaVersao29, copiaDaVersao34, comARegraLigadaDa14a,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -413,7 +425,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 34;
+export const VERSAO_DO_ARQUIVO = 35;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -493,7 +505,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // até a 21, as mudanças por cima do estilo da 4a-3: é completada ao abrir.
   const incompleta = dados.versao < 22;
   // Até a 18, a cópia da APA não tinha as regras da subordinação: entram com o valor neutro (o do Em branco; 5g-2).
-  const semDesligadas = anteriorA5a3 ? copiaDaVersao18ComASubordinacao(neutroNasDesligadas(lido, embutido("Em branco")), embutido("Em branco")) : lido;
+  // Até a 34, a regra do sistema numérico com notas, que a ABNT tinha desligada, passa a valer com o mesmo valor (14a).
+  const ligada = dados.versao < 35 ? comARegraLigadaDa14a(lido) : lido;
+  const semDesligadas = anteriorA5a3 ? copiaDaVersao18ComASubordinacao(neutroNasDesligadas(ligada, embutido("Em branco")), embutido("Em branco")) : ligada;
   // Até a 24, sem as regras de citação da 5c: entram com o valor neutro (o do Em branco), antes de completar o resto.
   const comA5c = dados.versao < 25 ? copiaDaVersao24(semDesligadas, embutido("Em branco"), referenciaDaCopia(semDesligadas, embutido)) : semDesligadas;
   // Até a 25, sem as regras que ganharam efeito na 5d: entram com o valor neutro (o do Em branco).
@@ -504,7 +518,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA5d = dados.versao < 28 ? copiaDaVersao27(comA5d1b, embutido("Em branco")) : comA5d1b;
   // Até a 29, sem a regra da data da obra original da 5f-1a: entra com o valor neutro (o do Em branco).
   const comA5f1a = dados.versao < 30 ? copiaDaVersao29(comA5d, embutido("Em branco")) : comA5d;
-  const modelo = incompleta ? completarCopia(comA5f1a, referenciaDaCopia(comA5f1a, embutido)) : comA5f1a;
+  // Até a 34, sem as regras do sistema numérico da 14a: entram com o valor neutro (o do Em branco).
+  const comA14a = dados.versao < 35 ? copiaDaVersao34(comA5f1a, embutido("Em branco")) : comA5f1a;
+  const modelo = incompleta ? completarCopia(comA14a, referenciaDaCopia(comA14a, embutido)) : comA14a;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
