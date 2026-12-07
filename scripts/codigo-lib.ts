@@ -872,6 +872,19 @@ export const CASOS: CasoDeCodigo[] = [
       "o mesmo, na ABNT numérica com o número sobrescrito (14c): a citação da nota ganha o número no ponto da nota, colado na palavra, e as do texto depois dela seguem a conta",
     codigo: () => codigo(provaComCitacaoNaNota(), "abnt.txt", { "sistema de chamada": "numérico", "citação, forma do número": "sobrescrito" }, { titulo: "Documento de prova" }),
   },
+  // Etapa 14d-1: o sistema de notas da ABNT e a obra original do apud em nota.
+  {
+    nome: "nota-automatica-abnt",
+    descricao:
+      "o documento de prova com a citação na nota, na ABNT em notas (14d-1): cada chamada vira uma nota com a referência completa na primeira vez e a forma curta depois, numa conta só com as notas da pessoa; a citação de dentro da nota sai na forma de nota, no lugar",
+    codigo: () => codigo(provaComCitacaoNaNota(), "abnt.txt", { "sistema de chamada": "notas" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "original-do-apud-em-nota-abnt",
+    descricao:
+      "o documento de prova da 5d-1a (com a obra original do apud cadastrada, Freud, 1915) em ABNT autor-data e a obra original em nota de rodapé (14d-1): a chamada fica como era e ganha uma nota com a referência completa da original, que fica fora da lista",
+    codigo: () => codigo(provaDa5d(), "abnt.txt", { "citação de citação, nas referências": "a obra original em nota de rodapé" }, { titulo: "Documento de prova" }),
+  },
 ];
 
 /** O documento de prova com uma citação e uma referência cruzada para a tabela na primeira nota (14c). */

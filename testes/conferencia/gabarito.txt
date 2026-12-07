@@ -6,6 +6,8 @@
 # Desde a 14a, cada caso traz também a ABNT numérica, nas três formas do número
 # (o sobrescrito entre ^{ }), depois da ABNT e da APA. Desde a 14a-2, também a ABNT com os
 # estilos prontos (o Vancouver e o IEEE), em que o processador do Zotero monta a citação e a lista.
+# Desde a 14d-1, também a ABNT em notas (a nota entre [nota: ]) e, nos casos das notas, as outras
+# formas das notas seguintes e a obra original em nota de rodapé.
 # Só mude este arquivo depois de conferir a mudança contra a norma.
 
 === um-autor: um autor, entre parênteses e na narrativa, com a página
@@ -37,6 +39,10 @@ Texto (1). Para Silva (1), texto.
 Texto [1, p. 15]. Para Silva [1, p. 15], texto.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+--- ABNT em notas
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 15.]. Para Silva[nota: SILVA, 2019, p. 15.], texto.
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === nome-completo: a narrativa com o nome completo do cadastro
 --- ABNT
@@ -67,6 +73,10 @@ Como diz João Pedro Silva (1), texto.
 Como diz João Pedro Silva [1], texto.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+--- ABNT em notas
+Como diz João Pedro Silva[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.], texto.
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === nome-conhecido: a narrativa com o nome pelo qual a pessoa é conhecida
 --- ABNT
@@ -97,6 +107,10 @@ Como diz Juliana Pavan (1), texto.
 Como diz Juliana Pavan [1], texto.
 == REFERÊNCIAS ==
 - [1] J. M. Pavan, *Escuta e cuidado*. Petrópolis: Vozes, 2025.
+--- ABNT em notas
+Como diz Juliana Pavan[nota: PAVAN, Juliana Martins. **Escuta e cuidado**. Petrópolis: Vozes, 2025.], texto.
+== REFERÊNCIAS ==
+- PAVAN, Juliana Martins. **Escuta e cuidado**. Petrópolis: Vozes, 2025.
 
 === nome-do-cadastro: a narrativa com o nome completo do cadastro, numa obra com o nome conhecido
 --- ABNT
@@ -127,6 +141,10 @@ Como diz Juliana Martins Pavan (1), texto.
 Como diz Juliana Martins Pavan [1], texto.
 == REFERÊNCIAS ==
 - [1] J. M. Pavan, *Escuta e cuidado*. Petrópolis: Vozes, 2025.
+--- ABNT em notas
+Como diz Juliana Martins Pavan[nota: PAVAN, Juliana Martins. **Escuta e cuidado**. Petrópolis: Vozes, 2025.], texto.
+== REFERÊNCIAS ==
+- PAVAN, Juliana Martins. **Escuta e cuidado**. Petrópolis: Vozes, 2025.
 
 === nome-conhecido-varias-pessoas: duas pessoas na narrativa, uma com o nome conhecido e outra sem, nas duas formas do nome completo
 --- ABNT
@@ -157,6 +175,10 @@ Para Bia Ramos e Otávio Teixeira (1), texto. Para Beatriz Helena Ramos e Otávi
 Para Bia Ramos e Otávio Teixeira [1], texto. Para Beatriz Helena Ramos e Otávio Teixeira [1, p. 7], texto.
 == REFERÊNCIAS ==
 - [1] B. H. Ramos e O. Teixeira, *Oficinas terapêuticas*. Petrópolis: Vozes, 2023.
+--- ABNT em notas
+Para Bia Ramos e Otávio Teixeira[nota: RAMOS, Beatriz Helena; TEIXEIRA, Otávio. **Oficinas terapêuticas**. Petrópolis: Vozes, 2023.], texto. Para Beatriz Helena Ramos e Otávio Teixeira[nota: RAMOS; TEIXEIRA, 2023, p. 7.], texto.
+== REFERÊNCIAS ==
+- RAMOS, Beatriz Helena; TEIXEIRA, Otávio. **Oficinas terapêuticas**. Petrópolis: Vozes, 2023.
 
 === so-o-ano: a narrativa com só o ano (o nome escrito na frase)
 --- ABNT
@@ -187,6 +209,10 @@ Para Pavan (1), texto.
 Para Pavan [1, p. 3], texto.
 == REFERÊNCIAS ==
 - [1] J. M. Pavan, *Escuta e cuidado*. Petrópolis: Vozes, 2025.
+--- ABNT em notas
+Para Pavan[nota: PAVAN, Juliana Martins. **Escuta e cuidado**. Petrópolis: Vozes, 2025. p. 3.], texto.
+== REFERÊNCIAS ==
+- PAVAN, Juliana Martins. **Escuta e cuidado**. Petrópolis: Vozes, 2025.
 
 === dois-autores: dois autores, entre parênteses e na narrativa
 --- ABNT
@@ -217,6 +243,10 @@ Texto (1). Para Dias e Lopes (1), texto.
 Texto [1, p. 4]. Para Dias e Lopes [1], texto.
 == REFERÊNCIAS ==
 - [1] E. Dias e I. Lopes, *Vínculo terapêutico na atenção psicossocial*. Petrópolis: Vozes, 2025.
+--- ABNT em notas
+Texto[nota: DIAS, Eva; LOPES, Ivo. **Vínculo terapêutico na atenção psicossocial**. Petrópolis: Vozes, 2025. p. 4.]. Para Dias e Lopes[nota: DIAS; LOPES, 2025.], texto.
+== REFERÊNCIAS ==
+- DIAS, Eva; LOPES, Ivo. **Vínculo terapêutico na atenção psicossocial**. Petrópolis: Vozes, 2025.
 
 === tres-autores: três autores, entre parênteses e na narrativa
 --- ABNT
@@ -247,6 +277,10 @@ Texto (1). Para Lima, Costa e Reis (1), texto.
 Texto [1]. Para Lima, Costa e Reis [1], texto.
 == REFERÊNCIAS ==
 - [1] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
+--- ABNT em notas
+Texto[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.]. Para Lima, Costa e Reis[nota: LIMA; COSTA; REIS, 2018.], texto.
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 
 === quatro-autores: quatro autores (todos na ABNT, o et al. na APA), entre parênteses e na narrativa
 --- ABNT
@@ -277,6 +311,10 @@ Texto (1). Para Alves, Brito, Cunha e Dias (1), texto.
 Texto [1]. Para Alves, Brito, Cunha e Dias [1, p. 40], texto.
 == REFERÊNCIAS ==
 - [1] A. M. Alves, B. Brito, C. Cunha, e D. Dias, *Avaliação psicológica*. São Paulo: Summus, 2022.
+--- ABNT em notas
+Texto[nota: ALVES, Ana Maria; BRITO, Bruno; CUNHA, Carla; DIAS, Davi. **Avaliação psicológica**. São Paulo: Summus, 2022.]. Para Alves, Brito, Cunha e Dias[nota: ALVES; BRITO; CUNHA; DIAS, 2022, p. 40.], texto.
+== REFERÊNCIAS ==
+- ALVES, Ana Maria; BRITO, Bruno; CUNHA, Carla; DIAS, Davi. **Avaliação psicológica**. São Paulo: Summus, 2022.
 
 === et-al-ate-diferenciar: duas obras do mesmo ano que ficariam iguais com o et al.
 --- ABNT
@@ -314,6 +352,11 @@ Texto [1] e [2].
 == REFERÊNCIAS ==
 - [1] A. Kapoor, B. Bloom, e C. Montez, *Cuidado em rede*. Petrópolis: Vozes, 2017.
 - [2] A. Kapoor, B. Bloom, e D. Zucker, *Cuidado em território*. Petrópolis: Vozes, 2017.
+--- ABNT em notas
+Texto[nota: KAPOOR, Anil; BLOOM, Bela; MONTEZ, Caio. **Cuidado em rede**. Petrópolis: Vozes, 2017.] e[nota: KAPOOR, Anil; BLOOM, Bela; ZUCKER, Dora. **Cuidado em território**. Petrópolis: Vozes, 2017.].
+== REFERÊNCIAS ==
+- KAPOOR, Anil; BLOOM, Bela; MONTEZ, Caio. **Cuidado em rede**. Petrópolis: Vozes, 2017.
+- KAPOOR, Anil; BLOOM, Bela; ZUCKER, Dora. **Cuidado em território**. Petrópolis: Vozes, 2017.
 
 === mesmo-sobrenome: o mesmo sobrenome, pessoas diferentes (as iniciais)
 --- ABNT
@@ -351,6 +394,11 @@ Texto [1], [2]. Para J. Silva [1], texto.
 == REFERÊNCIAS ==
 - [1] J. Silva, *Psicopatologia descritiva*. Barueri: Manole, 2021.
 - [2] M. Silva, *Psicoterapia breve*. Barueri: Manole, 2021.
+--- ABNT em notas
+Texto[nota: SILVA, José. **Psicopatologia descritiva**. Barueri: Manole, 2021; SILVA, Marta. **Psicoterapia breve**. Barueri: Manole, 2021.]. Para J. Silva[nota: SILVA, J., 2021.], texto.
+== REFERÊNCIAS ==
+- SILVA, José. **Psicopatologia descritiva**. Barueri: Manole, 2021.
+- SILVA, Marta. **Psicoterapia breve**. Barueri: Manole, 2021.
 
 === mesmo-sobrenome-anos-diferentes: o mesmo sobrenome em anos diferentes
 --- ABNT
@@ -388,6 +436,11 @@ Texto [1] e [2].
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
 - [2] J. Silva, *Psicopatologia descritiva*. Barueri: Manole, 2021.
+--- ABNT em notas
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.] e[nota: SILVA, José. **Psicopatologia descritiva**. Barueri: Manole, 2021.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- SILVA, José. **Psicopatologia descritiva**. Barueri: Manole, 2021.
 
 === mesmas-iniciais: o mesmo sobrenome e as mesmas iniciais (os prenomes por extenso)
 --- ABNT
@@ -425,6 +478,11 @@ Texto [1] e [2].
 == REFERÊNCIAS ==
 - [1] C. Barbosa, *Clínica do trabalho*. Petrópolis: Vozes, 2020.
 - [2] C. Barbosa, *Clínica da família*. Petrópolis: Vozes, 2020.
+--- ABNT em notas
+Texto[nota: BARBOSA, Cássio. **Clínica do trabalho**. Petrópolis: Vozes, 2020.] e[nota: BARBOSA, Celso. **Clínica da família**. Petrópolis: Vozes, 2020.].
+== REFERÊNCIAS ==
+- BARBOSA, Cássio. **Clínica do trabalho**. Petrópolis: Vozes, 2020.
+- BARBOSA, Celso. **Clínica da família**. Petrópolis: Vozes, 2020.
 
 === instituicao: a instituição por extenso
 --- ABNT
@@ -455,6 +513,10 @@ Texto (1). Para a Associação Brasileira de Ensino de Psicologia (1), texto.
 Texto [1]. Para a Associação Brasileira de Ensino de Psicologia [1], texto.
 == REFERÊNCIAS ==
 - [1] Associação Brasileira de Ensino de Psicologia, *Diretrizes para o estágio em psicologia*. Brasília: ABEP, 2023.
+--- ABNT em notas
+Texto[nota: ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. **Diretrizes para o estágio em psicologia**. Brasília: ABEP, 2023.]. Para a Associação Brasileira de Ensino de Psicologia[nota: ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA, 2023.], texto.
+== REFERÊNCIAS ==
+- ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. **Diretrizes para o estágio em psicologia**. Brasília: ABEP, 2023.
 
 === instituicao-com-sigla: a instituição com a sigla: a primeira citação e as seguintes
 --- ABNT
@@ -485,6 +547,10 @@ Texto (1) e (1). Para o Instituto Brasileiro de Geografia e Estatística (1), te
 Texto [1] e [1]. Para o Instituto Brasileiro de Geografia e Estatística [1], texto.
 == REFERÊNCIAS ==
 - [1] Instituto Brasileiro de Geografia e Estatística, *Censo demográfico*. Rio de Janeiro: IBGE, 2020.
+--- ABNT em notas
+Texto[nota: INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.] e[nota: INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA, 2020.]. Para o Instituto Brasileiro de Geografia e Estatística[nota: INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA, 2020.], texto.
+== REFERÊNCIAS ==
+- INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.
 
 === instituicao-com-sigla-narrativa: a instituição com a sigla, citada primeiro na narrativa
 --- ABNT
@@ -515,6 +581,10 @@ Para o Instituto Brasileiro de Geografia e Estatística (1), texto (1).
 Para o Instituto Brasileiro de Geografia e Estatística [1], texto [1].
 == REFERÊNCIAS ==
 - [1] Instituto Brasileiro de Geografia e Estatística, *Censo demográfico*. Rio de Janeiro: IBGE, 2020.
+--- ABNT em notas
+Para o Instituto Brasileiro de Geografia e Estatística[nota: INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.], texto[nota: INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA, 2020.].
+== REFERÊNCIAS ==
+- INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.
 
 === citacao-na-tabela: a instituição com a sigla numa célula e na fonte de uma tabela, e depois no texto
 --- ABNT
@@ -574,6 +644,14 @@ Fonte: [1]
 Texto [1].
 == REFERÊNCIAS ==
 - [1] Instituto Brasileiro de Geografia e Estatística, *Censo demográfico*. Rio de Janeiro: IBGE, 2020.
+--- ABNT em notas
+Tabela 1 – População recenseada
+| Ano | Pessoas |
+| 2020[nota: INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.] | 203 milhões |
+Fonte: INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA, 2020
+Texto[nota: INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA, 2020.].
+== REFERÊNCIAS ==
+- INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.
 
 === instituicao-subordinada: o órgão de governo com a jurisdição e a subordinação
 --- ABNT
@@ -604,6 +682,10 @@ Texto (1). Para o Brasil (1), texto.
 Texto [1]. Para o Brasil [1], texto.
 == REFERÊNCIAS ==
 - [1] Brasil. Ministério da Saúde. Secretaria de Atenção à Saúde, *Cadernos de atenção básica*. Brasília: Ministério da Saúde, 2014.
+--- ABNT em notas
+Texto[nota: BRASIL. Ministério da Saúde. Secretaria de Atenção à Saúde. **Cadernos de atenção básica**. Brasília: Ministério da Saúde, 2014.]. Para o Brasil[nota: BRASIL, 2014.], texto.
+== REFERÊNCIAS ==
+- BRASIL. Ministério da Saúde. Secretaria de Atenção à Saúde. **Cadernos de atenção básica**. Brasília: Ministério da Saúde, 2014.
 
 === sem-autor: o livro sem autor (pelo título)
 --- ABNT
@@ -634,6 +716,10 @@ Texto (1). No Guia de normalização de trabalhos acadêmicos (1), texto.
 Texto [1, p. 3]. No Guia de normalização de trabalhos acadêmicos [1], texto.
 == REFERÊNCIAS ==
 - [1] *Guia de normalização de trabalhos acadêmicos*. Curitiba: Editora Universitária, 2025.
+--- ABNT em notas
+Texto[nota: GUIA de normalização de trabalhos acadêmicos. Curitiba: Editora Universitária, 2025. p. 3.]. No Guia [...][nota: GUIA [...], 2025.], texto.
+== REFERÊNCIAS ==
+- GUIA de normalização de trabalhos acadêmicos. Curitiba: Editora Universitária, 2025.
 
 === sem-autor-noticia: a notícia sem autor (pelo título)
 --- ABNT
@@ -664,6 +750,10 @@ Texto (1).
 Texto [1].
 == REFERÊNCIAS ==
 - [1] “Abrigo municipal amplia vagas no inverno”, *Jornal do Litoral*, Itajaí, 3 de julho de 2024. Acesso em: 3 de julho de 2024. [Online]. Disponível em: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]
+--- ABNT em notas
+Texto[nota: ABRIGO municipal amplia vagas no inverno. **Jornal do Litoral**, Itajaí, 3 jul. 2024. Disponível em: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]. Acesso em: 3 jul. 2024.].
+== REFERÊNCIAS ==
+- ABRIGO municipal amplia vagas no inverno. **Jornal do Litoral**, Itajaí, 3 jul. 2024. Disponível em: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]. Acesso em: 3 jul. 2024.
 
 === lei: a lei
 --- ABNT
@@ -694,6 +784,10 @@ Texto (1). A Brasil (1) diz.
 Texto [1]. A Brasil [1] diz.
 == REFERÊNCIAS ==
 - [1] Brasil, *Lei nº 10.216, de 6 de abril de 2001*. Brasília, DF: Presidência da República, 2001.
+--- ABNT em notas
+Texto[nota: BRASIL. **Lei nº 10.216, de 6 de abril de 2001**. Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais. Brasília, DF: Presidência da República, 2001.]. A Brasil[nota: BRASIL, 2001.] diz.
+== REFERÊNCIAS ==
+- BRASIL. **Lei nº 10.216, de 6 de abril de 2001**. Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais. Brasília, DF: Presidência da República, 2001.
 
 === jurisprudencia: a jurisprudência
 --- ABNT
@@ -724,6 +818,10 @@ Texto (1).
 Texto [1].
 == REFERÊNCIAS ==
 - [1] Brasil. Supremo Tribunal Federal (2. Turma), *Recurso Extraordinário 313060/SP*. Brasília, DF: Supremo Tribunal Federal, 2006.
+--- ABNT em notas
+Texto[nota: BRASIL. Supremo Tribunal Federal (2. Turma). **Recurso Extraordinário 313060/SP**. Seguro obrigatório contra furto e roubo de automóveis. Relatora: Min. Ellen Gracie, julgado em 29 nov. 2005. Brasília, DF: Supremo Tribunal Federal, 2006.].
+== REFERÊNCIAS ==
+- BRASIL. Supremo Tribunal Federal (2. Turma). **Recurso Extraordinário 313060/SP**. Seguro obrigatório contra furto e roubo de automóveis. Relatora: Min. Ellen Gracie, julgado em 29 nov. 2005. Brasília, DF: Supremo Tribunal Federal, 2006.
 
 === verbete: o verbete sem autor, de um dicionário com autor
 --- ABNT
@@ -754,6 +852,10 @@ Texto (1).
 Texto [1].
 == REFERÊNCIAS ==
 - [1] “Batuque”, *Dicionário do folclore brasileiro*. Global, São Paulo, p. 59, 2012.
+--- ABNT em notas
+Texto[nota: BATUQUE. *In*: CASCUDO, Luís da Câmara. **Dicionário do folclore brasileiro**. 12. ed. São Paulo: Global, 2012. p. 59.].
+== REFERÊNCIAS ==
+- BATUQUE. *In*: CASCUDO, Luís da Câmara. **Dicionário do folclore brasileiro**. 12. ed. São Paulo: Global, 2012. p. 59.
 
 === sem-data: a obra sem data
 --- ABNT
@@ -796,6 +898,12 @@ Texto [1]. Para Nunes [1], texto.
 - [1] T. Nunes, *Diário de campo*. Recife: Massangana.
 ! sem-data: a obra de Nunes está sem data. O modelo ABNT com o IEEE não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
 ! sem-data: a obra de Nunes está sem data. O modelo ABNT com o IEEE não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+--- ABNT em notas
+Texto[nota: NUNES, Teresa. **Diário de campo**. Recife: Massangana.]. Para Nunes[nota: NUNES, s.d.], texto.
+== REFERÊNCIAS ==
+- NUNES, Teresa. **Diário de campo**. Recife: Massangana.
+! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
 
 === data-provavel: a obra com a data provável
 --- ABNT
@@ -826,6 +934,10 @@ Texto (1).
 Texto [1].
 == REFERÊNCIAS ==
 - [1] L. Moura, *Memórias do hospício*. Recife: Livraria Central, [201-?].
+--- ABNT em notas
+Texto[nota: MOURA, Lúcia. **Memórias do hospício**. Recife: Livraria Central, [201-?].].
+== REFERÊNCIAS ==
+- MOURA, Lúcia. **Memórias do hospício**. Recife: Livraria Central, [201-?].
 
 === letras-do-ano: o mesmo autor e ano (2020a e 2020b), separadas e juntas
 --- ABNT
@@ -863,6 +975,11 @@ Texto [1], [2] e [1], [2].
 == REFERÊNCIAS ==
 - [1] M. Souza, *Clínica ampliada*. São Paulo: Hucitec, 2020.
 - [2] M. Souza, *Escuta qualificada*. São Paulo: Hucitec, 2020.
+--- ABNT em notas
+Texto[nota: SOUZA, Maria. **Clínica ampliada**. São Paulo: Hucitec, 2020a.],[nota: SOUZA, Maria. **Escuta qualificada**. São Paulo: Hucitec, 2020b.] e[nota: SOUZA, 2020a; SOUZA, 2020b.].
+== REFERÊNCIAS ==
+- SOUZA, Maria. **Clínica ampliada**. São Paulo: Hucitec, 2020a.
+- SOUZA, Maria. **Escuta qualificada**. São Paulo: Hucitec, 2020b.
 
 === mesmo-autor-anos: o mesmo autor em anos diferentes, numa citação só
 --- ABNT
@@ -900,6 +1017,11 @@ Texto [1], [2].
 == REFERÊNCIAS ==
 - [1] F. Rudio, *Introdução ao projeto de pesquisa*. Petrópolis: Vozes, 2002.
 - [2] F. Rudio, *Orientação não diretiva*. Petrópolis: Vozes, 2003.
+--- ABNT em notas
+Texto[nota: RUDIO, Franz. **Introdução ao projeto de pesquisa**. Petrópolis: Vozes, 2002; RUDIO, Franz. **Orientação não diretiva**. Petrópolis: Vozes, 2003.].
+== REFERÊNCIAS ==
+- RUDIO, Franz. **Introdução ao projeto de pesquisa**. Petrópolis: Vozes, 2002.
+- RUDIO, Franz. **Orientação não diretiva**. Petrópolis: Vozes, 2003.
 
 === data-original: a tradução com a data da obra original
 --- ABNT
@@ -930,6 +1052,10 @@ Texto (1). Para Freud (1), texto.
 Texto [1, p. 12]. Para Freud [1], texto.
 == REFERÊNCIAS ==
 - [1] S. Freud, *O mal-estar na civilização*. São Paulo: Penguin, 2010.
+--- ABNT em notas
+Texto[nota: FREUD, Sigmund. **O mal-estar na civilização**. Tradução: Paulo César de Souza. São Paulo: Penguin, 2010. p. 12.]. Para Freud[nota: FREUD, 2010.], texto.
+== REFERÊNCIAS ==
+- FREUD, Sigmund. **O mal-estar na civilização**. Tradução: Paulo César de Souza. São Paulo: Penguin, 2010.
 
 === varias-obras: várias obras numa citação (a ordem alfabética)
 --- ABNT
@@ -981,6 +1107,13 @@ Texto [1], [2], [3], [4].
 - [2] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
 - [3] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
 - [4] Associação Brasileira de Ensino de Psicologia, *Diretrizes para o estágio em psicologia*. Brasília: ABEP, 2023.
+--- ABNT em notas
+Texto[nota: ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. **Diretrizes para o estágio em psicologia**. Brasília: ABEP, 2023; FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024; LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018; SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.].
+== REFERÊNCIAS ==
+- ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. **Diretrizes para o estágio em psicologia**. Brasília: ABEP, 2023.
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === apud-escrito: o apud com a obra original escrita à mão
 --- ABNT
@@ -1011,6 +1144,10 @@ Texto (Freud, 1915 *apud* 1).
 Texto Freud, 1915 *apud* [1, p. 12].
 == REFERÊNCIAS ==
 - [1] H. Costa, “O acolhimento no serviço de saúde mental”, em *Psicologia e saúde coletiva*, R. Melo e S. Nunes, Org., Porto Alegre: Artmed, 2021, p. 9–30.
+--- ABNT em notas
+Texto[nota: Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
 
 === apud-cadastrado: o apud com a obra original cadastrada
 --- ABNT
@@ -1041,6 +1178,18 @@ Texto (Freud, 1915 *apud* 1).
 Texto Freud, 1915 *apud* [1, p. 12].
 == REFERÊNCIAS ==
 - [1] H. Costa, “O acolhimento no serviço de saúde mental”, em *Psicologia e saúde coletiva*, R. Melo e S. Nunes, Org., Porto Alegre: Artmed, 2021, p. 9–30.
+--- ABNT em notas
+Texto[nota: FREUD, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT com a obra original em nota
+Texto (Freud, 1915 *apud* Costa, 2021, p. 12)[nota: FREUD, Sigmund. **Triebe und Triebschicksale**. Viena: Heller, 1915.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT em notas, com a obra original em nota
+Texto[nota: FREUD, Sigmund. **Triebe und Triebschicksale**. Viena: Heller, 1915. *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
 
 === apud-com-antes: o apud com o texto antes e depois
 --- ABNT
@@ -1071,6 +1220,10 @@ Texto (cf. Freud, 1915 *apud* 1, grifos no original).
 Texto cf. Freud, 1915 *apud* [1, p. 12], grifos no original.
 == REFERÊNCIAS ==
 - [1] H. Costa, “O acolhimento no serviço de saúde mental”, em *Psicologia e saúde coletiva*, R. Melo e S. Nunes, Org., Porto Alegre: Artmed, 2021, p. 9–30.
+--- ABNT em notas
+Texto[nota: cf. Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12, grifos no original.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
 
 === paginas: um intervalo de páginas
 --- ABNT
@@ -1101,6 +1254,10 @@ Texto (1).
 Texto [1, p. 4–5].
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+--- ABNT em notas
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 4-5.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === localizador-outro: os localizadores que não são página (local., cap., min)
 --- ABNT
@@ -1145,6 +1302,12 @@ Texto [1], local. 7, [2], cap. 3 e [3], min 12.
 - [1] P. Garcia, *Terapia cognitiva*. Novo Hamburgo: Sinopsys, 2015.
 - [2] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
 - [3] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
+--- ABNT em notas
+Texto[nota: GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015. local. 7.],[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. cap. 3.] e[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024. min 12.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === antes-e-depois: o texto antes e depois da obra, entre parênteses e na narrativa
 --- ABNT
@@ -1182,6 +1345,11 @@ Texto cf. [1, p. 15], grifos no original. E ver Ferraz [2], passim.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
 - [2] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
+--- ABNT em notas
+Texto[nota: cf. SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 15, grifos no original.]. E ver Ferraz[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024. passim.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === antes-em-varias: o texto antes de uma das obras de uma citação com várias
 --- ABNT
@@ -1219,6 +1387,11 @@ Texto [1], ver também [2].
 == REFERÊNCIAS ==
 - [1] F. Rudio, *Introdução ao projeto de pesquisa*. Petrópolis: Vozes, 2002.
 - [2] F. Rudio, *Orientação não diretiva*. Petrópolis: Vozes, 2003.
+--- ABNT em notas
+Texto[nota: RUDIO, Franz. **Introdução ao projeto de pesquisa**. Petrópolis: Vozes, 2002; ver também RUDIO, Franz. **Orientação não diretiva**. Petrópolis: Vozes, 2003.].
+== REFERÊNCIAS ==
+- RUDIO, Franz. **Introdução ao projeto de pesquisa**. Petrópolis: Vozes, 2002.
+- RUDIO, Franz. **Orientação não diretiva**. Petrópolis: Vozes, 2003.
 
 === grifo: a citação direta com o destaque seu (grifo nosso)
 --- ABNT
@@ -1249,6 +1422,10 @@ Ele diz que “o cuidado é *escuta*” (1, grifo nosso).
 Ele diz que “o cuidado é *escuta*” [1, p. 47], grifo nosso.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+--- ABNT em notas
+Ele diz que “o cuidado é *escuta*”[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 47, grifo nosso.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === traducao: a citação direta traduzida por quem escreve (tradução nossa)
 --- ABNT
@@ -1279,6 +1456,10 @@ Ele diz que “a supervisão é uma relação” (1, tradução nossa).
 Ele diz que “a supervisão é uma relação” [1, p. 4], tradução nossa.
 == REFERÊNCIAS ==
 - [1] J. Smith, *Clinical supervision in practice*. New York: Northfield Press, 2019.
+--- ABNT em notas
+Ele diz que “a supervisão é uma relação”[nota: SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019. p. 4, tradução nossa.].
+== REFERÊNCIAS ==
+- SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
 
 === grifo-e-traducao: o destaque seu e a tradução juntos, na narrativa
 --- ABNT
@@ -1309,6 +1490,10 @@ Para Smith (1, grifo nosso, tradução nossa), “a supervisão é *cuidado*”.
 Para Smith [1, p. 9], grifo nosso, tradução nossa, “a supervisão é *cuidado*”.
 == REFERÊNCIAS ==
 - [1] J. Smith, *Clinical supervision in practice*. New York: Northfield Press, 2019.
+--- ABNT em notas
+Para Smith[nota: SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019. p. 9, grifo nosso, tradução nossa.], “a supervisão é *cuidado*”.
+== REFERÊNCIAS ==
+- SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
 
 === direta-curta: a citação direta curta, no parágrafo
 --- ABNT
@@ -1339,6 +1524,10 @@ Para Lima, Costa e Reis (1), “o acolhimento começa na porta”.
 Para Lima, Costa e Reis [1, p. 4], “o acolhimento começa na porta”.
 == REFERÊNCIAS ==
 - [1] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
+--- ABNT em notas
+Para Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], “o acolhimento começa na porta”.
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 
 === direta-sem-pagina: a citação direta sem a página (o aviso, e o PDF sai igual)
 --- ABNT
@@ -1375,6 +1564,11 @@ Ela diz que “o vínculo vem primeiro” (1).
 Ela diz que “o vínculo vem primeiro” [1].
 == REFERÊNCIAS ==
 - [1] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
+! direta-sem-pagina: a citação direta de Ferraz está sem página. A norma pede a página (ou outro localizador, como local. 7).
+--- ABNT em notas
+Ela diz que “o vínculo vem primeiro”[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
 ! direta-sem-pagina: a citação direta de Ferraz está sem página. A norma pede a página (ou outro localizador, como local. 7).
 
 === direta-longa: a citação direta longa, em bloco, com dois parágrafos
@@ -1427,6 +1621,13 @@ Texto antes da citação longa.
 > Ele começa na porta e segue no cuidado [1, p. 4–5].
 == REFERÊNCIAS ==
 - [1] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
+--- ABNT em notas
+Texto antes da citação longa.
+> O acolhimento é uma prática que atravessa todo o serviço.
+>
+> Ele começa na porta e segue no cuidado[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4-5.].
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 
 === direta-longa-com-grifo: a citação direta longa com o destaque seu
 --- ABNT
@@ -1457,6 +1658,10 @@ Texto antes da citação longa.
 > O acolhimento é uma prática que *atravessa todo o serviço* e começa na porta [1, p. 20], grifo nosso.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+--- ABNT em notas
+> O acolhimento é uma prática que *atravessa todo o serviço* e começa na porta[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 20, grifo nosso.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === direta-longa-grifo-em-outro-paragrafo: a citação direta longa de dois parágrafos, com o destaque seu no primeiro
 --- ABNT
@@ -1501,6 +1706,12 @@ Texto antes da citação longa.
 > Ele começa na porta [1, p. 20–21], grifo nosso.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+--- ABNT em notas
+> O acolhimento é uma prática que *atravessa todo o serviço*.
+>
+> Ele começa na porta[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 20-21, grifo nosso.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === grifo-narrativa: o destaque seu na narrativa, com o trecho citado depois
 --- ABNT
@@ -1531,6 +1742,10 @@ Para Silva (1, grifo nosso), “o cuidado é *escuta*”.
 Para Silva [1, p. 47], grifo nosso, “o cuidado é *escuta*”.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+--- ABNT em notas
+Para Silva[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 47, grifo nosso.], “o cuidado é *escuta*”.
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === fala-de-participante: a fala de participante e a comunicação pessoal
 --- ABNT
@@ -1546,6 +1761,8 @@ Para Silva [1, p. 47], grifo nosso, “o cuidado é *escuta*”.
 --- ABNT com o Vancouver
 “Fui bem recebida” (Usuária A). (R. Melo, comunicação pessoal, 3 de março de 2026).
 --- ABNT com o IEEE
+“Fui bem recebida” (Usuária A). (R. Melo, comunicação pessoal, 3 de março de 2026).
+--- ABNT em notas
 “Fui bem recebida” (Usuária A). (R. Melo, comunicação pessoal, 3 de março de 2026).
 
 === a-mao: a citação escrita à mão na ABNT: não muda com a norma, e a APA avisa que o montado mudou
@@ -1581,6 +1798,11 @@ Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 == REFERÊNCIAS ==
 - [1] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
+--- ABNT em notas
+Texto[nota: (Lima; Costa; Reis, 2018, p. 4, *passim*).].
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “LIMA; COSTA; REIS, 2018. p. 4.”. Para voltar ao automático, abra a citação.
 
 === fora-da-lista: a obra “fora da lista”: citada no texto, fora da lista
 --- ABNT
@@ -1611,6 +1833,10 @@ Texto (1) e (Garcia, 2015).
 Texto [1] e (Garcia, 2015).
 == REFERÊNCIAS ==
 - [1] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
+--- ABNT em notas
+Texto[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.] e[nota: GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
 
 === fora-da-lista-junto: a obra “fora da lista” na mesma chamada de uma obra da lista
 --- ABNT
@@ -1641,6 +1867,10 @@ Texto (1; Garcia, 2015).
 Texto [1; Garcia, 2015].
 == REFERÊNCIAS ==
 - [1] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
+--- ABNT em notas
+Texto[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024; GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
 
 === referencia-da-obra: o bloco “Referência da obra” (a resenha) e a citação da obra
 --- ABNT
@@ -1664,6 +1894,9 @@ A autora Teles (2016, p. 8) escreve sobre a rua (Teles, 2016, p. 9).
 --- ABNT com o IEEE
 - L. Teles, *A clínica na rua*. Petrópolis: Vozes, 2016.
 A autora Teles (2016, p. 8) escreve sobre a rua (Teles, 2016, p. 9).
+--- ABNT em notas
+- TELES, Luísa. **A clínica na rua**. Petrópolis: Vozes, 2016.
+A autora Teles[nota: TELES, Luísa. **A clínica na rua**. Petrópolis: Vozes, 2016. p. 8.] escreve sobre a rua[nota: TELES, 2016, p. 9.].
 
 === lista-a-mao: a referência escrita à mão na lista: no numérico, o número fica na frente do texto da pessoa
 --- ABNT
@@ -1701,6 +1934,11 @@ Texto [1]. Para Lima, Costa e Reis [2], texto.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
 - [2] LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
+--- ABNT em notas
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.]. Para Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.], texto.
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 
 === nota-com-citacao: a citação dentro da nota de rodapé, contada no ponto da nota
 --- ABNT
@@ -1745,3 +1983,393 @@ A [1] B[nota: Ver [2, p. 8].] C [3].
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
 - [2] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
 - [3] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
+--- ABNT em notas
+A[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.] B[nota: Ver FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024. p. 8.] C[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (referência completa nas seguintes)
+A[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.] B[nota: Ver FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024. p. 8.] C[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (ref. e o número da nota)
+A[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.] B[nota: Ver FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024. p. 8.] C[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+
+=== notas-mesma-obra: a mesma obra três vezes, com outra no meio: a referência completa na primeira nota, depois a forma das seguintes
+--- ABNT
+Primeiro (Silva, 2019, p. 15). Outra obra (Ferraz, 2024). De novo (Silva, 2019, p. 20) e (Silva, 2019).
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Primeiro (Silva, 2019, p. 15). Outra obra (Ferraz, 2024). De novo (Silva, 2019, p. 20) e (Silva, 2019).
+== Referências ==
+- Ferraz, L. (2024). *Grupos terapêuticos com adolescentes*. Vozes.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+--- ABNT numérica (entre parênteses)
+Primeiro (1, p. 15). Outra obra (2). De novo (1, p. 20) e (1).
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+--- ABNT numérica (entre colchetes)
+Primeiro [1, p. 15]. Outra obra [2]. De novo [1, p. 20] e [1].
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+--- ABNT numérica (sobrescrito)
+Primeiro^{1, p. 15}. Outra obra^{2}. De novo^{1, p. 20} e^{1}.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+--- ABNT com o Vancouver
+Primeiro (1). Outra obra (2). De novo (1) e (1).
+== REFERÊNCIAS ==
+- 1. Silva JP. Psicologia clínica: fundamentos e prática. Petrópolis: Vozes; 2019.
+- 2. Ferraz L. Grupos terapêuticos com adolescentes. Petrópolis: Vozes; 2024.
+--- ABNT com o IEEE
+Primeiro [1, p. 15]. Outra obra [2]. De novo [1, p. 20] e [1].
+== REFERÊNCIAS ==
+- [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+- [2] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
+--- ABNT em notas
+Primeiro[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 15.]. Outra obra[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.]. De novo[nota: SILVA, 2019, p. 20.] e[nota: SILVA, 2019.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (referência completa nas seguintes)
+Primeiro[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 15.]. Outra obra[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.]. De novo[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 20.] e[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (ref. e o número da nota)
+Primeiro[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 15.]. Outra obra[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.]. De novo[nota: SILVA, ref. 1, p. 20.] e[nota: SILVA, ref. 1.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+
+=== notas-com-nota-da-pessoa: a nota da pessoa no meio: uma numeração só, e a citação de dentro dela na forma da nota, no lugar
+--- ABNT
+Texto (Silva, 2019). Explicação[nota: Sobre isso, ver (Lima; Costa; Reis, 2018, p. 4).]. Mais (Lima; Costa; Reis, 2018, p. 9).
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Texto (Silva, 2019). Explicação[nota: Sobre isso, ver (Lima et al., 2018, p. 4).]. Mais (Lima et al., 2018, p. 9).
+== Referências ==
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+--- ABNT numérica (entre parênteses)
+Texto (1). Explicação[nota: Sobre isso, ver (2, p. 4).]. Mais (2, p. 9).
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (entre colchetes)
+Texto [1]. Explicação[nota: Sobre isso, ver [2, p. 4].]. Mais [2, p. 9].
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (sobrescrito)
+Texto^{1}. Explicação[nota: Sobre isso, ver^{2, p. 4}.]. Mais^{2, p. 9}.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT com o Vancouver
+Texto (1). Explicação[nota: Sobre isso, ver (2).]. Mais (2).
+== REFERÊNCIAS ==
+- 1. Silva JP. Psicologia clínica: fundamentos e prática. Petrópolis: Vozes; 2019.
+- 2. Lima A, Costa B, Reis C. Saúde mental na atenção básica. Porto Alegre: Artmed; 2018.
+--- ABNT com o IEEE
+Texto [1]. Explicação[nota: Sobre isso, ver [2, p. 4].]. Mais [2, p. 9].
+== REFERÊNCIAS ==
+- [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+- [2] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
+--- ABNT em notas
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.]. Explicação[nota: Sobre isso, ver LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.]. Mais[nota: LIMA; COSTA; REIS, 2018, p. 9.].
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (referência completa nas seguintes)
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.]. Explicação[nota: Sobre isso, ver LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.]. Mais[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 9.].
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (ref. e o número da nota)
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.]. Explicação[nota: Sobre isso, ver LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.]. Mais[nota: LIMA; COSTA; REIS, ref. 2, p. 9.].
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+
+=== notas-varias-obras: várias obras numa chamada: uma nota só, separadas por ponto e vírgula
+--- ABNT
+Texto (Ferraz, 2024; Silva, 2019, p. 3). De novo (Ferraz, 2024, p. 5; Silva, 2019).
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Texto (Ferraz, 2024; Silva, 2019, p. 3). De novo (Ferraz, 2024, p. 5; Silva, 2019).
+== Referências ==
+- Ferraz, L. (2024). *Grupos terapêuticos com adolescentes*. Vozes.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+--- ABNT numérica (entre parênteses)
+Texto (1, p. 3; 2). De novo (1; 2, p. 5).
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+--- ABNT numérica (entre colchetes)
+Texto [1, p. 3; 2]. De novo [1; 2, p. 5].
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+--- ABNT numérica (sobrescrito)
+Texto^{1, p. 3; 2}. De novo^{1; 2, p. 5}.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+--- ABNT com o Vancouver
+Texto (1,2). De novo (1,2).
+== REFERÊNCIAS ==
+- 1. Silva JP. Psicologia clínica: fundamentos e prática. Petrópolis: Vozes; 2019.
+- 2. Ferraz L. Grupos terapêuticos com adolescentes. Petrópolis: Vozes; 2024.
+--- ABNT com o IEEE
+Texto [1, p. 3], [2]. De novo [1], [2, p. 5].
+== REFERÊNCIAS ==
+- [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+- [2] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
+--- ABNT em notas
+Texto[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024; SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 3.]. De novo[nota: FERRAZ, 2024, p. 5; SILVA, 2019.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (referência completa nas seguintes)
+Texto[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024; SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 3.]. De novo[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024. p. 5; SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (ref. e o número da nota)
+Texto[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024; SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 3.]. De novo[nota: FERRAZ, ref. 1, p. 5; SILVA, ref. 1.].
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+
+=== notas-narrativa: a narrativa: o nome fica no texto, o resto vai na nota
+--- ABNT
+Segundo Lima, Costa e Reis (2018, p. 4), texto. Para cf. Lima, Costa e Reis (2018, p. 6), texto. E (2018).
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- APA
+Segundo Lima et al. (2018, p. 4), texto. Para cf. Lima et al. (2018, p. 6), texto. E (2018).
+== Referências ==
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+--- ABNT numérica (entre parênteses)
+Segundo Lima, Costa e Reis (1, p. 4), texto. Para cf. Lima, Costa e Reis (1, p. 6), texto. E (1).
+== REFERÊNCIAS ==
+- 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (entre colchetes)
+Segundo Lima, Costa e Reis [1, p. 4], texto. Para cf. Lima, Costa e Reis [1, p. 6], texto. E [1].
+== REFERÊNCIAS ==
+- 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (sobrescrito)
+Segundo Lima, Costa e Reis^{1, p. 4}, texto. Para cf. Lima, Costa e Reis^{1, p. 6}, texto. E^{1}.
+== REFERÊNCIAS ==
+- 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT com o Vancouver
+Segundo Lima, Costa e Reis (1), texto. Para cf. Lima, Costa e Reis (1), texto. E (1).
+== REFERÊNCIAS ==
+- 1. Lima A, Costa B, Reis C. Saúde mental na atenção básica. Porto Alegre: Artmed; 2018.
+--- ABNT com o IEEE
+Segundo Lima, Costa e Reis [1, p. 4], texto. Para cf. Lima, Costa e Reis [1, p. 6], texto. E [1].
+== REFERÊNCIAS ==
+- [1] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
+--- ABNT em notas
+Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para cf. Lima, Costa e Reis[nota: LIMA; COSTA; REIS, 2018, p. 6.], texto. E[nota: LIMA; COSTA; REIS, 2018.].
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT em notas (referência completa nas seguintes)
+Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para cf. Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 6.], texto. E[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.].
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT em notas (ref. e o número da nota)
+Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para cf. Lima, Costa e Reis[nota: LIMA; COSTA; REIS, ref. 1, p. 6.], texto. E[nota: LIMA; COSTA; REIS, ref. 1.].
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+
+=== notas-apud: o apud nas notas: a original escrita e a cadastrada, e a consultada de novo
+--- ABNT
+Texto (Freud, 1915 *apud* Costa, 2021, p. 12). De novo (Freud, 1915 *apud* Costa, 2021, p. 14). Outra vez (Freud, 1915 *apud* Costa, 2021).
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- APA
+Texto (Freud, 1915, como citado em Costa, 2021, p. 12). De novo (Freud, 1915, como citado em Costa, 2021, p. 14). Outra vez (Freud, 1915, como citado em Costa, 2021).
+== Referências ==
+- Costa, H. (2021). O acolhimento no serviço de saúde mental. Em R. Melo & S. Nunes (Orgs.), *Psicologia e saúde coletiva* (pp. 9–30). Artmed.
+--- ABNT numérica (entre parênteses)
+Texto (Freud, 1915 *apud* 1, p. 12). De novo (Freud, 1915 *apud* 1, p. 14). Outra vez (Freud, 1915 *apud* 1).
+== REFERÊNCIAS ==
+- 1 COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT numérica (entre colchetes)
+Texto [Freud, 1915 *apud* 1, p. 12]. De novo [Freud, 1915 *apud* 1, p. 14]. Outra vez [Freud, 1915 *apud* 1].
+== REFERÊNCIAS ==
+- 1 COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT numérica (sobrescrito)
+Texto Freud, 1915 *apud*^{1, p. 12}. De novo Freud, 1915 *apud*^{1, p. 14}. Outra vez Freud, 1915 *apud*^{1}.
+== REFERÊNCIAS ==
+- 1 COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT com o Vancouver
+Texto (Freud, 1915 *apud* 1). De novo (Freud, 1915 *apud* 1). Outra vez (Freud, 1915 *apud* 1).
+== REFERÊNCIAS ==
+- 1. Costa H. O acolhimento no serviço de saúde mental. Em: Melo R, Nunes S, organizadores. Psicologia e saúde coletiva. Porto Alegre: Artmed; 2021. p. 9–30.
+--- ABNT com o IEEE
+Texto Freud, 1915 *apud* [1, p. 12]. De novo Freud, 1915 *apud* [1, p. 14]. Outra vez Freud, 1915 *apud* [1].
+== REFERÊNCIAS ==
+- [1] H. Costa, “O acolhimento no serviço de saúde mental”, em *Psicologia e saúde coletiva*, R. Melo e S. Nunes, Org., Porto Alegre: Artmed, 2021, p. 9–30.
+--- ABNT em notas
+Texto[nota: Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12.]. De novo[nota: FREUD, 1915 *apud* COSTA, 2021, p. 14.]. Outra vez[nota: FREUD, 1915 *apud* COSTA, 2021.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT em notas (referência completa nas seguintes)
+Texto[nota: Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12.]. De novo[nota: FREUD, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 14.]. Outra vez[nota: FREUD, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT em notas (ref. e o número da nota)
+Texto[nota: Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12.]. De novo[nota: FREUD, 1915 *apud* COSTA, ref. 1, p. 14.]. Outra vez[nota: FREUD, 1915 *apud* COSTA, ref. 1.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT com a obra original em nota
+Texto (Freud, 1915 *apud* Costa, 2021, p. 12). De novo (Freud, 1915 *apud* Costa, 2021, p. 14)[nota: FREUD, Sigmund. **Triebe und Triebschicksale**. Viena: Heller, 1915.]. Outra vez (Freud, 1915 *apud* Costa, 2021)[nota: FREUD, 1915.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+--- ABNT em notas, com a obra original em nota
+Texto[nota: Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12.]. De novo[nota: FREUD, Sigmund. **Triebe und Triebschicksale**. Viena: Heller, 1915. *apud* COSTA, 2021, p. 14.]. Outra vez[nota: FREUD, 1915 *apud* COSTA, 2021.].
+== REFERÊNCIAS ==
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+
+=== notas-fora-da-lista: a obra fora da lista nas notas: a referência completa na nota, e a lista sem ela
+--- ABNT
+Texto (Garcia, 2015, p. 7) e (Garcia, 2015).
+--- APA
+Texto (Garcia, 2015, p. 7) e (Garcia, 2015).
+--- ABNT numérica (entre parênteses)
+Texto (Garcia, 2015, p. 7) e (Garcia, 2015).
+--- ABNT numérica (entre colchetes)
+Texto (Garcia, 2015, p. 7) e (Garcia, 2015).
+--- ABNT numérica (sobrescrito)
+Texto (Garcia, 2015, p. 7) e (Garcia, 2015).
+--- ABNT com o Vancouver
+Texto (Garcia, 2015, p. 7) e (Garcia, 2015).
+--- ABNT com o IEEE
+Texto (Garcia, 2015, p. 7) e (Garcia, 2015).
+--- ABNT em notas
+Texto[nota: GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015. p. 7.] e[nota: GARCIA, 2015.].
+--- ABNT em notas (referência completa nas seguintes)
+Texto[nota: GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015. p. 7.] e[nota: GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015.].
+--- ABNT em notas (ref. e o número da nota)
+Texto[nota: GARCIA, Paulo. **Terapia cognitiva**. Novo Hamburgo: Sinopsys, 2015. p. 7.] e[nota: GARCIA, ref. 1.].
+
+=== notas-a-mao: a citação escrita à mão: nas notas, o texto da pessoa é o conteúdo da nota
+--- ABNT
+Texto Ver SILVA, 2019, p. 15, *passim*.
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
+--- APA
+Texto Ver SILVA, 2019, p. 15, *passim*.
+== Referências ==
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
+--- ABNT numérica (entre parênteses)
+Texto Ver SILVA, 2019, p. 15, *passim*.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(1, p. 15)”. Para voltar ao automático, abra a citação.
+--- ABNT numérica (entre colchetes)
+Texto Ver SILVA, 2019, p. 15, *passim*.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “[1, p. 15]”. Para voltar ao automático, abra a citação.
+--- ABNT numérica (sobrescrito)
+Texto Ver SILVA, 2019, p. 15, *passim*.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “¹, p. ¹⁵”. Para voltar ao automático, abra a citação.
+--- ABNT com o Vancouver
+Texto Ver SILVA, 2019, p. 15, *passim*.
+== REFERÊNCIAS ==
+- 1. Silva JP. Psicologia clínica: fundamentos e prática. Petrópolis: Vozes; 2019.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
+--- ABNT com o IEEE
+Texto Ver SILVA, 2019, p. 15, *passim*.
+== REFERÊNCIAS ==
+- [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “(Silva, 2019, p. 15)”. Para voltar ao automático, abra a citação.
+--- ABNT em notas
+Texto[nota: Ver SILVA, 2019, p. 15, *passim*.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (referência completa nas seguintes)
+Texto[nota: Ver SILVA, 2019, p. 15, *passim*.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (ref. e o número da nota)
+Texto[nota: Ver SILVA, 2019, p. 15, *passim*.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+
+=== notas-no-titulo: a citação num título: a nota não cabe, e ela sai no lugar
+--- ABNT
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva (2019)]
+Texto (Silva, 2019, p. 2).
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+#heading(level: 2, numbering: none)[A clínica segundo Silva (2019)]
+Texto (Silva, 2019, p. 2).
+== Referências ==
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+--- ABNT numérica (entre parênteses)
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva (1)]
+Texto (1, p. 2).
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT numérica (entre colchetes)
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva [1]]
+Texto [1, p. 2].
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT numérica (sobrescrito)
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva^{1}]
+Texto^{1, p. 2}.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT com o Vancouver
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva (1)]
+Texto (1).
+== REFERÊNCIAS ==
+- 1. Silva JP. Psicologia clínica: fundamentos e prática. Petrópolis: Vozes; 2019.
+--- ABNT com o IEEE
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva [1]]
+Texto [1, p. 2].
+== REFERÊNCIAS ==
+- [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+--- ABNT em notas
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva (SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019)]
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 2.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (referência completa nas seguintes)
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva (SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019)]
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 2.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- ABNT em notas (ref. e o número da nota)
+#heading(level: 2, numbering: (..n) => "0.1")[A clínica segundo Silva (SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019)]
+Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 2.].
+== REFERÊNCIAS ==
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+
