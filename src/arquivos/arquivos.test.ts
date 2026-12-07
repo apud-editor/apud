@@ -1192,6 +1192,36 @@ describe("o trabalho da versão 35 (14a-2), de onde parte a conversão da versã
   });
 });
 
+describe("o trabalho de teste da versão 36 (14b-2), de onde parte a conversão da 14c", () => {
+  // Gravado pelo escreverArquivo do Apud da 14b-2 (main em a6125f6, 07/12/2026), antes de a 14c subir a
+  // versão: o trabalho de teste (npm run trabalho-de-teste) com as duas notas de rodapé como a versão 36
+  // as aceita, só texto: uma com negrito, itálico e sobrescrito, e outra com "só esta" (8 pt). O texto tem
+  // citações e referências cruzadas, todas fora das notas.
+  const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-36.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+  const notas = t.documento.blocos.flatMap((b) => ("trechos" in b && Array.isArray(b.trechos) ? b.trechos.flatMap((x) => ("nota" in x ? [x.nota] : [])) : []));
+
+  it("abre com as notas como estavam, e regravado só muda a versão", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(36);
+    expect(notas).toHaveLength(2);
+    expect(notas[0].trechos.map((x) => ("marcas" in x ? x.marcas : undefined)).flat().filter(Boolean)).toEqual(["negrito", "italico", "sobrescrito"]);
+    expect(notas[1].excecoes).toEqual({ tamanho: "8 pt" });
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    expect({ ...regravado, versao: 0, documento: { ...regravado.documento, versao: 0 } }).toEqual({ ...json, versao: 0, documento: { ...json.documento, versao: 0 } });
+  });
+
+  it("o PDF sai com as notas como antes", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toContain(String.raw`#footnote[As atividades descritas foram #strong[autorizadas] pela coordenação do serviço \(o #emph[caps] da 2#super[a] região\) e pelo supervisor de estágio\.]`);
+    expect(codigo).toContain(String.raw`#footnote[O guia citado é o da própria instituição\; outras instituições podem pedir regras diferentes\. Esta nota está em letra menor só aqui\.]<apud-nota-1>`);
+  });
+});
+
 describe("a referência à mão sem o número (14b-1, aMaoSemONumero)", () => {
   const a = (texto: TrechoDaReferencia[], automatica: string) => ({ x: { texto, automatica } });
 
