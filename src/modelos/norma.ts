@@ -3,10 +3,11 @@
 // o conversor e as telas precisam para montar o PDF e as citações.
 
 import { aplicarRegrasNoCsl, ligacoesDoEstilo } from "../citacoes/estilos";
-import { estiloParaMontar } from "../citacoes/estilo-importado";
+import { estiloParaMontar, estiloPronto } from "../citacoes/estilo-importado";
 import { aplicarMudancasDoModelo } from "../citacoes/por-cima";
 import type { PerfilResolvido } from "../perfis/tipos";
-import { aplicarAjustes } from "./ajustes";
+import { aplicarAjustes, estiloEscolhido } from "./ajustes";
+import { modeloComEstiloEscolhido } from "./arquivo-de-modelo";
 import { perfilDeCitacoes } from "./ponte";
 import type { Mensagem, ModeloResolvido } from "./tipos";
 
@@ -49,6 +50,15 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
       modelo = ajustado.modelo;
       avisos = ajustado.mensagens;
     } else problemas = ajustado.mensagens;
+  }
+  // "Como citar" (14b-2): o estilo pronto que o trabalho escolheu entra por cima, como num modelo "ABNT com Vancouver".
+  // Vem depois das escolhas do trabalho: elas ficam guardadas (a volta ao estilo do modelo as encontra como estavam),
+  // e as que o estilo manda ("como no estilo") deixam de valer enquanto ele estiver escolhido.
+  const nomeDoPronto = estiloEscolhido(ajustes);
+  if (nomeDoPronto && !modelo.estilos?.some((e) => e.nome === nomeDoPronto)) {
+    const pronto = estiloPronto(nomeDoPronto, [...(modelo.estilos ?? []), ...estilos]);
+    if (typeof pronto === "string") problemas = [...problemas, { gravidade: "erro", texto: `“estilo csl”: ${pronto}.` }];
+    else modelo = modeloComEstiloEscolhido(modelo, pronto);
   }
   const perfil = perfilDeCitacoes(modelo);
   const nomeDoCsl = perfil.regras.get("estilo csl")?.texto;

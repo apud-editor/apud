@@ -27,8 +27,8 @@ export default function EscolhasDoAutor({ escolhas, nomeDaNorma, aoEscolher, ref
             <label key={o} className="opcao-escolha">
               <input type="radio" name={`escolha-${e.chave}`} checked={e.atual === o} onChange={() => aoEscolher(e, o)} />
               <span>
-                {comInicialMaiuscula(o)}
-                {o === e.padrao && <span className="dica-form"> (padrão da norma)</span>}
+                {e.rotulos?.[o] ?? comInicialMaiuscula(o)}
+                {o === e.padrao && !e.rotulos && <span className="dica-form"> (padrão da norma)</span>}
               </span>
             </label>
           ))}

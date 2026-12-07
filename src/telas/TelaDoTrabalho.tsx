@@ -57,7 +57,6 @@ import { paraOndeIr } from "./fora-da-norma-lista";
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
 import { formaDasAfiliacoes } from "./afiliacoes";
 import { alvoNaAbertura, aberturaComExcecoes, type LugarNaAbertura } from "./alvo-da-abertura";
-import { perfilDeCitacoes } from "../modelos/ponte";
 import { AparenciaDaNorma } from "../editor/extensoes";
 import { TitulosDoTrabalho } from "../editor/titulos";
 import { ImagensNoEditor } from "../editor/imagens";
@@ -72,7 +71,8 @@ import { alvoDoElemento } from "./editor-de-modelo";
 import PainelDoCursor from "../editor/PainelDoCursor";
 import type { PedidoDoPainel } from "../editor/PainelCompleto";
 import { escreverTodos, linhasDaFonte, type Escrita } from "../editor/janelinha";
-import { ajustesComEscolha, escolhasDoAutor, type EscolhaDoAutor } from "../referencias/escolhas";
+import { ajustesComComoCitar, CHAVE_DO_COMO_CITAR, comoCitar, escolhasDoTrabalho } from "../referencias/como-citar";
+import { ajustesComEscolha, type EscolhaDoAutor } from "../referencias/escolhas";
 import AberturaEmBlocos from "./AberturaEmBlocos";
 import LinhaDoTituloRepetido from "./LinhaDoTituloRepetido";
 import { funcaoPadraoDoOrientador, situacaoDaPaginaDeTitulo } from "./abertura";
@@ -690,7 +690,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   /** Uma escolha do autor: grava em ajustes[norma] só o que difere do padrão do perfil. */
   const escolher = (e: EscolhaDoAutor, valor: string) => {
     const nome = modeloAtual.current.identificacao.nome;
-    const novos = ajustesComEscolha(ajustes.current, nome, e.chave, valor, e.padrao);
+    // "Como citar" (14b-2) são duas regras juntas: o sistema de chamada e o estilo pronto.
+    const como = e.chave === CHAVE_DO_COMO_CITAR ? comoCitar(modeloAtual.current, ajustes.current[nome]) : undefined;
+    const novos = como ? ajustesComComoCitar(ajustes.current, nome, como, valor) : ajustesComEscolha(ajustes.current, nome, e.chave, valor, e.padrao);
     try {
       // Confere antes de guardar: uma escolha que o modelo não aceita nunca chega ao arquivo.
       const { problemas } = normaDoTrabalho(modeloAtual.current, estilosEmbutidos(), novos[nome] ?? {});
@@ -752,7 +754,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   }, []);
 
   const escolhas = useMemo(
-    () => escolhasDoAutor(perfilDeCitacoes(modeloAtual.current), ajustes.current[nomeDaNorma]),
+    () => escolhasDoTrabalho(modeloAtual.current, ajustes.current[nomeDaNorma]),
     // As escolhas mudam com a norma e com os ajustes (versaoDosDados sobe a cada mudança).
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [nomeDaNorma, versaoDosDados],
@@ -1094,7 +1096,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           aoCancelar={() => setSalvarComoModelo(false)}
           aoSalvar={async (nome, levarDados, usar) => {
             const base = modeloAtual.current;
-            const r = modeloParaSalvar(base, ajustes.current[base.identificacao.nome] ?? {}, lerDocumento.current(), nome, levarDados);
+            const r = modeloParaSalvar(base, ajustes.current[base.identificacao.nome] ?? {}, lerDocumento.current(), nome, levarDados, estilosEmbutidos());
             if ("erro" in r) throw new Error(`Não consegui fazer o modelo: ${r.erro}.`);
             const criado = await lojaDeModelos().criar(r.modelo);
             if (!criado.resolvido) throw new Error(`O modelo foi gravado, mas tem um problema: ${criado.mensagens[0]?.texto ?? "não pôde ser lido"}.`);

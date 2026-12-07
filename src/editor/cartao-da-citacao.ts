@@ -15,6 +15,8 @@ export interface ObraNoCartao {
   /** O ano, com a letra quando a citação a mostra ("2020a"). */
   ano: string;
   titulo: string;
+  /** No sistema numérico (14b-2): o número da obra, quando a citação é de uma obra só e o texto dela o mostra. */
+  numero?: string;
 }
 
 export interface ConteudoDoCartao {
@@ -27,6 +29,14 @@ export interface ConteudoDoCartao {
 
 /** Quantas obras cabem no cartão: uma citação "(A; B; C; D)" não vira uma lista comprida. */
 export const OBRAS_NO_CARTAO = 3;
+
+/**
+ * O número de uma citação numérica de uma obra só: "(1)", "[2]", "3, p. 4" ou "(5, p. 4)". Uma citação de
+ * várias obras ("(1, 2)", "[1–3]") não diz qual número é de qual obra, e o cartão não o mostra.
+ */
+function numeroDaCitacao(texto: string): string | undefined {
+  return /^[([]?(\d+)(?:[)\]]|,\s*[^\d\s]|$)/.exec(texto.trim())?.[1];
+}
 
 /**
  * O que o cartão diz de uma citação montada, ou `null` quando não há o que dizer (uma fala sem referência
@@ -53,7 +63,8 @@ export function conteudoDoCartao(montada: CitacaoMontada | undefined, referencia
   const doCartao = obras.slice(0, OBRAS_NO_CARTAO).map((r): ObraNoCartao => {
     const { autores, ano, titulo } = resumoDaReferencia(r);
     const comLetra = obras.length === 1 ? texto.match(new RegExp(`\\b(${ano}[a-z])\\b`))?.[1] : undefined;
-    return { autores, ano: comLetra ?? ano, titulo };
+    const numero = obras.length === 1 ? numeroDaCitacao(texto) : undefined;
+    return { autores, ano: comLetra ?? ano, titulo, ...(numero ? { numero } : {}) };
   });
   // As mensagens vêm para seguir o "Atenção:" da janelinha, em minúscula: aqui abrem a frase.
   const avisos = [...new Set(montada.avisos.map((a) => a.mensagem.charAt(0).toUpperCase() + a.mensagem.slice(1)))];
@@ -92,6 +103,12 @@ function desenhar(c: ConteudoDoCartao): HTMLElement {
     linha.className = "cartao-quem";
     const autores = document.createElement("b");
     autores.textContent = o.autores;
+    if (o.numero) {
+      const numero = document.createElement("span");
+      numero.className = "cartao-numero";
+      numero.textContent = o.numero;
+      linha.append(numero);
+    }
     linha.append(autores, ` · ${o.ano}`);
     const titulo = document.createElement("div");
     titulo.className = "cartao-titulo";

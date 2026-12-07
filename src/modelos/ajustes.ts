@@ -12,6 +12,7 @@
 // As de Citações e referências (as Escolhas do autor) vão só com o nome da
 // regra: "referências, prenomes": "abreviados".
 
+import { ESTILOS_PRONTOS } from "../citacoes/estilo-importado";
 import { listarComE, normalizar } from "../perfis/texto";
 import { atalho, elementoPeloCaminho, propriedade } from "./elementos";
 import { avisoDeEscolha, avisoDeNorma } from "./excecoes";
@@ -30,6 +31,23 @@ export function destinoDaEscolha(chave: string): Destino | undefined {
   const nome = partes.pop()!;
   const el = elementoPeloCaminho(partes.join(" › "));
   return el ? { elemento: el.id, propriedade: normalizar(nome) } : undefined;
+}
+
+/**
+ * A escolha do estilo pronto no "Como citar" (14b-2): o trabalho guarda o nome
+ * do arquivo do estilo (Vancouver, IEEE) em ajustes[modelo]["estilo csl"]. Não é
+ * uma regra que o trabalho troque como as outras (o "estilo csl" é fixo no
+ * modelo): quem aplica é `normaDoTrabalho`, que põe o estilo pronto na cópia do
+ * modelo do trabalho, do mesmo jeito que um modelo "ABNT com Vancouver" o leva
+ * (`modeloComEstiloEscolhido`). Fora do modelo, o PDF da volta fica igual: sem a
+ * escolha, nada mudou.
+ */
+export const AJUSTE_DO_ESTILO = normalizar("estilo csl");
+
+/** O estilo pronto que o trabalho escolheu em "Como citar", se escolheu. */
+export function estiloEscolhido(ajustes: Record<string, string>): string | undefined {
+  for (const [chave, valor] of Object.entries(ajustes)) if (normalizar(chave) === AJUSTE_DO_ESTILO) return valor;
+  return undefined;
 }
 
 /** De onde vem o valor que o trabalho escolheu. */
@@ -78,6 +96,11 @@ export function camadaDosAjustes(modelo: ModeloResolvido, ajustes: Record<string
 
   for (const [nome, escrito] of Object.entries(ajustes)) {
     const erro = (texto: string) => mensagens.push({ gravidade: "erro", texto: `“${nome}”: ${texto}` });
+    // O estilo pronto do "Como citar" não é uma camada de valores: confere-se só o nome (normaDoTrabalho aplica).
+    if (normalizar(nome) === AJUSTE_DO_ESTILO) {
+      if (!ESTILOS_PRONTOS.some((e) => e.nome === escrito)) erro(`escolha um dos estilos prontos: ${listarComE(ESTILOS_PRONTOS.map((e) => e.nome))}.`);
+      continue;
+    }
     const d = destinoDaEscolha(nome);
     const def = d && propriedade(d.elemento, d.propriedade);
     const at = d && !def ? atalho(d.elemento, d.propriedade) : undefined;

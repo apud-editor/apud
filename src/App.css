@@ -1169,6 +1169,10 @@ button.linha:hover {
 .texto .citacao {
   cursor: pointer;
 }
+/* A chamada que começa sobrescrita (o número, 14a) cola na palavra de antes, como no PDF: o espaço que a pessoa deixou antes dela some. */
+.texto .citacao.cola {
+  margin-left: -0.28em;
+}
 .texto .citacao.ProseMirror-selectednode {
   outline: 2px solid var(--destaque);
   outline-offset: 1px;
@@ -1687,6 +1691,18 @@ button.linha:hover {
 }
 .cartao-quem b {
   font-weight: 600;
+}
+/* O número da obra, no cartão de uma citação numérica (14b-2): o mesmo azul das citações, miúdo, antes do autor. */
+.cartao-numero {
+  display: inline-block;
+  min-width: 1.4em;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 5px;
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-weight: 600;
+  text-align: center;
 }
 .cartao-titulo {
   color: var(--tinta-suave);

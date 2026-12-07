@@ -23,6 +23,7 @@
 import type { ListaDeReferencias, ReferenciaAMao, ReferenciaDaObra, TrechoDaReferencia } from "../documento/modelo";
 import { semAMargem, soAMargem, textoDaReferencia, type PedacoDaLista, type ReferenciaPronta } from "./lista";
 import { compararTextos, type OrdemDasListas } from "./ordem-da-lista";
+import { textoDoPedacoNoAviso } from "./sobrescrito";
 
 /** Um aviso sobre uma referência da lista. O PDF sai mesmo assim. */
 export interface AvisoDaLista {
@@ -47,6 +48,9 @@ export interface ListaComAsMudancas {
 
 /** O texto escrito à mão como pedaços da lista (as mesmas marcas). */
 const comoPedacos = (texto: TrechoDaReferencia[]): PedacoDaLista[] => texto.map((t) => ({ ...t }));
+
+/** O que o Apud montaria, para a frase do aviso: o sobrescrito como letras sobrescritas, e não como texto simples (14b-2). */
+const textoNoAviso = (r: ReferenciaPronta): string => r.pedacos.map(textoDoPedacoNoAviso).join("");
 
 /** Um texto à mão vale quando tem alguma letra. */
 const escrito = (a: ReferenciaAMao | undefined): a is ReferenciaAMao => !!a && a.texto.some((t) => t.texto.trim());
@@ -84,12 +88,13 @@ export function comAsMudancas(referencias: ReferenciaPronta[], bloco: Pick<Lista
     // Numa lista numerada (a ABNT numérica, 14a; um estilo de revista, 14b-1), o número fica: o texto à
     // mão entra depois dele, e o número acompanha a renumeração.
     const numero = ordem?.numerica ? soAMargem(r) : [];
-    const agora = textoDaReferencia(numero.length ? semAMargem(r) : r);
+    const montada = numero.length ? semAMargem(r) : r;
+    const agora = textoDaReferencia(montada);
     if (agora !== aMao.automatica) {
       avisos.push({
         tipo: "a-mao-mudou",
         referencia: r.id,
-        mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${agora}”. Para voltar ao automático, abra a referência na lista.`,
+        mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${textoNoAviso(montada)}”. Para voltar ao automático, abra a referência na lista.`,
       });
     }
     const letra = ordem?.letras[r.id];
@@ -135,7 +140,7 @@ export function referenciaDoBloco(pronta: ReferenciaPronta | undefined, bloco: P
       avisos.push({
         tipo: "a-mao-mudou",
         referencia: bloco.obra,
-        mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${agora}”. Para voltar ao automático, abra o bloco da referência.`,
+        mensagem: `esta referência está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${textoNoAviso(pronta)}”. Para voltar ao automático, abra o bloco da referência.`,
       });
     }
   }

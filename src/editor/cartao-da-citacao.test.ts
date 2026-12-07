@@ -94,3 +94,40 @@ describe("o cartão da citação", () => {
     expect(conteudoDoCartao(undefined, [])).toBeNull();
   });
 });
+
+describe("o cartão de uma citação numérica (14b-2)", () => {
+  const livros = [obra("a", "Silva", 2019, "Psicologia das ruas"), obra("b", "Lima", 2018, "Outro livro")];
+  const numerica = (forma: string) => normaDoTrabalho(conferirModelos(MODELOS).find((x) => x.arquivo === "abnt.txt")!.resolvido!, ESTILOS, { "sistema de chamada": "numérico", "citação, forma do número": forma });
+  const montarNumerica = (forma: string, citacoes: Array<Array<{ referencia: string; pagina?: string }>>) => {
+    const doc: Documento = {
+      ...documentoVazio(),
+      referencias: livros,
+      blocos: citacoes.map((obras) => ({
+        tipo: "paragrafo" as const,
+        trechos: [{ citacao: { tipo: "parenteses" as const, obras: obras.map((o) => ({ referencia: o.referencia, ...(o.pagina ? { localizador: { tipo: "pagina" as const, valor: o.pagina } } : {}) })) } }],
+      })),
+    };
+    return montarTodas(doc, numerica(forma).perfil);
+  };
+
+  for (const forma of ["entre parênteses", "entre colchetes", "sobrescrito"]) {
+    it(`${forma}: o cartão diz qual obra é e o número dela, também com a página`, () => {
+      const [um, dois, outraVez] = montarNumerica(forma, [[{ referencia: "a" }], [{ referencia: "b", pagina: "4" }], [{ referencia: "a", pagina: "7" }]]);
+      expect(conteudoDoCartao(um, livros)?.obras).toEqual([{ autores: expect.stringContaining("Silva"), ano: "2019", titulo: "Psicologia das ruas", numero: "1" }]);
+      expect(conteudoDoCartao(dois, livros)?.obras[0]).toMatchObject({ autores: expect.stringContaining("Lima"), numero: "2" });
+      expect(conteudoDoCartao(outraVez, livros)?.obras[0]).toMatchObject({ autores: expect.stringContaining("Silva"), numero: "1" });
+    });
+  }
+
+  it("uma citação de duas obras não diz qual número é de qual: o cartão lista as obras sem número", () => {
+    const [m] = montarNumerica("entre parênteses", [[{ referencia: "a" }, { referencia: "b" }]]);
+    const c = conteudoDoCartao(m, livros)!;
+    expect(c.obras).toHaveLength(2);
+    expect(c.obras.every((o) => o.numero === undefined)).toBe(true);
+  });
+
+  it("no autor e data, o cartão não tem número", () => {
+    const [m] = montar(livros, [{ obras: [{ referencia: "a" }] }]);
+    expect(conteudoDoCartao(m, livros)?.obras[0].numero).toBeUndefined();
+  });
+});

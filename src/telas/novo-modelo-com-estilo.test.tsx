@@ -73,12 +73,25 @@ describe("a janela Novo modelo (4b-4)", () => {
   const html = (base = abnt) =>
     renderToStaticMarkup(<JanelaDoNovoModelo bases={[...prontos, emBranco]} baseInicial={base} problema={() => undefined} aoCriar={async () => {}} aoCancelar={() => {}} abrirCatalogo={async () => catalogo} />);
 
-  it("pede o estilo das referências: o da base ou o da revista", () => {
+  it("pede “Como citar” (14b-2): as formas da base, os estilos prontos e o de uma revista", () => {
     const h = html();
+    expect(h).toContain("<legend>Como citar</legend>");
+    for (const forma of ["Autor e data (ABNT)", "Numérico (ABNT)", "Vancouver", "IEEE", "O de uma revista"]) expect(h).toContain(`<span>${forma}</span>`);
+    expect(h).not.toContain("Estilo das referências");
+    expect(h).not.toContain("Importar um arquivo .csl");
+  });
+
+  it("na APA, “Como citar” não oferece o numérico da norma", () => {
+    const h = html(prontos.find((m) => m.identificacao.nome === "APA")!);
+    expect(h).toContain("Autor e data (APA)");
+    expect(h).not.toContain("Numérico (APA)");
+  });
+
+  it("partindo do Em branco, continua o “Estilo das referências” (o Em branco não tem estilo)", () => {
+    const h = html(emBranco);
     expect(h).toContain("Estilo das referências");
     expect(h).toContain("O da base");
     expect(h).toContain("O da revista");
-    expect(h).not.toContain("Importar um arquivo .csl");
   });
 
   it("com o Editor de modelo, o botão principal é “Criar e editar”, com “Só criar” ao lado (03/12/2026); sem ele, “Criar o modelo”", () => {

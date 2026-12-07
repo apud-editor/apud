@@ -18,6 +18,7 @@
 //   - sem a lista de afiliações nos dados, a afiliação é "Curso, Instituição",
 //     de todos os autores (o caso simples, como até a versão 15).
 
+import { emSobrescrito } from "../citacoes/sobrescrito";
 import type { DadosDoTrabalho } from "../documento/modelo";
 import { FORMAS_DAS_AFILIACOES, QUANDO_NUMERAR_AS_AFILIACOES } from "../modelos/elementos";
 import { afiliacaoDoTrabalho } from "./abertura";
@@ -82,9 +83,7 @@ export function afiliacoesDoTrabalho(d: DadosDoTrabalho, forma: FormaDasAfiliaco
 /** O separador entre as marcas de um autor: vírgula entre números ("1,2"), nada entre símbolos ("*†"). */
 export const separadorDasMarcas = (forma: FormaDasAfiliacoes) => (forma === "lista com números" ? "," : "");
 
-const SOBRESCRITOS: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹", ",": "˒" };
-
 /** As marcas como letras sobrescritas, para a tela ("¹˒²"): os símbolos ficam como estão. */
 export function marcasEmSobrescrito(marcas: string[], forma: FormaDasAfiliacoes): string {
-  return [...marcas.join(separadorDasMarcas(forma))].map((c) => SOBRESCRITOS[c] ?? c).join("");
+  return emSobrescrito(marcas.join(separadorDasMarcas(forma)));
 }

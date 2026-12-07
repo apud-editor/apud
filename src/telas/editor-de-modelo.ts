@@ -39,7 +39,10 @@ const item = (elemento: string, nome?: string): ItemDoIndice => ({ id: elemento,
 const regras = (id: string, nome: string, linhas: readonly string[]): ItemDoIndice => ({ id, elemento: "citacoes", nome, linhas });
 
 /** As regras de citação de cada parte (4b-6b): a chamada (sistema; autores; ano e página; expressões; avisos) e a lista. */
-/** O sistema de chamada (14a): autor e data ou numérico, a forma do número e o aviso das notas de rodapé. */
+/**
+ * O sistema de chamada (14a): autor e data ou numérico, a forma do número e o aviso das notas de rodapé. Na tela
+ * (14b-2), a parte se chama "Como citar" e a regra "sistema de chamada" é a escolha dela, junto com o estilo.
+ */
 export const REGRAS_DO_SISTEMA = ["sistema de chamada", "citação, forma do número", "sistema numérico, com notas explicativas"] as const;
 export const REGRAS_DOS_AUTORES = [
   "citação, autor na chamada",
@@ -159,7 +162,7 @@ export const MODULOS: readonly ModuloDoIndice[] = [
     letra: "D",
     nome: "Citações",
     itens: [
-      regras("d-sistema", "Sistema de chamada", REGRAS_DO_SISTEMA),
+      regras("d-sistema", "Como citar", REGRAS_DO_SISTEMA),
       regras("d-autores", "Autores na chamada", REGRAS_DOS_AUTORES),
       regras("d-ano", "Ano e página", REGRAS_DO_ANO_E_DA_PAGINA),
       regras("d-expressoes", "Apud, grifo e tradução", REGRAS_DAS_EXPRESSOES),

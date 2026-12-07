@@ -225,3 +225,11 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 
 ## Resolvidas na 14b-1, a referência escrita à mão num estilo numérico de revista (07/12/2026)
 - **A referência escrita à mão num estilo importado numérico perdia o número** (14a-2, pendência 2 dos Sistemas): no Vancouver, no IEEE e num estilo importado que numera a lista na margem, o número fica na frente do texto da pessoa e acompanha a renumeração, como na ABNT numérica. A janelinha mostra e guarda o texto sem o número. Os trabalhos salvos com o número preso no texto o perdem ao abrir (.apud na versão 36).
+
+## Resolvidas na 14b-2, o numérico nas telas (07/12/2026)
+- **Escolher o Vancouver e o IEEE pela tela** (14a-2): a lista "Como citar" nas Escolhas do autor, no Editor de modelo e na janela "Novo modelo".
+- **"Número da citação" aparecia mesmo no autor e data** (14a-1): só aparece no numérico do Apud (nas Escolhas do autor e no Editor de modelo, também o número na lista).
+- **A chamada sobrescrita mostrava um espaço antes do número no editor** (14a-1): cola na palavra, como no PDF.
+- **O aviso "a-mao-mudou" escrevia o sobrescrito como texto simples** (14a-1): mostra algarismos sobrescritos ("¹, p. ⁴").
+- **A janelinha da referência à mão no numérico** (14a-1 e 14b-1): conferida a tela inteira, na ABNT numérica e num estilo de revista.
+- **O cartão da citação no numérico** (5e-3): confere a obra e mostra o número, quando a citação é de uma obra só.

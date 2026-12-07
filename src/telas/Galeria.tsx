@@ -15,7 +15,8 @@ import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import { pastaDeModelos } from "../arquivos/armazenamento";
-import { modeloEmbutidoSeHouver, textosDosModelos } from "../modelos/embutidos";
+import { estilosEmbutidos, modeloEmbutidoSeHouver, textosDosModelos } from "../modelos/embutidos";
+import { comoCitarNoEditor, modeloComComoCitar } from "../referencias/como-citar";
 import JanelaDeImportar from "./JanelaDeImportar";
 import { avisoDeImportado, avisoDeMandado, ehArquivoDeModelo, mandarModelo, planoDaImportacao } from "./mandar-e-importar";
 
@@ -290,15 +291,22 @@ export default function Galeria({ aoUsar, aoEditar }: Props) {
           problema={(n) => problemaDoNome(n, nomesDoApud, nomesDaPessoa)}
           aoCancelar={fechar}
           comEditar={!!aoEditar}
-          aoCriar={async (nome, base, estilo, editar) => {
-            const novo = modeloAPartirDe(base, nome);
+          aoCriar={async (nome, base, estilo, editar, forma) => {
+            let novo = modeloAPartirDe(base, nome);
+            // "Como citar" (14b-2): o sistema ou o estilo pronto, como no Editor de modelo.
+            const como = forma ? comoCitarNoEditor(base, base) : undefined;
+            if (forma && como) {
+              const r = modeloComComoCitar(base, novo, como, forma, estilosEmbutidos());
+              if (!r.ok) throw new Error(r.erro);
+              novo = r.modelo;
+            }
             const criado = await loja.criar(estilo ? comEstiloImportado(novo, estilo.estilo) : novo);
             fechar();
             // "Criar e editar": o modelo novo abre no Editor de modelo (pedido do Francisco, 03/12/2026).
             if (editar && aoEditar) return aoEditar({ daPessoa: criado });
             setAviso(
               `O modelo “${nome}” foi criado a partir de ${nomeComVersao(base.identificacao)}` +
-                (estilo ? `, com o estilo “${estilo.estilo.ficha.titulo}”. ${AVISO_DO_ESTILO_DA_REVISTA}` : "."),
+                (estilo ? `, com o estilo “${estilo.estilo.ficha.titulo}”. ${AVISO_DO_ESTILO_DA_REVISTA}` : forma && como ? `, citando como ${como.opcoes.find((o) => o.id === forma)?.rotulo ?? "escolhido"}.` : "."),
             );
           }}
         />

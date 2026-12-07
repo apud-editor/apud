@@ -10,8 +10,9 @@
 
 import type { ArquivoNaPasta } from "../arquivos/armazenamento";
 import { FAIXAS, ehFolhaMontada, type Documento } from "../documento/modelo";
-import { ehCodigoDaPessoa, escreverArquivoParaMandar, modeloAPartirDe } from "./arquivo-de-modelo";
-import { camadaDosAjustes } from "./ajustes";
+import { estiloPronto } from "../citacoes/estilo-importado";
+import { ehCodigoDaPessoa, comEstiloImportado, escreverArquivoParaMandar, modeloAPartirDe } from "./arquivo-de-modelo";
+import { camadaDosAjustes, estiloEscolhido } from "./ajustes";
 import { conferirModelos, type Arquivo, type ResultadoDaConferencia } from "./conferir";
 import type { DadosDaInstituicao, Mensagem, Modelo, ModeloResolvido, ValoresPorElemento } from "./tipos";
 
@@ -64,11 +65,20 @@ export function modeloDoTrabalho(
   base: ModeloResolvido,
   ajustes: Record<string, string>,
   nome: string,
-  opcoes: { data?: string; codigo?: string } = {},
+  opcoes: { data?: string; codigo?: string; /** Os estilos que vêm no Apud, para o estilo pronto de "Como citar" (14b-2). */ estilos?: ReadonlyArray<{ nome: string; conteudo: string }> } = {},
 ): { modelo?: Modelo; mensagens: Mensagem[] } {
   const { camada, mensagens } = camadaDosAjustes(base, ajustes);
   if (!camada) return { mensagens };
-  return { modelo: modeloAPartirDe(base, nome, { diferencas: comAEscolhaNasOpcoes(camada.diferencas), atalhos: comAEscolhaNasOpcoes(camada.atalhos), ...opcoes }), mensagens };
+  const { estilos, ...paraOModelo } = opcoes;
+  let modelo = modeloAPartirDe(base, nome, { diferencas: comAEscolhaNasOpcoes(camada.diferencas), atalhos: comAEscolhaNasOpcoes(camada.atalhos), ...paraOModelo });
+  // O estilo pronto que o trabalho escolheu em "Como citar" (14b-2) vai para o modelo novo, como num "ABNT com Vancouver".
+  const doPronto = estiloEscolhido(ajustes);
+  if (doPronto && !base.estilos?.some((e) => e.nome === doPronto)) {
+    const pronto = estiloPronto(doPronto, [...(base.estilos ?? []), ...(estilos ?? [])]);
+    if (typeof pronto === "string") return { mensagens: [...mensagens, { gravidade: "erro", texto: `“estilo csl”: ${pronto}.` }] };
+    modelo = comEstiloImportado(modelo, pronto);
+  }
+  return { modelo, mensagens };
 }
 
 /**

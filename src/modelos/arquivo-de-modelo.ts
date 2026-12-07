@@ -356,31 +356,68 @@ export function comDadosDaInstituicao(m: Modelo, dados: DadosDaInstituicao | und
  */
 export const REGRAS_DA_LISTA_DO_MODELO_DE_CIMA = REGRAS_QUE_VIRARAM_UMA.map((t) => t.nova);
 
-export function comEstiloImportado(m: Modelo, importado: EstiloImportado): Modelo {
-  const nome = m.identificacao.nome;
+/**
+ * O que um estilo importado escreve no modelo (4a-3): a regra "estilo csl", o
+ * recuo das linhas seguintes "como no estilo" e as escolhas da lista do modelo
+ * de cima "como no estilo". `propria` diz se o modelo escreve ele mesmo uma
+ * regra (e não o estilo de antes): essa fica. Serve ao modelo
+ * (`comEstiloImportado`) e ao trabalho que escolhe um estilo pronto em "Como
+ * citar" (`modeloComEstiloEscolhido`, 14b-2): os dois saem iguais.
+ */
+function escritasDoEstilo(nome: string, importado: EstiloImportado, propria: (regra: string) => boolean): Array<[string, string, ValorNoModelo]> {
   const origem = `estilo importado: ${importado.ficha.titulo}`;
-  const diferencas = new Map([...m.diferencas].map(([el, props]) => [el, new Map(props)]));
-  const por = (el: string, propriedade: string, valor: ValorNoModelo) => {
-    if (!diferencas.has(el)) diferencas.set(el, new Map());
-    diferencas.get(el)!.set(propriedade, valor);
-  };
-  por("citacoes", "estilo csl", { valor: { tipo: "texto", valor: importado.nome }, texto: importado.nome, origem, situacao: { tipo: "confirmada" }, de: nome });
-  por("referencias", "recuo das linhas seguintes", {
-    valor: { tipo: "opcao", valor: COMO_NO_ESTILO },
-    texto: COMO_NO_ESTILO,
-    origem,
-    situacao: { tipo: "ajustavel" },
-    de: nome,
-  });
+  const saida: Array<[string, string, ValorNoModelo]> = [
+    ["citacoes", "estilo csl", { valor: { tipo: "texto", valor: importado.nome }, texto: importado.nome, origem, situacao: { tipo: "confirmada" }, de: nome }],
+    [
+      "referencias",
+      "recuo das linhas seguintes",
+      { valor: { tipo: "opcao", valor: COMO_NO_ESTILO }, texto: COMO_NO_ESTILO, origem, situacao: { tipo: "ajustavel" }, de: nome },
+    ],
+  ];
   // As escolhas da lista do modelo de cima (os prenomes e o sobrenome da ABNT, as palavras, os
   // meses) são dele: o estilo da revista sai como no Zotero, e a pessoa pede o que quiser por cima (5c).
   // O que o próprio modelo já escreve fica (vale em qualquer estilo).
   for (const nomeDaRegra of REGRAS_DA_LISTA_DO_MODELO_DE_CIMA) {
-    const propria = m.diferencas.get("citacoes")?.get(nomeDaRegra);
-    if (propria && !propria.origem.startsWith("estilo importado")) continue;
+    if (propria(nomeDaRegra)) continue;
     const lido = regraDeCitacao(nomeDaRegra)!.tipo.ler(COMO_NO_ESTILO, nomeDaRegra);
-    if (lido.ok) por("citacoes", nomeDaRegra, { valor: lido.valor, texto: lido.texto, origem, situacao: { tipo: "confirmada" }, de: nome });
+    if (lido.ok) saida.push(["citacoes", nomeDaRegra, { valor: lido.valor, texto: lido.texto, origem, situacao: { tipo: "confirmada" }, de: nome }]);
+  }
+  return saida;
+}
+
+export function comEstiloImportado(m: Modelo, importado: EstiloImportado): Modelo {
+  const diferencas = new Map([...m.diferencas].map(([el, props]) => [el, new Map(props)]));
+  const propria = (regra: string) => {
+    const v = m.diferencas.get("citacoes")?.get(regra);
+    return !!v && !v.origem.startsWith("estilo importado");
+  };
+  for (const [el, propriedade, valor] of escritasDoEstilo(m.identificacao.nome, importado, propria)) {
+    if (!diferencas.has(el)) diferencas.set(el, new Map());
+    diferencas.get(el)!.set(propriedade, valor);
   }
   // Os estilos que o modelo já tinha e não são do novo saem (um modelo usa um estilo só).
   return { ...m, diferencas, estilos: importado.estilos.map(({ nome: n, conteudo }) => ({ nome: n, conteudo })) };
+}
+
+/**
+ * O modelo de um trabalho com um estilo pronto escolhido em "Como citar"
+ * (14b-2): o mesmo que `comEstiloImportado` escreve, por cima do modelo já
+ * somado, com a cópia do estilo (e do pai). Num modelo da pessoa, o que ele
+ * mesmo escreve (`de` igual ao nome dele) fica, como em `comEstiloImportado`;
+ * num modelo que vem no Apud (a ABNT, a APA), nada é "próprio", e o resultado
+ * é o de um modelo feito a partir dele com o estilo.
+ */
+export function modeloComEstiloEscolhido(m: ModeloResolvido, importado: EstiloImportado): ModeloResolvido {
+  const nome = m.identificacao.nome;
+  const valores = new Map([...m.valores].map(([el, props]) => [el, new Map(props)]));
+  const daPessoa = ehCodigoDaPessoa(m.identificacao.id);
+  const propria = (regra: string) => {
+    const v = m.valores.get("citacoes")?.get(regra);
+    return daPessoa && !!v && v.de === nome && !v.origem.startsWith("estilo importado");
+  };
+  for (const [el, propriedade, valor] of escritasDoEstilo(nome, importado, propria)) {
+    if (!valores.has(el)) valores.set(el, new Map());
+    valores.get(el)!.set(propriedade, valor);
+  }
+  return { ...m, valores, estilos: importado.estilos.map(({ nome: n, conteudo }) => ({ nome: n, conteudo })) };
 }

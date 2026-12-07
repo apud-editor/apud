@@ -23,8 +23,15 @@ export function oQueOsDadosLevam(doc: Documento): string | undefined {
  * pessoa quiser, os dados da instituição. Uma escolha que não vale volta como
  * erro (nada é feito).
  */
-export function modeloParaSalvar(base: ModeloResolvido, ajustes: Record<string, string>, doc: Documento, nome: string, levarDados: boolean): { modelo: Modelo } | { erro: string } {
-  const r = modeloDoTrabalho(base, ajustes, nome);
+export function modeloParaSalvar(
+  base: ModeloResolvido,
+  ajustes: Record<string, string>,
+  doc: Documento,
+  nome: string,
+  levarDados: boolean,
+  estilos: ReadonlyArray<{ nome: string; conteudo: string }> = [],
+): { modelo: Modelo } | { erro: string } {
+  const r = modeloDoTrabalho(base, ajustes, nome, { estilos });
   if (!r.modelo) return { erro: r.mensagens.find((m) => m.gravidade === "erro")?.texto ?? "não consegui fazer o modelo com as escolhas deste trabalho" };
   return { modelo: levarDados ? comDadosDaInstituicao(r.modelo, dadosDaInstituicaoDoTrabalho(doc)) : r.modelo };
 }

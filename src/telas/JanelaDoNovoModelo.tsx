@@ -10,6 +10,7 @@ import { useEspera } from "../marca/espera";
 import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
 import type { CatalogoDoZotero, EstiloAchado } from "../citacoes/catalogo";
 import { nomeComVersao } from "../modelos/galeria";
+import { comoCitar } from "../referencias/como-citar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { AVISO_DO_ESTILO_DA_REVISTA, descricaoDoAchado, estiloDeArquivo, resumoDoEstilo, type EstiloEscolhido } from "./estilo-da-revista";
 import { JanelaDoNome } from "./JanelasDosModelos";
@@ -22,8 +23,11 @@ interface Props {
   bases: ModeloResolvido[];
   baseInicial: ModeloResolvido;
   problema: (nome: string) => string | undefined;
-  /** Cria o modelo; com `editar`, o Editor de modelo abre logo depois (pedido do Francisco, 03/12/2026). */
-  aoCriar: (nome: string, base: ModeloResolvido, estilo: EstiloEscolhido | null, editar: boolean) => Promise<void>;
+  /**
+   * Cria o modelo; com `editar`, o Editor de modelo abre logo depois (pedido do Francisco, 03/12/2026).
+   * `comoCitar` é a forma de citar escolhida (14b-2), quando difere da base: o sistema ou o estilo pronto.
+   */
+  aoCriar: (nome: string, base: ModeloResolvido, estilo: EstiloEscolhido | null, editar: boolean, comoCitar?: string) => Promise<void>;
   /** Há o Editor de modelo: o botão principal é "Criar e editar", com "Só criar" ao lado. */
   comEditar?: boolean;
   aoCancelar: () => void;
@@ -37,12 +41,16 @@ export function JanelaDoNovoModelo({ bases, baseInicial, problema, aoCriar, aoCa
   const [escolhido, setEscolhido] = useState<EstiloEscolhido | null>(null);
   const emBranco = base.identificacao.nome === NOME_DO_EM_BRANCO;
   const daRevista = emBranco || doEstilo === "revista";
+  // "Como citar" (14b-2): as formas da base (o sistema dela e os estilos prontos), antes do estilo de uma revista.
+  const como = emBranco ? undefined : comoCitar(base);
+  const [forma, setForma] = useState<string | undefined>(undefined);
+  const formaAtual = como?.opcoes.some((o) => o.id === forma) ? forma! : como?.padrao;
 
   const criar = async (nome: string, editar: boolean) => {
     if (daRevista && !escolhido) {
       throw new Error("Escolha o estilo da revista: procure pelo nome dela ou importe o arquivo .csl que ela mandou.");
     }
-    await aoCriar(nome, base, daRevista ? escolhido : null, editar);
+    await aoCriar(nome, base, daRevista ? escolhido : null, editar, !daRevista && como && formaAtual !== como.padrao ? formaAtual : undefined);
   };
 
   const trocarBase = (b: ModeloResolvido) => {
@@ -71,18 +79,43 @@ export function JanelaDoNovoModelo({ bases, baseInicial, problema, aoCriar, aoCa
           </label>
         ))}
       </fieldset>
-      <fieldset className="grupo-form gl-estilo">
-        <legend>Estilo das referências</legend>
-        <label className="opcao-escolha">
-          <input type="radio" name="estilo-do-modelo" checked={!daRevista} disabled={emBranco} onChange={() => setDoEstilo("base")} />
-          <span>O da base{emBranco ? " (o Em branco não tem)" : ""}</span>
-        </label>
-        <label className="opcao-escolha">
-          <input type="radio" name="estilo-do-modelo" checked={daRevista} onChange={() => setDoEstilo("revista")} />
-          <span>O da revista</span>
-        </label>
-        {daRevista && <EscolhaDoEstilo escolhido={escolhido} aoEscolher={setEscolhido} abrirCatalogo={abrirCatalogo} />}
-      </fieldset>
+      {como ? (
+        <fieldset className="grupo-form gl-estilo">
+          <legend>Como citar</legend>
+          {como.opcoes.map((o) => (
+            <label key={o.id} className="opcao-escolha">
+              <input
+                type="radio"
+                name="como-citar-do-modelo"
+                checked={!daRevista && formaAtual === o.id}
+                onChange={() => {
+                  setForma(o.id);
+                  setDoEstilo("base");
+                }}
+              />
+              <span>{o.rotulo}</span>
+            </label>
+          ))}
+          <label className="opcao-escolha">
+            <input type="radio" name="como-citar-do-modelo" checked={daRevista} onChange={() => setDoEstilo("revista")} />
+            <span>O de uma revista</span>
+          </label>
+          {daRevista && <EscolhaDoEstilo escolhido={escolhido} aoEscolher={setEscolhido} abrirCatalogo={abrirCatalogo} />}
+        </fieldset>
+      ) : (
+        <fieldset className="grupo-form gl-estilo">
+          <legend>Estilo das referências</legend>
+          <label className="opcao-escolha">
+            <input type="radio" name="estilo-do-modelo" checked={!daRevista} disabled={emBranco} onChange={() => setDoEstilo("base")} />
+            <span>O da base{emBranco ? " (o Em branco não tem)" : ""}</span>
+          </label>
+          <label className="opcao-escolha">
+            <input type="radio" name="estilo-do-modelo" checked={daRevista} onChange={() => setDoEstilo("revista")} />
+            <span>O da revista</span>
+          </label>
+          {daRevista && <EscolhaDoEstilo escolhido={escolhido} aoEscolher={setEscolhido} abrirCatalogo={abrirCatalogo} />}
+        </fieldset>
+      )}
     </JanelaDoNome>
   );
 }
