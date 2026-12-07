@@ -14,6 +14,7 @@
 import {
   FAIXAS,
   ORDEM_DA_ABERTURA,
+  TIPOS_SOLTOS_DA_ABERTURA,
   PARTES_DA_NOTA_DO_AUTOR,
   type CampoDaPeca as CampoDaPecaDaFolha,
   type FaixasDaFolha as FaixasDaFolhaNoDocumento,
@@ -215,7 +216,11 @@ export const DICA_DA_FICHA = "costuma ser pedida em teses e dissertações";
 export const DICA_DA_FOLHA_DE_APROVACAO = "pedida em TCC, dissertação e tese; a data e a banca ficam em Configurações › Dados";
 
 /** As dicas do "+ Adicionar à abertura". */
-const DICAS: Partial<Record<TipoDaAbertura, string>> = { fichaCatalografica: DICA_DA_FICHA, folhaDeAprovacao: DICA_DA_FOLHA_DE_APROVACAO };
+const DICAS: Partial<Record<TipoDaAbertura, string>> = {
+  fichaCatalografica: DICA_DA_FICHA,
+  folhaDeAprovacao: DICA_DA_FOLHA_DE_APROVACAO,
+  paginaEmBranco: "entra logo depois da capa; pode levar um PDF pronto",
+};
 
 /** O rótulo do item "Outro idioma…" da escolha do Resumo. */
 export const ROTULO_DE_OUTRO_IDIOMA = "Outro idioma…";
@@ -281,14 +286,17 @@ export function problemaDoOutroIdioma(abertura: Abertura, rotulos: RotulosDoResu
 export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): OpcaoDeAdicionar[] {
   const tem = pedidoNoModelo(modelo);
   const saida: OpcaoDeAdicionar[] = [];
-  for (const tipo of ORDEM_DA_ABERTURA) {
+  // A página em branco (3n-1b) é solta: vem por último na lista, e entra logo depois da capa.
+  for (const tipo of [...ORDEM_DA_ABERTURA, ...TIPOS_SOLTOS_DA_ABERTURA]) {
     if (tipo === "resumo") {
       saida.push({ tipo, rotulo: NOMES_DA_ABERTURA.resumo, guardado: false, naoPedido: !tem("resumo"), idiomas: idiomasDoResumo(abertura) });
       continue;
     }
     if (abertura.blocos.some((b) => b.tipo === tipo)) continue;
     const guardado = abertura.guardados.some((g) => g.tipo === tipo);
-    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, naoPedido: !tem(tipo), ...(DICAS[tipo] ? { dica: DICAS[tipo] } : {}) });
+    // O bloco solto não é da norma: a marca "a norma não pede" seria só ruído.
+    const naoPedido = tipo !== "paginaEmBranco" && !tem(tipo);
+    saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, naoPedido, ...(DICAS[tipo] ? { dica: DICAS[tipo] } : {}) });
   }
   return saida;
 }

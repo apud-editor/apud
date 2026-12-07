@@ -313,8 +313,8 @@ describe("a ficha catalográfica", () => {
     const o = opcoesDeAdicionar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }] }), abnt).find((x) => x.tipo === "fichaCatalografica");
     expect(o).toEqual({ tipo: "fichaCatalografica", rotulo: "Ficha catalográfica", guardado: false, naoPedido: false, dica: "costuma ser pedida em teses e dissertações" });
     expect(DICA_DA_FICHA).toBe("costuma ser pedida em teses e dissertações");
-    // Só a folha de aprovação (3j), que também não entra sozinha, leva dica além dela.
-    expect(opcoesDeAdicionar(abertura(), abnt).filter((x) => x.dica).map((x) => x.tipo)).toEqual(["fichaCatalografica", "folhaDeAprovacao"]);
+    // Só a folha de aprovação (3j), que também não entra sozinha, e a página em branco (3n-1b) levam dica além dela.
+    expect(opcoesDeAdicionar(abertura(), abnt).filter((x) => x.dica).map((x) => x.tipo)).toEqual(["fichaCatalografica", "folhaDeAprovacao", "paginaEmBranco"]);
   });
 
   it("a forma que o modelo pede, numa frase", () => {

@@ -1376,7 +1376,11 @@ export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idi
   const vazio = blocoVazioDaAbertura(tipo, idioma, rotulos);
   const guardado = abertura.guardados.find((g) => mesmoLugar(g, vazio));
   const bloco = guardado ? structuredClone(guardado) : vazio;
-  const depois = abertura.blocos.findIndex((b) => posicaoNaOrdem(b.tipo) > posicaoNaOrdem(tipo));
+  // O bloco solto (a página em branco, 3n-1b) entra logo depois da capa (o lugar de que mais se precisa: entre
+  // a capa e a folha de rosto) ou, sem capa, no começo. Os outros, no lugar da ordem da norma.
+  const depois = ehBlocoSolto(bloco)
+    ? abertura.blocos.findIndex((b) => b.tipo === "capa") + 1
+    : abertura.blocos.findIndex((b) => posicaoNaOrdem(b.tipo) > posicaoNaOrdem(tipo));
   const blocos = [...abertura.blocos];
   blocos.splice(depois === -1 ? blocos.length : depois, 0, bloco);
   return { ...abertura, blocos, guardados: guardado ? abertura.guardados.filter((g) => g !== guardado) : abertura.guardados };

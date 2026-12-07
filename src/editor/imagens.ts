@@ -126,6 +126,9 @@ export async function lerImagemDoArquivo(arquivo: File): Promise<Imagem> {
 /** Um PDF maior que isto não entra: o arquivo do trabalho (.apud) guarda tudo dentro dele. A ficha da biblioteca costuma ter poucas dezenas de KB. */
 export const LIMITE_DA_FICHA_EM_PDF = 10 * 1024 * 1024;
 
+/** 3n-1b (ideia 2): a capa, a folha de rosto ou a página em branco que a pessoa traz pronta, num PDF ou numa imagem. */
+export const lerFolhaProntaDoArquivo = (arquivo: File) => lerFichaDoArquivo(arquivo, true);
+
 /** O arquivo é um PDF, pelo tipo que o navegador informa ou, se faltar, pela extensão. */
 export const ehArquivoPdf = (tipo: string, nome: string) => tipo.toLowerCase() === "application/pdf" || /\.pdf$/i.test(nome);
 
@@ -135,9 +138,14 @@ export const ehArquivoPdf = (tipo: string, nome: string) => tipo.toLowerCase() =
  * na altura), para o PDF do trabalho reconhecer a ficha que já vem numa
  * página A4 inteira. Lança ImagemRecusada com uma frase pronta, se não der.
  */
-export async function lerFichaDoArquivo(arquivo: File): Promise<Imagem> {
+export async function lerFichaDoArquivo(arquivo: File, folhaPronta = false): Promise<Imagem> {
   if (!ehArquivoPdf(arquivo.type, arquivo.name)) return lerImagemDoArquivo(arquivo);
-  if (arquivo.size > LIMITE_DA_FICHA_EM_PDF) throw new ImagemRecusada("Esse PDF é grande demais para a ficha (mais de 10 MB). A ficha da biblioteca costuma ser bem menor.");
+  if (arquivo.size > LIMITE_DA_FICHA_EM_PDF)
+    throw new ImagemRecusada(
+      folhaPronta
+        ? "Esse PDF é grande demais (mais de 10 MB). Salve só essa folha num PDF à parte."
+        : "Esse PDF é grande demais para a ficha (mais de 10 MB). A ficha da biblioteca costuma ser bem menor.",
+    );
   const bytes = new Uint8Array(await arquivo.arrayBuffer());
   if (!pareceUmPdf(bytes)) throw new ImagemRecusada("Esse arquivo não parece um PDF. Ele pode estar estragado.");
   const tamanho = await tamanhoDaPrimeiraPagina(bytes);
