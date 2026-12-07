@@ -27,6 +27,8 @@ export interface EscolhaDoAutor {
   atual: string;
   /** Neste estilo, a regra não muda nada (5c-2; modelos/notas-das-regras.ts). */
   nota?: string;
+  /** O que a pessoa lê em cada opção, quando não é a própria opção ("Como citar", 14b-2). */
+  rotulos?: Record<string, string>;
 }
 
 /** A primeira letra em maiúscula, para a opção aparecer como "Por extenso". */
@@ -41,7 +43,8 @@ export const comInicialMaiuscula = (s: string) => s.charAt(0).toLocaleUpperCase(
 export function escolhasDoAutor(base: PerfilResolvido, ajustes: Record<string, string> = {}): EscolhaDoAutor[] {
   const dados = new Map(Object.entries(ajustes).map(([k, v]) => [normalizar(k), v]));
   const saida: EscolhaDoAutor[] = [];
-  const estilo = base.regras.get("estilo csl")?.texto;
+  // O estilo que vale no trabalho: o pronto que ele escolheu em "Como citar" (14b-2) ou o do modelo.
+  const estilo = dados.get(normalizar("estilo csl")) ?? base.regras.get("estilo csl")?.texto;
   for (const definicao of REGRAS_DE_CITACAO) {
     const regra = base.regras.get(definicao.nome);
     if (!regra || regra.situacao.tipo !== "escolha") continue;

@@ -1,0 +1,23 @@
+// O texto sobrescrito como letras sobrescritas (¹˒²), para as frases que a
+// tela escreve em texto simples (os avisos "o Apud escreveria agora …", 14b-2).
+// O PDF e o editor usam a marca de verdade; aqui só o que não tem marca.
+
+const ALGARISMOS: Record<string, string> = { "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" };
+
+/** Os algarismos de um texto como sobrescritos ("p. 4" vira "p. ⁴"); o resto fica como está (as letras não têm forma sobrescrita completa). */
+export function algarismosSobrescritos(texto: string): string {
+  return [...texto].map((c) => ALGARISMOS[c] ?? c).join("");
+}
+
+/** As marcas de afiliação como letras sobrescritas ("1,2" vira "¹˒²"); os símbolos ficam como estão. */
+export function emSobrescrito(texto: string): string {
+  return [...texto].map((c) => (c === "," ? "˒" : (ALGARISMOS[c] ?? c))).join("");
+}
+
+/**
+ * Um pedaço para as frases em texto simples (o aviso "o Apud escreveria agora …"): o sobrescrito vira
+ * algarismos sobrescritos, "¹, p. ⁴", e não "1, p. 4", que parece a chamada na linha.
+ */
+export function textoDoPedacoNoAviso(p: { texto: string; sobrescrito?: boolean }): string {
+  return p.sobrescrito ? algarismosSobrescritos(p.texto) : p.texto;
+}

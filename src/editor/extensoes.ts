@@ -571,22 +571,27 @@ function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto,
       ];
     },
     addNodeView() {
-      return ({ node, getPos }) => {
+      return ({ node, getPos, editor }) => {
         let atual = node;
         const dom = document.createElement("span");
         dom.setAttribute("role", "button");
         dom.tabIndex = -1;
         // O que está desenhado: com a mesma citação e o mesmo texto montado, não redesenha (14a-2: num trabalho
         // com 400 citações, cada pausa refazia as 400).
-        let desenhado: { dados: unknown; m: unknown } | null = null;
+        let desenhado: { dados: unknown; m: unknown; cola: boolean } | null = null;
         const desenhar = () => {
           const dados = atual.attrs.dados as Citacao | null;
           const m = citacoes.textoDe(atual);
-          if (desenhado && desenhado.dados === dados && desenhado.m === m) return;
-          desenhado = { dados, m };
+          // A chamada que começa sobrescrita (o número) cola na palavra de antes, como no PDF (14b-2): o espaço
+          // que a pessoa deixou antes dela não aparece. Sem espaço antes, nada a colar.
+          const pos = getPos();
+          const antes = typeof pos === "number" ? editor.state.doc.resolve(pos).nodeBefore : null;
+          const cola = !!m?.pedacos[0]?.sobrescrito && !!antes?.isText && /\s$/.test(antes.text ?? "");
+          if (desenhado && desenhado.dados === dados && desenhado.m === m && desenhado.cola === cola) return;
+          desenhado = { dados, m, cola };
           const avisos = m?.avisos ?? [];
           const apagada = avisos.some((a) => a.tipo === "referencia-apagada");
-          dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}`;
+          dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}${cola ? " cola" : ""}`;
           // O que a citação diz e o que falta nela vêm no cartão ao passar o mouse (cartao-da-citacao.ts).
           dom.replaceChildren(...(m ? pedacosNoDom(m.pedacos) : [document.createTextNode(dados ? descrever(dados) : "")]));
           dom.setAttribute("aria-label", `Citação ${dom.textContent}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);

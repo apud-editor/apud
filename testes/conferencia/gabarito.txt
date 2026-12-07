@@ -1513,7 +1513,7 @@ Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 == REFERÊNCIAS ==
 - 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
-! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “1, p. 4”. Para voltar ao automático, abra a citação.
+! a-mao-mudou: esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “¹, p. ⁴”. Para voltar ao automático, abra a citação.
 --- ABNT com o Vancouver
 Texto (Lima; Costa; Reis, 2018, p. 4, *passim*).
 == REFERÊNCIAS ==

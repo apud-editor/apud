@@ -20,9 +20,10 @@ import type { DadosDaInstituicao } from "../modelos/tipos";
 import type { Imagem } from "../documento/modelo";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS } from "../editor/imagens";
 import { valorEfetivo } from "../modelos/herdar";
-import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
+import { estilosEmbutidos, modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
+import { comoCitarEhNumericoDoApud, comoCitarNoEditor, modeloComComoCitar } from "../referencias/como-citar";
 import { EscolhaDoEstilo } from "./JanelaDoNovoModelo";
 import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
 import type { EstiloEscolhido } from "./estilo-da-revista";
@@ -261,9 +262,44 @@ function EditorAberto({
     setJanela(null);
   };
 
+  /** "Como citar" (14b-2): o sistema e o estilo pronto, as duas regras juntas. */
+  const comoCitar = comoCitarNoEditor(peca ?? deCima, resolvido);
+  const escolherComoCitar = (id: string) => {
+    if (!comoCitar) return;
+    const r = modeloComComoCitar(deCima, atualAgora.current, comoCitar, id, estilosEmbutidos());
+    if (!r.ok) return setAviso(`Não consegui usar essa forma de citar: ${r.erro}`);
+    try {
+      somar(r.modelo);
+    } catch (e) {
+      return setAviso(`Não consegui usar essa forma de citar: ${(e as Error).message}`);
+    }
+    atualAgora.current = r.modelo;
+    setAtual(r.modelo);
+    setAviso(null);
+  };
+
   /** O que o painel mostra para um item do índice: as regras da parte e, antes delas, o estilo ou a nota do estilo importado. */
   const alvoDoItem = (id: string, linha?: string) => {
     const alvo = alvoDoElemento(id, linha);
+    if (id === "d-sistema" && comoCitar) {
+      // A regra "sistema de chamada" é a escolha de "Como citar"; a forma do número só vale no numérico do Apud.
+      const linhas = (alvo.linhas ?? []).filter((l) => l !== "sistema de chamada" && (comoCitarEhNumericoDoApud(comoCitar) || l !== "citação, forma do número"));
+      return {
+        ...alvo,
+        linhas,
+        antes: (
+          <fieldset className="em-estilo em-como-citar">
+            <legend className="pc-rotulo">Como citar</legend>
+            {comoCitar.opcoes.map((o) => (
+              <label key={o.id} className="opcao-escolha">
+                <input type="radio" name="como-citar" checked={comoCitar.atual === o.id} onChange={() => escolherComoCitar(o.id)} />
+                <span>{o.rotulo}</span>
+              </label>
+            ))}
+          </fieldset>
+        ),
+      };
+    }
     if (id === "g-estilo") {
       return {
         ...alvo,
