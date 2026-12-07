@@ -396,7 +396,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, refere
           />
           <div role="listbox" aria-label="Obras cadastradas">
             {vistas.length === 0 && (
-              <p className="dica" style={{ margin: 8 }}>
+              <p className="dica com-margem">
                 {referencias.length === 0 ? "Você ainda não cadastrou nenhuma obra." : "Nenhuma obra com esse nome."}
                 {aoCadastrar && (
                   <>

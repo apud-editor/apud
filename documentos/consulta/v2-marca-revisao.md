@@ -109,7 +109,7 @@ O Francisco lembrou que, nas animações, a colmeia é formada por **linhas de p
 - **0d-1, trocar a marca: feita** (PR #76, 01/12/2026): símbolo do cabeçalho, logotipo favo + "apud" (Painel, assistente e "Sobre"), ícones do programa e favicon, e a animação "o favo vira página" no lugar do "Digitando". claude/v2-identidade-visual.md (decisões 3, 4 e 5) atualizado.
 - **0d-2, a abelha na interface: feita** (PR #77, 01/12/2026): o carregamento ("A abelha escreve" numa versão em que o favo se escreve uma vez e só a abelha respira até a espera acabar: Prévia e botão do PDF), o ponto ao lado do "Salvo" (apagado ao salvar, firme com um pulso ao salvar) e o favo apagado com a abelha parada nas telas vazias (Seus trabalhos sem trabalhos e a gaveta sem fontes). Tudo com "reduzir movimento". Ver claude/v2-identidade-visual.md (decisão 5b) e claude/estado-v2-etapa-0d.md.
 - **4b:** a galeria e o seletor de modelo já nascem com a marca nova.
-- **Polimento:** o progresso das seções como células, para a revisão julgar.
+- **Redesenho (depois da V2; decisão 39, 07/12/2026):** o progresso das seções como células, para julgar com o visual novo.
 - **Depois da V2, na abertura ao público:** site, posts, capa de apresentação e adesivos.
 - **Em aberto, sem lugar no plano:** o voo da abelha da citação à lista de referências. O Francisco decide depois se entra. Se entrar, só na 5d ou depois dela, porque precisa da lista como texto no editor.
 
