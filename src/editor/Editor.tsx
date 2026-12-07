@@ -21,7 +21,7 @@ import { BlocosDaObra } from "../telas/ReferenciaDaObraNoTexto";
 import { posicaoDoRetangulo } from "./seguir";
 import JanelinhaDaReferenciaNaLista from "./JanelinhaDaReferencia";
 import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
-import { escreverArroba, inserirCitacao, trocarCitacao } from "./citar";
+import { escreverArroba, inserirCitacao, lugarDaPrevia, trocarCitacao, type OndeEntraACitacao } from "./citar";
 import { citacaoRapida } from "../citacoes/rapida";
 import JanelaDeCitacao from "./JanelaDeCitacao";
 import { FonteDaObra } from "./FonteDaObra";
@@ -54,7 +54,7 @@ import { numeraSozinho } from "../modelos/titulos";
 import { textoNoModelo } from "../modelos/embutidos";
 import { rotuloDaParte } from "./partes-na-tela";
 import { AjustesDoBloco, ControleDosAjustes, QuadroNaBarra, type MudarTodos } from "./Ajustes";
-import { chamadaComANota } from "../citacoes/notas";
+import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
 
 interface Props {
   /** Os blocos do texto. As referências não passam pelo editor: a tela do trabalho as guarda. */
@@ -219,6 +219,13 @@ export default function Editor({
   const campoDaNota = useRef<CampoDaNota | null>(null);
   const alvo = (): CampoDaNota | null => campoDaNota.current ?? (editor ? { editor, citacoes } : null);
   // As obras mais citadas do "@" contam o trabalho todo, também de dentro da nota.
+  // A prévia da citação no lugar dela no texto (14e); dentro do campo de uma nota, no fim, como antes.
+  const previaNoLugar = (aonde: (() => OndeEntraACitacao) | null): PreviaDaCitacao | undefined =>
+    previaDaCitacao &&
+    ((c) => {
+      const lugar = aonde && editor && !campoDaNota.current ? lugarDaPrevia(editor.state, aonde(), c) : null;
+      return previaDaCitacao(c, lugar ?? undefined);
+    });
   arroba.docDoTrabalho = editor ? () => editor.state.doc : null;
   outraObra.docDoTrabalho = arroba.docDoTrabalho;
   // O "#" de dentro da nota escolhe as figuras e tabelas do texto; a antiga, sem identificador, ganha um no texto.
@@ -523,8 +530,8 @@ export default function Editor({
           </button>
         </div>
       )}
-      <MenuDoArroba controle={arroba} previa={previaDaCitacao} />
-      <MenuDoArroba controle={outraObra} previa={previaDaCitacao} />
+      <MenuDoArroba controle={arroba} previa={previaNoLugar(editor ? () => ({ modo: "inserir", de: editor.state.selection.from, ate: editor.state.selection.from }) : null)} referenciaDaNota={listas.referenciaDaNota} />
+      <MenuDoArroba controle={outraObra} previa={previaDaCitacao} referenciaDaNota={listas.referenciaDaNota} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
       <ListasDosBlocos listas={listas} editor={editor} controle={referenciaNaLista} tituloDasConsultadas={listas.pronta?.tituloDasConsultadas ?? "Obras consultadas"} />
       <BlocosDaObra listas={listas} editor={editor} controle={obraNoBloco} />
@@ -607,7 +614,8 @@ export default function Editor({
           estado={estadoDaEdicao}
           ancora={() => (alvo()?.editor.view.nodeDOM(estadoDaEdicao.pos) as Element | null) ?? null}
           referencias={lerReferencias!()}
-          previa={previaDaCitacao ?? (() => null)}
+          previa={previaNoLugar(() => ({ modo: "editar", pos: estadoDaEdicao.pos })) ?? (() => null)}
+          referenciaDaNota={listas.referenciaDaNota}
           foraDaLista={foraDaLista}
           aoForaDaLista={aoForaDaLista}
           aoFechar={fecharEdicao}
@@ -647,7 +655,8 @@ export default function Editor({
           key={`citacao-${estadoDaJanela.chave}`}
           estado={estadoDaJanela}
           referencias={lerReferencias!()}
-          previa={previaDaCitacao ?? (() => null)}
+          previa={previaNoLugar(() => (estadoDaJanela.modo === "editar" ? { modo: "editar", pos: estadoDaJanela.de } : { modo: "inserir", de: estadoDaJanela.de, ate: estadoDaJanela.ate })) ?? (() => null)}
+          referenciaDaNota={listas.referenciaDaNota}
           citacaoEmNotas={!!citacaoEmNotas}
           aoFechar={fecharJanela}
           aoCadastrar={
@@ -1224,7 +1233,7 @@ function MenuDeBlocos({ controle }: { controle: ControleDaBarra }) {
 // ---------------------------------------------------------------------------
 // A lista do "@": as obras que combinam com o que foi digitado, embaixo do cursor.
 
-function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa?: PreviaDaCitacao }) {
+function MenuDoArroba({ controle, previa, referenciaDaNota }: { controle: ControleDoArroba; previa?: PreviaDaCitacao; referenciaDaNota?: ReferenciasDasNotas }) {
   const estado = useSyncExternalStore(controle.ouvir, controle.ler);
   const caixa = useRef<HTMLDivElement>(null);
   useDentroDaTela(caixa, estado.aberta ? estado.posicao : null, estado);
@@ -1244,6 +1253,7 @@ function MenuDoArroba({ controle, previa }: { controle: ControleDoArroba; previa
           item={item}
           escolhido={i === estado.selecionado}
           previa={i === estado.selecionado && item.tipo === "obra" ? () => textoDaPrevia(item, estado.consulta.localizador, estado.consulta.depois, previa, estado.base, estado.soOAno) : null}
+          referenciaDaNota={referenciaDaNota}
           chaveDaPrevia={item.tipo === "obra" ? JSON.stringify([item.referencia.id, estado.consulta.localizador, estado.consulta.depois, estado.base, estado.soOAno]) : ""}
           aoEscolher={() => controle.confirmar(i)}
         />
@@ -1305,6 +1315,7 @@ function LinhaDoArroba({
   escolhido,
   previa: calcularPrevia,
   chaveDaPrevia,
+  referenciaDaNota,
   aoEscolher,
 }: {
   item: ItemDoArroba;
@@ -1312,6 +1323,7 @@ function LinhaDoArroba({
   /** Como a citação ficaria (só na obra escolhida); num estilo importado, chega do worker. */
   previa: (() => ReturnType<PreviaDaCitacao>) | null;
   chaveDaPrevia: string;
+  referenciaDaNota?: ReferenciasDasNotas;
   aoEscolher: () => void;
 }) {
   const previa = usePrevia(() => (calcularPrevia ? calcularPrevia() : null), `${calcularPrevia ? "sim" : "não"}${chaveDaPrevia}`);
@@ -1333,7 +1345,7 @@ function LinhaDoArroba({
         <span className="obra-titulo">{r.titulo}</span>
         {previa && (
           <span className="obra-previa">
-            <PedacosDaCitacao pedacos={chamadaComANota(previa)} />
+            <PedacosDaCitacao pedacos={chamadaComANota(previa, referenciaDaNota)} />
           </span>
         )}
       </button>

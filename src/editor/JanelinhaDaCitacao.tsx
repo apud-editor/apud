@@ -26,7 +26,7 @@ import { Teclas } from "./Teclas";
 import { FormasDoAutor } from "./FormasDoAutor";
 import type { IdDaSecao } from "../citacoes/secoes";
 import { semACitacaoAMao } from "../citacoes/a-mao-na-tela";
-import { chamadaComANota } from "../citacoes/notas";
+import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
 
 /** O cabeçalho e a barra do editor ficam por cima da janelinha: ela não sobe até eles. */
 
@@ -35,6 +35,8 @@ interface Props {
   referencias: Referencia[];
   /** Como a citação ficaria na norma (o motor de citações). Devolve null se não der para montar. */
   previa: PreviaDaCitacao;
+  /** A referência completa da obra para a nota (14e), quando o processador já a montou. */
+  referenciaDaNota?: ReferenciasDasNotas;
   /** Grava a citação no texto e fecha. */
   aoAplicar: (c: Citacao) => void;
   /** "Mais opções…": abre a janela completa, já com o que foi mudado aqui. */
@@ -73,7 +75,7 @@ const MAXIMO_NA_LISTA = 6;
  * Os campos são os mesmos em qualquer norma e em qualquer sistema de citação:
  * o texto da citação vem sempre do motor (o `previa`).
  */
-export default function JanelinhaDaCitacao({ estado, referencias, previa, aoAplicar, aoAbrirJanela, aoRemover, aoFechar, aoCadastrar, foraDaLista = [], aoForaDaLista, ancora }: Props) {
+export default function JanelinhaDaCitacao({ estado, referencias, previa, referenciaDaNota, aoAplicar, aoAbrirJanela, aoRemover, aoFechar, aoCadastrar, foraDaLista = [], aoForaDaLista, ancora }: Props) {
   const original = estado.citacao!;
   const [c, setC] = useState<Citacao>(original);
   const [paginas, setPaginas] = useState<string[]>(() => descreverJanelinha(original).linhas.map((l) => l.pagina));
@@ -439,7 +441,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, aoApli
           {montada ? (
             <>
               <span className="janela-texto">
-                <PedacosDaCitacao pedacos={chamadaComANota(montada)} />
+                <PedacosDaCitacao pedacos={chamadaComANota(montada, referenciaDaNota)} />
               </span>
               {montada.automatica && (
                 <span className="jc-automatica">

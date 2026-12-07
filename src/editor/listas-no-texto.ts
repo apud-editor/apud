@@ -13,6 +13,7 @@ import type { Bloco } from "../documento/modelo";
 import { blocosParaMontar, type ListasDoEditor } from "../citacoes/lista-no-editor";
 import type { PedacoDaLista } from "../citacoes/lista";
 import type { Posicao } from "./posicao";
+import { citacoesDoEditor } from "./citar";
 
 /** Quanto tempo esperar, depois das citações, para refazer as listas. */
 export const PAUSA_DAS_LISTAS_MS = 150;
@@ -50,7 +51,14 @@ export class ListasNoTexto extends EventTarget {
   private vistas = new Set<VistaDoBloco>();
   private vistasDaObra = new Set<VistaDoBloco>();
 
-  constructor(private calcular: CalcularListas) {
+  /**
+   * `montaNotas`: o Apud monta as notas de rodapé das citações (14d). Aí o processador também
+   * é chamado sem bloco de lista, para o editor mostrar a nota completa (14e).
+   */
+  constructor(
+    private calcular: CalcularListas,
+    private montaNotas: () => boolean = () => false,
+  ) {
     super();
   }
 
@@ -125,8 +133,8 @@ export class ListasNoTexto extends EventTarget {
     if (!this.editor) return;
     const vez = ++this.pedido;
     const blocos = blocosDoEditor(this.editor.state.doc.toJSON());
-    // Sem nenhum bloco de lista nem de referência da obra, não há o que montar.
-    if (!blocosParaMontar(blocos)) {
+    // Sem nenhum bloco de lista nem de referência da obra, só há o que montar para as notas do Apud (com citações).
+    if (!blocosParaMontar(blocos) && !(this.montaNotas() && citacoesDoEditor(this.editor.state.doc).length > 0)) {
       this.pronta = null;
       this.esperando = false;
       return this.avisar();

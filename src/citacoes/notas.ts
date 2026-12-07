@@ -214,7 +214,12 @@ export function pedacosDaLatina(nota: NotaMontada): PedacoDaLista[] | undefined 
 
 /** O conteúdo de uma nota sem as referências completas (com a forma curta no lugar delas): o texto "automático" da citação à mão. */
 export function notaSemAsReferencias(nota: NotaMontada): Pedaco[] {
-  return pedacosDaNota(nota).map((p) => {
+  return notaSemOsEnderecos(nota);
+}
+
+/** O conteúdo da nota como texto da tela: sem os endereços das referências (a tela não os usa). */
+function notaSemOsEnderecos(nota: NotaMontada, referencias?: ReferenciasDasNotas): Pedaco[] {
+  return pedacosDaNota(nota, referencias).map((p) => {
     const { endereco: _e, sublinhado: _s, ...resto } = p;
     return resto;
   });
@@ -226,9 +231,10 @@ export function notaSemAsReferencias(nota: NotaMontada): Pedaco[] {
  * no lugar da referência completa): "Silva¹ (nota: SILVA, 2020. p. 15.)".
  * Sem nota, só a chamada.
  */
-export function chamadaComANota(m: { pedacos: Pedaco[]; nota?: NotaMontada }): Pedaco[] {
+export function chamadaComANota(m: { pedacos: Pedaco[]; nota?: NotaMontada }, referencias?: ReferenciasDasNotas): Pedaco[] {
   if (!m.nota) return m.pedacos;
-  const conteudo = notaSemAsReferencias(m.nota);
+  // Na primeira vez da obra (14e), com a referência completa já montada pelo processador, é ela que a nota mostra.
+  const conteudo = referencias ? notaSemOsEnderecos(m.nota, referencias) : notaSemAsReferencias(m.nota);
   if (m.nota.numero === undefined) return [...m.pedacos, ...conteudo];
   const latina = latinaSemOPonto(m.nota);
   const comALatina = latina ? [...latina.map(({ endereco: _e, sublinhado: _s, ...p }) => p), { texto: "; em outra página: " }] : [];

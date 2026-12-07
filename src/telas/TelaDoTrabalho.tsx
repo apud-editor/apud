@@ -6,6 +6,7 @@ import {
   novoIdDeReferencia,
   imagensUsadas,
   comALogoDoModelo,
+  documentoVazio,
   type Abertura,
   type Bloco,
   type Citacao,
@@ -61,8 +62,8 @@ import { AparenciaDaNorma } from "../editor/extensoes";
 import { TitulosDoTrabalho } from "../editor/titulos";
 import { ImagensNoEditor } from "../editor/imagens";
 import { CitacoesNoTexto } from "../editor/citacoes";
-import { citacoesEmNotas } from "../citacoes/notas";
-import { documentoDaPrevia, montarTodas, previaDaCitacao } from "../citacoes/todas";
+import { citacoesEmNotas, montaNotas } from "../citacoes/notas";
+import { documentoDaPrevia, montarTodas, previaDaCitacao, previaNoLugar } from "../citacoes/todas";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta from "./Gaveta";
 import { estiloDoFormulario } from "./estilo-do-formulario";
@@ -240,7 +241,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         const n = lerNorma.current();
         const { listas } = await doProcessadorNoWorker(doc, n.modelo, n.csl);
         return listasDoEditor(doc, listas, textoNoModelo(n.modelo, "referencias", "título das obras consultadas") || "Obras consultadas");
-      }),
+      }, () => montaNotas(lerNorma.current().perfil)),
     [],
   );
   /** O documento inteiro, como vai para o arquivo e para o PDF. */
@@ -746,8 +747,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const lerAnosComLetra = useCallback(() => anosComLetra(lerDocumento.current(), lerNorma.current().modelo), []);
   const lerReferencias = useCallback(() => referencias.current, []);
   /** Como uma citação ficaria na norma, para a janela do "@". */
-  const previa = useCallback((c: Citacao) => {
+  const previa = useCallback((c: Citacao, lugar?: { blocos: Bloco[]; indice: number }) => {
     const n = lerNorma.current();
+    // No lugar dela no texto (14e): a nota da vez depende do que vem antes.
+    if (lugar) {
+      if (origemDasCitacoes(n.perfil) === "apud") return previaNoLugar(lugar.blocos, referencias.current, n.perfil, c, lugar.indice);
+      const doc = { ...documentoVazio(), referencias: referencias.current, blocos: lugar.blocos };
+      return citacoesDoEstiloNoWorker(doc, n.modelo, n.csl).then((todas) => todas[lugar.indice] ?? null);
+    }
     const blocos = lerDocumento.current().blocos;
     if (origemDasCitacoes(n.perfil) === "apud") return previaDaCitacao(blocos, referencias.current, n.perfil, c);
     // Num estilo importado (4a-3b): a citação no fim do texto, montada no worker; a janela espera a resposta.

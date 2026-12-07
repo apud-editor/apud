@@ -20,7 +20,7 @@ import { exemploDaForma, type FormaNoTexto } from "../citacoes/leve";
 import { Icone } from "./icones";
 import { pedacosComoTexto, textoAutomatico } from "../citacoes/motor";
 import { textoDaCitacaoAMao, trechosDaCitacao } from "../citacoes/a-mao-na-tela";
-import { chamadaComANota } from "../citacoes/notas";
+import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
 import { arrumarExpressoes, comExpressao, expressoesDaObra, podeLigarOEtSeq, type ExpressaoDaJanela } from "../citacoes/expressoes-da-janela";
 
 interface Props {
@@ -28,6 +28,8 @@ interface Props {
   referencias: Referencia[];
   /** Como a citação ficaria na norma (o motor de citações). Devolve null se não der para montar. */
   previa: PreviaDaCitacao;
+  /** A referência completa da obra para a nota (14e), quando o processador já a montou: a primeira vez mostra a completa. */
+  referenciaDaNota?: ReferenciasDasNotas;
   aoConfirmar: (c: Citacao) => void;
   aoRemover: () => void;
   aoFechar: () => void;
@@ -60,7 +62,7 @@ const MAXIMO_NA_LISTA = 20;
  * Os campos são os mesmos em qualquer norma e em qualquer sistema de citação: o texto
  * da citação vem sempre do motor (o `previa`).
  */
-export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirmar, aoRemover, aoFechar, aoEscreverArroba, aoCadastrar, citacaoEmNotas = false }: Props) {
+export default function JanelaDeCitacao({ estado, referencias, previa, referenciaDaNota, aoConfirmar, aoRemover, aoFechar, aoEscreverArroba, aoCadastrar, citacaoEmNotas = false }: Props) {
   const [f, setF] = useState<FormularioDeCitacao>(() => (estado.citacao ? citacaoParaFormulario(estado.citacao) : formularioNovo()));
   const [abertas, setAbertas] = useState<Set<IdDaSecao>>(() => {
     const em = new Set(secoesEmUso(estado.citacao ? citacaoParaFormulario(estado.citacao) : formularioNovo()));
@@ -406,7 +408,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
           {resultado ? (
             <>
               <span className="janela-texto">
-                <PedacosDaCitacao pedacos={chamadaComANota(resultado)} />
+                <PedacosDaCitacao pedacos={chamadaComANota(resultado, referenciaDaNota)} />
               </span>
               {resultado.automatica && (
                 <span className="jc-automatica">

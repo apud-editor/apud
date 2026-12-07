@@ -7,12 +7,14 @@ import { Node as NoPM } from "@tiptap/pm/model";
 import { EditorState, NodeSelection } from "@tiptap/pm/state";
 import { describe, expect, it } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
-import { montarTodas } from "../citacoes/todas";
+import { pedacosComoTexto, textoAutomatico } from "../citacoes/motor";
+import { chamadaComANota } from "../citacoes/notas";
+import { montarTodas, previaDaCitacao, previaNoLugar } from "../citacoes/todas";
 import { formularioNovo, formularioParaCitacao, obraVazia } from "../citacoes/janela";
 import { documentoVazio, type Bloco, type Citacao, type Referencia } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { CitacoesNoTexto, ControleDaJanela, distribuirCitacoes } from "./citacoes";
-import { citacaoSelecionada, citacoesDoEditor, colagemDoApud, escreverArroba, inserirCitacao, podeAbrirAqui, trocarCitacao } from "./citar";
+import { citacaoSelecionada, citacoesDoEditor, colagemDoApud, escreverArroba, inserirCitacao, lugarDaPrevia, podeAbrirAqui, trocarCitacao } from "./citar";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 
 /** No motor do Apud, a distribuição vem na hora (num estilo importado, 4a-3b, viria do worker). */
@@ -281,5 +283,56 @@ describe("controle da janela", () => {
     expect([b.aberta, b.modo, b.de, b.ate, b.citacao]).toEqual([true, "editar", 9, 10, par("a")]);
     expect(b.chave).toBeGreaterThan(a.chave);
     expect(avisos).toBe(3);
+  });
+});
+
+describe("a prévia da citação no lugar dela no texto (14e)", () => {
+  const refs: Referencia[] = [{ id: "silva", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "Ana" }], titulo: "Alfa", data: { ano: 2019 }, editora: "V", cidade: "P" }];
+  const notas = carregarNorma("abnt.txt", { "sistema de chamada": "notas" }).perfil;
+  const nota = (m: ReturnType<typeof montarTodas>[number]) => pedacosComoTexto(textoAutomatico(m));
+  const texto: Bloco[] = [{ tipo: "paragrafo", trechos: [...textos("antes "), { citacao: par("silva", "9") }] }];
+
+  it("uma citação nova antes da outra da mesma obra é a primeira vez: a referência completa, e não a forma curta do fim do texto", () => {
+    const e = estado(texto);
+    const nova = par("silva", "3");
+    const lugar = lugarDaPrevia(e, { modo: "inserir", de: 1, ate: 1 }, nova)!;
+    expect(lugar.indice).toBe(0);
+    const noLugar = previaNoLugar(lugar.blocos, refs, notas, nova, lugar.indice);
+    const noFim = previaDaCitacao(texto, refs, notas, nova);
+    // Com a referência completa montada pelo processador, a primeira vez a mostra; a forma curta (a do fim) não.
+    const completa = () => [{ texto: "SILVA, Ana. Alfa. P: V, 2019." }];
+    expect(pedacosComoTexto(chamadaComANota(noLugar, completa))).toContain("SILVA, Ana. Alfa.");
+    expect(pedacosComoTexto(chamadaComANota(noFim, completa))).not.toContain("Alfa");
+  });
+
+  it("a mesma obra depois da primeira vez: a forma das seguintes", () => {
+    const e = estado(texto);
+    const fim = e.doc.content.size - 1;
+    const nova = par("silva", "3");
+    const lugar = lugarDaPrevia(e, { modo: "inserir", de: fim, ate: fim }, nova)!;
+    expect(lugar.indice).toBe(1);
+    expect(nota(previaNoLugar(lugar.blocos, refs, notas, nova, lugar.indice))).not.toContain("Alfa");
+  });
+
+  it("escrever à mão a primeira citação, com outra da mesma obra depois, não dá o aviso “a-mao-mudou”; uma obra citada antes dá", () => {
+    const duas: Bloco[] = [{ tipo: "paragrafo", trechos: [{ citacao: par("silva", "9") }, ...textos(" e "), { citacao: par("silva", "10") }] }];
+    const e = estado(duas);
+    const editada = par("silva", "9");
+    const lugar = lugarDaPrevia(e, { modo: "editar", pos: 1 }, editada)!;
+    expect(lugar.indice).toBe(0);
+    const automatica = nota(previaNoLugar(lugar.blocos, refs, notas, editada, lugar.indice));
+    // A prévia no fim do texto (a de antes) daria outra nota: era daí que vinha o aviso logo ao escrever.
+    expect(nota(previaDaCitacao(duas, refs, notas, editada))).not.toBe(automatica);
+    const aMao: Citacao = { ...editada, aMao: { texto: [{ texto: "Silva, à mão." }], automatica } };
+    const doc = (blocos: Bloco[]) => ({ ...documentoVazio(), blocos, referencias: refs });
+    const sem = montarTodas(doc([{ tipo: "paragrafo", trechos: [{ citacao: aMao }, ...textos(" e "), { citacao: par("silva", "10") }] }]), notas);
+    expect(sem[0].avisos.map((a) => a.tipo)).not.toContain("a-mao-mudou");
+    // Uma citação da mesma obra entra antes: agora a da pessoa deixou de ser a primeira vez.
+    const com = montarTodas(doc([{ tipo: "paragrafo", trechos: [{ citacao: par("silva") }, ...textos(" ")] }, { tipo: "paragrafo", trechos: [{ citacao: aMao }] }]), notas);
+    expect(com[1].avisos.map((a) => a.tipo)).toContain("a-mao-mudou");
+  });
+
+  it("uma citação que não está no texto não tem lugar (a prévia volta ao fim)", () => {
+    expect(lugarDaPrevia(estado(texto), { modo: "editar", pos: 2 }, par("silva"))).toBeNull();
   });
 });
