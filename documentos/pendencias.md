@@ -9,14 +9,13 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Conferido no código em 07/12/2026 (depois da 14b-2). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## Sistemas numérico e de notas
-1. **14c, a citação dentro da nota de rodapé** (5g-1): hoje a nota só aceita texto (`NotaDeRodape.trechos`).
-2. **14d, o sistema de notas:**
+1. **14d, o sistema de notas:**
    - a obra original do apud numa nota de rodapé, se pedirem (5d). Alguns guias da ABNT pedem; hoje o valor é "só a obra consultada" (NBR 10520:2023 e APA 7, 8.6);
    - os estilos de notas, que hoje o Apud recusa ao importar (src/citacoes/estilo-importado.ts; 4a-3);
    - a conferência ABNT ↔ APA ganha os casos das notas (5g-1; como acrescentar está em documentos/estado/5g-1.md);
    - rever o aviso das notas no numérico (14a-1) junto com o sistema de notas.
    - as notas entram na lista "Como citar" (14b-2; `comoCitar` e `modeloComComoCitar` em src/referencias/como-citar.ts), como mais uma forma ("Notas (ABNT)"), nas Escolhas do autor, no Editor de modelo e no "Novo modelo".
-3. **Se fizer falta no uso (14b-2):**
+2. **Se fizer falta no uso (14b-2):**
    - o estilo pronto escolhido no trabalho não leva cópia no .apud (vem do programa; o de um modelo leva). Se o Apud trocar o arquivo, o trabalho segue o novo. A cópia entraria na cópia do modelo do trabalho (`estiloEscolhido`, src/modelos/ajustes.ts);
    - o cartão da citação de várias obras ("(1, 2)") não mostra os números: o motor só diz as obras, e não qual número é de qual (src/editor/cartao-da-citacao.ts).
 
@@ -55,6 +54,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
     - a referência escrita à mão no numérico guarda o texto sem o número, que vem da lista pronta (`comAsMudancas` com `ordem.numerica`).
 15. **Os estilos prontos** (14a-2): o Vancouver e o IEEE são estilos importados, e as citações e as listas chegam prontas do processador (itens 2 e 3). A obra fora da lista já vem nos pedaços da citação, e as listas por capítulo já vêm com os números do trabalho.
 
+16. **A citação e a referência cruzada dentro da nota de rodapé** (14c): na nota do Word, a citação vira texto na forma da norma, das `CitacaoMontada.pedacos` da citação no ponto da nota (as citações da nota vêm logo depois das de antes do número dela, em `montarTodas`; o número sobrescrito cola na palavra de antes, como no PDF). A referência cruzada vira o texto dela ("Tabela 2"), ou um campo de referência do Word, se a 6 fizer as do texto assim.
 ## Polimento (decisão 26)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
 2. **Os endereços da janela "Sobre o Apud" são texto para copiar** (5a). Para abrir o navegador, o Tauri precisaria do plugin "opener", que o programa não tem.
@@ -73,6 +73,7 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
    - o progresso das seções em células do favo, ideia do kit;
    - o protótipo ainda tem o logo, o ícone e as animações antigos. Atualizar só se o Francisco quiser;
    - **o voo da abelha da citação à lista de referências** (decisão 36; escolha do Francisco, 02/12/2026). A lista como texto no editor já existe desde a 5d-2; falta o movimento, e o Francisco ainda decide se ele funciona.
+9. **"Ir até a citação" não existe** (14c): nem a gaveta nem o cartão da obra levam à citação. Quando existir, a citação de uma nota de rodapé leva ao número da nota e abre a janela dela (escolha do Francisco, 07/12/2026; plano, item 17).
 
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
@@ -190,3 +191,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 18. **A troca ABNT ↔ APA com um trabalho seu** (5g-1; o passo a passo está em `documentos/estado/5g-1.md`): trocar para a APA e de volta, o PDF de antes e o de depois iguais, e o "[ênfase adicionada]" na citação narrativa com o destaque seu.
 19. **Achar a lei pelo número** (5g-3; o passo a passo está em `documentos/estado/5g-3.md`), num trabalho com duas leis do mesmo ano: "@lei" e o número sem ponto, com Enter; a frase com o nome de uma das leis e "(Brasil, ano)" no fim, só a chamada sublinhada, o Tab e a letra do ano certa no PDF; a mesma frase com uma lei não cadastrada, sem sublinhado.
 20. **O numérico** (14a-1 e 14a-2; o passo a passo está em `documentos/estado/14a-1.md` e `documentos/estado/14a-2.md`): um trabalho seu em ABNT no numérico, pelas Escolhas do autor, nas três formas, arrastar um parágrafo e o aviso das notas; o TCC de referência em Vancouver (`testes/artigos/tcc-saude-vancouver/`), com o PDF e o arrastar; e o editor sem travar ao escrever num trabalho grande em Vancouver.
+21. **A citação dentro da nota de rodapé** (14c; o passo a passo está em `documentos/estado/14c.md`): o "@", o "(Sobrenome, ano)" com o Tab e o "#" numa nota; "Numérico (ABNT)" e a volta; uma obra citada só na nota aparece na lista.

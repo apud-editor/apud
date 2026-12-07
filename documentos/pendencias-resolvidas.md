@@ -233,3 +233,7 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O aviso "a-mao-mudou" escrevia o sobrescrito como texto simples** (14a-1): mostra algarismos sobrescritos ("¹, p. ⁴").
 - **A janelinha da referência à mão no numérico** (14a-1 e 14b-1): conferida a tela inteira, na ABNT numérica e num estilo de revista.
 - **O cartão da citação no numérico** (5e-3): confere a obra e mostra o número, quando a citação é de uma obra só.
+
+## Resolvidas na 14c, a citação dentro da nota de rodapé (07/12/2026)
+- **A nota de rodapé só aceitava texto** (5g-1, pendência 1 dos Sistemas): a nota aceita a citação e a referência cruzada, contadas no ponto do número da nota; a janela da nota cita como o texto ("@", o reconhecimento com o Tab, o "#" e o "Citar @").
+- **A conferência ABNT ↔ APA ganhou o caso da citação na nota** (5g-1): na ABNT, na APA, nas três numéricas, no Vancouver e no IEEE.
