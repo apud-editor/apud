@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
 import { documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, REGRAS_LATINAS_DA_14D_2, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
@@ -97,14 +97,27 @@ const SAIRAM_NA_5C = new Set(REGRAS_QUE_VIRARAM_UMA.map((t) => `citacoes › ${t
 const DA_5C = new Set([...REGRAS_QUE_VIRARAM_UMA.map((t) => `citacoes › ${t.nova}`), ...REGRAS_NOVAS_DA_5C.map((n) => `citacoes › ${n}`), ...REGRAS_NOVAS_DA_5D.map((n) => `citacoes › ${n}`), ...[...PROPRIEDADES_NOVAS_DA_5D_1B, ...PROPRIEDADES_NOVAS_DA_5D_3].map(([e, n]) => `${e} › ${n}`)]);
 
 /** As regras da 14a (versão 35): entram com o valor do Em branco; a que estava desligada na ABNT passa a valer, com o mesmo valor. */
-const DA_14A = new Set([...PROPRIEDADES_NOVAS_DA_14A, ...PROPRIEDADES_NOVAS_DA_14D_1].map(([e, n]) => `${e} › ${n}`));
+const DA_14A = new Set([...PROPRIEDADES_NOVAS_DA_14A, ...PROPRIEDADES_NOVAS_DA_14D_1, ...PROPRIEDADES_NOVAS_DA_14D_2].map(([e, n]) => `${e} › ${n}`));
+/** As propriedades da Nota de rodapé que entraram na 14d-2 (versão 39), no valor do Em branco. */
+const DA_14D_2 = new Set(PROPRIEDADES_NOVAS_DA_14D_2.map(([e, n]) => `${e} › ${n}`));
+/** As latinas, que a ABNT tinha desligadas e que a 14d-2 pôs no valor do Em branco ("não usar"; o teste da versão 38 confere). */
+const LATINAS = new Set(REGRAS_LATINAS_DA_14D_2.map((n) => `citacoes › ${n}`));
+/** Tira da cópia regravada as propriedades da 14d-2 que a cópia de antes não tinha. */
+function semAsNovasDa14d2(b: { modelo: { valores: Record<string, Record<string, unknown>> } }, a: { modelo: { valores: Record<string, Record<string, unknown>> } }) {
+  for (const chave of DA_14D_2) {
+    const [el, nome] = chave.split(" › ");
+    if (a.modelo.valores[el]?.[nome] === undefined && b.modelo.valores[el]) delete b.modelo.valores[el][nome];
+  }
+}
 /** As regras da 14d-1 (versão 38): entram com o valor do Em branco. */
 const DA_14D_1 = new Set(PROPRIEDADES_NOVAS_DA_14D_1.map(([e, n]) => `${e} › ${n}`));
 
 /** O .apud regravado sem as regras da 14d-1 na cópia do modelo e sem as versões: o que tem de ficar igual ao arquivo de antes. */
 function semO14d1(j: { modelo: { valores: Record<string, Record<string, unknown>> }; versao?: number; documento: { versao?: number } }) {
-  const citacoes = Object.fromEntries(Object.entries(j.modelo.valores.citacoes ?? {}).filter(([n]) => !DA_14D_1.has(`citacoes › ${n}`)));
-  return { ...j, versao: 0, documento: { ...j.documento, versao: 0 }, modelo: { ...j.modelo, valores: { ...j.modelo.valores, citacoes } } };
+  const citacoes = Object.fromEntries(Object.entries(j.modelo.valores.citacoes ?? {}).filter(([n]) => !DA_14D_1.has(`citacoes › ${n}`) && !LATINAS.has(`citacoes › ${n}`)));
+  // Desde a 39 (14d-2), a Nota de rodapé ganha a numeração, o lugar e o título das notas de fim.
+  const nota = Object.fromEntries(Object.entries(j.modelo.valores.nota ?? {}).filter(([n]) => !DA_14D_2.has(`nota › ${n}`)));
+  return { ...j, versao: 0, documento: { ...j.documento, versao: 0 }, modelo: { ...j.modelo, valores: { ...j.modelo.valores, citacoes, nota } } };
 }
 const LIGADA_NA_14A = `citacoes › ${REGRA_LIGADA_NA_14A}`;
 /** O valor de antes, como a cópia o grava desde a 14a: sem "desligada" na regra que ganhou efeito. */
@@ -122,10 +135,11 @@ function soGanhouOQueEDa14a(antigo: string, regravado: string) {
   const citacoesA = a.modelo.valores.citacoes as Record<string, Record<string, unknown>>;
   const citacoesB = b.modelo.valores.citacoes as Record<string, Record<string, unknown>>;
   for (const [nome, valor] of Object.entries(citacoesB)) {
-    if (citacoesA[nome] === undefined) expect(DA_14A.has(`citacoes › ${nome}`), nome).toBe(true);
-    else expect(valor, nome).toEqual(comoNa14a(`citacoes › ${nome}`, citacoesA[nome]));
+    if (citacoesA[nome] === undefined) expect(DA_14A.has(`citacoes › ${nome}`) || LATINAS.has(`citacoes › ${nome}`), nome).toBe(true);
+    else if (!LATINAS.has(`citacoes › ${nome}`)) expect(valor, nome).toEqual(comoNa14a(`citacoes › ${nome}`, citacoesA[nome]));
   }
   b.modelo.valores.citacoes = citacoesA;
+  semAsNovasDa14d2(b, a);
   a.versao = b.versao;
   a.documento.versao = b.documento.versao;
   expect(b).toEqual(a);
@@ -154,7 +168,7 @@ function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, com
     for (const [nome, valor] of Object.entries(props)) {
       const antes = a.modelo.valores[el]?.[nome];
       if (antes === undefined) novos.push(`${el} › ${nome}`);
-      else if (!MUDARAM_NA_5A_3.has(`${el} › ${nome}`) && !DA_5C.has(`${el} › ${nome}`)) expect(valor).toEqual(comoNa14a(`${el} › ${nome}`, antes));
+      else if (!MUDARAM_NA_5A_3.has(`${el} › ${nome}`) && !DA_5C.has(`${el} › ${nome}`) && !LATINAS.has(`${el} › ${nome}`)) expect(valor).toEqual(comoNa14a(`${el} › ${nome}`, antes));
     }
   }
   expect(novos.length).toBeGreaterThan(0);
@@ -364,9 +378,9 @@ describe("formato do arquivo .apud", () => {
     expect(m.valores.get("abertura.pecas.titulo")?.get("destaque")).toMatchObject({ texto: "negrito", origem: "NBR 14724:2024, que não fixa o destaque", de: "ABNT" });
     expect([v("abertura.pecas.natureza", "entrelinha"), v("abertura.pecas.orientador", "entrelinha")]).toEqual(["simples", "simples"]);
     expect([v("abertura.pecas.natureza", "posição"), v("abertura.pecas.autor", "afastar")]).toEqual(["do meio para a direita", "sim"]);
-    // Gravado de novo, vai na versão 38 e abre igual.
+    // Gravado de novo, vai na versão de hoje e abre igual.
     const regravado = escreverArquivo(r.trabalho);
-    expect(JSON.parse(regravado).versao).toBe(38);
+    expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
     expect(lerArquivo(regravado)).toEqual(r);
   });
 
@@ -490,7 +504,7 @@ describe("formato do arquivo .apud", () => {
     const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     // As regras de citação que a cópia ganha da 5a-3 têm o teste delas (versão 18).
-    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n));
+    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n));
     expect(novos.length).toBeGreaterThan(0);
     expect(novos.filter((n) => !DA_3K_1A.has(n) && !DA_3K_1B.has(n) && !DA_3M_1.has(n) && !DA_3L_1.has(n))).toEqual([]);
     // A cópia completada traz os valores do Em branco/ABNT que vêm no Apud, com a origem de lá.
@@ -514,7 +528,7 @@ describe("formato do arquivo .apud", () => {
     const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     // As regras de citação que a cópia ganha da 5a-3 têm o teste delas (versão 18).
-    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n));
+    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n));
     expect(new Set(novos)).toEqual(new Set([...DA_3K_1B, ...DA_3L_1, ...DA_3M_1]));
     expect(r.trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
     // Sem afiliações nos dados: a afiliação continua sendo o curso e a instituição.
@@ -537,7 +551,7 @@ describe("formato do arquivo .apud", () => {
     const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     // As regras de citação que a cópia ganha da 5a-3 têm o teste delas (versão 18).
-    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n));
+    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n));
     expect(new Set(novos)).toEqual(new Set([...DA_3L_1, ...DA_3M_1]));
     expect(r.trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
     // As tabelas abrem como estavam: automáticas, nenhuma é quadro.
@@ -563,7 +577,7 @@ describe("formato do arquivo .apud", () => {
     const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     // As regras de citação que a cópia ganha da 5a-3 têm o teste delas (versão 18).
-    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n));
+    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n));
     expect(new Set(novos)).toEqual(DA_3M_1);
     expect(r.trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
     // Cada citação longa abre como um parágrafo só, com o mesmo texto e o mesmo "só este".
@@ -652,8 +666,8 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(citacao(r.trabalho, "citação, entidade subordinada")).toMatchObject({ texto: "o nome inteiro", de: "Em branco", situacao: { tipo: "confirmada" } });
-      // As que só dizem o que a norma pede continuam desligadas, como estavam.
-      expect(citacao(r.trabalho, "expressões latinas")?.situacao).toEqual({ tipo: "desligada" });
+      // As latinas ganharam efeito na 14d-2: a desligada passa ao valor do Em branco, "não usar".
+      expect(citacao(r.trabalho, "expressões latinas")).toMatchObject({ texto: "não usar", de: "Em branco", situacao: { tipo: "confirmada" } });
     });
   });
 
@@ -941,13 +955,13 @@ describe("formato do arquivo .apud", () => {
     expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ok: true, trabalho });
   });
 
-  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 36", () => {
+  it("abre um arquivo da versão 7 sem mudar nada e grava na versão de hoje", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
     expect(r).toEqual({ ok: true, trabalho });
-    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(38);
+    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(VERSAO_DO_ARQUIVO);
   });
 
   /** A abertura como as versões 5 e 6 guardavam: caixas de marcar. */
@@ -967,7 +981,7 @@ describe("formato do arquivo .apud", () => {
   };
 
   for (const versao of [5, 6]) {
-    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 38`, () => {
+    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão de hoje`, () => {
       const antigo = JSON.parse(escreverArquivo(trabalho));
       antigo.versao = versao;
       antigo.documento.versao = versao;
@@ -975,7 +989,7 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.blocos).toEqual(trabalho.documento.blocos);
-      expect(r.trabalho.documento.versao).toBe(38);
+      expect(r.trabalho.documento.versao).toBe(VERSAO_DO_FORMATO);
       expect(r.trabalho.documento.abertura).toEqual({
         blocos: [
           { tipo: "capa" },
@@ -990,7 +1004,7 @@ describe("formato do arquivo .apud", () => {
         semIdentificacao: true,
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
-      expect([regravado.versao, regravado.documento.versao]).toEqual([38, 38]);
+      expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
       expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
     });
   }
@@ -1260,6 +1274,46 @@ describe("o trabalho de teste da versão 37 (14c), de onde parte a conversão da
   });
 
   it("aberto de novo, fica como está (a conversão é só até a versão 37)", () => {
+    const outra = lerArquivo(escreverArquivo(t));
+    expect(outra.ok && outra.trabalho.modelo).toEqual(t.modelo);
+  });
+});
+
+describe("o trabalho de teste da versão 38 (14d-1), no sistema de notas, de onde parte a conversão da 14d-2", () => {
+  // Gravado pelo escreverArquivo do Apud da 14d-1 (main em c1a101a, 07/12/2026), antes de a 14d-2 subir
+  // a versão: o trabalho de teste da versão 37 com a cópia da ABNT da 14d-1 (como depois de aceitar "o
+  // modelo mudou") e "Notas (ABNT)" em "Como citar". O .typ ao lado é o código que aquele Apud gerava.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const texto = readFileSync(join(pasta, "trabalho-de-teste-versao-38.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre; a cópia ganha só a numeração, o lugar e o título das notas, e as latinas desligadas passam a “não usar”", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(38);
+    expect(json.modelo.valores.citacoes["expressões latinas"].situacao).toBe("desligada");
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    const nota = regravado.modelo.valores.nota;
+    expect(Object.keys(nota).filter((n) => json.modelo.valores.nota[n] === undefined).sort()).toEqual(["lugar das notas", "título das notas de fim"]);
+    expect([nota["numeração das notas"].valor, nota["lugar das notas"].valor, nota["título das notas de fim"].valor]).toEqual(["contínua no trabalho todo", "no pé da página", "Notas"]);
+    const latinas = REGRAS_LATINAS_DA_14D_2.map((n) => regravado.modelo.valores.citacoes[n]);
+    expect(latinas.map((v) => [v.valor, v.de, v.situacao])).toEqual([
+      ["não usar", "Em branco", undefined],
+      ["itálico", "Em branco", undefined],
+    ]);
+    expect(semO14d1(regravado)).toEqual(semO14d1(json));
+  });
+
+  it("o PDF sai igual ao do Apud da 14d-1, com as notas montadas pelo Apud", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo.match(/#h\(0pt, weak: true\)#footnote/g)).toHaveLength(31);
+    expect(codigo).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-38.typ"), "utf8"));
+  });
+
+  it("aberto de novo, fica como está (a conversão é só até a versão 38)", () => {
     const outra = lerArquivo(escreverArquivo(t));
     expect(outra.ok && outra.trabalho.modelo).toEqual(t.modelo);
   });
@@ -1656,7 +1710,7 @@ describe("um trabalho com tudo", () => {
 
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
-    expect(JSON.parse(texto).versao).toBe(38);
+    expect(JSON.parse(texto).versao).toBe(VERSAO_DO_ARQUIVO);
     expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
   });
 

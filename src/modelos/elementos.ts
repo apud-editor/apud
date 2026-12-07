@@ -99,6 +99,20 @@ export const LUGAR_DAS_LISTAS = ["no fim do trabalho", "ao fim de cada capítulo
 export const ORDENS_DAS_REFERENCIAS = ["como o estilo manda", "alfabética", "pelo ano, da mais antiga", "pelo ano, da mais nova", "pela ordem em que aparecem no texto"] as const;
 export type OrdemDasReferencias = (typeof ORDENS_DAS_REFERENCIAS)[number];
 
+/**
+ * A numeração das notas de rodapé (14d-2, ideia 23 da decisão 37): contínua no
+ * trabalho todo (NBR 10520:2023), recomeça a cada capítulo (a cada título de
+ * nível 1 do texto) ou a cada página.
+ */
+export const NUMERACOES_DAS_NOTAS = { continua: "contínua no trabalho todo", capitulo: "recomeça a cada capítulo", pagina: "recomeça a cada página" } as const;
+
+/**
+ * Onde as notas saem (14d-2, escolha 3 do Francisco): no pé da página, no fim
+ * de cada capítulo (antes do título de nível 1 seguinte) ou no fim do trabalho
+ * (antes da lista de referências), com o título "título das notas de fim".
+ */
+export const LUGARES_DAS_NOTAS = { pe: "no pé da página", capitulo: "no fim de cada capítulo", trabalho: "no fim do trabalho" } as const;
+
 /** Os papéis (etapa 3k-1a). O Carta é só o tamanho: 21,59 × 27,94 cm (8,5 × 11 polegadas). */
 export const PAPEIS = ["A4", "Carta"] as const;
 export type Papel = (typeof PAPEIS)[number];
@@ -521,7 +535,11 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     propriedades: [
       opcoes("filete", medida("cm", 1, 15)),
       opcoes("linhas seguintes", opcao("na margem", "alinhadas sob a primeira letra")),
-      ...daNorma("numeração das notas", "numeração das notas, algarismos"),
+      // Etapa 14d-2 (ideia 23 da decisão 37): a numeração e o lugar das notas valem de verdade.
+      opcoes("numeração das notas", opcao(...Object.values(NUMERACOES_DAS_NOTAS))),
+      opcoes("lugar das notas", opcao(...Object.values(LUGARES_DAS_NOTAS))),
+      montagem("título das notas de fim", texto()),
+      ...daNorma("numeração das notas, algarismos"),
     ],
   },
   {
