@@ -18,13 +18,18 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **A prévia da primeira vez só mostra a referência completa depois que o processador montou a lista** (14e): uma obra ainda não citada no texto mostra a forma curta. Dentro da janela da nota e no ";" do "@", a prévia continua montada no fim do texto.
    - **O estilo de notas importado não leva o itálico do Apud** em cf., passim e et seq. (14e): o destaque é do estilo.
 
-## 3n, o conversor e as telas que a 3n-4a e a 3n-1a deixaram
+## 3n, o conversor e as telas que a 3n-4a, a 3n-1a e a 3n-1b deixaram
 1. **O espaço antes e depois do parágrafo** (3n-2 e 3n-4c, ideia 15): a regra existe no Texto (`espaço antes`, `espaço depois`), mas **o conversor não a lê** (só lê o espaço dos títulos, da citação longa, das ilustrações, das peças e da tabela). A 3n-2 faz o conversor ler (o valor `nenhuma` sai igual aos gabaritos; não vazar para a citação longa, que herda do Texto na APA); a 3n-4c põe as linhas no ⚙ e no painel (o padrão está em `linhaDeEspacoAntesEDepois`, `src/editor/janelinha.ts`, e em `"espaço antes", "espaço depois"` do painel e de `PROPRIEDADES_COM_EXCECAO`). O "só este" do parágrafo muda o .apud (versão nova).
 2. **O tamanho dos títulos por nível** (3n-2 e 3n-4c, ideia 16): o conversor lê um tamanho só (`typst.ts`, `#show heading: set text(size: …)`). A 3n-2 faz o conversor (os níveis 4 e 5 da APA correm no parágrafo; o sumário; o título sem número; os 62 gabaritos); a 3n-4c põe a linha "tamanho" em cada nível, no ⚙ e no painel (hoje `{ p: "tamanho", em: "titulos" }` em `DOS_TITULOS`, `src/modelos/painel.ts`).
 3. **O recuo "sob o texto da alínea" na sub-lista** (3n-2 e 3n-4c, decisão 38, item 7): o recuo da sub-lista passa a depender da largura do marcador do pai (`listaParaTypst`, `alinea` e `Medidas.listas`, em `typst.ts`); a tela precisa de um valor `ou(medida, palavra)` no tipo do recuo (`valores.ts`, `painel-controles.ts`). **Antes, conferir na tela** se `controleDoValor` (`painel.ts`) devolve botões quando o valor que vale é uma palavra do `ou(...)`: a linha pode aparecer sem botão.
 4. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
-5. **O texto logo depois do resumo no artigo em ABNT** (3n-1b, item 8; achado na 3n-1a): hoje o resumo abre página nova antes do texto, e a NBR 6022 põe o texto logo depois do resumo, na mesma página. Com as duas colunas, o texto do artigo começa na página seguinte à do resumo. O caso `duas-colunas-artigo-abnt` do gabarito usa só a página de título por isso; o `artigo-abnt-6022` da 3n-1b leva o resumo.
-6. **Os botões da 3n-1a** (3n-4b): "nas duas colunas" na figura e na tabela (o dado `duasColunas` existe, sem botão) e o lugar de verdade da imagem de fundo no Editor de modelo (hoje, a linha mínima em Instituição e logo).
+5. **Os botões da 3n-1a** (3n-4b): "nas duas colunas" na figura e na tabela (o dado `duasColunas` existe, sem botão) e o lugar de verdade da imagem de fundo no Editor de modelo (hoje, a linha mínima em Instituição e logo).
+6. **As telas da 3n-1b** (3n-4b; o que já existe por dentro está em `documentos/estado/3n-1b.md`):
+   - **a página em branco no texto:** no menu Inserir e na "/", com "mostrar o número" e "não contar" no ⚙ do bloco (os dados `mostrarNumero` e `contar` existem, sem tela); no editor, hoje uma linha "Página em branco" como a da quebra de página;
+   - **a página em branco da Abertura em qualquer lugar e mais de uma:** hoje o "+ Adicionar à abertura" a põe logo depois da capa, uma de cada vez (`opcoesDeAdicionar`, src/telas/abertura.ts). O bloco solto já fica preso ao bloco de antes (`ordenarAbertura`), e o conversor já a conta pelo lugar (antes ou depois da folha de rosto); falta mover;
+   - **a epígrafe no texto:** no menu Inserir e na "/", com a frase e a autoria editáveis no editor (hoje, a linha "Epígrafe: … (Autoria)" só mostra);
+   - **o PDF pronto da capa, da folha de rosto e da página em branco:** o lugar de verdade dos botões (hoje, `PdfProntoNaTela` em src/telas/AberturaEmBlocos.tsx, com as classes da ficha) e uma miniatura da primeira página;
+   - **os dados novos nas Configurações:** a área de concentração, a data de submissão, a identificação e disponibilidade e o texto da folha de aprovação estão em Dados, cada um na seção que já existia; a 3n-4b decide se o artigo ganha uma seção própria.
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
@@ -74,6 +79,15 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
     - **as colunas:** a seção do texto com duas colunas e o espaço entre elas; no artigo, a Abertura numa seção contínua de uma coluna antes;
     - **a figura e a tabela nas duas colunas** (`duasColunas`): uma quebra de seção contínua de uma coluna em volta do bloco, ou uma caixa flutuante no alto da página com a largura do texto;
     - **a nota de rodapé dentro da Abertura em largura cheia:** no Word, a nota fica onde está (a volta do PDF, `notasForaDoFlutuante`, não se aplica).
+23. **A Abertura da 3n-1b** (uma regra por linha; o que o PDF faz está em `src/conversor/typst.ts`):
+    - **a capa e a folha de rosto em PDF:** a primeira página do PDF como imagem do tamanho do papel, numa seção própria sem cabeçalho e sem margens; a contagem como a da folha montada;
+    - **a posição da dedicatória e da epígrafe:** em cima, no meio ou embaixo pelo alinhamento vertical da seção (ou espaço antes), e "recuada à direita" pelo recuo esquerdo de metade da largura;
+    - **a epígrafe no texto:** parágrafos com o recuo esquerdo de metade da largura e a autoria alinhada à direita, no meio do texto, sem quebra de seção;
+    - **a página em branco no texto:** uma quebra de página e uma página vazia; sem o número, uma seção com o cabeçalho vazio (como a ficha); "não contar", só na impressão só de frente, pela numeração da seção seguinte;
+    - **a página em branco da Abertura:** entre a capa e a folha de rosto, fora da contagem, como a capa; depois, contada e sem número; com o PDF, como a capa em PDF;
+    - **a folha que separa os apêndices e os anexos:** uma seção com a palavra centrada na vertical e na horizontal, fora do sumário (sem o estilo de título que entra no sumário), com o número conforme a regra;
+    - **o texto em página nova:** no artigo em ABNT, o texto segue o resumo na mesma página (sem quebra de seção de página nova);
+    - **as peças da Univali e do artigo:** o texto da folha de aprovação no lugar da natureza; a área de concentração; a cidade antes da data; o subtítulo na linha de baixo (uma quebra de linha depois dos dois-pontos); a função e a instituição da banca na linha do nome ou na de baixo; as datas de submissão e aprovação, uma por linha; o título em outro idioma (e o resumo sem repeti-lo); a identificação e disponibilidade.
 
 ## Polimento (decisão 26; desde a decisão 39, só o acabamento do que já existe)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
@@ -133,6 +147,10 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 13. **Reconhecer a lei escrita à mão na forma da APA** (5g-3): "(Lei nº 13.840, 2019)" e "Lei nº 13.840 (2019)". O reconhecimento não sabe o modelo do trabalho (ele recebe só as obras), e reconhecer essa forma num trabalho em ABNT faria o Tab trocar o texto por outra coisa. Ficou de fora; para fazer, o reconhecimento precisa saber se o modelo cita a lei pelo título (`entraPeloTitulo`, src/citacoes/motor.ts) e ser refeito quando o modelo troca.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **Da 3n-1b:**
+  - o PDF pronto da capa, da folha de rosto e da página em branco ocupa a página inteira; um PDF de outro tamanho (Carta num trabalho A4) entra inteiro, sem esticar, e sobra uma faixa branca num dos lados;
+  - a folha que separa sai só antes do primeiro apêndice e do primeiro anexo; um trabalho que quer uma folha antes de cada um usa a página em branco com um PDF;
+  - o título em outro idioma vem dos resumos em outro idioma: sem um resumo em outro idioma, a peça não mostra nada.
 - **Da 3n-1a:**
   - a figura e a tabela nas duas colunas são blocos flutuantes: o Typst as põe no alto ou no pé da página onde couberem, que pode ser a seguinte. Uma tabela nas duas colunas precisa caber numa página (um bloco flutuante não se parte);
   - numa coluna estreita, a citação longa (recuo de 4 cm na ABNT) fica com pouco espaço; a pessoa pode ajustar o recuo no modelo;
@@ -246,3 +264,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 24. **Um estilo de notas de uma revista** (14d-3; o passo a passo está em `documentos/estado/14d-3.md`): o Chicago de notas pelo "Novo modelo…", as notas numeradas numa numeração só com as suas, a primeira completa e a segunda curta, o cartão, o PDF e a volta à ABNT.
 25. **O Typst 0.15** (3n-0; o passo a passo está em `documentos/estado/3n-0.md`): dois trabalhos seus (o artigo em APA e um em ABNT) com a Prévia acompanhando a escrita; o PDF de um deles comparado com um exportado antes da atualização, igual ou só com as duas diferenças explicadas (o sumário e as listas com as linhas mais juntas; a quebra de linha depois de uma aspa antes da chamada).
 26. **A página da 3n-1a** (o passo a passo está em `documentos/estado/3n-1a.md`): a numeração das linhas pelo Painel, nas duas contagens e nos dois lados; o título da seção no cabeçalho; o papel timbrado pelo Editor de modelo (Instituição e logo › Imagem de fundo) nos três lugares e "dentro das margens"; o artigo em duas colunas de `testes/exemplos/`; e a ficha catalográfica em frente e verso, com número ímpar nas páginas da frente.
+27. **A Abertura da 3n-1b** (o passo a passo está em `documentos/estado/3n-1b.md`): o trabalho de exemplo de `testes/exemplos/abertura-por-dentro.apud` (a capa em PDF, a página em branco entre a capa e a folha de rosto, a epígrafe e a página em branco no texto); o PDF pronto na folha de rosto, posto e tirado; a posição da dedicatória; a folha "APÊNDICES" e a "ANEXOS" sem número; a folha de aprovação como a da Univali; e o artigo em ABNT com o texto logo depois do resumo.
