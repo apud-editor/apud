@@ -11,7 +11,7 @@
 // (se precisar), um caso novo em CASOS, `npm run conferencia -- --gravar`, e a
 // conferência do que mudou em testes/conferencia/gabarito.txt contra as normas.
 
-import type { Bloco, Citacao, Documento, ObraCitada, Referencia, Trecho } from "../src/documento/modelo";
+import type { Bloco, Citacao, Documento, ListaDeReferencias, ObraCitada, Referencia, Trecho } from "../src/documento/modelo";
 
 export interface CasoDaConferencia {
   /** Um nome curto, sem espaços: aparece no gabarito e no nome do teste. */
@@ -22,6 +22,8 @@ export interface CasoDaConferencia {
   blocos: Bloco[];
   /** O que o trabalho tem além do texto (as obras "fora da lista", por exemplo). */
   documento?: Partial<Pick<Documento, "foraDaLista" | "obrasSemCitacao">>;
+  /** O que a pessoa muda à mão na lista de referências do fim (14b-1): as referências escritas à mão. */
+  lista?: Pick<ListaDeReferencias, "aMao">;
 }
 
 // ---------------------------------------------------------------------------
@@ -260,4 +262,19 @@ export const CASOS: CasoDaConferencia[] = [
   // 14a: a obra "fora da lista" na mesma chamada de uma da lista (no numérico, depois dos números) e a original de um apud na lista.
   { nome: "fora-da-lista-junto", descricao: "a obra “fora da lista” na mesma chamada de uma obra da lista", blocos: [p("Texto ", par(obra("ferraz2024"), obra("garcia2015")), ".")], documento: { foraDaLista: ["garcia2015"] } },
   { nome: "referencia-da-obra", descricao: "o bloco “Referência da obra” (a resenha) e a citação da obra", blocos: [{ tipo: "referenciaDaObra", obra: "resenhada2016" }, p("A autora ", narr(obra("resenhada2016", pg("8"))), " escreve sobre a rua ", par(obra("resenhada2016", pg("9"))), ".")] },
+  // 14b-1: a referência escrita à mão na lista. Num estilo numérico (a ABNT numérica, o Vancouver, o IEEE), o número
+  // fica na frente do texto da pessoa e acompanha a renumeração; nos outros, o texto toma o lugar da referência.
+  {
+    nome: "lista-a-mao",
+    descricao: "a referência escrita à mão na lista: no numérico, o número fica na frente do texto da pessoa",
+    blocos: [p("Texto ", par(obra("silva2019")), ". Para ", narr(obra("lima2018")), ", texto.")],
+    lista: {
+      aMao: {
+        lima2018: {
+          texto: [{ texto: "LIMA, Ana; COSTA, Bruno; REIS, Carla. " }, { texto: "Saúde mental na atenção básica", negrito: true }, { texto: ": escrita à mão. 2. ed. Porto Alegre: Artmed, 2018." }],
+          automatica: "LIMA, Ana; COSTA, Bruno; REIS, Carla. Saúde mental na atenção básica. Porto Alegre: Artmed, 2018.",
+        },
+      },
+    },
+  },
 ];

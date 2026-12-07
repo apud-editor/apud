@@ -51,7 +51,7 @@ export function documentoDoCaso(caso: CasoDaConferencia): Documento {
     ...documentoVazio(),
     ...caso.documento,
     referencias: structuredClone(OBRAS),
-    blocos: [{ tipo: "paragrafo", trechos: [{ texto: COMECO }] }, ...structuredClone(caso.blocos), { tipo: "referencias" }],
+    blocos: [{ tipo: "paragrafo", trechos: [{ texto: COMECO }] }, ...structuredClone(caso.blocos), { tipo: "referencias", ...structuredClone(caso.lista ?? {}) }],
   };
 }
 
@@ -59,7 +59,8 @@ export function documentoDoCaso(caso: CasoDaConferencia): Documento {
 export function documentoComTodos(): Documento {
   const blocos: Bloco[] = CASOS.flatMap((c) => [{ tipo: "titulo", nivel: 1, trechos: [{ texto: c.nome }] } as Bloco, ...structuredClone(c.blocos)]);
   const extras = CASOS.reduce<Partial<Documento>>((d, c) => ({ ...d, ...c.documento, foraDaLista: [...new Set([...(d.foraDaLista ?? []), ...(c.documento?.foraDaLista ?? [])])] }), {});
-  return { ...documentoVazio(), ...extras, referencias: structuredClone(OBRAS), blocos: [...blocos, { tipo: "referencias" }] };
+  const aMao = Object.assign({}, ...CASOS.map((c) => structuredClone(c.lista?.aMao ?? {})));
+  return { ...documentoVazio(), ...extras, referencias: structuredClone(OBRAS), blocos: [...blocos, { tipo: "referencias", ...(Object.keys(aMao).length ? { aMao } : {}) }] };
 }
 
 /** Um trabalho começado na ABNT, como o Assistente o cria (telas/trabalho.ts): o modelo e as escolhas. */

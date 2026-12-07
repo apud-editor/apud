@@ -1605,3 +1605,40 @@ A autora Teles (2016, p. 8) escreve sobre a rua (Teles, 2016, p. 9).
 --- ABNT com o IEEE
 - L. Teles, *A clínica na rua*. Petrópolis: Vozes, 2016.
 A autora Teles (2016, p. 8) escreve sobre a rua (Teles, 2016, p. 9).
+
+=== lista-a-mao: a referência escrita à mão na lista: no numérico, o número fica na frente do texto da pessoa
+--- ABNT
+Texto (Silva, 2019). Para Lima, Costa e Reis (2018), texto.
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+Texto (Silva, 2019). Para Lima et al. (2018), texto.
+== Referências ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+--- ABNT numérica (entre parênteses)
+Texto (1). Para Lima, Costa e Reis (2), texto.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (entre colchetes)
+Texto [1]. Para Lima, Costa e Reis [2], texto.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (sobrescrito)
+Texto^{1}. Para Lima, Costa e Reis^{2}, texto.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
+--- ABNT com o Vancouver
+Texto (1). Para Lima, Costa e Reis (2), texto.
+== REFERÊNCIAS ==
+- 1. Silva JP. Psicologia clínica: fundamentos e prática. Petrópolis: Vozes; 2019.
+- 2. LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
+--- ABNT com o IEEE
+Texto [1]. Para Lima, Costa e Reis [2], texto.
+== REFERÊNCIAS ==
+- [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+- [2] LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
