@@ -61,6 +61,7 @@ import { AparenciaDaNorma } from "../editor/extensoes";
 import { TitulosDoTrabalho } from "../editor/titulos";
 import { ImagensNoEditor } from "../editor/imagens";
 import { CitacoesNoTexto } from "../editor/citacoes";
+import { citacoesEmNotas } from "../citacoes/notas";
 import { documentoDaPrevia, montarTodas, previaDaCitacao } from "../citacoes/todas";
 import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta from "./Gaveta";
@@ -961,6 +962,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         listas={listasNoTexto}
         lerReferencias={lerReferencias}
         previaDaCitacao={previa}
+        citacaoEmNotas={citacoesEmNotas(lerNorma.current().perfil)}
         aoCadastrarReferencia={() => setPainel("referencias")}
         cadastro={cadastroDoArroba}
         foraDaLista={foraDaLista.current}

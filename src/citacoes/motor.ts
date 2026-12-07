@@ -742,6 +742,9 @@ function complemento(o: ObraCitada, regras: Regras): string {
   return partes.filter(Boolean).join(", ");
 }
 
+/** O texto livre depois que começa por "et seq." (14e): vai colado na página, sem vírgula. */
+export const ET_SEQ = /^et\s+seq\.?(?=[\s,;]|$)/iu;
+
 /**
  * O texto livre depois da obra (5d), no fim do que vem depois do ano: "2019, p.
  * 15, grifos no original". Começando por pontuação ("; ver também"), ele entra
@@ -751,6 +754,8 @@ export function comODepois(base: string, depois: string | undefined): string {
   const livre = depois?.trim();
   if (!livre) return base;
   if (!base) return livre.replace(/^[,;:]\s*/u, "");
+  // "et seq." (e seguintes) cola na página, sem vírgula: "p. 15 et seq." (14e; NBR 10520:2023, 8.1.2.3).
+  if (ET_SEQ.test(livre)) return `${base} ${livre}`;
   return /^[,;:.]/u.test(livre) ? `${base}${livre}` : `${base}, ${livre}`;
 }
 
@@ -980,6 +985,30 @@ function obraNaNota(o: ObraCitada, ctx: Contexto, numero: number | undefined, co
   return comOAntesDela && antes ? [t(`${antes} `), ...pedacos] : pedacos;
 }
 
+/** As expressões latinas que a pessoa escreve nos textos livres (14e): Cf., passim e et seq. */
+const LATINAS_LIVRES = /(?<![\p{L}\p{N}])(cf\.|passim|et\s+seq\.)(?![\p{L}\p{N}])/giu;
+
+/**
+ * As expressões latinas dos textos livres de uma nota ("Cf.", "passim", "et seq.", 14e) no destaque da regra
+ * "expressões latinas, destaque" (itálico na ABNT). Só o texto do Apud; o escrito à mão não passa por aqui.
+ */
+function comAsLatinasLivres<P extends PedacoDaNota>(pedacos: P[], ctx: Contexto): P[] {
+  if (!ctx.regras.e("expressões latinas, destaque", DESTAQUES_DAS_LATINAS.italico)) return pedacos;
+  return pedacos.flatMap((p) => {
+    if (!ehTextoDaNota(p) || p.italico) return [p];
+    const saida: Pedaco[] = [];
+    let de = 0;
+    for (const m of p.texto.matchAll(LATINAS_LIVRES)) {
+      if (m.index > de) saida.push({ ...p, texto: p.texto.slice(de, m.index) });
+      saida.push({ ...p, texto: m[0], italico: true });
+      de = m.index + m[0].length;
+    }
+    if (!saida.length) return [p];
+    if (de < p.texto.length) saida.push({ ...p, texto: p.texto.slice(de) });
+    return saida as P[];
+  });
+}
+
 /** Os autores de uma obra, para o Id. e o op. cit. (14d-2): as pessoas, e não o nome na nota (dois Silva não são o mesmo autor). */
 function autoresDaObra(obra: Obra): string {
   return JSON.stringify(obra.modelo.autores);
@@ -1012,11 +1041,11 @@ function latinaDaObra(o: ObraCitada, ctx: Contexto, comOAntesDela: boolean): Lat
   // Na primeira vez da obra, a referência completa: nenhuma latina (nem o Id., que só troca o nome).
   if (!ultima) return undefined;
   if (anterior?.obra === o.referencia) {
-    return { pedacos: juntar(comOAntesELivre([latim("Ibid."), ...(depois ? [t(`, ${depois}`)] : [])])), depende: anterior.numero, outras: [] };
+    return { pedacos: juntar(comAsLatinasLivres(comOAntesELivre([latim("Ibid."), ...(depois ? [t(`, ${depois}`)] : [])]), ctx)), depende: anterior.numero, outras: [] };
   }
   if (anterior?.obra && anterior.autor === autor) {
     const anos = anoEComplemento(o, obra, regras);
-    return { pedacos: juntar(comOAntesELivre([latim("Id."), ...(anos ? [t(`, ${anos}`)] : [])])), depende: anterior.numero, outras: [] };
+    return { pedacos: juntar(comAsLatinasLivres(comOAntesELivre([latim("Id."), ...(anos ? [t(`, ${anos}`)] : [])]), ctx)), depende: anterior.numero, outras: [] };
   }
   const outras = (ctx.notas.doAutor.get(autor) ?? []).filter((n) => n.obra !== o.referencia).map((n) => n.numero);
   const separador = t(depoisDoAutor(regras));
@@ -1024,7 +1053,7 @@ function latinaDaObra(o: ObraCitada, ctx: Contexto, comOAntesDela: boolean): Lat
     local && local === ultima.local
       ? [...nomes, separador, latim("loc. cit."), ...(o.depois?.trim() ? [t(`, ${comODepois("", o.depois)}`)] : [])]
       : [...nomes, separador, latim("op. cit."), ...(depois ? [t(`, ${depois}`)] : [])];
-  return { pedacos: juntar(comOAntesELivre(pedacos)), depende: ultima.numero, outras: [...new Set(outras)] };
+  return { pedacos: juntar(comAsLatinasLivres(comOAntesELivre(pedacos), ctx)), depende: ultima.numero, outras: [...new Set(outras)] };
 }
 
 /** A obra original de um apud dentro da nota: em nota (a escolha "a obra original em nota de rodapé"), como a consultada; senão, "FREUD, 1915" ou o texto escrito. */
@@ -1080,6 +1109,8 @@ function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: Lu
       break;
     }
   }
+  conteudo = comAsLatinasLivres(conteudo, ctx);
+  noTexto = comAsLatinasLivres(noTexto, ctx);
   if (lugar === "texto" && numero !== undefined) {
     const obra = sozinha && ctx.obras.get(sozinha.referencia);
     ctx.notas.anterior = sozinha && obra ? { numero, obra: sozinha.referencia, autor: autoresDaObra(obra) } : { numero };

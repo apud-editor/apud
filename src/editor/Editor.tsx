@@ -87,6 +87,8 @@ interface Props {
   lerReferencias?: () => Referencia[];
   /** Como uma citação ficaria na norma, para a janela. */
   previaDaCitacao?: PreviaDaCitacao;
+  /** A citação vai em nota (sistema de notas ou estilo de notas): a janela mostra passim, Cf. e et seq. (14e). */
+  citacaoEmNotas?: boolean;
   /** A janela da citação pede para cadastrar uma referência: abre a gaveta. */
   aoCadastrarReferencia?: () => void;
   /** As obras citadas fora da lista de referências e como mudar isso: a marca na janelinha da citação (5f-4c). */
@@ -118,6 +120,7 @@ export default function Editor({
   listas: listasDadas,
   lerReferencias,
   previaDaCitacao,
+  citacaoEmNotas,
   aoCadastrarReferencia,
   cadastro,
   foraDaLista,
@@ -645,6 +648,7 @@ export default function Editor({
           estado={estadoDaJanela}
           referencias={lerReferencias!()}
           previa={previaDaCitacao ?? (() => null)}
+          citacaoEmNotas={!!citacaoEmNotas}
           aoFechar={fecharJanela}
           aoCadastrar={
             aoCadastrarReferencia &&
