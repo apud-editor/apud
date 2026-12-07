@@ -1,10 +1,11 @@
 // 3n-1b: a Abertura por dentro. A posição da dedicatória e da epígrafe, a
-// epígrafe no texto e a página em branco. Os testes leem o PDF que o Typst
+// epígrafe no texto, a página em branco (no texto e na Abertura) e a capa e a
+// folha de rosto em PDF. Os testes leem o PDF que o Typst
 // monta (scripts/pdf-de-teste.ts): o texto e o lugar de cada pedaço.
 
 import { describe, expect, it } from "vitest";
-import { CM, inicioDoTexto, LARGURA_A4, lerPdf, linhaQueComeca, linhas, montar, textoDa, type PaginaDoPdf, type Pdf } from "../../scripts/pdf-de-teste";
-import type { Bloco, Documento } from "../documento/modelo";
+import { CM, compilador, inicioDoTexto, LARGURA_A4, lerPdf, linhaQueComeca, linhas, montar, textoDa, type PaginaDoPdf, type Pdf } from "../../scripts/pdf-de-teste";
+import type { Bloco, BlocoDaAbertura, Documento, Imagem } from "../documento/modelo";
 
 /** A altura da folha A4, em pontos. */
 const ALTURA_A4 = 841.89;
@@ -111,5 +112,76 @@ describe("a página em branco no texto (3n-1b, ideia 22)", () => {
     expect(soDeFrente.depois).toBe(soDeFrente.antes! + 1);
     const { typst } = montar("abnt.txt", { "Página › impressão": "frente e verso" }, comBlocoDepoisDoPrimeiroParagrafo(naoConta));
     expect(typst).not.toContain("n => n - 1");
+  });
+});
+
+/** O documento com um bloco a mais na Abertura, logo depois do bloco do tipo dado. */
+const comNaAberturaDepoisDe = (tipo: string, bloco: BlocoDaAbertura) => (d: Documento) => {
+  const i = d.abertura.blocos.findIndex((b) => b.tipo === tipo);
+  return { ...d, abertura: { ...d.abertura, blocos: [...d.abertura.blocos.slice(0, i + 1), bloco, ...d.abertura.blocos.slice(i + 1)] } };
+};
+
+/** Um PDF de uma página do tamanho A4, feito pelo próprio Typst, com um texto no meio. */
+function pdfPronto(id: string, texto: string): Imagem {
+  const r = compilador.compile({ mainFileContent: `#set page(paper: "a4")\n#align(center + horizon)[${texto}]` });
+  return { id, formato: "pdf", dados: Buffer.from(compilador.pdf(r.result!)).toString("base64"), nome: `${id}.pdf`, largura: 595, altura: 842 };
+}
+
+const comImagens = (...imagens: Imagem[]) => (d: Documento) => ({ ...d, imagens: [...d.imagens, ...imagens] });
+const em = (...mudancas: ((d: Documento) => Documento)[]) => (d: Documento) => mudancas.reduce((x, f) => f(x), d);
+
+describe("a página em branco da Abertura, um bloco solto (3n-1b, ideia 22)", () => {
+  const ROSTO = "Trabalho apresentado à disciplina";
+
+  it("entre a capa e a folha de rosto: uma página vazia, que não conta (como a capa), também em frente e verso", async () => {
+    for (const ajustes of [{}, { "Página › impressão": "frente e verso" }] as Record<string, string>[]) {
+      const sem = await lerPdf(montar("abnt.txt", ajustes));
+      const pdf = await lerPdf(montar("abnt.txt", ajustes, comNaAberturaDepoisDe("capa", { tipo: "paginaEmBranco" })));
+      expect(pdf.length).toBe(sem.length + (Object.keys(ajustes).length ? 2 : 1));
+      expect(linhas(pdf[1])).toHaveLength(0);
+      expect(textoDa(pdf[Object.keys(ajustes).length ? 4 : 2])).toContain(ROSTO);
+      // O texto começa com o mesmo número: a página em branco ficou fora da contagem.
+      expect(numeroDaPagina(pdf[inicioDoTexto(pdf)])).toBe(numeroDaPagina(sem[inicioDoTexto(sem)]));
+    }
+  });
+
+  it("depois da folha de rosto, conta: o texto começa um número adiante; a página não mostra o número", async () => {
+    const sem = await lerPdf(montar("abnt.txt", { "Página › Número da página › mostrar desde": "primeira página contada" }));
+    const pdf = await lerPdf(montar("abnt.txt", { "Página › Número da página › mostrar desde": "primeira página contada" }, comNaAberturaDepoisDe("dedicatoria", { tipo: "paginaEmBranco" })));
+    expect(numeroDaPagina(pdf[inicioDoTexto(pdf)])).toBe(numeroDaPagina(sem[inicioDoTexto(sem)])! + 1);
+    const i = paginaCom(pdf, "Às equipes dos serviços de saúde mental") + 1;
+    expect(pdf[i].pedacos).toEqual([]);
+    expect(numeroDaPagina(pdf[i + 1])).toBe(numeroDaPagina(pdf[i - 1])! + 2);
+  });
+
+  it("com um PDF pronto, a página mostra o PDF, na página inteira", async () => {
+    const pronto = pdfPronto("folha-pronta", "Folha que a pessoa trouxe pronta");
+    const pdf = await lerPdf(montar("abnt.txt", {}, em(comImagens(pronto), comNaAberturaDepoisDe("capa", { tipo: "paginaEmBranco", pdf: pronto.id }))));
+    expect(textoDa(pdf[1])).toContain("Folha que a pessoa trouxe pronta");
+    const linha = linhaQueComeca(pdf[1], "Folha que a pessoa")!;
+    expect(Math.abs(linha.y - ALTURA_A4 / 2)).toBeLessThan(CM);
+  });
+});
+
+describe("a capa e a folha de rosto em PDF (3n-1b, ideia 2)", () => {
+  it("o PDF sai no lugar da folha montada, na página inteira; a contagem e o resto não mudam", async () => {
+    const capa = pdfPronto("capa-pronta", "Capa feita no Canva");
+    const rosto = pdfPronto("rosto-pronto", "Folha de rosto feita no Word");
+    const comPdf = (tipo: string, id: string) => (d: Documento) => ({
+      ...d,
+      abertura: { ...d.abertura, blocos: d.abertura.blocos.map((b) => (b.tipo === tipo ? { ...b, pdf: id } : b)) },
+    });
+    const sem = await lerPdf(montar("abnt.txt"));
+    const pdf = await lerPdf(montar("abnt.txt", {}, em(comImagens(capa, rosto), comPdf("capa", capa.id), comPdf("folhaDeRosto", rosto.id))));
+    expect(pdf.length).toBe(sem.length);
+    expect(textoDa(pdf[0])).toContain("Capa feita no Canva");
+    expect(textoDa(pdf[0])).not.toContain(textoDa(sem[0]).slice(0, 20));
+    expect(textoDa(pdf[1])).toContain("Folha de rosto feita no Word");
+    expect(numeroDaPagina(pdf[inicioDoTexto(pdf)])).toBe(numeroDaPagina(sem[inicioDoTexto(sem)]));
+  });
+
+  it("um PDF que sumiu do arquivo: a folha montada volta", () => {
+    const comSumido = (d: Documento) => ({ ...d, abertura: { ...d.abertura, blocos: d.abertura.blocos.map((b) => (b.tipo === "capa" ? { ...b, pdf: "sumiu" } : b)) } });
+    expect(montar("abnt.txt", {}, comSumido).typst).toBe(montar("abnt.txt").typst);
   });
 });

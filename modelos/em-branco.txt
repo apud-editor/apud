@@ -343,6 +343,10 @@ existe: não                              | Em branco
 posição: embaixo, recuada à direita      | Em branco
 autoria: sim                             | Em branco
 
+== Abertura › Página em branco ==
+# 3n-1b (ideia 22): a página em branco solta, que a pessoa põe onde quiser na Abertura.
+existe: não                              | Em branco
+
 == Abertura › Agradecimentos ==
 existe: não                              | Em branco
 título: Agradecimentos                   | valor do código da versão 1

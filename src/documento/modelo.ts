@@ -845,7 +845,9 @@ export const ORDEM_DA_ABERTURA = [
   "listaDeSimbolos",
   "sumario",
 ] as const;
-export type TipoDaAbertura = (typeof ORDEM_DA_ABERTURA)[number];
+/** Os blocos soltos da Abertura (3n-1b): fora da ordem da norma, presos ao bloco de antes. */
+export const TIPOS_SOLTOS_DA_ABERTURA = ["paginaEmBranco"] as const;
+export type TipoDaAbertura = (typeof ORDEM_DA_ABERTURA)[number] | (typeof TIPOS_SOLTOS_DA_ABERTURA)[number];
 
 /**
  * Os blocos montados pelo Apud: com os dados do trabalho (as peças), com os
@@ -912,6 +914,26 @@ export interface FolhaMontada {
    * as faixas do modelo ("peças do topo", "peças do meio", "peças do pé").
    */
   faixas?: FaixasDaFolha;
+  /**
+   * 3n-1b (ideia 2; versão 42): só na capa e na folha de rosto, um PDF (ou uma
+   * imagem) pronto, de Documento.imagens, que sai no lugar da folha montada, na
+   * página inteira. As faixas ficam guardadas: tirar o PDF volta a elas.
+   */
+  pdf?: string;
+}
+
+/**
+ * A página em branco da Abertura (3n-1b, ideia 22; versão 42): um "bloco solto",
+ * fora da ordem da norma, preso ao bloco de antes (entre a capa e a folha de
+ * rosto, por exemplo). Pode levar um PDF (ou uma imagem) pronto, na página
+ * inteira. Antes da folha de rosto não conta, como a capa; depois, conta. Não
+ * mostra o número.
+ */
+export interface PaginaEmBrancoDaAbertura {
+  tipo: "paginaEmBranco";
+  /** Um arquivo de Documento.imagens, na página inteira. Ausente: a página fica em branco. */
+  pdf?: string;
+  excecoes?: Excecoes;
 }
 
 /** Dedicatória ou agradecimentos: parágrafos da pessoa. */
@@ -1012,7 +1034,7 @@ export interface ListaDeSiglas {
   excecoes?: Excecoes;
 }
 
-export type BlocoDaAbertura = FolhaMontada | TextoDaAbertura | Epigrafe | Resumo | FichaCatalografica | Errata | ListaDeSiglas;
+export type BlocoDaAbertura = FolhaMontada | TextoDaAbertura | Epigrafe | Resumo | FichaCatalografica | Errata | ListaDeSiglas | PaginaEmBrancoDaAbertura;
 /** Os blocos da abertura que têm texto da pessoa (os que podem ficar guardados). */
 export type TextoGuardavel = TextoDaAbertura | Epigrafe | Resumo | Errata | ListaDeSiglas;
 /** Os tipos dos blocos que podem ficar guardados. */
@@ -1225,6 +1247,9 @@ export function imagensUsadas(blocos: Bloco[], abertura?: Abertura): Set<string>
         ? [b.imagem]
         : [],
   );
+  // 3n-1b: a capa, a folha de rosto e a página em branco da Abertura em PDF.
+  const pdfs = (abertura?.blocos ?? []).flatMap((b) => ((ehFolhaMontada(b) || b.tipo === "paginaEmBranco") && b.pdf ? [b.pdf] : []));
+  logos.push(...pdfs);
   return new Set([...blocos.flatMap((b) => (b.tipo === "figura" ? [b.imagem] : [])), ...logos]);
 }
 
@@ -1240,16 +1265,25 @@ export function comALogoDoModelo(imagens: Imagem[], usadas: Set<string>, logo: I
 // ---------------------------------------------------------------------------
 // A abertura em blocos
 
-const posicaoNaOrdem = (tipo: TipoDaAbertura) => ORDEM_DA_ABERTURA.indexOf(tipo);
+const posicaoNaOrdem = (tipo: TipoDaAbertura) => (ORDEM_DA_ABERTURA as readonly string[]).indexOf(tipo);
 
 export const ehFolhaMontada = (b: BlocoDaAbertura): b is FolhaMontada => (FOLHAS_MONTADAS as readonly string[]).includes(b.tipo);
 
-/** Os blocos na ordem da norma; os resumos ficam na ordem em que estavam. */
+/** O bloco solto da Abertura (3n-1b): fora da ordem da norma, preso ao bloco de antes. */
+export const ehBlocoSolto = (b: BlocoDaAbertura): b is PaginaEmBrancoDaAbertura => b.tipo === "paginaEmBranco";
+
+/**
+ * Os blocos na ordem da norma; os resumos ficam na ordem em que estavam. Um bloco
+ * solto (a página em branco, 3n-1b) anda junto do bloco de antes; no começo,
+ * fica no começo.
+ */
 export function ordenarAbertura<T extends BlocoDaAbertura>(blocos: T[]): T[] {
-  return blocos
-    .map((b, i) => ({ b, i }))
-    .sort((x, y) => posicaoNaOrdem(x.b.tipo) - posicaoNaOrdem(y.b.tipo) || x.i - y.i)
-    .map((x) => x.b);
+  const grupos: { posicao: number; i: number; blocos: T[] }[] = [];
+  blocos.forEach((b, i) => {
+    if (ehBlocoSolto(b) && grupos.length) grupos[grupos.length - 1].blocos.push(b);
+    else grupos.push({ posicao: ehBlocoSolto(b) ? -1 : posicaoNaOrdem(b.tipo), i, blocos: [b] });
+  });
+  return grupos.sort((x, y) => x.posicao - y.posicao || x.i - y.i).flatMap((g) => g.blocos);
 }
 
 /** Se o bloco tem algo escrito pela pessoa (o que não pode se perder). */

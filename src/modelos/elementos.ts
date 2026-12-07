@@ -783,6 +783,14 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     propriedades: [existe(), aparencia("posição", opcao(...POSICOES_DA_FOLHA_CURTA)), opcoes("autoria", simNao()), ...daNorma("epígrafe", "epígrafe, posição")],
   },
   {
+    // 3n-1b (ideia 22): a página em branco solta da Abertura (entre a capa e a folha de rosto, por exemplo).
+    id: "abertura.paginaEmBranco",
+    nome: "Página em branco",
+    pai: "abertura",
+    descricao: "Uma página em branco (ou com um PDF pronto) onde a pessoa puser. Antes da folha de rosto não conta, como a capa; depois, conta. Não mostra o número.",
+    propriedades: [existe()],
+  },
+  {
     id: "abertura.agradecimentos",
     nome: "Agradecimentos",
     pai: "abertura",

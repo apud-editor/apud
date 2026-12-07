@@ -68,6 +68,7 @@ export const NOMES_DA_ABERTURA: Record<TipoDaAbertura, string> = {
   listaDeSiglas: "Lista de abreviaturas e siglas",
   listaDeSimbolos: "Lista de símbolos",
   sumario: "Sumário",
+  paginaEmBranco: "Página em branco",
 };
 
 /** "Resumo (Inglês)"; num idioma que o Apud não conhece, o rótulo escrito pela pessoa ("Resumo (Резюме)"); os outros, só o nome. */
@@ -113,7 +114,8 @@ export { quemPede } from "../perfis/texto";
  * ponto de partida, não um limite (paridade entre as normas, 29/11/2026).
  */
 export function notaDaNorma(b: BlocoDaAbertura, modelo: ModeloResolvido, nomeDaNorma: string): string | null {
-  if (pedidoNoModelo(modelo)(b.tipo)) return null;
+  // A página em branco solta (3n-1b) é da pessoa: nenhuma norma a pede, e o aviso seria só ruído.
+  if (b.tipo === "paginaEmBranco" || pedidoNoModelo(modelo)(b.tipo)) return null;
   return `${quemPede(nomeDaNorma)} não pede ${NOMES_DA_ABERTURA[b.tipo].toLowerCase()}: sai no PDF do mesmo jeito.`;
 }
 

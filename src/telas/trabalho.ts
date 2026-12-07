@@ -73,6 +73,7 @@ export function elementosDaNorma(modelo: ModeloResolvido): Record<ElementoDaAber
     listaDeSiglas: tem("listaDeSiglas"),
     listaDeSimbolos: tem("listaDeSimbolos"),
     sumario: tem("sumario"),
+    paginaEmBranco: tem("paginaEmBranco"),
   };
 }
 

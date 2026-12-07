@@ -473,8 +473,9 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   // quando o número aparece desde a primeira página contada. Na ABNT padrão o número só aparece no texto, e nada muda.
   const fichaSemNumero =
     !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && paginaNaoContadaSai(modelo, r.sim("abertura.fichaCatalografica", "contada"));
-  // 3n-1b: a página em branco do texto que não mostra o número usa a mesma marca da ficha.
-  const comPaginaSemNumero = fichaSemNumero || doc.blocos.some((b) => b.tipo === "paginaEmBranco" && !b.mostrarNumero);
+  // 3n-1b: a página em branco (a do texto que não mostra o número e a solta da Abertura) usa a mesma marca da ficha.
+  const comPaginaSemNumero =
+    fichaSemNumero || doc.blocos.some((b) => b.tipo === "paginaEmBranco" && !b.mostrarNumero) || elementos.some((el) => el.tipo === "paginaEmBranco");
   const numeroDaPagina = comPaginaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
   // 3n-1a (ideia 25): a imagem de fundo do modelo, atrás do texto.
   const fundo = imagemDeFundo(doc, r, impressa, margens, elementos.some((el) => el.tipo === "capa"));
@@ -1570,12 +1571,28 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
 
   // Onde começa a parte de cada elemento, para tirar a página nova do fim dela quando o seguinte não a quer.
   const inicioDe: number[] = [];
-  for (const el of elementos) {
+  // 3n-1b: uma página em branco solta antes da folha de rosto não conta, como a capa. A folha de rosto
+  // volta a ser a folha 1 por conta própria, porque em frente e verso o verso da página em branco contaria.
+  const rostoDepois = (i: number) => elementos.slice(i + 1).some((x) => x.tipo === "folhaDeRosto");
+  let brancaAntesDoRosto = false;
+  elementos.forEach((el, i) => {
     inicioDe.push(partes.length);
     switch (el.tipo) {
+      case "paginaEmBranco": {
+        if (!contarACapa && rostoDepois(i)) brancaAntesDoRosto = true;
+        const achada = el.bloco.pdf ? e.imagem(el.bloco.pdf) : undefined;
+        const corpo = achada ? naPaginaInteira(achada.caminho, m) : "[]";
+        partes.push(`#block(width: 100%, height: 100%, {\n  [#metadata(none)<${ETIQUETA_SEM_NUMERO}>]\n  ${corpo}\n})\n#pagebreak()\n`);
+        break;
+      }
       case "capa":
       case "folhaDeRosto": {
-        partes.push(comAContagemDasNotas(folha(folhaEmFaixasParaTypst(el.tipo, el.faixas, doc, m, e))));
+        if (el.tipo === "folhaDeRosto" && brancaAntesDoRosto) partes.push(`#counter(page).update(1)`);
+        // 3n-1b (ideia 2): o PDF pronto sai na página inteira, no lugar das faixas. Se ele sumiu do arquivo,
+        // a folha montada volta (as faixas ficam guardadas no bloco).
+        const pronto = el.pdf ? e.imagem(el.pdf) : undefined;
+        if (pronto) partes.push(`#block(width: 100%, height: 100%, ${naPaginaInteira(pronto.caminho, m)})\n#pagebreak()\n`);
+        else partes.push(comAContagemDasNotas(folha(folhaEmFaixasParaTypst(el.tipo, el.faixas, doc, m, e))));
         // A capa não conta: a folha de rosto é a folha 1 (NBR 14724).
         if (el.tipo === "capa" && !contarACapa) partes.push(`#counter(page).update(1)`);
         break;
@@ -1631,7 +1648,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         partes.push(listaDeSiglasParaTypst(el.bloco, r, m));
         break;
     }
-  }
+  });
   // Um elemento sem página nova ("só este", como dois resumos na mesma página)
   // fica logo depois do anterior: sai a quebra do fim da parte anterior. Só
   // depois de um elemento que não ocupa a folha inteira (paginaNovaPodeSair).
