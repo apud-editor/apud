@@ -2383,6 +2383,35 @@ button.linha:hover {
   margin-bottom: 0;
 }
 
+/* Etapa 3n-4b: a epígrafe no começo de um capítulo, como sai no PDF: recuada do meio para a direita, com a autoria à direita. */
+.texto > .epigrafe-no-texto {
+  /* O recuo é padding, e não margin: a etiqueta da margem esquerda fica onde está. */
+  padding-left: 50%;
+  font-size: var(--letra-14);
+  line-height: 1.5;
+}
+.texto > .epigrafe-no-texto::after {
+  content: "Epígrafe";
+}
+.texto > .epigrafe-no-texto > p {
+  margin: 0 0 var(--esp-6);
+}
+.texto .autoria-da-epigrafe {
+  text-align: right;
+}
+/* Frase e autoria vazias mostram a dica, mesmo sem o cursor (como o termo e a definição do glossário). */
+.texto .epigrafe-no-texto > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)::before,
+.texto .autoria-da-epigrafe:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  color: var(--tinta-suave);
+  pointer-events: none;
+}
+.texto .epigrafe-no-texto > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: "Escreva a epígrafe (Enter vai para a autoria)";
+}
+.texto .autoria-da-epigrafe:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: attr(data-dica);
+}
+
 /* Figura: a imagem em cima; título, fonte e nota embaixo. */
 .texto > figure.figura {
   margin: 0 0 var(--esp-18);

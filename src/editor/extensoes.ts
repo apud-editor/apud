@@ -18,14 +18,13 @@ import {
   NO_DA_FONTE_DA_ILUSTRACAO,
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_REFERENCIA_DA_OBRA,
-  NO_DA_EPIGRAFE,
   NO_DA_PAGINA_EM_BRANCO,
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DO_TITULO_DA_ILUSTRACAO,
   NOS_COM_EXCECOES,
   elementoDoNoDoEditor,
 } from "../documento/tiptap";
-import type { Citacao, TrechoDeTexto } from "../documento/modelo";
+import type { Citacao } from "../documento/modelo";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
 import { pedacosDaNota, textoDaNotaComALatina, type ReferenciasDasNotas } from "../citacoes/notas";
@@ -36,6 +35,7 @@ import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada, colagemDoApud } from "./citar";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
+import { nosDaEpigrafe } from "./epigrafe";
 import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, inicioDoTextoDeBaixo, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
@@ -370,39 +370,6 @@ const PaginaEmBrancoNoEditor = Node.create({
   },
   renderHTML() {
     return ["div", { "data-pagina-em-branco": "", class: "quebra", contenteditable: "false" }, ["span", {}, "Página em branco"]];
-  },
-});
-
-/** O texto da epígrafe numa linha só, para o nó mostrar (3n-1b). */
-function textoDaEpigrafe(paragrafos: unknown, autoria: unknown): string {
-  const ps = Array.isArray(paragrafos) ? (paragrafos as TrechoDeTexto[][]).map((p) => (Array.isArray(p) ? p.map((t) => t?.texto ?? "").join("") : "")) : [];
-  const texto = ps.filter((p) => p.trim()).join(" / ");
-  const de = typeof autoria === "string" && autoria.trim() ? ` (${autoria.trim()})` : "";
-  return `Epígrafe: ${texto || "…"}${de}`;
-}
-
-/**
- * A epígrafe no começo de um capítulo (3n-1b, decisão 38 item 8): por enquanto,
- * só o nó, que mostra o texto, para o bloco ir e voltar do arquivo sem se perder.
- * Escrever e mudar a epígrafe no editor é da 3n-4b.
- */
-const EpigrafeNoEditor = Node.create({
-  name: NO_DA_EPIGRAFE,
-  group: "block",
-  atom: true,
-  selectable: true,
-  draggable: false,
-  addAttributes() {
-    return {
-      paragrafos: { default: [], parseHTML: () => [], renderHTML: () => ({}) },
-      autoria: { default: "", parseHTML: () => "", renderHTML: () => ({}) },
-    };
-  },
-  parseHTML() {
-    return [{ tag: "div[data-epigrafe]" }];
-  },
-  renderHTML({ node }) {
-    return ["div", { "data-epigrafe": "", class: "epigrafe-no-texto", contenteditable: "false" }, textoDaEpigrafe(node.attrs.paragrafos, node.attrs.autoria)];
   },
 });
 
@@ -894,7 +861,7 @@ export function extensoesDoApud(
     listaDeReferenciasNoEditor(aparencia, listas),
     referenciaDaObraNoEditor(listas),
     PaginaEmBrancoNoEditor,
-    EpigrafeNoEditor,
+    ...nosDaEpigrafe(),
     ...nosDaFase3(controles, { citacoes, referencias }),
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),

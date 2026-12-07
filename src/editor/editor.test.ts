@@ -20,11 +20,14 @@ describe("barra /", () => {
     expect(buscarBlocos("titulo").map((t) => t.rotulo)).toEqual(["Título 1", "Título 2", "Título 3", "Título 4", "Título 5"]);
     expect(buscarBlocos("t3").map((t) => t.rotulo)).toEqual(["Título 3"]);
     expect(buscarBlocos("alinea").map((t) => t.rotulo)).toEqual(["Lista"]);
-    expect(buscarBlocos("").length).toBe(22);
+    expect(buscarBlocos("").length).toBe(24);
     expect(buscarBlocos("bibliografia").map((t) => t.rotulo)).toEqual(["Lista de referências"]);
     expect(buscarBlocos("referencias").map((t) => t.rotulo)).toEqual(["Lista de referências"]);
     expect(buscarBlocos("quebra").map((t) => t.rotulo)).toEqual(["Quebra de página"]);
-    expect(buscarBlocos("pagina").map((t) => t.rotulo)).toEqual(["Quebra de página"]);
+    // 3n-4b: a página em branco também é achada por "pagina"; a quebra, por "quebra".
+    expect(buscarBlocos("pagina").map((t) => t.rotulo)).toEqual(["Quebra de página", "Página em branco"]);
+    expect(buscarBlocos("pagina em branco").map((t) => t.rotulo)).toEqual(["Página em branco"]);
+    expect(buscarBlocos("epigrafe").map((t) => t.rotulo)).toEqual(["Epígrafe"]);
   });
 });
 

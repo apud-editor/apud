@@ -4,7 +4,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, use
 import type { ChainedCommands } from "@tiptap/core";
 import { numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
-import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO } from "../documento/tiptap";
+import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
 import type { Bloco, Citacao, Referencia } from "../documento/modelo";
@@ -442,7 +443,9 @@ export default function Editor({
             editor.chain().focus().setNodeSelection(onde).run();
             (editor.view.nodeDOM(onde) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
           } else editor.chain().focus().insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }).run();
-        } else if (o === "referencia") controle.aoPedir?.("referencia");
+        } else if (o === "epigrafe") inserirEpigrafe(editor.chain().focus()).run();
+        else if (o === "pagina-em-branco") editor.chain().focus().insertContent({ type: NO_DA_PAGINA_EM_BRANCO }).run();
+        else if (o === "referencia") controle.aoPedir?.("referencia");
         else if (o === "referencia-da-obra") pedirReferenciaDaObra();
         else if (o === "citacao") janela.abrirParaInserir("botao", editor.state.selection.to);
         else controle.aoPedir?.(o);
