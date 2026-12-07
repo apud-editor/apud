@@ -72,7 +72,14 @@ export const MESMO_SOBRENOME_E_INICIAIS = ["só as iniciais", "prenomes por exte
 export const LUGAR_DAS_INICIAIS = ["antes do sobrenome", "depois do sobrenome"] as const;
 
 /** A obra original de uma citação de citação na lista de referências (5d). */
-export const OBRA_ORIGINAL_NAS_REFERENCIAS = ["só a obra consultada", "também a obra original"] as const;
+export const OBRA_ORIGINAL_NAS_REFERENCIAS = ["só a obra consultada", "também a obra original", "a obra original em nota de rodapé"] as const;
+
+/**
+ * A obra original de um apud numa nota de rodapé (14d, escolha 4 do Francisco): alguns guias da ABNT
+ * pedem a referência dela numa nota, já que ela não entra na lista. É o terceiro valor de
+ * "citação de citação, nas referências", porque as três formas se excluem.
+ */
+export const ORIGINAL_EM_NOTA = "a obra original em nota de rodapé";
 
 /** As obras consultadas (lidas e não citadas, 5d-1b): numa lista separada ou junto das referências. */
 export const OBRAS_CONSULTADAS = ["numa lista separada", "junto das referências"] as const;
@@ -81,11 +88,24 @@ export const OBRAS_CONSULTADAS = ["numa lista separada", "junto das referências
 export const DATA_DA_OBRA_ORIGINAL = ["não mostrar", "antes do ano, com barra"] as const;
 
 /**
- * O sistema de chamada (14a, item 14 do plano): autor e data, (Silva, 2019), ou
- * numérico, (1). Na 14d, as notas. Num estilo do Zotero, quem manda é o estilo
+ * O sistema de chamada (14a e 14d, item 14 do plano): autor e data, (Silva, 2019);
+ * numérico, (1); ou notas (NBR 10520:2023, seção 8): a chamada vira o número de uma
+ * nota, e a referência vai na nota. Num estilo do Zotero, quem manda é o estilo
  * (citacoes/numerico.ts).
  */
-export const SISTEMAS_DE_CHAMADA = { autorData: "autor-data", numerico: "numérico" } as const;
+export const SISTEMAS_DE_CHAMADA = { autorData: "autor-data", numerico: "numérico", notas: "notas" } as const;
+
+/**
+ * No sistema de notas (14d), a forma das notas da mesma obra depois da primeira
+ * (NBR 10520:2023, 8.1.2): a forma curta, com o autor, o ano e o local, "SILVA,
+ * 2020, p. 15." (8.1.2.2; o padrão, escolha do Francisco); a referência completa
+ * de novo; ou "ref." e o número da nota da primeira vez, "SILVA, ref. 1, p. 15."
+ * (8.1.2.1). As expressões latinas ficam por cima desta forma (14d-2).
+ */
+export const FORMAS_DAS_NOTAS_SEGUINTES = { curta: "forma curta", completa: "referência completa", ref: "ref. e o número da nota" } as const;
+
+/** O autor na forma curta da nota: em maiúsculas, como nos exemplos da NBR 10520:2023 ("SAGAN, op. cit."), ou como na chamada. */
+export const AUTOR_NA_FORMA_CURTA = { maiusculas: "maiúsculas", comoNaChamada: "maiúsculas e minúsculas" } as const;
 
 /** A forma do número na chamada do sistema numérico (NBR 10520:2023): (1), [1] ou ¹. */
 export const FORMAS_DO_NUMERO = { parenteses: "entre parênteses", colchetes: "entre colchetes", sobrescrito: "sobrescrito" } as const;
@@ -132,12 +152,22 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // (citacoes/numerico.ts); a lista vai na ordem do número, e as letras 2019a saem.
   com("sistema de chamada", opcao(...Object.values(SISTEMAS_DE_CHAMADA)), {
     nome: "Sistema de chamada",
-    explicacao: "Autor e data, (Silva, 2019, p. 15), ou numérico, (1, p. 15): cada obra ganha um número na ordem em que aparece no texto, e a lista de referências segue essa ordem.",
+    explicacao: "Autor e data, (Silva, 2019, p. 15), ou numérico, (1, p. 15): cada obra ganha um número na ordem em que aparece no texto, e a lista de referências segue essa ordem. Nas notas, a chamada vira o número de uma nota, com a referência na nota.",
   }),
   // Entre parênteses, (1); entre colchetes, [1]; ou sobrescrito, ¹ (NBR 10520:2023).
   com("citação, forma do número", opcao(...Object.values(FORMAS_DO_NUMERO)), {
     nome: "Número da citação",
     explicacao: "No sistema numérico, como o número aparece no texto: entre parênteses (1), entre colchetes [1] ou sobrescrito¹.",
+  }),
+  // O sistema de notas (14d): a primeira nota de uma obra traz a referência completa; as seguintes,
+  // a forma desta regra (NBR 10520:2023, 8.1.2).
+  com("notas, forma das seguintes", opcao(...Object.values(FORMAS_DAS_NOTAS_SEGUINTES)), {
+    nome: "Notas da mesma obra, depois da primeira",
+    explicacao: "No sistema de notas, a primeira nota de uma obra traz a referência completa. Nas seguintes: a forma curta (SILVA, 2020, p. 15), a referência completa de novo, ou “ref.” e o número da primeira nota (SILVA, ref. 1, p. 15).",
+  }),
+  com("notas, autor na forma curta", opcao(...Object.values(AUTOR_NA_FORMA_CURTA)), {
+    nome: "Autor na nota curta",
+    explicacao: "No sistema de notas, o sobrenome na forma curta e no “ref.”: em maiúsculas (SILVA, 2020, p. 15), como nos exemplos da norma, ou em maiúsculas e minúsculas (Silva, 2020, p. 15).",
   }),
 
   // --- A chamada: os autores
@@ -230,7 +260,7 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // pedem também a original. Até a 5d, a regra só dizia o que a norma pede.
   com("citação de citação, nas referências", opcao(...OBRA_ORIGINAL_NAS_REFERENCIAS), {
     nome: "Obra original da citação de citação",
-    explicacao: "Na citação de citação (Freud, 1915 apud Costa, 2021), a lista de referências traz só a obra que você leu (Costa), como a norma pede, ou também a original (Freud), quando ela está cadastrada.",
+    explicacao: "Na citação de citação (Freud, 1915 apud Costa, 2021), a lista de referências traz só a obra que você leu (Costa), como a norma pede, ou também a original (Freud), quando ela está cadastrada; ou a referência da original vai numa nota de rodapé.",
   }),
   so("citação, supressão", texto()),
   so("citação, comentário seu", texto()),
@@ -241,7 +271,7 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("expressões latinas", opcao("só em notas de referência")),
   so("expressões latinas, destaque", opcao("itálico")),
   // A NBR 10520:2023 não usa o sistema numérico com notas de rodapé (14a): "não pode" faz o Apud
-  // avisar, sem impedir (citacoes/todas.ts). A 14d revê com o sistema de notas.
+  // avisar, sem impedir (citacoes/todas.ts). Revisto na 14d: fica, porque ali a norma diz "não deve".
   com("sistema numérico, com notas explicativas", opcao("pode", "não pode")),
 
   // --- Os avisos (o Apud avisa e não muda nada sozinho)

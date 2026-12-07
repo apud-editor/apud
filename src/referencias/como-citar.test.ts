@@ -38,8 +38,8 @@ function typst(modelo: ReturnType<typeof carregarModelo>, ajustes: Record<string
 const rotulos = (m: ReturnType<typeof carregarModelo>, ajustes = {}) => comoCitar(m, ajustes)!.opcoes.map((o) => o.rotulo);
 
 describe("as formas de citar de cada modelo", () => {
-  it("na ABNT: autor e data, numérico (a norma permite) e os estilos prontos", () => {
-    expect(rotulos(carregarModelo("abnt.txt"))).toEqual(["Autor e data (ABNT)", "Numérico (ABNT)", "Vancouver", "IEEE"]);
+  it("na ABNT: autor e data, numérico e notas (a norma permite) e os estilos prontos", () => {
+    expect(rotulos(carregarModelo("abnt.txt"))).toEqual(["Autor e data (ABNT)", "Numérico (ABNT)", "Notas (ABNT)", "Vancouver", "IEEE"]);
   });
 
   it("na APA: só o autor e data do modelo (a APA não numera), e os prontos", () => {
@@ -215,7 +215,7 @@ describe("“Como citar” no Editor de modelo (14b-2)", () => {
 
   it("mostra as mesmas formas da ABNT, com o nome da norma, e o modelo novo segue a dela", () => {
     const c = comoCitarNoEditor(abnt, porCimaDe(abnt, novo()))!;
-    expect(c.opcoes.map((o) => o.rotulo)).toEqual(["Autor e data (ABNT)", "Numérico (ABNT)", "Vancouver", "IEEE"]);
+    expect(c.opcoes.map((o) => o.rotulo)).toEqual(["Autor e data (ABNT)", "Numérico (ABNT)", "Notas (ABNT)", "Vancouver", "IEEE"]);
     expect(c.atual).toBe("sistema:autor-data");
   });
 

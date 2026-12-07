@@ -77,11 +77,13 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * chamada", "citação, forma do número", "referências, forma do número" e
  * "sistema numérico, com notas explicativas" com efeito, e os valores "pela ordem
  * em que aparecem no texto" na ordem da lista e "pelo número" no mesmo autor e
- * ano). Um arquivo das versões 4 a 8 abre como está (o modelo da pessoa só
+ * ano; 10: o sistema de notas, 14d-1: o valor "notas" em "sistema de chamada",
+ * as regras "notas, forma das seguintes" e "notas, autor na forma curta", e "a
+ * obra original em nota de rodapé" na citação de citação). Um arquivo das versões 4 a 9 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 9;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 10;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

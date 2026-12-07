@@ -492,12 +492,15 @@ describe("escolhas do autor", () => {
   const abnt = carregarPerfil("abnt.txt").perfil;
   const apa = carregarPerfil("apa.txt").perfil;
 
-  it("ABNT: as 12 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c, 5d, 14a)", () => {
+  it("ABNT: as 14 regras de escolha que mexem em citações e referências, com o padrão do modelo, na ordem da lista única (5c, 5d, 14a, 14d)", () => {
     const e = escolhasDoAutor(abnt);
     expect(e.map((x) => x.chave)).toEqual([
       // 14a: o sistema numérico e a forma do número (NBR 10520:2023).
       "sistema de chamada",
       "citação, forma do número",
+      // 14d: o sistema de notas (NBR 10520:2023, seção 8).
+      "notas, forma das seguintes",
+      "notas, autor na forma curta",
       // 5c-2 (decisão 37, ideia 3): o sobrenome entre parênteses em maiúsculas, como a ABNT pedia até 2022.
       "citação, autor na chamada",
       "autores, quatro ou mais",
@@ -512,15 +515,17 @@ describe("escolhas do autor", () => {
       "referências, obras consultadas",
       "estilo, prenomes",
     ]);
-    expect(e.map((x) => x.padrao)).toEqual(["autor-data", "entre parênteses", "maiúsculas e minúsculas", "todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "só a obra consultada", "negrito", "numa lista separada", "por extenso"]);
-    expect(e.find((x) => x.chave === "citação de citação, nas referências")).toMatchObject({ nome: "Obra original da citação de citação", opcoes: ["só a obra consultada", "também a obra original"] });
+    expect(e.map((x) => x.padrao)).toEqual(["autor-data", "entre parênteses", "forma curta", "maiúsculas", "maiúsculas e minúsculas", "todos", "acrescentar iniciais no mesmo ano", "não usar", "grifo nosso", "tradução nossa", "só a obra consultada", "negrito", "numa lista separada", "por extenso"]);
+    expect(e.find((x) => x.chave === "citação de citação, nas referências")).toMatchObject({ nome: "Obra original da citação de citação", opcoes: ["só a obra consultada", "também a obra original", "a obra original em nota de rodapé"] });
     // O pedido do uso (5c): as iniciais sempre que há dois autores com o mesmo sobrenome.
     expect(e.find((x) => x.chave === "citação, mesmo sobrenome")!.opcoes).toEqual(["acrescentar iniciais no mesmo ano", "acrescentar iniciais em qualquer ano"]);
     expect(e.every((x) => x.atual === x.padrao)).toBe(true);
     expect(e.find((x) => x.chave === "referências, destaque do título")!.opcoes).toEqual(["negrito", "itálico", "sublinhado"]);
-    expect(e[0]).toMatchObject({ nome: "Sistema de chamada", opcoes: ["autor-data", "numérico"] });
+    expect(e[0]).toMatchObject({ nome: "Sistema de chamada", opcoes: ["autor-data", "numérico", "notas"] });
     expect(e[1]).toMatchObject({ nome: "Número da citação", opcoes: ["entre parênteses", "entre colchetes", "sobrescrito"] });
-    expect(e[2]).toMatchObject({ nome: "Sobrenome entre parênteses", opcoes: ["maiúsculas e minúsculas", "maiúsculas"] });
+    expect(e[2]).toMatchObject({ nome: "Notas da mesma obra, depois da primeira", opcoes: ["forma curta", "referência completa", "ref. e o número da nota"] });
+    expect(e[3]).toMatchObject({ nome: "Autor na nota curta", opcoes: ["maiúsculas", "maiúsculas e minúsculas"] });
+    expect(e[4]).toMatchObject({ nome: "Sobrenome entre parênteses", opcoes: ["maiúsculas e minúsculas", "maiúsculas"] });
   });
 
   it("APA: as 3 escolhas de revista, a sigla apresentada na primeira citação (5c) e a obra original na lista (5d)", () => {
@@ -538,7 +543,7 @@ describe("escolhas do autor", () => {
 
   it("não traz regras de outros assuntos (fonte, impressão) nem as fixas da norma", () => {
     for (const perfil of [abnt, apa]) {
-      for (const x of escolhasDoAutor(perfil)) expect(/^(citação|referências|autores|estilo|sistema de chamada)/.test(x.chave)).toBe(true);
+      for (const x of escolhasDoAutor(perfil)) expect(/^(citação|referências|autores|estilo|sistema de chamada|notas, )/.test(x.chave)).toBe(true);
     }
     expect(escolhasDoAutor(apa).map((x) => x.chave)).not.toContain("fonte");
     expect(escolhasDoAutor(abnt).map((x) => x.chave)).not.toContain("impressão");

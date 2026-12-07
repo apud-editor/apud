@@ -653,6 +653,25 @@ export function copiaDaVersao34(copia: ModeloResolvido, emBranco: ModeloResolvid
 }
 
 /**
+ * As regras que entraram na 14d-1 (versão 38 do .apud): a forma das notas
+ * seguintes e o autor na forma curta, do sistema de notas. A cópia de um
+ * trabalho da versão 37 ou anterior ganha o valor do Em branco ("forma curta",
+ * "maiúsculas"); como os trabalhos de antes não estão no sistema de notas (o
+ * valor "notas" não existia), o PDF continua igual. "Sistema de chamada" e
+ * "citação de citação, nas referências" já estavam na cópia: só ganharam um
+ * valor possível.
+ */
+export const PROPRIEDADES_NOVAS_DA_14D_1: ReadonlyArray<readonly [string, string]> = [
+  ["citacoes", "notas, forma das seguintes"],
+  ["citacoes", "notas, autor na forma curta"],
+];
+
+/** A cópia de um trabalho até a versão 37, com as regras da 14d-1 no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_14D_1). */
+export function copiaDaVersao37(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_14D_1);
+}
+
+/**
  * A cópia de um trabalho até a versão 34 com a regra que ganhou efeito na 14a
  * ligada, com o valor que tinha (ver REGRA_LIGADA_NA_14A). Vem antes das outras
  * conversões, para a das versões 5 a 18 (neutroNasDesligadas) não a trocar
