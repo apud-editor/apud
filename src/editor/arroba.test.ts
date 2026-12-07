@@ -325,3 +325,62 @@ describe("o nome completo no @ e no texto (5g-2)", () => {
     ]);
   });
 });
+
+describe("achar a lei pelo número no @ e no texto (5g-3)", () => {
+  const brasil = [{ instituicao: "Brasil" }];
+  const penha: Referencia = { id: "brasil2006", tipo: "lei", autores: brasil, titulo: "Lei nº 11.340, de 7 de agosto de 2006", data: { ano: 2006 } };
+  const drogas: Referencia = { id: "brasil2019a", tipo: "lei", autores: brasil, titulo: "Lei nº 13.840, de 5 de junho de 2019", data: { ano: 2019 } };
+  const politica: Referencia = { id: "brasil2019b", tipo: "lei", autores: brasil, titulo: "Decreto nº 9.761, de 11 de abril de 2019", data: { ano: 2019 } };
+  const sus: Referencia = { id: "brasil2011", tipo: "lei", autores: brasil, titulo: "Decreto nº 7.508, de 28 de junho de 2011", data: { ano: 2011 } };
+  const sumula: Referencia = { id: "stj2010", tipo: "jurisprudencia", autores: [{ instituicao: "Superior Tribunal de Justiça", jurisdicao: "Brasil" }], titulo: "Súmula 333", data: { ano: 2010 } };
+  const nbr: Referencia = { id: "abnt2018", tipo: "norma-tecnica", autores: [{ instituicao: "Associação Brasileira de Normas Técnicas", sigla: "ABNT" }], numero: "ABNT NBR 6023:2018", titulo: "Informação e documentação", data: { ano: 2018 } };
+  const obras = [penha, drogas, politica, sus, sumula, nbr, ...referencias];
+  const achadas = (texto: string) => itensDoArroba(obras, consultaRapida(texto)).flatMap((i) => (i.tipo === "obra" ? [i.referencia.id] : []));
+
+  it("a busca acha pelo número, com ou sem o ponto e o “nº”, e pela data do nome", () => {
+    for (const t of ["lei 11340", "lei 11.340", "lei nº 11.340", "lei n. 11340", "11340", "lei nº 11.340, de 7 de agosto de 2006"]) expect(achadas(t), t).toEqual(["brasil2006"]);
+    expect(achadas("lei 13840")).toEqual(["brasil2019a"]);
+    expect(achadas("13840")).toEqual(["brasil2019a"]);
+    expect(achadas("nbr 6023")).toEqual(["abnt2018"]);
+    expect(achadas("sumula 333")).toEqual(["stj2010"]);
+    expect(achadas("decreto 7508")).toEqual(["brasil2011"]);
+  });
+
+  it("o número da lei não vira localizador; o artigo depois da vírgula, sim", () => {
+    for (const t of ["lei 13840", "nbr 6023", "sumula 333", "decreto 7508"]) expect(consultaRapida(t), t).toEqual({ busca: t });
+    expect(consultaRapida("lei 11.340, art. 5")).toEqual({ busca: "lei 11.340", localizador: { tipo: "outro", rotulo: "art.", valor: "5" } });
+  });
+
+  it("Enter e Shift+Enter como sempre: (Brasil, 2019) e Brasil (2019)", () => {
+    const escolha = (texto: string, autorNoTexto: boolean) => {
+      const q = consultaRapida(texto);
+      return { autorNoTexto, localizador: q.localizador, depois: q.depois, busca: q.busca };
+    };
+    expect(citacaoDaObraEscolhida(drogas, escolha("lei 13840", false), false)).toEqual({ tipo: "parenteses", obras: [{ referencia: "brasil2019a" }] });
+    expect(citacaoDaObraEscolhida(drogas, escolha("lei 13840", true), false)).toEqual({ tipo: "narrativa", obra: { referencia: "brasil2019a" } });
+  });
+
+  it("o Tab troca só a chamada; o nome da lei continua texto", () => {
+    const reconhecer = criarReconhecedor(obras);
+    const e = EditorState.create({ schema: esquema, doc: doc([{ tipo: "paragrafo", trechos: [{ texto: "De acordo com a Lei nº 13.840, de 5 de junho de 2019, o tratamento é voluntário (Brasil, 2019, art. 5)." }] }]) });
+    const [t] = reconhecidasNoDoc(e.doc, reconhecer);
+    const novo = e.apply(transformarEmCitacao(e, t));
+    expect(blocosDoEditor(novo.doc.toJSON())).toEqual([
+      {
+        tipo: "paragrafo",
+        trechos: [
+          { texto: "De acordo com a Lei nº 13.840, de 5 de junho de 2019, o tratamento é voluntário " },
+          { citacao: { tipo: "parenteses", obras: [{ referencia: "brasil2019a", localizador: { tipo: "outro", rotulo: "art.", valor: "5" } }] } },
+          { texto: "." },
+        ],
+      },
+    ]);
+  });
+
+  it("a lei sem chamada, ou que não está cadastrada, não é sublinhada", () => {
+    const reconhecer = criarReconhecedor(obras);
+    const blocos = (texto: string) => doc([{ tipo: "paragrafo", trechos: [{ texto }] }]);
+    expect(reconhecidasNoDoc(blocos("A Lei 13.840 mudou o atendimento."), reconhecer)).toEqual([]);
+    expect(reconhecidasNoDoc(blocos("A Lei 13.841 mudou o atendimento (Brasil, 2019)."), reconhecer)).toEqual([]);
+  });
+});

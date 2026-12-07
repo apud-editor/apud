@@ -49,12 +49,18 @@ export const simplificar = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** "13.840" também como "13840": a lei se acha pelo número com ou sem o ponto (5g-3). */
+const semPontoNoNumero = (s: string) => s.replace(/(\d)\.(?=\d{3}\b)/g, "$1");
+
 /**
  * Tudo em que a busca procura: autores (e organizadores, com o nome pelo qual a pessoa é conhecida,
  * 5g-2: "chico castro" acha "Francisco Diniz Só de Castro"), título, subtítulo, ano e onde foi publicada.
+ * Desde a 5g-3, também o número (o da norma técnica) e o título e o número sem o ponto ("13840").
  */
 function textoDeBusca(r: Referencia): string {
   const nomes = (autores: Autor[] = []) => autores.map((a) => (ehInstituicao(a) ? a.instituicao : `${a.sobrenome} ${a.prenomes ?? ""} ${a.nomeConhecido ?? ""}`));
+  const comNumero = [r.titulo, r.numero ?? ""];
+  const semPonto = comNumero.map(semPontoNoNumero).filter((s, i) => s !== comNumero[i]);
   return simplificar(
     [
       ...nomes(r.autores),
@@ -63,13 +69,23 @@ function textoDeBusca(r: Referencia): string {
       r.subtitulo ?? "",
       r.publicacao?.titulo ?? "",
       r.data ? String(r.data.ano) : (r.dataIncerta ?? ""),
+      r.numero ?? "",
+      ...semPonto,
     ].join(" "),
   );
 }
 
+/** As palavras que só marcam o número ("nº", "n°", "n."): a busca não precisa delas (5g-3, "@lei n. 11.340"). */
+const MARCA_DE_NUMERO = /^n[º°.]\.?$/;
+
 /** Quando a consulta está vazia, todas. Senão, só as fontes que têm todas as palavras digitadas (em qualquer ordem). */
 export function buscarReferencias(referencias: Referencia[], consulta: string): Referencia[] {
-  const palavras = simplificar(consulta).split(" ").filter(Boolean);
+  const palavras = simplificar(consulta)
+    .split(" ")
+    .filter((p) => p && !MARCA_DE_NUMERO.test(p))
+    // A vírgula do nome da lei ("11.340, de 7 de agosto") não precisa ser digitada igual.
+    .map((p) => p.replace(/,$/, ""))
+    .filter(Boolean);
   if (palavras.length === 0) return referencias;
   return referencias.filter((r) => {
     const texto = textoDeBusca(r);
