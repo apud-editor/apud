@@ -25,7 +25,7 @@ export interface TipoDeBloco {
    * uma pergunta (qual imagem, qual o texto da nota) ou das duas. A barra só
    * apaga o "/..." e pede à tela (Editor.tsx); `aplicar` não faz nada.
    */
-  pedir?: "imagem" | "tabela" | "quadro" | "nota" | "referencia" | "referencia-da-obra";
+  pedir?: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "referencia" | "referencia-da-obra";
 }
 
 const titulo = (nivel: 1 | 2 | 3 | 4 | 5): TipoDeBloco => ({
@@ -126,6 +126,16 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     ativo: () => false,
     soNaBarra: true,
     pedir: "quadro",
+  },
+  {
+    // Etapa 3n-4a (ideia 26): o cronograma como Quadro pronto; a janela pergunta as etapas e os meses.
+    id: "cronograma",
+    rotulo: "Cronograma",
+    buscas: ["cronograma", "etapas", "meses", "atividades", "calendario", "calendário", "plano de trabalho"],
+    aplicar: (c) => c,
+    ativo: () => false,
+    soNaBarra: true,
+    pedir: "cronograma",
   },
   {
     id: "nota",

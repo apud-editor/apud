@@ -497,7 +497,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     propriedades: [
       montagem("marcador em sequência", texto()),
       montagem("marcador sem sequência", texto()),
-      montagem("marcador da sub-lista", opcao("igual ao da lista", "travessão", "meia-risca")),
+      montagem("marcador da sub-lista", opcao("igual ao da lista", "travessão", "meia-risca", "hífen")),
       aparencia("recuo a mais da sub-lista", medida("cm", 0, 5)),
       ...daNorma("alíneas, linhas seguintes", "alíneas, pontuação", "alíneas, inicial"),
     ],
