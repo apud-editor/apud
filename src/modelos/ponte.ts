@@ -75,6 +75,14 @@ export function textoEmDuasColunas(modelo: ModeloResolvido): boolean {
   return valorEfetivo(modelo, "pagina", "colunas")?.texto === "duas";
 }
 
+/**
+ * A impressão é só de frente (regra "impressão" da Página). Na página em branco do texto, "não contar" só vale assim:
+ * em frente e verso, toda folha conta (3n-1b). O editor lê isto para só oferecer a escolha quando ela vale (3n-4b).
+ */
+export function impressaoSoDeFrente(modelo: ModeloResolvido): boolean {
+  return valorEfetivo(modelo, "pagina", "impressão")?.texto !== "frente e verso";
+}
+
 export function numeracaoPorCapitulo(modelo: ModeloResolvido): boolean {
   return (
     valorEfetivo(modelo, "nota", "numeração das notas")?.texto === NUMERACOES_DAS_NOTAS.capitulo &&

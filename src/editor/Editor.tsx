@@ -2,7 +2,8 @@ import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-c
 import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
-import { numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
+import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
+import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
@@ -169,6 +170,8 @@ export default function Editor({
   const notasPorCapitulo = useSyncExternalStore(titulos.ouvir, () => !!titulos.modelo && numeracaoPorCapitulo(titulos.modelo));
   // O modelo tem duas colunas (3n-4b): só então a figura e a tabela oferecem "Ocupar as duas colunas".
   const emDuasColunas = useSyncExternalStore(titulos.ouvir, () => !!titulos.modelo && textoEmDuasColunas(titulos.modelo));
+  // A impressão é só de frente (3n-4b): só então a página em branco oferece "Não contar na numeração".
+  const soDeFrente = useSyncExternalStore(titulos.ouvir, () => !titulos.modelo || impressaoSoDeFrente(titulos.modelo));
   const citacoes = useMemo(() => citacoesDadas ?? new CitacoesNoTexto(() => []), [citacoesDadas]);
   const listas = useMemo(() => listasDadas ?? new ListasNoTexto(() => Promise.resolve(null)), [listasDadas]);
   // A janelinha de uma referência da lista (5d-2).
@@ -489,6 +492,7 @@ export default function Editor({
         aoAlternarVerElementos={() => setVerElementos((v) => !v)}
       />
       <BarraDaIlustracao editor={editor} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+      <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
       {preparandoImagem && (
         <div className="faixa-aviso faixa-info" role="status">
           <span>Preparando a imagem… Fotos grandes são reduzidas ao tamanho de impressão, o que leva alguns segundos.</span>
