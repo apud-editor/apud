@@ -24,7 +24,7 @@ class MotorDaLista {
   private esperando = new Map<number, Espera>();
   /** As últimas listas pedidas (com a lista por capítulo, uma por capítulo). */
   private ultimas = new Map<string, Promise<ListaPronta>>();
-  private ultimasCitacoes: { chave: string; pronto: Promise<CitacoesDoEstilo> } | null = null;
+  private ultimasCitacoes: { chave: string; comLista: boolean; pronto: Promise<CitacoesDoEstilo> } | null = null;
   private preparados = new Set<string>();
 
   private abrir(): Worker {
@@ -96,21 +96,22 @@ class MotorDaLista {
   }
 
   /**
-   * Num estilo importado (4a-3b): as citações do texto e a lista, montadas no
-   * worker pelo mesmo processador. Pedidos iguais seguidos (o editor e a
-   * Prévia) recebem a mesma resposta.
+   * Num estilo importado (4a-3b): as citações do texto e, com `comLista`, a
+   * lista, montadas no worker pelo mesmo processador. O editor pede só as
+   * citações: a lista custa tanto quanto elas (14a-2). Pedidos iguais seguidos
+   * (o editor e a Prévia) recebem a mesma resposta.
    */
-  citar(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][]): Promise<CitacoesDoEstilo> {
+  citar(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][], comLista = true): Promise<CitacoesDoEstilo> {
     const chave = `${csl}\u0000${JSON.stringify(itens)}\u0000${JSON.stringify(chamadas)}`;
-    if (this.ultimasCitacoes?.chave === chave) return this.ultimasCitacoes.pronto;
+    if (this.ultimasCitacoes?.chave === chave && (this.ultimasCitacoes.comLista || !comLista)) return this.ultimasCitacoes.pronto;
     this.preparados.add(csl);
     const id = this.proximoId++;
     const pronto = new Promise<CitacoesDoEstilo>((resolver, rejeitar) => {
       this.esperando.set(id, { resolver: resolver as Espera["resolver"], rejeitar });
-      const pedido: PedidoDaLista = { tipo: "citar", id, csl, itens, chamadas };
+      const pedido: PedidoDaLista = { tipo: "citar", id, csl, itens, chamadas, comLista };
       this.abrir().postMessage(pedido);
     });
-    this.ultimasCitacoes = { chave, pronto };
+    this.ultimasCitacoes = { chave, comLista, pronto };
     pronto.catch(() => {
       if (this.ultimasCitacoes?.pronto === pronto) this.ultimasCitacoes = null;
     });
@@ -129,7 +130,8 @@ export const motorDaLista = new MotorDaLista();
 export async function citacoesDoEstiloNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<CitacaoMontada[]> {
   const perfil = perfilDeCitacoes(modelo);
   const pedido = pedidoAoEstilo(doc, perfil, csl);
-  const pronto = pedido.itens.length ? await motorDaLista.citar(csl, pedido.itens, pedido.chamadas) : { citacoes: [] };
+  // Só as citações: a lista é da Prévia e do PDF (doProcessadorNoWorker).
+  const pronto = pedido.itens.length ? await motorDaLista.citar(csl, pedido.itens, pedido.chamadas, false) : { citacoes: [] };
   return citacoesDoEstilo(doc, perfil, csl, pronto.citacoes);
 }
 

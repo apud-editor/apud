@@ -28,6 +28,11 @@ declare module "citeproc" {
     makeBibliography(): [ParametrosDaLista, string[]] | false;
     /** Monta as citações do texto, na ordem, do zero: [código da citação, número da nota, texto]. */
     rebuildProcessorState(citacoes: unknown[], formato?: string, naoCitadas?: string[]): Array<[string, number, string]>;
+    /**
+     * Refaz uma chamada, com as de antes e as de depois (o código e o número da nota de cada uma):
+     * devolve as chamadas que mudaram, com a posição, o texto e o código (14a-2).
+     */
+    processCitationCluster(citacao: unknown, antes: Array<[string, number]>, depois: Array<[string, number]>, formato?: string): [unknown, Array<[number, string, string]>];
   }
 
   const CSL: {

@@ -239,6 +239,31 @@ interface EstiloPronto {
   /** O último pedido de citações deixou obras não citadas no processador (5d). */
   comNaoCitadas?: boolean;
   itens: Map<string, ItemCsl>;
+  /** As citações que o processador tem agora (14a-2), para refazer só as que mudaram. */
+  citacoes?: CitacoesNoProcessador;
+}
+
+/**
+ * As citações que o processador tem agora, depois do último pedido (14a-2): o
+ * pedido seguinte que só muda uma citação, ou põe uma nova, refaz só ela
+ * (`processCitationCluster`), e não todas (`rebuildProcessorState`). Num
+ * trabalho com 400 citações, 1 a 10 ms em vez de 100 a 150 ms.
+ */
+interface CitacoesNoProcessador {
+  /** O pedido inteiro que deixou o processador assim (o estilo, as obras e as chamadas). */
+  chave: string;
+  /** As obras, como texto: com outras obras, refaz tudo. */
+  obras: string;
+  /** As obras não citadas (a original de um apud, 5d), como texto: mudou, refaz tudo. */
+  naoCitadas: string;
+  /** Cada chamada do pedido, na ordem, como texto ("" quando vazia: a obra foi apagada). */
+  chamadas: string[];
+  /** O código de cada chamada no processador, na ordem ("" quando vazia). */
+  codigos: string[];
+  /** A citação montada, pelo código. */
+  html: Map<string, string>;
+  /** Para o código da próxima chamada nova. */
+  proximo: number;
 }
 
 /** Os estilos já preparados: ler o estilo da APA leva quase meio segundo, uma vez por sessão. */
@@ -291,6 +316,8 @@ export function prepararEstilo(csl: string): void {
 
 /** Põe as obras no processador. O citeproc-js não relê uma obra que ele já tem: as que mudaram saem e voltam. */
 function porAsObras(estilo: EstiloPronto, itens: ItemCsl[]): string[] {
+  // As citações guardadas valiam para as obras de antes (uma lista monta só as de um capítulo).
+  estilo.citacoes = undefined;
   const ids = itens.map((i) => i.id);
   const novas = new Map(itens.map((i) => [i.id, JSON.stringify(i)]));
   const mudaram = ids.filter((id) => estilo.obras.has(id) && estilo.obras.get(id) !== novas.get(id));
@@ -489,46 +516,100 @@ export interface ObraNaChamada {
 export interface CitacoesDoEstilo {
   /** Uma por chamada, na ordem: os pedaços com as marcas (vazia quando o estilo não tem essa forma). */
   citacoes: PedacoDaLista[][];
-  lista: ListaPronta;
+  /** A lista, quando pedida: o editor só precisa das citações, e a lista custa tanto quanto elas (14a-2). */
+  lista?: ListaPronta;
 }
 
 /** As últimas citações montadas: o editor pede de novo a cada pausa na digitação. */
 const citacoesGuardadas = new Map<string, CitacoesDoEstilo>();
 const MAXIMO_DE_CITACOES = 4;
 
+/** Uma chamada como o processador a recebe. */
+const chamadaNoProcessador = (citationID: string, citationItems: ObraNaChamada[]) => ({ citationID, citationItems, properties: { noteIndex: 0 } });
+
+/**
+ * Refaz só a chamada que mudou ou a que entrou (14a-2), quando o processador já
+ * tem as citações do pedido de antes, com as mesmas obras: o
+ * `processCitationCluster` do citeproc-js refaz a chamada e devolve também as
+ * outras que mudaram com ela (os números de depois, num estilo numérico).
+ * Devolve false quando a mudança é outra (apagar uma chamada, várias de uma
+ * vez, obras novas): aí o processador refaz todas.
+ */
+function soAsQueMudaram(estilo: EstiloPronto, antes: CitacoesNoProcessador, chamadas: string[], validas: ObraNaChamada[][]): boolean {
+  const pares = (codigos: string[]) => codigos.filter(Boolean).map((c): [string, number] => [c, 0]);
+  const refazer = (k: number, codigo: string, codigos: string[]) => {
+    const [, mudadas] = estilo.motor.processCitationCluster(chamadaNoProcessador(codigo, validas[k]), pares(codigos.slice(0, k)), pares(codigos.slice(k + 1)));
+    for (const [, html, id] of mudadas) antes.html.set(id, html);
+  };
+  if (chamadas.length === antes.chamadas.length) {
+    const mudaram = chamadas.flatMap((c, k) => (c === antes.chamadas[k] ? [] : [k]));
+    // Uma chamada que fica vazia (ou deixa de ser) muda a lista de chamadas do processador: refaz tudo.
+    if (mudaram.length > 3 || mudaram.some((k) => !chamadas[k] || !antes.chamadas[k])) return false;
+    for (const k of mudaram) refazer(k, antes.codigos[k], antes.codigos);
+    antes.chamadas = chamadas;
+    return true;
+  }
+  if (chamadas.length !== antes.chamadas.length + 1) return false;
+  // Uma chamada nova: o começo e o fim iguais, e ela no meio.
+  let k = 0;
+  while (k < antes.chamadas.length && chamadas[k] === antes.chamadas[k]) k++;
+  if (!chamadas[k] || chamadas.slice(k + 1).some((c, j) => c !== antes.chamadas[k + j])) return false;
+  const codigo = `apud-n${antes.proximo++}`;
+  const codigos = [...antes.codigos.slice(0, k), codigo, ...antes.codigos.slice(k)];
+  refazer(k, codigo, codigos);
+  antes.chamadas = chamadas;
+  antes.codigos = codigos;
+  return true;
+}
+
 /**
  * Monta as citações no texto de um estilo importado, na ordem do texto, e a
  * lista de referências, no mesmo processador: as letras (2020a), a numeração e
  * os desempates das citações e da lista batem. Num estilo importado, quem sabe
  * a forma da citação é o estilo (decisão 17): numérica, autor e data, autor e
- * página.
+ * página. Sem `comLista`, só as citações (o editor, 14a-2).
  */
-export function montarCitacoes(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][]): CitacoesDoEstilo {
+export function montarCitacoes(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][], comLista = true): CitacoesDoEstilo {
   const chave = `${csl}\u0000${JSON.stringify(itens)}\u0000${JSON.stringify(chamadas)}`;
-  const guardadas = citacoesGuardadas.get(chave);
-  if (guardadas) {
-    guardar(citacoesGuardadas, chave, guardadas, MAXIMO_DE_CITACOES);
-    return guardadas;
-  }
   const estilo = estiloPronto(csl);
-  const ids = porAsObras(estilo, itens);
-  const conhecidas = new Set(ids);
+  const guardadas = citacoesGuardadas.get(chave);
+  // A lista só sai do processador enquanto ele está com as citações deste pedido.
+  const comALista = (feitas: CitacoesDoEstilo): CitacoesDoEstilo =>
+    comLista && !feitas.lista && estilo.citacoes?.chave === chave ? { ...feitas, lista: listaDoProcessador(estilo, itens.length > 0) } : feitas;
+  if (guardadas && (guardadas.lista || !comLista || estilo.citacoes?.chave === chave)) {
+    const feitas = comALista(guardadas);
+    guardar(citacoesGuardadas, chave, feitas, MAXIMO_DE_CITACOES);
+    return feitas;
+  }
   // Cada chamada leva só as obras que existem (uma referência apagada fica de fora).
+  const conhecidas = new Set(itens.map((i) => i.id));
   const validas = chamadas.map((c) => c.filter((o) => conhecidas.has(o.id)));
-  const pedidas = validas.flatMap((c, i) => (c.length ? [{ citationID: `apud-${i}`, citationItems: c, properties: { noteIndex: 0 } }] : []));
   // As obras da lista que nenhuma chamada leva (a obra original de um apud, 5d, que o Apud escreve
   // no texto) vão como "não citadas": o processador as põe na lista mesmo assim.
   const nasChamadas = new Set(validas.flat().map((o) => o.id));
-  const naoCitadas = ids.filter((id) => !nasChamadas.has(id));
-  const feitas = pedidas.length ? estilo.motor.rebuildProcessorState(pedidas, "apud", naoCitadas) : [];
-  if (pedidas.length && naoCitadas.length) estilo.comNaoCitadas = true;
-  const porChamada = new Map(feitas.map(([id, , html]) => [id, html]));
-  const citacoes = validas.map((_, i) => {
-    const html = porChamada.get(`apud-${i}`) ?? "";
+  const naoCitadas = itens.map((i) => i.id).filter((id) => !nasChamadas.has(id));
+  const obras = JSON.stringify(itens);
+  const textos = validas.map((c) => (c.length ? JSON.stringify(c) : ""));
+  const antes = estilo.citacoes;
+  const deAntes = antes && antes.obras === obras && antes.naoCitadas === JSON.stringify(naoCitadas) && soAsQueMudaram(estilo, antes, textos, validas);
+  let agora: CitacoesNoProcessador;
+  if (deAntes) {
+    agora = { ...antes, chave };
+  } else {
+    porAsObras(estilo, itens);
+    const codigos = validas.map((c, i) => (c.length ? `apud-${i}` : ""));
+    const pedidas = validas.flatMap((c, i) => (c.length ? [chamadaNoProcessador(codigos[i], c)] : []));
+    const feitas = pedidas.length ? estilo.motor.rebuildProcessorState(pedidas, "apud", naoCitadas) : [];
+    if (pedidas.length && naoCitadas.length) estilo.comNaoCitadas = true;
+    agora = { chave, obras, naoCitadas: JSON.stringify(naoCitadas), chamadas: textos, codigos, html: new Map(feitas.map(([id, , html]) => [id, html])), proximo: 0 };
+  }
+  estilo.citacoes = agora;
+  const citacoes = agora.codigos.map((codigo) => {
+    const html = codigo ? (agora.html.get(codigo) ?? "") : "";
     // "[NO_PRINTED_FORM]": o estilo não tem essa forma (só o autor, num estilo numérico).
     return !html || html.includes("NO_PRINTED_FORM") ? [] : juntarPedacos(pedacosDoHtml(html));
   });
-  const resultado: CitacoesDoEstilo = { citacoes, lista: listaDoProcessador(estilo, ids.length > 0) };
+  const resultado = comALista({ citacoes });
   guardar(citacoesGuardadas, chave, resultado, MAXIMO_DE_CITACOES);
   return resultado;
 }

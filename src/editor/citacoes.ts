@@ -52,6 +52,9 @@ export function distribuirCitacoes(doc: NoPM, calcular: CalcularCitacoes, opcoes
   return montadas instanceof Promise ? montadas.then((m) => casar(nos, m, blocos, opcoes)) : casar(nos, montadas, blocos, opcoes);
 }
 
+/** As duas montagens dizem o mesmo (o texto, os avisos e a forma automática). */
+const mesmaMontada = (a: CitacaoMontada, b: CitacaoMontada) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
 /**
  * Guarda o texto de cada citação na norma. Cada peça do editor (nó) tem o seu
  * texto; um nó que não mudou continua com o texto que tinha até a próxima
@@ -105,7 +108,11 @@ export class CitacoesNoTexto extends EventTarget {
     const vez = ++this.pedido;
     const aplicar = (feito: Distribuicao) => {
       if (feito) {
-        for (const [no, m] of feito.pares) this.montadas.set(no, m);
+        // A citação que sai igual guarda o mesmo objeto: a peça do editor só se redesenha quando o texto muda (14a-2).
+        for (const [no, m] of feito.pares) {
+          const antes = this.montadas.get(no);
+          this.montadas.set(no, antes && mesmaMontada(antes, m) ? antes : m);
+        }
         this.avisosDoTexto = feito.avisos;
       }
       this.versao++;
