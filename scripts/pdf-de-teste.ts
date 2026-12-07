@@ -3,7 +3,7 @@
 
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
-import { carregarNorma, comoNaNorma, documentoDeProva, mapearImagens, modeloComImagemDeFundo, normaDoModeloDaPessoa } from "./prova-lib";
+import { carregarNorma, comoNaNorma, documentoDeProva, mapearImagens, modeloComImagemDeFundo, modeloDaPessoaCom, normaDoModeloDaPessoa } from "./prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import type { Documento } from "../src/documento/modelo";
 import type { ModeloResolvido } from "../src/modelos/tipos";
@@ -41,6 +41,18 @@ export function montar(arquivo: string, ajustes: Record<string, string> = {}, mu
   const n = carregarNorma(arquivo, ajustes);
   const prova = mudar(documentoDeProva().documento);
   const doc = tudoDaAbertura ? prova : comoNaNorma(prova, n.modelo);
+  return { doc, modelo: n.modelo, typst: documentoParaTypst(doc, n.modelo, { titulo: "Documento de prova", csl: n.csl }) };
+}
+
+/** 3n-2a: o documento de prova num modelo da pessoa feito de uma norma, com regras próprias. */
+export function montarNoModeloDaPessoa(
+  base: string,
+  regras: [elemento: string, propriedade: string, valor: string][],
+  mudar: (d: Documento) => Documento = (d) => d,
+  ajustes: Record<string, string> = {},
+) {
+  const n = normaDoModeloDaPessoa(modeloDaPessoaCom(base, "Modelo da faculdade", regras), ajustes);
+  const doc = comoNaNorma(mudar(documentoDeProva().documento), n.modelo);
   return { doc, modelo: n.modelo, typst: documentoParaTypst(doc, n.modelo, { titulo: "Documento de prova", csl: n.csl }) };
 }
 

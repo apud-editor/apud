@@ -158,6 +158,22 @@ export function modeloDaUniversidadeComLogo(): Modelo {
 }
 
 /**
+ * 3n-2a: um modelo da pessoa feito a partir de uma norma, com regras próprias
+ * (o elemento, a propriedade e o valor escrito, como no Editor de modelo). É o
+ * jeito de testar o valor de uma regra que a norma fixa.
+ */
+export function modeloDaPessoaCom(base: string, nome: string, regras: [elemento: string, propriedade: string, valor: string][]): Modelo {
+  const diferencas = new Map<string, Map<string, ValorNoModelo>>();
+  for (const [el, nomeDaRegra, texto] of regras) {
+    const lido = propriedade(el, nomeDaRegra)!.tipo.ler(texto, nomeDaRegra);
+    if (!lido.ok) throw new Error(lido.erro);
+    const valor: ValorNoModelo = { valor: lido.valor, texto: lido.texto, origem: "Manual da faculdade (teste)", situacao: { tipo: "confirmada" }, de: nome };
+    diferencas.set(el, (diferencas.get(el) ?? new Map()).set(nomeDaRegra, valor));
+  }
+  return modeloAPartirDe(carregarModelo(base), nome, { codigo: "m-3a2a3a2a3a2a", data: "08/12/2026", diferencas });
+}
+
+/**
  * 3n-1a: um modelo da pessoa feito a partir da ABNT com a imagem de fundo (o
  * papel timbrado), como o Editor de modelo faz. A imagem é a logo de
  * testes/trabalho-de-teste (o desenho não importa: só o lugar dela na página).

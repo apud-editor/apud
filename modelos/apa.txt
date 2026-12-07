@@ -139,6 +139,10 @@ tabelas e figuras, nota: abaixo         | APA 7 (site da APA; checklist da APA)
 tabelas e figuras, posição: no texto, depois da primeira menção | APA 7 (checklist da APA)
 espaço antes e depois: 1 linha          | APA 7 (site da APA: tabela ou figura na mesma página do texto)
 posição: centralizada                   | APA 7, que não fixa a posição | ajustável
+# 3n-2a: o número e o título acima da tabela e da figura, junto da margem esquerda.
+lugar da identificação: em cima         | APA 7 (site da APA)
+alinhamento da identificação: à esquerda | APA 7 (site da APA)
+alinhamento da fonte: à esquerda        | APA 7 (site da APA)
 
 == Ilustrações › Tabela ==
 rótulo: Tabela                          | APA 7 (site da APA)

@@ -127,6 +127,10 @@ numeração: sequência                     | Em branco
 posição: centralizada                    | valor do código da versão 1
 largura do título e da fonte: largura do texto  | valor do código da versão 1
 espaço antes e depois: 1 linha           | Em branco
+# 3n-2a (ideia 18): a identificação em cima ou embaixo, e o alinhamento dela e o da fonte.
+lugar da identificação: em cima          | Em branco
+alinhamento da identificação: à esquerda | Em branco
+alinhamento da fonte: à esquerda         | Em branco
 
 == Ilustrações › Tabela ==
 rótulo: Tabela                           | valor do código da versão 1

@@ -181,6 +181,10 @@ largura do título e da fonte: largura da ilustração | NBR 14724:2024 (Unesp)
 # ilustração e da tabela nem a posição na página; o padrão é o costume dos manuais.
 posição: centralizada                   | NBR 14724:2024, que não fixa a posição | ajustável
 espaço antes e depois: 1 linha          | NBR 14724:2024, que não fixa o espaço | ajustável
+# 3n-2a: a identificação na parte superior (5.8); o alinhamento dela e o da fonte, a norma não fixa.
+lugar da identificação: em cima         | NBR 14724:2024, 5.8
+alinhamento da identificação: à esquerda | NBR 14724:2024, que não fixa o alinhamento | ajustável
+alinhamento da fonte: à esquerda        | NBR 14724:2024, que não fixa o alinhamento | ajustável
 tabelas, identificação e fonte: iguais às das ilustrações | NBR 14724:2024 (Unesp)
 
 == Ilustrações › Tabela ==
