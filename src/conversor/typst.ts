@@ -1988,8 +1988,12 @@ const ALINHAMENTO_TYPST: Record<string, string> = { "à esquerda": "left", centr
  *   ABNT: "Figura 1 – Título"; embaixo, "Fonte: ..." e a nota, em fonte menor e espaço simples.
  *   APA:  "Figura 1" em negrito; o título em itálico na linha de baixo; embaixo, "Nota." em itálico,
  *         com a nota e a fonte (a atribuição) dentro dela.
+ *
+ * As citações são montadas na ordem de leitura, a mesma do editor (textosDosBlocos):
+ * o título, o `meio` (as células da tabela), a fonte e a nota. Uma regra que depende
+ * de a obra já ter sido citada (a sigla na primeira citação) sai no mesmo lugar nos dois.
  */
-function identificacao(b: Figura | Tabela, m: Medidas, e: Escrita): { acima: string[]; abaixo: string[]; titulo: string; numero: string } {
+function identificacao(b: Figura | Tabela, m: Medidas, e: Escrita, meio?: () => void): { acima: string[]; abaixo: string[]; titulo: string; numero: string } {
   const il = m.ilustracoes;
   // O número é contado antes, na ordem do texto (modelos/ilustracoes.ts). Na APA, toda ilustração é Figura.
   const { rotulo, numeroEscrito: n } = m.numeros.get(b)!;
@@ -1997,6 +2001,7 @@ function identificacao(b: Figura | Tabela, m: Medidas, e: Escrita): { acima: str
   const etiqueta = m.etiquetas.get(b);
   const marca = etiqueta ? `#metadata(none) <${etiqueta}>` : "";
   const titulo = trechosParaTypst(b.titulo, e);
+  meio?.();
   const fonte = b.fontePropria ? escaparTexto(il.fonteSua) : trechosParaTypst(b.fonte, e);
   const nota = b.nota ? trechosParaTypst(b.nota, e) : "";
   const linha = (conteudo: string, abaixo: string) => `#block(above: 0pt, below: ${abaixo}, sticky: true)[${conteudo}]`;
@@ -2073,10 +2078,16 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
 function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   const il = ilustracaoDoBloco(b, m);
   const e: Escrita = { ...escrita, naTabela: true };
-  const { acima, abaixo, titulo, numero: n } = identificacao(b, m, e);
+  // O texto de cada célula, escrito uma vez só, entre o título e a fonte (a ordem do editor,
+  // textosDosBlocos): todas as células, também as cobertas por uma junção, como o editor as conta.
+  // A grade e a medida da primeira coluna leem daqui, sem montar a citação de novo.
+  const daCelula = new Map<Trecho[], string>();
+  const escreverAsCelulas = () => b.linhas.forEach((linha) => linha.forEach((c) => daCelula.set(c, trechosParaTypst(c, e))));
+  const { acima, abaixo, titulo, numero: n } = identificacao(b, m, e, escreverAsCelulas);
+  const textoDaCelula = (c: Trecho[]) => daCelula.get(c)!;
   const colunas = b.linhas[0]?.length ?? 1;
   const fio = il.fios ? "table.hline(stroke: 0.5pt)," : "";
-  const celula = (c: Trecho[]) => `[${trechosParaTypst(c, e)}],`;
+  const celula = (c: Trecho[]) => `[${textoDaCelula(c)}],`;
   const cabecalho = b.linhas.slice(0, b.cabecalho);
   const corpo = b.linhas.slice(b.cabecalho);
   // Sem linhas no corpo não há o que continuar (e as marcas não teriam onde ficar).
@@ -2102,7 +2113,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
           .flat()
           .map((c, k, todas) => {
             const marcas = !marcar ? "" : `${k === 0 ? `#metadata(none)<${inicio}>` : ""}${k === todas.length - linhas[linhas.length - 1].length ? `#metadata(none)<${fim}>` : ""}`;
-            return marcas ? `[${marcas}${trechosParaTypst(c, e)}],` : celula(c);
+            return marcas ? `[${marcas}${textoDaCelula(c)}],` : celula(c);
           })
           .join(" ");
   const celulasDaGrade = (de: number, quantas: number, marcar: boolean) => {
@@ -2120,7 +2131,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
           ...(j && j.linhas > 1 ? [`rowspan: ${j.linhas}`] : []),
           ...(a ? [`align: ${ALINHAMENTO_TYPST[a] ?? "left"}`] : []),
         ];
-        const conteudo = `[${marcas}${trechosParaTypst(c, e)}]`;
+        const conteudo = `[${marcas}${textoDaCelula(c)}]`;
         saida.push(opcoes.length ? `table.cell(${opcoes.join(", ")})${conteudo},` : `${conteudo},`);
       });
     }
@@ -2232,7 +2243,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   if (juntaAPrimeira) {
     const daPrimeira = b.linhas.flatMap((linha, l) => {
       const j = juncoes.get(chaveDaCelula(l, 0));
-      return mapa[l][0].dona && !(j && j.colunas > 1) ? [`[${trechosParaTypst(linha[0], e)}]`] : [];
+      return mapa[l][0].dona && !(j && j.colunas > 1) ? [`[${textoDaCelula(linha[0])}]`] : [];
     });
     const letra = il.tamanhoDaTabela ? `set text(size: ${il.tamanhoDaTabela}); ` : "";
     return [

@@ -19,6 +19,8 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 3. **Se fizer falta no uso (14b-2):**
    - o estilo pronto escolhido no trabalho não leva cópia no .apud (vem do programa; o de um modelo leva). Se o Apud trocar o arquivo, o trabalho segue o novo. A cópia entraria na cópia do modelo do trabalho (`estiloEscolhido`, src/modelos/ajustes.ts);
    - o cartão da citação de várias obras ("(1, 2)") não mostra os números: o motor só diz as obras, e não qual número é de qual (src/editor/cartao-da-citacao.ts).
+   - **a nota antes da fonte na APA** (a ordem na tabela, 07/12/2026): com "*Nota.*" e a fonte dentro dela (APA 7, 7.14), o PDF mostra a nota antes da fonte, mas o editor e o motor seguem título, células, fonte, nota (a ordem das peças do editor, igual em todo modelo). A diferença só aparece com a mesma obra citada na nota e na fonte da mesma tabela, numa regra de primeira vez. A saída possível: só na APA, montar na ordem do PDF e devolver na ordem das peças (`montarTodas`, src/citacoes/todas.ts; `identificacao`, src/conversor/typst.ts);
+   - **"Fonte:¹" na ABNT numérica sobrescrita** (a ordem na tabela, 07/12/2026): a fonte de uma tabela que é só uma citação sobrescrita cola no rótulo, porque a chamada sobrescrita cola na palavra de antes (`pedacosParaTypst`, 14a-1).
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
