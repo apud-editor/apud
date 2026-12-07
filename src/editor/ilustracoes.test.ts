@@ -105,6 +105,14 @@ describe("opções da figura e da tabela", () => {
     expect(blocosDe(volta)[0]).toEqual(figura);
   });
 
+  it("“Ocupar as duas colunas” (3n-4b) vai e volta pelo bloco, na figura e na tabela", () => {
+    const e = estado([figura]);
+    const ligada = e.apply(mudarIlustracao(e, 0, { duasColunas: true })!);
+    expect(blocosDe(ligada)[0]).toEqual({ ...figura, duasColunas: true });
+    const desligada = ligada.apply(mudarIlustracao(ligada, 0, { duasColunas: false })!);
+    expect(blocosDe(desligada)[0]).toEqual(figura);
+  });
+
   it("trocar a imagem muda só o código", () => {
     const e = estado([figura]);
     const depois = e.apply(mudarIlustracao(e, 0, { imagem: "img2" })!);

@@ -67,6 +67,14 @@ function estiloDeNotasDoModelo(modelo: ModeloResolvido, nome: string | undefined
  * fim do trabalho, ela vale como contínua: as notas saem num bloco só, e o
  * número não se repetiria nele.
  */
+/**
+ * O texto do trabalho sai em duas colunas (3n-1a, regra "colunas" da Página). É o que o editor lê para oferecer, na
+ * figura e na tabela, o "Ocupar as duas colunas" (3n-4b): com uma coluna, o dado do bloco não muda nada.
+ */
+export function textoEmDuasColunas(modelo: ModeloResolvido): boolean {
+  return valorEfetivo(modelo, "pagina", "colunas")?.texto === "duas";
+}
+
 export function numeracaoPorCapitulo(modelo: ModeloResolvido): boolean {
   return (
     valorEfetivo(modelo, "nota", "numeração das notas")?.texto === NUMERACOES_DAS_NOTAS.capitulo &&
