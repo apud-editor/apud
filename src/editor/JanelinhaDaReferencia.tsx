@@ -7,7 +7,7 @@
 
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { textoDaReferencia } from "../citacoes/lista";
+import { semAMargem, textoDaReferencia, type ReferenciaPronta } from "../citacoes/lista";
 import { textoDaReferenciaAMao } from "../citacoes/a-mao-na-tela";
 import { escrevendoAMao, movendoNaLista, noAutomatico, noLugarDoEstilo, type ParaOnde } from "../citacoes/lista-na-tela";
 import { gravarNoBloco, listasDoBloco, mudancasDoNo, PedacosDaLista } from "../telas/ListaDeReferenciasNoTexto";
@@ -48,6 +48,9 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
   const listaDoEstilo = (naPrincipal ? dados?.estilo : dados?.consultadas) ?? [];
   const avisos = ((naPrincipal ? prontas?.principal.avisos : prontas?.consultadas?.avisos) ?? []).filter((a) => a.referencia === estado.referencia);
 
+  // No sistema numérico do Apud (14a), o número da lista não se escreve à mão: o Apud o mantém.
+  const semONumero = <T extends ReferenciaPronta>(r: T): ReferenciaPronta => (dados?.ordem?.numerica ? semAMargem(r) : r);
+
   const fechar = () => {
     controle.fechar();
     aoFechar?.();
@@ -64,8 +67,8 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
   };
   const guardarTexto = () => {
     if (texto === null || !estilo) return;
-    const antes = ref ? textoDaReferenciaAMao(ref.pedacos) : "";
-    if (texto.trim() && texto !== antes) gravar({ aMao: escrevendoAMao(mudancas.aMao, estado.referencia, texto, textoDaReferencia(estilo)) });
+    const antes = ref ? textoDaReferenciaAMao(semONumero(ref).pedacos) : "";
+    if (texto.trim() && texto !== antes) gravar({ aMao: escrevendoAMao(mudancas.aMao, estado.referencia, texto, textoDaReferencia(semONumero(estilo))) });
     setTexto(null);
   };
   const ordem = dados?.ordem;
@@ -168,7 +171,7 @@ function Aberta({ estado, controle, listas, editor, aoFechar }: Props & { estado
             ))}
           </div>
           <div className="jc-acoes lr-acoes">
-            <button type="button" className="mini" onClick={() => setTexto(textoDaReferenciaAMao(ref.pedacos))}>
+            <button type="button" className="mini" onClick={() => setTexto(textoDaReferenciaAMao(semONumero(ref).pedacos))}>
               {aMao ? "Mudar o texto…" : "Escrever à mão…"}
             </button>
             {aMao && (

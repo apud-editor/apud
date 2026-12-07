@@ -11,6 +11,7 @@ import type { PerfilResolvido } from "../perfis";
 import {
   documentoVazio,
   ehCitacao,
+  ehNota,
   obrasDaCitacao,
   textosDosBlocos,
   type Bloco,
@@ -65,7 +66,7 @@ export const textoDaCitacao = (m: CitacaoMontada): string => pedacosComoTexto(m.
 // Avisos sobre o texto como um todo (nada disso impede o PDF)
 
 export interface AvisoDoTexto {
-  tipo: "sem-lista" | "lista-repetida" | "capitulo-sem-lista";
+  tipo: "sem-lista" | "lista-repetida" | "capitulo-sem-lista" | "notas-no-numerico";
   mensagem: string;
 }
 
@@ -77,8 +78,11 @@ export interface AvisoDoTexto {
  *   aviso é o do capítulo com citações e sem o bloco no fim: as obras dele saem
  *   na lista de outro capítulo.
  * Fala sem referência não conta: ela não vai para a lista.
+ * - (14a) o sistema numérico e notas de rodapé, quando o modelo não as aceita
+ *   juntos ("sistema numérico, com notas explicativas: não pode", a ABNT):
+ *   o Apud avisa e não impede, porque a pessoa pode precisar da nota.
  */
-export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; semCitacao?: boolean } = {}): AvisoDoTexto[] {
+export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; semCitacao?: boolean; numericoSemNotas?: boolean } = {}): AvisoDoTexto[] {
   const listas = blocos.filter((b) => b.tipo === "referencias").length;
   const citaObras = citacoesDoTexto(blocos).some((c) => obrasDaCitacao(c).length > 0);
   const avisos: AvisoDoTexto[] = [];
@@ -94,6 +98,12 @@ export function avisosDoTexto(blocos: Bloco[], opcoes: { porCapitulo?: boolean; 
     avisos.push({
       tipo: "lista-repetida",
       mensagem: `A lista de referências aparece ${listas} vezes. Deixe só uma: apague as outras.`,
+    });
+  }
+  if (opcoes.numericoSemNotas && textosDosBlocos(blocos).some((trechos) => trechos.some(ehNota))) {
+    avisos.push({
+      tipo: "notas-no-numerico",
+      mensagem: "No sistema numérico, a norma não usa notas de rodapé: o número da nota se confunde com o da citação. Passe o conteúdo das notas para o texto ou troque o sistema de chamada.",
     });
   }
   return avisos;

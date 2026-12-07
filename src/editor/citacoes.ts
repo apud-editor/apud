@@ -35,6 +35,8 @@ function casar(nos: { no: NoPM }[], montadas: CitacaoMontada[], blocos: Bloco[],
 export interface OpcoesDosAvisos {
   porCapitulo?: boolean;
   semCitacao?: boolean;
+  /** O sistema numérico, num modelo que não aceita notas de rodapé com ele (14a). */
+  numericoSemNotas?: boolean;
 }
 
 /**

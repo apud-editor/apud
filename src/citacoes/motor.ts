@@ -51,6 +51,7 @@ import {
 import { autoresDaChamadaDoItem, type ItemCsl } from "./csl-json";
 import { ehNomeCompleto } from "./nome-completo";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
+import { comIntervalos, formaDoNumero, numeraPeloApud, numerosDasObras, sinaisDoNumero } from "./numerico";
 
 /**
  * Um pedaço do texto de uma citação. O motor do Apud só usa o itálico; uma
@@ -170,6 +171,11 @@ export interface Motor {
    * "apud" (citacoes/do-estilo.ts).
    */
   original(c: Extract<Citacao, { tipo: "apud" }>): Pedaco[];
+  /**
+   * No sistema numérico do Apud (14a), o número de cada obra da lista, pela
+   * ordem da primeira citação (citacoes/numerico.ts). Sem ele, o autor e data.
+   */
+  numeros?: Map<string, number>;
 }
 
 // ---------------------------------------------------------------------------
@@ -296,9 +302,12 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   const obras = new Map<string, Obra>([...naLista, ...soNoTexto].map((id) => [id, { modelo: naChamada(comOsAutoresDaChamada(porId.get(id)!, preparadas[id])), item: preparadas[id] }]));
   const jaCitadas = new Set<string>();
 
-  const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista) };
+  // O sistema numérico (14a): nos estilos do Apud, o Apud numera as obras da lista pela ordem da primeira citação.
+  const numeros = numeraPeloApud(perfil) ? numerosDasObras(naLista) : undefined;
+  const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), ...(numeros ? { numeros } : {}) };
   return {
     perfil,
+    ...(numeros ? { numeros } : {}),
     origem: origemDasCitacoes(perfil),
     itens: naLista.map((id) => preparadas[id]),
     citadas: naLista,
@@ -332,6 +341,8 @@ interface Contexto {
   jaCitadas: Set<string>;
   /** As que vão para a lista. */
   naLista: Set<string>;
+  /** No sistema numérico (14a), o número de cada obra da lista. */
+  numeros?: Map<string, number>;
 }
 
 // ---------------------------------------------------------------------------
@@ -746,6 +757,11 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
   const obras = [...(original && ctx.naLista.has(original) ? [original] : []), ...obrasDaCitacao(c).map((o) => o.referencia)].filter((id) => ctx.naLista.has(id));
   let pedacos: Pedaco[];
 
+  // O sistema numérico (14a): a chamada pelo número da obra. A citação sem nenhuma obra numerada
+  // (só obras fora da lista, a fala de participante) segue no autor e data, como antes.
+  const numerica = ctx.numeros && chamadaNumerica(c, ctx, forma, ctx.numeros);
+  if (numerica) return comAMao(c, { pedacos: juntar(numerica), obras, avisos });
+
   // "Só o ano" (5c): a pessoa escreveu o nome no texto; a citação põe só "(2025, p. 3)".
   const sozinha = c.tipo === "narrativa" ? c.obra : c.tipo === "parenteses" && c.obras.length === 1 ? c.obras[0] : undefined;
   if (forma === "só o ano" && sozinha) {
@@ -797,6 +813,98 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
       break;
   }
   return comAMao(c, { pedacos: juntar(pedacos), obras, avisos });
+}
+
+// ---------------------------------------------------------------------------
+// O sistema numérico (14a)
+
+const sup = (texto: string): Pedaco => ({ texto, sobrescrito: true });
+
+/**
+ * A chamada numérica (14a), no lugar da de autor e data, quando a citação tem
+ * ao menos uma obra numerada. Devolve undefined para seguir no autor e data: a
+ * fala de participante, a citação só de obras fora da lista e a obra apagada.
+ *
+ * As formas (o número entre parênteses; entre colchetes, o mesmo com [ ]):
+ *   - uma obra: (1), (1, p. 15), (1, p. 15, grifo nosso);
+ *   - várias obras, em ordem crescente: (1, 3-5); se alguma tem página ou
+ *     texto livre, separadas por ponto e vírgula, sem intervalo: (1, p. 15; 3);
+ *   - narrativa: Silva (1); "só o ano": (1);
+ *   - apud: (Freud, 1915 apud 3, p. 12); com a original na lista, (2 apud 3, p. 12);
+ *   - a obra fora da lista (5f-1a) vai no autor e data, depois dos números,
+ *     dentro dos mesmos sinais: (1; Brasil, 1988).
+ * No sobrescrito, sobem o número e o localizador; o que é do Apud fica na
+ * linha: antes, o texto livre e a original do apud (Freud, 1915 apud³); depois,
+ * entre parênteses, o grifo, a tradução, o texto livre e as obras fora da
+ * lista (³ (grifo nosso)).
+ */
+function chamadaNumerica(c: Citacao, ctx: Contexto, forma: FormaDoAutor, numeros: Map<string, number>): Pedaco[] | undefined {
+  const { regras } = ctx;
+  const comNumero = (o: ObraCitada) => numeros.has(o.referencia) && ctx.obras.has(o.referencia);
+  const lidas = c.tipo === "parenteses" ? c.obras : c.tipo === "narrativa" || c.tipo === "apud" ? [c.obra] : [];
+  const numeradas = lidas.filter(comNumero);
+  if (!numeradas.length) return undefined;
+  const fora = lidas.filter((o) => !comNumero(o));
+  const sobrescrito = formaDoNumero(regras) === "sobrescrito";
+  const [abre, fecha] = sinaisDoNumero(formaDoNumero(regras));
+  const traco = regras.texto("citação, traço entre páginas");
+  const ordenadas = [...numeradas].sort((a, b) => numeros.get(a.referencia)! - numeros.get(b.referencia)!);
+
+  // O que fica na linha antes dos números (no sobrescrito) e o que vai entre parênteses depois deles.
+  const antesNaLinha: Pedaco[] = [];
+  const depoisNaLinha: Pedaco[][] = [];
+  const naChamada = (o: ObraCitada): string => {
+    const n = String(numeros.get(o.referencia));
+    if (!sobrescrito) {
+      // No apud, o texto livre antes abre a chamada, antes da original: (cf. Freud, 1915 apud 3).
+      const antes = c.tipo === "apud" ? undefined : o.antes?.trim();
+      return `${antes ? `${antes} ` : ""}${comODepois([n, complemento(o, regras)].filter(Boolean).join(", "), o.depois)}`;
+    }
+    // O texto antes da primeira obra fica na linha (cf.¹); o de outra obra sobe com o número dela (¹ʼ ᵛᵉʳ ᵗᵃᵐᵇéᵐ ²), como nos parênteses.
+    const antes = o.antes?.trim();
+    const primeira = o === ordenadas[0];
+    if (antes && primeira) antesNaLinha.push(t(`${antes} `));
+    const comOAntes = (x: string) => (antes && !primeira ? `${antes} ${x}` : x);
+    const extras = comODepois(complemento({ referencia: o.referencia, ...(o.grifo ? { grifo: o.grifo } : {}), ...(o.traducao ? { traducao: o.traducao } : {}) }, regras), o.depois);
+    if (extras) depoisNaLinha.push([t(extras)]);
+    return comOAntes(o.localizador ? `${n}, ${localizadorComoTexto(o.localizador, regras)}` : n);
+  };
+  const textos = ordenadas.map(naChamada);
+  const soNumeros = textos.every((x, i) => x === String(numeros.get(ordenadas[i].referencia)));
+  const numerosDaChamada = soNumeros ? comIntervalos(ordenadas.map((o) => numeros.get(o.referencia)!), traco) : textos.join("; ");
+
+  // As obras fora da lista (e a apagada), no autor e data do Apud.
+  const foraNaChamada = fora.length ? entreParenteses(fora, ctx).slice(1, -1) : [];
+  if (sobrescrito && foraNaChamada.length) depoisNaLinha.push(foraNaChamada);
+
+  // Na citação de citação, a original vem antes do número da lida: "Freud, 1915 apud 3" ou "2 apud 3".
+  let antesDoNumero: Pedaco[] = [];
+  if (c.tipo === "apud") {
+    const expressao = regras.texto("citação de citação, expressão");
+    const termo = regras.e("citação de citação, destaque", "itálico") ? it(expressao) : t(expressao);
+    const virgula = regras.sim("citação de citação, vírgula antes") ? "," : "";
+    const id = c.referenciaOriginal;
+    const numeroDaOriginal = id && ctx.obras.has(id) ? numeros.get(id) : undefined;
+    if (numeroDaOriginal !== undefined) antesDoNumero = sobrescrito ? [sup(String(numeroDaOriginal)), t(" "), termo] : [t(`${numeroDaOriginal} `), termo, t(" ")];
+    else antesDoNumero = [...pedacosDaOriginal(c, ctx), t(`${virgula} `), termo, ...(sobrescrito ? [] : [t(" ")])];
+    if (!sobrescrito && c.obra.antes?.trim()) antesDoNumero = [t(`${c.obra.antes.trim()} `), ...antesDoNumero];
+  }
+
+  // Na narrativa, os nomes antes do número ("Silva (1)"); com "só o ano", só o número.
+  const nomes = c.tipo === "narrativa" && forma !== "só o ano" ? nomesDaChamada(c.obra.referencia, ctx.obras.get(c.obra.referencia)!, "narrativa", ctx, forma) : [];
+  const antesDosNomes = c.tipo === "narrativa" && c.obra.antes?.trim() && forma !== "só o ano" ? [t(`${c.obra.antes.trim()} `)] : [];
+
+  if (sobrescrito) {
+    const depois = depoisNaLinha.length ? [t(" ("), ...depoisNaLinha.flatMap((p, i) => (i ? [t("; "), ...p] : p)), t(")")] : [];
+    return [...antesNaLinha, ...nomes, ...antesDoNumero, sup(numerosDaChamada), ...depois];
+  }
+  const dentro = [...antesDoNumero, t(numerosDaChamada), ...(foraNaChamada.length ? [t("; "), ...foraNaChamada] : [])];
+  if (c.tipo === "narrativa" && nomes.length) {
+    // O texto livre antes vai na frente do nome, "cf. Silva (1)", e não dentro dos sinais.
+    const semOAntes = antesDosNomes.length ? comODepois([String(numeros.get(c.obra.referencia)), complemento(c.obra, regras)].filter(Boolean).join(", "), c.obra.depois) : numerosDaChamada;
+    return [...antesDosNomes, ...nomes, t(` ${abre}${semOAntes}${fecha}`)];
+  }
+  return [t(abre), ...dentro, t(fecha)];
 }
 
 /**

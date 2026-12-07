@@ -93,10 +93,10 @@ export const LUGAR_DAS_LISTAS = ["no fim do trabalho", "ao fim de cada capítulo
  * A ordem das referências na lista (5d-3, pedido do Francisco, 02/12/2026):
  * como o estilo CSL manda (a de antes), alfabética (pelo texto da referência,
  * como sai) ou pelo ano. Em qualquer uma, as obras do mesmo autor e ano seguem
- * as letras 2020a e 2020b das citações. Ficam para depois: "pela ordem em que
- * aparecem no texto" (o sistema numérico, na parte Sistemas).
+ * as letras 2020a e 2020b das citações. Desde a 14a, "pela ordem em que
+ * aparecem no texto" (a do sistema numérico, que a usa sempre: citacoes/numerico.ts).
  */
-export const ORDENS_DAS_REFERENCIAS = ["como o estilo manda", "alfabética", "pelo ano, da mais antiga", "pelo ano, da mais nova"] as const;
+export const ORDENS_DAS_REFERENCIAS = ["como o estilo manda", "alfabética", "pelo ano, da mais antiga", "pelo ano, da mais nova", "pela ordem em que aparecem no texto"] as const;
 export type OrdemDasReferencias = (typeof ORDENS_DAS_REFERENCIAS)[number];
 
 /** Os papéis (etapa 3k-1a). O Carta é só o tamanho: 21,59 × 27,94 cm (8,5 × 11 polegadas). */

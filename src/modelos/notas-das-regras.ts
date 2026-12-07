@@ -13,6 +13,7 @@
 // Nada de norma fica aqui: o que cada valor faz continua no motor e no estilo.
 
 import { LIGACOES_DOS_ESTILOS, ligacoesDoEstilo } from "../citacoes/estilos";
+import { FORMA_DOS_DADOS } from "../citacoes/preparar";
 import { ehInstituicao, type Referencia } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
 
@@ -42,6 +43,9 @@ export function notaDoEstilo(regra: string, estilo: string | undefined): string 
   if (SO_PELAS_MARCAS.has(nome) && !leNesteEstilo) {
     return `Neste estilo, não muda nada: só o estilo da ${estilosQueLeem(regra).join(" e ")} do Apud lê esta regra.`;
   }
+  // O número da citação e o da lista (14a): quem os escreve é o Apud, nos estilos dele; num estilo de revista, é o estilo.
+  const doNumero = [normalizar("citação, forma do número"), normalizar("referências, forma do número")].includes(nome);
+  if (doNumero && !(estilo in FORMA_DOS_DADOS)) return "Neste estilo, não muda nada: o próprio estilo escreve o número.";
   // O et al. da ABNT vale na chamada e, no estilo dela, também na lista.
   if (nome === normalizar("autores, quatro ou mais") && !leNesteEstilo) {
     return "Vale na chamada. Na lista de referências, neste estilo, não muda nada: lá, use “Et al. na lista”, em Estilo das referências.";
@@ -107,6 +111,7 @@ export function notaDosDados(regra: string): string | undefined {
   if (nome === normalizar("citação, sigla da instituição")) return "Só muda algo quando a instituição autora tem a sigla no cadastro (na fonte, “+ Sigla e jurisdição”).";
   if (nome === normalizar("referências, jurisdição do órgão")) return "Só muda algo quando o órgão de governo tem a jurisdição à parte no cadastro (na fonte, “+ Sigla e jurisdição”).";
   if (nome === normalizar("citação, mesmo autor e ano, ordem das letras")) return "Pela data: as obras do mesmo autor e ano seguem o dia e o mês da publicação; quando falta o dia e o mês, o desempate continua pelo título.";
+  if (nome === normalizar("sistema de chamada")) return "No numérico, a lista sai na ordem dos números, e o mesmo autor e ano não ganha letra (2020a).";
   if (nome === normalizar("estilo, nome da revista")) return "“Abreviado” usa o nome abreviado do cadastro; a revista sem ele sai por extenso.";
   return undefined;
 }

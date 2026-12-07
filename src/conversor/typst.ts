@@ -1748,12 +1748,14 @@ function comAsCitacoesProntas(motor: Motor, doc: Documento, prontas: CitacaoMont
 /** Os pedaços de uma citação no formato do Typst (num estilo importado, também o negrito, o sobrescrito e o versalete). */
 export function pedacosParaTypst(pedacos: Pedaco[]): string {
   return pedacos
-    .map((p) => {
+    .map((p, i) => {
       let c = escaparTexto(p.texto);
       if (p.italico) c = `#emph[${c}]`;
       if (p.versalete) c = `#smallcaps[${c}]`;
       if (p.negrito) c = `#strong[${c}]`;
-      if (p.sobrescrito) c = `#super[${c}]`;
+      // A chamada que começa sobrescrita (o número, 14a) cola na palavra de antes: o espaço que a
+      // pessoa deixou antes da citação sai, como na margem da lista (pedacoDaListaParaTypst).
+      if (p.sobrescrito) c = i === 0 ? `#h(0pt, weak: true)#super[${c}]` : `#super[${c}]`;
       if (p.subscrito) c = `#sub[${c}]`;
       return c;
     })

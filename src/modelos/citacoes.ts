@@ -80,6 +80,22 @@ export const OBRAS_CONSULTADAS = ["numa lista separada", "junto das referências
 /** A data da obra original na chamada (5f-1a): só a da obra consultada, ou as duas, (Freud, 1915/2010). */
 export const DATA_DA_OBRA_ORIGINAL = ["não mostrar", "antes do ano, com barra"] as const;
 
+/**
+ * O sistema de chamada (14a, item 14 do plano): autor e data, (Silva, 2019), ou
+ * numérico, (1). Na 14d, as notas. Num estilo do Zotero, quem manda é o estilo
+ * (citacoes/numerico.ts).
+ */
+export const SISTEMAS_DE_CHAMADA = { autorData: "autor-data", numerico: "numérico" } as const;
+
+/** A forma do número na chamada do sistema numérico (NBR 10520:2023): (1), [1] ou ¹. */
+export const FORMAS_DO_NUMERO = { parenteses: "entre parênteses", colchetes: "entre colchetes", sobrescrito: "sobrescrito" } as const;
+
+/** O número na frente de cada referência da lista, no sistema numérico (14a): "1 SILVA", "1. SILVA", "(1) SILVA", "[1] SILVA". */
+export const FORMAS_DO_NUMERO_NA_LISTA = ["1", "1.", "(1)", "[1]"] as const;
+
+/** "citação, mesmo autor e ano": as letras 2019a, nada, ou o número (no sistema numérico, 14a; pendência 3). */
+export const MESMO_AUTOR_E_ANO = { letras: "letras depois do ano", semLetras: "sem letras", peloNumero: "pelo número" } as const;
+
 /** A ordem das letras 2020a e 2020b (e, na 5c, a da lista). */
 export const ORDEM_DAS_LETRAS = { peloTitulo: "pelo título", pelaData: "pela data" } as const;
 
@@ -112,7 +128,17 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // O estilo CSL do modelo: monta a lista de referências. Não tem valor neutro
   // (o Em branco não escolhe estilo); a norma escolhe.
   { nome: "estilo csl", tipo: arquivoCsl(), aplicada: true },
-  so("sistema de chamada", opcao("autor-data")),
+  // O sistema de chamada (14a): no numérico, o Apud numera as obras na ordem em que aparecem
+  // (citacoes/numerico.ts); a lista vai na ordem do número, e as letras 2019a saem.
+  com("sistema de chamada", opcao(...Object.values(SISTEMAS_DE_CHAMADA)), {
+    nome: "Sistema de chamada",
+    explicacao: "Autor e data, (Silva, 2019, p. 15), ou numérico, (1, p. 15): cada obra ganha um número na ordem em que aparece no texto, e a lista de referências segue essa ordem.",
+  }),
+  // Entre parênteses, (1); entre colchetes, [1]; ou sobrescrito, ¹ (NBR 10520:2023).
+  com("citação, forma do número", opcao(...Object.values(FORMAS_DO_NUMERO)), {
+    nome: "Número da citação",
+    explicacao: "No sistema numérico, como o número aparece no texto: entre parênteses (1), entre colchetes [1] ou sobrescrito¹.",
+  }),
 
   // --- A chamada: os autores
   // "maiúsculas": só entre parênteses, (SILVA, 2019), como a NBR 10520:2002; na frase, Silva (2019).
@@ -173,7 +199,8 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   // A obra traduzida ou reeditada (5f-1a, ideia 29), com a data da obra original no cadastro:
   // a APA põe as duas, (Freud, 1915/2010) (APA 7, 8.15); a ABNT, só a da obra consultada.
   com("citação, data da obra original", opcao(...DATA_DA_OBRA_ORIGINAL)),
-  com("citação, mesmo autor e ano", opcao("letras depois do ano", "sem letras")),
+  // "pelo número" (14a): no sistema numérico, o número já separa as obras, (1) e (2); as letras não entram.
+  com("citação, mesmo autor e ano", opcao(...Object.values(MESMO_AUTOR_E_ANO))),
   com("citação, mesmo autor e ano, ordem das letras", opcao(ORDEM_DAS_LETRAS.peloTitulo, ORDEM_DAS_LETRAS.pelaData)),
   com("citação, rótulo da página", textoOuNenhum("nenhum")),
   com("citação, rótulo de várias páginas", textoOuNenhum("nenhum")),
@@ -213,7 +240,9 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("falas de participantes", opcao("no texto, sem referência")),
   so("expressões latinas", opcao("só em notas de referência")),
   so("expressões latinas, destaque", opcao("itálico")),
-  so("sistema numérico, com notas explicativas", opcao("não pode")),
+  // A NBR 10520:2023 não usa o sistema numérico com notas de rodapé (14a): "não pode" faz o Apud
+  // avisar, sem impedir (citacoes/todas.ts). A 14d revê com o sistema de notas.
+  com("sistema numérico, com notas explicativas", opcao("pode", "não pode")),
 
   // --- Os avisos (o Apud avisa e não muda nada sozinho)
   com("citação direta sem página", opcao("avisar", "não avisar")),
@@ -229,6 +258,9 @@ export const REGRAS_DE_CITACAO: readonly RegraDeCitacao[] = [
   so("referências, mesmo autor", opcao("pelo título, com os números em ordem crescente")),
   // A jurisdição de um órgão de governo, quando o cadastro a tem à parte (5c, decisão 23).
   com("referências, jurisdição do órgão", opcao("antes do órgão", "não mostrar")),
+  // O número na frente de cada referência, no sistema numérico (14a), nos estilos do Apud. Num estilo
+  // do Zotero numérico, o número e a forma dele vêm do estilo.
+  com("referências, forma do número", opcao(...FORMAS_DO_NUMERO_NA_LISTA)),
   // APA 7, 9.11 (5g-2): o órgão mais específico como autor e os de cima como editora.
   com("referências, entidade subordinada", opcao(...Object.values(ENTIDADE_SUBORDINADA_NA_LISTA))),
   so("referências, entre sobrenome e prenomes", opcao("vírgula")),

@@ -57,7 +57,7 @@ export function documentoDoCaso(caso: CasoDaConferencia): Documento {
 /** Todos os casos num trabalho só, um depois do outro (como num trabalho de verdade, eles se influenciam: 2020a). */
 export function documentoComTodos(): Documento {
   const blocos: Bloco[] = CASOS.flatMap((c) => [{ tipo: "titulo", nivel: 1, trechos: [{ texto: c.nome }] } as Bloco, ...structuredClone(c.blocos)]);
-  const extras = CASOS.reduce<Partial<Documento>>((d, c) => ({ ...d, ...c.documento, foraDaLista: [...(d.foraDaLista ?? []), ...(c.documento?.foraDaLista ?? [])] }), {});
+  const extras = CASOS.reduce<Partial<Documento>>((d, c) => ({ ...d, ...c.documento, foraDaLista: [...new Set([...(d.foraDaLista ?? []), ...(c.documento?.foraDaLista ?? [])])] }), {});
   return { ...documentoVazio(), ...extras, referencias: structuredClone(OBRAS), blocos: [...blocos, { tipo: "referencias" }] };
 }
 
@@ -100,6 +100,8 @@ export function textoDoPdf(codigo: string): string {
   // A citação longa: o bloco com recuo.
   s = s.replace(/#block\([^\n]*\[\n(?:#set [^\n]*\n)*([\s\S]*?)\n\]\)/g, (_, dentro: string) => dentro.split("\n").map((l) => `> ${l}`).join("\n"));
   s = s.replace(/#metadata\("[^"]*"\)/g, "");
+  // O sobrescrito da chamada numérica (14a): ^{1, p. 15}.
+  s = s.replace(/\s*#h\(0pt, weak: true\)/g, "").replace(/#super\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "^{$1}");
   s = s.replace(/#emph\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "*$1*").replace(/#strong\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "**$1**");
   s = s.replace(/#"((?:[^"\\]|\\.)*)"/g, (_, t: string) => t.replace(/\\(.)/g, "$1"));
   s = s.replace(/\*#"/g, "*");
@@ -116,22 +118,43 @@ export function avisosDoCaso(documento: Documento, norma: NormaDoTrabalho): stri
   return montarTodas(documento, norma.perfil).flatMap((m) => m.avisos.map((a) => `! ${a.tipo}: ${a.mensagem}`));
 }
 
-/** A saída de cada caso nas duas normas, no formato do gabarito. */
+/**
+ * As variantes numéricas da ABNT (14a): o mesmo modelo, com o sistema de
+ * chamada trocado nas Escolhas do autor (os ajustes do trabalho), em cada forma
+ * do número. Vêm depois da ABNT e da APA em cada caso: as seções de antes ficam
+ * como estavam.
+ */
+export const VARIANTES_NUMERICAS: Array<{ nome: string; ajustes: Record<string, string> }> = (["entre parênteses", "entre colchetes", "sobrescrito"] as const).map((forma) => ({
+  nome: `ABNT numérica (${forma})`,
+  ajustes: { "sistema de chamada": "numérico", "citação, forma do número": forma },
+}));
+
+/** A norma da ABNT com as escolhas de uma variante, como a tela a monta. */
+export function normaDaVariante(modelos: ModelosDaConferencia, ajustes: Record<string, string>): NormaDoTrabalho {
+  const nome = modelos.abnt.identificacao.nome;
+  return trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos, { [nome]: ajustes }), modelos.abnt, modelos.estilos).norma;
+}
+
+/** A saída de cada caso nas duas normas (e nas variantes numéricas da ABNT, 14a), no formato do gabarito. */
 export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
   const abnt = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.abnt, modelos.estilos).norma;
   const apa = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.apa, modelos.estilos).norma;
+  const variantes = VARIANTES_NUMERICAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes) }));
   const partes = [
     "# Gabarito da conferência ABNT ↔ APA (5g-1)",
     "#",
     "# Cada caso de scripts/conferencia-casos.ts como sai no PDF, nas duas normas: o texto",
     "# do caso e a lista de referências. Itálico entre * *, negrito entre ** **, a citação",
     "# longa com \"> \", os avisos com \"! \". O comando \"npm run conferencia\" compara a saída com este arquivo.",
+    "# Desde a 14a, cada caso traz também a ABNT numérica, nas três formas do número",
+    "# (o sobrescrito entre ^{ }), depois da ABNT e da APA.",
     "# Só mude este arquivo depois de conferir a mudança contra a norma.",
   ];
   for (const caso of CASOS) {
     const d = documentoDoCaso(caso);
     const naNorma = (n: NormaDoTrabalho) => [textoDoPdf(codigoDoTrabalho(d, n)), ...avisosDoCaso(d, n)];
     partes.push("", `=== ${caso.nome}: ${caso.descricao}`, "--- ABNT", ...naNorma(abnt), "--- APA", ...naNorma(apa));
+    for (const v of variantes) partes.push(`--- ${v.nome}`, ...naNorma(v.norma));
   }
   return partes.join("\n") + "\n";
 }

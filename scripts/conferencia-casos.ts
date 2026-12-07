@@ -257,5 +257,7 @@ export const CASOS: CasoDaConferencia[] = [
   },
   // A obra "fora da lista" (5f-1a) e o bloco "Referência da obra" (5f-3).
   { nome: "fora-da-lista", descricao: "a obra “fora da lista”: citada no texto, fora da lista", blocos: [p("Texto ", par(obra("ferraz2024")), " e ", par(obra("garcia2015")), ".")], documento: { foraDaLista: ["garcia2015"] } },
+  // 14a: a obra "fora da lista" na mesma chamada de uma da lista (no numérico, depois dos números) e a original de um apud na lista.
+  { nome: "fora-da-lista-junto", descricao: "a obra “fora da lista” na mesma chamada de uma obra da lista", blocos: [p("Texto ", par(obra("ferraz2024"), obra("garcia2015")), ".")], documento: { foraDaLista: ["garcia2015"] } },
   { nome: "referencia-da-obra", descricao: "o bloco “Referência da obra” (a resenha) e a citação da obra", blocos: [{ tipo: "referenciaDaObra", obra: "resenhada2016" }, p("A autora ", narr(obra("resenhada2016", pg("8"))), " escreve sobre a rua ", par(obra("resenhada2016", pg("9"))), ".")] },
 ];

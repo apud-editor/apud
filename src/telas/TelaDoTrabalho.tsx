@@ -37,6 +37,7 @@ import { listasDoEditor } from "../citacoes/lista-no-editor";
 import { ListasNoTexto } from "../editor/listas-no-texto";
 import { citacoesDoEstiloNoWorker, doProcessadorNoWorker, motorDaLista } from "../citacoes/lista-no-worker";
 import { origemDasCitacoes } from "../citacoes/motor";
+import { numericoSemNotas } from "../citacoes/numerico";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { motor } from "../conversor/motor";
 import { estilosEmbutidos, textoNoModelo } from "../modelos/embutidos";
@@ -224,6 +225,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         // marcada "nas referências" ou "consultada" pede a lista mesmo sem citação.
         porCapitulo: listasPorCapitulo(lerNorma.current().modelo),
         semCitacao: temObraSemCitacao(obrasSemCitacao.current, referencias.current.map((r) => r.id)),
+        // O sistema numérico com notas de rodapé (14a): avisa, sem impedir.
+        numericoSemNotas: numericoSemNotas(lerNorma.current().perfil),
       }), () => referencias.current),
     [],
   );

@@ -21,7 +21,7 @@
 // Uma movida de uma referência automática (de antes da 5d-3) não vale mais.
 
 import type { ListaDeReferencias, ReferenciaAMao, ReferenciaDaObra, TrechoDaReferencia } from "../documento/modelo";
-import { textoDaReferencia, type PedacoDaLista, type ReferenciaPronta } from "./lista";
+import { semAMargem, textoDaReferencia, type PedacoDaLista, type ReferenciaPronta } from "./lista";
 import { compararTextos, type OrdemDasListas } from "./ordem-da-lista";
 
 /** Um aviso sobre uma referência da lista. O PDF sai mesmo assim. */
@@ -81,7 +81,9 @@ export function comAsMudancas(referencias: ReferenciaPronta[], bloco: Pick<Lista
     const aMao = bloco.aMao?.[r.id];
     if (!escrito(aMao)) return r;
     escritas.add(r.id);
-    const agora = textoDaReferencia(r);
+    // No sistema numérico do Apud (14a), o número fica: o texto à mão entra depois dele.
+    const numero = ordem?.numerica && r.margem ? r.pedacos.slice(0, 1) : [];
+    const agora = textoDaReferencia(numero.length ? semAMargem(r) : r);
     if (agora !== aMao.automatica) {
       avisos.push({
         tipo: "a-mao-mudou",
@@ -97,6 +99,7 @@ export function comAsMudancas(referencias: ReferenciaPronta[], bloco: Pick<Lista
         mensagem: `nas citações do texto, esta obra aparece com o ano “${letra}”, e a referência escrita à mão não traz essa letra. Confira o ano da referência.`,
       });
     }
+    if (numero.length) return { id: r.id, pedacos: [...numero, ...comoPedacos(aMao.texto)], margem: r.margem, automatica: semAMargem(r).pedacos };
     return { id: r.id, pedacos: comoPedacos(aMao.texto), automatica: r.pedacos };
   });
   if (ordem?.peloTexto && escritas.size) lista = noLugarPeloTexto(lista, escritas);
