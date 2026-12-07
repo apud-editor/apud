@@ -1074,6 +1074,46 @@ describe("o artigo em APA da versão 33 (5g-2), com o nome completo e o órgão 
   });
 });
 
+describe("os trabalhos da versão 34 (14a), de onde parte a conversão da versão 35", () => {
+  // Gravados pelo Apud da 5g-3 (main em 6a54a28, 07/12/2026), antes de a 14a subir a versão: um artigo
+  // em ABNT (autor e data, o de testes/artigos/univali-abnt) e o documento de prova num modelo da pessoa
+  // feito a partir da ABNT com o estilo numérico IEEE importado, com uma obra "fora da lista" e um apud.
+  const abrir = (arquivo: string) => {
+    const texto = readFileSync(join(import.meta.dirname, "exemplos", arquivo), "utf8");
+    const r = lerArquivo(texto);
+    if (!r.ok) throw new Error(r.erro);
+    const t = r.trabalho;
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    return { texto, t, codigo: documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl }) };
+  };
+
+  it("o artigo em ABNT abre, volta igual ao salvar e as citações saem como saíam", () => {
+    const { texto, t, codigo } = abrir("artigo-abnt-versao-34.apud");
+    expect(JSON.parse(texto).versao).toBe(34);
+    expect(JSON.parse(escreverArquivo(t)).documento).toEqual(JSON.parse(texto).documento);
+    for (const trecho of [
+      String.raw`#metadata("apud-obra")#metadata("apud-obra")\(Medeiros\, 2020\; Silva\, 2009\)\.`,
+      String.raw`#metadata("apud-obra")\(Monzelli\; Navarro\; Cagnin\, 2023\)\.`,
+      String.raw`#metadata("apud-obra")Monzelli\, Navarro e Cagnin \(2023\) compreendem`,
+    ]) {
+      expect(codigo).toContain(trecho);
+    }
+    // Autor e data: sem número na frente das referências.
+    expect(codigo).not.toMatch(/\[1\]|#super\[1\]/);
+  });
+
+  it("o trabalho em IEEE abre e a cópia do estilo volta igual", () => {
+    const { texto, t, codigo } = abrir("prova-ieee-versao-34.apud");
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(34);
+    expect(json.modelo.estilos.map((e: { nome: string }) => e.nome)).toEqual(["ieee.csl"]);
+    expect(t.documento.foraDaLista).toEqual(["rudio2003"]);
+    expect(JSON.parse(escreverArquivo(t)).modelo.estilos).toEqual(json.modelo.estilos);
+    expect(codigo).toContain(String.raw`#metadata("apud-obra")Freud\, 1915 #emph[apud] \[8\, p\. 12\]\.`);
+    expect(codigo).toContain(String.raw`#metadata("apud-obra")#metadata("apud-obra")\[12\]\, \[13\]\.`);
+  });
+});
+
 describe("a forma do autor “nome do cadastro” (5g-2, versão 34)", () => {
   it("vai e volta no arquivo; uma forma que não existe estraga o texto", () => {
     const comForma = (autor: unknown): Trabalho => ({

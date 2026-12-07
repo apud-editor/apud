@@ -314,3 +314,24 @@ describe("o modelo de uma revista da versão 7 do .apudmodelo (5g-2)", () => {
     expect(resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).identificacao.nome).toBe("APA – Revista de Psicologia");
   });
 });
+
+describe("o modelo de uma revista com estilo numérico, da versão 8 do .apudmodelo (14a)", () => {
+  // Gravado pelo escreverArquivoDeModelo do Apud da 5g-3 (main em 6a54a28, 07/12/2026), antes de a 14a
+  // subir a versão do arquivo de modelo: um modelo da pessoa feito a partir da ABNT com o estilo IEEE importado.
+  const texto = readFileSync(join(raiz, "src", "arquivos", "exemplos", "revista-ieee-versao-8.apudmodelo"), "utf8");
+
+  it("abre como está, com o estilo guardado, e volta igual", () => {
+    expect(JSON.parse(texto).versao).toBe(8);
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.modelo.identificacao).toMatchObject({ nome: "Revista numérica de teste", herdaDe: { nome: "ABNT" } });
+    expect(lido.modelo.estilos?.map((e) => e.nome)).toEqual(["ieee.csl"]);
+    expect(JSON.parse(escreverArquivoDeModelo(lido.modelo))).toEqual({ ...JSON.parse(texto), versao: VERSAO_DO_ARQUIVO_DE_MODELO });
+  });
+
+  it("resolve sobre a ABNT de agora", () => {
+    const lido = lerArquivoDeModelo(texto);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(resolvidoDe(lido.modelo)(lido.modelo.identificacao.id).identificacao.nome).toBe("Revista numérica de teste");
+  });
+});
