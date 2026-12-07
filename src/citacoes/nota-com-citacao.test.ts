@@ -102,7 +102,7 @@ describe("a citação da nota conta no ponto do número da nota", () => {
 
   it("o aviso do limite da citação direta não vale dentro da nota (a norma o define para o texto)", () => {
     const longo = `“${Array.from({ length: 60 }, (_, i) => `palavra${i}`).join(" ")}” `;
-    const direta: Citacao = { ...par("silva", "7"), direta: true };
+    const direta = { ...par("silva", "7"), direta: true } as Citacao;
     const n = carregarNorma("apa.txt");
     const noTexto = montarTodas(documento([{ tipo: "paragrafo", trechos: [{ texto: longo }, { citacao: direta }] }]), n.perfil);
     expect(noTexto[0].avisos.map((a) => a.tipo)).toContain("citacao-curta-longa");

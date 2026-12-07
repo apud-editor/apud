@@ -101,7 +101,7 @@ describe("a dica e o aviso do número da nota", () => {
     expect(avisoDaNota(NOTA, [m[1]], (alvo) => alvo === "tab1")).toBe("grave");
     const apagada: NotaDeRodape = { trechos: [{ citacao: par("apagada") }] };
     expect(avisoDaNota(apagada, calcular("abnt.txt")(comNota(apagada)).slice(1, 2), () => false)).toBe("grave");
-    const semPagina: NotaDeRodape = { trechos: [{ citacao: { ...par("souza"), direta: true } }] };
+    const semPagina: NotaDeRodape = { trechos: [{ citacao: { ...par("souza"), direta: true } as Citacao }] };
     expect(avisoDaNota(semPagina, calcular("abnt.txt")(comNota(semPagina)).slice(1, 2), () => false)).toBe("aviso");
   });
 });
