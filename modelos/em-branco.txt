@@ -479,7 +479,7 @@ referências, entidade subordinada: o nome inteiro em maiúsculas | Em branco
 # 5c): antes do órgão, como quem a escrevia no nome (Brasil. Ministério da Saúde).
 referências, jurisdição do órgão: antes do órgão | Em branco
 # No sistema numérico (14a), o número na frente de cada referência: 1. SILVA, ...
-referências, forma do número: 1.         | Em branco
+referências, forma do número: 1          | Em branco
 referências, destaque do título: negrito | Em branco
 referências, destaque do subtítulo: o mesmo do título | Em branco
 referências, título da obra: como escrito | Em branco
