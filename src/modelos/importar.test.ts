@@ -107,7 +107,7 @@ describe("os dados da instituição no modelo (decisão 5)", () => {
     const r = resolvidoDe(m)(m.identificacao.id);
     const t = trabalhoNovo({ dados: { ...documentoVazio().dados, titulo: "Teste", autores: ["Ana"] }, resumo: null }, r);
     const texto = escreverArquivo(t);
-    expect(JSON.parse(texto).versao).toBe(36);
+    expect(JSON.parse(texto).versao).toBe(37);
     expect(JSON.parse(texto).modelo.dadosDaInstituicao.logo.id).toBe(LOGO.id);
     expect(JSON.parse(texto).documento.imagens).toEqual([]);
     const lido = lerArquivo(texto, () => undefined);

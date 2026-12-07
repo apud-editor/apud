@@ -39,6 +39,7 @@ import {
   obraOriginalDaCitacao,
   obrasDaCitacao,
   textosDosBlocos,
+  trechosNaOrdemDeLeitura,
   type Bloco,
   type Citacao,
   type Documento,
@@ -213,10 +214,13 @@ export function obrasNaOrdemDoTexto(blocos: Bloco[], naLista: (obra: string) => 
   return saida;
 }
 
-/** Todas as citações do texto, na ordem em que aparecem. */
+/**
+ * Todas as citações do texto, na ordem em que aparecem. A citação de uma nota
+ * de rodapé conta no ponto do número da nota (14c, trechosNaOrdemDeLeitura).
+ */
 export function citacoesDoTexto(blocos: Bloco[]): Citacao[] {
   // textosDosBlocos segue a ordem de leitura, também dentro de figuras e tabelas.
-  return textosDosBlocos(blocos).flatMap((trechos) => trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : [])));
+  return textosDosBlocos(blocos).flatMap((trechos) => trechosNaOrdemDeLeitura(trechos).flatMap(({ trecho: t }) => (ehCitacao(t) ? [t.citacao] : [])));
 }
 
 // ---------------------------------------------------------------------------

@@ -25,8 +25,10 @@ import {
   NO_DO_TITULO_DA_ILUSTRACAO,
 } from "../documento/tiptap";
 import type { NotaDeRodape } from "../documento/modelo";
+import type { CitacoesNoTexto } from "./citacoes";
+import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
-import { ControleDaNota, notaSelecionada } from "./notas";
+import { ControleDaNota, avisoDaNota, notaSelecionada, textoDaNota } from "./notas";
 import { desenharLarguras, divisaDasColunas } from "./divisa";
 import { acrescentarLinhaAbaixo, largurasDaGrade } from "./tabela";
 
@@ -36,9 +38,16 @@ export interface ControlesDosNos {
   nota: ControleDaNota;
 }
 
-const controlesVazios = (): ControlesDosNos => ({ imagens: new ImagensNoEditor(() => [], () => {}), nota: new ControleDaNota() });
+/**
+ * O que o número da nota precisa para mostrar, na dica, a citação e a referência cruzada de
+ * dentro dela como saem (14c). Sem isto, a dica mostra a citação na forma simples.
+ */
+export interface TextosDasNotas {
+  citacoes?: CitacoesNoTexto;
+  referencias?: ReferenciasCruzadasNoTexto;
+}
 
-const textoDaNota = (nota: NotaDeRodape | null) => nota?.trechos.map((t) => t.texto).join("") ?? "";
+const controlesVazios = (): ControlesDosNos => ({ imagens: new ImagensNoEditor(() => [], () => {}), nota: new ControleDaNota() });
 
 /**
  * Citação longa: um bloco com os parágrafos da citação (etapa 3m-1; antes, um
@@ -63,8 +72,9 @@ const CitacaoLonga = Node.create({
  * O número aparece pela contagem do navegador (a ordem das notas no texto),
  * sem guardar número nenhum: apagar ou mover uma nota renumera as outras.
  */
-const notaNoTexto = (controles: ControlesDosNos) =>
-  Node.create({
+const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
+  const referencia = (alvo: string) => textos.referencias?.textoDe(alvo).texto ?? "";
+  return Node.create({
     name: NO_DA_NOTA,
     group: "inline",
     inline: true,
@@ -89,7 +99,7 @@ const notaNoTexto = (controles: ControlesDosNos) =>
       return [{ tag: "sup[data-nota]" }];
     },
     renderHTML({ node, HTMLAttributes }) {
-      return ["sup", { ...HTMLAttributes, class: "nota-de-rodape", title: textoDaNota(node.attrs.dados as NotaDeRodape | null) }];
+      return ["sup", { ...HTMLAttributes, class: "nota-de-rodape", title: textoDaNota(node.attrs.dados as NotaDeRodape | null, [], referencia) }];
     },
     // Ao copiar para fora do Apud, a nota não vira texto no meio da frase.
     renderText() {
@@ -113,12 +123,18 @@ const notaNoTexto = (controles: ControlesDosNos) =>
         dom.setAttribute("role", "button");
         dom.tabIndex = -1;
         const desenhar = () => {
-          const texto = textoDaNota(atual.attrs.dados as NotaDeRodape | null);
-          dom.className = "nota-de-rodape";
+          const dados = atual.attrs.dados as NotaDeRodape | null;
+          // A citação e a referência cruzada de dentro da nota como saem (14c); e a cor de aviso quando uma delas tem aviso.
+          const montadas = textos.citacoes?.textosDaNota(atual) ?? [];
+          const texto = textoDaNota(dados, montadas, referencia);
+          const aviso = avisoDaNota(dados, montadas, (alvo) => !!textos.referencias?.textoDe(alvo).apagada);
+          dom.className = `nota-de-rodape${aviso === "grave" ? " aviso-grave" : aviso ? " aviso" : ""}`;
           dom.title = `${texto || "(nota vazia)"}\nClique para editar ou apagar esta nota`;
-          dom.setAttribute("aria-label", `Nota de rodapé: ${texto}. Enter para editar.`);
+          dom.setAttribute("aria-label", `Nota de rodapé: ${texto}.${aviso ? " Com aviso." : ""} Enter para editar.`);
         };
         desenhar();
+        textos.citacoes?.addEventListener("mudou", desenhar);
+        textos.referencias?.addEventListener("mudou", desenhar);
         dom.addEventListener("click", () => {
           const pos = getPos();
           const dados = atual.attrs.dados as NotaDeRodape | null;
@@ -132,10 +148,15 @@ const notaNoTexto = (controles: ControlesDosNos) =>
             desenhar();
             return true;
           },
+          destroy() {
+            textos.citacoes?.removeEventListener("mudou", desenhar);
+            textos.referencias?.removeEventListener("mudou", desenhar);
+          },
         };
       };
     },
   });
+};
 
 /** As partes de texto de uma figura ou tabela. Só existem dentro delas. */
 const parteDaIlustracao = (name: string, classe: string, dica: string) =>
@@ -425,9 +446,9 @@ const LinhaDaGrade = TableRow.extend({
   },
 });
 
-export const nosDaFase3 = (controles: ControlesDosNos = controlesVazios()) => [
+export const nosDaFase3 = (controles: ControlesDosNos = controlesVazios(), textos: TextosDasNotas = {}) => [
   CitacaoLonga,
-  notaNoTexto(controles),
+  notaNoTexto(controles, textos),
   TituloDaIlustracao,
   FonteDaIlustracao,
   NotaDaIlustracao,

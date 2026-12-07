@@ -7,7 +7,7 @@ import { blocosDoEditor } from "../documento/tiptap";
 import type { Bloco, Citacao, Referencia } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
 import { avisosDoTexto, type AvisoDoTexto } from "../citacoes/todas";
-import { citacoesDoEditor } from "./citar";
+import { citacoesDoEditor, type CitacaoNoEditor } from "./citar";
 import type { IdDaSecao } from "../citacoes/secoes";
 
 /** Quanto tempo esperar depois da última mudança para refazer as citações. */
@@ -19,12 +19,16 @@ export const PAUSA_DAS_CITACOES_MS = 300;
  */
 export type CalcularCitacoes = (blocos: Bloco[]) => CitacaoMontada[] | Promise<CitacaoMontada[]>;
 
-type Distribuicao = { pares: [NoPM, CitacaoMontada][]; avisos: AvisoDoTexto[] } | null;
+/** Cada citação do editor (um nó, ou a citação de dentro de uma nota; 14c) com o texto montado dela, e os avisos do texto. */
+export type Distribuicao = { pares: [CitacaoNoEditor, CitacaoMontada][]; avisos: AvisoDoTexto[] } | null;
+
+/** Como casar as citações de um editor com as montadas. O padrão é distribuirCitacoes; a janela da nota tem o dela (14c). */
+export type Distribuir = (doc: NoPM, calcular: CalcularCitacoes, opcoes: OpcoesDosAvisos) => Distribuicao | Promise<Distribuicao>;
 
 /** Casa as citações do editor com as montadas: as duas listas seguem a ordem do texto. Se não baterem, null. */
-function casar(nos: { no: NoPM }[], montadas: CitacaoMontada[], blocos: Bloco[], opcoes: OpcoesDosAvisos): Distribuicao {
+export function casar(nos: CitacaoNoEditor[], montadas: CitacaoMontada[], avisos: () => AvisoDoTexto[]): Distribuicao {
   if (montadas.length !== nos.length) return null;
-  return { pares: nos.map(({ no }, i) => [no, montadas[i]]), avisos: avisosDoTexto(blocos, opcoes) };
+  return { pares: nos.map((c, i) => [c, montadas[i]]), avisos: avisos() };
 }
 
 /**
@@ -49,7 +53,8 @@ export function distribuirCitacoes(doc: NoPM, calcular: CalcularCitacoes, opcoes
   const blocos = blocosDoEditor(doc.toJSON());
   const nos = citacoesDoEditor(doc);
   const montadas = calcular(blocos);
-  return montadas instanceof Promise ? montadas.then((m) => casar(nos, m, blocos, opcoes)) : casar(nos, montadas, blocos, opcoes);
+  const avisos = () => avisosDoTexto(blocos, opcoes);
+  return montadas instanceof Promise ? montadas.then((m) => casar(nos, m, avisos)) : casar(nos, montadas, avisos);
 }
 
 /** As duas montagens dizem o mesmo (o texto, os avisos e a forma automática). */
@@ -62,6 +67,8 @@ const mesmaMontada = (a: CitacaoMontada, b: CitacaoMontada) => a === b || JSON.s
  */
 export class CitacoesNoTexto extends EventTarget {
   private montadas = new WeakMap<NoPM, CitacaoMontada>();
+  /** As citações de dentro de cada nota de rodapé (14c), na ordem, pelo nó da nota. */
+  private montadasDasNotas = new WeakMap<NoPM, CitacaoMontada[]>();
   private editor: { state: { doc: NoPM } } | null = null;
   private espera: ReturnType<typeof setTimeout> | undefined;
   /** Sobe a cada refeita: serve de "foto" para a tela se redesenhar. */
@@ -72,11 +79,14 @@ export class CitacoesNoTexto extends EventTarget {
   private pedido = 0;
 
   constructor(
-    private calcular: CalcularCitacoes,
+    /** O texto das citações de um texto inteiro (também lido pela janela da nota, que monta com o mesmo motor; 14c). */
+    readonly calcular: CalcularCitacoes,
     /** O que os avisos do texto precisam saber do trabalho (a lista por capítulo, as obras sem citação). */
     private opcoesDosAvisos: () => OpcoesDosAvisos = () => ({}),
     /** As obras do trabalho: o cartão ao passar o mouse na citação (5e-3) diz de que obra ela é. */
     readonly referencias: () => Referencia[] = () => [],
+    /** Como casar as citações do editor com as montadas. A janela da nota tem o dela (14c). */
+    private distribuir: Distribuir = distribuirCitacoes,
   ) {
     super();
   }
@@ -96,6 +106,11 @@ export class CitacoesNoTexto extends EventTarget {
     return this.montadas.get(no);
   }
 
+  /** As citações de dentro da nota de rodapé que está no nó `no`, na ordem (14c). Vazio até a primeira montagem. */
+  textosDaNota(no: NoPM): CitacaoMontada[] {
+    return this.montadasDasNotas.get(no) ?? [];
+  }
+
   /** Refaz as citações daqui a um tempo; pedidos seguidos viram um só. */
   agendar(ms = PAUSA_DAS_CITACOES_MS) {
     clearTimeout(this.espera);
@@ -109,9 +124,22 @@ export class CitacoesNoTexto extends EventTarget {
     const aplicar = (feito: Distribuicao) => {
       if (feito) {
         // A citação que sai igual guarda o mesmo objeto: a peça do editor só se redesenha quando o texto muda (14a-2).
-        for (const [no, m] of feito.pares) {
+        const dasNotas = new Map<NoPM, CitacaoMontada[]>();
+        for (const [{ no, naNota }, m] of feito.pares) {
+          if (naNota !== undefined) {
+            const lista = dasNotas.get(no) ?? [];
+            lista[naNota] = m;
+            dasNotas.set(no, lista);
+            continue;
+          }
           const antes = this.montadas.get(no);
           this.montadas.set(no, antes && mesmaMontada(antes, m) ? antes : m);
+        }
+        // A nota também: com as mesmas citações, a mesma lista (o número da nota só se redesenha quando muda).
+        for (const [no, lista] of dasNotas) {
+          const antes = this.montadasDasNotas.get(no);
+          const igual = antes && antes.length === lista.length && antes.every((a, i) => mesmaMontada(a, lista[i]));
+          this.montadasDasNotas.set(no, igual ? antes : lista);
         }
         this.avisosDoTexto = feito.avisos;
       }
@@ -121,7 +149,7 @@ export class CitacoesNoTexto extends EventTarget {
     // Nunca derruba o editor: o texto continua, com as citações na forma simples.
     const falhou = (e: unknown) => console.warn("Não consegui montar as citações na norma:", e);
     try {
-      const feito = distribuirCitacoes(this.editor.state.doc, this.calcular, this.opcoesDosAvisos());
+      const feito = this.distribuir(this.editor.state.doc, this.calcular, this.opcoesDosAvisos());
       if (!(feito instanceof Promise)) return aplicar(feito);
       // Num estilo importado, o editor espera o worker: até lá, cada citação fica com o texto que tinha.
       feito.then(

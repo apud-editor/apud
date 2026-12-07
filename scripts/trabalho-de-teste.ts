@@ -96,7 +96,9 @@ function notasComExcecoes(trechos: Trecho[]): Trecho[] {
   return trechos.map((t) => {
     if (!("nota" in t)) return t;
     const ultimo = t.nota.trechos[t.nota.trechos.length - 1];
-    const m = ultimo?.texto.match(/\s*\{só esta:([^}]*)\}\s*$/);
+    // O "{só esta: …}" vem escrito no fim do texto da nota (uma nota que termina em citação não tem).
+    if (!ultimo || !("texto" in ultimo)) return t;
+    const m = ultimo.texto.match(/\s*\{só esta:([^}]*)\}\s*$/);
     if (!m) return t;
     const excecoes = lerPedidas(m[1], ELEMENTO_DA_NOTA, "nota de rodapé");
     const texto = ultimo.texto.slice(0, m.index);

@@ -1701,3 +1701,47 @@ Texto [1]. Para Lima, Costa e Reis [2], texto.
 == REFERÊNCIAS ==
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
 - [2] LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**: escrita à mão. 2. ed. Porto Alegre: Artmed, 2018.
+
+=== nota-com-citacao: a citação dentro da nota de rodapé, contada no ponto da nota
+--- ABNT
+A (Silva, 2019) B[nota: Ver (Ferraz, 2024, p. 8).] C (Lima; Costa; Reis, 2018).
+== REFERÊNCIAS ==
+- FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+--- APA
+A (Silva, 2019) B[nota: Ver (Ferraz, 2024, p. 8).] C (Lima et al., 2018).
+== Referências ==
+- Ferraz, L. (2024). *Grupos terapêuticos com adolescentes*. Vozes.
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+--- ABNT numérica (entre parênteses)
+A (1) B[nota: Ver (2, p. 8).] C (3).
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- 3 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (entre colchetes)
+A [1] B[nota: Ver [2, p. 8].] C [3].
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- 3 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (sobrescrito)
+A^{1} B[nota: Ver^{2, p. 8}.] C^{3}.
+== REFERÊNCIAS ==
+- 1 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 2 FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
+- 3 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT com o Vancouver
+A (1) B[nota: Ver (2).] C (3).
+== REFERÊNCIAS ==
+- 1. Silva JP. Psicologia clínica: fundamentos e prática. Petrópolis: Vozes; 2019.
+- 2. Ferraz L. Grupos terapêuticos com adolescentes. Petrópolis: Vozes; 2024.
+- 3. Lima A, Costa B, Reis C. Saúde mental na atenção básica. Porto Alegre: Artmed; 2018.
+--- ABNT com o IEEE
+A [1] B[nota: Ver [2, p. 8].] C [3].
+== REFERÊNCIAS ==
+- [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+- [2] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
+- [3] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.

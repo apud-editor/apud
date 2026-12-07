@@ -859,7 +859,39 @@ export const CASOS: CasoDeCodigo[] = [
     descricao: "o documento de prova em ABNT com a lista de referências pelo ano, da mais nova (5d-3); as obras do mesmo autor e ano continuam na ordem das letras das citações",
     codigo: () => codigo(documentoDeProva().documento, "abnt.txt", { "Lista de referências › ordem": "pelo ano, da mais nova" }, { titulo: "Documento de prova" }),
   },
+  // Etapa 14c: a citação e a referência cruzada dentro da nota de rodapé.
+  {
+    nome: "nota-com-citacao-abnt",
+    descricao:
+      "o documento de prova em ABNT com uma citação e uma referência cruzada para a tabela dentro da primeira nota de rodapé, que tem “só esta” (14c): a citação sai como no texto, e a etiqueta da tabela entra",
+    codigo: () => codigo(comExcecoesNosBlocos(provaComCitacaoNaNota(), {}, { 6: { tamanho: "9 pt" } }), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "nota-com-citacao-numerica-sobrescrita-abnt",
+    descricao:
+      "o mesmo, na ABNT numérica com o número sobrescrito (14c): a citação da nota ganha o número no ponto da nota, colado na palavra, e as do texto depois dela seguem a conta",
+    codigo: () => codigo(provaComCitacaoNaNota(), "abnt.txt", { "sistema de chamada": "numérico", "citação, forma do número": "sobrescrito" }, { titulo: "Documento de prova" }),
+  },
 ];
+
+/** O documento de prova com uma citação e uma referência cruzada para a tabela na primeira nota (14c). */
+function provaComCitacaoNaNota(): Documento {
+  const { documento } = documentoDeProva();
+  const tabela = documento.blocos.find((b) => b.tipo === "tabela");
+  if (!tabela || tabela.tipo !== "tabela") throw new Error("o documento de prova não tem tabela");
+  tabela.id = "tabela-da-nota";
+  const bloco = documento.blocos[6];
+  const nota = bloco && "trechos" in bloco ? bloco.trechos.find((t) => "nota" in t) : undefined;
+  if (!nota || !("nota" in nota)) throw new Error("o bloco 6 não tem nota");
+  nota.nota.trechos.push(
+    { texto: " Ver " },
+    { citacao: { tipo: "parenteses", obras: [{ referencia: "costa2021", localizador: { tipo: "pagina", valor: "8" } }] } },
+    { texto: " e " },
+    { referenciaCruzada: { alvo: "tabela-da-nota" } },
+    { texto: "." },
+  );
+  return documento;
+}
 
 /** O documento de prova com um bloco da lista no fim de cada capítulo (5d-1b). */
 function provaPorCapitulo(): Documento {

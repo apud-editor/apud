@@ -4,8 +4,11 @@
 
 import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
-import { NO_DA_CITACAO } from "../documento/tiptap";
-import type { Citacao } from "../documento/modelo";
+import { NO_DA_CITACAO, NO_DA_NOTA } from "../documento/tiptap";
+import { ehCitacao, type Citacao, type NotaDeRodape } from "../documento/modelo";
+
+/** As citações de dentro de uma nota de rodapé (14c), na ordem. */
+export const citacoesDaNota = (nota: NotaDeRodape): Citacao[] => nota.trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : []));
 
 /**
  * O "@" abre a janela no começo de um parágrafo ou depois de um espaço. Em
@@ -58,11 +61,26 @@ export function colagemDoApud(html: string): boolean {
   return /\sdata-citacao\s*=/i.test(html);
 }
 
-/** As citações do documento, na ordem do texto, com o lugar de cada uma. Citação sem dados (arquivo estragado) fica de fora, como no modelo. */
-export function citacoesDoEditor(doc: NoPM): { no: NoPM; pos: number }[] {
-  const achadas: { no: NoPM; pos: number }[] = [];
+/** Uma citação do editor: um nó de citação, ou (14c) a citação `naNota` de dentro de um nó de nota de rodapé. */
+export interface CitacaoNoEditor {
+  no: NoPM;
+  pos: number;
+  /** A citação é a de número `naNota` (contando de 0) dentro da nota que está em `no`. */
+  naNota?: number;
+}
+
+/**
+ * As citações do documento, na ordem do texto, com o lugar de cada uma. Citação sem dados (arquivo
+ * estragado) fica de fora, como no modelo. As de uma nota de rodapé contam no ponto do número dela
+ * (14c), na mesma ordem de citacoesDoTexto.
+ */
+export function citacoesDoEditor(doc: NoPM): CitacaoNoEditor[] {
+  const achadas: CitacaoNoEditor[] = [];
   doc.descendants((no, pos) => {
     if (no.type.name === NO_DA_CITACAO && no.attrs.dados) achadas.push({ no, pos });
+    else if (no.type.name === NO_DA_NOTA && no.attrs.dados) {
+      citacoesDaNota(no.attrs.dados as NotaDeRodape).forEach((_c, naNota) => achadas.push({ no, pos, naNota }));
+    }
     return true;
   });
   return achadas;

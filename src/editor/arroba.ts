@@ -22,9 +22,9 @@ import { Extension, type Editor, type Range } from "@tiptap/core";
 import Suggestion, { exitSuggestion, type SuggestionProps } from "@tiptap/suggestion";
 import { PluginKey, Selection, type EditorState } from "@tiptap/pm/state";
 import type { Node as NoDoEditor } from "@tiptap/pm/model";
-import { obrasDaCitacao, type Citacao, type Localizador, type Referencia } from "../documento/modelo";
+import { obrasDaCitacao, type Citacao, type Localizador, type NotaDeRodape, type Referencia } from "../documento/modelo";
 import { formaDosNomesEscritos, nomesDoAutor, type FormaDoNomeCompleto } from "../citacoes/nome-completo";
-import { NO_DA_CITACAO } from "../documento/tiptap";
+import { NO_DA_CITACAO, NO_DA_NOTA } from "../documento/tiptap";
 import { acrescentarObra } from "../citacoes/leve";
 import { acharPorDoi } from "../referencias/doi";
 import { acharPorIsbn } from "../referencias/isbn";
@@ -33,7 +33,7 @@ import { identificadorNoTexto, type IdentificadorColado } from "../referencias/b
 import { citacaoRapida, consultaRapida, obrasDoArroba, type ConsultaRapida } from "../citacoes/rapida";
 import { buscarReferencias, ordenarParaGaveta, resumoDaReferencia, simplificar, vezesDasObras, type ResumoDaReferencia } from "../referencias/lista";
 import type { ControleDaJanela } from "./citacoes";
-import { inserirCitacao } from "./citar";
+import { citacoesDaNota, inserirCitacao } from "./citar";
 import type { Posicao } from "./posicao";
 
 /** Quantas obras a lista mostra de uma vez; as outras aparecem ao digitar mais. */
@@ -101,14 +101,15 @@ export function citacaoDaObraEscolhida(referencia: Referencia, e: Omit<EscolhaDo
 }
 
 /**
- * As citações do texto como estão no editor agora, também as das figuras e tabelas (para o "@" pôr
- * as obras mais citadas primeiro; 5e-4). Só percorre o documento: não o converte em blocos a cada
- * tecla. (As notas de rodapé só guardam texto: não têm citação.)
+ * As citações do texto como estão no editor agora, também as das figuras e tabelas e (14c) as das
+ * notas de rodapé, que ficam guardadas no nó da nota (para o "@" pôr as obras mais citadas primeiro;
+ * 5e-4). Só percorre o documento: não o converte em blocos a cada tecla.
  */
 export function citacoesDoEditor(doc: NoDoEditor): Citacao[] {
   const citacoes: Citacao[] = [];
   doc.descendants((no) => {
     if (no.type.name === NO_DA_CITACAO && no.attrs.dados) citacoes.push(no.attrs.dados as Citacao);
+    else if (no.type.name === NO_DA_NOTA && no.attrs.dados) citacoes.push(...citacoesDaNota(no.attrs.dados as NotaDeRodape));
     return true;
   });
   return citacoes;
@@ -184,6 +185,8 @@ export class ControleDoArroba {
   aoCadastrar: (() => void) | null = null;
   /** Um DOI ou ISBN foi escolhido na lista (5f-4c): a tela busca a obra e abre a janelinha. */
   aoColar: ((pedido: PedidoDeColar) => void) | null = null;
+  /** O texto do trabalho, para contar as obras mais citadas também de dentro da janela da nota (14c). Sem isto, o do editor da lista. */
+  docDoTrabalho: (() => NoDoEditor) | null = null;
   private ouvintes = new Set<() => void>();
   private comando: ((e: EscolhaDoArroba) => void) | null = null;
 
@@ -309,7 +312,8 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
             return true;
           },
           // As obras mais citadas no trabalho primeiro (decisão 32).
-          items: ({ query, editor }) => itensDoArroba(controle.lerReferencias(), consultaRapida(query), vezesDasObras(citacoesDoEditor(editor.state.doc)), identificadorNoTexto(query)),
+          // Na janela da nota (14c), as vezes são as do trabalho todo (docDoTrabalho), e não só as da nota.
+          items: ({ query, editor }) => itensDoArroba(controle.lerReferencias(), consultaRapida(query), vezesDasObras(citacoesDoEditor(controle.docDoTrabalho?.() ?? editor.state.doc)), identificadorNoTexto(query)),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: EscolhaDoArroba }) => {
             const { item, autorNoTexto, localizador, depois, busca } = props;
             if (item.tipo === "identificador") {

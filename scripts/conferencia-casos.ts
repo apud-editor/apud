@@ -295,4 +295,25 @@ export const CASOS: CasoDaConferencia[] = [
       },
     },
   },
+  // 14c: a citação dentro da nota de rodapé. Ela conta no ponto do número da nota (NBR 10520:2023; como o Zotero
+  // no Word): no numérico, Silva 1, Ferraz 2 (na nota) e Lima 3. A referência cruzada na nota fica no gabarito do
+  // código (npm run codigo), porque a tabela não se lê no texto daqui.
+  {
+    nome: "nota-com-citacao",
+    descricao: "a citação dentro da nota de rodapé, contada no ponto da nota",
+    blocos: [
+      {
+        tipo: "paragrafo",
+        trechos: [
+          { texto: "A " },
+          { citacao: par(obra("silva2019")) },
+          { texto: " B" },
+          { nota: { trechos: [{ texto: "Ver " }, { citacao: par(obra("ferraz2024", pg("8"))) }, { texto: "." }] } },
+          { texto: " C " },
+          { citacao: par(obra("lima2018")) },
+          { texto: "." },
+        ],
+      },
+    ],
+  },
 ];

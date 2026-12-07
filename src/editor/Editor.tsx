@@ -27,7 +27,7 @@ import { FonteDaObra } from "./FonteDaObra";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import { acrescentarObra } from "../citacoes/leve";
-import JanelaDaNota from "./JanelaDaNota";
+import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
 import { apagarIlustracao, ilustracaoDoCursor, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
@@ -41,7 +41,8 @@ import { Icone, type NomeDoIcone } from "./icones";
 import { ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type EstadoDoArroba, type ItemDoArroba, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { resumoDaReferencia } from "../referencias/lista";
-import { abrirReferenciaNoCursor, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type ItemDaReferencia } from "./referencia-cruzada";
+import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
+import { ReferenciasCruzadasNoTexto } from "./partes";
 import { inserirParteDoTrabalho } from "./partes-na-tela";
 import { ondeFica, type Posicao } from "./posicao";
 import { topoLivre } from "./seguir";
@@ -131,6 +132,8 @@ export default function Editor({
   // A janelinha de editar a citação, embaixo dela (parte 3i).
   const edicao = useMemo(() => new ControleDaEdicaoDaCitacao(), []);
   const listaDaReferencia = useMemo(() => new ControleDaReferenciaCruzada(), []);
+  // Os textos das referências cruzadas ("Tabela 2"): os mesmos no texto e na janela da nota (14c).
+  const referenciasCruzadas = useMemo(() => new ReferenciasCruzadasNoTexto(), []);
   const reconhecimento = useMemo(() => new ControleDoReconhecimento(), []);
   const ajustesCtl = useMemo(() => new ControleDosAjustes(), []);
   const folha = useRef<HTMLElement>(null);
@@ -189,7 +192,7 @@ export default function Editor({
   arroba.aoCadastrar = aoCadastrarReferencia ?? null;
 
   const editor = useEditor({
-    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, undefined, listaDaReferencia, listas),
+    extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, referenciasCruzadas, listaDaReferencia, listas),
     content: editorDosBlocos(inicial),
     editorProps: { attributes: { class: "texto", "aria-label": "Texto do trabalho", lang: "pt-BR" } },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
@@ -204,22 +207,46 @@ export default function Editor({
     },
   });
 
+  // A janela da nota aberta liga aqui o campo dela (14c): enquanto isso, a janela da citação, a janelinha de editar,
+  // o aviso do Tab e a colagem do DOI agem no campo da nota. Fechada a nota, voltam para o texto.
+  const campoDaNota = useRef<CampoDaNota | null>(null);
+  const alvo = (): CampoDaNota | null => campoDaNota.current ?? (editor ? { editor, citacoes } : null);
+  // As obras mais citadas do "@" contam o trabalho todo, também de dentro da nota.
+  arroba.docDoTrabalho = editor ? () => editor.state.doc : null;
+  outraObra.docDoTrabalho = arroba.docDoTrabalho;
+  // O "#" de dentro da nota escolhe as figuras e tabelas do texto; a antiga, sem identificador, ganha um no texto.
+  const alvosDoTexto = useMemo<AlvosDeFora | null>(
+    () =>
+      editor && {
+        doc: () => editor.state.doc,
+        identificar: (a) => {
+          const r = alvoComIdentificador(editor.state, a);
+          if (r?.tr) editor.view.dispatch(r.tr);
+          return r?.alvo ?? null;
+        },
+      },
+    [editor],
+  );
+
   // Escolher "Cadastrar e citar o DOI…" no "@": o trecho digitado fica no texto, e a janelinha busca a obra embaixo dele.
   arroba.aoColar = cadastro
     ? (pedido) => {
-        if (!editor) return;
-        const c = editor.view.coordsAtPos(pedido.ate);
+        const e = alvo()?.editor;
+        if (!e) return;
+        const c = e.view.coordsAtPos(pedido.ate);
         setColar({ pedido, posicao: posicaoDoRetangulo(c) });
       }
     : null;
   /** A citação entra no lugar do trecho "@…" (ou onde está o cursor, se o texto mudou). */
   const citarColado = (pedido: PedidoDeColar, obra: Referencia) => {
-    if (!editor) return;
-    const trecho = trechoDoColado(editor.state.doc, pedido);
-    const { from, to } = editor.state.selection;
-    editor.view.dispatch(inserirCitacao(editor.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoRapida(obra.id, undefined, pedido.autorNoTexto)));
-    editor.commands.focus();
-    citacoes.agendar(0);
+    const a = alvo();
+    if (!a) return;
+    const e = a.editor;
+    const trecho = trechoDoColado(e.state.doc, pedido);
+    const { from, to } = e.state.selection;
+    e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoRapida(obra.id, undefined, pedido.autorNoTexto)));
+    e.commands.focus();
+    a.citacoes.agendar(0);
   };
 
   useEffect(() => {
@@ -292,21 +319,22 @@ export default function Editor({
   }, [editor, citacoes, listas]);
 
   reconhecimento.aoTransformar = (t) => {
-    if (!editor) return;
-    editor.view.dispatch(transformarEmCitacao(editor.state, t));
-    editor.commands.focus();
-    citacoes.agendar(0);
+    const a = alvo();
+    if (!a) return;
+    a.editor.view.dispatch(transformarEmCitacao(a.editor.state, t));
+    a.editor.commands.focus();
+    a.citacoes.agendar(0);
   };
 
   const fecharJanela = () => {
     janela.fechar();
-    editor?.commands.focus();
+    alvo()?.editor.commands.focus();
   };
   const estadoDaJanela = useSyncExternalStore(janela.ouvir, janela.ler);
   const estadoDaEdicao = useSyncExternalStore(edicao.ouvir, edicao.ler);
   const fecharEdicao = () => {
     edicao.fechar();
-    editor?.commands.focus();
+    alvo()?.editor.commands.focus();
   };
   const estadoDaNota = useSyncExternalStore(notaCtl.ouvir, notaCtl.ler);
 
@@ -415,12 +443,13 @@ export default function Editor({
   }, [editor, comandos, controle, janela, podeCitar]);
 
   /** Aplica o que a janela decidiu e refaz as citações já. */
-  const aplicar = (fazer: (e: NonNullable<typeof editor>) => void) => {
-    if (!editor) return;
-    fazer(editor);
+  const aplicar = (fazer: (e: EditorTipTap) => void) => {
+    const a = alvo();
+    if (!a) return;
+    fazer(a.editor);
     janela.fechar();
-    editor.commands.focus();
-    citacoes.agendar(0);
+    a.editor.commands.focus();
+    a.citacoes.agendar(0);
   };
 
   return (
@@ -497,10 +526,27 @@ export default function Editor({
       <AvisoDeCitacao controle={reconhecimento} />
       {estadoDaNota.aberta && (
         <JanelaDaNota
-          key={estadoDaNota.chave}
+          key={`nota-${estadoDaNota.chave}`}
           estado={estadoDaNota}
           titulos={titulos}
           aoMudarTodos={aoMudarTodos}
+          citar={
+            alvosDoTexto && {
+              principal: () => editor?.state ?? null,
+              citacoes,
+              janela,
+              rapido: { arroba, reconhecimento, outraObra, edicao },
+              listaDaReferencia,
+              referencias: referenciasCruzadas,
+              alvos: alvosDoTexto,
+              podeCitar,
+              aoLigarCampo: (c) => {
+                campoDaNota.current = c;
+                // A janelinha de editar uma citação da nota não fica para trás quando a nota fecha.
+                if (!c) edicao.fechar();
+              },
+            }
+          }
           aoFechar={() => {
             notaCtl.fechar();
             editor?.commands.focus();
@@ -550,9 +596,9 @@ export default function Editor({
       )}
       {podeCitar && estadoDaEdicao.aberta && estadoDaEdicao.citacao && (
         <JanelinhaDaCitacao
-          key={estadoDaEdicao.chave}
+          key={`edicao-${estadoDaEdicao.chave}`}
           estado={estadoDaEdicao}
-          ancora={() => (editor?.view.nodeDOM(estadoDaEdicao.pos) as Element | null) ?? null}
+          ancora={() => (alvo()?.editor.view.nodeDOM(estadoDaEdicao.pos) as Element | null) ?? null}
           referencias={lerReferencias!()}
           previa={previaDaCitacao ?? (() => null)}
           foraDaLista={foraDaLista}
@@ -566,30 +612,32 @@ export default function Editor({
             })
           }
           aoAplicar={(c) => {
-            if (!editor) return;
-            const tr = trocarCitacao(editor.state, estadoDaEdicao.pos, c);
-            if (tr) editor.view.dispatch(tr);
+            const a = alvo();
+            if (!a) return;
+            const tr = trocarCitacao(a.editor.state, estadoDaEdicao.pos, c);
+            if (tr) a.editor.view.dispatch(tr);
             edicao.fechar();
-            editor.commands.focus();
-            citacoes.agendar(0);
+            a.editor.commands.focus();
+            a.citacoes.agendar(0);
           }}
           aoAbrirJanela={(c, secao) => {
             edicao.fechar();
             janela.abrirParaEditar(estadoDaEdicao.pos, c, secao);
           }}
           aoRemover={() => {
-            if (!editor) return;
-            const tr = trocarCitacao(editor.state, estadoDaEdicao.pos, null);
-            if (tr) editor.view.dispatch(tr);
+            const a = alvo();
+            if (!a) return;
+            const tr = trocarCitacao(a.editor.state, estadoDaEdicao.pos, null);
+            if (tr) a.editor.view.dispatch(tr);
             edicao.fechar();
-            editor.commands.focus();
-            citacoes.agendar(0);
+            a.editor.commands.focus();
+            a.citacoes.agendar(0);
           }}
         />
       )}
       {podeCitar && estadoDaJanela.aberta && (
         <JanelaDeCitacao
-          key={estadoDaJanela.chave}
+          key={`citacao-${estadoDaJanela.chave}`}
           estado={estadoDaJanela}
           referencias={lerReferencias!()}
           previa={previaDaCitacao ?? (() => null)}

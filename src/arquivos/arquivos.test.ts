@@ -140,7 +140,7 @@ const SAIRAM_NA_3H = new Set(["abertura.paginaDeTitulo › destaque do título",
 function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, comA3h = true, comA3k1a = true, comA3k1b = true) {
   const a = JSON.parse(antigo);
   const b = JSON.parse(regravado);
-  expect([b.versao, b.documento.versao]).toEqual([36, 36]);
+  expect([b.versao, b.documento.versao]).toEqual([37, 37]);
   const novos: string[] = [];
   for (const [el, props] of Object.entries(b.modelo.valores as Record<string, Record<string, unknown>>)) {
     for (const [nome, valor] of Object.entries(props)) {
@@ -218,7 +218,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa arquivo de uma versão mais nova do Apud", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.versao = 37;
+    novo.versao = 38;
     const r = lerArquivo(JSON.stringify(novo));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.erro).toContain("versão mais nova");
@@ -226,7 +226,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa texto numa versão do modelo que este Apud não conhece", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.documento.versao = 37;
+    novo.documento.versao = 38;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
     novo.documento.versao = 4;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
@@ -356,9 +356,9 @@ describe("formato do arquivo .apud", () => {
     expect(m.valores.get("abertura.pecas.titulo")?.get("destaque")).toMatchObject({ texto: "negrito", origem: "NBR 14724:2024, que não fixa o destaque", de: "ABNT" });
     expect([v("abertura.pecas.natureza", "entrelinha"), v("abertura.pecas.orientador", "entrelinha")]).toEqual(["simples", "simples"]);
     expect([v("abertura.pecas.natureza", "posição"), v("abertura.pecas.autor", "afastar")]).toEqual(["do meio para a direita", "sim"]);
-    // Gravado de novo, vai na versão 36 e abre igual.
+    // Gravado de novo, vai na versão 37 e abre igual.
     const regravado = escreverArquivo(r.trabalho);
-    expect(JSON.parse(regravado).versao).toBe(36);
+    expect(JSON.parse(regravado).versao).toBe(37);
     expect(lerArquivo(regravado)).toEqual(r);
   });
 
@@ -939,7 +939,7 @@ describe("formato do arquivo .apud", () => {
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
     expect(r).toEqual({ ok: true, trabalho });
-    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(36);
+    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(37);
   });
 
   /** A abertura como as versões 5 e 6 guardavam: caixas de marcar. */
@@ -959,7 +959,7 @@ describe("formato do arquivo .apud", () => {
   };
 
   for (const versao of [5, 6]) {
-    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 36`, () => {
+    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 37`, () => {
       const antigo = JSON.parse(escreverArquivo(trabalho));
       antigo.versao = versao;
       antigo.documento.versao = versao;
@@ -967,7 +967,7 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.blocos).toEqual(trabalho.documento.blocos);
-      expect(r.trabalho.documento.versao).toBe(36);
+      expect(r.trabalho.documento.versao).toBe(37);
       expect(r.trabalho.documento.abertura).toEqual({
         blocos: [
           { tipo: "capa" },
@@ -982,7 +982,7 @@ describe("formato do arquivo .apud", () => {
         semIdentificacao: true,
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
-      expect([regravado.versao, regravado.documento.versao]).toEqual([36, 36]);
+      expect([regravado.versao, regravado.documento.versao]).toEqual([37, 37]);
       expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
     });
   }
@@ -1189,6 +1189,36 @@ describe("o trabalho da versão 35 (14a-2), de onde parte a conversão da versã
   it("aberto de novo, fica como está (a conversão é só da versão 35)", () => {
     const outra = lerArquivo(escreverArquivo(t));
     expect(outra.ok && outra.trabalho.documento).toEqual(t.documento);
+  });
+});
+
+describe("o trabalho de teste da versão 36 (14b-2), de onde parte a conversão da 14c", () => {
+  // Gravado pelo escreverArquivo do Apud da 14b-2 (main em a6125f6, 07/12/2026), antes de a 14c subir a
+  // versão: o trabalho de teste (npm run trabalho-de-teste) com as duas notas de rodapé como a versão 36
+  // as aceita, só texto: uma com negrito, itálico e sobrescrito, e outra com "só esta" (8 pt). O texto tem
+  // citações e referências cruzadas, todas fora das notas.
+  const texto = readFileSync(join(import.meta.dirname, "exemplos", "trabalho-de-teste-versao-36.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+  const notas = t.documento.blocos.flatMap((b) => ("trechos" in b && Array.isArray(b.trechos) ? b.trechos.flatMap((x) => ("nota" in x ? [x.nota] : [])) : []));
+
+  it("abre com as notas como estavam, e regravado só muda a versão", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(36);
+    expect(notas).toHaveLength(2);
+    expect(notas[0].trechos.map((x) => ("marcas" in x ? x.marcas : undefined)).flat().filter(Boolean)).toEqual(["negrito", "italico", "sobrescrito"]);
+    expect(notas[1].excecoes).toEqual({ tamanho: "8 pt" });
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    expect({ ...regravado, versao: 0, documento: { ...regravado.documento, versao: 0 } }).toEqual({ ...json, versao: 0, documento: { ...json.documento, versao: 0 } });
+  });
+
+  it("o PDF sai com as notas como antes", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toContain(String.raw`#footnote[As atividades descritas foram #strong[autorizadas] pela coordenação do serviço \(o #emph[caps] da 2#super[a] região\) e pelo supervisor de estágio\.]`);
+    expect(codigo).toContain(String.raw`#footnote[O guia citado é o da própria instituição\; outras instituições podem pedir regras diferentes\. Esta nota está em letra menor só aqui\.]<apud-nota-1>`);
   });
 });
 
@@ -1583,7 +1613,7 @@ describe("um trabalho com tudo", () => {
 
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
-    expect(JSON.parse(texto).versao).toBe(36);
+    expect(JSON.parse(texto).versao).toBe(37);
     expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
   });
 
@@ -1654,11 +1684,30 @@ describe("um trabalho com tudo", () => {
     expect(comMudanca((a) => (bloco(a, "resumo").idioma = ""))).toEqual({ ok: false, erro: "o bloco 5 da abertura está estragado" });
   });
 
-  it("nota de rodapé só com texto: citação ou nota dentro da nota estraga o bloco", () => {
+  it("nota de rodapé: desde a versão 37 (14c), aceita citação e referência cruzada; nota dentro da nota estraga o bloco", () => {
     const comNota = (a: any) => a.documento.blocos.find((b: any) => b.trechos?.some((t: any) => t.nota)).trechos[1];
-    expect(comMudanca((a) => comNota(a).nota.trechos.push({ citacao: { tipo: "sem-referencia", texto: "x" } })).ok).toBe(false);
+    const citacao = { tipo: "parenteses", obras: [{ referencia: "silva2019" }] };
+    const r = comMudanca((a) => comNota(a).nota.trechos.push({ citacao }, { referenciaCruzada: { alvo: "tab1" } }));
+    expect(r.ok).toBe(true);
+    const nota = r.ok ? r.trabalho.documento.blocos.flatMap((b) => ("trechos" in b && Array.isArray(b.trechos) ? b.trechos : [])).find((t) => "nota" in t) : undefined;
+    expect(nota && "nota" in nota && nota.nota.trechos.slice(-2)).toEqual([{ citacao }, { referenciaCruzada: { alvo: "tab1" } }]);
+    expect(comMudanca((a) => comNota(a).nota.trechos.push({ citacao: { tipo: "parenteses" } })).ok).toBe(false);
+    expect(comMudanca((a) => comNota(a).nota.trechos.push({ referenciaCruzada: { alvo: "com espaço" } })).ok).toBe(false);
     expect(comMudanca((a) => comNota(a).nota.trechos.push({ nota: { trechos: [] } })).ok).toBe(false);
     expect(comMudanca((a) => (comNota(a).nota = "texto")).ok).toBe(false);
+  });
+
+  it("nota de rodapé até a versão 36: só texto; uma citação ou referência cruzada nela estraga o bloco", () => {
+    const comNota = (a: any) => a.documento.blocos.find((b: any) => b.trechos?.some((t: any) => t.nota)).trechos[1];
+    const naVersao36 = (mudar: (a: any) => void) =>
+      comMudanca((a) => {
+        a.versao = 36;
+        a.documento.versao = 36;
+        mudar(a);
+      });
+    expect(naVersao36(() => {}).ok).toBe(true);
+    expect(naVersao36((a) => comNota(a).nota.trechos.push({ citacao: { tipo: "sem-referencia", texto: "x" } })).ok).toBe(false);
+    expect(naVersao36((a) => comNota(a).nota.trechos.push({ referenciaCruzada: { alvo: "tab1" } })).ok).toBe(false);
   });
 
   it("mantém campos dos dados e das imagens que este Apud ainda não conhece", () => {

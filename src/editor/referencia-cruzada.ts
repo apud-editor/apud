@@ -71,22 +71,23 @@ export function filtrarAlvos(alvos: AlvoDaReferencia[], busca: string): AlvoDaRe
  * o cursor para depois dela. Se o alvo ainda não tem identificador (figura de um
  * trabalho antigo), ele ganha um NA MESMA MUDANÇA: o Ctrl+Z desfaz as duas coisas.
  */
-export function inserirReferenciaCruzada(estado: EditorState, de: number, ate: number, alvo: AlvoDaReferencia): Transaction | null {
+export function inserirReferenciaCruzada(estado: EditorState, de: number, ate: number, alvo: AlvoDaReferencia, deFora = false): Transaction | null {
   const id = idDoAlvo(alvo);
   const tr = estado.tr;
-  if (!comIdentificador(estado, tr, alvo, id)) return null;
+  // `deFora` (14c): o alvo é do texto principal, e a referência entra na janela da nota; ele já tem o identificador (alvoComIdentificador).
+  if (deFora ? id.novo : !comIdentificador(estado, tr, alvo, id)) return null;
   const no = estado.schema.nodes[NO_DA_REFERENCIA_CRUZADA].create({ alvo: id.valor });
   tr.replaceWith(de, ate, no);
   return tr.setSelection(Selection.near(tr.doc.resolve(de + no.nodeSize), 1)).scrollIntoView();
 }
 
 /** Troca o alvo da referência que está em `pos` (o alvo sem identificador ganha um, na mesma mudança). */
-export function trocarReferenciaCruzada(estado: EditorState, pos: number, alvo: AlvoDaReferencia): Transaction | null {
+export function trocarReferenciaCruzada(estado: EditorState, pos: number, alvo: AlvoDaReferencia, deFora = false): Transaction | null {
   const no = estado.doc.nodeAt(pos);
   if (no?.type.name !== NO_DA_REFERENCIA_CRUZADA) return null;
   const id = idDoAlvo(alvo);
   const tr = estado.tr;
-  if (!comIdentificador(estado, tr, alvo, id)) return null;
+  if (deFora ? id.novo : !comIdentificador(estado, tr, alvo, id)) return null;
   tr.setNodeMarkup(pos, undefined, { ...no.attrs, alvo: id.valor });
   return tr.scrollIntoView();
 }
@@ -107,6 +108,28 @@ export function referenciaSelecionada(estado: EditorState): { pos: number; alvo:
 }
 
 const idDoAlvo = (alvo: AlvoDaReferencia) => (alvo.id ? { valor: alvo.id, novo: false } : { valor: novoIdDeIlustracao(), novo: true });
+
+/**
+ * O alvo do texto principal com o identificador (14c): a referência que entra na janela da nota
+ * aponta para uma figura ou tabela do texto principal. Se ela ainda não tem identificador (trabalho
+ * antigo), ganha um ali (`tr`, para o texto principal), antes de a referência entrar na nota.
+ */
+export function alvoComIdentificador(estado: EditorState, alvo: AlvoDaReferencia): { alvo: AlvoDaReferencia; tr: Transaction | null } | null {
+  if (alvo.id) return { alvo, tr: null };
+  const id = idDoAlvo(alvo);
+  const tr = estado.tr;
+  if (!comIdentificador(estado, tr, alvo, id)) return null;
+  return { alvo: { ...alvo, id: id.valor }, tr };
+}
+
+/**
+ * De onde vêm os alvos da lista (14c). No texto, do próprio editor. Na janela da nota, do texto
+ * principal: `doc` dá as figuras e tabelas, e `identificar` dá o identificador ao alvo que não tem.
+ */
+export interface AlvosDeFora {
+  doc: () => NoPM;
+  identificar: (alvo: AlvoDaReferencia) => AlvoDaReferencia | null;
+}
 
 /** Dá o identificador novo ao alvo, quando ele ainda não tinha. Falso se o alvo não está mais onde estava. */
 function comIdentificador(estado: EditorState, tr: Transaction, alvo: AlvoDaReferencia, id: { valor: string; novo: boolean }): boolean {
@@ -233,16 +256,21 @@ export const SINAL_DA_REFERENCIA = "#";
  * teclas da lista aberta à mão e o jeito de abrir a lista no cursor
  * (`abrirNoCursor`, para o menu e a barra "/").
  */
-export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, titulos: TitulosDoTrabalho) {
+export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, titulos: TitulosDoTrabalho, deFora?: AlvosDeFora) {
+  /** As figuras e tabelas que a lista oferece: as do editor, ou (na janela da nota) as do texto principal. */
+  const alvos = (doc: NoPM) => alvosDaReferencia(deFora ? deFora.doc() : doc, titulos.modelo);
+  /** O alvo pronto para entrar: na janela da nota, já com o identificador no texto principal. */
+  const pronto = (alvo: AlvoDaReferencia) => (deFora ? deFora.identificar(alvo) : alvo);
   /** Abre a lista para trocar o alvo da peça em `pos`. */
   const abrirParaTrocar = (view: EditorView, pos: number) => {
     const no = view.state.doc.nodeAt(pos);
     if (no?.type.name !== NO_DA_REFERENCIA_CRUZADA) return;
-    controle.abrirManual(alvosDaReferencia(view.state.doc, titulos.modelo), posicaoDoPonto(view, pos), "trocar", String(no.attrs.alvo ?? ""), (item) => {
+    controle.abrirManual(alvos(view.state.doc), posicaoDoPonto(view, pos), "trocar", String(no.attrs.alvo ?? ""), (item) => {
+      const alvo = item.tipo === "apagar" ? null : pronto(item.alvo);
       const tr =
         item.tipo === "apagar"
           ? apagarReferenciaCruzada(view.state, pos)
-          : trocarReferenciaCruzada(view.state, pos, item.alvo);
+          : alvo && trocarReferenciaCruzada(view.state, pos, alvo, !!deFora);
       controle.fechar();
       if (tr) view.dispatch(tr);
       view.focus();
@@ -265,16 +293,17 @@ export function referenciaCruzadaRapida(controle: ControleDaReferenciaCruzada, t
           // Se o que foi digitado depois do sinal não combina com nada, a lista some sozinha: a pessoa está escrevendo.
           allow: ({ state, range }) => {
             const digitado = state.doc.textBetween(range.from + 1, range.to, undefined, "￼");
-            return !digitado || filtrarAlvos(alvosDaReferencia(state.doc, titulos.modelo), digitado).length > 0;
+            return !digitado || filtrarAlvos(alvos(state.doc), digitado).length > 0;
           },
-          items: ({ query, editor }) => filtrarAlvos(alvosDaReferencia(editor.state.doc, titulos.modelo), query),
+          items: ({ query, editor }) => filtrarAlvos(alvos(editor.state.doc), query),
           command: ({ editor, range, props }: { editor: Editor; range: Range; props: AlvoDaReferencia }) => {
-            const tr = inserirReferenciaCruzada(editor.state, range.from, range.to, props);
+            const alvo = pronto(props);
+            const tr = alvo && inserirReferenciaCruzada(editor.state, range.from, range.to, alvo, !!deFora);
             if (tr) editor.view.dispatch(tr);
           },
           render: () => {
             const abrir = (p: SuggestionProps<AlvoDaReferencia, AlvoDaReferencia>) => {
-              const semAlvos = alvosDaReferencia(p.editor.state.doc, titulos.modelo).length === 0;
+              const semAlvos = alvos(p.editor.state.doc).length === 0;
               controle.abrirPeloSinal(p, (alvo) => p.command(alvo), semAlvos);
             };
             return {
