@@ -19,7 +19,7 @@
 
 import { niveisDaInstituicao, type Autor, type PapelNaObra, type Referencia } from "../documento/modelo";
 import type { PerfilResolvido } from "../perfis";
-import { ENTIDADE_SUBORDINADA_NA_LISTA, LeitorDeCitacoes, nivelNaChamada, ORDEM_DAS_LETRAS } from "../modelos/citacoes";
+import { ENTIDADE_SUBORDINADA_NA_LISTA, LeitorDeCitacoes, nivelNaChamada, ORDEM_DAS_LETRAS, SISTEMAS_DE_CHAMADA } from "../modelos/citacoes";
 import { autoresComAInstituicao, nivelDaEntidade, niveisDeCima, type NivelDaEntidade } from "./instituicao";
 import { AUTORES_DA_CHAMADA, dataNoCsl, nomeNoCsl, PAPEL_NO_CSL, paraCslJson, TEXTO_PRONTO, tipoNoCsl, type ItemCsl, type NomeCsl } from "./csl-json";
 import { nomeDaInstituicao } from "./instituicao";
@@ -613,7 +613,9 @@ export function prepararReferencias(referencias: Referencia[], perfil: PerfilRes
   if (forma === "csl") return Object.fromEntries(referencias.map((r) => [r.id, comOTextoPronto(paraCslJson(r), r)]));
   const regras = new LeitorDeCitacoes(perfil);
   const itens = referencias.map((r) => comOTextoPronto(prepararUma(r, regras, forma), r));
-  if (regras.e("citação, mesmo autor e ano", "letras depois do ano")) {
+  // No sistema numérico (14a), o número já distingue as obras: sem as letras, seja qual for a regra.
+  const numerico = regras.e("sistema de chamada", SISTEMAS_DE_CHAMADA.numerico);
+  if (!numerico && regras.e("citação, mesmo autor e ano", "letras depois do ano")) {
     marcarLetras(itens, nivelNaChamada(regras), regras.e("citação, mesmo autor e ano, ordem das letras", ORDEM_DAS_LETRAS.pelaData));
   }
   return Object.fromEntries(itens.map((i) => [i.id, i]));

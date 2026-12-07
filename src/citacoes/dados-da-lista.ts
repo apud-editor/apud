@@ -87,7 +87,9 @@ export function anosComLetra(doc: Documento, modelo: ModeloResolvido): Record<st
 /** A ordem pedida: a regra e as letras do ano das obras das listas. */
 function ordemPedida(modelo: ModeloResolvido, motor: Motor): OrdemPedida {
   const regras = new LeitorDeCitacoes(motor.perfil);
-  return { regra: ordemDasReferencias(modelo), letras: letrasDasObras([...motor.itens, ...motor.consultadas], nivelNaChamada(regras)) };
+  const pedida: OrdemPedida = { regra: ordemDasReferencias(modelo), letras: letrasDasObras([...motor.itens, ...motor.consultadas], nivelNaChamada(regras)) };
+  // O sistema numérico do Apud (14a): os números das citações, os mesmos em todas as listas do trabalho.
+  return motor.numeros ? { ...pedida, numeros: { porObra: Object.fromEntries(motor.numeros), forma: regras.texto("referências, forma do número") } } : pedida;
 }
 
 /**

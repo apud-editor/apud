@@ -18,6 +18,7 @@
 import type { OrdemDasReferencias } from "../modelos/elementos";
 import type { ItemCsl } from "./csl-json";
 import { textoDaReferencia, type ListaPronta, type ReferenciaPronta } from "./lista";
+import { numeroNaLista } from "./numerico";
 import type { LetraDaObra } from "./preparar";
 
 /** O que o plano das listas leva para ordenar (citacoes/dados-da-lista.ts). */
@@ -25,6 +26,12 @@ export interface OrdemPedida {
   regra: OrdemDasReferencias;
   /** As obras com a letra do ano, pelo código (só nos estilos do Apud). */
   letras: Record<string, LetraDaObra>;
+  /**
+   * No sistema numérico do Apud (14a), o número de cada obra da lista e a forma
+   * dele ("1", "1.", "(1)", "[1]"): a lista sai na ordem dos números, seja qual
+   * for a regra da ordem, com o número na frente (citacoes/numerico.ts).
+   */
+  numeros?: { porObra: Record<string, number>; forma: string };
 }
 
 /** O que a lista leva para as mudanças à mão (citacoes/lista-a-mao.ts). */
@@ -33,6 +40,8 @@ export interface OrdemDasListas {
   peloTexto: boolean;
   /** O ano com a letra de cada obra que tem letra ("2020a"), para o aviso da referência escrita à mão. */
   letras: Record<string, string>;
+  /** No sistema numérico do Apud (14a): a referência escrita à mão fica depois do número, que o Apud mantém. */
+  numerica?: true;
 }
 
 /** A comparação de textos da lista: sem diferença de maiúsculas e acentos, sem a pontuação, e com os números pelo valor. */
@@ -54,8 +63,10 @@ export function estiloOrdenaPeloAutor(csl: string): boolean {
 
 /** O que a lista leva para as mudanças à mão, pela regra e pelo estilo. */
 export function ordemDasListas(csl: string, pedida: OrdemPedida): OrdemDasListas {
+  const letras = Object.fromEntries(Object.entries(pedida.letras).map(([id, l]) => [id, l.ano]));
+  if (pedida.numeros) return { peloTexto: false, letras, numerica: true };
   const peloTexto = pedida.regra === "alfabética" || (pedida.regra === "como o estilo manda" && estiloOrdenaPeloAutor(csl));
-  return { peloTexto, letras: Object.fromEntries(Object.entries(pedida.letras).map(([id, l]) => [id, l.ano])) };
+  return { peloTexto, letras };
 }
 
 /** O ano da publicação da obra (o primeiro número da data), ou undefined. */
@@ -106,7 +117,29 @@ function pelaRegra(referencias: ReferenciaPronta[], itens: Map<string, ItemCsl>,
  * autor e ano, a das letras. Devolve a mesma lista quando nada muda.
  */
 export function naOrdemPedida(lista: ListaPronta, itens: ItemCsl[], pedida: OrdemPedida): ListaPronta {
+  if (pedida.numeros) return numerada(lista, pedida.numeros);
   const porId = new Map(itens.map((i) => [i.id, i]));
   const ordenadas = nasLetras(pelaRegra(lista.referencias, porId, pedida.regra), pedida.letras);
   return ordenadas.every((r, i) => r === lista.referencias[i]) ? lista : { ...lista, referencias: ordenadas };
+}
+
+/**
+ * A lista do sistema numérico do Apud (14a): na ordem dos números, com o
+ * número na frente de cada referência, na forma da regra, e um espaço. O
+ * número é a margem da esquerda (ReferenciaPronta.margem), como num estilo
+ * numérico importado: o bloco "Referência da obra" a tira. As obras sem número
+ * (as consultadas à parte) ficam como estão, no fim.
+ */
+function numerada(lista: ListaPronta, numeros: NonNullable<OrdemPedida["numeros"]>): ListaPronta {
+  const { porObra, forma } = numeros;
+  const comNumero = lista.referencias.filter((r) => porObra[r.id] !== undefined).sort((a, b) => porObra[a.id] - porObra[b.id]);
+  const semNumero = lista.referencias.filter((r) => porObra[r.id] === undefined);
+  const referencias = [
+    ...comNumero.map((r): ReferenciaPronta => {
+      const numero = `${numeroNaLista(porObra[r.id], forma)} `;
+      return { id: r.id, pedacos: [{ texto: numero }, ...r.pedacos], margem: numero.length };
+    }),
+    ...semNumero,
+  ];
+  return comNumero.length ? { ...lista, referencias } : lista;
 }
