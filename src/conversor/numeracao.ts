@@ -121,6 +121,16 @@ export function emFrenteEVerso(modelo: ModeloResolvido): boolean {
   return valorEfetivo(modelo, "pagina", "impressão")?.texto === "frente e verso";
 }
 
+/**
+ * Se uma página "não contada" (a ficha catalográfica) sai da contagem (3n-1a).
+ * Só na impressão só de frente: em frente e verso, a ficha ocupa o verso da
+ * folha de rosto, e as páginas contam todas (NBR 14724:2024, 5.3). Tirar a
+ * ficha da contagem ali poria número par nas páginas da frente, daí em diante.
+ */
+export function paginaNaoContadaSai(modelo: ModeloResolvido, contada: boolean): boolean {
+  return !contada && !emFrenteEVerso(modelo);
+}
+
 /** O papel do trabalho: o A4 ou o Carta. */
 export function papelDoModelo(modelo: ModeloResolvido): Papel {
   return valorEfetivo(modelo, "pagina", "papel")?.texto === "Carta" ? "Carta" : "A4";

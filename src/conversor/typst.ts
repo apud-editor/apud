@@ -108,7 +108,7 @@ import { valorEfetivo } from "../modelos/herdar";
 import { semEspaco, tamanhoDoValor } from "../modelos/valores";
 import { alturaDaLinhaEmPontos, recuoDaListaEmCm } from "./fluidez";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
-import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, type LugarDoNumero, type ParteDaNumeracao } from "./numeracao";
+import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
 import { numeracaoPorCapitulo, perfilDeCitacoes } from "../modelos/ponte";
 import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia, type ListaDaIlustracao, type NumeroDaIlustracao } from "../modelos/ilustracoes";
@@ -467,7 +467,8 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const comACapa = capaSemNumero ? `{ if here().page() > 1 { ${comNumeroNoCabecalho} } }` : comNumeroNoCabecalho;
   // Etapa 3k-2: a ficha catalográfica que não conta também não leva número (antes, repetia o da página de antes),
   // quando o número aparece desde a primeira página contada. Na ABNT padrão o número só aparece no texto, e nada muda.
-  const fichaSemNumero = !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && !r.sim("abertura.fichaCatalografica", "contada");
+  const fichaSemNumero =
+    !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && paginaNaoContadaSai(modelo, r.sim("abertura.fichaCatalografica", "contada"));
   const numeroDaPagina = fichaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
   if (esconderAteOTexto) {
     l(`  foreground: context { let i = query(<apud-texto>); if ${noTexto} { ${numeroDaPagina} } },`);
@@ -1305,7 +1306,8 @@ const ALINHAMENTO_DA_PECA: Record<string, string> = { "à esquerda": "left", cen
  */
 function fichaParaTypst(ficha: FichaCatalografica, r: Leitor, m: Medidas, e: Escrita, semNumero = false): string {
   const el = "abertura.fichaCatalografica";
-  const naoConta = !r.sim(el, "contada") ? "\n#counter(page).update(n => n - 1)" : "";
+  // 3n-1a: em frente e verso, a ficha conta (ela é o verso da folha de rosto).
+  const naoConta = paginaNaoContadaSai(r.modelo, r.sim(el, "contada")) ? "\n#counter(page).update(n => n - 1)" : "";
   const achada = ficha.imagem ? e.imagem(ficha.imagem) : undefined;
   let corpo = "";
   if (achada && ehPaginaInteira(achada.imagem)) {
