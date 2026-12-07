@@ -212,3 +212,13 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **A regra `ordem` "pela ordem em que aparecem no texto" e o número como jeito de separar o mesmo autor e ano** (5d-3, pendência 3 dos Sistemas): os dois valores entraram ("pela ordem em que aparecem no texto" e "pelo número"). No numérico, o motor já põe a lista na ordem dos números e tira as letras 2020a.
 - **A conferência ABNT ↔ APA ganha os casos do numérico** (5g-1, parte da pendência 5): a ABNT numérica nas três formas, um caso novo e o arrastar. As notas ficam para a 14d.
 
+## Resolvidas na 14a-2, o Vancouver e o IEEE como estilos prontos (07/12/2026)
+- **O processador num estilo de revista numérico** (14a-1, o resto das pendências 1 e 2 dos Sistemas):
+  - a obra "fora da lista" numa chamada mista sumia: agora sai no autor e data do Apud, dentro dos sinais do estilo, "(1; Garcia, 2015)", ou depois deles quando cada obra tem os seus, "[1], [2] (Garcia, 2015)";
+  - a lista por capítulo recomeçava os números: agora segue a numeração do trabalho, e a obra repetida repete o número;
+  - a ordem "alfabética" embaralhava os números: num estilo numérico, a lista vai na ordem dos números;
+  - o que é do Apud no sobrescrito: o texto livre depois e a obra fora da lista ficam na linha, entre parênteses, "¹ (grifo nosso; Garcia, 2015)", como na ABNT numérica.
+- **Os estilos prontos** (decisão 16 e item 14 do plano): o Vancouver (`vancouver-nlm.csl`, com o pai) e o IEEE em `modelos/estilos/`, guardados no modelo e no .apud como um estilo importado. A escolha pela tela fica na 14b.
+- **A velocidade num estilo importado** (item 14 do plano, "só as que mudaram"): o processador refaz só a citação que mudou.
+- **A conferência ABNT ↔ APA ganha os estilos prontos** (5g-1): a ABNT com o Vancouver e com o IEEE, a volta e o arrastar.
+- **A obra com a data provável ganhava o aviso de "obra sem data" num estilo importado** (achado na conferência da 14a-2).
