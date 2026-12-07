@@ -336,9 +336,10 @@ const GlossarioNaTela = Extension.create({
 /**
  * A referência cruzada: uma peça dentro da frase, como a citação, que não se
  * divide. Mostra "Tabela 2" (a conta do PDF); em vermelho quando a figura ou
- * tabela não existe mais.
+ * tabela não existe mais. Também no editorzinho da janela da nota (14c), com os
+ * textos do texto principal.
  */
-const referenciaCruzadaNoEditor = (referencias: ReferenciasCruzadasNoTexto) =>
+export const referenciaCruzadaNoEditor = (referencias: ReferenciasCruzadasNoTexto) =>
   Node.create({
     name: NO_DA_REFERENCIA_CRUZADA,
     group: "inline",

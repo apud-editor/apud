@@ -36,8 +36,8 @@ import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, inicioDoTextoDeBaixo, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
-import { nosDasPartes, ReferenciasCruzadasNoTexto } from "./partes";
-import { ControleDaReferenciaCruzada, referenciaCruzadaRapida } from "./referencia-cruzada";
+import { nosDasPartes, referenciaCruzadaNoEditor, ReferenciasCruzadasNoTexto } from "./partes";
+import { ControleDaReferenciaCruzada, referenciaCruzadaRapida, type AlvosDeFora } from "./referencia-cruzada";
 import { excecoesQueValem } from "../modelos/excecoes";
 import type { Excecoes } from "../documento/modelo";
 import { TitulosDoTrabalho, titulosAutomaticos } from "./titulos";
@@ -510,7 +510,7 @@ export type DescreverCitacao = (c: Citacao) => string;
 const descricaoSimples: DescreverCitacao = (c) => (c.tipo === "sem-referencia" ? `(${c.texto})` : "[citação]");
 
 
-function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto, janela: ControleDaJanela, edicao: ControleDaEdicaoDaCitacao) {
+export function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto, janela: ControleDaJanela, edicao: ControleDaEdicaoDaCitacao) {
   return Node.create({
     name: NO_DA_CITACAO,
     group: "inline",
@@ -808,5 +808,59 @@ export function extensoesDoApud(
     ...nosDaFase3(controles, { citacoes, referencias }),
     ...nosDasPartes(referencias, titulos),
     referenciaCruzadaRapida(listaDaReferencia, titulos),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// A janela da nota (14c)
+
+/**
+ * O editorzinho da janela da nota: uma frase (ou um trecho) com negrito,
+ * itálico e sobrescrito (nada de títulos, listas ou outra nota) e, desde a 14c,
+ * a citação e a referência cruzada, que entram como no texto: o "@", o ";", a
+ * citação escrita à mão (o sublinhado e o Tab) e o "#". Os controles são os do
+ * texto (a tela abre as listas e as janelas para o editor da vez); as citações
+ * têm o guardador da janela, que monta o texto com a nota no lugar dela.
+ */
+export function extensoesDaNota(opcoes: {
+  descrever?: DescreverCitacao;
+  /** O guardador das citações da janela (citar-na-nota.ts). */
+  citacoes?: CitacoesNoTexto;
+  janela?: ControleDaJanela;
+  rapido?: { arroba: ControleDoArroba; reconhecimento: ControleDoReconhecimento; outraObra?: ControleDoArroba; edicao?: ControleDaEdicaoDaCitacao };
+  titulos?: TitulosDoTrabalho;
+  /** Os textos das referências cruzadas: os do texto principal. */
+  referencias?: ReferenciasCruzadasNoTexto;
+  listaDaReferencia?: ControleDaReferenciaCruzada;
+  /** As figuras e tabelas do texto principal, para o "#". */
+  alvos?: AlvosDeFora;
+} = {}) {
+  const janela = opcoes.janela ?? new ControleDaJanela();
+  const rapido = opcoes.rapido ?? { arroba: new ControleDoArroba(), reconhecimento: new ControleDoReconhecimento() };
+  const titulos = opcoes.titulos ?? new TitulosDoTrabalho();
+  return [
+    StarterKit.configure({
+      blockquote: false,
+      bulletList: false,
+      code: false,
+      codeBlock: false,
+      hardBreak: false,
+      heading: false,
+      horizontalRule: false,
+      link: false,
+      listItem: false,
+      listKeymap: false,
+      orderedList: false,
+      strike: false,
+      underline: false,
+    }),
+    Superscript,
+    arrobaRapido(rapido.arroba, janela),
+    ...(rapido.outraObra ? [arrobaDoPontoEVirgula(rapido.outraObra, janela)] : []),
+    reconhecerCitacaoEscrita(rapido.reconhecimento),
+    citacaoNoEditor(opcoes.descrever ?? descricaoSimples, opcoes.citacoes ?? new CitacoesNoTexto(() => []), janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
+    // Só a peça: o plugin que atualiza os textos das referências é do texto principal (aqui não há figuras nem tabelas).
+    referenciaCruzadaNoEditor(opcoes.referencias ?? new ReferenciasCruzadasNoTexto()),
+    referenciaCruzadaRapida(opcoes.listaDaReferencia ?? new ControleDaReferenciaCruzada(), titulos, opcoes.alvos),
   ];
 }
