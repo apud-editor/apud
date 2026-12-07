@@ -437,7 +437,7 @@ interface EstadoDasNotas {
   anterior?: { numero: number; obra?: string; autor?: string };
   /** A última nota de cada obra, com o lugar citado ("p. 15"), para o op. cit. e o loc. cit. */
   ultima: Map<string, { numero: number; local: string }>;
-  /** As notas de cada autor (pelo nome na nota, "SILVA"), com a obra de cada uma. */
+  /** As notas de cada autor (pelas pessoas da obra), com a obra de cada uma. */
   doAutor: Map<string, Array<{ numero: number; obra: string }>>;
 }
 
@@ -966,13 +966,18 @@ function obraNaNota(o: ObraCitada, ctx: Contexto, numero: number | undefined, co
   if (primeira === undefined && numero !== undefined) ctx.notas.primeira.set(o.referencia, numero);
   if (numero !== undefined) {
     ctx.notas.ultima.set(o.referencia, { numero, local: complemento(o, regras) });
-    const autor = pedacosComoTexto(nomes);
+    const autor = autoresDaObra(obra);
     const doAutor = ctx.notas.doAutor.get(autor) ?? [];
     if (!doAutor.some((n) => n.numero === numero && n.obra === o.referencia)) doAutor.push({ numero, obra: o.referencia });
     ctx.notas.doAutor.set(autor, doAutor);
   }
   const antes = o.antes?.trim();
   return comOAntesDela && antes ? [t(`${antes} `), ...pedacos] : pedacos;
+}
+
+/** Os autores de uma obra, para o Id. e o op. cit. (14d-2): as pessoas, e não o nome na nota (dois Silva não são o mesmo autor). */
+function autoresDaObra(obra: Obra): string {
+  return JSON.stringify(obra.modelo.autores);
 }
 
 /**
@@ -984,7 +989,8 @@ function obraNaNota(o: ObraCitada, ctx: Contexto, numero: number | undefined, co
  *   - op. cit. (a mesma obra, com notas no meio): "SILVA, op. cit., p. 78".
  * Com a nota de que ela depende e, no op. cit. e no loc. cit., as notas com
  * outra obra do mesmo autor, que a desfazem na mesma página. Na primeira vez
- * da obra, nenhuma. Chamada antes de a nota contar (o estado é o de antes).
+ * da obra, nenhuma (a nota traz a referência completa). Chamada antes de a
+ * nota contar (o estado é o de antes).
  */
 function latinaDaObra(o: ObraCitada, ctx: Contexto, comOAntesDela: boolean): LatinaDaNota | undefined {
   const obra = ctx.obras.get(o.referencia);
@@ -994,10 +1000,12 @@ function latinaDaObra(o: ObraCitada, ctx: Contexto, comOAntesDela: boolean): Lat
   const { regras } = ctx;
   const latim = (texto: string) => (regras.e("expressões latinas, destaque", DESTAQUES_DAS_LATINAS.italico) ? it(texto) : t(texto));
   const nomes = nomesDaChamada(o.referencia, obra, "nota", ctx);
-  const autor = pedacosComoTexto(nomes);
+  const autor = autoresDaObra(obra);
   const local = complemento(o, regras);
   const depois = comODepois(local, o.depois);
   const comOAntesELivre = (pedacos: Pedaco[]): Pedaco[] => (comOAntesDela ? comOAntes(o, pedacos) : pedacos);
+  // Na primeira vez da obra, a referência completa: nenhuma latina (nem o Id., que só troca o nome).
+  if (!ultima) return undefined;
   if (anterior?.obra === o.referencia) {
     return { pedacos: juntar(comOAntesELivre([latim("Ibid."), ...(depois ? [t(`, ${depois}`)] : [])])), depende: anterior.numero, outras: [] };
   }
@@ -1005,7 +1013,6 @@ function latinaDaObra(o: ObraCitada, ctx: Contexto, comOAntesDela: boolean): Lat
     const anos = anoEComplemento(o, obra, regras);
     return { pedacos: juntar(comOAntesELivre([latim("Id."), ...(anos ? [t(`, ${anos}`)] : [])])), depende: anterior.numero, outras: [] };
   }
-  if (!ultima) return undefined;
   const outras = (ctx.notas.doAutor.get(autor) ?? []).filter((n) => n.obra !== o.referencia).map((n) => n.numero);
   const separador = t(depoisDoAutor(regras));
   const pedacos =
@@ -1070,7 +1077,7 @@ function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: Lu
   }
   if (lugar === "texto" && numero !== undefined) {
     const obra = sozinha && ctx.obras.get(sozinha.referencia);
-    ctx.notas.anterior = sozinha && obra ? { numero, obra: sozinha.referencia, autor: pedacosComoTexto(nomesDaChamada(sozinha.referencia, obra, "nota", ctx)) } : { numero };
+    ctx.notas.anterior = sozinha && obra ? { numero, obra: sozinha.referencia, autor: autoresDaObra(obra) } : { numero };
   }
   const nota: NotaMontada = {
     ...(numero !== undefined && lugar === "texto" ? { numero } : {}),

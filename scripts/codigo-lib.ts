@@ -885,6 +885,33 @@ export const CASOS: CasoDeCodigo[] = [
       "o documento de prova da 5d-1a (com a obra original do apud cadastrada, Freud, 1915) em ABNT autor-data e a obra original em nota de rodapé (14d-1): a chamada fica como era e ganha uma nota com a referência completa da original, que fica fora da lista",
     codigo: () => codigo(provaDa5d(), "abnt.txt", { "citação de citação, nas referências": "a obra original em nota de rodapé" }, { titulo: "Documento de prova" }),
   },
+  // Etapa 14d-2: as expressões latinas, a numeração e o lugar das notas.
+  {
+    nome: "nota-automatica-latinas-abnt",
+    descricao:
+      "o documento de prova com a citação na nota, na ABNT em notas com as expressões latinas (14d-2): a nota que pode levar Ibid., Id., op. cit. ou loc. cit. escolhe pela página, entre a latina e a forma curta, e as notas levam a etiqueta <apud-nota-N>",
+    codigo: () => codigo(provaComCitacaoNaNota(), "abnt.txt", { "sistema de chamada": "notas", "expressões latinas": "só em notas de referência" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "notas-por-capitulo-abnt",
+    descricao: "o documento de prova na ABNT em notas, com a numeração que recomeça a cada capítulo (14d-2): a contagem das notas volta a zero antes de cada título de nível 1",
+    codigo: () => codigo(provaComCitacaoNaNota(), "abnt.txt", { "sistema de chamada": "notas", "Nota de rodapé › numeração das notas": "recomeça a cada capítulo" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "notas-por-pagina",
+    descricao: "o documento de prova em notas, com a numeração que recomeça a cada página (14d-2; fora da ABNT, que pede a contínua): o cabeçalho da página zera a contagem",
+    codigo: () => codigo(provaComCitacaoNaNota(), "abnt.txt", { "sistema de chamada": "notas", "Nota de rodapé › numeração das notas": "recomeça a cada página" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "notas-de-fim-capitulo-abnt",
+    descricao: "o documento de prova na ABNT em notas, com as notas no fim de cada capítulo (14d-2): a marca sobrescrita no texto, e as notas antes do título seguinte de nível 1, com o título sem número fora do sumário",
+    codigo: () => codigo(provaComCitacaoNaNota(), "abnt.txt", { "sistema de chamada": "notas", "Nota de rodapé › lugar das notas": "no fim de cada capítulo" }, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "notas-de-fim-trabalho-abnt",
+    descricao: "o documento de prova na ABNT em notas, com as notas no fim do trabalho (14d-2): as notas antes da lista de referências, com o título no sumário e a página nova das referências",
+    codigo: () => codigo(provaComCitacaoNaNota(), "abnt.txt", { "sistema de chamada": "notas", "Nota de rodapé › lugar das notas": "no fim do trabalho" }, { titulo: "Documento de prova" }),
+  },
 ];
 
 /** O documento de prova com uma citação e uma referência cruzada para a tabela na primeira nota (14c). */

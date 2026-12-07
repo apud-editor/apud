@@ -207,9 +207,14 @@ describe("as expressões latinas (14d-2)", () => {
     expect(latinas(doc)).toEqual(["—", "*Ibid.*, p. 20. (de 1)", "*Ibid.* (de 2)"]);
   });
 
-  it("Id. no mesmo autor da nota anterior, com outra obra", () => {
-    const doc = { ...cita(par(obra("silva", "15")), par(obra("silva2", "25"))), referencias: [...REFS, livroDaSilva2020] };
-    expect(latinas(doc)).toEqual(["—", "*Id.*, 2021, p. 25. (de 1)"]);
+  it("Id. no mesmo autor da nota anterior, com outra obra já citada; na primeira vez dela, a referência completa", () => {
+    const doc = { ...cita(par(obra("silva2", "1")), par(obra("silva", "15")), par(obra("silva2", "25"))), referencias: [...REFS, livroDaSilva2020] };
+    expect(latinas(doc)).toEqual(["—", "—", "*Id.*, 2021, p. 25. (de 2)"]);
+  });
+
+  it("dois Silva diferentes não são o mesmo autor: sem Id.", () => {
+    const doc = { ...cita(par(obra("silva", "15")), par(obra("silvaj", "25"))), referencias: [...REFS, livro("silvaj", ["Silva, José"], 2021)] };
+    expect(latinas(doc)).toEqual(["—", "—"]);
   });
 
   it("op. cit. e loc. cit. com notas no meio, e as notas com outra obra do mesmo autor", () => {

@@ -28,6 +28,8 @@ export interface CasoDaConferencia {
   notas?: true;
   /** Um caso com o apud de obra original cadastrada (14d): sai também com a obra original em nota de rodapé. */
   originalEmNota?: true;
+  /** Um caso com capítulos (14d-2): sai também com a numeração por capítulo e com as notas de fim. */
+  capitulos?: true;
 }
 
 // ---------------------------------------------------------------------------
@@ -47,6 +49,8 @@ const livro = (id: string, autores: Referencia["autores"], ano: number, titulo: 
 
 export const OBRAS: Referencia[] = [
   livro("silva2019", [pessoa("Silva", "João Pedro")], 2019, "Psicologia clínica", { subtitulo: "fundamentos e prática" }),
+  // Outra obra do mesmo autor (14d-2: o Id.).
+  livro("silva2022", [pessoa("Silva", "João Pedro")], 2022, "Clínica ampliada"),
   livro("pavan2025", [pessoa("Pavan", "Juliana Martins", { nomeConhecido: "Juliana Pavan" })], 2025, "Escuta e cuidado"),
   livro("dias2025", [pessoa("Dias", "Eva"), pessoa("Lopes", "Ivo")], 2025, "Vínculo terapêutico na atenção psicossocial"),
   // Duas pessoas, uma com o nome pelo qual é conhecida e outra sem (5g-2).
@@ -380,6 +384,30 @@ export const CASOS: CasoDaConferencia[] = [
     descricao: "a citação escrita à mão: nas notas, o texto da pessoa é o conteúdo da nota",
     notas: true,
     blocos: [p("Texto ", { tipo: "parenteses", obras: [obra("silva2019", pg("15"))], aMao: { texto: [{ texto: "Ver SILVA, 2019, p. 15, " }, { texto: "passim", italico: true }], automatica: "SILVA, 2019. p. 15." } }, ".")],
+  },
+  // 14d-2: as expressões latinas (NBR 10520:2023, 8.1.2.3), a numeração e o lugar das notas. A latina sai com a
+  // forma de outra página: "[nota: Ibid., p. 20. | em outra página: SILVA, 2019, p. 20.]".
+  {
+    nome: "notas-latinas",
+    descricao: "Ibid. (a mesma obra), Id. (o mesmo autor), loc. cit. (o mesmo lugar) e op. cit. (a mesma obra, com notas no meio)",
+    notas: true,
+    blocos: [
+      p("Primeiro ", par(obra("silva2019", pg("15"))), ". Logo depois ", par(obra("silva2019", pg("20"))), ". Outra obra dele ", par(obra("silva2022", pg("3"))), "."),
+      p("De volta ", par(obra("silva2019", pg("20"))), ". Outro autor ", par(obra("ferraz2024")), ". O mesmo lugar ", par(obra("silva2019", pg("20"))), "."),
+      p("E ", par(obra("silva2019", pg("30"))), ". Por fim ", par(obra("ferraz2024", pg("5"))), ", e uma nota sua", nota("Sem obra."), ", e ", par(obra("ferraz2024", pg("5"))), "."),
+    ],
+  },
+  {
+    nome: "notas-capitulos",
+    descricao: "dois capítulos, com uma nota da pessoa: a numeração das notas e as notas de fim",
+    notas: true,
+    capitulos: true,
+    blocos: [
+      { tipo: "titulo", nivel: 1, trechos: [{ texto: "Introdução" }] },
+      p("Texto ", par(obra("silva2019", pg("15"))), " e mais", nota("Explicação."), ". De novo ", par(obra("silva2019", pg("16"))), "."),
+      { tipo: "titulo", nivel: 1, trechos: [{ texto: "Desenvolvimento" }] },
+      p("Outra vez ", par(obra("silva2019", pg("40"))), " e ", par(obra("lima2018")), "."),
+    ],
   },
   {
     nome: "notas-no-titulo",
