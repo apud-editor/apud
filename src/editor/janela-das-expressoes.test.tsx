@@ -15,7 +15,7 @@ const refs: Referencia[] = [
   { id: "silva", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "Ana" }], titulo: "Obra silva", data: { ano: 2019 } },
   { id: "lima", tipo: "livro", autores: [{ sobrenome: "Lima", prenomes: "Bia" }], titulo: "Obra lima", data: { ano: 2018 } },
 ];
-const montada: CitacaoMontada = { pedacos: [{ texto: "(Silva, 2019)" }], avisos: [] };
+const montada: CitacaoMontada = { pedacos: [{ texto: "(Silva, 2019)" }], obras: [], avisos: [] };
 const estado = (citacao: Citacao | null): EstadoDaJanela => ({ aberta: true, chave: 1, modo: citacao ? "editar" : "inserir", origem: "botao", de: 1, ate: 1, citacao });
 
 describe("os botões passim, Cf. e et seq. na janela da citação", () => {

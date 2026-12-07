@@ -357,7 +357,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   const originalEmNota = !numeros && originalEmNotaPeloApud(perfil);
   const notas: EstadoDasNotas = { contagem: 0, inicio: 0, primeira: new Map(), ultima: new Map(), doAutor: new Map() };
   const latinas = peloApud && regras.e("expressões latinas", EXPRESSOES_LATINAS.emNotas);
-  const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), notas, emNotas, latinas, originalEmNota, ...(numeros ? { numeros } : {}) };
+  const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), notas, emNotas, notasDoApud: peloApud, latinas, originalEmNota, ...(numeros ? { numeros } : {}) };
   const dasNotas = unicas(
     obrasNaOrdemDoTexto(doc.blocos, () => false)
       .filter((o) => !o.doBloco && obras.has(o.obra) && (peloApud || (o.original && originalEmNota)))
@@ -425,6 +425,8 @@ interface Contexto {
   notas: EstadoDasNotas;
   /** O sistema de notas, ou um estilo importado de notas (14d-3). */
   emNotas: boolean;
+  /** O sistema de notas do Apud (14e): o destaque das expressões dos textos livres é do Apud; num estilo importado, é do estilo. */
+  notasDoApud: boolean;
   /** As expressões latinas (14d-2): só no sistema de notas do Apud; num estilo importado, quem decide é o estilo. */
   latinas: boolean;
   /** A obra original de um apud em nota. */
@@ -993,7 +995,7 @@ const LATINAS_LIVRES = /(?<![\p{L}\p{N}])(cf\.|passim|et\s+seq\.)(?![\p{L}\p{N}]
  * "expressões latinas, destaque" (itálico na ABNT). Só o texto do Apud; o escrito à mão não passa por aqui.
  */
 function comAsLatinasLivres<P extends PedacoDaNota>(pedacos: P[], ctx: Contexto): P[] {
-  if (!ctx.regras.e("expressões latinas, destaque", DESTAQUES_DAS_LATINAS.italico)) return pedacos;
+  if (!ctx.notasDoApud || !ctx.regras.e("expressões latinas, destaque", DESTAQUES_DAS_LATINAS.italico)) return pedacos;
   return pedacos.flatMap((p) => {
     if (!ehTextoDaNota(p) || p.italico) return [p];
     const saida: Pedaco[] = [];

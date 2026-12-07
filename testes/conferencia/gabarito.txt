@@ -1224,7 +1224,7 @@ Texto cf. Freud, 1915 *apud* [1, p. 12], grifos no original.
 == REFERÊNCIAS ==
 - [1] H. Costa, “O acolhimento no serviço de saúde mental”, em *Psicologia e saúde coletiva*, R. Melo e S. Nunes, Org., Porto Alegre: Artmed, 2021, p. 9–30.
 --- ABNT em notas
-Texto[nota: cf. Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12, grifos no original.].
+Texto[nota: *cf.* Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12, grifos no original.].
 == REFERÊNCIAS ==
 - COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (org.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
 
@@ -1349,7 +1349,7 @@ Texto cf. [1, p. 15], grifos no original. E ver Ferraz [2], passim.
 - [1] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
 - [2] L. Ferraz, *Grupos terapêuticos com adolescentes*. Petrópolis: Vozes, 2024.
 --- ABNT em notas
-Texto[nota: cf. SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 15, grifos no original.]. E ver Ferraz[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024. passim.].
+Texto[nota: *cf.* SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 15, grifos no original.]. E ver Ferraz[nota: FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024. *passim*.].
 == REFERÊNCIAS ==
 - FERRAZ, Lia. **Grupos terapêuticos com adolescentes**. Petrópolis: Vozes, 2024.
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
@@ -2233,19 +2233,19 @@ Segundo Lima, Costa e Reis [1, p. 4], texto. Para cf. Lima, Costa e Reis [1, p. 
 == REFERÊNCIAS ==
 - [1] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
 --- ABNT em notas
-Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para cf. Lima, Costa e Reis[nota: LIMA; COSTA; REIS, 2018, p. 6.], texto. E[nota: LIMA; COSTA; REIS, 2018.].
+Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para *cf.* Lima, Costa e Reis[nota: LIMA; COSTA; REIS, 2018, p. 6.], texto. E[nota: LIMA; COSTA; REIS, 2018.].
 == REFERÊNCIAS ==
 - LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 --- ABNT em notas (referência completa nas seguintes)
-Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para cf. Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 6.], texto. E[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.].
+Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para *cf.* Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 6.], texto. E[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.].
 == REFERÊNCIAS ==
 - LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 --- ABNT em notas (ref. e o número da nota)
-Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para cf. Lima, Costa e Reis[nota: LIMA; COSTA; REIS, ref. 1, p. 6.], texto. E[nota: LIMA; COSTA; REIS, ref. 1.].
+Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para *cf.* Lima, Costa e Reis[nota: LIMA; COSTA; REIS, ref. 1, p. 6.], texto. E[nota: LIMA; COSTA; REIS, ref. 1.].
 == REFERÊNCIAS ==
 - LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 --- ABNT em notas, com as expressões latinas
-Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para cf. Lima, Costa e Reis[nota: *Ibid.*, p. 6. | em outra página: LIMA; COSTA; REIS, 2018, p. 6.], texto. E[nota: *Ibid.* | em outra página: LIMA; COSTA; REIS, 2018.].
+Segundo Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], texto. Para *cf.* Lima, Costa e Reis[nota: *Ibid.*, p. 6. | em outra página: LIMA; COSTA; REIS, 2018, p. 6.], texto. E[nota: *Ibid.* | em outra página: LIMA; COSTA; REIS, 2018.].
 == REFERÊNCIAS ==
 - LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
 --- ABNT com o Chicago de notas
