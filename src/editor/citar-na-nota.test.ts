@@ -183,10 +183,14 @@ describe("as teclas da janela da nota", () => {
     expect(enterConfirmaANota(e.apply(e.tr.setSelection(NodeSelection.create(e.doc, posDaReferencia))), nada)).toBe(false);
   });
 
-  it("o Esc fecha a nota só se ninguém o tratou e o foco está nela", () => {
-    expect(escFechaANota(false, true)).toBe(true);
-    expect(escFechaANota(true, true)).toBe(false);
-    expect(escFechaANota(false, false)).toBe(false);
+  it("o Esc fecha a nota só com o foco nela e nada aberto por cima do campo", () => {
+    expect(escFechaANota(nada, true)).toBe(true);
+    // A lista do "@" (ou do "#") fecha primeiro; o aviso do Tab deixa o trecho como texto.
+    expect(escFechaANota({ ...nada, arroba: true }, true)).toBe(false);
+    expect(escFechaANota({ ...nada, referencia: true }, true)).toBe(false);
+    expect(escFechaANota({ ...nada, reconhecimento: true }, true)).toBe(false);
+    // A janela da citação por cima: o Esc é dela.
+    expect(escFechaANota(nada, false)).toBe(false);
   });
 });
 

@@ -82,5 +82,9 @@ export function enterConfirmaANota(estado: EditorState, abertas: Pick<ListasDoCa
   return !citacaoSelecionada(estado) && !referenciaSelecionada(estado);
 }
 
-/** O Esc fecha a nota só quando ninguém o tratou antes (a lista do "@", o aviso do reconhecimento) e o foco está nela. */
-export const escFechaANota = (jaTratado: boolean, focoNaJanela: boolean) => !jaTratado && focoNaJanela;
+/**
+ * O Esc fecha a nota só com o foco nela e nada aberto por cima do campo: com a lista do "@" ou do "#", ou com o
+ * aviso do Tab, o Esc é deles (fecha a lista, deixa o trecho como texto). Não dá para perguntar ao evento se alguém
+ * já o tratou: o editor (ProseMirror) marca todo Esc como tratado.
+ */
+export const escFechaANota = (abertas: ListasDoCampo, focoNaJanela: boolean) => focoNaJanela && !abertas.arroba && !abertas.referencia && !abertas.reconhecimento;

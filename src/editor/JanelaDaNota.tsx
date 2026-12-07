@@ -165,15 +165,18 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
     }
   };
 
-  // O Esc fecha a nota, a não ser que seja de outra coisa: a lista do "@", o aviso do Tab, a janela da citação por cima.
+  // O Esc fecha a nota, a não ser que seja de outra coisa: a lista do "@" ou do "#", o aviso do Tab, a janela da
+  // citação por cima. Ouve antes de todos (captura), para ver o que estava aberto antes de a tecla fechar.
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
-      if (ev.key !== "Escape" || !escFechaANota(ev.defaultPrevented, !!janela.current?.contains(document.activeElement))) return;
+      if (ev.key !== "Escape" || !escFechaANota(abertas(), !!janela.current?.contains(document.activeElement))) return;
       ev.preventDefault();
       aoFechar();
     };
-    document.addEventListener("keydown", aoApertar);
-    return () => document.removeEventListener("keydown", aoApertar);
+    document.addEventListener("keydown", aoApertar, true);
+    return () => document.removeEventListener("keydown", aoApertar, true);
+    // abertas() lê os controles na hora.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aoFechar]);
 
   // O Tab dá a volta dentro da janela (mesma regra da janela da citação). Com a lista do "@" ou do "#", ou com
