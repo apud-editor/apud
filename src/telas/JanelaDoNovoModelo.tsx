@@ -14,7 +14,6 @@ import { comoCitar } from "../referencias/como-citar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { AVISO_DO_ESTILO_DA_REVISTA, descricaoDoAchado, estiloDeArquivo, resumoDoEstilo, type EstiloEscolhido } from "./estilo-da-revista";
 import { JanelaDoNome } from "./JanelasDosModelos";
-import { AVISO_DO_ESTILO_DE_NOTAS } from "../citacoes/estilo-importado";
 
 /** O modelo Em branco não tem estilo das referências: quem parte dele escolhe o de uma revista. */
 export const NOME_DO_EM_BRANCO = "Em branco";
@@ -237,13 +236,12 @@ export function EscolhaDoEstilo({
               <li key={a.estilo.a}>
                 <button
                   type="button"
-                  className={`gl-achado ${a.deNotas ? "de-notas" : ""} ${escolhido?.estilo.ficha.titulo === a.estilo.t && escolhido.origem === "catálogo do Zotero" ? "on" : ""}`}
-                  disabled={a.deNotas || trabalhando}
+                  className={`gl-achado ${escolhido?.estilo.ficha.titulo === a.estilo.t && escolhido.origem === "catálogo do Zotero" ? "on" : ""}`}
+                  disabled={trabalhando}
                   onClick={() => void escolher(a)}
-                  title={a.deNotas ? AVISO_DO_ESTILO_DE_NOTAS : undefined}
                 >
                   <span className="gl-achado-nome">{a.estilo.t}</span>
-                  <span className="gl-achado-info">{a.deNotas ? "em nota de rodapé: chega na parte Sistemas" : descricaoDoAchado(a.estilo)}</span>
+                  <span className="gl-achado-info">{descricaoDoAchado(a.estilo)}</span>
                 </button>
               </li>
             ))}

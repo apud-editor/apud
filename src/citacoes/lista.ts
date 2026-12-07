@@ -542,8 +542,12 @@ export interface CitacoesDoEstilo {
 const citacoesGuardadas = new Map<string, CitacoesDoEstilo>();
 const MAXIMO_DE_CITACOES = 4;
 
-/** Uma chamada como o processador a recebe. */
-const chamadaNoProcessador = (citationID: string, citationItems: ObraNaChamada[]) => ({ citationID, citationItems, properties: { noteIndex: 0 } });
+/**
+ * Uma chamada como o processador a recebe. `noteIndex` é o número da nota em
+ * que ela vai (14d-3; num estilo de notas, para o estilo saber a primeira vez,
+ * as seguintes e o "Ibid."); 0 é no texto.
+ */
+const chamadaNoProcessador = (citationID: string, citationItems: ObraNaChamada[], noteIndex = 0) => ({ citationID, citationItems, properties: { noteIndex } });
 
 /**
  * Refaz só a chamada que mudou ou a que entrou (14a-2), quando o processador já
@@ -553,10 +557,11 @@ const chamadaNoProcessador = (citationID: string, citationItems: ObraNaChamada[]
  * Devolve false quando a mudança é outra (apagar uma chamada, várias de uma
  * vez, obras novas): aí o processador refaz todas.
  */
-function soAsQueMudaram(estilo: EstiloPronto, antes: CitacoesNoProcessador, chamadas: string[], validas: ObraNaChamada[][]): boolean {
-  const pares = (codigos: string[]) => codigos.filter(Boolean).map((c): [string, number] => [c, 0]);
+function soAsQueMudaram(estilo: EstiloPronto, antes: CitacoesNoProcessador, chamadas: string[], validas: ObraNaChamada[][], notas: readonly number[]): boolean {
+  // Cada código com o número da nota dele: a chamada k do pedido está na posição k.
+  const pares = (codigos: string[], desde: number) => codigos.flatMap((c, j): Array<[string, number]> => (c ? [[c, notas[desde + j] ?? 0]] : []));
   const refazer = (k: number, codigo: string, codigos: string[]) => {
-    const [, mudadas] = estilo.motor.processCitationCluster(chamadaNoProcessador(codigo, validas[k]), pares(codigos.slice(0, k)), pares(codigos.slice(k + 1)));
+    const [, mudadas] = estilo.motor.processCitationCluster(chamadaNoProcessador(codigo, validas[k], notas[k]), pares(codigos.slice(0, k), 0), pares(codigos.slice(k + 1), k + 1));
     for (const [, html, id] of mudadas) antes.html.set(id, html);
   };
   if (chamadas.length === antes.chamadas.length) {
@@ -587,8 +592,8 @@ function soAsQueMudaram(estilo: EstiloPronto, antes: CitacoesNoProcessador, cham
  * a forma da citação é o estilo (decisão 17): numérica, autor e data, autor e
  * página. Sem `comLista`, só as citações (o editor, 14a-2).
  */
-export function montarCitacoes(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][], comLista = true): CitacoesDoEstilo {
-  const chave = `${csl}\u0000${JSON.stringify(itens)}\u0000${JSON.stringify(chamadas)}`;
+export function montarCitacoes(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][], comLista = true, notas: readonly number[] = []): CitacoesDoEstilo {
+  const chave = `${csl}\u0000${JSON.stringify(itens)}\u0000${JSON.stringify(chamadas)}\u0000${notas.join(",")}`;
   const estilo = estiloPronto(csl);
   const guardadas = citacoesGuardadas.get(chave);
   // A lista só sai do processador enquanto ele está com as citações deste pedido.
@@ -607,16 +612,18 @@ export function montarCitacoes(csl: string, itens: ItemCsl[], chamadas: ObraNaCh
   const nasChamadas = new Set(validas.flat().map((o) => o.id));
   const naoCitadas = itens.map((i) => i.id).filter((id) => !nasChamadas.has(id));
   const obras = JSON.stringify(itens);
-  const textos = validas.map((c) => (c.length ? JSON.stringify(c) : ""));
+  // O número da nota entra no texto da chamada (14d-3): uma nota nova antes renumera as de depois, e o
+  // processador refaz todas (as seguintes e o "Ibid." mudam com o número).
+  const textos = validas.map((c, i) => (c.length ? `${JSON.stringify(c)}#${notas[i] ?? 0}` : ""));
   const antes = estilo.citacoes;
-  const deAntes = antes && antes.obras === obras && antes.naoCitadas === JSON.stringify(naoCitadas) && soAsQueMudaram(estilo, antes, textos, validas);
+  const deAntes = antes && antes.obras === obras && antes.naoCitadas === JSON.stringify(naoCitadas) && soAsQueMudaram(estilo, antes, textos, validas, notas);
   let agora: CitacoesNoProcessador;
   if (deAntes) {
     agora = { ...antes, chave };
   } else {
     porAsObras(estilo, itens);
     const codigos = validas.map((c, i) => (c.length ? `apud-${i}` : ""));
-    const pedidas = validas.flatMap((c, i) => (c.length ? [chamadaNoProcessador(codigos[i], c)] : []));
+    const pedidas = validas.flatMap((c, i) => (c.length ? [chamadaNoProcessador(codigos[i], c, notas[i])] : []));
     const feitas = pedidas.length ? estilo.motor.rebuildProcessorState(pedidas, "apud", naoCitadas) : [];
     if (pedidas.length && naoCitadas.length) estilo.comNaoCitadas = true;
     agora = { chave, obras, naoCitadas: JSON.stringify(naoCitadas), chamadas: textos, codigos, html: new Map(feitas.map(([id, , html]) => [id, html])), proximo: 0 };

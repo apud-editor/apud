@@ -1,7 +1,7 @@
 // Parte 4a-3: o modelo com um estilo CSL importado (decisões 9, 10 e 17). O
 // modelo da pessoa guarda o estilo e, num dependente, o pai (.apudmodelo); o
 // trabalho leva uma cópia dos dois (.apud versão 22); o recuo da lista segue o
-// estilo; só valem as mudanças que o modelo pede; o estilo de notas é recusado.
+// estilo; só valem as mudanças que o modelo pede; o estilo de notas entra (14d-3).
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -69,7 +69,7 @@ describe("o modelo da pessoa com um estilo importado (.apudmodelo versão 2)", (
     expect(ler((x) => (x.modelo.estilos[0].nome = "abnt.csl"))).toEqual({ ok: false, erro: "o modelo está estragado: o estilo “abnt.csl” tem o nome de um estilo do Apud" });
   });
 
-  it("a conferência recusa o estilo que não está guardado, o dependente sem o pai e o estilo de notas", () => {
+  it("a conferência recusa o estilo que não está guardado, o dependente sem o pai; o estilo de notas entra (14d-3)", () => {
     const base = modeloAPartirDe(apa, "Revista Z", { codigo: "m-1a1a1a1a1a1a", data: "01/12/2026" });
     const conferir = (m: ReturnType<typeof modeloAPartirDe>) => conferirModelosDaPessoa(doApud, [{ nome: "z.apudmodelo", conteudo: escreverArquivoDeModelo(m) }])[0];
     const ieee = importarEstilo(estiloDoZotero("ieee.csl"));
@@ -80,9 +80,10 @@ describe("o modelo da pessoa com um estilo importado (.apudmodelo versão 2)", (
     if (!rbce.ok) throw new Error(rbce.erro);
     const semOPai = comEstiloImportado(base, { ...rbce.estilo, estilos: rbce.estilo.estilos.slice(0, 1) });
     expect(conferir(semOPai).mensagens[0].texto).toMatch(/depende de outro .*elsevier-vancouver-author-date.*não está guardado no modelo/);
+    // O estilo de notas entra desde a 14d-3.
     const notas = { nome: "abnt-notas.csl", conteudo: estiloDoZotero("associacao-brasileira-de-normas-tecnicas-note.csl") };
     const deNotas = comEstiloImportado(base, { nome: notas.nome, ficha: { id: "x", titulo: "ABNT notas" }, estilos: [notas] });
-    expect(conferir(deNotas).mensagens[0].texto).toMatch(/estilo de notas .*parte Sistemas/);
+    expect(conferir(deNotas).mensagens).toEqual([]);
     expect(conferir(comEstiloImportado(base, ieee.estilo)).resolvido).toBeDefined();
   });
 

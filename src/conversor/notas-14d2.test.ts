@@ -2,12 +2,13 @@
 // (14d-2): o Typst compila o trabalho e diz, de cada nota de rodapé, a página,
 // o número e o texto. A latina só vale na mesma página da nota de que depende;
 // numa nota que cai no limite da página, o PDF tem de sair sem "layout did not
-// converge" e com a forma certa de cada lado da quebra.
+// converge" e com a forma certa de cada lado da quebra. No fim, um estilo de
+// notas importado (14d-3), o Chicago, com as notas da pessoa no meio.
 
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { describe, expect, it, vi } from "vitest";
-import { carregarNorma } from "../../scripts/prova-lib";
+import { carregarNorma, normaComEstiloDoZotero } from "../../scripts/prova-lib";
 import { documentoVazio, type Bloco, type Citacao, type Documento, type Referencia, type Trecho } from "../documento/modelo";
 import { documentoParaTypstComLista } from "./com-lista";
 
@@ -185,5 +186,20 @@ describe("as notas de fim", () => {
     const typst = typstDe(d, { ...LATINAS, "Nota de rodapé › lugar das notas": "no fim do trabalho" });
     expect(typst).toContain(`#apud-nota-de-fim("2", none, [#apud-latina(<apud-nota-1>, (), [#emph[#"Ibid."]#", p. 2"#"."], [#"SILVA, 2019, p. 2"#"."])#metadata(none)<apud-nota-2>])`);
     notasDoPdf(typst);
+  });
+});
+
+describe("um estilo de notas importado no PDF (14d-3)", () => {
+  it("o Chicago de notas: as notas do estilo e as da pessoa numa numeração só, no pé da página", () => {
+    const d = documento([paragrafo(cita("silva", "1"), { texto: " e uma nota sua" }, { nota: { trechos: [{ texto: "Explicação." }] } }, { texto: " e " }, cita("silva", "2"), { texto: " e " }, cita("souza", "3"))]);
+    const n = normaComEstiloDoZotero("abnt.txt", "chicago-notes-bibliography.csl");
+    const { notas, avisos } = notasDoPdf(documentoParaTypstComLista(d, n.modelo, { csl: n.csl }));
+    expect(avisos).toEqual([]);
+    expect(notas.map((x) => [x.numero, x.texto.replace(/\u00a0/g, " ")])).toEqual([
+      ["1", "Ana Silva, Obra da Silva (Vozes, 2019), 1."],
+      ["2", "Explicação."],
+      ["3", "Silva, Obra da Silva, 2."],
+      ["4", "Bruno Souza, Obra do Souza (Vozes, 2020), 3."],
+    ]);
   });
 });

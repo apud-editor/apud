@@ -101,14 +101,14 @@ class MotorDaLista {
    * citações: a lista custa tanto quanto elas (14a-2). Pedidos iguais seguidos
    * (o editor e a Prévia) recebem a mesma resposta.
    */
-  citar(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][], comLista = true): Promise<CitacoesDoEstilo> {
-    const chave = `${csl}\u0000${JSON.stringify(itens)}\u0000${JSON.stringify(chamadas)}`;
+  citar(csl: string, itens: ItemCsl[], chamadas: ObraNaChamada[][], comLista = true, notas: number[] = []): Promise<CitacoesDoEstilo> {
+    const chave = `${csl}\u0000${JSON.stringify(itens)}\u0000${JSON.stringify(chamadas)}\u0000${notas.join(",")}`;
     if (this.ultimasCitacoes?.chave === chave && (this.ultimasCitacoes.comLista || !comLista)) return this.ultimasCitacoes.pronto;
     this.preparados.add(csl);
     const id = this.proximoId++;
     const pronto = new Promise<CitacoesDoEstilo>((resolver, rejeitar) => {
       this.esperando.set(id, { resolver: resolver as Espera["resolver"], rejeitar });
-      const pedido: PedidoDaLista = { tipo: "citar", id, csl, itens, chamadas, comLista };
+      const pedido: PedidoDaLista = { tipo: "citar", id, csl, itens, chamadas, comLista, ...(notas.length ? { notas } : {}) };
       this.abrir().postMessage(pedido);
     });
     this.ultimasCitacoes = { chave, comLista, pronto };
@@ -131,7 +131,7 @@ export async function citacoesDoEstiloNoWorker(doc: Documento, modelo: ModeloRes
   const perfil = perfilDeCitacoes(modelo);
   const pedido = pedidoAoEstilo(doc, perfil, csl);
   // Só as citações: a lista é da Prévia e do PDF (doProcessadorNoWorker).
-  const pronto = pedido.itens.length ? await motorDaLista.citar(csl, pedido.itens, pedido.chamadas, false) : { citacoes: [] };
+  const pronto = pedido.itens.length ? await motorDaLista.citar(csl, pedido.itens, pedido.chamadas, false, pedido.notas) : { citacoes: [] };
   return citacoesDoEstilo(doc, perfil, csl, pronto.citacoes);
 }
 
@@ -155,7 +155,7 @@ export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolv
   if (origemDasCitacoes(perfil) === "apud") return temListas ? { listas: await montar() } : {};
   const pedido = pedidoAoEstilo(doc, perfil, csl);
   if (!pedido.itens.length) return { ...(temListas ? { listas: await montar() } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, []) };
-  const pronto = await motorDaLista.citar(csl, pedido.itens, pedido.chamadas);
+  const pronto = await motorDaLista.citar(csl, pedido.itens, pedido.chamadas, true, pedido.notas);
   return { ...(temListas ? { listas: await montar(pronto.lista) } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
 }
 

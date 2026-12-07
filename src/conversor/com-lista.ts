@@ -37,7 +37,7 @@ export function doProcessador(doc: Documento, modelo: ModeloResolvido, csl: stri
   const temListas = temOQueMontar(plano);
   if (origemDasCitacoes(perfil) === "apud") return temListas ? { listas: montarListas(csl, plano) } : {};
   const pedido = pedidoAoEstilo(doc, perfil, csl);
-  const pronto = montarCitacoes(csl, pedido.itens, pedido.chamadas);
+  const pronto = montarCitacoes(csl, pedido.itens, pedido.chamadas, true, pedido.notas);
   return { ...(temListas ? { listas: montarListas(csl, plano, pronto.lista) } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
 }
 

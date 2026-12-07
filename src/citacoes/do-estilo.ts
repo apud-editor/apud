@@ -29,30 +29,44 @@
 // Os avisos (página que falta, obra sem data, citação longa demais) continuam
 // do motor do Apud, com as regras do modelo.
 //
+// Num estilo de notas (class="note", 14d-3: o Chicago de notas, a ABNT de
+// notas), cada citação vira uma nota de rodapé. O Apud conta as notas, como no
+// sistema de notas dele (as da pessoa e as automáticas numa numeração só), e dá
+// ao processador o número da nota de cada chamada (`noteIndex`), para o estilo
+// saber a primeira vez, as seguintes e o "Ibid."; o processador escreve o
+// conteúdo da nota. No texto fica só o que o motor do Apud deixa nele: o nome,
+// na narrativa ("Segundo Silva¹"). A citação dentro de uma nota da pessoa leva
+// o número dela, e a de um título, nenhum (0: no texto).
+//
 // Este módulo é só conta, sem o citeproc-js (a tela o usa): monta o pedido
 // para o processador e junta a resposta. Quem chama o processador é o worker
 // (citacoes/lista-no-worker.ts) ou, nos scripts e nos testes, conversor/com-lista.ts.
 
 import type { PerfilResolvido } from "../perfis/tipos";
-import { obrasDaCitacao, type Citacao, type Documento, type ObraCitada } from "../documento/modelo";
+import { ehCitacao, ehNota, obrasDaCitacao, textosDosBlocos, trechosNaOrdemDeLeitura, type Citacao, type Documento, type ObraCitada } from "../documento/modelo";
 import { LeitorDeCitacoes } from "../modelos/citacoes";
 import type { ItemCsl } from "./csl-json";
 import type { ObraNaChamada, PedacoDaLista } from "./lista";
-import { citacoesDoTexto, comAMao, comODepois, criarMotor, juntar, type CitacaoMontada, type Pedaco } from "./motor";
+import { citacoesDoTexto, comAMao, comAMaoNaNota, comODepois, criarMotor, juntar, type CitacaoMontada, type Pedaco } from "./motor";
 import { ehNomeCompleto } from "./nome-completo";
+import { notasPeloEstilo } from "./notas";
 import { montarTodas } from "./todas";
 
 /** O que vai para o processador: as obras citadas e as chamadas, na ordem do texto. */
 export interface PedidoAoEstilo {
   itens: ItemCsl[];
   chamadas: ObraNaChamada[][];
+  /** Num estilo de notas (14d-3), o número da nota de cada chamada (o `noteIndex`; 0 é no texto). */
+  notas?: number[];
 }
 
 /** Como cada citação do texto sai: de quais chamadas e o que o Apud põe em volta. */
 type Plano =
   | { tipo: "do apud" }
   | { tipo: "chamada"; chamada: number; antes?: Pedaco[]; depois?: string; fora?: Pedaco[]; espacos?: true }
-  | { tipo: "narrativa"; autor: number; resto: number; antes?: Pedaco[]; depois?: string };
+  | { tipo: "narrativa"; autor: number; resto: number; antes?: Pedaco[]; depois?: string }
+  // Num estilo de notas (14d-3): a chamada inteira vai na nota; no texto, o que o motor do Apud deixa.
+  | { tipo: "nota"; chamada?: number; fora?: Pedaco[] };
 
 /** A citação do estilo é sobrescrita ("texto¹"): o layout da <citation> tem vertical-align="sup". */
 export function citacaoSobrescrita(csl: string): boolean {
@@ -146,6 +160,7 @@ const comoMarcas = (pedacos: Pedaco[]) => pedacos.map((p) => (p.italico ? `<i>${
 
 /** O plano de cada citação do texto e o pedido ao processador. */
 function planejar(doc: Documento, perfil: PerfilResolvido, csl: string): { pedido: PedidoAoEstilo; planos: Plano[] } {
+  if (notasPeloEstilo(perfil)) return planejarAsNotas(doc, perfil);
   const motor = criarMotor(doc, perfil);
   const regras = new LeitorDeCitacoes(perfil);
   const sobrescrita = citacaoSobrescrita(csl);
@@ -211,6 +226,98 @@ function planejar(doc: Documento, perfil: PerfilResolvido, csl: string): { pedid
   return { pedido: { itens: motor.itens, chamadas }, planos };
 }
 
+/**
+ * O número da nota de cada citação do texto, na ordem de citacoesDoTexto (14d-3):
+ * o da nota automática que ela abre; dentro de uma nota da pessoa, o dela; num
+ * lugar sem nota (um título), 0. A conta é a do motor (montarTodas), que conta
+ * as da pessoa e as automáticas numa numeração só.
+ */
+function numerosDasNotas(doc: Documento, montadas: readonly CitacaoMontada[]): number[] {
+  const numeros: number[] = [];
+  let contagem = 0;
+  let daPessoa = 0;
+  for (const trechos of textosDosBlocos(doc.blocos)) {
+    for (const { trecho: t, naNota } of trechosNaOrdemDeLeitura(trechos)) {
+      if (ehNota(t)) daPessoa = ++contagem;
+      if (!ehCitacao(t)) continue;
+      const numero = montadas[numeros.length]?.nota?.numero;
+      if (numero !== undefined) contagem = numero;
+      numeros.push(numero ?? (naNota ? daPessoa : 0));
+    }
+  }
+  return numeros;
+}
+
+/**
+ * O plano num estilo de notas (14d-3): cada citação com obra da lista vai
+ * inteira ao processador, com o número da nota. O texto livre antes ("Cf.") vai
+ * como prefixo, menos na narrativa, em que o motor do Apud o deixa no texto,
+ * com o nome ("cf. Silva¹"). O apud vai como na chamada no texto: a original e
+ * a expressão, como prefixo.
+ */
+function planejarAsNotas(doc: Documento, perfil: PerfilResolvido): { pedido: PedidoAoEstilo; planos: Plano[] } {
+  const motor = criarMotor(doc, perfil);
+  const regras = new LeitorDeCitacoes(perfil);
+  const existe = new Set(motor.citadas);
+  const cadastradas = new Set(doc.referencias.map((r) => r.id));
+  const numeros = numerosDasNotas(doc, montarTodas(doc, perfil));
+  const chamadas: ObraNaChamada[][] = [];
+  const notas: number[] = [];
+  const planos = citacoesDoTexto(doc.blocos).map((c, i): Plano => {
+    const obras = obrasDaCitacao(c).filter((o) => existe.has(o.referencia));
+    // Só obras fora da lista (5f-1a), que o processador não conhece: a nota no autor e data do Apud, "Garcia, 2015, p. 7",
+    // como elas saem junto de obras da lista (14a-2).
+    if (!obras.length && c.tipo === "parenteses") {
+      const fora = motor.foraDaLista(c.obras.filter((o) => cadastradas.has(o.referencia)));
+      return fora.length ? { tipo: "nota", fora } : { tipo: "do apud" };
+    }
+    if (!obras.length || c.tipo === "sem-referencia") return { tipo: "do apud" };
+    const nova = (obrasDaChamada: ObraNaChamada[]) => {
+      notas.push(numeros[i] ?? 0);
+      return chamadas.push(obrasDaChamada) - 1;
+    };
+    switch (c.tipo) {
+      case "parenteses": {
+        const fora = motor.foraDaLista(c.obras.filter((o) => !existe.has(o.referencia) && cadastradas.has(o.referencia)));
+        return { tipo: "nota", chamada: nova(obras.map((o, k) => obraNaChamada(o, regras, false, {}, k === 0))), ...(fora.length ? { fora } : {}) };
+      }
+      case "narrativa": {
+        const { prefix, ...semPrefixo } = obraNaChamada(c.obra, regras, false);
+        return { tipo: "nota", chamada: nova([c.autor === "só o ano" && prefix ? { ...semPrefixo, prefix } : semPrefixo]) };
+      }
+      case "apud": {
+        const expressao = regras.texto("citação de citação, expressão");
+        const italico = regras.e("citação de citação, destaque", "itálico");
+        const virgula = regras.sim("citação de citação, vírgula antes") ? "," : "";
+        const original: Pedaco[] = [...motor.original(c), { texto: virgula }];
+        const marca = italico ? `<i>${escaparMarcas(expressao)}</i>` : escaparMarcas(expressao);
+        return { tipo: "nota", chamada: nova([obraNaChamada(c.obra, regras, false, { prefix: `${prefixoLivre(c.obra)}${comoMarcas(original)} ${marca} ` })]) };
+      }
+    }
+  });
+  return { pedido: { itens: motor.itens, chamadas, notas }, planos };
+}
+
+/** As abreviaturas que o estilo pode deixar no fim de uma nota: o ponto delas fica ("Ibid."). */
+const ABREVIATURA_NO_FIM = /(?:^|[\s(])(?:ibid|ibidem|id|idem|cit|et al|s\.d|s\.l|s\.n)$/iu;
+
+/**
+ * O conteúdo da nota que o processador dá, sem o ponto final (o Apud o põe na
+ * nota numerada, como nas notas dele). O ponto de uma abreviatura no fim fica:
+ * "Ibid." dentro de uma nota da pessoa, que não leva o ponto do Apud.
+ */
+function semOPontoFinal(pedacos: Pedaco[]): Pedaco[] {
+  const saida = pedacos.map((p) => ({ ...p }));
+  const ultimo = saida[saida.length - 1];
+  if (!ultimo || !/\.\s*$/u.test(ultimo.texto)) return saida;
+  const sem = ultimo.texto.replace(/\.\s*$/u, "");
+  const antes = saida.slice(0, -1).map((p) => p.texto).join("") + sem;
+  // Um ponto sozinho depois de um pedaço em itálico ("Ibid" + "."): a abreviatura está no pedaço de antes.
+  if (ABREVIATURA_NO_FIM.test(antes)) return saida;
+  ultimo.texto = sem;
+  return saida.filter((p) => p.texto);
+}
+
 /** O pedido ao processador: as obras citadas e as chamadas de um trabalho num estilo importado. */
 export function pedidoAoEstilo(doc: Documento, perfil: PerfilResolvido, csl: string): PedidoAoEstilo {
   return planejar(doc, perfil, csl).pedido;
@@ -261,6 +368,16 @@ export function citacoesDoEstilo(doc: Documento, perfil: PerfilResolvido, csl: s
     const automatica: CitacaoMontada = apud.automatica ? { ...apud, pedacos: apud.automatica } : apud;
     const doEstilo = (pedacos: Pedaco[]) => comAMao(c, { ...automatica, pedacos });
     if (plano.tipo === "do apud") return apud;
+    if (plano.tipo === "nota") {
+      // Num estilo de notas (14d-3): o conteúdo do processador na nota que o motor do Apud contou; no texto,
+      // o que ele deixa (o nome, na narrativa). As obras fora da lista, no autor e data do Apud, no fim.
+      const doProcessador = plano.chamada === undefined ? [] : semOPontoFinal(daChamada(plano.chamada));
+      if ((plano.chamada !== undefined && !doProcessador.length) || !apud.nota) return apud;
+      const fora = plano.fora ? [...(doProcessador.length ? [{ texto: "; " }] : []), ...plano.fora] : [];
+      const { latina: _latina, ...nota } = apud.nota;
+      const { automatica: _automatica, ...semAMao } = apud;
+      return comAMaoNaNota(c, { ...semAMao, nota: { ...nota, pedacos: juntar([...doProcessador, ...fora]) } });
+    }
     if (plano.tipo === "chamada") {
       let pedacos = daChamada(plano.chamada);
       if (!pedacos.length) return apud;

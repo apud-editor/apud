@@ -8,6 +8,7 @@
 // mais um esquema pela "norma do modelo" (o primeiro da cadeia depois do Em
 // branco) nem relê os valores pelo tipo dela.
 
+import { ehEstiloDeNotas, estiloParaMontar } from "../citacoes/estilo-importado";
 import { normalizar } from "../perfis/texto";
 import type { PerfilResolvido, Regra } from "../perfis/tipos";
 import { LUGARES_DAS_NOTAS, NUMERACOES_DAS_NOTAS } from "./elementos";
@@ -41,7 +42,24 @@ export function perfilDeCitacoes(modelo: ModeloResolvido): PerfilResolvido {
     },
     regras,
     ...(numeracaoPorCapitulo(modelo) ? { notasPorCapitulo: true as const } : {}),
+    ...(estiloDeNotasDoModelo(modelo, regras.get("estilo csl")?.texto) ? { estiloDeNotas: true as const } : {}),
   };
+}
+
+/** O último estilo conferido: o perfil é refeito a cada mudança, e o estilo quase nunca muda. */
+let ultimoConferido: { conteudo: string; deNotas: boolean } | undefined;
+
+/**
+ * O estilo importado que o modelo escolheu é de notas (14d-3): a citação vai
+ * numa nota de rodapé, seja qual for a regra "sistema de chamada" (o estilo
+ * manda). Os estilos do Apud não são de notas: neles, quem decide é a regra.
+ */
+function estiloDeNotasDoModelo(modelo: ModeloResolvido, nome: string | undefined): boolean {
+  if (!nome || !modelo.estilos?.length) return false;
+  const estilo = estiloParaMontar(nome, modelo.estilos, []);
+  if (typeof estilo === "string" || !estilo.importado) return false;
+  if (ultimoConferido?.conteudo !== estilo.conteudo) ultimoConferido = { conteudo: estilo.conteudo, deNotas: ehEstiloDeNotas(estilo.conteudo) };
+  return ultimoConferido.deNotas;
 }
 
 /**

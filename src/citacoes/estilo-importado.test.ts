@@ -1,5 +1,5 @@
 // O estilo CSL importado de uma revista ou universidade (4a-3): ler, conferir,
-// achar o pai de um dependente e recusar o estilo de notas, com estilos reais
+// achar o pai de um dependente e aceitar o estilo de notas (14d-3), com estilos reais
 // do Zotero (testes/estilos).
 
 import { describe, expect, it, vi } from "vitest";
@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.setConfig({ testTimeout: 60_000 });
 import { estiloDoZotero, estilosDoApud } from "../../scripts/prova-lib";
 import {
-  AVISO_DO_ESTILO_DE_NOTAS,
+  ehEstiloDeNotas,
   ESTILOS_DO_APUD,
   estiloParaMontar,
   estilosNecessarios,
@@ -81,11 +81,17 @@ describe("importar um estilo", () => {
     expect(importarEstilo(dependente, estiloDoZotero("apa.csl"))).toEqual({ ok: false, erro: expect.stringMatching(/depende de .*elsevier-vancouver-author-date, e não de .*apa/) });
   });
 
-  it("um estilo de notas é recusado com o aviso de que chega na parte Sistemas", () => {
-    const r = importarEstilo(estiloDoZotero("associacao-brasileira-de-normas-tecnicas-note.csl"));
-    expect(r.ok).toBe(false);
-    expect(!r.ok && r.erro).toContain(AVISO_DO_ESTILO_DE_NOTAS);
-    expect(AVISO_DO_ESTILO_DE_NOTAS).toMatch(/parte Sistemas/);
+  it("um estilo de notas entra (14d-3): o Chicago e a ABNT de notas, e o Apud sabe que eles são de notas", () => {
+    for (const arquivo of ["chicago-notes-bibliography.csl", "associacao-brasileira-de-normas-tecnicas-note.csl"]) {
+      const r = importarEstilo(estiloDoZotero(arquivo));
+      if (!r.ok) throw new Error(r.erro);
+      expect(r.estilo.ficha.classe).toBe("note");
+      expect(ehEstiloDeNotas(r.estilo.estilos[0].conteudo)).toBe(true);
+      expect(estiloParaMontar(r.estilo.nome, r.estilo.estilos, [])).toMatchObject({ nome: r.estilo.nome, importado: true });
+    }
+    expect(ehEstiloDeNotas(estiloDoZotero("ieee.csl"))).toBe(false);
+    // Um comentário com class="note" não engana.
+    expect(ehEstiloDeNotas('<?xml version="1.0"?><!-- <style class="note"> --><style xmlns="http://purl.org/net/xbiblio/csl" class="in-text">')).toBe(false);
   });
 
   it("o nome do arquivo sai sem acentos nem barras", () => {
