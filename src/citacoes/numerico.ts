@@ -89,6 +89,17 @@ export function estiloNumerado(csl: string): boolean {
 }
 
 /**
+ * O estilo numera as obras e põe o número da lista na margem da esquerda
+ * (`second-field-align`, o Vancouver e o IEEE): o processador o devolve à parte
+ * do resto da referência (ReferenciaPronta.margem). Num estilo que escreve o
+ * número dentro do texto, o Apud não sabe onde ele acaba.
+ */
+export function numeraNaMargem(csl: string): boolean {
+  const semComentarios = csl.replace(/<!--[\s\S]*?-->/g, "");
+  return estiloNumerado(semComentarios) && /<bibliography\b[^>]*\bsecond-field-align="/.test(semComentarios);
+}
+
+/**
  * O trabalho sai no sistema numérico: nos estilos do Apud, pela regra "sistema
  * de chamada"; num estilo importado, pelo estilo (14a-2: o estilo manda). `csl`
  * é o estilo que monta (num dependente, o pai).

@@ -2,12 +2,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
-import { documentoVazio, type Referencia } from "../documento/modelo";
+import { documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
 import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
-import { documentoParaTypstComLista } from "../conversor/com-lista";
+import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
+import { aMaoSemONumero, comAsMudancas } from "../citacoes/lista-a-mao";
+import { numeraNaMargem } from "../citacoes/numerico";
+import { modeloComEstiloDoZotero, modeloComEstiloPronto } from "../../scripts/prova-lib";
 import type { ModeloResolvido, ValoresPorElemento } from "../modelos/tipos";
 import { SalvamentoAutomatico } from "./salvamento";
 import { nomeDoPdf, type Armazenamento } from "./armazenamento";
@@ -137,7 +140,7 @@ const SAIRAM_NA_3H = new Set(["abertura.paginaDeTitulo › destaque do título",
 function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, comA3h = true, comA3k1a = true, comA3k1b = true) {
   const a = JSON.parse(antigo);
   const b = JSON.parse(regravado);
-  expect([b.versao, b.documento.versao]).toEqual([35, 35]);
+  expect([b.versao, b.documento.versao]).toEqual([36, 36]);
   const novos: string[] = [];
   for (const [el, props] of Object.entries(b.modelo.valores as Record<string, Record<string, unknown>>)) {
     for (const [nome, valor] of Object.entries(props)) {
@@ -215,7 +218,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa arquivo de uma versão mais nova do Apud", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.versao = 36;
+    novo.versao = 37;
     const r = lerArquivo(JSON.stringify(novo));
     expect(r.ok).toBe(false);
     expect(!r.ok && r.erro).toContain("versão mais nova");
@@ -223,7 +226,7 @@ describe("formato do arquivo .apud", () => {
 
   it("recusa texto numa versão do modelo que este Apud não conhece", () => {
     const novo = JSON.parse(escreverArquivo(trabalho));
-    novo.documento.versao = 36;
+    novo.documento.versao = 37;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
     novo.documento.versao = 4;
     expect(lerArquivo(JSON.stringify(novo))).toEqual({ ok: false, erro: "o texto do trabalho está numa versão que este Apud não conhece" });
@@ -353,9 +356,9 @@ describe("formato do arquivo .apud", () => {
     expect(m.valores.get("abertura.pecas.titulo")?.get("destaque")).toMatchObject({ texto: "negrito", origem: "NBR 14724:2024, que não fixa o destaque", de: "ABNT" });
     expect([v("abertura.pecas.natureza", "entrelinha"), v("abertura.pecas.orientador", "entrelinha")]).toEqual(["simples", "simples"]);
     expect([v("abertura.pecas.natureza", "posição"), v("abertura.pecas.autor", "afastar")]).toEqual(["do meio para a direita", "sim"]);
-    // Gravado de novo, vai na versão 35 e abre igual.
+    // Gravado de novo, vai na versão 36 e abre igual.
     const regravado = escreverArquivo(r.trabalho);
-    expect(JSON.parse(regravado).versao).toBe(35);
+    expect(JSON.parse(regravado).versao).toBe(36);
     expect(lerArquivo(regravado)).toEqual(r);
   });
 
@@ -930,13 +933,13 @@ describe("formato do arquivo .apud", () => {
     expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ok: true, trabalho });
   });
 
-  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 35", () => {
+  it("abre um arquivo da versão 7 sem mudar nada e grava na versão 36", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
     expect(r).toEqual({ ok: true, trabalho });
-    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(35);
+    expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(36);
   });
 
   /** A abertura como as versões 5 e 6 guardavam: caixas de marcar. */
@@ -956,7 +959,7 @@ describe("formato do arquivo .apud", () => {
   };
 
   for (const versao of [5, 6]) {
-    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 35`, () => {
+    it(`abre um arquivo da versão ${versao}, converte a abertura em blocos sem perder nada e grava na versão 36`, () => {
       const antigo = JSON.parse(escreverArquivo(trabalho));
       antigo.versao = versao;
       antigo.documento.versao = versao;
@@ -964,7 +967,7 @@ describe("formato do arquivo .apud", () => {
       const r = lerArquivo(JSON.stringify(antigo));
       if (!r.ok) throw new Error(r.erro);
       expect(r.trabalho.documento.blocos).toEqual(trabalho.documento.blocos);
-      expect(r.trabalho.documento.versao).toBe(35);
+      expect(r.trabalho.documento.versao).toBe(36);
       expect(r.trabalho.documento.abertura).toEqual({
         blocos: [
           { tipo: "capa" },
@@ -979,7 +982,7 @@ describe("formato do arquivo .apud", () => {
         semIdentificacao: true,
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
-      expect([regravado.versao, regravado.documento.versao]).toEqual([35, 35]);
+      expect([regravado.versao, regravado.documento.versao]).toEqual([36, 36]);
       expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
     });
   }
@@ -1150,16 +1153,90 @@ describe("o trabalho da versão 35 (14a-2), de onde parte a conversão da versã
   if (!r.ok) throw new Error(r.erro);
   const t = r.trabalho;
   const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
-  const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+  const bloco = t.documento.blocos.find((b) => b.tipo === "referencias") as Extract<Bloco, { tipo: "referencias" }>;
 
-  it("abre e volta igual ao salvar", () => {
-    expect(JSON.parse(texto).versao).toBe(35);
-    expect(JSON.parse(escreverArquivo(t))).toEqual(JSON.parse(texto));
+  it("a referência escrita à mão perde o número do começo, e o resto do arquivo fica igual", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(35);
+    const antigo = json.documento.blocos.find((b: { tipo: string }) => b.tipo === "referencias").aMao;
+    expect(bloco.aMao!.ms2024.automatica).toBe(antigo.ms2024.automatica.slice("1. ".length));
+    expect(bloco.aMao!.ms2024.texto[0].texto).toBe(antigo.ms2024.texto[0].texto.slice("1. ".length));
+    expect(bloco.aMao!.ms2024.texto.slice(1)).toEqual(antigo.ms2024.texto.slice(1));
+    expect(bloco.aMao!.ibge2020.texto[0].texto.startsWith("Instituto Brasileiro")).toBe(true);
+    expect(bloco.aMao!.ibge2020.automatica.startsWith("Instituto Brasileiro")).toBe(true);
+    // Fora o número e a versão, o arquivo regravado é o mesmo.
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect(regravado.versao).toBe(VERSAO_DO_ARQUIVO);
+    expect(regravado.documento.versao).toBe(VERSAO_DO_FORMATO);
+    const semAMao = (j: { documento: { blocos: Array<{ aMao?: unknown }>; versao?: number }; versao?: number }) => ({
+      ...j,
+      versao: 0,
+      documento: { ...j.documento, versao: 0, blocos: j.documento.blocos.map(({ aMao: _a, ...b }) => b) },
+    });
+    expect(semAMao(regravado)).toEqual(semAMao(json));
   });
 
-  it("a referência escrita à mão sai com o número que estava no texto da pessoa", () => {
-    expect(codigo).toContain(`block(par[#"1. Brasil. Ministério da Saúde. Hipertensão arterial [Internet], 2. ed. Brasília`);
-    expect(codigo).toContain(`block(par[#"3. Instituto Brasileiro de Geografia e Estatística.`);
+  it("no PDF, o número sai uma vez só, o de hoje, sem o aviso de que o automático mudou", () => {
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toContain(`block(par[#"1. "#"Brasil. Ministério da Saúde. Hipertensão arterial [Internet], 2. ed. Brasília`);
+    expect(codigo).toContain(`block(par[#"3. "#"Instituto Brasileiro de Geografia e Estatística.`);
+    expect(codigo).toContain(`#" Texto acrescentado à mão."`);
+    expect(codigo).not.toMatch(/1\. "?#?"?1\. |3\. "?#?"?3\. /);
+    const { listas } = doProcessador(t.documento, n.modelo, n.csl);
+    expect(comAsMudancas(listas!.porBloco[0].lista.referencias, bloco, listas!.ordem).avisos).toEqual([]);
+  });
+
+  it("aberto de novo, fica como está (a conversão é só da versão 35)", () => {
+    const outra = lerArquivo(escreverArquivo(t));
+    expect(outra.ok && outra.trabalho.documento).toEqual(t.documento);
+  });
+});
+
+describe("a referência à mão sem o número (14b-1, aMaoSemONumero)", () => {
+  const a = (texto: TrechoDaReferencia[], automatica: string) => ({ x: { texto, automatica } });
+
+  it("tira a margem da forma do estilo: “1. ”, “[12] ”, “(3) ”, mantendo as marcas", () => {
+    expect(aMaoSemONumero(a([{ texto: "1. Silva JP. " }, { texto: "Obra", italico: true }], "1. Silva JP. Obra."))).toEqual(a([{ texto: "Silva JP. " }, { texto: "Obra", italico: true }], "Silva JP. Obra."));
+    expect(aMaoSemONumero(a([{ texto: "[12] " }, { texto: "J. P. Silva", negrito: true }], "[12] J. P. Silva, Obra."))).toEqual(a([{ texto: "J. P. Silva", negrito: true }], "J. P. Silva, Obra."));
+    // O número do texto da pessoa pode ser outro (a lista já tinha mudado): sai pela forma.
+    expect(aMaoSemONumero(a([{ texto: "(7) Silva. Obra." }], "(3) Silva. Obra."))).toEqual(a([{ texto: "Silva. Obra." }], "Silva. Obra."));
+  });
+
+  it("o texto da pessoa sem o número fica como está; sem número no automático, nada muda", () => {
+    expect(aMaoSemONumero(a([{ texto: "Silva JP. Obra." }], "1. Silva JP. Obra."))).toEqual(a([{ texto: "Silva JP. Obra." }], "Silva JP. Obra."));
+    // Outra forma no começo do texto da pessoa ("2001 uma odisseia", e não "1. "): fica.
+    expect(aMaoSemONumero(a([{ texto: "2001 uma odisseia." }], "1. 2001 uma odisseia."))).toEqual(a([{ texto: "2001 uma odisseia." }], "2001 uma odisseia."));
+    const semNumero = a([{ texto: "SILVA, J. Obra." }], "SILVA, J. Obra.");
+    expect(aMaoSemONumero(semNumero)).toEqual(semNumero);
+  });
+
+  it("só nos estilos que numeram na margem: a ABNT numérica e os estilos autor e data ficam como estão", () => {
+    const lista: Bloco = { tipo: "referencias", aMao: { lima: { texto: [{ texto: "1 LIMA, A. Texto meu." }], automatica: "1 LIMA, A. Obra." } } };
+    const daVersao35 = (modelo: ModeloResolvido) => {
+      const json = JSON.parse(escreverArquivo({ ...trabalho, modelo, documento: { ...trabalho.documento, blocos: [lista] } }));
+      json.versao = 35;
+      json.documento.versao = 35;
+      const r = lerArquivo(JSON.stringify(json));
+      if (!r.ok) throw new Error(r.erro);
+      return r.trabalho.documento.blocos[0];
+    };
+    // Na ABNT (o Apud numera; a 14a-1 já guardava sem o número), o texto fica, mesmo começando com número.
+    expect(daVersao35(modeloEmbutido("ABNT"))).toEqual(lista);
+    // Num estilo importado autor e data (a APA do Zotero), também.
+    const comApa = modeloComEstiloDoZotero("abnt.txt", "apa.csl").modelo;
+    expect(daVersao35(comApa)).toEqual(lista);
+    // No IEEE, sai.
+    const comIeee = modeloComEstiloPronto("abnt.txt", "ieee.csl").modelo;
+    expect(daVersao35(comIeee)).toEqual({ tipo: "referencias", aMao: { lima: { texto: [{ texto: "LIMA, A. Texto meu." }], automatica: "LIMA, A. Obra." } } });
+  });
+
+  it("numeraNaMargem: o Vancouver e o IEEE sim; a ABNT, a APA e um numerado sem margem, não", () => {
+    const ler = (arquivo: string) => readFileSync(join(import.meta.dirname, "..", "..", "modelos", "estilos", arquivo), "utf8");
+    expect(numeraNaMargem(ler("ieee.csl"))).toBe(true);
+    expect(numeraNaMargem(ler("nlm-citation-sequence.csl"))).toBe(true);
+    expect(numeraNaMargem(ler("abnt.csl"))).toBe(false);
+    expect(numeraNaMargem(ler("apa.csl"))).toBe(false);
+    expect(numeraNaMargem(ler("ieee.csl").replace(/second-field-align="flush"/, ""))).toBe(false);
   });
 });
 
@@ -1506,7 +1583,7 @@ describe("um trabalho com tudo", () => {
 
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
-    expect(JSON.parse(texto).versao).toBe(35);
+    expect(JSON.parse(texto).versao).toBe(36);
     expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
   });
 

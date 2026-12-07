@@ -331,6 +331,15 @@
 //   versão 34 (ou anterior) ganha as regras novas no valor do Em branco
 //   (copiaDaVersao34), e o PDF sai igual.
 //
+// Versão 36 (etapa 14b-1): num estilo de revista que numera a lista na margem
+//   (o Vancouver, o IEEE, um importado), a referência escrita à mão na lista
+//   ("aMao" do bloco "referencias") passa a ser guardada sem o número, como na
+//   ABNT numérica: o Apud mantém o número na frente e o renumera. Até a 35, a
+//   janelinha a mostrava com o número, e ele ficava preso no texto da pessoa.
+//   Um arquivo da versão 35 (ou anterior) com um estilo assim perde o número do
+//   começo do texto à mão e do que o Apud escrevia (aMaoSemONumero); o PDF
+//   continua com o número, agora o de hoje. Os outros arquivos abrem como estão.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -420,12 +429,15 @@ import {
   referenciaDaCopia,
 } from "../modelos/arquivo";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
+import { ehEstiloDoApud, ESTILOS_PRONTOS, estiloParaMontar } from "../citacoes/estilo-importado";
+import { aMaoSemONumero } from "../citacoes/lista-a-mao";
+import { numeraNaMargem } from "../citacoes/numerico";
 import { conferirExcecoes, ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 35;
+export const VERSAO_DO_ARQUIVO = 36;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -529,8 +541,10 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
     return anteriorA5c ? ajustesDaVersao24(ate3h, estilo) : ate3h;
   };
   const ajustes = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, converter(regras)]));
-  const documento = conferirDocumento(dados.documento);
-  if (typeof documento === "string") return { ok: false, erro: documento };
+  const conferido = conferirDocumento(dados.documento);
+  if (typeof conferido === "string") return { ok: false, erro: conferido };
+  // Até a 35, num estilo de revista que numera na margem, a referência à mão guardava o número (14b-1).
+  const documento = dados.versao < 36 && numeraNaMargemDoModelo(modelo, estilo) ? comAMaoSemONumero(conferido) : conferido;
   return {
     ok: true,
     trabalho: {
@@ -542,6 +556,23 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
       documento,
     },
   };
+}
+
+/**
+ * O estilo do modelo numera a lista na margem (14b-1): um estilo importado,
+ * achado na cópia que o modelo leva; sem a cópia, um estilo pronto (o Vancouver
+ * e o IEEE numeram na margem). Os estilos do Apud não: neles, quem numera é o
+ * Apud, e a referência à mão já era guardada sem o número (14a-1).
+ */
+function numeraNaMargemDoModelo(modelo: ModeloResolvido, nome: string): boolean {
+  if (!nome || ehEstiloDoApud(nome)) return false;
+  const achado = estiloParaMontar(nome, modelo.estilos ?? [], []);
+  return typeof achado === "string" ? ESTILOS_PRONTOS.some((e) => e.nome === nome) : numeraNaMargem(achado.conteudo);
+}
+
+/** O documento com as referências à mão das listas sem o número (aMaoSemONumero). */
+function comAMaoSemONumero(d: Documento): Documento {
+  return { ...d, blocos: d.blocos.map((b) => (b.tipo === "referencias" && b.aMao ? { ...b, aMao: aMaoSemONumero(b.aMao) } : b)) };
 }
 
 /** A cópia do modelo (em JSON) de um arquivo até a 24: as regras da lista que viraram uma só, também nas mudanças recusadas. */
