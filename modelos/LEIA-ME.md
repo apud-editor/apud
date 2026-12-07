@@ -12,6 +12,7 @@ Bloco de Notas.
 | `apa.txt` | APA 7ª edição = Em branco + diferenças |
 | `exemplos/` | Exemplos: o modelo de uma faculdade, que herda da ABNT, e o da peça trocável das citações (a forma da ABNT com as citações da APA) |
 | `estilos/abnt.csl` e `estilos/apa.csl` | Estilos de citação no formato do Zotero (CSL), que montam a lista de referências |
+| `estilos/vancouver-nlm.csl`, `estilos/nlm-citation-sequence.csl` e `estilos/ieee.csl` | Os estilos prontos (14a-2): o Vancouver (o dependente e o pai) e o IEEE, cópias sem mudança do repositório de estilos do CSL (CC BY-SA 3.0). Ver "Os estilos prontos" abaixo |
 | `estilos/termos/` | Os termos do CSL em pt-BR e en-US ("Disponível em", os meses, "org."), do repositório citation-style-language/locales (CC BY-SA 3.0). Desde a parte 5a, a lista é montada pelo citeproc-js, fora do Typst, e ele lê estes termos. Depois de trocar um arquivo, rode `npm run termos-do-csl` |
 
 Os modelos ABNT e APA continuam os perfis da versão 1: cada regra foi para o
@@ -272,6 +273,39 @@ chega na parte 4b.
   também continuam do Apud.
 - **Um estilo de notas** (a citação numa nota de rodapé, como o Chicago notas
   e a ABNT notas) é recusado, com o aviso de que chega na parte Sistemas.
+
+## Os estilos prontos
+
+Desde a parte 14a-2 (decisão 16 da V2), o Vancouver e o IEEE vêm no Apud como
+**estilos prontos**: servem a qualquer modelo, sem importar nada. O MLA e o
+Chicago vão pelo mesmo caminho, depois da V2.
+
+- **Os arquivos** são cópias sem mudança do repositório de estilos do CSL
+  (https://github.com/citation-style-language/styles, commit `92058423`, de
+  30/11/2026; licença Creative Commons Attribution-ShareAlike 3.0, dita no
+  bloco `<rights>` de cada um):
+  - o **Vancouver** é o dependente `vancouver-nlm.csl` ("Vancouver – NLM
+    (citation-sequence)", as recomendações do ICMJE), com o pai
+    `nlm-citation-sequence.csl`. Desde jan/2026, o repositório não tem mais o
+    `vancouver.csl` independente;
+  - o **IEEE** é o `ieee.csl`.
+- **Os nomes** são os que o estilo ganha ao ser importado do catálogo: importar
+  o mesmo estilo pelo catálogo dá o mesmo nome.
+- **Contam como estilos importados** (a seção acima vale para eles): o
+  processador do Zotero monta a citação e a lista, e o modelo que usa um
+  deles guarda uma cópia do estilo e do pai, que o `.apud` também leva. A
+  cópia vence a do programa: o trabalho abre igual mesmo se o Apud trocar o
+  arquivo depois. Um modelo escrito à mão pode pôr `estilo csl:
+  vancouver-nlm.csl` sem a cópia: o Apud usa o do programa.
+- **O estilo manda no sistema de chamada:** com o Vancouver ou o IEEE, a
+  chamada e a lista saem numeradas, seja qual for a regra `sistema de
+  chamada`; com um estilo de revista em autor e data, a regra "numérico" não
+  muda nada. A lista segue a ordem dos números, mesmo com a `ordem`
+  "alfabética", e a lista por capítulo continua a numeração do trabalho.
+- **A lista dos estilos** fica em `ESTILOS_PRONTOS`
+  (`src/citacoes/estilo-importado.ts`). Para trocar um arquivo por uma versão
+  nova do repositório do CSL, copie-o sem mudança, anote o commit aqui e rode
+  `npm run conferencia`.
 
 ## Como atualizar um modelo quando a norma muda
 

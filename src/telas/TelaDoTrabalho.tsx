@@ -225,8 +225,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         // marcada "nas referências" ou "consultada" pede a lista mesmo sem citação.
         porCapitulo: listasPorCapitulo(lerNorma.current().modelo),
         semCitacao: temObraSemCitacao(obrasSemCitacao.current, referencias.current.map((r) => r.id)),
-        // O sistema numérico com notas de rodapé (14a): avisa, sem impedir.
-        numericoSemNotas: numericoSemNotas(lerNorma.current().perfil),
+        // O sistema numérico com notas de rodapé (14a): avisa, sem impedir. Num estilo importado, o numérico é o do estilo (14a-2).
+        numericoSemNotas: numericoSemNotas(lerNorma.current().perfil, lerNorma.current().csl),
       }), () => referencias.current),
     [],
   );

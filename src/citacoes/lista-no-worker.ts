@@ -12,7 +12,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { itensDoTrabalho, planoDasListas, temOQueMontar } from "./dados-da-lista";
 import { citacoesDoEstilo, pedidoAoEstilo } from "./do-estilo";
-import { comOsBlocosDaObra, listasNaOrdem, obrasSoltasDosBlocos, type CitacoesDoEstilo, type ItemCsl, type ListaPronta, type ListasProntas, type ObraNaChamada } from "./lista";
+import { comOsBlocosDaObra, listaDaPrincipal, listasNaOrdem, obrasSoltasDosBlocos, type CitacoesDoEstilo, type ItemCsl, type ListaPronta, type ListasProntas, type ObraNaChamada } from "./lista";
 import type { PedidoDaLista, RespostaDaLista } from "./lista.worker";
 import { origemDasCitacoes, type CitacaoMontada } from "./motor";
 
@@ -143,7 +143,7 @@ export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolv
   const plano = planoDasListas(doc, modelo);
   const temListas = temOQueMontar(plano);
   const montar = async (principal?: ListaPronta): Promise<ListasProntas> => {
-    const porBloco = await Promise.all(plano.listas.map(async (l) => ({ bloco: l.bloco, lista: !plano.porCapitulo && principal ? principal : await motorDaLista.montar(csl, l.itens) })));
+    const porBloco = await Promise.all(plano.listas.map(async (l) => ({ bloco: l.bloco, lista: listaDaPrincipal(csl, plano, l.itens, principal) ?? (await motorDaLista.montar(csl, l.itens)) })));
     const consultadas = plano.consultadas.length ? await motorDaLista.montar(csl, plano.consultadas) : undefined;
     const listas = listasNaOrdem(csl, plano, porBloco, consultadas);
     // A referência dos blocos "Referência da obra" (5f-3) que não está numa lista: montada sozinha.

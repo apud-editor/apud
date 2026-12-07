@@ -1,0 +1,204 @@
+// Os estilos prontos (14a-2): o Vancouver e o IEEE vêm no Apud e servem a
+// qualquer modelo. Contam como estilos importados: o processador monta a
+// citação e a lista, e o modelo leva uma cópia. Aqui também o caminho do
+// processador acertado num estilo numérico: a obra fora da lista numa chamada
+// mista, a lista por capítulo com uma numeração só e a ordem pelos números.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { carregarNorma, estiloDoZotero, estilosDoApud, modeloComEstiloDoZotero, modeloComEstiloPronto } from "../../scripts/prova-lib";
+import { doProcessador } from "../conversor/com-lista";
+import { documentoVazio, type Autor, type Bloco, type Citacao, type Documento, type ObraCitada, type Referencia } from "../documento/modelo";
+import { modeloParaArquivo } from "../modelos/arquivo";
+import { normaDoTrabalho } from "../modelos/norma";
+import { notaDoEstilo } from "../modelos/notas-das-regras";
+import { ESTILOS_PRONTOS, estiloParaMontar, estiloPronto, fichaDoEstilo, nomeDoEstiloImportado } from "./estilo-importado";
+import { textoDaReferencia, type ListasProntas } from "./lista";
+import type { Pedaco } from "./motor";
+import { estiloNumerado, numericoSemNotas, saiNumerico } from "./numerico";
+
+// O processador lê o estilo uma vez por teste novo: na máquina do GitHub, pode passar de 5 s.
+vi.setConfig({ testTimeout: 60_000 });
+
+const PASTA_DOS_ESTILOS = join(__dirname, "..", "..", "modelos", "estilos");
+const doApud = estilosDoApud();
+
+const pessoa = (nome: string): Autor => {
+  const [sobrenome, prenomes] = nome.split(",").map((s) => s.trim());
+  return prenomes ? { sobrenome, prenomes } : { sobrenome };
+};
+const livro = (id: string, autor: string, ano: number, titulo = `Obra ${id}`): Referencia => ({ id, tipo: "livro", autores: [pessoa(autor)], titulo, data: { ano }, editora: "Vozes", cidade: "Petrópolis" });
+const REFS = [livro("silva", "Silva, Ana", 2019), livro("lima", "Lima, Bruno", 2018), livro("rudio", "Rudio, Franz", 2003), livro("garcia", "Garcia, Paula", 2015), livro("abreu", "Abreu, Caio", 2020)];
+const obra = (referencia: string, extra: Partial<ObraCitada> = {}): ObraCitada => ({ referencia, ...extra });
+const par = (...obras: ObraCitada[]): Citacao => ({ tipo: "parenteses", obras });
+const paragrafo = (...citacoes: Citacao[]): Bloco => ({ tipo: "paragrafo", trechos: citacoes.flatMap((citacao) => [{ texto: "Texto " }, { citacao }]) });
+const capitulo = (titulo: string): Bloco => ({ tipo: "titulo", nivel: 1, trechos: [{ texto: titulo }] });
+const documento = (blocos: Bloco[], extra: Partial<Documento> = {}): Documento => ({ ...documentoVazio(), referencias: REFS, blocos, ...extra });
+const comoTexto = (pedacos: Pedaco[]) => pedacos.map((p) => (p.sobrescrito ? `^{${p.texto}}` : p.texto)).join("");
+const textosDaLista = (listas: ListasProntas | undefined, k = 0) => listas!.porBloco[k].lista.referencias.map(textoDaReferencia);
+
+/** A ABNT com um estilo pronto, como a 14b vai fazer pela tela, e as escolhas do trabalho. */
+function abntCom(estilo: string, ajustes: Record<string, string> = {}, regras: Record<string, string> = {}) {
+  const { modelo } = modeloComEstiloPronto("abnt.txt", estilo, `ABNT com ${estilo}`, regras);
+  return normaDoTrabalho(modelo, doApud, ajustes);
+}
+
+/** As citações de um trabalho montadas pelo processador, no texto. */
+function citacoes(doc: Documento, n: ReturnType<typeof abntCom>) {
+  return doProcessador(doc, n.modelo, n.csl).citacoes!.map((c) => comoTexto(c.pedacos));
+}
+
+describe("os arquivos dos estilos prontos", () => {
+  it("cada um está em modelos/estilos, com o nome que ganharia ao ser importado do catálogo", () => {
+    for (const pronto of ESTILOS_PRONTOS) {
+      const conteudo = readFileSync(join(PASTA_DOS_ESTILOS, pronto.nome), "utf8");
+      const ficha = fichaDoEstilo(conteudo);
+      if (typeof ficha === "string") throw new Error(ficha);
+      expect(nomeDoEstiloImportado(ficha)).toBe(pronto.nome);
+      expect(ficha.formato).toBe("numeric");
+      if (pronto.pai) {
+        const pai = fichaDoEstilo(readFileSync(join(PASTA_DOS_ESTILOS, pronto.pai), "utf8"));
+        if (typeof pai === "string") throw new Error(pai);
+        expect(ficha.pai).toBe(pai.id);
+        expect(nomeDoEstiloImportado(pai)).toBe(pronto.pai);
+      } else expect(ficha.pai).toBeUndefined();
+    }
+  });
+
+  it("são cópias sem mudança: as mesmas dos estilos de teste do Zotero (o mesmo commit)", () => {
+    for (const nome of ["ieee.csl", "nlm-citation-sequence.csl"]) {
+      expect(readFileSync(join(PASTA_DOS_ESTILOS, nome), "utf8"), nome).toBe(estiloDoZotero(nome));
+    }
+  });
+
+  it("o Vancouver é o dependente das recomendações do ICMJE, com o pai NLM", () => {
+    const pronto = estiloPronto("vancouver-nlm.csl", doApud);
+    if (typeof pronto === "string") throw new Error(pronto);
+    expect(pronto.ficha).toMatchObject({ id: "http://www.zotero.org/styles/vancouver-nlm", pai: "http://www.zotero.org/styles/nlm-citation-sequence" });
+    expect(pronto.estilos.map((e) => e.nome)).toEqual(["vancouver-nlm.csl", "nlm-citation-sequence.csl"]);
+    expect(estiloPronto("apa.csl", doApud)).toMatch(/não é um estilo pronto/);
+  });
+});
+
+describe("o modelo com um estilo pronto", () => {
+  it("leva a cópia do estilo e do pai, e o .apud também", () => {
+    const { modelo } = modeloComEstiloPronto("abnt.txt", "vancouver-nlm.csl");
+    expect(modelo.estilos?.map((e) => e.nome)).toEqual(["vancouver-nlm.csl", "nlm-citation-sequence.csl"]);
+    const copia = modeloParaArquivo(modelo) as { estilos: Array<{ nome: string }> };
+    expect(copia.estilos.map((e) => e.nome)).toEqual(["vancouver-nlm.csl", "nlm-citation-sequence.csl"]);
+  });
+
+  it("a cópia do modelo vence a do programa: o trabalho sai igual se o Apud trocar o arquivo depois", () => {
+    const { modelo } = modeloComEstiloPronto("abnt.txt", "ieee.csl");
+    const outroIeee = doApud.map((e) => (e.nome === "ieee.csl" ? { ...e, conteudo: e.conteudo.replace("<title>IEEE", "<title>IEEE mudado") } : e));
+    expect(normaDoTrabalho(modelo, outroIeee).csl).toBe(normaDoTrabalho(modelo, doApud).csl);
+  });
+
+  it("um modelo escrito à mão pode usar o estilo pronto sem a cópia: o do programa, com o pai", () => {
+    const vancouver = doApud.find((e) => e.nome === "vancouver-nlm.csl")!;
+    const pai = doApud.find((e) => e.nome === "nlm-citation-sequence.csl")!;
+    expect(estiloParaMontar("vancouver-nlm.csl", [], doApud)).toEqual({ nome: "vancouver-nlm.csl", conteudo: pai.conteudo, importado: true });
+    expect(estiloParaMontar("vancouver-nlm.csl", [vancouver], doApud)).toEqual({ nome: "vancouver-nlm.csl", conteudo: pai.conteudo, importado: true });
+  });
+
+  it("monta a citação e a lista pelo processador, com os números do estilo", () => {
+    const n = abntCom("vancouver-nlm.csl");
+    expect(n.estiloImportado).toBe(true);
+    const d = documento([paragrafo(par(obra("silva"))), paragrafo(par(obra("lima"), obra("silva"))), { tipo: "referencias" }]);
+    expect(citacoes(d, n)).toEqual(["(1)", "(1,2)"]);
+    expect(textosDaLista(doProcessador(d, n.modelo, n.csl).listas).map((x) => x.slice(0, 10))).toEqual(["1. Silva A", "2. Lima B."]);
+    expect(citacoes(d, abntCom("ieee.csl"))).toEqual(["[1]", "[1], [2]"]);
+  });
+});
+
+describe("o sistema de chamada num estilo de revista: o estilo manda", () => {
+  it("o Vancouver numera com a regra em autor-data; a regra “numérico” não muda nada", () => {
+    const d = documento([paragrafo(par(obra("silva"))), paragrafo(par(obra("lima"))), { tipo: "referencias" }]);
+    const autorData = abntCom("vancouver-nlm.csl");
+    const numerica = abntCom("vancouver-nlm.csl", {}, { "sistema de chamada": "numérico" });
+    expect(citacoes(d, autorData)).toEqual(["(1)", "(2)"]);
+    expect(citacoes(d, numerica)).toEqual(citacoes(d, autorData));
+    expect(saiNumerico(autorData.perfil, autorData.csl)).toBe(true);
+  });
+
+  it("um estilo de revista em autor e data continua em autor e data com a regra “numérico”", () => {
+    const { modelo } = modeloComEstiloDoZotero("abnt.txt", "apa.csl", undefined, "Revista APA", { "sistema de chamada": "numérico" });
+    const n = normaDoTrabalho(modelo, doApud);
+    const d = documento([paragrafo(par(obra("silva"))), { tipo: "referencias" }]);
+    expect(citacoes(d, n)).toEqual(["(Silva, 2019)"]);
+    expect(saiNumerico(n.perfil, n.csl)).toBe(false);
+    expect(estiloNumerado(n.csl)).toBe(false);
+  });
+
+  it("o aviso das notas de rodapé vale no numérico do estilo", () => {
+    const vancouver = abntCom("vancouver-nlm.csl");
+    expect(numericoSemNotas(vancouver.perfil, vancouver.csl)).toBe(true);
+    // Sem o estilo, a regra decide: a ABNT em autor-data não avisa.
+    expect(numericoSemNotas(carregarNorma("abnt.txt").perfil)).toBe(false);
+  });
+
+  it("os estilos do Apud não numeram por conta própria", () => {
+    for (const e of doApud.filter((x) => x.nome === "abnt.csl" || x.nome === "apa.csl")) expect(estiloNumerado(e.conteudo), e.nome).toBe(false);
+  });
+
+  it("no Painel, a regra diz que neste estilo não muda nada", () => {
+    expect(notaDoEstilo("sistema de chamada", "vancouver-nlm.csl")).toBe("Neste estilo, não muda nada: a chamada e a lista seguem o próprio estilo.");
+    expect(notaDoEstilo("sistema de chamada", "abnt.csl")).toBeUndefined();
+  });
+});
+
+describe("o caminho do processador num estilo numérico (14a-2)", () => {
+  it("a obra fora da lista numa chamada mista: no autor e data do Apud, dentro dos sinais do estilo", () => {
+    const d = documento([paragrafo(par(obra("silva"), obra("garcia"))), paragrafo(par(obra("garcia"))), { tipo: "referencias" }], { foraDaLista: ["garcia"] });
+    expect(citacoes(d, abntCom("vancouver-nlm.csl"))).toEqual(["(1; Garcia, 2015)", "(Garcia, 2015)"]);
+    expect(citacoes(d, abntCom("ieee.csl"))).toEqual(["[1; Garcia, 2015]", "(Garcia, 2015)"]);
+    // Com várias obras em colchetes separados (o IEEE), depois, entre parênteses.
+    const varias = documento([paragrafo(par(obra("silva"), obra("lima"), obra("garcia"))), { tipo: "referencias" }], { foraDaLista: ["garcia"] });
+    expect(citacoes(varias, abntCom("ieee.csl"))).toEqual(["[1], [2] (Garcia, 2015)"]);
+  });
+
+  it("num estilo sobrescrito, a obra fora da lista fica na linha, depois do número", () => {
+    // O Vancouver com a citação sobrescrita, como pedem algumas revistas da saúde.
+    const sobrescrito = estiloDoZotero("nlm-citation-sequence.csl").replace('<layout delimiter="," prefix="(" suffix=")">', '<layout delimiter="," vertical-align="sup">');
+    expect(sobrescrito).not.toBe(estiloDoZotero("nlm-citation-sequence.csl"));
+    const n = abntCom("vancouver-nlm.csl");
+    const d = documento([paragrafo(par(obra("silva", { grifo: true }), obra("garcia"))), { tipo: "referencias" }], { foraDaLista: ["garcia"] });
+    expect(doProcessador(d, n.modelo, sobrescrito).citacoes!.map((c) => comoTexto(c.pedacos))).toEqual(["^{1} (grifo nosso; Garcia, 2015)"]);
+  });
+
+  it("o texto antes de uma obra do meio não fica colado no número de antes", () => {
+    const d = documento([paragrafo(par(obra("silva"), obra("lima", { antes: "ver também" }))), { tipo: "referencias" }]);
+    expect(citacoes(d, abntCom("vancouver-nlm.csl"))).toEqual(["(1, ver também 2)"]);
+    expect(citacoes(d, abntCom("ieee.csl"))).toEqual(["[1], ver também [2]"]);
+  });
+
+  it("a lista por capítulo: uma numeração só no trabalho; a obra repetida repete o número", () => {
+    const n = abntCom("vancouver-nlm.csl", { "Lista de referências › listas": "ao fim de cada capítulo" });
+    const d = documento([capitulo("Um"), paragrafo(par(obra("silva")), par(obra("lima"))), { tipo: "referencias" }, capitulo("Dois"), paragrafo(par(obra("rudio")), par(obra("silva"))), { tipo: "referencias" }]);
+    const { listas, citacoes: feitas } = doProcessador(d, n.modelo, n.csl);
+    expect(feitas!.map((c) => comoTexto(c.pedacos))).toEqual(["(1)", "(2)", "(3)", "(1)"]);
+    expect(textosDaLista(listas, 0).map((x) => x.slice(0, 10))).toEqual(["1. Silva A", "2. Lima B."]);
+    expect(textosDaLista(listas, 1).map((x) => x.slice(0, 10))).toEqual(["1. Silva A", "3. Rudio F"]);
+  });
+
+  it("a lista sai na ordem dos números, mesmo com a ordem alfabética pedida", () => {
+    const n = abntCom("vancouver-nlm.csl", { "Lista de referências › ordem": "alfabética" });
+    const d = documento([paragrafo(par(obra("silva")), par(obra("lima")), par(obra("abreu"))), { tipo: "referencias" }]);
+    const { listas } = doProcessador(d, n.modelo, n.csl);
+    expect(textosDaLista(listas).map((x) => x.slice(0, 10))).toEqual(["1. Silva A", "2. Lima B.", "3. Abreu C"]);
+    expect(listas!.ordem).toMatchObject({ peloTexto: false });
+  });
+
+  it("arrastar o parágrafo: os números e a ordem da lista mudam juntos", () => {
+    const n = abntCom("ieee.csl");
+    const um = paragrafo(par(obra("silva")));
+    const dois = paragrafo(par(obra("lima")));
+    const antes = doProcessador(documento([um, dois, { tipo: "referencias" }]), n.modelo, n.csl);
+    const depois = doProcessador(documento([dois, um, { tipo: "referencias" }]), n.modelo, n.csl);
+    expect(antes.citacoes!.map((c) => comoTexto(c.pedacos))).toEqual(["[1]", "[2]"]);
+    expect(depois.citacoes!.map((c) => comoTexto(c.pedacos))).toEqual(["[1]", "[2]"]);
+    expect(textosDaLista(antes.listas).map((x) => x.slice(0, 12))).toEqual(["[1] A. Silva", "[2] B. Lima,"]);
+    expect(textosDaLista(depois.listas).map((x) => x.slice(0, 12))).toEqual(["[1] B. Lima,", "[2] A. Silva"]);
+  });
+});

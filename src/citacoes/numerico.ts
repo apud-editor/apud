@@ -14,7 +14,8 @@
 // cada referência, com as regras do modelo por cima.
 //
 // Vale nos estilos do Apud (abnt.csl e apa.csl). Num estilo importado de uma
-// revista, quem numera é o próprio estilo (o Vancouver, o IEEE; parte 14a-2).
+// revista, quem numera é o próprio estilo (o Vancouver, o IEEE; parte 14a-2):
+// o estilo manda, seja qual for a regra (`estiloNumerado`).
 //
 // Só conta, sem tela.
 
@@ -79,11 +80,30 @@ export function numeroNaLista(numero: number, forma: string): string {
 }
 
 /**
- * O modelo pede o numérico e não aceita notas de rodapé com ele ("sistema
- * numérico, com notas explicativas: não pode", a ABNT pela NBR 10520:2023): o
- * texto com notas ganha um aviso, sem impedir o PDF (citacoes/todas.ts).
+ * O estilo CSL numera as obras (o Vancouver, o IEEE): a citação ou a lista usa
+ * o número da citação (`citation-number`). Os estilos do Apud não o usam: neles
+ * quem numera é o Apud.
  */
-export function numericoSemNotas(perfil: PerfilResolvido): boolean {
-  const regras = new LeitorDeCitacoes(perfil);
-  return pedeONumerico(regras) && regras.e("sistema numérico, com notas explicativas", "não pode");
+export function estiloNumerado(csl: string): boolean {
+  return /\bvariable="citation-number"/.test(csl.replace(/<!--[\s\S]*?-->/g, ""));
+}
+
+/**
+ * O trabalho sai no sistema numérico: nos estilos do Apud, pela regra "sistema
+ * de chamada"; num estilo importado, pelo estilo (14a-2: o estilo manda). `csl`
+ * é o estilo que monta (num dependente, o pai).
+ */
+export function saiNumerico(perfil: PerfilResolvido, csl?: string): boolean {
+  if (formaDosDados(perfil) === "csl") return csl !== undefined && estiloNumerado(csl);
+  return pedeONumerico(new LeitorDeCitacoes(perfil));
+}
+
+/**
+ * O trabalho sai no numérico e o modelo não aceita notas de rodapé com ele
+ * ("sistema numérico, com notas explicativas: não pode", a ABNT pela NBR
+ * 10520:2023): o texto com notas ganha um aviso, sem impedir o PDF
+ * (citacoes/todas.ts). Num estilo importado, o numérico é o do estilo (14a-2).
+ */
+export function numericoSemNotas(perfil: PerfilResolvido, csl?: string): boolean {
+  return saiNumerico(perfil, csl) && new LeitorDeCitacoes(perfil).e("sistema numérico, com notas explicativas", "não pode");
 }

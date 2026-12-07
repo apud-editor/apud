@@ -46,6 +46,8 @@ export function notaDoEstilo(regra: string, estilo: string | undefined): string 
   // O número da citação e o da lista (14a): quem os escreve é o Apud, nos estilos dele; num estilo de revista, é o estilo.
   const doNumero = [normalizar("citação, forma do número"), normalizar("referências, forma do número")].includes(nome);
   if (doNumero && !(estilo in FORMA_DOS_DADOS)) return "Neste estilo, não muda nada: o próprio estilo escreve o número.";
+  // O sistema de chamada (14a-2): num estilo de revista, o estilo manda (o Vancouver e o IEEE numeram; a APA do Zotero, não).
+  if (nome === normalizar("sistema de chamada") && !(estilo in FORMA_DOS_DADOS)) return "Neste estilo, não muda nada: a chamada e a lista seguem o próprio estilo.";
   // O et al. da ABNT vale na chamada e, no estilo dela, também na lista.
   if (nome === normalizar("autores, quatro ou mais") && !leNesteEstilo) {
     return "Vale na chamada. Na lista de referências, neste estilo, não muda nada: lá, use “Et al. na lista”, em Estilo das referências.";

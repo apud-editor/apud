@@ -17,7 +17,8 @@ import CSL, { type Engine } from "citeproc";
 import { textoProntoDoItem, type ItemCsl } from "./csl-json";
 import { TERMOS_DO_CSL } from "./termos-do-csl";
 import type { PlanoDasListas } from "./dados-da-lista";
-import { naOrdemPedida, ordemDasListas, type OrdemDasListas } from "./ordem-da-lista";
+import { naOrdemPedida, ordemDasListas, ordemNoEstilo, type OrdemDasListas } from "./ordem-da-lista";
+import { estiloNumerado } from "./numerico";
 
 export type { ItemCsl } from "./csl-json";
 
@@ -392,12 +393,30 @@ export interface ListasProntas {
  */
 export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Array<{ bloco: number; lista: ListaPronta }>, consultadas?: ListaPronta): ListasProntas {
   const itensDoBloco = new Map(plano.listas.map((l) => [l.bloco, l.itens]));
+  const ordem = ordemNoEstilo(csl, plano.ordem);
   return {
-    porBloco: porBloco.map(({ bloco, lista }) => ({ bloco, lista: naOrdemPedida(lista, itensDoBloco.get(bloco) ?? [], plano.ordem) })),
+    porBloco: porBloco.map(({ bloco, lista }) => ({ bloco, lista: naOrdemPedida(lista, itensDoBloco.get(bloco) ?? [], ordem) })),
     porCapitulo: plano.porCapitulo,
-    ...(consultadas ? { consultadas: naOrdemPedida(consultadas, plano.consultadas, plano.ordem) } : {}),
-    ordem: ordemDasListas(csl, plano.ordem),
+    ...(consultadas ? { consultadas: naOrdemPedida(consultadas, plano.consultadas, ordem) } : {}),
+    ordem: ordemDasListas(csl, ordem),
   };
+}
+
+/**
+ * A lista de um bloco que sai da lista principal do processador (a das
+ * citações, num estilo importado), quando sai dela: no fim do trabalho, a
+ * própria principal; ao fim de cada capítulo, num estilo que numera as obras
+ * (o Vancouver, o IEEE; 14a-2), a principal só com as obras do capítulo, para
+ * a numeração ser uma só no trabalho, a mesma das citações (montada por
+ * capítulo, cada lista recomeçava do 1). Fora disso, undefined: o bloco monta
+ * a sua.
+ */
+export function listaDaPrincipal(csl: string, plano: PlanoDasListas, itens: ItemCsl[], principal: ListaPronta | undefined): ListaPronta | undefined {
+  if (!principal) return undefined;
+  if (!plano.porCapitulo) return principal;
+  if (!estiloNumerado(csl)) return undefined;
+  const doCapitulo = new Set(itens.map((i) => i.id));
+  return { ...principal, referencias: principal.referencias.filter((r) => doCapitulo.has(r.id)) };
 }
 
 /** A referência de uma obra numa das listas prontas, com o recuo da lista. */
@@ -433,11 +452,12 @@ export function comOsBlocosDaObra(listas: ListasProntas, plano: PlanoDasListas, 
 
 /**
  * Monta as listas do plano (citacoes/dados-da-lista.ts). Num estilo importado,
- * a lista do fim do trabalho já vem do mesmo processador das citações
- * (`principal`), para os números e as letras baterem.
+ * a lista do fim do trabalho (e, num estilo que numera, a de cada capítulo) já
+ * vem do mesmo processador das citações (`principal`), para os números e as
+ * letras baterem.
  */
 export function montarListas(csl: string, plano: PlanoDasListas, principal?: ListaPronta): ListasProntas {
-  const porBloco = plano.listas.map((l) => ({ bloco: l.bloco, lista: !plano.porCapitulo && principal ? principal : montarLista(csl, l.itens) }));
+  const porBloco = plano.listas.map((l) => ({ bloco: l.bloco, lista: listaDaPrincipal(csl, plano, l.itens, principal) ?? montarLista(csl, l.itens) }));
   const listas = listasNaOrdem(csl, plano, porBloco, plano.consultadas.length ? montarLista(csl, plano.consultadas) : undefined);
   return comOsBlocosDaObra(listas, plano, obrasSoltasDosBlocos(plano, listas).map((i) => montarLista(csl, [i])));
 }

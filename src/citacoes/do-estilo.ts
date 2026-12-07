@@ -18,8 +18,13 @@
 // do Apud: "Silva e Souza [2]".
 //
 // Num estilo de citação sobrescrita ("texto¹"), o que o Apud acrescenta fica
-// fora do número: "Freud, 1915 apud ²" e "² (grifo nosso)". O sistema numérico
-// de verdade (parênteses, colchetes, a ordem da lista) é da parte Sistemas.
+// fora do número: "Freud, 1915 apud ²" e "² (grifo nosso)".
+//
+// A obra "fora da lista" (5f-1a) o processador não conhece: sozinha, a chamada
+// é a do Apud, "(Garcia, 2015)"; junto de obras da lista, ela entra no autor e
+// data do Apud antes do sinal de fechar do estilo, "(1; Garcia, 2015)" e
+// "[1; Garcia, 2015]", ou, no sobrescrito, na linha, "¹ (Garcia, 2015)" (14a-2,
+// como no numérico do Apud). Antes, ela sumia.
 //
 // Os avisos (página que falta, obra sem data, citação longa demais) continuam
 // do motor do Apud, com as regras do modelo.
@@ -46,7 +51,7 @@ export interface PedidoAoEstilo {
 /** Como cada citação do texto sai: de quais chamadas e o que o Apud põe em volta. */
 type Plano =
   | { tipo: "do apud" }
-  | { tipo: "chamada"; chamada: number; antes?: Pedaco[]; depois?: string }
+  | { tipo: "chamada"; chamada: number; antes?: Pedaco[]; depois?: string; fora?: Pedaco[]; espacos?: true }
   | { tipo: "narrativa"; autor: number; resto: number; antes?: Pedaco[]; depois?: string };
 
 /** A citação do estilo é sobrescrita ("texto¹"): o layout da <citation> tem vertical-align="sup". */
@@ -82,8 +87,41 @@ function sufixoDoApud(o: ObraCitada, regras: LeitorDeCitacoes): string {
 /** O que o Apud põe depois de uma chamada sobrescrita, entre parênteses: "grifo nosso, grifos no original". */
 const depoisDoSobrescrito = (o: ObraCitada, regras: LeitorDeCitacoes) => comODepois(complementoDoApud(o, regras), o.depois);
 
-/** O texto livre antes (5d), como o processador o recebe: "cf. ". */
-const prefixoLivre = (o: ObraCitada) => (o.antes?.trim() ? `${escaparMarcas(o.antes.trim())} ` : "");
+/**
+ * O texto livre antes (5d), como o processador o recebe: "cf. ". Numa obra que
+ * não é a primeira da chamada, com um espaço na frente: o estilo pode separar as
+ * obras sem espaço ("(1,ver também 2)", o Vancouver); o espaço a mais sai depois
+ * (`semEspacosDobrados`).
+ */
+const prefixoLivre = (o: ObraCitada, primeira = true) => (o.antes?.trim() ? `${primeira ? "" : " "}${escaparMarcas(o.antes.trim())} ` : "");
+
+/** O espaço dobrado e o espaço depois do sinal de abrir, que o prefixo de uma obra do meio deixa ("(1,  ver"; "( ver"). */
+function semEspacosDobrados(pedacos: Pedaco[]): Pedaco[] {
+  return juntar(pedacos.map((p) => ({ ...p }))).map((p, i, todos) => {
+    let texto = p.texto.replace(/ {2,}/g, " ").replace(/([([]) /g, "$1");
+    if (i > 0 && texto.startsWith(" ") && /[\s([]$/.test(todos[i - 1].texto)) texto = texto.slice(1);
+    return { ...p, texto };
+  });
+}
+
+/**
+ * A chamada do estilo com as obras fora da lista (14a-2): antes do sinal de
+ * fechar, quando a chamada é um par de sinais só, "(1; Garcia, 2015)" e
+ * "[1-3; Garcia, 2015]"; quando não é (o IEEE põe cada obra nos seus
+ * colchetes, "[1], [2]"), entre parênteses depois: "[1], [2] (Garcia, 2015)".
+ */
+function comAsDeFora(pedacos: Pedaco[], fora: Pedaco[]): Pedaco[] {
+  const saida = pedacos.map((p) => ({ ...p }));
+  const ultimo = saida[saida.length - 1];
+  const fecho = ultimo?.texto.match(/[)\]]$/)?.[0];
+  const texto = saida.map((p) => p.texto).join("");
+  const abre = fecho === ")" ? "(" : "[";
+  const umPar = fecho !== undefined && texto.split(abre).length === 2 && texto.split(fecho).length === 2;
+  if (!ultimo || !fecho || !umPar) return juntar([...saida, { texto: " (" }, ...fora, { texto: ")" }]);
+  ultimo.texto = ultimo.texto.slice(0, -1);
+  const naoVazio = ultimo.texto ? [ultimo] : [];
+  return juntar([...saida.slice(0, -1), ...naoVazio, { texto: "; " }, ...fora, { texto: fecho }]);
+}
 
 /** O texto livre antes, como pedaço do Apud (antes de uma chamada sobrescrita, ou do autor na narrativa). */
 const antesComoPedacos = (obras: ObraCitada[]): Pedaco[] => {
@@ -96,10 +134,10 @@ const antesComoPedacos = (obras: ObraCitada[]): Pedaco[] => {
  * que o Apud acrescenta (o texto livre antes como "prefix", o resto como
  * "suffix", 5d).
  */
-function obraNaChamada(o: ObraCitada, regras: LeitorDeCitacoes, sobrescrita: boolean, extras: Partial<ObraNaChamada> = {}): ObraNaChamada {
+function obraNaChamada(o: ObraCitada, regras: LeitorDeCitacoes, sobrescrita: boolean, extras: Partial<ObraNaChamada> = {}, primeira = true): ObraNaChamada {
   const pagina = o.localizador?.tipo === "pagina" && o.localizador.valor.trim() ? { locator: o.localizador.valor.trim(), label: "page" } : {};
   const depois = sobrescrita ? "" : sufixoDoApud(o, regras);
-  const antes = sobrescrita ? "" : prefixoLivre(o);
+  const antes = sobrescrita ? "" : prefixoLivre(o, primeira);
   return { id: o.referencia, ...pagina, ...(antes ? { prefix: antes } : {}), ...(depois ? { suffix: escaparMarcas(depois) } : {}), ...extras };
 }
 
@@ -112,6 +150,7 @@ function planejar(doc: Documento, perfil: PerfilResolvido, csl: string): { pedid
   const regras = new LeitorDeCitacoes(perfil);
   const sobrescrita = citacaoSobrescrita(csl);
   const existe = new Set(motor.citadas);
+  const cadastradas = new Set(doc.referencias.map((r) => r.id));
   const chamadas: ObraNaChamada[][] = [];
   const nova = (obras: ObraNaChamada[]) => chamadas.push(obras) - 1;
   const planos = citacoesDoTexto(doc.blocos).map((c): Plano => {
@@ -119,9 +158,19 @@ function planejar(doc: Documento, perfil: PerfilResolvido, csl: string): { pedid
     if (!obras.length) return { tipo: "do apud" };
     switch (c.tipo) {
       case "parenteses": {
+        // As obras fora da lista (14a-2): no autor e data do Apud, na mesma chamada.
+        const fora = motor.foraDaLista(c.obras.filter((o) => !existe.has(o.referencia) && cadastradas.has(o.referencia)));
         const depois = sobrescrita ? obras.map((o) => depoisDoSobrescrito(o, regras)).filter(Boolean).join("; ") : undefined;
         const antes = sobrescrita ? antesComoPedacos(obras) : [];
-        return { tipo: "chamada", chamada: nova(obras.map((o) => obraNaChamada(o, regras, sobrescrita))), ...(antes.length ? { antes } : {}), ...(depois ? { depois } : {}) };
+        const espacos = !sobrescrita && obras.slice(1).some((o) => o.antes?.trim());
+        return {
+          tipo: "chamada",
+          chamada: nova(obras.map((o, i) => obraNaChamada(o, regras, sobrescrita, {}, i === 0))),
+          ...(antes.length ? { antes } : {}),
+          ...(depois ? { depois } : {}),
+          ...(fora.length ? { fora } : {}),
+          ...(espacos ? { espacos: true as const } : {}),
+        };
       }
       case "narrativa": {
         // O texto livre antes (5d) vai na frente do autor, pelo Apud: "cf. Silva (2019)". Com só o
@@ -213,9 +262,15 @@ export function citacoesDoEstilo(doc: Documento, perfil: PerfilResolvido, csl: s
     const doEstilo = (pedacos: Pedaco[]) => comAMao(c, { ...automatica, pedacos });
     if (plano.tipo === "do apud") return apud;
     if (plano.tipo === "chamada") {
-      const pedacos = daChamada(plano.chamada);
+      let pedacos = daChamada(plano.chamada);
       if (!pedacos.length) return apud;
-      const depois = plano.depois ? [{ texto: ` (${plano.depois})` }] : [];
+      if (plano.espacos) pedacos = semEspacosDobrados(pedacos);
+      // As obras fora da lista (14a-2): dentro dos sinais do estilo; no sobrescrito, na linha, com o resto do Apud.
+      const fora = plano.fora ?? [];
+      if (fora.length && !sobrescritos(pedacos)) pedacos = comAsDeFora(pedacos, fora);
+      const naLinha = [...(plano.depois ? [{ texto: plano.depois }] : []), ...(fora.length && sobrescritos(pedacos) ? [fora] : [])];
+      const juntos: Pedaco[] = naLinha.flatMap((p, k) => [...(k ? [{ texto: "; " }] : []), ...(Array.isArray(p) ? p : [p])]);
+      const depois = juntos.length ? juntar([{ texto: " (" }, ...juntos, { texto: ")" }]) : [];
       return doEstilo([...(plano.antes ?? []), ...pedacos, ...depois]);
     }
     // A narrativa: o autor do estilo (ou, num estilo numérico, o do Apud) e o resto. Sem o resto

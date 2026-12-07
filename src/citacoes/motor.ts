@@ -172,6 +172,12 @@ export interface Motor {
    */
   original(c: Extract<Citacao, { tipo: "apud" }>): Pedaco[];
   /**
+   * As obras "fora da lista" de uma chamada no autor e data do Apud, sem os
+   * parênteses ("Brasil, 1988; Garcia, 2015"): num estilo importado, o
+   * processador não as conhece, e o Apud as põe na chamada dele (14a-2).
+   */
+  foraDaLista(obras: ObraCitada[]): Pedaco[];
+  /**
    * No sistema numérico do Apud (14a), o número de cada obra da lista, pela
    * ordem da primeira citação (citacoes/numerico.ts). Sem ele, o autor e data.
    */
@@ -326,6 +332,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
       return obra ? juntar(nomesDaChamada(referencia, obra, "narrativa", ctx, forma)) : [t(APAGADA)];
     },
     original: (c) => juntar(pedacosDaOriginal(c, ctx)),
+    foraDaLista: (fora) => (fora.length ? juntar(entreParenteses(fora, ctx).slice(1, -1)) : []),
   };
 }
 

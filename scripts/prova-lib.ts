@@ -37,7 +37,7 @@ import {
 } from "../src/documento/modelo";
 import type { AlinhamentoDaCelula, TamanhoDoEspaco } from "../src/documento/modelo";
 import { conferirGrade, type GradeDaTabela } from "../src/documento/tabela";
-import { importarEstilo } from "../src/citacoes/estilo-importado";
+import { estiloPronto, importarEstilo, type EstiloImportado } from "../src/citacoes/estilo-importado";
 import { comDadosDaInstituicao, comEstiloImportado, escreverArquivoDeModelo, modeloAPartirDe } from "../src/modelos/arquivo-de-modelo";
 import { propriedade } from "../src/modelos/elementos";
 import type { Modelo } from "../src/modelos/tipos";
@@ -95,6 +95,22 @@ export const estilosDoApud = () => estilos();
 export function modeloComEstiloDoZotero(base: string, estilo: string, pai?: string, nome = "Revista de teste", regras: Record<string, string> = {}): { arquivo: string; modelo: ModeloResolvido } {
   const importado = importarEstilo(estiloDoZotero(estilo), pai ? estiloDoZotero(pai) : undefined);
   if (!importado.ok) throw new Error(importado.erro);
+  return modeloComEstilo(base, importado.estilo, nome, regras);
+}
+
+/**
+ * Um modelo da pessoa feito a partir de um modelo do Apud ("abnt.txt"), com um
+ * estilo pronto (14a-2: "vancouver-nlm.csl", "ieee.csl"), como a 14b vai fazer
+ * pela tela: o modelo guarda uma cópia do estilo (e do pai), como guarda o
+ * estilo de uma revista.
+ */
+export function modeloComEstiloPronto(base: string, estilo: string, nome = "ABNT com estilo pronto", regras: Record<string, string> = {}): { arquivo: string; modelo: ModeloResolvido } {
+  const pronto = estiloPronto(estilo, estilos());
+  if (typeof pronto === "string") throw new Error(pronto);
+  return modeloComEstilo(base, pronto, nome, regras);
+}
+
+function modeloComEstilo(base: string, importado: EstiloImportado, nome: string, regras: Record<string, string>): { arquivo: string; modelo: ModeloResolvido } {
   // As regras de Citações e referências que o modelo escreve (as mudanças por cima do estilo).
   const citacoes = new Map<string, ValorNoModelo>();
   for (const [regra, texto] of Object.entries(regras)) {
@@ -103,11 +119,11 @@ export function modeloComEstiloDoZotero(base: string, estilo: string, pai?: stri
     citacoes.set(regra, { valor: lido.valor, texto: lido.texto, origem: "teste", situacao: { tipo: "confirmada" }, de: nome });
   }
   const diferencas = citacoes.size ? new Map([["citacoes", citacoes]]) : undefined;
-  const m = comEstiloImportado(modeloAPartirDe(carregarModelo(base), nome, { codigo: "m-0e0e0e0e0e0e", data: "01/12/2026", diferencas }), importado.estilo);
+  const m = comEstiloImportado(modeloAPartirDe(carregarModelo(base), nome, { codigo: "m-0e0e0e0e0e0e", data: "01/12/2026", diferencas }), importado);
   const arquivo = escreverArquivoDeModelo(m);
   const exemplos = lerPasta(join(PASTA_MODELOS, "exemplos"), ".txt");
   const r = conferirModelos([...lerPasta(PASTA_MODELOS, ".txt"), ...exemplos], [{ nome: `${nome}.apudmodelo`, conteudo: arquivo }]).find((x) => x.arquivo === `${nome}.apudmodelo`)!;
-  if (!r.resolvido) throw new Error(`o modelo com o estilo ${estilo} tem erros:\n${r.mensagens.map(formatarMensagem).join("\n")}`);
+  if (!r.resolvido) throw new Error(`o modelo com o estilo ${importado.nome} tem erros:\n${r.mensagens.map(formatarMensagem).join("\n")}`);
   return { arquivo, modelo: r.resolvido };
 }
 

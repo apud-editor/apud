@@ -18,7 +18,7 @@
 import type { OrdemDasReferencias } from "../modelos/elementos";
 import type { ItemCsl } from "./csl-json";
 import { textoDaReferencia, type ListaPronta, type ReferenciaPronta } from "./lista";
-import { numeroNaLista } from "./numerico";
+import { estiloNumerado, numeroNaLista } from "./numerico";
 import type { LetraDaObra } from "./preparar";
 
 /** O que o plano das listas leva para ordenar (citacoes/dados-da-lista.ts). */
@@ -59,6 +59,15 @@ export function estiloOrdenaPeloAutor(csl: string): boolean {
   if (!ordem) return false;
   const primeira = /<key\b[^>]*>/.exec(ordem.replace(/<!--[\s\S]*?-->/g, ""))?.[0] ?? "";
   return !!primeira && !/variable="citation-number"/.test(primeira);
+}
+
+/**
+ * A ordem que vale para o estilo. Num estilo importado que numera as obras (o
+ * Vancouver, o IEEE; 14a-2), a do próprio estilo, seja qual for a regra: a
+ * lista "alfabética" deixava os números fora de sequência. O estilo manda.
+ */
+export function ordemNoEstilo(csl: string, pedida: OrdemPedida): OrdemPedida {
+  return !pedida.numeros && pedida.regra !== "como o estilo manda" && estiloNumerado(csl) ? { ...pedida, regra: "como o estilo manda" } : pedida;
 }
 
 /** O que a lista leva para as mudanças à mão, pela regra e pelo estilo. */
