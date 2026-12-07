@@ -21,7 +21,7 @@
 // Uma movida de uma referência automática (de antes da 5d-3) não vale mais.
 
 import type { ListaDeReferencias, ReferenciaAMao, ReferenciaDaObra, TrechoDaReferencia } from "../documento/modelo";
-import { semAMargem, textoDaReferencia, type PedacoDaLista, type ReferenciaPronta } from "./lista";
+import { semAMargem, soAMargem, textoDaReferencia, type PedacoDaLista, type ReferenciaPronta } from "./lista";
 import { compararTextos, type OrdemDasListas } from "./ordem-da-lista";
 
 /** Um aviso sobre uma referência da lista. O PDF sai mesmo assim. */
@@ -81,8 +81,9 @@ export function comAsMudancas(referencias: ReferenciaPronta[], bloco: Pick<Lista
     const aMao = bloco.aMao?.[r.id];
     if (!escrito(aMao)) return r;
     escritas.add(r.id);
-    // No sistema numérico do Apud (14a), o número fica: o texto à mão entra depois dele.
-    const numero = ordem?.numerica && r.margem ? r.pedacos.slice(0, 1) : [];
+    // Numa lista numerada (a ABNT numérica, 14a; um estilo de revista, 14b-1), o número fica: o texto à
+    // mão entra depois dele, e o número acompanha a renumeração.
+    const numero = ordem?.numerica ? soAMargem(r) : [];
     const agora = textoDaReferencia(numero.length ? semAMargem(r) : r);
     if (agora !== aMao.automatica) {
       avisos.push({
@@ -147,4 +148,42 @@ export function referenciaDoBloco(pronta: ReferenciaPronta | undefined, bloco: P
     });
   }
   return { referencia: { id: bloco.obra, pedacos: comoPedacos(aMao.texto), ...(pronta ? { automatica: pronta.pedacos } : {}) }, avisos };
+}
+
+/**
+ * A conversão dos arquivos até a versão 35 (14b-1). Num estilo de revista que
+ * numera a lista na margem (o Vancouver, o IEEE, um importado), a janelinha
+ * mostrava a referência com o número ("1. Brasil…"), e a pessoa a escrevia à mão
+ * com ele: o número ficava preso no texto e não acompanhava a renumeração.
+ * Desde a 14b-1, o número fica fora do texto à mão, como na ABNT numérica: sai
+ * do começo do que o Apud escrevia ("automatica", que sempre o tinha) e, se o
+ * texto da pessoa começa com um número da mesma forma ("3. ", "[12] "), também
+ * dele. Só para um bloco cujo estilo numera na margem (src/arquivos/formato.ts).
+ */
+export function aMaoSemONumero(aMao: Record<string, ReferenciaAMao>): Record<string, ReferenciaAMao> {
+  return Object.fromEntries(Object.entries(aMao).map(([id, a]) => [id, semONumero(a)]));
+}
+
+function semONumero(a: ReferenciaAMao): ReferenciaAMao {
+  // A margem é a primeira palavra, com um número ("1.", "[3]", "(12)"), e o espaço depois dela.
+  const margem = /^(\S*\d\S*)\s+/.exec(a.automatica);
+  if (!margem) return a;
+  const forma = new RegExp(`^\\s*${margem[1].replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\d+/g, "\\d+")}\\s+`);
+  const doTexto = forma.exec(a.texto.map((t) => t.texto).join(""));
+  return { texto: doTexto ? semAsPrimeirasLetras(a.texto, doTexto[0].length) : a.texto, automatica: a.automatica.slice(margem[0].length) };
+}
+
+/** Os trechos sem as primeiras `n` letras, com as marcas. */
+function semAsPrimeirasLetras(trechos: TrechoDaReferencia[], n: number): TrechoDaReferencia[] {
+  let falta = n;
+  const saida: TrechoDaReferencia[] = [];
+  for (const t of trechos) {
+    if (falta >= t.texto.length) {
+      falta -= t.texto.length;
+      continue;
+    }
+    saida.push({ ...t, texto: t.texto.slice(falta) });
+    falta = 0;
+  }
+  return saida;
 }
