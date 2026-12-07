@@ -30,7 +30,7 @@
 import type { PerfilResolvido } from "../perfis";
 import { normalizar, quemPede, semAcentos } from "../perfis/texto";
 import { autoresComAInstituicao, nivelDaEntidade, siglaDaInstituicao } from "./instituicao";
-import { FORMAS_DAS_NOTAS_SEGUINTES, LeitorDeCitacoes, MESMO_SOBRENOME, nivelNaChamada } from "../modelos/citacoes";
+import { DESTAQUES_DAS_LATINAS, EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES, LeitorDeCitacoes, MESMO_SOBRENOME, nivelNaChamada } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
   citacaoAMao,
@@ -54,7 +54,7 @@ import { ehNomeCompleto } from "./nome-completo";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
 import { comIntervalos, formaDoNumero, numeraPeloApud, numerosDasObras, sinaisDoNumero } from "./numerico";
 import { textoDoPedacoNoAviso } from "./sobrescrito";
-import { ehReferenciaNaNota, notaSemAsReferencias, notasPeloApud, originalEmNotaPeloApud, type NotaMontada, type PedacoDaNota } from "./notas";
+import { ehTextoDaNota, notaSemAsReferencias, notasPeloApud, originalEmNotaPeloApud, type LatinaDaNota, type NotaMontada, type PedacoDaNota } from "./notas";
 
 /**
  * Um pedaço do texto de uma citação. O motor do Apud só usa o itálico; uma
@@ -347,7 +347,7 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   // As notas (14d): o sistema de notas, e a obra original de um apud em nota (fora do numérico).
   const emNotas = !numeros && notasPeloApud(perfil);
   const originalEmNota = !numeros && originalEmNotaPeloApud(perfil);
-  const notas: EstadoDasNotas = { contagem: 0, primeira: new Map() };
+  const notas: EstadoDasNotas = { contagem: 0, primeira: new Map(), ultima: new Map(), doAutor: new Map() };
   const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), notas, emNotas, originalEmNota, ...(numeros ? { numeros } : {}) };
   const dasNotas = unicas(
     obrasNaOrdemDoTexto(doc.blocos, () => false)
@@ -365,7 +365,10 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     obrasDosBlocos: unicas(dosBlocos.map((b) => b.obra)).map((id) => preparadas[id]),
     emNotas,
     obrasDasNotas: dasNotas.map((id) => preparadas[id]),
-    notaDaPessoa: () => ++notas.contagem,
+    notaDaPessoa: () => {
+      notas.anterior = { numero: ++notas.contagem };
+      return notas.contagem;
+    },
     montar(c, forma, lugar = "texto") {
       let montada = montarCitacao(c, ctx, forma ?? formaDaCitacao(c), lugar);
       // A obra original em nota, no autor e data (14d): a nota sai logo depois da chamada, só no texto.
@@ -414,6 +417,12 @@ interface EstadoDasNotas {
   contagem: number;
   /** A nota em que cada obra saiu pela primeira vez, com a referência completa ("ref. 1"). */
   primeira: Map<string, number>;
+  /** As expressões latinas (14d-2): a nota anterior; a obra e o autor, só quando ela tem uma obra só. */
+  anterior?: { numero: number; obra?: string; autor?: string };
+  /** A última nota de cada obra, com o lugar citado ("p. 15"), para o op. cit. e o loc. cit. */
+  ultima: Map<string, { numero: number; local: string }>;
+  /** As notas de cada autor (pelo nome na nota, "SILVA"), com a obra de cada uma. */
+  doAutor: Map<string, Array<{ numero: number; obra: string }>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -933,13 +942,60 @@ function obraNaNota(o: ObraCitada, ctx: Contexto, numero: number | undefined, co
     const curta = [...nomesEAno(nomes, anoEComplemento({ referencia: o.referencia }, obra, regras), regras), t(".")];
     pedacos = [{ referencia: o.referencia, curta }, ...(depois ? [t(` ${depois}`)] : [])];
   } else if (forma === FORMAS_DAS_NOTAS_SEGUINTES.ref) {
-    pedacos = [...nomes, t(`${depoisDoAutor(regras)}ref. ${primeira}`), ...(depois ? [t(`, ${depois}`)] : [])];
+    pedacos = [...nomes, t(`${depoisDoAutor(regras)}ref. `), { nota: primeira }, ...(depois ? [t(`, ${depois}`)] : [])];
   } else {
     pedacos = nomesEAno(nomes, anoEComplemento(o, obra, regras), regras);
   }
   if (primeira === undefined && numero !== undefined) ctx.notas.primeira.set(o.referencia, numero);
+  if (numero !== undefined) {
+    ctx.notas.ultima.set(o.referencia, { numero, local: complemento(o, regras) });
+    const autor = pedacosComoTexto(nomes);
+    const doAutor = ctx.notas.doAutor.get(autor) ?? [];
+    if (!doAutor.some((n) => n.numero === numero && n.obra === o.referencia)) doAutor.push({ numero, obra: o.referencia });
+    ctx.notas.doAutor.set(autor, doAutor);
+  }
   const antes = o.antes?.trim();
   return comOAntesDela && antes ? [t(`${antes} `), ...pedacos] : pedacos;
+}
+
+/**
+ * A expressão latina candidata de uma obra sozinha na nota (14d-2; NBR
+ * 10520:2023, 8.1.2.3), pela ordem de leitura:
+ *   - Ibid. (a mesma obra da nota anterior): "Ibid., p. 5";
+ *   - Id. (o mesmo autor da nota anterior, outra obra): "Id., 2001, p. 25";
+ *   - loc. cit. (a mesma obra e o mesmo lugar, com notas no meio): "SILVA, loc. cit.";
+ *   - op. cit. (a mesma obra, com notas no meio): "SILVA, op. cit., p. 78".
+ * Com a nota de que ela depende e, no op. cit. e no loc. cit., as notas com
+ * outra obra do mesmo autor, que a desfazem na mesma página. Na primeira vez
+ * da obra, nenhuma. Chamada antes de a nota contar (o estado é o de antes).
+ */
+function latinaDaObra(o: ObraCitada, ctx: Contexto, comOAntesDela: boolean): LatinaDaNota | undefined {
+  const obra = ctx.obras.get(o.referencia);
+  const ultima = ctx.notas.ultima.get(o.referencia);
+  const anterior = ctx.notas.anterior;
+  if (!obra) return undefined;
+  const { regras } = ctx;
+  const latim = (texto: string) => (regras.e("expressões latinas, destaque", DESTAQUES_DAS_LATINAS.italico) ? it(texto) : t(texto));
+  const nomes = nomesDaChamada(o.referencia, obra, "nota", ctx);
+  const autor = pedacosComoTexto(nomes);
+  const local = complemento(o, regras);
+  const depois = comODepois(local, o.depois);
+  const comOAntesELivre = (pedacos: Pedaco[]): Pedaco[] => (comOAntesDela ? comOAntes(o, pedacos) : pedacos);
+  if (anterior?.obra === o.referencia) {
+    return { pedacos: juntar(comOAntesELivre([latim("Ibid."), ...(depois ? [t(`, ${depois}`)] : [])])), depende: anterior.numero, outras: [] };
+  }
+  if (anterior?.obra && anterior.autor === autor) {
+    const anos = anoEComplemento(o, obra, regras);
+    return { pedacos: juntar(comOAntesELivre([latim("Id."), ...(anos ? [t(`, ${anos}`)] : [])])), depende: anterior.numero, outras: [] };
+  }
+  if (!ultima) return undefined;
+  const outras = (ctx.notas.doAutor.get(autor) ?? []).filter((n) => n.obra !== o.referencia).map((n) => n.numero);
+  const separador = t(depoisDoAutor(regras));
+  const pedacos =
+    local && local === ultima.local
+      ? [...nomes, separador, latim("loc. cit."), ...(o.depois?.trim() ? [t(`, ${comODepois("", o.depois)}`)] : [])]
+      : [...nomes, separador, latim("op. cit."), ...(depois ? [t(`, ${depois}`)] : [])];
+  return { pedacos: juntar(comOAntesELivre(pedacos)), depende: ultima.numero, outras: [...new Set(outras)] };
 }
 
 /** A obra original de um apud dentro da nota: em nota (a escolha "a obra original em nota de rodapé"), como a consultada; senão, "FREUD, 1915" ou o texto escrito. */
@@ -964,6 +1020,13 @@ function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: Lu
   if (c.tipo === "sem-referencia") return undefined;
   const { regras } = ctx;
   const numero = numeroDaNota(ctx, lugar);
+  // A obra sozinha na nota, que pode sair numa expressão latina (14d-2); a candidata vem antes de a nota contar.
+  const sozinha = c.tipo === "narrativa" ? c.obra : c.tipo === "parenteses" && c.obras.length === 1 ? c.obras[0] : undefined;
+  const soOAno = c.tipo === "narrativa" && forma === "só o ano";
+  const latina =
+    sozinha && lugar === "texto" && numero !== undefined && regras.e("expressões latinas", EXPRESSOES_LATINAS.emNotas)
+      ? latinaDaObra(sozinha, ctx, c.tipo === "parenteses" || soOAno || !ctx.obras.has(sozinha.referencia))
+      : undefined;
   let noTexto: Pedaco[] = [];
   let conteudo: PedacoDaNota[];
   switch (c.tipo) {
@@ -975,7 +1038,6 @@ function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: Lu
     case "narrativa": {
       // O nome fica no texto, com o texto livre antes ("cf. Silva¹"); com "só o ano", a pessoa escreveu o nome.
       const obra = ctx.obras.get(c.obra.referencia);
-      const soOAno = forma === "só o ano";
       if (obra && !soOAno) noTexto = comOAntes(c.obra, nomesDaChamada(c.obra.referencia, obra, "narrativa", ctx, forma));
       conteudo = obraNaNota(c.obra, ctx, numero, soOAno || !obra);
       break;
@@ -989,10 +1051,15 @@ function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: Lu
       break;
     }
   }
+  if (lugar === "texto" && numero !== undefined) {
+    const obra = sozinha && ctx.obras.get(sozinha.referencia);
+    ctx.notas.anterior = sozinha && obra ? { numero, obra: sozinha.referencia, autor: pedacosComoTexto(nomesDaChamada(sozinha.referencia, obra, "nota", ctx)) } : { numero };
+  }
   const nota: NotaMontada = {
     ...(numero !== undefined && lugar === "texto" ? { numero } : {}),
     pedacos: juntarNaNota(conteudo),
     ...(lugar !== "texto" && noTexto.length ? { entreParenteses: true as const } : {}),
+    ...(latina ? { latina } : {}),
   };
   return { pedacos: juntar(noTexto), nota };
 }
@@ -1002,6 +1069,7 @@ function notaDaOriginal(c: Extract<Citacao, { tipo: "apud" }>, ctx: Contexto): N
   const id = c.referenciaOriginal;
   if (!id || !ctx.obras.has(id)) return undefined;
   const numero = ++ctx.notas.contagem;
+  ctx.notas.anterior = { numero };
   return { numero, pedacos: juntarNaNota(obraNaNota({ referencia: id }, ctx, numero, false)), daOriginal: true };
 }
 
@@ -1014,10 +1082,11 @@ function juntarNaNota(pedacos: PedacoDaNota[]): PedacoDaNota[] {
     texto = [];
   };
   for (const p of pedacos) {
-    if (ehReferenciaNaNota(p)) {
+    if (ehTextoDaNota(p)) texto.push(p);
+    else {
       fechar();
       saida.push(p);
-    } else texto.push(p);
+    }
   }
   fechar();
   return saida;
@@ -1042,7 +1111,8 @@ function comAMaoNaNota(c: Citacao, montada: CitacaoMontada): CitacaoMontada {
     });
   }
   const daPessoa = juntar(aMao.texto.map((p) => (p.italico ? it(p.texto) : t(p.texto))));
-  return { ...montada, nota: { ...nota, pedacos: daPessoa }, automatica, avisos };
+  const { latina: _latina, ...semALatina } = nota;
+  return { ...montada, nota: { ...semALatina, pedacos: daPessoa }, automatica, avisos };
 }
 
 /**

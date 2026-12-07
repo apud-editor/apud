@@ -21,6 +21,15 @@
 // no sistema de notas, dentro da nota, antes do "apud"; no numérico, não, que
 // a norma não usa notas nele.
 //
+// As expressões latinas (14d-2; NBR 10520:2023, 8.1.2.3), quando o modelo as
+// pede ("expressões latinas: só em notas de referência"), ficam por cima da
+// forma das seguintes: o motor marca a candidata pela ordem de leitura (Ibid.,
+// a mesma obra da nota anterior; Id., o mesmo autor; loc. cit., a mesma obra e
+// o mesmo lugar, com notas no meio; op. cit., a mesma obra), com a nota de que
+// ela depende. Ela só vale na mesma página dessa nota, e quem sabe a página é
+// o Typst: no PDF, a nota escolhe entre a latina e a forma de sempre
+// (conversor/typst.ts). O editor e a conferência mostram as duas.
+//
 // Vale nos estilos do Apud. Um estilo importado de notas (o Chicago) é da 14d-3.
 //
 // Só conta, sem tela.
@@ -63,9 +72,35 @@ export interface ReferenciaNaNota {
   curta: Pedaco[];
 }
 
-export type PedacoDaNota = Pedaco | ReferenciaNaNota;
+/**
+ * O número de outra nota, no "ref." (14d-2): com a numeração contínua, o do
+ * motor; quando ela recomeça (a cada capítulo, a cada página), o PDF o lê do
+ * Typst, pela etiqueta da nota.
+ */
+export interface NumeroDeOutraNota {
+  nota: number;
+}
+
+export type PedacoDaNota = Pedaco | ReferenciaNaNota | NumeroDeOutraNota;
 
 export const ehReferenciaNaNota = (p: PedacoDaNota): p is ReferenciaNaNota => "referencia" in p;
+export const ehNumeroDeOutraNota = (p: PedacoDaNota): p is NumeroDeOutraNota => "nota" in p;
+export const ehTextoDaNota = (p: PedacoDaNota): p is Pedaco => !ehReferenciaNaNota(p) && !ehNumeroDeOutraNota(p);
+
+/**
+ * A expressão latina candidata de uma nota (14d-2). Vale só se a nota de que
+ * ela depende está na mesma página, e se nenhuma das outras (as notas com outra
+ * obra do mesmo autor, no op. cit. e no loc. cit.) está nela; senão, sai a nota
+ * de sempre (`pedacos`).
+ */
+export interface LatinaDaNota {
+  /** O conteúdo com a latina ("Ibid., p. 5"), sem o ponto final. */
+  pedacos: Pedaco[];
+  /** O número da nota de que ela depende. */
+  depende: number;
+  /** As notas que a desfazem quando estão na mesma página. */
+  outras: number[];
+}
 
 /** Uma nota montada pelo Apud. */
 export interface NotaMontada {
@@ -81,6 +116,8 @@ export interface NotaMontada {
   entreParenteses?: true;
   /** A nota da obra original de um apud, no autor e data: a chamada fica no texto, e a nota é só da original. */
   daOriginal?: true;
+  /** A expressão latina candidata (14d-2), por cima de `pedacos`. */
+  latina?: LatinaDaNota;
 }
 
 /** A referência completa de uma obra, como sai na lista, pelo código. */
@@ -108,16 +145,24 @@ const semOPontoFinal = (pedacos: PedacoDaLista[]): PedacoDaLista[] => {
  * parênteses. A referência seguida de pontuação ("; SILVA, 2020") perde o
  * ponto dela.
  */
-export function pedacosDaNota(nota: NotaMontada, referencias?: ReferenciasDasNotas): PedacoDaLista[] {
+export function pedacosDaNota(
+  nota: Pick<NotaMontada, "numero" | "pedacos" | "entreParenteses">,
+  referencias?: ReferenciasDasNotas,
+  numeroDeOutraNota: (n: number) => PedacoDaLista = (n) => ({ texto: String(n) }),
+): PedacoDaLista[] {
   const saida: PedacoDaLista[] = [];
   nota.pedacos.forEach((p, i) => {
-    if (!ehReferenciaNaNota(p)) {
+    if (ehNumeroDeOutraNota(p)) {
+      saida.push(numeroDeOutraNota(p.nota));
+      return;
+    }
+    if (ehTextoDaNota(p)) {
       if (p.texto) saida.push(daLista(p));
       return;
     }
     const pronta = referencias?.(p.referencia) ?? p.curta.map(daLista);
     const seguinte = nota.pedacos[i + 1];
-    const antesDePontuacao = seguinte && !ehReferenciaNaNota(seguinte) && /^[.,;:]/.test(seguinte.texto);
+    const antesDePontuacao = seguinte && ehTextoDaNota(seguinte) && /^[.,;:]/.test(seguinte.texto);
     saida.push(...(antesDePontuacao ? semOPontoFinal(pronta) : pronta));
   });
   const ultimo = nota.pedacos[nota.pedacos.length - 1];
@@ -128,6 +173,11 @@ export function pedacosDaNota(nota: NotaMontada, referencias?: ReferenciasDasNot
   const fim = saida[saida.length - 1];
   if (fim && !/[.?!]\s*$/.test(fim.texto)) saida.push({ texto: "." });
   return saida;
+}
+
+/** O conteúdo da latina de uma nota (14d-2), com o ponto final, como a nota de sempre. */
+export function pedacosDaLatina(nota: NotaMontada): PedacoDaLista[] | undefined {
+  return nota.latina ? pedacosDaNota({ numero: nota.numero, pedacos: nota.latina.pedacos }) : undefined;
 }
 
 /** O conteúdo de uma nota sem as referências completas (com a forma curta no lugar delas): o texto "automático" da citação à mão. */
