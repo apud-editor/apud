@@ -150,3 +150,10 @@ export function chamadaComANota(m: { pedacos: Pedaco[]; nota?: NotaMontada }): P
   if (m.nota.numero === undefined) return [...m.pedacos, ...conteudo];
   return [...m.pedacos, { texto: String(m.nota.numero), sobrescrito: true }, { texto: " (nota: " }, ...conteudo, { texto: ")" }];
 }
+
+/** O texto de uma nota no rótulo da citação, para quem não vê a tela: sem o ponto final (o rótulo continua com ". Enter para editar"). */
+export const notaNoRotulo = (pedacos: ReadonlyArray<{ texto: string }>): string =>
+  pedacos
+    .map((p) => p.texto)
+    .join("")
+    .replace(/\.\s*$/, "");

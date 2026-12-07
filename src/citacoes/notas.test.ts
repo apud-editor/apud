@@ -9,7 +9,7 @@ import { documentoParaTypstComLista, doProcessador } from "../conversor/com-list
 import { documentoVazio, type Autor, type Bloco, type Citacao, type Documento, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota } from "../documento/modelo";
 import { referenciasDasNotas } from "./lista-a-mao";
 import { pedacosComoTexto, textoAutomatico, type CitacaoMontada } from "./motor";
-import { chamadaComANota, pedacosDaNota } from "./notas";
+import { chamadaComANota, notaNoRotulo, pedacosDaNota } from "./notas";
 import { montarTodas } from "./todas";
 import { listasDoEditor } from "./lista-no-editor";
 import { conteudoDoCartao } from "../editor/cartao-da-citacao";
@@ -217,6 +217,10 @@ describe("no editor", () => {
     expect(conteudoDoCartao(primeira, REFS, referenciaDaNota)?.nota).toBe("Nota 1: SILVA, Ana. Obra silva. Petrópolis: Vozes, 2019. p. 15.");
     expect(conteudoDoCartao(primeira, REFS)?.nota).toBe("Nota 1: SILVA, 2019. p. 15.");
     expect(conteudoDoCartao(primeira, REFS)?.obras.map((o) => o.autores)).toEqual(["Silva"]);
+  });
+
+  it("o rótulo da citação (para quem não vê a tela) diz a nota sem o ponto final, sem “p. 15..”", () => {
+    expect(notaNoRotulo(pedacosDaNota(primeira.nota!))).toBe("SILVA, 2019. p. 15");
   });
 
   it("a prévia das janelas mostra o número e a nota", () => {
