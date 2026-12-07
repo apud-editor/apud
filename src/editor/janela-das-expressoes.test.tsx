@@ -34,7 +34,7 @@ describe("os botões passim, Cf. e et seq. na janela da citação", () => {
   });
   const abrir = async (citacao: Citacao | null, emNotas = true) =>
     act(async () => raiz.render(<JanelaDeCitacao estado={estado(citacao)} referencias={refs} previa={() => montada} citacaoEmNotas={emNotas} aoConfirmar={(c) => (confirmada = c)} aoRemover={() => {}} aoFechar={() => {}} aoEscreverArroba={() => {}} />));
-  const botao = (nome: string, i = 0) => [...div.querySelectorAll<HTMLButtonElement>(".jc-expressoes")][i].querySelector<HTMLButtonElement>(`button:nth-child(${["Cf.", "passim", "et seq."].indexOf(nome) + 1})`)!;
+  const botao = (nome: string, i = 0) => Array.from(div.querySelectorAll(".jc-expressoes"))[i].querySelector<HTMLButtonElement>(`button:nth-child(${["Cf.", "passim", "et seq."].indexOf(nome) + 1})`)!;
   const clicar = (b: HTMLElement) => act(async () => void b.dispatchEvent(new MouseEvent("click", { bubbles: true })));
   const confirmar = () => act(async () => void div.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
   const pagina = (i = 0) => div.querySelector<HTMLInputElement>(`#citacao-pagina-${i}`)!;

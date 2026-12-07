@@ -323,7 +323,7 @@ describe("a prévia da citação no lugar dela no texto (14e)", () => {
     const automatica = nota(previaNoLugar(lugar.blocos, refs, notas, editada, lugar.indice));
     // A prévia no fim do texto (a de antes) daria outra nota: era daí que vinha o aviso logo ao escrever.
     expect(nota(previaDaCitacao(duas, refs, notas, editada))).not.toBe(automatica);
-    const aMao: Citacao = { ...editada, aMao: { texto: [{ texto: "Silva, à mão." }], automatica } };
+    const aMao: Citacao = { tipo: "parenteses", obras: [{ referencia: "silva", localizador: { tipo: "pagina", valor: "9" } }], aMao: { texto: [{ texto: "Silva, à mão." }], automatica } };
     const doc = (blocos: Bloco[]) => ({ ...documentoVazio(), blocos, referencias: refs });
     const sem = montarTodas(doc([{ tipo: "paragrafo", trechos: [{ citacao: aMao }, ...textos(" e "), { citacao: par("silva", "10") }] }]), notas);
     expect(sem[0].avisos.map((a) => a.tipo)).not.toContain("a-mao-mudou");
