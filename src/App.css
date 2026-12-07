@@ -2066,7 +2066,15 @@ button.linha:hover {
 .escolha-texto {
   width: 100%;
   max-width: 260px;
+  height: 36px;
   margin-top: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  background: var(--cab);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
 }
 .opcao-escolha {
   display: flex;
@@ -7079,4 +7087,9 @@ body.arrastando-divisa * {
 }
 .trazer-obras .dica-form {
   margin: 0;
+}
+/* O campo da página com "passim" ligado: vazio e sem uso (14e). */
+.janela-onde input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
