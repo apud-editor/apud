@@ -3,6 +3,8 @@
 // notas da pessoa e as do Apud têm uma numeração só, na ordem de leitura.
 // Com o modelo da ABNT de verdade (modelos/abnt.txt) e o sistema trocado.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
@@ -315,6 +317,13 @@ describe("no editor", () => {
     const [, sem] = montarTodas(documento([paragrafo({ citacao: par(obra("silva")) }, { texto: " " }, { citacao: par(obra("silva")) })]), carregarNorma("abnt.txt", { ...NOTAS, "expressões latinas": "só em notas de referência" }).perfil);
     expect(textoDaNotaComALatina(sem.nota!)).toBe("Ibid.; em outra página: SILVA, 2019");
     expect(pedacosComoTexto(chamadaComANota(segunda))).toBe("2 (nota: *Ibid.*, p. 20; em outra página: SILVA, 2019, p. 20.)");
+  });
+
+  it("o contador do texto recomeça no título de nível 1 com counter-set (o counter-reset no Chrome valeria só dentro do título)", () => {
+    const css = readFileSync(join(import.meta.dirname, "..", "App.css"), "utf8");
+    const regra = /\.notas-por-capitulo \.texto h1 \{([^}]*)\}/.exec(css)?.[1] ?? "";
+    expect(regra).toContain("counter-set: nota-de-rodape 0");
+    expect(regra).not.toContain("counter-reset");
   });
 
   it("com a numeração que recomeça a cada capítulo, o número que o editor mostra é o do capítulo, também no “ref.”", () => {
