@@ -6869,12 +6869,12 @@ body.arrastando-divisa * {
   justify-content: center;
   width: 72px;
   height: 72px;
-  padding: 6px;
+  padding: var(--esp-6);
   overflow: hidden;
   border: 1px solid var(--borda);
-  border-radius: 8px;
+  border-radius: var(--canto-8);
   background: var(--papel);
-  font-size: 11px;
+  font-size: var(--letra-11);
   text-align: center;
   overflow-wrap: anywhere;
 }
