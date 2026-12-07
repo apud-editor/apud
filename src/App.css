@@ -6884,6 +6884,23 @@ body.arrastando-divisa * {
 .em-instituicao > .btn {
   align-self: flex-start;
 }
+/* 3n-4b: o fundo da página no Editor de modelo (a imagem; as regras de onde e de que tamanho vêm do painel, logo abaixo). */
+.em-fundo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  margin: var(--esp-4) 0 var(--esp-10);
+  padding: var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  background: var(--fundo);
+}
+.em-fundo .pc-nota {
+  margin: 0;
+}
+.em-fundo > .btn {
+  align-self: flex-start;
+}
 
 /* A aba "Biblioteca" da tela inicial (5e-5): a mesma lista da gaveta, numa coluna mais larga. */
 .biblioteca-da-pessoa {

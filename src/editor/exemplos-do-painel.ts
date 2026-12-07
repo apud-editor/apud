@@ -62,7 +62,7 @@ export function explicacaoDaLinha(modelo: ModeloResolvido, elemento: string, pro
       return v === "não" ? "A identificação vai no alto da primeira página, e o texto começa logo abaixo (como no MLA)." : "A identificação ocupa a página toda, e o texto começa na página seguinte.";
     // 3n-1a: a regra sem a imagem não faz nada; a imagem fica no modelo, como a logo.
     case "imagem de fundo":
-      return v !== "em nenhuma página" && !modelo.dadosDaInstituicao?.imagemDeFundo ? "Este modelo não tem imagem de fundo: ponha uma no Editor de modelo, em Instituição e logo." : undefined;
+      return v !== "em nenhuma página" && !modelo.dadosDaInstituicao?.imagemDeFundo ? "Este modelo não tem imagem de fundo: ponha uma no Editor de modelo, em Fundo da página." : undefined;
     case "sobrenome do autor":
       return v === "antes do número" ? `O sobrenome do primeiro autor sai junto do número (“Souza 3”), como no MLA.` : undefined;
     default:
