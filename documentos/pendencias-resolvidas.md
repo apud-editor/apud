@@ -241,3 +241,9 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 ## Resolvidas na 14c, a citação dentro da nota de rodapé (07/12/2026)
 - **A nota de rodapé só aceitava texto** (5g-1, pendência 1 dos Sistemas): a nota aceita a citação e a referência cruzada, contadas no ponto do número da nota; a janela da nota cita como o texto ("@", o reconhecimento com o Tab, o "#" e o "Citar @").
 - **A conferência ABNT ↔ APA ganhou o caso da citação na nota** (5g-1): na ABNT, na APA, nas três numéricas, no Vancouver e no IEEE.
+
+## Resolvidas na 14d-1, o sistema de notas da ABNT (07/12/2026)
+- **A obra original do apud numa nota de rodapé** (5d, pendência 1 dos Sistemas): a regra "Obra original da citação de citação" ganhou "a obra original em nota de rodapé", no autor e data e nas notas (no numérico, a nota não sai). O padrão continua "só a obra consultada".
+- **O aviso das notas no numérico** (14a-1): revisto junto com o sistema de notas, fica, porque ali a norma diz "não deve" (decisão registrada no item 14 do plano).
+- **A conferência ABNT ↔ APA ganha os casos das notas** (5g-1): a ABNT em notas em todos os casos, as outras formas das notas seguintes e a obra original em nota, com oito casos novos e a ida e volta.
+- **As notas entram na lista "Como citar"** (14b-2): "Notas (ABNT)" já aparece nas Escolhas do autor, no Editor de modelo e no "Novo modelo" (escolha do Francisco, 07/12/2026); o acabamento das telas ficou para a 14e.

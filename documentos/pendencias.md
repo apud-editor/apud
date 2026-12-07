@@ -9,13 +9,14 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - Conferido no código em 07/12/2026 (depois da 14b-2). A lista como estava antes, com as resolvidas, está em `apud-documentos/historico/pendencias-ate-05-12-2026.md`.
 
 ## Sistemas numérico e de notas
-1. **14d, o sistema de notas:**
-   - a obra original do apud numa nota de rodapé, se pedirem (5d). Alguns guias da ABNT pedem; hoje o valor é "só a obra consultada" (NBR 10520:2023 e APA 7, 8.6);
-   - os estilos de notas, que hoje o Apud recusa ao importar (src/citacoes/estilo-importado.ts; 4a-3);
-   - a conferência ABNT ↔ APA ganha os casos das notas (5g-1; como acrescentar está em documentos/estado/5g-1.md);
-   - rever o aviso das notas no numérico (14a-1) junto com o sistema de notas.
-   - as notas entram na lista "Como citar" (14b-2; `comoCitar` e `modeloComComoCitar` em src/referencias/como-citar.ts), como mais uma forma ("Notas (ABNT)"), nas Escolhas do autor, no Editor de modelo e no "Novo modelo".
-2. **Se fizer falta no uso (14b-2):**
+1. **14d-3, os estilos de notas:** os estilos de notas, que hoje o Apud recusa ao importar (src/citacoes/estilo-importado.ts; 4a-3).
+2. **14e, as notas nas telas** (14d-1):
+   - o acabamento de "Notas (ABNT)" na lista "Como citar" (a 14d-1 só a pôs na lista; `comoCitar` em src/referencias/como-citar.ts);
+   - o acabamento das linhas das notas nas Escolhas do autor (a forma das seguintes e o autor da nota curta já aparecem desde a 14d-1; o lugar das notas entra na 14d-2);
+   - passim, Cf. e et seq. na janela da citação;
+   - as prévias da janela da citação montam a citação como a última do texto: numa obra já citada, mostram a forma curta, e não a da vez (`chamadaComANota`, src/citacoes/notas.ts);
+   - a citação escrita à mão no sistema de notas pode dar o aviso "a-mao-mudou" logo, porque o texto da pessoa vira a nota inteira.
+3. **Se fizer falta no uso (14b-2):**
    - o estilo pronto escolhido no trabalho não leva cópia no .apud (vem do programa; o de um modelo leva). Se o Apud trocar o arquivo, o trabalho segue o novo. A cópia entraria na cópia do modelo do trabalho (`estiloEscolhido`, src/modelos/ajustes.ts);
    - o cartão da citação de várias obras ("(1, 2)") não mostra os números: o motor só diz as obras, e não qual número é de qual (src/editor/cartao-da-citacao.ts).
    - **a nota antes da fonte na APA** (a ordem na tabela, 07/12/2026): com "*Nota.*" e a fonte dentro dela (APA 7, 7.14), o PDF mostra a nota antes da fonte, mas o editor e o motor seguem título, células, fonte, nota (a ordem das peças do editor, igual em todo modelo). A diferença só aparece com a mesma obra citada na nota e na fonte da mesma tabela, numa regra de primeira vez. A saída possível: só na APA, montar na ordem do PDF e devolver na ordem das peças (`montarTodas`, src/citacoes/todas.ts; `identificacao`, src/conversor/typst.ts);
@@ -56,6 +57,10 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
     - a referência escrita à mão no numérico guarda o texto sem o número, que vem da lista pronta (`comAsMudancas` com `ordem.numerica`).
 15. **Os estilos prontos** (14a-2): o Vancouver e o IEEE são estilos importados, e as citações e as listas chegam prontas do processador (itens 2 e 3). A obra fora da lista já vem nos pedaços da citação, e as listas por capítulo já vêm com os números do trabalho.
 16. **A citação e a referência cruzada dentro da nota de rodapé** (14c): na nota do Word, a citação vira texto na forma da norma, das `CitacaoMontada.pedacos` da citação no ponto da nota (as citações da nota vêm logo depois das de antes do número dela, em `montarTodas`; o número sobrescrito cola na palavra de antes, como no PDF). A referência cruzada vira o texto dela ("Tabela 2"), ou um campo de referência do Word, se a 6 fizer as do texto assim.
+17. **O sistema de notas** (14d-1): no sistema "notas", a citação chega com `CitacaoMontada.nota` (o número e o conteúdo, com a marca da referência completa preenchida por `pedacosDaNota` e `referenciasDasNotas`, como no PDF) e vira uma nota do Word, numa numeração só com as notas da pessoa; nos títulos e na identificação das ilustrações, a nota sai no lugar, como texto (`textosSemNota`). A obra original em nota é uma nota a mais, logo depois da chamada.
+18. **As notas de fim** (14d-2): no fim de cada capítulo ou no fim do trabalho, como no PDF.
+19. **O reinício da numeração das notas** (14d-2, ideia 23): a cada capítulo ou a cada página, pela numeração das notas do Word.
+20. **As expressões latinas contra as páginas do Word** (14d-2): o Word decide as páginas sozinho, e o Apud não sabe se duas notas ficam na mesma página. A etapa 6 decide o que fazer (por exemplo, a forma curta onde não dá para garantir a página) e conversa com o Francisco antes.
 
 ## Polimento (decisão 26)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
@@ -138,6 +143,10 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
   - um trabalho arrumado à mão antes da 4b-6c e nunca salvo de novo, cujo modelo troque a logo, mostra "Logo não encontrada no arquivo". Basta abrir e salvar o trabalho antes de trocar a logo;
   - o texto do exemplo do Editor de modelo não é salvo, nem os dados da instituição escritos nele (o lugar deles é "Instituição e logo").
 - **Na lista de afiliações, o número da tela é o lugar na lista**, e o do PDF segue a ordem dos autores (3k-2). Se confundir, a lista pode se pôr sozinha na ordem do PDF.
+- **Do sistema de notas (14d-1):**
+  - sem um bloco da lista no texto, o editor mostra a nota na forma curta (o processador só monta a lista quando há bloco); o PDF sai certo;
+  - na referência de um capítulo, a página da citação vem depois das páginas do capítulo: "… p. 9-30. p. 12." (a referência inteira, depois o localizador, como a norma pede);
+  - a obra original de um apud escrita à mão ("Freud, 1915") fica na nota como a pessoa escreveu; só a original cadastrada sai em maiúsculas.
 
 ## A conferir no Windows pelo Francisco
 O que só dá para testar no instalador. **Se você já conferiu algum, diga, e ele vai para as resolvidas.**
@@ -194,3 +203,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 19. **Achar a lei pelo número** (5g-3; o passo a passo está em `documentos/estado/5g-3.md`), num trabalho com duas leis do mesmo ano: "@lei" e o número sem ponto, com Enter; a frase com o nome de uma das leis e "(Brasil, ano)" no fim, só a chamada sublinhada, o Tab e a letra do ano certa no PDF; a mesma frase com uma lei não cadastrada, sem sublinhado.
 20. **O numérico** (14a-1 e 14a-2; o passo a passo está em `documentos/estado/14a-1.md` e `documentos/estado/14a-2.md`): um trabalho seu em ABNT no numérico, pelas Escolhas do autor, nas três formas, arrastar um parágrafo e o aviso das notas; o TCC de referência em Vancouver (`testes/artigos/tcc-saude-vancouver/`), com o PDF e o arrastar; e o editor sem travar ao escrever num trabalho grande em Vancouver.
 21. **A citação dentro da nota de rodapé** (14c; o passo a passo está em `documentos/estado/14c.md`): o "@", o "(Sobrenome, ano)" com o Tab e o "#" numa nota; "Numérico (ABNT)" e a volta; uma obra citada só na nota aparece na lista.
+22. **O sistema de notas** (14d-1; o passo a passo está em `documentos/estado/14d-1.md`): "Notas (ABNT)" em "Como citar"; a primeira nota com a referência completa e a segunda na forma curta; uma nota sua no meio, numa numeração só; a lista no fim; e a volta a "Autor e data (ABNT)" com o PDF igual.
