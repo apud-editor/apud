@@ -1141,6 +1141,28 @@ describe("os trabalhos da versão 34 (14a), de onde parte a conversão da versã
   });
 });
 
+describe("o trabalho da versão 35 (14a-2), de onde parte a conversão da versão 36", () => {
+  // Gravado pelo Apud da 14a-2 (main em f665b10, 07/12/2026), antes de a 14b-1 subir a versão: o TCC de
+  // testes/artigos/tcc-saude-vancouver (a ABNT com o Vancouver) com duas referências escritas à mão como a
+  // janelinha gravava então: o texto da pessoa e o que o Apud escrevia, os dois com o número ("1. Brasil…").
+  const texto = readFileSync(join(import.meta.dirname, "exemplos", "tcc-vancouver-a-mao-versao-35.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+  const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+  const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+
+  it("abre e volta igual ao salvar", () => {
+    expect(JSON.parse(texto).versao).toBe(35);
+    expect(JSON.parse(escreverArquivo(t))).toEqual(JSON.parse(texto));
+  });
+
+  it("a referência escrita à mão sai com o número que estava no texto da pessoa", () => {
+    expect(codigo).toContain(`block(par[#"1. Brasil. Ministério da Saúde. Hipertensão arterial [Internet], 2. ed. Brasília`);
+    expect(codigo).toContain(`block(par[#"3. Instituto Brasileiro de Geografia e Estatística.`);
+  });
+});
+
 describe("a forma do autor “nome do cadastro” (5g-2, versão 34)", () => {
   it("vai e volta no arquivo; uma forma que não existe estraga o texto", () => {
     const comForma = (autor: unknown): Trabalho => ({
