@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
 import { documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, REGRAS_LATINAS_DA_14D_2, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, REGRAS_LATINAS_DA_14D_2, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
@@ -104,19 +104,28 @@ const DA_14D_2 = new Set(PROPRIEDADES_NOVAS_DA_14D_2.map(([e, n]) => `${e} › $
 const LATINAS = new Set(REGRAS_LATINAS_DA_14D_2.map((n) => `citacoes › ${n}`));
 /** As propriedades da página por dentro (3n-1a, versão 41), no valor do Em branco. */
 const DA_3N_1A = new Set(PROPRIEDADES_NOVAS_DA_3N_1A.map(([e, n]) => `${e} › ${n}`));
-/** O .apud sem as regras da 3n-1a na cópia do modelo (as da Página e do Cabeçalho que a versão 41 trouxe). */
-function semA3n1a<T extends { modelo: { valores: Record<string, Record<string, unknown>> } }>(j: T): T {
-  const valores = { ...j.modelo.valores };
-  for (const el of ["pagina", "pagina.cabecalho"]) {
-    if (valores[el]) valores[el] = Object.fromEntries(Object.entries(valores[el]).filter(([n]) => !DA_3N_1A.has(`${el} › ${n}`)));
+/** As propriedades da Abertura por dentro (3n-1b, versão 42), no valor do Em branco. */
+const DA_3N_1B = new Set(PROPRIEDADES_NOVAS_DA_3N_1B.map(([e, n]) => `${e} › ${n}`));
+/** As da 3n-1a e as da 3n-1b. */
+const DA_3N_1 = new Set([...DA_3N_1A, ...DA_3N_1B]);
+/**
+ * O .apud sem as regras da 3n-1a e da 3n-1b na cópia do modelo (as da Página e do Cabeçalho que a versão 41
+ * trouxe, e as da Abertura da 42). Um elemento que fica vazio (uma peça nova da 3n-1b) sai.
+ */
+function semA3n1a<T extends { modelo: { valores: Record<string, Record<string, unknown>> } }>(j: T, tirar: Set<string> = DA_3N_1): T {
+  const valores: Record<string, Record<string, unknown>> = {};
+  for (const [el, props] of Object.entries(j.modelo.valores)) {
+    const ficam = Object.entries(props).filter(([n]) => !tirar.has(`${el} › ${n}`));
+    if (ficam.length || Object.keys(props).length === 0) valores[el] = Object.fromEntries(ficam);
   }
   return { ...j, modelo: { ...j.modelo, valores } };
 }
-/** Tira da cópia regravada as propriedades da 14d-2 e da 3n-1a que a cópia de antes não tinha. */
+/** Tira da cópia regravada as propriedades da 14d-2 e da 3n-1 que a cópia de antes não tinha (e a peça nova que fica vazia). */
 function semAsNovasDa14d2(b: { modelo: { valores: Record<string, Record<string, unknown>> } }, a: { modelo: { valores: Record<string, Record<string, unknown>> } }) {
-  for (const chave of [...DA_14D_2, ...DA_3N_1A]) {
+  for (const chave of [...DA_14D_2, ...DA_3N_1]) {
     const [el, nome] = chave.split(" › ");
     if (a.modelo.valores[el]?.[nome] === undefined && b.modelo.valores[el]) delete b.modelo.valores[el][nome];
+    if (a.modelo.valores[el] === undefined && b.modelo.valores[el] && Object.keys(b.modelo.valores[el]).length === 0) delete b.modelo.valores[el];
   }
 }
 /** As regras da 14d-1 (versão 38): entram com o valor do Em branco. */
@@ -182,7 +191,7 @@ function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, com
     }
   }
   expect(novos.length).toBeGreaterThan(0);
-  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !(comA3k1b && DA_3K_1B.has(n)) && !DA_3L_1.has(n) && !DA_3M_1.has(n) && !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14A.has(n) && !DA_3N_1A.has(n))).toEqual([]);
+  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !(comA3k1b && DA_3K_1B.has(n)) && !DA_3L_1.has(n) && !DA_3M_1.has(n) && !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14A.has(n) && !DA_3N_1.has(n))).toEqual([]);
   for (const [el, props] of Object.entries(a.modelo.valores as Record<string, Record<string, unknown>>)) {
     for (const nome of Object.keys(props)) if (!SAIRAM_NA_3H.has(`${el} › ${nome}`) && `${el} › ${nome}` !== SAIU_NA_5A_3 && !SAIRAM_NA_5C.has(`${el} › ${nome}`)) expect(b.modelo.valores[el]?.[nome], `${el} › ${nome}`).toBeDefined();
   }
@@ -514,7 +523,7 @@ describe("formato do arquivo .apud", () => {
     const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     // As regras de citação que a cópia ganha da 5a-3 têm o teste delas (versão 18).
-    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n) && !DA_3N_1A.has(n));
+    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n) && !DA_3N_1.has(n));
     expect(novos.length).toBeGreaterThan(0);
     expect(novos.filter((n) => !DA_3K_1A.has(n) && !DA_3K_1B.has(n) && !DA_3M_1.has(n) && !DA_3L_1.has(n))).toEqual([]);
     // A cópia completada traz os valores do Em branco/ABNT que vêm no Apud, com a origem de lá.
@@ -538,7 +547,7 @@ describe("formato do arquivo .apud", () => {
     const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     // As regras de citação que a cópia ganha da 5a-3 têm o teste delas (versão 18).
-    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n) && !DA_3N_1A.has(n));
+    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n) && !DA_3N_1.has(n));
     expect(new Set(novos)).toEqual(new Set([...DA_3K_1B, ...DA_3L_1, ...DA_3M_1]));
     expect(r.trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
     // Sem afiliações nos dados: a afiliação continua sendo o curso e a instituição.
@@ -561,7 +570,7 @@ describe("formato do arquivo .apud", () => {
     const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     // As regras de citação que a cópia ganha da 5a-3 têm o teste delas (versão 18).
-    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n) && !DA_3N_1A.has(n));
+    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n) && !DA_3N_1.has(n));
     expect(new Set(novos)).toEqual(new Set([...DA_3L_1, ...DA_3M_1]));
     expect(r.trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
     // As tabelas abrem como estavam: automáticas, nenhuma é quadro.
@@ -587,7 +596,7 @@ describe("formato do arquivo .apud", () => {
     const antes = JSON.parse(texto).modelo.valores as Record<string, Record<string, unknown>>;
     const depois = JSON.parse(escreverArquivo(r.trabalho)).modelo.valores as Record<string, Record<string, unknown>>;
     // As regras de citação que a cópia ganha da 5a-3 têm o teste delas (versão 18).
-    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n) && !DA_3N_1A.has(n));
+    const novos = Object.entries(depois).flatMap(([el, props]) => Object.keys(props).filter((p) => antes[el]?.[p] === undefined).map((p) => `${el} › ${p}`)).filter((n) => !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14D_2.has(n) && !DA_3N_1.has(n));
     expect(new Set(novos)).toEqual(DA_3M_1);
     expect(r.trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
     // Cada citação longa abre como um parágrafo só, com o mesmo texto e o mesmo "só este".
@@ -1392,7 +1401,7 @@ describe("o trabalho de teste da versão 40 (3n-4a), de onde parte a 3n-1a", () 
         .filter((n) => json.modelo.valores[el]?.[n] === undefined)
         .map((n) => `${el} › ${n}`),
     );
-    expect(novas.sort()).toEqual([...DA_3N_1A].sort());
+    expect(novas.sort()).toEqual([...DA_3N_1].sort());
     const v = (el: string, n: string) => [regravado.modelo.valores[el][n].valor, regravado.modelo.valores[el][n].de];
     expect([v("pagina", "numeração das linhas"), v("pagina", "colunas"), v("pagina", "imagem de fundo"), v("pagina.cabecalho", "título da seção")]).toEqual([
       ["não", "Em branco"],
@@ -1435,9 +1444,124 @@ describe("o trabalho de teste da versão 40 (3n-4a), de onde parte a 3n-1a", () 
     expect(lerArquivo(JSON.stringify(falso)).ok).toBe(false);
   });
 
-  it("um Apud que só conhece a 40 recusaria o arquivo da 41; este abre a 41 e recusa a seguinte", () => {
+  it("um Apud que só conhece a 40 recusa o arquivo da 41, com o aviso de versão mais nova; este abre a 41", () => {
     const novo = JSON.parse(escreverArquivo(t));
-    expect(novo.versao).toBe(41);
+    novo.versao = 41;
+    expect(lerArquivo(JSON.stringify(novo)).ok).toBe(true);
+    novo.versao = VERSAO_DO_ARQUIVO + 1;
+    expect(lerArquivo(JSON.stringify(novo)).ok).toBe(false);
+  });
+});
+
+describe("o trabalho de teste da versão 41 (3n-1a), de onde parte a 3n-1b", () => {
+  // Gravado pelo escreverArquivo do Apud da 3n-1a (main em 5524532, 07/12/2026), antes de a 3n-1b subir a
+  // versão: o trabalho de teste da versão 40 aberto e regravado como a 41, com a numeração das linhas, o título
+  // da seção, a imagem de fundo (só no texto) e uma figura e uma tabela nas duas colunas. O .typ ao lado é o
+  // código que aquele Apud gerava.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const texto = readFileSync(join(pasta, "trabalho-de-teste-versao-41.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre; a cópia do modelo ganha só as regras da Abertura por dentro, no valor do Em branco", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(41);
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    const novas = Object.entries(regravado.modelo.valores as Record<string, Record<string, unknown>>).flatMap(([el, props]) =>
+      Object.keys(props)
+        .filter((n) => json.modelo.valores[el]?.[n] === undefined)
+        .map((n) => `${el} › ${n}`),
+    );
+    expect(novas.sort()).toEqual([...DA_3N_1B].sort());
+    const v = (el: string, n: string) => [regravado.modelo.valores[el][n].valor, regravado.modelo.valores[el][n].de];
+    expect([
+      v("abertura", "texto em página nova"),
+      v("abertura.dedicatoria", "posição"),
+      v("abertura.paginaEmBranco", "existe"),
+      v("depois.apendice", "folha que separa"),
+      v("abertura.pecas.titulo", "subtítulo"),
+      v("abertura.pecas.banca", "função"),
+      v("abertura.paginaDeTitulo.pecas.areaDeConcentracao", "rótulo"),
+    ]).toEqual([
+      ["sim", "Em branco"],
+      ["embaixo, recuada à direita", "Em branco"],
+      ["não", "Em branco"],
+      ["não", "Em branco"],
+      ["na mesma linha", "Em branco"],
+      ["na linha do nome", "Em branco"],
+      ["Área de concentração:", "Em branco"],
+    ]);
+    expect(semA3n1a(regravado, DA_3N_1B).modelo).toEqual(json.modelo);
+    expect(regravado.documento.blocos).toEqual(json.documento.blocos);
+    expect(regravado.documento.abertura).toEqual(json.documento.abertura);
+  });
+
+  it("o PDF sai igual ao do Apud da 3n-1a: as linhas numeradas, o título da seção, o fundo e as duas colunas", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toContain("par.line");
+    expect(codigo).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-41.typ"), "utf8"));
+  });
+
+  it("aberto de novo, fica como está (a conversão é só até a versão 41)", () => {
+    const outra = lerArquivo(escreverArquivo(t));
+    expect(outra.ok && outra.trabalho.modelo).toEqual(t.modelo);
+  });
+
+  it("a página em branco e a epígrafe no texto, a página em branco solta e a capa em PDF vão e voltam; num documento da 41, estão estragadas", () => {
+    const pdf = t.documento.imagens[0].id;
+    const blocosNovos: Bloco[] = [
+      { tipo: "paginaEmBranco" },
+      { tipo: "paginaEmBranco", contar: false, mostrarNumero: true },
+      { tipo: "epigrafe", paragrafos: [[{ texto: "A vida é a arte do encontro." }]], autoria: "Vinicius de Moraes" },
+    ];
+    const comNovos: Trabalho = {
+      ...t,
+      documento: {
+        ...t.documento,
+        blocos: [...blocosNovos, ...t.documento.blocos],
+        abertura: {
+          ...t.documento.abertura,
+          blocos: t.documento.abertura.blocos.flatMap((b) =>
+            b.tipo === "capa" ? [{ ...b, pdf }, { tipo: "paginaEmBranco" as const }] : b.tipo === "folhaDeRosto" ? [{ ...b, pdf }] : [b],
+          ),
+        },
+        dados: { ...t.documento.dados, areaDeConcentracao: "Saúde coletiva", dataDeSubmissao: { ano: 2026, mes: 10, dia: 1 }, textoDaFolhaDeAprovacao: "Esta monografia foi julgada\nadequada.", identificacaoEDisponibilidade: "Disponível em: repositório." },
+      },
+    };
+    const gravado = escreverArquivo(comNovos);
+    const lido = lerArquivo(gravado);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.trabalho.documento).toEqual(comNovos.documento);
+    // Num documento da 41, os blocos novos não existiam: o dado está estragado (um de cada vez, com o resto como era).
+    const daVersao41 = (mexer: (j: { documento: { blocos: unknown[]; abertura: { blocos: unknown[] } } }) => void) => {
+      const antigo = JSON.parse(gravado);
+      const original = JSON.parse(texto);
+      antigo.versao = 41;
+      antigo.documento.versao = 41;
+      antigo.documento.blocos = original.documento.blocos;
+      antigo.documento.abertura = original.documento.abertura;
+      mexer(antigo);
+      return lerArquivo(JSON.stringify(antigo)).ok;
+    };
+    expect(daVersao41(() => {})).toBe(true);
+    expect(daVersao41((j) => j.documento.blocos.unshift(blocosNovos[0]))).toBe(false);
+    expect(daVersao41((j) => j.documento.blocos.unshift(blocosNovos[2]))).toBe(false);
+    expect(daVersao41((j) => j.documento.abertura.blocos.splice(1, 0, { tipo: "paginaEmBranco" }))).toBe(false);
+    expect(daVersao41((j) => Object.assign(j.documento.abertura.blocos[0] as object, { pdf }))).toBe(false);
+    // Só "false" e "true" valem em "contar" e "mostrarNumero".
+    for (const [campo, valor] of [["contar", true], ["mostrarNumero", false]] as const) {
+      const torto = JSON.parse(gravado);
+      torto.documento.blocos[0][campo] = valor;
+      expect(lerArquivo(JSON.stringify(torto)).ok).toBe(false);
+    }
+  });
+
+  it("um Apud que só conhece a 41 recusa o arquivo da 42, com o aviso de versão mais nova; este abre a 42", () => {
+    const novo = JSON.parse(escreverArquivo(t));
+    expect(novo.versao).toBe(42);
     novo.versao = VERSAO_DO_ARQUIVO + 1;
     expect(lerArquivo(JSON.stringify(novo)).ok).toBe(false);
   });

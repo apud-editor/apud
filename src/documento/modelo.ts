@@ -165,13 +165,19 @@
 //      ("duasColunas": true), quando o modelo põe o texto em duas colunas. Um
 //      documento até a 40 abre como está; a cópia do modelo ganha as regras
 //      novas da página (src/arquivos/formato.ts).
+//  42. Etapa 3n-1b. O texto ganha a página em branco e a epígrafe; a Abertura,
+//      a página em branco solta e a capa e a folha de rosto em PDF ("pdf"); os
+//      dados, o texto da folha de aprovação, a área de concentração, a data de
+//      submissão e a identificação e disponibilidade, com as peças delas. Um
+//      documento até a 41 abre como está; a cópia do modelo ganha as regras
+//      novas da Abertura (src/arquivos/formato.ts).
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 41;
+export const VERSAO_DO_FORMATO = 42;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

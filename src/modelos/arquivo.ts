@@ -720,6 +720,44 @@ export function copiaDaVersao40(copia: ModeloResolvido, emBranco: ModeloResolvid
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_1A);
 }
 
+/** As regras das peças que a 3n-1b trouxe, nos dois grupos de peças (a folha e a página de título). */
+const PECAS_DA_3N_1B: ReadonlyArray<readonly [string, string]> = [
+  ["titulo", "subtítulo"],
+  ["dataDeAprovacao", "cidade antes da data"],
+  ["banca", "função"],
+  ["banca", "instituição"],
+  ["areaDeConcentracao", "rótulo"],
+  ["datasDeSubmissaoEAprovacao", "rótulo da submissão"],
+  ["datasDeSubmissaoEAprovacao", "rótulo da aprovação"],
+];
+
+/**
+ * As propriedades da Abertura por dentro (3n-1b, versão 42 do .apud): a posição
+ * da dedicatória e da epígrafe, a página em branco da Abertura, "texto em página
+ * nova", a folha que separa os apêndices e os anexos e as regras das peças da
+ * folha de aprovação da faculdade e do artigo em ABNT.
+ */
+export const PROPRIEDADES_NOVAS_DA_3N_1B: ReadonlyArray<readonly [string, string]> = [
+  ["abertura", "texto em página nova"],
+  ["abertura.dedicatoria", "posição"],
+  ["abertura.epigrafe", "posição"],
+  ["abertura.paginaEmBranco", "existe"],
+  ...["depois.apendice", "depois.anexo"].flatMap((el) =>
+    ["folha que separa", "folha que separa, texto", "folha que separa, número"].map((p) => [el, p] as const),
+  ),
+  ...["abertura.pecas", "abertura.paginaDeTitulo.pecas"].flatMap((grupo) => PECAS_DA_3N_1B.map(([peca, p]) => [`${grupo}.${peca}`, p] as const)),
+];
+
+/**
+ * A cópia do modelo de um arquivo até a versão 41 ganha as propriedades da 3n-1b
+ * no valor do Em branco (a dedicatória e a epígrafe embaixo e recuadas, sem a
+ * página em branco, o texto em página nova, sem a folha que separa, o subtítulo
+ * na mesma linha, a banca como antes): o PDF sai igual.
+ */
+export function copiaDaVersao41(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_1B);
+}
+
 /**
  * As regras das expressões latinas, que ganharam efeito na 14d-2. A cópia da
  * ABNT até a versão 38 as tinha desligadas ("só em notas de referência", sem

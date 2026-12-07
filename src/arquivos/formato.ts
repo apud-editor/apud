@@ -382,6 +382,22 @@
 //   40 (ou anterior) ganha as regras novas no valor do Em branco
 //   (copiaDaVersao40), e o PDF sai igual.
 //
+// Versão 42 (etapa 3n-1b): a Abertura por dentro. A capa e a folha de rosto
+//   podem vir de um PDF pronto ("pdf", uma imagem do trabalho); a Abertura ganha
+//   a página em branco solta ({ tipo: "paginaEmBranco", pdf? }), e o texto, a
+//   página em branco ({ tipo: "paginaEmBranco", contar?, mostrarNumero? }) e a
+//   epígrafe ({ tipo: "epigrafe", paragrafos, autoria }). Os dados do trabalho
+//   ganham "textoDaFolhaDeAprovacao", "areaDeConcentracao",
+//   "identificacaoEDisponibilidade" e "dataDeSubmissao", e as folhas, as peças
+//   da área de concentração, das datas de submissão e aprovação, do título em
+//   outro idioma e da identificação e disponibilidade. O modelo ganha a posição
+//   da dedicatória e da epígrafe, a página em branco da Abertura, "texto em
+//   página nova", a folha que separa os apêndices e os anexos, o subtítulo na
+//   linha de baixo, a cidade antes da data de aprovação, a função e a
+//   instituição da banca e os rótulos das peças novas. A cópia de um arquivo da
+//   versão 41 (ou anterior) ganha essas regras no valor do Em branco
+//   (copiaDaVersao41), e o PDF sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -464,7 +480,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, comARegraLigadaDa14a,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -481,7 +497,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 41;
+export const VERSAO_DO_ARQUIVO = 42;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -582,7 +598,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA14d2 = dados.versao < 39 ? copiaDaVersao38(comA14d1, embutido("Em branco")) : comA14d1;
   // Até a 40, sem as regras da página da 3n-1a: entram com o valor do Em branco (o de hoje).
   const comA3n1a = dados.versao < 41 ? copiaDaVersao40(comA14d2, embutido("Em branco")) : comA14d2;
-  const modelo = incompleta ? completarCopia(comA3n1a, referenciaDaCopia(comA3n1a, embutido)) : comA3n1a;
+  // Até a 41, sem as regras da Abertura da 3n-1b: entram com o valor do Em branco (o de hoje).
+  const comA3n1b = dados.versao < 42 ? copiaDaVersao41(comA3n1a, embutido("Em branco")) : comA3n1a;
+  const modelo = incompleta ? completarCopia(comA3n1b, referenciaDaCopia(comA3n1b, embutido)) : comA3n1b;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -807,6 +825,20 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
     }
     case "quebra":
       return { tipo: "quebra" };
+    // 3n-1b (versão 42): a página em branco e a epígrafe no texto.
+    case "paginaEmBranco": {
+      if (versao < 42) return null;
+      if (b.contar !== undefined && b.contar !== false) return null;
+      if (b.mostrarNumero !== undefined && b.mostrarNumero !== true) return null;
+      return { tipo: "paginaEmBranco", ...(b.contar === false ? { contar: false as const } : {}), ...(b.mostrarNumero === true ? { mostrarNumero: true as const } : {}) };
+    }
+    case "epigrafe": {
+      if (versao < 42) return null;
+      const paragrafos = conferirParagrafos(b.paragrafos);
+      if (!paragrafos || !texto(b.autoria)) return null;
+      const ex = excecoesDoBloco(b, "abertura.epigrafe");
+      return typeof ex === "string" ? ex : { tipo: "epigrafe", paragrafos, autoria: b.autoria, ...ex };
+    }
     // Etapa 3m-1 (versão 18): o Espaço entre blocos, em linhas inteiras de 1 a 5.
     // Etapa 4a-1 (versão 20): também meia linha (de meia em meia até 5) e pontos (até 72 pt).
     case "espaco": {
