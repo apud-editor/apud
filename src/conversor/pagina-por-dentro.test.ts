@@ -10,6 +10,10 @@ import { carregarNorma, comoNaNorma, documentoDeProva, mapearImagens, modeloComI
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { notasForaDoFlutuante } from "./typst";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
+import { readFileSync } from "node:fs";
+import { lerArquivo } from "../arquivos/formato";
+import { normaDoTrabalho } from "../modelos/norma";
+import { estilosEmbutidos } from "../modelos/embutidos";
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { Pdfjs } from "../pdf/leitor";
@@ -281,5 +285,18 @@ describe("as notas que saem do bloco de largura cheia (notasForaDoFlutuante)", (
 
   it("sem nota, a parte fica como está", () => {
     expect(notasForaDoFlutuante("#align(center)[Título]", () => "x")).toEqual({ dentro: "#align(center)[Título]", fora: [] });
+  });
+});
+
+describe("o exemplo para conferir no Windows (testes/exemplos/artigo-em-duas-colunas.apud)", () => {
+  it("abre, com as duas colunas escolhidas no trabalho e a figura e a tabela marcadas, e o PDF sai em duas colunas", () => {
+    const lido = lerArquivo(readFileSync(join(raiz, "testes", "exemplos", "artigo-em-duas-colunas.apud"), "utf8"));
+    if (!lido.ok) throw new Error(lido.erro);
+    const t = lido.trabalho;
+    expect(t.documento.blocos.filter((b) => (b.tipo === "figura" || b.tipo === "tabela") && b.duasColunas)).toHaveLength(2);
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypst(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toContain("#set page(columns: 2)");
+    expect(codigo.match(/#place\(auto, scope: "parent", float: true/g)).toHaveLength(2);
   });
 });
