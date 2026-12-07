@@ -366,6 +366,13 @@
 //   as latinas que a ABNT tinha desligadas passam a "não usar" (copiaDaVersao38):
 //   o PDF sai igual.
 //
+// Versão 40 (etapa 3n-4a): a regra "marcador da sub-lista" da Lista ganha o
+//   valor "hífen" (além de "igual ao da lista", "travessão" e "meia-risca"), que o
+//   manual da UNIVALI pede. A versão subiu para que um Apud que só conhece a 39
+//   recuse o arquivo com o aviso de versão mais nova, em vez de dizer que o
+//   texto está estragado. Um arquivo da versão 39 (ou anterior) abre como está, e
+//   a cópia do modelo não muda.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -464,7 +471,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 39;
+export const VERSAO_DO_ARQUIVO = 40;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;

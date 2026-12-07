@@ -18,6 +18,12 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **A prévia da primeira vez só mostra a referência completa depois que o processador montou a lista** (14e): uma obra ainda não citada no texto mostra a forma curta. Dentro da janela da nota e no ";" do "@", a prévia continua montada no fim do texto.
    - **O estilo de notas importado não leva o itálico do Apud** em cf., passim e et seq. (14e): o destaque é do estilo.
 
+## 3n, o conversor e as telas que a 3n-4a deixou
+1. **O espaço antes e depois do parágrafo** (3n-2 e 3n-4c, ideia 15): a regra existe no Texto (`espaço antes`, `espaço depois`), mas **o conversor não a lê** (só lê o espaço dos títulos, da citação longa, das ilustrações, das peças e da tabela). A 3n-2 faz o conversor ler (o valor `nenhuma` sai igual aos gabaritos; não vazar para a citação longa, que herda do Texto na APA); a 3n-4c põe as linhas no ⚙ e no painel (o padrão está em `linhaDeEspacoAntesEDepois`, `src/editor/janelinha.ts`, e em `"espaço antes", "espaço depois"` do painel e de `PROPRIEDADES_COM_EXCECAO`). O "só este" do parágrafo muda o .apud (versão nova).
+2. **O tamanho dos títulos por nível** (3n-2 e 3n-4c, ideia 16): o conversor lê um tamanho só (`typst.ts`, `#show heading: set text(size: …)`). A 3n-2 faz o conversor (os níveis 4 e 5 da APA correm no parágrafo; o sumário; o título sem número; os 62 gabaritos); a 3n-4c põe a linha "tamanho" em cada nível, no ⚙ e no painel (hoje `{ p: "tamanho", em: "titulos" }` em `DOS_TITULOS`, `src/modelos/painel.ts`).
+3. **O recuo "sob o texto da alínea" na sub-lista** (3n-2 e 3n-4c, decisão 38, item 7): o recuo da sub-lista passa a depender da largura do marcador do pai (`listaParaTypst`, `alinea` e `Medidas.listas`, em `typst.ts`); a tela precisa de um valor `ou(medida, palavra)` no tipo do recuo (`valores.ts`, `painel-controles.ts`). **Antes, conferir na tela** se `controleDoValor` (`painel.ts`) devolve botões quando o valor que vale é uma palavra do `ou(...)`: a linha pode aparecer sem botão.
+4. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
+
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
 1. **No sumário do Word, tirar o ponto do fim dos títulos 4 e 5 da APA**, na 6a (provas; documentos/consulta/prova-v2-word.md).

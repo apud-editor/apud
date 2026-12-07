@@ -1319,6 +1319,48 @@ describe("o trabalho de teste da versão 38 (14d-1), no sistema de notas, de ond
   });
 });
 
+describe("o trabalho de teste da versão 39 (14d-2), de onde parte a 3n-4a", () => {
+  // Gravado pelo escreverArquivo do Apud da 14e (main em a354719, 07/12/2026), antes de a 3n-4a subir a
+  // versão: o trabalho de teste da versão 38 aberto e regravado como a 39. O .typ ao lado é o código que
+  // aquele Apud gerava. A 3n-4a só acrescenta o valor "hífen" ao "marcador da sub-lista": nada se converte.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const texto = readFileSync(join(pasta, "trabalho-de-teste-versao-39.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre, e a cópia do modelo fica como está (só a versão sobe)", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(39);
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    expect(regravado.modelo).toEqual(json.modelo);
+    expect(regravado.documento.blocos).toEqual(json.documento.blocos);
+  });
+
+  it("o PDF sai igual ao do Apud da 14e: a sub-lista com o travessão da ABNT", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toContain("[—]");
+    expect(codigo).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-39.typ"), "utf8"));
+  });
+
+  it("aberto de novo, fica como está (a conversão é só até a versão 39)", () => {
+    const outra = lerArquivo(escreverArquivo(t));
+    expect(outra.ok && outra.trabalho.modelo).toEqual(t.modelo);
+  });
+
+  it("um Apud que só conhece a 39 recusa o arquivo da 40, com o aviso de versão mais nova", () => {
+    const novo = JSON.parse(escreverArquivo(t));
+    novo.versao = 40;
+    const lido = lerArquivo(JSON.stringify(novo));
+    expect(lido.ok).toBe(true);
+    novo.versao = VERSAO_DO_ARQUIVO + 1;
+    const recusado = lerArquivo(JSON.stringify(novo));
+    expect(recusado.ok).toBe(false);
+  });
+});
+
 describe("a referência à mão sem o número (14b-1, aMaoSemONumero)", () => {
   const a = (texto: TrechoDaReferencia[], automatica: string) => ({ x: { texto, automatica } });
 

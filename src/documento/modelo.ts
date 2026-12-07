@@ -158,13 +158,16 @@
 //  39. Etapa 14d-2. As expressões latinas, a numeração e o lugar das notas: o
 //      documento não muda (as regras novas são da cópia do modelo). Um
 //      documento até a 38 abre como está.
+//  40. Etapa 3n-4a. O "marcador da sub-lista" ganha o valor "hífen": o
+//      documento não muda (a regra é da cópia do modelo, e "só esta lista" a
+//      guarda nas exceções). Um documento até a 39 abre como está.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 39;
+export const VERSAO_DO_FORMATO = 40;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

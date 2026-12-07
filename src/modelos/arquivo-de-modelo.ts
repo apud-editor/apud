@@ -82,11 +82,12 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * obra original em nota de rodapé" na citação de citação; 11: as expressões
  * latinas, a numeração e o lugar das notas, 14d-2: "expressões latinas" e o
  * destaque delas com efeito, e "numeração das notas", "lugar das notas" e
- * "título das notas de fim" na Nota de rodapé). Um arquivo das versões 4 a 10 abre como está (o modelo da pessoa só
+ * "título das notas de fim" na Nota de rodapé; 12: a regra "marcador da sub-lista" ganha o valor
+ * "hífen", 3n-4a). Um arquivo das versões 4 a 11 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 11;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 12;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

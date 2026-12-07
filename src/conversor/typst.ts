@@ -707,10 +707,13 @@ function placeDoNumero(lugar: string, tamanho: string, formato: string, antes = 
   return `place(${lugar}, text(size: ${tamanho}, top-edge: "cap-height", bottom-edge: "baseline", ${numero}))`;
 }
 
+/** O sinal de cada valor de "marcador da sub-lista" (o "igual ao da lista" usa o molde da lista). */
+const SINAL_DA_SUB_LISTA: Record<string, string> = { travessão: "—", "meia-risca": "–", hífen: "-" };
+
 /**
  * O marcador dos itens de lista. O modelo dá um molde para cada tipo de lista:
  * com "a" (a), b), c)), com "1" (1., 2., 3.) ou um sinal fixo (•). A sub-lista
- * usa o mesmo molde ou um traço próprio (ABNT: sub-alínea com travessão).
+ * usa o mesmo molde ou um traço próprio (ABNT: sub-alínea com travessão; o manual da UNIVALI pede hífen).
  */
 function listas(r: Leitor): Medidas["listas"] {
   const emSequencia = r.texto("listas", "marcador em sequência");
@@ -721,7 +724,7 @@ function listas(r: Leitor): Medidas["listas"] {
     recuo: r.medida("listas", "recuo à esquerda"),
     recuoSub: r.medida("listas", "recuo a mais da sub-lista"),
     marcador: (sequencia, nivel, i) => {
-      if (nivel > 0 && sub !== "igual ao da lista") return sub === "travessão" ? "—" : "–";
+      if (nivel > 0 && sub !== "igual ao da lista") return SINAL_DA_SUB_LISTA[sub] ?? "–";
       return pelo(sequencia ? emSequencia : semSequencia, i);
     },
   };

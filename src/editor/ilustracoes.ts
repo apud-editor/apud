@@ -8,7 +8,7 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import type { JSONContent } from "@tiptap/core";
 import { NO_DA_FIGURA, NO_DA_TABELA, editorDosBlocos, gradeParaJson, linhasDoJson } from "../documento/tiptap";
 import { colarNaGradeGuardada, colunaDaCelula, gradeDoEditor, mapaDaGrade } from "../documento/tabela";
-import type { Bloco } from "../documento/modelo";
+import type { AlinhamentoNaCelula, Bloco } from "../documento/modelo";
 import { novoIdDeIlustracao } from "./partes";
 
 // ---------------------------------------------------------------------------
@@ -25,6 +25,75 @@ export function tabelaNova(linhas = 3, colunas = 3, especie?: "quadro"): Bloco {
     cabecalho: 1,
     titulo: [],
     fonte: [],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// O cronograma (3n-4a, ideia 26): um Quadro pronto
+
+/** Uma etapa do cronograma: o nome e os meses (do mês `de` ao mês `ate`, contados de 1). */
+export interface EtapaDoCronograma {
+  nome: string;
+  de: number;
+  ate: number;
+}
+
+/** Quantos meses o cronograma pode ter (uma coluna cada; passando disso a letra não cabe na página). */
+export const MAXIMO_DE_MESES_DO_CRONOGRAMA = 24;
+
+/** O título que o cronograma já traz (a pessoa muda como o de qualquer quadro). */
+export const TITULO_DO_CRONOGRAMA = "Cronograma de atividades";
+
+/** O motivo de os dados não darem um cronograma, ou null. As etapas sem nome são ignoradas. */
+export function conferirCronograma(etapas: readonly EtapaDoCronograma[], meses: number): string | null {
+  if (!Number.isInteger(meses) || meses < 1 || meses > MAXIMO_DE_MESES_DO_CRONOGRAMA) return `Os meses vão de 1 a ${MAXIMO_DE_MESES_DO_CRONOGRAMA}.`;
+  const comNome = etapas.filter((e) => e.nome.trim());
+  if (!comNome.length) return "Escreva ao menos uma etapa.";
+  for (const e of comNome) {
+    if (!Number.isInteger(e.de) || !Number.isInteger(e.ate) || e.de < 1 || e.ate > meses) return `A etapa “${e.nome.trim()}” precisa ficar entre o mês 1 e o mês ${meses}.`;
+    if (e.de > e.ate) return `Na etapa “${e.nome.trim()}”, o mês do começo vem depois do mês do fim.`;
+  }
+  return null;
+}
+
+/**
+ * As larguras das colunas do cronograma, em % da largura do texto: a etapa fica
+ * com uma fatia grande (quanto mais meses, menor) e os meses dividem o resto por
+ * igual, com uma casa decimal; a coluna da etapa leva a sobra, e a soma dá 100.
+ */
+export function largurasDoCronograma(meses: number): number[] {
+  const etapa = meses <= 6 ? 40 : meses <= 12 ? 30 : 25;
+  const mes = Math.floor(((100 - etapa) / meses) * 10) / 10;
+  return [Math.round((100 - mes * meses) * 10) / 10, ...Array.from({ length: meses }, () => mes)];
+}
+
+/**
+ * Um Quadro (a tabela da espécie quadro, 3l) com o cronograma: a primeira coluna
+ * é a etapa; as outras, os meses (1, 2, 3…), no cabeçalho; e um "X" em cada mês
+ * da etapa. As colunas dos meses são centralizadas (a ABNT alinha o Quadro à
+ * esquerda) e a fonte é "elaborado pelo próprio autor". Depois, é um quadro como
+ * outro qualquer. Não confere os dados: use conferirCronograma antes.
+ */
+export function cronogramaNovo(etapas: readonly EtapaDoCronograma[], meses: number): Bloco {
+  const comNome = etapas.filter((e) => e.nome.trim());
+  const celula = (texto: string) => (texto ? [{ texto }] : []);
+  const linhas = [
+    [celula("Etapa"), ...Array.from({ length: meses }, (_, m) => celula(String(m + 1)))],
+    ...comNome.map((e) => [celula(e.nome.trim()), ...Array.from({ length: meses }, (_, m) => celula(m + 1 >= e.de && m + 1 <= e.ate ? "X" : ""))]),
+  ];
+  const alinhamentos: AlinhamentoNaCelula[] = [];
+  for (let linha = 0; linha < linhas.length; linha++) for (let coluna = 1; coluna <= meses; coluna++) alinhamentos.push({ linha, coluna, alinhamento: "centralizado" });
+  return {
+    tipo: "tabela",
+    especie: "quadro",
+    id: novoIdDeIlustracao(),
+    linhas,
+    cabecalho: 1,
+    larguras: largurasDoCronograma(meses),
+    alinhamentos,
+    titulo: [{ texto: TITULO_DO_CRONOGRAMA }],
+    fonte: [],
+    fontePropria: true,
   };
 }
 
@@ -59,6 +128,9 @@ export function inserirBlocoDeIlustracao(state: EditorState, json: JSONContent):
 export const inserirFigura = (state: EditorState, imagem: string) => inserirBlocoDeIlustracao(state, editorDosBlocos([figuraNova(imagem)]).content![0]);
 export const inserirTabela = (state: EditorState, linhas = 3, colunas = 3, especie?: "quadro") =>
   inserirBlocoDeIlustracao(state, editorDosBlocos([tabelaNova(linhas, colunas, especie)]).content![0]);
+/** O cronograma pronto no lugar do cursor, como qualquer quadro (uma transação: o Ctrl+Z desfaz tudo). */
+export const inserirCronograma = (state: EditorState, etapas: readonly EtapaDoCronograma[], meses: number) =>
+  inserirBlocoDeIlustracao(state, editorDosBlocos([cronogramaNovo(etapas, meses)]).content![0]);
 /** O Quadro feito como tabela: duas colunas (a categoria e a descrição, o uso mais comum), com o cabeçalho. */
 export const inserirQuadro = (state: EditorState) => inserirTabela(state, 3, 2, "quadro");
 
