@@ -94,6 +94,8 @@ export function textoDoPdf(codigo: string): string {
   const inicio = codigo.indexOf(COMECO);
   if (inicio < 0) throw new Error("o código não tem o começo do caso");
   let s = codigo.slice(inicio + COMECO.length);
+  // A tabela (14c): a identificação, cada linha com as células entre "|" e a fonte.
+  s = s.replace(/#block\(above:[^\n]*\n(?:[^\n]*\n)??let grade\(colunas[\s\S]*?\n\}\)+\]?(?=\n|$)/g, (tabela) => tabelaLegivel(tabela).join("\n"));
   // A lista: o título e cada referência.
   s = s.replace(/#pagebreak\(weak: true\)\n#align\(center, heading\([^)]*\)\[([^\]]*)\]\)/g, "\n== $1 ==");
   s = s.replace(/#\{\n(?:\s*(?:set|show) [^\n]*\n)*/g, "");
@@ -113,6 +115,60 @@ export function textoDoPdf(codigo: string): string {
     .map((l) => l.trimEnd())
     .filter((l) => l.trim())
     .join("\n");
+}
+
+/**
+ * O código de uma tabela (conversor/typst.ts, tabelaParaTypst) como se lê no
+ * PDF: a identificação ("Tabela 1 – Título", ou o número e o título em duas
+ * linhas, na APA), cada linha da grade com as células entre "|" e o rodapé
+ * (a fonte e a nota). O resto (as medidas, os fios, a continuação) fica de fora.
+ * Com células juntadas, o conversor escreve a grade toda numa linha: as células
+ * saem todas numa linha "|" só.
+ */
+function tabelaLegivel(codigo: string): string[] {
+  const medida = codigo.match(/measure\(\[(.*?)\], width: espaco\.width\)/);
+  const identificacao = medida ? [medida[1]] : [...codigo.matchAll(/^#block\(above: 0pt, below: [^,]+, sticky: true\)\[(.*)\]$/gm)].map((m) => m[1]);
+  const inicio = codigo.indexOf("table(columns:");
+  const grade = codigo
+    .slice(codigo.indexOf("\n", inicio) + 1, codigo.indexOf("\n  )\n", inicio))
+    .replace(/\.\.if topo \{[\s\S]*?\} else \{ \(\) \},/g, "")
+    .replace(/table\.cell\(colspan: \d+, inset: 0pt, breakable: false\)\[\],/g, "")
+    .replace(/table\.hline\([^)]*\),/g, "")
+    .replace(/#metadata\(none\)\s*<[^>]*>/g, "");
+  const linhas = grade
+    .split("\n")
+    .map(celulasDaLinha)
+    .filter((cs) => cs.length)
+    .map((cs) => `| ${cs.join(" | ")} |`);
+  const rodape = [...codigo.matchAll(/^#block\(above: [^)]*\+ 0\.3em, below: 0pt\)\[#set text\([^)]*\); #set par\([^)]*\); (.*)\]$/gm)].map((m) => m[1]);
+  return [...identificacao, ...linhas, ...rodape];
+}
+
+/** As células de uma linha da grade: cada "[…]" de fora (também o de "table.cell(…)[…]"), com os colchetes de dentro. */
+function celulasDaLinha(linha: string): string[] {
+  const celulas: string[] = [];
+  let fundo = 0;
+  let comeco = 0;
+  for (let i = 0; i < linha.length; i++) {
+    // Um colchete escrito no texto vem escapado pelo Typst (\[ ou #"[").
+    if (linha[i] === "\\") {
+      i++;
+      continue;
+    }
+    if (linha[i] === '"') {
+      i = linha.indexOf('"', i + 1);
+      if (i < 0) break;
+      continue;
+    }
+    if (linha[i] === "[") {
+      if (fundo === 0) comeco = i + 1;
+      fundo++;
+    } else if (linha[i] === "]") {
+      fundo--;
+      if (fundo === 0) celulas.push(linha.slice(comeco, i).trim());
+    }
+  }
+  return celulas;
 }
 
 /** Os avisos das citações do trabalho na norma (o PDF sai mesmo assim), com "! " na frente. */

@@ -1019,7 +1019,9 @@ export function documentoVazio(): Documento {
  * Cada texto do trabalho (parágrafo, título, item, célula, título e fonte de
  * figura...) na ordem de leitura, que é a ordem do PDF e do editor. Quem
  * precisa olhar todo o texto (as citações, por exemplo) usa esta função, para
- * nenhum bloco novo ficar de fora.
+ * nenhum bloco novo ficar de fora. Na tabela: o título, as células, a fonte e
+ * a nota; o conversor para o Typst monta as citações nessa mesma ordem
+ * (identificacao e tabelaParaTypst, em conversor/typst.ts).
  */
 export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
   const saida: Trecho[][] = [];

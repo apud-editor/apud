@@ -191,6 +191,24 @@ export const CASOS: CasoDaConferencia[] = [
   { nome: "instituicao", descricao: "a instituição por extenso", blocos: [p("Texto ", par(obra("abep2023")), ". Para a ", narr(obra("abep2023")), ", texto.")] },
   { nome: "instituicao-com-sigla", descricao: "a instituição com a sigla: a primeira citação e as seguintes", blocos: [p("Texto ", par(obra("ibge2020")), " e ", par(obra("ibge2020")), ". Para o ", narr(obra("ibge2020")), ", texto.")] },
   { nome: "instituicao-com-sigla-narrativa", descricao: "a instituição com a sigla, citada primeiro na narrativa", blocos: [p("Para o ", narr(obra("ibge2020")), ", texto ", par(obra("ibge2020")), ".")] },
+  // Achado da 14c: dentro da tabela, a ordem de leitura é o título, as células e a fonte, no editor e no PDF.
+  {
+    nome: "citacao-na-tabela",
+    descricao: "a instituição com a sigla numa célula e na fonte de uma tabela, e depois no texto",
+    blocos: [
+      {
+        tipo: "tabela",
+        titulo: [{ texto: "População recenseada" }],
+        cabecalho: 1,
+        linhas: [
+          [[{ texto: "Ano" }], [{ texto: "Pessoas" }]],
+          [[{ texto: "2020 " }, { citacao: par(obra("ibge2020")) }], [{ texto: "203 milhões" }]],
+        ],
+        fonte: [{ citacao: par(obra("ibge2020")) }],
+      },
+      p("Texto ", par(obra("ibge2020")), "."),
+    ],
+  },
   { nome: "instituicao-subordinada", descricao: "o órgão de governo com a jurisdição e a subordinação", blocos: [p("Texto ", par(obra("saude2014")), ". Para o ", narr(obra("saude2014")), ", texto.")] },
   // Sem autor, lei, jurisprudência e verbete.
   { nome: "sem-autor", descricao: "o livro sem autor (pelo título)", blocos: [p("Texto ", par(obra("guia2025", pg("3"))), ". No ", narr(obra("guia2025")), ", texto.")] },

@@ -516,6 +516,65 @@ Para o Instituto Brasileiro de Geografia e Estatística [1], texto [1].
 == REFERÊNCIAS ==
 - [1] Instituto Brasileiro de Geografia e Estatística, *Censo demográfico*. Rio de Janeiro: IBGE, 2020.
 
+=== citacao-na-tabela: a instituição com a sigla numa célula e na fonte de uma tabela, e depois no texto
+--- ABNT
+Tabela 1 – População recenseada
+| Ano | Pessoas |
+| 2020 (Instituto Brasileiro de Geografia e Estatística, 2020) | 203 milhões |
+Fonte: (Instituto Brasileiro de Geografia e Estatística, 2020)
+Texto (Instituto Brasileiro de Geografia e Estatística, 2020).
+== REFERÊNCIAS ==
+- INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.
+--- APA
+**Tabela 1**
+*População recenseada*
+| Ano | Pessoas |
+| 2020 (Instituto Brasileiro de Geografia e Estatística, 2020) | 203 milhões |
+*Nota.* (Instituto Brasileiro de Geografia e Estatística, 2020)
+Texto (Instituto Brasileiro de Geografia e Estatística, 2020).
+== Referências ==
+- Instituto Brasileiro de Geografia e Estatística. (2020). *Censo demográfico*. IBGE.
+--- ABNT numérica (entre parênteses)
+Tabela 1 – População recenseada
+| Ano | Pessoas |
+| 2020 (1) | 203 milhões |
+Fonte: (1)
+Texto (1).
+== REFERÊNCIAS ==
+- 1 INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.
+--- ABNT numérica (entre colchetes)
+Tabela 1 – População recenseada
+| Ano | Pessoas |
+| 2020 [1] | 203 milhões |
+Fonte: [1]
+Texto [1].
+== REFERÊNCIAS ==
+- 1 INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.
+--- ABNT numérica (sobrescrito)
+Tabela 1 – População recenseada
+| Ano | Pessoas |
+| 2020^{1} | 203 milhões |
+Fonte:^{1}
+Texto^{1}.
+== REFERÊNCIAS ==
+- 1 INSTITUTO BRASILEIRO DE GEOGRAFIA E ESTATÍSTICA. **Censo demográfico**. Rio de Janeiro: IBGE, 2020.
+--- ABNT com o Vancouver
+Tabela 1 – População recenseada
+| Ano | Pessoas |
+| 2020 (1) | 203 milhões |
+Fonte: (1)
+Texto (1).
+== REFERÊNCIAS ==
+- 1. Instituto Brasileiro de Geografia e Estatística. Censo demográfico. Rio de Janeiro: IBGE; 2020.
+--- ABNT com o IEEE
+Tabela 1 – População recenseada
+| Ano | Pessoas |
+| 2020 [1] | 203 milhões |
+Fonte: [1]
+Texto [1].
+== REFERÊNCIAS ==
+- [1] Instituto Brasileiro de Geografia e Estatística, *Censo demográfico*. Rio de Janeiro: IBGE, 2020.
+
 === instituicao-subordinada: o órgão de governo com a jurisdição e a subordinação
 --- ABNT
 Texto (Brasil, 2014). Para o Brasil (2014), texto.
