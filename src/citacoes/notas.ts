@@ -1,0 +1,152 @@
+// O sistema de notas (parte 14d): a citação vira o número de uma nota de
+// rodapé, e a nota traz a obra (NBR 10520:2023, 8).
+//
+// Quem monta o quê:
+//   - o motor de citações (citacoes/motor.ts) conta as notas, na ordem de
+//     leitura da 14c (as da pessoa e as do Apud, uma numeração só), e monta o
+//     conteúdo de cada nota: na primeira vez, a referência completa, na forma
+//     da lista, e depois do ponto dela a página ("… 2020. p. 15."); nas
+//     seguintes, a forma que o modelo escolhe ("notas, forma das seguintes":
+//     a curta, "SILVA, 2020, p. 15.", a completa de novo, ou "SILVA, ref. 1,
+//     p. 15.");
+//   - a referência completa vem do processador, que monta a lista (o worker no
+//     programa, citacoes/com-lista.ts no Node). O motor só marca onde ela entra
+//     ({ referencia }), e quem escreve a nota (o PDF, a dica do editor, a
+//     conferência) a preenche com pedacosDaNota, a mesma função para todos.
+//     Assim a montagem das citações continua síncrona.
+//
+// A obra original de uma citação de citação também pode sair em nota (a
+// escolha "a obra original em nota de rodapé" da regra "citação de citação,
+// nas referências"): no autor e data, uma nota do Apud logo depois da chamada;
+// no sistema de notas, dentro da nota, antes do "apud"; no numérico, não, que
+// a norma não usa notas nele.
+//
+// Vale nos estilos do Apud. Um estilo importado de notas (o Chicago) é da 14d-3.
+//
+// Só conta, sem tela.
+
+import type { PerfilResolvido } from "../perfis";
+import { LeitorDeCitacoes, ORIGINAL_EM_NOTA, SISTEMAS_DE_CHAMADA } from "../modelos/citacoes";
+import { formaDosDados } from "./preparar";
+import { pedeONumerico } from "./numerico";
+import type { PedacoDaLista } from "./lista";
+import type { Pedaco } from "./motor";
+
+/** O modelo pede o sistema de notas (a regra, seja qual for o estilo). */
+export const pedeAsNotas = (regras: LeitorDeCitacoes): boolean => regras.e("sistema de chamada", SISTEMAS_DE_CHAMADA.notas);
+
+/** O Apud põe as citações em notas: o modelo pede o sistema de notas e o estilo é um dos do Apud. */
+export function notasPeloApud(perfil: PerfilResolvido): boolean {
+  return formaDosDados(perfil) !== "csl" && pedeAsNotas(new LeitorDeCitacoes(perfil));
+}
+
+/**
+ * O Apud põe a obra original de um apud numa nota (a escolha "a obra original
+ * em nota de rodapé"): fora do numérico, num estilo do Apud.
+ */
+export function originalEmNotaPeloApud(perfil: PerfilResolvido): boolean {
+  if (formaDosDados(perfil) === "csl") return false;
+  const regras = new LeitorDeCitacoes(perfil);
+  return regras.e("citação de citação, nas referências", ORIGINAL_EM_NOTA) && !pedeONumerico(regras);
+}
+
+/** O Apud monta alguma nota: o sistema de notas ou a obra original em nota. */
+export const montaNotas = (perfil: PerfilResolvido): boolean => notasPeloApud(perfil) || originalEmNotaPeloApud(perfil);
+
+/**
+ * O lugar da referência completa de uma obra numa nota. Enquanto a lista não
+ * chega do processador (o editor, logo depois de abrir), sai a forma curta,
+ * com o ponto: "SILVA, 2020."
+ */
+export interface ReferenciaNaNota {
+  referencia: string;
+  curta: Pedaco[];
+}
+
+export type PedacoDaNota = Pedaco | ReferenciaNaNota;
+
+export const ehReferenciaNaNota = (p: PedacoDaNota): p is ReferenciaNaNota => "referencia" in p;
+
+/** Uma nota montada pelo Apud. */
+export interface NotaMontada {
+  /**
+   * O número da nota, na ordem de leitura, com as da pessoa. Sem ele, a nota
+   * sai no lugar da citação, sem abrir outra (dentro de uma nota da pessoa, num
+   * título, no título, na fonte e na nota de uma ilustração), e sem o ponto final.
+   */
+  numero?: number;
+  /** O conteúdo, sem o ponto final. */
+  pedacos: PedacoDaNota[];
+  /** No lugar, depois do nome da narrativa: entre parênteses, "Segundo Silva (SILVA, 2020, p. 3)". */
+  entreParenteses?: true;
+  /** A nota da obra original de um apud, no autor e data: a chamada fica no texto, e a nota é só da original. */
+  daOriginal?: true;
+}
+
+/** A referência completa de uma obra, como sai na lista, pelo código. */
+export type ReferenciasDasNotas = (id: string) => PedacoDaLista[] | undefined;
+
+const daLista = (p: Pedaco): PedacoDaLista => ({
+  texto: p.texto,
+  ...(p.italico ? { italico: true as const } : {}),
+  ...(p.negrito ? { negrito: true as const } : {}),
+  ...(p.versalete ? { versalete: true as const } : {}),
+  ...(p.sobrescrito ? { sobrescrito: true as const } : {}),
+  ...(p.subscrito ? { subscrito: true as const } : {}),
+});
+
+const semOPontoFinal = (pedacos: PedacoDaLista[]): PedacoDaLista[] => {
+  const ultimo = pedacos[pedacos.length - 1];
+  if (!ultimo || !/\.\s*$/.test(ultimo.texto)) return pedacos;
+  return [...pedacos.slice(0, -1), { ...ultimo, texto: ultimo.texto.replace(/\.\s*$/, "") }];
+};
+
+/**
+ * O conteúdo de uma nota, com as referências completas no lugar (sem elas, a
+ * forma curta). Na nota numerada, com o ponto final; no lugar da citação, sem
+ * ele (quem escreve põe a pontuação) e, depois do nome da narrativa, entre
+ * parênteses. A referência seguida de pontuação ("; SILVA, 2020") perde o
+ * ponto dela.
+ */
+export function pedacosDaNota(nota: NotaMontada, referencias?: ReferenciasDasNotas): PedacoDaLista[] {
+  const saida: PedacoDaLista[] = [];
+  nota.pedacos.forEach((p, i) => {
+    if (!ehReferenciaNaNota(p)) {
+      if (p.texto) saida.push(daLista(p));
+      return;
+    }
+    const pronta = referencias?.(p.referencia) ?? p.curta.map(daLista);
+    const seguinte = nota.pedacos[i + 1];
+    const antesDePontuacao = seguinte && !ehReferenciaNaNota(seguinte) && /^[.,;:]/.test(seguinte.texto);
+    saida.push(...(antesDePontuacao ? semOPontoFinal(pronta) : pronta));
+  });
+  const ultimo = nota.pedacos[nota.pedacos.length - 1];
+  if (nota.numero === undefined) {
+    const conteudo = ultimo && ehReferenciaNaNota(ultimo) ? semOPontoFinal(saida) : saida;
+    return nota.entreParenteses ? [{ texto: " (" }, ...conteudo, { texto: ")" }] : conteudo;
+  }
+  const fim = saida[saida.length - 1];
+  if (fim && !/[.?!]\s*$/.test(fim.texto)) saida.push({ texto: "." });
+  return saida;
+}
+
+/** O conteúdo de uma nota sem as referências completas (com a forma curta no lugar delas): o texto "automático" da citação à mão. */
+export function notaSemAsReferencias(nota: NotaMontada): Pedaco[] {
+  return pedacosDaNota(nota).map((p) => {
+    const { endereco: _e, sublinhado: _s, ...resto } = p;
+    return resto;
+  });
+}
+
+/**
+ * A citação com a nota do Apud, para as prévias das janelas (o "Na norma:"):
+ * o que fica no texto, o número e, entre parênteses, a nota (com a forma curta
+ * no lugar da referência completa): "Silva¹ (nota: SILVA, 2020. p. 15.)".
+ * Sem nota, só a chamada.
+ */
+export function chamadaComANota(m: { pedacos: Pedaco[]; nota?: NotaMontada }): Pedaco[] {
+  if (!m.nota) return m.pedacos;
+  const conteudo = notaSemAsReferencias(m.nota);
+  if (m.nota.numero === undefined) return [...m.pedacos, ...conteudo];
+  return [...m.pedacos, { texto: String(m.nota.numero), sobrescrito: true }, { texto: " (nota: " }, ...conteudo, { texto: ")" }];
+}

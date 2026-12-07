@@ -30,7 +30,7 @@
 import type { PerfilResolvido } from "../perfis";
 import { normalizar, quemPede, semAcentos } from "../perfis/texto";
 import { autoresComAInstituicao, nivelDaEntidade, siglaDaInstituicao } from "./instituicao";
-import { LeitorDeCitacoes, MESMO_SOBRENOME, nivelNaChamada } from "../modelos/citacoes";
+import { FORMAS_DAS_NOTAS_SEGUINTES, LeitorDeCitacoes, MESMO_SOBRENOME, nivelNaChamada } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
   citacaoAMao,
@@ -54,6 +54,7 @@ import { ehNomeCompleto } from "./nome-completo";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
 import { comIntervalos, formaDoNumero, numeraPeloApud, numerosDasObras, sinaisDoNumero } from "./numerico";
 import { textoDoPedacoNoAviso } from "./sobrescrito";
+import { ehReferenciaNaNota, notaSemAsReferencias, notasPeloApud, originalEmNotaPeloApud, type NotaMontada, type PedacoDaNota } from "./notas";
 
 /**
  * Um pedaço do texto de uma citação. O motor do Apud só usa o itálico; uma
@@ -97,7 +98,21 @@ export interface CitacaoMontada {
    * estilo importado, que troca o automático pelo do processador.
    */
   automatica?: Pedaco[];
+  /**
+   * A nota que o Apud monta para a citação (14d, citacoes/notas.ts): no sistema
+   * de notas, a da própria citação (os pedaços de cima ficam só com o que fica
+   * no texto: nada, ou o nome da narrativa); no autor e data, a da obra
+   * original de um apud, quando o modelo a põe em nota.
+   */
+  nota?: NotaMontada;
 }
+
+/**
+ * Onde está a citação (14d): no texto, dentro de uma nota da pessoa ou num
+ * lugar sem nota (títulos e a identificação das ilustrações, textosSemNota).
+ * No sistema de notas, só a do texto abre uma nota; nas outras, a nota sai no lugar.
+ */
+export type LugarDaCitacao = "texto" | "nota" | "sem nota";
 
 /**
  * Como o autor aparece numa citação (preparado na 5a-3; desde a 5c, a citação
@@ -133,7 +148,21 @@ export interface Motor {
    * obra já ter sido citada antes (APA, quando a revista pede todos os autores
    * na primeira citação). A forma do autor (5c) vale para a citação com uma obra.
    */
-  montar(c: Citacao, forma?: FormaDoAutor): CitacaoMontada;
+  montar(c: Citacao, forma?: FormaDoAutor, lugar?: LugarDaCitacao): CitacaoMontada;
+  /**
+   * Conta uma nota de rodapé da pessoa (14d): as notas da pessoa e as do Apud
+   * têm uma numeração só, na ordem de leitura. Chame no ponto do número da
+   * nota, antes das citações de dentro dela. Devolve o número.
+   */
+  notaDaPessoa(): number;
+  /** O Apud põe as citações em notas (o sistema de notas, 14d). */
+  emNotas: boolean;
+  /**
+   * As obras cuja referência completa sai numa nota (14d), no CSL-JSON: no
+   * sistema de notas, todas as citadas; com a obra original em nota, as
+   * originais. A que não está numa lista se monta sozinha (ListasProntas.daObra).
+   */
+  obrasDasNotas: ItemCsl[];
   /**
    * As referências citadas no trabalho, na ordem da primeira citação, já no
    * CSL-JSON e preparadas para o estilo do modelo: o que vai para o citeproc-js
@@ -315,7 +344,16 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
 
   // O sistema numérico (14a): nos estilos do Apud, o Apud numera as obras da lista pela ordem da primeira citação.
   const numeros = numeraPeloApud(perfil) ? numerosDasObras(naLista) : undefined;
-  const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), ...(numeros ? { numeros } : {}) };
+  // As notas (14d): o sistema de notas, e a obra original de um apud em nota (fora do numérico).
+  const emNotas = !numeros && notasPeloApud(perfil);
+  const originalEmNota = !numeros && originalEmNotaPeloApud(perfil);
+  const notas: EstadoDasNotas = { contagem: 0, primeira: new Map() };
+  const ctx: Contexto = { regras, obras, jaCitadas, naLista: new Set(naLista), notas, emNotas, originalEmNota, ...(numeros ? { numeros } : {}) };
+  const dasNotas = unicas(
+    obrasNaOrdemDoTexto(doc.blocos, () => false)
+      .filter((o) => !o.doBloco && obras.has(o.obra) && (emNotas || (o.original && originalEmNota)))
+      .map((o) => o.obra),
+  );
   return {
     perfil,
     ...(numeros ? { numeros } : {}),
@@ -325,8 +363,16 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
     consultadas: aParte.map((id) => preparadas[id]),
     item: (id) => (naLista.includes(id) || aParte.includes(id) ? preparadas[id] : undefined),
     obrasDosBlocos: unicas(dosBlocos.map((b) => b.obra)).map((id) => preparadas[id]),
-    montar(c, forma) {
-      const montada = montarCitacao(c, ctx, forma ?? formaDaCitacao(c));
+    emNotas,
+    obrasDasNotas: dasNotas.map((id) => preparadas[id]),
+    notaDaPessoa: () => ++notas.contagem,
+    montar(c, forma, lugar = "texto") {
+      let montada = montarCitacao(c, ctx, forma ?? formaDaCitacao(c), lugar);
+      // A obra original em nota, no autor e data (14d): a nota sai logo depois da chamada, só no texto.
+      if (!emNotas && originalEmNota && lugar === "texto" && c.tipo === "apud") {
+        const nota = notaDaOriginal(c, ctx);
+        if (nota) montada = { ...montada, nota };
+      }
       const original = obraOriginalDaCitacao(c);
       if (original) jaCitadas.add(original);
       for (const o of obrasDaCitacao(c)) jaCitadas.add(o.referencia);
@@ -355,6 +401,19 @@ interface Contexto {
   naLista: Set<string>;
   /** No sistema numérico (14a), o número de cada obra da lista. */
   numeros?: Map<string, number>;
+  /** As notas do Apud (14d). */
+  notas: EstadoDasNotas;
+  /** O sistema de notas. */
+  emNotas: boolean;
+  /** A obra original de um apud em nota. */
+  originalEmNota: boolean;
+}
+
+interface EstadoDasNotas {
+  /** Quantas notas já vieram, na ordem de leitura: as da pessoa e as do Apud. */
+  contagem: number;
+  /** A nota em que cada obra saiu pela primeira vez, com a referência completa ("ref. 1"). */
+  primeira: Map<string, number>;
 }
 
 // ---------------------------------------------------------------------------
@@ -527,13 +586,21 @@ const entraPeloTitulo = (tipo: string, regras: Regras) => (tipo === "lei" || tip
  * antes, o motor punha também a da frase em maiúsculas, o que nenhuma norma
  * pede (e nenhum modelo do Apud usava).
  */
-const emMaiusculas = (regras: Regras, forma: "parenteses" | "narrativa") => forma === "parenteses" && regras.e("citação, autor na chamada", "maiúsculas");
+const emMaiusculas = (regras: Regras, forma: FormaDaChamada) =>
+  forma === "nota" ? regras.e("notas, autor na forma curta", "maiúsculas") : forma === "parenteses" && regras.e("citação, autor na chamada", "maiúsculas");
+
+/**
+ * Onde vão os nomes: entre parênteses, na frase (a narrativa) ou numa nota
+ * (14d): na nota, como entre parênteses, com as maiúsculas da regra "notas,
+ * autor na forma curta" ("SILVA, 2020, p. 15").
+ */
+type FormaDaChamada = "parenteses" | "narrativa" | "nota";
 
 /** A primeira palavra em maiúsculas: a entrada de uma obra sem autor, (GUIA [...], 2025), como na lista. */
 const primeiraPalavraEmMaiusculas = (s: string) => s.replace(/^([^\p{L}\p{N}]*)(\S+)/u, (_, antes: string, palavra: string) => antes + palavra.toLocaleUpperCase("pt-BR"));
 
 /** Obra sem autor (ou lei, na APA): o título, na forma da norma. */
-function tituloNaChamada(obra: Obra, ctx: Contexto, forma: "parenteses" | "narrativa" = "parenteses"): Pedaco[] {
+function tituloNaChamada(obra: Obra, ctx: Contexto, forma: FormaDaChamada = "parenteses"): Pedaco[] {
   const { regras } = ctx;
   const { modelo } = obra;
   const tipo = normalizar(NOME_DO_TIPO[modelo.tipo]);
@@ -553,7 +620,7 @@ function tituloNaChamada(obra: Obra, ctx: Contexto, forma: "parenteses" | "narra
  * Entre parênteses: (Lima; Costa; Reis) na ABNT, (Lima & Costa) na APA.
  * Narrativa: Lima, Costa e Reis.
  */
-function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa", ctx: Contexto, autor: FormaDoAutor = "sobrenome"): Pedaco[] {
+function nomesDaChamada(id: string, obra: Obra, forma: FormaDaChamada, ctx: Contexto, autor: FormaDoAutor = "sobrenome"): Pedaco[] {
   const { regras } = ctx;
   // APA: a lei entra pelo título, mesmo com autor (Brasil).
   if (obra.modelo.autores.length === 0 || entraPeloTitulo(obra.modelo.tipo, regras)) {
@@ -565,7 +632,7 @@ function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa
   // Na narrativa, a sigla vai com o ano: Instituto … (IBGE, 2020) (montarCitacao).
   const primeira = !ctx.jaCitadas.has(id);
   const autores = nomesDe(obra.modelo).map((a) =>
-    a.sigla ? { ...a, sobrenome: !primeira ? a.sigla : forma === "parenteses" ? `${a.sobrenome} [${a.sigla}]` : a.sobrenome } : a,
+    a.sigla ? { ...a, sobrenome: !primeira ? a.sigla : forma !== "narrativa" ? `${a.sobrenome} [${a.sigla}]` : a.sobrenome } : a,
   );
   // "Nome completo" (5c): o nome pelo qual a pessoa é conhecida, ou o do cadastro por extenso: "Juliana Pavan".
   // "Nome do cadastro" (5g-2): sempre o do cadastro por extenso, "Juliana Martins Pavan". Vale para todas as pessoas da obra.
@@ -589,7 +656,7 @@ function nomesDaChamada(id: string, obra: Obra, forma: "parenteses" | "narrativa
   }
   if (nomes.length === 1) return [t(nomes[0])];
 
-  if (forma === "parenteses") {
+  if (forma !== "narrativa") {
     // ABNT: (Lima; Costa; Reis, 2018), sem nada antes do último.
     // APA: (Lima & Costa, 2020); com três ou mais nomes, o separador também antes do &.
     const separador = regras.e("citação, separador entre autores", "ponto e vírgula") ? "; " : ", ";
@@ -760,7 +827,7 @@ function entreParenteses(obras: ObraCitada[], ctx: Contexto): Pedaco[] {
   return [t("("), ...partes.flatMap((p, i) => (i ? [t("; "), ...p] : p)), t(")")];
 }
 
-function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoMontada {
+function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: LugarDaCitacao): CitacaoMontada {
   const { regras } = ctx;
   const avisos = obrasDaCitacao(c).flatMap((o) => avisosDaObra(o, c.tipo === "sem-referencia" ? false : c.direta, ctx));
   // A obra original cadastrada de um apud (5d): os avisos dela (sem data, apagada) e, se vai para a lista, ela.
@@ -768,6 +835,10 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
   if (original) avisos.unshift(...avisosDaOriginal(original, ctx));
   const obras = [...(original && ctx.naLista.has(original) ? [original] : []), ...obrasDaCitacao(c).map((o) => o.referencia)].filter((id) => ctx.naLista.has(id));
   let pedacos: Pedaco[];
+
+  // O sistema de notas (14d): a citação vira uma nota. A fala de participante fica no texto, no autor e data.
+  const emNota = ctx.emNotas ? citacaoEmNota(c, ctx, forma, lugar) : undefined;
+  if (emNota) return comAMaoNaNota(c, { ...emNota, obras, avisos });
 
   // O sistema numérico (14a): a chamada pelo número da obra. A citação sem nenhuma obra numerada
   // (só obras fora da lista, a fala de participante) segue no autor e data, como antes.
@@ -825,6 +896,163 @@ function montarCitacao(c: Citacao, ctx: Contexto, forma: FormaDoAutor): CitacaoM
       break;
   }
   return comAMao(c, { pedacos: juntar(pedacos), obras, avisos });
+}
+
+// ---------------------------------------------------------------------------
+// O sistema de notas (14d, citacoes/notas.ts)
+
+/** O número da nova nota, onde ela abre; dentro da nota da pessoa, o dela; num lugar sem nota, nenhum. */
+function numeroDaNota(ctx: Contexto, lugar: LugarDaCitacao): number | undefined {
+  if (lugar === "texto") return ++ctx.notas.contagem;
+  return lugar === "nota" ? ctx.notas.contagem || undefined : undefined;
+}
+
+/**
+ * Uma obra numa nota (NBR 10520:2023, 8.1):
+ *   - na primeira vez, a referência completa, como na lista, e depois do ponto
+ *     dela o localizador: "SILVA, J. Título. São Paulo: Ática, 2020. p. 15";
+ *   - nas seguintes, pela regra "notas, forma das seguintes": a forma curta,
+ *     "SILVA, 2020, p. 15" (o autor pela regra "notas, autor na forma curta",
+ *     a letra do ano e o desempate dos sobrenomes como no autor e data); a
+ *     referência completa de novo; ou "SILVA, ref. 1, p. 15", com o número da
+ *     nota da primeira vez (8.1.2.1).
+ * Com o grifo, a tradução e o texto livre (5d) depois, e o texto livre antes
+ * ("Cf.") na frente. A primeira vez é a da primeira nota com a obra: num lugar
+ * sem nota (um título), a referência completa sai e não conta.
+ */
+function obraNaNota(o: ObraCitada, ctx: Contexto, numero: number | undefined, comOAntesDela = true): PedacoDaNota[] {
+  const obra = ctx.obras.get(o.referencia);
+  if (!obra) return [t(APAGADA)];
+  const { regras } = ctx;
+  const nomes = nomesDaChamada(o.referencia, obra, "nota", ctx);
+  const depois = comODepois(complemento(o, regras), o.depois);
+  const primeira = ctx.notas.primeira.get(o.referencia);
+  const forma = regras.texto("notas, forma das seguintes");
+  let pedacos: PedacoDaNota[];
+  if (primeira === undefined || forma === FORMAS_DAS_NOTAS_SEGUINTES.completa) {
+    const curta = [...nomesEAno(nomes, anoEComplemento({ referencia: o.referencia }, obra, regras), regras), t(".")];
+    pedacos = [{ referencia: o.referencia, curta }, ...(depois ? [t(` ${depois}`)] : [])];
+  } else if (forma === FORMAS_DAS_NOTAS_SEGUINTES.ref) {
+    pedacos = [...nomes, t(`${depoisDoAutor(regras)}ref. ${primeira}`), ...(depois ? [t(`, ${depois}`)] : [])];
+  } else {
+    pedacos = nomesEAno(nomes, anoEComplemento(o, obra, regras), regras);
+  }
+  if (primeira === undefined && numero !== undefined) ctx.notas.primeira.set(o.referencia, numero);
+  const antes = o.antes?.trim();
+  return comOAntesDela && antes ? [t(`${antes} `), ...pedacos] : pedacos;
+}
+
+/** A obra original de um apud dentro da nota: em nota (a escolha "a obra original em nota de rodapé"), como a consultada; senão, "FREUD, 1915" ou o texto escrito. */
+function originalNaNota(c: Extract<Citacao, { tipo: "apud" }>, ctx: Contexto, numero: number | undefined): PedacoDaNota[] {
+  const id = c.referenciaOriginal;
+  if (ctx.originalEmNota && id && ctx.obras.has(id)) return obraNaNota({ referencia: id }, ctx, numero, false);
+  return pedacosDaOriginal(c, ctx, "nota");
+}
+
+/**
+ * A citação no sistema de notas (14d). No texto fica só o nome da narrativa
+ * ("Segundo Silva¹"); o resto vai na nota:
+ *   - várias obras: uma nota só, na ordem da chamada entre parênteses,
+ *     separadas por ponto e vírgula: "SILVA, 2020, p. 3; SOUZA, 2019.";
+ *   - apud: "FREUD, 1915 apud SILVA, J. Título. 2020. p. 12." (8.1.3);
+ *   - a obra fora da lista (5f-1a): como as outras (a referência completa vem
+ *     da obra montada sozinha), e fora da lista no fim.
+ * A fala de participante e a comunicação pessoal não têm referência: ficam no
+ * texto, no autor e data (devolve undefined).
+ */
+function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: LugarDaCitacao): Pick<CitacaoMontada, "pedacos" | "nota"> | undefined {
+  if (c.tipo === "sem-referencia") return undefined;
+  const { regras } = ctx;
+  const numero = numeroDaNota(ctx, lugar);
+  let noTexto: Pedaco[] = [];
+  let conteudo: PedacoDaNota[];
+  switch (c.tipo) {
+    case "parenteses": {
+      const ordenadas = [...c.obras].sort((a, b) => ordem(a, ctx).localeCompare(ordem(b, ctx), "pt-BR"));
+      conteudo = ordenadas.flatMap((o, i) => [...(i ? [t("; ")] : []), ...obraNaNota(o, ctx, numero)]);
+      break;
+    }
+    case "narrativa": {
+      // O nome fica no texto, com o texto livre antes ("cf. Silva¹"); com "só o ano", a pessoa escreveu o nome.
+      const obra = ctx.obras.get(c.obra.referencia);
+      const soOAno = forma === "só o ano";
+      if (obra && !soOAno) noTexto = comOAntes(c.obra, nomesDaChamada(c.obra.referencia, obra, "narrativa", ctx, forma));
+      conteudo = obraNaNota(c.obra, ctx, numero, soOAno || !obra);
+      break;
+    }
+    case "apud": {
+      const expressao = regras.texto("citação de citação, expressão");
+      const termo = regras.e("citação de citação, destaque", "itálico") ? it(expressao) : t(expressao);
+      const virgula = regras.sim("citação de citação, vírgula antes") ? "," : "";
+      const antes = c.obra.antes?.trim();
+      conteudo = [...(antes ? [t(`${antes} `)] : []), ...originalNaNota(c, ctx, numero), t(`${virgula} `), termo, t(" "), ...obraNaNota(c.obra, ctx, numero, false)];
+      break;
+    }
+  }
+  const nota: NotaMontada = {
+    ...(numero !== undefined && lugar === "texto" ? { numero } : {}),
+    pedacos: juntarNaNota(conteudo),
+    ...(lugar !== "texto" && noTexto.length ? { entreParenteses: true as const } : {}),
+  };
+  return { pedacos: juntar(noTexto), nota };
+}
+
+/** A nota da obra original de um apud, no autor e data (14d): a referência completa na primeira vez, e a forma das seguintes depois. */
+function notaDaOriginal(c: Extract<Citacao, { tipo: "apud" }>, ctx: Contexto): NotaMontada | undefined {
+  const id = c.referenciaOriginal;
+  if (!id || !ctx.obras.has(id)) return undefined;
+  const numero = ++ctx.notas.contagem;
+  return { numero, pedacos: juntarNaNota(obraNaNota({ referencia: id }, ctx, numero, false)), daOriginal: true };
+}
+
+/** Junta os pedaços de texto vizinhos de uma nota, como `juntar`; os lugares das referências ficam. */
+function juntarNaNota(pedacos: PedacoDaNota[]): PedacoDaNota[] {
+  const saida: PedacoDaNota[] = [];
+  let texto: Pedaco[] = [];
+  const fechar = () => {
+    saida.push(...juntar(texto));
+    texto = [];
+  };
+  for (const p of pedacos) {
+    if (ehReferenciaNaNota(p)) {
+      fechar();
+      saida.push(p);
+    } else texto.push(p);
+  }
+  fechar();
+  return saida;
+}
+
+/**
+ * A citação escrita à mão no sistema de notas (14d): o texto da pessoa é o
+ * conteúdo da nota; o nome da narrativa, no texto, continua do Apud. O
+ * "automático" é a nota com a forma curta no lugar da referência completa
+ * (assim o motor compara sem esperar a lista), e o aviso é o de sempre.
+ */
+function comAMaoNaNota(c: Citacao, montada: CitacaoMontada): CitacaoMontada {
+  const aMao = citacaoAMao(c);
+  const nota = montada.nota!;
+  const avisos = montada.avisos.filter((a) => a.tipo !== "a-mao-mudou");
+  if (!aMao || !aMao.texto.some((p) => p.texto.trim())) return { ...montada, avisos };
+  const automatica = juntar(notaSemAsReferencias(nota));
+  if (pedacosComoTexto(automatica) !== aMao.automatica) {
+    avisos.push({
+      tipo: "a-mao-mudou",
+      mensagem: `esta citação está escrita à mão e não acompanha as mudanças: o Apud escreveria agora “${automatica.map(textoDoPedacoNoAviso).join("")}”. Para voltar ao automático, abra a citação.`,
+    });
+  }
+  const daPessoa = juntar(aMao.texto.map((p) => (p.italico ? it(p.texto) : t(p.texto))));
+  return { ...montada, nota: { ...nota, pedacos: daPessoa }, automatica, avisos };
+}
+
+/**
+ * O texto automático de uma citação, para a pessoa começar a escrevê-la à mão:
+ * no sistema de notas, o conteúdo da nota (com a forma curta no lugar da
+ * referência completa); fora dele, a chamada.
+ */
+export function textoAutomatico(m: CitacaoMontada): Pedaco[] {
+  if (m.automatica) return m.automatica;
+  return m.nota && !m.nota.daOriginal ? juntar(notaSemAsReferencias(m.nota)) : m.pedacos;
 }
 
 // ---------------------------------------------------------------------------
@@ -924,11 +1152,11 @@ function chamadaNumerica(c: Citacao, ctx: Contexto, forma: FormaDoAutor, numeros
  * chamada a escreve no modelo ("Freud, 1915"), ou o texto que a pessoa
  * escreveu (também quando a obra cadastrada foi apagada).
  */
-function pedacosDaOriginal(c: Extract<Citacao, { tipo: "apud" }>, ctx: Contexto): Pedaco[] {
+function pedacosDaOriginal(c: Extract<Citacao, { tipo: "apud" }>, ctx: Contexto, forma: FormaDaChamada = "parenteses"): Pedaco[] {
   const id = c.referenciaOriginal;
   const obra = id ? ctx.obras.get(id) : undefined;
   if (!id || !obra) return [t(c.original.trim())];
-  return nomesEAno(nomesDaChamada(id, obra, "parenteses", ctx), anoEComplemento({ referencia: id }, obra, ctx.regras), ctx.regras);
+  return nomesEAno(nomesDaChamada(id, obra, forma, ctx), anoEComplemento({ referencia: id }, obra, ctx.regras), ctx.regras);
 }
 
 /** Os avisos da obra original cadastrada de um apud: apagada (fica o texto escrito), sem data, sem título. */

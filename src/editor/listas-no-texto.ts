@@ -11,6 +11,7 @@ import type { Node as NoPM } from "@tiptap/pm/model";
 import { blocosDoEditor, NO_DA_LISTA_DE_REFERENCIAS } from "../documento/tiptap";
 import type { Bloco } from "../documento/modelo";
 import { blocosParaMontar, type ListasDoEditor } from "../citacoes/lista-no-editor";
+import type { PedacoDaLista } from "../citacoes/lista";
 import type { Posicao } from "./posicao";
 
 /** Quanto tempo esperar, depois das citações, para refazer as listas. */
@@ -103,6 +104,9 @@ export class ListasNoTexto extends EventTarget {
   blocoMudou() {
     this.avisar();
   }
+
+  /** A referência completa de uma obra para as notas do Apud (14d), quando o processador já a montou. */
+  referenciaDaNota = (id: string): PedacoDaLista[] | undefined => this.pronta?.dasNotas[id];
 
   /** O que o processador montou para o bloco que está em `pos`. */
   daPosicao(pos: number) {

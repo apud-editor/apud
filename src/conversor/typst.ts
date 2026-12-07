@@ -116,7 +116,8 @@ import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documen
 import type { ModeloResolvido } from "../modelos/tipos";
 import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
 import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
-import { comAsMudancas, referenciaDoBloco } from "../citacoes/lista-a-mao";
+import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
+import { pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
 
 /** Altura da linha simples, em "em" (vezes o tamanho da fonte), como no Word. */
 const LINHA_SIMPLES = 1.15;
@@ -540,8 +541,11 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const ondeAsConsultadas = prontas?.consultadas ? doc.blocos[prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? doc.blocos.findIndex((b) => b.tipo === "referencias")] : undefined;
   const jaSairam = new Set<Bloco>();
   const temObras = (b: Bloco) => (listaDoBloco.get(b)?.referencias.length ?? 0) > 0 || (b === ondeAsConsultadas && (prontas?.consultadas?.referencias.length ?? 0) > 0);
+  // As referências completas das notas do Apud (14d): como saem na lista, ou montadas sozinhas.
+  if (motor.obrasDasNotas.length && !prontas) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever as notas");
   const escrita: Escrita = {
     motor,
+    ...(motor.obrasDasNotas.length ? { referenciasDasNotas: referenciasDasNotas(prontas, doc.blocos) } : {}),
     semLista: !temLista,
     imagem: (id) => {
       const imagem = imagens.find((im) => im.id === id);
@@ -1674,6 +1678,12 @@ interface Escrita {
   notas?: Map<NotaDeRodape, string>;
   /** O Typst de uma referência cruzada (etapa 3g): "Tabela 2", com o link, ou o aviso de alvo apagado. */
   referencia?: (alvo: string) => string;
+  /** As referências completas das notas do Apud (14d, citacoes/notas.ts). */
+  referenciasDasNotas?: ReferenciasDasNotas;
+  /** Dentro de uma nota de rodapé da pessoa (14d): a citação sai na forma da nota, no lugar. */
+  naNota?: boolean;
+  /** Num lugar sem nota (14d, textosSemNota): os títulos e a identificação das ilustrações. */
+  semNota?: boolean;
 }
 
 /** Na APA, o destaque seu vai dentro da citação, depois do trecho em itálico: "[ênfase adicionada]". */
@@ -1744,7 +1754,7 @@ function comAsCitacoesProntas(motor: Motor, doc: Documento, prontas: CitacaoMont
   }
   if (prontas.length !== citacoes.length) throw new Error("as citações prontas do estilo importado não batem com as do texto");
   const porCitacao = new Map(citacoes.map((c, i) => [c, prontas[i]]));
-  return { ...motor, montar: (c) => porCitacao.get(c) ?? motor.montar(c) };
+  return { ...motor, montar: (c, forma, lugar) => porCitacao.get(c) ?? motor.montar(c, forma, lugar) };
 }
 
 /** Os pedaços de uma citação no formato do Typst (num estilo importado, também o negrito, o sobrescrito e o versalete). */
@@ -1862,7 +1872,7 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       const etiqueta = m.titulosComDestaque.get(b);
       // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g).
       const fora = m.dentroDeParte.has(b) ? ", outlined: false" : "";
-      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${trechosParaTypst(trechos, e)}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
+      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${trechosParaTypst(trechos, { ...e, semNota: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
       const regra = regraDoTituloComExcecao(b.nivel, b.excecoes, m);
       return regra ? `#[\n${regra.join("\n")}\n${titulo}\n]\n` : `${titulo}\n`;
     }
@@ -1919,7 +1929,7 @@ function parteParaTypst(b: ParteDepoisDoTexto, m: Medidas, e: Escrita): string {
   const { letra, quantas } = m.letras.get(b) ?? { letra: "A", quantas: 1 };
   const comLetra = quantas > 1 || r.sim(el, "letra quando há um só");
   const rotulo = escaparTexto(`${r.texto(el, "rótulo")}${comLetra ? ` ${letra}` : ""}`);
-  const titulo = temConteudo(b.trechos) ? trechosParaTypst(b.trechos, e) : "";
+  const titulo = temConteudo(b.trechos) ? trechosParaTypst(b.trechos, { ...e, semNota: true }) : "";
   const corpo = !titulo ? rotulo : r.sim(el, "título na linha de baixo") ? `${rotulo} \\ ${titulo}` : `${rotulo}${escaparTexto(SEPARADORES[r.texto(el, "separador")] ?? " – ")}${titulo}`;
   return `${tituloSemNumero(corpo, r, true)}\n`;
 }
@@ -2002,10 +2012,12 @@ function identificacao(b: Figura | Tabela, m: Medidas, e: Escrita, meio?: () => 
   // A etiqueta invisível que a lista e a referência cruzada procuram, junto do número (etapa 3g).
   const etiqueta = m.etiquetas.get(b);
   const marca = etiqueta ? `#metadata(none) <${etiqueta}>` : "";
-  const titulo = trechosParaTypst(b.titulo, e);
+  // A identificação também sai na lista de ilustrações: a citação do sistema de notas fica no lugar (14d).
+  const semNota: Escrita = { ...e, semNota: true };
+  const titulo = trechosParaTypst(b.titulo, semNota);
   meio?.();
-  const fonte = b.fontePropria ? escaparTexto(il.fonteSua) : trechosParaTypst(b.fonte, e);
-  const nota = b.nota ? trechosParaTypst(b.nota, e) : "";
+  const fonte = b.fontePropria ? escaparTexto(il.fonteSua) : trechosParaTypst(b.fonte, semNota);
+  const nota = b.nota ? trechosParaTypst(b.nota, semNota) : "";
   const linha = (conteudo: string, abaixo: string) => `#block(above: 0pt, below: ${abaixo}, sticky: true)[${conteudo}]`;
   // Um pouco de ar entre a imagem ou o último fio da tabela e a fonte, mesmo em espaço simples.
   const rodape = (conteudo: string) =>
@@ -2280,7 +2292,7 @@ function finalDoTitulo(trechos: Trecho[], m: Medidas): string {
  */
 function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Trecho[], m: Medidas, e: Escrita): string {
   const { trechos } = numeroETexto(titulo, m);
-  const corpo = `${trechosParaTypst(trechos, e)}${finalDoTitulo(trechos, m)}`;
+  const corpo = `${trechosParaTypst(trechos, { ...e, semNota: true })}${finalDoTitulo(trechos, m)}`;
   // Com exceção de destaque ou de maiúsculas, o destaque é o do título; senão, o do nível.
   const ex = titulo.excecoes;
   const proprio = ex && (ex.destaque !== undefined || ex["maiúsculas sozinho"] !== undefined);
@@ -2360,18 +2372,31 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
   return posicionarEnfase(trechos, e.enfase)
     .map((t) => {
       if (ehCitacao(t)) {
-        const c = e.motor.montar(t.citacao);
-        return (e.naTabela || e.semLista ? "" : c.obras.map(() => MARCA_DA_OBRA).join("")) + pedacosParaTypst(c.pedacos);
+        const c = e.motor.montar(t.citacao, undefined, e.naNota ? "nota" : e.semNota ? "sem nota" : "texto");
+        return (e.naTabela || e.semLista ? "" : c.obras.map(() => MARCA_DA_OBRA).join("")) + pedacosParaTypst(c.pedacos) + (c.nota ? notaDoApudParaTypst(c.nota, e) : "");
       }
-      // A forma da nota (fonte, filete, linhas seguintes) está no #show footnote.entry.
+      // A forma da nota (fonte, filete, linhas seguintes) está no #show footnote.entry. A nota conta
+      // no motor (14d: uma numeração só com as do Apud), antes das citações de dentro dela.
       if (ehNota(t)) {
+        e.motor.notaDaPessoa();
         const etiqueta = e.notas?.get(t.nota);
-        return `#footnote[${trechosParaTypst(t.nota.trechos, e)}]${etiqueta ? `<${etiqueta}>` : ""}`;
+        return `#footnote[${trechosParaTypst(t.nota.trechos, { ...e, naNota: true })}]${etiqueta ? `<${etiqueta}>` : ""}`;
       }
       if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada.alvo) : escaparTexto(REFERENCIA_SEM_ALVO);
       return textoComMarcas(t);
     })
     .join("");
+}
+
+/**
+ * Uma nota do Apud (14d): numerada, uma nota de rodapé com a forma das notas
+ * da pessoa (o mesmo #show footnote.entry), colada na palavra de antes, como a
+ * chamada sobrescrita (o espaço que a pessoa deixou antes da citação sai); sem
+ * número, o conteúdo no lugar (dentro da nota da pessoa, num título).
+ */
+function notaDoApudParaTypst(nota: NotaMontada, e: Escrita): string {
+  const conteudo = pedacosDaNota(nota, e.referenciasDasNotas).map(pedacoDaListaParaTypst).join("");
+  return nota.numero === undefined ? conteudo : `#h(0pt, weak: true)#footnote[${conteudo}]`;
 }
 
 /** Um pedaço de texto com as marcas (sobrescrito, itálico, negrito). */

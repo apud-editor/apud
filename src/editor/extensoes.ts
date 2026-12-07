@@ -26,6 +26,7 @@ import {
 import type { Citacao } from "../documento/modelo";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
+import { pedacosDaNota, type ReferenciasDasNotas } from "../citacoes/notas";
 import { arrobaRapido, arrobaDoPontoEVirgula, ControleDoArroba } from "./arroba";
 import { ListasNoTexto } from "./listas-no-texto";
 import { ControleDaEdicaoDaCitacao, pedirEdicao } from "./edicao-da-citacao";
@@ -510,7 +511,25 @@ export type DescreverCitacao = (c: Citacao) => string;
 const descricaoSimples: DescreverCitacao = (c) => (c.tipo === "sem-referencia" ? `(${c.texto})` : "[citação]");
 
 
-export function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesNoTexto, janela: ControleDaJanela, edicao: ControleDaEdicaoDaCitacao) {
+/**
+ * O número de uma nota do Apud (14d) na citação do editor: o navegador o conta
+ * com as notas da pessoa (o contador "nota-de-rodape" do CSS), na ordem do
+ * texto, como o PDF numera as notas.
+ */
+function marcaDaNotaDoApud(): HTMLElement {
+  const sup = document.createElement("sup");
+  sup.className = "nota-do-apud";
+  return sup;
+}
+
+export function citacaoNoEditor(
+  descrever: DescreverCitacao,
+  citacoes: CitacoesNoTexto,
+  janela: ControleDaJanela,
+  edicao: ControleDaEdicaoDaCitacao,
+  /** A referência completa de uma obra para as notas do Apud (14d), quando o processador já a montou. */
+  referenciaDaNota: ReferenciasDasNotas = () => undefined,
+) {
   return Node.create({
     name: NO_DA_CITACAO,
     group: "inline",
@@ -541,7 +560,8 @@ export function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesN
     // Ao copiar para fora do Apud, a citação vai escrita na norma.
     renderText({ node }) {
       const m = citacoes.textoDe(node);
-      if (m) return m.pedacos.map((p) => p.texto).join("");
+      // A nota do Apud (14d) não vai junto: fora do Apud, o número dela não teria nota; a que sai no lugar, vai.
+      if (m) return [...m.pedacos, ...(m.nota && m.nota.numero === undefined ? pedacosDaNota(m.nota) : [])].map((p) => p.texto).join("");
       return node.attrs.dados ? descrever(node.attrs.dados) : "";
     },
     addKeyboardShortcuts() {
@@ -587,19 +607,27 @@ export function citacaoNoEditor(descrever: DescreverCitacao, citacoes: CitacoesN
           // que a pessoa deixou antes dela não aparece. Sem espaço antes, nada a colar.
           const pos = getPos();
           const antes = typeof pos === "number" ? editor.state.doc.resolve(pos).nodeBefore : null;
-          const cola = chamadaColaNaPalavra(m?.pedacos, antes?.isText ? antes.text : undefined);
+          const textoAntes = antes?.isText ? antes.text : undefined;
+          // O número da nota do Apud (14d) também cola, como no PDF, quando a citação não deixa nada no texto.
+          const cola = chamadaColaNaPalavra(m?.pedacos, textoAntes) || (!!m && m.nota?.numero !== undefined && !m.pedacos.length && /\s$/.test(textoAntes ?? ""));
           if (desenhado && desenhado.dados === dados && desenhado.m === m && desenhado.cola === cola) return;
           desenhado = { dados, m, cola };
           const avisos = m?.avisos ?? [];
           const apagada = avisos.some((a) => a.tipo === "referencia-apagada");
           dom.className = `citacao${avisos.length ? (apagada ? " aviso-grave" : " aviso") : ""}${cola ? " cola" : ""}`;
           // O que a citação diz e o que falta nela vêm no cartão ao passar o mouse (cartao-da-citacao.ts).
-          dom.replaceChildren(...(m ? pedacosNoDom(m.pedacos) : [document.createTextNode(dados ? descrever(dados) : "")]));
-          dom.setAttribute("aria-label", `Citação ${dom.textContent}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);
+          // No sistema de notas (14d), o número da nota do Apud, na conta das notas da pessoa (o contador do CSS);
+          // num título, a nota sai no lugar.
+          const nota = m?.nota;
+          const daNota = nota ? pedacosDaNota(nota, referenciaDaNota) : [];
+          const comANota = nota?.numero !== undefined ? [marcaDaNotaDoApud()] : pedacosNoDom(daNota);
+          dom.replaceChildren(...(m ? [...pedacosNoDom(m.pedacos), ...comANota] : [document.createTextNode(dados ? descrever(dados) : "")]));
+          const comNota = nota?.numero !== undefined ? `${m!.pedacos.length ? ", " : ""}nota: ${daNota.map((p) => p.texto).join("")}` : "";
+          dom.setAttribute("aria-label", `Citação ${dom.textContent}${comNota}${avisos.length ? ". Com aviso: " + avisos.map((a) => a.mensagem).join(" ") : ""}. Enter para editar.`);
         };
         desenhar();
         citacoes.addEventListener("mudou", desenhar);
-        dom.addEventListener("mouseenter", () => agendarOCartao(dom, () => conteudoDoCartao(citacoes.textoDe(atual), citacoes.referencias())));
+        dom.addEventListener("mouseenter", () => agendarOCartao(dom, () => conteudoDoCartao(citacoes.textoDe(atual), citacoes.referencias(), referenciaDaNota)));
         dom.addEventListener("mouseleave", esconderOCartao);
         dom.addEventListener("click", () => {
           esconderOCartao();
@@ -802,7 +830,7 @@ export function extensoesDoApud(
     // O ";" logo depois de uma citação entre parênteses: escolher outra obra para a mesma citação (parte 3i).
     ...(rapido.outraObra ? [arrobaDoPontoEVirgula(rapido.outraObra, janela)] : []),
     reconhecerCitacaoEscrita(rapido.reconhecimento),
-    citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao()),
+    citacaoNoEditor(descrever, citacoes, janela, rapido.edicao ?? new ControleDaEdicaoDaCitacao(), listas.referenciaDaNota),
     listaDeReferenciasNoEditor(aparencia, listas),
     referenciaDaObraNoEditor(listas),
     ...nosDaFase3(controles, { citacoes, referencias }),

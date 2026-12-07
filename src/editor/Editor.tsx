@@ -53,6 +53,7 @@ import { numeraSozinho } from "../modelos/titulos";
 import { textoNoModelo } from "../modelos/embutidos";
 import { rotuloDaParte } from "./partes-na-tela";
 import { AjustesDoBloco, ControleDosAjustes, QuadroNaBarra, type MudarTodos } from "./Ajustes";
+import { chamadaComANota } from "../citacoes/notas";
 
 interface Props {
   /** Os blocos do texto. As referências não passam pelo editor: a tela do trabalho as guarda. */
@@ -1325,7 +1326,7 @@ function LinhaDoArroba({
         <span className="obra-titulo">{r.titulo}</span>
         {previa && (
           <span className="obra-previa">
-            <PedacosDaCitacao pedacos={previa.pedacos} />
+            <PedacosDaCitacao pedacos={chamadaComANota(previa)} />
           </span>
         )}
       </button>

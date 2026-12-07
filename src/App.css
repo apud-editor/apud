@@ -1711,6 +1711,12 @@ button.linha:hover {
   color: var(--tinta-suave);
   font-size: 12.5px;
 }
+/* A nota do Apud (14d), como sai no rodapé: separada da obra por um fio. */
+.cartao-nota {
+  padding-top: 6px;
+  border-top: 1px solid var(--borda);
+  font-size: 12.5px;
+}
 .cartao-aviso {
   padding-left: 8px;
   border-left: 3px solid var(--aviso-realce);
@@ -2255,6 +2261,13 @@ button.linha:hover {
   cursor: pointer;
 }
 .texto .nota-de-rodape::before {
+  content: counter(nota-de-rodape);
+}
+/* A nota do Apud (14d): o número dela, dentro da citação, conta com as notas da pessoa (uma numeração só, como no PDF). */
+.texto .citacao .nota-do-apud {
+  counter-increment: nota-de-rodape;
+}
+.texto .citacao .nota-do-apud::before {
   content: counter(nota-de-rodape);
 }
 .texto .nota-de-rodape:hover,

@@ -18,8 +18,9 @@ import { prenderTab } from "./foco";
 import { FormasDoAutor } from "./FormasDoAutor";
 import { exemploDaForma, type FormaNoTexto } from "../citacoes/leve";
 import { Icone } from "./icones";
-import { pedacosComoTexto } from "../citacoes/motor";
+import { pedacosComoTexto, textoAutomatico } from "../citacoes/motor";
 import { textoDaCitacaoAMao, trechosDaCitacao } from "../citacoes/a-mao-na-tela";
+import { chamadaComANota } from "../citacoes/notas";
 
 interface Props {
   estado: EstadoDaJanela;
@@ -156,7 +157,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
   );
 
   // O que o Apud escreveria agora, com o itálico entre asteriscos: de onde começa o texto à mão e o que "Automático" mostra.
-  const automaticoAgora = resultado ? pedacosComoTexto(resultado.automatica ?? resultado.pedacos) : "";
+  const automaticoAgora = resultado ? pedacosComoTexto(textoAutomatico(resultado)) : "";
   const escreverAMao = () => {
     setTextoMao(automaticoAgora);
     mudar({ aMao: { texto: trechosDaCitacao(automaticoAgora), automatica: automaticoAgora } });
@@ -370,7 +371,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
           {resultado ? (
             <>
               <span className="janela-texto">
-                <PedacosDaCitacao pedacos={resultado.pedacos} />
+                <PedacosDaCitacao pedacos={chamadaComANota(resultado)} />
               </span>
               {resultado.automatica && (
                 <span className="jc-automatica">

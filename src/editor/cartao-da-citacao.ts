@@ -6,6 +6,7 @@
 
 import type { Referencia } from "../documento/modelo";
 import type { CitacaoMontada } from "../citacoes/motor";
+import { notaSemAsReferencias, pedacosDaNota, type ReferenciasDasNotas } from "../citacoes/notas";
 import { resumoDaReferencia } from "../referencias/lista";
 import { ondeFica } from "./posicao";
 import { posicaoDoRetangulo, topoLivre } from "./seguir";
@@ -25,6 +26,11 @@ export interface ConteudoDoCartao {
   mais: number;
   /** O que falta na citação (a mesma frase do aviso da janelinha). */
   avisos: string[];
+  /**
+   * A nota do Apud (14d), como sai: "Nota 2: SILVA, 2020, p. 15.". Com a
+   * referência completa quando o processador já a montou.
+   */
+  nota?: string;
 }
 
 /** Quantas obras cabem no cartão: uma citação "(A; B; C; D)" não vira uma lista comprida. */
@@ -43,10 +49,12 @@ function numeroDaCitacao(texto: string): string | undefined {
  * e sem aviso). `referencias` são as obras do trabalho. O ano leva a letra (2020a) quando a citação é de
  * uma obra só e o texto da citação a mostra.
  */
-export function conteudoDoCartao(montada: CitacaoMontada | undefined, referencias: Referencia[]): ConteudoDoCartao | null {
+export function conteudoDoCartao(montada: CitacaoMontada | undefined, referencias: Referencia[], referenciaDaNota?: ReferenciasDasNotas): ConteudoDoCartao | null {
   if (!montada) return null;
   const porId = new Map(referencias.map((r) => [r.id, r]));
-  const texto = montada.pedacos.map((p) => p.texto).join("");
+  const chamada = montada.pedacos.map((p) => p.texto).join("");
+  // No sistema de notas (14d), o ano e a letra estão na nota: a forma curta dela também conta.
+  const texto = montada.nota ? `${chamada} ${notaSemAsReferencias(montada.nota).map((p) => p.texto).join("")}` : chamada;
   // Na ordem em que o texto da citação as escreve (a norma pode pôr as obras em ordem alfabética): o cartão
   // segue o que a pessoa lê. O que o texto não mostra (um autor só por sigla) fica depois, como veio.
   const ondeAparece = (r: Referencia): number => {
@@ -63,13 +71,14 @@ export function conteudoDoCartao(montada: CitacaoMontada | undefined, referencia
   const doCartao = obras.slice(0, OBRAS_NO_CARTAO).map((r): ObraNoCartao => {
     const { autores, ano, titulo } = resumoDaReferencia(r);
     const comLetra = obras.length === 1 ? texto.match(new RegExp(`\\b(${ano}[a-z])\\b`))?.[1] : undefined;
-    const numero = obras.length === 1 ? numeroDaCitacao(texto) : undefined;
+    const numero = obras.length === 1 ? numeroDaCitacao(chamada) : undefined;
     return { autores, ano: comLetra ?? ano, titulo, ...(numero ? { numero } : {}) };
   });
   // As mensagens vêm para seguir o "Atenção:" da janelinha, em minúscula: aqui abrem a frase.
   const avisos = [...new Set(montada.avisos.map((a) => a.mensagem.charAt(0).toUpperCase() + a.mensagem.slice(1)))];
-  if (!doCartao.length && !avisos.length) return null;
-  return { obras: doCartao, mais: Math.max(0, obras.length - OBRAS_NO_CARTAO), avisos };
+  const nota = montada.nota?.numero !== undefined ? `Nota ${montada.nota.numero}: ${pedacosDaNota(montada.nota, referenciaDaNota).map((p) => p.texto).join("")}` : undefined;
+  if (!doCartao.length && !avisos.length && !nota) return null;
+  return { obras: doCartao, mais: Math.max(0, obras.length - OBRAS_NO_CARTAO), avisos, ...(nota ? { nota } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -115,6 +124,12 @@ function desenhar(c: ConteudoDoCartao): HTMLElement {
     titulo.textContent = o.titulo;
     obra.append(linha, titulo);
     el.append(obra);
+  }
+  if (c.nota) {
+    const nota = document.createElement("div");
+    nota.className = "cartao-nota";
+    nota.textContent = c.nota;
+    el.append(nota);
   }
   if (c.mais) {
     const mais = document.createElement("div");
