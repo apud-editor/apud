@@ -61,3 +61,28 @@ describe("os controles da janelinha do bloco", () => {
     expect(l.blocosDaObra()).toEqual([]);
   });
 });
+
+describe("as listas sem bloco de lista, quando o Apud monta as notas (14e)", () => {
+  const comCitacao = doc([{ tipo: "paragrafo", trechos: [{ citacao: { tipo: "parenteses", obras: [{ referencia: "silva" }] } }] }]);
+  const semCitacao = doc([{ tipo: "paragrafo", trechos: [{ texto: "só texto" }] }]);
+  const rodar = async (d: typeof comCitacao, montaNotas: boolean) => {
+    let pedidos = 0;
+    const l = new ListasNoTexto(async () => {
+      pedidos++;
+      return null;
+    }, () => montaNotas);
+    l.ligar({ state: { doc: d } });
+    l.recalcular();
+    await Promise.resolve();
+    return pedidos;
+  };
+
+  it("com notas do Apud e citações, o processador é chamado mesmo sem bloco: o editor mostra a nota completa", async () => {
+    expect(await rodar(comCitacao, true)).toBe(1);
+  });
+
+  it("sem notas do Apud, ou sem citação, nada a montar sem o bloco (como era)", async () => {
+    expect(await rodar(comCitacao, false)).toBe(0);
+    expect(await rodar(semCitacao, true)).toBe(0);
+  });
+});

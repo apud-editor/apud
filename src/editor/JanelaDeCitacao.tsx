@@ -20,13 +20,16 @@ import { exemploDaForma, type FormaNoTexto } from "../citacoes/leve";
 import { Icone } from "./icones";
 import { pedacosComoTexto, textoAutomatico } from "../citacoes/motor";
 import { textoDaCitacaoAMao, trechosDaCitacao } from "../citacoes/a-mao-na-tela";
-import { chamadaComANota } from "../citacoes/notas";
+import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
+import { arrumarExpressoes, comExpressao, expressoesDaObra, podeLigarOEtSeq, type ExpressaoDaJanela } from "../citacoes/expressoes-da-janela";
 
 interface Props {
   estado: EstadoDaJanela;
   referencias: Referencia[];
   /** Como a citação ficaria na norma (o motor de citações). Devolve null se não der para montar. */
   previa: PreviaDaCitacao;
+  /** A referência completa da obra para a nota (14e), quando o processador já a montou: a primeira vez mostra a completa. */
+  referenciaDaNota?: ReferenciasDasNotas;
   aoConfirmar: (c: Citacao) => void;
   aoRemover: () => void;
   aoFechar: () => void;
@@ -34,7 +37,15 @@ interface Props {
   aoEscreverArroba: () => void;
   /** Abre a gaveta de referências para cadastrar uma fonte. */
   aoCadastrar?: () => void;
+  /** A citação vai em nota (o sistema de notas do Apud ou um estilo de notas): passim, Cf. e et seq. (14e). */
+  citacaoEmNotas?: boolean;
 }
+
+const EXPRESSOES: { id: ExpressaoDaJanela; rotulo: string; italico: boolean }[] = [
+  { id: "cf", rotulo: "Cf.", italico: true },
+  { id: "passim", rotulo: "passim", italico: true },
+  { id: "etseq", rotulo: "et seq.", italico: true },
+];
 
 /** Quantas obras a lista da janela mostra de uma vez; as outras aparecem ao digitar mais. */
 const MAXIMO_NA_LISTA = 20;
@@ -51,7 +62,7 @@ const MAXIMO_NA_LISTA = 20;
  * Os campos são os mesmos em qualquer norma e em qualquer sistema de citação: o texto
  * da citação vem sempre do motor (o `previa`).
  */
-export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirmar, aoRemover, aoFechar, aoEscreverArroba, aoCadastrar }: Props) {
+export default function JanelaDeCitacao({ estado, referencias, previa, referenciaDaNota, aoConfirmar, aoRemover, aoFechar, aoEscreverArroba, aoCadastrar, citacaoEmNotas = false }: Props) {
   const [f, setF] = useState<FormularioDeCitacao>(() => (estado.citacao ? citacaoParaFormulario(estado.citacao) : formularioNovo()));
   const [abertas, setAbertas] = useState<Set<IdDaSecao>>(() => {
     const em = new Set(secoesEmUso(estado.citacao ? citacaoParaFormulario(estado.citacao) : formularioNovo()));
@@ -99,9 +110,13 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
     setErros([]);
   };
   const mudarObra = (indice: number, parcial: Partial<ObraNoFormulario>) => {
-    setF((atual) => ({ ...atual, obras: atual.obras.map((o, i) => (i === indice ? { ...o, ...parcial } : o)) }));
+    // Sem página, o et seq. não faz sentido: sai (14e).
+    setF((atual) => ({ ...atual, obras: atual.obras.map((o, i) => (i === indice ? arrumarExpressoes({ ...o, ...parcial }) : o)) }));
     setErros([]);
   };
+  /** Liga ou desliga passim, Cf. ou et seq. na obra (14e): escreve em "Antes", "Depois" e na página. */
+  const alternarExpressao = (indice: number, qual: ExpressaoDaJanela) =>
+    setF((atual) => ({ ...atual, obras: atual.obras.map((o, i) => (i === indice ? comExpressao(o, qual, !expressoesDaObra(o)[qual]) : o)) }));
   const erroDe = (campo: string) => erros.find((e) => e.campo === campo)?.mensagem;
 
   const alternarSecao = (id: IdDaSecao) =>
@@ -283,9 +298,31 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
                         id={`citacao-pagina-${i}`}
                         className="curto"
                         value={o.valor}
+                        disabled={citacaoEmNotas && expressoesDaObra(o).passim}
                         placeholder={o.onde === "pagina" ? "Página, ex.: 15 ou 4-5" : o.onde === "tempo" ? "Tempo, ex.: 1:56" : "7"}
                         onChange={(ev) => mudarObra(i, { valor: ev.target.value })}
                       />
+                      {citacaoEmNotas && (
+                        <span className="jc-expressoes" role="group" aria-label={`Expressões latinas${linhas.length > 1 ? ` da obra ${i + 1}` : ""}`}>
+                          {EXPRESSOES.map((x) => {
+                            const ligada = expressoesDaObra(o)[x.id];
+                            const semPagina = x.id === "etseq" && !ligada && !podeLigarOEtSeq(o);
+                            return (
+                              <button
+                                key={x.id}
+                                type="button"
+                                className={`jc-expressao ${ligada ? "on" : ""}`}
+                                aria-pressed={ligada}
+                                disabled={semPagina}
+                                title={semPagina ? "Escreva a página primeiro" : x.id === "passim" ? "No lugar da página" : x.id === "cf" ? "Antes da obra" : "Depois da página"}
+                                onClick={() => alternarExpressao(i, x.id)}
+                              >
+                                <i>{x.rotulo}</i>
+                              </button>
+                            );
+                          })}
+                        </span>
+                      )}
                       {o.onde !== "pagina" && (
                         <span className="dica-form">
                           {o.onde === "tempo" ? "tempo do vídeo ou áudio" : o.rotulo.trim() ? `tipo: ${o.rotulo.trim()}` : "tipo do localizador em “Tempo do vídeo…”, abaixo"}
@@ -371,7 +408,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, aoConfirm
           {resultado ? (
             <>
               <span className="janela-texto">
-                <PedacosDaCitacao pedacos={chamadaComANota(resultado)} />
+                <PedacosDaCitacao pedacos={chamadaComANota(resultado, referenciaDaNota)} />
               </span>
               {resultado.automatica && (
                 <span className="jc-automatica">

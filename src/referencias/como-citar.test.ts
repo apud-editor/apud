@@ -13,7 +13,8 @@ import { modeloParaSalvar } from "../telas/salvar-como-modelo";
 import { comAsMudancas } from "../citacoes/lista-a-mao";
 import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
 import { montarTodas } from "../citacoes/todas";
-import { ajustesComComoCitar, comoCitar, comoCitarNoEditor, escolhasDoTrabalho, linhasDaParte, modeloComComoCitar } from "./como-citar";
+import { ajustesComEscolha } from "./escolhas";
+import { ajustesComComoCitar, comoCitar, comoCitarNoEditor, escolhasDoTrabalho, grupoDasNotasNoEditor, linhasDaParte, modeloComComoCitar } from "./como-citar";
 
 vi.setConfig({ testTimeout: 60_000 });
 
@@ -312,5 +313,100 @@ describe("as linhas do painel do Editor de modelo (14b-2)", () => {
   it("as outras partes e um modelo sem estilo ficam como estão", () => {
     expect(linhasDaParte("d-autores", ["citação, autor na chamada"], c())).toEqual(["citação, autor na chamada"]);
     expect(linhasDaParte("d-sistema", sistema, undefined)).toEqual(sistema);
+  });
+});
+
+describe("o grupo “Notas” das Escolhas do autor (14e)", () => {
+  const abnt = carregarModelo("abnt.txt");
+  const emNotas = { "sistema de chamada": "notas" };
+  const doGrupo = (ajustes: Record<string, string>) => escolhasDoTrabalho(abnt, ajustes).filter((e) => e.grupo === "Notas");
+
+  it("só com “Notas (ABNT)”, logo depois de “Como citar”: as quatro regras das notas e as três da Nota de rodapé", () => {
+    expect(doGrupo({})).toEqual([]);
+    expect(doGrupo({ "sistema de chamada": "numérico" })).toEqual([]);
+    const todas = escolhasDoTrabalho(abnt, emNotas);
+    expect(todas[0].chave).toBe("como citar");
+    expect(doGrupo(emNotas).map((e) => e.nome)).toEqual([
+      "Notas da mesma obra, depois da primeira",
+      "Autor na nota curta",
+      "Expressões latinas nas notas",
+      "Destaque das expressões latinas",
+      "Numeração das notas",
+      "Lugar das notas",
+    ]);
+    expect(todas.slice(1, 7).every((e) => e.grupo === "Notas")).toBe(true);
+    expect(doGrupo(emNotas).map((e) => e.chave).slice(-2)).toEqual(["Nota de rodapé › numeração das notas", "Nota de rodapé › lugar das notas"]);
+  });
+
+  it("o título das notas de fim só aparece com as notas no fim", () => {
+    const chaves = (a: Record<string, string>) => doGrupo(a).map((e) => e.chave);
+    expect(chaves(emNotas)).not.toContain("Nota de rodapé › título das notas de fim");
+    const comLugar = { ...emNotas, "Nota de rodapé › lugar das notas": "no fim do trabalho" };
+    const titulo = doGrupo(comLugar).find((e) => e.chave === "Nota de rodapé › título das notas de fim")!;
+    expect(titulo).toMatchObject({ tipo: "texto", atual: "Notas", padrao: "Notas" });
+  });
+
+  it("o valor do trabalho vale; um valor que não é opção é ignorado", () => {
+    const lugar = (a: Record<string, string>) => doGrupo(a).find((e) => e.nome === "Lugar das notas")!.atual;
+    expect(lugar(emNotas)).toBe("no pé da página");
+    expect(lugar({ ...emNotas, "Nota de rodapé › lugar das notas": "no fim de cada capítulo" })).toBe("no fim de cada capítulo");
+    expect(lugar({ ...emNotas, "Nota de rodapé › lugar das notas": "inventado" })).toBe("no pé da página");
+  });
+
+  it("sem as quatro regras no resto da lista (elas estão no grupo)", () => {
+    const resto = escolhasDoTrabalho(abnt, emNotas).filter((e) => e.grupo !== "Notas").map((e) => e.chave);
+    expect(resto).not.toContain("notas, forma das seguintes");
+    expect(resto).not.toContain("expressões latinas");
+  });
+
+  it("ida e volta de cada escolha do grupo: o PDF e o .apud voltam idênticos", () => {
+    const trabalho = (ajustes: Record<string, Record<string, string>>): Trabalho => ({ nome: "T", modelo: abnt, ajustes, criadoEm: "2026-12-07T00:00:00.000Z", modificadoEm: "2026-12-07T00:00:00.000Z", documento: doc() });
+    const comoNotas = ajustesComComoCitar({}, "ABNT", comoCitar(abnt)!, "sistema:notas");
+    const antesTypst = typst(abnt, comoNotas.ABNT);
+    const antesApud = escreverArquivo(trabalho(comoNotas));
+    for (const e of doGrupo(comoNotas.ABNT)) {
+      const outro = e.tipo === "texto" ? "Anotações" : e.opcoes.find((o) => o !== e.padrao)!;
+      const ligado = ajustesComEscolha(comoNotas, "ABNT", e.chave, outro, e.padrao);
+      expect(ligado.ABNT[e.chave]).toBe(outro);
+      const volta = ajustesComEscolha(ligado, "ABNT", e.chave, e.padrao, e.padrao);
+      expect(volta).toEqual(comoNotas);
+      expect(typst(abnt, volta.ABNT)).toBe(antesTypst);
+      expect(escreverArquivo(trabalho(volta))).toBe(antesApud);
+    }
+  });
+
+  it("o grupo muda o PDF: o lugar no fim do trabalho põe o bloco de notas", () => {
+    const fim = typst(abnt, { ...emNotas, "Nota de rodapé › lugar das notas": "no fim do trabalho" });
+    expect(fim).not.toBe(typst(abnt, emNotas));
+  });
+});
+
+describe("o grupo “Notas” no Editor de modelo (14e)", () => {
+  const abnt = carregarModelo("abnt.txt");
+  const novo = () => modeloAPartirDe(abnt, "Faculdade X", { codigo: "m-1a2b3c4d", data: "07/12/2026" });
+  const como = (m: ReturnType<typeof novo>) => comoCitarNoEditor(abnt, porCimaDe(abnt, m))!;
+
+  it("só com “Notas (ABNT)”; as quatro regras saem do bloco de cima e vão para o grupo, com as três da Nota de rodapé", () => {
+    expect(grupoDasNotasNoEditor(porCimaDe(abnt, novo()), como(novo()))).toBeUndefined();
+    const r = modeloComComoCitar(abnt, novo(), como(novo()), "sistema:notas", doApud);
+    if (!r.ok) throw new Error(r.erro);
+    const modelo = porCimaDe(abnt, r.modelo);
+    const c = como(r.modelo);
+    const grupo = grupoDasNotasNoEditor(modelo, c)!;
+    expect(grupo.titulo).toBe("Notas");
+    expect(grupo.partes.map((p) => p.elemento)).toEqual(["citacoes", "nota"]);
+    expect(grupo.partes[1].linhas).toEqual(["numeração das notas", "lugar das notas", "título das notas de fim"]);
+    const sistema = ["sistema de chamada", "citação, forma do número", "notas, forma das seguintes", "notas, autor na forma curta", "expressões latinas", "expressões latinas, destaque", "sistema numérico, com notas explicativas"];
+    expect(linhasDaParte("d-sistema", sistema, c)).toEqual(["sistema numérico, com notas explicativas"]);
+  });
+
+  it("escolher “Notas” e voltar ao autor e data deixa o modelo como era", () => {
+    const antes = novo();
+    const ligado = modeloComComoCitar(abnt, antes, como(antes), "sistema:notas", doApud);
+    if (!ligado.ok) throw new Error(ligado.erro);
+    expect(valorEfetivo(porCimaDe(abnt, ligado.modelo), "citacoes", "sistema de chamada")?.texto).toBe("notas");
+    const volta = modeloComComoCitar(abnt, ligado.modelo, como(ligado.modelo), "sistema:autor-data", doApud);
+    if (!volta.ok) throw new Error(volta.erro);
+    expect(volta.modelo).toEqual(antes);
   });
 });

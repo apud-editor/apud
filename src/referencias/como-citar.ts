@@ -19,6 +19,9 @@ import { ehEstiloDoApud, ESTILOS_PRONTOS, estiloPronto, type EstiloDoModelo } fr
 import { AJUSTE_DO_ESTILO, estiloEscolhido } from "../modelos/ajustes";
 import { comEstiloImportado } from "../modelos/arquivo-de-modelo";
 import { SISTEMAS_DE_CHAMADA } from "../modelos/citacoes";
+import { LUGARES_DAS_NOTAS, NUMERACOES_DAS_NOTAS } from "../modelos/elementos";
+import { chaveDaEscolha } from "../modelos/excecoes";
+import { notaDaNotaDeRodape } from "../modelos/notas-das-regras";
 import { tituloDoEstiloImportado } from "../modelos/galeria";
 import { valorEfetivo } from "../modelos/herdar";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -136,7 +139,20 @@ export function ajustesComComoCitar(ajustes: AjustesDoTrabalho, norma: string, c
 const REGRAS_DO_NUMERO = ["citação, forma do número", "referências, forma do número"].map(normalizar);
 
 /** As escolhas que só valem no sistema de notas do Apud (14d): a forma das notas seguintes e o autor na forma curta. */
-const REGRAS_DAS_NOTAS = ["notas, forma das seguintes", "notas, autor na forma curta", "expressões latinas", "expressões latinas, destaque"].map(normalizar);
+export const REGRAS_DAS_NOTAS = ["notas, forma das seguintes", "notas, autor na forma curta", "expressões latinas", "expressões latinas, destaque"].map(normalizar);
+
+/** O grupo "Notas" das Escolhas do autor e do Editor de modelo (14e). */
+export const GRUPO_DAS_NOTAS = "Notas";
+
+/**
+ * As três propriedades da Nota de rodapé que o grupo "Notas" junta com as regras das notas (14e): a numeração, o
+ * lugar e o título das notas de fim. O Painel da Nota de rodapé continua com as mesmas três: lêem e gravam a mesma coisa.
+ */
+const PROPRIEDADES_DAS_NOTAS = [
+  { propriedade: "numeração das notas", nome: "Numeração das notas", explicacao: "Contínua no trabalho todo, como a NBR 10520:2023 pede, ou recomeçando a cada capítulo.", opcoes: Object.values(NUMERACOES_DAS_NOTAS) as string[] },
+  { propriedade: "lugar das notas", nome: "Lugar das notas", explicacao: "No pé da página, no fim de cada capítulo ou no fim do trabalho (antes da lista de referências).", opcoes: Object.values(LUGARES_DAS_NOTAS) as string[] },
+  { propriedade: "título das notas de fim", nome: "Título das notas de fim", explicacao: "O título do bloco de notas, quando elas saem no fim.", opcoes: [] as string[] },
+];
 
 /** O sistema de chamada que vale no trabalho é o de notas do Apud (14d). */
 export function comoCitarEhNotasDoApud(c: ComoCitar | undefined): boolean {
@@ -168,7 +184,36 @@ export function escolhasDoTrabalho(modelo: ModeloResolvido, ajustes: Record<stri
     atual: c.atual,
     rotulos: Object.fromEntries(c.opcoes.map((o) => [o.id, o.rotulo])),
   };
-  return [como, ...resto];
+  const grupo = grupoDasNotas(modelo, ajustes, c, resto);
+  const noGrupo = new Set(grupo.map((e) => e.chave));
+  return [como, ...grupo, ...resto.filter((e) => !noGrupo.has(e.chave))];
+}
+
+/** O grupo "Notas" aparece com as notas do Apud (as regras e as três da Nota de rodapé) e num estilo de notas importado (só as três). */
+export function temGrupoDeNotas(modelo: ModeloResolvido, c: ComoCitar): boolean {
+  return comoCitarEhNotasDoApud(c) || ((c.atual === "modelo" || c.atual === ESTILO_PROPRIO) && !!perfilDeCitacoes(modelo).estiloDeNotas);
+}
+
+/** O grupo "Notas" das Escolhas do autor (14e): as regras do sistema de notas e as três propriedades da Nota de rodapé. */
+function grupoDasNotas(modelo: ModeloResolvido, ajustes: Record<string, string>, c: ComoCitar, regras: EscolhaDoAutor[]): EscolhaDoAutor[] {
+  if (!temGrupoDeNotas(modelo, c)) return [];
+  const dados = new Map(Object.entries(ajustes).map(([k, v]) => [normalizar(k), v]));
+  const dasRegras = regras.filter((e) => REGRAS_DAS_NOTAS.includes(e.chave)).map((e) => ({ ...e, grupo: GRUPO_DAS_NOTAS }));
+  const daNota: EscolhaDoAutor[] = [];
+  for (const p of PROPRIEDADES_DAS_NOTAS) {
+    const padrao = valorEfetivo(modelo, "nota", p.propriedade)?.texto;
+    if (padrao === undefined) continue;
+    const chave = chaveDaEscolha("nota", p.propriedade);
+    const ajustado = dados.get(normalizar(chave));
+    const texto = p.opcoes.length === 0;
+    const atual = ajustado !== undefined && (texto || p.opcoes.includes(ajustado)) ? ajustado : padrao;
+    const lugar = daNota.find((e) => e.chave === chaveDaEscolha("nota", "lugar das notas"))?.atual;
+    // O título só vale com as notas no fim.
+    if (texto && lugar === LUGARES_DAS_NOTAS.pe) continue;
+    const nota = notaDaNotaDeRodape(p.propriedade);
+    daNota.push({ chave, nome: p.nome, explicacao: p.explicacao, opcoes: p.opcoes, padrao, atual, grupo: GRUPO_DAS_NOTAS, ...(texto ? { tipo: "texto" as const } : {}), ...(nota && !texto ? { nota } : {}) });
+  }
+  return [...dasRegras, ...daNota];
 }
 
 // ---------------------------------------------------------------------------
@@ -226,7 +271,21 @@ export function modeloComComoCitar(deCima: ModeloResolvido, atual: Modelo, c: Co
  */
 export function linhasDaParte(id: string, linhas: readonly string[], c: ComoCitar | undefined): readonly string[] {
   if (!c) return linhas;
-  if (id === "d-sistema") return linhas.filter((l) => l !== REGRA_DO_SISTEMA && !foraDoSistema(normalizar(l), c));
+  // As regras das notas vão para o grupo "Notas" (`grupoDasNotasNoEditor`).
+  if (id === "d-sistema") return linhas.filter((l) => l !== REGRA_DO_SISTEMA && !foraDoSistema(normalizar(l), c) && !REGRAS_DAS_NOTAS.includes(normalizar(l)));
   if (id === "g-lista") return linhas.filter((l) => !foraDoSistema(normalizar(l), c));
   return linhas;
+}
+
+/**
+ * O grupo "Notas" da parte "Como citar" do Editor de modelo (14e): as regras do sistema de notas e as três da Nota
+ * de rodapé, juntas. Num estilo de notas importado, só as três. Sem notas, undefined.
+ */
+export function grupoDasNotasNoEditor(modelo: ModeloResolvido, c: ComoCitar | undefined): { titulo: string; partes: { elemento: string; linhas: readonly string[] }[] } | undefined {
+  if (!c || !temGrupoDeNotas(modelo, c)) return undefined;
+  const regras = ["notas, forma das seguintes", "notas, autor na forma curta", "expressões latinas", "expressões latinas, destaque"];
+  return {
+    titulo: GRUPO_DAS_NOTAS,
+    partes: [...(comoCitarEhNotasDoApud(c) ? [{ elemento: "citacoes", linhas: regras }] : []), { elemento: "nota", linhas: PROPRIEDADES_DAS_NOTAS.map((p) => p.propriedade) }],
+  };
 }

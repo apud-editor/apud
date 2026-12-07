@@ -23,7 +23,7 @@ import { valorEfetivo } from "../modelos/herdar";
 import { estilosEmbutidos, modeloEmbutidoSeHouver } from "../modelos/embutidos";
 import { origemDasCitacoes } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
-import { comoCitarNoEditor, linhasDaParte, modeloComComoCitar } from "../referencias/como-citar";
+import { comoCitarNoEditor, grupoDasNotasNoEditor, linhasDaParte, modeloComComoCitar } from "../referencias/como-citar";
 import { EscolhaDoEstilo } from "./JanelaDoNovoModelo";
 import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
 import type { EstiloEscolhido } from "./estilo-da-revista";
@@ -286,6 +286,8 @@ function EditorAberto({
       return {
         ...alvo,
         linhas: linhasDaParte(id, alvo.linhas ?? [], comoCitar),
+        // O grupo "Notas" (14e): as regras do sistema de notas e as três da Nota de rodapé, juntas.
+        ...(grupoDasNotasNoEditor(resolvido, comoCitar) ? { grupo: grupoDasNotasNoEditor(resolvido, comoCitar) } : {}),
         antes: (
           <fieldset className="em-estilo em-como-citar">
             <legend className="pc-rotulo">Como citar</legend>

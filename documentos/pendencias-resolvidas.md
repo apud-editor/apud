@@ -254,3 +254,11 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 
 ## Resolvidas na 14d-3, os estilos de notas importados (07/12/2026)
 - **Os estilos de notas, que o Apud recusava ao importar** (4a-3, pendência 1 dos Sistemas): o estilo CSL de notas entra pela importação, pelo catálogo do Zotero e pela janela "Novo modelo". Com ele, cada citação vira uma nota, numa numeração só com as da pessoa, e o processador escreve o conteúdo (documentos/estado/14d-3.md).
+
+## Resolvidas na 14e, as notas nas telas (07/12/2026)
+- **O acabamento de "Notas (ABNT)" na lista "Como citar"** (14d-1): conferido nas Escolhas do autor, no Editor de modelo e na janela "Novo modelo", com testes da lista e da gravação nas três.
+- **As linhas das notas nas Escolhas do autor** (14d-1 e 14d-2): o grupo "Notas", com a forma das seguintes, o autor da nota curta, as expressões latinas, o destaque, a numeração, o lugar e o título das notas de fim. O mesmo grupo no Editor de modelo.
+- **passim, Cf. e et seq. na janela da citação** (14d-2): três botões ao lado da página de cada obra, só nas notas.
+- **A prévia da janela mostrava a forma curta numa obra já citada** (14d-1): a prévia monta a citação no lugar dela no texto, e mostra a nota da vez.
+- **A citação escrita à mão no sistema de notas dava o aviso "a-mao-mudou" logo** (14d-1): o aviso só aparece quando a nota que o Apud montaria muda depois.
+- **Sem o bloco da lista, o editor mostrava a nota curta** (14d-1): o editor mostra a nota completa.

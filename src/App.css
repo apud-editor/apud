@@ -2044,6 +2044,38 @@ button.linha:hover {
   font-size: 13px;
   font-weight: 600;
 }
+/* O grupo "Notas" das Escolhas do autor (14e): as escolhas juntas, com um título. */
+.escolhas-grupo {
+  margin-top: 16px;
+  padding: 2px 12px 12px;
+  border: 1px solid var(--borda);
+  border-radius: 12px;
+}
+.escolhas-grupo-nome {
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.escolhas-grupo .escolha {
+  border-color: transparent;
+  border-top-color: var(--borda);
+  border-radius: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+.escolha-texto {
+  width: 100%;
+  max-width: 260px;
+  height: 36px;
+  margin-top: 4px;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 8px;
+  background: var(--cab);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+}
 .opcao-escolha {
   display: flex;
   align-items: center;
@@ -2173,6 +2205,38 @@ button.linha:hover {
 }
 .janela-onde input.curto {
   width: 150px;
+}
+.jc-expressoes {
+  display: inline-flex;
+  gap: 4px;
+}
+.jc-expressao {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--borda-forte);
+  border-radius: 10px;
+  background: none;
+  color: var(--tinta-suave);
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.jc-expressao:hover:not(:disabled) {
+  background: var(--hov);
+}
+.jc-expressao.on {
+  border-color: var(--destaque);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+}
+.jc-expressao:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.jc-expressao:focus-visible {
+  outline: none;
+  border-color: var(--destaque);
+  box-shadow: 0 0 0 3px var(--destaque-claro);
 }
 .janela-onde select {
   min-height: 34px;
@@ -4951,6 +5015,17 @@ body.arrastando-bloco * {
   display: flex;
   flex-direction: column;
 }
+/* O grupo "Notas" do Editor de modelo (14e): as linhas das notas, juntas, com um título. */
+.pc-grupo {
+  margin-top: 4px;
+}
+.pc-grupo-nome {
+  margin: 16px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--borda);
+  font-size: 13px;
+  font-weight: 700;
+}
 .pc-secao-nome {
   margin: 16px 0 0;
   padding-top: 10px;
@@ -7012,4 +7087,9 @@ body.arrastando-divisa * {
 }
 .trazer-obras .dica-form {
   margin: 0;
+}
+/* O campo da página com "passim" ligado: vazio e sem uso (14e). */
+.janela-onde input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

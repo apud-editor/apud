@@ -47,7 +47,7 @@ import { ehCitacao, ehNota, obrasDaCitacao, textosDosBlocos, trechosNaOrdemDeLei
 import { LeitorDeCitacoes } from "../modelos/citacoes";
 import type { ItemCsl } from "./csl-json";
 import type { ObraNaChamada, PedacoDaLista } from "./lista";
-import { citacoesDoTexto, comAMao, comAMaoNaNota, comODepois, criarMotor, juntar, type CitacaoMontada, type Pedaco } from "./motor";
+import { citacoesDoTexto, comAMao, comAMaoNaNota, comODepois, criarMotor, ET_SEQ, juntar, type CitacaoMontada, type Pedaco } from "./motor";
 import { ehNomeCompleto } from "./nome-completo";
 import { notasPeloEstilo } from "./notas";
 import { montarTodas } from "./todas";
@@ -95,6 +95,8 @@ function sufixoDoApud(o: ObraCitada, regras: LeitorDeCitacoes): string {
   const livre = o.depois?.trim();
   const comVirgula = extra ? `, ${extra}` : "";
   if (!livre) return comVirgula;
+  // "et seq." cola na página, sem vírgula (14e).
+  if (ET_SEQ.test(livre)) return `${comVirgula} ${livre}`;
   return /^[,;:.]/u.test(livre) ? `${comVirgula}${livre}` : `${comVirgula}, ${livre}`;
 }
 

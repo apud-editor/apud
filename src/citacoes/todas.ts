@@ -69,6 +69,15 @@ export function documentoDaPrevia(blocos: Bloco[], referencias: Referencia[], c:
   return { ...documentoVazio(), referencias, blocos: [...blocos, { tipo: "paragrafo", trechos: [{ citacao: c }] }] };
 }
 
+/**
+ * A citação que está na posição `indice` (entre as citações) do texto `blocos`:
+ * a prévia no lugar dela (14e). Se a posição não existe, a do fim do texto.
+ */
+export function previaNoLugar(blocos: Bloco[], referencias: Referencia[], perfil: PerfilResolvido, c: Citacao, indice: number): CitacaoMontada {
+  const todas = montarTodas({ ...documentoVazio(), referencias, blocos }, perfil);
+  return todas[indice] ?? previaDaCitacao(blocos, referencias, perfil, c);
+}
+
 /** O texto da citação sem itálico, para copiar e para os testes. */
 export const textoDaCitacao = (m: CitacaoMontada): string => pedacosComoTexto(m.pedacos, false);
 

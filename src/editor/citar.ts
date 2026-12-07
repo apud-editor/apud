@@ -4,8 +4,8 @@
 
 import { NodeSelection, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import type { Node as NoPM } from "@tiptap/pm/model";
-import { NO_DA_CITACAO, NO_DA_NOTA } from "../documento/tiptap";
-import { ehCitacao, type Citacao, type NotaDeRodape } from "../documento/modelo";
+import { blocosDoEditor, NO_DA_CITACAO, NO_DA_NOTA } from "../documento/tiptap";
+import { ehCitacao, type Bloco, type Citacao, type NotaDeRodape } from "../documento/modelo";
 
 /** As citações de dentro de uma nota de rodapé (14c), na ordem. */
 export const citacoesDaNota = (nota: NotaDeRodape): Citacao[] => nota.trechos.flatMap((t) => (ehCitacao(t) ? [t.citacao] : []));
@@ -84,4 +84,29 @@ export function citacoesDoEditor(doc: NoPM): CitacaoNoEditor[] {
     return true;
   });
   return achadas;
+}
+
+/** Onde a citação da janela vai ficar: um lugar novo (de..ate) ou a citação que já está em pos. */
+export type OndeEntraACitacao = { modo: "inserir"; de: number; ate: number } | { modo: "editar"; pos: number };
+
+/** O texto como ficaria com a citação no lugar dela, e a posição dela entre as citações (14e). */
+export interface LugarDaPrevia {
+  blocos: Bloco[];
+  indice: number;
+}
+
+/**
+ * A prévia da citação precisa dela no lugar certo do texto: a nota da vez
+ * depende do que vem antes (a primeira vez de uma obra é a referência
+ * completa; depois, a forma das seguintes) e a nota que o Apud guarda como
+ * "automática" é a mesma que o motor monta no texto. Só calcula: não despacha.
+ * Devolve null se o lugar não é achado (a prévia volta a ser a do fim do texto).
+ */
+export function lugarDaPrevia(state: EditorState, onde: OndeEntraACitacao, c: Citacao): LugarDaPrevia | null {
+  const tr = onde.modo === "editar" ? trocarCitacao(state, onde.pos, c) : inserirCitacao(state, onde.de, onde.ate, c);
+  if (!tr) return null;
+  const pos = onde.modo === "editar" ? onde.pos : onde.de;
+  const indice = citacoesDoEditor(tr.doc).findIndex((x) => x.naNota === undefined && x.pos === pos);
+  if (indice < 0) return null;
+  return { blocos: blocosDoEditor(tr.doc.toJSON()), indice };
 }
