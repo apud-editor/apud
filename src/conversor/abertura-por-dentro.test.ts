@@ -185,3 +185,50 @@ describe("a capa e a folha de rosto em PDF (3n-1b, ideia 2)", () => {
     expect(montar("abnt.txt", {}, comSumido).typst).toBe(montar("abnt.txt").typst);
   });
 });
+
+describe("a folha que separa os apêndices e os anexos (3n-1b, ideia 22; reabre a decisão 22)", () => {
+  const comPartes = (d: Documento): Documento => ({
+    ...d,
+    blocos: [
+      ...d.blocos,
+      { tipo: "apendice", trechos: [{ texto: "Roteiro da entrevista" }] },
+      { tipo: "paragrafo", trechos: [{ texto: "Primeira pergunta do roteiro." }] },
+      { tipo: "apendice", trechos: [{ texto: "Termo de consentimento" }] },
+      { tipo: "paragrafo", trechos: [{ texto: "Texto do termo." }] },
+      { tipo: "anexo", trechos: [{ texto: "Parecer do comitê" }] },
+      { tipo: "paragrafo", trechos: [{ texto: "Texto do parecer." }] },
+    ],
+  });
+  const LIGADA = { "Depois do texto › Apêndice › folha que separa": "sim", "Depois do texto › Anexo › folha que separa": "sim" };
+
+  it("desligada em todos os modelos: o código de sempre", () => {
+    expect(montar("abnt.txt", {}, comPartes).typst).not.toContain("APÊNDICES");
+  });
+
+  it("ligada: uma folha só com a palavra, no meio, antes do primeiro apêndice e do primeiro anexo; conta e fica fora do sumário", async () => {
+    const sem = await lerPdf(montar("abnt.txt", {}, comPartes));
+    const pdf = await lerPdf(montar("abnt.txt", LIGADA, comPartes));
+    expect(pdf.length).toBe(sem.length + 2);
+    for (const [palavra, seguinte] of [["APÊNDICES", "APÊNDICE A"], ["ANEXOS", "ANEXO A"]]) {
+      const i = pdf.findIndex((p) => linhas(p).some((l) => l.texto === palavra));
+      expect(i, palavra).toBeGreaterThan(0);
+      const linha = linhaQueComeca(pdf[i], palavra)!;
+      expect(Math.abs(linha.y - ALTURA_A4 / 2)).toBeLessThan(2 * CM);
+      expect(Math.abs((linha.x + linha.fim) / 2 - (3 * CM + (LARGURA_A4 - 2 * CM)) / 2)).toBeLessThan(CM);
+      // Conta: o número da folha é o seguinte ao da página de antes, e a parte começa na página seguinte.
+      expect(numeroDaPagina(pdf[i])).toBe(numeroDaPagina(pdf[i - 1])! + 1);
+      expect(textoDa(pdf[i + 1])).toContain(seguinte);
+    }
+    // Fora do sumário: o sumário não ganha linha nova.
+    const sumario = (x: Pdf) => linhas(x[paginaCom(x, "SUMÁRIO")]).length;
+    expect(sumario(pdf)).toBe(sumario(sem));
+  });
+
+  it("“número: não aparece”: a folha conta, mas não mostra o número; só um segundo apêndice não ganha outra folha", async () => {
+    const pdf = await lerPdf(montar("abnt.txt", { ...LIGADA, "Depois do texto › Apêndice › folha que separa, número": "não aparece" }, comPartes));
+    const i = paginaCom(pdf, "APÊNDICES");
+    expect(numeroDaPagina(pdf[i])).toBeUndefined();
+    expect(numeroDaPagina(pdf[i + 1])).toBe(numeroDaPagina(pdf[i - 1])! + 2);
+    expect(pdf.filter((p) => textoDa(p).includes("APÊNDICES"))).toHaveLength(1);
+  });
+});

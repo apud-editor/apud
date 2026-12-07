@@ -983,6 +983,10 @@ function partesDepoisDoTexto(): DefinicaoDePropriedade[] {
     montagem("título na linha de baixo", simNao()),
     // APA: com um apêndice só, "Apêndice", sem a letra.
     opcoes("letra quando há um só", simNao()),
+    // 3n-1b (ideia 22, reabre a decisão 22): a folha só com a palavra ("APÊNDICES"), antes do primeiro.
+    opcoes("folha que separa", simNao()),
+    opcoes("folha que separa, texto", texto()),
+    opcoes("folha que separa, número", opcao("aparece", "não aparece")),
   ];
 }
 

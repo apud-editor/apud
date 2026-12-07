@@ -195,6 +195,8 @@ const DA_BANCA: Linha[] = ["posição", "afastar", "espaço antes", "rótulo", "
 const DA_DATA_DE_APROVACAO: Linha[] = [...DAS_PECAS, "rótulo", "sem data", DA_DATA];
 /** A afiliação (etapa 3k-1b): a forma de uma peça, a forma das afiliações (lista com números ou nota de rodapé) e quando há números. */
 const DA_AFILIACAO: Linha[] = [...DAS_PECAS, "forma", "números"];
+/** O apêndice e o anexo (etapa 3g), com a folha que separa (3n-1b). */
+const DAS_PARTES: Linha[] = ["rótulo", "separador", "título na linha de baixo", "letra quando há um só", "página nova", "folha que separa", "folha que separa, texto", "folha que separa, número"];
 /** As listas de siglas e de símbolos (etapa 3j). */
 const DA_LISTA_DE_SIGLAS: Linha[] = ["título", "ordem", "destaque do termo", "página nova"];
 
@@ -289,8 +291,10 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.listas.siglas": DA_LISTA_DE_SIGLAS,
   "abertura.listas.simbolos": DA_LISTA_DE_SIGLAS,
   "titulos.repetido": ["repetir no começo do texto"],
-  "abertura.dedicatoria": [],
-  "abertura.epigrafe": ["autoria"],
+  // 3n-1b (ideia 17): a posição da dedicatória e da epígrafe na folha. A página em branco solta só "existe".
+  "abertura.dedicatoria": ["posição"],
+  "abertura.epigrafe": ["autoria", "posição"],
+  "abertura.paginaEmBranco": [],
   "abertura.agradecimentos": ["título", "página nova"],
   "abertura.resumo": [...IDIOMAS_DOS_RESUMOS.map((i) => `título em ${i}`), "entrelinha", "recuo da primeira linha", "página nova"],
   "abertura.resumo.palavrasChave": [...IDIOMAS_DOS_RESUMOS.map((i) => `rótulo em ${i}`), "destaque do rótulo", "separador", "final", "espaço antes", "recuo da primeira linha"],
@@ -299,8 +303,9 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   "abertura.listas.ilustracoes": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],
   "abertura.listas.tabelas": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],
   "depois.glossario": ["título", "destaque do termo", "separador do termo", "página nova"],
-  "depois.apendice": ["rótulo", "separador", "título na linha de baixo", "letra quando há um só", "página nova"],
-  "depois.anexo": ["rótulo", "separador", "título na linha de baixo", "letra quando há um só", "página nova"],
+  // 3n-1b (ideia 22): a folha que separa, antes do primeiro.
+  "depois.apendice": [...DAS_PARTES],
+  "depois.anexo": [...DAS_PARTES],
   "abertura.pecas": DAS_PECAS,
   "abertura.pecas.logo": ["posição", "afastar", "espaço antes", "largura"],
   "abertura.pecas.notaDoAutor": DA_NOTA_DO_AUTOR,

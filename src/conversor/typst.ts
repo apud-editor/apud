@@ -473,9 +473,16 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   // quando o número aparece desde a primeira página contada. Na ABNT padrão o número só aparece no texto, e nada muda.
   const fichaSemNumero =
     !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && paginaNaoContadaSai(modelo, r.sim("abertura.fichaCatalografica", "contada"));
-  // 3n-1b: a página em branco (a do texto que não mostra o número e a solta da Abertura) usa a mesma marca da ficha.
+  // 3n-1b: a página em branco (a do texto que não mostra o número e a solta da Abertura) e a folha que separa os
+  // apêndices ou os anexos sem o número usam a mesma marca da ficha.
+  const separaSemNumero = (["depois.apendice", "depois.anexo"] as const).some(
+    (el) => doc.blocos.some((b) => b.tipo === (el === "depois.apendice" ? "apendice" : "anexo")) && r.sim(el, "folha que separa") && r.texto(el, "folha que separa, número") === "não aparece",
+  );
   const comPaginaSemNumero =
-    fichaSemNumero || doc.blocos.some((b) => b.tipo === "paginaEmBranco" && !b.mostrarNumero) || elementos.some((el) => el.tipo === "paginaEmBranco");
+    fichaSemNumero ||
+    separaSemNumero ||
+    doc.blocos.some((b) => b.tipo === "paginaEmBranco" && !b.mostrarNumero) ||
+    elementos.some((el) => el.tipo === "paginaEmBranco");
   const numeroDaPagina = comPaginaSemNumero ? `{ if query(<${ETIQUETA_SEM_NUMERO}>).all(x => x.location().page() != here().page()) { ${comACapa} } }` : comACapa;
   // 3n-1a (ideia 25): a imagem de fundo do modelo, atrás do texto.
   const fundo = imagemDeFundo(doc, r, impressa, margens, elementos.some((el) => el.tipo === "capa"));
@@ -667,7 +674,11 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     }
     // A lista de referências (quando sai), o glossário, os apêndices e os anexos (etapa 3g).
     // A lista ao fim de cada capítulo (5d-1b) não começa página nova: ela fecha o capítulo.
-    if (comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || (escrita.temALista(b) && !escrita.porCapitulo))) l(paginaNovaDaSecaoPrimaria);
+    const paginaNova = comecaEmPaginaNovaDepoisDoTexto(b, medidas) && (b.tipo !== "referencias" || (escrita.temALista(b) && !escrita.porCapitulo));
+    if (paginaNova) l(paginaNovaDaSecaoPrimaria);
+    // 3n-1b (ideia 22, reabre a decisão 22): a folha que separa, antes do primeiro apêndice e do primeiro anexo.
+    const separa = folhaQueSepara(b, medidas, r);
+    if (separa) l(`${paginaNova ? "" : `${paginaNovaDaSecaoPrimaria}\n`}${separa}\n${paginaNovaDaSecaoPrimaria}`);
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
     const seguinte = doc.blocos[i + 1];
     if (b.tipo === "titulo" && medidas.naMesmaLinha.has(b.nivel) && temConteudo(b.trechos) && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos)) {
@@ -2258,6 +2269,21 @@ function comecaEmPaginaNovaDepoisDoTexto(b: Bloco, m: Medidas): boolean {
 }
 
 const SEPARADORES: Record<string, string> = { travessão: " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
+
+/**
+ * A folha que separa os apêndices, ou os anexos (3n-1b, ideia 22; reabre a
+ * decisão 22): antes do primeiro, uma folha só com a palavra ("APÊNDICES"),
+ * no meio da página, com a forma dos títulos sem número. Conta na numeração e
+ * fica fora do sumário; o número aparece ou não, pela regra. Vazio quando o
+ * bloco não é o primeiro da parte ou quando o modelo não pede a folha.
+ */
+function folhaQueSepara(b: Bloco, m: Medidas, r: Leitor): string {
+  if (!ehParteDepoisDoTexto(b) || m.letras.get(b)?.letra !== "A") return "";
+  const el = b.tipo === "apendice" ? "depois.apendice" : "depois.anexo";
+  if (!r.sim(el, "folha que separa")) return "";
+  const marca = r.texto(el, "folha que separa, número") === "não aparece" ? `[#metadata(none)<${ETIQUETA_SEM_NUMERO}>]\n  ` : "";
+  return `#block(width: 100%, height: 100%, {\n  ${marca}align(center + horizon, [\n${rotuloDeSecao(r.texto(el, "folha que separa, texto"), r)}\n])\n})`;
+}
 
 /**
  * O título de um apêndice ou anexo, como título sem número que entra no

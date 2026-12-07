@@ -419,6 +419,10 @@ rótulo: Apêndice                         | Em branco
 separador: travessão                     | Em branco
 título na linha de baixo: não            | Em branco
 letra quando há um só: sim               | Em branco
+# 3n-1b (ideia 22): a folha só com "APÊNDICES" no meio, antes do primeiro. Conta, fora do sumário.
+folha que separa: não                    | Em branco
+folha que separa, texto: APÊNDICES       | Em branco
+folha que separa, número: aparece        | Em branco
 
 == Depois do texto › Anexo ==
 existe: sim                              | Em branco
@@ -426,6 +430,10 @@ rótulo: Anexo                            | Em branco
 separador: travessão                     | Em branco
 título na linha de baixo: não            | Em branco
 letra quando há um só: sim               | Em branco
+# 3n-1b (ideia 22): a folha só com "ANEXOS" no meio, antes do primeiro. Conta, fora do sumário.
+folha que separa: não                    | Em branco
+folha que separa, texto: ANEXOS          | Em branco
+folha que separa, número: aparece        | Em branco
 
 == Citações e referências ==
 # Etapa 5a-3: a lista única de regras de citação e referência. Cada regra que o
