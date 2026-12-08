@@ -656,6 +656,24 @@ pub fn nome_de_arquivo_com(nome: &str, extensao: &str, sem_nome: &str) -> String
     format!("{base}{extensao}")
 }
 
+/// O nome sugerido na janela "Salvar como" sem < > : " / \\ | ? * nem caracteres de controle:
+/// no Windows, "?" e "*" nessa janela viram filtro de busca e nada é gravado. Sem nome que
+/// sobre (ou só a extensão), fica `sem_nome` (como "Trabalho sem título.pdf").
+pub fn nome_sugerido(nome: &str, sem_nome: &str) -> String {
+    let trocado: String = nome
+        .chars()
+        .map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { ' ' } else { c })
+        .collect();
+    let junto = trocado.split_whitespace().collect::<Vec<_>>().join(" ");
+    let limpo = junto.trim_matches(|c: char| c == '.' || c == ' ');
+    let extensao = Path::new(sem_nome).extension().map(|e| e.to_string_lossy().into_owned()).unwrap_or_default();
+    if limpo.is_empty() || limpo.eq_ignore_ascii_case(&extensao) {
+        sem_nome.into()
+    } else {
+        limpo.to_string()
+    }
+}
+
 /// Mensagens de erro do sistema em português.
 fn traduzir(e: &io::Error) -> String {
     match e.kind() {
@@ -671,6 +689,15 @@ fn traduzir(e: &io::Error) -> String {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    #[test]
+    fn o_nome_sugerido_tira_o_que_o_windows_nao_aceita_e_fica_com_o_padrao_se_nada_sobra() {
+        assert_eq!(nome_sugerido("O que é? Um *estudo*.pdf", "Trabalho sem título.pdf"), "O que é Um estudo .pdf");
+        assert_eq!(nome_sugerido("Relato: a/b.docx", "Trabalho sem título.docx"), "Relato a b.docx");
+        assert_eq!(nome_sugerido(" .pdf", "Trabalho sem título.pdf"), "Trabalho sem título.pdf");
+        assert_eq!(nome_sugerido("docx", "Trabalho sem título.docx"), "Trabalho sem título.docx");
+        assert_eq!(nome_sugerido("???", "Trabalho sem título.docx"), "Trabalho sem título.docx");
+    }
 
     fn pasta_de_teste(nome: &str) -> Pasta {
         let raiz = std::env::temp_dir().join(format!("apud-teste-{nome}-{}", std::process::id()));

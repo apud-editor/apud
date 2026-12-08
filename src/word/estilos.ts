@@ -1,0 +1,180 @@
+// Os estilos do Word com a forma do modelo (6a-2): o Normal (o Texto), os
+// títulos 1 a 5 (os "Título 1–5" do Word, com a numeração automática presa a
+// eles, em numeracao.ts), o título sem número, a citação longa, a lista de
+// referências (o "Bibliografia" do Word), as alíneas e as notas.
+//
+// Usar os estilos (e não a formatação parágrafo a parágrafo) é o que deixa o
+// trabalho editável no Word como a pessoa espera: o Painel de Navegação, o
+// sumário e "mudar todos os títulos de uma vez". O "só este" de um bloco vai
+// como formatação direta no parágrafo dele (word.ts).
+
+import { AlignmentType, UnderlineType, type IParagraphStyleOptions, type IStylesOptions } from "docx";
+import type { FormaResolvida } from "../forma";
+import { mesmaMedida, type Destaque } from "../forma/medidas";
+import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "../forma/texto";
+import type { FormaDoNivel } from "../forma/titulos";
+import type { NivelDeTitulo, TamanhoDoEspaco } from "../documento/modelo";
+import { idiomaDoApud } from "../modelos/idiomas";
+import { alinhamento, entrelinha, meiosPontos, twips, twipsDeCm, twipsDePontos } from "./medidas";
+
+/** Os nomes (ids) dos estilos que o Apud escreve. Os títulos e a "Bibliografia" são estilos próprios do Word, que ele mostra no idioma dele. */
+export const ESTILOS = {
+  titulo: (n: NivelDeTitulo) => `Heading${n}`,
+  semNumero: "TituloSemNumero",
+  semNumeroForaDoSumario: "TituloForaDoSumario",
+  citacaoLonga: "CitacaoLonga",
+  referencias: "Bibliography",
+  alinea: "Alinea",
+  epigrafe: "Epigrafe",
+  nota: "FootnoteText",
+  chamadaDaNota: "FootnoteReference",
+} as const;
+
+/** O código do idioma como o Word o escreve ("pt-BR", "en-US"). */
+export const idiomaNoWord = (codigo: string | undefined): string => idiomaDoApud(codigo).csl;
+
+/** As marcas de um destaque, para o texto (as maiúsculas, quando o Apud pode mexer nelas). */
+export function marcasDoDestaque(d: Destaque, maiusculas = false) {
+  return {
+    ...(d.negrito ? { bold: true } : {}),
+    ...(d.italico ? { italics: true } : {}),
+    ...(d.sublinhado ? { underline: { type: UnderlineType.SINGLE } } : {}),
+    ...(maiusculas ? { allCaps: true } : {}),
+  };
+}
+
+/** Um espaço do modelo (linhas ou pontos) em twips, com a linha que vale ali. */
+export const espacoEmTwips = (t: TamanhoDoEspaco, forma: FormaResolvida, linha?: number): number => twipsDePontos(espacoEmPontos(t, forma.modelo, linha));
+
+/** O estilo de um nível de título. Os níveis que correm no parágrafo (APA, 4 e 5) têm a forma do Texto: a linha é a do parágrafo que vem depois. */
+function estiloDoTitulo(n: NivelDeTitulo, nivel: FormaDoNivel, forma: FormaResolvida, numerado: boolean): IParagraphStyleOptions {
+  const t = forma.titulos;
+  const run = { ...marcasDoDestaque(nivel.destaque, nivel.maiusculas), size: meiosPontos(nivel.tamanho) };
+  const numeracao = numerado ? { numbering: { reference: "titulos", level: n - 1 } } : {};
+  if (nivel.naMesmaLinha) {
+    return { id: ESTILOS.titulo(n), name: `Heading ${n}`, basedOn: "Normal", next: "Normal", quickFormat: true, run, paragraph: { outlineLevel: n - 1, ...numeracao } };
+  }
+  return {
+    id: ESTILOS.titulo(n),
+    name: `Heading ${n}`,
+    basedOn: "Normal",
+    next: "Normal",
+    quickFormat: true,
+    run,
+    paragraph: {
+      alignment: nivel.posicao === "centralizado" ? AlignmentType.CENTER : AlignmentType.LEFT,
+      indent: { firstLine: 0, left: nivel.posicao === "com recuo" ? twips(forma.texto.recuo) : 0 },
+      spacing: { before: espacoEmTwips(t.espacoAntes, forma), after: espacoEmTwips(t.espacoDepois, forma) },
+      keepNext: true,
+      keepLines: true,
+      outlineLevel: n - 1,
+      ...numeracao,
+    },
+  };
+}
+
+/** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele. */
+export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined): IStylesOptions {
+  const texto = forma.texto;
+  const runDoTexto = { font: texto.fonte, size: meiosPontos(texto.tamanho), language: { value: idiomaNoWord(idioma) } };
+  const t = forma.titulos;
+  const refs = forma.referencias;
+  const simples = alturaDaLinhaSimplesEmPontos(forma.modelo);
+  const recuoDasReferencias = twipsDeCm(refs.recuoEmCm(false));
+  const c = forma.citacoes.longa;
+  const notas = forma.notas;
+  const listas = forma.listas;
+  return {
+    default: {
+      document: {
+        run: runDoTexto,
+        paragraph: { spacing: { before: 0, after: 0, ...entrelinha(1) } },
+      },
+    },
+    paragraphStyles: [
+      {
+        id: "Normal",
+        name: "Normal",
+        quickFormat: true,
+        run: runDoTexto,
+        paragraph: {
+          alignment: alinhamento(texto.alinhamento),
+          spacing: { before: 0, after: 0, ...entrelinha(texto.entrelinha) },
+          indent: { firstLine: twips(texto.recuo) },
+        },
+      },
+      ...t.niveis.map((nivel, i) => estiloDoTitulo((i + 1) as NivelDeTitulo, nivel, forma, nivel.numeraSozinho)),
+      // O título sem número do texto (a lista de referências, as notas de fim): o do nível 1, sem número e na posição dos títulos sem número.
+      {
+        id: ESTILOS.semNumero,
+        name: "Título sem número",
+        basedOn: ESTILOS.titulo(1),
+        next: "Normal",
+        quickFormat: true,
+        paragraph: {
+          ...(t.semNumero.centralizado ? { alignment: AlignmentType.CENTER } : {}),
+          numbering: false,
+          outlineLevel: 0,
+        },
+      },
+      // A lista de cada capítulo (5d-1b): o mesmo título, fora do sumário e do Painel de Navegação.
+      { id: ESTILOS.semNumeroForaDoSumario, name: "Título fora do sumário", basedOn: ESTILOS.semNumero, next: "Normal", paragraph: { outlineLevel: 9 } },
+      {
+        id: ESTILOS.citacaoLonga,
+        name: "Citação longa",
+        basedOn: "Normal",
+        next: "Normal",
+        quickFormat: true,
+        run: { size: meiosPontos(c.tamanho) },
+        paragraph: {
+          ...(c.alinhamento ? { alignment: alinhamento(c.alinhamento) } : {}),
+          indent: { left: twips(c.recuo), firstLine: 0 },
+          spacing: { before: espacoEmTwips(c.espacoAntes, forma), after: espacoEmTwips(c.espacoDepois, forma), ...entrelinha(c.entrelinha) },
+          // Os parágrafos da mesma citação não levam o espaço de fora entre eles.
+          contextualSpacing: true,
+        },
+      },
+      {
+        id: ESTILOS.referencias,
+        name: "Bibliography",
+        basedOn: "Normal",
+        next: ESTILOS.referencias,
+        run: {
+          ...(refs.fonte !== texto.fonte ? { font: refs.fonte } : {}),
+          ...(!mesmaMedida(refs.tamanho, texto.tamanho) ? { size: meiosPontos(refs.tamanho) } : {}),
+        },
+        paragraph: {
+          alignment: alinhamento(refs.alinhamento),
+          indent: { left: recuoDasReferencias, hanging: recuoDasReferencias },
+          spacing: { before: 0, after: espacoEmTwips(refs.espacoEntre, forma, simples), ...entrelinha(refs.entrelinha) },
+        },
+      },
+      {
+        id: ESTILOS.alinea,
+        name: "Alínea",
+        basedOn: "Normal",
+        next: ESTILOS.alinea,
+        paragraph: {
+          alignment: alinhamento(listas.alinhamento),
+          spacing: entrelinha(listas.entrelinha),
+          indent: { firstLine: 0 },
+        },
+      },
+      {
+        id: ESTILOS.epigrafe,
+        name: "Epígrafe",
+        basedOn: "Normal",
+        next: "Normal",
+        paragraph: { alignment: texto.alinhamento === "justificado" ? AlignmentType.JUSTIFIED : AlignmentType.LEFT, indent: { firstLine: 0 } },
+      },
+      {
+        id: ESTILOS.nota,
+        name: "footnote text",
+        basedOn: "Normal",
+        run: { size: meiosPontos(notas.tamanho) },
+        paragraph: { alignment: alinhamento(texto.alinhamento), indent: { firstLine: 0 }, spacing: { before: 0, after: 0, ...entrelinha(notas.entrelinha) } },
+      },
+    ],
+    characterStyles: [{ id: ESTILOS.chamadaDaNota, name: "footnote reference", basedOn: "DefaultParagraphFont", run: { superScript: true } }],
+  };
+}

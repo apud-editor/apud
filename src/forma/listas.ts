@@ -22,6 +22,36 @@ export interface FormaDaLista {
   alinhamento: string;
   /** A entrelinha da lista (1 = simples). */
   entrelinha: number;
+  /**
+   * 6a-2: os moldes do marcador, como o Word os numera: o da lista em
+   * sequência, o da lista sem sequência e o sinal da sub-lista (`undefined`:
+   * a sub-lista usa o molde da lista). `marcador` dá o mesmo, item a item.
+   */
+  moldes: { emSequencia: MoldeDoMarcador; semSequencia: MoldeDoMarcador; sub?: MoldeDoMarcador };
+}
+
+/**
+ * O molde de um marcador (6a-2): com letra ("a)": a, b, c…), com número ("1.":
+ * 1, 2, 3…) ou um sinal fixo ("•", "—"). `antes` e `depois` são o que vem em
+ * volta da letra ou do número; no sinal, `antes` é o sinal.
+ */
+export interface MoldeDoMarcador {
+  tipo: "letra" | "numero" | "sinal";
+  antes: string;
+  depois: string;
+}
+
+/** O molde de um marcador escrito no modelo ("a)", "1.", "•"): a letra "a" ou o algarismo "1" marcam o lugar da contagem. */
+export function moldeDoMarcador(molde: string): MoldeDoMarcador {
+  const lugar = molde.includes("a") ? { tipo: "letra" as const, i: molde.indexOf("a") } : molde.includes("1") ? { tipo: "numero" as const, i: molde.indexOf("1") } : undefined;
+  if (!lugar) return { tipo: "sinal", antes: molde, depois: "" };
+  return { tipo: lugar.tipo, antes: molde.slice(0, lugar.i), depois: molde.slice(lugar.i + 1) };
+}
+
+/** O marcador do item `i` (a partir de 0) num molde. */
+export function marcadorNoMolde(m: MoldeDoMarcador, i: number): string {
+  if (m.tipo === "sinal") return m.antes;
+  return `${m.antes}${m.tipo === "letra" ? letraDaAlinea(i) : String(i + 1)}${m.depois}`;
 }
 
 /** O sinal de cada valor de "marcador da sub-lista" (o "igual ao da lista" usa o molde da lista). */
@@ -50,17 +80,22 @@ export function formaDaLista(modelo: ModeloResolvido, excecoes?: Excecoes): Form
   const emSequencia = r.texto("listas", "marcador em sequência");
   const semSequencia = r.texto("listas", "marcador sem sequência");
   const sub = r.texto("listas", "marcador da sub-lista");
-  const pelo = (molde: string, i: number) => (molde.includes("a") ? molde.replace("a", letraDaAlinea(i)) : molde.includes("1") ? molde.replace("1", String(i + 1)) : molde);
+  const moldes = {
+    emSequencia: moldeDoMarcador(emSequencia),
+    semSequencia: moldeDoMarcador(semSequencia),
+    ...(sub !== "igual ao da lista" ? { sub: { tipo: "sinal" as const, antes: SINAL_DA_SUB_LISTA[sub] ?? "–", depois: "" } } : {}),
+  };
   const sobOTexto = r.texto("listas", "recuo a mais da sub-lista") === SOB_O_TEXTO_DA_ALINEA;
   return {
     recuo: r.medida("listas", "recuo à esquerda"),
     recuoSub: sobOTexto ? { numero: 0, unidade: "pt" } : r.medida("listas", "recuo a mais da sub-lista"),
     sobOTexto,
     marcador: (sequencia, nivel, i) => {
-      if (nivel > 0 && sub !== "igual ao da lista") return SINAL_DA_SUB_LISTA[sub] ?? "–";
-      return pelo(sequencia ? emSequencia : semSequencia, i);
+      if (nivel > 0 && moldes.sub) return marcadorNoMolde(moldes.sub, i);
+      return marcadorNoMolde(sequencia ? moldes.emSequencia : moldes.semSequencia, i);
     },
     alinhamento: r.texto("listas", "alinhamento"),
     entrelinha: r.numero("listas", "entrelinha"),
+    moldes,
   };
 }

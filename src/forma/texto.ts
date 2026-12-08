@@ -46,6 +46,16 @@ export function formaDoParagrafo(modelo: ModeloResolvido, elemento: "texto" | "p
 export const mesmaFormaDoParagrafo = (a: FormaDoParagrafo, b: FormaDoParagrafo) => a.alinhamento === b.alinhamento && a.entrelinha === b.entrelinha && mesmaMedida(a.recuo, b.recuo);
 
 /**
+ * O espaço antes e o depois de um parágrafo (o do Parágrafo, que os herda do
+ * Texto, com o "só este" dele). O Word os escreve assim, cada um no seu
+ * parágrafo, e os soma sozinho entre dois parágrafos (6a-2).
+ */
+export function espacosDoParagrafo(modelo: ModeloResolvido, b: Pick<Paragrafo, "excecoes">): { antes: TamanhoDoEspaco; depois: TamanhoDoEspaco } {
+  const r = new LeitorDoBloco(modelo, "paragrafo", b.excecoes);
+  return { antes: r.espaco("paragrafo", "espaço antes"), depois: r.espaco("paragrafo", "espaço depois") };
+}
+
+/**
  * 3n-2c (ideia 15): o espaço em cima e embaixo de um parágrafo do texto.
  * `acima` são os espaços que se somam ao da linha (o depois do parágrafo de
  * cima e o antes deste, os que não são zero); `abaixo`, o depois deste.
@@ -68,7 +78,6 @@ const temConteudo = (trechos: Trecho[]) => trechos.some((t) => !ehTexto(t) || t.
  */
 export function espacosDosParagrafos(doc: Documento, modelo: ModeloResolvido): Map<Bloco, EspacosDoParagrafo> {
   const espacos = new Map<Bloco, EspacosDoParagrafo>();
-  const espaco = (b: Paragrafo, p: string) => new LeitorDoBloco(modelo, "paragrafo", b.excecoes).espaco("paragrafo", p);
   let depoisDoDeCima: TamanhoDoEspaco | undefined;
   for (const b of doc.blocos) {
     if (b.tipo !== "paragrafo") {
@@ -76,8 +85,7 @@ export function espacosDosParagrafos(doc: Documento, modelo: ModeloResolvido): M
       continue;
     }
     if (!temConteudo(b.trechos)) continue;
-    const antes = espaco(b, "espaço antes");
-    const depois = espaco(b, "espaço depois");
+    const { antes, depois } = espacosDoParagrafo(modelo, b);
     const acima = [depoisDoDeCima, antes].filter((t): t is TamanhoDoEspaco => t !== undefined && !semEspaco(t));
     if (acima.length || !semEspaco(depois)) espacos.set(b, { acima, abaixo: depois });
     depoisDoDeCima = depois;

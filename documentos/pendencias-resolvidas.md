@@ -317,11 +317,27 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O aviso da natureza** (pendência 2 do grupo 3n): em outro idioma, a dica do campo diz que o Apud só monta a frase em português.
 - **A lista "Idioma do trabalho"** (pendência 2 do grupo 3n): decidido, fica nas Configurações, e o Assistente ganhou a mesma lista no passo "Tipo e modelo", com português escolhido.
 
-<<<<<<< HEAD
+## Resolvidas na 6a-1b, a forma resolvida do resto do texto (08/12/2026)
+- **A largura padrão da figura no papel Carta saía um pouco menor** (3l-1; item 3 de "Sem parte ainda"): a largura do texto era contada com o papel de 21 cm também no Carta (21,59 cm). A forma resolvida das figuras usa a largura do papel do modelo (`larguraDoTextoNaPagina`, src/forma/tabelas.ts). Muda só o PDF de uma figura sem largura num trabalho em Carta; nenhum modelo de fábrica usa o Carta.
+
 ## Resolvidas na 6e, a janela Exportar e o PDF/A (08/12/2026)
 - **O PDF/A e o typst.ts** (pendência 21 do grupo "6, Word"): o compilador do navegador deixa escolher o padrão do PDF (`set_pdf_opts`, com `pdf_standard`), um padrão por vez; o Apud usa o PDF/A-2b por ele. Ficou a troca para o typst.ts 0.8 estável (ainda não saiu) e os dois padrões juntos, na pendência 21.
 - **O PDF/A como escolha na hora de exportar, ou valor de um modelo** ("Em aberto" do item 15 do plano): é uma escolha na hora de exportar (decisão do Claude, 08/12/2026: é uma exigência de entrega, e não de forma).
-=======
-## Resolvidas na 6a-1b, a forma resolvida do resto do texto (08/12/2026)
-- **A largura padrão da figura no papel Carta saía um pouco menor** (3l-1; item 3 de "Sem parte ainda"): a largura do texto era contada com o papel de 21 cm também no Carta (21,59 cm). A forma resolvida das figuras usa a largura do papel do modelo (`larguraDoTextoNaPagina`, src/forma/tabelas.ts). Muda só o PDF de uma figura sem largura num trabalho em Carta; nenhum modelo de fábrica usa o Carta.
->>>>>>> origin/main
+
+## Resolvidas na 6a-2a, o Word: o texto (08/12/2026)
+- **O ponto do fim dos títulos 4 e 5 da APA no sumário do Word** (pendência 1 do grupo "6, Word"; prova de 30/11/2026): o título que corre no parágrafo sai com a marca de fim escondida (o separador de estilo do Word), e o ponto vai como primeira letra do parágrafo seguinte, com o destaque do título; o ponto que a pessoa escreveu também. O sumário fica sem ele.
+- **As listas de referências no Word** (pendência 2): uma por bloco, com as consultadas logo depois e o título delas; a lista de capítulo com o título fora do sumário e sem página nova; a referência à mão e a movida (`comAsMudancas`); o número da lista numérica na frente; o estilo "Bibliografia" com a fonte, o tamanho, o alinhamento, a entrelinha, o espaço entre as referências e o recuo do modelo (ou do estilo importado); os endereços como link.
+- **As citações no Word** (pendência 3): os pedaços prontos (do Apud e dos estilos importados), com itálico, negrito, sobrescrito, subscrito e versalete.
+- **O bloco "Referência da obra" no Word** (pendência 4): um parágrafo na forma da lista, com o espaço entre as referências antes e depois.
+- **Os espaços no Word** (pendência 5): o Espaço vira o espaço antes do bloco de baixo (somado ao do estilo dele); no fim do texto, o espaço depois do último parágrafo; os parágrafos da citação longa com o recuo da primeira linha de cada um.
+- **Os parágrafos seguintes de um item de lista** (pendência 6): parágrafos sem marcador, no recuo do texto do item.
+- **O "[ênfase adicionada]" da APA no Word** (pendência 11): no mesmo lugar do PDF (`posicionarEnfase` e `enfaseNosParagrafos`, que saíram do conversor do Typst para `src/citacoes/enfase.ts`).
+- **O nome completo e o órgão subordinado** (pendência 13): chegam prontos nos pedaços, como no PDF.
+- **A ABNT numérica no Word** (pendência 14): o número sobrescrito cola na palavra de antes (o espaço do fim do pedaço de antes sai); o número da lista vem na frente da referência.
+- **Os estilos prontos** (pendência 15): o Vancouver e o IEEE saem com as citações e as listas do processador (o TCC de saúde em Vancouver está no gabarito do Word).
+- **O texto da 3n-2c no Word** (pendência 26): o tamanho de cada nível nos estilos "Título 1" a "Título 5" (e no pedaço do título nos níveis que correm no parágrafo), o espaço antes e depois do parágrafo (o "só este" como formatação direta) e a sub-lista "sob o texto da alínea". A diferença do espaço no alto da página ficou para a 6c conferir (pendência 22 do grupo).
+- **A epígrafe no texto** (pendência 23 do grupo, a linha dela): parágrafos com o recuo esquerdo de metade da largura do texto e a autoria à direita.
+- **O conversor do Word lê a forma resolvida** (pendência 27): `src/word/` lê só `formaResolvida`; o teste `src/forma/sem-leitura.test.ts` vale também para ele e para o percurso (`src/percurso/`).
+- **Os blocos que o Word não sabe escrever** (pendência 28): `BLOCOS_DO_WORD` (src/forma/blocos.ts); a figura, a tabela, a página em branco, o apêndice, o anexo, o glossário e o índice não saem até a 6b-1 e a 6b-2, com o aviso na janela Exportar, e a exportação continua.
+- **A janela Exportar recebe o Word** (pendência 29, a parte do Word): "Word (.docx)" na lista, a linha do que ainda não sai, o nome sugerido (`nomeDoDocx`) e o comando `exportar_docx` do Rust (com o filtro "Documento do Word"); o "Abrir" depois de salvar vale para o PDF e o Word.
+- **As marcas de conflito esquecidas neste arquivo** (achado na 6a-2a): o merge da 6e e da 6a-1b deixou as duas seções entre marcas de conflito; ficaram as duas, na ordem.

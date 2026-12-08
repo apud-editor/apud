@@ -115,7 +115,6 @@ import {
   tituloRepetido,
   type ElementoDaAbertura,
 } from "../forma/abertura";
-import { separarNumero } from "../documento/estrutura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { semEspaco } from "../modelos/valores";
 import { formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
@@ -128,7 +127,8 @@ import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
 import { emFrenteEVerso, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
-import { formaDosTitulos, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
+import type { FormaDoTitulo } from "../modelos/titulos";
+import { blocosDentroDeParte, finalQueFalta, formasDosTitulos, numeroETexto as numeroDoTituloNoPercurso, temConteudo } from "../percurso/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { idiomaDoApud, palavraNoIdioma } from "../modelos/idiomas";
 import {
@@ -141,10 +141,11 @@ import {
   type ListaDaIlustracao,
   type NumeroDaIlustracao,
 } from "../modelos/ilustracoes";
-import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documento/partes";
+import { letrasDasPartes, type LetraDaParte } from "../documento/partes";
 import { entradasDoIndice, etiquetaDaOcorrencia, etiquetasDoIndice, ocorrenciasNoTexto, type EntradaDoIndice } from "../documento/indice";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
+import { comAsCitacoesProntas, criarMotor, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
+import { enfaseNosParagrafos, posicionarEnfase } from "../citacoes/enfase";
 import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
 import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
 import { pedacosDaLatina, pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
@@ -509,8 +510,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   const comReferencias = textosDosBlocos(doc.blocos).some((ts) => trechosNaOrdemDeLeitura(ts).some(({ trecho }) => ehReferenciaCruzada(trecho)));
   const etiquetas = new Map<Bloco, string>(comListas || comReferencias ? numeros.map((n, k) => [n.bloco, `apud-ilustracao-${k + 1}`]) : []);
   const alvos = ilustracoesPeloId(numeros);
-  const partes = parteDeCadaBloco(doc.blocos);
-  const dentroDeParte = new Set(doc.blocos.filter((b, i) => partes[i] && !ehParteDepoisDoTexto(b)));
+  const dentroDeParte = blocosDentroDeParte(doc);
 
   // Títulos
   const medidas: Medidas = {
@@ -2025,71 +2025,6 @@ interface NotasDeFim {
   entradas: string[];
 }
 
-/**
- * Põe a expressão de destaque (APA) logo depois do trecho destacado (o último
- * em itálico) de cada citação com grifo. O trecho citado fica entre a citação
- * e a anterior; na citação narrativa sem itálico antes ("Para Smith (2019),
- * “… *cuidado*”"), ele vem depois, até a próxima citação, e é lá que a
- * expressão entra (5g-1: antes, ela sumia). Sem trecho em itálico, nada muda.
- */
-export function posicionarEnfase(trechos: Trecho[], enfase: string | undefined): Trecho[] {
-  if (!enfase || !trechos.some((t) => ehCitacao(t) && temGrifo(t.citacao))) return trechos;
-  const ehItalico = (t: Trecho) => ehTexto(t) && !!t.marcas?.includes("italico");
-  const ultimoItalico = (de: number, ate: number) => {
-    for (let j = ate - 1; j > de; j--) if (ehItalico(trechos[j])) return j;
-    return -1;
-  };
-  const citacoes = trechos.flatMap((t, i) => (ehCitacao(t) ? [i] : []));
-  // Os trechos em itálico que recebem a expressão depois deles.
-  const marcados = new Set<number>();
-  citacoes.forEach((i, k) => {
-    const t = trechos[i];
-    if (!ehCitacao(t) || !temGrifo(t.citacao)) return;
-    const antes = ultimoItalico(k ? citacoes[k - 1] : -1, i);
-    // Só a narrativa vem antes do trecho citado; a entre parênteses vem depois dele (e o itálico de depois é de outra citação).
-    const depois = t.citacao.tipo === "narrativa" ? ultimoItalico(i, citacoes[k + 1] ?? trechos.length) : -1;
-    const j = antes >= 0 ? antes : depois;
-    if (j >= 0) marcados.add(j);
-  });
-  return trechos.flatMap((t, i) => (marcados.has(i) ? [t, { texto: ` ${enfase}` } as TrechoDeTexto] : [t]));
-}
-
-/**
- * A expressão de destaque (APA) nos parágrafos de uma citação longa, vistos
- * como um texto só: a chamada com grifo fica no último parágrafo, e o trecho
- * destacado pode estar num parágrafo antes (5g-1: antes, a expressão sumia).
- * Cada pedaço novo fica no parágrafo do trecho em itálico que ele segue.
- */
-export function enfaseNosParagrafos<T extends Trecho>(paragrafos: T[][], enfase: string | undefined): Trecho[][] {
-  const todos = paragrafos.flat();
-  if (!enfase || !todos.some((t) => ehCitacao(t) && temGrifo(t.citacao))) return paragrafos;
-  const doParagrafo = new Map<Trecho, number>(paragrafos.flatMap((p, i) => p.map((t) => [t, i] as const)));
-  const saida: Trecho[][] = paragrafos.map(() => []);
-  let atual = 0;
-  for (const t of posicionarEnfase(todos, enfase)) {
-    atual = doParagrafo.get(t) ?? atual;
-    saida[atual].push(t);
-  }
-  return saida;
-}
-
-/**
- * O motor das citações do texto: o do Apud, ou, num estilo importado (4a-3b),
- * um que devolve as citações prontas do processador, cada uma achada pela
- * própria citação (as mesmas peças do documento, na ordem de citacoesDoTexto).
- */
-function comAsCitacoesProntas(motor: Motor, doc: Documento, prontas: CitacaoMontada[] | undefined): Motor {
-  if (motor.origem !== "estilo") return motor;
-  const citacoes = citacoesDoTexto(doc.blocos);
-  if (!prontas) {
-    if (!citacoes.length) return motor;
-    throw new Error("faltam as citações prontas do estilo importado (citacoes/do-estilo.ts) para escrever o texto");
-  }
-  if (prontas.length !== citacoes.length) throw new Error("as citações prontas do estilo importado não batem com as do texto");
-  const porCitacao = new Map(citacoes.map((c, i) => [c, prontas[i]]));
-  return { ...motor, montar: (c, forma, lugar) => porCitacao.get(c) ?? motor.montar(c, forma, lugar) };
-}
-
 /** Os pedaços de uma citação no formato do Typst (num estilo importado, também o negrito, o sobrescrito e o versalete). */
 export function pedacosParaTypst(pedacos: Pedaco[]): string {
   return pedacos
@@ -2116,20 +2051,6 @@ export function pedacosParaTypst(pedacos: Pedaco[]): string {
  * não ia na linha, e sem o bloco da lista não havia marca: ali não vai nenhuma.
  */
 const MARCA_DA_OBRA = `#metadata("apud-obra")`;
-
-/** Se há algo escrito (texto ou citação), sem montar as citações. */
-const temConteudo = (trechos: Trecho[]) => trechos.some((t) => !ehTexto(t) || t.texto.trim());
-
-/** A forma de cada título com conteúdo, na ordem do texto (a mesma conta do editor). */
-function formasDosTitulos(doc: Documento, modelo: ModeloResolvido, dentroDeParte: Set<Bloco>): Map<Bloco, FormaDoTitulo> {
-  const titulos = doc.blocos.filter((b): b is Titulo => b.tipo === "titulo" && temConteudo(b.trechos));
-  const formas = formaDosTitulos(
-    modelo,
-    titulos.map((t) => ({ nivel: t.nivel, excecoes: t.excecoes, numaParte: dentroDeParte.has(t) })),
-    doc.dados.tipo,
-  );
-  return new Map(titulos.map((t, i) => [t, formas[i]]));
-}
 
 /** As exceções de um título que mudam o destaque dele (e, por isso, como ele aparece no sumário). */
 const temDestaqueProprio = (ex: Excecoes | undefined) => !!ex && Object.keys(ex).some((k) => k === "destaque" || k === "maiúsculas sozinho");
@@ -2169,11 +2090,8 @@ function notasComExcecao(doc: Documento): Map<NotaDeRodape, string> {
  */
 function numeroETexto(b: Titulo, m: Medidas): { numero: string; trechos: Trecho[] } {
   // Dentro de um apêndice ou anexo, vale o número que a pessoa escreveu (etapa 3g).
-  if (m.dentroDeParte.has(b) || !m.forma.titulos.doNivel(b.nivel, b.excecoes).numeraSozinho) return numeroDoTitulo(b.trechos);
-  const numero = m.formasDosTitulos.get(b)?.numero ?? "";
-  const primeiro = b.trechos[0];
-  const escrito = primeiro && ehTexto(primeiro) ? numeroEscritoNoTitulo(primeiro.texto) : undefined;
-  return { numero, trechos: escrito ? [{ ...primeiro, texto: escrito.resto }, ...b.trechos.slice(1)] : b.trechos };
+  const automatico = !m.dentroDeParte.has(b) && m.forma.titulos.doNivel(b.nivel, b.excecoes).numeraSozinho;
+  return numeroDoTituloNoPercurso(b, automatico, m.formasDosTitulos.get(b)?.numero);
 }
 
 /** A quebra antes de um título que começa em página nova ("fraca": não deixa página em branco). */
@@ -2714,9 +2632,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
 
 /** O ponto que fecha um título na mesma linha (APA), se a pessoa não pôs pontuação. */
 function finalDoTitulo(trechos: Trecho[], m: Medidas): string {
-  const ultimo = [...trechos].reverse().find((t) => ehTexto(t) && t.texto.trim());
-  const termina = ultimo && ehTexto(ultimo) ? /[.?!:]$/.test(ultimo.texto.trim()) : false;
-  return m.finalNaMesmaLinha && !termina ? escaparTexto(m.finalNaMesmaLinha) : "";
+  return escaparTexto(finalQueFalta(trechos, m.finalNaMesmaLinha));
 }
 
 /**
@@ -2734,15 +2650,6 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Trecho[], m: Medidas, e: 
   // 3n-2c (ideia 16): o título que corre no parágrafo tem o tamanho do nível só quando ele é outro que o do texto.
   const noTamanho = mesmaMedida(nivel.tamanho, m.forma.texto.tamanho) ? destacado : `#text(size: ${medidaTypst(nivel.tamanho)})[${destacado}]`;
   return `${noTamanho} ${trechosParaTypst(paragrafo, e)}\n`;
-}
-
-/** Tira do começo do título o número que a pessoa escreveu ("1.1 "). */
-function numeroDoTitulo(trechos: Trecho[]): { numero: string; trechos: Trecho[] } {
-  const primeiro = trechos[0];
-  if (!primeiro || !ehTexto(primeiro)) return { numero: "", trechos };
-  const { numero, resto } = separarNumero(primeiro.texto);
-  if (!numero) return { numero: "", trechos };
-  return { numero, trechos: [{ ...primeiro, texto: resto }, ...trechos.slice(1)] };
 }
 
 /**
