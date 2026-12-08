@@ -509,9 +509,28 @@ export interface Identificacao {
   nota?: Trecho[];
 }
 
-/** Espécies de ilustração que a ABNT conta separadas ("Gráfico 1", "Quadro 2"). Na APA, tudo é Figura. */
-export const ESPECIES_DE_ILUSTRACAO = ["figura", "grafico", "quadro"] as const;
-export type EspecieDeIlustracao = (typeof ESPECIES_DE_ILUSTRACAO)[number];
+/**
+ * As espécies que a versão 42 e as anteriores guardavam na figura (a ABNT conta
+ * "Gráfico 1" e "Quadro 2" separados; na APA, tudo é Figura). Desde a versão 43
+ * (3n-2a, decisão 38 item 5), a espécie é o nome que o modelo lista
+ * ("Fotografia", "Mapa"...), e estas continuam valendo: a conta compara sem
+ * acento e sem maiúsculas.
+ */
+export const ESPECIES_ATE_A_VERSAO_42 = ["grafico", "quadro"] as const;
+
+/** O tamanho máximo do nome de uma espécie (3n-2a). */
+export const TAMANHO_DA_ESPECIE = 60;
+
+/**
+ * A espécie de uma figura, limpa (3n-2a): o nome sem espaços nas pontas, ou
+ * undefined quando é vazio ou "Figura" (a figura sem espécie, a de sempre).
+ */
+export function especieDaFigura(v: unknown): string | undefined {
+  if (typeof v !== "string") return undefined;
+  const nome = v.trim();
+  if (!nome || nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() === "figura") return undefined;
+  return nome.slice(0, TAMANHO_DA_ESPECIE);
+}
 
 export interface Figura extends Identificacao {
   tipo: "figura";
@@ -522,8 +541,12 @@ export interface Figura extends Identificacao {
   id?: string;
   /** O código da imagem em Documento.imagens. */
   imagem: string;
-  /** Ausente: figura. */
-  especie?: Exclude<EspecieDeIlustracao, "figura">;
+  /**
+   * A espécie, pelo nome que o modelo lista ("Gráfico", "Fotografia"; desde a
+   * versão 43). Ausente: figura. A versão 42 e as anteriores só têm "grafico" ou
+   * "quadro", que continuam valendo.
+   */
+  especie?: string;
   /** Largura na página, em porcentagem da largura do texto (10 a 100). Ausente: o tamanho da imagem (até a largura do texto). 100 é a largura toda. */
   largura?: number;
   /**
@@ -943,6 +966,12 @@ export interface FolhaMontada {
    * página inteira. As faixas ficam guardadas: tirar o PDF volta a elas.
    */
   pdf?: string;
+  /**
+   * 3n-2a (ideia 19; versão 43): só na lista de ilustrações, a espécie que ela
+   * lista, como o modelo a escreve ("Gráfico", "Fotografia"). Ausente: a lista
+   * de hoje, com todas as ilustrações. A Abertura aceita uma lista por espécie.
+   */
+  especie?: string;
 }
 
 /**
@@ -1309,6 +1338,9 @@ export function ordenarAbertura<T extends BlocoDaAbertura>(blocos: T[]): T[] {
   return grupos.sort((x, y) => x.posicao - y.posicao || x.i - y.i).flatMap((g) => g.blocos);
 }
 
+/** A espécie de uma lista, para comparar sem acento e sem maiúsculas (sem espécie: ""). */
+const semAcentoNaEspecie = (e?: string) => (e ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
 /** Se o bloco tem algo escrito pela pessoa (o que não pode se perder). */
 export function temTextoNaAbertura(b: BlocoDaAbertura): boolean {
   const algum = (ts: TrechoDeTexto[]) => ts.some((t) => t.texto.trim());
@@ -1394,9 +1426,11 @@ export function tirarDaAbertura(abertura: Abertura, indice: number): Abertura {
  * só pode haver um (capa, dedicatória...) e já está na abertura não entra de novo.
  * O resumo em "Outro idioma…" (IDIOMA_OUTRO) leva os rótulos escritos pela pessoa.
  */
-export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo): Abertura {
-  if (tipo !== "resumo" && abertura.blocos.some((b) => b.tipo === tipo)) return abertura;
-  const vazio = blocoVazioDaAbertura(tipo, idioma, rotulos);
+export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string): Abertura {
+  // 3n-2a: a lista de ilustrações pode vir uma vez para cada espécie (e uma com todas juntas).
+  const mesmaLista = (b: BlocoDaAbertura) => b.tipo === "listaDeIlustracoes" && semAcentoNaEspecie(b.especie) === semAcentoNaEspecie(especie);
+  if (tipo === "listaDeIlustracoes" ? abertura.blocos.some(mesmaLista) : tipo !== "resumo" && abertura.blocos.some((b) => b.tipo === tipo)) return abertura;
+  const vazio: BlocoDaAbertura = tipo === "listaDeIlustracoes" && especie ? { tipo, especie } : blocoVazioDaAbertura(tipo, idioma, rotulos);
   const guardado = abertura.guardados.find((g) => mesmoLugar(g, vazio));
   const bloco = guardado ? structuredClone(guardado) : vazio;
   // O bloco solto (a página em branco, 3n-1b) entra logo depois da capa (o lugar de que mais se precisa: entre

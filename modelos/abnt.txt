@@ -172,7 +172,9 @@ equações, numeração: entre parênteses, à direita | NBR 14724:2024 (Unesp) 
 == Ilustrações ==
 # Exemplo de título de ilustração: Figura 1 – Fluxo do atendimento
 ilustração, posição do título: acima    | NBR 14724:2024 (UFV 2026)
-espécies: Figura, Quadro, Gráfico       | NBR 14724:2024 (UFV 2026)
+# 3n-2a (decisão 38, item 5): as espécies que a NBR 14724:2024 lista em 5.8, cada uma com a sua
+# contagem e, se a pessoa quiser, a sua lista. Figura, Quadro e Gráfico continuam na frente.
+espécies: Figura, Quadro, Gráfico, Desenho, Esquema, Fluxograma, Fotografia, Imagem, Mapa, Organograma, Planta, Retrato | NBR 14724:2024, 5.8
 ilustração, posição da fonte: abaixo    | NBR 14724:2024 (Unesp)
 ilustração, fonte obrigatória: sim      | NBR 14724:2024 (Unesp)
 ilustração, depois da fonte: legenda, notas | NBR 14724:2024 (Unesp)
@@ -424,6 +426,8 @@ ligação até a página: pontilhado        | NBR 14724:2024, que não fixa a li
 == Abertura › Listas de ilustrações e siglas › Ilustrações ==
 existe: sim                             | NBR 14724:2024 (UFV 2026)
 título: LISTA DE ILUSTRAÇÕES            | NBR 14724:2024 (UFV 2026)
+# 3n-2a: uma lista com todas as ilustrações ou uma para cada espécie (Lista de gráficos...).
+listas: uma só                          | NBR 14724:2024, que recomenda, quando necessário, uma lista própria para cada tipo | ajustável
 
 == Abertura › Listas de ilustrações e siglas › Tabelas ==
 existe: sim                             | NBR 14724:2024 (UFV 2026)

@@ -44,7 +44,7 @@ export type ElementoDaAbertura =
   | { tipo: "agradecimentos"; bloco: TextoDaAbertura }
   | { tipo: "epigrafe"; bloco: Epigrafe }
   | { tipo: "resumo"; resumo: Resumo }
-  | { tipo: "listaDeIlustracoes"; excecoes?: Excecoes }
+  | { tipo: "listaDeIlustracoes"; excecoes?: Excecoes; especie?: string }
   | { tipo: "listaDeTabelas"; excecoes?: Excecoes }
   | { tipo: "listaDeSiglas"; bloco: ListaDeSiglas }
   | { tipo: "listaDeSimbolos"; bloco: ListaDeSiglas }
@@ -113,9 +113,12 @@ export function elementosDaAbertura(abertura: Abertura): ElementoDaAbertura[] {
         if (b.trechos.some((t) => ehTexto(t) && t.texto.trim())) lista.push({ tipo: "resumo", resumo: b });
         break;
       case "sumario":
-      case "listaDeIlustracoes":
       case "listaDeTabelas":
         lista.push(b.excecoes ? { tipo: b.tipo, excecoes: b.excecoes } : { tipo: b.tipo });
+        break;
+      case "listaDeIlustracoes":
+        // 3n-2a: a lista de uma espécie só.
+        lista.push({ tipo: b.tipo, ...(b.excecoes ? { excecoes: b.excecoes } : {}), ...(b.especie ? { especie: b.especie } : {}) });
         break;
       case "capa":
       case "folhaDeRosto":

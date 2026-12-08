@@ -124,7 +124,16 @@ import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/e
 import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type PaginaImpressa, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
 import { numeracaoPorCapitulo, perfilDeCitacoes } from "../modelos/ponte";
-import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia, type ListaDaIlustracao, type NumeroDaIlustracao } from "../modelos/ilustracoes";
+import {
+  REFERENCIA_SEM_ALVO,
+  entraNaListaDeIlustracoes,
+  ilustracoesPeloId,
+  numerarIlustracoes,
+  textoDaReferencia,
+  tituloDaListaDaEspecie,
+  type ListaDaIlustracao,
+  type NumeroDaIlustracao,
+} from "../modelos/ilustracoes";
 import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documento/partes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
@@ -451,9 +460,10 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const l = (s = "") => linhas.push(s);
   // Figuras e tabelas: o número de cada uma, na ordem do texto (etapa 3g). Uma lista sem nada não sai.
   const numeros = numerarIlustracoes(doc.blocos, modelo);
-  const temNaLista = (qual: ListaDaIlustracao) => numeros.some((n) => n.lista === qual);
   const elementos = elementosDaAbertura(doc.abertura).filter(
-    (el) => (el.tipo !== "listaDeIlustracoes" || temNaLista("ilustracoes")) && (el.tipo !== "listaDeTabelas" || temNaLista("tabelas")),
+    (el) =>
+      (el.tipo !== "listaDeIlustracoes" || numeros.some((n) => entraNaListaDeIlustracoes(n, el.especie))) &&
+      (el.tipo !== "listaDeTabelas" || numeros.some((n) => n.lista === "tabelas")),
   );
   // ABNT: o número só aparece a partir da primeira folha do texto. APA: desde a página de título.
   const esconderAteOTexto = elementos.length > 0 && r.texto("pagina.numero", "mostrar desde") === "primeira folha do texto";
@@ -1688,7 +1698,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         break;
       case "listaDeIlustracoes":
       case "listaDeTabelas":
-        partes.push(listaDeIlustracoesParaTypst(el.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes", r, m, e));
+        partes.push(listaDeIlustracoesParaTypst(el.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes", r, m, e, el.tipo === "listaDeIlustracoes" ? el.especie : undefined));
         break;
       case "listaDeSiglas":
       case "listaDeSimbolos":
@@ -1843,14 +1853,16 @@ function sumarioParaTypst(doc: Documento, r: Leitor, m: Medidas): string {
  * etiqueta que cada figura e tabela leva; cada linha é um link para ela.
  * Só o texto do título entra (sem as citações e as notas).
  */
-function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medidas, e: Escrita): string {
+function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medidas, e: Escrita, especie?: string): string {
   const el = qual === "tabelas" ? "abertura.listas.tabelas" : "abertura.listas.ilustracoes";
   const ligacao = r.texto("abertura.listas", "ligação até a página") === "nenhuma" ? "h(1fr)" : "box(width: 1fr, repeat(gap: 0.15em)[.])";
-  const itens = [...m.numeros.values()].filter((n) => n.lista === qual);
+  // 3n-2a: a lista de uma espécie só traz só aquela espécie, com o título dela ("Lista de gráficos").
+  const itens = [...m.numeros.values()].filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)));
+  const tituloDaLista = especie ? tituloDaListaDaEspecie(especie) : r.texto(el, "título");
   const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numeroEscrito}`)}${escaparTexto(m.ilustracoes.separador)}]`;
   const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter(ehTexto), e);
   return [
-    rotuloDeSecao(r.texto(el, "título"), r),
+    rotuloDeSecao(tituloDaLista, r),
     `#{`,
     `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
     `  let prefixos = (${itens.map(prefixo).join(", ")}${itens.length === 1 ? "," : ""})`,

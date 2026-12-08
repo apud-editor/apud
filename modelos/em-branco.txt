@@ -425,6 +425,8 @@ ligação até a página: pontilhado         | Em branco
 == Abertura › Listas de ilustrações e siglas › Ilustrações ==
 existe: não                              | Em branco
 título: Lista de ilustrações             | Em branco
+# 3n-2a: uma lista com todas as ilustrações ou uma para cada espécie (Lista de gráficos...).
+listas: uma só                           | Em branco
 
 == Abertura › Listas de ilustrações e siglas › Tabelas ==
 existe: não                              | Em branco

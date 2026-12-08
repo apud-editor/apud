@@ -27,6 +27,7 @@ import { regraDeCitacao } from "../src/modelos/citacoes";
 import {
   documentoVazio,
   ehBlocoSolto,
+  especieDaFigura,
   type Bloco,
   type Citacao,
   type Documento,
@@ -486,7 +487,8 @@ export function documentoDoTexto(
       if (!pastaDasImagens) throw new Error("a figura precisa da pasta das imagens");
       const imagem = imagemDoDisco(join(pastaDasImagens, c["imagem"]), c["imagem"]);
       if (!imagens.some((i) => i.id === imagem.id)) imagens.push(imagem);
-      const especie = c["espécie"] === "gráfico" ? "grafico" : c["espécie"] === "quadro" ? "quadro" : undefined;
+      // Gráfico e quadro como os arquivos antigos guardam; as outras espécies pelo nome do modelo (3n-2a).
+      const especie = c["espécie"] === "gráfico" ? "grafico" : c["espécie"] === "quadro" ? "quadro" : especieDaFigura(c["espécie"]);
       const largura = c["largura"] ? parseFloat(c["largura"]) : undefined;
       blocos.push({ tipo: "figura", ...(c["id"] ? { id: c["id"] } : {}), imagem: imagem.id, ...(especie ? { especie } : {}), ...(largura ? { largura } : {}), ...identificacao(c) });
     }

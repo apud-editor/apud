@@ -3,6 +3,7 @@ import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
 import { numeracaoPorCapitulo } from "../modelos/ponte";
+import { especiesDoModelo, mesmaEspecie } from "../modelos/ilustracoes";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
 import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
@@ -483,7 +484,7 @@ export default function Editor({
         verElementos={verElementos}
         aoAlternarVerElementos={() => setVerElementos((v) => !v)}
       />
-      <BarraDaIlustracao editor={editor} aoEscolherImagem={escolherImagem} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+      <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
       {preparandoImagem && (
         <div className="faixa-aviso faixa-info" role="status">
           <span>Preparando a imagem… Fotos grandes são reduzidas ao tamanho de impressão, o que leva alguns segundos.</span>
@@ -898,13 +899,19 @@ function Ferramenta(p: {
 
 const LARGURAS_DA_FIGURA = [100, 80, 60, 50, 40, 30];
 
+/** As espécies quando não há modelo (o documento de exemplo): as da ABNT de antes da 3n-2a. */
+const ESPECIES_SEM_MODELO = ["Figura", "Gráfico", "Quadro"];
+
 function BarraDaIlustracao({
   editor,
+  titulos,
   aoEscolherImagem,
   lerReferencias,
   aoCitar,
 }: {
   editor: EditorTipTap | null;
+  /** O modelo do trabalho: as espécies que ele lista vão no "Chamar de" (3n-2a). */
+  titulos: TitulosDoTrabalho;
   aoEscolherImagem: (pos: number) => void;
   /** Sem isto (o documento de exemplo do Editor de modelo), não há citações: a barra não tem "Fonte da obra…". */
   lerReferencias?: () => Referencia[];
@@ -935,7 +942,15 @@ function BarraDaIlustracao({
       };
     },
   });
+  // 3n-2a (decisão 38, item 5): o "Chamar de" oferece as espécies que o modelo lista. Uma espécie
+  // que o modelo não tem (o trabalho trocou de norma) continua na lista, para não sumir.
+  const modelo = useSyncExternalStore(titulos.ouvir, () => titulos.modelo);
+  const doModelo = (modelo && especiesDoModelo(modelo).length ? especiesDoModelo(modelo) : ESPECIES_SEM_MODELO).filter((e) => !mesmaEspecie(e, "figura"));
   if (!editor || !estado) return null;
+  const atual = estado.especie === "figura" ? undefined : estado.especie;
+  const escolhida = atual === undefined ? "figura" : (doModelo.find((e) => mesmaEspecie(e, atual)) ?? atual);
+  const especies = atual === undefined || doModelo.some((e) => mesmaEspecie(e, atual)) ? doModelo : [...doModelo, atual];
+  const primeira = (modelo && especiesDoModelo(modelo)[0]) || "Figura";
 
   const mudar = (parcial: Record<string, unknown>) => {
     const tr = mudarIlustracao(editor.state, estado.pos, parcial);
@@ -980,12 +995,16 @@ function BarraDaIlustracao({
       <div className="ferramentas contexto" role="toolbar" aria-label="Opções da figura">
         <strong className="contexto-rotulo">Figura</strong>
         {botao("Trocar imagem", "Escolher outra imagem do computador", () => aoEscolherImagem(estado.pos))}
-        <label className="campo-simples" title="Só a ABNT separa Figura, Gráfico e Quadro; na APA, tudo é Figura.">
+        <label className="campo-simples" title="As espécies que o modelo lista, cada uma com a sua contagem. Na APA, tudo é Figura.">
           Chamar de
-          <select className="seletor" value={estado.especie} onChange={(ev) => mudar({ especie: ev.target.value === "figura" ? null : ev.target.value })}>
+          <select className="seletor" value={escolhida} onChange={(ev) => mudar({ especie: ev.target.value === "figura" ? null : ev.target.value })}>
             <option value="figura">Figura</option>
-            <option value="grafico">Gráfico</option>
-            <option value="quadro">Quadro</option>
+            {especies.map((e) => (
+              <option key={e} value={e}>
+                {/* A espécie que o modelo não tem conta com a primeira dele, como no PDF. */}
+                {doModelo.some((x) => mesmaEspecie(x, e)) ? e : `${e} (sai como ${primeira})`}
+              </option>
+            ))}
           </select>
         </label>
         <label className="campo-simples">

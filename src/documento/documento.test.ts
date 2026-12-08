@@ -361,12 +361,11 @@ describe("fase 3: blocos novos entre o Apud e o editor", () => {
     expect(blocosDoEditor(json)).toEqual([{ tipo: "tabela", titulo: [], fonte: [], cabecalho: 0, linhas: [[[{ texto: "um dois" }]]] }]);
   });
 
-  it("largura inválida e espécie desconhecida não são guardadas (valem o padrão)", () => {
-    const json: JSONContent = {
-      type: "doc",
-      content: [{ type: NO_DA_FIGURA, attrs: { imagem: "i", especie: "mapa", largura: 5 } }],
-    };
-    expect(blocosDoEditor(json)).toEqual([{ tipo: "figura", imagem: "i", titulo: [], fonte: [] }]);
+  it("largura inválida não é guardada (vale o padrão); a espécie é o nome que o modelo lista (3n-2a)", () => {
+    const figura = (especie: unknown): JSONContent => ({ type: "doc", content: [{ type: NO_DA_FIGURA, attrs: { imagem: "i", especie, largura: 5 } }] });
+    expect(blocosDoEditor(figura("Mapa"))).toEqual([{ tipo: "figura", imagem: "i", especie: "Mapa", titulo: [], fonte: [] }]);
+    // "Figura", vazio ou o que não é texto: sem espécie (a primeira do modelo).
+    for (const nada of ["figura", "Figura", "  ", "", 3, null]) expect(blocosDoEditor(figura(nada))).toEqual([{ tipo: "figura", imagem: "i", titulo: [], fonte: [] }]);
   });
 
   it("largura de 100% é guardada: é a largura toda do texto, diferente de não escolher (tamanho da imagem)", () => {

@@ -2,7 +2,6 @@
 // peças das folhas e como uma peça editada muda os dados do trabalho.
 
 import { describe, expect, it } from "vitest";
-import { carregarPerfil } from "../../scripts/prova-lib";
 import {
   aberturaVazia,
   adicionarAAbertura,
@@ -19,7 +18,9 @@ import {
   comIdiomaDoResumo,
   comPaginaNova,
   faixasDaFolha,
+  linhasDaLista,
   linhasDePaginaNova,
+  listasDeIlustracoes,
   mudarPeca,
   nomeDoBlocoDaAbertura,
   opcoesDeAdicionar,
@@ -28,6 +29,9 @@ import {
   notaDaNorma,
   temEscolhaDePaginaNova,
 } from "./abertura";
+
+import { carregarPerfil, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
+import { pluralDaEspecie } from "../modelos/ilustracoes";
 
 const abnt = carregarPerfil("abnt.txt").modelo;
 const apa = carregarPerfil("apa.txt").modelo;
@@ -244,5 +248,79 @@ describe("a página nova entre os blocos da abertura", () => {
     expect(comPaginaNova(sem, abnt, true)).toEqual(r("en"));
     expect(temEscolhaDePaginaNova({ tipo: "capa" })).toBe(false);
     expect(temEscolhaDePaginaNova(r("en"))).toBe(true);
+  });
+});
+
+describe("as listas de ilustrações por espécie (3n-2a)", () => {
+  it("o plural das espécies, para o título da lista", () => {
+    const especies = ["Figura", "Quadro", "Gráfico", "Desenho", "Esquema", "Fluxograma", "Fotografia", "Imagem", "Mapa", "Organograma", "Planta", "Retrato", "Ilustração", "Pôster"];
+    expect(especies.map(pluralDaEspecie)).toEqual([
+      "figuras",
+      "quadros",
+      "gráficos",
+      "desenhos",
+      "esquemas",
+      "fluxogramas",
+      "fotografias",
+      "imagens",
+      "mapas",
+      "organogramas",
+      "plantas",
+      "retratos",
+      "ilustrações",
+      "pôsteres",
+    ]);
+  });
+
+  it("“+ Adicionar”: a Lista de ilustrações é um item só, que abre a escolha: todas juntas e uma para cada espécie do modelo", () => {
+    const o = opcoesDeAdicionar(abertura(), abnt).find((x) => x.tipo === "listaDeIlustracoes")!;
+    expect(o.listas!.map((x) => x.rotulo)).toEqual([
+      "Todas juntas",
+      "Lista de figuras",
+      "Lista de quadros",
+      "Lista de gráficos",
+      "Lista de desenhos",
+      "Lista de esquemas",
+      "Lista de fluxogramas",
+      "Lista de fotografias",
+      "Lista de imagens",
+      "Lista de mapas",
+      "Lista de organogramas",
+      "Lista de plantas",
+      "Lista de retratos",
+    ]);
+    // A APA lista só Figura.
+    expect(opcoesDeAdicionar(abertura(), apa).find((x) => x.tipo === "listaDeIlustracoes")!.listas!.map((x) => x.rotulo)).toEqual(["Todas juntas", "Lista de figuras"]);
+  });
+
+  it("com “listas: uma para cada espécie”, as listas das espécies vêm primeiro", () => {
+    const { modelo } = normaDoModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Faculdade", [["abertura.listas.ilustracoes", "listas", "uma para cada espécie"]]));
+    const listas = listasDeIlustracoes(abertura(), modelo);
+    expect(listas[0].rotulo).toBe("Lista de figuras");
+    expect(listas.at(-1)!.rotulo).toBe("Todas juntas");
+  });
+
+  it("várias listas na abertura, uma por espécie; a mesma espécie não entra duas vezes, e a que já está vem marcada", () => {
+    let a = adicionarAAbertura(abertura({ blocos: [{ tipo: "sumario" }] }), "listaDeIlustracoes", undefined, undefined, "Gráfico");
+    a = adicionarAAbertura(a, "listaDeIlustracoes", undefined, undefined, "Mapa");
+    a = adicionarAAbertura(a, "listaDeIlustracoes");
+    expect(adicionarAAbertura(a, "listaDeIlustracoes", undefined, undefined, "grafico")).toBe(a);
+    expect(adicionarAAbertura(a, "listaDeIlustracoes")).toBe(a);
+    expect(a.blocos).toEqual([{ tipo: "listaDeIlustracoes", especie: "Gráfico" }, { tipo: "listaDeIlustracoes", especie: "Mapa" }, { tipo: "listaDeIlustracoes" }, { tipo: "sumario" }]);
+    expect(a.blocos.map(nomeDoBlocoDaAbertura)).toEqual(["Lista de gráficos", "Lista de mapas", "Lista de ilustrações", "Sumário"]);
+    expect(new Set(a.blocos.map((_, i) => chaveDoBloco(a.blocos, i))).size).toBe(4);
+    const marcadas = listasDeIlustracoes(a, abnt).filter((x) => x.naAbertura);
+    expect(marcadas.map((x) => [x.rotulo, x.indice])).toEqual([
+      ["Todas juntas", 2],
+      ["Lista de gráficos", 0],
+      ["Lista de mapas", 1],
+    ]);
+  });
+
+  it("na tela, a lista de uma espécie mostra só aquela espécie, com a mesma conta do PDF", () => {
+    const figura = (especie?: string) => ({ tipo: "figura" as const, imagem: "i", ...(especie ? { especie } : {}), titulo: [{ texto: especie ?? "Sem espécie" }], fonte: [] });
+    const blocos = [figura(), figura("Mapa"), figura("Gráfico"), figura("Mapa")];
+    expect(linhasDaLista(blocos, abnt, "ilustracoes", "Mapa").map((l) => l.prefixo + " " + l.titulo)).toEqual(["Mapa 1 – Mapa", "Mapa 2 – Mapa"]);
+    expect(linhasDaLista(blocos, abnt, "ilustracoes")).toHaveLength(4);
   });
 });

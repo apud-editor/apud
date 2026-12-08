@@ -135,3 +135,57 @@ describe("o alinhamento da identificação e o da fonte (3n-2a, ideia 18)", () =
     expect(linhaDepois(pdf, FIGURA, "Fonte:")!.x).toBeCloseTo(linha(pdf, FIGURA).x, 0);
   });
 });
+
+/** O documento de prova com três figuras a mais, cada uma com a espécie que o modelo ABNT lista (3n-2a). */
+const comEspecies =
+  (listas: (string | undefined)[]) =>
+  (d: Documento): Documento => {
+    const figura = d.blocos.find((b) => b.tipo === "figura")!;
+    const outra = (especie: string, titulo: string) => ({ ...figura, id: undefined, especie, titulo: [{ texto: titulo }] });
+    const i = d.blocos.indexOf(figura) + 1;
+    const blocos = [...d.blocos.slice(0, i), outra("Fotografia", "Fachada do serviço"), outra("Mapa", "Território atendido"), outra("Fotografia", "Sala de espera"), ...d.blocos.slice(i)];
+    const semListas = d.abertura.blocos.filter((b) => b.tipo !== "listaDeIlustracoes");
+    const sumario = semListas.findIndex((b) => b.tipo === "listaDeTabelas" || b.tipo === "sumario");
+    const novas = listas.map((especie) => (especie ? { tipo: "listaDeIlustracoes" as const, especie } : { tipo: "listaDeIlustracoes" as const }));
+    return { ...d, blocos, abertura: { ...d.abertura, blocos: [...semListas.slice(0, sumario), ...novas, ...semListas.slice(sumario)] } };
+  };
+
+describe("as espécies vindas do modelo (3n-2a, ideia 19)", () => {
+  it("ABNT: cada espécie tem a sua contagem (Fotografia 1, Fotografia 2, Mapa 1), e a figura sem espécie continua Figura 1", async () => {
+    const pdf = await lerPdf(montar("abnt.txt", {}, comEspecies([])));
+    const texto = pdf.map(textoDa).join(" ");
+    expect(texto).toContain("Figura 1 – Fluxo do acolhimento");
+    expect(texto).toContain("Fotografia 1 – Fachada do serviço");
+    expect(texto).toContain("Mapa 1 – Território atendido");
+    expect(texto).toContain("Fotografia 2 – Sala de espera");
+  });
+
+  it("APA, que lista só Figura: a espécie que o modelo não tem conta como Figura", async () => {
+    const pdf = await lerPdf(montar("apa.txt", {}, comEspecies([])));
+    const texto = pdf.map(textoDa).join(" ");
+    expect(texto).toContain("Figura 4");
+    expect(texto).not.toContain("Fotografia 1");
+  });
+});
+
+describe("uma lista para cada espécie (3n-2a, ideia 19; decisão 38, item 5)", () => {
+  it("a lista de uma espécie traz só aquela espécie, com o título dela; a lista de todas continua com todas", async () => {
+    const pdf = await lerPdf(montar("abnt.txt", {}, comEspecies([undefined, "Fotografia", "Mapa"])));
+    const pagina = (titulo: string) => textoDa(pdf[paginaCom(pdf, titulo)]);
+    const todas = pagina("LISTA DE ILUSTRAÇÕES");
+    expect(todas).toContain("Figura 1");
+    expect(todas).toContain("Mapa 1");
+    const fotografias = pagina("LISTA DE FOTOGRAFIAS");
+    expect(fotografias).toContain("Fotografia 1 – Fachada do serviço");
+    expect(fotografias).toContain("Fotografia 2 – Sala de espera");
+    expect(fotografias).not.toContain("Mapa 1");
+    expect(fotografias).not.toContain("Figura 1");
+    expect(pagina("LISTA DE MAPAS")).toContain("Mapa 1 – Território atendido");
+  });
+
+  it("a lista de uma espécie que o texto não tem não sai, como a lista vazia de hoje", () => {
+    const { typst } = montar("abnt.txt", {}, comEspecies(["Gráfico", "Mapa"]));
+    expect(typst).not.toContain("LISTA DE GRÁFICOS");
+    expect(typst).toContain("LISTA DE MAPAS");
+  });
+});

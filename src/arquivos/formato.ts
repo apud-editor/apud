@@ -405,6 +405,9 @@
 
 import {
   FORMATOS_DE_IMAGEM,
+  ESPECIES_ATE_A_VERSAO_42,
+  especieDaFigura,
+  TAMANHO_DA_ESPECIE,
   ESPECIES_DA_TABELA,
   type EspecieDaTabela,
   LINHAS_DO_ESPACO,
@@ -911,7 +914,11 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
     }
     case "figura": {
       if (!texto(b.imagem) || !b.imagem) return null;
-      if (b.especie !== undefined && b.especie !== "grafico" && b.especie !== "quadro") return null;
+      // Versão 43 (3n-2a): a espécie é o nome que o modelo lista; até a 42, só "grafico" ou "quadro".
+      if (b.especie !== undefined) {
+        const antiga = (ESPECIES_ATE_A_VERSAO_42 as readonly unknown[]).includes(b.especie);
+        if (versao < 43 ? !antiga : !antiga && (typeof b.especie !== "string" || !especieDaFigura(b.especie) || b.especie !== b.especie.trim() || b.especie.length > TAMANHO_DA_ESPECIE)) return null;
+      }
       if (b.largura !== undefined && !(typeof b.largura === "number" && b.largura >= 10 && b.largura <= 100)) return null;
       const colunas = duasColunasDoArquivo(b, versao);
       if (!colunas) return null;
@@ -924,7 +931,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
         tipo: "figura",
         ...(b.id ? { id: b.id as string } : {}),
         imagem: b.imagem,
-        ...(b.especie ? { especie: b.especie } : {}),
+        ...(typeof b.especie === "string" && b.especie ? { especie: b.especie } : {}),
         ...(b.largura !== undefined ? { largura: b.largura } : {}),
         ...colunas,
         ...id,
@@ -1255,7 +1262,12 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>, versao: number):
       // A ficha com imagem que não está no arquivo não estraga o trabalho (como a logo).
       if (!opcional(v.imagem, texto) || v.imagem === "") return null;
       return { tipo: "fichaCatalografica", ...(v.imagem !== undefined ? { imagem: v.imagem as string } : {}) };
-    case "listaDeIlustracoes":
+    case "listaDeIlustracoes": {
+      // 3n-2a (versão 43): a lista de uma espécie só.
+      if (v.especie === undefined) return { tipo: v.tipo };
+      const especie = versao >= 43 ? especieDaFigura(v.especie) : undefined;
+      return especie && especie === v.especie ? { tipo: v.tipo, especie } : null;
+    }
     case "listaDeTabelas":
     case "sumario":
       return { tipo: v.tipo };
@@ -1340,7 +1352,12 @@ function repetido(blocos: BlocoDaAbertura[], umPorIdioma: boolean): BlocoDaAbert
     if (b.tipo === "resumo" && !umPorIdioma) continue;
     // A página em branco solta (3n-1b) pode vir várias vezes.
     if (ehBlocoSolto(b)) continue;
-    const chave = b.tipo === "resumo" ? `resumo ${b.idioma}${b.idioma === IDIOMA_OUTRO ? ` ${(b.rotulo ?? "").trim()}` : ""}` : b.tipo;
+    const chave =
+      b.tipo === "resumo"
+        ? `resumo ${b.idioma}${b.idioma === IDIOMA_OUTRO ? ` ${(b.rotulo ?? "").trim()}` : ""}`
+        : b.tipo === "listaDeIlustracoes" && b.especie
+          ? `listaDeIlustracoes ${b.especie.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()}`
+          : b.tipo;
     if (vistos.has(chave)) return b;
     vistos.add(chave);
   }

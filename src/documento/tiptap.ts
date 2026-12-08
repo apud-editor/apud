@@ -29,7 +29,7 @@ import {
   ehCitacao,
   ehNota,
   ehReferenciaCruzada,
-  ESPECIES_DE_ILUSTRACAO,
+  especieDaFigura,
   ESPECIES_DA_TABELA,
   ORDEM_DAS_MARCAS,
   type AlinhamentoDaCelula,
@@ -152,7 +152,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     case NO_DA_CITACAO_LONGA:
       return [{ tipo: "citacaoLonga", paragrafos: paragrafosDe(no), ...excecoesDe(no) }];
     case NO_DA_FIGURA: {
-      const especie = ESPECIES_DE_ILUSTRACAO.find((e) => e !== "figura" && e === no.attrs?.especie) as "grafico" | "quadro" | undefined;
+      const especie = especieDaFigura(no.attrs?.especie);
       const largura = Number(no.attrs?.largura);
       return [
         {

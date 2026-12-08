@@ -73,6 +73,7 @@ const existe = () => opcoes("existe", simNao());
 const ALINHAMENTOS = ["à esquerda", "justificado", "centralizado", "à direita"];
 /** 3n-2a: onde fica a identificação da ilustração, e o alinhamento dela e o da fonte. */
 export const LUGARES_DA_IDENTIFICACAO = ["em cima", "embaixo"] as const;
+export const LISTAS_DE_ILUSTRACOES = ["uma só", "uma para cada espécie"] as const;
 export const ALINHAMENTOS_DA_LEGENDA = ["à esquerda", "centralizado", "à direita"] as const;
 
 /** Entre "APÊNDICE A" e o título, quando o título vem na mesma linha. */
@@ -959,8 +960,14 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "abertura.listas.ilustracoes",
     nome: "Ilustrações",
     pai: "abertura.listas",
-    descricao: "A lista de ilustrações: figuras, quadros e gráficos juntos, cada um com o nome, o número, o título e a página.",
-    propriedades: [existe(), montagem("título", texto())],
+    descricao:
+      "A lista de ilustrações: figuras, quadros e gráficos juntos, cada um com o nome, o número, o título e a página. Ou uma lista para cada espécie (Lista de gráficos, Lista de fotografias...).",
+    propriedades: [
+      existe(),
+      montagem("título", texto()),
+      // 3n-2a (ideia 19): o que um trabalho novo ganha. Os dois jeitos ficam oferecidos em qualquer modelo.
+      montagem("listas", opcao(...LISTAS_DE_ILUSTRACOES)),
+    ],
   },
   {
     id: "abertura.listas.tabelas",
