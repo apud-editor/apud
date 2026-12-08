@@ -6,11 +6,11 @@
 // Os trabalhos são os mesmos do gabarito do Typst (scripts/codigo-lib.ts): o
 // caso roda com o conversor trocado por um que guarda o documento, o modelo e
 // as opções; o Word é montado com eles. Ficam só os casos que mostram algo do
-// Word desta parte (o texto); as notas entram na 6a-2b, a página na 6b-1.
+// Word que já sai: o texto (6a-2a) e as notas (6a-2b); a página entra na 6b-1.
 //
 // O gabarito junta, num arquivo só, as partes do .docx que o conversor decide
-// (word/document.xml, styles.xml e numbering.xml), com uma marca por linha
-// para a diferença ser legível.
+// (word/document.xml, styles.xml, numbering.xml, as notas de rodapé e de fim e
+// as configurações), com uma marca por linha para a diferença ser legível.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,7 +26,7 @@ import type { Referencia, TipoDeTrabalho } from "../src/documento/modelo";
 export const PASTA_DO_WORD = join(PASTA_PROVA, "word");
 
 /** As partes do .docx que vão para o gabarito, na ordem. */
-const PARTES = ["word/document.xml", "word/styles.xml", "word/numbering.xml"];
+const PARTES = ["word/document.xml", "word/styles.xml", "word/numbering.xml", "word/footnotes.xml", "word/endnotes.xml", "word/settings.xml"];
 
 /** Os casos do gabarito do Typst que valem para o Word desta parte. */
 const DO_TYPST = [
@@ -57,6 +57,16 @@ const DO_TYPST = [
   "idioma-ingles-abnt",
   "idioma-ingles-apa",
   "trecho-em-outro-idioma-abnt",
+  // 6a-2b: as notas.
+  "nota-com-citacao-abnt",
+  "nota-com-citacao-numerica-sobrescrita-abnt",
+  "nota-automatica-abnt",
+  "original-do-apud-em-nota-abnt",
+  "nota-automatica-latinas-abnt",
+  "notas-por-capitulo-abnt",
+  "notas-por-pagina",
+  "notas-de-fim-capitulo-abnt",
+  "notas-de-fim-trabalho-abnt",
 ];
 
 export interface CasoDoWord {
