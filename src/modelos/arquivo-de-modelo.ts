@@ -57,7 +57,7 @@
 
 import { ehEstiloDoApud, lerEstilosDoArquivo, type EstiloImportado } from "../citacoes/estilo-importado";
 import { regraDeCitacao } from "./citacoes";
-import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, REGRAS_QUE_VIRARAM_UMA, separadoresDaVersao43, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
+import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, REGRAS_QUE_VIRARAM_UMA, separadoresDaVersao43, espacosDaVersao16, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
 import { caminho, elementoPeloId } from "./elementos";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, Modelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { COMO_NO_ESTILO } from "./valores";
@@ -94,11 +94,14 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * ilustrações; 16: o sumário, o índice, o apêndice e os separadores, 3n-2b:
  * "travessão" passa a escrever o travessão (—), e a meia-risca (–) ganha o
  * nome "meia-risca": num arquivo até a 15, "travessão" num separador passa a
- * "meia-risca", com o mesmo PDF). Um arquivo das versões 4 a 15 abre como está (o modelo da pessoa só
+ * "meia-risca", com o mesmo PDF; 17: o texto por dentro, 3n-2c: o tamanho de
+ * cada nível de título, o espaço antes e depois do parágrafo e "sob o texto da
+ * alínea"; num arquivo até a 16 que escreve o espaço do Texto, o Parágrafo e a
+ * citação longa ficam como eram, espacosDaVersao16). Um arquivo das versões 4 a 16 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 16;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 17;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;
@@ -177,6 +180,11 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
   if (dados.versao < 4) for (const m of [dados.modelo, ...(Array.isArray(dados.deCima) ? dados.deCima : [])]) modeloAntesDa5c(m);
   // Até a 15, "travessão" num separador escrevia a meia-risca: passa a "meia-risca" (3n-2b, decisão A).
   if (dados.versao < 16) for (const m of [dados.modelo, ...(Array.isArray(dados.deCima) ? dados.deCima : [])]) if (objeto(m)) for (const grupo of [m.valores, m.atalhos]) separadoresDaVersao43(grupo);
+  // Até a 16, o espaço do Texto não valia nos parágrafos e chegava à citação longa (3n-2c): o PDF sai igual.
+  if (dados.versao < 17) {
+    const deCima: unknown[] = Array.isArray(dados.deCima) ? dados.deCima : [];
+    for (const m of [dados.modelo, ...deCima]) espacosDaVersao16(m, deCima);
+  }
   const modelo = modeloDoJson(dados.modelo);
   if (typeof modelo === "string") return { ok: false, erro: modelo };
   // Os modelos de cima que vieram junto (versão 3): cada um conferido como o modelo.

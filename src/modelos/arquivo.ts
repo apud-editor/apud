@@ -38,7 +38,7 @@ import { FORMATOS_DE_IMAGEM, type Imagem } from "../documento/modelo";
 import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
 import { ELEMENTOS, NIVEIS_DO_SUMARIO, atalho, propriedade } from "./elementos";
-import { valorEfetivo } from "./herdar";
+import { deOndeVem, valorEfetivo } from "./herdar";
 import { COMO_NO_ESTILO } from "./valores";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 
@@ -810,6 +810,84 @@ export const PROPRIEDADES_NOVAS_DA_3N_2B: ReadonlyArray<readonly [string, string
  */
 export function copiaDaVersao43(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_2B);
+}
+
+/**
+ * O espaço antes e depois do Texto (3n-2c, ideia 15). Até a 3n-2c, ele não
+ * valia nos parágrafos do texto e chegava, por herança, à citação longa (no Em
+ * branco e na APA) e às palavras-chave. Agora vale nos parágrafos (o Parágrafo
+ * o herda do Texto), e o Em branco escreve o espaço da citação longa e das
+ * palavras-chave, para o do Texto não vazar para elas.
+ */
+export const ESPACOS_QUE_VINHAM_DO_TEXTO: ReadonlyArray<readonly [string, string]> = [
+  ["citacaoLonga", "espaço antes"],
+  ["citacaoLonga", "espaço depois"],
+  ["abertura.resumo.palavrasChave", "espaço antes"],
+];
+export const ESPACOS_DO_PARAGRAFO: readonly string[] = ["espaço antes", "espaço depois"];
+const NENHUM_ESPACO = "nenhuma";
+
+/**
+ * A cópia do modelo de um arquivo até a versão 44, para o PDF sair igual:
+ * - onde a citação longa e as palavras-chave herdavam o espaço do Texto, ele
+ *   fica escrito nelas, com o mesmo valor;
+ * - se o espaço do Texto não era "nenhuma", o Parágrafo fica com "nenhuma",
+ *   porque os parágrafos não tinham espaço.
+ * Nos modelos do Apud, o espaço do Texto é "nenhuma": só a primeira parte
+ * acontece, e com o valor de hoje.
+ */
+export function copiaDaVersao44(copia: ModeloResolvido): ModeloResolvido {
+  let valores: ValoresPorElemento | undefined;
+  const escrever = (elemento: string, nome: string, valor: ValorNoModelo) => {
+    valores ??= new Map([...copia.valores].map(([el, props]) => [el, new Map(props)]));
+    if (!valores.has(elemento)) valores.set(elemento, new Map());
+    valores.get(elemento)!.set(nome, valor);
+  };
+  for (const [elemento, nome] of ESPACOS_QUE_VINHAM_DO_TEXTO) {
+    const valor = deOndeVem(copia, elemento, nome) === "texto" ? valorEfetivo(copia, elemento, nome) : undefined;
+    if (valor) escrever(elemento, nome, valor);
+  }
+  for (const nome of ESPACOS_DO_PARAGRAFO) {
+    const valor = valorEfetivo(copia, "paragrafo", nome);
+    if (valor && valor.texto !== NENHUM_ESPACO) escrever("paragrafo", nome, { ...valor, valor: { tipo: "opcao", valor: NENHUM_ESPACO }, texto: NENHUM_ESPACO });
+  }
+  return valores ? { ...copia, valores } : copia;
+}
+
+/**
+ * Um modelo da pessoa em JSON, de um .apudmodelo até a versão 16 (ver
+ * copiaDaVersao44): se ele mesmo escreve o espaço do Texto, o Parágrafo fica
+ * com "nenhuma". A citação longa e as palavras-chave recebem o valor do Texto
+ * quando o modelo vem do Em branco ou da APA, onde elas o herdavam; a ABNT
+ * escreve o espaço delas. Quando o modelo vem de outro modelo da pessoa que não
+ * veio junto, não se sabe: ficam como estão, e o modelo de cima é convertido
+ * quando ele mesmo é lido. Muda o objeto, como separadoresDaVersao43.
+ */
+export function espacosDaVersao16(m: unknown, deCima: readonly unknown[]): void {
+  const obj = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+  if (!obj(m) || !obj(m.valores) || !obj(m.valores.texto)) return;
+  const valores = m.valores;
+  const texto = m.valores.texto as Record<string, unknown>;
+  const escritos = ESPACOS_DO_PARAGRAFO.filter((n) => obj(texto[n]));
+  if (escritos.length === 0) return;
+  const regras = (el: string) => (obj(valores[el]) ? (valores[el] as Record<string, unknown>) : (valores[el] = {} as Record<string, unknown>));
+  for (const nome of escritos) {
+    const v = texto[nome] as { valor?: unknown };
+    if (v.valor !== NENHUM_ESPACO) regras("paragrafo")[nome] ??= { valor: NENHUM_ESPACO, origem: "como antes da 3n-2c: os parágrafos não tinham espaço" };
+  }
+  // O modelo do Apud de onde vem a cadeia.
+  let de: unknown = m.herdaDe;
+  for (let i = 0; i <= deCima.length && obj(de); i++) {
+    const id = de.id;
+    const pai = deCima.find((d) => obj(d) && d.id === id);
+    if (!pai) break;
+    de = (pai as Record<string, unknown>).herdaDe;
+  }
+  const raiz = obj(de) ? de.id : undefined;
+  if (raiz !== "em-branco" && raiz !== "apa") return;
+  for (const [elemento, nome] of ESPACOS_QUE_VINHAM_DO_TEXTO) {
+    if (escritos.includes(nome)) regras(elemento)[nome] ??= structuredClone(texto[nome]);
+  }
 }
 
 /**

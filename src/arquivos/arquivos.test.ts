@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
 import { adicionarAAbertura, documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
@@ -110,6 +110,11 @@ const DA_3N_1B = new Set(PROPRIEDADES_NOVAS_DA_3N_1B.map(([e, n]) => `${e} › $
 const DA_3N_2A = new Set(PROPRIEDADES_NOVAS_DA_3N_2A.map(([e, n]) => `${e} › ${n}`));
 /** As propriedades do sumário, do apêndice e do índice (3n-2b, versão 44), no valor do Em branco. */
 const DA_3N_2B = new Set(PROPRIEDADES_NOVAS_DA_3N_2B.map(([e, n]) => `${e} › ${n}`));
+/**
+ * O espaço que a citação longa e as palavras-chave herdavam do Texto (3n-2c, versão 45): fica escrito
+ * nelas, com o mesmo valor, nas cópias em que vinha do Texto (o Em branco e a APA; a ABNT já o escreve).
+ */
+const DA_3N_2C = new Set(ESPACOS_QUE_VINHAM_DO_TEXTO.map(([e, n]) => `${e} › ${n}`));
 /** As da 3n-1a, as da 3n-1b, as da 3n-2a e as da 3n-2b. */
 const DA_3N_1 = new Set([...DA_3N_1A, ...DA_3N_1B, ...DA_3N_2A, ...DA_3N_2B]);
 /** As da 3n-1b, as da 3n-2a e as da 3n-2b (o trabalho de teste da 41 não tinha nenhuma delas). */
@@ -146,7 +151,7 @@ function comOTravessaoDeAntes<T>(j: T): T {
 }
 /** Tira da cópia regravada as propriedades da 14d-2 e da 3n-1 que a cópia de antes não tinha (e a peça nova que fica vazia). */
 function semAsNovasDa14d2(b: { modelo: { valores: Record<string, Record<string, unknown>> } }, a: { modelo: { valores: Record<string, Record<string, unknown>> } }) {
-  for (const chave of [...DA_14D_2, ...DA_3N_1]) {
+  for (const chave of [...DA_14D_2, ...DA_3N_1, ...DA_3N_2C]) {
     const [el, nome] = chave.split(" › ");
     if (a.modelo.valores[el]?.[nome] === undefined && b.modelo.valores[el]) delete b.modelo.valores[el][nome];
     if (a.modelo.valores[el] === undefined && b.modelo.valores[el] && Object.keys(b.modelo.valores[el]).length === 0) delete b.modelo.valores[el];
@@ -215,7 +220,7 @@ function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, com
     }
   }
   expect(novos.length).toBeGreaterThan(0);
-  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !(comA3k1b && DA_3K_1B.has(n)) && !DA_3L_1.has(n) && !DA_3M_1.has(n) && !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14A.has(n) && !DA_3N_1.has(n))).toEqual([]);
+  expect(novos.filter((n) => !(comA3g && ELEMENTOS_DA_3G.has(n.split(" › ")[0])) && !(comA3h && daEtapa3h(n.split(" › ")[0])) && !daEtapa3j(n.split(" › ")[0]) && !(comA3k1a && DA_3K_1A.has(n)) && !(comA3k1b && DA_3K_1B.has(n)) && !DA_3L_1.has(n) && !DA_3M_1.has(n) && !daEtapa5a3(n) && !DA_5C.has(n) && !DA_14A.has(n) && !DA_3N_1.has(n) && !DA_3N_2C.has(n))).toEqual([]);
   for (const [el, props] of Object.entries(a.modelo.valores as Record<string, Record<string, unknown>>)) {
     for (const nome of Object.keys(props)) if (!SAIRAM_NA_3H.has(`${el} › ${nome}`) && `${el} › ${nome}` !== SAIU_NA_5A_3 && !SAIRAM_NA_5C.has(`${el} › ${nome}`)) expect(b.modelo.valores[el]?.[nome], `${el} › ${nome}`).toBeDefined();
   }
@@ -1783,6 +1788,58 @@ describe("o trabalho de teste da versão 43 (3n-2a), de onde parte a 3n-2b", () 
     expect(daVersao(VERSAO_DO_ARQUIVO, (j) => j.documento.blocos.push({ tipo: "indice", lista: "outros" }))).toBe(false);
     expect(daVersao(VERSAO_DO_ARQUIVO, (j) => j.documento.blocos.push({ tipo: "indice", lista: "nomes", remissivas: [{ de: "A" }] }))).toBe(false);
     expect(daVersao(VERSAO_DO_ARQUIVO, (j) => ((j.documento.blocos[i].trechos as Record<string, unknown>[])[0].indice = { tipo: "lugar" }))).toBe(false);
+  });
+});
+
+describe("o trabalho de teste da versão 44 (3n-2b), de onde parte a 3n-2c", () => {
+  // Gravado pelo escreverArquivo do Apud da 3n-2b (main em 4a57f1a, 08/12/2026), antes de a 3n-2c subir a
+  // versão: o da 43 com o modelo da ABNT aceito, um termo marcado para o índice (com o subcabeçalho), o
+  // bloco do índice com uma remissiva e o recuo do subcabeçalho nos ajustes. O .typ ao lado é o código que
+  // aquele Apud gerava.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const texto = readFileSync(join(pasta, "trabalho-de-teste-versao-44.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre, e a cópia da ABNT fica como está: o espaço da citação longa e das palavras-chave já estava escrito nela", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(44);
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    expect(regravado.modelo).toEqual(json.modelo);
+    expect(regravado.documento.blocos).toEqual(json.documento.blocos);
+    expect(regravado.documento.abertura).toEqual(json.documento.abertura);
+    expect(regravado.ajustes).toEqual(json.ajustes);
+  });
+
+  it("o PDF sai igual ao do Apud da 3n-2b", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-44.typ"), "utf8"));
+  });
+
+  it("aberto de novo, fica como está (a conversão é só até a versão 44)", () => {
+    const outra = lerArquivo(escreverArquivo(t));
+    expect(outra.ok && outra.trabalho.modelo).toEqual(t.modelo);
+  });
+
+  it("o “só este” novo vai e volta: o espaço do parágrafo, o tamanho do título e a sub-lista sob o texto da alínea", () => {
+    const blocos = t.documento.blocos.map((b) =>
+      b.tipo === "paragrafo" ? { ...b, excecoes: { ...b.excecoes, "espaço antes": "1 linha", "espaço depois": "6 pt" } }
+      : b.tipo === "titulo" ? { ...b, excecoes: { ...b.excecoes, tamanho: "14 pt" } }
+      : b.tipo === "lista" ? { ...b, excecoes: { ...b.excecoes, "recuo a mais da sub-lista": "sob o texto da alínea" } }
+      : b,
+    );
+    const comNovos: Trabalho = { ...t, documento: { ...t.documento, blocos } };
+    const lido = lerArquivo(escreverArquivo(comNovos));
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.trabalho.documento).toEqual(comNovos.documento);
+    // Um valor que não vale estraga o arquivo.
+    const estragado = JSON.parse(escreverArquivo(comNovos));
+    const i = estragado.documento.blocos.findIndex((b: { tipo: string }) => b.tipo === "lista");
+    estragado.documento.blocos[i].excecoes["recuo a mais da sub-lista"] = "sob o título";
+    expect(lerArquivo(JSON.stringify(estragado)).ok).toBe(false);
   });
 });
 

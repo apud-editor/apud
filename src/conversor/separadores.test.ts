@@ -14,7 +14,7 @@ import { membrosDaBanca } from "./pecas";
 import { documentoVazio, type Bloco, type Documento } from "../documento/modelo";
 import { SINAIS_DOS_SEPARADORES, SEPARADORES_DA_FUNCAO, SEPARADORES_DA_IDENTIFICACAO, SEPARADORES_DA_PARTE, SEPARADORES_DO_TERMO } from "../modelos/elementos";
 import { ajustesDaVersao43, separadoresDaVersao43 } from "../modelos/arquivo";
-import { escreverArquivoDeModelo, lerArquivoDeModelo } from "../modelos/arquivo-de-modelo";
+import { escreverArquivoDeModelo, lerArquivoDeModelo, VERSAO_DO_ARQUIVO_DE_MODELO } from "../modelos/arquivo-de-modelo";
 import { lerArquivo } from "../arquivos/formato";
 import { valorEfetivo } from "../modelos/herdar";
 import { rotuloDaParte } from "../editor/partes-na-tela";
@@ -146,7 +146,7 @@ describe("os arquivos de antes da 3n-2b: “travessão” passa a “meia-risca�
   it("o .apudmodelo da versão 15: o “travessão” escrito pela pessoa passa a “meia-risca”; o da 16 fica", () => {
     const m = modeloDaPessoaCom("abnt.txt", "ABNT – Apêndice com travessão", [["depois.apendice", "separador", "travessão"]]);
     const escrito = JSON.parse(escreverArquivoDeModelo(m));
-    expect(escrito.versao).toBe(16);
+    expect(escrito.versao).toBe(VERSAO_DO_ARQUIVO_DE_MODELO);
     const daVersao = (versao: number) => {
       const lido = lerArquivoDeModelo(JSON.stringify({ ...escrito, versao }));
       if (!lido.ok) throw new Error(lido.erro);

@@ -173,3 +173,54 @@ describe("a sub-lista sob o texto da alínea (3n-2c, decisão 38, item 7)", () =
     expect(marcadorDaSub(pdf).x).toBeCloseTo(xDe(pdf, "a discussão sobre o acolhimento").x, 0);
   });
 });
+
+describe("os arquivos de antes da 3n-2c: o espaço do Texto fica onde valia, e o PDF sai igual", () => {
+  /** Um .apud da versão dada com a cópia da APA em que o Texto escreve 6 pt antes e a citação longa e as palavras-chave o herdam (como nas cópias de antes). */
+  const apudDaApaCom6pt = async (versao: number) => {
+    const { modeloEmbutido } = await import("../modelos/embutidos");
+    const { escreverArquivo } = await import("../arquivos/formato");
+    const { documentoVazio } = await import("../documento/modelo");
+    const json = JSON.parse(escreverArquivo({ nome: "x", modelo: modeloEmbutido("APA"), ajustes: {}, criadoEm: "2026-12-08T10:00:00.000Z", modificadoEm: "2026-12-08T10:00:00.000Z", documento: documentoVazio() }));
+    const valores = json.modelo.valores;
+    delete valores.citacaoLonga["espaço antes"];
+    delete valores.citacaoLonga["espaço depois"];
+    delete valores["abertura.resumo.palavrasChave"]["espaço antes"];
+    valores.texto["espaço antes"] = { ...valores.texto["espaço antes"], valor: "6 pt" };
+    json.versao = versao;
+    json.documento.versao = versao;
+    return JSON.stringify(json);
+  };
+
+  it("na cópia de um .apud da 44, a citação longa e as palavras-chave ficam com o espaço que herdavam, e o parágrafo, sem espaço", async () => {
+    const { lerArquivo } = await import("../arquivos/formato");
+    const { valorEfetivo } = await import("../modelos/herdar");
+    const r = lerArquivo(await apudDaApaCom6pt(44));
+    if (!r.ok) throw new Error(r.erro);
+    const m = r.trabalho.modelo;
+    expect(valorEfetivo(m, "citacaoLonga", "espaço antes")?.texto).toBe("6 pt");
+    expect(valorEfetivo(m, "abertura.resumo.palavrasChave", "espaço antes")?.texto).toBe("6 pt");
+    expect(valorEfetivo(m, "paragrafo", "espaço antes")?.texto).toBe("nenhuma");
+    // A citação longa só tinha o "antes" herdado do Texto com valor; o "depois" (nenhuma) também fica escrito.
+    expect(valorEfetivo(m, "citacaoLonga", "espaço depois")?.texto).toBe("nenhuma");
+    // Num .apud da 45, o mesmo arquivo dá o espaço aos parágrafos: é a regra nova.
+    const novo = lerArquivo(await apudDaApaCom6pt(45));
+    if (!novo.ok) throw new Error(novo.erro);
+    expect(valorEfetivo(novo.trabalho.modelo, "paragrafo", "espaço antes")?.texto).toBe("6 pt");
+  });
+
+  it("o .apudmodelo da 16 que escreve o espaço do Texto: o parágrafo fica sem espaço; a citação longa fica com ele, se o modelo vem da APA ou do Em branco", async () => {
+    const { modeloDaPessoaCom } = await import("../../scripts/prova-lib");
+    const { escreverArquivoDeModelo, lerArquivoDeModelo } = await import("../modelos/arquivo-de-modelo");
+    const ler = (base: string, versao: number) => {
+      const escrito = JSON.parse(escreverArquivoDeModelo(modeloDaPessoaCom(base, "Revista", [["texto", "espaço antes", "6 pt"]])));
+      const lido = lerArquivoDeModelo(JSON.stringify({ ...escrito, versao }));
+      if (!lido.ok) throw new Error(lido.erro);
+      const d = lido.modelo.diferencas;
+      return [d.get("paragrafo")?.get("espaço antes")?.texto, d.get("citacaoLonga")?.get("espaço antes")?.texto, d.get("abertura.resumo.palavrasChave")?.get("espaço antes")?.texto];
+    };
+    expect(ler("apa.txt", 16)).toEqual(["nenhuma", "6 pt", "6 pt"]);
+    // A ABNT escreve o espaço da citação longa e das palavras-chave: elas não herdavam o do Texto.
+    expect(ler("abnt.txt", 16)).toEqual(["nenhuma", undefined, undefined]);
+    expect(ler("apa.txt", 17)).toEqual([undefined, undefined, undefined]);
+  });
+});
