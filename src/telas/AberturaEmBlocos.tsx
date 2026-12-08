@@ -3,6 +3,7 @@ import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import {
   adicionarAAbertura,
+  ehBlocoSolto,
   ehFolhaMontada,
   temTextoNaAbertura,
   tirarDaAbertura,
@@ -30,6 +31,7 @@ import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import type { ListaDaIlustracao } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import {
+  ancorasDoSolto,
   chaveDoBloco,
   comPaginaNova,
   descricaoDaFicha,
@@ -37,6 +39,7 @@ import {
   linhasDaLista,
   linhasDePaginaNova,
   listaSemNada,
+  moverSolto,
   nomeDoBlocoDaAbertura,
   comIdiomaDoResumo,
   opcoesDeAdicionar,
@@ -244,6 +247,92 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     aoMudar((a) => tirarDaAbertura(a, indice), true);
   };
 
+  // A página em branco é um bloco solto (3n-4b): a alça (e as setas, e o ⚙) a passam para depois de outro bloco.
+  const [arrasto, setArrasto] = useState<{ de: number; ancora: number | null } | null>(null);
+  const encerrarArrasto = useRef<(() => void) | null>(null);
+  useEffect(() => () => encerrarArrasto.current?.(), []);
+  /** Depois de mover pelo teclado, o foco volta à alça do bloco, que agora está em outro índice. */
+  const focarAlca = useRef<string | null>(null);
+  const moverParaDepoisDe = (indice: number, ancora: number) => {
+    setAjustes(null);
+    aoMudar((a) => {
+      const novos = moverSolto(a.blocos, indice, ancora);
+      if (novos === a.blocos) return a;
+      focarAlca.current = chaveDoBloco(novos, novos.indexOf(a.blocos[indice]));
+      return { ...a, blocos: novos };
+    }, true);
+  };
+  const moverSoltoPara = (indice: number, sentido: "cima" | "baixo") => {
+    const ancora = ancorasDoSolto(aberturaAtual.current.blocos, indice)[sentido];
+    if (ancora !== null) moverParaDepoisDe(indice, ancora);
+  };
+  useLayoutEffect(() => {
+    const chave = focarAlca.current;
+    if (!chave) return;
+    focarAlca.current = null;
+    secao.current?.querySelector<HTMLElement>(`[data-chave="${chave}"] .ab-alca`)?.focus();
+  });
+  const iniciarArrasto = (de: number, ev: React.MouseEvent) => {
+    const el = secao.current;
+    if (ev.button !== 0 || !el) return;
+    ev.preventDefault();
+    encerrarArrasto.current?.();
+    setAjustes(null);
+    const inicio = { x: ev.clientX, y: ev.clientY };
+    let comecou = false;
+    let ancora: number | null = null;
+    /** O bloco, pela posição do ponteiro: na metade de baixo de um bloco, depois dele; na de cima, depois do de antes. */
+    const calcular = (y: number) => {
+      const blocosAgora = aberturaAtual.current.blocos;
+      const lugares = Array.from(el.querySelectorAll<HTMLElement>(".ab-lugar"));
+      let k = lugares.findIndex((l) => y < l.getBoundingClientRect().bottom);
+      if (k < 0) k = lugares.length - 1;
+      const r = lugares[k]?.getBoundingClientRect();
+      if (!r) return null;
+      const noPai = (ate: number) => {
+        for (let i = ate; i >= 0; i--) if (!ehBlocoSolto(blocosAgora[i])) return i;
+        return null;
+      };
+      // Um solto (inclusive o que se arrasta): fica preso ao bloco a que está preso. Um bloco: depois dele (metade de baixo) ou do de antes.
+      if (ehBlocoSolto(blocosAgora[k])) return noPai(k);
+      return y > (r.top + r.bottom) / 2 ? k : noPai(k - 1);
+    };
+    const aoMover = (e: MouseEvent) => {
+      if (!comecou) {
+        if (Math.hypot(e.clientX - inicio.x, e.clientY - inicio.y) < 4) return;
+        comecou = true;
+        document.body.classList.add("arrastando-bloco");
+      }
+      ancora = calcular(e.clientY);
+      setArrasto({ de, ancora });
+    };
+    const terminar = (aplicar: boolean) => {
+      document.removeEventListener("mousemove", aoMover);
+      document.removeEventListener("mouseup", aoSoltar);
+      document.removeEventListener("keydown", aoApertar, true);
+      document.body.classList.remove("arrastando-bloco");
+      encerrarArrasto.current = null;
+      setArrasto(null);
+      if (!comecou) {
+        // Um clique na alça, sem arrastar: o foco fica nela (as setas movem).
+        el.querySelectorAll<HTMLElement>(".ab-lugar")[de]?.querySelector<HTMLElement>(".ab-alca")?.focus();
+        return;
+      }
+      if (aplicar && ancora !== null) moverParaDepoisDe(de, ancora);
+    };
+    const aoSoltar = () => terminar(true);
+    const aoApertar = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      terminar(false);
+    };
+    document.addEventListener("mousemove", aoMover);
+    document.addEventListener("mouseup", aoSoltar);
+    document.addEventListener("keydown", aoApertar, true);
+    encerrarArrasto.current = () => terminar(false);
+  };
+
   /** Muda as faixas de uma folha (o Ctrl+Z traz como estavam). */
   const arrumarFolha = (indice: number, fazer: (b: FolhaMontada) => FolhaMontada) =>
     aoMudar((a) => {
@@ -300,8 +389,9 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
         blocos.map((b, i) => {
           const chave = chaveDoBloco(blocos, i);
           const linha = linhas[i];
+          const ancoras = ehBlocoSolto(b) ? ancorasDoSolto(blocos, i) : null;
           return (
-            <div key={`${chave}:${versao}`} className="ab-lugar">
+            <div key={`${chave}:${versao}`} className={`ab-lugar ${arrasto?.de === i ? "arrastada" : ""} ${arrasto && arrasto.ancora === i ? "soltar-depois" : ""}`}>
               {linha && <LinhaDePaginaNova podeSair={linha.podeSair} nome={nomeDoBlocoDaAbertura(b)} aoTirar={() => mudarBloco(i, (x) => comPaginaNova(x, modelo, false), true)} />}
               <BlocoNaTela
                 chave={chave}
@@ -315,6 +405,14 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
                 aoAlternarAjustes={() => setAjustes((x) => (x === chave ? null : chave))}
                 aoFecharAjustes={() => setAjustes(null)}
                 aoTirar={() => tirar(i)}
+                solto={
+                  ancoras && {
+                    podeCima: ancoras.cima !== null,
+                    podeBaixo: ancoras.baixo !== null,
+                    aoMover: (sentido) => moverSoltoPara(i, sentido),
+                    aoArrastar: (ev) => iniciarArrasto(i, ev),
+                  }
+                }
                 aoMudar={(fazer, redesenhar) => mudarBloco(i, fazer, redesenhar)}
                 aoMudarDados={aoMudarDados}
                 aoArrumar={(fazer) =>
@@ -573,6 +671,8 @@ interface PropsDoBloco {
   aoAlternarAjustes: () => void;
   aoFecharAjustes: () => void;
   aoTirar: () => void;
+  /** O bloco solto (a página em branco, 3n-4b): a alça de arrastar, as setas e o ⚙ mudam o lugar dele. */
+  solto?: { podeCima: boolean; podeBaixo: boolean; aoMover: (sentido: "cima" | "baixo") => void; aoArrastar: (ev: React.MouseEvent) => void } | null;
   aoMudar: (fazer: (b: BlocoDaAbertura) => BlocoDaAbertura, redesenhar?: boolean) => void;
   aoMudarDados: (d: DadosDoTrabalho) => void;
   /** Capa e folha de rosto: arrumar as peças, voltar às do modelo, desfazer. */
@@ -611,6 +711,22 @@ function BlocoNaTela(p: PropsDoBloco) {
       >
         <Icone nome="engrenagem" tamanho={16} />
       </button>
+      {p.solto && (
+        <button
+          type="button"
+          className="ab-alca ab-alca-do-bloco"
+          aria-label="Mover a página em branco para outro lugar"
+          title="Arraste para mudar de lugar. Com a alça em foco, as setas ↑ e ↓ movem."
+          onMouseDown={p.solto.aoArrastar}
+          onKeyDown={(ev) => {
+            if (ev.key !== "ArrowUp" && ev.key !== "ArrowDown") return;
+            ev.preventDefault();
+            p.solto?.aoMover(ev.key === "ArrowUp" ? "cima" : "baixo");
+          }}
+        >
+          <Icone nome="alca" tamanho={15} />
+        </button>
+      )}
       {(b.tipo === "capa" || b.tipo === "folhaDeRosto" || b.tipo === "paginaEmBranco") && <PdfProntoNaTela bloco={b} imagens={p.imagens} aoMudar={p.aoMudar} />}
       {(((b.tipo === "capa" || b.tipo === "folhaDeRosto") && !b.pdf) || b.tipo === "paginaDeTitulo" || b.tipo === "folhaDeAprovacao") && (
         <FolhaEmFaixas
@@ -1112,6 +1228,16 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
           </button>
           <p className="dica">Você arrumou as peças desta folha. Voltar tira a arrumação (inclusive os textos a mais e a logo); o Ctrl+Z, com o foco na folha, traz de volta.</p>
         </>
+      )}
+      {p.solto && (
+        <div className="janelinha-mover">
+          <button type="button" className="btn" disabled={!p.solto.podeCima} onClick={() => p.solto?.aoMover("cima")}>
+            Mover para cima
+          </button>
+          <button type="button" className="btn" disabled={!p.solto.podeBaixo} onClick={() => p.solto?.aoMover("baixo")}>
+            Mover para baixo
+          </button>
+        </div>
       )}
       <div className="janelinha-mover">
         <button type="button" className="btn" onClick={p.aoTirar}>

@@ -1395,7 +1395,8 @@ export function tirarDaAbertura(abertura: Abertura, indice: number): Abertura {
  * O resumo em "Outro idioma…" (IDIOMA_OUTRO) leva os rótulos escritos pela pessoa.
  */
 export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo): Abertura {
-  if (tipo !== "resumo" && abertura.blocos.some((b) => b.tipo === tipo)) return abertura;
+  // Um de cada, menos o resumo (um por idioma) e o bloco solto: a página em branco pode ser posta quantas vezes se quiser (3n-4b).
+  if (tipo !== "resumo" && !(TIPOS_SOLTOS_DA_ABERTURA as readonly string[]).includes(tipo) && abertura.blocos.some((b) => b.tipo === tipo)) return abertura;
   const vazio = blocoVazioDaAbertura(tipo, idioma, rotulos);
   const guardado = abertura.guardados.find((g) => mesmoLugar(g, vazio));
   const bloco = guardado ? structuredClone(guardado) : vazio;

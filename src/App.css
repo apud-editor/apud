@@ -2902,6 +2902,25 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-bloco.com-ajustes > .ab-engrenagem {
   opacity: 1;
 }
+/* 3n-4b: a alça da página em branco (o bloco solto), logo abaixo do ⚙, na mesma margem, e a linha de soltura ao arrastar. */
+.ab-alca-do-bloco {
+  position: absolute;
+  top: 30px;
+  left: -34px;
+  opacity: 0;
+}
+.ab-bloco:hover > .ab-alca-do-bloco,
+.ab-bloco:focus-within > .ab-alca-do-bloco,
+.ab-bloco.com-ajustes > .ab-alca-do-bloco,
+.ab-lugar.arrastada .ab-alca-do-bloco {
+  opacity: 1;
+}
+.ab-lugar.arrastada {
+  opacity: 0.5;
+}
+.ab-lugar.soltar-depois {
+  box-shadow: 0 3px 0 0 var(--destaque);
+}
 .ab-situacao {
   margin: var(--esp-4) 0 0;
   color: var(--tinta-suave);
