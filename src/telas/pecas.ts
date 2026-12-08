@@ -30,7 +30,7 @@ import { camposDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha as faix
 import { valorEfetivo } from "../modelos/herdar";
 import { alternarDestaque, comPersonalizar, ehEsteTamanho, type AplicarA, type Escrita, type LinhaDaJanelinha } from "../editor/janelinha";
 import { lacunaDaSoltura, type Faixa as FaixaNaTela } from "../editor/mover";
-import { elemento as definicaoDoElemento, PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
+import { elemento as definicaoDoElemento, LUGARES_DO_SUBTITULO, LUGARES_NA_BANCA, PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
 import { deOndeVemNoBloco, mudarSoEste, propriedadesComExcecao, tirarExcecao } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
@@ -335,6 +335,26 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
   const af = v("afastar")?.valor;
   const afastar = af?.tipo === "simnao" && af.valor;
   linhas.push(chave("Afastar da peça de cima", "afastar", afastar, [["afastar", afastar ? "não" : "sim"]]));
+
+  // 3n-4b: as regras de montagem da Univali têm o caminho curto no ⚙ da peça. Não têm "só esta peça": a escolha
+  // vai sempre para "todos os iguais" (o `todosEm`), qualquer que seja o "Aplicar a".
+  if (peca.tipo === "dado") {
+    const elemento = elementoDaPeca(peca, folha);
+    const paraTodos = (l: Omit<LinhaDaJanelinha, "deExcecao">) => ({ ...l, opcoes: l.opcoes.map((o) => ({ ...o, todosEm: elemento })) });
+    if (peca.campo === "titulo") {
+      const lugar = opcao("subtítulo");
+      linhas.push(paraTodos(linha("Subtítulo", "subtítulo", LUGARES_DO_SUBTITULO.map((e) => ({ rotulo: e === "na mesma linha" ? "Na mesma linha" : "Na linha de baixo", escrito: e, ativa: lugar === e })))));
+    } else if (peca.campo === "dataDeAprovacao") {
+      const c = v("cidade antes da data")?.valor;
+      const cidadeAntes = c?.tipo === "simnao" && c.valor;
+      linhas.push(paraTodos(chave("Cidade antes da data", "cidade antes da data", cidadeAntes, [["cidade antes da data", cidadeAntes ? "não" : "sim"]])));
+    } else if (peca.campo === "banca") {
+      for (const [rotulo, propriedade] of [["Função", "função"], ["Instituição", "instituição"]] as const) {
+        const lugar = opcao(propriedade);
+        linhas.push(paraTodos(linha(rotulo, propriedade, LUGARES_NA_BANCA.map((e) => ({ rotulo: e === "na linha do nome" ? "Na linha do nome" : "Na linha de baixo", escrito: e, ativa: lugar === e })))));
+      }
+    }
+  }
 
   const comExcecao = excecoesDaPeca(peca, folha).map(normalizar);
   return linhas.map((l) => ({ ...l, deExcecao: l.propriedades.some((p) => comExcecao.includes(normalizar(p))) }));
