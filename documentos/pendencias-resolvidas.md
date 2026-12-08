@@ -317,6 +317,11 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O aviso da natureza** (pendência 2 do grupo 3n): em outro idioma, a dica do campo diz que o Apud só monta a frase em português.
 - **A lista "Idioma do trabalho"** (pendência 2 do grupo 3n): decidido, fica nas Configurações, e o Assistente ganhou a mesma lista no passo "Tipo e modelo", com português escolhido.
 
+<<<<<<< HEAD
 ## Resolvidas na 6e, a janela Exportar e o PDF/A (08/12/2026)
 - **O PDF/A e o typst.ts** (pendência 21 do grupo "6, Word"): o compilador do navegador deixa escolher o padrão do PDF (`set_pdf_opts`, com `pdf_standard`), um padrão por vez; o Apud usa o PDF/A-2b por ele. Ficou a troca para o typst.ts 0.8 estável (ainda não saiu) e os dois padrões juntos, na pendência 21.
 - **O PDF/A como escolha na hora de exportar, ou valor de um modelo** ("Em aberto" do item 15 do plano): é uma escolha na hora de exportar (decisão do Claude, 08/12/2026: é uma exigência de entrega, e não de forma).
+=======
+## Resolvidas na 6a-1b, a forma resolvida do resto do texto (08/12/2026)
+- **A largura padrão da figura no papel Carta saía um pouco menor** (3l-1; item 3 de "Sem parte ainda"): a largura do texto era contada com o papel de 21 cm também no Carta (21,59 cm). A forma resolvida das figuras usa a largura do papel do modelo (`larguraDoTextoNaPagina`, src/forma/tabelas.ts). Muda só o PDF de uma figura sem largura num trabalho em Carta; nenhum modelo de fábrica usa o Carta.
+>>>>>>> origin/main

@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { carregarModelo, carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import type { Bloco, Documento, Figura, Tabela } from "../documento/modelo";
 import { notaDoQuadro, numerarIlustracoes, textoDaReferencia } from "../modelos/ilustracoes";
-import { fiosDaTabela, larguraDasColunas, larguraDoTextoNaPagina } from "./tabelas";
+import { fiosDaTabela, larguraDasColunas, larguraDoTextoNaPagina } from "../forma/tabelas";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
 const raiz = join(import.meta.dirname, "..", "..");

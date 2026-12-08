@@ -12,7 +12,7 @@
 //   O Enter sai da citação, como antes.
 //
 // A conversão com o modelo do Apud fica em documento/tiptap.ts; a forma no PDF,
-// em conversor/typst.ts; o que vai para o Word, em conversor/fluidez.ts.
+// em conversor/typst.ts; o que vai para o Word, na forma resolvida (forma/citacoes.ts).
 
 import { canInsertNode, Extension, isNodeSelection, Node } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
