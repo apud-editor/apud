@@ -40,7 +40,7 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
   const anoErrado = Number.isNaN(lerAno(textoDoAno)) ? "Escreva o ano com números, como 2026." : erros.ano;
 
   const campo = (
-    chave: "subtitulo" | "curso" | "instituicao" | "orientador" | "cidade" | "disciplina" | "areaDeConcentracao" | "identificacaoEDisponibilidade",
+    chave: "subtitulo" | "curso" | "instituicao" | "orientador" | "cidade" | "disciplina" | "identificacaoEDisponibilidade",
     rotulo: string,
     dica?: string,
     inteiro = false,
@@ -169,14 +169,6 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
               />
               <span className="dica-form">Sai na página de título da APA.</span>
             </label>
-            {/* 3n-1b (decisão 38, itens 2 e 9): a tela de verdade é da 3n-4b. */}
-            {campo("areaDeConcentracao", "Área de concentração", "Sai pela peça “Área de concentração”.")}
-            <label className="campo-form" htmlFor={id("submissao")}>
-              Data de submissão
-              <input id={id("submissao")} type="date" value={dataParaCampo(dados.dataDeSubmissao)} onChange={(e) => mudar({ dataDeSubmissao: dataDoCampo(e.target.value) })} />
-              <span className="dica-form">Do artigo (NBR 6022), pela peça “Datas de submissão e aprovação”.</span>
-            </label>
-            {campo("identificacaoEDisponibilidade", "Identificação e disponibilidade", "O endereço ou o DOI do artigo (NBR 6022).", true)}
           </>
         )}
       </div>
@@ -209,6 +201,21 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
           />
           <span className="dica-form">Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua.</span>
         </label>
+      )}
+
+      {/* 3n-4b: os dados do artigo (NBR 6022) numa seção só deles: aparece quando o trabalho é um artigo, ou se já há algo escrito. */}
+      {completo && (dados.tipo === "artigo" || !!dados.dataDeSubmissao || !!dados.identificacaoEDisponibilidade) && (
+        <fieldset className="grupo-form">
+          <legend>Artigo</legend>
+          <div className="grade-form">
+            <label className="campo-form" htmlFor={id("submissao")}>
+              Data de submissão
+              <input id={id("submissao")} type="date" value={dataParaCampo(dados.dataDeSubmissao)} onChange={(e) => mudar({ dataDeSubmissao: dataDoCampo(e.target.value) })} />
+              <span className="dica-form">Sai pela peça “Datas de submissão e aprovação”.</span>
+            </label>
+            {campo("identificacaoEDisponibilidade", "Identificação e disponibilidade", "O endereço ou o DOI do artigo.", true)}
+          </div>
+        </fieldset>
       )}
 
       {completo && paginaDeTitulo && <DadosDaPaginaDeTitulo dados={dados} aoMudar={aoMudar} situacao={paginaDeTitulo} id={id} />}
@@ -316,6 +323,11 @@ function DadosDaFolhaDeAprovacao({
           value={dataParaCampo(dados.dataDeAprovacao)}
           onChange={(e) => aoMudar({ ...dados, dataDeAprovacao: dataDoCampo(e.target.value) })}
         />
+      </label>
+      <label className="campo-form inteiro" htmlFor={id("area")}>
+        Área de concentração
+        <input id={id("area")} value={dados.areaDeConcentracao ?? ""} onChange={(e) => aoMudar({ ...dados, areaDeConcentracao: e.target.value })} autoComplete="off" />
+        <span className="dica-form">Sai pela peça “Área de concentração”.</span>
       </label>
       <label className="campo-form inteiro" htmlFor={id("texto-da-aprovacao")}>
         Texto da folha de aprovação
