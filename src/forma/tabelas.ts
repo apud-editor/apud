@@ -17,7 +17,7 @@ import type { Tabela } from "../documento/modelo";
 import { larguraDaTabela } from "../documento/tabela";
 import { ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { paginaImpressa } from "../forma/pagina";
+import { paginaImpressa } from "./pagina";
 
 export type LarguraDasColunas =
   /** As colunas com a medida delas, em cm, e a tabela com a soma. */

@@ -316,3 +316,6 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **A tabela de Idiomas no Editor de modelo** (pendência 2 do grupo 3n): o módulo "H · Idiomas", com os cinco idiomas, cada palavra em português ao lado da tradução, mais os moldes da data e os meses; campo vazio é sem tradução.
 - **O aviso da natureza** (pendência 2 do grupo 3n): em outro idioma, a dica do campo diz que o Apud só monta a frase em português.
 - **A lista "Idioma do trabalho"** (pendência 2 do grupo 3n): decidido, fica nas Configurações, e o Assistente ganhou a mesma lista no passo "Tipo e modelo", com português escolhido.
+
+## Resolvidas na 6a-1b, a forma resolvida do resto do texto (08/12/2026)
+- **A largura padrão da figura no papel Carta saía um pouco menor** (3l-1; item 3 de "Sem parte ainda"): a largura do texto era contada com o papel de 21 cm também no Carta (21,59 cm). A forma resolvida das figuras usa a largura do papel do modelo (`larguraDoTextoNaPagina`, src/forma/tabelas.ts). Muda só o PDF de uma figura sem largura num trabalho em Carta; nenhum modelo de fábrica usa o Carta.
