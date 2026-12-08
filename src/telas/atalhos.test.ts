@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
+import { ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
 
 const tecla = (code: string, extra: Partial<Tecla> = {}): Tecla => ({ code, altKey: true, ctrlKey: false, shiftKey: false, metaKey: false, ...extra });
 
@@ -59,5 +59,24 @@ describe("Alt+I marca o termo no índice (3n-4c-2)", () => {
   it("não é o atalho de nenhum painel nem dos ajustes", () => {
     expect(painelDoAtalho(tecla("KeyI"))).toBeNull();
     expect(ehAtalhoDosAjustes(tecla("KeyI"))).toBe(false);
+  });
+});
+
+describe("Alt+L marca o idioma do trecho (3n-4d)", () => {
+  it("vale com Alt e o código da tecla L, em qualquer teclado", () => {
+    expect(ehAtalhoDoIdioma(tecla("KeyL"))).toBe(true);
+  });
+  it("não vale sem Alt, com Ctrl (o AltGr do teclado brasileiro), Shift (que no Windows pode trocar o idioma) ou Meta, nem repetindo", () => {
+    expect(ehAtalhoDoIdioma(tecla("KeyL", { altKey: false }))).toBe(false);
+    expect(ehAtalhoDoIdioma(tecla("KeyL", { ctrlKey: true }))).toBe(false);
+    expect(ehAtalhoDoIdioma(tecla("KeyL", { shiftKey: true }))).toBe(false);
+    expect(ehAtalhoDoIdioma(tecla("KeyL", { metaKey: true }))).toBe(false);
+    expect(ehAtalhoDoIdioma(tecla("KeyL", { repeat: true }))).toBe(false);
+  });
+  it("não é o atalho de nenhum painel, dos ajustes nem do índice", () => {
+    expect(painelDoAtalho(tecla("KeyL"))).toBeNull();
+    expect(ehAtalhoDosAjustes(tecla("KeyL"))).toBe(false);
+    expect(ehAtalhoDoTermo(tecla("KeyL"))).toBe(false);
+    expect(ehAtalhoDoIdioma(tecla("KeyI"))).toBe(false);
   });
 });

@@ -18,14 +18,8 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **A prévia da primeira vez só mostra a referência completa depois que o processador montou a lista** (14e): uma obra ainda não citada no texto mostra a forma curta. Dentro da janela da nota e no ";" do "@", a prévia continua montada no fim do texto.
    - **O estilo de notas importado não leva o itálico do Apud** em cf., passim e et seq. (14e): o destaque é do estilo.
 
-## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a, a 3n-2b, a 3n-2c, a 3n-4c, a 3n-3a e a 3n-3b deixaram
+## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a, a 3n-2b, a 3n-2c, a 3n-4c, a 3n-3a, a 3n-3b e a 3n-4d deixaram
 1. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
-
-2. **As telas da 3n-3** (3n-4d; o que já existe por dentro está em `documentos/estado/3n-3a.md` e `documentos/estado/3n-3b.md`):
-   - **a marca do trecho em outro idioma** (3n-3b): por dentro, ela já vai e volta pelo editor do texto, pelo da nota e pelos campos da Abertura (`IdiomaDoTrechoNoEditor`, src/editor/idioma-do-trecho.ts), mas não tem forma na tela. Falta o jeito de marcar e desmarcar (o botão ou o menu, e o atalho), a escolha do idioma (os seis de `IDIOMAS_DO_APUD`) e a forma do trecho marcado no texto;
-   - **a tabela de Idiomas no Editor de modelo:** hoje as cinco tabelas (Inglês, Espanhol, Francês, Italiano e Alemão) só existem no arquivo do modelo (`modelos/em-branco.txt` e o `.apudmodelo`), e o Editor de modelo não as mostra; a tela mostra cada palavra em português ao lado da tradução, mais os dois moldes da data;
-   - **o aviso da natureza:** num trabalho em outro idioma, o Apud não monta a frase da natureza da folha de rosto (escolha do Francisco, 08/12/2026). Os Dados podem dizer isso ao lado do campo da natureza;
-   - **a lista "Idioma do trabalho"** entrou nas Configurações, aba Trabalho, no lugar da frase fixa. A 3n-4d decide se ela fica lá ou vai para os Dados.
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
@@ -163,6 +157,9 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
    - o trecho em outro idioma (3n-3b) ganha o `w:lang` só no pedaço dele: o idioma está no `idioma` do trecho (`TrechoDeTexto`), e o código, em `idiomaDoApud`. Os vizinhos do mesmo idioma podem sair num pedaço só, como no Typst (`comOsIdiomas`, src/conversor/typst.ts).
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **Da 3n-4d:**
+  - a marca do trecho em outro idioma não tem botão na barra de ferramentas (o menu Inserir e o Alt+L bastam; entra se fizer falta);
+  - a janelinha do idioma aplica na hora, sem OK: se o clique cair no idioma errado, troca-se com o Alt+L de novo.
 - **Da 3n-3b:**
   - a revisão ortográfica do editor segue o `lang` do trecho só se o Windows tiver o dicionário do idioma;
   - colar um texto de fora não traz o idioma dele (escolha desta parte): a pessoa marca o trecho depois.

@@ -310,3 +310,9 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O bloco do índice** (pendência 4 do grupo 3n): pelo Inserir e pela "/"; a barra do bloco escolhe a lista (assuntos e nomes, só assuntos, só nomes) e abre a janela das remissivas ("ver" e "ver também"). Pode haver dois índices no trabalho.
 - **O ⚙ do índice** (pendência 4 do grupo 3n): "Começar em página nova" e "Mais opções…".
 - **Colar dentro do Apud perdia a marca do termo e o bloco do índice** (achado na 3n-4c-2): a colagem só reconhecia a citação; agora reconhece também o termo e o bloco.
+
+## Resolvidas na 3n-4d, as telas da 3n-3 (08/12/2026)
+- **A marca do trecho em outro idioma na tela** (pendência 2 do grupo 3n): o Alt+L e o menu Inserir › "Idioma do trecho…" abrem uma janelinha com os seis idiomas (aplica na hora, com "Tirar a marca"); o trecho ganha um traço fino em cima, com a dica do idioma, que convive com o sublinhado pontilhado do índice. Vale no texto, nas notas e nos campos da Abertura, e a seleção pode atravessar parágrafos.
+- **A tabela de Idiomas no Editor de modelo** (pendência 2 do grupo 3n): o módulo "H · Idiomas", com os cinco idiomas, cada palavra em português ao lado da tradução, mais os moldes da data e os meses; campo vazio é sem tradução.
+- **O aviso da natureza** (pendência 2 do grupo 3n): em outro idioma, a dica do campo diz que o Apud só monta a frase em português.
+- **A lista "Idioma do trabalho"** (pendência 2 do grupo 3n): decidido, fica nas Configurações, e o Assistente ganhou a mesma lista no passo "Tipo e modelo", com português escolhido.

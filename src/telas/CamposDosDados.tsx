@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { moverAutor, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
 import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../conversor/abertura";
+import { ehPortugues } from "../modelos/idiomas";
 import { comParteDaNota, comTituloCurto, PARTES_DA_NOTA, type SituacaoDaPaginaDeTitulo } from "./abertura";
 import { abrirAfiliacoes } from "./afiliacoes";
 import ListaDeAfiliacoes, { MarcasDoAutor, type FormaNaTela } from "./ListaDeAfiliacoes";
@@ -196,10 +197,15 @@ export default function CamposDosDados({ dados, aoMudar, nomeDaNorma, completo =
             id={id("natureza")}
             rows={3}
             value={dados.natureza ?? ""}
-            placeholder={naturezaDoTrabalho({ ...dados, natureza: undefined }) || "Preencha o curso, a instituição ou a disciplina, e o Apud monta a frase."}
+            placeholder={naturezaDoTrabalho({ ...dados, natureza: undefined }) || (ehPortugues(dados.idioma) ? "Preencha o curso, a instituição ou a disciplina, e o Apud monta a frase." : "Escreva a frase da folha de rosto.")}
             onChange={(e) => mudar({ natureza: e.target.value })}
           />
-          <span className="dica-form">Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua.</span>
+          {/* 3n-4d: em outro idioma o Apud não monta a frase; esta dica troca a de sempre. */}
+          <span className="dica-form">
+            {ehPortugues(dados.idioma)
+              ? "Deixe em branco: o Apud monta a frase com o tipo, a disciplina, o curso e a instituição. Se você escrever a sua, vale a sua."
+              : "O Apud só monta esta frase em português. Em outro idioma, escreva a sua; em branco, ela não sai."}
+          </span>
         </label>
       )}
 

@@ -17,6 +17,7 @@ import type { ModeloResolvido } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
 import { aberturaPadrao, comDadosDoModelo, limparDados, resumoDoAssistente } from "./trabalho";
 import type { AlvoDoPainel } from "../editor/PainelCompleto";
+import { ehTabelaDeIdioma, ELEMENTOS_DOS_IDIOMAS, palavrasDoIdioma } from "./idiomas-do-modelo";
 
 export interface ItemDoIndice {
   /** O que o índice acende e a busca leva: o elemento, ou uma parte das regras de citação ("d-autores"). */
@@ -200,6 +201,8 @@ export const MODULOS: readonly ModuloDoIndice[] = [
       regras("g-lista", "Autores e títulos na lista", REGRAS_DA_LISTA),
     ],
   },
+  // 3n-4d: as palavras do modelo em cada idioma (as tabelas da 3n-3a): cada palavra em português ao lado da tradução.
+  { letra: "H", nome: "Idiomas", itens: ELEMENTOS_DOS_IDIOMAS.map((e) => item(e)) },
 ];
 
 /** O item do índice com esse id (um elemento, ou uma parte das regras de citação). */
@@ -246,6 +249,8 @@ export function elementosAlterados(deCima: ModeloResolvido, modelo: ModeloResolv
   // Só o que o elemento escreve (ou o grupo dele, como Títulos), e não o que ele segue de um de cima (o Parágrafo segue o alinhamento do Texto).
   const proprio = (l: LinhaDoPainel) => l.origem === "este trabalho" && !l.doTrabalho && (!l.onde || l.onde === l.todosEm);
   for (const m of MODULOS) for (const i of m.itens) if (linhasDoPainel(deCima, modelo, i, nome).some(proprio)) saida.add(i.id);
+  // As tabelas de idioma não têm linhas de painel: o idioma acende quando o modelo escreve alguma palavra dele (3n-4d).
+  for (const e of ELEMENTOS_DOS_IDIOMAS) if ([...(modelo.valores.get(e)?.values() ?? [])].some((v) => v.de === nome)) saida.add(e);
   // O estilo das referências não é uma linha do painel: o modelo que escreve o dele acende "Estilo das referências".
   if (valorEfetivo(modelo, "citacoes", "estilo csl")?.de === nome) saida.add("g-estilo");
   return saida;
@@ -280,6 +285,11 @@ export function buscarRegras(deCima: ModeloResolvido, modelo: ModeloResolvido, t
       const onde = `${m.letra} · ${i.nome}`;
       if (casa(`${i.nome} ${m.nome}`)) elementos.push({ elemento: i.id, rotulo: i.nome, onde: `${m.letra} · ${m.nome}` });
       const vistas = new Set<string>();
+      // A tabela de um idioma: cada palavra e cada data é uma regra que a busca acha (pela palavra ou pela tradução).
+      if (ehTabelaDeIdioma(i.elemento)) {
+        for (const p of palavrasDoIdioma(modelo, i.elemento)) if (casa(p.texto)) achadas.push({ elemento: i.id, linha: p.propriedade, rotulo: `${p.rotulo} (${i.nome})`, onde });
+        continue;
+      }
       for (const l of linhasDoPainel(deCima, modelo, i, modelo.identificacao.nome)) {
         // O nome inteiro da regra também conta ("citação, três ou mais autores" acha com "citação"); desde a
         // 5c-2, também as opções ("maiúsculas" acha o autor na chamada) e o nome das Escolhas do autor.

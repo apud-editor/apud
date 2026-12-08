@@ -37,6 +37,8 @@ import TelaDoTrabalho, { type EdicaoNaTela } from "./TelaDoTrabalho";
 import { lojaDeModelos, useModelos, type ModelosDisponiveis } from "./modelos-disponiveis";
 import { JanelaDoNome } from "./JanelasDosModelos";
 import Janela from "./Janela";
+import TabelaDoIdioma from "./TabelaDoIdioma";
+import { ehTabelaDeIdioma } from "./idiomas-do-modelo";
 import { alvoDoElemento, buscarRegras, documentoDeExemplo, elementosAlterados, MODULOS, nomeNoIndice, PARTES_SO_DO_MOTOR_DO_APUD } from "./editor-de-modelo";
 import type { EscolhaDeTema } from "../tema/tema";
 
@@ -375,6 +377,26 @@ function EditorAberto({
             />
             <p className="pc-nota">O papel timbrado ou a moldura: a imagem fica atrás do texto, e o modelo diz em que páginas ela sai.</p>
           </div>
+        ),
+      };
+    }
+    // 3n-4d: as palavras de um idioma, cada uma ao lado da tradução.
+    if (ehTabelaDeIdioma(id)) {
+      return {
+        ...alvo,
+        linhas: [],
+        tabela: (
+          <TabelaDoIdioma
+            elemento={id}
+            modelo={resolvido}
+            deCima={deCima}
+            nomeDoModelo={resolvido.identificacao.nome}
+            nomeDeCima={nomeDeCima}
+            aoEscrever={(elemento, propriedade, texto) => {
+              const r = mudar(elemento, [[propriedade, texto]]);
+              return r.ok ? { ok: true } : { ok: false, erro: r.erro };
+            }}
+          />
         ),
       };
     }

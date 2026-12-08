@@ -1,4 +1,7 @@
 import { useRef } from "react";
+import type { Editor } from "@tiptap/core";
+import { ehAtalhoDoIdioma } from "../telas/atalhos";
+import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import { idiomaDoTexto } from "./idioma-do-texto";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -54,12 +57,18 @@ export const extensoesDoCampo = (convite: string) => [
 /**
  * Um texto da Abertura (dedicatória, epígrafe, agradecimentos, resumo), direto
  * no fluxo do texto, sem moldura de formulário (etapa 3, parte 3a). Negrito,
- * itálico e sobrescrito pelos atalhos (Ctrl+B, Ctrl+I, Ctrl+.).
+ * itálico e sobrescrito pelos atalhos (Ctrl+B, Ctrl+I, Ctrl+.); o idioma do
+ * trecho, por Alt+L (3n-4d).
  */
 export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico, convite = "", autoFocar, aoEnter }: Props) {
   // O Enter chama sempre a função mais nova (a tabela muda de linha quando alguém é tirado).
   const enter = useRef(aoEnter);
   enter.current = aoEnter;
+  // O idioma de um trecho (3n-4d): Alt+L dentro do campo abre a janelinha dos seis idiomas.
+  const editorDoCampo = useRef<Editor | null>(null);
+  const idioma = useMarcaDoIdioma(() => editorDoCampo.current);
+  const abrirIdioma = useRef(idioma.abrir);
+  abrirIdioma.current = idioma.abrir;
   const campo = useEditor({
     extensions: extensoesDoCampo(convite),
     immediatelyRender: false,
@@ -68,6 +77,11 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
     editorProps: {
       attributes: () => ({ id, class: "campo-da-abertura", "aria-label": rotulo, lang: idiomaDoTexto() }),
       handleKeyDown: (_v, ev) => {
+        if (ehAtalhoDoIdioma(ev)) {
+          ev.preventDefault();
+          abrirIdioma.current();
+          return true;
+        }
         if (unico && ev.key === "Enter") {
           ev.preventDefault();
           if (!ev.shiftKey) enter.current?.();
@@ -79,5 +93,12 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
     onUpdate: ({ editor }) => aoMudar(campoParaParagrafos(editor.getJSON(), unico)),
   });
 
-  return <EditorContent editor={campo} className="area-da-abertura" />;
+  editorDoCampo.current = campo;
+
+  return (
+    <>
+      <EditorContent editor={campo} className="area-da-abertura" />
+      {idioma.janelinha}
+    </>
+  );
 }
