@@ -120,7 +120,7 @@ import {
 import { separarNumero } from "../documento/estrutura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { valorEfetivo } from "../modelos/herdar";
-import { semEspaco, tamanhoDoValor } from "../modelos/valores";
+import { SOB_O_TEXTO_DA_ALINEA, semEspaco, tamanhoDoValor } from "../modelos/valores";
 import { alturaDaLinhaEmPontos, recuoDaListaEmCm } from "./fluidez";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
 import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type PaginaImpressa, type ParteDaNumeracao } from "./numeracao";
@@ -315,6 +315,8 @@ interface Medidas {
   listas: {
     recuo: string;
     recuoSub: string;
+    /** 3n-2c: a sub-lista sob o texto da alínea de cima (aninhada no texto dela). */
+    sobOTexto: boolean;
     /** Como numerar: "a)" (ABNT, alíneas), "1." (APA, em sequência), "•" (APA, sem sequência). */
     marcador: (sequencia: boolean, nivel: number, i: number) => string;
   };
@@ -936,7 +938,8 @@ function listas(r: Leitor): Medidas["listas"] {
   const pelo = (molde: string, i: number) => (molde.includes("a") ? molde.replace("a", letraDaAlinea(i)) : molde.includes("1") ? molde.replace("1", String(i + 1)) : molde);
   return {
     recuo: r.medida("listas", "recuo à esquerda"),
-    recuoSub: r.medida("listas", "recuo a mais da sub-lista"),
+    // 3n-2c: "sob o texto da alínea" aninha a sub-lista no texto da alínea de cima (listaParaTypst).
+    ...(r.texto("listas", "recuo a mais da sub-lista") === SOB_O_TEXTO_DA_ALINEA ? { recuoSub: "0pt", sobOTexto: true } : { recuoSub: r.medida("listas", "recuo a mais da sub-lista"), sobOTexto: false }),
     marcador: (sequencia, nivel, i) => {
       if (nivel > 0 && sub !== "igual ao da lista") return SINAL_DA_SUB_LISTA[sub] ?? "–";
       return pelo(sequencia ? emSequencia : semSequencia, i);
@@ -2944,8 +2947,9 @@ function listaDoBlocoParaTypst(b: Lista, m: Medidas, e: Escrita): string {
   return `#[\n${regras.join("\n")}\n${corpo}\n]`;
 }
 
-function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number, ls: Medidas["listas"], e: Escrita): string {
-  const recuo = nivel === 0 ? ls.recuo : `${ls.recuo} + ${nivel} * ${ls.recuoSub}`;
+function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number, ls: Medidas["listas"], e: Escrita, dentroDaAlinea = false): string {
+  // Dentro do texto da alínea de cima ("sob o texto da alínea", 3n-2c), a coluna do texto já dá o recuo.
+  const recuo = dentroDaAlinea ? "0pt" : nivel === 0 ? ls.recuo : `${ls.recuo} + ${nivel} * ${ls.recuoSub}`;
   const partes: string[] = [];
   let i = 0;
   for (const item of itens) {
@@ -2954,9 +2958,13 @@ function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number,
     const paragrafos = [item.trechos, ...(item.maisParagrafos ?? [])].filter(temConteudo);
     if (paragrafos.length) {
       const corpo = paragrafos.map((p) => trechosParaTypst(p, e)).join("\n\n");
-      partes.push(`#alinea(${recuo}, [${escaparTexto(ls.marcador(sequencia, nivel, i++))}], [${corpo}])`);
+      // 3n-2c (decisão 38, item 7): "sob o texto da alínea" põe a sub-lista dentro do texto do item.
+      const sub = ls.sobOTexto && item.subitens?.length ? `\n${listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e, true)}` : "";
+      partes.push(`#alinea(${recuo}, [${escaparTexto(ls.marcador(sequencia, nivel, i++))}], [${corpo}${sub}])`);
+      if (sub) continue;
     }
-    if (item.subitens?.length) partes.push(listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e));
+    // Sem texto no item (ou com a medida), a sub-lista sai embaixo, com o recuo a mais.
+    if (item.subitens?.length) partes.push(listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e, dentroDaAlinea));
   }
   return partes.join("\n");
 }

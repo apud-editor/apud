@@ -109,7 +109,7 @@ describe("o painel do parágrafo", () => {
   it("separa as abas, diz de onde vem cada valor e a situação na norma", () => {
     const p = painelDoElemento(abnt, abnt, "paragrafo");
     expect(p.secoes.map((s) => s.caminho)).toEqual(["Parágrafo"]);
-    expect(p.secoes[0].abas.aparência.map((l) => l.propriedade)).toEqual(["alinhamento", "entrelinha", "recuo da primeira linha", "fonte", "tamanho"]);
+    expect(p.secoes[0].abas.aparência.map((l) => l.propriedade)).toEqual(["alinhamento", "entrelinha", "recuo da primeira linha", "espaço antes", "espaço depois", "fonte", "tamanho"]);
     expect(linha(p, "alinhamento")).toMatchObject({
       rotulo: "Alinhamento",
       valor: "justificado",

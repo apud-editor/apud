@@ -84,7 +84,7 @@ describe("as listas com valores comuns e o Personalizar… (4b-5)", () => {
     const abnt = carregarModelo("abnt.txt");
     const porLinha = (el: string) => painelDoElemento(abnt, abnt, el).secoes.flatMap((s) => Object.values(s.abas).flat());
     const familias = (el: string) => Object.fromEntries(porLinha(el).filter((l) => familiaDaLista(l)).map((l) => [l.propriedade, familiaDaLista(l)]));
-    expect(familias("paragrafo")).toEqual({ "recuo da primeira linha": "recuo", tamanho: "tamanho" });
+    expect(familias("paragrafo")).toEqual({ "recuo da primeira linha": "recuo", "espaço antes": "espaço", "espaço depois": "espaço", tamanho: "tamanho" });
     expect(familias("citacaoLonga")).toMatchObject({ "recuo à esquerda": "recuo", "recuo dos parágrafos seguintes": "recuo", "espaço antes": "espaço", "espaço depois": "espaço" });
     // Entrelinha tem os seus três botões; não é medida.
     expect(porLinha("paragrafo").find((l) => l.propriedade === "entrelinha")?.controle).toBe("espaçamento");

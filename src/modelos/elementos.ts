@@ -35,7 +35,7 @@ import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
-import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, recuoDaLista, textoOuNenhum } from "./valores";
+import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, recuoDaLista, recuoDaSubLista, textoOuNenhum } from "./valores";
 
 // ---------------------------------------------------------------------------
 // As regras da versão 1 que ficam com o mesmo nome (grupo "norma")
@@ -604,7 +604,8 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("marcador em sequência", texto()),
       montagem("marcador sem sequência", texto()),
       montagem("marcador da sub-lista", opcao("igual ao da lista", "travessão", "meia-risca", "hífen")),
-      aparencia("recuo a mais da sub-lista", medida("cm", 0, 5)),
+      // 3n-2c (decisão 38, item 7): também "sob o texto da alínea".
+      aparencia("recuo a mais da sub-lista", recuoDaSubLista()),
       ...daNorma("alíneas, linhas seguintes", "alíneas, pontuação", "alíneas, inicial"),
     ],
     atalhos: [

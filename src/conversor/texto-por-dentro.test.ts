@@ -139,3 +139,37 @@ describe("o espaço antes e depois do parágrafo (3n-2c, ideia 15)", () => {
     }
   });
 });
+
+describe("a sub-lista sob o texto da alínea (3n-2c, decisão 38, item 7)", () => {
+  /** Onde começa o pedaço que começa com o texto dado (o primeiro, da página do texto em diante). */
+  const xDe = (pdf: Pdf, comeco: string) => pdf.slice(pdf.inicio).flatMap((p) => p.pedacos).find((x) => x.texto.startsWith(comeco))!;
+  /** O marcador da linha da sub-lista: o pedaço mais à esquerda na altura de "escuta inicial". */
+  const marcadorDaSub = (pdf: Pdf) => {
+    const p = pdf.slice(pdf.inicio).find((pg) => pg.pedacos.some((x) => x.texto.includes("escuta inicial;")))!;
+    const y = p.pedacos.find((x) => x.texto.includes("escuta inicial;"))!.y;
+    return p.pedacos.filter((x) => Math.abs(x.y - y) < 1.5).sort((a, b) => a.x - b.x)[0];
+  };
+
+  it("ABNT, com a medida: a sub-lista entra o recuo a mais, e o código fica plano, como antes", async () => {
+    const m = montar("abnt.txt");
+    expect(m.typst).not.toMatch(/#alinea\([^\n]*\n#alinea\(0pt/);
+  });
+
+  it("“sob o texto da alínea”: o marcador da sub-lista fica embaixo da primeira letra do texto da alínea de cima", async () => {
+    const pdf = await lerPdf(montarNoModeloDaPessoa("abnt.txt", [["listas", "recuo a mais da sub-lista", "sob o texto da alínea"]]));
+    const texto = xDe(pdf, "a discussão sobre o acolhimento");
+    expect(marcadorDaSub(pdf).x).toBeCloseTo(texto.x, 0);
+    // A alínea seguinte da lista de cima volta para o lugar dela.
+    expect(xDe(pdf, "c)").x).toBeCloseTo(xDe(pdf, "b)").x, 0);
+  });
+
+  it("com um marcador mais largo (“1.”), a sub-lista acompanha a largura dele", async () => {
+    const pdf = await lerPdf(
+      montarNoModeloDaPessoa("abnt.txt", [
+        ["listas", "recuo a mais da sub-lista", "sob o texto da alínea"],
+        ["listas", "marcador sem sequência", "(1)"],
+      ]),
+    );
+    expect(marcadorDaSub(pdf).x).toBeCloseTo(xDe(pdf, "a discussão sobre o acolhimento").x, 0);
+  });
+});
