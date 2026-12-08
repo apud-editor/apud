@@ -20,6 +20,7 @@ import {
   NO_DA_PALAVRA_DO_TERMO,
   NO_DA_PARTE,
   NO_DO_GLOSSARIO,
+  NO_DO_INDICE,
   NO_DO_TERMO,
 } from "../documento/tiptap";
 import { mudarSoEste, valorNoBloco } from "../modelos/excecoes";
@@ -37,6 +38,8 @@ export function elementoDaPaginaNova(no: NoPM): string | null {
       return "referencias";
     case NO_DO_GLOSSARIO:
       return "depois.glossario";
+    case NO_DO_INDICE:
+      return "depois.indice";
     case NO_DA_PARTE:
       return no.attrs.tipo === "anexo" ? "depois.anexo" : "depois.apendice";
     default:

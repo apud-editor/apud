@@ -421,6 +421,7 @@ const NOME_DO_BLOCO: Array<[prefixo: string, frase: string]> = [
   ["abertura.pecas", "nesta peça"],
   ["referencias", "nesta lista de referências"],
   ["depois.glossario", "neste glossário"],
+  ["depois.indice", "neste índice"],
   ["depois.apendice", "neste apêndice"],
   ["depois.anexo", "neste anexo"],
   ["abertura.listas.ilustracoes", "nesta lista"],

@@ -6,11 +6,11 @@ import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from ".
 import { especiesDoModelo, mesmaEspecie } from "../modelos/ilustracoes";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
-import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
-import type { Bloco, Citacao, Referencia } from "../documento/modelo";
+import type { Bloco, Citacao, Referencia, Remissiva } from "../documento/modelo";
 import { blocoAtual, TIPOS_DE_BLOCO } from "./blocos";
 import { MenuDoTipoNaBarra } from "./MenuDoTipo";
 import { ehTransformavel, META_DO_TRANSFORMAR, type MarcaDoTransformar } from "./transformar";
@@ -30,6 +30,12 @@ import JanelaDeCitacao from "./JanelaDeCitacao";
 import { FonteDaObra } from "./FonteDaObra";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
+import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
+import JanelinhaDoTermo from "./JanelinhaDoTermo";
+import BarraDoIndice from "./BarraDoIndice";
+import JanelaDasRemissivas from "./JanelaDasRemissivas";
+import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
+import { ehAtalhoDoTermo } from "../telas/atalhos";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
 import JanelaDoCronograma from "./JanelaDoCronograma";
@@ -362,6 +368,39 @@ export default function Editor({
     edicao.fechar();
     alvo()?.editor.commands.focus();
   };
+
+  // Marcar um termo do índice remissivo (3n-4c-2): Alt+I ou Inserir › Marcar no índice…, a janelinha embaixo do trecho.
+  const marcaDoIndice = useMemo(() => new ControleDaMarcaDoIndice(), []);
+  const estadoDaMarca = useSyncExternalStore(marcaDoIndice.ouvir, marcaDoIndice.ler);
+  const marcarNoIndice = () => {
+    const a = alvo();
+    if (!a) return;
+    const r = trechoDoTermo(a.editor.state);
+    if (!r.ok) {
+      setAvisoDoTipo(r.motivo);
+      window.setTimeout(() => setAvisoDoTipo((atual) => (atual === r.motivo ? null : atual)), 6000);
+      return;
+    }
+    const v = a.editor.view;
+    const ini = v.coordsAtPos(r.trecho.from);
+    const fim = v.coordsAtPos(r.trecho.to);
+    marcaDoIndice.abrir(r.trecho, { x: ini.left, y: Math.max(ini.bottom, fim.bottom) + 6, acima: ini.top - 6 });
+  };
+  // As remissivas de um bloco do índice: a posição do bloco enquanto a janela está aberta.
+  const [remissivasDoBloco, setRemissivasDoBloco] = useState<number | null>(null);
+  const marcarNoIndiceRef = useRef(marcarNoIndice);
+  marcarNoIndiceRef.current = marcarNoIndice;
+  useEffect(() => {
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!ehAtalhoDoTermo(ev) || document.querySelector('[aria-modal="true"]')) return;
+      if (!alvo()?.editor.isFocused) return;
+      ev.preventDefault();
+      marcarNoIndiceRef.current();
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const estadoDaNota = useSyncExternalStore(notaCtl.ouvir, notaCtl.ler);
 
   /**
@@ -450,6 +489,8 @@ export default function Editor({
           } else editor.chain().focus().insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }).run();
         } else if (o === "epigrafe") inserirEpigrafe(editor.chain().focus()).run();
         else if (o === "pagina-em-branco") editor.chain().focus().insertContent({ type: NO_DA_PAGINA_EM_BRANCO }).run();
+        else if (o === "indice-remissivo") editor.chain().focus().insertContent({ type: NO_DO_INDICE, attrs: { lista: "todos", remissivas: [] } }).run();
+        else if (o === "marcar-no-indice") marcarNoIndiceRef.current();
         else if (o === "referencia") controle.aoPedir?.("referencia");
         else if (o === "referencia-da-obra") pedirReferenciaDaObra();
         else if (o === "citacao") janela.abrirParaInserir("botao", editor.state.selection.to);
@@ -495,6 +536,7 @@ export default function Editor({
       />
       <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
       <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
+      <BarraDoIndice editor={editor} aoAbrirRemissivas={setRemissivasDoBloco} />
       {preparandoImagem && (
         <div className="faixa-aviso faixa-info" role="status">
           <span>Preparando a imagem… Fotos grandes são reduzidas ao tamanho de impressão, o que leva alguns segundos.</span>
@@ -635,6 +677,61 @@ export default function Editor({
           aoFechar={() => {
             setColar(null);
             editor?.commands.focus();
+          }}
+        />
+      )}
+      {remissivasDoBloco !== null && editor && editor.state.doc.nodeAt(remissivasDoBloco)?.type.name === NO_DO_INDICE && (
+        <JanelaDasRemissivas
+          key={`remissivas-${remissivasDoBloco}`}
+          remissivas={(editor.state.doc.nodeAt(remissivasDoBloco)!.attrs.remissivas as Remissiva[] | undefined) ?? []}
+          sugestoes={termosDoTexto(editor.state)}
+          aoCancelar={() => {
+            setRemissivasDoBloco(null);
+            editor.commands.focus();
+          }}
+          aoConfirmar={(r) => {
+            const no = editor.state.doc.nodeAt(remissivasDoBloco);
+            if (no) editor.view.dispatch(editor.state.tr.setNodeMarkup(remissivasDoBloco, undefined, { ...no.attrs, remissivas: r }));
+            setRemissivasDoBloco(null);
+            editor.commands.focus();
+          }}
+        />
+      )}
+      {estadoDaMarca.aberta && estadoDaMarca.trecho && (
+        <JanelinhaDoTermo
+          key={`termo-${estadoDaMarca.chave}`}
+          estado={estadoDaMarca}
+          ancora={() => {
+            const a = alvo();
+            const t = estadoDaMarca.trecho;
+            if (!a || !t) return null;
+            try {
+              const ini = a.editor.view.coordsAtPos(t.from);
+              const fim = a.editor.view.coordsAtPos(t.to);
+              return { isConnected: true, getBoundingClientRect: () => ({ left: ini.left, top: ini.top, bottom: fim.bottom }) } as unknown as Element;
+            } catch {
+              return null;
+            }
+          }}
+          aoFechar={() => {
+            marcaDoIndice.fechar();
+            alvo()?.editor.commands.focus();
+          }}
+          aoAplicar={(d) => {
+            const a = alvo();
+            const t = estadoDaMarca.trecho;
+            const tr = a && t ? marcarTermo(a.editor.state, t, d) : null;
+            if (a && tr) a.editor.view.dispatch(tr);
+            marcaDoIndice.fechar();
+            a?.editor.commands.focus();
+          }}
+          aoTirar={() => {
+            const a = alvo();
+            const t = estadoDaMarca.trecho;
+            const tr = a && t ? tirarTermo(a.editor.state, t) : null;
+            if (a && tr) a.editor.view.dispatch(tr);
+            marcaDoIndice.fechar();
+            a?.editor.commands.focus();
           }}
         />
       )}

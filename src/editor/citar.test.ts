@@ -252,6 +252,12 @@ describe("colar", () => {
     expect(colagemDoApud("")).toBe(false);
   });
 
+  it("o termo do índice e o bloco do índice também contam como colagem do Apud (3n-4c-2: antes se perdiam)", () => {
+    expect(colagemDoApud(`<p>veja <span data-termo-do-indice="" data-forma="Freud, Sigmund" class="termo-do-indice">Freud</span></p>`)).toBe(true);
+    expect(colagemDoApud(`<div data-indice-remissivo="" data-lista="todos" class="quebra"><span>Índice</span></div>`)).toBe(true);
+    expect(colagemDoApud("<p>texto que fala de data-termo-do-indice no meio</p>")).toBe(false);
+  });
+
   it("copiar do Apud e colar no Apud: os dados da citação saem e voltam iguais", () => {
     const dados: Citacao = { tipo: "apud", original: "Freud, 1915", obra: { referencia: "x", localizador: { tipo: "pagina", valor: "12" }, grifo: true } };
     const e = estado([{ tipo: "paragrafo", trechos: [{ citacao: dados }] }]);
