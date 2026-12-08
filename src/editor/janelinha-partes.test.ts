@@ -46,7 +46,7 @@ describe("a janelinha das partes de depois do texto", () => {
     const an = blocoAjustavel(no({ tipo: "anexo", trechos: t("B") }))!;
     for (const [b, rotulo] of [[ap, "Folha que separa os apêndices"], [an, "Folha que separa os anexos"]] as const) {
       const linhas = linhasDaJanelinha(abnt, "tcc", b, "este");
-      expect(linhas.map((l) => l.rotulo)).toEqual(["Começar em página nova", rotulo]);
+      expect(linhas.map((l) => l.rotulo)).toEqual(["Começar em página nova", rotulo, b.tipo === "anexo" ? "Maiúsculas nos anexos" : "Maiúsculas nos apêndices"]);
       const chaveDaFolha = linhas[1];
       expect(chaveDaFolha.forma).toBe("chave");
       // Desligada de início; ligar escreve "sim" (e a chave mostra "ligada" depois).
@@ -75,3 +75,25 @@ describe("a janelinha das partes de depois do texto", () => {
     expect(nomeDoAlvo("depois.anexo").nome).toBe("Anexo");
   });
 });
+
+describe("3n-4c: as maiúsculas do apêndice e do anexo no ⚙", () => {
+  it("“No título todo” ou “Só no rótulo”: escreve em todos os iguais, qualquer que seja o “Aplicar a”", () => {
+    for (const [tipo, rotulo] of [["apendice", "Maiúsculas nos apêndices"], ["anexo", "Maiúsculas nos anexos"]] as const) {
+      const b = blocoAjustavel(no({ tipo, trechos: t("A") }))!;
+      const l = linhasDaJanelinha(abnt, "tcc", b, "este").find((x) => x.rotulo === rotulo)!;
+      expect(l.opcoes.map((o) => [o.rotulo, o.escrita, o.todosEm])).toEqual([
+        ["No título todo", [["maiúsculas", "no título todo"]], b.elemento],
+        ["Só no rótulo", [["maiúsculas", "só no rótulo"]], b.elemento],
+      ]);
+      // A ABNT escreve o título todo em maiúsculas (NBR 14724:2024, 4.2.3.3).
+      expect(l.opcoes.filter((o) => o.ativa).map((o) => o.rotulo)).toEqual(["No título todo"]);
+    }
+  });
+
+  it("as Referências e o glossário não têm a linha", () => {
+    for (const bloco of [no({ tipo: "referencias" }), no({ tipo: "glossario", termos: [] })]) {
+      expect(linhasDaJanelinha(abnt, "tcc", blocoAjustavel(bloco)!, "este").map((l) => l.rotulo)).toEqual(["Começar em página nova"]);
+    }
+  });
+});
+

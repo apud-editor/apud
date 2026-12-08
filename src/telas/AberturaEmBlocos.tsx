@@ -41,6 +41,8 @@ import {
   listaSemNada,
   moverSolto,
   nomeDoBlocoDaAbertura,
+  linhasDoSumario,
+  ordemDasListasDoModelo,
   comIdiomaDoResumo,
   opcoesDeAdicionar,
   problemaDoOutroIdioma,
@@ -51,7 +53,7 @@ import {
   temEscolhaDePaginaNova,
   type FolhaComPecas,
 } from "./abertura";
-import type { MudarTodos } from "../editor/Ajustes";
+import { LinhasDaJanelinha, type MudarTodos } from "../editor/Ajustes";
 import type { LugarNaAbertura } from "./alvo-da-abertura";
 import FolhaEmFaixas, { type Arrumar } from "./FolhaEmFaixas";
 import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, folhaArrumada, folhasComLogo, logoDoTrabalho, trocarImagemDaLogo } from "./pecas";
@@ -224,7 +226,7 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
   const adicionar = (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string) => {
     setAberta(true);
     let nova: Abertura | null = null;
-    aoMudar((a) => (nova = adicionarAAbertura(a, tipo, idioma, rotulos, especie)), true);
+    aoMudar((a) => (nova = adicionarAAbertura(a, tipo, idioma, rotulos, especie, tipo === "listaDeIlustracoes" ? ordemDasListasDoModelo(modelo) : undefined)), true);
     setMenuAberto(false);
     if (nova) {
       const n = nova as Abertura;
@@ -1259,6 +1261,7 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
         </label>
       )}
       {b.tipo === "paginaDeTitulo" && p.aoMudarTodos && <PaginaPropriaNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
+      {b.tipo === "sumario" && p.aoMudarTodos && <SumarioNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
       {temEscolhaDePaginaNova(b) && (
         <PaginaNovaNoAjuste bloco={b} modelo={p.modelo} aoMudar={(quer) => p.aoMudar((x) => comPaginaNova(x, p.modelo, quer), true)} />
       )}
@@ -1326,6 +1329,33 @@ function PaginaPropriaNoAjuste({ modelo, aoMudarTodos }: { modelo: ModeloResolvi
         <span className="janelinha-tg" aria-hidden="true" />
       </button>
       <p className="dica">{explicacaoDaLinha(modelo, "abertura.paginaDeTitulo", "ocupa uma página própria", ligada ? "sim" : "não")} Vale para o trabalho todo.</p>
+      {erro && (
+        <p className="janelinha-erro" role="alert">
+          {erro}
+        </p>
+      )}
+    </>
+  );
+}
+
+/**
+ * "Entradas" e "Recuo de cada nível" no ⚙ do Sumário (3n-4c). Valem para todos os sumários (as regras não têm "só este"),
+ * e a escolha vai para o trabalho; os destaques de cada nível ficam no painel completo.
+ */
+export function SumarioNoAjuste({ modelo, aoMudarTodos }: { modelo: ModeloResolvido; aoMudarTodos: MudarTodos }) {
+  const [erro, setErro] = useState<string | null>(null);
+  return (
+    <>
+      <LinhasDaJanelinha
+        linhas={linhasDoSumario(modelo)}
+        aplicarA="todos"
+        marca=""
+        aoEscolher={(escrita, todosEm) => {
+          const r = aoMudarTodos(todosEm ?? "abertura.sumario", escrita);
+          setErro(r.ok ? null : r.erro);
+        }}
+      />
+      <p className="dica">Vale para o sumário do trabalho todo. Os destaques de cada nível ficam em “Mais opções…”.</p>
       {erro && (
         <p className="janelinha-erro" role="alert">
           {erro}

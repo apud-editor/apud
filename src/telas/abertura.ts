@@ -46,7 +46,8 @@ import {
   tituloCurtoDoTrabalho,
 } from "../conversor/abertura";
 import { faixasDaFolha as faixasDasPecas, GRUPO_DAS_PECAS, linhasDoDado } from "../conversor/pecas";
-import { SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
+import { ENTRADAS_DO_SUMARIO, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
+import { comPersonalizar, type LinhaDaJanelinha } from "../editor/janelinha";
 import { valorEfetivo } from "../modelos/herdar";
 import { entraNaListaDeIlustracoes, especiesDoModelo, mesmaEspecie, numerarIlustracoes, tituloDaListaDaEspecie, type ListaDaIlustracao } from "../modelos/ilustracoes";
 import { excecoesDaPeca, type LugarDaPeca } from "./pecas";
@@ -365,6 +366,51 @@ export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): 
  * abertura marcadas. O modelo diz qual vem primeiro ("Abertura › Listas… ›
  * Ilustrações › listas"); as duas formas ficam oferecidas em qualquer modelo.
  */
+/** O elemento do sumário no modelo. */
+export const ELEMENTO_DO_SUMARIO = "abertura.sumario";
+
+/**
+ * As linhas do ⚙ do Sumário (3n-4c, escolha do Francisco): "Entradas" (alinhadas pelo número ou recuadas por nível) e,
+ * só com as recuadas, o "Recuo de cada nível". As duas regras não têm "só este": a escolha vai sempre para "todos os
+ * iguais" (`todosEm`). Os destaques de cada nível ficam no Painel.
+ */
+export function linhasDoSumario(modelo: ModeloResolvido): LinhaDaJanelinha[] {
+  const entradas = valorEfetivo(modelo, ELEMENTO_DO_SUMARIO, "entradas")?.texto;
+  const recuadas = entradas === ENTRADAS_DO_SUMARIO[1];
+  const daLinha: LinhaDaJanelinha = {
+    rotulo: "Entradas",
+    forma: "opcoes",
+    propriedades: ["entradas"],
+    deExcecao: false,
+    opcoes: ENTRADAS_DO_SUMARIO.map((e, i) => ({
+      rotulo: i === 0 ? "Alinhadas pelo número" : "Recuadas por nível",
+      ativa: entradas === e,
+      escrita: [["entradas", e]],
+      todosEm: ELEMENTO_DO_SUMARIO,
+    })),
+  };
+  if (!recuadas) return [daLinha];
+  const recuo = valorEfetivo(modelo, ELEMENTO_DO_SUMARIO, "recuo de cada nível");
+  const medida = recuo?.valor.tipo === "medida" ? recuo.valor.numero : undefined;
+  const botoes = [0.5, 1, 1.5].map((n) => ({ rotulo: `${String(n).replace(".", ",")} cm`, ativa: medida === n, escrita: [["recuo de cada nível", `${String(n).replace(".", ",")} cm`]] as Array<[string, string]>, todosEm: ELEMENTO_DO_SUMARIO }));
+  const doRecuo = comPersonalizar(
+    { rotulo: "Recuo de cada nível", forma: "opcoes" as const, propriedades: ["recuo de cada nível"], deExcecao: false, opcoes: botoes },
+    [{ rotulo: "Recuo de cada nível", propriedade: "recuo de cada nível", valor: recuo?.texto ?? "0,5 cm", unidade: "cm" }],
+    "0,5 cm, 1 cm",
+  );
+  return [daLinha, doRecuo];
+}
+
+/**
+ * A ordem das listas de ilustrações que o modelo pede (3n-4c): as espécies na ordem do modelo, com "" para a de todas
+ * juntas, que vem primeiro ("uma só") ou por último ("uma para cada espécie"). É a ordem do "+ Adicionar à abertura".
+ */
+export function ordemDasListasDoModelo(modelo: ModeloResolvido): string[] {
+  const especies = especiesDoModelo(modelo);
+  const cadaEspecie = valorEfetivo(modelo, "abertura.listas.ilustracoes", "listas")?.texto === "uma para cada espécie";
+  return cadaEspecie ? [...especies, ""] : ["", ...especies];
+}
+
 export function listasDeIlustracoes(abertura: Abertura, modelo: ModeloResolvido): OpcaoDeLista[] {
   const onde = (especie?: string) => {
     const indice = abertura.blocos.findIndex((b) => b.tipo === "listaDeIlustracoes" && (especie ? !!b.especie && mesmaEspecie(b.especie, especie) : !b.especie));

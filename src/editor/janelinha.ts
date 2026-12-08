@@ -20,7 +20,8 @@ import { NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PA
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import type { NotaDeRodape, TamanhoDoEspaco } from "../documento/modelo";
 import { mesmoTamanho } from "../documento/modelo";
-import { tamanhoDoValor } from "../modelos/valores";
+import { SOB_O_TEXTO_DA_ALINEA, tamanhoDoValor } from "../modelos/valores";
+import { ALINHAMENTOS_DA_LEGENDA, LUGARES_DA_IDENTIFICACAO, MAIUSCULAS_DA_PARTE } from "../modelos/elementos";
 
 /** Um bloco do texto que tem janelinha: parágrafo, título, citação longa, lista, figura, tabela (ou a nota de rodapé, que abre na janela dela). */
 export interface BlocoAjustavel {
@@ -32,6 +33,8 @@ export interface BlocoAjustavel {
   sequencia?: boolean;
   /** Quantos parágrafos a citação longa tem (a janelinha só mostra o recuo dos seguintes com 2 ou mais). */
   paragrafos?: number;
+  /** A lista tem uma sub-lista dentro (a janelinha só mostra o recuo dela quando há uma, 3n-4c). */
+  temSubLista?: boolean;
   excecoes?: Excecoes;
 }
 
@@ -41,7 +44,7 @@ export function blocoAjustavel(no: NoPM | null | undefined): BlocoAjustavel | nu
   const excecoes = (no.attrs.excecoes as Excecoes | null) ?? undefined;
   if (no.type.name === "paragraph") return { elemento: "paragrafo", tipo: "parágrafo", excecoes };
   if (no.type.name === NO_DA_CITACAO_LONGA) return { elemento: "citacaoLonga", tipo: "citação longa", paragrafos: no.childCount, excecoes };
-  if (no.type.name === "bulletList" || no.type.name === "orderedList") return { elemento: "listas", tipo: "lista", sequencia: no.type.name === "orderedList", excecoes };
+  if (no.type.name === "bulletList" || no.type.name === "orderedList") return { elemento: "listas", tipo: "lista", sequencia: no.type.name === "orderedList", temSubLista: temSubLista(no), excecoes };
   if (no.type.name === NO_DA_FIGURA) return { elemento: "ilustracoes.figura", tipo: "figura", excecoes };
   // O quadro feito como tabela (3l-1) tem a janelinha da tabela, com o elemento dele.
   if (no.type.name === NO_DA_TABELA) return { elemento: no.attrs.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela", tipo: "tabela", excecoes };
@@ -54,6 +57,16 @@ export function blocoAjustavel(no: NoPM | null | undefined): BlocoAjustavel | nu
   if (no.type.name === NO_DO_GLOSSARIO) return { elemento: "depois.glossario", tipo: "glossário", excecoes };
   if (no.type.name === NO_DA_PARTE) return no.attrs.tipo === "anexo" ? { elemento: "depois.anexo", tipo: "anexo", excecoes } : { elemento: "depois.apendice", tipo: "apêndice", excecoes };
   return null;
+}
+
+/** A lista tem outra lista dentro de algum item (a sub-lista). */
+function temSubLista(lista: NoPM): boolean {
+  let achou = false;
+  lista.descendants((n) => {
+    if (n !== lista && (n.type.name === "bulletList" || n.type.name === "orderedList")) achou = true;
+    return !achou;
+  });
+  return achou;
 }
 
 /** A nota de rodapé selecionada no texto, como bloco ajustável (os ajustes dela ficam na janela da nota). */
@@ -184,6 +197,8 @@ export interface LinhaDaJanelinha {
   deExcecao: boolean;
   /** A linha vale para o trabalho todo (a fonte e o tamanho), fora do "Aplicar a". */
   doTrabalho?: boolean;
+  /** As linhas seguidas com o mesmo grupo ficam sob um subtítulo ("Legenda", 3n-4c). */
+  grupo?: string;
 }
 
 export type AplicarA = "todos" | "este";
@@ -264,6 +279,9 @@ const textoDoEspaco = (v: ValorNoModelo | undefined) => v?.texto ?? "nenhuma";
 function chave(rotulo: string, propriedades: string[], ligada: boolean, escrita: Escrita): Omit<LinhaDaJanelinha, "deExcecao"> {
   return { rotulo, forma: "chave", propriedades, opcoes: [{ rotulo, ativa: ligada, escrita }] };
 }
+
+/** Os alinhamentos da legenda como os botões os escrevem. */
+const NOME_DO_ALINHAMENTO: Record<(typeof ALINHAMENTOS_DA_LEGENDA)[number], string> = { "à esquerda": "Esquerda", centralizado: "Centro", "à direita": "Direita" };
 
 /** O valor do "fios" que tira os fios das laterais (o que a ABNT pede). */
 const FIOS_SEM_LATERAIS = "acima e abaixo do cabeçalho e no fim, sem fios nas laterais";
@@ -365,6 +383,8 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
         { rotulo: "Não", escrito: "nenhum", ativa: !!semRecuo },
       ]),
     );
+    // 3n-4c (ideia 15): o espaço antes e depois do parágrafo, com "só este" desde a 3n-2c.
+    linhas.push(linhaDeEspacoAntesEDepois(v("espaço antes"), v("espaço depois")));
     linhas.push(...linhasDaFonte(modelo));
   } else if (bloco.tipo === "citação longa") {
     const medida = (propriedade: string) => {
@@ -422,6 +442,19 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
         { rotulo: "2 cm", escrito: "2 cm", ativa: recuo === 2 },
       ]),
     );
+    // 3n-4c: o recuo da sub-lista só aparece quando a lista tem uma (como o recuo dos parágrafos seguintes da citação). Com
+    // "sob o texto da alínea" o valor é uma palavra: o botão acende pelo texto, e não pelo número.
+    if (bloco.temSubLista) {
+      const subLista = v("recuo a mais da sub-lista");
+      const dela = subLista?.valor.tipo === "medida" ? subLista.valor.numero : undefined;
+      linhas.push(
+        linhaDeRecuo("Recuo da sub-lista", "recuo a mais da sub-lista", subLista, [
+          { rotulo: "Sob o texto", escrito: SOB_O_TEXTO_DA_ALINEA, ativa: subLista?.texto === SOB_O_TEXTO_DA_ALINEA },
+          { rotulo: "1,25 cm", escrito: "1,25 cm", ativa: dela === 1.25 },
+          { rotulo: "2 cm", escrito: "2 cm", ativa: dela === 2 },
+        ]),
+      );
+    }
     const alinhamento = opcao("alinhamento");
     linhas.push(
       opcoes("Alinhamento", "alinhamento", [
@@ -448,6 +481,14 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
       linhas.push(linhaDeTamanho("tamanho", v("tamanho"), [10, 11, 12]));
     }
     linhas.push(linhaDeEspacoAntesEDepois(v("espaço antes"), v("espaço depois")));
+    // 3n-4c (3n-2a): a identificação e os alinhamentos dela e da fonte, num grupo "Legenda" (escolha do Francisco).
+    const lugar = opcao("lugar da identificação");
+    const alinhamentos = (rotulo: string, propriedade: string) => {
+      const atual = opcao(propriedade);
+      return opcoes(rotulo, propriedade, ALINHAMENTOS_DA_LEGENDA.map((a) => ({ rotulo: NOME_DO_ALINHAMENTO[a], escrito: a, ativa: atual === a })));
+    };
+    const identificacao = opcoes("Identificação", "lugar da identificação", LUGARES_DA_IDENTIFICACAO.map((l) => ({ rotulo: l === "em cima" ? "Em cima" : "Embaixo", escrito: l, ativa: lugar === l })));
+    for (const l of [identificacao, alinhamentos("Alinhar a identificação", "alinhamento da identificação"), alinhamentos("Alinhar a fonte", "alinhamento da fonte")]) linhas.push({ ...l, grupo: "Legenda" });
   } else if (bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "apêndice" || bloco.tipo === "anexo") {
     // Só a página nova (o painel completo tem o resto). A lista de referências tem o "menos em artigo" da ABNT.
     const atual = v("página nova")?.texto;
@@ -466,6 +507,14 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
       const linha = chave(rotulo, ["folha que separa"], separa, [["folha que separa", separa ? "não" : "sim"]]);
       linha.opcoes[0].todosEm = bloco.elemento;
       linhas.push(linha);
+      // 3n-4c (3n-2b, decisão 38, item 4): as maiúsculas do título, no título todo ou só no rótulo. Também vale para todos.
+      const maiusculas = v("maiúsculas")?.texto;
+      const daParte = opcoes(
+        bloco.tipo === "anexo" ? "Maiúsculas nos anexos" : "Maiúsculas nos apêndices",
+        "maiúsculas",
+        MAIUSCULAS_DA_PARTE.map((m) => ({ rotulo: m === "no título todo" ? "No título todo" : "Só no rótulo", escrito: m, ativa: maiusculas === m })),
+      );
+      linhas.push({ ...daParte, opcoes: daParte.opcoes.map((o) => ({ ...o, todosEm: bloco.elemento })) });
     }
   } else if (bloco.tipo === "nota") {
     linhas.push(linhaDeTamanho("tamanho", v("tamanho"), [9, 10, 11, 12]));
@@ -490,6 +539,8 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
         { rotulo: "Com recuo", escrito: "com recuo", ativa: posicao === "com recuo" },
       ]),
     );
+    // 3n-4c (ideia 16): o tamanho da letra deste nível de título, com "só este" desde a 3n-2c.
+    linhas.push(linhaDeTamanho("tamanho", v("tamanho"), [12, 14, 16, 18]));
     const numerado = numeraSozinho(modelo, nivel, ex);
     linhas.push(chave("Numerar sozinho", ["numerar sozinho"], numerado, [["numerar sozinho", numerado ? "não" : "sim"]]));
     const maiusculas = vaiEmMaiusculas(modelo, nivel, ex);

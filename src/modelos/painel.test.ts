@@ -5,7 +5,7 @@ import { carregarModelo, carregarNorma } from "../../scripts/prova-lib";
 import { propriedade } from "./elementos";
 import { propriedadesComExcecao } from "./excecoes";
 import { valorEfetivo } from "./herdar";
-import { ABAS, ELEMENTOS_COM_PAINEL, linhasDoElemento, painelDoElemento, type LinhaDoPainel, type Painel } from "./painel";
+import { ABAS, controleDoValor, ELEMENTOS_COM_PAINEL, linhasDoElemento, painelDoElemento, type LinhaDoPainel, type Painel } from "./painel";
 
 const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");
@@ -205,3 +205,22 @@ describe("os outros elementos", () => {
     expect(painelDoElemento(abnt, abnt, "texto").secoes[0].oQueANormaDiz.map((r) => r.propriedade)).toContain("fonte menor, onde");
   });
 });
+
+describe("o “ou” do destaque do sumário (3n-4c)", () => {
+  it("as cinco linhas têm o controle do destaque, com “como no título” valendo", () => {
+    for (const m of [abnt, apa, emBranco, universidade]) {
+      const sumario = painelDoElemento(m, m, "abertura.sumario");
+      for (const n of [1, 2, 3, 4, 5]) expect(linha(sumario, `destaque, nível ${n}`)).toMatchObject({ valor: "como no título", controle: "destaque" });
+    }
+  });
+
+  it("o controle é o mesmo com a palavra e com um destaque escrito", () => {
+    const tipo = "um destaque (maiúsculas, negrito, itálico, sublinhado ou normal) ou “como no título”";
+    const livre = { tipo: "livre" } as never;
+    expect(controleDoValor({ tipo: "opcao", valor: "como no título" } as never, undefined, livre, tipo)).toBe("destaque");
+    expect(controleDoValor({ tipo: "destaque", maiusculas: false, negrito: true, italico: false, sublinhado: false } as never, undefined, livre, tipo)).toBe("destaque");
+    // Outra palavra sem opções não vira botão de destaque.
+    expect(controleDoValor({ tipo: "opcao", valor: "nenhum" } as never, undefined, livre, "um recuo, “nenhum” ou “como no título”")).not.toBe("destaque");
+  });
+});
+

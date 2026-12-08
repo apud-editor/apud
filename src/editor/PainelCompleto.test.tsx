@@ -125,4 +125,23 @@ describe("o painel completo", () => {
     expect(linhas).toEqual(["citação curta, até", "notas, forma das seguintes", "numeração das notas", "lugar das notas", "título das notas de fim"]);
     expect(html.indexOf('aria-label="Notas"')).toBeGreaterThan(html.indexOf("citação curta, até"));
   });
+  it("o destaque de cada nível do sumário tem o botão “Como no título”, ligado quando ele vale (3n-4c)", () => {
+    const html = desenhar(alvo({ elemento: "abertura.sumario", nome: "Sumário", chave: "s", linhas: ["destaque, nível 1", "destaque, nível 2"] }));
+    expect(html.match(/Como no título/g)).toHaveLength(2);
+    // Valendo “como no título”, o botão está ligado e os destaques, não.
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Como no título/);
+    expect(html).not.toMatch(/aria-pressed="true"[^>]*>Negrito/);
+  });
+
+  it("com um destaque escrito pelo modelo, o botão “Como no título” fica desligado e o destaque, ligado (3n-4c)", () => {
+    const r = mudarNoModelo(abnt, modeloAPartirDe(abnt, "Faculdade X", { codigo: "m-1a2b3c4d" }), "abertura.sumario", [["destaque, nível 2", "negrito"]]);
+    if (!r.ok) throw new Error(r.erro);
+    const html = renderToStaticMarkup(
+      <EdicaoDoModeloContexto.Provider value={{ nome: "Faculdade X", nomeDeCima: "ABNT 2025" }}>
+        <PainelCompleto alvo={alvo({ elemento: "abertura.sumario", nome: "Sumário", chave: "s", linhas: ["destaque, nível 2"] })} base={abnt} modelo={porCimaDe(abnt, r.modelo)} aoMudarTodos={() => ({ ok: true, avisos: [] })} aoFechar={() => {}} aoAbrirPrevia={() => {}} />
+      </EdicaoDoModeloContexto.Provider>,
+    );
+    expect(html).toMatch(/aria-pressed="false"[^>]*>Como no título/);
+    expect(html).toMatch(/aria-pressed="true"[^>]*>Negrito/);
+  });
 });

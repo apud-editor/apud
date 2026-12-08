@@ -158,3 +158,20 @@ describe("o quadro da barra", () => {
     expect(html).toContain('title="Abre os ajustes deste elemento (Alt+F)"');
   });
 });
+
+describe("a janelinha da figura e da tabela, com o grupo “Legenda” (3n-4c)", () => {
+  it("o subtítulo “Legenda” sai uma vez, antes das três linhas, e os botões dos alinhamentos aparecem", () => {
+    for (const bloco of [{ elemento: "ilustracoes.figura", tipo: "figura" }, { elemento: "ilustracoes.tabela", tipo: "tabela" }] as BlocoAjustavel[]) {
+      const html = janelinha(bloco, "todos");
+      expect(html.match(/janelinha-grupo/g)).toHaveLength(1);
+      const legenda = html.indexOf("Legenda");
+      expect(legenda).toBeGreaterThan(html.indexOf("Espaço antes e depois"));
+      for (const rotulo of ["Identificação", "Alinhar a identificação", "Alinhar a fonte"]) expect(html.indexOf(rotulo), rotulo).toBeGreaterThan(legenda);
+      for (const botao of ["Em cima", "Embaixo", "Esquerda", "Centro", "Direita"]) expect(html, botao).toContain(botao);
+    }
+  });
+
+  it("os outros blocos não ganham o subtítulo", () => {
+    expect(janelinha(paragrafo, "todos")).not.toContain("janelinha-grupo");
+  });
+});

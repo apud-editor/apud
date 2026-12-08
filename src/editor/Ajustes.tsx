@@ -8,7 +8,7 @@
 // - A alça ⋮⋮, ao lado do ⚙, arrasta o bloco para outro lugar (arrastar.ts). A janelinha tem
 //   "Mover para cima / para baixo", a saída sem mouse. A conta do movimento está em mover.ts.
 
-import { useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
@@ -101,39 +101,42 @@ export function LinhasDaJanelinha({
 }) {
   return (
     <>
-      {linhas.map((l) =>
-        l.forma === "opcoes" ? (
-          <div key={l.rotulo}>
-            <p className="janelinha-rotulo">
-              {l.rotulo}
-              {aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{marca}</span>}
-            </p>
-            <div className={`janelinha-seg ${l.opcoes.some((o) => o.rotulo.length > 12) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
-              {l.opcoes.map((o) => (
-                <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => aoEscolher(o.escrita, o.todosEm)}>
-                  {o.rotulo}
-                </button>
-              ))}
+      {linhas.map((l, i) => (
+        <Fragment key={l.rotulo}>
+          {/* 3n-4c: as linhas seguidas do mesmo grupo ficam sob um subtítulo ("Legenda"). */}
+          {l.grupo && l.grupo !== linhas[i - 1]?.grupo && <p className="janelinha-secao janelinha-grupo">{l.grupo}</p>}
+          {l.forma === "opcoes" ? (
+            <div>
+              <p className="janelinha-rotulo">
+                {l.rotulo}
+                {aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{marca}</span>}
+              </p>
+              <div className={`janelinha-seg ${l.opcoes.some((o) => o.rotulo.length > 12) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
+                {l.opcoes.map((o) => (
+                  <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => aoEscolher(o.escrita, o.todosEm)}>
+                    {o.rotulo}
+                  </button>
+                ))}
+              </div>
+              {l.personalizar && <Personalizar linha={l.rotulo} p={l.personalizar} aoEscrever={aoEscolher} />}
             </div>
-            {l.personalizar && <Personalizar linha={l.rotulo} p={l.personalizar} aoEscrever={aoEscolher} />}
-          </div>
-        ) : (
-          <button
-            key={l.rotulo}
-            type="button"
-            role="switch"
-            aria-checked={l.opcoes[0].ativa}
-            className={`janelinha-chave ${l.opcoes[0].ativa ? "on" : ""}`}
-            onClick={() => aoEscolher(l.opcoes[0].escrita, l.opcoes[0].todosEm)}
-          >
-            <span>
-              {l.rotulo}
-              {aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{marca}</span>}
-            </span>
-            <span className="janelinha-tg" aria-hidden="true" />
-          </button>
-        ),
-      )}
+          ) : (
+            <button
+              type="button"
+              role="switch"
+              aria-checked={l.opcoes[0].ativa}
+              className={`janelinha-chave ${l.opcoes[0].ativa ? "on" : ""}`}
+              onClick={() => aoEscolher(l.opcoes[0].escrita, l.opcoes[0].todosEm)}
+            >
+              <span>
+                {l.rotulo}
+                {aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{marca}</span>}
+              </span>
+              <span className="janelinha-tg" aria-hidden="true" />
+            </button>
+          )}
+        </Fragment>
+      ))}
     </>
   );
 }

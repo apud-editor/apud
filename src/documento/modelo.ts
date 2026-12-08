@@ -1472,7 +1472,7 @@ export function tirarDaAbertura(abertura: Abertura, indice: number): Abertura {
  * só pode haver um (capa, dedicatória...) e já está na abertura não entra de novo.
  * O resumo em "Outro idioma…" (IDIOMA_OUTRO) leva os rótulos escritos pela pessoa.
  */
-export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string): Abertura {
+export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string, ordemDasListas?: readonly string[]): Abertura {
   // Um de cada, menos o resumo (um por idioma), o bloco solto (a página em branco pode ser posta quantas vezes se
   // quiser, 3n-4b) e a lista de ilustrações (uma para cada espécie e uma com todas juntas, 3n-2a).
   const mesmaLista = (b: BlocoDaAbertura) => b.tipo === "listaDeIlustracoes" && semAcentoNaEspecie(b.especie) === semAcentoNaEspecie(especie);
@@ -1482,9 +1482,19 @@ export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idi
   const bloco = guardado ? structuredClone(guardado) : vazio;
   // O bloco solto (a página em branco, 3n-1b) entra logo depois da capa (o lugar de que mais se precisa: entre
   // a capa e a folha de rosto) ou, sem capa, no começo. Os outros, no lugar da ordem da norma.
+  // 3n-4c: uma lista de ilustrações entra na ordem do modelo (`ordemDasListas`: as espécies, com "" para a de todas juntas),
+  // antes da primeira lista que o modelo põe depois dela; uma espécie que o modelo não tem fica depois das conhecidas.
+  const lugarDaLista = (b: BlocoDaAbertura) => {
+    const i = (ordemDasListas ?? []).findIndex((o) => semAcentoNaEspecie(o) === semAcentoNaEspecie(b.tipo === "listaDeIlustracoes" ? b.especie : undefined));
+    return i === -1 ? (ordemDasListas ?? []).length : i;
+  };
+  const antesDeOutraLista =
+    tipo === "listaDeIlustracoes" && ordemDasListas ? abertura.blocos.findIndex((b) => b.tipo === "listaDeIlustracoes" && lugarDaLista(b) > lugarDaLista(bloco)) : -1;
   const depois = ehBlocoSolto(bloco)
     ? abertura.blocos.findIndex((b) => b.tipo === "capa") + 1
-    : abertura.blocos.findIndex((b) => posicaoNaOrdem(b.tipo) > posicaoNaOrdem(tipo));
+    : antesDeOutraLista >= 0
+      ? antesDeOutraLista
+      : abertura.blocos.findIndex((b) => posicaoNaOrdem(b.tipo) > posicaoNaOrdem(tipo));
   const blocos = [...abertura.blocos];
   blocos.splice(depois === -1 ? blocos.length : depois, 0, bloco);
   return { ...abertura, blocos, guardados: guardado ? abertura.guardados.filter((g) => g !== guardado) : abertura.guardados };

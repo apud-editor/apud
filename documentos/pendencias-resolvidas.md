@@ -296,3 +296,11 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O espaço antes e depois do parágrafo** (decisão 37, ideia 15; pendência 1 do grupo 3n): o conversor lê o espaço do Texto nos parágrafos (somados entre dois parágrafos, como no Word), com "só este" no parágrafo; o Em branco escreve o espaço da citação longa e das palavras-chave, e a cópia dos .apud antigos fica como era. As duas linhas entraram no Painel do parágrafo.
 - **O recuo "sob o texto da alínea" na sub-lista** (decisão 38, item 7; pendência 3 do grupo 3n): a sub-lista vai dentro da alínea de cima, e o marcador fica sob a primeira letra do texto dela. O Painel oferece a palavra na lista do recuo; o "ou" do destaque do sumário continua na 3n-4c.
 - **A linha do Painel ficava sem controle com uma palavra num tipo "uma medida … ou palavra"** (achado na 3n-2c): com "sob o texto da alínea" (ou "como no texto"), a linha só mostrava "Voltar ao …"; agora continua com a lista da medida.
+
+## Resolvidas na 3n-4c-1, as telas da 3n-2 que já tinham onde entrar (08/12/2026)
+- **A identificação e os alinhamentos da figura e da tabela** (pendência 3 do grupo 3n): o ⚙ ganhou o grupo "Legenda" (Identificação em cima ou embaixo, Alinhar a identificação e Alinhar a fonte), com "só esta" e o aviso da norma.
+- **A ordem das listas por espécie na Abertura** (pendência 3 do grupo 3n): a lista nova entra no lugar que o modelo manda (a regra "listas": uma só primeiro; uma para cada espécie por último), e não depois das que já estão.
+- **O "Chamar de" da figura** (pendência 3 do grupo 3n): decidido, fica o seletor (doze espécies na ABNT).
+- **O espaço antes e depois, o tamanho do título e o "sob o texto da alínea"** (pendência 5 do grupo 3n): entraram no ⚙ do parágrafo, do título e da lista (a sub-lista, só quando a lista tem uma).
+- **As maiúsculas do apêndice e do anexo e as regras novas do sumário no ⚙** (pendência 4 do grupo 3n): "Maiúsculas nos apêndices/anexos" no ⚙ da parte e "Entradas" (e "Recuo de cada nível") no ⚙ do Sumário.
+- **Os botões do "Destaque, nível 1" a "nível 5" do sumário** (pendência 4 do grupo 3n): o Painel e o Editor de modelo ganharam os chips, com "Como no título" para voltar.
