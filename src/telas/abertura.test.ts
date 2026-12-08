@@ -15,11 +15,13 @@ import {
   type RotulosDoResumo,
 } from "../documento/modelo";
 import {
+  ancorasDoSolto,
   chaveDoBloco,
   comIdiomaDoResumo,
   comPaginaNova,
   faixasDaFolha,
   linhasDePaginaNova,
+  moverSolto,
   mudarPeca,
   nomeDoBlocoDaAbertura,
   opcoesDeAdicionar,
@@ -97,8 +99,40 @@ describe("Adicionar à abertura", () => {
     // A folha de rosto, que vem depois, entra depois da página em branco: ela fica entre a capa e a folha de rosto.
     a = adicionarAAbertura(a, "folhaDeRosto");
     expect(a.blocos.map((b) => b.tipo)).toEqual(["capa", "paginaEmBranco", "folhaDeRosto", "resumo"]);
-    expect(opcoesDeAdicionar(a, abnt).some((x) => x.tipo === "paginaEmBranco")).toBe(false);
+    // 3n-4b: a página em branco pode ser posta mais de uma vez; o menu a oferece sempre.
+    expect(opcoesDeAdicionar(a, abnt).some((x) => x.tipo === "paginaEmBranco")).toBe(true);
     expect(adicionarAAbertura(abertura({ blocos: [{ tipo: "folhaDeRosto" }] }), "paginaEmBranco").blocos.map((b) => b.tipo)).toEqual(["paginaEmBranco", "folhaDeRosto"]);
+  });
+
+  it("a página em branco pode ser posta mais de uma vez, cada uma com a sua chave; os outros blocos continuam um de cada (3n-4b)", () => {
+    let a = abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }] });
+    a = adicionarAAbertura(a, "paginaEmBranco");
+    a = adicionarAAbertura(a, "paginaEmBranco");
+    expect(a.blocos.map((b) => b.tipo)).toEqual(["capa", "paginaEmBranco", "paginaEmBranco", "folhaDeRosto"]);
+    expect([1, 2].map((i) => chaveDoBloco(a.blocos, i))).toEqual(["paginaEmBranco", "paginaEmBranco-1"]);
+    expect(new Set(a.blocos.map((_, i) => chaveDoBloco(a.blocos, i))).size).toBe(4);
+    expect(adicionarAAbertura(a, "capa")).toBe(a);
+    // Um bloco que vem depois, no lugar da norma, não passa na frente das páginas em branco que já estão presas à capa.
+    expect(adicionarAAbertura(a, "dedicatoria").blocos.map((b) => b.tipo)).toEqual(["capa", "paginaEmBranco", "paginaEmBranco", "folhaDeRosto", "dedicatoria"]);
+  });
+
+  it("a página em branco anda de bloco em bloco: as âncoras de cima e de baixo, e mover para uma delas (3n-4b)", () => {
+    const blocos = abertura({ blocos: [{ tipo: "capa" }, { tipo: "paginaEmBranco" }, { tipo: "folhaDeRosto" }, { tipo: "paginaEmBranco" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }] }).blocos;
+    const tipos = (bs: typeof blocos) => bs.map((b) => b.tipo);
+    // Entre a capa e a folha de rosto: não há bloco antes da capa, então não sobe; desce para depois da folha de rosto.
+    expect(ancorasDoSolto(blocos, 1)).toEqual({ cima: null, baixo: 2 });
+    const descida = moverSolto(blocos, 1, 2);
+    expect(tipos(descida)).toEqual(["capa", "folhaDeRosto", "paginaEmBranco", "paginaEmBranco", "resumo"]);
+    // Depois da folha de rosto: sobe para depois da capa, desce para depois do resumo.
+    expect(ancorasDoSolto(blocos, 3)).toEqual({ cima: 0, baixo: 4 });
+    expect(tipos(moverSolto(blocos, 3, 0))).toEqual(["capa", "paginaEmBranco", "paginaEmBranco", "folhaDeRosto", "resumo"]);
+    expect(tipos(moverSolto(blocos, 3, 4))).toEqual(["capa", "paginaEmBranco", "folhaDeRosto", "resumo", "paginaEmBranco"]);
+    // O fim da fila: nada abaixo; um bloco que não é solto não anda; mover para onde já está devolve a mesma lista.
+    expect(ancorasDoSolto(moverSolto(blocos, 3, 4), 4).baixo).toBeNull();
+    expect(ancorasDoSolto(blocos, 0)).toEqual({ cima: null, baixo: null });
+    expect(moverSolto(blocos, 0, 2)).toBe(blocos);
+    expect(moverSolto(blocos, 3, 2)).toBe(blocos);
+    expect(moverSolto(blocos, 3, 1)).toBe(blocos);
   });
 
   it("APA: oferece a mesma lista da ABNT (paridade); o que a APA não pede vem marcado, e o guardado volta com o texto", () => {

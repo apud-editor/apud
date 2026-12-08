@@ -230,6 +230,7 @@ function EditorAberto({
   const alterados = useMemo(() => {
     const a = elementosAlterados(deCima, resolvido);
     if (atual.dadosDaInstituicao) a.add("b-instituicao");
+    if (atual.dadosDaInstituicao?.imagemDeFundo) a.add("a-fundo");
     return a;
   }, [deCima, resolvido, atual.dadosDaInstituicao]);
 
@@ -247,6 +248,14 @@ function EditorAberto({
   const trocarFundo = (imagemDeFundo: Imagem | null) => {
     const { imagemDeFundo: _antiga, ...resto } = atualAgora.current.dadosDaInstituicao ?? {};
     mudarDados(imagemDeFundo ? { ...resto, imagemDeFundo } : resto);
+  };
+
+  /** Escolher a imagem de fundo: se o modelo ainda não a punha em página nenhuma, ela passa a sair em todas (3n-4b). */
+  const escolherFundo = (imagem: Imagem | null) => {
+    trocarFundo(imagem);
+    if (imagem && valorEfetivo(somar(atualAgora.current), "pagina", "imagem de fundo")?.texto === "em nenhuma página") {
+      mudar("pagina", [["imagem de fundo", "todas as páginas"]]);
+    }
   };
 
   // O estilo das referências (4b-6b): o do modelo de cima, ou o de uma revista que este modelo escreve.
@@ -344,11 +353,28 @@ function EditorAberto({
               const itens = topo?.tipo === "lista" ? topo.itens : [];
               mudar("abertura.capa", [["peças do topo", ["logo", ...itens].join(", ")]]);
             }}
-            fundo={resolvido.dadosDaInstituicao?.imagemDeFundo}
-            fundoSemLugar={valorEfetivo(resolvido, "pagina", "imagem de fundo")?.texto === "em nenhuma página"}
-            aoTrocarFundo={trocarFundo}
-            aoPorEmTodas={() => mudar("pagina", [["imagem de fundo", "todas as páginas"]])}
           />
+        ),
+      };
+    }
+    // 3n-4b: o fundo da página (antes, uma linha em "Instituição e logo"): a imagem, e abaixo dela, no painel, onde ela aparece e o tamanho.
+    if (id === "a-fundo") {
+      return {
+        ...alvo,
+        antes: (
+          <div className="em-fundo">
+            <ImagemDoModeloNoEditor
+              rotulo="Imagem de fundo"
+              alt="A imagem de fundo do modelo"
+              imagem={resolvido.dadosDaInstituicao?.imagemDeFundo}
+              propria={!!atual.dadosDaInstituicao?.imagemDeFundo}
+              tirar="Tirar a imagem de fundo"
+              tipos={TIPOS_DA_FICHA}
+              ler={lerFichaDoArquivo}
+              aoTrocar={escolherFundo}
+            />
+            <p className="pc-nota">O papel timbrado ou a moldura: a imagem fica atrás do texto, e o modelo diz em que páginas ela sai.</p>
+          </div>
         ),
       };
     }
@@ -618,10 +644,6 @@ function DadosDaInstituicaoNoEditor({
   aoMudar,
   aoTrocarLogo,
   aoPorNaCapa,
-  fundo,
-  fundoSemLugar,
-  aoTrocarFundo,
-  aoPorEmTodas,
 }: {
   proprios: DadosDaInstituicao;
   deCima: DadosDaInstituicao;
@@ -631,10 +653,6 @@ function DadosDaInstituicaoNoEditor({
   aoMudar: (d: DadosDaInstituicao) => void;
   aoTrocarLogo: (logo: Imagem | null) => void;
   aoPorNaCapa: () => void;
-  fundo: Imagem | undefined;
-  fundoSemLugar: boolean;
-  aoTrocarFundo: (fundo: Imagem | null) => void;
-  aoPorEmTodas: () => void;
 }) {
   return (
     <div className="em-instituicao">
@@ -664,25 +682,6 @@ function DadosDaInstituicaoNoEditor({
           A capa deste modelo ainda não tem a logo.{" "}
           <button type="button" className="pc-voltar" onClick={aoPorNaCapa}>
             Pôr a logo no Topo da capa
-          </button>
-        </p>
-      )}
-      {/* 3n-1a: a imagem de fundo (o papel timbrado, a moldura). Onde ela aparece fica em Página › imagem de fundo. */}
-      <ImagemDoModeloNoEditor
-        rotulo="Imagem de fundo"
-        alt="A imagem de fundo do modelo"
-        imagem={fundo}
-        propria={!!proprios.imagemDeFundo}
-        tirar="Tirar a imagem de fundo"
-        tipos={TIPOS_DA_FICHA}
-        ler={lerFichaDoArquivo}
-        aoTrocar={aoTrocarFundo}
-      />
-      {fundo && fundoSemLugar && (
-        <p className="pc-nota">
-          A imagem de fundo ainda não aparece em nenhuma página.{" "}
-          <button type="button" className="pc-voltar" onClick={aoPorEmTodas}>
-            Pôr em todas as páginas
           </button>
         </p>
       )}

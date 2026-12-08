@@ -38,6 +38,10 @@ export interface ModuloDoIndice {
 const item = (elemento: string, nome?: string): ItemDoIndice => ({ id: elemento, elemento, nome: nome ?? definicaoDoElemento(elemento).nome });
 const regras = (id: string, nome: string, linhas: readonly string[]): ItemDoIndice => ({ id, elemento: "citacoes", nome, linhas });
 
+/** 3n-4b: o fundo da página (o papel timbrado, a moldura): a imagem do modelo e as duas regras de Página que dizem onde ela sai. */
+export const REGRAS_DO_FUNDO = ["imagem de fundo", "imagem de fundo, tamanho"] as const;
+const fundoDaPagina: ItemDoIndice = { id: "a-fundo", elemento: "pagina", nome: "Fundo da página", linhas: REGRAS_DO_FUNDO };
+
 /** As regras de citação de cada parte (4b-6b): a chamada (sistema; autores; ano e página; expressões; avisos) e a lista. */
 /**
  * O sistema de chamada (14a): autor e data ou numérico, a forma do número e o aviso das notas de rodapé. Na tela
@@ -134,7 +138,7 @@ export const MODULOS: readonly ModuloDoIndice[] = [
   {
     letra: "A",
     nome: "Página e tipografia",
-    itens: [item("pagina", "Página e margens"), item("pagina.cabecalho", "Cabeçalho"), item("texto", "Texto"), item("paragrafo", "Parágrafo"), item("listas", "Listas"), item("citacaoLonga", "Citação longa")],
+    itens: [item("pagina", "Página e margens"), fundoDaPagina, item("pagina.cabecalho", "Cabeçalho"), item("texto", "Texto"), item("paragrafo", "Parágrafo"), item("listas", "Listas"), item("citacaoLonga", "Citação longa")],
   },
   {
     letra: "B",

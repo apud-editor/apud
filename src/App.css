@@ -2383,6 +2383,35 @@ button.linha:hover {
   margin-bottom: 0;
 }
 
+/* Etapa 3n-4b: a epígrafe no começo de um capítulo, como sai no PDF: recuada do meio para a direita, com a autoria à direita. */
+.texto > .epigrafe-no-texto {
+  /* O recuo é padding, e não margin: a etiqueta da margem esquerda fica onde está. */
+  padding-left: 50%;
+  font-size: var(--letra-14);
+  line-height: 1.5;
+}
+.texto > .epigrafe-no-texto::after {
+  content: "Epígrafe";
+}
+.texto > .epigrafe-no-texto > p {
+  margin: 0 0 var(--esp-6);
+}
+.texto .autoria-da-epigrafe {
+  text-align: right;
+}
+/* Frase e autoria vazias mostram a dica, mesmo sem o cursor (como o termo e a definição do glossário). */
+.texto .epigrafe-no-texto > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)::before,
+.texto .autoria-da-epigrafe:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  color: var(--tinta-suave);
+  pointer-events: none;
+}
+.texto .epigrafe-no-texto > p:first-child:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: "Escreva a epígrafe (Enter vai para a autoria)";
+}
+.texto .autoria-da-epigrafe:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: attr(data-dica);
+}
+
 /* Figura: a imagem em cima; título, fonte e nota embaixo. */
 .texto > figure.figura {
   margin: 0 0 var(--esp-18);
@@ -2872,6 +2901,25 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .ab-bloco:focus-within > .ab-engrenagem,
 .ab-bloco.com-ajustes > .ab-engrenagem {
   opacity: 1;
+}
+/* 3n-4b: a alça da página em branco (o bloco solto), logo abaixo do ⚙, na mesma margem, e a linha de soltura ao arrastar. */
+.ab-alca-do-bloco {
+  position: absolute;
+  top: 30px;
+  left: -34px;
+  opacity: 0;
+}
+.ab-bloco:hover > .ab-alca-do-bloco,
+.ab-bloco:focus-within > .ab-alca-do-bloco,
+.ab-bloco.com-ajustes > .ab-alca-do-bloco,
+.ab-lugar.arrastada .ab-alca-do-bloco {
+  opacity: 1;
+}
+.ab-lugar.arrastada {
+  opacity: 0.5;
+}
+.ab-lugar.soltar-depois {
+  box-shadow: 0 3px 0 0 var(--destaque);
 }
 .ab-situacao {
   margin: var(--esp-4) 0 0;
@@ -6882,6 +6930,23 @@ body.arrastando-divisa * {
   overflow-wrap: anywhere;
 }
 .em-instituicao > .btn {
+  align-self: flex-start;
+}
+/* 3n-4b: o fundo da página no Editor de modelo (a imagem; as regras de onde e de que tamanho vêm do painel, logo abaixo). */
+.em-fundo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-10);
+  margin: var(--esp-4) 0 var(--esp-10);
+  padding: var(--esp-12);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-10);
+  background: var(--fundo);
+}
+.em-fundo .pc-nota {
+  margin: 0;
+}
+.em-fundo > .btn {
   align-self: flex-start;
 }
 

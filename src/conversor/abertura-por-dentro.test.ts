@@ -161,6 +161,17 @@ describe("a página em branco da Abertura, um bloco solto (3n-1b, ideia 22)", ()
     expect(numeroDaPagina(pdf[i + 1])).toBe(numeroDaPagina(pdf[i - 1])! + 2);
   });
 
+  it("duas páginas em branco (3n-4b): a de antes da folha de rosto não conta; a de depois conta; cada uma é uma página vazia", async () => {
+    const ajustes = { "Página › Número da página › mostrar desde": "primeira página contada" };
+    const sem = await lerPdf(montar("abnt.txt", ajustes));
+    const pdf = await lerPdf(montar("abnt.txt", ajustes, em(comNaAberturaDepoisDe("capa", { tipo: "paginaEmBranco" }), comNaAberturaDepoisDe("dedicatoria", { tipo: "paginaEmBranco" }))));
+    expect(pdf.length).toBe(sem.length + 2);
+    expect(linhas(pdf[1])).toHaveLength(0);
+    expect(textoDa(pdf[2])).toContain(ROSTO);
+    // Só a segunda conta: o texto começa um número adiante.
+    expect(numeroDaPagina(pdf[inicioDoTexto(pdf)])).toBe(numeroDaPagina(sem[inicioDoTexto(sem)])! + 1);
+  });
+
   it("com um PDF pronto, a página mostra o PDF, na página inteira", async () => {
     const pronto = pdfPronto("folha-pronta", "Folha que a pessoa trouxe pronta");
     const pdf = await lerPdf(montar("abnt.txt", {}, em(comImagens(pronto), comNaAberturaDepoisDe("capa", { tipo: "paginaEmBranco", pdf: pronto.id }))));

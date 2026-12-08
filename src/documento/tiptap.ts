@@ -35,6 +35,7 @@ import {
   type AlinhamentoDaCelula,
   type Bloco,
   type Citacao,
+  type Epigrafe,
   type ListaDeReferencias,
   type ReferenciaDaObra,
   type Excecoes,
@@ -91,6 +92,8 @@ export const NO_DA_DEFINICAO = "definicaoDoTermo";
 export const NO_DA_REFERENCIA_CRUZADA = "referenciaCruzada";
 /** 3n-1b: a epígrafe no começo de um capítulo e a página em branco, no texto. */
 export const NO_DA_EPIGRAFE = "epigrafeNoTexto";
+/** A autoria dentro da epígrafe do texto (3n-4b): a última parte do bloco, depois dos parágrafos da frase. */
+export const NO_DA_AUTORIA_DA_EPIGRAFE = "autoriaDaEpigrafe";
 export const NO_DA_PAGINA_EM_BRANCO = "paginaEmBranco";
 
 const MARCA_DO_EDITOR: Record<Marca, string> = {
@@ -126,7 +129,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     case NO_DA_PAGINA_EM_BRANCO:
       return [{ tipo: "paginaEmBranco", ...(no.attrs?.contar === false ? { contar: false as const } : {}), ...(no.attrs?.mostrarNumero === true ? { mostrarNumero: true as const } : {}) }];
     case NO_DA_EPIGRAFE:
-      return [{ tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(no.attrs?.paragrafos), autoria: typeof no.attrs?.autoria === "string" ? no.attrs.autoria : "" }];
+      return [epigrafeDoNo(no)];
     case NO_DO_ESPACO:
       return [{ tipo: "espaco", ...tamanhoDoNo(no.attrs) }];
     case NO_DA_LISTA_DE_REFERENCIAS:
@@ -201,6 +204,29 @@ function mudancasDaListaDe(no: JSONContent): Pick<ListaDeReferencias, "aMao" | "
   return {
     ...(aMao && typeof aMao === "object" && Object.keys(aMao).length ? { aMao: structuredClone(aMao) as ListaDeReferencias["aMao"] } : {}),
     ...(Array.isArray(movidas) && movidas.length ? { movidas: structuredClone(movidas) as ListaDeReferencias["movidas"] } : {}),
+  };
+}
+
+/**
+ * A epígrafe do texto como o editor a tem (3n-4b): os parágrafos da frase e, por último, a autoria, escritos no
+ * próprio bloco. Só o texto e as marcas valem (a epígrafe não tem citação, nota nem referência cruzada).
+ * Um nó de antes, com os dados nos atributos (3n-1b), ainda é lido.
+ */
+function epigrafeDoNo(no: JSONContent): Epigrafe {
+  const filhos = no.content ?? [];
+  if (!filhos.length) return { tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(no.attrs?.paragrafos), autoria: typeof no.attrs?.autoria === "string" ? no.attrs.autoria : "" };
+  const autoria = filhos.filter((f) => f.type === NO_DA_AUTORIA_DA_EPIGRAFE).map((f) => (f.content ?? []).map((t) => t.text ?? "").join("")).join(" ");
+  const frase = filhos.filter((f) => f.type === "paragraph").map((f) => trechosDe(f));
+  return { tipo: "epigrafe", paragrafos: paragrafosDaEpigrafe(frase), autoria: autoria.trim() };
+}
+
+function noDaEpigrafe(b: Epigrafe): JSONContent {
+  return {
+    type: NO_DA_EPIGRAFE,
+    content: [
+      ...(b.paragrafos.length ? b.paragrafos : [[]]).map((p) => comTexto({ type: "paragraph" }, p)),
+      comTexto({ type: NO_DA_AUTORIA_DA_EPIGRAFE }, b.autoria ? [{ texto: b.autoria }] : []),
+    ],
   };
 }
 
@@ -445,7 +471,7 @@ function noDoBloco(b: Bloco): JSONContent {
     case "paginaEmBranco":
       return { type: NO_DA_PAGINA_EM_BRANCO, attrs: { contar: b.contar !== false, mostrarNumero: !!b.mostrarNumero } };
     case "epigrafe":
-      return { type: NO_DA_EPIGRAFE, attrs: { paragrafos: structuredClone(b.paragrafos), autoria: b.autoria } };
+      return noDaEpigrafe(b);
     case "espaco":
       return { type: NO_DO_ESPACO, attrs: atributosDoTamanho(b) };
     case "referencias": {

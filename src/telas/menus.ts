@@ -126,7 +126,7 @@ export interface ContextoDosMenus {
   aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
-  inserir: (o: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra") => void;
+  inserir: (o: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra" | "epigrafe" | "pagina-em-branco") => void;
 }
 
 /** Só o que o programa faz hoje: cada item já existia, em botão, atalho ou tela. */
@@ -263,11 +263,25 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           aoEscolher: () => c.inserir("referencia-da-obra"),
         },
         {
+          // Etapa 3n-4b: a epígrafe no começo de um capítulo, escrita no próprio lugar.
+          tipo: "acao",
+          id: "epigrafe",
+          rotulo: "Epígrafe",
+          aoEscolher: () => c.inserir("epigrafe"),
+        },
+        {
           tipo: "acao",
           id: "quebra",
           rotulo: "Quebra de página",
           atalho: "Ctrl+Enter",
           aoEscolher: () => c.inserir("quebra"),
+        },
+        {
+          // Etapa 3n-4b: uma página vazia de verdade (a quebra só muda de página).
+          tipo: "acao",
+          id: "pagina-em-branco",
+          rotulo: "Página em branco",
+          aoEscolher: () => c.inserir("pagina-em-branco"),
         },
         // Etapa 3m-1 (decisão 20): o espaço entre blocos, visível e apagável.
         {

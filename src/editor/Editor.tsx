@@ -2,9 +2,11 @@ import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-c
 import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
-import { numeracaoPorCapitulo } from "../modelos/ponte";
+import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
+import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
-import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO } from "../documento/tiptap";
+import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
 import type { Bloco, Citacao, Referencia } from "../documento/modelo";
@@ -166,6 +168,10 @@ export default function Editor({
   const titulos = useMemo(() => titulosDados ?? new TitulosDoTrabalho(), [titulosDados]);
   // As notas que recomeçam a cada capítulo (14d-2): o contador do texto recomeça no título de nível 1, como no PDF.
   const notasPorCapitulo = useSyncExternalStore(titulos.ouvir, () => !!titulos.modelo && numeracaoPorCapitulo(titulos.modelo));
+  // O modelo tem duas colunas (3n-4b): só então a figura e a tabela oferecem "Ocupar as duas colunas".
+  const emDuasColunas = useSyncExternalStore(titulos.ouvir, () => !!titulos.modelo && textoEmDuasColunas(titulos.modelo));
+  // A impressão é só de frente (3n-4b): só então a página em branco oferece "Não contar na numeração".
+  const soDeFrente = useSyncExternalStore(titulos.ouvir, () => !titulos.modelo || impressaoSoDeFrente(titulos.modelo));
   const citacoes = useMemo(() => citacoesDadas ?? new CitacoesNoTexto(() => []), [citacoesDadas]);
   const listas = useMemo(() => listasDadas ?? new ListasNoTexto(() => Promise.resolve(null)), [listasDadas]);
   // A janelinha de uma referência da lista (5d-2).
@@ -440,7 +446,9 @@ export default function Editor({
             editor.chain().focus().setNodeSelection(onde).run();
             (editor.view.nodeDOM(onde) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
           } else editor.chain().focus().insertContent({ type: NO_DA_LISTA_DE_REFERENCIAS }).run();
-        } else if (o === "referencia") controle.aoPedir?.("referencia");
+        } else if (o === "epigrafe") inserirEpigrafe(editor.chain().focus()).run();
+        else if (o === "pagina-em-branco") editor.chain().focus().insertContent({ type: NO_DA_PAGINA_EM_BRANCO }).run();
+        else if (o === "referencia") controle.aoPedir?.("referencia");
         else if (o === "referencia-da-obra") pedirReferenciaDaObra();
         else if (o === "citacao") janela.abrirParaInserir("botao", editor.state.selection.to);
         else controle.aoPedir?.(o);
@@ -483,7 +491,8 @@ export default function Editor({
         verElementos={verElementos}
         aoAlternarVerElementos={() => setVerElementos((v) => !v)}
       />
-      <BarraDaIlustracao editor={editor} aoEscolherImagem={escolherImagem} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+      <BarraDaIlustracao editor={editor} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+      <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
       {preparandoImagem && (
         <div className="faixa-aviso faixa-info" role="status">
           <span>Preparando a imagem… Fotos grandes são reduzidas ao tamanho de impressão, o que leva alguns segundos.</span>
@@ -901,11 +910,14 @@ const LARGURAS_DA_FIGURA = [100, 80, 60, 50, 40, 30];
 function BarraDaIlustracao({
   editor,
   aoEscolherImagem,
+  emDuasColunas,
   lerReferencias,
   aoCitar,
 }: {
   editor: EditorTipTap | null;
   aoEscolherImagem: (pos: number) => void;
+  /** O modelo põe o texto em duas colunas (regra "colunas" da Página): só então a caixa "Ocupar as duas colunas" aparece. */
+  emDuasColunas: boolean;
   /** Sem isto (o documento de exemplo do Editor de modelo), não há citações: a barra não tem "Fonte da obra…". */
   lerReferencias?: () => Referencia[];
   aoCitar?: () => void;
@@ -923,6 +935,7 @@ function BarraDaIlustracao({
         especie: (il.no.attrs.especie as string | null) ?? "figura",
         largura: il.no.attrs.largura ? Number(il.no.attrs.largura) : 0,
         fontePropria: !!il.no.attrs.fontePropria,
+        duasColunas: !!il.no.attrs.duasColunas,
         cabecalho: primeiraLinha?.firstChild?.type.name === "tableHeader",
         // Os botões da tabela (3f-2): o que pode e o que está marcado na seleção de agora.
         juntar: il.tipo === "tabela" ? podeJuntar(e!.state) : null,
@@ -974,6 +987,16 @@ function BarraDaIlustracao({
     </label>
   );
 
+  // 3n-4b: a figura ou a tabela em largura cheia, no alto ou no pé da página. Só com duas colunas no modelo; se o bloco já a
+  // tem ligada e o modelo voltou a uma coluna, a caixa fica, para a pessoa poder desligar.
+  const duasColunas =
+    emDuasColunas || estado.duasColunas ? (
+      <label className="marcar-simples" title="Em largura cheia, no alto ou no pé da página, por cima das duas colunas do texto.">
+        <input type="checkbox" checked={estado.duasColunas} onChange={(ev) => mudar({ duasColunas: ev.target.checked })} />
+        Ocupar as duas colunas
+      </label>
+    ) : null;
+
   if (estado.tipo === "figura") {
     const larguras = estado.largura && !LARGURAS_DA_FIGURA.includes(estado.largura) ? [...LARGURAS_DA_FIGURA, estado.largura].sort((a, b) => b - a) : LARGURAS_DA_FIGURA;
     return (
@@ -1001,6 +1024,7 @@ function BarraDaIlustracao({
         </label>
         {fonteDaObra}
         {fontePropria}
+        {duasColunas}
         <span style={{ flex: 1 }} />
         {botao("Apagar figura", "Apaga a figura inteira, com o título e a fonte", apagar, "perigo")}
       </div>
@@ -1117,6 +1141,7 @@ function BarraDaIlustracao({
       </label>
       {fonteDaObra}
       {fontePropria}
+      {duasColunas}
       <span style={{ flex: 1 }} />
       {quadro ? botao("Apagar quadro", "Apaga o quadro inteiro, com o título e a fonte", apagar, "perigo") : botao("Apagar tabela", "Apaga a tabela inteira, com o título e a fonte", apagar, "perigo")}
     </div>

@@ -2,7 +2,8 @@
 // de ferramentas e pela barra "/". Um lugar só, para os dois mostrarem o mesmo.
 
 import type { ChainedCommands, Editor } from "@tiptap/core";
-import { NO_DA_CITACAO_LONGA, NO_DA_DEFINICAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PALAVRA_DO_TERMO, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_TERMO } from "../documento/tiptap";
+import { inserirEpigrafe } from "./epigrafe";
+import { NO_DA_CITACAO_LONGA, NO_DA_DEFINICAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PAGINA_EM_BRANCO, NO_DA_PALAVRA_DO_TERMO, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_TERMO } from "../documento/tiptap";
 import { ATALHO_DO_TIPO, TIPOS_POR_NUMERO } from "./atalhos-do-tipo";
 import type { TipoDoTransformar } from "./transformar";
 
@@ -79,6 +80,24 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     ativo: () => false,
     soNaBarra: true,
     atalho: "Ctrl+Enter",
+  },
+  {
+    // Etapa 3n-4b: uma página vazia de verdade (a quebra de página só muda de página).
+    id: "pagina-em-branco",
+    rotulo: "Página em branco",
+    buscas: ["pagina em branco", "página em branco", "folha em branco", "vazia"],
+    aplicar: (c) => c.insertContent({ type: NO_DA_PAGINA_EM_BRANCO }),
+    ativo: () => false,
+    soNaBarra: true,
+  },
+  {
+    // Etapa 3n-4b: a epígrafe no começo de um capítulo (frase e autoria, escritas no próprio lugar).
+    id: "epigrafe",
+    rotulo: "Epígrafe",
+    buscas: ["epigrafe", "epígrafe", "frase de abertura"],
+    aplicar: (c) => inserirEpigrafe(c),
+    ativo: () => false,
+    soNaBarra: true,
   },
   {
     // Etapa 3m-1 (decisão 20): o espaço entre blocos; o parágrafo vazio continua não saindo no PDF.
