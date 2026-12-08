@@ -54,3 +54,10 @@ export const ATALHO_DO_IDIOMA = { codigo: "KeyL", texto: "Alt+L" };
 export function ehAtalhoDoIdioma(t: Tecla): boolean {
   return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DO_IDIOMA.codigo;
 }
+
+/** Alt+E abre a janela Exportar (6e). E de "Exportar". Ctrl+E centraliza no Word; Alt+E não briga com ele nem com o navegador. */
+export const ATALHO_DE_EXPORTAR = { codigo: "KeyE", texto: "Alt+E" };
+
+export function ehAtalhoDeExportar(t: Tecla): boolean {
+  return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DE_EXPORTAR.codigo;
+}

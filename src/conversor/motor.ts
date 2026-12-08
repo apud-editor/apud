@@ -3,6 +3,7 @@
 
 import type { PosicaoDoBloco } from "../telas/acompanhar";
 import type { Pedido, Resposta } from "./motor.worker";
+import type { PadraoDoPdf } from "./padrao-do-pdf";
 import type { ArquivoDoTypst } from "./elementos";
 import { armazenamento } from "../arquivos/armazenamento";
 
@@ -80,14 +81,14 @@ class Motor {
     return this.iniciado;
   }
 
-  private async pedir(tipo: "previa" | "pdf", typst: string, arquivos: ArquivoDoTypst[]): Promise<Resposta> {
+  private async pedir(tipo: "previa" | "pdf", typst: string, arquivos: ArquivoDoTypst[], padrao?: PadraoDoPdf): Promise<Resposta> {
     await this.iniciar();
     const id = this.proximoId++;
     const novos = arquivos.filter((a) => !this.enviadas.has(a.caminho));
     novos.forEach((a) => this.enviadas.add(a.caminho));
     return new Promise((resolver) => {
       this.esperando.set(id, { resolver });
-      const pedido: Pedido = { tipo, id, typst, arquivos: novos };
+      const pedido: Pedido = tipo === "pdf" ? { tipo, id, typst, arquivos: novos, padrao } : { tipo, id, typst, arquivos: novos };
       this.worker!.postMessage(pedido);
     });
   }
@@ -103,8 +104,9 @@ class Motor {
     return { svg: tirarEstilos(r.svg), posicoes: r.posicoes };
   }
 
-  async pdf(typst: string, arquivos: ArquivoDoTypst[] = []): Promise<Uint8Array> {
-    const r = await this.pedir("pdf", typst, arquivos);
+  /** O PDF; com `padrao`, no padrão pedido (o PDF/A, 6e). Sem ele, o PDF comum. */
+  async pdf(typst: string, arquivos: ArquivoDoTypst[] = [], padrao?: PadraoDoPdf): Promise<Uint8Array> {
+    const r = await this.pedir("pdf", typst, arquivos, padrao);
     if (r.tipo === "erro") throw new Error(r.mensagem);
     if (r.tipo !== "pdf") throw new Error("resposta inesperada do motor");
     return r.pdf;

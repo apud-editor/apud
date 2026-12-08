@@ -1,0 +1,229 @@
+// A janela Exportar e o PDF/A (6e), por dentro: a lista de formatos, o aviso do
+// que sai simplificado, a preferência do último formato, o PDF em branco no
+// lugar de um PDF usado como imagem e o PDF/A de verdade (o compilador do
+// navegador, o mesmo do programa).
+
+import { readFileSync } from "node:fs";
+import { beforeAll, describe, expect, it } from "vitest";
+import { createTypstCompiler, initOptions, loadFonts } from "@myriaddreamin/typst.ts";
+import { carregarNorma, documentoDeProva, comoNaNorma } from "../../scripts/prova-lib";
+import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
+import { nomeDoPdf, nomeDoPdfa } from "../arquivos/armazenamento";
+import { arquivosDasImagens } from "../conversor/elementos";
+import { documentoParaTypstComLista as documentoParaTypst } from "../conversor/com-lista";
+import { PADRAO_DO_PDFA, pdfNoPadrao } from "../conversor/padrao-do-pdf";
+import { propriedadesDoPdf } from "../conversor/typst";
+import type { Documento, Imagem } from "../documento/modelo";
+import { pdfDeProva } from "../pdf/pdf-de-prova";
+import { avisosDoFormato, descricaoDoFormato, FORMATO_PADRAO, FORMATOS_DE_EXPORTACAO } from "./formatos";
+import { imagensEmPdfUsadas, PNG_EM_BRANCO, trabalhoParaPdfa } from "./pdfa";
+import { CHAVE_DO_FORMATO, gravarFormatoDeExportacao, lerFormatoDeExportacao } from "./preferencia";
+
+const abnt = carregarNorma("abnt.txt");
+
+const emBase64 = (b: Uint8Array) => Buffer.from(b).toString("base64");
+/** Um PDF de uma página, guardado como imagem do trabalho (a ficha que vem em PDF). */
+const imagemEmPdf = (nome = "Ficha.pdf"): Imagem => ({ id: "ficha-em-pdf", formato: "pdf", dados: emBase64(pdfDeProva({ paginas: [[{ texto: "FICHA EM PDF", tamanho: 30 }]] })), largura: 210, altura: 297, nome });
+
+/** O trabalho de teste, com a ficha catalográfica em PDF (como a biblioteca da faculdade manda). */
+function trabalhoComFichaEmPdf(): Documento {
+  const doc = structuredClone(trabalhoDeTeste().documento);
+  const ficha = doc.abertura.blocos.find((b) => b.tipo === "fichaCatalografica");
+  if (ficha?.tipo !== "fichaCatalografica") throw new Error("falta a ficha");
+  const pdf = imagemEmPdf();
+  ficha.imagem = pdf.id;
+  doc.imagens = [...doc.imagens.filter((i) => i.id !== pdf.id), pdf];
+  return doc;
+}
+
+describe("a lista de formatos da janela Exportar", () => {
+  it("tem o PDF e o PDF para o repositório (PDF/A); o Word e o Markdown só entram quando existirem", () => {
+    expect(FORMATOS_DE_EXPORTACAO.map((f) => [f.id, f.rotulo])).toEqual([
+      ["pdf", "PDF"],
+      ["pdfa", "PDF para o repositório (PDF/A)"],
+    ]);
+    expect(FORMATO_PADRAO).toBe("pdf");
+  });
+
+  it("cada formato diz o que a espera mostra enquanto monta", () => {
+    expect(descricaoDoFormato("pdf").montando).toBe("Montando o PDF…");
+    expect(descricaoDoFormato("pdfa").montando).toBe("Montando o PDF/A…");
+  });
+
+  it("o PDF/A tem nome sugerido próprio, para não passar por cima do PDF", () => {
+    expect(nomeDoPdf("Onde fica o sujeito?")).toBe("Onde fica o sujeito.pdf");
+    expect(nomeDoPdfa("Onde fica o sujeito?")).toBe("Onde fica o sujeito (PDF-A).pdf");
+    expect(nomeDoPdfa("???")).toBe("Trabalho sem título (PDF-A).pdf");
+  });
+});
+
+describe("o último formato, nas preferências do programa", () => {
+  const armazem = () => {
+    const m = new Map<string, string>();
+    return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m };
+  };
+
+  it("sem escolha nenhuma, o PDF", () => {
+    expect(lerFormatoDeExportacao(armazem())).toBe("pdf");
+    expect(lerFormatoDeExportacao(null)).toBe("pdf");
+  });
+  it("lembra o que a pessoa escolheu", () => {
+    const a = armazem();
+    gravarFormatoDeExportacao("pdfa", a);
+    expect(a.m.get(CHAVE_DO_FORMATO)).toBe("pdfa");
+    expect(lerFormatoDeExportacao(a)).toBe("pdfa");
+  });
+  it("um formato guardado que o Apud não conhece (de uma versão de outro dia) volta ao PDF", () => {
+    const a = armazem();
+    a.setItem(CHAVE_DO_FORMATO, "docx-do-futuro");
+    expect(lerFormatoDeExportacao(a)).toBe("pdf");
+  });
+  it("um computador que recusa guardar não derruba nada", () => {
+    const recusa = { getItem: () => { throw new Error("não"); }, setItem: () => { throw new Error("não"); } };
+    expect(lerFormatoDeExportacao(recusa)).toBe("pdf");
+    expect(() => gravarFormatoDeExportacao("pdfa", recusa)).not.toThrow();
+  });
+});
+
+describe("o que sai simplificado", () => {
+  it("o PDF não tem nada a avisar, nem com imagem em PDF", () => {
+    expect(avisosDoFormato("pdf", trabalhoComFichaEmPdf(), abnt.modelo)).toEqual([]);
+  });
+
+  it("o PDF/A de um trabalho sem imagem em PDF também não avisa nada", () => {
+    expect(avisosDoFormato("pdfa", trabalhoDeTeste().documento, abnt.modelo)).toEqual([]);
+    expect(avisosDoFormato("pdfa", documentoDeProva().documento, abnt.modelo)).toEqual([]);
+  });
+
+  it("o PDF/A avisa de cada imagem em PDF que o trabalho usa, pelo nome dela", () => {
+    const avisos = avisosDoFormato("pdfa", trabalhoComFichaEmPdf(), abnt.modelo);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toContain("“Ficha.pdf”");
+    expect(avisos[0]).toContain("sai em branco");
+  });
+
+  it("uma imagem em PDF que o trabalho não usa não conta", () => {
+    const doc = structuredClone(trabalhoDeTeste().documento);
+    doc.imagens.push(imagemEmPdf());
+    expect(imagensEmPdfUsadas(doc, abnt.modelo)).toEqual([]);
+    expect(avisosDoFormato("pdfa", doc, abnt.modelo)).toEqual([]);
+  });
+
+  it("duas imagens em PDF: o aviso fala no plural e traz as duas", () => {
+    const doc = trabalhoComFichaEmPdf();
+    const logo = doc.abertura.blocos.find((b) => b.tipo === "capa");
+    if (logo?.tipo !== "capa" || !logo.faixas) throw new Error("falta a capa");
+    const segunda = { ...imagemEmPdf("Logo.pdf"), id: "logo-em-pdf" };
+    doc.imagens.push(segunda);
+    const peca = logo.faixas.topo.find((p) => p.tipo === "logo");
+    if (peca?.tipo !== "logo") throw new Error("falta a logo");
+    peca.imagem = segunda.id;
+    const [aviso] = avisosDoFormato("pdfa", doc, abnt.modelo);
+    expect(aviso).toContain("As imagens em PDF");
+    expect(aviso).toContain("“Ficha.pdf”");
+    expect(aviso).toContain("“Logo.pdf”");
+  });
+});
+
+describe("o PDF em branco no lugar de um PDF usado como imagem", () => {
+  it("troca só as imagens em PDF, mantém o código e o tamanho, e deixa o resto como está", () => {
+    const doc = trabalhoComFichaEmPdf();
+    const t = trabalhoParaPdfa(doc, abnt.modelo);
+    const antes = doc.imagens.find((i) => i.id === "ficha-em-pdf")!;
+    const depois = t.doc.imagens.find((i) => i.id === "ficha-em-pdf")!;
+    expect(t.imagensEmPdf).toEqual(["Ficha.pdf"]);
+    expect(depois).toMatchObject({ formato: "png", dados: PNG_EM_BRANCO, largura: antes.largura, altura: antes.altura, nome: "Ficha.pdf" });
+    expect(t.doc.imagens.filter((i) => i.id !== "ficha-em-pdf")).toEqual(doc.imagens.filter((i) => i.id !== "ficha-em-pdf"));
+    // O trabalho de quem exporta não é mexido.
+    expect(antes.formato).toBe("pdf");
+    // Nenhum arquivo em PDF segue para o motor.
+    expect(arquivosDasImagens(t.doc, t.modelo).some((a) => a.caminho.endsWith(".pdf"))).toBe(false);
+    expect(arquivosDasImagens(doc, abnt.modelo).some((a) => a.caminho.endsWith(".pdf"))).toBe(true);
+  });
+
+  it("sem imagem em PDF, devolve o mesmo trabalho", () => {
+    const doc = trabalhoDeTeste().documento;
+    const t = trabalhoParaPdfa(doc, abnt.modelo);
+    expect(t.doc).toBe(doc);
+    expect(t.modelo).toBe(abnt.modelo);
+    expect(t.imagensEmPdf).toEqual([]);
+  });
+});
+
+describe("as propriedades do PDF", () => {
+  const doc = trabalhoDeTeste().documento;
+
+  it("o PDF comum leva só o nome do trabalho, como sempre", () => {
+    expect(propriedadesDoPdf(doc, { titulo: "Meu trabalho" })).toBe('#set document(title: "Meu trabalho")');
+    expect(propriedadesDoPdf(doc, {})).toBe("");
+    expect(documentoParaTypst(doc, abnt.modelo, { titulo: "Meu trabalho", csl: abnt.csl })).not.toContain("author:");
+  });
+
+  it("o PDF/A leva o título do trabalho (com o subtítulo) e os autores", () => {
+    const com = { ...doc, dados: { ...doc.dados, titulo: "Onde fica o sujeito", subtitulo: "um estudo", autores: ["Ana Souza", "Rui Prado"] } };
+    expect(propriedadesDoPdf(com, { titulo: "arquivo", paraPdfa: true })).toBe('#set document(title: "Onde fica o sujeito: um estudo", author: ("Ana Souza", "Rui Prado"))');
+  });
+
+  it("com um autor só, a lista leva a vírgula que o Typst pede; sem título nos Dados, vale o nome do trabalho", () => {
+    const com = { ...doc, dados: { ...doc.dados, titulo: "", subtitulo: undefined, autores: ["Ana Souza"] } };
+    expect(propriedadesDoPdf(com, { titulo: "Meu trabalho", paraPdfa: true })).toBe('#set document(title: "Meu trabalho", author: ("Ana Souza",))');
+  });
+
+  it("sem autor nenhum, não sai o campo", () => {
+    const com = { ...doc, dados: { ...doc.dados, titulo: "Um título", subtitulo: undefined, autores: [] } };
+    expect(propriedadesDoPdf(com, { paraPdfa: true })).toBe('#set document(title: "Um título")');
+  });
+});
+
+describe("o PDF/A pelo compilador do navegador, com os trabalhos do Apud", () => {
+  const compilador = createTypstCompiler();
+  beforeAll(async () => {
+    const fontes = readFontes();
+    await compilador.init({
+      getModule: () => ({ module_or_path: readFileSync("node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm") }) as unknown as WebAssembly.Module,
+      beforeBuild: [initOptions.disableDefaultFontAssets(), loadFonts(fontes)],
+    });
+  }, 60_000);
+
+  const montar = (doc: Documento, modelo = abnt.modelo, mais: { paraPdfa?: boolean } = {}) => {
+    const t = mais.paraPdfa ? trabalhoParaPdfa(doc, modelo) : { doc, modelo };
+    const typst = documentoParaTypst(t.doc, t.modelo, { titulo: "Trabalho", csl: abnt.csl, ...mais });
+    for (const a of arquivosDasImagens(t.doc, t.modelo)) compilador.mapShadow(a.caminho, a.dados);
+    compilador.addSource("/trabalho.typ", typst);
+    return pdfNoPadrao(compilador, "/trabalho.typ", PADRAO_DO_PDFA);
+  };
+  const texto = (pdf: Uint8Array) => Buffer.from(pdf).toString("latin1");
+
+  it("o trabalho de teste inteiro sai em PDF/A-2b, com o título e a autora", () => {
+    const doc = trabalhoDeTeste().documento;
+    const r = montar(doc, abnt.modelo, { paraPdfa: true });
+    expect(r.diagnostics).toBeUndefined();
+    const t = texto(r.result!);
+    expect(t).toMatch(/pdfaid:part>2</);
+    expect(t).toContain(doc.dados.autores[0]);
+    expect(t).toContain(doc.dados.titulo.slice(0, 20));
+  }, 120_000);
+
+  it("o documento de prova sai em PDF/A nas duas normas", () => {
+    for (const arquivo of ["abnt.txt", "apa.txt"]) {
+      const norma = carregarNorma(arquivo);
+      const doc = comoNaNorma(documentoDeProva().documento, norma.modelo);
+      const r = montar(doc, norma.modelo, { paraPdfa: true });
+      expect(r.result, arquivo).toBeInstanceOf(Uint8Array);
+    }
+  }, 120_000);
+
+  it("a ficha em PDF não passa no PDF/A como está, e passa com o PDF em branco no lugar (o que o Apud faz)", () => {
+    const doc = trabalhoComFichaEmPdf();
+    const sem = montar(doc, abnt.modelo);
+    expect(sem.result).toBeFalsy();
+    expect(JSON.stringify(sem.diagnostics)).toContain("embedding PDFs is currently not supported");
+    const com = montar(doc, abnt.modelo, { paraPdfa: true });
+    expect(com.diagnostics).toBeUndefined();
+    expect(com.result).toBeInstanceOf(Uint8Array);
+  }, 120_000);
+});
+
+function readFontes(): Uint8Array[] {
+  return ["LiberationSerif-Regular.ttf", "LiberationSerif-Bold.ttf", "LiberationSerif-Italic.ttf", "LiberationSerif-BoldItalic.ttf", "LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "Carlito-Regular.ttf", "Carlito-Bold.ttf", "Gelasio-Regular.ttf"].map((n) => new Uint8Array(readFileSync(`public/fontes/${n}`)));
+}

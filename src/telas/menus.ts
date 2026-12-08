@@ -3,7 +3,7 @@
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../tema/tema";
-import { ATALHOS_DOS_PAINEIS, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
 import type { AbaDasConfiguracoes } from "./Configuracoes";
 
 export type ItemDeMenu =
@@ -152,7 +152,9 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
         {
           tipo: "acao",
           id: "exportar",
-          rotulo: c.exportando ? "Montando o PDF…" : "Exportar PDF",
+          // 6e: a janela Exportar escolhe o formato; o item fica desativado enquanto um arquivo é montado.
+          rotulo: "Exportar…",
+          atalho: ATALHO_DE_EXPORTAR.texto,
           desativado: c.exportando,
           aoEscolher: c.aoExportar,
         },

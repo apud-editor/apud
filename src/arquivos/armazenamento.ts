@@ -269,6 +269,11 @@ export function nomeDoPdf(nome: string): string {
   return `${nomeSemCaracteresProibidos(nome) || "Trabalho sem título"}.pdf`;
 }
 
+/** O nome sugerido para o PDF/A (6e): o do PDF com "(PDF-A)", para um não passar por cima do outro. */
+export function nomeDoPdfa(nome: string): string {
+  return nomeDoPdf(nome).replace(/\.pdf$/, " (PDF-A).pdf");
+}
+
 /** A lista das pastas dos trabalhos na prévia (4b-2). Não começa com a chave dos trabalhos, para não ser lida como um. */
 const CHAVE_DAS_PASTAS = "apud:pastas-da-previa";
 /** O nome que o Apud reserva para a pasta dos modelos. */

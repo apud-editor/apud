@@ -62,16 +62,16 @@ describe("menus do cabeçalho", () => {
   it("Arquivo: voltar, exportar e as configurações do trabalho", () => {
     const aoAbrirConfiguracoes = vi.fn();
     const itens = montarMenus(contexto({ aoAbrirConfiguracoes }))[0].itens;
-    expect(rotulos(itens)).toEqual(expect.arrayContaining(["Voltar para a lista de trabalhos", "Exportar PDF", "Configurações do trabalho…"]));
+    expect(rotulos(itens)).toEqual(expect.arrayContaining(["Voltar para a lista de trabalhos", "Exportar…", "Configurações do trabalho…"]));
     const cfg = itens.find((i) => i.id === "configuracoes");
     if (cfg?.tipo !== "acao") throw new Error("falta o item");
     cfg.aoEscolher();
     expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("dados");
   });
 
-  it("enquanto o PDF é montado, o item de exportar fica desativado", () => {
+  it("enquanto um arquivo é montado, o item de exportar fica desativado; ele abre a janela Exportar (Alt+E)", () => {
     const exportar = montarMenus(contexto({ exportando: true }))[0].itens.find((i) => i.id === "exportar");
-    expect(exportar).toMatchObject({ tipo: "acao", desativado: true, rotulo: "Montando o PDF…" });
+    expect(exportar).toMatchObject({ tipo: "acao", desativado: true, rotulo: "Exportar…", atalho: "Alt+E" });
   });
 
   it("Editar: desfazer e refazer, com os atalhos que já valem", () => {

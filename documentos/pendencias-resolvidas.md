@@ -316,3 +316,7 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **A tabela de Idiomas no Editor de modelo** (pendência 2 do grupo 3n): o módulo "H · Idiomas", com os cinco idiomas, cada palavra em português ao lado da tradução, mais os moldes da data e os meses; campo vazio é sem tradução.
 - **O aviso da natureza** (pendência 2 do grupo 3n): em outro idioma, a dica do campo diz que o Apud só monta a frase em português.
 - **A lista "Idioma do trabalho"** (pendência 2 do grupo 3n): decidido, fica nas Configurações, e o Assistente ganhou a mesma lista no passo "Tipo e modelo", com português escolhido.
+
+## Resolvidas na 6e, a janela Exportar e o PDF/A (08/12/2026)
+- **O PDF/A e o typst.ts** (pendência 21 do grupo "6, Word"): o compilador do navegador deixa escolher o padrão do PDF (`set_pdf_opts`, com `pdf_standard`), um padrão por vez; o Apud usa o PDF/A-2b por ele. Ficou a troca para o typst.ts 0.8 estável (ainda não saiu) e os dois padrões juntos, na pendência 21.
+- **O PDF/A como escolha na hora de exportar, ou valor de um modelo** ("Em aberto" do item 15 do plano): é uma escolha na hora de exportar (decisão do Claude, 08/12/2026: é uma exigência de entrega, e não de forma).

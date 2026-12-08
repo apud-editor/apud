@@ -17,7 +17,7 @@ import {
   type ObraSemCitacao,
   type Referencia,
 } from "../documento/modelo";
-import { armazenamento, nomeDoPdf, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { armazenamento, nomeDoPdf, nomeDoPdfa, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { registrarAntesDeSair } from "./sair";
@@ -69,7 +69,12 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta from "./Gaveta";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { painelDoAtalho, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ehAtalhoDeExportar, painelDoAtalho, type Painel } from "./atalhos";
+import JanelaDeExportar from "./JanelaDeExportar";
+import { avisosDoFormato, descricaoDoFormato, type FormatoDeExportacao } from "../exportar/formatos";
+import { trabalhoParaPdfa } from "../exportar/pdfa";
+import { PADRAO_DO_PDFA } from "../conversor/padrao-do-pdf";
+import { gravarFormatoDeExportacao, lerFormatoDeExportacao } from "../exportar/preferencia";
 import { alvoDoElemento } from "./editor-de-modelo";
 import PainelDoCursor from "../editor/PainelDoCursor";
 import type { PedidoDoPainel } from "../editor/PainelCompleto";
@@ -85,8 +90,7 @@ import Configuracoes, { type AbaDasConfiguracoes } from "./Configuracoes";
 import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
 import { itensDosModelos, montarMenus } from "./menus";
-import { Escrevendo, Simbolo } from "../marca/Marca";
-import { useEspera } from "../marca/espera";
+import { Simbolo } from "../marca/Marca";
 import type { EscolhaDeTema } from "../tema/tema";
 import { EdicaoDoModeloContexto, type EdicaoDoModelo } from "../editor/edicao-do-modelo";
 import type { Armazenamento } from "../arquivos/armazenamento";
@@ -331,6 +335,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
   }, []);
+  const abrirExportarRef = useRef<() => void>(() => {});
+  // Alt+E: a janela Exportar (6e), igual aos outros: espera se há uma janela aberta na frente.
+  useEffect(() => {
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!ehAtalhoDeExportar(ev) || document.querySelector('[aria-modal="true"]')) return;
+      ev.preventDefault();
+      abrirExportarRef.current();
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, []);
   // Sobe quando as referências ou os ajustes mudam, para a gaveta se redesenhar (os dados ficam nos refs).
   const [versaoDosDados, setVersaoDosDados] = useState(0);
   // Sobe quando os dados ou a abertura mudam por uma tela que precisa se redesenhar.
@@ -343,8 +358,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [exportando, setExportando] = useState(false);
   const corretor = useCorretor();
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
-  const esperaDoPdf = useEspera(exportando);
-  const [exportado, setExportado] = useState<string | null>(null);
+  // A janela Exportar (6e): aberta ou não; "concluida" fecha a janela quando o arquivo foi salvo.
+  const [janelaDeExportar, setJanelaDeExportar] = useState<{ formatoInicial: FormatoDeExportacao } | null>(null);
+  const [exportacaoConcluida, setExportacaoConcluida] = useState(false);
+  const [exportado, setExportado] = useState<{ onde: string; salvo: string; abrir: boolean } | null>(null);
   const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
   const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
 
@@ -416,20 +433,39 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     }
   };
 
-  const exportar = async () => {
+  /** Abre a janela Exportar, no último formato que a pessoa escolheu. */
+  const abrirExportar = () => {
+    if (exportando) return;
+    setExportacaoConcluida(false);
+    setJanelaDeExportar({ formatoInicial: lerFormatoDeExportacao() });
+  };
+  abrirExportarRef.current = abrirExportar;
+  const fecharExportar = useCallback(() => setJanelaDeExportar(null), []);
+  const avisosDaExportacao = useCallback((f: FormatoDeExportacao) => avisosDoFormato(f, lerDocumento.current(), lerNorma.current().modelo), []);
+
+  const exportar = async (formato: FormatoDeExportacao) => {
     setExportando(true);
     setProblema(null);
     setExportado(null);
+    const descricao = descricaoDoFormato(formato);
     try {
       const { modelo, csl } = lerNorma.current();
       const doc = lerDocumento.current();
       // A lista e, num estilo importado (4a-3b), as citações do texto vêm do processador, no worker.
       const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
-      const pdf = await motor.pdf(documentoParaTypst(doc, modelo, { titulo: nomeSalvo.current, listas, citacoes }), arquivosDasImagens(doc, modelo));
-      const onde = await armazenamento.exportarPdf(nomeDoPdf(nomeSalvo.current), pdf);
-      if (onde) setExportado(onde);
+      // O PDF/A (6e): as imagens em PDF saem em branco (o PDF/A não aceita PDF dentro dele) e as propriedades levam o título e os autores.
+      const pdfa = formato === "pdfa";
+      const t = pdfa ? trabalhoParaPdfa(doc, modelo) : { doc, modelo };
+      const typst = documentoParaTypst(t.doc, t.modelo, { titulo: nomeSalvo.current, listas, citacoes, ...(pdfa ? { paraPdfa: true } : {}) });
+      const pdf = await motor.pdf(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
+      const onde = await armazenamento.exportarPdf((pdfa ? nomeDoPdfa : nomeDoPdf)(nomeSalvo.current), pdf);
+      if (onde) {
+        setExportado({ onde, salvo: descricao.salvo, abrir: true });
+        setExportacaoConcluida(true);
+      }
     } catch (e) {
-      setProblema(`Não consegui exportar o PDF: ${(e as Error).message}.`);
+      setProblema(`Não consegui exportar o ${descricao.id === "pdfa" ? "PDF/A" : "PDF"}: ${(e as Error).message}.`);
+      setJanelaDeExportar(null);
     } finally {
       setExportando(false);
     }
@@ -853,16 +889,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           />
           <Situacao s={situacao} />
           <span style={{ flex: 1, alignSelf: "stretch" }} data-tauri-drag-region />
-          <button type="button" className="btn primario" onClick={exportar} disabled={exportando || esperaDoPdf.visivel}>
-            {exportando || esperaDoPdf.visivel ? (
-              <>
-                {/* Montando: a abelha monta a página; o PDF ficou pronto: ela vira colmeia e o botão volta (0d-4). */}
-                {esperaDoPdf.visivel && <Escrevendo altura={14} pronto={esperaDoPdf.pronto} aoTerminar={esperaDoPdf.terminou} curto />}
-                Montando o PDF…
-              </>
-            ) : (
-              "Exportar PDF"
-            )}
+          <button type="button" className="btn primario" onClick={abrirExportar} disabled={exportando} title={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
+            Exportar…
           </button>
         </div>
         <div className="cab-andar2" data-tauri-drag-region>
@@ -879,7 +907,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               exportando,
               temEscolhasDoAutor: escolhas.length > 0,
               aoVoltar: () => voltar(),
-              aoExportar: exportar,
+              aoExportar: abrirExportar,
               aoAbrirConfiguracoes: (aba) => setConfiguracoes({ aba }),
               aoAdicionarAAbertura: () => setPedidoDeAdicionar((n) => n + 1),
               aoAbrirPagina: () => abrirPainelDaAbertura({ tipo: "página" }, "todos"),
@@ -933,10 +961,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       {exportado && (
         <div className="faixa-ok" role="status">
           <span>
-            PDF salvo em <b>{exportado}</b>
+            {exportado.salvo} <b>{exportado.onde}</b>
           </span>
           <span style={{ flex: 1 }} />
-          {rodandoNoPrograma && (
+          {rodandoNoPrograma && exportado.abrir && (
             <button type="button" className="btn" onClick={() => armazenamento.abrirPdfExportado().catch((e) => setProblema((e as Error).message))}>
               Abrir o PDF
             </button>
@@ -1104,6 +1132,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       )}
       {obrasAberta && obrasMudaram.length > 0 && (
         <JanelaAsObrasMudaram linhas={linhasDasObrasQueMudaram(obrasMudaram, referencias.current)} aoAtualizar={decidirObras} aoAdiar={() => setObrasAberta(false)} />
+      )}
+      {janelaDeExportar && (
+        <JanelaDeExportar
+          formatoInicial={janelaDeExportar.formatoInicial}
+          avisosDe={avisosDaExportacao}
+          exportando={exportando}
+          concluida={exportacaoConcluida}
+          aoEscolherFormato={gravarFormatoDeExportacao}
+          aoSalvar={(f) => void exportar(f)}
+          aoFechar={fecharExportar}
+        />
       )}
       {salvarComoModelo && (
         <JanelaDeSalvarComoModelo

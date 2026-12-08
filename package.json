@@ -20,7 +20,8 @@
     "trabalho-de-teste": "tsx scripts/trabalho-de-teste.ts",
     "termos-do-csl": "tsx scripts/termos-do-csl.ts",
     "catalogo": "tsx scripts/catalogo-do-zotero.ts",
-    "pdfs-de-prova": "tsx scripts/pdfs-de-prova.ts"
+    "pdfs-de-prova": "tsx scripts/pdfs-de-prova.ts",
+    "pdfa": "tsx scripts/pdfa.ts"
   },
   "dependencies": {
     "@citation-js/core": "0.9.0",
