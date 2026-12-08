@@ -1,0 +1,165 @@
+// A forma resolvida das figuras e tabelas (etapa 6a-1): a identificação
+// ("Figura 1 – Título"), a fonte e a nota, a legenda (o lugar e os
+// alinhamentos, 3n-2a), os espaços, a posição e, na tabela, os fios, as
+// células, a largura, a entrelinha, o tamanho e a continuidade numa página
+// seguinte. Cada figura ou tabela lê o elemento dela (Figura, Tabela ou
+// Quadro), com as exceções "só esta" (etapa 3d).
+//
+// A largura das colunas e os fios de cada tabela, como valores prontos para o
+// Word, ficam em tabelas.ts.
+
+import type { Excecoes, Figura, Tabela, TamanhoDoEspaco } from "../documento/modelo";
+import { SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
+import { ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
+import type { ModeloResolvido } from "../modelos/tipos";
+import { Leitor, LeitorDoBloco } from "./leitor";
+import type { Destaque, Medida } from "./medidas";
+import { larguraDoTextoNaPagina } from "./tabelas";
+
+/** O lugar da identificação e os alinhamentos da legenda, pelo nome do modelo ("à esquerda", "centralizado", "à direita"). */
+export interface FormaDaLegenda {
+  /** 3n-2a (ideia 18): a identificação embaixo da ilustração, e não em cima. */
+  identificacaoEmbaixo: boolean;
+  alinhamentoDaIdentificacao: string;
+  alinhamentoDaFonte: string;
+}
+
+/**
+ * Tabela em mais de uma página (IBGE, 8.3): número e título repetidos em cada
+ * página, com as indicações da primeira, das do meio e da última.
+ */
+export interface ContinuidadeDaTabela {
+  continua: string;
+  continuacao: string;
+  conclusao: string;
+  /** As indicações à direita (senão, à esquerda). */
+  direita: boolean;
+}
+
+/** A forma do corpo de uma tabela. */
+export interface FormaDaTabela {
+  /** Os fios do IBGE e da APA (em cima e embaixo do cabeçalho e no fim, sem fios nas laterais); senão, todos. */
+  fiosDoIBGE: boolean;
+  /** O cabeçalho ao centro, a primeira coluna à esquerda e as demais ao centro; senão, como o texto. */
+  alinharCelulas: boolean;
+  /** A tabela na largura do conteúdo, no meio da página (IBGE); senão, na largura do texto. */
+  naLarguraDoConteudo: boolean;
+  /** A entrelinha dentro da tabela (1 = simples). */
+  entrelinha: number;
+  /** O tamanho da letra dentro da tabela. */
+  tamanho: Medida;
+  /** Null: só o cabeçalho se repete numa página seguinte. */
+  continuidade: ContinuidadeDaTabela | null;
+}
+
+/** O que muda de uma figura ou tabela para outra: o elemento dela e as exceções "só esta". */
+export interface FormaDaIlustracao {
+  centralizada: boolean;
+  espacoAntes: TamanhoDoEspaco;
+  espacoDepois: TamanhoDoEspaco;
+  legenda: FormaDaLegenda;
+  /** Só na tabela (e no quadro feito como tabela, 3l-1, que lê o elemento dele). */
+  tabela?: FormaDaTabela;
+}
+
+/** A forma das figuras e tabelas. */
+export interface FormaDasIlustracoes extends FormaDaIlustracao {
+  /** "Figura 1" com o destaque do número; o título com o dele. */
+  destaqueDoNumero: Destaque;
+  destaqueDoTitulo: Destaque;
+  /** O título na linha de baixo do número (APA); senão, na mesma linha, depois do separador. */
+  tituloNaLinhaDeBaixo: boolean;
+  /** O sinal entre o número e o título (" – "). */
+  separador: string;
+  /** A entrelinha da identificação. */
+  entrelinhaDaIdentificacao: number;
+  /** A fonte vai dentro da nota ("Nota. ... Fonte"), em vez de "Fonte: ..." e depois a nota. */
+  fonteDentroDaNota: boolean;
+  destaqueDoRotuloDaNota: Destaque;
+  rotuloDaFonte: string;
+  /** A fonte quando a ilustração é da pessoa ("Elaborado pelo autor"; vazia, se o modelo não diz). */
+  fonteSua: string;
+  rotuloDaNota: string;
+  /** O título e a fonte na largura da ilustração (ABNT); senão, na largura do texto. */
+  naLarguraDaIlustracao: boolean;
+  /** O tamanho e a entrelinha da fonte e da nota (ABNT: menor, simples). */
+  tamanhoDoRodape: Medida;
+  entrelinhaDoRodape: number;
+  /** A tabela nas regras gerais (a do elemento Tabela). */
+  tabela: FormaDaTabela;
+  /** A largura do texto na página, em cm, para a largura padrão das figuras. */
+  larguraDoTexto: number;
+  /** A forma de uma figura ou tabela: a do elemento dela, com as exceções "só esta". */
+  doBloco(b: Figura | Tabela): FormaDaIlustracao;
+}
+
+/** O elemento de uma figura ou tabela no modelo (o quadro feito como tabela lê o dele, que herda da Tabela). */
+export const elementoDaIlustracao = (b: Figura | Tabela): string =>
+  b.tipo === "figura" ? "ilustracoes.figura" : b.especie === "quadro" ? ELEMENTO_DO_QUADRO : "ilustracoes.tabela";
+
+function formaDaLegenda(r: Leitor, el: string): FormaDaLegenda {
+  return {
+    identificacaoEmbaixo: r.texto(el, "lugar da identificação") === "embaixo",
+    alinhamentoDaIdentificacao: r.texto(el, "alinhamento da identificação"),
+    alinhamentoDaFonte: r.texto(el, "alinhamento da fonte"),
+  };
+}
+
+function continuidadeDaTabela(r: Leitor, el: string): ContinuidadeDaTabela | null {
+  if (r.texto(el, "em mais de uma página") !== "número, título e cabeçalho repetidos em cada página") return null;
+  const [continua, continuacao, conclusao] = r.lista(el, "indicações");
+  return { continua, continuacao, conclusao, direita: r.texto(el, "posição das indicações") !== "à esquerda" };
+}
+
+function formaDaTabela(r: Leitor, el: string, continuidade: ContinuidadeDaTabela | null): FormaDaTabela {
+  return {
+    fiosDoIBGE: r.texto(el, "fios") === "acima e abaixo do cabeçalho e no fim, sem fios nas laterais",
+    alinharCelulas: r.texto(el, "alinhamento das células") === "cabeçalho ao centro, primeira coluna à esquerda, demais ao centro",
+    naLarguraDoConteudo: r.texto(el, "largura") === "largura do conteúdo",
+    entrelinha: r.numero(el, "entrelinha"),
+    tamanho: r.medida(el, "tamanho"),
+    continuidade,
+  };
+}
+
+function formaDoElemento(r: Leitor, el: string): Omit<FormaDaIlustracao, "tabela"> {
+  return {
+    centralizada: r.texto(el, "posição") !== "à esquerda",
+    espacoAntes: r.espaco(el, "espaço antes"),
+    espacoDepois: r.espaco(el, "espaço depois"),
+    legenda: formaDaLegenda(r, el),
+  };
+}
+
+/** A forma das figuras e tabelas do modelo. */
+export function formaDasIlustracoes(modelo: ModeloResolvido): FormaDasIlustracoes {
+  const r = new Leitor(modelo);
+  const tabela = formaDaTabela(r, "ilustracoes.tabela", continuidadeDaTabela(r, "ilustracoes.tabela"));
+  return {
+    destaqueDoNumero: r.destaque("ilustracoes.identificacao", "destaque do número"),
+    destaqueDoTitulo: r.destaque("ilustracoes.identificacao", "destaque do título"),
+    tituloNaLinhaDeBaixo: r.sim("ilustracoes.identificacao", "título na linha de baixo"),
+    separador: SINAIS_DOS_SEPARADORES[r.texto("ilustracoes.identificacao", "separador")] ?? " – ",
+    entrelinhaDaIdentificacao: r.numero("ilustracoes.identificacao", "entrelinha"),
+    fonteDentroDaNota: r.sim("ilustracoes.fonte", "fonte dentro da nota"),
+    destaqueDoRotuloDaNota: r.destaque("ilustracoes.fonte", "destaque do rótulo da nota"),
+    rotuloDaFonte: r.texto("ilustracoes.fonte", "rótulo da fonte"),
+    fonteSua: r.textoOuVazio("ilustracoes.fonte", "fonte quando é sua"),
+    rotuloDaNota: r.texto("ilustracoes.fonte", "rótulo da nota"),
+    naLarguraDaIlustracao: r.texto("ilustracoes", "largura do título e da fonte") === "largura da ilustração",
+    tamanhoDoRodape: r.medida("ilustracoes.fonte", "tamanho"),
+    entrelinhaDoRodape: r.numero("ilustracoes.fonte", "entrelinha"),
+    ...formaDoElemento(r, "ilustracoes"),
+    tabela,
+    larguraDoTexto: larguraDoTextoNaPagina(modelo),
+    doBloco(b) {
+      const el = elementoDaIlustracao(b);
+      const rb = new LeitorDoBloco(modelo, el, b.excecoes ?? ({} as Excecoes));
+      const forma = formaDoElemento(rb, el);
+      if (b.tipo !== "tabela") return forma;
+      // A continuidade da Tabela é a de todas; o Quadro lê a dele.
+      const continuidade = el === "ilustracoes.tabela" ? tabela.continuidade : continuidadeDaTabela(rb, el);
+      return { ...forma, tabela: formaDaTabela(rb, el, continuidade) };
+    },
+  };
+}

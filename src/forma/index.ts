@@ -8,15 +8,39 @@
 // primeira vez em que é pedido e guardado: quem converte lê só o que usa, e um
 // valor que o trabalho não usa nunca é procurado.
 //
-// Um grupo por arquivo: pagina.ts, texto.ts, titulos.ts (e, nas próximas
-// partes da 6a-1, as citações, as notas, as listas, as ilustrações, as
-// referências, o que vem depois do texto e a Abertura).
+// Um grupo por arquivo: pagina.ts, texto.ts, titulos.ts, citacoes.ts,
+// notas.ts, listas.ts, ilustracoes.ts (com tabelas.ts), referencias.ts e
+// depois.ts (e, na 6a-1c, a Abertura). O "só este" de um bloco é uma função
+// do grupo (doNivel, daCitacao, daNota, daLista, doBloco).
 
+import type { Excecoes } from "../documento/modelo";
 import { modeloNoIdioma } from "../modelos/idiomas";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { enfaseDepoisDoDestaque, formaDaCitacaoLonga, type FormaDaCitacaoLonga } from "./citacoes";
+import { formaDoDepois, type FormaDoDepois } from "./depois";
+import { formaDasIlustracoes, type FormaDasIlustracoes } from "./ilustracoes";
+import { formaDaLista, type FormaDaLista } from "./listas";
+import { formaDasNotas, type FormaDasNotas } from "./notas";
 import { formaDaPagina, type FormaDaPagina } from "./pagina";
+import { preguicoso } from "./preguicoso";
+import { formaDasReferencias, type FormaDasReferencias } from "./referencias";
 import { formaDoTexto, type FormaDoTexto } from "./texto";
 import { formaDosTitulos, type FormaDosTitulos } from "./titulos";
+
+/** A citação longa e o destaque seu. */
+export interface FormaDasCitacoes {
+  /** A citação longa nas regras gerais. */
+  longa: FormaDaCitacaoLonga;
+  /** A citação longa com as exceções "só esta" de uma citação. */
+  daCitacao(excecoes: Excecoes): FormaDaCitacaoLonga;
+  /** A expressão do destaque seu depois do trecho destacado (APA: "[ênfase adicionada]"); `undefined` quando vai em outro lugar. */
+  enfase: string | undefined;
+}
+
+/** As listas nas regras gerais e, com as exceções "só esta", a de uma lista. */
+export interface FormaDasListas extends FormaDaLista {
+  daLista(excecoes: Excecoes): FormaDaLista;
+}
 
 export interface FormaResolvida {
   /** O modelo no idioma do trabalho (para o que ainda se lê fora da forma resolvida). */
@@ -24,19 +48,12 @@ export interface FormaResolvida {
   readonly pagina: FormaDaPagina;
   readonly texto: FormaDoTexto;
   readonly titulos: FormaDosTitulos;
-}
-
-/** Um grupo lido na primeira vez em que é pedido. */
-function preguicoso<T extends object>(alvo: T, nome: keyof T & string, ler: () => unknown) {
-  Object.defineProperty(alvo, nome, {
-    enumerable: true,
-    configurable: true,
-    get() {
-      const valor = ler();
-      Object.defineProperty(alvo, nome, { value: valor, enumerable: true });
-      return valor;
-    },
-  });
+  readonly citacoes: FormaDasCitacoes;
+  readonly notas: FormaDasNotas;
+  readonly listas: FormaDasListas;
+  readonly ilustracoes: FormaDasIlustracoes;
+  readonly referencias: FormaDasReferencias;
+  readonly depois: FormaDoDepois;
 }
 
 /** A forma resolvida do modelo do trabalho, no idioma dele (o código do idioma, como em `DadosDoTrabalho.idioma`). */
@@ -46,6 +63,16 @@ export function formaResolvida(modeloDoTrabalho: ModeloResolvido, idioma?: strin
   preguicoso(forma, "pagina", () => formaDaPagina(modelo));
   preguicoso(forma, "texto", () => formaDoTexto(modelo));
   preguicoso(forma, "titulos", () => formaDosTitulos(modelo));
+  preguicoso(forma, "citacoes", () => ({
+    longa: formaDaCitacaoLonga(modelo),
+    daCitacao: (excecoes: Excecoes) => formaDaCitacaoLonga(modelo, excecoes),
+    enfase: enfaseDepoisDoDestaque(modelo),
+  }));
+  preguicoso(forma, "notas", () => formaDasNotas(modelo));
+  preguicoso(forma, "listas", () => ({ ...formaDaLista(modelo), daLista: (excecoes: Excecoes) => formaDaLista(modelo, excecoes) }));
+  preguicoso(forma, "ilustracoes", () => formaDasIlustracoes(modelo));
+  preguicoso(forma, "referencias", () => formaDasReferencias(modelo));
+  preguicoso(forma, "depois", () => formaDoDepois(modelo));
   return forma;
 }
 

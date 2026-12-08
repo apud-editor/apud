@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { montarNoModeloDaPessoa } from "../../scripts/pdf-de-teste";
 import { carregarModelo, carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import type { Bloco, CitacaoLonga, Documento } from "../documento/modelo";
-import { paragrafosDaCitacaoNoWord } from "./fluidez";
+import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
 import { alturaDaLinhaEmPontos, espacoEmPontos } from "../forma/texto";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 

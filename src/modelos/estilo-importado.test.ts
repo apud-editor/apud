@@ -16,7 +16,7 @@ import { importarEstilo } from "../citacoes/estilo-importado";
 import { formaDosDados } from "../citacoes/preparar";
 import { textoDaReferencia } from "../citacoes/lista";
 import { listaDoTrabalho, documentoParaTypstComLista } from "../conversor/com-lista";
-import { recuoDaListaEmCm } from "../conversor/fluidez";
+import { recuoDaListaEmCm } from "../forma/referencias";
 import { comCitacoesDe, comEstiloImportado, escreverArquivoDeModelo, lerArquivoDeModelo, modeloAPartirDe, VERSAO_DO_ARQUIVO_DE_MODELO } from "./arquivo-de-modelo";
 import { conferirModelos, type Arquivo } from "./conferir";
 import { conferirModelosDaPessoa } from "./da-pessoa";
