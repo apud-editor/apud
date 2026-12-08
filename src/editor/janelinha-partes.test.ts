@@ -97,3 +97,28 @@ describe("3n-4c: as maiúsculas do apêndice e do anexo no ⚙", () => {
   });
 });
 
+
+describe("a janelinha do índice remissivo (3n-4c-2)", () => {
+  it("o índice tem janelinha, com o nome e o gênero certos (“este índice”)", () => {
+    const b = blocoAjustavel(no({ tipo: "indice", lista: "todos" }))!;
+    expect(b.elemento).toBe("depois.indice");
+    expect(nomeDoBloco(b)).toBe("Índice remissivo");
+    expect(desteBloco(b)).toBe("deste índice");
+    expect(nomeDoAlvo("depois.indice")).toMatchObject({ nome: "Índice remissivo", frase: "este índice" });
+  });
+
+  it("só tem a linha “Começar em página nova” (sim | não); a lista e as remissivas ficam na barra do bloco", () => {
+    const b = blocoAjustavel(no({ tipo: "indice", lista: "nomes" }))!;
+    const linhas = linhasDaJanelinha(abnt, "tcc", b, "este");
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Começar em página nova"]);
+    expect(linhas[0].opcoes.map((o) => o.rotulo)).toEqual(["Sim", "Não"]);
+    // Com “Só este”, escreve só neste índice (a exceção “página nova” já era do formato).
+    const r = escreverSoEste(abnt, b, [["página nova", "não"]]);
+    expect(r.ok).toBe(true);
+  });
+
+  it("o quadro dos valores diz “No PDF: Índice remissivo · …”", () => {
+    const b = blocoAjustavel(no({ tipo: "indice", lista: "todos" }))!;
+    expect(quadroDosValores(abnt, "tcc", b)).toMatch(/^No PDF: Índice remissivo · /);
+  });
+});

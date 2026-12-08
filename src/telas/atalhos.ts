@@ -40,3 +40,10 @@ export const ATALHO_DOS_AJUSTES = { codigo: "KeyF", texto: "Alt+F" };
 export function ehAtalhoDosAjustes(t: Tecla): boolean {
   return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DOS_AJUSTES.codigo;
 }
+
+/** Alt+I marca o termo do cursor (ou o trecho selecionado) no índice remissivo (3n-4c-2). I de "Índice". */
+export const ATALHO_DO_TERMO = { codigo: "KeyI", texto: "Alt+I" };
+
+export function ehAtalhoDoTermo(t: Tecla): boolean {
+  return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DO_TERMO.codigo;
+}

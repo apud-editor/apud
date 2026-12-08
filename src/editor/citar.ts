@@ -53,12 +53,13 @@ export function citacaoSelecionada(state: EditorState): { pos: number; citacao: 
 }
 
 /**
- * O que foi copiado veio do próprio Apud, com citações? Então a colagem
- * mantém as citações. O resto (Word, Docs, páginas da internet) continua
- * entrando como texto simples, sem formatação (decisão da versão 1).
+ * O que foi copiado veio do próprio Apud, com citações, termos do índice ou o
+ * bloco do índice? Então a colagem os mantém (3n-4c-2: a marca do termo e o
+ * bloco do índice se perdiam). O resto (Word, Docs, páginas da internet)
+ * continua entrando como texto simples, sem formatação (decisão da versão 1).
  */
 export function colagemDoApud(html: string): boolean {
-  return /\sdata-citacao\s*=/i.test(html);
+  return /\sdata-(citacao|termo-do-indice|indice-remissivo)\s*=/i.test(html);
 }
 
 /** Uma citação do editor: um nó de citação, ou (14c) a citação `naNota` de dentro de um nó de nota de rodapé. */

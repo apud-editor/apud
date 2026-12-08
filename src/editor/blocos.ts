@@ -3,7 +3,7 @@
 
 import type { ChainedCommands, Editor } from "@tiptap/core";
 import { inserirEpigrafe } from "./epigrafe";
-import { NO_DA_CITACAO_LONGA, NO_DA_DEFINICAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PAGINA_EM_BRANCO, NO_DA_PALAVRA_DO_TERMO, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_TERMO } from "../documento/tiptap";
+import { NO_DA_CITACAO_LONGA, NO_DA_DEFINICAO, NO_DO_INDICE, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PAGINA_EM_BRANCO, NO_DA_PALAVRA_DO_TERMO, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_TERMO } from "../documento/tiptap";
 import { ATALHO_DO_TIPO, TIPOS_POR_NUMERO } from "./atalhos-do-tipo";
 import type { TipoDoTransformar } from "./transformar";
 
@@ -182,6 +182,15 @@ export const TIPOS_DE_BLOCO: TipoDeBloco[] = [
     ativo: () => false,
     soNaBarra: true,
     pedir: "referencia-da-obra",
+  },
+  {
+    // Etapa 3n-4c-2: o índice remissivo depois do texto. Pode haver dois (o de assuntos e o de nomes).
+    id: "indice-remissivo",
+    rotulo: "Índice remissivo",
+    buscas: ["indice", "índice", "remissivo", "onomastico", "onomástico", "assuntos", "nomes", "remissiva"],
+    aplicar: (c) => c.insertContent({ type: NO_DO_INDICE, attrs: { lista: "todos", remissivas: [] } }),
+    ativo: () => false,
+    soNaBarra: true,
   },
   {
     id: "referencia-cruzada",

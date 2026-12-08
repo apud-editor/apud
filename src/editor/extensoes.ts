@@ -8,7 +8,7 @@ import Superscript from "@tiptap/extension-superscript";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
 import Placeholder from "@tiptap/extension-placeholder";
 import Suggestion, { type SuggestionProps } from "@tiptap/suggestion";
-import { Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, Plugin, PluginKey, Selection, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { buscarBlocos, type TipoDeBloco } from "./blocos";
 import {
   NO_DA_CITACAO,
@@ -376,10 +376,10 @@ const PaginaEmBrancoNoEditor = Node.create({
 });
 
 /**
- * O índice remissivo no texto (3n-2b): por enquanto, uma linha com o que o
- * bloco monta ("Índice: assuntos e nomes") e quantas remissivas tem, para o
- * bloco ir e voltar do arquivo sem se perder. Entrar pelo menu, escolher a
- * lista e escrever as remissivas são da 3n-4c.
+ * O índice remissivo no texto (3n-2b): uma linha com o que o bloco monta
+ * ("Índice: assuntos e nomes") e quantas remissivas tem. Entra pelo menu
+ * Inserir e pela "/"; a lista e as remissivas se escolhem na barra do bloco
+ * (BarraDoIndice.tsx; 3n-4c-2).
  */
 const NOMES_DAS_LISTAS_DO_INDICE: Record<string, string> = { todos: "assuntos e nomes", assuntos: "assuntos", nomes: "nomes" };
 const IndiceNoEditor = Node.create({
@@ -406,6 +406,22 @@ const IndiceNoEditor = Node.create({
       },
     };
   },
+  // Clicar na linha do índice seleciona o bloco (e abre a barra dele): sem isto, no fim do texto o clique vira um
+  // cursor de lacuna depois do bloco (o plugin do gapcursor vem antes de selecionar a folha clicada).
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        key: new PluginKey("selecionarOIndice"),
+        props: {
+          handleClickOn: (view, _pos, node, nodePos) => {
+            if (node.type.name !== NO_DO_INDICE) return false;
+            view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, nodePos)));
+            return true;
+          },
+        },
+      }),
+    ];
+  },
   parseHTML() {
     return [{ tag: "div[data-indice-remissivo]" }];
   },
@@ -418,8 +434,8 @@ const IndiceNoEditor = Node.create({
 
 /**
  * A marca do termo do índice (3n-2b): a forma, o subcabeçalho e o tipo vão
- * nos atributos. Sem forma na tela por enquanto: a marca, o menu e o atalho
- * são da 3n-4c. Ela não se estende ao que se digita logo depois.
+ * nos atributos. O menu, o atalho e a janelinha (termo-do-indice.ts) são da
+ * 3n-4c-2. Ela não se estende ao que se digita logo depois.
  */
 const TermoDoIndiceNoEditor = Mark.create({
   name: MARCA_DO_TERMO,
@@ -435,8 +451,12 @@ const TermoDoIndiceNoEditor = Mark.create({
   parseHTML() {
     return [{ tag: "span[data-termo-do-indice]" }];
   },
-  renderHTML({ HTMLAttributes }) {
-    return ["span", { ...HTMLAttributes, "data-termo-do-indice": "" }, 0];
+  renderHTML({ mark, HTMLAttributes }) {
+    // A marca à vista (3n-4c-2): sublinhado pontilhado (App.css), com a dica de como o termo entra no índice.
+    const forma = typeof mark.attrs.forma === "string" ? mark.attrs.forma : "";
+    const sub = typeof mark.attrs.sub === "string" ? mark.attrs.sub : "";
+    const dica = `Índice${mark.attrs.tipo === "nome" ? " de nomes" : ""}${forma ? `: ${forma}` : ""}${sub ? ` › ${sub}` : ""}`;
+    return ["span", { ...HTMLAttributes, "data-termo-do-indice": "", class: "termo-do-indice", title: dica }, 0];
   },
 });
 

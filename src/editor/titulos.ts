@@ -23,7 +23,7 @@ import type { Bloco, Excecoes, NivelDeTitulo, TipoDeTrabalho } from "../document
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { parteDeCadaBloco } from "../documento/partes";
-import { NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DO_GLOSSARIO } from "../documento/tiptap";
+import { NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import { paginasNovasDasPartes, partesDoEditor, rotuloDaParte, tirarPaginaNova } from "./partes-na-tela";
 
 /**
@@ -210,7 +210,7 @@ function desenhar(estado: EditorState, controle: TitulosDoTrabalho, view: () => 
   for (const p of paginasNovasDasPartes(estado.doc, modelo, controle.tipo)) {
     if (p.depoisDeQuebra) continue;
     const no = estado.doc.nodeAt(p.pos)!;
-    const nome = no.type.name === NO_DA_PARTE ? (no.attrs.tipo === "anexo" ? "deste anexo" : "deste apêndice") : no.type.name === NO_DO_GLOSSARIO ? "deste glossário" : "desta lista";
+    const nome = no.type.name === NO_DA_PARTE ? (no.attrs.tipo === "anexo" ? "deste anexo" : "deste apêndice") : no.type.name === NO_DO_GLOSSARIO ? "deste glossário" : no.type.name === NO_DO_INDICE ? "deste índice" : "desta lista";
     marcas.push(linhaDePaginaNova(p.pos, selecionada, view, nome));
   }
   // O "APÊNDICE A –" em cinza antes do título, e a etiqueta da margem com a letra.
