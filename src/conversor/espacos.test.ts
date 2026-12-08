@@ -12,7 +12,7 @@ import { valorEfetivo } from "../modelos/herdar";
 import { espacoEmBranco, tamanhoDoValor } from "../modelos/valores";
 import { readFileSync } from "node:fs";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
-import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "./fluidez";
+import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "../forma/texto";
 
 const raiz = join(import.meta.dirname, "..", "..");
 const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(raiz, "public", "fontes")] }] });
