@@ -88,7 +88,17 @@ interface PropsDaJanelinha {
 }
 
 /** As linhas da janelinha (botões e chaves): a mesma lista serve à janelinha do ⚙ e à janela da nota. */
-export function LinhasDaJanelinha({ linhas, aplicarA, marca, aoEscolher }: { linhas: LinhaDaJanelinha[]; aplicarA: AplicarA; marca: string; aoEscolher: (escrita: Escrita) => void }) {
+export function LinhasDaJanelinha({
+  linhas,
+  aplicarA,
+  marca,
+  aoEscolher,
+}: {
+  linhas: LinhaDaJanelinha[];
+  aplicarA: AplicarA;
+  marca: string;
+  aoEscolher: (escrita: Escrita, todosEm?: string) => void;
+}) {
   return (
     <>
       {linhas.map((l) =>
@@ -100,7 +110,7 @@ export function LinhasDaJanelinha({ linhas, aplicarA, marca, aoEscolher }: { lin
             </p>
             <div className={`janelinha-seg ${l.opcoes.some((o) => o.rotulo.length > 12) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
               {l.opcoes.map((o) => (
-                <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => aoEscolher(o.escrita)}>
+                <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => aoEscolher(o.escrita, o.todosEm)}>
                   {o.rotulo}
                 </button>
               ))}
@@ -114,7 +124,7 @@ export function LinhasDaJanelinha({ linhas, aplicarA, marca, aoEscolher }: { lin
             role="switch"
             aria-checked={l.opcoes[0].ativa}
             className={`janelinha-chave ${l.opcoes[0].ativa ? "on" : ""}`}
-            onClick={() => aoEscolher(l.opcoes[0].escrita)}
+            onClick={() => aoEscolher(l.opcoes[0].escrita, l.opcoes[0].todosEm)}
           >
             <span>
               {l.rotulo}
@@ -260,7 +270,7 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
         </>
       )}
 
-      <LinhasDaJanelinha linhas={p.linhas.filter((l) => !l.doTrabalho)} aplicarA={p.aplicarA} marca={soEste.marca} aoEscolher={(escrita) => p.aoEscolher(escrita)} />
+      <LinhasDaJanelinha linhas={p.linhas.filter((l) => !l.doTrabalho)} aplicarA={p.aplicarA} marca={soEste.marca} aoEscolher={(escrita, todosEm) => p.aoEscolher(escrita, todosEm)} />
 
       {p.linhas.some((l) => l.doTrabalho) && (
         <div className="janelinha-trabalho" role="group" aria-label="O trabalho todo">

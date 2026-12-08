@@ -40,7 +40,7 @@ describe("barra / com os blocos da fase 3", () => {
     expect(buscarBlocos("imagem").map((t) => t.rotulo)).toEqual(["Figura"]);
     expect(buscarBlocos("excel").map((t) => t.rotulo)).toEqual(["Tabela"]);
     expect(buscarBlocos("rodape").map((t) => t.rotulo)).toEqual(["Nota de rodapé"]);
-    expect(buscarBlocos("").length).toBe(22);
+    expect(buscarBlocos("").length).toBe(24);
   });
 
   it("só a citação longa troca o tipo do bloco; figura, tabela e nota pedem à tela", () => {
@@ -103,6 +103,14 @@ describe("opções da figura e da tabela", () => {
     // Voltar a "Figura" e ao tamanho natural tira as duas marcas do modelo.
     const volta = depois.apply(mudarIlustracao(depois, pos, { especie: null, largura: null, fontePropria: false })!);
     expect(blocosDe(volta)[0]).toEqual(figura);
+  });
+
+  it("“Ocupar as duas colunas” (3n-4b) vai e volta pelo bloco, na figura e na tabela", () => {
+    const e = estado([figura]);
+    const ligada = e.apply(mudarIlustracao(e, 0, { duasColunas: true })!);
+    expect(blocosDe(ligada)[0]).toEqual({ ...figura, duasColunas: true });
+    const desligada = ligada.apply(mudarIlustracao(ligada, 0, { duasColunas: false })!);
+    expect(blocosDe(desligada)[0]).toEqual(figura);
   });
 
   it("trocar a imagem muda só o código", () => {

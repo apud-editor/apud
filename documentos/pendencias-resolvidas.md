@@ -273,6 +273,11 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **A capa e a folha de rosto em PDF, a posição da dedicatória e da epígrafe, a epígrafe no texto, a página em branco e a folha que separa os apêndices e os anexos** (decisão 37, ideias 2, 17 e 22; decisão 38, item 8), por dentro; as telas de verdade ficam na 3n-4b.
 - **A folha de aprovação da faculdade, o subtítulo na linha de baixo, a banca em outras disposições e o artigo em ABNT** (decisão 38, itens 2, 3, 6 e 9).
 
+## Resolvidas na 3n-4b, as telas da 3n-1 (08/12/2026)
+- **Os botões da 3n-1a** (pendência 5 do grupo 3n): "Ocupar as duas colunas" na figura e na tabela (só quando o modelo tem duas colunas) e o lugar de verdade da imagem de fundo, a seção "Fundo da página" no Editor de modelo (documentos/estado/3n-4b.md).
+- **As telas da 3n-1b** (pendência 6 do grupo 3n): a página em branco no texto (Inserir e "/", com "mostrar o número" e "não contar"); a página em branco da Abertura em qualquer lugar e mais de uma; a epígrafe no texto, escrita no próprio lugar; o lugar do PDF pronto (a mesma forma da ficha); e os dados do artigo numa seção própria nas Configurações. A miniatura do PDF ficou para depois.
+- **O caminho curto até as regras da 3n-1:** a "folha que separa" no ⚙ do apêndice e do anexo, e o subtítulo, a cidade antes da data, a função e a instituição da banca no ⚙ das peças da Univali.
+
 ## Resolvidas na 3n-2a, as ilustrações e as listas por dentro (08/12/2026)
 - **A identificação em cima ou embaixo e o alinhamento dela e o da fonte** (decisão 37, ideia 18), por dentro: três regras em Ilustrações, separadas na figura e na tabela, com "só esta"; as telas de verdade ficam na 3n-4c.
 - **Os nomes das ilustrações vindos do modelo e as listas por espécie** (decisão 38, item 5, e ideia 19): a espécie da figura virou texto, cada espécie tem a sua contagem, a ABNT lista as doze espécies da NBR 14724:2024, 5.8, e a Abertura aceita uma lista para cada espécie. Trocar o nome da primeira espécie no modelo não renomeia mais as figuras que guardam a espécie.

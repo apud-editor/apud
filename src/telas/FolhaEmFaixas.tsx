@@ -1076,9 +1076,10 @@ function AjustesDaPeca(p: PropsDosAjustes) {
     };
   }, [aoFechar]);
 
-  const escolher = (escrita: Escrita) => {
+  const escolher = (escrita: Escrita, todosEm?: string) => {
     setErro(null);
-    if (aplicarA === "este") {
+    // `todosEm`: a regra não tem "só esta peça" (o subtítulo, a banca da Univali): vai sempre para "todos os iguais".
+    if (aplicarA === "este" && !todosEm) {
       const r = escreverSoEstaPeca(p.modelo, p.peca, escrita, p.folha);
       if (!r.ok) return setErro(r.erro);
       setAvisos(r.avisos);
@@ -1086,7 +1087,7 @@ function AjustesDaPeca(p: PropsDosAjustes) {
       return;
     }
     if (!p.aoMudarTodos) return;
-    const r = p.aoMudarTodos(elementoDaPeca(p.peca, p.folha), escrita);
+    const r = p.aoMudarTodos(todosEm ?? elementoDaPeca(p.peca, p.folha), escrita);
     if (!r.ok) return setErro(r.erro);
     setAvisos(r.avisos);
   };

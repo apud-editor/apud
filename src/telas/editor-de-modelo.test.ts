@@ -25,12 +25,26 @@ describe("o índice dos 7 módulos", () => {
   });
 
   it("toda regra de citação com efeito (menos o estilo, que se troca à parte) está em uma parte só de D ou G (4b-6b)", () => {
-    const nasPartes = MODULOS.flatMap((m) => m.itens.flatMap((i) => i.linhas ?? []));
+    const nasPartes = MODULOS.flatMap((m) => m.itens.filter((i) => i.elemento === "citacoes").flatMap((i) => i.linhas ?? []));
     const comEfeito = REGRAS_DE_CITACAO.filter((r) => r.aplicada && r.nome !== "estilo csl").map((r) => r.nome);
     expect([...nasPartes].sort()).toEqual([...comEfeito].sort());
     expect(new Set(nasPartes).size).toBe(nasPartes.length);
     expect(itemDaRegra("citação, ano")?.id).toBe("d-ano");
     expect(alvoDoElemento("d-avisos")).toMatchObject({ elemento: "citacoes", nome: "Avisos", linhas: [...REGRAS_DOS_AVISOS] });
+  });
+
+  it("o fundo da página (3n-4b): uma seção de A, logo depois de Página e margens, com as duas regras da imagem de fundo", () => {
+    const a = MODULOS[0]!.itens.map((i) => i.id);
+    expect(a.slice(0, 3)).toEqual(["pagina", "a-fundo", "pagina.cabecalho"]);
+    expect(nomeNoIndice("a-fundo")).toBe("Fundo da página");
+    expect(alvoDoElemento("a-fundo")).toMatchObject({ elemento: "pagina", nome: "Fundo da página", linhas: ["imagem de fundo", "imagem de fundo, tamanho"] });
+    // A busca leva à seção nova (a regra também continua em "Página e margens": duas portas para a mesma regra).
+    expect(buscarRegras(abnt, abnt, "imagem de fundo").map((r) => `${r.onde} › ${r.rotulo}`)).toContain("A · Fundo da página › Imagem de fundo");
+    expect(itemDaRegra("imagem de fundo")?.id).toBe("a-fundo");
+    // Muda a regra: a seção acende "Alterado".
+    const r = mudarNoModelo(apa, revista(), "pagina", [["imagem de fundo", "só a capa"]]);
+    if (!r.ok) throw new Error(r.erro);
+    expect(elementosAlterados(apa, porCimaDe(apa, r.modelo)).has("a-fundo")).toBe(true);
   });
 
   it("a busca acha a regra pelo nome, sem acento, e o elemento pelo nome dele", () => {

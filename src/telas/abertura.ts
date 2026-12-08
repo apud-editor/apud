@@ -15,6 +15,7 @@ import {
   FAIXAS,
   ORDEM_DA_ABERTURA,
   TIPOS_SOLTOS_DA_ABERTURA,
+  ehBlocoSolto,
   PARTES_DA_NOTA_DO_AUTOR,
   type CampoDaPeca as CampoDaPecaDaFolha,
   type FaixasDaFolha as FaixasDaFolhaNoDocumento,
@@ -87,10 +88,43 @@ export function nomeDoBlocoDaAbertura(b: BlocoDaAbertura): string {
  */
 export function chaveDoBloco(blocos: BlocoDaAbertura[], indice: number): string {
   const b = blocos[indice];
+  if (ehBlocoSolto(b)) {
+    // A página em branco pode haver mais de uma (3n-4b): a primeira mantém a chave de sempre.
+    const antes = blocos.slice(0, indice).filter(ehBlocoSolto).length;
+    return antes ? `${b.tipo}-${antes}` : b.tipo;
+  }
   if (b.tipo === "listaDeIlustracoes" && b.especie) return `${b.tipo}-${b.especie}`;
   if (b.tipo !== "resumo") return b.tipo;
   const antes = blocos.slice(0, indice).filter((x) => x.tipo === "resumo" && x.idioma === b.idioma).length;
   return `resumo-${b.idioma}-${antes}`;
+}
+
+/**
+ * Onde o bloco solto (a página em branco) pode ir (3n-4b): "cima" e "baixo" dizem a que bloco (o índice dele) ele
+ * passa a se prender, ou null quando não há para onde. Ele anda de bloco em bloco, não de folha em folha: preso à capa,
+ * fica entre a capa e a folha de rosto; preso à folha de rosto, depois dela. Não passa para antes do primeiro bloco.
+ */
+export function ancorasDoSolto(blocos: BlocoDaAbertura[], indice: number): { cima: number | null; baixo: number | null } {
+  if (!blocos[indice] || !ehBlocoSolto(blocos[indice])) return { cima: null, baixo: null };
+  const naoSoltos = blocos.flatMap((b, i) => (ehBlocoSolto(b) ? [] : [i]));
+  const pai = [...naoSoltos].reverse().find((i) => i < indice);
+  const antesDoPai = pai === undefined ? undefined : [...naoSoltos].reverse().find((i) => i < pai);
+  const proximo = naoSoltos.find((i) => i > indice);
+  return { cima: antesDoPai ?? null, baixo: proximo ?? null };
+}
+
+/**
+ * Passa o bloco solto para logo depois do bloco `ancora` (o índice dele em `blocos`; não pode ser outro solto).
+ * Devolve a mesma lista quando nada muda.
+ */
+export function moverSolto(blocos: BlocoDaAbertura[], indice: number, ancora: number): BlocoDaAbertura[] {
+  const solto = blocos[indice];
+  const alvo = blocos[ancora];
+  if (!solto || !ehBlocoSolto(solto) || !alvo || ehBlocoSolto(alvo)) return blocos;
+  const sem = blocos.filter((_, i) => i !== indice);
+  const k = sem.indexOf(alvo);
+  const novos = [...sem.slice(0, k + 1), solto, ...sem.slice(k + 1)];
+  return novos.every((b, i) => b === blocos[i]) ? blocos : novos;
 }
 
 /**
@@ -237,7 +271,7 @@ export const DICA_DA_FOLHA_DE_APROVACAO = "pedida em TCC, dissertação e tese; 
 const DICAS: Partial<Record<TipoDaAbertura, string>> = {
   fichaCatalografica: DICA_DA_FICHA,
   folhaDeAprovacao: DICA_DA_FOLHA_DE_APROVACAO,
-  paginaEmBranco: "entra logo depois da capa; pode levar um PDF pronto",
+  paginaEmBranco: "entra logo depois da capa; arraste pela alça para outro lugar; pode levar um PDF pronto",
 };
 
 /** O rótulo do item "Outro idioma…" da escolha do Resumo. */
@@ -304,7 +338,7 @@ export function problemaDoOutroIdioma(abertura: Abertura, rotulos: RotulosDoResu
 export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): OpcaoDeAdicionar[] {
   const tem = pedidoNoModelo(modelo);
   const saida: OpcaoDeAdicionar[] = [];
-  // A página em branco (3n-1b) é solta: vem por último na lista, e entra logo depois da capa.
+  // A página em branco (3n-1b) é solta: vem por último na lista, entra logo depois da capa e pode ser posta mais de uma vez; a alça muda o lugar (3n-4b).
   for (const tipo of [...ORDEM_DA_ABERTURA, ...TIPOS_SOLTOS_DA_ABERTURA]) {
     if (tipo === "resumo") {
       saida.push({ tipo, rotulo: NOMES_DA_ABERTURA.resumo, guardado: false, naoPedido: !tem("resumo"), idiomas: idiomasDoResumo(abertura) });
@@ -314,7 +348,8 @@ export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): 
       saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado: false, naoPedido: !tem(tipo), listas: listasDeIlustracoes(abertura, modelo) });
       continue;
     }
-    if (abertura.blocos.some((b) => b.tipo === tipo)) continue;
+    // Só a página em branco se repete (3n-4b): pode haver mais de uma.
+    if (tipo !== "paginaEmBranco" && abertura.blocos.some((b) => b.tipo === tipo)) continue;
     const guardado = abertura.guardados.some((g) => g.tipo === tipo);
     // O bloco solto não é da norma: a marca "a norma não pede" seria só ruído.
     const naoPedido = tipo !== "paginaEmBranco" && !tem(tipo);

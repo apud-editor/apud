@@ -457,6 +457,16 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
       ...(bloco.tipo === "lista de referências" ? [{ rotulo: "Menos em artigo", escrito: "menos em artigo", ativa: atual === "menos em artigo" }] : []),
     ];
     linhas.push(opcoes("Começar em página nova", "página nova", escolhas));
+    // 3n-4b: a folha que separa os apêndices (ou os anexos) tem o caminho curto aqui; o texto e o número dela
+    // ficam em "Mais opções…". Vale para todos os apêndices (a regra não tem "só este").
+    if (bloco.tipo === "apêndice" || bloco.tipo === "anexo") {
+      const separa = v("folha que separa")?.texto === "sim";
+      // O rótulo diz que vale para todos (a regra não tem "só este"): a escolha vai sempre para "todos os iguais".
+      const rotulo = bloco.tipo === "anexo" ? "Folha que separa os anexos" : "Folha que separa os apêndices";
+      const linha = chave(rotulo, ["folha que separa"], separa, [["folha que separa", separa ? "não" : "sim"]]);
+      linha.opcoes[0].todosEm = bloco.elemento;
+      linhas.push(linha);
+    }
   } else if (bloco.tipo === "nota") {
     linhas.push(linhaDeTamanho("tamanho", v("tamanho"), [9, 10, 11, 12]));
     linhas.push(linhaDeEntrelinha(v("entrelinha")?.valor));

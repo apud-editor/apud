@@ -191,10 +191,43 @@ describe("as peças na tela", () => {
 describe("o ⚙ da peça", () => {
   const titulo = d("titulo");
 
+  it("3n-4b: o título, a data de aprovação e a banca ganham as linhas da Univali, sempre para todos os iguais", () => {
+    const rotulos = (campo: Parameters<typeof d>[0]) => linhasDaPeca(abnt, d(campo), "este").map((l) => l.rotulo);
+    expect(rotulos("titulo")).toContain("Subtítulo");
+    expect(rotulos("dataDeAprovacao")).toContain("Cidade antes da data");
+    expect(rotulos("banca")).toEqual(expect.arrayContaining(["Função", "Instituição"]));
+    // As outras peças não ganham nada.
+    expect(rotulos("autores")).not.toContain("Subtítulo");
+    // A regra não tem "só esta peça": a escolha carrega o elemento, para o ⚙ escrever em "todos", com "este" ou não.
+    const subtitulo = linhasDaPeca(abnt, d("titulo"), "este").find((l) => l.rotulo === "Subtítulo")!;
+    expect(subtitulo.opcoes.map((o) => [o.rotulo, o.ativa, o.todosEm])).toEqual([
+      ["Na mesma linha", true, "abertura.pecas.titulo"],
+      ["Na linha de baixo", false, "abertura.pecas.titulo"],
+    ]);
+    expect(subtitulo.opcoes[1].escrita).toEqual([["subtítulo", "na linha de baixo"]]);
+    const banca = linhasDaPeca(abnt, d("banca"), "todos").find((l) => l.rotulo === "Função")!;
+    expect(banca.opcoes.map((o) => [o.rotulo, o.escrita[0][1]])).toEqual([
+      ["Na linha do nome", "na linha do nome"],
+      ["Na linha de baixo", "na linha de baixo"],
+    ]);
+    const cidade = linhasDaPeca(abnt, d("dataDeAprovacao"), "este").find((l) => l.rotulo === "Cidade antes da data")!;
+    expect(cidade.forma).toBe("chave");
+    expect(cidade.opcoes[0]).toMatchObject({ ativa: false, escrita: [["cidade antes da data", "sim"]], todosEm: "abertura.pecas.dataDeAprovacao" });
+  });
+
+  it("3n-4b: escolher a linha de baixo para o subtítulo (todos os iguais) faz a linha acender no modelo do trabalho", () => {
+    const r = escreverTodos(abnt, {}, "abertura.pecas.titulo", [["subtítulo", "na linha de baixo"]]);
+    if (!r.ok) throw new Error(r.erro);
+    expect(r.ajustes).toEqual({ "Abertura › Peças › Título › subtítulo": "na linha de baixo" });
+    const doTrabalho = normaDoTrabalho(abnt, estilosEmbutidos(), r.ajustes).modelo;
+    const ativa = linhasDaPeca(doTrabalho, d("titulo"), "este").find((l) => l.rotulo === "Subtítulo")!.opcoes.find((o) => o.ativa)?.rotulo;
+    expect(ativa).toBe("Na linha de baixo");
+  });
+
   it("mostra a forma que vale: o título em negrito, centralizado, sem espaço antes", () => {
     const linhas = linhasDaPeca(abnt, titulo, "este");
     const ativo = (rotulo: string) => linhas.find((l) => l.rotulo === rotulo)!.opcoes.filter((o) => o.ativa).map((o) => o.rotulo);
-    expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho da letra", "Espaço antes", "Afastar da peça de cima"]);
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho da letra", "Espaço antes", "Afastar da peça de cima", "Subtítulo"]);
     expect(ativo("Posição na página")).toEqual(["Centro"]);
     expect(ativo("Negrito")).toEqual(["Negrito"]);
     expect(ativo("Itálico")).toEqual([]);

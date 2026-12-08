@@ -1427,9 +1427,10 @@ export function tirarDaAbertura(abertura: Abertura, indice: number): Abertura {
  * O resumo em "Outro idioma…" (IDIOMA_OUTRO) leva os rótulos escritos pela pessoa.
  */
 export function adicionarAAbertura(abertura: Abertura, tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string): Abertura {
-  // 3n-2a: a lista de ilustrações pode vir uma vez para cada espécie (e uma com todas juntas).
+  // Um de cada, menos o resumo (um por idioma), o bloco solto (a página em branco pode ser posta quantas vezes se
+  // quiser, 3n-4b) e a lista de ilustrações (uma para cada espécie e uma com todas juntas, 3n-2a).
   const mesmaLista = (b: BlocoDaAbertura) => b.tipo === "listaDeIlustracoes" && semAcentoNaEspecie(b.especie) === semAcentoNaEspecie(especie);
-  if (tipo === "listaDeIlustracoes" ? abertura.blocos.some(mesmaLista) : tipo !== "resumo" && abertura.blocos.some((b) => b.tipo === tipo)) return abertura;
+  if (tipo === "listaDeIlustracoes" ? abertura.blocos.some(mesmaLista) : tipo !== "resumo" && !(TIPOS_SOLTOS_DA_ABERTURA as readonly string[]).includes(tipo) && abertura.blocos.some((b) => b.tipo === tipo)) return abertura;
   const vazio: BlocoDaAbertura = tipo === "listaDeIlustracoes" && especie ? { tipo, especie } : blocoVazioDaAbertura(tipo, idioma, rotulos);
   const guardado = abertura.guardados.find((g) => mesmoLugar(g, vazio));
   const bloco = guardado ? structuredClone(guardado) : vazio;

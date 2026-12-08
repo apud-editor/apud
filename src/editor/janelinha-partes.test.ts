@@ -41,6 +41,25 @@ describe("a janelinha das partes de depois do texto", () => {
     expect(linhasDaJanelinha(abnt, "tcc", ap, "este")[0].opcoes.map((o) => o.rotulo)).toEqual(["Sim", "Não"]);
   });
 
+  it("o apêndice e o anexo têm a chave “Folha que separa” (3n-4b), e as Referências e o glossário não", () => {
+    const ap = blocoAjustavel(no({ tipo: "apendice", trechos: t("A") }))!;
+    const an = blocoAjustavel(no({ tipo: "anexo", trechos: t("B") }))!;
+    for (const [b, rotulo] of [[ap, "Folha que separa os apêndices"], [an, "Folha que separa os anexos"]] as const) {
+      const linhas = linhasDaJanelinha(abnt, "tcc", b, "este");
+      expect(linhas.map((l) => l.rotulo)).toEqual(["Começar em página nova", rotulo]);
+      const chaveDaFolha = linhas[1];
+      expect(chaveDaFolha.forma).toBe("chave");
+      // Desligada de início; ligar escreve "sim" (e a chave mostra "ligada" depois).
+      expect(chaveDaFolha.opcoes[0].ativa).toBe(false);
+      expect(chaveDaFolha.opcoes[0].escrita).toEqual([["folha que separa", "sim"]]);
+      // A regra não tem "só este": a escolha vai sempre para "todos os iguais", mesmo com "Aplicar a: este".
+      expect(chaveDaFolha.opcoes[0].todosEm).toBe(b.elemento);
+    }
+    for (const b of [blocoAjustavel(no({ tipo: "referencias" }))!, blocoAjustavel(no({ tipo: "glossario", termos: [] }))!]) {
+      expect(linhasDaJanelinha(abnt, "tcc", b, "este").map((l) => l.rotulo)).toEqual(["Começar em página nova"]);
+    }
+  });
+
   it("escolher “Não” grava o “só este” no bloco e o quadro da barra diz “sem página nova”", () => {
     const ap = blocoAjustavel(no({ tipo: "apendice", trechos: t("A") }))!;
     const r = escreverSoEste(abnt, ap, [["página nova", "não"]]);

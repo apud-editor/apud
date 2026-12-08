@@ -111,7 +111,7 @@ describe("a frase do Painel na imagem de fundo", () => {
   it("avisa só quando a regra pede a imagem e o modelo não tem nenhuma", () => {
     const abnt = carregarNorma("abnt.txt").modelo;
     const comFundo = normaDoModeloDaPessoa(modeloComImagemDeFundo()).modelo;
-    const aviso = "Este modelo não tem imagem de fundo: ponha uma no Editor de modelo, em Instituição e logo.";
+    const aviso = "Este modelo não tem imagem de fundo: ponha uma no Editor de modelo, em Fundo da página.";
     expect(explicacaoDaLinha(abnt, "pagina", "imagem de fundo", "todas as páginas")).toBe(aviso);
     expect(explicacaoDaLinha(abnt, "pagina", "imagem de fundo", "em nenhuma página")).toBeUndefined();
     expect(explicacaoDaLinha(comFundo, "pagina", "imagem de fundo", "só a capa")).toBeUndefined();
