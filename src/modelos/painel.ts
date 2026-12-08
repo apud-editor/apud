@@ -23,7 +23,7 @@
 
 import type { Excecoes } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
-import { caminho, ELEMENTOS, elemento as definicaoDoElemento, IDIOMAS_DOS_RESUMOS, linhagem, propriedade as definicaoDaPropriedade } from "./elementos";
+import { caminho, ELEMENTOS, elemento as definicaoDoElemento, IDIOMAS_DOS_RESUMOS, linhagem, NIVEIS_DO_SUMARIO, propriedade as definicaoDaPropriedade } from "./elementos";
 import { propriedadesComExcecao, valorNoBloco } from "./excecoes";
 import { foraDaNormaNasEscolhas, foraDaNormaNoBloco, type ValorForaDaNorma } from "./fora-da-norma";
 import { deOndeVem, valorEfetivo } from "./herdar";
@@ -214,7 +214,7 @@ const DAS_DATAS_DO_ARTIGO: Linha[] = [...DAS_PECAS, "rótulo da submissão", "r�
 /** A afiliação (etapa 3k-1b): a forma de uma peça, a forma das afiliações (lista com números ou nota de rodapé) e quando há números. */
 const DA_AFILIACAO: Linha[] = [...DAS_PECAS, "forma", "números"];
 /** O apêndice e o anexo (etapa 3g), com a folha que separa (3n-1b). */
-const DAS_PARTES: Linha[] = ["rótulo", "separador", "título na linha de baixo", "letra quando há um só", "página nova", "folha que separa", "folha que separa, texto", "folha que separa, número"];
+const DAS_PARTES: Linha[] = ["rótulo", "separador", "maiúsculas", "título na linha de baixo", "letra quando há um só", "página nova", "folha que separa", "folha que separa, texto", "folha que separa, número"];
 /** As listas de siglas e de símbolos (etapa 3j). */
 const DA_LISTA_DE_SIGLAS: Linha[] = ["título", "ordem", "destaque do termo", "página nova"];
 
@@ -323,11 +323,14 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   // 3n-1b (NBR 6022): o texto logo depois do resumo, no artigo (a regra é da Abertura; aparece no resumo, onde se procura).
   "abertura.resumo": [...IDIOMAS_DOS_RESUMOS.map((i) => `título em ${i}`), "entrelinha", "recuo da primeira linha", "página nova", { p: "texto em página nova", em: "abertura" }],
   "abertura.resumo.palavrasChave": [...IDIOMAS_DOS_RESUMOS.map((i) => `rótulo em ${i}`), "destaque do rótulo", "separador", "final", "espaço antes", "recuo da primeira linha"],
-  "abertura.sumario": ["título", "ligação até a página", "página nova", "níveis"],
+  // 3n-2b (ideia 20): o destaque de cada nível e as entradas recuadas, só para testar; a tela de verdade é da 3n-4c.
+  "abertura.sumario": ["título", "ligação até a página", "página nova", "níveis", "entradas", "recuo de cada nível", ...NIVEIS_DO_SUMARIO.map((n) => `destaque, nível ${n}`)],
   // Etapa 3g: as listas da abertura e as partes depois do texto.
   "abertura.listas.ilustracoes": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],
   "abertura.listas.tabelas": ["título", { p: "ligação até a página", em: "abertura.listas" }, "página nova"],
   "depois.glossario": ["título", "destaque do termo", "separador do termo", "página nova"],
+  // 3n-2b (ideia 35, NBR 6034:2004): o índice remissivo.
+  "depois.indice": ["título dos assuntos", "título dos nomes", "título do índice geral", "subtítulo dos assuntos", "subtítulo dos nomes", "recuo do subcabeçalho", "destaque das remissivas", "páginas seguidas", "página nova"],
   // 3n-1b (ideia 22): a folha que separa, antes do primeiro.
   "depois.apendice": [...DAS_PARTES],
   "depois.anexo": [...DAS_PARTES],

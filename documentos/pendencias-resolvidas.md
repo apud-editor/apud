@@ -281,3 +281,9 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 ## Resolvidas na 3n-2a, as ilustrações e as listas por dentro (08/12/2026)
 - **A identificação em cima ou embaixo e o alinhamento dela e o da fonte** (decisão 37, ideia 18), por dentro: três regras em Ilustrações, separadas na figura e na tabela, com "só esta"; as telas de verdade ficam na 3n-4c.
 - **Os nomes das ilustrações vindos do modelo e as listas por espécie** (decisão 38, item 5, e ideia 19): a espécie da figura virou texto, cada espécie tem a sua contagem, a ABNT lista as doze espécies da NBR 14724:2024, 5.8, e a Abertura aceita uma lista para cada espécie. Trocar o nome da primeira espécie no modelo não renomeia mais as figuras que guardam a espécie.
+
+## Resolvidas na 3n-2b, o sumário, o índice, o apêndice e os separadores (08/12/2026)
+- **O nome "travessão" escrevia a meia-risca** (achado na conferência do item 4 da decisão 38): "travessão" passou a escrever — em todos os separadores, e entrou a "meia-risca" (–). A ABNT usa o travessão no apêndice e no anexo (NBR 14724:2024, 4.2.3.3) e a meia-risca nas ilustrações, na banca e no glossário; os outros modelos e as cópias dos .apud antigos saem com o mesmo PDF (decisão A do Francisco).
+- **A maiúscula no título do apêndice e do anexo** (decisão 38, item 4): conferida na NBR 14724:2024 (o título todo em maiúsculas) e com a regra nova "maiúsculas: no título todo | só no rótulo".
+- **O sumário com estilo e recuo próprios** (decisão 37, ideia 20): o destaque de cada nível e as entradas recuadas por nível, por dentro; os botões do destaque ficam na 3n-4c.
+- **O índice remissivo** (decisão 37, ideia 35; NBR 6034:2004): a marca do termo no texto e o bloco do índice depois do texto, com os assuntos e os nomes, os subcabeçalhos, o "ver", o "ver também" e as páginas que mudam sozinhas, por dentro; as telas ficam na 3n-4c.

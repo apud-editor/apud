@@ -35,6 +35,26 @@ describe("as linhas da 3n-1a", () => {
   });
 });
 
+describe("as linhas da 3n-2b", () => {
+  // Sem as linhas no Painel, as regras novas só mudavam no arquivo do modelo:
+  // não havia como testá-las no Apud antes das telas da 3n-4c.
+  it("o sumário, as maiúsculas do apêndice e do anexo e o índice aparecem no painel, com o valor de hoje", () => {
+    for (const m of [abnt, apa, emBranco, universidade]) {
+      const sumario = painelDoElemento(m, m, "abertura.sumario");
+      expect(linha(sumario, "entradas")).toMatchObject({ valor: "alinhadas pelo número mais longo", opcoes: ["alinhadas pelo número mais longo", "recuadas por nível"] });
+      expect(linha(sumario, "recuo de cada nível")).toMatchObject({ valor: "0,5 cm" });
+      for (const n of [1, 2, 3, 4, 5]) expect(linha(sumario, `destaque, nível ${n}`).valor).toBe("como no título");
+      for (const parte of ["depois.apendice", "depois.anexo"])
+        expect(linha(painelDoElemento(m, m, parte), "maiúsculas")).toMatchObject({ valor: "no título todo", opcoes: ["no título todo", "só no rótulo"] });
+      const indice = painelDoElemento(m, m, "depois.indice");
+      expect(linha(indice, "páginas seguidas")).toMatchObject({ valor: "juntas", opcoes: ["juntas", "uma por uma"] });
+      expect(linha(indice, "recuo do subcabeçalho")).toMatchObject({ valor: "0,5 cm" });
+      for (const p of ["título dos assuntos", "título dos nomes", "título do índice geral", "subtítulo dos assuntos", "subtítulo dos nomes", "destaque das remissivas", "página nova"]) linha(indice, p);
+    }
+    expect(linha(painelDoElemento(abnt, abnt, "depois.indice"), "título do índice geral").valor).toBe("ÍNDICE DE ASSUNTOS E NOMES");
+  });
+});
+
 describe("as linhas da 3k-1b", () => {
   it("as marcas do MLA aparecem no painel: a página de título ocupa a página própria e o cabeçalho não leva o sobrenome", () => {
     for (const m of [abnt, apa, emBranco]) {

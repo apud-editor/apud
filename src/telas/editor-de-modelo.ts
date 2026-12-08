@@ -165,6 +165,7 @@ export const MODULOS: readonly ModuloDoIndice[] = [
       item("depois.glossario", "Glossário"),
       item("depois.apendice", "Apêndice"),
       item("depois.anexo", "Anexo"),
+      item("depois.indice", "Índice remissivo"),
     ],
   },
   {
