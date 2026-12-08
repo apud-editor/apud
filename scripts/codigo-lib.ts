@@ -27,6 +27,7 @@ import {
   modeloComImagemDeFundo,
   modeloDaUniversidadeComLogo,
   normaComEstiloDoZotero,
+  modeloDaPessoaCom,
   normaDoModeloDaPessoa,
   PASTA_TESTES,
   PASTA_PROVA,
@@ -45,6 +46,7 @@ import {
   em,
   EPIGRAFE_NO_TEXTO,
 } from "./abertura-de-prova";
+import { comEspecies, REGRAS_DA_IDENTIFICACAO_EMBAIXO } from "./ilustracoes-de-prova";
 import { citacoesDoTexto } from "../src/citacoes/motor";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
@@ -1047,6 +1049,24 @@ export const CASOS: CasoDeCodigo[] = [
       "o documento de prova como artigo em ABNT (3n-1b, NBR 6022; decisão 38, item 9): a página de título no alto com o título em outro idioma, as datas de submissão e aprovação e a identificação; o resumo em inglês sem o título repetido; o texto começa logo depois do resumo, na mesma página (“texto em página nova: menos em artigo”)",
     codigo: () => codigo(provaComo(comoArtigoEmAbnt), "abnt.txt", AJUSTES_DO_ARTIGO, { titulo: "Documento de prova" }, true),
   },
+  {
+    nome: "ilustracoes-identificacao-embaixo-abnt",
+    descricao:
+      "o documento de prova num modelo de faculdade feito da ABNT com a identificação da figura embaixo e centralizada, e a fonte também centralizada (3n-2a, ideia 18): a imagem, a identificação e a fonte, nessa ordem; a tabela continua com a identificação em cima, à esquerda",
+    codigo: () => codigoComModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", REGRAS_DA_IDENTIFICACAO_EMBAIXO)),
+  },
+  {
+    nome: "especies-do-modelo-abnt",
+    descricao:
+      "o documento de prova em ABNT com figuras de outras espécies que a NBR 14724:2024 lista (3n-2a; decisão 38, item 5): Fotografia 1, Mapa 1 e Fotografia 2, cada espécie com a sua contagem, e a figura sem espécie continua Figura 1; a lista de ilustrações junta todas",
+    codigo: () => codigo(provaComo(comEspecies([undefined])), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "listas-por-especie-abnt",
+    descricao:
+      "o documento de prova em ABNT com uma lista para cada espécie (3n-2a, ideia 19): a lista de todas, a de fotografias e a de mapas, cada uma com o título dela (LISTA DE FOTOGRAFIAS) e só a sua espécie",
+    codigo: () => codigo(provaComo(comEspecies([undefined, "Fotografia", "Mapa"])), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
 ];
 
 /** Um PDF de mentira para o gabarito: o código só leva o caminho da imagem, que vem do código e do formato. */
@@ -1153,9 +1173,9 @@ function provaDa5c(): Documento {
 
 /** O documento de prova num modelo da pessoa com um estilo do Zotero importado (4a-3, testes/estilos). */
 /** O documento de prova num modelo da pessoa (4a-4): a capa, a folha de rosto e o texto como num trabalho começado nele. */
-function codigoComModeloDaPessoa(m: Parameters<typeof normaDoModeloDaPessoa>[0], ajustes: Record<string, string> = {}): string {
+function codigoComModeloDaPessoa(m: Parameters<typeof normaDoModeloDaPessoa>[0], ajustes: Record<string, string> = {}, mudar: (d: Documento) => Documento = (d) => d): string {
   const n = normaDoModeloDaPessoa(m, ajustes);
-  const typst = documentoParaTypst(comoNaNorma(documentoDeProva().documento, n.modelo), n.modelo, { titulo: "Documento de prova", csl: n.csl });
+  const typst = documentoParaTypst(comoNaNorma(mudar(documentoDeProva().documento), n.modelo), n.modelo, { titulo: "Documento de prova", csl: n.csl });
   return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
 }
 

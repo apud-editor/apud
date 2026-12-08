@@ -398,6 +398,17 @@
 //   versão 41 (ou anterior) ganha essas regras no valor do Em branco
 //   (copiaDaVersao41), e o PDF sai igual.
 //
+// Versão 43 (etapa 3n-2a): as ilustrações por dentro. A espécie da figura
+//   ("especie") passa a ser texto: o nome que o modelo lista ("Fotografia");
+//   "grafico" e "quadro", das versões de antes, continuam valendo e casam com
+//   "Gráfico" e "Quadro" sem acento e sem maiúsculas. A lista de ilustrações da
+//   Abertura pode ser de uma espécie só ({ tipo: "listaDeIlustracoes", especie }),
+//   uma vez para cada espécie. O modelo ganha o lugar da identificação, o
+//   alinhamento dela e o da fonte (com "só esta" na figura e na tabela) e
+//   "listas" na Lista de ilustrações. A cópia de um arquivo da versão 42 (ou
+//   anterior) ganha essas regras no valor do Em branco (copiaDaVersao42), e o PDF
+//   sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -483,7 +494,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, comARegraLigadaDa14a,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -500,7 +511,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 42;
+export const VERSAO_DO_ARQUIVO = 43;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -603,7 +614,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA3n1a = dados.versao < 41 ? copiaDaVersao40(comA14d2, embutido("Em branco")) : comA14d2;
   // Até a 41, sem as regras da Abertura da 3n-1b: entram com o valor do Em branco (o de hoje).
   const comA3n1b = dados.versao < 42 ? copiaDaVersao41(comA3n1a, embutido("Em branco")) : comA3n1a;
-  const modelo = incompleta ? completarCopia(comA3n1b, referenciaDaCopia(comA3n1b, embutido)) : comA3n1b;
+  // Até a 42, sem as regras das ilustrações da 3n-2a: entram com o valor do Em branco (o de hoje).
+  const comA3n2a = dados.versao < 43 ? copiaDaVersao42(comA3n1b, embutido("Em branco")) : comA3n1b;
+  const modelo = incompleta ? completarCopia(comA3n2a, referenciaDaCopia(comA3n2a, embutido)) : comA3n2a;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";

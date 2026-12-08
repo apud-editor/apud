@@ -177,7 +177,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 42;
+export const VERSAO_DO_FORMATO = 43;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;

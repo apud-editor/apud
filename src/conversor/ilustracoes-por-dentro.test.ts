@@ -4,8 +4,15 @@
 // (scripts/pdf-de-teste.ts): o texto e o lugar de cada pedaço.
 
 import { describe, expect, it } from "vitest";
-import { CM, lerPdf, linhaQueComeca, linhas, montar, montarNoModeloDaPessoa, textoDa, type Pdf } from "../../scripts/pdf-de-teste";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { CM, lerPdf, linhaQueComeca, linhas, montar, montarNoModeloDaPessoa, raiz, textoDa, type Pdf } from "../../scripts/pdf-de-teste";
+import { lerArquivo } from "../arquivos/formato";
+import { normaDoTrabalho } from "../modelos/norma";
+import { estilosEmbutidos } from "../modelos/embutidos";
+import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import type { Documento } from "../documento/modelo";
+import { comEspecies } from "../../scripts/ilustracoes-de-prova";
 
 const FIGURA = "Figura 1";
 const TABELA = "Tabela 1";
@@ -136,20 +143,6 @@ describe("o alinhamento da identificação e o da fonte (3n-2a, ideia 18)", () =
   });
 });
 
-/** O documento de prova com três figuras a mais, cada uma com a espécie que o modelo ABNT lista (3n-2a). */
-const comEspecies =
-  (listas: (string | undefined)[]) =>
-  (d: Documento): Documento => {
-    const figura = d.blocos.find((b) => b.tipo === "figura")!;
-    const outra = (especie: string, titulo: string) => ({ ...figura, id: undefined, especie, titulo: [{ texto: titulo }] });
-    const i = d.blocos.indexOf(figura) + 1;
-    const blocos = [...d.blocos.slice(0, i), outra("Fotografia", "Fachada do serviço"), outra("Mapa", "Território atendido"), outra("Fotografia", "Sala de espera"), ...d.blocos.slice(i)];
-    const semListas = d.abertura.blocos.filter((b) => b.tipo !== "listaDeIlustracoes");
-    const sumario = semListas.findIndex((b) => b.tipo === "listaDeTabelas" || b.tipo === "sumario");
-    const novas = listas.map((especie) => (especie ? { tipo: "listaDeIlustracoes" as const, especie } : { tipo: "listaDeIlustracoes" as const }));
-    return { ...d, blocos, abertura: { ...d.abertura, blocos: [...semListas.slice(0, sumario), ...novas, ...semListas.slice(sumario)] } };
-  };
-
 describe("as espécies vindas do modelo (3n-2a, ideia 19)", () => {
   it("ABNT: cada espécie tem a sua contagem (Fotografia 1, Fotografia 2, Mapa 1), e a figura sem espécie continua Figura 1", async () => {
     const pdf = await lerPdf(montar("abnt.txt", {}, comEspecies([])));
@@ -187,5 +180,31 @@ describe("uma lista para cada espécie (3n-2a, ideia 19; decisão 38, item 5)", 
     const { typst } = montar("abnt.txt", {}, comEspecies(["Gráfico", "Mapa"]));
     expect(typst).not.toContain("LISTA DE GRÁFICOS");
     expect(typst).toContain("LISTA DE MAPAS");
+  });
+});
+
+describe("o exemplo para conferir no Windows (testes/exemplos/ilustracoes-por-dentro.apud)", () => {
+  it("abre com as fotografias e o mapa, as três listas e o mapa com a identificação embaixo, e o PDF sai com tudo", async () => {
+    const lido = lerArquivo(readFileSync(join(raiz, "testes", "exemplos", "ilustracoes-por-dentro.apud"), "utf8"));
+    if (!lido.ok) throw new Error(lido.erro);
+    const t = lido.trabalho;
+    expect(t.documento.abertura.blocos.filter((b) => b.tipo === "listaDeIlustracoes").map((b) => (b.tipo === "listaDeIlustracoes" ? (b.especie ?? "todas") : ""))).toEqual([
+      "todas",
+      "Fotografia",
+      "Mapa",
+    ]);
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const typst = documentoParaTypst(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    const pdf = await lerPdf({ doc: t.documento, modelo: n.modelo, typst });
+    expect(paginaCom(pdf, "LISTA DE FOTOGRAFIAS")).toBeGreaterThan(0);
+    expect(paginaCom(pdf, "LISTA DE MAPAS")).toBeGreaterThan(0);
+    // O mapa, no texto (a última página com ele; as primeiras são as listas): a identificação embaixo, logo antes da fonte.
+    const p = pdf[pdf.findLastIndex((x) => textoDa(x).includes("Mapa 1 – Território"))];
+    const mapa = linhaQueComeca(p, "Mapa 1 – Território")!;
+    const fonte = linhas(p).find((l) => l.texto.startsWith("Fonte:") && l.y > mapa.y)!;
+    expect(fonte.y - mapa.y).toBeLessThan(1.5 * CM);
+    // A fotografia, sem a exceção, continua com a identificação em cima (a imagem entre as duas).
+    const foto = linhaQueComeca(p, "Fotografia 1 – Fachada")!;
+    expect(linhas(p).find((l) => l.texto.startsWith("Fonte:") && l.y > foto.y)!.y - foto.y).toBeGreaterThan(3 * CM);
   });
 });

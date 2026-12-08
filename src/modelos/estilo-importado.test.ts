@@ -43,7 +43,7 @@ describe("o modelo da pessoa com um estilo importado (.apudmodelo versão 2)", (
     const { arquivo, modelo } = modeloComEstiloDoZotero("apa.txt", RBCE, PAI_DA_RBCE);
     const json = JSON.parse(arquivo);
     expect(json.versao).toBe(VERSAO_DO_ARQUIVO_DE_MODELO);
-    expect(json.versao).toBe(14);
+    expect(json.versao).toBe(15);
     expect(json.modelo.estilos.map((e: { nome: string }) => e.nome)).toEqual(["revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl"]);
     expect(json.modelo.estilos[1].conteudo).toBe(estiloDoZotero(PAI_DA_RBCE));
     expect(json.modelo.valores.citacoes["estilo csl"]).toEqual({ valor: "revista-brasileira-de-ciencias-do-esporte.csl", origem: "estilo importado: Revista Brasileira de Ciências do Esporte" });
@@ -167,7 +167,7 @@ describe("o trabalho leva uma cópia do estilo (.apud versão 22)", () => {
     const trabalho = trabalhoCom(modelo);
     const escrito = escreverArquivo(trabalho);
     const json = JSON.parse(escrito);
-    expect(json.versao).toBe(42);
+    expect(json.versao).toBe(43);
     expect(json.modelo.estilos.map((e: { nome: string }) => e.nome)).toEqual(["revista-brasileira-de-ciencias-do-esporte.csl", "elsevier-vancouver-author-date.csl"]);
     // Sem nenhum modelo da pessoa por perto: só a cópia.
     const lido = lerArquivo(escrito, () => undefined);

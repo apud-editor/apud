@@ -89,11 +89,13 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * a posição da dedicatória e da epígrafe, a página em branco da Abertura, "texto
  * em página nova", a folha que separa os apêndices e os anexos, o subtítulo, a
  * cidade antes da data, a função e a instituição da banca e as peças novas da
- * folha de aprovação e do artigo). Um arquivo das versões 4 a 13 abre como está (o modelo da pessoa só
+ * folha de aprovação e do artigo; 15: as ilustrações por dentro, 3n-2a: o lugar
+ * da identificação, o alinhamento dela e o da fonte, e "listas" na Lista de
+ * ilustrações). Um arquivo das versões 4 a 14 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 14;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 15;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;
