@@ -9,9 +9,9 @@ import { describe, expect, it } from "vitest";
 import { carregarNorma, mapearImagens } from "../../scripts/prova-lib";
 import { documentoVazio, moverAutor, reordenarAutores, tirarAutor, type Abertura, type DadosDoTrabalho, type Documento, type FaixasDaFolha } from "../documento/modelo";
 import { limparDados } from "../telas/trabalho";
-import { afiliacoesDoTrabalho, marcaDaAfiliacao, marcasEmSobrescrito } from "./afiliacoes";
-import { ocupaAFolha, paginaDeTituloPropria, paginaNovaPodeSair, sobrenomeDoAutor, sobrenomeNoCabecalho, tituloRepetido } from "./abertura";
-import { afiliacoesDaFolha, faixasDaFolha, textoDaPeca } from "./pecas";
+import { afiliacoesDoTrabalho, marcaDaAfiliacao, marcasEmSobrescrito } from "../forma/afiliacoes";
+import { ocupaAFolha, paginaDeTituloPropria, paginaNovaPodeSair, sobrenomeDoAutor, sobrenomeNoCabecalho, tituloRepetido } from "../forma/abertura";
+import { afiliacoesDaFolha, faixasDaFolha, textoDaPeca } from "../forma/pecas";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
 const norma = (arquivo: string, ajustes: Record<string, string> = {}) => carregarNorma(arquivo, ajustes);

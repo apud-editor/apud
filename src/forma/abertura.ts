@@ -4,7 +4,7 @@
 // do trabalho, os rótulos de cada idioma e a data por extenso. Funções puras.
 //
 // A forma de cada elemento na página (medidas, destaques, rótulos da norma)
-// vem do modelo e fica em typst.ts.
+// fica em `folhas.ts` (`formaDaAbertura`, a forma resolvida da 6a-1c).
 
 import {
   ehTexto,
@@ -286,18 +286,6 @@ const IDIOMAS_NO_MODELO: Record<string, string> = { pt: "português", en: "ingl�
  */
 export function nomeDoIdiomaNoModelo(idioma: string): string {
   return IDIOMAS_NO_MODELO[lingua(idioma)] ?? "inglês";
-}
-
-/**
- * O código do idioma para o Typst (hifenização, aspas): "pt-BR" → lang "pt",
- * region "BR". Undefined quando o código não é de um idioma (o "Outro
- * idioma…" da etapa 3j, ou um código estragado): o resumo fica com o idioma
- * do trabalho.
- */
-export function idiomaParaTypst(idioma: string): { lang: string; region?: string } | undefined {
-  const [lang, region] = idioma.split(/[-_]/);
-  if (!/^[a-z]{2,3}$/i.test(lang ?? "") || (region !== undefined && !/^[a-z]{2}$/i.test(region))) return undefined;
-  return { lang: lang.toLowerCase(), ...(region ? { region: region.toUpperCase() } : {}) };
 }
 
 /**

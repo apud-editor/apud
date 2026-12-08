@@ -93,22 +93,19 @@ import {
 import { caminhosDasImagens, imagensDoTrabalho, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
 import {
   afiliacoesDaFolha,
-  ELEMENTO_DA_FOLHA,
-  elementoDaPeca,
   faixasDaFolha,
   membrosDaBanca,
   textoDaPeca,
   tituloEmOutroIdiomaNaFolha,
   type MembroNaFolha,
   type PedacoDaPeca,
-} from "./pecas";
+} from "../forma/pecas";
 import {
   cabecalhoComTituloCurto,
   paginaDeTituloPropria,
   sobrenomeNoCabecalho,
   comecaEmPaginaNovaNaAbertura,
   elementosDaAbertura,
-  idiomaParaTypst,
   linhasDaErrata,
   ocupaAFolha,
   palavrasChave,
@@ -117,11 +114,10 @@ import {
   tituloCurtoDoTrabalho,
   tituloRepetido,
   type ElementoDaAbertura,
-} from "./abertura";
+} from "../forma/abertura";
 import { separarNumero } from "../documento/estrutura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
-import { valorEfetivo } from "../modelos/herdar";
-import { semEspaco, tamanhoDoValor } from "../modelos/valores";
+import { semEspaco } from "../modelos/valores";
 import { formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
 import { alturaDaLinhaEmPontos, espacosDosParagrafos as espacosDaForma, formaDoParagrafo, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
@@ -129,8 +125,8 @@ import type { FormaDaCitacaoLonga } from "../forma/citacoes";
 import type { FormaDaLegenda, FormaDasIlustracoes, FormaDaTabela } from "../forma/ilustracoes";
 import type { FormaDaLista } from "../forma/listas";
 import type { FormaDasNotas } from "../forma/notas";
+import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
-import { valorNoBloco } from "../modelos/excecoes";
 import { emFrenteEVerso, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import { formaDosTitulos, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -152,7 +148,6 @@ import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor,
 import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
 import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
 import { pedacosDaLatina, pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
-import { NIVEIS_DO_SUMARIO } from "../modelos/elementos";
 
 export interface OpcoesDoConversor {
   /** Nome do trabalho, que vai para as propriedades do PDF. */
@@ -192,93 +187,6 @@ export interface OpcoesDoConversor {
 export const MARCA_DO_BLOCO = "apud-bloco";
 export const MARCA_DAS_POSICOES = "apud-posicoes";
 
-// ---------------------------------------------------------------------------
-// Leitura do modelo
-//
-// 6a-1a e 6a-1b: a página, o texto, os títulos, as citações, as notas, as
-// listas, as ilustrações, as referências e o que vem depois do texto já vêm da
-// forma resolvida (src/forma/). Este Leitor, que escreve a medida em Typst,
-// fica só para a Abertura, que passa para lá na 6a-1c.
-
-class Leitor {
-  constructor(readonly modelo: ModeloResolvido) {}
-
-  protected v(elemento: string, propriedade: string) {
-    const v = valorEfetivo(this.modelo, elemento, propriedade);
-    if (!v) throw new Error(`o modelo ${this.modelo.identificacao.nome} não dá valor a “${propriedade}” em ${elemento}`);
-    return v;
-  }
-
-  /** O valor como texto ("justificado", "canto superior direito"). */
-  texto(elemento: string, propriedade: string): string {
-    return this.v(elemento, propriedade).texto;
-  }
-
-  /** Um texto que pode ser "nenhuma" (vazio). */
-  textoOuVazio(elemento: string, propriedade: string): string {
-    const v = this.v(elemento, propriedade).valor;
-    return v.tipo === "texto" ? v.valor : "";
-  }
-
-  /** Uma medida para o Typst: "1.25cm", "12pt". Zero sai como "0pt". */
-  medida(elemento: string, propriedade: string): string {
-    const v = this.v(elemento, propriedade).valor;
-    if (v.tipo !== "medida") throw new Error(`“${propriedade}” em ${elemento} precisa ser uma medida`);
-    return v.numero === 0 ? "0pt" : `${numero(v.numero)}${v.unidade}`;
-  }
-
-  /** Um espaço do modelo (antes, depois, entre as referências): em linhas (com meia linha) ou em pontos (4a-1). */
-  espaco(elemento: string, propriedade: string): TamanhoDoEspaco {
-    return tamanhoDoValor(this.v(elemento, propriedade).valor, `“${propriedade}” em ${elemento}`);
-  }
-
-  /** Um número: entrelinha (1, 1,5, 2), linhas em branco, medida. */
-  numero(elemento: string, propriedade: string): number {
-    const v = this.v(elemento, propriedade).valor;
-    if (v.tipo === "espacamento" || v.tipo === "quantidade" || v.tipo === "medida") return v.numero;
-    throw new Error(`“${propriedade}” em ${elemento} precisa ser um número`);
-  }
-
-  destaque(elemento: string, propriedade: string) {
-    const v = this.v(elemento, propriedade).valor;
-    if (v.tipo !== "destaque") throw new Error(`“${propriedade}” em ${elemento} precisa ser um destaque`);
-    return v;
-  }
-
-  lista(elemento: string, propriedade: string): string[] {
-    const v = this.v(elemento, propriedade).valor;
-    return v.tipo === "lista" ? v.itens : [];
-  }
-
-  sim(elemento: string, propriedade: string): boolean {
-    const v = this.v(elemento, propriedade).valor;
-    return v.tipo === "simnao" && v.valor;
-  }
-
-  /** Uma regra de citação (elemento Citações e referências), como texto. Todo modelo tem um valor (o Em branco dá o neutro). */
-  citacao(chave: string): string {
-    return this.texto("citacoes", chave);
-  }
-}
-
-/** O Leitor de um bloco com exceções "só este": no elemento do bloco, a exceção vem antes do modelo. */
-class LeitorDoBloco extends Leitor {
-  constructor(
-    modelo: ModeloResolvido,
-    private readonly elemento: string,
-    private readonly excecoes: Excecoes,
-  ) {
-    super(modelo);
-  }
-
-  protected v(elemento: string, propriedade: string) {
-    if (elemento !== this.elemento) return super.v(elemento, propriedade);
-    const v = valorNoBloco(this.modelo, elemento, propriedade, this.excecoes);
-    if (!v) throw new Error(`o modelo ${this.modelo.identificacao.nome} não dá valor a “${propriedade}” em ${elemento}`);
-    return v;
-  }
-}
-
 function numero(n: number): string {
   return String(Math.round(n * 1000) / 1000);
 }
@@ -286,6 +194,18 @@ function numero(n: number): string {
 /** Uma medida da forma resolvida para o Typst: "1.25cm", "12pt". Zero sai como "0pt". */
 function medidaTypst(m: Medida): string {
   return m.numero === 0 ? "0pt" : `${numero(m.numero)}${m.unidade}`;
+}
+
+/**
+ * O código do idioma para o Typst (hifenização, aspas): "pt-BR" → lang "pt",
+ * region "BR". Undefined quando o código não é de um idioma (o "Outro
+ * idioma…" da etapa 3j, ou um código estragado): o resumo fica com o idioma
+ * do trabalho.
+ */
+export function idiomaParaTypst(idioma: string): { lang: string; region?: string } | undefined {
+  const [lang, region] = idioma.split(/[-_]/);
+  if (!/^[a-z]{2,3}$/i.test(lang ?? "") || (region !== undefined && !/^[a-z]{2}$/i.test(region))) return undefined;
+  return { lang: lang.toLowerCase(), ...(region ? { region: region.toUpperCase() } : {}) };
 }
 
 /** A fonte pedida e outra com as mesmas medidas, para quando a pedida não estiver instalada. */
@@ -461,7 +381,6 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   const forma = formaResolvida(modeloDoTrabalho, doc.dados.idioma);
   const modelo = forma.modelo;
   const idioma = idiomaDoApud(doc.dados.idioma);
-  const r = new Leitor(modelo);
   const k = forma.texto.entrelinha;
   const entre = `${numero((k - 1) * LINHA_SIMPLES)}em`;
   const passo = `${numero(k * LINHA_SIMPLES)}em`;
@@ -528,7 +447,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // Etapa 3k-2: a ficha catalográfica que não conta também não leva número (antes, repetia o da página de antes),
   // quando o número aparece desde a primeira página contada. Na ABNT padrão o número só aparece no texto, e nada muda.
   const fichaSemNumero =
-    !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && paginaNaoContadaSai(modelo, r.sim("abertura.fichaCatalografica", "contada"));
+    !esconderAteOTexto && elementos.some((el) => el.tipo === "fichaCatalografica") && paginaNaoContadaSai(modelo, forma.abertura.ficha.contada);
   // 3n-1b: a página em branco (a do texto que não mostra o número e a solta da Abertura) e a folha que separa os
   // apêndices ou os anexos sem o número usam a mesma marca da ficha.
   const separaSemNumero = (["apendice", "anexo"] as const).some((tipo) => {
@@ -678,7 +597,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   // do texto (a página de título do artigo, os resumos sem página nova) sai em largura cheia.
   const colunas = forma.pagina.colunas.duas ? `#set page(columns: 2)\n#set columns(gutter: ${medidaTypst(forma.pagina.colunas.espaco)})\n` : "";
   if (elementos.length) {
-    const partes = aberturaParaTypst(doc, elementos, r, medidas, escrita, fichaSemNumero);
+    const partes = aberturaParaTypst(doc, elementos, medidas, escrita, fichaSemNumero);
     for (const parte of colunas ? comAsColunas(partes, colunas, medidas) : partes) l(parte);
     // A marca do começo do texto: daqui em diante o número da página aparece (ABNT).
     l(`#metadata("texto") <apud-texto>`);
@@ -1199,11 +1118,6 @@ function regraDoTituloComExcecao(nivel: NivelDeTitulo, excecoes: Excecoes | unde
 // ---------------------------------------------------------------------------
 // Abertura: os elementos antes do texto
 
-/** Aplica negrito, itálico e sublinhado de uma regra de destaque. As letras ficam como estão. */
-function comDestaque(r: Leitor, elemento: string, propriedade: string, x: string): string {
-  return aplicarDestaque(r.destaque(elemento, propriedade), x);
-}
-
 /** O título do trabalho, com o subtítulo depois de dois-pontos. `destacar` vale só para o título. */
 function tituloParaTypst(doc: Documento, destacar: (x: string) => string): string {
   const titulo = escaparTexto(doc.dados.titulo.trim());
@@ -1263,13 +1177,13 @@ const mesmoDestaque = (a?: Destaque, b?: Destaque) =>
  * com o destaque do rótulo, e os parágrafos embaixo, com o alinhamento e o
  * recuo do texto, na ordem da APA (ORCID, vínculo, declarações, contato).
  */
-function notaDoAutorParaTypst(paragrafos: string[], l: LeitorDoBloco, el: string, r: Leitor, tamanho?: string): string {
-  const rotulo = l.texto(el, "rótulo").trim();
-  const d = l.destaque(el, "destaque do rótulo");
-  const posicao = ALINHAMENTO_DA_PECA[l.texto(el, "posição")] ?? "center";
+function notaDoAutorParaTypst(paragrafos: string[], nota: FormaDaNotaDoAutor, posicaoDaPeca: string, m: Medidas, tamanho?: string): string {
+  const rotulo = nota.rotulo;
+  const d = nota.destaqueDoRotulo;
+  const posicao = ALINHAMENTO_DA_PECA[posicaoDaPeca] ?? "center";
   const corpo = paragrafos.map((p) => `[${escaparTexto(p)}]`).join("\n  parbreak()\n  ");
   const comRotulo = rotulo ? `align(${posicao})[${aplicarDestaque(d, d.maiusculas ? `#upper[${escaparTexto(rotulo)}]` : escaparTexto(rotulo))}]\n  ` : "";
-  return `{\n  ${tamanho ? `set text(size: ${tamanho})\n  ` : ""}${comRotulo}set par(first-line-indent: (amount: ${r.medida("texto", "recuo da primeira linha")}, all: true), justify: ${r.texto("texto", "alinhamento") === "justificado"})\n  set align(${ALINHAMENTO_DO_TEXTO[r.texto("texto", "alinhamento")] ?? "left"})\n  ${corpo}\n}`;
+  return `{\n  ${tamanho ? `set text(size: ${tamanho})\n  ` : ""}${comRotulo}set par(first-line-indent: (amount: ${medidaTypst(m.forma.texto.recuo)}, all: true), justify: ${m.forma.texto.alinhamento === "justificado"})\n  set align(${ALINHAMENTO_DO_TEXTO[m.forma.texto.alinhamento] ?? "left"})\n  ${corpo}\n}`;
 }
 
 /**
@@ -1279,11 +1193,11 @@ function notaDoAutorParaTypst(paragrafos: string[], l: LeitorDoBloco, el: string
  * instituição na linha de baixo. A linha tem a largura do modelo e fica na
  * posição da peça; o texto fica alinhado com ela.
  */
-function bancaParaTypst(membros: MembroNaFolha[], l: LeitorDoBloco, el: string, peca: { posicao: string; tamanho: string; entre: string }, m: Medidas): string {
-  const rotulo = l.textoOuVazio(el, "rótulo").trim();
-  const d = l.destaque(el, "destaque do rótulo");
-  const largura = l.medida(el, "largura da linha");
-  const espaco = l.espaco(el, "espaço para a assinatura");
+function bancaParaTypst(membros: MembroNaFolha[], banca: FormaDaBanca, peca: { posicao: string; tamanho: string; entre: string }, m: Medidas): string {
+  const rotulo = banca.rotulo;
+  const d = banca.destaqueDoRotulo;
+  const largura = medidaTypst(banca.larguraDaLinha);
+  const espaco = banca.espacoParaAssinatura;
   const meioParaDireita = peca.posicao === "do meio para a direita";
   const lado = meioParaDireita ? "left" : (ALINHAMENTO_DA_PECA[peca.posicao] ?? "center");
   const noLugar = (x: string) => (meioParaDireita ? `pad(left: 50%, ${x})` : `align(${lado}, ${x})`);
@@ -1314,7 +1228,6 @@ const ALINHAMENTO_DO_TEXTO: Record<string, string> = { "à esquerda": "left", ju
  */
 function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha | undefined, doc: Documento, m: Medidas, e: Escrita, noAlto = false): string {
   const modelo = m.modelo;
-  const r = new Leitor(modelo);
   const faixas = faixasDaFolha(modelo, folha, arrumadas, doc.dados);
   const tamanhoDoTexto = medidaTypst(m.forma.texto.tamanho);
   // Etapa 3k-1b: as afiliações da folha, com os números sobrescritos (APA) ou as chamadas das notas (ABNT).
@@ -1336,19 +1249,18 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
       .join("");
   };
   const preparar = (p: PecaDaFolha): PecaNaFolha | undefined => {
-    const el = elementoDaPeca(p, folha);
-    const l = new LeitorDoBloco(modelo, el, p.excecoes ?? {});
+    const f = m.forma.abertura.daPeca(p, folha);
     const base = {
       peca: p,
-      posicao: l.texto(el, "posição"),
-      afastar: l.sim(el, "afastar"),
-      espacoAntes: l.espaco(el, "espaço antes"),
-      tamanho: l.medida(el, "tamanho"),
-      entre: entreLinhas(l.numero(el, "entrelinha")),
+      posicao: f.posicao,
+      afastar: f.afastar,
+      espacoAntes: f.espacoAntes,
+      tamanho: medidaTypst(f.tamanho),
+      entre: entreLinhas(f.entrelinha),
     };
     if (p.tipo === "logo") {
       const achada = e.imagem(p.imagem);
-      const largura = l.medida(el, "largura");
+      const largura = medidaTypst(f.largura!);
       const codigo = achada
         ? `image(${texto(achada.caminho)}, width: ${largura})`
         : `rect(width: ${largura}, height: ${largura}, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Logo não encontrada no arquivo]))`;
@@ -1359,18 +1271,18 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
     // A afiliação na nota de rodapé (ABNT) não ocupa lugar: ela sai no pé da página, pelas chamadas dos autores.
     if (!t.linhas.length || t.emNota) return undefined;
     if (p.tipo === "dado" && p.campo === "notaDoAutor") {
-      return { ...base, codigo: notaDoAutorParaTypst(t.linhas, l, el, r, base.tamanho !== tamanhoDoTexto ? base.tamanho : undefined), logo: false, bloco: true };
+      return { ...base, codigo: notaDoAutorParaTypst(t.linhas, f.notaDoAutor!, f.posicao, m, base.tamanho !== tamanhoDoTexto ? base.tamanho : undefined), logo: false, bloco: true };
     }
     // Etapa 3j: a banca, com a linha da assinatura de cada membro (menos quando a pessoa escreveu diferente só aqui).
     if (p.tipo === "dado" && p.campo === "banca" && !t.soAqui) {
       const membros = membrosDaBanca(doc.dados, modelo, folha);
-      return { ...base, codigo: bancaParaTypst(membros, l, el, base, m), logo: false, bloco: true };
+      return { ...base, codigo: bancaParaTypst(membros, f.banca!, base, m), logo: false, bloco: true };
     }
-    const d = l.destaque(el, "destaque");
+    const d = f.destaque!;
     const linhas = (t.pedacos ? t.pedacos.map((ps) => ps.map(pedacoParaTypst).join("")) : t.linhas.map(escaparTexto)).join(" \\\n");
     const comMaiusculas = d.maiusculas ? `#upper[${linhas}]` : linhas;
     // 3n-1b (decisão 38, item 3): o subtítulo na linha de baixo do título, com os dois-pontos no fim do título.
-    const subtituloEmbaixo = p.tipo === "dado" && p.campo === "titulo" && l.texto(el, "subtítulo") === "na linha de baixo";
+    const subtituloEmbaixo = p.tipo === "dado" && p.campo === "titulo" && f.subtituloNaLinhaDeBaixo === true;
     return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false, bruto: comMaiusculas, destaque: d, ...(subtituloEmbaixo ? { subtituloEmbaixo } : {}) };
   };
 
@@ -1449,7 +1361,7 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
   // embaixo da outra, num grupo só (sem o "afastar" nem o espaço do Meio, que dividem a página inteira).
   if (noAlto) return codigoDoGrupo(FAIXAS.flatMap((f) => faixas[f].map(preparar)).filter((p): p is PecaNaFolha => !!p));
 
-  const [acimaDoMeio, abaixoDoMeio] = ESPACO_DO_MEIO[r.texto(ELEMENTO_DA_FOLHA[folha], "posição do meio")];
+  const [acimaDoMeio, abaixoDoMeio] = ESPACO_DO_MEIO[m.forma.abertura.posicaoDoMeio(folha)];
   const linhas: string[] = [];
   const celulas: string[] = [];
   const vazio = (altura: string) => {
@@ -1499,20 +1411,20 @@ const ALINHAMENTO_DA_PECA: Record<string, string> = { "à esquerda": "left", cen
  * Sem o arquivo, a página fica em branco. Com "contada: não", a página não
  * entra na contagem (como a capa).
  */
-function fichaParaTypst(ficha: FichaCatalografica, r: Leitor, m: Medidas, e: Escrita, semNumero = false): string {
-  const el = "abertura.fichaCatalografica";
+function fichaParaTypst(ficha: FichaCatalografica, m: Medidas, e: Escrita, semNumero = false): string {
+  const f = m.forma.abertura.ficha;
   // 3n-1a: em frente e verso, a ficha conta (ela é o verso da folha de rosto).
-  const naoConta = paginaNaoContadaSai(r.modelo, r.sim(el, "contada")) ? "\n#counter(page).update(n => n - 1)" : "";
+  const naoConta = paginaNaoContadaSai(m.modelo, f.contada) ? "\n#counter(page).update(n => n - 1)" : "";
   const achada = ficha.imagem ? e.imagem(ficha.imagem) : undefined;
   let corpo = "";
   if (achada && ehPaginaInteira(achada.imagem)) {
     // A página inteira: da borda do papel, por cima das margens.
     corpo = naPaginaInteira(achada.caminho, m);
   } else if (achada) {
-    const lugar = { "no pé da página": "bottom", "no meio da página": "horizon", "no alto da página": "top" }[r.texto(el, "posição na página")] ?? "bottom";
-    corpo = `align(${lugar} + center, image(${texto(achada.caminho)}, width: ${r.medida(el, "largura")}))`;
+    const lugar = { "no pé da página": "bottom", "no meio da página": "horizon", "no alto da página": "top" }[f.posicaoNaPagina] ?? "bottom";
+    corpo = `align(${lugar} + center, image(${texto(achada.caminho)}, width: ${medidaTypst(f.largura)}))`;
   } else if (ficha.imagem) {
-    corpo = `align(bottom + center, rect(width: ${r.medida(el, "largura")}, height: 7.5cm, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Ficha não encontrada no arquivo])))`;
+    corpo = `align(bottom + center, rect(width: ${medidaTypst(f.largura)}, height: 7.5cm, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Ficha não encontrada no arquivo])))`;
   }
   // A marca da página sem número (etapa 3k-2), dentro da folha, para cair na mesma página.
   const marca = semNumero ? `[#metadata(none)<${ETIQUETA_SEM_NUMERO}>]\n  ` : "";
@@ -1575,11 +1487,11 @@ function posicaoDaFolhaCurta(posicao: string): { vertical: "top" | "horizon" | "
 function epigrafeNoTextoParaTypst(b: Epigrafe, m: Medidas, e: Escrita): string {
   const ps = b.paragrafos.filter((p) => p.some((t) => t.texto.trim()));
   if (!ps.length && !b.autoria.trim()) return "";
-  const r = new Leitor(m.modelo);
+  const epigrafe = m.forma.abertura.epigrafe;
   const justificado = m.forma.texto.alinhamento === "justificado";
-  const autoria = r.sim("abertura.epigrafe", "autoria") && b.autoria.trim() ? `\n\n#align(right)[${escaparTexto(b.autoria.trim())}]` : "";
+  const autoria = epigrafe.autoria && b.autoria.trim() ? `\n\n#align(right)[${escaparTexto(b.autoria.trim())}]` : "";
   const corpo = `{\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre}, first-line-indent: 0pt)\n  [${ps.map((p) => trechosParaTypst(p, e)).join("\n\n")}${autoria}]\n}`;
-  const { recuada } = posicaoDaFolhaCurta(r.texto("abertura.epigrafe", "posição"));
+  const { recuada } = posicaoDaFolhaCurta(epigrafe.posicao);
   return `#block(width: 100%, below: ${m.entre}, ${recuada ? `pad(left: 50%, ${corpo})` : corpo})\n`;
 }
 
@@ -1595,7 +1507,8 @@ function paginaEmBrancoParaTypst(b: PaginaEmBranco, m: Medidas): string {
   return `#page[\n${marca}${naoConta}]\n`;
 }
 
-function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: Leitor, m: Medidas, e: Escrita, fichaSemNumero = false): string[] {
+function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: Medidas, e: Escrita, fichaSemNumero = false): string[] {
+  const abertura = m.forma.abertura;
   const justificado = m.forma.texto.alinhamento === "justificado";
   const partes: string[] = [];
   const contarACapa = m.forma.pagina.numeracao.contarACapa;
@@ -1651,41 +1564,41 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         partes.push(comAContagemDasNotas(folha(folhaEmFaixasParaTypst("folhaDeAprovacao", el.faixas, doc, m, e))));
         break;
       case "errata":
-        partes.push(errataParaTypst(el.bloco, r, m));
+        partes.push(errataParaTypst(el.bloco, m));
         break;
       case "fichaCatalografica":
-        partes.push(fichaParaTypst(el.bloco, r, m, e, fichaSemNumero));
+        partes.push(fichaParaTypst(el.bloco, m, e, fichaSemNumero));
         break;
       case "dedicatoria":
       case "epigrafe": {
         // NBR 14724: no pé da página, do meio para a direita, sem título. Desde a 3n-1b (ideia 17), a posição é
         // regra: em cima, no meio, embaixo, ou embaixo e recuada à direita (a de sempre).
         const el2 = el.bloco;
-        const autoria = el.tipo === "epigrafe" && r.sim("abertura.epigrafe", "autoria") && el.bloco.autoria.trim() ? `\n\n#align(right)[${escaparTexto(el.bloco.autoria.trim())}]` : "";
+        const autoria = el.tipo === "epigrafe" && abertura.epigrafe.autoria && el.bloco.autoria.trim() ? `\n\n#align(right)[${escaparTexto(el.bloco.autoria.trim())}]` : "";
         const corpo = `{\n  set par(justify: ${justificado}, leading: ${m.entre}, spacing: ${m.entre})\n  [${paragrafos(el2.paragrafos)}${autoria}]\n}`;
-        const { vertical, recuada } = posicaoDaFolhaCurta(r.texto(`abertura.${el.tipo}`, "posição"));
+        const { vertical, recuada } = posicaoDaFolhaCurta(abertura[el.tipo].posicao);
         partes.push(folha(`align(${vertical}, ${recuada ? `pad(left: 50%, ${corpo})` : corpo})`));
         break;
       }
       case "agradecimentos": {
-        const rotulo = r.texto("abertura.agradecimentos", "título");
+        const rotulo = abertura.agradecimentos.titulo;
         partes.push(`${rotuloDeSecao(rotulo, m)}\n${paragrafos(el.bloco.paragrafos)}\n#pagebreak()\n`);
         break;
       }
       case "resumo":
         // 3n-1b (NBR 6022): com o título em outro idioma numa folha, o resumo em outro idioma não o repete.
-        partes.push(resumoParaTypst(el.resumo, r, m, e, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc.abertura, m.modelo, doc.dados)));
+        partes.push(resumoParaTypst(el.resumo, m, e, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc.abertura, m.modelo, doc.dados)));
         break;
       case "sumario":
-        partes.push(sumarioParaTypst(doc, r, m));
+        partes.push(sumarioParaTypst(doc, m));
         break;
       case "listaDeIlustracoes":
       case "listaDeTabelas":
-        partes.push(listaDeIlustracoesParaTypst(el.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes", r, m, e, el.tipo === "listaDeIlustracoes" ? el.especie : undefined));
+        partes.push(listaDeIlustracoesParaTypst(el.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes", m, e, el.tipo === "listaDeIlustracoes" ? el.especie : undefined));
         break;
       case "listaDeSiglas":
       case "listaDeSimbolos":
-        partes.push(listaDeSiglasParaTypst(el.bloco, r, m));
+        partes.push(listaDeSiglasParaTypst(el.bloco, m));
         break;
     }
   });
@@ -1715,7 +1628,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
   // 3n-1b (decisão 38, item 9): no artigo em ABNT (NBR 6022), o texto começa logo depois do resumo, na mesma página.
   // Só depois de um elemento que não ocupa a folha inteira (o resumo, o sumário...).
   const ultimo = elementos[elementos.length - 1];
-  const textoEmPaginaNova = r.texto("abertura", "texto em página nova");
+  const textoEmPaginaNova = abertura.textoEmPaginaNova;
   const semPaginaNova = textoEmPaginaNova === "não" || (textoEmPaginaNova === "menos em artigo" && m.tipoDoTrabalho === "artigo");
   if (ultimo && semPaginaNova && !ocupaAFolha(ultimo.tipo, m.modelo)) {
     partes[partes.length - 1] = partes[partes.length - 1].replace(/\n?#pagebreak\(\)\n$/, "\n");
@@ -1742,16 +1655,14 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
  * O rótulo de cada idioma vem do modelo (o Em branco tem os de português,
  * inglês, espanhol, francês, italiano e alemão; um idioma sem rótulo usa o do inglês).
  */
-function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita, semOTitulo = false): string {
+function resumoParaTypst(resumo: Resumo, m: Medidas, e: Escrita, semOTitulo = false): string {
+  const f = m.forma.abertura.resumo;
   // Os rótulos do modelo para o idioma, ou os escritos pela pessoa (o resumo em "Outro idioma…", etapa 3j).
-  const { rotulo, rotuloDasPalavrasChave: rotuloDasPalavras } = rotulosDoResumo(r.modelo, resumo);
-  const k = r.numero("abertura.resumo", "entrelinha");
+  const { rotulo, rotuloDasPalavrasChave: rotuloDasPalavras } = rotulosDoResumo(m.modelo, resumo);
+  const k = f.entrelinha;
   const entre = entreLinhas(k);
   const passo = `${numero(k * LINHA_SIMPLES)}em`;
-  const recuo = (elemento: string) => r.medida(elemento, "recuo da primeira linha");
-  const separador = r.texto("abertura.resumo.palavrasChave", "separador") as "ponto e vírgula" | "vírgula" | "ponto";
-  const final = r.texto("abertura.resumo.palavrasChave", "final") as "ponto" | "nenhum";
-  const palavras = palavrasChave(resumo.palavrasChave, separador, final);
+  const palavras = palavrasChave(resumo.palavrasChave, f.palavrasChave.separador, f.palavrasChave.final);
   // Num idioma que o Apud não conhece, o resumo fica com o idioma do trabalho (as aspas e a hifenização).
   const idioma = idiomaParaTypst(resumo.idioma);
   const justificado = m.forma.texto.alinhamento === "justificado";
@@ -1760,15 +1671,15 @@ function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita, semO
     rotuloDeSecao(rotulo, m),
     `#{`,
     idioma ? `  set text(lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""})` : "",
-    `  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${recuo("abertura.resumo")}, all: true))`,
+    `  set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${medidaTypst(f.recuo)}, all: true))`,
     `  [${trechosParaTypst(resumo.trechos, e)}]`,
   ];
   if (palavras) {
-    const n = r.espaco("abertura.resumo.palavrasChave", "espaço antes");
+    const n = f.palavrasChave.espacoAntes;
     linhas.push(`  parbreak()`);
     if (!semEspaco(n)) linhas.push(`  v(${espacoTypst(n, passo)})`);
-    linhas.push(`  set par(first-line-indent: (amount: ${recuo("abertura.resumo.palavrasChave")}, all: true))`);
-    linhas.push(`  [${comDestaque(r, "abertura.resumo.palavrasChave", "destaque do rótulo", escaparTexto(rotuloDasPalavras))} ${escaparTexto(palavras)}]`);
+    linhas.push(`  set par(first-line-indent: (amount: ${medidaTypst(f.palavrasChave.recuo)}, all: true))`);
+    linhas.push(`  [${aplicarDestaque(f.palavrasChave.destaqueDoRotulo, escaparTexto(rotuloDasPalavras))} ${escaparTexto(palavras)}]`);
   }
   linhas.push(`}`, `#pagebreak()`, "");
   return linhas.filter((x) => x !== "").join("\n") + "\n";
@@ -1783,14 +1694,12 @@ function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita, semO
  * as entradas de cada nível; com os valores de sempre ("como no título",
  * alinhadas), o código sai igual.
  */
-function sumarioParaTypst(doc: Documento, r: Leitor, m: Medidas): string {
-  const rotulo = r.texto("abertura.sumario", "título");
+function sumarioParaTypst(doc: Documento, m: Medidas): string {
+  const f = m.forma.abertura.sumario;
+  const rotulo = f.titulo;
   // 3n-2b: o destaque de cada nível no sumário, quando não é "como no título" (as maiúsculas valem como escritas).
   const doNivel = new Map<number, string>();
-  for (const n of NIVEIS_DO_SUMARIO) {
-    const v = valorEfetivo(m.modelo, "abertura.sumario", `destaque, nível ${n}`)?.valor;
-    if (v?.tipo === "destaque") doNivel.set(n, destaqueDoTituloTypst(v, "x", v.maiusculas));
-  }
+  for (const [n, d] of f.destaquesPorNivel) doNivel.set(n, destaqueDoTituloTypst(d, "x", d.maiusculas));
   const base = doNivel.size ? "destaque-no-sumario" : "destaque-do-titulo";
   // Um título com destaque próprio ("só este") sai no sumário com o destaque dele, não o do nível (etapa 3d),
   // menos quando o sumário dá ao nível um destaque próprio (3n-2b).
@@ -1811,9 +1720,8 @@ function sumarioParaTypst(doc: Documento, r: Leitor, m: Medidas): string {
     return [proprio ? proprio(`[${escaparTexto(n)}]`) : `${base}(${b.nivel}, [${escaparTexto(n)}])`];
   });
   // 3n-2b: as entradas recuadas por nível, um recuo a mais a cada nível (o número continua na coluna dele).
-  const recuadas = r.texto("abertura.sumario", "entradas") === "recuadas por nível";
-  const naEntrada = (x: string) => (recuadas ? `pad(left: (it.level - 1) * ${r.medida("abertura.sumario", "recuo de cada nível")}, ${x})` : x);
-  const ligacao = r.texto("abertura.sumario", "ligação até a página") === "nenhuma" ? "h(1fr)" : "box(width: 1fr, repeat(gap: 0.15em)[.])";
+  const naEntrada = (x: string) => (f.entradasRecuadas ? `pad(left: (it.level - 1) * ${medidaTypst(f.recuoDeCadaNivel)}, ${x})` : x);
+  const ligacao = f.ligacaoPontilhada ? "box(width: 1fr, repeat(gap: 0.15em)[.])" : "h(1fr)";
   // Sem títulos de destaque próprio, o destaque de cada linha é o do nível.
   const d = (x: string) => (proprios.length ? `d(${x})` : `${base}(it.level, ${x})`);
   return [
@@ -1836,7 +1744,7 @@ function sumarioParaTypst(doc: Documento, r: Leitor, m: Medidas): string {
     // O número e um espaço até a largura do mais longo (sem caixa, para ficar na mesma linha de base); as linhas seguintes do título ficam sob a primeira letra.
     `    block(above: ${m.entre}, below: ${m.entre}, ${naEntrada(`link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao} #${paginaNoSumario(m)}])`)})`,
     `  }`,
-    `  outline(title: none, depth: ${r.numero("abertura.sumario", "níveis")})`,
+    `  outline(title: none, depth: ${f.niveis})`,
     `}`,
     `#pagebreak()`,
     "",
@@ -1852,12 +1760,12 @@ function sumarioParaTypst(doc: Documento, r: Leitor, m: Medidas): string {
  * etiqueta que cada figura e tabela leva; cada linha é um link para ela.
  * Só o texto do título entra (sem as citações e as notas).
  */
-function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medidas, e: Escrita, especie?: string): string {
-  const el = qual === "tabelas" ? "abertura.listas.tabelas" : "abertura.listas.ilustracoes";
-  const ligacao = r.texto("abertura.listas", "ligação até a página") === "nenhuma" ? "h(1fr)" : "box(width: 1fr, repeat(gap: 0.15em)[.])";
+function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, m: Medidas, e: Escrita, especie?: string): string {
+  const f = m.forma.abertura.listas;
+  const ligacao = f.ligacaoPontilhada ? "box(width: 1fr, repeat(gap: 0.15em)[.])" : "h(1fr)";
   // 3n-2a: a lista de uma espécie só traz só aquela espécie, com o título dela ("Lista de gráficos").
   const itens = [...m.numeros.values()].filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)));
-  const tituloDaLista = especie ? palavraNoIdioma(m.modelo, tituloDaListaDaEspecie(especie)) : r.texto(el, "título");
+  const tituloDaLista = especie ? palavraNoIdioma(m.modelo, tituloDaListaDaEspecie(especie)) : qual === "tabelas" ? f.tituloDasTabelas : f.tituloDasIlustracoes;
   const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numeroEscrito}`)}${escaparTexto(m.ilustracoes.separador)}]`;
   const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter(ehTexto), { ...e, termos: undefined });
   return [
@@ -1887,10 +1795,10 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medi
  * que se lê e o que se deve ler dividem o resto. O cabeçalho se repete quando a
  * tabela passa de página. No Word, é uma tabela com as mesmas colunas.
  */
-function errataParaTypst(errata: Errata, r: Leitor, m: Medidas): string {
-  const el = "abertura.errata";
-  const [folha, linha, onde, leia] = r.lista(el, "colunas");
-  const todos = r.texto(el, "fios") === "todos os fios";
+function errataParaTypst(errata: Errata, m: Medidas): string {
+  const f = m.forma.abertura.errata;
+  const [folha, linha, onde, leia] = f.colunas;
+  const todos = f.todosOsFios;
   const so = (ts: TrechoDeTexto[]) => soTextoParaTypst(ts);
   const celulas = linhasDaErrata(errata).flatMap((l) => [`[${escaparTexto(l.folha.trim())}]`, `[${escaparTexto(l.linha.trim())}]`, `[${so(l.ondeSeLe)}]`, `[${so(l.leiaSe)}]`]);
   const cabecalho = [folha, linha, onde, leia].map((c) => `[${escaparTexto(c ?? "")}]`).join(", ");
@@ -1898,7 +1806,7 @@ function errataParaTypst(errata: Errata, r: Leitor, m: Medidas): string {
   const fios = todos ? "stroke: 0.5pt" : "stroke: none";
   const linhasDeFora = todos ? "" : ", table.hline(y: 0, stroke: 0.5pt), table.hline(y: 1, stroke: 0.5pt), table.hline(stroke: 0.5pt)";
   return [
-    rotuloDeSecao(r.texto(el, "título"), m),
+    rotuloDeSecao(f.titulo, m),
     `#{`,
     `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
     `  [${referencia}]`,
@@ -1919,13 +1827,13 @@ function errataParaTypst(errata: Errata, r: Leitor, m: Medidas): string {
  * do modelo: as siglas em ordem alfabética; os símbolos na ordem em que a
  * pessoa escreveu (a do texto). No Word, é uma tabela sem fios de duas colunas.
  */
-function listaDeSiglasParaTypst(lista: ListaDeSiglas, r: Leitor, m: Medidas): string {
-  const el = lista.tipo === "listaDeSiglas" ? "abertura.listas.siglas" : "abertura.listas.simbolos";
-  const pares = paresEmOrdem(lista, r.texto(el, "ordem") === "alfabética");
-  const destaque = r.destaque(el, "destaque do termo");
+function listaDeSiglasParaTypst(lista: ListaDeSiglas, m: Medidas): string {
+  const f = lista.tipo === "listaDeSiglas" ? m.forma.abertura.siglas : m.forma.abertura.simbolos;
+  const pares = paresEmOrdem(lista, f.ordemAlfabetica);
+  const destaque = f.destaqueDoTermo;
   const celulas = pares.flatMap((p) => [`[${aplicarDestaque(destaque, soTextoParaTypst(p.termo))}]`, `[${soTextoParaTypst(p.significado)}]`]);
   return [
-    rotuloDeSecao(r.texto(el, "título"), m),
+    rotuloDeSecao(f.titulo, m),
     `#{`,
     `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
     `  grid(columns: (auto, 1fr), column-gutter: 1.5em, row-gutter: ${m.entre}, ${celulas.join(", ")})`,

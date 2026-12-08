@@ -6,7 +6,7 @@
 import { describe, expect, it } from "vitest";
 import { carregarNorma, carregarPerfil } from "../../scripts/prova-lib";
 import { aberturaVazia, dadosVazios, type Abertura, type DadosDoTrabalho, type FolhaMontada, type PecaDaFolha } from "../documento/modelo";
-import { elementoDaPeca } from "../conversor/pecas";
+import { elementoDaPeca } from "../forma/pecas";
 import { painelDoElemento } from "../modelos/painel";
 import { aberturaComExcecoes, alvoNaAbertura, ELEMENTO_DO_CABECALHO } from "./alvo-da-abertura";
 import {

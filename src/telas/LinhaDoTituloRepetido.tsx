@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Abertura, Bloco, DadosDoTrabalho } from "../documento/modelo";
-import { tituloRepetido } from "../conversor/abertura";
+import { tituloRepetido } from "../forma/abertura";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { HistoricoDoTituloRepetido, naoRepetirAqui, repetirAqui, type TituloRepetidoDoDocumento } from "./titulo-repetido";
 

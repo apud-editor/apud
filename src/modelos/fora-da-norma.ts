@@ -20,8 +20,8 @@
 
 import { ehFolhaMontada, FAIXAS, textosDosBlocos, type Documento, type Excecoes, type NomeDaFaixa } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
-import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/abertura";
-import { elementoDaPeca } from "../conversor/pecas";
+import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../forma/abertura";
+import { elementoDaPeca } from "../forma/pecas";
 import { atalho as definicaoDoAtalho, propriedade as definicaoDaPropriedade } from "./elementos";
 import { avisoDeEscolha, avisoDeNorma, ELEMENTO_DA_NOTA, elementoDoBloco, valorNoBloco } from "./excecoes";
 import { deOndeVem, valorEfetivo } from "./herdar";

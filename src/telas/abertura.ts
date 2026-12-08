@@ -8,7 +8,7 @@
 // As peças mostram os dados do trabalho (decisão do Francisco, 24/11/2026: um
 // dado só). Mudar o autor na capa muda na folha de rosto e nas Configurações ›
 // Dados, porque é o mesmo dado. As peças que aparecem e as faixas delas são
-// as mesmas do PDF (conversor/pecas.ts). Mover, formatar, pôr e apagar peças
+// as mesmas do PDF (forma/pecas.ts). Mover, formatar, pôr e apagar peças
 // (parte 3c-2) fica em pecas.ts; a tela delas, em FolhaEmFaixas.tsx.
 
 import {
@@ -44,8 +44,8 @@ import {
   paginaNovaPodeSair,
   PODEM_FICAR_SEM_PAGINA_NOVA,
   tituloCurtoDoTrabalho,
-} from "../conversor/abertura";
-import { faixasDaFolha as faixasDasPecas, GRUPO_DAS_PECAS, linhasDoDado } from "../conversor/pecas";
+} from "../forma/abertura";
+import { faixasDaFolha as faixasDasPecas, GRUPO_DAS_PECAS, linhasDoDado } from "../forma/pecas";
 import { ENTRADAS_DO_SUMARIO, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { comPersonalizar, type LinhaDaJanelinha } from "../editor/janelinha";
 import { valorEfetivo } from "../modelos/herdar";
@@ -522,7 +522,7 @@ const PARTES_DA_AFILIACAO = [
 /**
  * As peças de cada folha, em três faixas, na ordem em que saem no PDF. As
  * faixas são as do modelo ou as que a pessoa arrumou (a mesma conta do PDF,
- * conversor/pecas.ts), com a logo e os textos a mais, e as três aparecem
+ * forma/pecas.ts), com a logo e os textos a mais, e as três aparecem
  * mesmo vazias. Na página de título da APA (etapa 3h-2), a nota do autor fica
  * no Pé e o resto no Topo, quando o modelo não diz outra coisa.
  */

@@ -9,15 +9,17 @@
 // valor que o trabalho não usa nunca é procurado.
 //
 // Um grupo por arquivo: pagina.ts, texto.ts, titulos.ts, citacoes.ts,
-// notas.ts, listas.ts, ilustracoes.ts (com tabelas.ts), referencias.ts e
-// depois.ts (e, na 6a-1c, a Abertura). O "só este" de um bloco é uma função
-// do grupo (doNivel, daCitacao, daNota, daLista, doBloco).
+// notas.ts, listas.ts, ilustracoes.ts (com tabelas.ts), referencias.ts,
+// depois.ts e folhas.ts (a Abertura; o que sai nela e o texto das peças ficam
+// em abertura.ts, pecas.ts e afiliacoes.ts). O "só este" de um bloco é uma
+// função do grupo (doNivel, daCitacao, daNota, daLista, doBloco, daPeca).
 
 import type { Excecoes } from "../documento/modelo";
 import { modeloNoIdioma } from "../modelos/idiomas";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { enfaseDepoisDoDestaque, formaDaCitacaoLonga, type FormaDaCitacaoLonga } from "./citacoes";
 import { formaDoDepois, type FormaDoDepois } from "./depois";
+import { formaDaAbertura, type FormaDaAbertura } from "./folhas";
 import { formaDasIlustracoes, type FormaDasIlustracoes } from "./ilustracoes";
 import { formaDaLista, type FormaDaLista } from "./listas";
 import { formaDasNotas, type FormaDasNotas } from "./notas";
@@ -54,6 +56,7 @@ export interface FormaResolvida {
   readonly ilustracoes: FormaDasIlustracoes;
   readonly referencias: FormaDasReferencias;
   readonly depois: FormaDoDepois;
+  readonly abertura: FormaDaAbertura;
 }
 
 /** A forma resolvida do modelo do trabalho, no idioma dele (o código do idioma, como em `DadosDoTrabalho.idioma`). */
@@ -73,6 +76,7 @@ export function formaResolvida(modeloDoTrabalho: ModeloResolvido, idioma?: strin
   preguicoso(forma, "ilustracoes", () => formaDasIlustracoes(modelo));
   preguicoso(forma, "referencias", () => formaDasReferencias(modelo));
   preguicoso(forma, "depois", () => formaDoDepois(modelo));
+  preguicoso(forma, "abertura", () => formaDaAbertura(modelo));
   return forma;
 }
 

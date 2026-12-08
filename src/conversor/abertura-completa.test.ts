@@ -23,8 +23,9 @@ import { foraDaNormaNasEscolhas, foraDaNormaNoTrabalho } from "../modelos/fora-d
 import { valorEfetivo } from "../modelos/herdar";
 import { limparDados } from "../telas/trabalho";
 import { descreverLugar, paraOndeIr } from "../telas/fora-da-norma-lista";
-import { elementosDaAbertura, idiomaParaTypst, pedidoNoModelo, rotulosDoResumo, tituloRepetido } from "./abertura";
-import { faixasDoModelo, linhasDoDado, membrosDaBanca, textoDaPeca } from "./pecas";
+import { elementosDaAbertura, pedidoNoModelo, rotulosDoResumo, tituloRepetido } from "../forma/abertura";
+import { idiomaParaTypst } from "./typst";
+import { faixasDoModelo, linhasDoDado, membrosDaBanca, textoDaPeca } from "../forma/pecas";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 
 const abnt = carregarModelo("abnt.txt");
