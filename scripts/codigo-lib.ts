@@ -1098,7 +1098,72 @@ export const CASOS: CasoDeCodigo[] = [
     descricao: "o documento de prova em ABNT com o índice de assuntos (3n-2b, NBR 6034:2004): só os assuntos, sem subtítulo, com o título ÍNDICE DE ASSUNTOS",
     codigo: () => codigo(provaComo(comIndiceRemissivo("assuntos")), "abnt.txt", {}, { titulo: "Documento de prova" }),
   },
+  {
+    nome: "titulos-tamanho-por-nivel-abnt",
+    descricao:
+      "o documento de prova num modelo de faculdade feito da ABNT com 14 pt no nível 1 e 13 pt no nível 2 (3n-2c, ideia 16), e 16 pt só no título “O serviço de saúde mental”: os outros níveis no tamanho do texto",
+    codigo: () =>
+      codigoComModeloDaPessoa(
+        modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [
+          ["titulos.nivel1", "tamanho", "14 pt"],
+          ["titulos.nivel2", "tamanho", "13 pt"],
+        ]),
+        {},
+        comExcecaoNoBloco(tituloQueComeca("O serviço de saúde mental"), { tamanho: "16 pt" }),
+      ),
+  },
+  {
+    nome: "titulos-tamanho-por-nivel-apa",
+    descricao: "o documento de prova num modelo de revista feito da APA com 14 pt nos níveis 4 e 5 (3n-2c, ideia 16): o título que corre no parágrafo ganha o tamanho, e o texto do parágrafo fica no do texto",
+    codigo: () =>
+      codigoComModeloDaPessoa(
+        modeloDaPessoaCom("apa.txt", "Modelo da revista", [
+          ["titulos.nivel4", "tamanho", "14 pt"],
+          ["titulos.nivel5", "tamanho", "14 pt"],
+        ]),
+      ),
+  },
+  {
+    nome: "espaco-entre-paragrafos-abnt",
+    descricao:
+      "o documento de prova num modelo de faculdade feito da ABNT com 6 pt antes e 12 pt depois do parágrafo (3n-2c, ideia 15), somados entre dois parágrafos, e 2 linhas antes só no primeiro parágrafo da conclusão; a citação longa fica como na ABNT",
+    codigo: () =>
+      codigoComModeloDaPessoa(
+        modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [
+          ["texto", "espaço antes", "6 pt"],
+          ["texto", "espaço depois", "12 pt"],
+        ]),
+        {},
+        comExcecaoNoBloco(primeiroParagrafoDepoisDe("Considerações finais"), { "espaço antes": "2 linhas" }),
+      ),
+  },
+  {
+    nome: "sub-lista-sob-o-texto-abnt",
+    descricao: "o documento de prova num modelo de faculdade feito da ABNT com a sub-lista “sob o texto da alínea” (3n-2c; decisão 38, item 7): a sub-lista vai dentro da alínea de cima, e o marcador fica sob a primeira letra do texto dela",
+    codigo: () => codigoComModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [["listas", "recuo a mais da sub-lista", "sob o texto da alínea"]])),
+  },
 ];
+
+/** O texto corrido de um bloco com trechos (vazio nos outros). */
+function textoDoBloco(b: Documento["blocos"][number]): string {
+  return "trechos" in b && Array.isArray(b.trechos) ? b.trechos.map((t) => ("texto" in t ? t.texto : "")).join("") : "";
+}
+/** O documento com um "só este" no bloco que `onde` acha (o índice dele na lista dos blocos). */
+function comExcecaoNoBloco(onde: (blocos: Documento["blocos"]) => number, excecoes: Record<string, string>) {
+  return (d: Documento): Documento => {
+    const i = onde(d.blocos);
+    if (i < 0) throw new Error("o bloco do caso não está no documento de prova");
+    return { ...d, blocos: d.blocos.map((b, k) => (k === i ? ({ ...b, excecoes: { ...("excecoes" in b ? b.excecoes : {}), ...excecoes } } as typeof b) : b)) };
+  };
+}
+/** O título que começa com o texto dado. */
+const tituloQueComeca = (comeco: string) => (blocos: Documento["blocos"]) => blocos.findIndex((b) => b.tipo === "titulo" && textoDoBloco(b).startsWith(comeco));
+/** O primeiro parágrafo depois do título que começa com o texto dado. */
+const primeiroParagrafoDepoisDe = (comeco: string) => (blocos: Documento["blocos"]) => {
+  const t = tituloQueComeca(comeco)(blocos);
+  const p = t < 0 ? -1 : blocos.findIndex((b, k) => k > t && b.tipo === "paragrafo");
+  return p;
+};
 
 /** Um PDF de mentira para o gabarito: o código só leva o caminho da imagem, que vem do código e do formato. */
 function pdfDeMentira(id: string): Imagem {
