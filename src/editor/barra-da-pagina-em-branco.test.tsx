@@ -31,7 +31,7 @@ describe("a barra da página em branco", () => {
     editor?.destroy();
     div.remove();
   });
-  const caixa = (texto: string) => [...div.querySelectorAll("label")].find((l) => l.textContent?.includes(texto))?.querySelector("input") ?? null;
+  const caixa = (texto: string) => Array.from(div.querySelectorAll("label")).find((l) => l.textContent?.includes(texto))?.querySelector("input") ?? null;
   // O editor põe um parágrafo vazio depois de um bloco que não se escreve: só o primeiro bloco interessa.
   const blocos = () => blocosDoEditor(editor.getJSON()).slice(0, 1);
 
