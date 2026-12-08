@@ -1197,8 +1197,14 @@ function escreverTitulos(l: (s?: string) => void, r: Leitor, m: Medidas) {
   l(`  else { x }`);
   l(`}`);
   for (const linha of regraDosTitulos("destaque-do-titulo(it.level, x)", "posicao-do-titulo(it.level, corpo)", antes, depois, m)) l(linha);
-  // Os títulos não têm tamanho próprio: usam o da fonte do texto.
-  l(`#show heading: set text(size: ${r.medida("titulos", "tamanho")}, weight: "regular")`);
+  // O tamanho dos Títulos (o do texto, se o modelo não diz outro) e, desde a 3n-2c
+  // (ideia 16), o de cada nível que o modelo escreve diferente.
+  const tamanho = r.medida("titulos", "tamanho");
+  l(`#show heading: set text(size: ${tamanho}, weight: "regular")`);
+  for (let nivel = 1; nivel <= 5; nivel++) {
+    const proprio = r.medida(`titulos.nivel${nivel}`, "tamanho");
+    if (proprio !== tamanho) l(`#show heading.where(level: ${nivel}): set text(size: ${proprio})`);
+  }
 }
 
 /**
@@ -1208,13 +1214,16 @@ function escreverTitulos(l: (s?: string) => void, r: Leitor, m: Medidas) {
  * Undefined quando o título não tem exceção dessas.
  */
 function regraDoTituloComExcecao(nivel: NivelDeTitulo, excecoes: Excecoes | undefined, m: Medidas): string[] | undefined {
-  if (!excecoes || !Object.keys(excecoes).some((k) => k === "destaque" || k === "posição" || k === "maiúsculas sozinho")) return undefined;
-  const r = new Leitor(m.modelo);
+  if (!excecoes) return undefined;
   const el = `titulos.nivel${nivel}`;
+  // 3n-2c: o tamanho "só este", depois das outras regras (a que vem depois vale).
+  const tamanho = excecoes.tamanho !== undefined ? [`#show heading: set text(size: ${new LeitorDoBloco(m.modelo, el, excecoes).medida(el, "tamanho")})`] : [];
+  if (!Object.keys(excecoes).some((k) => k === "destaque" || k === "posição" || k === "maiúsculas sozinho")) return tamanho.length ? tamanho : undefined;
+  const r = new Leitor(m.modelo);
   const destaque = valorNoBloco(m.modelo, el, "destaque", excecoes)!.valor;
   const posicao = valorNoBloco(m.modelo, el, "posição", excecoes)!.texto;
   if (destaque.tipo !== "destaque") throw new Error(`“destaque” em ${el} precisa ser um destaque`);
-  return regraDosTitulos(destaqueDoTituloTypst(destaque, "x", vaiEmMaiusculas(m.modelo, nivel, excecoes)), posicaoDoTituloTypst(posicao, "corpo", m), r.espaco("titulos", "espaço antes"), r.espaco("titulos", "espaço depois"), m);
+  return [...regraDosTitulos(destaqueDoTituloTypst(destaque, "x", vaiEmMaiusculas(m.modelo, nivel, excecoes)), posicaoDoTituloTypst(posicao, "corpo", m), r.espaco("titulos", "espaço antes"), r.espaco("titulos", "espaço depois"), m), ...tamanho];
 }
 
 // ---------------------------------------------------------------------------
@@ -2852,7 +2861,11 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Trecho[], m: Medidas, e: 
     destaque?.tipo === "destaque"
       ? `#${destaqueDoTituloTypst(destaque, `[${corpo}]`, vaiEmMaiusculas(m.modelo, titulo.nivel, ex))}`
       : `#destaque-do-titulo(${titulo.nivel}, [${corpo}])`;
-  return `${destacado} ${trechosParaTypst(paragrafo, e)}\n`;
+  // 3n-2c (ideia 16): o título que corre no parágrafo tem o tamanho do nível só quando ele é outro que o do texto.
+  const el = `titulos.nivel${titulo.nivel}`;
+  const tamanho = new LeitorDoBloco(m.modelo, el, ex ?? {}).medida(el, "tamanho");
+  const noTamanho = tamanho === new Leitor(m.modelo).medida("texto", "tamanho") ? destacado : `#text(size: ${tamanho})[${destacado}]`;
+  return `${noTamanho} ${trechosParaTypst(paragrafo, e)}\n`;
 }
 
 /** Tira do começo do título o número que a pessoa escreveu ("1.1 "). */
