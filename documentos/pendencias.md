@@ -38,8 +38,6 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 
 5. **As telas da 3n-2c** (3n-4c; o que já existe por dentro está em `documentos/estado/3n-2c.md`): o espaço antes e depois no ⚙ do parágrafo (o padrão está em `linhaDeEspacoAntesEDepois`, `src/editor/janelinha.ts`), o tamanho no ⚙ do título e "sob o texto da alínea" no ⚙ da lista. No Painel e no Editor de modelo, as três já estão.
 
-6. **"Como no texto" no "recuo dos parágrafos seguintes" da citação longa** (achado na 3n-2c): o modelo aceita o valor, mas o conversor para o Typst falha ("não dá valor a “recuo dos parágrafos seguintes” em citacaoLonga"), porque o Texto não tem essa regra; o que se quer é o "recuo da primeira linha" do Texto. Nenhum modelo do Apud usa o valor hoje. A correção é pequena e vale em qualquer parte do conversor (Opus).
-
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
 1. **No sumário do Word, tirar o ponto do fim dos títulos 4 e 5 da APA**, na 6a (provas; documentos/consulta/prova-v2-word.md).

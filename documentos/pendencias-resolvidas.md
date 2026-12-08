@@ -288,6 +288,9 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O sumário com estilo e recuo próprios** (decisão 37, ideia 20): o destaque de cada nível e as entradas recuadas por nível, por dentro; os botões do destaque ficam na 3n-4c.
 - **O índice remissivo** (decisão 37, ideia 35; NBR 6034:2004): a marca do termo no texto e o bloco do índice depois do texto, com os assuntos e os nomes, os subcabeçalhos, o "ver", o "ver também" e as páginas que mudam sozinhas, por dentro; as telas ficam na 3n-4c.
 
+## Resolvidas na correção do "como no texto" no recuo dos parágrafos seguintes, entre a 3n-2b e a 3n-2c (08/12/2026)
+- **O "como no texto" no recuo dos parágrafos seguintes da citação longa quebrava o PDF e o Word** (achado na 3n-2c, ao mostrar a linha no Painel): a herança procurava no Texto a mesma regra, que ele não tem; agora segue o recuo da primeira linha do Texto, no modelo, nas escolhas do trabalho e no "só esta".
+
 ## Resolvidas na 3n-2c, o texto por dentro (08/12/2026)
 - **O tamanho dos títulos por nível** (decisão 37, ideia 16; pendência 2 do grupo 3n): o conversor escreve o tamanho de cada nível só quando ele é diferente, com "só este" no título; o título dos níveis 4 e 5 da APA, que corre no parágrafo, também. A linha "Tamanho" de cada nível entrou no Painel.
 - **O espaço antes e depois do parágrafo** (decisão 37, ideia 15; pendência 1 do grupo 3n): o conversor lê o espaço do Texto nos parágrafos (somados entre dois parágrafos, como no Word), com "só este" no parágrafo; o Em branco escreve o espaço da citação longa e das palavras-chave, e a cópia dos .apud antigos fica como era. As duas linhas entraram no Painel do parágrafo.

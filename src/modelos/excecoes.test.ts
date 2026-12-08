@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { carregarModelo } from "../../scripts/prova-lib";
 import { aplicarAjustes } from "./ajustes";
+import { valorEfetivo } from "./herdar";
 import {
   chaveDaEscolha,
   conferirExcecoes,
@@ -84,6 +85,14 @@ describe("a herança: exceção do bloco, senão o elemento, senão o de cima", 
 
   it("um recuo “como no texto” na exceção vira o recuo do Texto", () => {
     expect(valorNoBloco(abnt, "paragrafo", "recuo da primeira linha", { "recuo da primeira linha": "como no texto" })?.texto).toBe("1,25 cm");
+  });
+
+  it("o recuo dos parágrafos seguintes da citação “como no texto” vira o recuo da primeira linha do Texto (o Texto não tem “seguintes”)", () => {
+    const seguintes = "recuo dos parágrafos seguintes";
+    const { modelo } = aplicarAjustes(abnt, { "Citação longa › recuo dos parágrafos seguintes": "como no texto" });
+    expect(valorEfetivo(modelo!, "citacaoLonga", seguintes)?.texto).toBe("1,25 cm");
+    expect(valorNoBloco(abnt, "citacaoLonga", seguintes, { [seguintes]: "como no texto" })).toMatchObject({ texto: "1,25 cm", de: "este bloco" });
+    expect(valorNoBloco(apa, "citacaoLonga", seguintes, { [seguintes]: "como no texto" })?.texto).toBe("1,27 cm");
   });
 
   it("a escolha do trabalho fica entre o modelo e a exceção", () => {
