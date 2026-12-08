@@ -191,15 +191,24 @@ export function valorProprio(modelo: ModeloResolvido, elemento: string, propried
 }
 
 /**
+ * A regra do Texto que um "como no texto" segue: em geral a mesma; o recuo
+ * dos parágrafos seguintes da citação longa segue o recuo da primeira linha
+ * (o Texto não tem "parágrafos seguintes").
+ */
+const NO_TEXTO: Readonly<Record<string, string>> = { "recuo dos parágrafos seguintes": "recuo da primeira linha" };
+export const propriedadeNoTexto = (propriedade: string): string => NO_TEXTO[propriedade] ?? propriedade;
+
+/**
  * O valor que vale para o elemento: o dele, ou o do elemento de cima mais
- * perto que tiver. Um recuo "como no texto" vira o recuo do Texto.
+ * perto que tiver. Um recuo "como no texto" vira o recuo do Texto
+ * (`propriedadeNoTexto`).
  */
 export function valorEfetivo(modelo: ModeloResolvido, elemento: string, propriedade: string): ValorNoModelo | undefined {
   for (const e of linhagem(elemento)) {
     const v = modelo.valores.get(e.id)?.get(propriedade);
     if (!v) continue;
     if (v.valor.tipo === "opcao" && v.valor.valor === COMO_NO_TEXTO && e.id !== "texto") {
-      return valorEfetivo(modelo, "texto", propriedade);
+      return valorEfetivo(modelo, "texto", propriedadeNoTexto(propriedade));
     }
     return v;
   }

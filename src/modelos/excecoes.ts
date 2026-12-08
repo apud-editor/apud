@@ -18,7 +18,7 @@
 import type { Bloco, Excecoes } from "../documento/modelo";
 import { listarComE, normalizar } from "../perfis/texto";
 import { atalho as definicaoDoAtalho, caminho, elemento as definicaoDoElemento, propriedade as definicaoDaPropriedade } from "./elementos";
-import { deOndeVem, valorEfetivo } from "./herdar";
+import { deOndeVem, propriedadeNoTexto, valorEfetivo } from "./herdar";
 import type { ModeloResolvido, ValorNoModelo } from "./tipos";
 import { COMO_NO_TEXTO } from "./valores";
 
@@ -186,14 +186,15 @@ function excecaoDe(excecoes: Excecoes | undefined, propriedade: string): string 
 
 /**
  * O valor que vale para um bloco: a exceção dele, senão o do elemento, senão o
- * de um elemento de cima. Um recuo "como no texto" vira o recuo do Texto.
+ * de um elemento de cima. Um recuo "como no texto" vira o recuo do Texto
+ * (`propriedadeNoTexto`).
  */
 export function valorNoBloco(modelo: ModeloResolvido, elemento: string, propriedade: string, excecoes?: Excecoes): ValorNoModelo | undefined {
   const escrito = excecaoDe(excecoes, propriedade);
   const daExcecao = escrito === undefined ? undefined : valorDaExcecao(elemento, propriedade, escrito);
   if (!daExcecao) return valorEfetivo(modelo, elemento, propriedade);
   if (daExcecao.valor.tipo === "opcao" && daExcecao.valor.valor === COMO_NO_TEXTO) {
-    const doTexto = valorEfetivo(modelo, "texto", propriedade);
+    const doTexto = valorEfetivo(modelo, "texto", propriedadeNoTexto(propriedade));
     return doTexto && { ...doTexto, origem: ORIGEM_DA_EXCECAO, de: DE_ESTE_BLOCO };
   }
   return daExcecao;
