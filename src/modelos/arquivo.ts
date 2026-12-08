@@ -37,7 +37,7 @@ import type { Situacao } from "../perfis/tipos";
 import { FORMATOS_DE_IMAGEM, type Imagem } from "../documento/modelo";
 import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
-import { ELEMENTOS, atalho, propriedade } from "./elementos";
+import { ELEMENTOS, NIVEIS_DO_SUMARIO, atalho, propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
 import { COMO_NO_ESTILO } from "./valores";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
@@ -777,6 +777,39 @@ export const PROPRIEDADES_NOVAS_DA_3N_2A: ReadonlyArray<readonly [string, string
  */
 export function copiaDaVersao42(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_2A);
+}
+
+/**
+ * As propriedades novas da 3n-2b: as maiúsculas do apêndice e do anexo, o
+ * destaque de cada nível e as entradas do sumário, e as regras do índice
+ * remissivo (que deixou de ser guardado).
+ */
+export const PROPRIEDADES_NOVAS_DA_3N_2B: ReadonlyArray<readonly [string, string]> = [
+  ["depois.apendice", "maiúsculas"],
+  ["depois.anexo", "maiúsculas"],
+  ...NIVEIS_DO_SUMARIO.map((n) => ["abertura.sumario", `destaque, nível ${n}`] as const),
+  ["abertura.sumario", "entradas"],
+  ["abertura.sumario", "recuo de cada nível"],
+  ...[
+    "existe",
+    "título dos assuntos",
+    "título dos nomes",
+    "título do índice geral",
+    "subtítulo dos assuntos",
+    "subtítulo dos nomes",
+    "recuo do subcabeçalho",
+    "destaque das remissivas",
+    "páginas seguidas",
+  ].map((p) => ["depois.indice", p] as const),
+];
+
+/**
+ * A cópia do modelo de um arquivo até a versão 43 ganha as propriedades da 3n-2b
+ * no valor do Em branco (o título todo em maiúsculas, o sumário como no título e
+ * alinhado, o índice do Em branco): o PDF sai igual, porque o arquivo não tem índice.
+ */
+export function copiaDaVersao43(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_2B);
 }
 
 /**

@@ -15,7 +15,7 @@
 //   │             Dedicatória, Epígrafe, Agradecimentos, Resumo (› Palavras-chave),
 //   │             Sumário, Listas de ilustrações e siglas (› Ilustrações,
 //   │             › Tabelas, › Siglas, › Símbolos), e o guardado: Lombada
-//   ├ Depois do texto › Glossário, Apêndice, Anexo, Índice (guardado)
+//   ├ Depois do texto › Glossário, Apêndice, Anexo, Índice
 //   └ Citações e referências
 //
 // Cada elemento declara as suas propriedades, em quatro grupos (ver tipos.ts).
@@ -29,6 +29,7 @@
 // valores ficam nos modelos (pasta modelos/).
 
 import { ESQUEMA_ABNT, ELEMENTOS_DO_TEXTO } from "../perfis/esquema-abnt";
+import type { ListaDoIndice } from "../documento/modelo";
 import { REGRAS_DE_CITACAO } from "./citacoes";
 import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
@@ -99,6 +100,10 @@ export const SEPARADORES_DA_PARTE = ["travessão", "meia-risca", "hífen", "pont
 export const MAIUSCULAS_DA_PARTE = ["no título todo", "só no rótulo"] as const;
 
 /** 3n-2b (ideia 20): os níveis do sumário que têm um destaque próprio. */
+/** 3n-2b: a regra do título de cada índice, pela lista que o bloco monta. */
+export const TITULOS_DO_INDICE: Readonly<Record<ListaDoIndice, string>> = { todos: "título do índice geral", assuntos: "título dos assuntos", nomes: "título dos nomes" };
+/** 3n-2b (NBR 6034:2004): as páginas seguidas do índice, juntas com hífen ("23-27") ou uma por uma. */
+export const PAGINAS_SEGUIDAS = ["juntas", "uma por uma"] as const;
 export const NIVEIS_DO_SUMARIO = [1, 2, 3, 4, 5] as const;
 /**
  * 3n-2b (ideia 20): as entradas do sumário. Alinhadas: os títulos começam
@@ -1060,7 +1065,24 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     descricao: "O texto de outra pessoa depois das referências: “ANEXO A — TÍTULO”. A letra é do Apud, na ordem do texto.",
     propriedades: [...partesDepoisDoTexto(), ...daNorma("anexo", "anexo, título", "anexo, referências")],
   },
-  guardado("depois.indice", "Índice", "depois", "índice", "índice, norma"),
+  {
+    id: "depois.indice",
+    nome: "Índice",
+    pai: "depois",
+    descricao: "O índice remissivo (NBR 6034): os termos marcados no texto, em ordem alfabética, com as páginas onde saem.",
+    propriedades: [
+      existe(),
+      montagem("título dos assuntos", texto()),
+      montagem("título dos nomes", texto()),
+      montagem("título do índice geral", texto()),
+      montagem("subtítulo dos assuntos", texto()),
+      montagem("subtítulo dos nomes", texto()),
+      aparencia("recuo do subcabeçalho", medida("cm", 0, 3)),
+      aparencia("destaque das remissivas", destaque()),
+      montagem("páginas seguidas", opcao(...PAGINAS_SEGUIDAS)),
+      ...daNorma("índice", "índice, norma"),
+    ],
+  },
   {
     id: "citacoes",
     nome: "Citações e referências",

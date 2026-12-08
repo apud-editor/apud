@@ -485,6 +485,21 @@ maiúsculas: no título todo             | NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (o 
 == Depois do texto › Índice ==
 índice: opcional                        | NBR 14724:2024 (UFV 2026) | desligada
 índice, norma: NBR 6034                 | NBR 14724:2024 (UFV 2026) | desligada
+# 3n-2b: o índice remissivo (NBR 6034:2004). O título diz o que o índice traz;
+# no geral, os assuntos e os nomes ficam separados. A ordem é alfabética,
+# palavra por palavra (NBR 6033), e o Apud a faz. Cada entrada numa linha, com
+# as páginas separadas por vírgula e as seguidas ligadas por hífen ("12, 23-27,
+# 47"); o subcabeçalho na linha de baixo, recuado; "ver" e "ver também" em
+# destaque. O artigo no começo e o nome invertido ("Freud, Sigmund") ficam com
+# a pessoa, na forma do termo.
+título dos assuntos: ÍNDICE DE ASSUNTOS | NBR 6034:2004 (“Índice de assuntos”) | ajustável
+título dos nomes: ÍNDICE ONOMÁSTICO     | NBR 6034:2004 (“Índice onomástico”) | ajustável
+título do índice geral: ÍNDICE DE ASSUNTOS E NOMES | NBR 6034:2004 (como “Índice de autores e assuntos”) | ajustável
+subtítulo dos assuntos: Assuntos        | NBR 6034:2004, que pede as categorias separadas | ajustável
+subtítulo dos nomes: Nomes              | NBR 6034:2004, que pede as categorias separadas | ajustável
+recuo do subcabeçalho: 0,5 cm           | NBR 6034:2004, que não fixa o recuo | ajustável
+destaque das remissivas: itálico        | NBR 6034:2004 (“ver” e “ver também” em destaque) | ajustável
+páginas seguidas: juntas                | NBR 6034:2004 (“23-27”)
 
 == Citações e referências ==
 # O sistema de chamada (14a): autor e data, (Silva, 2019), ou numérico, (1). No

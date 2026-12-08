@@ -56,6 +56,7 @@ import { TitulosDoTrabalho, tirarNumerosEscritos } from "./titulos";
 import { destacar } from "./destaque";
 import { numeraSozinho } from "../modelos/titulos";
 import { textoNoModelo } from "../modelos/embutidos";
+import { TITULOS_DO_INDICE } from "../modelos/elementos";
 import { rotuloDaParte } from "./partes-na-tela";
 import { AjustesDoBloco, ControleDosAjustes, QuadroNaBarra, type MudarTodos } from "./Ajustes";
 import { chamadaComANota, type ReferenciasDasNotas } from "../citacoes/notas";
@@ -1229,6 +1230,8 @@ function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho, aoEsconder 
                 </>
               ) : t.glossario ? (
                 (modelo && textoNoModelo(modelo, "depois.glossario", "título")) || "Glossário"
+              ) : t.indiceRemissivo ? (
+                (modelo && textoNoModelo(modelo, "depois.indice", TITULOS_DO_INDICE[t.indiceRemissivo])) || "Índice"
               ) : t.parte ? (
                 <>
                   {parte?.texto ?? (t.parte.tipo === "anexo" ? `Anexo ${t.parte.letra}` : `Apêndice ${t.parte.letra}`)}

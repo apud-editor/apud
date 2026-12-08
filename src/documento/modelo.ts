@@ -185,11 +185,26 @@ export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
 /** Marcas dentro do texto. Itálico, por exemplo, para palavras estrangeiras. */
 export type Marca = "negrito" | "italico" | "sobrescrito";
 
+/**
+ * A marca do termo do índice remissivo (3n-2b, NBR 6034:2004; versão 44): o
+ * pedaço de texto conta como uma ocorrência do termo, na página onde sai. Sem
+ * `forma`, o termo é o próprio texto; a forma é a da entrada ("Freud, Sigmund",
+ * "Mercúrio (planeta)"). Com `sub`, conta no subcabeçalho da entrada. Sem
+ * `tipo`, é um assunto; "nome", um nome (o índice onomástico).
+ */
+export interface TermoDoIndice {
+  forma?: string;
+  sub?: string;
+  tipo?: "nome";
+}
+
 /** Um pedaço de texto com as mesmas marcas. */
 export interface TrechoDeTexto {
   texto: string;
   /** Sempre na ordem negrito, italico, sobrescrito. Ausente quando não há marcas. */
   marcas?: Marca[];
+  /** O termo do índice remissivo (3n-2b): pedaços vizinhos com a mesma marca são uma ocorrência só. */
+  indice?: TermoDoIndice;
 }
 
 /** Uma citação no meio do texto. Ela não tem marcas: a forma vem da norma. */
@@ -660,6 +675,35 @@ export interface Glossario {
   excecoes?: Excecoes;
 }
 
+/** Os índices que o bloco monta (3n-2b): os dois juntos (o índice geral), só os assuntos ou só os nomes. */
+export const LISTAS_DO_INDICE = ["todos", "assuntos", "nomes"] as const;
+export type ListaDoIndice = (typeof LISTAS_DO_INDICE)[number];
+
+/**
+ * Uma remissiva do índice (NBR 6034:2004): "ver" leva de um termo que não se
+ * usa ao que se usa, sem páginas ("Psicanálise ver Teoria psicanalítica");
+ * "ver também" (`tambem`) liga dois termos que têm páginas, e sai depois das
+ * páginas de `de`. Os dois lados são a forma da entrada, como no índice.
+ */
+export interface Remissiva {
+  de: string;
+  para: string;
+  tambem?: true;
+}
+
+/**
+ * O índice remissivo (3n-2b, NBR 6034:2004; versão 44), depois do texto: o
+ * título e as entradas em ordem alfabética, com as páginas onde cada termo
+ * marcado sai. Dois blocos fazem o índice de assuntos e o onomástico.
+ */
+export interface Indice {
+  tipo: "indice";
+  lista: ListaDoIndice;
+  remissivas?: Remissiva[];
+  /** "Só este": { "página nova": "não" }. */
+  excecoes?: Excecoes;
+}
+
 /**
  * Os blocos do texto. A epígrafe (3n-1b, decisão 38 item 8; versão 42) é a mesma
  * da Abertura, no começo de um capítulo: os parágrafos e a autoria, recuada como a
@@ -679,6 +723,7 @@ export type Bloco =
   | Tabela
   | ParteDepoisDoTexto
   | Glossario
+  | Indice
   | Epigrafe;
 
 /** Os tipos de bloco que começam uma parte depois do texto e terminam a de antes. */
@@ -1236,6 +1281,7 @@ export function textosDosBlocos(blocos: Bloco[]): Trecho[][] {
       case "paginaEmBranco":
       case "espaco":
       case "referencias":
+      case "indice":
         break;
     }
   }

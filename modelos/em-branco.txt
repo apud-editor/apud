@@ -487,6 +487,20 @@ folha que separa: não                    | Em branco
 folha que separa, texto: ANEXOS          | Em branco
 folha que separa, número: aparece        | Em branco
 
+== Depois do texto › Índice ==
+# 3n-2b (NBR 6034:2004): o índice remissivo, com os termos marcados no texto.
+# Um bloco faz o índice dos assuntos, o dos nomes ou o geral (os dois, cada um
+# com o seu subtítulo). As páginas seguidas saem juntas ("23-27").
+existe: sim                              | Em branco
+título dos assuntos: Índice de assuntos  | Em branco
+título dos nomes: Índice onomástico      | Em branco
+título do índice geral: Índice de assuntos e nomes | Em branco
+subtítulo dos assuntos: Assuntos         | Em branco
+subtítulo dos nomes: Nomes               | Em branco
+recuo do subcabeçalho: 0,5 cm            | Em branco
+destaque das remissivas: itálico         | Em branco
+páginas seguidas: juntas                 | Em branco
+
 == Citações e referências ==
 # Etapa 5a-3: a lista única de regras de citação e referência. Cada regra que o
 # Apud aplica tem aqui o valor neutro: o que vale quando a norma não diz nada

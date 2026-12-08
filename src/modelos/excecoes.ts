@@ -66,6 +66,7 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   "titulos.repetido": ["repetir no começo do texto"],
   referencias: ["página nova"],
   "depois.glossario": ["página nova"],
+  "depois.indice": ["página nova"],
   "depois.apendice": ["página nova"],
   "depois.anexo": ["página nova"],
 };
@@ -98,6 +99,8 @@ export function elementoDoBloco(b: Bloco): string | undefined {
       return "referencias";
     case "glossario":
       return "depois.glossario";
+    case "indice":
+      return "depois.indice";
     case "apendice":
       return "depois.apendice";
     case "anexo":

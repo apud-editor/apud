@@ -55,6 +55,7 @@ import {
   ehTexto,
   type Epigrafe,
   type Glossario,
+  type Indice,
   type PaginaEmBranco,
   type Errata,
   type ListaDeSiglas,
@@ -135,13 +136,14 @@ import {
   type NumeroDaIlustracao,
 } from "../modelos/ilustracoes";
 import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documento/partes";
+import { entradasDoIndice, etiquetaDaOcorrencia, etiquetasDoIndice, ocorrenciasNoTexto, type EntradaDoIndice } from "../documento/indice";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
 import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from "../citacoes/lista";
 import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
 import { notasPeloApud, pedacosDaLatina, pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
 import { EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES } from "../modelos/citacoes";
-import { LUGARES_DAS_NOTAS, NIVEIS_DO_SUMARIO, NUMERACOES_DAS_NOTAS, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
+import { LUGARES_DAS_NOTAS, NIVEIS_DO_SUMARIO, NUMERACOES_DAS_NOTAS, SINAIS_DOS_SEPARADORES, TITULOS_DO_INDICE } from "../modelos/elementos";
 
 /** Altura da linha simples, em "em" (vezes o tamanho da fonte), como no Word. */
 const LINHA_SIMPLES = 1.15;
@@ -617,6 +619,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     notas: medidas.notasComExcecao,
     formaDasNotas,
     notasDeFim: { contagem: 0, numeros: new Map(), entradas: [] },
+    ...(doc.blocos.some((b) => b.tipo === "indice") ? { termos: etiquetasDoIndice(doc.blocos) } : {}),
     referencia: (alvo) => {
       const n = alvos.get(alvo);
       if (!n) return escaparTexto(REFERENCIA_SEM_ALVO);
@@ -695,7 +698,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   for (let i = 0; i < doc.blocos.length; i++) {
     const b = doc.blocos[i];
     const capitulo = b.tipo === "titulo" && b.nivel === 1;
-    const depoisDoTexto = b.tipo === "referencias" || b.tipo === "glossario" || ehParteDepoisDoTexto(b);
+    const depoisDoTexto = b.tipo === "referencias" || b.tipo === "glossario" || b.tipo === "indice" || ehParteDepoisDoTexto(b);
     if (formaDasNotas.lugar === "capitulo" && (capitulo || depoisDoTexto)) fecharAsNotasDeFim();
     if (fimDoTrabalho && depoisDoTexto && !notasDoTrabalhoSairam) {
       fecharAsNotasDeFim();
@@ -1878,7 +1881,7 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medi
   const itens = [...m.numeros.values()].filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)));
   const tituloDaLista = especie ? tituloDaListaDaEspecie(especie) : r.texto(el, "título");
   const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numeroEscrito}`)}${escaparTexto(m.ilustracoes.separador)}]`;
-  const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter(ehTexto), e);
+  const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter(ehTexto), { ...e, termos: undefined });
   return [
     rotuloDeSecao(tituloDaLista, r),
     `#{`,
@@ -2095,6 +2098,11 @@ interface Escrita {
   naNota?: boolean;
   /** Num lugar sem nota (14d, textosSemNota): os títulos e a identificação das ilustrações. */
   semNota?: boolean;
+  /**
+   * As etiquetas dos termos do índice remissivo (3n-2b; documento/indice.ts), quando o trabalho tem o bloco do
+   * índice: cada ocorrência deixa uma marca com a etiqueta, e o índice lê as páginas. Sem o mapa, nada sai.
+   */
+  termos?: Map<string, string>;
   /** A numeração e o lugar das notas, e as notas de fim que ainda não saíram (14d-2). */
   formaDasNotas: FormaDasNotas;
   notasDeFim: NotasDeFim;
@@ -2314,8 +2322,10 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g).
       const fora = m.dentroDeParte.has(b) ? ", outlined: false" : "";
       const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${trechosParaTypst(trechos, { ...e, semNota: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
+      // 3n-2b: os termos do índice do título deixam a marca depois do heading (dentro dele, o sumário a repetiria).
+      const termos = e.termos ? [...marcasDosTermos(b.trechos, e.termos).values()].join("") : "";
       const regra = regraDoTituloComExcecao(b.nivel, b.excecoes, m);
-      return regra ? `#[\n${regra.join("\n")}\n${titulo}\n]\n` : `${titulo}\n`;
+      return regra ? `#[\n${regra.join("\n")}\n${titulo}${termos}\n]\n` : `${titulo}${termos}\n`;
     }
     case "lista":
       return listaDoBlocoParaTypst(b, m, e) + "\n";
@@ -2343,6 +2353,8 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       return parteParaTypst(b, m, e);
     case "glossario":
       return glossarioParaTypst(b, m, e);
+    case "indice":
+      return indiceParaTypst(b, m, e);
   }
 }
 
@@ -2354,8 +2366,8 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
  * "menos em artigo"), o glossário, o apêndice e o anexo, com o "só este".
  */
 function comecaEmPaginaNovaDepoisDoTexto(b: Bloco, m: Medidas): boolean {
-  if (b.tipo !== "referencias" && b.tipo !== "glossario" && !ehParteDepoisDoTexto(b)) return false;
-  const el = b.tipo === "referencias" ? "referencias" : b.tipo === "glossario" ? "depois.glossario" : b.tipo === "apendice" ? "depois.apendice" : "depois.anexo";
+  if (b.tipo !== "referencias" && b.tipo !== "glossario" && b.tipo !== "indice" && !ehParteDepoisDoTexto(b)) return false;
+  const el = b.tipo === "referencias" ? "referencias" : b.tipo === "glossario" ? "depois.glossario" : b.tipo === "indice" ? "depois.indice" : b.tipo === "apendice" ? "depois.apendice" : "depois.anexo";
   const v = valorNoBloco(m.modelo, el, "página nova", b.excecoes)?.texto;
   return v === "sim" || (v === "menos em artigo" && m.tipoDoTrabalho !== "artigo");
 }
@@ -2406,12 +2418,72 @@ function glossarioParaTypst(b: Glossario, m: Medidas, e: Escrita): string {
   const r = new Leitor(m.modelo);
   const destaque = r.destaque("depois.glossario", "destaque do termo");
   const separador = escaparTexto(SINAIS_DOS_SEPARADORES[r.texto("depois.glossario", "separador do termo")] ?? ": ");
-  const termos = termosEmOrdem(b).map((t) => `${aplicarDestaque(destaque, trechosParaTypst(t.termo, e))}${separador}${trechosParaTypst(t.definicao, e)}`);
+  const termos = termosEmOrdem(b).map((t) => `${aplicarDestaque(destaque, trechosParaTypst(t.termo, { ...e, termos: undefined }))}${separador}${trechosParaTypst(t.definicao, e)}`);
   return [
     tituloSemNumero(escaparTexto(r.texto("depois.glossario", "título")), r, true),
     `#{`,
     `  set par(first-line-indent: 0pt)`,
     `  [${termos.join("\n\n")}]`,
+    `}`,
+    "",
+  ].join("\n");
+}
+
+/**
+ * O índice remissivo (3n-2b, NBR 6034:2004): o título sem número (no
+ * sumário) e as entradas em ordem alfabética, uma por linha, com as páginas
+ * onde cada termo sai, que o Typst acha pelas marcas das ocorrências
+ * (`<apud-termo-K>`). As páginas seguidas saem juntas ("12, 23-27, 47"), cada
+ * número (ou par) um link. O subcabeçalho vem na linha de baixo, recuado; "ver"
+ * leva a outro termo, sem páginas, e "Ver também" vem depois das páginas, os
+ * dois no destaque das remissivas. No índice geral, os assuntos e depois os
+ * nomes, cada grupo com o seu subtítulo. As linhas seguintes de uma entrada
+ * longa ficam recuadas, como as do subcabeçalho.
+ */
+function indiceParaTypst(b: Indice, m: Medidas, e: Escrita): string {
+  const r = new Leitor(m.modelo);
+  const el = "depois.indice";
+  const { assuntos, nomes } = entradasDoIndice(b, e.termos ?? new Map());
+  const recuo = r.medida(el, "recuo do subcabeçalho");
+  const destaque = r.destaque(el, "destaque das remissivas");
+  const formato = numeracaoDasPaginas(m.modelo).texto.formato;
+  const pagina = (p: string) => (formato === "1" ? `str(${p}.at(0))` : `numbering("${formato}", ..counter(page).at(${p}.at(1)))`);
+  const remissiva = (palavra: string, termos: string[]) => `${aplicarDestaque(destaque, escaparTexto(palavra))} ${escaparTexto(termos.join("; "))}`;
+  const linha = (forma: string, etiqueta: string | undefined, ver: string[], verTambem: string[], dentro: boolean) => {
+    // "Termo, 23. Ver também X"; sem páginas, "Termo ver X".
+    const depois = [ver.length ? remissiva(etiqueta ? "Ver" : "ver", ver) : "", verTambem.length ? remissiva("Ver também", verTambem) : ""].filter(Boolean).join(". ");
+    const resto = depois ? (etiqueta ? `. ${depois}` : ` ${depois}`) : "";
+    return `  entrada(${dentro}, [${escaparTexto(forma)}${etiqueta ? `#paginas(<${etiqueta}>)` : ""}${resto}])`;
+  };
+  const grupo = (entradas: EntradaDoIndice[]) =>
+    entradas.flatMap((x) => [linha(x.forma, x.etiqueta, x.ver, x.verTambem, false), ...x.subs.map((s) => linha(s.forma, s.etiqueta, [], [], true))]);
+  const subtitulo = (nome: string) => `  block(above: ${m.entre} * 2, below: ${m.entre}, strong[${escaparTexto(r.texto(el, nome))}])`;
+  const corpo =
+    b.lista === "todos"
+      ? [...(assuntos.length ? [subtitulo("subtítulo dos assuntos"), ...grupo(assuntos)] : []), ...(nomes.length ? [subtitulo("subtítulo dos nomes"), ...grupo(nomes)] : [])]
+      : grupo([...assuntos, ...nomes]);
+  return [
+    tituloSemNumero(escaparTexto(r.texto(el, TITULOS_DO_INDICE[b.lista])), r, true),
+    `#{`,
+    `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
+    // As páginas da etiqueta, sem repetir e em ordem; as seguidas, juntas (a mesma conta de documento/indice.ts).
+    `  let paginas(etiqueta) = context {`,
+    `    let ps = ()`,
+    `    for x in query(etiqueta) {`,
+    `      let l = x.location()`,
+    `      let n = counter(page).at(l).first()`,
+    `      if ps.all(p => p.at(0) != n) { ps.push((n, l)) }`,
+    `    }`,
+    `    let grupos = ()`,
+    `    for p in ps.sorted(key: p => p.at(0)) {`,
+    `      if ${r.texto(el, "páginas seguidas") === "juntas"} and grupos.len() > 0 and grupos.at(-1).at(1).at(0) + 1 == p.at(0) { grupos.at(-1).at(1) = p } else { grupos.push((p, p)) }`,
+    `    }`,
+    `    [, ]`,
+    `    grupos.map(g => link(g.at(0).at(1), if g.at(0).at(0) == g.at(1).at(0) { ${pagina("g.at(0)")} } else { ${pagina("g.at(0)")} + "-" + ${pagina("g.at(1)")} })).join([, ])`,
+    `  }`,
+    // Uma entrada por linha; as linhas seguintes de uma entrada longa, recuadas.
+    `  let entrada(sub, corpo) = block(above: ${m.entre}, below: ${m.entre}, pad(left: if sub { ${recuo} } else { 0pt }, par(hanging-indent: ${recuo}, corpo)))`,
+    ...corpo,
     `}`,
     "",
   ].join("\n");
@@ -2848,8 +2920,11 @@ export function letraDaAlinea(i: number): string {
 
 /** O texto de um parágrafo, título ou item, com as citações montadas na norma. */
 function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
-  return posicionarEnfase(trechos, e.enfase)
-    .map((t) => {
+  const lista = posicionarEnfase(trechos, e.enfase);
+  // 3n-2b: a marca de cada termo do índice, logo depois do último pedaço dele (os títulos a põem depois do heading).
+  const termos = e.termos && !e.semNota ? marcasDosTermos(lista, e.termos) : undefined;
+  return lista
+    .map((t, i) => {
       if (ehCitacao(t)) {
         const c = e.motor.montar(t.citacao, undefined, e.naNota ? "nota" : e.semNota ? "sem nota" : "texto");
         return (e.naTabela || e.semLista ? "" : c.obras.map(() => MARCA_DA_OBRA).join("")) + pedacosParaTypst(c.pedacos) + (c.nota ? notaDoApudParaTypst(c.nota, e) : "");
@@ -2861,9 +2936,19 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
         return notaParaTypst(numero, trechosParaTypst(t.nota.trechos, { ...e, naNota: true }), e, { propria: e.notas?.get(t.nota) });
       }
       if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada.alvo) : escaparTexto(REFERENCIA_SEM_ALVO);
-      return textoComMarcas(t);
+      return textoComMarcas(t) + (termos?.get(i) ?? "");
     })
     .join("");
+}
+
+/** As marcas dos termos do índice num texto (3n-2b), pela posição do último pedaço de cada ocorrência. */
+function marcasDosTermos(trechos: Trecho[], etiquetas: Map<string, string>): Map<number, string> {
+  const saida = new Map<number, string>();
+  for (const [i, o] of ocorrenciasNoTexto(trechos)) {
+    const etiqueta = etiquetaDaOcorrencia(etiquetas, o);
+    if (etiqueta) saida.set(i, `#metadata(none)<${etiqueta}>`);
+  }
+  return saida;
 }
 
 /**

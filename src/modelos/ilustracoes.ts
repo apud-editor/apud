@@ -126,8 +126,8 @@ export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): Nu
       } else if (b.tipo === "apendice" || b.tipo === "anexo") {
         parte = numeroEmLetra(++letras[b.tipo]);
         contagem.clear();
-      } else if (b.tipo === "glossario" || b.tipo === "referencias") {
-        // Depois do glossário e das referências não há mais apêndice nem capítulo.
+      } else if (b.tipo === "glossario" || b.tipo === "indice" || b.tipo === "referencias") {
+        // Depois do glossário, do índice e das referências não há mais apêndice nem capítulo.
         parte = undefined;
         capitulo = 0;
         contagem.clear();

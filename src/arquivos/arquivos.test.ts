@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
 import { adicionarAAbertura, documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
@@ -108,10 +108,14 @@ const DA_3N_1A = new Set(PROPRIEDADES_NOVAS_DA_3N_1A.map(([e, n]) => `${e} › $
 const DA_3N_1B = new Set(PROPRIEDADES_NOVAS_DA_3N_1B.map(([e, n]) => `${e} › ${n}`));
 /** As propriedades das ilustrações por dentro (3n-2a, versão 43), no valor do Em branco. */
 const DA_3N_2A = new Set(PROPRIEDADES_NOVAS_DA_3N_2A.map(([e, n]) => `${e} › ${n}`));
-/** As da 3n-1a, as da 3n-1b e as da 3n-2a. */
-const DA_3N_1 = new Set([...DA_3N_1A, ...DA_3N_1B, ...DA_3N_2A]);
-/** As da 3n-1b e as da 3n-2a (o trabalho de teste da 41 não tinha nenhuma das duas). */
-const DEPOIS_DA_41 = new Set([...DA_3N_1B, ...DA_3N_2A]);
+/** As propriedades do sumário, do apêndice e do índice (3n-2b, versão 44), no valor do Em branco. */
+const DA_3N_2B = new Set(PROPRIEDADES_NOVAS_DA_3N_2B.map(([e, n]) => `${e} › ${n}`));
+/** As da 3n-1a, as da 3n-1b, as da 3n-2a e as da 3n-2b. */
+const DA_3N_1 = new Set([...DA_3N_1A, ...DA_3N_1B, ...DA_3N_2A, ...DA_3N_2B]);
+/** As da 3n-1b, as da 3n-2a e as da 3n-2b (o trabalho de teste da 41 não tinha nenhuma delas). */
+const DEPOIS_DA_41 = new Set([...DA_3N_1B, ...DA_3N_2A, ...DA_3N_2B]);
+/** As da 3n-2a e as da 3n-2b (o trabalho de teste da 42 não tinha nenhuma das duas). */
+const DEPOIS_DA_42 = new Set([...DA_3N_2A, ...DA_3N_2B]);
 /**
  * O .apud sem as regras da 3n-1a e da 3n-1b na cópia do modelo (as da Página e do Cabeçalho que a versão 41
  * trouxe, e as da Abertura da 42). Um elemento que fica vazio (uma peça nova da 3n-1b) sai.
@@ -1617,7 +1621,7 @@ describe("o trabalho de teste da versão 42 (3n-1b), de onde parte a 3n-2a", () 
         .filter((n) => json.modelo.valores[el]?.[n] === undefined)
         .map((n) => `${el} › ${n}`),
     );
-    expect(novas.sort()).toEqual([...DA_3N_2A].sort());
+    expect(novas.sort()).toEqual([...DEPOIS_DA_42].sort());
     const v = (el: string, n: string) => [regravado.modelo.valores[el][n].valor, regravado.modelo.valores[el][n].de];
     expect([
       v("ilustracoes", "lugar da identificação"),
@@ -1630,7 +1634,7 @@ describe("o trabalho de teste da versão 42 (3n-1b), de onde parte a 3n-2a", () 
       ["à esquerda", "Em branco"],
       ["uma só", "Em branco"],
     ]);
-    expect(semA3n1a(regravado, DA_3N_2A).modelo).toEqual(json.modelo);
+    expect(semA3n1a(regravado, DEPOIS_DA_42).modelo).toEqual(json.modelo);
     expect(regravado.documento.blocos).toEqual(json.documento.blocos);
     expect(regravado.documento.abertura).toEqual(json.documento.abertura);
     expect(regravado.ajustes).toEqual(json.ajustes);
@@ -1691,6 +1695,94 @@ describe("o trabalho de teste da versão 42 (3n-1b), de onde parte a 3n-2a", () 
     expect(novo.versao).toBe(VERSAO_DO_ARQUIVO);
     novo.versao = VERSAO_DO_ARQUIVO + 1;
     expect(lerArquivo(JSON.stringify(novo)).ok).toBe(false);
+  });
+});
+
+describe("o trabalho de teste da versão 43 (3n-2a), de onde parte a 3n-2b", () => {
+  // Gravado pelo escreverArquivo do Apud da 3n-2a (main em 2517dcf, 08/12/2026), antes de a 3n-2b subir a
+  // versão: o da 42 com o modelo da ABNT aceito, uma figura como Fotografia com a identificação embaixo (só
+  // esta), a lista de fotografias na Abertura e a fonte da tabela à direita nos ajustes. O .typ ao lado é o
+  // código que aquele Apud gerava.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const texto = readFileSync(join(pasta, "trabalho-de-teste-versao-43.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre; a cópia do modelo ganha só as regras da 3n-2b, no valor do Em branco, e o “travessão” dos separadores vira “meia-risca”", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(43);
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    const novas = Object.entries(regravado.modelo.valores as Record<string, Record<string, unknown>>).flatMap(([el, props]) =>
+      Object.keys(props)
+        .filter((n) => json.modelo.valores[el]?.[n] === undefined)
+        .map((n) => `${el} › ${n}`),
+    );
+    expect(novas.sort()).toEqual([...DA_3N_2B].sort());
+    const v = (el: string, n: string) => [regravado.modelo.valores[el][n].valor, regravado.modelo.valores[el][n].de];
+    expect([v("depois.apendice", "maiúsculas"), v("abertura.sumario", "destaque, nível 1"), v("abertura.sumario", "entradas"), v("depois.indice", "páginas seguidas")]).toEqual([
+      ["no título todo", "Em branco"],
+      ["como no título", "Em branco"],
+      ["alinhadas pelo número mais longo", "Em branco"],
+      ["juntas", "Em branco"],
+    ]);
+    expect(json.modelo.valores["depois.apendice"].separador.valor).toBe("travessão");
+    expect(regravado.modelo.valores["depois.apendice"].separador.valor).toBe("meia-risca");
+    expect(semA3n1a(regravado, DA_3N_2B).modelo).toEqual(json.modelo);
+    expect(regravado.documento.blocos).toEqual(json.documento.blocos);
+    expect(regravado.documento.abertura).toEqual(json.documento.abertura);
+    expect(regravado.ajustes).toEqual(json.ajustes);
+  });
+
+  it("o PDF sai igual ao do Apud da 3n-2a: o apêndice com a meia-risca, o sumário como antes", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-43.typ"), "utf8"));
+  });
+
+  it("aberto de novo, fica como está (a conversão é só até a versão 43)", () => {
+    const outra = lerArquivo(escreverArquivo(t));
+    expect(outra.ok && outra.trabalho.modelo).toEqual(t.modelo);
+  });
+
+  it("o índice e a marca do termo vão e voltam; num documento da 43, estão estragados (um de cada vez); a marca fora do texto também", () => {
+    const i = t.documento.blocos.findIndex((b) => b.tipo === "paragrafo" && b.trechos.length > 0);
+    const p = t.documento.blocos[i];
+    if (p.tipo !== "paragrafo") throw new Error("sem parágrafo");
+    const comNovos: Trabalho = {
+      ...t,
+      documento: {
+        ...t.documento,
+        blocos: [
+          ...t.documento.blocos.map((b, k) => (k === i ? { ...p, trechos: [{ texto: "Freud", indice: { forma: "Freud, Sigmund", tipo: "nome" as const } }, ...p.trechos] } : b)),
+          { tipo: "indice", lista: "todos", remissivas: [{ de: "Psicanálise", para: "Teoria psicanalítica" }, { de: "Freud, Sigmund", para: "Psicanálise", tambem: true }] },
+        ],
+      },
+    };
+    const gravado = escreverArquivo(comNovos);
+    const lido = lerArquivo(gravado);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.trabalho.documento).toEqual(comNovos.documento);
+    const daVersao = (versao: number, mexer: (j: { documento: { blocos: Record<string, unknown>[]; abertura: { blocos: Record<string, unknown>[] } } }) => void) => {
+      const antigo = JSON.parse(gravado);
+      antigo.versao = versao;
+      antigo.documento.versao = versao;
+      mexer(antigo);
+      return lerArquivo(JSON.stringify(antigo)).ok;
+    };
+    const semOIndice = (j: { documento: { blocos: Record<string, unknown>[] } }) => (j.documento.blocos = j.documento.blocos.filter((b) => b.tipo !== "indice"));
+    const semAMarca = (j: { documento: { blocos: Record<string, unknown>[] } }) => ((j.documento.blocos[i].trechos as unknown[]).shift());
+    expect(daVersao(43, (j) => (semOIndice(j), semAMarca(j)))).toBe(true);
+    expect(daVersao(43, semAMarca)).toBe(false);
+    expect(daVersao(43, semOIndice)).toBe(false);
+    // A marca no termo do glossário e nos textos da Abertura estraga o arquivo, também na 44.
+    expect(
+      daVersao(VERSAO_DO_ARQUIVO, (j) => j.documento.blocos.push({ tipo: "glossario", termos: [{ termo: [{ texto: "Termo", indice: {} }], definicao: [{ texto: "A definição." }] }] })),
+    ).toBe(false);
+    expect(daVersao(VERSAO_DO_ARQUIVO, (j) => j.documento.blocos.push({ tipo: "indice", lista: "outros" }))).toBe(false);
+    expect(daVersao(VERSAO_DO_ARQUIVO, (j) => j.documento.blocos.push({ tipo: "indice", lista: "nomes", remissivas: [{ de: "A" }] }))).toBe(false);
+    expect(daVersao(VERSAO_DO_ARQUIVO, (j) => ((j.documento.blocos[i].trechos as Record<string, unknown>[])[0].indice = { tipo: "lugar" }))).toBe(false);
   });
 });
 

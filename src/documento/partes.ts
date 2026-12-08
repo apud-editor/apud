@@ -35,8 +35,8 @@ export function letrasDasPartes(blocos: Bloco[]): Map<Bloco, LetraDaParte> {
   return saida;
 }
 
-/** Os blocos que encerram uma parte: o glossário e a lista de referências não são de nenhum apêndice. */
-const fechaAParte = (b: Bloco) => b.tipo === "glossario" || b.tipo === "referencias";
+/** Os blocos que encerram uma parte: o glossário, o índice e a lista de referências não são de nenhum apêndice. */
+const fechaAParte = (b: Bloco) => b.tipo === "glossario" || b.tipo === "indice" || b.tipo === "referencias";
 
 /**
  * A parte (apêndice ou anexo) a que cada bloco pertence, na ordem dos blocos:

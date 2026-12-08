@@ -4,7 +4,7 @@
 // modelos/titulos.ts); com a numeração desligada, o número é o que a pessoa
 // escreveu ("1.1 Contexto").
 
-import { textoSimples, type Bloco, type NivelDeTitulo } from "./modelo";
+import { textoSimples, type Bloco, type ListaDoIndice, type NivelDeTitulo } from "./modelo";
 import { letrasDasPartes, parteDeCadaBloco } from "./partes";
 
 export interface EntradaDaEstrutura {
@@ -18,6 +18,8 @@ export interface EntradaDaEstrutura {
   parte?: { tipo: "apendice" | "anexo"; letra: string; quantas: number };
   /** É o glossário: o texto (título) vem da norma. */
   glossario?: boolean;
+  /** É o índice remissivo (3n-2b): o título vem do modelo, pela lista que o bloco monta. */
+  indiceRemissivo?: ListaDoIndice;
   /** É um título de dentro de um apêndice ou anexo: sem número do Apud e fora do sumário. */
   dentroDeParte?: boolean;
 }
@@ -31,6 +33,7 @@ export function estrutura(blocos: Bloco[]): EntradaDaEstrutura[] {
     if (b.tipo === "referencias") saida.push({ indice, nivel: 1, texto: "", referencias: true });
     if (b.tipo === "apendice" || b.tipo === "anexo") saida.push({ indice, nivel: 1, texto: textoSimples(b.trechos).trim(), parte: { tipo: b.tipo, ...letras.get(b)! } });
     if (b.tipo === "glossario") saida.push({ indice, nivel: 1, texto: "", glossario: true });
+    if (b.tipo === "indice") saida.push({ indice, nivel: 1, texto: "", indiceRemissivo: b.lista });
   });
   return saida;
 }
