@@ -418,6 +418,15 @@ existe: não                              | Em branco
 níveis: 5 níveis                         | Em branco
 título: Sumário                          | valor do código da versão 1
 ligação até a página: pontilhado         | valor do código da versão 1
+# 3n-2b (ideia 20): o destaque de cada nível no sumário (“como no título”: o mesmo do texto)
+# e as entradas alinhadas pelo número mais longo ou recuadas por nível.
+destaque, nível 1: como no título       | Em branco
+destaque, nível 2: como no título       | Em branco
+destaque, nível 3: como no título       | Em branco
+destaque, nível 4: como no título       | Em branco
+destaque, nível 5: como no título       | Em branco
+entradas: alinhadas pelo número mais longo | Em branco
+recuo de cada nível: 0,5 cm              | Em branco
 
 == Abertura › Listas de ilustrações e siglas ==
 ligação até a página: pontilhado         | Em branco
@@ -459,6 +468,7 @@ existe: sim                              | Em branco
 rótulo: Apêndice                         | Em branco
 separador: meia-risca                    | Em branco
 título na linha de baixo: não            | Em branco
+maiúsculas: no título todo              | Em branco
 letra quando há um só: sim               | Em branco
 # 3n-1b (ideia 22): a folha só com "APÊNDICES" no meio, antes do primeiro. Conta, fora do sumário.
 folha que separa: não                    | Em branco
@@ -470,6 +480,7 @@ existe: sim                              | Em branco
 rótulo: Anexo                            | Em branco
 separador: meia-risca                    | Em branco
 título na linha de baixo: não            | Em branco
+maiúsculas: no título todo              | Em branco
 letra quando há um só: sim               | Em branco
 # 3n-1b (ideia 22): a folha só com "ANEXOS" no meio, antes do primeiro. Conta, fora do sumário.
 folha que separa: não                    | Em branco

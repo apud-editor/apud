@@ -376,6 +376,12 @@ sumário, grafia e destaque: iguais aos do texto | NBR 6027:2012 (UFV 2026)
 sumário, página: inicial de cada seção  | NBR 6027:2012 (UFV 2026)
 sumário, elementos pré-textuais: não entram | NBR 6027:2012 (UFV 2026)
 ligação até a página: pontilhado        | NBR 6027:2012, que não fixa a ligação (UFV 2026) | ajustável
+destaque, nível 1: como no título      | NBR 6027:2012, a grafia e o destaque iguais aos do texto
+destaque, nível 2: como no título      | NBR 6027:2012, a grafia e o destaque iguais aos do texto
+destaque, nível 3: como no título      | NBR 6027:2012, a grafia e o destaque iguais aos do texto
+destaque, nível 4: como no título      | NBR 6027:2012, a grafia e o destaque iguais aos do texto
+destaque, nível 5: como no título      | NBR 6027:2012, a grafia e o destaque iguais aos do texto
+entradas: alinhadas pelo número mais longo | NBR 6027:2012 (UFV 2026)
 
 == Abertura › Lombada ==
 lombada: opcional                       | NBR 14724:2024 (UFV 2026) | desligada
@@ -466,13 +472,15 @@ apêndice: opcional                      | NBR 14724:2024 (UFV 2026)
 apêndice, título: APÊNDICE A — TÍTULO   | NBR 14724:2024 (UFV 2026)
 rótulo: APÊNDICE                        | NBR 14724:2024 (UFV 2026)
 separador: travessão                    | NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (“APÊNDICE A — AVALIAÇÃO NUMÉRICA DE CÉLULAS INFLAMATÓRIAS”)
+maiúsculas: no título todo             | NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (o título em maiúsculas, como o rótulo)
 
 == Depois do texto › Anexo ==
 anexo: opcional                         | NBR 14724:2024 (UFV 2026)
 anexo, título: ANEXO A — TÍTULO         | NBR 14724:2024 (UFV 2026)
 anexo, referências: no próprio anexo    | NBR 14724:2024 (UFV 2026) | desligada
 rótulo: ANEXO                           | NBR 14724:2024 (UFV 2026)
-separador: travessão                    | NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (“APÊNDICE A — AVALIAÇÃO NUMÉRICA DE CÉLULAS INFLAMATÓRIAS”)
+separador: travessão                    | NBR 14724:2024, 4.2.3.4 (como o apêndice, 4.2.3.3)
+maiúsculas: no título todo             | NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (o título em maiúsculas, como o rótulo)
 
 == Depois do texto › Índice ==
 índice: opcional                        | NBR 14724:2024 (UFV 2026) | desligada

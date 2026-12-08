@@ -141,7 +141,7 @@ import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from
 import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
 import { notasPeloApud, pedacosDaLatina, pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
 import { EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES } from "../modelos/citacoes";
-import { LUGARES_DAS_NOTAS, NUMERACOES_DAS_NOTAS, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
+import { LUGARES_DAS_NOTAS, NIVEIS_DO_SUMARIO, NUMERACOES_DAS_NOTAS, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 
 /** Altura da linha simples, em "em" (vezes o tamanho da fonte), como no Word. */
 const LINHA_SIMPLES = 1.15;
@@ -568,7 +568,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     formaDoTexto: formaDoParagrafo(modelo, "texto"),
     formasDosTitulos: formasDosTitulos(doc, modelo, dentroDeParte),
     // As etiquetas só servem ao sumário: sem ele, os títulos saem como antes.
-    titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc) : new Map(),
+    titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc, modelo) : new Map(),
     notasComExcecao: notasComExcecao(doc),
     numeros: new Map(numeros.map((n) => [n.bloco, n])),
     etiquetas,
@@ -1240,9 +1240,11 @@ function rotuloDeSecao(rotulo: string, r: Leitor): string {
 }
 
 /** Um título sem número (já em Typst), centralizado se o modelo manda; `noSumario` diz se ele entra no sumário. */
-function tituloSemNumero(corpo: string, r: Leitor, noSumario: boolean): string {
+function tituloSemNumero(corpo: string, r: Leitor, noSumario: boolean, etiqueta?: string): string {
   const centralizado = r.texto("titulos.semNumero", "alinhamento") === "centralizado";
   const t = `heading(level: 1, numbering: none, outlined: ${noSumario})[${corpo}]`;
+  // Com etiqueta (o sumário a procura), o título vai num bloco de conteúdo: a etiqueta fica presa a ele.
+  if (etiqueta) return centralizado ? `#align(center, [#${t} <${etiqueta}>])` : `#${t} <${etiqueta}>`;
   return centralizado ? `#align(center, ${t})` : `#${t}`;
 }
 
@@ -1794,47 +1796,64 @@ function resumoParaTypst(resumo: Resumo, r: Leitor, m: Medidas, e: Escrita, semO
  * Sumário (NBR 6027): os títulos do texto e as referências, com a página
  * inicial; os elementos antes do texto não entram. Os números das seções
  * ficam à esquerda, numa coluna da largura do número mais longo, e os títulos
- * alinhados depois dela, com o mesmo destaque do texto.
+ * alinhados depois dela, com o mesmo destaque do texto. Desde a 3n-2b (ideia
+ * 20), o modelo pode dar a cada nível um destaque próprio no sumário e recuar
+ * as entradas de cada nível; com os valores de sempre ("como no título",
+ * alinhadas), o código sai igual.
  */
 function sumarioParaTypst(doc: Documento, r: Leitor, m: Medidas): string {
   const rotulo = r.texto("abertura.sumario", "título");
-  // Um título com destaque próprio ("só este") sai no sumário com o destaque dele, não o do nível (etapa 3d).
+  // 3n-2b: o destaque de cada nível no sumário, quando não é "como no título" (as maiúsculas valem como escritas).
+  const doNivel = new Map<number, string>();
+  for (const n of NIVEIS_DO_SUMARIO) {
+    const v = valorEfetivo(m.modelo, "abertura.sumario", `destaque, nível ${n}`)?.valor;
+    if (v?.tipo === "destaque") doNivel.set(n, destaqueDoTituloTypst(v, "x", v.maiusculas));
+  }
+  const base = doNivel.size ? "destaque-no-sumario" : "destaque-do-titulo";
+  // Um título com destaque próprio ("só este") sai no sumário com o destaque dele, não o do nível (etapa 3d),
+  // menos quando o sumário dá ao nível um destaque próprio (3n-2b).
   const destaqueProprio = (b: Titulo) => {
-    if (!m.titulosComDestaque.has(b)) return undefined;
+    if (!m.titulosComDestaque.has(b) || doNivel.has(b.nivel)) return undefined;
     const d = valorNoBloco(m.modelo, `titulos.nivel${b.nivel}`, "destaque", b.excecoes)!.valor;
     if (d.tipo !== "destaque") throw new Error(`“destaque” em titulos.nivel${b.nivel} precisa ser um destaque`);
     return (x: string) => destaqueDoTituloTypst(d, x, vaiEmMaiusculas(m.modelo, b.nivel, b.excecoes));
   };
   const proprios: string[] = [];
+  // 3n-2b: o apêndice e o anexo com as maiúsculas só no rótulo saem no sumário como no texto.
+  for (const b of doc.blocos) if (ehParteDepoisDoTexto(b) && m.titulosComDestaque.has(b) && !doNivel.has(1)) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${destaqueSemMaiusculas(m.modelo, "x")}`);
   const numeros = doc.blocos.flatMap((b) => {
     if (b.tipo !== "titulo" || !temConteudo(b.trechos)) return [];
     const proprio = destaqueProprio(b);
     if (proprio) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${proprio("x")}`);
     const { numero: n } = numeroETexto(b, m);
     if (!n) return [];
-    return [proprio ? proprio(`[${escaparTexto(n)}]`) : `destaque-do-titulo(${b.nivel}, [${escaparTexto(n)}])`];
+    return [proprio ? proprio(`[${escaparTexto(n)}]`) : `${base}(${b.nivel}, [${escaparTexto(n)}])`];
   });
+  // 3n-2b: as entradas recuadas por nível, um recuo a mais a cada nível (o número continua na coluna dele).
+  const recuadas = r.texto("abertura.sumario", "entradas") === "recuadas por nível";
+  const naEntrada = (x: string) => (recuadas ? `pad(left: (it.level - 1) * ${r.medida("abertura.sumario", "recuo de cada nível")}, ${x})` : x);
   const ligacao = r.texto("abertura.sumario", "ligação até a página") === "nenhuma" ? "h(1fr)" : "box(width: 1fr, repeat(gap: 0.15em)[.])";
   // Sem títulos de destaque próprio, o destaque de cada linha é o do nível.
-  const d = (x: string) => (proprios.length ? `d(${x})` : `destaque-do-titulo(it.level, ${x})`);
+  const d = (x: string) => (proprios.length ? `d(${x})` : `${base}(it.level, ${x})`);
   return [
     rotuloDeSecao(rotulo, r),
     `#{`,
     `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
     ...(proprios.length ? [`  let proprios = (${proprios.join(", ")},)`] : []),
+    ...(doNivel.size ? [`  let destaque-no-sumario(n, x) = ${[...doNivel].map(([n, x]) => `if n == ${n} { ${x} }`).join(" else ")} else { destaque-do-titulo(n, x) }`] : []),
     `  show outline.entry: it => context {`,
     `    let numeros = (${numeros.join(", ")}${numeros.length === 1 ? "," : ""})`,
     ...(proprios.length
       ? [
           `    let chave = if it.element.has("label") { str(it.element.label) } else { "" }`,
-          `    let d(x) = if chave in proprios { proprios.at(chave)(x) } else { destaque-do-titulo(it.level, x) }`,
+          `    let d(x) = if chave in proprios { proprios.at(chave)(x) } else { ${base}(it.level, x) }`,
         ]
       : []),
     `    let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))`,
     `    let numero = if it.element.numbering == none { [] } else { ${d("numbering(it.element.numbering, ..counter(heading).at(it.element.location()))")} }`,
     `    let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }`,
     // O número e um espaço até a largura do mais longo (sem caixa, para ficar na mesma linha de base); as linhas seguintes do título ficam sob a primeira letra.
-    `    block(above: ${m.entre}, below: ${m.entre}, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao} #${paginaNoSumario(r.modelo)}]))`,
+    `    block(above: ${m.entre}, below: ${m.entre}, ${naEntrada(`link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao} #${paginaNoSumario(r.modelo)}])`)})`,
     `  }`,
     `  outline(title: none, depth: ${r.numero("abertura.sumario", "níveis")})`,
     `}`,
@@ -2205,13 +2224,31 @@ function formasDosTitulos(doc: Documento, modelo: ModeloResolvido, dentroDeParte
 /** As exceções de um título que mudam o destaque dele (e, por isso, como ele aparece no sumário). */
 const temDestaqueProprio = (ex: Excecoes | undefined) => !!ex && Object.keys(ex).some((k) => k === "destaque" || k === "maiúsculas sozinho");
 
-/** Os títulos com destaque próprio, cada um com uma etiqueta pela posição dele no texto. */
-function titulosComDestaque(doc: Documento): Map<Bloco, string> {
+/**
+ * Os títulos com destaque próprio, cada um com uma etiqueta pela posição dele
+ * no texto: os de "só este" e (3n-2b) os apêndices e anexos com as maiúsculas
+ * só no rótulo, para o sumário mostrá-los como saem no texto.
+ */
+function titulosComDestaque(doc: Documento, modelo: ModeloResolvido): Map<Bloco, string> {
   const saida = new Map<Bloco, string>();
   doc.blocos.forEach((b, i) => {
     if (b.tipo === "titulo" && temConteudo(b.trechos) && temDestaqueProprio(b.excecoes)) saida.set(b, `apud-titulo-${i}`);
+    if (ehParteDepoisDoTexto(b) && temConteudo(b.trechos) && soNoRotulo(b, modelo)) saida.set(b, `apud-titulo-${i}`);
   });
   return saida;
+}
+
+/** 3n-2b: o apêndice ou anexo com as maiúsculas só no rótulo, num modelo em que o título sem número sai em maiúsculas. */
+function soNoRotulo(b: ParteDepoisDoTexto, modelo: ModeloResolvido): boolean {
+  const el = b.tipo === "apendice" ? "depois.apendice" : "depois.anexo";
+  return valorEfetivo(modelo, el, "maiúsculas")?.texto === "só no rótulo" && vaiEmMaiusculas(modelo, 1);
+}
+
+/** O destaque do nível 1 sem as maiúsculas (o título do apêndice com as maiúsculas só no rótulo). */
+function destaqueSemMaiusculas(modelo: ModeloResolvido, x: string): string {
+  const d = valorEfetivo(modelo, "titulos.nivel1", "destaque")!.valor;
+  if (d.tipo !== "destaque") throw new Error("“destaque” em titulos.nivel1 precisa ser um destaque");
+  return destaqueDoTituloTypst(d, x, false);
 }
 
 /** As notas com "só esta", na ordem do texto, cada uma com uma etiqueta. */
@@ -2352,6 +2389,12 @@ function parteParaTypst(b: ParteDepoisDoTexto, m: Medidas, e: Escrita): string {
   const rotulo = escaparTexto(`${r.texto(el, "rótulo")}${comLetra ? ` ${letra}` : ""}`);
   const titulo = temConteudo(b.trechos) ? trechosParaTypst(b.trechos, { ...e, semNota: true }) : "";
   const corpo = !titulo ? rotulo : r.sim(el, "título na linha de baixo") ? `${rotulo} \\ ${titulo}` : `${rotulo}${escaparTexto(SINAIS_DOS_SEPARADORES[r.texto(el, "separador")] ?? " – ")}${titulo}`;
+  // 3n-2b (decisão 38, item 4): as maiúsculas só no rótulo. O título sai com o destaque do nível 1 sem o upper
+  // (o rótulo já vem escrito pelo modelo), numa regra que vale só para ele; a etiqueta leva a mesma forma ao sumário.
+  if (titulo && soNoRotulo(b, m.modelo)) {
+    const regra = regraDosTitulos(destaqueSemMaiusculas(m.modelo, "x"), "posicao-do-titulo(it.level, corpo)", r.espaco("titulos", "espaço antes"), r.espaco("titulos", "espaço depois"), m);
+    return `#[\n${regra.join("\n")}\n${tituloSemNumero(corpo, r, true, m.titulosComDestaque.get(b))}\n]\n`;
+  }
   return `${tituloSemNumero(corpo, r, true)}\n`;
 }
 

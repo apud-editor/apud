@@ -34,7 +34,7 @@ import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
-import { distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, recuoDaLista, textoOuNenhum } from "./valores";
+import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, recuoDaLista, textoOuNenhum } from "./valores";
 
 // ---------------------------------------------------------------------------
 // As regras da versão 1 que ficam com o mesmo nome (grupo "norma")
@@ -89,6 +89,24 @@ export const SINAIS_DOS_SEPARADORES: Readonly<Record<string, string>> = { traves
 
 /** Entre "APÊNDICE A" e o título, quando o título vem na mesma linha. */
 export const SEPARADORES_DA_PARTE = ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos"] as const;
+/**
+ * 3n-2b (decisão 38, item 4): no apêndice e no anexo, as maiúsculas do título
+ * sem número (as do nível 1, com "maiúsculas sozinho") valem no título todo
+ * ("APÊNDICE A — ROTEIRO DA ENTREVISTA", como o exemplo da NBR 14724:2024,
+ * 4.2.3.3) ou só no rótulo, que sai como o modelo o escreve ("APÊNDICE A —
+ * Roteiro da entrevista", como o manual da Univali).
+ */
+export const MAIUSCULAS_DA_PARTE = ["no título todo", "só no rótulo"] as const;
+
+/** 3n-2b (ideia 20): os níveis do sumário que têm um destaque próprio. */
+export const NIVEIS_DO_SUMARIO = [1, 2, 3, 4, 5] as const;
+/**
+ * 3n-2b (ideia 20): as entradas do sumário. Alinhadas: os títulos começam
+ * todos na mesma coluna, depois do número mais longo (NBR 6027:2012, como
+ * hoje). Recuadas: cada nível entra um recuo a mais que o de cima.
+ */
+export const ENTRADAS_DO_SUMARIO = ["alinhadas pelo número mais longo", "recuadas por nível"] as const;
+
 /** Entre "Figura 1" e o título, na identificação das ilustrações. */
 export const SEPARADORES_DA_IDENTIFICACAO = ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos"] as const;
 /** Entre o termo do glossário e a definição. */
@@ -909,6 +927,11 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("ligação até a página", opcao("pontilhado", "nenhuma")),
       // Etapa 3k-1a: até que nível de título o sumário vai (1 a 5). No Word, é o nível do campo do sumário.
       opcoes("níveis", quantidade("nível", "níveis", 1, 5)),
+      // 3n-2b (ideia 20): o destaque de cada nível no sumário ("como no título", o do texto, ou um próprio)
+      // e as entradas alinhadas pelo número mais longo (como hoje) ou recuadas por nível.
+      ...NIVEIS_DO_SUMARIO.map((n) => aparencia(`destaque, nível ${n}`, destaqueOuComoNoTitulo())),
+      montagem("entradas", opcao(...ENTRADAS_DO_SUMARIO)),
+      aparencia("recuo de cada nível", medida("cm", 0, 3)),
       ...daNorma(
         "sumário",
         "sumário, posição",
@@ -1054,6 +1077,8 @@ function partesDepoisDoTexto(): DefinicaoDePropriedade[] {
     montagem("rótulo", texto()),
     montagem("separador", opcao(...SEPARADORES_DA_PARTE)),
     montagem("título na linha de baixo", simNao()),
+    // 3n-2b (decisão 38, item 4): as maiúsculas do nível 1 no título todo ("APÊNDICE A — ROTEIRO") ou só no rótulo ("APÊNDICE A — Roteiro").
+    montagem("maiúsculas", opcao(...MAIUSCULAS_DA_PARTE)),
     // APA: com um apêndice só, "Apêndice", sem a letra.
     opcoes("letra quando há um só", simNao()),
     // 3n-1b (ideia 22, reabre a decisão 22): a folha só com a palavra ("APÊNDICES"), antes do primeiro.

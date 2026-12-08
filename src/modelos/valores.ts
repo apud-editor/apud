@@ -5,7 +5,7 @@
 import { textoDoTamanho, type TamanhoDoEspaco } from "../documento/modelo";
 import type { Valor } from "../perfis/tipos";
 import { listarComE, normalizar, semAcentos } from "../perfis/texto";
-import { lerNumero, lista, medida, meses, quantidade, texto, type Leitura, type TipoValor } from "../perfis/valores";
+import { destaque, lerNumero, lista, medida, meses, quantidade, texto, type Leitura, type TipoValor } from "../perfis/valores";
 
 const igual = (a: string, b: string) => semAcentos(normalizar(a)) === semAcentos(normalizar(b));
 
@@ -107,6 +107,22 @@ export function recuo(maximo = 5): TipoValor {
     medida("cm", 0, maximo),
     palavra(["nenhum"], { ok: true, valor: { tipo: "medida", numero: 0, unidade: "cm" }, texto: "nenhum" }),
     palavra([COMO_NO_TEXTO], { ok: true, valor: { tipo: "opcao", valor: COMO_NO_TEXTO }, texto: COMO_NO_TEXTO }),
+  );
+}
+
+/** A palavra que, no destaque de um nível do sumário, quer dizer "o mesmo destaque do título no texto" (3n-2b). */
+export const COMO_NO_TITULO = "como no título";
+
+/**
+ * O destaque de um nível do sumário (3n-2b, ideia 20): "como no título" (o
+ * mesmo do texto, como a NBR 6027 pede) ou um destaque próprio ("negrito",
+ * "maiúsculas", "normal").
+ */
+export function destaqueOuComoNoTitulo(): TipoValor {
+  return ou(
+    `um destaque (maiúsculas, negrito, itálico, sublinhado ou normal) ou “${COMO_NO_TITULO}”`,
+    palavra([COMO_NO_TITULO], { ok: true, valor: { tipo: "opcao", valor: COMO_NO_TITULO }, texto: COMO_NO_TITULO }),
+    destaque(),
   );
 }
 
