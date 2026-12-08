@@ -1,0 +1,4369 @@
+{
+  "formato": "apud",
+  "versao": 45,
+  "nome": "O texto por dentro (3n-2c)",
+  "modelo": {
+    "id": "abnt",
+    "nome": "ABNT",
+    "versao": "2025",
+    "revisao": 37,
+    "dataDaRevisao": "08/12/2026",
+    "notaDaRevisao": "O texto por dentro (etapa 3n-2c): o tamanho de cada nível de título, o espaço antes e depois do parágrafo e “sob o texto da alínea” vêm do Em branco; aqui, os títulos continuam no tamanho do texto, os parágrafos sem espaço e a sub-lista com a medida. O PDF dos trabalhos sai igual. Revisão 36: O sumário, o índice, o apêndice e os separadores (etapa 3n-2b). O apêndice e o anexo saem com o travessão (—), como o exemplo da NBR 14724:2024, 4.2.3.3 (“APÊNDICE A — AVALIAÇÃO NUMÉRICA DE CÉLULAS INFLAMATÓRIAS”): o PDF muda aí. A identificação das ilustrações (5.8) e a função na banca passam a se chamar “meia-risca”, o sinal que já escreviam. O título do apêndice e do anexo fica em maiúsculas no título todo, e o sumário como no título e alinhado pelo número mais longo (NBR 6027:2012). O índice remissivo segue a NBR 6034:2004: o título pelo que traz, os assuntos e os nomes separados, as páginas seguidas juntas (“23-27”) e “ver” e “ver também” em itálico. Revisão 35: As ilustrações (etapa 3n-2a): as espécies passam a ser as que a NBR 14724:2024 lista em 5.8 (Figura, Quadro, Gráfico, Desenho, Esquema, Fluxograma, Fotografia, Imagem, Mapa, Organograma, Planta e Retrato), cada uma com a sua contagem e, se a pessoa quiser, a sua lista (“Lista de fotografias”). A identificação fica em cima, como a norma pede; o alinhamento da identificação e o da fonte ficam à esquerda (a norma não fixa: ajustável). O PDF dos trabalhos sai igual. Revisão 34: A Abertura (etapa 3n-1b): a posição da dedicatória e da epígrafe, a página em branco, a folha que separa os apêndices e os anexos e as regras novas das peças vêm do Em branco, no valor de hoje, e as das peças são ajustáveis (a folha de aprovação da faculdade). No artigo, o texto começa logo depois do resumo, na mesma página (“texto em página nova: menos em artigo”, NBR 6022:2018); no trabalho acadêmico, continua numa página nova. Revisão 33: A página (etapa 3n-1a): a numeração das linhas, as duas colunas, a imagem de fundo e o título da seção no cabeçalho vêm do Em branco, desligados, e não mudam nada aqui (a NBR 14724 não pede nenhum deles). Em frente e verso, a ficha catalográfica passa a contar, porque ocupa o verso da folha de rosto: antes, as páginas da frente saíam com número par. Revisão 32: As expressões latinas, a numeração e o lugar das notas (etapa 14d-2). No sistema de notas, as expressões latinas (Ibid., Id., op. cit., loc. cit.; NBR 10520:2023, 8.1.2.3) são uma escolha, “só em notas de referência”, em itálico (escolha: sem destaque): valem só na mesma página da nota a que se referem, e noutra página sai a forma das notas seguintes. O padrão é não usar. “Numeração das notas” ganha efeito: contínua no trabalho todo, como a norma pede (escolha: recomeça a cada capítulo); “lugar das notas”: no pé da página (escolha: no fim de cada capítulo ou no fim do trabalho, com o título “Notas”, ajustável). O PDF dos trabalhos sai igual. Revisão 31: O sistema de notas (etapa 14d-1), pela NBR 10520:2023 (seção 8): “sistema de chamada” ganha “notas”. A chamada vira o número de uma nota de rodapé, na mesma sequência das suas notas; a primeira nota de uma obra traz a referência completa, com a página; as seguintes, a forma curta (SILVA, 2020, p. 15), ou, por escolha, a referência completa de novo ou “ref.” e o número da primeira nota (8.1.2). A lista de referências continua no fim. “Citação de citação, nas referências” ganha a escolha “a obra original em nota de rodapé”, pedida por alguns guias. O PDF dos trabalhos sai igual. Revisão 30: O sistema numérico (etapa 14a), pela NBR 10520:2023: “sistema de chamada” vira uma escolha (autor-data, como hoje, ou numérico); no numérico, cada obra ganha um número único e consecutivo na ordem em que aparece pela primeira vez no texto, a mesma obra repete o número, a lista vai na ordem do número e as letras 2020a não entram. O número vai entre parênteses (escolha: entre colchetes ou sobrescrito), e na lista sai na frente da referência, seguido de espaço (ajustável). A linha “sistema numérico, com notas explicativas: não pode” passa a valer: o Apud avisa quando um trabalho numérico tem nota de rodapé, sem impedir. O PDF dos trabalhos em autor e data sai igual. Revisão 29: Mais oito tipos de obra (etapa 5f-1b-2), conferidos na NBR 6023:2025: o filme e o vídeo pelo título, com “Direção:”, “Produção:”, “Intérpretes:”, “Roteiro:”, a descrição física e, no vídeo da internet, “Publicado pelo canal” (7.13.1 e 7.13.2); o documento sonoro, com “Compositor:”, “Intérprete:” e, no podcast, “Locução:”, e a faixa ou o episódio com o todo pelo título, sem negrito (7.13.3 a 7.13.5); a correspondência, com o título entre colchetes, “Destinatário:”, o local, a data e o documento (7.5 e 7.6); a entrevista, publicada como o artigo, com “Entrevistador:”; a imagem e a obra de arte, com a data e o suporte (7.15 e 7.16); o mapa, com a escala no fim (7.17 e 7.18); o programa e o conjunto de dados, com a versão (7.20); e, sem modelo próprio na norma, a pré-impressão (o repositório em negrito e “Preprint”) e a apresentação de slides. O PDF dos trabalhos sai igual. Revisão 28: Seis tipos de obra novos (etapa 5f-1b): a jurisprudência, com o relator e “julgado em” antes da data do julgamento, como pede a NBR 6023:2025 (7.11.3 e 7.11.4), e o destaque no tipo e no número (ou na publicação, quando há, como na lei); a patente, com o depositante, o titular, o procurador, o número, o depósito e a concessão (7.9 e 7.10); o verbete de dicionário ou enciclopédia, como a parte de uma monografia (7.3 e 7.4), com o dicionário sem autor pelo título, sem negrito (“In: DICIONÁRIO da língua portuguesa”); e, sem modelo próprio na norma, a norma técnica (o número em negrito e o nome depois), o documento de arquivo (como a correspondência, 7.5, com o arquivo no fim) e a referência genérica (o texto escrito pela pessoa). A obra sem autor de título de uma palavra entra na chamada sem a supressão [...], que só vale quando há o que suprimir: (Política, 1998). O PDF dos trabalhos sai igual nos outros casos. Revisão 27: Conferido sobre a revisão 17 do Em branco (etapa 5f-1a). A data da obra original não vai na chamada (a NBR 10520:2023 não a pede): continua só a data da obra consultada. Na lista, o tradutor e o ilustrador saem depois do título, “Tradução: Sonia da Silva.” (NBR 6023:2025, outros tipos de responsabilidade), e o livro ganha o volume, o número de páginas e a coleção, quando escritos (NBR 6023:2025); no capítulo de um livro de autores, os nomes saem sem “(org.)”. O PDF dos trabalhos sai igual. Revisão 26: Conferido sobre a revisão 16 do Em branco (etapa 5d-3). A lista continua na ordem do estilo: alfabética, pelo autor e, no mesmo autor, pelo título (NBR 6023:2025, 9.1); “alfabética” e “pelo ano” são escolhas. Só as referências escritas à mão podem ser movidas. O PDF dos trabalhos sai igual. Revisão 25: Conferido sobre a revisão 15 do Em branco (etapa 5d-1b). As obras lidas e não citadas (“consultadas”) saem numa lista separada, logo depois das referências, com o título “Obras consultadas” (escolha do Francisco, 02/12/2026: a NBR 14724:2024 e a NBR 6023:2025 não tratam delas, e a lista de referências fica só com as obras citadas); “junto das referências” é uma escolha. A lista pode sair ao fim de cada capítulo (do Em branco, ajustável). O PDF dos trabalhos sai igual. Revisão 24: Conferido sobre a revisão 14 do Em branco (etapa 5d-1a). A regra “citação de citação, nas referências” ganhou efeito: a ABNT continua com só a obra consultada na lista (NBR 10520:2023; os guias da USP, da UFSCar e da UNESP pedem a obra original, quando muito, numa nota de rodapé). Para quem a faculdade pede a original na lista, ela é uma escolha (“também a obra original”). O PDF dos trabalhos sai igual. Revisão 23: O sobrenome entre parênteses virou uma escolha (etapa 5c-2): em maiúsculas e minúsculas, (Silva, 2019), como a NBR 10520:2023 pede, que continua o padrão, ou em maiúsculas, (SILVA, 2019), como a ABNT pedia até 2022 (NBR 10520:2002). Na frase, continua Silva (2019). O PDF dos trabalhos sai igual. Revisão 22: Conferido sobre a revisão 13 do Em branco (etapa 5c). Duas mudanças no PDF, combinadas com o Francisco (02/12/2026), só quando há dois autores diferentes com o mesmo sobrenome e o mesmo ano: na citação com o autor no texto, a inicial vem antes do sobrenome, “Segundo O. Barbosa (1958)”, como o exemplo 4 da NBR 10520:2023 (6.1.5; antes, “Barbosa, O. (1958)”); e, quando as iniciais também coincidem, os prenomes por extenso, “(Barbosa, Cássio, 1965)”. “Citação, mesmo sobrenome” virou uma escolha (as iniciais também em qualquer ano, pedido do Francisco), e a sigla da instituição também (“só a sigla”, a entrada abreviada da NBR 6023:2025). O sobrenome em maiúsculas, os prenomes, as palavras do endereço e do acesso e os meses passaram para as mudanças por cima do estilo, com os mesmos valores, e a ordem do mesmo autor “pela data” passou a valer também na lista. O PDF dos trabalhos sai igual nos outros casos. Revisão 21: Conferido sobre a revisão 12 do Em branco (o estilo importado, versão 2, etapa 4a-3): as mudanças por cima do estilo ficam “como no estilo” e não mudam nada no estilo da ABNT do Apud, que continua com as regras desta seção. O PDF dos trabalhos sai igual. Revisão 20: A lista única de regras de citação (versão 2, etapa 5a-3): as regras de Citações e referências são as mesmas para todas as normas, e o que não está escrito aqui vem do Em branco (o valor neutro). Duas mudaram de forma, com o mesmo resultado: “citação, mesmo sobrenome” (acrescentar as iniciais só no mesmo ano, quando as chamadas ficariam iguais) junta a antiga “citação, mesmo sobrenome e ano”, e o lugar das iniciais (depois do sobrenome, “Silva, J.”) ficou escrito em duas regras, uma entre parênteses e outra na citação narrativa. A ordem das letras 2020a e 2020b (pelo título) também ficou escrita. O PDF dos trabalhos sai igual. Revisão 19: A citação longa de vários parágrafos (versão 2, etapa 3m-1): a NBR 10520:2023 não trata do recuo dos parágrafos dentro da citação, e eles ficam sem recuo, alinhados (ajustável). O PDF dos trabalhos sai igual. Revisão 18: O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+    "herdaDe": {
+      "nome": "Em branco",
+      "revisao": 25
+    },
+    "cadeia": [
+      {
+        "id": "em-branco",
+        "nome": "Em branco",
+        "revisao": 25,
+        "dataDaRevisao": "08/12/2026",
+        "notaDaRevisao": "Revisão 25 (etapa 3n-2c): o texto por dentro. O espaço antes e depois do Texto passa a valer nos parágrafos do texto (o Parágrafo o herda e aceita “só este”), somados entre dois parágrafos, como no Word; aqui, nenhum. A Citação longa e as Palavras-chave ganham o espaço delas escrito (o mesmo de antes), para não herdar o do Texto. Cada nível de título pode ter o tamanho dele (aqui, o do texto), e o “recuo a mais da sub-lista” aceita “sob o texto da alínea”. O PDF dos trabalhos sai igual. Revisão 24 (etapa 3n-2b): o sumário, o índice, o apêndice e os separadores. O separador “travessão” passa a escrever o travessão (—), e a meia-risca (–) ganha o nome “meia-risca”: aqui, todos os separadores que eram “travessão” passam a “meia-risca”, e o PDF sai igual. O Apêndice e o Anexo ganham “maiúsculas” (no título todo, como hoje, ou só no rótulo); o Sumário, o destaque de cada nível (como no título, como hoje), as “entradas” (alinhadas pelo número mais longo, como hoje, ou recuadas por nível) e o “recuo de cada nível”; o Índice deixa de ser guardado e ganha os títulos, os subtítulos do índice geral, o recuo do subcabeçalho, o destaque das remissivas e as páginas seguidas (NBR 6034:2004). Revisão 23 (etapa 3n-2a): as ilustrações por dentro. Em Ilustrações, “lugar da identificação” (em cima, como hoje, ou embaixo), “alinhamento da identificação” e “alinhamento da fonte” (à esquerda, como hoje, centralizado ou à direita), que a figura, a tabela e o quadro podem ter diferentes e que aceitam “só esta”. Na Lista de ilustrações, “listas” (uma só, como hoje, ou uma para cada espécie): o que o “+ Adicionar à abertura” oferece primeiro; as duas formas ficam oferecidas. O PDF dos trabalhos sai igual. Revisão 22 (etapa 3n-1b): a Abertura por dentro. Na Dedicatória e na Epígrafe, “posição” (embaixo, recuada à direita, como hoje; ou em cima, no meio, embaixo). A Abertura ganha a “Página em branco” solta (não existe, como hoje) e “texto em página nova” (sim, como hoje; não, ou menos em artigo). No Apêndice e no Anexo, “folha que separa” (não, como hoje), com o texto (APÊNDICES, ANEXOS) e o número (aparece ou não aparece). Nas peças: no Título, “subtítulo” (na mesma linha, como hoje, ou na linha de baixo); na Data de aprovação, “cidade antes da data” (não, como hoje); na Banca, “função” (na linha do nome, como hoje) e “instituição” (na linha de baixo, como hoje); e as peças novas Área de concentração e Datas de submissão e aprovação, com os rótulos. O PDF dos trabalhos sai igual. Revisão 21 (etapa 3n-1a): a página. Em Página, “numeração das linhas” (não, como hoje; com o sim, a contagem contínua ou a cada página e o lado, esquerdo ou direito), “colunas” (uma, como hoje, ou duas, com o espaço entre as colunas, 0,8 cm) e “imagem de fundo” (em nenhuma página, como hoje; todas as páginas, só a capa ou só as páginas do texto; a página inteira ou dentro das margens), para a imagem que o modelo guarda, como a logo. No Cabeçalho, “título da seção” (não, como hoje): o título do capítulo em que a página está. O PDF dos trabalhos sai igual. Revisão 20 (etapa 14d-2): as expressões latinas, a numeração e o lugar das notas. Em Citações e referências, “expressões latinas” ganha efeito: não usar (como hoje) ou só em notas de referência, com Ibid., Id., op. cit. e loc. cit. só na mesma página da nota a que se referem (noutra página, sai a forma das notas seguintes); “expressões latinas, destaque”: itálico ou sem destaque. Na Nota de rodapé, “numeração das notas”: contínua no trabalho todo (como hoje), recomeça a cada capítulo ou a cada página; “lugar das notas”: no pé da página (como hoje), no fim de cada capítulo ou no fim do trabalho; “título das notas de fim”: Notas. O PDF dos trabalhos sai igual. Revisão 19 (etapa 14d-1): o sistema de notas. Em Citações e referências, “sistema de chamada” ganha “notas” (a chamada vira o número de uma nota, com a referência na nota: a completa na primeira vez); “notas, forma das seguintes”: a forma curta (o autor, o ano e o local); “notas, autor na forma curta”: maiúsculas; e “citação de citação, nas referências” ganha “a obra original em nota de rodapé”. Sem o sistema de notas, nada muda. Revisão 18 (etapa 14a): o sistema numérico. Em Citações e referências, “sistema de chamada”: autor-data (como hoje) ou numérico, em que cada obra ganha um número na ordem em que aparece no texto, a lista segue essa ordem e as letras 2020a e 2020b não entram; “citação, forma do número” (entre parênteses, entre colchetes ou sobrescrito); “referências, forma do número” (o número na frente de cada referência: 1, 1., (1) ou [1]); “citação, mesmo autor e ano” ganha “pelo número”; “sistema numérico, com notas explicativas”: pode (sem aviso) ou não pode (o Apud avisa quando há nota de rodapé). Na Lista de referências, “ordem” ganha “pela ordem em que aparecem no texto”. O PDF dos trabalhos sai igual. Revisão 17 (etapa 5f-1a): a data da obra original. Em Citações e referências, “citação, data da obra original”: não mostrar (só a data da obra consultada, como hoje) ou antes do ano, com barra, (Freud, 1915/2010), para a obra traduzida ou reeditada que tem a data original no cadastro. O PDF dos trabalhos sai igual. Revisão 16 (etapa 5d-3): a ordem das referências. Na Lista de referências, “ordem”: como o estilo manda (a de hoje), alfabética (pelo texto da referência, como ela sai) ou pelo ano (da mais antiga ou da mais nova). Em qualquer uma, as obras do mesmo autor e ano seguem as letras 2020a e 2020b das citações. Só as referências escritas à mão podem ser movidas na lista; elas entram no lugar pelo texto que a pessoa escreveu quando a lista é alfabética. O PDF dos trabalhos sai igual. Revisão 15 (etapa 5d-1b): a lista de referências por dentro. Na Lista de referências, “listas” (no fim do trabalho, como hoje, ou ao fim de cada capítulo) e o título da lista das obras consultadas (“Obras consultadas”); em Citações e referências, “referências, obras consultadas” (numa lista separada, como hoje, ou junto das referências), para as obras que a pessoa marca como lidas e não citadas. O PDF dos trabalhos sai igual. Revisão 14 (etapa 5d-1a): editar à mão as citações, por dentro. A regra “citação de citação, nas referências” ganha efeito, com o valor neutro “só a obra consultada”: quando a obra original de um apud é uma obra cadastrada, ela pode entrar também na lista (“também a obra original”). O PDF dos trabalhos sai igual. Revisão 13 (etapa 5c): as palavras e as opções das citações e das referências. Regras novas, com o valor neutro: “citação, mesmo sobrenome e iniciais” (quando as iniciais também coincidem, continuam só as iniciais), “citação, sigla da instituição” (não usar: o nome por extenso), “referências, jurisdição do órgão” (antes do órgão) e “estilo, nome da revista” (como no estilo). As regras “referências, sobrenome”, “referências, prenomes”, “referências, rótulo do endereço”, “referências, rótulo do acesso” e “meses”, que só valiam no estilo da ABNT do Apud, saíram: o mesmo assunto fica com as mudanças por cima do estilo (estilo, …), que valem em qualquer estilo (escolha do Francisco, 02/12/2026). O PDF dos trabalhos sai igual. Revisão 12 (etapa 4a-3): o estilo CSL importado de uma revista ou universidade. As mudanças por cima do estilo, que o Apud aplica no arquivo do estilo ao carregar (o et al. na citação e na lista, os prenomes, o “e” ou “&” antes do último autor, o sobrenome em maiúsculas e as palavras “Disponível em”, “Acesso em”, “In” e os meses), ficam “como no estilo”: sem pedido do modelo, nada muda, e a lista de um estilo importado sai como no Zotero. O recuo das linhas seguintes da lista aceita também “como no estilo” (1,27 cm se o estilo pede, nenhum se não pede). O PDF dos trabalhos sai igual. Revisão 11 (etapa 5a-3): a lista única de regras de citação e referência, a mesma para todas as normas. As regras de Citações e referências que o Apud aplica ganham aqui o valor neutro, que vale quando a norma não diz nada: a chamada em autor e data, (Silva, 2019, p. 15), com o sobrenome como escrito, vírgula entre os autores e “e” antes do último na citação narrativa, sem et al., sem iniciais para desempatar e sem o título curto da obra sem autor; os avisos de página e de limite ligados, mas sem limite; a lista com o sobrenome e o título como escritos. Duas regras novas deixam o MLA, “(Silva 23)”, e o Chicago, “(Silva 2019, 23)”, sair só com valores: o ano na chamada e o que vem depois do autor. O lugar das iniciais pode ser outro entre parênteses e na citação narrativa. O PDF dos trabalhos sai igual. Revisão 10 (etapa 3m-1): escrever com fluidez, por dentro. A citação longa pode ter vários parágrafos (uma lei, com o artigo e os parágrafos), e a primeira linha do segundo parágrafo em diante entra o “recuo dos parágrafos seguintes” (aqui, nenhum). O Espaço entre blocos fica no próprio trabalho, em linhas. O PDF dos trabalhos sai igual. Revisão 9 (etapa 3l-1): as tabelas por dentro. O Quadro feito como tabela (Ilustrações › Tabela › Quadro) herda tudo da Tabela, com todos os fios, as células à esquerda e a largura do texto; o rótulo e a contagem vêm das espécies das Ilustrações. A largura de cada coluna fica na própria tabela (sem ela, a tabela sai como antes), e o PDF dos trabalhos sai igual. Revisão 8 (etapa 3k-1b): os autores com várias afiliações e as marcas do MLA, por dentro. A peça Afiliação ganha a forma (a lista embaixo dos autores, com os números sobrescritos, ou a nota de rodapé com asterisco) e quando a lista leva os números (só quando os autores têm afiliações diferentes, ou sempre); o cabeçalho pode levar o sobrenome do autor antes do número (aqui, não); a página de título pode não ocupar uma página própria e ficar no alto do texto (aqui, ocupa). Um trabalho de um autor só, com uma instituição, sai igual, e o PDF dos trabalhos sai igual. Revisão 7 (etapa 3k-1a): página e numeração, por dentro. O papel (A4 ou Carta), a impressão (só frente ou frente e verso, com as margens invertidas no verso e o número do verso do outro lado), a hifenização do documento inteiro, a numeração das páginas em partes (antes do texto e no texto, cada uma com os algarismos; o texto pode recomeçar em 1), a forma do número dos títulos (arábicos, romanos ou letras, com ou sem ponto depois), a seção primária em página ímpar, a numeração das figuras e tabelas por capítulo, o formato da data e até que nível o sumário vai. Tudo entra com o valor que o PDF já tinha, e o PDF dos trabalhos sai igual. Revisão 6 (etapa 3j): a Abertura completa. A errata (título, colunas Folha, Linha, Onde se lê e Leia-se, todos os fios), a folha de aprovação em três faixas (autor; título, subtítulo, natureza e data da aprovação; a banca), as peças Data de aprovação (“Aprovado em:”, com o espaço para preencher à mão quando não há data) e Banca (o rótulo, a linha da assinatura de 10 cm com 2 linhas de espaço para assinar, a função depois de um travessão, “Orientador(a)” para o orientador), e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem em que a pessoa escreveu); todas desligadas aqui. O PDF dos trabalhos sai igual. Revisão 5 (etapa 3h): a página. O cabeçalho com o título curto (aqui, desligado); a ficha catalográfica (aqui, desligada); a página de título em três faixas, como a capa, com as peças dela em Abertura › Página de título › Peças (o destaque e as linhas antes e depois do título viraram a forma das peças Título e Autor); a nota do autor. O PDF sai igual. Revisão 4 (etapa 3g): as partes do trabalho. A lista de referências pode começar em página nova (aqui, não); as listas de ilustrações e de tabelas na Abertura (aqui, desligadas); o glossário, o apêndice e o anexo depois do texto, cada um numa página nova. Revisão 3 (etapa 3c): a capa e a folha de rosto em três faixas (Topo, Meio e Pé), com as “peças” de cada uma; a forma de cada peça (posição, afastar, destaque, espaço antes) fica em Abertura › Peças. O PDF sai igual. Revisão 2 (etapa 3a): “página nova” na Abertura (cada elemento antes do texto numa folha; agradecimentos, resumos e sumário podem ficar sem página nova, “só este”). Revisão 1: a primeira (versão 2, etapa 1)."
+      },
+      {
+        "id": "abnt",
+        "nome": "ABNT",
+        "versao": "2025",
+        "revisao": 37,
+        "dataDaRevisao": "08/12/2026",
+        "notaDaRevisao": "O texto por dentro (etapa 3n-2c): o tamanho de cada nível de título, o espaço antes e depois do parágrafo e “sob o texto da alínea” vêm do Em branco; aqui, os títulos continuam no tamanho do texto, os parágrafos sem espaço e a sub-lista com a medida. O PDF dos trabalhos sai igual. Revisão 36: O sumário, o índice, o apêndice e os separadores (etapa 3n-2b). O apêndice e o anexo saem com o travessão (—), como o exemplo da NBR 14724:2024, 4.2.3.3 (“APÊNDICE A — AVALIAÇÃO NUMÉRICA DE CÉLULAS INFLAMATÓRIAS”): o PDF muda aí. A identificação das ilustrações (5.8) e a função na banca passam a se chamar “meia-risca”, o sinal que já escreviam. O título do apêndice e do anexo fica em maiúsculas no título todo, e o sumário como no título e alinhado pelo número mais longo (NBR 6027:2012). O índice remissivo segue a NBR 6034:2004: o título pelo que traz, os assuntos e os nomes separados, as páginas seguidas juntas (“23-27”) e “ver” e “ver também” em itálico. Revisão 35: As ilustrações (etapa 3n-2a): as espécies passam a ser as que a NBR 14724:2024 lista em 5.8 (Figura, Quadro, Gráfico, Desenho, Esquema, Fluxograma, Fotografia, Imagem, Mapa, Organograma, Planta e Retrato), cada uma com a sua contagem e, se a pessoa quiser, a sua lista (“Lista de fotografias”). A identificação fica em cima, como a norma pede; o alinhamento da identificação e o da fonte ficam à esquerda (a norma não fixa: ajustável). O PDF dos trabalhos sai igual. Revisão 34: A Abertura (etapa 3n-1b): a posição da dedicatória e da epígrafe, a página em branco, a folha que separa os apêndices e os anexos e as regras novas das peças vêm do Em branco, no valor de hoje, e as das peças são ajustáveis (a folha de aprovação da faculdade). No artigo, o texto começa logo depois do resumo, na mesma página (“texto em página nova: menos em artigo”, NBR 6022:2018); no trabalho acadêmico, continua numa página nova. Revisão 33: A página (etapa 3n-1a): a numeração das linhas, as duas colunas, a imagem de fundo e o título da seção no cabeçalho vêm do Em branco, desligados, e não mudam nada aqui (a NBR 14724 não pede nenhum deles). Em frente e verso, a ficha catalográfica passa a contar, porque ocupa o verso da folha de rosto: antes, as páginas da frente saíam com número par. Revisão 32: As expressões latinas, a numeração e o lugar das notas (etapa 14d-2). No sistema de notas, as expressões latinas (Ibid., Id., op. cit., loc. cit.; NBR 10520:2023, 8.1.2.3) são uma escolha, “só em notas de referência”, em itálico (escolha: sem destaque): valem só na mesma página da nota a que se referem, e noutra página sai a forma das notas seguintes. O padrão é não usar. “Numeração das notas” ganha efeito: contínua no trabalho todo, como a norma pede (escolha: recomeça a cada capítulo); “lugar das notas”: no pé da página (escolha: no fim de cada capítulo ou no fim do trabalho, com o título “Notas”, ajustável). O PDF dos trabalhos sai igual. Revisão 31: O sistema de notas (etapa 14d-1), pela NBR 10520:2023 (seção 8): “sistema de chamada” ganha “notas”. A chamada vira o número de uma nota de rodapé, na mesma sequência das suas notas; a primeira nota de uma obra traz a referência completa, com a página; as seguintes, a forma curta (SILVA, 2020, p. 15), ou, por escolha, a referência completa de novo ou “ref.” e o número da primeira nota (8.1.2). A lista de referências continua no fim. “Citação de citação, nas referências” ganha a escolha “a obra original em nota de rodapé”, pedida por alguns guias. O PDF dos trabalhos sai igual. Revisão 30: O sistema numérico (etapa 14a), pela NBR 10520:2023: “sistema de chamada” vira uma escolha (autor-data, como hoje, ou numérico); no numérico, cada obra ganha um número único e consecutivo na ordem em que aparece pela primeira vez no texto, a mesma obra repete o número, a lista vai na ordem do número e as letras 2020a não entram. O número vai entre parênteses (escolha: entre colchetes ou sobrescrito), e na lista sai na frente da referência, seguido de espaço (ajustável). A linha “sistema numérico, com notas explicativas: não pode” passa a valer: o Apud avisa quando um trabalho numérico tem nota de rodapé, sem impedir. O PDF dos trabalhos em autor e data sai igual. Revisão 29: Mais oito tipos de obra (etapa 5f-1b-2), conferidos na NBR 6023:2025: o filme e o vídeo pelo título, com “Direção:”, “Produção:”, “Intérpretes:”, “Roteiro:”, a descrição física e, no vídeo da internet, “Publicado pelo canal” (7.13.1 e 7.13.2); o documento sonoro, com “Compositor:”, “Intérprete:” e, no podcast, “Locução:”, e a faixa ou o episódio com o todo pelo título, sem negrito (7.13.3 a 7.13.5); a correspondência, com o título entre colchetes, “Destinatário:”, o local, a data e o documento (7.5 e 7.6); a entrevista, publicada como o artigo, com “Entrevistador:”; a imagem e a obra de arte, com a data e o suporte (7.15 e 7.16); o mapa, com a escala no fim (7.17 e 7.18); o programa e o conjunto de dados, com a versão (7.20); e, sem modelo próprio na norma, a pré-impressão (o repositório em negrito e “Preprint”) e a apresentação de slides. O PDF dos trabalhos sai igual. Revisão 28: Seis tipos de obra novos (etapa 5f-1b): a jurisprudência, com o relator e “julgado em” antes da data do julgamento, como pede a NBR 6023:2025 (7.11.3 e 7.11.4), e o destaque no tipo e no número (ou na publicação, quando há, como na lei); a patente, com o depositante, o titular, o procurador, o número, o depósito e a concessão (7.9 e 7.10); o verbete de dicionário ou enciclopédia, como a parte de uma monografia (7.3 e 7.4), com o dicionário sem autor pelo título, sem negrito (“In: DICIONÁRIO da língua portuguesa”); e, sem modelo próprio na norma, a norma técnica (o número em negrito e o nome depois), o documento de arquivo (como a correspondência, 7.5, com o arquivo no fim) e a referência genérica (o texto escrito pela pessoa). A obra sem autor de título de uma palavra entra na chamada sem a supressão [...], que só vale quando há o que suprimir: (Política, 1998). O PDF dos trabalhos sai igual nos outros casos. Revisão 27: Conferido sobre a revisão 17 do Em branco (etapa 5f-1a). A data da obra original não vai na chamada (a NBR 10520:2023 não a pede): continua só a data da obra consultada. Na lista, o tradutor e o ilustrador saem depois do título, “Tradução: Sonia da Silva.” (NBR 6023:2025, outros tipos de responsabilidade), e o livro ganha o volume, o número de páginas e a coleção, quando escritos (NBR 6023:2025); no capítulo de um livro de autores, os nomes saem sem “(org.)”. O PDF dos trabalhos sai igual. Revisão 26: Conferido sobre a revisão 16 do Em branco (etapa 5d-3). A lista continua na ordem do estilo: alfabética, pelo autor e, no mesmo autor, pelo título (NBR 6023:2025, 9.1); “alfabética” e “pelo ano” são escolhas. Só as referências escritas à mão podem ser movidas. O PDF dos trabalhos sai igual. Revisão 25: Conferido sobre a revisão 15 do Em branco (etapa 5d-1b). As obras lidas e não citadas (“consultadas”) saem numa lista separada, logo depois das referências, com o título “Obras consultadas” (escolha do Francisco, 02/12/2026: a NBR 14724:2024 e a NBR 6023:2025 não tratam delas, e a lista de referências fica só com as obras citadas); “junto das referências” é uma escolha. A lista pode sair ao fim de cada capítulo (do Em branco, ajustável). O PDF dos trabalhos sai igual. Revisão 24: Conferido sobre a revisão 14 do Em branco (etapa 5d-1a). A regra “citação de citação, nas referências” ganhou efeito: a ABNT continua com só a obra consultada na lista (NBR 10520:2023; os guias da USP, da UFSCar e da UNESP pedem a obra original, quando muito, numa nota de rodapé). Para quem a faculdade pede a original na lista, ela é uma escolha (“também a obra original”). O PDF dos trabalhos sai igual. Revisão 23: O sobrenome entre parênteses virou uma escolha (etapa 5c-2): em maiúsculas e minúsculas, (Silva, 2019), como a NBR 10520:2023 pede, que continua o padrão, ou em maiúsculas, (SILVA, 2019), como a ABNT pedia até 2022 (NBR 10520:2002). Na frase, continua Silva (2019). O PDF dos trabalhos sai igual. Revisão 22: Conferido sobre a revisão 13 do Em branco (etapa 5c). Duas mudanças no PDF, combinadas com o Francisco (02/12/2026), só quando há dois autores diferentes com o mesmo sobrenome e o mesmo ano: na citação com o autor no texto, a inicial vem antes do sobrenome, “Segundo O. Barbosa (1958)”, como o exemplo 4 da NBR 10520:2023 (6.1.5; antes, “Barbosa, O. (1958)”); e, quando as iniciais também coincidem, os prenomes por extenso, “(Barbosa, Cássio, 1965)”. “Citação, mesmo sobrenome” virou uma escolha (as iniciais também em qualquer ano, pedido do Francisco), e a sigla da instituição também (“só a sigla”, a entrada abreviada da NBR 6023:2025). O sobrenome em maiúsculas, os prenomes, as palavras do endereço e do acesso e os meses passaram para as mudanças por cima do estilo, com os mesmos valores, e a ordem do mesmo autor “pela data” passou a valer também na lista. O PDF dos trabalhos sai igual nos outros casos. Revisão 21: Conferido sobre a revisão 12 do Em branco (o estilo importado, versão 2, etapa 4a-3): as mudanças por cima do estilo ficam “como no estilo” e não mudam nada no estilo da ABNT do Apud, que continua com as regras desta seção. O PDF dos trabalhos sai igual. Revisão 20: A lista única de regras de citação (versão 2, etapa 5a-3): as regras de Citações e referências são as mesmas para todas as normas, e o que não está escrito aqui vem do Em branco (o valor neutro). Duas mudaram de forma, com o mesmo resultado: “citação, mesmo sobrenome” (acrescentar as iniciais só no mesmo ano, quando as chamadas ficariam iguais) junta a antiga “citação, mesmo sobrenome e ano”, e o lugar das iniciais (depois do sobrenome, “Silva, J.”) ficou escrito em duas regras, uma entre parênteses e outra na citação narrativa. A ordem das letras 2020a e 2020b (pelo título) também ficou escrita. O PDF dos trabalhos sai igual. Revisão 19: A citação longa de vários parágrafos (versão 2, etapa 3m-1): a NBR 10520:2023 não trata do recuo dos parágrafos dentro da citação, e eles ficam sem recuo, alinhados (ajustável). O PDF dos trabalhos sai igual. Revisão 18: O Quadro feito como tabela (versão 2, etapa 3l-1): fechado, com todos os fios, como a NBR 14724 o distingue da tabela (aberta nas laterais, pelo IBGE); conta como Quadro, junto com os quadros feitos como imagem, e entra na lista de ilustrações. As tabelas e o PDF dos trabalhos saem iguais. Revisão 17: Autores com várias afiliações (versão 2, etapa 3k-1b): a afiliação vai numa nota de rodapé, com a chamada própria (*, †, ‡, §) depois do nome do autor, como a NBR 6022:2018 recomenda para os artigos (escolha do Francisco, 30/11/2026). Vale quando a peça Afiliação está numa folha (a capa e a folha de rosto da ABNT não a têm de início), e as notas do texto continuam começando em 1. As marcas do MLA (o sobrenome do autor no cabeçalho, a página de título no alto do texto) vêm do Em branco, desligadas. Revisão 16: Página e numeração (versão 2, etapa 3k-1a): o papel, a impressão (só frente ou frente e verso), as margens invertidas no verso, o número do verso do outro lado e a seção primária em página ímpar ganharam efeito (as regras já estavam aqui, só anotadas); o papel A4 é confirmado, e o Carta fica fora da norma. Como a impressão continua só frente, o PDF dos trabalhos sai igual. Revisão 15: A Abertura completa (versão 2, etapa 3j): a errata (ERRATA, a referência do trabalho e a tabela Folha, Linha, Onde se lê, Leia-se), a folha de aprovação (autor, título, natureza, data da aprovação e a banca, sem título) e as listas de abreviaturas e siglas (em ordem alfabética) e de símbolos (na ordem do texto) ganharam efeito; as regras já estavam aqui, desligadas. Os comentários das siglas e da pontuação das alíneas dizem agora que o Apud não confere isso (decisão 11). O PDF dos trabalhos sai igual. Revisão 14: A página (versão 2, etapa 3h): a ficha catalográfica, logo depois da folha de rosto, numa página que não conta, com a ficha da biblioteca no pé da página (as regras já estavam aqui, sem efeito); o frente e verso continua só anotado (decisão do Francisco, 29/11/2026). Revisão 13: Partes do trabalho (versão 2, etapa 3g): a lista de referências começa em página nova menos em artigo (ajustável, como a seção primária); lista de ilustrações e lista de tabelas na Abertura, montadas pelo Apud; glossário, apêndice (APÊNDICE A – TÍTULO) e anexo (ANEXO A – TÍTULO) depois do texto, em página nova. Revisão 12: Capa e folha de rosto em faixas (versão 2, etapa 3c): os campos de cada folha viraram peças em Topo, Meio e Pé (no Em branco, revisão 3), e o destaque do título e o espaço da natureza foram para Abertura › Peças. O PDF sai igual. Revisão 11: títulos automáticos (versão 2, etapa 2): o Apud numera os títulos e aplica as maiúsculas do destaque (ajustáveis), e o nível 1 começa em página nova menos em artigo (ajustável).",
+        "herdaDe": {
+          "nome": "Em branco",
+          "revisao": 25
+        }
+      }
+    ],
+    "valores": {
+      "texto": {
+        "fonte": {
+          "valor": "Times New Roman",
+          "origem": "NBR 14724:2024, que não fixa a fonte (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "tamanho": {
+          "valor": "12 pt",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "entrelinha": {
+          "valor": "1,5",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "alinhamento": {
+          "valor": "justificado",
+          "origem": "NBR 14724:2024, que não fixa o alinhamento (UNIP)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "recuo da primeira linha": {
+          "valor": "1,25 cm",
+          "origem": "NBR 14724:2024, que não fixa o recuo",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "recuo à esquerda": {
+          "valor": "0 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque": {
+          "valor": "normal",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço antes": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-2c (ideia 15): o espaço antes e depois vale nos parágrafos do texto (o\nParágrafo os herda daqui). Entre dois parágrafos, somam-se, como no Word."
+        },
+        "espaço depois": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "hifenização": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O Apud não hifeniza: a hifenização é do documento inteiro (no Word também)."
+        },
+        "fonte menor": {
+          "valor": "10 pt",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "fonte menor, onde": {
+          "valor": "citações longas, notas de rodapé, número de página, legendas, fontes de ilustrações e tabelas",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "espaço simples, onde": {
+          "valor": "citações longas, notas de rodapé, referências, legendas, fontes de ilustrações e tabelas, natureza do trabalho",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "siglas, primeira vez": {
+          "valor": "nome completo e sigla entre parênteses",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "situacao": "desligada",
+          "de": "ABNT",
+          "nota": "O Apud não muda o seu texto nem confere isso (decisão 11): fica com a pessoa."
+        },
+        "introdução, desenvolvimento e conclusão": {
+          "valor": "obrigatórios",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "texto, divisão": {
+          "valor": "seções numeradas",
+          "origem": "NBR 14724:2024 e NBR 6024:2012 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "pagina": {
+        "margem superior": {
+          "valor": "3 cm",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "margem inferior": {
+          "valor": "2 cm",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "margem esquerda": {
+          "valor": "3 cm",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "margem direita": {
+          "valor": "2 cm",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "papel": {
+          "valor": "A4",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "impressão": {
+          "valor": "só frente",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "situacao": {
+            "escolha": [
+              "só frente",
+              "frente e verso"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "margens, inverter no verso": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026; UFRGS)",
+          "de": "ABNT"
+        },
+        "numeração das linhas": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "A numeração das linhas (revisão de manuscritos): do texto em diante, na margem."
+        },
+        "numeração das linhas, contagem": {
+          "valor": "contínua",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "numeração das linhas, lado": {
+          "valor": "esquerdo",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "colunas": {
+          "valor": "uma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço entre as colunas": {
+          "valor": "0,8 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "imagem de fundo": {
+          "valor": "em nenhuma página",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "A imagem de fundo do modelo (o papel timbrado, a moldura): atrás do texto. Sem a imagem no modelo, nada sai."
+        },
+        "imagem de fundo, tamanho": {
+          "valor": "a página inteira",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "papel, cor do texto": {
+          "valor": "preto",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "papel, cor nas ilustrações": {
+          "valor": "permitida",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "pagina.cabecalho": {
+        "título curto": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O título curto no alto da página, do lado oposto ao número (APA profissional)."
+        },
+        "posição": {
+          "valor": "à esquerda",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "sobrenome do autor": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Preparado para o MLA: o sobrenome do autor antes do número, do mesmo lado (\"Silva 3\")."
+        },
+        "título da seção": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O título do capítulo em que a página está, depois do título curto."
+        }
+      },
+      "pagina.numero": {
+        "posição": {
+          "valor": "canto superior direito",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Algumas faculdades pedem o número embaixo; o padrão segue a norma."
+        },
+        "distância vertical": {
+          "valor": "2 cm",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "atalho": "distância das bordas"
+        },
+        "distância lateral": {
+          "valor": "2 cm",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "atalho": "distância das bordas"
+        },
+        "contar desde": {
+          "valor": "folha de rosto",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "As folhas são contadas desde a folha de rosto; a capa não conta."
+        },
+        "mostrar desde": {
+          "valor": "primeira folha do texto",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "página no verso, posição do número": {
+          "valor": "canto superior esquerdo",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Só vale na impressão frente e verso."
+        },
+        "tamanho": {
+          "valor": "10 pt",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "A fonte menor (10 pt) vale para número de página (regras “fonte menor” e\n“fonte menor, onde”)."
+        },
+        "numeração de página, algarismos": {
+          "valor": "arábicos",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "pagina.numero.antesDoTexto": {
+        "algarismos": {
+          "valor": "arábicos",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "pagina.numero.texto": {
+        "algarismos": {
+          "valor": "arábicos",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "contagem": {
+          "valor": "continua",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "\"continua\": a contagem segue a das páginas de antes; \"recomeça em 1\": o texto começa na página 1."
+        }
+      },
+      "titulos": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "posição": {
+          "valor": "à esquerda",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Uma linha em branco do tamanho da entrelinha (1,5)."
+        },
+        "espaço depois": {
+          "valor": "1 linha",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "texto depois": {
+          "valor": "parágrafo novo",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "final na mesma linha": {
+          "valor": "nenhum",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "numerar sozinho": {
+          "valor": "sim",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Exemplo: 2.1 Método\nO Apud numera sozinho (versão 2, etapa 2, decisão 10; até a etapa 1, a pessoa\nescrevia o número). As linhas seguintes ficam sob a primeira letra do texto.\nUm título pode ficar sem número com \"só este\"."
+        },
+        "maiúsculas sozinho": {
+          "valor": "sim",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "O \"maiúsculas\" do destaque de cada nível (níveis 1 e 2) vale para as letras que\na pessoa escreveu (versão 2, etapa 2). No editor, o título continua como foi\nescrito; as maiúsculas aparecem na Prévia e no PDF."
+        },
+        "página nova": {
+          "valor": "não",
+          "origem": "Em branco (decisão 13 da versão 2)",
+          "de": "Em branco"
+        },
+        "forma do número": {
+          "valor": "arábicos",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "ponto depois do número": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "títulos, números": {
+          "valor": "arábicos",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT"
+        },
+        "títulos, níveis": {
+          "valor": "5 níveis",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT"
+        },
+        "títulos, entre número e título": {
+          "valor": "um espaço, sem pontuação",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT"
+        },
+        "títulos, linhas seguintes": {
+          "valor": "alinhadas sob a primeira letra do título",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT"
+        }
+      },
+      "titulos.nivel1": {
+        "seção primária, em frente e verso": {
+          "valor": "página ímpar",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "página nova": {
+          "valor": "menos em artigo",
+          "origem": "NBR 14724:2024 (Unesp) e NBR 6022:2018",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "A seção primária começa em página nova nos trabalhos acadêmicos (NBR 14724);\nno artigo (NBR 6022), não (decisão do Francisco, 24/11/2026). No editor, a\npágina nova aparece como uma quebra acima do título, que se apaga só ali."
+        },
+        "destaque": {
+          "valor": "maiúsculas, negrito",
+          "origem": "NBR 6024:2012, que não fixa o destaque (UFSCar; UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "A NBR 6024 manda diferenciar os níveis, mas não diz como. O mesmo destaque\nvale no texto e no sumário. As maiúsculas valem com \"maiúsculas sozinho\"."
+        }
+      },
+      "titulos.repetido": {
+        "repetir no começo do texto": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "listas": {
+        "marcador em sequência": {
+          "valor": "a)",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT",
+          "nota": "As listas do texto viram alíneas: a), b), c).",
+          "atalho": "marcador"
+        },
+        "marcador sem sequência": {
+          "valor": "a)",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT",
+          "nota": "As listas do texto viram alíneas: a), b), c).",
+          "atalho": "marcador"
+        },
+        "marcador da sub-lista": {
+          "valor": "travessão",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT"
+        },
+        "recuo à esquerda": {
+          "valor": "1,25 cm",
+          "origem": "NBR 6024:2012, que pede recuo mas não fixa a medida",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "recuo a mais da sub-lista": {
+          "valor": "1,25 cm",
+          "origem": "NBR 6024:2012, que pede recuo maior mas não fixa a medida",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "alíneas, linhas seguintes": {
+          "valor": "alinhadas ao texto da alínea",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT"
+        },
+        "alíneas, pontuação": {
+          "valor": "dois-pontos antes, ponto e vírgula em cada uma, ponto na última",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT",
+          "nota": "O Apud não reescreve a pontuação nem confere isso (decisão 11): fica com a pessoa."
+        },
+        "alíneas, inicial": {
+          "valor": "minúscula",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT"
+        }
+      },
+      "citacaoLonga": {
+        "recuo à esquerda": {
+          "valor": "4 cm",
+          "origem": "NBR 10520:2023, que recomenda 4 cm (UFC; FZEA-USP)",
+          "de": "ABNT",
+          "nota": "Mais de 3 linhas: parágrafo próprio, fonte menor e espaço simples (ver página e texto)."
+        },
+        "recuo dos parágrafos seguintes": {
+          "valor": "nenhum",
+          "origem": "NBR 10520:2023, que não trata do caso (UFRGS: sem recuo de parágrafo)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Revisão 19: a citação de vários parágrafos (uma lei, com o artigo e os\nparágrafos). A norma não trata do recuo dos parágrafos dentro da citação."
+        },
+        "ponto final": {
+          "valor": "depois da chamada",
+          "origem": "NBR 10520:2023 (UFMS)",
+          "de": "ABNT",
+          "nota": "Exemplo: “[...]” (Clarac; Bonnin, 1985, p. 72)."
+        },
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "NBR 10520:2023, que não fixa o espaço",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Revisão 7: a norma não fixa o espaço entre a citação longa e o texto.",
+          "atalho": "espaço antes e depois"
+        },
+        "espaço depois": {
+          "valor": "1 linha",
+          "origem": "NBR 10520:2023, que não fixa o espaço",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Revisão 7: a norma não fixa o espaço entre a citação longa e o texto.",
+          "atalho": "espaço antes e depois"
+        },
+        "tamanho": {
+          "valor": "10 pt",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "A fonte menor (10 pt) vale para citações longas (regras “fonte menor” e\n“fonte menor, onde”)."
+        },
+        "entrelinha": {
+          "valor": "simples",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "O espaço simples vale para citações longas (regra “espaço simples, onde”)."
+        },
+        "citação longa, aspas": {
+          "valor": "não",
+          "origem": "NBR 10520:2023 (UFC; FZEA-USP)",
+          "de": "ABNT"
+        }
+      },
+      "nota": {
+        "tamanho": {
+          "valor": "10 pt",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "A fonte menor (10 pt) vale para notas de rodapé (regras “fonte menor” e\n“fonte menor, onde”)."
+        },
+        "filete": {
+          "valor": "5 cm",
+          "origem": "NBR 14724:2024 (UFV 2026; UFC)",
+          "de": "ABNT",
+          "nota": "Tamanho e espaçamento das notas: ver \"fonte menor, onde\" e \"espaço simples, onde\"."
+        },
+        "linhas seguintes": {
+          "valor": "alinhadas sob a primeira letra",
+          "origem": "NBR 14724:2024 (UFV 2026; UFC)",
+          "de": "ABNT"
+        },
+        "numeração das notas": {
+          "valor": "contínua no trabalho todo",
+          "origem": "NBR 10520:2023 (UFC)",
+          "situacao": {
+            "escolha": [
+              "contínua no trabalho todo",
+              "recomeça a cada capítulo"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "A numeração e o lugar das notas (14d-2; ideia 23 da decisão 37): a norma pede a\nnumeração única e consecutiva; recomeçar a cada capítulo é uma escolha (alguns\nguias a aceitam); a cada página, fora da norma. As notas no fim do capítulo ou\ndo trabalho são escolha (escolha 3 do Francisco, 07/12/2026)."
+        },
+        "lugar das notas": {
+          "valor": "no pé da página",
+          "origem": "NBR 10520:2023 (UFC)",
+          "situacao": {
+            "escolha": [
+              "no pé da página",
+              "no fim de cada capítulo",
+              "no fim do trabalho"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "título das notas de fim": {
+          "valor": "Notas",
+          "origem": "Em branco",
+          "situacao": "ajustável",
+          "de": "Em branco"
+        },
+        "entrelinha": {
+          "valor": "simples",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "O espaço simples vale para notas de rodapé (regra “espaço simples, onde”)."
+        },
+        "numeração das notas, algarismos": {
+          "valor": "arábicos",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        }
+      },
+      "ilustracoes": {
+        "espécies": {
+          "valor": "Figura, Quadro, Gráfico, Desenho, Esquema, Fluxograma, Fotografia, Imagem, Mapa, Organograma, Planta, Retrato",
+          "origem": "NBR 14724:2024, 5.8",
+          "de": "ABNT",
+          "nota": "3n-2a (decisão 38, item 5): as espécies que a NBR 14724:2024 lista em 5.8, cada uma com a sua\ncontagem e, se a pessoa quiser, a sua lista. Figura, Quadro e Gráfico continuam na frente."
+        },
+        "numeração": {
+          "valor": "sequência",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "\"por capítulo\": Figura 2.1, Tabela 3.4 (a contagem recomeça a cada título de nível 1)."
+        },
+        "posição": {
+          "valor": "centralizada",
+          "origem": "NBR 14724:2024, que não fixa a posição",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Acrescentadas na revisão 7 (fase 3). A norma não fixa o espaço em volta da\nilustração e da tabela nem a posição na página; o padrão é o costume dos manuais."
+        },
+        "largura do título e da fonte": {
+          "valor": "largura da ilustração",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "NBR 14724:2024, que não fixa o espaço",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "atalho": "espaço antes e depois"
+        },
+        "espaço depois": {
+          "valor": "1 linha",
+          "origem": "NBR 14724:2024, que não fixa o espaço",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "atalho": "espaço antes e depois"
+        },
+        "lugar da identificação": {
+          "valor": "em cima",
+          "origem": "NBR 14724:2024, 5.8",
+          "de": "ABNT",
+          "nota": "3n-2a: a identificação na parte superior (5.8); o alinhamento dela e o da fonte, a norma não fixa."
+        },
+        "alinhamento da identificação": {
+          "valor": "à esquerda",
+          "origem": "NBR 14724:2024, que não fixa o alinhamento",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "alinhamento da fonte": {
+          "valor": "à esquerda",
+          "origem": "NBR 14724:2024, que não fixa o alinhamento",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "ilustração, posição do título": {
+          "valor": "acima",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Exemplo de título de ilustração: Figura 1 – Fluxo do atendimento"
+        },
+        "ilustração, posição da fonte": {
+          "valor": "abaixo",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "ilustração, fonte obrigatória": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "ilustração, depois da fonte": {
+          "valor": "legenda, notas",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "tabelas, identificação e fonte": {
+          "valor": "iguais às das ilustrações",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        }
+      },
+      "ilustracoes.tabela": {
+        "rótulo": {
+          "valor": "Tabela",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "fios": {
+          "valor": "acima e abaixo do cabeçalho e no fim, sem fios nas laterais",
+          "origem": "IBGE, Normas de apresentação tabular (1993)",
+          "de": "ABNT",
+          "nota": "Revisão 7: o desenho do IBGE. Três fios horizontais (topo, embaixo do\ncabeçalho e fim) e nenhum fio nas laterais."
+        },
+        "alinhamento das células": {
+          "valor": "cabeçalho ao centro, primeira coluna à esquerda, demais ao centro",
+          "origem": "IBGE, Normas de apresentação tabular (1993), que não fixam o alinhamento",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "largura": {
+          "valor": "largura do conteúdo",
+          "origem": "IBGE, Normas de apresentação tabular (1993)",
+          "de": "ABNT",
+          "nota": "A tabela na largura do conteúdo, no meio da página, com o título e a fonte\nna largura da tabela. Na versão 1, era o ramo ABNT do conversor."
+        },
+        "em mais de uma página": {
+          "valor": "número, título e cabeçalho repetidos em cada página",
+          "origem": "IBGE, Normas de apresentação tabular (1993), 8.3",
+          "de": "ABNT",
+          "nota": "Revisão 9: tabela que passa de página. O fio de baixo e a fonte só aparecem\nna última página (o Apud já fazia assim)."
+        },
+        "indicações": {
+          "valor": "(continua), (continuação), (conclusão)",
+          "origem": "IBGE, Normas de apresentação tabular (1993), 8.3 e Anexo B",
+          "de": "ABNT"
+        },
+        "posição das indicações": {
+          "valor": "à direita",
+          "origem": "IBGE, Normas de apresentação tabular (1993), que não fixam a posição",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "tabelas, desenho": {
+          "valor": "normas tabulares do IBGE",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "entrelinha": {
+          "valor": "simples",
+          "origem": "IBGE, Normas de apresentação tabular (1993), que não fixam o espaço",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "ilustracoes.tabela.quadro": {
+        "fios": {
+          "valor": "todos os fios",
+          "origem": "NBR 14724:2024, o quadro entre as ilustrações; IBGE, Normas de apresentação tabular (1993), a tabela sem fios nas laterais",
+          "de": "ABNT",
+          "nota": "Etapa 3l-1: o quadro traz texto em grade e é fechado (fios nas laterais), ao\ncontrário da tabela do IBGE (aberta nas laterais). Conta como Quadro, uma das\nespécies das ilustrações, e entra na lista de ilustrações. A norma não fixa o\nalinhamento das células nem a largura (vêm do Em branco: à esquerda, na\nlargura do texto)."
+        },
+        "alinhamento das células": {
+          "valor": "à esquerda",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "largura": {
+          "valor": "largura do texto",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "ilustracoes.identificacao": {
+        "separador": {
+          "valor": "meia-risca",
+          "origem": "NBR 14724:2024, 5.8 (“Gráfico 1 – Quantidade de alunos por curso”)",
+          "de": "ABNT"
+        },
+        "destaque do número": {
+          "valor": "normal",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "título na linha de baixo": {
+          "valor": "não",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "destaque do título": {
+          "valor": "normal",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        }
+      },
+      "ilustracoes.fonte": {
+        "rótulo da fonte": {
+          "valor": "Fonte:",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "fonte quando é sua": {
+          "valor": "Elaborado pelo próprio autor",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "rótulo da nota": {
+          "valor": "Nota.",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "destaque do rótulo da nota": {
+          "valor": "itálico",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "fonte dentro da nota": {
+          "valor": "não",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "tamanho": {
+          "valor": "10 pt",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "A fonte menor (10 pt) vale para legendas e fontes de ilustrações e tabelas\n(regras “fonte menor” e “fonte menor, onde”)."
+        },
+        "entrelinha": {
+          "valor": "simples",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "O espaço simples vale para legendas e fontes de ilustrações e tabelas (regra\n“espaço simples, onde”)."
+        }
+      },
+      "referencias": {
+        "título": {
+          "valor": "REFERÊNCIAS",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Título da lista, que o Apud escreve sozinho no fim do trabalho (revisão 4)."
+        },
+        "espaço entre as referências": {
+          "valor": "1 linha em branco",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "recuo das linhas seguintes": {
+          "valor": "0 cm",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "página nova": {
+          "valor": "menos em artigo",
+          "origem": "NBR 14724:2024, que não fixa a página nova (como a seção primária)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Etapa 3g: a NBR 14724 não fixa a página nova das referências; vale o mesmo\nda seção primária (página nova nos trabalhos acadêmicos, não no artigo)."
+        },
+        "listas": {
+          "valor": "no fim do trabalho",
+          "origem": "Em branco (escolha do Francisco, 02/12/2026)",
+          "situacao": "ajustável",
+          "de": "Em branco",
+          "nota": "Uma lista no fim do trabalho, ou uma ao fim de cada capítulo, com as obras citadas\nnele (5d): um bloco da lista no fim de cada capítulo. Vale para o trabalho inteiro."
+        },
+        "ordem": {
+          "valor": "como o estilo manda",
+          "origem": "Em branco (escolha do Francisco, 02/12/2026)",
+          "situacao": "ajustável",
+          "de": "Em branco",
+          "nota": "A ordem das referências (5d-3): como o estilo manda, alfabética ou pelo ano. As obras\ndo mesmo autor e ano seguem sempre as letras 2020a e 2020b das citações."
+        },
+        "título das obras consultadas": {
+          "valor": "Obras consultadas",
+          "origem": "Em branco (escolha do Francisco, 02/12/2026)",
+          "situacao": "ajustável",
+          "de": "Em branco",
+          "nota": "O título da lista das obras lidas e não citadas, quando ela sai à parte (5d)."
+        },
+        "entrelinha": {
+          "valor": "simples",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "O espaço simples vale para referências (regra “espaço simples, onde”)."
+        },
+        "referências": {
+          "valor": "obrigatórias",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "alinhamento": {
+          "valor": "à esquerda",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        }
+      },
+      "abertura": {
+        "página nova": {
+          "valor": "sim",
+          "origem": "Em branco, um elemento em cada folha",
+          "de": "Em branco",
+          "nota": "Cada elemento antes do texto começa numa página nova."
+        },
+        "formato da data": {
+          "valor": "por extenso",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "texto em página nova": {
+          "valor": "menos em artigo",
+          "origem": "NBR 6022:2018",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "3n-1b: no artigo, o texto começa logo depois do resumo e das palavras-chave,\nna mesma página (NBR 6022:2018); nos outros trabalhos, numa página nova."
+        }
+      },
+      "abertura.capa": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "peças do topo": {
+          "valor": "instituição, curso, autor",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "As peças de cada faixa, de cima para baixo. Uma peça sem dado no trabalho\n(a instituição, por exemplo) não sai. A pessoa pode arrumar as peças da\ncapa do trabalho dela; isso fica no trabalho, não no modelo."
+        },
+        "peças do meio": {
+          "valor": "título, subtítulo",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "peças do pé": {
+          "valor": "cidade, ano",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "posição do meio": {
+          "valor": "mais para cima",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "O espaço que sobra fica 1 parte acima do Meio e 2 partes abaixo."
+        },
+        "capa": {
+          "valor": "obrigatória",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "O Apud monta o trabalho na ordem destas linhas e pula os opcionais que\na pessoa não preencheu. Títulos centralizados e sem número: ver a seção\n\"títulos e numeração\"."
+        },
+        "capa, subtítulo": {
+          "valor": "depois de dois-pontos",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "A NBR 14724 pede, nesta ordem: instituição (opcional), autor, título,\nsubtítulo, volume, cidade e ano. As peças de cada faixa (Topo, Meio, Pé) vêm\ndo Em branco, nessa ordem; o volume, quando há, é um texto a mais."
+        }
+      },
+      "abertura.folhaDeRosto": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "peças do topo": {
+          "valor": "autor",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "peças do meio": {
+          "valor": "título, subtítulo, natureza, orientador",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "peças do pé": {
+          "valor": "cidade, ano",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "posição do meio": {
+          "valor": "no meio",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "rótulo do orientador": {
+          "valor": "Orientador(a):",
+          "origem": "NBR 14724:2024, que não fixa o rótulo",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "O rótulo antes do nome. Em trabalho de disciplina, o nome é do professor."
+        },
+        "rótulo do professor": {
+          "valor": "Professor(a):",
+          "origem": "NBR 14724:2024, que não fixa o rótulo",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "folha de rosto": {
+          "valor": "obrigatória",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "folha de rosto, natureza": {
+          "valor": "tipo, objetivo, instituição, área",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "A NBR 14724 pede, nesta ordem: autor, título, subtítulo, volume, natureza,\norientador, cidade e ano. As peças vêm do Em branco, nessa ordem."
+        }
+      },
+      "abertura.pecas": {
+        "posição": {
+          "valor": "centralizada",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "A forma das peças da capa e da folha de rosto. A letra, o tamanho e o\nespaço entre as linhas vêm do Texto."
+        },
+        "afastar": {
+          "valor": "não",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "espaço antes": {
+          "valor": "nenhuma",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.logo": {
+        "largura": {
+          "valor": "3 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.afiliacao": {
+        "forma": {
+          "valor": "nota de rodapé",
+          "origem": "NBR 6022:2018 (dados de vínculo em nota, com chamada própria)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Etapa 3k-1b: a NBR 6022 (artigo) recomenda os dados de vínculo do autor numa\nnota, com um sistema de chamada próprio, diferente do das notas do texto. O\nApud põe a chamada depois do nome do autor (*, †, ‡, §, como no Word) e a\nafiliação na nota, no pé da página. A NBR 14724 (trabalhos acadêmicos) não\npede a afiliação na capa nem na folha de rosto."
+        },
+        "números": {
+          "valor": "quando as afiliações dos autores são diferentes",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.autor": {
+        "afastar": {
+          "valor": "sim",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "Na capa, o autor fica longe da instituição e do título, dividindo o espaço."
+        }
+      },
+      "abertura.pecas.notaDoAutor": {
+        "rótulo": {
+          "valor": "Nota do autor",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.pecas.titulo": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "NBR 14724:2024, que não fixa o destaque",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Revisão 8: a norma não fixa o destaque do título na capa nem na folha de rosto."
+        },
+        "subtítulo": {
+          "valor": "na mesma linha",
+          "origem": "NBR 14724:2024, que não fixa a linha do subtítulo",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "3n-1b: o subtítulo depois de dois-pontos (NBR 14724); a linha é da faculdade."
+        }
+      },
+      "abertura.pecas.natureza": {
+        "posição": {
+          "valor": "do meio para a direita",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "espaço antes": {
+          "valor": "2 linhas",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "entrelinha": {
+          "valor": "simples",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "O espaço simples vale para natureza do trabalho (regra “espaço simples,\nonde”)."
+        },
+        "folha de rosto, posição da natureza": {
+          "valor": "do meio da página para a direita",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.pecas.orientador": {
+        "posição": {
+          "valor": "do meio para a direita",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco",
+          "nota": "A orientação sai junto da natureza, embaixo dela."
+        },
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "entrelinha": {
+          "valor": "simples",
+          "origem": "valor do código da versão 1",
+          "de": "ABNT",
+          "nota": "A orientação sai junto da natureza, com o mesmo espaço simples."
+        }
+      },
+      "abertura.pecas.dataDeAprovacao": {
+        "rótulo": {
+          "valor": "Aprovado em:",
+          "origem": "NBR 14724:2024, que não fixa o rótulo",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Etapa 3j: a NBR 14724 pede a data da aprovação na folha de aprovação, mas\nnão fixa como escrever. Sem a data, sai o espaço para preencher à mão."
+        },
+        "sem data": {
+          "valor": "____/____/______",
+          "origem": "NBR 14724:2024: a data vem depois da aprovação",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "cidade antes da data": {
+          "valor": "não",
+          "origem": "NBR 14724:2024, que não fixa como escrever a data",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "abertura.pecas.banca": {
+        "rótulo": {
+          "valor": "Banca examinadora",
+          "origem": "NBR 14724:2024, que não fixa o rótulo (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Etapa 3j: a NBR 14724 pede o nome, a titulação, a instituição e a assinatura\nde cada membro, mas não fixa o rótulo nem a disposição (UFV 2026: um abaixo\ndo outro ou lado a lado)."
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "NBR 14724:2024, que não fixa o destaque",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "largura da linha": {
+          "valor": "10 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço para a assinatura": {
+          "valor": "2 linhas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "separador da função": {
+          "valor": "meia-risca",
+          "origem": "NBR 14724:2024, que não fixa a forma",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "função do orientador": {
+          "valor": "Orientador(a)",
+          "origem": "NBR 14724:2024, que não fixa a forma (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "função": {
+          "valor": "na linha do nome",
+          "origem": "NBR 14724:2024, que não fixa a disposição",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "3n-1b: a NBR 14724 não fixa a disposição (a Univali põe a instituição na linha do nome e a função embaixo)."
+        },
+        "instituição": {
+          "valor": "na linha de baixo",
+          "origem": "NBR 14724:2024, que não fixa a disposição",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "abertura.pecas.areaDeConcentracao": {
+        "rótulo": {
+          "valor": "Área de concentração:",
+          "origem": "NBR 14724:2024, que não fixa o rótulo",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "3n-1b: a NBR 14724 pede a área de concentração na folha de rosto e na de aprovação, sem fixar o rótulo."
+        }
+      },
+      "abertura.pecas.datasDeSubmissaoEAprovacao": {
+        "rótulo da submissão": {
+          "valor": "Data de submissão:",
+          "origem": "NBR 6022:2018, que não fixa o rótulo",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "3n-1b: a NBR 6022 pede as datas de submissão e de aprovação do artigo, sem fixar os rótulos."
+        },
+        "rótulo da aprovação": {
+          "valor": "Data de aprovação:",
+          "origem": "NBR 6022:2018, que não fixa o rótulo",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "abertura.fichaCatalografica": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT",
+          "nota": "Desde a etapa 3h, a ficha é um bloco da Abertura, que a pessoa põe com\n“Adicionar à abertura” (costuma ser pedida em teses e dissertações; não\nentra sozinha). A ficha é feita pela biblioteca: o Apud reserva a página e,\nse a pessoa tiver a ficha (imagem ou PDF), põe a ficha no pé da página."
+        },
+        "contada": {
+          "valor": "não",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "posição na página": {
+          "valor": "no pé da página",
+          "origem": "NBR 14724:2024, que não fixa a posição (Unesp)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "largura": {
+          "valor": "12,5 cm",
+          "origem": "AACR2, que a NBR 14724 manda seguir",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "O tamanho da ficha do Código de Catalogação Anglo-Americano."
+        },
+        "ficha catalográfica, contada": {
+          "valor": "não",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "ficha catalográfica, posição no pdf": {
+          "valor": "logo após a folha de rosto",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "ficha catalográfica": {
+          "valor": "só em teses e dissertações",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        },
+        "ficha catalográfica, conteúdo": {
+          "valor": "página reservada para a biblioteca",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.paginaDeTitulo": {
+        "existe": {
+          "valor": "não",
+          "origem": "Em branco (decisão 13 da versão 2)",
+          "de": "Em branco"
+        },
+        "modo quando o trabalho é artigo": {
+          "valor": "estudante",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "campos no modo estudante": {
+          "valor": "título, autor, departamento e universidade, código e nome da disciplina, professor, data de entrega",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "As peças de cada modo, até a pessoa arrumar a página: a nota do autor vai\npara o Pé, o resto para o Topo. O título curto vai no cabeçalho."
+        },
+        "campos no modo profissional": {
+          "valor": "título, autores, afiliação, nota do autor, título curto",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "posição do meio": {
+          "valor": "no meio",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "ocupa uma página própria": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Com \"não\", as peças vão no alto da primeira página, uma embaixo da outra, e o\ntexto começa logo abaixo (preparado para o MLA)."
+        }
+      },
+      "abertura.paginaDeTitulo.pecas": {
+        "posição": {
+          "valor": "centralizada",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "A forma das peças da página de título. A letra, o tamanho e o espaço entre\nas linhas vêm da Página de título."
+        },
+        "afastar": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço antes": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.logo": {
+        "largura": {
+          "valor": "3 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.afiliacao": {
+        "forma": {
+          "valor": "nota de rodapé",
+          "origem": "NBR 6022:2018 (dados de vínculo em nota, com chamada própria)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "A ABNT não pede página de título; quem a põe (o bloco de abertura de um\nartigo, no alto do texto) tem a afiliação na nota, como nas outras folhas."
+        },
+        "números": {
+          "valor": "quando as afiliações dos autores são diferentes",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.titulo": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O título fica algumas linhas abaixo do topo, em negrito, com o subtítulo."
+        },
+        "espaço antes": {
+          "valor": "3 linhas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "subtítulo": {
+          "valor": "na mesma linha",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b (decisão 38, item 3): \"TÍTULO:\" numa linha e o subtítulo na seguinte."
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.subtitulo": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.autor": {
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Uma linha em branco entre o título e o resto."
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.notaDoAutor": {
+        "rótulo": {
+          "valor": "Nota do autor",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.dataDeAprovacao": {
+        "rótulo": {
+          "valor": "Aprovado em:",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Paridade entre as normas: a página de título aceita todas as peças, com a\nforma das da folha de aprovação."
+        },
+        "sem data": {
+          "valor": "____/____/______",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "cidade antes da data": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b (decisão 38, item 2): \"Balneário Camboriú, 10 de outubro de 2020\"."
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.banca": {
+        "rótulo": {
+          "valor": "Banca examinadora",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "largura da linha": {
+          "valor": "10 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "espaço para a assinatura": {
+          "valor": "2 linhas",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "separador da função": {
+          "valor": "meia-risca",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "função do orientador": {
+          "valor": "Orientador(a)",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "função": {
+          "valor": "na linha do nome",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b (decisão 38, item 6): a função e a instituição, na linha do nome ou na de baixo."
+        },
+        "instituição": {
+          "valor": "na linha de baixo",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.areaDeConcentracao": {
+        "rótulo": {
+          "valor": "Área de concentração:",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b (decisão 38, item 2): a área de concentração (NBR 14724), numa linha própria."
+        }
+      },
+      "abertura.paginaDeTitulo.pecas.datasDeSubmissaoEAprovacao": {
+        "rótulo da submissão": {
+          "valor": "Data de submissão:",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b (decisão 38, item 9): as datas do artigo (NBR 6022), uma por linha."
+        },
+        "rótulo da aprovação": {
+          "valor": "Data de aprovação:",
+          "origem": "Em branco",
+          "de": "Em branco"
+        }
+      },
+      "abertura.errata": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título": {
+          "valor": "ERRATA",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "colunas": {
+          "valor": "Folha, Linha, Onde se lê, Leia-se",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "fios": {
+          "valor": "todos os fios",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "errata": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Etapa 3j: logo depois da folha de rosto (e da ficha), com o título, a\nreferência do trabalho (escrita pela pessoa) e a tabela das correções."
+        },
+        "errata, colunas": {
+          "valor": "Folha, Linha, Onde se lê, Leia-se",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.folhaDeAprovacao": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "peças do topo": {
+          "valor": "autor",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Como a folha de rosto: o autor no Topo; o título, a natureza e a data da\naprovação no Meio; a banca no Pé."
+        },
+        "peças do meio": {
+          "valor": "título, subtítulo, natureza, data de aprovação",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "peças do pé": {
+          "valor": "banca",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "posição do meio": {
+          "valor": "no meio",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "folha de aprovação": {
+          "valor": "obrigatória",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Etapa 3j: depois da errata, antes da dedicatória, sem título. Em faixas, como\na folha de rosto; a data da aprovação e a banca ficam nos dados do trabalho.\nNão entra sozinha num trabalho novo: a pessoa a põe com “Adicionar à\nabertura” (decisão do Francisco, 30/11/2026). A norma não fixa a disposição\nda banca (UFV 2026: lado a lado ou um abaixo do outro)."
+        },
+        "folha de aprovação, conteúdo": {
+          "valor": "data, assinaturas da banca",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.dedicatoria": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "posição": {
+          "valor": "embaixo, recuada à direita",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b (ideia 17): em cima, no meio, embaixo, ou embaixo e recuada à direita (a de sempre)."
+        },
+        "dedicatória": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "dedicatória, posição": {
+          "valor": "pé da página, à direita",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.epigrafe": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "posição": {
+          "valor": "embaixo, recuada à direita",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b: a posição vale para a folha da epígrafe; no texto, só o recuo (\"recuada à direita\")."
+        },
+        "autoria": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "epígrafe": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "epígrafe, posição": {
+          "valor": "pé da página, à direita",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.paginaEmBranco": {
+        "existe": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b (ideia 22): a página em branco solta, que a pessoa põe onde quiser na Abertura."
+        }
+      },
+      "abertura.agradecimentos": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título": {
+          "valor": "AGRADECIMENTOS",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "agradecimentos": {
+          "valor": "opcionais",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.resumo": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 e NBR 6028:2021 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título em português": {
+          "valor": "RESUMO",
+          "origem": "NBR 6028:2021 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título em inglês": {
+          "valor": "Abstract",
+          "origem": "NBR 6028:2021 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título em espanhol": {
+          "valor": "Resumen",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "título em francês": {
+          "valor": "Résumé",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "título em italiano": {
+          "valor": "Riassunto",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "título em alemão": {
+          "valor": "Zusammenfassung",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "recuo da primeira linha": {
+          "valor": "nenhum",
+          "origem": "NBR 6028:2021, que não fixa o recuo (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "resumo": {
+          "valor": "obrigatório",
+          "origem": "NBR 14724:2024 e NBR 6028:2021 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "resumo em língua estrangeira": {
+          "valor": "obrigatório",
+          "origem": "NBR 14724:2024 e NBR 6028:2021 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "resumo, extensão em trabalho acadêmico": {
+          "valor": "150 a 500 palavras",
+          "origem": "NBR 6028:2021 (UFPel)",
+          "de": "ABNT",
+          "nota": "O tipo de trabalho escolhido no assistente decide qual extensão vale."
+        },
+        "resumo, extensão em artigo": {
+          "valor": "100 a 250 palavras",
+          "origem": "NBR 6028:2021 (UFPel)",
+          "de": "ABNT"
+        },
+        "resumo, forma": {
+          "valor": "parágrafo único",
+          "origem": "NBR 6028:2021 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "resumo, verbo": {
+          "valor": "terceira pessoa",
+          "origem": "NBR 6028:2021 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "entrelinha": {
+          "valor": "simples",
+          "origem": "NBR 6028:2021, que não fixa o espaçamento (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "abertura.resumo.palavrasChave": {
+        "rótulo em português": {
+          "valor": "Palavras-chave:",
+          "origem": "NBR 6028:2021 (Unesp; Unifor)",
+          "de": "ABNT"
+        },
+        "rótulo em inglês": {
+          "valor": "Keywords:",
+          "origem": "NBR 6028:2021 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "rótulo em espanhol": {
+          "valor": "Palabras clave:",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "rótulo em francês": {
+          "valor": "Mots-clés :",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "rótulo em italiano": {
+          "valor": "Parole chiave:",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "rótulo em alemão": {
+          "valor": "Schlüsselwörter:",
+          "origem": "valor do código da versão 1",
+          "de": "Em branco"
+        },
+        "destaque do rótulo": {
+          "valor": "negrito",
+          "origem": "NBR 6028:2021, que não fixa o destaque (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Revisão 8: a norma não fixa o destaque do rótulo nem o espaço antes das palavras-chave."
+        },
+        "separador": {
+          "valor": "ponto e vírgula",
+          "origem": "NBR 6028:2021 (Unesp; Unifor)",
+          "de": "ABNT"
+        },
+        "final": {
+          "valor": "ponto",
+          "origem": "NBR 6028:2021 (Unesp; Unifor)",
+          "de": "ABNT"
+        },
+        "espaço antes": {
+          "valor": "1 linha",
+          "origem": "NBR 6028:2021, que não fixa o espaço (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "palavras-chave, posição": {
+          "valor": "logo abaixo do resumo",
+          "origem": "NBR 6028:2021 (Unesp; Unifor)",
+          "de": "ABNT"
+        },
+        "palavras-chave, iniciais": {
+          "valor": "minúsculas, exceto nomes próprios e científicos",
+          "origem": "NBR 6028:2021 (Unesp; Unifor)",
+          "de": "ABNT"
+        },
+        "recuo da primeira linha": {
+          "valor": "nenhum",
+          "origem": "NBR 6028:2021, que não fixa o recuo (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "abertura.sumario": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 e NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "níveis": {
+          "valor": "5 níveis",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Até que nível de título o sumário vai (1 a 5)."
+        },
+        "título": {
+          "valor": "SUMÁRIO",
+          "origem": "NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "ligação até a página": {
+          "valor": "pontilhado",
+          "origem": "NBR 6027:2012, que não fixa a ligação (UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "destaque, nível 1": {
+          "valor": "como no título",
+          "origem": "NBR 6027:2012, a grafia e o destaque iguais aos do texto",
+          "de": "ABNT"
+        },
+        "destaque, nível 2": {
+          "valor": "como no título",
+          "origem": "NBR 6027:2012, a grafia e o destaque iguais aos do texto",
+          "de": "ABNT"
+        },
+        "destaque, nível 3": {
+          "valor": "como no título",
+          "origem": "NBR 6027:2012, a grafia e o destaque iguais aos do texto",
+          "de": "ABNT"
+        },
+        "destaque, nível 4": {
+          "valor": "como no título",
+          "origem": "NBR 6027:2012, a grafia e o destaque iguais aos do texto",
+          "de": "ABNT"
+        },
+        "destaque, nível 5": {
+          "valor": "como no título",
+          "origem": "NBR 6027:2012, a grafia e o destaque iguais aos do texto",
+          "de": "ABNT"
+        },
+        "entradas": {
+          "valor": "alinhadas pelo número mais longo",
+          "origem": "NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "recuo de cada nível": {
+          "valor": "0,5 cm",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "sumário": {
+          "valor": "obrigatório",
+          "origem": "NBR 14724:2024 e NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "sumário, posição": {
+          "valor": "último elemento antes do texto",
+          "origem": "NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "sumário, alinhamento do título": {
+          "valor": "centralizado",
+          "origem": "NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "sumário, números das seções": {
+          "valor": "à esquerda",
+          "origem": "NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "sumário, alinhamento dos títulos": {
+          "valor": "pelo número mais longo",
+          "origem": "NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "sumário, grafia e destaque": {
+          "valor": "iguais aos do texto",
+          "origem": "NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "sumário, página": {
+          "valor": "inicial de cada seção",
+          "origem": "NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "sumário, elementos pré-textuais": {
+          "valor": "não entram",
+          "origem": "NBR 6027:2012 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.listas": {
+        "ligação até a página": {
+          "valor": "pontilhado",
+          "origem": "NBR 14724:2024, que não fixa a ligação (como o sumário)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "listas de ilustrações, tabelas, siglas e símbolos": {
+          "valor": "opcionais",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Etapa 3g: o Apud monta a lista de ilustrações (figuras, quadros e gráficos\njuntos) e a de tabelas. Etapa 3j: as de abreviaturas e siglas e de símbolos,\ncom os pares escritos pela pessoa (o Apud não procura siglas no texto)."
+        },
+        "listas, conteúdo": {
+          "valor": "na ordem do texto, com a página",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "lista de siglas, ordem": {
+          "valor": "alfabética",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.listas.ilustracoes": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título": {
+          "valor": "LISTA DE ILUSTRAÇÕES",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "listas": {
+          "valor": "uma só",
+          "origem": "NBR 14724:2024, que recomenda, quando necessário, uma lista própria para cada tipo",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "3n-2a: uma lista com todas as ilustrações ou uma para cada espécie (Lista de gráficos...)."
+        }
+      },
+      "abertura.listas.tabelas": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "título": {
+          "valor": "LISTA DE TABELAS",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "abertura.listas.siglas": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "A relação alfabética das abreviaturas e siglas, seguidas do significado por\nextenso (a norma recomenda uma lista para cada tipo)."
+        },
+        "título": {
+          "valor": "LISTA DE ABREVIATURAS E SIGLAS",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "ordem": {
+          "valor": "alfabética",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "destaque do termo": {
+          "valor": "normal",
+          "origem": "NBR 14724:2024, que não fixa o destaque",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "abertura.listas.simbolos": {
+        "existe": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT",
+          "nota": "Na ordem em que os símbolos aparecem no texto, cada um com o significado. O\nApud não procura os símbolos no texto: a ordem é a em que a pessoa escreve."
+        },
+        "título": {
+          "valor": "LISTA DE SÍMBOLOS",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "ordem": {
+          "valor": "como a pessoa escreveu",
+          "origem": "NBR 14724:2024, na ordem do texto (UFV 2026)",
+          "de": "ABNT"
+        },
+        "destaque do termo": {
+          "valor": "normal",
+          "origem": "NBR 14724:2024, que não fixa o destaque",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "depois": {
+        "página nova": {
+          "valor": "sim",
+          "origem": "NBR 14724:2024, que não fixa a página nova",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Etapa 3g: a NBR 14724 não fixa a página nova dos elementos pós-textuais; o\ncostume (e o Apud) é cada um começar numa página."
+        }
+      },
+      "depois.glossario": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "título": {
+          "valor": "GLOSSÁRIO",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "destaque do termo": {
+          "valor": "negrito",
+          "origem": "NBR 14724:2024, que não fixa o destaque",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Em ordem alfabética (o Apud ordena); o termo em negrito e os dois-pontos são costume, não regra."
+        },
+        "separador do termo": {
+          "valor": "dois-pontos",
+          "origem": "NBR 14724:2024, que não fixa o separador",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "glossário": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "depois.apendice": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "rótulo": {
+          "valor": "APÊNDICE",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "separador": {
+          "valor": "travessão",
+          "origem": "NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (“APÊNDICE A — AVALIAÇÃO NUMÉRICA DE CÉLULAS INFLAMATÓRIAS”)",
+          "de": "ABNT"
+        },
+        "título na linha de baixo": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "maiúsculas": {
+          "valor": "no título todo",
+          "origem": "NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (o título em maiúsculas, como o rótulo)",
+          "de": "ABNT"
+        },
+        "letra quando há um só": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "folha que separa": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b (ideia 22): a folha só com \"APÊNDICES\" no meio, antes do primeiro. Conta, fora do sumário."
+        },
+        "folha que separa, texto": {
+          "valor": "APÊNDICES",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "folha que separa, número": {
+          "valor": "aparece",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "apêndice": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "apêndice, título": {
+          "valor": "APÊNDICE A — TÍTULO",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "depois.anexo": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "rótulo": {
+          "valor": "ANEXO",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "separador": {
+          "valor": "travessão",
+          "origem": "NBR 14724:2024, 4.2.3.4 (como o apêndice, 4.2.3.3)",
+          "de": "ABNT"
+        },
+        "título na linha de baixo": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "maiúsculas": {
+          "valor": "no título todo",
+          "origem": "NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (o título em maiúsculas, como o rótulo)",
+          "de": "ABNT"
+        },
+        "letra quando há um só": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "folha que separa": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-1b (ideia 22): a folha só com \"ANEXOS\" no meio, antes do primeiro. Conta, fora do sumário."
+        },
+        "folha que separa, texto": {
+          "valor": "ANEXOS",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "folha que separa, número": {
+          "valor": "aparece",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "anexo": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "anexo, título": {
+          "valor": "ANEXO A — TÍTULO",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "anexo, referências": {
+          "valor": "no próprio anexo",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "situacao": "desligada",
+          "de": "ABNT"
+        }
+      },
+      "depois.indice": {
+        "existe": {
+          "valor": "sim",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "3n-2b (NBR 6034:2004): o índice remissivo, com os termos marcados no texto.\nUm bloco faz o índice dos assuntos, o dos nomes ou o geral (os dois, cada um\ncom o seu subtítulo). As páginas seguidas saem juntas (\"23-27\")."
+        },
+        "título dos assuntos": {
+          "valor": "ÍNDICE DE ASSUNTOS",
+          "origem": "NBR 6034:2004 (“Índice de assuntos”)",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "3n-2b: o índice remissivo (NBR 6034:2004). O título diz o que o índice traz;\nno geral, os assuntos e os nomes ficam separados. A ordem é alfabética,\npalavra por palavra (NBR 6033), e o Apud a faz. Cada entrada numa linha, com\nas páginas separadas por vírgula e as seguidas ligadas por hífen (\"12, 23-27,\n47\"); o subcabeçalho na linha de baixo, recuado; \"ver\" e \"ver também\" em\ndestaque. O artigo no começo e o nome invertido (\"Freud, Sigmund\") ficam com\na pessoa, na forma do termo."
+        },
+        "título dos nomes": {
+          "valor": "ÍNDICE ONOMÁSTICO",
+          "origem": "NBR 6034:2004 (“Índice onomástico”)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "título do índice geral": {
+          "valor": "ÍNDICE DE ASSUNTOS E NOMES",
+          "origem": "NBR 6034:2004 (como “Índice de autores e assuntos”)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "subtítulo dos assuntos": {
+          "valor": "Assuntos",
+          "origem": "NBR 6034:2004, que pede as categorias separadas",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "subtítulo dos nomes": {
+          "valor": "Nomes",
+          "origem": "NBR 6034:2004, que pede as categorias separadas",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "recuo do subcabeçalho": {
+          "valor": "0,5 cm",
+          "origem": "NBR 6034:2004, que não fixa o recuo",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "destaque das remissivas": {
+          "valor": "itálico",
+          "origem": "NBR 6034:2004 (“ver” e “ver também” em destaque)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        },
+        "páginas seguidas": {
+          "valor": "juntas",
+          "origem": "NBR 6034:2004 (“23-27”)",
+          "de": "ABNT"
+        },
+        "índice": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "situacao": "desligada",
+          "de": "ABNT"
+        },
+        "índice, norma": {
+          "valor": "NBR 6034",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "situacao": "desligada",
+          "de": "ABNT"
+        }
+      },
+      "citacoes": {
+        "sistema de chamada": {
+          "valor": "autor-data",
+          "origem": "NBR 10520:2023 (UFC; UnB)",
+          "situacao": {
+            "escolha": [
+              "autor-data",
+              "numérico",
+              "notas"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "O sistema de chamada (14a): autor e data, (Silva, 2019), ou numérico, (1). No\nnumérico (NBR 10520:2023), a numeração é única e consecutiva no trabalho\ninteiro, na ordem em que as obras aparecem pela primeira vez; a mesma obra\nrepete o número; a lista segue a ordem do número; o número não recomeça a\ncada página. O número entre parênteses, entre colchetes ou sobrescrito\n(expoente), depois da pontuação que fecha a citação: escolha da pessoa."
+        },
+        "citação, forma do número": {
+          "valor": "entre parênteses",
+          "origem": "NBR 10520:2023 (UnB; USP)",
+          "situacao": {
+            "escolha": [
+              "entre parênteses",
+              "entre colchetes",
+              "sobrescrito"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "notas, forma das seguintes": {
+          "valor": "forma curta",
+          "origem": "NBR 10520:2023, 8.1.2 (UFC; UEMG)",
+          "situacao": {
+            "escolha": [
+              "forma curta",
+              "referência completa",
+              "ref. e o número da nota"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "O sistema de notas (14d; NBR 10520:2023, seção 8): a chamada vira o número de\numa nota, em algarismos arábicos, na mesma sequência das notas de explicação;\na primeira nota de uma obra traz a referência completa (8.1.1); as seguintes,\na forma curta, com o autor, o ano e a página (8.1.2.2; o padrão, escolha do\nFrancisco, 07/12/2026), a referência completa de novo, ou \"ref.\" e o número da\nnota da primeira vez, \"SAGAN, ref. 5, p. 48.\" (8.1.2.1). O sobrenome vai em\nmaiúsculas, como nos exemplos de notas da norma (\"SAGAN, op. cit., p. 78\")."
+        },
+        "notas, autor na forma curta": {
+          "valor": "maiúsculas",
+          "origem": "NBR 10520:2023, exemplos de notas (UEMG; UFSCar)",
+          "situacao": {
+            "escolha": [
+              "maiúsculas",
+              "maiúsculas e minúsculas"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "citação, destaque seu": {
+          "valor": "grifo nosso",
+          "origem": "NBR 10520:2023 (UFC)",
+          "situacao": {
+            "escolha": [
+              "grifo nosso",
+              "grifo próprio"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "citação, destaque seu, onde": {
+          "valor": "na chamada",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, tradução sua": {
+          "valor": "tradução nossa",
+          "origem": "NBR 10520:2023 (UFC)",
+          "situacao": {
+            "escolha": [
+              "tradução nossa",
+              "tradução própria"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "citação de citação, expressão": {
+          "valor": "apud",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação de citação, destaque": {
+          "valor": "itálico",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação de citação, vírgula antes": {
+          "valor": "não",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação de citação, nas referências": {
+          "valor": "só a obra consultada",
+          "origem": "NBR 10520:2023 (UFC)",
+          "situacao": {
+            "escolha": [
+              "só a obra consultada",
+              "também a obra original",
+              "a obra original em nota de rodapé"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "A obra original de um apud não entra na lista; só a consultada (as bibliotecas da USP, UFSCar e UNESP).\nEscolha: algumas faculdades pedem também a original, quando ela está cadastrada,\nna lista ou numa nota de rodapé (14d; no numérico, que não usa notas, a nota não sai)."
+        },
+        "citação, autor na chamada": {
+          "valor": "maiúsculas e minúsculas",
+          "origem": "NBR 10520:2023, 4.1.1 (Furb); NBR 10520:2002, 5",
+          "situacao": {
+            "escolha": [
+              "maiúsculas e minúsculas",
+              "maiúsculas"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "Exemplos: (Barros, 2023) ou Barros (2023). A NBR 10520:2023 (4.1.1)\nescreve o sobrenome em maiúsculas e minúsculas também entre parênteses; a\nNBR 10520:2002 (seção 5), que a ABNT seguiu até 2022, o escrevia em\nmaiúsculas entre parênteses, (BARROS, 2023), e em maiúsculas e minúsculas na\nfrase, Barros (2023). Fica como escolha (decisão 37, ideia 3; escolha do\nFrancisco, 02/12/2026), para quem ainda é pedido na forma antiga."
+        },
+        "citação, separador entre autores": {
+          "valor": "ponto e vírgula",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Entre parênteses: (Lima; Costa; Reis, 2018). No texto: Lima, Costa e Reis (2018)."
+        },
+        "citação, dois autores entre parênteses": {
+          "valor": "nenhum",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Entre os dois últimos nomes, entre parênteses: “nenhum” usa o separador."
+        },
+        "citação narrativa, separador entre autores": {
+          "valor": "vírgula",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação narrativa, antes do último autor": {
+          "valor": "e",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, três ou mais autores": {
+          "valor": "todos os autores",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "Sem et al.: todos os nomes."
+        },
+        "autores, quatro ou mais": {
+          "valor": "todos",
+          "origem": "NBR 10520:2023 e NBR 6023:2025 (UFC; UFRB)",
+          "situacao": {
+            "escolha": [
+              "todos",
+              "primeiro com et al."
+            ]
+          },
+          "de": "ABNT",
+          "nota": "A mesma escolha vale para as citações e para as referências."
+        },
+        "citação, obras iguais com et al.": {
+          "valor": "só o primeiro autor",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, primeira vez com três a cinco autores": {
+          "valor": "primeiro autor e et al.",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, mesmo sobrenome": {
+          "valor": "acrescentar iniciais no mesmo ano",
+          "origem": "NBR 10520:2023, 6.1.5",
+          "situacao": {
+            "escolha": [
+              "acrescentar iniciais no mesmo ano",
+              "acrescentar iniciais em qualquer ano"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "Dois autores diferentes com o mesmo sobrenome, no mesmo ano: as iniciais\ndos prenomes (NBR 10520:2023, 6.1.5). Entre parênteses, depois do\nsobrenome: (Barbosa, C., 1958; Barbosa, O., 1958). Na citação narrativa,\nantes: \"Segundo O. Barbosa (1958)\", o exemplo 4 da norma (conferido na 5c,\n02/12/2026; até a revisão 21, \"Barbosa, O. (1958)\"). Se as iniciais também\ncoincidem, os prenomes por extenso: (Barbosa, Cássio, 1965), \"De acordo com\nCássio Barbosa (1965)\". A pessoa pode pedir as iniciais em qualquer ano, como\nna APA, sempre que há dois autores diferentes com o mesmo sobrenome (pedido\ndo Francisco)."
+        },
+        "citação, mesmo sobrenome e iniciais": {
+          "valor": "prenomes por extenso",
+          "origem": "NBR 10520:2023, 6.1.5",
+          "de": "ABNT"
+        },
+        "citação, lugar das iniciais": {
+          "valor": "depois do sobrenome",
+          "origem": "NBR 10520:2023, 6.1.5, exemplo 1",
+          "de": "ABNT"
+        },
+        "citação narrativa, lugar das iniciais": {
+          "valor": "antes do sobrenome",
+          "origem": "NBR 10520:2023, 6.1.5, exemplo 4",
+          "de": "ABNT"
+        },
+        "citação, entidade subordinada": {
+          "valor": "só a entidade principal",
+          "origem": "NBR 10520:2023: a chamada usa o primeiro elemento da referência (UFPE 2026; Unicamp)",
+          "de": "ABNT"
+        },
+        "citação, sigla da instituição": {
+          "valor": "não usar",
+          "origem": "NBR 6023:2025, 8.1.2; NBR 10520:2023",
+          "situacao": {
+            "escolha": [
+              "não usar",
+              "só a sigla"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "Instituição com subordinação, escrita com ponto entre os níveis (revisão 5).\nExemplo: BRASIL. Ministério da Saúde, na lista, vira (Brasil, 2014) na chamada.\nA instituição com sigla no cadastro (5c): a entrada pode ser por extenso ou\nabreviada (NBR 6023:2025, 8.1.2), e a chamada repete a entrada da lista\n(NBR 10520:2023). Por extenso, como antes; a pessoa pode pedir a sigla."
+        },
+        "citação, lei": {
+          "valor": "pelo autor",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, obra sem autor": {
+          "valor": "primeira palavra do título e [...]",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Guia [...], 2025, p. 3)"
+        },
+        "citação, obra sem autor, título em itálico": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, obra sem autor, título entre aspas": {
+          "valor": "nenhuma",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, ano": {
+          "valor": "mostrar",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O ano e a página. O MLA não mostra o ano: (Silva 23). O MLA e o Chicago põem\num espaço depois do autor: (Silva 2019, 23)."
+        },
+        "citação, depois do autor": {
+          "valor": "vírgula",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, sem data, marcador": {
+          "valor": "s.d.",
+          "origem": "decisão de 20/11/2026: o Apud monta e avisa",
+          "de": "ABNT",
+          "nota": "A NBR 6023 pede a data provável entre colchetes ([2019?]) quando não há data.\nEnquanto a pessoa não escreve a data, a chamada mostra este marcador, e o Apud avisa."
+        },
+        "citação, data da obra original": {
+          "valor": "não mostrar",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação, mesmo autor e ano": {
+          "valor": "letras depois do ano",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Souza, 2020a) e (Souza, 2020b). Citadas juntas: (Souza, 2020a, 2020b)."
+        },
+        "citação, mesmo autor e ano, ordem das letras": {
+          "valor": "pelo título",
+          "origem": "NBR 6023:2025, 9.1",
+          "de": "ABNT",
+          "nota": "As letras seguem a ordem da lista: pelo título (ver \"referências, mesmo autor\")."
+        },
+        "citação, rótulo da página": {
+          "valor": "p.",
+          "origem": "NBR 10520:2023 (FZEA-USP; UFC)",
+          "de": "ABNT"
+        },
+        "citação, rótulo de várias páginas": {
+          "valor": "p.",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Acrescentadas na revisão 4 (20/11/2026): intervalo de páginas, como em (Silva, 2019, p. 4-5)."
+        },
+        "citação, traço entre páginas": {
+          "valor": "-",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação direta sem página": {
+          "valor": "avisar",
+          "origem": "decisão de 20/11/2026 sobre a NBR 10520:2023",
+          "de": "ABNT",
+          "nota": "Decisão de 20/11/2026: o Apud avisa quando falta a página, sem impedir."
+        },
+        "citação curta, até": {
+          "valor": "3 linhas",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação em bloco, a partir de": {
+          "valor": "sem limite",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "citação curta, passou do limite": {
+          "valor": "avisar",
+          "origem": "decisão de 20/11/2026 sobre a NBR 10520:2023",
+          "de": "ABNT",
+          "nota": "Decisão de 20/11/2026: o Apud avisa, sem trocar sozinho por citação longa."
+        },
+        "sistema numérico, com notas explicativas": {
+          "valor": "não pode",
+          "origem": "NBR 10520:2023 (UFC; UnB)",
+          "de": "ABNT",
+          "nota": "O sistema numérico não se usa com notas de rodapé (14a): o Apud avisa, sem impedir.\nRevisto na 14d: o aviso fica, porque ali a norma diz \"não deve\"."
+        },
+        "expressões latinas": {
+          "valor": "não usar",
+          "origem": "NBR 10520:2023 (UFC; Mackenzie)",
+          "situacao": {
+            "escolha": [
+              "não usar",
+              "só em notas de referência"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "Idem, ibidem, op. cit. e loc. cit. (14d-2): só nas notas de referência e só na\nmesma página da nota a que se referem (NBR 10520:2023, 8.1.2.3). Escolha: o padrão\né não usar, e a forma das notas seguintes vale sempre. Passim, cf. e et seq. a\npessoa escreve no texto livre da citação."
+        },
+        "expressões latinas, destaque": {
+          "valor": "itálico",
+          "origem": "NBR 10520:2023 (UFC; Mackenzie)",
+          "situacao": {
+            "escolha": [
+              "itálico",
+              "sem destaque"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "referências, entidade subordinada": {
+          "valor": "só a principal em maiúsculas",
+          "origem": "NBR 6023:2025 (UFPE 2026; Unicamp)",
+          "de": "ABNT"
+        },
+        "referências, jurisdição do órgão": {
+          "valor": "antes do órgão",
+          "origem": "NBR 6023:2025 (UFPE 2026; Unicamp)",
+          "de": "ABNT",
+          "nota": "Exemplo: BRASIL. Ministério do Desenvolvimento Social (revisão 5).\nA jurisdição do órgão de governo, quando está à parte no cadastro (5c):\nantes do órgão, BRASIL. Ministério da Saúde."
+        },
+        "referências, forma do número": {
+          "valor": "1",
+          "origem": "NBR 6023:2025, que não fixa a forma do número",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "No sistema numérico (14a), a lista vai na ordem do número (NBR 6023:2025, 9.1;\nNBR 10520:2023). A norma não fixa a forma do número na lista: o número\nseguido de espaço, como no abnTeX2 numérico."
+        },
+        "referências, destaque do título": {
+          "valor": "negrito",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "situacao": {
+            "escolha": [
+              "negrito",
+              "itálico",
+              "sublinhado"
+            ]
+          },
+          "de": "ABNT"
+        },
+        "referências, destaque do subtítulo": {
+          "valor": "nenhum",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "de": "ABNT"
+        },
+        "referências, título da obra": {
+          "valor": "como escrito",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, obra sem autor": {
+          "valor": "entra pelo título, primeira palavra em maiúsculas",
+          "origem": "NBR 6023:2025 (UFU)",
+          "de": "ABNT",
+          "nota": "Exemplo: GUIA de normalização. Cidade: Editora, 2025."
+        },
+        "referências, em itálico": {
+          "valor": "In, et al., [S. l.], [s. n.]",
+          "origem": "NBR 6023:2025 (ESPM)",
+          "de": "ABNT"
+        },
+        "referências, sem local": {
+          "valor": "[S. l.]",
+          "origem": "NBR 6023:2025 (ESPM)",
+          "de": "ABNT"
+        },
+        "referências, sem editora": {
+          "valor": "[s. n.]",
+          "origem": "NBR 6023:2025 (ESPM)",
+          "de": "ABNT"
+        },
+        "referências, sem local e editora": {
+          "valor": "[S. l.: s. n.]",
+          "origem": "NBR 6023:2025 (ESPM)",
+          "de": "ABNT"
+        },
+        "referências, data provável": {
+          "valor": "[2019?]",
+          "origem": "NBR 6023:2025 (Facha)",
+          "de": "ABNT",
+          "nota": "Como escrever a data quando ela não é certa:"
+        },
+        "referências, cidade da editora": {
+          "valor": "não mostrar",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "referências, doi dispensa endereço e acesso": {
+          "valor": "não",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, obras consultadas": {
+          "valor": "numa lista separada",
+          "origem": "escolha do Francisco (02/12/2026); a NBR 14724:2024 não trata",
+          "situacao": {
+            "escolha": [
+              "numa lista separada",
+              "junto das referências"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "As obras lidas e não citadas: a norma não trata delas; ficam à parte, e a lista de referências só com as citadas."
+        },
+        "estilo, et al. na citação": {
+          "valor": "como no estilo",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "As mudanças por cima do estilo (etapa 4a-3): o Apud muda o arquivo do estilo\nCSL por programa, ao carregar, também num estilo importado de uma revista\n(que não tem as marcas do Apud). “como no estilo” não muda nada: sem pedido,\na lista sai como o estilo faz. Valem só na lista de referências, menos o\net al., que tem uma regra para a citação e outra para a lista."
+        },
+        "estilo, et al. na lista": {
+          "valor": "como no estilo",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "estilo, prenomes": {
+          "valor": "por extenso",
+          "origem": "NBR 6023:2025 (UFU)",
+          "situacao": {
+            "escolha": [
+              "por extenso",
+              "iniciais"
+            ]
+          },
+          "de": "ABNT",
+          "nota": "Por extenso: SILVA, João. Iniciais (abreviados): SILVA, J. Igual na lista toda."
+        },
+        "estilo, antes do último autor": {
+          "valor": "como no estilo",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "estilo, sobrenome": {
+          "valor": "maiúsculas",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT",
+          "nota": "Os nomes, as palavras e os meses da lista são as mudanças por cima do estilo\n(desde a 5c, as mesmas em qualquer estilo; até a revisão 21, eram as regras\n“referências, sobrenome”, “referências, prenomes”, “referências, rótulo do\nendereço”, “referências, rótulo do acesso” e “meses”, que só valiam no\nestilo da ABNT do Apud). O PDF sai igual.\nExemplo: SILVA, João"
+        },
+        "estilo, rótulo do endereço": {
+          "valor": "Disponível em:",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT",
+          "nota": "Exemplo: Disponível em: https://exemplo.org. Acesso em: 15 maio 2025."
+        },
+        "estilo, rótulo do acesso": {
+          "valor": "Acesso em:",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "estilo, in": {
+          "valor": "como no estilo",
+          "origem": "Em branco",
+          "de": "Em branco"
+        },
+        "estilo, meses": {
+          "valor": "jan., fev., mar., abr., maio, jun., jul., ago., set., out., nov., dez.",
+          "origem": "NBR 6023:2025, anexo A (Facha)",
+          "de": "ABNT"
+        },
+        "estilo, nome da revista": {
+          "valor": "como no estilo",
+          "origem": "Em branco",
+          "de": "Em branco",
+          "nota": "O nome da revista na lista (desde a 5c): “abreviado” pede a forma curta, que\nvem do campo da referência; sem ela, sai o nome inteiro."
+        },
+        "estilo csl": {
+          "valor": "abnt.csl",
+          "origem": "NBR 10520:2023 e NBR 6023:2025",
+          "de": "ABNT",
+          "nota": "O estilo CSL fica na pasta modelos/estilos e monta a lista de referências.\nAs chamadas no texto são montadas pelo Apud com as regras desta seção."
+        },
+        "citação, instituição como autor": {
+          "valor": "nome por extenso, em maiúsculas e minúsculas",
+          "origem": "NBR 10520:2023 (UFC; Emescam)",
+          "de": "ABNT",
+          "nota": "Exemplos: (Organização Mundial da Saúde, 2023), (IBGE, 2011), (Brasil, 2021)"
+        },
+        "citação, sigla como autor": {
+          "valor": "toda em maiúsculas",
+          "origem": "NBR 10520:2023 (UFC; Emescam)",
+          "de": "ABNT"
+        },
+        "citação, órgão de governo": {
+          "valor": "pela jurisdição ou órgão superior",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, página na citação direta": {
+          "valor": "obrigatória",
+          "origem": "NBR 10520:2023 (FZEA-USP; UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Silva, 2019, p. 15)"
+        },
+        "citação, página na citação indireta": {
+          "valor": "opcional",
+          "origem": "NBR 10520:2023 (FZEA-USP; UFC)",
+          "de": "ABNT"
+        },
+        "citação, outros localizadores": {
+          "valor": "cap., art., slide, min, local.",
+          "origem": "NBR 10520:2023 (Furb)",
+          "de": "ABNT",
+          "nota": "Quando não há página. Exemplo: (Garcia, 2015, local. 7)"
+        },
+        "citação curta, aspas": {
+          "valor": "duplas",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação curta, aspas internas": {
+          "valor": "simples",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, supressão": {
+          "valor": "[...]",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, comentário seu": {
+          "valor": "[ ]",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "citação, mesmo autor em anos diferentes": {
+          "valor": "anos separados por vírgula",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Rudio, 2002, 2003)"
+        },
+        "citação, várias obras": {
+          "valor": "ponto e vírgula, em ordem alfabética",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Exemplo: (Ferreira, 2006; Silva, 2007)"
+        },
+        "citação sem referência": {
+          "valor": "permitida",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT",
+          "nota": "Entrevistas e falas de pacientes ou participantes (decisão de 20/11/2026)."
+        },
+        "citação sem referência, nome de quem fala": {
+          "valor": "pode ser omitido",
+          "origem": "NBR 10520:2023 (UFC)",
+          "de": "ABNT"
+        },
+        "referências, ordem": {
+          "valor": "alfabética pelo sobrenome do primeiro autor",
+          "origem": "NBR 6023:2025 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "referências, mesmo autor": {
+          "valor": "pelo título, com os números em ordem crescente",
+          "origem": "NBR 6023:2025, 9.1",
+          "de": "ABNT",
+          "nota": "Mesmo autor (21/11/2026): no exemplo da NBR 6023:2025 (9.1), \"BRASIL. Lei nº\n9.979 (2000)\" vem antes de \"BRASIL. Lei nº 12.384 (1998)\". A ordem segue os\nelementos da referência (o título, depois do autor), com os números em ordem\ncrescente; o ano não decide. As letras (2020a, 2020b) seguem essa ordem."
+        },
+        "referências, entre sobrenome e prenomes": {
+          "valor": "vírgula",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, até três autores": {
+          "valor": "todos, separados por ponto e vírgula",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, quatro ou mais autores": {
+          "valor": "a mesma escolha das citações",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, obra sem autor, destaque do título": {
+          "valor": "nenhum",
+          "origem": "NBR 6023:2025 (UFU)",
+          "de": "ABNT"
+        },
+        "referências, década certa": {
+          "valor": "[201-]",
+          "origem": "NBR 6023:2025 (Facha)",
+          "de": "ABNT"
+        },
+        "referências, década provável": {
+          "valor": "[201-?]",
+          "origem": "NBR 6023:2025 (Facha)",
+          "de": "ABNT"
+        },
+        "modelo, livro": {
+          "valor": "SOBRENOME, Prenome. **Título**: subtítulo. 2. ed. Cidade: Editora, ano.",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "de": "ABNT",
+          "nota": "Os modelos servem para conferência: quem monta a referência é o estilo CSL.\nNegrito entre ** **, itálico entre * *."
+        },
+        "modelo, capítulo": {
+          "valor": "SOBRENOME, Prenome. Título do capítulo. *In*: SOBRENOME, Prenome (org.). **Título do livro**. Cidade: Editora, ano. p. 9-30.",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "de": "ABNT"
+        },
+        "modelo, artigo": {
+          "valor": "SOBRENOME, Prenome. Título do artigo. **Título da Revista**, cidade, v. 10, n. 2, p. 1-15, mar. 2025. DOI: 10.0000/xxxx.",
+          "origem": "NBR 6023:2025 (Unicamp)",
+          "de": "ABNT"
+        },
+        "modelo, tese": {
+          "valor": "SOBRENOME, Prenome. **Título**: subtítulo. 2017. 312 f. Tese (Doutorado em Área) – Universidade, Cidade, 2017.",
+          "origem": "NBR 6023:2025, 7.1.2 (Unicamp; UFJ)",
+          "de": "ABNT",
+          "nota": "Tipos acrescentados em 20/11/2026, a partir de dois artigos reais. No evento, o\nApud mostra só a designação dos anais (Anais [...]); na rede social, o perfil (@)."
+        },
+        "modelo, relatório": {
+          "valor": "SOBRENOME, Prenome. **Título**. Cidade: Editora, ano. (Nota Técnica, n. 103).",
+          "origem": "NBR 6023:2025, 8.10, série com número",
+          "de": "ABNT"
+        },
+        "modelo, trabalho em evento": {
+          "valor": "SOBRENOME, Prenome. Título do trabalho. *In*: NOME DO EVENTO, 20., 2024, Cidade. **Anais** [...]. Cidade: Editora, ano. p. 15-30.",
+          "origem": "NBR 6023:2025, 7.8.4 (Unicamp; UFJ)",
+          "de": "ABNT"
+        },
+        "modelo, notícia": {
+          "valor": "TÍTULO da notícia. **Nome do Jornal**, Cidade, 3 jul. 2024. Disponível em: https://exemplo.org. Acesso em: 3 jul. 2024.",
+          "origem": "NBR 6023:2025, 7.7.7 e 7.7.8 (UFJ)",
+          "de": "ABNT"
+        },
+        "modelo, rede social": {
+          "valor": "SOBRENOME, Prenome. **Texto da postagem**. Cidade, 16 fev. 2025. Instagram: @perfil. Disponível em: https://exemplo.org. Acesso em: 20 maio 2026.",
+          "origem": "NBR 6023:2025, 7.20",
+          "de": "ABNT"
+        },
+        "modelo, lei": {
+          "valor": "JURISDIÇÃO. **Lei nº 10.216, de 6 de abril de 2001**. Ementa. Cidade: Editora, ano.",
+          "origem": "NBR 6023:2025, 7.11.1 e 7.11.2",
+          "de": "ABNT",
+          "nota": "Lei (21/11/2026): conferido no texto da NBR 6023:2025. A lei consultada sozinha\n(no site do governo, num livro só dela) tem a epígrafe em negrito: CURITIBA.\n**Lei nº 12.092, de 21 de dezembro de 2006**. Na Constituição, o negrito fica no\ntítulo, depois de [Constituição (1988)]: BRASIL. [Constituição (1988)].\n**Constituição da República Federativa do Brasil**. Escreva o \"[Constituição\n(1988)].\" no começo do título, e o Apud tira o negrito dele. A lei publicada\ndentro de outra obra (no Diário Oficial, num vade-mécum) leva o destaque na\nobra; o formulário do Apud ainda não tem esse caso."
+        },
+        "referências, artigo sem página": {
+          "valor": "número eletrônico no lugar das páginas",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT",
+          "nota": "Os tipos da 5f-1b (05/12/2026). O modelo de cada um fica no estilo (abnt.csl,\nnas marcas \"apud modelo\"), e não aqui, para os trabalhos de antes não\nperguntarem \"o modelo mudou\" por um exemplo que não muda o PDF:\njurisprudência: BRASIL. Supremo Tribunal Federal (2. Turma). **Recurso\nExtraordinário 313060/SP**. Ementa. Relatora: Min. Ellen Gracie, julgado em\n29 nov. 2005. Brasília, DF: Supremo Tribunal Federal, [2006]. (NBR\n6023:2025, 7.11.3 e 7.11.4; publicada na Lex ou no Diário da Justiça, o\ndestaque vai na publicação, como na lei);\nnorma técnica: ASSOCIAÇÃO BRASILEIRA DE NORMAS TÉCNICAS. **ABNT NBR 6023**:\ninformação e documentação: referências: elaboração. 3. ed. Rio de Janeiro:\nABNT, 2025. 68 p. (a norma não tem modelo próprio; forma dos guias);\npatente: SOBRENOME, Prenome. **Título**. Depositante: Nome. Procurador: Nome.\nBR n. PI0600460-1A. Depósito: 27 jan. 2006. Concessão: 25 mar. 2008. (7.9);\nverbete: POLÍTICA. *In*: DICIONÁRIO da língua portuguesa. Lisboa: Priberam\nInformática, 1998. (7.4; com autor ou organizador, o dicionário em negrito);\ndocumento de arquivo: SOBRENOME, Prenome. **Título**. Cidade, data. 1\nmanuscrito, 45 f. Arquivo, lugar no arquivo. (sem modelo próprio; como a\ncorrespondência, 7.5);\nreferência genérica: o texto escrito pela pessoa, como escrito.\nOs tipos da 5f-1b-2 (05/12/2026), também no abnt.csl: o filme e o vídeo\n(7.13.1 e 7.13.2), o documento sonoro (7.13.3 a 7.13.5), a entrevista e a\ncorrespondência (7.5 e 7.6), o programa e o conjunto de dados (7.20), a\npré-impressão (sem modelo próprio), a imagem e a obra de arte (7.15 e 7.16),\no mapa (7.17 e 7.18) e a apresentação de slides (sem modelo próprio)."
+        },
+        "referências, issn": {
+          "valor": "não mostrar",
+          "origem": "NBR 6023:2025, que o tornou opcional (UFRB)",
+          "de": "ABNT"
+        },
+        "referências, endereço entre < >": {
+          "valor": "não",
+          "origem": "NBR 6023:2025 (UFRB)",
+          "de": "ABNT"
+        }
+      },
+      "titulos.nivel2": {
+        "destaque": {
+          "valor": "maiúsculas",
+          "origem": "NBR 6024:2012, que não fixa o destaque (UFSCar; UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "titulos.nivel3": {
+        "destaque": {
+          "valor": "negrito",
+          "origem": "NBR 6024:2012, que não fixa o destaque (UFSCar; UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "titulos.nivel4": {
+        "destaque": {
+          "valor": "normal",
+          "origem": "NBR 6024:2012, que não fixa o destaque (UFSCar; UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "titulos.nivel5": {
+        "destaque": {
+          "valor": "itálico",
+          "origem": "NBR 6024:2012, que não fixa o destaque (UFSCar; UFV 2026)",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "titulos.semNumero": {
+        "alinhamento": {
+          "valor": "centralizado",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "títulos sem número, destaque": {
+          "valor": "igual ao nível 1",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "títulos sem número, onde": {
+          "valor": "errata, agradecimentos, listas, resumos, sumário, referências, glossário, apêndices, anexos, índice",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        },
+        "sem título nem número": {
+          "valor": "folha de aprovação, dedicatória, epígrafe",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "equacoes": {
+        "equações, numeração": {
+          "valor": "entre parênteses, à direita",
+          "origem": "NBR 14724:2024 (Unesp)",
+          "situacao": "desligada",
+          "de": "ABNT"
+        }
+      },
+      "abertura.lombada": {
+        "lombada": {
+          "valor": "opcional",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "situacao": "desligada",
+          "de": "ABNT"
+        }
+      }
+    },
+    "atalhos": {
+      "pagina": {},
+      "ilustracoes": {
+        "espaço antes e depois": {
+          "valor": "1 linha",
+          "origem": "NBR 14724:2024, que não fixa o espaço",
+          "situacao": "ajustável",
+          "de": "ABNT"
+        }
+      },
+      "pagina.numero": {
+        "distância das bordas": {
+          "valor": "2 cm",
+          "origem": "NBR 14724:2024 (UFV 2026)",
+          "de": "ABNT"
+        }
+      },
+      "listas": {
+        "marcador": {
+          "valor": "a)",
+          "origem": "NBR 6024:2012 (UFSCar)",
+          "de": "ABNT",
+          "nota": "As listas do texto viram alíneas: a), b), c)."
+        }
+      },
+      "citacaoLonga": {
+        "espaço antes e depois": {
+          "valor": "1 linha",
+          "origem": "NBR 10520:2023, que não fixa o espaço",
+          "situacao": "ajustável",
+          "de": "ABNT",
+          "nota": "Revisão 7: a norma não fixa o espaço entre a citação longa e o texto."
+        }
+      }
+    }
+  },
+  "ajustes": {
+    "ABNT": {
+      "Títulos › Nível 1 › tamanho": "14 pt",
+      "Títulos › Nível 2 › tamanho": "13 pt",
+      "Parágrafo › espaço antes": "6 pt",
+      "Parágrafo › espaço depois": "12 pt",
+      "Listas › recuo a mais da sub-lista": "sob o texto da alínea"
+    }
+  },
+  "criadoEm": "2026-12-08T12:00:00.000Z",
+  "modificadoEm": "2026-12-08T12:00:00.000Z",
+  "documento": {
+    "versao": 45,
+    "dados": {
+      "tipo": "disciplina",
+      "idioma": "pt-BR",
+      "titulo": "O acolhimento em saúde mental",
+      "subtitulo": "relato de uma experiência de estágio",
+      "autores": [
+        "Ana Beatriz Souza",
+        "Carlos Eduardo Lima"
+      ],
+      "ano": 2026,
+      "curso": "Psicologia",
+      "instituicao": "Universidade do Vale do Itajaí",
+      "orientador": "Profa. Dra. Marta Ribeiro",
+      "cidade": "Itajaí",
+      "disciplina": "Estágio Básico em Psicologia",
+      "dataDeEntrega": {
+        "ano": 2026,
+        "mes": 11,
+        "dia": 30
+      }
+    },
+    "abertura": {
+      "blocos": [
+        {
+          "tipo": "capa"
+        },
+        {
+          "tipo": "folhaDeRosto"
+        },
+        {
+          "tipo": "dedicatoria",
+          "paragrafos": [
+            [
+              {
+                "texto": "Às equipes dos serviços de saúde mental, que acolhem todos os dias."
+              }
+            ]
+          ]
+        },
+        {
+          "tipo": "agradecimentos",
+          "paragrafos": [
+            [
+              {
+                "texto": "À professora orientadora, pela escuta atenta e pelas leituras do texto."
+              }
+            ],
+            [
+              {
+                "texto": "Aos colegas de estágio e à equipe do serviço, que abriram as portas para este trabalho."
+              }
+            ]
+          ]
+        },
+        {
+          "tipo": "epigrafe",
+          "paragrafos": [
+            [
+              {
+                "texto": "Ninguém escapa ao sonho de voar, de ultrapassar os limites do espaço onde nasceu."
+              }
+            ]
+          ],
+          "autoria": "Rubem Alves"
+        },
+        {
+          "tipo": "resumo",
+          "idioma": "pt-BR",
+          "trechos": [
+            {
+              "texto": "Este trabalho relata a experiência de estágio em um serviço de saúde mental, com foco no acolhimento das pessoas que chegam ao serviço. Descreve as atividades de escuta inicial e de encaminhamento e discute o acolhimento como prática clínica, a partir da literatura da "
+            },
+            {
+              "texto": "reforma psiquiátrica",
+              "marcas": [
+                "italico"
+              ]
+            },
+            {
+              "texto": " brasileira. Conclui que o acolhimento é o primeiro momento do cuidado e pede escuta qualificada de toda a equipe."
+            }
+          ],
+          "palavrasChave": [
+            "acolhimento",
+            "saúde mental",
+            "estágio",
+            "Psicologia"
+          ]
+        },
+        {
+          "tipo": "resumo",
+          "idioma": "en",
+          "titulo": "Welcoming in mental health: an internship experience report",
+          "trechos": [
+            {
+              "texto": "This paper reports an internship experience in a mental health service, focusing on how people are welcomed when they arrive. It describes the initial listening and referral activities and discusses welcoming as a clinical practice, based on the literature of the Brazilian psychiatric reform. It concludes that welcoming is the first moment of care and requires qualified listening from the whole team."
+            }
+          ],
+          "palavrasChave": [
+            "welcoming",
+            "mental health",
+            "internship",
+            "Psychology"
+          ]
+        },
+        {
+          "tipo": "sumario"
+        }
+      ],
+      "guardados": [],
+      "semIdentificacao": false
+    },
+    "blocos": [
+      {
+        "tipo": "titulo",
+        "nivel": 1,
+        "trechos": [
+          {
+            "texto": "Introdução"
+          }
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "silva2019",
+                  "localizador": {
+                    "tipo": "pagina",
+                    "valor": "15"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". Segundo "
+          },
+          {
+            "citacao": {
+              "tipo": "narrativa",
+              "obra": {
+                "referencia": "lima2018"
+              }
+            }
+          },
+          {
+            "texto": ", ele começa antes da primeira consulta. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "brasil2001"
+                }
+              ]
+            }
+          },
+          {
+            "texto": "."
+          }
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "Este relato está dividido em três partes:"
+          }
+        ]
+      },
+      {
+        "tipo": "lista",
+        "sequencia": false,
+        "itens": [
+          {
+            "trechos": [
+              {
+                "texto": "a descrição do serviço e das atividades;"
+              }
+            ]
+          },
+          {
+            "trechos": [
+              {
+                "texto": "a discussão sobre o acolhimento, que se divide em:"
+              }
+            ],
+            "subitens": [
+              {
+                "trechos": [
+                  {
+                    "texto": "escuta inicial;"
+                  }
+                ]
+              },
+              {
+                "trechos": [
+                  {
+                    "texto": "encaminhamento;"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "trechos": [
+              {
+                "texto": "as considerações finais."
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "tipo": "titulo",
+        "nivel": 1,
+        "trechos": [
+          {
+            "texto": "Desenvolvimento"
+          }
+        ]
+      },
+      {
+        "tipo": "titulo",
+        "nivel": 2,
+        "trechos": [
+          {
+            "texto": "O serviço de saúde mental"
+          }
+        ],
+        "excecoes": {
+          "tamanho": "16 pt"
+        }
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes da formação em psicologia "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "abep2023"
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". Dados nacionais mostram a distribuição dos profissionais pelo país "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "inpsi2011"
+                }
+              ]
+            }
+          },
+          {
+            "texto": "."
+          },
+          {
+            "nota": {
+              "trechos": [
+                {
+                  "texto": "As atividades descritas foram autorizadas pela coordenação do serviço e pelo supervisor de estágio."
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "tipo": "titulo",
+        "nivel": 3,
+        "trechos": [
+          {
+            "texto": "Atividades realizadas"
+          }
+        ]
+      },
+      {
+        "tipo": "titulo",
+        "nivel": 4,
+        "trechos": [
+          {
+            "texto": "Escuta inicial"
+          }
+        ]
+      },
+      {
+        "tipo": "titulo",
+        "nivel": 5,
+        "trechos": [
+          {
+            "texto": "Primeiros contatos"
+          }
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "Nos primeiros contatos, a escuta qualificada orienta a conduta da equipe "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "souza2020a"
+                },
+                {
+                  "referencia": "souza2020b"
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". Uma usuária descreveu assim a chegada ao serviço: “aqui ninguém me apressou” "
+          },
+          {
+            "citacao": {
+              "tipo": "sem-referencia",
+              "texto": "Usuária A"
+            }
+          },
+          {
+            "texto": ". O supervisor lembrou que o primeiro atendimento define o vínculo "
+          },
+          {
+            "citacao": {
+              "tipo": "sem-referencia",
+              "texto": "R. Melo, comunicação pessoal, 3 de março de 2026"
+            }
+          },
+          {
+            "texto": "."
+          }
+        ]
+      },
+      {
+        "tipo": "figura",
+        "imagem": "6a4e80a049583610",
+        "titulo": [
+          {
+            "texto": "Fluxo do acolhimento no serviço"
+          }
+        ],
+        "fonte": [],
+        "fontePropria": true
+      },
+      {
+        "tipo": "titulo",
+        "nivel": 4,
+        "trechos": [
+          {
+            "texto": "Encaminhamento"
+          }
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "A rede de atenção psicossocial depende da articulação entre serviços "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "costa2021",
+                  "localizador": {
+                    "tipo": "pagina",
+                    "valor": "12"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". A avaliação inicial pode usar instrumentos padronizados "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "alves2022"
+                }
+              ]
+            }
+          },
+          {
+            "texto": ", com cuidado para não reduzir o sujeito ao diagnóstico, como lembram "
+          },
+          {
+            "citacao": {
+              "tipo": "narrativa",
+              "obra": {
+                "referencia": "alves2022",
+                "localizador": {
+                  "tipo": "pagina",
+                  "valor": "40"
+                }
+              }
+            }
+          },
+          {
+            "texto": "."
+          }
+        ]
+      },
+      {
+        "tipo": "tabela",
+        "linhas": [
+          [
+            [
+              {
+                "texto": "Mês"
+              }
+            ],
+            [
+              {
+                "texto": "Atendimentos"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "texto": "Março"
+              }
+            ],
+            [
+              {
+                "texto": "32"
+              }
+            ]
+          ],
+          [
+            [
+              {
+                "texto": "Abril"
+              }
+            ],
+            [
+              {
+                "texto": "41"
+              }
+            ]
+          ]
+        ],
+        "cabecalho": 1,
+        "titulo": [
+          {
+            "texto": "Atendimentos de acolhimento por mês"
+          }
+        ],
+        "fonte": [
+          {
+            "texto": "Registro do serviço (2026)"
+          }
+        ]
+      },
+      {
+        "tipo": "titulo",
+        "nivel": 2,
+        "trechos": [
+          {
+            "texto": "O acolhimento como prática clínica"
+          }
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "Para "
+          },
+          {
+            "citacao": {
+              "tipo": "narrativa",
+              "obra": {
+                "referencia": "dias2025",
+                "localizador": {
+                  "tipo": "pagina",
+                  "valor": "4"
+                }
+              }
+            }
+          },
+          {
+            "texto": ", o vínculo terapêutico se constrói “na regularidade do encontro e na confiança de que o serviço estará lá” "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "dias2025",
+                  "localizador": {
+                    "tipo": "pagina",
+                    "valor": "4"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". Grupos terapêuticos também favorecem esse vínculo "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "ferraz2024"
+                }
+              ]
+            }
+          },
+          {
+            "texto": "."
+          }
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "O conceito de pulsão já aparecia nos primeiros textos metapsicológicos "
+          },
+          {
+            "citacao": {
+              "tipo": "apud",
+              "original": "Freud, 1915",
+              "obra": {
+                "referencia": "costa2021",
+                "localizador": {
+                  "tipo": "pagina",
+                  "valor": "12"
+                }
+              }
+            }
+          },
+          {
+            "texto": ". A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "silvaj2021"
+                },
+                {
+                  "referencia": "silvam2021"
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". A pesquisa clínica tem uma longa tradição de orientação não diretiva "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "rudio2002"
+                },
+                {
+                  "referencia": "rudio2003"
+                }
+              ]
+            }
+          },
+          {
+            "texto": "."
+          }
+        ]
+      },
+      {
+        "tipo": "citacaoLonga",
+        "paragrafos": [
+          [
+            {
+              "texto": "O acolhimento não é uma etapa, um lugar ou uma pessoa: é uma postura ética que atravessa todo o serviço. Ele exige que cada profissional se pergunte, a cada atendimento, o que aquela pessoa precisa e o que o serviço pode oferecer, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada "
+            },
+            {
+              "citacao": {
+                "tipo": "parenteses",
+                "obras": [
+                  {
+                    "referencia": "silva2019",
+                    "grifo": true,
+                    "localizador": {
+                      "tipo": "pagina",
+                      "valor": "47"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "texto": "."
+            }
+          ]
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "A supervisão clínica ajuda o estagiário a “sustentar o não saber diante do sofrimento do outro” "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "smith2019",
+                  "traducao": true,
+                  "localizador": {
+                    "tipo": "pagina",
+                    "valor": "4"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". Técnicas cognitivas podem complementar a escuta "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "garcia2015",
+                  "localizador": {
+                    "tipo": "outro",
+                    "rotulo": "local.",
+                    "valor": "7"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "texto": "."
+          }
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "Na universidade, o sofrimento psíquico de estudantes tem crescido "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "morais2024"
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". As normas de trabalhos acadêmicos também orientam como relatar essas experiências "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "guia2025",
+                  "localizador": {
+                    "tipo": "pagina",
+                    "valor": "3"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". Relatos antigos de internação ajudam a entender o modelo que a reforma superou "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "moura201x"
+                }
+              ]
+            }
+          },
+          {
+            "texto": ", assim como cartas e diários de profissionais "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "pinto2017"
+                },
+                {
+                  "referencia": "nunes2016"
+                }
+              ]
+            }
+          },
+          {
+            "texto": "."
+          }
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "A população em situação de rua cresceu na última década "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "nogueira2023"
+                }
+              ]
+            }
+          },
+          {
+            "texto": ", e a proteção social a esse grupo ainda é frágil "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "freitas2017"
+                }
+              ]
+            }
+          },
+          {
+            "texto": ". Discursos de gestores circulam em redes sociais "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "prado2025"
+                }
+              ]
+            }
+          },
+          {
+            "texto": " e na imprensa "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "abrigo2024"
+                }
+              ]
+            }
+          },
+          {
+            "texto": ", e já foram estudados em eventos científicos "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "teles2024"
+                }
+              ]
+            }
+          },
+          {
+            "texto": "."
+          }
+        ]
+      },
+      {
+        "tipo": "titulo",
+        "nivel": 1,
+        "trechos": [
+          {
+            "texto": "Considerações finais"
+          }
+        ]
+      },
+      {
+        "tipo": "paragrafo",
+        "trechos": [
+          {
+            "texto": "O estágio mostrou que o acolhimento é uma prática de toda a equipe "
+          },
+          {
+            "citacao": {
+              "tipo": "parenteses",
+              "obras": [
+                {
+                  "referencia": "lima2018"
+                },
+                {
+                  "referencia": "silva2019"
+                }
+              ]
+            }
+          },
+          {
+            "texto": "."
+          }
+        ],
+        "excecoes": {
+          "espaço antes": "2 linhas"
+        }
+      },
+      {
+        "tipo": "referencias"
+      }
+    ],
+    "referencias": [
+      {
+        "id": "silva2019",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Silva",
+            "prenomes": "João Pedro"
+          }
+        ],
+        "titulo": "Psicologia clínica",
+        "subtitulo": "fundamentos e prática",
+        "data": {
+          "ano": 2019
+        },
+        "edicao": "2",
+        "cidade": "Petrópolis",
+        "editora": "Vozes"
+      },
+      {
+        "id": "lima2018",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Lima",
+            "prenomes": "Ana"
+          },
+          {
+            "sobrenome": "Costa",
+            "prenomes": "Bruno"
+          },
+          {
+            "sobrenome": "Reis",
+            "prenomes": "Carla"
+          }
+        ],
+        "titulo": "Saúde mental na atenção básica",
+        "data": {
+          "ano": 2018
+        },
+        "cidade": "Porto Alegre",
+        "editora": "Artmed"
+      },
+      {
+        "id": "alves2022",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Alves",
+            "prenomes": "Ana Maria"
+          },
+          {
+            "sobrenome": "Brito",
+            "prenomes": "Bruno"
+          },
+          {
+            "sobrenome": "Cunha",
+            "prenomes": "Carla"
+          },
+          {
+            "sobrenome": "Dias",
+            "prenomes": "Davi"
+          }
+        ],
+        "titulo": "Avaliação psicológica",
+        "data": {
+          "ano": 2022
+        },
+        "cidade": "São Paulo",
+        "editora": "Summus"
+      },
+      {
+        "id": "costa2021",
+        "tipo": "capitulo",
+        "autores": [
+          {
+            "sobrenome": "Costa",
+            "prenomes": "Helena"
+          }
+        ],
+        "titulo": "O acolhimento no serviço de saúde mental",
+        "data": {
+          "ano": 2021
+        },
+        "cidade": "Porto Alegre",
+        "editora": "Artmed",
+        "paginas": "9-30",
+        "publicacao": {
+          "titulo": "Psicologia e saúde coletiva",
+          "subtitulo": "práticas no SUS",
+          "organizadores": [
+            {
+              "sobrenome": "Melo",
+              "prenomes": "Rui"
+            },
+            {
+              "sobrenome": "Nunes",
+              "prenomes": "Sara"
+            }
+          ]
+        }
+      },
+      {
+        "id": "dias2025",
+        "tipo": "artigo",
+        "autores": [
+          {
+            "sobrenome": "Dias",
+            "prenomes": "Eva"
+          },
+          {
+            "sobrenome": "Lopes",
+            "prenomes": "Ivo"
+          }
+        ],
+        "titulo": "Vínculo terapêutico na atenção psicossocial",
+        "data": {
+          "ano": 2025,
+          "mes": 3
+        },
+        "paginas": "1-15",
+        "publicacao": {
+          "titulo": "Psicologia em Estudo",
+          "cidade": "Maringá",
+          "volume": "10",
+          "numero": "2"
+        },
+        "doi": "10.0000/pe.2025.0102",
+        "url": "https://doi.org/10.0000/pe.2025.0102",
+        "acesso": {
+          "ano": 2025,
+          "mes": 5,
+          "dia": 15
+        }
+      },
+      {
+        "id": "ferraz2024",
+        "tipo": "artigo",
+        "autores": [
+          {
+            "sobrenome": "Ferraz",
+            "prenomes": "Lia"
+          }
+        ],
+        "titulo": "Grupos terapêuticos com adolescentes",
+        "data": {
+          "ano": 2024
+        },
+        "numeroEletronico": "e2024017",
+        "publicacao": {
+          "titulo": "Revista Brasileira de Psicoterapia",
+          "cidade": "Porto Alegre",
+          "volume": "26"
+        }
+      },
+      {
+        "id": "souza2020a",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Souza",
+            "prenomes": "Maria"
+          }
+        ],
+        "titulo": "Clínica ampliada",
+        "data": {
+          "ano": 2020
+        },
+        "cidade": "São Paulo",
+        "editora": "Hucitec"
+      },
+      {
+        "id": "souza2020b",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Souza",
+            "prenomes": "Maria"
+          }
+        ],
+        "titulo": "Escuta qualificada",
+        "data": {
+          "ano": 2020
+        },
+        "cidade": "São Paulo",
+        "editora": "Hucitec"
+      },
+      {
+        "id": "silvaj2021",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Silva",
+            "prenomes": "José"
+          }
+        ],
+        "titulo": "Psicopatologia descritiva",
+        "data": {
+          "ano": 2021
+        },
+        "cidade": "Barueri",
+        "editora": "Manole"
+      },
+      {
+        "id": "silvam2021",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Silva",
+            "prenomes": "Marta"
+          }
+        ],
+        "titulo": "Psicoterapia breve",
+        "data": {
+          "ano": 2021
+        },
+        "cidade": "Barueri",
+        "editora": "Manole"
+      },
+      {
+        "id": "rudio2002",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Rudio",
+            "prenomes": "Franz"
+          }
+        ],
+        "titulo": "Introdução ao projeto de pesquisa",
+        "data": {
+          "ano": 2002
+        },
+        "cidade": "Petrópolis",
+        "editora": "Vozes"
+      },
+      {
+        "id": "rudio2003",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Rudio",
+            "prenomes": "Franz"
+          }
+        ],
+        "titulo": "Orientação não diretiva",
+        "data": {
+          "ano": 2003
+        },
+        "cidade": "Petrópolis",
+        "editora": "Vozes"
+      },
+      {
+        "id": "guia2025",
+        "tipo": "livro",
+        "autores": [],
+        "titulo": "Guia de normalização de trabalhos acadêmicos",
+        "data": {
+          "ano": 2025
+        },
+        "cidade": "Curitiba",
+        "editora": "Editora Universitária"
+      },
+      {
+        "id": "abep2023",
+        "tipo": "livro",
+        "autores": [
+          {
+            "instituicao": "Associação Brasileira de Ensino de Psicologia"
+          }
+        ],
+        "titulo": "Diretrizes para o estágio em psicologia",
+        "data": {
+          "ano": 2023
+        },
+        "cidade": "Brasília",
+        "editora": "ABEP"
+      },
+      {
+        "id": "inpsi2011",
+        "tipo": "livro",
+        "autores": [
+          {
+            "instituicao": "INPSI"
+          }
+        ],
+        "titulo": "Censo da psicologia no Brasil",
+        "data": {
+          "ano": 2011
+        },
+        "cidade": "Rio de Janeiro",
+        "editora": "INPSI"
+      },
+      {
+        "id": "brasil2001",
+        "tipo": "lei",
+        "autores": [
+          {
+            "instituicao": "Brasil"
+          }
+        ],
+        "titulo": "Lei nº 10.216, de 6 de abril de 2001",
+        "data": {
+          "ano": 2001
+        },
+        "cidade": "Brasília, DF",
+        "editora": "Presidência da República",
+        "ementa": "Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais e redireciona o modelo assistencial em saúde mental",
+        "url": "https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm",
+        "acesso": {
+          "ano": 2025,
+          "mes": 5,
+          "dia": 15
+        }
+      },
+      {
+        "id": "garcia2015",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Garcia",
+            "prenomes": "Paulo"
+          }
+        ],
+        "titulo": "Terapia cognitiva",
+        "data": {
+          "ano": 2015
+        },
+        "cidade": "Novo Hamburgo",
+        "editora": "Sinopsys"
+      },
+      {
+        "id": "smith2019",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Smith",
+            "prenomes": "John"
+          }
+        ],
+        "titulo": "Clinical supervision in practice",
+        "data": {
+          "ano": 2019
+        },
+        "cidade": "New York",
+        "editora": "Northfield Press"
+      },
+      {
+        "id": "morais2024",
+        "tipo": "site",
+        "autores": [
+          {
+            "sobrenome": "Morais",
+            "prenomes": "Tânia"
+          }
+        ],
+        "titulo": "Saúde mental de estudantes universitários",
+        "data": {
+          "ano": 2024,
+          "mes": 5,
+          "dia": 2
+        },
+        "cidade": "São Paulo",
+        "editora": "Portal Psicologia Hoje",
+        "url": "https://psicologiahoje.example.org/saude-mental-estudantes",
+        "acesso": {
+          "ano": 2025,
+          "mes": 5,
+          "dia": 15
+        }
+      },
+      {
+        "id": "moura201x",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Moura",
+            "prenomes": "Lúcia"
+          }
+        ],
+        "titulo": "Memórias do hospício",
+        "dataIncerta": "[201-?]",
+        "editora": "Livraria Central"
+      },
+      {
+        "id": "pinto2017",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Pinto",
+            "prenomes": "Rosa"
+          }
+        ],
+        "titulo": "Cartas a uma jovem terapeuta",
+        "data": {
+          "ano": 2017
+        },
+        "cidade": "Recife"
+      },
+      {
+        "id": "nunes2016",
+        "tipo": "livro",
+        "autores": [
+          {
+            "sobrenome": "Nunes",
+            "prenomes": "Teresa"
+          }
+        ],
+        "titulo": "Diário de campo",
+        "data": {
+          "ano": 2016
+        }
+      },
+      {
+        "id": "freitas2017",
+        "tipo": "tese",
+        "autores": [
+          {
+            "sobrenome": "Freitas",
+            "prenomes": "Lucas Moreira de"
+          }
+        ],
+        "titulo": "A proteção social à população em situação de rua",
+        "subtitulo": "entre o direito e a tutela",
+        "data": {
+          "ano": 2017
+        },
+        "cidade": "Londrina",
+        "editora": "Universidade Estadual de Londrina",
+        "folhas": "312",
+        "tipoDoTrabalho": "Tese",
+        "grau": "Doutorado em Serviço Social",
+        "url": "https://repositorio.example.org/freitas2017",
+        "acesso": {
+          "ano": 2026,
+          "mes": 5,
+          "dia": 20
+        }
+      },
+      {
+        "id": "nogueira2023",
+        "tipo": "relatorio",
+        "autores": [
+          {
+            "sobrenome": "Nogueira",
+            "prenomes": "Marcos"
+          }
+        ],
+        "titulo": "Estimativa da população em situação de rua no Brasil",
+        "data": {
+          "ano": 2023
+        },
+        "cidade": "Brasília",
+        "editora": "Instituto de Pesquisa Social",
+        "serie": "Nota Técnica",
+        "numeroNaSerie": "103"
+      },
+      {
+        "id": "abrigo2024",
+        "tipo": "noticia",
+        "autores": [],
+        "titulo": "Abrigo municipal amplia vagas no inverno",
+        "data": {
+          "ano": 2024,
+          "mes": 7,
+          "dia": 3
+        },
+        "publicacao": {
+          "titulo": "Jornal do Litoral",
+          "cidade": "Itajaí"
+        },
+        "url": "https://jornaldolitoral.example.org/abrigo",
+        "acesso": {
+          "ano": 2024,
+          "mes": 7,
+          "dia": 3
+        }
+      },
+      {
+        "id": "teles2024",
+        "tipo": "evento",
+        "autores": [
+          {
+            "sobrenome": "Teles",
+            "prenomes": "Luísa"
+          },
+          {
+            "sobrenome": "Andrade",
+            "prenomes": "Marcos"
+          }
+        ],
+        "titulo": "Categorizações de pessoas em situação de rua",
+        "data": {
+          "ano": 2024
+        },
+        "cidade": "Belo Horizonte",
+        "editora": "Editora do Seminário",
+        "paginas": "15-30",
+        "evento": {
+          "nome": "Seminário de Políticas Públicas",
+          "numero": "20",
+          "ano": "2024",
+          "cidade": "Diamantina"
+        },
+        "publicacao": {
+          "titulo": "Anais do Seminário de Políticas Públicas"
+        },
+        "url": "https://anais.example.org/teles2024.pdf",
+        "acesso": {
+          "ano": 2026,
+          "mes": 5,
+          "dia": 20
+        }
+      },
+      {
+        "id": "prado2025",
+        "tipo": "rede-social",
+        "autores": [
+          {
+            "sobrenome": "Prado",
+            "prenomes": "Juliana"
+          }
+        ],
+        "titulo": "Acolhimento na orla: nossa equipe está nas ruas",
+        "data": {
+          "ano": 2025,
+          "mes": 2,
+          "dia": 16
+        },
+        "perfil": "@juprado",
+        "tipoDaPostagem": "Vídeo",
+        "publicacao": {
+          "titulo": "Instagram"
+        },
+        "url": "https://www.instagram.com/reel/exemplo/",
+        "acesso": {
+          "ano": 2026,
+          "mes": 5,
+          "dia": 20
+        }
+      }
+    ],
+    "imagens": [
+      {
+        "id": "6a4e80a049583610",
+        "formato": "png",
+        "dados": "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",
+        "largura": 900,
+        "altura": 260,
+        "nome": "fluxo-acolhimento.png"
+      }
+    ]
+  }
+}

@@ -65,13 +65,16 @@ const MAXIMO_DE_BOTOES = 4;
 const MAXIMO_DE_LETRAS_NO_BOTAO = 14;
 
 /** O controle de um valor: pelo tipo do valor que vale e pelas opções que a linha oferece. */
-export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly string[] | undefined, situacao: SituacaoNoPainel): ControleDaLinha {
+export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly string[] | undefined, situacao: SituacaoNoPainel, tipo = ""): ControleDaLinha {
   // A norma que escolhe em par ("Calibri 11 pt"): as opções são as dela, em lista.
   if (situacao.tipo === "escolha" && situacao.opcoes.length > 1 && valor.tipo !== "opcao" && valor.tipo !== "simnao") return "opções";
   switch (valor.tipo) {
     case "simnao":
       return "chave";
     case "opcao": {
+      // 3n-2c: a palavra de um tipo "uma medida … ou palavra" ("sob o texto da alínea", "como no texto")
+      // fica na lista da medida, que a oferece; sem isso, a linha ficava sem controle.
+      if (!opcoes?.length && tipo.startsWith("uma medida em")) return "medida";
       const todas = opcoes ?? [];
       return todas.length <= MAXIMO_DE_BOTOES && todas.every((o) => o.length <= MAXIMO_DE_LETRAS_NO_BOTAO) ? "botões" : "opções";
     }
@@ -481,7 +484,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
       aba,
       tipo: prop.tipo.descricao,
       ...(prop.tipo.opcoes ? { opcoes: prop.tipo.opcoes } : {}),
-      controle: controleDoValor(v.valor, prop.tipo.opcoes, situacao),
+      controle: controleDoValor(v.valor, prop.tipo.opcoes, situacao, prop.tipo.descricao),
       valor: v.texto,
       origem,
       deOndeVem: deOndeVemEmPalavras(origem, elemento, onde, v.de),

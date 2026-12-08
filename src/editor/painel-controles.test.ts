@@ -7,6 +7,7 @@ import {
   completarValor,
   familiaDaLista,
   valoresComuns,
+  VALORES_COMUNS,
   destaqueDepoisDe,
   destaqueLigado,
   escreveEmTodos,
@@ -97,6 +98,24 @@ describe("as listas com valores comuns e o Personalizar… (4b-5)", () => {
     expect(valoresComuns(recuoSimples)).not.toContain("como no texto");
     expect(valoresComuns({ controle: "medida", propriedade: "tamanho", tipo: "uma medida em pt" })).toContain("10,5 pt");
     expect(valoresComuns({ controle: "texto", propriedade: "fonte", tipo: "um nome" })).toBeNull();
+  });
+
+  it("3n-2c: a lista do recuo a mais da sub-lista traz “sob o texto da alínea”, e a do recuo à esquerda, não", () => {
+    const abnt = carregarModelo("abnt.txt");
+    const linhas = painelDoElemento(abnt, abnt, "listas").secoes.flatMap((s) => Object.values(s.abas).flat());
+    const da = (p: string) => valoresComuns(linhas.find((l) => l.propriedade === p)!);
+    expect(da("recuo a mais da sub-lista")).toEqual([...VALORES_COMUNS.recuo, "sob o texto da alínea"]);
+    expect(da("recuo à esquerda")).toEqual(VALORES_COMUNS.recuo);
+  });
+
+  it("3n-2c: com “sob o texto da alínea” no modelo, a linha continua com a lista da medida, e não fica sem controle", async () => {
+    const { modeloDaPessoaCom, normaDoModeloDaPessoa } = await import("../../scripts/prova-lib");
+    const { modelo } = normaDoModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [["listas", "recuo a mais da sub-lista", "sob o texto da alínea"]]));
+    const sub = painelDoElemento(modelo, modelo, "listas").secoes.flatMap((s) => Object.values(s.abas).flat()).find((l) => l.propriedade === "recuo a mais da sub-lista")!;
+    expect([sub.controle, sub.valor]).toEqual(["medida", "sob o texto da alínea"]);
+    expect(valoresComuns(sub)).toContain(sub.valor);
+    // O mesmo vale para qualquer palavra de um tipo "uma medida … ou palavra" (o "como no texto" do recuo dos parágrafos seguintes).
+    expect(controleDoValor({ tipo: "opcao", valor: "como no texto" } as never, undefined, { tipo: "livre" } as never, "uma medida em cm, “nenhum” ou “como no texto”")).toBe("medida");
   });
 });
 
