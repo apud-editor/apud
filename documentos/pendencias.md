@@ -18,12 +18,8 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **A prévia da primeira vez só mostra a referência completa depois que o processador montou a lista** (14e): uma obra ainda não citada no texto mostra a forma curta. Dentro da janela da nota e no ";" do "@", a prévia continua montada no fim do texto.
    - **O estilo de notas importado não leva o itálico do Apud** em cf., passim e et seq. (14e): o destaque é do estilo.
 
-## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a, a 3n-2b, a 3n-2c e a 3n-4c-1 deixaram
+## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a, a 3n-2b, a 3n-2c e a 3n-4c deixaram
 1. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
-2. **O índice remissivo nas telas** (3n-4c-2; o que já existe por dentro está em `documentos/estado/3n-2b.md`):
-   - **marcar um termo do índice:** o menu e o atalho, a forma (o termo como entra no índice, "Freud, Sigmund"), o subcabeçalho e o "nome" (índice onomástico), e a marca à vista no texto. Hoje a marca vai e volta pelo arquivo (`TermoDoIndiceNoEditor`, `src/editor/extensoes.ts`), sem forma na tela;
-   - **o bloco do índice:** pôr pelo Inserir e pela "/", escolher a lista (assuntos e nomes, só assuntos, só nomes) e escrever as remissivas ("ver" e "ver também"). Hoje é uma linha só ("Índice: assuntos e nomes · 2 remissivas");
-   - **o ⚙ do índice** (página nova); hoje, só no Painel e no Editor de modelo.
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
@@ -165,6 +161,12 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
   - o índice mostra a página, e não o número da seção no lugar dela (a NBR 6034 aceita os dois);
   - um termo marcado no cabeçalho de uma tabela que se repete conta a página de cada repetição;
   - o Apud não confere o artigo no começo do termo nem o singular e o plural (decisão 11): a forma é a que a pessoa escreve.
+- **Da 3n-4c-2 (o índice remissivo nas telas):**
+  - a linha do índice no texto diz "Índice: assuntos e nomes · 2 remissivas", e não o título que o modelo dá ao índice (o da Estrutura já é o do modelo); mostrar o título pede uma visão própria do bloco;
+  - a marca do termo só vale num trecho de um parágrafo (uma seleção que atravessa dois parágrafos é recusada, com o motivo); e não vale no termo do glossário, na epígrafe e na identificação, na fonte e na nota das ilustrações (o arquivo ou o índice não leem esses textos); na definição do glossário e nas notas de rodapé vale;
+  - a marca não tem botão na barra de ferramentas: só o menu Inserir › "Marcar no índice…" e o Alt+I (que só vale com o cursor no texto);
+  - as sugestões da janela das remissivas são os termos já marcados (a forma, ou o próprio texto); um termo que não existe no texto também pode ser escrito, e o índice o monta com o que as remissivas dizem;
+  - um índice posto logo depois de um apêndice conta, para a Estrutura e para a numeração dos títulos, como parte dele até o próximo divisor, a lista de referências ou o glossário (como um parágrafo ali dentro).
 - **Da 3n-4c-1:**
   - o ⚙ da epígrafe no texto: o recuo e o tamanho dela vêm da regra da epígrafe da Abertura (Editor de modelo); falta um ⚙ no bloco do texto, se fizer falta;
   - a "folha que separa" escolhida por apêndice: a chave do ⚙ vale para todos os apêndices (ou todos os anexos), porque a regra não tem "só este"; o mesmo vale para as "maiúsculas" do apêndice e do anexo;
@@ -297,3 +299,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 30. **O sumário, o índice, o apêndice e os separadores da 3n-2b** (o passo a passo está em `documentos/estado/3n-2b.md`): o trabalho de exemplo de `testes/exemplos/indice-por-dentro.apud` (o índice geral na Prévia, os links das páginas, a Estrutura e as páginas que mudam sozinhas); o apêndice de um trabalho seu em ABNT com o travessão longo depois de aceitar "o modelo mudou"; as maiúsculas só no rótulo e o sumário recuado num modelo seu, pelo Editor de modelo; um trabalho seu em APA, igual.
 31. **O texto da 3n-2c** (o passo a passo está em `documentos/estado/3n-2c.md`): o trabalho de exemplo de `testes/exemplos/texto-por-dentro.apud` (os títulos de nível 1 e 2 maiores, um título só de 16 pt, o espaço entre os parágrafos, as 2 linhas antes de um parágrafo só e a sub-lista sob o texto da alínea, na Prévia); as linhas novas no Painel do trabalho (o espaço do parágrafo com "só este", o tamanho do título, "sob o texto da alínea"); e um trabalho seu em ABNT e um em APA, com o aviso "o modelo mudou" e o PDF igual.
 32. **As telas da 3n-4c-1** (o passo a passo está em `documentos/estado/3n-4c-1.md`): o ⚙ do parágrafo com "Espaço antes e depois"; o ⚙ do título com o tamanho; o ⚙ da lista com "Recuo da sub-lista" ("Sob o texto"); o ⚙ da figura e da tabela com o grupo "Legenda"; o ⚙ do apêndice e do anexo com as maiúsculas; o ⚙ do Sumário na Abertura; os botões do "Destaque, nível 1 a 5" do sumário no Painel; e a ordem das listas por espécie na Abertura.
+33. **O índice remissivo da 3n-4c-2** (o passo a passo está em `documentos/estado/3n-4c-2.md`): marcar uma palavra com o Alt+I e pelo menu Inserir, a janelinha (forma "Freud, Sigmund", subcabeçalho, assunto ou nome), a marca pontilhada no texto, tirar a marca; o bloco pelo Inserir e pela "/"; a lista e as remissivas na barra do bloco; o ⚙ do índice com "Começar em página nova"; e o índice na Prévia e no PDF (`testes/exemplos/indice-por-dentro.apud`).

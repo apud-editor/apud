@@ -3,7 +3,7 @@
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../tema/tema";
-import { ATALHOS_DOS_PAINEIS, type Painel } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHO_DO_TERMO, type Painel } from "./atalhos";
 import type { AbaDasConfiguracoes } from "./Configuracoes";
 
 export type ItemDeMenu =
@@ -126,7 +126,7 @@ export interface ContextoDosMenus {
   aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
-  inserir: (o: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra" | "epigrafe" | "pagina-em-branco") => void;
+  inserir: (o: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra" | "epigrafe" | "pagina-em-branco" | "indice-remissivo" | "marcar-no-indice") => void;
 }
 
 /** Só o que o programa faz hoje: cada item já existia, em botão, atalho ou tela. */
@@ -261,6 +261,21 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           id: "referencia-da-obra",
           rotulo: "Referência da obra…",
           aoEscolher: () => c.inserir("referencia-da-obra"),
+        },
+        {
+          // Etapa 3n-4c-2: o bloco do índice remissivo, depois do texto (a lista e as remissivas se escolhem na barra dele).
+          tipo: "acao",
+          id: "indice-remissivo",
+          rotulo: "Índice remissivo",
+          aoEscolher: () => c.inserir("indice-remissivo"),
+        },
+        {
+          // Etapa 3n-4c-2: o termo do texto que entra no índice (a palavra do cursor ou o trecho selecionado).
+          tipo: "acao",
+          id: "marcar-no-indice",
+          rotulo: "Marcar no índice…",
+          atalho: ATALHO_DO_TERMO.texto,
+          aoEscolher: () => c.inserir("marcar-no-indice"),
         },
         {
           // Etapa 3n-4b: a epígrafe no começo de um capítulo, escrita no próprio lugar.

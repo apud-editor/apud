@@ -16,7 +16,7 @@ import { deOndeVemNoBloco, descreverProcedencia, mudarSoEste, mudarTodos, propri
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
 import { normalizar } from "../perfis/texto";
-import { NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_GLOSSARIO } from "../documento/tiptap";
+import { NO_DA_CITACAO_LONGA, NO_DA_FIGURA, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_PARTE, NO_DA_TABELA, NO_DO_GLOSSARIO, NO_DO_INDICE } from "../documento/tiptap";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import type { NotaDeRodape, TamanhoDoEspaco } from "../documento/modelo";
 import { mesmoTamanho } from "../documento/modelo";
@@ -27,7 +27,7 @@ import { ALINHAMENTOS_DA_LEGENDA, LUGARES_DA_IDENTIFICACAO, MAIUSCULAS_DA_PARTE 
 export interface BlocoAjustavel {
   /** O elemento na árvore: "paragrafo", "titulos.nivel2", "citacaoLonga", "listas", "ilustracoes.figura". */
   elemento: string;
-  tipo: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "nota" | "lista de referências" | "glossário" | "apêndice" | "anexo";
+  tipo: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "nota" | "lista de referências" | "glossário" | "índice" | "apêndice" | "anexo";
   nivel?: NivelDeTitulo;
   /** A lista é em sequência (numerada), e não com marcadores. */
   sequencia?: boolean;
@@ -55,6 +55,8 @@ export function blocoAjustavel(no: NoPM | null | undefined): BlocoAjustavel | nu
   // Etapa 3g-2: a janelinha essencial das partes de depois do texto (só "Começar em página nova"; o resto, no painel).
   if (no.type.name === NO_DA_LISTA_DE_REFERENCIAS) return { elemento: "referencias", tipo: "lista de referências", excecoes };
   if (no.type.name === NO_DO_GLOSSARIO) return { elemento: "depois.glossario", tipo: "glossário", excecoes };
+  // 3n-4c-2: o índice remissivo tem o "Começar em página nova"; a lista e as remissivas ficam na barra dele.
+  if (no.type.name === NO_DO_INDICE) return { elemento: "depois.indice", tipo: "índice", excecoes };
   if (no.type.name === NO_DA_PARTE) return no.attrs.tipo === "anexo" ? { elemento: "depois.anexo", tipo: "anexo", excecoes } : { elemento: "depois.apendice", tipo: "apêndice", excecoes };
   return null;
 }
@@ -103,6 +105,8 @@ export function nomeDoBloco(b: BlocoAjustavel): string {
       return "Lista de referências";
     case "glossário":
       return "Glossário";
+    case "índice":
+      return "Índice remissivo";
     case "apêndice":
       return "Apêndice";
     case "anexo":
@@ -489,7 +493,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     };
     const identificacao = opcoes("Identificação", "lugar da identificação", LUGARES_DA_IDENTIFICACAO.map((l) => ({ rotulo: l === "em cima" ? "Em cima" : "Embaixo", escrito: l, ativa: lugar === l })));
     for (const l of [identificacao, alinhamentos("Alinhar a identificação", "alinhamento da identificação"), alinhamentos("Alinhar a fonte", "alinhamento da fonte")]) linhas.push({ ...l, grupo: "Legenda" });
-  } else if (bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "apêndice" || bloco.tipo === "anexo") {
+  } else if (bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "índice" || bloco.tipo === "apêndice" || bloco.tipo === "anexo") {
     // Só a página nova (o painel completo tem o resto). A lista de referências tem o "menos em artigo" da ABNT.
     const atual = v("página nova")?.texto;
     const escolhas = [
@@ -626,7 +630,7 @@ export function origemDaJanelinha(modelo: ModeloResolvido, bloco: BlocoAjustavel
   const propria = excecoesDoBloco(bloco);
   if (aplicarA === "este" && propria.length) return `Só ${ehFeminino(bloco) ? "nesta" : "neste"} ${palavraDoBloco(bloco)}: ${propria.join(", ")}. O resto vem do modelo.`;
   const primeira =
-    bloco.tipo === "parágrafo" ? "alinhamento" : bloco.tipo === "citação longa" ? "recuo à esquerda" : bloco.tipo === "lista" ? "recuo à esquerda" : bloco.tipo === "figura" || bloco.tipo === "tabela" ? "posição" : bloco.tipo === "nota" ? "tamanho" : bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "apêndice" || bloco.tipo === "anexo" ? "página nova" : "destaque";
+    bloco.tipo === "parágrafo" ? "alinhamento" : bloco.tipo === "citação longa" ? "recuo à esquerda" : bloco.tipo === "lista" ? "recuo à esquerda" : bloco.tipo === "figura" || bloco.tipo === "tabela" ? "posição" : bloco.tipo === "nota" ? "tamanho" : bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "índice" || bloco.tipo === "apêndice" || bloco.tipo === "anexo" ? "página nova" : "destaque";
   const p = deOndeVemNoBloco(modelo, bloco.elemento, primeira, undefined);
   return p ? descreverProcedencia(p, bloco.tipo) : "Vem do modelo.";
 }
@@ -712,7 +716,7 @@ export function quadroDosValores(modelo: ModeloResolvido, tipoDeTrabalho: TipoDe
     const entrelinha = texto("entrelinha");
     return ["No PDF: Nota de rodapé", texto("tamanho"), entrelinha && `esp. ${entrelinha}`].filter(Boolean).join(" · ");
   }
-  if (bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "apêndice" || bloco.tipo === "anexo") {
+  if (bloco.tipo === "lista de referências" || bloco.tipo === "glossário" || bloco.tipo === "índice" || bloco.tipo === "apêndice" || bloco.tipo === "anexo") {
     const paginaNova = texto("página nova");
     const quando = paginaNova === "sim" ? "página nova" : paginaNova === "menos em artigo" ? "página nova (menos em artigo)" : "sem página nova";
     return [`No PDF: ${nomeDoBloco(bloco)}`, quando].join(" · ");

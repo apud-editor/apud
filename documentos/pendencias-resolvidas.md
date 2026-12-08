@@ -304,3 +304,9 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O espaço antes e depois, o tamanho do título e o "sob o texto da alínea"** (pendência 5 do grupo 3n): entraram no ⚙ do parágrafo, do título e da lista (a sub-lista, só quando a lista tem uma).
 - **As maiúsculas do apêndice e do anexo e as regras novas do sumário no ⚙** (pendência 4 do grupo 3n): "Maiúsculas nos apêndices/anexos" no ⚙ da parte e "Entradas" (e "Recuo de cada nível") no ⚙ do Sumário.
 - **Os botões do "Destaque, nível 1" a "nível 5" do sumário** (pendência 4 do grupo 3n): o Painel e o Editor de modelo ganharam os chips, com "Como no título" para voltar.
+
+## Resolvidas na 3n-4c-2, o índice remissivo nas telas (08/12/2026)
+- **Marcar um termo do índice** (pendência 4 do grupo 3n): o menu Inserir › "Marcar no índice…" e o Alt+I abrem uma janelinha embaixo do trecho (a forma, o subcabeçalho e assunto ou nome, com "Tirar do índice"); a marca aparece no texto com um sublinhado pontilhado e a dica de como o termo entra no índice.
+- **O bloco do índice** (pendência 4 do grupo 3n): pelo Inserir e pela "/"; a barra do bloco escolhe a lista (assuntos e nomes, só assuntos, só nomes) e abre a janela das remissivas ("ver" e "ver também"). Pode haver dois índices no trabalho.
+- **O ⚙ do índice** (pendência 4 do grupo 3n): "Começar em página nova" e "Mais opções…".
+- **Colar dentro do Apud perdia a marca do termo e o bloco do índice** (achado na 3n-4c-2): a colagem só reconhecia a citação; agora reconhece também o termo e o bloco.

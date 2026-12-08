@@ -7,7 +7,13 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { getSchema } from "@tiptap/core";
+import { Node as NoPM } from "@tiptap/pm/model";
+import { EditorState, TextSelection } from "@tiptap/pm/state";
 import { lerArquivo } from "../arquivos/formato";
+import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
+import { ControleDaBarra, extensoesDoApud } from "../editor/extensoes";
+import { marcarTermo, trechoDoTermo } from "../editor/termo-do-indice";
 import { normaDoTrabalho } from "../modelos/norma";
 import { estilosEmbutidos } from "../modelos/embutidos";
 import { documentoParaTypstComLista } from "./com-lista";
@@ -190,5 +196,28 @@ describe("o exemplo para conferir no Windows (testes/exemplos/indice-por-dentro.
     expect(ls.find((l) => l.startsWith("Vínculo"))).toMatch(/^Vínculo, \d+(-\d+)?\. Ver também Transferência$/);
     expect(ls.indexOf("Escuta") + 1).toBe(ls.findIndex((l) => l.startsWith("inicial, ")));
     expect(ls.find((l) => l.startsWith("Freud, Sigmund, "))).toBeDefined();
+  });
+});
+
+describe("o termo marcado pela tela chega ao PDF (3n-4c-2)", () => {
+  it("marcar uma palavra pelo editor (a forma e o tipo escolhidos na janelinha) põe o termo no índice, com a página dele", async () => {
+    const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
+    let e = EditorState.create({
+      doc: NoPM.fromJSON(esquema, editorDosBlocos([{ tipo: "titulo", nivel: 1, trechos: [t("Introdução")] }, p(t("Sigmund Freud fundou a psicanálise.")), { tipo: "referencias" }, { tipo: "indice", lista: "todos" }])),
+    });
+    // O cursor dentro de "Sigmund Freud" (a palavra inteira, sem seleção), e depois a seleção das duas palavras.
+    const inicio = 1 + "Introdução".length + 2 + 1;
+    e = e.apply(e.tr.setSelection(TextSelection.create(e.doc, inicio, inicio + "Sigmund Freud".length)));
+    const r = trechoDoTermo(e);
+    if (!r.ok) throw new Error(r.motivo);
+    e = e.apply(marcarTermo(e, r.trecho, { forma: "Freud, Sigmund", sub: "", tipo: "nome" })!);
+    const blocos = blocosDoEditor(e.doc.toJSON());
+    const pdf = await lerPdf(montar("abnt.txt", {}, (d) => ({ ...d, blocos })));
+    const onde = paginaDoTitulo(pdf, "ÍNDICE DE ASSUNTOS E NOMES");
+    expect(onde).toBeGreaterThan(0);
+    const ls = linhasDesde(pdf, onde);
+    expect(ls.find((l) => l.startsWith("Freud, Sigmund"))).toBe(`Freud, Sigmund, ${numeroImpresso(pdf[pdf.inicio])}`);
+    // É um nome: sai no grupo dos nomes.
+    expect(ls.indexOf("Nomes")).toBeGreaterThan(-1);
   });
 });

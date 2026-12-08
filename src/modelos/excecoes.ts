@@ -216,7 +216,7 @@ export function deOndeVemNoBloco(modelo: ModeloResolvido, elemento: string, prop
 }
 
 /** A procedência em palavras, para a janelinha: "Só neste título", "Do modelo ABNT (Texto)". */
-export function descreverProcedencia(p: Procedencia, bloco: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "nota" | "lista de referências" | "glossário" | "apêndice" | "anexo"): string {
+export function descreverProcedencia(p: Procedencia, bloco: "parágrafo" | "título" | "citação longa" | "lista" | "figura" | "tabela" | "nota" | "lista de referências" | "glossário" | "índice" | "apêndice" | "anexo"): string {
   if (p.tipo === "bloco") return `Só ${["citação longa", "lista", "figura", "tabela", "nota", "lista de referências"].includes(bloco) ? "nesta" : "neste"} ${bloco}`;
   const onde = definicaoDoElemento(p.elemento).nome;
   if (p.de === "este trabalho") return `Deste trabalho (${onde})`;
