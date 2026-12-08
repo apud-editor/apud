@@ -124,7 +124,11 @@ describe("Configurações do trabalho", () => {
     expect(html).toContain("Tipo de trabalho");
     expect(html).toContain("Trabalho de disciplina");
     expect(html).toContain('aria-pressed="true"');
-    expect(html).toContain("português do Brasil");
+    // 3n-3a: a lista do idioma do trabalho, com os seis e o do trabalho marcado.
+    expect(html).toContain("<legend>Idioma do trabalho</legend>");
+    expect(html).toMatch(/<option value="pt-BR" selected="">Português<\/option>/);
+    for (const nome of ["Inglês", "Espanhol", "Francês", "Italiano", "Alemão"]) expect(html).toContain(`>${nome}</option>`);
+    expect(html).not.toContain("português do Brasil");
   });
 
   it("aba Trabalho: fonte e tamanho do trabalho, com o valor da norma marcado (3b)", () => {

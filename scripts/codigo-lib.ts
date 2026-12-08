@@ -1142,7 +1142,36 @@ export const CASOS: CasoDeCodigo[] = [
     descricao: "o documento de prova num modelo de faculdade feito da ABNT com a sub-lista “sob o texto da alínea” (3n-2c; decisão 38, item 7): a sub-lista vai dentro da alínea de cima, e o marcador fica sob a primeira letra do texto dela",
     codigo: () => codigoComModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [["listas", "recuo a mais da sub-lista", "sob o texto da alínea"]])),
   },
+  // 3n-3a: o idioma do trabalho (ideia 14 da decisão 37). O texto sai com o lang do idioma (a hifenização e as
+  // aspas), e as palavras do modelo, da citação e da lista, pela tabela de Idiomas e pelos termos do CSL.
+  {
+    nome: "idioma-ingles-abnt",
+    descricao:
+      "o documento de prova em ABNT, num trabalho em inglês (3n-3a): CONTENTS, REFERENCES, Figure, Source, “and” e “emphasis added” nas citações, “Available at” e “In” na lista e a folha de rosto sem a natureza (o Apud não a monta em outro idioma)",
+    codigo: () => codigo(emOutroIdioma("en"), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "idioma-ingles-apa",
+    descricao: "o documento de prova em APA, num trabalho em inglês (3n-3a): References, Table, Figure, “as cited in”, “n.d.” e o “&” da APA",
+    codigo: () => codigo(emOutroIdioma("en"), "apa.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "idioma-frances-abnt",
+    descricao: "o documento de prova em ABNT, num trabalho em francês (3n-3a): o espaço fixo antes dos dois-pontos (“Source :”, “Disponible sur :”) e as aspas « » do Typst",
+    codigo: () => codigo(emOutroIdioma("fr"), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "idioma-alemao-abnt",
+    descricao: "o documento de prova em ABNT, num trabalho em alemão (3n-3a): “S.” na página das citações, LITERATURVERZEICHNIS e os termos do alemão na lista",
+    codigo: () => codigo(emOutroIdioma("de"), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
 ];
+
+/** O documento de prova num trabalho em outro idioma (3n-3a). */
+function emOutroIdioma(idioma: string): Documento {
+  const doc = structuredClone(documentoDeProva().documento);
+  return { ...doc, dados: { ...doc.dados, idioma } };
+}
 
 /** O texto corrido de um bloco com trechos (vazio nos outros). */
 function textoDoBloco(b: Documento["blocos"][number]): string {

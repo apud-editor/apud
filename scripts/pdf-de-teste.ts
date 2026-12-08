@@ -40,8 +40,9 @@ export type Pdf = PaginaDoPdf[] & { inicio: number };
 
 /** O código do documento de prova, como num trabalho começado na norma. */
 export function montar(arquivo: string, ajustes: Record<string, string> = {}, mudar: (d: Documento) => Documento = (d) => d, tudoDaAbertura = false) {
-  const n = carregarNorma(arquivo, ajustes);
   const prova = mudar(documentoDeProva().documento);
+  // 3n-3a: a norma no idioma do trabalho (em português, a de sempre).
+  const n = carregarNorma(arquivo, ajustes, prova.dados.idioma);
   const doc = tudoDaAbertura ? prova : comoNaNorma(prova, n.modelo);
   return { doc, modelo: n.modelo, typst: documentoParaTypst(doc, n.modelo, { titulo: "Documento de prova", csl: n.csl }) };
 }

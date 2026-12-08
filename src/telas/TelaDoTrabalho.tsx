@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { mudarIdiomaDoTexto } from "../editor/idioma-do-texto";
 import Editor from "../editor/Editor";
 import type { ComandosDoEditor } from "../editor/comandos";
 import {
@@ -156,6 +157,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   // abertura são mudados pelas Configurações e pela Abertura em blocos;
   // a tela se redesenha pela versaoDaAbertura (os valores ficam nos refs).
   const dados = useRef<DadosDoTrabalho>(trabalho.documento.dados);
+  mudarIdiomaDoTexto(dados.current.idioma);
   const abertura = useRef<Abertura>(trabalho.documento.abertura);
   const imagens = useRef<Imagem[]>(trabalho.documento.imagens);
   // O "só este" do título repetido no começo do texto (etapa 3j) também fica aqui e volta inteiro ao gravar.
@@ -656,6 +658,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const mudarDados = (d: DadosDoTrabalho) => {
     const outroIdioma = d.idioma !== dados.current.idioma;
     dados.current = d;
+    mudarIdiomaDoTexto(d.idioma);
     // O idioma do trabalho (3n-3a) muda as palavras da citação e da lista: a norma se refaz.
     if (outroIdioma) {
       norma.current = null;

@@ -82,7 +82,7 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   const comAsRegras = estilo.importado ? estilo.conteudo : aplicarRegrasNoCsl(estilo.conteudo, perfil, ligacoesDoEstilo(estilo.nome));
   // Em outro idioma (3n-3a), o estilo leva o idioma e os termos traduzidos antes das mudanças do
   // modelo, que valem por cima (as palavras pedidas vão para o bloco do idioma).
-  const noIdioma = traduzido.traducao ? estiloNoIdioma(comAsRegras, doIdioma.csl, traduzido.traducao.naTabela) : comAsRegras;
+  const noIdioma = traduzido.traducao ? estiloNoIdioma(comAsRegras, doIdioma.csl, traduzido.traducao.naTabela, traduzido.traducao.dataCompleta) : comAsRegras;
   const csl = aplicarMudancasDoModelo(noIdioma, perfil, doIdioma.csl);
   return { modelo, perfil, csl, idioma: doIdioma.csl, estiloImportado: estilo.importado, problemas, avisos };
 }

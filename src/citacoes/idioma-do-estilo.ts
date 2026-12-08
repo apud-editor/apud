@@ -27,9 +27,13 @@ const desescapar = (t: string) => t.replace(/&quot;/g, '"').replace(/&lt;/g, "<"
  *     "Disponível em:", os meses), num bloco do idioma, traduzidos: só os que a
  *     tabela conhece e os sem letras (o "-" entre as páginas). Os outros ("org.", "v.", "Tradução:") ficam com os termos
  *     do idioma (os do arquivo de termos do CSL: "ed.", "vol.").
+ *   - o dia e o mês que o estilo da APA do Apud escreve em português ("3 de
+ *     julho", `<date-part name="day" suffix=" de "/>` e o mês), na ordem e com
+ *     o separador da data por extenso do idioma (`molde`, "{mês} {dia}, {ano}":
+ *     "July 3").
  * `naTabela` dá a palavra no idioma, ou undefined fora da tabela.
  */
-export function estiloNoIdioma(csl: string, idioma: string, naTabela: (p: string) => string | undefined): string {
+export function estiloNoIdioma(csl: string, idioma: string, naTabela: (p: string) => string | undefined, molde?: string): string {
   const traduzir = (texto: string) => {
     // Um termo sem letras (o "-" entre as páginas da ABNT) vale em qualquer idioma.
     if (!/\p{L}/u.test(texto)) return texto;
@@ -41,10 +45,22 @@ export function estiloNoIdioma(csl: string, idioma: string, naTabela: (p: string
     return t === undefined ? tudo : antes + t + depois;
   });
   traduzido = comOsTermosDoPortugues(traduzido, idioma, traduzir);
+  const diaEMes = molde ? diaEMesNoMolde(molde) : undefined;
+  if (diaEMes) traduzido = traduzido.replace(/<date-part name="day" suffix=" de "\/>(\s*)<date-part name="month"\/>/g, (_, espaco: string) => diaEMes.replace("\n", espaco));
   const estilo = traduzido.match(/<style\b[^>]*>/);
   if (!estilo || estilo.index === undefined) return traduzido;
   const fim = estilo.index + estilo[0].length;
   return `${traduzido.slice(0, fim)}\n  <!-- idioma do trabalho: ${idioma} -->${traduzido.slice(fim)}`;
+}
+
+/** O dia e o mês na ordem do molde ("{mês} {dia}, {ano}" → o mês, um espaço e o dia), com "\n" entre as duas partes. */
+function diaEMesNoMolde(molde: string): string | undefined {
+  const dia = molde.indexOf("{dia}");
+  const mes = molde.indexOf("{mês}");
+  if (dia < 0 || mes < 0) return undefined;
+  const [primeiro, segundo] = dia < mes ? ["day", "month"] : ["month", "day"];
+  const entre = dia < mes ? molde.slice(dia + "{dia}".length, mes) : molde.slice(mes + "{mês}".length, dia);
+  return `<date-part name="${primeiro}" suffix="${escaparXml(entre)}"/>\n<date-part name="${segundo}"/>`;
 }
 
 /** Os termos do bloco do pt-BR, traduzidos, num bloco novo do idioma logo antes dele (se o estilo ainda não tem um). */

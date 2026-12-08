@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { idiomaDoTexto } from "./idioma-do-texto";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Superscript from "@tiptap/extension-superscript";
@@ -62,7 +63,7 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
     content: paragrafosParaCampo(inicial),
     autofocus: autoFocar ? "end" : false,
     editorProps: {
-      attributes: { id, class: "campo-da-abertura", "aria-label": rotulo, lang: "pt-BR" },
+      attributes: () => ({ id, class: "campo-da-abertura", "aria-label": rotulo, lang: idiomaDoTexto() }),
       handleKeyDown: (_v, ev) => {
         if (unico && ev.key === "Enter") {
           ev.preventDefault();

@@ -10,7 +10,8 @@
 # formas das notas seguintes e a obra original em nota de rodapé. Desde a 14d-2, também as
 # expressões latinas ([nota: Ibid. | em outra página: a forma de sempre]), a numeração por capítulo
 # e as notas de fim. Desde a 14d-3, também a ABNT com o Chicago de notas, um estilo de notas importado,
-# nos casos das notas.
+# nos casos das notas. Desde a 3n-3a, um caso pode ser de um trabalho em outro idioma (o “em-ingles”):
+# as normas são as do idioma do caso.
 # Só mude este arquivo depois de conferir a mudança contra a norma.
 
 === um-autor: um autor, entre parênteses e na narrativa, com a página
@@ -2718,3 +2719,108 @@ Texto[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática.
 Texto[nota: João Pedro Silva, *Psicologia clínica: fundamentos e prática* (Vozes, 2019), 2.].
 == REFERÊNCIAS ==
 - Silva, João Pedro. *Psicologia clínica: fundamentos e prática*. Vozes, 2019.
+
+=== em-ingles: um artigo em inglês: dois e três autores, a página, o destaque seu, a tradução, o apud, a obra sem data e a notícia com o endereço e o acesso
+--- ABNT
+As Dias and Lopes (2025, p. 15) argue, care needs time (Lima; Costa; Reis, 2018, p. 8).
+He says that “care is *listening*” (Silva, 2019, p. 47, emphasis added), and that “supervision is a relation” (Smith, 2019, p. 4, our translation).
+Text (Freud, 1915 *apud* Costa, 2021, p. 12). Undated (Nunes, n.d.). News (Abrigo [...], 2024).
+== REFERENCES ==
+- ABRIGO municipal amplia vagas no inverno. **Jornal do Litoral**, Itajaí, 3 July 2024. Available at: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]. Accessed on: 3 July 2024.
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (eds.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+- DIAS, Eva; LOPES, Ivo. **Vínculo terapêutico na atenção psicossocial**. Petrópolis: Vozes, 2025.
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- NUNES, Teresa. **Diário de campo**. Recife: Massangana.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
+! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+--- APA
+As Dias and Lopes (2025, p. 15) argue, care needs time (Lima et al., 2018, p. 8).
+He says that “care is *listening* [emphasis added]” (Silva, 2019, p. 47), and that “supervision is a relation” (Smith, 2019, p. 4, our translation).
+Text (Freud, 1915, as cited in Costa, 2021, p. 12). Undated (Nunes, n.d.). News (“Abrigo municipal amplia vagas no inverno”, 2024).
+== References ==
+- Abrigo municipal amplia vagas no inverno. (2024, July 3). *Jornal Do Litoral*. #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]
+- Costa, H. (2021). O acolhimento no serviço de saúde mental. In R. Melo & S. Nunes (Eds.), *Psicologia e saúde coletiva* (pp. 9–30). Artmed.
+- Dias, E., & Lopes, I. (2025). *Vínculo terapêutico na atenção psicossocial*. Vozes.
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+- Nunes, T. (n.d.). *Diário de campo*. Massangana.
+- Silva, J. P. (2019). *Psicologia clínica: Fundamentos e prática*. Vozes.
+- Smith, J. (2019). *Clinical supervision in practice*. Northfield Press.
+--- ABNT numérica (entre parênteses)
+As Dias and Lopes (1, p. 15) argue, care needs time (2, p. 8).
+He says that “care is *listening*” (3, p. 47, emphasis added), and that “supervision is a relation” (4, p. 4, our translation).
+Text (Freud, 1915 *apud* 5, p. 12). Undated (6). News (7).
+== REFERENCES ==
+- 1 DIAS, Eva; LOPES, Ivo. **Vínculo terapêutico na atenção psicossocial**. Petrópolis: Vozes, 2025.
+- 2 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- 3 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 4 SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
+- 5 COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (eds.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+- 6 NUNES, Teresa. **Diário de campo**. Recife: Massangana.
+- 7 ABRIGO municipal amplia vagas no inverno. **Jornal do Litoral**, Itajaí, 3 July 2024. Available at: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]. Accessed on: 3 July 2024.
+! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+--- ABNT numérica (entre colchetes)
+As Dias and Lopes [1, p. 15] argue, care needs time [2, p. 8].
+He says that “care is *listening*” [3, p. 47, emphasis added], and that “supervision is a relation” [4, p. 4, our translation].
+Text [Freud, 1915 *apud* 5, p. 12]. Undated [6]. News [7].
+== REFERENCES ==
+- 1 DIAS, Eva; LOPES, Ivo. **Vínculo terapêutico na atenção psicossocial**. Petrópolis: Vozes, 2025.
+- 2 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- 3 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 4 SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
+- 5 COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (eds.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+- 6 NUNES, Teresa. **Diário de campo**. Recife: Massangana.
+- 7 ABRIGO municipal amplia vagas no inverno. **Jornal do Litoral**, Itajaí, 3 July 2024. Available at: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]. Accessed on: 3 July 2024.
+! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+--- ABNT numérica (sobrescrito)
+As Dias and Lopes^{1, p. 15} argue, care needs time^{2, p. 8}.
+He says that “care is *listening*”^{3, p. 47} (emphasis added), and that “supervision is a relation”^{4, p. 4} (our translation).
+Text Freud, 1915 *apud*^{5, p. 12}. Undated^{6}. News^{7}.
+== REFERENCES ==
+- 1 DIAS, Eva; LOPES, Ivo. **Vínculo terapêutico na atenção psicossocial**. Petrópolis: Vozes, 2025.
+- 2 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- 3 SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- 4 SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
+- 5 COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (eds.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+- 6 NUNES, Teresa. **Diário de campo**. Recife: Massangana.
+- 7 ABRIGO municipal amplia vagas no inverno. **Jornal do Litoral**, Itajaí, 3 July 2024. Available at: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]. Accessed on: 3 July 2024.
+! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+--- ABNT com o Vancouver
+As Dias and Lopes (1) argue, care needs time (2).
+He says that “care is *listening*” (3, emphasis added), and that “supervision is a relation” (4, our translation).
+Text (Freud, 1915 *apud* 5). Undated (6). News (7).
+== REFERENCES ==
+- 1. Dias E, Lopes I. Vínculo terapêutico na atenção psicossocial. Petrópolis: Vozes; 2025.
+- 2. Lima A, Costa B, Reis C. Saúde mental na atenção básica. Porto Alegre: Artmed; 2018.
+- 3. Silva JP. Psicologia clínica: fundamentos e prática. Petrópolis: Vozes; 2019.
+- 4. Smith J. Clinical supervision in practice. New York: Northfield Press; 2019.
+- 5. Costa H. O acolhimento no serviço de saúde mental. In: Melo R, Nunes S, editors. Psicologia e saúde coletiva. Porto Alegre: Artmed; 2021. p. 9–30.
+- 6. Nunes T. Diário de campo. Recife: Massangana.
+- 7. Abrigo municipal amplia vagas no inverno. Jornal do Litoral [Internet]. 2024 Jul 3 [cited 2024 Jul 3]. Available from: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]
+! sem-data: a obra de Nunes está sem data. O modelo ABNT com o Vancouver não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+--- ABNT com o IEEE
+As Dias and Lopes [1, p. 15] argue, care needs time [2, p. 8].
+He says that “care is *listening*” [3, p. 47], emphasis added, and that “supervision is a relation” [4, p. 4], our translation.
+Text Freud, 1915 *apud* [5, p. 12]. Undated [6]. News [7].
+== REFERENCES ==
+- [1] E. Dias and I. Lopes, *Vínculo terapêutico na atenção psicossocial*. Petrópolis: Vozes, 2025.
+- [2] A. Lima, B. Costa, and C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
+- [3] J. P. Silva, *Psicologia clínica: fundamentos e prática*. Petrópolis: Vozes, 2019.
+- [4] J. Smith, *Clinical supervision in practice*. New York: Northfield Press, 2019.
+- [5] H. Costa, “O acolhimento no serviço de saúde mental,” in *Psicologia e saúde coletiva*, R. Melo and S. Nunes, Eds., Porto Alegre: Artmed, 2021, pp. 9–30.
+- [6] T. Nunes, *Diário de campo*. Recife: Massangana.
+- [7] “Abrigo municipal amplia vagas no inverno,” *Jornal do Litoral*, Itajaí, Jul. 03, 2024. Accessed: Jul. 03, 2024. [Online]. Available: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]
+! sem-data: a obra de Nunes está sem data. O modelo ABNT com o IEEE não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+--- ABNT em notas
+As Dias and Lopes[nota: DIAS, Eva; LOPES, Ivo. **Vínculo terapêutico na atenção psicossocial**. Petrópolis: Vozes, 2025. p. 15.] argue, care needs time[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 8.].
+He says that “care is *listening*”[nota: SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019. p. 47, emphasis added.], and that “supervision is a relation”[nota: SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019. p. 4, our translation.].
+Text[nota: Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (eds.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30. p. 12.]. Undated[nota: NUNES, Teresa. **Diário de campo**. Recife: Massangana.]. News[nota: ABRIGO municipal amplia vagas no inverno. **Jornal do Litoral**, Itajaí, 3 July 2024. Available at: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]. Accessed on: 3 July 2024.].
+== REFERENCES ==
+- ABRIGO municipal amplia vagas no inverno. **Jornal do Litoral**, Itajaí, 3 July 2024. Available at: #link("https://jornaldolitoral.example.org/abrigo")[https://jornaldolitoral.example.org/abrigo]. Accessed on: 3 July 2024.
+- COSTA, Helena. O acolhimento no serviço de saúde mental. *In*: MELO, Rui; NUNES, Sara (eds.). **Psicologia e saúde coletiva**. Porto Alegre: Artmed, 2021. p. 9-30.
+- DIAS, Eva; LOPES, Ivo. **Vínculo terapêutico na atenção psicossocial**. Petrópolis: Vozes, 2025.
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+- NUNES, Teresa. **Diário de campo**. Recife: Massangana.
+- SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
+- SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
+! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].

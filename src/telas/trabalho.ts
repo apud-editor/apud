@@ -5,6 +5,7 @@
 // pessoa digitou e montam o trabalho que vai para o arquivo. A forma de cada
 // elemento na página não está aqui: vem do modelo da norma.
 
+import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 import type { Trabalho } from "../arquivos/formato";
 import {
   aberturaVazia,
@@ -238,14 +239,7 @@ export function dataParaCampo(d: Data | undefined): string {
 }
 
 /** Os idiomas que o resumo pode ter (os que o conversor sabe rotular). */
-export const IDIOMAS_DO_RESUMO: Array<{ codigo: string; nome: string }> = [
-  { codigo: "pt-BR", nome: "Português" },
-  { codigo: "en", nome: "Inglês" },
-  { codigo: "es", nome: "Espanhol" },
-  { codigo: "fr", nome: "Francês" },
-  { codigo: "it", nome: "Italiano" },
-  { codigo: "de", nome: "Alemão" },
-];
+export const IDIOMAS_DO_RESUMO: Array<{ codigo: string; nome: string }> = IDIOMAS_DO_APUD.map(({ codigo, nome }) => ({ codigo, nome }));
 
 export const nomeDoIdioma = (codigo: string) => IDIOMAS_DO_RESUMO.find((i) => i.codigo === codigo)?.nome ?? codigo;
 

@@ -1903,7 +1903,9 @@ describe("o trabalho de teste da versão 45 (3n-2c), de onde parte a 3n-3a", () 
     const codigo = documentoParaTypstComLista(emIngles, daCopia.modelo, { titulo: t.nome, csl: daCopia.csl });
     expect(codigo).toContain('lang: "en"');
     expect(codigo).toMatch(/REFERENCES/);
-    expect(codigo).toBe(documentoParaTypstComLista(emIngles, doApud.modelo, { titulo: t.nome, csl: doApud.csl }));
+    // Só a primeira linha, a do número da revisão, muda: a cópia guarda a revisão de quando o trabalho foi salvo.
+    const semARevisao = (c: string) => c.split("\n").slice(1).join("\n");
+    expect(semARevisao(codigo)).toBe(semARevisao(documentoParaTypstComLista(emIngles, doApud.modelo, { titulo: t.nome, csl: doApud.csl })));
   });
 
   it("um Apud que só conhece a 45 recusa o arquivo da 46, com o aviso de versão mais nova; este abre a 46", () => {

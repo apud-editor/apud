@@ -144,7 +144,8 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
     ];
     // A citação escrita à mão é da pessoa: ela não muda com a norma (o aviso diz que o montado mudou).
     const daPessoa = new Set(["a-mao", "notas-a-mao"]);
-    for (const caso of CASOS.filter((c) => !daPessoa.has(c.nome))) {
+    // Os casos em outro idioma (3n-3a) têm as marcas traduzidas: o teste do idioma, mais abaixo, os confere.
+    for (const caso of CASOS.filter((c) => !daPessoa.has(c.nome) && !c.idioma)) {
       it(`${caso.nome}`, () => {
         const d = documentoDoCaso(caso);
         const naAbnt = texto(codigoDoTrabalho(d, abnt));
@@ -159,7 +160,7 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
     const abnt = trocarOModelo(trabalhoNaAbnt(documentoComTodos(), modelos), modelos.abnt, modelos.estilos).norma;
     const apa = trocarOModelo(trabalhoNaAbnt(documentoComTodos(), modelos), modelos.apa, modelos.estilos).norma;
     const obras = (c: (typeof CASOS)[number]) => JSON.stringify(c.blocos);
-    for (const caso of CASOS) {
+    for (const caso of CASOS.filter((c) => !c.idioma)) {
       const d = documentoDoCaso(caso);
       const [naAbnt, naApa] = [abnt, apa].map((n) => textoDoPdf(codigoDoTrabalho(d, n)).split("\n== ")[0]);
       const conta = (s: string, marca: RegExp) => s.match(new RegExp(marca, "g"))?.length ?? 0;
@@ -172,6 +173,29 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
       expect(conta(naAbnt, /\bapud\b/), `${caso.nome}: apud na ABNT`).toBe(apuds);
       expect(conta(naApa, /como citado em/), `${caso.nome}: como citado em na APA`).toBe(apuds);
     }
+  });
+
+  it("num trabalho em inglês (3n-3a), as marcas saem traduzidas nas duas normas, e as expressões latinas da ABNT ficam", () => {
+    const caso = CASOS.find((c) => c.idioma === "en")!;
+    const d = documentoDoCaso(caso);
+    expect(d.dados.idioma).toBe("en");
+    const [abnt, apa] = [modelos.abnt, modelos.apa].map((m) => trocarOModelo(trabalhoNaAbnt(structuredClone(d), modelos), m, modelos.estilos).norma);
+    const [naAbnt, naApa] = [abnt, apa].map((n) => textoDoPdf(codigoDoTrabalho(d, n)));
+    expect(naAbnt).toContain("Dias and Lopes (2025, p. 15)");
+    expect(naAbnt).toContain("p. 47, emphasis added)");
+    expect(naAbnt).toContain("p. 4, our translation)");
+    expect(naAbnt).toContain("*apud* Costa");
+    expect(naAbnt).toContain("(Nunes, n.d.)");
+    expect(naAbnt).toContain("== REFERENCES ==");
+    expect(naAbnt).toMatch(/3 July 2024\. Available at: .*Accessed on: 3 July 2024\./);
+    expect(naAbnt).toContain("*In*: MELO, Rui; NUNES, Sara (eds.)");
+    expect(naApa).toContain("*listening* [emphasis added]");
+    expect(naApa).toContain("as cited in Costa, 2021");
+    expect(naApa).toContain("(2024, July 3)");
+    expect(naApa).toContain("== References ==");
+    for (const t of [naAbnt, naApa]) expect(t).not.toMatch(/grifo nosso|tradução nossa|como citado em|Disponível em|Acesso em|s\.d\./);
+    // A ida e a volta pela tela guardam o idioma do trabalho.
+    expect(idaEVolta(d).depois.trabalho.documento.dados.idioma).toBe("en");
   });
 
   it("a citação escrita à mão continua igual nas duas normas, e o aviso “a-mao-mudou” aparece só quando o montado muda", () => {
