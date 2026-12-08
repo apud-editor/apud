@@ -18,7 +18,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **A prévia da primeira vez só mostra a referência completa depois que o processador montou a lista** (14e): uma obra ainda não citada no texto mostra a forma curta. Dentro da janela da nota e no ";" do "@", a prévia continua montada no fim do texto.
    - **O estilo de notas importado não leva o itálico do Apud** em cf., passim e et seq. (14e): o destaque é do estilo.
 
-## 3n, o conversor e as telas que a 3n-4a, a 3n-1a e a 3n-1b deixaram
+## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b e a 3n-2a deixaram
 1. **O espaço antes e depois do parágrafo** (3n-2 e 3n-4c, ideia 15): a regra existe no Texto (`espaço antes`, `espaço depois`), mas **o conversor não a lê** (só lê o espaço dos títulos, da citação longa, das ilustrações, das peças e da tabela). A 3n-2 faz o conversor ler (o valor `nenhuma` sai igual aos gabaritos; não vazar para a citação longa, que herda do Texto na APA); a 3n-4c põe as linhas no ⚙ e no painel (o padrão está em `linhaDeEspacoAntesEDepois`, `src/editor/janelinha.ts`, e em `"espaço antes", "espaço depois"` do painel e de `PROPRIEDADES_COM_EXCECAO`). O "só este" do parágrafo muda o .apud (versão nova).
 2. **O tamanho dos títulos por nível** (3n-2 e 3n-4c, ideia 16): o conversor lê um tamanho só (`typst.ts`, `#show heading: set text(size: …)`). A 3n-2 faz o conversor (os níveis 4 e 5 da APA correm no parágrafo; o sumário; o título sem número; os 62 gabaritos); a 3n-4c põe a linha "tamanho" em cada nível, no ⚙ e no painel (hoje `{ p: "tamanho", em: "titulos" }` em `DOS_TITULOS`, `src/modelos/painel.ts`).
 3. **O recuo "sob o texto da alínea" na sub-lista** (3n-2 e 3n-4c, decisão 38, item 7): o recuo da sub-lista passa a depender da largura do marcador do pai (`listaParaTypst`, `alinea` e `Medidas.listas`, em `typst.ts`); a tela precisa de um valor `ou(medida, palavra)` no tipo do recuo (`valores.ts`, `painel-controles.ts`). **Antes, conferir na tela** se `controleDoValor` (`painel.ts`) devolve botões quando o valor que vale é uma palavra do `ou(...)`: a linha pode aparecer sem botão.
@@ -30,6 +30,11 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **a epígrafe no texto:** no menu Inserir e na "/", com a frase e a autoria editáveis no editor (hoje, a linha "Epígrafe: … (Autoria)" só mostra);
    - **o PDF pronto da capa, da folha de rosto e da página em branco:** o lugar de verdade dos botões (hoje, `PdfProntoNaTela` em src/telas/AberturaEmBlocos.tsx, com as classes da ficha) e uma miniatura da primeira página;
    - **os dados novos nas Configurações:** a área de concentração, a data de submissão, a identificação e disponibilidade e o texto da folha de aprovação estão em Dados, cada um na seção que já existia; a 3n-4b decide se o artigo ganha uma seção própria.
+
+7. **As telas da 3n-2a** (3n-4c; o que já existe por dentro está em `documentos/estado/3n-2a.md`):
+   - **a ordem das listas por espécie na Abertura:** a lista nova entra depois das que já estão (`adicionarAAbertura`), e não na ordem das espécies do modelo;
+   - **o "Chamar de" da figura** é um seletor com todas as espécies do modelo (doze na ABNT); a parte decide se ele pede outro controle;
+   - **a identificação e os alinhamentos** (o lugar, o alinhamento dela e o da fonte) aparecem só no Painel; a parte decide se entram no ⚙ da figura e da tabela.
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
@@ -88,6 +93,11 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
     - **a folha que separa os apêndices e os anexos:** uma seção com a palavra centrada na vertical e na horizontal, fora do sumário (sem o estilo de título que entra no sumário), com o número conforme a regra;
     - **o texto em página nova:** no artigo em ABNT, o texto segue o resumo na mesma página (sem quebra de seção de página nova);
     - **as peças da Univali e do artigo:** o texto da folha de aprovação no lugar da natureza; a área de concentração; a cidade antes da data; o subtítulo na linha de baixo (uma quebra de linha depois dos dois-pontos); a função e a instituição da banca na linha do nome ou na de baixo; as datas de submissão e aprovação, uma por linha; o título em outro idioma (e o resumo sem repeti-lo); a identificação e disponibilidade.
+24. **As ilustrações da 3n-2a** (uma regra por linha; o que o PDF faz está em `identificacao`, `src/conversor/typst.ts`):
+    - **a identificação embaixo:** a legenda do Word na posição "abaixo", com a fonte logo depois; na tabela longa, a legenda só no fim, e o "(continua)" e o cabeçalho repetido no alto de cada página;
+    - **o alinhamento da identificação e o da fonte:** o alinhamento do parágrafo da legenda e o do parágrafo da fonte;
+    - **as espécies:** cada espécie do modelo é um rótulo de legenda próprio, com o campo SEQ dela (Fotografia 1, Mapa 1); a espécie que o modelo não tem usa o rótulo da primeira (`numerarIlustracoes`, src/modelos/ilustracoes.ts);
+    - **as listas por espécie:** a lista de uma espécie é um "Índice de ilustrações" daquele rótulo (o campo TOC com `\c`); a de todas juntas precisa juntar vários rótulos, e a etapa 6 decide como (um índice por estilo de legenda, por exemplo).
 
 ## Polimento (decisão 26; desde a decisão 39, só o acabamento do que já existe)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".

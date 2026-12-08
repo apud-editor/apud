@@ -272,3 +272,7 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O texto logo depois do resumo no artigo em ABNT** (achado na 3n-1a; pendência 5 do grupo 3n): a regra nova "texto em página nova" da Abertura, "menos em artigo" na ABNT (NBR 6022:2018, ajustável). No artigo, o texto começa na página do resumo; no trabalho acadêmico, continua numa página nova (documentos/estado/3n-1b.md).
 - **A capa e a folha de rosto em PDF, a posição da dedicatória e da epígrafe, a epígrafe no texto, a página em branco e a folha que separa os apêndices e os anexos** (decisão 37, ideias 2, 17 e 22; decisão 38, item 8), por dentro; as telas de verdade ficam na 3n-4b.
 - **A folha de aprovação da faculdade, o subtítulo na linha de baixo, a banca em outras disposições e o artigo em ABNT** (decisão 38, itens 2, 3, 6 e 9).
+
+## Resolvidas na 3n-2a, as ilustrações e as listas por dentro (08/12/2026)
+- **A identificação em cima ou embaixo e o alinhamento dela e o da fonte** (decisão 37, ideia 18), por dentro: três regras em Ilustrações, separadas na figura e na tabela, com "só esta"; as telas de verdade ficam na 3n-4c.
+- **Os nomes das ilustrações vindos do modelo e as listas por espécie** (decisão 38, item 5, e ideia 19): a espécie da figura virou texto, cada espécie tem a sua contagem, a ABNT lista as doze espécies da NBR 14724:2024, 5.8, e a Abertura aceita uma lista para cada espécie. Trocar o nome da primeira espécie no modelo não renomeia mais as figuras que guardam a espécie.
