@@ -5,6 +5,12 @@
 // número com o número impresso na página onde o termo está.
 
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { lerArquivo } from "../arquivos/formato";
+import { normaDoTrabalho } from "../modelos/norma";
+import { estilosEmbutidos } from "../modelos/embutidos";
+import { documentoParaTypstComLista } from "./com-lista";
 import { linhas, lerPdf, montar, montarNoModeloDaPessoa, textoDa, CM, type Pdf } from "../../scripts/pdf-de-teste";
 import { entradasDoIndice, etiquetasDoIndice, ocorrenciasNoTexto, ordemDoIndice } from "../documento/indice";
 import type { Bloco, Documento, Indice, TermoDoIndice, Trecho, TrechoDeTexto } from "../documento/modelo";
@@ -165,5 +171,24 @@ describe("o índice no PDF (NBR 6034:2004)", () => {
     const sem = montar("abnt.txt", {}, (d) => ({ ...comIndice()(d), blocos: comIndice()(d).blocos.filter((b) => b.tipo !== "indice") })).typst;
     expect(com).toContain("<apud-termo-");
     expect(sem).not.toContain("apud-termo");
+  });
+});
+
+describe("o exemplo para conferir no Windows (testes/exemplos/indice-por-dentro.apud)", () => {
+  it("abre com o índice geral e os termos marcados, e o PDF sai com o índice no fim e no sumário", async () => {
+    const lido = lerArquivo(readFileSync(join(import.meta.dirname, "..", "..", "testes", "exemplos", "indice-por-dentro.apud"), "utf8"));
+    if (!lido.ok) throw new Error(lido.erro);
+    const t = lido.trabalho;
+    expect(t.documento.blocos.at(-1)).toMatchObject({ tipo: "indice", lista: "todos" });
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+    const typst = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    const pdf = await lerPdf({ doc: t.documento, modelo: n.modelo, typst });
+    const onde = paginaDoTitulo(pdf, "ÍNDICE DE ASSUNTOS E NOMES");
+    expect(onde).toBe(pdf.length - 1);
+    const ls = linhasDesde(pdf, onde);
+    expect(ls).toContain("Acolhida ver Acolhimento");
+    expect(ls.find((l) => l.startsWith("Vínculo"))).toMatch(/^Vínculo, \d+(-\d+)?\. Ver também Transferência$/);
+    expect(ls.indexOf("Escuta") + 1).toBe(ls.findIndex((l) => l.startsWith("inicial, ")));
+    expect(ls.find((l) => l.startsWith("Freud, Sigmund, "))).toBeDefined();
   });
 });
