@@ -20,10 +20,10 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type MouseEvent as
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { FAIXAS, type Abertura, type DadosDoTrabalho, type FaixasDaFolha, type FolhaMontada, type Imagem, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
-import { elementoDaPeca, linhasDoDado } from "../conversor/pecas";
+import { elementoDaPeca, linhasDoDado } from "../forma/pecas";
 import { JanelinhaDoBloco, type MudarTodos } from "../editor/Ajustes";
 import { useEdicaoDoModelo } from "../editor/edicao-do-modelo";
-import { ELEMENTO_DA_FOLHA } from "../conversor/pecas";
+import { ELEMENTO_DA_FOLHA } from "../forma/pecas";
 import { Icone } from "../editor/icones";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerImagemDoArquivo, TIPOS_ACEITOS, type ImagensNoEditor } from "../editor/imagens";
 import type { AplicarA, Escrita } from "../editor/janelinha";

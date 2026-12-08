@@ -9,7 +9,7 @@
 //     de título na APA): "Pôr na abertura" (com o texto guardado, se houver).
 // Funções puras: a tela (TrocaDeNorma.tsx) só desenha.
 
-import { pedidoNoModelo } from "../conversor/abertura";
+import { pedidoNoModelo } from "../forma/abertura";
 import { adicionarAAbertura, tirarDaAbertura, type Abertura, type TipoDaAbertura, type TipoDeTrabalho } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { NOMES_DA_ABERTURA } from "./abertura";

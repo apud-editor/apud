@@ -26,7 +26,7 @@ import {
   type NomeDaFaixa,
   type PecaDaFolha,
 } from "../documento/modelo";
-import { camposDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha as faixasDasPecas, faixasDoModelo, valorDaPeca } from "../conversor/pecas";
+import { camposDaFolha, ELEMENTO_DA_FOLHA, elementoDaPeca, faixasDaFolha as faixasDasPecas, faixasDoModelo, valorDaPeca } from "../forma/pecas";
 import { valorEfetivo } from "../modelos/herdar";
 import { alternarDestaque, comPersonalizar, ehEsteTamanho, type AplicarA, type Escrita, type LinhaDaJanelinha } from "../editor/janelinha";
 import { lacunaDaSoltura, type Faixa as FaixaNaTela } from "../editor/mover";

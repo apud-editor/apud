@@ -17,7 +17,7 @@ import { doProcessador } from "../src/conversor/com-lista";
 import { escaparTexto, pedacosParaTypst, referenciaParaTypst } from "../src/conversor/typst";
 import { montarLista, type PedacoDaLista, type ReferenciaPronta } from "../src/citacoes/lista";
 import { arquivosDasImagens } from "../src/conversor/elementos";
-import { pedidoNoModelo } from "../src/conversor/abertura";
+import { pedidoNoModelo } from "../src/forma/abertura";
 import { formatarMensagem, type PerfilResolvido } from "../src/perfis";
 import { conferirModelos, type Arquivo } from "../src/modelos/conferir";
 import { valorEfetivo } from "../src/modelos/herdar";

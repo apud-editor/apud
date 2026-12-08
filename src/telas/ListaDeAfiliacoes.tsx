@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from "react";
 import type { DadosDoTrabalho } from "../documento/modelo";
-import type { FormaDasAfiliacoes, QuandoNumerarAsAfiliacoes } from "../conversor/afiliacoes";
+import type { FormaDasAfiliacoes, QuandoNumerarAsAfiliacoes } from "../forma/afiliacoes";
 import { alternarLigacao, comNovaAfiliacao, comTextoDaAfiliacao, ligado, moverAfiliacao, previaDasAfiliacoes, semAfiliacao } from "./afiliacoes";
 
 /** A forma das afiliações no trabalho, para a prévia (vem do modelo). */

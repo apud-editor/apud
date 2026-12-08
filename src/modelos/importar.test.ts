@@ -9,7 +9,7 @@ import { imagemDoDisco } from "../../scripts/prova-lib";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import { documentoParaTypstComLista } from "../conversor/com-lista";
 import { arquivosDasImagens } from "../conversor/elementos";
-import { faixasDoModelo } from "../conversor/pecas";
+import { faixasDoModelo } from "../forma/pecas";
 import { documentoVazio, type Imagem } from "../documento/modelo";
 import { trabalhoNovo } from "../telas/trabalho";
 import { comCitacoesDe, comDadosDaInstituicao, escreverArquivoDeModelo, lerArquivoDeModelo, modeloAPartirDe, novaRevisao, VERSAO_DO_ARQUIVO_DE_MODELO } from "./arquivo-de-modelo";

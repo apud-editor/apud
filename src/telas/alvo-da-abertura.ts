@@ -6,8 +6,8 @@
 // com as exceções dele trocadas.
 
 import { ehFolhaMontada, type Abertura, type DadosDoTrabalho, type Excecoes, type NomeDaFaixa, type PecaDaFolha } from "../documento/modelo";
-import { elementoDaPeca } from "../conversor/pecas";
-import { ELEMENTO_DA_ABERTURA } from "../conversor/abertura";
+import { elementoDaPeca } from "../forma/pecas";
+import { ELEMENTO_DA_ABERTURA } from "../forma/abertura";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { nomeDoBlocoDaAbertura } from "./abertura";
 import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, nomeDaPeca } from "./pecas";
