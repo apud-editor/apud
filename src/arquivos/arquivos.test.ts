@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
 import { adicionarAAbertura, documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, REGRAS_LATINAS_DA_14D_2, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
@@ -116,13 +116,29 @@ const DEPOIS_DA_41 = new Set([...DA_3N_1B, ...DA_3N_2A]);
  * O .apud sem as regras da 3n-1a e da 3n-1b na cópia do modelo (as da Página e do Cabeçalho que a versão 41
  * trouxe, e as da Abertura da 42). Um elemento que fica vazio (uma peça nova da 3n-1b) sai.
  */
-function semA3n1a<T extends { modelo: { valores: Record<string, Record<string, unknown>> } }>(j: T, tirar: Set<string> = DA_3N_1): T {
+function semA3n1a<T extends { modelo: { valores: Record<string, Record<string, unknown>> } }>(j0: T, tirar: Set<string> = DA_3N_1): T {
+  const j = comOTravessaoDeAntes(structuredClone(j0));
   const valores: Record<string, Record<string, unknown>> = {};
   for (const [el, props] of Object.entries(j.modelo.valores)) {
     const ficam = Object.entries(props).filter(([n]) => !tirar.has(`${el} › ${n}`));
     if (ficam.length || Object.keys(props).length === 0) valores[el] = Object.fromEntries(ficam);
   }
   return { ...j, modelo: { ...j.modelo, valores } };
+}
+/**
+ * Desfaz a troca da 3n-2b (decisão A) num .apud regravado: nos separadores da
+ * cópia e dos ajustes, "meia-risca" volta a "travessão", o nome que os arquivos
+ * de antes guardavam para o mesmo "–" (separadoresDaVersao43). Muda o objeto.
+ */
+function comOTravessaoDeAntes<T>(j: T): T {
+  const r = j as { modelo?: { valores?: Record<string, Record<string, { valor?: unknown }>>; atalhos?: Record<string, Record<string, { valor?: unknown }>> }; ajustes?: Record<string, Record<string, string>> };
+  for (const grupo of [r.modelo?.valores, r.modelo?.atalhos]) {
+    for (const regras of Object.values(grupo ?? {})) for (const nome of REGRAS_DE_SEPARADOR) if (regras[nome]?.valor === "meia-risca") regras[nome].valor = "travessão";
+  }
+  for (const regras of Object.values(r.ajustes ?? {})) {
+    for (const [chave, valor] of Object.entries(regras)) if (valor === "meia-risca" && REGRAS_DE_SEPARADOR.includes(chave.split(" › ").at(-1) ?? "")) regras[chave] = "travessão";
+  }
+  return j;
 }
 /** Tira da cópia regravada as propriedades da 14d-2 e da 3n-1 que a cópia de antes não tinha (e a peça nova que fica vazia). */
 function semAsNovasDa14d2(b: { modelo: { valores: Record<string, Record<string, unknown>> } }, a: { modelo: { valores: Record<string, Record<string, unknown>> } }) {
@@ -153,7 +169,7 @@ const comoNa14a = (chave: string, antes: Record<string, unknown>) => (chave === 
  */
 function soGanhouOQueEDa14a(antigo: string, regravado: string) {
   const a = JSON.parse(antigo);
-  const b = JSON.parse(regravado);
+  const b = comOTravessaoDeAntes(JSON.parse(regravado));
   expect([b.versao, b.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_ARQUIVO]);
   const citacoesA = a.modelo.valores.citacoes as Record<string, Record<string, unknown>>;
   const citacoesB = b.modelo.valores.citacoes as Record<string, Record<string, unknown>>;
@@ -184,7 +200,7 @@ const SAIRAM_NA_3H = new Set(["abertura.paginaDeTitulo › destaque do título",
  */
 function soGanhouOQueEDa3g(antigo: string, regravado: string, comA3g = true, comA3h = true, comA3k1a = true, comA3k1b = true) {
   const a = JSON.parse(antigo);
-  const b = JSON.parse(regravado);
+  const b = comOTravessaoDeAntes(JSON.parse(regravado));
   expect([b.versao, b.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
   const novos: string[] = [];
   for (const [el, props] of Object.entries(b.modelo.valores as Record<string, Record<string, unknown>>)) {
@@ -659,7 +675,9 @@ describe("formato do arquivo .apud", () => {
       expect(citacao(trabalho, "referências, prenomes")).toBeUndefined();
       expect(trabalho.ajustes).toEqual(JSON.parse(texto).ajustes);
       const [daCopia, doApud] = codigos(trabalho);
-      expect(daCopia).toBe(doApud);
+      // Desde a 3n-2b (decisão A), a ABNT do Apud escreve o travessão (—) no apêndice e no anexo; a cópia de antes continua com a meia-risca (–).
+      expect(doApud).toMatch(/APÊNDICE A — /);
+      expect(daCopia).toBe(doApud.replace(/(APÊNDICE|ANEXO) ([A-Z]) — /g, "$1 $2 – "));
       expect(lerArquivo(regravado)).toEqual(r);
     });
 
@@ -971,19 +989,26 @@ describe("formato do arquivo .apud", () => {
     expect(estragar((b) => (b.fios = [7]))).toContain("bloco 1");
   });
 
-  it("abre um arquivo da versão 8 sem mudar nada", () => {
+  /** O trabalho como abre de um arquivo de antes da 3n-2b: o "travessão" dos separadores (que escrevia "–") vira "meia-risca". */
+  const comAMeiaRiscaDeAntes = () => {
+    const j = JSON.parse(escreverArquivo(trabalho));
+    separadoresDaVersao43(j.modelo.valores);
+    return lerArquivo(JSON.stringify(j));
+  };
+
+  it("abre um arquivo da versão 8 sem mudar nada (fora o nome do separador, 3n-2b)", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 8;
     antigo.documento.versao = 8;
-    expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ok: true, trabalho });
+    expect(lerArquivo(JSON.stringify(antigo))).toEqual(comAMeiaRiscaDeAntes());
   });
 
-  it("abre um arquivo da versão 7 sem mudar nada e grava na versão de hoje", () => {
+  it("abre um arquivo da versão 7 sem mudar nada (fora o nome do separador, 3n-2b) e grava na versão de hoje", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
-    expect(r).toEqual({ ok: true, trabalho });
+    expect(r).toEqual(comAMeiaRiscaDeAntes());
     expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(VERSAO_DO_ARQUIVO);
   });
 
@@ -1663,7 +1688,7 @@ describe("o trabalho de teste da versão 42 (3n-1b), de onde parte a 3n-2a", () 
 
   it("um Apud que só conhece a 42 recusa o arquivo da 43, com o aviso de versão mais nova; este abre a 43", () => {
     const novo = JSON.parse(escreverArquivo(t));
-    expect(novo.versao).toBe(43);
+    expect(novo.versao).toBe(VERSAO_DO_ARQUIVO);
     novo.versao = VERSAO_DO_ARQUIVO + 1;
     expect(lerArquivo(JSON.stringify(novo)).ok).toBe(false);
   });

@@ -479,7 +479,7 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
 }
 
 #pagebreak(weak: true)
-#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE A – Roteiro da entrevista de acolhimento])
+#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE A — Roteiro da entrevista de acolhimento])
 
 O roteiro abaixo foi usado nas primeiras conversas com as pessoas que chegavam ao serviço\.
 
@@ -523,12 +523,12 @@ let grade(colunas, topo: true) = {
 })]
 
 #pagebreak(weak: true)
-#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE B – Modelo do diário de campo])
+#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE B — Modelo do diário de campo])
 
 Cada turno terminava com uma página do diário\: data\, atendimentos\, o que chamou atenção e o que levar para a supervisão\.
 
 #pagebreak(weak: true)
-#align(center, heading(level: 1, numbering: none, outlined: true)[ANEXO A – Termo de consentimento livre e esclarecido])
+#align(center, heading(level: 1, numbering: none, outlined: true)[ANEXO A — Termo de consentimento livre e esclarecido])
 
 Texto do termo usado pelo serviço\, reproduzido com autorização da coordenação\.
 

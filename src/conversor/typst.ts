@@ -141,7 +141,7 @@ import type { ListaPronta, ListasProntas, PedacoDaLista, ReferenciaPronta } from
 import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
 import { notasPeloApud, pedacosDaLatina, pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
 import { EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES } from "../modelos/citacoes";
-import { LUGARES_DAS_NOTAS, NUMERACOES_DAS_NOTAS } from "../modelos/elementos";
+import { LUGARES_DAS_NOTAS, NUMERACOES_DAS_NOTAS, SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 
 /** Altura da linha simples, em "em" (vezes o tamanho da fonte), como no Word. */
 const LINHA_SIMPLES = 1.15;
@@ -985,7 +985,6 @@ function aplicarDestaque(d: { negrito: boolean; italico: boolean; sublinhado: bo
 }
 
 function ilustracoes(r: Leitor, entre: string, passo: string, margens: { esquerda: string; direita: string }): Ilustracoes {
-  const separadores: Record<string, string> = { travessão: " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
   const cm = (m: string) => parseFloat(m) * (m.endsWith("mm") ? 0.1 : 1);
   const corpo = r.numero("ilustracoes.tabela", "entrelinha");
   const numero_ = r.destaque("ilustracoes.identificacao", "destaque do número");
@@ -1000,7 +999,7 @@ function ilustracoes(r: Leitor, entre: string, passo: string, margens: { esquerd
     destaqueDoRotuloDaNota: (x) => aplicarDestaque(rotuloDaNota_, x),
     naLarguraDaIlustracao: r.texto("ilustracoes", "largura do título e da fonte") === "largura da ilustração",
     tabelaNaLarguraDoConteudo: r.texto("ilustracoes.tabela", "largura") === "largura do conteúdo",
-    separador: separadores[r.texto("ilustracoes.identificacao", "separador")] ?? " – ",
+    separador: SINAIS_DOS_SEPARADORES[r.texto("ilustracoes.identificacao", "separador")] ?? " – ",
     rotuloDaFonte: r.texto("ilustracoes.fonte", "rótulo da fonte"),
     fonteSua: r.textoOuVazio("ilustracoes.fonte", "fonte quando é sua"),
     rotuloDaNota: r.texto("ilustracoes.fonte", "rótulo da nota"),
@@ -2324,8 +2323,6 @@ function comecaEmPaginaNovaDepoisDoTexto(b: Bloco, m: Medidas): boolean {
   return v === "sim" || (v === "menos em artigo" && m.tipoDoTrabalho !== "artigo");
 }
 
-const SEPARADORES: Record<string, string> = { travessão: " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
-
 /**
  * A folha que separa os apêndices, ou os anexos (3n-1b, ideia 22; reabre a
  * decisão 22): antes do primeiro, uma folha só com a palavra ("APÊNDICES"),
@@ -2354,7 +2351,7 @@ function parteParaTypst(b: ParteDepoisDoTexto, m: Medidas, e: Escrita): string {
   const comLetra = quantas > 1 || r.sim(el, "letra quando há um só");
   const rotulo = escaparTexto(`${r.texto(el, "rótulo")}${comLetra ? ` ${letra}` : ""}`);
   const titulo = temConteudo(b.trechos) ? trechosParaTypst(b.trechos, { ...e, semNota: true }) : "";
-  const corpo = !titulo ? rotulo : r.sim(el, "título na linha de baixo") ? `${rotulo} \\ ${titulo}` : `${rotulo}${escaparTexto(SEPARADORES[r.texto(el, "separador")] ?? " – ")}${titulo}`;
+  const corpo = !titulo ? rotulo : r.sim(el, "título na linha de baixo") ? `${rotulo} \\ ${titulo}` : `${rotulo}${escaparTexto(SINAIS_DOS_SEPARADORES[r.texto(el, "separador")] ?? " – ")}${titulo}`;
   return `${tituloSemNumero(corpo, r, true)}\n`;
 }
 
@@ -2365,7 +2362,7 @@ function parteParaTypst(b: ParteDepoisDoTexto, m: Medidas, e: Escrita): string {
 function glossarioParaTypst(b: Glossario, m: Medidas, e: Escrita): string {
   const r = new Leitor(m.modelo);
   const destaque = r.destaque("depois.glossario", "destaque do termo");
-  const separador = escaparTexto(SEPARADORES[r.texto("depois.glossario", "separador do termo")] ?? ": ");
+  const separador = escaparTexto(SINAIS_DOS_SEPARADORES[r.texto("depois.glossario", "separador do termo")] ?? ": ");
   const termos = termosEmOrdem(b).map((t) => `${aplicarDestaque(destaque, trechosParaTypst(t.termo, e))}${separador}${trechosParaTypst(t.definicao, e)}`);
   return [
     tituloSemNumero(escaparTexto(r.texto("depois.glossario", "título")), r, true),

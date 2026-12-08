@@ -215,7 +215,7 @@ largura: largura do conteúdo            | IBGE, Normas de apresentação tabula
 fios: todos os fios                     | NBR 14724:2024, o quadro entre as ilustrações; IBGE, Normas de apresentação tabular (1993), a tabela sem fios nas laterais
 
 == Ilustrações › Identificação ==
-separador: travessão                    | NBR 14724:2024 (UFV 2026)
+separador: meia-risca                   | NBR 14724:2024, 5.8 (“Gráfico 1 – Quantidade de alunos por curso”)
 
 == Ilustrações › Fonte e nota ==
 # A fonte menor (10 pt) vale para legendas e fontes de ilustrações e tabelas
@@ -302,7 +302,7 @@ cidade antes da data: não               | NBR 14724:2024, que não fixa como es
 # do outro ou lado a lado).
 rótulo: Banca examinadora               | NBR 14724:2024, que não fixa o rótulo (UFV 2026) | ajustável
 destaque do rótulo: negrito             | NBR 14724:2024, que não fixa o destaque | ajustável
-separador da função: travessão          | NBR 14724:2024, que não fixa a forma | ajustável
+separador da função: meia-risca         | NBR 14724:2024, que não fixa a forma | ajustável
 função do orientador: Orientador(a)     | NBR 14724:2024, que não fixa a forma (UFV 2026) | ajustável
 # 3n-1b: a NBR 14724 não fixa a disposição (a Univali põe a instituição na linha do nome e a função embaixo).
 função: na linha do nome                | NBR 14724:2024, que não fixa a disposição | ajustável
@@ -463,16 +463,16 @@ separador do termo: dois-pontos         | NBR 14724:2024, que não fixa o separa
 
 == Depois do texto › Apêndice ==
 apêndice: opcional                      | NBR 14724:2024 (UFV 2026)
-apêndice, título: APÊNDICE A – TÍTULO   | NBR 14724:2024 (UFV 2026)
+apêndice, título: APÊNDICE A — TÍTULO   | NBR 14724:2024 (UFV 2026)
 rótulo: APÊNDICE                        | NBR 14724:2024 (UFV 2026)
-separador: travessão                    | NBR 14724:2024 (UFV 2026)
+separador: travessão                    | NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (“APÊNDICE A — AVALIAÇÃO NUMÉRICA DE CÉLULAS INFLAMATÓRIAS”)
 
 == Depois do texto › Anexo ==
 anexo: opcional                         | NBR 14724:2024 (UFV 2026)
-anexo, título: ANEXO A – TÍTULO         | NBR 14724:2024 (UFV 2026)
+anexo, título: ANEXO A — TÍTULO         | NBR 14724:2024 (UFV 2026)
 anexo, referências: no próprio anexo    | NBR 14724:2024 (UFV 2026) | desligada
 rótulo: ANEXO                           | NBR 14724:2024 (UFV 2026)
-separador: travessão                    | NBR 14724:2024 (UFV 2026)
+separador: travessão                    | NBR 14724:2024, 4.2.3.3 e 4.2.3.4 (“APÊNDICE A — AVALIAÇÃO NUMÉRICA DE CÉLULAS INFLAMATÓRIAS”)
 
 == Depois do texto › Índice ==
 índice: opcional                        | NBR 14724:2024 (UFV 2026) | desligada

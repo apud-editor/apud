@@ -57,7 +57,7 @@
 
 import { ehEstiloDoApud, lerEstilosDoArquivo, type EstiloImportado } from "../citacoes/estilo-importado";
 import { regraDeCitacao } from "./citacoes";
-import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, REGRAS_QUE_VIRARAM_UMA, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
+import { dadosDaInstituicaoDoArquivo, dadosDaInstituicaoParaArquivo, identificacaoDoArquivo, identificacaoParaArquivo, regrasDaVersao24, REGRAS_QUE_VIRARAM_UMA, separadoresDaVersao43, valoresDoArquivo, valoresParaArquivo } from "./arquivo";
 import { caminho, elementoPeloId } from "./elementos";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, Modelo, ModeloResolvido, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
 import { COMO_NO_ESTILO } from "./valores";
@@ -91,11 +91,14 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * cidade antes da data, a função e a instituição da banca e as peças novas da
  * folha de aprovação e do artigo; 15: as ilustrações por dentro, 3n-2a: o lugar
  * da identificação, o alinhamento dela e o da fonte, e "listas" na Lista de
- * ilustrações). Um arquivo das versões 4 a 14 abre como está (o modelo da pessoa só
+ * ilustrações; 16: o sumário, o índice, o apêndice e os separadores, 3n-2b:
+ * "travessão" passa a escrever o travessão (—), e a meia-risca (–) ganha o
+ * nome "meia-risca": num arquivo até a 15, "travessão" num separador passa a
+ * "meia-risca", com o mesmo PDF). Um arquivo das versões 4 a 15 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 15;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 16;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;
@@ -172,6 +175,8 @@ export function lerArquivoDeModelo(texto: string): LeituraDoModelo {
   if (dados.versao > VERSAO_DO_ARQUIVO_DE_MODELO) return { ok: false, erro: "este modelo foi feito numa versão mais nova do Apud. Atualize o Apud para usá-lo" };
   // Até a versão 3, as regras da lista que viraram uma só na 5c: convertidas ao ler.
   if (dados.versao < 4) for (const m of [dados.modelo, ...(Array.isArray(dados.deCima) ? dados.deCima : [])]) modeloAntesDa5c(m);
+  // Até a 15, "travessão" num separador escrevia a meia-risca: passa a "meia-risca" (3n-2b, decisão A).
+  if (dados.versao < 16) for (const m of [dados.modelo, ...(Array.isArray(dados.deCima) ? dados.deCima : [])]) if (objeto(m)) for (const grupo of [m.valores, m.atalhos]) separadoresDaVersao43(grupo);
   const modelo = modeloDoJson(dados.modelo);
   if (typeof modelo === "string") return { ok: false, erro: modelo };
   // Os modelos de cima que vieram junto (versão 3): cada um conferido como o modelo.

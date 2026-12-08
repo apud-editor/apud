@@ -396,7 +396,8 @@ export interface MembroNaFolha {
 }
 
 const SEPARADORES_DA_FUNCAO: Record<string, (f: string) => string> = {
-  travessão: (f) => ` – ${f}`,
+  travessão: (f) => ` — ${f}`,
+  "meia-risca": (f) => ` – ${f}`,
   hífen: (f) => ` - ${f}`,
   vírgula: (f) => `, ${f}`,
   "entre parênteses": (f) => ` (${f})`,
@@ -412,7 +413,7 @@ const SEPARADORES_DA_FUNCAO: Record<string, (f: string) => string> = {
  */
 export function membrosDaBanca(d: DadosDoTrabalho, modelo: ModeloResolvido, folha: FolhaEmFaixas = "folhaDeAprovacao"): MembroNaFolha[] {
   const el = `${GRUPO_DAS_PECAS[folha]}.banca`;
-  const separador = SEPARADORES_DA_FUNCAO[valorEfetivo(modelo, el, "separador da função")?.texto ?? ""] ?? SEPARADORES_DA_FUNCAO.travessão;
+  const separador = SEPARADORES_DA_FUNCAO[valorEfetivo(modelo, el, "separador da função")?.texto ?? ""] ?? SEPARADORES_DA_FUNCAO["meia-risca"];
   const funcaoDoOrientador = textoDoModelo(modelo, el, "função do orientador");
   // 3n-1b (decisão 38, item 6): a função e a instituição, na linha do nome ou na de baixo (a de sempre: a função
   // na linha do nome, a instituição embaixo). Na linha do nome, a instituição vem depois da função, com o mesmo separador.

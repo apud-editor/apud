@@ -76,10 +76,23 @@ export const LUGARES_DA_IDENTIFICACAO = ["em cima", "embaixo"] as const;
 export const LISTAS_DE_ILUSTRACOES = ["uma só", "uma para cada espécie"] as const;
 export const ALINHAMENTOS_DA_LEGENDA = ["à esquerda", "centralizado", "à direita"] as const;
 
+/**
+ * O sinal que cada separador escreve, com os espaços. Desde a 3n-2b (decisão A
+ * do Francisco, 08/12/2026), o nome bate com o caractere: "travessão" escreve
+ * o travessão (—, U+2014), como no apêndice da NBR 14724:2024 (4.2.3.3), e
+ * "meia-risca" escreve a meia-risca (–, U+2013), como na identificação das
+ * ilustrações (5.8). Até a 3n-2a, "travessão" escrevia a meia-risca: a cópia
+ * do modelo e os ajustes dos arquivos antigos passam a "meia-risca"
+ * (modelos/arquivo.ts, separadoresDaVersao43), e o PDF deles sai igual.
+ */
+export const SINAIS_DOS_SEPARADORES: Readonly<Record<string, string>> = { travessão: " — ", "meia-risca": " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
+
 /** Entre "APÊNDICE A" e o título, quando o título vem na mesma linha. */
-export const SEPARADORES_DA_PARTE = ["travessão", "hífen", "ponto", "dois-pontos"] as const;
+export const SEPARADORES_DA_PARTE = ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos"] as const;
+/** Entre "Figura 1" e o título, na identificação das ilustrações. */
+export const SEPARADORES_DA_IDENTIFICACAO = ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos"] as const;
 /** Entre o termo do glossário e a definição. */
-export const SEPARADORES_DO_TERMO = ["dois-pontos", "travessão", "ponto"] as const;
+export const SEPARADORES_DO_TERMO = ["dois-pontos", "travessão", "meia-risca", "ponto"] as const;
 
 /** 3n-1b (decisão 38, item 3): o subtítulo na linha do título, depois de dois-pontos, ou na linha de baixo. */
 export const LUGARES_DO_SUBTITULO = ["na mesma linha", "na linha de baixo"] as const;
@@ -87,7 +100,7 @@ export const LUGARES_DO_SUBTITULO = ["na mesma linha", "na linha de baixo"] as c
 export const LUGARES_NA_BANCA = ["na linha do nome", "na linha de baixo"] as const;
 
 /** Entre o nome do membro da banca e a função dele ("Prof. Dr. João Silva – Orientador"). */
-export const SEPARADORES_DA_FUNCAO = ["travessão", "hífen", "vírgula", "entre parênteses"] as const;
+export const SEPARADORES_DA_FUNCAO = ["travessão", "meia-risca", "hífen", "vírgula", "entre parênteses"] as const;
 
 /** A ordem dos pares da lista de siglas e da de símbolos no PDF. */
 export const ORDENS_DA_LISTA = ["alfabética", "como a pessoa escreveu"] as const;
@@ -687,7 +700,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     pai: "ilustracoes",
     descricao: "O que vem acima: “Figura 1 – Título”.",
     propriedades: [
-      montagem("separador", opcao("travessão", "hífen", "ponto", "dois-pontos")),
+      montagem("separador", opcao(...SEPARADORES_DA_IDENTIFICACAO)),
       montagem("destaque do número", destaque()),
       montagem("título na linha de baixo", simNao()),
       montagem("destaque do título", destaque()),
@@ -1014,14 +1027,14 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "depois.apendice",
     nome: "Apêndice",
     pai: "depois",
-    descricao: "O texto da própria pessoa depois das referências: “APÊNDICE A – TÍTULO”. A letra é do Apud, na ordem do texto.",
+    descricao: "O texto da própria pessoa depois das referências: “APÊNDICE A — TÍTULO”. A letra é do Apud, na ordem do texto.",
     propriedades: [...partesDepoisDoTexto(), ...daNorma("apêndice", "apêndice, título", "rótulo do apêndice")],
   },
   {
     id: "depois.anexo",
     nome: "Anexo",
     pai: "depois",
-    descricao: "O texto de outra pessoa depois das referências: “ANEXO A – TÍTULO”. A letra é do Apud, na ordem do texto.",
+    descricao: "O texto de outra pessoa depois das referências: “ANEXO A — TÍTULO”. A letra é do Apud, na ordem do texto.",
     propriedades: [...partesDepoisDoTexto(), ...daNorma("anexo", "anexo, título", "anexo, referências")],
   },
   guardado("depois.indice", "Índice", "depois", "índice", "índice, norma"),

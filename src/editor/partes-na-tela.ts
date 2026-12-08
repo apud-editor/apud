@@ -23,6 +23,7 @@ import {
   NO_DO_TERMO,
 } from "../documento/tiptap";
 import { mudarSoEste, valorNoBloco } from "../modelos/excecoes";
+import { SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 
@@ -91,7 +92,6 @@ export function tirarPaginaNova(estado: EditorState, pos: number, modelo: Modelo
 // ---------------------------------------------------------------------------
 // O divisor do apêndice e do anexo: "APÊNDICE A –" antes do título
 
-const SEPARADORES: Record<string, string> = { travessão: " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
 
 const simNao = (modelo: ModeloResolvido, el: string, prop: string) => {
   const v = valorEfetivo(modelo, el, prop)?.valor;
@@ -111,7 +111,7 @@ export function rotuloDaParte(modelo: ModeloResolvido, tipo: "apendice" | "anexo
   const rotulo = valorEfetivo(modelo, el, "rótulo")?.texto ?? (tipo === "apendice" ? "Apêndice" : "Anexo");
   const comLetra = quantas > 1 || simNao(modelo, el, "letra quando há um só");
   const linhaDeBaixo = simNao(modelo, el, "título na linha de baixo");
-  const separador = temTitulo && !linhaDeBaixo ? (SEPARADORES[valorEfetivo(modelo, el, "separador")?.texto ?? ""] ?? " – ").trimEnd() : "";
+  const separador = temTitulo && !linhaDeBaixo ? (SINAIS_DOS_SEPARADORES[valorEfetivo(modelo, el, "separador")?.texto ?? ""] ?? " – ").trimEnd() : "";
   return { texto: `${rotulo}${comLetra ? ` ${letra}` : ""}${separador}`, linhaDeBaixo };
 }
 

@@ -409,6 +409,14 @@
 //   anterior) ganha essas regras no valor do Em branco (copiaDaVersao42), e o PDF
 //   sai igual.
 //
+// Versão 44 (etapa 3n-2b): o sumário, o índice, o apêndice e os separadores.
+//   O valor "travessão" das regras de separador (a identificação das
+//   ilustrações, o apêndice, o anexo, a função na banca e o termo do glossário)
+//   passa a escrever o travessão (—), e a meia-risca (–) ganha o nome dela,
+//   "meia-risca" (decisão A do Francisco, 08/12/2026). Na cópia e nos ajustes de
+//   um arquivo da versão 43 (ou anterior), "travessão" passa a "meia-risca"
+//   (separadoresDaVersao43, ajustesDaVersao43), e o PDF sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -496,6 +504,8 @@ import {
   copiaDaVersao27,
   copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, comARegraLigadaDa14a,
   ajustesDaVersao24,
+  ajustesDaVersao43,
+  separadoresDaVersao43,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
   modeloDoArquivo,
@@ -511,7 +521,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 43;
+export const VERSAO_DO_ARQUIVO = 44;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -584,6 +594,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // Até a 24, as regras da lista que viraram uma só na 5c (referências, prenomes → estilo, prenomes).
   const anteriorA5c = dados.versao < 25;
   if (anteriorA5c) copiaAntesDa5c(convertida);
+  // Até a 43, "travessão" num separador escrevia a meia-risca: passa a "meia-risca", com o mesmo PDF (3n-2b, decisão A).
+  const anteriorA3n2b = dados.versao < 44;
+  if (anteriorA3n2b && objeto(convertida)) for (const grupo of [convertida.valores, convertida.atalhos]) separadoresDaVersao43(grupo);
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
   // Até a versão 18, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
@@ -622,7 +635,8 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
   const converter = (regras: Record<string, string>) => {
     const ate3h = anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras;
-    return anteriorA5c ? ajustesDaVersao24(ate3h, estilo) : ate3h;
+    const ate5c = anteriorA5c ? ajustesDaVersao24(ate3h, estilo) : ate3h;
+    return anteriorA3n2b ? ajustesDaVersao43(ate5c) : ate5c;
   };
   const ajustes = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, converter(regras)]));
   const conferido = conferirDocumento(dados.documento);

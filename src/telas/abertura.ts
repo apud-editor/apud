@@ -46,6 +46,7 @@ import {
   tituloCurtoDoTrabalho,
 } from "../conversor/abertura";
 import { faixasDaFolha as faixasDasPecas, GRUPO_DAS_PECAS, linhasDoDado } from "../conversor/pecas";
+import { SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { valorEfetivo } from "../modelos/herdar";
 import { entraNaListaDeIlustracoes, especiesDoModelo, mesmaEspecie, numerarIlustracoes, tituloDaListaDaEspecie, type ListaDaIlustracao } from "../modelos/ilustracoes";
 import { excecoesDaPeca, type LugarDaPeca } from "./pecas";
@@ -880,8 +881,6 @@ export function descricaoDaFicha(imagem: { formato: string; nome?: string; largu
 // ---------------------------------------------------------------------------
 // As listas de ilustrações e de tabelas (etapa 3g-2): as linhas como vão sair
 
-const SEPARADORES_DA_IDENTIFICACAO: Record<string, string> = { travessão: " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
-
 export interface LinhaDaLista {
   /** "Figura 1 –": o nome, o número e o separador do modelo. */
   prefixo: string;
@@ -896,7 +895,7 @@ export interface LinhaDaLista {
  * a de tabelas, só as tabelas.
  */
 export function linhasDaLista(blocos: Bloco[], modelo: ModeloResolvido, qual: ListaDaIlustracao, especie?: string): LinhaDaLista[] {
-  const separador = (SEPARADORES_DA_IDENTIFICACAO[valorEfetivo(modelo, "ilustracoes.identificacao", "separador")?.texto ?? ""] ?? " – ").trimEnd();
+  const separador = (SINAIS_DOS_SEPARADORES[valorEfetivo(modelo, "ilustracoes.identificacao", "separador")?.texto ?? ""] ?? " – ").trimEnd();
   return numerarIlustracoes(blocos, modelo)
     .filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)))
     .map((n) => ({ prefixo: `${n.rotulo} ${n.numeroEscrito}${separador}`, titulo: textoSimples(n.bloco.titulo).trim() }));

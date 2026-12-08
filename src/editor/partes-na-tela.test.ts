@@ -84,9 +84,9 @@ describe("o “APÊNDICE A –” do divisor", () => {
     ]);
   });
 
-  it("ABNT: o rótulo do modelo, a letra e o travessão; sem título, só o rótulo", () => {
-    expect(rotuloDaParte(abnt, "apendice", "A", 2, true)).toEqual({ texto: "APÊNDICE A –", linhaDeBaixo: false });
-    expect(rotuloDaParte(abnt, "anexo", "B", 2, true).texto).toBe("ANEXO B –");
+  it("ABNT: o rótulo do modelo, a letra e o travessão (—, desde a 3n-2b); sem título, só o rótulo", () => {
+    expect(rotuloDaParte(abnt, "apendice", "A", 2, true)).toEqual({ texto: "APÊNDICE A —", linhaDeBaixo: false });
+    expect(rotuloDaParte(abnt, "anexo", "B", 2, true).texto).toBe("ANEXO B —");
     expect(rotuloDaParte(abnt, "apendice", "A", 2, false).texto).toBe("APÊNDICE A");
   });
 

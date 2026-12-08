@@ -150,7 +150,7 @@ alinhamento das células: à esquerda      | Em branco
 largura: largura do texto                | Em branco
 
 == Ilustrações › Identificação ==
-separador: travessão                     | valor do código da versão 1
+separador: meia-risca                    | valor do código da versão 1
 destaque do número: normal               | valor do código da versão 1
 título na linha de baixo: não            | valor do código da versão 1
 destaque do título: normal               | valor do código da versão 1
@@ -260,7 +260,7 @@ rótulo: Banca examinadora                | Em branco
 destaque do rótulo: negrito              | Em branco
 largura da linha: 10 cm                  | Em branco
 espaço para a assinatura: 2 linhas       | Em branco
-separador da função: travessão           | Em branco
+separador da função: meia-risca          | Em branco
 função do orientador: Orientador(a)      | Em branco
 # 3n-1b (decisão 38, item 6): a função e a instituição, na linha do nome ou na de baixo.
 função: na linha do nome                 | Em branco
@@ -341,7 +341,7 @@ rótulo: Banca examinadora                | Em branco
 destaque do rótulo: negrito              | Em branco
 largura da linha: 10 cm                  | Em branco
 espaço para a assinatura: 2 linhas       | Em branco
-separador da função: travessão           | Em branco
+separador da função: meia-risca          | Em branco
 função do orientador: Orientador(a)      | Em branco
 # 3n-1b (decisão 38, item 6): a função e a instituição, na linha do nome ou na de baixo.
 função: na linha do nome                 | Em branco
@@ -457,7 +457,7 @@ separador do termo: dois-pontos          | Em branco
 == Depois do texto › Apêndice ==
 existe: sim                              | Em branco
 rótulo: Apêndice                         | Em branco
-separador: travessão                     | Em branco
+separador: meia-risca                    | Em branco
 título na linha de baixo: não            | Em branco
 letra quando há um só: sim               | Em branco
 # 3n-1b (ideia 22): a folha só com "APÊNDICES" no meio, antes do primeiro. Conta, fora do sumário.
@@ -468,7 +468,7 @@ folha que separa, número: aparece        | Em branco
 == Depois do texto › Anexo ==
 existe: sim                              | Em branco
 rótulo: Anexo                            | Em branco
-separador: travessão                     | Em branco
+separador: meia-risca                    | Em branco
 título na linha de baixo: não            | Em branco
 letra quando há um só: sim               | Em branco
 # 3n-1b (ideia 22): a folha só com "ANEXOS" no meio, antes do primeiro. Conta, fora do sumário.
