@@ -47,6 +47,7 @@ import {
   EPIGRAFE_NO_TEXTO,
 } from "./abertura-de-prova";
 import { comIndiceRemissivo } from "./indice-de-prova";
+import { comTrechosEmOutroIdioma } from "./idioma-de-prova";
 import { comEspecies, REGRAS_DA_IDENTIFICACAO_EMBAIXO } from "./ilustracoes-de-prova";
 import { citacoesDoTexto } from "../src/citacoes/motor";
 
@@ -1164,6 +1165,13 @@ export const CASOS: CasoDeCodigo[] = [
     nome: "idioma-alemao-abnt",
     descricao: "o documento de prova em ABNT, num trabalho em alemão (3n-3a): “S.” na página das citações, LITERATURVERZEICHNIS e os termos do alemão na lista",
     codigo: () => codigo(emOutroIdioma("de"), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  // 3n-3b: o trecho em outro idioma. O pedaço marcado sai num #text(lang: …), e os vizinhos do mesmo idioma, juntos.
+  {
+    nome: "trecho-em-outro-idioma-abnt",
+    descricao:
+      "o documento de prova em ABNT, num trabalho em português, com trechos em outro idioma (3n-3b): “le soin” em francês, com as aspas « » do trecho; “care” em inglês e em itálico, com as aspas de fora no idioma do trabalho; e a epígrafe da Abertura em inglês",
+    codigo: () => codigo(provaComo(comTrechosEmOutroIdioma), "abnt.txt", {}, { titulo: "Documento de prova" }),
   },
 ];
 

@@ -101,6 +101,13 @@ export const NO_DA_PAGINA_EM_BRANCO = "paginaEmBranco";
 /** 3n-2b: o bloco do índice remissivo e a marca do termo (os menus e o atalho são da 3n-4c). */
 export const NO_DO_INDICE = "indiceRemissivo";
 export const MARCA_DO_TERMO = "termoDoIndice";
+/** 3n-3b: o trecho em outro idioma (o atributo `idioma`, um código do Apud; a forma na tela é da 3n-4d). */
+export const MARCA_DO_IDIOMA = "trechoEmOutroIdioma";
+
+/** O idioma da marca, como o Apud o guarda (sem a marca ou sem o código, nenhum). */
+export function idiomaDosAtributos(attrs: Record<string, unknown> | undefined): string | undefined {
+  return typeof attrs?.idioma === "string" && attrs.idioma ? attrs.idioma : undefined;
+}
 
 /** A marca do termo como o editor a guarda (os atributos vazios são null) e como o Apud a guarda (sem os vazios). */
 export function termoDosAtributos(attrs: Record<string, unknown> | undefined): TermoDoIndice {
@@ -261,7 +268,7 @@ function paragrafosDaEpigrafe(valor: unknown): TrechoDeTexto[][] {
       .filter((t): t is TrechoDeTexto => !!t && typeof t === "object" && typeof (t as TrechoDeTexto).texto === "string")
       .map((t) => {
         const marcas = ORDEM_DAS_MARCAS.filter((m) => Array.isArray(t.marcas) && t.marcas.includes(m));
-        return { texto: t.texto, ...(marcas.length ? { marcas } : {}) };
+        return { texto: t.texto, ...(marcas.length ? { marcas } : {}), ...(typeof t.idioma === "string" && t.idioma ? { idioma: t.idioma } : {}) };
       }),
   );
 }
@@ -443,7 +450,8 @@ function trechosDe(no: JSONContent): Trecho[] {
     if (n.type === "text" && n.text) {
       const marcas = ORDEM_DAS_MARCAS.filter((m) => n.marks?.some((x) => MARCA_DO_APUD[x.type] === m));
       const termo = n.marks?.find((x) => x.type === MARCA_DO_TERMO);
-      trechos.push({ texto: n.text, ...(marcas.length ? { marcas } : {}), ...(termo ? { indice: termoDosAtributos(termo.attrs) } : {}) });
+      const idioma = idiomaDosAtributos(n.marks?.find((x) => x.type === MARCA_DO_IDIOMA)?.attrs);
+      trechos.push({ texto: n.text, ...(marcas.length ? { marcas } : {}), ...(termo ? { indice: termoDosAtributos(termo.attrs) } : {}), ...(idioma ? { idioma } : {}) });
     } else if (n.type === "hardBreak") {
       trechos.push({ texto: " " });
     } else if (n.type === NO_DA_CITACAO && n.attrs?.dados) {
@@ -469,9 +477,9 @@ export function normalizar(trechos: Trecho[]): Trecho[] {
     }
     if (!t.texto) continue;
     const ultimo = saida[saida.length - 1];
-    // 3n-2b: pedaços com termos do índice diferentes ficam separados.
-    if (ultimo && "texto" in ultimo && (ultimo.marcas ?? []).join() === (t.marcas ?? []).join() && mesmoTermo(ultimo.indice, t.indice)) ultimo.texto += t.texto;
-    else saida.push({ texto: t.texto, ...(t.marcas?.length ? { marcas: [...t.marcas] } : {}), ...(t.indice ? { indice: { ...t.indice } } : {}) });
+    // 3n-2b: pedaços com termos do índice diferentes ficam separados; 3n-3b: e com idiomas diferentes.
+    if (ultimo && "texto" in ultimo && (ultimo.marcas ?? []).join() === (t.marcas ?? []).join() && mesmoTermo(ultimo.indice, t.indice) && ultimo.idioma === t.idioma) ultimo.texto += t.texto;
+    else saida.push({ texto: t.texto, ...(t.marcas?.length ? { marcas: [...t.marcas] } : {}), ...(t.indice ? { indice: { ...t.indice } } : {}), ...(t.idioma ? { idioma: t.idioma } : {}) });
   }
   return saida;
 }
@@ -614,7 +622,11 @@ function comTexto(no: JSONContent, trechos: Trecho[]): JSONContent {
     } else if (ehReferenciaCruzada(t)) {
       content.push({ type: NO_DA_REFERENCIA_CRUZADA, attrs: { alvo: t.referenciaCruzada.alvo } });
     } else if (t.texto) {
-      const marks = [...(t.marcas ?? []).map((m) => ({ type: MARCA_DO_EDITOR[m] })), ...(t.indice ? [{ type: MARCA_DO_TERMO, attrs: atributosDoTermo(t.indice) }] : [])];
+      const marks = [
+        ...(t.marcas ?? []).map((m) => ({ type: MARCA_DO_EDITOR[m] })),
+        ...(t.indice ? [{ type: MARCA_DO_TERMO, attrs: atributosDoTermo(t.indice) }] : []),
+        ...(t.idioma ? [{ type: MARCA_DO_IDIOMA, attrs: { idioma: t.idioma } }] : []),
+      ];
       content.push({ type: "text", text: t.texto, ...(marks.length ? { marks } : {}) });
     }
   }

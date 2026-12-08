@@ -6,6 +6,7 @@ import Superscript from "@tiptap/extension-superscript";
 import Placeholder from "@tiptap/extension-placeholder";
 import type { TrechoDeTexto } from "../documento/modelo";
 import { campoParaParagrafos, paragrafosParaCampo } from "./campo";
+import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
 
 interface Props {
   id: string;
@@ -27,8 +28,8 @@ interface Props {
   aoEnter?: () => void;
 }
 
-/** Só texto com negrito, itálico e sobrescrito: nada de títulos, listas ou citações. */
-const extensoes = (convite: string) => [
+/** Só texto com negrito, itálico, sobrescrito e o trecho em outro idioma: nada de títulos, listas ou citações. */
+export const extensoesDoCampo = (convite: string) => [
   StarterKit.configure({
     blockquote: false,
     bulletList: false,
@@ -45,6 +46,8 @@ const extensoes = (convite: string) => [
     underline: false,
   }),
   Superscript,
+  // 3n-3b: o trecho em outro idioma (a epígrafe em inglês, por exemplo).
+  IdiomaDoTrechoNoEditor,
   Placeholder.configure({ placeholder: convite }),
 ];
 
@@ -58,7 +61,7 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
   const enter = useRef(aoEnter);
   enter.current = aoEnter;
   const campo = useEditor({
-    extensions: extensoes(convite),
+    extensions: extensoesDoCampo(convite),
     immediatelyRender: false,
     content: paragrafosParaCampo(inicial),
     autofocus: autoFocar ? "end" : false,

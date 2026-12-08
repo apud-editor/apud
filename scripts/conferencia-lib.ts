@@ -119,6 +119,8 @@ export function textoDoPdf(codigo: string): string {
   s = comAsNotasLegiveis(s);
   // O sobrescrito da chamada numérica (14a): ^{1, p. 15}.
   s = s.replace(/\s*#h\(0pt, weak: true\)/g, "").replace(/#super\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "^{$1}");
+  // O trecho em outro idioma (3n-3b): {fr: o trecho}, com a região quando há ({pt-BR: …}).
+  s = s.replace(/#text\(lang: "([a-z]+)"(?:, region: "([A-Z]+)")?\)\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, (_, lang: string, regiao: string | undefined, dentro: string) => `{${lang}${regiao ? "-" + regiao : ""}: ${dentro}}`);
   s = s.replace(/#emph\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "*$1*").replace(/#strong\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "**$1**");
   s = s.replace(/#"((?:[^"\\]|\\.)*)"/g, (_, t: string) => t.replace(/\\(.)/g, "$1"));
   s = s.replace(/\*#"/g, "*");

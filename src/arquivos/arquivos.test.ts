@@ -1916,6 +1916,79 @@ describe("o trabalho de teste da versão 45 (3n-2c), de onde parte a 3n-3a", () 
   });
 });
 
+describe("o trabalho de teste da versão 46 (3n-3a), de onde parte a 3n-3b", () => {
+  // Gravado pelo escreverArquivo do Apud da 3n-3a (main em 6de3820, 08/12/2026), antes de a 3n-3b subir a
+  // versão: o da 45 com o idioma do trabalho em inglês. O .typ ao lado é o código que aquele Apud gerava, com a
+  // norma em inglês.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const texto = readFileSync(join(pasta, "trabalho-de-teste-versao-46.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre como está: a 47 não converte nada (a cópia do modelo, os ajustes e o documento ficam iguais)", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(46);
+    expect(json.documento.dados.idioma).toBe("en");
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    expect(regravado.modelo).toEqual(json.modelo);
+    expect(regravado.documento).toEqual({ ...json.documento, versao: VERSAO_DO_FORMATO });
+    expect(regravado.ajustes).toEqual(json.ajustes);
+  });
+
+  it("o PDF sai igual ao do Apud da 3n-3a (em inglês)", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-46.typ"), "utf8"));
+  });
+
+  it("o trecho em outro idioma vai e volta no texto, na nota e nos textos da Abertura; num arquivo da 46 e com um código que o Apud não conhece, estraga o bloco", () => {
+    const i = t.documento.blocos.findIndex((b) => b.tipo === "paragrafo" && b.trechos.length > 0);
+    const p = t.documento.blocos[i];
+    if (p.tipo !== "paragrafo") throw new Error("sem parágrafo");
+    const e = t.documento.abertura.blocos.findIndex((b) => b.tipo === "epigrafe");
+    const epigrafe = t.documento.abertura.blocos[e];
+    if (epigrafe.tipo !== "epigrafe") throw new Error("sem epígrafe");
+    const comOTrecho: Trabalho = {
+      ...t,
+      documento: {
+        ...t.documento,
+        blocos: t.documento.blocos.map((b, k) =>
+          k === i ? { ...p, trechos: [{ texto: "le soin", idioma: "fr" }, { texto: " e " }, { texto: "a nota", idioma: "pt-BR" }, { nota: { trechos: [{ texto: "care", idioma: "en", marcas: ["italico" as const] }] } }, ...p.trechos] } : b,
+        ),
+        abertura: { ...t.documento.abertura, blocos: t.documento.abertura.blocos.map((b, k) => (k === e ? { ...epigrafe, paragrafos: [[{ texto: "No one escapes the dream of flying.", idioma: "en" }]] } : b)) },
+      },
+    };
+    const gravado = escreverArquivo(comOTrecho);
+    const lido = lerArquivo(gravado);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.trabalho.documento).toEqual(comOTrecho.documento);
+    const mexido = (versao: number, mexer: (j: { documento: { blocos: Record<string, unknown>[]; abertura: { blocos: Record<string, unknown>[] } } }) => void = () => {}) => {
+      const j = JSON.parse(gravado);
+      j.versao = versao;
+      j.documento.versao = versao;
+      mexer(j);
+      return lerArquivo(JSON.stringify(j)).ok;
+    };
+    expect(mexido(VERSAO_DO_ARQUIVO)).toBe(true);
+    expect(mexido(46)).toBe(false);
+    // Só a marca da epígrafe da Abertura, num arquivo da 46: estragado também.
+    const soNaAbertura = (j: { documento: { blocos: Record<string, unknown>[] } }) => (j.documento.blocos[i].trechos = (j.documento.blocos[i].trechos as Record<string, unknown>[]).slice(4));
+    expect(mexido(VERSAO_DO_ARQUIVO, soNaAbertura)).toBe(true);
+    expect(mexido(46, soNaAbertura)).toBe(false);
+    expect(mexido(VERSAO_DO_ARQUIVO, (j) => ((j.documento.blocos[i].trechos as Record<string, unknown>[])[0].idioma = "pt-PT"))).toBe(false);
+    expect(mexido(VERSAO_DO_ARQUIVO, (j) => ((j.documento.abertura.blocos[e].paragrafos as Record<string, unknown>[][])[0][0].idioma = 7))).toBe(false);
+  });
+
+  it("um Apud que só conhece a 46 recusa o arquivo da 47, com o aviso de versão mais nova; este abre a 47", () => {
+    const novo = JSON.parse(escreverArquivo(t));
+    expect(novo.versao).toBe(VERSAO_DO_ARQUIVO);
+    novo.versao = VERSAO_DO_ARQUIVO + 1;
+    expect(lerArquivo(JSON.stringify(novo)).ok).toBe(false);
+  });
+});
+
 describe("a referência à mão sem o número (14b-1, aMaoSemONumero)", () => {
   const a = (texto: TrechoDaReferencia[], automatica: string) => ({ x: { texto, automatica } });
 
