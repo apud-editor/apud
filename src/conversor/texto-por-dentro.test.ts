@@ -65,3 +65,77 @@ describe("o tamanho dos títulos nível por nível (3n-2c, ideia 16)", () => {
     expect(pagina.pedacos.find((x) => x.texto.startsWith("Escuta inicial"))!.tamanho).toBeCloseTo(12, 1);
   });
 });
+
+/** O documento de prova com o texto trocado por um título e parágrafos de uma linha só. */
+const soParagrafos =
+  (...paragrafos: Array<string | [string, Record<string, string>]>) =>
+  (d: Documento): Documento => ({
+    ...d,
+    blocos: [
+      { tipo: "titulo", nivel: 1, trechos: [{ texto: "Introdução" }] },
+      ...paragrafos.map((p) => (typeof p === "string" ? { tipo: "paragrafo" as const, trechos: [{ texto: p }] } : { tipo: "paragrafo" as const, trechos: [{ texto: p[0] }], excecoes: p[1] })),
+    ],
+  });
+/** A altura de cada linha que começa com as palavras dadas. */
+const alturas = (pdf: Pdf, ...comecos: string[]) => comecos.map((c) => linhaDoTexto(pdf, c).y);
+const distancias = (ys: number[]) => ys.slice(1).map((y, i) => Math.round((y - ys[i]) * 100) / 100);
+
+describe("o espaço antes e depois do parágrafo (3n-2c, ideia 15)", () => {
+  const PARAGRAFOS = ["Alfa um.", "Beta dois.", "Gama três.", "Delta quatro."];
+
+  it("na ABNT e na APA, sem espaço: o código dos parágrafos não leva bloco (sai como antes)", async () => {
+    for (const arquivo of ["abnt.txt", "apa.txt"]) {
+      const m = montar(arquivo, {}, soParagrafos(...PARAGRAFOS));
+      expect(m.typst).not.toContain("#block(above: ");
+    }
+  });
+
+  it("6 pt antes e 12 pt depois no Texto: entre dois parágrafos, a linha mais os dois somados (18 pt), como no Word", async () => {
+    const sem = distancias(alturas(await lerPdf(montarNoModeloDaPessoa("abnt.txt", [], soParagrafos(...PARAGRAFOS))), "Alfa", "Beta", "Gama", "Delta"));
+    const com = distancias(
+      alturas(
+        await lerPdf(
+          montarNoModeloDaPessoa(
+            "abnt.txt",
+            [
+              ["texto", "espaço antes", "6 pt"],
+              ["texto", "espaço depois", "12 pt"],
+            ],
+            soParagrafos(...PARAGRAFOS),
+          ),
+        ),
+        "Alfa",
+        "Beta",
+        "Gama",
+        "Delta",
+      ),
+    );
+    for (let i = 0; i < sem.length; i++) expect(com[i] - sem[i]).toBeCloseTo(18, 0);
+  });
+
+  it("“só este”: 2 linhas antes de um parágrafo só; os outros ficam como estavam", async () => {
+    const ys = (pdf: Pdf) => distancias(alturas(pdf, "Alfa", "Beta", "Gama", "Delta"));
+    const sem = ys(await lerPdf(montar("abnt.txt", {}, soParagrafos(...PARAGRAFOS))));
+    const com = ys(await lerPdf(montar("abnt.txt", {}, soParagrafos("Alfa um.", "Beta dois.", ["Gama três.", { "espaço antes": "2 linhas" }], "Delta quatro."))));
+    expect(com[0]).toBeCloseTo(sem[0], 1);
+    // Duas linhas da ABNT (1,5): 2 × 1,5 × 12 pt × 1,15 (a altura da linha simples) ≈ 41 pt a mais.
+    expect(com[1] - sem[1]).toBeGreaterThan(30);
+    expect(com[2]).toBeCloseTo(sem[2], 1);
+  });
+
+  it("o espaço do Texto não vaza: a citação longa e as palavras-chave têm o espaço delas escrito, nos três modelos", async () => {
+    const { carregarModelo } = await import("../../scripts/prova-lib");
+    const { valorEfetivo, deOndeVem } = await import("../modelos/herdar");
+    for (const arquivo of ["abnt.txt", "apa.txt", "em-branco.txt"]) {
+      const modelo = carregarModelo(arquivo);
+      for (const [el, p] of [
+        ["citacaoLonga", "espaço antes"],
+        ["citacaoLonga", "espaço depois"],
+        ["abertura.resumo.palavrasChave", "espaço antes"],
+      ]) {
+        expect(deOndeVem(modelo, el, p)).not.toBe("texto");
+        expect(valorEfetivo(modelo, el, p)).toBeDefined();
+      }
+    }
+  });
+});

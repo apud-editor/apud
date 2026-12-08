@@ -62,6 +62,7 @@ import {
   paresEmOrdem,
   type ParteDepoisDoTexto,
   type Bloco,
+  type Paragrafo,
   type CitacaoLonga,
   type Excecoes,
   type FaixasDaFolha,
@@ -340,6 +341,12 @@ interface Medidas {
   /** O número, a página nova e as maiúsculas de cada título do texto (os vazios não contam). */
   formasDosTitulos: Map<Bloco, FormaDoTitulo>;
   /**
+   * 3n-2c (ideia 15): o espaço em cima e embaixo de cada parágrafo do texto que
+   * tem espaço antes ou depois (ou vem depois de um que tem). Sem nenhum, o
+   * parágrafo sai como antes.
+   */
+  espacosDosParagrafos: Map<Bloco, { acima: string; abaixo: string }>;
+  /**
    * Os títulos com destaque próprio ("só este": destaque ou maiúsculas) e a
    * etiqueta de cada um, para o sumário mostrá-los como saem no texto (etapa 3d).
    */
@@ -569,6 +576,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     modelo,
     formaDoTexto: formaDoParagrafo(modelo, "texto"),
     formasDosTitulos: formasDosTitulos(doc, modelo, dentroDeParte),
+    espacosDosParagrafos: espacosDosParagrafos(doc, modelo, entre, passo),
     // As etiquetas só servem ao sumário: sem ele, os títulos saem como antes.
     titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc, modelo) : new Map(),
     notasComExcecao: notasComExcecao(doc),
@@ -950,6 +958,36 @@ function espacoTypst(t: TamanhoDoEspaco, passo: string): string {
 
 /** Espaço antes e depois de um bloco: o espaço normal mais o do modelo (linhas em branco ou pontos). */
 const comEspaco = (entre: string, passo: string, t: TamanhoDoEspaco) => (semEspaco(t) ? entre : `${entre} + ${espacoTypst(t, passo)}`);
+
+/**
+ * 3n-2c (ideia 15): o espaço antes e o espaço depois dos parágrafos do texto
+ * (do Parágrafo, que os herda do Texto, com o "só este" de cada um). Entre dois
+ * parágrafos, os dois se somam, como no Word: o espaço da linha, mais o depois
+ * do de cima, mais o antes do de baixo. No Typst, dois blocos vizinhos ficam com
+ * o maior dos dois espaços (medido em texto-por-dentro.test.ts), então a soma vai
+ * inteira no "above" do de baixo. Ao lado de um título, de uma citação longa ou
+ * de uma figura, vale o maior, como já vale para eles; no alto da página, o
+ * espaço some, como o "above" de qualquer bloco.
+ */
+function espacosDosParagrafos(doc: Documento, modelo: ModeloResolvido, entre: string, passo: string): Map<Bloco, { acima: string; abaixo: string }> {
+  const espacos = new Map<Bloco, { acima: string; abaixo: string }>();
+  const espaco = (b: Paragrafo, p: string) => tamanhoDoValor(valorNoBloco(modelo, "paragrafo", p, b.excecoes)!.valor, `“${p}” no Parágrafo`);
+  let depoisDoDeCima: TamanhoDoEspaco | undefined;
+  for (const b of doc.blocos) {
+    if (b.tipo !== "paragrafo") {
+      depoisDoDeCima = undefined;
+      continue;
+    }
+    // O parágrafo vazio não sai: os vizinhos dele ficam juntos.
+    if (!temConteudo(b.trechos)) continue;
+    const antes = espaco(b, "espaço antes");
+    const depois = espaco(b, "espaço depois");
+    const somados = [depoisDoDeCima, antes].filter((t): t is TamanhoDoEspaco => t !== undefined && !semEspaco(t));
+    if (somados.length || !semEspaco(depois)) espacos.set(b, { acima: [entre, ...somados.map((t) => espacoTypst(t, passo))].join(" + "), abaixo: comEspaco(entre, passo, depois) });
+    depoisDoDeCima = depois;
+  }
+  return espacos;
+}
 
 /** Citação longa (ABNT) ou em bloco (APA). */
 function citacaoLonga(r: Leitor, entre: string, passo: string, excecoes?: Excecoes): Medidas["citacaoLonga"] {
@@ -2317,7 +2355,10 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "paragrafo": {
       // Parágrafos vazios não viram linhas em branco: o espaço é da norma, não da pessoa.
       if (!temConteudo(b.trechos)) return "";
-      return paragrafoComForma(trechosParaTypst(b.trechos, e), formaDoParagrafo(m.modelo, "paragrafo", b.excecoes), m);
+      const corpo = paragrafoComForma(trechosParaTypst(b.trechos, e), formaDoParagrafo(m.modelo, "paragrafo", b.excecoes), m);
+      // 3n-2c (ideia 15): com espaço antes ou depois, o parágrafo vai num bloco com o espaço dele.
+      const espaco = m.espacosDosParagrafos.get(b);
+      return espaco ? `#block(above: ${espaco.acima}, below: ${espaco.abaixo})[\n${corpo}]\n` : corpo;
     }
     case "titulo": {
       if (!temConteudo(b.trechos)) return "";

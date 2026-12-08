@@ -30,6 +30,8 @@ alinhamento: à esquerda                  | Em branco
 recuo da primeira linha: nenhum          | Em branco
 recuo à esquerda: 0 cm                   | Em branco
 destaque: normal                         | Em branco
+# 3n-2c (ideia 15): o espaço antes e depois vale nos parágrafos do texto (o
+# Parágrafo os herda daqui). Entre dois parágrafos, somam-se, como no Word.
 espaço antes: nenhuma                    | Em branco
 espaço depois: nenhuma                   | Em branco
 # O Apud não hifeniza: a hifenização é do documento inteiro (no Word também).
@@ -110,6 +112,9 @@ recuo à esquerda: 4 cm                   | Em branco
 # Etapa 3m-1: na citação de vários parágrafos, a primeira linha do segundo em diante.
 recuo dos parágrafos seguintes: nenhum   | Em branco
 ponto final: como a pessoa escreveu      | valor do código da versão 1
+# 3n-2c: escritos aqui para não herdar o espaço dos parágrafos (o do Texto).
+espaço antes: nenhuma                    | Em branco
+espaço depois: nenhuma                   | Em branco
 
 == Nota de rodapé ==
 tamanho: 10 pt                           | Em branco, como a nota do Word
@@ -411,6 +416,8 @@ rótulo em alemão: Schlüsselwörter:       | valor do código da versão 1
 destaque do rótulo: normal               | valor do código da versão 1
 separador: ponto e vírgula               | valor do código da versão 1
 final: ponto                             | valor do código da versão 1
+# 3n-2c: escrito aqui para não herdar o espaço dos parágrafos (o do Texto).
+espaço antes: nenhuma                    | Em branco
 
 == Abertura › Sumário ==
 existe: não                              | Em branco
