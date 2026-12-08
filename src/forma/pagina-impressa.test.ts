@@ -3,8 +3,8 @@
 
 import { describe, expect, it } from "vitest";
 import { carregarModelo, carregarNorma } from "../../scripts/prova-lib";
-import { numeracaoDasPaginas, paginaImpressa, numeroEmLetra, numeroNaForma, numeroRomano } from "./numeracao";
-import { dataDoModelo, dataNumerica } from "./abertura";
+import { numeracaoDasPaginas, paginaImpressa, numeroEmLetra, numeroNaForma, numeroRomano } from "./pagina";
+import { dataDoModelo, dataNumerica } from "../conversor/abertura";
 import { formaDosTitulos } from "../modelos/titulos";
 import { numerarIlustracoes, textoDaReferencia } from "../modelos/ilustracoes";
 import type { Bloco } from "../documento/modelo";

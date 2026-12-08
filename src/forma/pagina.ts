@@ -1,3 +1,7 @@
+// A forma resolvida da página (etapa 6a-1; até lá, conversor/numeracao.ts):
+// o papel, as margens, a numeração das páginas e das linhas, as colunas, a
+// imagem de fundo e o cabeçalho, como valores.
+//
 // A numeração das páginas e a página, como valores (etapa 3k-1a).
 //
 // O modelo guarda a numeração como uma lista de partes: as páginas antes do
@@ -14,7 +18,9 @@
 
 import type { ModeloResolvido } from "../modelos/tipos";
 import { valorEfetivo } from "../modelos/herdar";
-import { ALGARISMOS_DA_PAGINA, type Papel } from "../modelos/elementos";
+import { ALGARISMOS_DA_PAGINA, ONDE_VAI_A_IMAGEM_DE_FUNDO, type Papel } from "../modelos/elementos";
+import { Leitor } from "./leitor";
+import type { Destaque, Medida } from "./medidas";
 
 export type Algarismos = (typeof ALGARISMOS_DA_PAGINA)[number];
 
@@ -185,3 +191,56 @@ export function paginaImpressa(modelo: ModeloResolvido): PaginaImpressa {
 }
 
 export { numeroEmLetra, numeroNaForma, numeroRomano } from "../modelos/algarismos";
+
+/** A forma da página: o que o conversor escreve no começo do trabalho, valendo para todas as páginas. */
+export interface FormaDaPagina {
+  impressa: PaginaImpressa;
+  /** As margens na unidade do modelo (a mesma conta de `impressa.margens`, que as dá em cm). */
+  margens: { esquerda: Medida; superior: Medida; direita: Medida; inferior: Medida };
+  numeracao: NumeracaoDasPaginas;
+  /** O tamanho do número da página (e o dos números das linhas). */
+  tamanhoDoNumero: Medida;
+  /** ABNT: o número só aparece a partir da primeira folha do texto; APA: desde a primeira página contada. */
+  numeroSoNoTexto: boolean;
+  /** 3n-1a (ideia 36): o texto em duas colunas e o espaço entre elas. */
+  colunas: { duas: false } | { duas: true; espaco: Medida };
+  /** 3n-1a (ideia 4): a numeração das linhas, do texto em diante; null quando não há. */
+  numeracaoDasLinhas: { aCadaPagina: boolean; lado: "esquerdo" | "direito" } | null;
+  /** 3n-1a (ideia 25): onde a imagem de fundo do modelo aparece e o tamanho dela (a imagem está nos dados da instituição). */
+  fundo: { onde: (typeof ONDE_VAI_A_IMAGEM_DE_FUNDO)[number]; dentroDasMargens: boolean };
+  /** O cabeçalho (etapa 3h, 3n-1a): o título da seção, o destaque, a posição, o tamanho e a distância da borda de cima. */
+  cabecalho: { tituloDaSecao: boolean; destaque: Destaque; centralizado: boolean; tamanho: Medida; distanciaVertical: Medida };
+}
+
+/** A forma da página, lida do modelo. */
+export function formaDaPagina(modelo: ModeloResolvido): FormaDaPagina {
+  const r = new Leitor(modelo);
+  const duas = r.texto("pagina", "colunas") === "duas";
+  return {
+    impressa: paginaImpressa(modelo),
+    margens: {
+      esquerda: r.medida("pagina", "margem esquerda"),
+      superior: r.medida("pagina", "margem superior"),
+      direita: r.medida("pagina", "margem direita"),
+      inferior: r.medida("pagina", "margem inferior"),
+    },
+    numeracao: numeracaoDasPaginas(modelo),
+    tamanhoDoNumero: r.medida("pagina.numero", "tamanho"),
+    numeroSoNoTexto: r.texto("pagina.numero", "mostrar desde") === "primeira folha do texto",
+    colunas: duas ? { duas, espaco: r.medida("pagina", "espaço entre as colunas") } : { duas },
+    numeracaoDasLinhas: r.sim("pagina", "numeração das linhas")
+      ? { aCadaPagina: r.texto("pagina", "numeração das linhas, contagem") === "a cada página", lado: r.texto("pagina", "numeração das linhas, lado") === "direito" ? "direito" : "esquerdo" }
+      : null,
+    fundo: {
+      onde: r.texto("pagina", "imagem de fundo") as FormaDaPagina["fundo"]["onde"],
+      dentroDasMargens: r.texto("pagina", "imagem de fundo, tamanho") === "dentro das margens",
+    },
+    cabecalho: {
+      tituloDaSecao: r.sim("pagina.cabecalho", "título da seção"),
+      destaque: r.destaque("pagina.cabecalho", "destaque"),
+      centralizado: r.texto("pagina.cabecalho", "posição") === "centralizado",
+      tamanho: r.medida("pagina.cabecalho", "tamanho"),
+      distanciaVertical: r.medida("pagina.numero", "distância vertical"),
+    },
+  };
+}

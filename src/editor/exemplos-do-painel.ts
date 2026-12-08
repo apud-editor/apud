@@ -3,7 +3,7 @@
 // depois 1, 2, 3"; "Ex.: I. Introdução"). Funções puras: leem o modelo do
 // trabalho (com as escolhas) pelas mesmas contas do PDF.
 
-import { numeracaoDasPaginas, emFrenteEVerso, type FormatoDoNumero } from "../conversor/numeracao";
+import { numeracaoDasPaginas, emFrenteEVerso, type FormatoDoNumero } from "../forma/pagina";
 import { numeroNaForma, numeroRomano } from "../modelos/algarismos";
 import { formaDoNumeroDosTitulos } from "../modelos/titulos";
 import type { ModeloResolvido } from "../modelos/tipos";
