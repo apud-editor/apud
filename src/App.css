@@ -4614,6 +4614,11 @@ button.ab-pagina-nova:focus {
   font-size: var(--letra-13);
   font-weight: 600;
 }
+.janelinha-secao.janelinha-grupo {
+  margin-top: var(--esp-14);
+  padding-top: var(--esp-10);
+  border-top: 1px solid var(--borda);
+}
 .janelinha-seg.janelinha-grade {
   display: grid;
   grid-template-columns: 1fr 1fr;

@@ -30,6 +30,7 @@ import { deOndeVem, valorEfetivo } from "./herdar";
 import type { Grupo, ModeloResolvido, ValorNoModelo } from "./tipos";
 import { REGRAS_DE_CITACAO } from "./citacoes";
 import { notaDaNotaDeRodape, notaDoEstilo, notaDosDados } from "./notas-das-regras";
+import { COMO_NO_TITULO } from "./valores";
 
 export type Aba = "aparência" | "montagem" | "opções";
 export const ABAS: readonly Aba[] = ["aparência", "montagem", "opções"];
@@ -64,6 +65,9 @@ export type ControleDaLinha = "botões" | "opções" | "chave" | "espaçamento" 
 const MAXIMO_DE_BOTOES = 4;
 const MAXIMO_DE_LETRAS_NO_BOTAO = 14;
 
+/** O tipo é "um destaque … ou “como no título”" (os destaques por nível do sumário, 3n-2b). */
+export const ehDestaqueOuPalavra = (tipo: string) => tipo.startsWith("um destaque") && tipo.includes(`“${COMO_NO_TITULO}”`);
+
 /** O controle de um valor: pelo tipo do valor que vale e pelas opções que a linha oferece. */
 export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly string[] | undefined, situacao: SituacaoNoPainel, tipo = ""): ControleDaLinha {
   // A norma que escolhe em par ("Calibri 11 pt"): as opções são as dela, em lista.
@@ -75,6 +79,9 @@ export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly 
       // 3n-2c: a palavra de um tipo "uma medida … ou palavra" ("sob o texto da alínea", "como no texto")
       // fica na lista da medida, que a oferece; sem isso, a linha ficava sem controle.
       if (!opcoes?.length && tipo.startsWith("uma medida em")) return "medida";
+      // 3n-4c: o destaque do sumário é "um destaque ou como no título"; com a palavra valendo, a linha continua com os
+      // botões do destaque (e o "Como no título"), como quando um destaque vale.
+      if (!opcoes?.length && ehDestaqueOuPalavra(tipo)) return "destaque";
       const todas = opcoes ?? [];
       return todas.length <= MAXIMO_DE_BOTOES && todas.every((o) => o.length <= MAXIMO_DE_LETRAS_NO_BOTAO) ? "botões" : "opções";
     }

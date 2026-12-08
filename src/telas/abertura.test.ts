@@ -26,6 +26,7 @@ import {
   mudarPeca,
   nomeDoBlocoDaAbertura,
   opcoesDeAdicionar,
+  ordemDasListasDoModelo,
   problemaDoOutroIdioma,
   situacaoDoBloco,
   notaDaNorma,
@@ -335,20 +336,47 @@ describe("as listas de ilustrações por espécie (3n-2a)", () => {
   });
 
   it("várias listas na abertura, uma por espécie; a mesma espécie não entra duas vezes, e a que já está vem marcada", () => {
-    let a = adicionarAAbertura(abertura({ blocos: [{ tipo: "sumario" }] }), "listaDeIlustracoes", undefined, undefined, "Gráfico");
-    a = adicionarAAbertura(a, "listaDeIlustracoes", undefined, undefined, "Mapa");
-    a = adicionarAAbertura(a, "listaDeIlustracoes");
-    expect(adicionarAAbertura(a, "listaDeIlustracoes", undefined, undefined, "grafico")).toBe(a);
-    expect(adicionarAAbertura(a, "listaDeIlustracoes")).toBe(a);
-    expect(a.blocos).toEqual([{ tipo: "listaDeIlustracoes", especie: "Gráfico" }, { tipo: "listaDeIlustracoes", especie: "Mapa" }, { tipo: "listaDeIlustracoes" }, { tipo: "sumario" }]);
-    expect(a.blocos.map(nomeDoBlocoDaAbertura)).toEqual(["Lista de gráficos", "Lista de mapas", "Lista de ilustrações", "Sumário"]);
+    // Postas pelo “+ Adicionar à abertura”, na ordem do modelo (3n-4c): a de todas juntas primeiro, e as espécies na ordem dele.
+    const ordem = ordemDasListasDoModelo(abnt);
+    const poe = (a: Abertura, especie?: string) => adicionarAAbertura(a, "listaDeIlustracoes", undefined, undefined, especie, ordem);
+    let a = poe(abertura({ blocos: [{ tipo: "sumario" }] }), "Mapa");
+    a = poe(a, "Gráfico");
+    a = poe(a);
+    expect(poe(a, "grafico")).toBe(a);
+    expect(poe(a)).toBe(a);
+    expect(a.blocos).toEqual([{ tipo: "listaDeIlustracoes" }, { tipo: "listaDeIlustracoes", especie: "Gráfico" }, { tipo: "listaDeIlustracoes", especie: "Mapa" }, { tipo: "sumario" }]);
+    expect(a.blocos.map(nomeDoBlocoDaAbertura)).toEqual(["Lista de ilustrações", "Lista de gráficos", "Lista de mapas", "Sumário"]);
     expect(new Set(a.blocos.map((_, i) => chaveDoBloco(a.blocos, i))).size).toBe(4);
     const marcadas = listasDeIlustracoes(a, abnt).filter((x) => x.naAbertura);
     expect(marcadas.map((x) => [x.rotulo, x.indice])).toEqual([
-      ["Todas juntas", 2],
-      ["Lista de gráficos", 0],
-      ["Lista de mapas", 1],
+      ["Todas juntas", 0],
+      ["Lista de gráficos", 1],
+      ["Lista de mapas", 2],
     ]);
+  });
+
+  it("sem a ordem do modelo, a lista nova entra depois das que já estão (o de antes)", () => {
+    let a = adicionarAAbertura(abertura({ blocos: [{ tipo: "sumario" }] }), "listaDeIlustracoes", undefined, undefined, "Mapa");
+    a = adicionarAAbertura(a, "listaDeIlustracoes", undefined, undefined, "Gráfico");
+    expect(a.blocos.map((b) => (b.tipo === "listaDeIlustracoes" ? b.especie : b.tipo))).toEqual(["Mapa", "Gráfico", "sumario"]);
+  });
+
+  it("a ordem vem do modelo: com “uma para cada espécie”, a de todas juntas vai por último", () => {
+    const { modelo } = normaDoModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Faculdade", [["abertura.listas.ilustracoes", "listas", "uma para cada espécie"]]));
+    const ordem = ordemDasListasDoModelo(modelo);
+    expect(ordem.at(-1)).toBe("");
+    expect(ordem[0]).toBe("Figura");
+    let a = abertura({ blocos: [{ tipo: "sumario" }] });
+    for (const especie of [undefined, "Mapa", "Gráfico"]) a = adicionarAAbertura(a, "listaDeIlustracoes", undefined, undefined, especie, ordem);
+    expect(a.blocos.map((b) => (b.tipo === "listaDeIlustracoes" ? b.especie ?? "todas" : b.tipo))).toEqual(["Gráfico", "Mapa", "todas", "sumario"]);
+  });
+
+  it("uma espécie que o modelo não tem fica depois das conhecidas, e a página em branco continua colada ao bloco de antes", () => {
+    const ordem = ordemDasListasDoModelo(abnt);
+    let a = abertura({ blocos: [{ tipo: "listaDeIlustracoes", especie: "Gráfico" }, { tipo: "paginaEmBranco" }, { tipo: "listaDeIlustracoes", especie: "Mapa" }, { tipo: "sumario" }] });
+    a = adicionarAAbertura(a, "listaDeIlustracoes", undefined, undefined, "Galáxia", ordem);
+    a = adicionarAAbertura(a, "listaDeIlustracoes", undefined, undefined, "Fotografia", ordem);
+    expect(a.blocos.map((b) => (b.tipo === "listaDeIlustracoes" ? b.especie : b.tipo))).toEqual(["Gráfico", "paginaEmBranco", "Fotografia", "Mapa", "Galáxia", "sumario"]);
   });
 
   it("na tela, a lista de uma espécie mostra só aquela espécie, com a mesma conta do PDF", () => {

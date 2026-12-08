@@ -74,7 +74,7 @@ describe("o destaque como interruptores", () => {
 describe("as linhas do parágrafo", () => {
   it("mostram o que a ABNT pede: 1,5, justificado, com recuo", () => {
     const linhas = linhasDaJanelinha(abnt, "disciplina", paragrafo(), "todos");
-    expect(linhas.map((l) => l.rotulo)).toEqual(["Espaçamento entre linhas", "Alinhamento", "Recuo da primeira linha", "Fonte do trabalho", "Tamanho da letra"]);
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Espaçamento entre linhas", "Alinhamento", "Recuo da primeira linha", "Espaço antes e depois", "Fonte do trabalho", "Tamanho da letra"]);
     expect(ativas(linhas[0])).toEqual(["1,5"]);
     expect(ativas(linhas[1])).toEqual(["Justificado"]);
     expect(ativas(linhas[2])).toEqual(["Sim"]);
@@ -266,7 +266,7 @@ describe("a fonte e o tamanho do trabalho", () => {
 describe("as linhas do título", () => {
   it("o Título 1 da ABNT: negrito, maiúsculas, numerado, página nova", () => {
     const linhas = linhasDaJanelinha(abnt, "disciplina", titulo(1), "todos");
-    expect(linhas.map((l) => l.rotulo)).toEqual(["Negrito", "Itálico", "Sublinhado", "Posição", "Numerar sozinho", "Maiúsculas sozinho", "Começar em página nova"]);
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Negrito", "Itálico", "Sublinhado", "Posição", "Tamanho da letra", "Numerar sozinho", "Maiúsculas sozinho", "Começar em página nova"]);
     expect(linhas.filter((l) => l.forma === "chave" && ativas(l).length).map((l) => l.rotulo)).toEqual(["Negrito", "Numerar sozinho", "Maiúsculas sozinho", "Começar em página nova"]);
     expect(ativas(linha(linhas, "Posição"))).toEqual(["Esquerda"]);
   });
@@ -451,5 +451,103 @@ describe("a janelinha de lista, figura, tabela e nota", () => {
   it("a nota selecionada vira um bloco ajustável com o só esta dela", () => {
     expect(blocoDaNota({ trechos: [{ texto: "x" }], excecoes: { tamanho: "10 pt" } })).toEqual({ elemento: "nota", tipo: "nota", excecoes: { tamanho: "10 pt" } });
     expect(blocoDaNota(null).excecoes).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 3n-4c: as linhas que a 3n-2 deixou só no Painel
+
+describe("3n-4c: o espaço antes e depois, o tamanho do título e o recuo da sub-lista no ⚙", () => {
+  it("o parágrafo tem “Espaço antes e depois”, que escreve as duas propriedades (só este e todos)", () => {
+    const l = linha(linhasDaJanelinha(abnt, "disciplina", paragrafo(), "este"), "Espaço antes e depois");
+    expect(l.personalizar?.campos.map((c) => c.propriedade)).toEqual(["espaço antes", "espaço depois"]);
+    const uma = l.opcoes.find((o) => o.rotulo === "1 linha")!;
+    expect(uma.escrita).toEqual([["espaço antes", "1 linha"], ["espaço depois", "1 linha"]]);
+    expect(escreverSoEste(abnt, paragrafo(), uma.escrita)).toMatchObject({ ok: true, excecoes: { "espaço antes": "1 linha", "espaço depois": "1 linha" } });
+    expect(escreverTodos(abnt, {}, "paragrafo", uma.escrita)).toMatchObject({ ok: true, ajustes: { "Parágrafo › espaço antes": "1 linha", "Parágrafo › espaço depois": "1 linha" } });
+    // O botão acende com o que o bloco tem: só este com “1 linha”.
+    const comExcecao = linha(linhasDaJanelinha(abnt, "disciplina", paragrafo({ "espaço antes": "1 linha", "espaço depois": "1 linha" }), "este"), "Espaço antes e depois");
+    expect(ativas(comExcecao)).toEqual(["1 linha"]);
+    expect(comExcecao.deExcecao).toBe(true);
+  });
+
+  it("o título tem “Tamanho da letra”, com o tamanho de cada nível (só este e todos)", () => {
+    const l = linha(linhasDaJanelinha(abnt, "disciplina", titulo(2), "este"), "Tamanho da letra");
+    expect(l.opcoes.map((o) => o.rotulo)).toEqual(["12", "14", "16", "18"]);
+    expect(l.personalizar?.campos[0].propriedade).toBe("tamanho");
+    const dezesseis = l.opcoes.find((o) => o.rotulo === "16")!;
+    expect(dezesseis.escrita).toEqual([["tamanho", "16 pt"]]);
+    expect(escreverSoEste(abnt, titulo(2), dezesseis.escrita)).toMatchObject({ ok: true, excecoes: { tamanho: "16 pt" } });
+    expect(escreverTodos(abnt, {}, "titulos.nivel2", dezesseis.escrita)).toMatchObject({ ok: true, ajustes: { "Títulos › Nível 2 › tamanho": "16 pt" } });
+    const comExcecao = linha(linhasDaJanelinha(abnt, "disciplina", titulo(2, { tamanho: "16 pt" }), "este"), "Tamanho da letra");
+    expect(ativas(comExcecao)).toEqual(["16"]);
+  });
+
+  const lista = (temSubLista: boolean, excecoes?: BlocoAjustavel["excecoes"]): BlocoAjustavel => ({ elemento: "listas", tipo: "lista", sequencia: false, temSubLista, excecoes });
+
+  it("o recuo da sub-lista só aparece quando a lista tem uma sub-lista", () => {
+    expect(linhasDaJanelinha(abnt, "disciplina", lista(false), "todos").map((l) => l.rotulo)).not.toContain("Recuo da sub-lista");
+    expect(linhasDaJanelinha(abnt, "disciplina", lista(true), "todos").map((l) => l.rotulo)).toContain("Recuo da sub-lista");
+  });
+
+  it("“Sob o texto” escreve a palavra e acende pelo texto, não pelo número", () => {
+    const de = (b: BlocoAjustavel) => linha(linhasDaJanelinha(abnt, "disciplina", b, "este"), "Recuo da sub-lista");
+    const sob = de(lista(true)).opcoes.find((o) => o.rotulo === "Sob o texto")!;
+    expect(sob.escrita).toEqual([["recuo a mais da sub-lista", "sob o texto da alínea"]]);
+    expect(escreverSoEste(abnt, lista(true), sob.escrita)).toMatchObject({ ok: true, excecoes: { "recuo a mais da sub-lista": "sob o texto da alínea" } });
+    expect(ativas(de(lista(true, { "recuo a mais da sub-lista": "sob o texto da alínea" })))).toEqual(["Sob o texto"]);
+    // Com uma medida do modelo (ABNT, 1,25 cm), acende a medida, e a palavra não.
+    expect(ativas(de(lista(true)))).toEqual(["1,25 cm"]);
+    expect(de(lista(true, { "recuo a mais da sub-lista": "3 cm" })).personalizar?.ativo).toBe(true);
+  });
+
+  it("blocoAjustavel conta a sub-lista de verdade, pelo esquema do editor", () => {
+    const esquema = getSchema(extensoesDoApud(new ControleDaBarra()));
+    const doc = NoPM.fromJSON(
+      esquema,
+      editorDosBlocos([
+        { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "a" }] }] },
+        { tipo: "lista", sequencia: false, itens: [{ trechos: [{ texto: "a" }], subitens: [{ trechos: [{ texto: "b" }] }] }] },
+      ]),
+    );
+    expect(blocoAjustavel(doc.child(0))?.temSubLista).toBe(false);
+    expect(blocoAjustavel(doc.child(1))?.temSubLista).toBe(true);
+  });
+});
+
+describe("3n-4c: a legenda da figura e da tabela no ⚙", () => {
+  const figura: BlocoAjustavel = { elemento: "ilustracoes.figura", tipo: "figura" };
+  const tabela: BlocoAjustavel = { elemento: "ilustracoes.tabela", tipo: "tabela" };
+
+  it("a figura e a tabela têm as três linhas, no grupo “Legenda”, depois do espaço", () => {
+    for (const b of [figura, tabela]) {
+      const linhas = linhasDaJanelinha(abnt, "disciplina", b, "este");
+      const daLegenda = linhas.filter((l) => l.grupo === "Legenda");
+      expect(daLegenda.map((l) => l.rotulo)).toEqual(["Identificação", "Alinhar a identificação", "Alinhar a fonte"]);
+      // O grupo vem junto, no fim, e não mistura com as outras linhas.
+      expect(linhas.slice(-3)).toEqual(daLegenda);
+      expect(linhas.filter((l) => !l.grupo).every((l) => !l.rotulo.startsWith("Alinhar"))).toBe(true);
+    }
+  });
+
+  it("escreve o lugar e os alinhamentos, e acende o valor que vale", () => {
+    const linhas = linhasDaJanelinha(abnt, "disciplina", figura, "este");
+    const lugar = linha(linhas, "Identificação");
+    expect(lugar.opcoes.map((o) => [o.rotulo, o.escrita])).toEqual([
+      ["Em cima", [["lugar da identificação", "em cima"]]],
+      ["Embaixo", [["lugar da identificação", "embaixo"]]],
+    ]);
+    // Na ABNT a identificação vai em cima.
+    expect(ativas(lugar)).toEqual(["Em cima"]);
+    const identificacao = linha(linhas, "Alinhar a identificação");
+    expect(identificacao.opcoes.map((o) => o.rotulo)).toEqual(["Esquerda", "Centro", "Direita"]);
+    expect(identificacao.opcoes[1].escrita).toEqual([["alinhamento da identificação", "centralizado"]]);
+    expect(linha(linhas, "Alinhar a fonte").opcoes[2].escrita).toEqual([["alinhamento da fonte", "à direita"]]);
+    // “Só esta” e “todos” já existem por dentro (3n-2a).
+    expect(escreverSoEste(abnt, figura, linha(linhas, "Alinhar a fonte").opcoes[2].escrita)).toMatchObject({ ok: true, excecoes: { "alinhamento da fonte": "à direita" } });
+    expect(escreverTodos(abnt, {}, "ilustracoes.figura", identificacao.opcoes[1].escrita)).toMatchObject({ ok: true, ajustes: expect.any(Object) });
+    const comExcecao = linhasDaJanelinha(abnt, "disciplina", { ...figura, excecoes: { "alinhamento da fonte": "à direita" } }, "este");
+    expect(ativas(linha(comExcecao, "Alinhar a fonte"))).toEqual(["Direita"]);
+    expect(linha(comExcecao, "Alinhar a fonte").deExcecao).toBe(true);
   });
 });

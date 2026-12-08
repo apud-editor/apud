@@ -11,7 +11,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Excecoes } from "../documento/modelo";
-import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel, type Painel } from "../modelos/painel";
+import { ABAS, ehDestaqueOuPalavra, painelDoElemento, type Aba, type LinhaDoPainel, type Painel } from "../modelos/painel";
+import { COMO_NO_TITULO } from "../modelos/valores";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
 import { explicacaoDaLinha, explicacaoDaSecao } from "./exemplos-do-painel";
@@ -479,8 +480,16 @@ function Controle({
     }
     case "destaque": {
       const partes = partesDoDestaqueNaLinha(l);
+      // 3n-4c: o destaque do sumário aceita "como no título" (3n-2b): um botão a mais, que desliga os outros.
+      const comoNoTitulo = ehDestaqueOuPalavra(l.tipo);
+      const noTitulo = valor.trim().toLocaleLowerCase("pt-BR") === COMO_NO_TITULO;
       return (
         <div className="pc-destaque" role="group" aria-label={l.rotulo}>
+          {comoNoTitulo && (
+            <button type="button" aria-pressed={noTitulo} disabled={desligado} className={noTitulo ? "on" : ""} onClick={() => aoEscrever(COMO_NO_TITULO)}>
+              Como no título
+            </button>
+          )}
           {partes.map((p) => {
             const ligado = destaqueLigado(valor, p);
             return (
