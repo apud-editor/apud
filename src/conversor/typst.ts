@@ -124,7 +124,16 @@ import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/e
 import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type PaginaImpressa, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
 import { numeracaoPorCapitulo, perfilDeCitacoes } from "../modelos/ponte";
-import { REFERENCIA_SEM_ALVO, ilustracoesPeloId, numerarIlustracoes, textoDaReferencia, type ListaDaIlustracao, type NumeroDaIlustracao } from "../modelos/ilustracoes";
+import {
+  REFERENCIA_SEM_ALVO,
+  entraNaListaDeIlustracoes,
+  ilustracoesPeloId,
+  numerarIlustracoes,
+  textoDaReferencia,
+  tituloDaListaDaEspecie,
+  type ListaDaIlustracao,
+  type NumeroDaIlustracao,
+} from "../modelos/ilustracoes";
 import { letrasDasPartes, parteDeCadaBloco, type LetraDaParte } from "../documento/partes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { citacoesDoTexto, criarMotor, temGrifo, type CitacaoMontada, type Motor, type Pedaco } from "../citacoes/motor";
@@ -413,6 +422,23 @@ interface Ilustracoes {
   continuidade: { continua: string; continuacao: string; conclusao: string; direita: boolean } | null;
   /** Largura do texto na página, em cm, para a largura padrão das figuras. */
   larguraDoTexto: number;
+  /** 3n-2a (ideia 18): a identificação embaixo da ilustração, e não em cima. */
+  identificacaoEmbaixo: boolean;
+  /** 3n-2a: o alinhamento da identificação e o da fonte e da nota ("left", "center" ou "right"). */
+  alinharIdentificacao: string;
+  alinharFonte: string;
+}
+
+/** 3n-2a: o alinhamento da legenda no Typst. */
+const ALINHAMENTO_DA_LEGENDA: Record<string, string> = { "à esquerda": "left", centralizado: "center", "à direita": "right" };
+
+/** A forma da legenda (o lugar e os alinhamentos), lida num elemento ou numa figura ou tabela com exceções. */
+function formaDaLegenda(r: Leitor, el: string): Pick<Ilustracoes, "identificacaoEmbaixo" | "alinharIdentificacao" | "alinharFonte"> {
+  return {
+    identificacaoEmbaixo: r.texto(el, "lugar da identificação") === "embaixo",
+    alinharIdentificacao: ALINHAMENTO_DA_LEGENDA[r.texto(el, "alinhamento da identificação")] ?? "left",
+    alinharFonte: ALINHAMENTO_DA_LEGENDA[r.texto(el, "alinhamento da fonte")] ?? "left",
+  };
 }
 
 /** Escreve o código Typst do trabalho. */
@@ -434,9 +460,10 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
   const l = (s = "") => linhas.push(s);
   // Figuras e tabelas: o número de cada uma, na ordem do texto (etapa 3g). Uma lista sem nada não sai.
   const numeros = numerarIlustracoes(doc.blocos, modelo);
-  const temNaLista = (qual: ListaDaIlustracao) => numeros.some((n) => n.lista === qual);
   const elementos = elementosDaAbertura(doc.abertura).filter(
-    (el) => (el.tipo !== "listaDeIlustracoes" || temNaLista("ilustracoes")) && (el.tipo !== "listaDeTabelas" || temNaLista("tabelas")),
+    (el) =>
+      (el.tipo !== "listaDeIlustracoes" || numeros.some((n) => entraNaListaDeIlustracoes(n, el.especie))) &&
+      (el.tipo !== "listaDeTabelas" || numeros.some((n) => n.lista === "tabelas")),
   );
   // ABNT: o número só aparece a partir da primeira folha do texto. APA: desde a página de título.
   const esconderAteOTexto = elementos.length > 0 && r.texto("pagina.numero", "mostrar desde") === "primeira folha do texto";
@@ -988,6 +1015,7 @@ function ilustracoes(r: Leitor, entre: string, passo: string, margens: { esquerd
     alinhar: r.texto("ilustracoes.tabela", "alinhamento das células") === "cabeçalho ao centro, primeira coluna à esquerda, demais ao centro",
     continuidade: continuidadeDaTabela(r),
     larguraDoTexto: 21 - cm(margens.esquerda) - cm(margens.direita),
+    ...formaDaLegenda(r, "ilustracoes"),
   };
 }
 
@@ -1006,6 +1034,7 @@ function ilustracaoDoBloco(b: Figura | Tabela, m: Medidas): Ilustracoes {
     centralizada: r.texto(el, "posição") !== "à esquerda",
     fora: comEspaco(m.entre, m.passo, r.espaco(el, "espaço antes")),
     foraDepois: comEspaco(m.entre, m.passo, r.espaco(el, "espaço depois")),
+    ...formaDaLegenda(r, el),
   };
   if (b.tipo === "tabela") {
     const corpo = r.numero(el, "entrelinha");
@@ -1669,7 +1698,7 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], r: L
         break;
       case "listaDeIlustracoes":
       case "listaDeTabelas":
-        partes.push(listaDeIlustracoesParaTypst(el.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes", r, m, e));
+        partes.push(listaDeIlustracoesParaTypst(el.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes", r, m, e, el.tipo === "listaDeIlustracoes" ? el.especie : undefined));
         break;
       case "listaDeSiglas":
       case "listaDeSimbolos":
@@ -1824,14 +1853,16 @@ function sumarioParaTypst(doc: Documento, r: Leitor, m: Medidas): string {
  * etiqueta que cada figura e tabela leva; cada linha é um link para ela.
  * Só o texto do título entra (sem as citações e as notas).
  */
-function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medidas, e: Escrita): string {
+function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medidas, e: Escrita, especie?: string): string {
   const el = qual === "tabelas" ? "abertura.listas.tabelas" : "abertura.listas.ilustracoes";
   const ligacao = r.texto("abertura.listas", "ligação até a página") === "nenhuma" ? "h(1fr)" : "box(width: 1fr, repeat(gap: 0.15em)[.])";
-  const itens = [...m.numeros.values()].filter((n) => n.lista === qual);
+  // 3n-2a: a lista de uma espécie só traz só aquela espécie, com o título dela ("Lista de gráficos").
+  const itens = [...m.numeros.values()].filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)));
+  const tituloDaLista = especie ? tituloDaListaDaEspecie(especie) : r.texto(el, "título");
   const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numeroEscrito}`)}${escaparTexto(m.ilustracoes.separador)}]`;
   const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter(ehTexto), e);
   return [
-    rotuloDeSecao(r.texto(el, "título"), r),
+    rotuloDeSecao(tituloDaLista, r),
     `#{`,
     `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
     `  let prefixos = (${itens.map(prefixo).join(", ")}${itens.length === 1 ? "," : ""})`,
@@ -2398,8 +2429,13 @@ const ALINHAMENTO_TYPST: Record<string, string> = { "à esquerda": "left", centr
  * o título, o `meio` (as células da tabela), a fonte e a nota. Uma regra que depende
  * de a obra já ter sido citada (a sigla na primeira citação) sai no mesmo lugar nos dois.
  */
-function identificacao(b: Figura | Tabela, m: Medidas, e: Escrita, meio?: () => void): { acima: string[]; abaixo: string[]; titulo: string; numero: string } {
-  const il = m.ilustracoes;
+function identificacao(
+  b: Figura | Tabela,
+  m: Medidas,
+  e: Escrita,
+  il: Ilustracoes,
+  meio?: () => void,
+): { acima: string[]; abaixo: string[]; titulo: string; numero: string } {
   // O número é contado antes, na ordem do texto (modelos/ilustracoes.ts). Na APA, toda ilustração é Figura.
   const { rotulo, numeroEscrito: n } = m.numeros.get(b)!;
   // A etiqueta invisível que a lista e a referência cruzada procuram, junto do número (etapa 3g).
@@ -2411,35 +2447,42 @@ function identificacao(b: Figura | Tabela, m: Medidas, e: Escrita, meio?: () => 
   meio?.();
   const fonte = b.fontePropria ? escaparTexto(il.fonteSua) : trechosParaTypst(b.fonte, semNota);
   const nota = b.nota ? trechosParaTypst(b.nota, semNota) : "";
-  const linha = (conteudo: string, abaixo: string) => `#block(above: 0pt, below: ${abaixo}, sticky: true)[${conteudo}]`;
+  // 3n-2a: o alinhamento da identificação e o da fonte; à esquerda (o de sempre), nada muda no código.
+  // O bloco sem largura fica do tamanho do texto: para alinhar, ele ganha a largura toda.
+  const alinhar = (a: string) => (a === "left" ? "" : `#set align(${a}); `);
+  const largura = (a: string) => (a === "left" ? "" : ", width: 100%");
+  const embaixo = il.identificacaoEmbaixo;
+  // Em cima, cada linha fica presa à de baixo; embaixo, a primeira se afasta da imagem ou do último fio
+  // como a fonte (3n-2a).
+  const linha = (conteudo: string, abaixo: string, primeira = false) =>
+    embaixo
+      ? `#block(above: ${primeira ? `${il.entreDaIdentificacao} + 0.3em` : il.entreDaIdentificacao}, below: 0pt${largura(il.alinharIdentificacao)})[${alinhar(il.alinharIdentificacao)}${conteudo}]`
+      : `#block(above: 0pt, below: ${abaixo}, sticky: true${largura(il.alinharIdentificacao)})[${alinhar(il.alinharIdentificacao)}${conteudo}]`;
   // Um pouco de ar entre a imagem ou o último fio da tabela e a fonte, mesmo em espaço simples.
   const rodape = (conteudo: string) =>
-    `#block(above: ${il.entreDoRodape} + 0.3em, below: 0pt)[#set text(size: ${il.tamanhoDoRodape}); #set par(leading: ${il.entreDoRodape}, spacing: ${il.entreDoRodape}); ${conteudo}]`;
+    `#block(above: ${il.entreDoRodape} + 0.3em, below: 0pt${largura(il.alinharFonte)})[#set text(size: ${il.tamanhoDoRodape}); #set par(leading: ${il.entreDoRodape}, spacing: ${il.entreDoRodape}); ${alinhar(il.alinharFonte)}${conteudo}]`;
   // Embaixo: "Nota. ... Fonte" (a fonte dentro da nota), ou "Fonte: ..." e depois a nota.
   const corpoDaNota = [nota, fonte].filter(Boolean).join(" ");
-  const abaixo = il.fonteDentroDaNota
+  const daFonte = il.fonteDentroDaNota
     ? corpoDaNota
       ? [rodape(`${il.destaqueDoRotuloDaNota(escaparTexto(il.rotuloDaNota))} ${corpoDaNota}`)]
       : []
     : [...(fonte ? [rodape(`${escaparTexto(il.rotuloDaFonte)} ${fonte}`)] : []), ...(nota ? [rodape(nota)] : [])];
-  // Em cima: "Figura 1" e o título na linha de baixo, ou "Figura 1 – Título" numa linha só.
-  if (il.tituloNaLinhaDeBaixo) {
-    const t = il.destaqueDoTitulo(titulo);
-    return {
-      acima: [linha(marca + il.destaqueDoNumero(escaparTexto(`${rotulo} ${n}`)), il.entreDaIdentificacao), linha(t, il.entreDaIdentificacao)],
-      abaixo,
-      titulo: t,
-      numero: n,
-    };
-  }
+  // "Figura 1" e o título na linha de baixo, ou "Figura 1 – Título" numa linha só. Embaixo
+  // da ilustração, a etiqueta fica no começo dela (a página da lista é a do começo da tabela longa).
+  const numeroComMarca = (comMarca: boolean) => `${comMarca ? marca : ""}${il.destaqueDoNumero(escaparTexto(`${rotulo} ${n}`))}`;
   const sep = titulo ? escaparTexto(il.separador) : "";
-  const completo = `${marca}${il.destaqueDoNumero(escaparTexto(`${rotulo} ${n}`))}${sep}${il.destaqueDoTitulo(titulo)}`;
-  return { acima: [linha(completo, il.entreDaIdentificacao)], abaixo, titulo: completo, numero: n };
+  const linhas = il.tituloNaLinhaDeBaixo
+    ? [linha(numeroComMarca(!embaixo), il.entreDaIdentificacao, true), linha(il.destaqueDoTitulo(titulo), il.entreDaIdentificacao)]
+    : [linha(`${numeroComMarca(!embaixo)}${sep}${il.destaqueDoTitulo(titulo)}`, il.entreDaIdentificacao, true)];
+  const completo = il.tituloNaLinhaDeBaixo ? il.destaqueDoTitulo(titulo) : `${numeroComMarca(!embaixo)}${sep}${il.destaqueDoTitulo(titulo)}`;
+  if (embaixo) return { acima: marca ? [marca] : [], abaixo: [...linhas, ...daFonte], titulo: completo, numero: n };
+  return { acima: linhas, abaixo: daFonte, titulo: completo, numero: n };
 }
 
 function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const il = ilustracaoDoBloco(b, m);
-  const { acima, abaixo } = identificacao(b, m, e);
+  const { acima, abaixo } = identificacao(b, m, e, il);
   const achada = e.imagem(b.imagem);
   const largura = b.largura ?? larguraPadrao(achada?.imagem, il.larguraDoTexto);
   const imagem = achada
@@ -2490,7 +2533,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
   // A grade e a medida da primeira coluna leem daqui, sem montar a citação de novo.
   const daCelula = new Map<Trecho[], string>();
   const escreverAsCelulas = () => b.linhas.forEach((linha) => linha.forEach((c) => daCelula.set(c, trechosParaTypst(c, e))));
-  const { acima, abaixo, titulo, numero: n } = identificacao(b, m, e, escreverAsCelulas);
+  const { acima, abaixo, titulo, numero: n } = identificacao(b, m, e, il, escreverAsCelulas);
   const textoDaCelula = (c: Trecho[]) => daCelula.get(c)!;
   const colunas = b.linhas[0]?.length ?? 1;
   const fio = il.fios ? "table.hline(stroke: 0.5pt)," : "";
@@ -2572,7 +2615,10 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     const letraDoTitulo = il.tamanhoDaTabela ? `#set text(size: ${new Leitor(m.modelo).medida("texto", "tamanho")}); ` : "";
     // Com todos os fios (uma tabela "só esta"), o título que se repete fica fora da grade, sem moldura.
     const semMoldura = il.fios ? "" : ", stroke: none";
-    topo = `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: (x: 0pt, top: 0pt, bottom: ${m.entre})${semMoldura})[${letraDoTitulo}#set par(leading: ${m.entre}, spacing: ${m.entre}); ${titulo} #${indicacao}],) } else { () },`;
+    topo = il.identificacaoEmbaixo
+      ? // 3n-2a: com a identificação embaixo, só a indicação se repete no alto de cada página.
+        `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: 0pt, stroke: none)[${letraDoTitulo}#${indicacao}],) } else { () },`
+      : `..if topo { (table.cell(colspan: ${colunas}, align: left, inset: (x: 0pt, top: 0pt, bottom: ${m.entre})${semMoldura})[${letraDoTitulo}#set par(leading: ${m.entre}, spacing: ${m.entre}); ${titulo} #${indicacao}],) } else { () },`;
   }
   const fiosDoCabecalho = daGrade ? `${fiosDasLinhas(0, b.cabecalho - 1)} ` : "";
   // A grade, como função do Typst que recebe as larguras das colunas (e, com a
@@ -2601,7 +2647,7 @@ function tabelaParaTypst(b: Tabela, m: Medidas, escrita: Escrita): string {
     `}`,
   ].join("\n");
   const partes = (gradeFinal: string, comTitulo = true) =>
-    [`#set align(left)`, `#set par(first-line-indent: 0pt, justify: false)`, ...(comTitulo ? acima : []), `#block(above: 0pt, below: 0pt, ${gradeFinal})`, ...abaixo].join("\n");
+    [`#set align(left)`, `#set par(first-line-indent: 0pt, justify: false)`, ...(comTitulo || il.identificacaoEmbaixo ? acima : []), `#block(above: 0pt, below: 0pt, ${gradeFinal})`, ...abaixo].join("\n");
   if (b.larguras?.length === colunas) {
     // A largura de cada coluna guardada na tabela (3l-1), em porcentagem da
     // largura do texto: a tabela fica com a soma, no lugar do modelo (no meio ou

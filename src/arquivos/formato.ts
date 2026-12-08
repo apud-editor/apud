@@ -398,6 +398,17 @@
 //   versão 41 (ou anterior) ganha essas regras no valor do Em branco
 //   (copiaDaVersao41), e o PDF sai igual.
 //
+// Versão 43 (etapa 3n-2a): as ilustrações por dentro. A espécie da figura
+//   ("especie") passa a ser texto: o nome que o modelo lista ("Fotografia");
+//   "grafico" e "quadro", das versões de antes, continuam valendo e casam com
+//   "Gráfico" e "Quadro" sem acento e sem maiúsculas. A lista de ilustrações da
+//   Abertura pode ser de uma espécie só ({ tipo: "listaDeIlustracoes", especie }),
+//   uma vez para cada espécie. O modelo ganha o lugar da identificação, o
+//   alinhamento dela e o da fonte (com "só esta" na figura e na tabela) e
+//   "listas" na Lista de ilustrações. A cópia de um arquivo da versão 42 (ou
+//   anterior) ganha essas regras no valor do Em branco (copiaDaVersao42), e o PDF
+//   sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -405,6 +416,9 @@
 
 import {
   FORMATOS_DE_IMAGEM,
+  ESPECIES_ATE_A_VERSAO_42,
+  especieDaFigura,
+  TAMANHO_DA_ESPECIE,
   ESPECIES_DA_TABELA,
   type EspecieDaTabela,
   LINHAS_DO_ESPACO,
@@ -480,7 +494,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, comARegraLigadaDa14a,
   ajustesDaVersao24,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
@@ -497,7 +511,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 42;
+export const VERSAO_DO_ARQUIVO = 43;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -600,7 +614,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA3n1a = dados.versao < 41 ? copiaDaVersao40(comA14d2, embutido("Em branco")) : comA14d2;
   // Até a 41, sem as regras da Abertura da 3n-1b: entram com o valor do Em branco (o de hoje).
   const comA3n1b = dados.versao < 42 ? copiaDaVersao41(comA3n1a, embutido("Em branco")) : comA3n1a;
-  const modelo = incompleta ? completarCopia(comA3n1b, referenciaDaCopia(comA3n1b, embutido)) : comA3n1b;
+  // Até a 42, sem as regras das ilustrações da 3n-2a: entram com o valor do Em branco (o de hoje).
+  const comA3n2a = dados.versao < 43 ? copiaDaVersao42(comA3n1b, embutido("Em branco")) : comA3n1b;
+  const modelo = incompleta ? completarCopia(comA3n2a, referenciaDaCopia(comA3n2a, embutido)) : comA3n2a;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
@@ -911,7 +927,11 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
     }
     case "figura": {
       if (!texto(b.imagem) || !b.imagem) return null;
-      if (b.especie !== undefined && b.especie !== "grafico" && b.especie !== "quadro") return null;
+      // Versão 43 (3n-2a): a espécie é o nome que o modelo lista; até a 42, só "grafico" ou "quadro".
+      if (b.especie !== undefined) {
+        const antiga = (ESPECIES_ATE_A_VERSAO_42 as readonly unknown[]).includes(b.especie);
+        if (versao < 43 ? !antiga : !antiga && (typeof b.especie !== "string" || !especieDaFigura(b.especie) || b.especie !== b.especie.trim() || b.especie.length > TAMANHO_DA_ESPECIE)) return null;
+      }
       if (b.largura !== undefined && !(typeof b.largura === "number" && b.largura >= 10 && b.largura <= 100)) return null;
       const colunas = duasColunasDoArquivo(b, versao);
       if (!colunas) return null;
@@ -924,7 +944,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
         tipo: "figura",
         ...(b.id ? { id: b.id as string } : {}),
         imagem: b.imagem,
-        ...(b.especie ? { especie: b.especie } : {}),
+        ...(typeof b.especie === "string" && b.especie ? { especie: b.especie } : {}),
         ...(b.largura !== undefined ? { largura: b.largura } : {}),
         ...colunas,
         ...id,
@@ -1255,7 +1275,12 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>, versao: number):
       // A ficha com imagem que não está no arquivo não estraga o trabalho (como a logo).
       if (!opcional(v.imagem, texto) || v.imagem === "") return null;
       return { tipo: "fichaCatalografica", ...(v.imagem !== undefined ? { imagem: v.imagem as string } : {}) };
-    case "listaDeIlustracoes":
+    case "listaDeIlustracoes": {
+      // 3n-2a (versão 43): a lista de uma espécie só.
+      if (v.especie === undefined) return { tipo: v.tipo };
+      const especie = versao >= 43 ? especieDaFigura(v.especie) : undefined;
+      return especie && especie === v.especie ? { tipo: v.tipo, especie } : null;
+    }
     case "listaDeTabelas":
     case "sumario":
       return { tipo: v.tipo };
@@ -1340,7 +1365,12 @@ function repetido(blocos: BlocoDaAbertura[], umPorIdioma: boolean): BlocoDaAbert
     if (b.tipo === "resumo" && !umPorIdioma) continue;
     // A página em branco solta (3n-1b) pode vir várias vezes.
     if (ehBlocoSolto(b)) continue;
-    const chave = b.tipo === "resumo" ? `resumo ${b.idioma}${b.idioma === IDIOMA_OUTRO ? ` ${(b.rotulo ?? "").trim()}` : ""}` : b.tipo;
+    const chave =
+      b.tipo === "resumo"
+        ? `resumo ${b.idioma}${b.idioma === IDIOMA_OUTRO ? ` ${(b.rotulo ?? "").trim()}` : ""}`
+        : b.tipo === "listaDeIlustracoes" && b.especie
+          ? `listaDeIlustracoes ${b.especie.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()}`
+          : b.tipo;
     if (vistos.has(chave)) return b;
     vistos.add(chave);
   }

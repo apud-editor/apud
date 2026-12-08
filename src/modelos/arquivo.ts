@@ -759,6 +759,27 @@ export function copiaDaVersao41(copia: ModeloResolvido, emBranco: ModeloResolvid
 }
 
 /**
+ * As propriedades das ilustrações por dentro (3n-2a, versão 43 do .apud): o
+ * lugar da identificação, o alinhamento dela e o da fonte, e as listas por
+ * espécie na Lista de ilustrações.
+ */
+export const PROPRIEDADES_NOVAS_DA_3N_2A: ReadonlyArray<readonly [string, string]> = [
+  ["ilustracoes", "lugar da identificação"],
+  ["ilustracoes", "alinhamento da identificação"],
+  ["ilustracoes", "alinhamento da fonte"],
+  ["abertura.listas.ilustracoes", "listas"],
+];
+
+/**
+ * A cópia do modelo de um arquivo até a versão 42 ganha as propriedades da 3n-2a
+ * no valor do Em branco (a identificação em cima, à esquerda, a fonte à
+ * esquerda, uma lista só): o PDF sai igual.
+ */
+export function copiaDaVersao42(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_2A);
+}
+
+/**
  * As regras das expressões latinas, que ganharam efeito na 14d-2. A cópia da
  * ABNT até a versão 38 as tinha desligadas ("só em notas de referência", sem
  * efeito): passam ao valor do Em branco, "não usar" e "itálico", porque uma

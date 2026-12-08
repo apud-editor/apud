@@ -45,7 +45,7 @@
 - **O que entra:** uma regra do Apêndice e do Anexo: "maiúsculas: só no rótulo | no título todo".
 - **A conferir antes, na própria parte:** o exemplo da NBR 14724:2024. Pela memória do Claude (sem o texto da norma à mão), o exemplo é "APÊNDICE A – Avaliação numérica…", com o título em minúsculas; se for, o modelo ABNT erra em relação à própria norma, e o valor da ABNT muda (com o aviso "o modelo mudou" e a conversa com o Francisco antes).
 
-**5. Os nomes das ilustrações vindos do modelo e as listas por espécie.**
+**5. Os nomes das ilustrações vindos do modelo e as listas por espécie.** **Feito na 3n-2a** (08/12/2026; documentos/estado/3n-2a.md): a espécie virou texto, a ABNT lista as doze espécies da NBR 14724:2024, 5.8, e a Abertura aceita uma lista para cada espécie.
 - **O que falta:** o manual (Parte 2, 5.6) lista desenho, esquema, fluxograma, fotografia, gráfico, mapa, organograma, planta, quadro, retrato, figura e imagem. O bloco só conhece figura, gráfico e quadro (`ESPECIES_DE_ILUSTRACAO`); trocar o nome da primeira espécie no modelo troca o de todas as figuras.
 - **O que entra:** o bloco oferece as espécies que o modelo lista (cada uma com a sua contagem, como hoje), e as listas separadas por espécie (a ideia 19, que já era da 3n-2). Muda o .apud (a espécie do bloco passa a ser texto do modelo).
 

@@ -71,6 +71,10 @@ const opcoes = (nome: string, tipo: TipoValor) => p(nome, tipo, "opções");
 const existe = () => opcoes("existe", simNao());
 
 const ALINHAMENTOS = ["à esquerda", "justificado", "centralizado", "à direita"];
+/** 3n-2a: onde fica a identificação da ilustração, e o alinhamento dela e o da fonte. */
+export const LUGARES_DA_IDENTIFICACAO = ["em cima", "embaixo"] as const;
+export const LISTAS_DE_ILUSTRACOES = ["uma só", "uma para cada espécie"] as const;
+export const ALINHAMENTOS_DA_LEGENDA = ["à esquerda", "centralizado", "à direita"] as const;
 
 /** Entre "APÊNDICE A" e o título, quando o título vem na mesma linha. */
 export const SEPARADORES_DA_PARTE = ["travessão", "hífen", "ponto", "dois-pontos"] as const;
@@ -627,6 +631,11 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       opcoes("largura do título e da fonte", opcao("largura do texto", "largura da ilustração")),
       // Etapa 3k-1a: a numeração de cada espécie pode recomeçar em cada capítulo (Figura 2.1, Tabela 3.4).
       opcoes("numeração", opcao(...NUMERACOES_DAS_ILUSTRACOES)),
+      // Etapa 3n-2a (ideia 18): a identificação ("Figura 1 – Título") em cima ou embaixo da
+      // ilustração, e o alinhamento dela e o da fonte. Separados na Figura e na Tabela, que herdam daqui.
+      montagem("lugar da identificação", opcao(...LUGARES_DA_IDENTIFICACAO)),
+      aparencia("alinhamento da identificação", opcao(...ALINHAMENTOS_DA_LEGENDA)),
+      aparencia("alinhamento da fonte", opcao(...ALINHAMENTOS_DA_LEGENDA)),
       ...daNorma(
         "ilustração, posição do título",
         "ilustração, posição da fonte",
@@ -951,8 +960,14 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "abertura.listas.ilustracoes",
     nome: "Ilustrações",
     pai: "abertura.listas",
-    descricao: "A lista de ilustrações: figuras, quadros e gráficos juntos, cada um com o nome, o número, o título e a página.",
-    propriedades: [existe(), montagem("título", texto())],
+    descricao:
+      "A lista de ilustrações: figuras, quadros e gráficos juntos, cada um com o nome, o número, o título e a página. Ou uma lista para cada espécie (Lista de gráficos, Lista de fotografias...).",
+    propriedades: [
+      existe(),
+      montagem("título", texto()),
+      // 3n-2a (ideia 19): o que um trabalho novo ganha. Os dois jeitos ficam oferecidos em qualquer modelo.
+      montagem("listas", opcao(...LISTAS_DE_ILUSTRACOES)),
+    ],
   },
   {
     id: "abertura.listas.tabelas",

@@ -22,6 +22,9 @@ import { deOndeVem, valorEfetivo } from "./herdar";
 import type { ModeloResolvido, ValorNoModelo } from "./tipos";
 import { COMO_NO_TEXTO } from "./valores";
 
+/** 3n-2a (ideia 18): o lugar da identificação e os alinhamentos da legenda valem "só esta". */
+const DA_LEGENDA = ["lugar da identificação", "alinhamento da identificação", "alinhamento da fonte"];
+
 /**
  * As propriedades que um bloco pode ter como exceção, pelo elemento de cima
  * (Parágrafo ou Títulos). São as da janelinha do ⚙; o painel completo (etapa 3)
@@ -46,10 +49,10 @@ const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
   // Etapa 3d: o que a régua do Word deixa fazer à mão numa lista, numa figura,
   // numa tabela ou numa nota só. (As bordas linha a linha da tabela são da 3f.)
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
-  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois"],
-  "ilustracoes.tabela": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho"],
+  "ilustracoes.figura": ["posição", "espaço antes", "espaço depois", ...DA_LEGENDA],
+  "ilustracoes.tabela": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho", ...DA_LEGENDA],
   // Etapa 3l-1: o quadro feito como tabela aceita o mesmo "só este" da tabela.
-  "ilustracoes.tabela.quadro": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho"],
+  "ilustracoes.tabela.quadro": ["posição", "espaço antes", "espaço depois", "fios", "alinhamento das células", "largura", "entrelinha", "tamanho", ...DA_LEGENDA],
   nota: ["tamanho", "entrelinha"],
   // Etapa 3g: a página nova das listas da abertura, da lista de referências e
   // das partes depois do texto (Delete na linha "Página nova" do editor).

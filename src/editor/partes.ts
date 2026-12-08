@@ -12,7 +12,7 @@ import { Extension, Node } from "@tiptap/core";
 import type { Node as NoPM } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
-import type { Bloco } from "../documento/modelo";
+import { especieDaFigura, type Bloco } from "../documento/modelo";
 import {
   NO_DA_DEFINICAO,
   NO_DA_FIGURA,
@@ -102,7 +102,8 @@ export function ilustracoesDoEditor(doc: NoPM): Bloco[] {
   const blocos: Bloco[] = [];
   doc.forEach((no) => {
     if (no.type.name === NO_DA_FIGURA) {
-      const especie = no.attrs.especie === "grafico" || no.attrs.especie === "quadro" ? no.attrs.especie : undefined;
+      // 3n-2a: a espécie é o nome que o modelo lista (ou "grafico" e "quadro", dos arquivos antigos).
+      const especie = especieDaFigura(no.attrs.especie);
       blocos.push({ tipo: "figura", imagem: "", titulo: [], fonte: [], ...(especie ? { especie } : {}), ...(no.attrs.id ? { id: no.attrs.id } : {}) });
     } else if (no.type.name === NO_DA_TABELA) {
       // O quadro feito como tabela (3l-1) conta como Quadro, onde o modelo tem a espécie.

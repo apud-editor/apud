@@ -27,6 +27,7 @@ import { regraDeCitacao } from "../src/modelos/citacoes";
 import {
   documentoVazio,
   ehBlocoSolto,
+  especieDaFigura,
   type Bloco,
   type Citacao,
   type Documento,
@@ -155,6 +156,22 @@ export function modeloDaUniversidadeComLogo(): Modelo {
   const m = modeloAPartirDe(carregarModelo("abnt.txt"), nome, { codigo: "m-10a010a010a0", data: "01/12/2026", diferencas: new Map([["abertura.capa", new Map([["peças do topo", topo]])]]) });
   const logo = imagemDoDisco(join(PASTA_TESTES, "trabalho-de-teste", "logo-universidade.png"), "logo-universidade.png");
   return comDadosDaInstituicao(m, { instituicao: "Universidade com Logo", cidade: "Itajaí", logo });
+}
+
+/**
+ * 3n-2a: um modelo da pessoa feito a partir de uma norma, com regras próprias
+ * (o elemento, a propriedade e o valor escrito, como no Editor de modelo). É o
+ * jeito de testar o valor de uma regra que a norma fixa.
+ */
+export function modeloDaPessoaCom(base: string, nome: string, regras: [elemento: string, propriedade: string, valor: string][]): Modelo {
+  const diferencas = new Map<string, Map<string, ValorNoModelo>>();
+  for (const [el, nomeDaRegra, texto] of regras) {
+    const lido = propriedade(el, nomeDaRegra)!.tipo.ler(texto, nomeDaRegra);
+    if (!lido.ok) throw new Error(lido.erro);
+    const valor: ValorNoModelo = { valor: lido.valor, texto: lido.texto, origem: "Manual da faculdade (teste)", situacao: { tipo: "confirmada" }, de: nome };
+    diferencas.set(el, (diferencas.get(el) ?? new Map()).set(nomeDaRegra, valor));
+  }
+  return modeloAPartirDe(carregarModelo(base), nome, { codigo: "m-3a2a3a2a3a2a", data: "08/12/2026", diferencas });
 }
 
 /**
@@ -470,7 +487,8 @@ export function documentoDoTexto(
       if (!pastaDasImagens) throw new Error("a figura precisa da pasta das imagens");
       const imagem = imagemDoDisco(join(pastaDasImagens, c["imagem"]), c["imagem"]);
       if (!imagens.some((i) => i.id === imagem.id)) imagens.push(imagem);
-      const especie = c["espécie"] === "gráfico" ? "grafico" : c["espécie"] === "quadro" ? "quadro" : undefined;
+      // Gráfico e quadro como os arquivos antigos guardam; as outras espécies pelo nome do modelo (3n-2a).
+      const especie = c["espécie"] === "gráfico" ? "grafico" : c["espécie"] === "quadro" ? "quadro" : especieDaFigura(c["espécie"]);
       const largura = c["largura"] ? parseFloat(c["largura"]) : undefined;
       blocos.push({ tipo: "figura", ...(c["id"] ? { id: c["id"] } : {}), imagem: imagem.id, ...(especie ? { especie } : {}), ...(largura ? { largura } : {}), ...identificacao(c) });
     }

@@ -221,16 +221,19 @@ export default function AberturaEmBlocos({ abertura, dados, nomeDaNorma, modelo,
     focar();
   });
 
-  const adicionar = (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo) => {
+  const adicionar = (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string) => {
     setAberta(true);
     let nova: Abertura | null = null;
-    aoMudar((a) => (nova = adicionarAAbertura(a, tipo, idioma, rotulos)), true);
+    aoMudar((a) => (nova = adicionarAAbertura(a, tipo, idioma, rotulos, especie)), true);
     setMenuAberto(false);
     if (nova) {
       const n = nova as Abertura;
       const igual = (a?: string) => (a ?? "").trim().toLocaleLowerCase("pt-BR");
       const i = n.blocos.findIndex(
-        (b) => b.tipo === tipo && (tipo !== "resumo" || ((b as Resumo).idioma === idioma && (idioma !== IDIOMA_OUTRO || igual((b as Resumo).rotulo) === igual(rotulos?.rotulo)))),
+        (b) =>
+          b.tipo === tipo &&
+          (tipo !== "listaDeIlustracoes" || igual(b.tipo === "listaDeIlustracoes" ? b.especie : undefined) === igual(especie)) &&
+          (tipo !== "resumo" || ((b as Resumo).idioma === idioma && (idioma !== IDIOMA_OUTRO || igual((b as Resumo).rotulo) === igual(rotulos?.rotulo)))),
       );
       if (i >= 0) focarDepois.current = chaveDoBloco(n.blocos, i);
     }
@@ -491,7 +494,7 @@ function MenuDeAdicionar({
   aoAlternar: (aberto: boolean) => void;
   opcoes: ReturnType<typeof opcoesDeAdicionar>;
   nomeDaNorma: string;
-  aoEscolher: (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo) => void;
+  aoEscolher: (tipo: TipoDaAbertura, idioma?: string, rotulos?: RotulosDoResumo, especie?: string) => void;
   /** Um resumo que já está na abertura foi escolhido: o cursor vai até ele. */
   aoIrA: (indice: number) => void;
   /** O que falta para pôr um resumo em "Outro idioma…" (null: pode). */
@@ -501,6 +504,8 @@ function MenuDeAdicionar({
   const caixa = useRef<HTMLDivElement>(null);
   // O Resumo abre a escolha do idioma, e "Outro idioma…" abre o pedido do título e das palavras-chave.
   const [idiomasAbertos, setIdiomasAbertos] = useState(false);
+  // 3n-2a: a Lista de ilustrações abre a escolha da lista (todas juntas ou de uma espécie).
+  const [listasAbertas, setListasAbertas] = useState(false);
   const [outroAberto, setOutroAberto] = useState(false);
   const [tituloDoOutro, setTituloDoOutro] = useState("");
   const [palavrasDoOutro, setPalavrasDoOutro] = useState("");
@@ -508,6 +513,7 @@ function MenuDeAdicionar({
   useEffect(() => {
     if (aberto) return;
     setIdiomasAbertos(false);
+    setListasAbertas(false);
     setOutroAberto(false);
     setErroDoOutro(null);
   }, [aberto]);
@@ -568,20 +574,36 @@ function MenuDeAdicionar({
                   type="button"
                   role="menuitem"
                   className="ab-opcao"
-                  aria-haspopup={o.idiomas ? "menu" : undefined}
-                  aria-expanded={o.idiomas ? idiomasAbertos : undefined}
-                  onClick={() => (o.idiomas ? setIdiomasAbertos((x) => !x) : aoEscolher(o.tipo))}
+                  aria-haspopup={o.idiomas || o.listas ? "menu" : undefined}
+                  aria-expanded={o.idiomas ? idiomasAbertos : o.listas ? listasAbertas : undefined}
+                  onClick={() => (o.idiomas ? setIdiomasAbertos((x) => !x) : o.listas ? setListasAbertas((x) => !x) : aoEscolher(o.tipo))}
                 >
                   <span>{o.rotulo}</span>
-                  {o.idiomas && (
+                  {(o.idiomas || o.listas) && (
                     <span className="ab-opcao-seta" aria-hidden="true">
-                      {idiomasAbertos ? "▾" : "▸"}
+                      {(o.idiomas ? idiomasAbertos : listasAbertas) ? "▾" : "▸"}
                     </span>
                   )}
                   {o.dica && <span className="ab-opcao-dica">{o.dica}</span>}
                   {o.guardado && <span className="ab-etiqueta">texto guardado</span>}
                   {o.naoPedido && <span className="ab-etiqueta ab-etiqueta-nota">{quemPede(nomeDaNorma).replace(/^A /, "a ").replace(/^O /, "o ")} não pede</span>}
                 </button>
+                {o.listas && listasAbertas && (
+                  <div className="ab-subopcoes" role="group" aria-label="Qual lista de ilustrações">
+                    {o.listas.map((x) => (
+                      <button
+                        key={x.especie ?? ""}
+                        type="button"
+                        role="menuitem"
+                        className="ab-opcao ab-subopcao"
+                        onClick={() => (x.naAbertura && x.indice !== undefined ? aoIrA(x.indice) : aoEscolher(o.tipo, undefined, undefined, x.especie))}
+                      >
+                        <span>{x.rotulo}</span>
+                        {x.naAbertura && <span className="ab-etiqueta">já na abertura</span>}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 {o.idiomas && idiomasAbertos && (
                   <div className="ab-subopcoes" role="group" aria-label="Idioma do resumo">
                     {o.idiomas.map((i) =>
@@ -754,7 +776,13 @@ function BlocoNaTela(p: PropsDoBloco) {
       {(b.tipo === "listaDeSiglas" || b.tipo === "listaDeSimbolos") && <ListaDeParesNaTela bloco={b} modelo={p.modelo} aoMudar={p.aoMudar} />}
       {b.tipo === "fichaCatalografica" && <FichaNaTela bloco={b} modelo={p.modelo} imagens={p.imagens} aoMudar={p.aoMudar} />}
       {(b.tipo === "listaDeIlustracoes" || b.tipo === "listaDeTabelas") && (
-        <LinhasDaLista qual={b.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes"} modelo={p.modelo} lerBlocos={p.lerBlocos} mudancas={p.mudancas} />
+        <LinhasDaLista
+          qual={b.tipo === "listaDeTabelas" ? "tabelas" : "ilustracoes"}
+          especie={b.tipo === "listaDeIlustracoes" ? b.especie : undefined}
+          modelo={p.modelo}
+          lerBlocos={p.lerBlocos}
+          mudancas={p.mudancas}
+        />
       )}
       {(b.tipo === "dedicatoria" || b.tipo === "agradecimentos") && (
         <CampoDeParagrafos
@@ -1033,7 +1061,20 @@ function PdfProntoNaTela({ bloco, imagens, aoMudar }: { bloco: FolhaMontada | Pa
  * ("Figura 1 – Título"), sem a página (ela fica na Prévia). Se refaz depois de
  * uma pausa na escrita do texto e quando o modelo muda.
  */
-export function LinhasDaLista({ qual, modelo, lerBlocos, mudancas }: { qual: ListaDaIlustracao; modelo: ModeloResolvido; lerBlocos?: () => Bloco[]; mudancas?: EventTarget }) {
+export function LinhasDaLista({
+  qual,
+  especie,
+  modelo,
+  lerBlocos,
+  mudancas,
+}: {
+  qual: ListaDaIlustracao;
+  /** 3n-2a: a lista de uma espécie só. */
+  especie?: string;
+  modelo: ModeloResolvido;
+  lerBlocos?: () => Bloco[];
+  mudancas?: EventTarget;
+}) {
   const [blocos, setBlocos] = useState<Bloco[]>(() => lerBlocos?.() ?? []);
   useEffect(() => {
     if (!lerBlocos || !mudancas) return;
@@ -1048,8 +1089,8 @@ export function LinhasDaLista({ qual, modelo, lerBlocos, mudancas }: { qual: Lis
       mudancas.removeEventListener("mudou", atualizar);
     };
   }, [lerBlocos, mudancas]);
-  const linhas = linhasDaLista(blocos, modelo, qual);
-  if (linhas.length === 0) return <p className="ab-montado">{listaSemNada(qual)}</p>;
+  const linhas = linhasDaLista(blocos, modelo, qual, especie);
+  if (linhas.length === 0) return <p className="ab-montado">{listaSemNada(qual, especie)}</p>;
   return (
     <>
       <ul className="ab-linhas-da-lista" aria-label={qual === "tabelas" ? "Linhas da lista de tabelas" : "Linhas da lista de ilustrações"}>

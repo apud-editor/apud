@@ -39,15 +39,51 @@ export interface RotulosDasIlustracoes {
   temEspecie: (especie: string) => boolean;
 }
 
+/** As espécies das figuras que o modelo lista, na ordem dele ("Figura", "Quadro", "Gráfico"...; 3n-2a). */
+export function especiesDoModelo(modelo: ModeloResolvido): string[] {
+  const v = valorEfetivo(modelo, "ilustracoes", "espécies")?.valor;
+  return v?.tipo === "lista" ? v.itens : [];
+}
+
+/** Se duas espécies são a mesma, sem acento e sem maiúsculas ("grafico" e "Gráfico"; 3n-2a). */
+export const mesmaEspecie = (a: string, b: string) => semAcento(a) === semAcento(b);
+
+/**
+ * O plural da espécie, em minúsculas, para o título da lista de uma espécie só
+ * ("Gráfico" → "gráficos", "Imagem" → "imagens", "Ilustração" → "ilustrações";
+ * 3n-2a). As regras do português que cobrem os nomes das espécies.
+ */
+export function pluralDaEspecie(especie: string): string {
+  const e = especie.trim().toLocaleLowerCase("pt-BR");
+  if (/ão$/.test(e)) return e.replace(/ão$/, "ões");
+  if (/m$/.test(e)) return e.replace(/m$/, "ns");
+  if (/[aeiouáéíóúâêôã]$/.test(e)) return `${e}s`;
+  if (/[rz]$/.test(e)) return `${e}es`;
+  if (/al$|el$|ol$|ul$/.test(e)) return e.replace(/l$/, "is");
+  return e;
+}
+
+/** O título da lista de uma espécie só: "Lista de " e a espécie no plural (3n-2a). */
+export const tituloDaListaDaEspecie = (especie: string) => `Lista de ${pluralDaEspecie(especie)}`;
+
+/**
+ * Se a ilustração entra na lista de ilustrações (3n-2a): sem espécie, todas as
+ * figuras e quadros; com a espécie, só as que saem com aquele rótulo (uma
+ * espécie que o modelo não tem sai com o rótulo da primeira e entra na lista dela).
+ */
+export const entraNaListaDeIlustracoes = (n: Pick<NumeroDaIlustracao, "lista" | "rotulo">, especie?: string) =>
+  n.lista === "ilustracoes" && (!especie || mesmaEspecie(n.rotulo, especie));
+
 /** Os rótulos e as contagens das espécies, lidos do modelo. */
 export function rotulosDasIlustracoes(modelo: ModeloResolvido): RotulosDasIlustracoes {
-  const v = valorEfetivo(modelo, "ilustracoes", "espécies")?.valor;
-  const especies = v?.tipo === "lista" ? v.itens : [];
+  const especies = especiesDoModelo(modelo);
   const rotuloDaTabela = valorEfetivo(modelo, "ilustracoes.tabela", "rótulo")?.texto ?? "Tabela";
-  const achar = (especie: string) => especies.find((t) => semAcento(t) === especie);
+  // A espécie da figura é o nome que o modelo lista (3n-2a) ou, nos arquivos antigos, "grafico" e
+  // "quadro": as duas formas se acham sem acento e sem maiúsculas.
+  const achar = (especie: string) => especies.find((t) => semAcento(t) === semAcento(especie));
   return {
     rotulo: (especie) => (especie === "tabela" ? rotuloDaTabela : (achar(especie) ?? especies[0] ?? "Figura")),
-    chave: (especie, deTabela) => (especie === "tabela" || achar(especie) ? especie : deTabela ? "tabela" : semAcento(especies[0] ?? "Figura")),
+    chave: (especie, deTabela) => (especie === "tabela" ? especie : achar(especie) ? semAcento(especie) : deTabela ? "tabela" : semAcento(especies[0] ?? "Figura")),
     temEspecie: (especie) => !!achar(especie),
   };
 }
@@ -68,7 +104,7 @@ export interface NumeroDaIlustracao {
 /** Se o modelo numera as figuras e tabelas por capítulo. */
 export const numeracaoPorCapitulo = (modelo: ModeloResolvido): boolean => valorEfetivo(modelo, "ilustracoes", "numeração")?.texto === "por capítulo";
 
-/** A espécie da figura ou tabela, como o conversor conta ("figura", "grafico", "quadro", "tabela"). */
+/** A espécie da figura ou tabela: "figura", "tabela", o nome que o modelo lista ("Fotografia") ou, nos arquivos antigos, "grafico" e "quadro". */
 export const especieDoBloco = (b: Figura | Tabela) => b.especie ?? (b.tipo === "tabela" ? "tabela" : "figura");
 
 /** O número de cada figura e tabela, na ordem do texto. */

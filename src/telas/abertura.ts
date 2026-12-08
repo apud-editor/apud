@@ -47,7 +47,7 @@ import {
 } from "../conversor/abertura";
 import { faixasDaFolha as faixasDasPecas, GRUPO_DAS_PECAS, linhasDoDado } from "../conversor/pecas";
 import { valorEfetivo } from "../modelos/herdar";
-import { numerarIlustracoes, type ListaDaIlustracao } from "../modelos/ilustracoes";
+import { entraNaListaDeIlustracoes, especiesDoModelo, mesmaEspecie, numerarIlustracoes, tituloDaListaDaEspecie, type ListaDaIlustracao } from "../modelos/ilustracoes";
 import { excecoesDaPeca, type LugarDaPeca } from "./pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_RESUMO, dataDoCampo, dataParaCampo, lerAno, nomeDoIdioma } from "./trabalho";
@@ -75,6 +75,8 @@ export const NOMES_DA_ABERTURA: Record<TipoDaAbertura, string> = {
 
 /** "Resumo (Inglês)"; num idioma que o Apud não conhece, o rótulo escrito pela pessoa ("Resumo (Резюме)"); os outros, só o nome. */
 export function nomeDoBlocoDaAbertura(b: BlocoDaAbertura): string {
+  // 3n-2a: a lista de uma espécie só ("Lista de gráficos").
+  if (b.tipo === "listaDeIlustracoes" && b.especie) return tituloDaListaDaEspecie(b.especie);
   if (b.tipo !== "resumo") return NOMES_DA_ABERTURA[b.tipo];
   return `Resumo (${b.idioma === IDIOMA_OUTRO ? b.rotulo?.trim() || "outro idioma" : nomeDoIdioma(b.idioma)})`;
 }
@@ -91,6 +93,7 @@ export function chaveDoBloco(blocos: BlocoDaAbertura[], indice: number): string 
     const antes = blocos.slice(0, indice).filter(ehBlocoSolto).length;
     return antes ? `${b.tipo}-${antes}` : b.tipo;
   }
+  if (b.tipo === "listaDeIlustracoes" && b.especie) return `${b.tipo}-${b.especie}`;
   if (b.tipo !== "resumo") return b.tipo;
   const antes = blocos.slice(0, indice).filter((x) => x.tipo === "resumo" && x.idioma === b.idioma).length;
   return `resumo-${b.idioma}-${antes}`;
@@ -224,6 +227,21 @@ export interface OpcaoDeAdicionar {
   dica?: string;
   /** Só no resumo (etapa 3j-2): um item só, que abre a escolha do idioma. */
   idiomas?: OpcaoDeIdioma[];
+  /**
+   * Só na lista de ilustrações (3n-2a): um item só, que abre a escolha da
+   * lista, como o Resumo abre a do idioma: a de todas juntas ou a de uma espécie.
+   */
+  listas?: OpcaoDeLista[];
+}
+
+/** Uma lista da escolha da Lista de ilustrações (3n-2a). */
+export interface OpcaoDeLista {
+  rotulo: string;
+  /** A espécie da lista ("Gráfico"). Ausente: todas as ilustrações juntas. */
+  especie?: string;
+  /** A lista já está na abertura: aparece marcada, e escolher leva até ela. */
+  naAbertura: boolean;
+  indice?: number;
 }
 
 /** Um idioma da escolha do Resumo (etapa 3j-2). */
@@ -326,6 +344,10 @@ export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): 
       saida.push({ tipo, rotulo: NOMES_DA_ABERTURA.resumo, guardado: false, naoPedido: !tem("resumo"), idiomas: idiomasDoResumo(abertura) });
       continue;
     }
+    if (tipo === "listaDeIlustracoes") {
+      saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado: false, naoPedido: !tem(tipo), listas: listasDeIlustracoes(abertura, modelo) });
+      continue;
+    }
     // Só a página em branco se repete (3n-4b): pode haver mais de uma.
     if (tipo !== "paginaEmBranco" && abertura.blocos.some((b) => b.tipo === tipo)) continue;
     const guardado = abertura.guardados.some((g) => g.tipo === tipo);
@@ -334,6 +356,23 @@ export function opcoesDeAdicionar(abertura: Abertura, modelo: ModeloResolvido): 
     saida.push({ tipo, rotulo: NOMES_DA_ABERTURA[tipo], guardado, naoPedido, ...(DICAS[tipo] ? { dica: DICAS[tipo] } : {}) });
   }
   return saida;
+}
+
+/**
+ * As listas de ilustrações que dá para pôr (3n-2a): a de todas juntas e uma
+ * para cada espécie do modelo ("Lista de gráficos"), com as que já estão na
+ * abertura marcadas. O modelo diz qual vem primeiro ("Abertura › Listas… ›
+ * Ilustrações › listas"); as duas formas ficam oferecidas em qualquer modelo.
+ */
+export function listasDeIlustracoes(abertura: Abertura, modelo: ModeloResolvido): OpcaoDeLista[] {
+  const onde = (especie?: string) => {
+    const indice = abertura.blocos.findIndex((b) => b.tipo === "listaDeIlustracoes" && (especie ? !!b.especie && mesmaEspecie(b.especie, especie) : !b.especie));
+    return indice >= 0 ? { naAbertura: true, indice } : { naAbertura: false };
+  };
+  const todas: OpcaoDeLista = { rotulo: "Todas juntas", ...onde() };
+  const porEspecie: OpcaoDeLista[] = especiesDoModelo(modelo).map((especie) => ({ rotulo: tituloDaListaDaEspecie(especie), especie, ...onde(especie) }));
+  const cadaEspecie = valorEfetivo(modelo, "abertura.listas.ilustracoes", "listas")?.texto === "uma para cada espécie";
+  return cadaEspecie ? [...porEspecie, todas] : [todas, ...porEspecie];
 }
 
 /** O resumo com outro idioma: nos idiomas que o Apud conhece, os rótulos são do modelo, então os da pessoa saem. */
@@ -856,13 +895,17 @@ export interface LinhaDaLista {
  * (fica na Prévia). A lista de ilustrações junta figuras, quadros e gráficos;
  * a de tabelas, só as tabelas.
  */
-export function linhasDaLista(blocos: Bloco[], modelo: ModeloResolvido, qual: ListaDaIlustracao): LinhaDaLista[] {
+export function linhasDaLista(blocos: Bloco[], modelo: ModeloResolvido, qual: ListaDaIlustracao, especie?: string): LinhaDaLista[] {
   const separador = (SEPARADORES_DA_IDENTIFICACAO[valorEfetivo(modelo, "ilustracoes.identificacao", "separador")?.texto ?? ""] ?? " – ").trimEnd();
   return numerarIlustracoes(blocos, modelo)
-    .filter((n) => n.lista === qual)
+    .filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)))
     .map((n) => ({ prefixo: `${n.rotulo} ${n.numeroEscrito}${separador}`, titulo: textoSimples(n.bloco.titulo).trim() }));
 }
 
 /** O que a lista diz quando o texto ainda não tem nada para ela. */
-export const listaSemNada = (qual: ListaDaIlustracao) =>
-  qual === "tabelas" ? "Nenhuma tabela no texto ainda: a lista não sai no PDF." : "Nenhuma figura no texto ainda: a lista não sai no PDF.";
+export const listaSemNada = (qual: ListaDaIlustracao, especie?: string) =>
+  qual === "tabelas"
+    ? "Nenhuma tabela no texto ainda: a lista não sai no PDF."
+    : especie
+      ? `Nada com o nome ${especie} no texto ainda: a lista não sai no PDF.`
+      : "Nenhuma figura no texto ainda: a lista não sai no PDF.";
