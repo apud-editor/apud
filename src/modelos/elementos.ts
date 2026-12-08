@@ -503,7 +503,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
   // Etapa 3k-1a: a numeração das páginas como uma lista de partes. Cada parte
   // tem os algarismos, a contagem, se o número aparece (mostrar desde, acima) e
   // o lado e a distância (os do Número da página, que a parte pode mudar). No
-  // Word, cada parte é uma seção (partesDaNumeracao, em conversor/numeracao.ts).
+  // Word, cada parte é uma seção (partesDaNumeracao, em forma/pagina.ts).
   {
     id: "pagina.numero.antesDoTexto",
     nome: "Antes do texto",
