@@ -18,25 +18,27 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **A prévia da primeira vez só mostra a referência completa depois que o processador montou a lista** (14e): uma obra ainda não citada no texto mostra a forma curta. Dentro da janela da nota e no ";" do "@", a prévia continua montada no fim do texto.
    - **O estilo de notas importado não leva o itálico do Apud** em cf., passim e et seq. (14e): o destaque é do estilo.
 
-## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a e a 3n-2b deixaram
-1. **O espaço antes e depois do parágrafo** (3n-2 e 3n-4c, ideia 15): a regra existe no Texto (`espaço antes`, `espaço depois`), mas **o conversor não a lê** (só lê o espaço dos títulos, da citação longa, das ilustrações, das peças e da tabela). A 3n-2 faz o conversor ler (o valor `nenhuma` sai igual aos gabaritos; não vazar para a citação longa, que herda do Texto na APA); a 3n-4c põe as linhas no ⚙ e no painel (o padrão está em `linhaDeEspacoAntesEDepois`, `src/editor/janelinha.ts`, e em `"espaço antes", "espaço depois"` do painel e de `PROPRIEDADES_COM_EXCECAO`). O "só este" do parágrafo muda o .apud (versão nova).
-2. **O tamanho dos títulos por nível** (3n-2 e 3n-4c, ideia 16): o conversor lê um tamanho só (`typst.ts`, `#show heading: set text(size: …)`). A 3n-2 faz o conversor (os níveis 4 e 5 da APA correm no parágrafo; o sumário; o título sem número; os 62 gabaritos); a 3n-4c põe a linha "tamanho" em cada nível, no ⚙ e no painel (hoje `{ p: "tamanho", em: "titulos" }` em `DOS_TITULOS`, `src/modelos/painel.ts`).
-3. **O recuo "sob o texto da alínea" na sub-lista** (3n-2 e 3n-4c, decisão 38, item 7): o recuo da sub-lista passa a depender da largura do marcador do pai (`listaParaTypst`, `alinea` e `Medidas.listas`, em `typst.ts`); a tela precisa de um valor `ou(medida, palavra)` no tipo do recuo (`valores.ts`, `painel-controles.ts`). **Conferido na 3n-2b:** `controleDoValor` (`painel.ts`) não devolve botão para um valor `ou(...)`; as linhas "Destaque, nível 1" a "nível 5" do sumário aparecem sem botão no Painel. O mesmo controle serve às duas.
-4. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
-5. **As telas da 3n-4b que ficaram** (o que foi feito está em `documentos/estado/3n-4b.md`):
+## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a, a 3n-2b e a 3n-2c deixaram
+1. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
+2. **As telas da 3n-4b que ficaram** (o que foi feito está em `documentos/estado/3n-4b.md`):
    - **a miniatura da primeira página do PDF pronto** da capa, da folha de rosto e da página em branco (hoje, o ícone "PDF" e o nome do arquivo): o Apud só lê texto de PDF (`src/pdf/leitor.ts`); desenhar a página pede uma espera nova (um dos dois carregandos, na lista de `src/marca/abelha.test.ts`) e um canvas;
    - **o ⚙ da epígrafe no texto:** o recuo e o tamanho dela vêm da regra da epígrafe da Abertura (Editor de modelo); falta um ⚙ no bloco do texto, se fizer falta no uso;
    - **a "folha que separa" escolhida por apêndice:** hoje a chave do ⚙ vale para todos os apêndices (ou todos os anexos), porque a regra não tem "só este".
 
-6. **As telas da 3n-2a** (3n-4c; o que já existe por dentro está em `documentos/estado/3n-2a.md`):
+3. **As telas da 3n-2a** (3n-4c; o que já existe por dentro está em `documentos/estado/3n-2a.md`):
    - **a ordem das listas por espécie na Abertura:** a lista nova entra depois das que já estão (`adicionarAAbertura`), e não na ordem das espécies do modelo;
    - **o "Chamar de" da figura** é um seletor com todas as espécies do modelo (doze na ABNT); a parte decide se ele pede outro controle;
    - **a identificação e os alinhamentos** (o lugar, o alinhamento dela e o da fonte) aparecem só no Painel; a parte decide se entram no ⚙ da figura e da tabela.
 
-7. **As telas da 3n-2b** (3n-4c; o que já existe por dentro está em `documentos/estado/3n-2b.md`):
+4. **As telas da 3n-2b** (3n-4c; o que já existe por dentro está em `documentos/estado/3n-2b.md`):
    - **marcar um termo do índice:** o menu e o atalho, a forma (o termo como entra no índice, "Freud, Sigmund"), o subcabeçalho e o "nome" (índice onomástico), e a marca à vista no texto. Hoje a marca vai e volta pelo arquivo (`TermoDoIndiceNoEditor`, `src/editor/extensoes.ts`), sem forma na tela;
    - **o bloco do índice:** pôr pelo Inserir e pela "/", escolher a lista (assuntos e nomes, só assuntos, só nomes) e escrever as remissivas ("ver" e "ver também"). Hoje é uma linha só ("Índice: assuntos e nomes · 2 remissivas");
    - **o ⚙ do índice** (página nova) e as regras novas do sumário e das "maiúsculas" do apêndice e do anexo no ⚙ das partes; hoje, só no Painel e no Editor de modelo.
+   - **os botões do "Destaque, nível 1" a "nível 5" do sumário:** o valor é um "ou" (um destaque ou "como no título"), e `controleDoValor` (`src/modelos/painel.ts`) não tem controle para ele; as linhas aparecem sem botão no Painel. Na 3n-2c, o "ou" de uma medida com uma palavra ganhou a lista da medida (o "recuo a mais da sub-lista"); o do destaque ainda não.
+
+5. **As telas da 3n-2c** (3n-4c; o que já existe por dentro está em `documentos/estado/3n-2c.md`): o espaço antes e depois no ⚙ do parágrafo (o padrão está em `linhaDeEspacoAntesEDepois`, `src/editor/janelinha.ts`), o tamanho no ⚙ do título e "sob o texto da alínea" no ⚙ da lista. No Painel e no Editor de modelo, as três já estão.
+
+6. **"Como no texto" no "recuo dos parágrafos seguintes" da citação longa** (achado na 3n-2c): o modelo aceita o valor, mas o conversor para o Typst falha ("não dá valor a “recuo dos parágrafos seguintes” em citacaoLonga"), porque o Texto não tem essa regra; o que se quer é o "recuo da primeira linha" do Texto. Nenhum modelo do Apud usa o valor hoje. A correção é pequena e vale em qualquer parte do conversor (Opus).
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
@@ -105,6 +107,10 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
     - **as maiúsculas só no rótulo:** o título do apêndice e do anexo com o estilo do nível 1 sem "todas em maiúsculas", e o rótulo já escrito em maiúsculas;
     - **o sumário:** o destaque de cada nível nos estilos "Sumário 1" a "Sumário 5" e, com "recuadas por nível", o recuo de cada um;
     - **o índice remissivo:** o campo XE em cada ocorrência ("termo:sub" no subcabeçalho; `\t "ver …"` na remissiva "ver"), o campo INDEX com `\e ", "` (o Word junta as páginas seguidas sozinho) e, no índice geral, os assuntos e os nomes separados por `\f`. As entradas vêm de `entradasDoIndice` (`src/documento/indice.ts`), já na ordem palavra por palavra.
+26. **O texto da 3n-2c** (uma regra por linha; o que o PDF faz está em `src/conversor/typst.ts`):
+    - **o tamanho de cada nível de título:** o tamanho no estilo "Título 1" a "Título 5"; nos níveis 4 e 5 da APA, que correm no parágrafo, o tamanho no pedaço do título; o "só este", como formatação direta no parágrafo do título;
+    - **o espaço antes e depois do parágrafo:** o "Espaçamento antes" e "depois" do estilo do parágrafo (o Word já soma os dois entre parágrafos, como o Apud faz); o "só este", como formatação direta. No Typst, o espaço some no alto da página e, ao lado de um bloco que não é parágrafo, vale o maior dos dois; no Word, o espaço antes fica no alto da página (a opção de compatibilidade "suprimir o espaço antes depois de uma quebra de página" faz como o Typst) e soma com o do bloco vizinho: a etapa 6 confere se a diferença aparece;
+    - **a sub-lista sob o texto da alínea:** o recuo do nível 2 da lista igual ao recuo do texto do nível 1 (o "recuo deslocado" do marcador de cima).
 
 ## Polimento (decisão 26; desde a decisão 39, só o acabamento do que já existe)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
@@ -164,6 +170,10 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 13. **Reconhecer a lei escrita à mão na forma da APA** (5g-3): "(Lei nº 13.840, 2019)" e "Lei nº 13.840 (2019)". O reconhecimento não sabe o modelo do trabalho (ele recebe só as obras), e reconhecer essa forma num trabalho em ABNT faria o Tab trocar o texto por outra coisa. Ficou de fora; para fazer, o reconhecimento precisa saber se o modelo cita a lei pelo título (`entraPeloTitulo`, src/citacoes/motor.ts) e ser refeito quando o modelo troca.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **Da 3n-2c:**
+  - o espaço antes do parágrafo some no alto da página (o Word, por padrão, o mantém); ao lado de um bloco que não é parágrafo (um título, uma citação longa, uma figura), vale o maior dos dois espaços, e não a soma;
+  - um `.apudmodelo` antigo que escreve o espaço do Texto e vem de outro modelo da pessoa que não veio junto: a citação longa e as palavras-chave ficam como estão (não dá para saber se elas herdavam o espaço); o parágrafo fica sem espaço, como antes;
+  - na ABNT, um título com tamanho diferente do texto mostra "fora da norma": a regra do tamanho é fixa na ABNT (NBR 14724:2024, 12 pt).
 - **Da 3n-2b:**
   - o índice não põe o "(continuação)" quando os subcabeçalhos de um termo passam para a página seguinte, nem as letras ou as entradas no alto da página: a NBR 6034:2004 diz que os dois são opcionais ("pode");
   - o índice mostra a página, e não o número da seção no lugar dela (a NBR 6034 aceita os dois);
@@ -294,3 +304,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 28. **As telas da 3n-4b** (o passo a passo está em `documentos/estado/3n-4b.md`): o Fundo da página no Editor de modelo (a imagem escolhida liga "todas as páginas" sozinha); "Ocupar as duas colunas" na figura do artigo em duas colunas; a epígrafe escrita no texto (Enter da frase à autoria) e a página em branco com "mostrar o número"; duas páginas em branco na Abertura, movidas pela alça, pelas setas e pelo ⚙; a "Folha que separa" no ⚙ do apêndice e do anexo; as linhas da Univali no ⚙ das peças; e a seção "Artigo" nas Configurações › Dados.
 29. **As ilustrações da 3n-2a** (o passo a passo está em `documentos/estado/3n-2a.md`): o trabalho de exemplo de `testes/exemplos/ilustracoes-por-dentro.apud` (as três listas, o mapa com a identificação embaixo e a fonte da tabela à direita); o "Chamar de" com as doze espécies da ABNT; uma "Lista de gráficos" posta pelo "+ Adicionar à abertura"; o "só esta figura" e o alinhamento de todas pelo Painel; e um trabalho antigo em ABNT, com o aviso "o modelo mudou" e o PDF igual.
 30. **O sumário, o índice, o apêndice e os separadores da 3n-2b** (o passo a passo está em `documentos/estado/3n-2b.md`): o trabalho de exemplo de `testes/exemplos/indice-por-dentro.apud` (o índice geral na Prévia, os links das páginas, a Estrutura e as páginas que mudam sozinhas); o apêndice de um trabalho seu em ABNT com o travessão longo depois de aceitar "o modelo mudou"; as maiúsculas só no rótulo e o sumário recuado num modelo seu, pelo Editor de modelo; um trabalho seu em APA, igual.
+31. **O texto da 3n-2c** (o passo a passo está em `documentos/estado/3n-2c.md`): o trabalho de exemplo de `testes/exemplos/texto-por-dentro.apud` (os títulos de nível 1 e 2 maiores, um título só de 16 pt, o espaço entre os parágrafos, as 2 linhas antes de um parágrafo só e a sub-lista sob o texto da alínea, na Prévia); as linhas novas no Painel do trabalho (o espaço do parágrafo com "só este", o tamanho do título, "sob o texto da alínea"); e um trabalho seu em ABNT e um em APA, com o aviso "o modelo mudou" e o PDF igual.
