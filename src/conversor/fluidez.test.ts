@@ -5,6 +5,7 @@
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { describe, expect, it } from "vitest";
+import { montarNoModeloDaPessoa } from "../../scripts/pdf-de-teste";
 import { carregarModelo, carregarNorma, documentoDeProva } from "../../scripts/prova-lib";
 import type { Bloco, CitacaoLonga, Documento } from "../documento/modelo";
 import { alturaDaLinhaEmPontos, espacoEmPontos, paragrafosDaCitacaoNoWord } from "./fluidez";
@@ -81,6 +82,14 @@ describe("a citação longa de vários parágrafos (3m-1)", () => {
     expect(ajustada).toContain("first-line-indent: (amount: 1.25cm, all: false)");
     const soEsta = codigo(documento({ ...lei, excecoes: { "recuo dos parágrafos seguintes": "2 cm" } }));
     expect(soEsta).toContain("first-line-indent: (amount: 2cm, all: false)");
+  });
+
+  it("“como no texto” no recuo dos seguintes segue o recuo da primeira linha do Texto, no modelo, no trabalho e no “só esta”", () => {
+    expect(() => montarNoModeloDaPessoa("abnt.txt", [["citacaoLonga", "recuo dos parágrafos seguintes", "como no texto"]])).not.toThrow();
+    const ajustada = codigo(documento(lei), "abnt.txt", { "Citação longa › recuo dos parágrafos seguintes": "como no texto" });
+    expect(ajustada).toContain("first-line-indent: (amount: 1.25cm, all: false)");
+    const soEsta = codigo(documento({ ...lei, excecoes: { "recuo dos parágrafos seguintes": "como no texto" } }), "apa.txt");
+    expect(soEsta).toContain("first-line-indent: (amount: 1.27cm, all: false)");
   });
 
   it("o ponto final vai no último parágrafo, onde fica a chamada", () => {
@@ -168,5 +177,7 @@ describe("para o Word (etapa 6)", () => {
     expect(paragrafosDaCitacaoNoWord(lei, abnt).map((p) => p.primeiraLinha)).toEqual([0, 0, 0]);
     expect(paragrafosDaCitacaoNoWord({ ...lei, excecoes: { "recuo dos parágrafos seguintes": "2 cm" } }, abnt).map((p) => p.primeiraLinha)).toEqual([0, 2, 2]);
     expect(paragrafosDaCitacaoNoWord(lei, apa)[1].trechos).toEqual(lei.paragrafos[1]);
+    const comoNoTexto = carregarNorma("abnt.txt", { "Citação longa › recuo dos parágrafos seguintes": "como no texto" }).modelo;
+    expect(paragrafosDaCitacaoNoWord(lei, comoNoTexto).map((p) => p.primeiraLinha)).toEqual([0, 1.25, 1.25]);
   });
 });

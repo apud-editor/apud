@@ -287,3 +287,6 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **A maiúscula no título do apêndice e do anexo** (decisão 38, item 4): conferida na NBR 14724:2024 (o título todo em maiúsculas) e com a regra nova "maiúsculas: no título todo | só no rótulo".
 - **O sumário com estilo e recuo próprios** (decisão 37, ideia 20): o destaque de cada nível e as entradas recuadas por nível, por dentro; os botões do destaque ficam na 3n-4c.
 - **O índice remissivo** (decisão 37, ideia 35; NBR 6034:2004): a marca do termo no texto e o bloco do índice depois do texto, com os assuntos e os nomes, os subcabeçalhos, o "ver", o "ver também" e as páginas que mudam sozinhas, por dentro; as telas ficam na 3n-4c.
+
+## Resolvidas na correção do "como no texto" no recuo dos parágrafos seguintes, entre a 3n-2b e a 3n-2c (08/12/2026)
+- **O "como no texto" no recuo dos parágrafos seguintes da citação longa quebrava o PDF e o Word** (achado na 3n-2c, ao mostrar a linha no Painel): a herança procurava no Texto a mesma regra, que ele não tem; agora segue o recuo da primeira linha do Texto, no modelo, nas escolhas do trabalho e no "só esta".
