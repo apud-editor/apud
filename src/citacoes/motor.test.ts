@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { carregarNorma } from "../../scripts/prova-lib";
 import { criarMotor, pedacosComoTexto, type Aviso } from "./motor";
-import { posicionarEnfase } from "../conversor/typst";
+import { posicionarEnfase } from "./enfase";
 import { documentoVazio, type Autor, type Citacao, type Documento, type ObraCitada, type Referencia } from "../documento/modelo";
 
 const pessoa = (nome: string): Autor => {

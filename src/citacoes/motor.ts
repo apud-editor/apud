@@ -276,6 +276,23 @@ interface Obra {
   item: ItemCsl;
 }
 
+/**
+ * O motor das citações do texto: o do Apud, ou, num estilo importado (4a-3b),
+ * um que devolve as citações prontas do processador, cada uma achada pela
+ * própria citação (as mesmas peças do documento, na ordem de citacoesDoTexto).
+ */
+export function comAsCitacoesProntas(motor: Motor, doc: Documento, prontas: CitacaoMontada[] | undefined): Motor {
+  if (motor.origem !== "estilo") return motor;
+  const citacoes = citacoesDoTexto(doc.blocos);
+  if (!prontas) {
+    if (!citacoes.length) return motor;
+    throw new Error("faltam as citações prontas do estilo importado (citacoes/do-estilo.ts) para escrever o texto");
+  }
+  if (prontas.length !== citacoes.length) throw new Error("as citações prontas do estilo importado não batem com as do texto");
+  const porCitacao = new Map(citacoes.map((c, i) => [c, prontas[i]]));
+  return { ...motor, montar: (c, forma, lugar) => porCitacao.get(c) ?? motor.montar(c, forma, lugar) };
+}
+
 /** Prepara o motor de citações de um trabalho. */
 export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
   const regras = new LeitorDeCitacoes(perfil);

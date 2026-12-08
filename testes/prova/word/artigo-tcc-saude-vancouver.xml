@@ -1,0 +1,1014 @@
+<!-- avisos: nenhum -->
+<!-- word/document.xml -->
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:aink="http://schemas.microsoft.com/office/drawing/2016/ink" xmlns:am3d="http://schemas.microsoft.com/office/drawing/2017/model3d" xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex" xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml" xmlns:w16sdtdh="http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex">
+  <w:body>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Introdução</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">A hipertensão arterial é uma das doenças crônicas mais comuns no Brasil e uma das principais causas de internação e de morte por doenças do coração </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(1,2)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Os dados da Pesquisa Nacional de Saúde mostram que cerca de um em cada quatro adultos refere o diagnóstico </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(3)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. O controle da pressão, no entanto, depende de um tratamento contínuo, e a adesão a ele continua baixa </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(4–6)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">A Organização Mundial da Saúde descreve a doença como “um assassino silencioso, que avança sem sintomas” </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(2, tradução nossa)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Para </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Prado e Matos</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(7)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, o acompanhamento na atenção primária é o lugar natural desse cuidado, porque permite o vínculo e a continuidade. A Lei nº 8.080, que organiza o Sistema Único de Saúde, já previa a integralidade da assistência </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(8)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Este trabalho tem como objetivo descrever as estratégias de apoio à adesão ao tratamento da hipertensão usadas em unidades básicas de saúde.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Método</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Trata-se de uma revisão narrativa da literatura. Foram incluídos artigos, livros, capítulos, teses e documentos oficiais publicados entre 2015 e 2024, em português e em inglês. A apresentação do trabalho segue a norma de trabalhos acadêmicos </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(9)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, e os termos técnicos seguem o dicionário de referência da área </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(10)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Resultados e discussão</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading2"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">A adesão ao tratamento</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Barroso e Souza</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(4)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> mostram que a adesão melhora quando a equipe explica o tratamento e combina as metas com a pessoa. O mesmo achado aparece nos estudos com idosos </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(5)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> e na tese de </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Almeida</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(11)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, que acompanhou pessoas com hipertensão durante um ano.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Rocha</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(12)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> resume assim o papel da equipe:</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="CitacaoLonga"/>
+        <w:ind w:left="2268" w:firstLine="0"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">O cuidado da pessoa com hipertensão não termina na consulta. Ele continua na visita domiciliar, no grupo de educação em saúde e na conversa com o agente comunitário, que conhece a família e o território </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(12, grifo nosso)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading2"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">As estratégias da equipe</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">As visitas domiciliares reduziram a pressão média dos participantes em seis meses </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(6)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Os grupos de educação em saúde também mostraram bons resultados </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(13)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. A ideia de que pequenas mudanças em toda a população previnem mais do que grandes mudanças em poucas pessoas </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Rose, 1985 </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">apud</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> 7)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> continua a orientar essas ações.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Considerações finais</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">As estratégias que aproximam a equipe da pessoa, como a visita domiciliar e os grupos, são as que mais favorecem a adesão </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(4,6,13)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. A atenção primária, garantida pela lei </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(8)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, é o lugar desse cuidado.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloSemNumero"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">REFERÊNCIAS</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">1. Brasil. Ministério da Saúde. Hipertensão arterial [Internet]. Brasília, DF: Ministério da Saúde; 2024 [citado 30 de novembro de 2026]. Disponível em: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink1">
+        <w:r>
+          <w:t xml:space="preserve">https://saude.example.gov.br/hipertensao</w:t>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">2. World Health Organization. Global report on hypertension: the race against a silent killer. Geneva: WHO; 2023.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">3. Instituto Brasileiro de Geografia e Estatística. Pesquisa Nacional de Saúde 2019: microdados [1 arquivo CSV]. Rio de Janeiro: IBGE; 2020 [citado 30 de novembro de 2026]. Disponível em: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink2">
+        <w:r>
+          <w:t xml:space="preserve">https://dados.example.org/pns2019</w:t>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">4. Barroso WK, Souza AL. Adesão ao tratamento anti-hipertensivo na atenção primária: uma revisão integrativa. Revista de Saúde Coletiva. junho de 2021;31(2):1–12. doi:</w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink3">
+        <w:r>
+          <w:t xml:space="preserve">10.0000/rsc.2021.0312</w:t>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">5. Nunes C, Teixeira R, Moraes J. Fatores associados ao controle da pressão arterial em idosos. Cadernos de Saúde Pública. 2019;35(4):45–58.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">6. Oliveira M, Campos D, Ribeiro P, Santos H, Ferreira L, Gomes A, et al. Visitas domiciliares e controle da hipertensão: ensaio comunitário. Revista Brasileira de Medicina de Família e Comunidade. março de 2022;17(44):210–9.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">7. Prado H, Matos C. Medicina de família e comunidade: princípios e prática. 3º ed. Porto Alegre: Artmed; 2020.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">8. Brasil. Lei nº 8.080, de 19 de setembro de 1990. Brasília, DF: Presidência da República; 1990.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">9. Associação Brasileira de Normas Técnicas. Informação e documentação: trabalhos acadêmicos: apresentação. 3º ed. Rio de Janeiro: ABNT; 2011.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">10. Hipertensão. Em: Dicionário de termos técnicos de saúde. 2º ed. São Paulo: Manole; 2015. p. 212.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">11. Almeida RC. Autocuidado e adesão terapêutica em pessoas com hipertensão [Tese (Doutorado em Enfermagem)]. [Florianópolis]: Universidade Federal de Santa Catarina; 2020.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">12. Rocha B. O cuidado da pessoa com hipertensão. Em: Lemos F, Araújo T, organizadores. Tratado de atenção primária à saúde. São Paulo: Hucitec; 2018. p. 301–22.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">13. Lima O, Duarte S. Grupos de educação em saúde para pessoas com hipertensão. Em: Anais do Congresso Brasileiro de Saúde Coletiva. Curitiba: Abrasco; 2017. p. 88–90.</w:t>
+      </w:r>
+    </w:p>
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+      <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/>
+      <w:pgNumType/>
+      <w:docGrid w:linePitch="360"/>
+    </w:sectPr>
+  </w:body>
+</w:document>
+<!-- word/styles.xml -->
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles mc:Ignorable="w14 w15" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+        <w:lang w:val="pt-BR"/>
+      </w:rPr>
+    </w:rPrDefault>
+    <w:pPrDefault>
+      <w:pPr>
+        <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
+      </w:pPr>
+    </w:pPrDefault>
+  </w:docDefaults>
+  <w:style w:type="table" w:styleId="TableNormal" w:default="true">
+    <w:name w:val="Normal Table"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:tblPr>
+      <w:tblInd w:type="dxa" w:w="0"/>
+      <w:tblCellMar>
+        <w:top w:type="dxa" w:w="0"/>
+        <w:left w:type="dxa" w:w="108"/>
+        <w:bottom w:type="dxa" w:w="0"/>
+        <w:right w:type="dxa" w:w="108"/>
+      </w:tblCellMar>
+    </w:tblPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Title">
+    <w:name w:val="Title"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:rPr>
+      <w:sz w:val="56"/>
+      <w:szCs w:val="56"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading6">
+    <w:name w:val="Heading 6"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:rPr>
+      <w:color w:val="1F4D78"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Strong">
+    <w:name w:val="Strong"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="ListParagraph">
+    <w:name w:val="List Paragraph"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Caption">
+    <w:name w:val="caption"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="35"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:spacing w:after="200"/>
+    </w:pPr>
+    <w:rPr>
+      <w:i/>
+      <w:iCs/>
+      <w:color w:val="44546A" w:themeColor="dark2"/>
+      <w:sz w:val="18"/>
+      <w:szCs w:val="18"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC1">
+    <w:name w:val="toc 1"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC2">
+    <w:name w:val="toc 2"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="240"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC3">
+    <w:name w:val="toc 3"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="480"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC4">
+    <w:name w:val="toc 4"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="720"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC5">
+    <w:name w:val="toc 5"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="960"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC6">
+    <w:name w:val="toc 6"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="1200"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC7">
+    <w:name w:val="toc 7"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="1440"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC8">
+    <w:name w:val="toc 8"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="1680"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC9">
+    <w:name w:val="toc 9"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="1920"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="Hyperlink">
+    <w:name w:val="Hyperlink"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:uiPriority w:val="99"/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:color w:val="0563C1"/>
+      <w:u w:val="single"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="FootnoteTextChar">
+    <w:name w:val="Footnote Text Char"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:link w:val="FootnoteText"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="EndnoteReference">
+    <w:name w:val="endnote reference"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:vertAlign w:val="superscript"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="EndnoteText">
+    <w:name w:val="endnote text"/>
+    <w:basedOn w:val="Normal"/>
+    <w:link w:val="EndnoteTextChar"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="0" w:line="240" w:lineRule="auto"/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="EndnoteTextChar">
+    <w:name w:val="Endnote Text Char"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:link w:val="EndnoteText"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="LineNumber">
+    <w:name w:val="line number"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Normal" w:default="1">
+    <w:name w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
+      <w:ind w:firstLine="709"/>
+      <w:jc w:val="both"/>
+    </w:pPr>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+      <w:lang w:val="pt-BR"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1">
+    <w:name w:val="Heading 1"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="0"/>
+        <w:numId w:val="2"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="0"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+      <w:caps/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2">
+    <w:name w:val="Heading 2"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="1"/>
+        <w:numId w:val="2"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="1"/>
+    </w:pPr>
+    <w:rPr>
+      <w:caps/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading3">
+    <w:name w:val="Heading 3"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="2"/>
+        <w:numId w:val="2"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="2"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading4">
+    <w:name w:val="Heading 4"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="3"/>
+        <w:numId w:val="2"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="3"/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading5">
+    <w:name w:val="Heading 5"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="4"/>
+        <w:numId w:val="2"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="4"/>
+    </w:pPr>
+    <w:rPr>
+      <w:i/>
+      <w:iCs/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TituloSemNumero">
+    <w:name w:val="Título sem número"/>
+    <w:basedOn w:val="Heading1"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:numPr>
+        <w:ilvl w:val="0"/>
+        <w:numId w:val="0"/>
+      </w:numPr>
+      <w:jc w:val="center"/>
+      <w:outlineLvl w:val="0"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TituloForaDoSumario">
+    <w:name w:val="Título fora do sumário"/>
+    <w:basedOn w:val="TituloSemNumero"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:outlineLvl w:val="9"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="CitacaoLonga">
+    <w:name w:val="Citação longa"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:spacing w:after="414" w:before="414" w:line="240" w:lineRule="auto"/>
+      <w:ind w:left="2268" w:firstLine="0"/>
+      <w:contextualSpacing/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Bibliography">
+    <w:name w:val="Bibliography"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Bibliography"/>
+    <w:pPr>
+      <w:spacing w:after="276" w:before="0" w:line="240" w:lineRule="auto"/>
+      <w:ind w:left="0" w:hanging="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Alinea">
+    <w:name w:val="Alínea"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Alinea"/>
+    <w:pPr>
+      <w:spacing w:line="360" w:lineRule="auto"/>
+      <w:ind w:firstLine="0"/>
+      <w:jc w:val="both"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Epigrafe">
+    <w:name w:val="Epígrafe"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:ind w:firstLine="0"/>
+      <w:jc w:val="both"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="FootnoteText">
+    <w:name w:val="footnote text"/>
+    <w:basedOn w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
+      <w:ind w:firstLine="0"/>
+      <w:jc w:val="both"/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="FootnoteReference">
+    <w:name w:val="footnote reference"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:uiPriority w:val="99"/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:vertAlign w:val="superscript"/>
+    </w:rPr>
+  </w:style>
+</w:styles>
+<!-- word/numbering.xml -->
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:numbering mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+  <w:abstractNum w:abstractNumId="1" w15:restartNumberingAfterBreak="0">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    <w:lvl w:ilvl="0" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="1" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="○"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="1440" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="2" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="■"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="2160" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="3" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="2880" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="4" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="○"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="3600" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="5" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="■"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="4320" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="6" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="5040" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="7" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="5760" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="8" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="6480" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+  </w:abstractNum>
+  <w:abstractNum w:abstractNumId="2" w15:restartNumberingAfterBreak="0">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    <w:lvl w:ilvl="0" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading1"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+    <w:lvl w:ilvl="1" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading2"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1.%2"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+    <w:lvl w:ilvl="2" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading3"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1.%2.%3"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+    <w:lvl w:ilvl="3" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading4"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1.%2.%3.%4"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+    <w:lvl w:ilvl="4" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading5"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1.%2.%3.%4.%5"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+  </w:abstractNum>
+  <w:num w:numId="1">
+    <w:abstractNumId w:val="1"/>
+    <w:lvlOverride w:ilvl="0">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+  </w:num>
+  <w:num w:numId="2">
+    <w:abstractNumId w:val="2"/>
+    <w:lvlOverride w:ilvl="0">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="1">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="2">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="3">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="4">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+  </w:num>
+</w:numbering>

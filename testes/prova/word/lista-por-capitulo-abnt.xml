@@ -1,0 +1,1845 @@
+<!-- avisos: Um bloco do tipo “figura” (o 13º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo. | Um bloco do tipo “tabela” (o 16º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo. -->
+<!-- word/document.xml -->
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:aink="http://schemas.microsoft.com/office/drawing/2016/ink" xmlns:am3d="http://schemas.microsoft.com/office/drawing/2017/model3d" xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex" xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml" xmlns:w16sdtdh="http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex">
+  <w:body>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Introdução</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">O acolhimento é a primeira forma de cuidado oferecida a quem chega a um serviço de saúde mental </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Silva, 2019, p. 15)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Segundo </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Lima, Costa e Reis (2018)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, ele começa antes da primeira consulta. A Lei da Reforma Psiquiátrica redirecionou o modelo assistencial para serviços abertos </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Brasil, 2001)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Este relato está dividido em três partes:</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Alinea"/>
+        <w:numPr>
+          <w:ilvl w:val="0"/>
+          <w:numId w:val="2"/>
+        </w:numPr>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">a descrição do serviço e das atividades;</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Alinea"/>
+        <w:numPr>
+          <w:ilvl w:val="0"/>
+          <w:numId w:val="2"/>
+        </w:numPr>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">a discussão sobre o acolhimento, que se divide em:</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Alinea"/>
+        <w:numPr>
+          <w:ilvl w:val="1"/>
+          <w:numId w:val="2"/>
+        </w:numPr>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">escuta inicial;</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Alinea"/>
+        <w:numPr>
+          <w:ilvl w:val="1"/>
+          <w:numId w:val="2"/>
+        </w:numPr>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">encaminhamento;</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Alinea"/>
+        <w:numPr>
+          <w:ilvl w:val="0"/>
+          <w:numId w:val="2"/>
+        </w:numPr>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">as considerações finais.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">REFERÊNCIAS</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">BRASIL. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Lei nº 10.216, de 6 de abril de 2001</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Dispõe sobre a proteção e os direitos das pessoas portadoras de transtornos mentais e redireciona o modelo assistencial em saúde mental. Brasília, DF: Presidência da República, 2001. Disponível em: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink1">
+        <w:r>
+          <w:t xml:space="preserve">https://www.planalto.gov.br/ccivil_03/leis/leis_2001/l10216.htm</w:t>
+        </w:r>
+      </w:hyperlink>
+      <w:r>
+        <w:t xml:space="preserve">. Acesso em: 15 maio 2025.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">LIMA, Ana; COSTA, Bruno; REIS, Carla. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Saúde mental na atenção básica</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Porto Alegre: Artmed, 2018.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">SILVA, João Pedro. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Psicologia clínica</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: fundamentos e prática. 2. ed. Petrópolis: Vozes, 2019.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Desenvolvimento</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading2"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">O serviço de saúde mental</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">O serviço atende adultos com sofrimento psíquico intenso e segue as diretrizes da formação em psicologia </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Associação Brasileira de Ensino de Psicologia, 2023)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Dados nacionais mostram a distribuição dos profissionais pelo país </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(INPSI, 2011)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rStyle w:val="FootnoteReference"/>
+        </w:rPr>
+        <w:footnoteReference w:id="1"/>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading3"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Atividades realizadas</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading4"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Escuta inicial</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading5"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Primeiros contatos</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Nos primeiros contatos, a escuta qualificada orienta a conduta da equipe </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Souza, 2020a, 2020b)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Uma usuária descreveu assim a chegada ao serviço: “aqui ninguém me apressou” </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Usuária A)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. O supervisor lembrou que o primeiro atendimento define o vínculo </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(R. Melo, comunicação pessoal, 3 de março de 2026)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading4"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Encaminhamento</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">A rede de atenção psicossocial depende da articulação entre serviços </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Costa, 2021, p. 12)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. A avaliação inicial pode usar instrumentos padronizados </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Alves; Brito; Cunha; Dias, 2022)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, com cuidado para não reduzir o sujeito ao diagnóstico, como lembram </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Alves, Brito, Cunha e Dias (2022, p. 40)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading2"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">O acolhimento como prática clínica</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Para </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Dias e Lopes (2025, p. 4)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, o vínculo terapêutico se constrói “na regularidade do encontro e na confiança de que o serviço estará lá” </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Dias; Lopes, 2025, p. 4)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Grupos terapêuticos também favorecem esse vínculo </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Ferraz, 2024)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">O conceito de pulsão já aparecia nos primeiros textos metapsicológicos </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Freud, 1915 </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">apud</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> Costa, 2021, p. 12)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. A diferença entre psicopatologia e psicoterapia também é discutida por autores com o mesmo sobrenome </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Silva, J., 2021; Silva, M., 2021)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. A pesquisa clínica tem uma longa tradição de orientação não diretiva </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Rudio, 2002, 2003)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="CitacaoLonga"/>
+        <w:ind w:left="2268" w:firstLine="0"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">O acolhimento não é uma etapa, um lugar ou uma pessoa: é uma postura ética que atravessa todo o serviço. Ele exige que cada profissional se pergunte, a cada atendimento, o que aquela pessoa precisa e o que o serviço pode oferecer, sem reduzir o sofrimento a uma queixa a ser triada e encaminhada </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Silva, 2019, p. 47, grifo nosso)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">A supervisão clínica ajuda o estagiário a “sustentar o não saber diante do sofrimento do outro” </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Smith, 2019, p. 4, tradução nossa)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Técnicas cognitivas podem complementar a escuta </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Garcia, 2015, local. 7)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Na universidade, o sofrimento psíquico de estudantes tem crescido </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Morais, 2024)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. As normas de trabalhos acadêmicos também orientam como relatar essas experiências </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Guia [...], 2025, p. 3)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Relatos antigos de internação ajudam a entender o modelo que a reforma superou </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Moura, [201-?])</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, assim como cartas e diários de profissionais </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Nunes, 2016; Pinto, 2017)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">A população em situação de rua cresceu na última década </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Nogueira, 2023)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, e a proteção social a esse grupo ainda é frágil </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Freitas, 2017)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Discursos de gestores circulam em redes sociais </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Prado, 2025)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> e na imprensa </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Abrigo [...], 2024)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, e já foram estudados em eventos científicos </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Teles; Andrade, 2024)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">REFERÊNCIAS</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">ABRIGO municipal amplia vagas no inverno. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Jornal do Litoral</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, Itajaí, 3 jul. 2024. Disponível em: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink2">
+        <w:r>
+          <w:t xml:space="preserve">https://jornaldolitoral.example.org/abrigo</w:t>
+        </w:r>
+      </w:hyperlink>
+      <w:r>
+        <w:t xml:space="preserve">. Acesso em: 3 jul. 2024.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">ALVES, Ana Maria; BRITO, Bruno; CUNHA, Carla; DIAS, Davi. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Avaliação psicológica</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. São Paulo: Summus, 2022.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">ASSOCIAÇÃO BRASILEIRA DE ENSINO DE PSICOLOGIA. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Diretrizes para o estágio em psicologia</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Brasília: ABEP, 2023.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">COSTA, Helena. O acolhimento no serviço de saúde mental. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">In</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: MELO, Rui; NUNES, Sara (org.). </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Psicologia e saúde coletiva</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: práticas no SUS. Porto Alegre: Artmed, 2021. p. 9-30.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">DIAS, Eva; LOPES, Ivo. Vínculo terapêutico na atenção psicossocial. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Psicologia em Estudo</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, Maringá, v. 10, n. 2, p. 1-15, mar. 2025. DOI: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink3">
+        <w:r>
+          <w:t xml:space="preserve">10.0000/pe.2025.0102</w:t>
+        </w:r>
+      </w:hyperlink>
+      <w:r>
+        <w:t xml:space="preserve">. Disponível em: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink4">
+        <w:r>
+          <w:t xml:space="preserve">https://doi.org/10.0000/pe.2025.0102</w:t>
+        </w:r>
+      </w:hyperlink>
+      <w:r>
+        <w:t xml:space="preserve">. Acesso em: 15 maio 2025.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">FERRAZ, Lia. Grupos terapêuticos com adolescentes. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Revista Brasileira de Psicoterapia</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, Porto Alegre, v. 26, e2024017, 2024.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">FREITAS, Lucas Moreira de. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">A proteção social à população em situação de rua</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: entre o direito e a tutela. 2017. 312 f. Tese (Doutorado em Serviço Social) – Universidade Estadual de Londrina, Londrina, 2017. Disponível em: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink5">
+        <w:r>
+          <w:t xml:space="preserve">https://repositorio.example.org/freitas2017</w:t>
+        </w:r>
+      </w:hyperlink>
+      <w:r>
+        <w:t xml:space="preserve">. Acesso em: 20 maio 2026.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">GARCIA, Paulo. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Terapia cognitiva</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Novo Hamburgo: Sinopsys, 2015.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">GUIA de normalização de trabalhos acadêmicos. Curitiba: Editora Universitária, 2025.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">INPSI. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Censo da psicologia no Brasil</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Rio de Janeiro: INPSI, 2011.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">MORAIS, Tânia. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Saúde mental de estudantes universitários</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. São Paulo: Portal Psicologia Hoje, 2 maio 2024. Disponível em: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink6">
+        <w:r>
+          <w:t xml:space="preserve">https://psicologiahoje.example.org/saude-mental-estudantes</w:t>
+        </w:r>
+      </w:hyperlink>
+      <w:r>
+        <w:t xml:space="preserve">. Acesso em: 15 maio 2025.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">MOURA, Lúcia. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Memórias do hospício</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">[S. l.]</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: Livraria Central, [201-?].</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">NOGUEIRA, Marcos. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Estimativa da população em situação de rua no Brasil</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Brasília: Instituto de Pesquisa Social, 2023. (Nota Técnica, n. 103).</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">NUNES, Teresa. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Diário de campo</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">[S. l.: s. n.]</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, 2016.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">PINTO, Rosa. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Cartas a uma jovem terapeuta</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Recife: </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">[s. n.]</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, 2017.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">PRADO, Juliana. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Acolhimento na orla: nossa equipe está nas ruas</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">[S. l.]</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">, 16 fev. 2025. Instagram: @juprado. Disponível em: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink7">
+        <w:r>
+          <w:t xml:space="preserve">https://www.instagram.com/reel/exemplo/</w:t>
+        </w:r>
+      </w:hyperlink>
+      <w:r>
+        <w:t xml:space="preserve">. Acesso em: 20 maio 2026.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">RUDIO, Franz. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Introdução ao projeto de pesquisa</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Petrópolis: Vozes, 2002.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">RUDIO, Franz. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Orientação não diretiva</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Petrópolis: Vozes, 2003.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">SILVA, João Pedro. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Psicologia clínica</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: fundamentos e prática. 2. ed. Petrópolis: Vozes, 2019.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">SILVA, José. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Psicopatologia descritiva</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Barueri: Manole, 2021.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">SILVA, Marta. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Psicoterapia breve</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Barueri: Manole, 2021.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">SMITH, John. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Clinical supervision in practice</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. New York: Northfield Press, 2019.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">SOUZA, Maria. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Clínica ampliada</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. São Paulo: Hucitec, 2020a.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">SOUZA, Maria. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Escuta qualificada</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. São Paulo: Hucitec, 2020b.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">TELES, Luísa; ANDRADE, Marcos. Categorizações de pessoas em situação de rua. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">In</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: SEMINÁRIO DE POLÍTICAS PÚBLICAS, 20., 2024, Diamantina. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Anais</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> [...]. Belo Horizonte: Editora do Seminário, 2024. p. 15-30. Disponível em: </w:t>
+      </w:r>
+      <w:hyperlink w:history="1" r:id="rIdLink8">
+        <w:r>
+          <w:t xml:space="preserve">https://anais.example.org/teles2024.pdf</w:t>
+        </w:r>
+      </w:hyperlink>
+      <w:r>
+        <w:t xml:space="preserve">. Acesso em: 20 maio 2026.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Considerações finais</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">O estágio mostrou que o acolhimento é uma prática de toda a equipe </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Lima; Costa; Reis, 2018; Silva, 2019)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">REFERÊNCIAS</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">LIMA, Ana; COSTA, Bruno; REIS, Carla. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Saúde mental na atenção básica</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">. Porto Alegre: Artmed, 2018.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Bibliography"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">SILVA, João Pedro. </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Psicologia clínica</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: fundamentos e prática. 2. ed. Petrópolis: Vozes, 2019.</w:t>
+      </w:r>
+    </w:p>
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+      <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="708" w:footer="708" w:gutter="0"/>
+      <w:pgNumType/>
+      <w:docGrid w:linePitch="360"/>
+    </w:sectPr>
+  </w:body>
+</w:document>
+<!-- word/styles.xml -->
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles mc:Ignorable="w14 w15" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>
+        <w:sz w:val="24"/>
+        <w:szCs w:val="24"/>
+        <w:lang w:val="pt-BR"/>
+      </w:rPr>
+    </w:rPrDefault>
+    <w:pPrDefault>
+      <w:pPr>
+        <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
+      </w:pPr>
+    </w:pPrDefault>
+  </w:docDefaults>
+  <w:style w:type="table" w:styleId="TableNormal" w:default="true">
+    <w:name w:val="Normal Table"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:tblPr>
+      <w:tblInd w:type="dxa" w:w="0"/>
+      <w:tblCellMar>
+        <w:top w:type="dxa" w:w="0"/>
+        <w:left w:type="dxa" w:w="108"/>
+        <w:bottom w:type="dxa" w:w="0"/>
+        <w:right w:type="dxa" w:w="108"/>
+      </w:tblCellMar>
+    </w:tblPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Title">
+    <w:name w:val="Title"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:rPr>
+      <w:sz w:val="56"/>
+      <w:szCs w:val="56"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading6">
+    <w:name w:val="Heading 6"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:rPr>
+      <w:color w:val="1F4D78"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Strong">
+    <w:name w:val="Strong"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="ListParagraph">
+    <w:name w:val="List Paragraph"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Caption">
+    <w:name w:val="caption"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="35"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:spacing w:after="200"/>
+    </w:pPr>
+    <w:rPr>
+      <w:i/>
+      <w:iCs/>
+      <w:color w:val="44546A" w:themeColor="dark2"/>
+      <w:sz w:val="18"/>
+      <w:szCs w:val="18"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC1">
+    <w:name w:val="toc 1"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC2">
+    <w:name w:val="toc 2"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="240"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC3">
+    <w:name w:val="toc 3"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="480"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC4">
+    <w:name w:val="toc 4"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="720"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC5">
+    <w:name w:val="toc 5"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="960"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC6">
+    <w:name w:val="toc 6"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="1200"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC7">
+    <w:name w:val="toc 7"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="1440"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC8">
+    <w:name w:val="toc 8"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="1680"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC9">
+    <w:name w:val="toc 9"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:uiPriority w:val="39"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="100"/>
+      <w:ind w:left="1920"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="Hyperlink">
+    <w:name w:val="Hyperlink"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:uiPriority w:val="99"/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:color w:val="0563C1"/>
+      <w:u w:val="single"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="FootnoteTextChar">
+    <w:name w:val="Footnote Text Char"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:link w:val="FootnoteText"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="EndnoteReference">
+    <w:name w:val="endnote reference"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:vertAlign w:val="superscript"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="EndnoteText">
+    <w:name w:val="endnote text"/>
+    <w:basedOn w:val="Normal"/>
+    <w:link w:val="EndnoteTextChar"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:pPr>
+      <w:spacing w:after="0" w:line="240" w:lineRule="auto"/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="EndnoteTextChar">
+    <w:name w:val="Endnote Text Char"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:link w:val="EndnoteText"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="LineNumber">
+    <w:name w:val="line number"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:uiPriority w:val="99"/>
+    <w:semiHidden/>
+    <w:unhideWhenUsed/>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Normal" w:default="1">
+    <w:name w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
+      <w:ind w:firstLine="709"/>
+      <w:jc w:val="both"/>
+    </w:pPr>
+    <w:rPr>
+      <w:rFonts w:ascii="Times New Roman" w:cs="Times New Roman" w:eastAsia="Times New Roman" w:hAnsi="Times New Roman"/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+      <w:lang w:val="pt-BR"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1">
+    <w:name w:val="Heading 1"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="0"/>
+        <w:numId w:val="3"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="0"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+      <w:caps/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2">
+    <w:name w:val="Heading 2"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="1"/>
+        <w:numId w:val="3"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="1"/>
+    </w:pPr>
+    <w:rPr>
+      <w:caps/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading3">
+    <w:name w:val="Heading 3"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="2"/>
+        <w:numId w:val="3"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="2"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading4">
+    <w:name w:val="Heading 4"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="3"/>
+        <w:numId w:val="3"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="3"/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading5">
+    <w:name w:val="Heading 5"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:keepNext/>
+      <w:keepLines/>
+      <w:numPr>
+        <w:ilvl w:val="4"/>
+        <w:numId w:val="3"/>
+      </w:numPr>
+      <w:spacing w:after="414" w:before="414"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+      <w:outlineLvl w:val="4"/>
+    </w:pPr>
+    <w:rPr>
+      <w:i/>
+      <w:iCs/>
+      <w:sz w:val="24"/>
+      <w:szCs w:val="24"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TituloSemNumero">
+    <w:name w:val="Título sem número"/>
+    <w:basedOn w:val="Heading1"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:numPr>
+        <w:ilvl w:val="0"/>
+        <w:numId w:val="0"/>
+      </w:numPr>
+      <w:jc w:val="center"/>
+      <w:outlineLvl w:val="0"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TituloForaDoSumario">
+    <w:name w:val="Título fora do sumário"/>
+    <w:basedOn w:val="TituloSemNumero"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:outlineLvl w:val="9"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="CitacaoLonga">
+    <w:name w:val="Citação longa"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:spacing w:after="414" w:before="414" w:line="240" w:lineRule="auto"/>
+      <w:ind w:left="2268" w:firstLine="0"/>
+      <w:contextualSpacing/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Bibliography">
+    <w:name w:val="Bibliography"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Bibliography"/>
+    <w:pPr>
+      <w:spacing w:after="276" w:before="0" w:line="240" w:lineRule="auto"/>
+      <w:ind w:left="0" w:hanging="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Alinea">
+    <w:name w:val="Alínea"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Alinea"/>
+    <w:pPr>
+      <w:spacing w:line="360" w:lineRule="auto"/>
+      <w:ind w:firstLine="0"/>
+      <w:jc w:val="both"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Epigrafe">
+    <w:name w:val="Epígrafe"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:ind w:firstLine="0"/>
+      <w:jc w:val="both"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="FootnoteText">
+    <w:name w:val="footnote text"/>
+    <w:basedOn w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
+      <w:ind w:firstLine="0"/>
+      <w:jc w:val="both"/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="character" w:styleId="FootnoteReference">
+    <w:name w:val="footnote reference"/>
+    <w:basedOn w:val="DefaultParagraphFont"/>
+    <w:uiPriority w:val="99"/>
+    <w:unhideWhenUsed/>
+    <w:rPr>
+      <w:vertAlign w:val="superscript"/>
+    </w:rPr>
+  </w:style>
+</w:styles>
+<!-- word/numbering.xml -->
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:numbering mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape">
+  <w:abstractNum w:abstractNumId="1" w15:restartNumberingAfterBreak="0">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    <w:lvl w:ilvl="0" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="720" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="1" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="○"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="1440" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="2" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="■"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="2160" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="3" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="2880" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="4" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="○"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="3600" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="5" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="■"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="4320" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="6" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="5040" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="7" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="5760" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="8" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:lvlText w:val="●"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="6480" w:hanging="360"/>
+      </w:pPr>
+    </w:lvl>
+  </w:abstractNum>
+  <w:abstractNum w:abstractNumId="2" w15:restartNumberingAfterBreak="0">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    <w:lvl w:ilvl="0" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading1"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+    <w:lvl w:ilvl="1" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading2"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1.%2"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+    <w:lvl w:ilvl="2" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading3"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1.%2.%3"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+    <w:lvl w:ilvl="3" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading4"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1.%2.%3.%4"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+    <w:lvl w:ilvl="4" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="decimal"/>
+      <w:pStyle w:val="Heading5"/>
+      <w:suff w:val="space"/>
+      <w:lvlText w:val="%1.%2.%3.%4.%5"/>
+      <w:lvlJc w:val="left"/>
+    </w:lvl>
+  </w:abstractNum>
+  <w:abstractNum w:abstractNumId="3" w15:restartNumberingAfterBreak="0">
+    <w:multiLevelType w:val="hybridMultilevel"/>
+    <w:lvl w:ilvl="0" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="lowerLetter"/>
+      <w:suff w:val="tab"/>
+      <w:lvlText w:val="%1)"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="968" w:hanging="259"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="1" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:suff w:val="tab"/>
+      <w:lvlText w:val="—"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="1718" w:hanging="300"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="2" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:suff w:val="tab"/>
+      <w:lvlText w:val="—"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="2427" w:hanging="300"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="3" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:suff w:val="tab"/>
+      <w:lvlText w:val="—"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="3136" w:hanging="300"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="4" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:suff w:val="tab"/>
+      <w:lvlText w:val="—"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="3845" w:hanging="300"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="5" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:suff w:val="tab"/>
+      <w:lvlText w:val="—"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="4554" w:hanging="300"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="6" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:suff w:val="tab"/>
+      <w:lvlText w:val="—"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="5263" w:hanging="300"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="7" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:suff w:val="tab"/>
+      <w:lvlText w:val="—"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="5972" w:hanging="300"/>
+      </w:pPr>
+    </w:lvl>
+    <w:lvl w:ilvl="8" w:tentative="1">
+      <w:start w:val="1"/>
+      <w:numFmt w:val="bullet"/>
+      <w:suff w:val="tab"/>
+      <w:lvlText w:val="—"/>
+      <w:lvlJc w:val="left"/>
+      <w:pPr>
+        <w:ind w:left="6681" w:hanging="300"/>
+      </w:pPr>
+    </w:lvl>
+  </w:abstractNum>
+  <w:num w:numId="1">
+    <w:abstractNumId w:val="1"/>
+    <w:lvlOverride w:ilvl="0">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+  </w:num>
+  <w:num w:numId="2">
+    <w:abstractNumId w:val="3"/>
+    <w:lvlOverride w:ilvl="0">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="1">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="2">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="3">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="4">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="5">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="6">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="7">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="8">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+  </w:num>
+  <w:num w:numId="3">
+    <w:abstractNumId w:val="2"/>
+    <w:lvlOverride w:ilvl="0">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="1">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="2">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="3">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+    <w:lvlOverride w:ilvl="4">
+      <w:startOverride w:val="1"/>
+    </w:lvlOverride>
+  </w:num>
+</w:numbering>

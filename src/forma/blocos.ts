@@ -37,6 +37,24 @@ export const BLOCOS_DO_TYPST: ReadonlySet<string> = new Set<Bloco["tipo"]>([
   "epigrafe",
 ]);
 
+/**
+ * Os blocos que o conversor do Word sabe escrever (6a-2: o texto). As
+ * figuras, as tabelas e a página em branco entram na 6b-1 e na 6b-2, com as
+ * partes depois do texto (o apêndice, o anexo, o glossário e o índice); até
+ * lá, saem com o aviso.
+ */
+export const BLOCOS_DO_WORD: ReadonlySet<string> = new Set<Bloco["tipo"]>([
+  "titulo",
+  "paragrafo",
+  "lista",
+  "quebra",
+  "espaco",
+  "referencias",
+  "referenciaDaObra",
+  "citacaoLonga",
+  "epigrafe",
+]);
+
 /** O aviso de um bloco que o conversor não sabe escrever. */
 export function avisoDoBlocoQueNaoSai(bloco: number, tipo: string, formato: string): AvisoDoConversor {
   return { bloco, tipo, mensagem: `Um bloco do tipo “${tipo}” (o ${bloco + 1}º do texto) não sai no ${formato}: esta versão do Apud ainda não sabe escrevê-lo.` };

@@ -1,0 +1,64 @@
+// O percurso do texto (6a-2): o que os conversores (o PDF e o Word; o
+// Markdown, na 6d) dividem ao escrever os títulos, sem nada de um formato de
+// saída. Até a 6a-2, estas contas moravam em conversor/typst.ts.
+//
+// O número de cada título é a mesma conta do editor (modelos/titulos.ts): o
+// Apud numera quando o modelo liga; fora disso, vale o número que a pessoa
+// escreveu no começo ("1.1 Contexto"). Dentro de um apêndice ou anexo, o
+// título é parte dele e sai sem número automático.
+
+import { separarNumero } from "../documento/estrutura";
+import { ehParteDepoisDoTexto, ehTexto, type Bloco, type Documento, type Titulo, type Trecho } from "../documento/modelo";
+import { parteDeCadaBloco } from "../documento/partes";
+import { formaDosTitulos, numeroEscritoNoTitulo, type FormaDoTitulo } from "../modelos/titulos";
+import type { ModeloResolvido } from "../modelos/tipos";
+
+/** Se há algo escrito (texto ou citação), sem montar as citações. */
+export const temConteudo = (trechos: Trecho[]): boolean => trechos.some((t) => !ehTexto(t) || t.texto.trim() !== "");
+
+/** Os blocos dentro de um apêndice ou anexo (sem contar o próprio apêndice ou anexo): os títulos deles não levam número automático. */
+export function blocosDentroDeParte(doc: Documento): Set<Bloco> {
+  const partes = parteDeCadaBloco(doc.blocos);
+  return new Set(doc.blocos.filter((b, i) => partes[i] && !ehParteDepoisDoTexto(b)));
+}
+
+/** A forma de cada título com conteúdo, na ordem do texto (a mesma conta do editor). */
+export function formasDosTitulos(doc: Documento, modelo: ModeloResolvido, dentroDeParte: Set<Bloco>): Map<Bloco, FormaDoTitulo> {
+  const titulos = doc.blocos.filter((b): b is Titulo => b.tipo === "titulo" && temConteudo(b.trechos));
+  const formas = formaDosTitulos(
+    modelo,
+    titulos.map((t) => ({ nivel: t.nivel, excecoes: t.excecoes, numaParte: dentroDeParte.has(t) })),
+    doc.dados.tipo,
+  );
+  return new Map(titulos.map((t, i) => [t, formas[i]]));
+}
+
+/** Tira do começo do título o número que a pessoa escreveu ("1.1 "). */
+export function numeroDoTitulo(trechos: Trecho[]): { numero: string; trechos: Trecho[] } {
+  const primeiro = trechos[0];
+  if (!primeiro || !ehTexto(primeiro)) return { numero: "", trechos };
+  const { numero, resto } = separarNumero(primeiro.texto);
+  if (!numero) return { numero: "", trechos };
+  return { numero, trechos: [{ ...primeiro, texto: resto }, ...trechos.slice(1)] };
+}
+
+/**
+ * O número do título e o texto sem ele. Com a numeração automática
+ * (`automatico`), o número é o do Apud (`doApud`), e um número de seção escrito
+ * à mão no começo sai do texto (para não sair duas vezes). Sem ela (o nível não
+ * numera, ou o título está dentro de um apêndice), o número é o que a pessoa
+ * escreveu.
+ */
+export function numeroETexto(b: Titulo, automatico: boolean, doApud: string | undefined): { numero: string; trechos: Trecho[] } {
+  if (!automatico) return numeroDoTitulo(b.trechos);
+  const primeiro = b.trechos[0];
+  const escrito = primeiro && ehTexto(primeiro) ? numeroEscritoNoTitulo(primeiro.texto) : undefined;
+  return { numero: doApud ?? "", trechos: escrito ? [{ ...primeiro, texto: escrito.resto }, ...b.trechos.slice(1)] : b.trechos };
+}
+
+/** O que fecha um título na mesma linha do texto (APA: o ponto), se a pessoa não pôs pontuação; "" quando nada. */
+export function finalQueFalta(trechos: Trecho[], final: string): string {
+  const ultimo = [...trechos].reverse().find((t) => ehTexto(t) && t.texto.trim());
+  const termina = ultimo && ehTexto(ultimo) ? /[.?!:]$/.test(ultimo.texto.trim()) : false;
+  return final && !termina ? final : "";
+}

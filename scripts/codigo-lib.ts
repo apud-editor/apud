@@ -16,7 +16,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { documentoParaTypstComLista as documentoParaTypst, type OpcoesComEstilo as OpcoesDoConversor } from "../src/conversor/com-lista";
+import { documentoParaTypstComLista, type OpcoesComEstilo as OpcoesDoConversor } from "../src/conversor/com-lista";
 import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem, type ItemDeLista, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import {
   carregarNorma,
@@ -52,6 +52,14 @@ import { comEspecies, REGRAS_DA_IDENTIFICACAO_EMBAIXO } from "./ilustracoes-de-p
 import { citacoesDoTexto } from "../src/citacoes/motor";
 
 export const PASTA_DO_CODIGO = join(PASTA_PROVA, "codigo");
+
+/**
+ * O conversor que os casos chamam. O gabarito do Word (scripts/word-lib.ts)
+ * troca por um que guarda o documento, o modelo e as opções do caso, para
+ * conferir o Word com os mesmos trabalhos do Typst.
+ */
+export const conversorDosCasos: { converter: typeof documentoParaTypstComLista } = { converter: documentoParaTypstComLista };
+const documentoParaTypst: typeof documentoParaTypstComLista = (...args) => conversorDosCasos.converter(...args);
 
 export interface CasoDeCodigo {
   /** Nome do arquivo do gabarito, sem o .typ. */

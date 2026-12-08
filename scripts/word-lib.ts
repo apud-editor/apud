@@ -1,0 +1,196 @@
+// O gabarito do Word (6a-2): o que o conversor do Word escreve para uma lista
+// de trabalhos fica gravado em testes/prova/word/<caso>.xml, e o teste
+// (src/word/gabarito.test.ts) confere que continua igual. Qualquer mudança no
+// .docx aparece como a primeira linha diferente.
+//
+// Os trabalhos são os mesmos do gabarito do Typst (scripts/codigo-lib.ts): o
+// caso roda com o conversor trocado por um que guarda o documento, o modelo e
+// as opções; o Word é montado com eles. Ficam só os casos que mostram algo do
+// Word desta parte (o texto); as notas entram na 6a-2b, a página na 6b-1.
+//
+// O gabarito junta, num arquivo só, as partes do .docx que o conversor decide
+// (word/document.xml, styles.xml e numbering.xml), com uma marca por linha
+// para a diferença ser legível.
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { strFromU8, unzipSync } from "fflate";
+import type { Documento } from "../src/documento/modelo";
+import type { ModeloResolvido } from "../src/modelos/tipos";
+import type { OpcoesComEstilo } from "../src/conversor/com-lista";
+import { documentoParaWordComLista } from "../src/word/com-lista";
+import { CASOS, conversorDosCasos, primeiraDiferenca } from "./codigo-lib";
+import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, normaDoArtigo, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
+import type { Referencia, TipoDeTrabalho } from "../src/documento/modelo";
+
+export const PASTA_DO_WORD = join(PASTA_PROVA, "word");
+
+/** As partes do .docx que vão para o gabarito, na ordem. */
+const PARTES = ["word/document.xml", "word/styles.xml", "word/numbering.xml"];
+
+/** Os casos do gabarito do Typst que valem para o Word desta parte. */
+const DO_TYPST = [
+  "prova-abnt",
+  "prova-apa",
+  "artigo-univali-abnt",
+  "artigo-revista-apa",
+  "tcc-abnt-faculdade",
+  "excecoes-abnt",
+  "excecoes-apa",
+  "excecoes-dos-blocos-abnt",
+  "carta-e-hifenizacao-apa",
+  "titulos-romanos-e-figuras-por-capitulo-abnt",
+  "citacao-longa-tamanho-apa",
+  "numeracao-em-partes-abnt",
+  "partes-do-trabalho-abnt",
+  "prova-estilo-importado-dependente",
+  "prova-estilo-importado-numerico",
+  "texto-livre-apud-cadastrado-e-a-mao-abnt",
+  "formas-do-autor-e-forma-da-lista-abnt",
+  "lista-por-capitulo-abnt",
+  "obras-sem-citacao-e-lista-a-mao-abnt",
+  "epigrafe-no-texto-abnt",
+  "titulos-tamanho-por-nivel-abnt",
+  "titulos-tamanho-por-nivel-apa",
+  "espaco-entre-paragrafos-abnt",
+  "sub-lista-sob-o-texto-abnt",
+  "idioma-ingles-abnt",
+  "idioma-ingles-apa",
+  "trecho-em-outro-idioma-abnt",
+];
+
+export interface CasoDoWord {
+  nome: string;
+  descricao: string;
+  /** O gabarito do caso: as partes do .docx, formatadas, e os avisos dos blocos que não saem. */
+  gabarito: () => Promise<string>;
+}
+
+interface Pedido {
+  doc: Documento;
+  modelo: ModeloResolvido;
+  opcoes: OpcoesComEstilo;
+}
+
+/** O documento, o modelo e as opções que um caso do Typst passaria ao conversor. */
+export function pedidoDoCaso(nome: string): Pedido {
+  const caso = CASOS.find((c) => c.nome === nome);
+  if (!caso) throw new Error(`o caso “${nome}” não existe no gabarito do Typst`);
+  let pedido: Pedido | undefined;
+  const antes = conversorDosCasos.converter;
+  conversorDosCasos.converter = (doc, modelo, opcoes = {}) => {
+    pedido = { doc, modelo, opcoes };
+    return "";
+  };
+  try {
+    caso.codigo();
+  } finally {
+    conversorDosCasos.converter = antes;
+  }
+  if (!pedido) throw new Error(`o caso “${nome}” não chamou o conversor`);
+  return pedido;
+}
+
+/** O artigo de testes/artigos com a norma (e o estilo) do trabalho.json dele. */
+function pedidoDoArtigo(pasta: string): Pedido {
+  const dir = join(PASTA_TESTES, "artigos", pasta);
+  const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as Parameters<typeof normaDoArtigo>[0] & { nome: string; tipo?: TipoDeTrabalho };
+  const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
+  const { documento } = documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), referencias, dir);
+  if (trabalho.tipo) documento.dados.tipo = trabalho.tipo;
+  const { norma } = normaDoArtigo(trabalho);
+  return { doc: documento, modelo: norma.modelo, opcoes: { titulo: trabalho.nome, csl: norma.csl } };
+}
+
+/** O documento de prova num modelo com ajustes (os casos só do Word). */
+function pedidoDaProva(arquivo: string, ajustes: Record<string, string>): Pedido {
+  const n = carregarNorma(arquivo, ajustes);
+  return { doc: comoNaNorma(documentoDeProva().documento, n.modelo), modelo: n.modelo, opcoes: { titulo: "Documento de prova", csl: n.csl } };
+}
+
+async function gabaritoDo(p: Pedido): Promise<string> {
+  const avisos: string[] = [];
+  const { csl, titulo, listas, citacoes } = p.opcoes;
+  const bytes = await documentoParaWordComLista(p.doc, p.modelo, { csl, titulo, listas, citacoes, avisar: (a) => avisos.push(a.mensagem) });
+  const arquivos = unzipSync(bytes);
+  const partes = PARTES.map((nome) => {
+    const xml = arquivos[nome];
+    return `<!-- ${nome} -->\n${xml ? formatarXml(strFromU8(xml)) : "(não há)"}`;
+  });
+  return semOsNumerosDosLinks([`<!-- avisos: ${avisos.length ? avisos.join(" | ") : "nenhum"} -->`, ...partes].join("\n") + "\n");
+}
+
+/** A biblioteca dá a cada link um número sorteado (r:id="rId…"); no gabarito, eles viram o número da ordem. */
+function semOsNumerosDosLinks(texto: string): string {
+  const vistos = new Map<string, string>();
+  return texto.replace(/r:id="(rId[A-Za-z0-9_-]{21})"/g, (_, id: string) => {
+    if (!vistos.has(id)) vistos.set(id, `rIdLink${vistos.size + 1}`);
+    return `r:id="${vistos.get(id)}"`;
+  });
+}
+
+export const CASOS_DO_WORD: CasoDoWord[] = [
+  ...DO_TYPST.map((nome) => ({
+    nome,
+    descricao: CASOS.find((c) => c.nome === nome)?.descricao ?? "",
+    gabarito: () => gabaritoDo(pedidoDoCaso(nome)),
+  })),
+  {
+    nome: "artigo-tcc-saude-vancouver",
+    descricao: "o TCC de saúde em ABNT com o estilo Vancouver (numérico, com o número sobrescrito colado)",
+    gabarito: () => gabaritoDo(pedidoDoArtigo("tcc-saude-vancouver")),
+  },
+  {
+    nome: "numerica-sobrescrita-abnt",
+    descricao: "o documento de prova na ABNT numérica com o número sobrescrito: o número colado na palavra de antes, sem o espaço",
+    gabarito: () => gabaritoDo(pedidoDaProva("abnt.txt", { "sistema de chamada": "numérico", "citação, forma do número": "sobrescrito" })),
+  },
+];
+
+/**
+ * O XML com uma marca por linha, recuada pela profundidade; um elemento só com
+ * texto fica numa linha (`<w:t>texto</w:t>`).
+ */
+export function formatarXml(xml: string): string {
+  const pedacos = xml.match(/<[^>]+>|[^<]+/g) ?? [];
+  const linhas: string[] = [];
+  let nivel = 0;
+  for (let i = 0; i < pedacos.length; i++) {
+    const p = pedacos[i];
+    if (p.startsWith("<?")) {
+      linhas.push(p);
+    } else if (p.startsWith("</")) {
+      nivel--;
+      linhas.push("  ".repeat(nivel) + p);
+    } else if (p.startsWith("<")) {
+      const sozinho = p.endsWith("/>");
+      // <w:t>texto</w:t> numa linha só.
+      if (!sozinho && pedacos[i + 1] !== undefined && !pedacos[i + 1].startsWith("<") && pedacos[i + 2]?.startsWith("</")) {
+        linhas.push("  ".repeat(nivel) + p + pedacos[i + 1] + pedacos[i + 2]);
+        i += 2;
+        continue;
+      }
+      if (!sozinho && pedacos[i + 1]?.startsWith("</")) {
+        linhas.push("  ".repeat(nivel) + p + pedacos[i + 1]);
+        i += 1;
+        continue;
+      }
+      linhas.push("  ".repeat(nivel) + p);
+      if (!sozinho) nivel++;
+    } else if (p.trim()) {
+      linhas.push("  ".repeat(nivel) + p);
+    }
+  }
+  return linhas.join("\n");
+}
+
+/** O gabarito gravado de um caso, ou undefined se ainda não foi gravado. */
+export function lerWordGravado(nome: string): string | undefined {
+  try {
+    return readFileSync(join(PASTA_DO_WORD, `${nome}.xml`), "utf8");
+  } catch {
+    return undefined;
+  }
+}
+
+export { primeiraDiferenca };
