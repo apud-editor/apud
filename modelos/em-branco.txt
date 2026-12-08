@@ -622,3 +622,699 @@ estilo, meses: como no estilo            | Em branco
 # O nome da revista na lista (desde a 5c): “abreviado” pede a forma curta, que
 # vem do campo da referência; sem ela, sai o nome inteiro.
 estilo, nome da revista: como no estilo  | Em branco
+
+# ==============================================================================
+# Idiomas (3n-3a; ideia 14 da decisão 37)
+#
+# O idioma do trabalho vale para o texto todo: a hifenização, as aspas e as
+# palavras que o modelo e o Apud escrevem. Cada seção é a tabela de um idioma:
+# a palavra em português, como o modelo a escreve, e a tradução. A busca não
+# olha as maiúsculas e mantém a forma: “SUMÁRIO” sai “CONTENTS”, e o
+# dois-pontos do fim fica (“Fonte:” sai “Source:”; em francês, “Source :”).
+# Uma palavra que não está na tabela fica como está: o que a pessoa ou o
+# modelo escreveu à mão vale. Para não traduzir uma palavra, escreva-a igual.
+# As expressões latinas (apud, et al., Ibid., [S. l.], [s. n.]) não estão aqui.
+# O português não tem tabela: é a língua em que os modelos são escritos.
+# Os meses, a data por extenso (com {dia}, {mês} e {ano}) e o mês com o ano
+# são os da capa, da folha de rosto e da folha de aprovação.
+# ==============================================================================
+
+== Idiomas › Inglês ==
+# A Abertura e as listas.
+
+Sumário: Contents                                              | Em branco
+Agradecimentos: Acknowledgments                                | Em branco
+Errata: Errata                                                 | Em branco
+Folha: Page                                                    | Em branco
+Linha: Line                                                    | Em branco
+Onde se lê: For                                                | Em branco
+Leia-se: Read                                                  | Em branco
+Lista de ilustrações: List of illustrations                    | Em branco
+Lista de tabelas: List of tables                               | Em branco
+Lista de abreviaturas e siglas: List of abbreviations and acronyms | Em branco
+Lista de símbolos: List of symbols                             | Em branco
+Lista de figuras: List of figures                              | Em branco
+Lista de quadros: List of boxes                                | Em branco
+Lista de gráficos: List of graphs                              | Em branco
+Lista de desenhos: List of drawings                            | Em branco
+Lista de esquemas: List of diagrams                            | Em branco
+Lista de fluxogramas: List of flowcharts                       | Em branco
+Lista de fotografias: List of photographs                      | Em branco
+Lista de imagens: List of images                               | Em branco
+Lista de mapas: List of maps                                   | Em branco
+Lista de organogramas: List of organizational charts           | Em branco
+Lista de plantas: List of plans                                | Em branco
+Lista de retratos: List of portraits                           | Em branco
+# As peças da capa, da folha de rosto, da folha de aprovação e do artigo.
+
+Orientador(a): Advisor                                         | Em branco
+Professor(a): Instructor                                       | Em branco
+Nota do autor: Author note                                     | Em branco
+Aprovado em: Approved on                                       | Em branco
+Banca examinadora: Examination committee                       | Em branco
+Área de concentração: Area of concentration                    | Em branco
+Data de submissão: Submitted on                                | Em branco
+Data de aprovação: Accepted on                                 | Em branco
+# As ilustrações (as espécies da NBR 14724:2024, a tabela, a fonte e a nota).
+
+Figura: Figure                                                 | Em branco
+Quadro: Box                                                    | Em branco
+Gráfico: Graph                                                 | Em branco
+Tabela: Table                                                  | Em branco
+Desenho: Drawing                                               | Em branco
+Esquema: Diagram                                               | Em branco
+Fluxograma: Flowchart                                          | Em branco
+Fotografia: Photograph                                         | Em branco
+Imagem: Image                                                  | Em branco
+Mapa: Map                                                      | Em branco
+Organograma: Organizational chart                              | Em branco
+Planta: Plan                                                   | Em branco
+Retrato: Portrait                                              | Em branco
+(continua): (continued)                                        | Em branco
+(continuação): (continued)                                     | Em branco
+(conclusão): (concluded)                                       | Em branco
+Fonte: Source                                                  | Em branco
+Nota.: Note.                                                   | Em branco
+Elaborado pelo próprio autor: Prepared by the author           | Em branco
+# As referências, as notas e o que vem depois do texto.
+
+Referências: References                                        | Em branco
+Obras consultadas: Works consulted                             | Em branco
+Notas: Notes                                                   | Em branco
+Glossário: Glossary                                            | Em branco
+Apêndice: Appendix                                             | Em branco
+Apêndices: Appendices                                          | Em branco
+Anexo: Annex                                                   | Em branco
+Anexos: Annexes                                                | Em branco
+Índice de assuntos: Subject index                              | Em branco
+Índice onomástico: Index of names                              | Em branco
+Índice de assuntos e nomes: Index of subjects and names        | Em branco
+Assuntos: Subjects                                             | Em branco
+Nomes: Names                                                   | Em branco
+ver: see                                                       | Em branco
+ver também: see also                                           | Em branco
+# As citações e o estilo da lista (as expressões latinas não mudam: apud, et al., Ibid., [S. l.], [s. n.]).
+
+e: and                                                         | Em branco
+p.: p.                                                         | Em branco
+pp.: pp.                                                       | Em branco
+s.d.: n.d.                                                     | Em branco
+grifo nosso: emphasis added                                    | Em branco
+grifo próprio: emphasis added                                  | Em branco
+ênfase adicionada: emphasis added                              | Em branco
+tradução nossa: our translation                                | Em branco
+como citado em: as cited in                                    | Em branco
+Disponível em: Available at                                    | Em branco
+Acesso em: Accessed on                                         | Em branco
+In: In                                                         | Em branco
+jan.: Jan.                                                     | Em branco
+fev.: Feb.                                                     | Em branco
+mar.: Mar.                                                     | Em branco
+abr.: Apr.                                                     | Em branco
+maio: May                                                      | Em branco
+jun.: June                                                     | Em branco
+jul.: July                                                     | Em branco
+ago.: Aug.                                                     | Em branco
+set.: Sept.                                                    | Em branco
+out.: Oct.                                                     | Em branco
+nov.: Nov.                                                     | Em branco
+dez.: Dec.                                                     | Em branco
+# Os rótulos que o Apud escreve nas referências (os papéis da ABNT, o que a APA põe entre colchetes e as palavras escritas no estilo da ABNT).
+
+Direção: Director                                              | Em branco
+Produção: Producer                                             | Em branco
+Compositor: Composer                                           | Em branco
+Compositores: Composers                                        | Em branco
+Intérprete: Performer                                          | Em branco
+Intérpretes: Performers                                        | Em branco
+Roteiro: Screenplay                                            | Em branco
+Locução: Narration                                             | Em branco
+Entrevistador: Interviewer                                     | Em branco
+Entrevistadores: Interviewers                                  | Em branco
+Destinatário: Recipient                                        | Em branco
+Depositante: Applicant                                         | Em branco
+Titular: Holder                                                | Em branco
+Procurador: Attorney                                           | Em branco
+Relator: Rapporteur                                            | Em branco
+Filme: Film                                                    | Em branco
+Vídeo: Video                                                   | Em branco
+Episódio de podcast: Podcast episode                           | Em branco
+Programa de computador: Computer software                      | Em branco
+Conjunto de dados: Data set                                    | Em branco
+Álbum: Album                                                   | Em branco
+Canção: Song                                                   | Em branco
+Publicado pelo canal: Published by the channel                 | Em branco
+Versão: Version                                                | Em branco
+Escala: Scale                                                  | Em branco
+Depósito: Filed                                                | Em branco
+Concessão: Granted                                             | Em branco
+Julgado em: Decided on                                         | Em branco
+# As datas.
+
+meses por extenso: January, February, March, April, May, June, July, August, September, October, November, December | Em branco
+data por extenso: {mês} {dia}, {ano}                           | Em branco
+mês e ano: {mês} {ano}                                         | Em branco
+
+== Idiomas › Espanhol ==
+# A Abertura e as listas.
+
+Sumário: Índice                                                | Em branco
+Agradecimentos: Agradecimientos                                | Em branco
+Errata: Fe de erratas                                          | Em branco
+Folha: Página                                                  | Em branco
+Linha: Línea                                                   | Em branco
+Onde se lê: Dice                                               | Em branco
+Leia-se: Debe decir                                            | Em branco
+Lista de ilustrações: Lista de ilustraciones                   | Em branco
+Lista de tabelas: Lista de tablas                              | Em branco
+Lista de abreviaturas e siglas: Lista de abreviaturas y siglas | Em branco
+Lista de símbolos: Lista de símbolos                           | Em branco
+Lista de figuras: Lista de figuras                             | Em branco
+Lista de quadros: Lista de cuadros                             | Em branco
+Lista de gráficos: Lista de gráficos                           | Em branco
+Lista de desenhos: Lista de dibujos                            | Em branco
+Lista de esquemas: Lista de esquemas                           | Em branco
+Lista de fluxogramas: Lista de diagramas de flujo              | Em branco
+Lista de fotografias: Lista de fotografías                     | Em branco
+Lista de imagens: Lista de imágenes                            | Em branco
+Lista de mapas: Lista de mapas                                 | Em branco
+Lista de organogramas: Lista de organigramas                   | Em branco
+Lista de plantas: Lista de planos                              | Em branco
+Lista de retratos: Lista de retratos                           | Em branco
+# As peças da capa, da folha de rosto, da folha de aprovação e do artigo.
+
+Orientador(a): Director(a)                                     | Em branco
+Professor(a): Profesor(a)                                      | Em branco
+Nota do autor: Nota del autor                                  | Em branco
+Aprovado em: Aprobado el                                       | Em branco
+Banca examinadora: Tribunal evaluador                          | Em branco
+Área de concentração: Área de concentración                    | Em branco
+Data de submissão: Fecha de recepción                          | Em branco
+Data de aprovação: Fecha de aceptación                         | Em branco
+# As ilustrações (as espécies da NBR 14724:2024, a tabela, a fonte e a nota).
+
+Figura: Figura                                                 | Em branco
+Quadro: Cuadro                                                 | Em branco
+Gráfico: Gráfico                                               | Em branco
+Tabela: Tabla                                                  | Em branco
+Desenho: Dibujo                                                | Em branco
+Esquema: Esquema                                               | Em branco
+Fluxograma: Diagrama de flujo                                  | Em branco
+Fotografia: Fotografía                                         | Em branco
+Imagem: Imagen                                                 | Em branco
+Mapa: Mapa                                                     | Em branco
+Organograma: Organigrama                                       | Em branco
+Planta: Plano                                                  | Em branco
+Retrato: Retrato                                               | Em branco
+(continua): (continúa)                                         | Em branco
+(continuação): (continuación)                                  | Em branco
+(conclusão): (conclusión)                                      | Em branco
+Fonte: Fuente                                                  | Em branco
+Nota.: Nota.                                                   | Em branco
+Elaborado pelo próprio autor: Elaboración propia               | Em branco
+# As referências, as notas e o que vem depois do texto.
+
+Referências: Referencias                                       | Em branco
+Obras consultadas: Obras consultadas                           | Em branco
+Notas: Notas                                                   | Em branco
+Glossário: Glosario                                            | Em branco
+Apêndice: Apéndice                                             | Em branco
+Apêndices: Apéndices                                           | Em branco
+Anexo: Anexo                                                   | Em branco
+Anexos: Anexos                                                 | Em branco
+Índice de assuntos: Índice de materias                         | Em branco
+Índice onomástico: Índice onomástico                           | Em branco
+Índice de assuntos e nomes: Índice de materias y nombres       | Em branco
+Assuntos: Materias                                             | Em branco
+Nomes: Nombres                                                 | Em branco
+ver: véase                                                     | Em branco
+ver também: véase también                                      | Em branco
+# As citações e o estilo da lista (as expressões latinas não mudam: apud, et al., Ibid., [S. l.], [s. n.]).
+
+e: y                                                           | Em branco
+p.: p.                                                         | Em branco
+pp.: pp.                                                       | Em branco
+s.d.: s.f.                                                     | Em branco
+grifo nosso: énfasis añadido                                   | Em branco
+grifo próprio: énfasis añadido                                 | Em branco
+ênfase adicionada: énfasis añadido                             | Em branco
+tradução nossa: traducción nuestra                             | Em branco
+como citado em: citado en                                      | Em branco
+Disponível em: Disponible en                                   | Em branco
+Acesso em: Consultado el                                       | Em branco
+In: En                                                         | Em branco
+jan.: ene.                                                     | Em branco
+fev.: feb.                                                     | Em branco
+mar.: mar.                                                     | Em branco
+abr.: abr.                                                     | Em branco
+maio: mayo                                                     | Em branco
+jun.: jun.                                                     | Em branco
+jul.: jul.                                                     | Em branco
+ago.: ago.                                                     | Em branco
+set.: sept.                                                    | Em branco
+out.: oct.                                                     | Em branco
+nov.: nov.                                                     | Em branco
+dez.: dic.                                                     | Em branco
+# Os rótulos que o Apud escreve nas referências (os papéis da ABNT, o que a APA põe entre colchetes e as palavras escritas no estilo da ABNT).
+
+Direção: Dirección                                             | Em branco
+Produção: Producción                                           | Em branco
+Compositor: Compositor                                         | Em branco
+Compositores: Compositores                                     | Em branco
+Intérprete: Intérprete                                         | Em branco
+Intérpretes: Intérpretes                                       | Em branco
+Roteiro: Guion                                                 | Em branco
+Locução: Locución                                              | Em branco
+Entrevistador: Entrevistador                                   | Em branco
+Entrevistadores: Entrevistadores                               | Em branco
+Destinatário: Destinatario                                     | Em branco
+Depositante: Solicitante                                       | Em branco
+Titular: Titular                                               | Em branco
+Procurador: Apoderado                                          | Em branco
+Relator: Ponente                                               | Em branco
+Filme: Película                                                | Em branco
+Vídeo: Video                                                   | Em branco
+Episódio de podcast: Episodio de pódcast                       | Em branco
+Programa de computador: Programa informático                   | Em branco
+Conjunto de dados: Conjunto de datos                           | Em branco
+Álbum: Álbum                                                   | Em branco
+Canção: Canción                                                | Em branco
+Publicado pelo canal: Publicado por el canal                   | Em branco
+Versão: Versión                                                | Em branco
+Escala: Escala                                                 | Em branco
+Depósito: Depósito                                             | Em branco
+Concessão: Concesión                                           | Em branco
+Julgado em: Juzgado el                                         | Em branco
+# As datas.
+
+meses por extenso: enero, febrero, marzo, abril, mayo, junio, julio, agosto, septiembre, octubre, noviembre, diciembre | Em branco
+data por extenso: {dia} de {mês} de {ano}                      | Em branco
+mês e ano: {mês} de {ano}                                      | Em branco
+
+== Idiomas › Francês ==
+# A Abertura e as listas.
+
+Sumário: Sommaire                                              | Em branco
+Agradecimentos: Remerciements                                  | Em branco
+Errata: Errata                                                 | Em branco
+Folha: Page                                                    | Em branco
+Linha: Ligne                                                   | Em branco
+Onde se lê: Au lieu de                                         | Em branco
+Leia-se: Lire                                                  | Em branco
+Lista de ilustrações: Liste des illustrations                  | Em branco
+Lista de tabelas: Liste des tableaux                           | Em branco
+Lista de abreviaturas e siglas: Liste des abréviations et des sigles | Em branco
+Lista de símbolos: Liste des symboles                          | Em branco
+Lista de figuras: Liste des figures                            | Em branco
+Lista de quadros: Liste des encadrés                           | Em branco
+Lista de gráficos: Liste des graphiques                        | Em branco
+Lista de desenhos: Liste des dessins                           | Em branco
+Lista de esquemas: Liste des schémas                           | Em branco
+Lista de fluxogramas: Liste des logigrammes                    | Em branco
+Lista de fotografias: Liste des photographies                  | Em branco
+Lista de imagens: Liste des images                             | Em branco
+Lista de mapas: Liste des cartes                               | Em branco
+Lista de organogramas: Liste des organigrammes                 | Em branco
+Lista de plantas: Liste des plans                              | Em branco
+Lista de retratos: Liste des portraits                         | Em branco
+# As peças da capa, da folha de rosto, da folha de aprovação e do artigo.
+
+Orientador(a): Directeur(trice)                                | Em branco
+Professor(a): Enseignant(e)                                    | Em branco
+Nota do autor: Note de l'auteur                                | Em branco
+Aprovado em: Approuvé le                                       | Em branco
+Banca examinadora: Jury                                        | Em branco
+Área de concentração: Domaine de spécialisation                | Em branco
+Data de submissão: Soumis le                                   | Em branco
+Data de aprovação: Accepté le                                  | Em branco
+# As ilustrações (as espécies da NBR 14724:2024, a tabela, a fonte e a nota).
+
+Figura: Figure                                                 | Em branco
+Quadro: Encadré                                                | Em branco
+Gráfico: Graphique                                             | Em branco
+Tabela: Tableau                                                | Em branco
+Desenho: Dessin                                                | Em branco
+Esquema: Schéma                                                | Em branco
+Fluxograma: Logigramme                                         | Em branco
+Fotografia: Photographie                                       | Em branco
+Imagem: Image                                                  | Em branco
+Mapa: Carte                                                    | Em branco
+Organograma: Organigramme                                      | Em branco
+Planta: Plan                                                   | Em branco
+Retrato: Portrait                                              | Em branco
+(continua): (suite)                                            | Em branco
+(continuação): (suite)                                         | Em branco
+(conclusão): (fin)                                             | Em branco
+Fonte: Source                                                  | Em branco
+Nota.: Note.                                                   | Em branco
+Elaborado pelo próprio autor: Élaboré par l'auteur             | Em branco
+# As referências, as notas e o que vem depois do texto.
+
+Referências: Références                                        | Em branco
+Obras consultadas: Ouvrages consultés                          | Em branco
+Notas: Notes                                                   | Em branco
+Glossário: Glossaire                                           | Em branco
+Apêndice: Appendice                                            | Em branco
+Apêndices: Appendices                                          | Em branco
+Anexo: Annexe                                                  | Em branco
+Anexos: Annexes                                                | Em branco
+Índice de assuntos: Index des sujets                           | Em branco
+Índice onomástico: Index des noms                              | Em branco
+Índice de assuntos e nomes: Index des sujets et des noms       | Em branco
+Assuntos: Sujets                                               | Em branco
+Nomes: Noms                                                    | Em branco
+ver: voir                                                      | Em branco
+ver também: voir aussi                                         | Em branco
+# As citações e o estilo da lista (as expressões latinas não mudam: apud, et al., Ibid., [S. l.], [s. n.]).
+
+e: et                                                          | Em branco
+p.: p.                                                         | Em branco
+pp.: p.                                                        | Em branco
+s.d.: s.d.                                                     | Em branco
+grifo nosso: nous soulignons                                   | Em branco
+grifo próprio: nous soulignons                                 | Em branco
+ênfase adicionada: nous soulignons                             | Em branco
+tradução nossa: notre traduction                               | Em branco
+como citado em: cité dans                                      | Em branco
+Disponível em: Disponible sur                                  | Em branco
+Acesso em: Consulté le                                         | Em branco
+In: In                                                         | Em branco
+jan.: janv.                                                    | Em branco
+fev.: févr.                                                    | Em branco
+mar.: mars                                                     | Em branco
+abr.: avr.                                                     | Em branco
+maio: mai                                                      | Em branco
+jun.: juin                                                     | Em branco
+jul.: juill.                                                   | Em branco
+ago.: août                                                     | Em branco
+set.: sept.                                                    | Em branco
+out.: oct.                                                     | Em branco
+nov.: nov.                                                     | Em branco
+dez.: déc.                                                     | Em branco
+# Os rótulos que o Apud escreve nas referências (os papéis da ABNT, o que a APA põe entre colchetes e as palavras escritas no estilo da ABNT).
+
+Direção: Réalisation                                           | Em branco
+Produção: Production                                           | Em branco
+Compositor: Compositeur                                        | Em branco
+Compositores: Compositeurs                                     | Em branco
+Intérprete: Interprète                                         | Em branco
+Intérpretes: Interprètes                                       | Em branco
+Roteiro: Scénario                                              | Em branco
+Locução: Narration                                             | Em branco
+Entrevistador: Intervieweur                                    | Em branco
+Entrevistadores: Intervieweurs                                 | Em branco
+Destinatário: Destinataire                                     | Em branco
+Depositante: Déposant                                          | Em branco
+Titular: Titulaire                                             | Em branco
+Procurador: Mandataire                                         | Em branco
+Relator: Rapporteur                                            | Em branco
+Filme: Film                                                    | Em branco
+Vídeo: Vidéo                                                   | Em branco
+Episódio de podcast: Épisode de podcast                        | Em branco
+Programa de computador: Logiciel                               | Em branco
+Conjunto de dados: Jeu de données                              | Em branco
+Álbum: Album                                                   | Em branco
+Canção: Chanson                                                | Em branco
+Publicado pelo canal: Publié par la chaîne                     | Em branco
+Versão: Version                                                | Em branco
+Escala: Échelle                                                | Em branco
+Depósito: Dépôt                                                | Em branco
+Concessão: Délivrance                                          | Em branco
+Julgado em: Jugé le                                            | Em branco
+# As datas.
+
+meses por extenso: janvier, février, mars, avril, mai, juin, juillet, août, septembre, octobre, novembre, décembre | Em branco
+data por extenso: {dia} {mês} {ano}                            | Em branco
+mês e ano: {mês} {ano}                                         | Em branco
+
+== Idiomas › Italiano ==
+# A Abertura e as listas.
+
+Sumário: Indice                                                | Em branco
+Agradecimentos: Ringraziamenti                                 | Em branco
+Errata: Errata corrige                                         | Em branco
+Folha: Pagina                                                  | Em branco
+Linha: Riga                                                    | Em branco
+Onde se lê: Anziché                                            | Em branco
+Leia-se: Leggasi                                               | Em branco
+Lista de ilustrações: Elenco delle illustrazioni               | Em branco
+Lista de tabelas: Elenco delle tabelle                         | Em branco
+Lista de abreviaturas e siglas: Elenco delle abbreviazioni e delle sigle | Em branco
+Lista de símbolos: Elenco dei simboli                          | Em branco
+Lista de figuras: Elenco delle figure                          | Em branco
+Lista de quadros: Elenco dei riquadri                          | Em branco
+Lista de gráficos: Elenco dei grafici                          | Em branco
+Lista de desenhos: Elenco dei disegni                          | Em branco
+Lista de esquemas: Elenco degli schemi                         | Em branco
+Lista de fluxogramas: Elenco dei diagrammi di flusso           | Em branco
+Lista de fotografias: Elenco delle fotografie                  | Em branco
+Lista de imagens: Elenco delle immagini                        | Em branco
+Lista de mapas: Elenco delle mappe                             | Em branco
+Lista de organogramas: Elenco degli organigrammi               | Em branco
+Lista de plantas: Elenco delle piante                          | Em branco
+Lista de retratos: Elenco dei ritratti                         | Em branco
+# As peças da capa, da folha de rosto, da folha de aprovação e do artigo.
+
+Orientador(a): Relatore                                        | Em branco
+Professor(a): Docente                                          | Em branco
+Nota do autor: Nota dell'autore                                | Em branco
+Aprovado em: Approvato il                                      | Em branco
+Banca examinadora: Commissione esaminatrice                    | Em branco
+Área de concentração: Area di specializzazione                 | Em branco
+Data de submissão: Data di invio                               | Em branco
+Data de aprovação: Data di accettazione                        | Em branco
+# As ilustrações (as espécies da NBR 14724:2024, a tabela, a fonte e a nota).
+
+Figura: Figura                                                 | Em branco
+Quadro: Riquadro                                               | Em branco
+Gráfico: Grafico                                               | Em branco
+Tabela: Tabella                                                | Em branco
+Desenho: Disegno                                               | Em branco
+Esquema: Schema                                                | Em branco
+Fluxograma: Diagramma di flusso                                | Em branco
+Fotografia: Fotografia                                         | Em branco
+Imagem: Immagine                                               | Em branco
+Mapa: Mappa                                                    | Em branco
+Organograma: Organigramma                                      | Em branco
+Planta: Pianta                                                 | Em branco
+Retrato: Ritratto                                              | Em branco
+(continua): (continua)                                         | Em branco
+(continuação): (continuazione)                                 | Em branco
+(conclusão): (conclusione)                                     | Em branco
+Fonte: Fonte                                                   | Em branco
+Nota.: Nota.                                                   | Em branco
+Elaborado pelo próprio autor: Elaborazione dell'autore         | Em branco
+# As referências, as notas e o que vem depois do texto.
+
+Referências: Bibliografia                                      | Em branco
+Obras consultadas: Opere consultate                            | Em branco
+Notas: Note                                                    | Em branco
+Glossário: Glossario                                           | Em branco
+Apêndice: Appendice                                            | Em branco
+Apêndices: Appendici                                           | Em branco
+Anexo: Allegato                                                | Em branco
+Anexos: Allegati                                               | Em branco
+Índice de assuntos: Indice analitico                           | Em branco
+Índice onomástico: Indice dei nomi                             | Em branco
+Índice de assuntos e nomes: Indice analitico e dei nomi        | Em branco
+Assuntos: Argomenti                                            | Em branco
+Nomes: Nomi                                                    | Em branco
+ver: vedi                                                      | Em branco
+ver também: vedi anche                                         | Em branco
+# As citações e o estilo da lista (as expressões latinas não mudam: apud, et al., Ibid., [S. l.], [s. n.]).
+
+e: e                                                           | Em branco
+p.: p.                                                         | Em branco
+pp.: pp.                                                       | Em branco
+s.d.: s.d.                                                     | Em branco
+grifo nosso: corsivo nostro                                    | Em branco
+grifo próprio: corsivo nostro                                  | Em branco
+ênfase adicionada: enfasi aggiunta                             | Em branco
+tradução nossa: traduzione nostra                              | Em branco
+como citado em: citato in                                      | Em branco
+Disponível em: Disponibile su                                  | Em branco
+Acesso em: Consultato il                                       | Em branco
+In: In                                                         | Em branco
+jan.: gen.                                                     | Em branco
+fev.: feb.                                                     | Em branco
+mar.: mar.                                                     | Em branco
+abr.: apr.                                                     | Em branco
+maio: mag.                                                     | Em branco
+jun.: giu.                                                     | Em branco
+jul.: lug.                                                     | Em branco
+ago.: ago.                                                     | Em branco
+set.: set.                                                     | Em branco
+out.: ott.                                                     | Em branco
+nov.: nov.                                                     | Em branco
+dez.: dic.                                                     | Em branco
+# Os rótulos que o Apud escreve nas referências (os papéis da ABNT, o que a APA põe entre colchetes e as palavras escritas no estilo da ABNT).
+
+Direção: Regia                                                 | Em branco
+Produção: Produzione                                           | Em branco
+Compositor: Compositore                                        | Em branco
+Compositores: Compositori                                      | Em branco
+Intérprete: Interprete                                         | Em branco
+Intérpretes: Interpreti                                        | Em branco
+Roteiro: Sceneggiatura                                         | Em branco
+Locução: Voce narrante                                         | Em branco
+Entrevistador: Intervistatore                                  | Em branco
+Entrevistadores: Intervistatori                                | Em branco
+Destinatário: Destinatario                                     | Em branco
+Depositante: Richiedente                                       | Em branco
+Titular: Titolare                                              | Em branco
+Procurador: Mandatario                                         | Em branco
+Relator: Relatore                                              | Em branco
+Filme: Film                                                    | Em branco
+Vídeo: Video                                                   | Em branco
+Episódio de podcast: Episodio di podcast                       | Em branco
+Programa de computador: Software                               | Em branco
+Conjunto de dados: Set di dati                                 | Em branco
+Álbum: Album                                                   | Em branco
+Canção: Canzone                                                | Em branco
+Publicado pelo canal: Pubblicato dal canale                    | Em branco
+Versão: Versione                                               | Em branco
+Escala: Scala                                                  | Em branco
+Depósito: Deposito                                             | Em branco
+Concessão: Concessione                                         | Em branco
+Julgado em: Giudicato il                                       | Em branco
+# As datas.
+
+meses por extenso: gennaio, febbraio, marzo, aprile, maggio, giugno, luglio, agosto, settembre, ottobre, novembre, dicembre | Em branco
+data por extenso: {dia} {mês} {ano}                            | Em branco
+mês e ano: {mês} {ano}                                         | Em branco
+
+== Idiomas › Alemão ==
+# A Abertura e as listas.
+
+Sumário: Inhaltsverzeichnis                                    | Em branco
+Agradecimentos: Danksagung                                     | Em branco
+Errata: Errata                                                 | Em branco
+Folha: Seite                                                   | Em branco
+Linha: Zeile                                                   | Em branco
+Onde se lê: Statt                                              | Em branco
+Leia-se: Lies                                                  | Em branco
+Lista de ilustrações: Abbildungsverzeichnis                    | Em branco
+Lista de tabelas: Tabellenverzeichnis                          | Em branco
+Lista de abreviaturas e siglas: Abkürzungsverzeichnis          | Em branco
+Lista de símbolos: Symbolverzeichnis                           | Em branco
+Lista de figuras: Abbildungsverzeichnis                        | Em branco
+Lista de quadros: Übersichtenverzeichnis                       | Em branco
+Lista de gráficos: Diagrammverzeichnis                         | Em branco
+Lista de desenhos: Zeichnungsverzeichnis                       | Em branco
+Lista de esquemas: Schemaverzeichnis                           | Em branco
+Lista de fluxogramas: Flussdiagrammverzeichnis                 | Em branco
+Lista de fotografias: Fotoverzeichnis                          | Em branco
+Lista de imagens: Bildverzeichnis                              | Em branco
+Lista de mapas: Kartenverzeichnis                              | Em branco
+Lista de organogramas: Organigrammverzeichnis                  | Em branco
+Lista de plantas: Planverzeichnis                              | Em branco
+Lista de retratos: Porträtverzeichnis                          | Em branco
+# As peças da capa, da folha de rosto, da folha de aprovação e do artigo.
+
+Orientador(a): Betreuer(in)                                    | Em branco
+Professor(a): Dozent(in)                                       | Em branco
+Nota do autor: Anmerkung des Autors                            | Em branco
+Aprovado em: Genehmigt am                                      | Em branco
+Banca examinadora: Prüfungskommission                          | Em branco
+Área de concentração: Schwerpunkt                              | Em branco
+Data de submissão: Eingereicht am                              | Em branco
+Data de aprovação: Angenommen am                               | Em branco
+# As ilustrações (as espécies da NBR 14724:2024, a tabela, a fonte e a nota).
+
+Figura: Abbildung                                              | Em branco
+Quadro: Übersicht                                              | Em branco
+Gráfico: Diagramm                                              | Em branco
+Tabela: Tabelle                                                | Em branco
+Desenho: Zeichnung                                             | Em branco
+Esquema: Schema                                                | Em branco
+Fluxograma: Flussdiagramm                                      | Em branco
+Fotografia: Foto                                               | Em branco
+Imagem: Bild                                                   | Em branco
+Mapa: Karte                                                    | Em branco
+Organograma: Organigramm                                       | Em branco
+Planta: Plan                                                   | Em branco
+Retrato: Porträt                                               | Em branco
+(continua): (Fortsetzung)                                      | Em branco
+(continuação): (Fortsetzung)                                   | Em branco
+(conclusão): (Schluss)                                         | Em branco
+Fonte: Quelle                                                  | Em branco
+Nota.: Anmerkung.                                              | Em branco
+Elaborado pelo próprio autor: Eigene Darstellung               | Em branco
+# As referências, as notas e o que vem depois do texto.
+
+Referências: Literaturverzeichnis                              | Em branco
+Obras consultadas: Weiterführende Literatur                    | Em branco
+Notas: Anmerkungen                                             | Em branco
+Glossário: Glossar                                             | Em branco
+Apêndice: Anhang                                               | Em branco
+Apêndices: Anhänge                                             | Em branco
+Anexo: Anlage                                                  | Em branco
+Anexos: Anlagen                                                | Em branco
+Índice de assuntos: Sachregister                               | Em branco
+Índice onomástico: Personenregister                            | Em branco
+Índice de assuntos e nomes: Sach- und Personenregister         | Em branco
+Assuntos: Sachbegriffe                                         | Em branco
+Nomes: Personen                                                | Em branco
+ver: siehe                                                     | Em branco
+ver também: siehe auch                                         | Em branco
+# As citações e o estilo da lista (as expressões latinas não mudam: apud, et al., Ibid., [S. l.], [s. n.]).
+
+e: und                                                         | Em branco
+p.: S.                                                         | Em branco
+pp.: S.                                                        | Em branco
+s.d.: o. J.                                                    | Em branco
+grifo nosso: Hervorhebung hinzugefügt                          | Em branco
+grifo próprio: Hervorhebung hinzugefügt                        | Em branco
+ênfase adicionada: Hervorhebung hinzugefügt                    | Em branco
+tradução nossa: eigene Übersetzung                             | Em branco
+como citado em: zitiert nach                                   | Em branco
+Disponível em: Verfügbar unter                                 | Em branco
+Acesso em: Zugriff am                                          | Em branco
+In: In                                                         | Em branco
+jan.: Jan.                                                     | Em branco
+fev.: Feb.                                                     | Em branco
+mar.: März                                                     | Em branco
+abr.: Apr.                                                     | Em branco
+maio: Mai                                                      | Em branco
+jun.: Juni                                                     | Em branco
+jul.: Juli                                                     | Em branco
+ago.: Aug.                                                     | Em branco
+set.: Sept.                                                    | Em branco
+out.: Okt.                                                     | Em branco
+nov.: Nov.                                                     | Em branco
+dez.: Dez.                                                     | Em branco
+# Os rótulos que o Apud escreve nas referências (os papéis da ABNT, o que a APA põe entre colchetes e as palavras escritas no estilo da ABNT).
+
+Direção: Regie                                                 | Em branco
+Produção: Produktion                                           | Em branco
+Compositor: Komponist                                          | Em branco
+Compositores: Komponisten                                      | Em branco
+Intérprete: Interpret                                          | Em branco
+Intérpretes: Interpreten                                       | Em branco
+Roteiro: Drehbuch                                              | Em branco
+Locução: Sprecher                                              | Em branco
+Entrevistador: Interviewer                                     | Em branco
+Entrevistadores: Interviewer                                   | Em branco
+Destinatário: Empfänger                                        | Em branco
+Depositante: Anmelder                                          | Em branco
+Titular: Inhaber                                               | Em branco
+Procurador: Vertreter                                          | Em branco
+Relator: Berichterstatter                                      | Em branco
+Filme: Film                                                    | Em branco
+Vídeo: Video                                                   | Em branco
+Episódio de podcast: Podcast-Episode                           | Em branco
+Programa de computador: Software                               | Em branco
+Conjunto de dados: Datensatz                                   | Em branco
+Álbum: Album                                                   | Em branco
+Canção: Lied                                                   | Em branco
+Publicado pelo canal: Veröffentlicht vom Kanal                 | Em branco
+Versão: Version                                                | Em branco
+Escala: Maßstab                                                | Em branco
+Depósito: Anmeldung                                            | Em branco
+Concessão: Erteilung                                           | Em branco
+Julgado em: Entschieden am                                     | Em branco
+# As datas.
+
+meses por extenso: Januar, Februar, März, April, Mai, Juni, Juli, August, September, Oktober, November, Dezember | Em branco
+data por extenso: {dia}. {mês} {ano}                           | Em branco
+mês e ano: {mês} {ano}                                         | Em branco

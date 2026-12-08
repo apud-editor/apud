@@ -188,7 +188,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const lerNorma = useRef<() => NormaDoTrabalho>(() => {
     if (!norma.current) {
       const m = modeloAtual.current;
-      norma.current = normaDoTrabalho(m, estilosEmbutidos(), ajustes.current[m.identificacao.nome] ?? {});
+      norma.current = normaDoTrabalho(m, estilosEmbutidos(), ajustes.current[m.identificacao.nome] ?? {}, dados.current.idioma);
     }
     return norma.current;
   });
@@ -654,7 +654,13 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
 
   /** Os dados do trabalho (título, autores...) mudaram: o PDF e a prévia se refazem. */
   const mudarDados = (d: DadosDoTrabalho) => {
+    const outroIdioma = d.idioma !== dados.current.idioma;
     dados.current = d;
+    // O idioma do trabalho (3n-3a) muda as palavras da citação e da lista: a norma se refaz.
+    if (outroIdioma) {
+      norma.current = null;
+      aparencia.mudar(rotuloDaLista());
+    }
     avisarTitulos();
     depoisDeMudarDadosOuAbertura(true);
   };

@@ -13,6 +13,7 @@
 // Language · https://citationstyles.org/ · licença CPAL-1.0 (escolhida pelo
 // Francisco em 30/11/2026), código em https://github.com/Juris-M/citeproc-js
 
+import { idiomaDoEstilo } from "./idioma-do-estilo";
 import CSL, { type Engine } from "citeproc";
 import { textoProntoDoItem, type ItemCsl } from "./csl-json";
 import { TERMOS_DO_CSL } from "./termos-do-csl";
@@ -308,12 +309,12 @@ function estiloPronto(csl: string): EstiloPronto {
   const itens = new Map<string, ItemCsl>();
   const motor = new CSL.Engine(
     {
-      // Os estilos do Apud são em pt-BR; o inglês dos Estados Unidos é a reserva do próprio CSL.
+      // O idioma do trabalho (pt-BR, e na 3n-3a os outros cinco); o inglês dos Estados Unidos é a reserva do próprio CSL.
       retrieveLocale: (idioma) => TERMOS_DO_CSL[idioma] ?? TERMOS_DO_CSL["en-US"],
       retrieveItem: (id) => itens.get(id),
     },
     csl,
-    "pt-BR",
+    idiomaDoEstilo(csl),
     true,
   );
   // As URLs e os DOIs saem como endereço (link), como o Typst fazia.

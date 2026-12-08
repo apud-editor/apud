@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
 import { adicionarAAbertura, documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
-import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
+import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
 import { normaDoTrabalho } from "../modelos/norma";
 import { documentoParaTypstComLista, doProcessador } from "../conversor/com-lista";
@@ -115,12 +115,20 @@ const DA_3N_2B = new Set(PROPRIEDADES_NOVAS_DA_3N_2B.map(([e, n]) => `${e} › $
  * nelas, com o mesmo valor, nas cópias em que vinha do Texto (o Em branco e a APA; a ABNT já o escreve).
  */
 const DA_3N_2C = new Set(ESPACOS_QUE_VINHAM_DO_TEXTO.map(([e, n]) => `${e} › ${n}`));
-/** As da 3n-1a, as da 3n-1b, as da 3n-2a e as da 3n-2b. */
-const DA_3N_1 = new Set([...DA_3N_1A, ...DA_3N_1B, ...DA_3N_2A, ...DA_3N_2B]);
-/** As da 3n-1b, as da 3n-2a e as da 3n-2b (o trabalho de teste da 41 não tinha nenhuma delas). */
-const DEPOIS_DA_41 = new Set([...DA_3N_1B, ...DA_3N_2A, ...DA_3N_2B]);
-/** As da 3n-2a e as da 3n-2b (o trabalho de teste da 42 não tinha nenhuma das duas). */
-const DEPOIS_DA_42 = new Set([...DA_3N_2A, ...DA_3N_2B]);
+/** As tabelas de Idiomas (3n-3a, versão 46), no valor do Em branco. */
+const DA_3N_3A = new Set(PROPRIEDADES_NOVAS_DA_3N_3A.map(([e, n]) => `${e} › ${n}`));
+/** A cópia regravada sem as tabelas de Idiomas da 3n-3a (e sem os elementos que ficam vazios). */
+function semOsIdiomas(m: { valores: Record<string, Record<string, unknown>> }) {
+  return { ...m, valores: Object.fromEntries(Object.entries(m.valores).filter(([el]) => el !== "idiomas" && !el.startsWith("idiomas."))) };
+}
+/** As da 3n-1a, as da 3n-1b, as da 3n-2a, as da 3n-2b e as da 3n-3a. */
+const DA_3N_1 = new Set([...DA_3N_1A, ...DA_3N_1B, ...DA_3N_2A, ...DA_3N_2B, ...DA_3N_3A]);
+/** As da 3n-1b, as da 3n-2a, as da 3n-2b e as da 3n-3a (o trabalho de teste da 41 não tinha nenhuma delas). */
+const DEPOIS_DA_41 = new Set([...DA_3N_1B, ...DA_3N_2A, ...DA_3N_2B, ...DA_3N_3A]);
+/** As da 3n-2a, as da 3n-2b e as da 3n-3a (o trabalho de teste da 42 não tinha nenhuma delas). */
+const DEPOIS_DA_42 = new Set([...DA_3N_2A, ...DA_3N_2B, ...DA_3N_3A]);
+/** As da 3n-2b e as da 3n-3a (o trabalho de teste da 43 não tinha nenhuma das duas). */
+const DEPOIS_DA_43 = new Set([...DA_3N_2B, ...DA_3N_3A]);
 /**
  * O .apud sem as regras da 3n-1a e da 3n-1b na cópia do modelo (as da Página e do Cabeçalho que a versão 41
  * trouxe, e as da Abertura da 42). Um elemento que fica vazio (uma peça nova da 3n-1b) sai.
@@ -1724,7 +1732,7 @@ describe("o trabalho de teste da versão 43 (3n-2a), de onde parte a 3n-2b", () 
         .filter((n) => json.modelo.valores[el]?.[n] === undefined)
         .map((n) => `${el} › ${n}`),
     );
-    expect(novas.sort()).toEqual([...DA_3N_2B].sort());
+    expect(novas.sort()).toEqual([...DEPOIS_DA_43].sort());
     const v = (el: string, n: string) => [regravado.modelo.valores[el][n].valor, regravado.modelo.valores[el][n].de];
     expect([v("depois.apendice", "maiúsculas"), v("abertura.sumario", "destaque, nível 1"), v("abertura.sumario", "entradas"), v("depois.indice", "páginas seguidas")]).toEqual([
       ["no título todo", "Em branco"],
@@ -1734,7 +1742,7 @@ describe("o trabalho de teste da versão 43 (3n-2a), de onde parte a 3n-2b", () 
     ]);
     expect(json.modelo.valores["depois.apendice"].separador.valor).toBe("travessão");
     expect(regravado.modelo.valores["depois.apendice"].separador.valor).toBe("meia-risca");
-    expect(semA3n1a(regravado, DA_3N_2B).modelo).toEqual(json.modelo);
+    expect(semA3n1a(regravado, DEPOIS_DA_43).modelo).toEqual(json.modelo);
     expect(regravado.documento.blocos).toEqual(json.documento.blocos);
     expect(regravado.documento.abertura).toEqual(json.documento.abertura);
     expect(regravado.ajustes).toEqual(json.ajustes);
@@ -1802,12 +1810,12 @@ describe("o trabalho de teste da versão 44 (3n-2b), de onde parte a 3n-2c", () 
   if (!r.ok) throw new Error(r.erro);
   const t = r.trabalho;
 
-  it("abre, e a cópia da ABNT fica como está: o espaço da citação longa e das palavras-chave já estava escrito nela", () => {
+  it("abre, e a cópia da ABNT fica como está (fora as tabelas de Idiomas da 3n-3a): o espaço da citação longa e das palavras-chave já estava escrito nela", () => {
     const json = JSON.parse(texto);
     expect(json.versao).toBe(44);
     const regravado = JSON.parse(escreverArquivo(t));
     expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
-    expect(regravado.modelo).toEqual(json.modelo);
+    expect(semOsIdiomas(regravado.modelo)).toEqual(json.modelo);
     expect(regravado.documento.blocos).toEqual(json.documento.blocos);
     expect(regravado.documento.abertura).toEqual(json.documento.abertura);
     expect(regravado.ajustes).toEqual(json.ajustes);
@@ -1840,6 +1848,69 @@ describe("o trabalho de teste da versão 44 (3n-2b), de onde parte a 3n-2c", () 
     const i = estragado.documento.blocos.findIndex((b: { tipo: string }) => b.tipo === "lista");
     estragado.documento.blocos[i].excecoes["recuo a mais da sub-lista"] = "sob o título";
     expect(lerArquivo(JSON.stringify(estragado)).ok).toBe(false);
+  });
+});
+
+describe("o trabalho de teste da versão 45 (3n-2c), de onde parte a 3n-3a", () => {
+  // Gravado pelo escreverArquivo do Apud da 3n-2c (main em 1233433, 08/12/2026), antes de a 3n-3a subir a
+  // versão: o da 44 com o modelo da ABNT de hoje, o espaço antes e depois de um parágrafo (só este), o
+  // tamanho de um título (só este), a sub-lista sob o texto da alínea (só esta) e, nos ajustes, o tamanho do
+  // nível 1 e o espaço depois do parágrafo. O .typ ao lado é o código que aquele Apud gerava.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const texto = readFileSync(join(pasta, "trabalho-de-teste-versao-45.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre; a cópia do modelo ganha só as tabelas de Idiomas, no valor do Em branco, e o resto fica igual", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(45);
+    expect(json.documento.dados.idioma).toBe("pt-BR");
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    const novas = Object.entries(regravado.modelo.valores as Record<string, Record<string, unknown>>).flatMap(([el, props]) =>
+      Object.keys(props)
+        .filter((n) => json.modelo.valores[el]?.[n] === undefined)
+        .map((n) => `${el} › ${n}`),
+    );
+    expect(novas.sort()).toEqual([...DA_3N_3A].sort());
+    const v = (el: string, n: string) => [regravado.modelo.valores[el][n].valor, regravado.modelo.valores[el][n].de];
+    expect([v("idiomas.ingles", "Referências"), v("idiomas.alemao", "p."), v("idiomas.frances", "data por extenso")]).toEqual([
+      ["References", "Em branco"],
+      ["S.", "Em branco"],
+      ["{dia} {mês} {ano}", "Em branco"],
+    ]);
+    expect(semOsIdiomas(regravado.modelo)).toEqual(json.modelo);
+    expect(regravado.documento).toEqual({ ...json.documento, versao: VERSAO_DO_FORMATO });
+    expect(regravado.ajustes).toEqual(json.ajustes);
+  });
+
+  it("o PDF sai igual ao do Apud da 3n-2c (em português, nada muda)", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-45.typ"), "utf8"));
+  });
+
+  it("aberto de novo, fica como está (a conversão é só até a versão 45)", () => {
+    const outra = lerArquivo(escreverArquivo(t));
+    expect(outra.ok && outra.trabalho.modelo).toEqual(t.modelo);
+  });
+
+  it("em inglês, a cópia convertida traduz como a ABNT do Apud: o mesmo código", () => {
+    const emIngles = { ...t.documento, dados: { ...t.documento.dados, idioma: "en" } };
+    const daCopia = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes.ABNT ?? {}, "en");
+    const doApud = normaDoTrabalho(modeloEmbutido("ABNT"), estilosEmbutidos(), t.ajustes.ABNT ?? {}, "en");
+    const codigo = documentoParaTypstComLista(emIngles, daCopia.modelo, { titulo: t.nome, csl: daCopia.csl });
+    expect(codigo).toContain('lang: "en"');
+    expect(codigo).toMatch(/REFERENCES/);
+    expect(codigo).toBe(documentoParaTypstComLista(emIngles, doApud.modelo, { titulo: t.nome, csl: doApud.csl }));
+  });
+
+  it("um Apud que só conhece a 45 recusa o arquivo da 46, com o aviso de versão mais nova; este abre a 46", () => {
+    const novo = JSON.parse(escreverArquivo(t));
+    expect(novo.versao).toBe(VERSAO_DO_ARQUIVO);
+    novo.versao = VERSAO_DO_ARQUIVO + 1;
+    expect(lerArquivo(JSON.stringify(novo)).ok).toBe(false);
   });
 });
 

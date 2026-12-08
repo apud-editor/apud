@@ -6,6 +6,7 @@
 // testes, que rodam no Node, não há tela para travar: este atalho monta a lista
 // ali mesmo e chama o conversor.
 
+import { modeloNoIdioma } from "../modelos/idiomas";
 import { itensDoTrabalho, planoDasListas, temOQueMontar } from "../citacoes/dados-da-lista";
 import { montarCitacoes, montarLista, montarListas, type ListaPronta, type ListasProntas } from "../citacoes/lista";
 import { citacoesDoEstilo, pedidoAoEstilo } from "../citacoes/do-estilo";
@@ -32,6 +33,7 @@ export function listaDoTrabalho(doc: Documento, modelo: ModeloResolvido, csl: st
  * importado (4a-3b), as citações do texto, do mesmo processador.
  */
 export function doProcessador(doc: Documento, modelo: ModeloResolvido, csl: string): { listas?: ListasProntas; citacoes?: CitacaoMontada[] } {
+  modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
   const perfil = perfilDeCitacoes(modelo);
   const plano = planoDasListas(doc, modelo);
   const temListas = temOQueMontar(plano);
@@ -43,6 +45,7 @@ export function doProcessador(doc: Documento, modelo: ModeloResolvido, csl: stri
 
 /** documentoParaTypst com as listas de referências (e, num estilo importado, as citações) montadas na hora (a partir do estilo CSL). */
 export function documentoParaTypstComLista(doc: Documento, modelo: ModeloResolvido, opcoes: OpcoesComEstilo = {}): string {
+  modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
   const { csl, ...resto } = opcoes;
   const pronto = csl && (!resto.listas || (!resto.citacoes && origemDasCitacoes(perfilDeCitacoes(modelo)) === "estilo")) ? doProcessador(doc, modelo, csl) : {};
   return documentoParaTypst(doc, modelo, { ...resto, listas: resto.listas ?? pronto.listas, citacoes: resto.citacoes ?? pronto.citacoes });

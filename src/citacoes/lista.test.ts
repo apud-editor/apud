@@ -247,8 +247,8 @@ describe("os termos do CSL", () => {
     expect(readFileSync(new URL("./termos-do-csl.ts", import.meta.url), "utf8")).toBe(moduloDosTermos());
   });
 
-  it("vêm o pt-BR (os estilos do Apud) e o en-US (a reserva do CSL)", () => {
-    expect(Object.keys(TERMOS_DO_CSL).sort()).toEqual(["en-US", "pt-BR"]);
-    expect(TERMOS_DO_CSL["pt-BR"]).toContain('xml:lang="pt-BR"');
+  it("vêm os seis idiomas do trabalho (3n-3a), e o en-US é também a reserva do CSL", () => {
+    expect(Object.keys(TERMOS_DO_CSL).sort()).toEqual(["de-DE", "en-US", "es-ES", "fr-FR", "it-IT", "pt-BR"]);
+    for (const [idioma, texto] of Object.entries(TERMOS_DO_CSL)) expect(texto).toContain(`xml:lang="${idioma}"`);
   });
 });

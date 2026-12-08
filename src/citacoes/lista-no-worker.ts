@@ -7,6 +7,7 @@
 // worker: só uma referência nova, apagada ou mudada (ou outra norma) monta a
 // lista de novo.
 
+import { modeloNoIdioma } from "../modelos/idiomas";
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -128,6 +129,7 @@ export const motorDaLista = new MotorDaLista();
  * (escolha do Francisco, 01/12/2026).
  */
 export async function citacoesDoEstiloNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<CitacaoMontada[]> {
+  modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
   const perfil = perfilDeCitacoes(modelo);
   const pedido = pedidoAoEstilo(doc, perfil, csl);
   // Só as citações: a lista é da Prévia e do PDF (doProcessadorNoWorker).
@@ -141,6 +143,7 @@ export async function citacoesDoEstiloNoWorker(doc: Documento, modelo: ModeloRes
  * estilo importado (4a-3b), as citações do texto, do mesmo processador.
  */
 export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<{ listas?: ListasProntas; citacoes?: CitacaoMontada[] }> {
+  modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
   const perfil = perfilDeCitacoes(modelo);
   const plano = planoDasListas(doc, modelo);
   const temListas = temOQueMontar(plano);

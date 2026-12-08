@@ -4,10 +4,12 @@
 
 import { aplicarRegrasNoCsl, ligacoesDoEstilo } from "../citacoes/estilos";
 import { estiloParaMontar, estiloPronto } from "../citacoes/estilo-importado";
+import { estiloNoIdioma } from "../citacoes/idioma-do-estilo";
 import { aplicarMudancasDoModelo } from "../citacoes/por-cima";
 import type { PerfilResolvido } from "../perfis/tipos";
 import { aplicarAjustes, estiloEscolhido } from "./ajustes";
 import { modeloComEstiloEscolhido } from "./arquivo-de-modelo";
+import { idiomaDoApud, modeloNoIdioma } from "./idiomas";
 import { perfilDeCitacoes } from "./ponte";
 import type { Mensagem, ModeloResolvido } from "./tipos";
 
@@ -27,6 +29,8 @@ export interface NormaDoTrabalho {
    * trabalho. Num estilo importado dependente (4a-3), é o pai, que é quem monta.
    */
   csl: string;
+  /** O idioma dos termos do CSL do trabalho ("pt-BR", "en-US"...; 3n-3a). */
+  idioma: string;
   /** O estilo é importado de uma revista ou universidade (4a-3), e não um dos do Apud. */
   estiloImportado: boolean;
   /** Escolhas do trabalho que não puderam ser aplicadas (o modelo segue sem elas). */
@@ -39,8 +43,12 @@ export interface NormaDoTrabalho {
  * Monta a norma a partir de um modelo conferido. Escolhas com erro não são
  * aplicadas: o trabalho continua com os valores do modelo, e os problemas
  * voltam para a tela avisar.
+ *
+ * O idioma é o do trabalho (`dados.idioma`; 3n-3a): as regras de citação e o
+ * estilo saem do modelo traduzido (modelos/idiomas.ts), e o `modelo`, que as
+ * telas leem, fica em português (o conversor traduz o dele na entrada).
  */
-export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajustes: Record<string, string> = {}): NormaDoTrabalho {
+export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajustes: Record<string, string> = {}, idioma?: string): NormaDoTrabalho {
   let modelo = base;
   let problemas: Mensagem[] = [];
   let avisos: Mensagem[] = [];
@@ -60,7 +68,9 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
     if (typeof pronto === "string") problemas = [...problemas, { gravidade: "erro", texto: `“estilo csl”: ${pronto}.` }];
     else modelo = modeloComEstiloEscolhido(modelo, pronto);
   }
-  const perfil = perfilDeCitacoes(modelo);
+  const doIdioma = idiomaDoApud(idioma);
+  const traduzido = modeloNoIdioma(modelo, doIdioma.codigo);
+  const perfil = perfilDeCitacoes(traduzido);
   const nomeDoCsl = perfil.regras.get("estilo csl")?.texto;
   if (!nomeDoCsl) throw new Error(`o modelo ${modelo.identificacao.nome} não escolhe o estilo de citação (estilo csl)`);
   // Um estilo importado (4a-3) vem com o modelo; num dependente, quem monta é o pai.
@@ -70,7 +80,11 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
   // norma; um estilo importado não tem marcas. Por cima, em qualquer estilo, as mudanças que o
   // modelo pede (citacoes/por-cima.ts; "como no estilo" não muda nada).
   const comAsRegras = estilo.importado ? estilo.conteudo : aplicarRegrasNoCsl(estilo.conteudo, perfil, ligacoesDoEstilo(estilo.nome));
-  return { modelo, perfil, csl: aplicarMudancasDoModelo(comAsRegras, perfil), estiloImportado: estilo.importado, problemas, avisos };
+  // Em outro idioma (3n-3a), o estilo leva o idioma e os termos traduzidos antes das mudanças do
+  // modelo, que valem por cima (as palavras pedidas vão para o bloco do idioma).
+  const noIdioma = traduzido.traducao ? estiloNoIdioma(comAsRegras, doIdioma.csl, traduzido.traducao.naTabela) : comAsRegras;
+  const csl = aplicarMudancasDoModelo(noIdioma, perfil, doIdioma.csl);
+  return { modelo, perfil, csl, idioma: doIdioma.csl, estiloImportado: estilo.importado, problemas, avisos };
 }
 
 /**
@@ -84,12 +98,12 @@ export function normaDoTrabalho(base: ModeloResolvido, estilos: Estilo[], ajuste
  * A conferência ABNT ↔ APA (5g-1, src/citacoes/conferencia.test.ts) troca por
  * aqui, pelo mesmo caminho da tela.
  */
-export function trocarOModelo<T extends { modelo: ModeloResolvido; ajustes: Record<string, Record<string, string>> }>(
+export function trocarOModelo<T extends { modelo: ModeloResolvido; ajustes: Record<string, Record<string, string>>; documento?: { dados: { idioma?: string } } }>(
   trabalho: T,
   novo: ModeloResolvido,
   estilos: Estilo[],
 ): { trabalho: T; norma: NormaDoTrabalho } {
-  const norma = normaDoTrabalho(novo, estilos, trabalho.ajustes[novo.identificacao.nome] ?? {});
+  const norma = normaDoTrabalho(novo, estilos, trabalho.ajustes[novo.identificacao.nome] ?? {}, trabalho.documento?.dados.idioma);
   return { trabalho: { ...trabalho, modelo: novo }, norma };
 }
 

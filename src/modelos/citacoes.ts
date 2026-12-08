@@ -420,6 +420,11 @@ export const REGRAS_COM_VALOR_NEUTRO = REGRAS_DE_CITACAO.filter((r) => r.aplicad
 export class LeitorDeCitacoes {
   constructor(readonly perfil: PerfilResolvido) {}
 
+  /** Uma palavra que o Apud escreve nas referências ("Direção", "Filme"), no idioma do trabalho (3n-3a). */
+  palavra(p: string): string {
+    return this.perfil.palavra?.(p) ?? p;
+  }
+
   private regra(nome: string): Regra {
     const r = this.perfil.regras.get(nome);
     if (!r) throw new Error(`o modelo ${this.perfil.identificacao.perfil} não dá valor a “${nome}” (Citações e referências)`);

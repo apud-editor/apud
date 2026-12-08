@@ -63,7 +63,9 @@ describe("árvore de elementos", () => {
     for (const e of ELEMENTOS) {
       const nomes = linhagem(e.id).flatMap((x) => x.propriedades.map((p) => normalizar(p.nome)));
       const repetidos = nomes.filter((n, i) => nomes.indexOf(n) !== i);
-      expect(repetidos, caminho(e.id)).toEqual([]);
+      // 3n-3a: nas tabelas dos Idiomas, a palavra "Fonte" (a da ilustração) tem o nome da fonte do
+      // Texto. Ali ela é só uma palavra da tabela, e a fonte do Texto não tem uso.
+      expect(repetidos, caminho(e.id)).toEqual(e.id.startsWith("idiomas.") ? ["fonte"] : []);
     }
   });
 

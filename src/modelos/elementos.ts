@@ -33,6 +33,7 @@ import type { ListaDoIndice } from "../documento/modelo";
 import { REGRAS_DE_CITACAO } from "./citacoes";
 import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
+import { IDIOMAS_DO_APUD, PALAVRAS_DOS_IDIOMAS } from "./palavras-dos-idiomas";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
 import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, recuoDaLista, recuoDaSubLista, textoOuNenhum } from "./valores";
@@ -207,7 +208,7 @@ const espacoAntesEDepois: DefinicaoDeAtalho = {
   ],
 };
 
-const IDIOMAS = ["português", "inglês", "espanhol", "francês", "italiano", "alemão"] as const;
+const IDIOMAS = IDIOMAS_DO_APUD.map((i) => i.noModelo);
 
 /**
  * As peças da capa e da folha de rosto (etapa 3c), como se escrevem no modelo,
@@ -1091,6 +1092,32 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     descricao: "Como montar as chamadas no texto e a lista. As regras são as mesmas em qualquer modelo (a lista única da etapa 5a-3), com os nomes dos perfis da versão 1.",
     propriedades: regrasDeCitacao(),
   },
+  // 3n-3a (ideia 14): as tabelas de tradução das palavras, uma por idioma (src/modelos/idiomas.ts).
+  {
+    id: "idiomas",
+    nome: "Idiomas",
+    pai: "texto",
+    descricao: "As palavras do modelo e do Apud em cada idioma do trabalho: a palavra em português e a tradução.",
+    propriedades: [],
+  },
+  ...IDIOMAS_DO_APUD.flatMap((i): DefinicaoDeElemento[] =>
+    i.elemento
+      ? [
+          {
+            id: i.elemento,
+            nome: i.nome,
+            pai: "idiomas",
+            descricao: `As palavras num trabalho em ${i.noModelo}: cada uma sai com a tradução escrita aqui.`,
+            propriedades: [
+              ...PALAVRAS_DOS_IDIOMAS.map((palavra) => montagem(palavra, texto())),
+              montagem("meses por extenso", lista(undefined, { quantidadeExata: 12 })),
+              montagem("data por extenso", texto()),
+              montagem("mês e ano", texto()),
+            ],
+          },
+        ]
+      : [],
+  ),
 ];
 
 /** O que o apêndice e o anexo têm: o rótulo, a letra e onde vai o título. */

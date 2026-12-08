@@ -126,6 +126,7 @@ import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/e
 import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type PaginaImpressa, type ParteDaNumeracao } from "./numeracao";
 import { formaDosTitulos, numeraSozinho, numeroEscritoNoTitulo, vaiEmMaiusculas, type FormaDoTitulo } from "../modelos/titulos";
 import { numeracaoPorCapitulo, perfilDeCitacoes } from "../modelos/ponte";
+import { idiomaDoApud, modeloNoIdioma, palavraNoIdioma } from "../modelos/idiomas";
 import {
   REFERENCIA_SEM_ALVO,
   entraNaListaDeIlustracoes,
@@ -453,7 +454,10 @@ function formaDaLegenda(r: Leitor, el: string): Pick<Ilustracoes, "identificacao
 }
 
 /** Escreve o código Typst do trabalho. */
-export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opcoes: OpcoesDoConversor = {}): string {
+export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: OpcoesDoConversor = {}): string {
+  // 3n-3a: o texto todo no idioma do trabalho (as palavras do modelo pela tabela do idioma; em português, o próprio modelo).
+  const modelo = modeloNoIdioma(modeloDoTrabalho, doc.dados.idioma);
+  const idioma = idiomaDoApud(doc.dados.idioma);
   const r = new Leitor(modelo);
   const k = r.numero("texto", "entrelinha");
   const entre = `${numero((k - 1) * LINHA_SIMPLES)}em`;
@@ -549,7 +553,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
 
   // Texto
   l(
-    `#set text(font: ${fontes(fonte.familia)}, size: ${fonte.tamanho}, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: ${r.sim("texto", "hifenização")}, overhang: false)`,
+    `#set text(font: ${fontes(fonte.familia)}, size: ${fonte.tamanho}, lang: ${texto(idioma.lang)}${idioma.region ? `, region: ${texto(idioma.region)}` : ""}, top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: ${r.sim("texto", "hifenização")}, overhang: false)`,
   );
   const recuo = r.medida("texto", "recuo da primeira linha");
   l(`#set par(justify: ${justificado}, leading: ${entre}, spacing: ${entre}, first-line-indent: (amount: ${recuo}, all: true))`);
@@ -651,7 +655,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
       if (lista?.referencias.length) partes.push(listaDeReferencias({ ...lista, referencias: comAsMudancas(lista.referencias, b as Extract<Bloco, { tipo: "referencias" }>, prontas!.ordem).referencias }, r, { porCapitulo: prontas!.porCapitulo }));
       const consultadas = b === ondeAsConsultadas ? prontas?.consultadas : undefined;
       if (consultadas?.referencias.length) {
-        partes.push(listaDeReferencias({ ...consultadas, referencias: comAsMudancas(consultadas.referencias, b as Extract<Bloco, { tipo: "referencias" }>, prontas!.ordem).referencias }, r, { titulo: r.texto("referencias", "título das obras consultadas") || "Obras consultadas" }));
+        partes.push(listaDeReferencias({ ...consultadas, referencias: comAsMudancas(consultadas.referencias, b as Extract<Bloco, { tipo: "referencias" }>, prontas!.ordem).referencias }, r, { titulo: r.texto("referencias", "título das obras consultadas") || palavraNoIdioma(modelo, "Obras consultadas") }));
       }
       return partes.join("\n");
     },
@@ -1179,7 +1183,7 @@ function formaDasNotasNoTypst(r: Leitor, modelo: ModeloResolvido): FormaDasNotas
   const emNotas = notasPeloApud(perfilDeCitacoes(modelo));
   const latinas = emNotas && r.citacao("expressões latinas") === EXPRESSOES_LATINAS.emNotas;
   const refContado = emNotas && lugar === "pe" && numeracao !== "continua" && r.citacao("notas, forma das seguintes") === FORMAS_DAS_NOTAS_SEGUINTES.ref;
-  return { numeracao, lugar, titulo: r.texto("nota", "título das notas de fim") || "Notas", latinas, etiquetas: latinas || refContado };
+  return { numeracao, lugar, titulo: r.texto("nota", "título das notas de fim") || palavraNoIdioma(modelo, "Notas"), latinas, etiquetas: latinas || refContado };
 }
 
 /**
@@ -1929,7 +1933,7 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, r: Leitor, m: Medi
   const ligacao = r.texto("abertura.listas", "ligação até a página") === "nenhuma" ? "h(1fr)" : "box(width: 1fr, repeat(gap: 0.15em)[.])";
   // 3n-2a: a lista de uma espécie só traz só aquela espécie, com o título dela ("Lista de gráficos").
   const itens = [...m.numeros.values()].filter((n) => (qual === "tabelas" ? n.lista === "tabelas" : entraNaListaDeIlustracoes(n, especie)));
-  const tituloDaLista = especie ? tituloDaListaDaEspecie(especie) : r.texto(el, "título");
+  const tituloDaLista = especie ? palavraNoIdioma(m.modelo, tituloDaListaDaEspecie(especie)) : r.texto(el, "título");
   const prefixo = (n: NumeroDaIlustracao) => `[${escaparTexto(`${n.rotulo} ${n.numeroEscrito}`)}${escaparTexto(m.ilustracoes.separador)}]`;
   const titulo = (n: NumeroDaIlustracao) => trechosParaTypst(n.bloco.titulo.filter(ehTexto), { ...e, termos: undefined });
   return [
@@ -2504,7 +2508,7 @@ function indiceParaTypst(b: Indice, m: Medidas, e: Escrita): string {
   const remissiva = (palavra: string, termos: string[]) => `${aplicarDestaque(destaque, escaparTexto(palavra))} ${escaparTexto(termos.join("; "))}`;
   const linha = (forma: string, etiqueta: string | undefined, ver: string[], verTambem: string[], dentro: boolean) => {
     // "Termo, 23. Ver também X"; sem páginas, "Termo ver X".
-    const depois = [ver.length ? remissiva(etiqueta ? "Ver" : "ver", ver) : "", verTambem.length ? remissiva("Ver também", verTambem) : ""].filter(Boolean).join(". ");
+    const depois = [ver.length ? remissiva(palavraNoIdioma(m.modelo, etiqueta ? "Ver" : "ver"), ver) : "", verTambem.length ? remissiva(palavraNoIdioma(m.modelo, "Ver também"), verTambem) : ""].filter(Boolean).join(". ");
     const resto = depois ? (etiqueta ? `. ${depois}` : ` ${depois}`) : "";
     return `  entrada(${dentro}, [${escaparTexto(forma)}${etiqueta ? `#paginas(<${etiqueta}>)` : ""}${resto}])`;
   };

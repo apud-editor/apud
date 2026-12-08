@@ -62,7 +62,7 @@ export interface CasoDeCodigo {
 }
 
 /** O modelo (da pasta modelos/ ou o de exemplo) com as escolhas do caso e o CSL ajustado. */
-const norma = (arquivo: string, ajustes: Record<string, string> = {}) => carregarNorma(arquivo, ajustes);
+const norma = (arquivo: string, ajustes: Record<string, string> = {}, idioma?: string) => carregarNorma(arquivo, ajustes, idioma);
 
 /**
  * O código como vai para o gabarito:
@@ -90,7 +90,7 @@ export const comoOsCasosSaem = { completo: false };
  * na Abertura (o caso da paridade entre as normas).
  */
 function codigo(doc: Documento, arquivo: string, ajustes: Record<string, string> = {}, opcoes: OpcoesDoConversor = {}, tudoDaAbertura = false): string {
-  const n = norma(arquivo, ajustes);
+  const n = norma(arquivo, ajustes, doc.dados.idioma);
   const typst = documentoParaTypst(tudoDaAbertura ? doc : comoNaNorma(doc, n.modelo), n.modelo, { ...opcoes, csl: n.csl });
   return comoOsCasosSaem.completo ? typst : paraOGabarito(typst);
 }

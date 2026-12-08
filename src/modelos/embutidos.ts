@@ -72,8 +72,8 @@ export function perfilEmbutido(nome: string): PerfilResolvido {
 }
 
 /** A norma de um trabalho, pelo nome do modelo ("ABNT", "APA"), com as escolhas que o trabalho guarda para ela. */
-export function normaEmbutida(nome: string, ajustes: Record<string, string> = {}): NormaDoTrabalho {
-  return normaDoTrabalho(modeloEmbutido(nome), comoArquivos(estilos()), ajustes);
+export function normaEmbutida(nome: string, ajustes: Record<string, string> = {}, idioma?: string): NormaDoTrabalho {
+  return normaDoTrabalho(modeloEmbutido(nome), comoArquivos(estilos()), ajustes, idioma);
 }
 
 /** O texto de uma propriedade do modelo, para as telas (ex.: a fonte do texto, para o aviso de fonte faltando). */
