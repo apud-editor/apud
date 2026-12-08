@@ -15,17 +15,25 @@
 //   pronto ("Tabela 2") como resultado. O marcador fica na legenda da figura ou
 //   da tabela, que a 6b-2 escreve (`marcadorDaIlustracao`).
 // - A nota da pessoa e a nota do Apud (o sistema de notas, 14d): uma nota de
-//   rodapé do Word, com o conteúdo dela.
+//   rodapé ou de fim do Word (6a-2b), com o conteúdo dela depois de uma
+//   tabulação (ABNT, sob a primeira letra) ou de um espaço (APA), o "só esta"
+//   como formatação direta e a expressão latina escolhida pela página
+//   (notas.ts). O "ref." de outra nota é o número que ela mostra no Word; na
+//   numeração do rodapé que recomeça, um campo NOTEREF para o marcador da
+//   chamada dela.
 
 import { TrocaDeAspas } from "../percurso/aspas";
-import { ExternalHyperlink, FootnoteReferenceRun, Paragraph, SimpleField, TextRun, UnderlineType, type IRunOptions, type ParagraphChild } from "docx";
+import { Bookmark, EndnoteReferenceRun, ExternalHyperlink, FootnoteReferenceRun, Paragraph, SimpleField, Tab, TextRun, UnderlineType, type IRunOptions, type ParagraphChild } from "docx";
 import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Trecho } from "../documento/modelo";
 import type { Pedaco } from "../citacoes/motor";
 import type { PedacoDaLista } from "../citacoes/lista";
-import { pedacosDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
+import { pedacosDaLatina, pedacosDaNota, type LatinaDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
 import { posicionarEnfase } from "../citacoes/enfase";
 import type { CitacoesDoTrabalho } from "../percurso/citacoes";
+import type { FormaDaNota } from "../forma/notas";
 import { ESTILOS, idiomaNoWord } from "./estilos";
+import { entrelinha, meiosPontos } from "./medidas";
+import { marcadorDaNota, type NotasDoWord } from "./notas";
 
 /** O que o corrido precisa saber do trabalho. */
 export interface Escrita {
@@ -38,13 +46,16 @@ export interface Escrita {
   referenciasDasNotas?: ReferenciasDasNotas;
   /** O idioma do trabalho (o do trecho só muda quando é outro). */
   idioma: string | undefined;
+  /** As notas: o lugar, a conta e as latinas (notas.ts). */
+  notas: NotasDoWord;
 }
 
 /** Um pedaço do corrido antes de virar Word. */
 type Peca =
   | { tipo: "texto"; texto: string; marcas: Marcas; idioma?: string; endereco?: string }
   | { tipo: "referencia"; texto: string; marcador?: string }
-  | { tipo: "nota"; conteudo: Peca[] };
+  | { tipo: "nota"; numero: number; conteudo: Peca[]; latina?: { pecas: Peca[]; latina: LatinaDaNota }; propria?: FormaDaNota }
+  | { tipo: "numeroDeNota"; nota: number };
 
 interface Marcas {
   negrito?: boolean;
@@ -86,15 +97,23 @@ function colar(pecas: Peca[]): void {
 /** Os pedaços de uma referência pronta ou do conteúdo de uma nota (as marcas e os endereços das listas prontas). */
 export const pecasDaLista = (pedacos: PedacoDaLista[]): Peca[] => pedacos.map(deUmPedaco);
 
-/** O conteúdo de uma nota do Apud: numerada, uma nota de rodapé colada na palavra de antes; sem número, no lugar (num título, numa nota da pessoa). */
+/** O número de outra nota no "ref." (14d-2): um marcador, trocado pela peça do número em `pecasDaNota`. */
+const MARCA_DO_NUMERO = "\uE000";
+
+/** Os pedaços de uma nota do Apud, com o número de outra nota ("ref.") como peça própria. */
+const pecasDaNota = (pedacos: PedacoDaLista[]): Peca[] =>
+  pedacos.map((p) => (p.texto.startsWith(MARCA_DO_NUMERO) ? { tipo: "numeroDeNota", nota: Number(p.texto.slice(1)) } : deUmPedaco(p)));
+
+/** O conteúdo de uma nota do Apud: numerada, uma nota colada na palavra de antes; sem número, no lugar (num título, numa nota da pessoa). */
 function notaDoApud(nota: NotaMontada, e: Escrita, pecas: Peca[]): void {
-  const conteudo = pecasDaLista(pedacosDaNota(nota, e.referenciasDasNotas, (n) => ({ texto: String(n) })));
+  const conteudo = pecasDaNota(pedacosDaNota(nota, e.referenciasDasNotas, (n) => ({ texto: `${MARCA_DO_NUMERO}${n}` })));
   if (nota.numero === undefined) {
     pecas.push(...conteudo);
     return;
   }
   colar(pecas);
-  pecas.push({ tipo: "nota", conteudo });
+  const latina = nota.latina && pedacosDaLatina(nota);
+  pecas.push({ tipo: "nota", numero: nota.numero, conteudo, ...(latina ? { latina: { pecas: pecasDaNota(latina), latina: nota.latina! } } : {}) });
 }
 
 /** Os pedaços de um texto (parágrafo, título, item), com as citações montadas na norma. */
@@ -109,8 +128,8 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
       });
       if (c.nota) notaDoApud(c.nota, e, pecas);
     } else if (ehNota(t)) {
-      e.citacoes.numeroDaNota(t.nota);
-      pecas.push({ tipo: "nota", conteudo: pecasDosTrechos(t.nota.trechos, e) });
+      const propria = e.notas.daNota(t.nota.excecoes);
+      pecas.push({ tipo: "nota", numero: e.citacoes.numeroDaNota(t.nota), conteudo: pecasDosTrechos(t.nota.trechos, e), ...(propria ? { propria } : {}) });
     } else if (ehReferenciaCruzada(t)) {
       pecas.push({ tipo: "referencia", ...e.referencia(t.referenciaCruzada.alvo) });
     } else if (ehTexto(t)) {
@@ -144,7 +163,10 @@ export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {},
   const filhos: ParagraphChild[] = [];
   for (const p of pecas) {
     if (p.tipo === "nota") {
-      filhos.push(new FootnoteReferenceRun({ children: [new Paragraph({ style: ESTILOS.nota, children: filhosDoWord(p.conteudo, e) })] }));
+      filhos.push(notaDoWord(p, e));
+    } else if (p.tipo === "numeroDeNota") {
+      const mostrado = String(e.notas.mostrado(p.nota));
+      filhos.push(e.notas.comCampo ? new SimpleField(`NOTEREF ${marcadorDaNota(p.nota)} \\h`, mostrado) : new TextRun({ text: mostrado, ...extra }));
     } else if (p.tipo === "referencia") {
       filhos.push(p.marcador ? new SimpleField(`REF ${p.marcador} \\h`, p.texto) : new TextRun({ text: p.texto, ...extra }));
     } else {
@@ -155,6 +177,25 @@ export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {},
     }
   }
   return filhos;
+}
+
+/**
+ * Uma nota do Word: de rodapé ou de fim, com a chamada sobrescrita no texto e
+ * o conteúdo depois da tabulação (ABNT) ou de um espaço (APA). A latina sai
+ * quando vale pela página (notas.ts); o "só esta", como formatação direta.
+ */
+function notaDoWord(p: Extract<Peca, { tipo: "nota" }>, e: Escrita): ParagraphChild {
+  const notas = e.notas;
+  notas.registrar(p.numero);
+  const conteudo = p.latina && notas.latinaVale(p.numero, p.latina.latina) ? p.latina.pecas : p.conteudo;
+  const propria: IRunOptions = p.propria ? { size: meiosPontos(p.propria.tamanho) } : {};
+  const paragrafo = new Paragraph({
+    style: notas.fim ? ESTILOS.notaDeFim : ESTILOS.nota,
+    ...(p.propria ? { spacing: entrelinha(p.propria.entrelinha), run: propria } : {}),
+    children: [new TextRun({ ...propria, children: [notas.forma.sobAPrimeiraLetra ? new Tab() : " "] }), ...filhosDoWord(conteudo, e, propria)],
+  });
+  const chamada = notas.fim ? new EndnoteReferenceRun({ children: [paragrafo] }) : new FootnoteReferenceRun({ children: [paragrafo] });
+  return notas.comCampo ? new Bookmark({ id: marcadorDaNota(p.numero), children: [chamada] }) : chamada;
 }
 
 /** Os trechos de um texto como filhos de um parágrafo do Word. */

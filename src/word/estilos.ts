@@ -8,9 +8,9 @@
 // sumário e "mudar todos os títulos de uma vez". O "só este" de um bloco vai
 // como formatação direta no parágrafo dele (word.ts).
 
-import { AlignmentType, UnderlineType, type IParagraphStyleOptions, type IStylesOptions } from "docx";
+import { AlignmentType, TabStopType, UnderlineType, type IParagraphStyleOptions, type IStylesOptions } from "docx";
 import type { FormaResolvida } from "../forma";
-import { mesmaMedida, type Destaque } from "../forma/medidas";
+import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
 import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "../forma/texto";
 import type { FormaDoNivel } from "../forma/titulos";
 import type { NivelDeTitulo, TamanhoDoEspaco } from "../documento/modelo";
@@ -28,7 +28,18 @@ export const ESTILOS = {
   epigrafe: "Epigrafe",
   nota: "FootnoteText",
   chamadaDaNota: "FootnoteReference",
+  notaDeFim: "EndnoteText",
+  chamadaDaNotaDeFim: "EndnoteReference",
 } as const;
+
+/**
+ * O recuo das linhas seguintes de uma nota "sob a primeira letra" (ABNT,
+ * 6a-2b): o número fica numa coluna própria, até a tabulação. O Typst mede a
+ * coluna nota a nota; o Word tem uma medida só, a de dois algarismos
+ * sobrescritos e um respiro, na letra das notas (0,9 do tamanho dela: 9 pt na
+ * letra 10, uns 3 mm).
+ */
+export const recuoDaNota = (forma: FormaResolvida): number => twipsDePontos(emPontos(forma.notas.tamanho) * 0.9);
 
 /** O código do idioma como o Word o escreve ("pt-BR", "en-US"). */
 export const idiomaNoWord = (codigo: string | undefined): string => idiomaDoApud(codigo).csl;
@@ -167,14 +178,25 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined)
         next: "Normal",
         paragraph: { alignment: texto.alinhamento === "justificado" ? AlignmentType.JUSTIFIED : AlignmentType.LEFT, indent: { firstLine: 0 } },
       },
+      // As notas (6a-2b): a letra e a entrelinha delas, justificadas como o texto; na ABNT, as linhas seguintes
+      // sob a primeira letra (o recuo deslocado e a tabulação depois do número); na APA, a nota corre.
       {
         id: ESTILOS.nota,
         name: "footnote text",
         basedOn: "Normal",
         run: { size: meiosPontos(notas.tamanho) },
-        paragraph: { alignment: alinhamento(texto.alinhamento), indent: { firstLine: 0 }, spacing: { before: 0, after: 0, ...entrelinha(notas.entrelinha) } },
+        paragraph: {
+          alignment: texto.alinhamento === "justificado" ? AlignmentType.JUSTIFIED : AlignmentType.LEFT,
+          indent: notas.sobAPrimeiraLetra ? { left: recuoDaNota(forma), hanging: recuoDaNota(forma) } : { firstLine: 0 },
+          ...(notas.sobAPrimeiraLetra ? { tabStops: [{ type: TabStopType.LEFT, position: recuoDaNota(forma) }] } : {}),
+          spacing: { before: 0, after: 0, ...entrelinha(notas.entrelinha) },
+        },
       },
+      { id: ESTILOS.notaDeFim, name: "endnote text", basedOn: ESTILOS.nota },
     ],
-    characterStyles: [{ id: ESTILOS.chamadaDaNota, name: "footnote reference", basedOn: "DefaultParagraphFont", run: { superScript: true } }],
+    characterStyles: [
+      { id: ESTILOS.chamadaDaNota, name: "footnote reference", basedOn: "DefaultParagraphFont", run: { superScript: true } },
+      { id: ESTILOS.chamadaDaNotaDeFim, name: "endnote reference", basedOn: "DefaultParagraphFont", run: { superScript: true } },
+    ],
   };
 }
