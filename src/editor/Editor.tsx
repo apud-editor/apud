@@ -1,4 +1,5 @@
 import { PedacosDaCitacao, usePrevia, type PreviaDaCitacao } from "./previa-da-citacao";
+import { idiomaDoTexto, seguirIdiomaDoTexto } from "./idioma-do-texto";
 import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
@@ -219,7 +220,7 @@ export default function Editor({
   const editor = useEditor({
     extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, referenciasCruzadas, listaDaReferencia, listas),
     content: editorDosBlocos(inicial),
-    editorProps: { attributes: { class: "texto", "aria-label": "Texto do trabalho", lang: "pt-BR" } },
+    editorProps: { attributes: () => ({ class: "texto", "aria-label": "Texto do trabalho", lang: idiomaDoTexto() }) },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
     onSelectionUpdate: ({ editor }) => aoMoverCursorRef.current?.(editor.state.selection.$head.index(0)),
     onUpdate: ({ editor }) => {
@@ -290,6 +291,9 @@ export default function Editor({
   }, [editor, lerTexto]);
 
   useEffect(() => () => window.clearTimeout(espera.current), []);
+
+  // 3n-3a: o lang do texto segue o idioma do trabalho (a revisão ortográfica do programa acompanha).
+  useEffect(() => (editor ? seguirIdiomaDoTexto(editor.view.dom) : undefined), [editor]);
 
   // Etapa 3m-2: ao mudar o tipo do bloco, as exceções "só este" que não valem no tipo novo saem. Uma frase curta,
   // num aviso discreto no pé da tela, diz o que saiu e que o Ctrl+Z volta; ela some sozinha, ao fechar, ou ao

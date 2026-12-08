@@ -47,8 +47,10 @@ const COMECO = "Caso da conferência";
 
 /** O trabalho de um caso: as obras de prova, os blocos do caso e a lista de referências no fim. */
 export function documentoDoCaso(caso: CasoDaConferencia): Documento {
+  const vazio = documentoVazio();
   return {
-    ...documentoVazio(),
+    ...vazio,
+    ...(caso.idioma ? { dados: { ...vazio.dados, idioma: caso.idioma } } : {}),
     ...caso.documento,
     referencias: structuredClone(OBRAS),
     blocos: [{ tipo: "paragrafo", trechos: [{ texto: COMECO }] }, ...structuredClone(caso.blocos), { tipo: "referencias", ...structuredClone(caso.lista ?? {}) }],
@@ -270,9 +272,15 @@ export const VARIANTES_NUMERICAS: Array<{ nome: string; ajustes: Record<string, 
 }));
 
 /** A norma da ABNT com as escolhas de uma variante, como a tela a monta. */
-export function normaDaVariante(modelos: ModelosDaConferencia, ajustes: Record<string, string>): NormaDoTrabalho {
+export function normaDaVariante(modelos: ModelosDaConferencia, ajustes: Record<string, string>, idioma?: string): NormaDoTrabalho {
   const nome = modelos.abnt.identificacao.nome;
-  return trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos, { [nome]: ajustes }), modelos.abnt, modelos.estilos).norma;
+  return trocarOModelo(trabalhoNaAbnt(documentoNoIdioma(idioma), modelos, { [nome]: ajustes }), modelos.abnt, modelos.estilos).norma;
+}
+
+/** Um trabalho vazio no idioma dado (3n-3a; sem ele, o português de sempre). */
+export function documentoNoIdioma(idioma?: string): Documento {
+  const d = documentoVazio();
+  return idioma ? { ...d, dados: { ...d.dados, idioma } } : d;
 }
 
 /**
@@ -290,8 +298,8 @@ export const VARIANTES_DE_ESTILO: Array<{ nome: string; estilo: string }> = [
 export const modeloDoEstiloPronto = (v: { nome: string; estilo: string }): ModeloResolvido => modeloComEstiloPronto("abnt.txt", v.estilo, v.nome).modelo;
 
 /** A norma da ABNT com um estilo pronto, como a tela a monta. */
-export function normaDoEstiloPronto(modelos: ModelosDaConferencia, v: { nome: string; estilo: string }): NormaDoTrabalho {
-  return normaDoTrabalho(modeloDoEstiloPronto(v), modelos.estilos);
+export function normaDoEstiloPronto(modelos: ModelosDaConferencia, v: { nome: string; estilo: string }, idioma?: string): NormaDoTrabalho {
+  return normaDoTrabalho(modeloDoEstiloPronto(v), modelos.estilos, {}, idioma);
 }
 
 /**
@@ -324,20 +332,31 @@ export const VARIANTES_DAS_NOTAS: Array<{ nome: string; ajustes: Record<string, 
 export const VARIANTES_DE_ESTILO_DE_NOTAS: Array<{ nome: string; estilo: string }> = [{ nome: "ABNT com o Chicago de notas", estilo: "chicago-notes-bibliography.csl" }];
 
 /** A norma da ABNT com um estilo importado de testes/estilos, como a tela a monta. */
-export function normaDoEstiloImportado(modelos: ModelosDaConferencia, v: { nome: string; estilo: string }): NormaDoTrabalho {
-  return normaDoTrabalho(modeloComEstiloDoZotero("abnt.txt", v.estilo, undefined, v.nome).modelo, modelos.estilos);
+export function normaDoEstiloImportado(modelos: ModelosDaConferencia, v: { nome: string; estilo: string }, idioma?: string): NormaDoTrabalho {
+  return normaDoTrabalho(modeloComEstiloDoZotero("abnt.txt", v.estilo, undefined, v.nome).modelo, modelos.estilos, {}, idioma);
 }
 
 /** A saída de cada caso nas duas normas (e nas variantes numéricas da ABNT, 14a, e nos estilos prontos, 14a-2), no formato do gabarito. */
-export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
-  const abnt = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.abnt, modelos.estilos).norma;
-  const apa = trocarOModelo(trabalhoNaAbnt(documentoVazio(), modelos), modelos.apa, modelos.estilos).norma;
+/** As normas da conferência num idioma do trabalho (3n-3a): a ABNT, a APA e as variantes. */
+export function normasDaConferencia(modelos: ModelosDaConferencia, idioma?: string) {
+  const abnt = trocarOModelo(trabalhoNaAbnt(documentoNoIdioma(idioma), modelos), modelos.abnt, modelos.estilos).norma;
+  const apa = trocarOModelo(trabalhoNaAbnt(documentoNoIdioma(idioma), modelos), modelos.apa, modelos.estilos).norma;
   const variantes: Array<{ nome: string; norma: NormaDoTrabalho; doCaso?: (c: CasoDaConferencia) => boolean }> = [
-    ...VARIANTES_NUMERICAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes) })),
-    ...VARIANTES_DE_ESTILO.map((v) => ({ nome: v.nome, norma: normaDoEstiloPronto(modelos, v) })),
-    ...VARIANTES_DAS_NOTAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes), ...(v.doCaso ? { doCaso: v.doCaso } : {}) })),
-    ...VARIANTES_DE_ESTILO_DE_NOTAS.map((v) => ({ nome: v.nome, norma: normaDoEstiloImportado(modelos, v), doCaso: (c: CasoDaConferencia) => !!c.notas })),
+    ...VARIANTES_NUMERICAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes, idioma) })),
+    ...VARIANTES_DE_ESTILO.map((v) => ({ nome: v.nome, norma: normaDoEstiloPronto(modelos, v, idioma) })),
+    ...VARIANTES_DAS_NOTAS.map((v) => ({ nome: v.nome, norma: normaDaVariante(modelos, v.ajustes, idioma), ...(v.doCaso ? { doCaso: v.doCaso } : {}) })),
+    ...VARIANTES_DE_ESTILO_DE_NOTAS.map((v) => ({ nome: v.nome, norma: normaDoEstiloImportado(modelos, v, idioma), doCaso: (c: CasoDaConferencia) => !!c.notas })),
   ];
+  return { abnt, apa, variantes };
+}
+
+export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
+  const porIdioma = new Map<string, ReturnType<typeof normasDaConferencia>>();
+  const normas = (idioma?: string) => {
+    const chave = idioma ?? "";
+    if (!porIdioma.has(chave)) porIdioma.set(chave, normasDaConferencia(modelos, idioma));
+    return porIdioma.get(chave)!;
+  };
   const partes = [
     "# Gabarito da conferência ABNT ↔ APA (5g-1)",
     "#",
@@ -351,10 +370,12 @@ export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
     "# formas das notas seguintes e a obra original em nota de rodapé. Desde a 14d-2, também as",
     "# expressões latinas ([nota: Ibid. | em outra página: a forma de sempre]), a numeração por capítulo",
     "# e as notas de fim. Desde a 14d-3, também a ABNT com o Chicago de notas, um estilo de notas importado,",
-    "# nos casos das notas.",
+    "# nos casos das notas. Desde a 3n-3a, um caso pode ser de um trabalho em outro idioma (o “em-ingles”):",
+    "# as normas são as do idioma do caso.",
     "# Só mude este arquivo depois de conferir a mudança contra a norma.",
   ];
   for (const caso of CASOS) {
+    const { abnt, apa, variantes } = normas(caso.idioma);
     const d = documentoDoCaso(caso);
     const naNorma = (n: NormaDoTrabalho) => [textoDoPdf(codigoDoTrabalho(d, n)), ...avisosDoCaso(d, n)];
     partes.push("", `=== ${caso.nome}: ${caso.descricao}`, "--- ABNT", ...naNorma(abnt), "--- APA", ...naNorma(apa));

@@ -42,6 +42,7 @@ export function perfilDeCitacoes(modelo: ModeloResolvido): PerfilResolvido {
     },
     regras,
     ...(numeracaoPorCapitulo(modelo) ? { notasPorCapitulo: true as const } : {}),
+    ...(modelo.traducao ? { palavra: modelo.traducao.palavra } : {}),
     ...(estiloDeNotasDoModelo(modelo, regras.get("estilo csl")?.texto) ? { estiloDeNotas: true as const } : {}),
   };
 }

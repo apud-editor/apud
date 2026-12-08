@@ -123,10 +123,10 @@ const PAPEIS_NA_ABNT: ReadonlyArray<readonly [PapelNaObra, string, string?]> = [
 ];
 
 /** Os papéis com o rótulo, como a ABNT os escreve depois do título (ou nada). */
-function papeisNaAbnt(ref: Referencia): string | undefined {
+function papeisNaAbnt(ref: Referencia, palavra: (p: string) => string): string | undefined {
   const partes = PAPEIS_NA_ABNT.flatMap(([papel, rotulo, plural]) => {
     const quem = ref.papeis?.[papel];
-    return quem?.length ? [`${quem.length > 1 && plural ? plural : rotulo}: ${quem.map(naOrdemDireta).join("; ")}`] : [];
+    return quem?.length ? [`${palavra(quem.length > 1 && plural ? plural : rotulo)}: ${quem.map(naOrdemDireta).join("; ")}`] : [];
   });
   return partes.length ? partes.join(". ") : undefined;
 }
@@ -171,7 +171,7 @@ const NA_APA_ENTRE_COLCHETES: Record<string, string> = {
 };
 
 /** O relator da jurisprudência com o rótulo: "Relator: Min. X", ou como escrito quando a pessoa já escreveu a palavra ("Relatora: Min. Ellen Gracie"). */
-const comORotuloDoRelator = (relator: string) => (/^relator/i.test(relator) ? relator : `Relator: ${relator}`);
+const comORotuloDoRelator = (relator: string, palavra: (p: string) => string) => (/^relator/i.test(relator) ? relator : `${palavra("Relator")}: ${relator}`);
 
 /**
  * O número da patente na APA (5f-1b): a APA escreve "(Patente nº BR PI0600460-1A)"; o "n." do
@@ -312,7 +312,7 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   if (ref.tipo === "jurisprudencia") {
     const julgamento = ref.dataDoJulgamento;
     if (abnt) {
-      pos("references", ref.relator ? comORotuloDoRelator(ref.relator) : undefined);
+      pos("references", ref.relator ? comORotuloDoRelator(ref.relator, (p) => regras.palavra(p)) : undefined);
       if (julgamento) item["event-date"] = dataNoCsl(julgamento);
       if (semData && julgamento) item.issued = { "date-parts": [[julgamento.ano]] };
     } else {
@@ -333,7 +333,7 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
   }
   // Os papéis depois do título, na ABNT (em references; a patente na 5f-1b, o filme, o som, a entrevista e
   // a carta na 5f-1b-2). A jurisprudência usa references para o relator e não tem papéis.
-  if (abnt && ref.tipo !== "jurisprudencia") pos("references", papeisNaAbnt(ref));
+  if (abnt && ref.tipo !== "jurisprudencia") pos("references", papeisNaAbnt(ref, (p) => regras.palavra(p)));
   // Na APA, os papéis vão nas variáveis de nome do CSL, que o apa.csl escreve: a direção, o entrevistador, o destinatário…
   if (!abnt) {
     for (const [papel, variavel] of Object.entries(PAPEL_NO_CSL)) {
@@ -355,17 +355,17 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
     // documento de arquivo, com a descrição entre colchetes (10.8). A comunicação pessoal de verdade
     // é a citação sem referência do Apud.
     if (item.type === "personal_communication") item.type = "manuscript";
-    pos("genre", ref.subtipo ? NA_APA_ENTRE_COLCHETES[ref.subtipo] : undefined);
+    pos("genre", ref.subtipo && NA_APA_ENTRE_COLCHETES[ref.subtipo] ? regras.palavra(NA_APA_ENTRE_COLCHETES[ref.subtipo]) : undefined);
     // A música (APA 7, 10.13): "[Álbum]" no disco inteiro e "[Canção]" na faixa, que vem com o disco
     // (escolha do Francisco, 05/12/2026: o padrão da APA, e não o "[Gravação de áudio]" do apa.csl).
-    if (ref.tipo === "documento-sonoro" && ref.subtipo === "música") pos("genre", p ? "Canção" : "Álbum");
+    if (ref.tipo === "documento-sonoro" && ref.subtipo === "música") pos("genre", regras.palavra(p ? "Canção" : "Álbum"));
   }
 
   // Os campos da 5f-1b-2: a versão do programa ("Versão 0.18.3"), a escala do mapa ("Escala 1:600.000") e,
   // na ABNT, o canal do vídeo ("Publicado pelo canal X", em archive; NBR 6023:2025, 7.13.2).
   pos("version", ref.versao);
   pos("scale", ref.escala);
-  if (abnt && ref.tipo === "filme-e-video" && ref.canal?.trim()) item.archive = `Publicado pelo canal ${ref.canal.trim()}`;
+  if (abnt && ref.tipo === "filme-e-video" && ref.canal?.trim()) item.archive = `${regras.palavra("Publicado pelo canal")} ${ref.canal.trim()}`;
   // A descrição física (5f-1b-2), na ABNT depois da data (em medium): "1 DVD (106 min)", "1 carta",
   // "1 mapa, color.". Na APA, a da imagem e da apresentação vai entre colchetes (em genre).
   if (abnt && COM_DESCRICAO_FISICA.has(ref.tipo)) pos("medium", ref.descricao);

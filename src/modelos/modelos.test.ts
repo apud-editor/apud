@@ -63,7 +63,9 @@ describe("árvore de elementos", () => {
     for (const e of ELEMENTOS) {
       const nomes = linhagem(e.id).flatMap((x) => x.propriedades.map((p) => normalizar(p.nome)));
       const repetidos = nomes.filter((n, i) => nomes.indexOf(n) !== i);
-      expect(repetidos, caminho(e.id)).toEqual([]);
+      // 3n-3a: nas tabelas dos Idiomas, a palavra "Fonte" (a da ilustração) tem o nome da fonte do
+      // Texto. Ali ela é só uma palavra da tabela, e a fonte do Texto não tem uso.
+      expect(repetidos, caminho(e.id)).toEqual(e.id.startsWith("idiomas.") ? ["fonte"] : []);
     }
   });
 
@@ -151,7 +153,7 @@ describe("conferência dos modelos", () => {
   it("o Em branco está certo e é a raiz", () => {
     const [r] = conferirModelos([emBranco]);
     expect(r.mensagens).toEqual([]);
-    expect(r.resolvido!.identificacao).toMatchObject({ id: "em-branco", nome: "Em branco", revisao: 25 });
+    expect(r.resolvido!.identificacao).toMatchObject({ id: "em-branco", nome: "Em branco", revisao: 26 });
     expect(r.resolvido!.identificacao.herdaDe).toBeUndefined();
   });
 
@@ -191,8 +193,8 @@ describe("conferência dos modelos", () => {
   });
 
   it("monta a cadeia de herança e avisa quando o modelo de cima mudou de revisão", () => {
-    const r = conferir(filho("== Texto ==\nfonte: Arial | x", "modelo: Teste\nherda de: Em branco, revisão 26"));
-    expect(r[1].mensagens).toEqual([expect.objectContaining({ gravidade: "aviso", texto: expect.stringMatching(/revisão 26 de Em branco, que agora está na revisão 25/) })]);
+    const r = conferir(filho("== Texto ==\nfonte: Arial | x", "modelo: Teste\nherda de: Em branco, revisão 27"));
+    expect(r[1].mensagens).toEqual([expect.objectContaining({ gravidade: "aviso", texto: expect.stringMatching(/revisão 27 de Em branco, que agora está na revisão 26/) })]);
     expect(r[1].resolvido!.cadeia.map((c) => c.nome)).toEqual(["Em branco", "Teste"]);
   });
 

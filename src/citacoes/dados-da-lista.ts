@@ -9,6 +9,7 @@
 // capítulo (ideia 24 da decisão 37), e as obras consultadas numa lista à parte
 // (ideia 32). O plano diz quais obras vão em cada uma.
 
+import { modeloNoIdioma } from "../modelos/idiomas";
 import type { Documento } from "../documento/modelo";
 import { ORDENS_DAS_REFERENCIAS, type OrdemDasReferencias } from "../modelos/elementos";
 import { LeitorDeCitacoes, nivelNaChamada } from "../modelos/citacoes";
@@ -28,6 +29,7 @@ import { montaNotas } from "./notas";
  * conversor põe na lista (o mesmo motor de citações, com o mesmo modelo).
  */
 export function itensDoTrabalho(doc: Documento, modelo: ModeloResolvido): ItemCsl[] {
+  modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
   const temLista = doc.blocos.some((b) => b.tipo === "referencias");
   if (!temLista) return [];
   return criarMotor(doc, perfilDeCitacoes(modelo)).itens;
@@ -108,6 +110,7 @@ function ordemPedida(modelo: ModeloResolvido, motor: Motor): OrdemPedida {
  * As letras 2020a e 2020b são as do trabalho inteiro, as mesmas das citações.
  */
 export function planoDasListas(doc: Documento, modelo: ModeloResolvido): PlanoDasListas {
+  modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
   const porCapitulo = listasPorCapitulo(modelo);
   const blocos = doc.blocos.flatMap((b, i) => (b.tipo === "referencias" ? [i] : []));
   const temBlocosDaObra = blocosDaObra(doc.blocos).length > 0;

@@ -30,6 +30,8 @@ export interface CasoDaConferencia {
   originalEmNota?: true;
   /** Um caso com capítulos (14d-2): sai também com a numeração por capítulo e com as notas de fim. */
   capitulos?: true;
+  /** O idioma do trabalho do caso (3n-3a; "en", "fr"...). Sem ele, o português de sempre. */
+  idioma?: string;
 }
 
 // ---------------------------------------------------------------------------
@@ -414,5 +416,18 @@ export const CASOS: CasoDaConferencia[] = [
     descricao: "a citação num título: a nota não cabe, e ela sai no lugar",
     notas: true,
     blocos: [{ tipo: "titulo", nivel: 2, trechos: [{ texto: "A clínica segundo " }, { citacao: narr(obra("silva2019")) }] }, p("Texto ", par(obra("silva2019", pg("2"))), ".")],
+  },
+  // 3n-3a: o artigo em inglês. As palavras da citação ("and", "emphasis added", "our translation", "as cited
+  // in", "n.d.") e as da lista ("Available at", os meses, "In") saem pela tabela de Idiomas e pelos termos
+  // do CSL; as expressões latinas da ABNT (apud, et al.) ficam.
+  {
+    nome: "em-ingles",
+    descricao: "um artigo em inglês: dois e três autores, a página, o destaque seu, a tradução, o apud, a obra sem data e a notícia com o endereço e o acesso",
+    idioma: "en",
+    blocos: [
+      p("As ", narr(obra("dias2025", pg("15"))), " argue, care needs time ", par(obra("lima2018", pg("8"))), "."),
+      p("He says that “care is *listening*” ", direta(par(obra("silva2019", { grifo: true, ...pg("47") }))), ", and that “supervision is a relation” ", direta(par(obra("smith2019", { traducao: true, ...pg("4") }))), "."),
+      p("Text ", { tipo: "apud", original: "Freud, 1915", obra: obra("costa2021", pg("12")) }, ". Undated ", par(obra("nunes")), ". News ", par(obra("abrigo2024")), "."),
+    ],
   },
 ];

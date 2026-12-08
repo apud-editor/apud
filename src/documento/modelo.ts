@@ -177,7 +177,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 45;
+export const VERSAO_DO_FORMATO = 46;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -759,7 +759,12 @@ export type TipoDeTrabalho = (typeof TIPOS_DE_TRABALHO)[number];
 /** Os dados que montam a capa, a folha de rosto e a página de título. Só o tipo e o idioma são obrigatórios. */
 export interface DadosDoTrabalho {
   tipo: TipoDeTrabalho;
-  /** Idioma do trabalho (muda rótulos como Sumário e Resumo). Por enquanto só "pt-BR". */
+  /**
+   * Idioma do trabalho: um dos seis de IDIOMAS_DO_APUD ("pt-BR", "en", "es",
+   * "fr", "it", "de"). Desde a 3n-3a vale para o texto todo: a hifenização, as
+   * aspas e as palavras do modelo, da citação e da lista. Um código que o Apud
+   * não conhece conta como português.
+   */
   idioma: string;
   /** Vazio: o trabalho ainda não tem título (arquivos antigos); nada sai no PDF. */
   titulo: string;

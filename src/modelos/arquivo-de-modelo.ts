@@ -97,11 +97,13 @@ export const EXTENSAO_DO_MODELO = ".apudmodelo";
  * "meia-risca", com o mesmo PDF; 17: o texto por dentro, 3n-2c: o tamanho de
  * cada nível de título, o espaço antes e depois do parágrafo e "sob o texto da
  * alínea"; num arquivo até a 16 que escreve o espaço do Texto, o Parágrafo e a
- * citação longa ficam como eram, espacosDaVersao16). Um arquivo das versões 4 a 16 abre como está (o modelo da pessoa só
+ * citação longa ficam como eram, espacosDaVersao16); 18: o idioma do trabalho,
+ * 3n-3a: as tabelas de Idiomas (Inglês, Espanhol, Francês, Italiano e Alemão).
+ * Um arquivo das versões 4 a 17 abre como está (o modelo da pessoa só
  * guarda as diferenças: as regras novas vêm do modelo de cima); um Apud de
  * antes recusa o mais novo, com o aviso de sempre (os valores novos não valem nele).
  */
-export const VERSAO_DO_ARQUIVO_DE_MODELO = 17;
+export const VERSAO_DO_ARQUIVO_DE_MODELO = 18;
 
 /** O código de um modelo da pessoa: "m-" e 12 letras e números. */
 const CODIGO = /^m-[a-z0-9]{6,32}$/;

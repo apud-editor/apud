@@ -34,6 +34,7 @@ import { PECA_DA_LOGO, PECAS_DA_FOLHA } from "../modelos/elementos";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
+import { palavraNoIdioma } from "../modelos/idiomas";
 import { afiliacaoDoTrabalho, anoDoTrabalho, dataDoModelo, juntarNomes, modoProfissional, naturezaDoTrabalho } from "./abertura";
 import {
   afiliacoesDoTrabalho,
@@ -216,7 +217,7 @@ export function afiliacoesDaFolha(
  * ("Ana Souza¹, Bruno Lima¹˒² e Carla Dias²"), nas outras folhas um por
  * linha. Só os autores com nome.
  */
-function autoresComMarcas(d: DadosDoTrabalho, a: AfiliacoesNaFolha, numaLinha: boolean): { linhas: string[]; pedacos: PedacoDaPeca[][] } {
+function autoresComMarcas(d: DadosDoTrabalho, a: AfiliacoesNaFolha, numaLinha: boolean, e: string): { linhas: string[]; pedacos: PedacoDaPeca[][] } {
   const autores = d.autores.flatMap((nome, i) => (nome.trim() ? [{ nome: nome.trim(), dela: a.dosAutores[i] ?? [] }] : []));
   const comMarca = (x: (typeof autores)[number]): PedacoDaPeca[] =>
     x.dela.length ? [{ texto: x.nome }, { marcas: x.dela.map((n) => a.afiliacoes[n].marca), afiliacoes: x.dela }] : [{ texto: x.nome }];
@@ -227,7 +228,7 @@ function autoresComMarcas(d: DadosDoTrabalho, a: AfiliacoesNaFolha, numaLinha: b
   }
   const linha: PedacoDaPeca[] = [];
   autores.forEach((x, i) => {
-    if (i > 0) linha.push({ texto: i === autores.length - 1 ? " e " : ", " });
+    if (i > 0) linha.push({ texto: i === autores.length - 1 ? ` ${e} ` : ", " });
     linha.push(...comMarca(x));
   });
   return linha.length ? { linhas: [plano(linha)], pedacos: [linha] } : { linhas: [], pedacos: [] };
@@ -262,7 +263,7 @@ export function textoDaPeca(
   if (p.texto !== undefined) return { linhas: linhasDe(p.texto), escondida: false, soAqui: true };
   // Etapa 3k-1b: os autores com as marcas das afiliações da folha, e as afiliações com a marca na frente (ou na nota).
   if (afiliacoes && p.campo === "autores" && afiliacoes.comMarcas) {
-    return { ...autoresComMarcas(dados, afiliacoes, folha === "paginaDeTitulo"), escondida: false, soAqui: false };
+    return { ...autoresComMarcas(dados, afiliacoes, folha === "paginaDeTitulo", palavraNoIdioma(modelo, "e")), escondida: false, soAqui: false };
   }
   if (afiliacoes && p.campo === "afiliacao") {
     const lista = afiliacoes.afiliacoes;
@@ -317,7 +318,7 @@ export function linhasDoDado(campo: CampoDaPeca, d: DadosDoTrabalho, modelo: Mod
   switch (campo) {
     case "autores": {
       const nomes = d.autores.map((a) => a.trim()).filter(Boolean);
-      return naPaginaDeTitulo ? (nomes.length ? [juntarNomes(nomes)] : []) : nomes;
+      return naPaginaDeTitulo ? (nomes.length ? [juntarNomes(nomes, palavraNoIdioma(modelo, "e"))] : []) : nomes;
     }
     case "afiliacao": {
       // Etapa 3k-1b: com a lista de afiliações, uma por linha (as marcas dependem da folha: textoDaPeca).

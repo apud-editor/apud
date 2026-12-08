@@ -193,8 +193,8 @@ export function normaComEstiloDoZotero(base: string, estilo: string, pai?: strin
 }
 
 /** A norma com as escolhas de um trabalho (escolhas do autor). Escolha com erro para o teste. */
-export function carregarNorma(arquivo: string, ajustes: Record<string, string> = {}): NormaDoTrabalho {
-  const norma = normaDoTrabalho(carregarModelo(arquivo), estilos(), ajustes);
+export function carregarNorma(arquivo: string, ajustes: Record<string, string> = {}, idioma?: string): NormaDoTrabalho {
+  const norma = normaDoTrabalho(carregarModelo(arquivo), estilos(), ajustes, idioma);
   if (norma.problemas.length) throw new Error(norma.problemas.map(formatarMensagem).join("\n"));
   return norma;
 }

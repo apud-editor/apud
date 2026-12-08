@@ -1826,6 +1826,9 @@ button.linha:hover {
   font-size: var(--letra-13);
   font-weight: 600;
 }
+.grupo-form .idioma-do-trabalho {
+  align-self: flex-start;
+}
 .linha-autor {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr) minmax(0, 1fr);

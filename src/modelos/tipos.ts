@@ -16,6 +16,7 @@ import type { Situacao, Valor } from "../perfis/tipos";
 import type { TipoValor } from "../perfis/valores";
 import type { EstiloDoModelo } from "../citacoes/estilo-importado";
 import type { Imagem } from "../documento/modelo";
+import type { TraducaoDoModelo } from "./idiomas";
 
 export type { Mensagem, Situacao, Valor } from "../perfis/tipos";
 
@@ -221,4 +222,12 @@ export interface ModeloResolvido {
    * pessoa recusou ("o modelo mudou", modelos/mudou.ts).
    */
   recusadas?: Recusada[];
+  /**
+   * 3n-3a: só no modelo de um trabalho em outro idioma (`modeloNoIdioma`,
+   * modelos/idiomas.ts), que o conversor e a norma usam: a tradução das
+   * palavras que o próprio Apud escreve. Nunca vai para o arquivo.
+   */
+  traducao?: TraducaoDoModelo;
+  /** 3n-3a: o modelo antes da tradução, no modelo traduzido. */
+  original?: ModeloResolvido;
 }

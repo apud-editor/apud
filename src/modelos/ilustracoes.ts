@@ -19,6 +19,7 @@
 import type { Bloco, Figura, Tabela } from "../documento/modelo";
 import { numeroEmLetra, numeroNaForma } from "./algarismos";
 import { valorEfetivo } from "./herdar";
+import { modeloOriginal, palavraNoIdioma } from "./idiomas";
 import { formaDoNumeroDosTitulos, numeraSozinho } from "./titulos";
 import type { ModeloResolvido } from "./tipos";
 
@@ -71,20 +72,30 @@ export const tituloDaListaDaEspecie = (especie: string) => `Lista de ${pluralDaE
  * figuras e quadros; com a espécie, só as que saem com aquele rótulo (uma
  * espécie que o modelo não tem sai com o rótulo da primeira e entra na lista dela).
  */
-export const entraNaListaDeIlustracoes = (n: Pick<NumeroDaIlustracao, "lista" | "rotulo">, especie?: string) =>
-  n.lista === "ilustracoes" && (!especie || mesmaEspecie(n.rotulo, especie));
+export const entraNaListaDeIlustracoes = (n: Pick<NumeroDaIlustracao, "lista" | "rotulo" | "rotuloNoModelo">, especie?: string) =>
+  n.lista === "ilustracoes" && (!especie || mesmaEspecie(n.rotuloNoModelo ?? n.rotulo, especie));
 
-/** Os rótulos e as contagens das espécies, lidos do modelo. */
+/**
+ * Os rótulos e as contagens das espécies, lidos do modelo. Num trabalho em
+ * outro idioma (3n-3a), a figura se acha pela espécie como ela está no modelo
+ * ("Fotografia", a que a figura guarda), e o rótulo sai traduzido ("Photograph").
+ */
 export function rotulosDasIlustracoes(modelo: ModeloResolvido): RotulosDasIlustracoes {
-  const especies = especiesDoModelo(modelo);
-  const rotuloDaTabela = valorEfetivo(modelo, "ilustracoes.tabela", "rótulo")?.texto ?? "Tabela";
+  const especies = especiesDoModelo(modeloOriginal(modelo));
+  const traduzidas = especiesDoModelo(modelo);
+  const rotuloDaTabela = valorEfetivo(modelo, "ilustracoes.tabela", "rótulo")?.texto ?? palavraNoIdioma(modelo, "Tabela");
   // A espécie da figura é o nome que o modelo lista (3n-2a) ou, nos arquivos antigos, "grafico" e
   // "quadro": as duas formas se acham sem acento e sem maiúsculas.
-  const achar = (especie: string) => especies.find((t) => semAcento(t) === semAcento(especie));
+  const indice = (especie: string) => especies.findIndex((t) => semAcento(t) === semAcento(especie));
+  const saida = (i: number) => traduzidas[i] ?? especies[i];
   return {
-    rotulo: (especie) => (especie === "tabela" ? rotuloDaTabela : (achar(especie) ?? especies[0] ?? "Figura")),
-    chave: (especie, deTabela) => (especie === "tabela" ? especie : achar(especie) ? semAcento(especie) : deTabela ? "tabela" : semAcento(especies[0] ?? "Figura")),
-    temEspecie: (especie) => !!achar(especie),
+    rotulo: (especie) => {
+      if (especie === "tabela") return rotuloDaTabela;
+      const i = indice(especie);
+      return i >= 0 ? saida(i) : especies.length ? saida(0) : palavraNoIdioma(modelo, "Figura");
+    },
+    chave: (especie, deTabela) => (especie === "tabela" ? especie : indice(especie) >= 0 ? semAcento(especie) : deTabela ? "tabela" : semAcento(especies[0] ?? "Figura")),
+    temEspecie: (especie) => indice(especie) >= 0,
   };
 }
 
@@ -92,8 +103,10 @@ export interface NumeroDaIlustracao {
   bloco: Figura | Tabela;
   /** A posição do bloco no texto. */
   indice: number;
-  /** "Figura", "Quadro", "Tabela"... */
+  /** "Figura", "Quadro", "Tabela"... (num trabalho em outro idioma, traduzido: "Figure"). */
   rotulo: string;
+  /** 3n-3a: o rótulo como o modelo o escreve, em português ("Fotografia"): é por ele que a lista de uma espécie acha as suas. */
+  rotuloNoModelo?: string;
   /** A posição na contagem (dentro do capítulo, quando a numeração é por capítulo). */
   numero: number;
   /** O número como se escreve: "2" na sequência, "2.1" por capítulo (capítulo 2, segunda... primeira figura). */
@@ -110,6 +123,7 @@ export const especieDoBloco = (b: Figura | Tabela) => b.especie ?? (b.tipo === "
 /** O número de cada figura e tabela, na ordem do texto. */
 export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): NumeroDaIlustracao[] {
   const r = rotulosDasIlustracoes(modelo);
+  const noModelo = modelo.traducao ? rotulosDasIlustracoes(modeloOriginal(modelo)) : undefined;
   const porCapitulo = numeracaoPorCapitulo(modelo);
   const { forma: formaDoCapitulo } = formaDoNumeroDosTitulos(modelo);
   const contagem = new Map<string, number>();
@@ -143,6 +157,7 @@ export function numerarIlustracoes(blocos: Bloco[], modelo: ModeloResolvido): Nu
       bloco: b,
       indice,
       rotulo: r.rotulo(chave),
+      ...(noModelo ? { rotuloNoModelo: noModelo.rotulo(chave) } : {}),
       numero,
       numeroEscrito: porCapitulo ? `${prefixo}.${numero}` : String(numero),
       lista: chave === "tabela" ? "tabelas" : "ilustracoes",

@@ -18,8 +18,13 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **A prévia da primeira vez só mostra a referência completa depois que o processador montou a lista** (14e): uma obra ainda não citada no texto mostra a forma curta. Dentro da janela da nota e no ";" do "@", a prévia continua montada no fim do texto.
    - **O estilo de notas importado não leva o itálico do Apud** em cf., passim e et seq. (14e): o destaque é do estilo.
 
-## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a, a 3n-2b, a 3n-2c e a 3n-4c deixaram
+## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a, a 3n-2b, a 3n-2c, a 3n-4c e a 3n-3a deixaram
 1. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
+
+2. **As telas da 3n-3a** (3n-4d; o que já existe por dentro está em `documentos/estado/3n-3a.md`):
+   - **a tabela de Idiomas no Editor de modelo:** hoje as cinco tabelas (Inglês, Espanhol, Francês, Italiano e Alemão) só existem no arquivo do modelo (`modelos/em-branco.txt` e o `.apudmodelo`), e o Editor de modelo não as mostra; a tela mostra cada palavra em português ao lado da tradução, mais os dois moldes da data;
+   - **o aviso da natureza:** num trabalho em outro idioma, o Apud não monta a frase da natureza da folha de rosto (escolha do Francisco, 08/12/2026). Os Dados podem dizer isso ao lado do campo da natureza;
+   - **a lista "Idioma do trabalho"** entrou nas Configurações, aba Trabalho, no lugar da frase fixa. A 3n-4d decide se ela fica lá ou vai para os Dados.
 
 ## 6, Word
 Não são tarefas: é o que as partes guardaram para o conversor do Word.
@@ -150,8 +155,19 @@ Não são tarefas: é o que as partes guardaram para o conversor do Word.
 11. **O Plano do projeto** (o artefato) pode ganhar uma linha com o motor escolhido (citeproc-js pela CPAL) e o resultado das provas, se o Francisco quiser.
 12. **O título curto trazido de fora chega aos estilos importados** (achado na 5g-3). Um `title-short` que veio do Zotero, do BibTeX ou do RIS fica no `semForma` e vai ao processador dos estilos importados (`paraCslJson`, src/citacoes/csl-json.ts), que pode usá-lo na citação curta. O comentário do `semForma` (src/documento/referencias.ts) diz que ele nunca chega aos estilos. Os estilos do Apud não o usam. Decidir se ele fica de fora do processador (muda o PDF de quem trouxe obras assim num estilo importado) ou se o comentário muda.
 13. **Reconhecer a lei escrita à mão na forma da APA** (5g-3): "(Lei nº 13.840, 2019)" e "Lei nº 13.840 (2019)". O reconhecimento não sabe o modelo do trabalho (ele recebe só as obras), e reconhecer essa forma num trabalho em ABNT faria o Tab trocar o texto por outra coisa. Ficou de fora; para fazer, o reconhecimento precisa saber se o modelo cita a lei pelo título (`entraPeloTitulo`, src/citacoes/motor.ts) e ser refeito quando o modelo troca.
+14. **O idioma do trabalho e as palavras traduzidas** (3n-3a):
+   - o idioma do documento vai no `w:lang` dos estilos (o do texto e o dos resumos, que têm idioma próprio), para a revisão ortográfica do Word seguir o idioma; o código está em `idiomaDoApud(doc.dados.idioma)` (src/modelos/idiomas.ts), com o código do CSL ("en-US") e o do Typst ("en");
+   - as palavras do modelo saem traduzidas pelo mesmo `modeloNoIdioma(modelo, idioma)` que o conversor usa na entrada: o Word chama a mesma função e recebe "Contents", "Figure", "Source:";
+   - as citações e a lista já chegam traduzidas do processador (o estilo no idioma, `normaDoTrabalho(…, idioma)`);
+   - na 3n-3b, o trecho em outro idioma ganha o `w:lang` só no pedaço dele.
 
 ## Ver no uso (limites conhecidos; só mudam se incomodarem)
+- **Da 3n-3a:**
+  - num trabalho em inglês na APA, o citeproc-js põe em maiúsculas cada palavra dos títulos em português ("Jornal Do Litoral"), porque acha que a obra também é inglesa. Liga-se ao item 7 de "Sem parte ainda" (o idioma da obra, que o citeproc-js respeita), ainda aberto;
+  - a ordem alfabética da lista e do índice continua pela regra do português, em qualquer idioma;
+  - o tipo de trabalho e o grau de uma tese, escritos pela pessoa, ficam como ela escreveu;
+  - as palavras que um modelo da pessoa inventou ("Lista de quadros e tabelas") ficam em português até ela escrever a tradução na tabela do idioma;
+  - os avisos e as mensagens do Apud continuam em português: são da interface, e não do trabalho.
 - **Da 3n-2c:**
   - o espaço antes do parágrafo some no alto da página (o Word, por padrão, o mantém); ao lado de um bloco que não é parágrafo (um título, uma citação longa, uma figura), vale o maior dos dois espaços, e não a soma;
   - um `.apudmodelo` antigo que escreve o espaço do Texto e vem de outro modelo da pessoa que não veio junto: a citação longa e as palavras-chave ficam como estão (não dá para saber se elas herdavam o espaço); o parágrafo fica sem espaço, como antes;

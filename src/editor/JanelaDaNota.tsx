@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { idiomaDoTexto } from "./idioma-do-texto";
 import { EditorContent, useEditor, type Editor as EditorTipTap } from "@tiptap/react";
 import type { EditorState } from "@tiptap/pm/state";
 import type { Excecoes, NotaDeRodape } from "../documento/modelo";
@@ -99,7 +100,7 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
     content: notaParaCampo(estado.nota),
     autofocus: "end",
     editorProps: {
-      attributes: { class: "campo-da-nota", "aria-label": "Texto da nota de rodapé", lang: "pt-BR" },
+      attributes: () => ({ class: "campo-da-nota", "aria-label": "Texto da nota de rodapé", lang: idiomaDoTexto() }),
       // Enter confirma (a nota é um parágrafo só), a não ser que seja da lista do "@" ou do "#", ou da citação selecionada.
       handleKeyDown: (view, ev) => {
         if (ev.key !== "Enter" || !enterConfirmaANota(view.state, abertas())) return false;

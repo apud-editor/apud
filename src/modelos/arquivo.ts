@@ -33,6 +33,7 @@
 //                  { "estilo": "revista-x.csl", "impressao": "c-1f3a9b0e7d2c4" },
 //                  { "logo": "3f9a2c1d7b40e5a1" } ]   (desde a versão 24)
 
+import { IDIOMAS_DO_APUD, PALAVRAS_DOS_IDIOMAS, PROPRIEDADES_DAS_DATAS } from "./palavras-dos-idiomas";
 import type { Situacao } from "../perfis/tipos";
 import { FORMATOS_DE_IMAGEM, type Imagem } from "../documento/modelo";
 import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
@@ -810,6 +811,20 @@ export const PROPRIEDADES_NOVAS_DA_3N_2B: ReadonlyArray<readonly [string, string
  */
 export function copiaDaVersao43(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_2B);
+}
+
+/**
+ * As tabelas de Idiomas da 3n-3a: cada palavra e as datas de cada idioma (o
+ * português não tem tabela). Uma cópia até a versão 45 do .apud as ganha no
+ * valor do Em branco.
+ */
+export const PROPRIEDADES_NOVAS_DA_3N_3A: ReadonlyArray<readonly [string, string]> = IDIOMAS_DO_APUD.flatMap((i) =>
+  i.elemento ? [...PALAVRAS_DOS_IDIOMAS, ...PROPRIEDADES_DAS_DATAS].map((p) => [i.elemento!, p] as const) : [],
+);
+
+/** A cópia de um trabalho até a versão 45, com as tabelas de Idiomas no valor do Em branco (ver PROPRIEDADES_NOVAS_DA_3N_3A). */
+export function copiaDaVersao45(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_3A);
 }
 
 /**

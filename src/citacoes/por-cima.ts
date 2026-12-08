@@ -89,9 +89,12 @@ const PALAVRAS: ReadonlyArray<[regra: string, termo: string]> = [
 /** Não há nada a mudar. */
 export const semMudancas = (m: MudancasPorCima) => Object.values(m).every((v) => v === undefined);
 
-/** As mudanças pedidas pelo modelo, aplicadas no estilo. Sem pedido, o estilo volta como veio. */
-export function aplicarMudancasDoModelo(csl: string, perfil: PerfilResolvido): string {
-  return aplicarMudancasPorCima(csl, mudancasDoModelo(perfil));
+/**
+ * As mudanças pedidas pelo modelo, aplicadas no estilo. Sem pedido, o estilo
+ * volta como veio. O idioma é o dos termos do CSL do trabalho (3n-3a).
+ */
+export function aplicarMudancasDoModelo(csl: string, perfil: PerfilResolvido, idioma = "pt-BR"): string {
+  return aplicarMudancasPorCima(csl, mudancasDoModelo(perfil), idioma);
 }
 
 // ---------------------------------------------------------------------------
@@ -132,7 +135,7 @@ function fechamento(etiquetas: Etiqueta[], i: number): number {
 
 const atributo = (etiqueta: string, nome: string) => etiqueta.match(new RegExp(`\\s${nome}="([^"]*)"`))?.[1];
 
-function escaparXml(texto: string): string {
+export function escaparXml(texto: string): string {
   return texto.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
@@ -395,23 +398,27 @@ function palavrasNoEstilo(xml: string, palavras: Record<string, string>): { xml:
   return { xml: saida, palavras: acertadas };
 }
 
-/** As palavras: um bloco de termos do pt-BR dentro do estilo, que vale mais que o arquivo de termos. */
-function mudarPalavras(xml: string, palavras: Record<string, string>, meses: string[] | undefined): string {
+/**
+ * As palavras: um bloco de termos do idioma do trabalho dentro do estilo (o
+ * pt-BR; 3n-3a: o en-US num trabalho em inglês), que vale mais que o arquivo
+ * de termos.
+ */
+function mudarPalavras(xml: string, palavras: Record<string, string>, meses: string[] | undefined, idioma: string): string {
   const termos: Array<[nome: string, forma: string | undefined, texto: string]> = Object.entries(palavras).map(([n, t]) => [n, undefined, t]);
   meses?.forEach((t, i) => termos.push([`month-${String(i + 1).padStart(2, "0")}`, "short", t]));
   if (!termos.length) return xml;
   const escrever = ([nome, forma, texto]: (typeof termos)[number]) => `<term name="${escaparXml(nome)}"${forma ? ` form="${forma}"` : ""}>${escaparXml(texto)}</term>`;
 
   const etiquetas = etiquetasDe(xml);
-  const i = etiquetas.findIndex((e) => e.nome === "locale" && e.tipo === "abre" && atributo(e.texto, "xml:lang") === "pt-BR");
+  const i = etiquetas.findIndex((e) => e.nome === "locale" && e.tipo === "abre" && atributo(e.texto, "xml:lang") === idioma);
   if (i < 0) {
-    // Sem um bloco do pt-BR: um novo, logo depois do <info>.
+    // Sem um bloco do idioma: um novo, logo depois do <info>.
     const info = etiquetas.find((e) => e.nome === "info" && e.tipo === "fecha");
     const onde = info ? info.fim : (etiquetas.find((e) => e.nome === "style" && e.tipo === "abre")?.fim ?? 0);
-    const bloco = `\n  <locale xml:lang="pt-BR">\n    <terms>\n${termos.map((t) => `      ${escrever(t)}`).join("\n")}\n    </terms>\n  </locale>`;
+    const bloco = `\n  <locale xml:lang="${idioma}">\n    <terms>\n${termos.map((t) => `      ${escrever(t)}`).join("\n")}\n    </terms>\n  </locale>`;
     return xml.slice(0, onde) + bloco + xml.slice(onde);
   }
-  // O estilo já tem um bloco do pt-BR: os termos dele com o mesmo nome e a mesma forma saem, e os nossos entram.
+  // O estilo já tem um bloco do idioma: os termos dele com o mesmo nome e a mesma forma saem, e os nossos entram.
   const fim = fechamento(etiquetas, i);
   const trocas: Troca[] = [];
   let termosDoBloco: Etiqueta | undefined;
@@ -435,7 +442,7 @@ function mudarPalavras(xml: string, palavras: Record<string, string>, meses: str
  * O estilo com as mudanças por cima pedidas. Sem nenhuma, o estilo volta como
  * veio, letra por letra.
  */
-export function aplicarMudancasPorCima(csl: string, m: MudancasPorCima): string {
+export function aplicarMudancasPorCima(csl: string, m: MudancasPorCima, idioma = "pt-BR"): string {
   if (semMudancas(m)) return csl;
   const naLista: MudancasDosNomes = { etAl: m.etAlNaLista, prenomes: m.prenomes, antesDoUltimo: m.antesDoUltimo, sobrenome: m.sobrenome };
   const mudaNomes = Object.values(naLista).some((v) => v !== undefined) || m.etAlNaCitacao !== undefined;
@@ -488,5 +495,5 @@ export function aplicarMudancasPorCima(csl: string, m: MudancasPorCima): string 
   }
 
   const noEstilo = palavrasNoEstilo(xml, m.palavras ?? {});
-  return mudarPalavras(noEstilo.xml, noEstilo.palavras, m.meses);
+  return mudarPalavras(noEstilo.xml, noEstilo.palavras, m.meses, idioma);
 }

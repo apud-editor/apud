@@ -28,6 +28,7 @@ import {
 } from "../documento/modelo";
 import { valorNoBloco } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
+import { ehPortugues, palavraNoIdioma, type TraducaoDoModelo } from "../modelos/idiomas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
 // ---------------------------------------------------------------------------
@@ -255,6 +256,9 @@ const aNome = (nome: string) => ({ a: "à", o: "ao", "": "a" })[generoDoNome(nom
  */
 export function naturezaDoTrabalho(d: DadosDoTrabalho): string {
   if (d.natureza?.trim()) return d.natureza.trim();
+  // Em outro idioma, o Apud não monta a frase (a escolha do Francisco, 3n-3a):
+  // sai só a natureza que a pessoa escreveu.
+  if (!ehPortugues(d.idioma)) return "";
   const disciplina = d.disciplina?.trim();
   const curso = d.curso?.trim();
   const instituicao = d.instituicao?.trim();
@@ -319,11 +323,18 @@ export const resumoEmOutroIdioma = (r: Resumo) => r.idioma === IDIOMA_OUTRO;
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-/** "22 de novembro de 2026", "novembro de 2026" ou "2026", conforme o que se sabe da data. */
-export function dataPorExtenso(d: Data): string {
-  const mes = d.mes && d.mes >= 1 && d.mes <= 12 ? MESES[d.mes - 1] : undefined;
-  if (mes && d.dia) return `${d.dia} de ${mes} de ${d.ano}`;
-  if (mes) return `${mes} de ${d.ano}`;
+/**
+ * "22 de novembro de 2026", "novembro de 2026" ou "2026", conforme o que se
+ * sabe da data. Com a tradução do modelo (um trabalho em outro idioma, 3n-3a),
+ * os meses e os moldes da tabela do idioma ("{mês} {dia}, {ano}" →
+ * "November 22, 2026").
+ */
+export function dataPorExtenso(d: Data, traducao?: TraducaoDoModelo): string {
+  const meses = traducao?.meses.length === 12 ? traducao.meses : MESES;
+  const mes = d.mes && d.mes >= 1 && d.mes <= 12 ? meses[d.mes - 1] : undefined;
+  const molde = (m: string | undefined) => m?.replace(/\{dia\}/g, String(d.dia)).replace(/\{mês\}/g, mes ?? "").replace(/\{ano\}/g, String(d.ano));
+  if (mes && d.dia) return (traducao?.meses.length === 12 && molde(traducao.dataCompleta)) || `${d.dia} de ${mes} de ${d.ano}`;
+  if (mes) return (traducao?.meses.length === 12 && molde(traducao.mesEAno)) || `${mes} de ${d.ano}`;
   return String(d.ano);
 }
 
@@ -337,17 +348,17 @@ export function dataNumerica(d: Data): string {
 
 /** A data como o modelo pede (etapa 3k-1a): por extenso ("30 de novembro de 2026") ou numérica ("30/11/2026"). */
 export function dataDoModelo(d: Data, modelo: ModeloResolvido): string {
-  return valorEfetivo(modelo, "abertura", "formato da data")?.texto === "numérico" ? dataNumerica(d) : dataPorExtenso(d);
+  return valorEfetivo(modelo, "abertura", "formato da data")?.texto === "numérico" ? dataNumerica(d) : dataPorExtenso(d, modelo.traducao);
 }
 
 /** O ano que sai na capa e na folha de rosto: o do trabalho ou, se faltar, o da data de entrega. */
 export const anoDoTrabalho = (d: DadosDoTrabalho): number | undefined => d.ano ?? d.dataDeEntrega?.ano;
 
-/** "Ana", "Ana e Bruno", "Ana, Bruno e Carla". */
-export function juntarNomes(nomes: string[]): string {
+/** "Ana", "Ana e Bruno", "Ana, Bruno e Carla" (o "e" no idioma do trabalho: "Ana and Bruno"). */
+export function juntarNomes(nomes: string[], e = "e"): string {
   const n = nomes.map((x) => x.trim()).filter(Boolean);
   if (n.length <= 1) return n[0] ?? "";
-  return `${n.slice(0, -1).join(", ")} e ${n[n.length - 1]}`;
+  return `${n.slice(0, -1).join(", ")} ${e} ${n[n.length - 1]}`;
 }
 
 /** "Título: subtítulo", como pedem a capa da ABNT e a página de título da APA. */
@@ -498,7 +509,7 @@ export function sobrenomeDoAutor(nome: string): string {
  */
 export function sobrenomeNoCabecalho(modelo: ModeloResolvido, d: DadosDoTrabalho, semIdentificacao = false): string {
   if (semIdentificacao || valorEfetivo(modelo, "pagina.cabecalho", "sobrenome do autor")?.texto !== "antes do número") return "";
-  return juntarNomes(d.autores.map(sobrenomeDoAutor));
+  return juntarNomes(d.autores.map(sobrenomeDoAutor), palavraNoIdioma(modelo, "e"));
 }
 
 /**

@@ -86,6 +86,11 @@ export interface PerfilResolvido {
    * numeração das notas do Apud, seja qual for a regra "sistema de chamada".
    */
   estiloDeNotas?: true;
+  /**
+   * As palavras que o Apud escreve nas referências ("Direção", "[Filme]",
+   * "Relator"), no idioma do trabalho (3n-3a): só num trabalho em outro idioma.
+   */
+  palavra?: (palavra: string) => string;
 }
 
 /** "ABNT 2025, revisão 1" ou "ABNT – Universidade X, revisão 2". */
