@@ -272,3 +272,8 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 - **O texto logo depois do resumo no artigo em ABNT** (achado na 3n-1a; pendência 5 do grupo 3n): a regra nova "texto em página nova" da Abertura, "menos em artigo" na ABNT (NBR 6022:2018, ajustável). No artigo, o texto começa na página do resumo; no trabalho acadêmico, continua numa página nova (documentos/estado/3n-1b.md).
 - **A capa e a folha de rosto em PDF, a posição da dedicatória e da epígrafe, a epígrafe no texto, a página em branco e a folha que separa os apêndices e os anexos** (decisão 37, ideias 2, 17 e 22; decisão 38, item 8), por dentro; as telas de verdade ficam na 3n-4b.
 - **A folha de aprovação da faculdade, o subtítulo na linha de baixo, a banca em outras disposições e o artigo em ABNT** (decisão 38, itens 2, 3, 6 e 9).
+
+## Resolvidas na 3n-4b, as telas da 3n-1 (08/12/2026)
+- **Os botões da 3n-1a** (pendência 5 do grupo 3n): "Ocupar as duas colunas" na figura e na tabela (só quando o modelo tem duas colunas) e o lugar de verdade da imagem de fundo, a seção "Fundo da página" no Editor de modelo (documentos/estado/3n-4b.md).
+- **As telas da 3n-1b** (pendência 6 do grupo 3n): a página em branco no texto (Inserir e "/", com "mostrar o número" e "não contar"); a página em branco da Abertura em qualquer lugar e mais de uma; a epígrafe no texto, escrita no próprio lugar; o lugar do PDF pronto (a mesma forma da ficha); e os dados do artigo numa seção própria nas Configurações. A miniatura do PDF ficou para depois.
+- **O caminho curto até as regras da 3n-1:** a "folha que separa" no ⚙ do apêndice e do anexo, e o subtítulo, a cidade antes da data, a função e a instituição da banca no ⚙ das peças da Univali.
