@@ -2824,3 +2824,37 @@ Text[nota: Freud, 1915 *apud* COSTA, Helena. O acolhimento no serviço de saúde
 - SILVA, João Pedro. **Psicologia clínica**: fundamentos e prática. Petrópolis: Vozes, 2019.
 - SMITH, John. **Clinical supervision in practice**. New York: Northfield Press, 2019.
 ! sem-data: a obra de Nunes está sem data. A ABNT não aceita obra sem data: escreva a data provável, como [2019?] ou [201-?].
+
+=== trecho-em-outro-idioma: uma expressão em francês marcada, com as aspas dela, numa frase com a citação na narrativa: a chamada fica fora do trecho
+--- ABNT
+Para Lima, Costa e Reis (2018, p. 4), o acolhimento é {fr: "le soin"} antes da técnica.
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- APA
+Para Lima et al. (2018, p. 4), o acolhimento é {fr: "le soin"} antes da técnica.
+== Referências ==
+- Lima, A., Costa, B., & Reis, C. (2018). *Saúde mental na atenção básica*. Artmed.
+--- ABNT numérica (entre parênteses)
+Para Lima, Costa e Reis (1, p. 4), o acolhimento é {fr: "le soin"} antes da técnica.
+== REFERÊNCIAS ==
+- 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (entre colchetes)
+Para Lima, Costa e Reis [1, p. 4], o acolhimento é {fr: "le soin"} antes da técnica.
+== REFERÊNCIAS ==
+- 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT numérica (sobrescrito)
+Para Lima, Costa e Reis^{1, p. 4}, o acolhimento é {fr: "le soin"} antes da técnica.
+== REFERÊNCIAS ==
+- 1 LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.
+--- ABNT com o Vancouver
+Para Lima, Costa e Reis (1), o acolhimento é {fr: "le soin"} antes da técnica.
+== REFERÊNCIAS ==
+- 1. Lima A, Costa B, Reis C. Saúde mental na atenção básica. Porto Alegre: Artmed; 2018.
+--- ABNT com o IEEE
+Para Lima, Costa e Reis [1, p. 4], o acolhimento é {fr: "le soin"} antes da técnica.
+== REFERÊNCIAS ==
+- [1] A. Lima, B. Costa, e C. Reis, *Saúde mental na atenção básica*. Porto Alegre: Artmed, 2018.
+--- ABNT em notas
+Para Lima, Costa e Reis[nota: LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018. p. 4.], o acolhimento é {fr: "le soin"} antes da técnica.
+== REFERÊNCIAS ==
+- LIMA, Ana; COSTA, Bruno; REIS, Carla. **Saúde mental na atenção básica**. Porto Alegre: Artmed, 2018.

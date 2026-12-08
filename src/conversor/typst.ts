@@ -2989,7 +2989,7 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
   const lista = posicionarEnfase(trechos, e.enfase);
   // 3n-2b: a marca de cada termo do índice, logo depois do último pedaço dele (os títulos a põem depois do heading).
   const termos = e.termos && !e.semNota ? marcasDosTermos(lista, e.termos) : undefined;
-  return lista
+  const partes = lista
     .map((t, i) => {
       if (ehCitacao(t)) {
         const c = e.motor.montar(t.citacao, undefined, e.naNota ? "nota" : e.semNota ? "sem nota" : "texto");
@@ -3003,8 +3003,36 @@ function trechosParaTypst(trechos: Trecho[], e: Escrita): string {
       }
       if (ehReferenciaCruzada(t)) return e.referencia ? e.referencia(t.referenciaCruzada.alvo) : escaparTexto(REFERENCIA_SEM_ALVO);
       return textoComMarcas(t) + (termos?.get(i) ?? "");
-    })
-    .join("");
+    });
+  return comOsIdiomas(lista, partes);
+}
+
+/**
+ * O trecho em outro idioma (3n-3b): os pedaços de texto vizinhos com o mesmo
+ * idioma saem juntos, num `#text(lang: …)[…]` por fora das outras marcas, para o
+ * par das aspas e a hifenização ficarem no idioma do trecho. Uma citação, uma
+ * nota ou uma referência cruzada cortam o trecho. Sem a marca, o código é o de
+ * sempre (os pedaços só se juntam).
+ */
+function comOsIdiomas(lista: Trecho[], partes: string[]): string {
+  let saida = "";
+  for (let i = 0; i < lista.length; ) {
+    const a = lista[i];
+    const idioma = ehTexto(a) ? a.idioma : undefined;
+    if (!idioma) {
+      saida += partes[i++];
+      continue;
+    }
+    let dentro = "";
+    for (; i < lista.length; i++) {
+      const b = lista[i];
+      if (!ehTexto(b) || b.idioma !== idioma) break;
+      dentro += partes[i];
+    }
+    const d = idiomaDoApud(idioma);
+    saida += `#text(lang: ${texto(d.lang)}${d.region ? `, region: ${texto(d.region)}` : ""})[${dentro}]`;
+  }
+  return saida;
 }
 
 /** As marcas dos termos do índice num texto (3n-2b), pela posição do último pedaço de cada ocorrência. */
@@ -3088,5 +3116,5 @@ function soTextoParaTypst(trechos: TrechoDeTexto[]): string {
     copia[0].texto = copia[0].texto.replace(/^\s+/, "");
     copia[copia.length - 1].texto = copia[copia.length - 1].texto.replace(/\s+$/, "");
   }
-  return copia.map(textoComMarcas).join("");
+  return comOsIdiomas(copia, copia.map(textoComMarcas));
 }

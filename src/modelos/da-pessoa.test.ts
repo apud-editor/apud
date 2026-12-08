@@ -252,7 +252,7 @@ describe("o trabalho feito com um modelo da pessoa (o .apud na versão 21)", () 
     const trabalho: Trabalho = { nome: "Artigo", modelo: resolvido, ajustes: {}, criadoEm: "", modificadoEm: "", documento: documentoVazio() };
     const escrito = escreverArquivo(trabalho);
     const json = JSON.parse(escrito);
-    expect(json.versao).toBe(46);
+    expect(json.versao).toBe(47);
     expect(json.modelo).toMatchObject({ id: "m-ffffffffffff", herdaDe: { id: "abnt", nome: "ABNT", versao: "2025", revisao: 38 }, citacoesDe: { id: "apa", nome: "APA", versao: "7", revisao: 35 } });
     const lido = lerArquivo(escrito, (nome) => (nome === "Em branco" ? doApudPeloNome("Em branco") : undefined));
     if (!lido.ok) throw new Error(lido.erro);

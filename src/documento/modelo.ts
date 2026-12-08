@@ -177,7 +177,7 @@ import type { Citacao, Data, Referencia } from "./referencias";
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 46;
+export const VERSAO_DO_FORMATO = 47;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -205,6 +205,13 @@ export interface TrechoDeTexto {
   marcas?: Marca[];
   /** O termo do índice remissivo (3n-2b): pedaços vizinhos com a mesma marca são uma ocorrência só. */
   indice?: TermoDoIndice;
+  /**
+   * O trecho em outro idioma (3n-3b, versão 47): um dos códigos de
+   * IDIOMAS_DO_APUD ("en", "fr"... ou "pt-BR"). Dentro dele, a hifenização e as
+   * aspas seguem esse idioma, e não o do trabalho. Vale no texto, nas notas e
+   * nos textos da Abertura.
+   */
+  idioma?: string;
 }
 
 /** Uma citação no meio do texto. Ela não tem marcas: a forma vem da norma. */

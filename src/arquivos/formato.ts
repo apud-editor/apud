@@ -438,6 +438,12 @@
 // muda; a cópia de um arquivo da versão 45 (ou anterior) ganha as tabelas no
 // valor do Em branco (copiaDaVersao45). Em português, o PDF sai igual.
 //
+// Versão 47 (etapa 3n-3b): o trecho em outro idioma. Um pedaço de texto pode
+// levar o idioma dele ({ texto, idioma: "fr" }), no texto, nas notas e nos
+// textos da Abertura; dentro dele, a hifenização e as aspas seguem esse idioma.
+// Só os seis códigos do Apud valem, e num arquivo de antes a marca estraga o
+// bloco. A cópia do modelo não muda, e não há conversão.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -545,8 +551,9 @@ import { conferirExcecoes, ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../model
 import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/abertura";
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 46;
+export const VERSAO_DO_ARQUIVO = 47;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -895,7 +902,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
     }
     case "epigrafe": {
       if (versao < 42) return null;
-      const paragrafos = conferirParagrafos(b.paragrafos);
+      const paragrafos = conferirParagrafos(b.paragrafos, versao);
       if (!paragrafos || !texto(b.autoria)) return null;
       const ex = excecoesDoBloco(b, "abertura.epigrafe");
       return typeof ex === "string" ? ex : { tipo: "epigrafe", paragrafos, autoria: b.autoria, ...ex };
@@ -953,7 +960,7 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       const termos: TermoDoGlossario[] = [];
       for (const t of b.termos) {
         if (!objeto(t)) return null;
-        const termo = conferirSoTexto(t.termo);
+        const termo = conferirSoTexto(t.termo, versao);
         const definicao = conferirTrechos(t.definicao, versao);
         if (!termo || !definicao) return null;
         termos.push({ termo, definicao });
@@ -1116,17 +1123,22 @@ function conferirItens(v: unknown, versao: number): ItemDeLista[] | null {
 
 const MARCAS = ["negrito", "italico", "sobrescrito"];
 
-/** Um pedaço de texto com marcas. */
+/** O que um pedaço de texto pode levar além das marcas, conforme o lugar e a versão do arquivo. */
+type OQueOTrechoAceita = { indice: boolean; idioma: boolean };
+
 /**
  * Um pedaço de texto com as marcas. A marca do termo do índice (3n-2b,
- * versão 44) só vale nos textos do texto (`versao` dado): nos da Abertura, no
- * termo do glossário e num arquivo de antes, ela estraga o bloco.
+ * versão 44) só vale nos textos do texto: nos da Abertura, no termo do
+ * glossário e num arquivo de antes, ela estraga o bloco. A do trecho em outro
+ * idioma (3n-3b, versão 47) vale também nos da Abertura; só os seis códigos do
+ * Apud valem.
  */
-function conferirTrechoDeTexto(t: Record<string, unknown>, versao?: number): TrechoDeTexto | null {
+function conferirTrechoDeTexto(t: Record<string, unknown>, aceita: OQueOTrechoAceita): TrechoDeTexto | null {
   if (typeof t.texto !== "string") return null;
-  const indice = t.indice === undefined ? undefined : versao !== undefined && versao >= 44 ? conferirTermoDoIndice(t.indice) : null;
+  const indice = t.indice === undefined ? undefined : aceita.indice ? conferirTermoDoIndice(t.indice) : null;
   if (indice === null) return null;
-  const comIndice = indice ? { indice } : {};
+  if (t.idioma !== undefined && !(aceita.idioma && IDIOMAS_DO_APUD.some((i) => i.codigo === t.idioma))) return null;
+  const comIndice = { ...(indice ? { indice } : {}), ...(t.idioma !== undefined ? { idioma: t.idioma as string } : {}) };
   if (t.marcas === undefined) return { texto: t.texto, ...comIndice };
   if (!Array.isArray(t.marcas) || !t.marcas.every((m) => MARCAS.includes(m))) return null;
   const marcas = MARCAS.filter((m) => (t.marcas as string[]).includes(m)) as ("negrito" | "italico" | "sobrescrito")[];
@@ -1173,7 +1185,7 @@ function conferirTrechos(v: unknown, versao: number, naNota = false): Trecho[] |
       trechos.push({ nota: { trechos: dentro, ...ex } });
       continue;
     }
-    const tt = conferirTrechoDeTexto(t, versao);
+    const tt = conferirTrechoDeTexto(t, { indice: versao >= 44, idioma: versao >= 47 });
     if (!tt) return null;
     trechos.push(tt);
   }
@@ -1191,12 +1203,17 @@ function conferirRemissivas(v: unknown): Remissiva[] | null {
   return saida;
 }
 
-/** Só texto com marcas: notas de rodapé e os textos da abertura (resumo, dedicatória...). */
-function conferirSoTexto(v: unknown): TrechoDeTexto[] | null {
+/**
+ * Só texto com marcas: as notas de rodapé de antes da 37 e os textos da
+ * abertura (resumo, dedicatória...). Com a versão, a 47 ou depois, o trecho em
+ * outro idioma vale (3n-3b); a marca do termo do índice nunca vale aqui.
+ */
+function conferirSoTexto(v: unknown, versao?: number): TrechoDeTexto[] | null {
   if (!Array.isArray(v)) return null;
+  const aceita = { indice: false, idioma: versao !== undefined && versao >= 47 };
   const trechos: TrechoDeTexto[] = [];
   for (const t of v) {
-    const tt = objeto(t) ? conferirTrechoDeTexto(t) : null;
+    const tt = objeto(t) ? conferirTrechoDeTexto(t, aceita) : null;
     if (!tt) return null;
     trechos.push(tt);
   }
@@ -1270,11 +1287,11 @@ function conferirMembroDaBanca(v: unknown): v is MembroDaBanca {
 }
 
 /** Parágrafos só de texto (dedicatória, epígrafe, agradecimentos). */
-function conferirParagrafos(v: unknown): TrechoDeTexto[][] | null {
+function conferirParagrafos(v: unknown, versao?: number): TrechoDeTexto[][] | null {
   if (!Array.isArray(v)) return null;
   const paragrafos: TrechoDeTexto[][] = [];
   for (const p of v) {
-    const t = conferirSoTexto(p);
+    const t = conferirSoTexto(p, versao);
     if (!t) return null;
     paragrafos.push(t);
   }
@@ -1282,10 +1299,10 @@ function conferirParagrafos(v: unknown): TrechoDeTexto[][] | null {
 }
 
 /** Os campos de um resumo (com ou sem o "tipo", que a versão 6 não tinha). Desde a versão 14, os rótulos da pessoa. */
-function conferirResumo(v: unknown): Resumo | null {
+function conferirResumo(v: unknown, versao?: number): Resumo | null {
   if (!objeto(v) || !texto(v.idioma) || !v.idioma || !opcional(v.titulo, texto)) return null;
   if (!opcional(v.rotulo, texto) || !opcional(v.rotuloDasPalavrasChave, texto)) return null;
-  const trechos = conferirSoTexto(v.trechos);
+  const trechos = conferirSoTexto(v.trechos, versao);
   if (!trechos || !Array.isArray(v.palavrasChave) || !v.palavrasChave.every(texto)) return null;
   return {
     tipo: "resumo",
@@ -1299,14 +1316,14 @@ function conferirResumo(v: unknown): Resumo | null {
 }
 
 /** A errata (versão 14): a referência do trabalho e as linhas. */
-function conferirErrata(v: Record<string, unknown>): Errata | null {
-  const referencia = conferirSoTexto(v.referencia);
+function conferirErrata(v: Record<string, unknown>, versao: number): Errata | null {
+  const referencia = conferirSoTexto(v.referencia, versao);
   if (!referencia || !Array.isArray(v.linhas)) return null;
   const linhas: LinhaDaErrata[] = [];
   for (const l of v.linhas) {
     if (!objeto(l) || !texto(l.folha) || !texto(l.linha)) return null;
-    const ondeSeLe = conferirSoTexto(l.ondeSeLe);
-    const leiaSe = conferirSoTexto(l.leiaSe);
+    const ondeSeLe = conferirSoTexto(l.ondeSeLe, versao);
+    const leiaSe = conferirSoTexto(l.leiaSe, versao);
     if (!ondeSeLe || !leiaSe) return null;
     linhas.push({ folha: l.folha, linha: l.linha, ondeSeLe, leiaSe });
   }
@@ -1314,12 +1331,12 @@ function conferirErrata(v: Record<string, unknown>): Errata | null {
 }
 
 /** A lista de siglas ou de símbolos (versão 14): os pares de termo e significado. */
-function conferirListaDeSiglas(tipo: ListaDeSiglas["tipo"], v: Record<string, unknown>): ListaDeSiglas | null {
+function conferirListaDeSiglas(tipo: ListaDeSiglas["tipo"], v: Record<string, unknown>, versao: number): ListaDeSiglas | null {
   if (!Array.isArray(v.itens)) return null;
   const itens: ParDaLista[] = [];
   for (const p of v.itens) {
-    const termo = objeto(p) ? conferirSoTexto(p.termo) : null;
-    const significado = objeto(p) ? conferirSoTexto(p.significado) : null;
+    const termo = objeto(p) ? conferirSoTexto(p.termo, versao) : null;
+    const significado = objeto(p) ? conferirSoTexto(p.significado, versao) : null;
     if (!termo || !significado) return null;
     itens.push({ termo, significado });
   }
@@ -1345,10 +1362,10 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>, versao: number):
     case "paginaEmBranco":
       return versao >= 42 ? { tipo: "paginaEmBranco", ...pdf } : null;
     case "errata":
-      return conferirErrata(v);
+      return conferirErrata(v, versao);
     case "listaDeSiglas":
     case "listaDeSimbolos":
-      return conferirListaDeSiglas(v.tipo, v);
+      return conferirListaDeSiglas(v.tipo, v, versao);
     case "fichaCatalografica":
       // A ficha com imagem que não está no arquivo não estraga o trabalho (como a logo).
       if (!opcional(v.imagem, texto) || v.imagem === "") return null;
@@ -1364,15 +1381,15 @@ function conferirConteudoDaAbertura(v: Record<string, unknown>, versao: number):
       return { tipo: v.tipo };
     case "dedicatoria":
     case "agradecimentos": {
-      const paragrafos = conferirParagrafos(v.paragrafos);
+      const paragrafos = conferirParagrafos(v.paragrafos, versao);
       return paragrafos ? { tipo: v.tipo, paragrafos } : null;
     }
     case "epigrafe": {
-      const paragrafos = conferirParagrafos(v.paragrafos);
+      const paragrafos = conferirParagrafos(v.paragrafos, versao);
       return paragrafos && texto(v.autoria) ? { tipo: "epigrafe", paragrafos, autoria: v.autoria } : null;
     }
     case "resumo":
-      return conferirResumo(v);
+      return conferirResumo(v, versao);
     default:
       return null;
   }

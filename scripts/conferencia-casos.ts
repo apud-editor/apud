@@ -169,10 +169,12 @@ const direta = <C extends Citacao>(c: C): C => ({ ...c, direta: true });
 /** Uma nota de rodapé da pessoa (14d), com texto e citações. */
 const nota = (...partes: Array<string | Citacao>): Trecho => ({ nota: { trechos: partes.map((x) => (typeof x === "string" ? { texto: x } : { citacao: x })) } });
 
-/** Um parágrafo: os textos, as citações e as notas na ordem; "*assim*" é itálico. */
+/** Um parágrafo: os textos, as citações, as notas e os pedaços prontos na ordem; "*assim*" é itálico. */
 function p(...partes: Array<string | Citacao | Trecho>): Bloco {
   const trechos: Trecho[] = partes.flatMap((x): Trecho[] => {
     if (typeof x !== "string" && "nota" in x) return [x];
+    // Um pedaço já pronto (3n-3b: o trecho em outro idioma). A citação tem sempre o tipo; o pedaço, não.
+    if (typeof x !== "string" && "texto" in x && !("tipo" in x)) return [x];
     if (typeof x !== "string") return [{ citacao: x as Citacao }];
     return x.split(/(\*[^*]+\*)/).filter(Boolean).map((t) => (t.startsWith("*") ? { texto: t.slice(1, -1), marcas: ["italico"] } : { texto: t }));
   });
@@ -429,5 +431,12 @@ export const CASOS: CasoDaConferencia[] = [
       p("He says that “care is *listening*” ", direta(par(obra("silva2019", { grifo: true, ...pg("47") }))), ", and that “supervision is a relation” ", direta(par(obra("smith2019", { traducao: true, ...pg("4") }))), "."),
       p("Text ", { tipo: "apud", original: "Freud, 1915", obra: obra("costa2021", pg("12")) }, ". Undated ", par(obra("nunes")), ". News ", par(obra("abrigo2024")), "."),
     ],
+  },
+  // 3n-3b: o trecho em outro idioma. No PDF, as aspas do trecho saem no idioma dele (« » em francês); aqui, o
+  // trecho aparece como {fr: …}. A chamada fica fora do trecho, no idioma do trabalho.
+  {
+    nome: "trecho-em-outro-idioma",
+    descricao: "uma expressão em francês marcada, com as aspas dela, numa frase com a citação na narrativa: a chamada fica fora do trecho",
+    blocos: [p("Para ", direta(narr(obra("lima2018", pg("4")))), ", o acolhimento é ", { texto: '"le soin"', idioma: "fr" }, " antes da técnica.")],
   },
 ];

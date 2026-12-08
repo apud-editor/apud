@@ -27,6 +27,7 @@ import {
   elementoDoNoDoEditor,
 } from "../documento/tiptap";
 import type { Citacao } from "../documento/modelo";
+import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
 import { CitacoesNoTexto, ControleDaJanela } from "./citacoes";
 import { chamadaColaNaPalavra } from "../citacoes/sobrescrito";
 import { pedacosDaNota, textoDaNotaComALatina, type ReferenciasDasNotas } from "../citacoes/notas";
@@ -950,6 +951,8 @@ export function extensoesDoApud(
     PaginaEmBrancoNoEditor,
     IndiceNoEditor,
     TermoDoIndiceNoEditor,
+    // 3n-3b: o trecho em outro idioma.
+    IdiomaDoTrechoNoEditor,
     ...nosDaEpigrafe(),
     ...nosDaFase3(controles, { citacoes, referencias }),
     ...nosDasPartes(referencias, titulos),
@@ -1003,6 +1006,8 @@ export function extensoesDaNota(opcoes: {
     Superscript,
     // 3n-2b: o termo do índice também numa nota de rodapé.
     TermoDoIndiceNoEditor,
+    // 3n-3b: e o trecho em outro idioma.
+    IdiomaDoTrechoNoEditor,
     arrobaRapido(rapido.arroba, janela),
     ...(rapido.outraObra ? [arrobaDoPontoEVirgula(rapido.outraObra, janela)] : []),
     reconhecerCitacaoEscrita(rapido.reconhecimento),
