@@ -2,7 +2,7 @@
 // itálico, sobrescrito) e o que ele recusa de propósito.
 
 import { pedacosNoDom } from "./previa-da-citacao";
-import { Extension, Node, type Editor, type Range } from "@tiptap/core";
+import { Extension, Mark, Node, type Editor, type Range } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 import Superscript from "@tiptap/extension-superscript";
 import HorizontalRule from "@tiptap/extension-horizontal-rule";
@@ -19,6 +19,8 @@ import {
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_REFERENCIA_DA_OBRA,
   NO_DA_PAGINA_EM_BRANCO,
+  NO_DO_INDICE,
+  MARCA_DO_TERMO,
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DO_TITULO_DA_ILUSTRACAO,
   NOS_COM_EXCECOES,
@@ -370,6 +372,71 @@ const PaginaEmBrancoNoEditor = Node.create({
   },
   renderHTML() {
     return ["div", { "data-pagina-em-branco": "", class: "quebra", contenteditable: "false" }, ["span", {}, "Página em branco"]];
+  },
+});
+
+/**
+ * O índice remissivo no texto (3n-2b): por enquanto, uma linha com o que o
+ * bloco monta ("Índice: assuntos e nomes") e quantas remissivas tem, para o
+ * bloco ir e voltar do arquivo sem se perder. Entrar pelo menu, escolher a
+ * lista e escrever as remissivas são da 3n-4c.
+ */
+const NOMES_DAS_LISTAS_DO_INDICE: Record<string, string> = { todos: "assuntos e nomes", assuntos: "assuntos", nomes: "nomes" };
+const IndiceNoEditor = Node.create({
+  name: NO_DO_INDICE,
+  group: "block",
+  atom: true,
+  selectable: true,
+  draggable: false,
+  addAttributes() {
+    return {
+      lista: { default: "todos", parseHTML: (el) => el.getAttribute("data-lista") ?? "todos", renderHTML: (a) => ({ "data-lista": a.lista }) },
+      // As remissivas vão no HTML também: um índice copiado e colado não as perde.
+      remissivas: {
+        default: [],
+        parseHTML: (el) => {
+          try {
+            const v = JSON.parse(el.getAttribute("data-remissivas") ?? "[]");
+            return Array.isArray(v) ? v : [];
+          } catch {
+            return [];
+          }
+        },
+        renderHTML: (a) => (Array.isArray(a.remissivas) && a.remissivas.length ? { "data-remissivas": JSON.stringify(a.remissivas) } : {}),
+      },
+    };
+  },
+  parseHTML() {
+    return [{ tag: "div[data-indice-remissivo]" }];
+  },
+  renderHTML({ node, HTMLAttributes }) {
+    const n = Array.isArray(node.attrs.remissivas) ? node.attrs.remissivas.length : 0;
+    const rotulo = `Índice: ${NOMES_DAS_LISTAS_DO_INDICE[node.attrs.lista] ?? NOMES_DAS_LISTAS_DO_INDICE.todos}${n ? ` · ${n} ${n === 1 ? "remissiva" : "remissivas"}` : ""}`;
+    return ["div", { ...HTMLAttributes, "data-indice-remissivo": "", class: "quebra", contenteditable: "false" }, ["span", {}, rotulo]];
+  },
+});
+
+/**
+ * A marca do termo do índice (3n-2b): a forma, o subcabeçalho e o tipo vão
+ * nos atributos. Sem forma na tela por enquanto: a marca, o menu e o atalho
+ * são da 3n-4c. Ela não se estende ao que se digita logo depois.
+ */
+const TermoDoIndiceNoEditor = Mark.create({
+  name: MARCA_DO_TERMO,
+  inclusive: false,
+  addAttributes() {
+    const atributo = (nome: string) => ({
+      default: null,
+      parseHTML: (el: HTMLElement) => el.getAttribute(`data-${nome}`),
+      renderHTML: (a: Record<string, unknown>) => (a[nome] ? { [`data-${nome}`]: a[nome] } : {}),
+    });
+    return { forma: atributo("forma"), sub: atributo("sub"), tipo: atributo("tipo") };
+  },
+  parseHTML() {
+    return [{ tag: "span[data-termo-do-indice]" }];
+  },
+  renderHTML({ HTMLAttributes }) {
+    return ["span", { ...HTMLAttributes, "data-termo-do-indice": "" }, 0];
   },
 });
 
@@ -861,6 +928,8 @@ export function extensoesDoApud(
     listaDeReferenciasNoEditor(aparencia, listas),
     referenciaDaObraNoEditor(listas),
     PaginaEmBrancoNoEditor,
+    IndiceNoEditor,
+    TermoDoIndiceNoEditor,
     ...nosDaEpigrafe(),
     ...nosDaFase3(controles, { citacoes, referencias }),
     ...nosDasPartes(referencias, titulos),
@@ -912,6 +981,8 @@ export function extensoesDaNota(opcoes: {
       underline: false,
     }),
     Superscript,
+    // 3n-2b: o termo do índice também numa nota de rodapé.
+    TermoDoIndiceNoEditor,
     arrobaRapido(rapido.arroba, janela),
     ...(rapido.outraObra ? [arrobaDoPontoEVirgula(rapido.outraObra, janela)] : []),
     reconhecerCitacaoEscrita(rapido.reconhecimento),

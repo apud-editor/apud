@@ -124,11 +124,11 @@ describe("apêndices e anexos", () => {
     expect(partes.map((p) => (p ? (p.trechos[0] as { texto: string }).texto : "-"))).toEqual(["-", "-", "-", "Questionário", "Questionário", "-", "-"]);
   });
 
-  it("ABNT: “APÊNDICE A – Título” centralizado, em página nova e no sumário; o título de dentro fica sem número e fora do sumário", () => {
+  it("ABNT: “APÊNDICE A — Título” centralizado, com o travessão (NBR 14724:2024, 4.2.3.3; 3n-2b), em página nova e no sumário; o título de dentro fica sem número e fora do sumário", () => {
     const typst = codigo(curto(blocos));
-    expect(typst).toContain("#pagebreak(weak: true)\n#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE A – Questionário])");
-    expect(typst).toContain("[APÊNDICE B – Diário]");
-    expect(typst).toContain("[ANEXO A – Termo]");
+    expect(typst).toContain("#pagebreak(weak: true)\n#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE A — Questionário])");
+    expect(typst).toContain("[APÊNDICE B — Diário]");
+    expect(typst).toContain("[ANEXO A — Termo]");
     // O número escrito à mão dentro do apêndice fica (a numeração do Apud não vale ali).
     expect(typst).toContain(`#heading(level: 1, numbering: (..n) => "1", outlined: false)[Perguntas]`);
     // O texto principal continua numerado; um título depois de um anexo também é do anexo.

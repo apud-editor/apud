@@ -46,6 +46,7 @@ import {
   em,
   EPIGRAFE_NO_TEXTO,
 } from "./abertura-de-prova";
+import { comIndiceRemissivo } from "./indice-de-prova";
 import { comEspecies, REGRAS_DA_IDENTIFICACAO_EMBAIXO } from "./ilustracoes-de-prova";
 import { citacoesDoTexto } from "../src/citacoes/motor";
 
@@ -1066,6 +1067,36 @@ export const CASOS: CasoDeCodigo[] = [
     descricao:
       "o documento de prova em ABNT com uma lista para cada espécie (3n-2a, ideia 19): a lista de todas, a de fotografias e a de mapas, cada uma com o título dela (LISTA DE FOTOGRAFIAS) e só a sua espécie",
     codigo: () => codigo(provaComo(comEspecies([undefined, "Fotografia", "Mapa"])), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "apendice-so-no-rotulo-abnt",
+    descricao:
+      "o documento de prova num modelo de faculdade feito da ABNT com as maiúsculas só no rótulo do apêndice (3n-2b; decisão 38, item 4): “APÊNDICE A — Roteiro da entrevista” no texto e no sumário; o anexo continua no título todo",
+    codigo: () => codigoComModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [["depois.apendice", "maiúsculas", "só no rótulo"]]), {}, comApendicesEAnexos),
+  },
+  {
+    nome: "sumario-com-destaque-e-recuo-abnt",
+    descricao:
+      "o documento de prova num modelo de faculdade feito da ABNT com o sumário em outra forma (3n-2b, ideia 20): o nível 2 sem destaque (em minúsculas e maiúsculas, só no sumário) e as entradas recuadas 1 cm por nível",
+    codigo: () =>
+      codigoComModeloDaPessoa(
+        modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [
+          ["abertura.sumario", "destaque, nível 2", "normal"],
+          ["abertura.sumario", "entradas", "recuadas por nível"],
+          ["abertura.sumario", "recuo de cada nível", "1 cm"],
+        ]),
+      ),
+  },
+  {
+    nome: "indice-remissivo-abnt",
+    descricao:
+      "o documento de prova em ABNT com o índice geral (3n-2b, NBR 6034:2004): os termos marcados no texto e nos títulos, o subcabeçalho (Escuta: inicial, qualificada), um nome na forma invertida (Freud, Sigmund), um “ver” e um “ver também”; os assuntos e os nomes, cada um com o subtítulo; o título no sumário",
+    codigo: () => codigo(provaComo(comIndiceRemissivo("todos")), "abnt.txt", {}, { titulo: "Documento de prova" }),
+  },
+  {
+    nome: "indice-de-assuntos-abnt",
+    descricao: "o documento de prova em ABNT com o índice de assuntos (3n-2b, NBR 6034:2004): só os assuntos, sem subtítulo, com o título ÍNDICE DE ASSUNTOS",
+    codigo: () => codigo(provaComo(comIndiceRemissivo("assuntos")), "abnt.txt", {}, { titulo: "Documento de prova" }),
   },
 ];
 

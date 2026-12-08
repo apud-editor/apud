@@ -15,7 +15,7 @@
 //   │             Dedicatória, Epígrafe, Agradecimentos, Resumo (› Palavras-chave),
 //   │             Sumário, Listas de ilustrações e siglas (› Ilustrações,
 //   │             › Tabelas, › Siglas, › Símbolos), e o guardado: Lombada
-//   ├ Depois do texto › Glossário, Apêndice, Anexo, Índice (guardado)
+//   ├ Depois do texto › Glossário, Apêndice, Anexo, Índice
 //   └ Citações e referências
 //
 // Cada elemento declara as suas propriedades, em quatro grupos (ver tipos.ts).
@@ -29,12 +29,13 @@
 // valores ficam nos modelos (pasta modelos/).
 
 import { ESQUEMA_ABNT, ELEMENTOS_DO_TEXTO } from "../perfis/esquema-abnt";
+import type { ListaDoIndice } from "../documento/modelo";
 import { REGRAS_DE_CITACAO } from "./citacoes";
 import { ESQUEMA_APA } from "../perfis/esquema-apa";
 import { normalizar, sugerir } from "../perfis/texto";
 import { destaque, espacamento, lista, medida, opcao, quantidade, simNao, texto, type TipoValor } from "../perfis/valores";
 import type { DefinicaoDeAtalho, DefinicaoDeElemento, DefinicaoDePropriedade, Grupo } from "./tipos";
-import { distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, recuoDaLista, textoOuNenhum } from "./valores";
+import { destaqueOuComoNoTitulo, distanciaLateral, espacoEmBranco, listaOuNenhuma, ou, recuo, recuoDaLista, textoOuNenhum } from "./valores";
 
 // ---------------------------------------------------------------------------
 // As regras da versão 1 que ficam com o mesmo nome (grupo "norma")
@@ -76,10 +77,45 @@ export const LUGARES_DA_IDENTIFICACAO = ["em cima", "embaixo"] as const;
 export const LISTAS_DE_ILUSTRACOES = ["uma só", "uma para cada espécie"] as const;
 export const ALINHAMENTOS_DA_LEGENDA = ["à esquerda", "centralizado", "à direita"] as const;
 
+/**
+ * O sinal que cada separador escreve, com os espaços. Desde a 3n-2b (decisão A
+ * do Francisco, 08/12/2026), o nome bate com o caractere: "travessão" escreve
+ * o travessão (—, U+2014), como no apêndice da NBR 14724:2024 (4.2.3.3), e
+ * "meia-risca" escreve a meia-risca (–, U+2013), como na identificação das
+ * ilustrações (5.8). Até a 3n-2a, "travessão" escrevia a meia-risca: a cópia
+ * do modelo e os ajustes dos arquivos antigos passam a "meia-risca"
+ * (modelos/arquivo.ts, separadoresDaVersao43), e o PDF deles sai igual.
+ */
+export const SINAIS_DOS_SEPARADORES: Readonly<Record<string, string>> = { travessão: " — ", "meia-risca": " – ", hífen: " - ", ponto: ". ", "dois-pontos": ": " };
+
 /** Entre "APÊNDICE A" e o título, quando o título vem na mesma linha. */
-export const SEPARADORES_DA_PARTE = ["travessão", "hífen", "ponto", "dois-pontos"] as const;
+export const SEPARADORES_DA_PARTE = ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos"] as const;
+/**
+ * 3n-2b (decisão 38, item 4): no apêndice e no anexo, as maiúsculas do título
+ * sem número (as do nível 1, com "maiúsculas sozinho") valem no título todo
+ * ("APÊNDICE A — ROTEIRO DA ENTREVISTA", como o exemplo da NBR 14724:2024,
+ * 4.2.3.3) ou só no rótulo, que sai como o modelo o escreve ("APÊNDICE A —
+ * Roteiro da entrevista", como o manual da Univali).
+ */
+export const MAIUSCULAS_DA_PARTE = ["no título todo", "só no rótulo"] as const;
+
+/** 3n-2b (ideia 20): os níveis do sumário que têm um destaque próprio. */
+/** 3n-2b: a regra do título de cada índice, pela lista que o bloco monta. */
+export const TITULOS_DO_INDICE: Readonly<Record<ListaDoIndice, string>> = { todos: "título do índice geral", assuntos: "título dos assuntos", nomes: "título dos nomes" };
+/** 3n-2b (NBR 6034:2004): as páginas seguidas do índice, juntas com hífen ("23-27") ou uma por uma. */
+export const PAGINAS_SEGUIDAS = ["juntas", "uma por uma"] as const;
+export const NIVEIS_DO_SUMARIO = [1, 2, 3, 4, 5] as const;
+/**
+ * 3n-2b (ideia 20): as entradas do sumário. Alinhadas: os títulos começam
+ * todos na mesma coluna, depois do número mais longo (NBR 6027:2012, como
+ * hoje). Recuadas: cada nível entra um recuo a mais que o de cima.
+ */
+export const ENTRADAS_DO_SUMARIO = ["alinhadas pelo número mais longo", "recuadas por nível"] as const;
+
+/** Entre "Figura 1" e o título, na identificação das ilustrações. */
+export const SEPARADORES_DA_IDENTIFICACAO = ["travessão", "meia-risca", "hífen", "ponto", "dois-pontos"] as const;
 /** Entre o termo do glossário e a definição. */
-export const SEPARADORES_DO_TERMO = ["dois-pontos", "travessão", "ponto"] as const;
+export const SEPARADORES_DO_TERMO = ["dois-pontos", "travessão", "meia-risca", "ponto"] as const;
 
 /** 3n-1b (decisão 38, item 3): o subtítulo na linha do título, depois de dois-pontos, ou na linha de baixo. */
 export const LUGARES_DO_SUBTITULO = ["na mesma linha", "na linha de baixo"] as const;
@@ -87,7 +123,7 @@ export const LUGARES_DO_SUBTITULO = ["na mesma linha", "na linha de baixo"] as c
 export const LUGARES_NA_BANCA = ["na linha do nome", "na linha de baixo"] as const;
 
 /** Entre o nome do membro da banca e a função dele ("Prof. Dr. João Silva – Orientador"). */
-export const SEPARADORES_DA_FUNCAO = ["travessão", "hífen", "vírgula", "entre parênteses"] as const;
+export const SEPARADORES_DA_FUNCAO = ["travessão", "meia-risca", "hífen", "vírgula", "entre parênteses"] as const;
 
 /** A ordem dos pares da lista de siglas e da de símbolos no PDF. */
 export const ORDENS_DA_LISTA = ["alfabética", "como a pessoa escreveu"] as const;
@@ -687,7 +723,7 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     pai: "ilustracoes",
     descricao: "O que vem acima: “Figura 1 – Título”.",
     propriedades: [
-      montagem("separador", opcao("travessão", "hífen", "ponto", "dois-pontos")),
+      montagem("separador", opcao(...SEPARADORES_DA_IDENTIFICACAO)),
       montagem("destaque do número", destaque()),
       montagem("título na linha de baixo", simNao()),
       montagem("destaque do título", destaque()),
@@ -896,6 +932,11 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
       montagem("ligação até a página", opcao("pontilhado", "nenhuma")),
       // Etapa 3k-1a: até que nível de título o sumário vai (1 a 5). No Word, é o nível do campo do sumário.
       opcoes("níveis", quantidade("nível", "níveis", 1, 5)),
+      // 3n-2b (ideia 20): o destaque de cada nível no sumário ("como no título", o do texto, ou um próprio)
+      // e as entradas alinhadas pelo número mais longo (como hoje) ou recuadas por nível.
+      ...NIVEIS_DO_SUMARIO.map((n) => aparencia(`destaque, nível ${n}`, destaqueOuComoNoTitulo())),
+      montagem("entradas", opcao(...ENTRADAS_DO_SUMARIO)),
+      aparencia("recuo de cada nível", medida("cm", 0, 3)),
       ...daNorma(
         "sumário",
         "sumário, posição",
@@ -1014,17 +1055,34 @@ export const ELEMENTOS: readonly DefinicaoDeElemento[] = [
     id: "depois.apendice",
     nome: "Apêndice",
     pai: "depois",
-    descricao: "O texto da própria pessoa depois das referências: “APÊNDICE A – TÍTULO”. A letra é do Apud, na ordem do texto.",
+    descricao: "O texto da própria pessoa depois das referências: “APÊNDICE A — TÍTULO”. A letra é do Apud, na ordem do texto.",
     propriedades: [...partesDepoisDoTexto(), ...daNorma("apêndice", "apêndice, título", "rótulo do apêndice")],
   },
   {
     id: "depois.anexo",
     nome: "Anexo",
     pai: "depois",
-    descricao: "O texto de outra pessoa depois das referências: “ANEXO A – TÍTULO”. A letra é do Apud, na ordem do texto.",
+    descricao: "O texto de outra pessoa depois das referências: “ANEXO A — TÍTULO”. A letra é do Apud, na ordem do texto.",
     propriedades: [...partesDepoisDoTexto(), ...daNorma("anexo", "anexo, título", "anexo, referências")],
   },
-  guardado("depois.indice", "Índice", "depois", "índice", "índice, norma"),
+  {
+    id: "depois.indice",
+    nome: "Índice",
+    pai: "depois",
+    descricao: "O índice remissivo (NBR 6034): os termos marcados no texto, em ordem alfabética, com as páginas onde saem.",
+    propriedades: [
+      existe(),
+      montagem("título dos assuntos", texto()),
+      montagem("título dos nomes", texto()),
+      montagem("título do índice geral", texto()),
+      montagem("subtítulo dos assuntos", texto()),
+      montagem("subtítulo dos nomes", texto()),
+      aparencia("recuo do subcabeçalho", medida("cm", 0, 3)),
+      aparencia("destaque das remissivas", destaque()),
+      montagem("páginas seguidas", opcao(...PAGINAS_SEGUIDAS)),
+      ...daNorma("índice", "índice, norma"),
+    ],
+  },
   {
     id: "citacoes",
     nome: "Citações e referências",
@@ -1041,6 +1099,8 @@ function partesDepoisDoTexto(): DefinicaoDePropriedade[] {
     montagem("rótulo", texto()),
     montagem("separador", opcao(...SEPARADORES_DA_PARTE)),
     montagem("título na linha de baixo", simNao()),
+    // 3n-2b (decisão 38, item 4): as maiúsculas do nível 1 no título todo ("APÊNDICE A — ROTEIRO") ou só no rótulo ("APÊNDICE A — Roteiro").
+    montagem("maiúsculas", opcao(...MAIUSCULAS_DA_PARTE)),
     // APA: com um apêndice só, "Apêndice", sem a letra.
     opcoes("letra quando há um só", simNao()),
     // 3n-1b (ideia 22, reabre a decisão 22): a folha só com a palavra ("APÊNDICES"), antes do primeiro.

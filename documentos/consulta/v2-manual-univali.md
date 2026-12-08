@@ -7,8 +7,8 @@
 | 1. O bloco "Referência da obra" | 5f | Opus por dentro, Sonnet na tela |
 | 2. A folha de aprovação da faculdade | 3n-1 (**feito na 3n-1b**) | Opus |
 | 3. O subtítulo na linha de baixo | 3n-1 (**feito na 3n-1b**) | Opus (pequeno) |
-| 4. As maiúsculas do título do apêndice e do anexo | 3n-2 | Opus (regra de norma) |
-| 5. Os nomes das ilustrações vindos do modelo, com as listas por espécie | 3n-2 | Opus |
+| 4. As maiúsculas do título do apêndice e do anexo | 3n-2 (**feito na 3n-2b**) | Opus (regra de norma) |
+| 5. Os nomes das ilustrações vindos do modelo, com as listas por espécie | 3n-2 (**feito na 3n-2a**) | Opus |
 | 6. A banca em outras disposições | 3n-1, junto do item 2 (**feito na 3n-1b**) | Opus |
 | 7. O hífen na subalínea | 3n-4 (o hífen **feito na 3n-4a**) | Sonnet (o valor novo, pequeno, por dentro também) |
 | 8. A epígrafe no começo de um capítulo | 3n-4 (o bloco novo por dentro no Opus, **feito na 3n-1b**; a tela na 3n-4b) | Opus por dentro, Sonnet na tela |
@@ -40,10 +40,10 @@
 - **O que falta:** a Univali (Apêndices A a C) e muitos manuais brasileiros desenham "TÍTULO:" numa linha e o subtítulo na seguinte. O Apud junta os dois na mesma linha (src/conversor/typst.ts, `tituloESub`).
 - **O que entra:** uma regra da peça Título: "subtítulo: na mesma linha | na linha de baixo" (os dois-pontos sempre no fim do título). Pequeno.
 
-**4. A maiúscula no título do apêndice e do anexo.**
+**4. A maiúscula no título do apêndice e do anexo.** **Feito na 3n-2b** (08/12/2026; documentos/estado/3n-2b.md): a regra "maiúsculas: no título todo | só no rótulo" entrou no Apêndice e no Anexo, com "no título todo" em todos os modelos.
 - **O que falta:** a Univali escreve "APÊNDICE A – Roteiro de entrevista". No Apud, o destaque do nível 1 com "maiúsculas sozinho" vale para a linha inteira, e sai "APÊNDICE A – ROTEIRO DE ENTREVISTA" (`parteParaTypst` usa o título sem número, que segue o nível 1). Hoje só dá desligando "maiúsculas sozinho" no modelo inteiro.
 - **O que entra:** uma regra do Apêndice e do Anexo: "maiúsculas: só no rótulo | no título todo".
-- **A conferir antes, na própria parte:** o exemplo da NBR 14724:2024. Pela memória do Claude (sem o texto da norma à mão), o exemplo é "APÊNDICE A – Avaliação numérica…", com o título em minúsculas; se for, o modelo ABNT erra em relação à própria norma, e o valor da ABNT muda (com o aviso "o modelo mudou" e a conversa com o Francisco antes).
+- **Conferido pelo Francisco na NBR 14724:2024 (08/12/2026):** o exemplo é "APÊNDICE A — AVALIAÇÃO NUMÉRICA DE CÉLULAS INFLAMATÓRIAS…" (4.2.3.3), com o título todo em maiúsculas e o travessão longo. A memória do Claude estava errada: a ABNT fica em "no título todo", e o "só no rótulo" serve à Univali e às faculdades que pedem assim. Por causa do travessão, o separador do apêndice e do anexo na ABNT passou a escrever — (a decisão A do Francisco, na 3n-2b).
 
 **5. Os nomes das ilustrações vindos do modelo e as listas por espécie.** **Feito na 3n-2a** (08/12/2026; documentos/estado/3n-2a.md): a espécie virou texto, a ABNT lista as doze espécies da NBR 14724:2024, 5.8, e a Abertura aceita uma lista para cada espécie.
 - **O que falta:** o manual (Parte 2, 5.6) lista desenho, esquema, fluxograma, fotografia, gráfico, mapa, organograma, planta, quadro, retrato, figura e imagem. O bloco só conhece figura, gráfico e quadro (`ESPECIES_DE_ILUSTRACAO`); trocar o nome da primeira espécie no modelo troca o de todas as figuras.
@@ -61,7 +61,7 @@
 
 ## 2. Já estava no plano, sem mudança
 - As equações numeradas e as fórmulas (depois da V2).
-- O índice remissivo da NBR 6034 (3n-2).
+- O índice remissivo da NBR 6034 (3n-2; **feito na 3n-2b**).
 - O sistema de notas, com as referências em nota de rodapé (Sistemas). Até lá, dá à mão: a referência escrita na nota e a obra marcada com "adicionar nas referências".
 
 ## 3. Fica de fora (aprovado)
@@ -70,7 +70,7 @@
 - **Os vários volumes** (sumário completo em cada volume, numeração contínua entre eles): raros na graduação. Se fizer falta, o caminho barato é a numeração "começa em N", e não um sistema de volumes.
 
 ## 4. A conferir
-- **O título do apêndice na NBR 14724:2024** (item 4).
+- **O título do apêndice na NBR 14724:2024** (item 4). **Conferido em 08/12/2026:** o título todo em maiúsculas, com o travessão longo (ver o item 4).
 - **A ficha catalográfica em frente e verso:** o modelo ABNT tem a ficha "não contada" (`#counter(page).update(n => n - 1)`), e em frente e verso ela ocupa o verso da folha de rosto. **Conferido na 3n-1a (07/12/2026): estava errado** (número par em toda página da frente dali em diante) e foi corrigido: em frente e verso, a ficha conta; o "contada: não" vale só na impressão só de frente (documentos/estado/3n-1a.md).
 - **Os caminhos à mão** que o Claude indicou ao Francisco foram tirados do código, sem testar no programa: o "Texto a mais" logo abaixo do título sair colado a ele, com quebra de linha; o Backspace desfazer o "- " dentro de uma alínea (a regra de digitação de fábrica do TipTap vale dentro das listas).
 

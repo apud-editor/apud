@@ -409,6 +409,20 @@
 //   anterior) ganha essas regras no valor do Em branco (copiaDaVersao42), e o PDF
 //   sai igual.
 //
+// Versão 44 (etapa 3n-2b): o sumário, o índice, o apêndice e os separadores.
+//   O valor "travessão" das regras de separador (a identificação das
+//   ilustrações, o apêndice, o anexo, a função na banca e o termo do glossário)
+//   passa a escrever o travessão (—), e a meia-risca (–) ganha o nome dela,
+//   "meia-risca" (decisão A do Francisco, 08/12/2026). Na cópia e nos ajustes de
+//   um arquivo da versão 43 (ou anterior), "travessão" passa a "meia-risca"
+//   (separadoresDaVersao43, ajustesDaVersao43), e o PDF sai igual. O apêndice
+//   e o anexo ganham "maiúsculas"; o sumário, o destaque de cada nível, as
+//   "entradas" e o recuo; o índice remissivo deixa de ser guardado: o bloco
+//   { tipo: "indice", lista, remissivas? } e a marca do termo num pedaço de texto
+//   ({ texto, indice: { forma?, sub?, tipo? } }), só nos textos do texto. A
+//   cópia de um arquivo da versão 43 (ou anterior) ganha as regras novas no
+//   valor do Em branco (copiaDaVersao43).
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -476,6 +490,10 @@ import {
   type Referencia,
   type Resumo,
   type TermoDoGlossario,
+  type TermoDoIndice,
+  type Remissiva,
+  type ListaDoIndice,
+  LISTAS_DO_INDICE,
   type Trecho,
   type TrechoDeTexto,
   type TrechoDaNota,
@@ -494,8 +512,10 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, comARegraLigadaDa14a,
   ajustesDaVersao24,
+  ajustesDaVersao43,
+  separadoresDaVersao43,
   regrasDaVersao24,
   REGRAS_QUE_VIRARAM_UMA,
   modeloDoArquivo,
@@ -511,7 +531,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 43;
+export const VERSAO_DO_ARQUIVO = 44;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -584,6 +604,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   // Até a 24, as regras da lista que viraram uma só na 5c (referências, prenomes → estilo, prenomes).
   const anteriorA5c = dados.versao < 25;
   if (anteriorA5c) copiaAntesDa5c(convertida);
+  // Até a 43, "travessão" num separador escrevia a meia-risca: passa a "meia-risca", com o mesmo PDF (3n-2b, decisão A).
+  const anteriorA3n2b = dados.versao < 44;
+  if (anteriorA3n2b && objeto(convertida)) for (const grupo of [convertida.valores, convertida.atalhos]) separadoresDaVersao43(grupo);
   const lido = convertida === undefined ? "falta o modelo do trabalho" : modeloDoArquivo(convertida);
   if (typeof lido === "string") return { ok: false, erro: lido };
   // Até a versão 18, a cópia do modelo não tem as propriedades da etapa 3g (versões 5 a 11), da 3h (até a 12), da 3j (até a 13),
@@ -616,13 +639,16 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA3n1b = dados.versao < 42 ? copiaDaVersao41(comA3n1a, embutido("Em branco")) : comA3n1a;
   // Até a 42, sem as regras das ilustrações da 3n-2a: entram com o valor do Em branco (o de hoje).
   const comA3n2a = dados.versao < 43 ? copiaDaVersao42(comA3n1b, embutido("Em branco")) : comA3n1b;
-  const modelo = incompleta ? completarCopia(comA3n2a, referenciaDaCopia(comA3n2a, embutido)) : comA3n2a;
+  // Até a 43, sem as regras do sumário, do apêndice e do índice da 3n-2b: entram com o valor do Em branco.
+  const comA3n2b = dados.versao < 44 ? copiaDaVersao43(comA3n2a, embutido("Em branco")) : comA3n2a;
+  const modelo = incompleta ? completarCopia(comA3n2b, referenciaDaCopia(comA3n2b, embutido)) : comA3n2b;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";
   const converter = (regras: Record<string, string>) => {
     const ate3h = anteriorA3h ? ajustesDaVersao12(antigo ? ajustesDaVersao8(regras) : regras) : regras;
-    return anteriorA5c ? ajustesDaVersao24(ate3h, estilo) : ate3h;
+    const ate5c = anteriorA5c ? ajustesDaVersao24(ate3h, estilo) : ate3h;
+    return anteriorA3n2b ? ajustesDaVersao43(ate5c) : ate5c;
   };
   const ajustes = Object.fromEntries(Object.entries(lidos).map(([norma, regras]) => [norma, converter(regras)]));
   const conferido = conferirDocumento(dados.documento);
@@ -895,6 +921,14 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       const ex = excecoesDoBloco(b, b.tipo === "apendice" ? "depois.apendice" : "depois.anexo");
       return typeof ex === "string" ? ex : { tipo: b.tipo, trechos: t, ...ex };
     }
+    // 3n-2b (versão 44): o índice remissivo e as remissivas dele.
+    case "indice": {
+      if (versao < 44 || !LISTAS_DO_INDICE.includes(b.lista as ListaDoIndice)) return null;
+      const remissivas = b.remissivas === undefined ? [] : conferirRemissivas(b.remissivas);
+      if (!remissivas) return null;
+      const ex = excecoesDoBloco(b, "depois.indice");
+      return typeof ex === "string" ? ex : { tipo: "indice", lista: b.lista as ListaDoIndice, ...(remissivas.length ? { remissivas } : {}), ...ex };
+    }
     case "glossario": {
       if (!Array.isArray(b.termos)) return null;
       const termos: TermoDoGlossario[] = [];
@@ -1064,12 +1098,26 @@ function conferirItens(v: unknown, versao: number): ItemDeLista[] | null {
 const MARCAS = ["negrito", "italico", "sobrescrito"];
 
 /** Um pedaço de texto com marcas. */
-function conferirTrechoDeTexto(t: Record<string, unknown>): TrechoDeTexto | null {
+/**
+ * Um pedaço de texto com as marcas. A marca do termo do índice (3n-2b,
+ * versão 44) só vale nos textos do texto (`versao` dado): nos da Abertura, no
+ * termo do glossário e num arquivo de antes, ela estraga o bloco.
+ */
+function conferirTrechoDeTexto(t: Record<string, unknown>, versao?: number): TrechoDeTexto | null {
   if (typeof t.texto !== "string") return null;
-  if (t.marcas === undefined) return { texto: t.texto };
+  const indice = t.indice === undefined ? undefined : versao !== undefined && versao >= 44 ? conferirTermoDoIndice(t.indice) : null;
+  if (indice === null) return null;
+  const comIndice = indice ? { indice } : {};
+  if (t.marcas === undefined) return { texto: t.texto, ...comIndice };
   if (!Array.isArray(t.marcas) || !t.marcas.every((m) => MARCAS.includes(m))) return null;
   const marcas = MARCAS.filter((m) => (t.marcas as string[]).includes(m)) as ("negrito" | "italico" | "sobrescrito")[];
-  return marcas.length ? { texto: t.texto, marcas } : { texto: t.texto };
+  return marcas.length ? { texto: t.texto, marcas, ...comIndice } : { texto: t.texto, ...comIndice };
+}
+
+/** A marca do termo do índice (3n-2b): a forma, o subcabeçalho e o tipo, todos opcionais. */
+function conferirTermoDoIndice(v: unknown): TermoDoIndice | null {
+  if (!objeto(v) || !opcional(v.forma, texto) || !opcional(v.sub, texto) || (v.tipo !== undefined && v.tipo !== "nome")) return null;
+  return { ...(v.forma ? { forma: v.forma } : {}), ...(v.sub ? { sub: v.sub } : {}), ...(v.tipo ? { tipo: "nome" as const } : {}) };
 }
 
 /**
@@ -1106,11 +1154,22 @@ function conferirTrechos(v: unknown, versao: number, naNota = false): Trecho[] |
       trechos.push({ nota: { trechos: dentro, ...ex } });
       continue;
     }
-    const tt = conferirTrechoDeTexto(t);
+    const tt = conferirTrechoDeTexto(t, versao);
     if (!tt) return null;
     trechos.push(tt);
   }
   return trechos;
+}
+
+/** As remissivas do índice (3n-2b): "ver" e "ver também", de uma forma a outra. */
+function conferirRemissivas(v: unknown): Remissiva[] | null {
+  if (!Array.isArray(v)) return null;
+  const saida: Remissiva[] = [];
+  for (const r of v) {
+    if (!objeto(r) || !texto(r.de) || !texto(r.para) || !opcional(r.tambem, simOuNao)) return null;
+    saida.push({ de: r.de, para: r.para, ...(r.tambem ? { tambem: true as const } : {}) });
+  }
+  return saida;
 }
 
 /** Só texto com marcas: notas de rodapé e os textos da abertura (resumo, dedicatória...). */

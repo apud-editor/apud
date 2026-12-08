@@ -37,7 +37,7 @@ import type { Situacao } from "../perfis/tipos";
 import { FORMATOS_DE_IMAGEM, type Imagem } from "../documento/modelo";
 import { lerEstilosDoArquivo } from "../citacoes/estilo-importado";
 import { MESMO_SOBRENOME, ORDEM_DAS_LETRAS, regraDeCitacao } from "./citacoes";
-import { ELEMENTOS, atalho, propriedade } from "./elementos";
+import { ELEMENTOS, NIVEIS_DO_SUMARIO, atalho, propriedade } from "./elementos";
 import { valorEfetivo } from "./herdar";
 import { COMO_NO_ESTILO } from "./valores";
 import type { DadosDaInstituicao, IdentificacaoDoModelo, ModeloResolvido, Recusada, ReferenciaAModelo, ValorNoModelo, ValoresPorElemento } from "./tipos";
@@ -777,6 +777,74 @@ export const PROPRIEDADES_NOVAS_DA_3N_2A: ReadonlyArray<readonly [string, string
  */
 export function copiaDaVersao42(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
   return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_2A);
+}
+
+/**
+ * As propriedades novas da 3n-2b: as maiúsculas do apêndice e do anexo, o
+ * destaque de cada nível e as entradas do sumário, e as regras do índice
+ * remissivo (que deixou de ser guardado).
+ */
+export const PROPRIEDADES_NOVAS_DA_3N_2B: ReadonlyArray<readonly [string, string]> = [
+  ["depois.apendice", "maiúsculas"],
+  ["depois.anexo", "maiúsculas"],
+  ...NIVEIS_DO_SUMARIO.map((n) => ["abertura.sumario", `destaque, nível ${n}`] as const),
+  ["abertura.sumario", "entradas"],
+  ["abertura.sumario", "recuo de cada nível"],
+  ...[
+    "existe",
+    "título dos assuntos",
+    "título dos nomes",
+    "título do índice geral",
+    "subtítulo dos assuntos",
+    "subtítulo dos nomes",
+    "recuo do subcabeçalho",
+    "destaque das remissivas",
+    "páginas seguidas",
+  ].map((p) => ["depois.indice", p] as const),
+];
+
+/**
+ * A cópia do modelo de um arquivo até a versão 43 ganha as propriedades da 3n-2b
+ * no valor do Em branco (o título todo em maiúsculas, o sumário como no título e
+ * alinhado, o índice do Em branco): o PDF sai igual, porque o arquivo não tem índice.
+ */
+export function copiaDaVersao43(copia: ModeloResolvido, emBranco: ModeloResolvido | undefined): ModeloResolvido {
+  return comAsDoEmBranco(copia, emBranco, PROPRIEDADES_NOVAS_DA_3N_2B);
+}
+
+/**
+ * As regras de separador (3n-2b, decisão A do Francisco, 08/12/2026): a
+ * identificação das ilustrações, o apêndice e o anexo ("separador"), a função
+ * na banca ("separador da função") e o termo do glossário ("separador do
+ * termo"). Até a versão 43 do .apud e a 15 do .apudmodelo, o valor "travessão"
+ * escrevia a meia-risca (–); agora escreve o travessão (—), e a meia-risca tem
+ * o nome dela (SINAIS_DOS_SEPARADORES, modelos/elementos.ts).
+ */
+export const REGRAS_DE_SEPARADOR: readonly string[] = ["separador", "separador da função", "separador do termo"];
+
+/**
+ * Os valores de um modelo como estão no arquivo ({ elemento: { regra: { valor } } },
+ * a cópia do .apud ou um modelo do .apudmodelo), de antes da 3n-2b: onde uma
+ * regra de separador diz "travessão", passa a "meia-risca", e o PDF sai igual
+ * (o "–" de antes). Muda o objeto, como copiaAntesDa5c. O modelo da ABNT que
+ * vem no Apud continua com o travessão no apêndice e no anexo (NBR 14724:2024,
+ * 4.2.3.3): a pessoa o recebe pelo aviso "o modelo mudou".
+ */
+export function separadoresDaVersao43(valores: unknown): void {
+  if (typeof valores !== "object" || valores === null) return;
+  for (const regras of Object.values(valores)) {
+    if (typeof regras !== "object" || regras === null) continue;
+    for (const nome of REGRAS_DE_SEPARADOR) {
+      const v = (regras as Record<string, unknown>)[nome];
+      if (typeof v === "object" && v !== null && (v as { valor?: unknown }).valor === "travessão") (v as { valor: string }).valor = "meia-risca";
+    }
+  }
+}
+
+/** Os ajustes de um trabalho de antes da 3n-2b: "… › separador": "travessão" passa a "meia-risca" (separadoresDaVersao43). */
+export function ajustesDaVersao43(regras: Record<string, string>): Record<string, string> {
+  const separador = (chave: string) => REGRAS_DE_SEPARADOR.includes(chave.split(" › ").at(-1) ?? "");
+  return Object.fromEntries(Object.entries(regras).map(([chave, valor]) => [chave, valor === "travessão" && separador(chave) ? "meia-risca" : valor]));
 }
 
 /**

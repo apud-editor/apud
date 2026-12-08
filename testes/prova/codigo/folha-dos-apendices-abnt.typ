@@ -265,12 +265,12 @@ O estágio mostrou que o acolhimento é uma prática de toda a equipe #metadata(
 ])
 })
 #pagebreak(weak: true)
-#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE A – Roteiro da entrevista])
+#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE A — Roteiro da entrevista])
 
 Primeira pergunta do roteiro\.
 
 #pagebreak(weak: true)
-#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE B – Termo de consentimento])
+#align(center, heading(level: 1, numbering: none, outlined: true)[APÊNDICE B — Termo de consentimento])
 
 Texto do termo\.
 
@@ -282,7 +282,7 @@ Texto do termo\.
 ])
 })
 #pagebreak(weak: true)
-#align(center, heading(level: 1, numbering: none, outlined: true)[ANEXO A – Parecer do comitê])
+#align(center, heading(level: 1, numbering: none, outlined: true)[ANEXO A — Parecer do comitê])
 
 Texto do parecer\.
 

@@ -47,6 +47,9 @@ import {
   type NivelDeTitulo,
   type NotaDeRodape,
   type TermoDoGlossario,
+  type TermoDoIndice,
+  type Remissiva,
+  LISTAS_DO_INDICE,
   type Trecho,
   type TrechoDeTexto,
 } from "./modelo";
@@ -95,6 +98,18 @@ export const NO_DA_EPIGRAFE = "epigrafeNoTexto";
 /** A autoria dentro da epígrafe do texto (3n-4b): a última parte do bloco, depois dos parágrafos da frase. */
 export const NO_DA_AUTORIA_DA_EPIGRAFE = "autoriaDaEpigrafe";
 export const NO_DA_PAGINA_EM_BRANCO = "paginaEmBranco";
+/** 3n-2b: o bloco do índice remissivo e a marca do termo (os menus e o atalho são da 3n-4c). */
+export const NO_DO_INDICE = "indiceRemissivo";
+export const MARCA_DO_TERMO = "termoDoIndice";
+
+/** A marca do termo como o editor a guarda (os atributos vazios são null) e como o Apud a guarda (sem os vazios). */
+export function termoDosAtributos(attrs: Record<string, unknown> | undefined): TermoDoIndice {
+  const forma = typeof attrs?.forma === "string" && attrs.forma.trim() ? attrs.forma : undefined;
+  const sub = typeof attrs?.sub === "string" && attrs.sub.trim() ? attrs.sub : undefined;
+  return { ...(forma ? { forma } : {}), ...(sub ? { sub } : {}), ...(attrs?.tipo === "nome" ? { tipo: "nome" as const } : {}) };
+}
+const atributosDoTermo = (t: TermoDoIndice) => ({ forma: t.forma ?? null, sub: t.sub ?? null, tipo: t.tipo ?? null });
+const mesmoTermo = (a: TermoDoIndice | undefined, b: TermoDoIndice | undefined) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 const MARCA_DO_EDITOR: Record<Marca, string> = {
   negrito: "bold",
@@ -152,6 +167,11 @@ function blocosDoNo(no: JSONContent): Bloco[] {
       return [{ tipo: no.attrs?.tipo === "anexo" ? "anexo" : "apendice", trechos: trechosDe(no), ...excecoesDe(no) }];
     case NO_DO_GLOSSARIO:
       return [{ tipo: "glossario", termos: termosDe(no), ...excecoesDe(no) }];
+    case NO_DO_INDICE: {
+      const lista = LISTAS_DO_INDICE.find((l) => l === no.attrs?.lista) ?? "todos";
+      const remissivas = Array.isArray(no.attrs?.remissivas) ? (structuredClone(no.attrs.remissivas) as Remissiva[]) : [];
+      return [{ tipo: "indice", lista, ...(remissivas.length ? { remissivas } : {}), ...excecoesDe(no) }];
+    }
     case NO_DA_CITACAO_LONGA:
       return [{ tipo: "citacaoLonga", paragrafos: paragrafosDe(no), ...excecoesDe(no) }];
     case NO_DA_FIGURA: {
@@ -295,6 +315,8 @@ export function elementoDoNo(tipo: string, nivel?: unknown): string | undefined 
       return "referencias";
     case NO_DO_GLOSSARIO:
       return "depois.glossario";
+    case NO_DO_INDICE:
+      return "depois.indice";
     case NO_DA_PARTE:
       return nivel === "anexo" ? "depois.anexo" : "depois.apendice";
     default:
@@ -318,6 +340,7 @@ export const NOS_COM_EXCECOES = [
   NO_DA_LISTA_DE_REFERENCIAS,
   NO_DA_PARTE,
   NO_DO_GLOSSARIO,
+  NO_DO_INDICE,
 ] as const;
 
 /** A nota como está no nó, com só as exceções que valem (o editor nunca entrega ao arquivo uma exceção estragada). */
@@ -419,7 +442,8 @@ function trechosDe(no: JSONContent): Trecho[] {
   const visitar = (n: JSONContent) => {
     if (n.type === "text" && n.text) {
       const marcas = ORDEM_DAS_MARCAS.filter((m) => n.marks?.some((x) => MARCA_DO_APUD[x.type] === m));
-      trechos.push(marcas.length ? { texto: n.text, marcas } : { texto: n.text });
+      const termo = n.marks?.find((x) => x.type === MARCA_DO_TERMO);
+      trechos.push({ texto: n.text, ...(marcas.length ? { marcas } : {}), ...(termo ? { indice: termoDosAtributos(termo.attrs) } : {}) });
     } else if (n.type === "hardBreak") {
       trechos.push({ texto: " " });
     } else if (n.type === NO_DA_CITACAO && n.attrs?.dados) {
@@ -445,8 +469,9 @@ export function normalizar(trechos: Trecho[]): Trecho[] {
     }
     if (!t.texto) continue;
     const ultimo = saida[saida.length - 1];
-    if (ultimo && "texto" in ultimo && (ultimo.marcas ?? []).join() === (t.marcas ?? []).join()) ultimo.texto += t.texto;
-    else saida.push(t.marcas?.length ? { texto: t.texto, marcas: [...t.marcas] } : { texto: t.texto });
+    // 3n-2b: pedaços com termos do índice diferentes ficam separados.
+    if (ultimo && "texto" in ultimo && (ultimo.marcas ?? []).join() === (t.marcas ?? []).join() && mesmoTermo(ultimo.indice, t.indice)) ultimo.texto += t.texto;
+    else saida.push({ texto: t.texto, ...(t.marcas?.length ? { marcas: [...t.marcas] } : {}), ...(t.indice ? { indice: { ...t.indice } } : {}) });
   }
   return saida;
 }
@@ -500,6 +525,8 @@ function noDoBloco(b: Bloco): JSONContent {
         })),
       };
     }
+    case "indice":
+      return { type: NO_DO_INDICE, attrs: { lista: b.lista, remissivas: b.remissivas ? structuredClone(b.remissivas) : [], ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } };
     case "lista": {
       const lista = noDaLista(b.itens, b.sequencia);
       return b.excecoes ? { ...lista, attrs: { excecoes: { ...b.excecoes } } } : lista;
@@ -587,11 +614,8 @@ function comTexto(no: JSONContent, trechos: Trecho[]): JSONContent {
     } else if (ehReferenciaCruzada(t)) {
       content.push({ type: NO_DA_REFERENCIA_CRUZADA, attrs: { alvo: t.referenciaCruzada.alvo } });
     } else if (t.texto) {
-      content.push({
-        type: "text",
-        text: t.texto,
-        ...(t.marcas?.length ? { marks: t.marcas.map((m) => ({ type: MARCA_DO_EDITOR[m] })) } : {}),
-      });
+      const marks = [...(t.marcas ?? []).map((m) => ({ type: MARCA_DO_EDITOR[m] })), ...(t.indice ? [{ type: MARCA_DO_TERMO, attrs: atributosDoTermo(t.indice) }] : [])];
+      content.push({ type: "text", text: t.texto, ...(marks.length ? { marks } : {}) });
     }
   }
   return content.length ? { ...no, content } : no;

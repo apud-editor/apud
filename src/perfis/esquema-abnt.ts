@@ -116,7 +116,7 @@ export const ESQUEMA_ABNT: EsquemaNorma = {
       ["numeração das notas, algarismos", opcao("arábicos"), "Numeração das notas"],
       ["ilustração, posição do título", opcao("acima"), "Ilustração: título"],
       ["ilustração, tipos", lista(), "Ilustração: título"],
-      ["ilustração, separador do título", opcao("travessão", "hífen", "ponto", "dois-pontos"), "Ilustração: título"],
+      ["ilustração, separador do título", opcao("travessão", "meia-risca", "hífen", "ponto", "dois-pontos"), "Ilustração: título"],
       ["ilustração, posição da fonte", opcao("abaixo"), "Ilustração: fonte"],
       ["ilustração, fonte obrigatória", simNao(), "Ilustração: fonte"],
       ["ilustração, rótulo da fonte", texto(), "Ilustração: fonte"],
