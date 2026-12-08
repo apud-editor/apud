@@ -153,6 +153,12 @@ export interface OpcoesDoConversor {
   /** Nome do trabalho, que vai para as propriedades do PDF. */
   titulo?: string;
   /**
+   * 6e: o PDF é para o PDF/A (a entrega em repositório). As propriedades do PDF
+   * passam a levar o título do trabalho (o dos Dados, se houver) e os autores:
+   * os repositórios leem o título e o autor ali. O PDF comum não muda.
+   */
+  paraPdfa?: boolean;
+  /**
    * As listas de referências prontas, montadas pelo citeproc-js com o estilo
    * CSL do modelo (citacoes/lista.ts): no programa, no worker da lista
    * (citacoes/lista-no-worker.ts); nos scripts e nos testes, na hora
@@ -219,6 +225,20 @@ function fontes(familia: string): string {
   };
   const reserva = parecidas[familia.toLowerCase()] ?? "Liberation Serif";
   return `(${texto(familia)}, ${texto(reserva)})`;
+}
+
+/**
+ * As propriedades do PDF (título e, no PDF/A, os autores). No PDF comum, o nome
+ * do trabalho, como sempre. No PDF/A (6e), o título que a pessoa escreveu nos
+ * Dados, com o subtítulo, e os autores; a data o Typst põe sozinho (a da montagem).
+ */
+export function propriedadesDoPdf(doc: Documento, opcoes: OpcoesDoConversor): string {
+  const campos: string[] = [];
+  const titulo = opcoes.paraPdfa ? [doc.dados.titulo, doc.dados.subtitulo].map((t) => t?.trim()).filter(Boolean).join(": ") || opcoes.titulo : opcoes.titulo;
+  if (titulo) campos.push(`title: ${texto(titulo)}`);
+  const autores = opcoes.paraPdfa ? doc.dados.autores.map((a) => a.trim()).filter(Boolean) : [];
+  if (autores.length) campos.push(`author: (${autores.map(texto).join(", ")}${autores.length === 1 ? "," : ""})`);
+  return campos.length ? `#set document(${campos.join(", ")})` : "";
 }
 
 /** Um texto como string do Typst, entre aspas. */
@@ -407,7 +427,8 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   const id = modelo.identificacao;
 
   l(`// Gerado pelo Apud com o modelo ${id.nome}${id.versao ? ` ${id.versao}` : ""}, revisão ${id.revisao}.`);
-  if (opcoes.titulo) l(`#set document(title: ${texto(opcoes.titulo)})`);
+  const propriedades = propriedadesDoPdf(doc, opcoes);
+  if (propriedades) l(propriedades);
 
   // Página e número de página
   const impressa = forma.pagina.impressa;

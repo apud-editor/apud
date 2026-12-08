@@ -371,7 +371,8 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
   // As esperas grandes ganham a animação completa (a abelha monta a página e ela se encaixa na colmeia).
   const grandes: [string, string][] = [
     ["Previa.tsx", "Montando as páginas…"],
-    ["TelaDoTrabalho.tsx", "Montando o PDF…"],
+    // A janela Exportar (6e): o texto vem da lista de formatos ("Montando o PDF…", "Montando o PDF/A…").
+    ["JanelaDeExportar.tsx", "descricaoDoFormato(formato).montando"],
   ];
   // As pequenas, a abelha das palavrinhas antes do texto (no código o texto vem sem "…": as reticências voltam enquanto a abelha não aparece).
   const pequenas: [string, string][] = [

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
+import { ehAtalhoDeExportar, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
 
 const tecla = (code: string, extra: Partial<Tecla> = {}): Tecla => ({ code, altKey: true, ctrlKey: false, shiftKey: false, metaKey: false, ...extra });
 
@@ -78,5 +78,25 @@ describe("Alt+L marca o idioma do trecho (3n-4d)", () => {
     expect(ehAtalhoDosAjustes(tecla("KeyL"))).toBe(false);
     expect(ehAtalhoDoTermo(tecla("KeyL"))).toBe(false);
     expect(ehAtalhoDoIdioma(tecla("KeyI"))).toBe(false);
+  });
+});
+
+describe("Alt+E abre a janela Exportar (6e)", () => {
+  it("vale com Alt e o código da tecla E, em qualquer teclado", () => {
+    expect(ehAtalhoDeExportar(tecla("KeyE"))).toBe(true);
+  });
+  it("não vale sem Alt, com Ctrl (que centraliza no Word, e é o AltGr do teclado brasileiro), Shift ou Meta, nem repetindo", () => {
+    expect(ehAtalhoDeExportar(tecla("KeyE", { altKey: false }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyE", { ctrlKey: true }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyE", { shiftKey: true }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyE", { metaKey: true }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyE", { repeat: true }))).toBe(false);
+  });
+  it("não briga com nenhum outro atalho do Apud", () => {
+    expect(painelDoAtalho(tecla("KeyE"))).toBeNull();
+    expect(ehAtalhoDosAjustes(tecla("KeyE"))).toBe(false);
+    expect(ehAtalhoDoTermo(tecla("KeyE"))).toBe(false);
+    expect(ehAtalhoDoIdioma(tecla("KeyE"))).toBe(false);
+    for (const codigo of ["KeyR", "KeyP", "KeyO", "KeyF", "KeyI", "KeyL"]) expect(ehAtalhoDeExportar(tecla(codigo))).toBe(false);
   });
 });

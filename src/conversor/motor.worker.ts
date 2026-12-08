@@ -6,12 +6,13 @@ import compiladorWasm from "@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_we
 import renderizadorWasm from "@myriaddreamin/typst-ts-renderer/pkg/typst_ts_renderer_bg.wasm?url";
 import type { ArquivoDoTypst } from "./elementos";
 import { doEndereco } from "./wasm";
+import { pdfNoPadrao, type PadraoDoPdf } from "./padrao-do-pdf";
 import type { PosicaoDoBloco } from "../telas/acompanhar";
 
 export type Pedido =
   | { tipo: "iniciar"; fontes: Uint8Array[] }
   | { tipo: "previa"; id: number; typst: string; arquivos: ArquivoDoTypst[] }
-  | { tipo: "pdf"; id: number; typst: string; arquivos: ArquivoDoTypst[] };
+  | { tipo: "pdf"; id: number; typst: string; arquivos: ArquivoDoTypst[]; padrao?: PadraoDoPdf };
 
 export type Resposta =
   | { tipo: "pronto" }
@@ -30,11 +31,12 @@ function mensagemDoTypst(diagnosticos: unknown[] | undefined): string {
   return linhas.length ? linhas.join("\n") : "o Typst não conseguiu montar as páginas";
 }
 
-async function compilar(typst: string, arquivos: ArquivoDoTypst[], formato: 0 | 1): Promise<Uint8Array> {
+async function compilar(typst: string, arquivos: ArquivoDoTypst[], formato: 0 | 1, padrao?: PadraoDoPdf): Promise<Uint8Array> {
   // As imagens das figuras ficam guardadas no motor: cada uma chega uma vez só (motor.ts).
   for (const a of arquivos) compilador.mapShadow(a.caminho, a.dados);
   compilador.addSource(ARQUIVO, typst);
-  const r = await compilador.compile({ mainFilePath: ARQUIVO, format: formato, diagnostics: "unix" });
+  // O PDF comum e a Prévia seguem o caminho de sempre; só o PDF/A escolhe o padrão (6e).
+  const r = padrao ? pdfNoPadrao(compilador, ARQUIVO, padrao) : await compilador.compile({ mainFilePath: ARQUIVO, format: formato, diagnostics: "unix" });
   if (!r.result) throw new Error(mensagemDoTypst(r.diagnostics));
   return r.result;
 }
@@ -97,7 +99,7 @@ self.onmessage = async (e: MessageEvent<Pedido>) => {
       });
       responder({ tipo: "previa", id: p.id, svg, posicoes });
     } else {
-      const pdf = await compilar(p.typst, p.arquivos, 1);
+      const pdf = await compilar(p.typst, p.arquivos, 1, p.padrao);
       responder({ tipo: "pdf", id: p.id, pdf }, [pdf.buffer]);
     }
   } catch (erro) {

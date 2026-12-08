@@ -1,0 +1,80 @@
+// Monta os trabalhos de teste em PDF/A (6e), pelo compilador do navegador (o mesmo
+// do programa), e, se o veraPDF estiver à mão, valida cada um.
+//
+// Uso:
+//   npm run pdfa                          monta e grava em testes/prova/saida/pdfa/
+//   VERAPDF=<pasta com os .jar> npm run pdfa   também valida com o veraPDF (precisa do Java)
+//
+// O veraPDF (https://verapdf.org, licença GPL ou MPL) não vem com o Apud. Para ter os .jar:
+// um pom.xml com a dependência org.verapdf.apps:greenfield-apps (1.28.2 na 6e) e
+// `mvn dependency:copy-dependencies -DoutputDirectory=lib`; VERAPDF é a pasta "lib".
+// Cada trabalho precisa passar no perfil 2B (PDF/A-2b).
+
+import { spawnSync } from "node:child_process";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createTypstCompiler, initOptions, loadFonts } from "@myriaddreamin/typst.ts";
+import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
+import { arquivosDasImagens } from "../src/conversor/elementos";
+import { PADRAO_DO_PDFA, pdfNoPadrao } from "../src/conversor/padrao-do-pdf";
+import { trabalhoParaPdfa } from "../src/exportar/pdfa";
+import type { Referencia } from "../src/documento/modelo";
+import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, normaDoArtigo, PASTA_PROVA, PASTA_TESTES, type NormaDoArtigo } from "./prova-lib";
+import { trabalhoDeTeste } from "./trabalho-de-teste";
+
+const SAIDA = join(PASTA_PROVA, "saida", "pdfa");
+mkdirSync(SAIDA, { recursive: true });
+
+const nomesDasFontes = ["LiberationSerif", "LiberationSans", "Carlito", "Gelasio"].flatMap((f) => ["Regular", "Bold", "Italic", "BoldItalic"].map((v) => `${f}-${v}.ttf`));
+const fontes = nomesDasFontes.map((n) => new Uint8Array(readFileSync(join("public", "fontes", n))));
+
+const compilador = createTypstCompiler();
+await compilador.init({
+  getModule: () => ({ module_or_path: readFileSync("node_modules/@myriaddreamin/typst-ts-web-compiler/pkg/typst_ts_web_compiler_bg.wasm") }) as unknown as WebAssembly.Module,
+  beforeBuild: [initOptions.disableDefaultFontAssets(), loadFonts(fontes)],
+});
+
+const casos = [
+  { nome: "prova-abnt", doc: documentoDeProva().documento, norma: carregarNorma("abnt.txt") },
+  { nome: "prova-apa", doc: documentoDeProva().documento, norma: carregarNorma("apa.txt") },
+  { nome: "trabalho-de-teste-abnt", doc: trabalhoDeTeste().documento, norma: carregarNorma("abnt.txt") },
+  { nome: "trabalho-de-teste-apa", doc: trabalhoDeTeste().documento, norma: carregarNorma("apa.txt") },
+];
+// Os artigos de teste (testes/artigos), cada um na norma ou no estilo dele.
+const PASTA_DOS_ARTIGOS = join(PASTA_TESTES, "artigos");
+for (const pasta of readdirSync(PASTA_DOS_ARTIGOS, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "saida")) {
+  const dir = join(PASTA_DOS_ARTIGOS, pasta.name);
+  const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as NormaDoArtigo & { tipo?: "artigo" };
+  const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
+  const lido = documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), referencias);
+  if (trabalho.tipo) lido.documento.dados.tipo = trabalho.tipo;
+  const { norma } = normaDoArtigo(trabalho);
+  casos.push({ nome: `artigo-${pasta.name}`, doc: lido.documento, norma: { modelo: norma.modelo, csl: norma.csl } as ReturnType<typeof carregarNorma> });
+}
+
+const verapdf = process.env.VERAPDF;
+let falhou = false;
+for (const caso of casos) {
+  const norma = caso.norma;
+  const t = trabalhoParaPdfa(comoNaNorma(caso.doc, norma.modelo), norma.modelo);
+  for (const a of arquivosDasImagens(t.doc, t.modelo)) compilador.mapShadow(a.caminho, a.dados);
+  compilador.addSource("/trabalho.typ", documentoParaTypst(t.doc, t.modelo, { titulo: caso.nome, csl: norma.csl, paraPdfa: true }));
+  const r = pdfNoPadrao(compilador, "/trabalho.typ", PADRAO_DO_PDFA);
+  if (!r.result) {
+    console.error(`✗ ${caso.nome}: o Typst não montou o PDF/A: ${r.diagnostics?.join("; ")}`);
+    falhou = true;
+    continue;
+  }
+  const arquivo = join(SAIDA, `${caso.nome}.pdf`);
+  writeFileSync(arquivo, r.result);
+  if (!verapdf) {
+    console.log(`  ${arquivo}`);
+    continue;
+  }
+  const v = spawnSync("java", ["-cp", `${verapdf}/*`, "org.verapdf.apps.GreenfieldCliWrapper", "--flavour", "2b", "--format", "text", arquivo], { encoding: "utf8" });
+  const linha = v.stdout.split("\n").find((l) => /^(PASS|FAIL)/.test(l)) ?? v.stderr;
+  console.log(`${linha.startsWith("PASS") ? "✓" : "✗"} ${caso.nome}: ${linha.split(" ")[0]}`);
+  if (!linha.startsWith("PASS")) falhou = true;
+}
+if (!verapdf) console.log("\n(Sem VERAPDF: os PDF/A foram montados, mas não validados.)");
+process.exit(falhou ? 1 : 0);
