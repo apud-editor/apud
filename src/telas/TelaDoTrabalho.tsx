@@ -17,7 +17,8 @@ import {
   type ObraSemCitacao,
   type Referencia,
 } from "../documento/modelo";
-import { armazenamento, nomeDoPdf, nomeDoPdfa, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { armazenamento, nomeDoDocx, nomeDoPdf, nomeDoPdfa, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { motorDoWord } from "../word/motor-do-word";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { registrarAntesDeSair } from "./sair";
@@ -361,7 +362,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   // A janela Exportar (6e): aberta ou não; "concluida" fecha a janela quando o arquivo foi salvo.
   const [janelaDeExportar, setJanelaDeExportar] = useState<{ formatoInicial: FormatoDeExportacao } | null>(null);
   const [exportacaoConcluida, setExportacaoConcluida] = useState(false);
-  const [exportado, setExportado] = useState<{ onde: string; salvo: string; abrir: boolean } | null>(null);
+  const [exportado, setExportado] = useState<{ onde: string; salvo: string; abrir: string } | null>(null);
   const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
   const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
 
@@ -453,6 +454,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       const doc = lerDocumento.current();
       // A lista e, num estilo importado (4a-3b), as citações do texto vêm do processador, no worker.
       const { listas, citacoes } = await doProcessadorNoWorker(doc, modelo, csl);
+      if (formato === "docx") {
+        // O Word (6a-2) é montado no worker dele, com a mesma lista e as mesmas citações do PDF.
+        const { bytes } = await motorDoWord.montar(doc, modelo, { titulo: nomeSalvo.current, listas, citacoes });
+        const onde = await armazenamento.exportarDocx(nomeDoDocx(nomeSalvo.current), bytes);
+        if (onde) {
+          setExportado({ onde, salvo: descricao.salvo, abrir: descricao.abrir });
+          setExportacaoConcluida(true);
+        }
+        return;
+      }
       // O PDF/A (6e): as imagens em PDF saem em branco (o PDF/A não aceita PDF dentro dele) e as propriedades levam o título e os autores.
       const pdfa = formato === "pdfa";
       const t = pdfa ? trabalhoParaPdfa(doc, modelo) : { doc, modelo };
@@ -460,11 +471,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       const pdf = await motor.pdf(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
       const onde = await armazenamento.exportarPdf((pdfa ? nomeDoPdfa : nomeDoPdf)(nomeSalvo.current), pdf);
       if (onde) {
-        setExportado({ onde, salvo: descricao.salvo, abrir: true });
+        setExportado({ onde, salvo: descricao.salvo, abrir: descricao.abrir });
         setExportacaoConcluida(true);
       }
     } catch (e) {
-      setProblema(`Não consegui exportar o ${descricao.id === "pdfa" ? "PDF/A" : "PDF"}: ${(e as Error).message}.`);
+      setProblema(`Não consegui exportar ${descricao.nome}: ${(e as Error).message}.`);
       setJanelaDeExportar(null);
     } finally {
       setExportando(false);
@@ -964,9 +975,9 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             {exportado.salvo} <b>{exportado.onde}</b>
           </span>
           <span style={{ flex: 1 }} />
-          {rodandoNoPrograma && exportado.abrir && (
-            <button type="button" className="btn" onClick={() => armazenamento.abrirPdfExportado().catch((e) => setProblema((e as Error).message))}>
-              Abrir o PDF
+          {rodandoNoPrograma && (
+            <button type="button" className="btn" onClick={() => armazenamento.abrirExportado().catch((e) => setProblema((e as Error).message))}>
+              {exportado.abrir}
             </button>
           )}
           <button type="button" className="btn" onClick={() => setExportado(null)}>

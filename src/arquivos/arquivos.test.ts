@@ -13,7 +13,7 @@ import { numeraNaMargem } from "../citacoes/numerico";
 import { modeloComEstiloDoZotero, modeloComEstiloPronto } from "../../scripts/prova-lib";
 import type { ModeloResolvido, ValoresPorElemento } from "../modelos/tipos";
 import { SalvamentoAutomatico } from "./salvamento";
-import { nomeDoPdf, type Armazenamento } from "./armazenamento";
+import { nomeDoDocx, nomeDoPdf, type Armazenamento } from "./armazenamento";
 
 const referencias = JSON.parse(
   readFileSync(join(import.meta.dirname, "..", "..", "testes", "prova", "referencias.json"), "utf8"),
@@ -2206,7 +2206,8 @@ function falso() {
     mostrarPasta: async () => {},
     fontesDoComputador: async () => [],
     exportarPdf: async () => null,
-    abrirPdfExportado: async () => {},
+    exportarDocx: async () => null,
+    abrirExportado: async () => {},
   };
   return { arm, gravados, falharProximas: (n: number) => (falhar = n) };
 }
@@ -2499,5 +2500,7 @@ describe("nome sugerido para o PDF", () => {
     expect(nomeDoPdf('Saúde: "mental" / 2026*')).toBe("Saúde mental 2026.pdf");
     expect(nomeDoPdf("Relato de estágio")).toBe("Relato de estágio.pdf");
     expect(nomeDoPdf("???")).toBe("Trabalho sem título.pdf");
+    expect(nomeDoDocx('Saúde: "mental" / 2026*')).toBe("Saúde mental 2026.docx");
+    expect(nomeDoDocx("???")).toBe("Trabalho sem título.docx");
   });
 });

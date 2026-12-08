@@ -4,7 +4,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_atomico, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{gravar_atomico, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -21,8 +21,8 @@ struct Estado {
     /// A biblioteca de referências da pessoa: Documentos\Apud\Biblioteca.apudbiblioteca (parte 5e).
     biblioteca: Result<PathBuf, String>,
     trava: Mutex<()>,
-    /// O último PDF exportado, para o botão "Abrir o PDF".
-    ultimo_pdf: Mutex<Option<PathBuf>>,
+    /// O último arquivo exportado (o PDF ou o Word), para o botão "Abrir".
+    ultimo_exportado: Mutex<Option<PathBuf>>,
 }
 
 impl Estado {
@@ -222,37 +222,34 @@ fn ler_fonte(nome: String) -> Result<Response, String> {
     Err(format!("a fonte {nome} não está instalada"))
 }
 
-/// O nome sugerido na janela "Salvar como" sem < > : " / \ | ? * nem caracteres de controle:
-/// no Windows, "?" e "*" nessa janela viram filtro de busca e nada é gravado.
-fn nome_sem_caracteres_proibidos(nome: &str) -> String {
-    let trocado: String = nome
-        .chars()
-        .map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { ' ' } else { c })
-        .collect();
-    let junto = trocado.split_whitespace().collect::<Vec<_>>().join(" ");
-    let limpo = junto.trim_matches(|c: char| c == '.' || c == ' ');
-    if limpo.is_empty() || limpo.eq_ignore_ascii_case("pdf") {
-        "Trabalho sem título.pdf".into()
-    } else {
-        limpo.to_string()
-    }
+/// O que muda entre um arquivo exportado e outro (o PDF e o Word, 6a-2).
+struct Exportacao {
+    /// O título da janela "Salvar como".
+    titulo: &'static str,
+    /// O nome do filtro de arquivos na janela.
+    filtro: &'static str,
+    /// A extensão, sem o ponto.
+    extensao: &'static str,
+    /// O nome quando não há nome que sirva.
+    sem_nome: &'static str,
+    /// O nome do arquivo na mensagem de erro ("o PDF").
+    o_que: &'static str,
 }
 
-/// Pergunta onde salvar e grava o PDF. O PDF chega em bytes; o nome sugerido, no cabeçalho "nome".
-/// Devolve onde o PDF ficou, ou nada se a pessoa cancelou.
-#[tauri::command]
-async fn exportar_pdf(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
-    let InvokeBody::Raw(pdf) = request.body() else {
-        return Err("o PDF não chegou".into());
+/// Pergunta onde salvar e grava o arquivo exportado. Ele chega em bytes; o nome sugerido, no
+/// cabeçalho "nome". Devolve onde ficou, ou nada se a pessoa cancelou.
+async fn exportar_arquivo(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>, e: Exportacao) -> Result<Option<String>, String> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err(format!("{} não chegou", e.o_que));
     };
     let nome = request
         .headers()
         .get("nome")
         .and_then(|v| v.to_str().ok())
         .map(|v| percent_decode(v))
-        .unwrap_or_else(|| "Trabalho.pdf".into());
-    let nome = nome_sem_caracteres_proibidos(&nome);
-    let mut janela = app.dialog().file().set_title("Salvar o PDF").set_file_name(&nome).add_filter("PDF", &["pdf"]);
+        .unwrap_or_else(|| e.sem_nome.into());
+    let nome = nome_sugerido(&nome, e.sem_nome);
+    let mut janela = app.dialog().file().set_title(e.titulo).set_file_name(&nome).add_filter(e.filtro, &[e.extensao]);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());
     }
@@ -260,15 +257,28 @@ async fn exportar_pdf(app: AppHandle, estado: State<'_, Estado>, request: Reques
         return Ok(None); // a pessoa cancelou
     };
     let mut destino = escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?;
-    if destino.extension().map_or(true, |e| !e.eq_ignore_ascii_case("pdf")) {
-        destino.set_extension("pdf");
+    if destino.extension().map_or(true, |x| !x.eq_ignore_ascii_case(e.extensao)) {
+        destino.set_extension(e.extensao);
     }
-    gravar_atomico(&destino, pdf).map_err(|e| format!("não consegui salvar o PDF: {}", traduzir_erro(&e)))?;
-    *estado.ultimo_pdf.lock().unwrap_or_else(|e| e.into_inner()) = Some(destino.clone());
+    gravar_atomico(&destino, bytes).map_err(|erro| format!("não consegui salvar {}: {}", e.o_que, traduzir_erro(&erro)))?;
+    *estado.ultimo_exportado.lock().unwrap_or_else(|e| e.into_inner()) = Some(destino.clone());
     Ok(Some(destino.display().to_string()))
 }
 
-/// Pergunta onde salvar e grava o arquivo de um modelo para mandar a outra pessoa (parte 4b-3).
+/// Pergunta onde salvar e grava o PDF (ou o PDF/A).
+#[tauri::command]
+async fn exportar_pdf(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
+    let e = Exportacao { titulo: "Salvar o PDF", filtro: "PDF", extensao: "pdf", sem_nome: "Trabalho sem título.pdf", o_que: "o PDF" };
+    exportar_arquivo(app, estado, request, e).await
+}
+
+/// Pergunta onde salvar e grava o documento do Word (6a-2).
+#[tauri::command]
+async fn exportar_docx(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
+    let e = Exportacao { titulo: "Salvar o documento do Word", filtro: "Documento do Word", extensao: "docx", sem_nome: "Trabalho sem título.docx", o_que: "o documento do Word" };
+    exportar_arquivo(app, estado, request, e).await
+}
+
 /// O texto chega em bytes; o nome sugerido, no cabeçalho "nome". Devolve onde ficou, ou nada se a pessoa cancelou.
 #[tauri::command]
 async fn mandar_modelo(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
@@ -281,7 +291,7 @@ async fn mandar_modelo(app: AppHandle, estado: State<'_, Estado>, request: Reque
         .and_then(|v| v.to_str().ok())
         .map(|v| percent_decode(v))
         .unwrap_or_else(|| format!("Modelo{EXTENSAO_DO_MODELO}"));
-    let nome = nome_sem_caracteres_proibidos(&nome);
+    let nome = nome_sugerido(&nome, &format!("Modelo{EXTENSAO_DO_MODELO}"));
     let mut janela = app.dialog().file().set_title("Mandar o modelo").set_file_name(&nome).add_filter("Modelo do Apud", &["apudmodelo"]);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());
@@ -337,7 +347,7 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
         .and_then(|v| v.to_str().ok())
         .map(|v| percent_decode(v))
         .unwrap_or_else(|| "Obras.json".to_string());
-    let nome = nome_sem_caracteres_proibidos(&nome);
+    let nome = nome_sugerido(&nome, "Obras.json");
     let extensao = std::path::Path::new(&nome).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     let (nome_do_filtro, extensoes): (&str, &[&str]) = match extensao.as_str() {
         "bib" => ("BibTeX", &["bib"]),
@@ -387,11 +397,11 @@ async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>) -> Result<Res
 }
 
 #[tauri::command]
-fn abrir_pdf_exportado(estado: State<Estado>) -> Result<(), String> {
-    let caminho = estado.ultimo_pdf.lock().unwrap_or_else(|e| e.into_inner()).clone();
+fn abrir_exportado(estado: State<Estado>) -> Result<(), String> {
+    let caminho = estado.ultimo_exportado.lock().unwrap_or_else(|e| e.into_inner()).clone();
     match caminho {
         Some(c) => abrir_com_o_sistema(&c),
-        None => Err("nenhum PDF foi exportado ainda".into()),
+        None => Err("nada foi exportado ainda".into()),
     }
 }
 
@@ -456,7 +466,7 @@ pub fn run() {
             let modelos = documentos.and_then(|d| Pasta::abrir_modelos(d.join("Apud").join("Modelos")));
             // A biblioteca de referências (parte 5e): Documentos\Apud\Biblioteca.apudbiblioteca, na pasta dos trabalhos.
             let biblioteca = pasta.as_ref().map(|p| p.raiz().join(ARQUIVO_DA_BIBLIOTECA)).map_err(|e| e.clone());
-            app.manage(Estado { pasta, modelos, biblioteca, trava: Mutex::new(()), ultimo_pdf: Mutex::new(None) });
+            app.manage(Estado { pasta, modelos, biblioteca, trava: Mutex::new(()), ultimo_exportado: Mutex::new(None) });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -484,11 +494,12 @@ pub fn run() {
             mostrar_pasta,
             ler_fonte,
             exportar_pdf,
+            exportar_docx,
             mandar_modelo,
             escolher_modelo,
             mandar_obras,
             escolher_obras,
-            abrir_pdf_exportado,
+            abrir_exportado,
             ler_pagina
         ])
         .run(tauri::generate_context!())

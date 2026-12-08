@@ -16,7 +16,7 @@ describe("a janela Exportar", () => {
   const salvar = vi.fn();
   const fechar = vi.fn();
   const escolheu = vi.fn();
-  const avisos: Record<FormatoDeExportacao, string[]> = { pdf: [], pdfa: ["A imagem em PDF “Ficha.pdf” sai em branco: o PDF/A não aceita um PDF dentro dele."] };
+  const avisos: Record<FormatoDeExportacao, string[]> = { pdf: [], docx: ["O número das páginas e o cabeçalho ainda não saem no Word."], pdfa: ["A imagem em PDF “Ficha.pdf” sai em branco: o PDF/A não aceita um PDF dentro dele."] };
 
   const abrir = (mais: Partial<React.ComponentProps<typeof JanelaDeExportar>> = {}) =>
     act(async () => raiz.render(<JanelaDeExportar formatoInicial="pdf" avisosDe={(f) => avisos[f]} exportando={false} concluida={false} aoEscolherFormato={escolheu} aoSalvar={salvar} aoFechar={fechar} {...mais} />));
@@ -41,15 +41,15 @@ describe("a janela Exportar", () => {
 
   it("lista os formatos que existem, um por vez, no último que a pessoa escolheu", async () => {
     await abrir({ formatoInicial: "pdfa" });
-    expect(nomes()).toEqual(["PDF", "PDF para o repositório (PDF/A)"]);
-    expect(formatos().map((f) => f.checked)).toEqual([false, true]);
-    expect(document.activeElement).toBe(formatos()[1]);
+    expect(nomes()).toEqual(["PDF", "Word (.docx)", "PDF para o repositório (PDF/A)"]);
+    expect(formatos().map((f) => f.checked)).toEqual([false, false, true]);
+    expect(document.activeElement).toBe(formatos()[2]);
   });
 
   it("para o PDF, sem aviso nenhum; para o PDF/A, a linha do que sai simplificado, só quando o trabalho usa o recurso", async () => {
     await abrir();
     expect(div.querySelector(".aviso-de-exportar")).toBeNull();
-    await clicar(formatos()[1]);
+    await clicar(formatos()[2]);
     expect(div.querySelector(".aviso-de-exportar")?.textContent).toContain("Sai simplificado");
     expect(div.querySelector(".aviso-de-exportar")?.textContent).toContain("“Ficha.pdf” sai em branco");
     await clicar(formatos()[0]);
@@ -63,13 +63,13 @@ describe("a janela Exportar", () => {
 
   it("escolher um formato avisa quem guarda a preferência", async () => {
     await abrir();
-    await clicar(formatos()[1]);
+    await clicar(formatos()[2]);
     expect(escolheu).toHaveBeenCalledWith("pdfa");
   });
 
   it("Salvar pede o arquivo no formato escolhido", async () => {
     await abrir();
-    await clicar(formatos()[1]);
+    await clicar(formatos()[2]);
     await enviar();
     expect(salvar).toHaveBeenCalledWith("pdfa");
   });

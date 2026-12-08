@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createTypstCompiler, initOptions, loadFonts } from "@myriaddreamin/typst.ts";
 import { carregarNorma, documentoDeProva, comoNaNorma } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
-import { nomeDoPdf, nomeDoPdfa } from "../arquivos/armazenamento";
+import { nomeDoDocx, nomeDoPdf, nomeDoPdfa } from "../arquivos/armazenamento";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { documentoParaTypstComLista as documentoParaTypst } from "../conversor/com-lista";
 import { PADRAO_DO_PDFA, pdfNoPadrao } from "../conversor/padrao-do-pdf";
@@ -37,9 +37,10 @@ function trabalhoComFichaEmPdf(): Documento {
 }
 
 describe("a lista de formatos da janela Exportar", () => {
-  it("tem o PDF e o PDF para o repositório (PDF/A); o Word e o Markdown só entram quando existirem", () => {
+  it("tem o PDF, o Word (6a-2) e o PDF para o repositório (PDF/A); o Markdown só entra quando existir", () => {
     expect(FORMATOS_DE_EXPORTACAO.map((f) => [f.id, f.rotulo])).toEqual([
       ["pdf", "PDF"],
+      ["docx", "Word (.docx)"],
       ["pdfa", "PDF para o repositório (PDF/A)"],
     ]);
     expect(FORMATO_PADRAO).toBe("pdf");
@@ -48,12 +49,14 @@ describe("a lista de formatos da janela Exportar", () => {
   it("cada formato diz o que a espera mostra enquanto monta", () => {
     expect(descricaoDoFormato("pdf").montando).toBe("Montando o PDF…");
     expect(descricaoDoFormato("pdfa").montando).toBe("Montando o PDF/A…");
+    expect(descricaoDoFormato("docx").montando).toBe("Montando o documento do Word…");
   });
 
   it("o PDF/A tem nome sugerido próprio, para não passar por cima do PDF", () => {
     expect(nomeDoPdf("Onde fica o sujeito?")).toBe("Onde fica o sujeito.pdf");
     expect(nomeDoPdfa("Onde fica o sujeito?")).toBe("Onde fica o sujeito (PDF-A).pdf");
     expect(nomeDoPdfa("???")).toBe("Trabalho sem título (PDF-A).pdf");
+    expect(nomeDoDocx("Onde fica o sujeito?")).toBe("Onde fica o sujeito.docx");
   });
 });
 
@@ -100,6 +103,17 @@ describe("o que sai simplificado", () => {
     expect(avisos).toHaveLength(1);
     expect(avisos[0]).toContain("“Ficha.pdf”");
     expect(avisos[0]).toContain("sai em branco");
+  });
+
+  it("o Word (6a-2a) avisa que a Abertura e a página ainda não saem, e cada figura e tabela, que vêm na 6b-2", () => {
+    const avisos = avisosDoFormato("docx", documentoDeProva().documento, abnt.modelo);
+    expect(avisos).toEqual([
+      "A Abertura (capa, folha de rosto, resumos, sumário), o número das páginas e o cabeçalho ainda não saem no Word.",
+      "Um bloco do tipo “figura” (o 12º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
+      "Um bloco do tipo “tabela” (o 15º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
+    ]);
+    const semAbertura = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
+    expect(avisosDoFormato("docx", semAbertura, abnt.modelo)).toEqual(["O número das páginas e o cabeçalho ainda não saem no Word."]);
   });
 
   it("um bloco que o conversor não conhece (um tipo novo) é avisado no PDF e no PDF/A, e some nos dois", () => {

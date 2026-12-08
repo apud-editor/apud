@@ -44,8 +44,10 @@ export interface Armazenamento {
   fontesDoComputador(): Promise<Array<{ nome: string; dados: Uint8Array }>>;
   /** Pergunta onde salvar e grava o PDF. Devolve onde ficou, ou null se a pessoa cancelou. */
   exportarPdf(nomeSugerido: string, pdf: Uint8Array): Promise<string | null>;
-  /** Abre o último PDF exportado no leitor de PDF do computador. */
-  abrirPdfExportado(): Promise<void>;
+  /** Pergunta onde salvar e grava o documento do Word (6a-2). Devolve onde ficou, ou null se a pessoa cancelou. */
+  exportarDocx(nomeSugerido: string, docx: Uint8Array): Promise<string | null>;
+  /** Abre o último arquivo exportado (o PDF ou o Word) no programa do computador. */
+  abrirExportado(): Promise<void>;
 }
 
 /**
@@ -190,7 +192,14 @@ const noPrograma: Armazenamento = {
       throw erro(e);
     }
   },
-  abrirPdfExportado: () => chamar("abrir_pdf_exportado"),
+  exportarDocx: async (nomeSugerido, docx) => {
+    try {
+      return await invoke<string | null>("exportar_docx", docx, { headers: { nome: encodeURIComponent(nomeSugerido) } });
+    } catch (e) {
+      throw erro(e);
+    }
+  },
+  abrirExportado: () => chamar("abrir_exportado"),
 };
 
 const modelosNoPrograma: PastaDeModelos = {
@@ -272,6 +281,11 @@ export function nomeDoPdf(nome: string): string {
 /** O nome sugerido para o PDF/A (6e): o do PDF com "(PDF-A)", para um não passar por cima do outro. */
 export function nomeDoPdfa(nome: string): string {
   return nomeDoPdf(nome).replace(/\.pdf$/, " (PDF-A).pdf");
+}
+
+/** O nome sugerido para o documento do Word (6a-2), com os mesmos cuidados do PDF. */
+export function nomeDoDocx(nome: string): string {
+  return `${nomeSemCaracteresProibidos(nome) || "Trabalho sem título"}.docx`;
 }
 
 /** A lista das pastas dos trabalhos na prévia (4b-2). Não começa com a chave dos trabalhos, para não ser lida como um. */
@@ -476,22 +490,29 @@ export function obrasDoNavegador(): ArquivosDeObras {
   };
 }
 
+/** O tipo de um .docx, para o navegador. */
+const TIPO_DO_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/** Na prévia no navegador: o arquivo vai para os downloads. */
+function baixar(nomeSugerido: string, bytes: Uint8Array, tipo: string): string {
+  const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: tipo }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = nomeSugerido;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  return `Downloads/${nomeSugerido}`;
+}
+
 export function armazenamentoDoNavegador(): Armazenamento {
   return {
     ...pastaNoNavegador(CHAVE, ".apud", "Trabalho sem título", true),
     mostrarPasta: async () => {},
     fontesDoComputador: async () => [],
-    exportarPdf: async (nomeSugerido, pdf) => {
-      // Na prévia no navegador, o PDF vai para os downloads.
-      const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: "application/pdf" }));
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = nomeSugerido;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10000);
-      return `Downloads/${nomeSugerido}`;
-    },
-    abrirPdfExportado: async () => {},
+    // Na prévia no navegador, o arquivo exportado vai para os downloads.
+    exportarPdf: async (nomeSugerido, pdf) => baixar(nomeSugerido, pdf, "application/pdf"),
+    exportarDocx: async (nomeSugerido, docx) => baixar(nomeSugerido, docx, TIPO_DO_DOCX),
+    abrirExportado: async () => {},
   };
 }
 
