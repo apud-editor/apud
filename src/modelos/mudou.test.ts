@@ -82,8 +82,8 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect([recuo.antes?.texto, recuo.depois?.texto, recuo.quem]).toEqual(["1,25 cm", "1,5 cm", "ABNT"]);
     expect(recuo.depois?.situacao).toEqual({ tipo: "ajustavel" });
     expect(m.cadeia).toEqual([
-      { id: "em-branco", nome: "Em branco", antes: 24, agora: 24 },
-      { id: "abnt", nome: "ABNT", antes: 36, agora: 37, nota: abntNova.identificacao.notaDaRevisao },
+      { id: "em-branco", nome: "Em branco", antes: 25, agora: 25 },
+      { id: "abnt", nome: "ABNT", antes: 37, agora: 38, nota: abntNova.identificacao.notaDaRevisao },
     ]);
     // A errata é uma anotação da norma: entra sozinha.
     expect(m.sozinhas).toBeGreaterThanOrEqual(1);
@@ -111,7 +111,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(1);
     const aplicado = aplicarMudancas(abnt, nova, []);
-    expect(aplicado.identificacao.revisao).toBe(37);
+    expect(aplicado.identificacao.revisao).toBe(38);
     expect(valorEfetivo(aplicado, "abertura.errata", "errata")?.origem).toMatch(/^outra fonte/);
     expect(aplicado.recusadas).toBeUndefined();
   });
@@ -121,7 +121,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     const m = oQueMudou(abnt, nova)!;
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(0);
-    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([24, 37]);
+    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([25, 38]);
   });
 });
 
@@ -130,7 +130,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
     const novo = aplicarMudancas(abnt, abntNova, ["texto › recuo da primeira linha"]);
     expect(texto(novo, "texto", "recuo da primeira linha")).toBe("1,5 cm");
     expect(texto(novo, "referencias", "página nova")).toBe("menos em artigo");
-    expect(novo.cadeia.map((c) => c.revisao)).toEqual([24, 37]);
+    expect(novo.cadeia.map((c) => c.revisao)).toEqual([25, 38]);
     expect(novo.recusadas).toEqual([{ elemento: "referencias", propriedade: "página nova", valor: "sim", situacao: { tipo: "ajustavel" } }]);
   });
 
@@ -143,7 +143,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
 
   it("numa revisão seguinte, pergunta de novo só se o modelo mudar o valor recusado outra vez", () => {
     const depois = aplicarMudancas(abnt, abntNova, ["texto › recuo da primeira linha"]);
-    // A revisão 37 muda a entrelinha; a página nova continua "sim" (já recusada).
+    // A revisão 38 muda a entrelinha; a página nova continua "sim" (já recusada).
     const r23 = resolvido(
       comRevisaoNova(
         "abnt.txt",
@@ -156,14 +156,14 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
       ),
       "ABNT",
     );
-    expect(r23.identificacao.revisao).toBe(38);
+    expect(r23.identificacao.revisao).toBe(39);
     const m = oQueMudou(depois, r23)!;
     expect(chaves(m)).toEqual(["texto › entrelinha"]);
     expect(m.jaRecusadas).toBe(1);
     const aplicado = aplicarMudancas(depois, r23, ["texto › entrelinha"]);
     expect(texto(aplicado, "referencias", "página nova")).toBe("menos em artigo");
     expect(aplicado.recusadas).toEqual(depois.recusadas);
-    // A revisão 38 muda a página nova de novo: aí pergunta.
+    // A revisão 39 muda a página nova de novo: aí pergunta.
     const r24 = resolvido(
       comRevisaoNova("abnt.txt", [[PAGINA_NOVA_DA_LISTA, "página nova: não$1"]], 3),
       "ABNT",
@@ -178,7 +178,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
       ["referencias", "página nova"],
     ])
       expect(texto(novo, el, p)).toBe(texto(abnt, el, p));
-    expect(novo.identificacao.revisao).toBe(37);
+    expect(novo.identificacao.revisao).toBe(38);
     expect(novo.recusadas).toHaveLength(2);
   });
 
@@ -263,8 +263,8 @@ describe("modelos em vários níveis e a peça das citações", () => {
     expect(chaves(m)).toEqual(["texto › entrelinha"]);
     expect(doValor(m, "texto › entrelinha")?.quem).toBe("APA");
     expect(m.cadeia.map((c) => [c.nome, c.antes, c.agora])).toEqual([
-      ["Em branco", 24, 24],
-      ["APA", 33, 34],
+      ["Em branco", 25, 25],
+      ["APA", 34, 35],
       ["Revista X", 1, 1],
       ["Minha cópia", 1, 1],
     ]);

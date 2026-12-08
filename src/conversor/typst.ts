@@ -62,6 +62,7 @@ import {
   paresEmOrdem,
   type ParteDepoisDoTexto,
   type Bloco,
+  type Paragrafo,
   type CitacaoLonga,
   type Excecoes,
   type FaixasDaFolha,
@@ -119,7 +120,7 @@ import {
 import { separarNumero } from "../documento/estrutura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { valorEfetivo } from "../modelos/herdar";
-import { semEspaco, tamanhoDoValor } from "../modelos/valores";
+import { SOB_O_TEXTO_DA_ALINEA, semEspaco, tamanhoDoValor } from "../modelos/valores";
 import { alturaDaLinhaEmPontos, recuoDaListaEmCm } from "./fluidez";
 import { ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO, valorNoBloco } from "../modelos/excecoes";
 import { emFrenteEVerso, numeracaoDasPaginas, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type PaginaImpressa, type ParteDaNumeracao } from "./numeracao";
@@ -314,6 +315,8 @@ interface Medidas {
   listas: {
     recuo: string;
     recuoSub: string;
+    /** 3n-2c: a sub-lista sob o texto da alínea de cima (aninhada no texto dela). */
+    sobOTexto: boolean;
     /** Como numerar: "a)" (ABNT, alíneas), "1." (APA, em sequência), "•" (APA, sem sequência). */
     marcador: (sequencia: boolean, nivel: number, i: number) => string;
   };
@@ -339,6 +342,12 @@ interface Medidas {
   formaDoTexto: FormaDoParagrafo;
   /** O número, a página nova e as maiúsculas de cada título do texto (os vazios não contam). */
   formasDosTitulos: Map<Bloco, FormaDoTitulo>;
+  /**
+   * 3n-2c (ideia 15): o espaço em cima e embaixo de cada parágrafo do texto que
+   * tem espaço antes ou depois (ou vem depois de um que tem). Sem nenhum, o
+   * parágrafo sai como antes.
+   */
+  espacosDosParagrafos: Map<Bloco, { acima: string; abaixo: string }>;
   /**
    * Os títulos com destaque próprio ("só este": destaque ou maiúsculas) e a
    * etiqueta de cada um, para o sumário mostrá-los como saem no texto (etapa 3d).
@@ -569,6 +578,7 @@ export function documentoParaTypst(doc: Documento, modelo: ModeloResolvido, opco
     modelo,
     formaDoTexto: formaDoParagrafo(modelo, "texto"),
     formasDosTitulos: formasDosTitulos(doc, modelo, dentroDeParte),
+    espacosDosParagrafos: espacosDosParagrafos(doc, modelo, entre, passo),
     // As etiquetas só servem ao sumário: sem ele, os títulos saem como antes.
     titulosComDestaque: elementos.some((el) => el.tipo === "sumario") ? titulosComDestaque(doc, modelo) : new Map(),
     notasComExcecao: notasComExcecao(doc),
@@ -928,7 +938,8 @@ function listas(r: Leitor): Medidas["listas"] {
   const pelo = (molde: string, i: number) => (molde.includes("a") ? molde.replace("a", letraDaAlinea(i)) : molde.includes("1") ? molde.replace("1", String(i + 1)) : molde);
   return {
     recuo: r.medida("listas", "recuo à esquerda"),
-    recuoSub: r.medida("listas", "recuo a mais da sub-lista"),
+    // 3n-2c: "sob o texto da alínea" aninha a sub-lista no texto da alínea de cima (listaParaTypst).
+    ...(r.texto("listas", "recuo a mais da sub-lista") === SOB_O_TEXTO_DA_ALINEA ? { recuoSub: "0pt", sobOTexto: true } : { recuoSub: r.medida("listas", "recuo a mais da sub-lista"), sobOTexto: false }),
     marcador: (sequencia, nivel, i) => {
       if (nivel > 0 && sub !== "igual ao da lista") return SINAL_DA_SUB_LISTA[sub] ?? "–";
       return pelo(sequencia ? emSequencia : semSequencia, i);
@@ -950,6 +961,36 @@ function espacoTypst(t: TamanhoDoEspaco, passo: string): string {
 
 /** Espaço antes e depois de um bloco: o espaço normal mais o do modelo (linhas em branco ou pontos). */
 const comEspaco = (entre: string, passo: string, t: TamanhoDoEspaco) => (semEspaco(t) ? entre : `${entre} + ${espacoTypst(t, passo)}`);
+
+/**
+ * 3n-2c (ideia 15): o espaço antes e o espaço depois dos parágrafos do texto
+ * (do Parágrafo, que os herda do Texto, com o "só este" de cada um). Entre dois
+ * parágrafos, os dois se somam, como no Word: o espaço da linha, mais o depois
+ * do de cima, mais o antes do de baixo. No Typst, dois blocos vizinhos ficam com
+ * o maior dos dois espaços (medido em texto-por-dentro.test.ts), então a soma vai
+ * inteira no "above" do de baixo. Ao lado de um título, de uma citação longa ou
+ * de uma figura, vale o maior, como já vale para eles; no alto da página, o
+ * espaço some, como o "above" de qualquer bloco.
+ */
+function espacosDosParagrafos(doc: Documento, modelo: ModeloResolvido, entre: string, passo: string): Map<Bloco, { acima: string; abaixo: string }> {
+  const espacos = new Map<Bloco, { acima: string; abaixo: string }>();
+  const espaco = (b: Paragrafo, p: string) => tamanhoDoValor(valorNoBloco(modelo, "paragrafo", p, b.excecoes)!.valor, `“${p}” no Parágrafo`);
+  let depoisDoDeCima: TamanhoDoEspaco | undefined;
+  for (const b of doc.blocos) {
+    if (b.tipo !== "paragrafo") {
+      depoisDoDeCima = undefined;
+      continue;
+    }
+    // O parágrafo vazio não sai: os vizinhos dele ficam juntos.
+    if (!temConteudo(b.trechos)) continue;
+    const antes = espaco(b, "espaço antes");
+    const depois = espaco(b, "espaço depois");
+    const somados = [depoisDoDeCima, antes].filter((t): t is TamanhoDoEspaco => t !== undefined && !semEspaco(t));
+    if (somados.length || !semEspaco(depois)) espacos.set(b, { acima: [entre, ...somados.map((t) => espacoTypst(t, passo))].join(" + "), abaixo: comEspaco(entre, passo, depois) });
+    depoisDoDeCima = depois;
+  }
+  return espacos;
+}
 
 /** Citação longa (ABNT) ou em bloco (APA). */
 function citacaoLonga(r: Leitor, entre: string, passo: string, excecoes?: Excecoes): Medidas["citacaoLonga"] {
@@ -1197,8 +1238,14 @@ function escreverTitulos(l: (s?: string) => void, r: Leitor, m: Medidas) {
   l(`  else { x }`);
   l(`}`);
   for (const linha of regraDosTitulos("destaque-do-titulo(it.level, x)", "posicao-do-titulo(it.level, corpo)", antes, depois, m)) l(linha);
-  // Os títulos não têm tamanho próprio: usam o da fonte do texto.
-  l(`#show heading: set text(size: ${r.medida("titulos", "tamanho")}, weight: "regular")`);
+  // O tamanho dos Títulos (o do texto, se o modelo não diz outro) e, desde a 3n-2c
+  // (ideia 16), o de cada nível que o modelo escreve diferente.
+  const tamanho = r.medida("titulos", "tamanho");
+  l(`#show heading: set text(size: ${tamanho}, weight: "regular")`);
+  for (let nivel = 1; nivel <= 5; nivel++) {
+    const proprio = r.medida(`titulos.nivel${nivel}`, "tamanho");
+    if (proprio !== tamanho) l(`#show heading.where(level: ${nivel}): set text(size: ${proprio})`);
+  }
 }
 
 /**
@@ -1208,13 +1255,16 @@ function escreverTitulos(l: (s?: string) => void, r: Leitor, m: Medidas) {
  * Undefined quando o título não tem exceção dessas.
  */
 function regraDoTituloComExcecao(nivel: NivelDeTitulo, excecoes: Excecoes | undefined, m: Medidas): string[] | undefined {
-  if (!excecoes || !Object.keys(excecoes).some((k) => k === "destaque" || k === "posição" || k === "maiúsculas sozinho")) return undefined;
-  const r = new Leitor(m.modelo);
+  if (!excecoes) return undefined;
   const el = `titulos.nivel${nivel}`;
+  // 3n-2c: o tamanho "só este", depois das outras regras (a que vem depois vale).
+  const tamanho = excecoes.tamanho !== undefined ? [`#show heading: set text(size: ${new LeitorDoBloco(m.modelo, el, excecoes).medida(el, "tamanho")})`] : [];
+  if (!Object.keys(excecoes).some((k) => k === "destaque" || k === "posição" || k === "maiúsculas sozinho")) return tamanho.length ? tamanho : undefined;
+  const r = new Leitor(m.modelo);
   const destaque = valorNoBloco(m.modelo, el, "destaque", excecoes)!.valor;
   const posicao = valorNoBloco(m.modelo, el, "posição", excecoes)!.texto;
   if (destaque.tipo !== "destaque") throw new Error(`“destaque” em ${el} precisa ser um destaque`);
-  return regraDosTitulos(destaqueDoTituloTypst(destaque, "x", vaiEmMaiusculas(m.modelo, nivel, excecoes)), posicaoDoTituloTypst(posicao, "corpo", m), r.espaco("titulos", "espaço antes"), r.espaco("titulos", "espaço depois"), m);
+  return [...regraDosTitulos(destaqueDoTituloTypst(destaque, "x", vaiEmMaiusculas(m.modelo, nivel, excecoes)), posicaoDoTituloTypst(posicao, "corpo", m), r.espaco("titulos", "espaço antes"), r.espaco("titulos", "espaço depois"), m), ...tamanho];
 }
 
 // ---------------------------------------------------------------------------
@@ -2308,7 +2358,10 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
     case "paragrafo": {
       // Parágrafos vazios não viram linhas em branco: o espaço é da norma, não da pessoa.
       if (!temConteudo(b.trechos)) return "";
-      return paragrafoComForma(trechosParaTypst(b.trechos, e), formaDoParagrafo(m.modelo, "paragrafo", b.excecoes), m);
+      const corpo = paragrafoComForma(trechosParaTypst(b.trechos, e), formaDoParagrafo(m.modelo, "paragrafo", b.excecoes), m);
+      // 3n-2c (ideia 15): com espaço antes ou depois, o parágrafo vai num bloco com o espaço dele.
+      const espaco = m.espacosDosParagrafos.get(b);
+      return espaco ? `#block(above: ${espaco.acima}, below: ${espaco.abaixo})[\n${corpo}]\n` : corpo;
     }
     case "titulo": {
       if (!temConteudo(b.trechos)) return "";
@@ -2852,7 +2905,11 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Trecho[], m: Medidas, e: 
     destaque?.tipo === "destaque"
       ? `#${destaqueDoTituloTypst(destaque, `[${corpo}]`, vaiEmMaiusculas(m.modelo, titulo.nivel, ex))}`
       : `#destaque-do-titulo(${titulo.nivel}, [${corpo}])`;
-  return `${destacado} ${trechosParaTypst(paragrafo, e)}\n`;
+  // 3n-2c (ideia 16): o título que corre no parágrafo tem o tamanho do nível só quando ele é outro que o do texto.
+  const el = `titulos.nivel${titulo.nivel}`;
+  const tamanho = new LeitorDoBloco(m.modelo, el, ex ?? {}).medida(el, "tamanho");
+  const noTamanho = tamanho === new Leitor(m.modelo).medida("texto", "tamanho") ? destacado : `#text(size: ${tamanho})[${destacado}]`;
+  return `${noTamanho} ${trechosParaTypst(paragrafo, e)}\n`;
 }
 
 /** Tira do começo do título o número que a pessoa escreveu ("1.1 "). */
@@ -2890,8 +2947,9 @@ function listaDoBlocoParaTypst(b: Lista, m: Medidas, e: Escrita): string {
   return `#[\n${regras.join("\n")}\n${corpo}\n]`;
 }
 
-function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number, ls: Medidas["listas"], e: Escrita): string {
-  const recuo = nivel === 0 ? ls.recuo : `${ls.recuo} + ${nivel} * ${ls.recuoSub}`;
+function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number, ls: Medidas["listas"], e: Escrita, dentroDaAlinea = false): string {
+  // Dentro do texto da alínea de cima ("sob o texto da alínea", 3n-2c), a coluna do texto já dá o recuo.
+  const recuo = dentroDaAlinea ? "0pt" : nivel === 0 ? ls.recuo : `${ls.recuo} + ${nivel} * ${ls.recuoSub}`;
   const partes: string[] = [];
   let i = 0;
   for (const item of itens) {
@@ -2900,9 +2958,13 @@ function listaParaTypst(itens: ItemDeLista[], sequencia: boolean, nivel: number,
     const paragrafos = [item.trechos, ...(item.maisParagrafos ?? [])].filter(temConteudo);
     if (paragrafos.length) {
       const corpo = paragrafos.map((p) => trechosParaTypst(p, e)).join("\n\n");
-      partes.push(`#alinea(${recuo}, [${escaparTexto(ls.marcador(sequencia, nivel, i++))}], [${corpo}])`);
+      // 3n-2c (decisão 38, item 7): "sob o texto da alínea" põe a sub-lista dentro do texto do item.
+      const sub = ls.sobOTexto && item.subitens?.length ? `\n${listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e, true)}` : "";
+      partes.push(`#alinea(${recuo}, [${escaparTexto(ls.marcador(sequencia, nivel, i++))}], [${corpo}${sub}])`);
+      if (sub) continue;
     }
-    if (item.subitens?.length) partes.push(listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e));
+    // Sem texto no item (ou com a medida), a sub-lista sai embaixo, com o recuo a mais.
+    if (item.subitens?.length) partes.push(listaParaTypst(item.subitens, sequencia, nivel + 1, ls, e, dentroDaAlinea));
   }
   return partes.join("\n");
 }

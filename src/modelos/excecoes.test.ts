@@ -28,8 +28,8 @@ describe("o elemento de cada bloco", () => {
     expect(elementoDoBloco({ tipo: "quebra" })).toBeUndefined();
     expect(elementoDoBloco({ tipo: "citacaoLonga", paragrafos: [[]] })).toBe("citacaoLonga");
     expect(propriedadesComExcecao("citacaoLonga")).toEqual(["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento"]);
-    expect(propriedadesComExcecao("paragrafo")).toEqual(["entrelinha", "alinhamento", "recuo da primeira linha"]);
-    expect(propriedadesComExcecao("titulos.nivel2")).toEqual(["destaque", "posição", "numerar sozinho", "maiúsculas sozinho", "página nova"]);
+    expect(propriedadesComExcecao("paragrafo")).toEqual(["entrelinha", "alinhamento", "recuo da primeira linha", "espaço antes", "espaço depois"]);
+    expect(propriedadesComExcecao("titulos.nivel2")).toEqual(["destaque", "posição", "numerar sozinho", "maiúsculas sozinho", "página nova", "tamanho"]);
     // Etapa 3d: lista, figura, tabela e nota.
     expect(elementoDoBloco({ tipo: "lista", sequencia: false, itens: [] })).toBe("listas");
     expect(elementoDoBloco({ tipo: "figura", imagem: "x", titulo: [], fonte: [] })).toBe("ilustracoes.figura");
@@ -131,7 +131,7 @@ describe("só este", () => {
   it("recusa o que não pode ser exceção e o valor fora do tipo", () => {
     expect(mudarSoEste(abnt, "paragrafo", undefined, "fonte", "Arial")).toEqual({
       ok: false,
-      erro: "Só este: dá para mudar “entrelinha”, “alinhamento” e “recuo da primeira linha”.",
+      erro: "Só este: dá para mudar “entrelinha”, “alinhamento”, “recuo da primeira linha”, “espaço antes” e “espaço depois”.",
     });
     expect(mudarSoEste(abnt, "referencias", undefined, "alinhamento", "centralizado")).toMatchObject({ ok: false });
     expect(mudarSoEste(abnt, "ilustracoes", undefined, "posição", "à esquerda")).toEqual({ ok: false, erro: "Ilustrações ainda não aceita “só este”." });

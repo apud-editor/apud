@@ -290,3 +290,9 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 
 ## Resolvidas na correção do "como no texto" no recuo dos parágrafos seguintes, entre a 3n-2b e a 3n-2c (08/12/2026)
 - **O "como no texto" no recuo dos parágrafos seguintes da citação longa quebrava o PDF e o Word** (achado na 3n-2c, ao mostrar a linha no Painel): a herança procurava no Texto a mesma regra, que ele não tem; agora segue o recuo da primeira linha do Texto, no modelo, nas escolhas do trabalho e no "só esta".
+
+## Resolvidas na 3n-2c, o texto por dentro (08/12/2026)
+- **O tamanho dos títulos por nível** (decisão 37, ideia 16; pendência 2 do grupo 3n): o conversor escreve o tamanho de cada nível só quando ele é diferente, com "só este" no título; o título dos níveis 4 e 5 da APA, que corre no parágrafo, também. A linha "Tamanho" de cada nível entrou no Painel.
+- **O espaço antes e depois do parágrafo** (decisão 37, ideia 15; pendência 1 do grupo 3n): o conversor lê o espaço do Texto nos parágrafos (somados entre dois parágrafos, como no Word), com "só este" no parágrafo; o Em branco escreve o espaço da citação longa e das palavras-chave, e a cópia dos .apud antigos fica como era. As duas linhas entraram no Painel do parágrafo.
+- **O recuo "sob o texto da alínea" na sub-lista** (decisão 38, item 7; pendência 3 do grupo 3n): a sub-lista vai dentro da alínea de cima, e o marcador fica sob a primeira letra do texto dela. O Painel oferece a palavra na lista do recuo; o "ou" do destaque do sumário continua na 3n-4c.
+- **A linha do Painel ficava sem controle com uma palavra num tipo "uma medida … ou palavra"** (achado na 3n-2c): com "sob o texto da alínea" (ou "como no texto"), a linha só mostrava "Voltar ao …"; agora continua com a lista da medida.

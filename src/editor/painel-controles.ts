@@ -8,6 +8,7 @@ import { mudarSoEste, tirarExcecao } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ControleDaLinha, LinhaDoPainel, SecaoDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
+import { SOB_O_TEXTO_DA_ALINEA } from "../modelos/valores";
 import { alternarDestaque, FONTES_DO_TRABALHO, type Escrita, type ParteDoDestaque } from "./janelinha";
 
 export type ModoDoPainel = "todos" | "este";
@@ -55,11 +56,11 @@ export function familiaDaLista(l: Pick<LinhaDoPainel, "controle" | "tipo" | "pro
   return null;
 }
 
-/** A lista da linha: os valores comuns da família, mais "como no texto" e "como no estilo" quando o tipo aceita. */
+/** A lista da linha: os valores comuns da família, mais "como no texto", "como no estilo" e "sob o texto da alínea" (3n-2c) quando o tipo aceita. */
 export function valoresComuns(l: Pick<LinhaDoPainel, "controle" | "tipo" | "propriedade">): readonly string[] | null {
   const familia = familiaDaLista(l);
   if (!familia) return null;
-  const extras = familia === "recuo" ? ["como no texto", "como no estilo"].filter((e) => l.tipo.includes(`“${e}”`)) : [];
+  const extras = familia === "recuo" ? ["como no texto", "como no estilo", SOB_O_TEXTO_DA_ALINEA].filter((e) => l.tipo.includes(`“${e}”`)) : [];
   return [...VALORES_COMUNS[familia], ...extras];
 }
 

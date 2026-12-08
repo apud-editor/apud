@@ -31,8 +31,10 @@ const DA_LEGENDA = ["lugar da identificação", "alinhamento da identificação"
  * vai abrir mais. Toda exceção daqui tem efeito no PDF.
  */
 const PROPRIEDADES_COM_EXCECAO: Record<string, readonly string[]> = {
-  paragrafo: ["entrelinha", "alinhamento", "recuo da primeira linha"],
-  titulos: ["destaque", "posição", "numerar sozinho", "maiúsculas sozinho", "página nova"],
+  // 3n-2c (ideia 15): o espaço antes e depois de um parágrafo só.
+  paragrafo: ["entrelinha", "alinhamento", "recuo da primeira linha", "espaço antes", "espaço depois"],
+  // 3n-2c (ideia 16): o tamanho de um título só.
+  titulos: ["destaque", "posição", "numerar sozinho", "maiúsculas sozinho", "página nova", "tamanho"],
   // Etapa 3b: a citação longa (revistas pedem outro recuo, outro tamanho...).
   citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento"],
   // Etapa 3a: os blocos da abertura que não ocupam a folha inteira podem ficar sem página nova.

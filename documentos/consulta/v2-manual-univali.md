@@ -10,7 +10,7 @@
 | 4. As maiúsculas do título do apêndice e do anexo | 3n-2 (**feito na 3n-2b**) | Opus (regra de norma) |
 | 5. Os nomes das ilustrações vindos do modelo, com as listas por espécie | 3n-2 (**feito na 3n-2a**) | Opus |
 | 6. A banca em outras disposições | 3n-1, junto do item 2 (**feito na 3n-1b**) | Opus |
-| 7. O hífen na subalínea | 3n-4 (o hífen **feito na 3n-4a**) | Sonnet (o valor novo, pequeno, por dentro também) |
+| 7. O hífen na subalínea | 3n-4 (o hífen **feito na 3n-4a**; "sob o texto da alínea" **feito na 3n-2c**) | Sonnet (o valor novo, pequeno, por dentro também) |
 | 8. A epígrafe no começo de um capítulo | 3n-4 (o bloco novo por dentro no Opus, **feito na 3n-1b**; a tela na 3n-4b) | Opus por dentro, Sonnet na tela |
 | 9. O artigo em ABNT: as datas e o título em outro idioma | 3n-1 (**feito na 3n-1b**, com o texto logo depois do resumo) | Opus |
 
@@ -53,7 +53,7 @@
 
 **6. A banca em outras disposições.** A Univali põe o nome e a instituição numa linha e a função embaixo ("Prof. Dr. Pedro Alves UNIVALI–EACH" / "Orientador"); o Apud faz "Nome – Função" e a instituição embaixo. Regras "função: na linha do nome | na linha de baixo" e "instituição: na linha de baixo | na linha do nome". Junto do item 2.
 
-**7. O hífen na subalínea.** O manual (Parte 2, 5.4) pede hífen; a regra só aceita "igual ao da lista", travessão e meia-risca. Acrescentar "hífen" e um valor "sob o texto da alínea" no recuo a mais da sub-lista (hoje, uma medida fixa). A NBR 6024 pede travessão: o valor da ABNT não muda.
+**7. O hífen na subalínea.** O manual (Parte 2, 5.4) pede hífen; a regra só aceita "igual ao da lista", travessão e meia-risca. Acrescentar "hífen" e um valor "sob o texto da alínea" no recuo a mais da sub-lista (hoje, uma medida fixa). A NBR 6024 pede travessão: o valor da ABNT não muda. **Feito:** o "hífen" na 3n-4a e o "sob o texto da alínea" na 3n-2c (a sub-lista vai dentro da alínea de cima, e o marcador fica sob a primeira letra do texto dela; a ABNT continua com a medida).
 
 **8. A epígrafe no começo de um capítulo.** O manual (4.1.1) permite; é comum em Psicologia e nas Humanas. Um bloco "Epígrafe" no texto, com a forma da epígrafe da Abertura. Bloco novo, antes do Word. Hoje dá à mão: um parágrafo com recuo e a autoria à direita, pelo ⚙.
 

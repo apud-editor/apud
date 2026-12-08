@@ -26,6 +26,8 @@ export interface Pedaco {
   y: number;
   /** Onde o pedaço acaba, da esquerda da folha. */
   fim: number;
+  /** O tamanho da letra, em pontos (3n-2c); na linha, o maior dos pedaços. */
+  tamanho: number;
 }
 export interface PaginaDoPdf {
   pedacos: Pedaco[];
@@ -82,7 +84,7 @@ export async function lerPdf({ doc, modelo, typst }: { doc: Documento; modelo: M
     const pagina = await pdf.getPage(i);
     const altura = pagina.view[3];
     const { items } = await pagina.getTextContent();
-    const pedacos = items.flatMap((it) => ("str" in it && it.str.trim() ? [{ texto: it.str, x: it.transform[4], y: altura - it.transform[5], fim: it.transform[4] + it.width }] : []));
+    const pedacos = items.flatMap((it) => ("str" in it && it.str.trim() ? [{ texto: it.str, x: it.transform[4], y: altura - it.transform[5], fim: it.transform[4] + it.width, tamanho: Math.hypot(it.transform[2], it.transform[3]) }] : []));
     const { fnArray } = await pagina.getOperatorList();
     paginas.push({ pedacos, imagens: fnArray.filter((f) => f === pdfjs.OPS.paintImageXObject).length });
   }
@@ -103,7 +105,7 @@ export function linhas(p: PaginaDoPdf): Pedaco[] {
     .sort(([a], [b]) => a - b)
     .map(([y, ps]) => {
       const ordem = ps.sort((a, b) => a.x - b.x);
-      return { texto: ordem.map((x) => x.texto).join(" ").replace(/\s+/g, " ").trim(), x: ordem[0].x, y, fim: Math.max(...ordem.map((x) => x.fim)) };
+      return { texto: ordem.map((x) => x.texto).join(" ").replace(/\s+/g, " ").trim(), x: ordem[0].x, y, fim: Math.max(...ordem.map((x) => x.fim)), tamanho: Math.max(...ordem.map((x) => x.tamanho)) };
     });
 }
 /** O texto de uma página, numa linha só. */

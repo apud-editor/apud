@@ -65,13 +65,16 @@ const MAXIMO_DE_BOTOES = 4;
 const MAXIMO_DE_LETRAS_NO_BOTAO = 14;
 
 /** O controle de um valor: pelo tipo do valor que vale e pelas opções que a linha oferece. */
-export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly string[] | undefined, situacao: SituacaoNoPainel): ControleDaLinha {
+export function controleDoValor(valor: ValorNoModelo["valor"], opcoes: readonly string[] | undefined, situacao: SituacaoNoPainel, tipo = ""): ControleDaLinha {
   // A norma que escolhe em par ("Calibri 11 pt"): as opções são as dela, em lista.
   if (situacao.tipo === "escolha" && situacao.opcoes.length > 1 && valor.tipo !== "opcao" && valor.tipo !== "simnao") return "opções";
   switch (valor.tipo) {
     case "simnao":
       return "chave";
     case "opcao": {
+      // 3n-2c: a palavra de um tipo "uma medida … ou palavra" ("sob o texto da alínea", "como no texto")
+      // fica na lista da medida, que a oferece; sem isso, a linha ficava sem controle.
+      if (!opcoes?.length && tipo.startsWith("uma medida em")) return "medida";
       const todas = opcoes ?? [];
       return todas.length <= MAXIMO_DE_BOTOES && todas.every((o) => o.length <= MAXIMO_DE_LETRAS_NO_BOTAO) ? "botões" : "opções";
     }
@@ -174,7 +177,8 @@ const DOS_TITULOS: Linha[] = [
   { p: "espaço antes", em: "titulos" },
   { p: "espaço depois", em: "titulos" },
   { p: "final na mesma linha", em: "titulos" },
-  { p: "tamanho", em: "titulos" },
+  // 3n-2c (ideia 16): o tamanho é de cada nível, com "só este".
+  "tamanho",
   // Etapa 3k-1a: como o número do título se escreve (arábicos, romanos ou letras, com ou sem ponto depois).
   { p: "forma do número", em: "titulos" },
   { p: "ponto depois do número", em: "titulos" },
@@ -253,7 +257,8 @@ export const PROPRIEDADES_DO_PAINEL: Record<string, readonly Linha[]> = {
   // 3n-1a: o título da seção (o capítulo em que a página está).
   "pagina.cabecalho": ["título curto", "título da seção", "posição", "destaque", "tamanho", "sobrenome do autor"],
   // Etapa 3k-2: a hifenização é do documento inteiro, como a fonte e o tamanho (o parágrafo mostra as três).
-  paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }, { p: "hifenização", em: "texto", doTrabalho: true }],
+  // 3n-2c (ideia 15): o espaço antes e depois, do Texto, com "só este" no parágrafo.
+  paragrafo: ["alinhamento", "entrelinha", "recuo da primeira linha", "espaço antes", "espaço depois", { p: "fonte", em: "texto", doTrabalho: true }, { p: "tamanho", em: "texto", doTrabalho: true }, { p: "hifenização", em: "texto", doTrabalho: true }],
   titulos: DOS_TITULOS,
   listas: ["marcador em sequência", "marcador sem sequência", "marcador da sub-lista", "recuo à esquerda", "recuo a mais da sub-lista", "entrelinha", "alinhamento"],
   citacaoLonga: ["tamanho", "entrelinha", "recuo à esquerda", "recuo dos parágrafos seguintes", "espaço antes", "espaço depois", "alinhamento", "ponto final"],
@@ -479,7 +484,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
       aba,
       tipo: prop.tipo.descricao,
       ...(prop.tipo.opcoes ? { opcoes: prop.tipo.opcoes } : {}),
-      controle: controleDoValor(v.valor, prop.tipo.opcoes, situacao),
+      controle: controleDoValor(v.valor, prop.tipo.opcoes, situacao, prop.tipo.descricao),
       valor: v.texto,
       origem,
       deOndeVem: deOndeVemEmPalavras(origem, elemento, onde, v.de),

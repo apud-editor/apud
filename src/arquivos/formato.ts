@@ -423,6 +423,14 @@
 //   cópia de um arquivo da versão 43 (ou anterior) ganha as regras novas no
 //   valor do Em branco (copiaDaVersao43).
 //
+// Versão 45 (etapa 3n-2c): o texto por dentro. O tamanho de cada nível de
+// título, o espaço antes e depois do parágrafo (do Texto, que o Parágrafo
+// herda) e "sob o texto da alínea" no recuo da sub-lista. O "só este" do título
+// aceita o tamanho, e o do parágrafo, o espaço antes e depois. Até a 44, o
+// espaço do Texto não valia nos parágrafos e chegava à citação longa e às
+// palavras-chave: na cópia, ele fica escrito nelas, e o Parágrafo fica sem
+// espaço se o do Texto não era "nenhuma" (copiaDaVersao44). O PDF sai igual.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -512,7 +520,7 @@ import {
   copiaDaVersao25,
   copiaDaVersao26,
   copiaDaVersao27,
-  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, comARegraLigadaDa14a,
+  copiaDaVersao29, copiaDaVersao34, copiaDaVersao37, copiaDaVersao38, copiaDaVersao40, copiaDaVersao41, copiaDaVersao42, copiaDaVersao43, copiaDaVersao44, comARegraLigadaDa14a,
   ajustesDaVersao24,
   ajustesDaVersao43,
   separadoresDaVersao43,
@@ -531,7 +539,7 @@ import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/
 import { elementoDaPeca } from "../conversor/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 
-export const VERSAO_DO_ARQUIVO = 44;
+export const VERSAO_DO_ARQUIVO = 45;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -641,7 +649,9 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const comA3n2a = dados.versao < 43 ? copiaDaVersao42(comA3n1b, embutido("Em branco")) : comA3n1b;
   // Até a 43, sem as regras do sumário, do apêndice e do índice da 3n-2b: entram com o valor do Em branco.
   const comA3n2b = dados.versao < 44 ? copiaDaVersao43(comA3n2a, embutido("Em branco")) : comA3n2a;
-  const modelo = incompleta ? completarCopia(comA3n2b, referenciaDaCopia(comA3n2b, embutido)) : comA3n2b;
+  // Até a 44, o espaço do Texto não valia nos parágrafos e chegava à citação longa: fica como era (3n-2c).
+  const comA3n2c = dados.versao < 45 ? copiaDaVersao44(comA3n2b) : comA3n2b;
+  const modelo = incompleta ? completarCopia(comA3n2c, referenciaDaCopia(comA3n2c, embutido)) : comA3n2c;
   const lidos = conferirAjustes(dados.ajustes);
   if (!lidos) return { ok: false, erro: "as escolhas do trabalho estão estragadas" };
   const estilo = modelo.valores.get("citacoes")?.get("estilo csl")?.texto ?? "";

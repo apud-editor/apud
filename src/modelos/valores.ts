@@ -126,6 +126,23 @@ export function destaqueOuComoNoTitulo(): TipoValor {
   );
 }
 
+/** A palavra que, no recuo da sub-lista, quer dizer "o marcador da sub-lista embaixo do texto da alínea de cima" (3n-2c). */
+export const SOB_O_TEXTO_DA_ALINEA = "sob o texto da alínea";
+
+/**
+ * O recuo a mais da sub-lista (3n-2c, decisão 38, item 7): uma medida em cm
+ * (o de sempre) ou "sob o texto da alínea", em que o marcador da sub-lista
+ * fica embaixo da primeira letra do texto da alínea de cima, seja qual for a
+ * largura do marcador dela (o manual da Univali, 5.4).
+ */
+export function recuoDaSubLista(maximo = 5): TipoValor {
+  return ou(
+    `uma medida em cm ou “${SOB_O_TEXTO_DA_ALINEA}”`,
+    medida("cm", 0, maximo),
+    palavra([SOB_O_TEXTO_DA_ALINEA], { ok: true, valor: { tipo: "opcao", valor: SOB_O_TEXTO_DA_ALINEA }, texto: SOB_O_TEXTO_DA_ALINEA }),
+  );
+}
+
 /** A palavra que, na distância do número da página, quer dizer "alinhado à margem". */
 export const NA_MARGEM = "na margem";
 
