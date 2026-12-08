@@ -9,16 +9,17 @@ import { porCimaDe } from "../modelos/herdar";
 import { painelDoElemento } from "../modelos/painel";
 import { alvoDoElemento, buscarRegras, documentoDeExemplo, elementosAlterados, itemDaRegra, MODULOS, nomeNoIndice, REGRAS_DOS_AVISOS } from "./editor-de-modelo";
 import { REGRAS_DE_CITACAO } from "../modelos/citacoes";
+import { ehTabelaDeIdioma } from "./idiomas-do-modelo";
 
 const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");
 const revista = () => modeloAPartirDe(apa, "Revista X", { codigo: "m-1a2b3c4d", data: "01/12/2026" });
 
 describe("o índice dos 7 módulos", () => {
-  it("são os sete módulos do pedido, na ordem, e cada elemento tem painel na ABNT e na APA", () => {
-    expect(MODULOS.map((m) => `${m.letra} ${m.nome}`)).toEqual(["A Página e tipografia", "B Abertura e paginação", "C Títulos", "D Citações", "E Ilustrações", "F Notas", "G Referências"]);
+  it("são os sete módulos do pedido e o H, dos idiomas (3n-4d), na ordem, e cada elemento tem painel na ABNT e na APA (menos os idiomas, que são tabelas)", () => {
+    expect(MODULOS.map((m) => `${m.letra} ${m.nome}`)).toEqual(["A Página e tipografia", "B Abertura e paginação", "C Títulos", "D Citações", "E Ilustrações", "F Notas", "G Referências", "H Idiomas"]);
     for (const modelo of [abnt, apa]) {
-      for (const m of MODULOS) for (const i of m.itens) expect(() => painelDoElemento(modelo, modelo, i.elemento), `${modelo.identificacao.nome}: ${i.elemento}`).not.toThrow();
+      for (const m of MODULOS) for (const i of m.itens.filter((x) => !ehTabelaDeIdioma(x.elemento))) expect(() => painelDoElemento(modelo, modelo, i.elemento), `${modelo.identificacao.nome}: ${i.elemento}`).not.toThrow();
     }
     expect(nomeNoIndice("citacaoLonga")).toBe("Citação longa");
     expect(nomeNoIndice("d-ano")).toBe("Ano e página");

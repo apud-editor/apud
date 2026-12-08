@@ -3,7 +3,7 @@
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../tema/tema";
-import { ATALHOS_DOS_PAINEIS, ATALHO_DO_TERMO, type Painel } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
 import type { AbaDasConfiguracoes } from "./Configuracoes";
 
 export type ItemDeMenu =
@@ -126,7 +126,7 @@ export interface ContextoDosMenus {
   aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
-  inserir: (o: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra" | "epigrafe" | "pagina-em-branco" | "indice-remissivo" | "marcar-no-indice") => void;
+  inserir: (o: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra" | "epigrafe" | "pagina-em-branco" | "indice-remissivo" | "marcar-no-indice" | "marcar-idioma") => void;
 }
 
 /** Só o que o programa faz hoje: cada item já existia, em botão, atalho ou tela. */
@@ -276,6 +276,14 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           rotulo: "Marcar no índice…",
           atalho: ATALHO_DO_TERMO.texto,
           aoEscolher: () => c.inserir("marcar-no-indice"),
+        },
+        {
+          // Etapa 3n-4d: o idioma do trecho (uma palavra ou um trecho em outro idioma, com as aspas e a hifenização dele).
+          tipo: "acao",
+          id: "marcar-idioma",
+          rotulo: "Idioma do trecho…",
+          atalho: ATALHO_DO_IDIOMA.texto,
+          aoEscolher: () => c.inserir("marcar-idioma"),
         },
         {
           // Etapa 3n-4b: a epígrafe no começo de um capítulo, escrita no próprio lugar.

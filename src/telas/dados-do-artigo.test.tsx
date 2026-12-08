@@ -43,3 +43,23 @@ describe("Configurações › Dados: a seção do artigo", () => {
     expect(html.replace(folha, "")).not.toContain("Área de concentração");
   });
 });
+
+describe("Configurações › Dados: a natureza em outro idioma (3n-4d)", () => {
+  const natureza = (d: DadosDoTrabalho) => desenhar(d).match(/<label class="campo-form inteiro" for="[^"]*natureza">.*?<\/label>/s)![0];
+
+  it("em português, a dica de sempre: o Apud monta a frase", () => {
+    const html = natureza({ ...dadosVazios(), tipo: "tcc" });
+    expect(html).toContain("Deixe em branco: o Apud monta a frase");
+    expect(html).not.toContain("só monta esta frase em português");
+  });
+
+  it("em outro idioma, a dica diz que o Apud não monta a frase, no lugar da de sempre", () => {
+    for (const idioma of ["en", "es", "fr", "it", "de"]) {
+      const html = natureza({ ...dadosVazios(), tipo: "tcc", idioma });
+      expect(html).toContain("O Apud só monta esta frase em português. Em outro idioma, escreva a sua; em branco, ela não sai.");
+      expect(html).not.toContain("Deixe em branco: o Apud monta a frase");
+      // O texto cinza do campo não promete a frase montada.
+      expect(html).not.toContain("o Apud monta a frase.");
+    }
+  });
+});

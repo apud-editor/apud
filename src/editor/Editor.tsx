@@ -36,7 +36,8 @@ import JanelinhaDoTermo from "./JanelinhaDoTermo";
 import BarraDoIndice from "./BarraDoIndice";
 import JanelaDasRemissivas from "./JanelaDasRemissivas";
 import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
-import { ehAtalhoDoTermo } from "../telas/atalhos";
+import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
+import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
 import JanelaDoCronograma from "./JanelaDoCronograma";
@@ -390,6 +391,21 @@ export default function Editor({
     const fim = v.coordsAtPos(r.trecho.to);
     marcaDoIndice.abrir(r.trecho, { x: ini.left, y: Math.max(ini.bottom, fim.bottom) + 6, acima: ini.top - 6 });
   };
+  // O idioma de um trecho (3n-4d): Alt+L ou Inserir › Idioma do trecho…, a janelinha embaixo do trecho.
+  const marcaDoIdioma = useMarcaDoIdioma(() => alvo()?.editor ?? null);
+  const marcarIdiomaRef = useRef(marcaDoIdioma.abrir);
+  marcarIdiomaRef.current = marcaDoIdioma.abrir;
+  useEffect(() => {
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!ehAtalhoDoIdioma(ev) || document.querySelector('[aria-modal="true"]')) return;
+      if (!alvo()?.editor.isFocused) return;
+      ev.preventDefault();
+      marcarIdiomaRef.current();
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   // As remissivas de um bloco do índice: a posição do bloco enquanto a janela está aberta.
   const [remissivasDoBloco, setRemissivasDoBloco] = useState<number | null>(null);
   const marcarNoIndiceRef = useRef(marcarNoIndice);
@@ -495,6 +511,7 @@ export default function Editor({
         else if (o === "pagina-em-branco") editor.chain().focus().insertContent({ type: NO_DA_PAGINA_EM_BRANCO }).run();
         else if (o === "indice-remissivo") editor.chain().focus().insertContent({ type: NO_DO_INDICE, attrs: { lista: "todos", remissivas: [] } }).run();
         else if (o === "marcar-no-indice") marcarNoIndiceRef.current();
+        else if (o === "marcar-idioma") marcarIdiomaRef.current();
         else if (o === "referencia") controle.aoPedir?.("referencia");
         else if (o === "referencia-da-obra") pedirReferenciaDaObra();
         else if (o === "citacao") janela.abrirParaInserir("botao", editor.state.selection.to);
@@ -701,6 +718,7 @@ export default function Editor({
           }}
         />
       )}
+      {marcaDoIdioma.janelinha}
       {estadoDaMarca.aberta && estadoDaMarca.trecho && (
         <JanelinhaDoTermo
           key={`termo-${estadoDaMarca.chave}`}

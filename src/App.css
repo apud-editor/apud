@@ -1163,6 +1163,16 @@ button.linha:hover {
 :is(.texto, .campo-da-nota) .termo-do-indice:hover {
   text-decoration-style: solid;
 }
+/* Trecho em outro idioma (3n-4d): um traço fino por cima das letras, neutro. Fica em cima para não se confundir com o
+   sublinhado pontilhado do termo do índice, quando os dois estão no mesmo trecho; o nome do idioma vem na dica. */
+:is(.texto, .campo-da-nota, .campo-da-abertura) .trecho-em-outro-idioma {
+  text-decoration: overline;
+  text-decoration-color: var(--tinta-suave);
+  text-decoration-thickness: 1px;
+}
+:is(.texto, .campo-da-nota, .campo-da-abertura) .trecho-em-outro-idioma:hover {
+  text-decoration-color: var(--tinta);
+}
 /* Citação no texto: uma peça só, em destaque azul (como no protótipo). */
 :is(.texto, .campo-da-nota) .citacao {
   background: var(--destaque-claro);
@@ -7299,4 +7309,34 @@ body.arrastando-divisa * {
   border-radius: var(--canto-8);
   background: var(--cab);
   font-size: var(--letra-14);
+}
+
+/* 3n-4d: a tabela de um idioma no Editor de modelo: a palavra em português ao lado da tradução. */
+.ti-linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: var(--esp-4) var(--esp-8);
+  padding: var(--esp-5) 0;
+  border-bottom: 0;
+}
+.ti-palavra {
+  color: var(--tinta-suave);
+  font-size: var(--letra-13);
+  overflow-wrap: anywhere;
+}
+.ti-campo {
+  min-width: 0;
+}
+.ti-campo::placeholder {
+  color: var(--tinta-suave);
+  opacity: 0.7;
+}
+.ti-voltar,
+.ti-erro {
+  grid-column: 2;
+  margin: 0;
+}
+.ti-voltar {
+  justify-self: start;
 }

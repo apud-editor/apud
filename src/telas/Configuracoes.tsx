@@ -4,7 +4,7 @@ import { prenderTab } from "../editor/foco";
 import { Personalizar } from "../editor/Ajustes";
 import type { Escrita, LinhaDaJanelinha } from "../editor/janelinha";
 import type { EscolhaDoAutor } from "../referencias/escolhas";
-import { IDIOMAS_DO_APUD, idiomaDoApud } from "../modelos/idiomas";
+import SeletorDoIdioma from "./SeletorDoIdioma";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { SituacaoDaPaginaDeTitulo } from "./abertura";
 import CamposDosDados from "./CamposDosDados";
@@ -184,18 +184,7 @@ export default function Configuracoes(p: Props) {
               {/* 3n-3a: o idioma do trabalho, que vale para o texto todo (a hifenização, as aspas e as palavras do modelo). */}
               <fieldset className="grupo-form">
                 <legend>Idioma do trabalho</legend>
-                <select
-                  className="seletor idioma-do-trabalho"
-                  aria-label="Idioma do trabalho"
-                  value={idiomaDoApud(p.dados.idioma).codigo}
-                  onChange={(e) => p.aoMudarDados({ ...p.dados, idioma: e.target.value })}
-                >
-                  {IDIOMAS_DO_APUD.map((i) => (
-                    <option key={i.codigo} value={i.codigo}>
-                      {i.nome}
-                    </option>
-                  ))}
-                </select>
+                <SeletorDoIdioma codigo={p.dados.idioma} aoMudar={(idioma) => p.aoMudarDados({ ...p.dados, idioma })} />
               </fieldset>
             </>
           )}

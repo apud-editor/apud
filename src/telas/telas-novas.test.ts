@@ -66,6 +66,14 @@ describe("assistente de novo trabalho", () => {
     expect(html).toContain("Tipo e modelo");
     expect(html).toContain("Continuar");
   });
+
+  it("o passo 1 também escolhe o idioma, com o português marcado (3n-4d)", () => {
+    const html = renderToStaticMarkup(createElement(Assistente, { aoCriar: nada, aoCancelar: nada }));
+    expect(html).toContain("Em que idioma?");
+    expect(html).toMatch(/aria-label="Idioma do trabalho"/);
+    expect(html).toMatch(/<option value="pt-BR" selected="">Português<\/option>/);
+    for (const nome of ["Inglês", "Espanhol", "Francês", "Italiano", "Alemão"]) expect(html).toContain(`>${nome}</option>`);
+  });
 });
 
 describe("Configurações do trabalho", () => {

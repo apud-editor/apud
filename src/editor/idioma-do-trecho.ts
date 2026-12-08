@@ -1,10 +1,13 @@
-// O trecho em outro idioma (3n-3b): a marca no editor. Ela só vai e volta pelo
-// arquivo, sem forma na tela; o botão, o atalho e a forma à vista são da 3n-4d.
+// O trecho em outro idioma: a marca no editor (3n-3b), com a forma à vista da 3n-4d: um traço fino por cima das
+// letras (App.css), com o nome do idioma ao passar o mouse. O traço fica em cima para não se confundir com o
+// sublinhado pontilhado do termo do índice, quando os dois estão no mesmo trecho. O atalho e a janelinha estão em
+// idioma-na-tela.ts e JanelinhaDoIdioma.tsx.
 // O span leva o `lang` do trecho, para a revisão ortográfica do programa seguir
 // o idioma dele, como o do editor segue o do trabalho (idioma-do-texto.ts).
 
 import { Mark } from "@tiptap/core";
 import { MARCA_DO_IDIOMA } from "../documento/tiptap";
+import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
 /**
  * A marca vale no editor do texto, no da nota e nos textos da Abertura. Ela
@@ -26,7 +29,8 @@ export const IdiomaDoTrechoNoEditor = Mark.create({
   parseHTML() {
     return [{ tag: "span[data-idioma]" }];
   },
-  renderHTML({ HTMLAttributes }) {
-    return ["span", HTMLAttributes, 0];
+  renderHTML({ mark, HTMLAttributes }) {
+    const nome = IDIOMAS_DO_APUD.find((i) => i.codigo === mark.attrs.idioma)?.nome;
+    return ["span", { ...HTMLAttributes, class: "trecho-em-outro-idioma", ...(nome ? { title: `Idioma do trecho: ${nome}` } : {}) }, 0];
   },
 });

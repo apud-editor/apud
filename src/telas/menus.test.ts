@@ -79,17 +79,22 @@ describe("menus do cabeçalho", () => {
     expect(itens.map((i) => (i as { atalho?: string }).atalho)).toEqual(["Ctrl+Z", "Ctrl+Y"]);
   });
 
-  it("Inserir: figura, tabela, quadro (3l-2), cronograma (3n-4a), nota, referência cruzada, lista de referências, índice remissivo (3n-4c-2), quebra e as partes; a citação só se puder citar", () => {
+  it("Inserir: figura, tabela, quadro (3l-2), cronograma (3n-4a), nota, referência cruzada, lista de referências, índice remissivo (3n-4c-2), o idioma do trecho (3n-4d), quebra e as partes; a citação só se puder citar", () => {
     const com = rotulos(montarMenus(contexto())[2].itens);
-    expect(com).toEqual(["Citação (@)", "Figura…", "Tabela", "Quadro", "Cronograma…", "Nota de rodapé", "Referência cruzada…", "Lista de referências", "Referência da obra…", "Índice remissivo", "Marcar no índice…", "Epígrafe", "Quebra de página", "Página em branco", "Espaço", "Apêndice", "Anexo", "Glossário"]);
+    expect(com).toEqual(["Citação (@)", "Figura…", "Tabela", "Quadro", "Cronograma…", "Nota de rodapé", "Referência cruzada…", "Lista de referências", "Referência da obra…", "Índice remissivo", "Marcar no índice…", "Idioma do trecho…", "Epígrafe", "Quebra de página", "Página em branco", "Espaço", "Apêndice", "Anexo", "Glossário"]);
     const sem = rotulos(montarMenus(contexto({ podeCitar: false }))[2].itens);
     expect(sem).not.toContain("Citação (@)");
+  });
+
+  it("Inserir › Idioma do trecho… mostra o atalho Alt+L (3n-4d)", () => {
+    const item = montarMenus(contexto())[2].itens.find((i) => i.id === "marcar-idioma");
+    expect(item).toMatchObject({ tipo: "acao", rotulo: "Idioma do trecho…", atalho: "Alt+L" });
   });
 
   it("Inserir chama o pedido certo para cada item", () => {
     const inserir = vi.fn();
     for (const i of montarMenus(contexto({ inserir }))[2].itens) if (i.tipo === "acao") i.aoEscolher();
-    expect(inserir.mock.calls.map((c) => c[0])).toEqual(["citacao", "imagem", "tabela", "quadro", "cronograma", "nota", "referencia", "lista-de-referencias", "referencia-da-obra", "indice-remissivo", "marcar-no-indice", "epigrafe", "quebra", "pagina-em-branco", "espaco", "apendice", "anexo", "glossario"]);
+    expect(inserir.mock.calls.map((c) => c[0])).toEqual(["citacao", "imagem", "tabela", "quadro", "cronograma", "nota", "referencia", "lista-de-referencias", "referencia-da-obra", "indice-remissivo", "marcar-no-indice", "marcar-idioma", "epigrafe", "quebra", "pagina-em-branco", "espaco", "apendice", "anexo", "glossario"]);
   });
 
   it("Modelo: a norma do trabalho vem marcada e trocar chama a troca", () => {

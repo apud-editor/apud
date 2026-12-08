@@ -64,6 +64,8 @@ export interface AlvoDoPainel {
   grupo?: { titulo: string; partes: { elemento: string; linhas: readonly string[] }[] };
   /** O que vem antes das linhas (o estilo das referências e "Trocar o estilo…", uma nota). */
   antes?: ReactNode;
+  /** O painel inteiro é esta tabela, sem linhas nem abas (as palavras de cada idioma, 3n-4d). */
+  tabela?: ReactNode;
   /** Escreve (ou apaga, com undefined) as exceções do alvo. */
   escreverExcecoes: (excecoes: Excecoes | undefined) => void;
 }
@@ -154,8 +156,8 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
   // Uma linha pedida pela busca do Editor de modelo: a aba dela, e a linha à vista.
   const linhaPedida = alvo?.linha;
   useEffect(() => {
-    if (!linhaPedida || !painel) return;
-    const naAba = ABAS.find((a) => painel.secoes.some((sc) => sc.abas[a].some((l) => l.propriedade === linhaPedida)));
+    if (!linhaPedida || (!painel && !alvo?.tabela)) return;
+    const naAba = painel ? ABAS.find((a) => painel.secoes.some((sc) => sc.abas[a].some((l) => l.propriedade === linhaPedida))) : undefined;
     if (naAba) setAba(naAba);
     requestAnimationFrame(() => {
       const el = document.querySelector<HTMLElement>(`.pc-linha[data-propriedade="${CSS.escape(linhaPedida)}"]`);
@@ -220,6 +222,17 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       </button>
     </div>
   );
+
+  // A tabela de um idioma (3n-4d): o título e a tabela, sem abas.
+  if (alvo?.tabela) {
+    return (
+      <aside className="pc" aria-label={`Regras: ${alvo.nome}`} data-ajustes="">
+        {cabecalho}
+        <p className="dica pc-dica">Muda o modelo {edicao?.nome}: vale em todo trabalho que o usa.</p>
+        {alvo.tabela}
+      </aside>
+    );
+  }
 
   if (!alvo || !painel) {
     return (

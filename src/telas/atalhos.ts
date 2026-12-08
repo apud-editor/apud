@@ -47,3 +47,10 @@ export const ATALHO_DO_TERMO = { codigo: "KeyI", texto: "Alt+I" };
 export function ehAtalhoDoTermo(t: Tecla): boolean {
   return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DO_TERMO.codigo;
 }
+
+/** Alt+L marca o idioma do trecho selecionado, ou da palavra do cursor (3n-4d). L de "língua". */
+export const ATALHO_DO_IDIOMA = { codigo: "KeyL", texto: "Alt+L" };
+
+export function ehAtalhoDoIdioma(t: Tecla): boolean {
+  return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DO_IDIOMA.codigo;
+}

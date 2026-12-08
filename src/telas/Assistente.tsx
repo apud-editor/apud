@@ -6,6 +6,7 @@ import { descricaoDoModeloDoApud, linhasDoCartao } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { useModelos } from "./modelos-disponiveis";
 import CamposDosDados from "./CamposDosDados";
+import SeletorDoIdioma from "./SeletorDoIdioma";
 import { Logo } from "../marca/Marca";
 import {
   TIPOS,
@@ -163,6 +164,9 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props
                   </fieldset>
                 </>
               )}
+              {/* 3n-4d: o idioma do trabalho já na hora de começar (a mesma lista das Configurações). */}
+              <h2 id="idioma-novo">Em que idioma?</h2>
+              <SeletorDoIdioma codigo={dados.idioma} aoMudar={(idioma) => setDados({ ...dados, idioma })} />
             </section>
           )}
 
