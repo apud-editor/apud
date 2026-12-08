@@ -132,7 +132,7 @@ describe("as figuras e tabelas", () => {
   });
 
   it("só esta: a figura à esquerda; a tabela com todos os fios e em 10 pt; o quadro lê o elemento dele", () => {
-    const figura: Figura = { tipo: "figura", titulo: t("Uma"), fonte: [], excecoes: { posição: "à esquerda" } };
+    const figura: Figura = { tipo: "figura", imagem: "foto", titulo: t("Uma"), fonte: [], excecoes: { posição: "à esquerda" } };
     expect(abnt.ilustracoes.doBloco(figura)).toMatchObject({ centralizada: false });
     expect(abnt.ilustracoes.doBloco(figura).tabela).toBeUndefined();
     const tabela: Tabela = { tipo: "tabela", titulo: t("Uma"), fonte: [], cabecalho: 1, linhas: [[t("a")]], excecoes: { fios: "todos os fios", tamanho: "10 pt" } };
