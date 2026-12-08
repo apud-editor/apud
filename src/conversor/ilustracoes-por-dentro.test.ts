@@ -199,7 +199,7 @@ describe("o exemplo para conferir no Windows (testes/exemplos/ilustracoes-por-de
     expect(paginaCom(pdf, "LISTA DE FOTOGRAFIAS")).toBeGreaterThan(0);
     expect(paginaCom(pdf, "LISTA DE MAPAS")).toBeGreaterThan(0);
     // O mapa, no texto (a última página com ele; as primeiras são as listas): a identificação embaixo, logo antes da fonte.
-    const p = pdf[pdf.findLastIndex((x) => textoDa(x).includes("Mapa 1 – Território"))];
+    const p = [...pdf].reverse().find((x) => textoDa(x).includes("Mapa 1 – Território"))!;
     const mapa = linhaQueComeca(p, "Mapa 1 – Território")!;
     const fonte = linhas(p).find((l) => l.texto.startsWith("Fonte:") && l.y > mapa.y)!;
     expect(fonte.y - mapa.y).toBeLessThan(1.5 * CM);
