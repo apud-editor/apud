@@ -7,7 +7,7 @@
 // Documento.tituloRepetido (versão 14 do .apud), como as outras exceções.
 
 import type { Documento } from "../documento/modelo";
-import { ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO } from "../conversor/abertura";
+import { ELEMENTO_DO_TITULO_REPETIDO, REPETIR_NO_COMECO } from "../forma/abertura";
 import { mudarSoEste } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 

@@ -8,8 +8,8 @@ import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { carregarNorma, imagemDoDisco, mapearImagens, PASTA_TESTES } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
-import { cabecalhoComTituloCurto, LIMITE_DO_TITULO_CURTO, tituloCurtoDoTrabalho } from "./abertura";
-import { camposDaFolha, elementoDaPeca, faixasDoModelo, linhasDoDado, textoDaPeca } from "./pecas";
+import { cabecalhoComTituloCurto, LIMITE_DO_TITULO_CURTO, tituloCurtoDoTrabalho } from "../forma/abertura";
+import { camposDaFolha, elementoDaPeca, faixasDoModelo, linhasDoDado, textoDaPeca } from "../forma/pecas";
 import { CAMPOS_DAS_PECAS, documentoVazio, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem } from "../documento/modelo";
 
 const raiz = join(import.meta.dirname, "..", "..");

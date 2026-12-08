@@ -10,7 +10,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { carregarModelo, carregarNorma, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
-import { membrosDaBanca } from "./pecas";
+import { membrosDaBanca } from "../forma/pecas";
 import { documentoVazio, type Bloco, type Documento } from "../documento/modelo";
 import { SINAIS_DOS_SEPARADORES, SEPARADORES_DA_FUNCAO, SEPARADORES_DA_IDENTIFICACAO, SEPARADORES_DA_PARTE, SEPARADORES_DO_TERMO } from "../modelos/elementos";
 import { ajustesDaVersao43, separadoresDaVersao43 } from "../modelos/arquivo";

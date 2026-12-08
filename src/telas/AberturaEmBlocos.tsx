@@ -26,7 +26,7 @@ import {
 import CampoDeParagrafos from "../editor/CampoDeParagrafos";
 import { Icone } from "../editor/icones";
 import { enderecoDaImagem, escolherArquivo, ImagemRecusada, lerFichaDoArquivo, lerFolhaProntaDoArquivo, TIPOS_DA_FICHA } from "../editor/imagens";
-import { comecaEmPaginaNovaNaAbertura, nomeDoIdiomaNoModelo, paginaDeTituloPropria, rotulosDoResumo } from "../conversor/abertura";
+import { comecaEmPaginaNovaNaAbertura, nomeDoIdiomaNoModelo, paginaDeTituloPropria, rotulosDoResumo } from "../forma/abertura";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import type { ListaDaIlustracao } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";

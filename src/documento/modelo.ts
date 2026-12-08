@@ -811,7 +811,7 @@ export interface DadosDoTrabalho {
    * a afiliação não é o curso e a instituição. Ausente: a afiliação é uma só,
    * "Curso, Instituição", de todos os autores (o caso simples, como até a
    * versão 15). Os números (APA) e os asteriscos (ABNT) são do Apud, pela
-   * ordem dos autores (afiliacoesDoTrabalho, em conversor/afiliacoes.ts).
+   * ordem dos autores (afiliacoesDoTrabalho, em forma/afiliacoes.ts).
    */
   afiliacoes?: Afiliacao[];
   /**

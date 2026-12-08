@@ -145,7 +145,7 @@ describe("o modelo no idioma", () => {
 
 describe("as palavras que o próprio Apud escreve (3n-3a)", () => {
   it("a data por extenso, com os meses e o molde do idioma", async () => {
-    const { dataDoModelo } = await import("../conversor/abertura");
+    const { dataDoModelo } = await import("../forma/abertura");
     const abnt = modeloEmbutido("ABNT");
     const d = { ano: 2026, mes: 12, dia: 8 };
     expect(dataDoModelo(d, abnt)).toBe("8 de dezembro de 2026");
@@ -157,14 +157,14 @@ describe("as palavras que o próprio Apud escreve (3n-3a)", () => {
   });
 
   it("o “e” entre os nomes", async () => {
-    const { juntarNomes } = await import("../conversor/abertura");
+    const { juntarNomes } = await import("../forma/abertura");
     const apa = modeloNoIdioma(modeloEmbutido("APA"), "en");
     expect(juntarNomes(["Ana", "Bruno", "Carla"], palavraNoIdioma(apa, "e"))).toBe("Ana, Bruno and Carla");
     expect(juntarNomes(["Ana", "Bruno"], palavraNoIdioma(modeloEmbutido("APA"), "e"))).toBe("Ana e Bruno");
   });
 
   it("em outro idioma, a natureza é só a que a pessoa escreveu (o Apud não monta a frase)", async () => {
-    const { naturezaDoTrabalho } = await import("../conversor/abertura");
+    const { naturezaDoTrabalho } = await import("../forma/abertura");
     const { dadosVazios } = await import("../documento/modelo");
     const d = { ...dadosVazios(), tipo: "tcc" as const, curso: "Psicologia", instituicao: "Universidade Exemplo" };
     expect(naturezaDoTrabalho(d)).toMatch(/^Trabalho de Conclusão de Curso/);

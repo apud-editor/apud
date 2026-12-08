@@ -1,6 +1,6 @@
 import { useId, useState } from "react";
 import { moverAutor, tirarAutor, type DadosDoTrabalho } from "../documento/modelo";
-import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../conversor/abertura";
+import { LIMITE_DO_TITULO_CURTO, naturezaDoTrabalho, tituloCurtoDoTrabalho } from "../forma/abertura";
 import { ehPortugues } from "../modelos/idiomas";
 import { comParteDaNota, comTituloCurto, PARTES_DA_NOTA, type SituacaoDaPaginaDeTitulo } from "./abertura";
 import { abrirAfiliacoes } from "./afiliacoes";

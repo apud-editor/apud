@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
 import { dadosVazios, type DadosDoTrabalho, type Errata, type ListaDeSiglas } from "../documento/modelo";
-import { tituloRepetido } from "../conversor/abertura";
+import { tituloRepetido } from "../forma/abertura";
 import { haOrientadorNaBanca, comMembroNovo, comOrientadorNaBanca, comParteDoMembro, membroEmBranco, membrosNaTela, moverMembro, semMembro } from "./banca";
 import {
   comCelulaDaErrata,

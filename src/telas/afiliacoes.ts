@@ -1,7 +1,7 @@
 // As afiliações na tela (etapa 3k-2): a lista em Configurações › Dados, a
 // ligação de cada autor com as afiliações dele e a prévia de como sai no PDF.
 // Funções puras; a tela (CamposDosDados e a peça Afiliação da Abertura) só
-// desenha isto. A conta das marcas é a do PDF (conversor/afiliacoes.ts).
+// desenha isto. A conta das marcas é a do PDF (forma/afiliacoes.ts).
 //
 // O dado (etapa 3k-1b): DadosDoTrabalho.afiliacoes, cada uma com o texto e os
 // autores dela, pela posição em `autores`. Se nenhuma afiliação tem autores,
@@ -17,8 +17,8 @@ import {
   QUANDO_NUMERAR_AS_AFILIACOES,
   type FormaDasAfiliacoes,
   type QuandoNumerarAsAfiliacoes,
-} from "../conversor/afiliacoes";
-import { afiliacaoDoTrabalho } from "../conversor/abertura";
+} from "../forma/afiliacoes";
+import { afiliacaoDoTrabalho } from "../forma/abertura";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ModeloResolvido } from "../modelos/tipos";
 

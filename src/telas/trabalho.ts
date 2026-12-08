@@ -22,7 +22,7 @@ import {
   type Resumo,
   type TipoDeTrabalho,
 } from "../documento/modelo";
-import { pedidoNoModelo, type ElementoDaAbertura } from "../conversor/abertura";
+import { pedidoNoModelo, type ElementoDaAbertura } from "../forma/abertura";
 import type { ModeloResolvido } from "../modelos/tipos";
 
 /** O nome de cada tipo e uma frase que o explica, como aparecem no assistente. */

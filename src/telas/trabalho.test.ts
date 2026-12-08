@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { carregarPerfil } from "../../scripts/prova-lib";
-import { elementosDaAbertura } from "../conversor/abertura";
+import { elementosDaAbertura } from "../forma/abertura";
 import { lerArquivo, escreverArquivo } from "../arquivos/formato";
 import { dadosVazios, type DadosDoTrabalho } from "../documento/modelo";
 import {

@@ -548,8 +548,8 @@ import { ehEstiloDoApud, ESTILOS_PRONTOS, estiloParaMontar } from "../citacoes/e
 import { aMaoSemONumero } from "../citacoes/lista-a-mao";
 import { numeraNaMargem } from "../citacoes/numerico";
 import { conferirExcecoes, ELEMENTO_DA_NOTA, ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
-import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../conversor/abertura";
-import { elementoDaPeca } from "../conversor/pecas";
+import { ELEMENTO_DA_ABERTURA, ELEMENTO_DO_TITULO_REPETIDO } from "../forma/abertura";
+import { elementoDaPeca } from "../forma/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
