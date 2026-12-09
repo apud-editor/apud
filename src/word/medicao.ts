@@ -10,7 +10,9 @@
 //   de medida no Word não levar o Pé para a página seguinte;
 // - na última folha da Abertura que divide a página com o texto (o artigo,
 //   pendência 18), quantas páginas ela ocupa: com duas, a primeira fica com o
-//   cabeçalho da Abertura (sem número), como no PDF.
+//   cabeçalho da Abertura (sem número), como no PDF. Desde a 6c, também quando
+//   ela enche a página dela e o começo do texto (o título e duas linhas) só
+//   cabe na seguinte.
 
 import type { Document } from "docx";
 import { layoutDocument } from "docx/layout";
@@ -34,6 +36,8 @@ export interface AberturaParaMedir {
   folhasEmFaixas: { elemento: number; secao: number; fracoes: number }[];
   /** A seção da última folha da Abertura, quando o texto continua na mesma página. */
   ultimaLigadaAoTexto?: number;
+  /** A mesma Abertura com o começo do texto depois dela (6c): ele cabe na página em que a Abertura termina? */
+  comOComecoDoTexto?: Document;
 }
 
 /** Twips por pixel (96 por polegada; 1440 twips por polegada). */
@@ -69,7 +73,12 @@ export function medirAAbertura(a: AberturaParaMedir): MedidasDaAbertura {
     if (livre <= 0) continue;
     medidas.espacos.set(f.elemento, Math.floor((livre * TWIPS_POR_PIXEL) / f.fracoes));
   }
-  if (a.ultimaLigadaAoTexto !== undefined)
-    medidas.primeiraComoAbertura = pages.filter((p) => p.section === a.ultimaLigadaAoTexto).length === 2;
+  if (a.ultimaLigadaAoTexto !== undefined) {
+    const ligada = a.ultimaLigadaAoTexto;
+    // 6c: a Abertura que enche a página dela e empurra o texto para a seguinte; a página, como no PDF, fica sem número.
+    const comOTexto = a.comOComecoDoTexto ? layoutDocument(a.comOComecoDoTexto, { guess: true }).pages : [];
+    const textoNaSeguinte = comOTexto.some((p) => p.section === ligada + 1);
+    medidas.primeiraComoAbertura = pages.filter((p) => p.section === ligada).length === 2 || textoNaSeguinte;
+  }
   return medidas;
 }

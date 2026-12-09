@@ -318,6 +318,18 @@ function inicioDepoisDasBrancas(
   });
 }
 
+/**
+ * O começo do texto, para a medição da Abertura (6c): o título, se o texto começa
+ * por um (no estilo dele, que fica com o parágrafo de baixo), e um parágrafo de
+ * duas linhas (o Word não deixa uma linha só no pé da página).
+ */
+function sondaDoTexto(primeiro: Bloco | undefined): ParagrafoDoWord[] {
+  return [
+    ...(primeiro?.tipo === "titulo" ? [{ style: ESTILOS.titulo(primeiro.nivel), children: [new TextRun("Título")] }] : []),
+    { children: [new TextRun("Texto"), new TextRun({ break: 1, text: "Texto" })] },
+  ];
+}
+
 /** O Word montado uma vez: o documento, as notas e o que o paginador precisa ver nele. */
 interface MontagemDoWord {
   documento: Document;
@@ -472,6 +484,18 @@ function montar(
       secoes.length && !daAbertura.texto.paginaNova
         ? secoes.length - 1
         : undefined;
+    // 6c: a sonda do começo do texto (o primeiro título e duas linhas), depois da folha ligada a ele, diz se o texto
+    // cabe na página em que a Abertura termina. Num documento à parte, com cópias das seções (a montagem as muda).
+    const sonda =
+      ligada !== undefined
+        ? documentoDasSecoes(
+            [
+              ...secoes.map((x) => ({ ...x, paragrafos: x.paragrafos.map((y) => (ehBlocoPronto(y) ? y : { ...y })) })),
+              { parte: "texto", quebra: "continua", paragrafos: sondaDoTexto(doc.blocos[0]) },
+            ],
+            {},
+          )
+        : undefined;
     const documento = documentoDasSecoes(
       secoes.length ? secoes : [{ parte: "texto", paragrafos: [] }],
       {},
@@ -490,6 +514,7 @@ function montar(
           secao: secoes.indexOf(x.secao),
         })),
         ...(ligada !== undefined ? { ultimaLigadaAoTexto: ligada } : {}),
+        ...(sonda ? { comOComecoDoTexto: sonda } : {}),
       },
     };
   }

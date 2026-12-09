@@ -14,7 +14,7 @@ import {
   modeloComImagemDeFundo,
   normaDoModeloDaPessoa,
 } from "../../scripts/prova-lib";
-import { comOFundoEmPdf, pedidoDoCaso } from "../../scripts/word-lib";
+import { comOFundoEmPdf, pedidoDoApud, pedidoDoCaso } from "../../scripts/word-lib";
 import { comOsPdfsDesenhados } from "../exportar/pdfs-desenhados";
 import { desenhistaDoNode } from "../pdf/desenho-no-node";
 import type { Documento } from "../documento/modelo";
@@ -551,6 +551,22 @@ describe("a Abertura no papel (6b-1b)", () => {
     expect(s[0].xml).toContain("<w:titlePg/>");
     expect(lerCabecalho(cabecalhoDaSecao(s[0].xml, "first", cabecalhos, rels)).numero).toBe(false);
     expect(lerCabecalho(cabecalhoDaSecao(s[0].xml, "default", cabecalhos, rels)).numero).toBe(true);
+  });
+
+  it("o artigo com a Abertura que enche a página 1 e empurra o texto para a 2 (6c): a página 1 sem o número, como no PDF", async () => {
+    // O artigo da Univali: o título, os autores, o resumo e o abstract enchem a página 1; o título "1 INTRODUÇÃO" e as
+    // duas primeiras linhas dele não cabem no fim dela. Sem a sonda do começo do texto, a página 1 mostrava o "1".
+    const { doc, modelo, opcoes } = pedidoDoApud("univali-abnt");
+    const p: Pedido = { doc, modelo, csl: opcoes.csl };
+    const pp = paginas(p);
+    expect(pp[0].texto).not.toContain("INTRODUÇÃO");
+    expect(pp[1].texto.startsWith("1 INTRODUÇÃO")).toBe(true);
+    expect(pp[0].cabecalho).toBe("first");
+    expect(pp[1].numero).toBe("2");
+    const { documento, cabecalhos, rels } = await partes(p);
+    const s = secoes(documento);
+    expect(s[0].xml).toContain("<w:titlePg/>");
+    expect(lerCabecalho(cabecalhoDaSecao(s[0].xml, "first", cabecalhos, rels)).numero).toBe(false);
   });
 
   it("o artigo com a Abertura de uma página: sem a primeira página diferente", async () => {
