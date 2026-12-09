@@ -16,18 +16,11 @@
 //   sublinhado, o tachado, o alinhamento, o recuo, a quebra de página feita à mão, a linha horizontal).
 // - **a quebra de linha dentro do bloco** (Shift+Enter no Word, <br>) vira um parágrafo novo, como no
 //   colar só o texto; no título, na célula e na nota, vira um espaço.
-//
-// As citações do Zotero e do Mendeley (16b) entram ligadas às obras: os dados de cada obra (CSL-JSON)
-// passam pelo caminho de trazer obras (trazer/csl-json.ts) e entram nas referências do texto trazido, sem
-// repetir a mesma obra citada duas vezes. Quem cria o trabalho as liga à biblioteca (ligarAsObrasTrazidas,
-// trazer/biblioteca.ts), sem repetir uma obra que já está lá.
 
-import { ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Bloco, type Citacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Localizador, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota } from "../../documento/modelo";
+import { ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota, type TrechoDeTexto } from "../../documento/modelo";
 import { normalizar } from "../../documento/tiptap";
 import { imagemDosBytes } from "../../editor/imagens";
-import { deCslJson } from "../csl-json";
-import { mesmaObra } from "../biblioteca";
-import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type ObraDeFora, type PedacoDeFora } from "./forma";
+import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type DadosDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type PedacoDeFora, type TextoDaAberturaDeFora } from "./forma";
 
 /** O que foi reconhecido, em números (a primeira parte da conferência). */
 export interface Reconhecido {
@@ -38,10 +31,12 @@ export interface Reconhecido {
   notas: number;
   tabelas: number;
   figuras: number;
-  /** As citações ligadas às obras (16b: as do Zotero e do Mendeley). */
-  citacoes: number;
-  /** As obras dessas citações, cada uma uma vez. */
-  obras: number;
+  /** As citações que ficaram ligadas a uma obra (as do Pandoc com o .bib; 16c). */
+  citacoes?: number;
+  /** As listas de referências que o Apud monta das citações (o `{#refs}` do Pandoc; 16c). */
+  listasDeReferencias?: number;
+  /** Os textos que foram para a Abertura (o resumo, os agradecimentos…; 16c). */
+  textosDaAbertura?: number;
 }
 
 /** Uma linha da conferência: o que é e cada vez que aconteceu (com o conteúdo e o lugar, quando há). */
@@ -68,12 +63,16 @@ export interface Conferencia {
   sugestoes: SugestaoDaConferencia[];
 }
 
-/** O texto que veio de fora, pronto para o Apud: os blocos, as imagens das figuras, as obras citadas e a conferência. */
+/** O texto que veio de fora, pronto para o Apud: os blocos, as imagens das figuras e a conferência. */
 export interface TextoTrazido {
   blocos: Bloco[];
   imagens: Imagem[];
-  /** As obras das citações ligadas (16b), com os códigos que as citações dos blocos usam. Ainda sem ligação com a biblioteca. */
+  /** As obras que as citações ligadas usam, na ordem em que aparecem (16c); o trabalho novo as leva. */
   referencias: Referencia[];
+  /** Os textos da Abertura que o arquivo trouxe (o resumo, os agradecimentos…; 16c). */
+  abertura: BlocoDaAbertura[];
+  /** Os dados do trabalho que o arquivo declara (16c): preenchem o assistente. */
+  dados?: DadosDeFora;
   conferencia: Conferencia;
 }
 
@@ -98,19 +97,20 @@ export const quantosAvisos = (c: Conferencia) => c.simples.reduce((n, l) => n + 
 
 /** Traduz a forma comum para os blocos do Apud, com a conferência. */
 export async function traduzir(doc: DocumentoDeFora, opcoes: OpcoesDoTradutor = {}): Promise<TextoTrazido> {
-  const t = new Traducao(opcoes.prepararImagem ?? prepararComoVeio, opcoes.lerCaminho);
+  const t = new Traducao(opcoes.prepararImagem ?? prepararComoVeio, new Map((doc.obras ?? []).map((o) => [o.chave, o.referencia])), opcoes.lerCaminho);
   for (const aviso of doc.avisos) t.avisar(aviso);
   for (const b of doc.blocos) await t.bloco(b);
-  return { blocos: t.blocos, imagens: t.imagens, referencias: t.referencias, conferencia: t.conferencia() };
+  for (const a of doc.abertura ?? []) t.textoDaAbertura(a);
+  return { blocos: t.blocos, imagens: t.imagens, referencias: t.referencias(), abertura: t.abertura, ...(doc.dados && Object.keys(doc.dados).length ? { dados: doc.dados } : {}), conferencia: t.conferencia() };
 }
 
 class Traducao {
   blocos: Bloco[] = [];
   imagens: Imagem[] = [];
-  referencias: Referencia[] = [];
-  /** O código da obra já trazida, pelo que identifica a obra no programa (o endereço do Zotero). */
-  private porUri = new Map<string, string>();
-  private contagem: Reconhecido = { titulos: 0, paragrafos: 0, citacoesLongas: 0, listas: 0, notas: 0, tabelas: 0, figuras: 0, citacoes: 0, obras: 0 };
+  abertura: BlocoDaAbertura[] = [];
+  private contagem: Reconhecido = { titulos: 0, paragrafos: 0, citacoesLongas: 0, listas: 0, notas: 0, tabelas: 0, figuras: 0 };
+  /** As obras que alguma citação usou, na ordem do primeiro uso. */
+  private usadas = new Map<string, Referencia>();
   private simples = new Map<string, LinhaDaConferencia>();
   private naoVeio = new Map<string, LinhaDaConferencia>();
   /** O começo do bloco que está sendo traduzido, para os avisos de dentro dele. */
@@ -118,8 +118,13 @@ class Traducao {
 
   constructor(
     private preparar: (i: ImagemDeFora) => Promise<Imagem | null>,
+    private obras: ReadonlyMap<string, Referencia> = new Map(),
     private lerCaminho?: (caminho: string) => Promise<ImagemDeFora | null>,
   ) {}
+
+  referencias(): Referencia[] {
+    return [...this.usadas.values()];
+  }
 
   avisar(a: AvisoDeFora) {
     const grupo = a.grupo === "simples" ? this.simples : this.naoVeio;
@@ -169,14 +174,51 @@ class Traducao {
         this.contagem.listas++;
         return;
       }
+      case "listaDeReferencias":
+        this.blocos.push({ tipo: "referencias" });
+        this.contagem.listasDeReferencias = (this.contagem.listasDeReferencias ?? 0) + 1;
+        return;
       case "tabela":
         return this.tabela(b);
       case "figura":
         return this.figura(b);
-      case "listaDeReferencias":
-        if (!this.blocos.some((x) => x.tipo === "referencias")) this.blocos.push({ tipo: "referencias" });
-        return;
     }
+  }
+
+  /** Um texto da Abertura (16c): o bloco dela, com só o que a Abertura aceita (texto com marcas). */
+  textoDaAbertura(a: TextoDaAberturaDeFora) {
+    const paragrafos = (ps: PedacoDeFora[][]): TrechoDeTexto[][] => ps.map((p) => this.soTexto(p)).filter(temTexto);
+    this.perto = "";
+    switch (a.tipo) {
+      case "resumo": {
+        const ps = paragrafos(a.paragrafos);
+        if (ps.length > 1) this.avisar({ grupo: "simples", rotulo: "Resumo com mais de um parágrafo (ficou num só)", perto: comecoDoTexto(textoSimples(ps[0])) });
+        const titulo = a.titulo ? textoSimples(this.soTexto(a.titulo)).trim() : "";
+        const trechos = normalizar(ps.flatMap((p, i) => (i ? [{ texto: " " }, ...p] : p))) as TrechoDeTexto[];
+        this.abertura.push({ tipo: "resumo", idioma: a.idioma, ...(titulo ? { titulo } : {}), trechos, palavrasChave: a.palavrasChave });
+        break;
+      }
+      case "agradecimentos":
+        this.abertura.push({ tipo: "agradecimentos", paragrafos: paragrafos(a.paragrafos) });
+        break;
+      case "errata":
+        this.abertura.push({
+          tipo: "errata",
+          referencia: this.soTexto(a.referencia),
+          linhas: a.linhas.map((l) => ({ folha: l.folha, linha: l.linha, ondeSeLe: this.soTexto(l.ondeSeLe), leiaSe: this.soTexto(l.leiaSe) })),
+        });
+        break;
+      case "listaDeSiglas":
+      case "listaDeSimbolos":
+        this.abertura.push({ tipo: a.tipo, itens: a.itens.map((i) => ({ termo: this.soTexto(i.termo), significado: this.soTexto(i.significado) })) });
+        break;
+    }
+    this.contagem.textosDaAbertura = (this.contagem.textosDaAbertura ?? 0) + 1;
+  }
+
+  /** O conteúdo como texto com marcas, sem citação nem nota (a Abertura não as aceita): elas ficam como texto. */
+  private soTexto(conteudo: PedacoDeFora[]): TrechoDeTexto[] {
+    return this.trechos(conteudo, "texto").filter((t): t is TrechoDeTexto => "texto" in t);
   }
 
   /** Os parágrafos de um conteúdo: cada quebra de linha começa um, e os vazios saem. */
@@ -246,18 +288,27 @@ class Traducao {
   }
 
   /** Os trechos do Apud de um conteúdo de uma linha (título, célula, nota): a quebra vira espaço. */
-  private trechos(conteudo: PedacoDeFora[], dentroDaNota = false): Trecho[] {
+  private trechos(conteudo: PedacoDeFora[], modo: "texto" | "nota" | "corrido" = "corrido"): Trecho[] {
     const saida: Trecho[] = [];
     for (const p of conteudo) {
       if (p.tipo === "quebra") saida.push({ texto: " " });
-      else if (p.tipo === "citacao") saida.push(...this.citacao(p));
-      else if (p.tipo === "nota") {
-        if (dentroDaNota) {
-          // Nota dentro de nota não existe no Apud: o texto dela fica no lugar.
-          saida.push(...this.trechos(p.conteudo, true));
+      else if (p.tipo === "citacao") {
+        const ligada = modo === "texto" ? null : this.citacao(p);
+        if (ligada) {
+          saida.push(ligada);
+          this.contagem.citacoes = (this.contagem.citacoes ?? 0) + 1;
+        } else {
+          if (modo === "texto") this.avisar({ grupo: "simples", rotulo: "Citação num texto da Abertura (ficou como texto)", detalhe: p.textoOriginal });
+          else this.avisar({ grupo: "simples", rotulo: "Citação cuja obra não está no .bib (ficou como texto)", detalhe: p.textoOriginal });
+          saida.push({ texto: p.textoOriginal });
+        }
+      } else if (p.tipo === "nota") {
+        if (modo !== "corrido") {
+          // Nota dentro de nota não existe no Apud (nem nos textos da Abertura): o texto dela fica no lugar.
+          saida.push(...this.trechos(p.conteudo, modo));
           continue;
         }
-        const trechos = aparar(normalizar(this.trechos(p.conteudo, true))) as TrechoDaNota[];
+        const trechos = aparar(normalizar(this.trechos(p.conteudo, "nota"))) as TrechoDaNota[];
         if (!temTexto(trechos)) continue;
         saida.push({ nota: { trechos } });
         this.contagem.notas++;
@@ -276,94 +327,25 @@ class Traducao {
     return aparar(juntos);
   }
 
-  /**
-   * A citação do Zotero ou do Mendeley: cada obra lida entra nas referências (uma vez só), e a citação fica
-   * ligada a elas. Uma só obra com o "Suprimir autor" vira a citação com só o ano, como no Zotero. Sem
-   * nenhuma obra que se leia, o texto que o programa escreveu fica no lugar, e a conferência avisa.
-   */
-  private citacao(c: CitacaoDeFora): Trecho[] {
-    const obras: ObraCitada[] = [];
-    let semObra = 0;
-    for (const o of c.obras) {
-      const referencia = this.obra(o, c.programa);
-      if (!referencia) {
-        semObra++;
-        continue;
-      }
-      const localizador = localizadorDoCsl(o.localizador);
-      obras.push({ referencia, ...(localizador ? { localizador } : {}), ...(o.antes?.trim() ? { antes: o.antes.trim() } : {}), ...(o.depois?.trim() ? { depois: o.depois.trim().replace(/^,\s*/, "") } : {}) });
-    }
-    if (!obras.length) {
-      this.avisar({ grupo: "simples", rotulo: `Citação do ${c.programa} sem os dados da obra (ficou como texto)`, ...(c.texto.trim() ? { detalhe: c.texto.trim() } : {}) });
-      return c.texto.trim() ? [{ texto: c.texto }] : [];
-    }
-    if (semObra) this.avisar({ grupo: "naoVeio", rotulo: `Obra de uma citação do ${c.programa} sem os dados (a citação ficou sem ela)`, ...(c.texto.trim() ? { detalhe: c.texto.trim() } : {}) });
-    const citacao: Citacao = obras.length === 1 && c.obras.length === 1 && c.obras[0].soOAno ? { tipo: "narrativa", obra: obras[0], autor: "só o ano" } : { tipo: "parenteses", obras };
-    this.contagem.citacoes++;
-    return [{ citacao }];
+  /** A citação ligada às obras do Apud; nula quando alguma obra dela não veio com o arquivo. */
+  private citacao(c: CitacaoDeFora): Trecho | null {
+    const achadas = c.obras.map((o) => ({ o, referencia: this.obras.get(o.chave) }));
+    if (!achadas.length || achadas.some((a) => !a.referencia)) return null;
+    const obraCitada = ({ o, referencia }: (typeof achadas)[number]): ObraCitada => ({
+      referencia: referencia!.id,
+      ...(o.localizador ? { localizador: o.localizador } : {}),
+      ...(o.antes ? { antes: o.antes } : {}),
+      ...(o.depois ? { depois: o.depois } : {}),
+    });
+    const obras = achadas.map(obraCitada);
+    let citacao: Citacao;
+    if (c.forma === "apud" && c.original?.trim() && obras.length === 1) citacao = { tipo: "apud", original: c.original.trim(), obra: obras[0] };
+    else if (c.forma === "narrativa" && obras.length === 1) citacao = { tipo: "narrativa", obra: obras[0] };
+    else if (c.forma === "soAno" && obras.length === 1) citacao = { tipo: "narrativa", autor: "só o ano", obra: obras[0] };
+    else citacao = { tipo: "parenteses", obras };
+    for (const a of achadas) if (!this.usadas.has(a.referencia!.id)) this.usadas.set(a.referencia!.id, a.referencia!);
+    return { citacao };
   }
-
-  /** O código da obra de uma citação: a que já veio (pelo endereço do programa ou pelos dados) ou uma nova. */
-  private obra(o: ObraDeFora, programa: string): string | null {
-    const ja = o.uri ? this.porUri.get(o.uri) : undefined;
-    if (ja) return ja;
-    const trazida = deCslJson(o.item, { existentes: this.referencias.map((r) => r.id) });
-    if ("erro" in trazida) return null;
-    const igual = this.referencias.find((r) => mesmaObra(r, trazida.referencia));
-    let id = igual?.id;
-    if (!id) {
-      id = trazida.referencia.id;
-      this.referencias.push(trazida.referencia);
-      this.contagem.obras++;
-      const titulo = trazida.referencia.titulo?.trim();
-      for (const perda of trazida.perdas) this.avisar({ grupo: "simples", rotulo: `Obra do ${programa} com um dado que mudou ao entrar`, detalhe: titulo ? `${titulo}: ${perda}` : perda });
-    }
-    if (o.uri) this.porUri.set(o.uri, id);
-    return id;
-  }
-}
-
-/**
- * Os rótulos do CSL para os outros lugares da obra (o Apud guarda o rótulo como a pessoa o lê: "cap. 3").
- * A página fica só com o número (o rótulo vem do modelo); o tempo de um vídeo também.
- */
-const ROTULOS_DO_CSL: Record<string, string> = {
-  act: "ato",
-  appendix: "apêndice",
-  article: "art.",
-  book: "liv.",
-  canon: "cân.",
-  chapter: "cap.",
-  column: "col.",
-  elocation: "local.",
-  equation: "eq.",
-  figure: "fig.",
-  folio: "f.",
-  issue: "n.",
-  line: "l.",
-  note: "nota",
-  number: "n.",
-  opus: "op.",
-  paragraph: "par.",
-  part: "pt.",
-  rule: "regra",
-  scene: "cena",
-  section: "seç.",
-  "sub verbo": "s.v.",
-  "sub-verbo": "s.v.",
-  table: "tab.",
-  title: "tít.",
-  verse: "v.",
-  volume: "v.",
-};
-
-function localizadorDoCsl(l: ObraDeFora["localizador"]): Localizador | undefined {
-  const valor = l?.valor.trim();
-  if (!l || !valor) return undefined;
-  const rotulo = l.rotulo.trim().toLowerCase();
-  if (!rotulo || rotulo === "page") return { tipo: "pagina", valor };
-  if (rotulo === "timestamp") return { tipo: "outro", rotulo: "", valor };
-  return { tipo: "outro", rotulo: ROTULOS_DO_CSL[rotulo] ?? rotulo, valor };
 }
 
 /** Tira os espaços do começo e do fim (e os duplos entre pedaços vizinhos). */

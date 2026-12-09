@@ -14,13 +14,14 @@ const NOMES: Array<[keyof Reconhecido, string, string]> = [
   ["notas", "nota", "notas"],
   ["tabelas", "tabela", "tabelas"],
   ["figuras", "figura", "figuras"],
-  ["citacoes", "citação ligada às obras", "citações ligadas às obras"],
-  ["obras", "obra citada", "obras citadas"],
+  ["citacoes", "citação ligada a uma obra", "citações ligadas às obras"],
+  ["listasDeReferencias", "lista de referências", "listas de referências"],
+  ["textosDaAbertura", "texto da Abertura", "textos da Abertura"],
 ];
 
 /** O que foi reconhecido, em números ("3 títulos", "12 parágrafos"), só o que apareceu. */
 export function numerosDoReconhecido(r: Reconhecido): string[] {
-  return NOMES.filter(([k]) => r[k] > 0).map(([k, um, varios]) => plural(r[k], um, varios));
+  return NOMES.filter(([k]) => (r[k] ?? 0) > 0).map(([k, um, varios]) => plural(r[k] ?? 0, um, varios));
 }
 
 /** A frase do aviso do colar; nula quando tudo veio (aí não há aviso). */

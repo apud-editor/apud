@@ -121,32 +121,6 @@ export function paraOTrabalhoDasTrazidas(novas: readonly ObraDaBiblioteca[], doT
   return entram;
 }
 
-/**
- * As obras das citações trazidas de um arquivo (16b: as do Zotero e do Mendeley num .docx) entram na
- * biblioteca quando o trabalho é criado. A que já está lá (a mesma obra, pela regra de repetida da
- * 5f-2a) não se repete: o trabalho fica com a da biblioteca, ligada. As outras entram como obras novas.
- * O código de cada obra no trabalho não muda, e as citações continuam ligadas a ela.
- */
-export function ligarAsObrasTrazidas(b: Biblioteca, referencias: readonly Referencia[], agora: string, sorteio?: () => number): { biblioteca: Biblioteca; referencias: Referencia[]; jaEstavam: number } {
-  let biblioteca = b;
-  let jaEstavam = 0;
-  const usadas = new Set<string>();
-  const saida = referencias.map((r) => {
-    if (r.biblioteca) return r;
-    const igual = jaNaBiblioteca(biblioteca, r);
-    if (igual && !usadas.has(igual.codigo)) {
-      usadas.add(igual.codigo);
-      jaEstavam++;
-      return paraOTrabalho(igual, r.id);
-    }
-    const feito = cadastrarNaBiblioteca(biblioteca, r, agora, sorteio);
-    biblioteca = feito.biblioteca;
-    usadas.add(feito.obra.codigo);
-    return paraOTrabalho(feito.obra, r.id);
-  });
-  return { biblioteca, referencias: saida, jaEstavam };
-}
-
 /** O que a conta de trazer deixou: quantas obras entraram, quantas já estavam, e as cópias que entram no trabalho. */
 export interface DepoisDeTrazer {
   entraram: number;
@@ -174,4 +148,29 @@ export function trazerParaALoja(
   if (!feito) return null;
   const { novas, repetidas } = feito.valor;
   return { entraram: novas.length, jaEstavam: repetidas.length, noTrabalho: doTrabalho ? paraOTrabalhoDasTrazidas(novas, doTrabalho) : [] };
+}
+
+/**
+ * As obras de um trabalho novo que veio de um arquivo (as citações do Pandoc ligadas ao .bib, 16c) entram na
+ * biblioteca da pessoa pelo mesmo caminho de trazer um .bib (`trazerParaABiblioteca`): a obra que já está na
+ * biblioteca (a mesma regra de repetida da 5f-2a) não se repete. Nos dois casos, a cópia do trabalho fica ligada
+ * à da biblioteca e continua com o código que as citações do trabalho usam. Nulo quando a biblioteca não está pronta.
+ */
+export function ligarAsObrasDoTrabalhoNovo(loja: Pick<LojaDaBiblioteca, "mudar">, obras: readonly Referencia[], agora = new Date().toISOString()): Referencia[] | null {
+  const feito = loja.mudar((b) => {
+    let biblioteca = b;
+    const saida: Referencia[] = [];
+    for (const obra of obras) {
+      const igual = jaNaBiblioteca(biblioteca, obra);
+      if (igual) {
+        saida.push(paraOTrabalho(igual, obra.id));
+        continue;
+      }
+      const r = trazerParaABiblioteca(biblioteca, [obra], agora);
+      biblioteca = r.biblioteca;
+      saida.push(paraOTrabalho(r.novas[0], obra.id));
+    }
+    return { biblioteca, valor: saida };
+  });
+  return feito?.valor ?? null;
 }

@@ -24,7 +24,8 @@
 // aceitas (o texto que a pessoa vê em "Final"; decisão do Claude, 16b), e a conferência avisa.
 
 import { strFromU8, unzipSync } from "fflate";
-import { comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type MarcaDeFora, type NotaDeFora, type ObraDeFora, type PedacoDeFora } from "./forma";
+import { comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
+import { ObrasDoWord, type ObraDoPlugin } from "./citacoes-do-word";
 
 /** O arquivo não é um .docx que dê para ler (estragado, de outro tipo ou com senha). */
 export class DocxQueNaoAbre extends Error {
@@ -48,7 +49,8 @@ export function lerDocx(bytes: Uint8Array): { documento: DocumentoDeFora; titulo
   const blocos = leitor.corpo(corpo);
   leitor.cabecalhosERodapes();
   const titulo = leitor.tituloDoDocumento ?? pacote.tituloDasPropriedades();
-  return { documento: { blocos, avisos: leitor.avisos }, ...(titulo ? { titulo } : {}) };
+  const obras = leitor.obrasDoWord.obras;
+  return { documento: { blocos, avisos: leitor.avisos, ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -382,7 +384,8 @@ function jsonDoMendeleyCite(etiqueta: string): DadosDaCitacao | null {
 }
 
 /** A citação na forma comum: cada obra com o lugar, o texto antes e depois e o "suprimir autor". */
-function citacaoDeFora(dados: DadosDaCitacao | null, programa: string, texto: string): CitacaoDeFora {
+/** O texto e as obras de uma citação do plugin, como ele os guardou no JSON. */
+function itensDaCitacao(dados: DadosDaCitacao | null, programa: string, texto: string): { itens: ObraDoPlugin[]; texto: string } {
   const j = dados?.json ?? {};
   const itens = Array.isArray(j.citationItems) ? (j.citationItems as Array<Record<string, unknown>>) : [];
   const textoDaCitacao =
@@ -390,7 +393,7 @@ function citacaoDeFora(dados: DadosDaCitacao | null, programa: string, texto: st
     textoDe((j.properties as Record<string, unknown> | undefined)?.plainCitation) ||
     textoDe((j.mendeley as Record<string, unknown> | undefined)?.formattedCitation) ||
     textoDe((j.manualOverride as Record<string, unknown> | undefined)?.citeprocText);
-  const obras: ObraDeFora[] = itens
+  const obras: ObraDoPlugin[] = itens
     .filter((it) => it && typeof it === "object" && it.itemData && typeof it.itemData === "object")
     .map((it) => {
       const uris = Array.isArray(it.uris) ? it.uris : Array.isArray(it.uri) ? it.uri : typeof it.uri === "string" ? [it.uri] : [];
@@ -405,7 +408,7 @@ function citacaoDeFora(dados: DadosDaCitacao | null, programa: string, texto: st
         ...(it["suppress-author"] === true || it["suppress-author"] === "true" ? { soOAno: true } : {}),
       };
     });
-  return { tipo: "citacao", programa, obras, texto: textoDaCitacao };
+  return { itens: obras, texto: textoDaCitacao };
 }
 
 const textoDe = (v: unknown): string => (typeof v === "string" ? v.replace(/<[^>]+>/g, "").trim() : typeof v === "number" ? String(v) : "");
@@ -442,6 +445,8 @@ interface MarcasDoRun {
 
 class LeitorDoDocx {
   avisos: AvisoDeFora[] = [];
+  /** As obras das citações do Zotero e do Mendeley, cada uma uma vez. */
+  readonly obrasDoWord = new ObrasDoWord((a) => this.avisar(a));
   tituloDoDocumento?: string;
   private estilos: Estilos;
   private numeracao: Numeracao;
@@ -792,7 +797,7 @@ class LeitorDoDocx {
       const dados = this.dadosDoCampo.get(c) ?? null;
       const programa = dados?.programa ?? (/ZOTERO/i.test(c.instrucao) ? "Zotero" : "Mendeley");
       if (this.gate() !== "texto") return;
-      s.push(citacaoDeFora(dados, programa, c.resultado));
+      this.citacao(dados, programa, c.resultado, s);
       return;
     }
     if (c.tipo === "link" && c.saida === s && c.inicio !== undefined) this.avisoDoLink(c.instrucao, s, c.inicio);
@@ -839,7 +844,13 @@ class LeitorDoDocx {
     this.campos.push(c);
     for (const f of filhos(conteudo)) this.emLinha(f, s);
     this.campos.pop();
-    s.push(citacaoDeFora(jsonDoMendeleyCite(etiqueta), "Mendeley", c.resultado));
+    this.citacao(jsonDoMendeleyCite(etiqueta), "Mendeley", c.resultado, s);
+  }
+
+  /** A citação do plugin, ligada às obras do documento (ou o texto dela, quando os dados não se leem). */
+  private citacao(dados: DadosDaCitacao | null, programa: string, resultado: string, s: Saida) {
+    const { itens, texto } = itensDaCitacao(dados, programa, resultado);
+    for (const p of this.obrasDoWord.citacao(programa, itens, texto)) s.push(p);
   }
 
   // -------------------------------------------------------------------------

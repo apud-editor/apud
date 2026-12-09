@@ -155,7 +155,8 @@ describe("as citações do plugin do Zotero", () => {
       { tipo: "narrativa", obra: { referencia: souza }, autor: "só o ano" },
       { tipo: "parenteses", obras: [{ referencia: silva, localizador: { tipo: "pagina", valor: "20" } }] },
     ]);
-    expect(t.conferencia.reconhecido).toMatchObject({ citacoes: 4, obras: 2 });
+    expect(t.conferencia.reconhecido).toMatchObject({ citacoes: 4, listasDeReferencias: 1 });
+    expect(t.referencias).toHaveLength(2);
   });
 
   it("cada obra entra uma vez, com os dados do Zotero (o livro e o artigo, os autores, o ano, o DOI)", async () => {

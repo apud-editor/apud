@@ -11,17 +11,18 @@ const bytes = (nome: string) => new Uint8Array(readFileSync(`${process.cwd()}/te
 const textos = (blocos: Bloco[]) => blocos.map((b) => ("trechos" in b ? textoSimples(b.trechos) : ""));
 
 describe("os formatos que o Apud abre", () => {
-  it("a janela de escolher o arquivo mostra só os que existem: o .docx (16b), o .html e o .txt", () => {
-    expect(EXTENSOES_PARA_ABRIR).toBe(".docx,.html,.htm,.txt");
+  it("a janela de escolher o arquivo mostra só os que existem (o .docx, o .html, o .txt, o Markdown e o .zip)", () => {
+    expect(EXTENSOES_PARA_ABRIR).toBe(".docx,.html,.htm,.txt,.md,.markdown,.mdown,.mkd,.zip");
+    expect(formatoParaAbrir("TCC.DOCX")?.nome).toBe("Documento do Word");
+    expect(formatoParaAbrir("nota.MD")?.nome).toBe("Markdown");
+    expect(formatoParaAbrir("Export-1a2b.zip")?.nome).toBe("Pacote com Markdown");
     expect(formatoParaAbrir("Trabalho.TXT")?.nome).toBe("Texto simples");
     expect(formatoParaAbrir("pagina.htm")?.nome).toBe("Página da web");
-    expect(formatoParaAbrir("tcc.DOCX")?.nome).toBe("Documento do Word");
     expect(formatoParaAbrir("tcc.doc")).toBeNull();
-    expect(formatoParaAbrir("notas.md")).toBeNull();
   });
 
   it("um formato que ainda não entrou, um arquivo vazio, um sem texto e um .docx estragado: o motivo em português", async () => {
-    expect(await abrirArquivo("tcc.doc", new Uint8Array([1]))).toEqual({ erro: "O Apud ainda não abre “tcc.doc”. Escolha um arquivo .docx, .html ou .txt." });
+    expect(await abrirArquivo("tcc.doc", new Uint8Array([1]))).toEqual({ erro: "O Apud ainda não abre “tcc.doc”. Escolha um arquivo .docx, .html, .txt, .md ou .zip." });
     expect(await abrirArquivo("tcc.docx", new Uint8Array([1, 2, 3]))).toEqual({ erro: "“tcc.docx” não é um documento do Word (.docx): o arquivo está estragado, tem senha ou é de outro tipo." });
     expect(await abrirArquivo("vazio.txt", new Uint8Array())).toEqual({ erro: "“vazio.txt” está vazio." });
     expect(await abrirArquivo("branco.txt", new TextEncoder().encode(" \n\n "))).toEqual({ erro: "Não achei texto em “branco.txt”." });

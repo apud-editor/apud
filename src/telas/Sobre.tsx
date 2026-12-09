@@ -36,6 +36,7 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "brotli-dec-wasm", papel: "abre o catálogo de estilos", licenca: "MIT ou Apache-2.0", endereco: "https://github.com/ustclug-dev/brotli-dec-wasm" },
   { nome: "citation-js", papel: "lê e escreve os arquivos BibTeX e RIS ao trazer e levar obras", licenca: "MIT", endereco: "https://citation.js.org" },
   { nome: "moo", papel: "ajuda a citation-js a ler o BibTeX", licenca: "BSD-3-Clause", endereco: "https://github.com/no-context/moo" },
+  { nome: "micromark, mdast e js-yaml", papel: "leem os arquivos em Markdown (o texto, as tabelas, as notas e o bloco do alto) ao abrir um como trabalho novo", licenca: "MIT", endereco: "https://github.com/syntax-tree/mdast-util-from-markdown" },
   { nome: "pdf.js", papel: "lê o texto dos PDFs que você traz, para achar o DOI e buscar a obra", licenca: "Apache-2.0", endereco: "https://mozilla.github.io/pdf.js/" },
   { nome: "ureq e rustls", papel: "o programa lê as páginas e os serviços da internet (com os certificados do Windows)", licenca: "MIT ou Apache-2.0 (ureq); Apache-2.0, ISC ou MIT (rustls); Apache-2.0 e ISC (ring)", endereco: "https://github.com/algesten/ureq" },
   { nome: "encoding_rs", papel: "lê os acentos das páginas que usam outras codificações", licenca: "Apache-2.0 ou MIT, e BSD-3-Clause", endereco: "https://github.com/hsivonen/encoding_rs" },

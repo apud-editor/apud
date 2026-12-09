@@ -56,7 +56,7 @@ describe("o que o Word põe na área de transferência", () => {
 
   it("a conferência: o comentário com o texto dele, o endereço do link, a imagem do computador de quem copiou, o subscrito e a célula com dois parágrafos", async () => {
     const { conferencia: c } = await trazer(exemplo("word.html"));
-    expect(c.reconhecido).toEqual({ titulos: 2, paragrafos: 4, citacoesLongas: 1, listas: 1, notas: 1, tabelas: 1, figuras: 0, citacoes: 0, obras: 0 });
+    expect(c.reconhecido).toEqual({ titulos: 2, paragrafos: 4, citacoesLongas: 1, listas: 1, notas: 1, tabelas: 1, figuras: 0 });
     expect(c.naoVeio).toEqual([
       { rotulo: "Comentário", ocorrencias: [{ detalhe: "Conferir a página da citação.", perto: "O acolhimento na atenção básica é discutido por…" }] },
       { rotulo: "Endereço de um link (o texto entrou, o endereço não)", ocorrencias: [{ detalhe: "portal do Ministério: https://www.gov.br/saude", perto: "Mais informações em portal do Ministério." }] },
