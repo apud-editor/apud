@@ -1,0 +1,236 @@
+// As figuras, as tabelas e as listas no Word (6b-2a), conferidas no XML do
+// .docx: a legenda com o campo SEQ do rótulo dentro do marcador da referência
+// cruzada, cada espécie com a sua sequência, a identificação embaixo, a fonte,
+// os fios e as junções da tabela, a largura das colunas, a nota numa célula,
+// e as listas de ilustrações e de tabelas (listas.ts).
+
+import { strFromU8, unzipSync } from "fflate";
+import { describe, expect, it } from "vitest";
+import { pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
+import type { Tabela } from "../documento/modelo";
+import { formaResolvida } from "../forma";
+import { carregarNorma } from "../../scripts/prova-lib";
+import { documentoParaWordComLista } from "./com-lista";
+import { comAsListasArrumadas, tituloEmTrechos } from "./listas";
+import { sequenciaDoRotulo } from "./ilustracoes";
+import { larguraDoTexto } from "./largura-do-texto";
+
+async function montar(p: Pedido) {
+  const arquivos = unzipSync(await documentoParaWordComLista(p.doc, p.modelo, { csl: p.opcoes.csl }));
+  const ler = (nome: string) => (arquivos[nome] ? strFromU8(arquivos[nome]) : "");
+  return { documento: ler("word/document.xml"), estilos: ler("word/styles.xml"), notas: ler("word/footnotes.xml"), arquivos };
+}
+
+const PARAGRAFO = /<w:p\b[^>]*>(?:(?!<\/w:p>)[\s\S])*<\/w:p>/g;
+const paragrafos = (xml: string) => [...xml.matchAll(PARAGRAFO)].map((m) => m[0]);
+/** O texto de um pedaço do XML (os `w:t`). */
+const texto = (xml: string) => [...xml.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join("");
+/** As legendas do documento, pelo estilo. */
+const legendas = (xml: string) => paragrafos(xml).filter((p) => /<w:pStyle w:val="Legenda(?:DaIlustracao|DaTabela)"\/>/.test(p));
+/** As tabelas do documento (a de fora; o Apud não põe tabela dentro de tabela). */
+const tabelas = (xml: string) => [...xml.matchAll(/<w:tbl>[\s\S]*?<\/w:tbl>/g)].map((m) => m[0]);
+
+describe("a legenda no Word", () => {
+  it("o rótulo e o número dentro do marcador da referência cruzada, o número num campo SEQ do rótulo, já escrito", async () => {
+    const { documento } = await montar(pedidoDoCaso("prova-abnt"));
+    const [figura, tabela] = legendas(documento);
+    expect(figura).toContain(`<w:pStyle w:val="LegendaDaIlustracao"/>`);
+    expect(figura).toMatch(
+      /<w:bookmarkStart w:name="_apud_ilustracao_1" w:id="(\d+)"\/><w:r><w:t xml:space="preserve">Figura <\/w:t><\/w:r><w:fldSimple w:instr="SEQ Figura \\\* ARABIC"><w:r><w:t xml:space="preserve">1<\/w:t><\/w:r><\/w:fldSimple><w:bookmarkEnd w:id="\1"\/>/,
+    );
+    expect(texto(figura)).toBe("Figura 1 – Fluxo do acolhimento no serviço");
+    expect(tabela).toContain(`<w:pStyle w:val="LegendaDaTabela"/>`);
+    expect(tabela).toContain(`SEQ Tabela \\* ARABIC`);
+    // Toda referência cruzada ("a Tabela 2") aponta para um marcador que existe (sem "Erro! Indicador não definido" ao atualizar).
+    const comReferencia = (await montar(pedidoDoCaso("tabelas-por-dentro-abnt"))).documento;
+    const alvos = [...comReferencia.matchAll(/REF (_apud_ilustracao_\d+)/g)].map((m) => m[1]);
+    expect(alvos.length).toBeGreaterThan(0);
+    for (const alvo of alvos) expect(comReferencia).toContain(`<w:bookmarkStart w:name="${alvo}"`);
+  });
+
+  it("cada espécie do modelo com a sua sequência: Fotografia 1, Mapa 1, Fotografia 2, e a figura sem espécie continua Figura 1", async () => {
+    const { documento } = await montar(pedidoDoCaso("especies-do-modelo-abnt"));
+    const campos = legendas(documento).map((p) => `${p.match(/SEQ (\S+) /)![1]} ${texto(p).split(" – ")[0]}`);
+    expect(campos.slice(0, 4)).toEqual(["Figura Figura 1", "Fotografia Fotografia 1", "Mapa Mapa 1", "Fotografia Fotografia 2"]);
+  });
+
+  it("o nome da sequência sem espaço nem sinal (o campo SEQ não os aceita)", () => {
+    expect(sequenciaDoRotulo("Figura")).toBe("Figura");
+    expect(sequenciaDoRotulo("Gráfico de barras")).toBe("Gráfico_de_barras");
+    expect(sequenciaDoRotulo("  ")).toBe("Figura");
+  });
+
+  it("por capítulo: o número do capítulo pelo campo STYLEREF do título 1, e o SEQ que recomeça a cada capítulo", async () => {
+    const { documento } = await montar(pedidoDoCaso("titulos-romanos-e-figuras-por-capitulo-abnt"));
+    const [figura] = legendas(documento);
+    expect(figura).toContain(`<w:fldSimple w:instr="STYLEREF 1 \\s">`);
+    expect(figura).toContain(`<w:fldSimple w:instr="SEQ Figura \\* ARABIC \\s 1">`);
+    expect(texto(figura).startsWith("Figura III.1 – ")).toBe(true);
+  });
+
+  it("a identificação embaixo e centralizada: a imagem, a identificação e a fonte, nessa ordem", async () => {
+    const { documento } = await montar(pedidoDoCaso("ilustracoes-identificacao-embaixo-abnt"));
+    const ps = paragrafos(documento);
+    const legenda = ps.findIndex((p) => p.includes("_apud_ilustracao_1"));
+    expect(ps[legenda - 1]).toContain(`<w:pStyle w:val="ImagemDaFigura"/>`);
+    expect(ps[legenda]).toContain(`<w:jc w:val="center"/>`);
+    expect(ps[legenda + 1]).toContain(`<w:pStyle w:val="FonteDaIlustracao"/>`);
+    expect(texto(ps[legenda + 1]).startsWith("Fonte:")).toBe(true);
+  });
+
+  it("APA: o título na linha de baixo (uma quebra no mesmo parágrafo) e a fonte dentro da nota", async () => {
+    const { documento } = await montar(pedidoDoCaso("prova-apa"));
+    const [figura] = legendas(documento);
+    expect(figura).toMatch(/<w:bookmarkEnd w:id="\d+"\/><w:r><w:br\/><\/w:r>/);
+    const ps = paragrafos(documento);
+    const depois = ps.slice(ps.indexOf(figura) + 1).find((p) => p.includes(`<w:pStyle w:val="FonteDaIlustracao"/>`))!;
+    expect(texto(depois).startsWith("Nota.")).toBe(true);
+  });
+});
+
+describe("a figura no Word", () => {
+  it("a imagem na largura do Apud e a fonte embaixo, presas à legenda (manter com o próximo)", async () => {
+    const { documento, arquivos } = await montar(pedidoDoCaso("prova-abnt"));
+    expect(Object.keys(arquivos).some((n) => n.startsWith("word/media/"))).toBe(true);
+    const ps = paragrafos(documento);
+    const legenda = ps.findIndex((p) => p.includes("_apud_ilustracao_1"));
+    expect(ps[legenda]).toContain("<w:keepNext/>");
+    expect(ps[legenda + 1]).toContain("<w:drawing>");
+    expect(ps[legenda + 1]).toContain("<w:keepNext/>");
+    expect(ps[legenda + 2]).not.toContain("<w:keepNext/>");
+  });
+});
+
+describe("a tabela no Word", () => {
+  it("ABNT (IBGE): o título e a fonte dentro da tabela, o título repetido com o cabeçalho em cada página, fios só no topo, embaixo do cabeçalho e no fim", async () => {
+    const { documento } = await montar(pedidoDoCaso("prova-abnt"));
+    const tabela = tabelas(documento).find((t) => t.includes("SEQ Tabela"))!;
+    const linhas = [...tabela.matchAll(/<w:tr>[\s\S]*?<\/w:tr>/g)].map((m) => m[0]);
+    // A linha do título e a do cabeçalho se repetem; nenhuma linha se parte entre duas páginas.
+    expect(linhas.map((l) => l.includes("<w:tblHeader/>"))).toEqual([true, true, false, false, false]);
+    expect(linhas.every((l) => l.includes("<w:cantSplit/>"))).toBe(true);
+    expect(texto(linhas[0]).startsWith("Tabela 1 – ")).toBe(true);
+    expect(texto(linhas.at(-1)!).startsWith("Fonte:")).toBe(true);
+    // Sem fios nas laterais.
+    expect(tabela).not.toMatch(/<w:(?:left|right) w:val="single"/);
+  });
+
+  it("as junções (gridSpan e vMerge), o alinhamento de cada célula e o quadro com todos os fios", async () => {
+    const { documento } = await montar(pedidoDoCaso("tabelas-por-dentro-abnt"));
+    const [primeira] = tabelas(documento);
+    expect(legendas(documento).some((p) => p.includes("SEQ Quadro \\* ARABIC"))).toBe(true);
+    expect(primeira).toMatch(/<w:gridSpan w:val="2"\/>/);
+    expect(primeira).toContain(`<w:vMerge w:val="restart"/>`);
+    expect(primeira).toMatch(/<w:vMerge\/>|<w:vMerge w:val="continue"\/>/);
+    const quadro = tabelas(documento).find((t) => t.includes("SEQ Quadro"))!;
+    expect(quadro).toMatch(/<w:left w:val="single"/);
+  });
+
+  it("a largura das colunas: em centímetros, a tabela fixa; na largura do conteúdo, o AutoAjuste do Word com a grade estimada", async () => {
+    const { documento } = await montar(pedidoDoCaso("tabelas-por-dentro-abnt"));
+    const larguras = tabelas(documento).map((t) => t.match(/<w:tblW [^>]*\/>/)![0]);
+    expect(larguras).toContain(`<w:tblW w:type="auto" w:w="0"/>`);
+    expect(larguras.some((l) => /w:type="dxa"/.test(l))).toBe(true);
+    expect(tabelas(documento).some((t) => t.includes(`<w:tblLayout w:type="fixed"/>`))).toBe(true);
+    expect(tabelas(documento).some((t) => t.includes(`<w:tblLayout w:type="autofit"/>`))).toBe(true);
+  });
+
+  it("a nota numa célula entra na conta das notas do Word, na ordem da leitura", async () => {
+    const p = pedidoDaProva("abnt.txt", {});
+    const tabela = p.doc.blocos.find((b): b is Tabela => b.tipo === "tabela")!;
+    tabela.linhas[tabela.cabecalho][0].push({ nota: { trechos: [{ texto: "Nota da célula." }] } });
+    const { documento, notas } = await montar(p);
+    const celula = tabelas(documento).find((t) => t.includes("SEQ Tabela"))!;
+    const id = celula.match(/<w:footnoteReference w:id="(\d+)"\/>/)![1];
+    expect(notas).toMatch(new RegExp(`<w:footnote w:id="${id}">[\\s\\S]*?Nota da célula\\.`));
+    // As notas do texto antes da tabela vêm antes dela; as de depois, depois.
+    const ids = [...documento.matchAll(/<w:footnoteReference w:id="(\d+)"\/>/g)].map((m) => Number(m[1]));
+    expect(ids).toEqual([...ids].sort((a, b) => a - b));
+  });
+});
+
+describe("as listas de ilustrações e de tabelas no Word", () => {
+  /** Os campos TOC das listas e as entradas de cada um (texto, com "→" no lugar do tab, e página). */
+  function listas(documento: string) {
+    const ps = paragrafos(documento);
+    const saida: { instrucao: string; estilos: string[]; entradas: string[]; xml: string[] }[] = [];
+    let atual: (typeof saida)[number] | undefined;
+    for (const p of ps) {
+      const instrucao = p.match(/<w:instrText[^>]*>(TOC [^<]*)</)?.[1];
+      if (instrucao && !instrucao.includes("\\o")) saida.push((atual = { instrucao, estilos: [], entradas: [], xml: [] }));
+      else if (instrucao) atual = undefined;
+      if (!atual) continue;
+      const pagina = p.match(/PAGEREF _Toc\d+ \\h<\/w:instrText><w:fldChar w:fldCharType="separate"\/><w:t xml:space="preserve">([^<]*)</)?.[1];
+      if (pagina) {
+        const corpo = p.slice(p.indexOf("</w:pPr>"), p.lastIndexOf(`<w:fldChar w:fldCharType="begin"/>`)).replace(/<w:instrText[^>]*>[^<]*<\/w:instrText>/g, "");
+        atual.entradas.push(`${[...corpo.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>|<w:tab\/>/g)].map((m) => m[1] ?? "→").join("")} ${pagina}`);
+        atual.estilos.push(p.match(/<w:pStyle w:val="([^"]+)"/)![1]);
+        atual.xml.push(p);
+      }
+      if (p.includes(`<w:fldChar w:fldCharType="end"/>`) && !p.includes("PAGEREF")) atual = undefined;
+    }
+    return saida;
+  }
+
+  it("a de todas, pelo estilo da legenda (junta Figura, Fotografia e Mapa); a de uma espécie, o índice de ilustrações do rótulo dela (\\c)", async () => {
+    const { documento } = await montar(pedidoDoCaso("listas-por-especie-abnt"));
+    const [todas, fotografias, mapas] = listas(documento);
+    expect(todas.instrucao).toBe(`TOC \\h \\z \\t &quot;Legenda da ilustração,9&quot;`);
+    expect(fotografias.instrucao).toBe(`TOC \\h \\z \\c &quot;Fotografia&quot;`);
+    expect(mapas.instrucao).toBe(`TOC \\h \\z \\c &quot;Mapa&quot;`);
+    expect(todas.entradas.map((e) => e.replace(/ \d+$/, ""))).toEqual([
+      "Figura 1 –→Fluxo do acolhimento no serviço→",
+      "Fotografia 1 –→Fachada do serviço→",
+      "Mapa 1 –→Território atendido→",
+      "Fotografia 2 –→Sala de espera→",
+    ]);
+    expect(fotografias.entradas.map((e) => e.split("→")[0])).toEqual(["Fotografia 1 –", "Fotografia 2 –"]);
+    expect(mapas.entradas.map((e) => e.split("→")[0])).toEqual(["Mapa 1 –"]);
+    // A de todas nos estilos do sumário (nível 9); as de uma espécie, no estilo do índice de ilustrações.
+    expect(new Set(todas.estilos)).toEqual(new Set(["TOC9"]));
+    expect(new Set(fotografias.estilos)).toEqual(new Set(["TableofFigures"]));
+    // A lista é um campo solto: sem o controle de sumário em volta (o único que fica é o do sumário).
+    expect(documento).not.toContain("Lista do Apud");
+    expect(documento.match(/<w:docPartGallery w:val="Table of Contents"\/>/g)).toHaveLength(1);
+  });
+
+  it("as páginas da lista são as da legenda, como o paginador as estima", async () => {
+    const { documento } = await montar(pedidoDoCaso("listas-por-especie-abnt"));
+    const [todas] = listas(documento);
+    const paginas = todas.entradas.map((e) => Number(e.match(/ (\d+)$/)![1]));
+    expect(paginas).toEqual([...paginas].sort((a, b) => a - b));
+    expect(paginas[0]).toBeGreaterThan(1);
+  });
+
+  it("o título numa coluna, depois do prefixo mais longo e um quarto da letra; as linhas seguintes sob a primeira letra", async () => {
+    const { documento } = await montar(pedidoDoCaso("listas-por-especie-abnt"));
+    const [todas] = listas(documento);
+    const coluna = Math.round((larguraDoTexto("Fotografia 1 – ", "Times New Roman", 12) + 3) * 20);
+    for (const e of todas.xml) {
+      expect(e).toContain(`<w:tab w:val="left" w:pos="${coluna}"/><w:tab w:val="right" w:pos="9071" w:leader="dot"/>`);
+      expect(e).toContain(`<w:ind w:left="${coluna}" w:hanging="${coluna}"/>`);
+    }
+  });
+
+  it("a lista de tabelas, pelo estilo da legenda da tabela; a figura fica na de ilustrações", async () => {
+    const p = pedidoDoCaso("prova-abnt");
+    p.doc.abertura.blocos.push({ tipo: "listaDeIlustracoes" }, { tipo: "listaDeTabelas" });
+    const { documento } = await montar(p);
+    const [ilustracoes, tabelasDaLista] = listas(documento);
+    expect(tabelasDaLista.instrucao).toBe(`TOC \\h \\z \\t &quot;Legenda da tabela,9&quot;`);
+    expect(tabelasDaLista.entradas.map((e) => e.split("→")[0])).toEqual(["Tabela 1 –"]);
+    expect(ilustracoes.entradas.map((e) => e.split("→")[0])).toEqual(["Figura 1 –"]);
+  });
+
+  it("o título da lista só com o texto: sem a citação e a nota, com o itálico", () => {
+    expect(
+      tituloEmTrechos([{ texto: "Casos de " }, { texto: "Aedes", marcas: ["italico"] }, { citacao: { id: "x", referencias: [] } } as never, { nota: { trechos: [] } }]),
+    ).toBe(`<w:r><w:t xml:space="preserve">Casos de </w:t></w:r><w:r><w:rPr><w:i/><w:iCs/></w:rPr><w:t xml:space="preserve">Aedes</w:t></w:r>`);
+  });
+
+  it("sem lista, o documento volta igual", () => {
+    const forma = formaResolvida(carregarNorma("abnt.txt", {}).modelo, undefined);
+    const xml = "<w:body><w:p><w:r><w:t>Texto</w:t></w:r></w:p></w:body>";
+    expect(comAsListasArrumadas(xml, forma, [])).toBe(xml);
+  });
+});

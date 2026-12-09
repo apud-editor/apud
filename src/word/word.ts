@@ -49,9 +49,11 @@ import {
   type Documento,
   type Epigrafe,
   type Excecoes,
+  type Figura,
   type ItemDeLista,
   type Lista,
   type Paragrafo,
+  type Tabela,
   type Titulo,
   type Trecho,
 } from "../documento/modelo";
@@ -95,6 +97,7 @@ import {
 import { imagensDoTrabalho, pontoDaCitacaoLonga } from "../conversor/elementos";
 import {
   ilustracoesPeloId,
+  numeracaoPorCapitulo,
   numerarIlustracoes,
   REFERENCIA_SEM_ALVO,
   textoDaReferencia,
@@ -151,6 +154,8 @@ import {
 } from "./medicao";
 import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
 import { imagemNoWord } from "./imagens";
+import { tituloEmTrechos, type ItemDaLista } from "./listas";
+import { figuraNoWord, sequenciaDoRotulo, tabelaNoWord, type CapituloDaIlustracao, type ContextoDasIlustracoes, type PecaDaIlustracao } from "./ilustracoes";
 import {
   ehBlocoPronto,
   quebraMaisForte,
@@ -359,7 +364,19 @@ function montar(
     notas,
     imagens: new Map(imagensDoTrabalho(doc, modelo).map((im) => [im.id, im])),
     marcas,
+    numeros,
     ...(como.abertura ? { espacos: como.abertura.espacos } : {}),
+  };
+  // As figuras e as tabelas (6b-2a, ilustracoes.ts).
+  const ilustracoes: ContextoDasIlustracoes = {
+    forma,
+    escrita,
+    imagens: contexto.imagens,
+    numeros: new Map(numeros.map((n) => [n.bloco, n])),
+    ordem: ordemDaIlustracao,
+    capitulos: numeracaoPorCapitulo(modelo)
+      ? capitulosDasIlustracoes(doc, forma, dentroDeParte)
+      : new Map(),
   };
   // A seção de cada folha em faixas e a soma das frações dela (para a medição).
   const folhasEmFaixas: { elemento: number; secao: SecaoDoWord; fracoes: number }[] = [];
@@ -556,6 +573,45 @@ function montar(
     notas.novaSecao(dasNotas || !fimDoTrabalho || notasDoTrabalhoSairam);
   }
 
+  /** As peças de uma figura ou tabela: os parágrafos (com o Espaço e a quebra de cima no primeiro) e a tabela. */
+  function porAsPecas(pecas: PecaDaIlustracao[]) {
+    for (const p of pecas) {
+      if (ehBlocoPronto(p)) saida.paragrafos.push(p);
+      else por(p);
+    }
+  }
+
+  /**
+   * A figura ou a tabela que ocupa as duas colunas (3n-1a, ideia 36; decisão da 6b-2a): uma seção contínua de uma
+   * coluna em volta dela. O Word fecha as colunas de cima (as duas ficam da mesma altura), põe a ilustração na
+   * largura do texto e recomeça as duas colunas embaixo. As seções continuam a numeração das notas, e as notas de
+   * fim passam adiante (a ilustração não fecha o capítulo).
+   */
+  function emUmaColuna(escrever: () => void) {
+    if (saida.paragrafos.length) {
+      if (notas.fim) saida.semNotasDeFim = true;
+      saida = {
+        parte: "texto",
+        paragrafos: [],
+        quebra: "continua",
+        continuaAsNotas: true,
+        ...(saida.secao ? { secao: saida.secao } : {}),
+      };
+      secoes.push(saida);
+    }
+    saida.umaColuna = true;
+    if (notas.fim) saida.semNotasDeFim = true;
+    escrever();
+    saida = {
+      parte: "texto",
+      paragrafos: [],
+      quebra: "continua",
+      continuaAsNotas: true,
+      ...(saida.secao ? { secao: saida.secao } : {}),
+    };
+    secoes.push(saida);
+  }
+
   // As seções das páginas em branco que não contam (a seguinte recomeça no número delas, que o paginador estima).
   const secoesBrancas: SecaoDoWord[] = [];
   /**
@@ -684,6 +740,17 @@ function montar(
       case "referencias":
         referenciasParaWord(b);
         break;
+      case "figura":
+      case "tabela": {
+        const pecas =
+          b.tipo === "figura"
+            ? figuraNoWord(b, ilustracoes)
+            : tabelaNoWord(b, ilustracoes);
+        if (b.duasColunas && forma.pagina.colunas.duas)
+          emUmaColuna(() => porAsPecas(pecas));
+        else porAsPecas(pecas);
+        break;
+      }
       case "referenciaDaObra": {
         const existe = doc.referencias.some((x) => x.id === b.obra);
         if (existe && !prontas?.daObra)
@@ -789,6 +856,15 @@ function montar(
       finais.flatMap((x, k) => (x.semNotasDeFim ? [k] : [])),
     );
     MARCAS_PROPRIAS.set(documento, marcas);
+    ITENS_DAS_LISTAS.set(
+      documento,
+      numeros.map((n, k) => ({
+        marcador: marcadorDaIlustracao(k + 1),
+        sequencia: sequenciaDoRotulo(n.rotulo),
+        prefixo: `${textoDaReferencia(n)}${forma.ilustracoes.separador}`,
+        titulo: tituloEmTrechos(n.bloco.titulo),
+      })),
+    );
     return documento;
   }
 
@@ -1192,11 +1268,47 @@ function semOFinal(trechos: Trecho[], final: string): Trecho[] | undefined {
   ];
 }
 
+/**
+ * De onde vem o número do capítulo de cada figura e tabela, na numeração por
+ * capítulo (6b-2a; a conta é a de `numerarIlustracoes`): do campo STYLEREF,
+ * quando o capítulo de cima é numerado pelo Word; escrito, antes do primeiro
+ * capítulo, num apêndice ou anexo e num capítulo com o número escrito.
+ */
+function capitulosDasIlustracoes(
+  doc: Documento,
+  forma: FormaResolvida,
+  dentroDeParte: Set<Bloco>,
+): Map<Figura | Tabela, CapituloDaIlustracao> {
+  const saida = new Map<Figura | Tabela, CapituloDaIlustracao>();
+  let parte = false;
+  let capitulo = 0;
+  let pelaWord = false;
+  for (const b of doc.blocos) {
+    if (b.tipo === "titulo" && b.nivel === 1 && !parte && temConteudo(b.trechos)) {
+      const numera = forma.titulos.doNivel(1, b.excecoes).numeraSozinho;
+      if (numera) capitulo++;
+      pelaWord = numera && !dentroDeParte.has(b);
+    } else if (ehParteDepoisDoTexto(b)) {
+      parte = true;
+    } else if (b.tipo === "glossario" || b.tipo === "indice" || b.tipo === "referencias") {
+      parte = false;
+      capitulo = 0;
+      pelaWord = false;
+    } else if (b.tipo === "figura" || b.tipo === "tabela") {
+      saida.set(b, !parte && capitulo > 0 && pelaWord ? "campo" : "escrito");
+    }
+  }
+  return saida;
+}
+
 /** As seções (pela ordem) cujas notas de fim vão para o fim da seção seguinte (o `w:noEndnote`, que a `docx` não escreve; pos.ts). */
 const SEM_NOTAS_DE_FIM = new WeakMap<Document, number[]>();
 
 /** As marcas próprias das notas das afiliações (*, †...), pela ordem das chamadas (pos.ts). */
 const MARCAS_PROPRIAS = new WeakMap<Document, string[]>();
+
+/** As legendas que as listas de ilustrações e de tabelas escrevem (listas.ts). */
+const ITENS_DAS_LISTAS = new WeakMap<Document, ItemDaLista[]>();
 
 /** O texto de um título, sem as notas (o resultado do campo do título da seção, como o PDF o mostra). */
 function textoDoTitulo(trechos: Trecho[]): string {
@@ -1246,5 +1358,6 @@ export async function documentoParaWord(
   return depoisDeMontar(bytes, formaResolvida(modelo, doc.dados.idioma), {
     semNotasDeFim: SEM_NOTAS_DE_FIM.get(documento) ?? [],
     marcas: MARCAS_PROPRIAS.get(documento) ?? [],
+    itens: ITENS_DAS_LISTAS.get(documento) ?? [],
   });
 }

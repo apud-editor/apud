@@ -39,8 +39,8 @@ export const BLOCOS_DO_TYPST: ReadonlySet<string> = new Set<Bloco["tipo"]>([
 
 /**
  * Os blocos que o conversor do Word sabe escrever (6a-2: o texto; 6b-1b: a
- * página em branco). As figuras e as tabelas entram na 6b-2, com as partes
- * depois do texto (o apêndice, o anexo, o glossário e o índice); até lá, saem
+ * página em branco; 6b-2a: as figuras e as tabelas). As partes depois do texto
+ * (o apêndice, o anexo, o glossário e o índice) entram na 6b-2b; até lá, saem
  * com o aviso.
  */
 export const BLOCOS_DO_WORD: ReadonlySet<string> = new Set<Bloco["tipo"]>([
@@ -54,6 +54,8 @@ export const BLOCOS_DO_WORD: ReadonlySet<string> = new Set<Bloco["tipo"]>([
   "citacaoLonga",
   "epigrafe",
   "paginaEmBranco",
+  "figura",
+  "tabela",
 ]);
 
 /**

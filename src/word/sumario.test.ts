@@ -41,7 +41,7 @@ describe("o sumário no Word", () => {
     expect(sumario).toContain(`TOC \\h \\o &quot;1-5&quot; \\t &quot;Título sem número,1&quot;`);
     expect(sumario).not.toContain("w:dirty");
     expect(configuracoes).not.toContain("updateFields");
-    // 2.2 cai na página 9 no Word e na 10 no PDF: as figuras e as tabelas ainda não saem no Word (6b-2).
+    // Com a figura e a tabela (6b-2a), 2.2 cai na página 10, como no PDF.
     expect(entradas(sumario).map((e) => `${e.texto} ${e.pagina}`)).toEqual([
       "1→Introdução→ 8",
       "2→Desenvolvimento→ 9",
@@ -50,9 +50,9 @@ describe("o sumário no Word", () => {
       "2.1.1.1→Escuta inicial→ 9",
       "2.1.1.1.1→Primeiros contatos→ 9",
       "2.1.1.2→Encaminhamento→ 9",
-      "2.2→O acolhimento como prática clínica→ 9",
-      "3→Considerações finais→ 11",
-      "→REFERÊNCIAS→ 12",
+      "2.2→O acolhimento como prática clínica→ 10",
+      "3→Considerações finais→ 12",
+      "→REFERÊNCIAS→ 13",
     ]);
     // Cada título tem o marcador para onde a entrada leva.
     expect(documento.match(/<w:bookmarkStart w:name="_Toc\d+"/g)).toHaveLength(10);
@@ -112,6 +112,34 @@ describe("o sumário no Word", () => {
     expect(sumarioDe(documento)).not.toContain(`w:hanging`);
     const corpo = documento.slice(documento.indexOf("</w:sdt>"));
     expect(corpo).toMatch(/Escuta inicial<\/w:t>[\s\S]{0,300}<w:t xml:space="preserve">\.<\/w:t>/);
+  });
+
+  it("(pendência 19) o título com destaque “só este” sai no sumário com o destaque dele, o número e o título; a ligação e a página, sem", async () => {
+    const p = pedidoDaProva("abnt.txt", {});
+    const introducao = p.doc.blocos.find((b) => b.tipo === "titulo" && b.nivel === 1);
+    if (introducao?.tipo !== "titulo") throw new Error("falta o título");
+    introducao.excecoes = { destaque: "itálico" };
+    const lista = entradas(sumarioDe((await montar(p)).documento));
+    const primeira = lista[0].xml;
+    const itálico = `<w:rPr><w:b w:val="false"/><w:bCs w:val="false"/><w:i/><w:iCs/><w:caps w:val="false"/><w:u w:val="none"/></w:rPr>`;
+    expect(primeira).toContain(`<w:r>${itálico}<w:t xml:space="preserve">1</w:t></w:r><w:r><w:tab/></w:r>`);
+    expect(primeira).toContain(`<w:r>${itálico}<w:t xml:space="preserve">Introdução</w:t></w:r>`);
+    expect(primeira).toMatch(/<w:r><w:rPr><w:b w:val="0"\/>[^]*?<\/w:rPr><w:tab\/><\/w:r><w:r><w:rPr><w:b w:val="0"\/>/);
+    // Os outros títulos ficam com o destaque do nível (o estilo).
+    expect(lista[1].xml).not.toContain("<w:i/>");
+  });
+
+  it("(pendência 19) no nível a que o sumário dá um destaque próprio, o “só este” do título não entra no sumário (como no PDF)", async () => {
+    const p = pedidoDoCaso("sumario-com-destaque-e-recuo-abnt");
+    const secao = p.doc.blocos.find((b) => b.tipo === "titulo" && b.nivel === 2);
+    if (secao?.tipo !== "titulo") throw new Error("falta o título");
+    secao.excecoes = { destaque: "itálico" };
+    const { documento } = await montar(p);
+    const lista = entradas(sumarioDe(documento));
+    const doNivel2 = lista.find((e) => e.estilo === "TOC2")!;
+    expect(doNivel2.xml).not.toContain("<w:i/>");
+    // No texto, o título continua com o destaque dele.
+    expect(documento.slice(documento.indexOf("</w:sdt>"))).toMatch(/<w:pStyle w:val="Heading2"\/>(?:(?!<\/w:p>)[^])*?<w:i\/>/);
   });
 
   it("o título de dentro de um apêndice sai no texto e não no sumário", async () => {

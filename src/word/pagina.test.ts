@@ -388,9 +388,10 @@ describe("a imagem de fundo", () => {
     expect(cabecalhos[0]).toMatch(
       /<wp:positionV relativeFrom="page">\s*<wp:posOffset>1566000<\/wp:posOffset>/,
     );
+    // A imagem de fundo uma vez só, para todas as seções; a outra é a da figura (6b-2a).
     expect(
       Object.keys(arquivos).filter((n) => n.startsWith("word/media/")),
-    ).toHaveLength(1);
+    ).toHaveLength(2);
   });
 
   it("só na capa, dentro das margens, em frente e verso: só o cabeçalho da capa tem a imagem, e o do verso com as margens trocadas", async () => {
@@ -440,9 +441,9 @@ describe("as duas colunas", () => {
   it("o artigo: a Abertura no alto da primeira página numa coluna, e o texto em duas colunas logo abaixo, numa seção contínua", async () => {
     const p = doCaso("duas-colunas-artigo-abnt");
     const s = secoes((await partes(p)).documento);
-    expect(s).toHaveLength(2);
-    expect(s[0].xml).not.toMatch(/<w:cols[^>]*w:num="2"/);
-    expect(s[1].tipo).toBe("continuous");
+    // 6b-2a: a figura e a tabela que ocupam as duas colunas, cada uma numa seção contínua de uma coluna.
+    expect(s.map((x) => (/<w:cols[^>]*w:num="2"/.test(x.xml) ? 2 : 1))).toEqual([1, 2, 1, 2, 1, 2]);
+    expect(s.slice(1).every((x) => x.tipo === "continuous")).toBe(true);
     // 0,8 cm entre as colunas (454 twips).
     expect(s[1].xml).toMatch(
       /<w:cols[^>]*w:space="454"[^>]*w:num="2"|<w:cols[^>]*w:num="2"[^>]*w:space="454"/,
@@ -461,7 +462,7 @@ describe("as duas colunas", () => {
       numero: true,
       alinhamento: "right",
     });
-    expect(s[1].cabecalhos).toEqual([]);
+    expect(s.slice(1).every((x) => !x.cabecalhos.length)).toBe(true);
   });
 });
 

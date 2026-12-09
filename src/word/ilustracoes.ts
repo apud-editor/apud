@@ -1,0 +1,431 @@
+// As figuras e as tabelas no Word (6b-2a; o PDF: `figuraParaTypst`,
+// `tabelaParaTypst` e `identificacao`, typst.ts). O conversor lê só a forma
+// resolvida (forma/ilustracoes.ts e forma/tabelas.ts) e a mesma conta dos
+// números (modelos/ilustracoes.ts).
+//
+// - A identificação ("Figura 1 – Título") é a legenda do Word: um parágrafo no
+//   estilo "Legenda da ilustração" (ou "Legenda da tabela"), com o rótulo e o
+//   número dentro do marcador `_apud_ilustracao_<k>` (o alvo da referência
+//   cruzada, corrido.ts) e o número num campo SEQ do rótulo da espécie (SEQ
+//   Fotografia, SEQ Mapa), com o número já escrito: o Word não pergunta nada ao
+//   abrir, e "Atualizar campos" refaz a conta. Na numeração por capítulo, o
+//   número do capítulo é um campo STYLEREF do "Título 1" quando o capítulo é
+//   numerado pelo Word; nos outros lugares (antes do primeiro capítulo, num
+//   apêndice), ele vai escrito, e o SEQ recomeça no número certo (\r).
+// - Em cima ou embaixo da ilustração (3n-2a), com o alinhamento da
+//   identificação e o da fonte; o título e a fonte na largura da ilustração
+//   (ABNT: recuos dos dois lados, ou só à direita) ou na do texto (APA).
+// - A figura: a imagem na largura do Apud (a escolhida, ou a da imagem até a
+//   largura do texto, `larguraPadrao`), dentro da linha, no meio ou à esquerda.
+//   Um PDF chega desenhado (6b-1c); um formato que o Word não aceita (o SVG)
+//   ou uma imagem que falta deixam uma linha no lugar, como o PDF.
+// - A tabela: a largura de cada coluna (`larguraDasColunas`: fixa, na largura
+//   do texto ou "AutoAjuste ao conteúdo"), os fios (`fiosDaTabela`: todos, ou
+//   os do IBGE, nas bordas das células, como a prova do Word), as junções, o
+//   alinhamento das células, a letra e a entrelinha, o cabeçalho que se repete
+//   em cada página. Com a continuidade do IBGE (8.3), o número e o título vão
+//   numa linha do cabeçalho que se repete, como no PDF; o "(continua)" não tem
+//   recurso no Word e sai simplificado, com a linha na janela Exportar.
+// - O que fica junto: a identificação, a imagem e a fonte não se separam
+//   ("manter com o próximo"); a linha de cima de uma tabela não se separa da
+//   tabela, e a última linha da tabela não se separa da fonte.
+// - O espaço antes e depois da ilustração vai no primeiro e no último parágrafo
+//   dela; quando a ponta é a própria tabela, num parágrafo de 1 pt (o Word não
+//   tem espaço antes de uma tabela, e duas tabelas seguidas se juntariam).
+
+import {
+  AlignmentType,
+  Bookmark,
+  BorderStyle,
+  ImageRun,
+  LineRuleType,
+  Paragraph,
+  SimpleField,
+  Table,
+  TableCell,
+  TableLayoutType,
+  TableRow,
+  TextRun,
+  UnderlineType,
+  VerticalMergeType,
+  WidthType,
+  type IRunOptions,
+  type ITableCellBorders,
+  type ParagraphChild,
+} from "docx";
+import { ehCitacao, ehTexto, type Figura, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
+import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
+import type { FormaResolvida } from "../forma";
+import type { FormaDaIlustracao } from "../forma/ilustracoes";
+import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
+import { fiosDaTabela, larguraDasColunas } from "../forma/tabelas";
+import { larguraPadrao } from "../conversor/elementos";
+import type { NumeroDaIlustracao } from "../modelos/ilustracoes";
+import { corrido, marcadorDaIlustracao, type Escrita } from "./corrido";
+import { espacoEmTwips, ESTILOS } from "./estilos";
+import { imagemNoWord } from "./imagens";
+import { larguraDoTexto } from "./largura-do-texto";
+import { alinhamento, entrelinha, meiosPontos, twipsDeCm, twipsDePontos } from "./medidas";
+import type { ParagrafoDoWord } from "./secoes";
+
+/** O texto de uma célula, sem as marcas (as citações já montadas), para a largura estimada. */
+function textoSimples(trechos: Trecho[], e: Escrita): string {
+  return trechos.map((t) => (ehCitacao(t) ? e.citacoes.montada(t.citacao).pedacos.map((p) => p.texto).join("") : ehTexto(t) ? t.texto : "")).join("");
+}
+
+/** O que a ilustração vira no Word: parágrafos e, na tabela, a tabela do Word. */
+export type PecaDaIlustracao = ParagrafoDoWord | Table;
+
+/** De onde vem o número do capítulo de uma ilustração, na numeração por capítulo. */
+export type CapituloDaIlustracao =
+  /** Do "Título 1" de cima, numerado pelo Word (o campo STYLEREF). */
+  | "campo"
+  /** Escrito: antes do primeiro capítulo ("0"), num apêndice ou anexo ("A"), num capítulo com o número escrito. */
+  | "escrito";
+
+export interface ContextoDasIlustracoes {
+  forma: FormaResolvida;
+  escrita: Escrita;
+  imagens: Map<string, Imagem>;
+  /** O número de cada figura e tabela (modelos/ilustracoes.ts). */
+  numeros: Map<Figura | Tabela, NumeroDaIlustracao>;
+  /** A posição de cada uma na ordem do texto, a partir de 1 (o marcador da referência cruzada). */
+  ordem: Map<Figura | Tabela, number>;
+  /** Na numeração por capítulo, de onde vem o número do capítulo de cada uma (sem ela, vazio). */
+  capitulos: Map<Figura | Tabela, CapituloDaIlustracao>;
+}
+
+/** Pixels (a 96 por polegada, a medida das imagens no Word) de um centímetro. */
+const PIXELS_POR_CM = 96 / 2.54;
+
+/** A borda de meio ponto do Word, e nenhuma. */
+const FIO = { style: BorderStyle.SINGLE, size: 4, color: "auto" } as const;
+const SEM_FIO = { style: BorderStyle.NONE, size: 0, color: "auto" } as const;
+const SEM_BORDAS: ITableCellBorders = { top: SEM_FIO, bottom: SEM_FIO, left: SEM_FIO, right: SEM_FIO };
+
+/**
+ * O nome da sequência do Word de um rótulo ("Figura", "Fotografia"): o rótulo,
+ * com o que não é letra, algarismo ou "_" trocado por "_" (o campo SEQ não
+ * aceita espaço no nome).
+ */
+export const sequenciaDoRotulo = (rotulo: string): string => rotulo.trim().replace(/[^\p{L}\p{N}_]+/gu, "_") || "Figura";
+
+/** As marcas de um destaque, todas escritas (para valer por cima do estilo da legenda). */
+function destaqueEscrito(d: Destaque): IRunOptions {
+  return {
+    bold: d.negrito,
+    italics: d.italico,
+    underline: { type: d.sublinhado ? UnderlineType.SINGLE : UnderlineType.NONE },
+  };
+}
+
+/** Sem destaque nenhum, escrito (o separador entre o número e o título, como no PDF). */
+const SEM_DESTAQUE: IRunOptions = { bold: false, italics: false, underline: { type: UnderlineType.NONE } };
+
+/** Um texto sem nada escrito (só espaços ou vazio). */
+const temTexto = (trechos: Trecho[] | undefined): boolean => !!trechos?.some((t) => !ehTexto(t) || t.texto.trim());
+
+/** O espaço de 0,3 da letra (em twips), entre a imagem ou o último fio e o rodapé, como no PDF. */
+const respiro = (tamanho: number): number => twipsDePontos(0.3 * tamanho);
+
+/**
+ * O rótulo e o número ("Figura 1", "Figura 2.1"), dentro do marcador da
+ * referência cruzada: o número num campo SEQ do rótulo, com o resultado já
+ * escrito; na numeração por capítulo, o capítulo (o campo STYLEREF ou escrito),
+ * o ponto e o SEQ que recomeça a cada "Título 1" (ou no número certo, \r).
+ */
+function numeroDaLegenda(b: Figura | Tabela, c: ContextoDasIlustracoes): ParagraphChild {
+  const n = c.numeros.get(b)!;
+  const seq = sequenciaDoRotulo(n.rotulo);
+  const capitulo = c.capitulos.get(b);
+  const filhos: ParagraphChild[] = [new TextRun(`${n.rotulo} `)];
+  if (!capitulo) {
+    filhos.push(new SimpleField(`SEQ ${seq} \\* ARABIC`, String(n.numero)));
+  } else {
+    const prefixo = n.numeroEscrito.slice(0, n.numeroEscrito.lastIndexOf("."));
+    filhos.push(capitulo === "campo" ? new SimpleField("STYLEREF 1 \\s", prefixo) : new TextRun(prefixo), new TextRun("."));
+    filhos.push(new SimpleField(capitulo === "campo" ? `SEQ ${seq} \\* ARABIC \\s 1` : `SEQ ${seq} \\* ARABIC \\r ${n.numero}`, String(n.numero)));
+  }
+  return new Bookmark({ id: marcadorDaIlustracao(c.ordem.get(b)!), children: filhos });
+}
+
+/** Os recuos que deixam um parágrafo na largura da ilustração (ABNT): a sobra dos dois lados (no meio) ou à direita. */
+function naLargura(larguraCm: number | undefined, f: FormaDaIlustracao, c: ContextoDasIlustracoes): ParagrafoDoWord {
+  const texto = c.forma.ilustracoes.larguraDoTexto;
+  if (larguraCm === undefined || !c.forma.ilustracoes.naLarguraDaIlustracao || larguraCm >= texto - 0.005) return {};
+  const sobra = twipsDeCm(texto - larguraCm);
+  return { indent: { firstLine: 0, ...(f.centralizada ? { left: Math.round(sobra / 2), right: sobra - Math.round(sobra / 2) } : { left: 0, right: sobra }) } };
+}
+
+/** O alinhamento de um parágrafo, só quando não é o do estilo. */
+const alinhado = (nome: string, doEstilo: string): ParagrafoDoWord => (nome === doEstilo ? {} : { alignment: alinhamento(nome) });
+
+/**
+ * A identificação: "Figura 1 – Título" numa linha só, ou "Figura 1" e o título
+ * na linha de baixo (APA, uma quebra de linha no mesmo parágrafo, para a lista
+ * achar a legenda inteira). O número leva o destaque do estilo da legenda; o
+ * título, o dele; o separador, nenhum.
+ */
+function legenda(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustracoes, titulo: ParagraphChild[]): ParagrafoDoWord {
+  const il = c.forma.ilustracoes;
+  const n = c.numeros.get(b)!;
+  const estilo = n.lista === "tabelas" ? ESTILOS.legendaDaTabela : ESTILOS.legendaDaIlustracao;
+  const depois: ParagraphChild[] = !titulo.length ? [] : il.tituloNaLinhaDeBaixo ? [new TextRun({ break: 1 }), ...titulo] : [new TextRun({ text: il.separador, ...SEM_DESTAQUE }), ...titulo];
+  return { style: estilo, ...alinhado(f.legenda.alinhamentoDaIdentificacao, il.legenda.alinhamentoDaIdentificacao), children: [numeroDaLegenda(b, c), ...depois] };
+}
+
+/** O título da identificação, com o destaque dele (escrito por cima do destaque do número, que é o do estilo). */
+const tituloDaLegenda = (b: Figura | Tabela, c: ContextoDasIlustracoes): ParagraphChild[] =>
+  temTexto(b.titulo) ? corrido(b.titulo, c.escrita, destaqueEscrito(c.forma.ilustracoes.destaqueDoTitulo)) : [];
+
+/**
+ * A fonte e a nota, embaixo: "Fonte: ..." e depois a nota, ou "Nota. ... Fonte"
+ * (a fonte dentro da nota, APA), na letra e na entrelinha do rodapé, cada uma
+ * com o respiro de cima.
+ */
+function rodape(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustracoes): ParagrafoDoWord[] {
+  const il = c.forma.ilustracoes;
+  const fonte: ParagraphChild[] = b.fontePropria ? (il.fonteSua ? [new TextRun(il.fonteSua)] : []) : temTexto(b.fonte) ? corrido(b.fonte, c.escrita) : [];
+  const nota: ParagraphChild[] = b.nota && temTexto(b.nota) ? corrido(b.nota, c.escrita) : [];
+  const paragrafo = (filhos: ParagraphChild[]): ParagrafoDoWord => ({
+    style: ESTILOS.fonteDaIlustracao,
+    ...alinhado(f.legenda.alinhamentoDaFonte, il.legenda.alinhamentoDaFonte),
+    spacing: { before: respiro(emPontos(il.tamanhoDoRodape)) },
+    children: filhos,
+  });
+  if (il.fonteDentroDaNota) {
+    const corpo = [...nota, ...(nota.length && fonte.length ? [new TextRun(" ")] : []), ...fonte];
+    return corpo.length ? [paragrafo([new TextRun({ text: il.rotuloDaNota, ...destaqueEscrito(il.destaqueDoRotuloDaNota) }), new TextRun(" "), ...corpo])] : [];
+  }
+  return [...(fonte.length ? [paragrafo([new TextRun(`${il.rotuloDaFonte} `), ...fonte])] : []), ...(nota.length ? [paragrafo(nota)] : [])];
+}
+
+/** O parágrafo de 1 pt que leva o espaço antes ou depois de uma tabela na ponta da ilustração. */
+const espacador = (antes: number, depois: number, comOProximo: boolean): ParagrafoDoWord => ({
+  style: ESTILOS.imagem,
+  spacing: { before: antes, after: depois, line: 20, lineRule: LineRuleType.EXACT },
+  ...(comOProximo ? { keepNext: true } : {}),
+  children: [],
+});
+
+/**
+ * O espaço antes e depois da ilustração e o que fica junto: o primeiro e o
+ * último parágrafo levam o espaço (a tabela na ponta ganha o parágrafo de 1 pt)
+ * e cada parágrafo antes do último fica com o próximo.
+ */
+function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
+  const antes = espacoEmTwips(f.espacoAntes, c.forma);
+  const depois = espacoEmTwips(f.espacoDepois, c.forma);
+  const saida = [...pecas];
+  if (saida[0] instanceof Table) saida.unshift(espacador(antes, 0, true));
+  else (saida[0] as ParagrafoDoWord).spacing = { ...(saida[0] as ParagrafoDoWord).spacing, before: ((saida[0] as ParagrafoDoWord).spacing?.before ?? 0) + antes };
+  const ultima = saida[saida.length - 1];
+  if (ultima instanceof Table) saida.push(espacador(0, depois, false));
+  else ultima.spacing = { ...ultima.spacing, after: (ultima.spacing?.after ?? 0) + depois };
+  saida.forEach((p, k) => {
+    if (!(p instanceof Table) && k < saida.length - 1) p.keepNext = true;
+  });
+  return saida;
+}
+
+/** A figura: a identificação, a imagem e a fonte, na ordem do modelo. */
+export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
+  const f = c.forma.ilustracoes.doBloco(b);
+  const il = c.forma.ilustracoes;
+  const imagem = c.imagens.get(b.imagem);
+  const porcentagem = b.largura ?? larguraPadrao(imagem, il.larguraDoTexto);
+  const larguraCm = (il.larguraDoTexto * porcentagem) / 100;
+  // A ordem das citações e das notas é a da leitura: o título, a fonte, a nota (textosDosBlocos).
+  const titulo = tituloDaLegenda(b, c);
+  const embaixo = rodape(b, f, c);
+  const recuos = naLargura(larguraCm, f, c);
+  const daLegenda = { ...legenda(b, f, c, titulo), ...recuos };
+  const daImagem: ParagrafoDoWord = { style: ESTILOS.imagem, alignment: f.centralizada ? AlignmentType.CENTER : AlignmentType.LEFT, children: imagemDaFigura(imagem, larguraCm, c) };
+  const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
+  if (f.legenda.identificacaoEmbaixo) {
+    daLegenda.spacing = { ...daLegenda.spacing, before: respiro(emPontos(c.forma.texto.tamanho)) };
+    return arrumar([daImagem, daLegenda, ...rodapes], f, c);
+  }
+  return arrumar([daLegenda, daImagem, ...rodapes], f, c);
+}
+
+/** A imagem da figura, dentro da linha, na largura dela; sem a imagem (ou num formato que o Word não aceita), uma linha no lugar. */
+function imagemDaFigura(imagem: Imagem | undefined, larguraCm: number, c: ContextoDasIlustracoes): ParagraphChild[] {
+  const noWord = imagem && imagemNoWord(imagem);
+  if (!noWord) {
+    const aviso = !imagem ? "Imagem não encontrada no arquivo" : "Imagem em SVG: ainda não sai no Word";
+    return [new TextRun({ text: aviso, size: meiosPontos(c.forma.ilustracoes.tamanhoDoRodape) })];
+  }
+  const largura = Math.round(larguraCm * PIXELS_POR_CM);
+  const altura = noWord.largura && noWord.altura ? Math.round((largura * noWord.altura) / noWord.largura) : Math.round(largura * 0.75);
+  const nome = imagem!.nome?.trim() || "Figura";
+  return [new ImageRun({ type: noWord.tipo, data: noWord.dados, transformation: { width: largura, height: altura }, altText: { name: nome, description: nome, title: nome } })];
+}
+
+/** O alinhamento de uma célula pelo nome do modelo ("à esquerda", "centralizado", "à direita"). */
+const DA_CELULA: Record<string, (typeof AlignmentType)[keyof typeof AlignmentType]> = {
+  "à esquerda": AlignmentType.LEFT,
+  centralizado: AlignmentType.CENTER,
+  "à direita": AlignmentType.RIGHT,
+};
+
+/**
+ * A tabela (e o quadro feito como tabela, 3l-1): a identificação em cima ou
+ * embaixo, a grade e a fonte. Com a continuidade do IBGE e a identificação em
+ * cima, a identificação vai na primeira linha do cabeçalho que se repete, sem
+ * fios, e a fonte na última linha, também sem fios (as duas na largura da
+ * tabela, como no PDF).
+ */
+export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
+  const { forma } = c;
+  const il = forma.ilustracoes;
+  const f = il.doBloco(b);
+  const t = f.tabela!;
+  const colunas = b.linhas[0]?.length ?? 0;
+  const corpo = b.linhas.length - b.cabecalho;
+  const dentro = !!t.continuidade && corpo > 0 && !f.legenda.identificacaoEmbaixo && colunas > 0;
+  // A ordem das citações e das notas é a da leitura: o título, as células, a fonte, a nota (textosDosBlocos).
+  const titulo = tituloDaLegenda(b, c);
+  const grade = gradeDaTabela(b, c, f);
+  const embaixo = rodape(b, f, c);
+  const largura = larguraDasColunas(b, forma.modelo);
+  const larguraCm = largura.forma === "fixa" ? largura.total : largura.ajuste === "largura do texto" ? il.larguraDoTexto : undefined;
+  const daLegenda = legenda(b, f, c, titulo);
+  if (!colunas) return arrumar([daLegenda, ...embaixo], f, c);
+  if (dentro) {
+    // A identificação na linha de cima do cabeçalho, que se repete; a fonte na de baixo; as duas sem fios nem respiro dos lados.
+    const linhaSemFios = (paragrafos: ParagrafoDoWord[], cabecalho: boolean, embaixoDela: number) =>
+      new TableRow({
+        ...(cabecalho ? { tableHeader: true } : {}),
+        cantSplit: true,
+        children: [
+          new TableCell({
+            columnSpan: colunas,
+            borders: SEM_BORDAS,
+            margins: { left: 0, right: 0, top: 0, bottom: embaixoDela },
+            children: paragrafos.map((p) => new Paragraph({ ...p, alignment: p.alignment ?? alinhamento(f.legenda.alinhamentoDaIdentificacao) })),
+          }),
+        ],
+      });
+    const linhas = [linhaSemFios([daLegenda], true, respiro(emPontos(forma.texto.tamanho))), ...grade.linhas()];
+    if (embaixo.length) linhas.push(linhaSemFios(embaixo.map((p) => ({ ...p, alignment: alinhamento(f.legenda.alinhamentoDaFonte) })), false, 0));
+    return arrumar([grade.tabela(linhas, largura, f)], f, c);
+  }
+  const recuos = naLargura(larguraCm, f, c);
+  const legendaNaLargura = { ...daLegenda, ...recuos };
+  const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
+  const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo), largura, f);
+  if (f.legenda.identificacaoEmbaixo) {
+    legendaNaLargura.spacing = { ...legendaNaLargura.spacing, before: respiro(emPontos(forma.texto.tamanho)) };
+    return arrumar([tabela, legendaNaLargura, ...rodapes], f, c);
+  }
+  return arrumar([legendaNaLargura, tabela, ...rodapes], f, c);
+}
+
+/** A grade da tabela: as linhas (o texto de cada célula escrito uma vez, na ordem da leitura) e a tabela do Word com elas. */
+function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustracao) {
+  const { forma } = c;
+  const t = f.tabela!;
+  const colunas = b.linhas[0]?.length ?? 0;
+  const mapa = mapaDaGrade(b.linhas.length, colunas, b.juncoes);
+  const juncoes = juncoesPorCelula(b.juncoes);
+  const alinhamentos = alinhamentosPorCelula(b.alinhamentos);
+  const fios = fiosDaTabela(b, forma.modelo);
+  const comFio = new Set(fios.embaixoDasLinhas);
+  const ultima = b.linhas.length - 1;
+  const tamanho = emPontos(t.tamanho);
+  const propria = !mesmaMedida(t.tamanho, forma.ilustracoes.tabela.tamanho);
+  const entrelinhaPropria = t.entrelinha !== forma.ilustracoes.tabela.entrelinha;
+  const extra: IRunOptions = propria ? { size: meiosPontos(t.tamanho) } : {};
+  // O texto das células que aparecem, escrito agora (na ordem da leitura, depois do título).
+  const textos = b.linhas.map((linha, l) => linha.map((celula, k) => (mapa[l][k].dona ? corrido(celula, c.escrita, extra) : [])));
+  // A linha de baixo da célula que começa em (l, k): a última que ela cobre.
+  const fimDaCelula = (l: number, k: number) => l + (juncoes.get(chaveDaCelula(l, k))?.linhas ?? 1) - 1;
+  // Os fios de cada pedaço de célula: em cima, só na primeira linha; embaixo, na linha de baixo da célula, quando ali há fio.
+  const fioEmbaixo = (l: number) => (fios.todos ? true : (b.cabecalho > 0 && l === b.cabecalho - 1) || l === ultima || comFio.has(l));
+  const bordas = (l0: number, l1: number, l: number): ITableCellBorders => ({
+    top: l === l0 && (fios.todos || l0 === 0) ? FIO : SEM_FIO,
+    bottom: l === l1 && fioEmbaixo(l1) ? FIO : SEM_FIO,
+    left: fios.todos ? FIO : SEM_FIO,
+    right: fios.todos ? FIO : SEM_FIO,
+  });
+  const alinhamentoDa = (l: number, k: number) => {
+    const escolhido = alinhamentos.get(chaveDaCelula(l, k));
+    if (escolhido) return DA_CELULA[escolhido] ?? AlignmentType.LEFT;
+    if (!t.alinharCelulas) return AlignmentType.LEFT;
+    return l < b.cabecalho ? AlignmentType.CENTER : k === 0 ? AlignmentType.LEFT : AlignmentType.CENTER;
+  };
+  /** As linhas da grade; `comOProximo`: a última linha fica com o parágrafo de baixo (a fonte, a legenda). */
+  const linhas = (comOProximo = false): TableRow[] =>
+    b.linhas.map((_, l) => {
+      const celulas: TableCell[] = [];
+      for (let k = 0; k < colunas; ) {
+        const pos = mapa[l][k];
+        const dona = juncoes.get(chaveDaCelula(pos.linha, pos.coluna));
+        const largura = dona?.colunas ?? 1;
+        if (!pos.dona && pos.linha === l) {
+          // Coberta por uma junção da mesma linha: a célula da esquerda já ocupa este lugar.
+          k++;
+          continue;
+        }
+        const l0 = pos.linha;
+        const l1 = pos.dona ? fimDaCelula(l, k) : fimDaCelula(pos.linha, pos.coluna);
+        const paragrafo = new Paragraph({
+          style: ESTILOS.textoDaTabela,
+          alignment: alinhamentoDa(pos.linha, pos.coluna),
+          ...(entrelinhaPropria ? { spacing: entrelinha(t.entrelinha) } : {}),
+          ...(propria ? { run: extra } : {}),
+          ...(comOProximo && l === ultima ? { keepNext: true } : {}),
+          children: pos.dona ? textos[l][k] : [],
+        });
+        celulas.push(
+          new TableCell({
+            ...(largura > 1 ? { columnSpan: largura } : {}),
+            ...(dona && dona.linhas > 1 ? { verticalMerge: pos.dona ? VerticalMergeType.RESTART : VerticalMergeType.CONTINUE } : {}),
+            borders: bordas(l0, l1, l),
+            children: [paragrafo],
+          }),
+        );
+        k += pos.dona || pos.linha !== l ? largura : 1;
+      }
+      return new TableRow({ ...(l < b.cabecalho ? { tableHeader: true } : {}), cantSplit: true, children: celulas });
+    });
+  /** A tabela do Word: a largura (fixa, a do texto ou a do conteúdo), o lugar e o respiro das células. */
+  const tabela = (rows: TableRow[], largura: ReturnType<typeof larguraDasColunas>, fd: FormaDaIlustracao) => {
+    const lado = twipsDePontos(0.4 * tamanho);
+    const cima = twipsDePontos(0.15 * tamanho);
+    const texto = twipsDeCm(forma.ilustracoes.larguraDoTexto);
+    // A largura de partida de cada coluna (o Word refaz a conta com o AutoAjuste): a do texto mais longo das
+    // células dela que não se juntam para o lado, mais o respiro dos dois lados.
+    const naturais = Array.from({ length: colunas }, (_, k) =>
+      Math.max(
+        3 * lado,
+        ...b.linhas.flatMap((linha, l) =>
+          mapa[l][k].dona && (juncoes.get(chaveDaCelula(l, k))?.colunas ?? 1) === 1 ? [twipsDePontos(larguraDoTexto(textoSimples(linha[k], c.escrita), forma.texto.fonte, tamanho, l < b.cabecalho)) + 2 * lado + 20] : [],
+        ),
+      ),
+    );
+    const proporcional = (alvo: number, de: number[]) => {
+      const soma = de.reduce((a, x) => a + x, 0) || 1;
+      return de.map((x) => Math.floor((x * alvo) / soma));
+    };
+    const soma = naturais.reduce((a, x) => a + x, 0);
+    // Na largura do texto: a primeira coluna no tamanho do conteúdo (até deixar 3 em às outras), as outras divididas.
+    const primeira = Math.min(naturais[0] ?? 0, texto - (colunas - 1) * twipsDePontos(3 * tamanho));
+    const doTexto = colunas > 1 ? [primeira, ...Array.from({ length: colunas - 1 }, () => Math.floor((texto - primeira) / (colunas - 1)))] : [texto];
+    const medidas =
+      largura.forma === "fixa"
+        ? { width: { size: twipsDeCm(largura.total), type: WidthType.DXA }, columnWidths: largura.colunas.map(twipsDeCm), layout: TableLayoutType.FIXED }
+        : largura.ajuste === "largura do texto"
+          ? { width: { size: 100, type: WidthType.PERCENTAGE }, columnWidths: doTexto, layout: TableLayoutType.AUTOFIT }
+          : { width: { size: 0, type: WidthType.AUTO }, columnWidths: soma > texto ? proporcional(texto, naturais) : naturais, layout: TableLayoutType.AUTOFIT };
+    return new Table({
+      rows,
+      ...medidas,
+      alignment: fd.centralizada ? AlignmentType.CENTER : AlignmentType.LEFT,
+      margins: { left: lado, right: lado, top: cima, bottom: cima },
+      borders: { top: SEM_FIO, bottom: SEM_FIO, left: SEM_FIO, right: SEM_FIO, insideHorizontal: SEM_FIO, insideVertical: SEM_FIO },
+    });
+  };
+  return { linhas, tabela };
+}

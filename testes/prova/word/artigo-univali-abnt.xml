@@ -2145,18 +2145,6 @@
       <w:ind w:left="1680"/>
     </w:pPr>
   </w:style>
-  <w:style w:type="paragraph" w:styleId="TOC9">
-    <w:name w:val="toc 9"/>
-    <w:basedOn w:val="Normal"/>
-    <w:next w:val="Normal"/>
-    <w:uiPriority w:val="39"/>
-    <w:semiHidden/>
-    <w:unhideWhenUsed/>
-    <w:pPr>
-      <w:spacing w:after="100"/>
-      <w:ind w:left="1920"/>
-    </w:pPr>
-  </w:style>
   <w:style w:type="character" w:styleId="Hyperlink">
     <w:name w:val="Hyperlink"/>
     <w:basedOn w:val="DefaultParagraphFont"/>
@@ -2475,6 +2463,81 @@
       <w:i/>
       <w:iCs/>
     </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="LegendaDaIlustracao">
+    <w:name w:val="Legenda da ilustração"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
+      <w:ind w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="LegendaDaTabela">
+    <w:name w:val="Legenda da tabela"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
+      <w:ind w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="FonteDaIlustracao">
+    <w:name w:val="Fonte da ilustração"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
+      <w:ind w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+    <w:rPr>
+      <w:sz w:val="20"/>
+      <w:szCs w:val="20"/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TextoDaTabela">
+    <w:name w:val="Texto da tabela"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="TextoDaTabela"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="ImagemDaFigura">
+    <w:name w:val="Imagem"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
+      <w:ind w:firstLine="0"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TableofFigures">
+    <w:name w:val="table of figures"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC9">
+    <w:name w:val="toc 9"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Header">
     <w:name w:val="header"/>

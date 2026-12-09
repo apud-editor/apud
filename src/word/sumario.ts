@@ -8,7 +8,10 @@
 // - a ligação (o pontilhado) e o número da página sem o destaque do nível;
 // - sem o ponto que fecha os títulos que correm no parágrafo (APA, níveis 4 e 5);
 // - sem os títulos de dentro do apêndice e do anexo (o Apud os marca com o
-//   nível de estrutura 9, `w:outlineLvl`, que a `docx` não olha).
+//   nível de estrutura 9, `w:outlineLvl`, que a `docx` não olha);
+// - (6b-2a) o título com destaque "só este" com o destaque dele, o número e o
+//   título (etapa 3d), menos no nível a que o sumário dá um destaque próprio
+//   (3n-2b): as marcas que o título leva escritas (word.ts) vão para a entrada.
 //
 // O Word mede a coluna com a fonte; aqui ela é estimada pela largura dos
 // algarismos, do ponto e das letras dos números romanos nas fontes do Apud
@@ -58,6 +61,37 @@ interface Entrada {
   xml: string;
   nivel: number;
   numero?: string;
+  /** O marcador do título que a entrada aponta (`_TocN`). */
+  alvo?: string;
+}
+
+/** As marcas do destaque que um título com "só este" leva escritas (no `w:rPr` do parágrafo; word.ts). */
+const MARCA_DO_DESTAQUE = /<w:(?:b|bCs|i|iCs|caps|u)\b[^>]*\/>/g;
+
+/** O destaque próprio de cada título (pelo marcador `_TocN`): as marcas escritas no parágrafo dele. */
+function destaquesProprios(xml: string): Map<string, string> {
+  const saida = new Map<string, string>();
+  for (const [p] of xml.matchAll(PARAGRAFO)) {
+    const marcador = p.match(/<w:bookmarkStart\b[^>]*w:name="(_Toc\d+)"/)?.[1];
+    if (!marcador) continue;
+    const rPr = p.match(/<w:pPr>(?:(?!<\/w:pPr>)[\s\S])*?<w:rPr>((?:(?!<\/w:rPr>)[\s\S])*)<\/w:rPr>/)?.[1];
+    const marcas = rPr?.match(MARCA_DO_DESTAQUE)?.join("");
+    if (marcas) saida.set(marcador, marcas);
+  }
+  return saida;
+}
+
+/** A entrada com o destaque do título: as marcas em cada trecho do número e do título (a ligação e a página ficam sem). */
+function comODestaque(xml: string, marcas: string): string {
+  const pPr = xml.indexOf("</w:pPr>") + "</w:pPr>".length;
+  const pagina = xml.search(/<w:r><w:rPr><w:b w:val="0"\/>[\s\S]*?<\/w:rPr><w:tab\/><\/w:r>/);
+  if (pagina < 0) return xml;
+  const meio = xml
+    .slice(pPr, pagina)
+    // O tab depois do número, num trecho só dele (sem sublinhado no espaço até o título).
+    .replace(/<\/w:t><w:tab\/><\/w:r>/g, "</w:t></w:r><w:r><w:tab/></w:r>")
+    .replace(/<w:r><w:t\b/g, `<w:r><w:rPr>${marcas}</w:rPr><w:t`);
+  return xml.slice(0, pPr) + meio + xml.slice(pagina);
 }
 
 /** As entradas do sumário, sem as de fora; o começo do campo passa para a primeira que fica. */
@@ -78,7 +112,7 @@ function entradasQueFicam(conteudo: string, fora: Set<string>): { entradas: Entr
     }
     const nivel = Number(xml.match(/<w:pStyle w:val="TOC(\d)"\/>/)?.[1] ?? 1);
     const corpo = xml.slice(xml.indexOf("</w:pPr>") + "</w:pPr>".length).replace(COMECO_DO_CAMPO, "");
-    entradas.push({ xml, nivel, numero: corpo.match(NUMERO)?.[2] });
+    entradas.push({ xml, nivel, numero: corpo.match(NUMERO)?.[2], ...(alvo ? { alvo } : {}) });
   }
   // Sem nenhuma entrada, o começo do campo fica no parágrafo que o fecha.
   return { entradas, fim: comeco ? fim.replace(/^<w:p\b[^>]*>/, (p) => p + comeco) : fim };
@@ -109,13 +143,15 @@ export function comOSumarioArrumado(xml: string, forma: FormaResolvida): string 
   const tamanho = emPontos(forma.texto.tamanho);
   const fora = marcadoresDeFora(xml);
   const final = forma.titulos.finalNaMesmaLinha;
+  const proprios = destaquesProprios(xml);
   return xml.replace(SUMARIO, (_inteiro, abre: string, conteudo: string, fecha: string) => {
     const { entradas, fim } = entradasQueFicam(conteudo, fora);
     const larguras = entradas.flatMap((e) => (e.numero ? [larguraDoNumero(e.numero, fonte, tamanho)] : []));
     const coluna = larguras.length ? Math.round((Math.max(...larguras) + tamanho / 2) * 20) : 0;
-    const paragrafos = entradas.map(({ xml: p, nivel, numero }) => {
+    const paragrafos = entradas.map(({ xml: p, nivel, numero, alvo }) => {
       let novo = semDestaqueNaPagina(final && forma.titulos.niveis[nivel - 1]?.naMesmaLinha ? semOFinal(p, final) : p);
-      if (!coluna) return novo;
+      const marcas = alvo && !f.destaquesPorNivel.has(nivel) ? proprios.get(alvo) : undefined;
+      if (!coluna) return marcas ? comODestaque(novo, marcas) : novo;
       const recuo = f.entradasRecuadas ? (nivel - 1) * twips(f.recuoDeCadaNivel) : 0;
       const onde = recuo + coluna;
       novo = novo
@@ -128,7 +164,8 @@ export function comOSumarioArrumado(xml: string, forma: FormaResolvida): string 
       const comColuna = numero
         ? resto.replace(NUMERO, (_n, link: string | undefined, n: string) => `${link ?? ""}<w:r><w:t xml:space="preserve">${n}</w:t><w:tab/></w:r>`)
         : resto.replace(/^(<w:hyperlink\b[^>]*>)?/, `$1<w:r><w:tab/></w:r>`);
-      return antes + campo + comColuna;
+      const pronta = antes + campo + comColuna;
+      return marcas ? comODestaque(pronta, marcas) : pronta;
     });
     return abre + paragrafos.join("") + fim + fecha;
   });

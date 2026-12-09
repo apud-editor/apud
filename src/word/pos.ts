@@ -18,12 +18,14 @@
 //   `w:customMarkFollows` e a marca escrita; dentro da nota, a marca no lugar
 //   do número automático (`w:footnoteRef`).
 // - (6b-1c) O sumário como o do PDF (sumario.ts).
+// - (6b-2a) As listas de ilustrações e de tabelas como as do PDF (listas.ts).
 
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { meiosPontos, twipsDeCm } from "./medidas";
+import { comAsListasArrumadas, type ItemDaLista } from "./listas";
 import { comOSumarioArrumado } from "./sumario";
 
 /** Os pontos de um centímetro. */
@@ -117,8 +119,8 @@ export function comAsMarcasNasNotas(xml: string, ids: string[], marcas: string[]
   });
 }
 
-/** O .docx pronto, com o filete das notas, o lugar das notas de fim, as margens espelhadas e o sumário arrumado. */
-export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras: { semNotasDeFim?: number[]; marcas?: string[] } = {}): Uint8Array {
+/** O .docx pronto, com o filete das notas, o lugar das notas de fim, as margens espelhadas, o sumário e as listas arrumados. */
+export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras: { semNotasDeFim?: number[]; marcas?: string[]; itens?: ItemDaLista[] } = {}): Uint8Array {
   const arquivos = unzipSync(bytes);
   const trocar = (nome: string, f: (xml: string) => string) => {
     const xml = arquivos[nome];
@@ -128,6 +130,7 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   trocar("word/endnotes.xml", (xml) => comOsSeparadores(xml, "endnote", PARAGRAFO_VAZIO));
   if (forma.notas.lugar !== "pe") trocar("word/settings.xml", comAsNotasDeFim);
   if (forma.pagina.impressa.invertidasNoVerso) trocar("word/settings.xml", comAsMargensEspelhadas);
+  trocar("word/document.xml", (xml) => comAsListasArrumadas(xml, forma, extras.itens ?? []));
   trocar("word/document.xml", (xml) => comOSumarioArrumado(xml, forma));
   if (extras.semNotasDeFim?.length) trocar("word/document.xml", (xml) => comNotasDeFimAdiante(xml, extras.semNotasDeFim!));
   if (extras.marcas?.length) {
