@@ -55,11 +55,28 @@ export function ehAtalhoDoIdioma(t: Tecla): boolean {
   return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DO_IDIOMA.codigo;
 }
 
-/** Alt+E abre a janela Exportar (6e). E de "Exportar". Ctrl+E centraliza no Word; Alt+E não briga com ele nem com o navegador. */
-export const ATALHO_DE_EXPORTAR = { codigo: "KeyE", texto: "Alt+E" };
+/**
+ * Alt+X abre a janela Exportar (6e). X de "eXportar". O Alt+E é da Estrutura (src/editor/estrutura-recolhida.ts):
+ * a 6e usou o mesmo E e os dois atalhos disparavam juntos (corrigido na 17c). Ctrl+X recorta no Word; Alt+X não briga com ele.
+ */
+export const ATALHO_DE_EXPORTAR = { codigo: "KeyX", texto: "Alt+X" };
 
 export function ehAtalhoDeExportar(t: Tecla): boolean {
   return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DE_EXPORTAR.codigo;
+}
+
+/** Alt+M liga e desliga o modo foco (17c). M de "modo". Esc também sai. */
+export const ATALHO_DO_FOCO = { codigo: "KeyM", texto: "Alt+M" };
+
+export function ehAtalhoDoFoco(t: Tecla): boolean {
+  return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DO_FOCO.codigo;
+}
+
+/** Alt+V liga e desliga o "Ver elementos" (17c). V de "ver". */
+export const ATALHO_DE_VER_ELEMENTOS = { codigo: "KeyV", texto: "Alt+V" };
+
+export function ehAtalhoDeVerElementos(t: Tecla): boolean {
+  return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DE_VER_ELEMENTOS.codigo;
 }
 
 /**

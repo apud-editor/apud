@@ -106,6 +106,16 @@ export class CitacoesNoTexto extends EventTarget {
     return this.montadas.get(no);
   }
 
+  /**
+   * O que o motor montou para cada citação do texto, na ordem do texto (a de `citacoesDoEditor`, com as de dentro das
+   * notas logo depois do número da nota). `undefined` onde a citação ainda não foi montada. `null`: sem editor. É daqui
+   * que sai o texto das citações na contagem de palavras (17c), também num estilo importado.
+   */
+  montadasNaOrdem(): Array<CitacaoMontada | undefined> | null {
+    if (!this.editor) return null;
+    return citacoesDoEditor(this.editor.state.doc).map(({ no, naNota }) => (naNota === undefined ? this.montadas.get(no) : this.montadasDasNotas.get(no)?.[naNota]));
+  }
+
   /** As citações de dentro da nota de rodapé que está no nó `no`, na ordem (14c). Vazio até a primeira montagem. */
   textosDaNota(no: NoPM): CitacaoMontada[] {
     return this.montadasDasNotas.get(no) ?? [];

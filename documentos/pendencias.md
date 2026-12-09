@@ -40,11 +40,12 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 5. **O painel da página tem cinco seções numa coluna só** (3k-2). Se ficar comprido, a revisão de usabilidade julga se a página merece um lugar próprio, como a "Configuração da página" do Word.
 6. **A barra da tabela tem muitos controles** (3l-2). Abaixo de 1180 px, os botões ficam só com o ícone; a 1000 px, ela cabe em duas linhas. Ver se parte dela vai para um menu "⋯" (por exemplo, "Fio embaixo" e "Primeira linha é o cabeçalho").
 7. **Do jeito de escrever** (3m-2 e 3m-3), para a revisão de usabilidade julgar:
-   - o aviso das exceções flutua no pé da tela, por cima do texto, e some em 10 s;
+   - o aviso das exceções flutua no pé da tela, por cima do texto, e some em 10 s (a 17c subiu o aviso de 24 para 40 px, para não ficar por cima da barra de status);
    - Ctrl+Shift+Enter no meio de um parágrafo o divide em dois, com o Espaço entre os pedaços;
    - numa célula de tabela, o menu de estilo fica desabilitado mostrando "Parágrafo";
    - a faixa "No PDF: …" da barra fica cortada a 1000 px quando o nome do estilo é longo;
    - o Enter no fim de uma citação ou de um título com texto cria um parágrafo novo, que pode deixar uma linha vazia antes do parágrafo de baixo (o Alt+Enter vai direto a ele).
+8. **O modo foco e a contagem, vistos no uso** (17c): o esmaecer é por bloco de cima (uma tabela ou uma lista longa é um bloco só); ver se faz falta por parágrafo dentro da lista. A janela da contagem não separa as palavras da Abertura (só os resumos). Ver se faz falta contar as palavras de um "só este".
 
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
@@ -299,3 +300,4 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 37. **Os esqueletos de texto** (16d; o passo a passo está em `documentos/estado/16d.md`): criar um trabalho com o esqueleto de estudo de caso e ver as orientações em cinza; inserir o fichamento no meio de outro trabalho; salvar um esqueleto seu (ele vira um arquivo `.apudesqueleto` em `Documentos\Apud\Modelos`), fechar e abrir o Apud e ver que ele continua lá; apagar. **Esta parte não pôde compilar o programa Tauri** (`src-tauri/src/lib.rs`, com os três comandos novos): se o instalador não gerar, é aí.
 38. **O .docx da 16b** (o passo a passo está em `documentos/estado/16b.md`): abrir um trabalho seu do Word pelo "A partir de um arquivo…", de preferência com citações do Zotero ou do Mendeley, e conferir os títulos, as notas, as tabelas, as citações ligadas e a lista de referências montada pelo Apud; um .docx com controle de alterações e comentários; e, no programa instalado, colar do Word um trecho com imagem (ela entra como figura).
 39. **O reconhecimento da 16f** (o passo a passo está em `documentos/estado/16f.md` e `documentos/estado/16f-2.md`): abrir um trabalho antigo seu, sem estilos, pelo "A partir de um arquivo…" e conferir as sugestões; colar de um trabalho seu no Word um trecho com um título só em negrito e uma citação "(Autor, ano)" de uma obra da biblioteca, abrir "Ver o que não veio" e confirmar as duas sugestões; colar um trecho do Word dentro de uma nota e num texto da Abertura (a dedicatória, o resumo).
+40. **A contagem, o modo foco e o menu Exibir da 17c** (o passo a passo está em `documentos/estado/17c.md`): comparar a contagem de um trabalho seu com a do Word (sem a Abertura e sem as referências); selecionar um parágrafo e ver "N de M palavras"; entrar e sair do modo foco (Alt+M, Esc); abrir a Prévia pelo menu Exibir; conferir que Alt+E mexe só na Estrutura e Alt+X abre o Exportar.

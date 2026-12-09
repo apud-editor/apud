@@ -7,7 +7,7 @@ import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from ".
 import { especiesDoModelo, mesmaEspecie } from "../modelos/ilustracoes";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
-import { blocosDoEditor, editorDosBlocos, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_INDICE } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
@@ -52,7 +52,11 @@ import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
 import { inserirEsqueleto, temListaDeReferencias, textoSemNada } from "./dica-da-secao";
 import { blocosDoEsqueleto } from "../esqueletos/esqueleto";
-import { ATALHO_DA_ESTRUTURA, ehAtalhoDaEstrutura, gravarEstruturaRecolhida, lerEstruturaRecolhida } from "./estrutura-recolhida";
+import { ATALHO_DA_ESTRUTURA, ehAtalhoDaEstrutura } from "./estrutura-recolhida";
+import { alternarEstrutura, alternarVerElementos, useExibicao } from "../telas/exibicao";
+import { contarTexto } from "../documento/contagem";
+import { textoDaCitacao } from "../citacoes/todas";
+import { ATALHO_DE_VER_ELEMENTOS } from "../telas/atalhos";
 import { Icone, type NomeDoIcone } from "./icones";
 import { ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type EstadoDoArroba, type ItemDoArroba, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
@@ -87,6 +91,8 @@ interface Props {
   lerTexto?: React.MutableRefObject<(() => Bloco[]) | null>;
   /** O cursor mudou de bloco (a posição do bloco no texto), para a prévia acompanhar. */
   aoMoverCursor?: (indice: number) => void;
+  /** As palavras do trecho selecionado no texto (a barra de status, 17c), ou null quando nada está selecionado. */
+  aoMudarSelecao?: (palavras: number | null) => void;
   /** Coluna estreita de ícones, à direita de tudo (Prévia e Referências). */
   colunaDeIcones?: React.ReactNode;
   /** Um painel ao lado do texto (como a prévia do PDF). Pode ser uma função, para o painel que precisa do editor (as opções do bloco). */
@@ -135,6 +141,7 @@ export default function Editor({
   aoMudar,
   lerTexto,
   aoMoverCursor,
+  aoMudarSelecao,
   colunaDeIcones,
   lateral,
   aoAbrirPainel,
@@ -170,15 +177,9 @@ export default function Editor({
   const reconhecimento = useMemo(() => new ControleDoReconhecimento(), []);
   const ajustesCtl = useMemo(() => new ControleDosAjustes(), []);
   const folha = useRef<HTMLElement>(null);
-  // A Estrutura (barra da esquerda) se esconde, com o botão dela ou com Alt+E; a escolha fica neste computador.
-  const [estruturaRecolhida, setEstruturaRecolhida] = useState(() => lerEstruturaRecolhida());
-  const estruturaAgora = useRef(estruturaRecolhida);
-  const alternarEstrutura = useCallback(() => {
-    const nova = !estruturaAgora.current;
-    estruturaAgora.current = nova;
-    setEstruturaRecolhida(nova);
-    gravarEstruturaRecolhida(nova);
-  }, []);
+  // A Estrutura (barra da esquerda) se esconde, com o botão dela, com Alt+E ou pelo menu Exibir; a escolha fica neste
+  // computador. O "Ver elementos" e o modo foco (17c) moram no mesmo lugar (telas/exibicao.ts), para o menu os alcançar.
+  const { estruturaRecolhida, verElementos, modoFoco } = useExibicao();
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
       // Com uma janela aberta na frente (como a do "@"), o atalho espera.
@@ -188,7 +189,7 @@ export default function Editor({
     };
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
-  }, [alternarEstrutura]);
+  }, []);
   const aparencia = useMemo(() => aparenciaDada ?? new AparenciaDaNorma(), [aparenciaDada]);
   const titulos = useMemo(() => titulosDados ?? new TitulosDoTrabalho(), [titulosDados]);
   // As notas que recomeçam a cada capítulo (14d-2): o contador do texto recomeça no título de nível 1, como no PDF.
@@ -221,13 +222,13 @@ export default function Editor({
   /** Foto grande leva alguns segundos para ser preparada: a tela avisa. */
   const [preparandoImagem, setPreparandoImagem] = useState(false);
   const [blocos, setBlocos] = useState(inicial);
-  // "Ver elementos": a etiqueta do tipo na margem de todos os blocos de uma vez. Desligado por padrão.
-  const [verElementos, setVerElementos] = useState(false);
   const espera = useRef<number>(0);
   const aoMudarRef = useRef(aoMudar);
   aoMudarRef.current = aoMudar;
   const aoMoverCursorRef = useRef(aoMoverCursor);
   aoMoverCursorRef.current = aoMoverCursor;
+  const aoMudarSelecaoRef = useRef(aoMudarSelecao);
+  aoMudarSelecaoRef.current = aoMudarSelecao;
 
   // Antes do editor existir: o primeiro olhar do reconhecimento (ao abrir o trabalho) já precisa disto.
   arroba.ativo = podeCitar;
@@ -243,7 +244,10 @@ export default function Editor({
     content: editorDosBlocos(inicial),
     editorProps: { attributes: () => ({ class: "texto", "aria-label": "Texto do trabalho", lang: idiomaDoTexto() }) },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
-    onSelectionUpdate: ({ editor }) => aoMoverCursorRef.current?.(editor.state.selection.$head.index(0)),
+    onSelectionUpdate: ({ editor }) => {
+      aoMoverCursorRef.current?.(editor.state.selection.$head.index(0));
+      aoMudarSelecaoRef.current?.(palavrasDaSelecao(editor.state, citacoes));
+    },
     onUpdate: ({ editor }) => {
       aoMudarRef.current?.();
       // As citações na norma dependem do texto todo: refeitas depois de uma pausa.
@@ -341,6 +345,10 @@ export default function Editor({
   useEffect(() => {
     if (editor && !editor.isDestroyed) destacar(editor.view, { verTudo: verElementos });
   }, [editor, verElementos]);
+  // Entrando no modo foco, o cursor vai para o texto: o que tinha o foco (a gaveta, a Estrutura) acabou de sumir.
+  useEffect(() => {
+    if (modoFoco && editor && !editor.isDestroyed && !folha.current?.contains(document.activeElement)) editor.commands.focus();
+  }, [editor, modoFoco]);
 
   // Com a numeração automática, o número escrito à mão nos títulos sai do texto:
   // ao abrir o trabalho e quando o modelo muda (Ctrl+Z desfaz). A Estrutura se refaz.
@@ -632,7 +640,7 @@ export default function Editor({
         ajustes={ajustesCtl}
         aoAbrirPainel={aoAbrirPainel}
         verElementos={verElementos}
-        aoAlternarVerElementos={() => setVerElementos((v) => !v)}
+        aoAlternarVerElementos={alternarVerElementos}
       />
       <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
       <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
@@ -673,7 +681,7 @@ export default function Editor({
         />
       )}
       <AvisosDoTexto citacoes={citacoes} editor={editor} />
-      <div className="colunas">
+      <div className={`colunas${modoFoco ? " modo-foco" : ""}`}>
         {esquerda ?? (estruturaRecolhida ? (
           <div className="estrutura-tira">
             <button type="button" className="fb" aria-label={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} title={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} onClick={alternarEstrutura}>
@@ -684,7 +692,7 @@ export default function Editor({
           <Estrutura blocos={blocos} editor={editor} aparencia={aparencia} titulos={titulos} aoEsconder={alternarEstrutura} />
         ))}
         {/* "ver-elementos" vale também para os blocos da Abertura, que ficam acima do texto. */}
-        <main className={`folha ${verElementos ? "ver-elementos" : ""}${notasPorCapitulo ? " notas-por-capitulo" : ""}`} ref={folha}>
+        <main className={`folha ${verElementos ? "ver-elementos" : ""}${modoFoco ? " modo-foco" : ""}${notasPorCapitulo ? " notas-por-capitulo" : ""}`} ref={folha}>
           <AvisoDoColarNoCampo.Provider value={avisoDoColarNoCampo}>{antes}</AvisoDoColarNoCampo.Provider>
           <EditorContent editor={editor} />
           {editor && (
@@ -1069,7 +1077,8 @@ function BarraDeFerramentas({
         className={`fb fb-texto ${verElementos ? "on" : ""}`}
         aria-label="Ver elementos"
         aria-pressed={verElementos}
-        title="Mostra o tipo de cada elemento (Título 1, Parágrafo, Lista…) na margem esquerda"
+        aria-keyshortcuts={ATALHO_DE_VER_ELEMENTOS.texto}
+        title={`Mostra o tipo de cada elemento (Título 1, Parágrafo, Lista…) na margem esquerda (${ATALHO_DE_VER_ELEMENTOS.texto})`}
         // mousedown, e não click: assim o editor não perde a seleção.
         onMouseDown={(ev) => {
           ev.preventDefault();
@@ -1736,4 +1745,19 @@ function useDentroDaTela(caixa: React.RefObject<HTMLDivElement | null>, posicao:
     el.style.left = `${x}px`;
     el.style.top = `${y}px`;
   }, [caixa, posicao, dependencia]);
+}
+
+/**
+ * As palavras do trecho selecionado (17c), ou null sem seleção. A citação conta pelo texto que mostra na norma; a nota
+ * de rodapé e os outros nós sem texto, não.
+ */
+export function palavrasDaSelecao(estado: EditorState, citacoes: CitacoesNoTexto): number | null {
+  const { from, to, empty } = estado.selection;
+  if (empty) return null;
+  const texto = estado.doc.textBetween(from, to, " ", (no) => {
+    if (no.type.name !== NO_DA_CITACAO) return "";
+    const m = citacoes.textoDe(no);
+    return m ? textoDaCitacao(m) : "";
+  });
+  return contarTexto(texto).palavras || null;
 }

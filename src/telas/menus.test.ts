@@ -8,6 +8,8 @@ import { describe, expect, it, vi } from "vitest";
 import BarraDeMenus from "./BarraDeMenus";
 import { ehEscolhivel, menuVizinho, montarMenus, primeiroItem, proximoItem, ultimoItem, type ContextoDosMenus, type ItemDeMenu } from "./menus";
 
+const menu = (id: string, p: Partial<ContextoDosMenus> = {}) => montarMenus(contexto(p)).find((m) => m.id === id)!;
+
 function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
   const nada = () => {};
   return {
@@ -18,6 +20,12 @@ function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
     ],
     temaEscolhido: "sistema",
     painelAberto: null,
+    estruturaRecolhida: false,
+    verElementos: false,
+    modoFoco: false,
+    aoAlternarEstrutura: nada,
+    aoAlternarVerElementos: nada,
+    aoAlternarModoFoco: nada,
     podeCitar: true,
     exportando: false,
     temEscolhasDoAutor: true,
@@ -40,8 +48,8 @@ function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
 const rotulos = (itens: ItemDeMenu[]) => itens.filter((i) => i.tipo !== "separador" && i.tipo !== "titulo").map((i) => (i as { rotulo: string }).rotulo);
 
 describe("menus do cabeçalho", () => {
-  it("são cinco, na ordem do protótipo", () => {
-    expect(montarMenus(contexto()).map((m) => m.rotulo)).toEqual(["Arquivo", "Editar", "Inserir", "Modelo", "Referências"]);
+  it("são seis, com o Exibir depois do Editar (17c)", () => {
+    expect(montarMenus(contexto()).map((m) => m.rotulo)).toEqual(["Arquivo", "Editar", "Exibir", "Inserir", "Modelo", "Referências"]);
   });
 
   it("o tema mora em Arquivo › Preferências e marca o escolhido", () => {
@@ -70,20 +78,20 @@ describe("menus do cabeçalho", () => {
     expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("dados");
   });
 
-  it("enquanto um arquivo é montado, o item de exportar fica desativado; ele abre a janela Exportar (Alt+E)", () => {
+  it("enquanto um arquivo é montado, o item de exportar fica desativado; ele abre a janela Exportar (Alt+X)", () => {
     const exportar = montarMenus(contexto({ exportando: true }))[0].itens.find((i) => i.id === "exportar");
-    expect(exportar).toMatchObject({ tipo: "acao", desativado: true, rotulo: "Exportar…", atalho: "Alt+E" });
+    expect(exportar).toMatchObject({ tipo: "acao", desativado: true, rotulo: "Exportar…", atalho: "Alt+X" });
   });
 
   it("Editar: desfazer, refazer, colar e colar só o texto (16a), com os atalhos que já valem", () => {
-    const itens = montarMenus(contexto())[1].itens.filter((i) => i.tipo === "acao");
+    const itens = menu("editar").itens.filter((i) => i.tipo === "acao");
     expect(itens.map((i) => (i as { atalho?: string }).atalho)).toEqual(["Ctrl+Z", "Ctrl+Y", "Ctrl+V", "Ctrl+Shift+V"]);
     expect(rotulos(itens)).toEqual(["Desfazer", "Refazer", "Colar", "Colar só o texto"]);
   });
 
   it("Editar › Colar só o texto pede o colar sem a estrutura", () => {
     const colar = vi.fn();
-    const itens = montarMenus(contexto({ colar }))[1].itens;
+    const itens = menu("editar", { colar }).itens;
     const item = (id: string) => itens.find((i) => i.id === id) as { aoEscolher: () => void };
     item("colar").aoEscolher();
     item("colar-so-o-texto").aoEscolher();
@@ -91,26 +99,26 @@ describe("menus do cabeçalho", () => {
   });
 
   it("Inserir: figura, tabela, quadro (3l-2), cronograma (3n-4a), nota, referência cruzada, lista de referências, índice remissivo (3n-4c-2), o idioma do trecho (3n-4d), quebra e as partes; a citação só se puder citar", () => {
-    const com = rotulos(montarMenus(contexto())[2].itens);
+    const com = rotulos(menu("inserir").itens);
     expect(com).toEqual(["Citação (@)", "Figura…", "Tabela", "Quadro", "Cronograma…", "Nota de rodapé", "Referência cruzada…", "Lista de referências", "Referência da obra…", "Índice remissivo", "Marcar no índice…", "Idioma do trecho…", "Epígrafe", "Quebra de página", "Página em branco", "Espaço", "Apêndice", "Anexo", "Glossário"]);
-    const sem = rotulos(montarMenus(contexto({ podeCitar: false }))[2].itens);
+    const sem = rotulos(menu("inserir", { podeCitar: false }).itens);
     expect(sem).not.toContain("Citação (@)");
   });
 
   it("Inserir › Idioma do trecho… mostra o atalho Alt+L (3n-4d)", () => {
-    const item = montarMenus(contexto())[2].itens.find((i) => i.id === "marcar-idioma");
+    const item = menu("inserir").itens.find((i) => i.id === "marcar-idioma");
     expect(item).toMatchObject({ tipo: "acao", rotulo: "Idioma do trecho…", atalho: "Alt+L" });
   });
 
   it("Inserir chama o pedido certo para cada item", () => {
     const inserir = vi.fn();
-    for (const i of montarMenus(contexto({ inserir }))[2].itens) if (i.tipo === "acao") i.aoEscolher();
+    for (const i of menu("inserir", { inserir }).itens) if (i.tipo === "acao") i.aoEscolher();
     expect(inserir.mock.calls.map((c) => c[0])).toEqual(["citacao", "imagem", "tabela", "quadro", "cronograma", "nota", "referencia", "lista-de-referencias", "referencia-da-obra", "indice-remissivo", "marcar-no-indice", "marcar-idioma", "epigrafe", "quebra", "pagina-em-branco", "espaco", "apendice", "anexo", "glossario"]);
   });
 
   it("Modelo: a norma do trabalho vem marcada e trocar chama a troca", () => {
     const aoTrocarNorma = vi.fn();
-    const modelo = montarMenus(contexto({ norma: "apa", aoTrocarNorma }))[3];
+    const modelo = menu("modelo", { norma: "apa", aoTrocarNorma });
     const normas = modelo.itens.filter((i) => i.tipo === "opcao");
     expect(normas.map((n) => [(n as { rotulo: string }).rotulo, (n as { marcado: boolean }).marcado])).toEqual([
       ["ABNT", false],
@@ -124,7 +132,7 @@ describe("menus do cabeçalho", () => {
   it("Modelo: os modelos da pessoa vêm sob \"Seus modelos\", e há \"Salvar como modelo…\" (4b-1)", () => {
     const aoSalvarComoModelo = vi.fn();
     const modelos = [...contexto().modelos, { id: "m-aaaaaaaaaaaa", nome: "Revista X", grupo: "pessoa" as const }];
-    const itens = montarMenus(contexto({ norma: "m-aaaaaaaaaaaa", modelos, aoSalvarComoModelo }))[3].itens;
+    const itens = menu("modelo", { norma: "m-aaaaaaaaaaaa", modelos, aoSalvarComoModelo }).itens;
     const rotulos = itens.slice(0, 7).map((i) => (i.tipo === "separador" ? "—" : i.rotulo));
     expect(rotulos).toEqual(["Modelo do trabalho", "ABNT", "APA", "Seus modelos", "Revista X", "Salvar como modelo…", "—"]);
     const revista = itens.find((i) => i.id === "norma-m-aaaaaaaaaaaa");
@@ -136,23 +144,23 @@ describe("menus do cabeçalho", () => {
 
   it("Modelo: “O que está fora da norma…” abre as Configurações na aba Trabalho", () => {
     const aoAbrirConfiguracoes = vi.fn();
-    const item = montarMenus(contexto({ aoAbrirConfiguracoes }))[3].itens.find((i) => i.id === "fora-da-norma");
+    const item = menu("modelo", { aoAbrirConfiguracoes }).itens.find((i) => i.id === "fora-da-norma");
     if (item?.tipo !== "acao") throw new Error("o item não existe");
     item.aoEscolher();
     expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("trabalho");
   });
 
   it("Referências: o texto do item muda conforme o painel está aberto", () => {
-    const fechado = montarMenus(contexto())[4].itens;
-    const aberto = montarMenus(contexto({ painelAberto: "referencias" }))[4].itens;
+    const fechado = menu("referencias").itens;
+    const aberto = menu("referencias", { painelAberto: "referencias" }).itens;
     expect(rotulos(fechado)).toContain("Abrir a lista de referências");
     expect(rotulos(aberto)).toContain("Fechar a lista de referências");
     expect(fechado.find((i) => i.id === "lista")).toMatchObject({ atalho: "Alt+R" });
   });
 
   it("as escolhas do autor só aparecem se a norma tiver", () => {
-    expect(rotulos(montarMenus(contexto({ temEscolhasDoAutor: false }))[4].itens)).not.toContain("Escolhas do autor…");
-    expect(rotulos(montarMenus(contexto())[4].itens)).toContain("Escolhas do autor…");
+    expect(rotulos(menu("referencias", { temEscolhasDoAutor: false }).itens)).not.toContain("Escolhas do autor…");
+    expect(rotulos(menu("referencias").itens)).toContain("Escolhas do autor…");
   });
 
   it("os ids dos itens não se repetem dentro de um menu", () => {
@@ -200,8 +208,8 @@ describe("andar pelos itens com o teclado", () => {
   });
 
   it("entre os menus da barra, dá a volta nos dois sentidos", () => {
-    expect(menuVizinho(5, 4, 1)).toBe(0);
-    expect(menuVizinho(5, 0, -1)).toBe(4);
+    expect(menuVizinho(6, 5, 1)).toBe(0);
+    expect(menuVizinho(6, 0, -1)).toBe(5);
     expect(menuVizinho(0, 0, 1)).toBe(-1);
   });
 });
@@ -209,15 +217,15 @@ describe("andar pelos itens com o teclado", () => {
 describe("a barra de menus fechada", () => {
   const html = renderToStaticMarkup(createElement(BarraDeMenus, { menus: montarMenus(contexto()) }));
 
-  it("é uma barra de menus com os cinco botões", () => {
+  it("é uma barra de menus com os seis botões", () => {
     expect(html).toContain('role="menubar"');
-    for (const nome of ["Arquivo", "Editar", "Inserir", "Modelo", "Referências"]) expect(html).toContain(`>${nome}</button>`);
-    expect((html.match(/role="menuitem"/g) ?? []).length).toBe(5);
+    for (const nome of ["Arquivo", "Editar", "Exibir", "Inserir", "Modelo", "Referências"]) expect(html).toContain(`>${nome}</button>`);
+    expect((html.match(/role="menuitem"/g) ?? []).length).toBe(6);
   });
 
   it("só o primeiro botão entra na ordem do Tab; nenhum menu aparece aberto", () => {
     expect((html.match(/tabindex="0"/g) ?? []).length).toBe(1);
-    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(5);
+    expect((html.match(/aria-expanded="false"/g) ?? []).length).toBe(6);
     expect(html).not.toContain('role="menu"');
   });
 });
@@ -228,5 +236,44 @@ describe("o corretor ortográfico no menu Arquivo (02/12/2026)", () => {
     const item = (ligado: boolean) => arquivo(ligado).itens.find((i) => i.id === "corretor");
     expect(item(true)).toMatchObject({ tipo: "opcao", rotulo: "Corretor ortográfico", marcado: true });
     expect(item(false)).toMatchObject({ marcado: false });
+  });
+});
+
+describe("o menu Exibir (17c)", () => {
+  it("tem Estrutura, Prévia, Referências, Opções do bloco, Ver elementos e Modo foco, cada um com a tecla ao lado", () => {
+    const itens = menu("exibir").itens.filter((i) => i.tipo === "opcao") as Array<{ id: string; rotulo: string; atalho?: string }>;
+    expect(itens.map((i) => [i.rotulo, i.atalho])).toEqual([
+      ["Estrutura", "Alt+E"],
+      ["Prévia", "Alt+P"],
+      ["Referências", "Alt+R"],
+      ["Opções do bloco", "Alt+O"],
+      ["Ver elementos", "Alt+V"],
+      ["Modo foco", "Alt+M"],
+    ]);
+  });
+
+  it("a Prévia e as Opções do bloco saíram dos menus Referências e Modelo", () => {
+    expect(rotulos(menu("referencias").itens).join("|")).not.toMatch(/prévia/i);
+    expect(menu("referencias").itens.some((i) => i.id === "previa")).toBe(false);
+    expect(menu("modelo").itens.some((i) => i.id === "opcoes-do-bloco")).toBe(false);
+  });
+
+  it("os itens são chaves que se marcam: o painel aberto, a Estrutura à mostra, o Ver elementos e o modo foco", () => {
+    const marcados = (c: Partial<ContextoDosMenus>) => menu("exibir", c).itens.filter((i) => i.tipo === "opcao" && i.marcado).map((i) => i.id);
+    expect(marcados({})).toEqual(["estrutura"]);
+    expect(marcados({ estruturaRecolhida: true, painelAberto: "previa", verElementos: true })).toEqual(["previa", "ver-elementos"]);
+    expect(marcados({ painelAberto: "ajustes" })).toEqual(["estrutura", "opcoes-do-bloco"]);
+    // No modo foco a Estrutura e os painéis estão escondidos: só o foco aparece marcado.
+    expect(marcados({ modoFoco: true, painelAberto: "previa" })).toEqual(["modo-foco"]);
+    expect(menu("exibir").itens.filter((i) => i.tipo === "opcao").every((i) => i.tipo === "opcao" && i.chave)).toBe(true);
+  });
+
+  it("cada item chama a ação certa", () => {
+    const c = { aoAlternarEstrutura: vi.fn(), aoAlternarVerElementos: vi.fn(), aoAlternarModoFoco: vi.fn(), aoAlternarPainel: vi.fn() };
+    for (const i of menu("exibir", c).itens) if (i.tipo === "opcao") i.aoEscolher();
+    expect(c.aoAlternarEstrutura).toHaveBeenCalledTimes(1);
+    expect(c.aoAlternarVerElementos).toHaveBeenCalledTimes(1);
+    expect(c.aoAlternarModoFoco).toHaveBeenCalledTimes(1);
+    expect(c.aoAlternarPainel.mock.calls).toEqual([["previa"], ["referencias"], ["ajustes"]]);
   });
 });

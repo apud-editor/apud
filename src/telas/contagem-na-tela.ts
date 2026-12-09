@@ -1,0 +1,64 @@
+// A contagem de palavras na tela do trabalho (17c): junta o que só a tela sabe (o texto que cada citação mostra na
+// norma, a lista de referências pronta, o rótulo dos resumos) e entrega à conta pura (documento/contagem.ts).
+// Mais o texto da barra de status ("8.430 palavras", "120 de 8.430 palavras").
+
+import type { CitacaoMontada } from "../citacoes/motor";
+import { pedacosDaNota, type ReferenciasDasNotas } from "../citacoes/notas";
+import { textoDaCitacao } from "../citacoes/todas";
+import { textoDaReferencia } from "../citacoes/lista";
+import type { ListasDoEditor } from "../citacoes/lista-no-editor";
+import { citacoesNaOrdem, contarTrabalho, type Contagem, type TextoDaCitacao } from "../documento/contagem";
+import type { Abertura, Bloco, Citacao, Resumo } from "../documento/modelo";
+
+/**
+ * O que uma citação montada mostra. Com o sistema de notas, a nota numerada vai para a conta das Notas; a que o
+ * Apud põe no lugar da citação (sem número) é texto do parágrafo.
+ */
+export function textoDaMontada(m: CitacaoMontada, referencias?: ReferenciasDasNotas): TextoDaCitacao {
+  const corpo = textoDaCitacao(m);
+  if (!m.nota) return { corpo };
+  const nota = pedacosDaNota(m.nota, referencias)
+    .map((p) => p.texto)
+    .join("");
+  return m.nota.numero !== undefined ? { corpo, nota } : { corpo: corpo + nota };
+}
+
+/** O texto de cada referência pronta da lista (as consultadas também), ou null se o texto não tem bloco de lista. */
+export function textosDasReferencias(listas: ListasDoEditor | null | undefined): string[] | null {
+  if (!listas || listas.blocos.length === 0) return null;
+  return listas.blocos.flatMap((b) => [...b.estilo, ...(b.consultadas ?? [])].map(textoDaReferencia));
+}
+
+export interface EntradaDaTela {
+  abertura: Abertura;
+  blocos: Bloco[];
+  /** O que o motor montou para cada citação, na ordem do texto (CitacoesNoTexto.montadasNaOrdem). */
+  montadas: Array<CitacaoMontada | undefined> | null;
+  referenciasDasNotas?: ReferenciasDasNotas;
+  listas: ListasDoEditor | null | undefined;
+  referenciaCruzada: (alvo: string) => string;
+  rotuloDoResumo: (r: Resumo) => string;
+}
+
+export function contagemDaTela(e: EntradaDaTela): Contagem {
+  const ordem = citacoesNaOrdem(e.blocos);
+  const textos = new Map<Citacao, TextoDaCitacao>();
+  // As duas listas seguem a ordem do texto; se não baterem (não deveria acontecer), as citações contam zero.
+  if (e.montadas && e.montadas.length === ordem.length) ordem.forEach((c, i) => e.montadas?.[i] && textos.set(c, textoDaMontada(e.montadas[i]!, e.referenciasDasNotas)));
+  return contarTrabalho({
+    abertura: e.abertura,
+    blocos: e.blocos,
+    citacao: (c) => textos.get(c) ?? { corpo: "" },
+    referenciaCruzada: e.referenciaCruzada,
+    rotuloDoResumo: e.rotuloDoResumo,
+    referencias: textosDasReferencias(e.listas),
+  });
+}
+
+const numero = (n: number) => n.toLocaleString("pt-BR");
+
+/** "8.430 palavras", "1 palavra" ou, com um trecho selecionado, "120 de 8.430 palavras". */
+export function textoDaBarra(palavras: number, selecionadas: number | null): string {
+  const rotulo = palavras === 1 ? "palavra" : "palavras";
+  return selecionadas ? `${numero(selecionadas)} de ${numero(palavras)} ${rotulo}` : `${numero(palavras)} ${rotulo}`;
+}

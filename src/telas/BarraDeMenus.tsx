@@ -154,10 +154,10 @@ export default function BarraDeMenus({ menus }: Props) {
                     ref={(e) => {
                       itens.current[k] = e;
                     }}
-                    role={it.tipo === "opcao" ? "menuitemradio" : "menuitem"}
+                    role={it.tipo === "opcao" ? (it.chave ? "menuitemcheckbox" : "menuitemradio") : "menuitem"}
                     aria-checked={it.tipo === "opcao" ? it.marcado : undefined}
                     aria-disabled={desativado || undefined}
-                    aria-keyshortcuts={it.tipo === "acao" ? it.atalho : undefined}
+                    aria-keyshortcuts={it.tipo === "acao" || it.tipo === "opcao" ? it.atalho : undefined}
                     className={`mn-item ${desativado ? "off" : ""}`}
                     tabIndex={-1}
                     onClick={() => escolher(i, k)}
@@ -166,7 +166,7 @@ export default function BarraDeMenus({ menus }: Props) {
                   >
                     <span className="mn-marca" aria-hidden="true" />
                     <span className="mn-rotulo">{it.rotulo}</span>
-                    {it.tipo === "acao" && it.atalho && <span className="mn-atalho">{it.atalho}</span>}
+                    {(it.tipo === "acao" || it.tipo === "opcao") && it.atalho && <span className="mn-atalho">{it.atalho}</span>}
                   </button>
                 );
               })}
