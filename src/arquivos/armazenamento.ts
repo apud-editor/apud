@@ -5,6 +5,9 @@
 // - Na prévia no navegador (npm run dev): na memória do próprio navegador,
 //   só para testar a interface. Nada disso vai para o computador.
 
+import { zipSync } from "fflate";
+import type { PacoteDoMarkdown } from "../markdown/pacote";
+import { empacotarArquivos } from "../markdown/empacotar";
 import { invoke } from "@tauri-apps/api/core";
 import { desempacotarEscolha, escolhaDeArquivos, EXTENSOES_DA_ESCOLHA, type EscolhaDeObras } from "../trazer/arquivos-soltos";
 
@@ -46,7 +49,13 @@ export interface Armazenamento {
   exportarPdf(nomeSugerido: string, pdf: Uint8Array): Promise<string | null>;
   /** Pergunta onde salvar e grava o documento do Word (6a-2). Devolve onde ficou, ou null se a pessoa cancelou. */
   exportarDocx(nomeSugerido: string, docx: Uint8Array): Promise<string | null>;
-  /** Abre o último arquivo exportado (o PDF ou o Word) no programa do computador. */
+  /**
+   * Pergunta onde salvar e grava o Markdown (6d): o .md sozinho, um .zip com tudo, ou o .md e os arquivos dele
+   * lado a lado. `nomeSugerido` termina em .md (o .md e a pasta) ou em .zip. Devolve onde ficou, ou null se a
+   * pessoa cancelou.
+   */
+  exportarMarkdown(nomeSugerido: string, pacote: PacoteDoMarkdown): Promise<string | null>;
+  /** Abre o último arquivo exportado (o PDF, o Word ou o Markdown) no programa do computador. */
   abrirExportado(): Promise<void>;
 }
 
@@ -199,6 +208,14 @@ const noPrograma: Armazenamento = {
       throw erro(e);
     }
   },
+  exportarMarkdown: async (nomeSugerido, pacote) => {
+    const [comando, bytes] = pacote.tipo === "md" ? (["exportar_markdown", pacote.bytes] as const) : pacote.tipo === "zip" ? (["exportar_markdown_zip", pacote.bytes] as const) : (["exportar_markdown_pasta", empacotarArquivos(pacote.arquivos)] as const);
+    try {
+      return await invoke<string | null>(comando, bytes, { headers: { nome: encodeURIComponent(nomeSugerido) } });
+    } catch (e) {
+      throw erro(e);
+    }
+  },
   abrirExportado: () => chamar("abrir_exportado"),
 };
 
@@ -286,6 +303,16 @@ export function nomeDoPdfa(nome: string): string {
 /** O nome sugerido para o documento do Word (6a-2), com os mesmos cuidados do PDF. */
 export function nomeDoDocx(nome: string): string {
   return `${nomeSemCaracteresProibidos(nome) || "Trabalho sem título"}.docx`;
+}
+
+/** O nome sugerido para o Markdown (6d), com os mesmos cuidados do PDF. */
+export function nomeDoMarkdown(nome: string): string {
+  return `${nomeSemCaracteresProibidos(nome) || "Trabalho sem título"}.md`;
+}
+
+/** O nome sugerido para o .zip do Markdown (6d). */
+export function nomeDoZipDoMarkdown(nome: string): string {
+  return nomeDoMarkdown(nome).replace(/\.md$/, ".zip");
 }
 
 /** A lista das pastas dos trabalhos na prévia (4b-2). Não começa com a chave dos trabalhos, para não ser lida como um. */
@@ -512,6 +539,14 @@ export function armazenamentoDoNavegador(): Armazenamento {
     // Na prévia no navegador, o arquivo exportado vai para os downloads.
     exportarPdf: async (nomeSugerido, pdf) => baixar(nomeSugerido, pdf, "application/pdf"),
     exportarDocx: async (nomeSugerido, docx) => baixar(nomeSugerido, docx, TIPO_DO_DOCX),
+    exportarMarkdown: async (nomeSugerido, pacote) => {
+      if (pacote.tipo === "md") return baixar(nomeSugerido, pacote.bytes, "text/markdown");
+      if (pacote.tipo === "zip") return baixar(nomeSugerido, pacote.bytes, "application/zip");
+      // O navegador não grava uma pasta: os arquivos vão num .zip, como no outro jeito.
+      const base = nomeSugerido.replace(/\.md$/i, "");
+      const zip = zipSync(Object.fromEntries(pacote.arquivos.map((a) => [`${base}/${a.caminho}`, a.dados])));
+      return baixar(`${base}.zip`, zip, "application/zip");
+    },
     abrirExportado: async () => {},
   };
 }

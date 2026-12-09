@@ -1,17 +1,17 @@
 // Os formatos da janela Exportar (6e). A janela mostra esta lista, um formato
-// por vez: o PDF, o Word (.docx, 6a-2) e o PDF para o repositório (PDF/A). O
-// Markdown (.md, 6d) entra nesta mesma lista quando existir: a janela não
-// mostra o que ainda não existe.
+// por vez: o PDF, o Word (.docx, 6a-2), o Markdown (.md, 6d) e o PDF para o
+// repositório (PDF/A).
 
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { BLOCOS_DO_TYPST, BLOCOS_DO_WORD, blocosQueNaoSaem } from "../forma/blocos";
-import { imagensEmPdfUsadas } from "./pdfa";
+import { FOLHAS_MONTADAS } from "../documento/modelo";
 import { formaResolvida } from "../forma";
+import { BLOCOS_DO_MARKDOWN, BLOCOS_DO_TYPST, BLOCOS_DO_WORD, blocosQueNaoSaem } from "../forma/blocos";
+import { imagensEmPdfUsadas } from "./pdfa";
 import { elementosQueSaem } from "../forma/folhas-da-abertura";
 import { tipoNoWord } from "../word/imagens";
 
-export type FormatoDeExportacao = "pdf" | "docx" | "pdfa";
+export type FormatoDeExportacao = "pdf" | "docx" | "md" | "pdfa";
 
 export interface DescricaoDoFormato {
   id: FormatoDeExportacao;
@@ -39,6 +39,15 @@ export const FORMATOS_DE_EXPORTACAO: DescricaoDoFormato[] = [
     salvo: "Documento do Word salvo em",
     abrir: "Abrir o documento",
     nome: "o documento do Word",
+  },
+  {
+    id: "md",
+    rotulo: "Markdown (.md)",
+    para: "Para continuar no Obsidian, no Pandoc ou em outro editor de texto simples.",
+    montando: "Montando o Markdown…",
+    salvo: "Markdown salvo em",
+    abrir: "Abrir o arquivo",
+    nome: "o Markdown",
   },
   {
     id: "pdfa",
@@ -80,6 +89,7 @@ function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[]
  * tira a linha da Abertura do Word, e a 6b-2, as dos blocos que ainda não saem.
  */
 export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, modelo: ModeloResolvido): string[] {
+  if (formato === "md") return avisosDoMarkdown(doc, modelo);
   if (formato === "docx") {
     const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_WORD, "Word").map((a) => a.mensagem);
     return [...avisosDaPaginaNoWord(doc, modelo), ...blocos];
@@ -96,4 +106,24 @@ export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, mo
       ? `A imagem em PDF ${nomes} sai em branco: o PDF/A não aceita um PDF dentro dele. Troque-a por uma imagem PNG ou JPG se precisar dela.`
       : `As imagens em PDF ${nomes} saem em branco: o PDF/A não aceita um PDF dentro dele. Troque-as por imagens PNG ou JPG se precisar delas.`,
   ];
+}
+
+/** As folhas da Abertura que o Markdown não tem (os dados delas ficam no alto do arquivo). */
+const FOLHAS_QUE_NAO_SAEM: ReadonlySet<string> = new Set([...FOLHAS_MONTADAS, "fichaCatalografica"]);
+
+/**
+ * O que sai simplificado no Markdown (6d): a aparência e as páginas, sempre
+ * (é o que o formato é); o resto, só quando o trabalho usa o recurso.
+ */
+function avisosDoMarkdown(doc: Documento, modelo: ModeloResolvido): string[] {
+  const avisos = ["A aparência (margens, fonte, entrelinha, recuos) e as páginas (número, cabeçalho, quebra de página, Espaço) não saem: o Markdown guarda a estrutura e o texto."];
+  if (doc.abertura.blocos.some((b) => FOLHAS_QUE_NAO_SAEM.has(b.tipo))) {
+    avisos.push("A capa, a folha de rosto, o sumário e as outras folhas da Abertura não saem como folhas: o título, os autores e os outros dados ficam no alto do arquivo, e os resumos e os agradecimentos saem como texto.");
+  }
+  if (doc.blocos.some((b) => b.tipo === "indice")) avisos.push("O índice remissivo não sai: ele depende das páginas.");
+  const tabelas = doc.blocos.flatMap((b) => (b.tipo === "tabela" ? [b] : []));
+  if (tabelas.some((t) => t.juncoes?.length)) avisos.push("As células juntadas de uma tabela saem separadas: o Markdown não junta células.");
+  if (tabelas.some((t) => t.cabecalho > 1)) avisos.push("O cabeçalho de uma tabela com mais de uma linha sai com a primeira linha de cabeçalho; as outras saem em negrito, no corpo.");
+  if (formaResolvida(modelo, doc.dados.idioma).notas.latinas) avisos.push("As expressões latinas das notas (Ibid., Id.) saem por extenso: elas dependem da página.");
+  return [...avisos, ...blocosQueNaoSaem(doc, BLOCOS_DO_MARKDOWN, "Markdown").map((a) => a.mensagem)];
 }

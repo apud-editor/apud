@@ -87,7 +87,7 @@ export interface CasoDoWord {
   gabarito: () => Promise<string>;
 }
 
-interface Pedido {
+export interface Pedido {
   doc: Documento;
   modelo: ModeloResolvido;
   opcoes: OpcoesComEstilo;
@@ -113,7 +113,7 @@ export function pedidoDoCaso(nome: string): Pedido {
 }
 
 /** O artigo de testes/artigos com a norma (e o estilo) do trabalho.json dele. */
-function pedidoDoArtigo(pasta: string): Pedido {
+export function pedidoDoArtigo(pasta: string): Pedido {
   const dir = join(PASTA_TESTES, "artigos", pasta);
   const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as Parameters<typeof normaDoArtigo>[0] & { nome: string; tipo?: TipoDeTrabalho };
   const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
@@ -124,7 +124,7 @@ function pedidoDoArtigo(pasta: string): Pedido {
 }
 
 /** O documento de prova num modelo com ajustes (os casos só do Word). */
-function pedidoDaProva(arquivo: string, ajustes: Record<string, string>): Pedido {
+export function pedidoDaProva(arquivo: string, ajustes: Record<string, string>): Pedido {
   const n = carregarNorma(arquivo, ajustes);
   return { doc: comoNaNorma(documentoDeProva().documento, n.modelo), modelo: n.modelo, opcoes: { titulo: "Documento de prova", csl: n.csl } };
 }
