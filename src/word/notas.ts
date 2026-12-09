@@ -71,9 +71,12 @@ export class NotasDoWord {
     return this.mostrados.get(numero) ?? numero;
   }
 
-  /** Uma seção nova: a conta recomeça quando a numeração é por capítulo. */
-  novaSecao(): void {
-    this.naSecao = 0;
+  /**
+   * Uma seção nova: a conta recomeça quando a numeração é por capítulo (o Word recomeça a cada seção).
+   * `fechaAsNotas`: as notas de fim da seção de antes saíram no fim dela (não, quando ela as passa adiante).
+   */
+  novaSecao(fechaAsNotas = true): void {
+    if (fechaAsNotas) this.naSecao = 0;
     if (!this.continua && this.forma.numeracao === "capitulo") this.contagem = 0;
   }
 

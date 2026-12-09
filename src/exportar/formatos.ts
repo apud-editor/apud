@@ -8,6 +8,8 @@ import { FOLHAS_MONTADAS } from "../documento/modelo";
 import { formaResolvida } from "../forma";
 import { BLOCOS_DO_MARKDOWN, BLOCOS_DO_TYPST, BLOCOS_DO_WORD, blocosQueNaoSaem } from "../forma/blocos";
 import { imagensEmPdfUsadas } from "./pdfa";
+import { elementosQueSaem } from "../forma/folhas-da-abertura";
+import { tipoNoWord } from "../word/imagens";
 
 export type FormatoDeExportacao = "pdf" | "docx" | "md" | "pdfa";
 
@@ -63,19 +65,34 @@ export const FORMATO_PADRAO: FormatoDeExportacao = "pdf";
 export const descricaoDoFormato = (id: FormatoDeExportacao): DescricaoDoFormato => FORMATOS_DE_EXPORTACAO.find((f) => f.id === id) ?? FORMATOS_DE_EXPORTACAO[0];
 
 /**
+ * A página no Word (6b-1a): a Abertura com as folhas vazias (até a 6b-1b), os
+ * números das linhas à esquerda (o Word não numera do lado direito) e a imagem
+ * de fundo num formato que o Word ainda não põe (o PDF, até a 6b-1c; o webp e
+ * o svg). Cada linha só quando o trabalho usa o recurso.
+ */
+function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[] {
+  const forma = formaResolvida(modelo, doc.dados.idioma);
+  const elementos = elementosQueSaem(doc, forma.modelo);
+  const avisos: string[] = [];
+  if (elementos.length) avisos.push("A Abertura sai com as folhas vazias no Word: esta versão do Apud ainda não escreve a capa, a folha de rosto, os resumos e o sumário.");
+  if (forma.pagina.numeracaoDasLinhas?.lado === "direito") avisos.push("No Word, os números das linhas ficam à esquerda: o Word não numera do lado direito.");
+  const { onde } = forma.pagina.fundo;
+  const fundo = forma.modelo.dadosDaInstituicao?.imagemDeFundo;
+  const aparece = onde === "todas as páginas" || onde === "só as páginas do texto" || (onde === "só a capa" && elementos.some((e) => e.tipo === "capa"));
+  if (fundo && aparece && !tipoNoWord(fundo.formato)) avisos.push(`A imagem de fundo em ${fundo.formato === "pdf" ? "PDF" : fundo.formato.toUpperCase()} ainda não sai no Word.`);
+  return avisos;
+}
+
+/**
  * O que sai simplificado no formato, só quando o trabalho usa o recurso: uma
- * frase por recurso, na ordem em que aparecem. O PDF não tem nada a avisar. A 6b-1 e a
- * 6b-2 trocam a linha da Abertura e da página do Word pelas do que sai simplificado.
+ * frase por recurso, na ordem em que aparecem. O PDF não tem nada a avisar. A 6b-1b
+ * tira a linha da Abertura do Word, e a 6b-2, as dos blocos que ainda não saem.
  */
 export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, modelo: ModeloResolvido): string[] {
   if (formato === "md") return avisosDoMarkdown(doc, modelo);
   if (formato === "docx") {
     const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_WORD, "Word").map((a) => a.mensagem);
-    // 6a-2: o Word tem o texto; a Abertura e a página (o número, o cabeçalho) vêm na 6b-1.
-    const pagina = doc.abertura.blocos.length
-      ? "A Abertura (capa, folha de rosto, resumos, sumário), o número das páginas e o cabeçalho ainda não saem no Word."
-      : "O número das páginas e o cabeçalho ainda não saem no Word.";
-    return [pagina, ...blocos];
+    return [...avisosDaPaginaNoWord(doc, modelo), ...blocos];
   }
   // Um bloco que o conversor não conhece (um tipo novo, como as equações de depois da V2) não sai: a janela diz qual (6a-1a, decisão 33).
   const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_TYPST, formato === "pdfa" ? "PDF/A" : "PDF").map((a) => a.mensagem);

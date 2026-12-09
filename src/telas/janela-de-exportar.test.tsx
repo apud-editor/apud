@@ -17,7 +17,7 @@ describe("a janela Exportar", () => {
   const fechar = vi.fn();
   const escolheu = vi.fn();
   const mudouMarkdown = vi.fn();
-  const avisos: Record<FormatoDeExportacao, string[]> = { pdf: [], docx: ["O número das páginas e o cabeçalho ainda não saem no Word."], md: ["A aparência e as páginas não saem."], pdfa: ["A imagem em PDF “Ficha.pdf” sai em branco: o PDF/A não aceita um PDF dentro dele."] };
+  const avisos: Record<FormatoDeExportacao, string[]> = { pdf: [], docx: ["No Word, os números das linhas ficam à esquerda: o Word não numera do lado direito."], md: ["A aparência e as páginas não saem."], pdfa: ["A imagem em PDF “Ficha.pdf” sai em branco: o PDF/A não aceita um PDF dentro dele."] };
 
   const abrir = (mais: Partial<React.ComponentProps<typeof JanelaDeExportar>> = {}) =>
     act(async () => raiz.render(<JanelaDeExportar formatoInicial="pdf" avisosDe={(f) => avisos[f]} exportando={false} concluida={false} aoEscolherFormato={escolheu} aoSalvar={salvar} aoFechar={fechar} markdownInicial={{ citacoes: "pronto", arquivos: "zip" }} temCitacoes arquivosDoMarkdown={(c) => (c === "pandoc" ? "as imagens e o .bib" : "as imagens")} aoMudarOpcoesDoMarkdown={mudouMarkdown} {...mais} />));

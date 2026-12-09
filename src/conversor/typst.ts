@@ -104,12 +104,8 @@ import {
   cabecalhoComTituloCurto,
   paginaDeTituloPropria,
   sobrenomeNoCabecalho,
-  comecaEmPaginaNovaNaAbertura,
-  elementosDaAbertura,
   linhasDaErrata,
-  ocupaAFolha,
   palavrasChave,
-  paginaNovaPodeSair,
   rotulosDoResumo,
   tituloCurtoDoTrabalho,
   tituloRepetido,
@@ -126,7 +122,8 @@ import type { FormaDaLista } from "../forma/listas";
 import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
-import { emFrenteEVerso, paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
+import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura";
+import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import type { FormaDoTitulo } from "../modelos/titulos";
 import { blocosDentroDeParte, finalQueFalta, formasDosTitulos, numeroETexto as numeroDoTituloNoPercurso, temConteudo } from "../percurso/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
@@ -418,11 +415,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
   const l = (s = "") => linhas.push(s);
   // Figuras e tabelas: o número de cada uma, na ordem do texto (etapa 3g). Uma lista sem nada não sai.
   const numeros = numerarIlustracoes(doc.blocos, modelo);
-  const elementos = elementosDaAbertura(doc.abertura).filter(
-    (el) =>
-      (el.tipo !== "listaDeIlustracoes" || numeros.some((n) => entraNaListaDeIlustracoes(n, el.especie))) &&
-      (el.tipo !== "listaDeTabelas" || numeros.some((n) => n.lista === "tabelas")),
-  );
+  const elementos = elementosQueSaem(doc, modelo);
   // ABNT: o número só aparece a partir da primeira folha do texto. APA: desde a página de título.
   const esconderAteOTexto = elementos.length > 0 && forma.pagina.numeroSoNoTexto;
   const id = modelo.identificacao;
@@ -1532,7 +1525,6 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
   const abertura = m.forma.abertura;
   const justificado = m.forma.texto.alinhamento === "justificado";
   const partes: string[] = [];
-  const contarACapa = m.forma.pagina.numeracao.contarACapa;
   const paragrafos = (ps: TrechoDeTexto[][]) =>
     ps.filter((p) => p.some((t) => t.texto.trim())).map((p) => trechosParaTypst(p, e)).join("\n\n");
   // Uma folha inteira, sem recuo de parágrafo; o pagebreak fecha a folha.
@@ -1543,16 +1535,15 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
       : `#block(width: 100%, height: 100%, {\n  set par(first-line-indent: 0pt, justify: false)\n  ${corpo}\n})\n#pagebreak()\n`;
 
   // Onde começa a parte de cada elemento, para tirar a página nova do fim dela quando o seguinte não a quer.
+  // As regras da página (a página nova, a ímpar, a contagem) são as mesmas do Word (forma/folhas-da-abertura.ts).
   const inicioDe: number[] = [];
-  // 3n-1b: uma página em branco solta antes da folha de rosto não conta, como a capa. A folha de rosto
-  // volta a ser a folha 1 por conta própria, porque em frente e verso o verso da página em branco contaria.
-  const rostoDepois = (i: number) => elementos.slice(i + 1).some((x) => x.tipo === "folhaDeRosto");
-  let brancaAntesDoRosto = false;
+  const paginas = paginasDaAbertura(elementos, m.forma, m.tipoDoTrabalho);
   elementos.forEach((el, i) => {
     inicioDe.push(partes.length);
+    // A capa não conta (a folha seguinte é a 1, NBR 14724); a página em branco solta antes da folha de rosto também não.
+    if (paginas.folhas[i].recomecaEm1) partes.push(`#counter(page).update(1)`);
     switch (el.tipo) {
       case "paginaEmBranco": {
-        if (!contarACapa && rostoDepois(i)) brancaAntesDoRosto = true;
         const achada = el.bloco.pdf ? e.imagem(el.bloco.pdf) : undefined;
         const corpo = achada ? naPaginaInteira(achada.caminho, m) : "[]";
         partes.push(`#block(width: 100%, height: 100%, {\n  [#metadata(none)<${ETIQUETA_SEM_NUMERO}>]\n  ${corpo}\n})\n#pagebreak()\n`);
@@ -1560,14 +1551,11 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
       }
       case "capa":
       case "folhaDeRosto": {
-        if (el.tipo === "folhaDeRosto" && brancaAntesDoRosto) partes.push(`#counter(page).update(1)`);
         // 3n-1b (ideia 2): o PDF pronto sai na página inteira, no lugar das faixas. Se ele sumiu do arquivo,
         // a folha montada volta (as faixas ficam guardadas no bloco).
         const pronto = el.pdf ? e.imagem(el.pdf) : undefined;
         if (pronto) partes.push(`#block(width: 100%, height: 100%, ${naPaginaInteira(pronto.caminho, m)})\n#pagebreak()\n`);
         else partes.push(comAContagemDasNotas(folha(folhaEmFaixasParaTypst(el.tipo, el.faixas, doc, m, e))));
-        // A capa não conta: a folha de rosto é a folha 1 (NBR 14724).
-        if (el.tipo === "capa" && !contarACapa) partes.push(`#counter(page).update(1)`);
         break;
       }
       case "paginaDeTitulo":
@@ -1623,50 +1611,24 @@ function aberturaParaTypst(doc: Documento, elementos: ElementoDaAbertura[], m: M
         break;
     }
   });
-  // Um elemento sem página nova ("só este", como dois resumos na mesma página)
-  // fica logo depois do anterior: sai a quebra do fim da parte anterior. Só
-  // depois de um elemento que não ocupa a folha inteira (paginaNovaPodeSair).
-  for (let i = 1; i < elementos.length; i++) {
-    const el = elementos[i];
-    const excecoes =
-      el.tipo === "resumo"
-        ? el.resumo.excecoes
-        : el.tipo === "agradecimentos"
-          ? el.bloco.excecoes
-          : el.tipo === "sumario" || el.tipo === "listaDeIlustracoes" || el.tipo === "listaDeTabelas"
-            ? el.excecoes
-            : el.tipo === "listaDeSiglas" || el.tipo === "listaDeSimbolos"
-              ? el.bloco.excecoes
-              : undefined;
-    if (!paginaNovaPodeSair(elementos[i - 1].tipo, el.tipo, m.modelo) || comecaEmPaginaNovaNaAbertura(m.modelo, el.tipo, excecoes)) continue;
-    const k = inicioDe[i] - 1;
-    partes[k] = partes[k].replace(/\n?#pagebreak\(\)\n$/, "\n");
-  }
-  // A página de título no alto do texto (etapa 3k-1b), por último na Abertura: o texto começa logo abaixo dela.
-  if (elementos[elementos.length - 1]?.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(m.modelo)) {
-    partes[partes.length - 1] = partes[partes.length - 1].replace(/\n?#pagebreak\(\)\n$/, "\n");
-  }
-  // 3n-1b (decisão 38, item 9): no artigo em ABNT (NBR 6022), o texto começa logo depois do resumo, na mesma página.
-  // Só depois de um elemento que não ocupa a folha inteira (o resumo, o sumário...).
-  const ultimo = elementos[elementos.length - 1];
-  const textoEmPaginaNova = abertura.textoEmPaginaNova;
-  const semPaginaNova = textoEmPaginaNova === "não" || (textoEmPaginaNova === "menos em artigo" && m.tipoDoTrabalho === "artigo");
-  if (ultimo && semPaginaNova && !ocupaAFolha(ultimo.tipo, m.modelo)) {
-    partes[partes.length - 1] = partes[partes.length - 1].replace(/\n?#pagebreak\(\)\n$/, "\n");
-  }
+  // Um elemento sem página nova ("só este", como dois resumos na mesma página) fica logo depois do anterior: sai a
+  // quebra do fim da parte anterior. O texto pode seguir o último elemento na mesma página (a página de título no
+  // alto da página; o artigo em ABNT, NBR 6022, logo depois do resumo).
+  const semAQuebra = (k: number) => (partes[k] = partes[k].replace(/\n?#pagebreak\(\)\n$/, "\n"));
+  for (let i = 1; i < elementos.length; i++) if (paginas.folhas[i].naMesmaPagina) semAQuebra(inicioDe[i] - 1);
+  if (elementos.length && !paginas.texto.paginaNova) semAQuebra(partes.length - 1);
   // Etapa 3k-1a, frente e verso: cada elemento antes do texto começa no anverso (página ímpar), com uma página em
   // branco no verso quando precisa. A ficha catalográfica fica no verso da folha de rosto (NBR 14724).
-  if (emFrenteEVerso(m.modelo)) {
-    elementos.forEach((el, i) => {
-      if (el.tipo === "folhaDeRosto" && elementos[i + 1]?.tipo === "fichaCatalografica") return;
-      const fim = (i + 1 < elementos.length ? inicioDe[i + 1] : partes.length) - 1;
-      for (let k = fim; k >= inicioDe[i]; k--) {
-        if (!/#pagebreak\(\)\n$/.test(partes[k])) continue;
-        partes[k] = partes[k].replace(/#pagebreak\(\)\n$/, '#pagebreak(to: "odd")\n');
-        break;
-      }
-    });
-  }
+  elementos.forEach((_, i) => {
+    if (!(i + 1 < elementos.length ? paginas.folhas[i + 1].emPaginaImpar : paginas.texto.emPaginaImpar)) return;
+    const fim = (i + 1 < elementos.length ? inicioDe[i + 1] : partes.length) - 1;
+    for (let k = fim; k >= inicioDe[i]; k--) {
+      if (!/#pagebreak\(\)\n$/.test(partes[k])) continue;
+      partes[k] = partes[k].replace(/#pagebreak\(\)\n$/, '#pagebreak(to: "odd")\n');
+      break;
+    }
+  });
+  if (paginas.texto.recomecaEm1) partes.push(`#counter(page).update(1)`);
   return partes;
 }
 

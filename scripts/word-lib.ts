@@ -6,11 +6,13 @@
 // Os trabalhos são os mesmos do gabarito do Typst (scripts/codigo-lib.ts): o
 // caso roda com o conversor trocado por um que guarda o documento, o modelo e
 // as opções; o Word é montado com eles. Ficam só os casos que mostram algo do
-// Word que já sai: o texto (6a-2a) e as notas (6a-2b); a página entra na 6b-1.
+// Word que já sai: o texto (6a-2a), as notas (6a-2b) e a página (6b-1a).
 //
 // O gabarito junta, num arquivo só, as partes do .docx que o conversor decide
-// (word/document.xml, styles.xml, numbering.xml, as notas de rodapé e de fim e
-// as configurações), com uma marca por linha para a diferença ser legível.
+// (word/document.xml, styles.xml, numbering.xml, as notas de rodapé e de fim,
+// as configurações e, desde a 6b-1a, os cabeçalhos e os rodapés), com uma
+// marca por linha para a diferença ser legível. As imagens entram pelo nome e
+// pelo tamanho.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -67,6 +69,15 @@ const DO_TYPST = [
   "notas-por-pagina",
   "notas-de-fim-capitulo-abnt",
   "notas-de-fim-trabalho-abnt",
+  // 6b-1a: a página.
+  "frente-e-verso-abnt",
+  "apa-profissional",
+  "marcas-do-mla-apa",
+  "numeracao-das-linhas-abnt",
+  "titulo-da-secao-no-cabecalho-apa",
+  "imagem-de-fundo-abnt",
+  "imagem-de-fundo-so-na-capa-abnt",
+  "duas-colunas-artigo-abnt",
 ];
 
 export interface CasoDoWord {
@@ -123,19 +134,30 @@ async function gabaritoDo(p: Pedido): Promise<string> {
   const { csl, titulo, listas, citacoes } = p.opcoes;
   const bytes = await documentoParaWordComLista(p.doc, p.modelo, { csl, titulo, listas, citacoes, avisar: (a) => avisos.push(a.mensagem) });
   const arquivos = unzipSync(bytes);
-  const partes = PARTES.map((nome) => {
+  // Os cabeçalhos e os rodapés (6b-1a), pela ordem do número; as imagens, pelo tamanho.
+  const numero = (n: string) => Number(n.match(/(\d+)\.xml$/)?.[1] ?? 0);
+  const cabecalhos = Object.keys(arquivos)
+    .filter((n) => /^word\/(header|footer)\d+\.xml$/.test(n))
+    .sort((a, b) => a.localeCompare(b.replace(/\d+\.xml$/, "")) || numero(a) - numero(b))
+    .sort((a, b) => (a.includes("header") === b.includes("header") ? numero(a) - numero(b) : a.includes("header") ? -1 : 1));
+  const partes = [...PARTES, ...cabecalhos].map((nome) => {
     const xml = arquivos[nome];
     return `<!-- ${nome} -->\n${xml ? formatarXml(strFromU8(xml)) : "(não há)"}`;
   });
+  const imagens = Object.keys(arquivos)
+    .filter((n) => n.startsWith("word/media/"))
+    .map((n) => `${arquivos[n].length} bytes`)
+    .sort();
+  if (imagens.length) partes.push(`<!-- imagens: ${imagens.join(", ")} -->`);
   return semOsNumerosDosLinks([`<!-- avisos: ${avisos.length ? avisos.join(" | ") : "nenhum"} -->`, ...partes].join("\n") + "\n");
 }
 
 /** A biblioteca dá a cada link um número sorteado (r:id="rId…"); no gabarito, eles viram o número da ordem. */
 function semOsNumerosDosLinks(texto: string): string {
   const vistos = new Map<string, string>();
-  return texto.replace(/r:id="(rId[A-Za-z0-9_-]{21})"/g, (_, id: string) => {
+  return texto.replace(/(r:id|r:embed)="(rId[A-Za-z0-9_-]{21}|[a-f0-9]{32,})"/g, (_, atributo: string, id: string) => {
     if (!vistos.has(id)) vistos.set(id, `rIdLink${vistos.size + 1}`);
-    return `r:id="${vistos.get(id)}"`;
+    return `${atributo}="${vistos.get(id)}"`;
   });
 }
 
