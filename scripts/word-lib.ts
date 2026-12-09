@@ -6,7 +6,8 @@
 // Os trabalhos são os mesmos do gabarito do Typst (scripts/codigo-lib.ts): o
 // caso roda com o conversor trocado por um que guarda o documento, o modelo e
 // as opções; o Word é montado com eles. Ficam só os casos que mostram algo do
-// Word que já sai: o texto (6a-2a), as notas (6a-2b) e a página (6b-1a).
+// Word que já sai: o texto (6a-2a), as notas (6a-2b), a página (6b-1a) e a
+// Abertura (6b-1b).
 //
 // O gabarito junta, num arquivo só, as partes do .docx que o conversor decide
 // (word/document.xml, styles.xml, numbering.xml, as notas de rodapé e de fim,
@@ -21,11 +22,24 @@ import type { Documento } from "../src/documento/modelo";
 import type { ModeloResolvido } from "../src/modelos/tipos";
 import type { OpcoesComEstilo } from "../src/conversor/com-lista";
 import { documentoParaWordComLista } from "../src/word/com-lista";
+import { formaResolvida } from "../src/forma";
+import { elementosQueSaem, paginasDaAbertura } from "../src/forma/folhas-da-abertura";
 import { CASOS, conversorDosCasos, primeiraDiferenca } from "./codigo-lib";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, normaDoArtigo, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
 import type { Referencia, TipoDeTrabalho } from "../src/documento/modelo";
 
 export const PASTA_DO_WORD = join(PASTA_PROVA, "word");
+
+/** O document.xml do texto em diante: depois do fim das seções da Abertura (uma por folha; 6b-1a). */
+export function depoisDaAbertura(xml: string, doc: Documento, modelo: ModeloResolvido): string {
+  const forma = formaResolvida(modelo, doc.dados.idioma);
+  const folhas = paginasDaAbertura(elementosQueSaem(doc, modelo), forma, doc.dados.tipo).folhas;
+  const secoes = folhas.filter((f, k) => k === 0 || !f.naMesmaPagina).length;
+  let fim = 0;
+  for (let k = 0; k < secoes; k++) fim = xml.indexOf("</w:p>", xml.indexOf("</w:sectPr>", fim)) + "</w:p>".length;
+  return xml.slice(fim);
+}
+
 
 /** As partes do .docx que vão para o gabarito, na ordem. */
 const PARTES = ["word/document.xml", "word/styles.xml", "word/numbering.xml", "word/footnotes.xml", "word/endnotes.xml", "word/settings.xml"];
@@ -78,6 +92,23 @@ const DO_TYPST = [
   "imagem-de-fundo-abnt",
   "imagem-de-fundo-so-na-capa-abnt",
   "duas-colunas-artigo-abnt",
+  // 6b-1b: a Abertura.
+  "capa-arrumada-abnt",
+  "capa-com-logo-abnt",
+  "logo-do-modelo-abnt",
+  "ficha-pagina-inteira-abnt",
+  "folha-de-aprovacao-abnt",
+  "folha-de-aprovacao-sem-data-abnt",
+  "folha-de-aprovacao-univali-abnt",
+  "errata-abnt",
+  "listas-de-siglas-e-simbolos-abnt",
+  "resumo-em-outro-idioma-apa",
+  "afiliacoes-apa-profissional",
+  "afiliacoes-em-nota-abnt",
+  "artigo-apa-sem-identificacao",
+  "posicao-da-dedicatoria-abnt",
+  "pagina-em-branco-abnt",
+  "artigo-abnt-6022",
 ];
 
 export interface CasoDoWord {

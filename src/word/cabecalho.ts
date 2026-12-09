@@ -72,7 +72,7 @@ type Lado = "esquerda" | "centro" | "direita";
 export const CAMPO_DO_TITULO_DA_SECAO = 'STYLEREF "Heading 1" \\l \\* MERGEFORMAT';
 
 /** Um campo simples do Word com o resultado já escrito, na forma pedida (o SimpleField da `docx` escreve o resultado sem forma). */
-class CampoComForma extends SimpleField {
+export class CampoComForma extends SimpleField {
   constructor(instrucao: string, resultado: string, run: IRunOptions) {
     super(instrucao);
     (this as unknown as { root: unknown[] }).root.push(new TextRun({ ...run, text: resultado }));

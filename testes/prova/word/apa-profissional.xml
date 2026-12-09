@@ -5,6 +5,140 @@
   <w:body>
     <w:p>
       <w:pPr>
+        <w:spacing w:line="240" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:drawing>
+          <wp:inline distT="0" distB="0" distL="0" distR="0">
+            <wp:extent cx="895350" cy="895350"/>
+            <wp:effectExtent t="0" r="0" b="0" l="0"/>
+            <wp:docPr id="1" name="Logo" descr="Logo" title="Logo"/>
+            <wp:cNvGraphicFramePr>
+              <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
+            </wp:cNvGraphicFramePr>
+            <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+              <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                  <pic:nvPicPr>
+                    <pic:cNvPr id="0" name="" descr=""/>
+                    <pic:cNvPicPr>
+                      <a:picLocks noChangeAspect="1" noChangeArrowheads="1"/>
+                    </pic:cNvPicPr>
+                  </pic:nvPicPr>
+                  <pic:blipFill>
+                    <a:blip r:embed="rId16" cstate="none"/>
+                    <a:srcRect/>
+                    <a:stretch>
+                      <a:fillRect/>
+                    </a:stretch>
+                  </pic:blipFill>
+                  <pic:spPr bwMode="auto">
+                    <a:xfrm>
+                      <a:off x="0" y="0"/>
+                      <a:ext cx="895350" cy="895350"/>
+                    </a:xfrm>
+                    <a:prstGeom prst="rect">
+                      <a:avLst/>
+                    </a:prstGeom>
+                  </pic:spPr>
+                </pic:pic>
+              </a:graphicData>
+            </a:graphic>
+          </wp:inline>
+        </w:drawing>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="1104" w:line="480" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">O acolhimento em saúde mental</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">: </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">relato de uma experiência de estágio</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="552" w:line="480" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Ana Beatriz Souza e Carlos Eduardo Lima</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="480" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="left"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Psicologia, Universidade do Vale do Itajaí</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="2893" w:line="480" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Artigo submetido à Revista de Teste</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="2893" w:line="480" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Nota do autor</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Ana Souza https://orcid.org/0000-0000-0000-0001</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Ana Souza está agora no Departamento de Psicologia da Universidade Exemplo.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:t xml:space="preserve">Não há conflitos de interesse a declarar.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
         <w:sectPr>
           <w:headerReference w:type="default" r:id="rId6"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
@@ -13,9 +147,41 @@
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
       </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Correspondência sobre este artigo: Ana Souza, ana@exemplo.com.</w:t>
+      </w:r>
     </w:p>
     <w:p>
       <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Resumo</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="480" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Este trabalho relata a experiência de estágio em um serviço de saúde mental, com foco no acolhimento das pessoas que chegam ao serviço. Descreve as atividades de escuta inicial e de encaminhamento e discute o acolhimento como prática clínica, a partir da literatura da </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">reforma psiquiátrica</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> brasileira. Conclui que o acolhimento é o primeiro momento do cuidado e pede escuta qualificada de toda a equipe.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="480" w:lineRule="auto"/>
+        <w:ind w:firstLine="720"/>
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
@@ -24,9 +190,56 @@
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
       </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Palavras-chave:</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> acolhimento, saúde mental, estágio, Psicologia</w:t>
+      </w:r>
     </w:p>
     <w:p>
       <w:pPr>
+        <w:spacing w:after="552"/>
+        <w:ind w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve">Welcoming in mental health: an internship experience report</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Abstract</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="480" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve">This paper reports an internship experience in a mental health service, focusing on how people are welcomed when they arrive. It describes the initial listening and referral activities and discusses welcoming as a clinical practice, based on the literature of the Brazilian psychiatric reform. It concludes that welcoming is the first moment of care and requires qualified listening from the whole team.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="480" w:lineRule="auto"/>
+        <w:ind w:firstLine="720"/>
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
@@ -35,6 +248,20 @@
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
       </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:i/>
+          <w:iCs/>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve">Keywords:</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve"> welcoming, mental health, internship, Psychology</w:t>
+      </w:r>
     </w:p>
     <w:p>
       <w:pPr>
@@ -1915,3 +2142,4 @@
     </w:r>
   </w:p>
 </w:hdr>
+<!-- imagens: 7065 bytes -->

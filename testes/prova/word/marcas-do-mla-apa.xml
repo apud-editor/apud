@@ -5,6 +5,37 @@
   <w:body>
     <w:p>
       <w:pPr>
+        <w:spacing w:line="480" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="left"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Ana Beatriz Souza</w:t>
+      </w:r>
+      <w:r>
+        <w:br/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Profa. Dra. Marta Ribeiro</w:t>
+      </w:r>
+      <w:r>
+        <w:br/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Estágio Básico em Psicologia</w:t>
+      </w:r>
+      <w:r>
+        <w:br/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">30 de novembro de 2026</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="480" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
         <w:sectPr>
           <w:headerReference w:type="default" r:id="rId6"/>
           <w:pgSz w:w="12240" w:h="15840" w:orient="portrait"/>
@@ -13,6 +44,15 @@
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
       </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">O acolhimento em saúde mental</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">relato de uma experiência de estágio</w:t>
+      </w:r>
     </w:p>
     <w:p>
       <w:pPr>

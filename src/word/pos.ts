@@ -14,6 +14,9 @@
 // - (6b-1a) As seções cujas notas de fim vão para o fim da seção seguinte
 //   (`w:noEndnote`): no fim do trabalho, o texto cortado em seções (a página
 //   ímpar, o título da seção) guarda as notas até a seção do título "Notas".
+// - (6b-1b) As notas das afiliações com a marca própria (*, †...): na chamada,
+//   `w:customMarkFollows` e a marca escrita; dentro da nota, a marca no lugar
+//   do número automático (`w:footnoteRef`).
 
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { FormaResolvida } from "../forma";
@@ -77,8 +80,43 @@ export function comNotasDeFimAdiante(xml: string, secoes: number[]): string {
   });
 }
 
+/** A chamada de uma nota de afiliação: o marcador `_apud_afiliacao_…` em volta da referência (faixas.ts). */
+const CHAMADA_DA_AFILIACAO =
+  /(<w:bookmarkStart w:name="_apud_afiliacao_[^"]*" w:id="\d+"\/><w:r>(?:<w:rPr>(?:(?!<\/w:rPr>)[\s\S])*<\/w:rPr>)?)<w:footnoteReference w:id="(\d+)"\/>/g;
+
+/** Os números (`w:id`) das notas das afiliações, na ordem do documento. */
+export function idsDasNotasDasAfiliacoes(xml: string, quantas: number): string[] {
+  return [...xml.matchAll(CHAMADA_DA_AFILIACAO)].map((m) => m[2]).slice(0, quantas);
+}
+
+/** Escapa um texto para o XML. */
+const noXml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * (6b-1b) As chamadas das notas das afiliações com a marca própria (*, †...): `w:customMarkFollows` e a marca
+ * escrita logo depois, no mesmo trecho. O Word não conta essas notas na numeração automática: as do texto começam em 1.
+ */
+export function comAsChamadasProprias(xml: string, ids: string[], marcas: string[]): string {
+  const marcaDe = new Map(ids.map((id, k) => [id, marcas[k]]));
+  return xml.replace(CHAMADA_DA_AFILIACAO, (inteira, antes: string, id: string) => {
+    const marca = marcaDe.get(id);
+    if (marca === undefined) return inteira;
+    return `${antes}<w:footnoteReference w:customMarkFollows="1" w:id="${id}"/><w:t xml:space="preserve">${noXml(marca)}</w:t>`;
+  });
+}
+
+/** Dentro das notas das afiliações, a marca própria no lugar do número automático (`w:footnoteRef`). */
+export function comAsMarcasNasNotas(xml: string, ids: string[], marcas: string[]): string {
+  const marcaDe = new Map(ids.map((id, k) => [id, marcas[k]]));
+  return xml.replace(/<w:footnote w:id="(\d+)">([\s\S]*?)<\/w:footnote>/g, (inteira, id: string, corpo: string) => {
+    const marca = marcaDe.get(id);
+    if (marca === undefined) return inteira;
+    return `<w:footnote w:id="${id}">${corpo.replace("<w:footnoteRef/>", `<w:t xml:space="preserve">${noXml(marca)}</w:t>`)}</w:footnote>`;
+  });
+}
+
 /** O .docx pronto, com o filete das notas, o lugar das notas de fim e as margens espelhadas. */
-export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras: { semNotasDeFim?: number[] } = {}): Uint8Array {
+export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras: { semNotasDeFim?: number[]; marcas?: string[] } = {}): Uint8Array {
   const arquivos = unzipSync(bytes);
   const trocar = (nome: string, f: (xml: string) => string) => {
     const xml = arquivos[nome];
@@ -89,5 +127,10 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   if (forma.notas.lugar !== "pe") trocar("word/settings.xml", comAsNotasDeFim);
   if (forma.pagina.impressa.invertidasNoVerso) trocar("word/settings.xml", comAsMargensEspelhadas);
   if (extras.semNotasDeFim?.length) trocar("word/document.xml", (xml) => comNotasDeFimAdiante(xml, extras.semNotasDeFim!));
+  if (extras.marcas?.length) {
+    const ids = idsDasNotasDasAfiliacoes(strFromU8(arquivos["word/document.xml"]), extras.marcas.length);
+    trocar("word/document.xml", (xml) => comAsChamadasProprias(xml, ids, extras.marcas!));
+    trocar("word/footnotes.xml", (xml) => comAsMarcasNasNotas(xml, ids, extras.marcas!));
+  }
   return zipSync(arquivos);
 }

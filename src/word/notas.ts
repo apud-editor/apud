@@ -65,6 +65,14 @@ export class NotasDoWord {
     return mostrado;
   }
 
+  /**
+   * Uma nota de rodapé de marca própria (a afiliação, 6b-1b), que não entra na conta das notas do texto. Com as notas
+   * do texto no pé, ela entra na ordem das notas do Word, sem número do motor (para o paginador não se perder).
+   */
+  registrarSemNumero(): void {
+    if (!this.fim) this.ordem.push(Number.NaN);
+  }
+
   /** O número que uma nota de antes mostra (para o "ref."; a cada página, pelo paginador). */
   mostrado(numero: number): number {
     if (this.forma.numeracao === "pagina" && !this.fim) this.pediuAPagina = true;
@@ -112,7 +120,7 @@ export function paginasDasNotas(layout: DocumentLayout, ordem: number[], fim: bo
       if (vistas.has(nota.noteNumber)) continue;
       vistas.add(nota.noteNumber);
       const numero = ordem[Number(nota.noteNumber) - 1];
-      if (numero === undefined) continue;
+      if (numero === undefined || Number.isNaN(numero)) continue;
       pagina.set(numero, k);
       naPagina.set(numero, ++n);
     }

@@ -9,7 +9,7 @@ import {
   comoNaNorma,
   documentoDeProva,
 } from "../../scripts/prova-lib";
-import { pedidoDoCaso } from "../../scripts/word-lib";
+import { depoisDaAbertura, pedidoDoCaso } from "../../scripts/word-lib";
 import { citacoesDoTexto } from "../citacoes/motor";
 import { montarTodas } from "../citacoes/todas";
 import type { Documento, Trecho } from "../documento/modelo";
@@ -38,22 +38,19 @@ async function partes(
   );
   const ler = (nome: string) =>
     arquivos[nome] ? strFromU8(arquivos[nome]) : "";
+  const documento = ler("word/document.xml");
   return {
-    documento: ler("word/document.xml"),
+    documento,
+    texto: depoisDaAbertura(documento, doc, modelo),
     estilos: ler("word/styles.xml"),
     numeracao: ler("word/numbering.xml"),
   };
 }
 
-const FOLHA_VAZIA =
-  /^\s*<w:pPr>\s*<w:sectPr>[\s\S]*<\/w:sectPr>\s*<\/w:pPr>\s*$/;
-
 /** Os parágrafos do document.xml: o estilo, a numeração (numId e nível) e o texto. */
 function paragrafos(xml: string) {
   return (
     [...xml.matchAll(/<w:p>([\s\S]*?)<\/w:p>/g)]
-      // As folhas vazias da Abertura (6b-1a: só o fim da seção, sem texto) ficam de fora.
-      .filter(([, p]) => !FOLHA_VAZIA.test(p))
       .map(([, p]) => {
         const pPr = p.match(/<w:pPr>([\s\S]*?)<\/w:pPr>/)?.[1] ?? "";
         const numId = pPr.match(/<w:numId w:val="(\d+)"\/>/)?.[1];
@@ -171,7 +168,7 @@ describe("os títulos que correm no parágrafo (APA, níveis 4 e 5)", () => {
       { tipo: "titulo", nivel: 4, trechos: tx("Sozinho") },
     ];
     doc.referencias = [];
-    const ps = paragrafos((await partes(doc, n.modelo, n.csl)).documento);
+    const ps = paragrafos((await partes(doc, n.modelo, n.csl)).texto);
     expect(ps.map((p) => [p.estilo, p.escondida, p.texto])).toEqual([
       ["Heading4", true, "Escuta inicial"],
       [undefined, false, ". O texto continua na linha."],
@@ -254,7 +251,7 @@ describe("as referências", () => {
 
   it("a lista ao fim de cada capítulo tem o título fora do sumário", async () => {
     const { doc, modelo, opcoes } = pedidoDoCaso("lista-por-capitulo-abnt");
-    const ps = paragrafos((await partes(doc, modelo, opcoes.csl)).documento);
+    const ps = paragrafos((await partes(doc, modelo, opcoes.csl)).texto);
     expect(
       ps
         .filter((p) => p.texto === "REFERÊNCIAS" || p.texto === "Referências")
@@ -308,7 +305,7 @@ describe("o Espaço e a quebra de página", () => {
       { tipo: "paragrafo", trechos: tx("Três.") },
     ] as Documento["blocos"];
     doc.referencias = [];
-    const ps = paragrafos((await partes(doc, n.modelo, n.csl)).documento);
+    const ps = paragrafos((await partes(doc, n.modelo, n.csl)).texto);
     expect(ps[1].xml).toContain('<w:spacing w:before="240"/>');
     expect(ps[2].xml).toContain("<w:pageBreakBefore/>");
   });
