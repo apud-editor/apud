@@ -5,9 +5,10 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { abrirArquivo, EXTENSOES_PARA_ABRIR, formatoParaAbrir, tituloDoNome } from "./abrir";
 import { lerTxt, textoDosBytes } from "./txt";
+import { textoSimples, type Bloco } from "../../documento/modelo";
 
 const bytes = (nome: string) => new Uint8Array(readFileSync(`${process.cwd()}/testes/colar/${nome}`));
-const textos = (blocos: { tipo: string; trechos?: Array<{ texto?: string }> }[]) => blocos.map((b) => (b.trechos ?? []).map((t) => t.texto).join(""));
+const textos = (blocos: Bloco[]) => blocos.map((b) => ("trechos" in b ? textoSimples(b.trechos) : ""));
 
 describe("os formatos que o Apud abre nesta parte", () => {
   it("a janela de escolher o arquivo mostra só o .html e o .txt", () => {
