@@ -17,7 +17,7 @@ import {
   type ObraSemCitacao,
   type Referencia,
 } from "../documento/modelo";
-import { armazenamento, nomeDoDocx, nomeDoPdf, nomeDoPdfa, rodandoNoPrograma } from "../arquivos/armazenamento";
+import { armazenamento, nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { motorDoWord } from "../word/motor-do-word";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
 import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
@@ -75,7 +75,9 @@ import JanelaDeExportar from "./JanelaDeExportar";
 import { avisosDoFormato, descricaoDoFormato, type FormatoDeExportacao } from "../exportar/formatos";
 import { trabalhoParaPdfa } from "../exportar/pdfa";
 import { PADRAO_DO_PDFA } from "../conversor/padrao-do-pdf";
-import { gravarFormatoDeExportacao, lerFormatoDeExportacao } from "../exportar/preferencia";
+import { arquivosDoMarkdown, markdownTemCitacoes } from "../exportar/do-markdown";
+import { gravarFormatoDeExportacao, gravarOpcoesDoMarkdown, lerFormatoDeExportacao, lerOpcoesDoMarkdown, type OpcoesDoMarkdownNaJanela } from "../exportar/preferencia";
+import { pacoteDoMarkdown } from "../markdown/pacote";
 import { alvoDoElemento } from "./editor-de-modelo";
 import PainelDoCursor from "../editor/PainelDoCursor";
 import type { PedidoDoPainel } from "../editor/PainelCompleto";
@@ -360,7 +362,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const corretor = useCorretor();
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
   // A janela Exportar (6e): aberta ou não; "concluida" fecha a janela quando o arquivo foi salvo.
-  const [janelaDeExportar, setJanelaDeExportar] = useState<{ formatoInicial: FormatoDeExportacao } | null>(null);
+  const [janelaDeExportar, setJanelaDeExportar] = useState<{ formatoInicial: FormatoDeExportacao; markdownInicial: OpcoesDoMarkdownNaJanela; temCitacoes: boolean } | null>(null);
   const [exportacaoConcluida, setExportacaoConcluida] = useState(false);
   const [exportado, setExportado] = useState<{ onde: string; salvo: string; abrir: string } | null>(null);
   const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
@@ -438,13 +440,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const abrirExportar = () => {
     if (exportando) return;
     setExportacaoConcluida(false);
-    setJanelaDeExportar({ formatoInicial: lerFormatoDeExportacao() });
+    setJanelaDeExportar({ formatoInicial: lerFormatoDeExportacao(), markdownInicial: lerOpcoesDoMarkdown(), temCitacoes: markdownTemCitacoes(lerDocumento.current()) });
   };
   abrirExportarRef.current = abrirExportar;
   const fecharExportar = useCallback(() => setJanelaDeExportar(null), []);
+  const arquivosDoMarkdownDoTrabalho = useCallback((citacoes: OpcoesDoMarkdownNaJanela["citacoes"]) => arquivosDoMarkdown(lerDocumento.current(), citacoes), []);
   const avisosDaExportacao = useCallback((f: FormatoDeExportacao) => avisosDoFormato(f, lerDocumento.current(), lerNorma.current().modelo), []);
 
-  const exportar = async (formato: FormatoDeExportacao) => {
+  const exportar = async (formato: FormatoDeExportacao, markdown?: OpcoesDoMarkdownNaJanela) => {
     setExportando(true);
     setProblema(null);
     setExportado(null);
@@ -458,6 +461,18 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         // O Word (6a-2) é montado no worker dele, com a mesma lista e as mesmas citações do PDF.
         const { bytes } = await motorDoWord.montar(doc, modelo, { titulo: nomeSalvo.current, listas, citacoes });
         const onde = await armazenamento.exportarDocx(nomeDoDocx(nomeSalvo.current), bytes);
+        if (onde) {
+          setExportado({ onde, salvo: descricao.salvo, abrir: descricao.abrir });
+          setExportacaoConcluida(true);
+        }
+        return;
+      }
+      if (formato === "md") {
+        // O Markdown (6d) é montado aqui mesmo: é só texto, sem paginar. As citações e os arquivos vêm da escolha da janela.
+        const opcoes = markdown ?? lerOpcoesDoMarkdown();
+        const nomeBase = nomeDoMarkdown(nomeSalvo.current).replace(/\.md$/, "");
+        const pacote = await pacoteDoMarkdown(doc, modelo, { nomeBase, listas, citacoes, citacoesComo: opcoes.citacoes, arquivos: opcoes.arquivos });
+        const onde = await armazenamento.exportarMarkdown((pacote.tipo === "zip" ? nomeDoZipDoMarkdown : nomeDoMarkdown)(nomeSalvo.current), pacote);
         if (onde) {
           setExportado({ onde, salvo: descricao.salvo, abrir: descricao.abrir });
           setExportacaoConcluida(true);
@@ -1151,7 +1166,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           exportando={exportando}
           concluida={exportacaoConcluida}
           aoEscolherFormato={gravarFormatoDeExportacao}
-          aoSalvar={(f) => void exportar(f)}
+          markdownInicial={janelaDeExportar.markdownInicial}
+          temCitacoes={janelaDeExportar.temCitacoes}
+          arquivosDoMarkdown={arquivosDoMarkdownDoTrabalho}
+          aoMudarOpcoesDoMarkdown={gravarOpcoesDoMarkdown}
+          aoSalvar={(f, markdown) => void exportar(f, markdown)}
           aoFechar={fecharExportar}
         />
       )}

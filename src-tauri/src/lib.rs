@@ -4,7 +4,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_atomico, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -279,6 +279,47 @@ async fn exportar_docx(app: AppHandle, estado: State<'_, Estado>, request: Reque
     exportar_arquivo(app, estado, request, e).await
 }
 
+/// Pergunta onde salvar e grava o Markdown, só o .md (6d).
+#[tauri::command]
+async fn exportar_markdown(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
+    let e = Exportacao { titulo: "Salvar o Markdown", filtro: "Markdown", extensao: "md", sem_nome: "Trabalho sem título.md", o_que: "o Markdown" };
+    exportar_arquivo(app, estado, request, e).await
+}
+
+/// Pergunta onde salvar e grava o .zip do Markdown, com o .md, as imagens e o .bib (6d).
+#[tauri::command]
+async fn exportar_markdown_zip(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
+    let e = Exportacao { titulo: "Salvar o Markdown e os arquivos dele", filtro: "Arquivo compactado", extensao: "zip", sem_nome: "Trabalho sem título.zip", o_que: "o arquivo compactado do Markdown" };
+    exportar_arquivo(app, estado, request, e).await
+}
+
+/// Pergunta onde salvar o .md e grava ao lado dele as imagens e o .bib (6d). O corpo é o
+/// pacote da interface (`ler_pacote`): o primeiro arquivo é o .md; os outros vão para os
+/// caminhos relativos à pasta que a pessoa escolheu.
+#[tauri::command]
+async fn exportar_markdown_pasta(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err("o Markdown não chegou".into());
+    };
+    let arquivos = ler_pacote(bytes)?;
+    let nome = request.headers().get("nome").and_then(|v| v.to_str().ok()).map(|v| percent_decode(v)).unwrap_or_else(|| "Trabalho sem título.md".into());
+    let nome = nome_sugerido(&nome, "Trabalho sem título.md");
+    let mut janela = app.dialog().file().set_title("Salvar o Markdown e os arquivos dele").set_file_name(&nome).add_filter("Markdown", &["md"]);
+    if let Ok(pasta) = &estado.pasta {
+        janela = janela.set_directory(pasta.raiz());
+    }
+    let Some(escolhido) = janela.blocking_save_file() else {
+        return Ok(None); // a pessoa cancelou
+    };
+    let mut destino = escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?;
+    if destino.extension().map_or(true, |x| !x.eq_ignore_ascii_case("md")) {
+        destino.set_extension("md");
+    }
+    gravar_pacote_ao_lado(&destino, &arquivos).map_err(|erro| format!("não consegui salvar o Markdown: {}", traduzir_erro(&erro)))?;
+    *estado.ultimo_exportado.lock().unwrap_or_else(|e| e.into_inner()) = Some(destino.clone());
+    Ok(Some(destino.display().to_string()))
+}
+
 /// O texto chega em bytes; o nome sugerido, no cabeçalho "nome". Devolve onde ficou, ou nada se a pessoa cancelou.
 #[tauri::command]
 async fn mandar_modelo(app: AppHandle, estado: State<'_, Estado>, request: Request<'_>) -> Result<Option<String>, String> {
@@ -495,6 +536,9 @@ pub fn run() {
             ler_fonte,
             exportar_pdf,
             exportar_docx,
+            exportar_markdown,
+            exportar_markdown_zip,
+            exportar_markdown_pasta,
             mandar_modelo,
             escolher_modelo,
             mandar_obras,

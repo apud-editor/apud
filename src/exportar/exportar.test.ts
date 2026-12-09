@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { createTypstCompiler, initOptions, loadFonts } from "@myriaddreamin/typst.ts";
 import { carregarNorma, documentoDeProva, comoNaNorma } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
-import { nomeDoDocx, nomeDoPdf, nomeDoPdfa } from "../arquivos/armazenamento";
+import { nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown } from "../arquivos/armazenamento";
 import { arquivosDasImagens } from "../conversor/elementos";
 import { documentoParaTypstComLista as documentoParaTypst } from "../conversor/com-lista";
 import { PADRAO_DO_PDFA, pdfNoPadrao } from "../conversor/padrao-do-pdf";
@@ -17,7 +17,7 @@ import type { Documento, Imagem } from "../documento/modelo";
 import { pdfDeProva } from "../pdf/pdf-de-prova";
 import { avisosDoFormato, descricaoDoFormato, FORMATO_PADRAO, FORMATOS_DE_EXPORTACAO } from "./formatos";
 import { imagensEmPdfUsadas, PNG_EM_BRANCO, trabalhoParaPdfa } from "./pdfa";
-import { CHAVE_DO_FORMATO, gravarFormatoDeExportacao, lerFormatoDeExportacao } from "./preferencia";
+import { CHAVE_DAS_CITACOES_DO_MARKDOWN, CHAVE_DO_FORMATO, CHAVE_DOS_ARQUIVOS_DO_MARKDOWN, gravarFormatoDeExportacao, gravarOpcoesDoMarkdown, lerFormatoDeExportacao, lerOpcoesDoMarkdown } from "./preferencia";
 
 const abnt = carregarNorma("abnt.txt");
 
@@ -37,10 +37,11 @@ function trabalhoComFichaEmPdf(): Documento {
 }
 
 describe("a lista de formatos da janela Exportar", () => {
-  it("tem o PDF, o Word (6a-2) e o PDF para o repositório (PDF/A); o Markdown só entra quando existir", () => {
+  it("tem o PDF, o Word (6a-2), o Markdown (6d) e o PDF para o repositório (PDF/A)", () => {
     expect(FORMATOS_DE_EXPORTACAO.map((f) => [f.id, f.rotulo])).toEqual([
       ["pdf", "PDF"],
       ["docx", "Word (.docx)"],
+      ["md", "Markdown (.md)"],
       ["pdfa", "PDF para o repositório (PDF/A)"],
     ]);
     expect(FORMATO_PADRAO).toBe("pdf");
@@ -50,6 +51,7 @@ describe("a lista de formatos da janela Exportar", () => {
     expect(descricaoDoFormato("pdf").montando).toBe("Montando o PDF…");
     expect(descricaoDoFormato("pdfa").montando).toBe("Montando o PDF/A…");
     expect(descricaoDoFormato("docx").montando).toBe("Montando o documento do Word…");
+    expect(descricaoDoFormato("md").montando).toBe("Montando o Markdown…");
   });
 
   it("o PDF/A tem nome sugerido próprio, para não passar por cima do PDF", () => {
@@ -57,6 +59,9 @@ describe("a lista de formatos da janela Exportar", () => {
     expect(nomeDoPdfa("Onde fica o sujeito?")).toBe("Onde fica o sujeito (PDF-A).pdf");
     expect(nomeDoPdfa("???")).toBe("Trabalho sem título (PDF-A).pdf");
     expect(nomeDoDocx("Onde fica o sujeito?")).toBe("Onde fica o sujeito.docx");
+    expect(nomeDoMarkdown("Onde fica o sujeito?")).toBe("Onde fica o sujeito.md");
+    expect(nomeDoZipDoMarkdown("Onde fica o sujeito?")).toBe("Onde fica o sujeito.zip");
+    expect(nomeDoMarkdown("???")).toBe("Trabalho sem título.md");
   });
 });
 
@@ -254,3 +259,76 @@ describe("o PDF/A pelo compilador do navegador, com os trabalhos do Apud", () =>
 function readFontes(): Uint8Array[] {
   return ["LiberationSerif-Regular.ttf", "LiberationSerif-Bold.ttf", "LiberationSerif-Italic.ttf", "LiberationSerif-BoldItalic.ttf", "LiberationSans-Regular.ttf", "LiberationSans-Bold.ttf", "Carlito-Regular.ttf", "Carlito-Bold.ttf", "Gelasio-Regular.ttf"].map((n) => new Uint8Array(readFileSync(`public/fontes/${n}`)));
 }
+
+describe("as escolhas do Markdown, nas preferências do programa (6d)", () => {
+  const guardado = () => {
+    const dados = new Map<string, string>();
+    return { dados, getItem: (k: string) => dados.get(k) ?? null, setItem: (k: string, v: string) => void dados.set(k, v) };
+  };
+
+  it("sem escolha nenhuma, o texto pronto e o .zip", () => {
+    expect(lerOpcoesDoMarkdown(guardado())).toEqual({ citacoes: "pronto", arquivos: "zip" });
+  });
+
+  it("lembra o que a pessoa escolheu, fora do .apud", () => {
+    const armazem = guardado();
+    gravarOpcoesDoMarkdown({ citacoes: "pandoc", arquivos: "pasta" }, armazem);
+    expect(armazem.dados.get(CHAVE_DAS_CITACOES_DO_MARKDOWN)).toBe("pandoc");
+    expect(armazem.dados.get(CHAVE_DOS_ARQUIVOS_DO_MARKDOWN)).toBe("pasta");
+    expect(lerOpcoesDoMarkdown(armazem)).toEqual({ citacoes: "pandoc", arquivos: "pasta" });
+  });
+
+  it("um valor que o Apud não conhece volta ao padrão, e um computador que recusa não derruba nada", () => {
+    const armazem = guardado();
+    armazem.dados.set(CHAVE_DAS_CITACOES_DO_MARKDOWN, "latex");
+    armazem.dados.set(CHAVE_DOS_ARQUIVOS_DO_MARKDOWN, "nuvem");
+    expect(lerOpcoesDoMarkdown(armazem)).toEqual({ citacoes: "pronto", arquivos: "zip" });
+    const recusa = {
+      getItem: () => {
+        throw new Error("sem acesso");
+      },
+      setItem: () => {
+        throw new Error("sem acesso");
+      },
+    };
+    expect(lerOpcoesDoMarkdown(recusa)).toEqual({ citacoes: "pronto", arquivos: "zip" });
+    expect(() => gravarOpcoesDoMarkdown({ citacoes: "pandoc", arquivos: "pasta" }, recusa)).not.toThrow();
+  });
+});
+
+describe("o que sai simplificado no Markdown (6d)", () => {
+  const SO_A_APARENCIA = "A aparência (margens, fonte, entrelinha, recuos) e as páginas (número, cabeçalho, quebra de página, Espaço) não saem: o Markdown guarda a estrutura e o texto.";
+
+  it("um trabalho sem Abertura, índice nem tabela avisa só da aparência e das páginas", () => {
+    const sem = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
+    expect(avisosDoFormato("md", sem, abnt.modelo)).toEqual([SO_A_APARENCIA]);
+  });
+
+  it("avisa das folhas da Abertura só quando o trabalho as tem, e diz que os dados ficam no alto", () => {
+    const avisos = avisosDoFormato("md", trabalhoDeTeste().documento, abnt.modelo);
+    expect(avisos[0]).toBe(SO_A_APARENCIA);
+    expect(avisos.some((a) => a.includes("A capa, a folha de rosto, o sumário") && a.includes("ficam no alto do arquivo"))).toBe(true);
+  });
+
+  it("avisa do índice, das células juntadas, do cabeçalho de mais de uma linha e das latinas só quando o trabalho usa o recurso", () => {
+    const doc = structuredClone(trabalhoDeTeste().documento);
+    doc.blocos = [
+      { tipo: "indice", lista: "todos" },
+      { tipo: "tabela", titulo: [], fonte: [], linhas: [[[{ texto: "a" }], []], [[{ texto: "b" }], [{ texto: "c" }]]], cabecalho: 2, juncoes: [{ linha: 0, coluna: 0, linhas: 1, colunas: 2 }] },
+    ];
+    const avisos = avisosDoFormato("md", doc, abnt.modelo);
+    expect(avisos).toContain("O índice remissivo não sai: ele depende das páginas.");
+    expect(avisos).toContain("As células juntadas de uma tabela saem separadas: o Markdown não junta células.");
+    expect(avisos.some((a) => a.startsWith("O cabeçalho de uma tabela com mais de uma linha"))).toBe(true);
+    // As latinas só existem no sistema de notas com elas ligadas.
+    expect(avisos.some((a) => a.includes("expressões latinas"))).toBe(false);
+    const comLatinas = carregarNorma("abnt.txt", { "sistema de chamada": "notas", "expressões latinas": "só em notas de referência" });
+    expect(avisosDoFormato("md", doc, comLatinas.modelo).some((a) => a.startsWith("As expressões latinas das notas (Ibid., Id.) saem por extenso"))).toBe(true);
+  });
+
+  it("um bloco que o conversor não conhece é avisado no Markdown, como no PDF e no Word", () => {
+    const doc = structuredClone(trabalhoDeTeste().documento);
+    doc.blocos = [{ tipo: "equacao" } as never];
+    expect(avisosDoFormato("md", doc, abnt.modelo)).toContain("Um bloco do tipo “equacao” (o 1º do texto) não sai no Markdown: esta versão do Apud ainda não sabe escrevê-lo.");
+  });
+});
