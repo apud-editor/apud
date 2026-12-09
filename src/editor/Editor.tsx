@@ -40,6 +40,7 @@ import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
+import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
 import JanelaDoCronograma from "./JanelaDoCronograma";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
@@ -56,8 +57,10 @@ import { Icone, type NomeDoIcone } from "./icones";
 import { ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type EstadoDoArroba, type ItemDoArroba, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
-import { fraseDoColar } from "../trazer/texto/conferencia";
-import { colarNoEditor, lerAreaDeTransferencia } from "./colar";
+import { botaoDoColar, fraseDoColar } from "../trazer/texto/conferencia";
+import type { SugestaoDaConferencia } from "../trazer/texto/reconhecer";
+import { aplicarNoColado, colarNoEditor, lerAreaDeTransferencia, type ColagemComSugestoes } from "./colar";
+import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import { resumoDaReferencia } from "../referencias/lista";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
@@ -104,6 +107,10 @@ interface Props {
   listas?: ListasNoTexto;
   /** As referências do trabalho, para a janela da citação. Sem isto, não há "@" nem "Citar @". */
   lerReferencias?: () => Referencia[];
+  /** As obras da biblioteca da pessoa, para as citações escritas à mão num trecho colado (16f-2). */
+  lerBiblioteca?: () => readonly ObraDaBiblioteca[];
+  /** As obras da biblioteca que as citações confirmadas no colar usam entram no trabalho (16f-2). */
+  aoTrazerObras?: (obras: Referencia[]) => void;
   /** Como uma citação ficaria na norma, para a janela. */
   previaDaCitacao?: PreviaDaCitacao;
   /** A citação vai em nota (sistema de notas ou estilo de notas): a janela mostra passim, Cf. e et seq. (14e). */
@@ -138,6 +145,8 @@ export default function Editor({
   citacoes: citacoesDadas,
   listas: listasDadas,
   lerReferencias,
+  lerBiblioteca,
+  aoTrazerObras,
   previaDaCitacao,
   citacaoEmNotas,
   aoCadastrarReferencia,
@@ -206,6 +215,8 @@ export default function Editor({
   const [problemaDaImagem, setProblemaDaImagem] = useState<string | null>(null);
   // O que não veio ao colar (16a): o aviso curto e, se a pessoa pedir, a lista.
   const [colado, setColado] = useState<Conferencia | null>(null);
+  /** O trecho colado com sugestões (16f-2): a janela do que foi colado aplica nele as que a pessoa marcar. */
+  const colagem = useRef<ColagemComSugestoes | null>(null);
   const [vendoColado, setVendoColado] = useState(false);
   /** Foto grande leva alguns segundos para ser preparada: a tela avisa. */
   const [preparandoImagem, setPreparandoImagem] = useState(false);
@@ -347,15 +358,45 @@ export default function Editor({
   // Depois de colar (16a): o número escrito nos títulos colados sai, como ao abrir, e o aviso mostra o que não veio.
   useEffect(() => {
     if (!editor) return;
-    controle.aoColar = (c) => {
+    controle.aoColar = (c, comSugestoes) => {
       const tr = titulos.modelo && tirarNumerosEscritos(editor.state, titulos.modelo);
       if (tr) editor.view.dispatch(tr);
+      colagem.current = comSugestoes ?? null;
+      setVendoColado(false);
       setColado(fraseDoColar(c) ? c : null);
     };
     return () => {
       controle.aoColar = null;
     };
   }, [editor, controle, titulos]);
+
+  // O colar nos textos da Abertura (16f-2): o mesmo aviso do texto, sem sugestões.
+  const avisoDoColarNoCampo = useCallback((c: Conferencia) => {
+    colagem.current = null;
+    setVendoColado(false);
+    setColado(fraseDoColar(c) ? c : null);
+  }, []);
+  // O reconhecimento do colar (16f-2): as citações escritas à mão acham as obras do trabalho e as da biblioteca.
+  controle.contextoDoColar = () => ({ obras: lerReferencias?.() ?? [], biblioteca: lerBiblioteca?.() ?? [] });
+  /** As sugestões marcadas na janela do que foi colado refazem o trecho; falso se ele mudou desde o colar. */
+  const aplicarSugestoesDoColado = (escolhidas: SugestaoDaConferencia[]): boolean => {
+    const c = colagem.current;
+    if (!editor || !c) return false;
+    // As obras da biblioteca entram no trabalho antes, para as citações já saírem montadas.
+    const doTrabalho = new Set((lerReferencias?.() ?? []).map((r) => r.id));
+    const r = aplicarNoColado(editor, c, escolhidas, (refs) => {
+      const novas = refs.filter((x) => !doTrabalho.has(x.id));
+      if (novas.length) aoTrazerObras?.(novas);
+    });
+    if (!r) return false;
+    const tr = titulos.modelo && tirarNumerosEscritos(editor.state, titulos.modelo);
+    if (tr) editor.view.dispatch(tr);
+    citacoes.agendar(0);
+    colagem.current = null;
+    setVendoColado(false);
+    setColado(null);
+    return true;
+  };
 
   // O texto das citações na norma: monta a primeira vez ao abrir e depois a cada pausa.
   useEffect(() => {
@@ -518,7 +559,7 @@ export default function Editor({
           if (!dados) return setProblemaDaImagem("O Windows não deixou o Apud ler o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
           editor.commands.focus();
           // O que veio do Apud o próprio editor cola, como no Ctrl+V.
-          if (!colarNoEditor(editor, { ...dados, soTexto }, { imagens: () => imagens, aoColar: () => controle.aoColar }).tratado) editor.view.pasteHTML(dados.html);
+          if (!colarNoEditor(editor, { ...dados, soTexto }, { imagens: () => imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.() }).tratado) editor.view.pasteHTML(dados.html);
         });
       },
       inserir: (o) => {
@@ -613,7 +654,7 @@ export default function Editor({
         <div className="faixa-aviso faixa-info faixa-do-colar" role="status">
           <span>{fraseDoColar(colado)}</span>
           <button type="button" className="btn" onClick={() => setVendoColado(true)}>
-            Ver o que não veio
+            {botaoDoColar(colado)}
           </button>
           <button type="button" className="btn" onClick={() => setColado(null)}>
             Fechar
@@ -623,6 +664,7 @@ export default function Editor({
       {colado && vendoColado && (
         <JanelaDoQueNaoVeio
           conferencia={colado}
+          aoAplicar={colagem.current && editor ? (escolhidas) => aplicarSugestoesDoColado(escolhidas) : undefined}
           aoFechar={() => {
             setVendoColado(false);
             setColado(null);
@@ -643,7 +685,7 @@ export default function Editor({
         ))}
         {/* "ver-elementos" vale também para os blocos da Abertura, que ficam acima do texto. */}
         <main className={`folha ${verElementos ? "ver-elementos" : ""}${notasPorCapitulo ? " notas-por-capitulo" : ""}`} ref={folha}>
-          {antes}
+          <AvisoDoColarNoCampo.Provider value={avisoDoColarNoCampo}>{antes}</AvisoDoColarNoCampo.Provider>
           <EditorContent editor={editor} />
           {editor && (
             <AjustesDoBloco

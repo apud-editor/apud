@@ -8,7 +8,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Bloco, Imagem } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { imagemDosBytes } from "./imagens";
-import { colarNoEditor, jeitoDeColar, lerImagemDoComputador, traduzirColado } from "./colar";
+import { aplicarNoColado, colarNoEditor, jeitoDeColar, lerImagemDoComputador, traduzirColado, type ColagemComSugestoes } from "./colar";
+import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
+import type { Referencia } from "../documento/modelo";
+import type { ContextoDoReconhecimento } from "../trazer/texto/reconhecer";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import type { ImagemDeFora } from "../trazer/texto/forma";
@@ -181,5 +184,90 @@ describe("a imagem colada do Word (16b): o arquivo que o Word deixou na pasta te
     expect(await lerImagemDoComputador("C:/x/clip_image001.png", async () => { throw new Error("fora da pasta temporária"); })).toBeNull();
     expect(await lerImagemDoComputador("C:/x/clip_image001.png", async () => new TextEncoder().encode("não sou imagem"))).toBeNull();
     expect(await lerImagemDoComputador("C:\\x\\clip_image001.png", async () => PNG)).toEqual({ bytes: PNG, formato: "png", nome: "clip_image001.png" });
+  });
+});
+
+describe("as sugestões no colar (16f-2)", () => {
+  let editor: Editor;
+  afterEach(() => editor?.destroy());
+
+  const SILVA: ObraDaBiblioteca = {
+    codigo: "silva2019",
+    revisao: 1,
+    cadastradaEm: "2026-12-01",
+    modificadaEm: "2026-12-01",
+    obra: { id: "silva2019", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "João" }], titulo: "A escuta na clínica", data: { ano: 2019 } } as Referencia,
+  };
+  // Um trecho do Word com um título só em negrito e uma citação escrita "(Autor, ano)" de uma obra da biblioteca.
+  const DO_WORD =
+    '<p class=MsoNormal><b>A escuta clínica</b></p><p class=MsoNormal>A escuta é o centro do trabalho (Silva, 2019).</p><p class=MsoNormal>Tabela 1 – Atendimentos</p><table><tr><td>Ano</td><td>Total</td></tr><tr><td>2024</td><td>12</td></tr></table><p class=MsoNormal>Fonte: Dados da pesquisa.</p>';
+
+  async function colarComSugestoes(blocos: Bloco[], html: string, ctx: ContextoDoReconhecimento = { biblioteca: [SILVA] }) {
+    editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) });
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    let conferencia: Conferencia | null = null;
+    let colagem: ColagemComSugestoes | undefined;
+    const r = colarNoEditor(editor, { html, texto: "", soTexto: false }, { prepararImagem: comoVeio, aoColar: () => (c, g) => ((conferencia = c), (colagem = g)), contexto: () => ctx });
+    await r.pronto;
+    return { conferencia: conferencia!, colagem };
+  }
+
+  it("o trecho entra como veio, e o aviso traz as sugestões: o título, a legenda, a fonte e a citação ligada à obra da biblioteca", async () => {
+    const { conferencia, colagem } = await colarComSugestoes([{ tipo: "paragrafo", trechos: [] }], DO_WORD);
+    expect(blocosDoEditor(editor.getJSON()).map((b) => b.tipo)).toEqual(["paragrafo", "paragrafo", "paragrafo", "tabela", "paragrafo"]);
+    expect(conferencia.sugestoes.map((s) => s.tipo)).toEqual(["titulo", "legenda", "legenda", "citacoes"]);
+    expect(colagem).toBeDefined();
+  });
+
+  it("aplicar as marcadas refaz o trecho colado numa transação só, e as obras da biblioteca vão para o trabalho", async () => {
+    const { conferencia, colagem } = await colarComSugestoes([{ tipo: "paragrafo", trechos: [{ texto: "Antes." }] }, { tipo: "paragrafo", trechos: [] }], DO_WORD);
+    const depoisDoColar = editor.state.doc;
+    let trazidas: Referencia[] = [];
+    const r = aplicarNoColado(editor, colagem!, conferencia.sugestoes, (refs) => (trazidas = refs));
+    expect(r).not.toBeNull();
+    expect(trazidas.map((o) => [o.id, o.biblioteca?.codigo])).toEqual([["silva2019", "silva2019"]]);
+    const blocos = blocosDoEditor(editor.getJSON());
+    // Sem a lista de referências no meio do trecho: ela é do trabalho todo. O parágrafo vazio do fim é do editor (depois da tabela).
+    expect(blocos.map((b) => b.tipo)).toEqual(["paragrafo", "titulo", "paragrafo", "tabela", "paragrafo"]);
+    expect(blocos[1]).toEqual({ tipo: "titulo", nivel: 1, trechos: [{ texto: "A escuta clínica" }] });
+    expect(blocos[3]).toMatchObject({ titulo: [{ texto: "Atendimentos" }], fonte: [{ texto: "Dados da pesquisa." }] });
+    expect((blocos[2] as Extract<Bloco, { tipo: "paragrafo" }>).trechos).toContainEqual({ citacao: { tipo: "parenteses", obras: [{ referencia: "silva2019" }] } });
+    // Um Ctrl+Z volta o trecho como foi colado.
+    editor.commands.undo();
+    expect(editor.state.doc.eq(depoisDoColar)).toBe(true);
+  });
+
+  it("só as marcadas: a citação sem o título", async () => {
+    const { conferencia, colagem } = await colarComSugestoes([{ tipo: "paragrafo", trechos: [] }], DO_WORD);
+    aplicarNoColado(editor, colagem!, conferencia.sugestoes.filter((s) => s.tipo === "citacoes"));
+    expect(blocosDoEditor(editor.getJSON()).map((b) => b.tipo)).toEqual(["paragrafo", "paragrafo", "paragrafo", "tabela", "paragrafo"]);
+  });
+
+  it("o trecho mexido depois do colar (ou desfeito): as sugestões não valem mais, e nada muda", async () => {
+    const { conferencia, colagem } = await colarComSugestoes([{ tipo: "paragrafo", trechos: [] }], DO_WORD);
+    editor.commands.insertContentAt(3, "x");
+    const mexido = editor.state.doc;
+    expect(aplicarNoColado(editor, colagem!, conferencia.sugestoes)).toBeNull();
+    expect(editor.state.doc.eq(mexido)).toBe(true);
+    // O texto que a pessoa escreve fora do trecho não atrapalha.
+    const outro = await colarComSugestoes([{ tipo: "paragrafo", trechos: [{ texto: "Antes." }] }, { tipo: "paragrafo", trechos: [] }], DO_WORD);
+    editor.commands.insertContentAt(1, "Bem ");
+    expect(aplicarNoColado(editor, outro.colagem!, outro.conferencia.sugestoes)).not.toBeNull();
+    expect(blocosDoEditor(editor.getJSON())[0]).toEqual({ tipo: "paragrafo", trechos: [{ texto: "Bem Antes." }] });
+  });
+
+  it("a obra que já está no trabalho é ligada sem vir de novo da biblioteca", async () => {
+    const doTrabalho = { ...SILVA.obra, id: "s1", biblioteca: { codigo: "silva2019", revisao: 1 } } as Referencia;
+    const { conferencia } = await colarComSugestoes([{ tipo: "paragrafo", trechos: [] }], DO_WORD, { obras: [doTrabalho], biblioteca: [SILVA] });
+    const citacoes = conferencia.sugestoes.find((s) => s.tipo === "citacoes");
+    expect(citacoes?.tipo === "citacoes" && [citacoes.daBiblioteca, citacoes.referencias.map((r) => r.id)]).toEqual([false, ["s1"]]);
+  });
+
+  it("no meio de uma frase, o parágrafo colado não vira sugestão de título (ele se junta ao texto)", async () => {
+    editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos([{ tipo: "paragrafo", trechos: [{ texto: "Começo  fim." }] }]) });
+    editor.commands.setTextSelection(8);
+    let conferencia: Conferencia | null = null;
+    await colarNoEditor(editor, { html: "<p><b>Os cuidados éticos</b></p>", texto: "", soTexto: false }, { aoColar: () => (c) => (conferencia = c) }).pronto;
+    expect(conferencia!.sugestoes).toEqual([]);
   });
 });

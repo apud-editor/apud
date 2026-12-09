@@ -37,7 +37,8 @@ import { ControleDaEdicaoDaCitacao, pedirEdicao } from "./edicao-da-citacao";
 import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada } from "./citar";
-import { colarDoApud } from "./colar";
+import { colarDoApud, type ColagemComSugestoes } from "./colar";
+import type { ContextoDoReconhecimento } from "../trazer/texto/reconhecer";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { nosDaEpigrafe } from "./epigrafe";
@@ -192,8 +193,10 @@ export class ControleDaBarra {
   private escolher: ((t: TipoDeBloco) => void) | null = null;
   /** Quem atende os blocos que precisam de uma pergunta (a tela do editor). */
   aoPedir: ((o: NonNullable<TipoDeBloco["pedir"]>) => void) | null = null;
-  /** Quem mostra o aviso do que não veio ao colar (16a; a tela do editor). */
-  aoColar: ((c: Conferencia) => void) | null = null;
+  /** Quem mostra o aviso do que não veio ao colar (16a; a tela do editor) e as sugestões do trecho colado (16f-2). */
+  aoColar: ((c: Conferencia, colagem?: ColagemComSugestoes) => void) | null = null;
+  /** As obras do trabalho e as da biblioteca, para o reconhecimento do colar (16f-2; a tela do editor). */
+  contextoDoColar: (() => ContextoDoReconhecimento) | null = null;
 
   ouvir = (f: () => void) => {
     this.ouvintes.add(f);
@@ -881,7 +884,7 @@ export function extensoesDoApud(
         }
       },
     }),
-    colarDoApud({ imagens: () => controles?.imagens, aoColar: () => controle.aoColar }),
+    colarDoApud({ imagens: () => controles?.imagens, aoColar: () => controle.aoColar, contexto: () => controle.contextoDoColar?.() }),
     ListasFaceis,
     barraDeBlocos(controle),
     arrobaRapido(rapido.arroba, janela),

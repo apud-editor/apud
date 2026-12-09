@@ -2,7 +2,7 @@
 // O reconhecimento (16f) num trabalho escrito à mão, sem estilos (testes/escrito-a-mao/): a capa, os dados com
 // rótulo, os agradecimentos, o resumo e o abstract, o sumário digitado, os títulos em negrito e numerados, as
 // legendas e as fontes em parágrafos próprios, as citações "(Autor, ano)" e a lista de referências digitada. O
-// mesmo texto em .docx (gravado pelo LibreOffice), em .html e em .txt.
+// mesmo texto em .docx (gravado pelo LibreOffice), em .odt (16f-2), em .html e em .txt.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -26,7 +26,7 @@ async function abrir(nome: string): Promise<ArquivoAberto> {
 }
 
 /** Os textos das sugestões, do jeito da tela, para comparar. */
-const sugestoes = (a: ArquivoAberto) => a.trazido.conferencia.sugestoes.map((s) => (s.tipo === "titulo" ? `título ${s.nivel}: ${s.texto}` : s.tipo === "legenda" ? `${s.parte} da ${s.ilustracao}: ${s.texto}` : s.tipo === "citacoes" ? `citações de ${s.referencias.map((r) => r.id).join("+")}: ${s.ocorrencias.map((o) => o.escrito).join(" · ")}` : s.tipo === "ignorar" ? `ignorar até ${s.pontos[s.ate].texto}` : s.tipo === "tituloDoTrabalho" ? `título do trabalho: ${s.texto}` : `${s.bloco.tipo}: ${s.texto}`));
+const sugestoes = (a: ArquivoAberto) => a.trazido.conferencia.sugestoes.map((s) => (s.tipo === "titulo" ? `título ${s.nivel}: ${s.texto}` : s.tipo === "legenda" ? `${s.parte} da ${s.ilustracao}: ${s.texto}` : s.tipo === "citacoes" ? `citações de ${s.referencias.map((r) => r.id).join("+")}: ${s.ocorrencias.map((o) => o.escrito).join(" · ")}` : s.tipo === "ignorar" ? `ignorar até ${s.pontos[s.ate].texto}` : s.tipo === "tituloDoTrabalho" ? `título do trabalho: ${s.texto}` : s.tipo === "tirar" ? `tirar: ${s.texto}` : `${s.bloco.tipo}: ${s.texto}`));
 const rotulos = (linhas: ReadonlyArray<{ rotulo: string }>) => linhas.map((l) => l.rotulo);
 const texto = (b: Bloco) => ("trechos" in b ? b.trechos.map((t) => ("texto" in t ? t.texto : "citacao" in t ? "[citação]" : "")).join("") : b.tipo);
 
@@ -125,6 +125,13 @@ describe("o trabalho escrito à mão no Word, sem estilos (16f)", () => {
   it("o .html com os estilos escritos (a letra maior, o negrito): as mesmas sugestões do .docx", async () => {
     const [docx, html] = [await abrir("tcc.docx"), await abrir("fonte.html")];
     expect(sugestoes(html)).toEqual(sugestoes(docx));
+  });
+
+  it("o .odt (16f-2): o tamanho da letra dos estilos e do texto vale como no .docx, e as sugestões são as mesmas", async () => {
+    const [docx, odt] = [await abrir("tcc.docx"), await abrir("tcc.odt")];
+    expect(sugestoes(odt)).toEqual(sugestoes(docx));
+    // O título do trabalho só se acha pela letra maior (14 pt, contra os 12 pt do estilo padrão).
+    expect(sugestoes(odt)).toContain("título do trabalho: A ESCUTA NA CLÍNICA-ESCOLA: UM ESTUDO DE CASO");
   });
 
   it("o .txt: sem negrito nem tamanho, só os títulos numerados e as citações; o resumo e o sumário também", async () => {

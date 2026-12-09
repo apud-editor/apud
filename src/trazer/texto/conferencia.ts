@@ -26,16 +26,25 @@ export function numerosDoReconhecido(r: Reconhecido): string[] {
   return NOMES.filter(([k]) => (r[k] ?? 0) > 0).map(([k, um, varios]) => plural(r[k] ?? 0, um, varios));
 }
 
-/** A frase do aviso do colar; nula quando tudo veio (aí não há aviso). */
+/** A frase do aviso do colar; nula quando tudo veio e não há sugestão (aí não há aviso). */
 export function fraseDoColar(c: Conferencia): string | null {
   const naoVeio = total(c.naoVeio);
   const simples = total(c.simples);
-  if (!naoVeio && !simples) return null;
+  const sugestoes = c.sugestoes.length;
+  if (!naoVeio && !simples && !sugestoes) return null;
   const partes = [
     naoVeio ? plural(naoVeio, "coisa não veio", "coisas não vieram") : "",
     simples ? plural(simples, "coisa ficou como texto simples", "coisas ficaram como texto simples") : "",
+    // 16f-2: o que o reconhecimento achou e a pessoa confirma.
+    sugestoes ? plural(sugestoes, "sugestão para conferir", "sugestões para conferir") : "",
   ].filter(Boolean);
-  return `Colado. ${partes.join(", e ")}.`;
+  const juntas = partes.length > 2 ? `${partes.slice(0, -1).join(", ")}, e ${partes[partes.length - 1]}` : partes.join(", e ");
+  return `Colado. ${juntas}.`;
+}
+
+/** O botão do aviso do colar: "Ver o que não veio" ou, quando só há sugestões, "Ver as sugestões" (16f-2). */
+export function botaoDoColar(c: Conferencia): string {
+  return total(c.naoVeio) || total(c.simples) ? "Ver o que não veio" : "Ver as sugestões";
 }
 
 /** Onde estava: "em “começo do parágrafo…”" ou, quando o leitor já disse, "depois de “…”". */
@@ -62,6 +71,12 @@ const NOME_DA_ILUSTRACAO = (s: Extract<SugestaoDaConferencia, { tipo: "legenda" 
   return s.especie ? `de ${s.especie.toLocaleLowerCase("pt-BR")}` : "da figura";
 };
 
+const NOME_NA_ABERTURA: Partial<Record<string, string>> = {
+  agradecimentos: "Agradecimentos (vão para a Abertura)",
+  dedicatoria: "Dedicatória (vai para a Abertura)",
+  epigrafe: "Epígrafe (vai para a Abertura)",
+};
+
 /** O que a linha de uma sugestão diz. */
 export function sugestaoNaTela(s: SugestaoDaConferencia): SugestaoNaTela {
   switch (s.tipo) {
@@ -72,7 +87,9 @@ export function sugestaoNaTela(s: SugestaoDaConferencia): SugestaoNaTela {
     case "tituloDoTrabalho":
       return { rotulo: "Título do trabalho (vai para os Dados e sai do texto)", texto: s.texto };
     case "abertura":
-      return { rotulo: "Agradecimentos (vão para a Abertura)", texto: s.texto };
+      return { rotulo: NOME_NA_ABERTURA[s.bloco.tipo] ?? "Texto da Abertura (vai para a Abertura)", texto: s.texto };
+    case "tirar":
+      return { rotulo: `${s.rotulo} (saem do texto)`, texto: s.texto };
     case "ignorar":
       return { rotulo: "Ignorar o começo do arquivo (a capa e as primeiras páginas) até" };
     case "citacoes": {

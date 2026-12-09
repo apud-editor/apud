@@ -178,6 +178,16 @@ function altSignificativo(alt: string, url: string): boolean {
 type Estado = { marcas: ReadonlySet<MarcaDeFora>; sup: number; sub: number; negrito: number; italico: number };
 const ESTADO_INICIAL = (): Estado => ({ marcas: new Set(), sup: 0, sub: 0, negrito: 0, italico: 0 });
 
+/** As propriedades que o Notion põe em toda página exportada (em inglês e em português). */
+const PROPRIEDADES_DO_NOTION = new Set(["created", "created by", "created time", "last edited", "last edited by", "last edited time", "tags", "status", "criado", "criado em", "criado por", "última edição", "última edição em", "editado em", "editado por", "etiquetas"]);
+
+/** O texto de um nó do mdast, com as quebras de linha que ele tem. */
+function textoDoNo(n: Nodes): string {
+  if ("value" in n && typeof n.value === "string") return n.value;
+  if (n.type === "break") return "\n";
+  return "children" in n ? (n.children as Nodes[]).map(textoDoNo).join("") : "";
+}
+
 class LeitorDeMarkdown {
   blocos: BlocoDeFora[] = [];
   avisos: AvisoDeFora[] = [];
@@ -200,12 +210,32 @@ class LeitorDeMarkdown {
       if (n.type === "footnoteDefinition") this.notas.set(n.identifier, n);
       else if (n.type === "definition") this.definicoes.set(n.identifier, n.url);
     }
-    for (const n of this.raiz.children) await this.bloco(n, this.blocos);
+    const filhos = this.raiz.children.filter((n) => n.type !== "footnoteDefinition" && n.type !== "definition");
+    for (const n of this.raiz.children) {
+      // As propriedades do Notion: o parágrafo logo abaixo do título da página, que abre o arquivo.
+      if (n.type === "paragraph" && filhos[1] === n && filhos[0].type === "heading" && filhos[0].depth === 1 && this.propriedadesDoNotion(n)) continue;
+      await this.bloco(n, this.blocos);
+    }
     for (const [id, nota] of this.notas) {
       if (this.usadas.has(id)) continue;
       const texto = textoCorrido(this.paragrafosDeNo(nota.children).flat());
       this.avisos.push({ grupo: "naoVeio", rotulo: "Nota sem chamada no texto", detalhe: texto });
     }
+  }
+
+  /**
+   * As propriedades que o Notion escreve logo abaixo do título ao exportar uma página ("Created: 9 de dezembro…",
+   * "Tags: clínica, escuta"), uma por linha. Entram como parágrafos marcados, um por linha, e o reconhecimento
+   * sugere tirá-las (16f-2). Falso (e nada entra) se o parágrafo não tem esse jeito.
+   */
+  private propriedadesDoNotion(n: Paragraph): boolean {
+    const texto = textoDoNo(n);
+    const linhas = texto.split("\n").map((l) => l.trim()).filter(Boolean);
+    const chaves = linhas.map((l) => /^([^\s:][^:\n]{0,39}):\s+\S/u.exec(l)?.[1]);
+    if (!linhas.length || chaves.some((c) => !c || c.trim().split(/\s+/).length > 4)) return false;
+    if (!chaves.some((c) => PROPRIEDADES_DO_NOTION.has(c!.trim().toLocaleLowerCase("pt-BR")))) return false;
+    for (const l of linhas) this.blocos.push({ tipo: "paragrafo", conteudo: [{ tipo: "texto", texto: l }], propriedades: true });
+    return true;
   }
 
   // -------------------------------------------------------------------------

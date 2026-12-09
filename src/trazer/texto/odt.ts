@@ -122,6 +122,8 @@ interface Marcas {
   negrito: boolean;
   italico: boolean;
   posicao: "sobrescrito" | "subscrito" | null;
+  /** O tamanho da letra em pontos (16f-2: só a pista do título feito à mão com a letra maior, como no .docx). */
+  tamanho?: number | null;
 }
 const SEM_MARCAS: Marcas = { negrito: false, italico: false, posicao: null };
 
@@ -137,6 +139,8 @@ interface Estilo {
   italico: boolean | null;
   /** Nulo quando o estilo põe o texto na linha de base; indefinido quando não diz. */
   posicao: "sobrescrito" | "subscrito" | null | undefined;
+  /** O tamanho da letra (`fo:font-size`), em pontos; nulo quando o estilo não diz (ou diz em porcentagem). */
+  tamanho: number | null;
 }
 
 /** O que um estilo de parágrafo faz o parágrafo ser. */
@@ -160,11 +164,19 @@ const SUMARIO_PELO_NOME = /^(?:(?:contents|toc|sumário|illustration index|table
 class Estilos {
   private porChave = new Map<string, Estilo>();
   private papeis = new Map<string, PapelDoEstilo>();
+  /** O tamanho da letra do estilo padrão dos parágrafos (o `<style:default-style>`). */
+  private tamanhoPadrao: number | null = null;
 
   /** Os documentos em ordem: o dos estilos primeiro, para o do texto (com os estilos automáticos) valer mais. */
   constructor(docs: Array<Document | null>) {
     for (const doc of docs) {
       if (!doc) continue;
+      for (const s of Array.from(doc.getElementsByTagNameNS(NS.style, "default-style"))) {
+        if (atributo(s, "style:family") !== "paragraph") continue;
+        const props = filhoDe(s, "style:text-properties");
+        const t = props ? tamanhoEmPontos(atributo(props, "fo:font-size")) : null;
+        if (t) this.tamanhoPadrao = t;
+      }
       for (const s of Array.from(doc.getElementsByTagNameNS(NS.style, "style"))) {
         const familia = atributo(s, "style:family") ?? "paragraph";
         const dentro = atributo(s, "style:name") ?? "";
@@ -180,6 +192,7 @@ class Estilos {
           negrito: texto ? pesoLigado(atributo(texto, "fo:font-weight")) : null,
           italico: texto ? italicoLigado(atributo(texto, "fo:font-style")) : null,
           posicao: texto ? posicaoDoTexto(atributo(texto, "style:text-position")) : undefined,
+          tamanho: texto ? tamanhoEmPontos(atributo(texto, "fo:font-size")) : null,
         });
       }
     }
@@ -234,13 +247,29 @@ class Estilos {
     const negrito = cadeia.find((e) => e.negrito !== null)?.negrito;
     const italico = cadeia.find((e) => e.italico !== null)?.italico;
     const posicao = cadeia.find((e) => e.posicao !== undefined)?.posicao;
-    return { negrito: negrito ?? de.negrito, italico: italico ?? de.italico, posicao: posicao === undefined ? de.posicao : posicao };
+    const tamanho = cadeia.find((e) => e.tamanho)?.tamanho;
+    return { negrito: negrito ?? de.negrito, italico: italico ?? de.italico, posicao: posicao === undefined ? de.posicao : posicao, tamanho: tamanho ?? de.tamanho };
   }
+
+  /** O tamanho da letra de um estilo de parágrafo (o primeiro da cadeia que diz) ou, sem ele, o do estilo padrão (16f-2). */
+  tamanho(nomeDoEstilo: string | null): number | null {
+    return this.cadeia("paragraph", nomeDoEstilo).find((e) => e.tamanho)?.tamanho ?? this.tamanhoPadrao;
+  }
+}
+
+/** `fo:font-size` em pontos ("14pt", "0.5cm", "18.67px"); nulo em porcentagem (relativo ao de fora) ou sem valor. */
+function tamanhoEmPontos(v: string | null): number | null {
+  const m = v ? /^([\d.]+)(pt|px|cm|mm|in|pc)$/.exec(v.trim()) : null;
+  if (!m) return null;
+  const n = Number(m[1]);
+  const fator = { pt: 1, px: 0.75, cm: 72 / 2.54, mm: 72 / 25.4, in: 72, pc: 12 }[m[2] as "pt"];
+  const pt = Math.round(n * fator * 10) / 10;
+  return pt > 0 ? pt : null;
 }
 
 /** Um estilo que o arquivo usa e não define: só o nome. */
 function semDefinicao(familia: string, nomeDoEstilo: string): Estilo {
-  return { familia, nome: nomeDoEstilo, nomes: [decodificar(nomeDoEstilo)], pai: null, nivelDeEstrutura: null, negrito: null, italico: null, posicao: undefined };
+  return { familia, nome: nomeDoEstilo, nomes: [decodificar(nomeDoEstilo)], pai: null, nivelDeEstrutura: null, negrito: null, italico: null, posicao: undefined, tamanho: null };
 }
 
 /** `fo:font-weight`: "bold" ou um número de 100 a 900. */
@@ -469,7 +498,8 @@ class LeitorDoOdt {
     this.doParagrafo = [];
     const sequenciaDeFora = this.sequencia;
     this.sequencia = false;
-    for (const c of Array.from(p.childNodes)) this.emLinha(c, s, SEM_MARCAS);
+    const doEstilo: Marcas = { ...SEM_MARCAS, tamanho: this.estilos.tamanho(idDoEstilo) };
+    for (const c of Array.from(p.childNodes)) this.emLinha(c, s, doEstilo);
     // A numeração da legenda ("Tabela 1", "Figura 2") é do LibreOffice: um parágrafo com ela é uma legenda.
     const temSequencia = this.sequencia;
     this.sequencia = sequenciaDeFora;
@@ -662,7 +692,7 @@ class LeitorDoOdt {
     if (marcas.negrito) lista.push("negrito");
     if (marcas.italico) lista.push("italico");
     if (marcas.posicao) lista.push(marcas.posicao);
-    s.push({ tipo: "texto", texto: x, ...(lista.length ? { marcas: lista } : {}) });
+    s.push({ tipo: "texto", texto: x, ...(lista.length ? { marcas: lista } : {}), ...(marcas.tamanho && x.trim() ? { tamanho: marcas.tamanho } : {}) });
   }
 
   /** O link: o texto entra; o endereço (de um link para fora do documento) vai para a conferência. */

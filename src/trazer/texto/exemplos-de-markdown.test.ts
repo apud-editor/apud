@@ -8,7 +8,9 @@ import { zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { textoSimples, type Bloco, type Citacao } from "../../documento/modelo";
 import type { ArquivoDeApoio } from "./apoio";
-import { abrirArquivo, type ArquivoAberto } from "./abrir";
+import { abrirArquivo, comAsSugestoes, type ArquivoAberto } from "./abrir";
+import { AVISO_DO_SUMARIO_ESCRITO } from "./reconhecer";
+import { sugestaoNaTela } from "./conferencia";
 
 const PASTA = join(__dirname, "..", "..", "..", "testes", "markdown");
 const doDisco = (caminho: string) => new Uint8Array(readFileSync(join(PASTA, caminho)));
@@ -65,11 +67,15 @@ describe("os exemplos de fora", () => {
   it("o Typora: com a imagem junto (a pasta assets), a figura entra; sem ela, fica avisado onde estava", async () => {
     const sem = await abrir("typora.md", doDisco("typora.md"));
     expect(sem.trazido.imagens).toHaveLength(0);
-    expect(sem.trazido.conferencia.naoVeio).toEqual([{ rotulo: "Imagem (insira pela Figura)", ocorrencias: [{ detalhe: "assets/pixel.png (não está na pasta)", perto: expect.any(String) }] }]);
+    expect(sem.trazido.conferencia.naoVeio).toEqual([
+      // O [TOC] do Typora sai, como o sumário escrito (16f-2): o Apud monta o dele.
+      { rotulo: AVISO_DO_SUMARIO_ESCRITO, ocorrencias: [{ detalhe: "[TOC]" }] },
+      { rotulo: "Imagem (insira pela Figura)", ocorrencias: [{ detalhe: "assets/pixel.png (não está na pasta)", perto: expect.any(String) }] },
+    ]);
     const com = await abrir("typora.md", doDisco("typora.md"), [apoioDe("assets/pixel.png", doDisco("pixel.png"))]);
     expect(com.trazido.imagens).toHaveLength(1);
-    expect(com.trazido.conferencia.naoVeio).toEqual([]);
-    expect(tipos(com.trazido.blocos)).toEqual(["h1:Relatório de estágio", "paragrafo", "lista", "tabela", "figura", "paragrafo", "paragrafo", "paragrafo"]);
+    expect(com.trazido.conferencia.naoVeio).toEqual([{ rotulo: AVISO_DO_SUMARIO_ESCRITO, ocorrencias: [{ detalhe: "[TOC]" }] }]);
+    expect(tipos(com.trazido.blocos)).toEqual(["h1:Relatório de estágio", "paragrafo", "lista", "tabela", "figura", "paragrafo", "paragrafo"]);
     const tabela = com.trazido.blocos.find((b) => b.tipo === "tabela");
     expect(tabela?.tipo === "tabela" && tabela.linhas.map((l) => l.map(textoSimples))).toEqual([["Dia", "Atividade"], ["Segunda", "Acolhimento"], ["Terça", "Reunião de equipe"]]);
   });
@@ -90,7 +96,11 @@ describe("os exemplos de fora", () => {
     expect(r.titulo).toBe("Relatório de estágio");
     expect(r.trazido.imagens).toHaveLength(1);
     expect(r.trazido.conferencia.naoVeio).toEqual([]);
-    expect(tipos(r.trazido.blocos)).toEqual(["h1:Relatório de estágio", "paragrafo", "paragrafo", "figura", "lista", "citacaoLonga"]);
+    // As propriedades do Notion ("Created: …", "Tags: …") entram uma por linha, e a conferência sugere tirá-las (16f-2).
+    expect(tipos(r.trazido.blocos)).toEqual(["h1:Relatório de estágio", "paragrafo", "paragrafo", "paragrafo", "figura", "lista", "citacaoLonga"]);
+    const tirar = r.trazido.conferencia.sugestoes.find((s) => s.tipo === "tirar")!;
+    expect(sugestaoNaTela(tirar)).toEqual({ rotulo: "Propriedades do Notion (saem do texto)", texto: "Created: December 1, 2026 9:00 AM; Tags: estágio" });
+    expect(tipos(comAsSugestoes(r, [tirar]).trazido.blocos)).toEqual(["h1:Relatório de estágio", "paragrafo", "figura", "lista", "citacaoLonga"]);
   });
 });
 

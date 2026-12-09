@@ -63,6 +63,7 @@ export type SugestaoDaConferencia =
   | (Base & { tipo: "tituloDoTrabalho"; bloco: number; texto: string })
   | (Base & { tipo: "ignorar"; /** O último bloco ignorado (do primeiro até ele). */ ate: number; /** Os pontos que a pessoa pode escolher: o bloco e o começo do texto dele. */ pontos: Array<{ ate: number; texto: string }> })
   | (Base & { tipo: "abertura"; de: number; ate: number; bloco: BlocoDaAbertura; texto: string })
+  | (Base & { tipo: "tirar"; de: number; ate: number; /** O que é ("Propriedades do Notion"). */ rotulo: string; texto: string })
   | (Base & { tipo: "citacoes"; referencias: Referencia[]; daBiblioteca: boolean; ocorrencias: CitacaoEscrita[]; /** O título da lista de referências digitada, que dá lugar à lista do Apud. */ lugarDaLista?: number });
 
 export interface ContextoDoReconhecimento {
@@ -338,15 +339,20 @@ export function reconhecer(t: TextoTrazido, ctx: ContextoDoReconhecimento = {}, 
       usados.add(titulo);
       sugestoes.push({ id: `tituloDoTrabalho:${titulo}`, tipo: "tituloDoTrabalho", bloco: titulo, texto: textoLido(pecas[titulo].bloco) });
     }
-    // Os agradecimentos com o rótulo, antes do corpo.
+    // Os agradecimentos com o rótulo, antes do corpo, e (16f-2) a dedicatória e a epígrafe sem título, no alto.
     const agradecimentos = agradecimentosNoComeco(pecas, inicio, usados);
-    sugestoes.push(...agradecimentos);
-    // A capa e as primeiras páginas: o ponto sugerido para antes dos agradecimentos, que têm a sugestão deles.
+    const primeiroTitulo = pecas.findIndex((p) => p.bloco.tipo === "titulo");
+    const dedicatorias = dedicatoriaEEpigrafe(pecas, inicio > 0 ? inicio : Math.max(0, primeiroTitulo), usados);
+    const daAbertura = [...agradecimentos, ...dedicatorias];
+    sugestoes.push(...daAbertura);
+    // As propriedades do Notion, logo abaixo do título da página (16f-2).
+    sugestoes.push(...propriedadesDoNotion(pecas, usados));
+    // A capa e as primeiras páginas: o ponto sugerido para antes dos textos da Abertura, que têm a sugestão deles.
     if (inicio > 0) {
       const pontos = pecas.slice(0, inicio).map((p, i) => ({ ate: i, texto: comecoDoTexto(textoDeUmBloco(p.bloco), 10) || "(sem texto)" }));
       let ate = inicio - 1;
-      while (ate > 0 && agradecimentos.some((g) => g.tipo === "abertura" && ate >= g.de && ate <= g.ate)) ate--;
-      sugestoes.unshift({ id: "ignorar", tipo: "ignorar", ate, pontos });
+      while (ate >= 0 && (daAbertura.some((g) => g.tipo === "abertura" && ate >= g.de && ate <= g.ate) || pecas[ate].pista?.propriedades)) ate--;
+      if (ate >= 0) sugestoes.unshift({ id: "ignorar", tipo: "ignorar", ate, pontos });
     }
   }
 
@@ -397,6 +403,7 @@ function ordemDaSugestao(s: SugestaoDaConferencia): number {
     case "tituloDoTrabalho":
       return -2;
     case "abertura":
+    case "tirar":
       return -1 + s.de / 1e6;
     case "citacoes":
       return 1e9 + (s.ocorrencias[0]?.bloco ?? 0);
@@ -552,6 +559,43 @@ function agradecimentosNoComeco(pecas: readonly Peca[], inicio: number, usados: 
     return [{ id: `abertura:${i}`, tipo: "abertura", de: i, ate: j - 1, bloco: { tipo: "agradecimentos", paragrafos }, texto: comecoDoTexto(textoLido(pecas[i + 1].bloco)) }];
   }
   return [];
+}
+
+/**
+ * A dedicatória e a epígrafe sem título no alto do texto (16f-2): a citação longa antes do corpo. A que termina
+ * com a autoria numa linha com travessão ("— Clarice Lispector", como o Markdown do Apud escreve) é a epígrafe;
+ * a primeira sem autoria é a dedicatória, e a segunda, a epígrafe sem autoria.
+ */
+function dedicatoriaEEpigrafe(pecas: readonly Peca[], ate: number, usados: Set<number>): SugestaoDaConferencia[] {
+  const saida: SugestaoDaConferencia[] = [];
+  const tem = (tipo: string) => saida.some((s) => s.tipo === "abertura" && s.bloco.tipo === tipo);
+  for (let i = 0; i < ate && i < pecas.length; i++) {
+    const b = pecas[i].bloco;
+    if (b.tipo !== "citacaoLonga" || usados.has(i)) continue;
+    let paragrafos = b.paragrafos.map((p) => aparar(p.filter(ehTexto).map((t) => ({ ...t }))) as TrechoDeTexto[]).filter((p) => p.some((t) => t.texto.trim()));
+    if (!paragrafos.length || paragrafos.flat().reduce((n, t) => n + t.texto.length, 0) > 1200) continue;
+    const ultima = paragrafos[paragrafos.length - 1].map((t) => t.texto).join("").trim();
+    const autoria = /^[—–-]\s*(\S.*)$/u.exec(ultima)?.[1].trim();
+    if (autoria) paragrafos = paragrafos.slice(0, -1);
+    const tipo = autoria || tem("dedicatoria") ? "epigrafe" : "dedicatoria";
+    if (tem(tipo) || !paragrafos.length) continue;
+    usados.add(i);
+    const bloco: BlocoDaAbertura = tipo === "epigrafe" ? { tipo, paragrafos, autoria: autoria ?? "" } : { tipo, paragrafos };
+    saida.push({ id: `abertura:${i}`, tipo: "abertura", de: i, ate: i, bloco, texto: comecoDoTexto(paragrafos.map((p) => p.map((t) => t.texto).join("")).join(" ")) });
+    if (tem("dedicatoria") && tem("epigrafe")) break;
+  }
+  return saida;
+}
+
+/** As propriedades do Notion (as linhas que o leitor do Markdown marcou): uma sugestão de tirá-las do texto (16f-2). */
+function propriedadesDoNotion(pecas: readonly Peca[], usados: Set<number>): SugestaoDaConferencia[] {
+  const de = pecas.findIndex((p) => p.pista?.propriedades);
+  if (de < 0) return [];
+  let ate = de;
+  while (pecas[ate + 1]?.pista?.propriedades) ate++;
+  for (let i = de; i <= ate; i++) usados.add(i);
+  const linhas = pecas.slice(de, ate + 1).map((p) => textoLido(p.bloco));
+  return [{ id: `tirar:${de}`, tipo: "tirar", de, ate, rotulo: "Propriedades do Notion", texto: comecoDoTexto(linhas.join("; "), 14) }];
 }
 
 /** Um rótulo da capa ou da Abertura: curto, todo em maiúsculas ou todo em negrito. */
@@ -794,8 +838,9 @@ function idsDaCitacao(c: Citacao): string[] {
 /**
  * O texto trazido com as sugestões confirmadas: os títulos, as legendas, o título do trabalho, o começo ignorado,
  * a Abertura e as citações. Sem nenhuma, o texto fica como veio. A conferência continua a do texto lido.
+ * `colar` (16f-2): o trecho colado não ganha a lista de referências do Apud (ela é do trabalho todo, que já tem a dele).
  */
-export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoDaConferencia[]): TextoTrazido {
+export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoDaConferencia[], colar = false): TextoTrazido {
   if (!escolhidas.length) return t;
   const fora = new Set<number>();
   const titulos = new Map<number, NivelDeTitulo>();
@@ -823,6 +868,9 @@ export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoD
       case "abertura":
         for (let i = s.de; i <= s.ate; i++) fora.add(i);
         if (!abertura.some((a) => a.tipo === s.bloco.tipo)) abertura.push(s.bloco);
+        break;
+      case "tirar":
+        for (let i = s.de; i <= s.ate; i++) fora.add(i);
         break;
       case "titulo":
         titulos.set(s.bloco, s.nivel);
@@ -873,13 +921,13 @@ export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoD
       } else b = { ...b, fonte: trechos };
     }
     // A lista de referências digitada dá lugar à lista do Apud quando o texto passa a ter citações.
-    if (comCitacao && lugarDaLista === i && !t.blocos.some((x) => x.tipo === "referencias")) {
+    if (!colar && comCitacao && lugarDaLista === i && !t.blocos.some((x) => x.tipo === "referencias")) {
       blocos.push({ tipo: "referencias" });
       return;
     }
     blocos.push(b);
   });
-  if (comCitacao && !blocos.some((b) => b.tipo === "referencias")) blocos.push({ tipo: "referencias" });
+  if (!colar && comCitacao && !blocos.some((b) => b.tipo === "referencias")) blocos.push({ tipo: "referencias" });
 
   return { ...t, blocos, abertura, referencias, ...(Object.keys(dados).length ? { dados } : {}), pistas: undefined };
 }
