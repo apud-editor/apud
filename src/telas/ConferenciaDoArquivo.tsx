@@ -1,34 +1,55 @@
 // "Novo trabalho a partir de um arquivo" (16a): lê o arquivo escolhido no Painel e mostra a conferência
 // antes de o trabalho existir: o que foi reconhecido, o que ficou como texto simples e o que não veio.
 // "Continuar" segue para o assistente (o modelo e os dados), que cria um .apud novo; o arquivo de origem
-// nunca muda.
+// nunca muda. Quando um Markdown aponta imagens que não vieram junto (16c), a janela deixa a pessoa apontar a
+// pasta onde elas estão, e o arquivo é lido de novo.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { abrirArquivo, type ArquivoAberto } from "../trazer/texto/abrir";
 import { numerosDoReconhecido } from "../trazer/texto/conferencia";
 import { prepararImagemColada } from "../editor/colar";
+import { escolherPasta } from "../editor/imagens";
+import { apoioDosArquivos } from "../trazer/texto/apoio";
 import { ListasDaConferencia } from "./ConferenciaDoTexto";
 import Janela from "./Janela";
 
 interface Props {
   arquivo: File;
+  /** O que a pessoa escolheu junto com o texto: as imagens e o .bib. */
+  apoio?: File[];
   aoContinuar: (aberto: ArquivoAberto) => void;
   aoCancelar: () => void;
 }
 
 type Leitura = { tipo: "lendo" } | { tipo: "erro"; mensagem: string } | { tipo: "lido"; aberto: ArquivoAberto };
 
-export default function ConferenciaDoArquivo({ arquivo, aoContinuar, aoCancelar }: Props) {
+/** O que o Apud diz de uma imagem que o Markdown aponta e não veio: o caminho e que ela não está na pasta. */
+const imagemQueFalta = (a: ArquivoAberto) => a.trazido.conferencia.naoVeio.some((l) => l.ocorrencias.some((o) => o.detalhe?.endsWith("(não está na pasta)")));
+
+const SEM_APOIO: File[] = [];
+
+export default function ConferenciaDoArquivo({ arquivo, apoio = SEM_APOIO, aoContinuar, aoCancelar }: Props) {
   const [leitura, setLeitura] = useState<Leitura>({ tipo: "lendo" });
   const espera = useEspera(leitura.tipo === "lendo");
+  // A pasta que a pessoa apontou na conferência: o que está nela vale como apoio, junto com o que veio na escolha.
+  const [daPasta, setDaPasta] = useState<File[]>([]);
+  const todoOApoio = useMemo(() => apoioDosArquivos([...apoio, ...daPasta]), [apoio, daPasta]);
+
+  const procurarAsImagens = () => {
+    void escolherPasta().then((arquivos) => {
+      if (!arquivos) return;
+      setLeitura({ tipo: "lendo" });
+      setDaPasta(arquivos);
+    });
+  };
 
   useEffect(() => {
     let vivo = true;
     arquivo
       .arrayBuffer()
-      .then((b) => abrirArquivo(arquivo.name, new Uint8Array(b), { prepararImagem: prepararImagemColada }))
+      .then((b) => abrirArquivo(arquivo.name, new Uint8Array(b), { prepararImagem: prepararImagemColada, apoio: todoOApoio }))
       .then(
         (r) => vivo && setLeitura("erro" in r ? { tipo: "erro", mensagem: r.erro } : { tipo: "lido", aberto: r }),
         () => vivo && setLeitura({ tipo: "erro", mensagem: `Não consegui ler “${arquivo.name}”.` }),
@@ -36,7 +57,7 @@ export default function ConferenciaDoArquivo({ arquivo, aoContinuar, aoCancelar 
     return () => {
       vivo = false;
     };
-  }, [arquivo]);
+  }, [arquivo, todoOApoio]);
 
   return (
     <Janela idDoTitulo="titulo-do-arquivo" titulo="Novo trabalho a partir de um arquivo" aoFechar={aoCancelar} classe="janela-conferencia">
@@ -70,6 +91,11 @@ export default function ConferenciaDoArquivo({ arquivo, aoContinuar, aoCancelar 
               </ul>
             </section>
             <ListasDaConferencia conferencia={leitura.aberto.trazido.conferencia} />
+            {imagemQueFalta(leitura.aberto) && (
+              <button type="button" className="btn" onClick={procurarAsImagens}>
+                Procurar as imagens numa pasta…
+              </button>
+            )}
           </div>
           <div className="acoes-form">
             <button type="button" className="btn" onClick={aoCancelar}>

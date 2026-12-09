@@ -56,7 +56,15 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
   const [modelo, setModelo] = useState<ModeloResolvido>(modeloInicial ?? abnt);
   // O que o modelo preencheu na última vez (instituição, curso, cidade): trocar de modelo troca só esses.
   const preenchidos = useRef<Partial<Record<(typeof CAMPOS_DO_MODELO)[number], string>>>({});
-  const [dados, setDados] = useState<DadosDoTrabalho>({ tipo: "disciplina", idioma: "pt-BR", titulo: doArquivo?.titulo ?? "", autores: [""], ano: anoDeHoje() });
+  // O trabalho que vem de um arquivo já traz o que o arquivo declara (o bloco de dados de um Markdown, 16c): título, autores, idioma…
+  const [dados, setDados] = useState<DadosDoTrabalho>(() => ({
+    tipo: "disciplina",
+    idioma: "pt-BR",
+    autores: [""],
+    ano: anoDeHoje(),
+    ...doArquivo?.trazido.dados,
+    titulo: doArquivo?.trazido.dados?.titulo ?? doArquivo?.titulo ?? "",
+  }));
   const [tentou, setTentou] = useState(false);
   const [textoDoResumo, setTextoDoResumo] = useState("");
   const [palavras, setPalavras] = useState("");
@@ -111,7 +119,7 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
     try {
       const resumo = comResumo ? resumoDoAssistente(dados.idioma, textoDoResumo, palavras) : null;
       // 16a: o trabalho que vem de um arquivo já tem texto; o esqueleto (16d) é para o que começa vazio.
-      if (doArquivo) aoCriar(trabalhoNovo({ dados, resumo, texto: { blocos: doArquivo.trazido.blocos, imagens: doArquivo.trazido.imagens } }, modelo));
+      if (doArquivo) aoCriar(trabalhoNovo({ dados, resumo, texto: { blocos: doArquivo.trazido.blocos, imagens: doArquivo.trazido.imagens, referencias: doArquivo.trazido.referencias, abertura: doArquivo.trazido.abertura } }, modelo));
       else {
         const esqueleto = [...esqueletos.doApud, ...esqueletos.daPessoa].find((e) => e.id === esqueletoEscolhido)?.esqueleto;
         aoCriar(trabalhoNovo({ dados, resumo, esqueleto }, modelo));

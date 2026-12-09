@@ -7,7 +7,7 @@
 // acentos e pontuação). Duas obras iguais no mesmo arquivo também contam: a segunda é repetida.
 
 import { ehInstituicao, novoIdDeReferencia, type Referencia } from "../documento/modelo";
-import { cadastrarNaBiblioteca, trazerParaOTrabalho, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
+import { cadastrarNaBiblioteca, paraOTrabalho, trazerParaOTrabalho, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import { normalizarDoi } from "../referencias/doi";
 import { chaveDoEndereco } from "../referencias/pagina";
@@ -148,4 +148,29 @@ export function trazerParaALoja(
   if (!feito) return null;
   const { novas, repetidas } = feito.valor;
   return { entraram: novas.length, jaEstavam: repetidas.length, noTrabalho: doTrabalho ? paraOTrabalhoDasTrazidas(novas, doTrabalho) : [] };
+}
+
+/**
+ * As obras de um trabalho novo que veio de um arquivo (as citações do Pandoc ligadas ao .bib, 16c) entram na
+ * biblioteca da pessoa pelo mesmo caminho de trazer um .bib (`trazerParaABiblioteca`): a obra que já está na
+ * biblioteca (a mesma regra de repetida da 5f-2a) não se repete. Nos dois casos, a cópia do trabalho fica ligada
+ * à da biblioteca e continua com o código que as citações do trabalho usam. Nulo quando a biblioteca não está pronta.
+ */
+export function ligarAsObrasDoTrabalhoNovo(loja: Pick<LojaDaBiblioteca, "mudar">, obras: readonly Referencia[], agora = new Date().toISOString()): Referencia[] | null {
+  const feito = loja.mudar((b) => {
+    let biblioteca = b;
+    const saida: Referencia[] = [];
+    for (const obra of obras) {
+      const igual = jaNaBiblioteca(biblioteca, obra);
+      if (igual) {
+        saida.push(paraOTrabalho(igual, obra.id));
+        continue;
+      }
+      const r = trazerParaABiblioteca(biblioteca, [obra], agora);
+      biblioteca = r.biblioteca;
+      saida.push(paraOTrabalho(r.novas[0], obra.id));
+    }
+    return { biblioteca, valor: saida };
+  });
+  return feito?.valor ?? null;
 }

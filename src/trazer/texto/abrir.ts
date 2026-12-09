@@ -1,22 +1,38 @@
 // Abrir um arquivo como trabalho novo (16a): a lista dos formatos que o Apud abre e a peça de cada um.
 //
 // "Novo trabalho a partir de um arquivo", no Painel: a pessoa escolhe o arquivo e o modelo, e o Apud
-// cria um .apud novo. O arquivo original só é lido, nunca alterado. Nesta parte entram o .html (o mesmo
-// caminho do colar) e o .txt; o .docx (16b), o Markdown (16c) e o .odt entram depois, cada um como mais
-// uma linha de FORMATOS_PARA_ABRIR. A janela de escolher o arquivo mostra só os que estão na lista.
+// cria um .apud novo. O arquivo original só é lido, nunca alterado. Na 16a entraram o .html (o mesmo
+// caminho do colar) e o .txt; na 16c, o Markdown (.md) e o .zip com um Markdown dentro (o que o Apud e o
+// Notion exportam); o .docx (16b) e o .odt entram depois, cada um como mais uma linha de FORMATOS_PARA_ABRIR.
+// A janela de escolher o arquivo mostra só os que estão na lista.
 
+import type { ArquivoDeApoio } from "./apoio";
 import type { DocumentoDeFora } from "./forma";
 import { lerHtml } from "./html";
 import { lerTxt, textoDosBytes } from "./txt";
 import { traduzir, type OpcoesDoTradutor, type TextoTrazido } from "./tradutor";
+
+/** O que a leitura de um arquivo pode precisar além dos bytes dele (16c). */
+export interface ContextoDaLeitura {
+  /** O nome do arquivo (com a pasta, quando veio de um pacote). */
+  nome: string;
+  /** Os arquivos que vieram junto: as imagens de um Markdown e o .bib. */
+  apoio: readonly ArquivoDeApoio[];
+}
+
+export interface LeituraDoArquivo {
+  documento: DocumentoDeFora;
+  /** O título que o arquivo declara, se declarar. */
+  titulo?: string;
+}
 
 export interface FormatoParaAbrir {
   /** Como a tela chama o formato. */
   nome: string;
   /** As extensões, com o ponto e em minúsculas. */
   extensoes: readonly string[];
-  /** Lê os bytes do arquivo e entrega a forma comum; `titulo` é o título que o arquivo declara, se declarar. */
-  ler: (bytes: Uint8Array) => Promise<{ documento: DocumentoDeFora; titulo?: string }> | { documento: DocumentoDeFora; titulo?: string };
+  /** Lê os bytes do arquivo e entrega a forma comum; `titulo` é o título que o arquivo declara, se declarar. Devolve o motivo quando o arquivo não serve. */
+  ler: (bytes: Uint8Array, contexto: ContextoDaLeitura) => Promise<LeituraDoArquivo | { erro: string }> | LeituraDoArquivo | { erro: string };
 }
 
 export const FORMATOS_PARA_ABRIR: readonly FormatoParaAbrir[] = [
@@ -30,10 +46,51 @@ export const FORMATOS_PARA_ABRIR: readonly FormatoParaAbrir[] = [
     },
   },
   { nome: "Texto simples", extensoes: [".txt"], ler: (bytes) => ({ documento: lerTxt(textoDosBytes(bytes)) }) },
+  {
+    nome: "Markdown",
+    extensoes: [".md", ".markdown", ".mdown", ".mkd"],
+    // A leitura do Markdown (a micromark, a js-yaml, a citation-js do .bib) só é carregada quando a pessoa traz um.
+    ler: async (bytes, contexto) => (await import("./markdown")).lerMarkdown(textoDosBytes(bytes), contexto),
+  },
+  {
+    nome: "Pacote com Markdown",
+    extensoes: [".zip"],
+    ler: async (bytes, contexto) => {
+      const pacote = (await import("./pacote")).lerPacote(bytes, contexto.nome);
+      if ("erro" in pacote) return pacote;
+      const lido = await (await import("./markdown")).lerMarkdown(textoDosBytes(pacote.texto.bytes), { nome: pacote.texto.caminho, apoio: [...pacote.apoio, ...contexto.apoio] });
+      lido.documento.avisos.unshift(...pacote.avisos);
+      // Sem título declarado, o do trabalho é o nome do .md de dentro (o do pacote costuma ser "Export-…").
+      return { ...lido, titulo: lido.titulo ?? tituloDoNome(pacote.texto.caminho) };
+    },
+  },
 ];
 
 /** O que a janela "Abrir" aceita (as extensões, separadas por vírgula). */
 export const EXTENSOES_PARA_ABRIR = FORMATOS_PARA_ABRIR.flatMap((f) => f.extensoes).join(",");
+
+/** O que vai junto com o texto na mesma escolha: as imagens de um Markdown e o .bib das citações (16c). */
+export const EXTENSOES_DE_APOIO = ".bib,.png,.jpg,.jpeg,.gif,.webp,.svg";
+
+/** O que a janela "Abrir" aceita quando a pessoa pode escolher o texto e o que vai com ele. */
+export const EXTENSOES_DA_ESCOLHA = `${EXTENSOES_PARA_ABRIR},${EXTENSOES_DE_APOIO}`;
+
+/**
+ * Da escolha de vários arquivos, o texto principal (o único de um formato que o Apud abre) e o resto, que é apoio.
+ * Devolve o motivo, em português, quando a escolha não serve: sem texto, ou com mais de um.
+ */
+export function separarAEscolha<T extends { name: string }>(arquivos: readonly T[]): { principal: T; apoio: T[] } | { erro: string } {
+  const textos = arquivos.filter((a) => formatoParaAbrir(a.name));
+  if (!textos.length) return { erro: `Escolha também o texto (um arquivo ${extensoesPorExtenso()}).` };
+  if (textos.length > 1) return { erro: "Escolha um texto de cada vez. Com ele, só as imagens e o .bib." };
+  return { principal: textos[0], apoio: arquivos.filter((a) => a !== textos[0]) };
+}
+
+/** As extensões que o Apud abre, para a frase ("…, .txt, .md ou .zip"). */
+function extensoesPorExtenso(): string {
+  const todas = FORMATOS_PARA_ABRIR.map((f) => f.extensoes[0]);
+  return `${todas.slice(0, -1).join(", ")} ou ${todas[todas.length - 1]}`;
+}
 
 /** O formato de um arquivo, pelo nome; nulo se o Apud ainda não abre esse tipo. */
 export function formatoParaAbrir(nome: string): FormatoParaAbrir | null {
@@ -49,13 +106,20 @@ export interface ArquivoAberto {
   titulo: string;
 }
 
+export interface OpcoesDeAbrir extends OpcoesDoTradutor {
+  /** Os arquivos escolhidos junto com o principal, ou a pasta que a pessoa apontou: as imagens de um Markdown e o .bib. */
+  apoio?: readonly ArquivoDeApoio[];
+}
+
 /** Lê e traduz um arquivo. Devolve o motivo, em português, quando ele não serve. */
-export async function abrirArquivo(nome: string, bytes: Uint8Array, opcoes: OpcoesDoTradutor = {}): Promise<ArquivoAberto | { erro: string }> {
+export async function abrirArquivo(nome: string, bytes: Uint8Array, opcoes: OpcoesDeAbrir = {}): Promise<ArquivoAberto | { erro: string }> {
   const formato = formatoParaAbrir(nome);
-  if (!formato) return { erro: `O Apud ainda não abre “${nome}”. Escolha um arquivo ${FORMATOS_PARA_ABRIR.map((f) => f.extensoes[0]).join(" ou ")}.` };
+  if (!formato) return { erro: `O Apud ainda não abre “${nome}”. Escolha um arquivo ${extensoesPorExtenso()}.` };
   if (!bytes.length) return { erro: `“${nome}” está vazio.` };
-  const { documento, titulo } = await formato.ler(bytes);
-  const trazido = await traduzir(documento, opcoes);
+  const lido = await formato.ler(bytes, { nome, apoio: opcoes.apoio ?? [] });
+  if ("erro" in lido) return lido;
+  const { documento, titulo } = lido;
+  const trazido = await traduzir(documento, { prepararImagem: opcoes.prepararImagem });
   if (!trazido.blocos.length) return { erro: `Não achei texto em “${nome}”.` };
   return { nome, trazido, titulo: (titulo && titulo.trim()) || tituloDoNome(nome) };
 }
@@ -63,7 +127,8 @@ export async function abrirArquivo(nome: string, bytes: Uint8Array, opcoes: Opco
 /** "TCC_final-v2.txt" → "TCC final v2". */
 export function tituloDoNome(nome: string): string {
   const semPasta = nome.split(/[\\/]/).pop() ?? nome;
-  return semPasta.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  // O Notion acrescenta ao nome do arquivo o código da página ("Meu texto 1a2b3c…", 32 letras e números).
+  return semPasta.replace(/\.[^.]+$/, "").replace(/ [0-9a-f]{32}$/i, "").replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
 }
 
 /** O texto do HTML, na codificação que ele declara (o <meta charset>), ou o UTF-8, ou o Windows-1252. */

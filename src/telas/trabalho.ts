@@ -16,11 +16,13 @@ import {
   PARTES_DA_NOTA_DO_AUTOR,
   type Abertura,
   type Bloco,
+  type BlocoDaAbertura,
   type DadosDoTrabalho,
   type Imagem,
   type MembroDaBanca,
   type NotaDoAutor,
   type Data,
+  type Referencia,
   type Resumo,
   type TipoDeTrabalho,
 } from "../documento/modelo";
@@ -196,7 +198,14 @@ export interface RespostasDoAssistente {
   /** O esqueleto de texto escolhido (16d): as seções entram no texto. Sem ele, o texto começa vazio ("Em branco"). */
   esqueleto?: Esqueleto | null;
   /** O texto trazido de um arquivo ("Novo trabalho a partir de um arquivo", 16a): entra no lugar do esqueleto. */
-  texto?: { blocos: Bloco[]; imagens: Imagem[] };
+  texto?: {
+    blocos: Bloco[];
+    imagens: Imagem[];
+    /** As obras que as citações ligadas do arquivo usam (16c): o trabalho novo já as tem cadastradas. */
+    referencias?: Referencia[];
+    /** Os textos da Abertura que o arquivo trouxe (16c: o resumo, os agradecimentos…). */
+    abertura?: BlocoDaAbertura[];
+  };
 }
 
 /**
@@ -224,10 +233,14 @@ export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, 
   documento.dados = dados;
   if (r.esqueleto) documento.blocos = blocosDoEsqueleto(r.esqueleto);
   documento.abertura = aberturaPadrao(dados.tipo, modelo);
+  // O que o arquivo trouxe para a Abertura entra; um resumo que a pessoa escreveu no assistente, no idioma de um que o arquivo trouxe, vale mais.
+  const doArquivo = (r.texto?.abertura ?? []).filter((b) => !(b.tipo === "resumo" && r.resumo?.idioma === b.idioma));
+  if (doArquivo.length) documento.abertura = { ...documento.abertura, blocos: ordenarAbertura([...documento.abertura.blocos, ...doArquivo]) };
   if (r.resumo) documento.abertura = { ...documento.abertura, blocos: ordenarAbertura([...documento.abertura.blocos, r.resumo]) };
   if (r.texto?.blocos.length) {
     documento.blocos = r.texto.blocos;
     documento.imagens = r.texto.imagens;
+    if (r.texto.referencias?.length) documento.referencias = [...r.texto.referencias];
   }
   return {
     nome: dados.titulo.slice(0, 80) || "Trabalho sem título",

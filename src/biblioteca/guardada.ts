@@ -15,6 +15,7 @@
 import { guardaDaBiblioteca, type GuardaDaBiblioteca } from "../arquivos/armazenamento";
 import type { Trabalho } from "../arquivos/formato";
 import type { Referencia } from "../documento/modelo";
+import { ligarAsObrasDoTrabalhoNovo } from "../trazer/biblioteca";
 import { escreverBiblioteca, lerBiblioteca } from "./arquivo";
 import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, ligarAoAbrir, trazerOsTrabalhos, type Biblioteca, type ObraQueMudou, type TrabalhoParaABiblioteca } from "./biblioteca";
 
@@ -163,6 +164,18 @@ export async function ligarOTrabalhoAoAbrir(loja: LojaDaBiblioteca, t: Trabalho,
   const { referencias, mudaram } = r.valor;
   const trabalho = referencias === t.documento.referencias ? t : { ...t, documento: { ...t.documento, referencias: [...referencias] } };
   return { trabalho, mudaram };
+}
+
+/**
+ * O trabalho novo que veio de um arquivo (16c) com as obras das citações ligadas: elas entram na biblioteca (sem
+ * repetir as que já estão lá) e o trabalho guarda as cópias ligadas. Com a biblioteca indisponível, o trabalho
+ * fica como está (as obras se ligam na primeira vez que ele abrir).
+ */
+export async function ligarOTrabalhoNovo(loja: LojaDaBiblioteca, t: Trabalho, agora = agoraEmTexto()): Promise<Trabalho> {
+  if (!t.documento.referencias.length) return t;
+  if ((await loja.carregar()).tipo !== "pronta") return t;
+  const ligadas = ligarAsObrasDoTrabalhoNovo(loja, t.documento.referencias, agora);
+  return ligadas ? { ...t, documento: { ...t.documento, referencias: ligadas } } : t;
 }
 
 /**
