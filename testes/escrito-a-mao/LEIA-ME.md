@@ -13,6 +13,7 @@ Os arquivos que os testes do reconhecimento (`src/trazer/texto/escrito-a-mao.tes
 Os arquivos:
 - `fonte.html`: o original, com o negrito e o tamanho da letra escritos no próprio parágrafo (sem estilos). Também é testado como .html.
 - `tcc.docx`: o `fonte.html` convertido pelo LibreOffice 24.2. É um .docx de verdade de outro programa, sem os estilos de título: o negrito e o tamanho ficam em cada trecho.
+- `tcc.odt`: o `tcc.docx` convertido pelo LibreOffice 24.2 (16f-2): o tamanho da letra fica nos estilos automáticos do texto (`fo:font-size`), e o do corpo, no estilo padrão.
 - `tcc.txt`: o `tcc.docx` salvo como texto pelo LibreOffice (um parágrafo por linha).
 
 Para refazer os dois a partir do `fonte.html`:
@@ -23,6 +24,10 @@ soffice --headless --convert-to docx:"MS Word 2007 XML" fonte.html
 
 ```bash
 soffice --headless --convert-to txt:Text tcc.docx
+```
+
+```bash
+soffice --headless --convert-to odt tcc.docx
 ```
 
 **Falta:** um trabalho antigo de verdade do Francisco, sem estilos. Quando ele mandar, entra aqui e ganha um teste.
