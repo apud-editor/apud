@@ -59,7 +59,7 @@ describe("a Prévia e a exportação ao mesmo tempo", () => {
       </div>
     );
   }
-  const abelhas = () => [...div.querySelectorAll("i")].map((i) => i.className);
+  const abelhas = () => Array.from(div.querySelectorAll("i")).map((i) => i.className);
   const desenhar = (atualizando: boolean, exportando: boolean) => act(async () => raiz.render(<Telas atualizando={atualizando} exportando={exportando} />));
   const passar = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
 
