@@ -583,3 +583,19 @@ describe("a página em branco no texto (6b-1b)", () => {
     expect(daPagina(4).inicio).toBe("11");
   });
 });
+
+describe("o espaço antes no alto da página (pendência 16, 6c)", () => {
+  // O Word dá o espaço antes ao primeiro parágrafo de uma seção, mesmo no alto da página; o PDF não dá espaço a
+  // nenhum bloco no alto da página. Cada título da Abertura e o primeiro do texto começam uma seção.
+  it("o título que começa uma seção em página nova fica no alto da página, como no PDF", () => {
+    const p = daProva("abnt.txt", {});
+    const layout = layoutDocument(documentoDoWordComLista(p.doc, p.modelo, { csl: p.csl }), { guess: true });
+    const topo = (3 * 72) / 2.54; // a margem de cima da ABNT, 3 cm, em pontos
+    const altos = layout.pages
+      .map((x) => (x.body as { type: string; lines?: { y: number; text: string }[] }[]).find((b) => b.type === "paragraph" && b.lines?.length))
+      .filter((b) => b && /^(RESUMO|ABSTRACT|SUMÁRIO|1 INTRODUÇÃO)/.test(b.lines![0].text))
+      .map((b) => [b!.lines![0].text.trim(), Math.round(b!.lines![0].y * 0.75)]);
+    expect(altos.map(([t]) => t)).toEqual(expect.arrayContaining(["RESUMO", "SUMÁRIO", "1 INTRODUÇÃO"]));
+    for (const [, y] of altos) expect(y).toBe(Math.round(topo));
+  });
+});

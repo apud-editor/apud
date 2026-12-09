@@ -5,7 +5,7 @@
   <w:body>
     <w:p>
       <w:pPr>
-        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:spacing w:before="0" w:line="360" w:lineRule="auto"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
       </w:pPr>
@@ -80,6 +80,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:spacing w:before="0"/>
         <w:sectPr>
           <w:type w:val="nextPage"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
@@ -91,7 +92,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:spacing w:before="0" w:line="360" w:lineRule="auto"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
       </w:pPr>
@@ -171,6 +172,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Epigrafe"/>
+        <w:spacing w:before="0"/>
         <w:ind w:left="4535" w:firstLine="0"/>
         <w:sectPr>
           <w:type w:val="nextPage"/>
@@ -188,6 +190,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="TituloForaDoSumario"/>
+        <w:spacing w:before="0"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">AGRADECIMENTOS</w:t>
@@ -215,6 +218,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Epigrafe"/>
+        <w:spacing w:before="0"/>
         <w:ind w:left="4535" w:firstLine="0"/>
       </w:pPr>
       <w:r>
@@ -242,6 +246,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="TituloForaDoSumario"/>
+        <w:spacing w:before="0"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">RESUMO</w:t>
@@ -291,7 +296,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:spacing w:after="414"/>
+        <w:spacing w:after="414" w:before="0"/>
         <w:ind w:firstLine="0"/>
         <w:jc w:val="center"/>
       </w:pPr>
@@ -354,6 +359,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="TituloForaDoSumario"/>
+        <w:spacing w:before="0"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">SUMÁRIO</w:t>
@@ -843,6 +849,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
+        <w:spacing w:before="0"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc1" w:id="1"/>
       <w:r>
@@ -885,6 +892,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:spacing w:before="0"/>
         <w:sectPr>
           <w:headerReference w:type="default" r:id="rId8"/>
           <w:type w:val="nextPage"/>
@@ -897,6 +905,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:spacing w:before="0"/>
         <w:sectPr>
           <w:headerReference w:type="default" r:id="rId9"/>
           <w:type w:val="nextPage"/>
@@ -909,6 +918,7 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:spacing w:before="0"/>
         <w:sectPr>
           <w:headerReference w:type="default" r:id="rId10"/>
           <w:type w:val="nextPage"/>
@@ -920,6 +930,9 @@
       </w:pPr>
     </w:p>
     <w:p>
+      <w:pPr>
+        <w:spacing w:before="0"/>
+      </w:pPr>
       <w:r>
         <w:t xml:space="preserve">Este relato está dividido em três partes:</w:t>
       </w:r>

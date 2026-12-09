@@ -111,6 +111,14 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
     }
     return s.quebra;
   });
+  // Pendência 16 (6c): no alto de uma página, o Word só dá o espaço antes ao primeiro parágrafo de uma seção; o PDF,
+  // a nenhum (o Typst tira o espaço do bloco no alto da página). A seção que começa em página nova (e a primeira)
+  // tem o espaço antes do primeiro parágrafo zerado, se ele vem do estilo; o escrito no parágrafo fica.
+  secoes.forEach((s, k) => {
+    const primeiro = s.paragrafos[0];
+    if (!primeiro || ehBlocoPronto(primeiro) || (k > 0 && (quebras[k] ?? "continua") === "continua")) return;
+    if (primeiro.spacing?.before === undefined) primeiro.spacing = { ...primeiro.spacing, before: 0 };
+  });
   const cabecalhoDe = (s: SecaoDoWord): CabecalhoDaSecao => ({
     parte: s.parte === "abertura" ? numeracao.antesDoTexto : numeracao.texto,
     mostra: !s.semNumero && (s.parte === "texto" || !p.numeroSoNoTexto),
