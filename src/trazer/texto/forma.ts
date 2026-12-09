@@ -1,7 +1,7 @@
 // A porta de entrada do texto (16a): a forma comum do que vem de fora.
 //
 // O colar e cada formato que o Apud abre (o .html e o .txt desde a 16a, o .docx desde a 16b, o Markdown
-// desde a 16c; o .odt na próxima) têm uma peça pequena que lê e entrega ESTA forma. Um tradutor só (tradutor.ts) a
+// desde a 16c, o .odt desde a 16e) têm uma peça pequena que lê e entrega ESTA forma. Um tradutor só (tradutor.ts) a
 // transforma nos blocos do Apud. Uma melhoria no tradutor vale para todos os formatos, e um formato
 // novo é só mais uma peça (decisão 34; item 16 do plano).
 //
