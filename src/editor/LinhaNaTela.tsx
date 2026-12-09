@@ -1,5 +1,5 @@
 // A linha do painel (etapa 3e) e os controles de cada tipo, separados do PainelCompleto na 17d-1 para
-// a janela de configurações desenhar a mesma linha, sem copiar código: o controle, o cadeado, "de onde vem",
+// a janela de configurações desenhar a mesma linha, sem copiar código: o controle, "de onde vem",
 // o aviso de fora da norma e "Voltar ao do modelo". Só desenha: quem escreve é quem usa (o painel, a janela).
 
 import { useEffect, useRef, useState } from "react";
@@ -8,7 +8,6 @@ import { soANorma } from "../modelos/excecoes";
 import { COMO_NO_TITULO } from "../modelos/valores";
 import { elementoPeloId } from "../modelos/elementos";
 import { avisoParaOModelo, type EdicaoDoModelo } from "./edicao-do-modelo";
-import { Icone } from "./icones";
 import {
   destaqueDepoisDe,
   destaqueLigado,
@@ -65,18 +64,15 @@ export function Linha({
         <label htmlFor={id} className="pc-rotulo">
           {rotulo}
         </label>
-        {fixa && (
-          <span className="pc-cadeado" title={`A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${soANorma(fixa.origem)}). Mudar tira o ${edicao ? "modelo" : "trabalho"} da norma neste ponto.`}>
-            <Icone nome="cadeado" tamanho={13} />
-            <span className="oculto">A norma fixa este valor</span>
-          </span>
-        )}
         {alterado ? (
           <span className="pc-alterado" title={`O modelo ${edicao!.nome} muda este valor; o ${daOuDo(edicao!.nomeDeCima)} ${edicao!.nomeDeCima} é outro.`}>
             {l.onde && l.onde !== l.todosEm ? `Alterado em ${nomeDoElemento(l.onde)}` : "Alterado"}
           </span>
         ) : (
-          <span className={`pc-origem ${soEste ? "so-este" : ""}`}>
+          <span
+            className={`pc-origem ${soEste ? "so-este" : ""}`}
+            title={fixa ? `A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${soANorma(fixa.origem)}). Você pode mudar; o ${edicao ? "modelo" : "trabalho"} sai da norma neste ponto.` : undefined}
+          >
             {soEste && <span className="pc-ponto" aria-hidden="true" />}
             {edicao ? `${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : l.deOndeVem}
             {l.doTrabalho && " · vale para o texto todo"}
@@ -140,18 +136,10 @@ function Controle({
       );
     }
     case "espaçamento": {
-      const opcoes: Array<[string, string, boolean]> = [
-        ["1", "simples", valor === "simples"],
-        ["1,5", "1,5", valor === "1,5"],
-        ["2", "duplo", valor === "duplo"],
-      ];
-      // Os múltiplos que não têm botão (1,15, 1,25…) valem pelo "Personalizar…", como na janelinha.
-      return <EspacamentoComPersonalizar id={id} l={l} opcoes={opcoes} valor={valor} desligado={desligado} aoEscrever={aoEscrever} />;
+      // Como no Word: uma lista com os espaçamentos comuns e o "Personalizar…" para os outros múltiplos (1,25, 1,75…).
+      return <ListaComPersonalizar id={id} l={l} comuns={ESPACAMENTOS_COMUNS} valor={valor} desligado={desligado} aoEscrever={aoEscrever} />;
     }
-    case "botões": {
-      const opcoes = opcoesDaLinha(l).map((o): [string, string, boolean] => [o, o, o.toLocaleLowerCase("pt-BR") === valor.toLocaleLowerCase("pt-BR")]);
-      return <Botoes id={id} rotulo={l.rotulo} opcoes={opcoes} desligado={desligado} aoEscolher={aoEscrever} />;
-    }
+    case "botões":
     case "opções": {
       const opcoes = [...opcoesDaLinha(l)];
       const atual = opcoes.find((o) => o.toLocaleLowerCase("pt-BR") === valor.toLocaleLowerCase("pt-BR"));
@@ -197,6 +185,9 @@ function Controle({
     }
   }
 }
+
+/** Os espaçamentos entre linhas da lista (o que o modelo escreve: "simples", "1,5", "duplo"). */
+const ESPACAMENTOS_COMUNS = ["simples", "1,15", "1,5", "duplo"] as const;
 
 /** Uma entrada da lista que não é valor: abre o campo para escrever qualquer um. */
 const PERSONALIZAR = "__personalizar__";
@@ -246,41 +237,6 @@ function ListaComPersonalizar({ id, l, comuns, valor, desligado, aoEscrever }: {
           comFoco
         />
       )}
-    </div>
-  );
-}
-
-/** O espaçamento entre linhas: os três botões e, ao lado, o "Personalizar…" para os outros múltiplos (1,15, 1,25…). */
-function EspacamentoComPersonalizar({ id, l, opcoes, valor, desligado, aoEscrever }: { id: string; l: LinhaDoPainel; opcoes: Array<[string, string, boolean]>; valor: string; desligado: boolean; aoEscrever: (texto: string) => void }) {
-  const [personalizando, setPersonalizando] = useState(false);
-  useEffect(() => setPersonalizando(false), [valor]);
-  const proprio = !opcoes.some(([, , ativa]) => ativa);
-  return (
-    <div className="pc-lista-personalizar">
-      <Botoes id={id} rotulo={l.rotulo} opcoes={opcoes} desligado={desligado} aoEscolher={aoEscrever} />
-      <button
-        type="button"
-        className={`janelinha-personalizar-botao ${proprio ? "on" : ""}`}
-        aria-expanded={personalizando}
-        aria-label={`Personalizar: ${l.rotulo}`}
-        disabled={desligado}
-        onClick={() => setPersonalizando((a) => !a)}
-      >
-        Personalizar…{proprio && valor ? <span className="janelinha-personalizar-valor"> · {valor}</span> : null}
-      </button>
-      {personalizando && <Campo id={`${id}-personalizar`} l={l} valor={valor} desligado={desligado} aoEscrever={aoEscrever} aoFechar={() => setPersonalizando(false)} comFoco />}
-    </div>
-  );
-}
-
-function Botoes({ id, rotulo, opcoes, desligado, aoEscolher }: { id: string; rotulo: string; opcoes: Array<[string, string, boolean]>; desligado: boolean; aoEscolher: (escrito: string) => void }) {
-  return (
-    <div id={id} className="janelinha-seg pc-botoes" role="group" aria-label={rotulo}>
-      {opcoes.map(([rotulo, escrito, ativa]) => (
-        <button key={escrito} type="button" className={ativa ? "on" : ""} aria-pressed={ativa} disabled={desligado} onClick={() => aoEscolher(escrito)}>
-          {rotulo[0].toLocaleUpperCase("pt-BR") + rotulo.slice(1)}
-        </button>
-      ))}
     </div>
   );
 }

@@ -61,6 +61,22 @@ describe("o painel completo", () => {
     expect(citacao).toContain("6 pt");
   });
 
+  it("17d-1: nenhuma linha mostra cadeado (parecia um valor bloqueado), e o que ele dizia fica no “de onde vem”", () => {
+    const html = desenhar(alvo());
+    expect(html).not.toContain("pc-cadeado");
+    expect(html).not.toContain("A norma fixa este valor");
+    expect(html).toContain("Você pode mudar");
+  });
+
+  it("17d-1: o espaçamento entre linhas é uma lista com “Personalizar…”, como no Word, e não três botões", () => {
+    const html = desenhar(alvo());
+    expect(html).not.toContain("pc-botoes");
+    const entrelinha = /data-propriedade="entrelinha".*?<\/select>/s.exec(html)?.[0] ?? "";
+    expect(entrelinha).toContain('<option value="simples"');
+    expect(entrelinha).toContain('<option value="1,15"');
+    expect(entrelinha).toContain("Personalizar…");
+  });
+
   it("a lista marca o valor da norma dentro dela, “1,25 cm · ABNT”, e só ele (17b)", () => {
     const html = desenhar(alvo());
     expect(html).toContain("1,25 cm · ABNT");

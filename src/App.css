@@ -5418,11 +5418,6 @@ body.arrastando-bloco * {
   font-size: var(--letra-13);
   font-weight: 600;
 }
-.pc-cadeado {
-  display: inline-flex;
-  align-self: center;
-  color: var(--tinta-suave);
-}
 .pc-origem {
   display: inline-flex;
   align-items: center;
@@ -5473,9 +5468,6 @@ body.arrastando-bloco * {
 .pc-linha select:disabled {
   opacity: 0.55;
   cursor: default;
-}
-.pc-botoes {
-  width: 100%;
 }
 .pc-lista-personalizar {
   display: grid;

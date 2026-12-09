@@ -52,7 +52,7 @@ describe("as linhas de cada assunto (a seção 5.4 da revisão)", () => {
     expect(sem.abertura.flatMap((g) => g.linhas.map((l) => l.rotulo))).toEqual(["Níveis"]);
   });
 
-  it("a linha é a do painel: com o valor, de onde vem e o cadeado da norma", () => {
+  it("a linha é a do painel: com o valor e de onde vem", () => {
     const lido = linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false });
     const fonte = lido["pagina-e-texto"][0].linhas[0];
     expect(fonte).toMatchObject({ propriedade: "fonte", valor: "Times New Roman", todosEm: "texto", origem: "modelo" });
@@ -227,6 +227,31 @@ describe("a janela aberta", () => {
     // O ponto aparece em Página e texto (e só nele).
     expect(aba("pagina-e-texto").querySelector(".cfg-ponto")).not.toBeNull();
     expect(aba("titulos").querySelector(".cfg-ponto")).toBeNull();
+  });
+
+  it("os valores são listas com “Personalizar…”, como no Word: a entrelinha, o alinhamento, o papel e as margens", () => {
+    const { gravacoes } = abrir();
+    expect(div.querySelector(".pc-botoes")).toBeNull();
+    for (const propriedade of ["entrelinha", "alinhamento", "papel", "margem superior", "margem esquerda"]) {
+      const lista = div.querySelector<HTMLSelectElement>(`.pc-linha[data-propriedade="${propriedade}"] select`);
+      expect(lista, propriedade).not.toBeNull();
+    }
+    const margem = div.querySelector<HTMLSelectElement>('.pc-linha[data-propriedade="margem superior"] select')!;
+    expect(margem.value).toBe("3 cm");
+    expect(Array.from(margem.options).map((o) => o.value)).toContain("__personalizar__");
+    // Escolher “Personalizar…” abre o campo; escrever 2,2 grava “2,2 cm”.
+    mudarSelect(margem, "__personalizar__");
+    const campo = div.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="margem superior"] input.pc-campo')!;
+    digitar(campo, "2,2");
+    act(() => campo.blur());
+    expect(gravacoes.at(-1)?.[1]).toEqual([["margem superior", "2,2 cm"]]);
+  });
+
+  it("nenhuma linha tem cadeado: o que ele dizia vai no “de onde vem” (a norma fixa, mas dá para mudar)", () => {
+    abrir();
+    expect(div.querySelector(".pc-cadeado")).toBeNull();
+    const origem = div.querySelector<HTMLElement>('.pc-linha[data-propriedade="tamanho"] .pc-origem')!;
+    expect(origem.getAttribute("title")).toContain("Você pode mudar");
   });
 
   it("“Voltar ao do modelo” grava o valor do modelo e o ponto some", () => {
