@@ -76,6 +76,7 @@ import {
   cabecalhoComTituloCurto,
   sobrenomeNoCabecalho,
   tituloCurtoDoTrabalho,
+  tituloRepetido,
 } from "../forma/abertura";
 import {
   elementosQueSaem,
@@ -737,6 +738,11 @@ function montar(
     }
     secoes.push(saida);
   }
+
+  // APA: o título do trabalho se repete no começo do texto, como no PDF (decisão 19; até a 6c, o Word não o escrevia).
+  // O estilo do título de nível 1, sem número e fora do sumário (o nível de tópico do texto, como os títulos das partes).
+  const repetido = tituloRepetido(modelo, doc);
+  if (repetido?.sai) por({ style: ESTILOS.titulo(1), numbering: false, outlineLevel: 9, children: [new TextRun(repetido.texto)] });
 
   for (let i = 0; i < doc.blocos.length; i++) {
     const b = doc.blocos[i];

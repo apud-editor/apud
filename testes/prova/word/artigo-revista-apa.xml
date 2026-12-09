@@ -219,6 +219,19 @@
       </w:r>
     </w:p>
     <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:numPr>
+          <w:ilvl w:val="0"/>
+          <w:numId w:val="0"/>
+        </w:numPr>
+        <w:outlineLvl w:val="9"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">“Aqui na rua, não”: a produção de subjetividades nos decretos narrativos sobre a população em situação de rua</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
       <w:r>
         <w:t xml:space="preserve">A população em situação de rua (PSR) é uma das manifestações mais cruéis da produção de subjetividades, resultante de uma combinação complexa de fatores econômicos, políticos e sociais, sendo um dos grupos que expressa mais fortemente a materialização da violência imposta pelo sistema capitalista sobre as vidas humanas </w:t>
       </w:r>
