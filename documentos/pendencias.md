@@ -37,6 +37,8 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 13. **O tamanho da letra no .odt** (16f-1; para a 16f-2): o leitor do .docx e o do .html dizem o tamanho da letra de cada trecho (`TextoDeFora.tamanho`, só como pista para achar o título feito à mão "com a letra maior"); o do .odt (src/trazer/texto/odt.ts) ainda não lê o `fo:font-size` dos estilos e do texto. No .odt, o título feito à mão é reconhecido pelo negrito, pelas maiúsculas e pelo número.
 
 ## Polimento (decisão 26; desde a decisão 39, só o acabamento do que já existe)
+**A 17a julgou os itens 4 a 7** (`documentos/consulta/v2-revisao-de-usabilidade.md`, seção 4): o que fazer em cada um, ou "deixar como está". Eles saem daqui quando a parte escolhida pelo Francisco os fizer, ou quando ele aprovar o "deixar como está" (o 7b e o 7e).
+
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
 2. **Os endereços da janela "Sobre o Apud" são texto para copiar** (5a). Para abrir o navegador, o Tauri precisaria do plugin "opener", que o programa não tem.
 3. **Só um nível de pastas**, como a decisão 14 pedia (4b). A lista geral mostra só os trabalhos fora das pastas. Ver no uso se faz falta mais de um nível.
