@@ -592,7 +592,7 @@ describe("o espaço antes no alto da página (pendência 16, 6c)", () => {
     const layout = layoutDocument(documentoDoWordComLista(p.doc, p.modelo, { csl: p.csl }), { guess: true });
     const topo = (3 * 72) / 2.54; // a margem de cima da ABNT, 3 cm, em pontos
     const altos = layout.pages
-      .map((x) => (x.body as { type: string; lines?: { y: number; text: string }[] }[]).find((b) => b.type === "paragraph" && b.lines?.length))
+      .map((x) => (x.body as unknown as readonly { type: string; lines?: { y: number; text: string }[] }[]).find((b) => b.type === "paragraph" && b.lines?.length))
       .filter((b) => b && /^(RESUMO|ABSTRACT|SUMÁRIO|1 INTRODUÇÃO)/.test(b.lines![0].text))
       .map((b) => [b!.lines![0].text.trim(), Math.round(b!.lines![0].y * 0.75)]);
     expect(altos.map(([t]) => t)).toEqual(expect.arrayContaining(["RESUMO", "SUMÁRIO", "1 INTRODUÇÃO"]));

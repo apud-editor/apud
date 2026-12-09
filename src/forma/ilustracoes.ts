@@ -13,7 +13,8 @@ import { SINAIS_DOS_SEPARADORES } from "../modelos/elementos";
 import { ELEMENTO_DO_QUADRO } from "../modelos/excecoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { Leitor, LeitorDoBloco } from "./leitor";
-import type { Destaque, Medida } from "./medidas";
+import { emCm, type Destaque, type Medida } from "./medidas";
+import type { FormaDaPagina } from "./pagina";
 import { larguraDoTextoNaPagina } from "./tabelas";
 
 /** O lugar da identificação e os alinhamentos da legenda, pelo nome do modelo ("à esquerda", "centralizado", "à direita"). */
@@ -162,4 +163,15 @@ export function formaDasIlustracoes(modelo: ModeloResolvido): FormaDasIlustracoe
       return { ...forma, tabela: formaDaTabela(rb, el, continuidade) };
     },
   };
+}
+
+/**
+ * A largura, em cm, de onde a ilustração fica: a do texto ou, no texto em duas colunas (6c), a da coluna, menos
+ * quando ela ocupa as duas. É sobre ela que valem a porcentagem da figura (e a largura padrão, o tamanho natural da
+ * imagem) e as larguras da tabela: no PDF, o bloco fica dentro da coluna, e o Word faz a mesma conta.
+ */
+export function larguraDaArea(b: Pick<Figura | Tabela, "duasColunas">, forma: { ilustracoes: Pick<FormaDasIlustracoes, "larguraDoTexto">; pagina: Pick<FormaDaPagina, "colunas"> }): number {
+  const texto = forma.ilustracoes.larguraDoTexto;
+  const colunas = forma.pagina.colunas;
+  return colunas.duas && !b.duasColunas ? (texto - emCm(colunas.espaco)) / 2 : texto;
 }

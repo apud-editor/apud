@@ -111,7 +111,7 @@ import { formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type M
 import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
-import type { FormaDaLegenda, FormaDasIlustracoes, FormaDaTabela } from "../forma/ilustracoes";
+import { larguraDaArea, type FormaDaLegenda, type FormaDasIlustracoes, type FormaDaTabela } from "../forma/ilustracoes";
 import type { FormaDaLista } from "../forma/listas";
 import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
@@ -2261,7 +2261,8 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const il = ilustracaoDoBloco(b, m);
   const { acima, abaixo } = identificacao(b, m, e, il);
   const achada = e.imagem(b.imagem);
-  const largura = b.largura ?? larguraPadrao(achada?.imagem, il.larguraDoTexto);
+  // A largura padrão é o tamanho natural da imagem, sem passar da largura de onde ela fica (a coluna, em duas; 6c).
+  const largura = b.largura ?? larguraPadrao(achada?.imagem, larguraDaArea(b, m.forma));
   const imagem = achada
     ? `#image(${texto(achada.caminho)}, width: 100%)`
     : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;

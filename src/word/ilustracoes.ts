@@ -56,7 +56,7 @@ import {
 import { ehCitacao, ehTexto, type Figura, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
 import type { FormaResolvida } from "../forma";
-import type { FormaDaIlustracao } from "../forma/ilustracoes";
+import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
 import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
 import { fiosDaTabela, larguraDasColunas } from "../forma/tabelas";
 import { larguraPadrao } from "../conversor/elementos";
@@ -153,8 +153,7 @@ function numeroDaLegenda(b: Figura | Tabela, c: ContextoDasIlustracoes): Paragra
 }
 
 /** Os recuos que deixam um parágrafo na largura da ilustração (ABNT): a sobra dos dois lados (no meio) ou à direita. */
-function naLargura(larguraCm: number | undefined, f: FormaDaIlustracao, c: ContextoDasIlustracoes): ParagrafoDoWord {
-  const texto = c.forma.ilustracoes.larguraDoTexto;
+function naLargura(larguraCm: number | undefined, f: FormaDaIlustracao, c: ContextoDasIlustracoes, texto: number): ParagrafoDoWord {
   if (larguraCm === undefined || !c.forma.ilustracoes.naLarguraDaIlustracao || larguraCm >= texto - 0.005) return {};
   const sobra = twipsDeCm(texto - larguraCm);
   return { indent: { firstLine: 0, ...(f.centralizada ? { left: Math.round(sobra / 2), right: sobra - Math.round(sobra / 2) } : { left: 0, right: sobra }) } };
@@ -234,14 +233,14 @@ function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDas
 /** A figura: a identificação, a imagem e a fonte, na ordem do modelo. */
 export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
   const f = c.forma.ilustracoes.doBloco(b);
-  const il = c.forma.ilustracoes;
   const imagem = c.imagens.get(b.imagem);
-  const porcentagem = b.largura ?? larguraPadrao(imagem, il.larguraDoTexto);
-  const larguraCm = (il.larguraDoTexto * porcentagem) / 100;
+  const area = larguraDaArea(b, c.forma);
+  const porcentagem = b.largura ?? larguraPadrao(imagem, area);
+  const larguraCm = (area * porcentagem) / 100;
   // A ordem das citações e das notas é a da leitura: o título, a fonte, a nota (textosDosBlocos).
   const titulo = tituloDaLegenda(b, c);
   const embaixo = rodape(b, f, c);
-  const recuos = naLargura(larguraCm, f, c);
+  const recuos = naLargura(larguraCm, f, c, area);
   const daLegenda = { ...legenda(b, f, c, titulo), ...recuos };
   const daImagem: ParagrafoDoWord = { style: ESTILOS.imagem, alignment: f.centralizada ? AlignmentType.CENTER : AlignmentType.LEFT, children: imagemDaFigura(imagem, larguraCm, c) };
   const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
@@ -291,8 +290,13 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
   const titulo = tituloDaLegenda(b, c);
   const grade = gradeDaTabela(b, c, f);
   const embaixo = rodape(b, f, c);
-  const largura = larguraDasColunas(b, forma.modelo);
-  const larguraCm = largura.forma === "fixa" ? largura.total : largura.ajuste === "largura do texto" ? il.larguraDoTexto : undefined;
+  // As larguras escolhidas são da largura do texto; numa coluna (6c), da coluna, como no PDF.
+  const area = larguraDaArea(b, c.forma);
+  const escala = area / il.larguraDoTexto;
+  const naPagina = larguraDasColunas(b, forma.modelo);
+  const largura: typeof naPagina =
+    naPagina.forma === "fixa" ? { ...naPagina, colunas: naPagina.colunas.map((x) => x * escala), total: naPagina.total * escala } : naPagina;
+  const larguraCm = largura.forma === "fixa" ? largura.total : largura.ajuste === "largura do texto" ? area : undefined;
   const daLegenda = legenda(b, f, c, titulo);
   // A largura da identificação numa linha só (6c): na largura do conteúdo, a tabela se estica até ela, como no PDF.
   const n = c.numeros.get(b)!;
@@ -318,7 +322,7 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
     if (embaixo.length) linhas.push(linhaSemFios(embaixo.map((p) => ({ ...p, alignment: alinhamento(f.legenda.alinhamentoDaFonte) })), false, 0));
     return arrumar([grade.tabela(linhas, largura, f, larguraDoTitulo)], f, c);
   }
-  const recuos = naLargura(larguraCm, f, c);
+  const recuos = naLargura(larguraCm, f, c, area);
   const legendaNaLargura = { ...daLegenda, ...recuos };
   const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
   const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo), largura, f, larguraDoTitulo);
@@ -401,7 +405,7 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
   const tabela = (rows: TableRow[], largura: ReturnType<typeof larguraDasColunas>, fd: FormaDaIlustracao, larguraDoTitulo = 0) => {
     const lado = twipsDePontos(0.4 * tamanho);
     const cima = twipsDePontos(0.15 * tamanho);
-    const texto = twipsDeCm(forma.ilustracoes.larguraDoTexto);
+    const texto = twipsDeCm(larguraDaArea(b, c.forma));
     // A largura de partida de cada coluna (o Word refaz a conta com o AutoAjuste): a do texto mais longo das
     // células dela que não se juntam para o lado, mais o respiro dos dois lados.
     const naturais = Array.from({ length: colunas }, (_, k) =>

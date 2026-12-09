@@ -101,6 +101,38 @@ describe("a figura no Word", () => {
   });
 });
 
+describe("a figura e a tabela numa coluna, no texto em duas colunas (6c)", () => {
+  // A porcentagem da figura e as larguras da tabela valem sobre a coluna, como no PDF (o bloco fica dentro dela);
+  // antes, o Word as media sobre o texto inteiro, e a figura saía com quase o dobro da largura.
+  const emDuasColunas = (ocupaAsDuas: boolean): Pedido => {
+    const p = pedidoDoCaso("duas-colunas-artigo-abnt");
+    const blocos = p.doc.blocos.map((b) =>
+      b.tipo === "figura"
+        ? { ...b, largura: 100, duasColunas: ocupaAsDuas || undefined }
+        : b.tipo === "tabela"
+          ? { ...b, larguras: [30, 70], duasColunas: ocupaAsDuas || undefined }
+          : b,
+    );
+    return { ...p, doc: { ...p.doc, blocos } };
+  };
+  const EMU_POR_CM = 360000;
+  const larguraDaImagem = (xml: string) => Number(xml.match(/<wp:extent cx="(\d+)"/)![1]) / EMU_POR_CM;
+
+  it("a figura de 100% numa coluna tem a largura da coluna; a que ocupa as duas, a do texto", async () => {
+    // ABNT: 16 cm de texto e 0,8 cm entre as colunas: 7,6 cm cada uma.
+    expect(larguraDaImagem((await montar(emDuasColunas(false))).documento)).toBeCloseTo(7.6, 1);
+    expect(larguraDaImagem((await montar(emDuasColunas(true))).documento)).toBeCloseTo(16, 1);
+  });
+
+  it("as larguras escolhidas da tabela (30% e 70%) dividem a coluna", async () => {
+    const { documento } = await montar(emDuasColunas(false));
+    const tabela = tabelas(documento).find((t) => t.includes("SEQ Tabela"))!;
+    const grade = [...tabela.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map((m) => Number(m[1]));
+    expect(grade).toHaveLength(2);
+    expect(grade[0] + grade[1]).toBeCloseTo((7.6 * 1440) / 2.54, -1);
+  });
+});
+
 describe("a tabela no Word", () => {
   it("ABNT (IBGE): o título e a fonte dentro da tabela, o título repetido com o cabeçalho em cada página, fios só no topo, embaixo do cabeçalho e no fim", async () => {
     const { documento } = await montar(pedidoDoCaso("prova-abnt"));
