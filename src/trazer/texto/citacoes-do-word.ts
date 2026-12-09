@@ -1,5 +1,5 @@
-// As citações do Zotero e do Mendeley num .docx (16b): os plugins guardam, dentro de cada citação do Word, os
-// dados de cada obra no CSL-JSON. Aqui eles passam pelo caminho de trazer obras (trazer/csl-json.ts) e viram as
+// As citações do Zotero e do Mendeley num .docx (16b) e as do Zotero num .odt (16e): os plugins guardam,
+// dentro de cada citação do texto, os dados de cada obra no CSL-JSON. Aqui eles passam pelo caminho de trazer obras (trazer/csl-json.ts) e viram as
 // obras do documento (DocumentoDeFora.obras), cada uma uma vez só, e as citações apontam para elas pela chave
 // (a forma comum da 16c, a mesma das citações do Pandoc). Quem cria o trabalho liga as obras à biblioteca
 // (ligarOTrabalhoNovo), sem repetir uma obra que já está lá.
@@ -23,6 +23,57 @@ export interface ObraDoPlugin {
   /** "Suprimir autor" do Zotero: a pessoa escreveu o nome na frase, e a citação põe só o ano. */
   soOAno?: boolean;
 }
+
+/** A citação guardada num campo ou num controle: o programa e o JSON dela, já lido. */
+export interface DadosDaCitacao {
+  programa: string;
+  json: Record<string, unknown>;
+}
+
+/** O JSON depois de "CSL_CITATION" (a instrução do campo, já juntada dos vários pedaços em que o Word a parte). */
+export function jsonDaInstrucao(instrucao: string, programa: string): DadosDaCitacao | null {
+  const de = instrucao.indexOf("{");
+  const ate = instrucao.lastIndexOf("}");
+  if (de < 0 || ate <= de) return null;
+  try {
+    const json = JSON.parse(instrucao.slice(de, ate + 1));
+    return json && typeof json === "object" ? { programa, json } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** O texto e as obras de uma citação do plugin, como ele os guardou no JSON. */
+export function itensDaCitacao(dados: DadosDaCitacao | null, programa: string, texto: string): { itens: ObraDoPlugin[]; texto: string } {
+  const j = dados?.json ?? {};
+  const itens = Array.isArray(j.citationItems) ? (j.citationItems as Array<Record<string, unknown>>) : [];
+  const textoDaCitacao =
+    texto.trim() ||
+    textoDe((j.properties as Record<string, unknown> | undefined)?.plainCitation) ||
+    textoDe((j.mendeley as Record<string, unknown> | undefined)?.formattedCitation) ||
+    textoDe((j.manualOverride as Record<string, unknown> | undefined)?.citeprocText);
+  const obras: ObraDoPlugin[] = itens
+    .filter((it) => it && typeof it === "object" && it.itemData && typeof it.itemData === "object")
+    .map((it) => {
+      const uris = Array.isArray(it.uris) ? it.uris : Array.isArray(it.uri) ? it.uri : typeof it.uri === "string" ? [it.uri] : [];
+      const uri = typeof uris[0] === "string" ? uris[0] : it.id !== undefined ? `${programa}:${String(it.id)}` : undefined;
+      const locator = textoDe(it.locator);
+      return {
+        item: it.itemData,
+        ...(uri ? { uri } : {}),
+        ...(locator ? { localizador: { rotulo: textoDe(it.label) || "page", valor: locator } } : {}),
+        ...(textoDe(it.prefix) ? { antes: textoDe(it.prefix) } : {}),
+        ...(textoDe(it.suffix) ? { depois: textoDe(it.suffix) } : {}),
+        ...(it["suppress-author"] === true || it["suppress-author"] === "true" ? { soOAno: true } : {}),
+      };
+    });
+  return { itens: obras, texto: textoDaCitacao };
+}
+
+const textoDe = (v: unknown): string => (typeof v === "string" ? v.replace(/<[^>]+>/g, "").trim() : typeof v === "number" ? String(v) : "");
+
+/** O aviso de que a lista de referências do plugin não entrou: no lugar dela entra a do Apud. */
+export const avisoDaLista = (programa: string): AvisoDeFora => ({ grupo: "naoVeio", rotulo: `Lista de referências do ${programa} (no lugar dela entrou a do Apud, montada pelas citações)` });
 
 /** As obras das citações de um .docx, juntadas enquanto o leitor anda pelo texto. */
 export class ObrasDoWord {
