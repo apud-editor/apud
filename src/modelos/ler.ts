@@ -9,6 +9,8 @@
 //   herda de: Em branco, revisão 1
 //   citações de: APA 7, revisão 17      (só quando as citações vêm de outro modelo, 4a-2)
 //   versão: 2025
+//   normas: NBR 14724:2024 · 6023:2025      (opcional: o que o cartão do modelo diz)
+//   conferido em: 02/12/2026                (opcional: o dia em que as normas foram conferidas)
 //   revisão: 10
 //   data da revisão: 24/11/2026
 //   nota da revisão: o que mudou
@@ -21,7 +23,8 @@ import { normalizar } from "../perfis/texto";
 import type { Mensagem } from "./tipos";
 
 // "citações de" (4a-2, decisão 12): a peça trocável das citações, como "citações de: APA 7, revisão 17".
-export const CAMPOS_DA_FICHA = ["modelo", "herda de", "citações de", "versão", "revisão", "data da revisão", "nota da revisão"] as const;
+// "normas" e "conferido em" (17b): as normas com o ano e o dia em que o Apud as conferiu, para o cartão do modelo.
+export const CAMPOS_DA_FICHA = ["modelo", "herda de", "citações de", "versão", "normas", "conferido em", "revisão", "data da revisão", "nota da revisão"] as const;
 export type CampoDaFicha = (typeof CAMPOS_DA_FICHA)[number];
 
 export interface LinhaDeValor {

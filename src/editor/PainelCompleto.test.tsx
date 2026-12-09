@@ -61,6 +61,15 @@ describe("o painel completo", () => {
     expect(citacao).toContain("6 pt");
   });
 
+  it("a lista marca o valor da norma dentro dela, “1,25 cm · ABNT”, e só ele (17b)", () => {
+    const html = desenhar(alvo());
+    expect(html).toContain("1,25 cm · ABNT");
+    expect(html).not.toContain("2 cm · ABNT");
+    expect((html.match(/ · ABNT</g) ?? []).length).toBeGreaterThan(0);
+    // O valor da opção continua sendo o valor puro: é ele que vai para o modelo.
+    expect(html).toMatch(/<option value="1,25 cm"[^>]*>1,25 cm · ABNT<\/option>/);
+  });
+
   it("sem bloco selecionado, explica em vez de ficar vazio", () => {
     expect(desenhar(null).length).toBeGreaterThan(50);
   });

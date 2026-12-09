@@ -992,9 +992,15 @@ button.linha:hover {
   font-size: var(--letra-13);
   color: var(--tinta-suave);
 }
+/* O endereço é um link (17b): abre o navegador, no programa e na prévia. */
 .sobre-endereco {
-  user-select: all;
   overflow-wrap: anywhere;
+  color: var(--destaque);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.sobre-endereco:hover {
+  text-decoration-thickness: 2px;
 }
 .sobre-licenca-inteira summary {
   cursor: pointer;
@@ -6622,6 +6628,25 @@ body.arrastando-divisa * {
   display: block;
   color: var(--tinta-suave);
   font-size: var(--letra-12-5);
+}
+/* "Ver as anteriores" (17b): as notas das revisões que o trabalho pulou; rola dentro da janela quando são muitas. */
+.mm-anteriores {
+  margin-top: var(--esp-4);
+  font-size: var(--letra-12-5);
+}
+.mm-anteriores summary {
+  cursor: pointer;
+  color: var(--tinta-suave);
+}
+.mm-anteriores ul {
+  margin: var(--esp-4) 0 0;
+  padding-left: var(--esp-18);
+  max-height: 30vh;
+  overflow-y: auto;
+  color: var(--tinta-suave);
+}
+.mm-anteriores li + li {
+  margin-top: var(--esp-4);
 }
 .mm-linhas {
   margin: 0;

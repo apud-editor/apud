@@ -41,6 +41,18 @@ export default function JanelaOModeloMudou({ nomeDoModelo, mudou, aoAplicar, aoA
             <li key={r.texto}>
               {r.texto}
               {r.nota && <span className="mm-nota">{r.nota}</span>}
+              {r.anteriores && (
+                <details className="mm-anteriores">
+                  <summary>Ver as anteriores ({r.anteriores.length})</summary>
+                  <ul>
+                    {r.anteriores.map((a) => (
+                      <li key={a.revisao}>
+                        <b>Revisão {a.revisao}:</b> {a.nota}
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
             </li>
           ))}
         </ul>

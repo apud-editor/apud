@@ -3,11 +3,13 @@
 // 300 ppp leva um tempo (o Word desenha no worker dele, word.worker.ts).
 
 import { desenharNoNavegador } from "./desenho-no-navegador";
-import type { PaginaDesenhada } from "./desenho";
+import type { OpcoesDoDesenho, PaginaDesenhada } from "./desenho";
 
 export interface PedidoDoDesenho {
   id: number;
   pdf: Uint8Array;
+  /** A largura da miniatura em pixels; sem ela, a página inteira a 300 ppp. */
+  largura?: number;
 }
 
 export interface RespostaDoDesenho {
@@ -16,8 +18,9 @@ export interface RespostaDoDesenho {
 }
 
 self.onmessage = async (e: MessageEvent<PedidoDoDesenho>) => {
-  const { id, pdf } = e.data;
-  const pagina = await desenharNoNavegador(pdf);
+  const { id, pdf, largura } = e.data;
+  const opcoes: OpcoesDoDesenho = largura ? { largura } : {};
+  const pagina = await desenharNoNavegador(pdf, opcoes);
   const resposta: RespostaDoDesenho = { id, ...(pagina ? { pagina } : {}) };
   // O PNG é copiado: o desenho guardado (para a próxima exportação) continua inteiro aqui.
   (self as unknown as Worker).postMessage(resposta);

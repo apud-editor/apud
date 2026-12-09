@@ -5,7 +5,7 @@ import { FavoApagado, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { comEstiloImportado, modeloAPartirDe } from "../modelos/arquivo-de-modelo";
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
-import { descricaoDoModeloDoApud, linhasDoCartao, nomeComVersao, nomeDaCopia, problemaDoModelo, problemaDoNome, quemDependeDe } from "../modelos/galeria";
+import { descricaoDoModeloDoApud, linhasDoCartao, nomeParaAPessoa, nomeDaCopia, problemaDoModelo, problemaDoNome, quemDependeDe } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { AVISO_DO_ESTILO_DA_REVISTA } from "./estilo-da-revista";
 import { JanelaDoNovoModelo, NOME_DO_EM_BRANCO } from "./JanelaDoNovoModelo";
@@ -305,7 +305,7 @@ export default function Galeria({ aoUsar, aoEditar }: Props) {
             // "Criar e editar": o modelo novo abre no Editor de modelo (pedido do Francisco, 03/12/2026).
             if (editar && aoEditar) return aoEditar({ daPessoa: criado });
             setAviso(
-              `O modelo “${nome}” foi criado a partir de ${nomeComVersao(base.identificacao)}` +
+              `O modelo “${nome}” foi criado a partir de ${nomeParaAPessoa(base.identificacao)}` +
                 (estilo ? `, com o estilo “${estilo.estilo.ficha.titulo}”. ${AVISO_DO_ESTILO_DA_REVISTA}` : forma && como ? `, citando como ${como.opcoes.find((o) => o.id === forma)?.rotulo ?? "escolhido"}.` : "."),
             );
           }}

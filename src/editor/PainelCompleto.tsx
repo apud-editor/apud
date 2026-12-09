@@ -12,6 +12,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Excecoes } from "../documento/modelo";
 import { ABAS, ehDestaqueOuPalavra, painelDoElemento, type Aba, type LinhaDoPainel, type Painel } from "../modelos/painel";
+import { soANorma } from "../modelos/excecoes";
 import { COMO_NO_TITULO } from "../modelos/valores";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
@@ -34,6 +35,7 @@ import {
   opcoesDaLinha,
   partesDoDestaqueNaLinha,
   podeVoltarAoDoModelo,
+  rotuloDaOpcao,
   valoresComuns,
   secoesDaAba,
   valorDoModeloNaLinha,
@@ -390,7 +392,7 @@ function Linha({
           {rotulo}
         </label>
         {fixa && (
-          <span className="pc-cadeado" title={`A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${fixa.origem}). Mudar tira o ${edicao ? "modelo" : "trabalho"} da norma neste ponto.`}>
+          <span className="pc-cadeado" title={`A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${soANorma(fixa.origem)}). Mudar tira o ${edicao ? "modelo" : "trabalho"} da norma neste ponto.`}>
             <Icone nome="cadeado" tamanho={13} />
             <span className="oculto">A norma fixa este valor</span>
           </span>
@@ -482,10 +484,10 @@ function Controle({
       // Um valor que não está na lista (a fonte de um modelo antigo): aparece como o que vale, para não sumir.
       return (
         <select id={id} className="pc-select" value={atual ?? valor} disabled={desligado} onChange={(ev) => aoEscrever(ev.target.value)}>
-          {!atual && <option value={valor}>{valor}</option>}
+          {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma)}</option>}
           {opcoes.map((o) => (
             <option key={o} value={o}>
-              {o}
+              {rotuloDaOpcao(o, l.daNorma)}
             </option>
           ))}
         </select>
@@ -551,10 +553,10 @@ function ListaComPersonalizar({ id, l, comuns, valor, desligado, aoEscrever }: {
           }
         }}
       >
-        {!atual && <option value={valor}>{valor}</option>}
+        {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma)}</option>}
         {comuns.map((o) => (
           <option key={o} value={o}>
-            {o}
+            {rotuloDaOpcao(o, l.daNorma)}
           </option>
         ))}
         <option value={PERSONALIZAR}>Personalizar…</option>

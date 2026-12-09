@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { AbelhaDaEspera } from "../marca/Marca";
+import MiniaturaDoPdf from "./MiniaturaDoPdf";
 import { useEspera } from "../marca/espera";
 import {
   adicionarAAbertura,
@@ -920,10 +921,7 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
       {imagem ? (
         <div className="ab-ficha-posta">
           {imagem.formato === "pdf" ? (
-            <span className="ab-ficha-pdf" aria-hidden="true">
-              <Icone nome="arquivo" tamanho={26} />
-              <span>PDF</span>
-            </span>
+            <MiniaturaDoPdf imagem={imagem} alt="Miniatura da ficha catalográfica" />
           ) : (
             <img className="ab-ficha-miniatura" src={enderecoDaImagem(imagem)} alt="Miniatura da ficha catalográfica" />
           )}
@@ -1008,14 +1006,7 @@ function PdfProntoNaTela({ bloco, imagens, aoMudar }: { bloco: FolhaMontada | Pa
     <div className="ab-ficha">
       {imagem ? (
         <div className="ab-ficha-posta">
-          {imagem.formato === "pdf" ? (
-            <span className="ab-ficha-pdf" aria-hidden="true">
-              <Icone nome="arquivo" tamanho={26} />
-              <span>PDF</span>
-            </span>
-          ) : (
-            <img className="ab-ficha-miniatura" src={enderecoDaImagem(imagem)} alt="" />
-          )}
+          {imagem.formato === "pdf" ? <MiniaturaDoPdf imagem={imagem} /> : <img className="ab-ficha-miniatura" src={enderecoDaImagem(imagem)} alt="" />}
           <div className="ab-ficha-info">
             <p className="ab-ficha-nome">{descricaoDaFicha(imagem)}</p>
             <p className="ab-montado">Sai na página inteira{emBranco ? "." : ", no lugar das peças."}</p>

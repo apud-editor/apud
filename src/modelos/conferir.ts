@@ -205,6 +205,12 @@ function conferirFicha(lido: ModeloLido, mensagens: Mensagem[]): IdentificacaoDo
   const nota = ficha.get("nota da revisão");
   if (!nota?.valor) falta("nota da revisão", "nota da revisão: o que mudou nesta revisão");
 
+  const conferido = ficha.get("conferido em");
+  if (conferido && !dataValida(conferido.valor)) {
+    mensagens.push({ gravidade: "erro", linha: conferido.linha, texto: "a data de “conferido em” precisa estar no formato dia/mês/ano, como “02/12/2026”." });
+  }
+  const normas = ficha.get("normas")?.valor;
+
   const herdaDe = lerReferencia(ficha.get("herda de"), "herda de", "de quem o modelo herda", mensagens);
   const citacoesDe = lerReferencia(ficha.get("citações de"), "citações de", "de qual modelo vêm as citações", mensagens);
 
@@ -214,6 +220,8 @@ function conferirFicha(lido: ModeloLido, mensagens: Mensagem[]): IdentificacaoDo
     id: idDoModelo(nome),
     nome,
     ...(versao ? { versao } : {}),
+    ...(normas ? { normas } : {}),
+    ...(conferido?.valor ? { conferidoEm: conferido.valor } : {}),
     revisao,
     dataDaRevisao: data!.valor,
     notaDaRevisao: nota!.valor,

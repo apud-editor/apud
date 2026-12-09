@@ -242,7 +242,7 @@ describe("a citação longa da APA em “Todos os iguais” (pendência de 30/11
   it("o tamanho muda, com o aviso de que sai da norma; vale também para a tabela, a fonte e nota, os títulos e o número da página", () => {
     const r = aplicarAjustes(apa, { "Citação longa › tamanho": "9 pt" });
     expect(r.mensagens).toEqual([
-      { gravidade: "aviso", texto: "“Citação longa › tamanho”: A APA pede “12 pt” (APA 7 (Student Paper Setup Guide)). Com “9 pt”, o trabalho sai da norma neste ponto." },
+      { gravidade: "aviso", texto: "“Citação longa › tamanho”: A APA pede “12 pt” (APA 7). Com “9 pt”, o trabalho sai da norma neste ponto." },
     ]);
     expect(valorEfetivo(r.modelo!, "citacaoLonga", "tamanho")?.texto).toBe("9 pt");
     // O Texto continua com o par da APA.
@@ -264,7 +264,7 @@ describe("a citação longa da APA em “Todos os iguais” (pendência de 30/11
       ]);
     }
     expect(aplicarAjustes(abnt, { "Citação longa › tamanho": "9 pt" }).mensagens).toEqual([
-      { gravidade: "aviso", texto: "“Citação longa › tamanho”: A ABNT pede “10 pt” (NBR 14724:2024 (UFV 2026)). Com “9 pt”, o trabalho sai da norma neste ponto." },
+      { gravidade: "aviso", texto: "“Citação longa › tamanho”: A ABNT pede “10 pt” (NBR 14724:2024). Com “9 pt”, o trabalho sai da norma neste ponto." },
     ]);
   });
 

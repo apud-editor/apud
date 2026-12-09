@@ -236,7 +236,13 @@ function revisoes(copia: ModeloResolvido, atual: ModeloResolvido): RevisaoNaCade
   return saida;
 }
 
-const mesmaFicha = (a: IdentificacaoDoModelo, b: IdentificacaoDoModelo) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * As normas e o dia da conferência (17b) são só do cartão e não vão para o .apud
+ * nem para o .apudmodelo: a cópia do trabalho nunca os tem, e eles não contam
+ * como mudança da ficha.
+ */
+const semAsNormas = ({ normas: _normas, conferidoEm: _conferidoEm, ...resto }: IdentificacaoDoModelo) => resto;
+const mesmaFicha = (a: IdentificacaoDoModelo, b: IdentificacaoDoModelo) => JSON.stringify(semAsNormas(a)) === JSON.stringify(semAsNormas(b));
 
 /** Os estilos que o modelo usa, por nome. */
 function estilosUsados(m: ModeloResolvido): Map<string, EstiloDoModelo> {

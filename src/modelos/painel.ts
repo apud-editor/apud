@@ -132,6 +132,12 @@ export interface LinhaDoPainel {
   atalho?: string;
   /** A linha vale para o trabalho todo (a fonte e o tamanho do Texto, no painel do parágrafo). */
   doTrabalho?: true;
+  /**
+   * O valor que a norma (o modelo de cima, sem as escolhas do trabalho) dá a esta
+   * linha, com o nome dela: a lista marca a opção igual a ele ("1,25 cm · ABNT",
+   * 17b, ideia 1). Sem ele, quando o valor é do Em branco (neutro) ou a norma escolhe em par.
+   */
+  daNorma?: { texto: string; norma: string };
   /** Quando o valor sai da norma: o que ela pede e a frase de aviso. */
   foraDaNorma?: ValorForaDaNorma;
   /**
@@ -474,6 +480,8 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
     const origem: OrigemNoPainel = temExcecao ? "só este" : v.de === camada ? "este trabalho" : "modelo";
     const onde = deOndeVem(modelo, em, prop.nome);
     const { situacao, atalho } = situacaoNaNorma(base, em, prop.nome);
+    const doModelo = situacao.tipo === "escolha" ? undefined : valorEfetivo(base, em, prop.nome);
+    const daNorma = doModelo && doModelo.de !== base.cadeia[0]?.nome ? { texto: doModelo.texto, norma: doModelo.de } : undefined;
     const fora =
       origem === "só este"
         ? foraDoBloco.find((f) => normalizar(f.propriedade) === normalizar(p))
@@ -503,6 +511,7 @@ function secao(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string,
       ...(onde ? { onde } : {}),
       ...(atalho ? { atalho } : {}),
       ...(doTrabalho ? { doTrabalho } : {}),
+      ...(daNorma ? { daNorma } : {}),
       ...(fora ? { foraDaNorma: fora } : {}),
       ...(nota ? { nota } : {}),
     });

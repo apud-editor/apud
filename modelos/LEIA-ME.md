@@ -8,7 +8,7 @@ Bloco de Notas.
 | Arquivo | O que é |
 | --- | --- |
 | `em-branco.txt` | O modelo **Em branco**: a raiz de todos os outros, com valores neutros |
-| `abnt.txt` | ABNT 2025 (NBR 14724:2024, 6023:2025, 10520:2023, 6024:2012, 6027:2012, 6028:2021) = Em branco + diferenças |
+| `abnt.txt` | ABNT (NBR 14724:2024, 6023:2025, 10520:2023, 6024:2012, 6027:2012, 6028:2021) = Em branco + diferenças |
 | `apa.txt` | APA 7ª edição = Em branco + diferenças |
 | `exemplos/` | Exemplos: o modelo de uma faculdade, que herda da ABNT, e o da peça trocável das citações (a forma da ABNT com as citações da APA) |
 | `esqueletos/` | Os esqueletos de texto (16d): as seções de um tipo de trabalho, cada uma com uma frase de orientação (`> `). Não mudam o modelo nem o PDF. O formato está descrito no cabeçalho de `src/esqueletos/esqueleto.ts` |
@@ -56,6 +56,8 @@ A lista completa, com o que cada elemento aceita, está em
 modelo: ABNT
 herda de: Em branco, revisão 1
 versão: 2025
+normas: NBR 14724:2024 · 6023:2025 · 10520:2023
+conferido em: 02/12/2026
 revisão: 10
 data da revisão: 24/11/2026
 nota da revisão: o que mudou nesta revisão
@@ -67,6 +69,13 @@ destaque: maiúsculas, negrito | NBR 6024:2012 (UFSCar) | ajustável
 
 - **A ficha**, no começo: o nome do modelo, de quem ele herda (o Em branco não
   herda de ninguém), a versão da norma, a revisão, a data e o que mudou.
+  Os modelos que vêm no Apud ainda levam duas linhas opcionais (17b), que o
+  cartão do modelo mostra na galeria e no seletor: `normas:` (as normas com o
+  ano, como estão no cartão) e `conferido em:` (o dia, no formato dia/mês/ano,
+  em que alguém conferiu o modelo com as normas). Elas não vão para o .apud
+  nem para o .apudmodelo: o trabalho e o modelo da pessoa não carregam as
+  normas do modelo de onde vêm; o cartão deles diz "sobre a ABNT, revisão 23".
+  O nome do modelo é só "ABNT" (sem o ano); o ano da norma mora em `normas:`.
 - **A peça trocável das citações** (desde a parte 4a-2, decisão 12): a linha
   `citações de: APA 7, revisão 17`, na ficha, traz de outro modelo as regras
   de Citações e referências inteiras (com o estilo CSL) e a forma da Lista de

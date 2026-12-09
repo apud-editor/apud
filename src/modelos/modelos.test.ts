@@ -192,6 +192,12 @@ describe("conferência dos modelos", () => {
     ]);
   });
 
+  it("a ficha aceita as normas e o dia da conferência (17b), e só uma data de verdade", () => {
+    const comFicha = (extra: string) => ({ nome: "x.txt", conteudo: `modelo: X\nherda de: Em branco\n${extra}\nrevisão: 1\ndata da revisão: 24/11/2026\nnota da revisão: teste\n` });
+    expect(erros([comFicha("normas: NBR 1:2024\nconferido em: 02/12/2026")]).filter((e) => !/herda/.test(e))).toEqual([]);
+    expect(erros([comFicha("conferido em: ontem")])).toContain("a data de “conferido em” precisa estar no formato dia/mês/ano, como “02/12/2026”.");
+  });
+
   it("monta a cadeia de herança e avisa quando o modelo de cima mudou de revisão", () => {
     const r = conferir(filho("== Texto ==\nfonte: Arial | x", "modelo: Teste\nherda de: Em branco, revisão 27"));
     expect(r[1].mensagens).toEqual([expect.objectContaining({ gravidade: "aviso", texto: expect.stringMatching(/revisão 27 de Em branco, que agora está na revisão 26/) })]);

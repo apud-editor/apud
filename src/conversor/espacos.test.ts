@@ -102,7 +102,7 @@ describe("o valor de um espaço no modelo", () => {
     const arquivos = ["em-branco.txt", "abnt.txt"].map((nome) => ({ nome, conteudo: readFileSync(join(raiz, "modelos", nome), "utf8") }));
     const revista = (linha: string) => ({
       nome: "revista.txt",
-      conteudo: `modelo: Revista\nherda de: ABNT 2025, revisão 38\nrevisão: 1\ndata da revisão: 01/12/2026\nnota da revisão: teste\n\n== Títulos ==\n${linha}\n`,
+      conteudo: `modelo: Revista\nherda de: ABNT 2025, revisão 39\nrevisão: 1\ndata da revisão: 01/12/2026\nnota da revisão: teste\n\n== Títulos ==\n${linha}\n`,
     });
     const certo = conferirModelos([...arquivos, revista("espaço antes: 6 pt | Revista X")]).find((r) => r.arquivo === "revista.txt")!;
     expect(certo.mensagens).toEqual([]);

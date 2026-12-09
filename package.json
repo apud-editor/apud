@@ -33,6 +33,7 @@
     "@myriaddreamin/typst-ts-web-compiler": "0.8.0-rc4",
     "@myriaddreamin/typst.ts": "0.8.0-rc4",
     "@tauri-apps/api": "^2",
+    "@tauri-apps/plugin-opener": "^2.7.3",
     "@tiptap/extension-heading": "^3.35.0",
     "@tiptap/extension-horizontal-rule": "^3.35.0",
     "@tiptap/extension-list": "^3.35.0",

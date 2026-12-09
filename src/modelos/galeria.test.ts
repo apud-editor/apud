@@ -11,7 +11,8 @@ import {
   descricaoDoModeloDoApud,
   duplicarModelo,
   linhasDoCartao,
-  nomeComVersao,
+  nomeParaAPessoa,
+  normasDoCartao,
   nomeDaCopia,
   opcoesDeModelo,
   problemaDoModelo,
@@ -40,8 +41,8 @@ describe("os cartões da galeria", () => {
   ]);
 
   it("dizem de onde o modelo vem, as citações, a logo e a revisão", () => {
-    expect(linhasDoCartao(daPessoa[0])).toEqual(["vem de APA 7", "com a logo da instituição", "revisão 1, 01/12/2026"]);
-    expect(linhasDoCartao(daPessoa[1])).toEqual(["vem de ABNT 2025", "citações de APA 7", "revisão 1, 01/12/2026"]);
+    expect(linhasDoCartao(daPessoa[0])).toEqual([`sobre a APA, revisão ${apa.identificacao.revisao}`, "com a logo da instituição", "revisão 1, 01/12/2026"]);
+    expect(linhasDoCartao(daPessoa[1])).toEqual([`sobre a ABNT, revisão ${abnt.identificacao.revisao}`, `citações da APA, revisão ${apa.identificacao.revisao}`, "revisão 1, 01/12/2026"]);
   });
 
   it("um modelo com erro tem o problema, e fica fora do seletor", () => {
@@ -63,7 +64,18 @@ describe("os cartões da galeria", () => {
     expect(descricaoDoModeloDoApud(peloNome("Em branco"))).toMatch(/Sem norma/);
     expect(descricaoDoModeloDoApud(abnt)).toMatch(/NBR/);
     expect(descricaoDoModeloDoApud(apa)).toMatch(/7ª/);
-    expect(nomeComVersao(apa.identificacao)).toBe("APA 7");
+  });
+
+  it("o cartão diz as normas com o ano e o dia da conferência, lidos do arquivo do modelo (17b)", () => {
+    expect(descricaoDoModeloDoApud(abnt)).toBe("NBR 14724:2024 · 6023:2025 · 10520:2023 · conferido em 02/12/2026");
+    expect(normasDoCartao(abnt)).toBe(descricaoDoModeloDoApud(abnt));
+    expect(descricaoDoModeloDoApud(apa)).toBe("APA 7ª edição");
+    expect(normasDoCartao(peloNome("Em branco"))).toBeUndefined();
+  });
+
+  it("o nome do modelo é o mesmo em toda parte: a versão da norma não entra (17b)", () => {
+    expect(nomeParaAPessoa(abnt.identificacao)).toBe("ABNT");
+    expect(nomeParaAPessoa(apa.identificacao)).toBe("APA");
   });
 });
 

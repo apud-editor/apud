@@ -121,6 +121,15 @@ export interface IdentificacaoDoModelo {
   nome: string;
   /** Versão da norma ("2025", "7"), quando o modelo segue uma. */
   versao?: string;
+  /**
+   * As normas que o modelo segue, com o ano, como o cartão as mostra ("NBR
+   * 14724:2024 · 6023:2025 · 10520:2023"). Só nos modelos que vêm no Apud: não
+   * vai para o .apud nem para o .apudmodelo, e a pessoa atualiza no arquivo do
+   * modelo (modelos/*.txt) a cada norma nova.
+   */
+  normas?: string;
+  /** O dia em que as normas foram conferidas (dia/mês/ano), para o cartão. */
+  conferidoEm?: string;
   revisao: number;
   dataDaRevisao: string;
   notaDaRevisao: string;

@@ -31,7 +31,7 @@ describe("mudar um valor no modelo da pessoa", () => {
     const r = mudar(revista(), "citacaoLonga", "recuo à esquerda", "2 cm");
     const v = r.modelo.diferencas.get("citacaoLonga")!.get("recuo à esquerda")!;
     expect(v).toMatchObject({ texto: "2 cm", de: "Revista X", origem: origemNoModelo("Revista X"), situacao: { tipo: "confirmada" } });
-    expect(r.avisos).toEqual(["A APA pede “1,27 cm” (APA 7 (site da APA)). Com “2 cm”, o modelo sai da norma neste ponto."]);
+    expect(r.avisos).toEqual(["A APA pede “1,27 cm” (APA 7). Com “2 cm”, o modelo sai da norma neste ponto."]);
     expect(texto(porCimaDe(apa, r.modelo), "citacaoLonga", "recuo à esquerda")).toBe("2 cm");
   });
 

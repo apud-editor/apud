@@ -7,10 +7,12 @@
 // a linha fica no pé da tela "Seus trabalhos", a primeira que o Apud mostra. A
 // janela "Sobre" diz onde está o código do citeproc-js e traz a licença.
 //
-// Os endereços vão como texto, para copiar: o Apud não abre o navegador.
+// Os endereços abrem o navegador (17b): no programa, pelo plugin "opener" do
+// Tauri; na prévia do navegador, numa aba nova.
 
 import { useEffect, useRef } from "react";
 import { prenderTab } from "../editor/foco";
+import { abrirNoNavegadorDoSistema } from "../janela/abrir-endereco";
 import { Logo } from "../marca/Marca";
 import fonteDoCatalogo from "../citacoes/catalogo-fonte.json";
 import cpal from "../licencas/citeproc-js-CPAL-1.0.txt?raw";
@@ -45,8 +47,30 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "Fontes Liberation, Carlito e Gelasio", papel: "as fontes de reserva do PDF", licenca: "OFL-1.1", endereco: "https://scripts.sil.org/OFL" },
   { nome: "Open Sans", papel: "a fonte da tela", licenca: "OFL-1.1", endereco: "https://fonts.google.com/specimen/Open+Sans" },
   { nome: "Ícones Tabler", papel: "os ícones da tela", licenca: "MIT", endereco: "https://tabler.io/icons" },
+  { nome: "Plugin opener do Tauri", papel: "abre os endereços desta janela no navegador", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
   { nome: "React, TipTap e ProseMirror", papel: "a tela e o editor de texto", licenca: "MIT", endereco: "https://tiptap.dev" },
 ];
+
+/** Um endereço da internet que abre o navegador: no programa, o do sistema; na prévia, uma aba nova. */
+export function Endereco({ url }: { url: string }) {
+  return (
+    <a
+      className="sobre-endereco"
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      onClick={(ev) => {
+        // No programa o clique não pode navegar a janela do Apud: o plugin abre o navegador do sistema.
+        if (typeof window !== "undefined" && "__TAURI_INTERNALS__" in window) {
+          ev.preventDefault();
+          void abrirNoNavegadorDoSistema(url);
+        }
+      }}
+    >
+      {url}
+    </a>
+  );
+}
 
 /** A linha do crédito no pé da tela de início, com a entrada para a janela "Sobre". */
 export function CreditoDoCiteproc({ aoAbrirSobre }: { aoAbrirSobre: () => void }) {
@@ -92,13 +116,13 @@ export function JanelaSobre({ aoFechar }: { aoFechar: () => void }) {
             <li key={p.nome}>
               <b>{p.nome}</b> <span className="sobre-papel">· {p.papel}</span>
               <span className="sobre-licenca">
-                {p.licenca} · <span className="sobre-endereco">{p.endereco}</span>
+                {p.licenca} · <Endereco url={p.endereco} />
               </span>
             </li>
           ))}
         </ul>
         <p className="dica-form">
-          {CREDITO_DO_CITEPROC}. O código do citeproc-js está disponível, com a licença dele, em <span className="sobre-endereco">{CODIGO_DO_CITEPROC}</span>.
+          {CREDITO_DO_CITEPROC}. O código do citeproc-js está disponível, com a licença dele, em <Endereco url={CODIGO_DO_CITEPROC} />.
         </p>
         <details className="sobre-licenca-inteira">
           <summary>Ler a licença do citeproc-js (CPAL-1.0)</summary>

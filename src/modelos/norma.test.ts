@@ -58,7 +58,7 @@ describe("escolhas do trabalho por cima do modelo", () => {
     expect(r.mensagens).toEqual([
       {
         gravidade: "aviso",
-        texto: "“Texto › entrelinha”: A ABNT pede “1,5” (NBR 14724:2024 (UFV 2026)). Com “duplo”, o trabalho sai da norma neste ponto.",
+        texto: "“Texto › entrelinha”: A ABNT pede “1,5” (NBR 14724:2024). Com “duplo”, o trabalho sai da norma neste ponto.",
       },
     ]);
     expect(texto(r.modelo!, "paragrafo", "entrelinha")).toBe("duplo");
@@ -85,8 +85,8 @@ describe("modelos que vêm no programa", () => {
   it("a norma embutida tem o modelo, as regras de citação e o CSL; escolhas com erro voltam como problemas", () => {
     const n = normaEmbutida("ABNT", { "estilo, prenomes": "iniciais" });
     expect(n.problemas).toEqual([]);
-    expect(nomeDoModelo(n.modelo)).toBe("ABNT 2025, revisão 38");
-    expect(n.perfil.identificacao).toMatchObject({ perfil: "ABNT", versao: "2025", revisao: 38 });
+    expect(nomeDoModelo(n.modelo)).toBe(`ABNT, revisão ${modeloEmbutido("ABNT").identificacao.revisao}`);
+    expect(n.perfil.identificacao).toMatchObject({ perfil: "ABNT", versao: "2025", revisao: modeloEmbutido("ABNT").identificacao.revisao });
     expect(n.csl).toContain("<style");
     const errada = normaEmbutida("APA", { "estilo, prenomes": "talvez" });
     expect(errada.problemas).toHaveLength(1);
