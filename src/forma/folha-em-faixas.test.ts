@@ -68,6 +68,6 @@ describe("a folha em faixas", () => {
     const textos = (a: typeof com) => resumo(a.linhas).flat().join("|");
     expect(textos(com)).toContain("Ana Beatriz Souza");
     expect(textos(sem)).not.toContain("Ana Beatriz Souza");
-    expect(sem.linhas.flatMap((l) => ("grupo" in l ? l.grupo.flatMap((t) => t.pecas) : [])).every((p) => p.tipo !== "escondida")).toBe(true);
+    expect(sem.linhas.flatMap((l) => ("grupo" in l ? l.grupo.flatMap((t) => t.pecas) : [])).every((p) => (p.tipo as string) !== "escondida")).toBe(true);
   });
 });
