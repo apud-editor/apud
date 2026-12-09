@@ -84,3 +84,14 @@ export function ehAtalhoDeVerElementos(t: Tecla): boolean {
  * como no Google Docs. Quem atende é o editor (editor/colar.ts); aqui ficam só os textos, para o menu Editar.
  */
 export const ATALHOS_DO_COLAR = { colar: "Ctrl+V", soOTexto: "Ctrl+Shift+V" };
+
+/**
+ * Ctrl+, abre as Configurações do trabalho (17d-1), como o Obsidian e o VS Code abrem as deles. Fica à parte dos atalhos
+ * Alt+letra: é um Ctrl, e a vírgula não é a tecla de nenhum comando do Word que o Apud imita. Usa o código da tecla
+ * (Comma), que é a mesma no teclado brasileiro. Sem Alt junto (o AltGr manda Ctrl+Alt) nem Shift.
+ */
+export const ATALHO_DAS_CONFIGURACOES = { codigo: "Comma", texto: "Ctrl+," };
+
+export function ehAtalhoDasConfiguracoes(t: Tecla): boolean {
+  return (t.ctrlKey || t.metaKey) && !t.altKey && !t.shiftKey && !t.repeat && t.code === ATALHO_DAS_CONFIGURACOES.codigo;
+}

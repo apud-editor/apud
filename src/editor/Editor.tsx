@@ -614,6 +614,9 @@ export default function Editor({
         editor.chain().focus().setTextSelection(pos + 1).run();
         (editor.view.nodeDOM(pos) as HTMLElement | null)?.scrollIntoView?.({ block: "center" });
       },
+      devolverOCursor: () => {
+        if (!editor.isDestroyed) editor.commands.focus();
+      },
     };
     return () => {
       comandos.current = null;

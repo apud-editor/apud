@@ -2750,10 +2750,225 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   padding: 0 var(--esp-10);
 }
 
+/* As Configurações do trabalho (17d-1): a lista de assuntos à esquerda, o assunto aberto à direita. */
 .janela-configuracoes {
-  width: min(720px, 100%);
-  max-height: 90vh;
+  width: min(960px, 100%);
+  height: min(780px, 90vh);
   overflow: hidden;
+}
+.cfg-topo {
+  align-items: center;
+  gap: var(--esp-10);
+}
+.cfg-busca {
+  flex: 0 1 320px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--esp-10);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-8);
+  background: var(--cab);
+  color: var(--tinta);
+  font-size: var(--letra-13);
+}
+.cfg-busca:focus-visible,
+.cfg-assunto:focus-visible,
+.cfg-caminho:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+.cfg-corpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: var(--esp-18);
+}
+.cfg-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--esp-12);
+  border-right: 1px solid var(--borda);
+}
+.cfg-assunto {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-8);
+  padding: var(--esp-7) var(--esp-10);
+  border: 0;
+  border-radius: var(--canto-8);
+  background: none;
+  color: var(--tinta);
+  font-size: var(--letra-14);
+  text-align: left;
+  cursor: pointer;
+}
+.cfg-assunto:hover {
+  background: var(--hov);
+}
+.cfg-assunto.on {
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-weight: 600;
+}
+/* "Fora da norma" e "Dados do trabalho" ficam embaixo, separados dos outros. */
+.cfg-assunto.primeiro-de-baixo {
+  margin-top: auto;
+  position: relative;
+}
+.cfg-assunto.primeiro-de-baixo::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--esp-6) * -1);
+  left: var(--esp-10);
+  right: var(--esp-10);
+  border-top: 1px solid var(--borda);
+}
+/* O ponto: alguma linha deste assunto está diferente do modelo. */
+.cfg-ponto {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--aviso-realce);
+}
+.cfg-numero {
+  flex: none;
+  min-width: 18px;
+  padding: 0 var(--esp-5);
+  border-radius: var(--canto-8);
+  background: var(--aviso-fundo);
+  color: var(--aviso-texto);
+  font-size: var(--letra-11-5);
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+.cfg-assunto .cfg-numero + .cfg-ponto {
+  margin-left: 0;
+}
+.cfg-assunto .cfg-numero {
+  margin-left: auto;
+}
+.cfg-menu {
+  display: none;
+}
+.cfg-conteudo {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-12);
+  padding: 0 var(--esp-4) var(--esp-12) 0;
+}
+.cfg-assunto-titulo {
+  margin: 0;
+  font-size: var(--letra-17);
+}
+.cfg-assunto-secao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+}
+.cfg-assunto-secao + .cfg-assunto-secao {
+  margin-top: var(--esp-14);
+  padding-top: var(--esp-14);
+  border-top: 1px solid var(--borda);
+}
+.cfg-grupo {
+  display: flex;
+  flex-direction: column;
+}
+.cfg-grupo .pc-secao-nome {
+  margin-top: var(--esp-8);
+  border-top: 0;
+  padding-top: 0;
+}
+/* Cada linha do painel, na janela: o nome à esquerda e o controle à direita. */
+.cfg-conteudo .pc-linha {
+  display: grid;
+  grid-template-columns: minmax(150px, 38%) minmax(0, 1fr);
+  column-gap: var(--esp-16);
+  align-items: start;
+}
+.cfg-conteudo .pc-linha > .pc-rotulo-linha {
+  grid-column: 1;
+  grid-row: 1;
+  gap: var(--esp-2) var(--esp-6);
+  margin: 0;
+}
+/* O nome e o cadeado na primeira linha; de onde vem o valor, embaixo. */
+.cfg-conteudo .pc-linha > .pc-rotulo-linha .pc-origem {
+  flex-basis: 100%;
+  margin-left: 0;
+}
+.cfg-conteudo .pc-linha > :not(.pc-rotulo-linha) {
+  grid-column: 2;
+}
+/* As Escolhas do autor, na janela: sem a linha e o espaço de cima que elas têm no lugar de antes. */
+.cfg-conteudo .escolhas {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+.cfg-conteudo .seletor-norma {
+  width: fit-content;
+}
+.cfg-abertura {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-12);
+  padding: var(--esp-10) 0;
+  border-bottom: 1px solid var(--borda);
+}
+.cfg-abertura-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  margin: 0;
+}
+.cfg-contagem {
+  margin: 0;
+}
+.cfg-resultado {
+  display: flex;
+  flex-direction: column;
+}
+.cfg-caminho {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--tinta-suave);
+  font-size: var(--letra-11-5);
+  cursor: pointer;
+}
+.cfg-caminho:hover {
+  color: var(--destaque-escuro);
+  text-decoration: underline;
+}
+/* A 1000 px ou menos, a lista de assuntos vira um menu suspenso no alto. */
+@media (max-width: 1000px) {
+  .cfg-corpo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--esp-10);
+  }
+  .cfg-lista {
+    display: none;
+  }
+  .cfg-menu {
+    display: block;
+  }
+  .janela-configuracoes {
+    height: min(780px, 92vh);
+  }
 }
 .abas {
   display: flex;
@@ -2771,13 +2986,6 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .aba.on {
   border-bottom-color: var(--destaque);
   font-weight: 600;
-}
-.painel-da-aba {
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--esp-12);
-  padding: var(--esp-4) var(--esp-2) var(--esp-8);
 }
 /* A Abertura em blocos (etapa 3, parte 3a): acima do texto, na mesma coluna
    dele, com a etiqueta na margem, o contorno e o ⚙ como os blocos do texto. */

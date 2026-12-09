@@ -75,7 +75,8 @@ describe("menus do cabeçalho", () => {
     const cfg = itens.find((i) => i.id === "configuracoes");
     if (cfg?.tipo !== "acao") throw new Error("falta o item");
     cfg.aoEscolher();
-    expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("dados");
+    expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("mais-usadas", true);
+    expect(cfg.atalho).toBe("Ctrl+,");
   });
 
   it("enquanto um arquivo é montado, o item de exportar fica desativado; ele abre a janela Exportar (Alt+X)", () => {
@@ -142,12 +143,12 @@ describe("menus do cabeçalho", () => {
     expect(aoSalvarComoModelo).toHaveBeenCalled();
   });
 
-  it("Modelo: “O que está fora da norma…” abre as Configurações na aba Trabalho", () => {
+  it("Modelo: “O que está fora da norma…” abre as Configurações em Fora da norma", () => {
     const aoAbrirConfiguracoes = vi.fn();
     const item = menu("modelo", { aoAbrirConfiguracoes }).itens.find((i) => i.id === "fora-da-norma");
     if (item?.tipo !== "acao") throw new Error("o item não existe");
     item.aoEscolher();
-    expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("trabalho");
+    expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("fora-da-norma");
   });
 
   it("Referências: o texto do item muda conforme o painel está aberto", () => {
@@ -156,6 +157,14 @@ describe("menus do cabeçalho", () => {
     expect(rotulos(fechado)).toContain("Abrir a lista de referências");
     expect(rotulos(aberto)).toContain("Fechar a lista de referências");
     expect(fechado.find((i) => i.id === "lista")).toMatchObject({ atalho: "Alt+R" });
+  });
+
+  it("Referências: “Escolhas do autor…” abre as Configurações em Citações (17d-1)", () => {
+    const aoAbrirConfiguracoes = vi.fn();
+    const item = menu("referencias", { aoAbrirConfiguracoes }).itens.find((i) => i.id === "escolhas");
+    if (item?.tipo !== "acao") throw new Error("o item não existe");
+    item.aoEscolher();
+    expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("citacoes");
   });
 
   it("as escolhas do autor só aparecem se a norma tiver", () => {

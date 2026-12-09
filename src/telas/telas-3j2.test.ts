@@ -240,14 +240,16 @@ describe("o título repetido no alto do texto", () => {
   });
 });
 
-describe("Configurações › Dados", () => {
+describe("Configurações › Dados do trabalho", () => {
   const dadosDaAba = (d: DadosDoTrabalho, norma: "ABNT" | "APA" = "ABNT") => {
     const { modelo, perfil } = norma === "ABNT" ? abnt : apa;
     const a = abertura();
     return renderToStaticMarkup(
       createElement(Configuracoes, {
-        aba: "dados",
-        aoTrocarAba: nada,
+        assunto: "dados",
+        aoTrocarAssunto: nada,
+        lerModelo: () => modelo,
+        aoMudarTodos: () => ({ ok: true, avisos: [] }),
         dados: d,
         abertura: a,
         paginaDeTitulo: situacaoDaPaginaDeTitulo(modelo, d, a),

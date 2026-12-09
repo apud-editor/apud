@@ -74,7 +74,7 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta from "./Gaveta";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { ATALHO_DE_EXPORTAR, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, painelDoAtalho, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ehAtalhoDasConfiguracoes, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, painelDoAtalho, type Painel } from "./atalhos";
 import BarraDeStatus from "./BarraDeStatus";
 import JanelaDaContagem from "./JanelaDaContagem";
 import { contagemDaTela } from "./contagem-na-tela";
@@ -93,7 +93,7 @@ import { pacoteDoMarkdown } from "../markdown/pacote";
 import { alvoDoElemento } from "./editor-de-modelo";
 import PainelDoCursor from "../editor/PainelDoCursor";
 import type { PedidoDoPainel } from "../editor/PainelCompleto";
-import { escreverTodos, linhasDaFonte, type Escrita } from "../editor/janelinha";
+import { escreverTodos, type Escrita } from "../editor/janelinha";
 import { ajustesComComoCitar, CHAVE_DO_COMO_CITAR, comoCitar, escolhasDoTrabalho } from "../referencias/como-citar";
 import { ajustesComEscolha, type EscolhaDoAutor } from "../referencias/escolhas";
 import AberturaEmBlocos from "./AberturaEmBlocos";
@@ -101,7 +101,8 @@ import LinhaDoTituloRepetido from "./LinhaDoTituloRepetido";
 import { funcaoPadraoDoOrientador, situacaoDaPaginaDeTitulo } from "./abertura";
 import TrocaDeNorma from "./TrocaDeNorma";
 import { aplicarTroca, perguntaDaTroca, type PerguntaDaTroca } from "./troca-de-norma";
-import Configuracoes, { type AbaDasConfiguracoes } from "./Configuracoes";
+import Configuracoes from "./Configuracoes";
+import type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
 import { limparDados } from "./trabalho";
 import BarraDeMenus from "./BarraDeMenus";
 import { itensDosModelos, montarMenus } from "./menus";
@@ -229,6 +230,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       if (onde === "texto") comandos.current?.irParaBloco(bloco);
       else setPedidoDeIr({ bloco, n: Date.now() });
     });
+  };
+  /** Fecha a janela de configurações e devolve o cursor ao texto, onde estava (o Esc e o "Fechar"). */
+  const fecharConfiguracoes = () => {
+    setConfiguracoes(null);
+    requestAnimationFrame(() => comandos.current?.devolverOCursor());
+  };
+  /** "Editar na Abertura": fecha a janela e abre a Abertura no texto, no primeiro bloco. */
+  const editarNaAbertura = () => {
+    setConfiguracoes(null);
+    requestAnimationFrame(() => setPedidoDeIr({ bloco: 0, n: Date.now() }));
   };
   const avisarTitulos = () => titulos.mudar(lerNorma.current().modelo, dados.current.tipo, modeloAtual.current);
   if (!titulos.modelo) avisarTitulos();
@@ -427,6 +438,20 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   }, [edicao]);
   // Esc sai do foco (o ouvinte e o porquê da fase de captura estão em exibicao.ts).
   useEffect(() => ligarOEscDoFoco(), []);
+  // Ctrl+, : as Configurações do trabalho, com o cursor na busca (17d-1). Se já estão abertas, o cursor volta à busca.
+  useEffect(() => {
+    if (edicao) return;
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (!ehAtalhoDasConfiguracoes(ev)) return;
+      const janelaAberta = document.querySelector<HTMLElement>(".janela-configuracoes");
+      if (!janelaAberta && document.querySelector('[aria-modal="true"]')) return;
+      ev.preventDefault();
+      if (janelaAberta) janelaAberta.querySelector<HTMLInputElement>(".cfg-busca")?.focus();
+      else setConfiguracoes({ assunto: "mais-usadas", buscar: true });
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, [edicao]);
   const abrirExportarRef = useRef<() => void>(() => {});
   // Alt+E: a janela Exportar (6e), igual aos outros: espera se há uma janela aberta na frente.
   useEffect(() => {
@@ -446,7 +471,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [pedidoDeAdicionar, setPedidoDeAdicionar] = useState(0);
   // "Ir ao bloco" da Abertura: ela abre (começa recolhida) e a tela leva ao bloco.
   const [pedidoDeIr, setPedidoDeIr] = useState<{ bloco: number; n: number } | null>(null);
-  const [configuracoes, setConfiguracoes] = useState<{ aba: AbaDasConfiguracoes } | null>(null);
+  // A janela de configurações (17d-1): o assunto aberto e se o cursor começa na busca.
+  const [configuracoes, setConfiguracoes] = useState<{ assunto: AssuntoDasConfiguracoes; buscar: boolean } | null>(null);
   const [exportando, setExportando] = useState(false);
   const corretor = useCorretor();
   // O PDF costuma sair rápido: o favo só aparece se a montagem demorar (marca/espera.ts).
@@ -1035,7 +1061,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               temEscolhasDoAutor: escolhas.length > 0,
               aoVoltar: () => voltar(),
               aoExportar: abrirExportar,
-              aoAbrirConfiguracoes: (aba) => setConfiguracoes({ aba }),
+              aoAbrirConfiguracoes: (assunto, buscar = false) => setConfiguracoes({ assunto, buscar }),
               aoAdicionarAAbertura: () => setPedidoDeAdicionar((n) => n + 1),
               aoAbrirPagina: () => abrirPainelDaAbertura({ tipo: "página" }, "todos"),
               aoEscolherTema,
@@ -1208,7 +1234,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               aoMarcar={marcarObra}
               foraDaLista={foraDaLista.current}
               aoForaDaLista={marcarForaDaLista}
-              aoAbrirEscolhas={() => setConfiguracoes({ aba: "escolhas" })}
+              aoAbrirEscolhas={() => setConfiguracoes({ assunto: "citacoes", buscar: false })}
               aoFechar={() => setPainel(null)}
               estilo={estiloDoForm}
               pedidoDeFormulario={pedidoDeFormulario}
@@ -1370,12 +1396,14 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       )}
       {configuracoes && (
         <Configuracoes
-          aba={configuracoes.aba}
-          aoTrocarAba={(aba) => setConfiguracoes({ aba })}
+          assunto={configuracoes.assunto}
+          focarNaBusca={configuracoes.buscar}
+          aoTrocarAssunto={(assunto) => setConfiguracoes({ assunto, buscar: false })}
           dados={dados.current}
           abertura={abertura.current}
           nomeDaNorma={nomeDaNorma}
           modelo={modeloAtual.current}
+          lerModelo={() => lerNorma.current().modelo}
           modelos={opcoes}
           escolhas={escolhas}
           referencias={referencias.current}
@@ -1383,17 +1411,17 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           aoMudarAbertura={(f) => mudarAbertura(f, true)}
           aoTrocarNorma={trocarNorma}
           aoEscolher={escolher}
+          aoMudarTodos={mudarTodos}
           paginaDeTitulo={situacaoDaPaginaDeTitulo(lerNorma.current().modelo, dados.current, abertura.current)}
           funcaoDoOrientador={funcaoPadraoDoOrientador(lerNorma.current().modelo)}
           formaDasAfiliacoes={formaDasAfiliacoes(lerNorma.current().modelo, abertura.current)}
-          lerLinhasDaFonte={() => linhasDaFonte(lerNorma.current().modelo)}
-          aoMudarFonte={(escrita) => mudarTodos("texto", escrita)}
           lerForaDaNorma={() => {
             const documento = lerDocumento.current();
             return { fora: foraDaNormaNoTrabalho(modeloAtual.current, lerNorma.current().modelo, documento), documento };
           }}
           aoIrAoBloco={irAoBloco}
-          aoFechar={() => setConfiguracoes(null)}
+          aoEditarNaAbertura={editarNaAbertura}
+          aoFechar={fecharConfiguracoes}
         />
       )}
     </div>

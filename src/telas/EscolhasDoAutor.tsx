@@ -46,7 +46,7 @@ function agrupar(escolhas: EscolhaDoAutor[]): { nome?: string; escolhas: Escolha
   return saida;
 }
 
-function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoEscolher: Props["aoEscolher"]; referencias: readonly Referencia[] }) {
+export function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoEscolher: Props["aoEscolher"]; referencias: readonly Referencia[] }) {
   const aviso = avisoDosDados(e.chave, e.atual, referencias);
   return (
     <fieldset className="escolha">

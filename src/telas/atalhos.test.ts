@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, ATALHO_DOS_AJUSTES, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
+import { ATALHO_DAS_CONFIGURACOES, ehAtalhoDasConfiguracoes, ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, ATALHO_DOS_AJUSTES, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
 
 const tecla = (code: string, extra: Partial<Tecla> = {}): Tecla => ({ code, altKey: true, ctrlKey: false, shiftKey: false, metaKey: false, ...extra });
@@ -137,5 +137,20 @@ describe("cada tecla Alt+letra tem um dono só", () => {
     const repetidos = [...donos].filter(([, nomes]) => nomes.length > 1);
     expect(repetidos).toEqual([]);
     for (const [, a] of todos) expect(a.texto).toBe(`Alt+${a.codigo.replace("Key", "")}`);
+  });
+});
+
+describe("Ctrl+, abre as Configurações do trabalho (17d-1)", () => {
+  it("vale com Ctrl (ou Cmd) e a vírgula, pelo código da tecla", () => {
+    expect(ATALHO_DAS_CONFIGURACOES.texto).toBe("Ctrl+,");
+    expect(ehAtalhoDasConfiguracoes(tecla("Comma", { altKey: false, ctrlKey: true }))).toBe(true);
+    expect(ehAtalhoDasConfiguracoes(tecla("Comma", { altKey: false, metaKey: true }))).toBe(true);
+  });
+  it("não vale sem Ctrl, com Alt (o AltGr do teclado brasileiro é Ctrl+Alt), com Shift, repetindo, nem em outra tecla", () => {
+    expect(ehAtalhoDasConfiguracoes(tecla("Comma", { altKey: false }))).toBe(false);
+    expect(ehAtalhoDasConfiguracoes(tecla("Comma", { ctrlKey: true }))).toBe(false); // tecla() põe Alt por padrão
+    expect(ehAtalhoDasConfiguracoes(tecla("Comma", { altKey: false, ctrlKey: true, shiftKey: true }))).toBe(false);
+    expect(ehAtalhoDasConfiguracoes(tecla("Comma", { altKey: false, ctrlKey: true, repeat: true }))).toBe(false);
+    expect(ehAtalhoDasConfiguracoes(tecla("KeyP", { altKey: false, ctrlKey: true }))).toBe(false);
   });
 });
