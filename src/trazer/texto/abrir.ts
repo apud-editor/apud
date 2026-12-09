@@ -11,6 +11,8 @@ import type { DocumentoDeFora } from "./forma";
 import { lerHtml } from "./html";
 import { lerTxt, textoDosBytes } from "./txt";
 import { traduzir, type OpcoesDoTradutor, type TextoTrazido } from "./tradutor";
+import { aplicarSugestoes, reconhecer, type SugestaoDaConferencia } from "./reconhecer";
+import type { ObraDaBiblioteca } from "../../biblioteca/biblioteca";
 
 /** O que a leitura de um arquivo pode precisar além dos bytes dele (16c). */
 export interface ContextoDaLeitura {
@@ -124,6 +126,8 @@ export interface ArquivoAberto {
 export interface OpcoesDeAbrir extends OpcoesDoTradutor {
   /** Os arquivos escolhidos junto com o principal, ou a pasta que a pessoa apontou: as imagens de um Markdown e o .bib. */
   apoio?: readonly ArquivoDeApoio[];
+  /** As obras da biblioteca da pessoa (16f): a citação escrita à mão que só pode ser de uma delas é sugerida. */
+  biblioteca?: readonly ObraDaBiblioteca[];
 }
 
 /** Lê e traduz um arquivo. Devolve o motivo, em português, quando ele não serve. */
@@ -134,9 +138,16 @@ export async function abrirArquivo(nome: string, bytes: Uint8Array, opcoes: Opco
   const lido = await formato.ler(bytes, { nome, apoio: opcoes.apoio ?? [] });
   if ("erro" in lido) return lido;
   const { documento, titulo } = lido;
-  const trazido = await traduzir(documento, { prepararImagem: opcoes.prepararImagem });
-  if (!trazido.blocos.length) return { erro: `Não achei texto em “${nome}”.` };
+  const traduzido = await traduzir(documento, { prepararImagem: opcoes.prepararImagem });
+  if (!traduzido.blocos.length) return { erro: `Não achei texto em “${nome}”.` };
+  // 16f: o que o arquivo não marcou (o sumário escrito, o resumo com rótulo, os títulos feitos à mão, as citações escritas).
+  const trazido = reconhecer(traduzido, { titulo, obras: documento.obras?.map((o) => o.referencia), biblioteca: opcoes.biblioteca });
   return { nome, trazido, titulo: (titulo && titulo.trim()) || tituloDoNome(nome) };
+}
+
+/** O arquivo aberto com as sugestões que a pessoa confirmou na conferência (16f). */
+export function comAsSugestoes(aberto: ArquivoAberto, escolhidas: readonly SugestaoDaConferencia[]): ArquivoAberto {
+  return escolhidas.length ? { ...aberto, trazido: aplicarSugestoes(aberto.trazido, escolhidas) } : aberto;
 }
 
 /** "TCC_final-v2.txt" → "TCC final v2". */

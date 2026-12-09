@@ -21,6 +21,11 @@ export interface TextoDeFora {
   tipo: "texto";
   texto: string;
   marcas?: MarcaDeFora[];
+  /**
+   * O tamanho da letra, em pontos, quando o arquivo diz (16f). É só uma pista para o reconhecimento achar o
+   * título feito à mão com a letra maior: a aparência vem do modelo, e o tamanho nunca entra no .apud.
+   */
+  tamanho?: number;
 }
 
 /** Uma nota de rodapé (ou de fim), no ponto do texto onde fica o número dela. Nota dentro de nota não existe. */

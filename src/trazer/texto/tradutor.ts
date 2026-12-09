@@ -20,6 +20,7 @@
 import { ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota, type TrechoDeTexto } from "../../documento/modelo";
 import { normalizar } from "../../documento/tiptap";
 import { imagemDosBytes } from "../../editor/imagens";
+import type { SugestaoDaConferencia } from "./reconhecer";
 import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type DadosDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type PedacoDeFora, type TextoDaAberturaDeFora } from "./forma";
 
 /** O que foi reconhecido, em números (a primeira parte da conferência). */
@@ -45,21 +46,13 @@ export interface LinhaDaConferencia {
   ocorrencias: Array<{ detalhe?: string; perto?: string }>;
 }
 
-/**
- * Uma sugestão a confirmar (16f: o título feito à mão, a legenda e a fonte da ilustração). A 16a deixa
- * o lugar pronto: a lista existe, vazia, e a janela de conferência já a mostra quando houver.
- */
-export interface SugestaoDaConferencia {
-  rotulo: string;
-  perto?: string;
-}
-
 export interface Conferencia {
   reconhecido: Reconhecido;
   /** O que veio, mas como texto simples (ou num lugar parecido). */
   simples: LinhaDaConferencia[];
   /** O que não entrou no trabalho. */
   naoVeio: LinhaDaConferencia[];
+  /** As sugestões que a pessoa confirma (16f: reconhecer.ts); o tradutor sozinho não sugere nada. */
   sugestoes: SugestaoDaConferencia[];
 }
 
@@ -74,6 +67,17 @@ export interface TextoTrazido {
   /** Os dados do trabalho que o arquivo declara (16c): preenchem o assistente. */
   dados?: DadosDeFora;
   conferencia: Conferencia;
+  /**
+   * As pistas de cada bloco, na mesma ordem de `blocos` (16f: o tamanho da letra de um parágrafo, quando o
+   * arquivo diz). Só servem ao reconhecimento, logo depois da tradução; nunca entram no trabalho.
+   */
+  pistas?: Array<PistaDoBloco | undefined>;
+}
+
+/** O que o arquivo dizia de um bloco e o .apud não guarda (16f). */
+export interface PistaDoBloco {
+  /** O tamanho da letra do parágrafo inteiro, em pontos (nulo quando muda no meio ou o arquivo não diz). */
+  tamanho?: number;
 }
 
 export interface OpcoesDoTradutor {
@@ -101,13 +105,23 @@ export async function traduzir(doc: DocumentoDeFora, opcoes: OpcoesDoTradutor = 
   for (const aviso of doc.avisos) t.avisar(aviso);
   for (const b of doc.blocos) await t.bloco(b);
   for (const a of doc.abertura ?? []) t.textoDaAbertura(a);
-  return { blocos: t.blocos, imagens: t.imagens, referencias: t.referencias(), abertura: t.abertura, ...(doc.dados && Object.keys(doc.dados).length ? { dados: doc.dados } : {}), conferencia: t.conferencia() };
+  return {
+    blocos: t.blocos,
+    imagens: t.imagens,
+    referencias: t.referencias(),
+    abertura: t.abertura,
+    ...(doc.dados && Object.keys(doc.dados).length ? { dados: doc.dados } : {}),
+    conferencia: t.conferencia(),
+    ...(t.pistas.some(Boolean) ? { pistas: t.pistas } : {}),
+  };
 }
 
 class Traducao {
   blocos: Bloco[] = [];
   imagens: Imagem[] = [];
   abertura: BlocoDaAbertura[] = [];
+  /** As pistas de cada bloco, na ordem de `blocos` (16f). */
+  pistas: Array<PistaDoBloco | undefined> = [];
   private contagem: Reconhecido = { titulos: 0, paragrafos: 0, citacoesLongas: 0, listas: 0, notas: 0, tabelas: 0, figuras: 0 };
   /** As obras que alguma citação usou, na ordem do primeiro uso. */
   private usadas = new Map<string, Referencia>();
@@ -154,8 +168,10 @@ class Traducao {
         return;
       }
       case "paragrafo": {
+        const tamanho = tamanhoDoConteudo(b.conteudo);
         for (const parte of this.partes(b.conteudo)) {
           this.blocos.push({ tipo: "paragrafo", trechos: parte });
+          if (tamanho) this.pistas[this.blocos.length - 1] = { tamanho };
           this.contagem.paragrafos++;
         }
         return;
@@ -346,6 +362,18 @@ class Traducao {
     for (const a of achadas) if (!this.usadas.has(a.referencia!.id)) this.usadas.set(a.referencia!.id, a.referencia!);
     return { citacao };
   }
+}
+
+/** O tamanho da letra de um parágrafo inteiro (16f): o mesmo em todo o texto, ou nulo. */
+function tamanhoDoConteudo(conteudo: readonly PedacoDeFora[]): number | undefined {
+  let tamanho: number | undefined;
+  for (const p of conteudo) {
+    if (p.tipo !== "texto" || !p.texto.trim()) continue;
+    if (!p.tamanho) return undefined;
+    if (tamanho !== undefined && Math.abs(tamanho - p.tamanho) > 0.1) return undefined;
+    tamanho = p.tamanho;
+  }
+  return tamanho;
 }
 
 /** Tira os espaços do começo e do fim (e os duplos entre pedaços vizinhos). */

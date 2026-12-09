@@ -9,6 +9,7 @@ import { pacoteDoMarkdownComLista } from "../../markdown/com-lista";
 import { pedidoDaProva, pedidoDoArtigo, type Pedido } from "../../../scripts/word-lib";
 import { textoSimples, type Bloco, type Documento } from "../../documento/modelo";
 import { abrirArquivo, type ArquivoAberto } from "./abrir";
+import { AVISO_DA_CITACAO_SEM_OBRA } from "./reconhecer";
 
 type Jeito = "pronto" | "pandoc";
 
@@ -82,7 +83,9 @@ for (const caso of CASOS) {
           expect(volta.conferencia.reconhecido.citacoes ?? 0).toBe(citacoes);
           if (citacoes) {
             expect(volta.referencias.length).toBeGreaterThan(0);
-            expect(volta.conferencia.simples.map((l) => l.rotulo).filter((r) => /citação|obra/i.test(r))).toEqual([]);
+            // A citação que o Apud escreve como texto (a que não tem obra, como a entrevista "Prefeito 01, 2025") volta como
+            // texto, e a conferência diz (16f); as ligadas não entram em nenhum aviso.
+            expect(volta.conferencia.simples.map((l) => l.rotulo).filter((r) => /citação|obra/i.test(r) && r !== AVISO_DA_CITACAO_SEM_OBRA)).toEqual([]);
           }
           expect(volta.blocos.at(-1)?.tipo === "referencias" || original.blocos.at(-1)?.tipo !== "referencias").toBe(true);
         } else {

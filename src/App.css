@@ -7465,6 +7465,34 @@ body.arrastando-divisa * {
 .conferencia-quantas {
   color: var(--tinta-suave);
 }
+/* As sugestões a confirmar (16f): a caixinha à esquerda, como na lista de obras trazidas. */
+.conferencia-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-8);
+}
+.conferencia-sugestao {
+  display: flex;
+  align-items: flex-start;
+}
+.conferencia-sugestao-texto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-2);
+  min-width: 0;
+}
+.conferencia-sugestao-texto .conferencia-rotulo {
+  cursor: pointer;
+}
+.conferencia-texto-sugerido {
+  overflow-wrap: anywhere;
+}
+.conferencia-ate {
+  max-width: 100%;
+  font: inherit;
+  font-size: var(--letra-13);
+}
 .conferencia-ocorrencias {
   margin: var(--esp-2) 0 0;
   padding-left: var(--esp-18);

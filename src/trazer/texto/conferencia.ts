@@ -2,6 +2,8 @@
 // "Novo trabalho a partir de um arquivo". Funções puras, testadas sem tela.
 
 import type { Conferencia, LinhaDaConferencia, Reconhecido } from "./tradutor";
+import type { SugestaoDaConferencia } from "./reconhecer";
+import { resumoDaReferencia } from "../../referencias/lista";
 
 const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
 const total = (linhas: LinhaDaConferencia[]) => linhas.reduce((n, l) => n + l.ocorrencias.length, 0);
@@ -46,4 +48,44 @@ export function textoDaOcorrencia(o: { detalhe?: string; perto?: string }): stri
   const onde = o.perto ? ondeEstava(o.perto) : "";
   if (o.detalhe && onde) return `“${o.detalhe}”, ${onde}`;
   return o.detalhe ? `“${o.detalhe}”` : onde;
+}
+
+/** Uma sugestão como a lista de conferência a mostra (16f): o que muda, o texto e, nas citações, como estavam escritas. */
+export interface SugestaoNaTela {
+  rotulo: string;
+  texto?: string;
+  detalhes?: string[];
+}
+
+const NOME_DA_ILUSTRACAO = (s: Extract<SugestaoDaConferencia, { tipo: "legenda" }>) => {
+  if (s.ilustracao === "tabela") return s.especie === "quadro" ? "do quadro" : "da tabela";
+  return s.especie ? `de ${s.especie.toLocaleLowerCase("pt-BR")}` : "da figura";
+};
+
+/** O que a linha de uma sugestão diz. */
+export function sugestaoNaTela(s: SugestaoDaConferencia): SugestaoNaTela {
+  switch (s.tipo) {
+    case "titulo":
+      return { rotulo: `Título de nível ${s.nivel}`, texto: s.texto };
+    case "legenda":
+      return { rotulo: `${s.parte === "titulo" ? "Título" : "Fonte"} ${NOME_DA_ILUSTRACAO(s)}`, texto: s.texto };
+    case "tituloDoTrabalho":
+      return { rotulo: "Título do trabalho (vai para os Dados e sai do texto)", texto: s.texto };
+    case "abertura":
+      return { rotulo: "Agradecimentos (vão para a Abertura)", texto: s.texto };
+    case "ignorar":
+      return { rotulo: "Ignorar o começo do arquivo (a capa e as primeiras páginas) até" };
+    case "citacoes": {
+      const obras = s.referencias.map((r) => {
+        const resumo = resumoDaReferencia(r);
+        return `${resumo.autores} (${resumo.ano}), ${resumo.titulo}`;
+      });
+      const escritos = [...new Set(s.ocorrencias.map((o) => o.escrito))];
+      const n = s.ocorrencias.length;
+      return {
+        rotulo: `${n === 1 ? "Citação ligada" : `${n} citações ligadas`} a ${obras.join("; ")}${s.daBiblioteca ? " (da biblioteca)" : ""}`,
+        detalhes: escritos.map((e) => `“${e}”`),
+      };
+    }
+  }
 }
