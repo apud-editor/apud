@@ -328,7 +328,7 @@ interface DadosDaCitacao {
 }
 
 /** O que a instrução de um campo é. */
-function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFora; citacao?: DadosDaCitacao | null; endereco?: string } {
+function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFora; citacao?: DadosDaCitacao | null; endereco?: string; listaDoPlugin?: true } {
   const i = instrucao.trim();
   const zotero = /^ADDIN\s+ZOTERO_ITEM\b/i.test(i);
   const mendeley = !zotero && /^ADDIN\s+CSL_CITATION\b/i.test(i);
@@ -336,9 +336,11 @@ function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFor
     const programa = zotero ? "Zotero" : "Mendeley";
     return { tipo: "citacao", citacao: jsonDaInstrucao(i, programa) };
   }
-  if (/^ADDIN\s+ZOTERO_BIBL\b/i.test(i)) return { tipo: "suprimir", aviso: avisoDaLista("Zotero") };
-  if (/^ADDIN\s+(?:Mendeley\s+Bibliography|CSL_BIBLIOGRAPHY)\b/i.test(i)) return { tipo: "suprimir", aviso: avisoDaLista("Mendeley") };
-  if (/^ADDIN\s+EN\.REFLIST\b/i.test(i)) return { tipo: "suprimir", aviso: avisoDaLista("EndNote") };
+  // A lista do plugin não entra: no lugar dela entra a lista de referências do Apud, montada pelas citações.
+  if (/^ADDIN\s+ZOTERO_BIBL\b/i.test(i)) return { tipo: "suprimir", aviso: avisoDaLista("Zotero"), listaDoPlugin: true };
+  if (/^ADDIN\s+(?:Mendeley\s+Bibliography|CSL_BIBLIOGRAPHY)\b/i.test(i)) return { tipo: "suprimir", aviso: avisoDaLista("Mendeley"), listaDoPlugin: true };
+  // As citações do EndNote ficam como texto (o campo não traz os dados da obra): a lista dele também, para não se perder.
+  if (/^ADDIN\s+EN\.REFLIST\b/i.test(i)) return { tipo: "comum", aviso: { grupo: "simples", rotulo: "Lista de referências do EndNote (ficou como texto)" } };
   if (/^ADDIN\s+EN\.CITE\b/i.test(i)) return { tipo: "comum", aviso: { grupo: "simples", rotulo: "Citação do EndNote (ficou como texto)" } };
   if (/^TOC\b/i.test(i)) return { tipo: "suprimir", aviso: AVISO_DO_SUMARIO };
   if (/^INDEX\b/i.test(i)) return { tipo: "suprimir", aviso: { grupo: "naoVeio", rotulo: "Índice remissivo (o Apud monta o dele)" } };
@@ -349,7 +351,9 @@ function tipoDoCampo(instrucao: string): { tipo: TipoDeCampo; aviso?: AvisoDeFor
 }
 
 const AVISO_DO_SUMARIO: AvisoDeFora = { grupo: "naoVeio", rotulo: "Sumário ou lista de ilustrações (o Apud monta os dele)" };
-const avisoDaLista = (programa: string): AvisoDeFora => ({ grupo: "naoVeio", rotulo: `Lista de referências do ${programa} (o Apud monta a dele pelas citações)` });
+const avisoDaLista = (programa: string): AvisoDeFora => ({ grupo: "naoVeio", rotulo: `Lista de referências do ${programa} (no lugar dela entrou a do Apud, montada pelas citações)` });
+/** O título que a pessoa escreve antes da lista de referências (em português, inglês ou espanhol). */
+const TITULO_DA_LISTA = /^\s*(?:\d+(?:\.\d+)*\.?\s+)?(?:refer[eê]ncias(?:\s+bibliogr[aá]ficas)?|lista\s+de\s+refer[eê]ncias|bibliografia|obras\s+citadas|references|reference\s+list|bibliography|works\s+cited|referencias(?:\s+bibliogr[aá]ficas)?)\s*$/i;
 const ROTULO_DO_LINK = "Endereço de um link (o texto entrou, o endereço não)";
 
 /** O JSON depois de "CSL_CITATION" (a instrução do campo, já juntada dos vários pedaços em que o Word a parte). */
@@ -413,6 +417,7 @@ const textoDe = (v: unknown): string => (typeof v === "string" ? v.replace(/<[^>
 type Papel = "titulo" | "citacao" | "legenda" | "fonte" | "tituloDoDocumento" | "comum";
 
 type ItemDoCorpo =
+  | { tipo: "listaDeReferencias" }
   | { tipo: "paragrafo"; papel: Papel; nivel?: number; lista?: { numerada: boolean; nivel: number }; pedacos: PedacoDeFora[] }
   | { tipo: "figura"; bloco: Extract<BlocoDeFora, { tipo: "figura" }> }
   | { tipo: "tabela"; bloco: Extract<BlocoDeFora, { tipo: "tabela" }> };
@@ -449,6 +454,10 @@ class LeitorDoDocx {
   private parte: string;
   private naCelula = 0;
   private naNota = false;
+  /** A lista de referências de um plugin começou no parágrafo que está sendo lido: a do Apud entra depois dele. */
+  private listaAqui = false;
+  /** A lista do Apud já entrou (o arquivo do Mendeley pode ter duas, a do campo e a do controle). */
+  private listaPosta = false;
   /** Os avisos do parágrafo que está sendo lido: ganham o "perto" dele no fim. */
   private doParagrafo: AvisoDeFora[] = [];
   private avisados = new Set<string>();
@@ -495,13 +504,17 @@ class LeitorDoDocx {
       switch (f.nodeName) {
         case "w:p":
           this.paragrafo(f, itens);
+          if (this.listaAqui) this.porALista(itens);
           break;
         case "w:tbl":
           if (this.naCelula || this.naNota) this.tabelaComoTexto(f, itens);
           else itens.push(this.tabela(f));
           break;
         case "w:sdt":
-          if (this.controleDaLista(f)) break;
+          if (this.controleDaLista(f)) {
+            this.porALista(itens);
+            break;
+          }
           this.blocosDe(filho(f, "w:sdtContent") ?? f, itens);
           break;
         case "w:customXml":
@@ -516,12 +529,20 @@ class LeitorDoDocx {
     }
   }
 
-  /** O controle do Mendeley Cite com a lista de referências: não entra, e a conferência avisa. */
+  /** O controle do Mendeley Cite com a lista de referências: não entra (a do Apud entra no lugar), e a conferência avisa. */
   private controleDaLista(sdt: Element): boolean {
     const etiqueta = valor(filho(filho(sdt, "w:sdtPr"), "w:tag")) ?? "";
     if (!/^MENDELEY_BIBLIOGRAPHY/.test(etiqueta)) return false;
     this.avisarUmaVez(avisoDaLista("Mendeley"));
     return true;
+  }
+
+  /** A lista de referências do Apud, no lugar da do plugin: uma só, e só no corpo do texto. */
+  private porALista(itens: ItemDoCorpo[]) {
+    this.listaAqui = false;
+    if (this.listaPosta || this.naCelula || this.naNota) return;
+    this.listaPosta = true;
+    itens.push({ tipo: "listaDeReferencias" });
   }
 
   private paragrafo(p: Element, itens: ItemDoCorpo[]) {
@@ -753,6 +774,7 @@ class LeitorDoDocx {
     const t = tipoDoCampo(c.instrucao);
     c.tipo = fora === "nada" ? "suprimir" : t.tipo;
     if (fora === "nada") return;
+    if (t.listaDoPlugin) this.listaAqui = true;
     if (t.aviso) {
       if (t.tipo === "suprimir") this.avisarUmaVez(t.aviso);
       else this.avisar(t.aviso);
@@ -803,7 +825,10 @@ class LeitorDoDocx {
 
   /** O controle de conteúdo no meio do texto: o do Mendeley Cite é uma citação; os outros, só o texto de dentro. */
   private controleEmLinha(sdt: Element, s: Saida) {
-    if (this.controleDaLista(sdt)) return;
+    if (this.controleDaLista(sdt)) {
+      this.listaAqui = true;
+      return;
+    }
     const etiqueta = valor(filho(filho(sdt, "w:sdtPr"), "w:tag")) ?? "";
     const conteudo = filho(sdt, "w:sdtContent") ?? sdt;
     if (!/^MENDELEY_CITATION_v3_/.test(etiqueta) || this.gate() !== "texto") {
@@ -1074,7 +1099,7 @@ class LeitorDoDocx {
       return item?.tipo === "paragrafo" && item.papel === papel && !usados.has(i);
     };
     cheios.forEach((item, i) => {
-      if (item.tipo === "paragrafo") return;
+      if (item.tipo === "paragrafo" || item.tipo === "listaDeReferencias") return;
       const b = item.bloco;
       let depois = i + 1;
       if (!b.titulo) {
@@ -1098,6 +1123,15 @@ class LeitorDoDocx {
     let citacao: Extract<BlocoDeFora, { tipo: "citacaoLonga" }> | null = null;
     cheios.forEach((item, i) => {
       if (usados.has(i)) return;
+      if (item.tipo === "listaDeReferencias") {
+        lista = null;
+        citacao = null;
+        // A lista do Apud já sai com o título da norma: o "Referências" escrito logo antes dela sairia duas vezes.
+        const antes = blocos[blocos.length - 1];
+        if (antes?.tipo === "titulo" && TITULO_DA_LISTA.test(textoCorrido(antes.conteudo))) blocos.pop();
+        blocos.push({ tipo: "listaDeReferencias" });
+        return;
+      }
       if (item.tipo !== "paragrafo") {
         lista = null;
         citacao = null;

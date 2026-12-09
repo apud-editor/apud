@@ -173,6 +173,9 @@ class Traducao {
         return this.tabela(b);
       case "figura":
         return this.figura(b);
+      case "listaDeReferencias":
+        if (!this.blocos.some((x) => x.tipo === "referencias")) this.blocos.push({ tipo: "referencias" });
+        return;
     }
   }
 
@@ -397,6 +400,8 @@ function textoDoBloco(b: BlocoDeFora): string {
       return b.linhas.map((l) => l.map((c) => c.conteudo.map(textoCorrido).join(" ")).join(" ")).join(" ");
     case "figura":
       return b.titulo ? textoCorrido(b.titulo) : "";
+    case "listaDeReferencias":
+      return "";
   }
 }
 

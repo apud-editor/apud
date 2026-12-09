@@ -166,11 +166,12 @@ describe("as citações do plugin do Zotero", () => {
     expect(t.referencias[1].autores).toHaveLength(2);
   });
 
-  it("a lista de referências que o plugin escreveu não entra (o Apud monta a dele), e a conferência diz; o título “Referências” fica", async () => {
+  it("a lista de referências que o plugin escreveu não entra: no lugar dela (e do título “Referências” de antes) entra a do Apud, e a conferência diz", async () => {
     const t = await trazer("zotero.docx");
     expect(t.blocos.some((b) => texto(b).startsWith("SILVA, M. A."))).toBe(false);
-    expect(rotulos(t.conferencia.naoVeio)).toContain("Lista de referências do Zotero (o Apud monta a dele pelas citações)");
-    expect(texto(t.blocos[t.blocos.length - 1])).toBe("Referências");
+    expect(t.blocos.some((b) => b.tipo === "titulo" && texto(b) === "Referências")).toBe(false);
+    expect(t.blocos[t.blocos.length - 1]).toEqual({ tipo: "referencias" });
+    expect(rotulos(t.conferencia.naoVeio)).toContain("Lista de referências do Zotero (no lugar dela entrou a do Apud, montada pelas citações)");
   });
 
   it("a citação sem os dados que se leiam fica como o texto que o plugin escreveu, e a conferência avisa", async () => {
@@ -192,10 +193,31 @@ describe("as citações do Mendeley (o Desktop e o Mendeley Cite)", () => {
     ]);
   });
 
-  it("as duas listas de referências (a do campo e a do controle) não entram", async () => {
+  it("as duas listas de referências (a do campo e a do controle) não entram, e a do Apud entra uma vez só", async () => {
     const t = await trazer("mendeley.docx");
     expect(t.blocos.some((b) => /^(COSTA|ROCHA), B\./.test(texto(b)))).toBe(false);
-    expect(linha(t.conferencia.naoVeio, "Lista de referências do Mendeley (o Apud monta a dele pelas citações)")).toHaveLength(1);
+    expect(t.blocos.filter((b) => b.tipo === "referencias")).toHaveLength(1);
+    expect(linha(t.conferencia.naoVeio, "Lista de referências do Mendeley (no lugar dela entrou a do Apud, montada pelas citações)")).toHaveLength(1);
+  });
+});
+
+describe("as citações do EndNote", () => {
+  // Um .docx mínimo, só com o corpo: o EndNote não põe os dados da obra no campo de um jeito que se leia.
+  const docx = (corpo: string) =>
+    zipSync({
+      "[Content_Types].xml": strToU8('<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+      "_rels/.rels": strToU8('<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+      "word/document.xml": strToU8(`<?xml version="1.0"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${corpo}</w:body></w:document>`),
+    });
+  const campo = (instrucao: string, resultado: string) =>
+    `<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve">${instrucao}</w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>${resultado}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>`;
+
+  it("a citação e a lista ficam como texto (nada se perde), e a conferência avisa as duas", async () => {
+    const lido = lerDocx(docx(`<w:p><w:r><w:t xml:space="preserve">Um dado </w:t></w:r>${campo("ADDIN EN.CITE &lt;EndNote&gt;&lt;Cite&gt;&lt;/Cite&gt;&lt;/EndNote&gt;", "(Silva, 2020)")}<w:r><w:t>.</w:t></w:r></w:p><w:p><w:r><w:t>Referências</w:t></w:r></w:p><w:p>${campo("ADDIN EN.REFLIST", "SILVA, M. Um livro. 2020.")}</w:p>`));
+    const t = await traduzir(lido.documento);
+    expect(t.blocos.map(texto)).toEqual(["Um dado (Silva, 2020).", "Referências", "SILVA, M. Um livro. 2020."]);
+    expect(rotulos(t.conferencia.simples)).toEqual(["Citação do EndNote (ficou como texto)", "Lista de referências do EndNote (ficou como texto)"]);
+    expect(t.blocos.some((b) => b.tipo === "referencias")).toBe(false);
   });
 });
 

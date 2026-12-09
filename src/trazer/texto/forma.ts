@@ -116,7 +116,12 @@ export type BlocoDeFora =
        * na área de transferência). O programa instalado o lê logo depois do colar (OpcoesDoTradutor.lerCaminho).
        */
       caminho?: string;
-    };
+    }
+  /**
+   * O lugar da lista de referências (16b): onde o arquivo tinha a lista que o plugin do Zotero ou do
+   * Mendeley escreveu. Entra a do Apud, montada pelas citações (com o título da norma).
+   */
+  | { tipo: "listaDeReferencias" };
 
 /**
  * O que o leitor achou e não cabe em bloco nenhum, para a conferência: um comentário, o endereço de um
