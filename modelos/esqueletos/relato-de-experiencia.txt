@@ -1,0 +1,32 @@
+// Esqueleto do Apud: Relato de experiência.
+// As seções seguem o costume da Saúde, da Psicologia e da Educação: a experiência é situada no tempo e
+// no lugar, descrita, e depois refletida à luz de autores.
+
+esqueleto: Relato de experiência
+descrição: Para contar uma vivência, como um estágio ou um projeto, e refletir sobre ela.
+ordem: 2
+
+# Introdução
+> Diga qual experiência você vai relatar, onde ela aconteceu e por que vale a pena contá-la.
+
+# Objetivo
+> Escreva em uma frase o que o relato quer mostrar ou discutir.
+
+# Contexto da experiência
+
+## Lugar e período
+> Diga onde e quando a experiência aconteceu, e qual era o seu papel.
+
+## Pessoas envolvidas
+> Descreva o público ou a equipe, sem nomes que identifiquem alguém.
+
+# Descrição da experiência
+> Conte o que foi feito, na ordem em que aconteceu: as atividades, os desafios e como você os enfrentou.
+
+# Discussão
+> Reflita sobre o vivido, ligando as situações a autores e conceitos da sua área.
+
+# Considerações finais
+> Diga o que a experiência trouxe de aprendizado e o que você faria diferente.
+
+@referências

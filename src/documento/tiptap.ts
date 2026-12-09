@@ -145,7 +145,7 @@ function blocosDoNo(no: JSONContent): Bloco[] {
     case "paragraph":
       return [{ tipo: "paragrafo", trechos: trechosDe(no), ...excecoesDe(no) }];
     case "heading":
-      return [{ tipo: "titulo", nivel: nivelValido(no.attrs?.level), trechos: trechosDe(no), ...excecoesDe(no) }];
+      return [{ tipo: "titulo", nivel: nivelValido(no.attrs?.level), trechos: trechosDe(no), ...dicaDe(no), ...excecoesDe(no) }];
     case "quebraDePagina":
       return [{ tipo: "quebra" }];
     case NO_DA_PAGINA_EM_BRANCO:
@@ -222,6 +222,12 @@ function excecoesDe(no: JSONContent): { excecoes?: Excecoes } {
   const elemento = elementoDoNo(no.type ?? "", no.type === NO_DA_PARTE ? no.attrs?.tipo : no.attrs?.level);
   const ex = elemento ? excecoesQueValem(elemento, no.attrs?.excecoes) : undefined;
   return ex ? { excecoes: ex } : {};
+}
+
+/** A orientação da seção do título (16d): só a frase que não é vazia. */
+function dicaDe(no: JSONContent): { dica?: string } {
+  const dica = typeof no.attrs?.dica === "string" ? no.attrs.dica.replace(/\s+/g, " ").trim() : "";
+  return dica ? { dica } : {};
 }
 
 /** As referências escritas à mão e as movidas no bloco da lista (5d-1b), quando o nó as tem. */
@@ -498,7 +504,7 @@ function noDoBloco(b: Bloco): JSONContent {
     case "paragrafo":
       return comTexto(b.excecoes ? { type: "paragraph", attrs: { excecoes: { ...b.excecoes } } } : { type: "paragraph" }, b.trechos);
     case "titulo":
-      return comTexto({ type: "heading", attrs: { level: b.nivel, ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
+      return comTexto({ type: "heading", attrs: { level: b.nivel, ...(b.dica ? { dica: b.dica } : {}), ...(b.excecoes ? { excecoes: { ...b.excecoes } } : {}) } }, b.trechos);
     case "quebra":
       return { type: "quebraDePagina" };
     case "paginaEmBranco":

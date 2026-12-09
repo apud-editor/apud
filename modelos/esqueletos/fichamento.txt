@@ -1,0 +1,22 @@
+// Esqueleto do Apud: Fichamento.
+// Uma ficha de leitura de uma obra, no jeito que se usa nas disciplinas: a referência, a ideia central, o
+// resumo, as citações para guardar e os comentários de quem leu.
+
+esqueleto: Fichamento
+descrição: Para anotar o que você leu: a ideia central, as citações e o seu comentário.
+ordem: 7
+
+# Referência da obra
+> Ponha a referência completa da obra pelo menu Inserir › Referência da obra.
+
+# Ideia central
+> Escreva em uma ou duas frases o que a obra defende.
+
+# Resumo
+> Conte, com as suas palavras, o caminho que o autor segue do começo ao fim.
+
+# Citações para guardar
+> Copie os trechos que você pode querer citar, com a página de cada um. Uma citação com mais de três linhas é uma citação longa.
+
+# Comentários
+> Escreva o que você pensa: onde concorda, onde discorda e como a obra ajuda o seu trabalho.

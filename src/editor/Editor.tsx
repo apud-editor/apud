@@ -49,6 +49,8 @@ import { LarguraDaTabela } from "./LarguraDaTabela";
 import type { AlinhamentoDaCelula } from "../documento/modelo";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
+import { inserirEsqueleto, temListaDeReferencias, textoSemNada } from "./dica-da-secao";
+import { blocosDoEsqueleto } from "../esqueletos/esqueleto";
 import { ATALHO_DA_ESTRUTURA, ehAtalhoDaEstrutura, gravarEstruturaRecolhida, lerEstruturaRecolhida } from "./estrutura-recolhida";
 import { Icone, type NomeDoIcone } from "./icones";
 import { ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type EstadoDoArroba, type ItemDoArroba, type PedidoDeColar } from "./arroba";
@@ -518,6 +520,13 @@ export default function Editor({
         else controle.aoPedir?.(o);
       },
       podeCitar,
+      inserirEsqueleto: (esqueleto, modo) => {
+        // Um trabalho tem uma lista de referências só: se o texto já tem uma, a do esqueleto não entra.
+        const semReferencias = modo === "aqui" && temListaDeReferencias(editor.state.doc);
+        editor.view.dispatch(inserirEsqueleto(editor.state, blocosDoEsqueleto(esqueleto, { semReferencias }), modo).scrollIntoView());
+        editor.commands.focus();
+      },
+      textoSemNada: () => textoSemNada(editor.state.doc),
       irParaBloco: (indice) => {
         const doc = editor.state.doc;
         if (indice < 0 || indice >= doc.childCount) return;

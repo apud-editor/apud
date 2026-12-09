@@ -39,6 +39,7 @@ import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer
 import { citacaoSelecionada, colagemDoApud } from "./citar";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { nosDaEpigrafe } from "./epigrafe";
+import { DicasDasSecoes, dicaDoParagrafo } from "./dica-da-secao";
 import { DICA_DA_LINHA_VAZIA, EspacoEntreBlocos, inicioDoTextoDeBaixo, linhaVaziaEntreBlocos, novoParagrafoNoMesmoBloco, sairParaOProximo, TecladoDaCitacao } from "./fluidez";
 import { excecoesAoTrocarDeLista, TransformarBloco } from "./transformar";
 import { ListaDoApud, ListaEmSequenciaDoApud, ParagrafoDoApud, TipoDoBlocoRapido, TituloDoApud } from "./tipo-do-bloco";
@@ -916,6 +917,8 @@ export function extensoesDoApud(
     foraDaNormaNosBlocos(titulos),
     notaDoQuadroNoTexto(titulos),
     destaqueDosBlocos,
+    // 16d: a orientação cinza das seções vazias que vieram de um esqueleto.
+    DicasDasSecoes,
     Placeholder.configure({
       placeholder: ({ node, pos, editor }) => {
         switch (node.type.name) {
@@ -934,7 +937,7 @@ export function extensoesDoApud(
           case NO_DA_DEFINICAO:
             return "Definição (Enter começa outro termo)";
           default:
-            return linhaVaziaEntreBlocos(editor.state.doc, pos) ? DICA_DA_LINHA_VAZIA : "Escreva aqui. Digite / para escolher o tipo de bloco e @ para citar.";
+            return dicaDoParagrafo(editor.state.doc, pos) ?? (linhaVaziaEntreBlocos(editor.state.doc, pos) ? DICA_DA_LINHA_VAZIA : "Escreva aqui. Digite / para escolher o tipo de bloco e @ para citar.");
         }
       },
     }),

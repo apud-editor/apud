@@ -11,6 +11,7 @@ Bloco de Notas.
 | `abnt.txt` | ABNT 2025 (NBR 14724:2024, 6023:2025, 10520:2023, 6024:2012, 6027:2012, 6028:2021) = Em branco + diferenças |
 | `apa.txt` | APA 7ª edição = Em branco + diferenças |
 | `exemplos/` | Exemplos: o modelo de uma faculdade, que herda da ABNT, e o da peça trocável das citações (a forma da ABNT com as citações da APA) |
+| `esqueletos/` | Os esqueletos de texto (16d): as seções de um tipo de trabalho, cada uma com uma frase de orientação (`> `). Não mudam o modelo nem o PDF. O formato está descrito no cabeçalho de `src/esqueletos/esqueleto.ts` |
 | `estilos/abnt.csl` e `estilos/apa.csl` | Estilos de citação no formato do Zotero (CSL), que montam a lista de referências |
 | `estilos/vancouver-nlm.csl`, `estilos/nlm-citation-sequence.csl` e `estilos/ieee.csl` | Os estilos prontos (14a-2): o Vancouver (o dependente e o pai) e o IEEE, cópias sem mudança do repositório de estilos do CSL (CC BY-SA 3.0). Ver "Os estilos prontos" abaixo |
 | `estilos/termos/` | Os termos do CSL dos seis idiomas do trabalho, pt-BR, en-US, es-ES, fr-FR, it-IT e de-DE ("Disponível em", os meses, "org."; os cinco de fora entraram na 3n-3a), do repositório citation-style-language/locales (CC BY-SA 3.0). Desde a parte 5a, a lista é montada pelo citeproc-js, fora do Typst, e ele lê estes termos. Depois de trocar um arquivo, rode `npm run termos-do-csl` |
