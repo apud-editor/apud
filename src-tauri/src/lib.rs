@@ -4,7 +4,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -245,6 +245,13 @@ fn ler_fonte(nome: String) -> Result<Response, String> {
         }
     }
     Err(format!("a fonte {nome} não está instalada"))
+}
+
+/// Lê a imagem que o Word deixou num arquivo temporário ao copiar (16b): o colar traz só o caminho dela.
+/// Só lê uma imagem dentro da pasta temporária do sistema (apud_arquivos::ler_imagem_colada).
+#[tauri::command]
+fn ler_imagem_colada(caminho: String) -> Result<Response, String> {
+    ler_imagem_colada_do_disco(&PathBuf::from(caminho), &std::env::temp_dir()).map(Response::new)
 }
 
 /// O que muda entre um arquivo exportado e outro (o PDF e o Word, 6a-2).
@@ -564,6 +571,7 @@ pub fn run() {
             guardar_biblioteca_estragada,
             mostrar_pasta,
             ler_fonte,
+            ler_imagem_colada,
             exportar_pdf,
             exportar_docx,
             exportar_markdown,

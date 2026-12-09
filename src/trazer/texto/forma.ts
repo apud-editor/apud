@@ -1,7 +1,7 @@
 // A porta de entrada do texto (16a): a forma comum do que vem de fora.
 //
-// O colar e cada formato que o Apud abre (o .html e o .txt nesta parte; o .docx, o Markdown e o .odt
-// nas próximas) têm uma peça pequena que lê e entrega ESTA forma. Um tradutor só (tradutor.ts) a
+// O colar e cada formato que o Apud abre (o .html e o .txt desde a 16a, o .docx desde a 16b, o Markdown
+// desde a 16c; o .odt na próxima) têm uma peça pequena que lê e entrega ESTA forma. Um tradutor só (tradutor.ts) a
 // transforma nos blocos do Apud. Uma melhoria no tradutor vale para todos os formatos, e um formato
 // novo é só mais uma peça (decisão 34; item 16 do plano).
 //
@@ -10,6 +10,7 @@
 // modelo do trabalho. O leitor não decide nada sobre o .apud: o que não tem lugar nele vem marcado
 // (o subscrito, o nível 6 de título, a imagem que não foi achada) e o tradutor decide e conta.
 
+import { strFromU8 } from "fflate";
 import type { DadosDoTrabalho, Localizador, Referencia } from "../../documento/modelo";
 
 /** As marcas que o texto de fora pode ter. O subscrito não existe no Apud: o tradutor o deixa como texto e avisa. */
@@ -95,8 +96,10 @@ export type BlocoDeFora =
       linhas: CelulaDeFora[][];
       /** Quantas linhas do alto o arquivo marca como cabeçalho (nulo: o arquivo não diz). */
       cabecalho: number | null;
-      /** A legenda que o arquivo liga à tabela (o <caption> do HTML). */
+      /** A legenda que o arquivo liga à tabela (o <caption> do HTML; no Word, o estilo de legenda). */
       titulo?: PedacoDeFora[];
+      /** A fonte que o arquivo liga à tabela (16b: o estilo "Fonte da ilustração" que o Apud escreve no Word). */
+      fonte?: PedacoDeFora[];
     }
   | {
       tipo: "figura";
@@ -104,8 +107,15 @@ export type BlocoDeFora =
       imagem?: ImagemDeFora;
       /** De onde ela vinha, para a conferência dizer qual imagem não veio (o nome do arquivo ou o texto alternativo). */
       descricao?: string;
-      /** A legenda que o arquivo liga à figura (o <figcaption> do HTML). */
+      /** A legenda que o arquivo liga à figura (o <figcaption> do HTML; no Word, o estilo de legenda). */
       titulo?: PedacoDeFora[];
+      /** A fonte que o arquivo liga à figura (16b, como na tabela). */
+      fonte?: PedacoDeFora[];
+      /**
+       * O arquivo da imagem no computador de quem copiou (16b: o `file:///…/clip_image002.png` que o Word põe
+       * na área de transferência). O programa instalado o lê logo depois do colar (OpcoesDoTradutor.lerCaminho).
+       */
+      caminho?: string;
     };
 
 /**
@@ -151,6 +161,17 @@ export interface DocumentoDeFora {
   obras?: ObraDeFora[];
   dados?: DadosDeFora;
   abertura?: TextoDaAberturaDeFora[];
+}
+
+/** O formato de uma imagem pelos primeiros bytes; nulo para o que o Apud não abre (o EMF, o WMF, o TIFF). */
+export function formatoPelosBytes(b: Uint8Array): ImagemDeFora["formato"] | null {
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
+  if (b[0] === 0xff && b[1] === 0xd8) return "jpeg";
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return "gif";
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "webp";
+  const comeco = strFromU8(b.subarray(0, 256)).trimStart();
+  if (/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(comeco) || (/^<\?xml/i.test(comeco) && /<svg[\s>]/i.test(strFromU8(b.subarray(0, 2048))))) return "svg";
+  return null;
 }
 
 /** O texto corrido de pedaços (sem as notas e com a quebra como espaço), para os avisos e a contagem. */

@@ -21,7 +21,8 @@ import type { Bloco, Imagem } from "../documento/modelo";
 import { editorDosBlocos } from "../documento/tiptap";
 import { ehDePlanilha, lerHtml } from "../trazer/texto/html";
 import { traduzir, type TextoTrazido } from "../trazer/texto/tradutor";
-import type { ImagemDeFora } from "../trazer/texto/forma";
+import { formatoPelosBytes, type ImagemDeFora } from "../trazer/texto/forma";
+import { armazenamento } from "../arquivos/armazenamento";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import { colagemDoApud } from "./citar";
 import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
@@ -49,9 +50,26 @@ export function prepararImagemColada(i: ImagemDeFora): Promise<Imagem | null> {
   return lerImagemDoArquivo(new File([i.bytes as BlobPart], nome, { type: tipoDoFormato(i.formato) })).catch(() => null);
 }
 
+/**
+ * A imagem que o Word deixou num arquivo temporário ao copiar (16b; pendência 2 do item 16): a área de
+ * transferência traz só o caminho dela (`file:///…/clip_image002.png`), e só o programa instalado a lê.
+ * Na prévia no navegador, nula: a figura vai para "não veio".
+ */
+export async function lerImagemDoComputador(caminho: string, ler = armazenamento.lerImagemColada): Promise<ImagemDeFora | null> {
+  if (!ler) return null;
+  const bytes = await ler(caminho).catch(() => null);
+  const formato = bytes?.length ? formatoPelosBytes(bytes) : null;
+  if (!bytes || !formato) return null;
+  return { bytes, formato, nome: caminho.split(/[\\/]/).pop() || `imagem.${formato}` };
+}
+
 /** Lê e traduz o HTML colado. */
-export function traduzirColado(html: string, prepararImagem: (i: ImagemDeFora) => Promise<Imagem | null> = prepararImagemColada): Promise<TextoTrazido> {
-  return traduzir(lerHtml(html), { prepararImagem });
+export function traduzirColado(
+  html: string,
+  prepararImagem: (i: ImagemDeFora) => Promise<Imagem | null> = prepararImagemColada,
+  lerCaminho: (caminho: string) => Promise<ImagemDeFora | null> = lerImagemDoComputador,
+): Promise<TextoTrazido> {
+  return traduzir(lerHtml(html), { prepararImagem, lerCaminho });
 }
 
 /**

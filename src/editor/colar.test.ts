@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Bloco, Imagem } from "../documento/modelo";
 import { blocosDoEditor, editorDosBlocos } from "../documento/tiptap";
 import { imagemDosBytes } from "./imagens";
-import { colarNoEditor, jeitoDeColar } from "./colar";
+import { colarNoEditor, jeitoDeColar, lerImagemDoComputador, traduzirColado } from "./colar";
 import { ControleDaBarra, extensoesDoApud } from "./extensoes";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import type { ImagemDeFora } from "../trazer/texto/forma";
@@ -154,5 +154,32 @@ describe("colar no editor", () => {
     const dados = { getData: (t: string) => (t === "text/html" ? "<p><b>forte</b></p>" : "forte") };
     view.someProp("handlePaste", (f) => f(view, { clipboardData: dados } as unknown as ClipboardEvent, Slice.empty));
     expect(blocosDoEditor(editor.getJSON())).toEqual([{ tipo: "paragrafo", trechos: [{ texto: "forte" }] }]);
+  });
+});
+
+describe("a imagem colada do Word (16b): o arquivo que o Word deixou na pasta temporária", () => {
+  const PNG = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13]);
+  const prepara = async (i: ImagemDeFora) => ({ id: `img-${i.nome}`, formato: i.formato }) as unknown as Imagem;
+
+  it("no programa instalado, a imagem é lida do computador e entra como figura", async () => {
+    const lidos: string[] = [];
+    const t = await traduzirColado(amostra("word.html"), prepara, (c) => (lidos.push(c), lerImagemDoComputador(c, async () => PNG)));
+    expect(lidos).toContain("C:/Users/FRANCI~1/AppData/Local/Temp/msohtmlclip1/01/clip_image002.png");
+    expect(t.blocos.filter((b) => b.tipo === "figura")).toEqual([{ tipo: "figura", imagem: "img-clip_image002.png", titulo: [], fonte: [] }]);
+    expect(t.conferencia.naoVeio.map((l) => l.rotulo)).not.toContain("Imagem (insira pela Figura)");
+  });
+
+  it("na prévia do navegador (sem a leitura), ela continua em “não veio”", async () => {
+    const t = await traduzirColado(amostra("word.html"), prepara, (c) => lerImagemDoComputador(c, undefined));
+    expect(t.blocos.some((b) => b.tipo === "figura")).toBe(false);
+    expect(t.conferencia.naoVeio.find((l) => l.rotulo === "Imagem (insira pela Figura)")?.ocorrencias).toEqual([
+      { detalhe: "clip_image002.png", perto: "depois de “Fonte: Elaborado pelo autor (2026).”" },
+    ]);
+  });
+
+  it("o arquivo que não se lê ou que não é imagem fica de fora", async () => {
+    expect(await lerImagemDoComputador("C:/x/clip_image001.png", async () => { throw new Error("fora da pasta temporária"); })).toBeNull();
+    expect(await lerImagemDoComputador("C:/x/clip_image001.png", async () => new TextEncoder().encode("não sou imagem"))).toBeNull();
+    expect(await lerImagemDoComputador("C:\\x\\clip_image001.png", async () => PNG)).toEqual({ bytes: PNG, formato: "png", nome: "clip_image001.png" });
   });
 });

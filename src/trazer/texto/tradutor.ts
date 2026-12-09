@@ -82,6 +82,11 @@ export interface OpcoesDoTradutor {
    * uma figura). Sem isto, a imagem entra como veio. Nulo: a imagem não serve, e a figura vai para "não veio".
    */
   prepararImagem?: (imagem: ImagemDeFora) => Promise<Imagem | null>;
+  /**
+   * Lê a imagem de uma figura que veio só com o caminho de um arquivo do computador (16b: o colar do Word,
+   * no programa instalado). Sem isto, ou com nulo, a figura vai para "não veio".
+   */
+  lerCaminho?: (caminho: string) => Promise<ImagemDeFora | null>;
 }
 
 const prepararComoVeio = (i: ImagemDeFora) =>
@@ -92,7 +97,7 @@ export const quantosAvisos = (c: Conferencia) => c.simples.reduce((n, l) => n + 
 
 /** Traduz a forma comum para os blocos do Apud, com a conferência. */
 export async function traduzir(doc: DocumentoDeFora, opcoes: OpcoesDoTradutor = {}): Promise<TextoTrazido> {
-  const t = new Traducao(opcoes.prepararImagem ?? prepararComoVeio, new Map((doc.obras ?? []).map((o) => [o.chave, o.referencia])));
+  const t = new Traducao(opcoes.prepararImagem ?? prepararComoVeio, new Map((doc.obras ?? []).map((o) => [o.chave, o.referencia])), opcoes.lerCaminho);
   for (const aviso of doc.avisos) t.avisar(aviso);
   for (const b of doc.blocos) await t.bloco(b);
   for (const a of doc.abertura ?? []) t.textoDaAbertura(a);
@@ -114,6 +119,7 @@ class Traducao {
   constructor(
     private preparar: (i: ImagemDeFora) => Promise<Imagem | null>,
     private obras: ReadonlyMap<string, Referencia> = new Map(),
+    private lerCaminho?: (caminho: string) => Promise<ImagemDeFora | null>,
   ) {}
 
   referencias(): Referencia[] {
@@ -255,19 +261,20 @@ class Traducao {
       cabecalho,
       ...(grade.juncoes.length ? { juncoes: grade.juncoes } : {}),
       titulo: b.titulo ? this.trechos(b.titulo) : [],
-      fonte: [],
+      fonte: b.fonte ? this.trechos(b.fonte) : [],
     });
     this.contagem.tabelas++;
   }
 
   private async figura(b: Extract<BlocoDeFora, { tipo: "figura" }>) {
-    const imagem = b.imagem ? await this.preparar(b.imagem).catch(() => null) : null;
+    const lida = b.imagem ?? (b.caminho && this.lerCaminho ? await this.lerCaminho(b.caminho).catch(() => null) : null);
+    const imagem = lida ? await this.preparar(lida).catch(() => null) : null;
     if (!imagem) {
       this.avisar({ grupo: "naoVeio", rotulo: "Imagem (insira pela Figura)", ...(b.descricao ? { detalhe: b.descricao } : {}), perto: this.pertoDoAnterior() });
       return;
     }
     if (!this.imagens.some((i) => i.id === imagem.id)) this.imagens.push(imagem);
-    this.blocos.push({ tipo: "figura", imagem: imagem.id, titulo: b.titulo ? this.trechos(b.titulo) : [], fonte: [] });
+    this.blocos.push({ tipo: "figura", imagem: imagem.id, titulo: b.titulo ? this.trechos(b.titulo) : [], fonte: b.fonte ? this.trechos(b.fonte) : [] });
     this.contagem.figuras++;
   }
 
@@ -374,6 +381,7 @@ function textoDoBloco(b: BlocoDeFora): string {
     case "tabela":
       return b.linhas.map((l) => l.map((c) => c.conteudo.map(textoCorrido).join(" ")).join(" ")).join(" ");
     case "figura":
+      return b.titulo ? textoCorrido(b.titulo) : "";
     case "listaDeReferencias":
       return "";
   }

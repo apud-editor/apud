@@ -409,6 +409,37 @@ pub fn ler_modelo_de_fora(caminho: &Path) -> Result<String, String> {
     String::from_utf8(bytes).map_err(|_| format!("“{nome}” não é texto: o arquivo do modelo está estragado"))
 }
 
+/// As imagens que o colar do Word pode trazer (16b): as que o Apud põe numa figura.
+pub const EXTENSOES_DA_IMAGEM_COLADA: [&str; 6] = ["png", "jpg", "jpeg", "gif", "webp", "svg"];
+
+/// A maior imagem colada que o Apud lê: 50 MB (uma foto grande do celular cabe com folga).
+pub const TAMANHO_MAXIMO_DA_IMAGEM_COLADA: u64 = 50 * 1024 * 1024;
+
+/// Lê a imagem que o Word deixou num arquivo temporário ao copiar (16b): a área de transferência traz só
+/// o caminho (`file:///…/msohtmlclip1/01/clip_image002.png`). Só lê uma imagem que esteja dentro da pasta
+/// temporária do sistema (`temporaria`): a página do Apud não consegue, por aqui, ler outro arquivo do
+/// computador. Devolve o motivo em português quando não dá.
+pub fn ler_imagem_colada(caminho: &Path, temporaria: &Path) -> Result<Vec<u8>, String> {
+    let nome = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let extensao = caminho.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    if !EXTENSOES_DA_IMAGEM_COLADA.contains(&extensao.as_str()) {
+        return Err(format!("“{nome}” não é uma imagem que o Apud ponha numa figura"));
+    }
+    let real = fs::canonicalize(caminho).map_err(|e| format!("não consegui abrir “{nome}”: {}", traduzir(&e)))?;
+    let pasta = fs::canonicalize(temporaria).map_err(|e| format!("não achei a pasta temporária: {}", traduzir(&e)))?;
+    if !real.starts_with(&pasta) {
+        return Err(format!("“{nome}” não está na pasta temporária do Word"));
+    }
+    let tamanho = fs::metadata(&real).map_err(|e| format!("não consegui abrir “{nome}”: {}", traduzir(&e)))?;
+    if !tamanho.is_file() {
+        return Err(format!("“{nome}” não é um arquivo"));
+    }
+    if tamanho.len() > TAMANHO_MAXIMO_DA_IMAGEM_COLADA {
+        return Err(format!("“{nome}” é grande demais"));
+    }
+    fs::read(&real).map_err(|e| format!("não consegui abrir “{nome}”: {}", traduzir(&e)))
+}
+
 /// Os tipos de arquivo de obras que o Apud traz (parte 5f-4b): CSL-JSON, BibTeX e RIS.
 pub const EXTENSOES_DAS_OBRAS: [&str; 4] = ["json", "csl", "bib", "ris"];
 
@@ -778,6 +809,25 @@ mod testes {
             saida.extend(*dados);
         }
         saida
+    }
+
+    #[test]
+    fn a_imagem_colada_so_e_lida_dentro_da_pasta_temporaria_e_se_for_imagem() {
+        let raiz = std::env::temp_dir().join(format!("apud-imagem-colada-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let temporaria = raiz.join("Temp");
+        let clip = temporaria.join("msohtmlclip1").join("01");
+        fs::create_dir_all(&clip).unwrap();
+        fs::write(clip.join("clip_image002.png"), [0x89, b'P', b'N', b'G']).unwrap();
+        fs::write(clip.join("clip_image003.emz"), [1, 2]).unwrap();
+        fs::write(raiz.join("segredo.png"), [7]).unwrap();
+        assert_eq!(ler_imagem_colada(&clip.join("clip_image002.png"), &temporaria).unwrap(), vec![0x89, b'P', b'N', b'G']);
+        assert!(ler_imagem_colada(&clip.join("clip_image003.emz"), &temporaria).unwrap_err().contains("não é uma imagem"));
+        assert!(ler_imagem_colada(&raiz.join("segredo.png"), &temporaria).unwrap_err().contains("pasta temporária"));
+        // Subir de pasta com ".." não sai da pasta temporária.
+        assert!(ler_imagem_colada(&clip.join("..").join("..").join("..").join("segredo.png"), &temporaria).unwrap_err().contains("pasta temporária"));
+        assert!(ler_imagem_colada(&clip.join("nao-existe.png"), &temporaria).is_err());
+        let _ = fs::remove_dir_all(&raiz);
     }
 
     #[test]

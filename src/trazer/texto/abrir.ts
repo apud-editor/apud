@@ -3,7 +3,7 @@
 // "Novo trabalho a partir de um arquivo", no Painel: a pessoa escolhe o arquivo e o modelo, e o Apud
 // cria um .apud novo. O arquivo original só é lido, nunca alterado. Na 16a entraram o .html (o mesmo
 // caminho do colar) e o .txt; na 16c, o Markdown (.md) e o .zip com um Markdown dentro (o que o Apud e o
-// Notion exportam); o .docx (16b) e o .odt entram depois, cada um como mais uma linha de FORMATOS_PARA_ABRIR.
+// Notion exportam); na 16b, o .docx. O .odt entra depois, como mais uma linha de FORMATOS_PARA_ABRIR.
 // A janela de escolher o arquivo mostra só os que estão na lista.
 
 import type { ArquivoDeApoio } from "./apoio";
@@ -36,6 +36,21 @@ export interface FormatoParaAbrir {
 }
 
 export const FORMATOS_PARA_ABRIR: readonly FormatoParaAbrir[] = [
+  {
+    nome: "Documento do Word",
+    extensoes: [".docx"],
+    // A peça do .docx só é carregada quando a pessoa abre um.
+    ler: async (bytes, contexto) => {
+      const { lerDocx } = await import("./docx");
+      try {
+        return lerDocx(bytes);
+      } catch (e) {
+        // O arquivo que não é do formato que o nome diz (estragado, com senha): o motivo, em português.
+        if (e instanceof Error && e.name === "DocxQueNaoAbre") return { erro: `“${contexto.nome}” ${e.message}.` };
+        throw e;
+      }
+    },
+  },
   {
     nome: "Página da web",
     extensoes: [".html", ".htm"],

@@ -4,7 +4,7 @@ import type { GuardaDaBiblioteca } from "../arquivos/armazenamento";
 import type { Referencia } from "../documento/modelo";
 import { escreverBiblioteca, lerBiblioteca, VERSAO_DA_BIBLIOTECA } from "./arquivo";
 import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, trazerOsTrabalhos } from "./biblioteca";
-import { criarLojaDaBiblioteca, gravarDoTrabalho, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "./guardada";
+import { criarLojaDaBiblioteca, gravarDoTrabalho, ligarOTrabalhoAoAbrir, ligarOTrabalhoNovo, trazerOsTrabalhosUmaVez } from "./guardada";
 import { readFileSync } from "node:fs";
 
 const silva: Referencia = { id: "silva2019", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "João" }], titulo: "Clínica e cuidado", cidade: "São Paulo", editora: "Ática", data: { ano: 2019 } };
@@ -230,5 +230,24 @@ describe("refazer a biblioteca a partir dos trabalhos (5e-2)", () => {
     const lojaBoa = criarLojaDaBiblioteca(boa);
     await lojaBoa.carregar();
     await expect(lojaBoa.refazer([], AGORA)).rejects.toThrow("em ordem");
+  });
+});
+
+describe("o trabalho novo aberto de um arquivo com citações ligadas (16b, 16c)", () => {
+  it("as obras das citações entram na biblioteca e o trabalho fica com elas ligadas; com a biblioteca fechada, fica como veio", async () => {
+    const { g, guarda } = guardaDeTeste();
+    const loja = criarLojaDaBiblioteca(guarda);
+    const t = { criadoEm: AGORA, documento: { referencias: [silva] } } as unknown as Trabalho;
+    const ligado = await ligarOTrabalhoNovo(loja, t, AGORA);
+    await loja.gravando();
+    expect(loja.atual()!.obras).toHaveLength(1);
+    expect(ligado.documento.referencias[0]).toMatchObject({ id: "silva2019", biblioteca: { codigo: loja.atual()!.obras[0].codigo } });
+    expect(JSON.parse(g.texto!).obras).toHaveLength(1);
+    // De novo (outro trabalho com a mesma obra): a obra não se repete na biblioteca.
+    await ligarOTrabalhoNovo(loja, t, AGORA);
+    expect(loja.atual()!.obras).toHaveLength(1);
+
+    const fechada = criarLojaDaBiblioteca({ ...guardaDeTeste().guarda, ler: async () => { throw new Error("sem acesso"); } });
+    expect(await ligarOTrabalhoNovo(fechada, t, AGORA)).toBe(t);
   });
 });
