@@ -2207,6 +2207,7 @@ function falso() {
     fontesDoComputador: async () => [],
     exportarPdf: async () => null,
     exportarDocx: async () => null,
+    exportarMarkdown: async () => null,
     abrirExportado: async () => {},
   };
   return { arm, gravados, falharProximas: (n: number) => (falhar = n) };

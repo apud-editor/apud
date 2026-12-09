@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { REGRAS_DA_IDENTIFICACAO_EMBAIXO } from "../../scripts/ilustracoes-de-prova";
 import { carregarNorma, comoNaNorma, documentoDeProva, modeloDaPessoaCom, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
-import type { Bloco, Citacao, Documento, Imagem, Trecho } from "../documento/modelo";
+import type { Bloco, Citacao, Documento, Imagem, Trecho, TrechoDeTexto } from "../documento/modelo";
 import { chavesLegiveis } from "../referencias/chave";
 import { documentoParaMarkdownComLista } from "./com-lista";
 import type { OpcoesDoMarkdown } from "./markdown";
@@ -12,9 +12,9 @@ import type { OpcoesDoMarkdown } from "./markdown";
 const abnt = carregarNorma("abnt.txt");
 const apa = carregarNorma("apa.txt");
 
-const tx = (texto: string, ...marcas: ("negrito" | "italico" | "sobrescrito")[]): Trecho => ({ texto, ...(marcas.length ? { marcas } : {}) });
+const tx = (texto: string, ...marcas: ("negrito" | "italico" | "sobrescrito")[]): TrechoDeTexto => ({ texto, ...(marcas.length ? { marcas } : {}) });
 const cita = (citacao: Citacao): Trecho => ({ citacao });
-const parenteses = (...obras: Extract<Citacao, { tipo: "parenteses" }>["obras"]): Citacao => ({ tipo: "parenteses", obras });
+const parenteses = (...obras: Extract<Citacao, { tipo: "parenteses" }>["obras"]): Extract<Citacao, { tipo: "parenteses" }> => ({ tipo: "parenteses", obras });
 
 /** O trabalho de prova com outros blocos (e a Abertura vazia): o que sai é só o que o teste pôs. */
 function comBlocos(blocos: Bloco[], norma = abnt): { doc: Documento; norma: typeof abnt } {
