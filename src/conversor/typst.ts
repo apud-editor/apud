@@ -49,7 +49,6 @@
 // o resto.
 
 import {
-  FAIXAS,
   ehCitacao,
   ehNota,
   ehParteDepoisDoTexto,
@@ -68,7 +67,6 @@ import {
   type Excecoes,
   type FaixasDaFolha,
   type FolhaEmFaixas,
-  type PecaDaFolha,
   type Documento,
   type Figura,
   type FichaCatalografica,
@@ -90,12 +88,8 @@ import {
   type TrechoDeTexto,
   type ReferenciaDaObra,
 } from "../documento/modelo";
-import { caminhosDasImagens, imagensDoTrabalho, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
+import { caminhosDasImagens, ehPaginaInteira, imagensDoTrabalho, larguraPadrao, pontoDaCitacaoLonga } from "./elementos";
 import {
-  afiliacoesDaFolha,
-  faixasDaFolha,
-  membrosDaBanca,
-  textoDaPeca,
   tituloEmOutroIdiomaNaFolha,
   type MembroNaFolha,
   type PedacoDaPeca,
@@ -114,7 +108,7 @@ import {
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { semEspaco } from "../modelos/valores";
 import { formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
-import { alturaDaLinhaEmPontos, espacosDosParagrafos as espacosDaForma, formaDoParagrafo, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
+import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
 import type { FormaDaLegenda, FormaDasIlustracoes, FormaDaTabela } from "../forma/ilustracoes";
@@ -123,6 +117,7 @@ import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_TYPST, type AvisoDoConversor } from "../forma/blocos";
 import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura";
+import { folhaArrumada, tituloESubtitulo, type PecaVisivel, type TrechoDaFolha } from "../forma/folha-em-faixas";
 import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import type { FormaDoTitulo } from "../modelos/titulos";
 import { blocosDentroDeParte, finalQueFalta, formasDosTitulos, numeroETexto as numeroDoTituloNoPercurso, temConteudo } from "../percurso/titulos";
@@ -1158,30 +1153,6 @@ function tituloSemNumero(corpo: string, m: Medidas, noSumario: boolean, etiqueta
   return centralizado ? `#align(center, ${t})` : `#${t}`;
 }
 
-/** Linhas como um parágrafo só, separadas por quebra de linha. Linhas vazias saem. */
-/** Onde fica o Meio: as partes do espaço que sobra acima e abaixo dele. */
-const ESPACO_DO_MEIO: Record<string, [string, string]> = { "no meio": ["1fr", "1fr"], "mais para cima": ["1fr", "2fr"], "mais para baixo": ["2fr", "1fr"] };
-
-/** Uma peça pronta para a folha: o código do texto (ou da logo) e a forma dela. */
-interface PecaNaFolha {
-  peca: PecaDaFolha;
-  /** O código do conteúdo (sem a posição); vazio quando a peça está escondida (versão sem identificação). */
-  codigo: string;
-  logo: boolean;
-  posicao: string;
-  afastar: boolean;
-  espacoAntes: TamanhoDoEspaco;
-  tamanho: string;
-  entre: string;
-  /** A peça sai sozinha, com a forma dela (a nota do autor: o rótulo e os parágrafos). */
-  bloco?: boolean;
-  /** 3n-1b: no título, o subtítulo que vem junto vai na linha de baixo. */
-  subtituloEmbaixo?: boolean;
-  /** O texto já escapado, antes do destaque, e o destaque (para juntar o título e o subtítulo). */
-  bruto?: string;
-  destaque?: Destaque;
-}
-
 type Destaque = { negrito: boolean; italico: boolean; sublinhado: boolean; maiusculas?: boolean };
 const mesmoDestaque = (a?: Destaque, b?: Destaque) =>
   !!a && !!b && a.negrito === b.negrito && a.italico === b.italico && a.sublinhado === b.sublinhado && !!a.maiusculas === !!b.maiusculas;
@@ -1229,23 +1200,15 @@ function bancaParaTypst(membros: MembroNaFolha[], banca: FormaDaBanca, peca: { p
 const ALINHAMENTO_DO_TEXTO: Record<string, string> = { "à esquerda": "left", justificado: "left", centralizado: "center", "à direita": "right" };
 
 /**
- * A capa ou a folha de rosto, em três faixas (etapa 3c). A folha é uma grade
- * de uma coluna: as peças do Topo em cima, as do Pé embaixo e as do Meio no
- * espaço entre elas ("posição do meio" diz como o espaço que sobra se divide).
- * Uma peça com "afastar" começa um grupo novo, separado do de cima por uma
- * parte do espaço que sobra (o autor na capa). Dentro de um grupo, as peças
- * vão uma embaixo da outra, com o espaço antes de cada uma; peças seguidas
- * com a mesma forma e sem espaço entre elas saem num parágrafo só, uma linha
- * cada. O título seguido do subtítulo sai na mesma linha, depois de
- * dois-pontos. Peças sem dado não saem; o autor escondido na versão sem
- * identificação deixa o lugar vazio.
+ * A capa ou a folha de rosto, em três faixas (etapa 3c). A regra (os grupos, os
+ * trechos, as frações do espaço que sobra) mora em forma/folha-em-faixas.ts e
+ * vale também para o Word (6b-1b); aqui, a folha vira uma grade do Typst.
  */
 function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha | undefined, doc: Documento, m: Medidas, e: Escrita, noAlto = false): string {
-  const modelo = m.modelo;
-  const faixas = faixasDaFolha(modelo, folha, arrumadas, doc.dados);
   const tamanhoDoTexto = medidaTypst(m.forma.texto.tamanho);
+  const arrumada = folhaArrumada(doc, m.forma, folha, arrumadas, noAlto);
   // Etapa 3k-1b: as afiliações da folha, com os números sobrescritos (APA) ou as chamadas das notas (ABNT).
-  const afiliacoes = afiliacoesDaFolha(modelo, folha, faixas, doc.dados, doc.abertura.semIdentificacao);
+  const afiliacoes = arrumada.afiliacoes;
   const notasQueSairam = new Set<number>();
   const pedacoParaTypst = (pd: PedacoDaPeca): string => {
     if ("texto" in pd) return escaparTexto(pd.texto);
@@ -1262,103 +1225,62 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
       })
       .join("");
   };
-  const preparar = (p: PecaDaFolha): PecaNaFolha | undefined => {
-    const f = m.forma.abertura.daPeca(p, folha);
-    const base = {
-      peca: p,
-      posicao: f.posicao,
-      afastar: f.afastar,
-      espacoAntes: f.espacoAntes,
-      tamanho: medidaTypst(f.tamanho),
-      entre: entreLinhas(f.entrelinha),
-    };
+  const tamanhoDe = (p: PecaVisivel) => medidaTypst(p.tamanho);
+  const entreDe = (p: PecaVisivel) => entreLinhas(p.entrelinha);
+  // O código do conteúdo de uma peça (sem a posição); o texto também antes do destaque, para juntar o título e o subtítulo.
+  const codigoDaPeca = (p: PecaVisivel): { codigo: string; bruto?: string } => {
     if (p.tipo === "logo") {
       const achada = e.imagem(p.imagem);
-      const largura = medidaTypst(f.largura!);
+      const largura = medidaTypst(p.largura);
       const codigo = achada
         ? `image(${texto(achada.caminho)}, width: ${largura})`
         : `rect(width: ${largura}, height: ${largura}, stroke: 0.5pt + gray, align(center + horizon, text(size: 8pt)[Logo não encontrada no arquivo]))`;
-      return { ...base, codigo, logo: true };
+      return { codigo };
     }
-    const t = textoDaPeca(p, doc.dados, modelo, doc.abertura.semIdentificacao, folha, afiliacoes, doc.abertura);
-    if (t.escondida) return { ...base, codigo: "", logo: false };
-    // A afiliação na nota de rodapé (ABNT) não ocupa lugar: ela sai no pé da página, pelas chamadas dos autores.
-    if (!t.linhas.length || t.emNota) return undefined;
-    if (p.tipo === "dado" && p.campo === "notaDoAutor") {
-      return { ...base, codigo: notaDoAutorParaTypst(t.linhas, f.notaDoAutor!, f.posicao, m, base.tamanho !== tamanhoDoTexto ? base.tamanho : undefined), logo: false, bloco: true };
-    }
-    // Etapa 3j: a banca, com a linha da assinatura de cada membro (menos quando a pessoa escreveu diferente só aqui).
-    if (p.tipo === "dado" && p.campo === "banca" && !t.soAqui) {
-      const membros = membrosDaBanca(doc.dados, modelo, folha);
-      return { ...base, codigo: bancaParaTypst(membros, f.banca!, base, m), logo: false, bloco: true };
-    }
-    const d = f.destaque!;
-    const linhas = (t.pedacos ? t.pedacos.map((ps) => ps.map(pedacoParaTypst).join("")) : t.linhas.map(escaparTexto)).join(" \\\n");
+    if (p.tipo === "notaDoAutor") return { codigo: notaDoAutorParaTypst(p.paragrafos, p.nota, p.posicao, m, tamanhoDe(p) !== tamanhoDoTexto ? tamanhoDe(p) : undefined) };
+    if (p.tipo === "banca") return { codigo: bancaParaTypst(p.membros, p.banca, { posicao: p.posicao, tamanho: tamanhoDe(p), entre: entreDe(p) }, m) };
+    const d = p.destaque;
+    const linhas = p.linhas.map((ps) => ps.map(pedacoParaTypst).join("")).join(" \\\n");
     const comMaiusculas = d.maiusculas ? `#upper[${linhas}]` : linhas;
-    // 3n-1b (decisão 38, item 3): o subtítulo na linha de baixo do título, com os dois-pontos no fim do título.
-    const subtituloEmbaixo = p.tipo === "dado" && p.campo === "titulo" && f.subtituloNaLinhaDeBaixo === true;
-    return { ...base, codigo: aplicarDestaque(d, comMaiusculas), logo: false, bruto: comMaiusculas, destaque: d, ...(subtituloEmbaixo ? { subtituloEmbaixo } : {}) };
+    return { codigo: aplicarDestaque(d, comMaiusculas), bruto: comMaiusculas };
   };
 
-  // Um trecho: peças seguidas que saem juntas, com a mesma posição e a mesma letra.
-  type Trecho = { pecas: PecaNaFolha[] };
-  const juntam = (a: PecaNaFolha, b: PecaNaFolha) =>
-    !a.logo && !b.logo && !a.bloco && !b.bloco && semEspaco(b.espacoAntes) && a.posicao === b.posicao && a.tamanho === b.tamanho && a.entre === b.entre;
-  const codigoDoTrecho = (t: Trecho): string => {
+  const codigoDoTrecho = (t: TrechoDaFolha): string => {
     const primeira = t.pecas[0];
+    const codigos = t.pecas.map(codigoDaPeca);
     let conteudo = "";
     for (const [i, p] of t.pecas.entries()) {
-      if (i === 0) conteudo = p.codigo;
+      if (i === 0) conteudo = codigos[0].codigo;
       else {
-        const anterior = t.pecas[i - 1].peca;
-        const tituloESub = anterior.tipo === "dado" && anterior.campo === "titulo" && p.peca.tipo === "dado" && p.peca.campo === "subtitulo";
         const a = t.pecas[i - 1];
+        const tituloESub = tituloESubtitulo(a.peca, p.peca);
         // Título e subtítulo com o mesmo destaque (a APA): o destaque vale para os dois, com os dois-pontos.
-        const doisPontos = a.subtituloEmbaixo ? ": \\\n" : ": ";
-        if (tituloESub && i === 1 && a.bruto !== undefined && p.bruto !== undefined && mesmoDestaque(a.destaque, p.destaque)) {
-          conteudo = aplicarDestaque(a.destaque!, `${a.bruto}${doisPontos}${p.bruto}`);
-        } else conteudo += tituloESub ? `${doisPontos}${p.codigo}` : ` \\\n${p.codigo}`;
+        const doisPontos = a.tipo === "texto" && a.subtituloEmbaixo ? ": \\\n" : ": ";
+        const bA = codigos[i - 1].bruto;
+        const bP = codigos[i].bruto;
+        if (tituloESub && i === 1 && a.tipo === "texto" && p.tipo === "texto" && bA !== undefined && bP !== undefined && mesmoDestaque(a.destaque, p.destaque)) {
+          conteudo = aplicarDestaque(a.destaque, `${bA}${doisPontos}${bP}`);
+        } else conteudo += tituloESub ? `${doisPontos}${codigos[i].codigo}` : ` \\\n${codigos[i].codigo}`;
       }
     }
-    if (primeira.bloco) return conteudo;
-    if (primeira.logo) {
+    if (primeira.tipo === "notaDoAutor" || primeira.tipo === "banca") return conteudo;
+    if (primeira.tipo === "logo") {
       if (primeira.posicao === "do meio para a direita") return `pad(left: 50%, ${conteudo})`;
       return `align(${ALINHAMENTO_DA_PECA[primeira.posicao]}, ${conteudo})`;
     }
+    const tamanho = tamanhoDe(primeira);
+    const entre = entreDe(primeira);
     const regras = [
-      ...(primeira.tamanho !== tamanhoDoTexto ? [`set text(size: ${primeira.tamanho})`] : []),
-      ...(primeira.posicao === "do meio para a direita"
-        ? [`set par(justify: true, leading: ${primeira.entre})`]
-        : primeira.entre !== m.entre
-          ? [`set par(leading: ${primeira.entre})`]
-          : []),
+      ...(tamanho !== tamanhoDoTexto ? [`set text(size: ${tamanho})`] : []),
+      ...(primeira.posicao === "do meio para a direita" ? [`set par(justify: true, leading: ${entre})`] : entre !== m.entre ? [`set par(leading: ${entre})`] : []),
     ];
     const corpo = regras.length ? `{\n  ${regras.join("\n  ")}\n  [${conteudo}]\n}` : `[${conteudo}]`;
     if (primeira.posicao === "do meio para a direita") return `pad(left: 50%, ${corpo})`;
     return regras.length ? `align(${ALINHAMENTO_DA_PECA[primeira.posicao]}, ${corpo})` : `align(${ALINHAMENTO_DA_PECA[primeira.posicao]})${corpo}`;
   };
   // Um grupo: os trechos uma embaixo do outro, com o espaço antes de cada um.
-  const codigoDoGrupo = (pecas: PecaNaFolha[]): string => {
-    // A peça escondida (versão sem identificação) deixa o espaço antes dela para a de baixo.
-    const visiveis: PecaNaFolha[] = [];
-    // Linhas e pontos se comparam pela altura da linha do texto, em pontos (como o Word mede).
-    const linha = alturaDaLinhaEmPontos(modelo);
-    const altura = (t: TamanhoDoEspaco) => ("pontos" in t ? t.pontos : t.linhas * linha);
-    let guardado: TamanhoDoEspaco = { linhas: 0 };
-    for (const p of pecas) {
-      if (!p.codigo) guardado = altura(p.espacoAntes) > altura(guardado) ? p.espacoAntes : guardado;
-      else {
-        visiveis.push(altura(guardado) > altura(p.espacoAntes) ? { ...p, espacoAntes: guardado } : p);
-        guardado = { linhas: 0 };
-      }
-    }
-    if (!visiveis.length) return "[]";
-    const trechos: Trecho[] = [];
-    for (const p of visiveis) {
-      const ultimo = trechos[trechos.length - 1];
-      if (ultimo && juntam(ultimo.pecas[ultimo.pecas.length - 1], p)) ultimo.pecas.push(p);
-      else trechos.push({ pecas: [p] });
-    }
+  const codigoDoGrupo = (trechos: TrechoDaFolha[]): string => {
+    if (!trechos.length) return "[]";
     const itens: string[] = [];
     for (const [i, t] of trechos.entries()) {
       const antes = t.pecas[0].espacoAntes;
@@ -1371,30 +1293,17 @@ function folhaEmFaixasParaTypst(folha: FolhaEmFaixas, arrumadas: FaixasDaFolha |
     return itens.length === 1 ? itens[0] : `stack(${itens.join(", ")})`;
   };
 
-  // Etapa 3k-1b (MLA): a página de título no alto da primeira página. As peças das três faixas vão uma
-  // embaixo da outra, num grupo só (sem o "afastar" nem o espaço do Meio, que dividem a página inteira).
-  if (noAlto) return codigoDoGrupo(FAIXAS.flatMap((f) => faixas[f].map(preparar)).filter((p): p is PecaNaFolha => !!p));
+  if (noAlto) return codigoDoGrupo((arrumada.linhas[0] as { grupo: TrechoDaFolha[] }).grupo);
 
-  const [acimaDoMeio, abaixoDoMeio] = ESPACO_DO_MEIO[m.forma.abertura.posicaoDoMeio(folha)];
   const linhas: string[] = [];
   const celulas: string[] = [];
-  const vazio = (altura: string) => {
-    linhas.push(altura);
-    celulas.push("[]");
-  };
-  for (const faixa of FAIXAS) {
-    if (faixa === "meio") vazio(acimaDoMeio);
-    if (faixa === "pe") vazio(abaixoDoMeio);
-    const grupos: PecaNaFolha[][] = [];
-    for (const p of faixas[faixa].map(preparar)) {
-      if (!p) continue;
-      if (!grupos.length || (p.afastar && grupos[grupos.length - 1].length)) grupos.push([]);
-      grupos[grupos.length - 1].push(p);
-    }
-    for (const [i, g] of grupos.entries()) {
-      if (i > 0) vazio("1fr");
+  for (const l of arrumada.linhas) {
+    if ("fracao" in l) {
+      linhas.push(`${l.fracao}fr`);
+      celulas.push("[]");
+    } else {
       linhas.push("auto");
-      celulas.push(codigoDoGrupo(g));
+      celulas.push(codigoDoGrupo(l.grupo));
     }
   }
   // Etapa 3k-1b: com as notas das afiliações (ABNT), a folha vai no fluxo da página, com o espaço que sobra em v(1fr):
@@ -1477,12 +1386,6 @@ function naPaginaInteira(caminho: string, m: Medidas): string {
 
 /** A etiqueta da página que não conta e não leva número (a ficha catalográfica, etapa 3k-2). */
 const ETIQUETA_SEM_NUMERO = "apud-sem-numero";
-
-/** Uma imagem com a proporção de uma página A4 em pé (a ficha que a biblioteca manda já montada na página). */
-function ehPaginaInteira(i: Imagem): boolean {
-  if (!i.largura || !i.altura) return false;
-  return Math.abs(i.altura / i.largura - 29.7 / 21) < 0.02;
-}
 
 /** O lugar da dedicatória e da epígrafe na folha (3n-1b, ideia 17). Um valor que o Apud não conhece fica no de sempre. */
 function posicaoDaFolhaCurta(posicao: string): { vertical: "top" | "horizon" | "bottom"; recuada: boolean } {

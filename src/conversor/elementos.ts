@@ -85,6 +85,12 @@ export function imagensDoTrabalho(doc: Documento, modelo?: ModeloResolvido): Ima
   return saida.length === doc.imagens.length ? doc.imagens : saida;
 }
 
+/** Uma imagem com a proporção de uma página A4 em pé (a ficha que a biblioteca manda já montada na página; o PDF e o Word, 6b-1b). */
+export function ehPaginaInteira(i: Imagem): boolean {
+  if (!i.largura || !i.altura) return false;
+  return Math.abs(i.altura / i.largura - 29.7 / 21) < 0.02;
+}
+
 /** Os caminhos das imagens, pelo código (com a logo do modelo). */
 export function caminhosDasImagens(doc: Documento, modelo?: ModeloResolvido): Map<string, string> {
   return new Map(imagensDoTrabalho(doc, modelo).map((im, i) => [im.id, caminhoDaImagem(im, i)]));
