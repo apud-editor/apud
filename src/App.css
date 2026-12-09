@@ -218,7 +218,7 @@ textarea {
 .aviso-do-tipo {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: 40px; /* acima da barra de status (17c) */
   transform: translateX(-50%);
   z-index: 40;
   display: flex;
@@ -7509,4 +7509,105 @@ body.arrastando-divisa * {
   padding-left: var(--esp-18);
   color: var(--tinta-suave);
   font-size: var(--letra-12-5);
+}
+
+/* 17c: a barra de status discreta (as palavras e o "Salvo"), embaixo da tela do trabalho. */
+.bs {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-12);
+  min-height: 28px;
+  padding: 0 var(--esp-16);
+  border-top: 1px solid var(--borda);
+  background: var(--cab);
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+}
+.bs-palavras {
+  margin-left: calc(var(--esp-6) * -1);
+  padding: var(--esp-2) var(--esp-6);
+  border: 0;
+  border-radius: var(--canto-4);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.bs-palavras:hover,
+.bs-palavras:focus-visible {
+  background: var(--hov);
+  color: var(--tinta);
+}
+.bs-resto {
+  margin-left: auto;
+  display: inline-flex;
+}
+.bs .aviso {
+  font-size: var(--letra-12);
+}
+
+/* 17c: a janela da contagem por parte. */
+.janela-contagem {
+  width: min(560px, 100%);
+  max-height: calc(100vh - 10vh);
+}
+.contagem-corpo {
+  min-height: 0;
+  overflow-y: auto;
+}
+.contagem-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--letra-13);
+  font-variant-numeric: tabular-nums;
+}
+.contagem-tabela th,
+.contagem-tabela td {
+  padding: var(--esp-6) var(--esp-8);
+  border-bottom: 1px solid var(--borda);
+  text-align: right;
+  font-weight: 400;
+}
+.contagem-tabela thead th {
+  color: var(--tinta-suave);
+  font-size: var(--letra-12);
+  white-space: nowrap;
+}
+.contagem-tabela thead th:first-child,
+.contagem-tabela tbody th {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.contagem-tabela tr.recuada th {
+  padding-left: var(--esp-22);
+  color: var(--tinta-suave);
+}
+.contagem-tabela tr.total th,
+.contagem-tabela tr.total td {
+  border-bottom: 0;
+  border-top: 1px solid var(--borda-forte);
+  font-weight: 600;
+}
+.contagem-tabela td.sem-dados {
+  text-align: center;
+  color: var(--tinta-suave);
+}
+
+/* 17c: o modo foco. A Estrutura, a coluna da direita e os painéis somem (ficam montados: o que estava escrito numa
+   gaveta aberta não se perde) e os outros blocos esmaecem; o do cursor fica como está. A barra de status fica. */
+.colunas.modo-foco > :not(.folha) {
+  display: none;
+}
+.folha.modo-foco .texto > :not(.bloco-selecionado),
+.folha.modo-foco .ab:not(:focus-within) {
+  opacity: 0.35;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .folha.modo-foco .texto > *,
+  .folha.modo-foco .ab {
+    transition: opacity 0.2s ease;
+  }
 }

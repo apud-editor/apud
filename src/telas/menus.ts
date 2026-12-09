@@ -1,9 +1,10 @@
-// Os menus do cabeçalho do editor (Arquivo, Editar, Inserir, Modelo, Referências).
+// Os menus do cabeçalho do editor (Arquivo, Editar, Exibir, Inserir, Modelo, Referências).
 // Aqui fica só a lógica, sem tela: o que cada menu tem e como o teclado anda
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../tema/tema";
-import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DE_EXPORTAR, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
+import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
+import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
 import type { AbaDasConfiguracoes } from "./Configuracoes";
 
 export type ItemDeMenu =
@@ -15,12 +16,18 @@ export type ItemDeMenu =
       desativado?: boolean;
       aoEscolher: () => void;
     }
-  /** Uma escolha entre várias (a norma, o tema): mostra qual está marcada. */
+  /**
+   * Uma escolha entre várias (a norma, o tema) ou uma chave que liga e desliga (o menu Exibir): mostra o que está
+   * marcado. `atalho` é a tecla, escrita ao lado.
+   */
   | {
       tipo: "opcao";
       id: string;
       rotulo: string;
       marcado: boolean;
+      atalho?: string;
+      /** Liga e desliga (e não uma entre várias): o leitor de tela lê como caixa de marcar. */
+      chave?: true;
       aoEscolher: () => void;
     }
   | { tipo: "titulo"; id: string; rotulo: string }
@@ -105,6 +112,13 @@ export interface ContextoDosMenus {
   temaEscolhido: EscolhaDeTema;
   /** O painel que está aberto, para o texto do item (abrir ou fechar). */
   painelAberto: Painel | null;
+  /** O que o menu Exibir mostra marcado (17c): a Estrutura escondida, o "Ver elementos" e o modo foco. */
+  estruturaRecolhida: boolean;
+  verElementos: boolean;
+  modoFoco: boolean;
+  aoAlternarEstrutura: () => void;
+  aoAlternarVerElementos: () => void;
+  aoAlternarModoFoco: () => void;
   podeCitar: boolean;
   exportando: boolean;
   temEscolhasDoAutor: boolean;
@@ -218,6 +232,21 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           atalho: ATALHOS_DO_COLAR.soOTexto,
           aoEscolher: () => c.colar(true),
         },
+      ],
+    },
+    {
+      // 17c (item 9 da revisão de usabilidade): o que se mostra mora aqui, como no Word e no Docs. A coluna de ícones
+      // da direita continua igual. No modo foco, a Estrutura e os painéis ficam escondidos, mas o menu os abre.
+      id: "exibir",
+      rotulo: "Exibir",
+      itens: [
+        { tipo: "opcao", chave: true, id: "estrutura", rotulo: "Estrutura", marcado: !c.estruturaRecolhida && !c.modoFoco, atalho: ATALHO_DA_ESTRUTURA.texto, aoEscolher: c.aoAlternarEstrutura },
+        { tipo: "opcao", chave: true, id: "previa", rotulo: "Prévia", marcado: c.painelAberto === "previa" && !c.modoFoco, atalho: ATALHOS_DOS_PAINEIS.previa.texto, aoEscolher: () => c.aoAlternarPainel("previa") },
+        { tipo: "opcao", chave: true, id: "referencias", rotulo: "Referências", marcado: c.painelAberto === "referencias" && !c.modoFoco, atalho: ATALHOS_DOS_PAINEIS.referencias.texto, aoEscolher: () => c.aoAlternarPainel("referencias") },
+        { tipo: "opcao", chave: true, id: "opcoes-do-bloco", rotulo: "Opções do bloco", marcado: c.painelAberto === "ajustes" && !c.modoFoco, atalho: ATALHOS_DOS_PAINEIS.ajustes.texto, aoEscolher: () => c.aoAlternarPainel("ajustes") },
+        { tipo: "separador", id: "sep-ver" },
+        { tipo: "opcao", chave: true, id: "ver-elementos", rotulo: "Ver elementos", marcado: c.verElementos, atalho: ATALHO_DE_VER_ELEMENTOS.texto, aoEscolher: c.aoAlternarVerElementos },
+        { tipo: "opcao", chave: true, id: "modo-foco", rotulo: "Modo foco", marcado: c.modoFoco, atalho: ATALHO_DO_FOCO.texto, aoEscolher: c.aoAlternarModoFoco },
       ],
     },
     {
@@ -372,13 +401,6 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
         ...itensDosModelos(c),
         {
           tipo: "acao",
-          id: "opcoes-do-bloco",
-          rotulo: c.painelAberto === "ajustes" ? "Fechar as opções do bloco" : "Opções do bloco…",
-          atalho: ATALHOS_DOS_PAINEIS.ajustes.texto,
-          aoEscolher: () => c.aoAlternarPainel("ajustes"),
-        },
-        {
-          tipo: "acao",
           id: "pagina",
           rotulo: "Página e numeração…",
           aoEscolher: c.aoAbrirPagina,
@@ -411,16 +433,6 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
               : "Abrir a lista de referências",
           atalho: ATALHOS_DOS_PAINEIS.referencias.texto,
           aoEscolher: () => c.aoAlternarPainel("referencias"),
-        },
-        {
-          tipo: "acao",
-          id: "previa",
-          rotulo:
-            c.painelAberto === "previa"
-              ? "Fechar a prévia do PDF"
-              : "Abrir a prévia do PDF",
-          atalho: ATALHOS_DOS_PAINEIS.previa.texto,
-          aoEscolher: () => c.aoAlternarPainel("previa"),
         },
         ...(c.temEscolhasDoAutor
           ? ([

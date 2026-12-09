@@ -74,7 +74,14 @@ import type { NormaDoTrabalho } from "../modelos/norma";
 import Gaveta from "./Gaveta";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
-import { ATALHO_DE_EXPORTAR, ehAtalhoDeExportar, painelDoAtalho, type Painel } from "./atalhos";
+import { ATALHO_DE_EXPORTAR, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, painelDoAtalho, type Painel } from "./atalhos";
+import BarraDeStatus from "./BarraDeStatus";
+import JanelaDaContagem from "./JanelaDaContagem";
+import { contagemDaTela } from "./contagem-na-tela";
+import type { Contagem } from "../documento/contagem";
+import { ilustracoesPeloId, numerarIlustracoes, REFERENCIA_SEM_ALVO, textoDaReferencia as textoDaIlustracao } from "../modelos/ilustracoes";
+import { rotulosDoResumo } from "../forma/abertura";
+import { alternarEstrutura, alternarModoFoco, alternarVerElementos, lerExibicao, ligarOEscDoFoco, restaurarExibicao, sairDoModoFoco, useExibicao } from "./exibicao";
 import JanelaDeExportar from "./JanelaDeExportar";
 import { avisosDoFormato, descricaoDoFormato, type FormatoDeExportacao } from "../exportar/formatos";
 import { trabalhoDesenhadoParaPdfa } from "../exportar/pdfa";
@@ -302,10 +309,70 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   // O elemento que o índice do Editor de modelo mostrou no painel (e a linha que a busca pediu).
   const [alvoDoIndice, setAlvoDoIndice] = useState<{ elemento: string; linha?: string; n: number } | null>(null);
   const [elementoNoPainel, setElementoNoPainel] = useState<string | null>(null);
-  const alternarPainel = (qual: Painel) => setPainel((atual) => (atual === qual ? null : qual));
+  // Abrir um painel pelo menu ou pelo atalho tira do modo foco (17c): o que se pediu aparece, e não fica escondido.
+  const alternarPainelRef = useRef<(qual: Painel) => void>(() => {});
+  const alternarPainel = (qual: Painel) => {
+    if (lerExibicao().modoFoco) {
+      sairDoModoFoco();
+      setPainel(qual);
+    } else setPainel((atual) => (atual === qual ? null : qual));
+  };
+  alternarPainelRef.current = alternarPainel;
+  const exibicao = useExibicao();
+  // Ao fechar o trabalho, o modo foco e o "Ver elementos" voltam a desligados.
+  useEffect(() => restaurarExibicao, []);
+
+  // A contagem de palavras (17c): o número da barra de status e a janela por parte. Refeita 300 ms depois de uma mudança
+  // no texto, na Abertura, nas citações ou nas listas montadas (molde: LinhaDoTituloRepetido).
+  const [contagem, setContagem] = useState<Contagem | null>(null);
+  const [selecionadas, setSelecionadas] = useState<number | null>(null);
+  const [contagemAberta, setContagemAberta] = useState(false);
+  const contar = useCallback((): Contagem | null => {
+    try {
+      const blocos = lerTexto.current ? lerTexto.current() : ultimoTexto.current;
+      const modelo = lerNorma.current().modelo;
+      const alvos = ilustracoesPeloId(numerarIlustracoes(blocos, modelo));
+      return contagemDaTela({
+        abertura: abertura.current,
+        blocos,
+        montadas: citacoes.montadasNaOrdem(),
+        referenciasDasNotas: listasNoTexto.referenciaDaNota,
+        listas: listasNoTexto.pronta,
+        referenciaCruzada: (alvo) => {
+          const n = alvos.get(alvo);
+          return n ? textoDaIlustracao(n) : REFERENCIA_SEM_ALVO;
+        },
+        rotuloDoResumo: (r) => rotulosDoResumo(modelo, r).rotulo,
+      });
+    } catch (e) {
+      // A contagem é só informação: nunca derruba a tela.
+      console.warn("Não consegui contar as palavras:", e);
+      return null;
+    }
+  }, [citacoes, listasNoTexto]);
+  useEffect(() => {
+    if (edicao) return;
+    let relogio: ReturnType<typeof setTimeout> | undefined;
+    const atualizar = (ms = 300) => {
+      clearTimeout(relogio);
+      relogio = setTimeout(() => setContagem(contar()), ms);
+    };
+    const aoMudar = () => atualizar();
+    atualizar(0);
+    mudancas.addEventListener("mudou", aoMudar);
+    const soltarCitacoes = citacoes.ouvir(aoMudar);
+    const soltarListas = listasNoTexto.ouvir(aoMudar);
+    return () => {
+      clearTimeout(relogio);
+      mudancas.removeEventListener("mudou", aoMudar);
+      soltarCitacoes();
+      soltarListas();
+    };
+  }, [edicao, contar, citacoes, listasNoTexto, mudancas]);
   // O painel completo das opções do bloco: a janelinha do ⚙ ("Mais opções…") o abre já no modo dela.
   const [pedidoDoPainel, setPedidoDoPainel] = useState<PedidoDoPainel>({ n: 0, modo: null });
   const abrirPainelDeOpcoes = (modo: "todos" | "este") => {
+    sairDoModoFoco();
     setPainel("ajustes");
     setPedidoDoPainel((p) => ({ n: p.n + 1, modo }));
   };
@@ -338,11 +405,28 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       const qual = painelDoAtalho(ev);
       if (!qual || document.querySelector('[aria-modal="true"]')) return;
       ev.preventDefault();
-      setPainel((atual) => (atual === qual ? null : qual));
+      alternarPainelRef.current(qual);
     };
     document.addEventListener("keydown", aoApertar);
     return () => document.removeEventListener("keydown", aoApertar);
   }, []);
+  // Alt+M: o modo foco (não existe no Editor de modelo); Alt+V: o "Ver elementos". Com uma janela aberta na frente, esperam.
+  useEffect(() => {
+    const aoApertar = (ev: KeyboardEvent) => {
+      if (document.querySelector('[aria-modal="true"]')) return;
+      if (ehAtalhoDoFoco(ev) && !edicao) {
+        ev.preventDefault();
+        alternarModoFoco();
+      } else if (ehAtalhoDeVerElementos(ev)) {
+        ev.preventDefault();
+        alternarVerElementos();
+      }
+    };
+    document.addEventListener("keydown", aoApertar);
+    return () => document.removeEventListener("keydown", aoApertar);
+  }, [edicao]);
+  // Esc sai do foco (o ouvinte e o porquê da fase de captura estão em exibicao.ts).
+  useEffect(() => ligarOEscDoFoco(), []);
   const abrirExportarRef = useRef<() => void>(() => {});
   // Alt+E: a janela Exportar (6e), igual aos outros: espera se há uma janela aberta na frente.
   useEffect(() => {
@@ -923,7 +1007,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             classeDoBotao="cab-norma cab-seletor"
             itens={() => itensDosModelos({ norma: modeloAtual.current.identificacao.id, modelos: opcoes, aoTrocarNorma: trocarNorma, aoSalvarComoModelo: () => setSalvarComoModelo(true) }).filter((i) => i.tipo !== "separador" || i.id !== "sep-modelos")}
           />
-          <Situacao s={situacao} />
           <span style={{ flex: 1, alignSelf: "stretch" }} data-tauri-drag-region />
           <button type="button" className="btn primario" onClick={abrirExportar} disabled={exportando} title={`Exportar o trabalho (${ATALHO_DE_EXPORTAR.texto})`} aria-keyshortcuts={ATALHO_DE_EXPORTAR.texto}>
             Exportar…
@@ -941,6 +1024,12 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               aoSalvarComoEsqueleto: () => setJanelaDoEsqueleto("salvar"),
               temaEscolhido,
               painelAberto: painel,
+              estruturaRecolhida: exibicao.estruturaRecolhida,
+              verElementos: exibicao.verElementos,
+              modoFoco: exibicao.modoFoco,
+              aoAlternarEstrutura: alternarEstrutura,
+              aoAlternarVerElementos: alternarVerElementos,
+              aoAlternarModoFoco: alternarModoFoco,
               podeCitar: true,
               exportando,
               temEscolhasDoAutor: escolhas.length > 0,
@@ -1060,6 +1149,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         }}
         lerTexto={lerTexto}
         aoMoverCursor={moverCursor}
+        aoMudarSelecao={setSelecionadas}
         esquerda={edicao?.indice(abrirDoIndice, painel === "ajustes" ? (alvoDoIndice?.elemento ?? alvoDaAbertura?.elemento ?? elementoNoPainel) : null)}
         antes={
           <>
@@ -1158,6 +1248,19 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         }
         aoAbrirPainel={abrirPainelDeOpcoes}
       />
+      {!edicao && (
+        <BarraDeStatus
+          palavras={contagem ? contagem.texto.palavras : null}
+          selecionadas={selecionadas}
+          aoAbrirContagem={() => {
+            setContagem(contar());
+            setContagemAberta(true);
+          }}
+        >
+          <Situacao s={situacao} />
+        </BarraDeStatus>
+      )}
+      {contagemAberta && contagem && <JanelaDaContagem contagem={contagem} aoFechar={() => setContagemAberta(false)} />}
       {trocaDeNorma && (
         <TrocaDeNorma
           pergunta={trocaDeNorma}

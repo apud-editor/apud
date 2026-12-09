@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ehAtalhoDeExportar, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, ATALHO_DOS_AJUSTES, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, ehAtalhoDoIdioma, ehAtalhoDoTermo, ehAtalhoDosAjustes, painelDoAtalho, type Tecla } from "./atalhos";
+import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
 
 const tecla = (code: string, extra: Partial<Tecla> = {}): Tecla => ({ code, altKey: true, ctrlKey: false, shiftKey: false, metaKey: false, ...extra });
 
@@ -81,22 +82,60 @@ describe("Alt+L marca o idioma do trecho (3n-4d)", () => {
   });
 });
 
-describe("Alt+E abre a janela Exportar (6e)", () => {
-  it("vale com Alt e o código da tecla E, em qualquer teclado", () => {
-    expect(ehAtalhoDeExportar(tecla("KeyE"))).toBe(true);
+describe("Alt+X abre a janela Exportar (6e)", () => {
+  it("vale com Alt e o código da tecla X, em qualquer teclado", () => {
+    expect(ehAtalhoDeExportar(tecla("KeyX"))).toBe(true);
+    expect(ATALHO_DE_EXPORTAR.texto).toBe("Alt+X");
   });
   it("não vale sem Alt, com Ctrl (que centraliza no Word, e é o AltGr do teclado brasileiro), Shift ou Meta, nem repetindo", () => {
-    expect(ehAtalhoDeExportar(tecla("KeyE", { altKey: false }))).toBe(false);
-    expect(ehAtalhoDeExportar(tecla("KeyE", { ctrlKey: true }))).toBe(false);
-    expect(ehAtalhoDeExportar(tecla("KeyE", { shiftKey: true }))).toBe(false);
-    expect(ehAtalhoDeExportar(tecla("KeyE", { metaKey: true }))).toBe(false);
-    expect(ehAtalhoDeExportar(tecla("KeyE", { repeat: true }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyX", { altKey: false }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyX", { ctrlKey: true }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyX", { shiftKey: true }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyX", { metaKey: true }))).toBe(false);
+    expect(ehAtalhoDeExportar(tecla("KeyX", { repeat: true }))).toBe(false);
   });
-  it("não briga com nenhum outro atalho do Apud", () => {
-    expect(painelDoAtalho(tecla("KeyE"))).toBeNull();
-    expect(ehAtalhoDosAjustes(tecla("KeyE"))).toBe(false);
-    expect(ehAtalhoDoTermo(tecla("KeyE"))).toBe(false);
-    expect(ehAtalhoDoIdioma(tecla("KeyE"))).toBe(false);
-    for (const codigo of ["KeyR", "KeyP", "KeyO", "KeyF", "KeyI", "KeyL"]) expect(ehAtalhoDeExportar(tecla(codigo))).toBe(false);
+  it("não vale com o E, que é da Estrutura", () => {
+    expect(ehAtalhoDeExportar(tecla("KeyE"))).toBe(false);
+  });
+});
+
+describe("Alt+M liga o modo foco e Alt+V, o Ver elementos (17c)", () => {
+  it("valem com Alt e o código da tecla, em qualquer teclado", () => {
+    expect(ehAtalhoDoFoco(tecla("KeyM"))).toBe(true);
+    expect(ehAtalhoDeVerElementos(tecla("KeyV"))).toBe(true);
+  });
+  it("não valem sem Alt, com Ctrl (o AltGr do teclado brasileiro), Shift ou Meta, nem repetindo", () => {
+    for (const [ehEle, codigo] of [[ehAtalhoDoFoco, "KeyM"], [ehAtalhoDeVerElementos, "KeyV"]] as const) {
+      expect(ehEle(tecla(codigo, { altKey: false }))).toBe(false);
+      expect(ehEle(tecla(codigo, { ctrlKey: true }))).toBe(false);
+      expect(ehEle(tecla(codigo, { shiftKey: true }))).toBe(false);
+      expect(ehEle(tecla(codigo, { metaKey: true }))).toBe(false);
+      expect(ehEle(tecla(codigo, { repeat: true }))).toBe(false);
+    }
+  });
+  it("um não é o outro", () => {
+    expect(ehAtalhoDoFoco(tecla("KeyV"))).toBe(false);
+    expect(ehAtalhoDeVerElementos(tecla("KeyM"))).toBe(false);
+  });
+});
+
+describe("cada tecla Alt+letra tem um dono só", () => {
+  // A 6e deu o Alt+E ao Exportar sem ver que a Estrutura já o tinha: os dois disparavam juntos.
+  it("nenhum atalho de letra se repete", () => {
+    const todos = [
+      ...Object.entries(ATALHOS_DOS_PAINEIS).map(([nome, a]) => [`painel ${nome}`, a] as const),
+      ["ajustes do bloco", ATALHO_DOS_AJUSTES],
+      ["termo do índice", ATALHO_DO_TERMO],
+      ["idioma", ATALHO_DO_IDIOMA],
+      ["exportar", ATALHO_DE_EXPORTAR],
+      ["estrutura", ATALHO_DA_ESTRUTURA],
+      ["modo foco", ATALHO_DO_FOCO],
+      ["ver elementos", ATALHO_DE_VER_ELEMENTOS],
+    ] as const;
+    const donos = new Map<string, string[]>();
+    for (const [nome, a] of todos) donos.set(a.codigo, [...(donos.get(a.codigo) ?? []), nome]);
+    const repetidos = [...donos].filter(([, nomes]) => nomes.length > 1);
+    expect(repetidos).toEqual([]);
+    for (const [, a] of todos) expect(a.texto).toBe(`Alt+${a.codigo.replace("Key", "")}`);
   });
 });
