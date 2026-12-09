@@ -62,6 +62,12 @@ const NOME_DA_ILUSTRACAO = (s: Extract<SugestaoDaConferencia, { tipo: "legenda" 
   return s.especie ? `de ${s.especie.toLocaleLowerCase("pt-BR")}` : "da figura";
 };
 
+const NOME_NA_ABERTURA: Partial<Record<string, string>> = {
+  agradecimentos: "Agradecimentos (vão para a Abertura)",
+  dedicatoria: "Dedicatória (vai para a Abertura)",
+  epigrafe: "Epígrafe (vai para a Abertura)",
+};
+
 /** O que a linha de uma sugestão diz. */
 export function sugestaoNaTela(s: SugestaoDaConferencia): SugestaoNaTela {
   switch (s.tipo) {
@@ -72,7 +78,9 @@ export function sugestaoNaTela(s: SugestaoDaConferencia): SugestaoNaTela {
     case "tituloDoTrabalho":
       return { rotulo: "Título do trabalho (vai para os Dados e sai do texto)", texto: s.texto };
     case "abertura":
-      return { rotulo: "Agradecimentos (vão para a Abertura)", texto: s.texto };
+      return { rotulo: NOME_NA_ABERTURA[s.bloco.tipo] ?? "Texto da Abertura (vai para a Abertura)", texto: s.texto };
+    case "tirar":
+      return { rotulo: `${s.rotulo} (saem do texto)`, texto: s.texto };
     case "ignorar":
       return { rotulo: "Ignorar o começo do arquivo (a capa e as primeiras páginas) até" };
     case "citacoes": {

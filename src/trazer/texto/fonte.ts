@@ -7,6 +7,53 @@
 
 import type { AvisoDeFora } from "./forma";
 import { comecoDoTexto } from "./forma";
+import { AVISO_DO_SUMARIO_ESCRITO } from "./reconhecer";
+
+/** O começo do código das notas escritas na linha (`^[assim]`), que viram notas comuns do Markdown (16f-2). */
+const NOTA_NA_LINHA = "apud-nota-na-linha-";
+
+/**
+ * As notas escritas na linha, do Pandoc e do Obsidian (`texto^[a nota]`): cada uma vira uma chamada comum
+ * (`[^…]`), e o texto dela vai para `definicoes`, que entram no fim do arquivo. Os colchetes de dentro contam
+ * (`^[ver [Silva](url)]`); a nota não atravessa uma linha em branco.
+ */
+function notasNaLinha(t: string, definicoes: string[]): string {
+  let saida = "";
+  let i = 0;
+  while (i < t.length) {
+    const achou = t.indexOf("^[", i);
+    if (achou < 0) break;
+    let fundo = 0;
+    let fim = -1;
+    for (let j = achou + 1; j < t.length; j++) {
+      const c = t[j];
+      if (c === "\\") {
+        j++;
+        continue;
+      }
+      if (c === "\n" && /^\n[ \t]*\n/.test(t.slice(j))) break;
+      if (c === "[") fundo++;
+      else if (c === "]" && --fundo === 0) {
+        fim = j;
+        break;
+      }
+    }
+    if (fim < 0) {
+      saida += t.slice(i, achou + 2);
+      i = achou + 2;
+      continue;
+    }
+    const conteudo = t.slice(achou + 2, fim).replace(/\s*\n\s*/g, " ").trim();
+    saida += t.slice(i, achou);
+    if (conteudo) {
+      definicoes.push(conteudo);
+      saida += `[^${NOTA_NA_LINHA}${definicoes.length}]`;
+    }
+    i = fim + 1;
+  }
+  return saida + t.slice(i);
+}
+
 
 /** Onde o `{#refs}` do Pandoc estava: o leitor troca esta linha pelo bloco da lista de referências. */
 export const MARCA_DA_LISTA_DE_REFERENCIAS = "LISTA-DE-REFERENCIAS";
@@ -89,8 +136,16 @@ export function prepararAFonte(texto: string, opcoes: { comObras: boolean; prote
   const unico = texto.replace(/\r\n?/g, "\n");
   // As caixas `:::` primeiro, sobre o texto inteiro (uma caixa vale por vários parágrafos).
   const comCaixas = foraDoCodigo(unico, (t) => caixasDoPandoc(t, opcoes.comObras));
+  const definicoes: string[] = [];
   const pronto = foraDoCodigo(comCaixas, (trecho) => {
     let t = trecho;
+    // O sumário do Typora e do GitLab (`[TOC]`, `[[_TOC_]]`), numa linha só: o Apud monta o dele.
+    t = t.replace(/^[ \t]*(\[toc\]|\[\[_?toc_?\]\]|\$\{toc\})[ \t]*$/gim, (m) => {
+      avisos.push({ grupo: "naoVeio", rotulo: AVISO_DO_SUMARIO_ESCRITO, detalhe: m.trim() });
+      return "";
+    });
+    // A nota escrita na linha (`^[assim]`) vira uma nota comum, com o texto no fim do arquivo.
+    t = notasNaLinha(t, definicoes);
     // Comentários do Obsidian: %%…%%, que pode atravessar linhas.
     t = t.replace(/%%([\s\S]*?)%%/g, (_m, c: string) => {
       const detalhe = c.replace(/\s+/g, " ").trim();
@@ -124,7 +179,8 @@ export function prepararAFonte(texto: string, opcoes: { comObras: boolean; prote
     t = t.replace(/^(#{1,6}[ \t].*?)[ \t]+\{[#.][^}\n]*\}[ \t]*$/gm, "$1");
     return opcoes.proteger(t);
   });
-  return { texto: pronto, avisos };
+  const notas = definicoes.map((d, k) => `[^${NOTA_NA_LINHA}${k + 1}]: ${opcoes.proteger(d)}`);
+  return { texto: notas.length ? `${pronto}\n\n${notas.join("\n\n")}\n` : pronto, avisos };
 }
 
 /** O começo de um texto para dizer onde estava (re-exportado para o leitor). */

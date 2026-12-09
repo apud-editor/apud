@@ -5,7 +5,8 @@
 import { describe, expect, it } from "vitest";
 import { textoSimples, type Bloco, type Imagem, type Trecho } from "../../documento/modelo";
 import type { ArquivoDeApoio } from "./apoio";
-import { abrirArquivo, type ArquivoAberto } from "./abrir";
+import { abrirArquivo, comAsSugestoes, type ArquivoAberto } from "./abrir";
+import { AVISO_DO_SUMARIO_ESCRITO } from "./reconhecer";
 
 const bytes = (t: string) => new TextEncoder().encode(t);
 const apoioDe = (caminho: string, dados: Uint8Array | string): ArquivoDeApoio => ({ caminho, ler: async () => (typeof dados === "string" ? bytes(dados) : dados) });
@@ -179,5 +180,48 @@ describe("as imagens do Markdown", () => {
     const r = await ler("Antes ![](a.png) depois.\n\n| x |\n| --- |\n| ![](a.png) |\n", [apoioDe("a.png", PNG)]);
     expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["p: Antes", "figura: ", "p: depois.", "tabela 2x1 cab=1"]);
     expect(r.trazido.conferencia.naoVeio.map((l) => l.rotulo)).toEqual(["Imagem dentro de uma tabela"]);
+  });
+});
+
+describe("o que faltava do Markdown (16f-2)", () => {
+  it("a nota escrita na linha (^[assim]) vira nota do Apud, com o itálico e os colchetes de dentro", async () => {
+    const r = await ler("# Introdução\n\nA escuta^[Ver o *capítulo* 2 [e o anexo].] começa cedo. Outra^[Segunda\nlinha da nota.].\n\nSem nota: 2^[ nem colchete");
+    const p = r.trazido.blocos[1] as Extract<Bloco, { tipo: "paragrafo" }>;
+    const notas = p.trechos.filter((t) => "nota" in t) as Array<{ nota: { trechos: Trecho[] } }>;
+    expect(notas.map((n) => texto(n.nota.trechos))).toEqual(["Ver o capítulo 2 [e o anexo].", "Segunda linha da nota."]);
+    expect(notas[0].nota.trechos).toContainEqual({ texto: "capítulo", marcas: ["italico"] });
+    expect(texto(p.trechos)).toBe("A escuta começa cedo. Outra.");
+    // O "^[" sem o colchete de fechar fica como texto.
+    expect(texto((r.trazido.blocos[2] as Extract<Bloco, { tipo: "paragrafo" }>).trechos)).toBe("Sem nota: 2^[ nem colchete");
+    expect(r.trazido.conferencia.naoVeio).toEqual([]);
+  });
+
+  it("o [TOC] sai, como o sumário escrito, e a conferência diz; dentro do código, fica", async () => {
+    const r = await ler("# Título\n\n[TOC]\n\nTexto.\n\n[[_TOC_]]\n\n```\n[TOC]\n```\n");
+    expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["h1: Título", "p: Texto.", "p: [TOC]"]);
+    expect(r.trazido.conferencia.naoVeio).toEqual([{ rotulo: AVISO_DO_SUMARIO_ESCRITO, ocorrencias: [{ detalhe: "[TOC]" }, { detalhe: "[[_TOC_]]" }] }]);
+  });
+
+  it("a dedicatória e a epígrafe sem título no alto (o jeito do Markdown do Apud) viram sugestões da Abertura", async () => {
+    const md = "---\ntitle: A escuta\n---\n\n> Aos meus pais.\n\n> A palavra é metade de quem fala.\n>\n> — Montaigne\n\n# Introdução\n\nTexto.\n\n> Uma citação longa no meio do texto fica.\n";
+    const r = await ler(md);
+    const s = r.trazido.conferencia.sugestoes;
+    expect(s.map((x) => x.tipo === "abertura" && [x.bloco.tipo, x.texto])).toEqual([
+      ["dedicatoria", "Aos meus pais."],
+      ["epigrafe", "A palavra é metade de quem fala."],
+    ]);
+    // Não há capa a ignorar: tudo o que vem antes da Introdução é da Abertura.
+    expect(s.some((x) => x.tipo === "ignorar")).toBe(false);
+    const feito = comAsSugestoes(r, s).trazido;
+    expect(feito.abertura).toEqual([
+      { tipo: "dedicatoria", paragrafos: [[{ texto: "Aos meus pais." }]] },
+      { tipo: "epigrafe", paragrafos: [[{ texto: "A palavra é metade de quem fala." }]], autoria: "Montaigne" },
+    ]);
+    expect(resumoDosBlocos(feito.blocos)).toEqual(["h1: Introdução", "p: Texto.", "citação: Uma citação longa no meio do texto fica."]);
+  });
+
+  it("a tarefa [ ] do Obsidian continua item comum, sem a caixa", async () => {
+    const r = await ler("- [ ] Ler o capítulo\n- [x] Escrever o resumo\n");
+    expect(resumoDosBlocos(r.trazido.blocos)).toEqual(["lista: Ler o capítulo | Escrever o resumo"]);
   });
 });

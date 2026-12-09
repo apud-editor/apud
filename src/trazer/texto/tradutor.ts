@@ -78,6 +78,8 @@ export interface TextoTrazido {
 export interface PistaDoBloco {
   /** O tamanho da letra do parágrafo inteiro, em pontos (nulo quando muda no meio ou o arquivo não diz). */
   tamanho?: number;
+  /** Uma linha das propriedades do Notion (16f-2: o reconhecimento sugere tirá-las do texto). */
+  propriedades?: true;
 }
 
 export interface OpcoesDoTradutor {
@@ -171,7 +173,7 @@ class Traducao {
         const tamanho = tamanhoDoConteudo(b.conteudo);
         for (const parte of this.partes(b.conteudo)) {
           this.blocos.push({ tipo: "paragrafo", trechos: parte });
-          if (tamanho) this.pistas[this.blocos.length - 1] = { tamanho };
+          if (tamanho || b.propriedades) this.pistas[this.blocos.length - 1] = { ...(tamanho ? { tamanho } : {}), ...(b.propriedades ? { propriedades: true } : {}) };
           this.contagem.paragrafos++;
         }
         return;

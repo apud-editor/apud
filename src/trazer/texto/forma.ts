@@ -91,7 +91,12 @@ export interface ImagemDeFora {
 
 export type BlocoDeFora =
   | { tipo: "titulo"; nivel: number; conteudo: PedacoDeFora[] }
-  | { tipo: "paragrafo"; conteudo: PedacoDeFora[] }
+  | {
+      tipo: "paragrafo";
+      conteudo: PedacoDeFora[];
+      /** As propriedades que o Notion põe logo abaixo do título ("Created: …", "Tags: …"; 16f-2): o reconhecimento sugere tirá-las. */
+      propriedades?: true;
+    }
   /** Onde o arquivo manda a lista de referências (o `{#refs}` do Pandoc): vira o bloco da lista do Apud, montada das citações. */
   | { tipo: "listaDeReferencias" }
   | { tipo: "citacaoLonga"; paragrafos: PedacoDeFora[][] }
