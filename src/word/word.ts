@@ -21,10 +21,12 @@
 // Um bloco que o conversor não conhece não sai, e a exportação continua
 // (decisão 33): quem exporta recebe o aviso (`BLOCOS_DO_WORD`).
 
-import { AlignmentType, Document, EndnotePosition, NoteNumberRestart, NumberFormat, Packer, Paragraph, SectionType, TextRun, UnderlineType, type IParagraphOptions, type IRunOptions, type ISectionOptions, type NumberingDefinition } from "docx";
+import { AlignmentType, Document, EndnotePosition, NoteNumberRestart, NumberFormat, Packer, TextRun, UnderlineType, type IRunOptions, type ISectionOptions, type NumberingDefinition } from "docx";
 import { layoutDocument } from "docx/layout";
 import { ehParteDepoisDoTexto, ehTexto, type Bloco, type CitacaoLonga, type Documento, type Epigrafe, type Excecoes, type ItemDeLista, type Lista, type Paragrafo, type Titulo, type Trecho } from "../documento/modelo";
-import { formaResolvida, mesmaMedida } from "../forma";
+import { formaResolvida, mesmaMedida, type FormaResolvida } from "../forma";
+import { cabecalhoComTituloCurto, sobrenomeNoCabecalho, tituloCurtoDoTrabalho } from "../forma/abertura";
+import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura";
 import { avisoDoBlocoQueNaoSai, BLOCOS_DO_WORD, type AvisoDoConversor } from "../forma/blocos";
 import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
@@ -47,6 +49,9 @@ import { alinhamento, entrelinha, meiosPontos, twips, twipsDeCm } from "./medida
 import { LISTA_DOS_TITULOS, numeracaoDaLista, numeracaoDosTitulos, numeracaoDoTitulo } from "./numeracao";
 import { mesmasPaginas, NotasDoWord, paginasDasNotas, type PaginasDasNotas } from "./notas";
 import { depoisDeMontar } from "./pos";
+import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
+import { imagemNoWord } from "./imagens";
+import { quebraMaisForte, secoesParaWord, type ParagrafoDoWord, type QuebraDaSecao, type SecaoDoWord } from "./secoes";
 
 export interface OpcoesDoWord {
   /** O nome do trabalho, para as propriedades do arquivo. */
@@ -62,8 +67,6 @@ export interface OpcoesDoWord {
 /** O formato no aviso dos blocos que não saem. */
 const FORMATO = "Word";
 
-/** Um parágrafo antes de virar Word (o espaço antes ainda pode crescer com o Espaço de cima). */
-type ParagrafoDoWord = { -readonly [K in keyof IParagraphOptions]: IParagraphOptions[K] } & { spacing?: { before?: number; after?: number; line?: number; lineRule?: "auto" | "exact" | "atLeast" } };
 
 /** Quantas vezes, no máximo, o paginador estima as páginas das notas (as expressões latinas, 6a-2b). */
 const VEZES_DO_PAGINADOR = 3;
@@ -119,10 +122,38 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
   const dentroDeParte = blocosDentroDeParte(doc);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const numeracoes: NumberingDefinition[] = [numeracaoDosTitulos(forma)];
-  // As seções (6a-2b): uma só, menos quando as notas pedem mais (as notas de fim saem no fim da seção; a
-  // numeração por capítulo recomeça a cada seção). Cada seção começa onde o PDF fecha as notas de fim.
-  const secoes: ParagrafoDoWord[][] = [[]];
-  let saida = secoes[0];
+  const impressa = forma.pagina.impressa;
+  const fimDoTrabalho = forma.notas.lugar === "trabalho";
+  let notasDoTrabalhoSairam = false;
+
+  // As seções (6b-1a, secoes.ts). A Abertura: uma seção por folha, com o lugar do conteúdo vazio (a 6b-1b o
+  // escreve; escolha do Francisco, 09/12/2026), na numeração de antes do texto e com as regras da página que o PDF usa.
+  const secoes: SecaoDoWord[] = [];
+  const daAbertura = paginasDaAbertura(elementosQueSaem(doc, modelo), forma, doc.dados.tipo);
+  daAbertura.folhas.forEach((f, k) => {
+    if (k > 0 && f.naMesmaPagina) return;
+    secoes.push({
+      parte: "abertura",
+      paragrafos: [{ children: [] }],
+      ...(k ? { quebra: f.emPaginaImpar ? ("impar" as const) : ("pagina" as const) } : {}),
+      ...(f.recomecaEm1 ? { inicio: 1 } : {}),
+      ...(f.semNumero ? { semNumero: true } : {}),
+      ...(f.elemento.tipo === "capa" ? { capa: true } : {}),
+    });
+  });
+  // O texto: na página seguinte à Abertura (ímpar, em frente e verso), ou na mesma (o artigo depois do resumo); a
+  // contagem continua a da Abertura ou recomeça em 1. Com o título da seção, antes do primeiro capítulo, só o título curto.
+  const comAbertura = secoes.length > 0;
+  const comTituloDaSecao = forma.pagina.cabecalho.tituloDaSecao;
+  const recomeca = (comAbertura && forma.pagina.numeracao.texto.contagem === "recomeça em 1") || daAbertura.texto.recomecaEm1;
+  let saida: SecaoDoWord = {
+    parte: "texto",
+    paragrafos: [],
+    ...(comAbertura ? { quebra: !daAbertura.texto.paginaNova ? ("continua" as const) : daAbertura.texto.emPaginaImpar ? ("impar" as const) : ("pagina" as const) } : {}),
+    ...(recomeca ? { inicio: 1 } : {}),
+    ...(comTituloDaSecao ? { secao: { nenhum: true as const } } : {}),
+  };
+  secoes.push(saida);
   // O Espaço e a quebra de página ficam esperando o bloco de baixo (o Espaço vira o espaço antes dele, em pontos).
   let espacoPendente = 0;
   let quebraPendente = false;
@@ -135,7 +166,7 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
       p.pageBreakBefore = true;
       quebraPendente = false;
     }
-    saida.push(p);
+    saida.paragrafos.push(p);
   };
   // O espaço antes que o estilo já dá (o Espaço soma com ele).
   const antesDoEstilo = (estilo: string | undefined): number => {
@@ -151,20 +182,35 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
   const jaSairam = new Set<Bloco>();
   const temObras = (b: Bloco) => (listaDoBloco.get(b)?.referencias.length ?? 0) > 0 || (b === ondeAsConsultadas && (prontas?.consultadas?.referencias.length ?? 0) > 0);
 
-  const fimDoTrabalho = forma.notas.lugar === "trabalho";
-  let notasDoTrabalhoSairam = false;
-  // As notas de fim da seção: o título delas, como último parágrafo (o Word põe as notas logo depois).
+  // As notas de fim da seção: o título delas, como último parágrafo (o Word põe as notas logo depois). No fim do
+  // trabalho, em página nova (ímpar, em frente e verso), numa seção que guarda as notas das seções de antes.
   const fecharAsNotasDeFim = () => {
     if (!notas.fim || !notas.naSecao) return;
     const novaPagina = fimDoTrabalho && forma.depois.comecaEmPaginaNova({ tipo: "referencias" }, doc.dados.tipo);
+    if (novaPagina && (impressa.secaoPrimariaEmPaginaImpar || comTituloDaSecao)) {
+      cortar(impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina", comTituloDaSecao ? { texto: forma.notas.titulo } : undefined);
+      por({ style: ESTILOS.semNumero, children: [new TextRun(forma.notas.titulo)] });
+      return;
+    }
     por({ style: fimDoTrabalho ? ESTILOS.semNumero : ESTILOS.semNumeroForaDoSumario, ...(novaPagina ? { pageBreakBefore: true } : {}), children: [new TextRun(forma.notas.titulo)] });
   };
-  const novaSecao = () => {
-    if (!saida.length) return;
-    saida = [];
+  /**
+   * Uma seção nova do texto (secoes.ts), com a quebra antes dela e o título da seção do cabeçalho (sem ele, o da
+   * seção de cima). Se a seção de agora ainda está vazia, ela mesma muda. `dasNotas`: o corte onde o PDF fecha as
+   * notas (6a-2b); os outros cortes (a página ímpar, o título da seção) não fecham as notas de fim do trabalho,
+   * que vão para o fim da seção das notas.
+   */
+  function cortar(quebra: QuebraDaSecao, secao?: TituloDaSecao, dasNotas = false) {
+    if (!saida.paragrafos.length) {
+      if (saida.quebra || secoes.length > 1) saida.quebra = quebraMaisForte(saida.quebra ?? "continua", quebra);
+      if (secao) saida.secao = secao;
+      return;
+    }
+    if (fimDoTrabalho && !notasDoTrabalhoSairam && !dasNotas) saida.semNotasDeFim = true;
+    saida = { parte: "texto", paragrafos: [], quebra, ...(secao ?? saida.secao ? { secao: secao ?? saida.secao } : {}) };
     secoes.push(saida);
-    notas.novaSecao();
-  };
+    notas.novaSecao(dasNotas || !fimDoTrabalho || notasDoTrabalhoSairam);
+  }
 
   for (let i = 0; i < doc.blocos.length; i++) {
     const b = doc.blocos[i];
@@ -177,8 +223,8 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
     const doTrabalho = fimDoTrabalho && depoisDoTexto && !notasDoTrabalhoSairam;
     if (porCapitulo || doTrabalho) {
       fecharAsNotasDeFim();
-      novaSecao();
       if (doTrabalho) notasDoTrabalhoSairam = true;
+      cortar("continua", undefined, true);
     }
     if (!BLOCOS_DO_WORD.has(b.tipo)) {
       opcoes.avisar?.(avisoDoBlocoQueNaoSai(i, b.tipo, FORMATO));
@@ -189,6 +235,13 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
         if (!temConteudo(b.trechos)) break;
         const seguinte = doc.blocos[i + 1];
         const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
+        // O capítulo (6b-1a): em frente e verso, na página ímpar (uma seção nova do Word); com o título da seção
+        // no cabeçalho, uma seção com o campo, a partir do primeiro capítulo.
+        if (b.nivel === 1 && !dentroDeParte.has(b)) {
+          const impar = impressa.secaoPrimariaEmPaginaImpar && !!formasDosTitulosDoTexto.get(b)?.paginaNova;
+          const campo = comTituloDaSecao && !(saida.secao && "campo" in saida.secao);
+          if (impar || campo) cortar(impar ? "impar" : "continua", comTituloDaSecao ? { campo: textoDoTitulo(b.trechos) } : undefined);
+        }
         const juntar = nivel.naMesmaLinha && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos);
         for (const p of tituloParaWord(b, juntar ? seguinte : undefined)) por(p);
         if (juntar) i++;
@@ -232,41 +285,35 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
     }
   }
   // O Espaço no fim do texto vira o espaço depois do último parágrafo (3m-1).
-  if (espacoPendente && saida.length) {
-    const ultimo = saida[saida.length - 1];
+  if (espacoPendente && saida.paragrafos.length) {
+    const ultimo = saida.paragrafos[saida.paragrafos.length - 1];
     ultimo.spacing = { ...ultimo.spacing, after: (ultimo.spacing?.after ?? 0) + espacoPendente };
   }
   fecharAsNotasDeFim();
 
-  const impressa = forma.pagina.impressa;
   // As notas de rodapé que recomeçam (a cada página, a cada capítulo) e as de fim, em algarismos e no fim da seção.
   const restart = continua ? undefined : forma.notas.numeracao === "pagina" ? NoteNumberRestart.EACH_PAGE : forma.notas.numeracao === "capitulo" ? NoteNumberRestart.EACH_SECTION : undefined;
-  const propriedades: ISectionOptions["properties"] = {
-    page: {
-      size: impressa.papel === "Carta" ? { width: 12240, height: 15840 } : { width: 11906, height: 16838 },
-      margin: {
-        top: twipsDeCm(impressa.margens.superior),
-        bottom: twipsDeCm(impressa.margens.inferior),
-        left: twipsDeCm(impressa.margens.esquerda),
-        right: twipsDeCm(impressa.margens.direita),
-      },
-    },
+  const propriedadesDasNotas: Pick<NonNullable<ISectionOptions["properties"]>, "footnoteProperties" | "endnoteProperties"> = {
     ...(!notas.fim && restart ? { footnoteProperties: { restart } } : {}),
     ...(notas.fim ? { endnoteProperties: { position: EndnotePosition.SECTION_END, numberFormat: { type: NumberFormat.DECIMAL }, ...(restart ? { restart } : {}) } } : {}),
   };
-  const comParagrafos = secoes.filter((s) => s.length);
+  // Uma seção do texto vazia (o texto sem nada) não sai, menos quando é a única.
+  const comParagrafos = secoes.filter((x) => x.paragrafos.length || x.parte === "abertura");
+  const finais = comParagrafos.length ? comParagrafos : [{ parte: "texto" as const, paragrafos: [] }];
   const documento = new Document({
     ...(opcoes.titulo ? { title: opcoes.titulo } : {}),
     creator: "Apud",
     styles: estilosDoWord(forma, doc.dados.idioma),
     numbering: { config: numeracoes },
     hyphenation: { autoHyphenation: forma.texto.hifenizacao },
-    // As seções depois da primeira são contínuas: a página nova é a do bloco (o título de nível 1, a lista).
-    sections: (comParagrafos.length ? comParagrafos : [[]]).map((s, k) => ({
-      properties: { ...propriedades, ...(k ? { type: SectionType.CONTINUOUS } : {}) },
-      children: s.map((p) => new Paragraph(p)),
-    })),
+    // Em frente e verso, o cabeçalho das páginas pares (o verso) é outro.
+    evenAndOddHeaderAndFooters: !!forma.pagina.numeracao.lugarNoVerso,
+    sections: secoesParaWord(finais, forma, paginaDoWord(doc, forma), propriedadesDasNotas),
   });
+  SEM_NOTAS_DE_FIM.set(
+    documento,
+    finais.flatMap((x, k) => (x.semNotasDeFim ? [k] : [])),
+  );
   return { documento, notas };
 
   // -------------------------------------------------------------------------
@@ -443,6 +490,10 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
     // A lista ao fim de cada capítulo (5d-1b) não começa página nova: ela fecha o capítulo.
     const paginaNova = forma.depois.comecaEmPaginaNova(b, doc.dados.tipo) && !porCapitulo;
     const uma = (lista: ListaPronta, titulo: string, estilo: string, nova: boolean) => {
+      // Em página nova (6b-1a): ímpar em frente e verso; com o título da seção, o título da lista no cabeçalho.
+      if (nova && (impressa.secaoPrimariaEmPaginaImpar || comTituloDaSecao)) {
+        cortar(impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina", comTituloDaSecao && estilo === ESTILOS.semNumero ? { texto: titulo } : undefined);
+      }
       por({ style: estilo, ...(nova ? { pageBreakBefore: true } : {}), children: [new TextRun(titulo)] });
       for (const ref of comAsMudancas(lista.referencias, b, prontas!.ordem).referencias) por(referenciaParaWord(ref, lista.recuoDoEstilo));
     };
@@ -467,8 +518,36 @@ function semOFinal(trechos: Trecho[], final: string): Trecho[] | undefined {
   return [...trechos.slice(0, k), { ...t, texto: texto.slice(0, -final.length) }, ...trechos.slice(k + 1)];
 }
 
+/** As seções (pela ordem) cujas notas de fim vão para o fim da seção seguinte (o `w:noEndnote`, que a `docx` não escreve; pos.ts). */
+const SEM_NOTAS_DE_FIM = new WeakMap<Document, number[]>();
+
+/** O texto de um título, sem as notas (o resultado do campo do título da seção, como o PDF o mostra). */
+function textoDoTitulo(trechos: Trecho[]): string {
+  return trechos
+    .filter(ehTexto)
+    .map((t) => t.texto)
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** O que vale para o cabeçalho de todas as seções: o título curto, o sobrenome (MLA), a imagem de fundo. */
+function paginaDoWord(doc: Documento, forma: FormaResolvida): PaginaDoWord {
+  const numeracao = forma.pagina.numeracao;
+  const imagem = forma.pagina.fundo.onde !== "em nenhuma página" ? forma.modelo.dadosDaInstituicao?.imagemDeFundo : undefined;
+  const fundo = imagem ? imagemNoWord(imagem) : undefined;
+  return {
+    forma,
+    curto: cabecalhoComTituloCurto(forma.modelo, doc.dados) ? tituloCurtoDoTrabalho(doc.dados).texto : "",
+    sobrenome: sobrenomeNoCabecalho(forma.modelo, doc.dados, doc.abertura.semIdentificacao),
+    ...(fundo ? { fundo } : {}),
+    comRodape: [numeracao.antesDoTexto.lugar, numeracao.texto.lugar, numeracao.lugarNoVerso].some((l) => l?.vertical === "pe"),
+  };
+}
+
 /** O .docx do trabalho, pronto para gravar. */
 export async function documentoParaWord(doc: Documento, modelo: ModeloResolvido, opcoes: OpcoesDoWord = {}): Promise<Uint8Array> {
-  const bytes = await Packer.pack(documentoDoWord(doc, modelo, opcoes), "uint8array");
-  return depoisDeMontar(bytes, formaResolvida(modelo, doc.dados.idioma));
+  const documento = documentoDoWord(doc, modelo, opcoes);
+  const bytes = await Packer.pack(documento, "uint8array");
+  return depoisDeMontar(bytes, formaResolvida(modelo, doc.dados.idioma), { semNotasDeFim: SEM_NOTAS_DE_FIM.get(documento) ?? [] });
 }

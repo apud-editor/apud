@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { beforeAll, describe, expect, it } from "vitest";
 import { createTypstCompiler, initOptions, loadFonts } from "@myriaddreamin/typst.ts";
-import { carregarNorma, documentoDeProva, comoNaNorma } from "../../scripts/prova-lib";
+import { carregarNorma, documentoDeProva, comoNaNorma, modeloComImagemDeFundo, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
 import { trabalhoDeTeste } from "../../scripts/trabalho-de-teste";
 import { nomeDoDocx, nomeDoPdf, nomeDoPdfa } from "../arquivos/armazenamento";
 import { arquivosDasImagens } from "../conversor/elementos";
@@ -105,15 +105,37 @@ describe("o que sai simplificado", () => {
     expect(avisos[0]).toContain("sai em branco");
   });
 
-  it("o Word (6a-2a) avisa que a Abertura e a página ainda não saem, e cada figura e tabela, que vêm na 6b-2", () => {
+  it("o Word avisa que a Abertura sai com as folhas vazias (até a 6b-1b), e cada figura e tabela, que vêm na 6b-2", () => {
     const avisos = avisosDoFormato("docx", documentoDeProva().documento, abnt.modelo);
     expect(avisos).toEqual([
-      "A Abertura (capa, folha de rosto, resumos, sumário), o número das páginas e o cabeçalho ainda não saem no Word.",
+      "A Abertura sai com as folhas vazias no Word: esta versão do Apud ainda não escreve a capa, a folha de rosto, os resumos e o sumário.",
       "Um bloco do tipo “figura” (o 12º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
       "Um bloco do tipo “tabela” (o 15º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
     ]);
+    // 6b-1a: o número das páginas e o cabeçalho já saem; sem Abertura nem figuras, nada a avisar.
     const semAbertura = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
-    expect(avisosDoFormato("docx", semAbertura, abnt.modelo)).toEqual(["O número das páginas e o cabeçalho ainda não saem no Word."]);
+    expect(avisosDoFormato("docx", semAbertura, abnt.modelo)).toEqual([]);
+  });
+
+  it("o Word (6b-1a) avisa dos números das linhas do lado direito, que saem à esquerda, só quando o modelo os pede ali", () => {
+    const doc = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
+    const direito = carregarNorma("abnt.txt", { "Página › numeração das linhas": "sim", "Página › numeração das linhas, lado": "direito" }).modelo;
+    const esquerdo = carregarNorma("abnt.txt", { "Página › numeração das linhas": "sim" }).modelo;
+    expect(avisosDoFormato("docx", doc, direito)).toEqual(["No Word, os números das linhas ficam à esquerda: o Word não numera do lado direito."]);
+    expect(avisosDoFormato("docx", doc, esquerdo)).toEqual([]);
+    expect(avisosDoFormato("pdf", doc, direito)).toEqual([]);
+  });
+
+  it("o Word (6b-1a) avisa da imagem de fundo em PDF, que ainda não sai, e não da imagem em PNG", () => {
+    const doc = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
+    const png = normaDoModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "todas as páginas" }).modelo;
+    expect(avisosDoFormato("docx", doc, png)).toEqual([]);
+    const imagem = png.dadosDaInstituicao!.imagemDeFundo!;
+    const pdf = { ...png, dadosDaInstituicao: { ...png.dadosDaInstituicao, imagemDeFundo: { ...imagem, formato: "pdf" as const } } };
+    expect(avisosDoFormato("docx", doc, pdf)).toEqual(["A imagem de fundo em PDF ainda não sai no Word."]);
+    // Só na capa, num trabalho sem capa: a imagem não aparece, e não há o que avisar.
+    const soNaCapa = normaDoModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "só a capa" }).modelo;
+    expect(avisosDoFormato("docx", doc, { ...soNaCapa, dadosDaInstituicao: { ...soNaCapa.dadosDaInstituicao, imagemDeFundo: { ...imagem, formato: "pdf" as const } } })).toEqual([]);
   });
 
   it("um bloco que o conversor não conhece (um tipo novo) é avisado no PDF e no PDF/A, e some nos dois", () => {

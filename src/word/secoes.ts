@@ -1,0 +1,138 @@
+// As seções do Word (6b-1a): cada folha da Abertura, a parte do texto e os
+// cortes que o texto pede viram uma seção do Word, com a numeração das
+// páginas (os algarismos e o começo da contagem), o cabeçalho e o rodapé, a
+// numeração das linhas, as colunas e as propriedades das notas.
+//
+// Onde o texto se corta (word.ts): onde o PDF fecha as notas de fim e onde a
+// numeração das notas recomeça a cada capítulo (6a-2b); em frente e verso,
+// antes de cada seção primária em página ímpar (a quebra "página ímpar" do
+// Word, no lugar da folha em branco que o PDF escreve); e onde o título da
+// seção do cabeçalho muda de jeito (antes do primeiro capítulo, nas
+// referências).
+
+import { LineNumberRestartFormat, NumberFormat, Paragraph, SectionType, type IParagraphOptions, type ISectionOptions } from "docx";
+import type { FormaResolvida } from "../forma";
+import type { FormatoDoNumero } from "../forma/pagina";
+import { cabecalhosDaSecao, chaveDoCabecalho, type CabecalhoDaSecao, type PaginaDoWord, type TituloDaSecao } from "./cabecalho";
+import { twips, twipsDeCm } from "./medidas";
+
+/** Um parágrafo antes de virar Word (o espaço antes ainda pode crescer com o Espaço de cima). */
+export type ParagrafoDoWord = { -readonly [K in keyof IParagraphOptions]: IParagraphOptions[K] } & { spacing?: { before?: number; after?: number; line?: number; lineRule?: "auto" | "exact" | "atLeast" } };
+
+/** A quebra antes de uma seção: contínua (na mesma página), página nova ou página ímpar. */
+export type QuebraDaSecao = "continua" | "pagina" | "impar";
+
+const FORCA: Record<QuebraDaSecao, number> = { continua: 0, pagina: 1, impar: 2 };
+
+/** A quebra mais forte das duas (uma página ímpar já é uma página nova). */
+export const quebraMaisForte = (a: QuebraDaSecao, b: QuebraDaSecao): QuebraDaSecao => (FORCA[a] >= FORCA[b] ? a : b);
+
+/** Uma seção do Word, enquanto o documento é montado. */
+export interface SecaoDoWord {
+  parte: "abertura" | "texto";
+  paragrafos: ParagrafoDoWord[];
+  /** A quebra antes dela (a primeira seção não tem). */
+  quebra?: QuebraDaSecao;
+  /** A contagem das páginas recomeça neste número. */
+  inicio?: number;
+  /** As páginas dela não mostram o número (a capa que não conta, a página em branco da Abertura). */
+  semNumero?: boolean;
+  /** É a folha da capa (a imagem de fundo "só a capa"). */
+  capa?: boolean;
+  /** O título da seção no cabeçalho (nas seções do texto, quando o modelo o pede). */
+  secao?: TituloDaSecao;
+  /** As notas de fim desta seção saem no fim da seção seguinte (as notas no fim do trabalho, cortado em seções). */
+  semNotasDeFim?: boolean;
+}
+
+/** O formato do número na língua do Word. */
+const FORMATO_NO_WORD: Record<FormatoDoNumero, (typeof NumberFormat)[keyof typeof NumberFormat]> = {
+  "1": NumberFormat.DECIMAL,
+  i: NumberFormat.LOWER_ROMAN,
+  I: NumberFormat.UPPER_ROMAN,
+};
+
+const TIPO_NO_WORD: Record<QuebraDaSecao, (typeof SectionType)[keyof typeof SectionType]> = {
+  continua: SectionType.CONTINUOUS,
+  pagina: SectionType.NEXT_PAGE,
+  impar: SectionType.ODD_PAGE,
+};
+
+/**
+ * As seções prontas para a `docx`. A página nova do primeiro parágrafo de uma
+ * seção vira a quebra da seção (assim o cabeçalho da página é o da seção
+ * nova). O cabeçalho só é escrito quando muda: a seção que não o escreve usa o
+ * da anterior, como no Word.
+ */
+export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pagina: PaginaDoWord, notas: Pick<NonNullable<ISectionOptions["properties"]>, "footnoteProperties" | "endnoteProperties">): ISectionOptions[] {
+  const p = forma.pagina;
+  const impressa = p.impressa;
+  const numeracao = p.numeracao;
+  const fundo = pagina.fundo ? p.fundo.onde : "em nenhuma página";
+  // A distância do cabeçalho (e do rodapé) até a borda: a do número; sem número em cima, a do título curto.
+  const alto = [numeracao.antesDoTexto.lugar, numeracao.texto.lugar, numeracao.lugarNoVerso].find((l) => l?.vertical === "alto");
+  const pe = [numeracao.antesDoTexto.lugar, numeracao.texto.lugar, numeracao.lugarNoVerso].find((l) => l?.vertical === "pe");
+  const linhas = p.numeracaoDasLinhas;
+  // A página nova do primeiro parágrafo vira a quebra da seção.
+  const quebras = secoes.map((s, k) => {
+    const [primeiro] = s.paragrafos;
+    if (k > 0 && primeiro?.pageBreakBefore) {
+      delete primeiro.pageBreakBefore;
+      return quebraMaisForte(s.quebra ?? "continua", "pagina");
+    }
+    return s.quebra;
+  });
+  const cabecalhoDe = (s: SecaoDoWord): CabecalhoDaSecao => ({
+    parte: s.parte === "abertura" ? numeracao.antesDoTexto : numeracao.texto,
+    mostra: !s.semNumero && (s.parte === "texto" || !p.numeroSoNoTexto),
+    ...(s.secao ? { secao: s.secao } : {}),
+    fundo: fundo === "todas as páginas" || (fundo === "só a capa" && !!s.capa) || (fundo === "só as páginas do texto" && s.parte === "texto"),
+  });
+  // A página em que o texto começa, quando ele segue a Abertura na mesma página (o artigo): o Word mostra nela o
+  // cabeçalho da seção em que a página começa, que é da Abertura. Essas seções da Abertura (as ligadas ao texto
+  // por quebras contínuas) levam a numeração e o cabeçalho do texto, como a página no PDF; a primeira delas, o
+  // recomeço da contagem do texto.
+  const primeiroDoTexto = secoes.findIndex((s) => s.parte === "texto");
+  let comoOTexto = primeiroDoTexto;
+  while (comoOTexto > 0 && quebras[comoOTexto] === "continua" && secoes[comoOTexto - 1].parte === "abertura") comoOTexto--;
+  const inicioDe = (s: SecaoDoWord, k: number) => {
+    if (k === comoOTexto && k < primeiroDoTexto) return secoes[primeiroDoTexto].inicio ?? s.inicio;
+    return k === primeiroDoTexto && comoOTexto < k ? undefined : s.inicio;
+  };
+  let chaveAnterior: string | undefined;
+  return secoes.map((s, k) => {
+    const quebra = quebras[k];
+    const doTexto = k >= comoOTexto && k < primeiroDoTexto ? secoes[primeiroDoTexto] : s;
+    const cabecalho = cabecalhoDe(doTexto);
+    const parte = cabecalho.parte;
+    const inicio = inicioDe(s, k);
+    const chave = chaveDoCabecalho(cabecalho);
+    const cabecalhos = chave !== chaveAnterior ? cabecalhosDaSecao(pagina, cabecalho) : {};
+    chaveAnterior = chave;
+    const texto = s.parte === "texto";
+    return {
+      properties: {
+        ...(k && quebra ? { type: TIPO_NO_WORD[quebra] } : {}),
+        page: {
+          size: impressa.papel === "Carta" ? { width: 12240, height: 15840 } : { width: 11906, height: 16838 },
+          margin: {
+            top: twipsDeCm(impressa.margens.superior),
+            bottom: twipsDeCm(impressa.margens.inferior),
+            left: twipsDeCm(impressa.margens.esquerda),
+            right: twipsDeCm(impressa.margens.direita),
+            header: alto ? twipsDeCm(alto.distanciaVertical) : twips(p.cabecalho.distanciaVertical),
+            ...(pe ? { footer: twipsDeCm(pe.distanciaVertical) } : {}),
+          },
+          pageNumbers: { formatType: FORMATO_NO_WORD[parte.formato], ...(inicio !== undefined ? { start: inicio } : {}) },
+        },
+        // 3n-1a (ideia 4): a numeração das linhas, do texto em diante (a Abertura e as notas não levam número).
+        ...(texto && linhas ? { lineNumbers: { countBy: 1, restart: linhas.aCadaPagina ? LineNumberRestartFormat.NEW_PAGE : LineNumberRestartFormat.CONTINUOUS } } : {}),
+        // 3n-1a (ideia 36): o texto em duas colunas; a Abertura numa só.
+        ...(texto && p.colunas.duas ? { column: { count: 2, space: twips(p.colunas.espaco), equalWidth: true } } : {}),
+        ...notas,
+      },
+      ...cabecalhos,
+      children: s.paragrafos.map((x) => new Paragraph(x)),
+    };
+  });
+}

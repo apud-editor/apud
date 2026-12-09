@@ -193,10 +193,17 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined)
         },
       },
       { id: ESTILOS.notaDeFim, name: "endnote text", basedOn: ESTILOS.nota },
+      // O cabeçalho e o rodapé (6b-1a): a letra do texto, sem recuo nem espaços, em espaço simples (as peças levam o tamanho delas).
+      ...[
+        { id: "Header", name: "header" },
+        { id: "Footer", name: "footer" },
+      ].map((e) => ({ ...e, basedOn: "Normal", paragraph: { alignment: AlignmentType.LEFT, indent: { firstLine: 0 }, spacing: { before: 0, after: 0, ...entrelinha(1) } } })),
     ],
     characterStyles: [
       { id: ESTILOS.chamadaDaNota, name: "footnote reference", basedOn: "DefaultParagraphFont", run: { superScript: true } },
       { id: ESTILOS.chamadaDaNotaDeFim, name: "endnote reference", basedOn: "DefaultParagraphFont", run: { superScript: true } },
+      // Os números das linhas (3n-1a), no tamanho do número da página, como no PDF.
+      { id: "LineNumber", name: "line number", basedOn: "DefaultParagraphFont", run: { size: meiosPontos(forma.pagina.tamanhoDoNumero) } },
     ],
   };
 }
