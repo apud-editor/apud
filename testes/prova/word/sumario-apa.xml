@@ -75,6 +75,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="TituloForaDoSumario"/>
+        <w:spacing w:before="0"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">Resumo</w:t>
@@ -124,7 +125,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:spacing w:after="552"/>
+        <w:spacing w:after="552" w:before="0"/>
         <w:ind w:firstLine="0"/>
         <w:jc w:val="center"/>
       </w:pPr>
@@ -187,6 +188,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="TituloForaDoSumario"/>
+        <w:spacing w:before="0"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">Sumário</w:t>
@@ -213,48 +215,9 @@
             <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \t &quot;Título sem número,1&quot;</w:instrText>
             <w:fldChar w:fldCharType="separate"/>
           </w:r>
-          <w:hyperlink w:history="1" w:anchor="_Toc1">
-            <w:r>
-              <w:t xml:space="preserve">Introdução</w:t>
-            </w:r>
-            <w:r>
-              <w:rPr>
-                <w:b w:val="0"/>
-                <w:bCs w:val="0"/>
-                <w:i w:val="0"/>
-                <w:iCs w:val="0"/>
-                <w:caps w:val="0"/>
-                <w:u w:val="none"/>
-              </w:rPr>
-              <w:tab/>
-            </w:r>
-            <w:r>
-              <w:rPr>
-                <w:b w:val="0"/>
-                <w:bCs w:val="0"/>
-                <w:i w:val="0"/>
-                <w:iCs w:val="0"/>
-                <w:caps w:val="0"/>
-                <w:u w:val="none"/>
-              </w:rPr>
-              <w:fldChar w:fldCharType="begin"/>
-              <w:instrText xml:space="preserve">PAGEREF _Toc1 \h</w:instrText>
-              <w:fldChar w:fldCharType="separate"/>
-              <w:t xml:space="preserve">5</w:t>
-              <w:fldChar w:fldCharType="end"/>
-            </w:r>
-          </w:hyperlink>
-        </w:p>
-        <w:p>
-          <w:pPr>
-            <w:pStyle w:val="TOC1"/>
-            <w:tabs>
-              <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
-            </w:tabs>
-          </w:pPr>
           <w:hyperlink w:history="1" w:anchor="_Toc2">
             <w:r>
-              <w:t xml:space="preserve">Desenvolvimento</w:t>
+              <w:t xml:space="preserve">Introdução</w:t>
             </w:r>
             <w:r>
               <w:rPr>
@@ -286,14 +249,14 @@
         </w:p>
         <w:p>
           <w:pPr>
-            <w:pStyle w:val="TOC2"/>
+            <w:pStyle w:val="TOC1"/>
             <w:tabs>
               <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
             </w:tabs>
           </w:pPr>
           <w:hyperlink w:history="1" w:anchor="_Toc3">
             <w:r>
-              <w:t xml:space="preserve">O serviço de saúde mental</w:t>
+              <w:t xml:space="preserve">Desenvolvimento</w:t>
             </w:r>
             <w:r>
               <w:rPr>
@@ -325,14 +288,14 @@
         </w:p>
         <w:p>
           <w:pPr>
-            <w:pStyle w:val="TOC3"/>
+            <w:pStyle w:val="TOC2"/>
             <w:tabs>
               <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
             </w:tabs>
           </w:pPr>
           <w:hyperlink w:history="1" w:anchor="_Toc4">
             <w:r>
-              <w:t xml:space="preserve">Atividades realizadas</w:t>
+              <w:t xml:space="preserve">O serviço de saúde mental</w:t>
             </w:r>
             <w:r>
               <w:rPr>
@@ -364,14 +327,14 @@
         </w:p>
         <w:p>
           <w:pPr>
-            <w:pStyle w:val="TOC4"/>
+            <w:pStyle w:val="TOC3"/>
             <w:tabs>
               <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
             </w:tabs>
           </w:pPr>
           <w:hyperlink w:history="1" w:anchor="_Toc5">
             <w:r>
-              <w:t xml:space="preserve">Escuta inicial</w:t>
+              <w:t xml:space="preserve">Atividades realizadas</w:t>
             </w:r>
             <w:r>
               <w:rPr>
@@ -403,14 +366,14 @@
         </w:p>
         <w:p>
           <w:pPr>
-            <w:pStyle w:val="TOC5"/>
+            <w:pStyle w:val="TOC4"/>
             <w:tabs>
               <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
             </w:tabs>
           </w:pPr>
           <w:hyperlink w:history="1" w:anchor="_Toc6">
             <w:r>
-              <w:t xml:space="preserve">Primeiros contatos</w:t>
+              <w:t xml:space="preserve">Escuta inicial</w:t>
             </w:r>
             <w:r>
               <w:rPr>
@@ -442,14 +405,14 @@
         </w:p>
         <w:p>
           <w:pPr>
-            <w:pStyle w:val="TOC4"/>
+            <w:pStyle w:val="TOC5"/>
             <w:tabs>
               <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
             </w:tabs>
           </w:pPr>
           <w:hyperlink w:history="1" w:anchor="_Toc7">
             <w:r>
-              <w:t xml:space="preserve">Encaminhamento</w:t>
+              <w:t xml:space="preserve">Primeiros contatos</w:t>
             </w:r>
             <w:r>
               <w:rPr>
@@ -474,21 +437,21 @@
               <w:fldChar w:fldCharType="begin"/>
               <w:instrText xml:space="preserve">PAGEREF _Toc7 \h</w:instrText>
               <w:fldChar w:fldCharType="separate"/>
-              <w:t xml:space="preserve">6</w:t>
+              <w:t xml:space="preserve">5</w:t>
               <w:fldChar w:fldCharType="end"/>
             </w:r>
           </w:hyperlink>
         </w:p>
         <w:p>
           <w:pPr>
-            <w:pStyle w:val="TOC2"/>
+            <w:pStyle w:val="TOC4"/>
             <w:tabs>
               <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
             </w:tabs>
           </w:pPr>
           <w:hyperlink w:history="1" w:anchor="_Toc8">
             <w:r>
-              <w:t xml:space="preserve">O acolhimento como prática clínica</w:t>
+              <w:t xml:space="preserve">Encaminhamento</w:t>
             </w:r>
             <w:r>
               <w:rPr>
@@ -520,14 +483,14 @@
         </w:p>
         <w:p>
           <w:pPr>
-            <w:pStyle w:val="TOC1"/>
+            <w:pStyle w:val="TOC2"/>
             <w:tabs>
               <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
             </w:tabs>
           </w:pPr>
           <w:hyperlink w:history="1" w:anchor="_Toc9">
             <w:r>
-              <w:t xml:space="preserve">Considerações finais</w:t>
+              <w:t xml:space="preserve">O acolhimento como prática clínica</w:t>
             </w:r>
             <w:r>
               <w:rPr>
@@ -552,7 +515,7 @@
               <w:fldChar w:fldCharType="begin"/>
               <w:instrText xml:space="preserve">PAGEREF _Toc9 \h</w:instrText>
               <w:fldChar w:fldCharType="separate"/>
-              <w:t xml:space="preserve">7</w:t>
+              <w:t xml:space="preserve">6</w:t>
               <w:fldChar w:fldCharType="end"/>
             </w:r>
           </w:hyperlink>
@@ -565,6 +528,45 @@
             </w:tabs>
           </w:pPr>
           <w:hyperlink w:history="1" w:anchor="_Toc10">
+            <w:r>
+              <w:t xml:space="preserve">Considerações finais</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc10 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">7</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="right" w:pos="9026" w:leader="dot"/>
+            </w:tabs>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc11">
             <w:r>
               <w:t xml:space="preserve">Referências</w:t>
             </w:r>
@@ -589,7 +591,7 @@
                 <w:u w:val="none"/>
               </w:rPr>
               <w:fldChar w:fldCharType="begin"/>
-              <w:instrText xml:space="preserve">PAGEREF _Toc10 \h</w:instrText>
+              <w:instrText xml:space="preserve">PAGEREF _Toc11 \h</w:instrText>
               <w:fldChar w:fldCharType="separate"/>
               <w:t xml:space="preserve">8</w:t>
               <w:fldChar w:fldCharType="end"/>
@@ -617,12 +619,28 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
+        <w:numPr>
+          <w:ilvl w:val="0"/>
+          <w:numId w:val="0"/>
+        </w:numPr>
+        <w:spacing w:before="0"/>
+        <w:outlineLvl w:val="9"/>
       </w:pPr>
       <w:bookmarkStart w:name="_Toc1" w:id="1"/>
       <w:r>
-        <w:t xml:space="preserve">Introdução</w:t>
+        <w:t xml:space="preserve">O acolhimento em saúde mental: relato de uma experiência de estágio</w:t>
       </w:r>
       <w:bookmarkEnd w:id="1"/>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+      </w:pPr>
+      <w:bookmarkStart w:name="_Toc2" w:id="2"/>
+      <w:r>
+        <w:t xml:space="preserve">Introdução</w:t>
+      </w:r>
+      <w:bookmarkEnd w:id="2"/>
     </w:p>
     <w:p>
       <w:r>
@@ -716,21 +734,21 @@
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc2" w:id="2"/>
+      <w:bookmarkStart w:name="_Toc3" w:id="3"/>
       <w:r>
         <w:t xml:space="preserve">Desenvolvimento</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="2"/>
+      <w:bookmarkEnd w:id="3"/>
     </w:p>
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc3" w:id="3"/>
+      <w:bookmarkStart w:name="_Toc4" w:id="4"/>
       <w:r>
         <w:t xml:space="preserve">O serviço de saúde mental</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="3"/>
+      <w:bookmarkEnd w:id="4"/>
     </w:p>
     <w:p>
       <w:r>
@@ -759,24 +777,24 @@
       <w:pPr>
         <w:pStyle w:val="Heading3"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc4" w:id="4"/>
+      <w:bookmarkStart w:name="_Toc5" w:id="5"/>
       <w:r>
         <w:t xml:space="preserve">Atividades realizadas</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="4"/>
+      <w:bookmarkEnd w:id="5"/>
     </w:p>
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Heading4"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc5" w:id="5"/>
+      <w:bookmarkStart w:name="_Toc6" w:id="6"/>
       <w:r>
         <w:t xml:space="preserve">Escuta inicial</w:t>
       </w:r>
       <w:r>
         <w:t xml:space="preserve">.</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="5"/>
+      <w:bookmarkEnd w:id="6"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -786,11 +804,11 @@
           <w:specVanish/>
         </w:rPr>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc6" w:id="6"/>
+      <w:bookmarkStart w:name="_Toc7" w:id="7"/>
       <w:r>
         <w:t xml:space="preserve">Primeiros contatos</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="6"/>
+      <w:bookmarkEnd w:id="7"/>
     </w:p>
     <w:p>
       <w:r>
@@ -833,7 +851,7 @@
         <w:keepNext/>
         <w:spacing w:before="552"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_apud_ilustracao_1" w:id="7"/>
+      <w:bookmarkStart w:name="_apud_ilustracao_1" w:id="8"/>
       <w:r>
         <w:t xml:space="preserve">Figura </w:t>
       </w:r>
@@ -842,7 +860,7 @@
           <w:t xml:space="preserve">1</w:t>
         </w:r>
       </w:fldSimple>
-      <w:bookmarkEnd w:id="7"/>
+      <w:bookmarkEnd w:id="8"/>
       <w:r>
         <w:br/>
       </w:r>
@@ -912,11 +930,11 @@
           <w:specVanish/>
         </w:rPr>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc7" w:id="8"/>
+      <w:bookmarkStart w:name="_Toc8" w:id="9"/>
       <w:r>
         <w:t xml:space="preserve">Encaminhamento</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="8"/>
+      <w:bookmarkEnd w:id="9"/>
     </w:p>
     <w:p>
       <w:r>
@@ -957,7 +975,7 @@
         <w:keepNext/>
         <w:spacing w:before="552"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_apud_ilustracao_2" w:id="9"/>
+      <w:bookmarkStart w:name="_apud_ilustracao_2" w:id="10"/>
       <w:r>
         <w:t xml:space="preserve">Tabela </w:t>
       </w:r>
@@ -966,7 +984,7 @@
           <w:t xml:space="preserve">1</w:t>
         </w:r>
       </w:fldSimple>
-      <w:bookmarkEnd w:id="9"/>
+      <w:bookmarkEnd w:id="10"/>
       <w:r>
         <w:br/>
       </w:r>
@@ -1170,11 +1188,11 @@
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc8" w:id="10"/>
+      <w:bookmarkStart w:name="_Toc9" w:id="11"/>
       <w:r>
         <w:t xml:space="preserve">O acolhimento como prática clínica</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="10"/>
+      <w:bookmarkEnd w:id="11"/>
     </w:p>
     <w:p>
       <w:r>
@@ -1329,11 +1347,11 @@
       <w:pPr>
         <w:pStyle w:val="Heading1"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc9" w:id="11"/>
+      <w:bookmarkStart w:name="_Toc10" w:id="12"/>
       <w:r>
         <w:t xml:space="preserve">Considerações finais</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="11"/>
+      <w:bookmarkEnd w:id="12"/>
     </w:p>
     <w:p>
       <w:r>
@@ -1351,11 +1369,11 @@
         <w:pStyle w:val="TituloSemNumero"/>
         <w:pageBreakBefore/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc10" w:id="12"/>
+      <w:bookmarkStart w:name="_Toc11" w:id="13"/>
       <w:r>
         <w:t xml:space="preserve">Referências</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="12"/>
+      <w:bookmarkEnd w:id="13"/>
     </w:p>
     <w:p>
       <w:pPr>

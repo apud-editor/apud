@@ -56,7 +56,7 @@ import {
 import { ehCitacao, ehTexto, type Figura, type Imagem, type Tabela, type Trecho } from "../documento/modelo";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, mapaDaGrade } from "../documento/tabela";
 import type { FormaResolvida } from "../forma";
-import type { FormaDaIlustracao } from "../forma/ilustracoes";
+import { larguraDaArea, type FormaDaIlustracao } from "../forma/ilustracoes";
 import { emPontos, mesmaMedida, type Destaque } from "../forma/medidas";
 import { fiosDaTabela, larguraDasColunas } from "../forma/tabelas";
 import { larguraPadrao } from "../conversor/elementos";
@@ -153,8 +153,7 @@ function numeroDaLegenda(b: Figura | Tabela, c: ContextoDasIlustracoes): Paragra
 }
 
 /** Os recuos que deixam um parágrafo na largura da ilustração (ABNT): a sobra dos dois lados (no meio) ou à direita. */
-function naLargura(larguraCm: number | undefined, f: FormaDaIlustracao, c: ContextoDasIlustracoes): ParagrafoDoWord {
-  const texto = c.forma.ilustracoes.larguraDoTexto;
+function naLargura(larguraCm: number | undefined, f: FormaDaIlustracao, c: ContextoDasIlustracoes, texto: number): ParagrafoDoWord {
   if (larguraCm === undefined || !c.forma.ilustracoes.naLarguraDaIlustracao || larguraCm >= texto - 0.005) return {};
   const sobra = twipsDeCm(texto - larguraCm);
   return { indent: { firstLine: 0, ...(f.centralizada ? { left: Math.round(sobra / 2), right: sobra - Math.round(sobra / 2) } : { left: 0, right: sobra }) } };
@@ -200,7 +199,9 @@ function rodape(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustrac
     const corpo = [...nota, ...(nota.length && fonte.length ? [new TextRun(" ")] : []), ...fonte];
     return corpo.length ? [paragrafo([new TextRun({ text: il.rotuloDaNota, ...destaqueEscrito(il.destaqueDoRotuloDaNota) }), new TextRun(" "), ...corpo])] : [];
   }
-  return [...(fonte.length ? [paragrafo([new TextRun(`${il.rotuloDaFonte} `), ...fonte])] : []), ...(nota.length ? [paragrafo(nota)] : [])];
+  // O rótulo entra como texto antes da fonte: a chamada sobrescrita cola nele ("Fonte:¹"), como no PDF (6c).
+  const comRotulo = !b.fontePropria && temTexto(b.fonte) ? corrido([{ texto: `${il.rotuloDaFonte} ` }, ...b.fonte], semTermos(c.escrita)) : [new TextRun(`${il.rotuloDaFonte} `), ...fonte];
+  return [...(fonte.length ? [paragrafo(comRotulo)] : []), ...(nota.length ? [paragrafo(nota)] : [])];
 }
 
 /** O parágrafo de 1 pt que leva o espaço antes ou depois de uma tabela na ponta da ilustração. */
@@ -234,14 +235,14 @@ function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDas
 /** A figura: a identificação, a imagem e a fonte, na ordem do modelo. */
 export function figuraNoWord(b: Figura, c: ContextoDasIlustracoes): PecaDaIlustracao[] {
   const f = c.forma.ilustracoes.doBloco(b);
-  const il = c.forma.ilustracoes;
   const imagem = c.imagens.get(b.imagem);
-  const porcentagem = b.largura ?? larguraPadrao(imagem, il.larguraDoTexto);
-  const larguraCm = (il.larguraDoTexto * porcentagem) / 100;
+  const area = larguraDaArea(b, c.forma);
+  const porcentagem = b.largura ?? larguraPadrao(imagem, area);
+  const larguraCm = (area * porcentagem) / 100;
   // A ordem das citações e das notas é a da leitura: o título, a fonte, a nota (textosDosBlocos).
   const titulo = tituloDaLegenda(b, c);
   const embaixo = rodape(b, f, c);
-  const recuos = naLargura(larguraCm, f, c);
+  const recuos = naLargura(larguraCm, f, c, area);
   const daLegenda = { ...legenda(b, f, c, titulo), ...recuos };
   const daImagem: ParagrafoDoWord = { style: ESTILOS.imagem, alignment: f.centralizada ? AlignmentType.CENTER : AlignmentType.LEFT, children: imagemDaFigura(imagem, larguraCm, c) };
   const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
@@ -291,9 +292,18 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
   const titulo = tituloDaLegenda(b, c);
   const grade = gradeDaTabela(b, c, f);
   const embaixo = rodape(b, f, c);
-  const largura = larguraDasColunas(b, forma.modelo);
-  const larguraCm = largura.forma === "fixa" ? largura.total : largura.ajuste === "largura do texto" ? il.larguraDoTexto : undefined;
+  // As larguras escolhidas são da largura do texto; numa coluna (6c), da coluna, como no PDF.
+  const area = larguraDaArea(b, c.forma);
+  const escala = area / il.larguraDoTexto;
+  const naPagina = larguraDasColunas(b, forma.modelo);
+  const largura: typeof naPagina =
+    naPagina.forma === "fixa" ? { ...naPagina, colunas: naPagina.colunas.map((x) => x * escala), total: naPagina.total * escala } : naPagina;
+  const larguraCm = largura.forma === "fixa" ? largura.total : largura.ajuste === "largura do texto" ? area : undefined;
   const daLegenda = legenda(b, f, c, titulo);
+  // A largura da identificação numa linha só (6c): na largura do conteúdo, a tabela se estica até ela, como no PDF.
+  const n = c.numeros.get(b)!;
+  const textoDoTitulo = textoSimples(b.titulo, c.escrita);
+  const larguraDoTitulo = larguraDoTexto(il.tituloNaLinhaDeBaixo ? textoDoTitulo : `${n.rotulo} ${n.numeroEscrito}${textoDoTitulo ? il.separador + textoDoTitulo : ""}`, forma.texto.fonte, emPontos(forma.texto.tamanho));
   if (!colunas) return arrumar([daLegenda, ...embaixo], f, c);
   if (dentro) {
     // A identificação na linha de cima do cabeçalho, que se repete; a fonte na de baixo; as duas sem fios nem respiro dos lados.
@@ -312,12 +322,12 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
       });
     const linhas = [linhaSemFios([daLegenda], true, respiro(emPontos(forma.texto.tamanho))), ...grade.linhas()];
     if (embaixo.length) linhas.push(linhaSemFios(embaixo.map((p) => ({ ...p, alignment: alinhamento(f.legenda.alinhamentoDaFonte) })), false, 0));
-    return arrumar([grade.tabela(linhas, largura, f)], f, c);
+    return arrumar([grade.tabela(linhas, largura, f, larguraDoTitulo)], f, c);
   }
-  const recuos = naLargura(larguraCm, f, c);
+  const recuos = naLargura(larguraCm, f, c, area);
   const legendaNaLargura = { ...daLegenda, ...recuos };
   const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
-  const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo), largura, f);
+  const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo), largura, f, larguraDoTitulo);
   if (f.legenda.identificacaoEmbaixo) {
     legendaNaLargura.spacing = { ...legendaNaLargura.spacing, before: respiro(emPontos(forma.texto.tamanho)) };
     return arrumar([tabela, legendaNaLargura, ...rodapes], f, c);
@@ -394,10 +404,10 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
       return new TableRow({ ...(l < b.cabecalho ? { tableHeader: true } : {}), cantSplit: true, children: celulas });
     });
   /** A tabela do Word: a largura (fixa, a do texto ou a do conteúdo), o lugar e o respiro das células. */
-  const tabela = (rows: TableRow[], largura: ReturnType<typeof larguraDasColunas>, fd: FormaDaIlustracao) => {
+  const tabela = (rows: TableRow[], largura: ReturnType<typeof larguraDasColunas>, fd: FormaDaIlustracao, larguraDoTitulo = 0) => {
     const lado = twipsDePontos(0.4 * tamanho);
     const cima = twipsDePontos(0.15 * tamanho);
-    const texto = twipsDeCm(forma.ilustracoes.larguraDoTexto);
+    const texto = twipsDeCm(larguraDaArea(b, c.forma));
     // A largura de partida de cada coluna (o Word refaz a conta com o AutoAjuste): a do texto mais longo das
     // células dela que não se juntam para o lado, mais o respiro dos dois lados.
     const naturais = Array.from({ length: colunas }, (_, k) =>
@@ -413,6 +423,10 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
       return de.map((x) => Math.floor((x * alvo) / soma));
     };
     const soma = naturais.reduce((a, x) => a + x, 0);
+    // A identificação mais larga que as colunas (6c): como no PDF, as colunas ficam iguais e a tabela vai até a
+    // largura dela (sem passar da do texto). Sem isso, ela quebra numa linha a mais dentro da tabela.
+    const titulo = Math.min(texto, twipsDePontos(larguraDoTitulo));
+    const doConteudo = titulo > soma && colunas > 0 ? Array.from({ length: colunas }, () => Math.ceil(titulo / colunas)) : soma > texto ? proporcional(texto, naturais) : naturais;
     // Na largura do texto: a primeira coluna no tamanho do conteúdo (até deixar 3 em às outras), as outras divididas.
     const primeira = Math.min(naturais[0] ?? 0, texto - (colunas - 1) * twipsDePontos(3 * tamanho));
     const doTexto = colunas > 1 ? [primeira, ...Array.from({ length: colunas - 1 }, () => Math.floor((texto - primeira) / (colunas - 1)))] : [texto];
@@ -421,7 +435,7 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
         ? { width: { size: twipsDeCm(largura.total), type: WidthType.DXA }, columnWidths: largura.colunas.map(twipsDeCm), layout: TableLayoutType.FIXED }
         : largura.ajuste === "largura do texto"
           ? { width: { size: 100, type: WidthType.PERCENTAGE }, columnWidths: doTexto, layout: TableLayoutType.AUTOFIT }
-          : { width: { size: 0, type: WidthType.AUTO }, columnWidths: soma > texto ? proporcional(texto, naturais) : naturais, layout: TableLayoutType.AUTOFIT };
+          : { width: { size: 0, type: WidthType.AUTO }, columnWidths: doConteudo, layout: TableLayoutType.AUTOFIT };
     return new Table({
       rows,
       ...medidas,

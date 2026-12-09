@@ -9,7 +9,7 @@
 // pelo conversor de verdade.
 
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { criarMotor, citacoesDoTexto, origemDasCitacoes } from "../src/citacoes/motor";
@@ -317,6 +317,27 @@ export function documentoDeProva(): { documento: Documento; escritas: string[] }
 }
 
 /**
+ * Um trabalho de testes/artigos como documento do Apud: o texto e as fontes
+ * da pasta, as imagens dela e, quando houver um abertura.json (6c), os dados
+ * do trabalho e a Abertura. O tipo do trabalho.json vale por último.
+ */
+export function documentoDoArtigo(dir: string): { documento: Documento; escritas: string[] } {
+  const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as { tipo?: Documento["dados"]["tipo"] };
+  const r = documentoDoTexto(
+    readFileSync(join(dir, "artigo.md"), "utf8"),
+    JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[],
+    dir,
+  );
+  let documento = r.documento;
+  if (existsSync(join(dir, "abertura.json"))) {
+    const { dados, abertura } = JSON.parse(readFileSync(join(dir, "abertura.json"), "utf8")) as Pick<Documento, "dados" | "abertura">;
+    documento = { ...documento, dados, abertura };
+  }
+  if (trabalho.tipo) documento.dados = { ...documento.dados, tipo: trabalho.tipo };
+  return { ...r, documento };
+}
+
+/**
  * O documento com a Abertura que um trabalho começado nesta norma teria: só
  * os elementos que o modelo pede ("existe: sim"). O documento de prova e o
  * trabalho de teste têm na Abertura os elementos das duas normas (capa e
@@ -404,6 +425,8 @@ export function gradeDaFormaCurta(dados: string, cabecalho = 1, celula: (texto: 
         return celula(resto);
       });
     });
+  // O ";" separa as linhas: um ";" dentro da célula (uma citação de duas obras) quebraria a linha sem aviso.
+  if (linhas.some((l) => l.length !== linhas[0].length)) throw new Error(`a tabela “${dados.slice(0, 40)}…” tem linhas com números diferentes de células (um “;” dentro de uma célula?)`);
   const grade: GradeDaTabela = { linhas, cabecalho, ...(juncoes.length ? { juncoes } : {}), ...(alinhamentos.length ? { alinhamentos } : {}), ...(fios.length ? { fios } : {}) };
   const erro = conferirGrade(grade);
   if (erro) throw new Error(`a tabela “${dados.slice(0, 40)}…” está errada: ${erro}`);

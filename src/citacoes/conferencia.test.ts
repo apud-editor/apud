@@ -2,7 +2,8 @@
 // (scripts/conferencia-casos.ts) num trabalho começado na ABNT, trocado para a
 // APA e de volta pelo mesmo caminho da tela (trocarOModelo, a lista de modelos
 // da tela). Confere a ida e volta, cada norma por si (o gabarito,
-// testes/conferencia/gabarito.txt) e que nada vaza de uma norma para a outra.
+// testes/conferencia/gabarito.txt), que nada vaza de uma norma para a outra e,
+// desde a 6c, que o Word tem o mesmo texto do PDF em cada caso.
 // Como acrescentar um caso: documentos/estado/5g-1.md.
 
 import { readFileSync } from "node:fs";
@@ -15,6 +16,7 @@ import {
   documentoDoCaso,
   gabaritoDeAgora,
   lerGabaritoGravado,
+  MESMO_TEXTO,
   modeloDoEstiloPronto,
   modelosDaPasta,
   normaDaVariante,
@@ -25,6 +27,7 @@ import {
   VARIANTES_NUMERICAS,
   trabalhoNaAbnt,
   trocarEReabrir,
+  wordConfereComOPdf,
   type ModelosDaConferencia,
 } from "../../scripts/conferencia-lib";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
@@ -73,10 +76,36 @@ describe("a conferência ABNT ↔ APA (5g-1)", () => {
     expect(modelos.apa).toEqual(pasta.apa);
   });
 
-  it("cada caso sai como o gabarito, nas duas normas (testes/conferencia/gabarito.txt; npm run conferencia)", () => {
+  it("cada caso sai como o gabarito, nas duas normas, no PDF e no Word (testes/conferencia/gabarito.txt; npm run conferencia)", async () => {
     const gravado = lerGabaritoGravado();
     expect(gravado, "falta testes/conferencia/gabarito.txt (npm run conferencia -- --gravar)").toBeDefined();
-    expect(casosQueMudaram(gravado!, gabaritoDeAgora(modelos))).toEqual([]);
+    expect(casosQueMudaram(gravado!, await gabaritoDeAgora(modelos))).toEqual([]);
+  });
+
+  it("no Word, cada caso tem o mesmo texto do PDF, em todas as normas e variantes (6c)", () => {
+    // Do gabarito: cada seção do Word com o texto dela, e a do PDF de antes.
+    const secoes = lerGabaritoGravado()!.split(/\n(?=--- |=== )/);
+    let conferidas = 0;
+    secoes.forEach((s, i) => {
+      const [cabeca, ...corpo] = s.split("\n");
+      if (!cabeca.endsWith(", no Word")) return;
+      const pdf = secoes[i - 1].split("\n").slice(1).filter((l) => !l.startsWith("! ")).join("\n").trim();
+      const word = corpo.join("\n").trim();
+      conferidas++;
+      if (word === MESMO_TEXTO) return;
+      expect(wordConfereComOPdf(pdf, word), `${cabeca}:\n--- no PDF\n${pdf}\n--- no Word\n${word}`).toBe(true);
+    });
+    expect(conferidas).toBeGreaterThan(500);
+  });
+
+  it("o que o PDF deixa em aberto e o Word fecha: a forma da latina, o número do “ref.” e as aspas do outro idioma (6c)", () => {
+    const pdf = "Logo[nota: *Ibid.*, p. 20. | em outra página: SILVA, 2019, p. 20.]. De novo[nota: SILVA, ref. {o número da nota 1}, p. 16.]. É {fr: \"le soin\"}.";
+    expect(wordConfereComOPdf(pdf, "Logo[nota: *Ibid.*, p. 20.]. De novo[nota: SILVA, ref. 1, p. 16.]. É {fr: « le soin »}.")).toBe(true);
+    expect(wordConfereComOPdf(pdf, "Logo[nota: SILVA, 2019, p. 20.]. De novo[nota: SILVA, ref. 12, p. 16.]. É {fr: “le soin”}.")).toBe(true);
+    // Uma terceira forma, um número que não é número ou outro texto: diferença.
+    expect(wordConfereComOPdf(pdf, "Logo[nota: *Id.*, p. 20.]. De novo[nota: SILVA, ref. 1, p. 16.]. É {fr: « le soin »}.")).toBe(false);
+    expect(wordConfereComOPdf(pdf, "Logo[nota: *Ibid.*, p. 20.]. De novo[nota: SILVA, ref. ?, p. 16.]. É {fr: « le soin »}.")).toBe(false);
+    expect(wordConfereComOPdf("Fonte:^{1}", "Fonte: ^{1}")).toBe(false);
   });
 
   describe("a ida e volta: ABNT → APA → ABNT dá o mesmo código e o mesmo .apud", () => {

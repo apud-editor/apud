@@ -75,6 +75,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="TituloForaDoSumario"/>
+        <w:spacing w:before="0"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">Resumo</w:t>
@@ -135,7 +136,7 @@
     </w:p>
     <w:p>
       <w:pPr>
-        <w:spacing w:after="552"/>
+        <w:spacing w:after="552" w:before="0"/>
         <w:ind w:firstLine="0"/>
         <w:jc w:val="center"/>
       </w:pPr>
@@ -185,6 +186,20 @@
       </w:r>
       <w:r>
         <w:t xml:space="preserve"> welcoming, mental health, internship, Psychology</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+        <w:numPr>
+          <w:ilvl w:val="0"/>
+          <w:numId w:val="0"/>
+        </w:numPr>
+        <w:spacing w:before="0"/>
+        <w:outlineLvl w:val="9"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">O acolhimento em saúde mental: relato de uma experiência de estágio</w:t>
       </w:r>
     </w:p>
     <w:p>

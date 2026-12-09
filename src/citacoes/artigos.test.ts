@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import {
   carregarNorma,
   compararComGabarito,
+  documentoDoArtigo,
   documentoDoTexto,
   lerGabarito,
   lerTextoComCitacoes,
@@ -25,9 +26,7 @@ describe("artigos de teste", () => {
   for (const pasta of readdirSync(PASTA, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "saida")) {
     const dir = join(PASTA, pasta.name);
     const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8"));
-    const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
-    const lido = documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), referencias);
-    if (trabalho.tipo) lido.documento.dados.tipo = trabalho.tipo;
+    const lido = documentoDoArtigo(dir);
 
     it(`${pasta.name}: as chamadas e a lista saem iguais ao gabarito conferido`, () => {
       const resultado = rodarTrabalho(lido, normaDoArtigo(trabalho).norma);

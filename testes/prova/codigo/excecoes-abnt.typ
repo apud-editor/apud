@@ -2,7 +2,7 @@
 #set page(
   paper: "a4",
   margin: (left: 3cm, top: 3cm, right: 2cm, bottom: 2cm),
-  foreground: context place(top + right, dx: -2cm, dy: 2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))),
+  foreground: context { let i = query(<apud-texto>); if i.len() == 0 or here().page() >= i.first().location().page() { place(top + right, dx: -2cm, dy: 2cm, text(size: 10pt, top-edge: "cap-height", bottom-edge: "baseline", counter(page).display("1"))) } },
 )
 #set text(font: ("Times New Roman", "Liberation Serif"), size: 12pt, lang: "pt", region: "BR", top-edge: 0.8em, bottom-edge: -0.35em, hyphenate: false, overhang: false)
 #set par(justify: true, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
@@ -41,6 +41,30 @@
   corpo
 })))
 
+#align(center, heading(level: 1, numbering: none, outlined: false)[RESUMO])
+#{
+  set text(lang: "pt", region: "BR")
+  set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
+  [Este artigo analisa como a população em situação de rua é constituída nos decretos verbais dos prefeitos da região da Foz do Rio Itajaí\-Açu\, em Santa Catarina\, em 2025\. Com a Análise de Práticas Discursivas\, foram examinados 41 pronunciamentos públicos\, entrevistas\, reportagens e conteúdos de mídias institucionais\, organizados em três categorias\: sujeito\, ofertas de atendimento e benefícios\. Os resultados mostram que os gestores descrevem essa população por juízos morais e associações com drogas\, desordem e insegurança\, e apresentam casas de passagem\, auxílio\-passagem\, internações e campanhas contra a esmola como cuidado\. Conclui\-se que a linguagem da assistência legitima práticas de higienização\, exclusão e institucionalização\.]
+  parbreak()
+  v(1 * 1.15em)
+  set par(first-line-indent: (amount: 0pt, all: true))
+  [#strong[Palavras\-chave\:] população em situação de rua\; políticas públicas\; práticas discursivas\; Psicologia\.]
+}
+
+#align(center, block(below: 1.725em)[#strong[“Not here on the street”\: homeless people in the mayors’ verbal decrees in the Foz do Rio Itajaí\-Açu region]])
+#align(center, heading(level: 1, numbering: none, outlined: false)[ABSTRACT])
+#{
+  set text(lang: "en")
+  set par(justify: true, leading: 0em, spacing: 0em, first-line-indent: (amount: 0pt, all: true))
+  [This article analyzes how homeless people are constituted in the verbal decrees of the mayors of the Foz do Rio Itajaí\-Açu region\, in Santa Catarina\, Brazil\, in 2025\. Using the Analysis of Discursive Practices\, 41 public statements\, interviews\, news reports and institutional media contents were examined and organized into three categories\: subject\, care offers and benefits\. The results show that the officials describe this population through moral judgments and associations with drugs\, disorder and insecurity\, and present shelters\, bus tickets\, hospitalizations and campaigns against almsgiving as care\. The language of assistance legitimizes practices of social cleansing\, exclusion and institutionalization\.]
+  parbreak()
+  v(1 * 1.15em)
+  set par(first-line-indent: (amount: 0pt, all: true))
+  [#strong[Keywords\:] homeless people\; public policies\; discursive practices\; Psychology\.]
+}
+
+#metadata("texto") <apud-texto>
 #[
 #show heading: it => {
   set par(justify: false, first-line-indent: 0pt)
@@ -79,6 +103,35 @@ Na região catarinense da Foz do Rio Itajaí\-açu\, foco deste trabalho\, há e
 #set par(justify: false, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
 Em levantamento mais recente\, o Ministério Público de Santa Catarina \(MPSC\) identificou\, em 2025\, 11\.588 pessoas em situação de rua cadastradas no CadÚnico em todo o estado\. Na região da Foz do Rio Itajaí\-açú\, foram registradas 1\.675 pessoas\, sendo que\, somente em Balneário Camboriú\, o número de cadastrados chegou a 481\, representando um aumento expressivo em relação aos 92 cadastros no levantamento de 2019 #metadata("apud-obra")\(Ministério Público de Santa Catarina\, 2025\)\. Entretanto\, pode\-se supor que a quantidade real seja consideravelmente maior\, já que a ocorrência de subnotificações pelas prefeituras e o uso limitado do CadÚnico por esses municípios\, dificultam a realização de análises precisas acerca da possível saturação do sistema CadÚnico #metadata("apud-obra")\(Dias\; Migliari\, 2022\)\.
 ]
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, width: 100%)[#layout(espaco => {
+let grade(colunas, topo: true) = {
+  set par(leading: 0em, spacing: 0em)
+  let ultima = 4 + if topo { 1 } else { 0 }
+  table(columns: colunas, stroke: (x, y) => if y == ultima { (bottom: 0.5pt) } else { none }, inset: (x: 0.4em, y: 0.15em), align: (x, y) => if y < 2 { center } else if x == 0 { left } else { center },
+    table.header(repeat: true, ..if topo { (table.cell(colspan: 3, align: left, inset: (x: 0pt, top: 0pt, bottom: 0.575em))[#set par(leading: 0.575em, spacing: 0.575em); Tabela 1 – Pessoas em situação de rua cadastradas no CadÚnico em Santa Catarina #context {
+  let ini = locate(<apud-tabela-1-inicio>).page()
+  let fim = locate(<apud-tabela-1-fim>).page()
+  let aqui = here().page()
+  if ini != fim {
+    block(above: 0.575em, below: 0pt, width: 100%, align(right, if aqui == ini [\(continua\)] else if aqui == fim [\(conclusão\)] else [\(continuação\)]))
+  }
+}],) } else { () }, table.hline(stroke: 0.5pt), [Lugar], [2019], [2025], table.hline(stroke: 0.5pt),),
+    [#metadata(none)<apud-tabela-1-inicio>Santa Catarina], [3\.640], [11\.588], [Foz do Rio Itajaí\-Açu], [–], [1\.675], [Itajaí], [301], [–], [#metadata(none)<apud-tabela-1-fim>Balneário Camboriú], [92], [481],
+    table.cell(colspan: 3, inset: 0pt, breakable: false)[],
+  )
+}
+  let natural = measure(grade((auto,) * 3, topo: false), width: espaco.width).width
+  let doTitulo = measure([Tabela 1 – Pessoas em situação de rua cadastradas no CadÚnico em Santa Catarina], width: espaco.width).width
+  let largura = calc.min(calc.max(natural, doTitulo), espaco.width)
+  let final = if doTitulo > natural { grade((1fr,) * 3) } else { grade((auto,) * 3) }
+  align(center, block(width: largura)[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 0pt, final)
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Santa Catarina \(2019\) e Ministério Público de Santa Catarina \(2025\)]
+])
+})]
 
 #[
 #set par(justify: false, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
@@ -164,7 +217,7 @@ Para fins da presente análise\, o material foi organizado em três categorias c
 
 #[
 #set par(justify: false, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
-O corpus da pesquisa é composto por 41 decretos verbais\, reunindo pronunciamentos oficiais\, entrevistas\, reportagens e conteúdos veiculados em mídias institucionais e redes sociais\. Vale ressaltar que\, embora o município de Navegantes integre o recorte territorial definido para a análise\, não foram encontrados decretos verbais relevantes dos gestores municipais sobre a população em situação de rua\. Por essa razão\, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú\, Camboriú\, Itajaí e Itapema\. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação\. Embora tenham sido organizadas analiticamente em três categorias\, essas dimensões aparecem de forma articulada no corpus\. Desse modo\, a análise busca evidenciar como os decretos verbais produzem uma cadeia discursiva que vai da definição do sujeito à legitimação das formas de intervenção\, revelando os sentidos atribuídos à situação de rua e às responsabilidades do poder público municipal\.
+O corpus da pesquisa é composto por 41 decretos verbais\, reunindo pronunciamentos oficiais\, entrevistas\, reportagens e conteúdos veiculados em mídias institucionais e redes sociais\. Vale ressaltar que\, embora o município de Navegantes integre o recorte territorial definido para a análise\, não foram encontrados decretos verbais relevantes dos gestores municipais sobre a população em situação de rua\.#footnote[Navegantes integra o recorte territorial da análise\, mas não teve\, em 2025\, decretos verbais relevantes sobre a população em situação de rua\.] Por essa razão\, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú\, Camboriú\, Itajaí e Itapema\. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação\. Embora tenham sido organizadas analiticamente em três categorias\, essas dimensões aparecem de forma articulada no corpus\. Desse modo\, a análise busca evidenciar como os decretos verbais produzem uma cadeia discursiva que vai da definição do sujeito à legitimação das formas de intervenção\, revelando os sentidos atribuídos à situação de rua e às responsabilidades do poder público municipal\.
 ]
 
 #[
@@ -484,6 +537,14 @@ Este trabalho buscou analisar os modos como a população em situação de rua �
 #set par(justify: false, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))
 A própria distribuição temporal dos pronunciamentos reforça essa leitura\, ao revelar que as manifestações não ocorrem de maneira uniforme ao longo do ano\. Observou\-se maior concentração em fevereiro\, com 8 manifestações\, seguido por junho\, com 6\, e janeiro\, com 5\. Em um nível intermediário\, aparecem os meses de maio\, outubro e novembro\, cada um com 4 manifestações\, enquanto março registra 3 e abril e dezembro\, 2 pronunciamentos cada\. Por fim\, os meses de julho\, agosto e setembro apresentam apenas 1 manifestação cada\. A concentração das falas em determinados meses\, sugere que o tema ganha maior visibilidade em períodos específicos do calendário municipal\, possivelmente associados às dinâmicas sazonais do turismo e à maior visibilidade pública da população em situação de rua nos espaços urbanos\.
 ]
+
+#block(above: 0.575em + 1 * 1.725em, below: 0.575em + 1 * 1.725em, breakable: false, width: 100%, align(center, block(width: 100%)[
+#set align(left)
+#set par(first-line-indent: 0pt, justify: false)
+#block(above: 0pt, below: 0.575em, sticky: true)[Gráfico 1 – Decretos verbais dos prefeitos por mês\, em 2025]
+#block(above: 0pt, below: 0pt)[#image("/imagens/0-af9b409b0b8c300c.png", width: 100%)]
+#block(above: 0em + 0.3em, below: 0pt)[#set text(size: 10pt); #set par(leading: 0em, spacing: 0em); Fonte\: Elaborado pelos autores \(2026\)]
+]))
 
 #[
 #set par(justify: false, leading: 0.575em, spacing: 0.575em, first-line-indent: (amount: 1.25cm, all: true))

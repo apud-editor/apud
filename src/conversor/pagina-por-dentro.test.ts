@@ -9,6 +9,7 @@ import { carregarNorma, modeloComImagemDeFundo, normaDoModeloDaPessoa } from "..
 import { CM, comImagemDeFundo, inicioDoTexto, LARGURA_A4, lerPdf, linhaDoAlto, linhaQueComeca, linhas, montar, raiz, textoDa, type PaginaDoPdf, type Pedaco } from "../../scripts/pdf-de-teste";
 import { documentoParaTypstComLista as documentoParaTypst } from "./com-lista";
 import { notasForaDoFlutuante } from "./typst";
+import { larguraPadrao } from "./elementos";
 import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import { readFileSync } from "node:fs";
 import { lerArquivo } from "../arquivos/formato";
@@ -164,6 +165,25 @@ describe("o texto em duas colunas (3n-1a, ideia 36)", () => {
     // A figura e a tabela marcadas flutuam (no alto ou no pé da página), por cima das duas colunas.
     const codigo = montar("abnt.txt", { ...noAlto, "Página › colunas": "duas" }, artigo(true), true).typst;
     expect(codigo.match(/#place\(auto, scope: "parent", float: true, clearance: [^)]+\)\[/g)).toHaveLength(2);
+  });
+
+  it("a figura sem largura escolhida, numa coluna, tem o tamanho natural sem passar da coluna (6c)", () => {
+    // A porcentagem vale sobre a coluna (o bloco fica dentro dela); antes, a largura padrão era contada sobre o
+    // texto inteiro, e a figura saía com a metade do tamanho natural.
+    // A imagem com 200 pixels de largura: 5,3 cm no tamanho natural.
+    const pequena = (d: Documento): Documento => {
+      const comColunas = artigo(false)(d);
+      const figura = comColunas.blocos.find((b) => b.tipo === "figura");
+      if (figura?.tipo !== "figura") throw new Error("a prova não tem figura");
+      return { ...comColunas, imagens: comColunas.imagens.map((i) => (i.id === figura.imagem ? { ...i, largura: 200, altura: 150 } : i)) };
+    };
+    const { doc, typst } = montar("abnt.txt", { ...noAlto, "Página › colunas": "duas" }, pequena, true);
+    const figura = doc.blocos.find((b) => b.tipo === "figura");
+    const imagem = doc.imagens.find((i) => figura?.tipo === "figura" && i.id === figura.imagem);
+    // ABNT: 16 cm de texto e 0,8 cm entre as colunas.
+    const naColuna = larguraPadrao(imagem, 7.6);
+    expect(naColuna).not.toBe(larguraPadrao(imagem, 16));
+    expect(typst).toContain(`block(width: ${naColuna}%)`);
   });
 
   it("depois de uma Abertura que fecha a folha (o TCC), as colunas começam na página seguinte, sem página vazia", async () => {

@@ -38,8 +38,10 @@ import { elementosQueSaem, paginasDaAbertura } from "../src/forma/folhas-da-aber
 import { CASOS, conversorDosCasos, primeiraDiferenca } from "./codigo-lib";
 import { comApendicesEAnexos } from "./abertura-de-prova";
 import { comIndiceRemissivo } from "./indice-de-prova";
-import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, normaDoArtigo, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
-import type { Referencia, TipoDeTrabalho } from "../src/documento/modelo";
+import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoArtigo, estilosDoApud, normaDoArtigo, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
+import { lerArquivo } from "../src/arquivos/formato";
+import { normaDoTrabalho } from "../src/modelos/norma";
+import type { TipoDeTrabalho } from "../src/documento/modelo";
 
 export const PASTA_DO_WORD = join(PASTA_PROVA, "word");
 
@@ -179,11 +181,25 @@ export function pedidoDoCaso(nome: string): Pedido {
 export function pedidoDoArtigo(pasta: string): Pedido {
   const dir = join(PASTA_TESTES, "artigos", pasta);
   const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as Parameters<typeof normaDoArtigo>[0] & { nome: string; tipo?: TipoDeTrabalho };
-  const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
-  const { documento } = documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), referencias, dir);
-  if (trabalho.tipo) documento.dados.tipo = trabalho.tipo;
+  const { documento } = documentoDoArtigo(dir);
   const { norma } = normaDoArtigo(trabalho);
   return { doc: documento, modelo: norma.modelo, opcoes: { titulo: trabalho.nome, csl: norma.csl } };
+}
+
+/**
+ * Um trabalho de testes/artigos lido do .apud gravado (6c), como a pessoa o
+ * abre no Apud e exporta: o documento, a cópia do modelo e as escolhas que o
+ * arquivo guarda.
+ */
+export function pedidoDoApud(pasta: string): Pedido {
+  const dir = join(PASTA_TESTES, "artigos", pasta);
+  const { arquivo } = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as { arquivo: string };
+  const lido = lerArquivo(readFileSync(join(dir, arquivo), "utf8"));
+  if (!lido.ok) throw new Error(`o .apud de ${pasta} não abriu: ${lido.erro}`);
+  const t = lido.trabalho;
+  const norma = normaDoTrabalho(t.modelo, estilosDoApud(), t.ajustes[t.modelo.identificacao.nome] ?? {});
+  if (norma.problemas.length) throw new Error(`a norma do .apud de ${pasta} tem problemas`);
+  return { doc: t.documento, modelo: norma.modelo, opcoes: { titulo: t.nome, csl: norma.csl } };
 }
 
 /** O documento de prova num modelo com ajustes (os casos só do Word). */
@@ -243,8 +259,8 @@ export const CASOS_DO_WORD: CasoDoWord[] = [
   })),
   {
     nome: "artigo-tcc-saude-vancouver",
-    descricao: "o TCC de saúde em ABNT com o estilo Vancouver (numérico, com o número sobrescrito colado)",
-    gabarito: () => gabaritoDo(pedidoDoArtigo("tcc-saude-vancouver")),
+    descricao: "o TCC de saúde em ABNT com o estilo Vancouver (numérico, com o número sobrescrito colado), lido do .apud gravado (6c): a capa, a folha de rosto, os resumos, as listas de ilustrações e de tabelas, o sumário, uma tabela com a fonte e uma figura sem largura escolhida",
+    gabarito: () => gabaritoDo(pedidoDoApud("tcc-saude-vancouver")),
   },
   // 6b-1c: as páginas que vêm de um PDF, desenhadas numa imagem, e o sumário.
   {

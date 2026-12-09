@@ -10,8 +10,10 @@
   As referências estão em referencias.json. O comando "npm run artigos" monta o
   .apud e o PDF e compara com o original (original-abnt.txt).
 
-  Fica de fora o bloco de abertura da UNIVALI (escola, curso, título, área,
-  orientador e acadêmico), que ficou para depois da fase 3. As citações longas
+  Desde a 6c, a Abertura (o título, os autores, o resumo e o abstract) vem de
+  abertura.json, e o texto tem uma nota, uma tabela e uma figura. Os nomes
+  dos autores são de teste, e o gráfico (decretos-por-mes.png) foi desenhado
+  para o teste, com os 41 decretos do corpus. As citações longas
   são o bloco de citação longa (fase 3): o ponto final vai depois da chamada,
   como a ABNT pede, mesmo que o original o ponha antes.
 -->
@@ -29,6 +31,12 @@ Adensando essa compreensão acerca da gênese econômica do fenômeno, @silva200
 Na região catarinense da Foz do Rio Itajaí-açu, foco deste trabalho, há escassez de dados precisos sobre a PSR, uma vez que essa população não é incluída nos censos demográficos brasileiros realizados pelo Instituto Brasileiro de Geografia e Estatística (IBGE). Assim, pesquisas de contagem nacionais, estaduais e/ou municipais realizadas paralelamente tentam preencher essa lacuna [@arantes2017]. De acordo com levantamento realizado pela Secretaria de Desenvolvimento Social de Santa Catarina, em 2019 havia 3.640 pessoas em situação de rua cadastradas no Cadastro Único (CadÚnico) no estado. Entre os municípios da região da Foz do Rio Itajaí-açú, Itajaí e Balneário Camboriú apresentaram os maiores números, com 301 e 92 pessoas em situação de rua, respectivamente [@santacatarina2019].
 
 Em levantamento mais recente, o Ministério Público de Santa Catarina (MPSC) identificou, em 2025, 11.588 pessoas em situação de rua cadastradas no CadÚnico em todo o estado. Na região da Foz do Rio Itajaí-açú, foram registradas 1.675 pessoas, sendo que, somente em Balneário Camboriú, o número de cadastrados chegou a 481, representando um aumento expressivo em relação aos 92 cadastros no levantamento de 2019 [@mpsc2025]. Entretanto, pode-se supor que a quantidade real seja consideravelmente maior, já que a ocorrência de subnotificações pelas prefeituras e o uso limitado do CadÚnico por esses municípios, dificultam a realização de análises precisas acerca da possível saturação do sistema CadÚnico [@dias2022].
+
+::: tabela
+título: Pessoas em situação de rua cadastradas no CadÚnico em Santa Catarina
+dados: | Lugar | 2019 | 2025 | ; | Santa Catarina | 3.640 | 11.588 | ; | Foz do Rio Itajaí-Açu | – | 1.675 | ; | Itajaí | 301 | – | ; | Balneário Camboriú | 92 | 481 |
+fonte: @santacatarina2019 e @mpsc2025
+:::
 
 A subnotificação e a falta de dados consistentes sobre essa população refletem nas políticas públicas municipais, que frequentemente se manifestam por meio da criminalização e da repressão das pessoas em situação de rua por agentes públicos [@cavalcante2024]. Em Balneário Camboriú, por exemplo, há denúncias de indícios de tortura e violência durante abordagens, que são objeto de investigação pelo Ministério Público de Santa Catarina [@mpsc2024]. Segundo o Relatório da Missão do CNDH a Santa Catarina para Apurar Violações aos Direitos Humanos da População em Situação de Rua no Estado (2024):
 
@@ -70,7 +78,7 @@ Esses documentos são compreendidos como “decretos narrativos”, isto é, doc
 
 Para fins da presente análise, o material foi organizado em três categorias centrais: Sujeito, Ofertas de Atendimento e Benefícios. Essas categorias foram construídas a partir da recorrência temática observada nos documentos e da relevância discursiva dos enunciados para compreender como a população em situação de rua é nomeada, caracterizada e inserida nas políticas públicas municipais. Essa organização buscou identificar os sentidos produzidos pelos gestores municipais sobre quem é esse sujeito, quais problemas são associados à sua presença nos espaços urbanos e quais formas de intervenção são apresentadas como legítimas.
 
-O corpus da pesquisa é composto por 41 decretos verbais, reunindo pronunciamentos oficiais, entrevistas, reportagens e conteúdos veiculados em mídias institucionais e redes sociais. Vale ressaltar que, embora o município de Navegantes integre o recorte territorial definido para a análise, não foram encontrados decretos verbais relevantes dos gestores municipais sobre a população em situação de rua. Por essa razão, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú, Camboriú, Itajaí e Itapema. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação. Embora tenham sido organizadas analiticamente em três categorias, essas dimensões aparecem de forma articulada no corpus. Desse modo, a análise busca evidenciar como os decretos verbais produzem uma cadeia discursiva que vai da definição do sujeito à legitimação das formas de intervenção, revelando os sentidos atribuídos à situação de rua e às responsabilidades do poder público municipal.
+O corpus da pesquisa é composto por 41 decretos verbais, reunindo pronunciamentos oficiais, entrevistas, reportagens e conteúdos veiculados em mídias institucionais e redes sociais. Vale ressaltar que, embora o município de Navegantes integre o recorte territorial definido para a análise, não foram encontrados decretos verbais relevantes dos gestores municipais sobre a população em situação de rua.^[Navegantes integra o recorte territorial da análise, mas não teve, em 2025, decretos verbais relevantes sobre a população em situação de rua.] Por essa razão, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú, Camboriú, Itajaí e Itapema. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação. Embora tenham sido organizadas analiticamente em três categorias, essas dimensões aparecem de forma articulada no corpus. Desse modo, a análise busca evidenciar como os decretos verbais produzem uma cadeia discursiva que vai da definição do sujeito à legitimação das formas de intervenção, revelando os sentidos atribuídos à situação de rua e às responsabilidades do poder público municipal.
 
 ## A construção do sujeito nos decretos verbais
 
@@ -203,6 +211,13 @@ Nesse processo, o vocabulário da proteção, da recuperação, da dignidade e d
 Este trabalho buscou analisar os modos como a população em situação de rua é constituída nos decretos verbais de gestores municipais, observando especialmente as formas de nomeação do sujeito, as justificativas mobilizadas para a intervenção estatal e os sentidos atribuídos às ofertas de atendimento e benefícios. A partir do material analisado, foi possível identificar que tais pronunciamentos participam ativamente da produção de sentidos sobre quem são essas pessoas, quais problemas elas representam para a cidade e quais respostas públicas seriam consideradas legítimas.
 
 A própria distribuição temporal dos pronunciamentos reforça essa leitura, ao revelar que as manifestações não ocorrem de maneira uniforme ao longo do ano. Observou-se maior concentração em fevereiro, com 8 manifestações, seguido por junho, com 6, e janeiro, com 5. Em um nível intermediário, aparecem os meses de maio, outubro e novembro, cada um com 4 manifestações, enquanto março registra 3 e abril e dezembro, 2 pronunciamentos cada. Por fim, os meses de julho, agosto e setembro apresentam apenas 1 manifestação cada. A concentração das falas em determinados meses, sugere que o tema ganha maior visibilidade em períodos específicos do calendário municipal, possivelmente associados às dinâmicas sazonais do turismo e à maior visibilidade pública da população em situação de rua nos espaços urbanos.
+
+::: figura
+espécie: gráfico
+título: Decretos verbais dos prefeitos por mês, em 2025
+imagem: decretos-por-mes.png
+fonte: Elaborado pelos autores (2026)
+:::
 
 No primeiro eixo da análise, verificou-se que a população em situação de rua é frequentemente representada por meio de categorias atravessadas por juízos morais, estigmas e associações com uso de drogas, transtorno mental, desordem urbana, insegurança e incômodo aos demais cidadãos. Sintomático desse enquadramento é o fato de que, nos registros audiovisuais analisados, raramente se confere voz a esse sujeito para narrar sua própria condição, de modo que sua existência é invariavelmente pautada, descrita e traduzida pelo olhar de terceiros. Ainda que apareça, em alguns momentos, sob a linguagem da vulnerabilidade e da necessidade de cuidado, esse sujeito é também classificado como alguém que recusa ajuda, permanece na rua por comodidade ou representa risco à ordem pública. Assim, os decretos verbais produzem uma diferenciação interna entre aqueles considerados merecedores de acolhimento e aqueles enquadrados como resistentes, perigosos ou indesejáveis.
 

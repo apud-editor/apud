@@ -1,8 +1,47 @@
 ---
+title: "“Aqui na rua, não”"
+subtitle: "a produção de subjetividades nos decretos narrativos sobre a população em situação de rua"
+author:
+  - "Helena Duarte Vieira"
+  - "Tiago Moreira Bastos"
+date: "2026"
 lang: "pt-BR"
+instituicao: "Universidade do Vale do Itajaí"
+curso: "Departamento de Psicologia"
+cidade: "Itajaí"
 ---
 
+# Resumo
+
+Este artigo analisa os decretos narrativos dos prefeitos da região da Foz do Rio Itajaí-Açu, em Santa Catarina, sobre a população em situação de rua. Com a Análise de Práticas Discursivas, foram examinados pronunciamentos públicos, entrevistas, reportagens e conteúdos de mídias institucionais de 2025. Os gestores descrevem essa população por juízos morais e apresentam as ofertas de atendimento e os benefícios como cuidado, enquanto as respostas se organizam pela provisoriedade, pela triagem e pelo afastamento dos centros urbanos. A linguagem da assistência legitima práticas de exclusão e de institucionalização.
+
+*Palavras-chave:* população em situação de rua, políticas públicas, práticas discursivas
+
+# Resumen
+
+**“Aquí en la calle, no”: la producción de subjetividades en los decretos narrativos sobre la población en situación de calle**
+
+Este artículo analiza los decretos narrativos de los alcaldes de la región de la Foz do Rio Itajaí-Açu, en Santa Catarina, sobre la población en situación de calle. Con el Análisis de Prácticas Discursivas, se examinaron declaraciones públicas, entrevistas, reportajes y contenidos de medios institucionales de 2025. Los gestores describen a esta población mediante juicios morales y presentan la atención y los beneficios como cuidado, mientras las respuestas se organizan por la provisionalidad, la selección y el alejamiento de los centros urbanos. El lenguaje de la asistencia legitima prácticas de exclusión y de institucionalización.
+
+*Palabras clave:* población en situación de calle, políticas públicas, prácticas discursivas
+
+# Abstract
+
+**“Not here on the street”: the production of subjectivities in the narrative decrees about homeless people**
+
+This article analyzes the narrative decrees of the mayors of the Foz do Rio Itajaí-Açu region, in Santa Catarina, Brazil, about homeless people. Using the Analysis of Discursive Practices, public statements, interviews, news reports and institutional media contents from 2025 were examined. The officials describe this population through moral judgments and present care offers and benefits as care, while the responses are organized by provisionality, screening and removal from urban centers. The language of assistance legitimizes practices of exclusion and institutionalization.
+
+*Keywords:* homeless people, public policies, discursive practices
+
 A população em situação de rua (PSR) é uma das manifestações mais cruéis da produção de subjetividades, resultante de uma combinação complexa de fatores econômicos, políticos e sociais, sendo um dos grupos que expressa mais fortemente a materialização da violência imposta pelo sistema capitalista sobre as vidas humanas (Medeiros, 2020; Silva, 2009). No Brasil, diante do crescimento substancial do número de pessoas que passam a utilizar ruas e espaços públicos como formas precárias e improvisadas de moradia, a presença da população em situação de rua, cada vez mais indissociável da paisagem urbana contemporânea, tem sido progressivamente incorporada ao imaginário social. Conforme levantamento realizado pelo Instituto de Pesquisa Econômica Aplicada (IPEA), observou-se um aumento significativo no número de PSR no Brasil ao longo da última década. Em 2012, esse número estimado era de 90.480 indivíduos, já em 2022 a estimativa era de 281.472 pessoas em situação de rua. Entre os anos de 2012 e 2022, o crescimento percentual dessa população foi de 211% (Natalino, 2023).
+
+**Figura 1**
+
+*Estimativa da população em situação de rua no Brasil, em 2012 e 2022*
+
+![Estimativa da população em situação de rua no Brasil, em 2012 e 2022](imagens/figura-1.png)
+
+*Nota.* Adaptado de Natalino (2023)
 
 Para além da naturalização desse fato no imaginário popular, percebe-se que o problema ainda ocupa um espaço muito limitado no âmbito das políticas públicas brasileiras (Monzelli, Navarro, & Cagnin, 2023). Conforme aponta Oliveira (2017), a existência de pessoas vivendo nas ruas das principais metrópoles do mundo passou a integrar as agendas das políticas públicas apenas na década de 1970. Cinco décadas depois, apesar dos avanços na garantia de direitos fundamentais, a partir da Constituição da República Federativa (Constituição da República Federativa do Brasil, 1988), ainda se percebe a falta de políticas públicas eficientes para essa população, mostrando a negligência do poder público na garantia de direitos do cidadão em situação de rua, que deve ter condições mínimas de sobrevivência asseguradas (Ceolin, Terra, & Carmona, 2020).
 
@@ -11,6 +50,19 @@ A insuficiência ou total ausência de direitos sociais para esse grupo populaci
 Na região catarinense da Foz do Rio Itajaí-Açu, foco deste trabalho, há escassez de dados precisos sobre a PSR, uma vez que essa população não é incluída nos censos demográficos brasileiros realizados pelo Instituto Brasileiro de Geografia e Estatística (IBGE). Assim, pesquisas de contagem nacionais, estaduais e/ou municipais realizadas paralelamente tentam preencher essa lacuna. De acordo com levantamento realizado pela Secretaria de Desenvolvimento Social de Santa Catarina, em 2019 havia 3.640 pessoas em situação de rua cadastradas no Cadastro Único (CadÚnico) no estado. Entre os municípios da região da Foz do Rio Itajaí-Açu, Itajaí e Balneário Camboriú apresentaram os maiores números, com 301 e 92 pessoas em situação de rua, respectivamente (Secretaria de Estado do Desenvolvimento Social de Santa Catarina, 2019).
 
 Em levantamento recente, o Ministério Público de Santa Catarina (MPSC) identificou, em 2025, 11.588 pessoas em situação de rua cadastradas no CadÚnico em todo o estado. Na região da Foz do Rio Itajaí-Açu, foram registradas 1.675 pessoas, sendo que, somente em Balneário Camboriú, o número de cadastrados chegou a 481, representando um aumento expressivo em relação aos 92 cadastros no levantamento de 2019 (Ministério Público de Santa Catarina, 2025). Entretanto, pode-se supor que a quantidade real seja consideravelmente maior, já que a ocorrência de subnotificações pelas prefeituras e o uso limitado do CadÚnico por esses municípios, dificultam a realização de análises precisas acerca da possível saturação do sistema CadÚnico (Dias & Migliari, 2022).
+
+**Tabela 1**
+
+*Pessoas em situação de rua cadastradas no CadÚnico em Santa Catarina*
+
+| Lugar | 2019 | 2025 |
+| --- | --- | --- |
+| Santa Catarina | 3.640 | 11.588 |
+| Foz do Rio Itajaí-Açu | – | 1.675 |
+| Itajaí | 301 | – |
+| Balneário Camboriú | 92 | 481 |
+
+*Nota.* Adaptado de Secretaria de Estado do Desenvolvimento Social de Santa Catarina (2019) e de Ministério Público de Santa Catarina (2025)
 
 A subnotificação e a falta de dados consistentes sobre essa população se refletem nas políticas públicas municipais, que frequentemente se manifestam por meio da criminalização e da repressão das pessoas em situação de rua por agentes públicos (Medeiros, 2020). Em Balneário Camboriú, por exemplo, há denúncias de indícios de tortura e violência durante abordagens, que foram objeto de investigação pelo Ministério Público de Santa Catarina (Ministério Público de Santa Catarina, 2024). Segundo o Relatório da Missão do CNDH a Santa Catarina para Apurar Violações aos Direitos Humanos da População em Situação de Rua no Estado (2024):
 
@@ -44,7 +96,9 @@ Esses documentos são compreendidos como “decretos narrativos”, isto é, doc
 
 Para fins da presente análise, o material foi organizado em três categorias centrais: Sujeito, Ofertas de Atendimento e Benefícios. Essas categorias foram construídas a partir da recorrência temática observada nos documentos e da relevância discursiva dos enunciados para compreender como a população em situação de rua é nomeada, caracterizada e inserida nas políticas públicas municipais. Essa organização buscou identificar os sentidos produzidos pelos gestores municipais sobre quem é esse sujeito, quais problemas são associados à sua presença nos espaços urbanos e quais formas de intervenção são apresentadas como legítimas.
 
-O corpus da pesquisa é composto por decretos narrativos, reunindo pronunciamentos oficiais, entrevistas, reportagens e conteúdos veiculados em mídias institucionais e redes sociais. Vale ressaltar que, embora o município de Navegantes integre o recorte territorial definido para a análise, não foram encontrados decretos narrativos relevantes dos gestores municipais sobre a população em situação de rua no período. Por essa razão, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú, Camboriú, Itajaí e Itapema. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação. Embora tenham sido organizadas analiticamente em três categorias, essas dimensões aparecem de forma articulada no corpus.
+O corpus da pesquisa é composto por decretos narrativos, reunindo pronunciamentos oficiais, entrevistas, reportagens e conteúdos veiculados em mídias institucionais e redes sociais. Vale ressaltar que, embora o município de Navegantes integre o recorte territorial definido para a análise, não foram encontrados decretos narrativos relevantes dos gestores municipais sobre a população em situação de rua no período.[^1] Por essa razão, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú, Camboriú, Itajaí e Itapema. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação. Embora tenham sido organizadas analiticamente em três categorias, essas dimensões aparecem de forma articulada no corpus.
+
+[^1]: Navegantes integra o recorte territorial da análise, mas não teve, em 2025, decretos narrativos relevantes sobre a população em situação de rua.
 
 ## A Construção Do Sujeito Nos Decretos Narrativos
 
@@ -285,7 +339,7 @@ Ugá, Vivian Domínguez. (2004). A categoria “pobreza” nas formulações de 
 Xepa, Alexandre \[\@xepaitapema\]. (2025, 10 de fevereiro). *Começamos a semana com ação! Nossa equipe da Abordagem Social está na orla nesta manhã para oferecer suporte a quem* \[Vídeo\]. Instagram. <https://www.instagram.com/reel/DF5ERRnRhZh/>
 
 <!-- ===== arquivos que vão junto ===== -->
-<!-- imagens: nenhuma -->
+<!-- imagens: imagens/figura-1.png (33536 bytes) -->
 <!-- obras do .bib: nenhuma -->
 <!-- .bib -->
 (não há)

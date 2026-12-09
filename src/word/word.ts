@@ -76,6 +76,7 @@ import {
   cabecalhoComTituloCurto,
   sobrenomeNoCabecalho,
   tituloCurtoDoTrabalho,
+  tituloRepetido,
 } from "../forma/abertura";
 import {
   elementosQueSaem,
@@ -122,9 +123,11 @@ import { TrocaDeAspas } from "../percurso/aspas";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
 import {
   blocosDentroDeParte,
+  correNoParagrafo,
   finalQueFalta,
   formasDosTitulos,
   numeroETexto,
+  semOFinal,
   temConteudo,
 } from "../percurso/titulos";
 import {
@@ -315,6 +318,18 @@ function inicioDepoisDasBrancas(
   });
 }
 
+/**
+ * O começo do texto, para a medição da Abertura (6c): o título, se o texto começa
+ * por um (no estilo dele, que fica com o parágrafo de baixo), e um parágrafo de
+ * duas linhas (o Word não deixa uma linha só no pé da página).
+ */
+function sondaDoTexto(primeiro: Bloco | undefined): ParagrafoDoWord[] {
+  return [
+    ...(primeiro?.tipo === "titulo" ? [{ style: ESTILOS.titulo(primeiro.nivel), children: [new TextRun("Título")] }] : []),
+    { children: [new TextRun("Texto"), new TextRun({ break: 1, text: "Texto" })] },
+  ];
+}
+
 /** O Word montado uma vez: o documento, as notas e o que o paginador precisa ver nele. */
 interface MontagemDoWord {
   documento: Document;
@@ -469,6 +484,18 @@ function montar(
       secoes.length && !daAbertura.texto.paginaNova
         ? secoes.length - 1
         : undefined;
+    // 6c: a sonda do começo do texto (o primeiro título e duas linhas), depois da folha ligada a ele, diz se o texto
+    // cabe na página em que a Abertura termina. Num documento à parte, com cópias das seções (a montagem as muda).
+    const sonda =
+      ligada !== undefined
+        ? documentoDasSecoes(
+            [
+              ...secoes.map((x) => ({ ...x, paragrafos: x.paragrafos.map((y) => (ehBlocoPronto(y) ? y : { ...y })) })),
+              { parte: "texto", quebra: "continua", paragrafos: sondaDoTexto(doc.blocos[0]) },
+            ],
+            {},
+          )
+        : undefined;
     const documento = documentoDasSecoes(
       secoes.length ? secoes : [{ parte: "texto", paragrafos: [] }],
       {},
@@ -487,6 +514,7 @@ function montar(
           secao: secoes.indexOf(x.secao),
         })),
         ...(ligada !== undefined ? { ultimaLigadaAoTexto: ligada } : {}),
+        ...(sonda ? { comOComecoDoTexto: sonda } : {}),
       },
     };
   }
@@ -738,6 +766,11 @@ function montar(
     secoes.push(saida);
   }
 
+  // APA: o título do trabalho se repete no começo do texto, como no PDF (decisão 19; até a 6c, o Word não o escrevia).
+  // O estilo do título de nível 1, sem número e fora do sumário (o nível de tópico do texto, como os títulos das partes).
+  const repetido = tituloRepetido(modelo, doc);
+  if (repetido?.sai) por({ style: ESTILOS.titulo(1), numbering: false, outlineLevel: 9, children: [new TextRun(repetido.texto)] });
+
   for (let i = 0; i < doc.blocos.length; i++) {
     const b = doc.blocos[i];
     // Onde o PDF fecha as notas de fim (typst.ts): antes de cada capítulo e do que vem depois do texto (no fim de
@@ -788,10 +821,7 @@ function montar(
               true,
             );
         }
-        const juntar =
-          nivel.naMesmaLinha &&
-          seguinte?.tipo === "paragrafo" &&
-          temConteudo(seguinte.trechos);
+        const juntar = correNoParagrafo(nivel.naMesmaLinha, b, seguinte);
         for (const p of tituloParaWord(b, juntar ? seguinte : undefined))
           por(p);
         if (juntar) i++;
@@ -1439,28 +1469,6 @@ function montar(
         !lista?.referencias.length && paginaNova,
       );
   }
-}
-
-/**
- * O título sem o ponto do fim que a pessoa escreveu (o título que corre no
- * parágrafo, 6a-2): undefined quando ele não termina com esse ponto.
- */
-function semOFinal(trechos: Trecho[], final: string): Trecho[] | undefined {
-  let k = trechos.length - 1;
-  while (
-    k >= 0 &&
-    !(ehTexto(trechos[k]) && (trechos[k] as { texto: string }).texto.trim())
-  )
-    k--;
-  const t = trechos[k];
-  if (!t || !ehTexto(t)) return undefined;
-  const texto = t.texto.trimEnd();
-  if (!texto.endsWith(final)) return undefined;
-  return [
-    ...trechos.slice(0, k),
-    { ...t, texto: texto.slice(0, -final.length) },
-    ...trechos.slice(k + 1),
-  ];
 }
 
 /**

@@ -17,12 +17,12 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypstComLista, type OpcoesComEstilo as OpcoesDoConversor } from "../src/conversor/com-lista";
-import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem, type ItemDeLista, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
+import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem, type ItemDeLista, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import {
   carregarNorma,
   comoNaNorma,
   documentoDeProva,
-  documentoDoTexto,
+  documentoDoArtigo,
   imagemDoDisco,
   modeloComImagemDeFundo,
   modeloDaUniversidadeComLogo,
@@ -108,9 +108,7 @@ function codigo(doc: Documento, arquivo: string, ajustes: Record<string, string>
 function artigo(pasta: string) {
   const dir = join(PASTA_TESTES, "artigos", pasta);
   const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as { nome: string; tipo?: TipoDeTrabalho; norma: string; ajustes?: Record<string, string> };
-  const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
-  const { documento } = documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), referencias, dir);
-  if (trabalho.tipo) documento.dados.tipo = trabalho.tipo;
+  const { documento } = documentoDoArtigo(dir);
   return { documento, trabalho };
 }
 
@@ -319,18 +317,18 @@ export const CASOS: CasoDeCodigo[] = [
   },
   {
     nome: "artigo-univali-abnt",
-    descricao: "artigo da UNIVALI (ABNT), sem abertura",
+    descricao: "artigo da UNIVALI (ABNT, NBR 6022), com a Abertura do .apud (o título, os autores, o resumo e o abstract no alto da primeira página), uma nota, uma tabela com a fonte e uma figura sem largura escolhida (6c)",
     codigo: () => {
       const { documento, trabalho } = artigo("univali-abnt");
-      return codigo(documento, trabalho.norma, trabalho.ajustes, { titulo: trabalho.nome });
+      return codigo(documento, trabalho.norma, trabalho.ajustes, { titulo: trabalho.nome }, true);
     },
   },
   {
     nome: "artigo-revista-apa",
-    descricao: "artigo da Psicologia Política (APA), com as três escolhas de revista",
+    descricao: "artigo da Psicologia Política (APA), com as três escolhas de revista e a Abertura do .apud (a página de título e os resumos em português, espanhol e inglês), uma nota, uma tabela com a fonte e uma figura sem largura escolhida (6c)",
     codigo: () => {
       const { documento, trabalho } = artigo("revista-apa");
-      return codigo(documento, trabalho.norma, trabalho.ajustes, { titulo: trabalho.nome });
+      return codigo(documento, trabalho.norma, trabalho.ajustes, { titulo: trabalho.nome }, true);
     },
   },
   {
@@ -1082,6 +1080,18 @@ export const CASOS: CasoDeCodigo[] = [
     descricao:
       "o documento de prova num modelo de faculdade feito da ABNT com as maiúsculas só no rótulo do apêndice (3n-2b; decisão 38, item 4): “APÊNDICE A — Roteiro da entrevista” no texto e no sumário; o anexo continua no título todo",
     codigo: () => codigoComModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [["depois.apendice", "maiúsculas", "só no rótulo"]]), {}, comApendicesEAnexos),
+  },
+  {
+    nome: "sumario-apa",
+    descricao:
+      "o documento de prova em APA com o sumário (6c; decisão do Claude, 09/12/2026: o PDF faz como o Word): os títulos 4 e 5 entram no sumário sem o ponto do fim; o que corre no parágrafo, por um título escondido no começo do parágrafo; o nível 4 sozinho (seguido do 5) leva o ponto no texto, numa marca que o sumário esconde",
+    codigo: () => {
+      const apa = carregarNorma("apa.txt");
+      const prova = documentoDeProva().documento;
+      const doc = comoNaNorma(prova, apa.modelo);
+      const sumario = prova.abertura.blocos.find((b) => b.tipo === "sumario")!;
+      return codigo({ ...doc, abertura: { ...doc.abertura, blocos: [...doc.abertura.blocos, sumario] } }, "apa.txt", {}, { titulo: "Documento de prova" }, true);
+    },
   },
   {
     nome: "sumario-com-destaque-e-recuo-abnt",

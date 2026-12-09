@@ -101,6 +101,38 @@ describe("a figura no Word", () => {
   });
 });
 
+describe("a figura e a tabela numa coluna, no texto em duas colunas (6c)", () => {
+  // A porcentagem da figura e as larguras da tabela valem sobre a coluna, como no PDF (o bloco fica dentro dela);
+  // antes, o Word as media sobre o texto inteiro, e a figura saía com quase o dobro da largura.
+  const emDuasColunas = (ocupaAsDuas: boolean): Pedido => {
+    const p = pedidoDoCaso("duas-colunas-artigo-abnt");
+    const blocos = p.doc.blocos.map((b) =>
+      b.tipo === "figura"
+        ? { ...b, largura: 100, duasColunas: ocupaAsDuas || undefined }
+        : b.tipo === "tabela"
+          ? { ...b, larguras: [30, 70], duasColunas: ocupaAsDuas || undefined }
+          : b,
+    );
+    return { ...p, doc: { ...p.doc, blocos } };
+  };
+  const EMU_POR_CM = 360000;
+  const larguraDaImagem = (xml: string) => Number(xml.match(/<wp:extent cx="(\d+)"/)![1]) / EMU_POR_CM;
+
+  it("a figura de 100% numa coluna tem a largura da coluna; a que ocupa as duas, a do texto", async () => {
+    // ABNT: 16 cm de texto e 0,8 cm entre as colunas: 7,6 cm cada uma.
+    expect(larguraDaImagem((await montar(emDuasColunas(false))).documento)).toBeCloseTo(7.6, 1);
+    expect(larguraDaImagem((await montar(emDuasColunas(true))).documento)).toBeCloseTo(16, 1);
+  });
+
+  it("as larguras escolhidas da tabela (30% e 70%) dividem a coluna", async () => {
+    const { documento } = await montar(emDuasColunas(false));
+    const tabela = tabelas(documento).find((t) => t.includes("SEQ Tabela"))!;
+    const grade = [...tabela.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map((m) => Number(m[1]));
+    expect(grade).toHaveLength(2);
+    expect(grade[0] + grade[1]).toBeCloseTo((7.6 * 1440) / 2.54, -1);
+  });
+});
+
 describe("a tabela no Word", () => {
   it("ABNT (IBGE): o título e a fonte dentro da tabela, o título repetido com o cabeçalho em cada página, fios só no topo, embaixo do cabeçalho e no fim", async () => {
     const { documento } = await montar(pedidoDoCaso("prova-abnt"));
@@ -133,6 +165,22 @@ describe("a tabela no Word", () => {
     expect(larguras.some((l) => /w:type="dxa"/.test(l))).toBe(true);
     expect(tabelas(documento).some((t) => t.includes(`<w:tblLayout w:type="fixed"/>`))).toBe(true);
     expect(tabelas(documento).some((t) => t.includes(`<w:tblLayout w:type="autofit"/>`))).toBe(true);
+  });
+
+  it("na largura do conteúdo, com o título mais largo que as colunas, as colunas iguais até a largura do título, como no PDF (6c)", async () => {
+    // O documento de prova: "Tabela 1 – Atendimentos de acolhimento por mês" é mais largo que "Mês" e "Atendimentos".
+    // Antes da 6c, a grade era só a das células, e o título quebrava em duas linhas dentro da tabela.
+    const p = pedidoDaProva("abnt.txt", {});
+    const { documento } = await montar(p);
+    const tabela = tabelas(documento).find((t) => t.includes("SEQ Tabela"))!;
+    const grade = [...tabela.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map((m) => Number(m[1]));
+    const forma = formaResolvida(p.modelo);
+    const doTitulo = larguraDoTexto("Tabela 1 – Atendimentos de acolhimento por mês", forma.texto.fonte, 12) * 20;
+    expect(grade).toHaveLength(2);
+    expect(Math.abs(grade[0] - grade[1])).toBeLessThanOrEqual(1);
+    expect(grade[0] + grade[1]).toBeGreaterThanOrEqual(Math.floor(doTitulo));
+    // A célula do título ocupa a tabela toda.
+    expect(tabela).toContain(`<w:tcW w:type="dxa" w:w="${grade[0] + grade[1]}"/>`);
   });
 
   it("a nota numa célula entra na conta das notas do Word, na ordem da leitura", async () => {

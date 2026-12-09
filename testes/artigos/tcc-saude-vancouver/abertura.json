@@ -1,0 +1,65 @@
+{
+  "dados": {
+    "tipo": "tcc",
+    "idioma": "pt-BR",
+    "titulo": "A adesão ao tratamento da hipertensão na atenção primária",
+    "subtitulo": "uma revisão narrativa",
+    "autores": [
+      "Larissa Fontes Moreira"
+    ],
+    "ano": 2026,
+    "curso": "Enfermagem",
+    "instituicao": "Faculdade de Ciências da Saúde do Litoral",
+    "orientador": "Prof. Dr. Henrique Salles",
+    "cidade": "Florianópolis"
+  },
+  "abertura": {
+    "blocos": [
+      {
+        "tipo": "capa"
+      },
+      {
+        "tipo": "folhaDeRosto"
+      },
+      {
+        "tipo": "resumo",
+        "idioma": "pt-BR",
+        "trechos": [
+          {
+            "texto": "A hipertensão arterial é uma das doenças crônicas mais comuns no Brasil, e a adesão ao tratamento continua baixa. Este trabalho descreve as estratégias de apoio à adesão usadas em unidades básicas de saúde, por uma revisão narrativa de artigos, livros, teses e documentos oficiais publicados entre 2015 e 2024. As visitas domiciliares, os grupos de educação em saúde e as metas combinadas na consulta foram as estratégias que mais favoreceram a adesão. Conclui-se que a atenção primária é o lugar desse cuidado, porque permite o vínculo e a continuidade."
+          }
+        ],
+        "palavrasChave": [
+          "hipertensão",
+          "adesão ao tratamento",
+          "atenção primária à saúde"
+        ]
+      },
+      {
+        "tipo": "resumo",
+        "idioma": "en",
+        "trechos": [
+          {
+            "texto": "Hypertension is one of the most common chronic diseases in Brazil, and adherence to treatment remains low. This study describes the strategies to support adherence used in primary health care units, through a narrative review of articles, books, theses and official documents published between 2015 and 2024. Home visits, health education groups and goals agreed in the consultation were the strategies that most favored adherence. Primary health care is the place for this care, because it allows bonding and continuity."
+          }
+        ],
+        "palavrasChave": [
+          "hypertension",
+          "treatment adherence",
+          "primary health care"
+        ]
+      },
+      {
+        "tipo": "listaDeIlustracoes"
+      },
+      {
+        "tipo": "listaDeTabelas"
+      },
+      {
+        "tipo": "sumario"
+      }
+    ],
+    "guardados": [],
+    "semIdentificacao": false
+  }
+}

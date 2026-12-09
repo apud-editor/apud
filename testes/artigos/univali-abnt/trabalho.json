@@ -3,6 +3,9 @@
   "tipo": "artigo",
   "arquivo": "aqui-na-rua-nao-abnt.apud",
   "norma": "abnt.txt",
+  "ajustes": {
+    "Abertura › Página de título › ocupa uma página própria": "não"
+  },
   "original": "original-abnt.txt",
   "gabarito": "gabarito-abnt.txt"
 }

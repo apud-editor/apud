@@ -275,3 +275,28 @@ describe("sem uma folha vazia a mais", () => {
     expect(vazias).toHaveLength(0);
   });
 });
+
+describe("o título repetido no começo do texto (APA, decisão 19)", () => {
+  // 6c: o PDF repetia o título do trabalho no alto do texto (typst.ts), e o Word não.
+  const paragrafosDoTitulo = async (arquivo: string) => {
+    const n = carregarNorma(arquivo);
+    const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
+    const { documento } = await partes(doc, n.modelo, n.csl);
+    const titulo = doc.dados.subtitulo ? `${doc.dados.titulo}: ${doc.dados.subtitulo}` : doc.dados.titulo;
+    const paragrafos = [...documento.matchAll(/<w:p(?: [^>]*)?>([\s\S]*?)<\/w:p>/g)].map((m) => m[1]);
+    return { paragrafos, i: paragrafos.findIndex((p) => p.includes('<w:pStyle w:val="Heading1"/>') && texto(p) === titulo) };
+  };
+
+  it("APA: sai antes do primeiro título do texto, no estilo do título de nível 1, sem número e fora do sumário", async () => {
+    const { paragrafos, i } = await paragrafosDoTitulo("apa.txt");
+    expect(i).toBeGreaterThan(-1);
+    expect(paragrafos[i]).toContain('<w:outlineLvl w:val="9"/>');
+    expect(paragrafos[i]).toContain('<w:numId w:val="0"/>');
+    // O primeiro título do texto (Introdução) vem depois dele.
+    expect(texto(paragrafos.slice(i + 1).find((p) => p.includes('<w:pStyle w:val="Heading1"/>')) ?? "")).toBe("Introdução");
+  });
+
+  it("ABNT: não sai, porque a norma não pede a repetição", async () => {
+    expect((await paragrafosDoTitulo("abnt.txt")).i).toBe(-1);
+  });
+});

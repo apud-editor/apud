@@ -5,6 +5,102 @@
   <w:body>
     <w:p>
       <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+        <w:spacing w:before="0"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">RESUMO</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="240" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Este artigo analisa como a população em situação de rua é constituída nos decretos verbais dos prefeitos da região da Foz do Rio Itajaí-Açu, em Santa Catarina, em 2025. Com a Análise de Práticas Discursivas, foram examinados 41 pronunciamentos públicos, entrevistas, reportagens e conteúdos de mídias institucionais, organizados em três categorias: sujeito, ofertas de atendimento e benefícios. Os resultados mostram que os gestores descrevem essa população por juízos morais e associações com drogas, desordem e insegurança, e apresentam casas de passagem, auxílio-passagem, internações e campanhas contra a esmola como cuidado. Conclui-se que a linguagem da assistência legitima práticas de higienização, exclusão e institucionalização.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="276" w:line="240" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Palavras-chave:</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> população em situação de rua; políticas públicas; práticas discursivas; Psicologia.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:after="414"/>
+        <w:ind w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve">“Not here on the street”: homeless people in the mayors’ verbal decrees in the Foz do Rio Itajaí-Açu region</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">ABSTRACT</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="240" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve">This article analyzes how homeless people are constituted in the verbal decrees of the mayors of the Foz do Rio Itajaí-Açu region, in Santa Catarina, Brazil, in 2025. Using the Analysis of Discursive Practices, 41 public statements, interviews, news reports and institutional media contents were examined and organized into three categories: subject, care offers and benefits. The results show that the officials describe this population through moral judgments and associations with drugs, disorder and insecurity, and present shelters, bus tickets, hospitalizations and campaigns against almsgiving as care. The language of assistance legitimizes practices of social cleansing, exclusion and institutionalization.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="276" w:line="240" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+        <w:sectPr>
+          <w:headerReference w:type="default" r:id="rId6"/>
+          <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
+          <w:pgNumType w:fmt="decimal"/>
+          <w:docGrid w:linePitch="360"/>
+        </w:sectPr>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve">Keywords:</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve"> homeless people; public policies; discursive practices; Psychology.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
         <w:pStyle w:val="Heading1"/>
         <w:ind w:left="0" w:firstLine="0"/>
         <w:jc w:val="center"/>
@@ -164,6 +260,473 @@
       <w:r>
         <w:t xml:space="preserve">.</w:t>
       </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ImagemDaFigura"/>
+        <w:keepNext/>
+        <w:spacing w:after="0" w:before="414" w:line="20" w:lineRule="exact"/>
+      </w:pPr>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblW w:type="auto" w:w="0"/>
+        <w:jc w:val="center"/>
+        <w:tblBorders>
+          <w:top w:val="none" w:color="auto" w:sz="0"/>
+          <w:left w:val="none" w:color="auto" w:sz="0"/>
+          <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+          <w:right w:val="none" w:color="auto" w:sz="0"/>
+          <w:insideH w:val="none" w:color="auto" w:sz="0"/>
+          <w:insideV w:val="none" w:color="auto" w:sz="0"/>
+        </w:tblBorders>
+        <w:tblLayout w:type="autofit"/>
+        <w:tblCellMar>
+          <w:top w:type="dxa" w:w="36"/>
+          <w:left w:type="dxa" w:w="96"/>
+          <w:bottom w:type="dxa" w:w="36"/>
+          <w:right w:type="dxa" w:w="96"/>
+        </w:tblCellMar>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="2664"/>
+        <w:gridCol w:w="2664"/>
+        <w:gridCol w:w="2664"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+          <w:tblHeader/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="7992"/>
+            <w:gridSpan w:val="3"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+            <w:tcMar>
+              <w:top w:type="dxa" w:w="0"/>
+              <w:left w:type="dxa" w:w="0"/>
+              <w:bottom w:type="dxa" w:w="72"/>
+              <w:right w:type="dxa" w:w="0"/>
+            </w:tcMar>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="LegendaDaTabela"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:bookmarkStart w:name="_apud_ilustracao_1" w:id="1"/>
+            <w:r>
+              <w:t xml:space="preserve">Tabela </w:t>
+            </w:r>
+            <w:fldSimple w:instr="SEQ Tabela \* ARABIC">
+              <w:r>
+                <w:t xml:space="preserve">1</w:t>
+              </w:r>
+            </w:fldSimple>
+            <w:bookmarkEnd w:id="1"/>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="false"/>
+                <w:bCs w:val="false"/>
+                <w:i w:val="false"/>
+                <w:iCs w:val="false"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:t xml:space="preserve"> – </w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="false"/>
+                <w:bCs w:val="false"/>
+                <w:i w:val="false"/>
+                <w:iCs w:val="false"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:t xml:space="preserve">Pessoas em situação de rua cadastradas no CadÚnico em Santa Catarina</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+          <w:tblHeader/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="single" w:color="auto" w:sz="4"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Lugar</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="single" w:color="auto" w:sz="4"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">2019</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="single" w:color="auto" w:sz="4"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">2025</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Santa Catarina</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">3.640</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">11.588</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Foz do Rio Itajaí-Açu</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">–</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">1.675</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Itajaí</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">301</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">–</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Balneário Camboriú</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">92</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2664"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">481</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="7992"/>
+            <w:gridSpan w:val="3"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+            <w:tcMar>
+              <w:top w:type="dxa" w:w="0"/>
+              <w:left w:type="dxa" w:w="0"/>
+              <w:bottom w:type="dxa" w:w="0"/>
+              <w:right w:type="dxa" w:w="0"/>
+            </w:tcMar>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="FonteDaIlustracao"/>
+              <w:spacing w:before="60"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Fonte: </w:t>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">Santa Catarina (2019)</w:t>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve"> e </w:t>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">Ministério Público de Santa Catarina (2025)</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ImagemDaFigura"/>
+        <w:spacing w:after="414" w:before="0" w:line="20" w:lineRule="exact"/>
+      </w:pPr>
     </w:p>
     <w:p>
       <w:pPr>
@@ -435,7 +998,16 @@
         <w:jc w:val="left"/>
       </w:pPr>
       <w:r>
-        <w:t xml:space="preserve">O corpus da pesquisa é composto por 41 decretos verbais, reunindo pronunciamentos oficiais, entrevistas, reportagens e conteúdos veiculados em mídias institucionais e redes sociais. Vale ressaltar que, embora o município de Navegantes integre o recorte territorial definido para a análise, não foram encontrados decretos verbais relevantes dos gestores municipais sobre a população em situação de rua. Por essa razão, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú, Camboriú, Itajaí e Itapema. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação. Embora tenham sido organizadas analiticamente em três categorias, essas dimensões aparecem de forma articulada no corpus. Desse modo, a análise busca evidenciar como os decretos verbais produzem uma cadeia discursiva que vai da definição do sujeito à legitimação das formas de intervenção, revelando os sentidos atribuídos à situação de rua e às responsabilidades do poder público municipal.</w:t>
+        <w:t xml:space="preserve">O corpus da pesquisa é composto por 41 decretos verbais, reunindo pronunciamentos oficiais, entrevistas, reportagens e conteúdos veiculados em mídias institucionais e redes sociais. Vale ressaltar que, embora o município de Navegantes integre o recorte territorial definido para a análise, não foram encontrados decretos verbais relevantes dos gestores municipais sobre a população em situação de rua.</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:rStyle w:val="FootnoteReference"/>
+        </w:rPr>
+        <w:footnoteReference w:id="1"/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> Por essa razão, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú, Camboriú, Itajaí e Itapema. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação. Embora tenham sido organizadas analiticamente em três categorias, essas dimensões aparecem de forma articulada no corpus. Desse modo, a análise busca evidenciar como os decretos verbais produzem uma cadeia discursiva que vai da definição do sujeito à legitimação das formas de intervenção, revelando os sentidos atribuídos à situação de rua e às responsabilidades do poder público municipal.</w:t>
       </w:r>
     </w:p>
     <w:p>
@@ -1419,6 +1991,102 @@
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">A própria distribuição temporal dos pronunciamentos reforça essa leitura, ao revelar que as manifestações não ocorrem de maneira uniforme ao longo do ano. Observou-se maior concentração em fevereiro, com 8 manifestações, seguido por junho, com 6, e janeiro, com 5. Em um nível intermediário, aparecem os meses de maio, outubro e novembro, cada um com 4 manifestações, enquanto março registra 3 e abril e dezembro, 2 pronunciamentos cada. Por fim, os meses de julho, agosto e setembro apresentam apenas 1 manifestação cada. A concentração das falas em determinados meses, sugere que o tema ganha maior visibilidade em períodos específicos do calendário municipal, possivelmente associados às dinâmicas sazonais do turismo e à maior visibilidade pública da população em situação de rua nos espaços urbanos.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="LegendaDaIlustracao"/>
+        <w:keepNext/>
+        <w:spacing w:before="414"/>
+      </w:pPr>
+      <w:bookmarkStart w:name="_apud_ilustracao_2" w:id="2"/>
+      <w:r>
+        <w:t xml:space="preserve">Gráfico </w:t>
+      </w:r>
+      <w:fldSimple w:instr="SEQ Gráfico \* ARABIC">
+        <w:r>
+          <w:t xml:space="preserve">1</w:t>
+        </w:r>
+      </w:fldSimple>
+      <w:bookmarkEnd w:id="2"/>
+      <w:r>
+        <w:rPr>
+          <w:b w:val="false"/>
+          <w:bCs w:val="false"/>
+          <w:i w:val="false"/>
+          <w:iCs w:val="false"/>
+          <w:u w:val="none"/>
+        </w:rPr>
+        <w:t xml:space="preserve"> – </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b w:val="false"/>
+          <w:bCs w:val="false"/>
+          <w:i w:val="false"/>
+          <w:iCs w:val="false"/>
+          <w:u w:val="none"/>
+        </w:rPr>
+        <w:t xml:space="preserve">Decretos verbais dos prefeitos por mês, em 2025</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ImagemDaFigura"/>
+        <w:keepNext/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:drawing>
+          <wp:inline distT="0" distB="0" distL="0" distR="0">
+            <wp:extent cx="5762625" cy="3238500"/>
+            <wp:effectExtent t="0" r="0" b="0" l="0"/>
+            <wp:docPr id="1" name="decretos-por-mes.png" descr="decretos-por-mes.png" title="decretos-por-mes.png"/>
+            <wp:cNvGraphicFramePr>
+              <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
+            </wp:cNvGraphicFramePr>
+            <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+              <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                  <pic:nvPicPr>
+                    <pic:cNvPr id="0" name="" descr=""/>
+                    <pic:cNvPicPr>
+                      <a:picLocks noChangeAspect="1" noChangeArrowheads="1"/>
+                    </pic:cNvPicPr>
+                  </pic:nvPicPr>
+                  <pic:blipFill>
+                    <a:blip r:embed="rId18" cstate="none"/>
+                    <a:srcRect/>
+                    <a:stretch>
+                      <a:fillRect/>
+                    </a:stretch>
+                  </pic:blipFill>
+                  <pic:spPr bwMode="auto">
+                    <a:xfrm>
+                      <a:off x="0" y="0"/>
+                      <a:ext cx="5762625" cy="3238500"/>
+                    </a:xfrm>
+                    <a:prstGeom prst="rect">
+                      <a:avLst/>
+                    </a:prstGeom>
+                  </pic:spPr>
+                </pic:pic>
+              </a:graphicData>
+            </a:graphic>
+          </wp:inline>
+        </w:drawing>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="FonteDaIlustracao"/>
+        <w:spacing w:after="414" w:before="60"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Fonte: </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Elaborado pelos autores (2026)</w:t>
       </w:r>
     </w:p>
     <w:p>
@@ -2460,7 +3128,7 @@
       </w:r>
     </w:p>
     <w:sectPr>
-      <w:headerReference w:type="default" r:id="rId6"/>
+      <w:type w:val="continuous"/>
       <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
       <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
       <w:pgNumType w:fmt="decimal"/>
@@ -3217,6 +3885,25 @@
       </w:pPr>
     </w:p>
   </w:footnote>
+  <w:footnote w:id="1">
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="FootnoteText"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rStyle w:val="FootnoteReference"/>
+        </w:rPr>
+        <w:footnoteRef/>
+      </w:r>
+      <w:r>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Navegantes integra o recorte territorial da análise, mas não teve, em 2025, decretos verbais relevantes sobre a população em situação de rua.</w:t>
+      </w:r>
+    </w:p>
+  </w:footnote>
 </w:footnotes>
 <!-- word/endnotes.xml -->
 <?xml version="1.0" encoding="UTF-8"?>
@@ -3287,3 +3974,4 @@
     </w:r>
   </w:p>
 </w:hdr>
+<!-- imagens: 32886 bytes -->

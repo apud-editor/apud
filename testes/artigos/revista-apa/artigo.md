@@ -8,12 +8,21 @@
   O trabalho usa as escolhas de revista da APA (trabalho.json): todos os
   autores na primeira citação, prenomes por extenso e cidade da editora.
 
-  Ficam de fora, até a parte 4 da fase 3: a página de título, os títulos e
-  resumos em português, espanhol e inglês. As citações longas são o bloco de
+  Desde a 6c, a Abertura (a página de título e os resumos em português,
+  espanhol e inglês) vem de abertura.json, e o texto tem uma nota, uma
+  tabela e uma figura. Os nomes dos autores são de teste, e o gráfico
+  (estimativa-psr.png) foi desenhado para o teste, com os números do IPEA
+  do texto. As citações longas são o bloco de
   citação em bloco (fase 3): o ponto final vai antes da chamada, como a APA pede.
 -->
 
 A população em situação de rua (PSR) é uma das manifestações mais cruéis da produção de subjetividades, resultante de uma combinação complexa de fatores econômicos, políticos e sociais, sendo um dos grupos que expressa mais fortemente a materialização da violência imposta pelo sistema capitalista sobre as vidas humanas [@medeiros2020; @silva2009]. No Brasil, diante do crescimento substancial do número de pessoas que passam a utilizar ruas e espaços públicos como formas precárias e improvisadas de moradia, a presença da população em situação de rua, cada vez mais indissociável da paisagem urbana contemporânea, tem sido progressivamente incorporada ao imaginário social. Conforme levantamento realizado pelo Instituto de Pesquisa Econômica Aplicada (IPEA), observou-se um aumento significativo no número de PSR no Brasil ao longo da última década. Em 2012, esse número estimado era de 90.480 indivíduos, já em 2022 a estimativa era de 281.472 pessoas em situação de rua. Entre os anos de 2012 e 2022, o crescimento percentual dessa população foi de 211% [@natalino2023].
+
+::: figura
+título: Estimativa da população em situação de rua no Brasil, em 2012 e 2022
+imagem: estimativa-psr.png
+fonte: Adaptado de @natalino2023
+:::
 
 Para além da naturalização desse fato no imaginário popular, percebe-se que o problema ainda ocupa um espaço muito limitado no âmbito das políticas públicas brasileiras [@monzelli2023]. Conforme aponta @oliveira2017, a existência de pessoas vivendo nas ruas das principais metrópoles do mundo passou a integrar as agendas das políticas públicas apenas na década de 1970. Cinco décadas depois, apesar dos avanços na garantia de direitos fundamentais, a partir da Constituição da República Federativa [@constituicao1988], ainda se percebe a falta de políticas públicas eficientes para essa população, mostrando a negligência do poder público na garantia de direitos do cidadão em situação de rua, que deve ter condições mínimas de sobrevivência asseguradas [@ceolin2020].
 
@@ -22,6 +31,12 @@ A insuficiência ou total ausência de direitos sociais para esse grupo populaci
 Na região catarinense da Foz do Rio Itajaí-Açu, foco deste trabalho, há escassez de dados precisos sobre a PSR, uma vez que essa população não é incluída nos censos demográficos brasileiros realizados pelo Instituto Brasileiro de Geografia e Estatística (IBGE). Assim, pesquisas de contagem nacionais, estaduais e/ou municipais realizadas paralelamente tentam preencher essa lacuna. De acordo com levantamento realizado pela Secretaria de Desenvolvimento Social de Santa Catarina, em 2019 havia 3.640 pessoas em situação de rua cadastradas no Cadastro Único (CadÚnico) no estado. Entre os municípios da região da Foz do Rio Itajaí-Açu, Itajaí e Balneário Camboriú apresentaram os maiores números, com 301 e 92 pessoas em situação de rua, respectivamente [@sds2019].
 
 Em levantamento recente, o Ministério Público de Santa Catarina (MPSC) identificou, em 2025, 11.588 pessoas em situação de rua cadastradas no CadÚnico em todo o estado. Na região da Foz do Rio Itajaí-Açu, foram registradas 1.675 pessoas, sendo que, somente em Balneário Camboriú, o número de cadastrados chegou a 481, representando um aumento expressivo em relação aos 92 cadastros no levantamento de 2019 [@mpsc2025]. Entretanto, pode-se supor que a quantidade real seja consideravelmente maior, já que a ocorrência de subnotificações pelas prefeituras e o uso limitado do CadÚnico por esses municípios, dificultam a realização de análises precisas acerca da possível saturação do sistema CadÚnico [@dias2022].
+
+::: tabela
+título: Pessoas em situação de rua cadastradas no CadÚnico em Santa Catarina
+dados: | Lugar | 2019 | 2025 | ; | Santa Catarina | 3.640 | 11.588 | ; | Foz do Rio Itajaí-Açu | – | 1.675 | ; | Itajaí | 301 | – | ; | Balneário Camboriú | 92 | 481 |
+fonte: Adaptado de @sds2019 e de @mpsc2025
+:::
 
 A subnotificação e a falta de dados consistentes sobre essa população se refletem nas políticas públicas municipais, que frequentemente se manifestam por meio da criminalização e da repressão das pessoas em situação de rua por agentes públicos [@medeiros2020]. Em Balneário Camboriú, por exemplo, há denúncias de indícios de tortura e violência durante abordagens, que foram objeto de investigação pelo Ministério Público de Santa Catarina [@mpsc2024]. Segundo o Relatório da Missão do CNDH a Santa Catarina para Apurar Violações aos Direitos Humanos da População em Situação de Rua no Estado (2024):
 
@@ -61,7 +76,7 @@ Esses documentos são compreendidos como “decretos narrativos”, isto é, doc
 
 Para fins da presente análise, o material foi organizado em três categorias centrais: Sujeito, Ofertas de Atendimento e Benefícios. Essas categorias foram construídas a partir da recorrência temática observada nos documentos e da relevância discursiva dos enunciados para compreender como a população em situação de rua é nomeada, caracterizada e inserida nas políticas públicas municipais. Essa organização buscou identificar os sentidos produzidos pelos gestores municipais sobre quem é esse sujeito, quais problemas são associados à sua presença nos espaços urbanos e quais formas de intervenção são apresentadas como legítimas.
 
-O corpus da pesquisa é composto por decretos narrativos, reunindo pronunciamentos oficiais, entrevistas, reportagens e conteúdos veiculados em mídias institucionais e redes sociais. Vale ressaltar que, embora o município de Navegantes integre o recorte territorial definido para a análise, não foram encontrados decretos narrativos relevantes dos gestores municipais sobre a população em situação de rua no período. Por essa razão, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú, Camboriú, Itajaí e Itapema. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação. Embora tenham sido organizadas analiticamente em três categorias, essas dimensões aparecem de forma articulada no corpus.
+O corpus da pesquisa é composto por decretos narrativos, reunindo pronunciamentos oficiais, entrevistas, reportagens e conteúdos veiculados em mídias institucionais e redes sociais. Vale ressaltar que, embora o município de Navegantes integre o recorte territorial definido para a análise, não foram encontrados decretos narrativos relevantes dos gestores municipais sobre a população em situação de rua no período.^[Navegantes integra o recorte territorial da análise, mas não teve, em 2025, decretos narrativos relevantes sobre a população em situação de rua.] Por essa razão, o foco da investigação recaiu principalmente sobre os municípios de Balneário Camboriú, Camboriú, Itajaí e Itapema. Esses decretos narrativos foram analisados considerando tanto o conteúdo das falas quanto seus contextos de circulação. Embora tenham sido organizadas analiticamente em três categorias, essas dimensões aparecem de forma articulada no corpus.
 
 ## A Construção Do Sujeito Nos Decretos Narrativos
 

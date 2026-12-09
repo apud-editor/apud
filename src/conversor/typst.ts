@@ -111,7 +111,7 @@ import { formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type M
 import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
 import type { FormaDaCitacaoLonga } from "../forma/citacoes";
-import type { FormaDaLegenda, FormaDasIlustracoes, FormaDaTabela } from "../forma/ilustracoes";
+import { larguraDaArea, type FormaDaLegenda, type FormaDasIlustracoes, type FormaDaTabela } from "../forma/ilustracoes";
 import type { FormaDaLista } from "../forma/listas";
 import type { FormaDasNotas } from "../forma/notas";
 import type { FormaDaBanca, FormaDaNotaDoAutor } from "../forma/folhas";
@@ -120,7 +120,7 @@ import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura
 import { folhaArrumada, tituloESubtitulo, type PecaVisivel, type TrechoDaFolha } from "../forma/folha-em-faixas";
 import { paginaImpressa, paginaNaoContadaSai, type LugarDoNumero, type ParteDaNumeracao } from "../forma/pagina";
 import type { FormaDoTitulo } from "../modelos/titulos";
-import { blocosDentroDeParte, finalQueFalta, formasDosTitulos, numeroETexto as numeroDoTituloNoPercurso, temConteudo } from "../percurso/titulos";
+import { blocosDentroDeParte, correNoParagrafo, finalQueFalta, formasDosTitulos, numeroETexto as numeroDoTituloNoPercurso, semOFinal, temConteudo } from "../percurso/titulos";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import { idiomaDoApud, palavraNoIdioma } from "../modelos/idiomas";
 import {
@@ -184,6 +184,8 @@ export interface OpcoesDoConversor {
 
 /** A marca de cada bloco (o valor é a posição do bloco no texto) e a lista de onde elas ficaram. */
 export const MARCA_DO_BLOCO = "apud-bloco";
+/** O sinal que fecha um título que corre no parágrafo (APA: o ponto), que o sumário esconde (6c). */
+const MARCA_DO_FINAL = "apud-final";
 export const MARCA_DAS_POSICOES = "apud-posicoes";
 
 function numero(n: number): string {
@@ -266,6 +268,8 @@ interface Medidas {
   naMesmaLinha: Set<NivelDeTitulo>;
   /** O que fecha um título na mesma linha ("." na APA). */
   finalNaMesmaLinha: string;
+  /** Os níveis que o sumário do trabalho mostra (sem sumário, nenhum): o título que corre no parágrafo entra nele (6c). */
+  noSumario: Set<NivelDeTitulo>;
   listas: {
     recuo: string;
     recuoSub: string;
@@ -508,6 +512,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     margens,
     naMesmaLinha: new Set(NIVEIS.filter((n) => forma.titulos.niveis[n - 1].naMesmaLinha)),
     finalNaMesmaLinha: forma.titulos.finalNaMesmaLinha,
+    noSumario: new Set(elementos.some((el) => el.tipo === "sumario") ? NIVEIS.filter((n) => n <= forma.abertura.sumario.niveis) : []),
     listas: listasTypst(forma.listas),
     citacaoLonga: citacaoLongaTypst(forma.citacoes.longa, entre, passo),
     ilustracoes: ilustracoesTypst(forma.ilustracoes, entre, passo),
@@ -678,7 +683,7 @@ export function documentoParaTypst(doc: Documento, modeloDoTrabalho: ModeloResol
     if (separa) l(`${paginaNova ? "" : `${paginaNovaDaSecaoPrimaria}\n`}${separa}\n${paginaNovaDaSecaoPrimaria}`);
     // Título na mesma linha do texto (APA, níveis 4 e 5): junta com o parágrafo seguinte.
     const seguinte = doc.blocos[i + 1];
-    if (b.tipo === "titulo" && medidas.naMesmaLinha.has(b.nivel) && temConteudo(b.trechos) && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos)) {
+    if (b.tipo === "titulo" && correNoParagrafo(medidas.naMesmaLinha.has(b.nivel), b, seguinte)) {
       marcar(i);
       marcar(i + 1);
       l(tituloNaMesmaLinha(b, seguinte.trechos, medidas, escrita));
@@ -1616,6 +1621,8 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
     `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
     ...(proprios.length ? [`  let proprios = (${proprios.join(", ")},)`] : []),
     ...(doNivel.size ? [`  let destaque-no-sumario(n, x) = ${[...doNivel].map(([n, x]) => `if n == ${n} { ${x} }`).join(" else ")} else { destaque-do-titulo(n, x) }`] : []),
+    // 6c: o título 4 ou 5 da APA entra no sumário sem o ponto do fim.
+    ...([...m.naMesmaLinha].some((n) => m.noSumario.has(n)) ? [`  show <${MARCA_DO_FINAL}>: none`] : []),
     `  show outline.entry: it => context {`,
     `    let numeros = (${numeros.join(", ")}${numeros.length === 1 ? "," : ""})`,
     ...(proprios.length
@@ -1994,12 +2001,19 @@ function blocoParaTypst(b: Bloco, m: Medidas, e: Escrita): string {
       // assim ele fica numa coluna própria (para o alinhamento) e também no sumário.
       const { numero, trechos } = numeroETexto(b, m);
       const numeracao = numero ? `(..n) => ${texto(numero)}` : "none";
-      const fim = m.naMesmaLinha.has(b.nivel) ? finalDoTitulo(trechos, m) : "";
+      // Nos níveis que correm no parágrafo, o sinal do fim (o da pessoa ou o que falta) vai numa marca que o sumário
+      // esconde: o título entra nele sem o ponto, como no Word (decisão do Claude, 09/12/2026).
+      // Sem sumário que mostre o nível, o código fica o de antes.
+      const corre = m.naMesmaLinha.has(b.nivel);
+      const marcado = corre && m.noSumario.has(b.nivel);
+      const semFinal = marcado ? semOFinal(trechos, m.finalNaMesmaLinha) : undefined;
+      const sinal = semFinal ? m.finalNaMesmaLinha : corre ? finalQueFalta(trechos, m.finalNaMesmaLinha) : "";
+      const fim = !sinal ? "" : marcado ? `#[${escaparTexto(sinal)}]<${MARCA_DO_FINAL}>` : escaparTexto(sinal);
       // Com destaque próprio, uma etiqueta: o sumário mostra o título como ele sai no texto (etapa 3d).
       const etiqueta = m.titulosComDestaque.get(b);
       // Dentro de um apêndice ou anexo, o título não entra no sumário (etapa 3g).
       const fora = m.dentroDeParte.has(b) ? ", outlined: false" : "";
-      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${trechosParaTypst(trechos, { ...e, semNota: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
+      const titulo = `#heading(level: ${b.nivel}, numbering: ${numeracao}${fora})[${trechosParaTypst(semFinal ?? trechos, { ...e, semNota: true })}${fim}]${etiqueta ? ` <${etiqueta}>` : ""}`;
       // 3n-2b: os termos do índice do título deixam a marca depois do heading (dentro dele, o sumário a repetiria).
       const termos = e.termos ? [...marcasDosTermos(b.trechos, e.termos).values()].join("") : "";
       const regra = regraDoTituloComExcecao(b.nivel, b.excecoes, m);
@@ -2261,7 +2275,8 @@ function figuraParaTypst(b: Figura, m: Medidas, e: Escrita): string {
   const il = ilustracaoDoBloco(b, m);
   const { acima, abaixo } = identificacao(b, m, e, il);
   const achada = e.imagem(b.imagem);
-  const largura = b.largura ?? larguraPadrao(achada?.imagem, il.larguraDoTexto);
+  // A largura padrão é o tamanho natural da imagem, sem passar da largura de onde ela fica (a coluna, em duas; 6c).
+  const largura = b.largura ?? larguraPadrao(achada?.imagem, larguraDaArea(b, m.forma));
   const imagem = achada
     ? `#image(${texto(achada.caminho)}, width: 100%)`
     : `#rect(width: 100%, height: 4cm, stroke: 0.5pt + gray, align(center + horizon, text(size: ${il.tamanhoDoRodape})[Imagem não encontrada no arquivo]))`;
@@ -2514,7 +2529,13 @@ function tituloNaMesmaLinha(titulo: Titulo, paragrafo: Trecho[], m: Medidas, e: 
   const destacado = proprio ? `#${destaqueDoTituloTypst(nivel.destaque, `[${corpo}]`, nivel.maiusculas)}` : `#destaque-do-titulo(${titulo.nivel}, [${corpo}])`;
   // 3n-2c (ideia 16): o título que corre no parágrafo tem o tamanho do nível só quando ele é outro que o do texto.
   const noTamanho = mesmaMedida(nivel.tamanho, m.forma.texto.tamanho) ? destacado : `#text(size: ${medidaTypst(nivel.tamanho)})[${destacado}]`;
-  return `${noTamanho} ${trechosParaTypst(paragrafo, e)}\n`;
+  // 6c: quando o sumário mostra o nível, um título escondido no começo do parágrafo, sem o ponto, leva o título ao
+  // sumário com a página do parágrafo (como o Word, onde o título é um parágrafo de título com a marca escondida).
+  const fora = m.dentroDeParte.has(titulo) ? ", outlined: false" : "";
+  const noSumario = m.noSumario.has(titulo.nivel)
+    ? `#place(hide(heading(level: ${titulo.nivel}, numbering: none${fora})[${trechosParaTypst(semOFinal(trechos, m.finalNaMesmaLinha) ?? trechos, { ...e, semNota: true })}]))`
+    : "";
+  return `${noSumario}${noTamanho} ${trechosParaTypst(paragrafo, e)}\n`;
 }
 
 /**

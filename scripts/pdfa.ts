@@ -22,8 +22,7 @@ import { arquivosDasImagens } from "../src/conversor/elementos";
 import { PADRAO_DO_PDFA, pdfNoPadrao } from "../src/conversor/padrao-do-pdf";
 import { trabalhoDesenhadoParaPdfa } from "../src/exportar/pdfa";
 import { desenharNoNode } from "../src/pdf/desenho-no-node";
-import type { Referencia } from "../src/documento/modelo";
-import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, normaDoArtigo, PASTA_PROVA, PASTA_TESTES, type NormaDoArtigo } from "./prova-lib";
+import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoArtigo, normaDoArtigo, PASTA_PROVA, PASTA_TESTES, type NormaDoArtigo } from "./prova-lib";
 import { trabalhoDeTeste } from "./trabalho-de-teste";
 import { comAFichaEmPdf, comPdfsDeVerdade, pedidoDoCaso, type Pedido } from "./word-lib";
 
@@ -54,9 +53,7 @@ const PASTA_DOS_ARTIGOS = join(PASTA_TESTES, "artigos");
 for (const pasta of readdirSync(PASTA_DOS_ARTIGOS, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "saida")) {
   const dir = join(PASTA_DOS_ARTIGOS, pasta.name);
   const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as NormaDoArtigo & { tipo?: "artigo" };
-  const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
-  const lido = documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), referencias);
-  if (trabalho.tipo) lido.documento.dados.tipo = trabalho.tipo;
+  const lido = documentoDoArtigo(dir);
   const { norma } = normaDoArtigo(trabalho);
   casos.push({ nome: `artigo-${pasta.name}`, doc: lido.documento, norma: { modelo: norma.modelo, csl: norma.csl } as ReturnType<typeof carregarNorma> });
 }

@@ -14,7 +14,7 @@ import {
   modeloComImagemDeFundo,
   normaDoModeloDaPessoa,
 } from "../../scripts/prova-lib";
-import { comOFundoEmPdf, pedidoDoCaso } from "../../scripts/word-lib";
+import { comOFundoEmPdf, pedidoDoApud, pedidoDoCaso } from "../../scripts/word-lib";
 import { comOsPdfsDesenhados } from "../exportar/pdfs-desenhados";
 import { desenhistaDoNode } from "../pdf/desenho-no-node";
 import type { Documento } from "../documento/modelo";
@@ -553,6 +553,23 @@ describe("a Abertura no papel (6b-1b)", () => {
     expect(lerCabecalho(cabecalhoDaSecao(s[0].xml, "default", cabecalhos, rels)).numero).toBe(true);
   });
 
+  it("o artigo com a Abertura que enche a página 1 e empurra o texto para a 2 (6c): a página 1 sem o número, como no PDF", async () => {
+    // O artigo da Univali: o título, os autores, o resumo e o abstract enchem a página 1; o título "1 INTRODUÇÃO" e as
+    // duas primeiras linhas dele não cabem no fim dela. Sem a sonda do começo do texto, a página 1 mostrava o "1".
+    const { doc, modelo, opcoes } = pedidoDoApud("univali-abnt");
+    const p: Pedido = { doc, modelo, csl: opcoes.csl };
+    const pp = paginas(p);
+    expect(pp[0].texto).not.toContain("INTRODUÇÃO");
+    expect(pp[1].texto.startsWith("1 INTRODUÇÃO")).toBe(true);
+    expect(pp[0].cabecalho).toBe("first");
+    expect(pp[1].numero).toBe("2");
+    const { documento, cabecalhos, rels } = await partes(p);
+    const s = secoes(documento);
+    expect(s[0].xml).toContain("<w:titlePg/>");
+    expect(lerCabecalho(cabecalhoDaSecao(s[0].xml, "first", cabecalhos, rels)).numero).toBe(false);
+    // Um artigo de 27 páginas, montado e paginado duas vezes: na máquina do GitHub, passa dos 5 s de sempre.
+  }, 60_000);
+
   it("o artigo com a Abertura de uma página: sem a primeira página diferente", async () => {
     const s = secoes((await partes(doCaso("artigo-abnt-6022"))).documento);
     expect(s[0].xml).not.toContain("<w:titlePg/>");
@@ -581,5 +598,21 @@ describe("a página em branco no texto (6b-1b)", () => {
     expect([1, 3].map(numeroNoCabecalho)).toEqual([false, false]);
     expect([2, 4].map(numeroNoCabecalho)).toEqual([true, true]);
     expect(daPagina(4).inicio).toBe("11");
+  });
+});
+
+describe("o espaço antes no alto da página (pendência 16, 6c)", () => {
+  // O Word dá o espaço antes ao primeiro parágrafo de uma seção, mesmo no alto da página; o PDF não dá espaço a
+  // nenhum bloco no alto da página. Cada título da Abertura e o primeiro do texto começam uma seção.
+  it("o título que começa uma seção em página nova fica no alto da página, como no PDF", () => {
+    const p = daProva("abnt.txt", {});
+    const layout = layoutDocument(documentoDoWordComLista(p.doc, p.modelo, { csl: p.csl }), { guess: true });
+    const topo = (3 * 72) / 2.54; // a margem de cima da ABNT, 3 cm, em pontos
+    const altos = layout.pages
+      .map((x) => (x.body as unknown as readonly { type: string; lines?: { y: number; text: string }[] }[]).find((b) => b.type === "paragraph" && b.lines?.length))
+      .filter((b) => b && /^(RESUMO|ABSTRACT|SUMÁRIO|1 INTRODUÇÃO)/.test(b.lines![0].text))
+      .map((b) => [b!.lines![0].text.trim(), Math.round(b!.lines![0].y * 0.75)]);
+    expect(altos.map(([t]) => t)).toEqual(expect.arrayContaining(["RESUMO", "SUMÁRIO", "1 INTRODUÇÃO"]));
+    for (const [, y] of altos) expect(y).toBe(Math.round(topo));
   });
 });

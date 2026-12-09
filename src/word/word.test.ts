@@ -14,6 +14,7 @@ import { citacoesDoTexto } from "../citacoes/motor";
 import { montarTodas } from "../citacoes/todas";
 import type { Documento, Trecho } from "../documento/modelo";
 import { formaResolvida } from "../forma";
+import { tituloRepetido } from "../forma/abertura";
 import { modeloNoIdioma } from "../modelos/idiomas";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -78,13 +79,14 @@ function numerosDoWord(
   numerados: boolean[],
   formaDoNivel1: "arábicos" | "romanos" | "letras",
   pontoDepois: boolean,
+  ehTitulo: (p: { estilo?: string; texto: string }) => boolean,
 ): (string | undefined)[] {
   const contas = [0, 0, 0, 0, 0];
   const romano = (n: number) =>
     ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"][n];
   const letra = (n: number) => String.fromCharCode(64 + n);
   return paragrafos(xml)
-    .filter((p) => p.estilo?.startsWith("Heading"))
+    .filter(ehTitulo)
     .map((p) => {
       const n = Number(p.estilo!.slice(7)) - 1;
       const conta =
@@ -135,16 +137,19 @@ describe("os títulos: a numeração automática do Word dá o mesmo número do 
       b.tipo === "titulo" && formas.has(b) ? [formas.get(b)!.numero] : [],
     );
     const pontoDepois = /<w:lvlText w:val="%1\."\/>/.test(numeracao);
+    // O título do trabalho repetido no começo do texto (APA) tem o estilo do nível 1, mas não é um título do texto.
+    const repetido = tituloRepetido(modelo, doc);
+    const ehTitulo = (p: { estilo?: string; texto: string }) =>
+      !!p.estilo?.startsWith("Heading") && !(repetido?.sai && p.texto === repetido.texto);
     const doWord = numerosDoWord(
       documento,
       forma.titulos.niveis.map((n) => n.numeraSozinho),
       formaDoNivel1(numeracao),
       pontoDepois,
+      ehTitulo,
     );
     // Onde o Word não numera, o número (se houver) está escrito no texto do título.
-    const titulos = paragrafos(documento).filter((p) =>
-      p.estilo?.startsWith("Heading"),
-    );
+    const titulos = paragrafos(documento).filter(ehTitulo);
     const comoSai = doWord.map(
       (n, i) =>
         n ??
@@ -170,6 +175,8 @@ describe("os títulos que correm no parágrafo (APA, níveis 4 e 5)", () => {
     doc.referencias = [];
     const ps = paragrafos((await partes(doc, n.modelo, n.csl)).texto);
     expect(ps.map((p) => [p.estilo, p.escondida, p.texto])).toEqual([
+      // O título do trabalho repetido no começo do texto (6c).
+      ["Heading1", false, tituloRepetido(n.modelo, doc)!.texto],
       ["Heading4", true, "Escuta inicial"],
       [undefined, false, ". O texto continua na linha."],
       ["Heading5", true, "Com o ponto da pessoa"],
@@ -178,7 +185,7 @@ describe("os títulos que correm no parágrafo (APA, níveis 4 e 5)", () => {
       ["Heading4", false, "Sozinho."],
     ]);
     // O ponto leva o destaque do título (negrito no nível 4).
-    expect(ps[1].xml).toMatch(
+    expect(ps[2].xml).toMatch(
       /<w:r><w:rPr><w:b\/><w:bCs\/><\/w:rPr><w:t xml:space="preserve">\.<\/w:t><\/w:r>/,
     );
   });
