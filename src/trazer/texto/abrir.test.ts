@@ -10,16 +10,19 @@ import { textoSimples, type Bloco } from "../../documento/modelo";
 const bytes = (nome: string) => new Uint8Array(readFileSync(`${process.cwd()}/testes/colar/${nome}`));
 const textos = (blocos: Bloco[]) => blocos.map((b) => ("trechos" in b ? textoSimples(b.trechos) : ""));
 
-describe("os formatos que o Apud abre nesta parte", () => {
-  it("a janela de escolher o arquivo mostra só o .html e o .txt", () => {
-    expect(EXTENSOES_PARA_ABRIR).toBe(".html,.htm,.txt");
+describe("os formatos que o Apud abre", () => {
+  it("a janela de escolher o arquivo mostra só os que existem: o .docx (16b), o .html e o .txt", () => {
+    expect(EXTENSOES_PARA_ABRIR).toBe(".docx,.html,.htm,.txt");
     expect(formatoParaAbrir("Trabalho.TXT")?.nome).toBe("Texto simples");
     expect(formatoParaAbrir("pagina.htm")?.nome).toBe("Página da web");
-    expect(formatoParaAbrir("tcc.docx")).toBeNull();
+    expect(formatoParaAbrir("tcc.DOCX")?.nome).toBe("Documento do Word");
+    expect(formatoParaAbrir("tcc.doc")).toBeNull();
+    expect(formatoParaAbrir("notas.md")).toBeNull();
   });
 
-  it("um formato que ainda não entrou, um arquivo vazio e um sem texto: o motivo em português", async () => {
-    expect(await abrirArquivo("tcc.docx", new Uint8Array([1]))).toEqual({ erro: "O Apud ainda não abre “tcc.docx”. Escolha um arquivo .html ou .txt." });
+  it("um formato que ainda não entrou, um arquivo vazio, um sem texto e um .docx estragado: o motivo em português", async () => {
+    expect(await abrirArquivo("tcc.doc", new Uint8Array([1]))).toEqual({ erro: "O Apud ainda não abre “tcc.doc”. Escolha um arquivo .docx, .html ou .txt." });
+    expect(await abrirArquivo("tcc.docx", new Uint8Array([1, 2, 3]))).toEqual({ erro: "“tcc.docx” não é um documento do Word (.docx): o arquivo está estragado, tem senha ou é de outro tipo." });
     expect(await abrirArquivo("vazio.txt", new Uint8Array())).toEqual({ erro: "“vazio.txt” está vazio." });
     expect(await abrirArquivo("branco.txt", new TextEncoder().encode(" \n\n "))).toEqual({ erro: "Não achei texto em “branco.txt”." });
   });

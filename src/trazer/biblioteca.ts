@@ -7,7 +7,7 @@
 // acentos e pontuação). Duas obras iguais no mesmo arquivo também contam: a segunda é repetida.
 
 import { ehInstituicao, novoIdDeReferencia, type Referencia } from "../documento/modelo";
-import { cadastrarNaBiblioteca, trazerParaOTrabalho, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
+import { cadastrarNaBiblioteca, paraOTrabalho, trazerParaOTrabalho, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import { normalizarDoi } from "../referencias/doi";
 import { chaveDoEndereco } from "../referencias/pagina";
@@ -119,6 +119,32 @@ export function paraOTrabalhoDasTrazidas(novas: readonly ObraDaBiblioteca[], doT
     entram.push(obra);
   }
   return entram;
+}
+
+/**
+ * As obras das citações trazidas de um arquivo (16b: as do Zotero e do Mendeley num .docx) entram na
+ * biblioteca quando o trabalho é criado. A que já está lá (a mesma obra, pela regra de repetida da
+ * 5f-2a) não se repete: o trabalho fica com a da biblioteca, ligada. As outras entram como obras novas.
+ * O código de cada obra no trabalho não muda, e as citações continuam ligadas a ela.
+ */
+export function ligarAsObrasTrazidas(b: Biblioteca, referencias: readonly Referencia[], agora: string, sorteio?: () => number): { biblioteca: Biblioteca; referencias: Referencia[]; jaEstavam: number } {
+  let biblioteca = b;
+  let jaEstavam = 0;
+  const usadas = new Set<string>();
+  const saida = referencias.map((r) => {
+    if (r.biblioteca) return r;
+    const igual = jaNaBiblioteca(biblioteca, r);
+    if (igual && !usadas.has(igual.codigo)) {
+      usadas.add(igual.codigo);
+      jaEstavam++;
+      return paraOTrabalho(igual, r.id);
+    }
+    const feito = cadastrarNaBiblioteca(biblioteca, r, agora, sorteio);
+    biblioteca = feito.biblioteca;
+    usadas.add(feito.obra.codigo);
+    return paraOTrabalho(feito.obra, r.id);
+  });
+  return { biblioteca, referencias: saida, jaEstavam };
 }
 
 /** O que a conta de trazer deixou: quantas obras entraram, quantas já estavam, e as cópias que entram no trabalho. */

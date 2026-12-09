@@ -14,6 +14,8 @@ const NOMES: Array<[keyof Reconhecido, string, string]> = [
   ["notas", "nota", "notas"],
   ["tabelas", "tabela", "tabelas"],
   ["figuras", "figura", "figuras"],
+  ["citacoes", "citação ligada às obras", "citações ligadas às obras"],
+  ["obras", "obra citada", "obras citadas"],
 ];
 
 /** O que foi reconhecido, em números ("3 títulos", "12 parágrafos"), só o que apareceu. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA_VAZIA } from "../biblioteca/biblioteca";
 import type { Referencia } from "../documento/modelo";
-import { paraOTrabalhoDasTrazidas, trazerParaABiblioteca, trazerParaALoja } from "./biblioteca";
+import { ligarAsObrasTrazidas, paraOTrabalhoDasTrazidas, trazerParaABiblioteca, trazerParaALoja } from "./biblioteca";
 import type { Biblioteca } from "../biblioteca/biblioteca";
 
 const obra = (id: string, sobrenome: string, titulo: string): Referencia =>
@@ -72,5 +72,27 @@ describe("trazer pela loja da biblioteca", () => {
 
   it("com a biblioteca fechada (não abriu), nada entra e devolve nulo", () => {
     expect(trazerParaALoja(loja(null), [obra("a", "Silva", "Um")], new Set(), [])).toBeNull();
+  });
+});
+
+describe("as obras das citações de um arquivo aberto (16b): entram na biblioteca com o trabalho novo", () => {
+  it("a obra que já está na biblioteca (o mesmo DOI) não se repete: o trabalho fica com a de lá; a nova entra; os códigos do trabalho não mudam", () => {
+    const naBiblioteca = { ...obra("x", "Costa", "Grupos de educação"), doi: "10.1590/rsc.2019.0102" };
+    const { biblioteca: b } = trazerParaABiblioteca(BIBLIOTECA_VAZIA, [naBiblioteca], "2026-12-06T10:00:00Z");
+    const doZotero = [{ ...obra("costa2019", "Costa", "Grupos de educação em saúde"), doi: "https://doi.org/10.1590/RSC.2019.0102" }, obra("rocha2018", "Rocha", "O cuidado")];
+    const r = ligarAsObrasTrazidas(b, doZotero, "2026-12-09T10:00:00Z");
+    expect(r.jaEstavam).toBe(1);
+    expect(r.biblioteca.obras).toHaveLength(2);
+    expect(r.referencias.map((x) => x.id)).toEqual(["costa2019", "rocha2018"]);
+    expect(r.referencias[0].biblioteca?.codigo).toBe(b.obras[0].codigo);
+    expect(r.referencias[0].titulo).toBe("Grupos de educação");
+    expect(r.referencias[1].biblioteca?.codigo).toBe(r.biblioteca.obras[1].codigo);
+  });
+
+  it("duas obras do arquivo iguais à mesma da biblioteca: só a primeira se liga a ela", () => {
+    const { biblioteca: b } = trazerParaABiblioteca(BIBLIOTECA_VAZIA, [obra("x", "Silva", "Um")], "2026-12-06T10:00:00Z");
+    const r = ligarAsObrasTrazidas(b, [obra("a", "Silva", "Um"), obra("b", "Silva", "Um")], "2026-12-09T10:00:00Z");
+    expect(r.jaEstavam).toBe(1);
+    expect(new Set(r.referencias.map((x) => x.biblioteca?.codigo)).size).toBe(2);
   });
 });

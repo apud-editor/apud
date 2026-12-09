@@ -3,7 +3,7 @@ import { fraseDoColar, numerosDoReconhecido, textoDaOcorrencia } from "./confere
 import type { Conferencia } from "./tradutor";
 
 const vazia = (): Conferencia => ({
-  reconhecido: { titulos: 0, paragrafos: 0, citacoesLongas: 0, listas: 0, notas: 0, tabelas: 0, figuras: 0 },
+  reconhecido: { titulos: 0, paragrafos: 0, citacoesLongas: 0, listas: 0, notas: 0, tabelas: 0, figuras: 0, citacoes: 0, obras: 0 },
   simples: [],
   naoVeio: [],
   sugestoes: [],

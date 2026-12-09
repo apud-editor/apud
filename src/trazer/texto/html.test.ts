@@ -5,7 +5,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Bloco, Tabela } from "../../documento/modelo";
-import { ehDePlanilha, lerHtml } from "./html";
+import { caminhoDoArquivo, ehDePlanilha, lerHtml } from "./html";
 import { traduzir, type Conferencia } from "./tradutor";
 
 const exemplo = (nome: string) => readFileSync(`${process.cwd()}/testes/colar/${nome}`, "utf8");
@@ -56,7 +56,7 @@ describe("o que o Word põe na área de transferência", () => {
 
   it("a conferência: o comentário com o texto dele, o endereço do link, a imagem do computador de quem copiou, o subscrito e a célula com dois parágrafos", async () => {
     const { conferencia: c } = await trazer(exemplo("word.html"));
-    expect(c.reconhecido).toEqual({ titulos: 2, paragrafos: 4, citacoesLongas: 1, listas: 1, notas: 1, tabelas: 1, figuras: 0 });
+    expect(c.reconhecido).toEqual({ titulos: 2, paragrafos: 4, citacoesLongas: 1, listas: 1, notas: 1, tabelas: 1, figuras: 0, citacoes: 0, obras: 0 });
     expect(c.naoVeio).toEqual([
       { rotulo: "Comentário", ocorrencias: [{ detalhe: "Conferir a página da citação.", perto: "O acolhimento na atenção básica é discutido por…" }] },
       { rotulo: "Endereço de um link (o texto entrou, o endereço não)", ocorrencias: [{ detalhe: "portal do Ministério: https://www.gov.br/saude", perto: "Mais informações em portal do Ministério." }] },
@@ -184,5 +184,15 @@ describe("os casos pequenos", () => {
     expect(ehDePlanilha(exemplo("word.html"))).toBe(false);
     expect(ehDePlanilha(exemplo("google-docs.html"))).toBe(false);
     expect(ehDePlanilha(exemplo("libreoffice.html"))).toBe(false);
+  });
+});
+
+describe("o endereço da imagem colada do Word (16b)", () => {
+  it("o arquivo do computador vira o caminho dele; os outros endereços, nulo", () => {
+    expect(caminhoDoArquivo("file:///C:/Users/FRANCI~1/AppData/Local/Temp/msohtmlclip1/01/clip_image002.png")).toBe("C:/Users/FRANCI~1/AppData/Local/Temp/msohtmlclip1/01/clip_image002.png");
+    expect(caminhoDoArquivo("file:///C:/Users/Jos%C3%A9/Temp/clip_image001.jpg")).toBe("C:/Users/José/Temp/clip_image001.jpg");
+    expect(caminhoDoArquivo("file:///tmp/msohtmlclip/clip_image001.png")).toBe("/tmp/msohtmlclip/clip_image001.png");
+    expect(caminhoDoArquivo("https://lh3.googleusercontent.com/abc")).toBeNull();
+    expect(caminhoDoArquivo("data:image/png;base64,iVBO")).toBeNull();
   });
 });

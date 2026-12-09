@@ -45,6 +45,11 @@ export interface Armazenamento {
   mostrarPasta(): Promise<void>;
   /** A Times New Roman e a Arial instaladas no computador, para o PDF usar as fontes de verdade. */
   fontesDoComputador(): Promise<Array<{ nome: string; dados: Uint8Array }>>;
+  /**
+   * A imagem que o Word deixou num arquivo temporário ao copiar (16b): o colar traz só o caminho. Só o
+   * programa instalado a lê (e só dentro da pasta temporária do sistema); na prévia no navegador, não existe.
+   */
+  lerImagemColada?(caminho: string): Promise<Uint8Array>;
   /** Pergunta onde salvar e grava o PDF. Devolve onde ficou, ou null se a pessoa cancelou. */
   exportarPdf(nomeSugerido: string, pdf: Uint8Array): Promise<string | null>;
   /** Pergunta onde salvar e grava o documento do Word (6a-2). Devolve onde ficou, ou null se a pessoa cancelou. */
@@ -208,6 +213,7 @@ const noPrograma: Armazenamento = {
     );
     return lidas.filter((f): f is { nome: string; dados: Uint8Array } => f !== null);
   },
+  lerImagemColada: async (caminho) => new Uint8Array(await chamar<ArrayBuffer>("ler_imagem_colada", { caminho })),
   exportarPdf: async (nomeSugerido, pdf) => {
     try {
       return await invoke<string | null>("exportar_pdf", pdf, { headers: { nome: encodeURIComponent(nomeSugerido) } });

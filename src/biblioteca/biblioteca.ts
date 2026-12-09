@@ -146,7 +146,7 @@ function paraABiblioteca(r: Referencia, codigo: string): Referencia {
 }
 
 /** A obra da biblioteca como um trabalho a guarda: o `id` do trabalho e a ligação. */
-function paraOTrabalho(o: ObraDaBiblioteca, id: string): Referencia {
+export function paraOTrabalho(o: ObraDaBiblioteca, id: string): Referencia {
   return { ...structuredClone(o.obra), id, biblioteca: { codigo: o.codigo, revisao: o.revisao } };
 }
 

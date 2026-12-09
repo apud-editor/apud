@@ -1,7 +1,7 @@
 // A porta de entrada do texto (16a): a forma comum do que vem de fora.
 //
-// O colar e cada formato que o Apud abre (o .html e o .txt nesta parte; o .docx, o Markdown e o .odt
-// nas próximas) têm uma peça pequena que lê e entrega ESTA forma. Um tradutor só (tradutor.ts) a
+// O colar e cada formato que o Apud abre (o .html e o .txt desde a 16a, o .docx desde a 16b; o Markdown e
+// o .odt nas próximas) têm uma peça pequena que lê e entrega ESTA forma. Um tradutor só (tradutor.ts) a
 // transforma nos blocos do Apud. Uma melhoria no tradutor vale para todos os formatos, e um formato
 // novo é só mais uma peça (decisão 34; item 16 do plano).
 //
@@ -9,6 +9,8 @@
 // com as junções, figura), e nunca a aparência: a fonte, o tamanho, o espaçamento e a cor vêm do
 // modelo do trabalho. O leitor não decide nada sobre o .apud: o que não tem lugar nele vem marcado
 // (o subscrito, o nível 6 de título, a imagem que não foi achada) e o tradutor decide e conta.
+
+import { strFromU8 } from "fflate";
 
 /** As marcas que o texto de fora pode ter. O subscrito não existe no Apud: o tradutor o deixa como texto e avisa. */
 export type MarcaDeFora = "negrito" | "italico" | "sobrescrito" | "subscrito";
@@ -31,7 +33,35 @@ export interface QuebraDeFora {
   tipo: "quebra";
 }
 
-export type PedacoDeFora = TextoDeFora | NotaDeFora | QuebraDeFora;
+/**
+ * Uma obra dentro de uma citação que um programa de referências guardou no arquivo (16b): o plugin do
+ * Zotero e o do Mendeley guardam, dentro do campo da citação no Word, os dados da obra em CSL-JSON.
+ */
+export interface ObraDeFora {
+  /** Os dados da obra no CSL-JSON, como o plugin os guardou (o tradutor os lê com o caminho de trazer obras). */
+  item: unknown;
+  /** O que identifica a obra no programa (o endereço do Zotero, o código do Mendeley): a mesma obra citada duas vezes vira uma só. */
+  uri?: string;
+  /** Onde, dentro da obra: o rótulo do CSL ("page", "chapter") e o valor ("15", "3"). */
+  localizador?: { rotulo: string; valor: string };
+  /** O texto livre antes e depois ("cf.", "grifo nosso"), o "prefix" e o "suffix" do CSL. */
+  antes?: string;
+  depois?: string;
+  /** "Suprimir autor" do Zotero: a pessoa escreveu o nome na frase, e a citação põe só o ano. */
+  soOAno?: boolean;
+}
+
+/** Uma citação ligada às obras (16b), no ponto do texto onde está. */
+export interface CitacaoDeFora {
+  tipo: "citacao";
+  /** O programa que a escreveu ("Zotero", "Mendeley"), para a conferência. */
+  programa: string;
+  obras: ObraDeFora[];
+  /** O texto que o programa escreveu ("(Silva, 2020, p. 15)"): fica no lugar quando nenhuma obra pode ser lida. */
+  texto: string;
+}
+
+export type PedacoDeFora = TextoDeFora | NotaDeFora | QuebraDeFora | CitacaoDeFora;
 
 /** Um item de lista: os parágrafos dele (o primeiro com o marcador) e as listas de dentro. */
 export interface ItemDeFora {
@@ -66,8 +96,10 @@ export type BlocoDeFora =
       linhas: CelulaDeFora[][];
       /** Quantas linhas do alto o arquivo marca como cabeçalho (nulo: o arquivo não diz). */
       cabecalho: number | null;
-      /** A legenda que o arquivo liga à tabela (o <caption> do HTML). */
+      /** A legenda que o arquivo liga à tabela (o <caption> do HTML; no Word, o estilo de legenda). */
       titulo?: PedacoDeFora[];
+      /** A fonte que o arquivo liga à tabela (16b: o estilo "Fonte da ilustração" que o Apud escreve no Word). */
+      fonte?: PedacoDeFora[];
     }
   | {
       tipo: "figura";
@@ -75,8 +107,15 @@ export type BlocoDeFora =
       imagem?: ImagemDeFora;
       /** De onde ela vinha, para a conferência dizer qual imagem não veio (o nome do arquivo ou o texto alternativo). */
       descricao?: string;
-      /** A legenda que o arquivo liga à figura (o <figcaption> do HTML). */
+      /** A legenda que o arquivo liga à figura (o <figcaption> do HTML; no Word, o estilo de legenda). */
       titulo?: PedacoDeFora[];
+      /** A fonte que o arquivo liga à figura (16b, como na tabela). */
+      fonte?: PedacoDeFora[];
+      /**
+       * O arquivo da imagem no computador de quem copiou (16b: o `file:///…/clip_image002.png` que o Word põe
+       * na área de transferência). O programa instalado o lê logo depois do colar (OpcoesDoTradutor.lerCaminho).
+       */
+      caminho?: string;
     };
 
 /**
@@ -100,10 +139,21 @@ export interface DocumentoDeFora {
   avisos: AvisoDeFora[];
 }
 
-/** O texto corrido de pedaços (sem as notas e com a quebra como espaço), para os avisos e a contagem. */
+/** O formato de uma imagem pelos primeiros bytes; nulo para o que o Apud não abre (o EMF, o WMF, o TIFF). */
+export function formatoPelosBytes(b: Uint8Array): ImagemDeFora["formato"] | null {
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return "png";
+  if (b[0] === 0xff && b[1] === 0xd8) return "jpeg";
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return "gif";
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return "webp";
+  const comeco = strFromU8(b.subarray(0, 256)).trimStart();
+  if (/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/i.test(comeco) || (/^<\?xml/i.test(comeco) && /<svg[\s>]/i.test(strFromU8(b.subarray(0, 2048))))) return "svg";
+  return null;
+}
+
+/** O texto corrido de pedaços (sem as notas, com a quebra como espaço e a citação como o programa a escreveu), para os avisos e a contagem. */
 export function textoCorrido(pedacos: readonly PedacoDeFora[]): string {
   return pedacos
-    .map((p) => (p.tipo === "texto" ? p.texto : p.tipo === "quebra" ? " " : ""))
+    .map((p) => (p.tipo === "texto" ? p.texto : p.tipo === "quebra" ? " " : p.tipo === "citacao" ? p.texto : ""))
     .join("")
     .replace(/\s+/g, " ")
     .trim();

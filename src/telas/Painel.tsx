@@ -15,7 +15,7 @@ import Galeria from "./Galeria";
 import type { ModeloParaEditar } from "./EditorDeModelo";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "./modelo-ao-abrir";
-import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "../biblioteca/guardada";
+import { bibliotecaDaPessoa, ligarAsObrasDoTrabalhoNovo, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "../biblioteca/guardada";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import BibliotecaDaPessoa from "./BibliotecaDaPessoa";
 import type { ObraQueMudou } from "../biblioteca/biblioteca";
@@ -217,8 +217,10 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   });
 
   /** O assistente terminou: grava o trabalho e abre. */
-  const criarTrabalho = async (trabalho: Trabalho) => {
+  const criarTrabalho = async (novo: Trabalho) => {
     try {
+      // 16b: as obras das citações trazidas de um .docx entram na biblioteca, sem repetir as que já estão lá.
+      const trabalho = await ligarAsObrasDoTrabalhoNovo(bibliotecaDaPessoa, novo);
       const arquivo = await armazenamento.criar(trabalho.nome, escreverArquivo(trabalho), pastaAberta ?? undefined);
       aoAbrir(arquivo, trabalho, false);
     } catch (e) {

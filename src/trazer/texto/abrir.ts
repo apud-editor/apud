@@ -1,9 +1,10 @@
 // Abrir um arquivo como trabalho novo (16a): a lista dos formatos que o Apud abre e a peça de cada um.
 //
 // "Novo trabalho a partir de um arquivo", no Painel: a pessoa escolhe o arquivo e o modelo, e o Apud
-// cria um .apud novo. O arquivo original só é lido, nunca alterado. Nesta parte entram o .html (o mesmo
-// caminho do colar) e o .txt; o .docx (16b), o Markdown (16c) e o .odt entram depois, cada um como mais
-// uma linha de FORMATOS_PARA_ABRIR. A janela de escolher o arquivo mostra só os que estão na lista.
+// cria um .apud novo. O arquivo original só é lido, nunca alterado. Entram o .html (o mesmo caminho do
+// colar) e o .txt (16a) e o .docx (16b); o Markdown (16c) e o .odt entram depois, cada um como mais uma
+// linha de FORMATOS_PARA_ABRIR. A janela de escolher o arquivo mostra só os que estão na lista.
+// A peça do .docx só é carregada quando a pessoa abre um .docx.
 
 import type { DocumentoDeFora } from "./forma";
 import { lerHtml } from "./html";
@@ -20,6 +21,11 @@ export interface FormatoParaAbrir {
 }
 
 export const FORMATOS_PARA_ABRIR: readonly FormatoParaAbrir[] = [
+  {
+    nome: "Documento do Word",
+    extensoes: [".docx"],
+    ler: async (bytes) => (await import("./docx")).lerDocx(bytes),
+  },
   {
     nome: "Página da web",
     extensoes: [".html", ".htm"],
@@ -52,13 +58,24 @@ export interface ArquivoAberto {
 /** Lê e traduz um arquivo. Devolve o motivo, em português, quando ele não serve. */
 export async function abrirArquivo(nome: string, bytes: Uint8Array, opcoes: OpcoesDoTradutor = {}): Promise<ArquivoAberto | { erro: string }> {
   const formato = formatoParaAbrir(nome);
-  if (!formato) return { erro: `O Apud ainda não abre “${nome}”. Escolha um arquivo ${FORMATOS_PARA_ABRIR.map((f) => f.extensoes[0]).join(" ou ")}.` };
+  if (!formato) return { erro: `O Apud ainda não abre “${nome}”. Escolha um arquivo ${listaComOu(FORMATOS_PARA_ABRIR.map((f) => f.extensoes[0]))}.` };
   if (!bytes.length) return { erro: `“${nome}” está vazio.` };
-  const { documento, titulo } = await formato.ler(bytes);
+  let lido: Awaited<ReturnType<FormatoParaAbrir["ler"]>>;
+  try {
+    lido = await formato.ler(bytes);
+  } catch (e) {
+    // O arquivo que não é do formato que o nome diz (estragado, com senha): o motivo, em português.
+    if (e instanceof Error && e.name === "DocxQueNaoAbre") return { erro: `“${nome}” ${e.message}.` };
+    throw e;
+  }
+  const { documento, titulo } = lido;
   const trazido = await traduzir(documento, opcoes);
   if (!trazido.blocos.length) return { erro: `Não achei texto em “${nome}”.` };
   return { nome, trazido, titulo: (titulo && titulo.trim()) || tituloDoNome(nome) };
 }
+
+/** ".docx, .html ou .txt". */
+const listaComOu = (itens: string[]) => (itens.length < 2 ? itens.join("") : `${itens.slice(0, -1).join(", ")} ou ${itens[itens.length - 1]}`);
 
 /** "TCC_final-v2.txt" → "TCC final v2". */
 export function tituloDoNome(nome: string): string {

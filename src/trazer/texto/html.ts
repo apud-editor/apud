@@ -539,7 +539,8 @@ class LeitorDeHtml {
       return;
     }
     const imagem = imagemDoEndereco(src, img);
-    this.porBloco(saida, { tipo: "figura", ...(imagem ? { imagem } : {}), ...(descricao ? { descricao } : {}), ...(titulo && titulo.length ? { titulo } : {}) });
+    const caminho = imagem ? null : caminhoDoArquivo(src);
+    this.porBloco(saida, { tipo: "figura", ...(imagem ? { imagem } : {}), ...(caminho ? { caminho } : {}), ...(descricao ? { descricao } : {}), ...(titulo && titulo.length ? { titulo } : {}) });
   }
 
   private escondido(el: Element): boolean {
@@ -578,7 +579,8 @@ class LeitorDeHtml {
       if (this.naCelula) this.avisar({ grupo: "naoVeio", rotulo: "Imagem dentro de uma tabela", ...(descricao ? { detalhe: descricao } : {}) });
       else {
         const imagem = imagemDoEndereco(el.getAttribute("src") ?? "", el);
-        this.pendentes.push({ tipo: "figura", ...(imagem ? { imagem } : {}), ...(descricao ? { descricao } : {}) });
+        const caminho = imagem ? null : caminhoDoArquivo(el.getAttribute("src") ?? "");
+        this.pendentes.push({ tipo: "figura", ...(imagem ? { imagem } : {}), ...(caminho ? { caminho } : {}), ...(descricao ? { descricao } : {}) });
       }
       return [];
     }
@@ -802,6 +804,23 @@ function nomeDoEndereco(src: string): string {
   } catch {
     return limpo.split(/[\\/]/).pop() ?? "";
   }
+}
+
+/**
+ * O caminho do arquivo de um endereço `file:` (16b): o Word põe a imagem copiada num arquivo temporário
+ * ("file:///C:/Users/…/msohtmlclip1/01/clip_image002.png"). Nulo para os outros endereços.
+ */
+export function caminhoDoArquivo(src: string): string | null {
+  const m = /^file:\/\/(?:localhost)?\/*(.+)$/i.exec(src.trim());
+  if (!m) return null;
+  let caminho: string;
+  try {
+    caminho = decodeURIComponent(m[1]);
+  } catch {
+    caminho = m[1];
+  }
+  // "C:/…" no Windows; "/tmp/…" nos outros sistemas.
+  return /^[a-z]:[\\/]/i.test(caminho) ? caminho : `/${caminho}`;
 }
 
 /** O texto do link é o próprio endereço (então nada se perde)? */

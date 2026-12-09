@@ -18,6 +18,7 @@ import {
   type Bloco,
   type DadosDoTrabalho,
   type Imagem,
+  type Referencia,
   type MembroDaBanca,
   type NotaDoAutor,
   type Data,
@@ -196,7 +197,7 @@ export interface RespostasDoAssistente {
   /** O esqueleto de texto escolhido (16d): as seções entram no texto. Sem ele, o texto começa vazio ("Em branco"). */
   esqueleto?: Esqueleto | null;
   /** O texto trazido de um arquivo ("Novo trabalho a partir de um arquivo", 16a): entra no lugar do esqueleto. */
-  texto?: { blocos: Bloco[]; imagens: Imagem[] };
+  texto?: { blocos: Bloco[]; imagens: Imagem[]; referencias?: Referencia[] };
 }
 
 /**
@@ -228,6 +229,8 @@ export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, 
   if (r.texto?.blocos.length) {
     documento.blocos = r.texto.blocos;
     documento.imagens = r.texto.imagens;
+    // 16b: as obras das citações do Zotero e do Mendeley (quem cria o trabalho as liga à biblioteca).
+    if (r.texto.referencias?.length) documento.referencias = r.texto.referencias;
   }
   return {
     nome: dados.titulo.slice(0, 80) || "Trabalho sem título",
