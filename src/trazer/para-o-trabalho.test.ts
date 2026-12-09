@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA_VAZIA } from "../biblioteca/biblioteca";
 import type { Referencia } from "../documento/modelo";
-import { paraOTrabalhoDasTrazidas, trazerParaABiblioteca, trazerParaALoja } from "./biblioteca";
+import { ligarAsObrasDoTrabalhoNovo, paraOTrabalhoDasTrazidas, trazerParaABiblioteca, trazerParaALoja } from "./biblioteca";
 import type { Biblioteca } from "../biblioteca/biblioteca";
 
 const obra = (id: string, sobrenome: string, titulo: string): Referencia =>
@@ -72,5 +72,42 @@ describe("trazer pela loja da biblioteca", () => {
 
   it("com a biblioteca fechada (não abriu), nada entra e devolve nulo", () => {
     expect(trazerParaALoja(loja(null), [obra("a", "Silva", "Um")], new Set(), [])).toBeNull();
+  });
+});
+
+describe("as obras de um arquivo aberto como trabalho novo (16c)", () => {
+  const lojaDe = (inicial: Biblioteca | null) => {
+    let atual = inicial;
+    return {
+      mudar<T>(f: (b: Biblioteca) => { biblioteca: Biblioteca; valor: T }) {
+        if (!atual) return null;
+        const r = f(atual);
+        atual = r.biblioteca;
+        return { valor: r.valor };
+      },
+      atual: () => atual,
+    };
+  };
+
+  it("entram na biblioteca e voltam ligadas a ela, com o código que as citações do arquivo já usam", () => {
+    const l = lojaDe(BIBLIOTECA_VAZIA);
+    const doArquivo = [obra("silva2020", "Silva", "Um"), obra("lima2018", "Lima", "Dois")];
+    const ligadas = ligarAsObrasDoTrabalhoNovo(l, doArquivo, "2026-12-09T10:00:00Z");
+    expect(ligadas?.map((r) => r.id)).toEqual(["silva2020", "lima2018"]);
+    expect(ligadas?.every((r) => !!r.biblioteca?.codigo)).toBe(true);
+    expect(l.atual()?.obras).toHaveLength(2);
+  });
+
+  it("a obra que a biblioteca já tem não se repete: a cópia do trabalho se liga à que existe", () => {
+    const l = lojaDe(BIBLIOTECA_VAZIA);
+    const primeira = ligarAsObrasDoTrabalhoNovo(l, [obra("silva2020", "Silva", "Um")], "2026-12-09T10:00:00Z");
+    const segunda = ligarAsObrasDoTrabalhoNovo(l, [obra("outra", "Silva", "Um")], "2026-12-09T11:00:00Z");
+    expect(l.atual()?.obras).toHaveLength(1);
+    expect(segunda?.[0].id).toBe("outra");
+    expect(segunda?.[0].biblioteca?.codigo).toBe(primeira?.[0].biblioteca?.codigo);
+  });
+
+  it("sem biblioteca pronta, devolve nulo (o trabalho leva as obras como vieram)", () => {
+    expect(ligarAsObrasDoTrabalhoNovo(lojaDe(null), [obra("a", "Silva", "Um")])).toBeNull();
   });
 });

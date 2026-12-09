@@ -10,6 +10,8 @@
 // modelo do trabalho. O leitor não decide nada sobre o .apud: o que não tem lugar nele vem marcado
 // (o subscrito, o nível 6 de título, a imagem que não foi achada) e o tradutor decide e conta.
 
+import type { DadosDoTrabalho, Localizador, Referencia } from "../../documento/modelo";
+
 /** As marcas que o texto de fora pode ter. O subscrito não existe no Apud: o tradutor o deixa como texto e avisa. */
 export type MarcaDeFora = "negrito" | "italico" | "sobrescrito" | "subscrito";
 
@@ -31,7 +33,32 @@ export interface QuebraDeFora {
   tipo: "quebra";
 }
 
-export type PedacoDeFora = TextoDeFora | NotaDeFora | QuebraDeFora;
+/** Uma obra dentro de uma citação de fora, pela chave que o arquivo usa para ela (`silva2020`). */
+export interface ObraCitadaDeFora {
+  chave: string;
+  localizador?: Localizador;
+  /** O texto livre antes da obra ("cf.") e depois dela ("grifos no original"). */
+  antes?: string;
+  depois?: string;
+}
+
+/**
+ * Uma citação que o arquivo guarda ligada a uma obra (as do Pandoc, `[@silva2020, p. 15]`; no .docx, as do
+ * Zotero). `obras` do documento (DocumentoDeFora.obras) diz quais chaves o Apud sabe cadastrar: a citação
+ * que aponta para uma obra desconhecida vira texto (o `textoOriginal`), e a conferência avisa.
+ */
+export interface CitacaoDeFora {
+  tipo: "citacao";
+  /** parenteses: (Silva, 2020, p. 15); narrativa: Silva (2020, p. 15); soAno: (2020); apud: citação de citação. */
+  forma: "parenteses" | "narrativa" | "soAno" | "apud";
+  obras: ObraCitadaDeFora[];
+  /** Na citação de citação, a obra que a pessoa não leu, como ela escreveu ("Freud, 1915"). */
+  original?: string;
+  /** O texto como estava no arquivo, para a citação que não dá para ligar. */
+  textoOriginal: string;
+}
+
+export type PedacoDeFora = TextoDeFora | NotaDeFora | QuebraDeFora | CitacaoDeFora;
 
 /** Um item de lista: os parágrafos dele (o primeiro com o marcador) e as listas de dentro. */
 export interface ItemDeFora {
@@ -59,6 +86,8 @@ export interface ImagemDeFora {
 export type BlocoDeFora =
   | { tipo: "titulo"; nivel: number; conteudo: PedacoDeFora[] }
   | { tipo: "paragrafo"; conteudo: PedacoDeFora[] }
+  /** Onde o arquivo manda a lista de referências (o `{#refs}` do Pandoc): vira o bloco da lista do Apud, montada das citações. */
+  | { tipo: "listaDeReferencias" }
   | { tipo: "citacaoLonga"; paragrafos: PedacoDeFora[][] }
   | { tipo: "lista"; numerada: boolean; itens: ItemDeFora[] }
   | {
@@ -94,16 +123,40 @@ export interface AvisoDeFora {
   perto?: string;
 }
 
+/** Uma obra que o arquivo traz (as do .bib), com a chave que as citações dele usam. */
+export interface ObraDeFora {
+  chave: string;
+  /** A obra no Apud, já com o código; só as que alguma citação usa entram no trabalho. */
+  referencia: Referencia;
+}
+
+/** Os dados do trabalho que o arquivo declara (o bloco YAML do alto de um Markdown): preenchem o assistente. */
+export type DadosDeFora = Partial<Pick<DadosDoTrabalho, "titulo" | "subtitulo" | "autores" | "ano" | "dataDeEntrega" | "idioma" | "instituicao" | "curso" | "disciplina" | "orientador" | "cidade">>;
+
+/**
+ * Um texto da Abertura que o arquivo traz com o título que o Apud escreve (o resumo, os agradecimentos, a errata e
+ * as listas de siglas e de símbolos). Vira o bloco da Abertura; o que não tem título conhecido fica no texto.
+ */
+export type TextoDaAberturaDeFora =
+  | { tipo: "resumo"; idioma: string; titulo?: PedacoDeFora[]; paragrafos: PedacoDeFora[][]; palavrasChave: string[] }
+  | { tipo: "agradecimentos"; paragrafos: PedacoDeFora[][] }
+  | { tipo: "errata"; referencia: PedacoDeFora[]; linhas: Array<{ folha: string; linha: string; ondeSeLe: PedacoDeFora[]; leiaSe: PedacoDeFora[] }> }
+  | { tipo: "listaDeSiglas" | "listaDeSimbolos"; itens: Array<{ termo: PedacoDeFora[]; significado: PedacoDeFora[] }> };
+
 /** O que uma peça de leitura entrega: os blocos, na ordem, e o que ela já sabe que não coube. */
 export interface DocumentoDeFora {
   blocos: BlocoDeFora[];
   avisos: AvisoDeFora[];
+  /** As obras do arquivo, para as citações ligadas (CitacaoDeFora). */
+  obras?: ObraDeFora[];
+  dados?: DadosDeFora;
+  abertura?: TextoDaAberturaDeFora[];
 }
 
 /** O texto corrido de pedaços (sem as notas e com a quebra como espaço), para os avisos e a contagem. */
 export function textoCorrido(pedacos: readonly PedacoDeFora[]): string {
   return pedacos
-    .map((p) => (p.tipo === "texto" ? p.texto : p.tipo === "quebra" ? " " : ""))
+    .map((p) => (p.tipo === "texto" ? p.texto : p.tipo === "quebra" ? " " : p.tipo === "citacao" ? p.textoOriginal : ""))
     .join("")
     .replace(/\s+/g, " ")
     .trim();

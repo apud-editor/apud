@@ -756,6 +756,8 @@ function textoDeBlocoDeFora(b: BlocoDeFora): string {
       return b.linhas.flatMap((l) => l.flatMap((c) => c.conteudo.map(textoCorrido))).join(" ");
     case "figura":
       return b.titulo ? textoCorrido(b.titulo) : "";
+    case "listaDeReferencias":
+      return "";
   }
 }
 

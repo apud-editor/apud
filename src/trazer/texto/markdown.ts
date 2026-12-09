@@ -1,0 +1,572 @@
+// O leitor do Markdown da porta de entrada (16c): mais uma peça do item 16, como o HTML e o .txt (16a).
+//
+// Lê o Markdown e entrega a forma comum (forma.ts); o tradutor (tradutor.ts) faz o resto, igual para todos os
+// formatos. Serve para o que o próprio Apud exporta (6d, decisão 35), para o Obsidian, o Typora, o Notion e o
+// Google Docs.
+//
+// O que ele lê:
+// - o Markdown comum e o do GitHub: `#` a `#####` (e `######`, que o tradutor leva para o nível 5), `*itálico*`,
+//   `**negrito**`, as listas, as citações longas (`>`), as tabelas, as notas `[^1]` e as imagens;
+// - o HTML dentro do Markdown: `<sup>`, `<sub>`, `<br>`, e os blocos de HTML pelo leitor do HTML (html.ts);
+// - o bloco de dados do alto (YAML, cabecalho.ts) e as seções da Abertura com o título que o Apud escreve
+//   (secoes.ts);
+// - as citações do Pandoc (pandoc.ts), ligadas às obras do .bib que vem ao lado;
+// - o que o Obsidian acrescenta (fonte.ts): os `[[links]]`, os `![[embeds]]`, os `%%comentários%%`.
+//
+// As imagens vêm do caminho escrito no arquivo, pelos arquivos de apoio (apoio.ts); a que não está lá fica em
+// "não veio", com o caminho. A biblioteca de leitura é a micromark/mdast (MIT), carregada só quando a pessoa
+// traz um Markdown, como a citation-js.
+//
+// Escolhas desta parte (decisão do Claude, 09/12/2026):
+// - o Markdown do Apud escreve a identificação da figura ("Figura 1 – Título") e a fonte como parágrafos; só a
+//   identificação cujo título é igual ao texto alternativo da imagem entra na figura (é a marca do Apud); as
+//   outras ficam parágrafos, como no HTML, para a 16f sugerir;
+// - o título "Referências" antes de um `{#refs}` sai, porque a lista do Apud tem o próprio título.
+
+import type { Blockquote, Heading, List, ListItem, Nodes, Paragraph, PhrasingContent, Root, RootContent, Table } from "mdast";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { gfmFromMarkdown } from "mdast-util-gfm";
+import { gfm } from "micromark-extension-gfm";
+import { formatoDaImagem } from "../../editor/imagens";
+import { acharNoApoio, caminhoDoEndereco, nomeDoCaminho, pastaDoCaminho, type ArquivoDeApoio } from "./apoio";
+import { lerArquivoDeFora } from "../arquivo";
+import { lerOCabecalho, separarOCabecalho } from "./cabecalho";
+import { prepararAFonte, MARCA_DA_LISTA_DE_REFERENCIAS } from "./fonte";
+import { lerHtml } from "./html";
+import { comecoDoTexto, textoCorrido, type AvisoDeFora, type CitacaoDeFora, type BlocoDeFora, type CelulaDeFora, type DadosDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type MarcaDeFora, type ObraDeFora, type PedacoDeFora } from "./forma";
+import { criarProtetor, MARCA_DA_CITACAO, temCitacaoDoPandoc } from "./pandoc";
+import { ajustarAsSecoes } from "./secoes";
+
+export interface ContextoDoMarkdown {
+  /** O nome (com a pasta, quando veio de um pacote) do .md: as imagens e o .bib se procuram a partir dele. */
+  nome: string;
+  /** Os arquivos que vieram junto (as imagens, o .bib). */
+  apoio: readonly ArquivoDeApoio[];
+}
+
+export interface MarkdownLido {
+  documento: DocumentoDeFora;
+  /** O título que o arquivo declara (o dado `title`), se declarar. */
+  titulo?: string;
+}
+
+/** Lê o texto de um Markdown. */
+export async function lerMarkdown(texto: string, contexto: ContextoDoMarkdown): Promise<MarkdownLido> {
+  const avisos: AvisoDeFora[] = [];
+  const { yaml, resto } = separarOCabecalho(texto);
+  let dados: DadosDeFora = {};
+  let bibliografia: string[] = [];
+  if (yaml !== null) {
+    const c = lerOCabecalho(yaml);
+    dados = c.dados;
+    bibliografia = c.bibliografia;
+    avisos.push(...c.avisos);
+  }
+
+  // As obras: só se o texto tem alguma citação do Pandoc (a citation-js é pesada e só carrega se faz falta).
+  let obras: ObraDeFora[] | null = null;
+  if (temCitacaoDoPandoc(resto)) obras = await lerAsObras(contexto, bibliografia, avisos);
+
+  const protetor = criarProtetor(obras ? new Set(obras.map((o) => o.chave)) : null);
+  const preparada = prepararAFonte(resto, { comObras: obras !== null, proteger: (t) => protetor.proteger(t) });
+  avisos.push(...preparada.avisos);
+  if (protetor.semObras.length) {
+    avisos.push({
+      grupo: "simples",
+      rotulo: "Citações do Pandoc sem o .bib (ficaram como texto)",
+      detalhe: `${protetor.semObras.length === 1 ? "1 citação" : `${protetor.semObras.length} citações`}, como ${protetor.semObras[0]}. Abra o .zip ou escolha o .bib junto com o .md para ligá-las às obras.`,
+    });
+  }
+
+  const arvore = fromMarkdown(preparada.texto, { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+  const leitor = new LeitorDeMarkdown(arvore, protetor.citacoes, contexto);
+  await leitor.ler();
+  avisos.push(...leitor.avisos);
+
+  const { blocos, abertura } = ajustarAsSecoes(leitor.blocos);
+  const documento: DocumentoDeFora = {
+    blocos,
+    avisos,
+    ...(obras ? { obras } : {}),
+    ...(Object.keys(dados).length ? { dados } : {}),
+    ...(abertura.length ? { abertura } : {}),
+  };
+  return { documento, ...(dados.titulo ? { titulo: dados.titulo } : {}) };
+}
+
+/** As obras do .bib (ou do CSL-JSON) do cabeçalho ou, sem ele, todos os .bib que vieram junto. Nulo se não há arquivo de obras. */
+async function lerAsObras(contexto: ContextoDoMarkdown, nomes: string[], avisos: AvisoDeFora[]): Promise<ObraDeFora[] | null> {
+  const pasta = pastaDoCaminho(contexto.nome);
+  const doCabecalho = nomes.flatMap((n) => {
+    const a = acharNoApoio(contexto.apoio, pasta, n);
+    return a ? [a] : [];
+  });
+  for (const n of nomes) if (!acharNoApoio(contexto.apoio, pasta, n)) avisos.push({ grupo: "naoVeio", rotulo: "Arquivo de obras que o cabeçalho cita e não veio junto", detalhe: n });
+  const arquivos = doCabecalho.length ? doCabecalho : contexto.apoio.filter((a) => /\.bib$/i.test(a.caminho));
+  if (!arquivos.length) return null;
+  const obras: ObraDeFora[] = [];
+  const existentes = new Set<string>();
+  const chaves = new Set<string>();
+  for (const arquivo of arquivos) {
+    let texto: string;
+    try {
+      texto = new TextDecoder("utf-8").decode(await arquivo.ler());
+    } catch {
+      avisos.push({ grupo: "naoVeio", rotulo: "Arquivo de obras que não deu para ler", detalhe: nomeDoCaminho(arquivo.caminho) });
+      continue;
+    }
+    const lido = await lerArquivoDeFora(nomeDoCaminho(arquivo.caminho), texto, { existentes });
+    if ("erro" in lido) {
+      avisos.push({ grupo: "naoVeio", rotulo: "Arquivo de obras que não deu para ler", detalhe: `${nomeDoCaminho(arquivo.caminho)}: ${lido.erro}` });
+      continue;
+    }
+    for (const o of lido.obras) {
+      existentes.add(o.referencia.id);
+      const chave = o.referencia.chave?.trim();
+      if (!chave || chaves.has(chave)) continue;
+      chaves.add(chave);
+      obras.push({ chave, referencia: o.referencia });
+    }
+  }
+  // Um .bib sem nenhuma obra legível vale como "sem .bib": as citações ficam como texto, e a conferência avisa.
+  return obras.length ? obras : null;
+}
+
+// ---------------------------------------------------------------------------
+// As imagens
+
+const FORMATOS_DE_FORA: ImagemDeFora["formato"][] = ["png", "jpeg", "gif", "webp", "svg"];
+
+/** O formato pelo começo do arquivo (o nome pode mentir); nulo se não for um que o Apud abre. */
+function formatoDosBytes(bytes: Uint8Array): ImagemDeFora["formato"] | null {
+  const comeca = (...b: number[]) => b.every((v, i) => bytes[i] === v);
+  if (comeca(0x89, 0x50, 0x4e, 0x47)) return "png";
+  if (comeca(0xff, 0xd8, 0xff)) return "jpeg";
+  if (comeca(0x47, 0x49, 0x46, 0x38)) return "gif";
+  if (comeca(0x52, 0x49, 0x46, 0x46) && bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50) return "webp";
+  if (/<svg[\s>]/i.test(new TextDecoder().decode(bytes.subarray(0, 1024)))) return "svg";
+  return null;
+}
+
+/** A imagem de um endereço `data:` (o Google Docs põe as imagens assim, no fim do arquivo). */
+function imagemDeDados(url: string): ImagemDeFora | null {
+  const m = /^data:image\/([a-z0-9.+-]+)(;[^,]*)?,([\s\S]*)$/i.exec(url.trim());
+  if (!m) return null;
+  let bytes: Uint8Array;
+  try {
+    bytes = (m[2] ?? "").includes("base64") ? Uint8Array.from(atob(m[3].replace(/\s+/g, "")), (c) => c.charCodeAt(0)) : new TextEncoder().encode(decodeURIComponent(m[3]));
+  } catch {
+    return null;
+  }
+  const formato = formatoDosBytes(bytes);
+  return formato && bytes.length ? { bytes, formato, nome: `imagem.${formato === "jpeg" ? "jpg" : formato}` } : null;
+}
+
+/** O texto alternativo diz o que a figura é (e não é o nome do arquivo)? */
+function altSignificativo(alt: string, url: string): boolean {
+  const t = alt.replace(/\s+/g, " ").trim();
+  if (!t) return false;
+  if (FORMATOS_DE_FORA.some((f) => new RegExp(`\\.${f === "jpeg" ? "jpe?g" : f}$`, "i").test(t))) return false;
+  if (/^(image|imagem|img|foto|picture|pasted image|untitled|sem t[ií]tulo)[\s_-]*[\d\s-]*$/i.test(t)) return false;
+  const nome = (caminhoDoEndereco(url) ?? url).split("/").pop()?.replace(/\.[^.]+$/, "") ?? "";
+  return t.toLowerCase() !== nome.toLowerCase();
+}
+
+// ---------------------------------------------------------------------------
+// A leitura da árvore
+
+type Estado = { marcas: ReadonlySet<MarcaDeFora>; sup: number; sub: number; negrito: number; italico: number };
+const ESTADO_INICIAL = (): Estado => ({ marcas: new Set(), sup: 0, sub: 0, negrito: 0, italico: 0 });
+
+class LeitorDeMarkdown {
+  blocos: BlocoDeFora[] = [];
+  avisos: AvisoDeFora[] = [];
+  private notas = new Map<string, Extract<Nodes, { type: "footnoteDefinition" }>>();
+  private usadas = new Set<string>();
+  private definicoes = new Map<string, string>();
+  private emAndamento = new Set<string>();
+  private pasta: string;
+
+  constructor(
+    private raiz: Root,
+    private citacoes: ReadonlyArray<CitacaoDeFora>,
+    private contexto: ContextoDoMarkdown,
+  ) {
+    this.pasta = pastaDoCaminho(contexto.nome);
+  }
+
+  async ler() {
+    for (const n of this.raiz.children) {
+      if (n.type === "footnoteDefinition") this.notas.set(n.identifier, n);
+      else if (n.type === "definition") this.definicoes.set(n.identifier, n.url);
+    }
+    for (const n of this.raiz.children) await this.bloco(n, this.blocos);
+    for (const [id, nota] of this.notas) {
+      if (this.usadas.has(id)) continue;
+      const texto = textoCorrido(this.paragrafosDeNo(nota.children).flat());
+      this.avisos.push({ grupo: "naoVeio", rotulo: "Nota sem chamada no texto", detalhe: texto });
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Os blocos
+
+  private async bloco(n: RootContent, saida: BlocoDeFora[]) {
+    switch (n.type) {
+      case "heading":
+        return this.titulo(n, saida);
+      case "paragraph":
+        return this.paragrafo(n, saida);
+      case "blockquote":
+        return this.citacaoLonga(n, saida);
+      case "list": {
+        const itens = await this.itens(n);
+        if (itens.length) saida.push({ tipo: "lista", numerada: !!n.ordered, itens });
+        return;
+      }
+      case "table":
+        return this.tabela(n, saida);
+      case "code": {
+        const linhas = n.value.split("\n").filter((l) => l.trim());
+        if (!linhas.length) return;
+        this.avisos.push({ grupo: "simples", rotulo: "Bloco de código (entrou como parágrafos)", perto: comecoDoTexto(linhas[0]) });
+        saida.push({ tipo: "paragrafo", conteudo: linhas.flatMap((l, i): PedacoDeFora[] => (i ? [{ tipo: "quebra" }, { tipo: "texto", texto: l }] : [{ tipo: "texto", texto: l }])) });
+        return;
+      }
+      case "html":
+        return this.html(n.value, saida);
+      case "thematicBreak":
+      case "definition":
+      case "footnoteDefinition":
+        return;
+      default:
+        return;
+    }
+  }
+
+  private titulo(n: Heading, saida: BlocoDeFora[]) {
+    const conteudo = this.pedacos(n.children, "titulo");
+    if (textoCorrido(conteudo)) saida.push({ tipo: "titulo", nivel: n.depth, conteudo });
+  }
+
+  /** Um parágrafo: o texto e, entre eles, as imagens, que viram figuras. */
+  private async paragrafo(n: Paragraph, saida: BlocoDeFora[]) {
+    const unico = n.children.filter((c) => !(c.type === "text" && !c.value.trim()));
+    // Só a marca da lista de referências: o `{#refs}` do Pandoc.
+    if (unico.length === 1 && unico[0].type === "text" && unico[0].value.trim() === MARCA_DA_LISTA_DE_REFERENCIAS) {
+      saida.push({ tipo: "listaDeReferencias" });
+      return;
+    }
+    // Uma equação em bloco ($$ … $$) não tem lugar no Apud.
+    const texto = n.children.map((c) => (c.type === "text" ? c.value : "")).join("").trim();
+    if (/^\$\$[\s\S]*\$\$$/.test(texto) && n.children.every((c) => c.type === "text" || c.type === "break")) {
+      this.avisos.push({ grupo: "naoVeio", rotulo: "Equação", detalhe: texto.replace(/\s+/g, " ").slice(0, 80) });
+      return;
+    }
+    let grupo: PhrasingContent[] = [];
+    const despejar = () => {
+      if (!grupo.length) return;
+      const conteudo = this.pedacos(grupo, "paragrafo");
+      grupo = [];
+      if (textoCorrido(conteudo) || conteudo.some((p) => p.tipo === "nota" || p.tipo === "citacao")) saida.push({ tipo: "paragrafo", conteudo });
+    };
+    for (const c of n.children) {
+      const imagem = c.type === "link" && c.children.length === 1 && (c.children[0].type === "image" || c.children[0].type === "imageReference") ? c.children[0] : c;
+      if (imagem.type === "image" || imagem.type === "imageReference") {
+        despejar();
+        const url = imagem.type === "image" ? imagem.url : (this.definicoes.get(imagem.identifier) ?? "");
+        saida.push(await this.figura(url, imagem.alt ?? ""));
+      } else grupo.push(c);
+    }
+    despejar();
+  }
+
+  private async figura(url: string, alt: string): Promise<BlocoDeFora> {
+    const titulo: PedacoDeFora[] | undefined = altSignificativo(alt, url) ? [{ tipo: "texto", texto: alt.replace(/\s+/g, " ").trim() }] : undefined;
+    const nome = decodificar(nomeDoEndereco(url));
+    const comTitulo = (b: Extract<BlocoDeFora, { tipo: "figura" }>): BlocoDeFora => (titulo ? { ...b, titulo } : b);
+    if (!url) return comTitulo({ tipo: "figura", descricao: alt || "imagem sem endereço" });
+    if (url.startsWith("data:")) {
+      const imagem = imagemDeDados(url);
+      return comTitulo({ tipo: "figura", ...(imagem ? { imagem } : {}), descricao: alt || (imagem ? "imagem" : "imagem que o Apud não abre") });
+    }
+    if (caminhoDoEndereco(url) === null) return comTitulo({ tipo: "figura", descricao: `${nome || alt || url} (está na internet)` });
+    const arquivo = acharNoApoio(this.contexto.apoio, this.pasta, url);
+    const caminho = decodificar((caminhoDoEndereco(url) ?? url).replace(/^\.\//, ""));
+    if (!arquivo) return comTitulo({ tipo: "figura", descricao: `${caminho} (não está na pasta)` });
+    let bytes: Uint8Array;
+    try {
+      bytes = await arquivo.ler();
+    } catch {
+      return comTitulo({ tipo: "figura", descricao: `${caminho} (não deu para ler)` });
+    }
+    const formato = formatoDosBytes(bytes);
+    if (!formato) {
+      const doNome = formatoDaImagem("", arquivo.caminho);
+      return comTitulo({ tipo: "figura", descricao: `${caminho} (${doNome === "pdf" ? "um PDF, que a figura não aceita" : "formato que o Apud não abre"})` });
+    }
+    return comTitulo({ tipo: "figura", imagem: { bytes, formato, nome: nomeDoCaminho(arquivo.caminho) }, descricao: caminho });
+  }
+
+  private async citacaoLonga(n: Blockquote, saida: BlocoDeFora[]) {
+    const paragrafos: PedacoDeFora[][] = [];
+    const juntar = (filhos: RootContent[]) => {
+      for (const f of filhos) {
+        if (f.type === "blockquote") juntar(f.children);
+        else paragrafos.push(...this.paragrafosDeNo([f], "paragrafo"));
+      }
+    };
+    juntar(n.children);
+    // O destaque do Obsidian (`> [!note] Título`): a marca não é texto.
+    const primeiro = paragrafos[0]?.[0];
+    if (primeiro?.tipo === "texto") {
+      const m = /^\[!([\w-]+)\][+-]?[ \t]*/.exec(primeiro.texto);
+      if (m) {
+        primeiro.texto = primeiro.texto.slice(m[0].length);
+        this.avisos.push({ grupo: "simples", rotulo: "Destaque do Obsidian (entrou como citação longa)", detalhe: m[1] });
+      }
+    }
+    const com = paragrafos.filter((p) => textoCorrido(p));
+    if (com.length) saida.push({ tipo: "citacaoLonga", paragrafos: com });
+  }
+
+  /** O texto de blocos que o Apud não tem dentro de outro (a lista dentro de uma citação, o código dentro de um item): um parágrafo por linha de texto. */
+  private paragrafosDeNo(filhos: RootContent[], contexto: "paragrafo" | "nota" = "nota"): PedacoDeFora[][] {
+    const saida: PedacoDeFora[][] = [];
+    for (const f of filhos) {
+      switch (f.type) {
+        case "paragraph":
+        case "heading":
+          saida.push(this.pedacos(f.children, contexto));
+          break;
+        case "list":
+          for (const item of f.children) saida.push(...this.paragrafosDeNo(item.children, contexto));
+          break;
+        case "blockquote":
+          saida.push(...this.paragrafosDeNo(f.children, contexto));
+          break;
+        case "code":
+          for (const l of f.value.split("\n")) if (l.trim()) saida.push([{ tipo: "texto", texto: l }]);
+          break;
+        case "table":
+          this.avisos.push({ grupo: "simples", rotulo: "Tabela dentro de outro bloco (entrou como texto)" });
+          for (const linha of f.children) saida.push(linha.children.flatMap((c, i): PedacoDeFora[] => [...(i ? [{ tipo: "texto" as const, texto: " " }] : []), ...this.pedacos(c.children, contexto)]));
+          break;
+        case "html": {
+          const lido = this.htmlComoTexto(f.value);
+          if (lido) saida.push(lido);
+          break;
+        }
+        default:
+          break;
+      }
+    }
+    return saida;
+  }
+
+  private htmlComoTexto(html: string): PedacoDeFora[] | null {
+    const texto = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim();
+    return texto ? [{ tipo: "texto", texto }] : null;
+  }
+
+  private async itens(lista: List): Promise<ItemDeFora[]> {
+    const saida: ItemDeFora[] = [];
+    for (const item of lista.children as ListItem[]) {
+      const paragrafos: PedacoDeFora[][] = [];
+      const subitens: ItemDeFora[] = [];
+      for (const filho of item.children) {
+        if (filho.type === "list") subitens.push(...(await this.itens(filho)));
+        else if (filho.type === "paragraph") {
+          const semImagens = filho.children.filter((c) => c.type !== "image" && c.type !== "imageReference");
+          if (semImagens.length !== filho.children.length) this.avisos.push({ grupo: "naoVeio", rotulo: "Imagem dentro de uma lista", detalhe: filho.children.flatMap((c) => (c.type === "image" ? [c.alt || nomeDoEndereco(c.url)] : [])).join(", ") });
+          paragrafos.push(this.pedacos(semImagens, "paragrafo"));
+        } else paragrafos.push(...this.paragrafosDeNo([filho], "paragrafo"));
+      }
+      saida.push({ paragrafos, ...(subitens.length ? { subitens } : {}) });
+    }
+    return saida;
+  }
+
+  private tabela(n: Table, saida: BlocoDeFora[]) {
+    const celula = (c: Table["children"][number]["children"][number]): CelulaDeFora => {
+      const imagens = c.children.filter((f) => f.type === "image" || f.type === "imageReference");
+      for (const i of imagens) this.avisos.push({ grupo: "naoVeio", rotulo: "Imagem dentro de uma tabela", detalhe: i.type === "image" ? i.alt || nomeDoEndereco(i.url) : i.alt || i.identifier });
+      return { conteudo: [this.pedacos(c.children.filter((f) => f.type !== "image" && f.type !== "imageReference"), "celula")] };
+    };
+    let linhas = n.children.map((l) => l.children.map(celula));
+    if (!linhas.length) return;
+    // O Apud escreve uma linha vazia no alto quando a tabela não tem cabeçalho: ela sai, e a tabela fica sem cabeçalho.
+    const primeiraVazia = linhas.length > 1 && linhas[0].every((c) => !textoCorrido(c.conteudo[0]));
+    if (primeiraVazia) linhas = linhas.slice(1);
+    saida.push({ tipo: "tabela", linhas, cabecalho: primeiraVazia ? 0 : 1 });
+  }
+
+  /** O HTML que estava solto entre os blocos: as caixas, os detalhes, os comentários. O leitor do HTML o lê. */
+  private html(valor: string, saida: BlocoDeFora[]) {
+    const comentario = /^<!--([\s\S]*?)-->$/.exec(valor.trim());
+    if (comentario) {
+      const detalhe = comentario[1].replace(/\s+/g, " ").trim();
+      this.avisos.push({ grupo: "naoVeio", rotulo: "Comentário", ...(detalhe ? { detalhe } : {}) });
+      return;
+    }
+    const lido = lerHtml(valor);
+    saida.push(...lido.blocos);
+    this.avisos.push(...lido.avisos);
+  }
+
+  // -------------------------------------------------------------------------
+  // O texto corrido
+
+  private pedacos(filhos: PhrasingContent[], onde: "paragrafo" | "titulo" | "celula" | "nota"): PedacoDeFora[] {
+    const saida: PedacoDeFora[] = [];
+    this.inline(filhos, ESTADO_INICIAL(), onde, saida);
+    return saida;
+  }
+
+  private inline(filhos: PhrasingContent[], estado: Estado, onde: "paragrafo" | "titulo" | "celula" | "nota", saida: PedacoDeFora[]) {
+    const marcasAgora = (): MarcaDeFora[] => {
+      const m = new Set(estado.marcas);
+      if (estado.sup > 0) m.add("sobrescrito");
+      if (estado.sub > 0) m.add("subscrito");
+      if (estado.negrito > 0) m.add("negrito");
+      if (estado.italico > 0) m.add("italico");
+      return [...m];
+    };
+    const texto = (valor: string) => {
+      // Uma quebra de linha no meio do parágrafo é um espaço; a marca de uma citação vira a citação.
+      const limpo = valor.replace(/\s*\n\s*/g, " ");
+      let ultimo = 0;
+      for (const m of limpo.matchAll(MARCA_DA_CITACAO)) {
+        if (m.index! > ultimo) saida.push(pedacoDeTexto(limpo.slice(ultimo, m.index), marcasAgora()));
+        const citacao = this.citacoes[Number(m[1])];
+        if (citacao) saida.push(citacao);
+        ultimo = m.index! + m[0].length;
+      }
+      if (ultimo < limpo.length) saida.push(pedacoDeTexto(limpo.slice(ultimo), marcasAgora()));
+    };
+    for (const f of filhos) {
+      switch (f.type) {
+        case "text":
+          texto(f.value);
+          break;
+        case "emphasis":
+        case "strong": {
+          const marca: MarcaDeFora = f.type === "strong" ? "negrito" : "italico";
+          this.inline(f.children, { ...estado, marcas: new Set([...estado.marcas, marca]) }, onde, saida);
+          break;
+        }
+        case "delete":
+          // O tachado é aparência: só o texto entra.
+          this.inline(f.children, estado, onde, saida);
+          break;
+        case "inlineCode":
+          texto(f.value);
+          break;
+        case "break":
+          saida.push({ tipo: "quebra" });
+          break;
+        case "link":
+        case "linkReference": {
+          const endereco = f.type === "link" ? f.url : (this.definicoes.get(f.identifier) ?? "");
+          const antes = saida.length;
+          this.inline(f.children, estado, onde, saida);
+          const textoDoLink = textoCorrido(saida.slice(antes));
+          if (endereco && !mesmoEndereco(textoDoLink, endereco) && !endereco.startsWith("#")) {
+            this.avisos.push({ grupo: "naoVeio", rotulo: "Endereço de um link (o texto entrou, o endereço não)", detalhe: `${textoDoLink}: ${endereco.replace(/^mailto:/i, "")}` });
+          }
+          break;
+        }
+        case "image":
+        case "imageReference": {
+          const url = f.type === "image" ? f.url : (this.definicoes.get(f.identifier) ?? "");
+          const nome = f.alt || nomeDoEndereco(url) || "imagem";
+          const rotulos = { paragrafo: "Imagem no meio do texto", titulo: "Imagem dentro de um título", celula: "Imagem dentro de uma tabela", nota: "Imagem dentro de uma nota" } as const;
+          this.avisos.push({ grupo: "naoVeio", rotulo: rotulos[onde], detalhe: nome });
+          break;
+        }
+        case "footnoteReference": {
+          const nota = this.notas.get(f.identifier);
+          if (!nota) {
+            texto(`[^${f.label ?? f.identifier}]`);
+            this.avisos.push({ grupo: "simples", rotulo: "Chamada de nota sem o texto da nota (ficou como texto)", detalhe: `[^${f.label ?? f.identifier}]` });
+            break;
+          }
+          if (this.emAndamento.has(f.identifier) || onde === "nota") {
+            // Nota dentro de nota: o texto dela fica no lugar.
+            this.usadas.add(f.identifier);
+            if (!this.emAndamento.has(f.identifier)) {
+              this.emAndamento.add(f.identifier);
+              for (const p of this.paragrafosDeNo(nota.children)) saida.push(...p);
+              this.emAndamento.delete(f.identifier);
+            }
+            break;
+          }
+          this.usadas.add(f.identifier);
+          this.emAndamento.add(f.identifier);
+          const conteudo = this.paragrafosDeNo(nota.children).flatMap((p, i): PedacoDeFora[] => (i ? [{ tipo: "quebra" }, ...p] : p));
+          this.emAndamento.delete(f.identifier);
+          saida.push({ tipo: "nota", conteudo });
+          break;
+        }
+        case "html":
+          this.htmlEmLinha(f.value, estado, saida);
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
+  /** O HTML de dentro do parágrafo: `<sup>`, `<sub>`, `<br>`, `<b>`, `<i>` valem; o resto (`<u>`, `<span>`, `<mark>`) é aparência. */
+  private htmlEmLinha(valor: string, estado: Estado, saida: PedacoDeFora[]) {
+    const comentario = /^<!--([\s\S]*?)-->$/.exec(valor.trim());
+    if (comentario) {
+      const detalhe = comentario[1].replace(/\s+/g, " ").trim();
+      this.avisos.push({ grupo: "naoVeio", rotulo: "Comentário", ...(detalhe ? { detalhe } : {}) });
+      return;
+    }
+    const m = /^<\s*(\/)?\s*([a-zA-Z][\w-]*)\b[^>]*?(\/)?>$/.exec(valor.trim());
+    if (!m) return;
+    const nome = m[2].toLowerCase();
+    const fecha = !!m[1];
+    const passo = fecha ? -1 : 1;
+    if (nome === "br") {
+      if (!fecha) saida.push({ tipo: "quebra" });
+      return;
+    }
+    // As marcas abertas por HTML acompanham o texto até o HTML que as fecha (podem atravessar o itálico do Markdown).
+    if (m[3]) return;
+    if (nome === "sup") estado.sup = Math.max(0, estado.sup + passo);
+    else if (nome === "sub") estado.sub = Math.max(0, estado.sub + passo);
+    else if (nome === "b" || nome === "strong") estado.negrito = Math.max(0, estado.negrito + passo);
+    else if (nome === "i" || nome === "em") estado.italico = Math.max(0, estado.italico + passo);
+  }
+}
+
+function pedacoDeTexto(texto: string, marcas: MarcaDeFora[]): PedacoDeFora {
+  return { tipo: "texto", texto, ...(marcas.length ? { marcas } : {}) };
+}
+
+/** O nome do arquivo de um endereço. */
+function nomeDoEndereco(url: string): string {
+  if (!url || url.startsWith("data:")) return "";
+  return url.split(/[?#]/)[0].split(/[\\/]/).pop() ?? "";
+}
+
+function decodificar(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+/** O texto do link é o próprio endereço (então nada se perde)? */
+function mesmoEndereco(texto: string, endereco: string): boolean {
+  const limpo = (s: string) => s.trim().replace(/^mailto:/i, "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "").toLowerCase();
+  const t = limpo(texto);
+  const e = limpo(endereco);
+  // O DOI escrito como link (texto "10.1000/abc", endereço "https://doi.org/10.1000/abc"): o texto é o fim do endereço, e o endereço se refaz dele.
+  return t === e || (t.length >= 6 && /^10\.\d{4,}\//.test(t) && e.endsWith(`/${t}`));
+}
+

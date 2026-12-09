@@ -10,16 +10,18 @@ import { textoSimples, type Bloco } from "../../documento/modelo";
 const bytes = (nome: string) => new Uint8Array(readFileSync(`${process.cwd()}/testes/colar/${nome}`));
 const textos = (blocos: Bloco[]) => blocos.map((b) => ("trechos" in b ? textoSimples(b.trechos) : ""));
 
-describe("os formatos que o Apud abre nesta parte", () => {
-  it("a janela de escolher o arquivo mostra só o .html e o .txt", () => {
-    expect(EXTENSOES_PARA_ABRIR).toBe(".html,.htm,.txt");
+describe("os formatos que o Apud abre", () => {
+  it("a janela de escolher o arquivo mostra só os que existem (.html, .txt, o Markdown e o .zip)", () => {
+    expect(EXTENSOES_PARA_ABRIR).toBe(".html,.htm,.txt,.md,.markdown,.mdown,.mkd,.zip");
+    expect(formatoParaAbrir("nota.MD")?.nome).toBe("Markdown");
+    expect(formatoParaAbrir("Export-1a2b.zip")?.nome).toBe("Pacote com Markdown");
     expect(formatoParaAbrir("Trabalho.TXT")?.nome).toBe("Texto simples");
     expect(formatoParaAbrir("pagina.htm")?.nome).toBe("Página da web");
     expect(formatoParaAbrir("tcc.docx")).toBeNull();
   });
 
   it("um formato que ainda não entrou, um arquivo vazio e um sem texto: o motivo em português", async () => {
-    expect(await abrirArquivo("tcc.docx", new Uint8Array([1]))).toEqual({ erro: "O Apud ainda não abre “tcc.docx”. Escolha um arquivo .html ou .txt." });
+    expect(await abrirArquivo("tcc.docx", new Uint8Array([1]))).toEqual({ erro: "O Apud ainda não abre “tcc.docx”. Escolha um arquivo .html, .txt, .md ou .zip." });
     expect(await abrirArquivo("vazio.txt", new Uint8Array())).toEqual({ erro: "“vazio.txt” está vazio." });
     expect(await abrirArquivo("branco.txt", new TextEncoder().encode(" \n\n "))).toEqual({ erro: "Não achei texto em “branco.txt”." });
   });

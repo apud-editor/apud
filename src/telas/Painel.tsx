@@ -3,8 +3,8 @@ import { armazenamento, partesDoArquivo, rodandoNoPrograma } from "../arquivos/a
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
 import ConferenciaDoArquivo from "./ConferenciaDoArquivo";
-import { EXTENSOES_PARA_ABRIR, type ArquivoAberto } from "../trazer/texto/abrir";
-import { escolherArquivo } from "../editor/imagens";
+import { EXTENSOES_DA_ESCOLHA, separarAEscolha, type ArquivoAberto } from "../trazer/texto/abrir";
+import { escolherArquivos } from "../editor/imagens";
 import SeletorDeTema from "../tema/SeletorDeTema";
 import { FavoApagado, Logo, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
@@ -15,7 +15,7 @@ import Galeria from "./Galeria";
 import type { ModeloParaEditar } from "./EditorDeModelo";
 import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "./modelo-ao-abrir";
-import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, trazerOsTrabalhosUmaVez } from "../biblioteca/guardada";
+import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, ligarOTrabalhoNovo, trazerOsTrabalhosUmaVez } from "../biblioteca/guardada";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import BibliotecaDaPessoa from "./BibliotecaDaPessoa";
 import type { ObraQueMudou } from "../biblioteca/biblioteca";
@@ -80,7 +80,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   // O assistente aberto, com o modelo já escolhido quando veio do "Usar este modelo" da galeria.
   const [assistente, setAssistente] = useState<{ modelo?: ModeloResolvido; doArquivo?: ArquivoAberto } | null>(null);
   // "Novo trabalho a partir de um arquivo" (16a): o arquivo escolhido, enquanto a conferência está aberta.
-  const [arquivoDeFora, setArquivoDeFora] = useState<File | null>(null);
+  // O que a pessoa escolheu em "A partir de um arquivo…": o texto e, se escolheu, as imagens e o .bib que vão com ele.
+  const [arquivoDeFora, setArquivoDeFora] = useState<{ principal: File; apoio: File[] } | null>(null);
   const [sobre, setSobre] = useState(false);
   // As abas do alto (4b-1, do protótipo): os trabalhos e a galeria dos modelos.
   const [aba, setAba] = useState<"trabalhos" | "modelos" | "biblioteca">(abaInicial ?? "trabalhos");
@@ -219,8 +220,10 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   /** O assistente terminou: grava o trabalho e abre. */
   const criarTrabalho = async (trabalho: Trabalho) => {
     try {
-      const arquivo = await armazenamento.criar(trabalho.nome, escreverArquivo(trabalho), pastaAberta ?? undefined);
-      aoAbrir(arquivo, trabalho, false);
+      // As obras que as citações do arquivo trouxeram (16c) entram na biblioteca, sem repetir as que já estão lá.
+      const ligado = await ligarOTrabalhoNovo(bibliotecaDaPessoa, trabalho);
+      const arquivo = await armazenamento.criar(ligado.nome, escreverArquivo(ligado), pastaAberta ?? undefined);
+      aoAbrir(arquivo, ligado, false);
     } catch (e) {
       setAssistente(null);
       setProblema(`Não consegui criar o trabalho: ${(e as Error).message}.`);
@@ -264,7 +267,12 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   if (assistente) return <Assistente modeloInicial={assistente.modelo} doArquivo={assistente.doArquivo} aoCriar={criarTrabalho} aoCancelar={() => setAssistente(null)} />;
 
   const escolherArquivoDeFora = () => {
-    void escolherArquivo(EXTENSOES_PARA_ABRIR, async (f) => f).then((f) => f && setArquivoDeFora(f));
+    void escolherArquivos(EXTENSOES_DA_ESCOLHA).then((escolha) => {
+      if (!escolha) return;
+      const separada = separarAEscolha(escolha);
+      if ("erro" in separada) setProblema(separada.erro);
+      else setArquivoDeFora(separada);
+    });
   };
 
   return (
@@ -338,7 +346,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
           </div>
           {arquivoDeFora && (
             <ConferenciaDoArquivo
-              arquivo={arquivoDeFora}
+              arquivo={arquivoDeFora.principal}
+              apoio={arquivoDeFora.apoio}
               aoCancelar={() => setArquivoDeFora(null)}
               aoContinuar={(doArquivo) => {
                 setArquivoDeFora(null);

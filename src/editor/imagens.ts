@@ -209,6 +209,34 @@ export function escolherArquivo<T>(aceitar: string, ler: (arquivo: File) => Prom
   });
 }
 
+/**
+ * Como `escolherArquivo`, mas a pessoa pode escolher vários arquivos de uma vez (16c: o texto e as imagens e o .bib
+ * que vão com ele). Null se ela desistiu.
+ */
+export function escolherArquivos(aceitar: string): Promise<File[] | null> {
+  return new Promise((resolver) => {
+    const campo = document.createElement("input");
+    campo.type = "file";
+    campo.accept = aceitar;
+    campo.multiple = true;
+    campo.onchange = () => resolver(campo.files?.length ? Array.from(campo.files) : null);
+    campo.oncancel = () => resolver(null);
+    campo.click();
+  });
+}
+
+/** A janela de escolher uma pasta: todos os arquivos dela, com o caminho de cada um em `webkitRelativePath`. Null se a pessoa desistiu. */
+export function escolherPasta(): Promise<File[] | null> {
+  return new Promise((resolver) => {
+    const campo = document.createElement("input");
+    campo.type = "file";
+    campo.webkitdirectory = true;
+    campo.onchange = () => resolver(campo.files?.length ? Array.from(campo.files) : null);
+    campo.oncancel = () => resolver(null);
+    campo.click();
+  });
+}
+
 // ---------------------------------------------------------------------------
 // As imagens do trabalho, vistas pelo editor
 
