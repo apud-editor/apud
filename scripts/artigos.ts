@@ -22,8 +22,8 @@ import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { escreverArquivo } from "../src/arquivos/formato";
-import type { Referencia, TipoDeTrabalho } from "../src/documento/modelo";
-import { compararComGabarito, documentoDoTexto, lerGabarito, mapearImagens, normaDoArtigo, PASTA_TESTES, rodarTrabalho, type NormaDoArtigo } from "./prova-lib";
+import type { TipoDeTrabalho } from "../src/documento/modelo";
+import { compararComGabarito, documentoDoArtigo, lerGabarito, mapearImagens, normaDoArtigo, PASTA_TESTES, rodarTrabalho, type NormaDoArtigo } from "./prova-lib";
 
 const PASTA = join(PASTA_TESTES, "artigos");
 const SAIDA = join(PASTA, "saida");
@@ -59,9 +59,7 @@ const compilador = NodeCompiler.create({ fontArgs: [{ fontPaths: [join(import.me
 for (const pasta of readdirSync(PASTA, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "saida")) {
   const dir = join(PASTA, pasta.name);
   const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as Trabalho;
-  const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
-  const lido = documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), referencias);
-  if (trabalho.tipo) lido.documento.dados.tipo = trabalho.tipo;
+  const lido = documentoDoArtigo(dir);
   const { norma, modelo } = normaDoArtigo(trabalho);
   const { identificacao: id } = norma.perfil;
 

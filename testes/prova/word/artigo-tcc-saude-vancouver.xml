@@ -5,12 +5,712 @@
   <w:body>
     <w:p>
       <w:pPr>
-        <w:pStyle w:val="Heading1"/>
-        <w:pageBreakBefore/>
+        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
       </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Faculdade de Ciências da Saúde do Litoral</w:t>
+      </w:r>
+      <w:r>
+        <w:br/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Enfermagem</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="2845" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Larissa Fontes Moreira</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="2845" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">A adesão ao tratamento da hipertensão na atenção primária</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">uma revisão narrativa</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="5690" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+        <w:sectPr>
+          <w:headerReference w:type="default" r:id="rId6"/>
+          <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
+          <w:pgNumType w:fmt="decimal"/>
+          <w:docGrid w:linePitch="360"/>
+        </w:sectPr>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Florianópolis</w:t>
+      </w:r>
+      <w:r>
+        <w:br/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">2026</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Larissa Fontes Moreira</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="4793" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">A adesão ao tratamento da hipertensão na atenção primária</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">uma revisão narrativa</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="828" w:line="240" w:lineRule="auto"/>
+        <w:ind w:left="4536" w:firstLine="0"/>
+        <w:jc w:val="both"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Trabalho de Conclusão de Curso apresentado ao curso de Enfermagem da Faculdade de Ciências da Saúde do Litoral, como requisito parcial para a conclusão do curso.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="414" w:line="240" w:lineRule="auto"/>
+        <w:ind w:left="4536" w:firstLine="0"/>
+        <w:jc w:val="both"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Orientador(a): Prof. Dr. Henrique Salles</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="4793" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+        <w:sectPr>
+          <w:type w:val="nextPage"/>
+          <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
+          <w:pgNumType w:start="1" w:fmt="decimal"/>
+          <w:docGrid w:linePitch="360"/>
+        </w:sectPr>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Florianópolis</w:t>
+      </w:r>
+      <w:r>
+        <w:br/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">2026</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">RESUMO</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="240" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">A hipertensão arterial é uma das doenças crônicas mais comuns no Brasil, e a adesão ao tratamento continua baixa. Este trabalho descreve as estratégias de apoio à adesão usadas em unidades básicas de saúde, por uma revisão narrativa de artigos, livros, teses e documentos oficiais publicados entre 2015 e 2024. As visitas domiciliares, os grupos de educação em saúde e as metas combinadas na consulta foram as estratégias que mais favoreceram a adesão. Conclui-se que a atenção primária é o lugar desse cuidado, porque permite o vínculo e a continuidade.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="276" w:line="240" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+        <w:sectPr>
+          <w:type w:val="nextPage"/>
+          <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
+          <w:pgNumType w:fmt="decimal"/>
+          <w:docGrid w:linePitch="360"/>
+        </w:sectPr>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Palavras-chave:</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> hipertensão; adesão ao tratamento; atenção primária à saúde.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">ABSTRACT</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:line="240" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve">Hypertension is one of the most common chronic diseases in Brazil, and adherence to treatment remains low. This study describes the strategies to support adherence used in primary health care units, through a narrative review of articles, books, theses and official documents published between 2015 and 2024. Home visits, health education groups and goals agreed in the consultation were the strategies that most favored adherence. Primary health care is the place for this care, because it allows bonding and continuity.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="276" w:line="240" w:lineRule="auto"/>
+        <w:ind w:firstLine="0"/>
+        <w:sectPr>
+          <w:type w:val="nextPage"/>
+          <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
+          <w:pgNumType w:fmt="decimal"/>
+          <w:docGrid w:linePitch="360"/>
+        </w:sectPr>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve">Keywords:</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:lang w:val="en-US"/>
+        </w:rPr>
+        <w:t xml:space="preserve"> hypertension; treatment adherence; primary health care.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">LISTA DE ILUSTRAÇÕES</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TOC9"/>
+        <w:tabs>
+          <w:tab w:val="left" w:pos="1213"/>
+          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+        </w:tabs>
+        <w:ind w:left="1213" w:hanging="1213"/>
+      </w:pPr>
+      <w:r>
+        <w:fldChar w:fldCharType="begin"/>
+        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da ilustração,9&quot;</w:instrText>
+        <w:fldChar w:fldCharType="separate"/>
+      </w:r>
+      <w:hyperlink w:history="1" w:anchor="_Toc7">
+        <w:r>
+          <w:t xml:space="preserve">Gráfico 1 –</w:t>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:t xml:space="preserve">Adesão ao tratamento por estratégia de apoio</w:t>
+        </w:r>
+        <w:r>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:fldChar w:fldCharType="begin"/>
+          <w:instrText xml:space="preserve">PAGEREF _Toc7 \h</w:instrText>
+          <w:fldChar w:fldCharType="separate"/>
+          <w:t xml:space="preserve">10</w:t>
+          <w:fldChar w:fldCharType="end"/>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:fldChar w:fldCharType="end"/>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:sectPr>
+          <w:type w:val="nextPage"/>
+          <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
+          <w:pgNumType w:fmt="decimal"/>
+          <w:docGrid w:linePitch="360"/>
+        </w:sectPr>
+      </w:pPr>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">LISTA DE TABELAS</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TOC9"/>
+        <w:tabs>
+          <w:tab w:val="left" w:pos="1133"/>
+          <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+        </w:tabs>
+        <w:ind w:left="1133" w:hanging="1133"/>
+      </w:pPr>
+      <w:r>
+        <w:fldChar w:fldCharType="begin"/>
+        <w:instrText xml:space="preserve">TOC \h \z \t &quot;Legenda da tabela,9&quot;</w:instrText>
+        <w:fldChar w:fldCharType="separate"/>
+      </w:r>
+      <w:hyperlink w:history="1" w:anchor="_Toc6">
+        <w:r>
+          <w:t xml:space="preserve">Tabela 1 –</w:t>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:t xml:space="preserve">Estratégias de apoio à adesão descritas nos estudos</w:t>
+        </w:r>
+        <w:r>
+          <w:tab/>
+        </w:r>
+        <w:r>
+          <w:fldChar w:fldCharType="begin"/>
+          <w:instrText xml:space="preserve">PAGEREF _Toc6 \h</w:instrText>
+          <w:fldChar w:fldCharType="separate"/>
+          <w:t xml:space="preserve">9</w:t>
+          <w:fldChar w:fldCharType="end"/>
+        </w:r>
+      </w:hyperlink>
+    </w:p>
+    <w:p>
+      <w:r>
+        <w:fldChar w:fldCharType="end"/>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:sectPr>
+          <w:type w:val="nextPage"/>
+          <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
+          <w:pgNumType w:fmt="decimal"/>
+          <w:docGrid w:linePitch="360"/>
+        </w:sectPr>
+      </w:pPr>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloForaDoSumario"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">SUMÁRIO</w:t>
+      </w:r>
+    </w:p>
+    <w:sdt>
+      <w:sdtPr>
+        <w:alias w:val="Sumário"/>
+        <w:docPartObj>
+          <w:docPartGallery w:val="Table of Contents"/>
+          <w:docPartUnique/>
+        </w:docPartObj>
+      </w:sdtPr>
+      <w:sdtContent>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="420"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="420" w:hanging="420"/>
+          </w:pPr>
+          <w:r>
+            <w:fldChar w:fldCharType="begin"/>
+            <w:instrText xml:space="preserve">TOC \h \o &quot;1-5&quot; \t &quot;Título sem número,1&quot;</w:instrText>
+            <w:fldChar w:fldCharType="separate"/>
+          </w:r>
+          <w:hyperlink w:history="1" w:anchor="_Toc1">
+            <w:r>
+              <w:t xml:space="preserve">1</w:t>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">Introdução</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc1 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">7</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="420"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="420" w:hanging="420"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc2">
+            <w:r>
+              <w:t xml:space="preserve">2</w:t>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">Método</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc2 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">8</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="420"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="420" w:hanging="420"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc3">
+            <w:r>
+              <w:t xml:space="preserve">3</w:t>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">Resultados e discussão</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc3 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">9</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC2"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="420"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="420" w:hanging="420"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc4">
+            <w:r>
+              <w:t xml:space="preserve">3.1</w:t>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">A adesão ao tratamento</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc4 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">9</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC2"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="420"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="420" w:hanging="420"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc5">
+            <w:r>
+              <w:t xml:space="preserve">3.2</w:t>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">As estratégias da equipe</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc5 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">9</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="420"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="420" w:hanging="420"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc8">
+            <w:r>
+              <w:t xml:space="preserve">4</w:t>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">Considerações finais</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc8 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">11</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="420"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="420" w:hanging="420"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc9">
+            <w:r>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">REFERÊNCIAS</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc9 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">12</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:r>
+            <w:fldChar w:fldCharType="end"/>
+          </w:r>
+        </w:p>
+      </w:sdtContent>
+    </w:sdt>
+    <w:p>
+      <w:pPr>
+        <w:sectPr>
+          <w:type w:val="nextPage"/>
+          <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
+          <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
+          <w:pgNumType w:fmt="decimal"/>
+          <w:docGrid w:linePitch="360"/>
+        </w:sectPr>
+      </w:pPr>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Heading1"/>
+      </w:pPr>
+      <w:bookmarkStart w:name="_Toc1" w:id="1"/>
       <w:r>
         <w:t xml:space="preserve">Introdução</w:t>
       </w:r>
+      <w:bookmarkEnd w:id="1"/>
     </w:p>
     <w:p>
       <w:r>
@@ -74,9 +774,11 @@
         <w:pStyle w:val="Heading1"/>
         <w:pageBreakBefore/>
       </w:pPr>
+      <w:bookmarkStart w:name="_Toc2" w:id="2"/>
       <w:r>
         <w:t xml:space="preserve">Método</w:t>
       </w:r>
+      <w:bookmarkEnd w:id="2"/>
     </w:p>
     <w:p>
       <w:r>
@@ -100,17 +802,21 @@
         <w:pStyle w:val="Heading1"/>
         <w:pageBreakBefore/>
       </w:pPr>
+      <w:bookmarkStart w:name="_Toc3" w:id="3"/>
       <w:r>
         <w:t xml:space="preserve">Resultados e discussão</w:t>
       </w:r>
+      <w:bookmarkEnd w:id="3"/>
     </w:p>
     <w:p>
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
       </w:pPr>
+      <w:bookmarkStart w:name="_Toc4" w:id="4"/>
       <w:r>
         <w:t xml:space="preserve">A adesão ao tratamento</w:t>
       </w:r>
+      <w:bookmarkEnd w:id="4"/>
     </w:p>
     <w:p>
       <w:r>
@@ -177,9 +883,11 @@
       <w:pPr>
         <w:pStyle w:val="Heading2"/>
       </w:pPr>
+      <w:bookmarkStart w:name="_Toc5" w:id="5"/>
       <w:r>
         <w:t xml:space="preserve">As estratégias da equipe</w:t>
       </w:r>
+      <w:bookmarkEnd w:id="5"/>
     </w:p>
     <w:p>
       <w:r>
@@ -216,12 +924,438 @@
     </w:p>
     <w:p>
       <w:pPr>
+        <w:pStyle w:val="ImagemDaFigura"/>
+        <w:keepNext/>
+        <w:spacing w:after="0" w:before="414" w:line="20" w:lineRule="exact"/>
+      </w:pPr>
+    </w:p>
+    <w:tbl>
+      <w:tblPr>
+        <w:tblW w:type="auto" w:w="0"/>
+        <w:jc w:val="center"/>
+        <w:tblBorders>
+          <w:top w:val="none" w:color="auto" w:sz="0"/>
+          <w:left w:val="none" w:color="auto" w:sz="0"/>
+          <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+          <w:right w:val="none" w:color="auto" w:sz="0"/>
+          <w:insideH w:val="none" w:color="auto" w:sz="0"/>
+          <w:insideV w:val="none" w:color="auto" w:sz="0"/>
+        </w:tblBorders>
+        <w:tblLayout w:type="autofit"/>
+        <w:tblCellMar>
+          <w:top w:type="dxa" w:w="36"/>
+          <w:left w:type="dxa" w:w="96"/>
+          <w:bottom w:type="dxa" w:w="36"/>
+          <w:right w:type="dxa" w:w="96"/>
+        </w:tblCellMar>
+      </w:tblPr>
+      <w:tblGrid>
+        <w:gridCol w:w="2980"/>
+        <w:gridCol w:w="2980"/>
+      </w:tblGrid>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+          <w:tblHeader/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="5960"/>
+            <w:gridSpan w:val="2"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+            <w:tcMar>
+              <w:top w:type="dxa" w:w="0"/>
+              <w:left w:type="dxa" w:w="0"/>
+              <w:bottom w:type="dxa" w:w="72"/>
+              <w:right w:type="dxa" w:w="0"/>
+            </w:tcMar>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="LegendaDaTabela"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:bookmarkStart w:name="_Toc6" w:id="6"/>
+            <w:bookmarkStart w:name="_apud_ilustracao_1" w:id="7"/>
+            <w:r>
+              <w:t xml:space="preserve">Tabela </w:t>
+            </w:r>
+            <w:fldSimple w:instr="SEQ Tabela \* ARABIC">
+              <w:r>
+                <w:t xml:space="preserve">1</w:t>
+              </w:r>
+            </w:fldSimple>
+            <w:bookmarkEnd w:id="7"/>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="false"/>
+                <w:bCs w:val="false"/>
+                <w:i w:val="false"/>
+                <w:iCs w:val="false"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:t xml:space="preserve"> – </w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="false"/>
+                <w:bCs w:val="false"/>
+                <w:i w:val="false"/>
+                <w:iCs w:val="false"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:t xml:space="preserve">Estratégias de apoio à adesão descritas nos estudos</w:t>
+            </w:r>
+            <w:bookmarkEnd w:id="6"/>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+          <w:tblHeader/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2980"/>
+            <w:tcBorders>
+              <w:top w:val="single" w:color="auto" w:sz="4"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Estratégia</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2980"/>
+            <w:tcBorders>
+              <w:top w:val="single" w:color="auto" w:sz="4"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Estudos</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2980"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Visita domiciliar</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2980"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">(6)</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2980"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Grupo de educação em saúde</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2980"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">(13)</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2980"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Metas combinadas na consulta</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="2980"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="single" w:color="auto" w:sz="4"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="TextoDaTabela"/>
+              <w:jc w:val="center"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">(4)</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+      <w:tr>
+        <w:trPr>
+          <w:cantSplit/>
+        </w:trPr>
+        <w:tc>
+          <w:tcPr>
+            <w:tcW w:type="dxa" w:w="5960"/>
+            <w:gridSpan w:val="2"/>
+            <w:tcBorders>
+              <w:top w:val="none" w:color="auto" w:sz="0"/>
+              <w:left w:val="none" w:color="auto" w:sz="0"/>
+              <w:bottom w:val="none" w:color="auto" w:sz="0"/>
+              <w:right w:val="none" w:color="auto" w:sz="0"/>
+            </w:tcBorders>
+            <w:tcMar>
+              <w:top w:type="dxa" w:w="0"/>
+              <w:left w:type="dxa" w:w="0"/>
+              <w:bottom w:type="dxa" w:w="0"/>
+              <w:right w:type="dxa" w:w="0"/>
+            </w:tcMar>
+          </w:tcPr>
+          <w:p>
+            <w:pPr>
+              <w:pStyle w:val="FonteDaIlustracao"/>
+              <w:spacing w:before="60"/>
+              <w:jc w:val="left"/>
+            </w:pPr>
+            <w:r>
+              <w:t xml:space="preserve">Fonte: </w:t>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">Elaborada pela autora (2026)</w:t>
+            </w:r>
+          </w:p>
+        </w:tc>
+      </w:tr>
+    </w:tbl>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ImagemDaFigura"/>
+        <w:spacing w:after="414" w:before="0" w:line="20" w:lineRule="exact"/>
+      </w:pPr>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="LegendaDaIlustracao"/>
+        <w:keepNext/>
+        <w:spacing w:before="414"/>
+      </w:pPr>
+      <w:bookmarkStart w:name="_Toc7" w:id="8"/>
+      <w:bookmarkStart w:name="_apud_ilustracao_2" w:id="9"/>
+      <w:r>
+        <w:t xml:space="preserve">Gráfico </w:t>
+      </w:r>
+      <w:fldSimple w:instr="SEQ Gráfico \* ARABIC">
+        <w:r>
+          <w:t xml:space="preserve">1</w:t>
+        </w:r>
+      </w:fldSimple>
+      <w:bookmarkEnd w:id="9"/>
+      <w:r>
+        <w:rPr>
+          <w:b w:val="false"/>
+          <w:bCs w:val="false"/>
+          <w:i w:val="false"/>
+          <w:iCs w:val="false"/>
+          <w:u w:val="none"/>
+        </w:rPr>
+        <w:t xml:space="preserve"> – </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b w:val="false"/>
+          <w:bCs w:val="false"/>
+          <w:i w:val="false"/>
+          <w:iCs w:val="false"/>
+          <w:u w:val="none"/>
+        </w:rPr>
+        <w:t xml:space="preserve">Adesão ao tratamento por estratégia de apoio</w:t>
+      </w:r>
+      <w:bookmarkEnd w:id="8"/>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="ImagemDaFigura"/>
+        <w:keepNext/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:drawing>
+          <wp:inline distT="0" distB="0" distL="0" distR="0">
+            <wp:extent cx="5762625" cy="3705225"/>
+            <wp:effectExtent t="0" r="0" b="0" l="0"/>
+            <wp:docPr id="1" name="adesao-por-estrategia.png" descr="adesao-por-estrategia.png" title="adesao-por-estrategia.png"/>
+            <wp:cNvGraphicFramePr>
+              <a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/>
+            </wp:cNvGraphicFramePr>
+            <a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main">
+              <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                <pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                  <pic:nvPicPr>
+                    <pic:cNvPr id="0" name="" descr=""/>
+                    <pic:cNvPicPr>
+                      <a:picLocks noChangeAspect="1" noChangeArrowheads="1"/>
+                    </pic:cNvPicPr>
+                  </pic:nvPicPr>
+                  <pic:blipFill>
+                    <a:blip r:embed="rId12" cstate="none"/>
+                    <a:srcRect/>
+                    <a:stretch>
+                      <a:fillRect/>
+                    </a:stretch>
+                  </pic:blipFill>
+                  <pic:spPr bwMode="auto">
+                    <a:xfrm>
+                      <a:off x="0" y="0"/>
+                      <a:ext cx="5762625" cy="3705225"/>
+                    </a:xfrm>
+                    <a:prstGeom prst="rect">
+                      <a:avLst/>
+                    </a:prstGeom>
+                  </pic:spPr>
+                </pic:pic>
+              </a:graphicData>
+            </a:graphic>
+          </wp:inline>
+        </w:drawing>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="FonteDaIlustracao"/>
+        <w:spacing w:after="414" w:before="60"/>
+      </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Fonte: </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Adaptado de </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Oliveira, Campos, Ribeiro, Santos, Ferreira, Gomes e Pires</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(6)</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
         <w:pStyle w:val="Heading1"/>
         <w:pageBreakBefore/>
       </w:pPr>
+      <w:bookmarkStart w:name="_Toc8" w:id="10"/>
       <w:r>
         <w:t xml:space="preserve">Considerações finais</w:t>
       </w:r>
+      <w:bookmarkEnd w:id="10"/>
     </w:p>
     <w:p>
       <w:r>
@@ -245,9 +1379,11 @@
         <w:pStyle w:val="TituloSemNumero"/>
         <w:pageBreakBefore/>
       </w:pPr>
+      <w:bookmarkStart w:name="_Toc9" w:id="11"/>
       <w:r>
         <w:t xml:space="preserve">REFERÊNCIAS</w:t>
       </w:r>
+      <w:bookmarkEnd w:id="11"/>
     </w:p>
     <w:p>
       <w:pPr>
@@ -369,7 +1505,8 @@
       </w:r>
     </w:p>
     <w:sectPr>
-      <w:headerReference w:type="default" r:id="rId6"/>
+      <w:headerReference w:type="default" r:id="rId7"/>
+      <w:type w:val="nextPage"/>
       <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
       <w:pgMar w:top="1701" w:right="1134" w:bottom="1134" w:left="1701" w:header="1134" w:footer="708" w:gutter="0"/>
       <w:pgNumType w:fmt="decimal"/>
@@ -1164,6 +2301,16 @@
   <w:p>
     <w:pPr>
       <w:pStyle w:val="Header"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+  </w:p>
+</w:hdr>
+<!-- word/header2.xml -->
+<?xml version="1.0" encoding="UTF-8"?>
+<w:hdr xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex">
+  <w:p>
+    <w:pPr>
+      <w:pStyle w:val="Header"/>
       <w:jc w:val="right"/>
     </w:pPr>
     <w:r>
@@ -1196,3 +2343,4 @@
     </w:r>
   </w:p>
 </w:hdr>
+<!-- imagens: 32219 bytes -->

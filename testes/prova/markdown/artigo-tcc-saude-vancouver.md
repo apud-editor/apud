@@ -1,7 +1,28 @@
 ---
+title: "A adesão ao tratamento da hipertensão na atenção primária"
+subtitle: "uma revisão narrativa"
+author:
+  - "Larissa Fontes Moreira"
+date: "2026"
 lang: "pt-BR"
+instituicao: "Faculdade de Ciências da Saúde do Litoral"
+curso: "Enfermagem"
+orientador: "Prof. Dr. Henrique Salles"
+cidade: "Florianópolis"
 bibliography: "trabalho.bib"
 ---
+
+# RESUMO
+
+A hipertensão arterial é uma das doenças crônicas mais comuns no Brasil, e a adesão ao tratamento continua baixa. Este trabalho descreve as estratégias de apoio à adesão usadas em unidades básicas de saúde, por uma revisão narrativa de artigos, livros, teses e documentos oficiais publicados entre 2015 e 2024. As visitas domiciliares, os grupos de educação em saúde e as metas combinadas na consulta foram as estratégias que mais favoreceram a adesão. Conclui-se que a atenção primária é o lugar desse cuidado, porque permite o vínculo e a continuidade.
+
+**Palavras-chave:** hipertensão; adesão ao tratamento; atenção primária à saúde.
+
+# Abstract
+
+Hypertension is one of the most common chronic diseases in Brazil, and adherence to treatment remains low. This study describes the strategies to support adherence used in primary health care units, through a narrative review of articles, books, theses and official documents published between 2015 and 2024. Home visits, health education groups and goals agreed in the consultation were the strategies that most favored adherence. Primary health care is the place for this care, because it allows bonding and continuity.
+
+**Keywords:** hypertension; treatment adherence; primary health care.
 
 # 1 Introdução
 
@@ -28,6 +49,22 @@ Trata-se de uma revisão narrativa da literatura. Foram incluídos artigos, livr
 ## 3.2 As estratégias da equipe
 
 As visitas domiciliares reduziram a pressão média dos participantes em seis meses [@oliveira2022, p. 215]. Os grupos de educação em saúde também mostraram bons resultados [@lima2017]. A ideia de que pequenas mudanças em toda a população previnem mais do que grandes mudanças em poucas pessoas [Rose, 1985 apud @prado2020, p. 98] continua a orientar essas ações.
+
+Tabela 1 – Estratégias de apoio à adesão descritas nos estudos
+
+| Estratégia | Estudos |
+| --- | --- |
+| Visita domiciliar | [@oliveira2022] |
+| Grupo de educação em saúde | [@lima2017] |
+| Metas combinadas na consulta | [@barroso2021] |
+
+Fonte: Elaborada pela autora (2026)
+
+Gráfico 1 – Adesão ao tratamento por estratégia de apoio
+
+![Adesão ao tratamento por estratégia de apoio](imagens/grafico-1.png)
+
+Fonte: Adaptado de @oliveira2022
 
 # 4 Considerações finais
 
@@ -66,7 +103,7 @@ As estratégias que aproximam a equipe da pessoa, como a visita domiciliar e os 
 :::
 
 <!-- ===== arquivos que vão junto ===== -->
-<!-- imagens: nenhuma -->
+<!-- imagens: imagens/grafico-1.png (32219 bytes) -->
 <!-- obras do .bib: barroso2021, nunes2019, oliveira2022, prado2020, rocha2018, brasil1990, brasil2024, almeida2020, abnt2011, ibge2020, hipertensao2015, who2023, lima2017 -->
 <!-- .bib -->
 @article{barroso2021,

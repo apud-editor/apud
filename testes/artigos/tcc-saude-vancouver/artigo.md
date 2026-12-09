@@ -13,6 +13,11 @@
   formas de citação: uma obra, várias (o intervalo 1-3), a narrativa, a
   página, a citação direta curta e longa, o grifo, a tradução, o apud e a
   mesma obra citada de novo (o mesmo número).
+
+  Desde a 6c, a Abertura (a capa, a folha de rosto, os resumos, as listas e o
+  sumário) vem de abertura.json, e o texto tem uma tabela e uma figura (o
+  gráfico, adesao-por-estrategia.png, é de teste). Não tem nota: a ABNT com
+  o sistema numérico não aceita notas explicativas.
 -->
 
 # Introdução
@@ -42,6 +47,19 @@ O cuidado da pessoa com hipertensão não termina na consulta. Ele continua na v
 ## As estratégias da equipe
 
 As visitas domiciliares reduziram a pressão média dos participantes em seis meses [@oliveira2022, p. 215]. Os grupos de educação em saúde também mostraram bons resultados [@lima2017]. A ideia de que pequenas mudanças em toda a população previnem mais do que grandes mudanças em poucas pessoas [Rose, 1985 apud @prado2020, p. 98] continua a orientar essas ações.
+
+::: tabela
+título: Estratégias de apoio à adesão descritas nos estudos
+dados: | Estratégia | Estudos | ; | Visita domiciliar | [@oliveira2022] | ; | Grupo de educação em saúde | [@lima2017] | ; | Metas combinadas na consulta | [@barroso2021] |
+fonte: Elaborada pela autora (2026)
+:::
+
+::: figura
+espécie: gráfico
+título: Adesão ao tratamento por estratégia de apoio
+imagem: adesao-por-estrategia.png
+fonte: Adaptado de @oliveira2022
+:::
 
 # Considerações finais
 

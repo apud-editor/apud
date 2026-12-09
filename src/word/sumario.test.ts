@@ -41,7 +41,7 @@ describe("o sumário no Word", () => {
     expect(sumario).toContain(`TOC \\h \\o &quot;1-5&quot; \\t &quot;Título sem número,1&quot;`);
     expect(sumario).not.toContain("w:dirty");
     expect(configuracoes).not.toContain("updateFields");
-    // Com a figura e a tabela (6b-2a), 2.2 cai na página 10, como no PDF.
+    // Com a figura e a tabela (6b-2a), 2.2 cai na página 10, como no PDF; desde a 6c, a tabela na largura do título (como no PDF) põe as Considerações finais na 11, como no PDF.
     expect(entradas(sumario).map((e) => `${e.texto} ${e.pagina}`)).toEqual([
       "1→Introdução→ 8",
       "2→Desenvolvimento→ 9",
@@ -51,8 +51,8 @@ describe("o sumário no Word", () => {
       "2.1.1.1.1→Primeiros contatos→ 9",
       "2.1.1.2→Encaminhamento→ 9",
       "2.2→O acolhimento como prática clínica→ 10",
-      "3→Considerações finais→ 12",
-      "→REFERÊNCIAS→ 13",
+      "3→Considerações finais→ 11",
+      "→REFERÊNCIAS→ 12",
     ]);
     // Cada título tem o marcador para onde a entrada leva.
     expect(documento.match(/<w:bookmarkStart w:name="_Toc\d+"/g)).toHaveLength(10);

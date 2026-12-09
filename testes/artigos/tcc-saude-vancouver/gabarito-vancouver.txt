@@ -17,6 +17,9 @@
 [@oliveira2022, p. 215]  →  (6)
 [@lima2017]  →  (13)
 [Rose, 1985 apud @prado2020, p. 98]  →  (Rose, 1985 *apud* 7)
+[@oliveira2022]  →  (6)
+[@barroso2021]  →  (4)
+@oliveira2022  →  Oliveira, Campos, Ribeiro, Santos, Ferreira, Gomes e Pires (6)
 [@barroso2021; @oliveira2022; @lima2017]  →  (4,6,13)
 
 == Referências ==

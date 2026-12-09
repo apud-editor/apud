@@ -1,8 +1,9 @@
-# Aqui na rua, não (Revista Psicologia Política, APA): como o Apud monta (APA 7, revisão 34)
+# Aqui na rua, não (Revista Psicologia Política, APA): como o Apud monta (APA 7, revisão 35)
 
 == Chamadas ==
 [@medeiros2020; @silva2009]  →  (Medeiros, 2020; Silva, 2009)
 [@natalino2023]  →  (Natalino, 2023)
+@natalino2023  →  Natalino (2023)
 [@monzelli2023]  →  (Monzelli, Navarro, & Cagnin, 2023)
 @oliveira2017  →  Oliveira (2017)
 [@constituicao1988]  →  (Constituição da República Federativa do Brasil, 1988)
@@ -12,6 +13,8 @@
 [@sds2019]  →  (Secretaria de Estado do Desenvolvimento Social de Santa Catarina, 2019)
 [@mpsc2025]  →  (Ministério Público de Santa Catarina, 2025)
 [@dias2022]  →  (Dias & Migliari, 2022)
+@sds2019  →  Secretaria de Estado do Desenvolvimento Social de Santa Catarina (2019)
+@mpsc2025  →  Ministério Público de Santa Catarina (2025)
 [@medeiros2020]  →  (Medeiros, 2020)
 [@mpsc2024]  →  (Ministério Público de Santa Catarina, 2024)
 [@cndh2024, p. 37, +direta]  →  (Conselho Nacional dos Direitos Humanos, 2024, p. 37)

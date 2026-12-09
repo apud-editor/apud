@@ -80,7 +80,7 @@ describe("o apêndice e o anexo", () => {
     expect(titulos.some((x) => x.xml.includes("<w:caps"))).toBe(false);
     // O sumário traz os três, com a página.
     const sumario = ps.filter((x) => x.estilo !== "TituloSemNumero" && /^(APÊNDICE|ANEXO) [A-Z] — .*\d+$/.test(x.texto));
-    expect(sumario.map((x) => x.texto)).toEqual(["APÊNDICE A — Roteiro da entrevista16", "APÊNDICE B — Termo de consentimento17", "ANEXO A — Parecer do comitê19"]);
+    expect(sumario.map((x) => x.texto)).toEqual(["APÊNDICE A — Roteiro da entrevista15", "APÊNDICE B — Termo de consentimento16", "ANEXO A — Parecer do comitê18"]);
   });
 
   it("“só no rótulo”: o título em minúsculas e maiúsculas, no texto e no sumário (as maiúsculas do estilo desligadas)", async () => {
@@ -204,7 +204,7 @@ describe("o índice remissivo", () => {
     expect(linhas).toEqual([
       "Assuntos",
       "Acolhida ver Acolhimento",
-      "Acolhimento, 8, 10, 12",
+      "Acolhimento, 8, 10-11",
       "Escuta",
       "inicial, 9",
       "qualificada, 9",

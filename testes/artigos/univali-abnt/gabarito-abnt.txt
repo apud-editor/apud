@@ -1,4 +1,4 @@
-# Aqui na rua, não (UNIVALI, ABNT): como o Apud monta (ABNT 2025, revisão 37)
+# Aqui na rua, não (UNIVALI, ABNT): como o Apud monta (ABNT 2025, revisão 38)
 
 == Chamadas ==
 [@silva2009; @medeiros2020]  →  (Medeiros, 2020; Silva, 2009)
@@ -15,6 +15,8 @@
 [@santacatarina2019]  →  (Santa Catarina, 2019)
 [@mpsc2025]  →  (Ministério Público de Santa Catarina, 2025)
 [@dias2022]  →  (Dias; Migliari, 2022)
+@santacatarina2019  →  Santa Catarina (2019)
+@mpsc2025  →  Ministério Público de Santa Catarina (2025)
 [@cavalcante2024]  →  (referência apagada)
 [@mpsc2024]  →  (Ministério Público de Santa Catarina, 2024)
 [@cndh2024, p. 37, +direta]  →  (Conselho Nacional de Direitos Humanos, 2024, p. 37)

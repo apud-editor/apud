@@ -17,12 +17,12 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { documentoParaTypstComLista, type OpcoesComEstilo as OpcoesDoConversor } from "../src/conversor/com-lista";
-import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem, type ItemDeLista, type Referencia, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
+import { ordenarAbertura, type CampoDaPeca, type PecaDaFolha, type BlocoDaAbertura, type DadosDoTrabalho, type Documento, type Imagem, type ItemDeLista, type Resumo, type Tabela, type TipoDeTrabalho } from "../src/documento/modelo";
 import {
   carregarNorma,
   comoNaNorma,
   documentoDeProva,
-  documentoDoTexto,
+  documentoDoArtigo,
   imagemDoDisco,
   modeloComImagemDeFundo,
   modeloDaUniversidadeComLogo,
@@ -108,9 +108,7 @@ function codigo(doc: Documento, arquivo: string, ajustes: Record<string, string>
 function artigo(pasta: string) {
   const dir = join(PASTA_TESTES, "artigos", pasta);
   const trabalho = JSON.parse(readFileSync(join(dir, "trabalho.json"), "utf8")) as { nome: string; tipo?: TipoDeTrabalho; norma: string; ajustes?: Record<string, string> };
-  const referencias = JSON.parse(readFileSync(join(dir, "referencias.json"), "utf8")) as Referencia[];
-  const { documento } = documentoDoTexto(readFileSync(join(dir, "artigo.md"), "utf8"), referencias, dir);
-  if (trabalho.tipo) documento.dados.tipo = trabalho.tipo;
+  const { documento } = documentoDoArtigo(dir);
   return { documento, trabalho };
 }
 
@@ -319,18 +317,18 @@ export const CASOS: CasoDeCodigo[] = [
   },
   {
     nome: "artigo-univali-abnt",
-    descricao: "artigo da UNIVALI (ABNT), sem abertura",
+    descricao: "artigo da UNIVALI (ABNT, NBR 6022), com a Abertura do .apud (o título, os autores, o resumo e o abstract no alto da primeira página), uma nota, uma tabela com a fonte e uma figura sem largura escolhida (6c)",
     codigo: () => {
       const { documento, trabalho } = artigo("univali-abnt");
-      return codigo(documento, trabalho.norma, trabalho.ajustes, { titulo: trabalho.nome });
+      return codigo(documento, trabalho.norma, trabalho.ajustes, { titulo: trabalho.nome }, true);
     },
   },
   {
     nome: "artigo-revista-apa",
-    descricao: "artigo da Psicologia Política (APA), com as três escolhas de revista",
+    descricao: "artigo da Psicologia Política (APA), com as três escolhas de revista e a Abertura do .apud (a página de título e os resumos em português, espanhol e inglês), uma nota, uma tabela com a fonte e uma figura sem largura escolhida (6c)",
     codigo: () => {
       const { documento, trabalho } = artigo("revista-apa");
-      return codigo(documento, trabalho.norma, trabalho.ajustes, { titulo: trabalho.nome });
+      return codigo(documento, trabalho.norma, trabalho.ajustes, { titulo: trabalho.nome }, true);
     },
   },
   {

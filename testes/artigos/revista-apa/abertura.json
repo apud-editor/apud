@@ -1,0 +1,69 @@
+{
+  "dados": {
+    "tipo": "artigo",
+    "idioma": "pt-BR",
+    "titulo": "“Aqui na rua, não”",
+    "subtitulo": "a produção de subjetividades nos decretos narrativos sobre a população em situação de rua",
+    "autores": [
+      "Helena Duarte Vieira",
+      "Tiago Moreira Bastos"
+    ],
+    "ano": 2026,
+    "curso": "Departamento de Psicologia",
+    "instituicao": "Universidade do Vale do Itajaí",
+    "cidade": "Itajaí"
+  },
+  "abertura": {
+    "blocos": [
+      {
+        "tipo": "paginaDeTitulo"
+      },
+      {
+        "tipo": "resumo",
+        "idioma": "pt-BR",
+        "trechos": [
+          {
+            "texto": "Este artigo analisa os decretos narrativos dos prefeitos da região da Foz do Rio Itajaí-Açu, em Santa Catarina, sobre a população em situação de rua. Com a Análise de Práticas Discursivas, foram examinados pronunciamentos públicos, entrevistas, reportagens e conteúdos de mídias institucionais de 2025. Os gestores descrevem essa população por juízos morais e apresentam as ofertas de atendimento e os benefícios como cuidado, enquanto as respostas se organizam pela provisoriedade, pela triagem e pelo afastamento dos centros urbanos. A linguagem da assistência legitima práticas de exclusão e de institucionalização."
+          }
+        ],
+        "palavrasChave": [
+          "população em situação de rua",
+          "políticas públicas",
+          "práticas discursivas"
+        ]
+      },
+      {
+        "tipo": "resumo",
+        "idioma": "es",
+        "titulo": "“Aquí en la calle, no”: la producción de subjetividades en los decretos narrativos sobre la población en situación de calle",
+        "trechos": [
+          {
+            "texto": "Este artículo analiza los decretos narrativos de los alcaldes de la región de la Foz do Rio Itajaí-Açu, en Santa Catarina, sobre la población en situación de calle. Con el Análisis de Prácticas Discursivas, se examinaron declaraciones públicas, entrevistas, reportajes y contenidos de medios institucionales de 2025. Los gestores describen a esta población mediante juicios morales y presentan la atención y los beneficios como cuidado, mientras las respuestas se organizan por la provisionalidad, la selección y el alejamiento de los centros urbanos. El lenguaje de la asistencia legitima prácticas de exclusión y de institucionalización."
+          }
+        ],
+        "palavrasChave": [
+          "población en situación de calle",
+          "políticas públicas",
+          "prácticas discursivas"
+        ]
+      },
+      {
+        "tipo": "resumo",
+        "idioma": "en",
+        "titulo": "“Not here on the street”: the production of subjectivities in the narrative decrees about homeless people",
+        "trechos": [
+          {
+            "texto": "This article analyzes the narrative decrees of the mayors of the Foz do Rio Itajaí-Açu region, in Santa Catarina, Brazil, about homeless people. Using the Analysis of Discursive Practices, public statements, interviews, news reports and institutional media contents from 2025 were examined. The officials describe this population through moral judgments and present care offers and benefits as care, while the responses are organized by provisionality, screening and removal from urban centers. The language of assistance legitimizes practices of exclusion and institutionalization."
+          }
+        ],
+        "palavrasChave": [
+          "homeless people",
+          "public policies",
+          "discursive practices"
+        ]
+      }
+    ],
+    "guardados": [],
+    "semIdentificacao": false
+  }
+}
