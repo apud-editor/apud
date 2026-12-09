@@ -1082,6 +1082,18 @@ export const CASOS: CasoDeCodigo[] = [
     codigo: () => codigoComModeloDaPessoa(modeloDaPessoaCom("abnt.txt", "Modelo da faculdade", [["depois.apendice", "maiúsculas", "só no rótulo"]]), {}, comApendicesEAnexos),
   },
   {
+    nome: "sumario-apa",
+    descricao:
+      "o documento de prova em APA com o sumário (6c; decisão do Claude, 09/12/2026: o PDF faz como o Word): os títulos 4 e 5 entram no sumário sem o ponto do fim; o que corre no parágrafo, por um título escondido no começo do parágrafo; o nível 4 sozinho (seguido do 5) leva o ponto no texto, numa marca que o sumário esconde",
+    codigo: () => {
+      const apa = carregarNorma("apa.txt");
+      const prova = documentoDeProva().documento;
+      const doc = comoNaNorma(prova, apa.modelo);
+      const sumario = prova.abertura.blocos.find((b) => b.tipo === "sumario")!;
+      return codigo({ ...doc, abertura: { ...doc.abertura, blocos: [...doc.abertura.blocos, sumario] } }, "apa.txt", {}, { titulo: "Documento de prova" }, true);
+    },
+  },
+  {
     nome: "sumario-com-destaque-e-recuo-abnt",
     descricao:
       "o documento de prova num modelo de faculdade feito da ABNT com o sumário em outra forma (3n-2b, ideia 20): o nível 2 sem destaque (em minúsculas e maiúsculas, só no sumário) e as entradas recuadas 1 cm por nível",

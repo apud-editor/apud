@@ -7,6 +7,8 @@
 import { describe, expect, it } from "vitest";
 import { CM, lerPdf, linhas, montar, montarNoModeloDaPessoa, textoDa, type Pdf } from "../../scripts/pdf-de-teste";
 import { comApendicesEAnexos } from "../../scripts/abertura-de-prova";
+import { carregarNorma, comoNaNorma } from "../../scripts/prova-lib";
+import type { Documento } from "../documento/modelo";
 
 /** A página do sumário (a primeira com o título "SUMÁRIO"). */
 const sumario = (pdf: Pdf) => pdf.find((p) => linhas(p).some((l) => l.texto === "SUMÁRIO"))!;
@@ -67,5 +69,38 @@ describe("o sumário com um destaque por nível e as entradas recuadas (3n-2b, i
     const x = (texto: string) => linhaCom(s, texto)!.x;
     expect(x("O SERVIÇO DE SAÚDE MENTAL") - x("DESENVOLVIMENTO")).toBeCloseTo(1 * CM, 0);
     expect(x("Atividades realizadas") - x("O SERVIÇO DE SAÚDE MENTAL")).toBeCloseTo(1 * CM, 0);
+  });
+});
+
+describe("os títulos 4 e 5 da APA no sumário (6c; decisão do Claude, 09/12/2026)", () => {
+  // O PDF faz como o Word: o título 4 ou 5 entra no sumário quando o sumário mostra o nível dele, sempre sem o
+  // ponto do fim, corra ele no parágrafo ou não. No texto, o ponto continua.
+  const comSumario = (d: Documento): Documento => {
+    const sumario = d.abertura.blocos.find((b) => b.tipo === "sumario")!;
+    const doc = comoNaNorma(d, carregarNorma("apa.txt").modelo);
+    return { ...doc, abertura: { ...doc.abertura, blocos: [...doc.abertura.blocos, sumario] } };
+  };
+
+  it("o que corre no parágrafo e o que fica sozinho entram sem o ponto, com a página; no texto, com o ponto", async () => {
+    const pdf = await lerPdf(montar("apa.txt", {}, comSumario, true));
+    const pagina = pdf.find((p) => linhas(p).some((l) => l.texto === "Sumário"))!;
+    const entrada = (t: string) => linhas(pagina).find((l) => l.texto.startsWith(t))?.texto;
+    // Nível 4 sozinho (seguido do 5), nível 5 e nível 4 que correm no parágrafo.
+    for (const t of ["Escuta inicial", "Primeiros contatos", "Encaminhamento"]) expect(entrada(t)).toMatch(new RegExp(`^${t} [. ]+\\d+$`));
+    const depois = pdf.slice(pdf.indexOf(pagina) + 1);
+    const texto = depois.map(textoDa).join(" ");
+    // O ponto do título sozinho sai num pedaço à parte (o sumário o esconde), encostado no título.
+    const pedacos = depois.flatMap((p) => p.pedacos);
+    const titulo = pedacos.findIndex((p) => p.texto === "Escuta inicial");
+    expect(pedacos[titulo + 1].texto).toBe(".");
+    expect(pedacos[titulo + 1].x - pedacos[titulo].fim).toBeLessThan(0.5);
+    expect(texto).toContain("Primeiros contatos. Nos primeiros contatos");
+    expect(texto).toContain("Encaminhamento. A rede");
+  });
+
+  it("sem sumário, o título que corre no parágrafo não ganha o título escondido, e o ponto fica como antes", () => {
+    const { typst } = montar("apa.txt");
+    expect(typst).not.toContain("apud-final");
+    expect(typst).not.toContain("#place(hide(heading(");
   });
 });

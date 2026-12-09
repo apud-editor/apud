@@ -123,9 +123,11 @@ import { TrocaDeAspas } from "../percurso/aspas";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
 import {
   blocosDentroDeParte,
+  correNoParagrafo,
   finalQueFalta,
   formasDosTitulos,
   numeroETexto,
+  semOFinal,
   temConteudo,
 } from "../percurso/titulos";
 import {
@@ -794,10 +796,7 @@ function montar(
               true,
             );
         }
-        const juntar =
-          nivel.naMesmaLinha &&
-          seguinte?.tipo === "paragrafo" &&
-          temConteudo(seguinte.trechos);
+        const juntar = correNoParagrafo(nivel.naMesmaLinha, b, seguinte);
         for (const p of tituloParaWord(b, juntar ? seguinte : undefined))
           por(p);
         if (juntar) i++;
@@ -1445,28 +1444,6 @@ function montar(
         !lista?.referencias.length && paginaNova,
       );
   }
-}
-
-/**
- * O título sem o ponto do fim que a pessoa escreveu (o título que corre no
- * parágrafo, 6a-2): undefined quando ele não termina com esse ponto.
- */
-function semOFinal(trechos: Trecho[], final: string): Trecho[] | undefined {
-  let k = trechos.length - 1;
-  while (
-    k >= 0 &&
-    !(ehTexto(trechos[k]) && (trechos[k] as { texto: string }).texto.trim())
-  )
-    k--;
-  const t = trechos[k];
-  if (!t || !ehTexto(t)) return undefined;
-  const texto = t.texto.trimEnd();
-  if (!texto.endsWith(final)) return undefined;
-  return [
-    ...trechos.slice(0, k),
-    { ...t, texto: texto.slice(0, -final.length) },
-    ...trechos.slice(k + 1),
-  ];
 }
 
 /**

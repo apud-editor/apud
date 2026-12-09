@@ -56,6 +56,29 @@ export function numeroETexto(b: Titulo, automatico: boolean, doApud: string | un
   return { numero: doApud ?? "", trechos: escrito ? [{ ...primeiro, texto: escrito.resto }, ...b.trechos.slice(1)] : b.trechos };
 }
 
+/**
+ * Se o título corre no parágrafo de baixo (APA, níveis 4 e 5): o nível (com as exceções) pede, e o título e o
+ * parágrafo seguinte têm texto. O PDF e o Word juntam os dois num parágrafo só.
+ */
+export function correNoParagrafo(naMesmaLinha: boolean, titulo: Titulo, seguinte: Bloco | undefined): seguinte is Extract<Bloco, { tipo: "paragrafo" }> {
+  return naMesmaLinha && temConteudo(titulo.trechos) && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos);
+}
+
+/**
+ * O título sem o sinal que o fecha (APA: o ponto), como ele entra no sumário (decisão do Claude, 09/12/2026: o
+ * título 4 ou 5 entra sem o ponto, corra ele no parágrafo ou não). Undefined quando ele não termina pelo sinal.
+ */
+export function semOFinal(trechos: Trecho[], final: string): Trecho[] | undefined {
+  if (!final) return undefined;
+  let k = trechos.length - 1;
+  while (k >= 0 && !(ehTexto(trechos[k]) && (trechos[k] as { texto: string }).texto.trim())) k--;
+  const t = trechos[k];
+  if (!t || !ehTexto(t)) return undefined;
+  const texto = t.texto.trimEnd();
+  if (!texto.endsWith(final)) return undefined;
+  return [...trechos.slice(0, k), { ...t, texto: texto.slice(0, -final.length) }, ...trechos.slice(k + 1)];
+}
+
 /** O que fecha um título na mesma linha do texto (APA: o ponto), se a pessoa não pôs pontuação; "" quando nada. */
 export function finalQueFalta(trechos: Trecho[], final: string): string {
   const ultimo = [...trechos].reverse().find((t) => ehTexto(t) && t.texto.trim());
