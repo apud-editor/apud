@@ -10,7 +10,7 @@ import {
   comoNaNorma,
   documentoDeProva,
 } from "../../scripts/prova-lib";
-import { pedidoDoCaso } from "../../scripts/word-lib";
+import { depoisDaAbertura, pedidoDoCaso } from "../../scripts/word-lib";
 import type { Documento, Trecho } from "../documento/modelo";
 import { documentoParaWordComLista } from "./com-lista";
 
@@ -26,7 +26,7 @@ async function partes(
   const ler = (nome: string) =>
     arquivos[nome] ? strFromU8(arquivos[nome]) : "";
   return {
-    documento: ler("word/document.xml"),
+    documento: depoisDaAbertura(ler("word/document.xml"), doc, modelo),
     estilos: ler("word/styles.xml"),
     rodape: ler("word/footnotes.xml"),
     fim: ler("word/endnotes.xml"),
@@ -54,15 +54,10 @@ function notas(xml: string): { id: number; texto: string; xml: string }[] {
   }));
 }
 
-const FOLHA_VAZIA =
-  /^\s*<w:pPr>\s*<w:sectPr>[\s\S]*<\/w:sectPr>\s*<\/w:pPr>\s*$/;
-
 /** Os parágrafos do document.xml: o estilo, o texto e se fecham uma seção. */
 function paragrafos(xml: string) {
   return (
     [...xml.matchAll(/<w:p>([\s\S]*?)<\/w:p>/g)]
-      // As folhas vazias da Abertura (6b-1a: só o fim da seção, sem texto) ficam de fora.
-      .filter(([, p]) => !FOLHA_VAZIA.test(p))
       .map(([, p]) => ({
         estilo: p.match(/<w:pStyle w:val="([^"]+)"\/>/)?.[1],
         secao: p.match(/<w:sectPr>([\s\S]*?)<\/w:sectPr>/)?.[1],

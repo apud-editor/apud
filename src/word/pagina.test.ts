@@ -487,3 +487,89 @@ describe("as seções das notas continuam (pendência 17)", () => {
     expect(documento).not.toContain("<w:pageBreakBefore/>");
   });
 });
+
+/** O cabeçalho que uma seção escreve (pelo tipo: default, first, even). */
+function cabecalhoDaSecao(secao: string, tipo: string, cabecalhos: string[], rels: string): string {
+  const id = secao.match(new RegExp(`<w:headerReference w:type="${tipo}" r:id="(\\w+)"/>`))?.[1];
+  if (!id) return "";
+  const rel = [...rels.matchAll(/<Relationship [^>]*>/g)].map((m) => m[0]).find((r) => r.includes(`Id="${id}"`));
+  const arquivo = rel?.match(/Target="header(\d+)\.xml"/)?.[1];
+  return arquivo ? cabecalhos[Number(arquivo) - 1] : "";
+}
+
+// 6b-1b: a Abertura com o conteúdo, pelo paginador.
+describe("a Abertura no papel (6b-1b)", () => {
+  /** As linhas do corpo de uma página: o alto e o pé de cada uma, em pixels. */
+  const linhas = (p: Pedido) =>
+    layoutDocument(documentoDoWordComLista(p.doc, p.modelo, { csl: p.csl }), { guess: true }).pages.map((x) => ({
+      secao: x.section,
+      altura: x.height,
+      linhas: x.body.flatMap((b) => (b.type === "paragraph" ? b.lines.map((l) => ({ texto: l.text, y: l.y, fim: l.y + l.height })) : [])),
+    }));
+
+  it("a capa e a folha de rosto: o Pé (a cidade e o ano) no fim da área do texto, sem passar para a página seguinte", () => {
+    const pp = linhas(doCaso("prova-abnt"));
+    // A margem de baixo da ABNT: 2 cm (75,6 px). Meia linha de folga (12 pt × 1,15 / 2 ≈ 9 px).
+    const fimDaArea = pp[0].altura - 2 * (96 / 2.54);
+    for (const k of [0, 1]) {
+      expect(pp[k].secao).toBe(k);
+      const ultima = pp[k].linhas[pp[k].linhas.length - 1];
+      expect(ultima.texto).toBe("2026");
+      expect(ultima.fim).toBeLessThanOrEqual(fimDaArea);
+      expect(ultima.fim).toBeGreaterThan(fimDaArea - 20);
+    }
+    // O Meio (o título, na capa) entre o Topo e o Pé, como na grade do PDF.
+    const titulo = pp[0].linhas.find((l) => l.texto.startsWith("O acolhimento"))!;
+    expect(titulo.y).toBeGreaterThan(400);
+    expect(titulo.y).toBeLessThan(800);
+  });
+
+  it("o artigo com a Abertura de duas páginas (pendência 18): a página 1 sem o número e a página em que o texto começa com ele, como no PDF", async () => {
+    const p = doCaso("artigo-abnt-6022");
+    const longo = (b: (typeof p.doc.abertura.blocos)[number]) =>
+      b.tipo === "resumo" ? { ...b, trechos: Array.from({ length: 8 }, () => b.trechos).flat() } : b;
+    p.doc = { ...p.doc, abertura: { ...p.doc.abertura, blocos: p.doc.abertura.blocos.map(longo) } };
+    const pp = paginas(p);
+    // A Abertura toma a página 1 inteira e o texto começa na 2, ainda na seção da Abertura.
+    expect(pp[0].secao).toBe(0);
+    expect(pp[1].secao).toBe(0);
+    expect(pp[0].cabecalho).toBe("first");
+    expect(pp[1].cabecalho).toBe("default");
+    expect(pp[1].numero).toBe("2");
+    const { documento, cabecalhos, rels } = await partes(p);
+    const s = secoes(documento);
+    expect(s[0].xml).toContain("<w:titlePg/>");
+    expect(lerCabecalho(cabecalhoDaSecao(s[0].xml, "first", cabecalhos, rels)).numero).toBe(false);
+    expect(lerCabecalho(cabecalhoDaSecao(s[0].xml, "default", cabecalhos, rels)).numero).toBe(true);
+  });
+
+  it("o artigo com a Abertura de uma página: sem a primeira página diferente", async () => {
+    const s = secoes((await partes(doCaso("artigo-abnt-6022"))).documento);
+    expect(s[0].xml).not.toContain("<w:titlePg/>");
+  });
+});
+
+describe("a página em branco no texto (6b-1b)", () => {
+  it("contada sem o número, contada com o número e a que não conta: os números das páginas como no PDF", async () => {
+    const p = doCaso("pagina-em-branco-abnt");
+    const pp = paginas(p);
+    const introducao = pp.findIndex((x) => x.texto.startsWith("1 INTRODUÇÃO"));
+    // As três vazias depois do primeiro parágrafo, e o texto seguindo no número da que não conta (como no PDF: 8, 9, 10, –, 11).
+    expect(pp.slice(introducao, introducao + 5).map((x) => [x.numero, x.texto === ""])).toEqual([
+      ["8", false],
+      ["9", true],
+      ["10", true],
+      ["11", true],
+      ["11", false],
+    ]);
+    // A sem o número e a que não conta: seções sem o número; a com o número, um parágrafo vazio entre duas quebras.
+    const { documento, cabecalhos, rels } = await partes(p);
+    const s = secoes(documento);
+    const daPagina = (k: number) => s[pp[introducao + k].secao];
+    const numeroNoCabecalho = (k: number) => lerCabecalho(cabecalhoDaSecao(daPagina(k).xml, "default", cabecalhos, rels)).numero;
+    expect(daPagina(1).tipo).toBe("nextPage");
+    expect([1, 3].map(numeroNoCabecalho)).toEqual([false, false]);
+    expect([2, 4].map(numeroNoCabecalho)).toEqual([true, true]);
+    expect(daPagina(4).inicio).toBe("11");
+  });
+});

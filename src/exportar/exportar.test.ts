@@ -110,16 +110,44 @@ describe("o que sai simplificado", () => {
     expect(avisos[0]).toContain("sai em branco");
   });
 
-  it("o Word avisa que a Abertura sai com as folhas vazias (até a 6b-1b), e cada figura e tabela, que vêm na 6b-2", () => {
+  it("o Word (6b-1b) avisa só do sumário, que sai como folha vazia até a 6b-1c, e de cada figura e tabela, que vêm na 6b-2", () => {
     const avisos = avisosDoFormato("docx", documentoDeProva().documento, abnt.modelo);
     expect(avisos).toEqual([
-      "A Abertura sai com as folhas vazias no Word: esta versão do Apud ainda não escreve a capa, a folha de rosto, os resumos e o sumário.",
+      "No Word, o sumário sai como uma folha vazia: esta versão do Apud ainda não o escreve.",
       "Um bloco do tipo “figura” (o 12º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
       "Um bloco do tipo “tabela” (o 15º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
     ]);
+    // A linha das folhas vazias saiu: a capa, a folha de rosto e os resumos já saem.
+    expect(avisos.join(" ")).not.toContain("folhas vazias no Word");
     // 6b-1a: o número das páginas e o cabeçalho já saem; sem Abertura nem figuras, nada a avisar.
     const semAbertura = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
     expect(avisosDoFormato("docx", semAbertura, abnt.modelo)).toEqual([]);
+  });
+
+  it("o Word (6b-1b) avisa das folhas prontas em PDF, que saem em branco, só das que o trabalho usa, e das listas de ilustrações e de tabelas", () => {
+    const comFicha = trabalhoComFichaEmPdf();
+    const avisos = avisosDoFormato("docx", comFicha, abnt.modelo);
+    expect(avisos).toContain("No Word, a ficha catalográfica que vem de um PDF sai em branco.");
+    // A capa pronta em PDF também: as duas na mesma linha.
+    const capa = comFicha.abertura.blocos.find((b) => b.tipo === "capa");
+    if (capa?.tipo !== "capa") throw new Error("falta a capa");
+    capa.pdf = "ficha-em-pdf";
+    expect(avisosDoFormato("docx", comFicha, abnt.modelo)).toContain("No Word, a capa e a ficha catalográfica que vêm de um PDF saem em branco.");
+    // O trabalho de teste tem as listas de ilustrações e de tabelas, que vêm na 6b-2.
+    expect(avisos).toContain("No Word, as listas de ilustrações e de tabelas saem como folhas vazias.");
+  });
+
+  it("o Word (6b-1b) avisa da logo num formato que ele não aceita", () => {
+    const doc = structuredClone(trabalhoDeTeste().documento);
+    const capa = doc.abertura.blocos.find((b) => b.tipo === "capa");
+    if (capa?.tipo !== "capa" || !capa.faixas) throw new Error("falta a capa");
+    const peca = capa.faixas.topo.find((p) => p.tipo === "logo");
+    if (peca?.tipo !== "logo") throw new Error("falta a logo");
+    expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("logo"))).toBe(false);
+    const svg = { ...imagemEmPdf("Logo.svg"), id: "logo-em-svg", formato: "svg" as const };
+    doc.imagens.push(svg);
+    peca.imagem = svg.id;
+    expect(avisosDoFormato("docx", doc, abnt.modelo)).toContain("A logo em SVG ainda não sai no Word.");
   });
 
   it("o Word (6b-1a) avisa dos números das linhas do lado direito, que saem à esquerda, só quando o modelo os pede ali", () => {

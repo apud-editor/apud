@@ -10,7 +10,7 @@
 // seção do cabeçalho muda de jeito (antes do primeiro capítulo, nas
 // referências).
 
-import { LineNumberRestartFormat, NumberFormat, Paragraph, SectionType, type IParagraphOptions, type ISectionOptions } from "docx";
+import { LineNumberRestartFormat, NoteNumberRestart, NumberFormat, Paragraph, SectionType, Table, VerticalAlignSection, type IParagraphOptions, type ISectionOptions } from "docx";
 import type { FormaResolvida } from "../forma";
 import type { FormatoDoNumero } from "../forma/pagina";
 import { cabecalhosDaSecao, chaveDoCabecalho, type CabecalhoDaSecao, type PaginaDoWord, type TituloDaSecao } from "./cabecalho";
@@ -30,7 +30,15 @@ export const quebraMaisForte = (a: QuebraDaSecao, b: QuebraDaSecao): QuebraDaSec
 /** Uma seção do Word, enquanto o documento é montado. */
 export interface SecaoDoWord {
   parte: "abertura" | "texto";
-  paragrafos: ParagrafoDoWord[];
+  /** Os parágrafos e, na Abertura, as tabelas (a errata, as listas de siglas e de símbolos; 6b-1b). */
+  paragrafos: (ParagrafoDoWord | Table)[];
+  /** O alinhamento vertical das páginas (6b-1b: a ficha, a dedicatória e a epígrafe na posição do modelo). */
+  vertical?: "top" | "center" | "bottom";
+  /**
+   * A primeira página da seção fica com o cabeçalho da Abertura (sem número), e as outras com o do texto (6b-1b,
+   * pendência 18): a Abertura do artigo que ocupa duas páginas e divide a segunda com o texto.
+   */
+  primeiraComoAbertura?: boolean;
   /** A quebra antes dela (a primeira seção não tem). */
   quebra?: QuebraDaSecao;
   /** A contagem das páginas recomeça neste número. */
@@ -43,6 +51,17 @@ export interface SecaoDoWord {
   secao?: TituloDaSecao;
   /** As notas de fim desta seção saem no fim da seção seguinte (as notas no fim do trabalho, cortado em seções). */
   semNotasDeFim?: boolean;
+  /** A numeração das notas continua a da seção de cima (a seção da página em branco e a que vem depois dela). */
+  continuaAsNotas?: boolean;
+}
+
+/** As notas de uma seção cortada no meio do capítulo (a página em branco): a numeração não recomeça nela. */
+function notasQueContinuam(notas: Pick<NonNullable<ISectionOptions["properties"]>, "footnoteProperties" | "endnoteProperties">) {
+  const continua = { restart: NoteNumberRestart.CONTINUOUS };
+  return {
+    ...(notas.footnoteProperties?.restart === NoteNumberRestart.EACH_SECTION ? { footnoteProperties: { ...notas.footnoteProperties, ...continua } } : {}),
+    ...(notas.endnoteProperties?.restart === NoteNumberRestart.EACH_SECTION ? { endnoteProperties: { ...notas.endnoteProperties, ...continua } } : {}),
+  };
 }
 
 /** O formato do número na língua do Word. */
@@ -57,6 +76,8 @@ const TIPO_NO_WORD: Record<QuebraDaSecao, (typeof SectionType)[keyof typeof Sect
   pagina: SectionType.NEXT_PAGE,
   impar: SectionType.ODD_PAGE,
 };
+
+const VERTICAL_NO_WORD = { top: VerticalAlignSection.TOP, center: VerticalAlignSection.CENTER, bottom: VerticalAlignSection.BOTTOM } as const;
 
 /**
  * As seções prontas para a `docx`. A página nova do primeiro parágrafo de uma
@@ -75,8 +96,8 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
   const linhas = p.numeracaoDasLinhas;
   // A página nova do primeiro parágrafo vira a quebra da seção.
   const quebras = secoes.map((s, k) => {
-    const [primeiro] = s.paragrafos;
-    if (k > 0 && primeiro?.pageBreakBefore) {
+    const primeiro = s.paragrafos[0];
+    if (k > 0 && primeiro && !(primeiro instanceof Table) && primeiro.pageBreakBefore) {
       delete primeiro.pageBreakBefore;
       return quebraMaisForte(s.quebra ?? "continua", "pagina");
     }
@@ -107,8 +128,18 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
     const parte = cabecalho.parte;
     const inicio = inicioDe(s, k);
     const chave = chaveDoCabecalho(cabecalho);
-    const cabecalhos = chave !== chaveAnterior ? cabecalhosDaSecao(pagina, cabecalho) : {};
-    chaveAnterior = chave;
+    // A primeira página com o cabeçalho da Abertura: a seção escreve os dois (o da primeira e o das outras).
+    const primeira = s.primeiraComoAbertura ? cabecalhosDaSecao(pagina, cabecalhoDe(s)) : undefined;
+    const doTextoAqui = chave !== chaveAnterior || primeira ? cabecalhosDaSecao(pagina, cabecalho) : undefined;
+    const cabecalhos = !doTextoAqui
+      ? {}
+      : primeira
+        ? {
+            headers: { ...doTextoAqui.headers, first: primeira.headers.default },
+            ...(doTextoAqui.footers && primeira.footers ? { footers: { ...doTextoAqui.footers, first: primeira.footers.default } } : {}),
+          }
+        : doTextoAqui;
+    chaveAnterior = primeira ? undefined : chave;
     const texto = s.parte === "texto";
     return {
       properties: {
@@ -130,9 +161,12 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
         // 3n-1a (ideia 36): o texto em duas colunas; a Abertura numa só.
         ...(texto && p.colunas.duas ? { column: { count: 2, space: twips(p.colunas.espaco), equalWidth: true } } : {}),
         ...notas,
+        ...(s.continuaAsNotas ? notasQueContinuam(notas) : {}),
+        ...(s.vertical ? { verticalAlign: VERTICAL_NO_WORD[s.vertical] } : {}),
+        ...(primeira ? { titlePage: true } : {}),
       },
       ...cabecalhos,
-      children: s.paragrafos.map((x) => new Paragraph(x)),
+      children: s.paragrafos.map((x) => (x instanceof Table ? x : new Paragraph(x))),
     };
   });
 }

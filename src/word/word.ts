@@ -13,6 +13,12 @@
 // cabeçalhos, a Abertura e o frente e verso são da 6b-1; as figuras, as
 // tabelas e as partes depois do texto, da 6b-2).
 //
+// A Abertura (6b-1b, abertura.ts, faixas.ts): o conteúdo de cada folha, nas
+// seções da 6b-1a; o espaço que sobra nas folhas em faixas, medido pelo
+// paginador (medicao.ts); a página em branco no texto; e o artigo cuja
+// Abertura toma a primeira página inteira (a primeira página diferente, com o
+// cabeçalho da Abertura, pendência 18).
+//
 // As notas (6a-2b): de rodapé ou de fim do Word, com o filete do modelo
 // (pos.ts); as notas de fim e a numeração por capítulo pedem seções, cortadas
 // onde o PDF fecha as notas; as expressões latinas escolhem pela página que o
@@ -28,6 +34,7 @@ import {
   NoteNumberRestart,
   NumberFormat,
   Packer,
+  Table,
   TextRun,
   UnderlineType,
   type IRunOptions,
@@ -65,6 +72,7 @@ import {
   type AvisoDoConversor,
 } from "../forma/blocos";
 import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
+import { paginaNaoContadaSai } from "../forma/pagina";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import {
   alturaDaLinhaSimplesEmPontos,
@@ -85,7 +93,7 @@ import {
   referenciaDoBloco,
   referenciasDasNotas,
 } from "../citacoes/lista-a-mao";
-import { pontoDaCitacaoLonga } from "../conversor/elementos";
+import { imagensDoTrabalho, pontoDaCitacaoLonga } from "../conversor/elementos";
 import {
   ilustracoesPeloId,
   numerarIlustracoes,
@@ -136,6 +144,12 @@ import {
   type PaginasDasNotas,
 } from "./notas";
 import { depoisDeMontar } from "./pos";
+import { elementoNoWord, type ContextoDaAbertura } from "./abertura";
+import {
+  medirAAbertura,
+  type AberturaParaMedir,
+  type MedidasDaAbertura,
+} from "./medicao";
 import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
 import { imagemNoWord } from "./imagens";
 import {
@@ -176,32 +190,106 @@ export function documentoDoWord(
 ): Document {
   // As montagens para o paginador não avisam: o aviso dos blocos que não saem vem uma vez, da montagem final.
   const semAviso: OpcoesDoWord = { ...opcoes, avisar: undefined };
-  const primeira = montar(doc, modelo, semAviso, undefined, true);
-  if (!primeira.notas.pediuAPagina)
-    return montar(doc, modelo, opcoes).documento;
+  // A Abertura medida (6b-1b): o espaço que sobra nas folhas em faixas e a Abertura do artigo que ocupa duas páginas.
+  const paraMedir = montar(doc, modelo, semAviso, {
+    continua: true,
+    soAbertura: true,
+  }).paraMedir;
+  const abertura = paraMedir ? medirAAbertura(paraMedir) : undefined;
+  const primeira = montar(doc, modelo, semAviso, {
+    continua: true,
+    abertura,
+  });
+  if (!primeira.pedeAsPaginas)
+    return montar(doc, modelo, opcoes, { abertura }).documento;
   let montado = primeira;
-  let paginas: PaginasDasNotas | undefined;
+  let paginas: PaginasDoTexto | undefined;
   for (let vez = 0; vez < VEZES_DO_PAGINADOR; vez++) {
-    const novas = paginasDasNotas(
-      layoutDocument(montado.documento, { guess: true }),
-      montado.notas.ordem,
-      montado.notas.fim,
-    );
-    if (paginas && mesmasPaginas(paginas, novas)) break;
+    const layout = layoutDocument(montado.documento, { guess: true });
+    const novas: PaginasDoTexto = {
+      notas: paginasDasNotas(layout, montado.notas.ordem, montado.notas.fim),
+      brancas: inicioDepoisDasBrancas(layout, montado.brancas),
+    };
+    if (paginas && mesmasPaginasDoTexto(paginas, novas)) break;
     paginas = novas;
-    montado = montar(doc, modelo, semAviso, paginas, true);
+    montado = montar(doc, modelo, semAviso, {
+      paginas,
+      continua: true,
+      abertura,
+    });
   }
-  return montar(doc, modelo, opcoes, paginas).documento;
+  return montar(doc, modelo, opcoes, { paginas, abertura }).documento;
 }
 
-/** O Word montado uma vez: o documento e as notas dele. `continua`: para o paginador, a numeração das notas sem recomeçar. */
+/** As páginas que o paginador estima para o texto: as das notas e o número da página em branco que não conta. */
+interface PaginasDoTexto {
+  notas: PaginasDasNotas;
+  /** O número de cada página em branco que não conta (pela ordem dela no texto): a seção seguinte recomeça nele. */
+  brancas: number[];
+}
+
+const mesmasPaginasDoTexto = (a: PaginasDoTexto, b: PaginasDoTexto) =>
+  mesmasPaginas(a.notas, b.notas) &&
+  a.brancas.length === b.brancas.length &&
+  a.brancas.every((n, k) => b.brancas[k] === n);
+
+/** O número de um texto de página ("12", "iv", "IV"). */
+function numeroDaPagina(texto: string | undefined): number | undefined {
+  if (!texto) return undefined;
+  if (/^\d+$/.test(texto)) return Number(texto);
+  const valores: Record<string, number> = { i: 1, v: 5, x: 10, l: 50, c: 100, d: 500, m: 1000 };
+  const letras = texto.toLowerCase().split("");
+  if (!letras.every((l) => l in valores)) return undefined;
+  return letras.reduce((soma, l, k) => {
+    const v = valores[l];
+    const seguinte = valores[letras[k + 1]] ?? 0;
+    return soma + (v < seguinte ? -v : v);
+  }, 0);
+}
+
+/** O número de cada página em branco que não conta (pela seção dela), pelo paginador. */
+function inicioDepoisDasBrancas(
+  layout: ReturnType<typeof layoutDocument>,
+  secoes: number[],
+): number[] {
+  return secoes.map((s) => {
+    const pagina = layout.pages.find((p) => p.section === s);
+    return numeroDaPagina(pagina?.pageNumber) ?? 0;
+  });
+}
+
+/** O Word montado uma vez: o documento, as notas e o que o paginador precisa ver nele. */
+interface MontagemDoWord {
+  documento: Document;
+  notas: NotasDoWord;
+  /** O paginador precisa estimar as páginas: das notas (as expressões latinas) ou da página em branco que não conta. */
+  pedeAsPaginas: boolean;
+  /** As seções do Word das páginas em branco que não contam, pela ordem. */
+  brancas: number[];
+  /** Na montagem só da Abertura: o que a medição lê. */
+  paraMedir?: AberturaParaMedir;
+  /** As marcas próprias das notas das afiliações (pos.ts). */
+  marcas: string[];
+}
+
+/** Como montar: para o paginador (a numeração das notas sem recomeçar, só a Abertura) ou com o que ele estimou. */
+interface ComoMontar {
+  paginas?: PaginasDoTexto;
+  continua?: boolean;
+  /** Só as seções da Abertura (a medição, medicao.ts). */
+  soAbertura?: boolean;
+  abertura?: MedidasDaAbertura;
+}
+
+/** O Word montado uma vez: o documento e as notas dele. */
 function montar(
   doc: Documento,
   modeloDoTrabalho: ModeloResolvido,
   opcoes: OpcoesDoWord,
-  paginas?: PaginasDasNotas,
-  continua = false,
-): { documento: Document; notas: NotasDoWord } {
+  como: ComoMontar = {},
+): MontagemDoWord {
+  const { continua = false } = como;
+  const paginas = como.paginas?.notas;
   const forma = formaResolvida(modeloDoTrabalho, doc.dados.idioma);
   const modelo = forma.modelo;
   const citacoes = citacoesDoTrabalho(doc, modelo, opcoes.citacoes);
@@ -241,23 +329,40 @@ function montar(
   const fimDoTrabalho = forma.notas.lugar === "trabalho";
   let notasDoTrabalhoSairam = false;
 
-  // As seções (6b-1a, secoes.ts). A Abertura: uma seção por folha, com o lugar do conteúdo vazio (a 6b-1b o
-  // escreve; escolha do Francisco, 09/12/2026), na numeração de antes do texto e com as regras da página que o PDF usa.
+  // As seções (6b-1a, secoes.ts). A Abertura: uma seção por folha, na numeração de antes do texto e com as regras
+  // da página que o PDF usa; o conteúdo de cada folha (6b-1b, abertura.ts). Os elementos na mesma página entram na de cima.
   const secoes: SecaoDoWord[] = [];
   const daAbertura = paginasDaAbertura(
     elementosQueSaem(doc, modelo),
     forma,
     doc.dados.tipo,
   );
+  const marcas: string[] = [];
+  const contexto: ContextoDaAbertura = {
+    doc,
+    forma,
+    escrita,
+    notas,
+    imagens: new Map(imagensDoTrabalho(doc, modelo).map((im) => [im.id, im])),
+    marcas,
+    ...(como.abertura ? { espacos: como.abertura.espacos } : {}),
+  };
+  // A seção de cada folha em faixas e a soma das frações dela (para a medição).
+  const folhasEmFaixas: { elemento: number; secao: SecaoDoWord; fracoes: number }[] = [];
   // A ficha que não conta: o Word não tira uma página da contagem; a folha seguinte recomeça no número dela.
   let inicioDaSeguinte: number | undefined;
   daAbertura.folhas.forEach((f, k) => {
-    if (k > 0 && f.naMesmaPagina) return;
+    const conteudo = elementoNoWord(f.elemento, k, contexto);
+    if (k > 0 && f.naMesmaPagina) {
+      secoes[secoes.length - 1].paragrafos.push(...conteudo.filhos);
+      return;
+    }
     const inicio = f.recomecaEm1 ? 1 : inicioDaSeguinte;
     inicioDaSeguinte = f.seguinteEm;
     secoes.push({
       parte: "abertura",
-      paragrafos: [{ children: [] }],
+      paragrafos: conteudo.filhos,
+      ...(conteudo.vertical ? { vertical: conteudo.vertical } : {}),
       ...(k
         ? { quebra: f.emPaginaImpar ? ("impar" as const) : ("pagina" as const) }
         : {}),
@@ -265,7 +370,44 @@ function montar(
       ...(f.semNumero ? { semNumero: true } : {}),
       ...(f.elemento.tipo === "capa" ? { capa: true } : {}),
     });
+    if (conteudo.fracoes !== undefined)
+      folhasEmFaixas.push({
+        elemento: k,
+        secao: secoes[secoes.length - 1],
+        fracoes: conteudo.fracoes,
+      });
   });
+  // A Abertura do artigo que divide a segunda página com o texto (pendência 18): a primeira página fica com o
+  // cabeçalho da Abertura.
+  const ultimaDaAbertura = secoes[secoes.length - 1];
+  if (ultimaDaAbertura && !daAbertura.texto.paginaNova && como.abertura?.primeiraComoAbertura)
+    ultimaDaAbertura.primeiraComoAbertura = true;
+  if (como.soAbertura) {
+    const ligada =
+      secoes.length && !daAbertura.texto.paginaNova
+        ? secoes.length - 1
+        : undefined;
+    const documento = documentoDasSecoes(
+      secoes.length ? secoes : [{ parte: "texto", paragrafos: [] }],
+      {},
+    );
+    return {
+      documento,
+      notas,
+      pedeAsPaginas: false,
+      brancas: [],
+      marcas,
+      paraMedir: {
+        documento,
+        forma,
+        folhasEmFaixas: folhasEmFaixas.map((x) => ({
+          ...x,
+          secao: secoes.indexOf(x.secao),
+        })),
+        ...(ligada !== undefined ? { ultimaLigadaAoTexto: ligada } : {}),
+      },
+    };
+  }
   // O texto: na página seguinte à Abertura (ímpar, em frente e verso), ou na mesma (o artigo depois do resumo); a
   // contagem continua a da Abertura ou recomeça em 1. Com o título da seção, antes do primeiro capítulo, só o título curto.
   const comAbertura = secoes.length > 0;
@@ -400,6 +542,44 @@ function montar(
     notas.novaSecao(dasNotas || !fimDoTrabalho || notasDoTrabalhoSairam);
   }
 
+  // As seções das páginas em branco que não contam (a seguinte recomeça no número delas, que o paginador estima).
+  const secoesBrancas: SecaoDoWord[] = [];
+  /**
+   * A página em branco no texto (3n-1b, ideia 22), quando ela não mostra o número ou não conta: uma seção própria,
+   * com o cabeçalho sem número, e o texto segue numa seção nova. As duas continuam a numeração das notas, e as
+   * notas de fim passam adiante (a página não fecha o capítulo).
+   */
+  function paginaEmBrancoNaSecao(mostrarNumero: boolean, naoConta: boolean) {
+    quebraPendente = false;
+    const antes = saida;
+    const emFolhaVazia = !saida.paragrafos.length;
+    if (emFolhaVazia) {
+      if (saida.quebra || secoes.length > 1)
+        saida.quebra = quebraMaisForte(saida.quebra ?? "continua", "pagina");
+    } else {
+      if (notas.fim) antes.semNotasDeFim = true;
+      saida = { parte: "texto", paragrafos: [], quebra: "pagina", continuaAsNotas: true, ...(antes.secao ? { secao: antes.secao } : {}) };
+      secoes.push(saida);
+    }
+    if (!mostrarNumero) saida.semNumero = true;
+    if (notas.fim) saida.semNotasDeFim = true;
+    saida.paragrafos.push({ children: [] });
+    if (naoConta) secoesBrancas.push(saida);
+    const branca = saida;
+    saida = {
+      parte: "texto",
+      paragrafos: [],
+      quebra: "pagina",
+      continuaAsNotas: true,
+      ...(branca.secao ? { secao: branca.secao } : {}),
+    };
+    if (naoConta) {
+      const inicio = como.paginas?.brancas[secoesBrancas.length - 1];
+      if (inicio !== undefined) saida.inicio = inicio;
+    }
+    secoes.push(saida);
+  }
+
   for (let i = 0; i < doc.blocos.length; i++) {
     const b = doc.blocos[i];
     // Onde o PDF fecha as notas de fim (typst.ts): antes de cada capítulo e do que vem depois do texto (no fim de
@@ -468,6 +648,16 @@ function montar(
       case "quebra":
         quebraPendente = true;
         break;
+      case "paginaEmBranco": {
+        const naoConta = paginaNaoContadaSai(modelo, b.contar !== false);
+        if (b.mostrarNumero && !naoConta) {
+          // Contada e com o número: uma página vazia entre duas quebras.
+          if (saida.paragrafos.length) quebraPendente = true;
+          por({ children: [] });
+          quebraPendente = true;
+        } else paginaEmBrancoNaSecao(!!b.mostrarNumero, naoConta);
+        break;
+      }
       case "espaco":
         espacoPendente += espacoEmTwips(b, forma);
         break;
@@ -509,8 +699,8 @@ function montar(
     }
   }
   // O Espaço no fim do texto vira o espaço depois do último parágrafo (3m-1).
-  if (espacoPendente && saida.paragrafos.length) {
-    const ultimo = saida.paragrafos[saida.paragrafos.length - 1];
+  const ultimo = saida.paragrafos[saida.paragrafos.length - 1];
+  if (espacoPendente && ultimo && !(ultimo instanceof Table)) {
     ultimo.spacing = {
       ...ultimo.spacing,
       after: (ultimo.spacing?.after ?? 0) + espacoPendente,
@@ -548,26 +738,44 @@ function montar(
   const finais = comParagrafos.length
     ? comParagrafos
     : [{ parte: "texto" as const, paragrafos: [] }];
-  const documento = new Document({
-    ...(opcoes.titulo ? { title: opcoes.titulo } : {}),
-    creator: "Apud",
-    styles: estilosDoWord(forma, doc.dados.idioma),
-    numbering: { config: numeracoes },
-    hyphenation: { autoHyphenation: forma.texto.hifenizacao },
-    // Em frente e verso, o cabeçalho das páginas pares (o verso) é outro.
-    evenAndOddHeaderAndFooters: !!forma.pagina.numeracao.lugarNoVerso,
-    sections: secoesParaWord(
-      finais,
-      forma,
-      paginaDoWord(doc, forma),
-      propriedadesDasNotas,
-    ),
-  });
-  SEM_NOTAS_DE_FIM.set(
+  const documento = documentoDasSecoes(finais, propriedadesDasNotas);
+  // As páginas em branco que não contam, pela seção do Word (para o paginador estimar o número delas).
+  const brancas = secoesBrancas.map((x) => finais.indexOf(x));
+  return {
     documento,
-    finais.flatMap((x, k) => (x.semNotasDeFim ? [k] : [])),
-  );
-  return { documento, notas };
+    notas,
+    pedeAsPaginas: notas.pediuAPagina || brancas.length > 0,
+    brancas,
+    marcas,
+  };
+
+  /** O documento do Word com estas seções: os estilos, as numerações e as notas do trabalho. */
+  function documentoDasSecoes(
+    finais: SecaoDoWord[],
+    propriedades: Parameters<typeof secoesParaWord>[3],
+  ): Document {
+    const documento = new Document({
+      ...(opcoes.titulo ? { title: opcoes.titulo } : {}),
+      creator: "Apud",
+      styles: estilosDoWord(forma, doc.dados.idioma),
+      numbering: { config: numeracoes },
+      hyphenation: { autoHyphenation: forma.texto.hifenizacao },
+      // Em frente e verso, o cabeçalho das páginas pares (o verso) é outro.
+      evenAndOddHeaderAndFooters: !!forma.pagina.numeracao.lugarNoVerso,
+      sections: secoesParaWord(
+        finais,
+        forma,
+        paginaDoWord(doc, forma),
+        propriedades,
+      ),
+    });
+    SEM_NOTAS_DE_FIM.set(
+      documento,
+      finais.flatMap((x, k) => (x.semNotasDeFim ? [k] : [])),
+    );
+    MARCAS_PROPRIAS.set(documento, marcas);
+    return documento;
+  }
 
   // -------------------------------------------------------------------------
   // Os blocos
@@ -972,6 +1180,9 @@ function semOFinal(trechos: Trecho[], final: string): Trecho[] | undefined {
 /** As seções (pela ordem) cujas notas de fim vão para o fim da seção seguinte (o `w:noEndnote`, que a `docx` não escreve; pos.ts). */
 const SEM_NOTAS_DE_FIM = new WeakMap<Document, number[]>();
 
+/** As marcas próprias das notas das afiliações (*, †...), pela ordem das chamadas (pos.ts). */
+const MARCAS_PROPRIAS = new WeakMap<Document, string[]>();
+
 /** O texto de um título, sem as notas (o resultado do campo do título da seção, como o PDF o mostra). */
 function textoDoTitulo(trechos: Trecho[]): string {
   return trechos
@@ -1019,5 +1230,6 @@ export async function documentoParaWord(
   const bytes = await Packer.pack(documento, "uint8array");
   return depoisDeMontar(bytes, formaResolvida(modelo, doc.dados.idioma), {
     semNotasDeFim: SEM_NOTAS_DE_FIM.get(documento) ?? [],
+    marcas: MARCAS_PROPRIAS.get(documento) ?? [],
   });
 }

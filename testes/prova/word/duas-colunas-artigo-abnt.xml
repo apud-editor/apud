@@ -5,6 +5,37 @@
   <w:body>
     <w:p>
       <w:pPr>
+        <w:spacing w:before="1242" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">O acolhimento em saúde mental</w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">: </w:t>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">relato de uma experiência de estágio</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:spacing w:before="414" w:line="360" w:lineRule="auto"/>
+        <w:ind w:left="0" w:firstLine="0"/>
+        <w:jc w:val="center"/>
         <w:sectPr>
           <w:headerReference w:type="default" r:id="rId6"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
@@ -13,6 +44,50 @@
           <w:docGrid w:linePitch="360"/>
         </w:sectPr>
       </w:pPr>
+      <w:r>
+        <w:t xml:space="preserve">Ana Beatriz Souza</w:t>
+      </w:r>
+      <w:bookmarkStart w:name="_apud_afiliacao_paginaDeTitulo_1" w:id="1"/>
+      <w:r>
+        <w:rPr>
+          <w:rStyle w:val="FootnoteReference"/>
+        </w:rPr>
+        <w:footnoteReference w:customMarkFollows="1" w:id="1"/>
+        <w:t xml:space="preserve">*</w:t>
+      </w:r>
+      <w:bookmarkEnd w:id="1"/>
+      <w:r>
+        <w:t xml:space="preserve"> e </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Carlos Eduardo Lima</w:t>
+      </w:r>
+      <w:fldSimple w:instr="NOTEREF _apud_afiliacao_paginaDeTitulo_1 \f \h">
+        <w:r>
+          <w:rPr>
+            <w:vertAlign w:val="superscript"/>
+          </w:rPr>
+          <w:t xml:space="preserve">*</w:t>
+        </w:r>
+      </w:fldSimple>
+      <w:r>
+        <w:br/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Estágio Básico em Psicologia</w:t>
+      </w:r>
+      <w:r>
+        <w:br/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Profa. Dra. Marta Ribeiro</w:t>
+      </w:r>
+      <w:r>
+        <w:br/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">30 de novembro de 2026</w:t>
+      </w:r>
     </w:p>
     <w:p>
       <w:pPr>
@@ -146,7 +221,7 @@
         <w:rPr>
           <w:rStyle w:val="FootnoteReference"/>
         </w:rPr>
-        <w:footnoteReference w:id="1"/>
+        <w:footnoteReference w:id="2"/>
       </w:r>
     </w:p>
     <w:p>
@@ -1827,6 +1902,25 @@
     </w:p>
   </w:footnote>
   <w:footnote w:id="1">
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="FootnoteText"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:rStyle w:val="FootnoteReference"/>
+        </w:rPr>
+        <w:t xml:space="preserve">*</w:t>
+      </w:r>
+      <w:r>
+        <w:tab/>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Psicologia, Universidade do Vale do Itajaí</w:t>
+      </w:r>
+    </w:p>
+  </w:footnote>
+  <w:footnote w:id="2">
     <w:p>
       <w:pPr>
         <w:pStyle w:val="FootnoteText"/>
