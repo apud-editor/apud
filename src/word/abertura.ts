@@ -14,11 +14,14 @@
 //   são tabelas do Word.
 //
 // - a capa, a folha de rosto e a página em branco prontas (3n-1b, ideia 2),
-//   quando são uma imagem, na página inteira, como a ficha.
+//   na página inteira, como a ficha. Desde a 6b-1c, as que vêm de um PDF
+//   chegam aqui já desenhadas numa imagem PNG (exportar/pdfs-desenhados.ts);
+// - o sumário (6b-1c): o rótulo e o campo Sumário do Word, que a biblioteca
+//   `docx` preenche com os títulos do texto e os números das páginas que o
+//   paginador estima (word.ts); os estilos das entradas, em estilos.ts.
 //
-// O sumário fica uma folha vazia até a 6b-1c; as listas de ilustrações e de
-// tabelas, até a 6b-2; as folhas prontas em PDF ficam em branco até a 6b-1c
-// (a janela Exportar avisa).
+// As listas de ilustrações e de tabelas ficam folhas vazias até a 6b-2 (a
+// janela Exportar avisa).
 
 import {
   AlignmentType,
@@ -26,8 +29,10 @@ import {
   HorizontalPositionRelativeFrom,
   ImageRun,
   Paragraph,
+  LeaderType,
   Table,
   TableCell,
+  TableOfContents,
   TableLayoutType,
   TableRow,
   TextRun,
@@ -49,7 +54,7 @@ import { tituloEmOutroIdiomaNaFolha } from "../forma/pecas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { idiomaDoApud } from "../modelos/idiomas";
 import { corrido, type Escrita } from "./corrido";
-import { ESTILOS, espacoEmTwips, idiomaNoWord, marcasDoDestaque } from "./estilos";
+import { ESTILOS, espacoEmTwips, idiomaNoWord, marcasDoDestaque, NOME_DO_TITULO_SEM_NUMERO } from "./estilos";
 import { folhaEmFaixasNoWord, fracoesDaFolha, PIXELS_POR_CM, type ContextoDaFolha } from "./faixas";
 import { imagemNoWord, tamanhoNoArquivo } from "./imagens";
 import { entrelinha, twips, twipsDeCm, twipsDePontos } from "./medidas";
@@ -58,9 +63,9 @@ import type { ParagrafoDoWord } from "./secoes";
 /** O alinhamento vertical da seção de uma folha (a ficha, a dedicatória, a epígrafe). */
 export type AlinhamentoVertical = "top" | "center" | "bottom";
 
-/** O conteúdo de uma folha: os parágrafos e as tabelas, e o alinhamento vertical da seção dela. */
+/** O conteúdo de uma folha: os parágrafos, as tabelas e o sumário, e o alinhamento vertical da seção dela. */
 export interface FolhaNoWord {
-  filhos: (ParagrafoDoWord | Table)[];
+  filhos: (ParagrafoDoWord | Table | TableOfContents)[];
   vertical?: AlinhamentoVertical;
   /** Nas folhas em faixas, a soma das frações do espaço que sobra (para a medição, medicao.ts). */
   fracoes?: number;
@@ -93,7 +98,7 @@ export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaA
     case "folhaDeRosto":
     case "folhaDeAprovacao":
     case "paginaDeTitulo": {
-      // 3n-1b (ideia 2): a capa e a folha de rosto prontas, na página inteira; em PDF, em branco até a 6b-1c.
+      // 3n-1b (ideia 2): a capa e a folha de rosto prontas, na página inteira (a de PDF, já desenhada; 6b-1c).
       if ((el.tipo === "capa" || el.tipo === "folhaDeRosto") && el.pdf) return prontaNoWord(el.pdf, el.tipo === "capa" ? "Capa" : "Folha de rosto", c);
       const noAlto = el.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(forma.modelo);
       const arrumada = folhaArrumada(doc, forma, el.tipo, el.faixas, noAlto);
@@ -125,10 +130,32 @@ export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaA
       return { filhos: siglasNoWord(el.bloco, c) };
     case "paginaEmBranco":
       return el.bloco.pdf ? prontaNoWord(el.bloco.pdf, "Página pronta", c) : { filhos: [{ children: [] }] };
+    case "sumario":
+      return { filhos: [rotulo(abertura.sumario.titulo, forma), sumarioNoWord(forma)] };
     default:
-      // O sumário (6b-1c) e as listas de ilustrações e de tabelas (6b-2): a folha vazia.
+      // As listas de ilustrações e de tabelas (6b-2): a folha vazia.
       return { filhos: [{ children: [] }] };
   }
+}
+
+/**
+ * O sumário (NBR 6027; 6b-1c): o campo Sumário do Word (TOC), com os títulos 1
+ * até o nível do modelo e os títulos sem número que entram nele (as
+ * referências), todos ligados ao título (\h). A biblioteca `docx` escreve uma
+ * entrada por título, com o número dele, e o número da página que o paginador
+ * estima (o jeito 1 da prova do Word): o Word abre sem perguntar nada, e
+ * "Atualizar campo" refaz o sumário como o Word o monta. A ligação até a
+ * página: o pontilhado ou nada.
+ */
+function sumarioNoWord(forma: FormaResolvida): TableOfContents {
+  const f = forma.abertura.sumario;
+  const niveis = Math.max(1, Math.min(f.niveis, forma.titulos.niveis.length));
+  return new TableOfContents("Sumário", {
+    hyperlink: true,
+    headingStyleRange: `1-${niveis}`,
+    stylesWithLevels: [{ styleName: NOME_DO_TITULO_SEM_NUMERO, level: 1 }],
+    tabLeader: f.ligacaoPontilhada ? LeaderType.DOT : LeaderType.NONE,
+  });
 }
 
 /**
@@ -136,8 +163,8 @@ export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaA
  * folha de rosto e a página em branco prontas): presa à página, atrás do texto,
  * inteira no papel do modelo e centralizada, sem deformar (como o `fit:
  * "contain"` do PDF). Presa à página, ela não depende das margens (em frente e
- * verso, a do verso é outra). Num formato que o Word não aceita (o PDF, até a
- * 6b-1c), a página fica em branco.
+ * verso, a do verso é outra). Num formato que o Word não aceita (o SVG; o PDF
+ * chega desenhado, 6b-1c), a página fica em branco.
  */
 function paginaInteiraNoWord(imagem: Imagem, nome: string, c: ContextoDaAbertura): ParagrafoDoWord {
   const noWord = imagemNoWord(imagem);
@@ -166,7 +193,7 @@ function paginaInteiraNoWord(imagem: Imagem, nome: string, c: ContextoDaAbertura
   return semRecuo([run]);
 }
 
-/** A folha pronta (a capa, a folha de rosto, a página em branco com um arquivo), pelo código da imagem. */
+/** A folha pronta (a capa, a folha de rosto, a página em branco com um arquivo), pelo código da imagem (o PDF, já desenhado). */
 function prontaNoWord(id: string, nome: string, c: ContextoDaAbertura): FolhaNoWord {
   const imagem = c.imagens.get(id);
   return { filhos: [imagem ? paginaInteiraNoWord(imagem, nome, c) : { children: [] }] };
@@ -178,7 +205,7 @@ function prontaNoWord(id: string, nome: string, c: ContextoDaAbertura): FolhaNoW
  * numa página A4 inteira ocupa a página do papel, por cima das margens: uma
  * imagem presa à página em (0, 0), atrás do texto, do tamanho do papel do
  * modelo. Presa à página, ela não depende das margens (em frente e verso, a do
- * verso é outra). A ficha em PDF é da 6b-1c; sem o arquivo, a página fica em branco.
+ * verso é outra). A ficha em PDF chega desenhada (6b-1c); sem o arquivo, a página fica em branco.
  */
 function fichaNoWord(id: string | undefined, c: ContextoDaAbertura): FolhaNoWord {
   const f = c.forma.abertura.ficha;

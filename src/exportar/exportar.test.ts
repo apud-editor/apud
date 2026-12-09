@@ -103,17 +103,13 @@ describe("o que sai simplificado", () => {
     expect(avisosDoFormato("pdfa", documentoDeProva().documento, abnt.modelo)).toEqual([]);
   });
 
-  it("o PDF/A avisa de cada imagem em PDF que o trabalho usa, pelo nome dela", () => {
-    const avisos = avisosDoFormato("pdfa", trabalhoComFichaEmPdf(), abnt.modelo);
-    expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toContain("“Ficha.pdf”");
-    expect(avisos[0]).toContain("sai em branco");
+  it("o PDF/A (6b-1c) não avisa da imagem em PDF: ela sai desenhada numa imagem", () => {
+    expect(avisosDoFormato("pdfa", trabalhoComFichaEmPdf(), abnt.modelo)).toEqual([]);
   });
 
-  it("o Word (6b-1b) avisa só do sumário, que sai como folha vazia até a 6b-1c, e de cada figura e tabela, que vêm na 6b-2", () => {
+  it("o Word avisa só de cada figura e tabela, que vêm na 6b-2: o sumário já sai (6b-1c)", () => {
     const avisos = avisosDoFormato("docx", documentoDeProva().documento, abnt.modelo);
     expect(avisos).toEqual([
-      "No Word, o sumário sai como uma folha vazia: esta versão do Apud ainda não o escreve.",
       "Um bloco do tipo “figura” (o 12º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
       "Um bloco do tipo “tabela” (o 15º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
     ]);
@@ -124,15 +120,13 @@ describe("o que sai simplificado", () => {
     expect(avisosDoFormato("docx", semAbertura, abnt.modelo)).toEqual([]);
   });
 
-  it("o Word (6b-1b) avisa das folhas prontas em PDF, que saem em branco, só das que o trabalho usa, e das listas de ilustrações e de tabelas", () => {
+  it("o Word não avisa das folhas prontas em PDF (6b-1c: saem desenhadas), e avisa das listas de ilustrações e de tabelas", () => {
     const comFicha = trabalhoComFichaEmPdf();
-    const avisos = avisosDoFormato("docx", comFicha, abnt.modelo);
-    expect(avisos).toContain("No Word, a ficha catalográfica que vem de um PDF sai em branco.");
-    // A capa pronta em PDF também: as duas na mesma linha.
     const capa = comFicha.abertura.blocos.find((b) => b.tipo === "capa");
     if (capa?.tipo !== "capa") throw new Error("falta a capa");
     capa.pdf = "ficha-em-pdf";
-    expect(avisosDoFormato("docx", comFicha, abnt.modelo)).toContain("No Word, a capa e a ficha catalográfica que vêm de um PDF saem em branco.");
+    const avisos = avisosDoFormato("docx", comFicha, abnt.modelo);
+    expect(avisos.join(" ")).not.toContain("PDF");
     // O trabalho de teste tem as listas de ilustrações e de tabelas, que vêm na 6b-2.
     expect(avisos).toContain("No Word, as listas de ilustrações e de tabelas saem como folhas vazias.");
   });
@@ -144,10 +138,15 @@ describe("o que sai simplificado", () => {
     const peca = capa.faixas.topo.find((p) => p.tipo === "logo");
     if (peca?.tipo !== "logo") throw new Error("falta a logo");
     expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("logo"))).toBe(false);
-    const svg = { ...imagemEmPdf("Logo.svg"), id: "logo-em-svg", formato: "svg" as const };
+    const svg: Imagem = { ...imagemEmPdf("Logo.svg"), id: "logo-em-svg", formato: "svg" };
     doc.imagens.push(svg);
     peca.imagem = svg.id;
     expect(avisosDoFormato("docx", doc, abnt.modelo)).toContain("A logo em SVG ainda não sai no Word.");
+    // 6b-1c: a logo em PDF ou em WEBP sai (desenhada ou passada para PNG).
+    for (const formato of ["pdf", "webp"] as const) {
+      svg.formato = formato;
+      expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("logo"))).toBe(false);
+    }
   });
 
   it("o Word (6b-1a) avisa dos números das linhas do lado direito, que saem à esquerda, só quando o modelo os pede ali", () => {
@@ -159,16 +158,17 @@ describe("o que sai simplificado", () => {
     expect(avisosDoFormato("pdf", doc, direito)).toEqual([]);
   });
 
-  it("o Word (6b-1a) avisa da imagem de fundo em PDF, que ainda não sai, e não da imagem em PNG", () => {
+  it("o Word avisa da imagem de fundo em SVG, que ainda não sai, e não da imagem em PNG nem da em PDF (6b-1c: sai desenhada)", () => {
     const doc = { ...documentoDeProva().documento, blocos: [], abertura: { ...documentoDeProva().documento.abertura, blocos: [] } };
     const png = normaDoModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "todas as páginas" }).modelo;
     expect(avisosDoFormato("docx", doc, png)).toEqual([]);
     const imagem = png.dadosDaInstituicao!.imagemDeFundo!;
-    const pdf = { ...png, dadosDaInstituicao: { ...png.dadosDaInstituicao, imagemDeFundo: { ...imagem, formato: "pdf" as const } } };
-    expect(avisosDoFormato("docx", doc, pdf)).toEqual(["A imagem de fundo em PDF ainda não sai no Word."]);
+    const noFormato = (m: typeof png, formato: "pdf" | "svg") => ({ ...m, dadosDaInstituicao: { ...m.dadosDaInstituicao, imagemDeFundo: { ...imagem, formato } } });
+    expect(avisosDoFormato("docx", doc, noFormato(png, "pdf"))).toEqual([]);
+    expect(avisosDoFormato("docx", doc, noFormato(png, "svg"))).toEqual(["A imagem de fundo em SVG ainda não sai no Word."]);
     // Só na capa, num trabalho sem capa: a imagem não aparece, e não há o que avisar.
     const soNaCapa = normaDoModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "só a capa" }).modelo;
-    expect(avisosDoFormato("docx", doc, { ...soNaCapa, dadosDaInstituicao: { ...soNaCapa.dadosDaInstituicao, imagemDeFundo: { ...imagem, formato: "pdf" as const } } })).toEqual([]);
+    expect(avisosDoFormato("docx", doc, noFormato(soNaCapa, "svg"))).toEqual([]);
   });
 
   it("um bloco que o conversor não conhece (um tipo novo) é avisado no PDF e no PDF/A, e some nos dois", () => {
@@ -191,7 +191,7 @@ describe("o que sai simplificado", () => {
     expect(avisosDoFormato("pdfa", doc, abnt.modelo)).toEqual([]);
   });
 
-  it("duas imagens em PDF: o aviso fala no plural e traz as duas", () => {
+  it("duas imagens em PDF (a ficha e a logo): nada a avisar no PDF/A nem no Word (6b-1c)", () => {
     const doc = trabalhoComFichaEmPdf();
     const logo = doc.abertura.blocos.find((b) => b.tipo === "capa");
     if (logo?.tipo !== "capa" || !logo.faixas) throw new Error("falta a capa");
@@ -200,10 +200,9 @@ describe("o que sai simplificado", () => {
     const peca = logo.faixas.topo.find((p) => p.tipo === "logo");
     if (peca?.tipo !== "logo") throw new Error("falta a logo");
     peca.imagem = segunda.id;
-    const [aviso] = avisosDoFormato("pdfa", doc, abnt.modelo);
-    expect(aviso).toContain("As imagens em PDF");
-    expect(aviso).toContain("“Ficha.pdf”");
-    expect(aviso).toContain("“Logo.pdf”");
+    expect(imagensEmPdfUsadas(doc, abnt.modelo)).toEqual(["Ficha.pdf", "Logo.pdf"]);
+    expect(avisosDoFormato("pdfa", doc, abnt.modelo)).toEqual([]);
+    expect(avisosDoFormato("docx", doc, abnt.modelo).join(" ")).not.toContain("PDF");
   });
 });
 

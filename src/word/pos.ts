@@ -17,12 +17,14 @@
 // - (6b-1b) As notas das afiliações com a marca própria (*, †...): na chamada,
 //   `w:customMarkFollows` e a marca escrita; dentro da nota, a marca no lugar
 //   do número automático (`w:footnoteRef`).
+// - (6b-1c) O sumário como o do PDF (sumario.ts).
 
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { meiosPontos, twipsDeCm } from "./medidas";
+import { comOSumarioArrumado } from "./sumario";
 
 /** Os pontos de um centímetro. */
 const PONTOS_POR_CM = 72 / 2.54;
@@ -115,7 +117,7 @@ export function comAsMarcasNasNotas(xml: string, ids: string[], marcas: string[]
   });
 }
 
-/** O .docx pronto, com o filete das notas, o lugar das notas de fim e as margens espelhadas. */
+/** O .docx pronto, com o filete das notas, o lugar das notas de fim, as margens espelhadas e o sumário arrumado. */
 export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras: { semNotasDeFim?: number[]; marcas?: string[] } = {}): Uint8Array {
   const arquivos = unzipSync(bytes);
   const trocar = (nome: string, f: (xml: string) => string) => {
@@ -126,6 +128,7 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   trocar("word/endnotes.xml", (xml) => comOsSeparadores(xml, "endnote", PARAGRAFO_VAZIO));
   if (forma.notas.lugar !== "pe") trocar("word/settings.xml", comAsNotasDeFim);
   if (forma.pagina.impressa.invertidasNoVerso) trocar("word/settings.xml", comAsMargensEspelhadas);
+  trocar("word/document.xml", (xml) => comOSumarioArrumado(xml, forma));
   if (extras.semNotasDeFim?.length) trocar("word/document.xml", (xml) => comNotasDeFimAdiante(xml, extras.semNotasDeFim!));
   if (extras.marcas?.length) {
     const ids = idsDasNotasDasAfiliacoes(strFromU8(arquivos["word/document.xml"]), extras.marcas.length);

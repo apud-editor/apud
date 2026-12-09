@@ -34,14 +34,13 @@ import {
   NoteNumberRestart,
   NumberFormat,
   Packer,
-  Table,
   TextRun,
   UnderlineType,
   type IRunOptions,
   type ISectionOptions,
   type NumberingDefinition,
 } from "docx";
-import { layoutDocument } from "docx/layout";
+import { estimatePageNumbersWith, layoutDocument } from "docx/layout";
 import {
   ehParteDepoisDoTexto,
   ehTexto,
@@ -153,6 +152,7 @@ import {
 import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
 import { imagemNoWord } from "./imagens";
 import {
+  ehBlocoPronto,
   quebraMaisForte,
   secoesParaWord,
   type ParagrafoDoWord,
@@ -201,7 +201,7 @@ export function documentoDoWord(
     abertura,
   });
   if (!primeira.pedeAsPaginas)
-    return montar(doc, modelo, opcoes, { abertura }).documento;
+    return montar(doc, modelo, opcoes, { abertura, final: true }).documento;
   let montado = primeira;
   let paginas: PaginasDoTexto | undefined;
   for (let vez = 0; vez < VEZES_DO_PAGINADOR; vez++) {
@@ -218,8 +218,20 @@ export function documentoDoWord(
       abertura,
     });
   }
-  return montar(doc, modelo, opcoes, { paginas, abertura }).documento;
+  return montar(doc, modelo, opcoes, { paginas, abertura, final: true })
+    .documento;
 }
+
+/**
+ * Os números das páginas que o Word mostra sem atualizar (6b-1c): o paginador
+ * do `docx` (o mesmo das expressões latinas e da medição da Abertura) estima a
+ * página de cada título, e a biblioteca escreve o número no campo da página de
+ * cada entrada do sumário (o PAGEREF). Com eles, o sumário sai "limpo": o Word
+ * o mostra como está e não pergunta nada ao abrir (o jeito 1 da prova do Word).
+ * `guess`: depois do que ele não sabe paginar como o Word, ele estima, em vez
+ * de parar.
+ */
+const NUMEROS_DAS_PAGINAS = estimatePageNumbersWith({ guess: true });
 
 /** As páginas que o paginador estima para o texto: as das notas e o número da página em branco que não conta. */
 interface PaginasDoTexto {
@@ -279,6 +291,8 @@ interface ComoMontar {
   /** Só as seções da Abertura (a medição, medicao.ts). */
   soAbertura?: boolean;
   abertura?: MedidasDaAbertura;
+  /** A montagem que vai para o arquivo: só ela calcula os números das páginas do sumário (6b-1c). */
+  final?: boolean;
 }
 
 /** O Word montado uma vez: o documento e as notas dele. */
@@ -700,7 +714,7 @@ function montar(
   }
   // O Espaço no fim do texto vira o espaço depois do último parágrafo (3m-1).
   const ultimo = saida.paragrafos[saida.paragrafos.length - 1];
-  if (espacoPendente && ultimo && !(ultimo instanceof Table)) {
+  if (espacoPendente && ultimo && !ehBlocoPronto(ultimo)) {
     ultimo.spacing = {
       ...ultimo.spacing,
       after: (ultimo.spacing?.after ?? 0) + espacoPendente,
@@ -760,6 +774,7 @@ function montar(
       styles: estilosDoWord(forma, doc.dados.idioma),
       numbering: { config: numeracoes },
       hyphenation: { autoHyphenation: forma.texto.hifenizacao },
+      ...(como.final ? { pageNumbers: NUMEROS_DAS_PAGINAS } : {}),
       // Em frente e verso, o cabeçalho das páginas pares (o verso) é outro.
       evenAndOddHeaderAndFooters: !!forma.pagina.numeracao.lugarNoVerso,
       sections: secoesParaWord(

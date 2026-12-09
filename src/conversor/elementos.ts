@@ -113,6 +113,13 @@ export function arquivosDasImagens(doc: Documento, modelo?: ModeloResolvido): Ar
   return imagensDoTrabalho(doc, modelo).flatMap((im, i) => (usadas.has(im.id) ? [{ caminho: caminhoDaImagem(im, i), dados: deBase64(im.dados) }] : []));
 }
 
+export function paraBase64(bytes: Uint8Array): string {
+  let texto = "";
+  const parte = 0x8000;
+  for (let i = 0; i < bytes.length; i += parte) texto += String.fromCharCode(...bytes.subarray(i, i + parte));
+  return btoa(texto);
+}
+
 export function deBase64(dados: string): Uint8Array {
   const binario = atob(dados);
   const bytes = new Uint8Array(binario.length);

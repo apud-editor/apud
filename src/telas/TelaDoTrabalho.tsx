@@ -73,7 +73,8 @@ import ColunaDeIcones from "./ColunaDeIcones";
 import { ATALHO_DE_EXPORTAR, ehAtalhoDeExportar, painelDoAtalho, type Painel } from "./atalhos";
 import JanelaDeExportar from "./JanelaDeExportar";
 import { avisosDoFormato, descricaoDoFormato, type FormatoDeExportacao } from "../exportar/formatos";
-import { trabalhoParaPdfa } from "../exportar/pdfa";
+import { trabalhoDesenhadoParaPdfa } from "../exportar/pdfa";
+import { desenharNoWorker } from "../pdf/motor-do-desenho";
 import { PADRAO_DO_PDFA } from "../conversor/padrao-do-pdf";
 import { arquivosDoMarkdown, markdownTemCitacoes } from "../exportar/do-markdown";
 import { gravarFormatoDeExportacao, gravarOpcoesDoMarkdown, lerFormatoDeExportacao, lerOpcoesDoMarkdown, type OpcoesDoMarkdownNaJanela } from "../exportar/preferencia";
@@ -479,9 +480,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         }
         return;
       }
-      // O PDF/A (6e): as imagens em PDF saem em branco (o PDF/A não aceita PDF dentro dele) e as propriedades levam o título e os autores.
+      // O PDF/A (6e): as imagens em PDF viram o desenho da primeira página delas (6b-1c; o PDF/A não aceita PDF dentro
+      // dele), e as propriedades levam o título e os autores.
       const pdfa = formato === "pdfa";
-      const t = pdfa ? trabalhoParaPdfa(doc, modelo) : { doc, modelo };
+      const t = pdfa ? await trabalhoDesenhadoParaPdfa(doc, modelo, desenharNoWorker) : { doc, modelo };
       const typst = documentoParaTypst(t.doc, t.modelo, { titulo: nomeSalvo.current, listas, citacoes, ...(pdfa ? { paraPdfa: true } : {}) });
       const pdf = await motor.pdf(typst, arquivosDasImagens(t.doc, t.modelo), pdfa ? PADRAO_DO_PDFA : undefined);
       const onde = await armazenamento.exportarPdf((pdfa ? nomeDoPdfa : nomeDoPdf)(nomeSalvo.current), pdf);

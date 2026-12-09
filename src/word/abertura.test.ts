@@ -7,7 +7,9 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
-import { pedidoDoCaso } from "../../scripts/word-lib";
+import { comPdfsDeVerdade, pedidoDoCaso } from "../../scripts/word-lib";
+import { comOsPdfsDesenhados } from "../exportar/pdfs-desenhados";
+import { desenhistaDoNode } from "../pdf/desenho-no-node";
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { documentoParaWordComLista } from "./com-lista";
@@ -173,7 +175,7 @@ describe("a ficha catalográfica", () => {
 });
 
 describe("as folhas prontas (3n-1b, ideia 2)", () => {
-  it("a capa pronta numa imagem: na página inteira, como a ficha; num PDF, a folha fica em branco (até a 6b-1c)", async () => {
+  it("a capa pronta numa imagem: na página inteira, como a ficha; num PDF (6b-1c), desenhada numa imagem, do mesmo jeito", async () => {
     const n = carregarNorma("abnt.txt", {});
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
     const { doc: comFicha } = pedidoDoCaso("ficha-pagina-inteira-abnt");
@@ -183,13 +185,20 @@ describe("as folhas prontas (3n-1b, ideia 2)", () => {
       imagens: [...doc.imagens, imagem],
       abertura: { ...doc.abertura, blocos: doc.abertura.blocos.map((b) => (b.tipo === "capa" ? { ...b, pdf: imagem.id } : b)) },
     });
-    const capa = async (imagem: typeof ficha) => secoes((await partes(comCapa(imagem), n.modelo, n.csl)).documento)[0].corpo;
-    const naImagem = await capa(ficha);
+    const capa = async (d: Documento) => secoes((await partes(d, n.modelo, n.csl)).documento)[0].corpo;
+    const naImagem = await capa(comCapa(ficha));
     expect(naImagem).toContain('behindDoc="1"');
     expect(texto(naImagem)).toBe("");
-    const emPdf = await capa({ ...ficha, id: "capa-em-pdf", formato: "pdf" });
-    expect(emPdf).not.toContain("<w:drawing>");
-    expect(texto(emPdf)).toBe("");
+    // Um PDF de verdade: a primeira página desenhada (como no worker do Word); um que não abre fica em branco.
+    const emPdf = comPdfsDeVerdade({ doc: comCapa({ ...ficha, id: "capa-em-pdf", formato: "pdf" }), modelo: n.modelo, opcoes: {} });
+    const desenhado = await comOsPdfsDesenhados(emPdf.doc, n.modelo, desenhistaDoNode);
+    const capaDesenhada = await capa(desenhado.doc);
+    expect(capaDesenhada).toContain('behindDoc="1"');
+    expect(capaDesenhada).toContain('<wp:extent cx="7553325" cy="10687050"/>');
+    expect(texto(capaDesenhada)).toBe("");
+    const quebrado = await comOsPdfsDesenhados(comCapa({ ...ficha, id: "capa-quebrada", formato: "pdf", dados: "JVBERi0xLjcK", nome: "capa-quebrada.pdf" }), n.modelo, desenhistaDoNode);
+    expect(quebrado.naoDesenhadas).toEqual(["capa-quebrada.pdf"]);
+    expect(await capa(quebrado.doc)).not.toContain("<w:drawing>");
   });
 });
 
@@ -257,9 +266,12 @@ describe("a errata e as listas de siglas", () => {
 });
 
 describe("sem uma folha vazia a mais", () => {
-  it("o sumário continua uma folha vazia (6b-1c), com uma seção só para ele", async () => {
+  it("o sumário (6b-1c) numa seção só para ele, com o rótulo e o campo; nenhuma folha da Abertura vazia", async () => {
     const { documento } = await daProva("abnt.txt");
+    const sumario = secoes(documento).filter((s) => s.corpo.includes(`<w:docPartGallery w:val="Table of Contents"/>`));
+    expect(sumario).toHaveLength(1);
+    expect(texto(sumario[0].corpo)).toMatch(/^SUMÁRIO1Introdução/);
     const vazias = secoes(documento).filter((s) => !texto(s.corpo) && !s.corpo.includes("<w:drawing>"));
-    expect(vazias.length).toBeGreaterThanOrEqual(1);
+    expect(vazias).toHaveLength(0);
   });
 });

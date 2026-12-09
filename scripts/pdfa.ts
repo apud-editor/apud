@@ -9,6 +9,9 @@
 // um pom.xml com a dependência org.verapdf.apps:greenfield-apps (1.28.2 na 6e) e
 // `mvn dependency:copy-dependencies -DoutputDirectory=lib`; VERAPDF é a pasta "lib".
 // Cada trabalho precisa passar no perfil 2B (PDF/A-2b).
+//
+// Desde a 6b-1c, as imagens em PDF (a ficha, a capa) são desenhadas antes, como no
+// programa (o pdf.js pelo caminho do Node): dois casos as têm.
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -17,10 +20,12 @@ import { createTypstCompiler, initOptions, loadFonts } from "@myriaddreamin/typs
 import { documentoParaTypstComLista as documentoParaTypst } from "../src/conversor/com-lista";
 import { arquivosDasImagens } from "../src/conversor/elementos";
 import { PADRAO_DO_PDFA, pdfNoPadrao } from "../src/conversor/padrao-do-pdf";
-import { trabalhoParaPdfa } from "../src/exportar/pdfa";
+import { trabalhoDesenhadoParaPdfa } from "../src/exportar/pdfa";
+import { desenharNoNode } from "../src/pdf/desenho-no-node";
 import type { Referencia } from "../src/documento/modelo";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, normaDoArtigo, PASTA_PROVA, PASTA_TESTES, type NormaDoArtigo } from "./prova-lib";
 import { trabalhoDeTeste } from "./trabalho-de-teste";
+import { comAFichaEmPdf, comPdfsDeVerdade, pedidoDoCaso, type Pedido } from "./word-lib";
 
 const SAIDA = join(PASTA_PROVA, "saida", "pdfa");
 mkdirSync(SAIDA, { recursive: true });
@@ -40,6 +45,10 @@ const casos = [
   { nome: "trabalho-de-teste-abnt", doc: trabalhoDeTeste().documento, norma: carregarNorma("abnt.txt") },
   { nome: "trabalho-de-teste-apa", doc: trabalhoDeTeste().documento, norma: carregarNorma("apa.txt") },
 ];
+// 6b-1c: a ficha e a capa e a folha de rosto em PDF, desenhadas.
+const doPedido = (nome: string, p: Pedido) => ({ nome, doc: p.doc, norma: { modelo: p.modelo, csl: p.opcoes.csl } as ReturnType<typeof carregarNorma> });
+casos.push(doPedido("ficha-em-pdf-abnt", comAFichaEmPdf(pedidoDoCaso("ficha-pagina-inteira-abnt"))));
+casos.push(doPedido("capa-e-rosto-em-pdf-abnt", comPdfsDeVerdade(pedidoDoCaso("capa-em-pdf-abnt"))));
 // Os artigos de teste (testes/artigos), cada um na norma ou no estilo dele.
 const PASTA_DOS_ARTIGOS = join(PASTA_TESTES, "artigos");
 for (const pasta of readdirSync(PASTA_DOS_ARTIGOS, { withFileTypes: true }).filter((d) => d.isDirectory() && d.name !== "saida")) {
@@ -56,7 +65,11 @@ const verapdf = process.env.VERAPDF;
 let falhou = false;
 for (const caso of casos) {
   const norma = caso.norma;
-  const t = trabalhoParaPdfa(comoNaNorma(caso.doc, norma.modelo), norma.modelo);
+  const t = await trabalhoDesenhadoParaPdfa(comoNaNorma(caso.doc, norma.modelo), norma.modelo, desenharNoNode);
+  if (t.imagensEmPdf.length) {
+    console.error(`✗ ${caso.nome}: não se desenharam: ${t.imagensEmPdf.join(", ")}`);
+    falhou = true;
+  }
   for (const a of arquivosDasImagens(t.doc, t.modelo)) compilador.mapShadow(a.caminho, a.dados);
   compilador.addSource("/trabalho.typ", documentoParaTypst(t.doc, t.modelo, { titulo: caso.nome, csl: norma.csl, paraPdfa: true }));
   const r = pdfNoPadrao(compilador, "/trabalho.typ", PADRAO_DO_PDFA);

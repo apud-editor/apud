@@ -1243,65 +1243,6 @@
       <w:szCs w:val="18"/>
     </w:rPr>
   </w:style>
-  <w:style w:type="paragraph" w:styleId="TOC1">
-    <w:name w:val="toc 1"/>
-    <w:basedOn w:val="Normal"/>
-    <w:next w:val="Normal"/>
-    <w:uiPriority w:val="39"/>
-    <w:semiHidden/>
-    <w:unhideWhenUsed/>
-    <w:pPr>
-      <w:spacing w:after="100"/>
-    </w:pPr>
-  </w:style>
-  <w:style w:type="paragraph" w:styleId="TOC2">
-    <w:name w:val="toc 2"/>
-    <w:basedOn w:val="Normal"/>
-    <w:next w:val="Normal"/>
-    <w:uiPriority w:val="39"/>
-    <w:semiHidden/>
-    <w:unhideWhenUsed/>
-    <w:pPr>
-      <w:spacing w:after="100"/>
-      <w:ind w:left="240"/>
-    </w:pPr>
-  </w:style>
-  <w:style w:type="paragraph" w:styleId="TOC3">
-    <w:name w:val="toc 3"/>
-    <w:basedOn w:val="Normal"/>
-    <w:next w:val="Normal"/>
-    <w:uiPriority w:val="39"/>
-    <w:semiHidden/>
-    <w:unhideWhenUsed/>
-    <w:pPr>
-      <w:spacing w:after="100"/>
-      <w:ind w:left="480"/>
-    </w:pPr>
-  </w:style>
-  <w:style w:type="paragraph" w:styleId="TOC4">
-    <w:name w:val="toc 4"/>
-    <w:basedOn w:val="Normal"/>
-    <w:next w:val="Normal"/>
-    <w:uiPriority w:val="39"/>
-    <w:semiHidden/>
-    <w:unhideWhenUsed/>
-    <w:pPr>
-      <w:spacing w:after="100"/>
-      <w:ind w:left="720"/>
-    </w:pPr>
-  </w:style>
-  <w:style w:type="paragraph" w:styleId="TOC5">
-    <w:name w:val="toc 5"/>
-    <w:basedOn w:val="Normal"/>
-    <w:next w:val="Normal"/>
-    <w:uiPriority w:val="39"/>
-    <w:semiHidden/>
-    <w:unhideWhenUsed/>
-    <w:pPr>
-      <w:spacing w:after="100"/>
-      <w:ind w:left="960"/>
-    </w:pPr>
-  </w:style>
   <w:style w:type="paragraph" w:styleId="TOC6">
     <w:name w:val="toc 6"/>
     <w:basedOn w:val="Normal"/>
@@ -1575,6 +1516,80 @@
   <w:style w:type="paragraph" w:styleId="EndnoteText">
     <w:name w:val="endnote text"/>
     <w:basedOn w:val="FootnoteText"/>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC1">
+    <w:name w:val="toc 1"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="480" w:lineRule="auto"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC2">
+    <w:name w:val="toc 2"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="480" w:lineRule="auto"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC3">
+    <w:name w:val="toc 3"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="480" w:lineRule="auto"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+      <w:i/>
+      <w:iCs/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC4">
+    <w:name w:val="toc 4"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="480" w:lineRule="auto"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+    </w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="TOC5">
+    <w:name w:val="toc 5"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Normal"/>
+    <w:pPr>
+      <w:spacing w:after="0" w:before="0" w:line="480" w:lineRule="auto"/>
+      <w:ind w:left="0" w:firstLine="0"/>
+      <w:jc w:val="left"/>
+    </w:pPr>
+    <w:rPr>
+      <w:b/>
+      <w:bCs/>
+      <w:i/>
+      <w:iCs/>
+    </w:rPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Header">
     <w:name w:val="header"/>

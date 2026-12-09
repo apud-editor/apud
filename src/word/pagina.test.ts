@@ -14,7 +14,9 @@ import {
   modeloComImagemDeFundo,
   normaDoModeloDaPessoa,
 } from "../../scripts/prova-lib";
-import { pedidoDoCaso } from "../../scripts/word-lib";
+import { comOFundoEmPdf, pedidoDoCaso } from "../../scripts/word-lib";
+import { comOsPdfsDesenhados } from "../exportar/pdfs-desenhados";
+import { desenhistaDoNode } from "../pdf/desenho-no-node";
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import {
@@ -281,7 +283,8 @@ describe("o frente e verso", () => {
     const paragrafos = [...documento.matchAll(/<w:p>([\s\S]*?)<\/w:p>/g)].map(
       (m) => m[1],
     );
-    const titulo = paragrafos.findIndex((x) =>
+    // O último: o primeiro "Notas" é a entrada do sumário (6b-1c).
+    const titulo = paragrafos.length - 1 - [...paragrafos].reverse().findIndex((x) =>
       /<w:t[^>]*>Notas<\/w:t>/.test(x),
     );
     expect(paragrafos[titulo]).toContain("<w:sectPr>");
@@ -420,18 +423,16 @@ describe("a imagem de fundo", () => {
     expect(lidos.at(-1)!.fundo).toBe(true);
   });
 
-  it("uma imagem de fundo em PDF não sai (a 6b-1c), e o resto sai", async () => {
-    const base = doCaso("imagem-de-fundo-abnt");
-    const imagem = base.modelo.dadosDaInstituicao!.imagemDeFundo!;
-    const modelo: ModeloResolvido = {
-      ...base.modelo,
-      dadosDaInstituicao: {
-        ...base.modelo.dadosDaInstituicao,
-        imagemDeFundo: { ...imagem, formato: "pdf" },
-      },
-    };
-    const { cabecalhos } = await partes({ ...base, modelo });
-    expect(cabecalhos.some((c) => c.includes("<wp:anchor"))).toBe(false);
+  it("uma imagem de fundo em PDF (6b-1c): desenhada numa imagem, atrás do texto, na página inteira; sem o desenho, não sai, e o resto sai", async () => {
+    const p = comOFundoEmPdf(pedidoDoCaso("imagem-de-fundo-abnt"));
+    const semDesenho = await partes({ doc: p.doc, modelo: p.modelo, csl: p.opcoes.csl });
+    expect(semDesenho.cabecalhos.some((c) => c.includes("<wp:anchor"))).toBe(false);
+    const d = await comOsPdfsDesenhados(p.doc, p.modelo, desenhistaDoNode);
+    expect(d.naoDesenhadas).toEqual([]);
+    const { cabecalhos } = await partes({ doc: d.doc, modelo: d.modelo, csl: p.opcoes.csl });
+    expect(cabecalhos[0]).toContain('behindDoc="1"');
+    // O A4 desenhado a 300 ppp (2479 × 3508 pontos): 21 cm × 29,7 cm, com o arredondamento do ponto.
+    expect(cabecalhos[0]).toContain('<wp:extent cx="7553325" cy="10696575"/>');
   });
 });
 
