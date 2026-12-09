@@ -1044,6 +1044,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         citacoes={citacoes}
         listas={listasNoTexto}
         lerReferencias={lerReferencias}
+        lerBiblioteca={() => (edicao ? [] : (bibliotecaDaPessoa.atual()?.obras ?? []))}
+        aoTrazerObras={trazerVariasDaBiblioteca}
         previaDaCitacao={previa}
         citacaoEmNotas={citacoesEmNotas(lerNorma.current().perfil)}
         aoCadastrarReferencia={() => setPainel("referencias")}

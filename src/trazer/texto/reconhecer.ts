@@ -838,8 +838,9 @@ function idsDaCitacao(c: Citacao): string[] {
 /**
  * O texto trazido com as sugestões confirmadas: os títulos, as legendas, o título do trabalho, o começo ignorado,
  * a Abertura e as citações. Sem nenhuma, o texto fica como veio. A conferência continua a do texto lido.
+ * `colar` (16f-2): o trecho colado não ganha a lista de referências do Apud (ela é do trabalho todo, que já tem a dele).
  */
-export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoDaConferencia[]): TextoTrazido {
+export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoDaConferencia[], colar = false): TextoTrazido {
   if (!escolhidas.length) return t;
   const fora = new Set<number>();
   const titulos = new Map<number, NivelDeTitulo>();
@@ -920,13 +921,13 @@ export function aplicarSugestoes(t: TextoTrazido, escolhidas: readonly SugestaoD
       } else b = { ...b, fonte: trechos };
     }
     // A lista de referências digitada dá lugar à lista do Apud quando o texto passa a ter citações.
-    if (comCitacao && lugarDaLista === i && !t.blocos.some((x) => x.tipo === "referencias")) {
+    if (!colar && comCitacao && lugarDaLista === i && !t.blocos.some((x) => x.tipo === "referencias")) {
       blocos.push({ tipo: "referencias" });
       return;
     }
     blocos.push(b);
   });
-  if (comCitacao && !blocos.some((b) => b.tipo === "referencias")) blocos.push({ tipo: "referencias" });
+  if (!colar && comCitacao && !blocos.some((b) => b.tipo === "referencias")) blocos.push({ tipo: "referencias" });
 
   return { ...t, blocos, abertura, referencias, ...(Object.keys(dados).length ? { dados } : {}), pistas: undefined };
 }

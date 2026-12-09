@@ -13,11 +13,19 @@
 //
 // O colar não abre janela (decisão do Claude): quando alguma coisa não veio, a tela mostra um aviso curto
 // com "Ver o que não veio" (Editor.tsx).
+//
+// O reconhecimento (16f-2): o que foi colado passa pelo mesmo reconhecimento de abrir um arquivo, do jeito do
+// colar (sem a capa, a Abertura e os dados, que são do trabalho todo). O que é palpite (o título feito à mão, a
+// legenda num parágrafo, a citação escrita "(Silva, 2019)") entra como veio e vira sugestão no aviso ("2
+// sugestões para conferir"). A pessoa marca as que quer na janela, e o trecho colado é refeito com elas, numa
+// transação só (um Ctrl+Z desfaz), se ele não mudou desde o colar.
 
 import { Extension, type Editor } from "@tiptap/core";
 import { Fragment, Slice } from "@tiptap/pm/model";
+import { closeHistory } from "@tiptap/pm/history";
 import { Plugin, PluginKey, Selection, type EditorState, type Transaction } from "@tiptap/pm/state";
-import type { Bloco, Imagem } from "../documento/modelo";
+import type { Bloco, Imagem, Referencia } from "../documento/modelo";
+import { aplicarSugestoes, reconhecer, type ContextoDoReconhecimento, type SugestaoDaConferencia } from "../trazer/texto/reconhecer";
 import { editorDosBlocos } from "../documento/tiptap";
 import { ehDePlanilha, lerHtml } from "../trazer/texto/html";
 import { traduzir, type TextoTrazido } from "../trazer/texto/tradutor";
@@ -79,18 +87,138 @@ export function traduzirColado(
  * blocos entram no lugar dele. Nulo se não há o que colar.
  */
 export function colarBlocos(state: EditorState, blocos: Bloco[]): Transaction | null {
+  return colarBlocosNa(state.tr, blocos);
+}
+
+/** O mesmo, numa transação que já começou (o trecho colado refeito com as sugestões, 16f-2). */
+function colarBlocosNa(tr: Transaction, blocos: Bloco[]): Transaction | null {
   if (!blocos.length) return null;
-  const nos = (editorDosBlocos(blocos).content ?? []).map((json) => state.schema.nodeFromJSON(json));
-  const { $from, empty } = state.selection;
+  const schema = tr.doc.type.schema;
+  const nos = (editorDosBlocos(blocos).content ?? []).map((json) => schema.nodeFromJSON(json));
+  const { $from } = tr.selection;
   // No parágrafo vazio, os blocos entram no lugar dele (não sobra uma linha vazia depois).
-  if (empty && $from.parent.type.name === "paragraph" && $from.parent.content.size === 0 && $from.depth > 0) {
-    const tr = state.tr.replaceWith($from.before(), $from.after(), nos);
+  if (noParagrafoVazio(tr.selection)) {
+    tr.replaceWith($from.before(), $from.after(), nos);
     const fim = $from.before() + nos.reduce((n, no) => n + no.nodeSize, 0);
     return tr.setSelection(Selection.near(tr.doc.resolve(fim), -1)).scrollIntoView();
   }
   const aberto = (i: number) => (nos[i].type.name === "paragraph" ? 1 : 0);
   const slice = new Slice(Fragment.from(nos), aberto(0), aberto(nos.length - 1));
-  return state.tr.replaceSelection(slice).scrollIntoView();
+  return tr.replaceSelection(slice).scrollIntoView();
+}
+
+const noParagrafoVazio = (sel: Selection) => sel.empty && sel.$from.parent.type.name === "paragraph" && sel.$from.parent.content.size === 0 && sel.$from.depth > 0;
+
+/**
+ * Os blocos colados que se juntam ao texto de antes ou de depois do cursor (o primeiro e o último parágrafo,
+ * no meio de um parágrafo com texto): neles não cabe a sugestão de título nem a de legenda (16f-2).
+ */
+function blocosQueSeJuntam(sel: Selection, blocos: readonly Bloco[]): Set<number> {
+  const juntos = new Set<number>();
+  if (!blocos.length || noParagrafoVazio(sel)) return juntos;
+  if (blocos[0].tipo === "paragrafo" && sel.$from.parent.isTextblock && sel.$from.parentOffset > 0) juntos.add(0);
+  const ultimo = blocos.length - 1;
+  if (blocos[ultimo].tipo === "paragrafo" && sel.$to.parent.isTextblock && sel.$to.parentOffset < sel.$to.parent.content.size) juntos.add(ultimo);
+  return juntos;
+}
+
+// ---------------------------------------------------------------------------
+// O trecho colado e as sugestões (16f-2)
+
+/** Onde está o último trecho colado: do começo do primeiro bloco que ele tocou ao fim do último (no texto de agora). */
+interface RegiaoDoColado {
+  id: number;
+  de: number;
+  ate: number;
+}
+
+const CHAVE_DO_COLADO = new PluginKey<RegiaoDoColado | null>("trechoColado");
+
+/** O plugin que acompanha o lugar do último trecho colado enquanto o texto muda em volta dele. */
+function plugueDoColado() {
+  return new Plugin<RegiaoDoColado | null>({
+    key: CHAVE_DO_COLADO,
+    state: {
+      init: () => null,
+      apply: (tr, atual) => {
+        const nova = tr.getMeta(CHAVE_DO_COLADO) as RegiaoDoColado | null | undefined;
+        if (nova !== undefined) return nova;
+        if (!atual || !tr.docChanged) return atual;
+        const de = tr.mapping.map(atual.de, 1);
+        const ate = tr.mapping.map(atual.ate, -1);
+        return ate >= de ? { ...atual, de, ate } : null;
+      },
+    },
+  });
+}
+
+/** O trecho colado que tem sugestões: o texto reconhecido e o que estava no lugar, para refazer o colar com elas. */
+export interface ColagemComSugestoes {
+  id: number;
+  /** O que foi colado, já reconhecido: os blocos que entraram e as sugestões (os números de bloco são os destes blocos). */
+  trazido: TextoTrazido;
+  /** O que havia no lugar antes do colar (os blocos inteiros que ele tocou) e a seleção de então, contada a partir do começo deles. */
+  antes: Fragment;
+  selecao: ReturnType<Selection["toJSON"]>;
+  /** O trecho logo depois do colar (e do acerto dos números dos títulos): se ele mudou, as sugestões não valem mais. */
+  depois?: Fragment;
+}
+
+let ultimoId = 0;
+
+/** Os blocos inteiros que a seleção toca, no nível de cima do texto. */
+function regiaoDaSelecao(sel: Selection): { de: number; ate: number } {
+  return { de: sel.$from.depth >= 1 ? sel.$from.before(1) : sel.from, ate: sel.$to.depth >= 1 ? sel.$to.after(1) : sel.to };
+}
+
+const deslocar = (json: ReturnType<Selection["toJSON"]>, n: number) => {
+  const j = { ...json } as Record<string, unknown>;
+  for (const k of ["anchor", "head"]) if (typeof j[k] === "number") j[k] = (j[k] as number) + n;
+  return j as ReturnType<Selection["toJSON"]>;
+};
+
+/** O trecho colado ainda está como ficou logo depois do colar (a pessoa não mexeu nele nem desfez). */
+export function coladoSemMudanca(state: EditorState, c: ColagemComSugestoes): boolean {
+  const r = CHAVE_DO_COLADO.getState(state);
+  return !!r && r.id === c.id && !!c.depois && state.doc.slice(r.de, r.ate).content.eq(c.depois);
+}
+
+/**
+ * Refaz o trecho colado com as sugestões marcadas (16f-2): volta o que havia no lugar e cola de novo os blocos
+ * com as sugestões, numa transação só. Devolve as obras que as citações confirmadas usam (as da biblioteca entram
+ * no trabalho por quem chamou), ou nulo se o trecho mudou desde o colar.
+ */
+export function aplicarNoColado(
+  editor: Editor,
+  c: ColagemComSugestoes,
+  escolhidas: readonly SugestaoDaConferencia[],
+  antesDeAplicar?: (referencias: Referencia[]) => void,
+): { referencias: Referencia[] } | null {
+  const state = editor.state;
+  const r = CHAVE_DO_COLADO.getState(state);
+  if (!r || !coladoSemMudanca(state, c)) return null;
+  const novo = aplicarSugestoes(c.trazido, escolhidas, true);
+  if (!novo.blocos.length) return null;
+  antesDeAplicar?.(novo.referencias);
+  const tr = state.tr.replaceWith(r.de, r.ate, c.antes);
+  tr.setSelection(Selection.fromJSON(tr.doc, deslocar(c.selecao, r.de)));
+  if (!colarBlocosNa(tr, novo.blocos)) return null;
+  tr.setMeta(CHAVE_DO_COLADO, null);
+  // Um passo próprio no Ctrl+Z, mesmo logo depois do colar: o primeiro Ctrl+Z volta o trecho como foi colado.
+  editor.view.dispatch(closeHistory(tr));
+  editor.commands.focus();
+  return { referencias: novo.referencias };
+}
+
+/**
+ * O reconhecimento do que foi colado (16f-2), do jeito do colar. Sem as sugestões que não cabem: o título e a
+ * legenda num parágrafo que se junta ao texto de antes ou de depois do cursor.
+ */
+export function reconhecerNoColado(t: TextoTrazido, sel: Selection, ctx: ContextoDoReconhecimento): TextoTrazido {
+  const r = reconhecer(t, ctx, true);
+  const juntos = blocosQueSeJuntam(sel, r.blocos);
+  const cabe = (s: SugestaoDaConferencia) => (s.tipo !== "titulo" && s.tipo !== "legenda") || (!juntos.has(s.bloco) && !(s.tipo === "legenda" && s.outro !== undefined && juntos.has(s.outro)));
+  return { ...r, pistas: undefined, conferencia: { ...r.conferencia, sugestoes: r.conferencia.sugestoes.filter(cabe) } };
 }
 
 /** Divide o texto colado em parágrafos: cada quebra de linha é um parágrafo novo. */
@@ -123,8 +251,10 @@ function colarTexto(editor: Editor, texto: string) {
 export interface OpcoesDoColar {
   /** Onde guardar as imagens das figuras coladas. Sem isto (nos testes), as figuras entram sem guardar a imagem. */
   imagens?: () => ImagensNoEditor | undefined;
-  /** Quem mostra o aviso do que não veio. */
-  aoColar?: () => ((c: Conferencia) => void) | null | undefined;
+  /** Quem mostra o aviso do que não veio e (16f-2) as sugestões do trecho colado. */
+  aoColar?: () => ((c: Conferencia, colagem?: ColagemComSugestoes) => void) | null | undefined;
+  /** As obras do trabalho e as da biblioteca, para as citações escritas à mão virarem sugestão (16f-2). */
+  contexto?: () => ContextoDoReconhecimento | null | undefined;
   /** Para os testes, que não têm como abrir imagem. */
   prepararImagem?: (i: ImagemDeFora) => Promise<Imagem | null>;
 }
@@ -158,19 +288,34 @@ export function colarNoEditor(
     return { tratado: true, pronto: Promise.resolve() };
   }
   const pronto = traduzirColado(o.html, opcoes.prepararImagem)
-    .then((trazido) => {
+    .then((lido) => {
       if (editor.isDestroyed) return;
-      if (!trazido.blocos.length) {
+      let colagem: ColagemComSugestoes | undefined;
+      let trazido = lido;
+      if (!lido.blocos.length) {
         // O HTML não trouxe texto (uma imagem que não veio, por exemplo): fica o texto simples, se houver.
         colarTexto(editor, o.texto);
       } else {
+        trazido = reconhecerNoColado(lido, editor.state.selection, opcoes.contexto?.() ?? {});
         const guardar = opcoes.imagens?.();
         for (const i of trazido.imagens) guardar?.adicionar(i);
+        const sel = editor.state.selection;
+        const { de, ate } = regiaoDaSelecao(sel);
+        const antes = editor.state.doc.slice(de, ate).content;
         const tr = colarBlocos(editor.state, trazido.blocos);
-        if (tr) editor.view.dispatch(tr);
+        if (tr) {
+          if (trazido.conferencia.sugestoes.length) {
+            colagem = { id: ++ultimoId, trazido, antes, selecao: deslocar(sel.toJSON(), -de) };
+            tr.setMeta(CHAVE_DO_COLADO, { id: colagem.id, de: tr.mapping.map(de, -1), ate: tr.mapping.map(ate, 1) });
+          } else tr.setMeta(CHAVE_DO_COLADO, null);
+          editor.view.dispatch(tr);
+        }
         editor.commands.focus();
       }
-      opcoes.aoColar?.()?.(trazido.conferencia);
+      opcoes.aoColar?.()?.(trazido.conferencia, colagem);
+      // O trecho como ficou (depois de a tela acertar os números dos títulos): é ele que as sugestões refazem.
+      const r = colagem && CHAVE_DO_COLADO.getState(editor.state);
+      if (colagem && r?.id === colagem.id) colagem.depois = editor.state.doc.slice(r.de, r.ate).content;
     })
     .catch(() => colarTexto(editor, o.texto));
   return { tratado: true, pronto };
@@ -218,6 +363,7 @@ export function colarDoApud(opcoes: OpcoesDoColar = {}) {
       const editor = this.editor;
       let soTextoAte = 0;
       return [
+        plugueDoColado(),
         new Plugin({
           key: new PluginKey("colarDoApud"),
           props: {

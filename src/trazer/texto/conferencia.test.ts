@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fraseDoColar, numerosDoReconhecido, textoDaOcorrencia } from "./conferencia";
+import { botaoDoColar, fraseDoColar, numerosDoReconhecido, textoDaOcorrencia } from "./conferencia";
+import type { SugestaoDaConferencia } from "./reconhecer";
 import type { Conferencia } from "./tradutor";
 
 const vazia = (): Conferencia => ({
@@ -23,6 +24,19 @@ describe("as frases da conferência", () => {
     expect(fraseDoColar(c)).toBe("Colado. 2 coisas não vieram.");
     c.simples = [{ rotulo: "Título de nível 6 (entrou como nível 5)", ocorrencias: [{}] }];
     expect(fraseDoColar(c)).toBe("Colado. 2 coisas não vieram, e 1 coisa ficou como texto simples.");
+  });
+
+  it("as sugestões do colar entram no aviso (16f-2), e o botão diz o que a janela mostra", () => {
+    const c = vazia();
+    const titulo = (bloco: number): SugestaoDaConferencia => ({ id: `titulo:${bloco}`, tipo: "titulo", bloco, nivel: 1, texto: "Introdução" });
+    c.sugestoes = [titulo(0), titulo(3)];
+    expect(fraseDoColar(c)).toBe("Colado. 2 sugestões para conferir.");
+    expect(botaoDoColar(c)).toBe("Ver as sugestões");
+    c.sugestoes = [titulo(0)];
+    c.naoVeio = [{ rotulo: "Comentário", ocorrencias: [{}] }];
+    c.simples = [{ rotulo: "Subscrito", ocorrencias: [{}] }];
+    expect(fraseDoColar(c)).toBe("Colado. 1 coisa não veio, 1 coisa ficou como texto simples, e 1 sugestão para conferir.");
+    expect(botaoDoColar(c)).toBe("Ver o que não veio");
   });
 
   it("cada ocorrência diz o que era e onde estava", () => {

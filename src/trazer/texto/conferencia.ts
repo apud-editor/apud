@@ -26,16 +26,25 @@ export function numerosDoReconhecido(r: Reconhecido): string[] {
   return NOMES.filter(([k]) => (r[k] ?? 0) > 0).map(([k, um, varios]) => plural(r[k] ?? 0, um, varios));
 }
 
-/** A frase do aviso do colar; nula quando tudo veio (aí não há aviso). */
+/** A frase do aviso do colar; nula quando tudo veio e não há sugestão (aí não há aviso). */
 export function fraseDoColar(c: Conferencia): string | null {
   const naoVeio = total(c.naoVeio);
   const simples = total(c.simples);
-  if (!naoVeio && !simples) return null;
+  const sugestoes = c.sugestoes.length;
+  if (!naoVeio && !simples && !sugestoes) return null;
   const partes = [
     naoVeio ? plural(naoVeio, "coisa não veio", "coisas não vieram") : "",
     simples ? plural(simples, "coisa ficou como texto simples", "coisas ficaram como texto simples") : "",
+    // 16f-2: o que o reconhecimento achou e a pessoa confirma.
+    sugestoes ? plural(sugestoes, "sugestão para conferir", "sugestões para conferir") : "",
   ].filter(Boolean);
-  return `Colado. ${partes.join(", e ")}.`;
+  const juntas = partes.length > 2 ? `${partes.slice(0, -1).join(", ")}, e ${partes[partes.length - 1]}` : partes.join(", e ");
+  return `Colado. ${juntas}.`;
+}
+
+/** O botão do aviso do colar: "Ver o que não veio" ou, quando só há sugestões, "Ver as sugestões" (16f-2). */
+export function botaoDoColar(c: Conferencia): string {
+  return total(c.naoVeio) || total(c.simples) ? "Ver o que não veio" : "Ver as sugestões";
 }
 
 /** Onde estava: "em “começo do parágrafo…”" ou, quando o leitor já disse, "depois de “…”". */

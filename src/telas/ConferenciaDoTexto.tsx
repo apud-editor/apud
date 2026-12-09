@@ -1,6 +1,7 @@
 // A conferência do que veio de fora (16a): o que ficou como texto simples e o que não veio, com o lugar
 // de cada coisa. Serve ao colar ("Ver o que não veio") e à janela de "Novo trabalho a partir de um arquivo".
 
+import { useState } from "react";
 import type { Conferencia, LinhaDaConferencia } from "../trazer/texto/tradutor";
 import { sugestaoNaTela, textoDaOcorrencia } from "../trazer/texto/conferencia";
 import type { SugestaoDaConferencia } from "../trazer/texto/reconhecer";
@@ -128,17 +129,55 @@ export function ListasDaConferencia({ conferencia, escolha }: { conferencia: Con
   );
 }
 
-/** A janela do "Ver o que não veio", depois de colar. */
-export function JanelaDoQueNaoVeio({ conferencia, aoFechar }: { conferencia: Conferencia; aoFechar: () => void }) {
+/**
+ * A janela do "Ver o que não veio", depois de colar. Com as sugestões do trecho colado (16f-2), a mesma lista de
+ * caixinhas da conferência ao abrir um arquivo (nenhuma marcada, "Marcar todas"), e "Aplicar as marcadas".
+ * `aoAplicar` devolve falso quando o trecho colado mudou e as sugestões não valem mais.
+ */
+export function JanelaDoQueNaoVeio({ conferencia, aoFechar, aoAplicar }: { conferencia: Conferencia; aoFechar: () => void; aoAplicar?: (escolhidas: SugestaoDaConferencia[]) => boolean }) {
+  const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(() => new Set());
+  const [ate, setAte] = useState<number | undefined>(undefined);
+  const [mudou, setMudou] = useState(false);
+  const comSugestoes = !!aoAplicar && conferencia.sugestoes.length > 0;
+  const escolha: EscolhaDasSugestoes | undefined = comSugestoes
+    ? {
+        marcadas,
+        ate,
+        aoMudar: (m, a) => {
+          setMarcadas(m);
+          setAte(a);
+        },
+      }
+    : undefined;
+  const aplicar = () => {
+    if (!aoAplicar) return;
+    if (!aoAplicar(sugestoesEscolhidas(conferencia.sugestoes, { marcadas, ate }))) setMudou(true);
+  };
   return (
     <Janela idDoTitulo="titulo-do-que-nao-veio" titulo="O que foi colado" aoFechar={aoFechar} classe="janela-conferencia">
       <div className="conferencia-corpo">
-        <ListasDaConferencia conferencia={conferencia} />
+        <ListasDaConferencia conferencia={comSugestoes ? conferencia : { ...conferencia, sugestoes: [] }} escolha={escolha} />
       </div>
+      {mudou && (
+        <p className="erro-campo" role="alert">
+          O trecho colado mudou depois do colar: as sugestões não valem mais.
+        </p>
+      )}
       <div className="acoes-form">
-        <button type="button" className="btn primario" onClick={aoFechar}>
-          Fechar
-        </button>
+        {comSugestoes ? (
+          <>
+            <button type="button" className="btn" onClick={aoFechar}>
+              Fechar
+            </button>
+            <button type="button" className="btn primario" disabled={!marcadas.size || mudou} onClick={aplicar}>
+              Aplicar as marcadas
+            </button>
+          </>
+        ) : (
+          <button type="button" className="btn primario" onClick={aoFechar}>
+            Fechar
+          </button>
+        )}
       </div>
     </Janela>
   );
