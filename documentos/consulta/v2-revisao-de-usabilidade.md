@@ -54,8 +54,8 @@ Olhei a 1400 e a 1000 px de largura e nos dois temas. Nenhum erro apareceu no co
 **1. "Cadastrar uma referência…" no "@" tira a pessoa do lugar**
 - **Onde:** a lista do "@", quando a obra ainda não está cadastrada.
 - **O que atrapalha:** o clique abre a gaveta de Referências no alto, e não o formulário. O "@" some do texto. A pessoa precisa achar "Adicionar à mão" (ou a busca pelo DOI), preencher, salvar, voltar ao texto e digitar o "@" de novo para citar. Foto: [revisao/01-cadastrar-pelo-arroba.png](revisao/01-cadastrar-pelo-arroba.png).
-- **Por quê:** o princípio 3 do guia de UX ("nunca interromper a escrita"). No Zotero, quem cadastra a obra no meio da citação volta com ela citada.
-- **A proposta:** o "Cadastrar uma referência…" abre a gaveta já na "Nova fonte", com a busca pelo DOI no alto e o que a pessoa digitou depois do "@" no campo do sobrenome. Ao salvar, a citação entra onde o "@" estava, e o cursor volta ao texto. Cancelar volta ao texto, sem citação. A gaveta e o formulário são os de hoje; muda só o caminho.
+- **Por quê:** o princípio 3 do guia de UX ("nunca interromper a escrita") e o que o guia toma do Zotero: ligar a obra sem tirar o autor do raciocínio.
+- **A proposta:** o "Cadastrar uma referência…" abre a gaveta já no formulário de obra nova, com a busca pelo DOI no alto e o que a pessoa digitou depois do "@" no campo do sobrenome. Ao salvar, a citação entra onde o "@" estava, e o cursor volta ao texto. Cancelar volta ao texto, sem citação. A gaveta e o formulário são os de hoje; muda só o caminho.
 - **Tamanho:** médio. **Recomendação:** entra.
 
 **2. O Esc na janela da nota apaga o que foi escrito**
@@ -68,7 +68,7 @@ Olhei a 1400 e a 1000 px de largura e nos dois temas. Nenhum erro apareceu no co
 **3. A barra da tabela empurra o texto para baixo (é a pendência 6)**
 - **Onde:** com o cursor numa tabela ou num quadro.
 - **O que atrapalha:** a barra de contexto tem 17 controles. A 1400 px ela ocupa duas linhas; a 1000 px, três. Ao entrar na tabela, o texto inteiro desce uns 90 a 140 px; ao sair, sobe. Quem escreve e passa pela tabela vê a página pular. Fotos: [revisao/03-barra-da-tabela-1400.png](revisao/03-barra-da-tabela-1400.png) e [revisao/04-barra-da-tabela-1000-escuro.png](revisao/04-barra-da-tabela-1000-escuro.png).
-- **Por quê:** o princípio 1 (tela limpa, o resto sob demanda). No Notion, a barra de uma tabela é pequena e o resto está num "⋯".
+- **Por quê:** o princípio 1 (tela limpa, o resto sob demanda). No Notion, as ações da tabela ficam num menu pequeno, que abre sob demanda, e o texto não se mexe.
 - **A proposta:** uma linha só, com o que se usa ao montar a tabela: "Chamar de", + e − linha, + e − coluna, Largura, Juntar e Separar, os três alinhamentos e "Do modelo". Um botão "⋯" no fim, com "Fio embaixo", "Primeira linha é o cabeçalho", "Fonte da obra…", "Elaborado pelo próprio autor" e "Apagar tabela". A 1000 px, os botões de linha e coluna ficam só com o ícone (com o nome ao passar o mouse). A barra da figura segue a mesma regra, se passar de uma linha.
 - **Tamanho:** médio. **Recomendação:** entra.
 
@@ -144,7 +144,7 @@ Olhei a 1400 e a 1000 px de largura e nos dois temas. Nenhum erro apareceu no co
 **10. A Estrutura não mostra a Abertura**
 - **Onde:** a coluna da Estrutura, à esquerda.
 - **O que atrapalha:** a Estrutura lista os títulos e as Referências, mas não a Abertura (a capa, a folha de rosto, o resumo, o sumário). Para ir ao resumo, é preciso rolar até o alto e abrir a Abertura.
-- **Por quê:** o Ulysses e o Obsidian mostram o trabalho inteiro no índice, com a parte de fora do texto recolhida.
+- **Por quê:** o Ulysses mostra todas as partes do texto na coluna da esquerda, e a Estrutura do Apud é o lugar de andar pelo trabalho.
 - **A proposta:** uma linha "Abertura" no alto da Estrutura, que leva à Abertura e a abre; quando ela está aberta, as folhas dela aparecem embaixo, recuadas (Capa, Folha de rosto, Resumo, Sumário). Só reorganiza: as folhas já existem.
 - **Tamanho:** pequeno. **Recomendação:** entra.
 
@@ -173,7 +173,7 @@ Olhei a 1400 e a 1000 px de largura e nos dois temas. Nenhum erro apareceu no co
 **14. Cinco ações em cada obra da gaveta**
 - **Onde:** a gaveta de Referências e a Biblioteca.
 - **O que atrapalha:** cada obra mostra, sempre, "Editar", "+ Capítulo", "Apagar", "adicionar nas referências" e "marcar como consultada". Com 40 obras, são 200 links azuis. Foto: [revisao/11-gaveta-com-obras.png](revisao/11-gaveta-com-obras.png).
-- **Por quê:** o Zotero e o Notion mostram as ações da linha ao passar o mouse ou num "⋯".
+- **Por quê:** o Zotero não põe ações na lista das obras (elas ficam no menu de cada uma), e o Notion as mostra só ao passar o mouse ou num "⋯".
 - **A proposta:** à vista, só "Editar"; o resto num "⋯" da obra, que também aparece com o foco do teclado. "Apagar" fica por último, separado.
 - **Tamanho:** pequeno. **Recomendação:** entra.
 
@@ -288,7 +288,7 @@ Confirmado, e pior que a pendência dizia: a 1000 px são três linhas, não dua
 |---|---|
 | **Trabalho:** tipo, modelo, fonte e tamanho, avaliação cega, fora da norma, idioma | **Básicas:** o trabalho (tipo, modelo, idioma, avaliação cega), as escolhas que quase todo mundo muda e o fora da norma |
 | **Dados:** título, autores, curso… | **Dados:** igual |
-| **Escolhas do autor:** as onze escolhas | as cinco mais usadas vão para as **Básicas**; as outras, para as **Avançadas**, em "D · Citações" |
+| **Escolhas do autor:** as escolhas que a norma deixa (onze, na ABNT) | as cinco mais usadas vão para as **Básicas**; as outras, para as **Avançadas**, em "D · Citações" |
 | — | **Avançadas:** todas as outras linhas do painel, com o índice do Editor de modelo à esquerda |
 
 No alto, à direita das abas, uma busca: "Procurar configuração (ex.: margem)". Ela procura nas Básicas e nas Avançadas ao mesmo tempo e mostra cada resultado com o caminho ("Títulos › Nível 2 › Espaço antes"), como a busca de regra do Editor de modelo. Nas Avançadas, a chave "Só o que mudou" (a mesma do Editor de modelo) mostra só as linhas com valor "Deste trabalho": a resposta para "o que eu mexi?".
