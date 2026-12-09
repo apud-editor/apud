@@ -3,7 +3,7 @@
 // a Abertura, as citações do Pandoc e o que o Obsidian acrescenta.
 
 import { describe, expect, it } from "vitest";
-import { textoSimples, type Bloco, type Imagem, type Referencia, type Trecho } from "../../documento/modelo";
+import { textoSimples, type Bloco, type Imagem, type Trecho } from "../../documento/modelo";
 import type { ArquivoDeApoio } from "./apoio";
 import { abrirArquivo, type ArquivoAberto } from "./abrir";
 
