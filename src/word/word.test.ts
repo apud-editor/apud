@@ -280,13 +280,14 @@ describe("o idioma", () => {
 });
 
 describe("os blocos que o Word ainda não escreve", () => {
-  it("saem com o aviso, e o resto do trabalho sai; a figura e a tabela saem desde a 6b-2a", async () => {
+  it("um tipo de bloco novo sai com o aviso, e o resto do trabalho sai; desde a 6b-2b, todos os blocos de hoje saem", async () => {
     const n = carregarNorma("abnt.txt");
     const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
-    doc.blocos.push({ tipo: "glossario", termos: [] });
+    doc.blocos.push({ tipo: "glossario", termos: [] }, { tipo: "equacao" } as never);
     const avisos: string[] = [];
     const { documento } = await partes(doc, n.modelo, n.csl, avisos);
-    expect(avisos).toEqual([`Um bloco do tipo “glossario” (o ${doc.blocos.length}º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.`]);
+    expect(avisos).toEqual([`Um bloco do tipo “equacao” (o ${doc.blocos.length}º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.`]);
+    expect(documento).toContain("GLOSSÁRIO");
     expect(documento).toContain("O estágio mostrou que o acolhimento");
     expect(documento).toContain("Fluxo do acolhimento no serviço");
   });

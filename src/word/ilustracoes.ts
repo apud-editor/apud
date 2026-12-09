@@ -110,6 +110,9 @@ const SEM_BORDAS: ITableCellBorders = { top: SEM_FIO, bottom: SEM_FIO, left: SEM
  */
 export const sequenciaDoRotulo = (rotulo: string): string => rotulo.trim().replace(/[^\p{L}\p{N}_]+/gu, "_") || "Figura";
 
+/** A escrita sem os termos do índice remissivo: a identificação, a fonte e a nota ficam fora do índice, como no PDF (`textosDoIndice`, 6b-2b). */
+const semTermos = (e: Escrita): Escrita => (e.termos ? { ...e, termos: undefined } : e);
+
 /** As marcas de um destaque, todas escritas (para valer por cima do estilo da legenda). */
 function destaqueEscrito(d: Destaque): IRunOptions {
   return {
@@ -176,7 +179,7 @@ function legenda(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustra
 
 /** O título da identificação, com o destaque dele (escrito por cima do destaque do número, que é o do estilo). */
 const tituloDaLegenda = (b: Figura | Tabela, c: ContextoDasIlustracoes): ParagraphChild[] =>
-  temTexto(b.titulo) ? corrido(b.titulo, c.escrita, destaqueEscrito(c.forma.ilustracoes.destaqueDoTitulo)) : [];
+  temTexto(b.titulo) ? corrido(b.titulo, semTermos(c.escrita), destaqueEscrito(c.forma.ilustracoes.destaqueDoTitulo)) : [];
 
 /**
  * A fonte e a nota, embaixo: "Fonte: ..." e depois a nota, ou "Nota. ... Fonte"
@@ -185,8 +188,8 @@ const tituloDaLegenda = (b: Figura | Tabela, c: ContextoDasIlustracoes): Paragra
  */
 function rodape(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustracoes): ParagrafoDoWord[] {
   const il = c.forma.ilustracoes;
-  const fonte: ParagraphChild[] = b.fontePropria ? (il.fonteSua ? [new TextRun(il.fonteSua)] : []) : temTexto(b.fonte) ? corrido(b.fonte, c.escrita) : [];
-  const nota: ParagraphChild[] = b.nota && temTexto(b.nota) ? corrido(b.nota, c.escrita) : [];
+  const fonte: ParagraphChild[] = b.fontePropria ? (il.fonteSua ? [new TextRun(il.fonteSua)] : []) : temTexto(b.fonte) ? corrido(b.fonte, semTermos(c.escrita)) : [];
+  const nota: ParagraphChild[] = b.nota && temTexto(b.nota) ? corrido(b.nota, semTermos(c.escrita)) : [];
   const paragrafo = (filhos: ParagraphChild[]): ParagrafoDoWord => ({
     style: ESTILOS.fonteDaIlustracao,
     ...alinhado(f.legenda.alinhamentoDaFonte, il.legenda.alinhamentoDaFonte),

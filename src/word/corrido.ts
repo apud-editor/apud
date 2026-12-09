@@ -21,6 +21,9 @@
 //   (notas.ts). O "ref." de outra nota é o número que ela mostra no Word; na
 //   numeração do rodapé que recomeça, um campo NOTEREF para o marcador da
 //   chamada dela.
+// - O termo do índice remissivo (6b-2b): o campo XE e o marcador do paginador
+//   logo depois do último pedaço de cada ocorrência (indice.ts), nos textos em
+//   que a escrita leva os termos.
 
 import { TrocaDeAspas } from "../percurso/aspas";
 import { Bookmark, EndnoteReferenceRun, ExternalHyperlink, FootnoteReferenceRun, Paragraph, SimpleField, Tab, TextRun, UnderlineType, type IRunOptions, type ParagraphChild } from "docx";
@@ -34,6 +37,8 @@ import type { FormaDaNota } from "../forma/notas";
 import { ESTILOS, idiomaNoWord } from "./estilos";
 import { entrelinha, meiosPontos } from "./medidas";
 import { marcadorDaNota, type NotasDoWord } from "./notas";
+import { etiquetaDaOcorrencia, ocorrenciasNoTexto } from "../documento/indice";
+import type { TermosDoWord } from "./indice";
 
 /** O que o corrido precisa saber do trabalho. */
 export interface Escrita {
@@ -48,6 +53,8 @@ export interface Escrita {
   idioma: string | undefined;
   /** As notas: o lugar, a conta e as latinas (notas.ts). */
   notas: NotasDoWord;
+  /** Os termos do índice remissivo (6b-2b), quando o trabalho tem o bloco do índice e o texto conta nele. */
+  termos?: TermosDoWord;
 }
 
 /** Um pedaço do corrido antes de virar Word. */
@@ -55,7 +62,8 @@ type Peca =
   | { tipo: "texto"; texto: string; marcas: Marcas; idioma?: string; endereco?: string }
   | { tipo: "referencia"; texto: string; marcador?: string }
   | { tipo: "nota"; numero: number; conteudo: Peca[]; latina?: { pecas: Peca[]; latina: LatinaDaNota }; propria?: FormaDaNota }
-  | { tipo: "numeroDeNota"; nota: number };
+  | { tipo: "numeroDeNota"; nota: number }
+  | { tipo: "termo"; etiqueta: string; forma: string; sub?: string; nome: boolean };
 
 interface Marcas {
   negrito?: boolean;
@@ -119,7 +127,10 @@ function notaDoApud(nota: NotaMontada, e: Escrita, pecas: Peca[]): void {
 /** Os pedaços de um texto (parágrafo, título, item), com as citações montadas na norma. */
 export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
   const pecas: Peca[] = [];
-  for (const t of posicionarEnfase(trechos, e.enfase)) {
+  const lista = posicionarEnfase(trechos, e.enfase);
+  // 6b-2b: as ocorrências dos termos do índice, pela posição do último pedaço de cada uma (a mesma conta do PDF).
+  const termos = e.termos ? ocorrenciasNoTexto(lista) : undefined;
+  lista.forEach((t, i) => {
     if (ehCitacao(t)) {
       const c = e.citacoes.montada(t.citacao);
       c.pedacos.forEach((p, i) => {
@@ -140,8 +151,11 @@ export function pecasDosTrechos(trechos: Trecho[], e: Escrita): Peca[] {
         marcas: { ...(m.includes("negrito") ? { negrito: true } : {}), ...(m.includes("italico") ? { italico: true } : {}), ...(m.includes("sobrescrito") ? { sobrescrito: true } : {}) },
         ...(t.idioma ? { idioma: t.idioma } : {}),
       });
+      const o = termos?.get(i);
+      const etiqueta = o && etiquetaDaOcorrencia(e.termos!.etiquetas, o);
+      if (o && etiqueta) pecas.push({ tipo: "termo", etiqueta, forma: o.forma, ...(o.sub ? { sub: o.sub } : {}), nome: o.nome });
     }
-  }
+  });
   return pecas;
 }
 
@@ -162,7 +176,9 @@ function marcasDoWord(m: Marcas, extra: IRunOptions): IRunOptions {
 export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {}, aspas = new TrocaDeAspas()): ParagraphChild[] {
   const filhos: ParagraphChild[] = [];
   for (const p of pecas) {
-    if (p.tipo === "nota") {
+    if (p.tipo === "termo") {
+      if (e.termos) filhos.push(...e.termos.ocorrencia(p.etiqueta, p.forma, p.sub, p.nome));
+    } else if (p.tipo === "nota") {
       filhos.push(notaDoWord(p, e));
     } else if (p.tipo === "numeroDeNota") {
       const mostrado = String(e.notas.mostrado(p.nota));

@@ -1,4 +1,4 @@
-<!-- avisos: Um bloco do tipo “glossario” (o 46º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo. | Um bloco do tipo “apendice” (o 47º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo. | Um bloco do tipo “apendice” (o 53º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo. | Um bloco do tipo “anexo” (o 55º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo. -->
+<!-- avisos: nenhum -->
 <!-- word/document.xml -->
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document mc:Ignorable="w14 w15 wp14" xmlns:wpc="http://schemas.microsoft.com/office/word/2010/wordprocessingCanvas" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:wp14="http://schemas.microsoft.com/office/word/2010/wordprocessingDrawing" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:w10="urn:schemas-microsoft-com:office:word" xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml" xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml" xmlns:wpg="http://schemas.microsoft.com/office/word/2010/wordprocessingGroup" xmlns:wpi="http://schemas.microsoft.com/office/word/2010/wordprocessingInk" xmlns:wne="http://schemas.microsoft.com/office/word/2006/wordml" xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape" xmlns:cx="http://schemas.microsoft.com/office/drawing/2014/chartex" xmlns:cx1="http://schemas.microsoft.com/office/drawing/2015/9/8/chartex" xmlns:cx2="http://schemas.microsoft.com/office/drawing/2015/10/21/chartex" xmlns:cx3="http://schemas.microsoft.com/office/drawing/2016/5/9/chartex" xmlns:cx4="http://schemas.microsoft.com/office/drawing/2016/5/10/chartex" xmlns:cx5="http://schemas.microsoft.com/office/drawing/2016/5/11/chartex" xmlns:cx6="http://schemas.microsoft.com/office/drawing/2016/5/12/chartex" xmlns:cx7="http://schemas.microsoft.com/office/drawing/2016/5/13/chartex" xmlns:cx8="http://schemas.microsoft.com/office/drawing/2016/5/14/chartex" xmlns:aink="http://schemas.microsoft.com/office/drawing/2016/ink" xmlns:am3d="http://schemas.microsoft.com/office/drawing/2017/model3d" xmlns:w16cex="http://schemas.microsoft.com/office/word/2018/wordml/cex" xmlns:w16cid="http://schemas.microsoft.com/office/word/2016/wordml/cid" xmlns:w16="http://schemas.microsoft.com/office/word/2018/wordml" xmlns:w16sdtdh="http://schemas.microsoft.com/office/word/2020/wordml/sdtdatahash" xmlns:w16se="http://schemas.microsoft.com/office/word/2015/wordml/symex">
@@ -688,7 +688,7 @@
         </w:tabs>
         <w:ind w:left="1433" w:hanging="1433"/>
       </w:pPr>
-      <w:hyperlink w:history="1" w:anchor="_Toc19">
+      <w:hyperlink w:history="1" w:anchor="_Toc21">
         <w:r>
           <w:t xml:space="preserve">Tabela A.1 –</w:t>
           <w:tab/>
@@ -701,9 +701,9 @@
         </w:r>
         <w:r>
           <w:fldChar w:fldCharType="begin"/>
-          <w:instrText xml:space="preserve">PAGEREF _Toc19 \h</w:instrText>
+          <w:instrText xml:space="preserve">PAGEREF _Toc21 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
-          <w:t xml:space="preserve">23</w:t>
+          <w:t xml:space="preserve">24</w:t>
           <w:fldChar w:fldCharType="end"/>
         </w:r>
       </w:hyperlink>
@@ -1298,6 +1298,182 @@
               <w:instrText xml:space="preserve">PAGEREF _Toc17 \h</w:instrText>
               <w:fldChar w:fldCharType="separate"/>
               <w:t xml:space="preserve">21</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="627"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="627" w:hanging="627"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc18">
+            <w:r>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">GLOSSÁRIO</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc18 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">23</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="627"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="627" w:hanging="627"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc19">
+            <w:r>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">APÊNDICE A — Roteiro da entrevista de acolhimento</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc19 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">24</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="627"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="627" w:hanging="627"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc22">
+            <w:r>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">APÊNDICE B — Modelo do diário de campo</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc22 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">25</w:t>
+              <w:fldChar w:fldCharType="end"/>
+            </w:r>
+          </w:hyperlink>
+        </w:p>
+        <w:p>
+          <w:pPr>
+            <w:pStyle w:val="TOC1"/>
+            <w:tabs>
+              <w:tab w:val="left" w:pos="627"/>
+              <w:tab w:val="right" w:pos="9071" w:leader="dot"/>
+            </w:tabs>
+            <w:ind w:left="627" w:hanging="627"/>
+          </w:pPr>
+          <w:hyperlink w:history="1" w:anchor="_Toc23">
+            <w:r>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:t xml:space="preserve">ANEXO A — Termo de consentimento livre e esclarecido</w:t>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:tab/>
+            </w:r>
+            <w:r>
+              <w:rPr>
+                <w:b w:val="0"/>
+                <w:bCs w:val="0"/>
+                <w:i w:val="0"/>
+                <w:iCs w:val="0"/>
+                <w:caps w:val="0"/>
+                <w:u w:val="none"/>
+              </w:rPr>
+              <w:fldChar w:fldCharType="begin"/>
+              <w:instrText xml:space="preserve">PAGEREF _Toc23 \h</w:instrText>
+              <w:fldChar w:fldCharType="separate"/>
+              <w:t xml:space="preserve">26</w:t>
               <w:fldChar w:fldCharType="end"/>
             </w:r>
           </w:hyperlink>
@@ -8028,6 +8204,112 @@
       </w:r>
     </w:p>
     <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloSemNumero"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:bookmarkStart w:name="_Toc18" w:id="23"/>
+      <w:r>
+        <w:t xml:space="preserve">GLOSSÁRIO</w:t>
+      </w:r>
+      <w:bookmarkEnd w:id="23"/>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Glossario"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Acolhimento</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">primeira escuta de quem chega ao serviço, feita por qualquer pessoa da equipe.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Glossario"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">CAPS</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Centro de Atenção Psicossocial, serviço aberto e comunitário do SUS </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">(Brasil, 2001)</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Glossario"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Escuta qualificada</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">atenção ao que a pessoa conta, sem pressa de encaixar a fala num diagnóstico.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="Glossario"/>
+      </w:pPr>
+      <w:r>
+        <w:rPr>
+          <w:b/>
+          <w:bCs/>
+        </w:rPr>
+        <w:t xml:space="preserve">Vínculo</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">: </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">relação de confiança entre a pessoa atendida e a equipe, construída ao longo do cuidado.</w:t>
+      </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloSemNumero"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:bookmarkStart w:name="_Toc19" w:id="24"/>
+      <w:r>
+        <w:t xml:space="preserve">APÊNDICE A</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> — </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Roteiro da entrevista de acolhimento</w:t>
+      </w:r>
+      <w:bookmarkEnd w:id="24"/>
+    </w:p>
+    <w:p>
       <w:r>
         <w:t xml:space="preserve">O roteiro abaixo foi usado nas primeiras conversas com as pessoas que chegavam ao serviço.</w:t>
       </w:r>
@@ -8077,14 +8359,14 @@
         </w:numPr>
         <w:outlineLvl w:val="9"/>
       </w:pPr>
-      <w:bookmarkStart w:name="_Toc18" w:id="23"/>
+      <w:bookmarkStart w:name="_Toc20" w:id="25"/>
       <w:r>
         <w:t xml:space="preserve">1 </w:t>
       </w:r>
       <w:r>
         <w:t xml:space="preserve">Perguntas de fechamento</w:t>
       </w:r>
-      <w:bookmarkEnd w:id="23"/>
+      <w:bookmarkEnd w:id="25"/>
     </w:p>
     <w:p>
       <w:r>
@@ -8149,8 +8431,8 @@
               <w:pStyle w:val="LegendaDaTabela"/>
               <w:jc w:val="left"/>
             </w:pPr>
-            <w:bookmarkStart w:name="_Toc19" w:id="24"/>
-            <w:bookmarkStart w:name="_apud_ilustracao_6" w:id="25"/>
+            <w:bookmarkStart w:name="_Toc21" w:id="26"/>
+            <w:bookmarkStart w:name="_apud_ilustracao_6" w:id="27"/>
             <w:r>
               <w:t xml:space="preserve">Tabela </w:t>
             </w:r>
@@ -8165,7 +8447,7 @@
                 <w:t xml:space="preserve">1</w:t>
               </w:r>
             </w:fldSimple>
-            <w:bookmarkEnd w:id="25"/>
+            <w:bookmarkEnd w:id="27"/>
             <w:r>
               <w:rPr>
                 <w:b w:val="false"/>
@@ -8186,7 +8468,7 @@
               </w:rPr>
               <w:t xml:space="preserve">Perguntas respondidas por semana</w:t>
             </w:r>
-            <w:bookmarkEnd w:id="24"/>
+            <w:bookmarkEnd w:id="26"/>
           </w:p>
         </w:tc>
       </w:tr>
@@ -8370,9 +8652,43 @@
       </w:pPr>
     </w:p>
     <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloSemNumero"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:bookmarkStart w:name="_Toc22" w:id="28"/>
+      <w:r>
+        <w:t xml:space="preserve">APÊNDICE B</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> — </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Modelo do diário de campo</w:t>
+      </w:r>
+      <w:bookmarkEnd w:id="28"/>
+    </w:p>
+    <w:p>
       <w:r>
         <w:t xml:space="preserve">Cada turno terminava com uma página do diário: data, atendimentos, o que chamou atenção e o que levar para a supervisão.</w:t>
       </w:r>
+    </w:p>
+    <w:p>
+      <w:pPr>
+        <w:pStyle w:val="TituloSemNumero"/>
+        <w:pageBreakBefore/>
+      </w:pPr>
+      <w:bookmarkStart w:name="_Toc23" w:id="29"/>
+      <w:r>
+        <w:t xml:space="preserve">ANEXO A</w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve"> — </w:t>
+      </w:r>
+      <w:r>
+        <w:t xml:space="preserve">Termo de consentimento livre e esclarecido</w:t>
+      </w:r>
+      <w:bookmarkEnd w:id="29"/>
     </w:p>
     <w:p>
       <w:r>
@@ -8903,6 +9219,14 @@
       <w:spacing w:after="0" w:before="0" w:line="360" w:lineRule="auto"/>
       <w:ind w:left="0" w:firstLine="0"/>
       <w:jc w:val="left"/>
+    </w:pPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Glossario">
+    <w:name w:val="Glossário"/>
+    <w:basedOn w:val="Normal"/>
+    <w:next w:val="Glossario"/>
+    <w:pPr>
+      <w:ind w:firstLine="0"/>
     </w:pPr>
   </w:style>
   <w:style w:type="paragraph" w:styleId="Header">

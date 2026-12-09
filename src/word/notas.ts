@@ -7,8 +7,9 @@
 //   ou do trabalho, notas de fim do Word, no fim da seção (word.ts corta as
 //   seções onde o PDF fecha as notas, typst.ts `fecharAsNotasDeFim`).
 // - O número que a nota mostra é o da conta do Word: recomeça a cada seção
-//   quando a numeração é por capítulo (as seções começam nos títulos de nível
-//   1) e, a cada página, pelo paginador. É ele que vai no "ref." de outra nota
+//   que começa num título de nível 1 quando a numeração é por capítulo (as
+//   outras seções, como a folha que separa e o apêndice, continuam a conta,
+//   como no PDF; 6b-2b) e, a cada página, pelo paginador. É ele que vai no "ref." de outra nota
 //   (14d-2), e não o do motor: uma nota de um bloco que não sai no Word (uma
 //   tabela, até a 6b-2) não conta no Word.
 // - As expressões latinas (14d-2, escolha 2 do Francisco no item 15 do plano):
@@ -80,11 +81,17 @@ export class NotasDoWord {
   }
 
   /**
-   * Uma seção nova: a conta recomeça quando a numeração é por capítulo (o Word recomeça a cada seção).
+   * Uma seção nova: a conta recomeça quando a numeração é por capítulo e a seção começa num capítulo (`recomeca`;
+   * as outras seções continuam a conta, como no PDF).
    * `fechaAsNotas`: as notas de fim da seção de antes saíram no fim dela (não, quando ela as passa adiante).
    */
-  novaSecao(fechaAsNotas = true): void {
+  novaSecao(fechaAsNotas = true, recomeca = true): void {
     if (fechaAsNotas) this.naSecao = 0;
+    if (recomeca) this.recomecar();
+  }
+
+  /** A conta recomeça (a numeração por capítulo, num capítulo novo; 6b-2b: só nele, como no PDF). */
+  recomecar(): void {
     if (!this.continua && this.forma.numeracao === "capitulo") this.contagem = 0;
   }
 
