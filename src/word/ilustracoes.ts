@@ -199,7 +199,9 @@ function rodape(b: Figura | Tabela, f: FormaDaIlustracao, c: ContextoDasIlustrac
     const corpo = [...nota, ...(nota.length && fonte.length ? [new TextRun(" ")] : []), ...fonte];
     return corpo.length ? [paragrafo([new TextRun({ text: il.rotuloDaNota, ...destaqueEscrito(il.destaqueDoRotuloDaNota) }), new TextRun(" "), ...corpo])] : [];
   }
-  return [...(fonte.length ? [paragrafo([new TextRun(`${il.rotuloDaFonte} `), ...fonte])] : []), ...(nota.length ? [paragrafo(nota)] : [])];
+  // O rótulo entra como texto antes da fonte: a chamada sobrescrita cola nele ("Fonte:¹"), como no PDF (6c).
+  const comRotulo = !b.fontePropria && temTexto(b.fonte) ? corrido([{ texto: `${il.rotuloDaFonte} ` }, ...b.fonte], semTermos(c.escrita)) : [new TextRun(`${il.rotuloDaFonte} `), ...fonte];
+  return [...(fonte.length ? [paragrafo(comRotulo)] : []), ...(nota.length ? [paragrafo(nota)] : [])];
 }
 
 /** O parágrafo de 1 pt que leva o espaço antes ou depois de uma tabela na ponta da ilustração. */

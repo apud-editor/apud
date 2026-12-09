@@ -3,7 +3,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { ARQUIVO_DO_GABARITO, casosQueMudaram, gabaritoDeAgora, lerGabaritoGravado, modelosDaPasta, PASTA_DA_CONFERENCIA } from "./conferencia-lib";
 
-const atual = gabaritoDeAgora(modelosDaPasta());
+const atual = await gabaritoDeAgora(modelosDaPasta());
 if (process.argv.includes("--mostrar")) {
   console.log(atual);
   process.exit(0);

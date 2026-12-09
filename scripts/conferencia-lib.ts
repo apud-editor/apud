@@ -3,7 +3,8 @@
 // src/modelos/norma.ts), e conferido em três coisas:
 //   - a ida e volta: ABNT → APA → ABNT dá o mesmo código Typst e o mesmo .apud;
 //   - cada norma por si: cada caso sai como o gabarito (testes/conferencia/gabarito.txt);
-//   - nada vaza de uma norma para a outra (o "apud" da ABNT na APA, o "&" da APA na ABNT…).
+//   - nada vaza de uma norma para a outra (o "apud" da ABNT na APA, o "&" da APA na ABNT…);
+//   - no Word (6c): o .docx de cada caso tem o mesmo texto do PDF (textoDoWord, wordConfereComOPdf).
 //
 // Os casos ficam em scripts/conferencia-casos.ts. Como acrescentar um caso:
 // documentos/estado/5g-1.md.
@@ -14,8 +15,10 @@
 //                                    depois de conferir a mudança contra a norma.
 
 import { readFileSync } from "node:fs";
+import { strFromU8, unzipSync } from "fflate";
 import { join } from "node:path";
 import { documentoParaTypstComLista } from "../src/conversor/com-lista";
+import { documentoParaWordComLista } from "../src/word/com-lista";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../src/arquivos/formato";
 import { documentoVazio, type Bloco, type Documento } from "../src/documento/modelo";
 import { montarTodas } from "../src/citacoes/todas";
@@ -106,6 +109,10 @@ export function textoDoPdf(codigo: string): string {
   // A citação longa: o bloco com recuo.
   s = s.replace(/#block\([^\n]*\[\n(?:#set [^\n]*\n)*([\s\S]*?)\n\]\)/g, (_, dentro: string) => dentro.split("\n").map((l) => `> ${l}`).join("\n"));
   s = s.replace(/#metadata\("[^"]*"\)/g, "");
+  // Os títulos do texto e o endereço (6c, para comparar com o Word): "== Introdução ==" e o endereço como se lê.
+  s = s.replace(/^#pagebreak\(weak: true\)$/gm, "");
+  s = s.replace(/^#heading\(level: \d+(?:, [^\[\n]*)?\)\[(.*)\]$/gm, "== $1 ==");
+  s = s.replace(/#link\("(?:[^"\\]|\\.)*"\)\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "$1");
   // As expressões latinas, a numeração e as notas de fim (14d-2): a latina com a forma de outra página,
   // "[nota: Ibid., p. 5. | em outra página: SILVA, 2020, p. 5.]"; a numeração que recomeça; o bloco das notas.
   s = s.replace(/#metadata\(none\)<apud-nota-\d+>/g, "");
@@ -352,7 +359,7 @@ export function normasDaConferencia(modelos: ModelosDaConferencia, idioma?: stri
   return { abnt, apa, variantes };
 }
 
-export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
+export async function gabaritoDeAgora(modelos: ModelosDaConferencia): Promise<string> {
   const porIdioma = new Map<string, ReturnType<typeof normasDaConferencia>>();
   const normas = (idioma?: string) => {
     const chave = idioma ?? "";
@@ -373,18 +380,28 @@ export function gabaritoDeAgora(modelos: ModelosDaConferencia): string {
     "# expressões latinas ([nota: Ibid. | em outra página: a forma de sempre]), a numeração por capítulo",
     "# e as notas de fim. Desde a 14d-3, também a ABNT com o Chicago de notas, um estilo de notas importado,",
     "# nos casos das notas. Desde a 3n-3a, um caso pode ser de um trabalho em outro idioma (o “em-ingles”):",
-    "# as normas são as do idioma do caso.",
+    "# as normas são as do idioma do caso. Desde a 6c, cada seção do PDF vem seguida da do Word (\"--- <norma>, no",
+    "# Word\"): o texto do .docx lido na mesma forma (textoDoWord). Quando ele é igual ao do PDF, a seção diz só",
+    "# \"(o mesmo texto do PDF)\"; quando não, traz o texto do Word, que tem de conferir com o do PDF (wordConfereComOPdf:",
+    "# o Word escolhe uma das formas da expressão latina e escreve o número do \"ref.\" e as aspas do outro idioma).",
     "# Só mude este arquivo depois de conferir a mudança contra a norma.",
   ];
   for (const caso of CASOS) {
     const { abnt, apa, variantes } = normas(caso.idioma);
     const d = documentoDoCaso(caso);
-    const naNorma = (n: NormaDoTrabalho) => [textoDoPdf(codigoDoTrabalho(d, n)), ...avisosDoCaso(d, n)];
-    partes.push("", `=== ${caso.nome}: ${caso.descricao}`, "--- ABNT", ...naNorma(abnt), "--- APA", ...naNorma(apa));
-    for (const v of variantes) if (!v.doCaso || v.doCaso(caso)) partes.push(`--- ${v.nome}`, ...naNorma(v.norma));
+    partes.push("", `=== ${caso.nome}: ${caso.descricao}`);
+    for (const v of [{ nome: "ABNT", norma: abnt }, { nome: "APA", norma: apa }, ...variantes]) {
+      if ("doCaso" in v && v.doCaso && !v.doCaso(caso)) continue;
+      const pdf = textoDoPdf(codigoDoTrabalho(d, v.norma));
+      const word = textoDoWord(await partesDoWord(d, v.norma), d.dados.idioma);
+      partes.push(`--- ${v.nome}`, pdf, ...avisosDoCaso(d, v.norma), `--- ${v.nome}, no Word`, word === pdf ? MESMO_TEXTO : word);
+    }
   }
   return partes.join("\n") + "\n";
 }
+
+/** A seção do Word no gabarito quando o texto é o mesmo do PDF. */
+export const MESMO_TEXTO = "(o mesmo texto do PDF)";
 
 export function lerGabaritoGravado(): string | undefined {
   try {
@@ -401,4 +418,226 @@ export function casosQueMudaram(gravado: string, atual: string): Array<{ caso: s
   const b = porCaso(atual);
   const nomes = [...new Set([...a.keys(), ...b.keys()])];
   return nomes.filter((n) => a.get(n) !== b.get(n)).map((n) => ({ caso: n, antes: a.get(n) ?? "(não havia)", agora: b.get(n) ?? "(saiu)" }));
+}
+
+// ---------------------------------------------------------------------------
+// A conferência também no Word (6c): o .docx de cada caso, lido na mesma forma
+// do textoDoPdf, para que o texto do Word e o do PDF se comparem linha a linha.
+
+/** Os arquivos de dentro do .docx que o texto do caso usa: o corpo, as notas e os estilos. */
+export interface PartesDoDocx {
+  documento: string;
+  rodape: string;
+  fim: string;
+  estilos: string;
+}
+
+/** O .docx do trabalho na norma, aberto (o mesmo caminho da exportação: o conversor com a lista). */
+export async function partesDoWord(documento: Documento, norma: NormaDoTrabalho): Promise<PartesDoDocx> {
+  const arquivos = unzipSync(await documentoParaWordComLista(documento, norma.modelo, { csl: norma.csl }));
+  const ler = (nome: string) => (arquivos[nome] ? strFromU8(arquivos[nome]) : "");
+  return { documento: ler("word/document.xml"), rodape: ler("word/footnotes.xml"), fim: ler("word/endnotes.xml"), estilos: ler("word/styles.xml") };
+}
+
+const desescapar = (t: string) => t.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+
+/** Os elementos de primeiro nível de um trecho do corpo: cada parágrafo e cada tabela, inteiros. */
+function elementosDoCorpo(xml: string): string[] {
+  const saida: string[] = [];
+  const abre = /<w:(p|tbl)(?=[\s>])/g;
+  let m: RegExpExecArray | null;
+  while ((m = abre.exec(xml))) {
+    const re = new RegExp(`<(/?)w:${m[1]}(?=[\\s>/])[^>]*?(/?)>`, "g");
+    re.lastIndex = m.index;
+    let fundo = 0;
+    let fim = xml.length;
+    let t: RegExpExecArray | null;
+    while ((t = re.exec(xml))) {
+      if (!t[2]) fundo += t[1] ? -1 : 1;
+      if (fundo === 0) {
+        fim = re.lastIndex;
+        break;
+      }
+    }
+    saida.push(xml.slice(m.index, fim));
+    abre.lastIndex = fim;
+  }
+  return saida;
+}
+
+type Destaque = { i?: boolean; b?: boolean };
+
+/** O itálico e o negrito de cada estilo do .docx (o de parágrafo e o de caractere), com o que herda do estilo de base. */
+function destaquesDosEstilos(xml: string): Map<string, Destaque> {
+  const proprios = new Map<string, { base?: string; d: Destaque }>();
+  for (const [, id, corpo] of xml.matchAll(/<w:style [^>]*w:styleId="([^"]+)"[^>]*>([\s\S]*?)<\/w:style>/g)) {
+    const rpr = corpo.match(/<w:rPr>([\s\S]*?)<\/w:rPr>/)?.[1] ?? "";
+    proprios.set(id, { base: corpo.match(/<w:basedOn w:val="([^"]+)"/)?.[1], d: { i: marcaDoRun(rpr, "i"), b: marcaDoRun(rpr, "b") } });
+  }
+  const resolver = (id: string | undefined, visto = 0): Destaque => {
+    const e = id ? proprios.get(id) : undefined;
+    if (!e || visto > 20) return {};
+    const base = resolver(e.base, visto + 1);
+    return { i: e.d.i ?? base.i, b: e.d.b ?? base.b };
+  };
+  return new Map([...proprios.keys()].map((id) => [id, resolver(id)]));
+}
+
+/** Se as propriedades de um trecho ligam (true), desligam (false) ou não dizem (undefined) o itálico ou o negrito. */
+function marcaDoRun(props: string, nome: "i" | "b"): boolean | undefined {
+  const m = props.match(new RegExp(`<w:${nome}(?: w:val="([^"]*)")?\\s*/>`));
+  return m ? !m[1] || ["true", "1", "on"].includes(m[1]) : undefined;
+}
+
+const ehTitulo = (estilo: string) => /^Titulo|^Heading/.test(estilo);
+
+interface Contexto {
+  rodape: Map<string, string>;
+  fim: Map<string, string>;
+  estilos: Map<string, Destaque>;
+  /** As notas de fim chamadas e ainda não escritas (o Word as escreve no fim da seção), com o número. */
+  pendentes: Array<{ numero: number; texto: string }>;
+  numeroDaNotaDeFim: number;
+}
+
+/**
+ * O texto de um parágrafo do Word, como o textoDoPdf o escreve: o itálico entre
+ * *asteriscos*, o negrito entre **asteriscos** (do trecho ou do estilo), o
+ * sobrescrito entre ^{ }, o trecho em outro idioma entre {fr: …}, a nota de
+ * rodapé no ponto da chamada, [nota: …], e a chamada da nota de fim, ^{1}. O
+ * código dos campos (o NOTEREF, a página) fica de fora; o resultado, dentro.
+ */
+function textoDoParagrafo(p: string, c: Contexto, idioma: string): string {
+  // O destaque do estilo do título não conta: no PDF, ele vem da regra do título, não do texto.
+  const estilo = p.match(/<w:pStyle w:val="([^"]+)"\/>/)?.[1] ?? "Normal";
+  const doParagrafo = ehTitulo(estilo) ? {} : (c.estilos.get(estilo) ?? {});
+  const pedacos: Array<{ texto: string; i: boolean; b: boolean; sup: boolean; lang: string; nota?: boolean }> = [];
+  let noCodigo = false;
+  for (const [r] of p.matchAll(/<w:r(?=[\s>])[\s\S]*?<\/w:r>/g)) {
+    const props = r.match(/<w:rPr>([\s\S]*?)<\/w:rPr>/)?.[1] ?? "";
+    const doTrecho = c.estilos.get(props.match(/<w:rStyle w:val="([^"]+)"\/>/)?.[1] ?? "") ?? {};
+    const lang = (props.match(/<w:lang w:val="([^"]+)"/)?.[1] ?? "").split("-")[0];
+    const fmt = {
+      i: marcaDoRun(props, "i") ?? doTrecho.i ?? doParagrafo.i ?? false,
+      b: marcaDoRun(props, "b") ?? doTrecho.b ?? doParagrafo.b ?? false,
+      sup: /<w:vertAlign w:val="superscript"\/>/.test(props),
+      lang: lang && lang !== idioma.split("-")[0] ? lang : "",
+    };
+    for (const [peca, tipoDoCampo, texto, nota, notaDeFim] of r.matchAll(/<w:fldChar w:fldCharType="(begin|separate|end)"\/>|<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:tab\/>|<w:footnoteReference w:id="(\d+)"\/>|<w:endnoteReference w:id="(\d+)"\/>|<w:br\/>/g)) {
+      if (tipoDoCampo) {
+        noCodigo = tipoDoCampo === "begin";
+        continue;
+      }
+      if (noCodigo) continue;
+      if (nota !== undefined) pedacos.push({ texto: `[nota: ${c.rodape.get(nota) ?? "?"}]`, i: false, b: false, sup: false, lang: "", nota: true });
+      else if (notaDeFim !== undefined) {
+        const numero = ++c.numeroDaNotaDeFim;
+        c.pendentes.push({ numero, texto: c.fim.get(notaDeFim) ?? "?" });
+        pedacos.push({ texto: String(numero), i: false, b: false, sup: true, lang: "" });
+      } else if (texto !== undefined) pedacos.push({ texto: desescapar(texto), ...fmt });
+      else pedacos.push({ texto: peca === "<w:tab/>" ? " " : "\n", ...fmt });
+    }
+  }
+  // Os pedaços seguidos com a mesma forma juntos (o Word parte o texto em vários).
+  const juntos: typeof pedacos = [];
+  for (const x of pedacos) {
+    const u = juntos[juntos.length - 1];
+    if (u && !u.nota && !x.nota && u.i === x.i && u.b === x.b && u.sup === x.sup && u.lang === x.lang) u.texto += x.texto;
+    else juntos.push({ ...x });
+  }
+  return juntos
+    .map((x) => {
+      if (x.nota || !x.texto.trim()) return x.texto;
+      const [, antes, meio, depois] = x.texto.match(/^(\s*)([\s\S]*?)(\s*)$/)!;
+      let t = meio;
+      if (x.i) t = `*${t}*`;
+      if (x.b) t = `**${t}**`;
+      if (x.sup) t = `^{${t}}`;
+      if (x.lang) t = `{${x.lang}: ${t}}`;
+      return antes + t + depois;
+    })
+    .join("");
+}
+
+/** O texto de cada nota (de rodapé ou de fim) do .docx, sem o número dela. */
+function textoDasNotas(xml: string, estilos: Map<string, Destaque>, idioma: string): Map<string, string> {
+  const c: Contexto = { rodape: new Map(), fim: new Map(), estilos, pendentes: [], numeroDaNotaDeFim: 0 };
+  return new Map(
+    [...xml.matchAll(/<w:(footnote|endnote) w:id="(\d+)"(?:\s[^>]*)?>([\s\S]*?)<\/w:\1>/g)].map(([, , id, corpo]) => {
+      const semMarca = corpo.replace(/<w:r>(?:(?!<\/w:r>)[\s\S])*?<w:(?:footnoteRef|endnoteRef)\/>[\s\S]*?<\/w:r>/g, "");
+      return [id, elementosDoCorpo(semMarca).map((p) => textoDoParagrafo(p, c, idioma).trim()).filter(Boolean).join(" ")];
+    }),
+  );
+}
+
+/** O texto de um caso como sai no Word, na mesma forma do textoDoPdf. */
+export function textoDoWord(partes: PartesDoDocx, idioma = "pt-BR"): string {
+  const estilos = destaquesDosEstilos(partes.estilos);
+  const c: Contexto = { rodape: textoDasNotas(partes.rodape, estilos, idioma), fim: textoDasNotas(partes.fim, estilos, idioma), estilos, pendentes: [], numeroDaNotaDeFim: 0 };
+  const corpo = partes.documento.slice(partes.documento.indexOf("<w:body>") + 8, partes.documento.lastIndexOf("<w:sectPr"));
+  const elementos = elementosDoCorpo(corpo);
+  const inicio = elementos.findIndex((e) => e.includes(COMECO));
+  if (inicio < 0) throw new Error("o .docx não tem o começo do caso");
+  const linhas: string[] = [];
+  // As notas de fim saem no fim da seção (a posição "sectEnd" do .docx), depois do parágrafo que a fecha.
+  const notasDeFim = () => linhas.push(...c.pendentes.splice(0).map((n) => `nota ${n.numero}: ${n.texto}`));
+  // A seção que recomeça a numeração das notas de rodapé (por capítulo): a marca do textoDoPdf no começo dela.
+  const final = partes.documento.slice(partes.documento.lastIndexOf("<w:sectPr"));
+  const recomeca = (k: number) => /<w:footnotePr>(?:(?!<\/w:footnotePr>)[\s\S])*<w:numRestart w:val="eachSect"\/>/.test(elementos.slice(k).find((e) => e.includes("<w:sectPr")) ?? final);
+  let citacaoAntes = false;
+  for (const [k, e] of elementos.entries()) {
+    if (k <= inicio) continue;
+    if (elementos[k - 1].includes("<w:sectPr") && recomeca(k)) linhas.push("(a numeração das notas recomeça)");
+    const citacao = !e.startsWith("<w:tbl") && /<w:pStyle w:val="[^"]*Citac/.test(e);
+    if (e.startsWith("<w:tbl")) {
+      for (const [linha] of e.matchAll(/<w:tr(?=[\s>])[\s\S]*?<\/w:tr>/g)) {
+        const celulas = [...linha.matchAll(/<w:tc(?=[\s>])[\s\S]*?<\/w:tc>/g)].map(([x]) => elementosDoCorpo(x).map((p) => textoDoParagrafo(p, c, idioma).trim()).filter(Boolean));
+        // A legenda e a fonte que o Word põe numa linha da tabela (para terem a largura dela) saem como no PDF, sem "|".
+        const deFora = celulas.length === 1 && /<w:pStyle w:val="(?:Legenda|Fonte)/.test(linha);
+        if (deFora) linhas.push(...celulas[0]);
+        else if (celulas.some((x) => x.length)) linhas.push(`| ${celulas.map((x) => x.join(" ")).join(" | ")} |`);
+      }
+    } else {
+      const estilo = e.match(/<w:pStyle w:val="([^"]+)"\/>/)?.[1] ?? "";
+      const texto = textoDoParagrafo(e, c, idioma).replace(/[ \t]+$/gm, "");
+      if (texto.trim()) {
+        if (ehTitulo(estilo)) linhas.push(`== ${texto.trim()}${estilo === "TituloForaDoSumario" ? " (fora do sumário)" : ""} ==`);
+        else if (estilo === "Bibliography") linhas.push(`- ${texto.trim()}`);
+        else if (citacao) linhas.push(...(citacaoAntes ? [">"] : []), ...texto.split("\n").map((l) => `> ${l}`));
+        else linhas.push(...texto.split("\n"));
+      }
+      if (e.includes("<w:sectPr")) notasDeFim();
+    }
+    citacaoAntes = citacao;
+  }
+  notasDeFim();
+  return linhas
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim())
+    .join("\n");
+}
+
+/**
+ * O que o texto do PDF deixa em aberto e o Word fecha (6c), e por isso não é
+ * diferença:
+ * - a expressão latina ("[nota: Ibid. | em outra página: SILVA, 2019.]"): o
+ *   PDF escolhe pela página na hora de compor; o Word escreve uma das duas,
+ *   pela página que o paginador estima (6a-2b);
+ * - o número de outra nota no "ref." ("{o número da nota 1}"): no Word, o
+ *   resultado do campo NOTEREF;
+ * - as aspas do trecho em outro idioma (o "…" do Typst, que sai nas aspas da
+ *   língua): o Word as escreve (« … »).
+ */
+export function wordConfereComOPdf(pdf: string, word: string): boolean {
+  const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/"/g, `(?:["“”]|«\\s?|\\s?»)`);
+  const partes = pdf.split(/(\[nota: (?:(?!\| em outra página: )[^\]])*? \| em outra página: [^\]]*\]|\{o número da nota \d+\})/);
+  const regra = partes
+    .map((t, i) => {
+      if (i % 2 === 0) return escapar(t);
+      if (t.startsWith("{")) return "\\d+";
+      const [, sim, nao] = t.match(/^\[nota: ([\s\S]*?) \| em outra página: ([\s\S]*)\]$/)!;
+      return `\\[nota: (?:${escapar(sim)}|${escapar(nao)})\\]`;
+    })
+    .join("");
+  return new RegExp(`^${regra}$`).test(word);
 }
