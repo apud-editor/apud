@@ -60,7 +60,7 @@ describe("no editor", () => {
   let editor: Editor;
   afterEach(() => editor?.destroy());
   const criar = (blocos: Bloco[]) => (editor = new Editor({ element: document.createElement("div"), extensions: extensoesDoApud(new ControleDaBarra()), content: editorDosBlocos(blocos) }));
-  const dicasNaTela = () => [...editor.view.dom.querySelectorAll(".dica-da-secao")].map((e) => e.getAttribute("data-placeholder"));
+  const dicasNaTela = () => Array.from(editor.view.dom.querySelectorAll(".dica-da-secao")).map((e) => e.getAttribute("data-placeholder"));
 
   it("a orientação aparece em cinza no parágrafo vazio, some quando a pessoa escreve e volta quando ela apaga", () => {
     criar([titulo(1, "Introdução", "Apresente o tema."), paragrafo(), titulo(1, "Método", "Conte como foi."), paragrafo()]);
