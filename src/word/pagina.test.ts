@@ -567,7 +567,8 @@ describe("a Abertura no papel (6b-1b)", () => {
     const s = secoes(documento);
     expect(s[0].xml).toContain("<w:titlePg/>");
     expect(lerCabecalho(cabecalhoDaSecao(s[0].xml, "first", cabecalhos, rels)).numero).toBe(false);
-  });
+    // Um artigo de 27 páginas, montado e paginado duas vezes: na máquina do GitHub, passa dos 5 s de sempre.
+  }, 60_000);
 
   it("o artigo com a Abertura de uma página: sem a primeira página diferente", async () => {
     const s = secoes((await partes(doCaso("artigo-abnt-6022"))).documento);
