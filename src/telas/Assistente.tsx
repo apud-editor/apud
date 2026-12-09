@@ -17,6 +17,7 @@ import {
   resumoDoAssistente,
   trabalhoNovo,
 } from "./trabalho";
+import type { ArquivoAberto } from "../trazer/texto/abrir";
 
 /** Os dados que um modelo preenche no assistente (decisão 5). */
 const CAMPOS_DO_MODELO = ["instituicao", "curso", "cidade"] as const;
@@ -26,6 +27,8 @@ interface Props {
   aoCancelar: () => void;
   /** O modelo já escolhido (o "Usar este modelo" da galeria, 4b-1). */
   modeloInicial?: ModeloResolvido;
+  /** O texto trazido de um arquivo (16a): o título vem sugerido, e o texto entra no trabalho novo. */
+  doArquivo?: ArquivoAberto;
 }
 
 const PASSOS = ["Tipo e modelo", "Dados", "Resumo"] as const;
@@ -38,14 +41,14 @@ function frasesDoQueLiga(tipo: TipoDeTrabalho, modelo: ModeloResolvido): string[
 }
 
 /** "Novo trabalho" em 3 passos: tipo e norma, dados, resumo (dá para pular). Nada é criado antes do último passo. */
-export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props) {
+export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArquivo }: Props) {
   const modelos = useModelos();
   const abnt = useMemo(() => modeloEmbutido("ABNT"), []);
   const [passo, setPasso] = useState(0);
   const [modelo, setModelo] = useState<ModeloResolvido>(modeloInicial ?? abnt);
   // O que o modelo preencheu na última vez (instituição, curso, cidade): trocar de modelo troca só esses.
   const preenchidos = useRef<Partial<Record<(typeof CAMPOS_DO_MODELO)[number], string>>>({});
-  const [dados, setDados] = useState<DadosDoTrabalho>({ tipo: "disciplina", idioma: "pt-BR", titulo: "", autores: [""], ano: anoDeHoje() });
+  const [dados, setDados] = useState<DadosDoTrabalho>({ tipo: "disciplina", idioma: "pt-BR", titulo: doArquivo?.titulo ?? "", autores: [""], ano: anoDeHoje() });
   const [tentou, setTentou] = useState(false);
   const [textoDoResumo, setTextoDoResumo] = useState("");
   const [palavras, setPalavras] = useState("");
@@ -99,7 +102,8 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props
     criando.current = true;
     try {
       const resumo = comResumo ? resumoDoAssistente(dados.idioma, textoDoResumo, palavras) : null;
-      aoCriar(trabalhoNovo({ dados, resumo }, modelo));
+      const texto = doArquivo ? { blocos: doArquivo.trazido.blocos, imagens: doArquivo.trazido.imagens } : undefined;
+      aoCriar(trabalhoNovo({ dados, resumo, ...(texto ? { texto } : {}) }, modelo));
     } catch (e) {
       criando.current = false;
       setErro(`Não consegui montar o trabalho: ${(e as Error).message}.`);
@@ -115,7 +119,7 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props
         <span className="barra" aria-hidden="true">
           /
         </span>
-        <span className="aviso">Novo trabalho</span>
+        <span className="aviso">{doArquivo ? `Novo trabalho a partir de “${doArquivo.nome}”` : "Novo trabalho"}</span>
       </header>
       <main className="painel">
         <div className="painel-conteudo assistente">

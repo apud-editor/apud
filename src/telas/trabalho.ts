@@ -15,7 +15,9 @@ import {
   reordenarAutores,
   PARTES_DA_NOTA_DO_AUTOR,
   type Abertura,
+  type Bloco,
   type DadosDoTrabalho,
+  type Imagem,
   type MembroDaBanca,
   type NotaDoAutor,
   type Data,
@@ -190,6 +192,8 @@ export const palavrasChaveParaTexto = (p: string[]) => p.join("; ");
 export interface RespostasDoAssistente {
   dados: DadosDoTrabalho;
   resumo: Resumo | null;
+  /** O texto trazido de um arquivo ("Novo trabalho a partir de um arquivo", 16a). Sem isto, o texto começa vazio. */
+  texto?: { blocos: Bloco[]; imagens: Imagem[] };
 }
 
 /**
@@ -217,6 +221,10 @@ export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, 
   documento.dados = dados;
   documento.abertura = aberturaPadrao(dados.tipo, modelo);
   if (r.resumo) documento.abertura = { ...documento.abertura, blocos: ordenarAbertura([...documento.abertura.blocos, r.resumo]) };
+  if (r.texto?.blocos.length) {
+    documento.blocos = r.texto.blocos;
+    documento.imagens = r.texto.imagens;
+  }
   return {
     nome: dados.titulo.slice(0, 80) || "Trabalho sem título",
     modelo,

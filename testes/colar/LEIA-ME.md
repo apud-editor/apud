@@ -1,0 +1,14 @@
+# Exemplos do colar e do "Novo trabalho a partir de um arquivo" (16a)
+
+Os testes de `src/trazer/texto/` e `src/editor/colar.test.ts` leem estes arquivos.
+
+| Arquivo | O que é | De onde veio |
+|---|---|---|
+| `libreoffice.html` | o HTML do LibreOffice Writer: títulos, itálico, negrito, nota, tabela com células juntas, lista numerada dentro de outra, imagem | **real:** feito pelo LibreOffice 24.2 (`soffice --convert-to "html:HTML (StarWriter):EmbedImages"`) |
+| `word.html` | o HTML que o Word põe na área de transferência: as listas `mso-list`, as notas `MsoFootnote`, o comentário, a tabela com junções, a imagem num caminho temporário | **refeito** no formato do Word, à mão |
+| `google-docs.html` | o HTML do Google Docs: o `<b>` que embrulha tudo, o itálico e o negrito por `style`, a lista com `aria-level`, a tabela com junções | **refeito** no formato do Google Docs, à mão |
+| `pagina-da-web.html` | uma página da web com menu, rodapé, link, vídeo e notas no estilo da Wikipédia | escrito para o teste |
+| `com-linhas-em-branco.txt`, `sem-linhas-em-branco.txt` | o .txt com e sem linhas em branco entre os parágrafos (o segundo com quebras do Windows) | escrito para o teste |
+| `capturar.html` | **não é um exemplo:** a página para gravar um colar de verdade | — |
+
+**Para trocar os refeitos pelos de verdade:** abra `capturar.html` no Chrome ou no Edge, copie um trecho do Word (ou do Google Docs), clique na caixa, aperte Ctrl+V e baixe o `colado.html`. Ele entra aqui no lugar de `word.html` (ou de `google-docs.html`), e os testes dizem o que mudou.

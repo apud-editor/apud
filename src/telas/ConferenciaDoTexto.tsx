@@ -70,7 +70,7 @@ export function ListasDaConferencia({ conferencia }: { conferencia: Conferencia 
 /** A janela do "Ver o que não veio", depois de colar. */
 export function JanelaDoQueNaoVeio({ conferencia, aoFechar }: { conferencia: Conferencia; aoFechar: () => void }) {
   return (
-    <Janela idDoTitulo="titulo-do-que-nao-veio" titulo="O que não veio" aoFechar={aoFechar} classe="janela-conferencia">
+    <Janela idDoTitulo="titulo-do-que-nao-veio" titulo="O que foi colado" aoFechar={aoFechar} classe="janela-conferencia">
       <div className="conferencia-corpo">
         <ListasDaConferencia conferencia={conferencia} />
       </div>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Capturar o que o Word e o Google Docs põem na área de transferência</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+  #alvo { border: 2px dashed #888; border-radius: 10px; padding: 32px; text-align: center; }
+  a { display: inline-block; margin: 8px 12px 0 0; }
+</style>
+</head>
+<body>
+<!--
+  16a: para o Francisco gravar os exemplos de verdade do colar (testes/colar/). Abra este arquivo no
+  Chrome ou no Edge, copie um trecho do Word ou do Google Docs, clique na caixa e aperte Ctrl+V. A
+  página não guarda nem envia nada: só oferece o que foi colado para baixar, como veio.
+-->
+<h1>Capturar o colar</h1>
+<p>Copie um trecho no Word ou no Google Docs (um título, um itálico, uma nota, uma tabela com células juntas, uma lista dentro de outra e uma imagem), clique na caixa e aperte <b>Ctrl+V</b>.</p>
+<div id="alvo" tabindex="0">Clique aqui e aperte Ctrl+V</div>
+<p id="saida"></p>
+<script>
+  const alvo = document.getElementById("alvo");
+  const saida = document.getElementById("saida");
+  alvo.addEventListener("paste", (ev) => {
+    ev.preventDefault();
+    saida.textContent = "";
+    for (const [tipo, nome] of [["text/html", "colado.html"], ["text/plain", "colado.txt"]]) {
+      const dados = ev.clipboardData.getData(tipo);
+      if (!dados) continue;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([dados], { type: tipo + ";charset=utf-8" }));
+      a.download = nome;
+      a.textContent = `Baixar ${nome} (${Math.round(dados.length / 1024)} KB)`;
+      saida.appendChild(a);
+    }
+    if (!saida.childNodes.length) saida.textContent = "Nada de texto veio na área de transferência.";
+  });
+</script>
+</body>
+</html>

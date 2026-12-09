@@ -109,6 +109,22 @@ describe("trabalho novo", () => {
     expect(t.criadoEm).toBe("2026-11-22T12:00:00.000Z");
   });
 
+  it("a partir de um arquivo (16a): o texto e as imagens trazidos entram no trabalho, que é lido de volta igual", async () => {
+    const { abrirArquivo } = await import("../trazer/texto/abrir");
+    const { imagemDosBytes } = await import("../editor/imagens");
+    const { readFileSync } = await import("node:fs");
+    const aberto = await abrirArquivo("com-linhas-em-branco.txt", new Uint8Array(readFileSync(`${process.cwd()}/testes/colar/com-linhas-em-branco.txt`)));
+    if ("erro" in aberto) throw new Error(aberto.erro);
+    const imagem = await imagemDosBytes(new Uint8Array([137, 80, 78, 71]), "png", "a.png");
+    const blocos = [...aberto.trazido.blocos, { tipo: "figura" as const, imagem: imagem.id, titulo: [], fonte: [] }];
+    const t = trabalhoNovo({ dados: dados({ titulo: aberto.titulo }), resumo: null, texto: { blocos, imagens: [imagem] } }, abnt);
+    expect(t.nome).toBe("com linhas em branco");
+    expect(t.documento.blocos).toEqual(blocos);
+    expect(t.documento.imagens).toEqual([imagem]);
+    const lido = lerArquivo(escreverArquivo(t));
+    expect(lido.ok && lido.trabalho.documento).toEqual(t.documento);
+  });
+
   it("pulando o resumo, não cria resumo vazio", () => {
     const t = trabalhoNovo({ dados: dados(), resumo: null }, apa);
     expect(t.documento.abertura.blocos).toEqual([{ tipo: "paginaDeTitulo" }]);

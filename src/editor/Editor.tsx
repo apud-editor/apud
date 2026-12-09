@@ -601,7 +601,7 @@ export default function Editor({
         </div>
       )}
       {colado && (
-        <div className="faixa-aviso faixa-info" role="status">
+        <div className="faixa-aviso faixa-info faixa-do-colar" role="status">
           <span>{fraseDoColar(colado)}</span>
           <button type="button" className="btn" onClick={() => setVendoColado(true)}>
             Ver o que não veio

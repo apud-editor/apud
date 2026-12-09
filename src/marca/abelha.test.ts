@@ -392,6 +392,8 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["BibliotecaIndisponivel.tsx", "Refazendo a biblioteca"],
     ["BibliotecaDaPessoa.tsx", "Lendo os trabalhos"],
     ["TrazerObras.tsx", "Lendo o arquivo"],
+    // 16a: "Novo trabalho a partir de um arquivo".
+    ["ConferenciaDoArquivo.tsx", "Lendo o arquivo"],
     ["TrazerPdfs.tsx", "Lendo o PDF"],
     ["LevarObras.tsx", "Preparando o arquivo"],
   ];
