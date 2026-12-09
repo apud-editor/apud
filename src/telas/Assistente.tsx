@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import type { Trabalho } from "../arquivos/formato";
 import type { DadosDoTrabalho, TipoDeTrabalho } from "../documento/modelo";
 import { modeloEmbutido, modelosDoApud } from "../modelos/embutidos";
-import { descricaoDoModeloDoApud, linhasDoCartao } from "../modelos/galeria";
+import { descricaoDoModeloDoApud, linhasDoCartao, normasDoCartao } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { useModelos } from "./modelos-disponiveis";
 import CamposDosDados from "./CamposDosDados";
@@ -172,7 +172,7 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
               <fieldset className="cartoes">
                 <legend className="oculto">Modelo do trabalho</legend>
                 {[...(escolhaDeFora ? [modelo] : []), ...doApud.filter((m) => m.identificacao.herdaDe), ...doApud.filter((m) => !m.identificacao.herdaDe)].map((m) => (
-                  <CartaoDoModelo key={m.identificacao.id} modelo={m} escolhido={modelo} aoEscolher={setModelo} descricao={explicacaoDoModelo(m)} />
+                  <CartaoDoModelo key={m.identificacao.id} modelo={m} escolhido={modelo} aoEscolher={setModelo} descricao={explicacaoDoModelo(m)} normas={normasDoCartao(m)} />
                 ))}
               </fieldset>
               {daPessoa.length > 0 && (
@@ -296,7 +296,7 @@ function explicacaoDoModelo(m: ModeloResolvido): string {
   return descricaoDoModeloDoApud(m);
 }
 
-function CartaoDoModelo({ modelo, escolhido, aoEscolher, descricao }: { modelo: ModeloResolvido; escolhido: ModeloResolvido; aoEscolher: (m: ModeloResolvido) => void; descricao: string }) {
+function CartaoDoModelo({ modelo, escolhido, aoEscolher, descricao, normas }: { modelo: ModeloResolvido; escolhido: ModeloResolvido; aoEscolher: (m: ModeloResolvido) => void; descricao: string; normas?: string }) {
   const on = modelo.identificacao.id === escolhido.identificacao.id;
   return (
     <label className={`cartao-escolha ${on ? "on" : ""}`}>
@@ -304,6 +304,7 @@ function CartaoDoModelo({ modelo, escolhido, aoEscolher, descricao }: { modelo: 
       <span>
         <b>{modelo.identificacao.nome}</b>
         <span className="dica-form">{descricao}</span>
+        {normas && <span className="dica-form">{normas}</span>}
       </span>
     </label>
   );

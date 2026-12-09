@@ -227,6 +227,16 @@ export function descreverProcedencia(p: Procedencia, bloco: "parágrafo" | "tít
 // Valor fixo pela norma
 
 /**
+ * A origem de um valor só com a norma, para os avisos (17b, item 16 da revisão):
+ * “NBR 14724:2024 (UFV 2026)” vira “NBR 14724:2024”. O que vem entre parênteses
+ * no fim é a anotação de quem conferiu (a faculdade, o guia), que a pessoa não
+ * entende; a origem inteira continua no “O que a norma diz” e no painel.
+ */
+export function soANorma(origem: string): string {
+  return origem.replace(/\s*\([^()]*\)\s*$/, "").trim() || origem;
+}
+
+/**
  * O aviso de quando o valor novo sai da norma: o valor que vale hoje é fixo
  * (confirmado) e foi dado por uma norma (não pelo Em branco, que é só o ponto
  * de partida). Undefined quando não há o que avisar.
@@ -236,7 +246,7 @@ export function avisoDeNorma(modelo: ModeloResolvido, atual: ValorNoModelo | und
   if (atual.de === DE_ESTE_BLOCO || atual.de === "este trabalho") return undefined;
   if (atual.de === modelo.cadeia[0]?.nome) return undefined;
   if (normalizar(atual.texto) === normalizar(textoNovo)) return undefined;
-  return `A ${atual.de} pede “${atual.texto}” (${atual.origem}). Com “${textoNovo}”, o trabalho sai da norma neste ponto.`;
+  return `A ${atual.de} pede “${atual.texto}” (${soANorma(atual.origem)}). Com “${textoNovo}”, o trabalho sai da norma neste ponto.`;
 }
 
 /**

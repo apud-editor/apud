@@ -27,10 +27,10 @@ function abrir(): Worker {
 }
 
 /** Desenha a primeira página de um PDF no worker do desenho. */
-export const desenharNoWorker: DesenharPdf = (pdf) =>
+export const desenharNoWorker: DesenharPdf = (pdf, opcoes) =>
   new Promise((responder) => {
     const id = proximoId++;
     esperando.set(id, responder);
-    const pedido: PedidoDoDesenho = { id, pdf };
+    const pedido: PedidoDoDesenho = { id, pdf, ...(opcoes?.largura ? { largura: opcoes.largura } : {}) };
     abrir().postMessage(pedido);
   });

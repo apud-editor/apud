@@ -5,7 +5,7 @@
 import { join } from "node:path";
 import { NodeCompiler } from "@myriaddreamin/typst-ts-node-compiler";
 import { describe, expect, it } from "vitest";
-import { escalaDoDesenho, PIXELS_NO_MAXIMO } from "./desenho";
+import { escalaDoDesenho, LARGURA_DA_MINIATURA, PIXELS_NO_MAXIMO } from "./desenho";
 import { desenharNoNode } from "./desenho-no-node";
 import { pdfDeProva } from "./pdf-de-prova";
 import { tamanhoNoArquivo } from "../word/imagens";
@@ -57,5 +57,24 @@ describe("desenhar a primeira página de um PDF", () => {
     const escala = escalaDoDesenho(a0.largura, a0.altura);
     expect(escala).toBeLessThan(300 / 72);
     expect(a0.largura * escala * a0.altura * escala).toBeCloseTo(PIXELS_NO_MAXIMO, -3);
+  });
+});
+
+describe("a miniatura da primeira página (17b)", () => {
+  it("com a largura pedida, desenha uma imagem pequena, na proporção da página e com tinta", async () => {
+    const pdf = pdfDeProva({ paginas: [[{ texto: "Ficha catalografica de prova", tamanho: 24 }, { texto: "Silva, Maria. Titulo. 2026." }]] });
+    const pagina = await desenharNoNode(pdf, { largura: LARGURA_DA_MINIATURA });
+    expect(pagina).toBeDefined();
+    expect(pagina!.largura).toBe(LARGURA_DA_MINIATURA);
+    // A4: a altura segue a proporção da página (841,9 / 595,3).
+    expect(pagina!.altura).toBe(Math.round((LARGURA_DA_MINIATURA * 3508) / 2479));
+    expect(tamanhoNoArquivo(pagina!.png)).toEqual({ largura: pagina!.largura, altura: pagina!.altura });
+    expect(await pixelsEscuros(pagina!.png)).toBeGreaterThan(50);
+    // Sem a largura, continua a 300 ppp (o que vai para o Word e o PDF/A).
+    expect((await desenharNoNode(pdf))!.largura).toBe(2479);
+  });
+
+  it("um PDF estragado não desenha, e a miniatura fica sem imagem", async () => {
+    expect(await desenharNoNode(new Uint8Array([1, 2, 3]), { largura: LARGURA_DA_MINIATURA })).toBeUndefined();
   });
 });

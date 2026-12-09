@@ -8,7 +8,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Escrevendo } from "../marca/Marca";
-import { useEspera } from "../marca/espera";
+import { PRIORIDADE_DA_EXPORTACAO, useEspera } from "../marca/espera";
 import { descricaoDoFormato, FORMATOS_DE_EXPORTACAO, type FormatoDeExportacao } from "../exportar/formatos";
 import type { OpcoesDoMarkdownNaJanela } from "../exportar/preferencia";
 import Janela from "./Janela";
@@ -38,7 +38,8 @@ export default function JanelaDeExportar({ formatoInicial, avisosDe, exportando,
   const [formato, setFormato] = useState(formatoInicial);
   const [markdown, setMarkdown] = useState(markdownInicial);
   const vaiJunto = formato === "md" ? arquivosDoMarkdown(markdown.citacoes) : null;
-  const espera = useEspera(exportando);
+  // A exportação tem a abelha: se a Prévia atualiza ao mesmo tempo, só esta se mexe (marca/espera.ts).
+  const espera = useEspera(exportando, PRIORIDADE_DA_EXPORTACAO);
   const avisos = useMemo(() => avisosDe(formato), [avisosDe, formato]);
 
   // Salvou: a janela espera a abelha terminar a página e então fecha.

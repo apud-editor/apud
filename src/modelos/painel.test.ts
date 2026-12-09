@@ -224,3 +224,14 @@ describe("o “ou” do destaque do sumário (3n-4c)", () => {
   });
 });
 
+
+describe("o valor da norma na linha (17b)", () => {
+  it("a linha traz o valor que a norma dá, com o nome dela; o valor neutro do Em branco não conta", () => {
+    expect(linha(painelDoElemento(abnt, abnt, "paragrafo"), "recuo da primeira linha").daNorma).toEqual({ texto: "1,25 cm", norma: "ABNT" });
+    // Um valor que o trabalho mudou: a norma continua sendo a do modelo, e não o valor de agora.
+    const mudado = carregarNorma("abnt.txt", { "Parágrafo › recuo da primeira linha": "2 cm" }).modelo;
+    expect(linha(painelDoElemento(abnt, mudado, "paragrafo"), "recuo da primeira linha")).toMatchObject({ valor: "2 cm", daNorma: { texto: "1,25 cm", norma: "ABNT" } });
+    // No Em branco, ninguém dá o valor: não há norma para marcar.
+    expect(linha(painelDoElemento(emBranco, emBranco, "paragrafo"), "recuo da primeira linha").daNorma).toBeUndefined();
+  });
+});

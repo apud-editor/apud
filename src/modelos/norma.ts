@@ -107,8 +107,8 @@ export function trocarOModelo<T extends { modelo: ModeloResolvido; ajustes: Reco
   return { trabalho: { ...trabalho, modelo: novo }, norma };
 }
 
-/** "ABNT 2025, revisão 10" ou "ABNT – Universidade X, revisão 2". */
+/** "ABNT, revisão 10" ou "ABNT – Universidade X, revisão 2": o nome é o mesmo em toda parte (a versão da norma não entra, 17b). */
 export function nomeDoModelo(modelo: ModeloResolvido): string {
   const id = modelo.identificacao;
-  return id.versao ? `${id.nome} ${id.versao}, revisão ${id.revisao}` : `${id.nome}, revisão ${id.revisao}`;
+  return `${id.nome}, revisão ${id.revisao}`;
 }

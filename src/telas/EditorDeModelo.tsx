@@ -14,7 +14,7 @@ import type { Trabalho } from "../arquivos/formato";
 import { ehCodigoDaPessoa, modeloAPartirDe, novaRevisao, novoCodigoDeModelo, renomearModelo } from "../modelos/arquivo-de-modelo";
 import type { ModeloDaPessoa } from "../modelos/da-pessoa";
 import { comEstiloDeCima, mudancasNaoSalvas, mudarNoModelo } from "../modelos/editar";
-import { nomeDaCopia, nomeComVersao, problemaDoNome, tituloDoEstiloImportado } from "../modelos/galeria";
+import { nomeDaCopia, nomeParaAPessoa, problemaDoNome, tituloDoEstiloImportado } from "../modelos/galeria";
 import { comDadosDaInstituicao, comEstiloImportado } from "../modelos/arquivo-de-modelo";
 import type { DadosDaInstituicao } from "../modelos/tipos";
 import type { Imagem } from "../documento/modelo";
@@ -147,7 +147,7 @@ function EditorAberto({
   const naoSalvas = useMemo(() => mudancasNaoSalvas(edicao.salvo, atual), [edicao.salvo, atual]);
   const doApud = !daPessoa;
   const nome = atual.identificacao.nome;
-  const nomeDeCima = nomeComVersao(deCima.identificacao);
+  const nomeDeCima = nomeParaAPessoa(deCima.identificacao);
 
   // O documento de exemplo: feito uma vez, com o modelo de quando o editor abriu (a Abertura que ele põe num TCC).
   const trabalho = useMemo<Trabalho>(() => {
@@ -200,7 +200,7 @@ function EditorAberto({
       <div className="cab-andar1" data-tauri-drag-region>
         <div className="em-titulo">
           <h1>
-            {doApud ? `Modelo: ${nomeComVersao(deCima.identificacao)}` : `Modelo: ${nome}`}
+            {doApud ? `Modelo: ${nomeParaAPessoa(deCima.identificacao)}` : `Modelo: ${nome}`}
             <span className="em-selo">Editando</span>
           </h1>
           <p className="dica">
