@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { createContext, useContext, useRef } from "react";
 import type { Editor } from "@tiptap/core";
 import { ehAtalhoDoIdioma } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
@@ -10,6 +10,11 @@ import Placeholder from "@tiptap/extension-placeholder";
 import type { TrechoDeTexto } from "../documento/modelo";
 import { campoParaParagrafos, paragrafosParaCampo } from "./campo";
 import { IdiomaDoTrechoNoEditor } from "./idioma-do-trecho";
+import { colarDoCampo } from "./colar-no-campo";
+import type { Conferencia } from "../trazer/texto/tradutor";
+
+/** Quem mostra o aviso do que não veio ao colar num texto da Abertura (16f-2): o editor do trabalho, em volta da Abertura. */
+export const AvisoDoColarNoCampo = createContext<((c: Conferencia) => void) | null>(null);
 
 interface Props {
   id: string;
@@ -31,8 +36,11 @@ interface Props {
   aoEnter?: () => void;
 }
 
-/** Só texto com negrito, itálico, sobrescrito e o trecho em outro idioma: nada de títulos, listas ou citações. */
-export const extensoesDoCampo = (convite: string) => [
+/**
+ * Só texto com negrito, itálico, sobrescrito e o trecho em outro idioma: nada de títulos, listas ou citações. O
+ * colar (16f-2) traz só isso, pela porta de entrada; `aoColar` mostra o que não veio.
+ */
+export const extensoesDoCampo = (convite: string, colar: { unico?: boolean; aoColar?: () => ((c: Conferencia) => void) | null } = {}) => [
   StarterKit.configure({
     blockquote: false,
     bulletList: false,
@@ -52,6 +60,7 @@ export const extensoesDoCampo = (convite: string) => [
   // 3n-3b: o trecho em outro idioma (a epígrafe em inglês, por exemplo).
   IdiomaDoTrechoNoEditor,
   Placeholder.configure({ placeholder: convite }),
+  colarDoCampo({ jeito: colar.unico ? "unico" : "paragrafos", aoColar: colar.aoColar }),
 ];
 
 /**
@@ -69,8 +78,10 @@ export default function CampoDeParagrafos({ id, rotulo, inicial, aoMudar, unico,
   const idioma = useMarcaDoIdioma(() => editorDoCampo.current);
   const abrirIdioma = useRef(idioma.abrir);
   abrirIdioma.current = idioma.abrir;
+  const avisoDoColar = useRef<((c: Conferencia) => void) | null>(null);
+  avisoDoColar.current = useContext(AvisoDoColarNoCampo);
   const campo = useEditor({
-    extensions: extensoesDoCampo(convite),
+    extensions: extensoesDoCampo(convite, { unico, aoColar: () => avisoDoColar.current }),
     immediatelyRender: false,
     content: paragrafosParaCampo(inicial),
     autofocus: autoFocar ? "end" : false,

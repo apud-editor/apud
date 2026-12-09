@@ -20,6 +20,10 @@ import { useEdicaoDoModelo } from "./edicao-do-modelo";
 import { linhasDaJanelinha, escreverSoEste, type AplicarA, type BlocoAjustavel, type Escrita } from "./janelinha";
 import { ELEMENTO_DA_NOTA } from "../modelos/excecoes";
 import type { TitulosDoTrabalho } from "./titulos";
+import { colarDoCampo } from "./colar-no-campo";
+import { fraseDoColar } from "../trazer/texto/conferencia";
+import type { Conferencia } from "../trazer/texto/tradutor";
+import { ListasDaConferencia } from "../telas/ConferenciaDoTexto";
 
 /** O campo da nota aberto: o texto liga a ele a janela da citação, a janelinha de editar e o aviso do Tab (14c). */
 export interface CampoDaNota {
@@ -74,13 +78,23 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
   // A nota é uma frase (ou um trecho) com negrito, itálico, sobrescrito, citações e referências cruzadas (14c).
   // As citações saem como no PDF: a nota em rascunho entra no lugar dela no texto, montado pelo mesmo motor.
   const ligacao = useRef(citar);
+  // O colar (16f-2): o que o campo aceita, pela porta de entrada; o que não veio aparece embaixo do campo.
+  const [colado, setColado] = useState<Conferencia | null>(null);
+  const [vendoColado, setVendoColado] = useState(false);
   const [citacoesDoCampo, extensoes] = useMemo(() => {
+    const colar = colarDoCampo({
+      jeito: "nota",
+      aoColar: () => (c) => {
+        setVendoColado(false);
+        setColado(fraseDoColar(c) ? c : null);
+      },
+    });
     const c = ligacao.current;
-    if (!c) return [null, extensoesDaNota()] as const;
+    if (!c) return [null, [...extensoesDaNota(), colar]] as const;
     const guarda = new CitacoesNoTexto(c.citacoes.calcular, () => ({}), c.citacoes.referencias, distribuirNaNota(c.principal, estado));
     return [
       guarda,
-      extensoesDaNota({ citacoes: guarda, janela: c.janela, rapido: c.rapido, titulos, referencias: c.referencias, listaDaReferencia: c.listaDaReferencia, alvos: c.alvos }),
+      [...extensoesDaNota({ citacoes: guarda, janela: c.janela, rapido: c.rapido, titulos, referencias: c.referencias, listaDaReferencia: c.listaDaReferencia, alvos: c.alvos }), colar],
     ] as const;
     // Uma janela por nota (a chave muda a cada abertura): o campo nasce uma vez.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -254,6 +268,21 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
             botao("Citar", "Citar (@)", false, () => campo && citar.janela.abrirParaInserir("botao", campo.state.selection.to), <Icone nome="citar" tamanho={16} />)}
         </div>
         <EditorContent editor={campo} className="area-da-nota" />
+        {colado && (
+          <div className="colado-no-campo" role="status">
+            <p className="janelinha-aviso">
+              {fraseDoColar(colado)}{" "}
+              <button type="button" className="mini" aria-expanded={vendoColado} onClick={() => setVendoColado((v) => !v)}>
+                {vendoColado ? "Esconder" : "Ver o que não veio"}
+              </button>
+            </p>
+            {vendoColado && (
+              <div className="conferencia-corpo">
+                <ListasDaConferencia conferencia={colado} />
+              </div>
+            )}
+          </div>
+        )}
         {erro && <p className="erro-form">{erro}</p>}
         {linhasDoAjuste.length > 0 && (
           <div className="ajustes-da-nota" role="group" aria-label="Ajustes desta nota no PDF">

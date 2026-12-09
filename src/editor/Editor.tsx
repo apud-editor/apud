@@ -40,6 +40,7 @@ import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
+import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
 import JanelaDoCronograma from "./JanelaDoCronograma";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
@@ -369,6 +370,12 @@ export default function Editor({
     };
   }, [editor, controle, titulos]);
 
+  // O colar nos textos da Abertura (16f-2): o mesmo aviso do texto, sem sugestões.
+  const avisoDoColarNoCampo = useCallback((c: Conferencia) => {
+    colagem.current = null;
+    setVendoColado(false);
+    setColado(fraseDoColar(c) ? c : null);
+  }, []);
   // O reconhecimento do colar (16f-2): as citações escritas à mão acham as obras do trabalho e as da biblioteca.
   controle.contextoDoColar = () => ({ obras: lerReferencias?.() ?? [], biblioteca: lerBiblioteca?.() ?? [] });
   /** As sugestões marcadas na janela do que foi colado refazem o trecho; falso se ele mudou desde o colar. */
@@ -678,7 +685,7 @@ export default function Editor({
         ))}
         {/* "ver-elementos" vale também para os blocos da Abertura, que ficam acima do texto. */}
         <main className={`folha ${verElementos ? "ver-elementos" : ""}${notasPorCapitulo ? " notas-por-capitulo" : ""}`} ref={folha}>
-          {antes}
+          <AvisoDoColarNoCampo.Provider value={avisoDoColarNoCampo}>{antes}</AvisoDoColarNoCampo.Provider>
           <EditorContent editor={editor} />
           {editor && (
             <AjustesDoBloco
