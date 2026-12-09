@@ -135,6 +135,22 @@ describe("a tabela no Word", () => {
     expect(tabelas(documento).some((t) => t.includes(`<w:tblLayout w:type="autofit"/>`))).toBe(true);
   });
 
+  it("na largura do conteúdo, com o título mais largo que as colunas, as colunas iguais até a largura do título, como no PDF (6c)", async () => {
+    // O documento de prova: "Tabela 1 – Atendimentos de acolhimento por mês" é mais largo que "Mês" e "Atendimentos".
+    // Antes da 6c, a grade era só a das células, e o título quebrava em duas linhas dentro da tabela.
+    const p = pedidoDaProva("abnt.txt", {});
+    const { documento } = await montar(p);
+    const tabela = tabelas(documento).find((t) => t.includes("SEQ Tabela"))!;
+    const grade = [...tabela.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map((m) => Number(m[1]));
+    const forma = formaResolvida(p.modelo);
+    const doTitulo = larguraDoTexto("Tabela 1 – Atendimentos de acolhimento por mês", forma.texto.fonte, 12) * 20;
+    expect(grade).toHaveLength(2);
+    expect(Math.abs(grade[0] - grade[1])).toBeLessThanOrEqual(1);
+    expect(grade[0] + grade[1]).toBeGreaterThanOrEqual(Math.floor(doTitulo));
+    // A célula do título ocupa a tabela toda.
+    expect(tabela).toContain(`<w:tcW w:type="dxa" w:w="${grade[0] + grade[1]}"/>`);
+  });
+
   it("a nota numa célula entra na conta das notas do Word, na ordem da leitura", async () => {
     const p = pedidoDaProva("abnt.txt", {});
     const tabela = p.doc.blocos.find((b): b is Tabela => b.tipo === "tabela")!;

@@ -294,6 +294,10 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
   const largura = larguraDasColunas(b, forma.modelo);
   const larguraCm = largura.forma === "fixa" ? largura.total : largura.ajuste === "largura do texto" ? il.larguraDoTexto : undefined;
   const daLegenda = legenda(b, f, c, titulo);
+  // A largura da identificação numa linha só (6c): na largura do conteúdo, a tabela se estica até ela, como no PDF.
+  const n = c.numeros.get(b)!;
+  const textoDoTitulo = textoSimples(b.titulo, c.escrita);
+  const larguraDoTitulo = larguraDoTexto(il.tituloNaLinhaDeBaixo ? textoDoTitulo : `${n.rotulo} ${n.numeroEscrito}${textoDoTitulo ? il.separador + textoDoTitulo : ""}`, forma.texto.fonte, emPontos(forma.texto.tamanho));
   if (!colunas) return arrumar([daLegenda, ...embaixo], f, c);
   if (dentro) {
     // A identificação na linha de cima do cabeçalho, que se repete; a fonte na de baixo; as duas sem fios nem respiro dos lados.
@@ -312,12 +316,12 @@ export function tabelaNoWord(b: Tabela, c: ContextoDasIlustracoes): PecaDaIlustr
       });
     const linhas = [linhaSemFios([daLegenda], true, respiro(emPontos(forma.texto.tamanho))), ...grade.linhas()];
     if (embaixo.length) linhas.push(linhaSemFios(embaixo.map((p) => ({ ...p, alignment: alinhamento(f.legenda.alinhamentoDaFonte) })), false, 0));
-    return arrumar([grade.tabela(linhas, largura, f)], f, c);
+    return arrumar([grade.tabela(linhas, largura, f, larguraDoTitulo)], f, c);
   }
   const recuos = naLargura(larguraCm, f, c);
   const legendaNaLargura = { ...daLegenda, ...recuos };
   const rodapes = embaixo.map((p) => ({ ...p, ...recuos }));
-  const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo), largura, f);
+  const tabela = grade.tabela(grade.linhas(rodapes.length > 0 || f.legenda.identificacaoEmbaixo), largura, f, larguraDoTitulo);
   if (f.legenda.identificacaoEmbaixo) {
     legendaNaLargura.spacing = { ...legendaNaLargura.spacing, before: respiro(emPontos(forma.texto.tamanho)) };
     return arrumar([tabela, legendaNaLargura, ...rodapes], f, c);
@@ -394,7 +398,7 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
       return new TableRow({ ...(l < b.cabecalho ? { tableHeader: true } : {}), cantSplit: true, children: celulas });
     });
   /** A tabela do Word: a largura (fixa, a do texto ou a do conteúdo), o lugar e o respiro das células. */
-  const tabela = (rows: TableRow[], largura: ReturnType<typeof larguraDasColunas>, fd: FormaDaIlustracao) => {
+  const tabela = (rows: TableRow[], largura: ReturnType<typeof larguraDasColunas>, fd: FormaDaIlustracao, larguraDoTitulo = 0) => {
     const lado = twipsDePontos(0.4 * tamanho);
     const cima = twipsDePontos(0.15 * tamanho);
     const texto = twipsDeCm(forma.ilustracoes.larguraDoTexto);
@@ -413,6 +417,10 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
       return de.map((x) => Math.floor((x * alvo) / soma));
     };
     const soma = naturais.reduce((a, x) => a + x, 0);
+    // A identificação mais larga que as colunas (6c): como no PDF, as colunas ficam iguais e a tabela vai até a
+    // largura dela (sem passar da do texto). Sem isso, ela quebra numa linha a mais dentro da tabela.
+    const titulo = Math.min(texto, twipsDePontos(larguraDoTitulo));
+    const doConteudo = titulo > soma && colunas > 0 ? Array.from({ length: colunas }, () => Math.ceil(titulo / colunas)) : soma > texto ? proporcional(texto, naturais) : naturais;
     // Na largura do texto: a primeira coluna no tamanho do conteúdo (até deixar 3 em às outras), as outras divididas.
     const primeira = Math.min(naturais[0] ?? 0, texto - (colunas - 1) * twipsDePontos(3 * tamanho));
     const doTexto = colunas > 1 ? [primeira, ...Array.from({ length: colunas - 1 }, () => Math.floor((texto - primeira) / (colunas - 1)))] : [texto];
@@ -421,7 +429,7 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
         ? { width: { size: twipsDeCm(largura.total), type: WidthType.DXA }, columnWidths: largura.colunas.map(twipsDeCm), layout: TableLayoutType.FIXED }
         : largura.ajuste === "largura do texto"
           ? { width: { size: 100, type: WidthType.PERCENTAGE }, columnWidths: doTexto, layout: TableLayoutType.AUTOFIT }
-          : { width: { size: 0, type: WidthType.AUTO }, columnWidths: soma > texto ? proporcional(texto, naturais) : naturais, layout: TableLayoutType.AUTOFIT };
+          : { width: { size: 0, type: WidthType.AUTO }, columnWidths: doConteudo, layout: TableLayoutType.AUTOFIT };
     return new Table({
       rows,
       ...medidas,

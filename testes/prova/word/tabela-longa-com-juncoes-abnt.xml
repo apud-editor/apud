@@ -468,10 +468,10 @@
         </w:tblCellMar>
       </w:tblPr>
       <w:tblGrid>
-        <w:gridCol w:w="805"/>
-        <w:gridCol w:w="1010"/>
-        <w:gridCol w:w="1626"/>
-        <w:gridCol w:w="2074"/>
+        <w:gridCol w:w="1538"/>
+        <w:gridCol w:w="1538"/>
+        <w:gridCol w:w="1538"/>
+        <w:gridCol w:w="1538"/>
       </w:tblGrid>
       <w:tr>
         <w:trPr>
@@ -480,7 +480,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="5515"/>
+            <w:tcW w:type="dxa" w:w="6152"/>
             <w:gridSpan w:val="4"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -540,7 +540,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="restart"/>
             <w:tcBorders>
               <w:top w:val="single" w:color="auto" w:sz="4"/>
@@ -561,7 +561,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="restart"/>
             <w:tcBorders>
               <w:top w:val="single" w:color="auto" w:sz="4"/>
@@ -582,7 +582,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="3700"/>
+            <w:tcW w:type="dxa" w:w="3076"/>
             <w:gridSpan w:val="2"/>
             <w:tcBorders>
               <w:top w:val="single" w:color="auto" w:sz="4"/>
@@ -609,7 +609,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -627,7 +627,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -645,7 +645,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -665,7 +665,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -690,7 +690,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="restart"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -711,7 +711,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -731,7 +731,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -751,7 +751,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -776,7 +776,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -794,7 +794,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -814,7 +814,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -834,7 +834,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -859,7 +859,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -877,7 +877,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -897,7 +897,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -917,7 +917,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -942,7 +942,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -960,7 +960,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -980,7 +980,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1000,7 +1000,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1025,7 +1025,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1043,7 +1043,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1063,7 +1063,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1083,7 +1083,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1108,7 +1108,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1126,7 +1126,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1146,7 +1146,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1166,7 +1166,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1191,7 +1191,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="restart"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1212,7 +1212,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1232,7 +1232,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1252,7 +1252,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1277,7 +1277,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1295,7 +1295,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1315,7 +1315,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1335,7 +1335,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1360,7 +1360,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1378,7 +1378,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1398,7 +1398,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1418,7 +1418,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1443,7 +1443,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1461,7 +1461,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1481,7 +1481,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1501,7 +1501,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1526,7 +1526,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1544,7 +1544,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1564,7 +1564,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1584,7 +1584,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1609,7 +1609,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1627,7 +1627,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1647,7 +1647,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1667,7 +1667,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1692,7 +1692,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="restart"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1713,7 +1713,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1733,7 +1733,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1753,7 +1753,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1778,7 +1778,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1796,7 +1796,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1816,7 +1816,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1836,7 +1836,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1861,7 +1861,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1879,7 +1879,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1899,7 +1899,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1919,7 +1919,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1944,7 +1944,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1962,7 +1962,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1982,7 +1982,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2002,7 +2002,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2027,7 +2027,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2045,7 +2045,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2065,7 +2065,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2085,7 +2085,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2110,7 +2110,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2128,7 +2128,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2148,7 +2148,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2168,7 +2168,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2193,7 +2193,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="restart"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2214,7 +2214,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2234,7 +2234,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2254,7 +2254,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2279,7 +2279,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2297,7 +2297,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2317,7 +2317,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2337,7 +2337,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2362,7 +2362,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2380,7 +2380,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2400,7 +2400,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2420,7 +2420,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2445,7 +2445,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2463,7 +2463,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2483,7 +2483,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2503,7 +2503,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2528,7 +2528,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2546,7 +2546,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2566,7 +2566,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2586,7 +2586,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2611,7 +2611,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2629,7 +2629,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2649,7 +2649,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2669,7 +2669,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2694,7 +2694,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="restart"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2715,7 +2715,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2735,7 +2735,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2755,7 +2755,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2780,7 +2780,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2798,7 +2798,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2818,7 +2818,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2838,7 +2838,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2863,7 +2863,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2881,7 +2881,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2901,7 +2901,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2921,7 +2921,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2946,7 +2946,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -2964,7 +2964,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -2984,7 +2984,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3004,7 +3004,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3029,7 +3029,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3047,7 +3047,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3067,7 +3067,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3087,7 +3087,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3112,7 +3112,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3130,7 +3130,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3150,7 +3150,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3170,7 +3170,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3195,7 +3195,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="restart"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3216,7 +3216,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3236,7 +3236,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3256,7 +3256,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3281,7 +3281,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3299,7 +3299,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3319,7 +3319,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3339,7 +3339,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3364,7 +3364,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3382,7 +3382,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3402,7 +3402,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3422,7 +3422,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3447,7 +3447,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3465,7 +3465,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3485,7 +3485,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3505,7 +3505,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3530,7 +3530,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3548,7 +3548,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3568,7 +3568,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3588,7 +3588,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3613,7 +3613,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3631,7 +3631,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3651,7 +3651,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3671,7 +3671,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3696,7 +3696,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="restart"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3717,7 +3717,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3737,7 +3737,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3757,7 +3757,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3782,7 +3782,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3800,7 +3800,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3820,7 +3820,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3840,7 +3840,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3865,7 +3865,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3883,7 +3883,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3903,7 +3903,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3923,7 +3923,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3948,7 +3948,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -3966,7 +3966,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -3986,7 +3986,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -4006,7 +4006,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -4031,7 +4031,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -4049,7 +4049,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -4069,7 +4069,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -4089,7 +4089,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -4114,7 +4114,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="805"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:vMerge w:val="continue"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -4132,7 +4132,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1010"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -4152,7 +4152,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -4172,7 +4172,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2074"/>
+            <w:tcW w:type="dxa" w:w="1538"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -4197,7 +4197,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="5515"/>
+            <w:tcW w:type="dxa" w:w="6152"/>
             <w:gridSpan w:val="4"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>

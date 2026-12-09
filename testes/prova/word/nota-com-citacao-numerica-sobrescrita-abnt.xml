@@ -762,7 +762,7 @@
               <w:fldChar w:fldCharType="begin"/>
               <w:instrText xml:space="preserve">PAGEREF _Toc9 \h</w:instrText>
               <w:fldChar w:fldCharType="separate"/>
-              <w:t xml:space="preserve">12</w:t>
+              <w:t xml:space="preserve">11</w:t>
               <w:fldChar w:fldCharType="end"/>
             </w:r>
           </w:hyperlink>
@@ -806,7 +806,7 @@
               <w:fldChar w:fldCharType="begin"/>
               <w:instrText xml:space="preserve">PAGEREF _Toc10 \h</w:instrText>
               <w:fldChar w:fldCharType="separate"/>
-              <w:t xml:space="preserve">13</w:t>
+              <w:t xml:space="preserve">12</w:t>
               <w:fldChar w:fldCharType="end"/>
             </w:r>
           </w:hyperlink>
@@ -1214,8 +1214,8 @@
         </w:tblCellMar>
       </w:tblPr>
       <w:tblGrid>
-        <w:gridCol w:w="838"/>
-        <w:gridCol w:w="1626"/>
+        <w:gridCol w:w="2390"/>
+        <w:gridCol w:w="2390"/>
       </w:tblGrid>
       <w:tr>
         <w:trPr>
@@ -1224,7 +1224,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2464"/>
+            <w:tcW w:type="dxa" w:w="4780"/>
             <w:gridSpan w:val="2"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
@@ -1284,7 +1284,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="838"/>
+            <w:tcW w:type="dxa" w:w="2390"/>
             <w:tcBorders>
               <w:top w:val="single" w:color="auto" w:sz="4"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1304,7 +1304,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="2390"/>
             <w:tcBorders>
               <w:top w:val="single" w:color="auto" w:sz="4"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1329,7 +1329,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="838"/>
+            <w:tcW w:type="dxa" w:w="2390"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1349,7 +1349,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="2390"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1374,7 +1374,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="838"/>
+            <w:tcW w:type="dxa" w:w="2390"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1394,7 +1394,7 @@
         </w:tc>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="1626"/>
+            <w:tcW w:type="dxa" w:w="2390"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
               <w:left w:val="none" w:color="auto" w:sz="0"/>
@@ -1419,7 +1419,7 @@
         </w:trPr>
         <w:tc>
           <w:tcPr>
-            <w:tcW w:type="dxa" w:w="2464"/>
+            <w:tcW w:type="dxa" w:w="4780"/>
             <w:gridSpan w:val="2"/>
             <w:tcBorders>
               <w:top w:val="none" w:color="auto" w:sz="0"/>
