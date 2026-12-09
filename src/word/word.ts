@@ -21,37 +21,130 @@
 // Um bloco que o conversor não conhece não sai, e a exportação continua
 // (decisão 33): quem exporta recebe o aviso (`BLOCOS_DO_WORD`).
 
-import { AlignmentType, Document, EndnotePosition, NoteNumberRestart, NumberFormat, Packer, TextRun, UnderlineType, type IRunOptions, type ISectionOptions, type NumberingDefinition } from "docx";
+import {
+  AlignmentType,
+  Document,
+  EndnotePosition,
+  NoteNumberRestart,
+  NumberFormat,
+  Packer,
+  TextRun,
+  UnderlineType,
+  type IRunOptions,
+  type ISectionOptions,
+  type NumberingDefinition,
+} from "docx";
 import { layoutDocument } from "docx/layout";
-import { ehParteDepoisDoTexto, ehTexto, type Bloco, type CitacaoLonga, type Documento, type Epigrafe, type Excecoes, type ItemDeLista, type Lista, type Paragrafo, type Titulo, type Trecho } from "../documento/modelo";
+import {
+  ehParteDepoisDoTexto,
+  ehTexto,
+  type Bloco,
+  type CitacaoLonga,
+  type Documento,
+  type Epigrafe,
+  type Excecoes,
+  type ItemDeLista,
+  type Lista,
+  type Paragrafo,
+  type Titulo,
+  type Trecho,
+} from "../documento/modelo";
 import { formaResolvida, mesmaMedida, type FormaResolvida } from "../forma";
-import { cabecalhoComTituloCurto, sobrenomeNoCabecalho, tituloCurtoDoTrabalho } from "../forma/abertura";
-import { elementosQueSaem, paginasDaAbertura } from "../forma/folhas-da-abertura";
-import { avisoDoBlocoQueNaoSai, BLOCOS_DO_WORD, type AvisoDoConversor } from "../forma/blocos";
+import {
+  cabecalhoComTituloCurto,
+  sobrenomeNoCabecalho,
+  tituloCurtoDoTrabalho,
+} from "../forma/abertura";
+import {
+  elementosQueSaem,
+  paginasDaAbertura,
+} from "../forma/folhas-da-abertura";
+import {
+  avisoDoBlocoQueNaoSai,
+  BLOCOS_DO_WORD,
+  type AvisoDoConversor,
+} from "../forma/blocos";
 import { paragrafosDaCitacaoNoWord } from "../forma/citacoes";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
-import { alturaDaLinhaSimplesEmPontos, espacosDoParagrafo, formaDoParagrafo, mesmaFormaDoParagrafo } from "../forma/texto";
+import {
+  alturaDaLinhaSimplesEmPontos,
+  espacosDoParagrafo,
+  formaDoParagrafo,
+  mesmaFormaDoParagrafo,
+} from "../forma/texto";
 import type { FormaDoNivel } from "../forma/titulos";
 import { enfaseNosParagrafos } from "../citacoes/enfase";
 import type { CitacaoMontada } from "../citacoes/motor";
-import type { ListaPronta, ListasProntas, ReferenciaPronta } from "../citacoes/lista";
-import { comAsMudancas, referenciaDoBloco, referenciasDasNotas } from "../citacoes/lista-a-mao";
+import type {
+  ListaPronta,
+  ListasProntas,
+  ReferenciaPronta,
+} from "../citacoes/lista";
+import {
+  comAsMudancas,
+  referenciaDoBloco,
+  referenciasDasNotas,
+} from "../citacoes/lista-a-mao";
 import { pontoDaCitacaoLonga } from "../conversor/elementos";
-import { ilustracoesPeloId, numerarIlustracoes, REFERENCIA_SEM_ALVO, textoDaReferencia } from "../modelos/ilustracoes";
+import {
+  ilustracoesPeloId,
+  numerarIlustracoes,
+  REFERENCIA_SEM_ALVO,
+  textoDaReferencia,
+} from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { semEspaco } from "../modelos/valores";
 import { TrocaDeAspas } from "../percurso/aspas";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
-import { blocosDentroDeParte, finalQueFalta, formasDosTitulos, numeroETexto, temConteudo } from "../percurso/titulos";
-import { corrido, filhosDoWord, marcadorDaIlustracao, pecasDaLista, type Escrita } from "./corrido";
-import { espacoEmTwips, estilosDoWord, ESTILOS, marcasDoDestaque } from "./estilos";
-import { alinhamento, entrelinha, meiosPontos, twips, twipsDeCm } from "./medidas";
-import { LISTA_DOS_TITULOS, numeracaoDaLista, numeracaoDosTitulos, numeracaoDoTitulo } from "./numeracao";
-import { mesmasPaginas, NotasDoWord, paginasDasNotas, type PaginasDasNotas } from "./notas";
+import {
+  blocosDentroDeParte,
+  finalQueFalta,
+  formasDosTitulos,
+  numeroETexto,
+  temConteudo,
+} from "../percurso/titulos";
+import {
+  corrido,
+  filhosDoWord,
+  marcadorDaIlustracao,
+  pecasDaLista,
+  type Escrita,
+} from "./corrido";
+import {
+  espacoEmTwips,
+  estilosDoWord,
+  ESTILOS,
+  marcasDoDestaque,
+} from "./estilos";
+import {
+  alinhamento,
+  entrelinha,
+  meiosPontos,
+  twips,
+  twipsDeCm,
+} from "./medidas";
+import {
+  LISTA_DOS_TITULOS,
+  numeracaoDaLista,
+  numeracaoDosTitulos,
+  numeracaoDoTitulo,
+} from "./numeracao";
+import {
+  mesmasPaginas,
+  NotasDoWord,
+  paginasDasNotas,
+  type PaginasDasNotas,
+} from "./notas";
 import { depoisDeMontar } from "./pos";
 import type { PaginaDoWord, TituloDaSecao } from "./cabecalho";
 import { imagemNoWord } from "./imagens";
-import { quebraMaisForte, secoesParaWord, type ParagrafoDoWord, type QuebraDaSecao, type SecaoDoWord } from "./secoes";
+import {
+  quebraMaisForte,
+  secoesParaWord,
+  type ParagrafoDoWord,
+  type QuebraDaSecao,
+  type SecaoDoWord,
+} from "./secoes";
 
 export interface OpcoesDoWord {
   /** O nome do trabalho, para as propriedades do arquivo. */
@@ -67,7 +160,6 @@ export interface OpcoesDoWord {
 /** O formato no aviso dos blocos que não saem. */
 const FORMATO = "Word";
 
-
 /** Quantas vezes, no máximo, o paginador estima as páginas das notas (as expressões latinas, 6a-2b). */
 const VEZES_DO_PAGINADOR = 3;
 
@@ -77,15 +169,24 @@ const VEZES_DO_PAGINADOR = 3;
  * (6a-2b), o Word é montado e o paginador do `docx` estima a página de cada
  * nota; com elas, monta de novo, até as páginas pararem de mudar.
  */
-export function documentoDoWord(doc: Documento, modelo: ModeloResolvido, opcoes: OpcoesDoWord = {}): Document {
+export function documentoDoWord(
+  doc: Documento,
+  modelo: ModeloResolvido,
+  opcoes: OpcoesDoWord = {},
+): Document {
   // As montagens para o paginador não avisam: o aviso dos blocos que não saem vem uma vez, da montagem final.
   const semAviso: OpcoesDoWord = { ...opcoes, avisar: undefined };
   const primeira = montar(doc, modelo, semAviso, undefined, true);
-  if (!primeira.notas.pediuAPagina) return montar(doc, modelo, opcoes).documento;
+  if (!primeira.notas.pediuAPagina)
+    return montar(doc, modelo, opcoes).documento;
   let montado = primeira;
   let paginas: PaginasDasNotas | undefined;
   for (let vez = 0; vez < VEZES_DO_PAGINADOR; vez++) {
-    const novas = paginasDasNotas(layoutDocument(montado.documento, { guess: true }), montado.notas.ordem, montado.notas.fim);
+    const novas = paginasDasNotas(
+      layoutDocument(montado.documento, { guess: true }),
+      montado.notas.ordem,
+      montado.notas.fim,
+    );
     if (paginas && mesmasPaginas(paginas, novas)) break;
     paginas = novas;
     montado = montar(doc, modelo, semAviso, paginas, true);
@@ -94,12 +195,21 @@ export function documentoDoWord(doc: Documento, modelo: ModeloResolvido, opcoes:
 }
 
 /** O Word montado uma vez: o documento e as notas dele. `continua`: para o paginador, a numeração das notas sem recomeçar. */
-function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: OpcoesDoWord, paginas?: PaginasDasNotas, continua = false): { documento: Document; notas: NotasDoWord } {
+function montar(
+  doc: Documento,
+  modeloDoTrabalho: ModeloResolvido,
+  opcoes: OpcoesDoWord,
+  paginas?: PaginasDasNotas,
+  continua = false,
+): { documento: Document; notas: NotasDoWord } {
   const forma = formaResolvida(modeloDoTrabalho, doc.dados.idioma);
   const modelo = forma.modelo;
   const citacoes = citacoesDoTrabalho(doc, modelo, opcoes.citacoes);
   const prontas = opcoes.listas;
-  if (citacoes.notasPedemReferencias && !prontas) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever as notas");
+  if (citacoes.notasPedemReferencias && !prontas)
+    throw new Error(
+      "falta a lista de referências pronta (citacoes/lista.ts) para escrever as notas",
+    );
 
   // As figuras e tabelas, numeradas (para a referência cruzada): o marcador de cada uma, pela ordem.
   const numeros = numerarIlustracoes(doc.blocos, modelo);
@@ -114,9 +224,14 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
     referencia: (alvo) => {
       const n = alvos.get(alvo);
       if (!n) return { texto: REFERENCIA_SEM_ALVO };
-      return { texto: textoDaReferencia(n), marcador: marcadorDaIlustracao(ordemDaIlustracao.get(n.bloco)!) };
+      return {
+        texto: textoDaReferencia(n),
+        marcador: marcadorDaIlustracao(ordemDaIlustracao.get(n.bloco)!),
+      };
     },
-    ...(citacoes.notasPedemReferencias ? { referenciasDasNotas: referenciasDasNotas(prontas, doc.blocos) } : {}),
+    ...(citacoes.notasPedemReferencias
+      ? { referenciasDasNotas: referenciasDasNotas(prontas, doc.blocos) }
+      : {}),
   };
 
   const dentroDeParte = blocosDentroDeParte(doc);
@@ -129,14 +244,24 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
   // As seções (6b-1a, secoes.ts). A Abertura: uma seção por folha, com o lugar do conteúdo vazio (a 6b-1b o
   // escreve; escolha do Francisco, 09/12/2026), na numeração de antes do texto e com as regras da página que o PDF usa.
   const secoes: SecaoDoWord[] = [];
-  const daAbertura = paginasDaAbertura(elementosQueSaem(doc, modelo), forma, doc.dados.tipo);
+  const daAbertura = paginasDaAbertura(
+    elementosQueSaem(doc, modelo),
+    forma,
+    doc.dados.tipo,
+  );
+  // A ficha que não conta: o Word não tira uma página da contagem; a folha seguinte recomeça no número dela.
+  let inicioDaSeguinte: number | undefined;
   daAbertura.folhas.forEach((f, k) => {
     if (k > 0 && f.naMesmaPagina) return;
+    const inicio = f.recomecaEm1 ? 1 : inicioDaSeguinte;
+    inicioDaSeguinte = f.seguinteEm;
     secoes.push({
       parte: "abertura",
       paragrafos: [{ children: [] }],
-      ...(k ? { quebra: f.emPaginaImpar ? ("impar" as const) : ("pagina" as const) } : {}),
-      ...(f.recomecaEm1 ? { inicio: 1 } : {}),
+      ...(k
+        ? { quebra: f.emPaginaImpar ? ("impar" as const) : ("pagina" as const) }
+        : {}),
+      ...(inicio !== undefined ? { inicio } : {}),
       ...(f.semNumero ? { semNumero: true } : {}),
       ...(f.elemento.tipo === "capa" ? { capa: true } : {}),
     });
@@ -145,12 +270,27 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
   // contagem continua a da Abertura ou recomeça em 1. Com o título da seção, antes do primeiro capítulo, só o título curto.
   const comAbertura = secoes.length > 0;
   const comTituloDaSecao = forma.pagina.cabecalho.tituloDaSecao;
-  const recomeca = (comAbertura && forma.pagina.numeracao.texto.contagem === "recomeça em 1") || daAbertura.texto.recomecaEm1;
+  const recomeca =
+    (comAbertura &&
+      forma.pagina.numeracao.texto.contagem === "recomeça em 1") ||
+    daAbertura.texto.recomecaEm1;
   let saida: SecaoDoWord = {
     parte: "texto",
     paragrafos: [],
-    ...(comAbertura ? { quebra: !daAbertura.texto.paginaNova ? ("continua" as const) : daAbertura.texto.emPaginaImpar ? ("impar" as const) : ("pagina" as const) } : {}),
-    ...(recomeca ? { inicio: 1 } : {}),
+    ...(comAbertura
+      ? {
+          quebra: !daAbertura.texto.paginaNova
+            ? ("continua" as const)
+            : daAbertura.texto.emPaginaImpar
+              ? ("impar" as const)
+              : ("pagina" as const),
+        }
+      : {}),
+    ...(recomeca
+      ? { inicio: 1 }
+      : inicioDaSeguinte !== undefined
+        ? { inicio: inicioDaSeguinte }
+        : {}),
     ...(comTituloDaSecao ? { secao: { nenhum: true as const } } : {}),
   };
   secoes.push(saida);
@@ -159,7 +299,10 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
   let quebraPendente = false;
   const por = (p: ParagrafoDoWord) => {
     if (espacoPendente) {
-      p.spacing = { ...p.spacing, before: (p.spacing?.before ?? antesDoEstilo(p.style)) + espacoPendente };
+      p.spacing = {
+        ...p.spacing,
+        before: (p.spacing?.before ?? antesDoEstilo(p.style)) + espacoPendente,
+      };
       espacoPendente = 0;
     }
     if (quebraPendente) {
@@ -170,29 +313,63 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
   };
   // O espaço antes que o estilo já dá (o Espaço soma com ele).
   const antesDoEstilo = (estilo: string | undefined): number => {
-    if (estilo?.startsWith("Heading") && !forma.titulos.niveis[Number(estilo.slice(7)) - 1]?.naMesmaLinha) return espacoEmTwips(forma.titulos.espacoAntes, forma);
-    if (estilo === ESTILOS.semNumero || estilo === ESTILOS.semNumeroForaDoSumario) return espacoEmTwips(forma.titulos.espacoAntes, forma);
-    if (estilo === ESTILOS.citacaoLonga) return espacoEmTwips(forma.citacoes.longa.espacoAntes, forma);
+    if (
+      estilo?.startsWith("Heading") &&
+      !forma.titulos.niveis[Number(estilo.slice(7)) - 1]?.naMesmaLinha
+    )
+      return espacoEmTwips(forma.titulos.espacoAntes, forma);
+    if (
+      estilo === ESTILOS.semNumero ||
+      estilo === ESTILOS.semNumeroForaDoSumario
+    )
+      return espacoEmTwips(forma.titulos.espacoAntes, forma);
+    if (estilo === ESTILOS.citacaoLonga)
+      return espacoEmTwips(forma.citacoes.longa.espacoAntes, forma);
     return 0;
   };
 
   // As listas de referências (5a, 5d-1b): cada bloco com a sua; as consultadas, com o da última lista.
-  const listaDoBloco = new Map<Bloco, ListaPronta>((prontas?.porBloco ?? []).map((l) => [doc.blocos[l.bloco], l.lista]));
-  const ondeAsConsultadas = prontas?.consultadas ? doc.blocos[prontas.porBloco[prontas.porBloco.length - 1]?.bloco ?? doc.blocos.findIndex((b) => b.tipo === "referencias")] : undefined;
+  const listaDoBloco = new Map<Bloco, ListaPronta>(
+    (prontas?.porBloco ?? []).map((l) => [doc.blocos[l.bloco], l.lista]),
+  );
+  const ondeAsConsultadas = prontas?.consultadas
+    ? doc.blocos[
+        prontas.porBloco[prontas.porBloco.length - 1]?.bloco ??
+          doc.blocos.findIndex((b) => b.tipo === "referencias")
+      ]
+    : undefined;
   const jaSairam = new Set<Bloco>();
-  const temObras = (b: Bloco) => (listaDoBloco.get(b)?.referencias.length ?? 0) > 0 || (b === ondeAsConsultadas && (prontas?.consultadas?.referencias.length ?? 0) > 0);
+  const temObras = (b: Bloco) =>
+    (listaDoBloco.get(b)?.referencias.length ?? 0) > 0 ||
+    (b === ondeAsConsultadas &&
+      (prontas?.consultadas?.referencias.length ?? 0) > 0);
 
   // As notas de fim da seção: o título delas, como último parágrafo (o Word põe as notas logo depois). No fim do
   // trabalho, em página nova (ímpar, em frente e verso), numa seção que guarda as notas das seções de antes.
   const fecharAsNotasDeFim = () => {
     if (!notas.fim || !notas.naSecao) return;
-    const novaPagina = fimDoTrabalho && forma.depois.comecaEmPaginaNova({ tipo: "referencias" }, doc.dados.tipo);
-    if (novaPagina && (impressa.secaoPrimariaEmPaginaImpar || comTituloDaSecao)) {
-      cortar(impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina", comTituloDaSecao ? { texto: forma.notas.titulo } : undefined);
-      por({ style: ESTILOS.semNumero, children: [new TextRun(forma.notas.titulo)] });
+    const novaPagina =
+      fimDoTrabalho &&
+      forma.depois.comecaEmPaginaNova({ tipo: "referencias" }, doc.dados.tipo);
+    if (
+      novaPagina &&
+      (impressa.secaoPrimariaEmPaginaImpar || comTituloDaSecao)
+    ) {
+      cortar(
+        impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina",
+        comTituloDaSecao ? { texto: forma.notas.titulo } : undefined,
+      );
+      por({
+        style: ESTILOS.semNumero,
+        children: [new TextRun(forma.notas.titulo)],
+      });
       return;
     }
-    por({ style: fimDoTrabalho ? ESTILOS.semNumero : ESTILOS.semNumeroForaDoSumario, ...(novaPagina ? { pageBreakBefore: true } : {}), children: [new TextRun(forma.notas.titulo)] });
+    por({
+      style: fimDoTrabalho ? ESTILOS.semNumero : ESTILOS.semNumeroForaDoSumario,
+      ...(novaPagina ? { pageBreakBefore: true } : {}),
+      children: [new TextRun(forma.notas.titulo)],
+    });
   };
   /**
    * Uma seção nova do texto (secoes.ts), com a quebra antes dela e o título da seção do cabeçalho (sem ele, o da
@@ -200,14 +377,25 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
    * notas (6a-2b); os outros cortes (a página ímpar, o título da seção) não fecham as notas de fim do trabalho,
    * que vão para o fim da seção das notas.
    */
-  function cortar(quebra: QuebraDaSecao, secao?: TituloDaSecao, dasNotas = false) {
+  function cortar(
+    quebra: QuebraDaSecao,
+    secao?: TituloDaSecao,
+    dasNotas = false,
+  ) {
     if (!saida.paragrafos.length) {
-      if (saida.quebra || secoes.length > 1) saida.quebra = quebraMaisForte(saida.quebra ?? "continua", quebra);
+      if (saida.quebra || secoes.length > 1)
+        saida.quebra = quebraMaisForte(saida.quebra ?? "continua", quebra);
       if (secao) saida.secao = secao;
       return;
     }
-    if (fimDoTrabalho && !notasDoTrabalhoSairam && !dasNotas) saida.semNotasDeFim = true;
-    saida = { parte: "texto", paragrafos: [], quebra, ...(secao ?? saida.secao ? { secao: secao ?? saida.secao } : {}) };
+    if (fimDoTrabalho && !notasDoTrabalhoSairam && !dasNotas)
+      saida.semNotasDeFim = true;
+    saida = {
+      parte: "texto",
+      paragrafos: [],
+      quebra,
+      ...((secao ?? saida.secao) ? { secao: secao ?? saida.secao } : {}),
+    };
     secoes.push(saida);
     notas.novaSecao(dasNotas || !fimDoTrabalho || notasDoTrabalhoSairam);
   }
@@ -218,8 +406,17 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
     // cada capítulo), ou antes do primeiro elemento depois do texto (no fim do trabalho). A numeração do rodapé
     // que recomeça a cada capítulo também ganha uma seção por capítulo.
     const capitulo = b.tipo === "titulo" && b.nivel === 1;
-    const depoisDoTexto = b.tipo === "referencias" || b.tipo === "glossario" || b.tipo === "indice" || ehParteDepoisDoTexto(b);
-    const porCapitulo = forma.notas.lugar === "capitulo" ? capitulo || depoisDoTexto : forma.notas.lugar === "pe" && forma.notas.numeracao === "capitulo" && capitulo;
+    const depoisDoTexto =
+      b.tipo === "referencias" ||
+      b.tipo === "glossario" ||
+      b.tipo === "indice" ||
+      ehParteDepoisDoTexto(b);
+    const porCapitulo =
+      forma.notas.lugar === "capitulo"
+        ? capitulo || depoisDoTexto
+        : forma.notas.lugar === "pe" &&
+          forma.notas.numeracao === "capitulo" &&
+          capitulo;
     const doTrabalho = fimDoTrabalho && depoisDoTexto && !notasDoTrabalhoSairam;
     if (porCapitulo || doTrabalho) {
       fecharAsNotasDeFim();
@@ -238,12 +435,25 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
         // O capítulo (6b-1a): em frente e verso, na página ímpar (uma seção nova do Word); com o título da seção
         // no cabeçalho, uma seção com o campo, a partir do primeiro capítulo.
         if (b.nivel === 1 && !dentroDeParte.has(b)) {
-          const impar = impressa.secaoPrimariaEmPaginaImpar && !!formasDosTitulosDoTexto.get(b)?.paginaNova;
-          const campo = comTituloDaSecao && !(saida.secao && "campo" in saida.secao);
-          if (impar || campo) cortar(impar ? "impar" : "continua", comTituloDaSecao ? { campo: textoDoTitulo(b.trechos) } : undefined);
+          const impar =
+            impressa.secaoPrimariaEmPaginaImpar &&
+            !!formasDosTitulosDoTexto.get(b)?.paginaNova;
+          const campo =
+            comTituloDaSecao && !(saida.secao && "campo" in saida.secao);
+          if (impar || campo)
+            cortar(
+              impar ? "impar" : "continua",
+              comTituloDaSecao
+                ? { campo: textoDoTitulo(b.trechos) }
+                : undefined,
+            );
         }
-        const juntar = nivel.naMesmaLinha && seguinte?.tipo === "paragrafo" && temConteudo(seguinte.trechos);
-        for (const p of tituloParaWord(b, juntar ? seguinte : undefined)) por(p);
+        const juntar =
+          nivel.naMesmaLinha &&
+          seguinte?.tipo === "paragrafo" &&
+          temConteudo(seguinte.trechos);
+        for (const p of tituloParaWord(b, juntar ? seguinte : undefined))
+          por(p);
         if (juntar) i++;
         break;
       }
@@ -272,13 +482,27 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
         break;
       case "referenciaDaObra": {
         const existe = doc.referencias.some((x) => x.id === b.obra);
-        if (existe && !prontas?.daObra) throw new Error("falta a referência pronta (citacoes/lista.ts) para escrever o bloco “Referência da obra”");
+        if (existe && !prontas?.daObra)
+          throw new Error(
+            "falta a referência pronta (citacoes/lista.ts) para escrever o bloco “Referência da obra”",
+          );
         const pronta = prontas?.daObra?.[b.obra];
-        const { referencia } = referenciaDoBloco(existe ? pronta?.referencias[0] : undefined, b, prontas?.ordem);
+        const { referencia } = referenciaDoBloco(
+          existe ? pronta?.referencias[0] : undefined,
+          b,
+          prontas?.ordem,
+        );
         if (!referencia) break;
         // Na forma da lista, com o espaço entre as referências antes e depois (5f-3).
-        const p = referenciaParaWord(referencia, pronta?.recuoDoEstilo ?? false);
-        const entre = espacoEmTwips(forma.referencias.espacoEntre, forma, alturaDaLinhaSimplesEmPontos(modelo));
+        const p = referenciaParaWord(
+          referencia,
+          pronta?.recuoDoEstilo ?? false,
+        );
+        const entre = espacoEmTwips(
+          forma.referencias.espacoEntre,
+          forma,
+          alturaDaLinhaSimplesEmPontos(modelo),
+        );
         por({ ...p, spacing: { ...p.spacing, before: entre } });
         break;
       }
@@ -287,19 +511,43 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
   // O Espaço no fim do texto vira o espaço depois do último parágrafo (3m-1).
   if (espacoPendente && saida.paragrafos.length) {
     const ultimo = saida.paragrafos[saida.paragrafos.length - 1];
-    ultimo.spacing = { ...ultimo.spacing, after: (ultimo.spacing?.after ?? 0) + espacoPendente };
+    ultimo.spacing = {
+      ...ultimo.spacing,
+      after: (ultimo.spacing?.after ?? 0) + espacoPendente,
+    };
   }
   fecharAsNotasDeFim();
 
   // As notas de rodapé que recomeçam (a cada página, a cada capítulo) e as de fim, em algarismos e no fim da seção.
-  const restart = continua ? undefined : forma.notas.numeracao === "pagina" ? NoteNumberRestart.EACH_PAGE : forma.notas.numeracao === "capitulo" ? NoteNumberRestart.EACH_SECTION : undefined;
-  const propriedadesDasNotas: Pick<NonNullable<ISectionOptions["properties"]>, "footnoteProperties" | "endnoteProperties"> = {
+  const restart = continua
+    ? undefined
+    : forma.notas.numeracao === "pagina"
+      ? NoteNumberRestart.EACH_PAGE
+      : forma.notas.numeracao === "capitulo"
+        ? NoteNumberRestart.EACH_SECTION
+        : undefined;
+  const propriedadesDasNotas: Pick<
+    NonNullable<ISectionOptions["properties"]>,
+    "footnoteProperties" | "endnoteProperties"
+  > = {
     ...(!notas.fim && restart ? { footnoteProperties: { restart } } : {}),
-    ...(notas.fim ? { endnoteProperties: { position: EndnotePosition.SECTION_END, numberFormat: { type: NumberFormat.DECIMAL }, ...(restart ? { restart } : {}) } } : {}),
+    ...(notas.fim
+      ? {
+          endnoteProperties: {
+            position: EndnotePosition.SECTION_END,
+            numberFormat: { type: NumberFormat.DECIMAL },
+            ...(restart ? { restart } : {}),
+          },
+        }
+      : {}),
   };
   // Uma seção do texto vazia (o texto sem nada) não sai, menos quando é a única.
-  const comParagrafos = secoes.filter((x) => x.paragrafos.length || x.parte === "abertura");
-  const finais = comParagrafos.length ? comParagrafos : [{ parte: "texto" as const, paragrafos: [] }];
+  const comParagrafos = secoes.filter(
+    (x) => x.paragrafos.length || x.parte === "abertura",
+  );
+  const finais = comParagrafos.length
+    ? comParagrafos
+    : [{ parte: "texto" as const, paragrafos: [] }];
   const documento = new Document({
     ...(opcoes.titulo ? { title: opcoes.titulo } : {}),
     creator: "Apud",
@@ -308,7 +556,12 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
     hyphenation: { autoHyphenation: forma.texto.hifenizacao },
     // Em frente e verso, o cabeçalho das páginas pares (o verso) é outro.
     evenAndOddHeaderAndFooters: !!forma.pagina.numeracao.lugarNoVerso,
-    sections: secoesParaWord(finais, forma, paginaDoWord(doc, forma), propriedadesDasNotas),
+    sections: secoesParaWord(
+      finais,
+      forma,
+      paginaDoWord(doc, forma),
+      propriedadesDasNotas,
+    ),
   });
   SEM_NOTAS_DE_FIM.set(
     documento,
@@ -327,44 +580,106 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
    * continua na mesma linha; o ponto do fim vai no começo dele, com o destaque
    * do título, para não entrar no sumário.
    */
-  function tituloParaWord(b: Titulo, seguinte: Paragrafo | undefined): ParagrafoDoWord[] {
+  function tituloParaWord(
+    b: Titulo,
+    seguinte: Paragrafo | undefined,
+  ): ParagrafoDoWord[] {
     const juntoCom = seguinte?.trechos;
     const geral = forma.titulos.niveis[b.nivel - 1];
     const nivel = forma.titulos.doNivel(b.nivel, b.excecoes);
     const automatico = !dentroDeParte.has(b) && nivel.numeraSozinho;
     const formaDoTitulo = formasDosTitulosDoTexto.get(b);
-    const { numero, trechos } = numeroETexto(b, automatico, formaDoTitulo?.numero);
-    const numeracao = numeracaoDoTitulo(b.nivel - 1, automatico, geral.numeraSozinho);
+    const { numero, trechos } = numeroETexto(
+      b,
+      automatico,
+      formaDoTitulo?.numero,
+    );
+    const numeracao = numeracaoDoTitulo(
+      b.nivel - 1,
+      automatico,
+      geral.numeraSozinho,
+    );
     const proprio = runDoTituloProprio(geral, nivel);
     const extra: IRunOptions = proprio ?? {};
-    const escrito = !automatico && numero ? [new TextRun({ text: `${numero} `, ...extra })] : [];
+    const escrito =
+      !automatico && numero
+        ? [new TextRun({ text: `${numero} `, ...extra })]
+        : [];
     const naMesmaLinha = geral.naMesmaLinha || nivel.naMesmaLinha;
     // Junto do parágrafo, o ponto que a pessoa escreveu também sai do título (para o sumário ficar sem ele) e vai para o parágrafo.
-    const semPonto = juntoCom && naMesmaLinha && forma.titulos.finalNaMesmaLinha ? semOFinal(trechos, forma.titulos.finalNaMesmaLinha) : undefined;
-    const final = semPonto ? forma.titulos.finalNaMesmaLinha : naMesmaLinha ? finalQueFalta(trechos, forma.titulos.finalNaMesmaLinha) : "";
+    const semPonto =
+      juntoCom && naMesmaLinha && forma.titulos.finalNaMesmaLinha
+        ? semOFinal(trechos, forma.titulos.finalNaMesmaLinha)
+        : undefined;
+    const final = semPonto
+      ? forma.titulos.finalNaMesmaLinha
+      : naMesmaLinha
+        ? finalQueFalta(trechos, forma.titulos.finalNaMesmaLinha)
+        : "";
     const base: ParagrafoDoWord = {
       style: ESTILOS.titulo(b.nivel),
-      ...(numeracao === false ? { numbering: false as const } : numeracao !== undefined ? { numbering: { reference: LISTA_DOS_TITULOS, level: numeracao } } : {}),
+      ...(numeracao === false
+        ? { numbering: false as const }
+        : numeracao !== undefined
+          ? { numbering: { reference: LISTA_DOS_TITULOS, level: numeracao } }
+          : {}),
       ...(formaDoTitulo?.paginaNova ? { pageBreakBefore: true } : {}),
       ...(dentroDeParte.has(b) ? { outlineLevel: 9 } : {}),
       ...paragrafoDoTituloProprio(geral, nivel),
       ...(proprio ? { run: proprio } : {}),
     };
     if (!juntoCom) {
-      return [{ ...base, children: [...escrito, ...corrido(trechos, escrita, extra), ...(final ? [new TextRun({ text: final, ...extra })] : [])] }];
+      return [
+        {
+          ...base,
+          children: [
+            ...escrito,
+            ...corrido(trechos, escrita, extra),
+            ...(final ? [new TextRun({ text: final, ...extra })] : []),
+          ],
+        },
+      ];
     }
     // O separador de estilo: a marca de fim do título escondida (vanish + specVanish).
-    const titulo: ParagrafoDoWord = { ...base, run: { ...(proprio ?? {}), vanish: true, specVanish: true }, children: [...escrito, ...corrido(semPonto ?? trechos, escrita, extra)] };
-    const destaqueDoTitulo: IRunOptions = { ...marcasDoDestaque(nivel.destaque, nivel.maiusculas), ...(mesmaMedida(nivel.tamanho, forma.texto.tamanho) ? {} : { size: meiosPontos(nivel.tamanho) }) };
+    const titulo: ParagrafoDoWord = {
+      ...base,
+      run: { ...(proprio ?? {}), vanish: true, specVanish: true },
+      children: [...escrito, ...corrido(semPonto ?? trechos, escrita, extra)],
+    };
+    const destaqueDoTitulo: IRunOptions = {
+      ...marcasDoDestaque(nivel.destaque, nivel.maiusculas),
+      ...(mesmaMedida(nivel.tamanho, forma.texto.tamanho)
+        ? {}
+        : { size: meiosPontos(nivel.tamanho) }),
+    };
     const paragrafo = paragrafoParaWord(juntoCom, seguinte.excecoes);
-    return [titulo, { ...paragrafo, children: [...(final ? [new TextRun({ text: final, ...destaqueDoTitulo, ...extra })] : []), new TextRun(" "), ...((paragrafo.children as never[]) ?? [])] }];
+    return [
+      titulo,
+      {
+        ...paragrafo,
+        children: [
+          ...(final
+            ? [new TextRun({ text: final, ...destaqueDoTitulo, ...extra })]
+            : []),
+          new TextRun(" "),
+          ...((paragrafo.children as never[]) ?? []),
+        ],
+      },
+    ];
   }
 
   /** As marcas de um título com "só este" de destaque, maiúsculas ou tamanho (todas escritas, para valer por cima do estilo). */
-  function runDoTituloProprio(geral: FormaDoNivel, nivel: FormaDoNivel): IRunOptions | undefined {
+  function runDoTituloProprio(
+    geral: FormaDoNivel,
+    nivel: FormaDoNivel,
+  ): IRunOptions | undefined {
     const d = nivel.destaque;
     const g = geral.destaque;
-    const destaque = d.negrito !== g.negrito || d.italico !== g.italico || d.sublinhado !== g.sublinhado || nivel.maiusculas !== geral.maiusculas;
+    const destaque =
+      d.negrito !== g.negrito ||
+      d.italico !== g.italico ||
+      d.sublinhado !== g.sublinhado ||
+      nivel.maiusculas !== geral.maiusculas;
     const tamanho = !mesmaMedida(nivel.tamanho, geral.tamanho);
     if (!destaque && !tamanho) return undefined;
     return {
@@ -372,7 +687,11 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
         ? {
             bold: nivel.destaque.negrito,
             italics: nivel.destaque.italico,
-            underline: { type: nivel.destaque.sublinhado ? UnderlineType.SINGLE : UnderlineType.NONE },
+            underline: {
+              type: nivel.destaque.sublinhado
+                ? UnderlineType.SINGLE
+                : UnderlineType.NONE,
+            },
             allCaps: nivel.maiusculas,
           }
         : {}),
@@ -381,16 +700,28 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
   }
 
   /** A posição de um título com "só este" de posição, como formatação direta. */
-  function paragrafoDoTituloProprio(geral: FormaDoNivel, nivel: FormaDoNivel): ParagrafoDoWord {
+  function paragrafoDoTituloProprio(
+    geral: FormaDoNivel,
+    nivel: FormaDoNivel,
+  ): ParagrafoDoWord {
     if (nivel.naMesmaLinha || nivel.posicao === geral.posicao) return {};
     return {
-      alignment: nivel.posicao === "centralizado" ? AlignmentType.CENTER : AlignmentType.LEFT,
-      indent: { firstLine: 0, left: nivel.posicao === "com recuo" ? twips(forma.texto.recuo) : 0 },
+      alignment:
+        nivel.posicao === "centralizado"
+          ? AlignmentType.CENTER
+          : AlignmentType.LEFT,
+      indent: {
+        firstLine: 0,
+        left: nivel.posicao === "com recuo" ? twips(forma.texto.recuo) : 0,
+      },
     };
   }
 
   /** Um parágrafo do texto: o "só este" (ou o Parágrafo mudado para todos) como formatação direta, e o espaço antes e depois dele. */
-  function paragrafoParaWord(trechos: Trecho[], excecoes: Excecoes | undefined): ParagrafoDoWord {
+  function paragrafoParaWord(
+    trechos: Trecho[],
+    excecoes: Excecoes | undefined,
+  ): ParagrafoDoWord {
     const f = formaDoParagrafo(modelo, "paragrafo", excecoes);
     const { antes, depois } = espacosDoParagrafo(modelo, { excecoes });
     const espacos = {
@@ -400,8 +731,20 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
     const propria = !mesmaFormaDoParagrafo(f, forma.texto);
     return {
       children: corrido(trechos, escrita),
-      ...(propria ? { alignment: alinhamento(f.alinhamento), indent: { firstLine: twips(f.recuo) } } : {}),
-      ...(propria || Object.keys(espacos).length ? { spacing: { ...espacos, ...(propria ? entrelinha(f.entrelinha) : {}) } } : {}),
+      ...(propria
+        ? {
+            alignment: alinhamento(f.alinhamento),
+            indent: { firstLine: twips(f.recuo) },
+          }
+        : {}),
+      ...(propria || Object.keys(espacos).length
+        ? {
+            spacing: {
+              ...espacos,
+              ...(propria ? entrelinha(f.entrelinha) : {}),
+            },
+          }
+        : {}),
     };
   }
 
@@ -411,15 +754,37 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
     const referencia = `lista-${numeracoes.length}`;
     const { config, recuos } = numeracaoDaLista(referencia, b, f, forma);
     numeracoes.push(config);
-    const propria = b.excecoes && (f.alinhamento !== forma.listas.alinhamento || f.entrelinha !== forma.listas.entrelinha);
-    const direta: ParagrafoDoWord = propria ? { alignment: alinhamento(f.alinhamento), spacing: entrelinha(f.entrelinha) } : {};
+    const propria =
+      b.excecoes &&
+      (f.alinhamento !== forma.listas.alinhamento ||
+        f.entrelinha !== forma.listas.entrelinha);
+    const direta: ParagrafoDoWord = propria
+      ? {
+          alignment: alinhamento(f.alinhamento),
+          spacing: entrelinha(f.entrelinha),
+        }
+      : {};
     const itens = (lista: ItemDeLista[], nivel: number) => {
       for (const item of lista) {
-        const [primeiro, ...seguintes] = [item.trechos, ...(item.maisParagrafos ?? [])].filter(temConteudo);
+        const [primeiro, ...seguintes] = [
+          item.trechos,
+          ...(item.maisParagrafos ?? []),
+        ].filter(temConteudo);
         if (primeiro) {
-          por({ style: ESTILOS.alinea, numbering: { reference: referencia, level: Math.min(nivel, 8) }, ...direta, children: corrido(primeiro, escrita) });
+          por({
+            style: ESTILOS.alinea,
+            numbering: { reference: referencia, level: Math.min(nivel, 8) },
+            ...direta,
+            children: corrido(primeiro, escrita),
+          });
           const r = recuos[Math.min(nivel, 8)];
-          for (const p of seguintes) por({ style: ESTILOS.alinea, ...direta, indent: { left: r.texto, firstLine: 0 }, children: corrido(p, escrita) });
+          for (const p of seguintes)
+            por({
+              style: ESTILOS.alinea,
+              ...direta,
+              indent: { left: r.texto, firstLine: 0 },
+              children: corrido(p, escrita),
+            });
         }
         if (item.subitens?.length) itens(item.subitens, nivel + 1);
       }
@@ -431,7 +796,9 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
   function citacaoLongaParaWord(b: CitacaoLonga) {
     const doWord = paragrafosDaCitacaoNoWord(b, modelo);
     if (!doWord.length) return;
-    const c = b.excecoes ? forma.citacoes.daCitacao(b.excecoes) : forma.citacoes.longa;
+    const c = b.excecoes
+      ? forma.citacoes.daCitacao(b.excecoes)
+      : forma.citacoes.longa;
     const geral = forma.citacoes.longa;
     // O destaque seu (APA) olha a citação inteira (5g-1); o ponto final vai no último parágrafo, onde fica a chamada.
     const paragrafos = enfaseNosParagrafos(
@@ -439,7 +806,9 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
       escrita.enfase,
     );
     const semEnfase: Escrita = { ...escrita, enfase: undefined };
-    const extra: IRunOptions = mesmaMedida(c.tamanho, geral.tamanho) ? {} : { size: meiosPontos(c.tamanho) };
+    const extra: IRunOptions = mesmaMedida(c.tamanho, geral.tamanho)
+      ? {}
+      : { size: meiosPontos(c.tamanho) };
     paragrafos.forEach((p, k) => {
       const ultimo = k === paragrafos.length - 1;
       const direta: ParagrafoDoWord = b.excecoes
@@ -447,17 +816,28 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
             ...(c.alinhamento ? { alignment: alinhamento(c.alinhamento) } : {}),
             spacing: {
               ...entrelinha(c.entrelinha),
-              ...(k === 0 ? { before: espacoEmTwips(c.espacoAntes, forma) } : {}),
-              ...(ultimo ? { after: espacoEmTwips(c.espacoDepois, forma) } : {}),
+              ...(k === 0
+                ? { before: espacoEmTwips(c.espacoAntes, forma) }
+                : {}),
+              ...(ultimo
+                ? { after: espacoEmTwips(c.espacoDepois, forma) }
+                : {}),
             },
           }
         : {};
       por({
         style: ESTILOS.citacaoLonga,
         ...direta,
-        indent: { left: twips(c.recuo), firstLine: twipsDeCm(doWord[k].primeiraLinha) },
+        indent: {
+          left: twips(c.recuo),
+          firstLine: twipsDeCm(doWord[k].primeiraLinha),
+        },
         ...(extra.size ? { run: extra } : {}),
-        children: corrido(ultimo ? pontoDaCitacaoLonga(p, c.ponto) : p, semEnfase, extra),
+        children: corrido(
+          ultimo ? pontoDaCitacaoLonga(p, c.ponto) : p,
+          semEnfase,
+          extra,
+        ),
       });
     });
   }
@@ -467,40 +847,103 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
     const ps = b.paragrafos.filter((p) => p.some((t) => t.texto.trim()));
     if (!ps.length && !b.autoria.trim()) return;
     const epigrafe = forma.abertura.epigrafe;
-    const recuada = !["em cima", "no meio", "embaixo"].includes(epigrafe.posicao);
-    const recuo = recuada ? { indent: { left: twipsDeCm(larguraDoTextoNaPagina(modelo) / 2), firstLine: 0 } } : {};
-    for (const p of ps) por({ style: ESTILOS.epigrafe, ...recuo, children: corrido(p, escrita) });
-    if (epigrafe.autoria && b.autoria.trim()) por({ style: ESTILOS.epigrafe, ...recuo, alignment: AlignmentType.RIGHT, children: [new TextRun(new TrocaDeAspas().trocar(b.autoria.trim(), doc.dados.idioma))] });
+    const recuada = !["em cima", "no meio", "embaixo"].includes(
+      epigrafe.posicao,
+    );
+    const recuo = recuada
+      ? {
+          indent: {
+            left: twipsDeCm(larguraDoTextoNaPagina(modelo) / 2),
+            firstLine: 0,
+          },
+        }
+      : {};
+    for (const p of ps)
+      por({ style: ESTILOS.epigrafe, ...recuo, children: corrido(p, escrita) });
+    if (epigrafe.autoria && b.autoria.trim())
+      por({
+        style: ESTILOS.epigrafe,
+        ...recuo,
+        alignment: AlignmentType.RIGHT,
+        children: [
+          new TextRun(
+            new TrocaDeAspas().trocar(b.autoria.trim(), doc.dados.idioma),
+          ),
+        ],
+      });
   }
 
   /** Uma referência pronta como um parágrafo do Word, no estilo da lista ("Bibliografia"), com o recuo que o estilo importado pede. */
-  function referenciaParaWord(ref: ReferenciaPronta, recuoDoEstilo: boolean): ParagrafoDoWord {
+  function referenciaParaWord(
+    ref: ReferenciaPronta,
+    recuoDoEstilo: boolean,
+  ): ParagrafoDoWord {
     const recuo = forma.referencias.recuoEmCm(recuoDoEstilo);
-    const proprio = recuo !== forma.referencias.recuoEmCm(false) ? { indent: { left: twipsDeCm(recuo), hanging: twipsDeCm(recuo) } } : {};
-    return { style: ESTILOS.referencias, ...proprio, children: filhosDoWord(pecasDaLista(ref.pedacos), escrita) };
+    const proprio =
+      recuo !== forma.referencias.recuoEmCm(false)
+        ? { indent: { left: twipsDeCm(recuo), hanging: twipsDeCm(recuo) } }
+        : {};
+    return {
+      style: ESTILOS.referencias,
+      ...proprio,
+      children: filhosDoWord(pecasDaLista(ref.pedacos), escrita),
+    };
   }
 
   /** O bloco "Lista de referências": a lista dele (com as à mão e as movidas) e, no da última lista, as consultadas. */
   function referenciasParaWord(b: Extract<Bloco, { tipo: "referencias" }>) {
     if (jaSairam.has(b)) return;
-    if (!prontas && citacoes.citaObras) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever a lista");
+    if (!prontas && citacoes.citaObras)
+      throw new Error(
+        "falta a lista de referências pronta (citacoes/lista.ts) para escrever a lista",
+      );
     if (!temObras(b)) return;
     jaSairam.add(b);
     const porCapitulo = !!prontas?.porCapitulo;
     // A lista ao fim de cada capítulo (5d-1b) não começa página nova: ela fecha o capítulo.
-    const paginaNova = forma.depois.comecaEmPaginaNova(b, doc.dados.tipo) && !porCapitulo;
-    const uma = (lista: ListaPronta, titulo: string, estilo: string, nova: boolean) => {
+    const paginaNova =
+      forma.depois.comecaEmPaginaNova(b, doc.dados.tipo) && !porCapitulo;
+    const uma = (
+      lista: ListaPronta,
+      titulo: string,
+      estilo: string,
+      nova: boolean,
+    ) => {
       // Em página nova (6b-1a): ímpar em frente e verso; com o título da seção, o título da lista no cabeçalho.
       if (nova && (impressa.secaoPrimariaEmPaginaImpar || comTituloDaSecao)) {
-        cortar(impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina", comTituloDaSecao && estilo === ESTILOS.semNumero ? { texto: titulo } : undefined);
+        cortar(
+          impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina",
+          comTituloDaSecao && estilo === ESTILOS.semNumero
+            ? { texto: titulo }
+            : undefined,
+        );
       }
-      por({ style: estilo, ...(nova ? { pageBreakBefore: true } : {}), children: [new TextRun(titulo)] });
-      for (const ref of comAsMudancas(lista.referencias, b, prontas!.ordem).referencias) por(referenciaParaWord(ref, lista.recuoDoEstilo));
+      por({
+        style: estilo,
+        ...(nova ? { pageBreakBefore: true } : {}),
+        children: [new TextRun(titulo)],
+      });
+      for (const ref of comAsMudancas(lista.referencias, b, prontas!.ordem)
+        .referencias)
+        por(referenciaParaWord(ref, lista.recuoDoEstilo));
     };
     const lista = listaDoBloco.get(b);
-    if (lista?.referencias.length) uma(lista, forma.referencias.titulo, porCapitulo ? ESTILOS.semNumeroForaDoSumario : ESTILOS.semNumero, paginaNova);
-    const consultadas = b === ondeAsConsultadas ? prontas?.consultadas : undefined;
-    if (consultadas?.referencias.length) uma(consultadas, forma.referencias.tituloDasConsultadas, ESTILOS.semNumero, !lista?.referencias.length && paginaNova);
+    if (lista?.referencias.length)
+      uma(
+        lista,
+        forma.referencias.titulo,
+        porCapitulo ? ESTILOS.semNumeroForaDoSumario : ESTILOS.semNumero,
+        paginaNova,
+      );
+    const consultadas =
+      b === ondeAsConsultadas ? prontas?.consultadas : undefined;
+    if (consultadas?.referencias.length)
+      uma(
+        consultadas,
+        forma.referencias.tituloDasConsultadas,
+        ESTILOS.semNumero,
+        !lista?.referencias.length && paginaNova,
+      );
   }
 }
 
@@ -510,12 +953,20 @@ function montar(doc: Documento, modeloDoTrabalho: ModeloResolvido, opcoes: Opcoe
  */
 function semOFinal(trechos: Trecho[], final: string): Trecho[] | undefined {
   let k = trechos.length - 1;
-  while (k >= 0 && !(ehTexto(trechos[k]) && (trechos[k] as { texto: string }).texto.trim())) k--;
+  while (
+    k >= 0 &&
+    !(ehTexto(trechos[k]) && (trechos[k] as { texto: string }).texto.trim())
+  )
+    k--;
   const t = trechos[k];
   if (!t || !ehTexto(t)) return undefined;
   const texto = t.texto.trimEnd();
   if (!texto.endsWith(final)) return undefined;
-  return [...trechos.slice(0, k), { ...t, texto: texto.slice(0, -final.length) }, ...trechos.slice(k + 1)];
+  return [
+    ...trechos.slice(0, k),
+    { ...t, texto: texto.slice(0, -final.length) },
+    ...trechos.slice(k + 1),
+  ];
 }
 
 /** As seções (pela ordem) cujas notas de fim vão para o fim da seção seguinte (o `w:noEndnote`, que a `docx` não escreve; pos.ts). */
@@ -534,20 +985,39 @@ function textoDoTitulo(trechos: Trecho[]): string {
 /** O que vale para o cabeçalho de todas as seções: o título curto, o sobrenome (MLA), a imagem de fundo. */
 function paginaDoWord(doc: Documento, forma: FormaResolvida): PaginaDoWord {
   const numeracao = forma.pagina.numeracao;
-  const imagem = forma.pagina.fundo.onde !== "em nenhuma página" ? forma.modelo.dadosDaInstituicao?.imagemDeFundo : undefined;
+  const imagem =
+    forma.pagina.fundo.onde !== "em nenhuma página"
+      ? forma.modelo.dadosDaInstituicao?.imagemDeFundo
+      : undefined;
   const fundo = imagem ? imagemNoWord(imagem) : undefined;
   return {
     forma,
-    curto: cabecalhoComTituloCurto(forma.modelo, doc.dados) ? tituloCurtoDoTrabalho(doc.dados).texto : "",
-    sobrenome: sobrenomeNoCabecalho(forma.modelo, doc.dados, doc.abertura.semIdentificacao),
+    curto: cabecalhoComTituloCurto(forma.modelo, doc.dados)
+      ? tituloCurtoDoTrabalho(doc.dados).texto
+      : "",
+    sobrenome: sobrenomeNoCabecalho(
+      forma.modelo,
+      doc.dados,
+      doc.abertura.semIdentificacao,
+    ),
     ...(fundo ? { fundo } : {}),
-    comRodape: [numeracao.antesDoTexto.lugar, numeracao.texto.lugar, numeracao.lugarNoVerso].some((l) => l?.vertical === "pe"),
+    comRodape: [
+      numeracao.antesDoTexto.lugar,
+      numeracao.texto.lugar,
+      numeracao.lugarNoVerso,
+    ].some((l) => l?.vertical === "pe"),
   };
 }
 
 /** O .docx do trabalho, pronto para gravar. */
-export async function documentoParaWord(doc: Documento, modelo: ModeloResolvido, opcoes: OpcoesDoWord = {}): Promise<Uint8Array> {
+export async function documentoParaWord(
+  doc: Documento,
+  modelo: ModeloResolvido,
+  opcoes: OpcoesDoWord = {},
+): Promise<Uint8Array> {
   const documento = documentoDoWord(doc, modelo, opcoes);
   const bytes = await Packer.pack(documento, "uint8array");
-  return depoisDeMontar(bytes, formaResolvida(modelo, doc.dados.idioma), { semNotasDeFim: SEM_NOTAS_DE_FIM.get(documento) ?? [] });
+  return depoisDeMontar(bytes, formaResolvida(modelo, doc.dados.idioma), {
+    semNotasDeFim: SEM_NOTAS_DE_FIM.get(documento) ?? [],
+  });
 }

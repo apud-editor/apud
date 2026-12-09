@@ -7,11 +7,20 @@
 import { strFromU8, unzipSync } from "fflate";
 import { layoutDocument } from "docx/layout";
 import { describe, expect, it } from "vitest";
-import { carregarNorma, comoNaNorma, documentoDeProva, modeloComImagemDeFundo, normaDoModeloDaPessoa } from "../../scripts/prova-lib";
+import {
+  carregarNorma,
+  comoNaNorma,
+  documentoDeProva,
+  modeloComImagemDeFundo,
+  normaDoModeloDaPessoa,
+} from "../../scripts/prova-lib";
 import { pedidoDoCaso } from "../../scripts/word-lib";
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { documentoDoWordComLista, documentoParaWordComLista } from "./com-lista";
+import {
+  documentoDoWordComLista,
+  documentoParaWordComLista,
+} from "./com-lista";
 import { comAsMargensEspelhadas, comNotasDeFimAdiante } from "./pos";
 
 interface Pedido {
@@ -26,7 +35,11 @@ const doCaso = (nome: string): Pedido => {
 };
 
 /** O documento de prova num modelo com ajustes. */
-const daProva = (arquivo: string, ajustes: Record<string, string>, mudar?: (d: Documento) => Documento): Pedido => {
+const daProva = (
+  arquivo: string,
+  ajustes: Record<string, string>,
+  mudar?: (d: Documento) => Documento,
+): Pedido => {
   const n = carregarNorma(arquivo, ajustes);
   const doc = comoNaNorma(documentoDeProva().documento, n.modelo);
   return { doc: mudar ? mudar(doc) : doc, modelo: n.modelo, csl: n.csl };
@@ -34,40 +47,68 @@ const daProva = (arquivo: string, ajustes: Record<string, string>, mudar?: (d: D
 
 /** As partes do .docx. */
 async function partes(p: Pedido) {
-  const arquivos = unzipSync(await documentoParaWordComLista(p.doc, p.modelo, { csl: p.csl }));
-  const ler = (nome: string) => (arquivos[nome] ? strFromU8(arquivos[nome]) : "");
+  const arquivos = unzipSync(
+    await documentoParaWordComLista(p.doc, p.modelo, { csl: p.csl }),
+  );
+  const ler = (nome: string) =>
+    arquivos[nome] ? strFromU8(arquivos[nome]) : "";
   const cabecalhos = Object.keys(arquivos)
     .filter((n) => /^word\/header\d+\.xml$/.test(n))
     .sort((a, b) => Number(a.match(/\d+/)![0]) - Number(b.match(/\d+/)![0]))
     .map(ler);
-  return { documento: ler("word/document.xml"), configuracoes: ler("word/settings.xml"), cabecalhos, rels: ler("word/_rels/document.xml.rels"), arquivos };
+  return {
+    documento: ler("word/document.xml"),
+    configuracoes: ler("word/settings.xml"),
+    cabecalhos,
+    rels: ler("word/_rels/document.xml.rels"),
+    arquivos,
+  };
 }
 
 /** As seções do document.xml, na ordem: a quebra, a numeração, os cabeçalhos e o resto. */
 function secoes(documento: string) {
-  return [...documento.matchAll(/<w:sectPr>([\s\S]*?)<\/w:sectPr>/g)].map(([, s]) => ({
-    tipo: s.match(/<w:type w:val="(\w+)"\/>/)?.[1],
-    formato: s.match(/<w:pgNumType[^>]*w:fmt="(\w+)"/)?.[1],
-    inicio: s.match(/<w:pgNumType[^>]*w:start="(\d+)"/)?.[1],
-    cabecalhos: [...s.matchAll(/<w:headerReference w:type="(\w+)" r:id="(\w+)"\/>/g)].map((m) => m[1]),
-    xml: s,
-  }));
+  return [...documento.matchAll(/<w:sectPr>([\s\S]*?)<\/w:sectPr>/g)].map(
+    ([, s]) => ({
+      tipo: s.match(/<w:type w:val="(\w+)"\/>/)?.[1],
+      formato: s.match(/<w:pgNumType[^>]*w:fmt="(\w+)"/)?.[1],
+      inicio: s.match(/<w:pgNumType[^>]*w:start="(\d+)"/)?.[1],
+      cabecalhos: [
+        ...s.matchAll(/<w:headerReference w:type="(\w+)" r:id="(\w+)"\/>/g),
+      ].map((m) => m[1]),
+      xml: s,
+    }),
+  );
 }
 
 /** Os números das páginas que o paginador estima, com a seção de cada uma. */
 function paginas(p: Pedido) {
-  const layout = layoutDocument(documentoDoWordComLista(p.doc, p.modelo, { csl: p.csl }), { guess: true });
-  return layout.pages.map((x) => ({ secao: x.section, numero: x.pageNumber, cabecalho: x.header, texto: textoDaPagina(x) }));
+  const layout = layoutDocument(
+    documentoDoWordComLista(p.doc, p.modelo, { csl: p.csl }),
+    { guess: true },
+  );
+  return layout.pages.map((x) => ({
+    secao: x.section,
+    numero: x.pageNumber,
+    cabecalho: x.header,
+    texto: textoDaPagina(x),
+  }));
 }
 
 /** O texto do corpo de uma página (o começo das linhas). */
 function textoDaPagina(p: { body: readonly unknown[] }): string {
-  return JSON.stringify(p.body).match(/"text":"([^"]*)"/g)?.map((m) => m.slice(8, -1)).join("") ?? "";
+  return (
+    JSON.stringify(p.body)
+      .match(/"text":"([^"]*)"/g)
+      ?.map((m) => m.slice(8, -1))
+      .join("") ?? ""
+  );
 }
 
 /** O texto de um cabeçalho: os textos e os campos. */
 const lerCabecalho = (xml: string) => ({
-  texto: [...xml.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)].map((m) => m[1]).join(""),
+  texto: [...xml.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>/g)]
+    .map((m) => m[1])
+    .join(""),
   numero: xml.includes("PAGE"),
   campo: xml.match(/w:instr="([^"]*)"/)?.[1].replace(/&quot;/g, '"'),
   fundo: xml.includes("<wp:anchor"),
@@ -84,10 +125,20 @@ describe("as seções e a numeração das páginas", () => {
     expect(s[0].tipo).toBeUndefined();
     expect(s[1]).toMatchObject({ tipo: "nextPage", inicio: "1" });
     // O texto na página seguinte, continuando a contagem, com o número à direita.
-    expect(s[folhas]).toMatchObject({ tipo: "nextPage", formato: "decimal", inicio: undefined });
+    expect(s[folhas]).toMatchObject({
+      tipo: "nextPage",
+      formato: "decimal",
+      inicio: undefined,
+    });
     expect(s[0].cabecalhos).toEqual(["default"]);
-    expect(lerCabecalho(cabecalhos[0])).toMatchObject({ numero: false, texto: "" });
-    expect(lerCabecalho(cabecalhos[1])).toMatchObject({ numero: true, alinhamento: "right" });
+    expect(lerCabecalho(cabecalhos[0])).toMatchObject({
+      numero: false,
+      texto: "",
+    });
+    expect(lerCabecalho(cabecalhos[1])).toMatchObject({
+      numero: true,
+      alinhamento: "right",
+    });
     // As seções do meio da Abertura usam o cabeçalho da de cima (sem número), o texto escreve o dele.
     expect(s.slice(1, folhas).every((x) => !x.cabecalhos.length)).toBe(true);
     expect(s[folhas].cabecalhos).toEqual(["default"]);
@@ -104,14 +155,37 @@ describe("as seções e a numeração das páginas", () => {
     const { documento, cabecalhos } = await partes(p);
     const s = secoes(documento);
     const texto = s.length - 1;
-    expect(s.slice(0, texto).every((x) => x.formato === "lowerRoman")).toBe(true);
+    expect(s.slice(0, texto).every((x) => x.formato === "lowerRoman")).toBe(
+      true,
+    );
     expect(s[texto]).toMatchObject({ formato: "decimal", inicio: "1" });
     // A capa sem número; a folha de rosto em diante, com ele.
     expect(lerCabecalho(cabecalhos[0]).numero).toBe(false);
     expect(lerCabecalho(cabecalhos[1]).numero).toBe(true);
     const pp = paginas(p);
-    expect(pp.filter((x) => x.secao < texto).map((x) => x.numero)).toEqual(["i", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x", "xi"]);
-    expect(pp.filter((x) => x.secao === texto).map((x) => x.numero).slice(0, 3)).toEqual(["1", "2", "3"]);
+    // A ficha (a terceira página) não conta, como no PDF: a dedicatória repete o número dela.
+    expect(pp.filter((x) => x.secao < texto).map((x) => x.numero)).toEqual([
+      "i",
+      "i",
+      "ii",
+      "ii",
+      "iii",
+      "iv",
+      "v",
+      "vi",
+      "vii",
+      "viii",
+      "ix",
+      "x",
+    ]);
+    expect(lerCabecalho(cabecalhos[2]).numero).toBe(false);
+    expect(s[3]).toMatchObject({ inicio: "2", cabecalhos: ["default"] });
+    expect(
+      pp
+        .filter((x) => x.secao === texto)
+        .map((x) => x.numero)
+        .slice(0, 3),
+    ).toEqual(["1", "2", "3"]);
   });
 
   it("APA: a capa (página de título) conta e mostra o número, com o título curto no modo profissional", async () => {
@@ -119,7 +193,10 @@ describe("as seções e a numeração das páginas", () => {
     const { documento, cabecalhos } = await partes(p);
     const s = secoes(documento);
     expect(s[0].inicio).toBeUndefined();
-    expect(lerCabecalho(cabecalhos[0])).toMatchObject({ numero: true, texto: "Acolhimento em saúde mental" });
+    expect(lerCabecalho(cabecalhos[0])).toMatchObject({
+      numero: true,
+      texto: "Acolhimento em saúde mental",
+    });
     // O título curto à esquerda e o número à direita, por uma tabulação na largura do texto (A4 com 2,54 cm: 15,92 cm).
     expect(cabecalhos[0]).toContain('<w:tab w:val="right" w:pos="9026"/>');
     expect(paginas(p)[0].numero).toBe("1");
@@ -127,14 +204,25 @@ describe("as seções e a numeração das páginas", () => {
 
   it("MLA: o sobrenome antes do número", async () => {
     const { cabecalhos } = await partes(doCaso("marcas-do-mla-apa"));
-    expect(lerCabecalho(cabecalhos.at(-1)!)).toMatchObject({ texto: "Souza ", numero: true, alinhamento: "right" });
+    expect(lerCabecalho(cabecalhos.at(-1)!)).toMatchObject({
+      texto: "Souza ",
+      numero: true,
+      alinhamento: "right",
+    });
   });
 
   it("sem Abertura: uma seção só, a contagem desde a página 1", async () => {
-    const p = daProva("abnt.txt", {}, (d) => ({ ...d, abertura: { ...d.abertura, blocos: [] } }));
+    const p = daProva("abnt.txt", {}, (d) => ({
+      ...d,
+      abertura: { ...d.abertura, blocos: [] },
+    }));
     const s = secoes((await partes(p)).documento);
     expect(s).toHaveLength(1);
-    expect(s[0]).toMatchObject({ tipo: undefined, inicio: undefined, formato: "decimal" });
+    expect(s[0]).toMatchObject({
+      tipo: undefined,
+      inicio: undefined,
+      formato: "decimal",
+    });
     expect(paginas(p)[0].numero).toBe("1");
   });
 });
@@ -144,7 +232,9 @@ describe("o frente e verso", () => {
     const p = doCaso("frente-e-verso-abnt");
     const { documento, configuracoes, cabecalhos } = await partes(p);
     expect(configuracoes).toContain("<w:mirrorMargins/>");
-    expect(configuracoes).toMatch(/<w:evenAndOddHeaders\/>|<w:evenAndOddHeaders w:val="true"\/>/);
+    expect(configuracoes).toMatch(
+      /<w:evenAndOddHeaders\/>|<w:evenAndOddHeaders w:val="true"\/>/,
+    );
     const s = secoes(documento);
     // A ficha fica no verso da folha de rosto (página nova, e não ímpar); os outros elementos e os capítulos, na ímpar.
     expect(s[2].tipo).toBe("nextPage");
@@ -158,17 +248,26 @@ describe("o frente e verso", () => {
     // O paginador: cada seção do texto e da Abertura começa numa página ímpar (a contagem do papel).
     const pp = paginas(p);
     const comecos = s.map((_, k) => pp.findIndex((x) => x.secao === k));
-    for (const k of comecos.filter((_, i) => s[i].tipo === "oddPage")) expect(k % 2).toBe(0);
+    for (const k of comecos.filter((_, i) => s[i].tipo === "oddPage"))
+      expect(k % 2).toBe(0);
   });
 
   it("as margens espelhadas entram uma vez, depois de displayBackgroundShape", () => {
-    const xml = "<w:settings><w:displayBackgroundShape/><w:defaultTabStop w:val=\"708\"/></w:settings>";
-    expect(comAsMargensEspelhadas(xml)).toBe("<w:settings><w:displayBackgroundShape/><w:mirrorMargins/><w:defaultTabStop w:val=\"708\"/></w:settings>");
-    expect(comAsMargensEspelhadas(comAsMargensEspelhadas(xml))).toBe(comAsMargensEspelhadas(xml));
+    const xml =
+      '<w:settings><w:displayBackgroundShape/><w:defaultTabStop w:val="708"/></w:settings>';
+    expect(comAsMargensEspelhadas(xml)).toBe(
+      '<w:settings><w:displayBackgroundShape/><w:mirrorMargins/><w:defaultTabStop w:val="708"/></w:settings>',
+    );
+    expect(comAsMargensEspelhadas(comAsMargensEspelhadas(xml))).toBe(
+      comAsMargensEspelhadas(xml),
+    );
   });
 
   it("o frente e verso com as notas de fim no fim do trabalho: as seções do texto passam as notas adiante, e o título Notas fica numa página ímpar", async () => {
-    const p = daProva("abnt.txt", { "Página › impressão": "frente e verso", "Nota de rodapé › lugar das notas": "no fim do trabalho" });
+    const p = daProva("abnt.txt", {
+      "Página › impressão": "frente e verso",
+      "Nota de rodapé › lugar das notas": "no fim do trabalho",
+    });
     const { documento } = await partes(p);
     const s = secoes(documento);
     // As seções do texto antes do título "Notas" (cortadas nos capítulos, que começam na página ímpar) passam as
@@ -179,15 +278,22 @@ describe("o frente e verso", () => {
     expect(s[ultima + 1]).toMatchObject({ tipo: "oddPage" });
     expect(adiante.slice(ultima + 1).some(Boolean)).toBe(false);
     // O título "Notas" é o último parágrafo da seção que recebe as notas.
-    const paragrafos = [...documento.matchAll(/<w:p>([\s\S]*?)<\/w:p>/g)].map((m) => m[1]);
-    const titulo = paragrafos.findIndex((x) => /<w:t[^>]*>Notas<\/w:t>/.test(x));
+    const paragrafos = [...documento.matchAll(/<w:p>([\s\S]*?)<\/w:p>/g)].map(
+      (m) => m[1],
+    );
+    const titulo = paragrafos.findIndex((x) =>
+      /<w:t[^>]*>Notas<\/w:t>/.test(x),
+    );
     expect(paragrafos[titulo]).toContain("<w:sectPr>");
     expect(paragrafos[titulo]).not.toContain("<w:noEndnote/>");
   });
 
   it("o noEndnote entra nas seções pedidas, antes do docGrid", () => {
-    const xml = "<w:body><w:p><w:pPr><w:sectPr><w:pgSz/><w:docGrid/></w:sectPr></w:pPr></w:p><w:sectPr><w:pgSz/><w:docGrid/></w:sectPr></w:body>";
-    expect(comNotasDeFimAdiante(xml, [0])).toBe("<w:body><w:p><w:pPr><w:sectPr><w:pgSz/><w:noEndnote/><w:docGrid/></w:sectPr></w:pPr></w:p><w:sectPr><w:pgSz/><w:docGrid/></w:sectPr></w:body>");
+    const xml =
+      "<w:body><w:p><w:pPr><w:sectPr><w:pgSz/><w:docGrid/></w:sectPr></w:pPr></w:p><w:sectPr><w:pgSz/><w:docGrid/></w:sectPr></w:body>";
+    expect(comNotasDeFimAdiante(xml, [0])).toBe(
+      "<w:body><w:p><w:pPr><w:sectPr><w:pgSz/><w:noEndnote/><w:docGrid/></w:sectPr></w:pPr></w:p><w:sectPr><w:pgSz/><w:docGrid/></w:sectPr></w:body>",
+    );
   });
 });
 
@@ -195,20 +301,42 @@ describe("o cabeçalho com o título da seção", () => {
   it("APA: o campo STYLEREF do Título 1 depois do título curto; antes do primeiro capítulo, só o título curto; nas referências, o título delas", async () => {
     const base = doCaso("titulo-da-secao-no-cabecalho-apa");
     // Um parágrafo antes do primeiro capítulo, para ver o cabeçalho sem o campo.
-    const doc: Documento = { ...base.doc, blocos: [{ tipo: "paragrafo", trechos: [{ texto: "Um parágrafo antes do primeiro capítulo." }] }, ...base.doc.blocos] };
+    const doc: Documento = {
+      ...base.doc,
+      blocos: [
+        {
+          tipo: "paragrafo",
+          trechos: [{ texto: "Um parágrafo antes do primeiro capítulo." }],
+        },
+        ...base.doc.blocos,
+      ],
+    };
     const { documento, cabecalhos } = await partes({ ...base, doc });
     const lidos = cabecalhos.map(lerCabecalho);
     const comCampo = lidos.filter((c) => c.campo);
     expect(comCampo).toHaveLength(1);
     expect(comCampo[0].campo).toBe('STYLEREF "Heading 1" \\l \\* MERGEFORMAT');
-    expect(comCampo[0].texto).toBe("O acolhimento em saúde mental – Introdução");
+    expect(comCampo[0].texto).toBe(
+      "O acolhimento em saúde mental – Introdução",
+    );
     // Antes do capítulo: o título curto só (a seção do texto antes do primeiro título).
-    expect(lidos.some((c) => c.texto === "O acolhimento em saúde mental" && c.numero && !c.campo)).toBe(true);
+    expect(
+      lidos.some(
+        (c) =>
+          c.texto === "O acolhimento em saúde mental" && c.numero && !c.campo,
+      ),
+    ).toBe(true);
     // As referências: o título delas, escrito.
-    expect(lidos.some((c) => c.texto === "O acolhimento em saúde mental – Referências")).toBe(true);
+    expect(
+      lidos.some(
+        (c) => c.texto === "O acolhimento em saúde mental – Referências",
+      ),
+    ).toBe(true);
     // A ordem das seções: o texto antes do capítulo, o capítulo (campo), as referências.
     // As seções do texto: antes do capítulo (só o título curto), do capítulo em diante (o campo) e as referências.
-    expect(secoes(documento).filter((x) => x.cabecalhos.length).length).toBeGreaterThanOrEqual(4);
+    expect(
+      secoes(documento).filter((x) => x.cabecalhos.length).length,
+    ).toBeGreaterThanOrEqual(4);
   });
 
   it("sem o título da seção, nenhum campo e nenhuma seção a mais", async () => {
@@ -222,13 +350,21 @@ describe("a numeração das linhas", () => {
     const { documento } = await partes(doCaso("numeracao-das-linhas-abnt"));
     const s = secoes(documento);
     const comLinhas = s.map((x) => x.xml.match(/<w:lnNumType[^>]*>/)?.[0]);
-    expect(comLinhas.at(-1)).toBe('<w:lnNumType w:countBy="1" w:restart="newPage"/>');
+    expect(comLinhas.at(-1)).toBe(
+      '<w:lnNumType w:countBy="1" w:restart="newPage"/>',
+    );
     expect(comLinhas.slice(0, -1).every((x) => !x)).toBe(true);
   });
 
   it("contínua: a contagem segue de uma seção do texto para a outra", async () => {
-    const p = daProva("abnt.txt", { "Página › numeração das linhas": "sim", "Página › numeração das linhas, contagem": "contínua", "Nota de rodapé › numeração das notas": "recomeça a cada capítulo" });
-    const s = secoes((await partes(p)).documento).filter((x) => x.xml.includes("lnNumType"));
+    const p = daProva("abnt.txt", {
+      "Página › numeração das linhas": "sim",
+      "Página › numeração das linhas, contagem": "contínua",
+      "Nota de rodapé › numeração das notas": "recomeça a cada capítulo",
+    });
+    const s = secoes((await partes(p)).documento).filter((x) =>
+      x.xml.includes("lnNumType"),
+    );
     expect(s.length).toBeGreaterThan(1);
     expect(s.every((x) => x.xml.includes('w:restart="continuous"'))).toBe(true);
   });
@@ -236,31 +372,49 @@ describe("a numeração das linhas", () => {
 
 describe("a imagem de fundo", () => {
   it("em todas as páginas: atrás do texto, no cabeçalho de todas as seções, do tamanho do papel", async () => {
-    const { cabecalhos, arquivos } = await partes(doCaso("imagem-de-fundo-abnt"));
+    const { cabecalhos, arquivos } = await partes(
+      doCaso("imagem-de-fundo-abnt"),
+    );
     expect(cabecalhos.length).toBeGreaterThan(0);
     for (const c of cabecalhos) {
       expect(c).toContain('behindDoc="1"');
-      expect(c).toContain('<wp:wrapNone/>');
+      expect(c).toContain("<wp:wrapNone/>");
     }
     // A imagem quadrada no A4 (21 × 29,7 cm): 21 cm de largura (794 pixels), centralizada na altura ((29,7 − 21) / 2 = 4,35 cm).
     expect(cabecalhos[0]).toContain('cx="7562850"');
-    expect(cabecalhos[0]).toMatch(/<wp:positionV relativeFrom="page">\s*<wp:posOffset>1566000<\/wp:posOffset>/);
-    expect(Object.keys(arquivos).filter((n) => n.startsWith("word/media/"))).toHaveLength(1);
+    expect(cabecalhos[0]).toMatch(
+      /<wp:positionV relativeFrom="page">\s*<wp:posOffset>1566000<\/wp:posOffset>/,
+    );
+    expect(
+      Object.keys(arquivos).filter((n) => n.startsWith("word/media/")),
+    ).toHaveLength(1);
   });
 
   it("só na capa, dentro das margens, em frente e verso: só o cabeçalho da capa tem a imagem, e o do verso com as margens trocadas", async () => {
-    const { cabecalhos } = await partes(doCaso("imagem-de-fundo-so-na-capa-abnt"));
+    const { cabecalhos } = await partes(
+      doCaso("imagem-de-fundo-so-na-capa-abnt"),
+    );
     const lidos = cabecalhos.map(lerCabecalho);
     expect(lidos.slice(0, 2).every((c) => c.fundo)).toBe(true);
     expect(lidos.slice(2).every((c) => !c.fundo)).toBe(true);
     // A largura entre as margens: 21 − 3 − 2 = 16 cm; na frente começa na margem interna (3 cm), no verso na externa (2 cm).
-    expect(cabecalhos[0]).toMatch(/<wp:positionH relativeFrom="page">\s*<wp:posOffset>1080000<\/wp:posOffset>/);
-    expect(cabecalhos[1]).toMatch(/<wp:positionH relativeFrom="page">\s*<wp:posOffset>720000<\/wp:posOffset>/);
+    expect(cabecalhos[0]).toMatch(
+      /<wp:positionH relativeFrom="page">\s*<wp:posOffset>1080000<\/wp:posOffset>/,
+    );
+    expect(cabecalhos[1]).toMatch(
+      /<wp:positionH relativeFrom="page">\s*<wp:posOffset>720000<\/wp:posOffset>/,
+    );
   });
 
   it("só nas páginas do texto: a Abertura sem a imagem", async () => {
-    const n = normaDoModeloDaPessoa(modeloComImagemDeFundo(), { "Página › imagem de fundo": "só as páginas do texto" });
-    const { cabecalhos } = await partes({ doc: comoNaNorma(documentoDeProva().documento, n.modelo), modelo: n.modelo, csl: n.csl });
+    const n = normaDoModeloDaPessoa(modeloComImagemDeFundo(), {
+      "Página › imagem de fundo": "só as páginas do texto",
+    });
+    const { cabecalhos } = await partes({
+      doc: comoNaNorma(documentoDeProva().documento, n.modelo),
+      modelo: n.modelo,
+      csl: n.csl,
+    });
     const lidos = cabecalhos.map(lerCabecalho);
     expect(lidos[0].fundo).toBe(false);
     expect(lidos.at(-1)!.fundo).toBe(true);
@@ -269,7 +423,13 @@ describe("a imagem de fundo", () => {
   it("uma imagem de fundo em PDF não sai (a 6b-1c), e o resto sai", async () => {
     const base = doCaso("imagem-de-fundo-abnt");
     const imagem = base.modelo.dadosDaInstituicao!.imagemDeFundo!;
-    const modelo: ModeloResolvido = { ...base.modelo, dadosDaInstituicao: { ...base.modelo.dadosDaInstituicao, imagemDeFundo: { ...imagem, formato: "pdf" } } };
+    const modelo: ModeloResolvido = {
+      ...base.modelo,
+      dadosDaInstituicao: {
+        ...base.modelo.dadosDaInstituicao,
+        imagemDeFundo: { ...imagem, formato: "pdf" },
+      },
+    };
     const { cabecalhos } = await partes({ ...base, modelo });
     expect(cabecalhos.some((c) => c.includes("<wp:anchor"))).toBe(false);
   });
@@ -283,7 +443,9 @@ describe("as duas colunas", () => {
     expect(s[0].xml).not.toMatch(/<w:cols[^>]*w:num="2"/);
     expect(s[1].tipo).toBe("continuous");
     // 0,8 cm entre as colunas (454 twips).
-    expect(s[1].xml).toMatch(/<w:cols[^>]*w:space="454"[^>]*w:num="2"|<w:cols[^>]*w:num="2"[^>]*w:space="454"/);
+    expect(s[1].xml).toMatch(
+      /<w:cols[^>]*w:space="454"[^>]*w:num="2"|<w:cols[^>]*w:num="2"[^>]*w:space="454"/,
+    );
     // O paginador: o texto começa na primeira página, logo abaixo da Abertura (a página 2 já começa no texto).
     const pp = paginas(p);
     expect(pp[0].numero).toBe("1");
@@ -294,18 +456,28 @@ describe("as duas colunas", () => {
     const { cabecalhos } = await partes(p);
     expect(s[0].cabecalhos).toEqual(["default"]);
     expect(cabecalhos).toHaveLength(1);
-    expect(lerCabecalho(cabecalhos[0])).toMatchObject({ numero: true, alinhamento: "right" });
+    expect(lerCabecalho(cabecalhos[0])).toMatchObject({
+      numero: true,
+      alinhamento: "right",
+    });
     expect(s[1].cabecalhos).toEqual([]);
   });
 });
 
 describe("as seções das notas continuam (pendência 17)", () => {
   it("a numeração por capítulo em frente e verso: os capítulos na página ímpar e toda seção do texto recomeçando as notas", async () => {
-    const p = daProva("abnt.txt", { "Página › impressão": "frente e verso", "Nota de rodapé › numeração das notas": "recomeça a cada capítulo" });
+    const p = daProva("abnt.txt", {
+      "Página › impressão": "frente e verso",
+      "Nota de rodapé › numeração das notas": "recomeça a cada capítulo",
+    });
     const s = secoes((await partes(p)).documento);
-    const doTexto = s.filter((x) => x.formato === "decimal" && x.xml.includes("<w:footnotePr>"));
+    const doTexto = s.filter(
+      (x) => x.formato === "decimal" && x.xml.includes("<w:footnotePr>"),
+    );
     expect(doTexto.length).toBeGreaterThan(2);
-    expect(doTexto.every((x) => x.xml.includes('<w:numRestart w:val="eachSect"/>'))).toBe(true);
+    expect(
+      doTexto.every((x) => x.xml.includes('<w:numRestart w:val="eachSect"/>')),
+    ).toBe(true);
   });
 
   it("as notas de fim no fim de cada capítulo: o capítulo começa na página nova da seção (e não do parágrafo)", async () => {
