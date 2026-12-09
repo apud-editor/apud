@@ -7,7 +7,8 @@
 // caso roda com o conversor trocado por um que guarda o documento, o modelo e
 // as opções; o Word é montado com eles. Ficam só os casos que mostram algo do
 // Word que já sai: o texto (6a-2a), as notas (6a-2b), a página (6b-1a), a
-// Abertura (6b-1b), as páginas que vêm de um PDF e o sumário (6b-1c).
+// Abertura (6b-1b), as páginas que vêm de um PDF e o sumário (6b-1c), as
+// figuras, as tabelas e as listas de ilustrações e de tabelas (6b-2a).
 //
 // O gabarito junta, num arquivo só, as partes do .docx que o conversor decide
 // (word/document.xml, styles.xml, numbering.xml, as notas de rodapé e de fim,
@@ -31,6 +32,7 @@ import { desenhistaDoNode } from "../src/pdf/desenho-no-node";
 import { pdfDeProva } from "../src/pdf/pdf-de-prova";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { formaResolvida } from "../src/forma";
+import { cronogramaNovo } from "../src/editor/ilustracoes";
 import { elementosQueSaem, paginasDaAbertura } from "../src/forma/folhas-da-abertura";
 import { CASOS, conversorDosCasos, primeiraDiferenca } from "./codigo-lib";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, normaDoArtigo, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
@@ -119,6 +121,16 @@ const DO_TYPST = [
   "artigo-abnt-6022",
   // 6b-1c: o sumário.
   "sumario-com-destaque-e-recuo-abnt",
+  // 6b-2a: as figuras, as tabelas e as listas.
+  "tabela-com-juncoes-abnt",
+  "tabela-com-juncoes-apa",
+  "tabela-longa-com-juncoes-abnt",
+  "tabelas-por-dentro-abnt",
+  "tabelas-por-dentro-apa",
+  "tabelas-por-dentro-a-esquerda-apa",
+  "ilustracoes-identificacao-embaixo-abnt",
+  "especies-do-modelo-abnt",
+  "listas-por-especie-abnt",
 ];
 
 export interface CasoDoWord {
@@ -255,6 +267,22 @@ export const CASOS_DO_WORD: CasoDoWord[] = [
     descricao: "o documento de prova em ABNT com um título dentro do apêndice: no texto ele sai, e no sumário não (como no PDF)",
     gabarito: () => gabaritoDo(comTituloNoApendice(pedidoDaProva("abnt.txt", {}))),
   },
+  // 6b-2a: as figuras, as tabelas e as listas.
+  {
+    nome: "listas-de-ilustracoes-e-de-tabelas-abnt",
+    descricao: "o documento de prova em ABNT com as listas de ilustrações e de tabelas: cada lista um campo do Word pelo estilo da legenda, com o prefixo numa coluna e a página",
+    gabarito: () => gabaritoDo(comAsListas(pedidoDaProva("abnt.txt", {}))),
+  },
+  {
+    nome: "cronograma-abnt",
+    descricao: "o documento de prova em ABNT com um cronograma (um Quadro feito como tabela, 3n-4a): todos os fios, os meses centralizados e a fonte própria",
+    gabarito: () => gabaritoDo(comCronograma(pedidoDaProva("abnt.txt", {}))),
+  },
+  {
+    nome: "sumario-com-destaque-proprio-abnt",
+    descricao: "o documento de prova em ABNT com o título 1 em itálico “só este” (pendência 19): a entrada dele no sumário com o itálico, e as outras com o destaque do nível",
+    gabarito: () => gabaritoDo(comDestaqueProprio(pedidoDaProva("abnt.txt", {}))),
+  },
   {
     nome: "numerica-sobrescrita-abnt",
     descricao: "o documento de prova na ABNT numérica com o número sobrescrito: o número colado na palavra de antes, sem o espaço",
@@ -304,6 +332,25 @@ export function comOSumario(p: Pedido): Pedido {
   const { documento } = documentoDeProva();
   const sumario = documento.abertura.blocos.find((b) => b.tipo === "sumario")!;
   return { ...p, doc: { ...p.doc, abertura: { ...p.doc.abertura, blocos: [...p.doc.abertura.blocos, sumario] } } };
+}
+
+/** O pedido com as listas de ilustrações e de tabelas na Abertura. */
+export function comAsListas(p: Pedido): Pedido {
+  const blocos: Documento["abertura"]["blocos"] = [...p.doc.abertura.blocos, { tipo: "listaDeIlustracoes" }, { tipo: "listaDeTabelas" }];
+  return { ...p, doc: { ...p.doc, abertura: { ...p.doc.abertura, blocos } } };
+}
+
+/** O pedido com um cronograma de três etapas em seis meses depois do primeiro parágrafo. */
+export function comCronograma(p: Pedido): Pedido {
+  const cronograma = { ...cronogramaNovo([{ nome: "Revisão da literatura", de: 1, ate: 2 }, { nome: "Coleta", de: 3, ate: 4 }, { nome: "Escrita", de: 4, ate: 6 }], 6), id: "cronograma" };
+  const k = p.doc.blocos.findIndex((b) => b.tipo === "paragrafo") + 1;
+  return { ...p, doc: { ...p.doc, blocos: [...p.doc.blocos.slice(0, k), cronograma, ...p.doc.blocos.slice(k)] } };
+}
+
+/** O pedido com o primeiro título 1 em itálico "só este". */
+export function comDestaqueProprio(p: Pedido): Pedido {
+  const blocos = p.doc.blocos.map((b, k) => (k === p.doc.blocos.findIndex((x) => x.tipo === "titulo" && x.nivel === 1) && b.tipo === "titulo" ? { ...b, excecoes: { ...b.excecoes, destaque: "itálico" } } : b));
+  return { ...p, doc: { ...p.doc, blocos } };
 }
 
 /** O pedido com um apêndice que tem um título de nível 2 dentro. */

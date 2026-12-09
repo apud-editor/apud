@@ -13,7 +13,7 @@
 //   citacoes/enfase.ts, a mesma conta do PDF).
 // - A referência cruzada (decisão da 6a-2): um campo REF do Word, com o texto
 //   pronto ("Tabela 2") como resultado. O marcador fica na legenda da figura ou
-//   da tabela, que a 6b-2 escreve (`marcadorDaIlustracao`).
+//   da tabela, desde a 6b-2a (`marcadorDaIlustracao`; ilustracoes.ts).
 // - A nota da pessoa e a nota do Apud (o sistema de notas, 14d): uma nota de
 //   rodapé ou de fim do Word (6a-2b), com o conteúdo dela depois de uma
 //   tabulação (ABNT, sob a primeira letra) ou de um espaço (APA), o "só esta"

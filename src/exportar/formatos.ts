@@ -76,8 +76,7 @@ function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[]
   const forma = formaResolvida(modelo, doc.dados.idioma);
   const elementos = elementosQueSaem(doc, forma.modelo);
   const avisos: string[] = [];
-  // 6b-1c: o sumário e as folhas prontas em PDF saem; ficam as listas de ilustrações e de tabelas (6b-2).
-  if (elementos.some((e) => e.tipo === "listaDeIlustracoes" || e.tipo === "listaDeTabelas")) avisos.push("No Word, as listas de ilustrações e de tabelas saem como folhas vazias.");
+  // 6b-1c: o sumário e as folhas prontas em PDF saem; 6b-2a: as listas de ilustrações e de tabelas também.
   const imagens = new Map(imagensDoTrabalho(doc, forma.modelo).map((im) => [im.id, im]));
   const logos = new Set(
     elementos.flatMap((e) =>
@@ -92,6 +91,11 @@ function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[]
   const fundo = forma.modelo.dadosDaInstituicao?.imagemDeFundo;
   const aparece = onde === "todas as páginas" || onde === "só as páginas do texto" || (onde === "só a capa" && elementos.some((e) => e.tipo === "capa"));
   if (fundo && aparece && !saiNoWord(fundo.formato)) avisos.push("A imagem de fundo em SVG ainda não sai no Word.");
+  // 6b-2a: a figura em SVG deixa uma linha no lugar da imagem.
+  if (doc.blocos.some((b) => b.tipo === "figura" && imagens.get(b.imagem) && !saiNoWord(imagens.get(b.imagem)!.formato))) avisos.push("A figura em SVG ainda não sai no Word.");
+  // 6b-2a: o Word repete o cabeçalho da tabela na página seguinte, mas não sabe onde ela se divide para escrever a indicação.
+  const continua = doc.blocos.flatMap((b) => (b.tipo === "tabela" && b.linhas.length > b.cabecalho ? [forma.ilustracoes.doBloco(b).tabela?.continuidade] : [])).find(Boolean);
+  if (continua) avisos.push(`No Word, a tabela que passa de página repete o cabeçalho, mas não escreve “${continua.continua}”.`);
   return avisos;
 }
 
@@ -101,8 +105,8 @@ const saiNoWord = (formato: Imagem["formato"]) => !!tipoNoWord(formato) || forma
 /**
  * O que sai simplificado no formato, só quando o trabalho usa o recurso: uma
  * frase por recurso, na ordem em que aparecem. O PDF e o PDF/A só avisam de um
- * bloco que o conversor não conhece. A 6b-2 tira a linha das listas e as dos
- * blocos que ainda não saem no Word.
+ * bloco que o conversor não conhece. A 6b-2a tirou a linha das listas e as
+ * da figura e da tabela; a 6b-2b tira as dos blocos que ainda não saem no Word.
  */
 export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, modelo: ModeloResolvido): string[] {
   if (formato === "md") return avisosDoMarkdown(doc, modelo);

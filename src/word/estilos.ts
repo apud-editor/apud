@@ -33,7 +33,30 @@ export const ESTILOS = {
   chamadaDaNota: "FootnoteReference",
   notaDeFim: "EndnoteText",
   chamadaDaNotaDeFim: "EndnoteReference",
+  // 6b-2a: as figuras e as tabelas.
+  legendaDaIlustracao: "LegendaDaIlustracao",
+  legendaDaTabela: "LegendaDaTabela",
+  fonteDaIlustracao: "FonteDaIlustracao",
+  textoDaTabela: "TextoDaTabela",
+  imagem: "ImagemDaFigura",
+  indiceDeIlustracoes: "TableofFigures",
 } as const;
+
+/**
+ * Os nomes dos estilos da legenda (6b-2a): o campo da lista de todas as
+ * ilustrações juntas os procura pelo nome (o `\t` do campo TOC), e o Word
+ * guarda o nome de um estilo próprio igual em qualquer idioma.
+ */
+export const NOME_DA_LEGENDA_DA_ILUSTRACAO = "Legenda da ilustração";
+export const NOME_DA_LEGENDA_DA_TABELA = "Legenda da tabela";
+
+/**
+ * O nível que as entradas da lista de todas as ilustrações juntas ocupam no
+ * campo (6b-2a): o 9, que o sumário nunca usa (ele vai até o 5). Se o Word
+ * refizer a lista com o estilo do nível ("Sumário 9"), ela fica com a forma da
+ * lista, e não com a do sumário.
+ */
+export const NIVEL_DA_LISTA = 9;
 
 /**
  * O recuo das linhas seguintes de uma nota "sob a primeira letra" (ABNT,
@@ -110,6 +133,60 @@ function estilosDoSumario(forma: FormaResolvida): IParagraphStyleOptions[] {
       },
     };
   });
+}
+
+/**
+ * Os estilos das figuras e das tabelas (6b-2a): a legenda (uma para as
+ * ilustrações e outra para as tabelas, para a lista de todas as ilustrações
+ * juntas achar só as delas), com o destaque do número; a fonte e a nota, na
+ * letra e na entrelinha do rodapé; o texto das células; o parágrafo da imagem,
+ * em espaço simples; e as entradas das listas ("Índice de ilustrações"; o
+ * "Sumário 9" igual, para a lista de todas juntas).
+ */
+function estilosDasIlustracoes(forma: FormaResolvida): IParagraphStyleOptions[] {
+  const f = forma.ilustracoes;
+  const legenda = {
+    basedOn: "Normal",
+    next: "Normal",
+    run: marcasDoDestaque(f.destaqueDoNumero),
+    paragraph: {
+      alignment: alinhamento(f.legenda.alinhamentoDaIdentificacao),
+      indent: { firstLine: 0 },
+      spacing: { before: 0, after: 0, ...entrelinha(f.entrelinhaDaIdentificacao) },
+    },
+  };
+  const entrada = {
+    basedOn: "Normal",
+    next: "Normal",
+    paragraph: { alignment: AlignmentType.LEFT, indent: { firstLine: 0, left: 0 }, spacing: { before: 0, after: 0, ...entrelinha(forma.texto.entrelinha) } },
+  };
+  return [
+    { id: ESTILOS.legendaDaIlustracao, name: NOME_DA_LEGENDA_DA_ILUSTRACAO, quickFormat: true, ...legenda },
+    { id: ESTILOS.legendaDaTabela, name: NOME_DA_LEGENDA_DA_TABELA, quickFormat: true, ...legenda },
+    {
+      id: ESTILOS.fonteDaIlustracao,
+      name: "Fonte da ilustração",
+      basedOn: "Normal",
+      next: "Normal",
+      run: { size: meiosPontos(f.tamanhoDoRodape) },
+      paragraph: {
+        alignment: alinhamento(f.legenda.alinhamentoDaFonte),
+        indent: { firstLine: 0 },
+        spacing: { before: 0, after: 0, ...entrelinha(f.entrelinhaDoRodape) },
+      },
+    },
+    {
+      id: ESTILOS.textoDaTabela,
+      name: "Texto da tabela",
+      basedOn: "Normal",
+      next: ESTILOS.textoDaTabela,
+      run: mesmaMedida(f.tabela.tamanho, forma.texto.tamanho) ? {} : { size: meiosPontos(f.tabela.tamanho) },
+      paragraph: { alignment: AlignmentType.LEFT, indent: { firstLine: 0, left: 0 }, spacing: { before: 0, after: 0, ...entrelinha(f.tabela.entrelinha) } },
+    },
+    { id: ESTILOS.imagem, name: "Imagem", basedOn: "Normal", next: "Normal", paragraph: { indent: { firstLine: 0 }, spacing: { before: 0, after: 0, ...entrelinha(1) } } },
+    { id: ESTILOS.indiceDeIlustracoes, name: "table of figures", ...entrada },
+    { id: estiloDoSumario(NIVEL_DA_LISTA), name: `toc ${NIVEL_DA_LISTA}`, ...entrada },
+  ];
 }
 
 /** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele. */
@@ -225,6 +302,8 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined)
       // (o próprio do sumário ou o do título, como no PDF), a letra e a entrelinha do texto, alinhados à esquerda e,
       // com as entradas recuadas, um recuo a mais a cada nível.
       ...estilosDoSumario(forma),
+      // As figuras e as tabelas (6b-2a; o PDF: `identificacao`, typst.ts).
+      ...estilosDasIlustracoes(forma),
       // O cabeçalho e o rodapé (6b-1a): a letra do texto, sem recuo nem espaços, em espaço simples (as peças levam o tamanho delas).
       ...[
         { id: "Header", name: "header" },

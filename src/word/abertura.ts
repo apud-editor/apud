@@ -20,8 +20,9 @@
 //   `docx` preenche com os títulos do texto e os números das páginas que o
 //   paginador estima (word.ts); os estilos das entradas, em estilos.ts.
 //
-// As listas de ilustrações e de tabelas ficam folhas vazias até a 6b-2 (a
-// janela Exportar avisa).
+// - as listas de ilustrações e de tabelas (6b-2a): o rótulo e um campo do
+//   Word, que a `docx` preenche com as legendas e as páginas (como o sumário);
+//   listas.ts arruma as entradas depois de montar.
 
 import {
   AlignmentType,
@@ -52,9 +53,20 @@ import { LINHA_SIMPLES, emPontos } from "../forma/medidas";
 import { paginaDeTituloPropria } from "../forma/abertura";
 import { tituloEmOutroIdiomaNaFolha } from "../forma/pecas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
-import { idiomaDoApud } from "../modelos/idiomas";
+import { idiomaDoApud, palavraNoIdioma } from "../modelos/idiomas";
+import { entraNaListaDeIlustracoes, tituloDaListaDaEspecie, type NumeroDaIlustracao } from "../modelos/ilustracoes";
 import { corrido, type Escrita } from "./corrido";
-import { ESTILOS, espacoEmTwips, idiomaNoWord, marcasDoDestaque, NOME_DO_TITULO_SEM_NUMERO } from "./estilos";
+import {
+  ESTILOS,
+  espacoEmTwips,
+  idiomaNoWord,
+  marcasDoDestaque,
+  NIVEL_DA_LISTA,
+  NOME_DA_LEGENDA_DA_ILUSTRACAO,
+  NOME_DA_LEGENDA_DA_TABELA,
+  NOME_DO_TITULO_SEM_NUMERO,
+} from "./estilos";
+import { sequenciaDoRotulo } from "./ilustracoes";
 import { folhaEmFaixasNoWord, fracoesDaFolha, PIXELS_POR_CM, type ContextoDaFolha } from "./faixas";
 import { imagemNoWord, tamanhoNoArquivo } from "./imagens";
 import { entrelinha, twips, twipsDeCm, twipsDePontos } from "./medidas";
@@ -76,6 +88,8 @@ export interface ContextoDaAbertura extends ContextoDaFolha {
   escrita: Escrita;
   /** O espaço de cada fração das folhas em faixas (twips), pela posição do elemento (medicao.ts). */
   espacos?: Map<number, number>;
+  /** As figuras e tabelas numeradas (o rótulo da lista de uma espécie só). */
+  numeros?: NumeroDaIlustracao[];
 }
 
 /** O rótulo da norma (RESUMO, AGRADECIMENTOS) como título fora do sumário; em maiúsculas quando o título sem número as pede (como o PDF). */
@@ -132,10 +146,35 @@ export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaA
       return el.bloco.pdf ? prontaNoWord(el.bloco.pdf, "Página pronta", c) : { filhos: [{ children: [] }] };
     case "sumario":
       return { filhos: [rotulo(abertura.sumario.titulo, forma), sumarioNoWord(forma)] };
-    default:
-      // As listas de ilustrações e de tabelas (6b-2): a folha vazia.
-      return { filhos: [{ children: [] }] };
+    case "listaDeIlustracoes":
+    case "listaDeTabelas": {
+      const especie = el.tipo === "listaDeIlustracoes" ? el.especie : undefined;
+      const f = abertura.listas;
+      const titulo = especie ? palavraNoIdioma(forma.modelo, tituloDaListaDaEspecie(especie)) : el.tipo === "listaDeTabelas" ? f.tituloDasTabelas : f.tituloDasIlustracoes;
+      return { filhos: [rotulo(titulo, forma), listaNoWord(el.tipo === "listaDeTabelas", especie, c)] };
+    }
   }
+}
+
+/** O nome do controle em volta de cada lista (listas.ts o procura e o tira: a lista do Word é um campo solto). */
+export const NOME_DA_LISTA = "Lista do Apud";
+
+/**
+ * A lista de ilustrações ou a de tabelas (6b-2a): o campo TOC com as legendas
+ * do estilo delas (`\t`), que a `docx` preenche como o sumário. A de uma
+ * espécie só leva também o rótulo dela (`\c "Fotografia"`, o "Índice de
+ * ilustrações" do Word): listas.ts deixa nela só as legendas daquele rótulo e
+ * tira o `\t`. A de todas as ilustrações junta rótulos diferentes (Figura,
+ * Gráfico, Quadro), o que o `\c` não faz: ela fica pelo estilo da legenda.
+ */
+function listaNoWord(tabelas: boolean, especie: string | undefined, c: ContextoDaAbertura): TableOfContents {
+  const rotuloDaEspecie = especie ? c.numeros?.find((n) => entraNaListaDeIlustracoes(n, especie))?.rotulo : undefined;
+  return new TableOfContents(NOME_DA_LISTA, {
+    hyperlink: true,
+    stylesWithLevels: [{ styleName: tabelas ? NOME_DA_LEGENDA_DA_TABELA : NOME_DA_LEGENDA_DA_ILUSTRACAO, level: NIVEL_DA_LISTA }],
+    ...(rotuloDaEspecie ? { captionLabelIncludingNumbers: sequenciaDoRotulo(rotuloDaEspecie) } : {}),
+    tabLeader: c.forma.abertura.listas.ligacaoPontilhada ? LeaderType.DOT : LeaderType.NONE,
+  });
 }
 
 /**

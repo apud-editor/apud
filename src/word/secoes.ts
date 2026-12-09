@@ -59,6 +59,8 @@ export interface SecaoDoWord {
   semNotasDeFim?: boolean;
   /** A numeração das notas continua a da seção de cima (a seção da página em branco e a que vem depois dela). */
   continuaAsNotas?: boolean;
+  /** Uma coluna só, no texto em duas colunas: a figura ou a tabela que ocupa as duas (6b-2a). */
+  umaColuna?: boolean;
 }
 
 /** As notas de uma seção cortada no meio do capítulo (a página em branco): a numeração não recomeça nela. */
@@ -165,7 +167,7 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
         // 3n-1a (ideia 4): a numeração das linhas, do texto em diante (a Abertura e as notas não levam número).
         ...(texto && linhas ? { lineNumbers: { countBy: 1, restart: linhas.aCadaPagina ? LineNumberRestartFormat.NEW_PAGE : LineNumberRestartFormat.CONTINUOUS } } : {}),
         // 3n-1a (ideia 36): o texto em duas colunas; a Abertura numa só.
-        ...(texto && p.colunas.duas ? { column: { count: 2, space: twips(p.colunas.espaco), equalWidth: true } } : {}),
+        ...(texto && p.colunas.duas && !s.umaColuna ? { column: { count: 2, space: twips(p.colunas.espaco), equalWidth: true } } : {}),
         ...notas,
         ...(s.continuaAsNotas ? notasQueContinuam(notas) : {}),
         ...(s.vertical ? { verticalAlign: VERTICAL_NO_WORD[s.vertical] } : {}),

@@ -107,12 +107,9 @@ describe("o que sai simplificado", () => {
     expect(avisosDoFormato("pdfa", trabalhoComFichaEmPdf(), abnt.modelo)).toEqual([]);
   });
 
-  it("o Word avisa só de cada figura e tabela, que vêm na 6b-2: o sumário já sai (6b-1c)", () => {
+  it("o Word (6b-2a) escreve a figura e a tabela: do documento de prova, avisa só do “(continua)” da tabela, que ele não escreve", () => {
     const avisos = avisosDoFormato("docx", documentoDeProva().documento, abnt.modelo);
-    expect(avisos).toEqual([
-      "Um bloco do tipo “figura” (o 12º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
-      "Um bloco do tipo “tabela” (o 15º do texto) não sai no Word: esta versão do Apud ainda não sabe escrevê-lo.",
-    ]);
+    expect(avisos).toEqual(["No Word, a tabela que passa de página repete o cabeçalho, mas não escreve “(continua)”."]);
     // A linha das folhas vazias saiu: a capa, a folha de rosto e os resumos já saem.
     expect(avisos.join(" ")).not.toContain("folhas vazias no Word");
     // 6b-1a: o número das páginas e o cabeçalho já saem; sem Abertura nem figuras, nada a avisar.
@@ -120,15 +117,16 @@ describe("o que sai simplificado", () => {
     expect(avisosDoFormato("docx", semAbertura, abnt.modelo)).toEqual([]);
   });
 
-  it("o Word não avisa das folhas prontas em PDF (6b-1c: saem desenhadas), e avisa das listas de ilustrações e de tabelas", () => {
+  it("o Word não avisa das folhas prontas em PDF (6b-1c: saem desenhadas) nem das listas de ilustrações e de tabelas (6b-2a: saem)", () => {
     const comFicha = trabalhoComFichaEmPdf();
     const capa = comFicha.abertura.blocos.find((b) => b.tipo === "capa");
     if (capa?.tipo !== "capa") throw new Error("falta a capa");
     capa.pdf = "ficha-em-pdf";
     const avisos = avisosDoFormato("docx", comFicha, abnt.modelo);
     expect(avisos.join(" ")).not.toContain("PDF");
-    // O trabalho de teste tem as listas de ilustrações e de tabelas, que vêm na 6b-2.
-    expect(avisos).toContain("No Word, as listas de ilustrações e de tabelas saem como folhas vazias.");
+    // O trabalho de teste tem as listas de ilustrações e de tabelas, que saem desde a 6b-2a.
+    expect(comFicha.abertura.blocos.some((b) => b.tipo === "listaDeIlustracoes")).toBe(true);
+    expect(avisos.join(" ")).not.toContain("lista");
   });
 
   it("o Word (6b-1b) avisa da logo num formato que ele não aceita", () => {
@@ -147,6 +145,29 @@ describe("o que sai simplificado", () => {
       svg.formato = formato;
       expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("logo"))).toBe(false);
     }
+  });
+
+  it("o Word (6b-2a) avisa da figura em SVG, que deixa uma linha no lugar da imagem; a figura em PDF ou WEBP sai", () => {
+    const doc = structuredClone(documentoDeProva().documento);
+    const figura = doc.blocos.find((b) => b.tipo === "figura");
+    if (figura?.tipo !== "figura") throw new Error("falta a figura");
+    expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("SVG"))).toBe(false);
+    const svg: Imagem = { ...imagemEmPdf("Fluxo.svg"), id: "fluxo-em-svg", formato: "svg" };
+    doc.imagens.push(svg);
+    figura.imagem = svg.id;
+    expect(avisosDoFormato("docx", doc, abnt.modelo)).toContain("A figura em SVG ainda não sai no Word.");
+    for (const formato of ["pdf", "webp"] as const) {
+      svg.formato = formato;
+      expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("SVG"))).toBe(false);
+    }
+  });
+
+  it("o Word (6b-2a) avisa do “(continua)” só quando o modelo repete o título da tabela em cada página (ABNT, IBGE) e a tabela tem corpo", () => {
+    const doc = structuredClone(documentoDeProva().documento);
+    const apa = carregarNorma("apa.txt").modelo;
+    expect(avisosDoFormato("docx", doc, apa).some((a) => a.includes("continua"))).toBe(false);
+    for (const b of doc.blocos) if (b.tipo === "tabela") b.linhas = b.linhas.slice(0, b.cabecalho);
+    expect(avisosDoFormato("docx", doc, abnt.modelo).some((a) => a.includes("continua"))).toBe(false);
   });
 
   it("o Word (6b-1a) avisa dos números das linhas do lado direito, que saem à esquerda, só quando o modelo os pede ali", () => {
