@@ -86,6 +86,7 @@ describe("o menu Inserir (16d)", () => {
     aoAlternarPainel: nada,
     desfazer: nada,
     refazer: nada,
+    colar: nada,
     inserir: nada,
     ...p,
   });

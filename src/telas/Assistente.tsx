@@ -21,6 +21,7 @@ import {
   resumoDoAssistente,
   trabalhoNovo,
 } from "./trabalho";
+import type { ArquivoAberto } from "../trazer/texto/abrir";
 
 /** Os dados que um modelo preenche no assistente (decisão 5). */
 const CAMPOS_DO_MODELO = ["instituicao", "curso", "cidade"] as const;
@@ -30,6 +31,8 @@ interface Props {
   aoCancelar: () => void;
   /** O modelo já escolhido (o "Usar este modelo" da galeria, 4b-1). */
   modeloInicial?: ModeloResolvido;
+  /** O texto trazido de um arquivo (16a): o título vem sugerido, e o texto entra no trabalho novo. */
+  doArquivo?: ArquivoAberto;
 }
 
 const PASSOS = ["Tipo e modelo", "Dados", "Resumo"] as const;
@@ -42,7 +45,7 @@ function frasesDoQueLiga(tipo: TipoDeTrabalho, modelo: ModeloResolvido): string[
 }
 
 /** "Novo trabalho" em 3 passos: tipo e norma, dados, resumo (dá para pular). Nada é criado antes do último passo. */
-export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props) {
+export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArquivo }: Props) {
   const modelos = useModelos();
   // 16d: o esqueleto de texto ("Em branco" é o padrão) e o que a pessoa quer apagar.
   const esqueletos = useEsqueletos();
@@ -53,7 +56,7 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props
   const [modelo, setModelo] = useState<ModeloResolvido>(modeloInicial ?? abnt);
   // O que o modelo preencheu na última vez (instituição, curso, cidade): trocar de modelo troca só esses.
   const preenchidos = useRef<Partial<Record<(typeof CAMPOS_DO_MODELO)[number], string>>>({});
-  const [dados, setDados] = useState<DadosDoTrabalho>({ tipo: "disciplina", idioma: "pt-BR", titulo: "", autores: [""], ano: anoDeHoje() });
+  const [dados, setDados] = useState<DadosDoTrabalho>({ tipo: "disciplina", idioma: "pt-BR", titulo: doArquivo?.titulo ?? "", autores: [""], ano: anoDeHoje() });
   const [tentou, setTentou] = useState(false);
   const [textoDoResumo, setTextoDoResumo] = useState("");
   const [palavras, setPalavras] = useState("");
@@ -107,8 +110,12 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props
     criando.current = true;
     try {
       const resumo = comResumo ? resumoDoAssistente(dados.idioma, textoDoResumo, palavras) : null;
-      const esqueleto = [...esqueletos.doApud, ...esqueletos.daPessoa].find((e) => e.id === esqueletoEscolhido)?.esqueleto;
-      aoCriar(trabalhoNovo({ dados, resumo, esqueleto }, modelo));
+      // 16a: o trabalho que vem de um arquivo já tem texto; o esqueleto (16d) é para o que começa vazio.
+      if (doArquivo) aoCriar(trabalhoNovo({ dados, resumo, texto: { blocos: doArquivo.trazido.blocos, imagens: doArquivo.trazido.imagens } }, modelo));
+      else {
+        const esqueleto = [...esqueletos.doApud, ...esqueletos.daPessoa].find((e) => e.id === esqueletoEscolhido)?.esqueleto;
+        aoCriar(trabalhoNovo({ dados, resumo, esqueleto }, modelo));
+      }
     } catch (e) {
       criando.current = false;
       setErro(`Não consegui montar o trabalho: ${(e as Error).message}.`);
@@ -124,7 +131,7 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props
         <span className="barra" aria-hidden="true">
           /
         </span>
-        <span className="aviso">Novo trabalho</span>
+        <span className="aviso">{doArquivo ? `Novo trabalho a partir de “${doArquivo.nome}”` : "Novo trabalho"}</span>
       </header>
       <main className="painel">
         <div className="painel-conteudo assistente">
@@ -173,10 +180,15 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial }: Props
                   </fieldset>
                 </>
               )}
-              {/* 16d: o esqueleto de texto, separado do modelo: as seções entram no texto e a formatação continua sendo do modelo. */}
-              <h2 id="esqueleto-novo">Quer começar com um esqueleto?</h2>
-              <p className="dica-form">As seções de um tipo de trabalho, com uma orientação em cada uma. Não muda o modelo.</p>
-              <EscolhaDoEsqueleto disponiveis={esqueletos} escolhido={esqueletoEscolhido} aoEscolher={setEsqueletoEscolhido} comEmBranco aoApagar={setApagandoEsqueleto} />
+              {/* 16d: o esqueleto de texto, separado do modelo: as seções entram no texto e a formatação continua sendo do modelo.
+                  O trabalho que vem de um arquivo (16a) já tem texto: a escolha não aparece. */}
+              {!doArquivo && (
+                <>
+                  <h2 id="esqueleto-novo">Quer começar com um esqueleto?</h2>
+                  <p className="dica-form">As seções de um tipo de trabalho, com uma orientação em cada uma. Não muda o modelo.</p>
+                  <EscolhaDoEsqueleto disponiveis={esqueletos} escolhido={esqueletoEscolhido} aoEscolher={setEsqueletoEscolhido} comEmBranco aoApagar={setApagandoEsqueleto} />
+                </>
+              )}
               {/* 3n-4d: o idioma do trabalho já na hora de começar (a mesma lista das Configurações). */}
               <h2 id="idioma-novo">Em que idioma?</h2>
               <SeletorDoIdioma codigo={dados.idioma} aoMudar={(idioma) => setDados({ ...dados, idioma })} />

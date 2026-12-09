@@ -7411,3 +7411,63 @@ body.arrastando-divisa * {
 .aviso-de-exportar p {
   margin: 0;
 }
+
+/* 16a: o aviso do colar ("Ver o que não veio") e a conferência do que veio de fora (o colar e
+   "Novo trabalho a partir de um arquivo"). A lista rola dentro da janela quando é longa. */
+.faixa-do-colar > span {
+  flex: 1;
+  min-width: 0;
+}
+.faixa-do-colar > button + button {
+  margin-left: var(--esp-8);
+}
+.janela-conferencia {
+  width: min(600px, 100%);
+  max-height: calc(100vh - 10vh);
+}
+.conferencia-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-14);
+  min-height: 0;
+  overflow-y: auto;
+}
+.conferencia-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+.conferencia-numeros {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--esp-6);
+}
+.conferencia-numeros li {
+  padding: var(--esp-2) var(--esp-10);
+  border: 1px solid var(--chip-borda);
+  border-radius: var(--canto-10);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  font-size: var(--letra-13);
+}
+.conferencia-linhas {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  font-size: var(--letra-13-5);
+}
+.conferencia-quantas {
+  color: var(--tinta-suave);
+}
+.conferencia-ocorrencias {
+  margin: var(--esp-2) 0 0;
+  padding-left: var(--esp-18);
+  color: var(--tinta-suave);
+  font-size: var(--letra-12-5);
+}

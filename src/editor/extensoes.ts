@@ -36,7 +36,9 @@ import { ListasNoTexto } from "./listas-no-texto";
 import { ControleDaEdicaoDaCitacao, pedirEdicao } from "./edicao-da-citacao";
 import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
-import { citacaoSelecionada, colagemDoApud } from "./citar";
+import { citacaoSelecionada } from "./citar";
+import { colarDoApud } from "./colar";
+import type { Conferencia } from "../trazer/texto/tradutor";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
 import { nosDaEpigrafe } from "./epigrafe";
 import { DicasDasSecoes, dicaDoParagrafo } from "./dica-da-secao";
@@ -52,73 +54,9 @@ import { foraDaNormaNosBlocos } from "./fora-da-norma";
 import { notaDoQuadroNoTexto } from "./nota-do-quadro";
 import { destaqueDosBlocos } from "./destaque";
 import { agendarOCartao, conteudoDoCartao, esconderOCartao } from "./cartao-da-citacao";
-import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
 
-// ---------------------------------------------------------------------------
-// Colar como texto simples (decisão da versão 1). A exceção é o que foi
-// copiado do próprio Apud com citações: aí as citações vêm junto.
-
-/** Divide o texto colado em parágrafos: cada quebra de linha é um parágrafo novo. */
-export function paragrafosColados(texto: string): string[] {
-  return texto
-    .replace(/\r\n?/g, "\n")
-    .split("\n")
-    .map((l) => l.replace(/[\t ]+/g, " ").replace(/ {2,}/g, " ").trim())
-    .filter(Boolean);
-}
-
-const ColarSemFormatacao = Extension.create({
-  name: "colarSemFormatacao",
-  // Antes do colar da tabela (prosemirror-tables), que também quer a colagem
-  // quando o cursor está numa tabela: a planilha tem de passar por aqui primeiro.
-  priority: 1000,
-  addProseMirrorPlugins() {
-    const editor = this.editor;
-    return [
-      new Plugin({
-        key: new PluginKey("colarSemFormatacao"),
-        props: {
-          handlePaste: (_view, event) => {
-            // Trecho copiado do Apud: o editor cola como está, com as citações.
-            if (colagemDoApud(event.clipboardData?.getData("text/html") ?? "")) return false;
-            // Planilha (Excel, Calc, tabela do Word): dentro de uma tabela, preenche a grade; num parágrafo vazio, cria a tabela.
-            // Só vale se o que foi copiado é uma tabela: texto comum com Tab não é planilha.
-            const planilha = planilhaColada(
-              event.clipboardData?.getData("text/plain") ?? "",
-              event.clipboardData?.getData("text/html") ?? "",
-            );
-            const estado = editor.state;
-            const naGrade = cursorNaGrade(estado);
-            if (planilha) {
-              const tr = naGrade ? colarNaGrade(estado, planilha) : tabelaDaPlanilha(estado, planilha);
-              if (tr) {
-                editor.view.dispatch(tr);
-                return true;
-              }
-            }
-            const partes = paragrafosColados(event.clipboardData?.getData("text/plain") ?? "");
-            if (partes.length === 0) return true; // sem texto (uma imagem, por exemplo): ignora
-            // A célula da tabela tem um parágrafo só: vários viram uma linha só, na própria célula.
-            const conteudo =
-              partes.length === 1 || naGrade
-                ? { type: "text", text: partes.join(" ") }
-                : partes.map((p) => ({ type: "paragraph", content: [{ type: "text", text: p }] }));
-            editor.chain().focus().insertContent(conteudo).run();
-            return true;
-          },
-          // Texto arrastado de fora também entra sem formatação.
-          handleDrop: (_view, event, _slice, moved) => {
-            if (moved) return false;
-            const partes = paragrafosColados(event.dataTransfer?.getData("text/plain") ?? "");
-            if (partes.length === 0) return false;
-            editor.chain().focus().insertContent(partes.join(" ")).run();
-            return true;
-          },
-        },
-      }),
-    ];
-  },
-});
+// O colar (16a) mora em colar.ts: o Ctrl+V traz a estrutura, e o Ctrl+Shift+V cola só o texto.
+export { paragrafosColados } from "./colar";
 
 // ---------------------------------------------------------------------------
 // Listas mais fáceis de apagar e de sair
@@ -254,6 +192,8 @@ export class ControleDaBarra {
   private escolher: ((t: TipoDeBloco) => void) | null = null;
   /** Quem atende os blocos que precisam de uma pergunta (a tela do editor). */
   aoPedir: ((o: NonNullable<TipoDeBloco["pedir"]>) => void) | null = null;
+  /** Quem mostra o aviso do que não veio ao colar (16a; a tela do editor). */
+  aoColar: ((c: Conferencia) => void) | null = null;
 
   ouvir = (f: () => void) => {
     this.ouvintes.add(f);
@@ -941,7 +881,7 @@ export function extensoesDoApud(
         }
       },
     }),
-    ColarSemFormatacao,
+    colarDoApud({ imagens: () => controles?.imagens, aoColar: () => controle.aoColar }),
     ListasFaceis,
     barraDeBlocos(controle),
     arrobaRapido(rapido.arroba, janela),

@@ -55,6 +55,10 @@ import { ATALHO_DA_ESTRUTURA, ehAtalhoDaEstrutura, gravarEstruturaRecolhida, ler
 import { Icone, type NomeDoIcone } from "./icones";
 import { ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type EstadoDoArroba, type ItemDoArroba, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
+import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
+import { fraseDoColar } from "../trazer/texto/conferencia";
+import { colarNoEditor, lerAreaDeTransferencia } from "./colar";
+import type { Conferencia } from "../trazer/texto/tradutor";
 import { resumoDaReferencia } from "../referencias/lista";
 import { abrirReferenciaNoCursor, alvoComIdentificador, ControleDaReferenciaCruzada, SINAL_DA_REFERENCIA, type AlvosDeFora, type ItemDaReferencia } from "./referencia-cruzada";
 import { ReferenciasCruzadasNoTexto } from "./partes";
@@ -200,6 +204,9 @@ export default function Editor({
   const imagens = useMemo(() => imagensDadas ?? new ImagensNoEditor(() => [], () => {}), [imagensDadas]);
   const controlesDosNos = useMemo<ControlesDosNos>(() => ({ imagens, nota: notaCtl }), [imagens, notaCtl]);
   const [problemaDaImagem, setProblemaDaImagem] = useState<string | null>(null);
+  // O que não veio ao colar (16a): o aviso curto e, se a pessoa pedir, a lista.
+  const [colado, setColado] = useState<Conferencia | null>(null);
+  const [vendoColado, setVendoColado] = useState(false);
   /** Foto grande leva alguns segundos para ser preparada: a tela avisa. */
   const [preparandoImagem, setPreparandoImagem] = useState(false);
   const [blocos, setBlocos] = useState(inicial);
@@ -336,6 +343,19 @@ export default function Editor({
     acertar();
     return titulos.ouvir(acertar);
   }, [editor, titulos]);
+
+  // Depois de colar (16a): o número escrito nos títulos colados sai, como ao abrir, e o aviso mostra o que não veio.
+  useEffect(() => {
+    if (!editor) return;
+    controle.aoColar = (c) => {
+      const tr = titulos.modelo && tirarNumerosEscritos(editor.state, titulos.modelo);
+      if (tr) editor.view.dispatch(tr);
+      setColado(fraseDoColar(c) ? c : null);
+    };
+    return () => {
+      controle.aoColar = null;
+    };
+  }, [editor, controle, titulos]);
 
   // O texto das citações na norma: monta a primeira vez ao abrir e depois a cada pausa.
   useEffect(() => {
@@ -492,6 +512,15 @@ export default function Editor({
     comandos.current = {
       desfazer: () => void editor.chain().focus().undo().run(),
       refazer: () => void editor.chain().focus().redo().run(),
+      colar: (soTexto) => {
+        void lerAreaDeTransferencia().then((dados) => {
+          if (editor.isDestroyed) return;
+          if (!dados) return setProblemaDaImagem("O Windows não deixou o Apud ler o que foi copiado. Use Ctrl+V (ou Ctrl+Shift+V, só o texto).");
+          editor.commands.focus();
+          // O que veio do Apud o próprio editor cola, como no Ctrl+V.
+          if (!colarNoEditor(editor, { ...dados, soTexto }, { imagens: () => imagens, aoColar: () => controle.aoColar }).tratado) editor.view.pasteHTML(dados.html);
+        });
+      },
       inserir: (o) => {
         if (o === "quebra") inserirQuebra(editor);
         else if (o === "espaco") editor.chain().focus().inserirEspaco().run();
@@ -579,6 +608,27 @@ export default function Editor({
             Fechar
           </button>
         </div>
+      )}
+      {colado && (
+        <div className="faixa-aviso faixa-info faixa-do-colar" role="status">
+          <span>{fraseDoColar(colado)}</span>
+          <button type="button" className="btn" onClick={() => setVendoColado(true)}>
+            Ver o que não veio
+          </button>
+          <button type="button" className="btn" onClick={() => setColado(null)}>
+            Fechar
+          </button>
+        </div>
+      )}
+      {colado && vendoColado && (
+        <JanelaDoQueNaoVeio
+          conferencia={colado}
+          aoFechar={() => {
+            setVendoColado(false);
+            setColado(null);
+            editor?.commands.focus();
+          }}
+        />
       )}
       <AvisosDoTexto citacoes={citacoes} editor={editor} />
       <div className="colunas">

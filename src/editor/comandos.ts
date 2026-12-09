@@ -9,6 +9,8 @@ export type PedidoDeInsercao = "imagem" | "tabela" | "quadro" | "cronograma" | "
 export interface ComandosDoEditor {
   desfazer: () => void;
   refazer: () => void;
+  /** Cola o que está na área de transferência (16a): com a estrutura ou só o texto. */
+  colar: (soTexto: boolean) => void;
   inserir: (o: PedidoDeInsercao) => void;
   /** Sem referências cadastráveis a tela não tem "Citar @". */
   podeCitar: boolean;

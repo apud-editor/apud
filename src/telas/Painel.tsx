@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { armazenamento, partesDoArquivo, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
+import ConferenciaDoArquivo from "./ConferenciaDoArquivo";
+import { EXTENSOES_PARA_ABRIR, type ArquivoAberto } from "../trazer/texto/abrir";
+import { escolherArquivo } from "../editor/imagens";
 import SeletorDeTema from "../tema/SeletorDeTema";
 import { FavoApagado, Logo, AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
@@ -75,7 +78,9 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   const [pasta, setPasta] = useState("");
   const [problema, setProblema] = useState<string | null>(null);
   // O assistente aberto, com o modelo já escolhido quando veio do "Usar este modelo" da galeria.
-  const [assistente, setAssistente] = useState<{ modelo?: ModeloResolvido } | null>(null);
+  const [assistente, setAssistente] = useState<{ modelo?: ModeloResolvido; doArquivo?: ArquivoAberto } | null>(null);
+  // "Novo trabalho a partir de um arquivo" (16a): o arquivo escolhido, enquanto a conferência está aberta.
+  const [arquivoDeFora, setArquivoDeFora] = useState<File | null>(null);
   const [sobre, setSobre] = useState(false);
   // As abas do alto (4b-1, do protótipo): os trabalhos e a galeria dos modelos.
   const [aba, setAba] = useState<"trabalhos" | "modelos" | "biblioteca">(abaInicial ?? "trabalhos");
@@ -256,7 +261,11 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
     { tipo: "acao", id: "desfazer", rotulo: "Desfazer a pasta…", aoEscolher: () => setJanela({ tipo: "desfazer", pasta: p }) },
   ];
 
-  if (assistente) return <Assistente modeloInicial={assistente.modelo} aoCriar={criarTrabalho} aoCancelar={() => setAssistente(null)} />;
+  if (assistente) return <Assistente modeloInicial={assistente.modelo} doArquivo={assistente.doArquivo} aoCriar={criarTrabalho} aoCancelar={() => setAssistente(null)} />;
+
+  const escolherArquivoDeFora = () => {
+    void escolherArquivo(EXTENSOES_PARA_ABRIR, async (f) => f).then((f) => f && setArquivoDeFora(f));
+  };
 
   return (
     <div className="tela">
@@ -320,10 +329,23 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
                 Abrir a pasta
               </button>
             )}
+            <button type="button" className="btn grande" onClick={escolherArquivoDeFora}>
+              A partir de um arquivo…
+            </button>
             <button type="button" className="btn grande primario" onClick={() => setAssistente({})}>
               Novo trabalho
             </button>
           </div>
+          {arquivoDeFora && (
+            <ConferenciaDoArquivo
+              arquivo={arquivoDeFora}
+              aoCancelar={() => setArquivoDeFora(null)}
+              aoContinuar={(doArquivo) => {
+                setArquivoDeFora(null);
+                setAssistente({ doArquivo });
+              }}
+            />
+          )}
 
           {problema && (
             <div className="faixa-erro caixa" role="alert">

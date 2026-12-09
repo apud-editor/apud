@@ -21,6 +21,12 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 ## 3n, o conversor e as telas que a 3n-4a, a 3n-1a, a 3n-1b, a 3n-4b, a 3n-2a, a 3n-2b, a 3n-2c, a 3n-4c, a 3n-3a, a 3n-3b e a 3n-4d deixaram
 1. **O cronograma só numera os meses** (3n-4a): o cabeçalho é 1, 2, 3… (a pessoa troca por "jan", "fev"… como em qualquer quadro). Um mês inicial ("a partir de março de 2027") entraria como melhoria, se fizer falta no uso. A janela vai até 24 meses.
 
+## 16, trazer de outros programas (o que a 16a deixou)
+1. **Os exemplos de verdade do Word e do Google Docs** (16a): `testes/colar/word.html` e `google-docs.html` foram refeitos à mão no formato deles (daqui não dá para copiar do Word). O Francisco grava os de verdade com `testes/colar/capturar.html` (guia em `testes/colar/LEIA-ME.md`), e eles entram no lugar dos refeitos, com os testes ajustados ao que mudar.
+2. **A imagem colada do Word e a da internet** (16a): o Word põe na área de transferência só o caminho de um arquivo temporário (`file:///…/clip_image002.png`), e o Google Docs, um endereço da internet. Hoje as duas ficam em "não veio" ("Imagem (insira pela Figura)"). O programa instalado poderia ler o arquivo temporário pelo Tauri logo depois do colar; a da internet pede uma busca, com aviso. Ver junto com a 16b, que lê as imagens de dentro do .docx.
+3. **As sugestões da 16f, vistas nos exemplos da 16a:** a legenda e a fonte da tabela e da figura em parágrafos próprios ("Tabela 1 – …" antes da tabela, "Fonte: …" depois), o título feito à mão (só negrito), o título do trabalho repetido no começo do texto e as citações escritas ("(Silva, 2020)"). A conferência já tem o lugar (`Conferencia.sugestoes`, src/trazer/texto/tradutor.ts, e o grupo "Sugestões" de src/telas/ConferenciaDoTexto.tsx).
+4. **O colar na janela da nota e nos campos de parágrafos da Abertura** (16a): continuam com o colar do próprio editor (o negrito, o itálico e o sobrescrito vêm; a porta de entrada e o aviso do que não veio, não). Se fizer falta, o colar da 16a entra neles com o tradutor limitado ao que o campo aceita.
+
 ## Polimento (decisão 26; desde a decisão 39, só o acabamento do que já existe)
 1. **A janela "o modelo mudou" mostra só a nota da revisão mais nova** (5c-2). Quando o trabalho pula várias revisões, as das intermediárias não aparecem. Ver se falta um "ver as anteriores".
 2. **Os endereços da janela "Sobre o Apud" são texto para copiar** (5a). Para abrir o navegador, o Tauri precisaria do plugin "opener", que o programa não tem.

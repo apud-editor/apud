@@ -31,6 +31,7 @@ function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
     aoAlternarPainel: nada,
     desfazer: nada,
     refazer: nada,
+    colar: nada,
     inserir: nada,
     ...p,
   };
@@ -74,9 +75,19 @@ describe("menus do cabeçalho", () => {
     expect(exportar).toMatchObject({ tipo: "acao", desativado: true, rotulo: "Exportar…", atalho: "Alt+E" });
   });
 
-  it("Editar: desfazer e refazer, com os atalhos que já valem", () => {
-    const itens = montarMenus(contexto())[1].itens;
-    expect(itens.map((i) => (i as { atalho?: string }).atalho)).toEqual(["Ctrl+Z", "Ctrl+Y"]);
+  it("Editar: desfazer, refazer, colar e colar só o texto (16a), com os atalhos que já valem", () => {
+    const itens = montarMenus(contexto())[1].itens.filter((i) => i.tipo === "acao");
+    expect(itens.map((i) => (i as { atalho?: string }).atalho)).toEqual(["Ctrl+Z", "Ctrl+Y", "Ctrl+V", "Ctrl+Shift+V"]);
+    expect(rotulos(itens)).toEqual(["Desfazer", "Refazer", "Colar", "Colar só o texto"]);
+  });
+
+  it("Editar › Colar só o texto pede o colar sem a estrutura", () => {
+    const colar = vi.fn();
+    const itens = montarMenus(contexto({ colar }))[1].itens;
+    const item = (id: string) => itens.find((i) => i.id === id) as { aoEscolher: () => void };
+    item("colar").aoEscolher();
+    item("colar-so-o-texto").aoEscolher();
+    expect(colar.mock.calls).toEqual([[false], [true]]);
   });
 
   it("Inserir: figura, tabela, quadro (3l-2), cronograma (3n-4a), nota, referência cruzada, lista de referências, índice remissivo (3n-4c-2), o idioma do trecho (3n-4d), quebra e as partes; a citação só se puder citar", () => {
