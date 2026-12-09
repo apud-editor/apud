@@ -1,0 +1,47 @@
+// Esqueleto do Apud: TCC (monografia).
+// A ordem segue a NBR 14724 (elementos textuais: introdução, desenvolvimento e conclusão). A capa, a folha
+// de rosto, o resumo, o sumário e as outras partes antes do texto ficam na Abertura; os apêndices e os
+// anexos entram pelo menu Inserir.
+
+esqueleto: TCC (monografia)
+descrição: Para o trabalho de conclusão de curso, com referencial, método, resultados e conclusão.
+ordem: 6
+
+# Introdução
+
+## Contexto e problema
+> Apresente o tema, o contexto e a pergunta que o trabalho quer responder.
+
+## Objetivos
+> Escreva um objetivo geral e os objetivos específicos, cada um começando com um verbo no infinitivo.
+
+## Justificativa
+> Explique por que o tema importa e o que o trabalho traz de novo.
+
+# Referencial teórico
+> Reúna os autores e conceitos que sustentam o trabalho, organizados por assunto.
+
+# Metodologia
+
+## Tipo de pesquisa
+> Diga se a pesquisa é qualitativa, quantitativa ou mista, e por que esse caminho serve ao seu objetivo.
+
+## Participantes ou material
+> Diga quem ou o que foi estudado, quantos eram e como foram escolhidos.
+
+## Instrumentos e procedimentos
+> Descreva como os dados foram reunidos, passo a passo.
+
+## Análise dos dados
+> Diga como os dados foram analisados.
+
+## Cuidados éticos
+> Registre o consentimento, o sigilo e a aprovação do comitê de ética, quando a pesquisa envolve pessoas.
+
+# Resultados e discussão
+> Mostre o que foi encontrado e interprete, comparando com o referencial teórico. Tabelas e figuras entram pelo menu Inserir.
+
+# Considerações finais
+> Responda ao objetivo da Introdução, diga os limites do trabalho e o que pode vir depois.
+
+@referências

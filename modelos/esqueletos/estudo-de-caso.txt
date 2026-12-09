@@ -1,0 +1,47 @@
+// Esqueleto do Apud: Estudo de caso.
+// As seções seguem o costume da Psicologia e da Saúde: o caso é apresentado com cuidado ético, e a
+// discussão liga o caso à teoria. A Introdução e as Considerações finais seguem a NBR 6022 e a NBR 14724.
+// O guia deste formato está em src/esqueletos/esqueleto.ts.
+
+esqueleto: Estudo de caso
+descrição: Para contar e analisar um caso, do jeito da Psicologia e da Saúde.
+ordem: 1
+
+# Introdução
+> Apresente o caso, diga por que ele merece ser estudado e o que o texto vai mostrar.
+
+# Referencial teórico
+> Reúna a teoria que ajuda a entender o caso, citando os autores que você usou.
+
+# Método
+
+## Tipo de estudo
+> Diga que é um estudo de caso e por que esse jeito de pesquisar combina com o seu objetivo.
+
+## Participante e contexto
+> Descreva quem é o participante e onde o caso aconteceu, sem dados que identifiquem a pessoa.
+
+## Procedimentos
+> Conte como os dados foram reunidos: entrevistas, observações, prontuário, quantos encontros e por quanto tempo.
+
+## Cuidados éticos
+> Registre o consentimento, o sigilo (nome fictício) e a aprovação do comitê de ética, quando houver.
+
+# Apresentação do caso
+
+## Identificação e queixa
+> Apresente o participante com nome fictício, idade, ocupação e o motivo da procura.
+
+## História e contexto
+> Conte a história relevante: família, saúde, trabalho, relações e o que levou à queixa.
+
+## Intervenção ou acompanhamento
+> Descreva o que foi feito, em que ordem e com que resultados, sem opinar ainda.
+
+# Discussão
+> Compare o caso com a teoria do referencial e mostre o que ele confirma, contradiz ou acrescenta.
+
+# Considerações finais
+> Resuma o que o caso ensina, diga os limites do estudo e o que pode vir depois.
+
+@referências

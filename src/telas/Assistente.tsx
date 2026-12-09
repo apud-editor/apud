@@ -6,6 +6,10 @@ import { descricaoDoModeloDoApud, linhasDoCartao } from "../modelos/galeria";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { useModelos } from "./modelos-disponiveis";
 import CamposDosDados from "./CamposDosDados";
+import EscolhaDoEsqueleto, { EM_BRANCO } from "./EscolhaDoEsqueleto";
+import { JanelaDeApagarEsqueleto } from "./JanelasDosEsqueletos";
+import { lojaDeEsqueletos, useEsqueletos } from "./esqueletos-disponiveis";
+import type { EsqueletoDisponivel } from "../esqueletos/esqueleto";
 import SeletorDoIdioma from "./SeletorDoIdioma";
 import { Logo } from "../marca/Marca";
 import {
@@ -43,6 +47,10 @@ function frasesDoQueLiga(tipo: TipoDeTrabalho, modelo: ModeloResolvido): string[
 /** "Novo trabalho" em 3 passos: tipo e norma, dados, resumo (dá para pular). Nada é criado antes do último passo. */
 export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArquivo }: Props) {
   const modelos = useModelos();
+  // 16d: o esqueleto de texto ("Em branco" é o padrão) e o que a pessoa quer apagar.
+  const esqueletos = useEsqueletos();
+  const [esqueletoEscolhido, setEsqueletoEscolhido] = useState(EM_BRANCO);
+  const [apagandoEsqueleto, setApagandoEsqueleto] = useState<EsqueletoDisponivel | null>(null);
   const abnt = useMemo(() => modeloEmbutido("ABNT"), []);
   const [passo, setPasso] = useState(0);
   const [modelo, setModelo] = useState<ModeloResolvido>(modeloInicial ?? abnt);
@@ -102,8 +110,12 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
     criando.current = true;
     try {
       const resumo = comResumo ? resumoDoAssistente(dados.idioma, textoDoResumo, palavras) : null;
-      const texto = doArquivo ? { blocos: doArquivo.trazido.blocos, imagens: doArquivo.trazido.imagens } : undefined;
-      aoCriar(trabalhoNovo({ dados, resumo, ...(texto ? { texto } : {}) }, modelo));
+      // 16a: o trabalho que vem de um arquivo já tem texto; o esqueleto (16d) é para o que começa vazio.
+      if (doArquivo) aoCriar(trabalhoNovo({ dados, resumo, texto: { blocos: doArquivo.trazido.blocos, imagens: doArquivo.trazido.imagens } }, modelo));
+      else {
+        const esqueleto = [...esqueletos.doApud, ...esqueletos.daPessoa].find((e) => e.id === esqueletoEscolhido)?.esqueleto;
+        aoCriar(trabalhoNovo({ dados, resumo, esqueleto }, modelo));
+      }
     } catch (e) {
       criando.current = false;
       setErro(`Não consegui montar o trabalho: ${(e as Error).message}.`);
@@ -168,6 +180,15 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
                   </fieldset>
                 </>
               )}
+              {/* 16d: o esqueleto de texto, separado do modelo: as seções entram no texto e a formatação continua sendo do modelo.
+                  O trabalho que vem de um arquivo (16a) já tem texto: a escolha não aparece. */}
+              {!doArquivo && (
+                <>
+                  <h2 id="esqueleto-novo">Quer começar com um esqueleto?</h2>
+                  <p className="dica-form">As seções de um tipo de trabalho, com uma orientação em cada uma. Não muda o modelo.</p>
+                  <EscolhaDoEsqueleto disponiveis={esqueletos} escolhido={esqueletoEscolhido} aoEscolher={setEsqueletoEscolhido} comEmBranco aoApagar={setApagandoEsqueleto} />
+                </>
+              )}
               {/* 3n-4d: o idioma do trabalho já na hora de começar (a mesma lista das Configurações). */}
               <h2 id="idioma-novo">Em que idioma?</h2>
               <SeletorDoIdioma codigo={dados.idioma} aoMudar={(idioma) => setDados({ ...dados, idioma })} />
@@ -215,6 +236,17 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
             <p className="erro-form" role="alert">
               {erro}
             </p>
+          )}
+          {apagandoEsqueleto && (
+            <JanelaDeApagarEsqueleto
+              nome={apagandoEsqueleto.esqueleto.nome}
+              aoCancelar={() => setApagandoEsqueleto(null)}
+              aoConfirmar={async () => {
+                await lojaDeEsqueletos().apagar(apagandoEsqueleto);
+                if (esqueletoEscolhido === apagandoEsqueleto.id) setEsqueletoEscolhido(EM_BRANCO);
+                setApagandoEsqueleto(null);
+              }}
+            />
           )}
 
           <div className="acoes-form acoes-assistente">

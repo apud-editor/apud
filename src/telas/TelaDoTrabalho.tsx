@@ -17,6 +17,10 @@ import {
   type ObraSemCitacao,
   type Referencia,
 } from "../documento/modelo";
+import { esqueletoDoTrabalho, type EsqueletoDisponivel } from "../esqueletos/esqueleto";
+import { JanelaDeApagarEsqueleto, JanelaDeSalvarComoEsqueleto, JanelaDoEsqueleto } from "./JanelasDosEsqueletos";
+import { lojaDeEsqueletos, useEsqueletos } from "./esqueletos-disponiveis";
+import Janela from "./Janela";
 import { armazenamento, nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { motorDoWord } from "../word/motor-do-word";
 import { escreverArquivo, type Trabalho } from "../arquivos/formato";
@@ -512,6 +516,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modelos, nomeDaNorma]);
   const [salvarComoModelo, setSalvarComoModelo] = useState(false);
+  // 16d: os esqueletos de texto. "escolher" abre a janela do Inserir › Esqueleto; "salvar" guarda os títulos do trabalho.
+  const esqueletos = useEsqueletos();
+  const [janelaDoEsqueleto, setJanelaDoEsqueleto] = useState<"escolher" | "salvar" | null>(null);
+  const [apagandoEsqueleto, setApagandoEsqueleto] = useState<EsqueletoDisponivel | null>(null);
   // "O modelo mudou" (4b-3): a pergunta que veio ao abrir, a janela aberta e o aviso do que foi decidido.
   const [modeloMudou, setModeloMudou] = useState(perguntaDoModelo);
   const [mudouAberta, setMudouAberta] = useState(false);
@@ -929,6 +937,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               norma: modeloAtual.current.identificacao.id,
               modelos: opcoes,
               aoSalvarComoModelo: () => setSalvarComoModelo(true),
+              aoEscolherEsqueleto: () => setJanelaDoEsqueleto("escolher"),
+              aoSalvarComoEsqueleto: () => setJanelaDoEsqueleto("salvar"),
               temaEscolhido,
               painelAberto: painel,
               podeCitar: true,
@@ -1175,6 +1185,59 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
           aoMudarOpcoesDoMarkdown={gravarOpcoesDoMarkdown}
           aoSalvar={(f, markdown) => void exportar(f, markdown)}
           aoFechar={fecharExportar}
+        />
+      )}
+      {janelaDoEsqueleto === "escolher" && (
+        <JanelaDoEsqueleto
+          disponiveis={esqueletos}
+          textoSemNada={comandos.current?.textoSemNada() ?? true}
+          aoCancelar={() => setJanelaDoEsqueleto(null)}
+          aoApagar={(e) => setApagandoEsqueleto(e)}
+          aoPor={(esqueleto, modo) => {
+            setJanelaDoEsqueleto(null);
+            comandos.current?.inserirEsqueleto(esqueleto, modo);
+          }}
+        />
+      )}
+      {janelaDoEsqueleto === "salvar" &&
+        (() => {
+          const guardaveis = esqueletoDoTrabalho(lerDocumento.current().blocos, "Esqueleto");
+          if ("erro" in guardaveis) {
+            return (
+              <Janela idDoTitulo="titulo-do-esqueleto-vazio" titulo="Salvar como esqueleto" aoFechar={() => setJanelaDoEsqueleto(null)} classe="janela-do-nome">
+                <p className="dica-form">{guardaveis.erro}</p>
+                <div className="troca-botoes">
+                  <button type="button" className="btn primario" onClick={() => setJanelaDoEsqueleto(null)}>
+                    Entendi
+                  </button>
+                </div>
+              </Janela>
+            );
+          }
+          const secoes = guardaveis.esqueleto.itens.filter((i) => i.tipo === "secao");
+          return (
+            <JanelaDeSalvarComoEsqueleto
+              disponiveis={esqueletos}
+              resumo={{ secoes: secoes.length, orientacoes: secoes.filter((i) => i.tipo === "secao" && i.dica).length }}
+              aoCancelar={() => setJanelaDoEsqueleto(null)}
+              aoSalvar={async (nome) => {
+                const r = esqueletoDoTrabalho(lerDocumento.current().blocos, nome);
+                if ("erro" in r) throw new Error(r.erro);
+                const guardado = await lojaDeEsqueletos().criar(r.esqueleto);
+                setJanelaDoEsqueleto(null);
+                setAvisoDoModelo(`O esqueleto “${guardado.esqueleto.nome}” foi guardado. Ele aparece no Novo trabalho e em Inserir › Esqueleto.`);
+              }}
+            />
+          );
+        })()}
+      {apagandoEsqueleto && (
+        <JanelaDeApagarEsqueleto
+          nome={apagandoEsqueleto.esqueleto.nome}
+          aoCancelar={() => setApagandoEsqueleto(null)}
+          aoConfirmar={async () => {
+            await lojaDeEsqueletos().apagar(apagandoEsqueleto);
+            setApagandoEsqueleto(null);
+          }}
         />
       )}
       {salvarComoModelo && (

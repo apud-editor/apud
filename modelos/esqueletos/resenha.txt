@@ -1,0 +1,22 @@
+// Esqueleto do Apud: Resenha.
+// A ordem segue a NBR 6028 (resumo, resenha e recensão): a referência da obra, a apresentação, o resumo do
+// conteúdo, a análise crítica e a indicação.
+
+esqueleto: Resenha
+descrição: Para apresentar e avaliar um livro ou um artigo.
+ordem: 5
+
+# Referência da obra
+> Ponha a referência completa da obra pelo menu Inserir › Referência da obra.
+
+# Apresentação
+> Diga quem é o autor, de que trata a obra e para quem ela foi escrita.
+
+# Resumo do conteúdo
+> Conte, com as suas palavras, o que a obra diz, na ordem em que ela diz.
+
+# Análise crítica
+> Diga o que a obra faz bem e o que deixa a desejar, dando as razões e citando trechos.
+
+# Indicação
+> Diga a quem a obra serve e se você a recomenda.

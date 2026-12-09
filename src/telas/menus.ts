@@ -123,6 +123,9 @@ export interface ContextoDosMenus {
   aoTrocarNorma: (id: string) => void;
   /** "Salvar como modelo…" (4b-1). */
   aoSalvarComoModelo?: () => void;
+  /** "Esqueleto…" e "Salvar como esqueleto…" do menu Inserir (16d). */
+  aoEscolherEsqueleto?: () => void;
+  aoSalvarComoEsqueleto?: () => void;
   aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
@@ -352,6 +355,14 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           rotulo: "Glossário",
           aoEscolher: () => c.inserir("glossario"),
         },
+        // Etapa 16d: o esqueleto de texto (as seções de um tipo de trabalho, cada uma com uma orientação).
+        ...(c.aoEscolherEsqueleto
+          ? ([
+              { tipo: "separador", id: "sep-esqueleto" },
+              { tipo: "acao", id: "esqueleto", rotulo: "Esqueleto…", aoEscolher: c.aoEscolherEsqueleto },
+              ...(c.aoSalvarComoEsqueleto ? [{ tipo: "acao", id: "salvar-como-esqueleto", rotulo: "Salvar como esqueleto…", aoEscolher: c.aoSalvarComoEsqueleto }] : []),
+            ] as ItemDeMenu[])
+          : []),
       ],
     },
     {

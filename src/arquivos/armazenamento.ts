@@ -90,6 +90,20 @@ export interface PastaDeModelos {
 }
 
 /**
+ * Os esqueletos de texto da pessoa (etapa 16d): os arquivos .apudesqueleto, na mesma pasta dos modelos dela
+ * (Documentos\Apud\Modelos; um esqueleto é um modelo de conteúdo); na prévia no navegador, a memória do
+ * navegador. Os mesmos cuidados dos modelos: salvar sem deixar o arquivo pela metade e nunca passar por cima
+ * de outro.
+ */
+export interface PastaDeEsqueletos {
+  listar(): Promise<ArquivoNaPasta[]>;
+  /** Cria um arquivo novo; devolve o nome do arquivo (pode ganhar "(2)"). */
+  criar(nome: string, conteudo: string): Promise<string>;
+  /** Apaga o arquivo (a tela confirma antes). */
+  apagar(arquivo: string): Promise<void>;
+}
+
+/**
  * O arquivo da biblioteca de referências da pessoa (etapa 5e): no programa,
  * Documentos\Apud\Biblioteca.apudbiblioteca (escolha do Francisco, 02/12/2026:
  * um arquivo só); na prévia no navegador, a memória do navegador. Gravado como
@@ -240,6 +254,15 @@ const modelosNoPrograma: PastaDeModelos = {
   escolherArquivo: () => chamar<ArquivoEscolhido | null>("escolher_modelo"),
 };
 
+const esqueletosNoPrograma: PastaDeEsqueletos = {
+  listar: () =>
+    chamar<Array<{ arquivo: string; modificado: number; conteudo: string | null; erro: string | null }>>("listar_esqueletos").then((l) =>
+      l.map((a) => ({ arquivo: a.arquivo, modificado: a.modificado, conteudo: a.conteudo ?? undefined, erro: a.erro ?? undefined })),
+    ),
+  criar: (nome, conteudo) => chamar("criar_esqueleto", { nome, conteudo }),
+  apagar: (arquivo) => chamar("apagar_esqueleto", { arquivo }),
+};
+
 const obrasNoPrograma: ArquivosDeObras = {
   levar: async (nomeSugerido, texto) => {
     try {
@@ -279,6 +302,8 @@ export function bibliotecaDoNavegador(): GuardaDaBiblioteca {
 const CHAVE = "apud:previa:";
 /** Os modelos da pessoa na prévia do navegador (4a-2). */
 const CHAVE_DOS_MODELOS = "apud:modelo:";
+/** Os esqueletos de texto da pessoa na prévia (16d): uma chave que não começa com a dos trabalhos nem a dos modelos. */
+const CHAVE_DOS_ESQUELETOS = "apud:esqueleto:";
 
 /** O nome sem os caracteres que o Windows não aceita (< > : " / \ | ? *), espaços repetidos nem pontos e espaços nas pontas. */
 export function nomeSemCaracteresProibidos(nome: string): string {
@@ -492,6 +517,12 @@ export function modelosDoNavegador(): PastaDeModelos {
   };
 }
 
+/** A pasta dos esqueletos de texto da pessoa na prévia do navegador. */
+export function esqueletosDoNavegador(): PastaDeEsqueletos {
+  const { listar, criar, apagar } = pastaNoNavegador(CHAVE_DOS_ESQUELETOS, ".apudesqueleto", "Esqueleto sem nome", false);
+  return { listar, criar: (nome, conteudo) => criar(nome, conteudo), apagar };
+}
+
 /** Levar e trazer obras na prévia do navegador: o arquivo vai para os downloads e é escolhido numa janela do próprio navegador. */
 export function obrasDoNavegador(): ArquivosDeObras {
   return {
@@ -555,6 +586,9 @@ export const armazenamento: Armazenamento = rodandoNoPrograma ? noPrograma : arm
 
 /** Os modelos da pessoa (4a-2): Documentos\Apud\Modelos no programa, a memória do navegador na prévia. */
 export const pastaDeModelos: PastaDeModelos = rodandoNoPrograma ? modelosNoPrograma : modelosDoNavegador();
+
+/** Os esqueletos de texto da pessoa (16d): .apudesqueleto em Documentos\Apud\Modelos no programa, a memória do navegador na prévia. */
+export const pastaDeEsqueletos: PastaDeEsqueletos = rodandoNoPrograma ? esqueletosNoPrograma : esqueletosDoNavegador();
 
 /** A biblioteca de referências da pessoa (5e): Documentos\Apud\Biblioteca.apudbiblioteca no programa, a memória do navegador na prévia. */
 export const guardaDaBiblioteca: GuardaDaBiblioteca = rodandoNoPrograma ? bibliotecaNoPrograma : bibliotecaDoNavegador();

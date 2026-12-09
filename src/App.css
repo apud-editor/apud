@@ -686,6 +686,12 @@ p.dica-form.sem-margem {
   pointer-events: none;
 }
 
+/* A orientação de uma seção vazia (16d) pode ter mais de uma linha: ela empurra o que vem abaixo em vez de passar por cima. */
+.texto .is-empty.dica-da-secao::before {
+  float: none;
+  height: auto;
+}
+
 /* Barra "/" */
 
 .menu-blocos {
@@ -6305,6 +6311,38 @@ body.arrastando-divisa * {
 }
 .cab-andar1 > .ms-menu {
   flex: none;
+}
+
+/* Os esqueletos de texto (etapa 16d): os cartões do assistente e da janela "Esqueleto de texto". */
+.cartoes.uma-coluna {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+.cartao-do-esqueleto {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.cartao-do-esqueleto > .cartao-escolha {
+  flex: 1;
+}
+.cartao-do-esqueleto > .cartao-apagar {
+  position: absolute;
+  top: var(--esp-8);
+  right: var(--esp-8);
+}
+.janela-do-esqueleto {
+  width: min(560px, 100%);
+  /* Os sete cartões não cabem numa tela baixa: a lista rola e os botões ficam sempre à vista. */
+  max-height: 90vh;
+}
+.janela-do-esqueleto .lista-do-esqueleto {
+  overflow-y: auto;
+  min-height: 0;
+  padding: var(--esp-2);
+}
+.janela-do-esqueleto .gl-secao {
+  margin: var(--esp-4) 0 0;
 }
 
 /* As janelas do nome e de apagar um modelo (JanelasDosModelos.tsx). */

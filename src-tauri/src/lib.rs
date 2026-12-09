@@ -18,6 +18,8 @@ struct Estado {
     pasta: Result<Pasta, String>,
     /// Os modelos da pessoa: Documentos\Apud\Modelos (escolha do Francisco, 01/12/2026).
     modelos: Result<Pasta, String>,
+    /// Os esqueletos de texto da pessoa: a mesma pasta dos modelos, com a extensão .apudesqueleto (etapa 16d).
+    esqueletos: Result<Pasta, String>,
     /// A biblioteca de referências da pessoa: Documentos\Apud\Biblioteca.apudbiblioteca (parte 5e).
     biblioteca: Result<PathBuf, String>,
     trava: Mutex<()>,
@@ -34,6 +36,11 @@ impl Estado {
     fn usar_modelos<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
         let _vez = self.trava.lock().unwrap_or_else(|e| e.into_inner());
         f(self.modelos.as_ref().map_err(|e| e.clone())?)
+    }
+
+    fn usar_esqueletos<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
+        let _vez = self.trava.lock().unwrap_or_else(|e| e.into_inner());
+        f(self.esqueletos.as_ref().map_err(|e| e.clone())?)
     }
 }
 
@@ -152,6 +159,24 @@ fn renomear_modelo(estado: State<Estado>, arquivo: String, nome: String) -> Resu
 #[tauri::command]
 fn apagar_modelo(estado: State<Estado>, arquivo: String) -> Result<(), String> {
     estado.usar_modelos(|p| p.apagar(&arquivo))
+}
+
+// Os esqueletos de texto da pessoa (etapa 16d): os mesmos cuidados dos modelos, na mesma pasta.
+
+#[tauri::command]
+fn listar_esqueletos(estado: State<Estado>) -> Result<Vec<ArquivoNaPasta>, String> {
+    estado.usar_esqueletos(arquivos_da_pasta)
+}
+
+#[tauri::command]
+fn criar_esqueleto(estado: State<Estado>, nome: String, conteudo: String) -> Result<String, String> {
+    estado.usar_esqueletos(|p| p.criar(&nome, &conteudo))
+}
+
+/// Apaga um esqueleto da pessoa. A tela confirma antes.
+#[tauri::command]
+fn apagar_esqueleto(estado: State<Estado>, arquivo: String) -> Result<(), String> {
+    estado.usar_esqueletos(|p| p.apagar(&arquivo))
 }
 
 // A biblioteca de referências da pessoa (parte 5e): um arquivo só, na pasta dos trabalhos.
@@ -504,10 +529,12 @@ pub fn run() {
             let documentos = app.path().document_dir().map_err(|e| format!("não encontrei a pasta Documentos: {e}"));
             let pasta = documentos.clone().and_then(|d| Pasta::abrir(d.join("Apud")));
             // Os modelos da pessoa: Documentos\Apud\Modelos (parte 4a-2).
-            let modelos = documentos.and_then(|d| Pasta::abrir_modelos(d.join("Apud").join("Modelos")));
+            let modelos = documentos.clone().and_then(|d| Pasta::abrir_modelos(d.join("Apud").join("Modelos")));
+            // Os esqueletos de texto da pessoa: a mesma pasta, com outra extensão (etapa 16d).
+            let esqueletos = documentos.and_then(|d| Pasta::abrir_esqueletos(d.join("Apud").join("Modelos")));
             // A biblioteca de referências (parte 5e): Documentos\Apud\Biblioteca.apudbiblioteca, na pasta dos trabalhos.
             let biblioteca = pasta.as_ref().map(|p| p.raiz().join(ARQUIVO_DA_BIBLIOTECA)).map_err(|e| e.clone());
-            app.manage(Estado { pasta, modelos, biblioteca, trava: Mutex::new(()), ultimo_exportado: Mutex::new(None) });
+            app.manage(Estado { pasta, modelos, esqueletos, biblioteca, trava: Mutex::new(()), ultimo_exportado: Mutex::new(None) });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -529,6 +556,9 @@ pub fn run() {
             salvar_modelo,
             renomear_modelo,
             apagar_modelo,
+            listar_esqueletos,
+            criar_esqueleto,
+            apagar_esqueleto,
             ler_biblioteca,
             salvar_biblioteca,
             guardar_biblioteca_estragada,
