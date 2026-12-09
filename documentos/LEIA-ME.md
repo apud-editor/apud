@@ -12,7 +12,7 @@ As regras de trabalho estão no `CLAUDE.md`, na raiz do repositório. Esta pasta
 
 ## Guias de consulta (`consulta/`)
 Leia quando o prompt ou o plano mandarem. **Não mandam no trabalho:** quando discordam do código ou do plano, valem o código e o plano. Foram copiados do Projeto do Claude sem mudar o texto, então podem trazer números e estados velhos (o número atual está no código; ver o `CLAUDE.md`) e citar outros documentos como `claude/<nome>.md`, o nome que tinham lá.
-- **O visual:** o guia do protótipo (`v2-prototipo-guia.md`), a identidade visual (`v2-identidade-visual.md`), a marca nova, kit v2 (`v2-marca-revisao.md`, que vale sobre os outros dois na marca), e as referências de UX (`v2-ux-referencias.md`).
+- **O visual:** o guia do protótipo (`v2-prototipo-guia.md`), a identidade visual (`v2-identidade-visual.md`), a marca nova, kit v2 (`v2-marca-revisao.md`, que vale sobre os outros dois na marca), as referências de UX (`v2-ux-referencias.md`) e a revisão de usabilidade da 17a (`v2-revisao-de-usabilidade.md`, com as fotos em `revisao/`).
 - **As decisões e as normas:** as decisões 1 a 23 (`v2-decisoes.md`), a paridade entre as normas (`v2-paridade-entre-as-normas.md`), o manual da Univali, decisão 38 (`v2-manual-univali.md`), e os tipos de obra (`v2-tipos-de-obra-5f.md`).
 - **As provas:** a do Word (`prova-v2-word.md`) e a do motor de referências (`prova-v2-motor-referencias.md`).
 
