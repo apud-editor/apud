@@ -93,7 +93,7 @@ export interface ContextoDaAbertura extends ContextoDaFolha {
 }
 
 /** O rótulo da norma (RESUMO, AGRADECIMENTOS) como título fora do sumário; em maiúsculas quando o título sem número as pede (como o PDF). */
-function rotulo(texto: string, forma: FormaResolvida): ParagrafoDoWord {
+export function rotuloDeSecao(texto: string, forma: FormaResolvida): ParagrafoDoWord {
   const maiusculas = forma.titulos.semNumero.destaque.maiusculas;
   return { style: ESTILOS.semNumeroForaDoSumario, children: [new TextRun(maiusculas ? texto.toLocaleUpperCase("pt-BR") : texto)] };
 }
@@ -133,7 +133,7 @@ export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaA
       return { filhos: filhos.length ? filhos : [{ children: [] }], vertical };
     }
     case "agradecimentos":
-      return { filhos: [rotulo(abertura.agradecimentos.titulo, forma), ...comConteudo(el.bloco.paragrafos).map((p) => ({ children: corridoDe(p) }))] };
+      return { filhos: [rotuloDeSecao(abertura.agradecimentos.titulo, forma), ...comConteudo(el.bloco.paragrafos).map((p) => ({ children: corridoDe(p) }))] };
     case "resumo":
       // 3n-1b (NBR 6022): com o título em outro idioma numa folha, o resumo em outro idioma não o repete.
       return { filhos: resumoNoWord(el.resumo, c, el.resumo.idioma !== doc.dados.idioma && tituloEmOutroIdiomaNaFolha(doc.abertura, forma.modelo, doc.dados)) };
@@ -145,13 +145,13 @@ export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaA
     case "paginaEmBranco":
       return el.bloco.pdf ? prontaNoWord(el.bloco.pdf, "Página pronta", c) : { filhos: [{ children: [] }] };
     case "sumario":
-      return { filhos: [rotulo(abertura.sumario.titulo, forma), sumarioNoWord(forma)] };
+      return { filhos: [rotuloDeSecao(abertura.sumario.titulo, forma), sumarioNoWord(forma)] };
     case "listaDeIlustracoes":
     case "listaDeTabelas": {
       const especie = el.tipo === "listaDeIlustracoes" ? el.especie : undefined;
       const f = abertura.listas;
       const titulo = especie ? palavraNoIdioma(forma.modelo, tituloDaListaDaEspecie(especie)) : el.tipo === "listaDeTabelas" ? f.tituloDasTabelas : f.tituloDasIlustracoes;
-      return { filhos: [rotulo(titulo, forma), listaNoWord(el.tipo === "listaDeTabelas", especie, c)] };
+      return { filhos: [rotuloDeSecao(titulo, forma), listaNoWord(el.tipo === "listaDeTabelas", especie, c)] };
     }
   }
 }
@@ -290,7 +290,7 @@ function resumoNoWord(resumo: Resumo, c: ContextoDaAbertura, semOTitulo: boolean
   if (titulo && !semOTitulo) {
     saida.push(semRecuo([new TextRun({ text: titulo, bold: true, ...idioma })], { alignment: AlignmentType.CENTER, spacing: { after: espacoEmTwips({ linhas: 1 }, forma) } }));
   }
-  saida.push(rotulo(rotuloDoResumo, forma));
+  saida.push(rotuloDeSecao(rotuloDoResumo, forma));
   saida.push({
     indent: { firstLine: twips(f.recuo) },
     spacing: entrelinha(f.entrelinha),
@@ -336,7 +336,7 @@ const paragrafoDaCelula = (filhos: ParagraphChild[], forma: FormaResolvida): Par
 function errataNoWord(errata: Errata, c: ContextoDaAbertura): (ParagrafoDoWord | Table)[] {
   const { forma, escrita } = c;
   const f = forma.abertura.errata;
-  const saida: (ParagrafoDoWord | Table)[] = [rotulo(f.titulo, forma)];
+  const saida: (ParagrafoDoWord | Table)[] = [rotuloDeSecao(f.titulo, forma)];
   if (errata.referencia.some((t) => t.texto.trim())) {
     saida.push(semRecuo(corrido(errata.referencia, escrita), { alignment: AlignmentType.LEFT, spacing: { after: espacoEmTwips({ linhas: 1 }, forma) } }));
   }
@@ -382,7 +382,7 @@ function siglasNoWord(lista: ListaDeSiglas, c: ContextoDaAbertura): (ParagrafoDo
   const { forma, escrita } = c;
   const f = lista.tipo === "listaDeSiglas" ? forma.abertura.siglas : forma.abertura.simbolos;
   const pares = paresEmOrdem(lista, f.ordemAlfabetica);
-  const saida: (ParagrafoDoWord | Table)[] = [rotulo(f.titulo, forma)];
+  const saida: (ParagrafoDoWord | Table)[] = [rotuloDeSecao(f.titulo, forma)];
   if (!pares.length) return saida;
   const total = twipsDeCm(larguraDoTextoNaPagina(forma.modelo));
   const em = emPontos(forma.texto.tamanho);

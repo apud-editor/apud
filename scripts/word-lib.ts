@@ -8,7 +8,8 @@
 // as opções; o Word é montado com eles. Ficam só os casos que mostram algo do
 // Word que já sai: o texto (6a-2a), as notas (6a-2b), a página (6b-1a), a
 // Abertura (6b-1b), as páginas que vêm de um PDF e o sumário (6b-1c), as
-// figuras, as tabelas e as listas de ilustrações e de tabelas (6b-2a).
+// figuras, as tabelas e as listas de ilustrações e de tabelas (6b-2a), as partes
+// depois do texto e o índice remissivo (6b-2b).
 //
 // O gabarito junta, num arquivo só, as partes do .docx que o conversor decide
 // (word/document.xml, styles.xml, numbering.xml, as notas de rodapé e de fim,
@@ -35,6 +36,8 @@ import { formaResolvida } from "../src/forma";
 import { cronogramaNovo } from "../src/editor/ilustracoes";
 import { elementosQueSaem, paginasDaAbertura } from "../src/forma/folhas-da-abertura";
 import { CASOS, conversorDosCasos, primeiraDiferenca } from "./codigo-lib";
+import { comApendicesEAnexos } from "./abertura-de-prova";
+import { comIndiceRemissivo } from "./indice-de-prova";
 import { carregarNorma, comoNaNorma, documentoDeProva, documentoDoTexto, normaDoArtigo, PASTA_PROVA, PASTA_TESTES } from "./prova-lib";
 import type { Referencia, TipoDeTrabalho } from "../src/documento/modelo";
 
@@ -131,6 +134,13 @@ const DO_TYPST = [
   "ilustracoes-identificacao-embaixo-abnt",
   "especies-do-modelo-abnt",
   "listas-por-especie-abnt",
+  // 6b-2b: as partes depois do texto e o índice remissivo.
+  "partes-do-trabalho-abnt",
+  "partes-do-trabalho-apa",
+  "folha-dos-apendices-abnt",
+  "apendice-so-no-rotulo-abnt",
+  "indice-remissivo-abnt",
+  "indice-de-assuntos-abnt",
 ];
 
 export interface CasoDoWord {
@@ -283,6 +293,21 @@ export const CASOS_DO_WORD: CasoDoWord[] = [
     descricao: "o documento de prova em ABNT com o título 1 em itálico “só este” (pendência 19): a entrada dele no sumário com o itálico, e as outras com o destaque do nível",
     gabarito: () => gabaritoDo(comDestaqueProprio(pedidoDaProva("abnt.txt", {}))),
   },
+  // 6b-2b: a nota no apêndice e o índice de nomes.
+  {
+    nome: "nota-no-apendice-abnt",
+    descricao:
+      "o documento de prova na ABNT em notas, com a numeração que recomeça a cada capítulo, a folha que separa e uma nota no primeiro apêndice (pendência 17): a folha abre uma seção nova, e a seção do apêndice continua a conta do último capítulo, como no PDF; só o capítulo recomeça",
+    gabarito: () => gabaritoDo(comNotaNoApendice(pedidoDaProva("abnt.txt", NOTA_NO_APENDICE))),
+  },
+  {
+    nome: "indice-de-nomes-abnt",
+    descricao: "o documento de prova em ABNT com o índice de nomes (3n-2b): só os nomes (Freud, Sigmund), sem subtítulo, com o título ÍNDICE ONOMÁSTICO; os assuntos ficam com os XE deles, de outro tipo",
+    gabarito: () => {
+      const p = pedidoDaProva("abnt.txt", {});
+      return gabaritoDo({ ...p, doc: comIndiceRemissivo("nomes")(p.doc) });
+    },
+  },
   {
     nome: "numerica-sobrescrita-abnt",
     descricao: "o documento de prova na ABNT numérica com o número sobrescrito: o número colado na palavra de antes, sem o espaço",
@@ -351,6 +376,24 @@ export function comCronograma(p: Pedido): Pedido {
 export function comDestaqueProprio(p: Pedido): Pedido {
   const blocos = p.doc.blocos.map((b, k) => (k === p.doc.blocos.findIndex((x) => x.tipo === "titulo" && x.nivel === 1) && b.tipo === "titulo" ? { ...b, excecoes: { ...b.excecoes, destaque: "itálico" } } : b));
   return { ...p, doc: { ...p.doc, blocos } };
+}
+
+/** Os ajustes do caso da nota no apêndice: as notas por capítulo e a folha que separa. */
+export const NOTA_NO_APENDICE = {
+  "sistema de chamada": "notas",
+  "Nota de rodapé › numeração das notas": "recomeça a cada capítulo",
+  "Depois do texto › Apêndice › folha que separa": "sim",
+};
+
+/** O pedido com dois apêndices e um anexo, e uma nota no texto do primeiro apêndice. */
+export function comNotaNoApendice(p: Pedido): Pedido {
+  const d = comApendicesEAnexos(p.doc);
+  const blocos = d.blocos.map((b) =>
+    b.tipo === "paragrafo" && b.trechos.some((t) => "texto" in t && t.texto === "Primeira pergunta do roteiro.")
+      ? { ...b, trechos: [...b.trechos, { nota: { trechos: [{ texto: "A nota do apêndice continua a conta do último capítulo." }] } }] }
+      : b,
+  );
+  return { ...p, doc: { ...d, blocos } };
 }
 
 /** O pedido com um apêndice que tem um título de nível 2 dentro. */

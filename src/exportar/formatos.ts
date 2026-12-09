@@ -106,7 +106,8 @@ const saiNoWord = (formato: Imagem["formato"]) => !!tipoNoWord(formato) || forma
  * O que sai simplificado no formato, só quando o trabalho usa o recurso: uma
  * frase por recurso, na ordem em que aparecem. O PDF e o PDF/A só avisam de um
  * bloco que o conversor não conhece. A 6b-2a tirou a linha das listas e as
- * da figura e da tabela; a 6b-2b tira as dos blocos que ainda não saem no Word.
+ * da figura e da tabela; a 6b-2b, as das partes depois do texto (o Word escreve
+ * todos os blocos de hoje: a linha só aparece para um tipo de bloco novo).
  */
 export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, modelo: ModeloResolvido): string[] {
   if (formato === "md") return avisosDoMarkdown(doc, modelo);

@@ -467,19 +467,27 @@ describe("as duas colunas", () => {
 });
 
 describe("as seções das notas continuam (pendência 17)", () => {
-  it("a numeração por capítulo em frente e verso: os capítulos na página ímpar e toda seção do texto recomeçando as notas", async () => {
+  it("a numeração por capítulo em frente e verso: os capítulos na página ímpar recomeçam as notas, e as referências continuam a conta (6b-2b)", async () => {
     const p = daProva("abnt.txt", {
       "Página › impressão": "frente e verso",
       "Nota de rodapé › numeração das notas": "recomeça a cada capítulo",
     });
-    const s = secoes((await partes(p)).documento);
-    const doTexto = s.filter(
-      (x) => x.formato === "decimal" && x.xml.includes("<w:footnotePr>"),
-    );
+    const { documento } = await partes(p);
+    // O conteúdo de cada seção vai até o fim do parágrafo que leva o sectPr dela.
+    const conteudos = documento.split(/<w:sectPr>[\s\S]*?<\/w:sectPr>[\s\S]*?(?:<\/w:p>|$)/);
+    const s = secoes(documento).map((x, k) => ({ ...x, capitulo: conteudos[k].includes('<w:pStyle w:val="Heading1"/>') }));
+    // Do primeiro capítulo em diante (antes dele, na Abertura, não há notas para contar).
+    const doTexto = s
+      .slice(s.findIndex((x) => x.capitulo))
+      .filter((x) => x.formato === "decimal" && x.xml.includes("<w:footnotePr>"));
     expect(doTexto.length).toBeGreaterThan(2);
-    expect(
-      doTexto.every((x) => x.xml.includes('<w:numRestart w:val="eachSect"/>')),
-    ).toBe(true);
+    const capitulos = doTexto.filter((x) => x.capitulo);
+    const outras = doTexto.filter((x) => !x.capitulo);
+    expect(capitulos.length).toBeGreaterThan(1);
+    expect(capitulos.every((x) => x.xml.includes('<w:numRestart w:val="eachSect"/>'))).toBe(true);
+    // A seção das referências (na página ímpar) não é um capítulo: a conta continua, como no PDF.
+    expect(outras.length).toBeGreaterThan(0);
+    expect(outras.every((x) => x.xml.includes('<w:numRestart w:val="continuous"/>'))).toBe(true);
   });
 
   it("as notas de fim no fim de cada capítulo: o capítulo começa na página nova da seção (e não do parágrafo)", async () => {

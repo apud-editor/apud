@@ -40,6 +40,11 @@ export const ESTILOS = {
   textoDaTabela: "TextoDaTabela",
   imagem: "ImagemDaFigura",
   indiceDeIlustracoes: "TableofFigures",
+  // 6b-2b: o glossário e o índice remissivo ("Índice 1" e "Índice 2" são os estilos que o Word usa no campo INDEX).
+  glossario: "Glossario",
+  indice1: "Index1",
+  indice2: "Index2",
+  subtituloDoIndice: "SubtituloDoIndice",
 } as const;
 
 /**
@@ -189,8 +194,25 @@ function estilosDasIlustracoes(forma: FormaResolvida): IParagraphStyleOptions[] 
   ];
 }
 
-/** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele. */
-export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined): IStylesOptions {
+/**
+ * Os estilos do índice remissivo (6b-2b; o PDF: `indiceParaTypst`, typst.ts):
+ * as entradas ("Índice 1") com as linhas seguintes recuadas, os subcabeçalhos
+ * ("Índice 2") um recuo para dentro, os dois na letra e na entrelinha do texto,
+ * à esquerda e sem espaço entre as entradas; e o subtítulo dos assuntos e dos
+ * nomes, em negrito. O Word usa os dois primeiros quando atualiza o índice.
+ */
+function estilosDoIndice(forma: FormaResolvida): IParagraphStyleOptions[] {
+  const recuo = twips(forma.depois.indice.recuoDoSubcabecalho);
+  const linha = { alignment: AlignmentType.LEFT, spacing: { before: 0, after: 0, ...entrelinha(forma.texto.entrelinha) } };
+  return [
+    { id: ESTILOS.indice1, name: "index 1", basedOn: "Normal", next: "Normal", paragraph: { ...linha, indent: { left: recuo, hanging: recuo } } },
+    { id: ESTILOS.indice2, name: "index 2", basedOn: "Normal", next: "Normal", paragraph: { ...linha, indent: { left: 2 * recuo, hanging: recuo } } },
+    { id: ESTILOS.subtituloDoIndice, name: "Subtítulo do índice", basedOn: "Normal", next: "Normal", run: { bold: true }, paragraph: { ...linha, indent: { firstLine: 0, left: 0 }, keepNext: true } },
+  ];
+}
+
+/** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele; os do glossário e do índice, só quando o trabalho os tem (a forma do índice só é lida então). */
+export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined, partes: { glossario?: boolean; indice?: boolean } = {}): IStylesOptions {
   const texto = forma.texto;
   const runDoTexto = { font: texto.fonte, size: meiosPontos(texto.tamanho), language: { value: idiomaNoWord(idioma) } };
   const t = forma.titulos;
@@ -304,6 +326,9 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined)
       ...estilosDoSumario(forma),
       // As figuras e as tabelas (6b-2a; o PDF: `identificacao`, typst.ts).
       ...estilosDasIlustracoes(forma),
+      // O glossário (6b-2b): os termos como o texto, sem o recuo da primeira linha (o PDF: `glossarioParaTypst`).
+      ...(partes.glossario ? [{ id: ESTILOS.glossario, name: "Glossário", basedOn: "Normal", next: ESTILOS.glossario, paragraph: { indent: { firstLine: 0 } } }] : []),
+      ...(partes.indice ? estilosDoIndice(forma) : []),
       // O cabeçalho e o rodapé (6b-1a): a letra do texto, sem recuo nem espaços, em espaço simples (as peças levam o tamanho delas).
       ...[
         { id: "Header", name: "header" },

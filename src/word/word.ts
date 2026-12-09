@@ -24,6 +24,14 @@
 // onde o PDF fecha as notas; as expressões latinas escolhem pela página que o
 // paginador do `docx` estima (notas.ts).
 //
+// As partes depois do texto (6b-2b): o glossário, o apêndice e o anexo (com a
+// folha que separa os apêndices e os anexos, uma seção centrada na vertical) e
+// o índice remissivo, com os campos XE e INDEX do Word e as páginas que o
+// paginador estima (indice.ts). Os títulos de dentro de um apêndice ficam nele,
+// fora do sumário. As seções cortadas fora de um capítulo (a folha que separa, o
+// apêndice, as referências em página ímpar) continuam a conta das notas, como
+// no PDF, em que ela só recomeça no capítulo.
+//
 // Um bloco que o conversor não conhece não sai, e a exportação continua
 // (decisão 33): quem exporta recebe o aviso (`BLOCOS_DO_WORD`).
 
@@ -50,13 +58,19 @@ import {
   type Epigrafe,
   type Excecoes,
   type Figura,
+  type Glossario,
+  type Indice,
+  type ParteDepoisDoTexto,
   type ItemDeLista,
   type Lista,
   type Paragrafo,
   type Tabela,
   type Titulo,
   type Trecho,
+  termosEmOrdem,
 } from "../documento/modelo";
+import { entradasDoIndice, etiquetasDoIndice } from "../documento/indice";
+import { letrasDasPartes } from "../documento/partes";
 import { formaResolvida, mesmaMedida, type FormaResolvida } from "../forma";
 import {
   cabecalhoComTituloCurto,
@@ -146,7 +160,16 @@ import {
   type PaginasDasNotas,
 } from "./notas";
 import { depoisDeMontar } from "./pos";
-import { elementoNoWord, type ContextoDaAbertura } from "./abertura";
+import { elementoNoWord, rotuloDeSecao, type ContextoDaAbertura } from "./abertura";
+import {
+  estimarAsPaginasDosTermos,
+  indiceNoWord,
+  mesmasPaginasDoIndice,
+  remissivasNoWord,
+  TermosDoWord,
+  type ContextoDoIndice,
+  type PaginasDoIndice,
+} from "./indice";
 import {
   medirAAbertura,
   type AberturaParaMedir,
@@ -210,10 +233,24 @@ export function documentoDoWord(
   let montado = primeira;
   let paginas: PaginasDoTexto | undefined;
   for (let vez = 0; vez < VEZES_DO_PAGINADOR; vez++) {
-    const layout = layoutDocument(montado.documento, { guess: true });
+    // O paginador só desenha as páginas quando as notas ou as páginas em branco pedem; os termos do índice
+    // (6b-2b) usam o estimador do sumário, que dá a página de cada marcador.
+    const layout =
+      montado.notas.pediuAPagina || montado.brancas.length
+        ? layoutDocument(montado.documento, { guess: true })
+        : undefined;
     const novas: PaginasDoTexto = {
-      notas: paginasDasNotas(layout, montado.notas.ordem, montado.notas.fim),
-      brancas: inicioDepoisDasBrancas(layout, montado.brancas),
+      notas: layout
+        ? paginasDasNotas(layout, montado.notas.ordem, montado.notas.fim)
+        : { pagina: new Map(), naPagina: new Map() },
+      brancas: layout ? inicioDepoisDasBrancas(layout, montado.brancas) : [],
+      termos: montado.termos?.algum
+        ? estimarAsPaginasDosTermos(
+            montado.documento,
+            montado.termos,
+            NUMEROS_DAS_PAGINAS as never,
+          )
+        : new Map(),
     };
     if (paginas && mesmasPaginasDoTexto(paginas, novas)) break;
     paginas = novas;
@@ -243,12 +280,15 @@ interface PaginasDoTexto {
   notas: PaginasDasNotas;
   /** O número de cada página em branco que não conta (pela ordem dela no texto): a seção seguinte recomeça nele. */
   brancas: number[];
+  /** As páginas dos termos do índice remissivo (6b-2b), pela etiqueta de cada entrada. */
+  termos: PaginasDoIndice;
 }
 
 const mesmasPaginasDoTexto = (a: PaginasDoTexto, b: PaginasDoTexto) =>
   mesmasPaginas(a.notas, b.notas) &&
   a.brancas.length === b.brancas.length &&
-  a.brancas.every((n, k) => b.brancas[k] === n);
+  a.brancas.every((n, k) => b.brancas[k] === n) &&
+  mesmasPaginasDoIndice(a.termos, b.termos);
 
 /** O número de um texto de página ("12", "iv", "IV"). */
 function numeroDaPagina(texto: string | undefined): number | undefined {
@@ -287,6 +327,8 @@ interface MontagemDoWord {
   paraMedir?: AberturaParaMedir;
   /** As marcas próprias das notas das afiliações (pos.ts). */
   marcas: string[];
+  /** Os termos do índice remissivo (6b-2b): os marcadores das ocorrências, para o paginador. */
+  termos?: TermosDoWord;
 }
 
 /** Como montar: para o paginador (a numeração das notas sem recomeçar, só a Abertura) ou com o que ele estimou. */
@@ -323,6 +365,10 @@ function montar(
   const alvos = ilustracoesPeloId(numeros);
   const ordemDaIlustracao = new Map(numeros.map((n, k) => [n.bloco, k + 1]));
   const notas = new NotasDoWord(forma.notas, paginas, continua);
+  // 6b-2b: os termos do índice remissivo, só quando o trabalho tem o bloco do índice (como no PDF).
+  const termos = doc.blocos.some((b) => b.tipo === "indice")
+    ? new TermosDoWord(etiquetasDoIndice(doc.blocos))
+    : undefined;
   const escrita: Escrita = {
     notas,
     citacoes,
@@ -339,9 +385,14 @@ function montar(
     ...(citacoes.notasPedemReferencias
       ? { referenciasDasNotas: referenciasDasNotas(prontas, doc.blocos) }
       : {}),
+    ...(termos ? { termos } : {}),
   };
+  // Os textos em que um termo do índice não conta (o título do apêndice, o termo do glossário, a epígrafe, a Abertura).
+  const semTermos: Escrita = { ...escrita, termos: undefined };
 
   const dentroDeParte = blocosDentroDeParte(doc);
+  // A letra de cada apêndice e anexo (6b-2b; a mesma conta do PDF).
+  const letras = letrasDasPartes(doc.blocos);
   const formasDosTitulosDoTexto = formasDosTitulos(doc, modelo, dentroDeParte);
   const numeracoes: NumberingDefinition[] = [numeracaoDosTitulos(forma)];
   const impressa = forma.pagina.impressa;
@@ -360,7 +411,7 @@ function montar(
   const contexto: ContextoDaAbertura = {
     doc,
     forma,
-    escrita,
+    escrita: semTermos,
     notas,
     imagens: new Map(imagensDoTrabalho(doc, modelo).map((im) => [im.id, im])),
     marcas,
@@ -554,11 +605,16 @@ function montar(
     quebra: QuebraDaSecao,
     secao?: TituloDaSecao,
     dasNotas = false,
+    capitulo = false,
   ) {
     if (!saida.paragrafos.length) {
       if (saida.quebra || secoes.length > 1)
         saida.quebra = quebraMaisForte(saida.quebra ?? "continua", quebra);
       if (secao) saida.secao = secao;
+      if (capitulo && saida.continuaAsNotas) {
+        delete saida.continuaAsNotas;
+        notas.recomecar();
+      }
       return;
     }
     if (fimDoTrabalho && !notasDoTrabalhoSairam && !dasNotas)
@@ -568,9 +624,41 @@ function montar(
       paragrafos: [],
       quebra,
       ...((secao ?? saida.secao) ? { secao: secao ?? saida.secao } : {}),
+      // A conta das notas só recomeça no capítulo (6b-2b, pendência 17): no PDF, ela continua no apêndice.
+      ...(capitulo ? {} : { continuaAsNotas: true }),
     };
     secoes.push(saida);
-    notas.novaSecao(dasNotas || !fimDoTrabalho || notasDoTrabalhoSairam);
+    notas.novaSecao(dasNotas || !fimDoTrabalho || notasDoTrabalhoSairam, capitulo);
+  }
+
+  /** O título de uma parte depois do texto (o glossário, o apêndice, o anexo, o índice), em página nova como o da lista de referências. */
+  function porOTituloDepois(p: ParagrafoDoWord, nova: boolean, textoDaSecao: string) {
+    // Em página nova (6b-1a): ímpar em frente e verso; com o título da seção, o título da parte no cabeçalho.
+    if (nova && (impressa.secaoPrimariaEmPaginaImpar || comTituloDaSecao))
+      cortar(
+        impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina",
+        comTituloDaSecao ? { texto: textoDaSecao } : undefined,
+      );
+    por({ ...p, ...(nova ? { pageBreakBefore: true } : {}) });
+  }
+
+  /**
+   * A folha que separa os apêndices, ou os anexos (3n-1b, ideia 22; o PDF: `folhaQueSepara`, typst.ts): uma seção
+   * própria, numa página nova (ímpar, em frente e verso), com a palavra no meio da página, na vertical e na
+   * horizontal, com a forma dos títulos sem número e fora do sumário. Ela conta; o número aparece ou não pela
+   * regra. O cabeçalho continua com o título da seção de antes, como no PDF.
+   */
+  function folhaQueSepara(folha: { texto: string; numeroAparece: boolean }) {
+    quebraPendente = false;
+    cortar(impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina");
+    saida.vertical = "center";
+    if (!folha.numeroAparece) saida.semNumero = true;
+    saida.paragrafos.push({
+      ...rotuloDeSecao(folha.texto, forma),
+      alignment: AlignmentType.CENTER,
+      indent: { firstLine: 0, left: 0 },
+      spacing: { before: 0, after: 0 },
+    });
   }
 
   /** As peças de uma figura ou tabela: os parágrafos (com o Espaço e a quebra de cima no primeiro) e a tabela. */
@@ -671,7 +759,7 @@ function montar(
     if (porCapitulo || doTrabalho) {
       fecharAsNotasDeFim();
       if (doTrabalho) notasDoTrabalhoSairam = true;
-      cortar("continua", undefined, true);
+      cortar("continua", undefined, true, capitulo);
     }
     if (!BLOCOS_DO_WORD.has(b.tipo)) {
       opcoes.avisar?.(avisoDoBlocoQueNaoSai(i, b.tipo, FORMATO));
@@ -696,6 +784,8 @@ function montar(
               comTituloDaSecao
                 ? { campo: textoDoTitulo(b.trechos) }
                 : undefined,
+              false,
+              true,
             );
         }
         const juntar =
@@ -751,6 +841,16 @@ function montar(
         else porAsPecas(pecas);
         break;
       }
+      case "apendice":
+      case "anexo":
+        parteParaWord(b);
+        break;
+      case "glossario":
+        glossarioParaWord(b);
+        break;
+      case "indice":
+        indiceParaWord(b);
+        break;
       case "referenciaDaObra": {
         const existe = doc.referencias.some((x) => x.id === b.obra);
         if (existe && !prontas?.daObra)
@@ -825,9 +925,10 @@ function montar(
   return {
     documento,
     notas,
-    pedeAsPaginas: notas.pediuAPagina || brancas.length > 0,
+    pedeAsPaginas: notas.pediuAPagina || brancas.length > 0 || !!termos?.algum,
     brancas,
     marcas,
+    ...(termos ? { termos } : {}),
   };
 
   /** O documento do Word com estas seções: os estilos, as numerações e as notas do trabalho. */
@@ -838,7 +939,10 @@ function montar(
     const documento = new Document({
       ...(opcoes.titulo ? { title: opcoes.titulo } : {}),
       creator: "Apud",
-      styles: estilosDoWord(forma, doc.dados.idioma),
+      styles: estilosDoWord(forma, doc.dados.idioma, {
+        glossario: doc.blocos.some((b) => b.tipo === "glossario"),
+        indice: !!termos,
+      }),
       numbering: { config: numeracoes },
       hyphenation: { autoHyphenation: forma.texto.hifenizacao },
       ...(como.final ? { pageNumbers: NUMEROS_DAS_PAGINAS } : {}),
@@ -1158,7 +1262,7 @@ function montar(
         }
       : {};
     for (const p of ps)
-      por({ style: ESTILOS.epigrafe, ...recuo, children: corrido(p, escrita) });
+      por({ style: ESTILOS.epigrafe, ...recuo, children: corrido(p, semTermos) });
     if (epigrafe.autoria && b.autoria.trim())
       por({
         style: ESTILOS.epigrafe,
@@ -1170,6 +1274,97 @@ function montar(
           ),
         ],
       });
+  }
+
+  /**
+   * O apêndice ou o anexo (o PDF: `parteParaTypst`, typst.ts): um título sem número que entra no sumário. ABNT:
+   * "APÊNDICE A – TÍTULO", com o separador do modelo (um caractere: o travessão ou a meia-risca); APA: "Apêndice A"
+   * e o título na linha de baixo (uma quebra de linha no mesmo parágrafo); com um só, sem a letra, quando o modelo
+   * pede. Com as maiúsculas só no rótulo (3n-2b), o título fica com as letras que a pessoa escreveu, no texto e no
+   * sumário (a marca vai escrita no parágrafo, e o sumário a leva para a entrada; sumario.ts). Antes do primeiro, a
+   * folha que separa, quando o modelo pede. O que vem depois é o conteúdo dele.
+   */
+  function parteParaWord(b: ParteDepoisDoTexto) {
+    const f = forma.depois[b.tipo];
+    const { letra, quantas } = letras.get(b) ?? { letra: "A", quantas: 1 };
+    const rotulo = `${f.rotulo}${quantas > 1 || f.letraQuandoHaUmSo ? ` ${letra}` : ""}`;
+    const comTitulo = temConteudo(b.trechos);
+    const soNoRotulo = comTitulo && f.soNoRotulo;
+    const extra: IRunOptions = soNoRotulo ? { allCaps: false } : {};
+    const p: ParagrafoDoWord = {
+      style: ESTILOS.semNumero,
+      ...(soNoRotulo ? { run: { allCaps: false } } : {}),
+      children: [
+        new TextRun({ text: rotulo, ...extra }),
+        ...(comTitulo
+          ? [
+              f.tituloNaLinhaDeBaixo
+                ? new TextRun({ break: 1, ...extra })
+                : new TextRun({ text: f.separador, ...extra }),
+              ...corrido(b.trechos, semTermos, extra),
+            ]
+          : []),
+      ],
+    };
+    const textoDaSecao = comTitulo
+      ? `${rotulo}${f.tituloNaLinhaDeBaixo ? " " : f.separador}${textoDoTitulo(b.trechos)}`
+      : rotulo;
+    const folha = letra === "A" ? f.folhaQueSepara : null;
+    if (!folha) {
+      porOTituloDepois(p, forma.depois.comecaEmPaginaNova(b, doc.dados.tipo), textoDaSecao);
+      return;
+    }
+    folhaQueSepara(folha);
+    cortar(
+      impressa.secaoPrimariaEmPaginaImpar ? "impar" : "pagina",
+      comTituloDaSecao ? { texto: textoDaSecao } : undefined,
+    );
+    por(p);
+  }
+
+  /** O glossário (NBR 14724; o PDF: `glossarioParaTypst`): o título sem número e os termos em ordem alfabética, com o destaque do termo, o separador e a definição. */
+  function glossarioParaWord(b: Glossario) {
+    const f = forma.depois.glossario;
+    porOTituloDepois(
+      { style: ESTILOS.semNumero, children: [new TextRun(f.titulo)] },
+      forma.depois.comecaEmPaginaNova(b, doc.dados.tipo),
+      f.titulo,
+    );
+    for (const t of termosEmOrdem(b))
+      por({
+        style: ESTILOS.glossario,
+        children: [
+          ...corrido(t.termo, semTermos, marcasDoDestaque(f.destaqueDoTermo)),
+          new TextRun(f.separador),
+          ...corrido(t.definicao, escrita),
+        ],
+      });
+  }
+
+  /**
+   * O índice remissivo (3n-2b, NBR 6034:2004; o PDF: `indiceParaTypst`): o título sem número (no sumário), com as
+   * remissivas do bloco como campos XE, e os campos INDEX já preenchidos com as páginas do paginador (indice.ts).
+   */
+  function indiceParaWord(b: Indice) {
+    const f = forma.depois.indice;
+    const entradas = entradasDoIndice(b, termos?.etiquetas ?? new Map());
+    const titulo = f.titulos[b.lista];
+    const contextoDoIndice: ContextoDoIndice = {
+      forma,
+      ...(como.paginas ? { paginas: como.paginas.termos } : {}),
+    };
+    porOTituloDepois(
+      {
+        style: ESTILOS.semNumero,
+        children: [
+          new TextRun(titulo),
+          ...remissivasNoWord([...entradas.assuntos, ...entradas.nomes], contextoDoIndice),
+        ],
+      },
+      forma.depois.comecaEmPaginaNova(b, doc.dados.tipo),
+      titulo,
+    );
+    for (const p of indiceNoWord(b, entradas, contextoDoIndice)) por(p);
   }
 
   /** Uma referência pronta como um parágrafo do Word, no estilo da lista ("Bibliografia"), com o recuo que o estilo importado pede. */
