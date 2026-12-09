@@ -1989,6 +1989,65 @@ describe("o trabalho de teste da versão 46 (3n-3a), de onde parte a 3n-3b", () 
   });
 });
 
+describe("o trabalho de teste da versão 47 (3n-3b), de onde parte a 16d", () => {
+  // Gravado pelo escreverArquivo do Apud da 6c (main em 664a986, 09/12/2026), antes de a 16d subir a versão: o
+  // da 46 com um trecho em francês no texto, um em inglês na nota e a epígrafe em inglês (os recursos da 47 em
+  // uso). O .typ ao lado é o código que aquele Apud gerava.
+  const pasta = join(import.meta.dirname, "exemplos");
+  const texto = readFileSync(join(pasta, "trabalho-de-teste-versao-47.apud"), "utf8");
+  const r = lerArquivo(texto);
+  if (!r.ok) throw new Error(r.erro);
+  const t = r.trabalho;
+
+  it("abre como está: a 48 não converte nada (a cópia do modelo, os ajustes e o documento ficam iguais)", () => {
+    const json = JSON.parse(texto);
+    expect(json.versao).toBe(47);
+    const regravado = JSON.parse(escreverArquivo(t));
+    expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
+    expect(regravado.modelo).toEqual(json.modelo);
+    expect(regravado.documento).toEqual({ ...json.documento, versao: VERSAO_DO_FORMATO });
+    expect(regravado.ajustes).toEqual(json.ajustes);
+    // Os recursos da 47 seguem lá: o trecho em francês continua no texto.
+    expect(JSON.stringify(regravado.documento.blocos)).toContain('"idioma":"fr"');
+  });
+
+  it("o PDF sai igual ao do Apud da 6c", () => {
+    const n = normaDoTrabalho(t.modelo, estilosEmbutidos(), t.ajustes[t.modelo.identificacao.nome] ?? {}, t.documento.dados.idioma);
+    const codigo = documentoParaTypstComLista(t.documento, n.modelo, { titulo: t.nome, csl: n.csl });
+    expect(codigo).toBe(readFileSync(join(pasta, "trabalho-de-teste-versao-47.typ"), "utf8"));
+  });
+
+  it("a orientação da seção vai e volta no título; num arquivo da 47, ela estraga o bloco; sem texto, também", () => {
+    const i = t.documento.blocos.findIndex((b) => b.tipo === "titulo");
+    const b = t.documento.blocos[i];
+    if (b.tipo !== "titulo") throw new Error("sem título");
+    const comDica: Trabalho = { ...t, documento: { ...t.documento, blocos: t.documento.blocos.map((x, k) => (k === i ? { ...b, dica: "Apresente o caso." } : x)) } };
+    const gravado = escreverArquivo(comDica);
+    expect(JSON.parse(gravado).documento.blocos[i].dica).toBe("Apresente o caso.");
+    const lido = lerArquivo(gravado);
+    if (!lido.ok) throw new Error(lido.erro);
+    expect(lido.trabalho.documento).toEqual(comDica.documento);
+    const mexido = (versao: number, dica: unknown = "Apresente o caso.") => {
+      const j = JSON.parse(gravado);
+      j.versao = versao;
+      j.documento.versao = versao;
+      j.documento.blocos[i].dica = dica;
+      return lerArquivo(JSON.stringify(j)).ok;
+    };
+    expect(mexido(VERSAO_DO_ARQUIVO)).toBe(true);
+    expect(mexido(47)).toBe(false);
+    expect(mexido(VERSAO_DO_ARQUIVO, "   ")).toBe(false);
+    expect(mexido(VERSAO_DO_ARQUIVO, 7)).toBe(false);
+  });
+
+  it("um Apud que só conhece a 47 recusa o arquivo da 48, com o aviso de versão mais nova; este abre a 48", () => {
+    const novo = JSON.parse(escreverArquivo(t));
+    expect(novo.versao).toBe(VERSAO_DO_ARQUIVO);
+    novo.versao = VERSAO_DO_ARQUIVO + 1;
+    expect(lerArquivo(JSON.stringify(novo)).ok).toBe(false);
+  });
+});
+
 describe("a referência à mão sem o número (14b-1, aMaoSemONumero)", () => {
   const a = (texto: TrechoDaReferencia[], automatica: string) => ({ x: { texto, automatica } });
 

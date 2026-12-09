@@ -25,7 +25,21 @@ import { transformar } from "./transformar";
 
 /** O Parágrafo, os Títulos e as duas listas do TipTap, sem os atalhos de fábrica (e sem o "# " do título). */
 export const ParagrafoDoApud = Paragraph.extend({ addKeyboardShortcuts: () => ({}) });
-export const TituloDoApud = Heading.extend({ addKeyboardShortcuts: () => ({}), addInputRules: () => [] });
+export const TituloDoApud = Heading.extend({
+  addKeyboardShortcuts: () => ({}),
+  addInputRules: () => [],
+  // 16d: a orientação da seção, que o editor mostra em cinza no parágrafo vazio abaixo do título (dica-da-secao.ts).
+  addAttributes() {
+    return {
+      ...this.parent?.(),
+      dica: {
+        default: null,
+        parseHTML: (el: HTMLElement) => el.getAttribute("data-dica"),
+        renderHTML: (attrs: Record<string, unknown>) => (typeof attrs.dica === "string" && attrs.dica ? { "data-dica": attrs.dica } : {}),
+      },
+    };
+  },
+});
 export const ListaDoApud = BulletList.extend({ addKeyboardShortcuts: () => ({}) });
 export const ListaEmSequenciaDoApud = OrderedList.extend({ addKeyboardShortcuts: () => ({}) });
 

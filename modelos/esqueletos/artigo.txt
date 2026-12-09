@@ -1,0 +1,35 @@
+// Esqueleto do Apud: Artigo.
+// A ordem segue a NBR 6022 (introdução, desenvolvimento e considerações finais), com o desenvolvimento
+// aberto no jeito da APA: método, resultados e discussão. O resumo e as palavras-chave ficam na Abertura.
+
+esqueleto: Artigo
+descrição: Para um artigo de revista ou de evento, com método, resultados e discussão.
+ordem: 3
+
+# Introdução
+> Apresente o tema, o problema que o artigo trata e o objetivo, em poucos parágrafos.
+
+# Referencial teórico
+> Reúna os autores e conceitos que sustentam o artigo, do mais geral ao mais específico.
+
+# Método
+
+## Participantes ou material
+> Diga quem ou o que foi estudado, quantos eram e como foram escolhidos.
+
+## Instrumentos e procedimentos
+> Explique como os dados foram reunidos, passo a passo, para outra pessoa poder repetir.
+
+## Análise dos dados
+> Diga como os dados foram analisados e com que ferramenta ou técnica.
+
+# Resultados
+> Mostre o que foi encontrado, sem interpretar. Tabelas e figuras entram pelo menu Inserir.
+
+# Discussão
+> Interprete os resultados, compare com a literatura e diga os limites do estudo.
+
+# Considerações finais
+> Responda ao objetivo da Introdução e aponte o que ainda fica por estudar.
+
+@referências

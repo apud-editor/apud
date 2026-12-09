@@ -171,13 +171,17 @@
 //      submissão e a identificação e disponibilidade, com as peças delas. Um
 //      documento até a 41 abre como está; a cópia do modelo ganha as regras
 //      novas da Abertura (src/arquivos/formato.ts).
+//  48. Etapa 16d. O título pode guardar a orientação da seção (Titulo.dica):
+//      a dica cinza que o editor mostra na seção vazia, que vem de um esqueleto
+//      de texto e não sai no PDF, no Word nem no Markdown. Um documento até a
+//      47 abre como está, e a cópia do modelo não muda.
 
 import type { Citacao, Data, Referencia } from "./referencias";
 
 export * from "./referencias";
 
 /** Versão do formato. Sobe quando o formato mudar, para os arquivos antigos serem convertidos. */
-export const VERSAO_DO_FORMATO = 47;
+export const VERSAO_DO_FORMATO = 48;
 
 /** A versão mais antiga do documento que este Apud lê (a primeira da versão 2). */
 export const PRIMEIRA_VERSAO_DO_FORMATO = 5;
@@ -303,6 +307,12 @@ export interface Titulo {
   nivel: NivelDeTitulo;
   trechos: Trecho[];
   excecoes?: Excecoes;
+  /**
+   * A orientação da seção (16d, versão 48): uma frase curta que o editor mostra em cinza no parágrafo
+   * vazio logo abaixo do título, enquanto a seção não tem texto. Vem de um esqueleto de texto. É só da
+   * tela: não sai no PDF, no Word nem no Markdown.
+   */
+  dica?: string;
 }
 
 export interface Paragrafo {

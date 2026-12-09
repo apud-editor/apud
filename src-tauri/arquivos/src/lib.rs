@@ -21,6 +21,8 @@ use std::time::{Duration, UNIX_EPOCH};
 pub const EXTENSAO: &str = ".apud";
 /// A extensão dos modelos da pessoa (parte 4a-2, escolha do Francisco).
 pub const EXTENSAO_DO_MODELO: &str = ".apudmodelo";
+/// A extensão dos esqueletos de texto da pessoa (etapa 16d): ficam na mesma pasta dos modelos dela.
+pub const EXTENSAO_DO_ESQUELETO: &str = ".apudesqueleto";
 
 /// Um arquivo encontrado na pasta, para o painel.
 #[derive(Debug, Clone, PartialEq)]
@@ -58,6 +60,12 @@ impl Pasta {
     /// Abre a pasta dos modelos da pessoa (.apudmodelo), criando se ainda não existir.
     pub fn abrir_modelos(raiz: impl Into<PathBuf>) -> Result<Pasta, String> {
         Pasta::abrir_com(raiz, EXTENSAO_DO_MODELO, "Modelo sem nome", false)
+    }
+
+    /// Abre a pasta dos esqueletos de texto da pessoa (.apudesqueleto), criando se ainda não existir. É a mesma
+    /// pasta dos modelos: cada uma lista só os arquivos da extensão dela.
+    pub fn abrir_esqueletos(raiz: impl Into<PathBuf>) -> Result<Pasta, String> {
+        Pasta::abrir_com(raiz, EXTENSAO_DO_ESQUELETO, "Esqueleto sem nome", false)
     }
 
     fn abrir_com(
@@ -946,6 +954,30 @@ mod testes {
         assert_eq!(modelos.renomear("APA – Revista X (2).apudmodelo", "Revista Y").unwrap(), "Revista Y.apudmodelo");
         modelos.salvar("Revista Y.apudmodelo", "m4").unwrap();
         assert_eq!(modelos.ler("Revista Y.apudmodelo").unwrap(), "m4");
+    }
+
+    #[test]
+    fn os_esqueletos_ficam_na_pasta_dos_modelos_sem_se_misturar_com_eles() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-esqueletos-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        let modelos = Pasta::abrir_modelos(raiz.join("Modelos")).unwrap();
+        let esqueletos = Pasta::abrir_esqueletos(raiz.join("Modelos")).unwrap();
+        assert_eq!(modelos.criar("Meu artigo", "m").unwrap(), "Meu artigo.apudmodelo");
+        assert_eq!(esqueletos.criar("Meu artigo", "e").unwrap(), "Meu artigo.apudesqueleto");
+        assert_eq!(esqueletos.criar("Meu artigo", "e2").unwrap(), "Meu artigo (2).apudesqueleto");
+        assert_eq!(esqueletos.criar("???", "e3").unwrap(), "Esqueleto sem nome.apudesqueleto");
+        // Cada uma lista só a sua extensão: o esqueleto não aparece entre os modelos, nem o modelo entre os esqueletos.
+        assert_eq!(modelos.listar().unwrap().len(), 1);
+        assert_eq!(esqueletos.listar().unwrap().len(), 3);
+        assert!(modelos.ler("Meu artigo.apudesqueleto").is_err());
+        assert!(esqueletos.ler("Meu artigo.apudmodelo").is_err());
+        assert_eq!(esqueletos.ler("Meu artigo.apudesqueleto").unwrap(), "e");
+        // Apagar tira só o arquivo pedido, e só da extensão da pasta.
+        esqueletos.apagar("Meu artigo (2).apudesqueleto").unwrap();
+        assert_eq!(esqueletos.listar().unwrap().len(), 2);
+        assert!(esqueletos.apagar("Meu artigo.apudmodelo").is_err());
+        assert_eq!(modelos.listar().unwrap().len(), 1);
+        let _ = fs::remove_dir_all(&raiz);
     }
 
     #[test]

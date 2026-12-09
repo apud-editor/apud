@@ -1,0 +1,49 @@
+// Esqueleto do Apud: Projeto de pesquisa.
+// A ordem segue a NBR 15287 (elementos textuais do projeto): tema, problema, hipótese, objetivos,
+// justificativa, referencial teórico, metodologia, recursos e cronograma.
+
+esqueleto: Projeto de pesquisa
+descrição: Para planejar uma pesquisa antes de fazê-la, com objetivos, método e cronograma.
+ordem: 4
+
+# Introdução
+
+## Tema e problema
+> Diga o assunto da pesquisa e a pergunta que ela quer responder.
+
+## Hipótese
+> Se houver, escreva a resposta que você espera encontrar e por quê. Se não houver, apague esta seção.
+
+## Objetivos
+> Escreva um objetivo geral e os objetivos específicos, cada um começando com um verbo no infinitivo.
+
+## Justificativa
+> Explique por que a pesquisa é importante e o que ela traz de novo.
+
+# Referencial teórico
+> Reúna os autores e conceitos que sustentam o projeto e mostre onde a sua pergunta se encaixa.
+
+# Metodologia
+
+## Tipo de pesquisa
+> Diga se a pesquisa é qualitativa, quantitativa ou mista, e por que esse caminho serve ao seu objetivo.
+
+## Participantes ou material
+> Diga quem ou o que vai ser estudado, quantos são e como serão escolhidos.
+
+## Instrumentos e procedimentos
+> Descreva como os dados serão reunidos, passo a passo.
+
+## Análise dos dados
+> Diga como os dados serão analisados.
+
+## Cuidados éticos
+> Registre o consentimento, o sigilo e a aprovação do comitê de ética, quando a pesquisa envolve pessoas.
+
+# Recursos
+> Liste o que a pesquisa precisa: materiais, equipamentos, pessoas e custos. Apague se não se aplica.
+
+# Cronograma
+> Liste as etapas e os meses de cada uma. O menu Inserir › Cronograma monta o quadro para você.
+
+@referências

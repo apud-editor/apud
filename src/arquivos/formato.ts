@@ -444,6 +444,14 @@
 // Só os seis códigos do Apud valem, e num arquivo de antes a marca estraga o
 // bloco. A cópia do modelo não muda, e não há conversão.
 //
+// Versão 48 (etapa 16d): a orientação da seção. Um título pode levar a "dica":
+//   { "tipo": "titulo", "nivel": 1, "trechos": [{ "texto": "Introdução" }],
+//     "dica": "Apresente o caso e diga por que vale a pena estudá-lo." }
+// O editor a mostra em cinza no parágrafo vazio abaixo do título, enquanto a
+// seção não tem texto; ela vem de um esqueleto de texto (src/esqueletos/) e não
+// sai no PDF, no Word nem no Markdown. Num arquivo de antes, a dica estraga o
+// bloco. A cópia do modelo não muda, e não há conversão.
+//
 // Os arquivos das versões 1 a 4 são da versão de testes do Apud (a versão 1 do
 // programa) e não abrem mais (decisão do Francisco, 23/11/2026): são recusados
 // com uma mensagem clara e ficam como estão no disco. Arquivo de uma versão
@@ -553,7 +561,7 @@ import { elementoDaPeca } from "../forma/pecas";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { IDIOMAS_DO_APUD } from "../modelos/palavras-dos-idiomas";
 
-export const VERSAO_DO_ARQUIVO = 47;
+export const VERSAO_DO_ARQUIVO = 48;
 
 /** A primeira versão do arquivo na versão 2 do Apud. As anteriores são da versão de testes. */
 export const PRIMEIRA_VERSAO_DA_V2 = 5;
@@ -882,7 +890,9 @@ function conferirBloco(b: unknown, versao: number): Bloco | string | null {
       if (!t || ![1, 2, 3, 4, 5].includes(nivel as number)) return null;
       // (Uma versão de teste guardava "numerado"; hoje o número é escrito no texto, e o campo é ignorado.)
       const ex = excecoesDoBloco(b, `titulos.nivel${nivel}`);
-      return typeof ex === "string" ? ex : { tipo: "titulo", nivel: nivel as 1 | 2 | 3 | 4 | 5, trechos: t, ...ex };
+      // 16d (versão 48): a orientação da seção, uma frase (texto não vazio). Num arquivo de antes, estraga o bloco.
+      if (b.dica !== undefined && (versao < 48 || !texto(b.dica) || !b.dica.trim())) return null;
+      return typeof ex === "string" ? ex : { tipo: "titulo", nivel: nivel as 1 | 2 | 3 | 4 | 5, trechos: t, ...(typeof b.dica === "string" ? { dica: b.dica } : {}), ...ex };
     }
     case "lista": {
       const itens = conferirItens(b.itens, versao);

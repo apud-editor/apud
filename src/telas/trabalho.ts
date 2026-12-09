@@ -23,6 +23,7 @@ import {
   type TipoDeTrabalho,
 } from "../documento/modelo";
 import { pedidoNoModelo, type ElementoDaAbertura } from "../forma/abertura";
+import { blocosDoEsqueleto, type Esqueleto } from "../esqueletos/esqueleto";
 import type { ModeloResolvido } from "../modelos/tipos";
 
 /** O nome de cada tipo e uma frase que o explica, como aparecem no assistente. */
@@ -190,6 +191,8 @@ export const palavrasChaveParaTexto = (p: string[]) => p.join("; ");
 export interface RespostasDoAssistente {
   dados: DadosDoTrabalho;
   resumo: Resumo | null;
+  /** O esqueleto de texto escolhido (16d): as seções entram no texto. Sem ele, o texto começa vazio ("Em branco"). */
+  esqueleto?: Esqueleto | null;
 }
 
 /**
@@ -208,13 +211,14 @@ export function comDadosDoModelo(dados: DadosDoTrabalho, modelo: ModeloResolvido
 
 /**
  * O trabalho novo, com o que o assistente coletou. O nome do arquivo é o título.
- * O texto começa com um parágrafo vazio, como sempre.
+ * O texto começa com um parágrafo vazio, como sempre, ou com as seções do esqueleto escolhido (16d).
  */
 export function trabalhoNovo(r: RespostasDoAssistente, modelo: ModeloResolvido, agora = new Date()): Trabalho {
   const dados = limparDados(comDadosDoModelo(r.dados, modelo));
   const iso = agora.toISOString();
   const documento = documentoVazio();
   documento.dados = dados;
+  if (r.esqueleto) documento.blocos = blocosDoEsqueleto(r.esqueleto);
   documento.abertura = aberturaPadrao(dados.tipo, modelo);
   if (r.resumo) documento.abertura = { ...documento.abertura, blocos: ordenarAbertura([...documento.abertura.blocos, r.resumo]) };
   return {
