@@ -944,6 +944,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               aoAlternarPainel: alternarPainel,
               desfazer: () => comandos.current?.desfazer(),
               refazer: () => comandos.current?.refazer(),
+              colar: (soTexto) => comandos.current?.colar(soTexto),
               inserir: (o) => comandos.current?.inserir(o),
             })}
           />

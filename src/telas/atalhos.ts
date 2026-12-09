@@ -61,3 +61,9 @@ export const ATALHO_DE_EXPORTAR = { codigo: "KeyE", texto: "Alt+E" };
 export function ehAtalhoDeExportar(t: Tecla): boolean {
   return t.altKey && !t.ctrlKey && !t.shiftKey && !t.metaKey && !t.repeat && t.code === ATALHO_DE_EXPORTAR.codigo;
 }
+
+/**
+ * O colar (16a): Ctrl+V traz a estrutura (títulos, itálico, notas, tabelas), Ctrl+Shift+V cola só o texto,
+ * como no Google Docs. Quem atende é o editor (editor/colar.ts); aqui ficam só os textos, para o menu Editar.
+ */
+export const ATALHOS_DO_COLAR = { colar: "Ctrl+V", soOTexto: "Ctrl+Shift+V" };

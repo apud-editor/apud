@@ -3,7 +3,7 @@
 // entre os itens. A tela (BarraDeMenus.tsx) apenas desenha isto.
 
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../tema/tema";
-import { ATALHOS_DOS_PAINEIS, ATALHO_DE_EXPORTAR, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
+import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DE_EXPORTAR, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
 import type { AbaDasConfiguracoes } from "./Configuracoes";
 
 export type ItemDeMenu =
@@ -126,6 +126,8 @@ export interface ContextoDosMenus {
   aoAlternarPainel: (p: Painel) => void;
   desfazer: () => void;
   refazer: () => void;
+  /** Colar com a estrutura (Ctrl+V) ou só o texto (Ctrl+Shift+V), 16a. */
+  colar: (soTexto: boolean) => void;
   inserir: (o: "imagem" | "tabela" | "quadro" | "cronograma" | "nota" | "quebra" | "espaco" | "citacao" | "referencia" | "apendice" | "anexo" | "glossario" | "lista-de-referencias" | "referencia-da-obra" | "epigrafe" | "pagina-em-branco" | "indice-remissivo" | "marcar-no-indice" | "marcar-idioma") => void;
 }
 
@@ -197,6 +199,21 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           rotulo: "Refazer",
           atalho: "Ctrl+Y",
           aoEscolher: c.refazer,
+        },
+        { tipo: "separador", id: "sep-colar" },
+        {
+          tipo: "acao",
+          id: "colar",
+          rotulo: "Colar",
+          atalho: ATALHOS_DO_COLAR.colar,
+          aoEscolher: () => c.colar(false),
+        },
+        {
+          tipo: "acao",
+          id: "colar-so-o-texto",
+          rotulo: "Colar só o texto",
+          atalho: ATALHOS_DO_COLAR.soOTexto,
+          aoEscolher: () => c.colar(true),
         },
       ],
     },
