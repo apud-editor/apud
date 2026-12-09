@@ -14,6 +14,7 @@ import {
   mudarSoEste,
   mudarTodos,
   propriedadesComExcecao,
+  soANorma,
   tirarExcecao,
   valorNoBloco,
 } from "./excecoes";
@@ -109,6 +110,18 @@ describe("a herança: exceção do bloco, senão o elemento, senão o de cima", 
   });
 });
 
+describe("a origem nos avisos (17b)", () => {
+  it("o aviso cita só a norma, sem a anotação de quem conferiu", () => {
+    expect(soANorma("NBR 14724:2024 (UFV 2026)")).toBe("NBR 14724:2024");
+    expect(soANorma("NBR 6024:2012, que não fixa o destaque (UFSCar; UFV 2026)")).toBe("NBR 6024:2012, que não fixa o destaque");
+    expect(soANorma("APA 7 (Student Paper Setup Guide)")).toBe("APA 7");
+    expect(soANorma("NBR 14724:2024, 5.8")).toBe("NBR 14724:2024, 5.8");
+    expect(soANorma("(só parênteses)")).toBe("(só parênteses)");
+    const r = mudarSoEste(abnt, "paragrafo", undefined, "entrelinha", "simples");
+    expect(r.ok && r.aviso).not.toContain("UFV");
+  });
+});
+
 describe("só este", () => {
   it("põe a exceção e avisa quando o valor fixo da norma muda", () => {
     expect(mudarSoEste(abnt, "paragrafo", undefined, "alinhamento", "centralizado")).toEqual({ ok: true, resultado: { alinhamento: "centralizado" } });
@@ -116,7 +129,7 @@ describe("só este", () => {
     expect(r).toEqual({
       ok: true,
       resultado: { alinhamento: "centralizado", entrelinha: "simples" },
-      aviso: "A ABNT pede “1,5” (NBR 14724:2024 (UFV 2026)). Com “simples”, o trabalho sai da norma neste ponto.",
+      aviso: "A ABNT pede “1,5” (NBR 14724:2024). Com “simples”, o trabalho sai da norma neste ponto.",
     });
   });
 

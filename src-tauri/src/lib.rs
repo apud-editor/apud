@@ -531,6 +531,8 @@ fn percent_decode(s: &str) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        // Abre no navegador os endereços da janela "Sobre o Apud" (17b); a permissão só deixa abrir endereços da internet.
+        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             // No Windows: Documentos\Apud.
             let documentos = app.path().document_dir().map_err(|e| format!("não encontrei a pasta Documentos: {e}"));

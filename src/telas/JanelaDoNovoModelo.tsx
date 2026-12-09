@@ -9,7 +9,7 @@ import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
 import type { CatalogoDoZotero, EstiloAchado } from "../citacoes/catalogo";
-import { nomeComVersao } from "../modelos/galeria";
+import { nomeParaAPessoa } from "../modelos/galeria";
 import { comoCitar } from "../referencias/como-citar";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { AVISO_DO_ESTILO_DA_REVISTA, descricaoDoAchado, estiloDeArquivo, resumoDoEstilo, type EstiloEscolhido } from "./estilo-da-revista";
@@ -74,7 +74,7 @@ export function JanelaDoNovoModelo({ bases, baseInicial, problema, aoCriar, aoCa
         {bases.map((b) => (
           <label key={b.identificacao.id} className="opcao-escolha">
             <input type="radio" name="base-do-modelo" checked={b.identificacao.id === base.identificacao.id} onChange={() => trocarBase(b)} />
-            <span>{b.identificacao.nome === NOME_DO_EM_BRANCO ? "Em branco (sem estilo das referências)" : nomeComVersao(b.identificacao)}</span>
+            <span>{b.identificacao.nome === NOME_DO_EM_BRANCO ? "Em branco (sem estilo das referências)" : nomeParaAPessoa(b.identificacao)}</span>
           </label>
         ))}
       </fieldset>

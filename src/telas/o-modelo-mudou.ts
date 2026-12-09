@@ -30,6 +30,14 @@ export interface LinhaDoModeloMudou {
 export interface RevisaoParaMostrar {
   texto: string;
   nota?: string;
+  /** As notas das revisões do meio, da mais nova para a mais velha: "Ver as anteriores" (17b). Sem elas quando o trabalho não pulou revisões. */
+  anteriores?: NotaDeRevisao[];
+}
+
+/** A nota de uma revisão que o trabalho pulou. */
+export interface NotaDeRevisao {
+  revisao: number;
+  nota: string;
 }
 
 const SEM_VALOR = "sem valor";
@@ -106,7 +114,8 @@ export function revisoesParaMostrar(mudou: ModeloMudou): RevisaoParaMostrar[] {
   for (const r of mudou.cadeia) {
     const texto = fraseDaRevisao(r);
     const nota = r.nota ? notaDaUltimaRevisao(r.nota) : "";
-    if (texto) saida.push({ texto, ...(nota ? { nota } : {}) });
+    const anteriores = r.nota && r.antes !== undefined && r.agora !== undefined ? notasDasRevisoesDoMeio(r.nota, r.antes, r.agora) : [];
+    if (texto) saida.push({ texto, ...(nota ? { nota } : {}), ...(anteriores.length ? { anteriores } : {}) });
   }
   return saida;
 }
@@ -118,6 +127,25 @@ export function revisoesParaMostrar(mudou: ModeloMudou): RevisaoParaMostrar[] {
  */
 export function notaDaUltimaRevisao(nota: string): string {
   return nota.split(/\s(?=Revisão \d+(?: \([^)]*\))?:)/)[0].trim();
+}
+
+/**
+ * As notas das revisões que o trabalho pulou: as que ficam entre a da cópia
+ * (que a pessoa já conhece) e a de agora (que a janela mostra em cima). Os
+ * modelos do Apud guardam a nota de cada revisão na frente das de antes
+ * ("… Revisão 21: … Revisão 20: …"; a primeira frase é a da revisão de agora),
+ * e é dali que elas saem. Um modelo que só diz a nota da última revisão não
+ * tem o que mostrar.
+ */
+export function notasDasRevisoesDoMeio(nota: string, antes: number, agora: number): NotaDeRevisao[] {
+  return nota
+    .split(/\s(?=Revisão \d+(?: \([^)]*\))?:)/)
+    .slice(1)
+    .flatMap((parte) => {
+      const m = parte.match(/^Revisão (\d+)(?: \([^)]*\))?:\s*([\s\S]*)$/);
+      const revisao = m ? Number(m[1]) : 0;
+      return m && revisao > antes && revisao < agora ? [{ revisao, nota: m[2].trim() }] : [];
+    });
 }
 
 function fraseDaRevisao(r: RevisaoNaCadeia): string | undefined {

@@ -46,6 +46,13 @@ describe("a janela Sobre o Apud", () => {
     for (const t of ["citeproc-js", "Catálogo de estilos do Zotero", "citation-style-language/styles", "brotli-dec-wasm", "CC BY-SA 3.0", "Typst", "Apache-2.0", "OFL-1.1", "Ícones Tabler", "MIT", "citation-js", "moo", "BSD-3-Clause", "pdf.js", "Ler a licença do pdf.js", "ureq e rustls", "encoding_rs", "docx, fflate e nanoid", "micromark, mdast e js-yaml"]) expect(html).toContain(t);
   });
 
+  it("os endereços são links que abrem o navegador: aba nova na prévia, plugin opener no programa (17b)", () => {
+    expect(html).toContain(`<a class="sobre-endereco" href="${CODIGO_DO_CITEPROC}" target="_blank" rel="noopener noreferrer">${CODIGO_DO_CITEPROC}</a>`);
+    expect(html).toContain("Plugin opener do Tauri");
+    // Nenhum endereço ficou como texto solto.
+    expect(html).not.toMatch(/<span class="sobre-endereco">/);
+  });
+
   it("fecha pelo botão Fechar", () => {
     expect(html).toContain('<button type="button" class="btn primario">Fechar</button>');
   });

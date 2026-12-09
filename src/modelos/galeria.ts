@@ -9,10 +9,18 @@ import { valorEfetivo } from "./herdar";
 import { vemDe } from "./soltar";
 import type { Modelo, ModeloResolvido } from "./tipos";
 
-/** O nome de um modelo com a versão da norma, como a pessoa conhece: "APA 7", "ABNT", "Revista X". */
-export function nomeComVersao(id: { nome: string; versao?: string }): string {
-  return id.versao ? `${id.nome} ${id.versao}` : id.nome;
+/**
+ * O nome de um modelo como a pessoa o conhece, o mesmo em toda parte (17b, item
+ * 16 da revisão): "ABNT", "APA", "Revista X". A versão ("2025", "7") é da norma,
+ * e não do nome: ela aparece nas normas do cartão ("APA 7ª edição"). Nos arquivos,
+ * o modelo de cima continua sendo achado pelo nome e pela versão (ReferenciaAModelo).
+ */
+export function nomeParaAPessoa(id: { nome: string }): string {
+  return id.nome;
 }
+
+/** "o" ou "a" antes do nome de um modelo ("a ABNT", "o Em branco"), como o painel diz "da" e "do". */
+export const artigoDoModelo = (nome: string) => (nome === "Em branco" ? "o" : "a");
 
 /** O título do estilo importado de um modelo ("Psicologia Política"), ou undefined se ele usa um estilo do Apud. */
 export function tituloDoEstiloImportado(m: ModeloResolvido): string | undefined {
@@ -28,8 +36,8 @@ export function linhasDoCartao(m: ModeloDaPessoa): string[] {
   const id = m.modelo?.identificacao;
   if (!id) return [];
   const linhas: string[] = [];
-  if (id.herdaDe) linhas.push(`vem de ${nomeComVersao(id.herdaDe)}`);
-  if (id.citacoesDe) linhas.push(`citações de ${nomeComVersao(id.citacoesDe)}`);
+  if (id.herdaDe) linhas.push(`sobre ${artigoDoModelo(id.herdaDe.nome)} ${nomeParaAPessoa(id.herdaDe)}, revisão ${id.herdaDe.revisao}`);
+  if (id.citacoesDe) linhas.push(`citações ${id.citacoesDe.nome === "Em branco" ? "do" : "da"} ${nomeParaAPessoa(id.citacoesDe)}, revisão ${id.citacoesDe.revisao}`);
   const estilo = m.resolvido ? tituloDoEstiloImportado(m.resolvido) : undefined;
   if (estilo) linhas.push(`estilo da revista: ${estilo}`);
   if (m.resolvido?.dadosDaInstituicao?.logo) linhas.push("com a logo da instituição");
@@ -37,13 +45,22 @@ export function linhasDoCartao(m: ModeloDaPessoa): string[] {
   return linhas;
 }
 
+/**
+ * As normas do modelo e o dia em que foram conferidas, como o cartão as diz
+ * (17b, ideia 37 do abnTeX2): "NBR 14724:2024 · 6023:2025 · 10520:2023 · conferido
+ * em 02/12/2026". Vêm da ficha do arquivo do modelo (modelos/*.txt); undefined
+ * quando o modelo não diz as normas.
+ */
+export function normasDoCartao(m: ModeloResolvido): string | undefined {
+  const { normas, conferidoEm } = m.identificacao;
+  if (!normas) return undefined;
+  return conferidoEm ? `${normas} · conferido em ${conferidoEm}` : normas;
+}
+
 /** O que um modelo do Apud é, numa linha, para o cartão. */
 export function descricaoDoModeloDoApud(m: ModeloResolvido): string {
-  const nome = m.identificacao.nome;
   if (!m.identificacao.herdaDe) return "Sem norma: valores neutros, que você muda depois.";
-  if (nome === "ABNT") return "NBR 14724, 6023, 10520 e as demais.";
-  if (nome === "APA") return "APA, 7ª edição.";
-  return `Vem de ${nomeComVersao(m.identificacao.herdaDe)}.`;
+  return normasDoCartao(m) ?? `Vem ${m.identificacao.herdaDe.nome === "Em branco" ? "do" : "da"} ${nomeParaAPessoa(m.identificacao.herdaDe)}.`;
 }
 
 /** O primeiro problema de um modelo da pessoa que não pode ser usado (com erros), ou undefined. */

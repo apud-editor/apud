@@ -22,3 +22,4 @@ apud-arquivos = { path = "arquivos" }
 apud-leitor = { path = "leitor" }
 # Janela "Salvar como" do Windows, para exportar o PDF.
 tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"

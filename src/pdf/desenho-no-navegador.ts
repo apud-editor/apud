@@ -52,16 +52,17 @@ const desenharSemGuardar = desenhadorDePdf(carregarPdfjs, {
 const guardados = new Map<string, PaginaDesenhada | undefined>();
 const GUARDADOS_NO_MAXIMO = 6;
 
-async function chave(pdf: Uint8Array): Promise<string> {
+async function chave(pdf: Uint8Array, largura?: number): Promise<string> {
   const resumo = new Uint8Array(await crypto.subtle.digest("SHA-256", pdf as BufferSource));
-  return Array.from(resumo, (b) => b.toString(16).padStart(2, "0")).join("");
+  // A miniatura e a página inteira do mesmo PDF são desenhos diferentes.
+  return Array.from(resumo, (b) => b.toString(16).padStart(2, "0")).join("") + (largura ? `@${largura}` : "");
 }
 
 /** Desenha a primeira página de um PDF, no worker. */
-export const desenharNoNavegador: DesenharPdf = async (pdf) => {
-  const k = await chave(pdf);
+export const desenharNoNavegador: DesenharPdf = async (pdf, opcoes) => {
+  const k = await chave(pdf, opcoes?.largura);
   if (guardados.has(k)) return guardados.get(k);
-  const pagina = await desenharSemGuardar(pdf);
+  const pagina = await desenharSemGuardar(pdf, opcoes);
   guardados.set(k, pagina);
   if (guardados.size > GUARDADOS_NO_MAXIMO) guardados.delete(guardados.keys().next().value!);
   return pagina;

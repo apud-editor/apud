@@ -396,6 +396,8 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
     ["ConferenciaDoArquivo.tsx", "Lendo o arquivo"],
     ["TrazerPdfs.tsx", "Lendo o PDF"],
     ["LevarObras.tsx", "Preparando o arquivo"],
+    // 17b: a miniatura da primeira página do PDF da capa, da folha de rosto, da página em branco e da ficha.
+    ["MiniaturaDoPdf.tsx", "Desenhando"],
   ];
 
   it("as esperas grandes têm o carregando completo, ligado à regra da espera", () => {
@@ -413,7 +415,14 @@ describe("o carregando em todas as esperas (0d-5; dois tamanhos desde a 0d-6)", 
       expect(codigo, `${arquivo}: <AbelhaDaEspera`).toMatch(/<AbelhaDaEspera pronto=\{[^}]+\} aoTerminar=\{[^}]+\} \/>/);
     }
     // Só duas telas usam o carregando completo.
-    for (const arquivo of ["Gaveta.tsx", "TrazerObras.tsx", "TrazerPdfs.tsx", "LevarObras.tsx", "FolhaEmFaixas.tsx", "AberturaEmBlocos.tsx", "Painel.tsx", "Galeria.tsx", "JanelaDoNovoModelo.tsx"]) expect(tela(arquivo)).not.toContain("<Escrevendo");
+    for (const arquivo of ["MiniaturaDoPdf.tsx", "Gaveta.tsx", "TrazerObras.tsx", "TrazerPdfs.tsx", "LevarObras.tsx", "FolhaEmFaixas.tsx", "AberturaEmBlocos.tsx", "Painel.tsx", "Galeria.tsx", "JanelaDoNovoModelo.tsx"]) expect(tela(arquivo)).not.toContain("<Escrevendo");
+  });
+
+  it("uma abelha em movimento por vez (17b): a exportação tem a prioridade, e toda espera passa por useEspera, que impõe a regra", () => {
+    expect(tela("JanelaDeExportar.tsx")).toContain("useEspera(exportando, PRIORIDADE_DA_EXPORTACAO)");
+    // Nenhuma tela mostra a abelha por fora da regra: o `visivel` de cada <AbelhaDaEspera> vem de useEspera.
+    for (const [arquivo] of pequenas) expect(tela(arquivo), arquivo).toMatch(/useEspera\(/);
+    // O comportamento (a Prévia atualizando durante a exportação) está em uma-abelha.test.tsx.
   });
 
   it("na Prévia, o \"atualizando…\" do alto só vale depois da primeira entrega (na primeira montagem, só o carregando do meio)", () => {

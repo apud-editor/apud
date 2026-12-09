@@ -28,6 +28,9 @@ const resolvido = (arquivos: Arquivo[], nome: string) => {
 };
 const abnt = resolvido(doApud, "ABNT");
 const apa = resolvido(doApud, "APA");
+/** A revisão de hoje de cada modelo que vem no Apud: sobe a cada parte, e os testes contam a partir dela. */
+const REV_ABNT = abnt.identificacao.revisao;
+const REV_APA = apa.identificacao.revisao;
 const texto = (m: ModeloResolvido, el: string, p: string) => valorEfetivo(m, el, p)?.texto;
 
 /** Os modelos que vêm no Apud, com um deles numa revisão nova: as linhas trocadas e a revisão +1 (ou +`mais`). */
@@ -83,7 +86,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect(recuo.depois?.situacao).toEqual({ tipo: "ajustavel" });
     expect(m.cadeia).toEqual([
       { id: "em-branco", nome: "Em branco", antes: 26, agora: 26 },
-      { id: "abnt", nome: "ABNT", antes: 38, agora: 39, nota: abntNova.identificacao.notaDaRevisao },
+      { id: "abnt", nome: "ABNT", antes: REV_ABNT, agora: REV_ABNT + 1, nota: abntNova.identificacao.notaDaRevisao },
     ]);
     // A errata é uma anotação da norma: entra sozinha.
     expect(m.sozinhas).toBeGreaterThanOrEqual(1);
@@ -111,7 +114,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(1);
     const aplicado = aplicarMudancas(abnt, nova, []);
-    expect(aplicado.identificacao.revisao).toBe(39);
+    expect(aplicado.identificacao.revisao).toBe(REV_ABNT + 1);
     expect(valorEfetivo(aplicado, "abertura.errata", "errata")?.origem).toMatch(/^outra fonte/);
     expect(aplicado.recusadas).toBeUndefined();
   });
@@ -121,7 +124,7 @@ describe("o que mudou: a cópia do trabalho contra o modelo de agora", () => {
     const m = oQueMudou(abnt, nova)!;
     expect(m.perguntar).toEqual([]);
     expect(m.sozinhas).toBe(0);
-    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([26, 39]);
+    expect(aplicarMudancas(abnt, nova, []).cadeia.map((c) => c.revisao)).toEqual([26, REV_ABNT + 1]);
   });
 });
 
@@ -130,7 +133,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
     const novo = aplicarMudancas(abnt, abntNova, ["texto › recuo da primeira linha"]);
     expect(texto(novo, "texto", "recuo da primeira linha")).toBe("1,5 cm");
     expect(texto(novo, "referencias", "página nova")).toBe("menos em artigo");
-    expect(novo.cadeia.map((c) => c.revisao)).toEqual([26, 39]);
+    expect(novo.cadeia.map((c) => c.revisao)).toEqual([26, REV_ABNT + 1]);
     expect(novo.recusadas).toEqual([{ elemento: "referencias", propriedade: "página nova", valor: "sim", situacao: { tipo: "ajustavel" } }]);
   });
 
@@ -156,7 +159,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
       ),
       "ABNT",
     );
-    expect(r23.identificacao.revisao).toBe(40);
+    expect(r23.identificacao.revisao).toBe(REV_ABNT + 2);
     const m = oQueMudou(depois, r23)!;
     expect(chaves(m)).toEqual(["texto › entrelinha"]);
     expect(m.jaRecusadas).toBe(1);
@@ -178,7 +181,7 @@ describe("aplicar só o que a pessoa aceitar e lembrar o que ela recusou", () =>
       ["referencias", "página nova"],
     ])
       expect(texto(novo, el, p)).toBe(texto(abnt, el, p));
-    expect(novo.identificacao.revisao).toBe(39);
+    expect(novo.identificacao.revisao).toBe(REV_ABNT + 1);
     expect(novo.recusadas).toHaveLength(2);
   });
 
@@ -264,7 +267,7 @@ describe("modelos em vários níveis e a peça das citações", () => {
     expect(doValor(m, "texto › entrelinha")?.quem).toBe("APA");
     expect(m.cadeia.map((c) => [c.nome, c.antes, c.agora])).toEqual([
       ["Em branco", 26, 26],
-      ["APA", 35, 36],
+      ["APA", REV_APA, REV_APA + 1],
       ["Revista X", 1, 1],
       ["Minha cópia", 1, 1],
     ]);

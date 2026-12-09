@@ -33,8 +33,20 @@ export interface PaginaDesenhada {
   altura: number;
 }
 
+/**
+ * Como desenhar: sem opções, a 300 ppp (a página que vai para o Word e o PDF/A);
+ * com `largura`, uma miniatura com essa largura em pixels (17b: a capa, a folha
+ * de rosto e a página em branco em PDF, na tela da Abertura).
+ */
+export interface OpcoesDoDesenho {
+  largura?: number;
+}
+
 /** Desenha a primeira página de um PDF; undefined quando não dá (o arquivo estragado, com senha, sem página). */
-export type DesenharPdf = (pdf: Uint8Array) => Promise<PaginaDesenhada | undefined>;
+export type DesenharPdf = (pdf: Uint8Array, opcoes?: OpcoesDoDesenho) => Promise<PaginaDesenhada | undefined>;
+
+/** A largura da miniatura da primeira página do PDF, em pixels: o dobro dos 84 px que ela ocupa na tela, para ficar nítida. */
+export const LARGURA_DA_MINIATURA = 168;
 
 /** Passa uma imagem WEBP para PNG, com a transparência (o Word não aceita WEBP; 6b-1c); undefined quando não dá. */
 export type WebpEmPng = (webp: Uint8Array) => Promise<PaginaDesenhada | undefined>;
@@ -75,7 +87,7 @@ export function escalaDoDesenho(larguraEmPontos: number, alturaEmPontos: number)
  * telas do worker, onde estão as fontes que o PDF não embute).
  */
 export function desenhadorDePdf(carregar: () => Promise<Pdfjs>, opcoes: Record<string, unknown> = {}): DesenharPdf {
-  return async (bytes) => {
+  return async (bytes, desenho) => {
     let tarefa: ReturnType<Pdfjs["getDocument"]> | null = null;
     try {
       const pdfjs = await carregar();
@@ -86,7 +98,8 @@ export function desenhadorDePdf(carregar: () => Promise<Pdfjs>, opcoes: Record<s
       const pagina = await pdf.getPage(1);
       // A página como ela se mostra: o tamanho do recorte (CropBox) e a rotação.
       const inteira = pagina.getViewport({ scale: 1 });
-      const vista = pagina.getViewport({ scale: escalaDoDesenho(inteira.width, inteira.height) });
+      const escala = desenho?.largura ? desenho.largura / inteira.width : escalaDoDesenho(inteira.width, inteira.height);
+      const vista = pagina.getViewport({ scale: escala });
       const largura = Math.max(1, Math.round(vista.width));
       const altura = Math.max(1, Math.round(vista.height));
       const fabrica = (pdf as unknown as { canvasFactory: { create(w: number, h: number): { canvas: Tela }; destroy(x: unknown): void } }).canvasFactory;

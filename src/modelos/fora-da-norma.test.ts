@@ -20,7 +20,7 @@ describe("fora da norma num bloco (o “só este”)", () => {
         norma: "ABNT",
         origem: "NBR 14724:2024 (UFV 2026)",
         veioDe: "só este",
-        aviso: "A ABNT pede “1,5” (NBR 14724:2024 (UFV 2026)). Com “simples”, o trabalho sai da norma neste ponto.",
+        aviso: "A ABNT pede “1,5” (NBR 14724:2024). Com “simples”, o trabalho sai da norma neste ponto.",
       },
     ]);
   });

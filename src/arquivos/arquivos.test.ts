@@ -26,7 +26,9 @@ const referencias = JSON.parse(
 function semLugar(m: ModeloResolvido): ModeloResolvido {
   const limpar = (v: ValoresPorElemento): ValoresPorElemento =>
     new Map([...v].map(([el, props]) => [el, new Map([...props].map(([p, x]) => [p, (({ arquivo: _a, linha: _l, ...resto }) => resto)(x)]))]));
-  return { ...m, valores: limpar(m.valores), atalhos: limpar(m.atalhos) };
+  // As normas e o dia da conferência (17b) são só do cartão do modelo que vem no Apud: o .apud não os guarda.
+  const semNormas = ({ normas: _n, conferidoEm: _c, ...resto }: ModeloResolvido["identificacao"]) => resto;
+  return { ...m, identificacao: semNormas(m.identificacao), cadeia: m.cadeia.map(semNormas), valores: limpar(m.valores), atalhos: limpar(m.atalhos) };
 }
 
 /** O modelo como ele fica guardado no .apud. */

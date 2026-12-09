@@ -11,7 +11,7 @@ import { conferirModelosDaPessoa } from "../modelos/da-pessoa";
 import { oQueMudou } from "../modelos/mudou";
 import type { ModeloResolvido, ValorNoModelo } from "../modelos/tipos";
 import { trabalhosComModeloNovo } from "./modelo-ao-abrir";
-import { frasePorQuantidade, linhasDoModeloMudou, revisoesParaMostrar, notaDaUltimaRevisao } from "./o-modelo-mudou";
+import { frasePorQuantidade, linhasDoModeloMudou, revisoesParaMostrar, notaDaUltimaRevisao, notasDasRevisoesDoMeio } from "./o-modelo-mudou";
 import { trabalhoNovo } from "./trabalho";
 
 const raiz = join(import.meta.dirname, "..", "..");
@@ -111,5 +111,30 @@ describe("a nota da revisão na janela (5c)", () => {
     expect(notaDaUltimaRevisao("Conferido sobre a revisão 13 do Em branco. Revisão 21: Conferido sobre a 12. Revisão 20: A lista única.")).toBe("Conferido sobre a revisão 13 do Em branco.");
     expect(notaDaUltimaRevisao("Revisão 13 (etapa 5c): as palavras. Revisão 12 (etapa 4a-3): o estilo.")).toBe("Revisão 13 (etapa 5c): as palavras.");
     expect(notaDaUltimaRevisao("Uma nota só.")).toBe("Uma nota só.");
+  });
+});
+
+describe("as revisões do meio (17b)", () => {
+  const nota = "Nota de 40. Revisão 39: Nota de 39. Revisão 38 (etapa 3n): Nota de 38. Revisão 37: Nota de 37. Revisão 36: Nota de 36.";
+
+  it("o trabalho que pulou revisões vê as notas das do meio, da mais nova para a mais velha, sem a da cópia nem a de agora", () => {
+    expect(notasDasRevisoesDoMeio(nota, 36, 40)).toEqual([
+      { revisao: 39, nota: "Nota de 39." },
+      { revisao: 38, nota: "Nota de 38." },
+      { revisao: 37, nota: "Nota de 37." },
+    ]);
+  });
+
+  it("de uma revisão para a seguinte não há do meio, e uma nota só não tem o que mostrar", () => {
+    expect(notasDasRevisoesDoMeio(nota, 39, 40)).toEqual([]);
+    expect(notasDasRevisoesDoMeio("Uma nota só.", 1, 5)).toEqual([]);
+  });
+
+  it("a janela recebe as anteriores junto da revisão que mudou, e só quando pulou", () => {
+    const pulou = { cadeia: [{ id: "x", nome: "X", antes: 36, agora: 40, nota }, { id: "y", nome: "Y", antes: 3, agora: 4, nota: "Nota de 4." }], perguntar: [], sozinhas: 0, jaRecusadas: 0 };
+    const [x, y] = revisoesParaMostrar(pulou);
+    expect(x.nota).toBe("Nota de 40.");
+    expect(x.anteriores?.map((a) => a.revisao)).toEqual([39, 38, 37]);
+    expect(y.anteriores).toBeUndefined();
   });
 });

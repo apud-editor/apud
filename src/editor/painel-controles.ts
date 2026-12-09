@@ -175,3 +175,11 @@ export function voltarSoEsteNoAlvo(alvo: { excecoes?: Excecoes }, propriedade: s
 export function secoesDaAba(secoes: readonly SecaoDoPainel[], aba: "aparência" | "montagem" | "opções"): Array<{ secao: SecaoDoPainel; linhas: LinhaDoPainel[] }> {
   return secoes.map((secao) => ({ secao, linhas: secao.abas[aba] })).filter((s) => s.linhas.length > 0);
 }
+
+/**
+ * O rótulo de uma opção da lista: o valor da norma leva o nome dela, "1,25 cm ·
+ * ABNT" (17b, ideia 1 da decisão 37). As outras ficam como estão.
+ */
+export function rotuloDaOpcao(opcao: string, daNorma: LinhaDoPainel["daNorma"]): string {
+  return daNorma && opcao.toLocaleLowerCase("pt-BR") === daNorma.texto.toLocaleLowerCase("pt-BR") ? `${opcao} · ${daNorma.norma}` : opcao;
+}

@@ -54,7 +54,7 @@ describe("a galeria com modelos da pessoa", () => {
     const html = desenhar();
     expect(html).not.toContain("vazio-com-favo");
     expect(html).toContain("Revista X");
-    expect(html).toContain("vem de APA 7");
+    expect(html).toMatch(/sobre a APA, revisão \d+/);
     expect(html).toContain("com a logo da instituição");
     expect(html).toContain('src="data:image/png;base64,iVBORw0KGgo="');
     expect(html).toContain("Estragado.apudmodelo");
