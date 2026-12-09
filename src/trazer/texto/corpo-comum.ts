@@ -1,0 +1,253 @@
+// O que os leitores de pacotes de escritório têm em comum (16b, o .docx; 16e, o .odt).
+//
+// O .docx e o .odt são pacotes .zip com XML dentro, e os dois leitores andam pelo texto do mesmo jeito:
+// juntam "itens do corpo" (parágrafos com o papel do estilo, tabelas, figuras) e depois os montam em
+// blocos da forma comum: a citação longa que continua, a lista dentro da lista, a legenda e a fonte ligadas
+// à tabela e à figura. Esta parte é a mesma nos dois, então mora aqui. O que é de cada formato (os estilos,
+// a numeração, os campos, as notas) fica no leitor dele.
+
+import { textoCorrido, type AvisoDeFora, type BlocoDeFora, type ItemDeFora, type PedacoDeFora } from "./forma";
+
+/** O papel do parágrafo no texto, já com o estilo e o que o parágrafo muda. */
+export type Papel = "titulo" | "citacao" | "legenda" | "fonte" | "tituloDoDocumento" | "comum";
+
+export type FiguraDeFora = Extract<BlocoDeFora, { tipo: "figura" }>;
+export type TabelaDeFora = Extract<BlocoDeFora, { tipo: "tabela" }>;
+export type ListaDeFora = Extract<BlocoDeFora, { tipo: "lista" }>;
+
+export type ItemDoCorpo =
+  | { tipo: "listaDeReferencias" }
+  | { tipo: "paragrafo"; papel: Papel; nivel?: number; lista?: { numerada: boolean; nivel: number; continuacao?: boolean }; pedacos: PedacoDeFora[] }
+  | { tipo: "figura"; bloco: FiguraDeFora }
+  | { tipo: "tabela"; bloco: TabelaDeFora };
+
+/** O que um parágrafo vai juntando: os pedaços de texto e, no meio deles, as figuras e as caixas de texto. */
+export class Saida {
+  partes: Array<PedacoDeFora | { tipo: "figura"; bloco: FiguraDeFora } | { tipo: "itens"; itens: ItemDoCorpo[] }> = [];
+  push(p: Saida["partes"][number]) {
+    this.partes.push(p);
+  }
+  /** Só os pedaços de texto. */
+  pedacos(): PedacoDeFora[] {
+    return this.partes.filter((p): p is PedacoDeFora => p.tipo !== "figura" && p.tipo !== "itens");
+  }
+}
+
+/** Tem texto de verdade, uma nota ou uma citação? (Um parágrafo só de espaços é vazio.) */
+export function temConteudo(pedacos: readonly PedacoDeFora[]): boolean {
+  return pedacos.some((p) => (p.tipo === "texto" ? p.texto.trim() !== "" : p.tipo !== "quebra"));
+}
+
+/** Os parágrafos de uma célula num só (a legenda e a fonte que o Apud escreve dentro da tabela). */
+export function juntarParagrafos(paragrafos: PedacoDeFora[][]): PedacoDeFora[] {
+  return paragrafos.flatMap((p, i) => (i ? [{ tipo: "quebra" } as PedacoDeFora, ...p] : p));
+}
+
+/** O texto do link é o próprio endereço (então nada se perde)? */
+export function mesmoEndereco(texto: string, endereco: string): boolean {
+  const limpo = (s: string) => s.trim().replace(/^mailto:/i, "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "").toLowerCase();
+  // O DOI escrito sem o "https://doi.org/" também é o endereço.
+  return limpo(texto) === limpo(endereco) || (limpo(texto).length >= 8 && limpo(endereco).endsWith(`/${limpo(texto)}`));
+}
+
+/** O título que a pessoa escreve antes da lista de referências (em português, inglês ou espanhol). */
+export const TITULO_DA_LISTA = /^\s*(?:\d+(?:\.\d+)*\.?\s+)?(?:refer[eê]ncias(?:\s+bibliogr[aá]ficas)?|lista\s+de\s+refer[eê]ncias|bibliografia|obras\s+citadas|references|reference\s+list|bibliography|works\s+cited|referencias(?:\s+bibliogr[aá]ficas)?)\s*$/i;
+
+// ---------------------------------------------------------------------------
+// A legenda e a fonte
+
+/** O começo da legenda que o modelo escreve sozinho ("Tabela 1 – ", "Figura 2: "): sai, e fica só o título. */
+const ROTULO_COM_SEPARADOR = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+\d+(?:[.\-–]\d+)*\s*[–—:.\-]\s*/u;
+const ROTULO_SOZINHO = /^\s*\p{L}[\p{L}\p{M}]*(?:\s+\p{L}[\p{L}\p{M}]*)?\s+\d+(?:[.\-–]\d+)*\s*[–—:.\-]?\s*$/u;
+
+/**
+ * A legenda sem o rótulo e o número: "Tabela 1 – Estratégias…" (ABNT, numa linha) e "Figura 1" com o título
+ * na linha de baixo (APA, com a quebra de linha). Sem o rótulo reconhecido, a legenda fica como veio.
+ */
+export function semORotulo(pedacos: PedacoDeFora[]): PedacoDeFora[] {
+  const quebra = pedacos.findIndex((p) => p.tipo === "quebra");
+  if (quebra > 0 && ROTULO_SOZINHO.test(textoCorrido(pedacos.slice(0, quebra)))) return pedacos.slice(quebra + 1);
+  const m = ROTULO_COM_SEPARADOR.exec(textoDoComeco(pedacos));
+  return m ? cortarComeco(pedacos, m[0].length) : pedacos;
+}
+
+/** A fonte sem o "Fonte:" (ABNT) ou o "Nota." (APA), que o modelo escreve sozinho. */
+export function semOComecoDaFonte(pedacos: PedacoDeFora[]): PedacoDeFora[] {
+  const m = /^\s*(?:fontes?|notas?|source|sources|notes?|fuente)\s*[:.]\s*/i.exec(textoDoComeco(pedacos));
+  return m ? cortarComeco(pedacos, m[0].length) : pedacos;
+}
+
+/** O texto dos pedaços do começo, até o primeiro que não é texto. */
+function textoDoComeco(pedacos: PedacoDeFora[]): string {
+  let t = "";
+  for (const p of pedacos) {
+    if (p.tipo !== "texto") break;
+    t += p.texto;
+  }
+  return t;
+}
+
+function cortarComeco(pedacos: PedacoDeFora[], n: number): PedacoDeFora[] {
+  const saida: PedacoDeFora[] = [];
+  let falta = n;
+  for (const p of pedacos) {
+    if (falta > 0 && p.tipo === "texto") {
+      if (p.texto.length <= falta) {
+        falta -= p.texto.length;
+        continue;
+      }
+      saida.push({ ...p, texto: p.texto.slice(falta) });
+      falta = 0;
+      continue;
+    }
+    saida.push(p);
+  }
+  return saida;
+}
+
+/**
+ * A legenda e a fonte numa linha só delas, dentro da tabela, como o Apud escreve na ABNT (a identificação e a
+ * fonte dentro da tabela): saem das linhas e ficam no bloco. `papeis` diz o papel de cada parágrafo de cada célula.
+ */
+export function legendaEFonteDentroDaTabela(bloco: TabelaDeFora, papeis: Papel[][][]) {
+  const linhas = bloco.linhas;
+  const linhaDe = (i: number, papel: Papel) => linhas[i]?.length === 1 && papeis[i][0].length > 0 && papeis[i][0].every((p) => p === papel);
+  if (linhas.length > 1 && linhaDe(0, "legenda")) {
+    bloco.titulo = semORotulo(juntarParagrafos(linhas[0][0].conteudo));
+    linhas.shift();
+    papeis.shift();
+    if (bloco.cabecalho) bloco.cabecalho = bloco.cabecalho - 1 || null;
+  }
+  if (linhas.length > 1 && linhaDe(linhas.length - 1, "fonte")) {
+    bloco.fonte = semOComecoDaFonte(juntarParagrafos(linhas[linhas.length - 1][0].conteudo));
+    linhas.pop();
+    papeis.pop();
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Os blocos, na ordem
+
+/** O que o leitor de cada formato dá à montagem. */
+export interface GanchosDaMontagem {
+  /** O texto do parágrafo com o estilo "Título" do documento: o leitor guarda como título sugerido e avisa. */
+  tituloDoDocumento: (texto: string) => void;
+  avisos: AvisoDeFora[];
+}
+
+type ListaEmMontagem = { bloco: ListaDeFora; pilha: Array<{ nivel: number; itens: ItemDeFora[] }> };
+
+/**
+ * Os itens do corpo viram os blocos da forma comum: a legenda e a fonte se ligam à tabela e à figura de perto
+ * (a legenda antes da tabela e depois da figura, como o Word e o LibreOffice fazem), a citação longa junta os
+ * parágrafos seguidos, e os itens de lista formam uma lista, com as de dentro.
+ */
+export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoDeFora[] {
+  // Os parágrafos vazios (o espaço feito com Enter) saem antes de tudo: não separam a legenda da figura.
+  const cheios = itens.filter((i) => i.tipo !== "paragrafo" || temConteudo(i.pedacos));
+  const usados = new Set<number>();
+  const ehIlustracao = (i: number) => cheios[i]?.tipo === "figura" || cheios[i]?.tipo === "tabela";
+  const comPapel = (i: number, papel: Papel) => {
+    const item = cheios[i];
+    return item?.tipo === "paragrafo" && item.papel === papel && !usados.has(i);
+  };
+  cheios.forEach((item, i) => {
+    if (item.tipo === "paragrafo" || item.tipo === "listaDeReferencias") return;
+    const b = item.bloco;
+    let depois = i + 1;
+    if (!b.titulo) {
+      if (comPapel(i - 1, "legenda")) {
+        b.titulo = semORotulo((cheios[i - 1] as Extract<ItemDoCorpo, { tipo: "paragrafo" }>).pedacos);
+        usados.add(i - 1);
+      } else if (comPapel(i + 1, "legenda") && !ehIlustracao(i + 2)) {
+        b.titulo = semORotulo((cheios[i + 1] as Extract<ItemDoCorpo, { tipo: "paragrafo" }>).pedacos);
+        usados.add(i + 1);
+        depois = i + 2;
+      }
+    }
+    if (!b.fonte && comPapel(depois, "fonte")) {
+      b.fonte = semOComecoDaFonte((cheios[depois] as Extract<ItemDoCorpo, { tipo: "paragrafo" }>).pedacos);
+      usados.add(depois);
+    }
+  });
+
+  const blocos: BlocoDeFora[] = [];
+  let lista: ListaEmMontagem | null = null;
+  let citacao: Extract<BlocoDeFora, { tipo: "citacaoLonga" }> | null = null;
+  cheios.forEach((item, i) => {
+    if (usados.has(i)) return;
+    if (item.tipo === "listaDeReferencias") {
+      lista = null;
+      citacao = null;
+      // A lista do Apud já sai com o título da norma: o "Referências" escrito logo antes dela sairia duas vezes.
+      const antes = blocos[blocos.length - 1];
+      if (antes?.tipo === "titulo" && TITULO_DA_LISTA.test(textoCorrido(antes.conteudo))) blocos.pop();
+      blocos.push({ tipo: "listaDeReferencias" });
+      return;
+    }
+    if (item.tipo !== "paragrafo") {
+      lista = null;
+      citacao = null;
+      blocos.push(item.bloco);
+      return;
+    }
+    if (item.lista) {
+      citacao = null;
+      lista = itemDeLista(lista, item.lista, item.pedacos, blocos);
+      return;
+    }
+    lista = null;
+    if (item.papel === "citacao") {
+      if (citacao) citacao.paragrafos.push(item.pedacos);
+      else {
+        citacao = { tipo: "citacaoLonga", paragrafos: [item.pedacos] };
+        blocos.push(citacao);
+      }
+      return;
+    }
+    citacao = null;
+    if (item.papel === "titulo") {
+      blocos.push({ tipo: "titulo", nivel: item.nivel ?? 1, conteudo: item.pedacos });
+      return;
+    }
+    if (item.papel === "tituloDoDocumento") {
+      const texto = textoCorrido(item.pedacos);
+      ganchos.tituloDoDocumento(texto);
+      ganchos.avisos.push({ grupo: "simples", rotulo: "Título do documento (entrou como parágrafo; o título do trabalho vai nos Dados)", detalhe: texto });
+    }
+    blocos.push({ tipo: "paragrafo", conteudo: item.pedacos });
+  });
+  return blocos;
+}
+
+/** Um item numa lista: a mesma lista continua (no nível dele) ou começa outra (o tipo mudou no primeiro nível). */
+function itemDeLista(atual: ListaEmMontagem | null, l: { numerada: boolean; nivel: number; continuacao?: boolean }, pedacos: PedacoDeFora[], blocos: BlocoDeFora[]): ListaEmMontagem {
+  // O segundo parágrafo do mesmo item (o .odt tem item com vários parágrafos): entra no item, sem número novo.
+  if (l.continuacao && atual) {
+    while (atual.pilha.length > 1 && atual.pilha[atual.pilha.length - 1].nivel > l.nivel) atual.pilha.pop();
+    const topo = atual.pilha[atual.pilha.length - 1];
+    const ultimo = topo.itens[topo.itens.length - 1];
+    if (ultimo && topo.nivel === l.nivel) {
+      ultimo.paragrafos.push(pedacos);
+      return atual;
+    }
+  }
+  if (atual && atual.pilha[0].nivel >= l.nivel && atual.bloco.numerada !== l.numerada) atual = null;
+  if (!atual) {
+    const bloco: ListaDeFora = { tipo: "lista", numerada: l.numerada, itens: [] };
+    blocos.push(bloco);
+    atual = { bloco, pilha: [{ nivel: l.nivel, itens: bloco.itens }] };
+  }
+  const pilha = atual.pilha;
+  while (pilha.length > 1 && pilha[pilha.length - 1].nivel > l.nivel) pilha.pop();
+  if (pilha[pilha.length - 1].nivel > l.nivel) pilha[pilha.length - 1].nivel = l.nivel;
+  if (pilha[pilha.length - 1].nivel < l.nivel) {
+    const de = pilha[pilha.length - 1].itens;
+    if (!de.length) de.push({ paragrafos: [] });
+    const pai = de[de.length - 1];
+    pai.subitens ??= [];
+    pilha.push({ nivel: l.nivel, itens: pai.subitens });
+  }
+  pilha[pilha.length - 1].itens.push({ paragrafos: [pedacos] });
+  return atual;
+}
