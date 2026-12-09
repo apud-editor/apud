@@ -24,7 +24,7 @@ describe("colar nos campos pequenos", () => {
       jeito === "nota"
         ? new Editor({ element: document.createElement("div"), extensions: extensoesDaNota(), content: notaParaCampo(null) })
         : new Editor({ element: document.createElement("div"), extensions: extensoesDoCampo("", { unico: jeito === "unico" }), content: paragrafosParaCampo([]) });
-    let conferencia: Conferencia | null = null;
+    let conferencia = null as Conferencia | null;
     const r = colarNoCampo(editor, { html, texto, soTexto }, { jeito, aoColar: () => (c) => (conferencia = c) });
     await r.pronto;
     return { tratado: r.tratado, conferencia };

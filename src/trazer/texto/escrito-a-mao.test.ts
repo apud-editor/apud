@@ -26,7 +26,7 @@ async function abrir(nome: string): Promise<ArquivoAberto> {
 }
 
 /** Os textos das sugestões, do jeito da tela, para comparar. */
-const sugestoes = (a: ArquivoAberto) => a.trazido.conferencia.sugestoes.map((s) => (s.tipo === "titulo" ? `título ${s.nivel}: ${s.texto}` : s.tipo === "legenda" ? `${s.parte} da ${s.ilustracao}: ${s.texto}` : s.tipo === "citacoes" ? `citações de ${s.referencias.map((r) => r.id).join("+")}: ${s.ocorrencias.map((o) => o.escrito).join(" · ")}` : s.tipo === "ignorar" ? `ignorar até ${s.pontos[s.ate].texto}` : s.tipo === "tituloDoTrabalho" ? `título do trabalho: ${s.texto}` : `${s.bloco.tipo}: ${s.texto}`));
+const sugestoes = (a: ArquivoAberto) => a.trazido.conferencia.sugestoes.map((s) => (s.tipo === "titulo" ? `título ${s.nivel}: ${s.texto}` : s.tipo === "legenda" ? `${s.parte} da ${s.ilustracao}: ${s.texto}` : s.tipo === "citacoes" ? `citações de ${s.referencias.map((r) => r.id).join("+")}: ${s.ocorrencias.map((o) => o.escrito).join(" · ")}` : s.tipo === "ignorar" ? `ignorar até ${s.pontos[s.ate].texto}` : s.tipo === "tituloDoTrabalho" ? `título do trabalho: ${s.texto}` : s.tipo === "tirar" ? `tirar: ${s.texto}` : `${s.bloco.tipo}: ${s.texto}`));
 const rotulos = (linhas: ReadonlyArray<{ rotulo: string }>) => linhas.map((l) => l.rotulo);
 const texto = (b: Bloco) => ("trechos" in b ? b.trechos.map((t) => ("texto" in t ? t.texto : "citacao" in t ? "[citação]" : "")).join("") : b.tipo);
 

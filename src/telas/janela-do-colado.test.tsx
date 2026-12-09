@@ -34,13 +34,13 @@ describe("a janela do que foi colado", () => {
     act(() => raiz.unmount());
     div.remove();
   });
-  const botao = (texto: string) => [...document.querySelectorAll("button")].find((b) => b.textContent === texto) as HTMLButtonElement | undefined;
+  const botao = (texto: string) => Array.from(document.querySelectorAll("button")).find((b) => b.textContent === texto) as HTMLButtonElement | undefined;
   const clicar = (el: Element) => act(async () => void el.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 
   it("as sugestões vêm desmarcadas; o Aplicar leva só as marcadas", async () => {
     let aplicadas: SugestaoDaConferencia[] | null = null;
     await act(async () => raiz.render(<JanelaDoQueNaoVeio conferencia={conferencia()} aoFechar={() => {}} aoAplicar={(e) => ((aplicadas = e), true)} />));
-    const caixas = [...document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    const caixas = Array.from(document.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
     expect(caixas.map((c) => c.checked)).toEqual([false, false]);
     expect(document.body.textContent).toContain("Comentário");
     expect(botao("Aplicar as marcadas")!.disabled).toBe(true);
