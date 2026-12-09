@@ -130,7 +130,7 @@ export function legendaEFonteDentroDaTabela(bloco: TabelaDeFora, papeis: Papel[]
 
 /** O que o leitor de cada formato dá à montagem. */
 export interface GanchosDaMontagem {
-  /** O texto do parágrafo com o estilo "Título" do documento: o leitor guarda como título sugerido e avisa. */
+  /** O texto do parágrafo com o estilo "Título" do documento: o leitor guarda como título sugerido (a conferência sugere tirá-lo do texto). */
   tituloDoDocumento: (texto: string) => void;
   avisos: AvisoDeFora[];
 }
@@ -213,7 +213,7 @@ export function montar(itens: ItemDoCorpo[], ganchos: GanchosDaMontagem): BlocoD
     if (item.papel === "tituloDoDocumento") {
       const texto = textoCorrido(item.pedacos);
       ganchos.tituloDoDocumento(texto);
-      ganchos.avisos.push({ grupo: "simples", rotulo: "Título do documento (entrou como parágrafo; o título do trabalho vai nos Dados)", detalhe: texto });
+      // A conferência sugere tirá-lo do texto (16f: o título do trabalho repetido no começo, reconhecer.ts).
     }
     blocos.push({ tipo: "paragrafo", conteudo: item.pedacos });
   });

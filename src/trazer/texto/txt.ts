@@ -10,13 +10,29 @@ import type { DocumentoDeFora } from "./forma";
 
 export function lerTxt(texto: string): DocumentoDeFora {
   const limpo = texto.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
-  const comLinhaEmBranco = /\n[ \t ]*\n/.test(limpo.trim());
+  const comLinhaEmBranco = /\n[ \t ]*\n/.test(limpo.trim()) && separaComLinhaEmBranco(limpo);
   const partes = comLinhaEmBranco ? limpo.split(/\n(?:[ \t ]*\n)+/) : limpo.split("\n");
   const blocos = partes
     .map((p) => p.replace(/[ \t ]*\n[ \t ]*/g, " ").replace(/[\t ]+/g, " ").trim())
     .filter(Boolean)
     .map((texto) => ({ tipo: "paragrafo" as const, conteudo: [{ tipo: "texto" as const, texto }] }));
   return { blocos, avisos: [] };
+}
+
+/**
+ * As linhas em branco separam os parágrafos? Sim quando elas são muitas (uma a cada dez linhas, ao menos) ou
+ * quando o texto foi cortado em linhas de tamanho fixo (as linhas compridas terminam no meio da frase). Uma linha
+ * em branco perdida num texto de um parágrafo por linha (16f: onde estava a imagem, no .txt que o Word ou o
+ * LibreOffice gravam) não junta o resto num parágrafo só.
+ */
+function separaComLinhaEmBranco(texto: string): boolean {
+  const linhas = texto.trim().split("\n");
+  const cheias = linhas.filter((l) => l.trim());
+  const brancas = linhas.length - cheias.length;
+  if (brancas >= cheias.length / 10) return true;
+  const compridas = linhas.filter((l, i) => l.trim().length >= 50 && linhas[i + 1]?.trim());
+  const noMeioDaFrase = compridas.filter((l) => !/[.!?:;"”»)\]]\s*$/.test(l));
+  return compridas.length > 0 && noMeioDaFrase.length >= compridas.length / 2;
 }
 
 /**

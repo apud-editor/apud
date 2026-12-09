@@ -407,3 +407,10 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 
 ## Resolvidas na 16b, o .docx (09/12/2026)
 - **A imagem colada do Word** (pendência 2 do grupo "16", a primeira metade): no programa instalado, o Apud lê o arquivo temporário que o Word deixa (`file:///…/clip_image002.png`) logo depois do colar, pelo comando `ler_imagem_colada` do Tauri (só dentro da pasta temporária, só imagens, até 50 MB), e a imagem entra como figura. Na prévia do navegador e a da internet continuam em "não veio" (a pendência 2 ficou com elas).
+
+## Resolvidas na 16f-1, o reconhecimento ao abrir um arquivo (09/12/2026)
+- **As sugestões vistas nos exemplos da 16a** (pendência 3 do grupo "16"), ao abrir um arquivo: a legenda e a fonte da tabela e da figura em parágrafos próprios ("Tabela 1 – …" antes, "Fonte: …" depois, e a legenda da figura embaixo), o título feito à mão (só negrito, letra maior, maiúsculas, numerado), o título do trabalho repetido no começo do texto e as citações escritas ("(Silva, 2020)"), ligadas às obras do arquivo e da biblioteca. Todas na lista "Sugestões" da conferência, com as caixinhas (src/trazer/texto/reconhecer.ts e src/telas/ConferenciaDoTexto.tsx). No colar, ficou para a 16f-2 (a nova pendência 3).
+- **A lista de referências digitada, com o título "REFERÊNCIAS"** (pendência 6 do grupo "16", a parte da lista; 16c): em qualquer formato, o título é reconhecido, as entradas ficam como texto e a conferência diz quantas vieram assim. Com as citações confirmadas, a lista do Apud entra no lugar do título.
+- **O sumário digitado não entra** (item 5 do prompt): sai do texto, e a conferência diz quantas linhas eram.
+- **O resumo, o abstract e as palavras-chave com o rótulo vão para a Abertura, e os dados com rótulo para o assistente** (item 4 do prompt).
+- **O .txt com uma linha em branco perdida** (achado na parte): o leitor juntava as linhas em dois parágrafos enormes; agora só usa a linha em branco como separador quando ela é comum no arquivo ou quando as linhas longas terminam no meio da frase (src/trazer/texto/txt.ts; o teste do `testes/escrito-a-mao/tcc.txt`).

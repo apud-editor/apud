@@ -7,12 +7,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
-import { abrirArquivo, type ArquivoAberto } from "../trazer/texto/abrir";
+import { abrirArquivo, comAsSugestoes, type ArquivoAberto } from "../trazer/texto/abrir";
+import { bibliotecaDaPessoa } from "../biblioteca/guardada";
+import type { ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import { numerosDoReconhecido } from "../trazer/texto/conferencia";
 import { prepararImagemColada } from "../editor/colar";
 import { escolherPasta } from "../editor/imagens";
 import { apoioDosArquivos } from "../trazer/texto/apoio";
-import { ListasDaConferencia } from "./ConferenciaDoTexto";
+import { ListasDaConferencia, sugestoesEscolhidas } from "./ConferenciaDoTexto";
 import Janela from "./Janela";
 
 interface Props {
@@ -36,6 +38,9 @@ export default function ConferenciaDoArquivo({ arquivo, apoio = SEM_APOIO, aoCon
   // A pasta que a pessoa apontou na conferência: o que está nela vale como apoio, junto com o que veio na escolha.
   const [daPasta, setDaPasta] = useState<File[]>([]);
   const todoOApoio = useMemo(() => apoioDosArquivos([...apoio, ...daPasta]), [apoio, daPasta]);
+  // As sugestões marcadas (16f): começam desmarcadas; nada muda sem a confirmação.
+  const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(new Set());
+  const [ate, setAte] = useState<number | undefined>(undefined);
 
   const procurarAsImagens = () => {
     void escolherPasta().then((arquivos) => {
@@ -47,9 +52,16 @@ export default function ConferenciaDoArquivo({ arquivo, apoio = SEM_APOIO, aoCon
 
   useEffect(() => {
     let vivo = true;
-    arquivo
-      .arrayBuffer()
-      .then((b) => abrirArquivo(arquivo.name, new Uint8Array(b), { prepararImagem: prepararImagemColada, apoio: todoOApoio }))
+    // Lido de novo (com a pasta das imagens), os blocos mudam de lugar: as sugestões começam de novo.
+    setMarcadas(new Set());
+    setAte(undefined);
+    // As obras da biblioteca entram no reconhecimento das citações escritas (16f); sem a biblioteca, só as do arquivo.
+    const daBiblioteca = bibliotecaDaPessoa
+      .carregar()
+      .then((e): readonly ObraDaBiblioteca[] => (e.tipo === "pronta" ? e.biblioteca.obras : []))
+      .catch((): readonly ObraDaBiblioteca[] => []);
+    Promise.all([arquivo.arrayBuffer(), daBiblioteca])
+      .then(([b, biblioteca]) => abrirArquivo(arquivo.name, new Uint8Array(b), { prepararImagem: prepararImagemColada, apoio: todoOApoio, biblioteca }))
       .then(
         (r) => vivo && setLeitura("erro" in r ? { tipo: "erro", mensagem: r.erro } : { tipo: "lido", aberto: r }),
         () => vivo && setLeitura({ tipo: "erro", mensagem: `Não consegui ler “${arquivo.name}”.` }),
@@ -90,7 +102,17 @@ export default function ConferenciaDoArquivo({ arquivo, apoio = SEM_APOIO, aoCon
                 ))}
               </ul>
             </section>
-            <ListasDaConferencia conferencia={leitura.aberto.trazido.conferencia} />
+            <ListasDaConferencia
+              conferencia={leitura.aberto.trazido.conferencia}
+              escolha={{
+                marcadas,
+                ate,
+                aoMudar: (m, a) => {
+                  setMarcadas(m);
+                  setAte(a);
+                },
+              }}
+            />
             {imagemQueFalta(leitura.aberto) && (
               <button type="button" className="btn" onClick={procurarAsImagens}>
                 Procurar as imagens numa pasta…
@@ -101,7 +123,7 @@ export default function ConferenciaDoArquivo({ arquivo, apoio = SEM_APOIO, aoCon
             <button type="button" className="btn" onClick={aoCancelar}>
               Cancelar
             </button>
-            <button type="button" className="btn primario" onClick={() => aoContinuar(leitura.aberto)}>
+            <button type="button" className="btn primario" onClick={() => aoContinuar(comAsSugestoes(leitura.aberto, sugestoesEscolhidas(leitura.aberto.trazido.conferencia.sugestoes, { marcadas, ate })))}>
               Continuar
             </button>
           </div>

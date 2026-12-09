@@ -51,7 +51,10 @@ describe("a estrutura do Word (os estilos em português, as listas, a tabela, a 
     const t = await trazer("estrutura.docx");
     expect(texto(t.blocos[0])).toBe("Um trabalho de teste");
     expect(t.titulo).toBe("Um trabalho de teste");
-    expect(rotulos(t.conferencia.simples)).toContain("Título do documento (entrou como parágrafo; o título do trabalho vai nos Dados)");
+    // 16f: a conferência sugere tirá-lo do texto (ele já é o título do trabalho).
+    const aberto = await abrirArquivo("estrutura.docx", exemplo("estrutura.docx"));
+    if ("erro" in aberto) throw new Error(aberto.erro);
+    expect(aberto.trazido.conferencia.sugestoes.filter((s) => s.tipo === "tituloDoTrabalho")).toMatchObject([{ bloco: 0, texto: "Um trabalho de teste" }]);
   });
 
   it("o itálico, o negrito, o estilo de caractere “Forte”, o sobrescrito e o subscrito (que vira texto comum), e a nota de rodapé no lugar dela", async () => {

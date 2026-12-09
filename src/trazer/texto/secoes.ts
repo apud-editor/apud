@@ -10,7 +10,7 @@ import type { BlocoDeFora, PedacoDeFora, TextoDaAberturaDeFora } from "./forma";
 import { textoCorrido } from "./forma";
 
 /** O texto para comparar: minúsculas, sem acentos e sem pontuação. */
-const paraComparar = (t: string): string =>
+export const paraComparar = (t: string): string =>
   t
     .normalize("NFD")
     .replace(/\p{M}/gu, "")
@@ -19,13 +19,13 @@ const paraComparar = (t: string): string =>
     .trim();
 
 /** Os títulos que o Apud escreve na Abertura (o modelo e o idioma decidem a forma: as caixas altas e os idiomas valem). */
-const RESUMOS: Record<string, string> = { resumo: "pt-BR", abstract: "en", resumen: "es", resume: "fr", riassunto: "it", zusammenfassung: "de" };
+export const RESUMOS: Record<string, string> = { resumo: "pt-BR", abstract: "en", resumen: "es", resume: "fr", riassunto: "it", zusammenfassung: "de" };
 const AGRADECIMENTOS = new Set(["agradecimentos", "acknowledgments", "acknowledgements", "agradecimientos", "remerciements", "ringraziamenti", "danksagung"]);
 const SIGLAS = new Set(["lista de abreviaturas e siglas", "lista de siglas", "lista de abreviaturas", "lista de siglas e abreviaturas", "abreviaturas e siglas", "siglas e abreviaturas", "list of abbreviations", "list of acronyms"]);
 const SIMBOLOS = new Set(["lista de simbolos", "list of symbols"]);
 const ERRATA = new Set(["errata"]);
 /** O título da lista de referências que o Apud escreve e que o `{#refs}` do Pandoc substitui. */
-const TITULOS_DAS_REFERENCIAS = new Set(["referencias", "referencias bibliograficas", "references", "bibliografia", "bibliography", "referencias consultadas"]);
+export const TITULOS_DAS_REFERENCIAS = new Set(["referencias", "referencias bibliograficas", "references", "bibliografia", "bibliography", "referencias consultadas"]);
 
 type Tipo = { tipo: "resumo"; idioma: string } | { tipo: "agradecimentos" } | { tipo: "listaDeSiglas" } | { tipo: "listaDeSimbolos" } | { tipo: "errata" };
 
@@ -39,7 +39,7 @@ function tipoDoTitulo(texto: string): Tipo | null {
   return null;
 }
 
-const PALAVRAS_CHAVE = /^(palavras?[- ]chave|keywords?|palabras?[- ]clave|mots?[- ]cl[eé]s|parole chiave|schl[uü]sselw[oö]rter)\s*:\s*/i;
+export const PALAVRAS_CHAVE = /^(palavras?[- ]chave|keywords?|palabras?[- ]clave|mots?[- ]cl[eé]s|parole chiave|schl[uü]sselw[oö]rter)\s*:\s*/i;
 
 /** Corta os primeiros `n` caracteres do texto de uns pedaços (o rótulo "Palavras-chave:"). */
 function semOComeco(pedacos: PedacoDeFora[], n: number): PedacoDeFora[] {

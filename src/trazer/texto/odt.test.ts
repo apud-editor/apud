@@ -99,7 +99,10 @@ describe("a estrutura do LibreOffice (os estilos, as listas, a tabela, a figura)
     const t = await trazer("estrutura.odt");
     expect(texto(t.blocos[0])).toBe("Um trabalho de teste");
     expect(t.titulo).toBe("Um trabalho de teste");
-    expect(rotulos(t.conferencia.simples)).toContain("Título do documento (entrou como parágrafo; o título do trabalho vai nos Dados)");
+    // 16f: a conferência sugere tirá-lo do texto (ele já é o título do trabalho).
+    const aberto = await abrirArquivo("estrutura.odt", exemplo("estrutura.odt"));
+    if ("erro" in aberto) throw new Error(aberto.erro);
+    expect(aberto.trazido.conferencia.sugestoes.filter((s) => s.tipo === "tituloDoTrabalho")).toMatchObject([{ bloco: 0, texto: "Um trabalho de teste" }]);
   });
 
   it("sem o estilo “Title”, o título sugerido vem das propriedades do arquivo", async () => {

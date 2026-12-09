@@ -558,7 +558,8 @@ class LeitorDeHtml {
   private emLinha(no: Node, marcas: MarcaDeFora[]): PedacoDeFora[] {
     if (no.nodeType === 3) {
       const texto = (no.textContent ?? "").replace(/[ \t\n\r\f]+/g, " ");
-      return texto ? [{ tipo: "texto", texto, ...(marcas.length ? { marcas: [...marcas] } : {}) }] : [];
+      const tamanho = texto.trim() ? tamanhoEscrito(no.parentElement) : null;
+      return texto ? [{ tipo: "texto", texto, ...(marcas.length ? { marcas: [...marcas] } : {}), ...(tamanho ? { tamanho } : {}) }] : [];
     }
     if (no.nodeType !== 1) return [];
     const el = no as Element;
@@ -852,4 +853,19 @@ function imagemDoEndereco(src: string, img: Element): ImagemDeFora | null {
   const largura = Number(img.getAttribute("width")) || undefined;
   const altura = Number(img.getAttribute("height")) || undefined;
   return { bytes, formato, nome: (img.getAttribute("alt") ?? "").trim() || `imagem.${formato === "jpeg" ? "jpg" : formato}`, ...(largura && altura ? { largura, altura } : {}) };
+}
+
+/**
+ * O tamanho da letra escrito no estilo do elemento ou no de um dos de fora (`font-size: 14pt`, `18.6667px`), em
+ * pontos (16f: só a pista do título feito à mão com a letra maior). Nulo quando ninguém diz.
+ */
+function tamanhoEscrito(el: Element | null): number | null {
+  for (let atual = el, n = 0; atual && n < 12; atual = atual.parentElement, n++) {
+    const m = /(?:^|;)\s*font-size:\s*([\d.]+)\s*(pt|px)\b/i.exec(atual.getAttribute("style") ?? "");
+    if (m) {
+      const v = Number(m[1]) * (m[2].toLowerCase() === "px" ? 0.75 : 1);
+      return v > 0 ? Math.round(v * 2) / 2 : null;
+    }
+  }
+  return null;
 }

@@ -174,6 +174,14 @@ interface Estilo {
   negrito: boolean | null;
   italico: boolean | null;
   posicao: string | null;
+  /** O tamanho da letra em pontos (16f: só a pista do título feito à mão com a letra maior). */
+  tamanho: number | null;
+}
+
+/** O tamanho da letra de um <w:rPr>, em pontos (o Word grava em meios pontos). */
+function tamanhoDoRPr(rPr: Element | null): number | null {
+  const v = Number(valor(filho(rPr, "w:sz")));
+  return v > 0 ? v / 2 : null;
 }
 
 /** O que um estilo de parágrafo faz o parágrafo ser. */
@@ -198,9 +206,12 @@ class Estilos {
   private porId = new Map<string, Estilo>();
   private papeis = new Map<string, PapelDoEstilo>();
   padrao: string | null = null;
+  /** O tamanho da letra dos padrões do documento (o <w:docDefaults>). */
+  private tamanhoPadrao: number | null = null;
 
   constructor(doc: Document | null) {
     if (!doc) return;
+    this.tamanhoPadrao = tamanhoDoRPr(filho(primeiroDescendente(doc.documentElement, "w:rPrDefault"), "w:rPr"));
     for (const s of Array.from(doc.getElementsByTagName("w:style"))) {
       const id = s.getAttribute("w:styleId") ?? "";
       const pPr = filho(s, "w:pPr");
@@ -219,6 +230,7 @@ class Estilos {
         negrito: ligada(filho(rPr, "w:b")),
         italico: ligada(filho(rPr, "w:i")),
         posicao: valor(filho(rPr, "w:vertAlign")),
+        tamanho: tamanhoDoRPr(rPr),
       });
       if (tipo === "paragraph" && /^(1|true|on)$/i.test(s.getAttribute("w:default") ?? "")) this.padrao = id;
     }
@@ -262,6 +274,12 @@ class Estilos {
     if (numerado?.numeracao) papel.numeracao = numerado.numeracao;
     this.papeis.set(chave, papel);
     return papel;
+  }
+
+  /** O tamanho da letra de um estilo (o primeiro da cadeia que diz) ou, de parágrafo, o dos padrões do documento. */
+  tamanho(id: string | null, tipo: "paragraph" | "character"): number | null {
+    for (const e of this.cadeia(id)) if (e.tipo === tipo && e.tamanho) return e.tamanho;
+    return tipo === "paragraph" ? this.tamanhoPadrao : null;
   }
 
   /** As marcas que um estilo de caractere põe (o "Forte" é negrito; a "Ênfase", itálico). */
@@ -372,6 +390,7 @@ interface MarcasDoRun {
   negrito: boolean;
   italico: boolean;
   posicao: "sobrescrito" | "subscrito" | null;
+  tamanho: number | null;
 }
 
 class LeitorDoDocx {
@@ -397,6 +416,8 @@ class LeitorDoDocx {
   /** Os avisos do parágrafo que está sendo lido: ganham o "perto" dele no fim. */
   private doParagrafo: AvisoDeFora[] = [];
   private avisados = new Set<string>();
+  /** O tamanho da letra do estilo do parágrafo que está sendo lido (16f). */
+  private tamanhoDoParagrafo: number | null = null;
 
   constructor(
     private pacote: Pacote,
@@ -487,7 +508,10 @@ class LeitorDoDocx {
     const papelDoEstilo = this.estilos.papel(idDoEstilo);
     const s = new Saida();
     this.doParagrafo = [];
+    const tamanhoDeFora = this.tamanhoDoParagrafo;
+    this.tamanhoDoParagrafo = this.estilos.tamanho(idDoEstilo, "paragraph");
     for (const f of filhos(p)) this.emLinha(f, s);
+    this.tamanhoDoParagrafo = tamanhoDeFora;
     const pedacos = s.pedacos();
     const perto = comecoDoTexto(textoCorrido(pedacos));
     for (const a of this.doParagrafo) if (perto) a.perto = perto;
@@ -586,7 +610,8 @@ class LeitorDoDocx {
     const negrito = ligada(filho(rPr, "w:b")) ?? doEstilo.negrito ?? false;
     const italico = ligada(filho(rPr, "w:i")) ?? doEstilo.italico ?? false;
     const pos = valor(filho(rPr, "w:vertAlign")) ?? doEstilo.posicao;
-    return { negrito, italico, posicao: pos === "superscript" ? "sobrescrito" : pos === "subscript" ? "subscrito" : null };
+    const tamanho = tamanhoDoRPr(rPr) ?? this.estilos.tamanho(valor(filho(rPr, "w:rStyle")), "character") ?? this.tamanhoDoParagrafo;
+    return { negrito, italico, posicao: pos === "superscript" ? "sobrescrito" : pos === "subscript" ? "subscrito" : null, tamanho };
   }
 
   private run(r: Element, s: Saida) {
@@ -678,7 +703,7 @@ class LeitorDoDocx {
     if (marcas.negrito) lista.push("negrito");
     if (marcas.italico) lista.push("italico");
     if (marcas.posicao) lista.push(marcas.posicao);
-    s.push({ tipo: "texto", texto: t, ...(lista.length ? { marcas: lista } : {}) });
+    s.push({ tipo: "texto", texto: t, ...(lista.length ? { marcas: lista } : {}), ...(marcas.tamanho ? { tamanho: marcas.tamanho } : {}) });
   }
 
   // -------------------------------------------------------------------------
