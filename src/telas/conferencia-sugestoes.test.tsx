@@ -12,7 +12,7 @@ const SUGESTOES: SugestaoDaConferencia[] = [
   { id: "titulo:3", tipo: "titulo", bloco: 3, nivel: 1, texto: "1 INTRODUÇÃO", perto: "A escuta é" },
   { id: "legenda:5", tipo: "legenda", bloco: 5, alvo: 6, parte: "titulo", ilustracao: "tabela", texto: "Atendimentos" },
 ];
-const conferencia: Conferencia = { reconhecido: { paragrafos: 4 }, simples: [], naoVeio: [], sugestoes: SUGESTOES };
+const conferencia: Conferencia = { reconhecido: { titulos: 0, paragrafos: 4, citacoesLongas: 0, listas: 0, notas: 0, tabelas: 0, figuras: 0 }, simples: [], naoVeio: [], sugestoes: SUGESTOES };
 const desenhar = (marcadas: string[]) => renderToStaticMarkup(<ListasDaConferencia conferencia={conferencia} escolha={{ marcadas: new Set(marcadas), aoMudar: () => {} }} />);
 
 describe("as sugestões na conferência (16f)", () => {
