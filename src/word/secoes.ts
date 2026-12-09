@@ -10,7 +10,7 @@
 // seção do cabeçalho muda de jeito (antes do primeiro capítulo, nas
 // referências).
 
-import { LineNumberRestartFormat, NoteNumberRestart, NumberFormat, Paragraph, SectionType, Table, VerticalAlignSection, type IParagraphOptions, type ISectionOptions } from "docx";
+import { LineNumberRestartFormat, NoteNumberRestart, NumberFormat, Paragraph, SectionType, Table, TableOfContents, VerticalAlignSection, type IParagraphOptions, type ISectionOptions } from "docx";
 import type { FormaResolvida } from "../forma";
 import type { FormatoDoNumero } from "../forma/pagina";
 import { cabecalhosDaSecao, chaveDoCabecalho, type CabecalhoDaSecao, type PaginaDoWord, type TituloDaSecao } from "./cabecalho";
@@ -18,6 +18,12 @@ import { twips, twipsDeCm } from "./medidas";
 
 /** Um parágrafo antes de virar Word (o espaço antes ainda pode crescer com o Espaço de cima). */
 export type ParagrafoDoWord = { -readonly [K in keyof IParagraphOptions]: IParagraphOptions[K] } & { spacing?: { before?: number; after?: number; line?: number; lineRule?: "auto" | "exact" | "atLeast" } };
+
+/** Um bloco já pronto para o Word: uma tabela (a errata, as siglas; 6b-1b) ou o campo Sumário (6b-1c). */
+export type BlocoProntoDoWord = Table | TableOfContents;
+
+/** O bloco já é do Word (e não um parágrafo por montar). */
+export const ehBlocoPronto = (x: ParagrafoDoWord | BlocoProntoDoWord): x is BlocoProntoDoWord => x instanceof Table || x instanceof TableOfContents;
 
 /** A quebra antes de uma seção: contínua (na mesma página), página nova ou página ímpar. */
 export type QuebraDaSecao = "continua" | "pagina" | "impar";
@@ -30,8 +36,8 @@ export const quebraMaisForte = (a: QuebraDaSecao, b: QuebraDaSecao): QuebraDaSec
 /** Uma seção do Word, enquanto o documento é montado. */
 export interface SecaoDoWord {
   parte: "abertura" | "texto";
-  /** Os parágrafos e, na Abertura, as tabelas (a errata, as listas de siglas e de símbolos; 6b-1b). */
-  paragrafos: (ParagrafoDoWord | Table)[];
+  /** Os parágrafos e, na Abertura, as tabelas (a errata, as listas de siglas e de símbolos; 6b-1b) e o sumário (6b-1c). */
+  paragrafos: (ParagrafoDoWord | BlocoProntoDoWord)[];
   /** O alinhamento vertical das páginas (6b-1b: a ficha, a dedicatória e a epígrafe na posição do modelo). */
   vertical?: "top" | "center" | "bottom";
   /**
@@ -97,7 +103,7 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
   // A página nova do primeiro parágrafo vira a quebra da seção.
   const quebras = secoes.map((s, k) => {
     const primeiro = s.paragrafos[0];
-    if (k > 0 && primeiro && !(primeiro instanceof Table) && primeiro.pageBreakBefore) {
+    if (k > 0 && primeiro && !ehBlocoPronto(primeiro) && primeiro.pageBreakBefore) {
       delete primeiro.pageBreakBefore;
       return quebraMaisForte(s.quebra ?? "continua", "pagina");
     }
@@ -166,7 +172,7 @@ export function secoesParaWord(secoes: SecaoDoWord[], forma: FormaResolvida, pag
         ...(primeira ? { titlePage: true } : {}),
       },
       ...cabecalhos,
-      children: s.paragrafos.map((x) => (x instanceof Table ? x : new Paragraph(x))),
+      children: s.paragrafos.map((x) => (ehBlocoPronto(x) ? x : new Paragraph(x))),
     };
   });
 }

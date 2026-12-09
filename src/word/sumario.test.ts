@@ -1,0 +1,157 @@
+// O sumário no Word (6b-1c), conferido no XML do .docx: o campo TOC com as
+// entradas e os números de página do paginador, a coluna do número como no
+// PDF, os estilos "Sumário 1" a "Sumário 5", sem o ponto dos títulos que correm
+// no parágrafo (APA) e sem os títulos de dentro do apêndice.
+
+import { strFromU8, unzipSync } from "fflate";
+import { describe, expect, it } from "vitest";
+import { comOSumario, comTituloNoApendice, pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
+import { formaResolvida } from "../forma";
+import { carregarNorma } from "../../scripts/prova-lib";
+import { documentoParaWordComLista } from "./com-lista";
+import { comOSumarioArrumado, larguraDoNumero } from "./sumario";
+
+async function montar(p: Pedido) {
+  const arquivos = unzipSync(await documentoParaWordComLista(p.doc, p.modelo, { csl: p.opcoes.csl }));
+  return { documento: strFromU8(arquivos["word/document.xml"]), estilos: strFromU8(arquivos["word/styles.xml"]), configuracoes: strFromU8(arquivos["word/settings.xml"]) };
+}
+
+/** O campo do sumário (o w:sdt da galeria "Table of Contents"). */
+const sumarioDe = (xml: string) => {
+  const i = xml.indexOf(`<w:docPartGallery w:val="Table of Contents"/>`);
+  expect(i).toBeGreaterThan(0);
+  return xml.slice(xml.lastIndexOf("<w:sdt>", i), xml.indexOf("</w:sdt>", i));
+};
+
+/** As entradas do sumário: o estilo, o texto (com "→" no lugar de cada tab) e o número da página. */
+function entradas(sumario: string) {
+  return [...sumario.matchAll(/<w:p>([\s\S]*?)<\/w:p>/g)].flatMap(([, p]) => {
+    const pagina = p.match(/PAGEREF _Toc\d+ \\h<\/w:instrText><w:fldChar w:fldCharType="separate"\/><w:t xml:space="preserve">([^<]*)</)?.[1];
+    if (!pagina) return [];
+    const corpo = p.slice(p.indexOf("</w:pPr>"), p.lastIndexOf(`<w:fldChar w:fldCharType="begin"/>`));
+    const texto = [...corpo.matchAll(/<w:t[^>]*>([^<]*)<\/w:t>|<w:tab\/>/g)].map((m) => m[1] ?? "→").join("");
+    return [{ estilo: p.match(/<w:pStyle w:val="([^"]+)"/)?.[1], texto, pagina, xml: p }];
+  });
+}
+
+describe("o sumário no Word", () => {
+  it("o campo TOC dos níveis do modelo, já com as entradas e as páginas que o paginador calculou, sem o Word pedir para atualizar", async () => {
+    const { documento, configuracoes } = await montar(pedidoDoCaso("prova-abnt"));
+    const sumario = sumarioDe(documento);
+    expect(sumario).toContain(`TOC \\h \\o &quot;1-5&quot; \\t &quot;Título sem número,1&quot;`);
+    expect(sumario).not.toContain("w:dirty");
+    expect(configuracoes).not.toContain("updateFields");
+    // 2.2 cai na página 9 no Word e na 10 no PDF: as figuras e as tabelas ainda não saem no Word (6b-2).
+    expect(entradas(sumario).map((e) => `${e.texto} ${e.pagina}`)).toEqual([
+      "1→Introdução→ 8",
+      "2→Desenvolvimento→ 9",
+      "2.1→O serviço de saúde mental→ 9",
+      "2.1.1→Atividades realizadas→ 9",
+      "2.1.1.1→Escuta inicial→ 9",
+      "2.1.1.1.1→Primeiros contatos→ 9",
+      "2.1.1.2→Encaminhamento→ 9",
+      "2.2→O acolhimento como prática clínica→ 9",
+      "3→Considerações finais→ 11",
+      "→REFERÊNCIAS→ 12",
+    ]);
+    // Cada título tem o marcador para onde a entrada leva.
+    expect(documento.match(/<w:bookmarkStart w:name="_Toc\d+"/g)).toHaveLength(10);
+  });
+
+  it("o número numa coluna, como no PDF: o título depois do número mais largo e meia letra, as linhas seguintes sob a primeira letra", async () => {
+    const { documento } = await montar(pedidoDoCaso("prova-abnt"));
+    // "2.1.1.1.1" em Times New Roman 12: cinco algarismos de meia letra e quatro pontos de um quarto (42 pt), mais 6 pt.
+    const coluna = 48 * 20;
+    for (const e of entradas(sumarioDe(documento))) {
+      expect(e.xml).toContain(`<w:tab w:val="left" w:pos="${coluna}"/><w:tab w:val="right" w:pos="9071" w:leader="dot"/>`);
+      expect(e.xml).toContain(`<w:ind w:left="${coluna}" w:hanging="${coluna}"/>`);
+    }
+  });
+
+  it("a ligação e o número da página sem o destaque do nível", async () => {
+    const { documento } = await montar(pedidoDoCaso("prova-abnt"));
+    const primeira = entradas(sumarioDe(documento))[0].xml;
+    expect(primeira).toMatch(/<w:r><w:rPr><w:b w:val="0"\/>[^]*?<\/w:rPr><w:tab\/><\/w:r><w:r><w:rPr><w:b w:val="0"\/>[^]*?<\/w:rPr><w:fldChar w:fldCharType="begin"\/><w:instrText xml:space="preserve">PAGEREF/);
+  });
+
+  it("os estilos “toc 1” a “toc 5” com o destaque do nível; com o destaque próprio do sumário e as entradas recuadas, o do sumário e o recuo de cada nível", async () => {
+    const estilo = (xml: string, n: number) => xml.match(new RegExp(`<w:style w:type="paragraph" w:styleId="TOC${n}">[\\s\\S]*?</w:style>`))![0];
+    const abnt = (await montar(pedidoDoCaso("prova-abnt"))).estilos;
+    expect(estilo(abnt, 1)).toContain(`<w:name w:val="toc 1"/>`);
+    expect(estilo(abnt, 1)).toContain("<w:b/>");
+    expect(estilo(abnt, 1)).toContain("<w:caps/>");
+    expect(estilo(abnt, 2)).toContain("<w:caps/>");
+    const { documento, estilos } = await montar(pedidoDoCaso("sumario-com-destaque-e-recuo-abnt"));
+    expect(estilo(estilos, 2)).not.toContain("<w:b/>");
+    expect(estilo(estilos, 2)).not.toContain("<w:caps/>");
+    expect(estilo(estilos, 2)).toContain(`<w:ind w:left="567" w:firstLine="0"/>`);
+    // 1 cm a mais a cada nível, e a coluna do número depois.
+    const recuos = entradas(sumarioDe(documento)).map((e) => e.xml.match(/<w:ind w:left="(\d+)"/)![1]);
+    expect(recuos.slice(0, 6)).toEqual(["960", "960", "1527", "2094", "2661", "3228"]);
+  });
+
+  it("a ligação “nenhuma” sem pontilhado, e o sumário até o nível 2 com os números romanos medidos", async () => {
+    const tcc = sumarioDe((await montar(pedidoDoCaso("tcc-abnt-faculdade"))).documento);
+    expect(tcc).toContain(`<w:tab w:val="right" w:pos="9071" w:leader="none"/>`);
+    expect(tcc).not.toContain(`w:leader="dot"`);
+    const romanos = sumarioDe((await montar(pedidoDoCaso("titulos-romanos-e-figuras-por-capitulo-abnt"))).documento);
+    expect(romanos).toContain(`\\o &quot;1-2&quot;`);
+    const lista = entradas(romanos);
+    expect(lista.every((e) => e.estilo === "TOC1" || e.estilo === "TOC2")).toBe(true);
+    expect(lista.some((e) => e.texto.startsWith("II.1.→"))).toBe(true);
+  });
+
+  it("APA: os títulos 4 e 5, que correm no parágrafo, sem o ponto do fim; o título 4 sozinho continua com o ponto no texto", async () => {
+    const { documento } = await montar(comOSumario(pedidoDaProva("apa.txt", {})));
+    const lista = entradas(sumarioDe(documento));
+    const escuta = lista.find((e) => e.texto.startsWith("Escuta inicial"))!;
+    expect(escuta.estilo).toBe("TOC4");
+    expect(escuta.texto).toBe("Escuta inicial→");
+    expect(lista.find((e) => e.texto.startsWith("Primeiros contatos"))!.texto).toBe("Primeiros contatos→");
+    // A APA não numera os títulos: nenhuma coluna.
+    expect(sumarioDe(documento)).not.toContain(`w:hanging`);
+    const corpo = documento.slice(documento.indexOf("</w:sdt>"));
+    expect(corpo).toMatch(/Escuta inicial<\/w:t>[\s\S]{0,300}<w:t xml:space="preserve">\.<\/w:t>/);
+  });
+
+  it("o título de dentro de um apêndice sai no texto e não no sumário", async () => {
+    const { documento } = await montar(comTituloNoApendice(pedidoDaProva("abnt.txt", {})));
+    expect(entradas(sumarioDe(documento)).some((e) => e.texto.includes("Perguntas iniciais"))).toBe(false);
+    expect(documento.slice(documento.indexOf("</w:sdt>"))).toContain("Perguntas iniciais");
+  });
+});
+
+describe("o arranjo do sumário (sumario.ts)", () => {
+  const forma = formaResolvida(carregarNorma("abnt.txt", {}).modelo, undefined);
+  const campo = `<w:r><w:fldChar w:fldCharType="begin"/><w:instrText xml:space="preserve">TOC \\o</w:instrText><w:fldChar w:fldCharType="separate"/></w:r>`;
+  const entrada = (n: number, numero: string, titulo: string, comCampo = false) =>
+    `<w:p><w:pPr><w:pStyle w:val="TOC1"/><w:tabs><w:tab w:val="right" w:pos="9071" w:leader="dot"/></w:tabs></w:pPr>${comCampo ? campo : ""}` +
+    `<w:hyperlink w:history="1" w:anchor="_Toc${n}">${numero ? `<w:r><w:t xml:space="preserve">${numero} </w:t></w:r>` : ""}<w:r><w:t xml:space="preserve">${titulo}</w:t></w:r><w:r><w:tab/></w:r>` +
+    `<w:r><w:fldChar w:fldCharType="begin"/><w:instrText xml:space="preserve">PAGEREF _Toc${n} \\h</w:instrText><w:fldChar w:fldCharType="separate"/><w:t xml:space="preserve">5</w:t><w:fldChar w:fldCharType="end"/></w:r></w:hyperlink></w:p>`;
+  const documento = (...corpo: string[]) =>
+    `<w:body><w:sdt><w:sdtPr><w:docPartObj><w:docPartGallery w:val="Table of Contents"/></w:docPartObj></w:sdtPr><w:sdtContent>${corpo.join("")}<w:p><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:sdtContent></w:sdt>` +
+    `<w:p><w:pPr><w:pStyle w:val="Heading2"/><w:outlineLvl w:val="9"/></w:pPr><w:bookmarkStart w:name="_Toc1" w:id="1"/><w:r><w:t>Dentro do apêndice</w:t></w:r><w:bookmarkEnd w:id="1"/></w:p></w:body>`;
+
+  it("sem sumário, o documento volta igual", () => {
+    const xml = "<w:body><w:p><w:r><w:t>Texto</w:t></w:r></w:p></w:body>";
+    expect(comOSumarioArrumado(xml, forma)).toBe(xml);
+  });
+
+  it("a primeira entrada fora do sumário leva o começo do campo para a seguinte", () => {
+    const xml = comOSumarioArrumado(documento(entrada(1, "A.1", "Dentro do apêndice", true), entrada(2, "1", "Introdução")), forma);
+    expect(xml).not.toContain("w:anchor=\"_Toc1\"");
+    expect(xml).toContain(`</w:pPr>${campo}<w:hyperlink w:history="1" w:anchor="_Toc2">`);
+    expect(xml.match(/fldCharType="begin"\/><w:instrText xml:space="preserve">TOC/g)).toHaveLength(1);
+  });
+
+  it("sem nenhuma entrada que fique, o campo abre e fecha no último parágrafo", () => {
+    const xml = comOSumarioArrumado(documento(entrada(1, "A.1", "Dentro do apêndice", true)), forma);
+    expect(xml).toContain(`<w:sdtContent><w:p>${campo}<w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:sdtContent>`);
+  });
+
+  it("a largura do número: os algarismos, os pontos e as letras dos romanos, na fonte com serifa ou sem", () => {
+    expect(larguraDoNumero("2.1.1", "Times New Roman", 12)).toBeCloseTo(24);
+    expect(larguraDoNumero("2.1.1", "Arial", 12)).toBeCloseTo((3 * 0.556 + 2 * 0.278) * 12);
+    expect(larguraDoNumero("IV", "Times New Roman", 10)).toBeCloseTo((0.389 + 0.722) * 10);
+  });
+});

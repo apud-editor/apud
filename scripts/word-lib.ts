@@ -6,14 +6,16 @@
 // Os trabalhos são os mesmos do gabarito do Typst (scripts/codigo-lib.ts): o
 // caso roda com o conversor trocado por um que guarda o documento, o modelo e
 // as opções; o Word é montado com eles. Ficam só os casos que mostram algo do
-// Word que já sai: o texto (6a-2a), as notas (6a-2b), a página (6b-1a) e a
-// Abertura (6b-1b).
+// Word que já sai: o texto (6a-2a), as notas (6a-2b), a página (6b-1a), a
+// Abertura (6b-1b), as páginas que vêm de um PDF e o sumário (6b-1c).
 //
 // O gabarito junta, num arquivo só, as partes do .docx que o conversor decide
 // (word/document.xml, styles.xml, numbering.xml, as notas de rodapé e de fim,
 // as configurações e, desde a 6b-1a, os cabeçalhos e os rodapés), com uma
 // marca por linha para a diferença ser legível. As imagens entram pelo nome e
-// pelo tamanho.
+// pelo tamanho; as que o Apud desenhou de um PDF (ou passou de WEBP para PNG),
+// pela largura e pela altura (os bytes do desenho podem variar com a máquina).
+// Antes de montar, os PDFs são desenhados como no Word do programa (6b-1c).
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -22,6 +24,12 @@ import type { Documento } from "../src/documento/modelo";
 import type { ModeloResolvido } from "../src/modelos/tipos";
 import type { OpcoesComEstilo } from "../src/conversor/com-lista";
 import { documentoParaWordComLista } from "../src/word/com-lista";
+import { paraBase64 } from "../src/conversor/elementos";
+import { comOsPdfsDesenhados } from "../src/exportar/pdfs-desenhados";
+import type { Desenhista, PaginaDesenhada } from "../src/pdf/desenho";
+import { desenhistaDoNode } from "../src/pdf/desenho-no-node";
+import { pdfDeProva } from "../src/pdf/pdf-de-prova";
+import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { formaResolvida } from "../src/forma";
 import { elementosQueSaem, paginasDaAbertura } from "../src/forma/folhas-da-abertura";
 import { CASOS, conversorDosCasos, primeiraDiferenca } from "./codigo-lib";
@@ -109,6 +117,8 @@ const DO_TYPST = [
   "posicao-da-dedicatoria-abnt",
   "pagina-em-branco-abnt",
   "artigo-abnt-6022",
+  // 6b-1c: o sumário.
+  "sumario-com-destaque-e-recuo-abnt",
 ];
 
 export interface CasoDoWord {
@@ -163,7 +173,18 @@ export function pedidoDaProva(arquivo: string, ajustes: Record<string, string>):
 async function gabaritoDo(p: Pedido): Promise<string> {
   const avisos: string[] = [];
   const { csl, titulo, listas, citacoes } = p.opcoes;
-  const bytes = await documentoParaWordComLista(p.doc, p.modelo, { csl, titulo, listas, citacoes, avisar: (a) => avisos.push(a.mensagem) });
+  // Os desenhos (6b-1c), anotados pelo tamanho do PNG.
+  const desenhos = new Map<number, string>();
+  const anotar = (pagina: PaginaDesenhada | undefined) => {
+    if (pagina) desenhos.set(pagina.png.length, `desenhada, ${pagina.largura} × ${pagina.altura} px`);
+    return pagina;
+  };
+  const desenhista: Desenhista = {
+    pdf: async (pdf) => anotar(await desenhistaDoNode.pdf(pdf)),
+    webp: async (webp) => anotar(await desenhistaDoNode.webp!(webp)),
+  };
+  const d = await comOsPdfsDesenhados(p.doc, p.modelo, desenhista);
+  const bytes = await documentoParaWordComLista(d.doc, d.modelo, { csl, titulo, listas, citacoes, avisar: (a) => avisos.push(a.mensagem) });
   const arquivos = unzipSync(bytes);
   // Os cabeçalhos e os rodapés (6b-1a), pela ordem do número; as imagens, pelo tamanho.
   const numero = (n: string) => Number(n.match(/(\d+)\.xml$/)?.[1] ?? 0);
@@ -177,7 +198,7 @@ async function gabaritoDo(p: Pedido): Promise<string> {
   });
   const imagens = Object.keys(arquivos)
     .filter((n) => n.startsWith("word/media/"))
-    .map((n) => `${arquivos[n].length} bytes`)
+    .map((n) => desenhos.get(arquivos[n].length) ?? `${arquivos[n].length} bytes`)
     .sort();
   if (imagens.length) partes.push(`<!-- imagens: ${imagens.join(", ")} -->`);
   return semOsNumerosDosLinks([`<!-- avisos: ${avisos.length ? avisos.join(" | ") : "nenhum"} -->`, ...partes].join("\n") + "\n");
@@ -203,12 +224,98 @@ export const CASOS_DO_WORD: CasoDoWord[] = [
     descricao: "o TCC de saúde em ABNT com o estilo Vancouver (numérico, com o número sobrescrito colado)",
     gabarito: () => gabaritoDo(pedidoDoArtigo("tcc-saude-vancouver")),
   },
+  // 6b-1c: as páginas que vêm de um PDF, desenhadas numa imagem, e o sumário.
+  {
+    nome: "ficha-em-pdf-abnt",
+    descricao: "o caso ficha-pagina-inteira-abnt com a ficha catalográfica num PDF: a primeira página desenhada numa imagem do tamanho do papel (300 ppp), na página inteira",
+    gabarito: () => gabaritoDo(comAFichaEmPdf(pedidoDoCaso("ficha-pagina-inteira-abnt"))),
+  },
+  {
+    nome: "capa-e-rosto-em-pdf-abnt",
+    descricao: "o caso capa-em-pdf-abnt com PDFs de verdade: a capa e a folha de rosto desenhadas numa imagem cada, na página inteira, no lugar das faixas",
+    gabarito: () => gabaritoDo(comPdfsDeVerdade(pedidoDoCaso("capa-em-pdf-abnt"))),
+  },
+  {
+    nome: "imagem-de-fundo-em-pdf-abnt",
+    descricao: "o caso imagem-de-fundo-abnt com o papel timbrado num PDF: desenhado numa imagem, atrás do texto em todas as páginas",
+    gabarito: () => gabaritoDo(comOFundoEmPdf(pedidoDoCaso("imagem-de-fundo-abnt"))),
+  },
+  {
+    nome: "logo-em-webp-abnt",
+    descricao: "o caso logo-do-modelo-abnt com a logo em WEBP: passada para PNG, no alto da capa",
+    gabarito: async () => gabaritoDo(await comALogoEmWebp(pedidoDoCaso("logo-do-modelo-abnt"))),
+  },
+  {
+    nome: "sumario-apa",
+    descricao: "o documento de prova em APA com o sumário: os títulos 4 e 5, que correm no parágrafo, sem o ponto do fim; o nível 4 sozinho (seguido do 5) leva o ponto no texto",
+    gabarito: () => gabaritoDo(comOSumario(pedidoDaProva("apa.txt", {}))),
+  },
+  {
+    nome: "sumario-sem-os-titulos-dos-apendices-abnt",
+    descricao: "o documento de prova em ABNT com um título dentro do apêndice: no texto ele sai, e no sumário não (como no PDF)",
+    gabarito: () => gabaritoDo(comTituloNoApendice(pedidoDaProva("abnt.txt", {}))),
+  },
   {
     nome: "numerica-sobrescrita-abnt",
     descricao: "o documento de prova na ABNT numérica com o número sobrescrito: o número colado na palavra de antes, sem o espaço",
     gabarito: () => gabaritoDo(pedidoDaProva("abnt.txt", { "sistema de chamada": "numérico", "citação, forma do número": "sobrescrito" })),
   },
 ];
+
+/** Um PDF de prova de uma página (A4) com as linhas dadas, no formato do .apud (a largura e a altura em pontos). */
+function imagemEmPdf(id: string, linhas: string[]): Documento["imagens"][number] {
+  const pdf = pdfDeProva({ paginas: [linhas.map((texto, k) => ({ texto, tamanho: k === 0 ? 20 : 12 }))] });
+  return { id, formato: "pdf", dados: paraBase64(pdf), largura: 595, altura: 842, nome: `${id}.pdf` };
+}
+
+/** A ficha catalográfica do pedido num PDF. */
+export function comAFichaEmPdf(p: Pedido): Pedido {
+  const ids = new Set(p.doc.abertura.blocos.flatMap((b) => (b.tipo === "fichaCatalografica" && b.imagem ? [b.imagem] : [])));
+  const imagens = p.doc.imagens.map((i) => (ids.has(i.id) ? { ...imagemEmPdf(i.id, ["Ficha catalografica", "Silva, Maria. Documento de prova. 2026. 80 f."]) } : i));
+  return { ...p, doc: { ...p.doc, imagens } };
+}
+
+/** Os PDFs de mentira do pedido trocados por PDFs de verdade, com o nome da folha escrito. */
+export function comPdfsDeVerdade(p: Pedido): Pedido {
+  const imagens = p.doc.imagens.map((i) => (i.formato === "pdf" ? imagemEmPdf(i.id, [`Folha pronta: ${i.id}`, "Universidade de prova"]) : i));
+  return { ...p, doc: { ...p.doc, imagens } };
+}
+
+/** A imagem de fundo do modelo num PDF. */
+export function comOFundoEmPdf(p: Pedido): Pedido {
+  const dados = p.modelo.dadosDaInstituicao!;
+  const fundo = { ...dados.imagemDeFundo!, ...imagemEmPdf(dados.imagemDeFundo!.id, ["Papel timbrado de prova"]) };
+  return { ...p, modelo: { ...p.modelo, dadosDaInstituicao: { ...dados, imagemDeFundo: fundo } } };
+}
+
+/** A logo do modelo em WEBP (sem perda: o PNG de volta tem os mesmos pontos). */
+async function comALogoEmWebp(p: Pedido): Promise<Pedido> {
+  const dados = p.modelo.dadosDaInstituicao!;
+  const logo = dados.logo!;
+  const img = await loadImage(Buffer.from(logo.dados, "base64"));
+  const tela = createCanvas(img.width, img.height);
+  tela.getContext("2d").drawImage(img, 0, 0);
+  const webp = await tela.encode("webp", 100);
+  return { ...p, modelo: { ...p.modelo, dadosDaInstituicao: { ...dados, logo: { ...logo, formato: "webp", dados: paraBase64(webp) } } } };
+}
+
+/** O pedido com o sumário na Abertura (a APA não o pede; a pessoa pode pôr). */
+export function comOSumario(p: Pedido): Pedido {
+  const { documento } = documentoDeProva();
+  const sumario = documento.abertura.blocos.find((b) => b.tipo === "sumario")!;
+  return { ...p, doc: { ...p.doc, abertura: { ...p.doc.abertura, blocos: [...p.doc.abertura.blocos, sumario] } } };
+}
+
+/** O pedido com um apêndice que tem um título de nível 2 dentro. */
+export function comTituloNoApendice(p: Pedido): Pedido {
+  const blocos: Documento["blocos"] = [
+    ...p.doc.blocos,
+    { tipo: "apendice", trechos: [{ texto: "Roteiro da entrevista" }] },
+    { tipo: "titulo", nivel: 2, trechos: [{ texto: "Perguntas iniciais" }] },
+    { tipo: "paragrafo", trechos: [{ texto: "Primeira pergunta do roteiro." }] },
+  ];
+  return { ...p, doc: { ...p.doc, blocos } };
+}
 
 /**
  * O XML com uma marca por linha, recuada pela profundidade; um elemento só com

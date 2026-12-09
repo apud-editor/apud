@@ -17,6 +17,9 @@ import type { NivelDeTitulo, TamanhoDoEspaco } from "../documento/modelo";
 import { idiomaDoApud } from "../modelos/idiomas";
 import { alinhamento, entrelinha, meiosPontos, twips, twipsDeCm, twipsDePontos } from "./medidas";
 
+/** O nome do estilo dos títulos sem número que entram no sumário (o campo Sumário os procura por ele; 6b-1c). */
+export const NOME_DO_TITULO_SEM_NUMERO = "Título sem número";
+
 /** Os nomes (ids) dos estilos que o Apud escreve. Os títulos e a "Bibliografia" são estilos próprios do Word, que ele mostra no idioma dele. */
 export const ESTILOS = {
   titulo: (n: NivelDeTitulo) => `Heading${n}`,
@@ -84,6 +87,31 @@ function estiloDoTitulo(n: NivelDeTitulo, nivel: FormaDoNivel, forma: FormaResol
   };
 }
 
+/** O id do estilo das entradas de um nível do sumário (o "Sumário 1" do Word). */
+export const estiloDoSumario = (n: number) => `TOC${n}`;
+
+/** Os estilos das entradas do sumário, um por nível de título (6b-1c; o PDF: `sumarioParaTypst`, typst.ts). */
+function estilosDoSumario(forma: FormaResolvida): IParagraphStyleOptions[] {
+  const f = forma.abertura.sumario;
+  return forma.titulos.niveis.map((nivel, i) => {
+    const n = i + 1;
+    const proprio = f.destaquesPorNivel.get(n);
+    const run = proprio ? marcasDoDestaque(proprio, proprio.maiusculas) : marcasDoDestaque(nivel.destaque, nivel.maiusculas);
+    return {
+      id: estiloDoSumario(n),
+      name: `toc ${n}`,
+      basedOn: "Normal",
+      next: "Normal",
+      run,
+      paragraph: {
+        alignment: AlignmentType.LEFT,
+        indent: { firstLine: 0, left: f.entradasRecuadas ? i * twips(f.recuoDeCadaNivel) : 0 },
+        spacing: { before: 0, after: 0, ...entrelinha(forma.texto.entrelinha) },
+      },
+    };
+  });
+}
+
 /** Os estilos do trabalho, com a forma resolvida do modelo e o idioma dele. */
 export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined): IStylesOptions {
   const texto = forma.texto;
@@ -118,7 +146,7 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined)
       // O título sem número do texto (a lista de referências, as notas de fim): o do nível 1, sem número e na posição dos títulos sem número.
       {
         id: ESTILOS.semNumero,
-        name: "Título sem número",
+        name: NOME_DO_TITULO_SEM_NUMERO,
         basedOn: ESTILOS.titulo(1),
         next: "Normal",
         quickFormat: true,
@@ -193,6 +221,10 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined)
         },
       },
       { id: ESTILOS.notaDeFim, name: "endnote text", basedOn: ESTILOS.nota },
+      // O sumário (6b-1c): os estilos "Sumário 1" a "Sumário 5" do Word ("toc 1"…), com o destaque de cada nível
+      // (o próprio do sumário ou o do título, como no PDF), a letra e a entrelinha do texto, alinhados à esquerda e,
+      // com as entradas recuadas, um recuo a mais a cada nível.
+      ...estilosDoSumario(forma),
       // O cabeçalho e o rodapé (6b-1a): a letra do texto, sem recuo nem espaços, em espaço simples (as peças levam o tamanho delas).
       ...[
         { id: "Header", name: "header" },

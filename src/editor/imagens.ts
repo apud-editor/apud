@@ -5,6 +5,7 @@
 
 import { FORMATOS_DE_IMAGEM, type FormatoDeImagem, type Imagem } from "../documento/modelo";
 import { pareceUmPdf, tamanhoDaPrimeiraPagina } from "./pdf";
+import { paraBase64 } from "../conversor/elementos";
 
 /** Largura útil do texto em A4 (21 cm menos as margens de 3 e 2 cm) a 300 pontos por polegada. */
 export const LARGURA_DE_IMPRESSAO_PX = 1890;
@@ -70,12 +71,8 @@ export const TIPOS_DA_FICHA = `${TIPOS_ACEITOS},application/pdf`;
 // ---------------------------------------------------------------------------
 // Código e base64
 
-export function paraBase64(bytes: Uint8Array): string {
-  let texto = "";
-  const parte = 0x8000;
-  for (let i = 0; i < bytes.length; i += parte) texto += String.fromCharCode(...bytes.subarray(i, i + parte));
-  return btoa(texto);
-}
+// O base64 mora com o deBase64 (conversor/elementos.ts): o worker do Word também o usa (6b-1c).
+export { paraBase64 };
 
 /** O código da imagem: os 16 primeiros dígitos do SHA-256 do conteúdo (a mesma imagem, o mesmo código). */
 export async function codigoDaImagem(bytes: Uint8Array): Promise<string> {

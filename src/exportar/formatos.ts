@@ -2,12 +2,11 @@
 // por vez: o PDF, o Word (.docx, 6a-2), o Markdown (.md, 6d) e o PDF para o
 // repositório (PDF/A).
 
-import type { Documento } from "../documento/modelo";
+import type { Documento, Imagem } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { FOLHAS_MONTADAS } from "../documento/modelo";
 import { formaResolvida } from "../forma";
 import { BLOCOS_DO_MARKDOWN, BLOCOS_DO_TYPST, BLOCOS_DO_WORD, blocosQueNaoSaem } from "../forma/blocos";
-import { imagensEmPdfUsadas } from "./pdfa";
 import { elementosQueSaem } from "../forma/folhas-da-abertura";
 import { tipoNoWord } from "../word/imagens";
 import { imagensDoTrabalho } from "../conversor/elementos";
@@ -67,34 +66,19 @@ export const FORMATO_PADRAO: FormatoDeExportacao = "pdf";
 export const descricaoDoFormato = (id: FormatoDeExportacao): DescricaoDoFormato => FORMATOS_DE_EXPORTACAO.find((f) => f.id === id) ?? FORMATOS_DE_EXPORTACAO[0];
 
 /**
- * A página no Word (6b-1a, 6b-1b): o sumário ainda vazio e as folhas prontas em
- * PDF em branco (até a 6b-1c), as listas de ilustrações e de tabelas vazias (até
- * a 6b-2), a logo ou a imagem de fundo num formato que o Word ainda não põe (o
- * PDF; o webp e o svg) e os números das linhas à esquerda (o Word não numera do
- * lado direito). Cada linha só quando o trabalho usa o recurso.
+ * A página no Word (6b-1a, 6b-1b, 6b-1c): as listas de ilustrações e de
+ * tabelas vazias (até a 6b-2), a logo ou a imagem de fundo em SVG (o Word não
+ * a aceita, e o worker do Word não sabe desenhá-la; o PDF e o WEBP viram PNG
+ * desde a 6b-1c) e os números das linhas à esquerda (o Word não numera do lado
+ * direito). Cada linha só quando o trabalho usa o recurso.
  */
 function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[] {
   const forma = formaResolvida(modelo, doc.dados.idioma);
   const elementos = elementosQueSaem(doc, forma.modelo);
   const avisos: string[] = [];
-  // 6b-1b: a Abertura sai no Word; ficam o sumário (6b-1c), as folhas prontas em PDF (6b-1c) e as listas de ilustrações e de tabelas (6b-2).
-  if (elementos.some((e) => e.tipo === "sumario")) avisos.push("No Word, o sumário sai como uma folha vazia: esta versão do Apud ainda não o escreve.");
-  const imagens = new Map(imagensDoTrabalho(doc, forma.modelo).map((im) => [im.id, im]));
-  const semWord = (id: string | undefined) => {
-    const im = id ? imagens.get(id) : undefined;
-    return !!im && !tipoNoWord(im.formato);
-  };
-  const prontas = [
-    elementos.some((e) => e.tipo === "capa" && semWord(e.pdf)) && "a capa",
-    elementos.some((e) => e.tipo === "folhaDeRosto" && semWord(e.pdf)) && "a folha de rosto",
-    elementos.some((e) => e.tipo === "fichaCatalografica" && semWord(e.bloco.imagem)) && "a ficha catalográfica",
-    elementos.some((e) => e.tipo === "paginaEmBranco" && semWord(e.bloco.pdf)) && "a página em branco",
-  ].filter((x): x is string => !!x);
-  if (prontas.length) {
-    const lista = prontas.length === 1 ? prontas[0] : `${prontas.slice(0, -1).join(", ")} e ${prontas[prontas.length - 1]}`;
-    avisos.push(`No Word, ${lista} ${prontas.length === 1 ? "que vem de um PDF sai" : "que vêm de um PDF saem"} em branco.`);
-  }
+  // 6b-1c: o sumário e as folhas prontas em PDF saem; ficam as listas de ilustrações e de tabelas (6b-2).
   if (elementos.some((e) => e.tipo === "listaDeIlustracoes" || e.tipo === "listaDeTabelas")) avisos.push("No Word, as listas de ilustrações e de tabelas saem como folhas vazias.");
+  const imagens = new Map(imagensDoTrabalho(doc, forma.modelo).map((im) => [im.id, im]));
   const logos = new Set(
     elementos.flatMap((e) =>
       (e.tipo === "capa" || e.tipo === "folhaDeRosto" || e.tipo === "paginaDeTitulo" || e.tipo === "folhaDeAprovacao") && !("pdf" in e && e.pdf)
@@ -102,21 +86,23 @@ function avisosDaPaginaNoWord(doc: Documento, modelo: ModeloResolvido): string[]
         : [],
     ),
   );
-  const formatoDaLogo = [...logos].map((id) => imagens.get(id)).find((im) => im && !tipoNoWord(im.formato))?.formato;
-  if (formatoDaLogo) avisos.push(`A logo em ${formatoDaLogo === "pdf" ? "PDF" : formatoDaLogo.toUpperCase()} ainda não sai no Word.`);
+  if ([...logos].some((id) => imagens.get(id) && !saiNoWord(imagens.get(id)!.formato))) avisos.push("A logo em SVG ainda não sai no Word.");
   if (forma.pagina.numeracaoDasLinhas?.lado === "direito") avisos.push("No Word, os números das linhas ficam à esquerda: o Word não numera do lado direito.");
   const { onde } = forma.pagina.fundo;
   const fundo = forma.modelo.dadosDaInstituicao?.imagemDeFundo;
   const aparece = onde === "todas as páginas" || onde === "só as páginas do texto" || (onde === "só a capa" && elementos.some((e) => e.tipo === "capa"));
-  if (fundo && aparece && !tipoNoWord(fundo.formato)) avisos.push(`A imagem de fundo em ${fundo.formato === "pdf" ? "PDF" : fundo.formato.toUpperCase()} ainda não sai no Word.`);
+  if (fundo && aparece && !saiNoWord(fundo.formato)) avisos.push("A imagem de fundo em SVG ainda não sai no Word.");
   return avisos;
 }
 
+/** O formato de imagem que sai no Word: os que ele aceita e os que o Apud desenha em PNG antes (o PDF e o WEBP, 6b-1c). */
+const saiNoWord = (formato: Imagem["formato"]) => !!tipoNoWord(formato) || formato === "pdf" || formato === "webp";
+
 /**
  * O que sai simplificado no formato, só quando o trabalho usa o recurso: uma
- * frase por recurso, na ordem em que aparecem. O PDF não tem nada a avisar. A 6b-1c
- * tira a linha do sumário e a das folhas prontas em PDF, e a 6b-2, a das listas e
- * as dos blocos que ainda não saem.
+ * frase por recurso, na ordem em que aparecem. O PDF e o PDF/A só avisam de um
+ * bloco que o conversor não conhece. A 6b-2 tira a linha das listas e as dos
+ * blocos que ainda não saem no Word.
  */
 export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, modelo: ModeloResolvido): string[] {
   if (formato === "md") return avisosDoMarkdown(doc, modelo);
@@ -126,16 +112,8 @@ export function avisosDoFormato(formato: FormatoDeExportacao, doc: Documento, mo
   }
   // Um bloco que o conversor não conhece (um tipo novo, como as equações de depois da V2) não sai: a janela diz qual (6a-1a, decisão 33).
   const blocos = blocosQueNaoSaem(doc, BLOCOS_DO_TYPST, formato === "pdfa" ? "PDF/A" : "PDF").map((a) => a.mensagem);
-  if (formato !== "pdfa") return blocos;
-  const emPdf = imagensEmPdfUsadas(doc, modelo);
-  if (!emPdf.length) return blocos;
-  const nomes = emPdf.map((n) => `“${n}”`).join(", ");
-  return [
-    ...blocos,
-    emPdf.length === 1
-      ? `A imagem em PDF ${nomes} sai em branco: o PDF/A não aceita um PDF dentro dele. Troque-a por uma imagem PNG ou JPG se precisar dela.`
-      : `As imagens em PDF ${nomes} saem em branco: o PDF/A não aceita um PDF dentro dele. Troque-as por imagens PNG ou JPG se precisar delas.`,
-  ];
+  // O PDF/A (6e) não tinha a imagem em PDF; desde a 6b-1c, ela sai desenhada.
+  return blocos;
 }
 
 /** As folhas da Abertura que o Markdown não tem (os dados delas ficam no alto do arquivo). */
