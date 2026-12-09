@@ -55,6 +55,31 @@ export const BLOCOS_DO_WORD: ReadonlySet<string> = new Set<Bloco["tipo"]>([
   "epigrafe",
 ]);
 
+/**
+ * Os blocos que o conversor do Markdown sabe escrever (6d): todos os de hoje.
+ * A quebra de página, a página em branco, o Espaço e o índice remissivo
+ * (que depende das páginas) não deixam nada no .md, e a janela Exportar avisa
+ * quando o trabalho os usa; um tipo novo de bloco sai com o aviso dos outros.
+ */
+export const BLOCOS_DO_MARKDOWN: ReadonlySet<string> = new Set<Bloco["tipo"]>([
+  "titulo",
+  "paragrafo",
+  "lista",
+  "quebra",
+  "paginaEmBranco",
+  "espaco",
+  "referencias",
+  "referenciaDaObra",
+  "citacaoLonga",
+  "figura",
+  "tabela",
+  "apendice",
+  "anexo",
+  "glossario",
+  "indice",
+  "epigrafe",
+]);
+
 /** O aviso de um bloco que o conversor não sabe escrever. */
 export function avisoDoBlocoQueNaoSai(bloco: number, tipo: string, formato: string): AvisoDoConversor {
   return { bloco, tipo, mensagem: `Um bloco do tipo “${tipo}” (o ${bloco + 1}º do texto) não sai no ${formato}: esta versão do Apud ainda não sabe escrevê-lo.` };

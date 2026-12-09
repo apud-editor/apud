@@ -582,6 +582,76 @@ pub fn gravar_atomico(destino: &Path, conteudo: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// Um arquivo do pacote que a interface manda ao exportar o Markdown (6d): o caminho
+/// relativo ao .md e o conteúdo.
+#[derive(Debug, PartialEq, Eq)]
+pub struct ArquivoDoPacote<'a> {
+    pub caminho: String,
+    pub dados: &'a [u8],
+}
+
+/// Lê o pacote da interface: o número de arquivos e, para cada um, o tamanho do caminho,
+/// o caminho (UTF-8), o tamanho dos dados e os dados (números de 4 bytes, little-endian).
+/// O primeiro arquivo é o .md; o nome dele não vale (a pessoa escolhe o dele na janela).
+pub fn ler_pacote(bytes: &[u8]) -> Result<Vec<ArquivoDoPacote<'_>>, String> {
+    fn numero(bytes: &[u8], de: &mut usize) -> Result<usize, String> {
+        let fim = de.checked_add(4).filter(|f| *f <= bytes.len()).ok_or("os arquivos do Markdown chegaram incompletos")?;
+        let n = u32::from_le_bytes(bytes[*de..fim].try_into().map_err(|_| "os arquivos do Markdown chegaram incompletos")?);
+        *de = fim;
+        Ok(n as usize)
+    }
+    fn pedaco<'a>(bytes: &'a [u8], de: &mut usize, tamanho: usize) -> Result<&'a [u8], String> {
+        let fim = de.checked_add(tamanho).filter(|f| *f <= bytes.len()).ok_or("os arquivos do Markdown chegaram incompletos")?;
+        let p = &bytes[*de..fim];
+        *de = fim;
+        Ok(p)
+    }
+    let mut de = 0;
+    let quantos = numero(bytes, &mut de)?;
+    let mut arquivos = Vec::new();
+    for _ in 0..quantos {
+        let tamanho_do_caminho = numero(bytes, &mut de)?;
+        let caminho = std::str::from_utf8(pedaco(bytes, &mut de, tamanho_do_caminho)?).map_err(|_| "o nome de um arquivo do Markdown não é texto válido")?.to_string();
+        let tamanho_dos_dados = numero(bytes, &mut de)?;
+        let dados = pedaco(bytes, &mut de, tamanho_dos_dados)?;
+        arquivos.push(ArquivoDoPacote { caminho, dados });
+    }
+    if arquivos.is_empty() {
+        return Err("o Markdown chegou sem arquivos".into());
+    }
+    Ok(arquivos)
+}
+
+/// O caminho relativo de um arquivo do pacote, só se ficar dentro da pasta do .md: sem
+/// caminho absoluto, sem "." nem "..", sem o que o Windows não aceita num nome.
+fn caminho_relativo_seguro(caminho: &str) -> Result<PathBuf, String> {
+    let mut saida = PathBuf::new();
+    for parte in caminho.split('/') {
+        let ruim = parte.is_empty() || parte == "." || parte == ".." || parte.chars().any(|c| c.is_control() || "<>:\"\\|?*".contains(c)) || parte.ends_with('.') || parte.ends_with(' ');
+        if ruim {
+            return Err(format!("o caminho “{caminho}” não pode ser gravado"));
+        }
+        saida.push(parte);
+    }
+    Ok(saida)
+}
+
+/// Grava o pacote do Markdown: o primeiro arquivo (o .md) em `md`, e os outros ao lado dele,
+/// nos caminhos relativos à pasta dele (as imagens, o .bib). Cada arquivo é gravado inteiro.
+pub fn gravar_pacote_ao_lado(md: &Path, arquivos: &[ArquivoDoPacote<'_>]) -> io::Result<()> {
+    let pasta = md.parent().ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "pasta inválida"))?;
+    let (primeiro, outros) = arquivos.split_first().ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "nada para gravar"))?;
+    // Confere todos os caminhos antes de gravar o primeiro: um pacote ruim não deixa nada pela metade.
+    let destinos: Vec<PathBuf> = outros.iter().map(|a| caminho_relativo_seguro(&a.caminho).map(|c| pasta.join(c)).map_err(|e| io::Error::new(io::ErrorKind::InvalidInput, e))).collect::<io::Result<_>>()?;
+    for (a, destino) in outros.iter().zip(&destinos) {
+        if let Some(mae) = destino.parent() {
+            fs::create_dir_all(mae)?;
+        }
+        gravar_atomico(destino, a.dados)?;
+    }
+    gravar_atomico(md, primeiro.dados)
+}
+
 /// Mensagens de erro do sistema em português.
 pub fn traduzir_erro(e: &io::Error) -> String {
     traduzir(e)
@@ -689,6 +759,58 @@ fn traduzir(e: &io::Error) -> String {
 #[cfg(test)]
 mod testes {
     use super::*;
+
+    /// O pacote como a interface o monta (src/markdown/empacotar.ts).
+    fn pacote(arquivos: &[(&str, &[u8])]) -> Vec<u8> {
+        let mut saida = (arquivos.len() as u32).to_le_bytes().to_vec();
+        for (caminho, dados) in arquivos {
+            saida.extend((caminho.len() as u32).to_le_bytes());
+            saida.extend(caminho.as_bytes());
+            saida.extend((dados.len() as u32).to_le_bytes());
+            saida.extend(*dados);
+        }
+        saida
+    }
+
+    #[test]
+    fn o_pacote_do_markdown_volta_como_foi_mandado_e_o_incompleto_e_recusado() {
+        let bytes = pacote(&[("Trabalho.md", b"# Ola"), ("Trabalho-imagens/figura-1.png", &[1, 2, 3]), ("Trabalho.bib", "@book{a}".as_bytes())]);
+        let lidos = ler_pacote(&bytes).unwrap();
+        assert_eq!(lidos.len(), 3);
+        assert_eq!(lidos[1], ArquivoDoPacote { caminho: "Trabalho-imagens/figura-1.png".into(), dados: &[1, 2, 3] });
+        assert!(ler_pacote(&bytes[..bytes.len() - 1]).is_err(), "faltou um byte dos dados");
+        assert!(ler_pacote(&[]).is_err());
+        assert!(ler_pacote(&pacote(&[])).is_err(), "sem arquivos");
+    }
+
+    #[test]
+    fn o_pacote_grava_o_md_onde_a_pessoa_escolheu_e_o_resto_ao_lado_dele() {
+        let pasta = std::env::temp_dir().join(format!("apud-pacote-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&pasta);
+        fs::create_dir_all(&pasta).unwrap();
+        let bytes = pacote(&[("Trabalho.md", b"texto"), ("Trabalho-imagens/figura-1.png", &[9, 9]), ("Trabalho.bib", b"@book{a}")]);
+        let md = pasta.join("Outro nome.md");
+        gravar_pacote_ao_lado(&md, &ler_pacote(&bytes).unwrap()).unwrap();
+        assert_eq!(fs::read(&md).unwrap(), b"texto");
+        assert_eq!(fs::read(pasta.join("Trabalho-imagens").join("figura-1.png")).unwrap(), vec![9, 9]);
+        assert_eq!(fs::read(pasta.join("Trabalho.bib")).unwrap(), b"@book{a}");
+        fs::remove_dir_all(&pasta).unwrap();
+    }
+
+    #[test]
+    fn o_pacote_nao_grava_fora_da_pasta_do_md_nem_deixa_nada_pela_metade() {
+        let pasta = std::env::temp_dir().join(format!("apud-pacote-ruim-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&pasta);
+        fs::create_dir_all(&pasta).unwrap();
+        for ruim in ["../fora.txt", "/abs.txt", "a//b.txt", "C:/x.txt", "a\\b.txt", "./a.txt", "a/b.", "sem?.txt"] {
+            let bytes = pacote(&[("Trabalho.md", b"texto"), (ruim, b"x")]);
+            let md = pasta.join("Trabalho.md");
+            assert!(gravar_pacote_ao_lado(&md, &ler_pacote(&bytes).unwrap()).is_err(), "{ruim} devia ser recusado");
+            assert!(!md.exists(), "o .md não pode ficar para trás ({ruim})");
+        }
+        assert!(!pasta.parent().unwrap().join("fora.txt").exists());
+        fs::remove_dir_all(&pasta).unwrap();
+    }
 
     #[test]
     fn o_nome_sugerido_tira_o_que_o_windows_nao_aceita_e_fica_com_o_padrao_se_nada_sobra() {
