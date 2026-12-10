@@ -29,7 +29,7 @@ afterEach(() => {
 });
 
 const desenhar = (a: AlvoDoPainel, modelo = abnt) =>
-  act(() => raiz.render(createElement(PainelCompleto, { alvo: a, base: abnt, modelo, aoMudarTodos: () => ({ ok: true, avisos: [] }), aoFechar: () => {}, aoAbrirPrevia: () => {} })));
+  act(() => raiz.render(createElement(PainelCompleto, { alvo: a, base: abnt, modelo, aoMudarTodos: () => ({ ok: true as const, avisos: [] }), aoFechar: () => {}, aoAbrirPrevia: () => {} })));
 const origens = () => Array.from(div.querySelectorAll(".pc-origem")).map((o) => o.textContent);
 
 describe("a origem de cada linha do painel", () => {

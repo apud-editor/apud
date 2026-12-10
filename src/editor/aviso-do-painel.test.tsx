@@ -79,7 +79,7 @@ describe("o painel sem as frases que se repetiam (item 7)", () => {
       ["pagina", "Página"],
       ["abertura.sumario", "Sumário"],
     ]) {
-      act(() => raiz.render(createElement(PainelCompleto, { alvo: alvo({ elemento, nome, chave: elemento }), base: abnt, modelo: abnt, aoMudarTodos: () => ({ ok: true, avisos: [] }), aoFechar: () => {}, aoAbrirPrevia: () => {} })));
+      act(() => raiz.render(createElement(PainelCompleto, { alvo: alvo({ elemento, nome, chave: elemento }), base: abnt, modelo: abnt, aoMudarTodos: () => ({ ok: true as const, avisos: [] }), aoFechar: () => {}, aoAbrirPrevia: () => {} })));
       expect(div.textContent, elemento).not.toContain("Vale no PDF");
       expect(div.textContent, elemento).not.toContain("não tem");
       expect(div.textContent, elemento).not.toContain("Veja o efeito na Prévia");
