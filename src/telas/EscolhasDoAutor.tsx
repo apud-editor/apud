@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Referencia } from "../documento/modelo";
+import { AjudaSeLonga, ExplicacaoEmUmaLinha } from "../editor/Ajuda";
 import { avisoDosDados } from "../modelos/notas-das-regras";
 import { comInicialMaiuscula, type EscolhaDoAutor } from "../referencias/escolhas";
 
@@ -16,9 +17,7 @@ export default function EscolhasDoAutor({ escolhas, nomeDaNorma, aoEscolher, ref
   if (escolhas.length === 0) return <p className="dica-form">A {nomeDaNorma} não tem escolhas para o autor neste ponto.</p>;
   return (
     <section className="escolhas" aria-label="Escolhas do autor">
-      <p className="dica-form">
-        A {nomeDaNorma} aceita mais de uma forma nestes pontos. A escolha vale só para este trabalho, e a prévia e as citações mudam na hora.
-      </p>
+      <p className="dica-form">A {nomeDaNorma} aceita mais de uma forma nestes pontos. A escolha vale só para este trabalho.</p>
       {agrupar(escolhas).map((g) =>
         g.nome ? (
           <section key={`grupo-${g.nome}`} className="escolhas-grupo" aria-label={g.nome}>
@@ -50,8 +49,11 @@ export function Escolha({ e, aoEscolher, referencias }: { e: EscolhaDoAutor; aoE
   const aviso = avisoDosDados(e.chave, e.atual, referencias);
   return (
     <fieldset className="escolha">
-      <legend>{e.nome}</legend>
-      {e.explicacao && <p className="dica-form">{e.explicacao}</p>}
+      <legend>
+        {e.nome}
+        {e.explicacao && <AjudaSeLonga texto={e.explicacao} />}
+      </legend>
+      {e.explicacao && <ExplicacaoEmUmaLinha texto={e.explicacao} />}
       {e.nota && <p className="dica-form escolha-nota">{e.nota}</p>}
       {e.tipo === "texto" ? (
         <CampoDeTexto e={e} aoEscolher={aoEscolher} />

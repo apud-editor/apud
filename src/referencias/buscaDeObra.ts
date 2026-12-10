@@ -60,7 +60,7 @@ export async function buscarObra(entrada: string, referencias: readonly Referenc
 }
 
 /** O título do formulário aberto pela busca: diz o que a pessoa colou e de onde veio. */
-export const TITULO_DA_CONFERENCIA = { doi: "Conferir a fonte do DOI", isbn: "Conferir o livro do ISBN", titulo: "Conferir a obra encontrada", pagina: "Conferir a obra da página" } as const;
+export const TITULO_DA_CONFERENCIA = { doi: "Conferir a obra do DOI", isbn: "Conferir o livro do ISBN", titulo: "Conferir a obra encontrada", pagina: "Conferir a obra da página" } as const;
 
 /** O título do formulário aberto por um PDF (5f-5a): o DOI ou o ISBN veio dele. */
 export const TITULO_DA_CONFERENCIA_DO_PDF = "Conferir a obra do PDF";
@@ -85,7 +85,7 @@ export const deOndeVieram = (servico: OrigemDaBusca, pdf?: PdfDaBusca, doEnderec
 };
 
 export function fraseDaOrigem(servico: OrigemDaBusca, pdf?: PdfDaBusca, doEndereco?: ViaDoEndereco): string {
-  return `${deOndeVieram(servico, pdf, doEndereco)} Confira cada campo e corrija o que precisar: a fonte só é salva quando você clicar em “Salvar fonte”. O que não veio ficou em branco.`;
+  return `${deOndeVieram(servico, pdf, doEndereco)} Confira cada campo e corrija o que precisar: a obra só é salva quando você clicar em “Salvar obra”. O que não veio ficou em branco.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -136,6 +136,6 @@ export async function resolverIdentificador(
     case "cancelada":
       return { tipo: "cancelada" };
     case "lista":
-      return { tipo: "erro", mensagem: "Não achei uma obra só para este identificador. Use “Cadastrar uma referência…”." };
+      return { tipo: "erro", mensagem: "Não achei uma obra só para este identificador. Use “Cadastrar uma obra…”." };
   }
 }

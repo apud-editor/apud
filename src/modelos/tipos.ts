@@ -240,3 +240,6 @@ export interface ModeloResolvido {
   /** 3n-3a: o modelo antes da tradução, no modelo traduzido. */
   original?: ModeloResolvido;
 }
+
+/** O modelo de base de todos os outros: a pessoa não o escolheu num trabalho, então a tela nunca o nomeia como origem de um valor (17e-A). */
+export const NOME_DO_EM_BRANCO = "Em branco";

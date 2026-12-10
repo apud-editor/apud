@@ -27,7 +27,7 @@ import { caminho, ELEMENTOS, elemento as definicaoDoElemento, IDIOMAS_DOS_RESUMO
 import { propriedadesComExcecao, valorNoBloco } from "./excecoes";
 import { foraDaNormaNasEscolhas, foraDaNormaNoBloco, type ValorForaDaNorma } from "./fora-da-norma";
 import { deOndeVem, valorEfetivo } from "./herdar";
-import type { Grupo, ModeloResolvido, ValorNoModelo } from "./tipos";
+import { NOME_DO_EM_BRANCO, type Grupo, type ModeloResolvido, type ValorNoModelo } from "./tipos";
 import { REGRAS_DE_CITACAO } from "./citacoes";
 import { notaDaNotaDeRodape, notaDoEstilo, notaDosDados } from "./notas-das-regras";
 import { COMO_NO_TITULO } from "./valores";
@@ -117,7 +117,7 @@ export interface LinhaDoPainel {
   /** O valor que vale ("justificado", "1,25 cm"). */
   valor: string;
   origem: OrigemNoPainel;
-  /** De onde vem, em palavras: "Só nesta lista", "Do modelo ABNT (Texto)", "Deste trabalho (Parágrafo)". */
+  /** De onde vem, em palavras: "Só nesta lista", "Do modelo ABNT (Texto)", "Deste trabalho". */
   deOndeVem: string;
   situacao: SituacaoNoPainel;
   /** A propriedade aceita "só este" neste elemento. */
@@ -436,11 +436,15 @@ const NOME_DO_BLOCO: Array<[prefixo: string, frase: string]> = [
   ["abertura.listas.simbolos", "nesta lista"],
 ];
 
-/** "Só nesta lista", "Do modelo ABNT (Texto)", "Deste trabalho (Parágrafo)". */
+/**
+ * "Só nesta lista", "Deste trabalho", "Do modelo ABNT (Texto)". O modelo Em branco, de onde o da pessoa herda o que a norma não diz,
+ * nunca é nomeado: o valor que vem dele é "do modelo" como os outros (17e-A).
+ */
 function deOndeVemEmPalavras(origem: OrigemNoPainel, elemento: string, onde: string | undefined, de: string): string {
   if (origem === "só este") return `Só ${NOME_DO_BLOCO.find(([p]) => elemento.startsWith(p))?.[1] ?? "neste bloco"}`;
+  if (origem === "este trabalho") return "Deste trabalho";
   const nome = onde ? definicaoDoElemento(onde).nome : "";
-  return origem === "este trabalho" ? `Deste trabalho (${nome})` : `Do modelo ${de} (${nome})`;
+  return `Do modelo${de === NOME_DO_EM_BRANCO ? "" : ` ${de}`}${nome ? ` (${nome})` : ""}`;
 }
 
 /** A situação na norma: pela cópia do modelo (sem as escolhas), e, na escolha em par, pelo atalho. */

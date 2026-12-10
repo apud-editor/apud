@@ -244,9 +244,9 @@ export function excecoesDaPeca(p: PecaDaFolha, folha: FolhaEmFaixas = "capa"): s
 }
 
 const POSICOES = [
-  { rotulo: "Esquerda", escrito: "à esquerda" },
-  { rotulo: "Centro", escrito: "centralizada" },
-  { rotulo: "Direita", escrito: "à direita" },
+  { rotulo: "À esquerda", escrito: "à esquerda" },
+  { rotulo: "Centralizada", escrito: "centralizada" },
+  { rotulo: "À direita", escrito: "à direita" },
   { rotulo: "Do meio para a direita", escrito: "do meio para a direita" },
 ];
 const TAMANHOS = [10, 11, 12, 14, 16, 18];
@@ -317,8 +317,8 @@ export function linhasDaPeca(modelo: ModeloResolvido, peca: PecaDaFolha, aplicar
     const tamanho = numero("tamanho");
     linhas.push(
       comPersonalizar(
-        linha("Tamanho da letra", "tamanho", TAMANHOS.map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: tamanho === n }))),
-        [{ rotulo: "Tamanho da letra", propriedade: "tamanho", valor: v("tamanho")?.texto ?? "", unidade: "pt" }],
+        linha("Tamanho", "tamanho", TAMANHOS.map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: tamanho === n }))),
+        [{ rotulo: "Tamanho", propriedade: "tamanho", valor: v("tamanho")?.texto ?? "", unidade: "pt" }],
         "13 pt, 20 pt",
       ),
     );

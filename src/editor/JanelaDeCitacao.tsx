@@ -257,7 +257,7 @@ export default function JanelaDeCitacao({ estado, referencias, previa, referenci
                 Você ainda não cadastrou nenhuma referência.{" "}
                 {aoCadastrar && (
                   <button type="button" className="mini" onClick={aoCadastrar}>
-                    Cadastrar uma referência
+                    Cadastrar uma obra
                   </button>
                 )}
               </p>
@@ -379,9 +379,9 @@ export default function JanelaDeCitacao({ estado, referencias, previa, referenci
             />
             {referencias.length > 0 &&
               (vistas.length === 0 ? (
-                <p className="dica-form">Nenhuma fonte com essa busca.</p>
+                <p className="dica-form">Nenhuma obra com essa busca.</p>
               ) : (
-                <ul className="fontes janela-fontes" aria-label="Fontes cadastradas">
+                <ul className="fontes janela-fontes" aria-label="Obras cadastradas">
                   {vistas
                     .filter((r) => !usadas.has(r.id))
                     .slice(0, MAXIMO_NA_LISTA)

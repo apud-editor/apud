@@ -1111,6 +1111,6 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
   }
 
   const conferida = conferirReferencia(referencia);
-  if (!conferida) return { ok: false, erros: [{ campo: "", mensagem: "O Apud não conseguiu aceitar esta fonte. Confira os campos." }] };
+  if (!conferida) return { ok: false, erros: [{ campo: "", mensagem: "O Apud não conseguiu aceitar esta obra. Confira os campos." }] };
   return { ok: true, referencia: conferida };
 }

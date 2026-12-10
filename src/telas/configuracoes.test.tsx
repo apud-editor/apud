@@ -389,7 +389,7 @@ describe("a janela aberta", () => {
     // A linha mostra o que vale agora, com o selo do trabalho e o “Voltar ao do modelo”.
     expect(div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!.value).toBe("Arial");
     const linha = div.querySelector('.pc-linha[data-propriedade="fonte"]')!;
-    expect(linha.textContent).toContain("Deste trabalho (Texto)");
+    expect(linha.textContent).toContain("Deste trabalho");
     expect(linha.textContent).toContain("Voltar ao do modelo");
     // O ponto aparece em Página e texto (e só nele).
     expect(aba("pagina-e-texto").querySelector(".cfg-ponto")).not.toBeNull();
@@ -430,7 +430,7 @@ describe("a janela aberta", () => {
     expect(padrao()?.textContent).toBe("padrão");
     expect(Array.from(fonte().options).some((o) => o.textContent?.includes("· padrão"))).toBe(false);
     mudarSelect(fonte(), "Arial");
-    expect(div.querySelector('.pc-linha[data-propriedade="fonte"] .pc-origem')?.textContent).toBe("Deste trabalho (Texto)");
+    expect(div.querySelector('.pc-linha[data-propriedade="fonte"] .pc-origem')?.textContent).toBe("Deste trabalho");
     expect(padrao()).toBeNull();
     expect(Array.from(fonte().options).find((o) => o.value === "Times New Roman")?.textContent).toBe("Times New Roman · padrão");
   });

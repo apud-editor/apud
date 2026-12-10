@@ -462,8 +462,8 @@ describe("apagar uma fonte citada", () => {
 
   it("a confirmação diz quantas vezes; sem citações, não pede nada", () => {
     expect(avisoDeApagar(0)).toBeNull();
-    expect(avisoDeApagar(1)).toBe("Esta fonte é citada 1 vez no texto. A citação fica marcada como referência apagada.");
-    expect(avisoDeApagar(3)).toBe("Esta fonte é citada 3 vezes no texto. As citações ficam marcadas como referência apagada.");
+    expect(avisoDeApagar(1)).toBe("Esta obra é citada 1 vez no texto. A citação fica marcada como referência apagada.");
+    expect(avisoDeApagar(3)).toBe("Esta obra é citada 3 vezes no texto. As citações ficam marcadas como referência apagada.");
   });
 
   it("a obra que está em blocos de referência da obra também pede confirmação (5f-3b)", () => {
@@ -472,9 +472,9 @@ describe("apagar uma fonte citada", () => {
     expect(n.get("r1")).toBe(2);
     expect(n.get("r2")).toBe(1);
     expect(n.get("r9")).toBeUndefined();
-    expect(avisoDeApagar(0, 1)).toBe("Esta fonte está em 1 bloco de referência da obra. O bloco fica sem referência até você escolher outra obra.");
+    expect(avisoDeApagar(0, 1)).toBe("Esta obra está em 1 bloco de referência da obra. O bloco fica sem referência até você escolher outra obra.");
     expect(avisoDeApagar(0, 2)).toContain("em 2 blocos de referência da obra");
-    expect(avisoDeApagar(2, 1)).toBe("Esta fonte é citada 2 vezes no texto. As citações ficam marcadas como referência apagada. Ela também está em 1 bloco de referência da obra. O bloco fica sem referência até você escolher outra obra.");
+    expect(avisoDeApagar(2, 1)).toBe("Esta obra é citada 2 vezes no texto. As citações ficam marcadas como referência apagada. Ela também está em 1 bloco de referência da obra. O bloco fica sem referência até você escolher outra obra.");
   });
 
   it("depois de apagar, o motor avisa referência apagada (a citação continua no texto)", () => {

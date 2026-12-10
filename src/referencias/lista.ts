@@ -157,13 +157,13 @@ export function avisoDeApagar(vezes: number, nosBlocos = 0): string | null {
   if (vezes > 0) {
     const quantas = vezes === 1 ? "citada 1 vez" : `citada ${vezes} vezes`;
     const marcadas = vezes === 1 ? "A citação fica marcada" : "As citações ficam marcadas";
-    partes.push(`Esta fonte é ${quantas} no texto. ${marcadas} como referência apagada.`);
+    partes.push(`Esta obra é ${quantas} no texto. ${marcadas} como referência apagada.`);
   }
   if (nosBlocos > 0) {
     partes.push(
       nosBlocos === 1
-        ? `${vezes > 0 ? "Ela também está" : "Esta fonte está"} em 1 bloco de referência da obra. O bloco fica sem referência até você escolher outra obra.`
-        : `${vezes > 0 ? "Ela também está" : "Esta fonte está"} em ${nosBlocos} blocos de referência da obra. Os blocos ficam sem referência até você escolher outra obra.`,
+        ? `${vezes > 0 ? "Ela também está" : "Esta obra está"} em 1 bloco de referência da obra. O bloco fica sem referência até você escolher outra obra.`
+        : `${vezes > 0 ? "Ela também está" : "Esta obra está"} em ${nosBlocos} blocos de referência da obra. Os blocos ficam sem referência até você escolher outra obra.`,
     );
   }
   return partes.join(" ");
