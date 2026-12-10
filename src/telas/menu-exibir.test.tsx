@@ -29,7 +29,6 @@ const contexto = (p: Partial<ContextoDosMenus> = {}): ContextoDosMenus => ({
   aoExportar: nada,
   aoAbrirConfiguracoes: nada,
   aoAdicionarAAbertura: nada,
-  aoAbrirPagina: nada,
   aoEscolherTema: nada,
   aoTrocarNorma: nada,
   aoAlternarPainel: nada,

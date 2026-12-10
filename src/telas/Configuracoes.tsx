@@ -5,7 +5,7 @@ import { explicacaoDaLinha } from "../editor/exemplos-do-painel";
 import { prenderTab } from "../editor/foco";
 import { Linha } from "../editor/LinhaNaTela";
 import { completarValor, escritaDaLinha, linhasNaTela, valorDoModeloNaLinha, valorNaTela } from "../editor/painel-controles";
-import { pedidoNoModelo } from "../forma/abertura";
+import { ELEMENTO_DA_ABERTURA, pedidoNoModelo } from "../forma/abertura";
 import type { ForaDaNormaNoTrabalho, LugarDoBloco } from "../modelos/fora-da-norma";
 import type { LinhaDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -19,12 +19,18 @@ import {
   assuntosComMudanca,
   buscar,
   caminhoAteOGrupo,
+  contarLinhas,
+  ehFolha,
   entradasDaBusca,
   escolhasComuns,
+  escolhasDoResto,
+  ligadasNoTrabalho,
+  linhasDoResto,
   linhasDosAssuntos,
   nomeDoAssunto,
   type AssuntoComLinhas,
   type AssuntoDasConfiguracoes,
+  type FolhaLida,
   type GrupoLido,
 } from "./configuracoes-assuntos";
 import EscolhasDoAutor, { Escolha } from "./EscolhasDoAutor";
@@ -34,6 +40,14 @@ import SeletorDoIdioma from "./SeletorDoIdioma";
 import { TIPOS } from "./trabalho";
 
 export type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
+
+/** Uma linha da lista da esquerda: um assunto, ou uma folha da Abertura (recuada). */
+interface ItemDaLista {
+  id: AssuntoDasConfiguracoes;
+  nome: string;
+  embaixo?: true;
+  folha?: true;
+}
 
 interface Props {
   /** O assunto aberto, na lista da esquerda. */
@@ -74,8 +88,10 @@ interface Props {
   lerForaDaNorma?: () => { fora: ForaDaNormaNoTrabalho; documento: Documento };
   /** Fecha as Configurações e leva ao bloco. */
   aoIrAoBloco?: (lugar: LugarDoBloco) => void;
-  /** Fecha as Configurações e abre a Abertura no texto. */
-  aoEditarNaAbertura?: () => void;
+  /** Os tipos de bloco que o texto tem (a lista do que vem depois do texto: apêndice, anexo, glossário, índice). */
+  tiposNoTexto?: readonly string[];
+  /** Fecha as Configurações e abre a Abertura no texto (no bloco pedido; sem ele, no primeiro). */
+  aoEditarNaAbertura?: (bloco?: number) => void;
   aoFechar: () => void;
 }
 
@@ -100,10 +116,18 @@ export default function Configuracoes(p: Props) {
     () => linhasDosAssuntos(p.modelo, modeloAgora, { paginaDeTitulo: usaPaginaDeTitulo }),
     [p.modelo, modeloAgora, usaPaginaDeTitulo],
   );
+  // As folhas que o trabalho liga (a Abertura) e o resto de cada assunto, o que "Mostrar todas" abre.
+  const chaveDoTexto = (p.tiposNoTexto ?? []).join(",");
+  const ligadas = useMemo(() => ligadasNoTrabalho(p.abertura.blocos, p.tiposNoTexto), [p.abertura.blocos, chaveDoTexto]); // eslint-disable-line react-hooks/exhaustive-deps
+  const doResto = useMemo(() => linhasDoResto(p.modelo, modeloAgora, ligadas), [p.modelo, modeloAgora, ligadas]);
+  // Uma folha que já não está ligada (a pessoa a tirou) volta para a Abertura.
+  const folhaAberta = ehFolha(p.assunto) ? doResto.folhas.find((f) => f.id === p.assunto) : undefined;
+  const assunto: AssuntoDasConfiguracoes = ehFolha(p.assunto) && !folhaAberta ? "abertura" : p.assunto;
+  const [abertas, setAbertas] = useState<ReadonlySet<string>>(new Set());
   const foraLido = useMemo(() => p.lerForaDaNorma?.(), [modeloAgora]); // eslint-disable-line react-hooks/exhaustive-deps
   const totalFora = foraLido ? foraLido.fora.escolhas.length + foraLido.fora.blocos.length : 0;
-  const comMudanca = useMemo(() => assuntosComMudanca(lido, p.escolhas), [lido, p.escolhas]);
-  const entradas = useMemo(() => entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma), [lido, p.escolhas, p.lerForaDaNorma]);
+  const comMudanca = useMemo(() => assuntosComMudanca(lido, p.escolhas, doResto), [lido, p.escolhas, doResto]);
+  const entradas = useMemo(() => entradasDaBusca(lido, p.escolhas, !!p.lerForaDaNorma, doResto), [lido, p.escolhas, p.lerForaDaNorma, doResto]);
   const procurando = consulta.trim().length > 0;
   const resultados = useMemo(() => buscar(consulta, entradas), [consulta, entradas]);
 
@@ -135,18 +159,31 @@ export default function Configuracoes(p: Props) {
   // Outro assunto: o conteúdo volta ao alto.
   useEffect(() => {
     conteudo.current?.scrollTo?.({ top: 0 });
-  }, [p.assunto, procurando]);
+  }, [assunto, procurando]);
 
-  const abrirAssunto = (a: AssuntoDasConfiguracoes) => {
+  // A lista da esquerda: com a Abertura aberta (ou uma folha dela), as folhas ligadas aparecem recuadas embaixo dela.
+  const itens: ItemDaLista[] = ASSUNTOS.flatMap((a): ItemDaLista[] =>
+    a.id === "abertura" && (assunto === "abertura" || ehFolha(assunto)) ? [a, ...doResto.folhas.map((f) => ({ id: f.id, nome: f.nome, folha: true as const }))] : [a],
+  );
+
+  /** Abre o assunto; `comTodas` abre também o "Mostrar todas" dele (a busca achou uma linha que só está lá). */
+  const abrirAssunto = (a: AssuntoDasConfiguracoes, comTodas = false) => {
     setConsulta("");
+    if (comTodas) setAbertas((antes) => new Set(antes).add(a));
     p.aoTrocarAssunto(a);
   };
+  const alternarTodas = (a: AssuntoComLinhas) =>
+    setAbertas((antes) => {
+      const novo = new Set(antes);
+      if (!novo.delete(a)) novo.add(a);
+      return novo;
+    });
 
   const moverAssunto = (ev: React.KeyboardEvent, i: number) => {
-    const novo = ev.key === "ArrowDown" ? i + 1 : ev.key === "ArrowUp" ? i - 1 : ev.key === "Home" ? 0 : ev.key === "End" ? ASSUNTOS.length - 1 : null;
+    const novo = ev.key === "ArrowDown" ? i + 1 : ev.key === "ArrowUp" ? i - 1 : ev.key === "Home" ? 0 : ev.key === "End" ? itens.length - 1 : null;
     if (novo === null) return;
     ev.preventDefault();
-    const alvo = ASSUNTOS[(novo + ASSUNTOS.length) % ASSUNTOS.length];
+    const alvo = itens[(novo + itens.length) % itens.length];
     abrirAssunto(alvo.id);
     requestAnimationFrame(() => document.getElementById(`cfg-aba-${alvo.id}`)?.focus());
   };
@@ -191,17 +228,50 @@ export default function Configuracoes(p: Props) {
       </Fragment>
     );
   };
-  const desenharGrupo = (grupo: GrupoLido) => (
+  const desenharGrupo = (grupo: GrupoLido, semTitulo = false) => (
     <section key={grupo.chave} className="cfg-grupo" aria-label={grupo.titulo}>
-      {grupo.titulo && <h4 className="pc-secao-nome">{grupo.titulo}</h4>}
+      {grupo.titulo && !semTitulo && <h4 className="pc-secao-nome">{grupo.titulo}</h4>}
       {linhasNaTela(grupo.linhas).map((t) => desenharLinha(grupo, t))}
     </section>
   );
 
-  /** O que um assunto com linhas mostra: as comuns dele (as Escolhas do autor, em Citações, e a Abertura, com o que está ligado). */
-  const desenharAssunto = (a: AssuntoComLinhas) => {
+  /**
+   * "Mostrar todas (N)": no fim do assunto, abre ali mesmo o resto das linhas, cada elemento com o nome como título pequeno.
+   * Sem nada a mais (Referências na ABNT tem muito; o que o modelo não usa não conta), o botão não aparece.
+   */
+  const desenharResto = (a: AssuntoComLinhas) => {
+    const grupos = doResto.resto[a];
+    const dasEscolhas = a === "citacoes" ? escolhasDoResto(p.escolhas) : [];
+    const n = contarLinhas(grupos) + dasEscolhas.length;
+    if (n === 0) return null;
+    const aberto = abertas.has(a);
+    const id = `cfg-resto-${a}`;
+    return (
+      <div className="cfg-resto">
+        <button type="button" className="cfg-mostrar-todas" aria-expanded={aberto} aria-controls={aberto ? id : undefined} onClick={() => alternarTodas(a)}>
+          {aberto ? "Mostrar só as mais usadas" : `Mostrar todas (${n})`}
+        </button>
+        {aberto && (
+          <div id={id} className="cfg-resto-linhas">
+            {dasEscolhas.length > 0 && (
+              <section className="cfg-grupo" aria-label="Escolhas do autor">
+                <h4 className="pc-secao-nome">Escolhas do autor</h4>
+                {dasEscolhas.map((e) => (
+                  <Escolha key={e.chave} e={e} aoEscolher={p.aoEscolher} referencias={p.referencias ?? []} />
+                ))}
+              </section>
+            )}
+            {grupos.map((g) => desenharGrupo(g))}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  /** O que um assunto com linhas mostra: as comuns dele (as Escolhas do autor, em Citações, e a Abertura, com o que está ligado) e, nele, o "Mostrar todas". */
+  const desenharAssunto = (a: AssuntoComLinhas, comTodas = true) => {
     const comuns = escolhasComuns(p.escolhas);
-    const grupos = lido[a].map(desenharGrupo);
+    const grupos = lido[a].map((g) => desenharGrupo(g));
     return (
       <>
         {a === "citacoes" && comuns.length > 0 && <EscolhasDoAutor escolhas={comuns} nomeDaNorma={p.nomeDaNorma} aoEscolher={p.aoEscolher} referencias={p.referencias} />}
@@ -212,17 +282,39 @@ export default function Configuracoes(p: Props) {
               <span className="dica-form">{p.abertura.blocos.length ? resumoDaAbertura(p.abertura.blocos, 8) : "nada antes do texto"}</span>
             </p>
             {p.aoEditarNaAbertura && (
-              <button type="button" className="btn" onClick={p.aoEditarNaAbertura}>
+              <button type="button" className="btn" onClick={() => p.aoEditarNaAbertura?.()}>
                 Editar na Abertura
               </button>
             )}
           </div>
         )}
         {grupos}
+        {comTodas && desenharResto(a)}
       </>
     );
   };
 
+  /** Uma folha ligada na Abertura: todas as escolhas dela (as mais usadas primeiro), e o caminho para escrevê-la no texto. */
+  const desenharFolha = (f: FolhaLida) => {
+    const primeiro = p.abertura.blocos.findIndex((b) => ELEMENTO_DA_ABERTURA[b.tipo] === f.elemento);
+    return (
+      <>
+        <div className="cfg-assunto-cabeca">
+          <h3 className="cfg-assunto-titulo">{f.nome}</h3>
+          {p.aoEditarNaAbertura && (
+            <button type="button" className="btn" onClick={() => p.aoEditarNaAbertura?.(Math.max(primeiro, 0))}>
+              Editar na Abertura
+            </button>
+          )}
+        </div>
+        {f.grupos.map((g) => desenharGrupo(g, f.grupos.length === 1))}
+      </>
+    );
+  };
+
+  /** A linha achada só aparece com "Mostrar todas" aberto: o caminho abre o assunto já com ele aberto. */
+  const soEstaNoResto = (r: ReturnType<typeof buscar>[number]) =>
+    r.tipo === "linha" && !ehFolha(r.assunto) ? doResto.resto[r.assunto].includes(r.grupo) : r.tipo === "escolha" ? escolhasDoResto(p.escolhas).includes(r.escolha) : false;
   const desenharResultados = () => (
     <>
       <p className="dica-form cfg-contagem" role="status">
@@ -232,7 +324,7 @@ export default function Configuracoes(p: Props) {
         <div key={`${r.caminho.join("/")}-${i}`} className="cfg-resultado">
           {/* Os resultados seguidos do mesmo lugar (as quatro linhas do Nível 2) dividem um caminho só. */}
           {(i === 0 || caminhoAteOGrupo(resultados[i - 1]) !== caminhoAteOGrupo(r)) && (
-            <button type="button" className="cfg-caminho" onClick={() => abrirAssunto(r.assunto)} title={`Abrir ${nomeDoAssunto(r.assunto)}`}>
+            <button type="button" className="cfg-caminho" onClick={() => abrirAssunto(r.assunto, soEstaNoResto(r))} title={`Abrir ${nomeDoAssunto(r.assunto)}`}>
               {caminhoAteOGrupo(r)}
             </button>
           )}
@@ -310,7 +402,7 @@ export default function Configuracoes(p: Props) {
         return (
           <section key={a} className="cfg-assunto-secao" aria-label={nomeDoAssunto(a)}>
             <h3 className="cfg-assunto-titulo">{nomeDoAssunto(a)}</h3>
-            {desenharAssunto(a)}
+            {desenharAssunto(a, false)}
           </section>
         );
       })}
@@ -318,7 +410,8 @@ export default function Configuracoes(p: Props) {
   );
 
   const desenharConteudo = () => {
-    switch (p.assunto) {
+    if (folhaAberta) return desenharFolha(folhaAberta);
+    switch (assunto) {
       case "trabalho":
         return desenharTrabalho();
       case "mais-usadas":
@@ -330,12 +423,12 @@ export default function Configuracoes(p: Props) {
       case "dados":
         return <CamposDosDados dados={p.dados} aoMudar={p.aoMudarDados} nomeDaNorma={p.nomeDaNorma} paginaDeTitulo={p.paginaDeTitulo} funcaoDoOrientador={p.funcaoDoOrientador} formaDasAfiliacoes={p.formaDasAfiliacoes} />;
       default:
-        return desenharAssunto(p.assunto);
+        return desenharAssunto(assunto as AssuntoComLinhas);
     }
   };
 
-  const rotuloNoMenu = (id: AssuntoDasConfiguracoes) => `${nomeDoAssunto(id)}${id === "fora-da-norma" && totalFora > 0 ? ` (${totalFora})` : ""}${comMudanca.has(id) ? " •" : ""}`;
-  const primeiroDeBaixo = ASSUNTOS.findIndex((a) => a.embaixo);
+  const rotuloNoMenu = (id: AssuntoDasConfiguracoes) => `${ehFolha(id) ? "\u00A0\u00A0\u00A0" : ""}${nomeDoAssunto(id)}${id === "fora-da-norma" && totalFora > 0 ? ` (${totalFora})` : ""}${comMudanca.has(id) ? " •" : ""}`;
+  const primeiroDeBaixo = itens.findIndex((a) => a.embaixo);
 
   return (
     <div className="janela-fundo">
@@ -359,16 +452,16 @@ export default function Configuracoes(p: Props) {
 
         <div className="cfg-corpo">
           {/* A 1000 px ou menos, a lista vira este menu suspenso no alto. */}
-          <select className="cfg-menu pc-select" aria-label="Assunto" value={p.assunto} onChange={(ev) => abrirAssunto(ev.target.value as AssuntoDasConfiguracoes)}>
-            {ASSUNTOS.map((a) => (
+          <select className="cfg-menu pc-select" aria-label="Assunto" value={assunto} onChange={(ev) => abrirAssunto(ev.target.value as AssuntoDasConfiguracoes)}>
+            {itens.map((a) => (
               <option key={a.id} value={a.id}>
                 {rotuloNoMenu(a.id)}
               </option>
             ))}
           </select>
           <div className="cfg-lista" role="tablist" aria-orientation="vertical" aria-label="Assuntos">
-            {ASSUNTOS.map((a, i) => {
-              const aberto = !procurando && p.assunto === a.id;
+            {itens.map((a, i) => {
+              const aberto = !procurando && assunto === a.id;
               return (
                 <button
                   key={a.id}
@@ -377,8 +470,9 @@ export default function Configuracoes(p: Props) {
                   role="tab"
                   aria-selected={aberto}
                   aria-controls="cfg-painel"
-                  tabIndex={p.assunto === a.id ? 0 : -1}
-                  className={`cfg-assunto ${aberto ? "on" : ""} ${i === primeiroDeBaixo ? "primeiro-de-baixo" : ""}`}
+                  aria-expanded={a.id === "abertura" && doResto.folhas.length > 0 ? assunto === "abertura" || ehFolha(assunto) : undefined}
+                  tabIndex={assunto === a.id ? 0 : -1}
+                  className={`cfg-assunto ${aberto ? "on" : ""} ${a.folha ? "cfg-folha" : ""} ${i === primeiroDeBaixo ? "primeiro-de-baixo" : ""}`}
                   onClick={() => abrirAssunto(a.id)}
                   onKeyDown={(ev) => moverAssunto(ev, i)}
                 >
@@ -394,8 +488,8 @@ export default function Configuracoes(p: Props) {
             })}
           </div>
 
-          <div ref={conteudo} id="cfg-painel" role="tabpanel" aria-label={procurando ? "Resultados da busca" : nomeDoAssunto(p.assunto)} className="cfg-conteudo">
-            {!procurando && p.assunto !== "mais-usadas" && p.assunto !== "trabalho" && p.assunto !== "dados" && p.assunto !== "fora-da-norma" && <h3 className="cfg-assunto-titulo">{nomeDoAssunto(p.assunto)}</h3>}
+          <div ref={conteudo} id="cfg-painel" role="tabpanel" aria-label={procurando ? "Resultados da busca" : nomeDoAssunto(assunto)} className="cfg-conteudo">
+            {!procurando && !folhaAberta && assunto !== "mais-usadas" && assunto !== "trabalho" && assunto !== "dados" && assunto !== "fora-da-norma" && <h3 className="cfg-assunto-titulo">{nomeDoAssunto(assunto)}</h3>}
             {procurando ? desenharResultados() : desenharConteudo()}
           </div>
         </div>

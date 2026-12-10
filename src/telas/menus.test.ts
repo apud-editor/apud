@@ -33,7 +33,6 @@ function contexto(p: Partial<ContextoDosMenus> = {}): ContextoDosMenus {
     aoExportar: nada,
     aoAbrirConfiguracoes: nada,
     aoAdicionarAAbertura: nada,
-    aoAbrirPagina: nada,
     aoEscolherTema: nada,
     aoTrocarNorma: nada,
     aoAlternarPainel: nada,
@@ -141,6 +140,15 @@ describe("menus do cabeçalho", () => {
     const salvar = itens.find((i) => i.id === "salvar-como-modelo");
     if (salvar?.tipo === "acao") salvar.aoEscolher();
     expect(aoSalvarComoModelo).toHaveBeenCalled();
+  });
+
+  it("Modelo: “Página e numeração…” abre as Configurações em Página e texto (a página saiu do painel, 17d-2)", () => {
+    const aoAbrirConfiguracoes = vi.fn();
+    const item = menu("modelo", { aoAbrirConfiguracoes }).itens.find((i) => i.id === "pagina");
+    if (item?.tipo !== "acao") throw new Error("o item não existe");
+    expect(item.rotulo).toBe("Página e numeração…");
+    item.aoEscolher();
+    expect(aoAbrirConfiguracoes).toHaveBeenCalledWith("pagina-e-texto");
   });
 
   it("Modelo: “O que está fora da norma…” abre as Configurações em Fora da norma", () => {

@@ -129,7 +129,6 @@ export interface ContextoDosMenus {
   /** Abre a lista "Adicionar à abertura", no alto do texto. */
   aoAdicionarAAbertura: () => void;
   /** Abre o painel da página: papel, frente e verso, margens e numeração (etapa 3k-2). */
-  aoAbrirPagina: () => void;
   aoEscolherTema: (e: EscolhaDeTema) => void;
   /** O corretor ortográfico (Preferências, 02/12/2026): ligado ou não, e como trocar. */
   corretorLigado?: boolean;
@@ -405,7 +404,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           tipo: "acao",
           id: "pagina",
           rotulo: "Página e numeração…",
-          aoEscolher: c.aoAbrirPagina,
+          aoEscolher: () => c.aoAbrirConfiguracoes("pagina-e-texto"),
         },
         {
           tipo: "acao",
