@@ -376,7 +376,7 @@ export default function Configuracoes(p: Props) {
               ))}
           </div>
         )}
-        <p className="dica-form">Trocar de modelo não apaga nada: o texto, os dados e as referências continuam, e o PDF muda de forma.</p>
+        <p className="dica-form">Trocar de modelo não apaga nada: só o PDF muda de forma.</p>
       </fieldset>
       {/* 3n-3a: o idioma do trabalho, que vale para o texto todo (a hifenização, as aspas e as palavras do modelo). */}
       <fieldset className="grupo-form">

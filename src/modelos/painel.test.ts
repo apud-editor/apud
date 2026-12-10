@@ -138,7 +138,7 @@ describe("o painel do parágrafo", () => {
   it("com “Todos os iguais”, o valor vem deste trabalho, e sai da norma quando ela o fixa", () => {
     const modelo = carregarNorma("abnt.txt", { "Parágrafo › entrelinha": "duplo" }).modelo;
     const l = linha(painelDoElemento(abnt, modelo, "paragrafo"), "entrelinha");
-    expect(l).toMatchObject({ valor: "duplo", origem: "este trabalho", deOndeVem: "Deste trabalho (Parágrafo)", situacao: { tipo: "fixa", pedido: "1,5" } });
+    expect(l).toMatchObject({ valor: "duplo", origem: "este trabalho", deOndeVem: "Deste trabalho", situacao: { tipo: "fixa", pedido: "1,5" } });
     expect(l.foraDaNorma).toMatchObject({ veioDe: "todos os iguais", valor: "duplo" });
   });
 

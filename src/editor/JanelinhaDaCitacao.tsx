@@ -402,7 +402,7 @@ export default function JanelinhaDaCitacao({ estado, referencias, previa, refere
                   <>
                     {" "}
                     <button type="button" className="mini" onClick={aoCadastrar}>
-                      Cadastrar uma referência
+                      Cadastrar uma obra
                     </button>
                   </>
                 )}

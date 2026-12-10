@@ -10,6 +10,7 @@ import { painelDoElemento } from "../modelos/painel";
 import { alvoDoElemento, buscarRegras, documentoDeExemplo, elementosAlterados, itemDaRegra, MODULOS, nomeNoIndice, REGRAS_DOS_AVISOS } from "./editor-de-modelo";
 import { REGRAS_DE_CITACAO } from "../modelos/citacoes";
 import { ehTabelaDeIdioma } from "./idiomas-do-modelo";
+import { textoSimples } from "../documento/modelo";
 
 const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");
@@ -102,6 +103,20 @@ describe("o documento de exemplo", () => {
     // As citações apontam para as obras que vão junto; a figura, para a imagem que vai junto.
     expect(naAbnt.referencias.map((r) => r.id).sort()).toEqual(["costa2021", "dias2025", "silva2019"]);
     expect(naAbnt.imagens.map((i) => i.id)).toEqual(["exemplo-fluxo-1"]);
+  });
+
+  it("17e-A: os títulos descem um nível de cada vez (o nível 4 não vem depois do 1: o número não sai “3.0.0.1”)", () => {
+    for (const modelo of [abnt, apa]) {
+      let anterior = 0;
+      for (const b of documentoDeExemplo(modelo).blocos) {
+        if (b.tipo !== "titulo") continue;
+        expect(b.nivel, `“${textoSimples(b.trechos)}” depois de um título de nível ${anterior}`).toBeLessThanOrEqual(anterior + 1);
+        anterior = b.nivel;
+      }
+      // E os cinco níveis aparecem em sequência no mesmo capítulo, um depois do outro.
+      const niveis = documentoDeExemplo(modelo).blocos.flatMap((b) => (b.tipo === "titulo" ? [b.nivel] : []));
+      expect(niveis.join("").includes("12345")).toBe(true);
+    }
   });
 
   it("vira código Typst na ABNT e na APA (a Prévia do editor monta)", () => {

@@ -51,8 +51,8 @@ export function EscolhaDoTipo(p: {
   };
 
   return (
-    <div className="escolha-do-tipo" ref={raiz} role="group" aria-label="Tipo de fonte">
-      <span className="janela-rotulo">Tipo de fonte</span>
+    <div className="escolha-do-tipo" ref={raiz} role="group" aria-label="Tipo de obra">
+      <span className="janela-rotulo">Tipo de obra</span>
       <div className="tipos-em-botoes">
         {botoes.map((t) => (
           <button key={t} type="button" className={`tipo-botao ${t === p.tipo ? "sel" : ""}`} aria-pressed={t === p.tipo} onClick={() => escolher(t)}>

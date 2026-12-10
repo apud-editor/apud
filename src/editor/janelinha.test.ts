@@ -74,7 +74,7 @@ describe("o destaque como interruptores", () => {
 describe("as linhas do parágrafo", () => {
   it("mostram o que a ABNT pede: 1,5, justificado, com recuo", () => {
     const linhas = linhasDaJanelinha(abnt, "disciplina", paragrafo(), "todos");
-    expect(linhas.map((l) => l.rotulo)).toEqual(["Espaçamento entre linhas", "Alinhamento", "Recuo da primeira linha", "Espaço antes e depois", "Fonte do trabalho", "Tamanho da letra"]);
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Entrelinha", "Alinhamento", "Recuo da primeira linha", "Espaço antes e depois", "Fonte", "Tamanho"]);
     expect(ativas(linhas[0])).toEqual(["1,5"]);
     expect(ativas(linhas[1])).toEqual(["Justificado"]);
     expect(ativas(linhas[2])).toEqual(["Sim"]);
@@ -83,7 +83,7 @@ describe("as linhas do parágrafo", () => {
   it("na APA: espaço duplo, à esquerda", () => {
     const linhas = linhasDaJanelinha(apa, "disciplina", paragrafo(), "todos");
     expect(ativas(linhas[0])).toEqual(["2"]);
-    expect(ativas(linhas[1])).toEqual(["Esquerda"]);
+    expect(ativas(linhas[1])).toEqual(["À esquerda"]);
   });
 
   it("cada botão diz o que escreve", () => {
@@ -96,9 +96,9 @@ describe("as linhas do parágrafo", () => {
     const bloco = paragrafo({ alinhamento: "centralizado" });
     const este = linhasDaJanelinha(abnt, "disciplina", bloco, "este");
     const todos = linhasDaJanelinha(abnt, "disciplina", bloco, "todos");
-    expect(ativas(linha(este, "Alinhamento"))).toEqual(["Centro"]);
+    expect(ativas(linha(este, "Alinhamento"))).toEqual(["Centralizado"]);
     expect(linha(este, "Alinhamento").deExcecao).toBe(true);
-    expect(linha(este, "Espaçamento entre linhas").deExcecao).toBe(false);
+    expect(linha(este, "Entrelinha").deExcecao).toBe(false);
     expect(ativas(linha(todos, "Alinhamento"))).toEqual(["Justificado"]);
   });
 });
@@ -106,7 +106,7 @@ describe("as linhas do parágrafo", () => {
 describe("as linhas da citação longa", () => {
   it("na ABNT: 10 pt, simples, recuo de 4 cm, justificada, uma linha antes e depois", () => {
     const linhas = linhasDaJanelinha(abnt, "disciplina", citacao(), "todos");
-    expect(linhas.map((l) => l.rotulo)).toEqual(["Tamanho da letra", "Espaçamento entre linhas", "Recuo à esquerda", "Alinhamento", "Espaço antes e depois"]);
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Tamanho", "Entrelinha", "Recuo à esquerda", "Alinhamento", "Espaço antes e depois"]);
     expect(linhas.map((l) => ativas(l))).toEqual([["10"], ["1"], ["4 cm"], ["Justificado"], ["1 linha"]]);
     // Com os valores do modelo, o "Personalizar…" fica apagado.
     expect(linhas.filter((l) => l.personalizar?.ativo).map((l) => l.rotulo)).toEqual([]);
@@ -114,8 +114,8 @@ describe("as linhas da citação longa", () => {
 
   it("na APA: o tamanho do texto, espaço duplo, recuo de 1,27 cm", () => {
     const linhas = linhasDaJanelinha(apa, "disciplina", citacao(), "todos");
-    expect(ativas(linha(linhas, "Tamanho da letra"))).toEqual(["12"]);
-    expect(ativas(linha(linhas, "Espaçamento entre linhas"))).toEqual(["2"]);
+    expect(ativas(linha(linhas, "Tamanho"))).toEqual(["12"]);
+    expect(ativas(linha(linhas, "Entrelinha"))).toEqual(["2"]);
     expect(ativas(linha(linhas, "Recuo à esquerda"))).toEqual(["1,27 cm"]);
   });
 
@@ -179,15 +179,15 @@ describe("as linhas da citação longa", () => {
   });
 
   it("o espaçamento entre linhas tem o Personalizar…, para os múltiplos sem botão (1,15, 1,25), como o Word", () => {
-    const paragrafo = linha(linhasDaJanelinha(abnt, "disciplina", { elemento: "paragrafo", tipo: "parágrafo" }, "todos"), "Espaçamento entre linhas");
+    const paragrafo = linha(linhasDaJanelinha(abnt, "disciplina", { elemento: "paragrafo", tipo: "parágrafo" }, "todos"), "Entrelinha");
     expect(paragrafo.personalizar?.ativo).toBe(false);
     expect(escritaDoPersonalizar(paragrafo.personalizar!, ["1,15"])).toEqual({ ok: true, escrita: [["entrelinha", "1,15"]] });
-    const proprio = linha(linhasDaJanelinha(abnt, "disciplina", { elemento: "paragrafo", tipo: "parágrafo", excecoes: { entrelinha: "1,15" } }, "este"), "Espaçamento entre linhas");
+    const proprio = linha(linhasDaJanelinha(abnt, "disciplina", { elemento: "paragrafo", tipo: "parágrafo", excecoes: { entrelinha: "1,15" } }, "este"), "Entrelinha");
     expect(proprio.personalizar).toMatchObject({ ativo: true, resumo: "1,15" });
   });
 
   it("o tamanho do trabalho também tem o Personalizar…: na ABNT escreve o tamanho; na APA, o par com a fonte", () => {
-    const na = (modelo: typeof abnt) => linhasDaFonte(modelo).find((l) => l.rotulo === "Tamanho da letra")!;
+    const na = (modelo: typeof abnt) => linhasDaFonte(modelo).find((l) => l.rotulo === "Tamanho")!;
     const abntPersonalizar = na(abnt).personalizar!;
     expect(abntPersonalizar.ativo).toBe(false);
     expect(escritaDoPersonalizar(abntPersonalizar, ["10,5"])).toEqual({ ok: true, escrita: [["tamanho", "10,5 pt"]] });
@@ -206,8 +206,8 @@ describe("as linhas da citação longa", () => {
   it("a exceção de uma citação vale só nela, e o alto da janelinha diz isso", () => {
     const bloco = citacao({ tamanho: "11 pt", "recuo à esquerda": "2 cm" });
     const linhas = linhasDaJanelinha(abnt, "disciplina", bloco, "este");
-    expect(ativas(linha(linhas, "Tamanho da letra"))).toEqual(["11"]);
-    expect(linha(linhas, "Tamanho da letra").deExcecao).toBe(true);
+    expect(ativas(linha(linhas, "Tamanho"))).toEqual(["11"]);
+    expect(linha(linhas, "Tamanho").deExcecao).toBe(true);
     expect(linha(linhas, "Alinhamento").deExcecao).toBe(false);
     expect(origemDaJanelinha(abnt, bloco, "este")).toBe("Só nesta citação longa: tamanho, recuo à esquerda. O resto vem do modelo.");
     const r = escreverSoEste(abnt, citacao(), [["alinhamento", "à esquerda"]]);
@@ -216,7 +216,7 @@ describe("as linhas da citação longa", () => {
 
   it("a fonte e o tamanho do trabalho aparecem só no parágrafo", () => {
     expect(linhasDaJanelinha(abnt, "disciplina", citacao(), "todos").some((l) => l.doTrabalho)).toBe(false);
-    expect(linhasDaJanelinha(abnt, "disciplina", paragrafo(), "todos").filter((l) => l.doTrabalho).map((l) => l.rotulo)).toEqual(["Fonte do trabalho", "Tamanho da letra"]);
+    expect(linhasDaJanelinha(abnt, "disciplina", paragrafo(), "todos").filter((l) => l.doTrabalho).map((l) => l.rotulo)).toEqual(["Fonte", "Tamanho"]);
   });
 });
 
@@ -266,9 +266,9 @@ describe("a fonte e o tamanho do trabalho", () => {
 describe("as linhas do título", () => {
   it("o Título 1 da ABNT: negrito, maiúsculas, numerado, página nova", () => {
     const linhas = linhasDaJanelinha(abnt, "disciplina", titulo(1), "todos");
-    expect(linhas.map((l) => l.rotulo)).toEqual(["Negrito", "Itálico", "Sublinhado", "Posição", "Tamanho da letra", "Numerar sozinho", "Maiúsculas sozinho", "Começar em página nova"]);
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Negrito", "Itálico", "Sublinhado", "Posição", "Tamanho", "Numerar sozinho", "Maiúsculas sozinho", "Começar em página nova"]);
     expect(linhas.filter((l) => l.forma === "chave" && ativas(l).length).map((l) => l.rotulo)).toEqual(["Negrito", "Numerar sozinho", "Maiúsculas sozinho", "Começar em página nova"]);
-    expect(ativas(linha(linhas, "Posição"))).toEqual(["Esquerda"]);
+    expect(ativas(linha(linhas, "Posição"))).toEqual(["À esquerda"]);
   });
 
   it("num artigo, o Título 1 da ABNT não começa em página nova", () => {
@@ -471,15 +471,15 @@ describe("3n-4c: o espaço antes e depois, o tamanho do título e o recuo da sub
     expect(comExcecao.deExcecao).toBe(true);
   });
 
-  it("o título tem “Tamanho da letra”, com o tamanho de cada nível (só este e todos)", () => {
-    const l = linha(linhasDaJanelinha(abnt, "disciplina", titulo(2), "este"), "Tamanho da letra");
+  it("o título tem “Tamanho”, com o tamanho de cada nível (só este e todos)", () => {
+    const l = linha(linhasDaJanelinha(abnt, "disciplina", titulo(2), "este"), "Tamanho");
     expect(l.opcoes.map((o) => o.rotulo)).toEqual(["12", "14", "16", "18"]);
     expect(l.personalizar?.campos[0].propriedade).toBe("tamanho");
     const dezesseis = l.opcoes.find((o) => o.rotulo === "16")!;
     expect(dezesseis.escrita).toEqual([["tamanho", "16 pt"]]);
     expect(escreverSoEste(abnt, titulo(2), dezesseis.escrita)).toMatchObject({ ok: true, excecoes: { tamanho: "16 pt" } });
     expect(escreverTodos(abnt, {}, "titulos.nivel2", dezesseis.escrita)).toMatchObject({ ok: true, ajustes: { "Títulos › Nível 2 › tamanho": "16 pt" } });
-    const comExcecao = linha(linhasDaJanelinha(abnt, "disciplina", titulo(2, { tamanho: "16 pt" }), "este"), "Tamanho da letra");
+    const comExcecao = linha(linhasDaJanelinha(abnt, "disciplina", titulo(2, { tamanho: "16 pt" }), "este"), "Tamanho");
     expect(ativas(comExcecao)).toEqual(["16"]);
   });
 
@@ -540,14 +540,14 @@ describe("3n-4c: a legenda da figura e da tabela no ⚙", () => {
     // Na ABNT a identificação vai em cima.
     expect(ativas(lugar)).toEqual(["Em cima"]);
     const identificacao = linha(linhas, "Alinhar a identificação");
-    expect(identificacao.opcoes.map((o) => o.rotulo)).toEqual(["Esquerda", "Centro", "Direita"]);
+    expect(identificacao.opcoes.map((o) => o.rotulo)).toEqual(["À esquerda", "Centralizado", "À direita"]);
     expect(identificacao.opcoes[1].escrita).toEqual([["alinhamento da identificação", "centralizado"]]);
     expect(linha(linhas, "Alinhar a fonte").opcoes[2].escrita).toEqual([["alinhamento da fonte", "à direita"]]);
     // “Só esta” e “todos” já existem por dentro (3n-2a).
     expect(escreverSoEste(abnt, figura, linha(linhas, "Alinhar a fonte").opcoes[2].escrita)).toMatchObject({ ok: true, excecoes: { "alinhamento da fonte": "à direita" } });
     expect(escreverTodos(abnt, {}, "ilustracoes.figura", identificacao.opcoes[1].escrita)).toMatchObject({ ok: true, ajustes: expect.any(Object) });
     const comExcecao = linhasDaJanelinha(abnt, "disciplina", { ...figura, excecoes: { "alinhamento da fonte": "à direita" } }, "este");
-    expect(ativas(linha(comExcecao, "Alinhar a fonte"))).toEqual(["Direita"]);
+    expect(ativas(linha(comExcecao, "Alinhar a fonte"))).toEqual(["À direita"]);
     expect(linha(comExcecao, "Alinhar a fonte").deExcecao).toBe(true);
   });
 });

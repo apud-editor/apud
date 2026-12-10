@@ -233,7 +233,7 @@ export function converterCrossref(resposta: unknown, opcoes: OpcoesDaConversao):
   if (aproximado) {
     const nome = NOME_DO_TIPO_DO_CROSSREF[m.type as string] ?? `“${m.type}”`;
     avisos.push(
-      `O Crossref classifica esta fonte como ${nome}, um tipo que o Apud ainda não tem. Escolhi “${NOME_DO_TIPO_NA_TELA[tipo]}”, o mais parecido. Confira o tipo e os campos.`,
+      `O Crossref classifica esta obra como ${nome}, um tipo que o Apud ainda não tem. Escolhi “${NOME_DO_TIPO_NA_TELA[tipo]}”, o mais parecido. Confira o tipo e os campos.`,
     );
   }
 

@@ -31,6 +31,8 @@ import {
   linhasDaJanelinha,
   nomeDoBloco,
   origemDaJanelinha,
+  faixaCurta,
+  LARGURA_DA_FAIXA_CURTA,
   quadroDosValores,
   type AplicarA,
   type BlocoAjustavel,
@@ -112,7 +114,7 @@ export function LinhasDaJanelinha({
                 {l.rotulo}
                 {aplicarA === "este" && l.deExcecao && <span className="janelinha-so-este">{marca}</span>}
               </p>
-              <div className={`janelinha-seg ${l.opcoes.some((o) => o.rotulo.length > 12) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
+              <div className={`janelinha-seg ${botoesEmGrade(l.opcoes) ? "janelinha-grade" : ""}`} role="group" aria-label={l.rotulo}>
                 {l.opcoes.map((o) => (
                   <button key={o.rotulo} type="button" className={o.ativa ? "on" : ""} aria-pressed={o.ativa} onClick={() => aoEscolher(o.escrita, o.todosEm)}>
                     {o.rotulo}
@@ -287,7 +289,6 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
       {p.linhas.some((l) => l.doTrabalho) && (
         <div className="janelinha-trabalho" role="group" aria-label="O trabalho todo">
           <p className="janelinha-secao">O trabalho todo</p>
-          <p className="dica">A fonte e o tamanho valem para todo o texto, em qualquer bloco.</p>
           {p.linhas
             .filter((l) => l.doTrabalho)
             .map((l) => (
@@ -376,14 +377,14 @@ function AcoesDoBloco({
 // ---------------------------------------------------------------------------
 // O quadro de valores da barra
 
-export function QuadroDosValores({ texto, aoAbrir }: { texto: string; aoAbrir: () => void }) {
+export function QuadroDosValores({ texto, curto = false, aoAbrir }: { texto: string; /** Numa janela estreita (menos de ~1180 px): sem o "No PDF:", só os dois primeiros valores. */ curto?: boolean; aoAbrir: () => void }) {
   return (
     <button
       type="button"
       className="quadro-valores"
       data-ajustes=""
       aria-label={`Valores do elemento: ${texto}. Abrir os ajustes.`}
-      title={`Abre os ajustes deste elemento (${ATALHO_DOS_AJUSTES.texto})`}
+      title={curto ? `${texto}. Abre os ajustes deste elemento (${ATALHO_DOS_AJUSTES.texto})` : `Abre os ajustes deste elemento (${ATALHO_DOS_AJUSTES.texto})`}
       aria-keyshortcuts={ATALHO_DOS_AJUSTES.texto}
       // mousedown, e não click: assim o editor não perde a seleção.
       onMouseDown={(ev) => {
@@ -397,10 +398,31 @@ export function QuadroDosValores({ texto, aoAbrir }: { texto: string; aoAbrir: (
         }
       }}
     >
-      <span>{texto}</span>
+      <span>{curto ? faixaCurta(texto) : texto}</span>
       <Icone nome="engrenagem" tamanho={15} />
     </button>
   );
+}
+
+/**
+ * Os botões de uma linha da janelinha vão em duas colunas quando não cabem lado a lado: um nome comprido, ou muitas letras
+ * no total (os quatro alinhamentos do painel, "À esquerda", "Justificado", "Centralizado" e "À direita", passam de uma linha).
+ */
+export const botoesEmGrade = (opcoes: ReadonlyArray<{ rotulo: string }>) => opcoes.some((o) => o.rotulo.length > 12) || opcoes.reduce((n, o) => n + o.rotulo.length, 0) > 34;
+
+/** A janela do programa está abaixo de ~1180 px (a faixa "No PDF: …" fica curta). Sem `matchMedia` (testes), nunca. */
+function useJanelaEstreita(): boolean {
+  const consulta = `(max-width: ${LARGURA_DA_FAIXA_CURTA}px)`;
+  const [estreita, setEstreita] = useState(() => typeof matchMedia === "function" && matchMedia(consulta).matches);
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const m = matchMedia(consulta);
+    const ler = () => setEstreita(m.matches);
+    ler();
+    m.addEventListener("change", ler);
+    return () => m.removeEventListener("change", ler);
+  }, [consulta]);
+  return estreita;
 }
 
 /** O quadro da barra: segue o bloco do cursor e o modelo do trabalho. Some quando o bloco não tem ajustes (ainda). */
@@ -427,9 +449,10 @@ export function QuadroNaBarra({
     },
     equalityFn: (a, b) => !!b && a.ehNota === b.ehNota && JSON.stringify(a.bloco) === JSON.stringify(b.bloco),
   }) ?? { bloco: null, ehNota: false };
+  const estreita = useJanelaEstreita();
   const texto = titulos.modelo ? quadroDosValores(titulos.modelo, titulos.tipo, bloco) : null;
   if (!texto) return null;
-  return <QuadroDosValores texto={texto} aoAbrir={() => (ehNota && aoAbrirPainel ? aoAbrirPainel("todos") : controle.alternar())} />;
+  return <QuadroDosValores texto={texto} curto={estreita} aoAbrir={() => (ehNota && aoAbrirPainel ? aoAbrirPainel("todos") : controle.alternar())} />;
 }
 
 // ---------------------------------------------------------------------------

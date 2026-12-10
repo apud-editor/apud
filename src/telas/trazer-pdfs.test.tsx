@@ -170,7 +170,7 @@ describe("o formulário de uma obra achada num PDF", () => {
     const html = renderToStaticMarkup(<FormularioDeReferencia base={base} origemDaBusca={{ servico: "BrasilAPI", busca: "isbn", avisos: [], doPdf: "livro.pdf" }} existentes={[]} aoSalvar={nada} aoCancelar={nada} />);
     expect(html).toContain("Conferir a obra do PDF");
     expect(html).toContain("Estes dados vieram da BrasilAPI, pelo ISBN achado no PDF “livro.pdf”.");
-    expect(html).toContain("Salvar fonte");
+    expect(html).toContain("Salvar obra");
   });
 
   it("uma obra escolhida na lista de títulos, mesmo de um PDF, não diz que veio de um DOI do PDF", () => {

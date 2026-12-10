@@ -8097,3 +8097,31 @@ body.arrastando-divisa * {
     transition: opacity 0.2s ease;
   }
 }
+
+/* O "?" pequeno das explicações longas (17e-A): o texto aparece ao passar o mouse. */
+.ajuda {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 15px;
+  height: 15px;
+  margin-left: var(--esp-6);
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--canto-redondo);
+  font-size: var(--letra-10);
+  font-weight: 600;
+  line-height: 1;
+  color: var(--tinta-suave);
+  cursor: help;
+  vertical-align: middle;
+}
+.ajuda:hover,
+.ajuda:focus-visible {
+  border-color: var(--destaque);
+  color: var(--destaque);
+}
+.rotulo-com-ajuda {
+  display: flex;
+  align-items: center;
+}

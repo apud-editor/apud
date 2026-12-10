@@ -435,5 +435,12 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 ## Resolvidas na 17e-B, o caminho da escrita (10/12/2026)
 - **O aviso das exceções "só este" flutuava no pé da tela e sumia em 10 s** (pendência 7a do Polimento; 3m-2): agora fica junto do bloco que mudou de tipo, com "Desfazer (Ctrl+Z)" ao lado, e só some quando a pessoa volta a escrever (ou no "Fechar o aviso"), não por tempo (`src/editor/AvisoDasExcecoes.tsx`). A frase não termina mais com "Ctrl+Z volta.": o botão já diz. O aviso do "Marcar no índice" e o do idioma continuam no pé, como eram.
 
+## Resolvidas na 17e-A, as palavras e os avisos (10/12/2026)
+- **O aviso de norma repetido no Editor de modelo** (pendência 4 do Polimento; 4b-6a): a faixa amarela do alto do painel não repete mais o aviso que a própria linha já mostra; a frase aparece uma vez só (`src/editor/aviso-do-painel.test.tsx`).
+- **Numa célula de tabela, o menu de estilo mostrava "Parágrafo"** (pendência 7c; 3m-2): mostra "Célula da tabela" (ou "Quadro"), desabilitado como antes (`rotuloDaTabela`, `src/editor/Editor.tsx`).
+- **A faixa "No PDF: …" cortada a 1000 px** (pendência 7d; 3m-2): abaixo de 1180 px a faixa mostra só os dois primeiros valores, sem o "No PDF:", e o texto inteiro aparece ao passar o mouse (`faixaCurta`, `src/editor/janelinha.ts`).
+- **Ctrl+Shift+Enter no meio de um parágrafo o divide em dois, com o Espaço entre os pedaços** (pendência 7b; 3m-2): **fica como está, por escolha do Francisco.** Razão da revisão (17a): é o que a pessoa pediu ao apertar o atalho; o Espaço é visível e se apaga.
+- **O Enter no fim de uma citação ou de um título cria um parágrafo novo, que pode deixar uma linha vazia** (pendência 7e; 3m-3): **fica como está, por escolha do Francisco.** Razão da revisão (17a): é o jeito do Word e do Google Docs; a linha vazia não sai no PDF e o Backspace a tira; o Alt+Enter vai direto ao parágrafo de baixo.
+
 ## Resolvidas na 17e-C, as barras, os menus e o assistente (10/12/2026)
 - **A barra da tabela tinha muitos controles** (pendência 6 do Polimento; 3l-2): uma linha só, com "Chamar de", linha/coluna, Largura, Juntar/Separar, os alinhamentos e "Do modelo" à vista e, num "⋯" no fim, "Fio embaixo", "Primeira linha é o cabeçalho", "Fonte da obra…", "Elaborado pelo próprio autor" e "Apagar tabela". Ela encolhe pela largura do quadro dela (ícones, depois sem o valor de Largura), e as barras do bloco flutuam sobre o topo do texto, sem empurrá-lo (`src/editor/BarraDaIlustracao.tsx`, `src/editor/BarrasDoBloco.tsx`).

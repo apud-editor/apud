@@ -11,12 +11,12 @@ import { catalogoDoApud } from "../citacoes/catalogo-no-programa";
 import type { CatalogoDoZotero, EstiloAchado } from "../citacoes/catalogo";
 import { nomeParaAPessoa } from "../modelos/galeria";
 import { comoCitar } from "../referencias/como-citar";
-import type { ModeloResolvido } from "../modelos/tipos";
+import { NOME_DO_EM_BRANCO, type ModeloResolvido } from "../modelos/tipos";
 import { AVISO_DO_ESTILO_DA_REVISTA, descricaoDoAchado, estiloDeArquivo, resumoDoEstilo, type EstiloEscolhido } from "./estilo-da-revista";
 import { JanelaDoNome } from "./JanelasDosModelos";
 
 /** O modelo Em branco não tem estilo das referências: quem parte dele escolhe o de uma revista. */
-export const NOME_DO_EM_BRANCO = "Em branco";
+export { NOME_DO_EM_BRANCO };
 
 interface Props {
   bases: ModeloResolvido[];

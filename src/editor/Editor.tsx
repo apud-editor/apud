@@ -6,7 +6,7 @@ import type { ChainedCommands } from "@tiptap/core";
 import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
-import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_INDICE } from "../documento/tiptap";
+import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DA_TABELA, NO_DO_INDICE } from "../documento/tiptap";
 import { inserirEpigrafe } from "./epigrafe";
 import { NodeSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { avisosDosTitulos, estrutura } from "../documento/estrutura";
@@ -296,7 +296,7 @@ export default function Editor({
         setColar({ pedido, posicao: posicaoDoRetangulo(c) });
       }
     : null;
-  // "Cadastrar uma referência…" no "@": a gaveta abre no formulário de obra nova; salvar cita onde o "@" estava (17e-B).
+  // "Cadastrar uma obra…" no "@": a gaveta abre no formulário de obra nova; salvar cita onde o "@" estava (17e-B).
   arroba.aoCadastrar = aoCadastrarReferencia
     ? (pedido: PedidoDeCadastro) =>
         aoCadastrarReferencia({
@@ -1004,6 +1004,12 @@ function AvisosDoTexto({ citacoes, editor }: { citacoes: CitacoesNoTexto; editor
 
 // ---------------------------------------------------------------------------
 
+/** O nome que o menu de estilo mostra com o cursor numa tabela: "Célula da tabela" ou, no quadro, "Quadro". Fora de tabela, nada. */
+export function rotuloDaTabela(no: { type: { name: string }; attrs: Record<string, unknown> } | null | undefined): string | null {
+  if (!no || no.type.name !== NO_DA_TABELA) return null;
+  return no.attrs.especie === "quadro" ? "Quadro" : "Célula da tabela";
+}
+
 function BarraDeFerramentas({
   editor,
   janela,
@@ -1031,6 +1037,8 @@ function BarraDeFerramentas({
             bloco: blocoAtual(e).id,
             // Figura, tabela e Espaço não mudam de tipo: o menu de estilo fica apagado.
             podeMudarDeTipo: ehTransformavel(e.state.doc.maybeChild(e.state.selection.$from.index(0))),
+            // Numa célula, o estilo do parágrafo não vale (a tabela tem o dela): o menu, apagado, diz onde o cursor está (17e-A, 7c).
+            naTabela: rotuloDaTabela(e.state.doc.maybeChild(e.state.selection.$from.index(0))),
             negrito: e.isActive("bold"),
             italico: e.isActive("italic"),
             sobrescrito: e.isActive("superscript"),
@@ -1050,7 +1058,7 @@ function BarraDeFerramentas({
       <span className="fb-sep" aria-hidden="true" />
       <MenuDoTipoNaBarra
         editor={editor}
-        rotulo={(TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco) ?? TIPOS_DE_BLOCO[0]).rotulo}
+        rotulo={estado.naTabela ?? (TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco) ?? TIPOS_DE_BLOCO[0]).rotulo}
         tipoAtual={TIPOS_DE_BLOCO.find((t) => t.id === estado.bloco)?.para ?? null}
         podeMudar={estado.podeMudarDeTipo}
       />
@@ -1416,7 +1424,7 @@ function LinhaDoArroba({
   }
   return (
     <button type="button" role="option" aria-selected={escolhido} className={`${classe} opcao-fixa`} onMouseDown={mouse}>
-      {item.tipo === "janela" ? "Mais opções…" : "Cadastrar uma referência…"}
+      {item.tipo === "janela" ? "Mais opções…" : "Cadastrar uma obra…"}
     </button>
   );
 }

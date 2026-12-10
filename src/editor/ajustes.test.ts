@@ -66,7 +66,7 @@ describe("a janelinha do parágrafo", () => {
   });
 
   it("mostra espaçamento, alinhamento e recuo, com o valor do modelo marcado", () => {
-    expect(html).toContain("Espaçamento entre linhas");
+    expect(html).toContain("Entrelinha");
     expect(html).toMatch(/aria-pressed="true"[^>]*>1,5<\/button>/);
     expect(html).toMatch(/aria-pressed="true"[^>]*>Justificado<\/button>/);
     expect(html).toContain("Recuo da primeira linha");
@@ -84,7 +84,7 @@ describe("a fonte e o tamanho do trabalho no ⚙ do parágrafo (3b)", () => {
   it("ficam numa parte própria, “O trabalho todo”, que vale mesmo em “Só este”", () => {
     expect(html).toContain('aria-label="O trabalho todo"');
     const parte = html.slice(html.indexOf('aria-label="O trabalho todo"'));
-    expect(parte).toContain("A fonte e o tamanho valem para todo o texto, em qualquer bloco.");
+    expect(parte).not.toContain("valem para todo o texto");
     expect(parte).toMatch(/aria-pressed="true"[^>]*>Times New Roman<\/button>/);
     for (const f of ["Arial", "Calibri", "Georgia"]) expect(parte).toMatch(new RegExp(`aria-pressed="false"[^>]*>${f}</button>`));
     expect(parte).toMatch(/aria-pressed="true"[^>]*>12<\/button>/);
@@ -191,7 +191,7 @@ describe("a janelinha da figura e da tabela, com o grupo “Legenda” (3n-4c)",
       const legenda = html.indexOf("Legenda");
       expect(legenda).toBeGreaterThan(html.indexOf("Espaço antes e depois"));
       for (const rotulo of ["Identificação", "Alinhar a identificação", "Alinhar a fonte"]) expect(html.indexOf(rotulo), rotulo).toBeGreaterThan(legenda);
-      for (const botao of ["Em cima", "Embaixo", "Esquerda", "Centro", "Direita"]) expect(html, botao).toContain(botao);
+      for (const botao of ["Em cima", "Embaixo", "À esquerda", "Centralizado", "À direita"]) expect(html, botao).toContain(botao);
     }
   });
 

@@ -285,7 +285,7 @@ function chave(rotulo: string, propriedades: string[], ligada: boolean, escrita:
 }
 
 /** Os alinhamentos da legenda como os botões os escrevem. */
-const NOME_DO_ALINHAMENTO: Record<(typeof ALINHAMENTOS_DA_LEGENDA)[number], string> = { "à esquerda": "Esquerda", centralizado: "Centro", "à direita": "Direita" };
+const NOME_DO_ALINHAMENTO: Record<(typeof ALINHAMENTOS_DA_LEGENDA)[number], string> = { "à esquerda": "À esquerda", centralizado: "Centralizado", "à direita": "À direita" };
 
 /** O valor do "fios" que tira os fios das laterais (o que a ABNT pede). */
 const FIOS_SEM_LATERAIS = "acima e abaixo do cabeçalho e no fim, sem fios nas laterais";
@@ -294,16 +294,16 @@ const FIOS_SEM_LATERAIS = "acima e abaixo do cabeçalho e no fim, sem fios nas l
 export const textoDaEntrelinha = (numero: number | undefined) =>
   numero === undefined ? "" : numero === 1 ? "simples" : numero === 2 ? "duplo" : String(numero).replace(".", ",");
 
-/** "Espaçamento entre linhas": simples, 1,5 e duplo; o "Personalizar…" aceita os múltiplos de 1 a 3 (1,15, 1,25…), como o Word. */
+/** "Entrelinha" (o espaçamento entre linhas): simples, 1,5 e duplo; o "Personalizar…" aceita os múltiplos de 1 a 3 (1,15, 1,25…), como o Word. */
 function linhaDeEntrelinha(entrelinha: ValorNoModelo["valor"] | undefined): Omit<LinhaDaJanelinha, "deExcecao"> {
   const numero = entrelinha?.tipo === "espacamento" ? entrelinha.numero : undefined;
   return comPersonalizar(
-    opcoes("Espaçamento entre linhas", "entrelinha", [
+    opcoes("Entrelinha", "entrelinha", [
       { rotulo: "1", escrito: "simples", ativa: numero === 1 },
       { rotulo: "1,5", escrito: "1,5", ativa: numero === 1.5 },
       { rotulo: "2", escrito: "duplo", ativa: numero === 2 },
     ]),
-    [{ rotulo: "Espaçamento entre linhas", propriedade: "entrelinha", valor: textoDaEntrelinha(numero) }],
+    [{ rotulo: "Entrelinha", propriedade: "entrelinha", valor: textoDaEntrelinha(numero) }],
     "1,15, 1,25",
   );
 }
@@ -344,8 +344,8 @@ function linhaDeRecuo(rotulo: string, propriedade: string, valor: ValorNoModelo 
 function linhaDeTamanho(propriedade: string, valor: ValorNoModelo | undefined, tamanhos: number[]): Omit<LinhaDaJanelinha, "deExcecao"> {
   const pt = valor?.valor.tipo === "medida" ? valor.valor.numero : undefined;
   return comPersonalizar(
-    opcoes("Tamanho da letra", propriedade, tamanhos.map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: pt === n }))),
-    [{ rotulo: "Tamanho da letra", propriedade, valor: valor?.texto ?? "", unidade: "pt" }],
+    opcoes("Tamanho", propriedade, tamanhos.map((n) => ({ rotulo: String(n), escrito: `${n} pt`, ativa: pt === n }))),
+    [{ rotulo: "Tamanho", propriedade, valor: valor?.texto ?? "", unidade: "pt" }],
     "10,5 pt, 13 pt",
   );
 }
@@ -369,10 +369,10 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     const alinhamento = opcao("alinhamento");
     linhas.push(
       opcoes("Alinhamento", "alinhamento", [
-        { rotulo: "Esquerda", escrito: "à esquerda", ativa: alinhamento === "à esquerda" },
+        { rotulo: "À esquerda", escrito: "à esquerda", ativa: alinhamento === "à esquerda" },
         { rotulo: "Justificado", escrito: "justificado", ativa: alinhamento === "justificado" },
-        { rotulo: "Centro", escrito: "centralizado", ativa: alinhamento === "centralizado" },
-        { rotulo: "Direita", escrito: "à direita", ativa: alinhamento === "à direita" },
+        { rotulo: "Centralizado", escrito: "centralizado", ativa: alinhamento === "centralizado" },
+        { rotulo: "À direita", escrito: "à direita", ativa: alinhamento === "à direita" },
       ]),
     );
     const recuoDaPrimeira = v("recuo da primeira linha");
@@ -422,7 +422,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     const alinhamento = opcao("alinhamento");
     linhas.push(
       opcoes("Alinhamento", "alinhamento", [
-        { rotulo: "Esquerda", escrito: "à esquerda", ativa: alinhamento === "à esquerda" },
+        { rotulo: "À esquerda", escrito: "à esquerda", ativa: alinhamento === "à esquerda" },
         { rotulo: "Justificado", escrito: "justificado", ativa: alinhamento === "justificado" },
       ]),
     );
@@ -462,7 +462,7 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     const alinhamento = opcao("alinhamento");
     linhas.push(
       opcoes("Alinhamento", "alinhamento", [
-        { rotulo: "Esquerda", escrito: "à esquerda", ativa: alinhamento === "à esquerda" },
+        { rotulo: "À esquerda", escrito: "à esquerda", ativa: alinhamento === "à esquerda" },
         { rotulo: "Justificado", escrito: "justificado", ativa: alinhamento === "justificado" },
       ]),
     );
@@ -538,8 +538,8 @@ export function linhasDaJanelinha(modelo: ModeloResolvido, tipoDeTrabalho: TipoD
     const posicao = opcao("posição");
     linhas.push(
       opcoes("Posição", "posição", [
-        { rotulo: "Esquerda", escrito: "à esquerda", ativa: posicao === "à esquerda" },
-        { rotulo: "Centro", escrito: "centralizado", ativa: posicao === "centralizado" },
+        { rotulo: "À esquerda", escrito: "à esquerda", ativa: posicao === "à esquerda" },
+        { rotulo: "Centralizado", escrito: "centralizado", ativa: posicao === "centralizado" },
         { rotulo: "Com recuo", escrito: "com recuo", ativa: posicao === "com recuo" },
       ]),
     );
@@ -586,7 +586,7 @@ export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
   const escritaDoTamanho = (n: number): Escrita => (par ? [["fonte e tamanho", `${fonte} ${n} pt`]] : [["tamanho", `${n} pt`]]);
   const propriedades = par ? ["fonte e tamanho"] : ["fonte", "tamanho"];
   const linhaDaFonte: LinhaDaJanelinha = {
-    rotulo: "Fonte do trabalho",
+    rotulo: "Fonte",
     forma: "opcoes",
     propriedades,
     deExcecao: false,
@@ -594,7 +594,7 @@ export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
     opcoes: FONTES_DO_TRABALHO.map((f) => ({ rotulo: f, ativa: normalizar(f) === normalizar(fonte), escrita: escritaDaFonte(f), todosEm: "texto" })),
   };
   const linhaDoTamanho: LinhaDaJanelinha = {
-    rotulo: "Tamanho da letra",
+    rotulo: "Tamanho",
     forma: "opcoes",
     propriedades,
     deExcecao: false,
@@ -608,7 +608,7 @@ export function linhasDaFonte(modelo: ModeloResolvido): LinhaDaJanelinha[] {
       linhaDoTamanho,
       [
         {
-          rotulo: "Tamanho da letra",
+          rotulo: "Tamanho",
           propriedade: propriedades[0],
           valor: valorEfetivo(modelo, "texto", "tamanho")?.texto ?? "",
           unidade: "pt",
@@ -674,6 +674,18 @@ export function escreverTodos(base: ModeloResolvido, ajustes: Record<string, str
 
 // ---------------------------------------------------------------------------
 // O quadro de valores da barra
+
+/** Abaixo desta largura (px) a faixa "No PDF: …" fica curta: o nome do estilo comprido a cortava a 1000 px (pendência 7d). */
+export const LARGURA_DA_FAIXA_CURTA = 1180;
+
+/** A faixa curta: sem o "No PDF:", só os dois primeiros valores ("Times New Roman · 12"). O texto inteiro vai ao passar o mouse. */
+export function faixaCurta(texto: string): string {
+  return texto
+    .replace(/^No PDF:\s*/, "")
+    .split(" · ")
+    .slice(0, 2)
+    .join(" · ");
+}
 
 const primeiraMaiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 

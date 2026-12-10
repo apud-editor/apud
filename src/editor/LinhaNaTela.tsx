@@ -60,9 +60,14 @@ export function Linha({
   const fixa = l.situacao.tipo === "fixa" ? l.situacao : null;
   const soEste = l.temExcecao && modo === "este";
   const alterado = !!edicao && l.origem === "este trabalho";
-  // O valor do modelo, sem mais nada, não precisa de linha ("Do modelo ABNT" embaixo de tudo era ruído): ela fica para o que
-  // mudou ("Deste trabalho"), para o "só este" e para o que vale para o texto todo. O que o cadeado dizia vai no nome da linha.
-  const mostrarOrigem = !!edicao || l.origem !== "modelo" || soEste || !!l.doTrabalho;
+  // O valor do modelo, sem mais nada, não precisa de linha ("Do modelo ABNT" embaixo de tudo era ruído): a origem é um selo
+  // só para o que mudou ("Deste trabalho"), para o "só este" ("Só neste parágrafo") e para o que vale para o texto todo.
+  // O modelo de base ("Em branco") nunca aparece num trabalho. O que o cadeado dizia vai no nome da linha.
+  const deOndeVem = edicao ? `${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : soEste || l.origem === "este trabalho" ? l.deOndeVem : "";
+  const textoDaOrigem = [deOndeVem, l.doTrabalho && "vale para o texto todo"].filter(Boolean).join(" · ");
+  const mostrarOrigem = !!edicao || !!textoDaOrigem;
+  // Onde o valor está guardado, quando não é na própria linha: mudar em "Títulos" muda os cinco níveis.
+  const dicaDaOrigem = !edicao && l.origem === "este trabalho" && l.onde && l.onde !== l.todosEm ? `Mudado neste trabalho, em ${nomeDoElemento(l.onde)}: vale para todos os iguais.` : l.origem === "este trabalho" ? "Mudado neste trabalho." : undefined;
   const dicaDaNorma = fixa ? `A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${soANorma(fixa.origem)}). Você pode mudar; o ${edicao ? "modelo" : "trabalho"} sai da norma neste ponto.` : undefined;
   return (
     <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade}>
@@ -76,10 +81,9 @@ export function Linha({
           </span>
         ) : (
           mostrarOrigem && (
-            <span className={`pc-origem ${soEste ? "so-este" : ""}`}>
+            <span className={`pc-origem ${soEste ? "so-este" : ""}`} title={dicaDaOrigem}>
               {soEste && <span className="pc-ponto" aria-hidden="true" />}
-              {edicao ? `${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : l.deOndeVem}
-              {l.doTrabalho && " · vale para o texto todo"}
+              {textoDaOrigem[0].toLocaleUpperCase("pt-BR") + textoDaOrigem.slice(1)}
             </span>
           )
         )}

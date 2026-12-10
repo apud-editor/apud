@@ -294,14 +294,14 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
   return (
     <form
       className="form-ref"
-      aria-label={origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf, !!origemDaBusca.doEndereco) : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}
+      aria-label={origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf, !!origemDaBusca.doEndereco) : base ? "Editar obra" : rascunho ? rascunho.titulo : "Nova obra"}
       noValidate
       onSubmit={(ev) => {
         ev.preventDefault();
         salvar();
       }}
     >
-      <p className="form-ref-titulo">{origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir a obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf, !!origemDaBusca.doEndereco) : base ? "Editar fonte" : rascunho ? rascunho.titulo : "Nova fonte"}</p>
+      <p className="form-ref-titulo">{origemDoArquivo ? (origemDoArquivo.busca ? TITULO_DA_CONFERENCIA_DO_PDF : "Conferir a obra do arquivo") : origemDaBusca ? tituloDaConferencia(origemDaBusca.busca, origemDaBusca.doPdf, !!origemDaBusca.doEndereco) : base ? "Editar obra" : rascunho ? rascunho.titulo : "Nova obra"}</p>
 
       {origemDoArquivo && (
         <div className="aviso-doi" role="status">
@@ -335,7 +335,7 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
       )}
       {base?.doi && (
         <p className="dica-form sem-margem">
-          DOI guardado com a fonte: <b>{base.doi}</b>
+          DOI guardado com a obra: <b>{base.doi}</b>
         </p>
       )}
 
@@ -586,7 +586,7 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
 
       <fieldset className="grupo-form">
         <legend>Data de acesso</legend>
-        <p className="dica-form">Para fontes da internet: o dia em que você viu a página.</p>
+        <p className="dica-form">Para obras da internet: o dia em que você viu a página.</p>
         <DataDigitada valor={f.acesso} aoMudar={(acesso) => setF({ ...f, acesso })} campo="acesso" erroDe={erroDe} id={id} />
         {/* Decisão 21 (escolha do Francisco, 02/12/2026): o Apud não preenche sozinho; vazia, a obra sai sem "Acesso em". */}
         <button type="button" className="mini hoje-do-acesso" onClick={() => setF({ ...f, acesso: hojeNoFormulario() })}>
@@ -640,7 +640,7 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
             {origemDoArquivo ? "Voltar à lista" : "Cancelar"}
           </button>
           <button type="submit" className="btn primario">
-            {origemDoArquivo ? "Guardar a correção" : "Salvar fonte"}
+            {origemDoArquivo ? "Guardar a correção" : "Salvar obra"}
           </button>
         </div>
       </div>
