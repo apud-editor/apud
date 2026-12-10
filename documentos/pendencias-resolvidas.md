@@ -444,3 +444,6 @@ Itens que estavam entre as abertas, mas já tinham sido feitos, ou que só dizia
 
 ## Resolvidas na 17e-C, as barras, os menus e o assistente (10/12/2026)
 - **A barra da tabela tinha muitos controles** (pendência 6 do Polimento; 3l-2): uma linha só, com "Chamar de", linha/coluna, Largura, Juntar/Separar, os alinhamentos e "Do modelo" à vista e, num "⋯" no fim, "Fio embaixo", "Primeira linha é o cabeçalho", "Fonte da obra…", "Elaborado pelo próprio autor" e "Apagar tabela". Ela encolhe pela largura do quadro dela (ícones, depois sem o valor de Largura), e as barras do bloco flutuam sobre o topo do texto, sem empurrá-lo (`src/editor/BarraDaIlustracao.tsx`, `src/editor/BarrasDoBloco.tsx`).
+
+## Resolvidas na R0a, a moldura parada (10/12/2026; PR #180)
+- **A moldura parada, conferida no Windows pelo Francisco** (pendência 41 de "A conferir no Windows"; R0a): com o touchpad e com a roda, nada da moldura se mexe no Painel, no editor e no painel de Referências (o cabeçalho não sobe, não aparece barra de rolagem na borda da janela e o conteúdo não desliza para o lado), com o zoom do Windows em 125% e em 150%. O passo a passo estava em `documentos/estado/R0a.md`.
