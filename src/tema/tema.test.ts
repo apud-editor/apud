@@ -196,3 +196,51 @@ describe("CSS: medidas só nas variáveis do tema.css", () => {
     }
   });
 });
+
+// R0a: a moldura parada. Só as áreas de conteúdo rolam, e só na vertical. O `overflow: hidden` esconde o que passa da
+// janela mas deixa o código rolar (foco, scrollIntoView, a roda do mouse que chega ao fim do texto); o `overflow: clip` não.
+// O comportamento foi conferido num Chrome de verdade (menu Inserir + setas, peça solta fora da janela, roda além do fim do
+// texto); aqui o teste vigia as regras que o seguram, porque o vitest não desenha a tela.
+describe("CSS: a moldura parada (R0a)", () => {
+  const app = readFileSync("src/App.css", "utf-8");
+
+  /** As declarações de todas as regras cujo seletor é exatamente este (várias regras do mesmo seletor se juntam). */
+  function regra(seletor: string): Record<string, string> {
+    const declaracoes: Record<string, string> = {};
+    for (const m of app.matchAll(/(^|\n)([^{}\n][^{}]*?)\s*\{([^{}]*)\}/g)) {
+      if (m[2].trim() !== seletor) continue;
+      for (const d of m[3].matchAll(/([a-z-]+)\s*:\s*([^;]+);/g)) declaracoes[d[1]] = d[2].trim();
+    }
+    return declaracoes;
+  }
+
+  it("a página não rola: html travado na janela, sem elástico, e o body preso nela", () => {
+    const html = regra("html");
+    expect(html.height).toBe("100%");
+    expect(html.overflow).toBe("hidden");
+    expect(html["overscroll-behavior"]).toBe("none");
+    const body = regra("body");
+    expect(body.position).toBe("fixed");
+    expect(body.inset).toBe("0");
+    expect(body.overflow).toBe("clip");
+    expect(body["overscroll-behavior"]).toBe("none");
+  });
+
+  it("a .tela é o pai das peças soltas e corta o que passa dela, sem deixar rolar nem por código", () => {
+    const tela = regra(".tela");
+    expect(tela.position).toBe("relative");
+    expect(tela.overflow).toBe("clip");
+    expect(tela.height).toBe("100%"); // e não 100vh: a altura da janela, e não a da página
+  });
+
+  it("o menu da barra (Inserir passa de 900 px) tem altura máxima e rola por dentro", () => {
+    const lista = regra(".mn-lista");
+    expect(lista["max-height"]).toBeTruthy();
+    expect(lista["overflow-y"]).toBe("auto");
+  });
+
+  it("a tabela do Painel e a gaveta não deixam nada deslizar para o lado", () => {
+    expect(regra(".tabela").overflow).toBe("clip");
+    expect(regra(".gaveta")["overflow-x"]).toBe("clip");
+  });
+});
