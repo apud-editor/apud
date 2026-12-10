@@ -247,11 +247,29 @@ describe("a janela aberta", () => {
     expect(gravacoes.at(-1)?.[1]).toEqual([["margem superior", "2,2 cm"]]);
   });
 
-  it("nenhuma linha tem cadeado: o que ele dizia vai no “de onde vem” (a norma fixa, mas dá para mudar)", () => {
+  it("nenhuma linha tem cadeado; o que ele dizia vai na dica do nome da linha (a norma fixa, mas dá para mudar)", () => {
     abrir();
     expect(div.querySelector(".pc-cadeado")).toBeNull();
-    const origem = div.querySelector<HTMLElement>('.pc-linha[data-propriedade="tamanho"] .pc-origem')!;
-    expect(origem.getAttribute("title")).toContain("Você pode mudar");
+    const nome = div.querySelector<HTMLElement>('.pc-linha[data-propriedade="tamanho"] .pc-rotulo')!;
+    expect(nome.getAttribute("title")).toContain("Você pode mudar");
+  });
+
+  it("o valor do modelo não leva “Do modelo ABNT” embaixo nem “· ABNT” na lista; mudar traz “Deste trabalho” e marca a opção da norma", () => {
+    abrir();
+    expect(div.textContent).not.toContain("Do modelo ABNT");
+    expect(div.querySelector(".pc-origem")).toBeNull();
+    const fonte = () => div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!;
+    expect(Array.from(fonte().options).some((o) => o.textContent?.includes("· ABNT"))).toBe(false);
+    mudarSelect(fonte(), "Arial");
+    expect(div.querySelector('.pc-linha[data-propriedade="fonte"] .pc-origem')?.textContent).toBe("Deste trabalho (Texto)");
+    expect(Array.from(fonte().options).find((o) => o.value === "Times New Roman")?.textContent).toBe("Times New Roman · ABNT");
+  });
+
+  it("o aviso de fora da norma aparece uma vez só: na linha, sem a faixa repetida embaixo", () => {
+    abrir();
+    mudarSelect(div.querySelector<HTMLSelectElement>("select#pc-texto-tamanho")!, "14 pt");
+    expect(div.querySelector("#pc-texto-tamanho")!.closest(".pc-linha")!.querySelector(".pc-fora")?.textContent).toContain("sai da norma");
+    expect(div.querySelector(".pc-aviso")).toBeNull();
   });
 
   it("“Voltar ao do modelo” grava o valor do modelo e o ponto some", () => {

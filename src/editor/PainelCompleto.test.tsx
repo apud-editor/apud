@@ -77,13 +77,17 @@ describe("o painel completo", () => {
     expect(entrelinha).toContain("Personalizar…");
   });
 
-  it("a lista marca o valor da norma dentro dela, “1,25 cm · ABNT”, e só ele (17b)", () => {
-    const html = desenhar(alvo());
-    expect(html).toContain("1,25 cm · ABNT");
-    expect(html).not.toContain("2 cm · ABNT");
-    expect((html.match(/ · ABNT</g) ?? []).length).toBeGreaterThan(0);
-    // O valor da opção continua sendo o valor puro: é ele que vai para o modelo.
-    expect(html).toMatch(/<option value="1,25 cm"[^>]*>1,25 cm · ABNT<\/option>/);
+  it("a lista marca o valor da norma, “1,25 cm · ABNT”, só quando o valor de agora é outro (17b; mais discreto na 17d-1)", () => {
+    // Com o valor da norma escolhido, a lista fica limpa; o valor da opção é sempre o valor puro (é ele que vai para o modelo).
+    const limpa = desenhar(alvo());
+    expect(limpa).not.toContain(" · ABNT");
+    expect(limpa).toMatch(/<option value="1,25 cm"[^>]*>1,25 cm<\/option>/);
+    // Com outro valor, a opção da norma leva o nome dela, e só ela.
+    const r = mudarNoModelo(abnt, modeloAPartirDe(abnt, "Faculdade X", { codigo: "m-1a2b3c4d" }), "paragrafo", [["recuo da primeira linha", "2 cm"]]);
+    if (!r.ok) throw new Error(r.erro);
+    const outro = renderToStaticMarkup(<PainelCompleto alvo={alvo()} base={abnt} modelo={porCimaDe(abnt, r.modelo)} aoMudarTodos={() => ({ ok: true, avisos: [] })} aoFechar={() => {}} aoAbrirPrevia={() => {}} />);
+    expect(outro).toMatch(/<option value="1,25 cm"[^>]*>1,25 cm · ABNT<\/option>/);
+    expect(outro).not.toContain("2 cm · ABNT");
   });
 
   it("sem bloco selecionado, explica em vez de ficar vazio", () => {

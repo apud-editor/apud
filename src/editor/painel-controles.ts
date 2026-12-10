@@ -188,9 +188,12 @@ export function secoesDaAba(secoes: readonly SecaoDoPainel[], aba: "aparência" 
 }
 
 /**
- * O rótulo de uma opção da lista: o valor da norma leva o nome dela, "1,25 cm ·
- * ABNT" (17b, ideia 1 da decisão 37). As outras ficam como estão.
+ * O rótulo de uma opção da lista: o valor da norma leva o nome dela, "1,25 cm · ABNT" (17b, ideia 1 da decisão 37),
+ * mas só quando o valor de agora é outro: com o valor da norma escolhido, a lista fica limpa (17d-1, pedido do Francisco).
  */
-export function rotuloDaOpcao(opcao: string, daNorma: LinhaDoPainel["daNorma"]): string {
-  return daNorma && opcao.toLocaleLowerCase("pt-BR") === daNorma.texto.toLocaleLowerCase("pt-BR") ? `${opcao} · ${daNorma.norma}` : opcao;
+export function rotuloDaOpcao(opcao: string, daNorma: LinhaDoPainel["daNorma"], atual?: string): string {
+  const minusculo = (t: string) => t.toLocaleLowerCase("pt-BR");
+  if (!daNorma || minusculo(opcao) !== minusculo(daNorma.texto)) return opcao;
+  if (atual !== undefined && minusculo(atual) === minusculo(opcao)) return opcao;
+  return `${opcao} · ${daNorma.norma}`;
 }

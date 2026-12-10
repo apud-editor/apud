@@ -150,9 +150,10 @@ describe("Configurações do trabalho", () => {
   it("Mais usadas: as linhas do painel, com a fonte e o valor da norma marcado (3b, 17b)", () => {
     const html = configuracoes("mais-usadas");
     for (const rotulo of ["Fonte", "Tamanho", "Entrelinha", "Margem superior", "Papel", "Impressão", "Posição"]) expect(html).toContain(`>${rotulo}</label>`);
-    // É a mesma linha do painel: a lista da fonte marca a da norma, e o selo diz de onde vem o valor.
-    expect(html).toMatch(/<option value="Times New Roman"[^>]*>Times New Roman · ABNT<\/option>/);
-    expect(html).toContain("Do modelo ABNT (Texto)");
+    // É a mesma linha do painel, mas sem ruído: o valor do modelo não leva "Do modelo ABNT" embaixo nem " · ABNT" na lista (17d-1).
+    expect(html).toMatch(/<option value="Times New Roman"[^>]*>Times New Roman<\/option>/);
+    expect(html).not.toContain("Do modelo ABNT");
+    expect(html).not.toContain(" · ABNT");
     for (const secao of ["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências"]) expect(html).toContain(`<h3 class="cfg-assunto-titulo">${secao}</h3>`);
     for (const nivel of ["Nível 1", "Nível 5"]) expect(html).toContain(nivel);
     // Nunca “só este”: o que é de um bloco continua no ⚙ e no painel.

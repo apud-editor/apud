@@ -182,7 +182,8 @@ export default function Configuracoes(p: Props) {
             {minha.erro}
           </p>
         )}
-        {minha?.avisos.map((a) => (
+        {/* O aviso de fora da norma a própria linha já mostra: aqui só o que a linha não diz. */}
+        {minha?.avisos.filter((a) => a !== t.linha.foraDaNorma?.aviso).map((a) => (
           <p key={a} className="pc-aviso" role="status">
             {a}
           </p>

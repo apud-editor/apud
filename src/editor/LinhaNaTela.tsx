@@ -58,10 +58,14 @@ export function Linha({
   const fixa = l.situacao.tipo === "fixa" ? l.situacao : null;
   const soEste = l.temExcecao && modo === "este";
   const alterado = !!edicao && l.origem === "este trabalho";
+  // O valor do modelo, sem mais nada, não precisa de linha ("Do modelo ABNT" embaixo de tudo era ruído): ela fica para o que
+  // mudou ("Deste trabalho"), para o "só este" e para o que vale para o texto todo. O que o cadeado dizia vai no nome da linha.
+  const mostrarOrigem = !!edicao || l.origem !== "modelo" || soEste || !!l.doTrabalho;
+  const dicaDaNorma = fixa ? `A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${soANorma(fixa.origem)}). Você pode mudar; o ${edicao ? "modelo" : "trabalho"} sai da norma neste ponto.` : undefined;
   return (
     <div className={`pc-linha ${soLer ? "so-ler" : ""}`} data-propriedade={l.propriedade}>
       <div className="pc-rotulo-linha">
-        <label htmlFor={id} className="pc-rotulo">
+        <label htmlFor={id} className="pc-rotulo" title={dicaDaNorma}>
           {rotulo}
         </label>
         {alterado ? (
@@ -69,14 +73,13 @@ export function Linha({
             {l.onde && l.onde !== l.todosEm ? `Alterado em ${nomeDoElemento(l.onde)}` : "Alterado"}
           </span>
         ) : (
-          <span
-            className={`pc-origem ${soEste ? "so-este" : ""}`}
-            title={fixa ? `A ${fixa.norma} fixa este valor: “${fixa.pedido}” (${soANorma(fixa.origem)}). Você pode mudar; o ${edicao ? "modelo" : "trabalho"} sai da norma neste ponto.` : undefined}
-          >
-            {soEste && <span className="pc-ponto" aria-hidden="true" />}
-            {edicao ? `${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : l.deOndeVem}
-            {l.doTrabalho && " · vale para o texto todo"}
-          </span>
+          mostrarOrigem && (
+            <span className={`pc-origem ${soEste ? "so-este" : ""}`}>
+              {soEste && <span className="pc-ponto" aria-hidden="true" />}
+              {edicao ? `${daOuDo(edicao.nomeDeCima)} ${edicao.nomeDeCima}` : l.deOndeVem}
+              {l.doTrabalho && " · vale para o texto todo"}
+            </span>
+          )
         )}
       </div>
       <Controle l={l} controle={controle} id={id} valor={valor} desligado={soLer} aoEscrever={aoEscrever} />
@@ -146,10 +149,10 @@ function Controle({
       // Um valor que não está na lista (a fonte de um modelo antigo): aparece como o que vale, para não sumir.
       return (
         <select id={id} className="pc-select" value={atual ?? valor} disabled={desligado} onChange={(ev) => aoEscrever(ev.target.value)}>
-          {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma)}</option>}
+          {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma, valor)}</option>}
           {opcoes.map((o) => (
             <option key={o} value={o}>
-              {rotuloDaOpcao(o, l.daNorma)}
+              {rotuloDaOpcao(o, l.daNorma, valor)}
             </option>
           ))}
         </select>
@@ -218,10 +221,10 @@ function ListaComPersonalizar({ id, l, comuns, valor, desligado, aoEscrever }: {
           }
         }}
       >
-        {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma)}</option>}
+        {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma, valor)}</option>}
         {comuns.map((o) => (
           <option key={o} value={o}>
-            {rotuloDaOpcao(o, l.daNorma)}
+            {rotuloDaOpcao(o, l.daNorma, valor)}
           </option>
         ))}
         <option value={PERSONALIZAR}>Personalizar…</option>
