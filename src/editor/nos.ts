@@ -23,8 +23,10 @@ import {
   NO_DA_NOTA_DA_ILUSTRACAO,
   NO_DA_TABELA,
   NO_DO_TITULO_DA_ILUSTRACAO,
+  notaDoNo,
 } from "../documento/tiptap";
 import type { NotaDeRodape } from "../documento/modelo";
+import { notaColada, textosDasCitacoesDaNota } from "./copiar-e-colar";
 import type { CitacoesNoTexto } from "./citacoes";
 import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { ImagensNoEditor, enderecoDaImagem } from "./imagens";
@@ -74,6 +76,7 @@ const CitacaoLonga = Node.create({
  */
 const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
   const referencia = (alvo: string) => textos.referencias?.textoDe(alvo).texto ?? "";
+  const colada = (el: HTMLElement) => notaColada(el.getAttribute("data-nota"), el.getAttribute("data-nota-textos"), textos.citacoes?.obrasDoTrabalho(), notaDoNo);
   return Node.create({
     name: NO_DA_NOTA,
     group: "inline",
@@ -84,22 +87,29 @@ const notaNoTexto = (controles: ControlesDosNos, textos: TextosDasNotas) => {
       return {
         dados: {
           default: null,
-          parseHTML: (el) => {
-            try {
-              return JSON.parse(el.getAttribute("data-nota") ?? "null");
-            } catch {
-              return null;
-            }
-          },
+          parseHTML: (el) => colada(el),
           renderHTML: (attrs) => (attrs.dados ? { "data-nota": JSON.stringify(attrs.dados) } : {}),
         },
       };
     },
     parseHTML() {
-      return [{ tag: "sup[data-nota]" }];
+      // R0c-1 (A-D1): os dados colados passam pela conferência do arquivo; o que não passa não entra. A regra vem
+      // antes da do sobrescrito, que também lê o <sup> (sem isto, a nota colada do próprio Apud sumia).
+      return [{ tag: "sup[data-nota]", priority: 60, getAttrs: (el) => (colada(el) ? null : false) }];
     },
+    // A dica leva as citações de dentro da nota como saem, e não "[citação]" (R0c-1, A-D4); o texto de cada uma
+    // vai junto, para o colar em outro trabalho, onde a obra não está, pôr o texto no lugar.
     renderHTML({ node, HTMLAttributes }) {
-      return ["sup", { ...HTMLAttributes, class: "nota-de-rodape", title: textoDaNota(node.attrs.dados as NotaDeRodape | null, [], referencia) }];
+      const montadas = textos.citacoes?.textosDaNota(node) ?? [];
+      return [
+        "sup",
+        {
+          ...HTMLAttributes,
+          class: "nota-de-rodape",
+          title: textoDaNota(node.attrs.dados as NotaDeRodape | null, montadas, referencia),
+          ...(montadas.length ? { "data-nota-textos": JSON.stringify(textosDasCitacoesDaNota(montadas)) } : {}),
+        },
+      ];
     },
     // Ao copiar para fora do Apud, a nota não vira texto no meio da frase.
     renderText() {

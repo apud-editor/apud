@@ -28,6 +28,7 @@
 import { TrocaDeAspas } from "../percurso/aspas";
 import { Bookmark, EndnoteReferenceRun, ExternalHyperlink, FootnoteReferenceRun, Paragraph, SimpleField, Tab, TextRun, UnderlineType, type IRunOptions, type ParagraphChild } from "docx";
 import { ehCitacao, ehNota, ehReferenciaCruzada, ehTexto, type Trecho } from "../documento/modelo";
+import { enderecoQueAbre } from "../documento/texto-limpo";
 import type { Pedaco } from "../citacoes/motor";
 import type { PedacoDaLista } from "../citacoes/lista";
 import { pedacosDaLatina, pedacosDaNota, type LatinaDaNota, type NotaMontada, type ReferenciasDasNotas } from "../citacoes/notas";
@@ -88,7 +89,8 @@ const deUmPedaco = (p: Pedaco | PedacoDaLista): Peca => ({
     ...(p.versalete ? { versalete: true } : {}),
     ...("sublinhado" in p && p.sublinhado ? { sublinhado: true } : {}),
   },
-  ...("endereco" in p && p.endereco ? { endereco: p.endereco } : {}),
+  // Só http, https e mailto viram link (R0c-1): outro começo (como "javascript:") sai como texto.
+  ...("endereco" in p && enderecoQueAbre(p.endereco) ? { endereco: enderecoQueAbre(p.endereco) } : {}),
 });
 
 /** Tira o espaço do fim do texto de antes (a chamada sobrescrita e a nota do Apud colam na palavra de antes). */
@@ -189,7 +191,8 @@ export function filhosDoWord(pecas: Peca[], e: Escrita, extra: IRunOptions = {},
       if (!p.texto) continue;
       const idioma = p.idioma && idiomaNoWord(p.idioma) !== idiomaNoWord(e.idioma) ? { language: { value: idiomaNoWord(p.idioma) } } : {};
       const run = new TextRun({ text: aspas.trocar(p.texto, p.idioma ?? e.idioma), ...marcasDoWord(p.marcas, extra), ...idioma });
-      filhos.push(p.endereco ? new ExternalHyperlink({ link: p.endereco, children: [run] }) : run);
+      const endereco = enderecoQueAbre(p.endereco);
+      filhos.push(endereco ? new ExternalHyperlink({ link: endereco, children: [run] }) : run);
     }
   }
   return filhos;

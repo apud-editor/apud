@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { armazenamento, partesDoArquivo, rodandoNoPrograma } from "../arquivos/armazenamento";
-import { escreverArquivo, lerArquivo, type Trabalho } from "../arquivos/formato";
+import { escreverConferido, lerArquivo, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
 import ConferenciaDoArquivo from "./ConferenciaDoArquivo";
 import { EXTENSOES_DA_ESCOLHA, separarAEscolha, type ArquivoAberto } from "../trazer/texto/abrir";
@@ -222,7 +222,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
     try {
       // As obras que as citações do arquivo trouxeram (16c) entram na biblioteca, sem repetir as que já estão lá.
       const ligado = await ligarOTrabalhoNovo(bibliotecaDaPessoa, trabalho);
-      const arquivo = await armazenamento.criar(ligado.nome, escreverArquivo(ligado), pastaAberta ?? undefined);
+      // Lido de volta antes de gravar (R0c-1): um trabalho que não abriria não chega ao disco.
+      const arquivo = await armazenamento.criar(ligado.nome, escreverConferido(ligado), pastaAberta ?? undefined);
       aoAbrir(arquivo, ligado, false);
     } catch (e) {
       setAssistente(null);

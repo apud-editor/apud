@@ -19,6 +19,7 @@
 
 import { ORDEM_DAS_MARCAS, textosDosBlocos, textoSimples, type Bloco, type BlocoDaAbertura, type Citacao, type Imagem, type ItemDeLista, type JuncaoDeCelulas, type Marca, type ObraCitada, type Referencia, type Trecho, type TrechoDaNota, type TrechoDeTexto } from "../../documento/modelo";
 import { normalizar } from "../../documento/tiptap";
+import { semControles } from "../../documento/texto-limpo";
 import { imagemDosBytes } from "../../editor/imagens";
 import type { SugestaoDaConferencia } from "./reconhecer";
 import { comecoDoTexto, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type CitacaoDeFora, type DadosDeFora, type DocumentoDeFora, type ImagemDeFora, type ItemDeFora, type PedacoDeFora, type TextoDaAberturaDeFora } from "./forma";
@@ -341,7 +342,8 @@ class Traducao {
       }
     }
     // Vários espaços seguidos (o Word os escreve com o espaço que não quebra) viram um; um espaço que não quebra sozinho fica.
-    const juntos = normalizar(saida).map((t) => ("texto" in t ? { ...t, texto: t.texto.replace(/[ \t\r\n]+/g, " ").replace(/[ \u00a0]{2,}/g, " ") } : t));
+    // Os caracteres de controle somem, e a quebra manual do Word (`\v`) vira espaço, como a quebra (R0c-1).
+    const juntos = normalizar(saida).map((t) => ("texto" in t ? { ...t, texto: semControles(t.texto).replace(/[ \t\r\n]+/g, " ").replace(/[ \u00a0]{2,}/g, " ") } : t));
     return aparar(juntos);
   }
 

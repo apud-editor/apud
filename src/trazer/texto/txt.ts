@@ -7,9 +7,11 @@
 // colar só o texto.
 
 import type { DocumentoDeFora } from "./forma";
+import { semControles } from "../../documento/texto-limpo";
 
 export function lerTxt(texto: string): DocumentoDeFora {
-  const limpo = texto.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
+  // A quebra manual do Word (`\v`) separa como a quebra de linha; os outros caracteres de controle somem (R0c-1).
+  const limpo = semControles(texto.replace(/^﻿/, "").replace(/\r\n?/g, "\n"), "\n");
   const comLinhaEmBranco = /\n[ \t ]*\n/.test(limpo.trim()) && separaComLinhaEmBranco(limpo);
   const partes = comLinhaEmBranco ? limpo.split(/\n(?:[ \t ]*\n)+/) : limpo.split("\n");
   const blocos = partes

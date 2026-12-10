@@ -357,7 +357,7 @@ export const NOS_COM_EXCECOES = [
 ] as const;
 
 /** A nota como está no nó, com só as exceções que valem (o editor nunca entrega ao arquivo uma exceção estragada). */
-function notaDoNo(dados: NotaDeRodape): NotaDeRodape {
+export function notaDoNo(dados: NotaDeRodape): NotaDeRodape {
   const { excecoes, ...resto } = structuredClone(dados);
   const valem = excecoesQueValem(ELEMENTO_DA_NOTA, excecoes);
   return valem ? { ...resto, excecoes: valem } : resto;
