@@ -64,23 +64,23 @@ describe("a Abertura no texto", () => {
   it("o ⚙ da folha tem o “Usar um PDF pronto no lugar…”; o da página em branco, “Pôr um PDF pronto…”", async () => {
     await montar(abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "paginaEmBranco" } as never] }));
     await abrirOEngrenagem("Capa");
-    const botao = [...div.querySelectorAll<HTMLButtonElement>(".ab-janelinha button")].find((b) => b.textContent?.includes("PDF pronto"));
+    const botao = Array.from(div.querySelectorAll<HTMLButtonElement>(".ab-janelinha button")).find((b) => b.textContent?.includes("PDF pronto"));
     expect(botao?.textContent).toBe("Usar um PDF pronto no lugar…");
     expect(botao?.className).toContain("ab-pdf-pronto");
     // Fecha e abre o da folha de rosto, que também tem; o ⚙ da página em branco muda o verbo.
     await abrirOEngrenagem("Capa");
     await abrirOEngrenagem("Página em branco");
-    expect([...div.querySelectorAll(".ab-janelinha button")].map((b) => b.textContent)).toContain("Pôr um PDF pronto…");
+    expect(Array.from(div.querySelectorAll(".ab-janelinha button")).map((b) => b.textContent)).toContain("Pôr um PDF pronto…");
   });
 
   it("uma folha que já usa um PDF mostra, no quadro, o PDF com “Trocar” e “Tirar”; o ⚙ não repete o “Usar…”", async () => {
     const pdf: Imagem = { id: "pdf1", formato: "png", dados: "iVBORw0KGgo=", nome: "capa-pronta.png" };
     await montar(abertura({ blocos: [{ tipo: "capa", pdf: "pdf1" } as never] }), [pdf]);
     expect(div.textContent).toContain("Sai na página inteira, no lugar das peças.");
-    const botoes = [...div.querySelectorAll(".ab-ficha-botoes button")].map((b) => b.textContent);
+    const botoes = Array.from(div.querySelectorAll(".ab-ficha-botoes button")).map((b) => b.textContent);
     expect(botoes).toEqual(["Trocar o PDF…", "Tirar o PDF"]);
     await abrirOEngrenagem("Capa");
-    expect([...div.querySelectorAll(".ab-janelinha button")].map((b) => b.textContent)).not.toContain("Usar um PDF pronto no lugar…");
+    expect(Array.from(div.querySelectorAll(".ab-janelinha button")).map((b) => b.textContent)).not.toContain("Usar um PDF pronto no lugar…");
   });
 
   it("as outras folhas (resumo, sumário) não oferecem PDF pronto", async () => {

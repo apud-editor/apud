@@ -50,13 +50,13 @@ describe("a barra da figura e da tabela", () => {
     pôrOCursorNoBloco(0);
     await act(async () => raiz.render(<BarraDaIlustracao editor={editor} titulos={new TitulosDoTrabalho()} aoEscolherImagem={() => {}} emDuasColunas={false} lerReferencias={() => [silva]} {...extra} />));
   };
-  const nomes = () => [...div.querySelectorAll("button, select, label")].map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim() ?? "");
+  const nomes = () => Array.from(div.querySelectorAll("button, select, label")).map((e) => e.getAttribute("aria-label") ?? e.textContent?.trim() ?? "");
   const abrirOMais = async () => {
     const mais = div.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
     await act(async () => mais.click());
     return mais;
   };
-  const item = (rotulo: string) => [...div.querySelectorAll<HTMLElement>('[role^="menuitem"]')].find((e) => e.textContent?.trim() === rotulo);
+  const item = (rotulo: string) => Array.from(div.querySelectorAll<HTMLElement>('[role^="menuitem"]')).find((e) => e.textContent?.trim() === rotulo);
   const escolher = async (rotulo: string) => {
     const i = item(rotulo);
     expect(i, rotulo).toBeTruthy();
@@ -77,7 +77,7 @@ describe("a barra da figura e da tabela", () => {
     // O menu fechado não está no DOM; aberto, traz os cinco, com o Apagar por último.
     expect(div.querySelector('[role="menu"]')).toBeNull();
     await abrirOMais();
-    const itens = [...div.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((e) => e.textContent?.trim());
+    const itens = Array.from(div.querySelectorAll('[role="menu"] [role^="menuitem"]')).map((e) => e.textContent?.trim());
     expect(itens).toEqual(["Fio embaixo", "Primeira linha é o cabeçalho", "Fonte da obra…", "Elaborado pelo próprio autor", "Apagar tabela"]);
     expect(item("Apagar tabela")?.className).toContain("perigo");
     expect(item("Fio embaixo")?.getAttribute("role")).toBe("menuitemcheckbox");
@@ -85,10 +85,10 @@ describe("a barra da figura e da tabela", () => {
 
   it("a barra é uma linha só: os botões de linha e coluna têm o nome e o ícone, e o CSS mostra um dos dois conforme a largura", async () => {
     await montar([tabelaNova(3, 3)]);
-    const linha = [...div.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Acrescentar linha")!;
+    const linha = Array.from(div.querySelectorAll("button")).find((b) => b.getAttribute("aria-label") === "Acrescentar linha")!;
     expect(linha.querySelector('[data-nivel="2"]')?.textContent).toBe("+ Linha");
     expect(linha.querySelector("svg.so-na-estreita")).not.toBeNull();
-    const juntar = [...div.querySelectorAll("button")].find((b) => b.getAttribute("aria-label") === "Juntar células")!;
+    const juntar = Array.from(div.querySelectorAll("button")).find((b) => b.getAttribute("aria-label") === "Juntar células")!;
     expect(juntar.querySelector('[data-nivel="1"]')?.textContent).toBe("Juntar células");
     // O nome sempre está na dica e no nome acessível, mesmo quando o texto some da tela.
     expect(linha.getAttribute("title")).toMatch(/Acrescenta uma linha/);
@@ -145,7 +145,7 @@ describe("a barra da figura e da tabela", () => {
     await montar([tabelaNova(2, 2, "quadro")], { lerReferencias: undefined });
     expect(div.querySelector('[role="toolbar"]')?.getAttribute("aria-label")).toBe("Opções do quadro");
     await abrirOMais();
-    const itens = [...div.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((e) => e.textContent?.trim());
+    const itens = Array.from(div.querySelectorAll('[role="menu"] [role^="menuitem"]')).map((e) => e.textContent?.trim());
     expect(itens).toEqual(["Fio embaixo", "Primeira linha é o cabeçalho", "Elaborado pelo próprio autor", "Apagar quadro"]);
   });
 
@@ -171,12 +171,12 @@ describe("a barra da figura e da tabela", () => {
     for (const a of ["Trocar imagem", "Chamar de", "Largura"]) expect(antes.some((n) => n.startsWith(a)), a).toBe(true);
     for (const fora of ["Fonte da obra…", "Elaborado pelo próprio autor", "Apagar figura"]) expect(antes, fora).not.toContain(fora);
     await abrirOMais();
-    expect([...div.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((e) => e.textContent?.trim())).toEqual(["Fonte da obra…", "Elaborado pelo próprio autor", "Apagar figura"]);
+    expect(Array.from(div.querySelectorAll('[role="menu"] [role^="menuitem"]')).map((e) => e.textContent?.trim())).toEqual(["Fonte da obra…", "Elaborado pelo próprio autor", "Apagar figura"]);
   });
 
   it("“Ocupar as duas colunas” só aparece no menu quando o modelo tem duas colunas", async () => {
     await montar([figuraNova("img1")], { emDuasColunas: true });
     await abrirOMais();
-    expect([...div.querySelectorAll('[role="menu"] [role^="menuitem"]')].map((e) => e.textContent?.trim())).toContain("Ocupar as duas colunas");
+    expect(Array.from(div.querySelectorAll('[role="menu"] [role^="menuitem"]')).map((e) => e.textContent?.trim())).toContain("Ocupar as duas colunas");
   });
 });

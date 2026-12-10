@@ -27,14 +27,14 @@ describe("o assistente do Novo trabalho", () => {
     expect(el).toBeTruthy();
     await act(async () => (el as HTMLElement).click());
   };
-  const botao = (nome: string) => [...div.querySelectorAll("button")].find((b) => b.textContent === nome);
+  const botao = (nome: string) => Array.from(div.querySelectorAll("button")).find((b) => b.textContent === nome);
   const escrever = async (campo: HTMLInputElement, valor: string) => {
     await act(async () => {
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(campo, valor);
       campo.dispatchEvent(new Event("input", { bubbles: true }));
     });
   };
-  const esqueletos = () => [...div.querySelectorAll<HTMLElement>('fieldset.compacta input[name="esqueleto-de-texto"]')];
+  const esqueletos = () => Array.from(div.querySelectorAll<HTMLElement>('fieldset.compacta input[name="esqueleto-de-texto"]'));
 
   it("no passo 1 os esqueletos são uma lista compacta, com “Em branco” marcado e nenhum outro", async () => {
     await montar();
@@ -43,7 +43,7 @@ describe("o assistente do Novo trabalho", () => {
     expect(marcados).toHaveLength(1);
     expect(marcados[0].closest("label")?.textContent).toContain("Em branco");
     // Um esqueleto por linha, com o número de seções, e a orientação só ao passar o mouse.
-    const linhas = [...div.querySelectorAll<HTMLElement>("fieldset.compacta label.cartao-escolha")];
+    const linhas = Array.from(div.querySelectorAll<HTMLElement>("fieldset.compacta label.cartao-escolha"));
     expect(linhas.length).toBeGreaterThanOrEqual(8);
     for (const l of linhas.slice(1)) {
       expect(l.textContent).toMatch(/\d+ seções?/);
@@ -53,13 +53,13 @@ describe("o assistente do Novo trabalho", () => {
 
   it("escolher o tipo no alto muda quais esqueletos “combinam com” ele, e eles sobem na lista", async () => {
     await montar();
-    const tipo = (nome: string) => [...div.querySelectorAll<HTMLInputElement>('input[name="tipo-de-trabalho"]')].find((i) => i.closest("label")?.textContent?.includes(nome));
-    const combinam = () => [...div.querySelectorAll("fieldset.compacta .combina-com")].map((e) => e.closest("label")?.querySelector("b")?.textContent);
+    const tipo = (nome: string) => Array.from(div.querySelectorAll<HTMLInputElement>('input[name="tipo-de-trabalho"]')).find((i) => i.closest("label")?.textContent?.includes(nome));
+    const combinam = () => Array.from(div.querySelectorAll("fieldset.compacta .combina-com")).map((e) => e.closest("label")?.querySelector("b")?.textContent);
     // O tipo já vem escolhido (trabalho de disciplina): os esqueletos dele já dizem que combinam.
     expect(combinam()).toEqual(["Estudo de caso", "Resenha", "Fichamento"]);
     await clicar(tipo("Trabalho de conclusão de curso"));
     expect(combinam()).toEqual(["Projeto de pesquisa", "TCC (monografia)"]);
-    expect([...div.querySelectorAll("fieldset.compacta label b")].slice(0, 3).map((b) => b.textContent)).toEqual(["Em branco", "Projeto de pesquisa", "TCC (monografia)"]);
+    expect(Array.from(div.querySelectorAll("fieldset.compacta label b")).slice(0, 3).map((b) => b.textContent)).toEqual(["Em branco", "Projeto de pesquisa", "TCC (monografia)"]);
     await clicar(tipo("Artigo"));
     expect(combinam()).toEqual(["Artigo", "Resenha"]);
     // O tipo escolhido não marca nenhum esqueleto sozinho.
@@ -69,7 +69,7 @@ describe("o assistente do Novo trabalho", () => {
   it("no passo 3, a frase diz que se liga e desliga na Abertura, no alto do texto, e não “nas Configurações”", async () => {
     await montar();
     await clicar(botao("Continuar"));
-    const campos = [...div.querySelectorAll<HTMLInputElement>("input")];
+    const campos = Array.from(div.querySelectorAll<HTMLInputElement>("input"));
     const titulo = campos.find((c) => c.closest("label")?.textContent?.includes("Título do trabalho"));
     const autor = campos.find((c) => c.closest("label")?.textContent?.includes("Autor") || c.getAttribute("aria-label")?.includes("autor"));
     await escrever(titulo!, "Meu trabalho");
