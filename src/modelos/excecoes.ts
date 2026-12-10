@@ -19,7 +19,7 @@ import type { Bloco, Excecoes } from "../documento/modelo";
 import { listarComE, normalizar } from "../perfis/texto";
 import { atalho as definicaoDoAtalho, caminho, elemento as definicaoDoElemento, propriedade as definicaoDaPropriedade } from "./elementos";
 import { deOndeVem, propriedadeNoTexto, valorEfetivo } from "./herdar";
-import type { ModeloResolvido, ValorNoModelo } from "./tipos";
+import { NOME_DO_EM_BRANCO, type ModeloResolvido, type ValorNoModelo } from "./tipos";
 import { COMO_NO_TEXTO } from "./valores";
 
 /** 3n-2a (ideia 18): o lugar da identificação e os alinhamentos da legenda valem "só esta". */
@@ -220,7 +220,8 @@ export function descreverProcedencia(p: Procedencia, bloco: "parágrafo" | "tít
   if (p.tipo === "bloco") return `Só ${["citação longa", "lista", "figura", "tabela", "nota", "lista de referências"].includes(bloco) ? "nesta" : "neste"} ${bloco}`;
   const onde = definicaoDoElemento(p.elemento).nome;
   if (p.de === "este trabalho") return `Deste trabalho (${onde})`;
-  return `Do modelo ${p.de} (${onde})`;
+  // O modelo Em branco, de onde o da pessoa herda o que a norma não diz, não é um modelo que ela escolheu: nunca aparece (17e-A).
+  return p.de === NOME_DO_EM_BRANCO ? `Do modelo (${onde})` : `Do modelo ${p.de} (${onde})`;
 }
 
 // ---------------------------------------------------------------------------

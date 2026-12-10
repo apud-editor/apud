@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// "Cadastrar uma referência…" no "@" (17e-B, item 1 da revisão de usabilidade): o trecho "@silva" fica no texto até a
+// "Cadastrar uma obra…" no "@" (17e-B, item 1 da revisão de usabilidade): o trecho "@silva" fica no texto até a
 // pessoa salvar a obra (a citação entra no lugar dele) ou cancelar (ele continua como texto, sem citação).
 
 import { Editor } from "@tiptap/core";

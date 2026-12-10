@@ -409,7 +409,10 @@ const BLOCOS_DO_EXEMPLO: Bloco[] = [
       [[t("Tempo de espera")], [t("9")], [t("30")]],
     ],
   },
+  // Os cinco níveis em sequência (17e-A): pular do 1 ao 4 fazia o número sair "3.0.0.1", e parecia erro do Apud.
   { tipo: "titulo", nivel: 1, trechos: [t("Resultados")] },
+  { tipo: "titulo", nivel: 2, trechos: [t("O que as pessoas contaram")] },
+  { tipo: "titulo", nivel: 3, trechos: [t("O primeiro dia")] },
   { tipo: "titulo", nivel: 4, trechos: [t("A primeira escuta")] },
   { tipo: "paragrafo", trechos: [t("A maioria das pessoas citou a primeira conversa como o momento em que decidiu continuar.")] },
   { tipo: "titulo", nivel: 5, trechos: [t("Quem acolhe")] },

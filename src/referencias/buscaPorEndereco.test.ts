@@ -273,6 +273,6 @@ describe("o que o formulário diz da origem", () => {
   it("o título do formulário", () => {
     expect(tituloDaConferencia("pagina")).toBe("Conferir a obra da página");
     expect(tituloDaConferencia("doi", undefined, true)).toBe("Conferir a obra da página");
-    expect(tituloDaConferencia("doi")).toBe("Conferir a fonte do DOI");
+    expect(tituloDaConferencia("doi")).toBe("Conferir a obra do DOI");
   });
 });

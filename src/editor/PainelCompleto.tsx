@@ -25,6 +25,7 @@ import {
   escreveEmTodos,
   escreverSoEsteNoAlvo,
   escritaDaLinha,
+  linhaSoParaLer,
   linhasNaTela,
   secoesDaAba,
   valorDoModeloNaLinha,
@@ -284,6 +285,11 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       </section>
     );
   };
+  const avisosNasLinhas = new Set(
+    [...secoes.flatMap((s) => s.linhas), ...painelDoGrupo.flatMap((g) => g.linhas)]
+      .filter((l) => l.foraDaNorma && !linhaSoParaLer(l, modo))
+      .map((l) => (edicao ? avisoParaOModelo(l.foraDaNorma!.aviso) : l.foraDaNorma!.aviso)),
+  );
   const normaDiz = painel.secoes.flatMap((s) => s.oQueANormaDiz.map((r) => ({ ...r, secao: s.nome })));
   const temExcecoes = !!alvo.excecoes && Object.keys(alvo.excecoes).length > 0;
 
@@ -291,10 +297,8 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     <aside className="pc" aria-label={`${edicao ? "Regras" : "Opções"}: ${alvo.nome}`} data-ajustes="">
       {cabecalho}
       {painel.secoes[0]?.caminho !== alvo.nome && <p className="pc-caminho">{painel.secoes[0]?.caminho}</p>}
-      <p className="dica pc-dica">Vale no PDF. Veja o efeito na Prévia.</p>
-
       {edicao ? (
-        <p className="dica pc-dica">Muda o modelo {edicao.nome}: vale para todos os iguais, em todo trabalho com este modelo.</p>
+        <p className="dica pc-dica">Muda o modelo {edicao.nome}: vale em todo trabalho que o usa.</p>
       ) : painel.aceitaSoEste ? (
         <div className="janelinha-seg pc-modo" role="group" aria-label="Aplicar a">
           <button type="button" className={modo === "todos" ? "on" : ""} aria-pressed={modo === "todos"} onClick={() => setModo("todos")}>
@@ -305,9 +309,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
             {temExcecoes && <span className="pc-ponto" aria-label="com exceção" />}
           </button>
         </div>
-      ) : (
-        <p className="dica pc-dica">Este elemento muda para todos os iguais; ele não tem “só este”.</p>
-      )}
+      ) : null}
 
       {alvo.antes}
 
@@ -324,7 +326,10 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
           {erro}
         </p>
       )}
-      {avisos.map((a) => (
+      {/* O aviso de fora da norma a própria linha já mostra, junto do controle: aqui só o que a linha não diz (pendência 4 do Polimento). */}
+      {avisos
+        .filter((a) => !avisosNasLinhas.has(a))
+        .map((a) => (
         <p key={a} className="pc-aviso" role="status">
           {a}
         </p>

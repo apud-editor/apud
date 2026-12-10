@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// O "Cadastrar uma referência…" do "@" abre a gaveta no formulário de obra nova (17e-B, item 1 da revisão de usabilidade),
+// O "Cadastrar uma obra…" do "@" abre a gaveta no formulário de obra nova (17e-B, item 1 da revisão de usabilidade),
 // e o "⋯" de cada obra da gaveta (item 14).
 
 import { act } from "react";
@@ -58,11 +58,11 @@ describe("a gaveta", () => {
     it("abre o formulário de obra nova, com a busca pelo DOI no alto e o sobrenome já escrito", async () => {
       await desenhar({ pedidoDeFormulario: pedido("Silva") });
       expect(div.querySelector("#busca-de-obra")).not.toBeNull();
-      expect(div.querySelector('[aria-label="Nova fonte"]')).not.toBeNull();
+      expect(div.querySelector('[aria-label="Nova obra"]')).not.toBeNull();
       expect(campo("Sobrenome do autor 1").value).toBe("Silva");
       expect(campo("Prenomes do autor 1").value).toBe("");
       // A lista de fontes cadastradas não aparece por baixo.
-      expect(div.textContent).not.toContain("Fontes cadastradas");
+      expect(div.textContent).not.toContain("Obras cadastradas");
     });
 
     it("com o sobrenome escrito, o cursor já vai para os prenomes; sem ele, para o sobrenome", async () => {
@@ -83,8 +83,8 @@ describe("a gaveta", () => {
       expect(aoCancelar).toHaveBeenCalledTimes(1);
       expect(aoSalvar).not.toHaveBeenCalled();
       expect(aoSalvarDaGaveta).not.toHaveBeenCalled();
-      expect(div.querySelector('[aria-label="Nova fonte"]')).toBeNull();
-      expect(div.textContent).toContain("Fontes cadastradas");
+      expect(div.querySelector('[aria-label="Nova obra"]')).toBeNull();
+      expect(div.textContent).toContain("Obras cadastradas");
     });
 
     it("Salvar guarda a obra na gaveta e entrega a obra a quem pediu (a citação entra onde o “@” estava)", async () => {
@@ -97,7 +97,7 @@ describe("a gaveta", () => {
       await escrever(div.querySelector<HTMLInputElement>('input[id$="-titulo"]')!, "Escuta clínica");
       await escrever(div.querySelector<HTMLInputElement>('input[placeholder="Psicologia em Estudo"]')!, "Psicologia & Sociedade");
       await escrever(div.querySelector<HTMLInputElement>('input[placeholder="2019"]')!, "2021");
-      await act(async () => botao("Salvar fonte")!.click());
+      await act(async () => botao("Salvar obra")!.click());
       expect(aoSalvarDaGaveta).toHaveBeenCalledTimes(1);
       const obra = aoSalvarDaGaveta.mock.calls[0][0] as Referencia;
       expect(obra.autores[0]).toMatchObject({ sobrenome: "Silva", prenomes: "Ana" });
@@ -115,7 +115,7 @@ describe("a gaveta", () => {
       // O formulário é o da obra achada, e a busca do alto sai.
       expect(div.querySelector("#busca-de-obra")).toBeNull();
       expect(campo("Sobrenome do autor 1").value).toBe("Costa");
-      await act(async () => botao("Salvar fonte")!.click());
+      await act(async () => botao("Salvar obra")!.click());
       expect(aoSalvar).toHaveBeenCalledTimes(1);
     });
   });
@@ -163,7 +163,7 @@ describe("a gaveta", () => {
       await act(async () => apagar.click());
       expect(aoApagar).not.toHaveBeenCalled();
       expect(linhaDe("Não citada").querySelector('[role="alertdialog"]')).not.toBeNull();
-      await act(async () => Array.from(linhaDe("Não citada").querySelectorAll("button")).find((b) => b.textContent === "Apagar a fonte")!.click());
+      await act(async () => Array.from(linhaDe("Não citada").querySelectorAll("button")).find((b) => b.textContent === "Apagar a obra")!.click());
       expect(aoApagar).toHaveBeenCalledWith("b");
     });
 

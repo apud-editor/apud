@@ -227,11 +227,11 @@ describe("o ⚙ da peça", () => {
   it("mostra a forma que vale: o título em negrito, centralizado, sem espaço antes", () => {
     const linhas = linhasDaPeca(abnt, titulo, "este");
     const ativo = (rotulo: string) => linhas.find((l) => l.rotulo === rotulo)!.opcoes.filter((o) => o.ativa).map((o) => o.rotulo);
-    expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho da letra", "Espaço antes", "Afastar da peça de cima", "Subtítulo"]);
-    expect(ativo("Posição na página")).toEqual(["Centro"]);
+    expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho", "Espaço antes", "Afastar da peça de cima", "Subtítulo"]);
+    expect(ativo("Posição na página")).toEqual(["Centralizada"]);
     expect(ativo("Negrito")).toEqual(["Negrito"]);
     expect(ativo("Itálico")).toEqual([]);
-    expect(ativo("Tamanho da letra")).toEqual(["12"]);
+    expect(ativo("Tamanho")).toEqual(["12"]);
     expect(ativo("Espaço antes")).toEqual(["Nenhum"]);
     expect(linhasDaPeca(abnt, d("autores"), "este").find((l) => l.rotulo === "Afastar da peça de cima")!.opcoes[0].ativa).toBe(true);
   });
@@ -239,7 +239,7 @@ describe("o ⚙ da peça", () => {
   it("a logo tem a largura, e não o destaque nem o tamanho da letra; posição sem “do meio para a direita”", () => {
     const linhas = linhasDaPeca(abnt, { tipo: "logo", imagem: "x" }, "este");
     expect(linhas.map((l) => l.rotulo)).toEqual(["Posição na página", "Largura da logo", "Espaço antes", "Afastar da peça de cima"]);
-    expect(linhas[0].opcoes.map((o) => o.rotulo)).toEqual(["Esquerda", "Centro", "Direita"]);
+    expect(linhas[0].opcoes.map((o) => o.rotulo)).toEqual(["À esquerda", "Centralizada", "À direita"]);
     expect(linhas[1].opcoes.find((o) => o.ativa)?.rotulo).toBe("3 cm");
   });
 
@@ -260,7 +260,7 @@ describe("o ⚙ da peça", () => {
     // A logo e o tamanho da letra também têm o Personalizar…, em cm e em pt.
     const logo = linhasDaPeca(abnt, { tipo: "logo", imagem: "x" }, "este").find((l) => l.rotulo === "Largura da logo")!;
     expect(logo.personalizar?.campos[0]).toMatchObject({ propriedade: "largura", unidade: "cm" });
-    expect(linhasDaPeca(abnt, titulo, "este").find((l) => l.rotulo === "Tamanho da letra")!.personalizar?.campos[0]).toMatchObject({ propriedade: "tamanho", unidade: "pt" });
+    expect(linhasDaPeca(abnt, titulo, "este").find((l) => l.rotulo === "Tamanho")!.personalizar?.campos[0]).toMatchObject({ propriedade: "tamanho", unidade: "pt" });
   });
 
   it("“só esta” escreve a exceção na peça; o igual ao modelo não vira exceção; o aviso de norma vem junto", () => {
@@ -272,7 +272,7 @@ describe("o ⚙ da peça", () => {
     const r2 = escreverSoEstaPeca(abnt, r.peca, italico);
     if (!r2.ok) throw new Error(r2.erro);
     expect(r2.peca.excecoes).toEqual({ tamanho: "14 pt", destaque: "negrito, itálico" });
-    expect(linhasDaPeca(abnt, r2.peca, "este").filter((l) => l.deExcecao).map((l) => l.rotulo)).toEqual(["Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho da letra"]);
+    expect(linhasDaPeca(abnt, r2.peca, "este").filter((l) => l.deExcecao).map((l) => l.rotulo)).toEqual(["Negrito", "Itálico", "Sublinhado", "Maiúsculas", "Tamanho"]);
     const igual = escreverSoEstaPeca(abnt, r2.peca, [["tamanho", "12 pt"]]);
     expect(igual.ok && igual.peca.excecoes).toEqual({ destaque: "negrito, itálico" });
     expect(pecaSemExcecoes({ ...r2.peca, tipo: "dado", campo: "titulo", texto: "Só aqui" } as PecaDaFolha)).toEqual({ tipo: "dado", campo: "titulo", texto: "Só aqui" });
@@ -282,7 +282,7 @@ describe("o ⚙ da peça", () => {
   it("em “todos os iguais”, a peça mostra o valor do elemento (sem a exceção dela), e a escolha vale para as duas folhas", () => {
     const comExcecao: PecaDaFolha = { ...titulo, excecoes: { posição: "à esquerda" } };
     const pos = (aplicarA: "todos" | "este", m = abnt) => linhasDaPeca(m, comExcecao, aplicarA)[0].opcoes.find((o) => o.ativa)?.rotulo;
-    expect([pos("este"), pos("todos")]).toEqual(["Esquerda", "Centro"]);
+    expect([pos("este"), pos("todos")]).toEqual(["À esquerda", "Centralizada"]);
     const r = escreverTodos(abnt, {}, "abertura.pecas.titulo", [["posição", "à direita"]]);
     if (!r.ok) throw new Error(r.erro);
     expect(r.ajustes).toEqual({ "Abertura › Peças › Título › posição": "à direita" });
@@ -299,7 +299,7 @@ it("a escolha do trabalho chega à peça pela mesma herança do PDF", () => {
   const r = escreverTodos(abnt, {}, "abertura.pecas.titulo", [["tamanho", "16 pt"]]);
   if (!r.ok) throw new Error(r.erro);
   const doTrabalho = normaDoTrabalho(abnt, estilosEmbutidos(), r.ajustes).modelo;
-  expect(linhasDaPeca(doTrabalho, d("titulo"), "todos").find((l) => l.rotulo === "Tamanho da letra")!.opcoes.find((o) => o.ativa)?.rotulo).toBe("16");
+  expect(linhasDaPeca(doTrabalho, d("titulo"), "todos").find((l) => l.rotulo === "Tamanho")!.opcoes.find((o) => o.ativa)?.rotulo).toBe("16");
   expect(origemDaPeca(doTrabalho, d("titulo"), "todos", "ABNT")).toContain("Título");
 });
 

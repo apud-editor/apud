@@ -58,10 +58,10 @@ const MENSAGENS: Record<ErroDaConsulta, string> = {
   "sem-internet": "Não consegui falar com o Crossref. Confira a conexão com a internet e tente de novo.",
   servico: "O Crossref não está respondendo agora. Tente de novo daqui a pouco.",
   demorou: "O Crossref demorou demais para responder. Tente de novo.",
-  "fora-do-esperado": "O Crossref respondeu de um jeito que o Apud não entendeu. Use “Adicionar à mão” para cadastrar esta fonte.",
+  "fora-do-esperado": "O Crossref respondeu de um jeito que o Apud não entendeu. Use “Adicionar à mão” para cadastrar esta obra.",
 };
 
-export const MENSAGEM_DO_DOI_VAZIO = "Cole o DOI da fonte no campo.";
+export const MENSAGEM_DO_DOI_VAZIO = "Cole o DOI da obra no campo.";
 export const MENSAGEM_DO_DOI_INVALIDO =
   "Isso não parece um DOI. Ele começa com “10.” e tem uma barra no meio, como 10.1037/0033-295x.84.2.191. Também vale o endereço https://doi.org/….";
 

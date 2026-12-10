@@ -196,6 +196,6 @@ describe("janela da citação na tela", () => {
   it("sem nenhuma referência cadastrada, leva para o cadastro", () => {
     const html = janela(aberta(), []);
     expect(html).toContain("Você ainda não cadastrou nenhuma referência.");
-    expect(html).toContain("Cadastrar uma referência");
+    expect(html).toContain("Cadastrar uma obra");
   });
 });

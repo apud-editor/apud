@@ -45,12 +45,12 @@ function gaveta(referencias: Referencia[], norma = "abnt.txt") {
 
 describe("gaveta de referências", () => {
   it("sem fontes, explica como começar; com fontes, mostra o resumo e quantas vezes cada uma é citada", () => {
-    expect(gaveta([])).toContain("Nenhuma fonte ainda");
+    expect(gaveta([])).toContain("Nenhuma obra ainda");
     // Vazia: o favo apagado com a abelha esperando; com fontes, não aparece.
     expect(gaveta([])).toContain("mk-apagado");
     expect(gaveta([livro("a", "Silva", "Psicologia clínica")])).not.toContain("mk-apagado");
     const html = gaveta([livro("b", "Souza", "O diário de campo"), livro("a", "Silva", "Psicologia clínica")]);
-    expect(html).toContain("2 fontes");
+    expect(html).toContain("2 obras");
     expect(html).toContain("citada 2 vezes");
     expect(html).toContain("ainda não citada");
     // Ordem alfabética: Silva antes de Souza.
@@ -74,7 +74,7 @@ describe("busca pelo DOI na gaveta", () => {
     expect(html).toContain("Cole o DOI, o ISBN ou o endereço, ou escreva o título");
     expect(html).toContain(">Buscar<");
     expect(html).toContain("Um DOI, um ISBN ou o endereço de uma página abre a obra");
-    expect(html.indexOf("Buscar por DOI, ISBN, endereço ou título")).toBeLessThan(html.indexOf("Fontes cadastradas"));
+    expect(html.indexOf("Buscar por DOI, ISBN, endereço ou título")).toBeLessThan(html.indexOf("Obras cadastradas"));
     expect(html.indexOf("Buscar por DOI, ISBN, endereço ou título")).toBeLessThan(html.indexOf("Adicionar à mão"));
     // Parada, a busca não mostra erro, "buscando" nem fonte repetida.
     expect(html).not.toContain("Buscando no Crossref");
@@ -114,11 +114,11 @@ describe("formulário que veio do DOI", () => {
 
   it("diz que os dados vieram do Crossref, que a pessoa deve conferir e que nada foi salvo ainda", () => {
     const html = abrir([]);
-    expect(html).toContain("Conferir a fonte do DOI");
+    expect(html).toContain("Conferir a obra do DOI");
     expect(html).toContain("vieram do Crossref");
-    expect(html).toContain("só é salva quando você clicar em “Salvar fonte”");
+    expect(html).toContain("só é salva quando você clicar em “Salvar obra”");
     expect(html).toContain("ficou em branco");
-    expect(html).toContain("Salvar fonte");
+    expect(html).toContain("Salvar obra");
     expect(html).toContain("Cancelar");
   });
 
@@ -141,9 +141,9 @@ describe("formulário que veio do DOI", () => {
 
   it("fonte editada à mão (sem DOI trazido) não mostra o aviso do Crossref", () => {
     const html = abrir(undefined);
-    expect(html).toContain("Editar fonte");
+    expect(html).toContain("Editar obra");
     expect(html).not.toContain("Crossref");
-    expect(html).not.toContain("Conferir a fonte do DOI");
+    expect(html).not.toContain("Conferir a obra do DOI");
   });
 });
 

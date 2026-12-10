@@ -15,6 +15,7 @@ import { avisoDaConferenciaDoDoi } from "../pdf/achados";
 import { oQueFoiColado, type ObraEncontrada } from "../referencias/buscaIsbn";
 import type { PedidoDeEndereco } from "../referencias/rede";
 import { resumoDaReferencia } from "../referencias/lista";
+import { Ajuda } from "../editor/Ajuda";
 import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 
@@ -190,9 +191,12 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
           if (!buscando) void buscar(texto, doPdf);
         }}
       >
-        <label className="gaveta-rotulo" htmlFor="busca-de-obra">
-          Buscar por DOI, ISBN, endereço ou título
-        </label>
+        <div className="rotulo-com-ajuda">
+          <label className="gaveta-rotulo" htmlFor="busca-de-obra">
+            Buscar por DOI, ISBN, endereço ou título
+          </label>
+          <Ajuda texto="Um DOI, um ISBN ou o endereço de uma página abre a obra para você conferir antes de salvar. Um título mostra as obras parecidas, e você escolhe a certa." />
+        </div>
         <div className="doi-linha">
           <input
             id="busca-de-obra"
@@ -226,9 +230,6 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
             {avisoDoPdf}
           </p>
         )}
-        {estado.tipo === "parado" && !listaAberta && !avisoDoPdf && (
-          <p className="dica-form">Um DOI, um ISBN ou o endereço de uma página abre a obra para você conferir antes de salvar. Um título mostra as obras parecidas, e você escolhe a certa.</p>
-        )}
         {(buscando || espera.visivel) && (
           <p className="dica-form" role="status">
             {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
@@ -247,7 +248,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
         )}
         {estado.tipo === "repetida" && (
           <div className="doi-repetida" role="status">
-            <p>Esta obra já está {lugar === "trabalho" ? "nas suas fontes" : "na sua biblioteca"}. Não criei outra igual:</p>
+            <p>Esta obra já está {lugar === "trabalho" ? "nas suas obras" : "na sua biblioteca"}. Não criei outra igual:</p>
             <p className="fonte-texto">
               <b>{resumo(estado.existente).autores}</b> ({resumo(estado.existente).ano})
               <br />
@@ -262,7 +263,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
                 setTexto("");
               }}
             >
-              {lugar === "trabalho" ? "Editar essa fonte" : "Editar essa obra"}
+              {lugar === "trabalho" ? "Editar essa obra" : "Editar essa obra"}
             </button>
           </div>
         )}
@@ -331,7 +332,7 @@ export default function BuscaDeObra({ referencias, consultar, pedir, lugar = "tr
                     </span>
                     {jaNoTrabalho ? (
                       <button type="button" className="mini" onClick={() => aoEditarRepetida(jaNoTrabalho)}>
-                        {lugar === "trabalho" ? "Editar essa fonte" : "Editar essa obra"}
+                        {lugar === "trabalho" ? "Editar essa obra" : "Editar essa obra"}
                       </button>
                     ) : (
                       <>

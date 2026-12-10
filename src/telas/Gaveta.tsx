@@ -238,7 +238,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
     >
       <div className="gaveta-topo">
         <span className="gaveta-titulo">Referências</span>
-        <span className="dica-form">{referencias.length === 1 ? "1 fonte" : `${referencias.length} fontes`}</span>
+        <span className="dica-form">{referencias.length === 1 ? "1 obra" : `${referencias.length} obras`}</span>
         <span style={{ flex: 1 }} />
         <button type="button" className="btn" style={{ minHeight: 32 }} onClick={aoFechar}>
           Fechar
@@ -376,7 +376,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           {!listaAberta && (
           <>
           <div className={`gaveta-secao-topo ${daBiblioteca ? "quebra" : ""}`}>
-            <span className="gaveta-rotulo">Fontes cadastradas</span>
+            <span className="gaveta-rotulo">Obras cadastradas</span>
             <span style={{ flex: 1 }} />
             {daBiblioteca && (
               <>
@@ -411,7 +411,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             {referencias.length > 1 && (
               <select
                 className="seletor ordem-da-gaveta"
-                aria-label="Ordem das fontes"
+                aria-label="Ordem das obras"
                 value={ordem}
                 onChange={(ev) => {
                   const nova = ev.target.value as OrdemDaGaveta;
@@ -431,10 +431,10 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           {referencias.length === 0 ? (
             <div className="vazio-com-favo vazio-da-gaveta">
               <FavoApagado altura={56} />
-              <p className="dica-form">Nenhuma fonte ainda. Use “Adicionar à mão” para cadastrar a primeira. Você cadastra cada fonte uma vez, e ela serve nas duas normas.</p>
+              <p className="dica-form">Nenhuma obra ainda. Use “Adicionar à mão” para cadastrar a primeira. Você cadastra cada obra uma vez, e ela serve nas duas normas.</p>
             </div>
           ) : vistas.length === 0 ? (
-            <p className="dica-form">Nenhuma fonte com essa busca.</p>
+            <p className="dica-form">Nenhuma obra com essa busca.</p>
           ) : (
             <ul className="fontes">
               {vistas.map((r) => {
@@ -472,8 +472,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                     </div>
                     <SelosDaObra marca={vezes === 0 ? marcas[r.id] : null} fora={vezes > 0 && foraDaLista.includes(r.id)} />
                     {apagando === r.id && (
-                      <div className="confirmar-apagar" role="alertdialog" aria-label="Confirmar que vai apagar a fonte">
-                        <p>{avisoDeApagar(vezes, nosBlocos.get(r.id) ?? 0) ?? (marcas[r.id] ? `Esta fonte está marcada como ${NOME_DA_MARCA[marcas[r.id]]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta fonte? Isso não pode ser desfeito.")}</p>
+                      <div className="confirmar-apagar" role="alertdialog" aria-label="Confirmar que vai apagar a obra">
+                        <p>{avisoDeApagar(vezes, nosBlocos.get(r.id) ?? 0) ?? (marcas[r.id] ? `Esta obra está marcada como ${NOME_DA_MARCA[marcas[r.id]]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta obra? Isso não pode ser desfeito.")}</p>
                         <div className="acoes-form">
                           <button type="button" className="btn" onClick={() => setApagando(null)}>
                             Cancelar
@@ -486,7 +486,7 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                               aoApagar(r.id);
                             }}
                           >
-                            Apagar a fonte
+                            Apagar a obra
                           </button>
                         </div>
                       </div>
@@ -498,19 +498,16 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           )}
 
           <section className="escolhas-atalho" aria-label="Escolhas do autor">
-            <p className="dica-form">
-              {escolhas.length > 0
-                ? `A ${nomeDaNorma} aceita mais de uma forma em alguns pontos das citações e da lista (prenomes, grifo, et al.).`
-                : `A ${nomeDaNorma} não tem escolhas para o autor.`}
-            </p>
-            {escolhas.length > 0 && (
-              <button type="button" className="btn" onClick={aoAbrirEscolhas}>
+            {escolhas.length > 0 ? (
+              <button type="button" className="btn" onClick={aoAbrirEscolhas} title={`A ${nomeDaNorma} aceita mais de uma forma em alguns pontos das citações e da lista (prenomes, grifo, et al.).`}>
                 Escolhas do autor…
               </button>
+            ) : (
+              <p className="dica-form">A {nomeDaNorma} não tem escolhas para o autor.</p>
             )}
           </section>
 
-          <p className="dica-form rodape-gaveta">A lista muda de forma sozinha quando você troca de norma. A forma exata de cada referência aparece na prévia e no PDF.</p>
+          <p className="dica-form rodape-gaveta">A lista muda de forma sozinha quando você troca de norma.</p>
           </>
           )}
         </>

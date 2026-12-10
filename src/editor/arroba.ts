@@ -67,7 +67,7 @@ export interface PedidoDeColar {
 }
 
 /**
- * O que a lista pede ao editor quando se escolhe "Cadastrar uma referência…" (17e-B): o trecho "@…" fica no texto
+ * O que a lista pede ao editor quando se escolhe "Cadastrar uma obra…" (17e-B): o trecho "@…" fica no texto
  * até a pessoa salvar a obra (a citação entra no lugar dele) ou cancelar (ele continua como texto, sem citação).
  */
 export interface PedidoDeCadastro {
