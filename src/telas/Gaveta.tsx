@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { novoIdDeReferencia, type Bloco, type Referencia } from "../documento/modelo";
 import { trazerParaOTrabalho } from "../biblioteca/biblioteca";
-import { ForaDaListaDaObra, MarcasDaObra } from "./MarcasDaObra";
+import { Icone } from "../editor/icones";
+import { SelosDaObra } from "./MarcasDaObra";
+import MenuSuspenso from "./MenuSuspenso";
+import { itensDoMenuDaObra } from "./menu-da-obra";
 import { NOME_DA_MARCA, situacaoDaObra, type MarcasDasObras } from "../referencias/marcas";
 import type { ObraSemCitacao } from "../documento/modelo";
 import { avisoDeApagar, buscarReferencias, contarBlocosDaObra, contarCitacoes, NOME_DA_ORDEM_DA_GAVETA, ORDENS_DA_GAVETA, ordenarParaGaveta, resumoDaReferencia, type OrdemDaGaveta } from "../referencias/lista";
@@ -64,7 +67,7 @@ interface Props {
    * O formulário que o "@" pede (5f-4c, "Conferir no formulário" de um DOI ou ISBN colado): abre preenchido, e
    * `aoSalvar` roda se a pessoa salvar (a citação entra no texto). Cancelar não faz nada.
    */
-  pedidoDeFormulario?: { chave: number; base: Referencia; origem: OrigemDaBuscaNaTela; aoSalvar: (obra: Referencia) => void } | null;
+  pedidoDeFormulario?: PedidoDeFormulario | null;
   /** O estilo do trabalho para o formulário de fonte (5e-3): a referência pronta no pé e a faixa nos campos vazios. */
   estilo?: EstiloDoFormulario;
   /**
@@ -85,6 +88,16 @@ interface Props {
   };
 }
 
+/**
+ * O que o "@" pede à gaveta: o formulário de uma obra de fora preenchida (`base`, 5f-4c), ou de uma obra nova (`novo`,
+ * 17e-B), com a busca pelo DOI no alto e o que foi digitado depois do "@" no campo do sobrenome. `aoSalvar` roda se a
+ * pessoa salvar (a citação entra no texto); `aoCancelar`, se cancelar (o cursor volta ao texto).
+ */
+export type PedidoDeFormulario = { chave: number; aoSalvar: (obra: Referencia) => void; aoCancelar?: () => void } & (
+  | { base: Referencia; origem: OrigemDaBuscaNaTela; novo?: undefined }
+  | { novo: { sobrenome: string }; base?: undefined; origem?: undefined }
+);
+
 type AbaDaGaveta = "trabalho" | "biblioteca";
 
 /** A gaveta lateral "Referências": as fontes do trabalho e as escolhas do autor. */
@@ -94,7 +107,8 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   const [busca, setBusca] = useState("");
   /** A lista de obras da busca por título está aberta: ela ocupa o lugar das fontes cadastradas (5f-4c). */
   const [listaAberta, setListaAberta] = useState(false);
-  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDaBusca?: OrigemDaBuscaNaTela; rascunho?: { formulario: Formulario; titulo: string } } | null>(null);
+  /** `novo`: o formulário de obra nova que o "@" pediu (17e-B): com a busca pelo DOI no alto e o sobrenome escrito. */
+  const [formulario, setFormulario] = useState<{ base?: Referencia; origemDaBusca?: OrigemDaBuscaNaTela; rascunho?: { formulario: Formulario; titulo: string }; novo?: { sobrenome: string } } | null>(null);
   const [ordem, setOrdem] = useState<OrdemDaGaveta>(() => lerOrdemDaGaveta());
   const [apagando, setApagando] = useState<string | null>(null);
   const [citacoes, setCitacoes] = useState(() => contarCitacoes(lerBlocos()));
@@ -111,14 +125,17 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
 
   // O "@" pediu o formulário de uma obra de fora: abre na aba do trabalho, preenchido (5f-4c).
   const aoSalvarDoPedido = useRef<((obra: Referencia) => void) | null>(null);
+  const aoCancelarDoPedido = useRef<(() => void) | null>(null);
   const ultimoPedido = useRef<number | null>(null);
   useEffect(() => {
     if (!pedidoDeFormulario || ultimoPedido.current === pedidoDeFormulario.chave) return;
     ultimoPedido.current = pedidoDeFormulario.chave;
     aoSalvarDoPedido.current = pedidoDeFormulario.aoSalvar;
+    aoCancelarDoPedido.current = pedidoDeFormulario.aoCancelar ?? null;
     setAba("trabalho");
     setTrazendo(null);
-    setFormulario({ base: pedidoDeFormulario.base, origemDaBusca: pedidoDeFormulario.origem });
+    setPdfs(null);
+    setFormulario(pedidoDeFormulario.novo ? { novo: pedidoDeFormulario.novo } : { base: pedidoDeFormulario.base, origemDaBusca: pedidoDeFormulario.origem });
   }, [pedidoDeFormulario]);
 
   // A contagem de citações (e as letras do ano, que dependem delas) acompanha o texto, depois de uma pausa.
@@ -181,6 +198,26 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
   };
 
   const vistas = useMemo(() => ordenarParaGaveta(buscarReferencias(referencias, busca), ordem), [referencias, busca, ordem]);
+
+  const buscaDeObra = (
+    <BuscaDeObra
+      {...paraABusca}
+      referencias={referencias}
+      consultar={consultar}
+      pedir={pedir}
+      biblioteca={
+        daBiblioteca
+          ? {
+              biblioteca: naBiblioteca.biblioteca ?? null,
+              aoUsar: (o) => daBiblioteca.aoTrazer(trazerParaOTrabalho(o, referencias, (existentes) => novoIdDeReferencia(existentes)).obra),
+            }
+          : undefined
+      }
+      aoAchar={(referencia, origemDaBusca) => setFormulario({ base: referencia, origemDaBusca })}
+      aoEditarRepetida={(existente) => setFormulario({ base: existente })}
+      aoMostrarLista={setListaAberta}
+    />
+  );
 
   return (
     <aside
@@ -298,7 +335,13 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           />
         </div>
       ) : formulario ? (
+        <>
+        {/* O formulário que o "@" pediu (17e-B): a busca pelo DOI no alto, e o formulário de obra nova embaixo. */}
+        {formulario.novo && buscaDeObra}
+        {!(formulario.novo && listaAberta) && (
         <FormularioDeReferencia
+          key={formulario.base ? `base-${formulario.base.id}` : formulario.novo ? "novo-do-arroba" : "novo"}
+          comecarCom={formulario.novo}
           base={formulario.base}
           origemDaBusca={formulario.origemDaBusca}
           rascunho={formulario.rascunho}
@@ -312,33 +355,23 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
             // A obra do "@" foi salva: a citação entra no texto (5f-4c).
             const depois = aoSalvarDoPedido.current;
             aoSalvarDoPedido.current = null;
+            aoCancelarDoPedido.current = null;
             setFormulario(null);
             depois?.(r);
           }}
           aoCancelar={() => {
             aoSalvarDoPedido.current = null;
+            const aoCancelar = aoCancelarDoPedido.current;
+            aoCancelarDoPedido.current = null;
             setFormulario(null);
+            aoCancelar?.();
           }}
         />
+        )}
+        </>
       ) : (
         <>
-          <BuscaDeObra
-            {...paraABusca}
-            referencias={referencias}
-            consultar={consultar}
-            pedir={pedir}
-            biblioteca={
-              daBiblioteca
-                ? {
-                    biblioteca: naBiblioteca.biblioteca ?? null,
-                    aoUsar: (o) => daBiblioteca.aoTrazer(trazerParaOTrabalho(o, referencias, (existentes) => novoIdDeReferencia(existentes)).obra),
-                  }
-                : undefined
-            }
-            aoAchar={(referencia, origemDaBusca) => setFormulario({ base: referencia, origemDaBusca })}
-            aoEditarRepetida={(existente) => setFormulario({ base: existente })}
-            aoMostrarLista={setListaAberta}
-          />
+          {buscaDeObra}
 
           {!listaAberta && (
           <>
@@ -422,23 +455,22 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
                       <button type="button" className="mini" onClick={() => setFormulario({ base: r })}>
                         Editar
                       </button>
-                      {r.tipo === "livro" && (
-                        <button
-                          type="button"
-                          className="mini"
-                          title="Novo capítulo deste livro"
-                          aria-label={`Novo capítulo de ${resumo.titulo}`}
-                          onClick={() => setFormulario({ rascunho: { formulario: capituloDoLivro(r), titulo: "Novo capítulo deste livro" } })}
-                        >
-                          + Capítulo
-                        </button>
-                      )}
-                      <button type="button" className="mini" onClick={() => setApagando(apagando === r.id ? null : r.id)}>
-                        Apagar
-                      </button>
+                      <MenuSuspenso
+                        rotulo={<Icone nome="pontos" tamanho={16} />}
+                        rotuloAcessivel={`Mais opções de ${resumo.titulo}`}
+                        classeDoBotao="mini"
+                        lado="direita"
+                        itens={() =>
+                          itensDoMenuDaObra({
+                            ...(r.tipo === "livro" ? { aoNovoCapitulo: () => setFormulario({ rascunho: { formulario: capituloDoLivro(r), titulo: "Novo capítulo deste livro" } }) } : {}),
+                            ...(aoMarcar && vezes === 0 ? { marca: { atual: marcas[r.id], aoMarcar: (m: ObraSemCitacao | null) => aoMarcar(r.id, m) } } : {}),
+                            ...(aoForaDaLista && vezes > 0 ? { foraDaLista: { fora: foraDaLista.includes(r.id), aoMudar: (f: boolean) => aoForaDaLista(r.id, f) } } : {}),
+                            aoApagar: () => setApagando(r.id),
+                          })
+                        }
+                      />
                     </div>
-                    {aoMarcar && vezes === 0 && <MarcasDaObra marca={marcas[r.id]} aoMarcar={(m) => aoMarcar(r.id, m)} />}
-                    {aoForaDaLista && vezes > 0 && <ForaDaListaDaObra fora={foraDaLista.includes(r.id)} aoMudar={(f) => aoForaDaLista(r.id, f)} />}
+                    <SelosDaObra marca={vezes === 0 ? marcas[r.id] : null} fora={vezes > 0 && foraDaLista.includes(r.id)} />
                     {apagando === r.id && (
                       <div className="confirmar-apagar" role="alertdialog" aria-label="Confirmar que vai apagar a fonte">
                         <p>{avisoDeApagar(vezes, nosBlocos.get(r.id) ?? 0) ?? (marcas[r.id] ? `Esta fonte está marcada como ${NOME_DA_MARCA[marcas[r.id]]}. Apagar tira a obra da lista. Isso não pode ser desfeito.` : "Apagar esta fonte? Isso não pode ser desfeito.")}</p>

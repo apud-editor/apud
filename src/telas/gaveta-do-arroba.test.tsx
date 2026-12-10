@@ -1,0 +1,177 @@
+// @vitest-environment jsdom
+// O "Cadastrar uma referência…" do "@" abre a gaveta no formulário de obra nova (17e-B, item 1 da revisão de usabilidade),
+// e o "⋯" de cada obra da gaveta (item 14).
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Referencia } from "../documento/modelo";
+import Gaveta, { type PedidoDeFormulario } from "./Gaveta";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "A." }], titulo, data: { ano: 2020 } }) as unknown as Referencia;
+const nada = () => {};
+
+describe("a gaveta", () => {
+  let raiz: Root;
+  let div: HTMLDivElement;
+  beforeEach(() => {
+    div = document.createElement("div");
+    document.body.appendChild(div);
+    raiz = createRoot(div);
+  });
+  afterEach(() => {
+    act(() => raiz.unmount());
+    div.remove();
+  });
+
+  const desenhar = async (extra: Partial<React.ComponentProps<typeof Gaveta>> = {}) =>
+    act(async () =>
+      raiz.render(
+        <Gaveta
+          referencias={[]}
+          escolhas={[]}
+          nomeDaNorma="ABNT"
+          lerBlocos={() => []}
+          mudancas={new EventTarget()}
+          aoSalvar={nada}
+          aoApagar={nada}
+          aoAbrirEscolhas={nada}
+          aoFechar={nada}
+          {...extra}
+        />,
+      ),
+    );
+  const escrever = (el: HTMLInputElement, valor: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, valor);
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  const campo = (rotulo: string) => div.querySelector<HTMLInputElement>(`input[aria-label="${rotulo}"]`)!;
+  const botao = (texto: string) => Array.from(div.querySelectorAll("button")).find((b) => b.textContent?.trim() === texto) as HTMLButtonElement | undefined;
+
+  describe("o formulário que o “@” pede", () => {
+    const pedido = (sobrenome: string, extra: Partial<PedidoDeFormulario> = {}) =>
+      ({ chave: 1, novo: { sobrenome }, aoSalvar: nada, aoCancelar: nada, ...extra }) as PedidoDeFormulario;
+
+    it("abre o formulário de obra nova, com a busca pelo DOI no alto e o sobrenome já escrito", async () => {
+      await desenhar({ pedidoDeFormulario: pedido("Silva") });
+      expect(div.querySelector("#busca-de-obra")).not.toBeNull();
+      expect(div.querySelector('[aria-label="Nova fonte"]')).not.toBeNull();
+      expect(campo("Sobrenome do autor 1").value).toBe("Silva");
+      expect(campo("Prenomes do autor 1").value).toBe("");
+      // A lista de fontes cadastradas não aparece por baixo.
+      expect(div.textContent).not.toContain("Fontes cadastradas");
+    });
+
+    it("com o sobrenome escrito, o cursor já vai para os prenomes; sem ele, para o sobrenome", async () => {
+      await desenhar({ pedidoDeFormulario: pedido("Silva") });
+      expect(document.activeElement).toBe(campo("Prenomes do autor 1"));
+      await act(async () => raiz.unmount());
+      raiz = createRoot(div);
+      await desenhar({ pedidoDeFormulario: pedido("", { chave: 2 } as Partial<PedidoDeFormulario>) });
+      expect(document.activeElement).toBe(campo("Sobrenome do autor 1"));
+    });
+
+    it("Cancelar volta à lista e avisa quem pediu (o cursor volta ao texto), sem salvar nada", async () => {
+      const aoSalvar = vi.fn();
+      const aoCancelar = vi.fn();
+      const aoSalvarDaGaveta = vi.fn();
+      await desenhar({ pedidoDeFormulario: pedido("Silva", { aoSalvar, aoCancelar }), aoSalvar: aoSalvarDaGaveta });
+      await act(async () => botao("Cancelar")!.click());
+      expect(aoCancelar).toHaveBeenCalledTimes(1);
+      expect(aoSalvar).not.toHaveBeenCalled();
+      expect(aoSalvarDaGaveta).not.toHaveBeenCalled();
+      expect(div.querySelector('[aria-label="Nova fonte"]')).toBeNull();
+      expect(div.textContent).toContain("Fontes cadastradas");
+    });
+
+    it("Salvar guarda a obra na gaveta e entrega a obra a quem pediu (a citação entra onde o “@” estava)", async () => {
+      const aoSalvar = vi.fn();
+      const aoCancelar = vi.fn();
+      const aoSalvarDaGaveta = vi.fn();
+      await desenhar({ pedidoDeFormulario: pedido("Silva", { aoSalvar, aoCancelar }), aoSalvar: aoSalvarDaGaveta });
+      await escrever(campo("Prenomes do autor 1"), "Ana");
+      // O formulário abre no primeiro tipo (artigo): título, revista e ano bastam.
+      await escrever(div.querySelector<HTMLInputElement>('input[id$="-titulo"]')!, "Escuta clínica");
+      await escrever(div.querySelector<HTMLInputElement>('input[placeholder="Psicologia em Estudo"]')!, "Psicologia & Sociedade");
+      await escrever(div.querySelector<HTMLInputElement>('input[placeholder="2019"]')!, "2021");
+      await act(async () => botao("Salvar fonte")!.click());
+      expect(aoSalvarDaGaveta).toHaveBeenCalledTimes(1);
+      const obra = aoSalvarDaGaveta.mock.calls[0][0] as Referencia;
+      expect(obra.autores[0]).toMatchObject({ sobrenome: "Silva", prenomes: "Ana" });
+      expect(aoSalvar).toHaveBeenCalledWith(obra);
+      expect(aoCancelar).not.toHaveBeenCalled();
+    });
+
+    it("a obra achada pela busca do DOI troca o formulário vazio, e Salvar ainda cita", async () => {
+      const aoSalvar = vi.fn();
+      const doi = { ok: true, json: { message: { type: "book", title: ["Um livro do DOI"], author: [{ family: "Costa", given: "Ana" }], issued: { "date-parts": [[2019]] }, publisher: "Vozes", "publisher-location": "Petrópolis" } } };
+      await desenhar({ pedidoDeFormulario: pedido("Silva", { aoSalvar }), consultar: async () => doi as never });
+      await escrever(div.querySelector<HTMLInputElement>("#busca-de-obra")!, "10.1234/livro.2019.7");
+      await act(async () => botao("Buscar")!.click());
+      await act(async () => void (await new Promise((r) => setTimeout(r, 30))));
+      // O formulário é o da obra achada, e a busca do alto sai.
+      expect(div.querySelector("#busca-de-obra")).toBeNull();
+      expect(campo("Sobrenome do autor 1").value).toBe("Costa");
+      await act(async () => botao("Salvar fonte")!.click());
+      expect(aoSalvar).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("o ⋯ de cada obra", () => {
+    const obras = [livro("a", "Silva", "Citada"), livro("b", "Souza", "Não citada")];
+    const citada = [{ tipo: "paragrafo", trechos: [{ citacao: { tipo: "parenteses", obras: [{ referencia: "a" }] } }] }] as never;
+    const linhaDe = (titulo: string) => Array.from(div.querySelectorAll("li.fonte")).find((li) => li.textContent?.includes(titulo)) as HTMLElement;
+    const abrirMenu = async (titulo: string) => {
+      await act(async () => linhaDe(titulo).querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!.click());
+      return Array.from(linhaDe(titulo).querySelectorAll('[role="menuitem"]')).map((i) => i.textContent?.trim());
+    };
+
+    it("à vista, só o Editar; o resto mora no menu", async () => {
+      await desenhar({ referencias: obras, lerBlocos: () => citada, aoMarcar: nada, aoForaDaLista: nada });
+      const visiveis = Array.from(linhaDe("Citada").querySelectorAll(".fonte-linha button")).map((b) => b.textContent?.trim() || b.getAttribute("aria-label"));
+      expect(visiveis).toEqual(["Editar", "Mais opções de Citada"]);
+      expect(linhaDe("Citada").textContent).not.toContain("Apagar");
+      expect(linhaDe("Não citada").textContent).not.toContain("consultada");
+    });
+
+    it("a obra citada oferece tirar da lista; a que não é citada, as marcas; o Apagar é sempre o último", async () => {
+      await desenhar({ referencias: obras, lerBlocos: () => citada, aoMarcar: nada, aoForaDaLista: nada });
+      expect(await abrirMenu("Citada")).toEqual(["Novo capítulo deste livro", "Tirar da lista de referências", "Apagar…"]);
+      await act(async () => document.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+      expect(await abrirMenu("Não citada")).toEqual(["Novo capítulo deste livro", "Adicionar nas referências", "Marcar como consultada", "Apagar…"]);
+    });
+
+    it("o menu abre também pelo teclado e o Esc o fecha devolvendo o foco ao botão", async () => {
+      await desenhar({ referencias: obras, lerBlocos: () => citada });
+      const mais = linhaDe("Não citada").querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')!;
+      mais.focus();
+      await act(async () => void mais.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));
+      expect(linhaDe("Não citada").querySelector('[role="menu"]')).not.toBeNull();
+      await act(async () => void document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+      expect(linhaDe("Não citada").querySelector('[role="menu"]')).toBeNull();
+      expect(document.activeElement).toBe(mais);
+    });
+
+    it("Apagar… pede a confirmação de sempre; confirmar apaga a obra", async () => {
+      const aoApagar = vi.fn();
+      await desenhar({ referencias: obras, lerBlocos: () => citada, aoApagar });
+      await abrirMenu("Não citada");
+      const apagar = Array.from(linhaDe("Não citada").querySelectorAll<HTMLButtonElement>('[role="menuitem"]')).find((i) => i.textContent?.includes("Apagar"))!;
+      await act(async () => apagar.click());
+      expect(aoApagar).not.toHaveBeenCalled();
+      expect(linhaDe("Não citada").querySelector('[role="alertdialog"]')).not.toBeNull();
+      await act(async () => Array.from(linhaDe("Não citada").querySelectorAll("button")).find((b) => b.textContent === "Apagar a fonte")!.click());
+      expect(aoApagar).toHaveBeenCalledWith("b");
+    });
+
+    it("a obra com marca mostra o selo à vista, e o menu oferece tirar a marca", async () => {
+      const aoMarcar = vi.fn();
+      await desenhar({ referencias: obras, lerBlocos: () => citada, aoMarcar, marcas: { b: "consultada" } });
+      expect(linhaDe("Não citada").querySelector(".lr-selo")?.textContent).toBe("consultada");
+      expect(await abrirMenu("Não citada")).toEqual(["Novo capítulo deste livro", "Tirar a marca “consultada”", "Apagar…"]);
+    });
+  });
+});

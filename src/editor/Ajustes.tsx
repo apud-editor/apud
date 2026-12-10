@@ -10,6 +10,7 @@
 
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import { useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
+import { lugarDaJanelinha } from "./lugar-da-janelinha";
 import { Selection } from "@tiptap/pm/state";
 import { ehAtalhoDosAjustes, ATALHO_DOS_AJUSTES } from "../telas/atalhos";
 import { useArrastar } from "./arrastar";
@@ -234,7 +235,7 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
   const edicao = useEdicaoDoModelo();
   return (
     <div
-      className={`janelinha ${p.classe ?? ""}`}
+      className={`janelinha janelinha-do-bloco ${p.classe ?? ""}`}
       role="dialog"
       aria-label={`Ajustes: ${p.nome}`}
       data-ajustes=""
@@ -248,19 +249,27 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
       }}
     >
       <div className="janelinha-topo">
-        <strong>{p.nome}</strong>
+        {/* De onde vem o valor não ocupa uma linha (17e-B): fica ao passar o mouse no nome. */}
+        <strong title={edicao ? undefined : p.origem}>{p.nome}</strong>
         <button type="button" className="fb" aria-label="Fechar os ajustes" title="Fechar (Esc)" onClick={p.aoFechar}>
           <Icone nome="fechar" tamanho={16} />
         </button>
       </div>
+      <div className="janelinha-corpo">
+      {/* "Transformar em…" e "Mover" numa linha só, de botões pequenos (17e-B). */}
+      {(p.transformar || !p.semMover) && (
+        <AcoesDoBloco
+          transformar={p.transformar}
+          mover={p.semMover ? undefined : { podeMover: p.podeMover, aoMover: p.aoMover }}
+        >
+          {p.outrosLugares}
+        </AcoesDoBloco>
+      )}
       {edicao ? (
         // No Editor de modelo (4b-6a), tudo muda o modelo: sem "só este".
-        <p className="janelinha-origem">Muda o modelo {edicao.nome}: vale para todos os iguais. Veja o efeito na Prévia.</p>
+        <p className="janelinha-origem">Muda o modelo {edicao.nome}: vale para todos os iguais.</p>
       ) : (
         <>
-          <p className="janelinha-origem">{p.origem}</p>
-          <p className="dica">Vale no PDF. Veja o efeito na Prévia.</p>
-
           <p className="janelinha-rotulo">Aplicar a</p>
           <div className="janelinha-seg" role="group" aria-label="Aplicar a">
             <button type="button" className={p.aplicarA === "todos" ? "on" : ""} aria-pressed={p.aplicarA === "todos"} onClick={() => p.aoMudarAplicarA("todos")}>
@@ -304,21 +313,11 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
         </p>
       ))}
 
-      {p.transformar && <TransformarEm tipoAtual={p.transformar.tipoAtual} aoEscolher={p.transformar.aoEscolher} />}
-
-      {!p.semMover && (
-        <div className="janelinha-mover" role="group" aria-label="Mudar de lugar">
-          <button type="button" className="btn" disabled={!p.podeMover.cima} onClick={() => p.aoMover("cima")}>
-            <Icone nome="cima" tamanho={15} /> Mover para cima
-          </button>
-          <button type="button" className="btn" disabled={!p.podeMover.baixo} onClick={() => p.aoMover("baixo")}>
-            <Icone nome="baixo" tamanho={15} /> Mover para baixo
-          </button>
-          {p.outrosLugares}
-        </div>
-      )}
+      {p.semMover && p.outrosLugares}
       {p.extras}
+      </div>
 
+      {/* O pé fica sempre à vista, mesmo quando a janelinha rola (17e-B). */}
       <div className="janelinha-pe">
         {p.excecoes.length > 0 && (
           <button type="button" className="btn" onClick={p.aoVoltar} title={`Tira o “${soEste.soNeste}” (${p.excecoes.join(", ")}): volta a seguir o modelo.`}>
@@ -335,6 +334,41 @@ export function JanelinhaDoBloco(p: PropsDaJanelinha) {
           Mais opções…
         </button>
       </div>
+    </div>
+  );
+}
+
+/** "Transformar em…" e os botões de mover o bloco, numa linha só (17e-B). Os de mover só têm o ícone; o nome vem ao passar o mouse. */
+function AcoesDoBloco({
+  transformar,
+  mover,
+  children,
+}: {
+  transformar?: PropsDaJanelinha["transformar"];
+  mover?: { podeMover: { cima: boolean; baixo: boolean }; aoMover: (sentido: "cima" | "baixo") => void };
+  children?: ReactNode;
+}) {
+  const botoes = mover && (
+    <>
+      <button type="button" className="btn quadrado" aria-label="Mover para cima" title="Mover para cima" disabled={!mover.podeMover.cima} onClick={() => mover.aoMover("cima")}>
+        <Icone nome="cima" tamanho={15} />
+      </button>
+      <button type="button" className="btn quadrado" aria-label="Mover para baixo" title="Mover para baixo" disabled={!mover.podeMover.baixo} onClick={() => mover.aoMover("baixo")}>
+        <Icone nome="baixo" tamanho={15} />
+      </button>
+    </>
+  );
+  if (transformar) {
+    return (
+      <TransformarEm tipoAtual={transformar.tipoAtual} aoEscolher={transformar.aoEscolher} depois={botoes}>
+        {children}
+      </TransformarEm>
+    );
+  }
+  return (
+    <div className="janelinha-acoes" role="group" aria-label="Mudar de lugar">
+      {botoes}
+      {children}
     </div>
   );
 }
@@ -409,7 +443,7 @@ interface JanelaAberta {
 }
 
 /** A posição de um bloco do topo do texto, dentro da folha que rola. */
-function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): { top: number; left: number } | null {
+function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): { top: number; left: number; altura: number } | null {
   const doc = editor.state.doc;
   if (indice < 0 || indice >= doc.childCount) return null;
   let pos = 0;
@@ -418,7 +452,24 @@ function medirBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): {
   if (!el?.getBoundingClientRect) return null;
   const r = el.getBoundingClientRect();
   const f = folha.getBoundingClientRect();
-  return { top: r.top - f.top + folha.scrollTop, left: r.left - f.left + folha.scrollLeft };
+  return { top: r.top - f.top + folha.scrollTop, left: r.left - f.left + folha.scrollLeft, altura: r.height };
+}
+
+/** A linha onde está o cursor, se ele está dentro do bloco `indice`: o alto e o pé dela, na folha que rola. */
+function linhaDoCursorNoBloco(editor: EditorTipTap, folha: HTMLElement, indice: number): { topo: number; base: number } | null {
+  const doc = editor.state.doc;
+  const no = doc.maybeChild(indice);
+  if (!no) return null;
+  const inicio = posDoBloco(doc, indice);
+  const cursor = editor.state.selection.head;
+  if (cursor < inicio || cursor > inicio + no.nodeSize) return null;
+  try {
+    const c = editor.view.coordsAtPos(cursor);
+    const f = folha.getBoundingClientRect();
+    return { topo: c.top - f.top + folha.scrollTop, base: c.bottom - f.top + folha.scrollTop };
+  } catch {
+    return null;
+  }
 }
 
 /** Qual bloco do topo está na altura `y` (da tela): o primeiro cujo fim, mais meia margem, ainda passa de y. */
@@ -569,38 +620,40 @@ export function AjustesDoBloco({
     if (janela && !bloco) setJanela(null);
   }, [janela, bloco]);
 
-  // A janelinha aparece inteira: se abriu perto do fim da tela, a folha rola um pouco.
-  useLayoutEffect(() => {
-    if (janela) caixa.current?.scrollIntoView?.({ block: "nearest" });
-  }, [janela?.indice, janela?.aplicarA, janela?.avisos.length, janela?.erro]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const alvo = arrasto?.de ?? (passando !== null && podeMover(doc.maybeChild(passando)) ? passando : doCursor());
   const blocoDoAlvo = blocoAjustavel(doc.maybeChild(alvo));
   const lugarDoAlvo = folha.current && podeMover(doc.maybeChild(alvo)) ? medirBloco(editor, folha.current, alvo) : null;
   const lugarDaJanela = folha.current && janela && bloco ? medirBloco(editor, folha.current, janela.indice) : null;
 
-  // A janelinha inteira à vista (correção de 02/12/2026: perto do fim da tela, ela passava da
-  // janela). Embaixo do ⚙ quando cabe; senão, em cima do bloco; senão, a folha rola o mínimo
-  // para ela caber. Mais alta que a folha, ela rola por dentro.
+  // A janelinha inteira à vista e sem cobrir o que a pessoa está ajustando (17e-B): embaixo do bloco; se não couber, em
+  // cima dele; se o bloco é mais alto que a tela, embaixo da linha do cursor (ver `lugar-da-janelinha.ts`). Mais alta que a
+  // folha, ela rola por dentro (o meio dela; o pé "Mais opções…" fica sempre à vista).
   useLayoutEffect(() => {
     const lugar = caixa.current;
     const f = folha.current;
     const jan = lugar?.firstElementChild as HTMLElement | null | undefined;
-    if (!lugar || !f || !jan || !lugarDaJanela) return;
+    if (!lugar || !f || !jan || !lugarDaJanela || !janela) return;
     jan.style.maxHeight = `${Math.max(f.clientHeight - 2 * MARGEM_NA_FOLHA, 200)}px`;
-    jan.style.overflowY = "auto";
-    const altura = jan.offsetHeight;
-    const embaixo = lugarDaJanela.top + 32;
-    const fimVisivel = f.scrollTop + f.clientHeight - MARGEM_NA_FOLHA;
-    let topo = embaixo;
-    if (embaixo + altura > fimVisivel) {
-      const emCima = lugarDaJanela.top - MARGEM_NA_FOLHA - altura;
-      if (emCima >= f.scrollTop + MARGEM_NA_FOLHA) topo = emCima;
-      else f.scrollTop += embaixo + altura - fimVisivel;
-    }
+    // Mede com a altura natural (até a da folha); se ela encolher para caber num vão, o maxHeight vale de novo.
+    jan.style.maxHeight = `${Math.max(f.clientHeight - 2 * MARGEM_NA_FOLHA, 200)}px`;
+    const { topo, rolar, alturaMaxima } = lugarDaJanelinha({
+      blocoTopo: lugarDaJanela.top,
+      blocoBase: lugarDaJanela.top + lugarDaJanela.altura,
+      linha: linhaDoCursorNoBloco(editor, f, janela.indice),
+      altura: jan.offsetHeight,
+      visivelDe: f.scrollTop,
+      visivelAte: f.scrollTop + f.clientHeight,
+      margem: MARGEM_NA_FOLHA,
+    });
+    if (alturaMaxima) jan.style.maxHeight = `${alturaMaxima}px`;
+    if (rolar > 0) f.scrollTop += rolar;
     lugar.style.top = `${topo}px`;
     // Só quando a janelinha abre ou muda (e não quando a pessoa rola a folha para longe dela).
-  }, [janela, lugarDaJanela?.top, lugarDaJanela?.left]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [janela?.indice, lugarDaJanela?.top, lugarDaJanela?.left]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Se a janelinha cresceu (um aviso, um erro), a folha rola o mínimo para ela continuar inteira à vista.
+  useLayoutEffect(() => {
+    if (janela) caixa.current?.scrollIntoView?.({ block: "nearest" });
+  }, [janela?.indice, janela?.avisos.length, janela?.erro]); // eslint-disable-line react-hooks/exhaustive-deps
   const modelo = titulos.modelo;
 
   const escolher = (escrita: Escrita, todosEm?: string) => {

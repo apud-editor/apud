@@ -19,7 +19,7 @@ import {
   comOCaso,
   DESCRICAO_DOS_TIPOS,
   formularioParaReferencia,
-  formularioVazio,
+  formularioComSobrenome,
   instituicaoVazia,
   linhaDoPapel,
   papeisDoTipo,
@@ -60,6 +60,8 @@ interface Props {
    * `base`, é sempre uma fonte nova: salvar cria outra obra, e o formulário diz `titulo` no alto.
    */
   rascunho?: { formulario: Formulario; titulo: string };
+  /** Uma fonte nova que já começa com o sobrenome do primeiro autor escrito (17e-B: o que a pessoa digitou depois do "@"). */
+  comecarCom?: { sobrenome: string };
   /** Os códigos que já existem, para o código novo não repetir. */
   existentes: string[];
   /** As outras obras do mesmo lugar (o trabalho, na gaveta; a biblioteca, no Painel): a chave legível não repete a delas (5f-4a). */
@@ -111,8 +113,8 @@ const hojeNoFormulario = (agora = new Date()): DataNoFormulario => ({ ano: Strin
  * publicada no Diário Oficial abre os campos dele por uma pergunta. Um campo
  * raro já preenchido aparece aberto.
  */
-export default function FormularioDeReferencia({ base, origemDaBusca, origemDoArquivo, rascunho, existentes, outras, aoSalvar, aoCancelar, marca, aoMarcar, foraDaLista, aoForaDaLista, estilo, tipoEmDestaque }: Props) {
-  const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : rascunho ? rascunho.formulario : formularioVazio()));
+export default function FormularioDeReferencia({ base, origemDaBusca, origemDoArquivo, rascunho, comecarCom, existentes, outras, aoSalvar, aoCancelar, marca, aoMarcar, foraDaLista, aoForaDaLista, estilo, tipoEmDestaque }: Props) {
+  const [f, setF] = useState<Formulario>(() => (base ? referenciaParaFormulario(base) : rascunho ? rascunho.formulario : formularioComSobrenome(comecarCom?.sobrenome)));
   /** O título e o subtítulo de antes do "Passar para minúsculas", enquanto a pessoa não mexe neles: o botão vira "Desfazer". */
   const [antesDasMinusculas, setAntesDasMinusculas] = useState<{ chave: ChaveDoCampo; titulo: string; subtitulo: string; depois: string; subDepois: string } | null>(null);
   const [erros, setErros] = useState<ErroDoFormulario[]>([]);
@@ -152,6 +154,12 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
     return r ? chaveSemLetra(r) : undefined;
   })();
 
+  // Veio do "@" com o sobrenome escrito (17e-B): o cursor já vai para os prenomes (ou, sem sobrenome, para o sobrenome).
+  useEffect(() => {
+    if (comecarCom) document.getElementById(id(`autores.0.${comecarCom.sobrenome.trim() ? "prenomes" : "sobrenome"}`))?.focus();
+    // Só na abertura do formulário.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useEffect(() => {
     if (!estilo) return;
     let vivo = true;
@@ -700,6 +708,7 @@ function Autores(p: {
                 onChange={(ev) => trocar(i, { ...a, sobrenome: ev.target.value })}
               />
               <input
+                id={p.id(`${p.prefixo}.${i}.prenomes`)}
                 aria-label={nomeDe("Prenomes", "do autor", i)}
                 placeholder="Prenomes"
                 value={a.prenomes}

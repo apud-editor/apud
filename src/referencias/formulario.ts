@@ -737,6 +737,14 @@ const dataVazia = (): DataNoFormulario => ({ ano: "", mes: "", dia: "" });
 /** A primeira linha de um papel que a pessoa abre: instituição no depositante e no titular, pessoa nos outros. */
 export const linhaDoPapel = (p: PapelNoFormulario): AutorNoFormulario => (p.instituicao ? instituicaoVazia() : pessoaVazia());
 
+/** Um formulário em branco com o sobrenome do primeiro autor já escrito (17e-B: o que se digitou depois do "@"). */
+export function formularioComSobrenome(sobrenome?: string): Formulario {
+  const f = formularioVazio();
+  const limpo = sobrenome?.trim();
+  if (limpo) f.autores = [{ tipo: "pessoa", sobrenome: limpo, prenomes: "" }];
+  return f;
+}
+
 /** Um formulário em branco. O primeiro tipo da lista vem escolhido. */
 export function formularioVazio(tipo: TipoDeReferencia = TIPOS_NO_FORMULARIO[0]): Formulario {
   return {

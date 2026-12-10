@@ -31,6 +31,9 @@ import BuscaDeObra, { type OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import { gravarOrdemDaGaveta, lerOrdemDaGaveta } from "./ordem-da-gaveta";
 import { useBibliotecaDaPessoa } from "./use-biblioteca-da-pessoa";
+import { Icone } from "../editor/icones";
+import MenuSuspenso from "./MenuSuspenso";
+import { itensDoMenuDaObra } from "./menu-da-obra";
 
 interface Props {
   loja: LojaDaBiblioteca;
@@ -292,9 +295,13 @@ export default function BibliotecaDaPessoa({ loja, lerTrabalhos, consultar, pedi
                       <button type="button" className="mini" onClick={() => setFormulario({ base: r, codigo: r.id })}>
                         Editar
                       </button>
-                      <button type="button" className="mini" disabled={motivo !== null} title={motivo ?? undefined} onClick={() => setApagando(apagando === r.id ? null : r.id)}>
-                        Apagar
-                      </button>
+                      <MenuSuspenso
+                        rotulo={<Icone nome="pontos" tamanho={16} />}
+                        rotuloAcessivel={`Mais opções de ${resumo.titulo}`}
+                        classeDoBotao="mini"
+                        lado="direita"
+                        itens={() => itensDoMenuDaObra({ aoApagar: () => setApagando(r.id), motivoDeNaoApagar: motivo })}
+                      />
                     </div>
                     {apagando === r.id && (
                       <div className="confirmar-apagar" role="alertdialog" aria-label="Confirmar que vai apagar a obra">

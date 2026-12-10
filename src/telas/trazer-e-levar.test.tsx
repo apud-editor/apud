@@ -6,6 +6,7 @@ import type { Referencia } from "../documento/modelo";
 import { BIBLIOTECA_VAZIA, cadastrarNaBiblioteca } from "../biblioteca/biblioteca";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
 import { ForaDaListaDaObra } from "./MarcasDaObra";
+import { itensDoMenuDaObra } from "./menu-da-obra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import Gaveta from "./Gaveta";
 import { ListaParaConferir, posicoesJaNaBiblioteca } from "./TrazerObras";
@@ -105,10 +106,14 @@ describe("a marca \"fora da lista\"", () => {
       />,
     );
 
-  it("a gaveta oferece o controle só na obra citada, e só quando quem a usa o liga", () => {
-    const html = gaveta({ aoForaDaLista: nada });
-    expect(html.match(/tirar da lista de referências/g)).toHaveLength(1);
-    expect(gaveta()).not.toContain("tirar da lista de referências");
+  it("o controle de tirar da lista mora no ⋯ da obra citada, e só quando quem usa a gaveta o liga", () => {
+    const citadaNoMenu = itensDoMenuDaObra({ foraDaLista: { fora: false, aoMudar: nada }, aoApagar: nada });
+    expect(citadaNoMenu.map((i) => (i.tipo === "acao" ? i.rotulo : i.tipo))).toEqual(["Tirar da lista de referências", "separador", "Apagar…"]);
+    const foraNoMenu = itensDoMenuDaObra({ foraDaLista: { fora: true, aoMudar: nada }, aoApagar: nada });
+    expect(foraNoMenu[0]).toMatchObject({ rotulo: "Pôr de volta na lista de referências" });
+    // À vista na lista, nunca o texto do controle: só o ⋯ (um por obra).
+    expect(gaveta({ aoForaDaLista: nada })).not.toContain("tirar da lista de referências");
+    expect(gaveta({ aoForaDaLista: nada }).match(/aria-label="Mais opções de /g)).toHaveLength(2);
   });
 
   it("a obra que já está fora mostra o selo", () => {

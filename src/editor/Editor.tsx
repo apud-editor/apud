@@ -40,6 +40,7 @@ import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
 import { useMarcaDoIdioma } from "./MarcaDoIdioma";
 import { acrescentarObra } from "../citacoes/leve";
 import JanelaDaNota, { type CampoDaNota } from "./JanelaDaNota";
+import { AvisoDasExcecoes, posDoBlocoDaSelecao, type AvisoDoTipo } from "./AvisoDasExcecoes";
 import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
 import JanelaDoCronograma from "./JanelaDoCronograma";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
@@ -58,7 +59,7 @@ import { contarTexto } from "../documento/contagem";
 import { textoDaCitacao } from "../citacoes/todas";
 import { ATALHO_DE_VER_ELEMENTOS } from "../telas/atalhos";
 import { Icone, type NomeDoIcone } from "./icones";
-import { ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type EstadoDoArroba, type ItemDoArroba, type PedidoDeColar } from "./arroba";
+import { citacaoDoCadastro, ControleDoArroba, formaDoNomeDigitado, trechoDoColado, type CadastroNaGaveta, type EstadoDoArroba, type ItemDoArroba, type PedidoDeCadastro, type PedidoDeColar } from "./arroba";
 import JanelinhaDoColado, { type CadastroPeloArroba } from "../telas/JanelinhaDoColado";
 import { JanelaDoQueNaoVeio } from "../telas/ConferenciaDoTexto";
 import { botaoDoColar, fraseDoColar } from "../trazer/texto/conferencia";
@@ -121,8 +122,8 @@ interface Props {
   previaDaCitacao?: PreviaDaCitacao;
   /** A citação vai em nota (sistema de notas ou estilo de notas): a janela mostra passim, Cf. e et seq. (14e). */
   citacaoEmNotas?: boolean;
-  /** A janela da citação pede para cadastrar uma referência: abre a gaveta. */
-  aoCadastrarReferencia?: () => void;
+  /** A janela da citação pede para cadastrar uma referência: abre a gaveta. O "@" manda também o que fazer ao salvar (17e-B). */
+  aoCadastrarReferencia?: (pedido?: CadastroNaGaveta) => void;
   /** As obras citadas fora da lista de referências e como mudar isso: a marca na janelinha da citação (5f-4c). */
   foraDaLista?: string[];
   aoForaDaLista?: (id: string, fora: boolean) => void;
@@ -237,7 +238,6 @@ export default function Editor({
   arroba.lerReferencias = lerReferencias ?? (() => []);
   outraObra.lerReferencias = lerReferencias ?? (() => []);
   reconhecimento.lerReferencias = lerReferencias ?? (() => []);
-  arroba.aoCadastrar = aoCadastrarReferencia ?? null;
 
   const editor = useEditor({
     extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, referenciasCruzadas, listaDaReferencia, listas),
@@ -295,6 +295,24 @@ export default function Editor({
         setColar({ pedido, posicao: posicaoDoRetangulo(c) });
       }
     : null;
+  // "Cadastrar uma referência…" no "@": a gaveta abre no formulário de obra nova; salvar cita onde o "@" estava (17e-B).
+  arroba.aoCadastrar = aoCadastrarReferencia
+    ? (pedido: PedidoDeCadastro) =>
+        aoCadastrarReferencia({
+          sobrenome: pedido.sobrenome,
+          aoSalvar: (obra) => {
+            const a = alvo();
+            if (!a) return;
+            const e = a.editor;
+            const trecho = trechoDoColado(e.state.doc, pedido);
+            const { from, to } = e.state.selection;
+            e.view.dispatch(inserirCitacao(e.state, trecho?.de ?? from, trecho?.ate ?? to, citacaoDoCadastro(obra, pedido)));
+            e.commands.focus();
+            a.citacoes.agendar(0);
+          },
+          aoCancelar: () => alvo()?.editor.commands.focus(),
+        })
+    : null;
   /** A citação entra no lugar do trecho "@…" (ou onde está o cursor, se o texto mudou). */
   const citarColado = (pedido: PedidoDeColar, obra: Referencia) => {
     const a = alvo();
@@ -320,25 +338,21 @@ export default function Editor({
   // 3n-3a: o lang do texto segue o idioma do trabalho (a revisão ortográfica do programa acompanha).
   useEffect(() => (editor ? seguirIdiomaDoTexto(editor.view.dom) : undefined), [editor]);
 
-  // Etapa 3m-2: ao mudar o tipo do bloco, as exceções "só este" que não valem no tipo novo saem. Uma frase curta,
-  // num aviso discreto no pé da tela, diz o que saiu e que o Ctrl+Z volta; ela some sozinha, ao fechar, ou ao
-  // continuar editando (inclusive ao desfazer).
-  const [avisoDoTipo, setAvisoDoTipo] = useState<string | null>(null);
+  // Etapa 3m-2: ao mudar o tipo do bloco, as exceções "só este" que não valem no tipo novo saem. Uma frase curta, junto
+  // do bloco que mudou (17e-B), diz o que saiu, com "Desfazer (Ctrl+Z)" ao lado. Ela some ao fechar ou quando a pessoa
+  // volta a escrever (inclusive ao desfazer), e não por tempo.
+  const [avisoDoTipo, setAvisoDoTipo] = useState<AvisoDoTipo | null>(null);
   useEffect(() => {
     if (!editor) return;
-    let relogio = 0;
     const aoMudar = ({ transaction }: { transaction: Transaction }) => {
       const marca = transaction.getMeta(META_DO_TRANSFORMAR) as MarcaDoTransformar | undefined;
       if (!marca && !transaction.docChanged) return;
-      window.clearTimeout(relogio);
       const frase = marca ? fraseDoQueSaiu(marca.saiu, marca.para) : "";
-      setAvisoDoTipo(frase || null);
-      if (frase) relogio = window.setTimeout(() => setAvisoDoTipo(null), 10000);
+      setAvisoDoTipo(frase ? { frase, pos: posDoBlocoDaSelecao({ selection: transaction.selection }) } : null);
     };
     editor.on("transaction", aoMudar);
     return () => {
       editor.off("transaction", aoMudar);
-      window.clearTimeout(relogio);
     };
   }, [editor]);
 
@@ -447,14 +461,16 @@ export default function Editor({
 
   // Marcar um termo do índice remissivo (3n-4c-2): Alt+I ou Inserir › Marcar no índice…, a janelinha embaixo do trecho.
   const marcaDoIndice = useMemo(() => new ControleDaMarcaDoIndice(), []);
+  /** Por que o trecho não pode ser marcado: uma frase curta no pé da tela, que some sozinha. */
+  const [avisoDaMarca, setAvisoDaMarca] = useState<string | null>(null);
   const estadoDaMarca = useSyncExternalStore(marcaDoIndice.ouvir, marcaDoIndice.ler);
   const marcarNoIndice = () => {
     const a = alvo();
     if (!a) return;
     const r = trechoDoTermo(a.editor.state);
     if (!r.ok) {
-      setAvisoDoTipo(r.motivo);
-      window.setTimeout(() => setAvisoDoTipo((atual) => (atual === r.motivo ? null : atual)), 6000);
+      setAvisoDaMarca(r.motivo);
+      window.setTimeout(() => setAvisoDaMarca((atual) => (atual === r.motivo ? null : atual)), 6000);
       return;
     }
     const v = a.editor.view;
@@ -713,14 +729,15 @@ export default function Editor({
         {colunaDeIcones}
       </div>
       <MenuDeBlocos controle={controle} />
-      {avisoDoTipo && (
+      {avisoDaMarca && (
         <div className="aviso-do-tipo" role="status">
-          <span>{avisoDoTipo}</span>
-          <button type="button" className="fb" aria-label="Fechar o aviso" title="Fechar o aviso" onClick={() => setAvisoDoTipo(null)}>
+          <span>{avisoDaMarca}</span>
+          <button type="button" className="fb" aria-label="Fechar o aviso" title="Fechar o aviso" onClick={() => setAvisoDaMarca(null)}>
             <Icone nome="fechar" tamanho={14} />
           </button>
         </div>
       )}
+      {avisoDoTipo && editor && <AvisoDasExcecoes key={`${avisoDoTipo.pos}-${avisoDoTipo.frase}`} editor={editor} aviso={avisoDoTipo} aoFechar={() => setAvisoDoTipo(null)} />}
       <MenuDoArroba controle={arroba} previa={previaNoLugar(editor ? () => ({ modo: "inserir", de: editor.state.selection.from, ate: editor.state.selection.from }) : null)} referenciaDaNota={listas.referenciaDaNota} />
       <MenuDoArroba controle={outraObra} previa={previaDaCitacao} referenciaDaNota={listas.referenciaDaNota} />
       <MenuDaReferenciaCruzada controle={listaDaReferencia} />
