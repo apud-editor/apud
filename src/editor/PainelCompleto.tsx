@@ -9,9 +9,9 @@
 // - No fim, recolhido, "O que a norma diz": regras que o Apud guarda sem aplicar sozinho.
 // - Segue o bloco do cursor. Vale no PDF; o editor não imita o PDF (veja a Prévia).
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Excecoes } from "../documento/modelo";
-import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel, type Painel } from "../modelos/painel";
+import { ABAS, painelDoElemento, type Aba, type LinhaDoPainel, type Painel, type SecaoDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
 import type { MudarTodos } from "./Ajustes";
 import { explicacaoDaLinha, explicacaoDaSecao } from "./exemplos-do-painel";
@@ -79,6 +79,18 @@ interface Props {
 }
 
 const ROTULO_DA_ABA: Record<Aba, string> = { aparência: "Aparência", montagem: "Montagem", opções: "Opções" };
+
+/** Com até tantas linhas no elemento, o painel é uma lista só (sem abas): o que cabe numa tela não precisa de abas (item 8 da revisão). */
+export const LINHAS_SEM_ABAS = 10;
+
+/** As abas que têm alguma linha, na ordem de hoje (Aparência, Montagem, Opções): a aba vazia não aparece. */
+export const abasComLinhas = (secoes: readonly SecaoDoPainel[]): Aba[] => ABAS.filter((a) => secoes.some((s) => s.abas[a].length > 0));
+
+/** O painel tem abas só quando há mais de uma com linhas e mais de dez linhas no elemento. */
+export function painelTemAbas(secoes: readonly SecaoDoPainel[]): boolean {
+  const total = secoes.reduce((n, s) => n + ABAS.reduce((m, a) => m + s.abas[a].length, 0), 0);
+  return total > LINHAS_SEM_ABAS && abasComLinhas(secoes).length > 1;
+}
 
 /** O painel com só as linhas pedidas, na ordem pedida (as que não existem ficam de fora). */
 function soAsLinhas(p: Painel, linhas: readonly string[]): Painel {
@@ -156,12 +168,11 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     });
   }, [chave, linhaPedida, painel !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Outro alvo: se o elemento não tem nada na aba escolhida, o painel vai para a primeira em que ele tem (a Página só tem Opções).
+  // Outro alvo: se o elemento não tem nada na aba escolhida, o painel vai para a primeira em que ele tem.
   useEffect(() => {
-    const proprio = painel?.secoes[0];
-    if (!proprio || proprio.abas[aba].length > 0) return;
-    const comLinhas = ABAS.find((a) => proprio.abas[a].length > 0);
-    if (comLinhas) setAba(comLinhas);
+    if (!painel) return;
+    const comLinhas = abasComLinhas(painel.secoes);
+    if (comLinhas.length > 0 && !comLinhas.includes(aba)) setAba(comLinhas[0]);
   }, [chave, painel !== null]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const escrever = (l: LinhaDoPainel, escrita: Escrita) => {
@@ -235,31 +246,44 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
     );
   }
 
-  // Com as linhas pedidas (uma parte das regras de citação), sem abas: todas as linhas, de qualquer aba.
-  const secoes = alvo.linhas
-    ? painel.secoes.map((secao) => ({ secao, linhas: ABAS.flatMap((a) => secao.abas[a]) })).filter((x) => x.linhas.length > 0)
-    : secoesDaAba(painel.secoes, aba);
-  const desenharSecao = (secao: Painel["secoes"][number], linhas: LinhaDoPainel[], comNome: boolean) => (
-    <section key={secao.elemento} className="pc-secao" aria-label={secao.nome}>
-      {comNome && <h3 className="pc-secao-nome">{secao.nome}</h3>}
-      {explicacaoDaSecao(modelo, secao.elemento) && <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, secao.elemento)}</p>}
-      {linhasNaTela(linhas).map((t) => (
-        <Linha
-          key={`${secao.elemento}/${t.linha.propriedade}`}
-          l={t.linha}
-          rotulo={t.rotulo}
-          controle={t.controle}
-          valor={valorNaTela(linhas, t.linha)}
-          exemplo={explicacaoDaLinha(modelo, secao.elemento, t.linha.propriedade, valorNaTela(linhas, t.linha))}
-          modo={modo}
-          frase={alvo.frase}
-          edicao={edicao}
-          aoEscrever={(texto) => escrever(t.linha, escritaDaLinha(t.linha, completarValor(t.linha, texto)))}
-          aoVoltar={() => voltar(t.linha)}
-        />
-      ))}
-    </section>
-  );
+  // Sem abas (as linhas pedidas, ou até dez linhas no elemento, ou só uma aba com linhas): uma lista só, na ordem de hoje,
+  // com o nome da aba como título pequeno quando há mais de uma. Com abas, só as que têm linhas.
+  const comAbas = !alvo.linhas && painelTemAbas(painel.secoes);
+  const secoes =
+    alvo.linhas || !comAbas ? painel.secoes.map((secao) => ({ secao, linhas: ABAS.flatMap((a) => secao.abas[a]) })).filter((x) => x.linhas.length > 0) : secoesDaAba(painel.secoes, aba);
+  const comTitulosDeAba = !alvo.linhas && !comAbas && abasComLinhas(painel.secoes).length > 1;
+  const desenharSecao = (secao: Painel["secoes"][number], linhas: LinhaDoPainel[], comNome: boolean) => {
+    const naTela = linhasNaTela(linhas);
+    const grupos = comTitulosDeAba
+      ? ABAS.map((a) => ({ aba: a as Aba | null, itens: naTela.filter((t) => secao.abas[a].includes(t.linha)) })).filter((g) => g.itens.length > 0)
+      : [{ aba: null as Aba | null, itens: naTela }];
+    return (
+      <section key={secao.elemento} className="pc-secao" aria-label={secao.nome}>
+        {comNome && <h3 className="pc-secao-nome">{secao.nome}</h3>}
+        {explicacaoDaSecao(modelo, secao.elemento) && <p className="pc-nota pc-exemplo">{explicacaoDaSecao(modelo, secao.elemento)}</p>}
+        {grupos.map((g) => (
+          <Fragment key={g.aba ?? "linhas"}>
+            {g.aba && grupos.length > 1 && <h4 className="pc-grupo-aba">{ROTULO_DA_ABA[g.aba]}</h4>}
+            {g.itens.map((t) => (
+              <Linha
+                key={`${secao.elemento}/${t.linha.propriedade}`}
+                l={t.linha}
+                rotulo={t.rotulo}
+                controle={t.controle}
+                valor={valorNaTela(linhas, t.linha)}
+                exemplo={explicacaoDaLinha(modelo, secao.elemento, t.linha.propriedade, valorNaTela(linhas, t.linha))}
+                modo={modo}
+                frase={alvo.frase}
+                edicao={edicao}
+                aoEscrever={(texto) => escrever(t.linha, escritaDaLinha(t.linha, completarValor(t.linha, texto)))}
+                aoVoltar={() => voltar(t.linha)}
+              />
+            ))}
+          </Fragment>
+        ))}
+      </section>
+    );
+  };
   const normaDiz = painel.secoes.flatMap((s) => s.oQueANormaDiz.map((r) => ({ ...r, secao: s.nome })));
   const temExcecoes = !!alvo.excecoes && Object.keys(alvo.excecoes).length > 0;
 
@@ -287,8 +311,8 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
 
       {alvo.antes}
 
-      {!alvo.linhas && <div className="pc-abas" role="tablist" aria-label="Seções do painel">
-        {ABAS.map((a) => (
+      {comAbas && <div className="pc-abas" role="tablist" aria-label="Seções do painel">
+        {abasComLinhas(painel.secoes).map((a) => (
           <button key={a} type="button" role="tab" aria-selected={aba === a} className={aba === a ? "on" : ""} onClick={() => setAba(a)}>
             {ROTULO_DA_ABA[a]}
           </button>
@@ -307,7 +331,7 @@ export default function PainelCompleto({ alvo, base, modelo, aoMudarTodos, pedid
       ))}
 
       <div className="pc-linhas" role="tabpanel">
-        {secoes.length === 0 && !alvo.linhas && <p className="dica">Nada nesta aba para {alvo.frase}.</p>}
+        {secoes.length === 0 && !alvo.linhas && <p className="dica">Não há o que ajustar em {alvo.frase}.</p>}
         {secoes.map(({ secao, linhas }, i) => desenharSecao(secao, linhas, painel.secoes.length > 1 || i > 0))}
         {alvo.grupo && painelDoGrupo.length > 0 && (
           <section className="pc-grupo" aria-label={alvo.grupo.titulo}>

@@ -5,7 +5,7 @@ import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { carregarModelo, carregarPerfil } from "../../scripts/prova-lib";
-import { aberturaVazia, dadosVazios } from "../documento/modelo";
+import { aberturaVazia, dadosVazios, type BlocoDaAbertura } from "../documento/modelo";
 import { escreverTodos, type Escrita } from "../editor/janelinha";
 import { aplicarAjustes } from "../modelos/ajustes";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -16,7 +16,11 @@ import {
   assuntosComMudanca,
   buscar,
   caminhoAteOGrupo,
+  contarLinhas,
   entradasDaBusca,
+  escolhasDoResto,
+  ligadasNoTrabalho,
+  linhasDoResto,
   linhasDosAssuntos,
   paraBuscar,
   type AssuntoDasConfiguracoes,
@@ -128,6 +132,156 @@ describe("a busca", () => {
 });
 
 // ---------------------------------------------------------------------------
+// "Mostrar todas" e as folhas da Abertura (17d-2)
+
+const rotulosDe = (grupos: ReadonlyArray<{ linhas: ReadonlyArray<{ rotulo: string }> }>) => grupos.flatMap((g) => g.linhas.map((l) => l.rotulo));
+const capaEResumos: BlocoDaAbertura[] = [{ tipo: "capa" }, { tipo: "resumo", idioma: "pt-BR", trechos: [], palavrasChave: [] }, { tipo: "resumo", idioma: "en", trechos: [], palavrasChave: [] }, { tipo: "sumario" }];
+
+describe("o resto de cada assunto (“Mostrar todas”)", () => {
+  const sem = ligadasNoTrabalho([]);
+
+  it("é o que não está nas mais usadas, com o nome de cada elemento como título", () => {
+    for (const m of [abnt, apa, emBranco]) {
+      const { resto } = linhasDoResto(m, m, sem);
+      const comuns = linhasDosAssuntos(m, m, { paginaDeTitulo: false });
+      // Página e texto: o Texto, o Parágrafo, a Página (com o número, as duas partes e o cabeçalho) e as Listas.
+      expect(resto["pagina-e-texto"].map((g) => g.titulo)).toEqual(expect.arrayContaining(["Texto", "Parágrafo", "Página", "Número da página", "Antes do texto", "No texto", "Cabeçalho", "Listas"]));
+      expect(rotulosDe(resto["pagina-e-texto"])).toEqual(expect.arrayContaining(["Hifenização", "Margens, inverter no verso", "Contar desde", "Marcador em sequência"]));
+      // Nada se repete: o que as mais usadas já mostram não volta no resto.
+      for (const assunto of Object.keys(resto) as Array<keyof typeof resto>) {
+        const dosDois = [...(comuns[assunto] ?? []), ...resto[assunto]].flatMap((g) => g.linhas.map((l) => `${g.secao.elemento}/${l.propriedade}`));
+        expect(new Set(dosDois).size, `${m.identificacao.nome}: ${assunto}`).toBe(dosDois.length);
+      }
+      expect(rotulosDe(resto["pagina-e-texto"])).not.toContain("Margem superior");
+      expect(rotulosDe(resto["pagina-e-texto"].filter((g) => g.titulo === "Texto"))).not.toContain("Fonte");
+      expect(resto.titulos.map((g) => g.titulo)).toEqual(["Nível 1", "Nível 2", "Nível 3", "Nível 4", "Nível 5", "Título repetido no começo"]);
+      expect(rotulosDe(resto.titulos.filter((g) => g.titulo === "Nível 2"))).toContain("Espaço antes");
+      expect(rotulosDe(resto.titulos.filter((g) => g.titulo === "Nível 2"))).not.toContain("Posição");
+    }
+  });
+
+  it("a identificação e a fonte das ilustrações aparecem uma vez só (valem para a figura, a tabela e o quadro)", () => {
+    const { resto } = linhasDoResto(abnt, abnt, sem);
+    expect(resto.ilustracoes.map((g) => g.titulo)).toEqual(["Figura", "Identificação", "Fonte e nota", "Tabela", "Quadro"]);
+    expect(rotulosDe(resto.notas)).toEqual(expect.arrayContaining(["Tamanho", "Entrelinha"]));
+    expect(rotulosDe(resto.referencias)).toEqual(expect.arrayContaining(["Ordem", "Recuo das linhas seguintes"]));
+    // A Citação longa mora em Citações: o resto dela, sem o tamanho e o recuo à esquerda.
+    expect(resto.citacoes.map((g) => g.titulo)).toEqual(["Citação longa"]);
+    expect(rotulosDe(resto.citacoes)).not.toContain("Tamanho");
+  });
+
+  it("as Escolhas do autor de expressão ficam para o resto, as outras ficam nas mais usadas", () => {
+    const escolhas = escolhasDoTrabalho(abnt, {});
+    const doResto = escolhasDoResto(escolhas).map((e) => e.chave);
+    expect(doResto.length).toBeGreaterThan(0);
+    expect(doResto).not.toContain("como citar");
+    expect(doResto).not.toContain("estilo, prenomes");
+  });
+
+  it("conta as linhas que a tela mostra", () => {
+    const { resto } = linhasDoResto(abnt, abnt, sem);
+    expect(contarLinhas(resto.notas)).toBe(resto.notas.flatMap((g) => g.linhas).length);
+    expect(contarLinhas(resto.notas)).toBeGreaterThan(0);
+  });
+});
+
+describe("a Abertura: as folhas ligadas, e só elas", () => {
+  it("uma folha por elemento (os resumos de vários idiomas são uma só), na ordem em que estão; as partes depois do texto que o trabalho usa", () => {
+    const ligadas = ligadasNoTrabalho([...capaEResumos, { tipo: "paginaEmBranco" }], ["paragrafo", "glossario", "anexo", "titulo"]);
+    expect(ligadas.folhas).toEqual(["abertura.capa", "abertura.resumo", "abertura.sumario", "abertura.paginaEmBranco"]);
+    expect(ligadas.depois).toEqual(["depois.glossario", "depois.anexo"]);
+    expect(ligadasNoTrabalho([]).folhas).toEqual([]);
+  });
+
+  it("cada folha traz todas as linhas dela, as mais usadas primeiro; a página em branco, sem linhas, não vai para a lista", () => {
+    const { folhas } = linhasDoResto(abnt, abnt, ligadasNoTrabalho([...capaEResumos, { tipo: "paginaEmBranco" }]));
+    expect(folhas.map((f) => `${f.id} ${f.nome}`)).toEqual(["folha:abertura.capa Capa", "folha:abertura.resumo Resumo", "folha:abertura.sumario Sumário"]);
+    const sumario = folhas.find((f) => f.nome === "Sumário")!;
+    expect(rotulosDe(sumario.grupos)[0]).toBe("Níveis");
+    expect(rotulosDe(sumario.grupos).length).toBeGreaterThan(5);
+    // O resumo tem as palavras-chave como uma parte dele.
+    expect(folhas.find((f) => f.nome === "Resumo")!.grupos.map((g) => g.titulo)).toEqual(["Resumo", "Palavras-chave"]);
+  });
+
+  it("em “Mostrar todas” da Abertura, o resto das folhas ligadas e das partes depois do texto, sem o que as mais usadas já têm", () => {
+    const { resto } = linhasDoResto(abnt, abnt, ligadasNoTrabalho(capaEResumos, ["glossario"]));
+    expect(resto.abertura.map((g) => g.titulo)).toEqual(expect.arrayContaining(["Capa", "Resumo", "Palavras-chave", "Sumário", "Glossário"]));
+    expect(rotulosDe(resto.abertura.filter((g) => g.titulo === "Sumário"))).not.toContain("Níveis");
+    // Uma folha desligada não aparece.
+    expect(resto.abertura.map((g) => g.titulo)).not.toContain("Errata");
+    expect(linhasDoResto(abnt, abnt, ligadasNoTrabalho([])).resto.abertura).toEqual([]);
+  });
+});
+
+describe("o ponto olha todas as linhas do assunto (decisão 4 da 17d-1)", () => {
+  it("uma linha do resto (a hifenização) põe o ponto em Página e texto", () => {
+    const r = escreverTodos(abnt, {}, "texto", [["hifenização", "sim"]]);
+    if (!r.ok) throw new Error(r.erro);
+    const modelo = comAjustes(abnt, r.ajustes);
+    const ligadas = ligadasNoTrabalho([]);
+    const lido = linhasDosAssuntos(abnt, modelo, { paginaDeTitulo: false });
+    // Só com as comuns, o ponto não via a mudança; com o resto, vê.
+    expect([...assuntosComMudanca(lido, escolhasDoTrabalho(abnt, r.ajustes))]).toEqual([]);
+    expect([...assuntosComMudanca(lido, escolhasDoTrabalho(abnt, r.ajustes), linhasDoResto(abnt, modelo, ligadas))]).toEqual(["pagina-e-texto"]);
+  });
+
+  it("uma Escolha do autor do resto (a de expressão) põe o ponto em Citações", () => {
+    const resto = escolhasDoResto(escolhasDoTrabalho(abnt, {}))[0];
+    const outra = resto.opcoes.find((o) => o !== resto.padrao)!;
+    const escolhas = escolhasDoTrabalho(abnt, { [resto.chave]: outra });
+    const lido = linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false });
+    expect([...assuntosComMudanca(lido, escolhas, linhasDoResto(abnt, abnt, ligadasNoTrabalho([])))]).toEqual(["citacoes"]);
+  });
+
+  it("uma linha da folha põe o ponto nela e na Abertura", () => {
+    const r = escreverTodos(abnt, {}, "abertura.sumario", [["níveis", "2 níveis"]]);
+    if (!r.ok) throw new Error(r.erro);
+    const modelo = comAjustes(abnt, r.ajustes);
+    const lido = linhasDosAssuntos(abnt, modelo, { paginaDeTitulo: false });
+    const doResto = linhasDoResto(abnt, modelo, ligadasNoTrabalho(capaEResumos));
+    const com = assuntosComMudanca(lido, escolhasDoTrabalho(abnt, r.ajustes), doResto);
+    expect([...com].sort()).toEqual(["abertura", "folha:abertura.sumario"]);
+  });
+});
+
+describe("a busca nos assuntos inteiros", () => {
+  const ligadas = ligadasNoTrabalho(capaEResumos);
+  const lido = linhasDosAssuntos(abnt, abnt, { paginaDeTitulo: false });
+  const doResto = linhasDoResto(abnt, abnt, ligadas);
+  const entradas = entradasDaBusca(lido, escolhasDoTrabalho(abnt, {}), false, doResto);
+  const caminho = (r: { caminho: string[] }) => r.caminho.join(" › ");
+
+  it("acha as linhas do resto, com o caminho: “Títulos › Nível 2 › Espaço antes”", () => {
+    expect(buscar("espaco antes", entradas).map(caminho)).toEqual(expect.arrayContaining(["Títulos › Nível 2 › Espaço antes", "Página e texto › Parágrafo › Espaço antes"]));
+    // A hifenização é do Texto: o Parágrafo a mostra, mas a casa dela é uma só.
+    expect(buscar("hifenizacao", entradas).map(caminho)).toEqual(["Página e texto › Texto › Hifenização"]);
+    expect(buscar("margens inverter", entradas).map(caminho)).toEqual(["Página e texto › Página › Margens, inverter no verso"]);
+  });
+
+  it("acha as linhas das folhas ligadas: “Abertura › Sumário › Título”; cada linha tem um lugar só", () => {
+    const achou = buscar("sumario titulo", entradas).filter((r) => caminho(r) === "Abertura › Sumário › Título");
+    expect(achou).toHaveLength(1);
+    expect(achou[0].assunto).toBe("folha:abertura.sumario");
+    // A linha que já está nas mais usadas (os níveis do sumário) não se repete na folha.
+    expect(buscar("sumario niveis", entradas).map(caminho)).toEqual(["Abertura › Sumário › Níveis"]);
+    expect(buscar("sumario niveis", entradas)[0].assunto).toBe("abertura");
+    // Uma parte da folha acrescenta o nome dela ao caminho.
+    expect(buscar("palavras-chave rotulo", entradas).map(caminho)[0]).toMatch(/^Abertura › Resumo › Palavras-chave › Rótulo/);
+  });
+
+  it("uma folha que o trabalho não liga não entra na busca", () => {
+    expect(buscar("errata", entradas)).toEqual([]);
+  });
+
+  it("acha todas as Escolhas do autor, as de expressão também", () => {
+    const todas = escolhasDoTrabalho(abnt, {});
+    const achou = buscar("grifo", entradasDaBusca(lido, todas, false, doResto));
+    expect(achou.length).toBeGreaterThan(0);
+    expect(achou.every((r) => r.tipo === "escolha")).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
 // A janela viva
 
 let raiz: Root;
@@ -143,7 +297,18 @@ afterEach(() => {
 });
 
 /** A janela com o estado que a tela do trabalho guarda: as escolhas do trabalho (ajustes) e o assunto aberto. */
-function abrir(opcoes: { assunto?: AssuntoDasConfiguracoes; focarNaBusca?: boolean; norma?: "abnt" | "apa"; aoFechar?: () => void; erroAoMudar?: string } = {}) {
+function abrir(
+  opcoes: {
+    assunto?: AssuntoDasConfiguracoes;
+    focarNaBusca?: boolean;
+    norma?: "abnt" | "apa";
+    aoFechar?: () => void;
+    erroAoMudar?: string;
+    blocos?: BlocoDaAbertura[];
+    tiposNoTexto?: string[];
+    aoEditarNaAbertura?: (bloco?: number) => void;
+  } = {},
+) {
   const base = opcoes.norma === "apa" ? apa : abnt;
   const perfil = carregarPerfil(opcoes.norma === "apa" ? "apa.txt" : "abnt.txt");
   const gravacoes: Array<[string, Escrita]> = [];
@@ -157,7 +322,9 @@ function abrir(opcoes: { assunto?: AssuntoDasConfiguracoes; focarNaBusca?: boole
       focarNaBusca: opcoes.focarNaBusca,
       aoTrocarAssunto: setAssunto,
       dados: { ...dadosVazios(), titulo: "Meu trabalho" },
-      abertura: aberturaVazia(),
+      abertura: { ...aberturaVazia(), blocos: opcoes.blocos ?? [] },
+      tiposNoTexto: opcoes.tiposNoTexto,
+      aoEditarNaAbertura: opcoes.aoEditarNaAbertura,
       nomeDaNorma: base.identificacao.nome,
       modelo: base,
       lerModelo: () => modelo,
@@ -182,7 +349,7 @@ function abrir(opcoes: { assunto?: AssuntoDasConfiguracoes; focarNaBusca?: boole
   return { gravacoes, aoFechar };
 }
 
-const aba = (id: string) => div.querySelector<HTMLButtonElement>(`#cfg-aba-${id}`)!;
+const aba = (id: string) => document.getElementById(`cfg-aba-${id}`) as HTMLButtonElement;
 const mudarSelect = (select: HTMLSelectElement, valor: string) =>
   act(() => {
     // O React escuta o evento de mudança; o jsdom só o dispara se o valor for posto pelo setter nativo.
@@ -312,7 +479,7 @@ describe("a janela aberta", () => {
 
   it("a busca procura em todos os assuntos e mostra o caminho; clicar nele abre o assunto", () => {
     abrir();
-    digitar(div.querySelector<HTMLInputElement>(".cfg-busca")!, "espaco");
+    digitar(div.querySelector<HTMLInputElement>(".cfg-busca")!, "xyzzy");
     expect(div.querySelector(".cfg-contagem")?.textContent).toMatch(/Nada encontrado/);
     digitar(div.querySelector<HTMLInputElement>(".cfg-busca")!, "tamanho");
     const caminhos = Array.from(div.querySelectorAll(".cfg-caminho")).map((b) => b.textContent);
@@ -330,7 +497,9 @@ describe("a janela aberta", () => {
     digitar(div.querySelector<HTMLInputElement>(".cfg-busca")!, "nivel 2");
     const caminhos = Array.from(div.querySelectorAll(".cfg-caminho")).map((b) => b.textContent);
     expect(caminhos).toEqual(["Títulos › Nível 2"]);
-    expect(div.querySelectorAll(".pc-linha")).toHaveLength(4);
+    // As quatro mais usadas e as outras do nível (o resto também se acha, mesmo com "Mostrar todas" fechado).
+    expect(div.querySelectorAll(".pc-linha").length).toBeGreaterThan(4);
+    expect(Array.from(div.querySelectorAll<HTMLElement>(".pc-linha")).map((l) => l.dataset.propriedade)).toEqual(expect.arrayContaining(["destaque", "posição", "tamanho", "página nova", "espaço antes"]));
   });
 
   it("Esc limpa a busca quando há texto nela; sem texto, fecha a janela", () => {
@@ -383,5 +552,120 @@ describe("a janela aberta", () => {
     );
     expect(aba("fora-da-norma").querySelector(".cfg-numero")?.textContent).toBe("1");
     expect(div.querySelector<HTMLOptionElement>('select.cfg-menu option[value="fora-da-norma"]')?.textContent).toBe("Fora da norma (1)");
+  });
+});
+
+describe("a janela aberta: “Mostrar todas” e as folhas da Abertura (17d-2)", () => {
+  const botaoTodas = () => div.querySelector<HTMLButtonElement>(".cfg-mostrar-todas");
+  const propriedades = () => Array.from(div.querySelectorAll<HTMLElement>(".pc-linha")).map((l) => l.dataset.propriedade);
+
+  it("Mais usadas não tem “Mostrar todas”; cada assunto tem, no fim, com o número de linhas", () => {
+    abrir();
+    expect(botaoTodas()).toBeNull();
+    act(() => aba("notas").click());
+    const n = contarLinhas(linhasDoResto(abnt, abnt, ligadasNoTrabalho([])).resto.notas);
+    expect(botaoTodas()?.textContent).toBe(`Mostrar todas (${n})`);
+    expect(botaoTodas()?.getAttribute("aria-expanded")).toBe("false");
+    expect(propriedades()).toEqual(["lugar das notas", "numeração das notas"]);
+  });
+
+  it("abre o resto ali mesmo, com o nome de cada elemento como título pequeno, e fecha de novo", () => {
+    abrir({ assunto: "notas" });
+    act(() => botaoTodas()!.click());
+    expect(botaoTodas()?.textContent).toBe("Mostrar só as mais usadas");
+    expect(botaoTodas()?.getAttribute("aria-expanded")).toBe("true");
+    expect(propriedades()).toEqual(expect.arrayContaining(["lugar das notas", "numeração das notas", "tamanho", "entrelinha"]));
+    expect(Array.from(div.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(["Nota de rodapé"]);
+    act(() => botaoTodas()!.click());
+    expect(propriedades()).toEqual(["lugar das notas", "numeração das notas"]);
+  });
+
+  it("o resto grava como as outras linhas: “Todos os iguais”, no elemento dela, nunca “só este”", () => {
+    const { gravacoes } = abrir({ assunto: "pagina-e-texto" });
+    act(() => botaoTodas()!.click());
+    const hifen = div.querySelector<HTMLButtonElement>('.pc-linha[data-propriedade="hifenização"] [role="switch"]')!;
+    act(() => hifen.click());
+    expect(gravacoes).toEqual([["texto", [["hifenização", "sim"]]]]);
+    expect(aba("pagina-e-texto").querySelector(".cfg-ponto")).not.toBeNull();
+  });
+
+  it("Citações: o resto traz as Escolhas do autor de expressão e a Citação longa", () => {
+    abrir({ assunto: "citacoes" });
+    const antes = div.querySelectorAll("fieldset.escolha").length;
+    act(() => botaoTodas()!.click());
+    expect(div.querySelectorAll("fieldset.escolha").length).toBeGreaterThan(antes);
+    expect(Array.from(div.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(["Escolhas do autor", "Citação longa"]);
+  });
+
+  it("o caminho de um resultado do resto abre o assunto já com “Mostrar todas” aberto", () => {
+    abrir();
+    digitar(div.querySelector<HTMLInputElement>(".cfg-busca")!, "hifenizacao");
+    act(() => div.querySelector<HTMLButtonElement>(".cfg-caminho")!.click());
+    expect(aba("pagina-e-texto").getAttribute("aria-selected")).toBe("true");
+    expect(botaoTodas()?.getAttribute("aria-expanded")).toBe("true");
+    expect(propriedades()).toContain("hifenização");
+  });
+
+  it("a Abertura mostra, recuadas embaixo dela, as folhas ligadas; as desligadas não aparecem", () => {
+    abrir({ blocos: capaEResumos });
+    // Fora da Abertura, a lista é a de sempre.
+    expect(div.querySelector(".cfg-folha")).toBeNull();
+    act(() => aba("abertura").click());
+    const folhas = Array.from(div.querySelectorAll(".cfg-folha")).map((b) => b.textContent);
+    expect(folhas).toEqual(["Capa", "Resumo", "Sumário"]);
+    // Elas ficam logo embaixo da Abertura.
+    const ordem = Array.from(div.querySelectorAll('[role="tablist"] [role="tab"]')).map((b) => b.id);
+    expect(ordem.slice(ordem.indexOf("cfg-aba-abertura"), ordem.indexOf("cfg-aba-abertura") + 4)).toEqual(["cfg-aba-abertura", "cfg-aba-folha:abertura.capa", "cfg-aba-folha:abertura.resumo", "cfg-aba-folha:abertura.sumario"]);
+    expect(aba("abertura").getAttribute("aria-expanded")).toBe("true");
+    // Outro assunto: as folhas se recolhem.
+    act(() => aba("titulos").click());
+    expect(div.querySelector(".cfg-folha")).toBeNull();
+  });
+
+  it("clicar numa folha abre as escolhas dela; “Editar na Abertura” leva ao bloco dela", () => {
+    const aoEditarNaAbertura = vi.fn();
+    abrir({ blocos: capaEResumos, assunto: "abertura", aoEditarNaAbertura });
+    act(() => aba("folha:abertura.sumario").click());
+    expect(aba("folha:abertura.sumario").getAttribute("aria-selected")).toBe("true");
+    expect(div.querySelector(".cfg-assunto-titulo")?.textContent).toBe("Sumário");
+    expect(propriedades()[0]).toBe("níveis");
+    expect(propriedades().length).toBeGreaterThan(5);
+    expect(botaoTodas()).toBeNull();
+    act(() => Array.from(div.querySelectorAll<HTMLButtonElement>(".cfg-assunto-cabeca .btn")).find((b) => b.textContent === "Editar na Abertura")!.click());
+    expect(aoEditarNaAbertura).toHaveBeenCalledWith(3);
+  });
+
+  it("a página da Abertura traz “Editar na Abertura” (no primeiro bloco) e, em “Mostrar todas”, o resto das folhas ligadas", () => {
+    const aoEditarNaAbertura = vi.fn();
+    abrir({ blocos: capaEResumos, assunto: "abertura", aoEditarNaAbertura, tiposNoTexto: ["glossario"] });
+    act(() => div.querySelector<HTMLButtonElement>(".cfg-abertura .btn")!.click());
+    expect(aoEditarNaAbertura).toHaveBeenCalledWith();
+    act(() => botaoTodas()!.click());
+    expect(Array.from(div.querySelectorAll(".cfg-resto-linhas .pc-secao-nome")).map((h) => h.textContent)).toEqual(expect.arrayContaining(["Capa", "Resumo", "Palavras-chave", "Sumário", "Glossário"]));
+  });
+
+  it("a folha com linha diferente do modelo leva o ponto, e a Abertura também", () => {
+    abrir({ blocos: capaEResumos, assunto: "folha:abertura.sumario" });
+    expect(aba("folha:abertura.sumario").querySelector(".cfg-ponto")).toBeNull();
+    const campo = div.querySelector<HTMLInputElement>('.pc-linha[data-propriedade="níveis"] input.pc-campo')!;
+    act(() => campo.focus());
+    digitar(campo, "2");
+    act(() => campo.blur());
+    expect(aba("folha:abertura.sumario").querySelector(".cfg-ponto")).not.toBeNull();
+    expect(aba("abertura").querySelector(".cfg-ponto")).not.toBeNull();
+    expect(aba("folha:abertura.capa").querySelector(".cfg-ponto")).toBeNull();
+  });
+
+  it("uma folha que já não está ligada volta para a Abertura", () => {
+    abrir({ assunto: "folha:abertura.errata", blocos: capaEResumos });
+    expect(div.querySelector('[role="tabpanel"]')?.getAttribute("aria-label")).toBe("Abertura");
+  });
+
+  it("as setas andam também pelas folhas, e o menu suspenso (1000 px) as traz recuadas", () => {
+    abrir({ blocos: capaEResumos, assunto: "abertura" });
+    apertar("ArrowDown", aba("abertura"));
+    expect(aba("folha:abertura.capa").getAttribute("aria-selected")).toBe("true");
+    const opcoes = Array.from(div.querySelectorAll<HTMLOptionElement>(".cfg-menu option")).map((o) => o.textContent);
+    expect(opcoes).toEqual(expect.arrayContaining(["\u00A0\u00A0\u00A0Capa", "\u00A0\u00A0\u00A0Sumário"]));
   });
 });

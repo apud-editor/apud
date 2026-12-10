@@ -16,12 +16,10 @@ import { comFaixas, copiaDasFaixas, ehFolhaEmFaixas, nomeDaPeca } from "./pecas"
  * Um bloco da abertura, uma peça de uma folha dela (capa, folha de rosto,
  * página de título) ou o cabeçalho das páginas (a linha do título curto, no
  * alto da página de título: o painel mostra Página › Cabeçalho, que não tem
- * "só este").
+ * "só este"). A página (as margens, o número) não é um lugar do painel desde
+ * a 17d-2: Modelo › Página e numeração… abre a janela de configurações.
  */
-export type LugarNaAbertura = { tipo: "bloco"; bloco: number } | { tipo: "peça"; bloco: number; faixa: NomeDaFaixa; peca: number } | { tipo: "cabeçalho" } | { tipo: "página" };
-
-/** O elemento da página (etapa 3k-2: Modelo › Página e numeração…): o painel mostra a página, o número, as duas partes da numeração e o cabeçalho. */
-export const ELEMENTO_DA_PAGINA = "pagina";
+export type LugarNaAbertura = { tipo: "bloco"; bloco: number } | { tipo: "peça"; bloco: number; faixa: NomeDaFaixa; peca: number } | { tipo: "cabeçalho" };
 
 /** O elemento da linha do cabeçalho. */
 export const ELEMENTO_DO_CABECALHO = "pagina.cabecalho";
@@ -41,7 +39,6 @@ export interface AlvoNaAbertura {
  */
 export function alvoNaAbertura(abertura: Abertura, modelo: ModeloResolvido, lugar: LugarNaAbertura, dados?: DadosDoTrabalho): AlvoNaAbertura | null {
   if (lugar.tipo === "cabeçalho") return { elemento: ELEMENTO_DO_CABECALHO, nome: "Cabeçalho", frase: "o cabeçalho" };
-  if (lugar.tipo === "página") return { elemento: ELEMENTO_DA_PAGINA, nome: "Página e numeração", frase: "a página" };
   const b = abertura.blocos[lugar.bloco];
   if (!b) return null;
   if (lugar.tipo === "bloco") {
@@ -62,7 +59,7 @@ function comExcecoes<T extends { excecoes?: Excecoes }>(x: T, excecoes: Excecoes
 
 /** A abertura com as exceções do lugar trocadas (undefined: sem exceção). Lugar que não existe, ou o cabeçalho (sem "só este"): a mesma abertura. */
 export function aberturaComExcecoes(abertura: Abertura, modelo: ModeloResolvido, lugar: LugarNaAbertura, excecoes: Excecoes | undefined, dados?: DadosDoTrabalho): Abertura {
-  if (lugar.tipo === "cabeçalho" || lugar.tipo === "página") return abertura;
+  if (lugar.tipo === "cabeçalho") return abertura;
   const b = abertura.blocos[lugar.bloco];
   if (!b) return abertura;
   let novo = b;

@@ -2934,6 +2934,71 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   gap: var(--esp-2);
   margin: 0;
 }
+/* Uma folha ligada na Abertura: recuada embaixo de "Abertura" na lista. */
+.cfg-assunto.cfg-folha {
+  margin-left: var(--esp-14);
+  padding: var(--esp-5) var(--esp-10);
+  font-size: var(--letra-13-5);
+}
+.cfg-assunto-cabeca {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-12);
+}
+/* "Mostrar todas (N)": no fim do assunto, abre o resto ali mesmo. */
+.cfg-resto {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-8);
+  margin-top: var(--esp-6);
+  padding-top: var(--esp-10);
+  border-top: 1px solid var(--borda);
+}
+.cfg-mostrar-todas {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--esp-6);
+  padding: var(--esp-4) var(--esp-6);
+  margin-left: calc(var(--esp-6) * -1);
+  border: 0;
+  border-radius: var(--canto-6);
+  background: none;
+  color: var(--destaque-escuro);
+  font-size: var(--letra-13-5);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cfg-mostrar-todas::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s;
+}
+.cfg-mostrar-todas[aria-expanded="true"]::before {
+  transform: rotate(45deg);
+}
+.cfg-mostrar-todas:hover {
+  background: var(--hov);
+}
+.cfg-mostrar-todas:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 1px;
+}
+.cfg-resto-linhas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--esp-6);
+}
+@media (prefers-reduced-motion: reduce) {
+  .cfg-mostrar-todas::before {
+    transition: none;
+  }
+}
 .cfg-contagem {
   margin: 0;
 }
@@ -5389,6 +5454,13 @@ body.arrastando-bloco * {
   padding-top: var(--esp-10);
   border-top: 1px solid var(--borda);
   font-size: var(--letra-13);
+  font-weight: 700;
+}
+/* O nome da aba, como título pequeno, quando o painel não tem abas (item 8 da revisão). */
+.pc-grupo-aba {
+  margin: var(--esp-12) 0 var(--esp-2);
+  color: var(--tinta-suave);
+  font-size: var(--letra-11-5);
   font-weight: 700;
 }
 .pc-secao-nome {

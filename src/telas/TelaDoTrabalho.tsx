@@ -236,10 +236,10 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     setConfiguracoes(null);
     requestAnimationFrame(() => comandos.current?.devolverOCursor());
   };
-  /** "Editar na Abertura": fecha a janela e abre a Abertura no texto, no primeiro bloco. */
-  const editarNaAbertura = () => {
+  /** "Editar na Abertura": fecha a janela e abre a Abertura no texto, no bloco pedido (a folha aberta na lista) ou no primeiro. */
+  const editarNaAbertura = (bloco = 0) => {
     setConfiguracoes(null);
-    requestAnimationFrame(() => setPedidoDeIr({ bloco: 0, n: Date.now() }));
+    requestAnimationFrame(() => setPedidoDeIr({ bloco, n: Date.now() }));
   };
   const avisarTitulos = () => titulos.mudar(lerNorma.current().modelo, dados.current.tipo, modeloAtual.current);
   if (!titulos.modelo) avisarTitulos();
@@ -875,7 +875,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
     if (!alvo) return null;
     const l = lugarNaAbertura;
     return {
-      chave: l.tipo === "cabeçalho" || l.tipo === "página" ? `abertura:${l.tipo}:${alvo.elemento}` : `abertura:${l.tipo}:${l.bloco}:${l.tipo === "peça" ? `${l.faixa}:${l.peca}` : ""}:${alvo.elemento}`,
+      chave: l.tipo === "cabeçalho" ? `abertura:${l.tipo}:${alvo.elemento}` : `abertura:${l.tipo}:${l.bloco}:${l.tipo === "peça" ? `${l.faixa}:${l.peca}` : ""}:${alvo.elemento}`,
       ...alvo,
       escreverExcecoes: (ex) => mudarAbertura((a) => aberturaComExcecoes(a, lerNorma.current().modelo, l, ex, dados.current), true),
     };
@@ -1063,7 +1063,6 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
               aoExportar: abrirExportar,
               aoAbrirConfiguracoes: (assunto, buscar = false) => setConfiguracoes({ assunto, buscar }),
               aoAdicionarAAbertura: () => setPedidoDeAdicionar((n) => n + 1),
-              aoAbrirPagina: () => abrirPainelDaAbertura({ tipo: "página" }, "todos"),
               aoEscolherTema,
               aoTrocarNorma: trocarNorma,
               aoAlternarPainel: alternarPainel,
@@ -1420,6 +1419,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
             return { fora: foraDaNormaNoTrabalho(modeloAtual.current, lerNorma.current().modelo, documento), documento };
           }}
           aoIrAoBloco={irAoBloco}
+          tiposNoTexto={lerDocumento.current().blocos.map((b) => b.tipo)}
           aoEditarNaAbertura={editarNaAbertura}
           aoFechar={fecharConfiguracoes}
         />

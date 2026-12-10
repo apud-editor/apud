@@ -6,10 +6,13 @@
 // o que as faculdades e os professores mais pedem diferente da norma pura, e o que a pessoa vem conferir mesmo quando a
 // norma fixa. Uma linha que o modelo do trabalho não usa não aparece (a página de título só existe em alguns modelos).
 
-import type { EscolhaDoAutor } from "../referencias/escolhas";
+import type { BlocoDaAbertura } from "../documento/modelo";
 import { linhasNaTela } from "../editor/painel-controles";
+import { ELEMENTO_DA_ABERTURA } from "../forma/abertura";
 import { ABAS, painelDoElemento, type LinhaDoPainel, type SecaoDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
+import type { EscolhaDoAutor } from "../referencias/escolhas";
+import { nomeNoIndice } from "./editor-de-modelo";
 
 export type AssuntoDasConfiguracoes =
   | "trabalho"
@@ -22,7 +25,17 @@ export type AssuntoDasConfiguracoes =
   | "notas"
   | "referencias"
   | "fora-da-norma"
-  | "dados";
+  | "dados"
+  | FolhaDaLista;
+
+/**
+ * Uma folha ligada na Abertura (17d-2): a lista a mostra recuada embaixo de "Abertura", e cada uma abre as escolhas
+ * dela. O que vem depois de "folha:" é o elemento ("folha:abertura.capa").
+ */
+export type FolhaDaLista = `folha:${string}`;
+export const ehFolha = (a: AssuntoDasConfiguracoes): a is FolhaDaLista => a.startsWith("folha:");
+export const idDaFolha = (elemento: string): FolhaDaLista => `folha:${elemento}`;
+export const elementoDaFolha = (a: FolhaDaLista) => a.slice("folha:".length);
 
 export interface Assunto {
   id: AssuntoDasConfiguracoes;
@@ -46,7 +59,7 @@ export const ASSUNTOS: readonly Assunto[] = [
   { id: "dados", nome: "Dados do trabalho", embaixo: true },
 ];
 
-export const nomeDoAssunto = (id: AssuntoDasConfiguracoes) => ASSUNTOS.find((a) => a.id === id)!.nome;
+export const nomeDoAssunto = (id: AssuntoDasConfiguracoes): string => (ehFolha(id) ? nomeNoIndice(elementoDaFolha(id)) : ASSUNTOS.find((a) => a.id === id)!.nome);
 
 /** Os assuntos que têm linhas do painel (os outros têm um conteúdo só deles). */
 export type AssuntoComLinhas = "pagina-e-texto" | "titulos" | "abertura" | "citacoes" | "ilustracoes" | "notas" | "referencias";
@@ -103,6 +116,8 @@ export interface GrupoLido {
   /** Muda de um grupo para outro (para a chave do React). */
   chave: string;
   titulo?: string;
+  /** O elemento de que este grupo é uma parte, quando o título é o da parte ("Palavras-chave", do Resumo): entra no caminho da busca. */
+  de?: string;
   secao: SecaoDoPainel;
   linhas: LinhaDoPainel[];
 }
@@ -137,15 +152,141 @@ export function linhasDosAssuntos(base: ModeloResolvido, modelo: ModeloResolvido
   return lido;
 }
 
+// ---------------------------------------------------------------------------
+// "Mostrar todas": o resto de cada assunto (17d-2)
+
+/**
+ * Os elementos de cada assunto (o índice A a G do Editor de modelo, seção 5.5 da revisão), cada um com o nome que aparece
+ * como título pequeno quando "Mostrar todas" abre o resto. A Abertura é à parte (as folhas ligadas, `folhasLigadas`); a Citação
+ * longa mora em Citações (decisão 1 da 17d-1). As regras de citação do painel e as palavras de cada idioma ficam só no Editor de modelo.
+ */
+const ELEMENTOS_DO_RESTO: Record<Exclude<AssuntoComLinhas, "abertura">, readonly { elemento: string; titulo: string }[]> = {
+  "pagina-e-texto": [
+    { elemento: "texto", titulo: "Texto" },
+    { elemento: "paragrafo", titulo: "Parágrafo" },
+    // A página traz junto o número, as duas partes da numeração e o cabeçalho (as seções dela no painel).
+    { elemento: "pagina", titulo: "Página" },
+    { elemento: "listas", titulo: "Listas" },
+  ],
+  titulos: [
+    ...[1, 2, 3, 4, 5].map((n) => ({ elemento: `titulos.nivel${n}`, titulo: `Nível ${n}` })),
+    { elemento: "titulos.repetido", titulo: "Título repetido no começo" },
+  ],
+  citacoes: [{ elemento: "citacaoLonga", titulo: "Citação longa" }],
+  ilustracoes: [
+    { elemento: "ilustracoes.figura", titulo: "Figura" },
+    { elemento: "ilustracoes.tabela", titulo: "Tabela" },
+    { elemento: "ilustracoes.tabela.quadro", titulo: "Quadro" },
+  ],
+  notas: [{ elemento: "nota", titulo: "Nota de rodapé" }],
+  referencias: [{ elemento: "referencias", titulo: "Lista de referências" }],
+};
+
+/** A identificação e a fonte da figura valem para a figura, a tabela e o quadro: aparecem uma vez só (na Figura). */
+const PARTES_DE_TODAS_AS_ILUSTRACOES = new Set(["ilustracoes.identificacao", "ilustracoes.fonte"]);
+
+/** As linhas que já estão nas "mais usadas" (elemento e propriedade): o resto não as repete. */
+const CHAVES_COMUNS = new Set(Object.values(LINHAS_COMUNS).flatMap((grupos) => grupos.flatMap((g) => g.linhas.map((l) => `${g.elemento}/${l}`))));
+const ehComum = (elemento: string, propriedade: string) => CHAVES_COMUNS.has(`${elemento}/${propriedade}`);
+
+/**
+ * As linhas de um elemento do painel, uma parte por seção dele. No "resto", sem as comuns; na folha da Abertura ("tudo"),
+ * todas, as comuns primeiro. Sem o elemento no modelo (ou sem linha nenhuma), nada.
+ */
+function lerElemento(base: ModeloResolvido, modelo: ModeloResolvido, elemento: string, titulo: string, como: "resto" | "tudo", pular?: ReadonlySet<string>): GrupoLido[] {
+  let secoes: SecaoDoPainel[];
+  try {
+    secoes = painelDoElemento(base, modelo, elemento).secoes;
+  } catch {
+    return [];
+  }
+  return secoes.flatMap((secao, i) => {
+    if (i > 0 && pular?.has(secao.elemento)) return [];
+    // O Parágrafo mostra a fonte, o tamanho e a hifenização do Texto (valem para o texto todo): a casa delas é o Texto, e só ela as mostra.
+    const todas = ABAS.flatMap((a) => secao.abas[a]).filter((l) => !(l.doTrabalho && l.todosEm !== secao.elemento));
+    const comum = (l: LinhaDoPainel) => ehComum(secao.elemento, l.propriedade);
+    const linhas = como === "resto" ? todas.filter((l) => !comum(l)) : [...todas.filter(comum), ...todas.filter((l) => !comum(l))];
+    if (linhas.length === 0) return [];
+    return [{ chave: `${elemento}/${secao.elemento}`, titulo: i === 0 ? titulo : secao.nome, ...(i === 0 ? {} : { de: titulo }), secao, linhas }];
+  });
+}
+
+/** As folhas ligadas no trabalho (a Abertura) e as partes que vêm depois do texto, pelo elemento, na ordem em que aparecem. */
+export interface LigadasNoTrabalho {
+  folhas: string[];
+  depois: string[];
+}
+
+/** O elemento do painel de cada parte que vem depois do texto (o apêndice, o anexo, o glossário e o índice remissivo). */
+const ELEMENTO_DEPOIS_DO_TEXTO: Record<string, string> = { glossario: "depois.glossario", apendice: "depois.apendice", anexo: "depois.anexo", indice: "depois.indice" };
+
+/** O que o trabalho liga: um elemento por folha (os resumos de vários idiomas são uma folha só) e cada parte depois do texto que ele usa. */
+export function ligadasNoTrabalho(blocosDaAbertura: readonly BlocoDaAbertura[], tiposNoTexto: Iterable<string> = []): LigadasNoTrabalho {
+  const folhas = [...new Set(blocosDaAbertura.map((b) => ELEMENTO_DA_ABERTURA[b.tipo]).filter((e): e is string => !!e))];
+  const usados = new Set(tiposNoTexto);
+  return { folhas, depois: Object.entries(ELEMENTO_DEPOIS_DO_TEXTO).filter(([tipo]) => usados.has(tipo)).map(([, e]) => e) };
+}
+
+/** Uma folha ligada, com todas as escolhas dela. Sem nenhuma linha (a página em branco), ela não vai para a lista. */
+export interface FolhaLida {
+  id: FolhaDaLista;
+  elemento: string;
+  nome: string;
+  grupos: GrupoLido[];
+}
+
+export interface ConteudoDoResto {
+  /** O que "Mostrar todas" abre em cada assunto: as linhas que não estão nas mais usadas. */
+  resto: Record<AssuntoComLinhas, GrupoLido[]>;
+  /** As folhas ligadas na Abertura, com todas as linhas (as mais usadas primeiro). */
+  folhas: FolhaLida[];
+}
+
+/** Lê o resto de cada assunto e as folhas da Abertura: `base` é o modelo sem as escolhas do trabalho, `modelo` o que vale. */
+export function linhasDoResto(base: ModeloResolvido, modelo: ModeloResolvido, ligadas: LigadasNoTrabalho): ConteudoDoResto {
+  const resto = {} as Record<AssuntoComLinhas, GrupoLido[]>;
+  for (const [assunto, itens] of Object.entries(ELEMENTOS_DO_RESTO) as [Exclude<AssuntoComLinhas, "abertura">, (typeof ELEMENTOS_DO_RESTO)[keyof typeof ELEMENTOS_DO_RESTO]][]) {
+    resto[assunto] = itens.flatMap((item, i) => lerElemento(base, modelo, item.elemento, item.titulo, "resto", i > 0 ? PARTES_DE_TODAS_AS_ILUSTRACOES : undefined));
+  }
+  const folhas: FolhaLida[] = ligadas.folhas.flatMap((elemento) => {
+    const nome = nomeNoIndice(elemento);
+    const grupos = lerElemento(base, modelo, elemento, nome, "tudo");
+    return grupos.length ? [{ id: idDaFolha(elemento), elemento, nome, grupos }] : [];
+  });
+  // Na Abertura, o resto é o das folhas ligadas e o das partes depois do texto: as folhas inteiras ficam na lista, e aqui só o que sobra.
+  resto.abertura = [...ligadas.folhas, ...ligadas.depois].flatMap((elemento) => lerElemento(base, modelo, elemento, nomeNoIndice(elemento), "resto"));
+  return { resto, folhas };
+}
+
+/** Quantas linhas "Mostrar todas" abre num assunto (as da tela: na APA, a fonte e o tamanho são uma linha só). */
+export const contarLinhas = (grupos: readonly GrupoLido[]) => grupos.reduce((n, g) => n + linhasNaTela(g.linhas).length, 0);
+
+/** As Escolhas do autor que ficam para "Mostrar todas" (as de expressão: grifo, tradução, citação de citação, sigla...). */
+export const escolhasDoResto = (escolhas: readonly EscolhaDoAutor[]) => escolhas.filter((e) => !ESCOLHAS_COMUNS.includes(e.chave));
+
 /** A linha foi escolhida neste trabalho (o selo "Deste trabalho"): é o que o ponto do assunto avisa. */
 export const linhaMudou = (l: LinhaDoPainel) => l.origem === "este trabalho";
 export const escolhaMudou = (e: EscolhaDoAutor) => e.atual !== e.padrao;
 
-/** Os assuntos em que alguma linha está diferente do modelo (o "o que eu mexi?"). */
-export function assuntosComMudanca(lido: Record<AssuntoComLinhas, GrupoLido[]>, escolhas: readonly EscolhaDoAutor[]): Set<AssuntoDasConfiguracoes> {
+/**
+ * Os assuntos em que alguma linha está diferente do modelo (o "o que eu mexi?"). Olha todas as linhas do assunto, e não só as
+ * comuns (17d-2): as do resto, todas as Escolhas do autor e, na Abertura, as de cada folha ligada (que também ganha o ponto dela).
+ */
+export function assuntosComMudanca(
+  lido: Record<AssuntoComLinhas, GrupoLido[]>,
+  escolhas: readonly EscolhaDoAutor[],
+  doResto?: ConteudoDoResto,
+): Set<AssuntoDasConfiguracoes> {
   const saida = new Set<AssuntoDasConfiguracoes>();
-  for (const assunto of ASSUNTOS_COM_LINHAS) if (lido[assunto].some((g) => g.linhas.some(linhaMudou))) saida.add(assunto);
-  if (escolhasComuns(escolhas).some(escolhaMudou)) saida.add("citacoes");
+  const mudou = (grupos: readonly GrupoLido[]) => grupos.some((g) => g.linhas.some(linhaMudou));
+  for (const assunto of ASSUNTOS_COM_LINHAS) if (mudou(lido[assunto]) || (doResto && mudou(doResto.resto[assunto]))) saida.add(assunto);
+  if (escolhas.some(escolhaMudou)) saida.add("citacoes");
+  for (const folha of doResto?.folhas ?? []) {
+    if (mudou(folha.grupos)) {
+      saida.add(folha.id);
+      saida.add("abertura");
+    }
+  }
   return saida;
 }
 
@@ -154,7 +295,7 @@ export function assuntosComMudanca(lido: Record<AssuntoComLinhas, GrupoLido[]>, 
 
 /** O que a busca acha: uma linha do painel, uma Escolha do autor ou um assunto inteiro (os que só têm conteúdo próprio). */
 export type ResultadoDaBusca =
-  | { tipo: "linha"; assunto: AssuntoComLinhas; caminho: string[]; grupo: GrupoLido; linha: LinhaDoPainel }
+  | { tipo: "linha"; assunto: AssuntoComLinhas | FolhaDaLista; caminho: string[]; grupo: GrupoLido; linha: LinhaDoPainel }
   | { tipo: "escolha"; assunto: "citacoes"; caminho: string[]; escolha: EscolhaDoAutor }
   | { tipo: "assunto"; assunto: AssuntoDasConfiguracoes; caminho: string[] };
 
@@ -170,18 +311,35 @@ export const paraBuscar = (t: string) =>
 /** O que se acha em "Trabalho" (não são linhas do painel). */
 const DO_TRABALHO = ["Tipo de trabalho", "Modelo", "Idioma do trabalho", "Versão sem identificação"];
 
-/** Todas as coisas que a busca procura, cada uma com o caminho que mostra ("Títulos › Nível 2 › Posição"). */
-export function entradasDaBusca(lido: Record<AssuntoComLinhas, GrupoLido[]>, escolhas: readonly EscolhaDoAutor[], temForaDaNorma: boolean): ResultadoDaBusca[] {
+/**
+ * Todas as coisas que a busca procura, cada uma com o caminho que mostra ("Títulos › Nível 2 › Posição"): as linhas comuns, o
+ * resto de cada assunto (mesmo fechado), todas as Escolhas do autor e as linhas de cada folha da Abertura ("Abertura › Capa ›
+ * Peças do topo"). Cada linha tem um lugar só: as da folha que as mais usadas já trazem ficam nas mais usadas.
+ */
+export function entradasDaBusca(
+  lido: Record<AssuntoComLinhas, GrupoLido[]>,
+  escolhas: readonly EscolhaDoAutor[],
+  temForaDaNorma: boolean,
+  doResto?: ConteudoDoResto,
+): ResultadoDaBusca[] {
   const saida: ResultadoDaBusca[] = [];
   for (const nome of DO_TRABALHO) saida.push({ tipo: "assunto", assunto: "trabalho", caminho: ["Trabalho", nome] });
+  const daLinha = (assunto: AssuntoComLinhas | FolhaDaLista, grupo: GrupoLido) => {
+    const nomeAssunto = nomeDoAssunto(assunto);
+    // Numa folha, o nome dela já é o do assunto; uma parte dela (as palavras-chave do resumo) acrescenta o seu.
+    const antes = ehFolha(assunto) ? ["Abertura", nomeAssunto, ...(grupo.de ? [grupo.titulo ?? ""] : [])] : [nomeAssunto, ...(grupo.titulo ? [grupo.titulo] : [])];
+    for (const t of linhasNaTela(grupo.linhas)) saida.push({ tipo: "linha", assunto, caminho: [...antes, t.rotulo], grupo, linha: t.linha });
+  };
+  const escolhasOrdenadas = [...escolhasComuns(escolhas), ...escolhasDoResto(escolhas)];
   for (const assunto of ASSUNTOS_COM_LINHAS) {
     const doAssunto = nomeDoAssunto(assunto);
-    if (assunto === "citacoes") for (const e of escolhasComuns(escolhas)) saida.push({ tipo: "escolha", assunto, caminho: [doAssunto, e.nome], escolha: e });
-    for (const grupo of lido[assunto]) {
-      for (const t of linhasNaTela(grupo.linhas)) {
-        saida.push({ tipo: "linha", assunto, caminho: [doAssunto, ...(grupo.titulo ? [grupo.titulo] : []), t.rotulo], grupo, linha: t.linha });
-      }
-    }
+    if (assunto === "citacoes") for (const e of escolhasOrdenadas) saida.push({ tipo: "escolha", assunto, caminho: [doAssunto, e.nome], escolha: e });
+    for (const grupo of lido[assunto]) daLinha(assunto, grupo);
+    // A Abertura: o resto fica nas folhas (abaixo), para cada linha aparecer uma vez só.
+    if (assunto !== "abertura") for (const grupo of doResto?.resto[assunto] ?? []) daLinha(assunto, grupo);
+  }
+  for (const folha of doResto?.folhas ?? []) {
+    for (const grupo of folha.grupos) daLinha(folha.id, { ...grupo, linhas: grupo.linhas.filter((l) => !ehComum(grupo.secao.elemento, l.propriedade)) });
   }
   if (temForaDaNorma) saida.push({ tipo: "assunto", assunto: "fora-da-norma", caminho: ["Fora da norma"] });
   saida.push({ tipo: "assunto", assunto: "dados", caminho: ["Dados do trabalho"] });

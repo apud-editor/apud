@@ -37,7 +37,6 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 
 3. **Só um nível de pastas**, como a decisão 14 pedia (4b). A lista geral mostra só os trabalhos fora das pastas. Ver no uso se faz falta mais de um nível.
 4. **No Editor de modelo, o aviso de norma no alto do painel e o da linha repetem a mesma frase** (4b-6a). Ver se fica só um.
-5. **O painel da página tem cinco seções numa coluna só** (3k-2). Se ficar comprido, a revisão de usabilidade julga se a página merece um lugar próprio, como a "Configuração da página" do Word.
 6. **A barra da tabela tem muitos controles** (3l-2). Abaixo de 1180 px, os botões ficam só com o ícone; a 1000 px, ela cabe em duas linhas. Ver se parte dela vai para um menu "⋯" (por exemplo, "Fio embaixo" e "Primeira linha é o cabeçalho").
 7. **Do jeito de escrever** (3m-2 e 3m-3), para a revisão de usabilidade julgar:
    - o aviso das exceções flutua no pé da tela, por cima do texto, e some em 10 s (a 17c subiu o aviso de 24 para 40 px, para não ficar por cima da barra de status);
@@ -46,7 +45,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - a faixa "No PDF: …" da barra fica cortada a 1000 px quando o nome do estilo é longo;
    - o Enter no fim de uma citação ou de um título com texto cria um parágrafo novo, que pode deixar uma linha vazia antes do parágrafo de baixo (o Alt+Enter vai direto a ele).
 8. **O modo foco e a contagem, vistos no uso** (17c): o esmaecer é por bloco de cima (uma tabela ou uma lista longa é um bloco só); ver se faz falta por parágrafo dentro da lista. A janela da contagem não separa as palavras da Abertura (só os resumos). Ver se faz falta contar as palavras de um "só este".
-9. **A janela de configurações, o que falta** (17d-1; a 17d-2 completa): o "Mostrar todas (N)" de cada assunto (as linhas que não estão nas mais usadas, cada elemento com o nome como título pequeno), as folhas ligadas da Abertura recuadas na lista, a página saindo do painel (a pendência 5: Modelo › "Página e numeração…" passa a abrir a janela em "Página e texto") e as abas do painel (item 8 da revisão). Ver no uso: clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes.
+9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
