@@ -46,6 +46,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - a faixa "No PDF: …" da barra fica cortada a 1000 px quando o nome do estilo é longo;
    - o Enter no fim de uma citação ou de um título com texto cria um parágrafo novo, que pode deixar uma linha vazia antes do parágrafo de baixo (o Alt+Enter vai direto a ele).
 8. **O modo foco e a contagem, vistos no uso** (17c): o esmaecer é por bloco de cima (uma tabela ou uma lista longa é um bloco só); ver se faz falta por parágrafo dentro da lista. A janela da contagem não separa as palavras da Abertura (só os resumos). Ver se faz falta contar as palavras de um "só este".
+9. **A janela de configurações, o que falta** (17d-1; a 17d-2 completa): o "Mostrar todas (N)" de cada assunto (as linhas que não estão nas mais usadas, cada elemento com o nome como título pequeno), as folhas ligadas da Abertura recuadas na lista, a página saindo do painel (a pendência 5: Modelo › "Página e numeração…" passa a abrir a janela em "Página e texto") e as abas do painel (item 8 da revisão). Ver no uso: clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes.
 
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):

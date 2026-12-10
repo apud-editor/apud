@@ -91,6 +91,12 @@ describe("as listas com valores comuns e o Personalizar… (4b-5)", () => {
     expect(porLinha("paragrafo").find((l) => l.propriedade === "entrelinha")?.controle).toBe("espaçamento");
   });
 
+  it("17d-1: a quantidade vira lista de 1 a 5 com a palavra do tipo, e “sem limite” só onde o tipo aceita", () => {
+    const niveis = { controle: "quantidade" as const, propriedade: "níveis", tipo: "um número de níveis, como “3 níveis”" };
+    expect(valoresComuns(niveis)).toEqual(["1 nível", "2 níveis", "3 níveis", "4 níveis", "5 níveis"]);
+    expect(valoresComuns({ ...niveis, tipo: "um número de níveis, como “3 níveis”, ou “sem limite”" })).toContain("sem limite");
+  });
+
   it("a lista de recuo traz “como no texto” só onde o tipo aceita", () => {
     const recuoComTexto = { controle: "medida" as const, propriedade: "recuo dos parágrafos seguintes", tipo: "uma medida em cm, “nenhum” ou “como no texto”" };
     const recuoSimples = { controle: "medida" as const, propriedade: "recuo à esquerda", tipo: "uma medida em cm" };

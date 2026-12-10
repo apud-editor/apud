@@ -20,4 +20,6 @@ export interface ComandosDoEditor {
   textoSemNada: () => boolean;
   /** Leva o cursor ao bloco número `indice` do texto e o põe no meio da tela. */
   irParaBloco: (indice: number) => void;
+  /** Devolve o cursor ao texto, onde estava (fechar uma janela: o Esc das Configurações, 17d-1). */
+  devolverOCursor: () => void;
 }

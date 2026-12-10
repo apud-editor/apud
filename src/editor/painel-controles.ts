@@ -8,7 +8,7 @@ import { mudarSoEste, tirarExcecao } from "../modelos/excecoes";
 import { valorEfetivo } from "../modelos/herdar";
 import type { ControleDaLinha, LinhaDoPainel, SecaoDoPainel } from "../modelos/painel";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { SOB_O_TEXTO_DA_ALINEA } from "../modelos/valores";
+import { NA_MARGEM, SEM_LIMITE, SOB_O_TEXTO_DA_ALINEA } from "../modelos/valores";
 import { alternarDestaque, FONTES_DO_TRABALHO, type Escrita, type ParteDoDestaque } from "./janelinha";
 
 export type ModoDoPainel = "todos" | "este";
@@ -38,21 +38,27 @@ export function completarValor(l: LinhaDoPainel, escrito: string): string {
 }
 
 /** Os valores que a lista de uma linha de medida ou de espaço traz (4b-5, decisão 18); o resto é do "Personalizar…". */
-export type FamiliaDaLista = "espaço" | "recuo" | "tamanho";
+export type FamiliaDaLista = "espaço" | "recuo" | "tamanho" | "distância" | "quantidade";
 
 export const VALORES_COMUNS: Record<FamiliaDaLista, readonly string[]> = {
   espaço: ["nenhuma", "meia linha", "1 linha", "1,5 linha", "2 linhas", "3 linhas", "6 pt", "12 pt"],
   recuo: ["nenhum", "0,63 cm", "1,25 cm", "1,27 cm", "2 cm", "4 cm"],
   tamanho: ["9 pt", "10 pt", "10,5 pt", "11 pt", "12 pt", "14 pt"],
+  // As margens e as outras distâncias em cm, como a lista de margens do Word.
+  distância: ["1 cm", "1,5 cm", "2 cm", "2,5 cm", "3 cm", "4 cm"],
+  // A quantidade ("3 níveis") não tem lista fixa: valoresComuns monta de 1 a 5 com a palavra do tipo.
+  quantidade: [],
 };
 
 /** A que família de valores comuns a linha pertence, se pertence a alguma: pelo tipo que o modelo aceita. */
 export function familiaDaLista(l: Pick<LinhaDoPainel, "controle" | "tipo" | "propriedade">): FamiliaDaLista | null {
   // O espaço troca de controle com o valor (linhas são uma quantidade; pontos, uma medida): a família é a mesma.
   if ((l.controle === "quantidade" || l.controle === "medida") && l.tipo.includes("meia linha")) return "espaço";
+  if (l.controle === "quantidade" && /^um número de [^,]+, como “/.test(l.tipo)) return "quantidade";
   if (l.controle !== "medida") return null;
   if (l.propriedade.startsWith("recuo") && l.tipo.startsWith("uma medida em cm")) return "recuo";
   if (l.propriedade === "tamanho" && l.tipo.startsWith("uma medida em pt")) return "tamanho";
+  if (l.tipo.startsWith("uma medida em cm")) return "distância";
   return null;
 }
 
@@ -60,7 +66,12 @@ export function familiaDaLista(l: Pick<LinhaDoPainel, "controle" | "tipo" | "pro
 export function valoresComuns(l: Pick<LinhaDoPainel, "controle" | "tipo" | "propriedade">): readonly string[] | null {
   const familia = familiaDaLista(l);
   if (!familia) return null;
-  const extras = familia === "recuo" ? ["como no texto", "como no estilo", SOB_O_TEXTO_DA_ALINEA].filter((e) => l.tipo.includes(`“${e}”`)) : [];
+  if (familia === "quantidade") {
+    const plural = /^um número de ([^,]+)/.exec(l.tipo)![1];
+    const sem = l.tipo.includes(`“${SEM_LIMITE}”`) ? [SEM_LIMITE] : [];
+    return [1, 2, 3, 4, 5].map((n) => `${n} ${n === 1 ? singular(plural) : plural}`).concat(sem);
+  }
+  const extras = familia === "recuo" || familia === "distância" ? ["como no texto", "como no estilo", SOB_O_TEXTO_DA_ALINEA, NA_MARGEM].filter((e) => l.tipo.includes(`“${e}”`)) : [];
   return [...VALORES_COMUNS[familia], ...extras];
 }
 
@@ -176,10 +187,20 @@ export function secoesDaAba(secoes: readonly SecaoDoPainel[], aba: "aparência" 
   return secoes.map((secao) => ({ secao, linhas: secao.abas[aba] })).filter((s) => s.linhas.length > 0);
 }
 
+/** A palavra que marca, em cinza claro, o valor que a norma pede. */
+export const PADRAO_DA_NORMA = "padrão";
+
+/** O valor de agora é o que a norma pede? (Sem a norma na linha, não há padrão.) */
+export function ehOPadraoDaNorma(valor: string, daNorma: LinhaDoPainel["daNorma"]): boolean {
+  return !!daNorma && valor.toLocaleLowerCase("pt-BR") === daNorma.texto.toLocaleLowerCase("pt-BR");
+}
+
 /**
- * O rótulo de uma opção da lista: o valor da norma leva o nome dela, "1,25 cm ·
- * ABNT" (17b, ideia 1 da decisão 37). As outras ficam como estão.
+ * O rótulo de uma opção da lista: o valor da norma leva "· padrão" (17b, ideia 1 da decisão 37). Quando é o valor de
+ * agora, a tela marca o "padrão" por fora, em cinza claro (a lista do navegador não aceita cor só numa parte do texto).
  */
-export function rotuloDaOpcao(opcao: string, daNorma: LinhaDoPainel["daNorma"]): string {
-  return daNorma && opcao.toLocaleLowerCase("pt-BR") === daNorma.texto.toLocaleLowerCase("pt-BR") ? `${opcao} · ${daNorma.norma}` : opcao;
+export function rotuloDaOpcao(opcao: string, daNorma: LinhaDoPainel["daNorma"], atual?: string): string {
+  if (!ehOPadraoDaNorma(opcao, daNorma)) return opcao;
+  if (atual !== undefined && opcao.toLocaleLowerCase("pt-BR") === atual.toLocaleLowerCase("pt-BR")) return opcao;
+  return `${opcao} · ${PADRAO_DA_NORMA}`;
 }

@@ -9,11 +9,11 @@ import { carregarPerfil } from "../../scripts/prova-lib";
 import { aberturaVazia, dadosVazios, type Abertura, type Imagem } from "../documento/modelo";
 import { ImagensNoEditor } from "../editor/imagens";
 import { escolhasDoAutor } from "../referencias/escolhas";
-import { linhasDaFonte } from "../editor/janelinha";
 import AberturaEmBlocos from "./AberturaEmBlocos";
 import { situacaoDaPaginaDeTitulo } from "./abertura";
 import Assistente from "./Assistente";
-import Configuracoes, { ABAS, type AbaDasConfiguracoes } from "./Configuracoes";
+import Configuracoes from "./Configuracoes";
+import { ASSUNTOS, type AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
 
 const nada = () => {};
 const abnt = carregarPerfil("abnt.txt");
@@ -29,12 +29,12 @@ function areaDaAbertura(a: Abertura, norma: "ABNT" | "APA", d = dados, imagens: 
   );
 }
 
-function configuracoes(aba: AbaDasConfiguracoes, norma: "ABNT" | "APA" = "ABNT", a = abertura(), d = dados) {
+function configuracoes(assunto: AssuntoDasConfiguracoes, norma: "ABNT" | "APA" = "ABNT", a = abertura(), d = dados) {
   const { modelo, perfil } = norma === "ABNT" ? abnt : apa;
   return renderToStaticMarkup(
     createElement(Configuracoes, {
-      aba,
-      aoTrocarAba: nada,
+      assunto,
+      aoTrocarAssunto: nada,
       dados: d,
       abertura: a,
       paginaDeTitulo: situacaoDaPaginaDeTitulo(modelo, d, a),
@@ -49,8 +49,8 @@ function configuracoes(aba: AbaDasConfiguracoes, norma: "ABNT" | "APA" = "ABNT",
       aoMudarAbertura: nada,
       aoTrocarNorma: nada,
       aoEscolher: nada,
-      lerLinhasDaFonte: () => linhasDaFonte(modelo),
-      aoMudarFonte: () => ({ ok: true as const, avisos: [] }),
+      lerModelo: () => modelo,
+      aoMudarTodos: () => ({ ok: true as const, avisos: [] }),
       aoFechar: nada,
     }),
   );
@@ -77,26 +77,31 @@ describe("assistente de novo trabalho", () => {
 });
 
 describe("Configurações do trabalho", () => {
-  it("tem as três abas (os elementos foram para a Abertura), com a escolhida marcada", () => {
+  it("tem a lista de assuntos (17d-1), com o escolhido marcado e os dois de baixo separados", () => {
     const html = configuracoes("dados");
-    for (const a of ABAS) expect(html).toContain(a.nome);
-    expect(ABAS.map((a) => a.id)).toEqual(["trabalho", "dados", "escolhas"]);
+    expect(ASSUNTOS.map((a) => a.nome)).toEqual(["Trabalho", "Mais usadas", "Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências", "Fora da norma", "Dados do trabalho"]);
+    for (const a of ASSUNTOS) expect(html).toContain(`>${a.nome}</span>`);
     expect(html).toContain('role="tablist"');
-    expect(html).toMatch(/id="aba-dados"[^>]*aria-selected="true"/);
+    expect(html).toMatch(/id="cfg-aba-dados"[^>]*aria-selected="true"/);
+    expect(html).toMatch(/id="cfg-aba-mais-usadas"[^>]*aria-selected="false"/);
+    expect(html).toMatch(/class="cfg-assunto  primeiro-de-baixo"[^>]*>|primeiro-de-baixo[^>]*>\s*<span>Fora da norma/);
+    // A busca no alto e o menu suspenso que a lista vira a 1000 px.
+    expect(html).toContain('placeholder="Procurar configuração (ex.: margem)"');
+    expect(html).toContain('class="cfg-menu pc-select"');
   });
 
-  it("aba Dados: os campos do trabalho", () => {
+  it("Dados do trabalho: os campos do trabalho", () => {
     const html = configuracoes("dados");
     for (const c of ["Título do trabalho", "Autores", "Ano", "Cidade", "Curso", "Instituição", "Disciplina", "Data de entrega", "Natureza do trabalho"]) expect(html).toContain(c);
     expect(html).toContain("Meu trabalho");
     expect(html).toContain("Maria Silva");
   });
 
-  it("aba Dados na APA diz que o orientador aparece como Professor", () => {
+  it("Dados do trabalho na APA diz que o orientador aparece como Professor", () => {
     expect(configuracoes("dados", "APA")).toContain("Professor (ou orientador)");
   });
 
-  it("aba Dados na APA: título curto e nota do autor (a conta de letras e o que sai), só quando há página de título", () => {
+  it("Dados do trabalho na APA: título curto e nota do autor (a conta de letras e o que sai), só quando há página de título", () => {
     const abPag = abertura({ blocos: [{ tipo: "paginaDeTitulo" }] });
     const artigo = { ...dados, tipo: "artigo" as const, tituloCurto: "Escuta no CAPS", notaDoAutor: { contato: "ana@exemplo.br" } };
     const html = configuracoes("dados", "APA", abPag, artigo);
@@ -118,14 +123,16 @@ describe("Configurações do trabalho", () => {
     expect(emAbnt).toMatch(/desligado neste trabalho/);
   });
 
-  it("aba Escolhas do autor: as escolhas da norma com o padrão marcado", () => {
-    const abnt = configuracoes("escolhas");
+  it("Citações: as escolhas do autor mais usadas, com o padrão marcado; as de expressão ficam para “Mostrar todas”", () => {
+    const abnt = configuracoes("citacoes");
     expect(abnt).toContain("Prenomes na lista de referências");
+    expect(abnt).toContain("Obras com quatro ou mais autores");
     expect(abnt).toContain("(padrão da norma)");
-    expect(configuracoes("escolhas", "APA")).toContain("Cidade da editora na lista");
+    expect(abnt).not.toContain("Aviso de grifo seu na citação");
+    expect(configuracoes("citacoes", "APA")).toContain("Cidade da editora na lista");
   });
 
-  it("aba Trabalho: tipo, norma, versão sem identificação e idioma", () => {
+  it("Trabalho: tipo, modelo, idioma e versão sem identificação (sem a fonte, que está em Página e texto)", () => {
     const html = configuracoes("trabalho");
     expect(html).toContain("Versão sem identificação");
     expect(configuracoes("trabalho", "ABNT", abertura({ semIdentificacao: true }))).toMatch(/checked=""[^>]*\/?><span>Versão sem identificação/);
@@ -137,15 +144,36 @@ describe("Configurações do trabalho", () => {
     expect(html).toMatch(/<option value="pt-BR" selected="">Português<\/option>/);
     for (const nome of ["Inglês", "Espanhol", "Francês", "Italiano", "Alemão"]) expect(html).toContain(`>${nome}</option>`);
     expect(html).not.toContain("português do Brasil");
+    expect(html).not.toContain("Fonte e tamanho");
   });
 
-  it("aba Trabalho: fonte e tamanho do trabalho, com o valor da norma marcado (3b)", () => {
-    const html = configuracoes("trabalho");
-    expect(html).toContain("<legend>Fonte e tamanho</legend>");
-    expect(html).toMatch(/aria-label="Fonte do trabalho".*aria-pressed="true"[^>]*>Times New Roman<\/button>/s);
-    expect(html).toMatch(/aria-label="Tamanho da letra".*aria-pressed="true"[^>]*>12<\/button>/s);
-    for (const f of ["Arial", "Calibri", "Georgia"]) expect(html).toContain(`>${f}</button>`);
-    expect(html).toContain("como a ABNT pede");
+  it("Mais usadas: as linhas do painel, com a fonte e o valor da norma marcado (3b, 17b)", () => {
+    const html = configuracoes("mais-usadas");
+    for (const rotulo of ["Fonte", "Tamanho", "Entrelinha", "Margem superior", "Papel", "Impressão", "Posição"]) expect(html).toContain(`>${rotulo}</label>`);
+    // É a mesma linha do painel, mas sem ruído: o valor do modelo não leva "Do modelo ABNT" embaixo, e o "padrão" fica ao lado do valor (17d-1).
+    expect(html).toMatch(/<option value="Times New Roman"[^>]*>Times New Roman<\/option>/);
+    expect(html).toContain('<span class="pc-padrao"');
+    expect(html).not.toContain("Do modelo ABNT");
+    expect(html).not.toContain(" · ABNT");
+    for (const secao of ["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências"]) expect(html).toContain(`<h3 class="cfg-assunto-titulo">${secao}</h3>`);
+    for (const nivel of ["Nível 1", "Nível 5"]) expect(html).toContain(nivel);
+    // Nunca “só este”: o que é de um bloco continua no ⚙ e no painel.
+    expect(html).not.toContain("Só este");
+    expect(html).not.toContain("Todos os iguais");
+  });
+
+  it("a página de título só aparece nas Mais usadas quando o modelo a pede (a APA sim, a ABNT não)", () => {
+    expect(configuracoes("abertura", "APA")).toContain("Modo quando o trabalho é artigo");
+    expect(configuracoes("abertura", "ABNT")).not.toContain("Modo quando o trabalho é artigo");
+    // ... ou quando a Abertura do trabalho já a tem.
+    expect(configuracoes("abertura", "ABNT", abertura({ blocos: [{ tipo: "paginaDeTitulo" }] }))).toContain("Modo quando o trabalho é artigo");
+  });
+
+  it("Abertura: diz o que está ligado, com “Editar na Abertura”", () => {
+    const html = configuracoes("abertura", "ABNT", abertura({ blocos: [{ tipo: "capa" }, { tipo: "folhaDeRosto" }, { tipo: "sumario" }] }));
+    expect(html).toContain("Ligadas no trabalho");
+    expect(html).toContain("capa, folha de rosto, sumário");
+    expect(configuracoes("abertura")).toContain("nada antes do texto");
   });
 });
 

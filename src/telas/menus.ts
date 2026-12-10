@@ -4,8 +4,8 @@
 
 import { ESCOLHAS_DE_TEMA, type EscolhaDeTema } from "../tema/tema";
 import { ATALHO_DA_ESTRUTURA } from "../editor/estrutura-recolhida";
-import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
-import type { AbaDasConfiguracoes } from "./Configuracoes";
+import { ATALHOS_DOS_PAINEIS, ATALHOS_DO_COLAR, ATALHO_DAS_CONFIGURACOES, ATALHO_DE_EXPORTAR, ATALHO_DE_VER_ELEMENTOS, ATALHO_DO_FOCO, ATALHO_DO_IDIOMA, ATALHO_DO_TERMO, type Painel } from "./atalhos";
+import type { AssuntoDasConfiguracoes } from "./configuracoes-assuntos";
 
 export type ItemDeMenu =
   | {
@@ -124,7 +124,8 @@ export interface ContextoDosMenus {
   temEscolhasDoAutor: boolean;
   aoVoltar: () => void;
   aoExportar: () => void;
-  aoAbrirConfiguracoes: (aba: AbaDasConfiguracoes) => void;
+  /** Abre a janela de configurações num assunto; `buscar` põe o cursor na busca (o caminho do Arquivo e o Ctrl+,). */
+  aoAbrirConfiguracoes: (assunto: AssuntoDasConfiguracoes, buscar?: boolean) => void;
   /** Abre a lista "Adicionar à abertura", no alto do texto. */
   aoAdicionarAAbertura: () => void;
   /** Abre o painel da página: papel, frente e verso, margens e numeração (etapa 3k-2). */
@@ -182,7 +183,8 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           tipo: "acao",
           id: "configuracoes",
           rotulo: "Configurações do trabalho…",
-          aoEscolher: () => c.aoAbrirConfiguracoes("dados"),
+          atalho: ATALHO_DAS_CONFIGURACOES.texto,
+          aoEscolher: () => c.aoAbrirConfiguracoes("mais-usadas", true),
         },
         { tipo: "separador", id: "sep-pref" },
         {
@@ -409,7 +411,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           tipo: "acao",
           id: "fora-da-norma",
           rotulo: "O que está fora da norma…",
-          aoEscolher: () => c.aoAbrirConfiguracoes("trabalho"),
+          aoEscolher: () => c.aoAbrirConfiguracoes("fora-da-norma"),
         },
         { tipo: "separador", id: "sep-abertura" },
         {
@@ -441,7 +443,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
                 tipo: "acao",
                 id: "escolhas",
                 rotulo: "Escolhas do autor…",
-                aoEscolher: () => c.aoAbrirConfiguracoes("escolhas"),
+                aoEscolher: () => c.aoAbrirConfiguracoes("citacoes"),
               },
             ] as ItemDeMenu[])
           : []),

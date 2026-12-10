@@ -61,13 +61,35 @@ describe("o painel completo", () => {
     expect(citacao).toContain("6 pt");
   });
 
-  it("a lista marca o valor da norma dentro dela, “1,25 cm · ABNT”, e só ele (17b)", () => {
+  it("17d-1: nenhuma linha mostra cadeado (parecia um valor bloqueado), e o que ele dizia fica no “de onde vem”", () => {
     const html = desenhar(alvo());
-    expect(html).toContain("1,25 cm · ABNT");
-    expect(html).not.toContain("2 cm · ABNT");
-    expect((html.match(/ · ABNT</g) ?? []).length).toBeGreaterThan(0);
-    // O valor da opção continua sendo o valor puro: é ele que vai para o modelo.
-    expect(html).toMatch(/<option value="1,25 cm"[^>]*>1,25 cm · ABNT<\/option>/);
+    expect(html).not.toContain("pc-cadeado");
+    expect(html).not.toContain("A norma fixa este valor");
+    expect(html).toContain("Você pode mudar");
+  });
+
+  it("17d-1: o espaçamento entre linhas é uma lista com “Personalizar…”, como no Word, e não três botões", () => {
+    const html = desenhar(alvo());
+    expect(html).not.toContain("pc-botoes");
+    const entrelinha = /data-propriedade="entrelinha".*?<\/select>/s.exec(html)?.[0] ?? "";
+    expect(entrelinha).toContain('<option value="simples"');
+    expect(entrelinha).toContain('<option value="1,15"');
+    expect(entrelinha).toContain("Personalizar…");
+  });
+
+  it("o valor da norma leva “padrão” em cinza claro ao lado; com outro valor, a opção da norma leva “· padrão” (17b; 17d-1)", () => {
+    // Com o valor da norma escolhido, a palavra fica ao lado do valor (por fora, em cinza claro) e a opção continua limpa.
+    const limpa = desenhar(alvo());
+    expect(limpa).toContain('<span class="pc-padrao"');
+    expect(limpa).not.toContain("· ABNT");
+    expect(limpa).toMatch(/<option value="1,25 cm"[^>]*>1,25 cm<\/option>/);
+    // Com outro valor, a palavra sai de lá e a opção da norma a leva no texto. O valor da opção é sempre o puro (vai para o modelo).
+    const r = mudarNoModelo(abnt, modeloAPartirDe(abnt, "Faculdade X", { codigo: "m-1a2b3c4d" }), "paragrafo", [["recuo da primeira linha", "2 cm"]]);
+    if (!r.ok) throw new Error(r.erro);
+    const outro = renderToStaticMarkup(<PainelCompleto alvo={alvo()} base={abnt} modelo={porCimaDe(abnt, r.modelo)} aoMudarTodos={() => ({ ok: true, avisos: [] })} aoFechar={() => {}} aoAbrirPrevia={() => {}} />);
+    expect(outro).toMatch(/<option value="1,25 cm"[^>]*>1,25 cm · padrão<\/option>/);
+    expect(outro).not.toContain("2 cm · padrão");
+    expect(outro).not.toContain("1,25 cm</option>");
   });
 
   it("sem bloco selecionado, explica em vez de ficar vazio", () => {
