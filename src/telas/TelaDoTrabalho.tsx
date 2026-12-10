@@ -35,7 +35,6 @@ import { bibliotecaDaPessoa, gravarDoTrabalho } from "../biblioteca/guardada";
 import { decidirAsMudancas, trazerParaOTrabalho, type ObraQueMudou } from "../biblioteca/biblioteca";
 import { resolverIdentificador } from "../referencias/buscaDeObra";
 import type { CadastroPeloArroba } from "./JanelinhaDoColado";
-import type { OrigemDaBuscaNaTela } from "./BuscaDeObra";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
 import JanelaAsObrasMudaram from "./JanelaAsObrasMudaram";
 import { avisoDepoisDeDecidir, fraseDaFaixa, linhasDasObrasQueMudaram } from "./obras-mudaram";
@@ -71,7 +70,7 @@ import { CitacoesNoTexto } from "../editor/citacoes";
 import { citacoesEmNotas, montaNotas } from "../citacoes/notas";
 import { documentoDaPrevia, montarTodas, previaDaCitacao, previaNoLugar } from "../citacoes/todas";
 import type { NormaDoTrabalho } from "../modelos/norma";
-import Gaveta from "./Gaveta";
+import Gaveta, { type PedidoDeFormulario } from "./Gaveta";
 import { estiloDoFormulario } from "./estilo-do-formulario";
 import ColunaDeIcones from "./ColunaDeIcones";
 import { ATALHO_DE_EXPORTAR, ehAtalhoDasConfiguracoes, ehAtalhoDeExportar, ehAtalhoDeVerElementos, ehAtalhoDoFoco, painelDoAtalho, type Painel } from "./atalhos";
@@ -776,7 +775,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   };
 
   /** O formulário que o "Conferir no formulário" do "@" pede à gaveta, e o que fazer se a pessoa salvar (5f-4c). */
-  const [pedidoDeFormulario, setPedidoDeFormulario] = useState<{ chave: number; base: Referencia; origem: OrigemDaBuscaNaTela; aoSalvar: (obra: Referencia) => void } | null>(null);
+  const [pedidoDeFormulario, setPedidoDeFormulario] = useState<PedidoDeFormulario | null>(null);
   /** Colar um DOI ou ISBN no "@": o editor chama estas funções (a identidade é fixa; o que elas fazem se lê na hora). */
   const cadastroAtual = useRef<CadastroPeloArroba | null>(null);
   cadastroAtual.current = {
@@ -1162,7 +1161,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
         aoTrazerObras={trazerVariasDaBiblioteca}
         previaDaCitacao={previa}
         citacaoEmNotas={citacoesEmNotas(lerNorma.current().perfil)}
-        aoCadastrarReferencia={() => setPainel("referencias")}
+        aoCadastrarReferencia={(pedido) => {
+          // Pelo "@": a gaveta abre no formulário de obra nova (17e-B). Pela janela da citação: só abre a gaveta.
+          if (pedido) setPedidoDeFormulario({ chave: Date.now(), novo: { sobrenome: pedido.sobrenome }, aoSalvar: pedido.aoSalvar, aoCancelar: pedido.aoCancelar });
+          setPainel("referencias");
+        }}
         cadastro={cadastroDoArroba}
         foraDaLista={foraDaLista.current}
         aoForaDaLista={marcarForaDaLista}

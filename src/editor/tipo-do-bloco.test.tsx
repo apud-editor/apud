@@ -109,11 +109,11 @@ describe("a digitação no começo da linha", () => {
 
 describe("o aviso das exceções que saem", () => {
   it("uma só: no singular, com o nome da propriedade e do tipo novo", () => {
-    expect(fraseDoQueSaiu([{ propriedades: ["numerar"] }], "texto")).toBe("Saiu o “só este” de numerar, que não vale no Parágrafo. Ctrl+Z volta.");
+    expect(fraseDoQueSaiu([{ propriedades: ["numerar"] }], "texto")).toBe("Saiu o “só este” de numerar, que não vale no Parágrafo.");
   });
   it("várias: no plural, sem repetir, juntando com vírgula e “e”", () => {
-    expect(fraseDoQueSaiu([{ propriedades: ["alinhamento", "tamanho"] }, { propriedades: ["tamanho", "recuo"] }], "citacao")).toBe("Saíram os “só este” de alinhamento, tamanho e recuo, que não valem na Citação longa. Ctrl+Z volta.");
-    expect(fraseDoQueSaiu([{ propriedades: ["a", "b"] }], "lista")).toBe("Saíram os “só este” de a e b, que não valem na Lista. Ctrl+Z volta.");
+    expect(fraseDoQueSaiu([{ propriedades: ["alinhamento", "tamanho"] }, { propriedades: ["tamanho", "recuo"] }], "citacao")).toBe("Saíram os “só este” de alinhamento, tamanho e recuo, que não valem na Citação longa.");
+    expect(fraseDoQueSaiu([{ propriedades: ["a", "b"] }], "lista")).toBe("Saíram os “só este” de a e b, que não valem na Lista.");
   });
   it("não diz nada quando nada saiu", () => {
     expect(fraseDoQueSaiu([], "texto")).toBe("");

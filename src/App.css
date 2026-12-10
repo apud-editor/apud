@@ -203,18 +203,60 @@ textarea {
   border-color: var(--borda);
   box-shadow: none;
 }
-.transformar-em {
+/* "Transformar em…" e os botões de mover, numa linha só (17e-B); a lista dos tipos aberta ocupa a linha de baixo. */
+.transformar-em,
+.janelinha-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-6);
   margin-top: var(--esp-12);
 }
-.transformar-em > .btn {
+.transformar-em > .btn,
+.janelinha-acoes > .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--esp-6);
   min-height: 32px;
   font-size: var(--letra-13);
 }
+.janelinha-acoes > .btn.quadrado {
+  width: 32px;
+  padding: 0;
+}
+.janelinha-acoes > .btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.transformar-em > .lista-de-tipos.na-janelinha {
+  order: 3;
+  flex: 1 1 100%;
+  margin-top: var(--esp-2);
+}
 
-/* O aviso das exceções "só este" que saem ao mudar o tipo do bloco (etapa 3m-2): discreto, no pé da tela. */
+/* O aviso das exceções "só este" que saem ao mudar o tipo do bloco (etapa 3m-2; 17e-B): junto do bloco que mudou, embaixo
+   dele, como a janelinha da citação. Anda com o bloco e some quando a pessoa volta a escrever. */
+.aviso-das-excecoes {
+  position: fixed;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  max-width: min(560px, calc(100vw - 32px));
+  padding: var(--esp-6) var(--esp-8) var(--esp-6) var(--esp-14);
+  background: var(--destaque-claro);
+  color: var(--destaque-escuro);
+  border: 1px solid var(--chip-borda);
+  border-radius: var(--canto-10);
+  box-shadow: var(--sombra);
+  font-size: var(--letra-13);
+}
+.aviso-das-excecoes > .btn {
+  flex: none;
+  min-height: 28px;
+}
+/* O aviso do idioma do trecho (MarcaDoIdioma) segue no pé da tela. */
 .aviso-do-tipo {
   position: fixed;
   left: 50%;
@@ -1602,6 +1644,29 @@ button.linha:hover {
 }
 .fonte-texto .dica-form {
   margin: var(--esp-2) 0 0;
+}
+/* O "⋯" de cada obra (17e-B): só "Editar" fica à vista; o "⋯" aparece com o mouse em cima, com o foco do teclado
+   dentro da obra ou com o menu aberto. */
+.fonte .ms-menu {
+  flex: none;
+  opacity: 0;
+}
+.fonte:hover .ms-menu,
+.fonte:focus-within .ms-menu,
+.fonte .ms-menu:has([aria-expanded="true"]) {
+  opacity: 1;
+}
+.fonte .ms-menu .mini {
+  display: inline-flex;
+  align-items: center;
+}
+.mn-item.perigo {
+  color: var(--erro-forte);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fonte .ms-menu {
+    transition: opacity 0.12s ease;
+  }
 }
 /* A aba "Biblioteca" da gaveta (5e-2). */
 .gaveta-abas {
@@ -3534,7 +3599,6 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 /* A janelinha da peça nunca passa da parte livre da tela (02/12/2026): mais alta, rola por dentro. */
 .ab-janelinha-peca > .janelinha {
   max-height: calc(100vh - 160px);
-  overflow-y: auto;
 }
 .janelinha.janelinha-da-peca {
   width: 360px;
@@ -4963,6 +5027,28 @@ button.ab-pagina-nova:focus {
   align-items: center;
   justify-content: space-between;
   font-size: var(--letra-14);
+}
+/* A janelinha do ⚙ (17e-B): o nome no alto e o pé ("Mais opções…") sempre à vista; só o meio rola quando falta altura. */
+.janelinha.janelinha-do-bloco {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.janelinha-do-bloco > .janelinha-topo {
+  flex: none;
+  padding: var(--esp-14) var(--esp-14) 0;
+}
+.janelinha-do-bloco > .janelinha-corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--esp-14) var(--esp-2);
+}
+.janelinha-do-bloco > .janelinha-pe {
+  flex: none;
+  margin-top: 0;
+  padding: var(--esp-10) var(--esp-14) var(--esp-14);
+  border-top: 1px solid var(--borda);
 }
 .janelinha-origem {
   margin: 0;

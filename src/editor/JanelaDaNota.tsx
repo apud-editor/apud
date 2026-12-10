@@ -13,7 +13,7 @@ import type { AlvosDeFora, ControleDaReferenciaCruzada } from "./referencia-cruz
 import type { ReferenciasCruzadasNoTexto } from "./partes";
 import { aoApertarEnter } from "./localizador-digitado";
 import { Icone } from "./icones";
-import { campoParaNota, notaParaCampo, type EstadoDaJanelaDaNota } from "./notas";
+import { campoParaNota, notaParaCampo, oQueFazOEsc, type EstadoDaJanelaDaNota } from "./notas";
 import { prenderTab } from "./foco";
 import { ErroDaJanelinha, LinhasDaJanelinha, type MudarTodos } from "./Ajustes";
 import { useEdicaoDoModelo } from "./edicao-do-modelo";
@@ -182,11 +182,16 @@ export default function JanelaDaNota({ estado, aoConfirmar, aoRemover, aoFechar,
 
   // O Esc fecha a nota, a não ser que seja de outra coisa: a lista do "@" ou do "#", o aviso do Tab, a janela da
   // citação por cima. Ouve antes de todos (captura), para ver o que estava aberto antes de a tecla fechar.
+  // Com texto escrito, o Esc guarda a nota (17e-B); "Cancelar" é que descarta.
+  const mudouExcecoesAgora = useRef(false);
+  mudouExcecoesAgora.current = mudouExcecoes;
   useEffect(() => {
     const aoApertar = (ev: KeyboardEvent) => {
       if (ev.key !== "Escape" || !escFechaANota(abertas(), !!janela.current?.contains(document.activeElement))) return;
       ev.preventDefault();
-      aoFechar();
+      const escrita = campoAgora.current ? campoParaNota(campoAgora.current.getJSON()) : null;
+      if (oQueFazOEsc(escrita, estado.nota, mudouExcecoesAgora.current) === "guardar") confirmarRef.current();
+      else aoFechar();
     };
     document.addEventListener("keydown", aoApertar, true);
     return () => document.removeEventListener("keydown", aoApertar, true);

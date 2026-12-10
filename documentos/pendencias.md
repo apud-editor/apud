@@ -33,13 +33,12 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 9. **Um trabalho antigo de verdade, sem estilos** (16f-1): o `testes/escrito-a-mao/` foi feito aqui (um .html convertido pelo LibreOffice; desde a 16f-2, também em .odt). O Francisco manda um ou dois trabalhos antigos dele (pode ser só um pedaço), e eles entram lá com um teste.
 
 ## Polimento (decisão 26; desde a decisão 39, só o acabamento do que já existe)
-**A 17a julgou os itens 4 a 7** (`documentos/consulta/v2-revisao-de-usabilidade.md`, seção 4): o que fazer em cada um, ou "deixar como está". Eles saem daqui quando a parte escolhida pelo Francisco os fizer, ou quando ele aprovar o "deixar como está" (o 7b e o 7e). **A 17b resolveu os antigos 1, 2, 8 e 9** (as revisões do meio, os endereços do "Sobre", as duas abelhas e a miniatura do PDF; estão em `pendencias-resolvidas.md`). Os que ficaram mantêm o número (3 a 7).
+**A 17a julgou os itens 4 a 7** (`documentos/consulta/v2-revisao-de-usabilidade.md`, seção 4): o que fazer em cada um, ou "deixar como está". Eles saem daqui quando a parte escolhida pelo Francisco os fizer, ou quando ele aprovar o "deixar como está" (o 7b e o 7e). **A 17e-B resolveu o 7a** (o aviso das exceções; está em `pendencias-resolvidas.md`). **A 17b resolveu os antigos 1, 2, 8 e 9** (as revisões do meio, os endereços do "Sobre", as duas abelhas e a miniatura do PDF; estão em `pendencias-resolvidas.md`). Os que ficaram mantêm o número (3 a 7).
 
 3. **Só um nível de pastas**, como a decisão 14 pedia (4b). A lista geral mostra só os trabalhos fora das pastas. Ver no uso se faz falta mais de um nível.
 4. **No Editor de modelo, o aviso de norma no alto do painel e o da linha repetem a mesma frase** (4b-6a). Ver se fica só um.
 6. **A barra da tabela tem muitos controles** (3l-2). Abaixo de 1180 px, os botões ficam só com o ícone; a 1000 px, ela cabe em duas linhas. Ver se parte dela vai para um menu "⋯" (por exemplo, "Fio embaixo" e "Primeira linha é o cabeçalho").
 7. **Do jeito de escrever** (3m-2 e 3m-3), para a revisão de usabilidade julgar:
-   - o aviso das exceções flutua no pé da tela, por cima do texto, e some em 10 s (a 17c subiu o aviso de 24 para 40 px, para não ficar por cima da barra de status);
    - Ctrl+Shift+Enter no meio de um parágrafo o divide em dois, com o Espaço entre os pedaços;
    - numa célula de tabela, o menu de estilo fica desabilitado mostrando "Parágrafo";
    - a faixa "No PDF: …" da barra fica cortada a 1000 px quando o nome do estilo é longo;

@@ -59,3 +59,25 @@ export function ForaDaListaDaObra({ fora, aoMudar }: { fora: boolean; aoMudar: (
     </div>
   );
 }
+
+/**
+ * O que a obra tem de marca, só como selo (17e-B): na lista da gaveta, o "consultada" e o "fora da lista" ficam à vista
+ * como estado; mudá-los mora no "⋯" da obra (`menu-da-obra.ts`). Sem marca, não desenha nada.
+ */
+export function SelosDaObra({ marca, fora }: { marca?: ObraSemCitacao | null; fora?: boolean }) {
+  if (!marca && !fora) return null;
+  return (
+    <div className="marcas-da-obra">
+      {marca && (
+        <span className="lr-selo" title={EXPLICACAO_DA_MARCA[marca]}>
+          {NOME_DA_MARCA[marca]}
+        </span>
+      )}
+      {fora && (
+        <span className="lr-selo" title={EXPLICACAO_DE_FORA_DA_LISTA}>
+          fora da lista
+        </span>
+      )}
+    </div>
+  );
+}

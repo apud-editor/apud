@@ -14,6 +14,10 @@ export type ItemDeMenu =
       rotulo: string;
       atalho?: string;
       desativado?: boolean;
+      /** O que se diz ao passar o mouse (por exemplo, por que o item está desativado). */
+      dica?: string;
+      /** Uma ação que não se desfaz (apagar): a cor de perigo. */
+      perigo?: true;
       aoEscolher: () => void;
     }
   /**

@@ -13,7 +13,7 @@ const nada = () => {};
 function janelinha(
   bloco: BlocoAjustavel,
   aplicarA: "todos" | "este",
-  extra: { avisos?: string[]; erro?: string | null; podeMover?: { cima: boolean; baixo: boolean } } = {},
+  extra: { avisos?: string[]; erro?: string | null; podeMover?: { cima: boolean; baixo: boolean }; transformar?: boolean } = {},
 ) {
   return renderToStaticMarkup(
     createElement(JanelinhaDoBloco, {
@@ -30,6 +30,7 @@ function janelinha(
       aoFechar: nada,
       podeMover: extra.podeMover ?? { cima: true, baixo: true },
       aoMover: nada,
+      ...(extra.transformar ? { transformar: { tipoAtual: "texto", aoEscolher: nada } } : {}),
     }),
   );
 }
@@ -40,11 +41,23 @@ const titulo: BlocoAjustavel = { elemento: "titulos.nivel1", tipo: "título", ni
 describe("a janelinha do parágrafo", () => {
   const html = janelinha(paragrafo, "todos");
 
-  it("é uma janela com nome, de onde vem e o aviso de que vale no PDF", () => {
+  it("é uma janela com o nome do bloco no alto, sem as duas linhas de explicação (17e-B)", () => {
     expect(html).toContain('role="dialog"');
     expect(html).toContain('aria-label="Ajustes: Parágrafo"');
-    expect(html).toContain("Do modelo ABNT");
-    expect(html).toContain("Vale no PDF. Veja o efeito na Prévia.");
+    expect(html).not.toContain("Vale no PDF");
+    expect(html).not.toContain('class="janelinha-origem"');
+    // De onde vem o valor não some: fica ao passar o mouse no nome.
+    expect(html).toMatch(/<strong title="Do modelo ABNT[^"]*">Parágrafo<\/strong>/);
+  });
+
+  it("o pé com “Mais opções…” fica fora do meio que rola, sempre à vista (17e-B)", () => {
+    const aoMeio = html.indexOf('class="janelinha-corpo"');
+    const aoPe = html.indexOf('class="janelinha-pe"');
+    expect(aoMeio).toBeGreaterThan(0);
+    expect(aoPe).toBeGreaterThan(aoMeio);
+    // O que rola termina antes do pé; “Mais opções…” só aparece depois do pé começar.
+    expect(html.indexOf("Mais opções…")).toBeGreaterThan(aoPe);
+    expect(html.slice(aoMeio, aoPe)).not.toContain("Mais opções…");
   });
 
   it("escolhe entre “Todos os iguais” e “Só este”, e diz qual está valendo", () => {
@@ -87,10 +100,21 @@ describe("a fonte e o tamanho do trabalho no ⚙ do parágrafo (3b)", () => {
 });
 
 describe("mover para cima e para baixo (2d)", () => {
-  /** O botão com esse texto, pelo HTML (cada botão vai de `<button` até `</button>`). */
-  const botao = (html: string, texto: string) => html.split("<button").find((b) => b.includes(`${texto}</button>`)) ?? "";
+  /** O botão com esse nome (o de mover só tem o ícone: o nome é o aria-label), pelo HTML (cada botão vai de `<button` até `</button>`). */
+  const botao = (html: string, nome: string) => html.split("<button").find((b) => b.includes(`aria-label="${nome}"`)) ?? "";
 
-  it("a janelinha oferece os dois botões", () => {
+  it("a janelinha oferece os dois botões, na mesma linha do “Transformar em…”", () => {
+    const html = janelinha(paragrafo, "todos", { transformar: true });
+    expect(html).toContain('aria-label="Transformar e mudar de lugar"');
+    const linha = html.slice(html.indexOf('aria-label="Transformar e mudar de lugar"'));
+    expect(linha.indexOf("Transformar em…")).toBeLessThan(linha.indexOf('aria-label="Mover para cima"'));
+    expect(linha.indexOf('aria-label="Mover para cima"')).toBeLessThan(linha.indexOf('aria-label="Mover para baixo"'));
+    // Os botões de mover só têm o ícone.
+    expect(botao(html, "Mover para cima")).toContain("<svg");
+    expect(botao(html, "Mover para cima")).not.toContain(">Mover para cima<");
+  });
+
+  it("sem “Transformar em…” (a figura, a tabela), os botões de mover ficam na linha deles", () => {
     const html = janelinha(paragrafo, "todos");
     expect(html).toContain('aria-label="Mudar de lugar"');
     expect(botao(html, "Mover para cima")).not.toBe("");

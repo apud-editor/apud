@@ -66,6 +66,32 @@ export interface PedidoDeColar {
   autorNoTexto: boolean;
 }
 
+/**
+ * O que a lista pede ao editor quando se escolhe "Cadastrar uma referência…" (17e-B): o trecho "@…" fica no texto
+ * até a pessoa salvar a obra (a citação entra no lugar dele) ou cancelar (ele continua como texto, sem citação).
+ */
+export interface PedidoDeCadastro {
+  /** O trecho digitado (com o "-" do "-@silva"), e o texto dele para achá-lo de novo se o texto andar. */
+  de: number;
+  ate: number;
+  texto: string;
+  /** O que foi digitado para achar a obra: vai para o campo do sobrenome do formulário. */
+  sobrenome: string;
+  autorNoTexto: boolean;
+  soOAno: boolean;
+  localizador?: Localizador;
+  depois?: string;
+}
+
+/** O que o "@" pede à gaveta (17e-B): o formulário de obra nova com o sobrenome já escrito, e o que fazer ao salvar ou cancelar. */
+export interface CadastroNaGaveta {
+  sobrenome: string;
+  /** A obra foi salva: a citação entra no lugar do "@…" e o cursor volta ao texto. */
+  aoSalvar: (obra: Referencia) => void;
+  /** Cancelou: o cursor volta ao texto, sem citação. */
+  aoCancelar: () => void;
+}
+
 const escolhivel = (i: ItemDoArroba) => i.tipo !== "restantes";
 
 /** O que vai da lista para o editor quando a pessoa escolhe. */
@@ -181,8 +207,8 @@ export class ControleDoArroba {
   /** Ligado quando o editor tem obras para citar (sem isso, o "@" é só um @). */
   ativo = false;
   lerReferencias: () => Referencia[] = () => [];
-  /** A lista pede para cadastrar uma obra: a tela abre a gaveta. */
-  aoCadastrar: (() => void) | null = null;
+  /** A lista pede para cadastrar uma obra: a tela abre a gaveta, no formulário de obra nova (17e-B). */
+  aoCadastrar: ((pedido: PedidoDeCadastro) => void) | null = null;
   /** Um DOI ou ISBN foi escolhido na lista (5f-4c): a tela busca a obra e abre a janelinha. */
   aoColar: ((pedido: PedidoDeColar) => void) | null = null;
   /** O texto do trabalho, para contar as obras mais citadas também de dentro da janela da nota (14c). Sem isto, o do editor da lista. */
@@ -273,6 +299,11 @@ export function trechoDoColado(doc: NoDoEditor, pedido: Pick<PedidoDeColar, "de"
   return melhor;
 }
 
+/** A citação da obra que acabou de ser cadastrada pelo "@": como se ela tivesse sido escolhida na lista (17e-B). */
+export function citacaoDoCadastro(obra: Referencia, pedido: PedidoDeCadastro): Citacao {
+  return citacaoDaObraEscolhida(obra, { autorNoTexto: pedido.autorNoTexto, localizador: pedido.localizador, depois: pedido.depois, busca: pedido.sobrenome }, pedido.soOAno);
+}
+
 /** A citação logo antes da posição (e onde ela está), se for uma. */
 function citacaoAntes(editor: Editor, pos: number): { pos: number; citacao: Citacao } | null {
   const antes = editor.state.doc.resolve(pos).nodeBefore;
@@ -335,11 +366,18 @@ export function arrobaRapido(controle: ControleDoArroba, janela: ControleDaJanel
               editor.view.dispatch(inserirCitacao(editor.state, de, range.to, citacao));
               return;
             }
-            // Os outros caminhos saem do que foi digitado: o "@silva" (e o traço do "-@") some e a janela (ou a gaveta) abre no lugar.
-            const de = tracoDoSoOAno(editor.state, range.from) ? range.from - 1 : range.from;
+            const soOAno = tracoDoSoOAno(editor.state, range.from);
+            const de = soOAno ? range.from - 1 : range.from;
+            if (item.tipo === "cadastrar") {
+              // O "@silva" fica no texto: salvar a obra o troca pela citação; cancelar o deixa como texto (17e-B).
+              const texto = editor.state.doc.textBetween(de, range.to, undefined, "￼");
+              exitSuggestion(editor.view, CHAVE_DO_ARROBA);
+              controle.aoCadastrar?.({ de, ate: range.to, texto, sobrenome: busca && !identificadorNoTexto(busca) ? busca.trim() : "", autorNoTexto, soOAno, localizador, depois });
+              return;
+            }
+            // A "Mais opções…" sai do que foi digitado: o "@silva" (e o traço do "-@") some e a janela abre no lugar.
             editor.view.dispatch(editor.state.tr.delete(de, range.to));
             if (item.tipo === "janela") janela.abrirParaInserir("botao", de);
-            else if (item.tipo === "cadastrar") controle.aoCadastrar?.();
           },
           render: () => ({
             onStart: (p) => controle.abrir(p),

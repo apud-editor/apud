@@ -127,7 +127,8 @@ export default function MenuSuspenso({ rotulo, rotuloAcessivel, classeDoBotao = 
                 role={it.tipo === "opcao" ? "menuitemradio" : "menuitem"}
                 aria-checked={it.tipo === "opcao" ? it.marcado : undefined}
                 aria-disabled={desativado || undefined}
-                className={`mn-item ${desativado ? "off" : ""}`}
+                className={`mn-item ${desativado ? "off" : ""} ${it.tipo === "acao" && it.perigo ? "perigo" : ""}`}
+                title={it.tipo === "acao" ? it.dica : undefined}
                 tabIndex={-1}
                 onClick={(e) => {
                   e.stopPropagation();

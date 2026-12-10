@@ -84,13 +84,13 @@ function juntar(nomes: string[]): string {
 }
 
 /**
- * A frase curta do aviso: o que saiu, por quê e que o Ctrl+Z volta.
- * "Saiu o “só este” de numerar, que não vale no Parágrafo. Ctrl+Z volta."
+ * A frase curta do aviso: o que saiu e por quê. O "Desfazer (Ctrl+Z)" é o botão ao lado dela (17e-B).
+ * "Saiu o “só este” de numerar, que não vale no Parágrafo."
  * Vazia quando nada saiu.
  */
 export function fraseDoQueSaiu(saiu: ReadonlyArray<{ propriedades: string[] }>, para: TipoDoTransformar): string {
   const nomes = [...new Set(saiu.flatMap((s) => s.propriedades))];
   if (nomes.length === 0) return "";
-  if (nomes.length === 1) return `Saiu o “só este” de ${nomes[0]}, que não vale ${NOME_COM_ARTIGO[para]}. Ctrl+Z volta.`;
-  return `Saíram os “só este” de ${juntar(nomes)}, que não valem ${NOME_COM_ARTIGO[para]}. Ctrl+Z volta.`;
+  if (nomes.length === 1) return `Saiu o “só este” de ${nomes[0]}, que não vale ${NOME_COM_ARTIGO[para]}.`;
+  return `Saíram os “só este” de ${juntar(nomes)}, que não valem ${NOME_COM_ARTIGO[para]}.`;
 }

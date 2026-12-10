@@ -9,6 +9,7 @@ import { BIBLIOTECA_VAZIA, gravarNaBiblioteca, type Biblioteca } from "../biblio
 import type { EstadoDaBiblioteca, LojaDaBiblioteca } from "../biblioteca/guardada";
 import BibliotecaDaPessoa from "./BibliotecaDaPessoa";
 import { motivoDeNaoApagar } from "./biblioteca-da-gaveta";
+import { itensDoMenuDaObra } from "./menu-da-obra";
 
 const silva: Referencia = { id: "silva2019", tipo: "livro", autores: [{ sobrenome: "Silva", prenomes: "João" }], titulo: "Clínica e cuidado", cidade: "São Paulo", editora: "Ática", data: { ano: 2019 } };
 const costa: Referencia = { id: "costa2021", tipo: "artigo", autores: [{ sobrenome: "Costa", prenomes: "Ana" }], titulo: "Escuta no CAPS", publicacao: { titulo: "Psicologia & Sociedade", volume: "33" }, data: { ano: 2021 } };
@@ -46,19 +47,22 @@ describe("a aba Biblioteca da tela inicial", () => {
     expect(html).toContain("Buscar por DOI, ISBN, endereço ou título");
   });
 
-  it("lista todas as obras, cada uma com Editar e Apagar, e a busca e a ordem", () => {
+  it("lista todas as obras, cada uma com Editar à vista e o resto no ⋯, e a busca e a ordem", () => {
     const html = marcar({ tipo: "pronta", biblioteca: comDuasObras() });
     expect(html).toContain("Silva</b> (2019)");
     expect(html).toContain("Costa</b> (2021)");
     expect(html.match(/>Editar</g)).toHaveLength(2);
-    expect(html.match(/>Apagar</g)).toHaveLength(2);
+    // O Apagar mora no ⋯ de cada obra (17e-B): à vista, só o Editar.
+    expect(html).not.toContain(">Apagar<");
+    expect(html.match(/aria-label="Mais opções de /g)).toHaveLength(2);
     expect(html).toContain('placeholder="Buscar por autor ou título"');
     expect(html).toContain('aria-label="Ordem das obras"');
   });
 
-  it("enquanto lê os trabalhos, o Apagar fica apagado e diz por quê", () => {
-    const html = marcar({ tipo: "pronta", biblioteca: comDuasObras() });
-    expect(html.match(/disabled=""[^>]*title="Lendo os trabalhos para ver se algum usa esta obra\."/g)).toHaveLength(2);
+  it("enquanto lê os trabalhos, o Apagar do ⋯ fica apagado e diz por quê", () => {
+    const motivo = motivoDeNaoApagar({ tipo: "lendo" }, undefined);
+    const apagar = itensDoMenuDaObra({ aoApagar: () => {}, motivoDeNaoApagar: motivo }).find((i) => i.tipo === "acao" && i.id === "apagar");
+    expect(apagar).toMatchObject({ desativado: true, dica: "Lendo os trabalhos para ver se algum usa esta obra." });
   });
 
   it("biblioteca indisponível: diz o motivo e oferece refazer, sem lista nem botão de adicionar", () => {

@@ -111,6 +111,17 @@ export function campoParaNota(json: Parameters<typeof blocosDoEditor>[0]): NotaD
 }
 
 /**
+ * O que o Esc faz na janela da nota (17e-B): com texto escrito, guarda a nota e fecha (como "Inserir nota" ou
+ * "Salvar"; o Ctrl+Z, de volta no texto, tira a nota ou desfaz a mudança); sem texto, só fecha. Quem quer descartar o
+ * que escreveu usa o botão "Cancelar". Numa nota que já existia e não mudou, também só fecha: não há o que guardar.
+ */
+export function oQueFazOEsc(escrita: NotaDeRodape | null, original: NotaDeRodape | null, mudouExcecoes: boolean): "guardar" | "fechar" {
+  if (!escrita) return "fechar";
+  if (original && !mudouExcecoes && JSON.stringify(original.trechos) === JSON.stringify(escrita.trechos)) return "fechar";
+  return "guardar";
+}
+
+/**
  * O texto da nota como sai (14c), para a dica do número da nota no texto: a
  * citação como o motor a montou ("(Silva, 2020)", "¹") e a referência cruzada
  * como o Apud a escreve ("Tabela 2"). Até a primeira montagem, a citação sai

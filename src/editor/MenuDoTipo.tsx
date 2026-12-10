@@ -11,7 +11,7 @@
 // mouse, o editor não perde a seleção (mousedown sem foco). Depois de escolher
 // ou fechar, o foco volta para o texto, para a escrita não parar.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor as EditorTipTap } from "@tiptap/react";
 import { TIPOS_DO_MENU } from "./blocos";
 import { Icone } from "./icones";
@@ -178,13 +178,26 @@ export function MenuDoTipoNaBarra({ editor, rotulo, tipoAtual, podeMudar }: { ed
   );
 }
 
-/** O "Transformar em…" da janelinha do ⚙: um botão que abre a lista dentro da janelinha. */
-export function TransformarEm({ tipoAtual, aoEscolher }: { tipoAtual: TipoDoTransformar | null; aoEscolher: (para: TipoDoTransformar) => void }) {
+/**
+ * O "Transformar em…" da janelinha do ⚙: um botão que abre a lista dentro da janelinha. `depois` são os botões que
+ * ficam na mesma linha (mover o bloco, 17e-B); a lista aberta ocupa a linha de baixo.
+ */
+export function TransformarEm({
+  tipoAtual,
+  aoEscolher,
+  depois,
+  children,
+}: {
+  tipoAtual: TipoDoTransformar | null;
+  aoEscolher: (para: TipoDoTransformar) => void;
+  depois?: ReactNode;
+  children?: ReactNode;
+}) {
   const [aberto, setAberto] = useState(false);
   const [comFoco, setComFoco] = useState(false);
   const botao = useRef<HTMLButtonElement>(null);
   return (
-    <div className="transformar-em" role="group" aria-label="Transformar em">
+    <div className="transformar-em janelinha-acoes" role="group" aria-label={depois ? "Transformar e mudar de lugar" : "Transformar em"}>
       <button
         ref={botao}
         type="button"
@@ -201,6 +214,8 @@ export function TransformarEm({ tipoAtual, aoEscolher }: { tipoAtual: TipoDoTran
         Transformar em…
         <Icone nome="chevronBaixo" tamanho={14} />
       </button>
+      {depois}
+      {children}
       {aberto && (
         <ListaDeTipos
           rotulo="Transformar em"
