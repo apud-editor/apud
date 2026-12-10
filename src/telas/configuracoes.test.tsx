@@ -5,7 +5,7 @@ import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { carregarModelo, carregarPerfil } from "../../scripts/prova-lib";
-import { aberturaVazia, dadosVazios, type Abertura, type BlocoDaAbertura } from "../documento/modelo";
+import { aberturaVazia, dadosVazios, type BlocoDaAbertura } from "../documento/modelo";
 import { escreverTodos, type Escrita } from "../editor/janelinha";
 import { aplicarAjustes } from "../modelos/ajustes";
 import type { ModeloResolvido } from "../modelos/tipos";
