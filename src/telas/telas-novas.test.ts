@@ -150,8 +150,9 @@ describe("Configurações do trabalho", () => {
   it("Mais usadas: as linhas do painel, com a fonte e o valor da norma marcado (3b, 17b)", () => {
     const html = configuracoes("mais-usadas");
     for (const rotulo of ["Fonte", "Tamanho", "Entrelinha", "Margem superior", "Papel", "Impressão", "Posição"]) expect(html).toContain(`>${rotulo}</label>`);
-    // É a mesma linha do painel, mas sem ruído: o valor do modelo não leva "Do modelo ABNT" embaixo nem " · ABNT" na lista (17d-1).
+    // É a mesma linha do painel, mas sem ruído: o valor do modelo não leva "Do modelo ABNT" embaixo, e o "padrão" fica ao lado do valor (17d-1).
     expect(html).toMatch(/<option value="Times New Roman"[^>]*>Times New Roman<\/option>/);
+    expect(html).toContain('<span class="pc-padrao"');
     expect(html).not.toContain("Do modelo ABNT");
     expect(html).not.toContain(" · ABNT");
     for (const secao of ["Página e texto", "Títulos", "Abertura", "Citações", "Ilustrações", "Notas", "Referências"]) expect(html).toContain(`<h3 class="cfg-assunto-titulo">${secao}</h3>`);

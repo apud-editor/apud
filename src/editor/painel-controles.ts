@@ -187,13 +187,20 @@ export function secoesDaAba(secoes: readonly SecaoDoPainel[], aba: "aparência" 
   return secoes.map((secao) => ({ secao, linhas: secao.abas[aba] })).filter((s) => s.linhas.length > 0);
 }
 
+/** A palavra que marca, em cinza claro, o valor que a norma pede. */
+export const PADRAO_DA_NORMA = "padrão";
+
+/** O valor de agora é o que a norma pede? (Sem a norma na linha, não há padrão.) */
+export function ehOPadraoDaNorma(valor: string, daNorma: LinhaDoPainel["daNorma"]): boolean {
+  return !!daNorma && valor.toLocaleLowerCase("pt-BR") === daNorma.texto.toLocaleLowerCase("pt-BR");
+}
+
 /**
- * O rótulo de uma opção da lista: o valor da norma leva o nome dela, "1,25 cm · ABNT" (17b, ideia 1 da decisão 37),
- * mas só quando o valor de agora é outro: com o valor da norma escolhido, a lista fica limpa (17d-1, pedido do Francisco).
+ * O rótulo de uma opção da lista: o valor da norma leva "· padrão" (17b, ideia 1 da decisão 37). Quando é o valor de
+ * agora, a tela marca o "padrão" por fora, em cinza claro (a lista do navegador não aceita cor só numa parte do texto).
  */
 export function rotuloDaOpcao(opcao: string, daNorma: LinhaDoPainel["daNorma"], atual?: string): string {
-  const minusculo = (t: string) => t.toLocaleLowerCase("pt-BR");
-  if (!daNorma || minusculo(opcao) !== minusculo(daNorma.texto)) return opcao;
-  if (atual !== undefined && minusculo(atual) === minusculo(opcao)) return opcao;
-  return `${opcao} · ${daNorma.norma}`;
+  if (!ehOPadraoDaNorma(opcao, daNorma)) return opcao;
+  if (atual !== undefined && opcao.toLocaleLowerCase("pt-BR") === atual.toLocaleLowerCase("pt-BR")) return opcao;
+  return `${opcao} · ${PADRAO_DA_NORMA}`;
 }

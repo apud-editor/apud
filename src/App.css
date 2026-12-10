@@ -5486,6 +5486,22 @@ body.arrastando-bloco * {
   color: var(--tinta);
   font-size: var(--letra-13);
 }
+/* A lista com o "padrão" em cinza claro ao lado do valor da norma (17d-1): a palavra fica por cima, antes da setinha. */
+.pc-select-caixa {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+.pc-padrao {
+  position: absolute;
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
+  color: var(--tinta-suave);
+  opacity: 0.8;
+  font-size: var(--letra-11-5);
+  pointer-events: none;
+}
 .pc-campo:focus-visible,
 .pc-select:focus-visible,
 .pc-abas button:focus-visible,

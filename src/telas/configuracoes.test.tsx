@@ -254,15 +254,18 @@ describe("a janela aberta", () => {
     expect(nome.getAttribute("title")).toContain("Você pode mudar");
   });
 
-  it("o valor do modelo não leva “Do modelo ABNT” embaixo nem “· ABNT” na lista; mudar traz “Deste trabalho” e marca a opção da norma", () => {
+  it("o valor do modelo não leva “Do modelo ABNT” embaixo: leva “padrão” em cinza claro ao lado; mudar traz “Deste trabalho”", () => {
     abrir();
     expect(div.textContent).not.toContain("Do modelo ABNT");
     expect(div.querySelector(".pc-origem")).toBeNull();
     const fonte = () => div.querySelector<HTMLSelectElement>("select#pc-texto-fonte")!;
-    expect(Array.from(fonte().options).some((o) => o.textContent?.includes("· ABNT"))).toBe(false);
+    const padrao = () => fonte().closest(".pc-select-caixa")!.querySelector(".pc-padrao");
+    expect(padrao()?.textContent).toBe("padrão");
+    expect(Array.from(fonte().options).some((o) => o.textContent?.includes("· padrão"))).toBe(false);
     mudarSelect(fonte(), "Arial");
     expect(div.querySelector('.pc-linha[data-propriedade="fonte"] .pc-origem')?.textContent).toBe("Deste trabalho (Texto)");
-    expect(Array.from(fonte().options).find((o) => o.value === "Times New Roman")?.textContent).toBe("Times New Roman · ABNT");
+    expect(padrao()).toBeNull();
+    expect(Array.from(fonte().options).find((o) => o.value === "Times New Roman")?.textContent).toBe("Times New Roman · padrão");
   });
 
   it("o aviso de fora da norma aparece uma vez só: na linha, sem a faixa repetida embaixo", () => {

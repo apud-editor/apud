@@ -11,6 +11,8 @@ import { avisoParaOModelo, type EdicaoDoModelo } from "./edicao-do-modelo";
 import {
   destaqueDepoisDe,
   destaqueLigado,
+  ehOPadraoDaNorma,
+  PADRAO_DA_NORMA,
   linhaSoParaLer,
   linhasNaTela,
   opcoesDaLinha,
@@ -148,14 +150,16 @@ function Controle({
       const atual = opcoes.find((o) => o.toLocaleLowerCase("pt-BR") === valor.toLocaleLowerCase("pt-BR"));
       // Um valor que não está na lista (a fonte de um modelo antigo): aparece como o que vale, para não sumir.
       return (
-        <select id={id} className="pc-select" value={atual ?? valor} disabled={desligado} onChange={(ev) => aoEscrever(ev.target.value)}>
-          {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma, valor)}</option>}
-          {opcoes.map((o) => (
-            <option key={o} value={o}>
-              {rotuloDaOpcao(o, l.daNorma, valor)}
-            </option>
-          ))}
-        </select>
+        <SeletorComPadrao l={l} valor={atual ?? valor}>
+          <select id={id} className="pc-select" value={atual ?? valor} disabled={desligado} onChange={(ev) => aoEscrever(ev.target.value)}>
+            {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma, valor)}</option>}
+            {opcoes.map((o) => (
+              <option key={o} value={o}>
+                {rotuloDaOpcao(o, l.daNorma, valor)}
+              </option>
+            ))}
+          </select>
+        </SeletorComPadrao>
       );
     }
     case "destaque": {
@@ -189,6 +193,24 @@ function Controle({
   }
 }
 
+/**
+ * A lista com o "padrão" em cinza claro ao lado do valor, quando o valor de agora é o que a norma pede. O navegador
+ * não deixa pintar só uma parte do texto da lista, então a palavra fica por cima, à direita, sem pegar o clique.
+ */
+function SeletorComPadrao({ l, valor, children }: { l: LinhaDoPainel; valor: string; children: React.ReactNode }) {
+  const padrao = ehOPadraoDaNorma(valor, l.daNorma);
+  return (
+    <span className="pc-select-caixa">
+      {children}
+      {padrao && (
+        <span className="pc-padrao" title={`O valor que a ${l.daNorma!.norma} pede`}>
+          {PADRAO_DA_NORMA}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /** Os espaçamentos entre linhas da lista (o que o modelo escreve: "simples", "1,5", "duplo"). */
 const ESPACAMENTOS_COMUNS = ["simples", "1,15", "1,5", "duplo"] as const;
 
@@ -208,27 +230,29 @@ function ListaComPersonalizar({ id, l, comuns, valor, desligado, aoEscrever }: {
   const atual = comuns.find((o) => o.toLocaleLowerCase("pt-BR") === minusculo);
   return (
     <div className="pc-lista-personalizar">
-      <select
-        id={id}
-        className="pc-select"
-        value={atual ?? valor}
-        disabled={desligado}
-        onChange={(ev) => {
-          if (ev.target.value === PERSONALIZAR) setPersonalizando(true);
-          else {
-            setPersonalizando(false);
-            aoEscrever(ev.target.value);
-          }
-        }}
-      >
-        {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma, valor)}</option>}
-        {comuns.map((o) => (
-          <option key={o} value={o}>
-            {rotuloDaOpcao(o, l.daNorma, valor)}
-          </option>
-        ))}
-        <option value={PERSONALIZAR}>Personalizar…</option>
-      </select>
+      <SeletorComPadrao l={l} valor={atual ?? valor}>
+        <select
+          id={id}
+          className="pc-select"
+          value={atual ?? valor}
+          disabled={desligado}
+          onChange={(ev) => {
+            if (ev.target.value === PERSONALIZAR) setPersonalizando(true);
+            else {
+              setPersonalizando(false);
+              aoEscrever(ev.target.value);
+            }
+          }}
+        >
+          {!atual && <option value={valor}>{rotuloDaOpcao(valor, l.daNorma, valor)}</option>}
+          {comuns.map((o) => (
+            <option key={o} value={o}>
+              {rotuloDaOpcao(o, l.daNorma, valor)}
+            </option>
+          ))}
+          <option value={PERSONALIZAR}>Personalizar…</option>
+        </select>
+      </SeletorComPadrao>
       {personalizando && (
         <Campo
           id={`${id}-personalizar`}
