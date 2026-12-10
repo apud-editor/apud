@@ -10,6 +10,7 @@ import { painelDoElemento } from "../modelos/painel";
 import { alvoDoElemento, buscarRegras, documentoDeExemplo, elementosAlterados, itemDaRegra, MODULOS, nomeNoIndice, REGRAS_DOS_AVISOS } from "./editor-de-modelo";
 import { REGRAS_DE_CITACAO } from "../modelos/citacoes";
 import { ehTabelaDeIdioma } from "./idiomas-do-modelo";
+import { textoSimples } from "../documento/modelo";
 
 const abnt = carregarModelo("abnt.txt");
 const apa = carregarModelo("apa.txt");
@@ -109,7 +110,7 @@ describe("o documento de exemplo", () => {
       let anterior = 0;
       for (const b of documentoDeExemplo(modelo).blocos) {
         if (b.tipo !== "titulo") continue;
-        expect(b.nivel, `“${b.trechos.map((t) => t.texto).join("")}” depois de um título de nível ${anterior}`).toBeLessThanOrEqual(anterior + 1);
+        expect(b.nivel, `“${textoSimples(b.trechos)}” depois de um título de nível ${anterior}`).toBeLessThanOrEqual(anterior + 1);
         anterior = b.nivel;
       }
       // E os cinco níveis aparecem em sequência no mesmo capítulo, um depois do outro.
