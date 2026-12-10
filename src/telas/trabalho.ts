@@ -42,7 +42,7 @@ export const nomeDoTipo = (tipo: TipoDeTrabalho) => TIPOS.find((t) => t.tipo ===
 
 /**
  * Quais elementos ligam sozinhos num trabalho novo. É só o ponto de partida:
- * a pessoa liga e desliga o que quiser nas Configurações.
+ * a pessoa liga e desliga o que quiser na Abertura, no alto do texto.
  *   - ABNT: trabalho de disciplina, estágio e TCC começam com capa e folha de
  *     rosto; estágio e TCC também com sumário. O artigo começa sem nenhum.
  *   - APA: a página de título liga em todos os tipos.

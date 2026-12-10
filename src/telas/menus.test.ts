@@ -100,9 +100,36 @@ describe("menus do cabeçalho", () => {
 
   it("Inserir: figura, tabela, quadro (3l-2), cronograma (3n-4a), nota, referência cruzada, lista de referências, índice remissivo (3n-4c-2), o idioma do trecho (3n-4d), quebra e as partes; a citação só se puder citar", () => {
     const com = rotulos(menu("inserir").itens);
-    expect(com).toEqual(["Citação (@)", "Figura…", "Tabela", "Quadro", "Cronograma…", "Nota de rodapé", "Referência cruzada…", "Lista de referências", "Referência da obra…", "Índice remissivo", "Marcar no índice…", "Idioma do trecho…", "Epígrafe", "Quebra de página", "Página em branco", "Espaço", "Apêndice", "Anexo", "Glossário"]);
+    expect(com).toEqual(["Figura…", "Tabela", "Quadro", "Cronograma…", "Nota de rodapé", "Epígrafe", "Citação (@)", "Referência cruzada…", "Referência da obra…", "Lista de referências", "Marcar no índice…", "Idioma do trecho…", "Índice remissivo", "Quebra de página", "Página em branco", "Espaço", "Apêndice", "Anexo", "Glossário"]);
     const sem = rotulos(menu("inserir", { podeCitar: false }).itens);
     expect(sem).not.toContain("Citação (@)");
+  });
+
+  it("Inserir em grupos (17e-C, item 9): cada grupo com o seu título pequeno, na ordem de quem escreve, e o Esqueleto no fim", () => {
+    const grupos = (itens: ItemDeMenu[]) => {
+      const feito: Array<[string, string[]]> = [];
+      for (const i of itens) {
+        if (i.tipo === "titulo") feito.push([i.rotulo, []]);
+        else if (i.tipo === "separador") feito.push(["—", []]);
+        else if (i.tipo === "acao") feito[feito.length - 1]?.[1].push(i.rotulo);
+      }
+      return feito;
+    };
+    expect(grupos(menu("inserir", { aoEscolherEsqueleto: () => {}, aoSalvarComoEsqueleto: () => {} }).itens)).toEqual([
+      ["No texto", ["Figura…", "Tabela", "Quadro", "Cronograma…", "Nota de rodapé", "Epígrafe"]],
+      ["Citações", ["Citação (@)", "Referência cruzada…", "Referência da obra…", "Lista de referências"]],
+      ["Índice e idioma", ["Marcar no índice…", "Idioma do trecho…", "Índice remissivo"]],
+      ["Página", ["Quebra de página", "Página em branco", "Espaço"]],
+      ["Depois do texto", ["Apêndice", "Anexo", "Glossário"]],
+      ["—", ["Esqueleto…", "Salvar como esqueleto…"]],
+    ]);
+    // O Esqueleto fica depois de um separador, no fim, e não dentro do grupo anterior.
+    const itens = menu("inserir", { aoEscolherEsqueleto: () => {} }).itens;
+    const i = itens.findIndex((x) => x.id === "esqueleto");
+    expect(itens[i - 1]).toMatchObject({ tipo: "separador" });
+    expect(i).toBe(itens.length - 1);
+    // Sem poder citar, o grupo "Citações" continua (com a referência cruzada), só sem a citação.
+    expect(grupos(menu("inserir", { podeCitar: false }).itens)[1]).toEqual(["Citações", ["Referência cruzada…", "Referência da obra…", "Lista de referências"]]);
   });
 
   it("Inserir › Idioma do trecho… mostra o atalho Alt+L (3n-4d)", () => {
@@ -113,7 +140,7 @@ describe("menus do cabeçalho", () => {
   it("Inserir chama o pedido certo para cada item", () => {
     const inserir = vi.fn();
     for (const i of menu("inserir", { inserir }).itens) if (i.tipo === "acao") i.aoEscolher();
-    expect(inserir.mock.calls.map((c) => c[0])).toEqual(["citacao", "imagem", "tabela", "quadro", "cronograma", "nota", "referencia", "lista-de-referencias", "referencia-da-obra", "indice-remissivo", "marcar-no-indice", "marcar-idioma", "epigrafe", "quebra", "pagina-em-branco", "espaco", "apendice", "anexo", "glossario"]);
+    expect(inserir.mock.calls.map((c) => c[0])).toEqual(["imagem", "tabela", "quadro", "cronograma", "nota", "epigrafe", "citacao", "referencia", "referencia-da-obra", "lista-de-referencias", "marcar-no-indice", "marcar-idioma", "indice-remissivo", "quebra", "pagina-em-branco", "espaco", "apendice", "anexo", "glossario"]);
   });
 
   it("Modelo: a norma do trabalho vem marcada e trocar chama a troca", () => {

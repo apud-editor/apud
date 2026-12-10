@@ -124,7 +124,7 @@ export function LarguraDaTabela({ editor, posDoBloco, larguras, coluna, nome, ab
         className={`btn ${aberto ? "on" : ""}`}
         aria-haspopup="dialog"
         aria-expanded={aberto}
-        title={`A largura das colunas ${nome === "quadro" ? "do quadro" : "da tabela"}, em porcentagem da largura do texto`}
+        title={`${rotuloDaLargura(larguras)}. A largura das colunas ${nome === "quadro" ? "do quadro" : "da tabela"}, em porcentagem da largura do texto`}
         onMouseDown={(ev) => {
           ev.preventDefault();
           setAberto(!aberto);
@@ -136,7 +136,11 @@ export function LarguraDaTabela({ editor, posDoBloco, larguras, coluna, nome, ab
           }
         }}
       >
-        {rotuloDaLargura(larguras)}
+        {/* Numa barra estreita, só "Largura": o valor ("85%", "automática") fica na dica. */}
+        <span>
+          Largura
+          <span className="valor-que-encolhe">{rotuloDaLargura(larguras).slice("Largura".length)}</span>
+        </span>
       </button>
       {aberto && (
         <div className="menu-da-largura" role="dialog" aria-label="Largura das colunas">

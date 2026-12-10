@@ -124,11 +124,11 @@ export default function MenuSuspenso({ rotulo, rotuloAcessivel, classeDoBotao = 
                 ref={(e) => {
                   botoes.current[k] = e;
                 }}
-                role={it.tipo === "opcao" ? "menuitemradio" : "menuitem"}
+                role={it.tipo === "opcao" ? (it.chave ? "menuitemcheckbox" : "menuitemradio") : "menuitem"}
                 aria-checked={it.tipo === "opcao" ? it.marcado : undefined}
                 aria-disabled={desativado || undefined}
                 className={`mn-item ${desativado ? "off" : ""} ${it.tipo === "acao" && it.perigo ? "perigo" : ""}`}
-                title={it.tipo === "acao" ? it.dica : undefined}
+                title={it.dica}
                 tabIndex={-1}
                 onClick={(e) => {
                   e.stopPropagation();

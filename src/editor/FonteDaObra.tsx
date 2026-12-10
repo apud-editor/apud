@@ -27,12 +27,22 @@ interface Props {
   aoAcrescentar?: () => void;
   /** Começa aberta (só nos testes de tela). */
   abertoDeInicio?: boolean;
+  /**
+   * A janelinha sem o botão (17e-C): quem abre é um item do "⋯" da barra, e quem chama diz se está aberta e o que fazer
+   * ao fechar.
+   */
+  controle?: { aberto: boolean; aoFechar: () => void };
   /** Começa com esta obra escolhida (só nos testes de tela). */
   escolhidaDeInicio?: Referencia;
 }
 
-export function FonteDaObra({ editor, posDoBloco, lerReferencias, aoAcrescentar, abertoDeInicio = false, escolhidaDeInicio }: Props) {
-  const [aberto, setAberto] = useState(abertoDeInicio);
+export function FonteDaObra({ editor, posDoBloco, lerReferencias, aoAcrescentar, abertoDeInicio = false, escolhidaDeInicio, controle }: Props) {
+  const [abertoPorDentro, setAbertoPorDentro] = useState(abertoDeInicio);
+  const aberto = controle ? controle.aberto : abertoPorDentro;
+  const setAberto = (v: boolean) => {
+    if (!controle) setAbertoPorDentro(v);
+    else if (!v) controle.aoFechar();
+  };
   const [busca, setBusca] = useState("");
   const [escolhida, setEscolhida] = useState<Referencia | null>(escolhidaDeInicio ?? null);
   const [pagina, setPagina] = useState("");
@@ -88,26 +98,28 @@ export function FonteDaObra({ editor, posDoBloco, lerReferencias, aoAcrescentar,
   const alternar = () => (aberto ? fechar(false) : setAberto(true));
 
   return (
-    <span className="fonte-da-obra" ref={caixa}>
-      <button
-        type="button"
-        className={`btn ${aberto ? "on" : ""}`}
-        aria-haspopup="dialog"
-        aria-expanded={aberto}
-        title="Escolher uma obra cadastrada para a fonte desta figura ou tabela. A citação acompanha a obra e entra na lista de referências."
-        onMouseDown={(ev) => {
-          ev.preventDefault();
-          alternar();
-        }}
-        onKeyDown={(ev) => {
-          if (ev.key === "Enter" || ev.key === " ") {
+    <span className={`fonte-da-obra ${controle ? "sem-botao" : ""}`} ref={caixa}>
+      {!controle && (
+        <button
+          type="button"
+          className={`btn ${aberto ? "on" : ""}`}
+          aria-haspopup="dialog"
+          aria-expanded={aberto}
+          title="Escolher uma obra cadastrada para a fonte desta figura ou tabela. A citação acompanha a obra e entra na lista de referências."
+          onMouseDown={(ev) => {
             ev.preventDefault();
             alternar();
-          }
-        }}
-      >
-        Fonte da obra…
-      </button>
+          }}
+          onKeyDown={(ev) => {
+            if (ev.key === "Enter" || ev.key === " ") {
+              ev.preventDefault();
+              alternar();
+            }
+          }}
+        >
+          Fonte da obra…
+        </button>
+      )}
       {aberto && (
         <div className="menu-da-fonte" role="dialog" aria-label="Fonte da obra">
           {escolhida ? (

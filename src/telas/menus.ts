@@ -32,6 +32,8 @@ export type ItemDeMenu =
       atalho?: string;
       /** Liga e desliga (e não uma entre várias): o leitor de tela lê como caixa de marcar. */
       chave?: true;
+      /** O que se diz ao passar o mouse. */
+      dica?: string;
       aoEscolher: () => void;
     }
   | { tipo: "titulo"; id: string; rotulo: string }
@@ -258,16 +260,8 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
       id: "inserir",
       rotulo: "Inserir",
       itens: [
-        ...(c.podeCitar
-          ? [
-              {
-                tipo: "acao",
-                id: "citar",
-                rotulo: "Citação (@)",
-                aoEscolher: () => c.inserir("citacao"),
-              } as ItemDeMenu,
-            ]
-          : []),
+        // 17e-C (item 9 da revisão): os itens em grupos, na ordem de quem escreve. Cada título de grupo é só um rótulo (não se escolhe).
+        { tipo: "titulo", id: "grupo-no-texto", rotulo: "No texto" },
         {
           tipo: "acao",
           id: "figura",
@@ -301,16 +295,28 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           aoEscolher: () => c.inserir("nota"),
         },
         {
+          // Etapa 3n-4b: a epígrafe no começo de um capítulo, escrita no próprio lugar.
+          tipo: "acao",
+          id: "epigrafe",
+          rotulo: "Epígrafe",
+          aoEscolher: () => c.inserir("epigrafe"),
+        },
+        { tipo: "titulo", id: "grupo-citacoes", rotulo: "Citações" },
+        ...(c.podeCitar
+          ? [
+              {
+                tipo: "acao",
+                id: "citar",
+                rotulo: "Citação (@)",
+                aoEscolher: () => c.inserir("citacao"),
+              } as ItemDeMenu,
+            ]
+          : []),
+        {
           tipo: "acao",
           id: "referencia-cruzada",
           rotulo: "Referência cruzada…",
           aoEscolher: () => c.inserir("referencia"),
-        },
-        {
-          tipo: "acao",
-          id: "lista-de-referencias",
-          rotulo: "Lista de referências",
-          aoEscolher: () => c.inserir("lista-de-referencias"),
         },
         {
           tipo: "acao",
@@ -319,12 +325,12 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           aoEscolher: () => c.inserir("referencia-da-obra"),
         },
         {
-          // Etapa 3n-4c-2: o bloco do índice remissivo, depois do texto (a lista e as remissivas se escolhem na barra dele).
           tipo: "acao",
-          id: "indice-remissivo",
-          rotulo: "Índice remissivo",
-          aoEscolher: () => c.inserir("indice-remissivo"),
+          id: "lista-de-referencias",
+          rotulo: "Lista de referências",
+          aoEscolher: () => c.inserir("lista-de-referencias"),
         },
+        { tipo: "titulo", id: "grupo-indice-e-idioma", rotulo: "Índice e idioma" },
         {
           // Etapa 3n-4c-2: o termo do texto que entra no índice (a palavra do cursor ou o trecho selecionado).
           tipo: "acao",
@@ -342,12 +348,13 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           aoEscolher: () => c.inserir("marcar-idioma"),
         },
         {
-          // Etapa 3n-4b: a epígrafe no começo de um capítulo, escrita no próprio lugar.
+          // Etapa 3n-4c-2: o bloco do índice remissivo, depois do texto (a lista e as remissivas se escolhem na barra dele).
           tipo: "acao",
-          id: "epigrafe",
-          rotulo: "Epígrafe",
-          aoEscolher: () => c.inserir("epigrafe"),
+          id: "indice-remissivo",
+          rotulo: "Índice remissivo",
+          aoEscolher: () => c.inserir("indice-remissivo"),
         },
+        { tipo: "titulo", id: "grupo-pagina", rotulo: "Página" },
         {
           tipo: "acao",
           id: "quebra",
@@ -370,7 +377,7 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
           atalho: "Ctrl+Shift+Enter",
           aoEscolher: () => c.inserir("espaco"),
         },
-        { tipo: "separador", id: "sep-partes" },
+        { tipo: "titulo", id: "grupo-depois-do-texto", rotulo: "Depois do texto" },
         {
           tipo: "acao",
           id: "apendice",
