@@ -202,7 +202,7 @@ describe("CSS: medidas só nas variáveis do tema.css", () => {
 // O comportamento foi conferido num Chrome de verdade (menu Inserir + setas, peça solta fora da janela, roda além do fim do
 // texto); aqui o teste vigia as regras que o seguram, porque o vitest não desenha a tela.
 describe("CSS: a moldura parada (R0a)", () => {
-  const app = readFileSync("src/App.css", "utf-8");
+  const app = readFileSync("src/App.css", "utf-8").replace(/\/\*[\s\S]*?\*\//g, ""); // sem os comentários, que ficam em cima das regras
 
   /** As declarações de todas as regras cujo seletor é exatamente este (várias regras do mesmo seletor se juntam). */
   function regra(seletor: string): Record<string, string> {
