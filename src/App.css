@@ -3,8 +3,26 @@
   box-sizing: border-box;
 }
 
+/* A moldura parada (R0a): a página nunca rola. Só as áreas de conteúdo rolam, e só na vertical. O `overflow: hidden` esconde
+   o que passa da janela mas deixa o código rolar (foco, scrollIntoView, a roda do mouse que chega ao fim do texto); por isso
+   a página é travada na janela e o corpo é preso nela, com `clip`, que não rola nem por código. O elástico do começo e do fim
+   também sai. As peças soltas (menus, janelinhas) ficam presas à `.tela` (position: relative) e são cortadas por ela. */
+html {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
 body {
+  position: fixed;
+  inset: 0;
   margin: 0;
+  overflow: clip;
+  overscroll-behavior: none;
+}
+
+#root {
+  height: 100%;
 }
 
 button,
@@ -37,10 +55,11 @@ textarea {
 /* Estrutura da tela */
 
 .tela {
-  height: 100vh;
+  height: 100%;
+  position: relative;
   display: flex;
   flex-direction: column;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .topo {
@@ -851,6 +870,7 @@ p.dica-form.sem-margem {
   flex: 1;
   min-height: 0;
   overflow: auto;
+  overflow-x: clip;
 }
 
 .painel-conteudo {
@@ -900,7 +920,7 @@ p.dica-form.sem-margem {
   background: var(--folha);
   border: 1px solid var(--borda);
   border-radius: var(--canto-12);
-  overflow: hidden;
+  overflow: clip;
 }
 
 .linha {
@@ -1412,6 +1432,7 @@ button.linha:hover {
   width: 440px;
   flex: none;
   overflow: auto;
+  overflow-x: clip;
   padding: var(--esp-16) var(--esp-24) var(--esp-24);
   background: var(--folha);
   border-left: 1px solid var(--borda);
@@ -4160,6 +4181,9 @@ button.ab-pagina-nova:focus {
   left: 0;
   z-index: 30;
   min-width: 280px;
+  /* A lista longa (o Inserir passa de 900 px) rola por dentro; sem isso ela passava do pé da janela (R0a). */
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
   padding: var(--esp-6);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-10);

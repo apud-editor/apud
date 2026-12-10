@@ -70,6 +70,7 @@ Todo PR leva, junto com o código:
   - Em decisões de UX/UI, o Claude diz o que tomou das referências do Francisco: iA Writer, Bear, Ulysses, Notion, Obsidian e Zotero (`documentos/consulta/v2-ux-referencias.md`).
   - **Medidas com nome (0e):** toda tela nova ou mexida usa as variáveis de medida do `src/tema/tema.css` (`--letra-*` para o tamanho da letra, `--canto-*` para os cantos e `--esp-*` para os espaços de 1 a 28 px). Se faltar uma medida, use a mais próxima ou crie uma variável nova no `tema.css` e diga no PR. Nenhum número solto de letra, canto ou espaço no CSS nem num `style={{…}}` (o teste de `src/tema/tema.test.ts` barra). Os valores acima de 28 px, as larguras e alturas de peças, as alturas de linha e os pesos continuam escritos onde estão.
   - Evitar avisos e linhas de explicação desnecessárias na interface.
+  - A moldura nunca rola: só as áreas de conteúdo rolam, e só na vertical (R0a).
   - Toda espera nova usa um dos dois carregandos (o grande ou o pequeno) e entra numa das duas listas do teste de esperas (`src/marca/abelha.test.ts`).
 
 ## Modelo (Opus ou Sonnet)
