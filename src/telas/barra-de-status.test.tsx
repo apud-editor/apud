@@ -66,8 +66,8 @@ describe("a janela da contagem por parte", () => {
 describe("o CSS do modo foco", () => {
   const css = readFileSync(new URL("../App.css", import.meta.url), "utf8");
 
-  it("esconde tudo que não é a folha, sem desmontar nada", () => {
-    expect(css).toMatch(/\.colunas\.modo-foco > :not\(\.folha\)\s*\{\s*display: none;/);
+  it("esconde tudo que não é a folha, sem desmontar nada (as barras do bloco, que flutuam sobre o texto, ficam: 17e-C)", () => {
+    expect(css).toMatch(/\.colunas\.modo-foco > :not\(\.folha, \.contexto-flutuante\)\s*\{\s*display: none;/);
   });
 
   it("esmaece os blocos que não têm o cursor e a Abertura quando o cursor não está nela", () => {

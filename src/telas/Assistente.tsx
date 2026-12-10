@@ -194,7 +194,7 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
                 <>
                   <h2 id="esqueleto-novo">Quer começar com um esqueleto?</h2>
                   <p className="dica-form">As seções de um tipo de trabalho, com uma orientação em cada uma. Não muda o modelo.</p>
-                  <EscolhaDoEsqueleto disponiveis={esqueletos} escolhido={esqueletoEscolhido} aoEscolher={setEsqueletoEscolhido} comEmBranco aoApagar={setApagandoEsqueleto} />
+                  <EscolhaDoEsqueleto disponiveis={esqueletos} escolhido={esqueletoEscolhido} aoEscolher={setEsqueletoEscolhido} comEmBranco aoApagar={setApagandoEsqueleto} compacta tipo={dados.tipo} />
                 </>
               )}
               {/* 3n-4d: o idioma do trabalho já na hora de começar (a mesma lista das Configurações). */}
@@ -234,8 +234,8 @@ export default function Assistente({ aoCriar, aoCancelar, modeloInicial, doArqui
               </label>
               <p className="dica-form" role="status">
                 {ligados.length
-                  ? `O Apud deixa ligado: ${ligados.join(", ")}. Você liga e desliga nas Configurações.`
-                  : "O Apud começa sem capa, folha de rosto e sumário. Você liga o que quiser nas Configurações."}
+                  ? `O Apud deixa ligado: ${ligados.join(", ")}. Você liga e desliga na Abertura, no alto do texto.`
+                  : "O Apud começa sem capa, folha de rosto e sumário. Você liga o que quiser na Abertura, no alto do texto."}
               </p>
             </section>
           )}

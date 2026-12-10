@@ -4,7 +4,6 @@ import { Teclas } from "./Teclas";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ChainedCommands } from "@tiptap/core";
 import { impressaoSoDeFrente, numeracaoPorCapitulo, textoEmDuasColunas } from "../modelos/ponte";
-import { especiesDoModelo, mesmaEspecie } from "../modelos/ilustracoes";
 import BarraDaPaginaEmBranco from "./BarraDaPaginaEmBranco";
 import { EditorContent, useEditor, useEditorState, type Editor as EditorTipTap } from "@tiptap/react";
 import { blocosDoEditor, editorDosBlocos, NO_DA_CITACAO, NO_DA_LISTA_DE_REFERENCIAS, NO_DA_NOTA, NO_DA_PAGINA_EM_BRANCO, NO_DO_INDICE } from "../documento/tiptap";
@@ -28,12 +27,13 @@ import { ListasDosBlocos } from "../telas/ListaDeReferenciasNoTexto";
 import { escreverArroba, inserirCitacao, lugarDaPrevia, trocarCitacao, type OndeEntraACitacao } from "./citar";
 import { citacaoRapida } from "../citacoes/rapida";
 import JanelaDeCitacao from "./JanelaDeCitacao";
-import { FonteDaObra } from "./FonteDaObra";
 import JanelinhaDaCitacao from "./JanelinhaDaCitacao";
 import { ControleDaEdicaoDaCitacao } from "./edicao-da-citacao";
 import { ControleDaMarcaDoIndice } from "./edicao-do-termo";
 import JanelinhaDoTermo from "./JanelinhaDoTermo";
+import BarraDaIlustracao from "./BarraDaIlustracao";
 import BarraDoIndice from "./BarraDoIndice";
+import BarrasDoBloco from "./BarrasDoBloco";
 import JanelaDasRemissivas from "./JanelaDasRemissivas";
 import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
 import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
@@ -45,10 +45,7 @@ import { AvisoDoColarNoCampo } from "./CampoDeParagrafos";
 import JanelaDoCronograma from "./JanelaDoCronograma";
 import { ControleDaNota, inserirNota, trocarNota } from "./notas";
 import { ImagensNoEditor, ImagemRecusada, TIPOS_ACEITOS, lerImagemDoArquivo } from "./imagens";
-import { apagarIlustracao, ilustracaoDoCursor, inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
-import { alinhamentoDaSelecao, alinharCelulas, colunaDoCursor, fioDaSelecao, gradeDoBloco, juntarCelulas, largurasDaGrade, ligarFio, podeJuntar, podeSeparar, separarCelula } from "./tabela";
-import { LarguraDaTabela } from "./LarguraDaTabela";
-import type { AlinhamentoDaCelula } from "../documento/modelo";
+import { inserirCronograma, inserirFigura, inserirQuadro, inserirTabela, mudarIlustracao } from "./ilustracoes";
 import type { ControlesDosNos } from "./nos";
 import type { ComandosDoEditor } from "./comandos";
 import { inserirEsqueleto, temListaDeReferencias, textoSemNada } from "./dica-da-secao";
@@ -242,7 +239,11 @@ export default function Editor({
   const editor = useEditor({
     extensions: extensoesDoApud(controle, undefined, aparencia, citacoes, janela, controlesDosNos, { arroba, reconhecimento, outraObra, edicao }, titulos, referenciasCruzadas, listaDaReferencia, listas),
     content: editorDosBlocos(inicial),
-    editorProps: { attributes: () => ({ class: "texto", "aria-label": "Texto do trabalho", lang: idiomaDoTexto() }) },
+    editorProps: {
+      attributes: () => ({ class: "texto", "aria-label": "Texto do trabalho", lang: idiomaDoTexto() }),
+      // 17e-C: as barras do bloco flutuam sobre o alto da folha; o cursor que a escrita leva para lá fica abaixo delas.
+      scrollMargin: { top: 56, right: 5, bottom: 5, left: 5 },
+    },
     // O bloco do cursor é o filho do editor em que ele está (o mesmo número do bloco no texto).
     onSelectionUpdate: ({ editor }) => {
       aoMoverCursorRef.current?.(editor.state.selection.$head.index(0));
@@ -661,9 +662,6 @@ export default function Editor({
         verElementos={verElementos}
         aoAlternarVerElementos={alternarVerElementos}
       />
-      <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
-      <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
-      <BarraDoIndice editor={editor} aoAbrirRemissivas={setRemissivasDoBloco} />
       {preparandoImagem && (
         <div className="faixa-aviso faixa-info" role="status">
           <span>Preparando a imagem… Fotos grandes são reduzidas ao tamanho de impressão, o que leva alguns segundos.</span>
@@ -701,6 +699,13 @@ export default function Editor({
       )}
       <AvisosDoTexto citacoes={citacoes} editor={editor} />
       <div className={`colunas${modoFoco ? " modo-foco" : ""}`}>
+        {/* 17e-C (item 3): as barras do bloco onde o cursor está flutuam sobre o alto do texto, sem empurrá-lo: o texto não pula
+          ao entrar e sair de uma tabela. */}
+        <BarrasDoBloco editor={editor}>
+          <BarraDaIlustracao editor={editor} titulos={titulos} aoEscolherImagem={escolherImagem} emDuasColunas={emDuasColunas} {...(lerReferencias ? { lerReferencias, aoCitar: () => citacoes.agendar(0) } : {})} />
+          <BarraDaPaginaEmBranco editor={editor} soDeFrente={soDeFrente} />
+          <BarraDoIndice editor={editor} aoAbrirRemissivas={setRemissivasDoBloco} />
+        </BarrasDoBloco>
         {esquerda ?? (estruturaRecolhida ? (
           <div className="estrutura-tira">
             <button type="button" className="fb" aria-label={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} title={`Mostrar a estrutura (${ATALHO_DA_ESTRUTURA.texto})`} onClick={alternarEstrutura}>
@@ -1150,270 +1155,6 @@ function Ferramenta(p: {
     >
       <Icone nome={p.nome} />
     </button>
-  );
-}
-
-// ---------------------------------------------------------------------------
-// As opções da figura ou da tabela onde o cursor está
-
-const LARGURAS_DA_FIGURA = [100, 80, 60, 50, 40, 30];
-
-/** As espécies quando não há modelo (o documento de exemplo): as da ABNT de antes da 3n-2a. */
-const ESPECIES_SEM_MODELO = ["Figura", "Gráfico", "Quadro"];
-
-function BarraDaIlustracao({
-  editor,
-  titulos,
-  aoEscolherImagem,
-  emDuasColunas,
-  lerReferencias,
-  aoCitar,
-}: {
-  editor: EditorTipTap | null;
-  /** O modelo do trabalho: as espécies que ele lista vão no "Chamar de" (3n-2a). */
-  titulos: TitulosDoTrabalho;
-  aoEscolherImagem: (pos: number) => void;
-  /** O modelo põe o texto em duas colunas (regra "colunas" da Página): só então a caixa "Ocupar as duas colunas" aparece. */
-  emDuasColunas: boolean;
-  /** Sem isto (o documento de exemplo do Editor de modelo), não há citações: a barra não tem "Fonte da obra…". */
-  lerReferencias?: () => Referencia[];
-  aoCitar?: () => void;
-}) {
-  const estado = useEditorState({
-    editor,
-    selector: ({ editor: e }) => {
-      const il = e ? ilustracaoDoCursor(e.state) : null;
-      if (!il) return null;
-      const primeiraLinha = il.no.firstChild && il.tipo === "tabela" ? il.no.child(1)?.firstChild : null;
-      const grade = il.tipo === "tabela" ? gradeDoBloco(e!.state, il.pos) : null;
-      return {
-        tipo: il.tipo,
-        pos: il.pos,
-        especie: (il.no.attrs.especie as string | null) ?? "figura",
-        largura: il.no.attrs.largura ? Number(il.no.attrs.largura) : 0,
-        fontePropria: !!il.no.attrs.fontePropria,
-        duasColunas: !!il.no.attrs.duasColunas,
-        cabecalho: primeiraLinha?.firstChild?.type.name === "tableHeader",
-        // Os botões da tabela (3f-2): o que pode e o que está marcado na seleção de agora.
-        juntar: il.tipo === "tabela" ? podeJuntar(e!.state) : null,
-        separar: il.tipo === "tabela" ? podeSeparar(e!.state) : null,
-        alinhamento: il.tipo === "tabela" ? alinhamentoDaSelecao(e!.state) : null,
-        fio: il.tipo === "tabela" ? fioDaSelecao(e!.state) : false,
-        // A largura das colunas (3l-2): a de cada coluna e a coluna do cursor. Em texto, para o seletor comparar.
-        larguras: grade ? JSON.stringify(largurasDaGrade(grade.no)) : "[]",
-        coluna: grade ? colunaDoCursor(e!.state, grade.pos) : null,
-      };
-    },
-  });
-  // 3n-2a (decisão 38, item 5): o "Chamar de" oferece as espécies que o modelo lista. Uma espécie
-  // que o modelo não tem (o trabalho trocou de norma) continua na lista, para não sumir.
-  const modelo = useSyncExternalStore(titulos.ouvir, () => titulos.modelo);
-  const doModelo = (modelo && especiesDoModelo(modelo).length ? especiesDoModelo(modelo) : ESPECIES_SEM_MODELO).filter((e) => !mesmaEspecie(e, "figura"));
-  if (!editor || !estado) return null;
-  const atual = estado.especie === "figura" ? undefined : estado.especie;
-  const escolhida = atual === undefined ? "figura" : (doModelo.find((e) => mesmaEspecie(e, atual)) ?? atual);
-  const especies = atual === undefined || doModelo.some((e) => mesmaEspecie(e, atual)) ? doModelo : [...doModelo, atual];
-  const primeira = (modelo && especiesDoModelo(modelo)[0]) || "Figura";
-
-  const mudar = (parcial: Record<string, unknown>) => {
-    const tr = mudarIlustracao(editor.state, estado.pos, parcial);
-    if (tr) editor.view.dispatch(tr);
-  };
-  const apagar = () => {
-    const tr = apagarIlustracao(editor.state, estado.pos);
-    if (tr) editor.view.dispatch(tr);
-    editor.commands.focus();
-  };
-  const botao = (rotulo: string, titulo: string, fazer: () => void, classe = "") => (
-    <button
-      key={rotulo}
-      type="button"
-      className={`btn ${classe}`}
-      title={titulo}
-      onMouseDown={(ev) => {
-        ev.preventDefault();
-        fazer();
-      }}
-      onKeyDown={(ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          fazer();
-        }
-      }}
-    >
-      {rotulo}
-    </button>
-  );
-  const fonteDaObra = lerReferencias ? <FonteDaObra editor={editor} posDoBloco={estado.pos} lerReferencias={lerReferencias} aoAcrescentar={aoCitar} /> : null;
-  const fontePropria = (
-    <label className="marcar-simples" title="Marque quando a figura ou tabela é sua. A norma escolhe como mostrar (na ABNT, “Fonte: Elaborado pelo próprio autor”).">
-      <input type="checkbox" checked={estado.fontePropria} onChange={(ev) => mudar({ fontePropria: ev.target.checked })} />
-      Elaborado pelo próprio autor
-    </label>
-  );
-
-  // 3n-4b: a figura ou a tabela em largura cheia, no alto ou no pé da página. Só com duas colunas no modelo; se o bloco já a
-  // tem ligada e o modelo voltou a uma coluna, a caixa fica, para a pessoa poder desligar.
-  const duasColunas =
-    emDuasColunas || estado.duasColunas ? (
-      <label className="marcar-simples" title="Em largura cheia, no alto ou no pé da página, por cima das duas colunas do texto.">
-        <input type="checkbox" checked={estado.duasColunas} onChange={(ev) => mudar({ duasColunas: ev.target.checked })} />
-        Ocupar as duas colunas
-      </label>
-    ) : null;
-
-  if (estado.tipo === "figura") {
-    const larguras = estado.largura && !LARGURAS_DA_FIGURA.includes(estado.largura) ? [...LARGURAS_DA_FIGURA, estado.largura].sort((a, b) => b - a) : LARGURAS_DA_FIGURA;
-    return (
-      <div className="ferramentas contexto" role="toolbar" aria-label="Opções da figura">
-        <strong className="contexto-rotulo">Figura</strong>
-        {botao("Trocar imagem", "Escolher outra imagem do computador", () => aoEscolherImagem(estado.pos))}
-        <label className="campo-simples" title="As espécies que o modelo lista, cada uma com a sua contagem. Na APA, tudo é Figura.">
-          Chamar de
-          <select className="seletor" value={escolhida} onChange={(ev) => mudar({ especie: ev.target.value === "figura" ? null : ev.target.value })}>
-            <option value="figura">Figura</option>
-            {especies.map((e) => (
-              <option key={e} value={e}>
-                {/* A espécie que o modelo não tem conta com a primeira dele, como no PDF. */}
-                {doModelo.some((x) => mesmaEspecie(x, e)) ? e : `${e} (sai como ${primeira})`}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="campo-simples">
-          Largura
-          <select className="seletor" value={estado.largura || ""} onChange={(ev) => mudar({ largura: ev.target.value ? Number(ev.target.value) : null })}>
-            <option value="">Tamanho da imagem</option>
-            {larguras.map((l) => (
-              <option key={l} value={l}>
-                {l}% do texto
-              </option>
-            ))}
-          </select>
-        </label>
-        {fonteDaObra}
-        {fontePropria}
-        {duasColunas}
-        <span style={{ flex: 1 }} />
-        {botao("Apagar figura", "Apaga a figura inteira, com o título e a fonte", apagar, "perigo")}
-      </div>
-    );
-  }
-
-  const comando = (fazer: (c: ReturnType<EditorTipTap["chain"]>) => ReturnType<EditorTipTap["chain"]>) => () => fazer(editor.chain().focus()).run();
-  const despachar = (fazer: (e: EditorState) => ReturnType<typeof juntarCelulas>) => () => {
-    const tr = fazer(editor.state);
-    if (tr) editor.view.dispatch(tr);
-    editor.view.focus();
-  };
-  // Um botão da tabela com ícone. Apagado (aria-disabled) ele continua no lugar e explica o motivo ao passar o mouse.
-  const botaoDaTabela = (p: {
-    id: string;
-    icone: NomeDoIcone;
-    rotulo?: string;
-    nome: string;
-    dica: string;
-    ligado?: boolean;
-    motivo?: string;
-    fazer: () => void;
-  }) => (
-    <button
-      key={p.id}
-      type="button"
-      className={`btn ${p.rotulo ? "" : "quadrado"} ${p.ligado ? "on" : ""} ${p.motivo ? "apagado" : ""}`}
-      aria-label={p.nome}
-      aria-pressed={p.ligado === undefined ? undefined : p.ligado}
-      aria-disabled={p.motivo ? true : undefined}
-      title={p.motivo ?? p.dica}
-      onMouseDown={(ev) => {
-        ev.preventDefault();
-        if (!p.motivo) p.fazer();
-      }}
-      onKeyDown={(ev) => {
-        if (ev.key === "Enter" || ev.key === " ") {
-          ev.preventDefault();
-          if (!p.motivo) p.fazer();
-        }
-      }}
-    >
-      <Icone nome={p.icone} />
-      {/* "Do modelo" tem o ícone do "Alinhar à esquerda": o nome fica sempre à vista. */}
-      {p.rotulo && <span className={p.id === "modelo" ? undefined : "rotulo-que-encolhe"}>{p.rotulo}</span>}
-    </button>
-  );
-  const motivoDe = (p: { pode: boolean; motivo?: string } | null) => (p && !p.pode ? p.motivo : undefined);
-  const alinhar = (a: AlinhamentoDaCelula | null) => despachar((e) => alinharCelulas(e, a));
-  // O Quadro feito como tabela (3l-2): a barra diz "Quadro", e o "Chamar de" vira tabela em quadro e volta.
-  const quadro = estado.especie === "quadro";
-  const nome = quadro ? "quadro" : "tabela";
-  return (
-    <div className="ferramentas contexto" role="toolbar" aria-label={quadro ? "Opções do quadro" : "Opções da tabela"}>
-      <strong className="contexto-rotulo">{quadro ? "Quadro" : "Tabela"}</strong>
-      <label className="campo-simples" title="Quadro é a tabela de texto (palavras, e não números), com todos os fios. Na ABNT, conta como Quadro; numa norma sem quadro (a APA), sai como Tabela.">
-        Chamar de
-        <select className="seletor" value={nome} onChange={(ev) => mudar({ especie: ev.target.value === "quadro" ? "quadro" : null })}>
-          <option value="tabela">Tabela</option>
-          <option value="quadro">Quadro</option>
-        </select>
-      </label>
-      <span className="contexto-sep" aria-hidden="true" />
-      {botao("+ Linha", "Acrescenta uma linha abaixo da linha do cursor (cada célula nova copia o alinhamento da de cima)", comando((c) => c.addRowAfter()))}
-      {botao("− Linha", "Apaga a linha do cursor", comando((c) => c.deleteRow()))}
-      {botao("+ Coluna", "Acrescenta uma coluna à direita da coluna do cursor", comando((c) => c.addColumnAfter()))}
-      {botao("− Coluna", "Apaga a coluna do cursor", comando((c) => c.deleteColumn()))}
-      <LarguraDaTabela editor={editor} posDoBloco={estado.pos} larguras={JSON.parse(estado.larguras)} coluna={estado.coluna} nome={nome} />
-      <span className="contexto-sep" aria-hidden="true" />
-      {botaoDaTabela({
-        id: "juntar",
-        icone: "tabelaJuntar",
-        rotulo: "Juntar células",
-        nome: "Juntar células",
-        dica: "Junta as células selecionadas numa só (o texto delas fica junto)",
-        motivo: motivoDe(estado.juntar),
-        fazer: despachar(juntarCelulas),
-      })}
-      {botaoDaTabela({
-        id: "separar",
-        icone: "tabelaSeparar",
-        rotulo: "Separar",
-        nome: "Separar célula juntada",
-        dica: "Desfaz a junção: a célula volta a ser as células de antes",
-        motivo: motivoDe(estado.separar),
-        fazer: despachar(separarCelula),
-      })}
-      <span className="contexto-sep" aria-hidden="true" />
-      {botaoDaTabela({ id: "esq", icone: "alinharEsquerda", nome: "Alinhar à esquerda", dica: "Alinha o texto das células selecionadas à esquerda", ligado: estado.alinhamento === "à esquerda", fazer: alinhar("à esquerda") })}
-      {botaoDaTabela({ id: "cen", icone: "alinharCentro", nome: "Centralizar", dica: "Centraliza o texto das células selecionadas", ligado: estado.alinhamento === "centralizado", fazer: alinhar("centralizado") })}
-      {botaoDaTabela({ id: "dir", icone: "alinharDireita", nome: "Alinhar à direita", dica: "Alinha o texto das células selecionadas à direita", ligado: estado.alinhamento === "à direita", fazer: alinhar("à direita") })}
-      {botaoDaTabela({
-        id: "modelo",
-        icone: "alinharEsquerda",
-        rotulo: "Do modelo",
-        nome: "Alinhamento do modelo",
-        dica: "Tira o alinhamento escolhido: as células voltam a seguir o modelo. O alinhamento só aparece na Prévia e no PDF.",
-        ligado: estado.alinhamento === null,
-        fazer: alinhar(null),
-      })}
-      <span className="contexto-sep" aria-hidden="true" />
-      {botaoDaTabela({
-        id: "fio",
-        icone: "fioEmbaixo",
-        rotulo: "Fio embaixo",
-        nome: "Fio embaixo",
-        dica: "Liga ou desliga um fio (uma linha) embaixo da linha selecionada",
-        ligado: estado.fio,
-        fazer: despachar(ligarFio),
-      })}
-      <label className="marcar-simples" title="A primeira linha vira o cabeçalho da tabela (os nomes das colunas).">
-        <input type="checkbox" checked={estado.cabecalho} onChange={() => comando((c) => c.toggleHeaderRow())()} />
-        Primeira linha é o cabeçalho
-      </label>
-      {fonteDaObra}
-      {fontePropria}
-      {duasColunas}
-      <span style={{ flex: 1 }} />
-      {quadro ? botao("Apagar quadro", "Apaga o quadro inteiro, com o título e a fonte", apagar, "perigo") : botao("Apagar tabela", "Apaga a tabela inteira, com o título e a fonte", apagar, "perigo")}
-    </div>
   );
 }
 

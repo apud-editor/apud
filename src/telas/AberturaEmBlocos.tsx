@@ -723,9 +723,14 @@ function BlocoNaTela(p: PropsDoBloco) {
   const situacao = situacaoDoBloco(b);
   const nota = notaDaNorma(b, p.modelo, p.nomeDaNorma);
   const base = useId();
+  const pdf = usePdfPronto(b, p.imagens, p.aoMudar);
 
   return (
     <div className={`ab-bloco ${p.ajustesAbertos ? "com-ajustes" : ""}`} data-etiqueta={nome} data-chave={p.chave} role="group" aria-label={nome}>
+      {/* 17e-C (item 11): o nome da folha sempre à vista, no alto do quadro dela, discreto como a linha "Página nova". */}
+      <div className="ab-nome-da-folha" aria-hidden="true">
+        <span>{nome}</span>
+      </div>
       <button
         type="button"
         className="engrenagem ab-engrenagem"
@@ -752,7 +757,7 @@ function BlocoNaTela(p: PropsDoBloco) {
           <Icone nome="alca" tamanho={15} />
         </button>
       )}
-      {(b.tipo === "capa" || b.tipo === "folhaDeRosto" || b.tipo === "paginaEmBranco") && <PdfProntoNaTela bloco={b} imagens={p.imagens} aoMudar={p.aoMudar} />}
+      {pdf.aceita && <PdfProntoNaTela pdf={pdf} />}
       {(((b.tipo === "capa" || b.tipo === "folhaDeRosto") && !b.pdf) || b.tipo === "paginaDeTitulo" || b.tipo === "folhaDeAprovacao") && (
         <FolhaEmFaixas
           tipo={b.tipo as FolhaComPecas}
@@ -814,7 +819,7 @@ function BlocoNaTela(p: PropsDoBloco) {
       {situacao && <p className="ab-situacao">{situacao}</p>}
       {b.tipo === "paginaDeTitulo" && !paginaDeTituloPropria(p.modelo) && <p className="ab-situacao">Fica no alto da primeira página, sem página própria: o que vem depois começa logo abaixo (muda no ⚙).</p>}
       {nota && <p className="ab-situacao ab-nota-da-norma">{nota}</p>}
-      {p.ajustesAbertos && <AjustesDoBlocoDaAbertura {...p} nome={nome} />}
+      {p.ajustesAbertos && <AjustesDoBlocoDaAbertura {...p} nome={nome} pdf={pdf} />}
     </div>
   );
 }
@@ -968,28 +973,47 @@ function FichaNaTela({ bloco, modelo, imagens, aoMudar }: { bloco: FichaCatalogr
 
 /**
  * 3n-1b (ideia 2): a capa, a folha de rosto ou a página em branco num PDF (ou
- * numa imagem) pronto, que sai na página inteira no lugar das peças. A tela
- * mínima para testar; a tela de verdade fica para a 3n-4b. As peças da capa e
- * da folha de rosto ficam guardadas: "Tirar o PDF" volta a elas.
+ * numa imagem) pronto, que sai na página inteira no lugar das peças. As peças da
+ * capa e da folha de rosto ficam guardadas: "Tirar o PDF" volta a elas.
+ *
+ * 17e-C (item 11): "Usar um PDF pronto no lugar…" saiu do quadro da folha (era um botão grande em todas, para uma
+ * coisa que quase ninguém faz) e foi para o ⚙ dela. O estado fica aqui, num gancho que o quadro e o ⚙ dividem:
+ * o quadro mostra o PDF em uso (com "Trocar" e "Tirar") e o erro; o ⚙ tem o botão de escolher.
  */
-function PdfProntoNaTela({ bloco, imagens, aoMudar }: { bloco: FolhaMontada | PaginaEmBrancoDaAbertura; imagens: ImagensNoEditor; aoMudar: PropsDoBloco["aoMudar"] }) {
+interface PdfPronto {
+  /** A folha aceita um PDF pronto (capa, folha de rosto ou página em branco). */
+  aceita: boolean;
+  emBranco: boolean;
+  lendo: boolean;
+  espera: ReturnType<typeof useEspera>;
+  problema: string | null;
+  imagem: ReturnType<ImagensNoEditor["buscar"]>;
+  faltaNoArquivo: boolean;
+  /** Abre a escolha do arquivo. Devolve `true` quando um arquivo foi posto na folha. */
+  escolher: () => Promise<boolean>;
+  tirar: () => void;
+}
+
+function usePdfPronto(bloco: BlocoDaAbertura, imagens: ImagensNoEditor, aoMudar: PropsDoBloco["aoMudar"]): PdfPronto {
   const [lendo, setLendo] = useState(false);
   const espera = useEspera(lendo);
   const [problema, setProblema] = useState<string | null>(null);
-  const imagem = bloco.pdf ? imagens.buscar(bloco.pdf) : undefined;
-  const faltaNoArquivo = !!bloco.pdf && !imagem;
-  const emBranco = bloco.tipo === "paginaEmBranco";
+  const aceita = bloco.tipo === "capa" || bloco.tipo === "folhaDeRosto" || bloco.tipo === "paginaEmBranco";
+  const idDoPdf = aceita ? (bloco as FolhaMontada | PaginaEmBrancoDaAbertura).pdf : undefined;
+  const imagem = idDoPdf ? imagens.buscar(idDoPdf) : undefined;
 
   const escolher = async () => {
     setProblema(null);
     setLendo(true);
     try {
       const nova = await escolherArquivo(TIPOS_DA_FICHA, lerFolhaProntaDoArquivo);
-      if (!nova) return;
+      if (!nova) return false;
       imagens.adicionar(nova);
       aoMudar((x) => ({ ...x, pdf: nova.id }) as BlocoDaAbertura, true);
+      return true;
     } catch (e) {
       setProblema(e instanceof ImagemRecusada ? e.message : "Não consegui usar esse arquivo. Tente outro.");
+      return false;
     } finally {
       setLendo(false);
     }
@@ -1001,7 +1025,13 @@ function PdfProntoNaTela({ bloco, imagens, aoMudar }: { bloco: FolhaMontada | Pa
       return resto as BlocoDaAbertura;
     }, true);
   };
+  return { aceita, emBranco: bloco.tipo === "paginaEmBranco", lendo, espera, problema, imagem, faltaNoArquivo: !!idDoPdf && !imagem, escolher, tirar };
+}
 
+/** O que o quadro da folha diz do PDF pronto: o PDF em uso (com "Trocar" e "Tirar"), o que falta e o erro. Sem PDF, nada. */
+function PdfProntoNaTela({ pdf }: { pdf: PdfPronto }) {
+  const { imagem, faltaNoArquivo, emBranco, lendo, espera, problema } = pdf;
+  if (!imagem && !faltaNoArquivo && !emBranco && !problema) return null;
   return (
     <div className="ab-ficha">
       {imagem ? (
@@ -1019,27 +1049,23 @@ function PdfProntoNaTela({ bloco, imagens, aoMudar }: { bloco: FolhaMontada | Pa
           </p>
         )
       )}
-      <div className="ab-ficha-botoes">
-        <button type="button" className="btn" disabled={lendo || espera.visivel} onClick={escolher} title="Um PDF (vale a primeira página) ou uma imagem">
-          {lendo || espera.visivel ? (
-            <>
-              {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
-              Lendo o arquivo{espera.visivel ? "" : "…"}
-            </>
-          ) : imagem ? (
-            "Trocar o PDF…"
-          ) : emBranco ? (
-            "Pôr um PDF pronto…"
-          ) : (
-            "Usar um PDF pronto no lugar…"
-          )}
-        </button>
-        {(imagem || faltaNoArquivo) && (
-          <button type="button" className="btn" onClick={tirar} title={emBranco ? "A página fica em branco" : "As peças voltam"}>
+      {(imagem || faltaNoArquivo) && (
+        <div className="ab-ficha-botoes">
+          <button type="button" className="btn" disabled={lendo || espera.visivel} onClick={() => void pdf.escolher()} title="Um PDF (vale a primeira página) ou uma imagem">
+            {lendo || espera.visivel ? (
+              <>
+                {espera.visivel && <AbelhaDaEspera pronto={espera.pronto} aoTerminar={espera.terminou} />}
+                Lendo o arquivo{espera.visivel ? "" : "…"}
+              </>
+            ) : (
+              "Trocar o PDF…"
+            )}
+          </button>
+          <button type="button" className="btn" onClick={pdf.tirar} title={emBranco ? "A página fica em branco" : "As peças voltam"}>
             Tirar o PDF
           </button>
-        )}
-      </div>
+        </div>
+      )}
       {problema && (
         <p className="erro-campo" role="alert">
           {problema}
@@ -1189,7 +1215,7 @@ function ResumoNaTela({
 // ---------------------------------------------------------------------------
 // O ⚙ de um bloco da abertura
 
-function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
+function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string; pdf: PdfPronto }) {
   const caixa = useRef<HTMLDivElement>(null);
   const { bloco: b, aoFecharAjustes } = p;
   useEffect(() => {
@@ -1255,6 +1281,29 @@ function AjustesDoBlocoDaAbertura(p: PropsDoBloco & { nome: string }) {
       {b.tipo === "sumario" && p.aoMudarTodos && <SumarioNoAjuste modelo={p.modelo} aoMudarTodos={p.aoMudarTodos} />}
       {temEscolhaDePaginaNova(b) && (
         <PaginaNovaNoAjuste bloco={b} modelo={p.modelo} aoMudar={(quer) => p.aoMudar((x) => comPaginaNova(x, p.modelo, quer), true)} />
+      )}
+      {/* 17e-C (item 11): o "PDF pronto" mora aqui; com um PDF já em uso, o quadro da folha tem o "Trocar" e o "Tirar". */}
+      {p.pdf.aceita && !p.pdf.imagem && !p.pdf.faltaNoArquivo && (
+        <button
+          type="button"
+          className="btn ab-pdf-pronto"
+          disabled={p.pdf.lendo || p.pdf.espera.visivel}
+          title="Um PDF (vale a primeira página) ou uma imagem"
+          onClick={async () => {
+            if (await p.pdf.escolher()) aoFecharAjustes();
+          }}
+        >
+          {p.pdf.lendo || p.pdf.espera.visivel ? (
+            <>
+              {p.pdf.espera.visivel && <AbelhaDaEspera pronto={p.pdf.espera.pronto} aoTerminar={p.pdf.espera.terminou} />}
+              Lendo o arquivo{p.pdf.espera.visivel ? "" : "…"}
+            </>
+          ) : p.pdf.emBranco ? (
+            "Pôr um PDF pronto…"
+          ) : (
+            "Usar um PDF pronto no lugar…"
+          )}
+        </button>
       )}
       {ehFolhaMontada(b) && folhaArrumada(b) && (
         <>

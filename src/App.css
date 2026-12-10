@@ -2622,6 +2622,43 @@ button.linha:hover {
   border-bottom: 2px solid var(--tinta-suave);
 }
 
+/* 17e-C (item 3): as barras do bloco flutuam sobre o alto da área de trabalho (um quadro solto, de altura zero quando vazio), e
+   o texto não pula ao entrar e sair de uma tabela. A borda de direita é a do texto (o BarrasDoBloco a ajusta). Dentro, a barra é
+   uma linha só; num quadro estreito ela encolhe (o container query olha a largura do quadro, e não a da janela, que muda com a
+   Estrutura e a Prévia abertas). */
+.colunas {
+  position: relative;
+}
+.contexto-flutuante {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  container-type: inline-size;
+  container-name: barra-do-bloco;
+}
+.contexto-flutuante > .ferramentas.contexto {
+  box-shadow: var(--sombra);
+}
+.mais-da-barra {
+  position: relative;
+  display: inline-flex;
+}
+.mais-da-barra .menu-da-fonte {
+  left: auto;
+  right: 0;
+}
+.mais-da-barra .ms-menu > .mn-lista {
+  min-width: 300px;
+}
+.fonte-da-obra.sem-botao {
+  position: static;
+}
+.ic.so-na-estreita {
+  display: none;
+}
+
 /* Barra de opções da figura ou da tabela (aparece quando o cursor está nela). */
 .ferramentas.contexto {
   gap: var(--esp-8);
@@ -3245,25 +3282,21 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   margin: 0 0 var(--esp-22);
   border-radius: var(--canto-4);
 }
-/* A etiqueta do tipo na margem: ao passar o mouse, com o foco dentro, ou em todos com "Ver elementos". */
-.ab-bloco::after {
-  content: attr(data-etiqueta);
-  position: absolute;
-  top: 0.35em;
-  left: -134px;
-  width: 72px;
-  opacity: 0;
-  text-align: right;
-  font-size: var(--letra-11-5);
-  line-height: 1.3;
+/* 17e-C (item 11): o nome da folha sempre à vista, no alto do quadro dela, no estilo discreto da linha "Página nova".
+   Ele tomou o lugar da etiqueta que aparecia na margem só ao passar o mouse. */
+.ab-nome-da-folha {
+  display: flex;
+  align-items: center;
+  gap: var(--esp-10);
+  margin: 0 0 var(--esp-8);
   color: var(--tinta-suave);
-  pointer-events: none;
+  font-size: var(--letra-12);
+  user-select: none;
 }
-.ab-bloco:hover::after,
-.ab-bloco:focus-within::after,
-.ab-bloco.com-ajustes::after,
-.folha.ver-elementos .ab-bloco::after {
-  opacity: 1;
+.ab-nome-da-folha::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--borda);
 }
 /* O contorno: tracejado ao passar o mouse, contínuo em cobalto com o foco dentro (como no texto). */
 .ab-bloco:hover {
@@ -5897,8 +5930,7 @@ body.arrastando-bloco * {
 .colunas:has(> .previa, > .pc) .ab {
   padding-left: 56px;
 }
-.colunas:has(> .previa, > .pc) .texto > *::after,
-.colunas:has(> .previa, > .pc) .ab-bloco::after {
+.colunas:has(> .previa, > .pc) .texto > *::after {
   display: none;
 }
 
@@ -6532,16 +6564,42 @@ body.arrastando-divisa * {
   user-select: none;
 }
 
-/* Etapa 3l-2: em janela estreita, os botões da barra da tabela que têm ícone ficam só com o
-   ícone (o nome continua na dica e para o leitor de tela), para a barra caber em duas linhas. */
-@media (max-width: 1180px) {
-  .ferramentas.contexto .rotulo-que-encolhe {
+/* 17e-C (item 3): a barra da figura e da tabela é uma linha só. Quando o quadro dela estreita, ela perde primeiro o nome de
+   "Juntar" e "Separar" (nível 1), depois o de linha e coluna, que ficam só com o ícone (nível 2; o nome continua na dica e para o
+   leitor de tela), depois o valor da largura (nível 3) e, por fim, o "Chamar de" e os traços entre os grupos (nível 4). Os
+   pontos de corte são as larguras em que a linha ainda cabe inteira (conferidos num Chrome de verdade). */
+@container barra-do-bloco (max-width: 1460px) {
+  .ferramentas.contexto [data-nivel="1"] {
     display: none;
   }
-  .ferramentas.contexto .btn:has(> .rotulo-que-encolhe) {
+  .ferramentas.contexto .btn:has(> [data-nivel="1"]) {
     width: 36px;
     padding: 0;
     justify-content: center;
+  }
+}
+@container barra-do-bloco (max-width: 1280px) {
+  .ferramentas.contexto [data-nivel="2"] {
+    display: none;
+  }
+  .ferramentas.contexto .btn:has(> [data-nivel="2"]) {
+    width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .ferramentas.contexto .ic.so-na-estreita {
+    display: inline-block;
+  }
+}
+@container barra-do-bloco (max-width: 1090px) {
+  .ferramentas.contexto .valor-que-encolhe {
+    display: none;
+  }
+}
+@container barra-do-bloco (max-width: 1000px) {
+  .ferramentas.contexto .texto-que-encolhe,
+  .ferramentas.contexto .contexto-sep {
+    display: none;
   }
 }
 
@@ -6722,6 +6780,34 @@ body.arrastando-divisa * {
   position: absolute;
   top: var(--esp-8);
   right: var(--esp-8);
+}
+/* 17e-C: a lista compacta dos esqueletos no Novo trabalho: uma linha por esqueleto (o nome, as seções e, se for o caso, "combina com …"). */
+.cartoes.compacta {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--esp-2);
+}
+.cartoes.compacta .cartao-escolha {
+  align-items: center;
+  min-height: 36px;
+  padding: var(--esp-4) var(--esp-12);
+  border-radius: var(--canto-8);
+}
+.cartoes.compacta .cartao-escolha .dica-form {
+  margin: 0;
+}
+.cartoes.compacta .cartao-escolha > span {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--esp-10);
+}
+.cartoes.compacta .cartao-do-esqueleto > .cartao-apagar {
+  top: 50%;
+  transform: translateY(-50%);
+}
+.combina-com {
+  color: var(--destaque-escuro);
+  font-size: var(--letra-12);
 }
 .janela-do-esqueleto {
   width: min(560px, 100%);
@@ -7998,7 +8084,7 @@ body.arrastando-divisa * {
 
 /* 17c: o modo foco. A Estrutura, a coluna da direita e os painéis somem (ficam montados: o que estava escrito numa
    gaveta aberta não se perde) e os outros blocos esmaecem; o do cursor fica como está. A barra de status fica. */
-.colunas.modo-foco > :not(.folha) {
+.colunas.modo-foco > :not(.folha, .contexto-flutuante) {
   display: none;
 }
 .folha.modo-foco .texto > :not(.bloco-selecionado),

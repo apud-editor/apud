@@ -253,23 +253,6 @@ const CAMINHOS = {
       <path d="M6 18h14" />
     </>
   ),
-  fioEmbaixo: (
-    <>
-      <path d="M4 20h16" />
-      <path d="M4 4v.01" />
-      <path d="M12 4v.01" />
-      <path d="M20 4v.01" />
-      <path d="M4 8v.01" />
-      <path d="M12 8v.01" />
-      <path d="M20 8v.01" />
-      <path d="M4 12v.01" />
-      <path d="M12 12v.01" />
-      <path d="M20 12v.01" />
-      <path d="M4 16v.01" />
-      <path d="M12 16v.01" />
-      <path d="M20 16v.01" />
-    </>
-  ),
   barraRecolher: (
     <>
       <path d="M4 4m0 2a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2z" />
@@ -284,6 +267,35 @@ const CAMINHOS = {
       <path d="M14 10l2 2l-2 2" />
     </>
   ),
+  // 17e-C: os botões de linha e de coluna da barra da tabela, só com o ícone numa barra estreita (Tabler, licença MIT).
+  linhaMais: (
+    <>
+      <path d="M20 6v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1z" />
+      <path d="M12 15v4" />
+      <path d="M14 17h-4" />
+    </>
+  ),
+  linhaMenos: (
+    <>
+      <path d="M20 6v4a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1z" />
+      <path d="M10 16l4 4" />
+      <path d="M10 20l4-4" />
+    </>
+  ),
+  colunaMais: (
+    <>
+      <path d="M6 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
+      <path d="M15 12h4" />
+      <path d="M17 10v4" />
+    </>
+  ),
+  colunaMenos: (
+    <>
+      <path d="M6 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
+      <path d="M16 10l4 4" />
+      <path d="M16 14l4-4" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>;
 
 export type NomeDoIcone = keyof typeof CAMINHOS;
@@ -292,13 +304,16 @@ export type NomeDoIcone = keyof typeof CAMINHOS;
 export function Icone({
   nome,
   tamanho = 18,
+  classe,
 }: {
   nome: NomeDoIcone;
   tamanho?: number;
+  /** Uma classe a mais, para o CSS esconder ou mostrar o ícone. */
+  classe?: string;
 }) {
   return (
     <svg
-      className="ic"
+      className={classe ? `ic ${classe}` : "ic"}
       width={tamanho}
       height={tamanho}
       viewBox="0 0 24 24"
