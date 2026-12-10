@@ -154,7 +154,7 @@ describe("formulário na tela", () => {
   };
 
   for (const tipo of TIPOS_NO_FORMULARIO) {
-    it(`${NOME_DO_TIPO_NA_TELA[tipo]}: mostra os campos do tipo e não o DOI`, () => {
+    it(`${NOME_DO_TIPO_NA_TELA[tipo]}: mostra os campos do tipo, e o DOI no "+" (R0c-2)`, () => {
       const pagina = html(tipo);
       // Os campos raros aparecem como "+ rótulo" (5c-2); os do grupo da lei, só depois da pergunta.
       for (const c of camposDoTipo(tipo, primeiroCaso(tipo) || undefined)) {
@@ -167,7 +167,9 @@ describe("formulário na tela", () => {
       expect(pagina).toContain(DESCRICAO_DOS_TIPOS[tipo].rotuloDosAutores);
       expect(pagina).toContain("Data de acesso");
       expect(pagina).toContain("Ou data incerta");
-      expect(pagina).not.toContain("DOI");
+      // Desde a R0c-2, o DOI é um campo de todos os tipos: fechado no "+ DOI" enquanto a obra não tem.
+      expect(pagina).toContain("+ DOI");
+      expect(pagina).not.toContain("DOI guardado com a obra");
       expect(pagina.includes("Total de folhas")).toBe(tipo === "tese");
       expect(pagina.includes("Organizadores d")).toBe(tipo === "capitulo" || tipo === "evento" || tipo === "verbete");
       // O livro tem a caixa "são os organizadores", e a lei e a jurisprudência, a do Diário (5c-2); todos têm as notas.

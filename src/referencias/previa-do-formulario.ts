@@ -40,6 +40,8 @@ function semOErro(f: Formulario, e: ErroDoFormulario): Formulario | null {
   if (campo === "titulo") return null;
   // A chave repetida ou com letra que não serve: o esboço sai sem ela (o Apud escolheria uma).
   if (campo === "chave") return { ...f, texto: { ...f.texto, chave: "" } };
+  // O DOI ainda pela metade (R0c-2): o esboço sai sem ele.
+  if (campo === "doi") return { ...f, texto: { ...f.texto, doi: "" } };
   const texto = { ...f.texto };
   const limparGrupo = (g: "publicacao" | "evento") => {
     for (const k of CAMPOS_DE_TEXTO) if (k.startsWith(`${g}.`)) texto[k] = "";
@@ -97,6 +99,8 @@ const COMPLEMENTOS: ReadonlySet<ChaveDoCampo> = new Set<ChaveDoCampo>([
   "edicao",
   "numeroEletronico",
   "notas",
+  // O DOI (R0c-2): muitas obras não têm.
+  "doi",
   // Os dados de descrição (5f-4a): ficam no "+ Mais dados" e a maioria das obras não os tem.
   "isbn",
   "issn",

@@ -63,13 +63,14 @@ const CAMPOS_DO_TIPO: Record<TipoDeReferencia, string[]> = {
   apresentacao: ["subtitulo", "cidade", "editora", "descricao"],
 };
 /** Desde a 5f-4a, todo tipo aceita os dados de descrição (ISBN, idioma, resumo, chave…), que a tela abre pelo "+". */
-const DE_TODOS = ["id", "tipo", "autores", "titulo", "data", "url", "acesso", "notas", "isbn", "issn", "volume", "numeroDeVolumes", "numeroDePaginas", "serie", "numeroNaSerie", "idioma", "resumo", "chave"];
+const DE_TODOS = ["id", "tipo", "autores", "titulo", "data", "url", "acesso", "notas", "doi", "isbn", "issn", "volume", "numeroDeVolumes", "numeroDePaginas", "serie", "numeroNaSerie", "idioma", "resumo", "chave"];
 
 /** Um formulário com tudo preenchido, para o tipo. */
 function completo(tipo: TipoDeReferencia): Formulario {
   const f = formularioVazio(tipo);
   for (const campo of CAMPOS_DE_TEXTO) f.texto[campo] = `valor de ${campo}`;
   f.texto.chave = "valor-de-chave";
+  f.texto.doi = "10.1590/valor-de-doi";
   f.autores = [
     { tipo: "pessoa", sobrenome: "Silva", prenomes: "João Pedro" },
     { tipo: "instituicao", nome: "IBGE" },
@@ -203,7 +204,7 @@ describe("do formulário para a referência: os 24 tipos", () => {
       expect(new Set(chaves).size).toBe(chaves.length);
       expect(chaves).toContain("titulo");
       expect(chaves.at(-1)).toBe("url");
-      expect(chaves).not.toContain("doi"); // o DOI fica para a parte 5
+      expect(chaves).toContain("doi"); // desde a R0c-2, o DOI é um campo de todos os tipos (no "+ Mais dados")
     }
     expect(camposDoTipo("livro").map((c) => c.chave)).not.toContain("folhas");
     expect(camposDoTipo("tese").map((c) => c.chave)).toContain("folhas");

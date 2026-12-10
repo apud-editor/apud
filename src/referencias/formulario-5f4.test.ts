@@ -72,11 +72,11 @@ describe("ida e volta pelo formulário: as obras de prova não mudam", () => {
   it("as obras de prova dos tipos novos, sem a base, mantêm o que o formulário mostra", () => {
     for (const obra of OBRAS_DE_PROVA) {
       const sem = aceitar(referenciaParaFormulario(obra));
-      // O código é novo; o resto, igual. O DOI, o que veio de fora (semForma) e a marca da biblioteca a tela não
-      // mostra: só a base os segura (por isso o teste de cima usa a base).
+      // O código é novo; o resto, igual. Desde a R0c-2, o DOI é um campo e o que veio de fora (semForma) fica no
+      // formulário; só a marca da biblioteca a tela não cuida: só a base a segura (por isso o teste de cima usa a base).
       // O primeiro caso do tipo (o "filme", o "dicionário") é o que vale sem o campo: sem a base, ele não é escrito.
-      const { doi, semForma, biblioteca, ...resto } = obra as Referencia & { biblioteca?: unknown };
-      void doi, void semForma, void biblioteca;
+      const { biblioteca, ...resto } = obra as Referencia & { biblioteca?: unknown };
+      void biblioteca;
       if (resto.subtipo && resto.subtipo === casosDoTipo(resto.tipo)?.[0]) delete resto.subtipo;
       expect({ ...sem, id: obra.id }, obra.id).toEqual(resto);
     }
@@ -419,9 +419,10 @@ describe("os dados de descrição (ISBN, idioma, resumo, volume, páginas, cole�
   it("aparecem no '+' do tipo, e os que não são do tipo só aparecem preenchidos", () => {
     const campos = (tipo: TipoDeReferencia) => camposDoTipo(tipo).filter((c) => c.emMais);
     const oferecidos = (tipo: TipoDeReferencia) => campos(tipo).filter((c) => !c.fora).map((c) => c.chave);
-    expect(oferecidos("livro")).toEqual(["isbn", "volume", "numeroDeVolumes", "numeroDePaginas", "serie", "numeroNaSerie", "idioma", "resumo", "chave"]);
-    expect(oferecidos("artigo")).toEqual(["issn", "idioma", "resumo", "chave"]);
-    expect(oferecidos("patente")).toEqual(["idioma", "resumo", "chave"]);
+    // Desde a R0c-2, o DOI é o primeiro, em todos os tipos.
+    expect(oferecidos("livro")).toEqual(["doi", "isbn", "volume", "numeroDeVolumes", "numeroDePaginas", "serie", "numeroNaSerie", "idioma", "resumo", "chave"]);
+    expect(oferecidos("artigo")).toEqual(["doi", "issn", "idioma", "resumo", "chave"]);
+    expect(oferecidos("patente")).toEqual(["doi", "idioma", "resumo", "chave"]);
     // O relatório já tem a série e o número como campos próprios: não se repetem no "+".
     expect(campos("relatorio").map((c) => c.chave)).not.toContain("serie");
     expect(camposDoTipo("relatorio").filter((c) => c.chave === "serie")).toHaveLength(1);

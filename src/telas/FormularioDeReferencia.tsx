@@ -17,6 +17,7 @@ import {
   camposDoTipo,
   casosDoTipo,
   comOCaso,
+  dadosGuardados,
   DESCRICAO_DOS_TIPOS,
   formularioParaReferencia,
   formularioComSobrenome,
@@ -31,6 +32,7 @@ import {
   referenciaParaFormulario,
   rotuloDoCaso,
   temObraOriginal,
+  tirarGuardado,
   trocarDeTipo,
   type AutorNoFormulario,
   type CampoDeTexto,
@@ -148,6 +150,9 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
   const mais = campos.filter((c) => c.emMais && (!c.fora || !!f.texto[c.chave].trim()));
   const visivel = (c: CampoDeTexto) => !c.raro || abertos.has(c.chave) || !!f.texto[c.chave].trim() || !!erroDe(c.chave);
   const opcoesDoFormulario = { existentes, base, outras };
+  /** O que a obra tem e este tipo não mostra (R0c-2): fica guardado, numa linha no fim, cada dado com um "×". */
+  const guardados = dadosGuardados(f, base);
+  const linhaDosGuardados = useRef<HTMLDivElement>(null);
   /** A chave que o Apud escolheria para a obra como está (o exemplo do campo vazio da chave). */
   const chaveEscolhida = (() => {
     const r = f.texto.titulo.trim() ? esbocoDaReferencia(f, { existentes: [], base }) : null;
@@ -242,6 +247,7 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
       return (
         <button
           key={c.chave}
+          id={id(`mais-${c.chave}`)}
           type="button"
           className="mini mais-campo"
           onClick={() => {
@@ -262,7 +268,34 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
     };
     return (
       <label key={c.chave} className={`campo-form ${c.curto ? "" : "inteiro"} ${falta(c) ? "falta" : ""}`} htmlFor={id(c.chave)} title={falta(c) ? "Vazio: o modelo mostra este dado" : undefined}>
-        {c.rotulo}
+        {c.raro ? (
+          // O campo aberto pelo "+" se fecha pelo "×" (R0c-2; A-10 = B-10): o dado sai, e o "+" volta.
+          <span className="rotulo-com-x">
+            {c.rotulo}
+            <button
+              type="button"
+              className="mini fechar-campo"
+              aria-label={`Tirar ${c.rotulo}`}
+              title="Tira o dado e fecha o campo"
+              onClick={(ev) => {
+                // O botão fica dentro do rótulo do campo: o clique não pode ir para o campo.
+                ev.preventDefault();
+                setF({ ...f, texto: { ...f.texto, [c.chave]: "" } });
+                setAbertos((a) => {
+                  const n = new Set(a);
+                  n.delete(c.chave);
+                  return n;
+                });
+                setErros((e) => e.filter((x) => x.campo !== c.chave));
+                setTimeout(() => document.getElementById(id(`mais-${c.chave}`))?.focus());
+              }}
+            >
+              ×
+            </button>
+          </span>
+        ) : (
+          c.rotulo
+        )}
         {falta(c) && <span className="oculto"> (vazio; o modelo mostra este dado)</span>}
         {c.area ? (
           <textarea {...comum} rows={3} onChange={(ev) => setF({ ...f, texto: { ...f.texto, [c.chave]: ev.target.value } })} />
@@ -333,12 +366,6 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
           )}
         </div>
       )}
-      {base?.doi && (
-        <p className="dica-form sem-margem">
-          DOI guardado com a obra: <b>{base.doi}</b>
-        </p>
-      )}
-
       <EscolhaDoTipo
         tipo={f.tipo}
         ultimo={ultimo}
@@ -604,6 +631,41 @@ export default function FormularioDeReferencia({ base, origemDaBusca, origemDoAr
               {mais.filter((c) => !visivel(c)).map((c) => campoDeTexto(c))}
             </div>
           )}
+        </div>
+      )}
+
+      {/* O que a obra tem e este tipo não mostra (R0c-2): guardado, à vista, cada dado com um "×" que o tira da obra. */}
+      {guardados.length > 0 && (
+        <div ref={linhaDosGuardados} className="botoes-de-mais guardados-da-obra" role="group" aria-label="Guardado com a obra">
+          <span className="janela-rotulo" title="Dados que a obra tem e que este tipo não mostra. O × tira o dado da obra.">
+            Guardado com a obra:
+          </span>
+          {guardados.map((g, i) => {
+            const texto = g.valor ? `${g.rotulo}: ${g.valor}` : g.rotulo;
+            return (
+              <span key={g.id} className="guardado">
+                <span className="guardado-texto" title={texto}>
+                  {texto}
+                </span>
+                <button
+                  type="button"
+                  className="mini fechar-campo"
+                  aria-label={`Tirar ${g.rotulo}`}
+                  title="Tira o dado da obra"
+                  onClick={() => {
+                    setF(tirarGuardado(f, g.id));
+                    // O foco vai para o "×" do dado seguinte (ou do de antes), e não se perde.
+                    setTimeout(() => {
+                      const xs = linhaDosGuardados.current?.querySelectorAll<HTMLButtonElement>(".guardado button");
+                      if (xs?.length) xs[Math.min(i, xs.length - 1)].focus();
+                    });
+                  }}
+                >
+                  ×
+                </button>
+              </span>
+            );
+          })}
         </div>
       )}
 

@@ -2142,6 +2142,38 @@ button.linha:hover {
 .mais-dados .grade-form {
   align-items: flex-start;
 }
+/* O rótulo do campo aberto pelo "+", com o "×" que o fecha (R0c-2). */
+.rotulo-com-x {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--esp-4);
+}
+.fechar-campo {
+  padding: 0 var(--esp-6);
+  line-height: 1.2;
+  color: var(--tinta-suave);
+}
+/* O que a obra tem e o tipo não mostra (R0c-2): uma linha discreta no fim do formulário, cada dado com um "×". */
+.guardados-da-obra {
+  font-size: var(--letra-12-5);
+}
+.guardado {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: var(--esp-7);
+  border: 1px solid var(--chip-borda);
+  border-radius: var(--canto-10);
+  background: var(--chip);
+  color: var(--tinta-suave);
+}
+.guardado-texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 28em;
+}
 .data-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
