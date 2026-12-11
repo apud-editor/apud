@@ -107,6 +107,7 @@ import {
 } from "../forma/abertura";
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { semEspaco } from "../modelos/valores";
+import { enderecoQueAbre } from "../documento/texto-limpo";
 import { formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
 import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
@@ -1837,7 +1838,9 @@ export function referenciaParaTypst(ref: ReferenciaPronta): string {
 /** Um pedaço da referência, com as marcas na mesma ordem em que o Typst as punha. */
 function pedacoDaListaParaTypst(p: PedacoDaLista): string {
   let c = `#${texto(p.texto)}`;
-  if (p.endereco) c = `#link(${texto(p.endereco)})[${c}]`;
+  // Só http, https e mailto viram link (R0c-1): outro começo (como "javascript:") sai como texto.
+  const endereco = enderecoQueAbre(p.endereco);
+  if (endereco) c = `#link(${texto(endereco)})[${c}]`;
   if (p.italico) c = `#emph[${c}]`;
   if (p.versalete) c = `#smallcaps[${c}]`;
   if (p.negrito) c = `#strong[${c}]`;

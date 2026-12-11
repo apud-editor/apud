@@ -11,6 +11,8 @@
 //   (`**a **b` não vale em nenhum leitor).
 // - O endereço vira link.
 
+import { enderecoQueAbre } from "../documento/texto-limpo";
+
 /** As marcas de um pedaço. */
 export interface MarcasDoMarkdown {
   negrito?: boolean;
@@ -103,7 +105,9 @@ export function escrever(pecas: Peca[], opcoes: OpcoesDaEscrita = {}): string {
   const texto = juntar(pecas)
     .map((p) => {
       if (p.bruto) return p.texto;
-      if (p.endereco) return comLink(p.texto, p.endereco, p.marcas);
+      // Só http, https e mailto viram link (R0c-1): outro começo (como "javascript:") sai como texto.
+      const endereco = enderecoQueAbre(p.endereco);
+      if (endereco) return comLink(p.texto, endereco, p.marcas);
       return comMarcas(escapar(p.texto).replace(/\r?\n/g, quebra), p.marcas);
     })
     .join("");

@@ -27,7 +27,8 @@ export const IdiomaDoTrechoNoEditor = Mark.create({
     };
   },
   parseHTML() {
-    return [{ tag: "span[data-idioma]" }];
+    // Só os idiomas do Apud: o arquivo recusa outro código (R0c-1, A-D1). Outro código cola como texto comum.
+    return [{ tag: "span[data-idioma]", getAttrs: (el) => (IDIOMAS_DO_APUD.some((i) => i.codigo === el.getAttribute("data-idioma")) ? null : false) }];
   },
   renderHTML({ mark, HTMLAttributes }) {
     const nome = IDIOMAS_DO_APUD.find((i) => i.codigo === mark.attrs.idioma)?.nome;

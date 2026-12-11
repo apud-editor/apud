@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { escreverArquivo, lerArquivo, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
-import { adicionarAAbertura, documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
+import { escreverArquivo, escreverConferido, lerArquivo, TextoQueNaoAbre, VERSAO_DO_ARQUIVO, type Trabalho } from "./formato";
+import { adicionarAAbertura, documentoVazio, VERSAO_DO_FORMATO, type Bloco, type Imagem, type Referencia, type TrechoDaReferencia } from "../documento/modelo";
 import { estilosEmbutidos, modeloEmbutido } from "../modelos/embutidos";
 import { ajustesDaVersao24, modeloDoArquivo, modeloParaArquivo, REGRAS_NOVAS_DA_5C, REGRAS_NOVAS_DA_5D, PROPRIEDADES_NOVAS_DA_5D_1B, PROPRIEDADES_NOVAS_DA_5D_3, PROPRIEDADES_NOVAS_DA_14A, PROPRIEDADES_NOVAS_DA_14D_1, PROPRIEDADES_NOVAS_DA_14D_2, PROPRIEDADES_NOVAS_DA_3N_1A, PROPRIEDADES_NOVAS_DA_3N_1B, PROPRIEDADES_NOVAS_DA_3N_2A, PROPRIEDADES_NOVAS_DA_3N_2B, PROPRIEDADES_NOVAS_DA_3N_3A, ESPACOS_QUE_VINHAM_DO_TEXTO, REGRAS_DE_SEPARADOR, REGRAS_LATINAS_DA_14D_2, separadoresDaVersao43, REGRA_LIGADA_NA_14A, REGRAS_QUE_VIRARAM_UMA } from "../modelos/arquivo";
 import { regraDeCitacao } from "../modelos/citacoes";
@@ -2340,6 +2340,69 @@ describe("salvamento automático", () => {
     const resultado = expect(p).rejects.toThrow("o disco está cheio");
     await vi.advanceTimersByTimeAsync(20);
     await resultado;
+  });
+
+  it("confere antes de gravar: um texto que não abriria não vai por cima do arquivo (R0c-1, A-M3)", async () => {
+    const { arm, gravados } = falso();
+    let texto = "estragado";
+    const conteudo = () => {
+      if (texto === "estragado") throw new TextoQueNaoAbre("o texto não abriria de novo (o bloco 1 do texto está estragado)");
+      return texto;
+    };
+    const s = new SalvamentoAutomatico({ armazenamento: arm, arquivo: "x.apud", conteudo, espera: 100, esperaAposErro: 1000 });
+    s.houveMudanca();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(arm.salvar).not.toHaveBeenCalled();
+    expect(s.situacao).toMatchObject({ tipo: "erro", naoAbriria: true });
+    expect(s.situacao.tipo === "erro" && s.situacao.mensagem).toContain("o bloco 1 do texto está estragado");
+    expect(s.temMudancasNaoSalvas).toBe(true);
+    // Ao fechar ou voltar ao Painel, salvarAgora avisa.
+    await expect(s.salvarAgora()).rejects.toThrow("o bloco 1 do texto está estragado");
+    // A pessoa desfaz o que estragou: a gravação seguinte vai.
+    texto = "bom";
+    s.houveMudanca();
+    await vi.advanceTimersByTimeAsync(150);
+    expect(gravados).toEqual(["bom"]);
+    expect(s.situacao.tipo).toBe("salvo");
+  });
+
+  it("uma tecla digitada durante a última gravação (ao voltar ao Painel) também é gravada (R0c-1, B-S5)", async () => {
+    const { arm, gravados } = falso();
+    let texto = "um";
+    const s = new SalvamentoAutomatico({ armazenamento: arm, arquivo: "x.apud", conteudo: () => texto });
+    s.houveMudanca();
+    const p = s.salvarAgora();
+    await vi.advanceTimersByTimeAsync(5); // a gravação de "um" começou e ainda não terminou
+    texto = "uma";
+    s.houveMudanca();
+    await vi.advanceTimersByTimeAsync(30);
+    await p;
+    // A tela fecha logo depois: o relógio para, e nada pode ter ficado para ele.
+    s.encerrar();
+    expect(gravados).toEqual(["um", "uma"]);
+    expect(s.temMudancasNaoSalvas).toBe(false);
+  });
+
+  it("escrever conferido: o texto só sai se abre de novo (R0c-1, A-M3)", () => {
+    expect(escreverConferido(trabalho)).toBe(escreverArquivo(trabalho));
+    // A citação que A-D1 achou: colada de outro jeito, ela fazia o trabalho parar de abrir.
+    const estragado = { ...trabalho, documento: { ...trabalho.documento, blocos: [{ tipo: "paragrafo", trechos: [{ citacao: { tipo: "parenteses", obras: [] } }] }] } } as unknown as Trabalho;
+    expect(() => escreverConferido(estragado)).toThrow(TextoQueNaoAbre);
+    expect(() => escreverConferido(estragado)).toThrow("o texto não abriria de novo (o bloco 1 do texto está estragado)");
+  });
+
+  it("escrever conferido: a imagem já lida de volta não é relida, mas o texto gravado a leva inteira", () => {
+    const imagem = { id: "img-1", formato: "png" as const, dados: PNG };
+    const comImagem = { ...trabalho, documento: { ...trabalho.documento, imagens: [imagem] } };
+    const conferidas = new WeakSet<Imagem>();
+    expect(escreverConferido(comImagem, conferidas)).toBe(escreverArquivo(comImagem));
+    expect(conferidas.has(imagem)).toBe(true);
+    // Uma imagem que não abriria é pega na primeira vez; já lida, o texto dela não é relido.
+    const estragada = { id: "img-2", formato: "png" as const, dados: "não é base64" };
+    const comEstragada = { ...trabalho, documento: { ...trabalho.documento, imagens: [imagem, estragada] } };
+    expect(() => escreverConferido(comEstragada, conferidas)).toThrow("o texto não abriria de novo");
+    expect(conferidas.has(estragada)).toBe(false);
+    expect(escreverConferido(comImagem, conferidas)).toContain(PNG);
   });
 
   it("renomear grava antes e passa a salvar no arquivo novo", async () => {

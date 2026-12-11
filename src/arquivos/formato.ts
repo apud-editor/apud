@@ -526,6 +526,7 @@ import {
   type Trecho,
   type TrechoDeTexto,
   type TrechoDaNota,
+  type NotaDeRodape,
 } from "../documento/modelo";
 import { lerGradeDoArquivo } from "../documento/tabela";
 import {
@@ -594,6 +595,29 @@ export function escreverArquivo(t: Trabalho): string {
     documento: t.documento,
   };
   return JSON.stringify(arquivo, null, 2) + "\n";
+}
+
+/** O texto montado não abriria de novo: nada é gravado (R0c-1, A-M3). */
+export class TextoQueNaoAbre extends Error {}
+
+/**
+ * Escreve o trabalho e lê de volta (R0c-1, A-M3): o texto só sai se o Apud o abre de novo. Se não abrir,
+ * `TextoQueNaoAbre`, com o motivo, e nada deve ser gravado.
+ *
+ * `conferidas`: as imagens já lidas de volta numa gravação anterior. O mesmo objeto de imagem não muda, e o
+ * texto dela (o base64) é quase todo o tamanho do arquivo: ele não é relido a cada pausa (num trabalho de
+ * 45 MB, ler de volta tudo levava uns 200 ms; sem as imagens já lidas, uns 20 ms). O resto do texto é lido
+ * de volta inteiro, sempre.
+ */
+export function escreverConferido(t: Trabalho, conferidas?: WeakSet<Imagem>): string {
+  const texto = escreverArquivo(t);
+  const imagens = t.documento.imagens;
+  const jaLidas = conferidas ? imagens.filter((i) => conferidas.has(i)) : [];
+  const relido = jaLidas.length ? escreverArquivo({ ...t, documento: { ...t.documento, imagens: imagens.map((i) => (conferidas!.has(i) ? { ...i, dados: "" } : i)) } }) : texto;
+  const lido = lerArquivo(relido);
+  if (!lido.ok) throw new TextoQueNaoAbre(`o texto não abriria de novo (${lido.erro})`);
+  for (const i of imagens) conferidas?.add(i);
+  return texto;
 }
 
 /**
@@ -1200,6 +1224,15 @@ function conferirTrechos(v: unknown, versao: number, naNota = false): Trecho[] |
     trechos.push(tt);
   }
   return trechos;
+}
+
+/**
+ * Confere uma nota de rodapé como o arquivo a confere ao abrir (R0c-1, A-D1): o colar a usa para não pôr no
+ * texto uma nota que o arquivo depois recusaria. Nula se não passa.
+ */
+export function conferirNotaDeRodape(v: unknown): NotaDeRodape | null {
+  const lida = conferirTrechos([{ nota: v }], VERSAO_DO_ARQUIVO)?.[0];
+  return lida && "nota" in lida ? lida.nota : null;
 }
 
 /** As remissivas do índice (3n-2b): "ver" e "ver também", de uma forma a outra. */

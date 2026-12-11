@@ -4,20 +4,29 @@
 // - Só uma gravação por vez, sempre do texto mais recente: o texto é lido na
 //   hora de gravar, não quando a mudança aconteceu.
 // - Se a gravação falhar, avisa e tenta de novo; nada é descartado.
-// - salvarAgora() grava na hora (ao fechar o programa ou voltar ao painel).
+// - salvarAgora() grava na hora (ao fechar o programa ou voltar ao painel), até não sobrar mudança:
+//   uma tecla digitada durante essa gravação também vai (R0c-1, B-S5).
+// - Quem monta o texto o lê de volta antes (escreverConferido; R0c-1, A-M3). Se não abriria, nada é gravado:
+//   o arquivo anterior fica, o texto continua na tela e a situação vira um erro que diz por quê.
 
 import type { Armazenamento } from "./armazenamento";
+import { TextoQueNaoAbre } from "./formato";
 
 export type SituacaoDoSalvamento =
   | { tipo: "salvo"; quando: Date | null }
   | { tipo: "pendente" }
   | { tipo: "salvando" }
-  | { tipo: "erro"; mensagem: string };
+  /** `naoAbriria`: o texto montado não abriria de novo, e o arquivo de antes ficou (R0c-1). */
+  | { tipo: "erro"; mensagem: string; naoAbriria?: true };
+
 
 export interface OpcoesDoSalvamento {
   armazenamento: Armazenamento;
   arquivo: string;
-  /** Monta o texto do arquivo no momento da gravação. */
+  /**
+   * Monta o texto do arquivo no momento da gravação. Se o texto montado não abriria de novo, lança
+   * `TextoQueNaoAbre` (escreverConferido): nada é gravado (R0c-1).
+   */
   conteudo: () => string;
   /** Espera depois da última mudança, em milissegundos. */
   espera?: number;
@@ -65,13 +74,22 @@ export class SalvamentoAutomatico {
 
   private agendar(ms: number) {
     clearTimeout(this.relogio);
-    this.relogio = setTimeout(() => void this.salvarAgora().catch(() => {}), ms);
+    // A gravação da pausa grava uma vez: uma mudança durante ela agenda outra pausa (a digitação continua).
+    this.relogio = setTimeout(() => void this.enfileirar(() => this.gravar()).catch(() => {}), ms);
   }
 
-  /** Grava agora, se houver algo para gravar. Rejeita se a gravação falhar. */
+  /**
+   * Grava agora, se houver algo para gravar, e de novo enquanto houver: uma mudança feita durante a gravação
+   * (a última tecla antes de voltar ao Painel) não fica esperando um relógio que a tela vai parar. Rejeita se a
+   * gravação falhar.
+   */
   salvarAgora(): Promise<void> {
     clearTimeout(this.relogio);
-    return this.enfileirar(() => this.gravar());
+    return this.enfileirar(async () => {
+      do await this.gravar();
+      while (this.sujo);
+      clearTimeout(this.relogio);
+    });
   }
 
   /** Troca o nome do arquivo, na mesma fila das gravações. Devolve o nome novo. */
@@ -106,7 +124,7 @@ export class SalvamentoAutomatico {
     } catch (e) {
       this.sujo = true;
       const mensagem = e instanceof Error ? e.message : String(e);
-      this.mudar({ tipo: "erro", mensagem });
+      this.mudar({ tipo: "erro", mensagem, ...(e instanceof TextoQueNaoAbre ? { naoAbriria: true as const } : {}) });
       this.agendar(this.o.esperaAposErro ?? 5000);
       throw e;
     }

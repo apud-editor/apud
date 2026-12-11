@@ -57,6 +57,9 @@ export function distribuirCitacoes(doc: NoPM, calcular: CalcularCitacoes, opcoes
   return montadas instanceof Promise ? montadas.then((m) => casar(nos, m, avisos)) : casar(nos, montadas, avisos);
 }
 
+/** Quem não passa as obras do trabalho (os testes, um editor sem trabalho). */
+const SEM_AS_OBRAS = (): Referencia[] => [];
+
 /** As duas montagens dizem o mesmo (o texto, os avisos e a forma automática). */
 const mesmaMontada = (a: CitacaoMontada, b: CitacaoMontada) => a === b || JSON.stringify(a) === JSON.stringify(b);
 
@@ -84,7 +87,7 @@ export class CitacoesNoTexto extends EventTarget {
     /** O que os avisos do texto precisam saber do trabalho (a lista por capítulo, as obras sem citação). */
     private opcoesDosAvisos: () => OpcoesDosAvisos = () => ({}),
     /** As obras do trabalho: o cartão ao passar o mouse na citação (5e-3) diz de que obra ela é. */
-    readonly referencias: () => Referencia[] = () => [],
+    readonly referencias: () => Referencia[] = SEM_AS_OBRAS,
     /** Como casar as citações do editor com as montadas. A janela da nota tem o dela (14c). */
     private distribuir: Distribuir = distribuirCitacoes,
   ) {
@@ -101,6 +104,14 @@ export class CitacoesNoTexto extends EventTarget {
     return () => this.removeEventListener("mudou", f);
   };
   ler = () => this.versao;
+
+  /**
+   * Os códigos das obras do trabalho, para o colar (R0c-1): a citação colada de uma obra que não está nele entra
+   * como texto. Sem as obras (um editor que não as recebeu), nada: o colar não confere as obras.
+   */
+  obrasDoTrabalho(): ReadonlySet<string> | undefined {
+    return this.referencias === SEM_AS_OBRAS ? undefined : new Set(this.referencias().map((r) => r.id));
+  }
 
   textoDe(no: NoPM): CitacaoMontada | undefined {
     return this.montadas.get(no);
