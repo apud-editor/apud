@@ -17,7 +17,7 @@
 // usam a mesma comparação do citeproc-js, e um teste confere que batem com a
 // ordem da lista.
 
-import { niveisDaInstituicao, type Autor, type PapelNaObra, type Referencia } from "../documento/modelo";
+import { niveisDaInstituicao, type Autor, type PapelNaObra, type Referencia, type TipoDeReferencia } from "../documento/modelo";
 import type { PerfilResolvido } from "../perfis";
 import { ENTIDADE_SUBORDINADA_NA_LISTA, LeitorDeCitacoes, ORDEM_DAS_LETRAS, SISTEMAS_DE_CHAMADA } from "../modelos/citacoes";
 import { autoresComAInstituicao, nivelDaEntidade, niveisDeCima } from "./instituicao";
@@ -25,6 +25,7 @@ import { chaveDoAutor, entraPeloTitulo, paraAChamada } from "./mesmo-autor";
 import { AUTORES_DA_CHAMADA, dataNoCsl, nomeNoCsl, PAPEL_NO_CSL, paraCslJson, TEXTO_PRONTO, tipoNoCsl, type ItemCsl, type NomeCsl } from "./csl-json";
 import { nomeDaInstituicao } from "./instituicao";
 import { ehInstituicao } from "../documento/modelo";
+import { ehEstiloDoApud, type EstiloDoApud } from "./estilo-importado";
 
 export { PARTICULAS } from "./csl-json";
 
@@ -36,11 +37,12 @@ export { PARTICULAS } from "./csl-json";
  */
 export type FormaDosDados = "abnt" | "apa" | "csl";
 
-export const FORMA_DOS_DADOS: Record<string, FormaDosDados> = { "abnt.csl": "abnt", "apa.csl": "apa" };
+export const FORMA_DOS_DADOS: Readonly<Record<EstiloDoApud, FormaDosDados>> = { "abnt.csl": "abnt", "apa.csl": "apa" };
 
 /** A forma dos dados do estilo do modelo (a regra "estilo csl"). */
 export function formaDosDados(perfil: PerfilResolvido): FormaDosDados {
-  return FORMA_DOS_DADOS[perfil.regras.get("estilo csl")?.texto ?? ""] ?? "csl";
+  const estilo = perfil.regras.get("estilo csl")?.texto ?? "";
+  return ehEstiloDoApud(estilo) ? FORMA_DOS_DADOS[estilo] : "csl";
 }
 
 /** Artigos e palavras de uma sílaba que, no início do título, vão junto com a palavra seguinte. */
@@ -94,10 +96,13 @@ function emMaiusculas(n: NomeCsl, soAPrincipal: boolean): NomeCsl {
  * lei e a jurisprudência escolhem o destaque no estilo: na epígrafe, ou na
  * publicação quando há (5f-1b).
  */
-const TITULO_SEM_DESTAQUE = new Set(["capitulo", "artigo", "evento", "noticia", "lei", "verbete", "jurisprudencia", "pre-impressao"]);
+const TITULO_SEM_DESTAQUE: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["capitulo", "artigo", "evento", "noticia", "lei", "verbete", "jurisprudencia", "pre-impressao"]);
+
+/** Os tipos em que a escolha "referências, cidade da editora" põe a cidade antes da editora. */
+const COM_A_CIDADE_DA_EDITORA: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["livro", "relatorio", "capitulo", "evento", "verbete", "norma-tecnica"]);
 
 /** A parte de uma obra maior que leva a editora, a cidade, a edição e as páginas do livro: o capítulo e o verbete (5f-1b). */
-const PARTE_DE_LIVRO = new Set(["capitulo", "verbete"]);
+const PARTE_DE_LIVRO: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["capitulo", "verbete"]);
 
 /** Um nome na ordem direta, como escrito: "Maria Cristina Valim Lourenço Gomes", "Universidade Estadual de Campinas". */
 const naOrdemDireta = (a: Autor) => (ehInstituicao(a) ? nomeDaInstituicao(a) : [a.prenomes, a.sobrenome].filter(Boolean).join(" "));
@@ -133,10 +138,10 @@ function papeisNaAbnt(ref: Referencia, palavra: (p: string) => string): string |
 }
 
 /** Os tipos que levam a descrição física depois da data, na ABNT (em medium; 5f-1b e 5f-1b-2). */
-const COM_DESCRICAO_FISICA = new Set(["documento-de-arquivo", "filme-e-video", "documento-sonoro", "entrevista-e-correspondencia", "software-e-dados", "imagem", "mapa", "apresentacao"]);
+const COM_DESCRICAO_FISICA: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["documento-de-arquivo", "filme-e-video", "documento-sonoro", "entrevista-e-correspondencia", "software-e-dados", "imagem", "mapa", "apresentacao"]);
 
 /** A parte de uma obra maior que entra pelo título dela, sem destaque, quando a obra maior não tem autor (5f-1b-2): o verbete e a faixa ou o episódio. */
-const PARTE_PELO_TITULO_DO_TODO = new Set(["verbete", "documento-sonoro"]);
+const PARTE_PELO_TITULO_DO_TODO: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["verbete", "documento-sonoro"]);
 
 /**
  * Os nomes pelos quais a obra sem autor entra na APA (5f-1b-2), como o apa.csl os põe no lugar do
@@ -488,7 +493,7 @@ function prepararUma(ref: Referencia, regras: LeitorDeCitacoes, forma: Exclude<F
     editora = ref.editora || (organizados || casoNaApa ? undefined : editoraDoOrgao || undefined);
     cidade = ref.cidade;
   }
-  const comCidade = regras.e("referências, cidade da editora", "mostrar") && ["livro", "relatorio", "capitulo", "evento", "verbete", "norma-tecnica"].includes(ref.tipo);
+  const comCidade = regras.e("referências, cidade da editora", "mostrar") && COM_A_CIDADE_DA_EDITORA.has(ref.tipo);
   if (comCidade && editora && cidade) {
     editora = `${cidade}: ${editora}`;
     cidade = undefined;
