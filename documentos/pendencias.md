@@ -41,16 +41,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## R0c, as correções da revisão do motor
-Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4 e a R0c-6 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
-
-**R0c-5, as citações (Opus):**
-- **A-D5 = B-D9:** obras sem autor do mesmo ano ganham letras (2019a, 2019b) sem precisar.
-- **A-D6:** no sistema de notas, "Id." aparece entre duas obras diferentes sem autor.
-- **A-D7:** com vários anos do mesmo autor, os anos se ordenam como texto (o "s.d." no lugar errado na APA).
-- **A-D8:** na APA, só um intervalo simples ("5-9") conta como várias páginas ("3, 7" sai "p." e não "pp.").
-- **B-D10:** na APA, duas obras de 2019 com 3 autores começando por Souza dão "(Souza, Dias, et al., 2019)" com o "et al." no lugar errado.
-- **A-M5:** três definições de "mesmo autor" (a causa de A-D5 e A-D6).
-- **A-S2:** um localizador só com espaços dá "(2020, p.)"; ver se a janela da citação deixa passar.
+Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4, a R0c-5 e a R0c-6 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
 
 **R0c-7, uma montagem só (Opus):**
 - **A-D21:** a montagem das citações e da lista existe duas vezes, e a que o PDF, a Prévia e a lista do editor usam (`lista-no-worker.ts`) não tem teste.
@@ -128,6 +119,7 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
      - **a cópia da biblioteca antes de uma conversão** (ideia da R0c-4): o trabalho de versão antiga ganha uma cópia em `Documentos\Apud\.cópias de segurança` antes da primeira gravação (B-M4); a biblioteca também é convertida ao abrir e gravada por cima na primeira mudança, sem cópia. Pela mesma razão (um erro numa conversão não pode ficar sem volta), ela pode ganhar a cópia do mesmo jeito;
      - **o Vancouver e o IEEE em "Modelo", e os modelos do Apud que herdam da ABNT** (A-A5 = B-6.1 e A-M9; percepção 10 do Francisco). Não é defeito: é a decisão 16. Um modelo do Apud só aparece se herdar direto do Em branco;
      - **a CSP da janela** (A-A3 = B-6.3): uma regra de segurança de conteúdo (`"csp": null` em `src-tauri/tauri.conf.json`), como segunda tranca. A primeira, o link só para http, https e mailto, entrou na R0c-1.
+     - **o aviso "falta o dia e o mês" pelo primeiro autor** (visto na R0c-5): na janela de configurações, o aviso da ordem "pela data" junta as obras do mesmo autor e ano pelo primeiro autor só (`autorEAno`, `src/modelos/notas-das-regras.ts`), e não pela regra de "mesmo autor" das citações (`chaveDoAutor`). Não muda nenhuma saída, só pode avisar a mais; a reforma, ao refazer a janela, pode usar a regra das citações.
 9. **Ideias novas que saíram do Polimento (decisão 39, 07/12/2026)** (plano, "Ideias novas que saíram do Polimento"):
    - **"ir até a citação" não existe** (14c): nem a gaveta nem o cartão da obra levam à citação. Quando existir, a citação de uma nota de rodapé leva ao número da nota e abre a janela dela (escolha do Francisco, 07/12/2026);
    - **escrever a nota de rodapé no pé da página, dentro do editor** (pedido na 14c), em vez da janela da nota;

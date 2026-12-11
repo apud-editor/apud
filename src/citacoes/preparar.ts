@@ -19,8 +19,9 @@
 
 import { niveisDaInstituicao, type Autor, type PapelNaObra, type Referencia } from "../documento/modelo";
 import type { PerfilResolvido } from "../perfis";
-import { ENTIDADE_SUBORDINADA_NA_LISTA, LeitorDeCitacoes, nivelNaChamada, ORDEM_DAS_LETRAS, SISTEMAS_DE_CHAMADA } from "../modelos/citacoes";
-import { autoresComAInstituicao, nivelDaEntidade, niveisDeCima, type NivelDaEntidade } from "./instituicao";
+import { ENTIDADE_SUBORDINADA_NA_LISTA, LeitorDeCitacoes, ORDEM_DAS_LETRAS, SISTEMAS_DE_CHAMADA } from "../modelos/citacoes";
+import { autoresComAInstituicao, nivelDaEntidade, niveisDeCima } from "./instituicao";
+import { chaveDoAutor, entraPeloTitulo, paraAChamada } from "./mesmo-autor";
 import { AUTORES_DA_CHAMADA, dataNoCsl, nomeNoCsl, PAPEL_NO_CSL, paraCslJson, TEXTO_PRONTO, tipoNoCsl, type ItemCsl, type NomeCsl } from "./csl-json";
 import { nomeDaInstituicao } from "./instituicao";
 import { ehInstituicao } from "../documento/modelo";
@@ -539,16 +540,11 @@ export function anoDoItem(item: ItemCsl): string {
  */
 const comparar = new Intl.Collator("pt-BR", { sensitivity: "base", ignorePunctuation: true, numeric: true }).compare;
 
-/** Identifica as pessoas autoras de uma obra, para saber se duas obras são do mesmo autor. */
-function chaveDosAutores(item: ItemCsl, nivel: NivelDaEntidade): string {
-  const nomes = ((item.author ?? item.editor ?? []) as NomeCsl[]).map((n) => {
-    // A instituição pelo nível que a chamada usa ("citação, entidade subordinada"): duas obras que dão a mesma chamada levam letras.
-    if ("literal" in n) return nivelDaEntidade(n.literal, nivel).toLowerCase();
-    const prenomes = [n.given, n["dropping-particle"]].filter(Boolean).join(" ");
-    return (prenomes ? `${n.family}, ${prenomes}` : n.family).toLowerCase();
-  });
-  return JSON.stringify(nomes);
-}
+/**
+ * O grupo das letras de uma obra (o mesmo autor, como a chamada o mostra), guardado no item por
+ * marcarLetras para a lista seguir as letras (letrasDasObras). Só os estilos do Apud o põem.
+ */
+const GRUPO_DAS_LETRAS = "apud-grupo-das-letras";
 
 /** "2025-02-16" para ordenar; só o ano vem antes de qualquer data completa do mesmo ano. */
 function dataParaOrdenar(item: ItemCsl): string {
@@ -564,19 +560,29 @@ function dataParaOrdenar(item: ItemCsl): string {
  * com a mesma data, o título; só o ano vem antes) ou "pelo título" (a lista da
  * ABNT, NBR 6023:2025, 9.1). Desde a 5a-3, é um valor, e não a presença da regra.
  */
-function marcarLetras(itens: ItemCsl[], nivel: NivelDaEntidade, pelaData: boolean) {
+function marcarLetras(referencias: Referencia[], itens: ItemCsl[], regras: LeitorDeCitacoes, pelaData: boolean) {
+  // O mesmo autor é o da chamada (mesmo-autor.ts, R0c-5): a obra sem autor entra pelo título como a
+  // chamada o mostra (como a lei na APA), e só ganha a letra quando a chamada fica igual, "(Manual [...], 2019a)" e
+  // "(Manual [...], 2019b)" (NBR 10520:2023; APA 7, 8.19). Antes, as obras sem autor do mesmo ano
+  // eram "um autor só" e ganhavam letras com chamadas diferentes (A-D5 = B-D9).
+  const naChamada = paraAChamada(regras);
   const grupos = new Map<string, ItemCsl[]>();
-  for (const item of itens) {
+  itens.forEach((item, i) => {
     const ano = anoDoItem(item);
-    if (!ano) continue;
-    const chave = `${chaveDosAutores(item, nivel)}|${ano}`;
+    if (!ano) return;
+    const ref = naChamada(referencias[i], item);
+    // A lei e a jurisprudência que a chamada cita pelo título (a APA) contam como sem autor: pelo título.
+    const autores = entraPeloTitulo(ref.tipo, regras) ? [] : ref.autores;
+    const curto = item["title-short"];
+    const chave = `${chaveDoAutor(autores, typeof curto === "string" ? curto : ref.titulo)}|${ano}`;
     grupos.set(chave, [...(grupos.get(chave) ?? []), item]);
-  }
-  for (const grupo of grupos.values()) {
+  });
+  for (const [chave, grupo] of grupos) {
     if (grupo.length < 2) continue;
     grupo.sort((a, b) => (pelaData ? dataParaOrdenar(a).localeCompare(dataParaOrdenar(b)) : 0) || comparar(String(a.title).toLowerCase(), String(b.title).toLowerCase()));
     grupo.forEach((item, i) => {
       item["call-number"] = `${anoDoItem(item)}${String.fromCharCode(97 + i)}`;
+      item[GRUPO_DAS_LETRAS] = chave;
     });
   }
 }
@@ -591,18 +597,20 @@ export interface LetraDaObra {
 
 /**
  * As obras que ganharam a letra do ano (2020a, 2020b) em marcarLetras, pelo
- * código, com o grupo do mesmo autor e ano (5d-3): a lista segue a ordem das
+ * código, com o grupo do mesmo autor e ano (5d-3; desde a R0c-5, o que marcarLetras guardou no
+ * item, GRUPO_DAS_LETRAS): a lista segue a ordem das
  * letras dentro de cada grupo, em qualquer ordem que o modelo peça, e o aviso
  * da referência escrita à mão confere a letra. A letra é a última do ano já
  * escrito (call-number): um ano sem letra termina num número ou num colchete
  * ("[2020?]").
  */
-export function letrasDasObras(itens: ItemCsl[], nivel: NivelDaEntidade): Record<string, LetraDaObra> {
+export function letrasDasObras(itens: ItemCsl[]): Record<string, LetraDaObra> {
   const letras: Record<string, LetraDaObra> = {};
   for (const item of itens) {
     const ano = item["call-number"];
-    if (typeof ano !== "string" || !/\d[\]?]*[a-z]$/.test(ano)) continue;
-    letras[item.id] = { ano, grupo: `${chaveDosAutores(item, nivel)}|${ano.slice(0, -1)}` };
+    const grupo = item[GRUPO_DAS_LETRAS];
+    if (typeof ano !== "string" || typeof grupo !== "string" || !/\d[\]?]*[a-z]$/.test(ano)) continue;
+    letras[item.id] = { ano, grupo };
   }
   return letras;
 }
@@ -619,7 +627,7 @@ export function prepararReferencias(referencias: Referencia[], perfil: PerfilRes
   // No sistema numérico (14a), o número já distingue as obras: sem as letras, seja qual for a regra.
   const numerico = regras.e("sistema de chamada", SISTEMAS_DE_CHAMADA.numerico);
   if (!numerico && regras.e("citação, mesmo autor e ano", "letras depois do ano")) {
-    marcarLetras(itens, nivelNaChamada(regras), regras.e("citação, mesmo autor e ano, ordem das letras", ORDEM_DAS_LETRAS.pelaData));
+    marcarLetras(referencias, itens, regras, regras.e("citação, mesmo autor e ano, ordem das letras", ORDEM_DAS_LETRAS.pelaData));
   }
   return Object.fromEntries(itens.map((i) => [i.id, i]));
 }
