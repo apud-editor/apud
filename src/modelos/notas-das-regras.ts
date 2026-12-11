@@ -13,7 +13,7 @@
 // Nada de norma fica aqui: o que cada valor faz continua no motor e no estilo.
 
 import { LIGACOES_DOS_ESTILOS, ligacoesDoEstilo } from "../citacoes/estilos";
-import { FORMA_DOS_DADOS } from "../citacoes/preparar";
+import { ehEstiloDoApud } from "../citacoes/estilo-importado";
 import { ehInstituicao, type Referencia } from "../documento/modelo";
 import { normalizar } from "../perfis/texto";
 
@@ -45,12 +45,12 @@ export function notaDoEstilo(regra: string, estilo: string | undefined): string 
   }
   // O número da citação e o da lista (14a): quem os escreve é o Apud, nos estilos dele; num estilo de revista, é o estilo.
   const doNumero = [normalizar("citação, forma do número"), normalizar("referências, forma do número")].includes(nome);
-  if (doNumero && !(estilo in FORMA_DOS_DADOS)) return "Neste estilo, não muda nada: o próprio estilo escreve o número.";
+  if (doNumero && !ehEstiloDoApud(estilo)) return "Neste estilo, não muda nada: o próprio estilo escreve o número.";
   // O sistema de chamada (14a-2): num estilo de revista, o estilo manda (o Vancouver e o IEEE numeram; a APA do Zotero, não).
-  if (nome === normalizar("sistema de chamada") && !(estilo in FORMA_DOS_DADOS)) return "Neste estilo, não muda nada: a chamada e a lista seguem o próprio estilo.";
+  if (nome === normalizar("sistema de chamada") && !ehEstiloDoApud(estilo)) return "Neste estilo, não muda nada: a chamada e a lista seguem o próprio estilo.";
   // O sistema de notas (14d): quem monta as notas é o Apud, nos estilos dele; num estilo de revista, é o estilo.
   const dasNotas = ["notas, forma das seguintes", "notas, autor na forma curta", "expressões latinas", "expressões latinas, destaque"].map(normalizar).includes(nome);
-  if (dasNotas && !(estilo in FORMA_DOS_DADOS)) return "Neste estilo, não muda nada: o próprio estilo monta a citação.";
+  if (dasNotas && !ehEstiloDoApud(estilo)) return "Neste estilo, não muda nada: o próprio estilo monta a citação.";
   // O et al. da ABNT vale na chamada e, no estilo dela, também na lista.
   if (nome === normalizar("autores, quatro ou mais") && !leNesteEstilo) {
     return "Vale na chamada. Na lista de referências, neste estilo, não muda nada: lá, use “Et al. na lista”, em Estilo das referências.";

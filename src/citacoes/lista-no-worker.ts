@@ -7,15 +7,12 @@
 // worker: só uma referência nova, apagada ou mudada (ou outra norma) monta a
 // lista de novo.
 
-import { modeloNoIdioma } from "../modelos/idiomas";
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
-import { perfilDeCitacoes } from "../modelos/ponte";
-import { itensDoTrabalho, planoDasListas, temOQueMontar } from "./dados-da-lista";
-import { citacoesDoEstilo, pedidoAoEstilo } from "./do-estilo";
-import { comOsBlocosDaObra, listaDaPrincipal, listasNaOrdem, obrasSoltasDosBlocos, type CitacoesDoEstilo, type ItemCsl, type ListaPronta, type ListasProntas, type ObraNaChamada } from "./lista";
+import type { CitacoesDoEstilo, ItemCsl, ListaPronta, ObraNaChamada } from "./lista";
 import type { PedidoDaLista, RespostaDaLista } from "./lista.worker";
-import { origemDasCitacoes, type CitacaoMontada } from "./motor";
+import { esperandoAResposta, montagemDasCitacoes, montagemDoProcessador, type DoProcessador, type PedidoAoProcessador } from "./montagem";
+import type { CitacaoMontada } from "./motor";
 
 type Espera = { resolver: (r: ListaPronta | CitacoesDoEstilo) => void; rejeitar: (e: Error) => void };
 
@@ -122,51 +119,27 @@ class MotorDaLista {
 
 export const motorDaLista = new MotorDaLista();
 
+/** O processador no worker, para a montagem única (citacoes/montagem.ts). As listas vão juntas. */
+const noWorker = (pedido: PedidoAoProcessador): Promise<ListaPronta[] | CitacoesDoEstilo> =>
+  pedido.tipo === "listas"
+    ? Promise.all(pedido.listas.map((itens) => motorDaLista.montar(pedido.csl, itens)))
+    : motorDaLista.citar(pedido.csl, pedido.itens, pedido.chamadas, pedido.comLista, pedido.notas);
+
 /**
  * Num estilo importado (4a-3b, decisão 17): as citações do texto montadas no
  * worker pelo processador, com o que é do Apud por cima (citacoes/do-estilo.ts),
- * na ordem do texto. O editor espera esta resposta para mostrar a citação
- * (escolha do Francisco, 01/12/2026).
+ * na ordem do texto. Só as citações: a lista é da Prévia e do PDF
+ * (doProcessadorNoWorker). O editor espera esta resposta para mostrar a
+ * citação (escolha do Francisco, 01/12/2026).
  */
-export async function citacoesDoEstiloNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<CitacaoMontada[]> {
-  modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
-  const perfil = perfilDeCitacoes(modelo);
-  const pedido = pedidoAoEstilo(doc, perfil, csl);
-  // Só as citações: a lista é da Prévia e do PDF (doProcessadorNoWorker).
-  const pronto = pedido.itens.length ? await motorDaLista.citar(csl, pedido.itens, pedido.chamadas, false, pedido.notas) : { citacoes: [] };
-  return citacoesDoEstilo(doc, perfil, csl, pronto.citacoes);
-}
+export const citacoesDoEstiloNoWorker = (doc: Documento, modelo: ModeloResolvido, csl: string): Promise<CitacaoMontada[]> =>
+  esperandoAResposta(montagemDasCitacoes(doc, modelo, csl), noWorker);
 
 /**
  * O que o conversor precisa do processador, montado no worker: as listas
  * (5d-1b: uma por capítulo, se o modelo pede, e as consultadas à parte) e, num
- * estilo importado (4a-3b), as citações do texto, do mesmo processador.
+ * estilo importado (4a-3b), as citações do texto, do mesmo processador. A
+ * montagem é a mesma do Word e do Markdown (citacoes/montagem.ts, R0c-7).
  */
-export async function doProcessadorNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<{ listas?: ListasProntas; citacoes?: CitacaoMontada[] }> {
-  modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
-  const perfil = perfilDeCitacoes(modelo);
-  const plano = planoDasListas(doc, modelo);
-  const temListas = temOQueMontar(plano);
-  const montar = async (principal?: ListaPronta): Promise<ListasProntas> => {
-    const porBloco = await Promise.all(plano.listas.map(async (l) => ({ bloco: l.bloco, lista: listaDaPrincipal(csl, plano, l.itens, principal) ?? (await motorDaLista.montar(csl, l.itens)) })));
-    const consultadas = plano.consultadas.length ? await motorDaLista.montar(csl, plano.consultadas) : undefined;
-    const listas = listasNaOrdem(csl, plano, porBloco, consultadas);
-    // A referência dos blocos "Referência da obra" (5f-3) que não está numa lista: montada sozinha.
-    const soltas = await Promise.all(obrasSoltasDosBlocos(plano, listas).map((i) => motorDaLista.montar(csl, [i])));
-    return comOsBlocosDaObra(listas, plano, soltas);
-  };
-  if (origemDasCitacoes(perfil) === "apud") return temListas ? { listas: await montar() } : {};
-  const pedido = pedidoAoEstilo(doc, perfil, csl);
-  if (!pedido.itens.length) return { ...(temListas ? { listas: await montar() } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, []) };
-  const pronto = await motorDaLista.citar(csl, pedido.itens, pedido.chamadas, true, pedido.notas);
-  return { ...(temListas ? { listas: await montar(pronto.lista) } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
-}
-
-/**
- * A lista de referências do trabalho para o conversor (documentoParaTypst),
- * montada no worker; undefined quando o texto não tem o que listar.
- */
-export async function listaDoTrabalhoNoWorker(doc: Documento, modelo: ModeloResolvido, csl: string): Promise<ListaPronta | undefined> {
-  const itens = itensDoTrabalho(doc, modelo);
-  return itens.length ? motorDaLista.montar(csl, itens) : undefined;
-}
+export const doProcessadorNoWorker = (doc: Documento, modelo: ModeloResolvido, csl: string): Promise<DoProcessador> =>
+  esperandoAResposta(montagemDoProcessador(doc, modelo, csl), noWorker);

@@ -27,11 +27,19 @@ export interface EstiloDoModelo {
   conteudo: string;
 }
 
-/** Os estilos que vêm no Apud (modelos/estilos/). Um importado não pode ter o nome de um deles. */
-export const ESTILOS_DO_APUD: readonly string[] = ["abnt.csl", "apa.csl"];
+/**
+ * Os estilos que vêm no Apud (modelos/estilos/). Um importado não pode ter o
+ * nome de um deles. É a única lista (R0c-7, A-M7): a forma dos dados
+ * (citacoes/preparar.ts) e as ligações das regras (citacoes/estilos.ts) têm um
+ * para cada, e o compilador cobra um estilo novo nas duas.
+ */
+export const ESTILOS_DO_APUD = ["abnt.csl", "apa.csl"] as const;
+
+/** O nome do arquivo de um estilo do Apud. */
+export type EstiloDoApud = (typeof ESTILOS_DO_APUD)[number];
 
 /** É um dos estilos do Apud (e não um importado). */
-export const ehEstiloDoApud = (nome: string) => ESTILOS_DO_APUD.includes(nome);
+export const ehEstiloDoApud = (nome: string): nome is EstiloDoApud => (ESTILOS_DO_APUD as readonly string[]).includes(nome);
 
 /** Um estilo pronto: um estilo do Zotero que vem no Apud (14a-2, decisão 16 da V2). */
 export interface EstiloPronto {

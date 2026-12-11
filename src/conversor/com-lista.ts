@@ -7,10 +7,10 @@
 // ali mesmo e chama o conversor.
 
 import { modeloNoIdioma } from "../modelos/idiomas";
-import { itensDoTrabalho, planoDasListas, temOQueMontar } from "../citacoes/dados-da-lista";
-import { montarCitacoes, montarLista, montarListas, type ListaPronta, type ListasProntas } from "../citacoes/lista";
-import { citacoesDoEstilo, pedidoAoEstilo } from "../citacoes/do-estilo";
-import { origemDasCitacoes, type CitacaoMontada } from "../citacoes/motor";
+import { itensDoTrabalho } from "../citacoes/dados-da-lista";
+import { montarLista, type ListaPronta } from "../citacoes/lista";
+import { montagemDoProcessador, noMesmoFio, type DoProcessador } from "../citacoes/montagem";
+import { origemDasCitacoes } from "../citacoes/motor";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import type { Documento } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -30,23 +30,25 @@ export function listaDoTrabalho(doc: Documento, modelo: ModeloResolvido, csl: st
 /**
  * O que o conversor precisa do processador, montado agora: as listas (5d-1b:
  * uma por capítulo, se o modelo pede, e as consultadas à parte) e, num estilo
- * importado (4a-3b), as citações do texto, do mesmo processador.
+ * importado (4a-3b), as citações do texto, do mesmo processador. A montagem é
+ * a mesma do PDF no programa (citacoes/montagem.ts, R0c-7).
  */
-export function doProcessador(doc: Documento, modelo: ModeloResolvido, csl: string): { listas?: ListasProntas; citacoes?: CitacaoMontada[] } {
-  modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
-  const perfil = perfilDeCitacoes(modelo);
-  const plano = planoDasListas(doc, modelo);
-  const temListas = temOQueMontar(plano);
-  if (origemDasCitacoes(perfil) === "apud") return temListas ? { listas: montarListas(csl, plano) } : {};
-  const pedido = pedidoAoEstilo(doc, perfil, csl);
-  const pronto = montarCitacoes(csl, pedido.itens, pedido.chamadas, true, pedido.notas);
-  return { ...(temListas ? { listas: montarListas(csl, plano, pronto.lista) } : {}), citacoes: citacoesDoEstilo(doc, perfil, csl, pronto.citacoes) };
+export const doProcessador = (doc: Documento, modelo: ModeloResolvido, csl: string): DoProcessador => noMesmoFio(montagemDoProcessador(doc, modelo, csl));
+
+/**
+ * As opções de um conversor (o Typst, o Word, o Markdown) com o que falta do
+ * processador montado agora: as listas, quando não vêm prontas, e, num estilo
+ * importado, as citações. Sem `csl`, as opções como vieram.
+ */
+export function comOQueFalta<T extends DoProcessador & { csl?: string }>(doc: Documento, modelo: ModeloResolvido, opcoes: T): Omit<T, "csl"> {
+  const doIdioma = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
+  const { csl, ...resto } = opcoes;
+  const pronto = csl && (!resto.listas || (!resto.citacoes && origemDasCitacoes(perfilDeCitacoes(doIdioma)) === "estilo")) ? doProcessador(doc, doIdioma, csl) : {};
+  return { ...resto, listas: resto.listas ?? pronto.listas, citacoes: resto.citacoes ?? pronto.citacoes };
 }
 
 /** documentoParaTypst com as listas de referências (e, num estilo importado, as citações) montadas na hora (a partir do estilo CSL). */
 export function documentoParaTypstComLista(doc: Documento, modelo: ModeloResolvido, opcoes: OpcoesComEstilo = {}): string {
   modelo = modeloNoIdioma(modelo, doc.dados.idioma); // 3n-3a: as regras no idioma do trabalho
-  const { csl, ...resto } = opcoes;
-  const pronto = csl && (!resto.listas || (!resto.citacoes && origemDasCitacoes(perfilDeCitacoes(modelo)) === "estilo")) ? doProcessador(doc, modelo, csl) : {};
-  return documentoParaTypst(doc, modelo, { ...resto, listas: resto.listas ?? pronto.listas, citacoes: resto.citacoes ?? pronto.citacoes });
+  return documentoParaTypst(doc, modelo, comOQueFalta(doc, modelo, opcoes));
 }
