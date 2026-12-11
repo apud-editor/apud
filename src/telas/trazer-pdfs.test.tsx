@@ -135,11 +135,10 @@ describe("o que se desenha", () => {
     const t = renderToStaticMarkup(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />);
     expect(t).toContain("Trazer 3 obras");
     expect(t).toContain('<span class="marca-da-busca">já está na biblioteca</span>');
-    expect(t).toContain("Usar a que já está: entra neste trabalho, sem repetir na biblioteca.");
     expect(t).toContain(">Trazer como obra nova<");
     const p = renderToStaticMarkup(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho={false} aoTrazer={() => null} aoFechar={nada} />);
     expect(p).toContain("Trazer 2 obras");
-    expect(p).toContain("Fica de fora.");
+    expect(p).not.toContain("Trazer como obra nova");
     expect(p).not.toContain("Usar a que já está");
   });
 

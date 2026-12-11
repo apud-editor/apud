@@ -5,7 +5,7 @@
 // estão na biblioteca: na gaveta, com um trabalho aberto, vêm marcadas como "usar a que já está" (entram no
 // trabalho ligadas à da biblioteca, sem repetir; R0c-3, A-D2 = B-D6, escolha do Claude), e "Trazer como obra
 // nova" continua, como escolha explícita; no Painel, vêm desmarcadas, e marcá-las é trazer como obra nova.
-// A linha de cada repetida diz o que vai acontecer com ela (A-10 = B-10). Clicar numa obra abre o formulário
+// A etiqueta de cada repetida diz onde ela já está (A-10 = B-10). Clicar numa obra abre o formulário
 // para conferir e corrigir antes de trazer. Nada entra enquanto a pessoa não clicar em "Trazer".
 //
 // As contas estão em src/trazer (a leitura de cada formato e `trazerParaALoja`); esta tela só as liga. A mesma
@@ -109,26 +109,25 @@ interface ListaProps {
   aoConferir: (indice: number) => void;
 }
 
-/** O que vai acontecer com a obra repetida (A-10 = B-10), e o botão que troca entre usar a que já está e trazer como nova. */
-function OQueAcontece({ indice, onde, marcada, comoNova, podeUsar, aoTrocar }: { indice: number; onde: OndeJaEsta; marcada: boolean; comoNova: boolean; podeUsar: boolean; aoTrocar?: ListaProps["aoTrocarComoNova"] }) {
-  const usar = podeUsar && onde === "biblioteca";
-  const texto = !marcada ? "Fica de fora." : usar && !comoNova ? "Usar a que já está: entra neste trabalho, sem repetir na biblioteca." : "Trazer como obra nova: entra de novo na biblioteca, como outra obra.";
+/**
+ * A etiqueta da obra repetida (onde ela já está) e, na gaveta, para a que já está na biblioteca e vem marcada, o
+ * botão que troca entre usar a que já está e trazê-la como obra nova (A-10 = B-10). Sem frase de explicação
+ * (escolha do Francisco, 11/12/2026): não duplicar na biblioteca é o que se espera do Apud.
+ */
+function JaEsta({ indice, onde, marcada, comoNova, podeUsar, aoTrocar }: { indice: number; onde: OndeJaEsta; marcada: boolean; comoNova: boolean; podeUsar: boolean; aoTrocar?: ListaProps["aoTrocarComoNova"] }) {
   return (
-    <>
-      <br />
+    <span className="trazer-ja-esta">
       <span className="marca-da-busca">{ETIQUETA[onde]}</span>
-      <br />
-      <span className="dica-form">{texto}</span>
-      {usar && marcada && aoTrocar && (
-        <button type="button" className="mini trazer-escolha" onClick={() => aoTrocar(indice, !comoNova)}>
+      {podeUsar && onde === "biblioteca" && marcada && aoTrocar && (
+        <button type="button" className="mini" onClick={() => aoTrocar(indice, !comoNova)}>
           {comoNova ? "Usar a que já está" : "Trazer como obra nova"}
         </button>
       )}
-    </>
+    </span>
   );
 }
 
-/** A lista para conferir: uma linha por obra, com a caixinha, o resumo, o "já está" (e o que acontece com ela) e o que se perde. */
+/** A lista para conferir: uma linha por obra, com a caixinha, o resumo, o "já está" e o que se perde. */
 export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeUsarAQueJaEsta = false, aoMarcar, aoTrocarComoNova, aoConferir }: ListaProps) {
   return (
     <ul className="fontes trazer-lista">
@@ -154,7 +153,7 @@ export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeU
                   {resumo.tipo}
                   {o.nota ? ` · ${o.nota}` : ""}
                 </span>
-                {onde && <OQueAcontece indice={i} onde={onde} marcada={marcadas.has(i)} comoNova={!!comoNovas?.has(i)} podeUsar={podeUsarAQueJaEsta} aoTrocar={aoTrocarComoNova} />}
+                {onde && <JaEsta indice={i} onde={onde} marcada={marcadas.has(i)} comoNova={!!comoNovas?.has(i)} podeUsar={podeUsarAQueJaEsta} aoTrocar={aoTrocarComoNova} />}
                 {o.alerta && <span className="aviso-doi alerta-da-obra">{o.alerta}</span>}
               </span>
               <button type="button" className="mini" onClick={() => aoConferir(i)}>

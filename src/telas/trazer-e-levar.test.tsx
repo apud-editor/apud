@@ -22,13 +22,13 @@ describe("a lista para conferir ao trazer", () => {
   ];
   const html = renderToStaticMarkup(<ListaParaConferir obras={obras} marcadas={new Set([0])} repetidas={new Map([[1, "biblioteca" as const]])} aoMarcar={nada} aoConferir={nada} />);
 
-  it("a obra nova vem marcada, e a repetida (no Painel) desmarcada, com o aviso de que já está na biblioteca e o que acontece", () => {
+  it("a obra nova vem marcada, e a repetida (no Painel) desmarcada, com o aviso de que já está na biblioteca", () => {
     const [primeira, segunda] = html.split("<li ").slice(1);
     expect(primeira).toMatch(/<input[^>]*type="checkbox"[^>]*checked=""/);
     expect(primeira).not.toContain("já está na biblioteca");
     expect(segunda).not.toMatch(/checked=""/);
     expect(segunda).toContain("já está na biblioteca");
-    expect(segunda).toContain("Fica de fora.");
+    expect(segunda).not.toContain("Trazer como obra nova");
   });
 
   it("cada caixinha diz a obra, e há um \"Conferir\" por obra", () => {

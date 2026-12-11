@@ -7780,11 +7780,16 @@ body.arrastando-divisa * {
   margin-top: var(--esp-4);
   padding: var(--esp-1) var(--esp-8);
 }
-/* O botão que troca entre usar a obra que já está na biblioteca e trazê-la como obra nova (R0c-3), na linha de baixo, alinhado ao texto. */
-.trazer-escolha {
-  display: block;
-  margin-top: var(--esp-2);
-  margin-left: calc(var(--esp-6) * -1);
+/* A etiqueta da obra repetida e, ao lado, o botão que troca entre usar a que já está e trazê-la como obra nova (R0c-3). */
+.trazer-ja-esta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--esp-2) var(--esp-6);
+  margin-top: var(--esp-4);
+}
+.trazer-ja-esta .marca-da-busca {
+  margin-top: 0;
 }
 .sem-obra-topo {
   margin-top: var(--esp-14);

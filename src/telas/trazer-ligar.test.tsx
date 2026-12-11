@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Trazer pela gaveta a obra que já está na biblioteca (R0c-3, A-D2 = B-D6): ela vem marcada como "usar a que
 // já está" e entra no trabalho ligada à da biblioteca, sem duplicar; "Trazer como obra nova" continua, como
-// escolha explícita, e a linha diz o que vai acontecer (A-10 = B-10). Vale para o JSON, o RIS e o BibTeX
+// escolha explícita, num botão ao lado da etiqueta (A-10 = B-10). Vale para o JSON, o RIS e o BibTeX
 // (todos chegam a esta lista, depois de lidos).
 
 import { act } from "react";
@@ -74,7 +74,7 @@ describe("trazer pela gaveta a obra que já está na biblioteca", () => {
     const [repetida] = linhas();
     expect((repetida.querySelector("input") as HTMLInputElement).checked).toBe(true);
     expect(repetida.textContent).toContain("já está na biblioteca");
-    expect(repetida.textContent).toContain("Usar a que já está: entra neste trabalho, sem repetir na biblioteca.");
+    expect(botao(repetida, "Trazer como obra nova")).toBeDefined();
     await act(async () => botao(lugar, "Trazer 2 obras").click());
     expect(l.atual().obras).toHaveLength(2);
     expect(noTrabalho[0].map((r) => [r.titulo, r.biblioteca?.codigo])).toEqual([
@@ -84,27 +84,25 @@ describe("trazer pela gaveta a obra que já está na biblioteca", () => {
     expect(lugar.textContent).toContain("1 obra entrou na biblioteca e neste trabalho. 1 obra que já estava na biblioteca entrou neste trabalho.");
   });
 
-  it("“Trazer como obra nova” continua: a linha diz, e a obra entra de novo na biblioteca", async () => {
+  it("“Trazer como obra nova” continua: o botão vira “Usar a que já está”, e a obra entra de novo na biblioteca", async () => {
     const { biblioteca } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, livro("x", "Silva", "Já tenho"), "2026-12-11T10:00:00Z");
     const l = loja(biblioteca);
     await abrir(l, [], []);
     const [repetida] = linhas();
     await act(async () => botao(repetida, "Trazer como obra nova").click());
-    expect(linhas()[0].textContent).toContain("Trazer como obra nova: entra de novo na biblioteca, como outra obra.");
     expect(botao(linhas()[0], "Usar a que já está")).toBeDefined();
     await act(async () => botao(lugar, "Trazer 2 obras").click());
     expect(l.atual().obras).toHaveLength(3);
     expect(lugar.textContent).toContain("2 obras entraram na biblioteca e neste trabalho.");
   });
 
-  it("desmarcada, a linha diz que fica de fora; a que o trabalho já tem vem desmarcada e diz que já está nele", async () => {
+  it("a que o trabalho já tem vem desmarcada, diz que já está nele e não tem o botão", async () => {
     const { biblioteca, obra } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, livro("x", "Silva", "Já tenho"), "2026-12-11T10:00:00Z");
     const l = loja(biblioteca);
     await abrir(l, [{ ...obra.obra, id: "s", biblioteca: { codigo: obra.codigo, revisao: 1 } }], []);
     const [repetida] = linhas();
     expect((repetida.querySelector("input") as HTMLInputElement).checked).toBe(false);
     expect(repetida.textContent).toContain("já está neste trabalho");
-    expect(repetida.textContent).toContain("Fica de fora.");
     expect(botao(repetida, "Trazer como obra nova")).toBeUndefined();
   });
 
