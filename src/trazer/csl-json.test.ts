@@ -6,7 +6,8 @@ import type { Referencia } from "../documento/modelo";
 import { paraCslJson } from "../citacoes/csl-json";
 import { BIBLIOTECA_VAZIA, cadastrarNaBiblioteca } from "../biblioteca/biblioteca";
 import { CAMPO_DO_APUD, deCslJson, lerCslJson, levarEmCslJson, textoEmCslJson, type ObraTrazida } from "./csl-json";
-import { jaNaBiblioteca, trazerParaABiblioteca } from "./biblioteca";
+import { trazerParaABiblioteca } from "./biblioteca";
+import { jaNaBiblioteca } from "../biblioteca/mesma-obra";
 
 const ler = (arquivo: string) => JSON.parse(readFileSync(new URL(`../../testes/prova/${arquivo}`, import.meta.url), "utf8")) as Referencia[];
 /** As obras de prova de todos os tipos: as 27 da versão 1 e as da 5f-1b. */

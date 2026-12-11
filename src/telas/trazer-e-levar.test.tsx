@@ -9,7 +9,7 @@ import { ForaDaListaDaObra } from "./MarcasDaObra";
 import { itensDoMenuDaObra } from "./menu-da-obra";
 import FormularioDeReferencia from "./FormularioDeReferencia";
 import Gaveta from "./Gaveta";
-import { ListaParaConferir, posicoesJaNaBiblioteca } from "./TrazerObras";
+import { ListaParaConferir, obrasQueJaEstao } from "./TrazerObras";
 import { MenuDeFormatos } from "./LevarObras";
 
 const livro = (id: string, sobrenome: string, titulo: string): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "A." }], titulo, data: { ano: 2020 } }) as unknown as Referencia;
@@ -20,14 +20,15 @@ describe("a lista para conferir ao trazer", () => {
     { referencia: livro("a", "Silva", "Um livro novo"), perdas: [] },
     { referencia: livro("b", "Souza", "Um livro repetido"), perdas: ["o campo “extra” ficou guardado, sem forma"] },
   ];
-  const html = renderToStaticMarkup(<ListaParaConferir obras={obras} marcadas={new Set([0])} repetidas={new Set([1])} aoMarcar={nada} aoConferir={nada} />);
+  const html = renderToStaticMarkup(<ListaParaConferir obras={obras} marcadas={new Set([0])} repetidas={new Map([[1, "biblioteca" as const]])} aoMarcar={nada} aoConferir={nada} />);
 
-  it("a obra nova vem marcada, e a repetida desmarcada, com o aviso de que já está na biblioteca", () => {
+  it("a obra nova vem marcada, e a repetida (no Painel) desmarcada, com o aviso de que já está na biblioteca", () => {
     const [primeira, segunda] = html.split("<li ").slice(1);
     expect(primeira).toMatch(/<input[^>]*type="checkbox"[^>]*checked=""/);
     expect(primeira).not.toContain("já está na biblioteca");
     expect(segunda).not.toMatch(/checked=""/);
     expect(segunda).toContain("já está na biblioteca");
+    expect(segunda).not.toContain("Trazer como obra nova");
   });
 
   it("cada caixinha diz a obra, e há um \"Conferir\" por obra", () => {
@@ -45,10 +46,18 @@ describe("quais obras já estão na biblioteca", () => {
   it("acha as que a biblioteca tem e as repetidas dentro do próprio arquivo", () => {
     const { biblioteca } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, livro("x", "Silva", "Um livro novo"), "2026-12-06T10:00:00Z");
     const lidas = [livro("a", "Silva", "Um livro novo"), livro("b", "Souza", "Outro"), livro("c", "Souza", "Outro")];
-    expect([...posicoesJaNaBiblioteca(biblioteca, lidas)]).toEqual([0, 2]);
+    expect([...obrasQueJaEstao(biblioteca, lidas)]).toEqual([
+      [0, "biblioteca"],
+      [2, "lista"],
+    ]);
+  });
+  it("na gaveta, a que o trabalho já tem (ligada à da biblioteca) já está neste trabalho", () => {
+    const { biblioteca, obra } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, livro("x", "Silva", "Um livro novo"), "2026-12-06T10:00:00Z");
+    const doTrabalho = [{ ...obra.obra, id: "s", biblioteca: { codigo: obra.codigo, revisao: 1 } }];
+    expect([...obrasQueJaEstao(biblioteca, [livro("a", "Silva", "Um livro novo")], doTrabalho)]).toEqual([[0, "trabalho"]]);
   });
   it("sem biblioteca aberta, nenhuma é repetida", () => {
-    expect(posicoesJaNaBiblioteca(null, [livro("a", "Silva", "Um")]).size).toBe(0);
+    expect(obrasQueJaEstao(null, [livro("a", "Silva", "Um")]).size).toBe(0);
   });
 });
 

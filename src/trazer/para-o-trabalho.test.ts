@@ -1,30 +1,44 @@
 import { describe, expect, it } from "vitest";
 import { BIBLIOTECA_VAZIA } from "../biblioteca/biblioteca";
 import type { Referencia } from "../documento/modelo";
-import { ligarAsObrasDoTrabalhoNovo, paraOTrabalhoDasTrazidas, trazerParaABiblioteca, trazerParaALoja } from "./biblioteca";
+import { ligarAsObrasDoTrabalhoNovo, trazerParaABiblioteca, trazerParaALoja } from "./biblioteca";
 import type { Biblioteca } from "../biblioteca/biblioteca";
 
 const obra = (id: string, sobrenome: string, titulo: string): Referencia =>
   ({ id, tipo: "livro", autores: [{ sobrenome, prenomes: "A." }], titulo, data: { ano: 2020 } }) as unknown as Referencia;
 
 describe("trazer pela gaveta: as obras que entram também no trabalho", () => {
+  /** Uma loja só na memória. */
+  const naMemoria = (inicial: Biblioteca) => {
+    let atual = inicial;
+    return {
+      mudar<T>(f: (b: Biblioteca) => { biblioteca: Biblioteca; valor: T }) {
+        const r = f(atual);
+        atual = r.biblioteca;
+        return { valor: r.valor };
+      },
+      atual: () => atual,
+    };
+  };
+
   it("cada obra nova do arquivo vira uma cópia ligada à da biblioteca, com código livre no trabalho", () => {
-    let n = 0;
-    const sorteio = () => (n++ % 997) / 997;
-    const { biblioteca, novas } = trazerParaABiblioteca(BIBLIOTECA_VAZIA, [obra("x", "Silva", "Um"), obra("x", "Costa", "Dois")], "2026-12-06T10:00:00Z", { sorteio });
-    expect(novas).toHaveLength(2);
+    const l = naMemoria(BIBLIOTECA_VAZIA);
     const doTrabalho = [obra("silva", "Silva", "Outro")];
-    const entram = paraOTrabalhoDasTrazidas(novas, doTrabalho);
-    expect(entram).toHaveLength(2);
-    expect(entram.map((r) => r.biblioteca?.codigo)).toEqual(novas.map((o) => o.codigo));
-    const ids = [...doTrabalho, ...entram].map((r) => r.id);
+    const r = trazerParaALoja(l, [obra("x", "Silva", "Um"), obra("x", "Costa", "Dois")], new Set(), doTrabalho)!;
+    expect(r.noTrabalho).toHaveLength(2);
+    expect(r.noTrabalho.map((o) => o.biblioteca?.codigo)).toEqual(l.atual().obras.map((o) => o.codigo));
+    const ids = [...doTrabalho, ...r.noTrabalho].map((o) => o.id);
     expect(new Set(ids).size).toBe(3);
-    expect(biblioteca.obras).toHaveLength(2);
+    expect(l.atual().obras).toHaveLength(2);
   });
   it("a obra que o trabalho já tem não entra duas vezes", () => {
-    const { novas } = trazerParaABiblioteca(BIBLIOTECA_VAZIA, [obra("a", "Silva", "Um")], "2026-12-06T10:00:00Z");
-    const primeira = paraOTrabalhoDasTrazidas(novas, []);
-    expect(paraOTrabalhoDasTrazidas(novas, primeira)).toEqual([]);
+    const l = naMemoria(BIBLIOTECA_VAZIA);
+    const primeira = trazerParaALoja(l, [obra("a", "Silva", "Um")], new Set(), [])!;
+    expect(trazerParaALoja(l, [obra("a", "Silva", "Um")], new Set(), primeira.noTrabalho)?.noTrabalho).toEqual([]);
+  });
+  it("as posições das obras novas, para a ordem do trabalho", () => {
+    const { indicesDasNovas } = trazerParaABiblioteca(BIBLIOTECA_VAZIA, [obra("a", "Silva", "Um"), obra("b", "Silva", "Um"), obra("c", "Costa", "Dois")], "2026-12-06T10:00:00Z");
+    expect(indicesDasNovas).toEqual([0, 2]);
   });
 });
 
@@ -68,6 +82,31 @@ describe("trazer pela loja da biblioteca", () => {
     const r = trazerParaALoja(l, [obra("a", "Silva", "Um")], new Set(), []);
     expect(r?.noTrabalho).toHaveLength(1);
     expect(r?.noTrabalho[0].biblioteca?.codigo).toBe(l.atual()?.obras[0].codigo);
+  });
+
+  it("pela gaveta: a obra que já está na biblioteca entra no trabalho ligada a ela, e a biblioteca não cresce (R0c-3, A-D2 = B-D6)", () => {
+    const l = loja(BIBLIOTECA_VAZIA);
+    trazerParaALoja(l, [obra("a", "Silva", "Um"), obra("b", "Costa", "Dois")], new Set());
+    const [silva, costa] = l.atual()!.obras;
+    // O mesmo arquivo de novo, com uma obra nova: as duas que já estão entram no trabalho, sem duplicar.
+    const doTrabalho = [obra("lima", "Lima", "Três")];
+    const r = trazerParaALoja(l, [obra("x", "Silva", "Um"), obra("y", "Rocha", "Quatro"), obra("z", "Costa", "Dois")], new Set(), doTrabalho);
+    expect(l.atual()?.obras).toHaveLength(3);
+    expect(r).toMatchObject({ entraram: 1, ligadas: 2, jaEstavam: 0 });
+    // Na ordem do arquivo, cada uma com um código livre no trabalho e a ligação com a da biblioteca.
+    expect(r?.noTrabalho.map((o) => [o.titulo, o.biblioteca?.codigo])).toEqual([
+      ["Um", silva.codigo],
+      ["Quatro", l.atual()!.obras[2].codigo],
+      ["Dois", costa.codigo],
+    ]);
+    expect(r?.noTrabalho.map((o) => o.biblioteca?.revisao)).toEqual([1, 1, 1]);
+    // A que o trabalho já tem (ligada) não entra duas vezes.
+    const outra = trazerParaALoja(l, [obra("x", "Silva", "Um")], new Set(), [...doTrabalho, ...r!.noTrabalho]);
+    expect(outra).toMatchObject({ entraram: 0, ligadas: 0, jaEstavam: 1, noTrabalho: [] });
+    // "Trazer como obra nova" continua, como escolha explícita.
+    const nova = trazerParaALoja(l, [obra("x", "Silva", "Um")], new Set([0]), doTrabalho);
+    expect(nova).toMatchObject({ entraram: 1, ligadas: 0 });
+    expect(l.atual()?.obras).toHaveLength(4);
   });
 
   it("com a biblioteca fechada (não abriu), nada entra e devolve nulo", () => {

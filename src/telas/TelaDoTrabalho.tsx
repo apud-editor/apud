@@ -767,12 +767,16 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
    * outra vez). Vai para o arquivo na próxima gravação, como a ligação.
    */
   const decidirObras = (marcadas: string[]) => {
-    const biblioteca = bibliotecaDaPessoa.atual();
     setObrasAberta(false);
-    if (!biblioteca) return;
     const total = obrasMudaram.length;
     const atualizar = new Set(marcadas);
-    referencias.current = decidirAsMudancas(biblioteca, referencias.current, atualizar);
+    // A biblioteca guarda a versão que este trabalho manteve, para ela não voltar ao abrir (R0c-3, B-D2).
+    const feito = bibliotecaDaPessoa.mudar((b) => {
+      const d = decidirAsMudancas(b, trabalho.criadoEm, referencias.current, atualizar);
+      return { biblioteca: d.biblioteca, valor: d.referencias };
+    });
+    if (!feito) return;
+    referencias.current = feito.valor;
     setAvisoDasObras(avisoDepoisDeDecidir(marcadas.length, total));
     setObrasMudaram([]);
     depoisDeMudarOsDados();

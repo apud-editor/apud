@@ -27,7 +27,8 @@
 
 import type { Referencia } from "../documento/modelo";
 import { buscarReferencias, ordenarParaGaveta } from "../referencias/lista";
-import { comChave } from "../referencias/chave";
+import { chaveLivre, chavesLegiveis, comChave } from "../referencias/chave";
+import { guardarIndice, indiceDe, type IndiceDasMarcas } from "./mesma-obra";
 
 /**
  * De que trabalho e de que obra dele uma obra da biblioteca veio, com os dados
@@ -84,7 +85,7 @@ export interface TrabalhoParaABiblioteca {
 
 /** Um código novo para a biblioteca: "b" e 12 letras ou números, diferente dos que já existem. */
 export function novoCodigoDaBiblioteca(existentes: Iterable<string>, sorteio: () => number = Math.random): string {
-  const usados = new Set(existentes);
+  const usados = existentes instanceof Set ? (existentes as ReadonlySet<string>) : new Set(existentes);
   for (;;) {
     let codigo = "b";
     for (let i = 0; i < 12; i++) codigo += Math.floor(sorteio() * 36).toString(36);
@@ -181,12 +182,26 @@ function pelaOrigem(b: Biblioteca, trabalho: string, r: Referencia): { obra: Obr
 /**
  * A obra da biblioteca com os mesmos dados, entre as que o trabalho ainda não usa. A obra sem
  * chave legível (cadastrada agora, ou de antes da 5f) é idêntica à da biblioteca que só difere
- * na chave: a chave é dada pela biblioteca (5f-1a).
+ * na chave: a chave é dada pela biblioteca (5f-1a). Desde a R0c-3, as candidatas são as que a
+ * regra de "mesma obra" diz que são a mesma (mesma-obra.ts), achadas pelo índice das marcas:
+ * dados iguais têm as mesmas marcas.
  */
-function identica(b: Biblioteca, r: Referencia, jaUsadas: ReadonlySet<string>): ObraDaBiblioteca | undefined {
+function identica(b: Biblioteca, r: Referencia, jaUsadas: ReadonlySet<string>, indice: IndiceDasMarcas = indiceDe(b)): ObraDaBiblioteca | undefined {
   const dados = dadosDaObra(r);
   const semChave = (o: Referencia) => (r.chave === undefined && o.chave !== undefined ? { ...o, chave: undefined } : o);
-  return b.obras.find((o) => !jaUsadas.has(o.codigo) && dadosDaObra(semChave(o.obra)) === dados);
+  return indice.candidatasAIdentica(b.obras, r).find((o) => !jaUsadas.has(o.codigo) && dadosDaObra(semChave(o.obra)) === dados);
+}
+
+/**
+ * A cópia do trabalho é a versão que ele decidiu manter (R0c-3, B-D2): quando a pessoa escolhe
+ * "manter a versão deste trabalho", a biblioteca guarda, entre as origens da obra, a impressão dos
+ * dados da cópia e a revisão que o trabalho viu. Enquanto a cópia e a biblioteca continuam assim,
+ * a cópia não volta para a biblioteca (ao abrir nem ao gravar sem mudar) e o trabalho não pergunta.
+ */
+function mantidaPeloTrabalho(o: ObraDaBiblioteca, trabalho: string, r: Referencia): boolean {
+  if (!trabalho || !r.biblioteca || r.biblioteca.revisao !== o.revisao || !o.origens?.length) return false;
+  const dados = impressaoDosDados(r);
+  return o.origens.some((x) => x.trabalho === trabalho && x.obra === r.id && x.dados === dados && x.revisao === o.revisao);
 }
 
 const codigosLigados = (referencias: readonly Referencia[], fora?: string): Set<string> =>
@@ -226,8 +241,9 @@ function ligarOuCriar(
   agora: string,
   sorteio?: () => number,
   cadastro = false,
+  indice?: IndiceDasMarcas,
 ): { biblioteca: Biblioteca; obra: Referencia } {
-  const igual = identica(b, r, jaUsadas);
+  const igual = identica(b, r, jaUsadas, indice);
   if (igual) {
     return {
       biblioteca: trocar(b, comOrigem(igual, origemDe(trabalho, r, igual.revisao))),
@@ -241,6 +257,7 @@ function ligarOuCriar(
   );
   const nova = cadastro ? comChave(r, todasAsObras(b)) : r;
   const { biblioteca, obra } = criar(b, nova, codigo, 1, agora, origemDe(trabalho, nova, 1));
+  indice?.acrescentar(obra.obra);
   return { biblioteca, obra: { ...nova, biblioteca: { codigo: obra.codigo, revisao: obra.revisao } } };
 }
 
@@ -269,6 +286,8 @@ export function gravarNaBiblioteca(b: Biblioteca, r: Referencia, opcoes: OpcoesD
   if (mesmosDados(atual.obra, r)) {
     return r.biblioteca.revisao === atual.revisao ? { biblioteca: b, obra: r } : { biblioteca: b, obra: { ...r, biblioteca: { codigo: atual.codigo, revisao: atual.revisao } } };
   }
+  // A versão que o trabalho decidiu manter, gravada de novo sem mudar: não é uma mudança.
+  if (mantidaPeloTrabalho(atual, trabalho, r)) return { biblioteca: b, obra: r };
   return empurrar(b, r, atual, agora);
 }
 
@@ -327,17 +346,25 @@ export function ligarAoAbrir(
   let biblioteca = b;
   let mudouAlguma = false;
   const usadas = codigosLigados(t.referencias);
+  // As marcas da biblioteca, montadas uma vez e acompanhando cada obra que entra ou muda (A-M1).
+  const indice = indiceDe(b).copia();
   /** A obra ligada, conferida com a biblioteca (os casos do comentário acima). */
   const conferida = (r: Referencia & { biblioteca: NonNullable<Referencia["biblioteca"]> }): Referencia => {
     const o = obraDaBiblioteca(biblioteca, r.biblioteca.codigo);
     if (!o) {
       biblioteca = criar(biblioteca, r, r.biblioteca.codigo, r.biblioteca.revisao, agora, null).biblioteca;
+      indice.acrescentar(r);
       return r;
     }
     if (mesmosDados(o.obra, r)) return o.revisao === r.biblioteca.revisao ? r : { ...r, biblioteca: { codigo: o.codigo, revisao: o.revisao } };
     if (o.revisao > r.biblioteca.revisao) return r; // a biblioteca é mais nova: o trabalho pergunta
+    if (mantidaPeloTrabalho(o, t.criadoEm, r)) return r; // a pessoa manteve a versão deste trabalho (B-D2)
     const e = empurrar(biblioteca, r, o, agora);
     biblioteca = e.biblioteca;
+    indice.trocar(
+      biblioteca.obras.findIndex((x) => x.codigo === o.codigo),
+      r,
+    );
     return e.obra;
   };
   const referencias = t.referencias.map((r) => {
@@ -350,7 +377,7 @@ export function ligarAoAbrir(
         usadas.add(veio.obra.codigo);
         saida = conferida({ ...r, biblioteca: { codigo: veio.obra.codigo, revisao: Math.max(1, veio.origem.revisao) } });
       } else {
-        const g = ligarOuCriar(biblioteca, r, t.criadoEm, usadas, agora, sorteio);
+        const g = ligarOuCriar(biblioteca, r, t.criadoEm, usadas, agora, sorteio, false, indice);
         biblioteca = g.biblioteca;
         usadas.add(g.obra.biblioteca!.codigo);
         saida = g.obra;
@@ -360,6 +387,7 @@ export function ligarAoAbrir(
     return saida;
   });
   const lista = mudouAlguma ? referencias : t.referencias;
+  guardarIndice(biblioteca, indice);
   return { biblioteca, referencias: lista, mudaram: oQueMudouNaBiblioteca(biblioteca, lista) };
 }
 
@@ -368,15 +396,28 @@ export function ligarAoAbrir(
  * (pelo código do trabalho) passam a ter os dados da biblioteca; as outras
  * ficam como estão. Nas duas, a ligação sobe para a revisão de agora: o
  * trabalho não pergunta de novo até a obra mudar outra vez (como as recusadas
- * de "o modelo mudou").
+ * de "o modelo mudou"). Desde a R0c-3 (B-D2), a biblioteca guarda a versão que
+ * o trabalho (`trabalho`, `Trabalho.criadoEm`) manteve, para ela não voltar
+ * para a biblioteca na próxima vez que o trabalho abrir.
  */
-export function decidirAsMudancas(b: Biblioteca, referencias: readonly Referencia[], atualizar: ReadonlySet<string>): Referencia[] {
+export function decidirAsMudancas(
+  b: Biblioteca,
+  trabalho: string,
+  referencias: readonly Referencia[],
+  atualizar: ReadonlySet<string>,
+): { biblioteca: Biblioteca; referencias: Referencia[] } {
   const mudaram = new Map(oQueMudouNaBiblioteca(b, referencias).map((m) => [m.obra, m.naBiblioteca]));
-  return referencias.map((r) => {
+  let biblioteca = b;
+  const saida = referencias.map((r) => {
     const o = mudaram.get(r.id);
     if (!o) return r;
-    return atualizar.has(r.id) ? paraOTrabalho(o, r.id) : { ...r, biblioteca: { codigo: o.codigo, revisao: o.revisao } };
+    if (atualizar.has(r.id)) return paraOTrabalho(o, r.id);
+    const mantida = { ...r, biblioteca: { codigo: o.codigo, revisao: o.revisao } };
+    const atual = obraDaBiblioteca(biblioteca, o.codigo) ?? o;
+    biblioteca = trocar(biblioteca, comOrigem(atual, origemDe(trabalho, mantida, o.revisao)));
+    return mantida;
   });
+  return { biblioteca, referencias: saida };
 }
 
 // ---------------------------------------------------------------------------
@@ -392,11 +433,16 @@ export function decidirAsMudancas(b: Biblioteca, referencias: readonly Referenci
  */
 export function trazerOsTrabalhos(b: Biblioteca, trabalhos: readonly TrabalhoParaABiblioteca[], agora: string, sorteio?: () => number): Biblioteca {
   let biblioteca = b;
+  // As marcas da biblioteca, montadas uma vez e acompanhando cada obra que entra (A-M1).
+  const indice = indiceDe(b).copia();
   for (const t of trabalhos) {
     const usadas = codigosLigados(t.referencias);
     for (const r of t.referencias) {
       if (r.biblioteca) {
-        if (!obraDaBiblioteca(biblioteca, r.biblioteca.codigo)) biblioteca = criar(biblioteca, r, r.biblioteca.codigo, r.biblioteca.revisao, agora, null).biblioteca;
+        if (!obraDaBiblioteca(biblioteca, r.biblioteca.codigo)) {
+          biblioteca = criar(biblioteca, r, r.biblioteca.codigo, r.biblioteca.revisao, agora, null).biblioteca;
+          indice.acrescentar(r);
+        }
         continue;
       }
       const veio = pelaOrigem(biblioteca, t.criadoEm, r);
@@ -404,7 +450,7 @@ export function trazerOsTrabalhos(b: Biblioteca, trabalhos: readonly TrabalhoPar
         usadas.add(veio.obra.codigo);
         continue;
       }
-      const igual = identica(biblioteca, r, usadas);
+      const igual = identica(biblioteca, r, usadas, indice);
       if (igual) {
         biblioteca = trocar(biblioteca, comOrigem(igual, origemDe(t.criadoEm, r, igual.revisao)));
         usadas.add(igual.codigo);
@@ -415,10 +461,13 @@ export function trazerOsTrabalhos(b: Biblioteca, trabalhos: readonly TrabalhoPar
         sorteio,
       );
       biblioteca = criar(biblioteca, r, codigo, 1, agora, origemDe(t.criadoEm, r, 1)).biblioteca;
+      indice.acrescentar(r);
       usadas.add(codigo);
     }
   }
-  return { ...biblioteca, trabalhosLidos: true };
+  const saida = { ...biblioteca, trabalhosLidos: true as const };
+  guardarIndice(saida, indice);
+  return saida;
 }
 
 // ---------------------------------------------------------------------------
@@ -492,12 +541,62 @@ export function usadaEm(b: Biblioteca, trabalhos: readonly TrabalhoComNome[]): M
 
 /** Uma obra cadastrada direto na biblioteca. Os trabalhos só a veem quando a trazem pela gaveta. */
 export function cadastrarNaBiblioteca(b: Biblioteca, r: Referencia, agora: string, sorteio?: () => number): { biblioteca: Biblioteca; obra: ObraDaBiblioteca } {
-  const codigo = novoCodigoDaBiblioteca(
-    b.obras.map((o) => o.codigo),
-    sorteio,
-  );
-  // A obra nova ganha a chave legível (5f-1a), sem repetir as das outras.
-  return criar(b, comChave(r, todasAsObras(b)), codigo, 1, agora, null);
+  const lote = cadastroEmLote(b, agora, sorteio);
+  const obra = lote.cadastrar(r);
+  return { biblioteca: lote.biblioteca(), obra };
+}
+
+/** Várias obras cadastradas direto na biblioteca, uma depois da outra (trazer um arquivo, `cadastroEmLote`). */
+export interface CadastroEmLote {
+  /** A obra da biblioteca (ou cadastrada antes, neste lote) que é a mesma que `r` (mesma-obra.ts), se houver. */
+  mesma(r: Referencia): ObraDaBiblioteca | undefined;
+  /** Uma obra da biblioteca (ou cadastrada antes, neste lote) já tem esta chave escrita. */
+  temAChave(chave: string): boolean;
+  /** Cadastra a obra como `cadastrarNaBiblioteca`: o código novo e a chave legível, sem repetir as das outras. */
+  cadastrar(r: Referencia): ObraDaBiblioteca;
+  /** A biblioteca com as obras cadastradas (a mesma, se nenhuma entrou). Chame no fim. */
+  biblioteca(): Biblioteca;
+}
+
+/**
+ * Um cadastro de muitas obras de uma vez (A-M1): os códigos, as chaves e as marcas da biblioteca são
+ * montados uma vez e acompanham cada obra que entra, em vez de percorrer a biblioteca inteira para
+ * cada obra. Dá as mesmas obras, os mesmos códigos e as mesmas chaves que `cadastrarNaBiblioteca`
+ * chamada uma vez para cada obra.
+ */
+export function cadastroEmLote(b: Biblioteca, agora: string, sorteio?: () => number): CadastroEmLote {
+  const obras = [...b.obras];
+  const indice = indiceDe(b).copia();
+  const codigos = new Set(b.obras.map((o) => o.codigo));
+  const escritas = new Set(b.obras.map((o) => o.obra.chave).filter((c): c is string => !!c));
+  /** As chaves legíveis de todas as obras (as escritas e as calculadas das que não têm), como `chavesLegiveis`. */
+  let legiveis: Set<string> | null = null;
+  const asLegiveis = () => (legiveis ??= new Set(Object.values(chavesLegiveis(obras.map((o) => o.obra)))));
+  return {
+    mesma: (r) => indice.mesmas(obras, r)[0],
+    temAChave: (chave) => escritas.has(chave),
+    cadastrar(r) {
+      const codigo = novoCodigoDaBiblioteca(codigos, sorteio);
+      const escrita = r.chave?.trim();
+      const nova = escrita ? r : { ...r, chave: chaveLivre(r, asLegiveis()) };
+      // A chave escrita que já é de outra obra (a calculada de uma obra sem chave) muda as calculadas: elas se refazem.
+      const refazer = !!escrita && asLegiveis().has(escrita);
+      const obra: ObraDaBiblioteca = { codigo, revisao: 1, cadastradaEm: agora, modificadaEm: agora, obra: paraABiblioteca(nova, codigo) };
+      obras.push(obra);
+      codigos.add(codigo);
+      indice.acrescentar(obra.obra);
+      if (obra.obra.chave) escritas.add(obra.obra.chave);
+      if (refazer) legiveis = null;
+      else asLegiveis().add(nova.chave!.trim());
+      return obra;
+    },
+    biblioteca() {
+      if (obras.length === b.obras.length) return b;
+      const saida = { ...b, obras };
+      guardarIndice(saida, indice);
+      return saida;
+    },
+  };
 }
 
 /**

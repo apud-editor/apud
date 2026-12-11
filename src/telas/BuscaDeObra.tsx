@@ -6,7 +6,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Referencia } from "../documento/modelo";
-import { igualEntre, jaNaBiblioteca } from "../trazer/biblioteca";
+import { igualEntre, jaNaBiblioteca } from "../biblioteca/mesma-obra";
 import type { Biblioteca, ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import { gravarEmailDeContato, lerEmailDeContato } from "../referencias/contato";
 import type { Consultador, OrigemDaBusca, ViaDoEndereco } from "../referencias/buscaDoi";

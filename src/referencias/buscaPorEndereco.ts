@@ -8,7 +8,7 @@
 
 import type { Data, Referencia, TipoDeReferencia } from "../documento/modelo";
 import { novoIdDeReferencia } from "../documento/modelo";
-import { igualEntre } from "../trazer/biblioteca";
+import { igualEntre } from "../biblioteca/mesma-obra";
 import { buscarPorDoi, type Consultador, type DesfechoDaBusca } from "./buscaDoi";
 import { buscarPorIsbn } from "./buscaIsbn";
 import { AVISO_DO_TITULO_EM_MAIUSCULAS, AVISO_DOS_NOMES_EM_MAIUSCULAS, autorDoNome } from "./isbn";

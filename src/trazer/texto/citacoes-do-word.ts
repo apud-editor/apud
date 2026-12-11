@@ -5,7 +5,7 @@
 // (ligarOTrabalhoNovo), sem repetir uma obra que já está lá.
 
 import type { Localizador } from "../../documento/modelo";
-import { mesmaObra } from "../biblioteca";
+import { mesmaObra } from "../../biblioteca/mesma-obra";
 import { deCslJson } from "../csl-json";
 import type { AvisoDeFora, ObraCitadaDeFora, ObraDeFora, PedacoDeFora } from "./forma";
 

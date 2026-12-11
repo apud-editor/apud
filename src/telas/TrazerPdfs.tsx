@@ -21,7 +21,7 @@ import { AbelhaDaEspera } from "../marca/Marca";
 import { useEspera } from "../marca/espera";
 import type { BuscaInicial } from "./BuscaDeObra";
 import type { EstiloDoFormulario } from "./estilo-do-formulario";
-import { cabecalhoDeTrazer, ObrasParaTrazer, type ObraDaLista, type PdfSemObra } from "./TrazerObras";
+import { cabecalhoDeTrazer, ObrasParaTrazer, type FeitoAoTrazer, type ObraDaLista, type PdfSemObra } from "./TrazerObras";
 import { buscaDeUmPdf, buscaPeloTituloDe, introducaoDosPdfs, listaDosPdfs } from "./trazer-pdfs";
 
 interface Props {
@@ -33,7 +33,9 @@ interface Props {
   estilo?: EstiloDoFormulario;
   /** Para onde as obras vão, na frase do fim: só a biblioteca (o Painel) ou a biblioteca e este trabalho (a gaveta). */
   tambemNoTrabalho: boolean;
-  aoTrazer: (obras: Referencia[], tambem: ReadonlySet<number>) => { entraram: number; jaEstavam: number } | null;
+  /** As obras do trabalho aberto (na gaveta), para dizer as que ele já tem. */
+  doTrabalho?: readonly Referencia[];
+  aoTrazer: (obras: Referencia[], tambem: ReadonlySet<number>) => FeitoAoTrazer | null;
   /** Deixa a busca por DOI, ISBN ou título pronta no campo da gaveta ou do Painel (um PDF só, ou "Buscar pelo título" de um da lista). */
   aoBuscar: (busca: Omit<BuscaInicial, "chave">) => void;
   aoFechar: () => void;
@@ -49,7 +51,7 @@ type Fase =
   | { tipo: "erro"; mensagem: string }
   | { tipo: "lista"; obras: ObraDaLista[]; semObra: PdfSemObra[] };
 
-export default function TrazerPdfs({ pdfs, existentes, outras, biblioteca, estilo, tambemNoTrabalho, aoTrazer, aoBuscar, aoFechar, consultar, pedir, carregar }: Props) {
+export default function TrazerPdfs({ pdfs, existentes, outras, biblioteca, estilo, tambemNoTrabalho, doTrabalho, aoTrazer, aoBuscar, aoFechar, consultar, pedir, carregar }: Props) {
   const [fase, setFase] = useState<Fase>({ tipo: "lendo", prontos: 0 });
   const espera = useEspera(fase.tipo === "lendo");
 
@@ -131,6 +133,7 @@ export default function TrazerPdfs({ pdfs, existentes, outras, biblioteca, estil
       biblioteca={biblioteca}
       estilo={estilo}
       tambemNoTrabalho={tambemNoTrabalho}
+      doTrabalho={doTrabalho}
       aoTrazer={aoTrazer}
       aoFechar={aoFechar}
     />
