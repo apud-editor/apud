@@ -173,7 +173,6 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 - **Da 5g-2:**
   - na pergunta "o modelo mudou" de um trabalho em APA, o valor de antes da regra "referências, entidade subordinada" aparece como "o nome inteiro em maiúsculas" (o nome do valor vem da ABNT; a APA nunca pôs em maiúsculas);
   - na janela de citar, o resumo da seção "Citação direta e autor no texto" mostra o nome da forma guardada ("nome completo", "nome do cadastro"), e não o nome do botão.
-- **O formulário guarda o que não mostra** quando o tipo não muda (5f-1a): o DOI (já aparece escrito no alto), o `semForma` (o que o CSL-JSON, o BibTeX e o RIS trouxeram sem lugar no Apud) e o que veio do Zotero e o tipo não usa. De propósito: a obra volta igual ao levar. Desde a 5f-4a, todo dado de descrição (ISBN, idioma, coleção…) e todo papel que a obra traz aparecem na tela, de qualquer tipo, para a pessoa poder apagar.
 - **Os dados que só o Apud guarda** voltam da cópia mesmo quando a obra foi editada no Zotero. A exceção são os que ficam dentro dos nomes: o nome conhecido e as partes da instituição só voltam com a cópia inteira; na jurisprudência, a jurisdição volta pelo tribunal (5f-2a).
 - **Um modelo de baixo que já tem um problema impede apagar o de cima**, com o motivo (PR #104). Se acontecer, dá para soltar pela soma das camadas, sem a conferência pelo resultado.
 - **Da 5d:**
