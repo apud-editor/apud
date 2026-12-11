@@ -129,8 +129,9 @@ describe("et al.", () => {
   });
   it("APA: quando duas obras ficariam iguais com et al., entram os nomes até diferenciar", () => {
     const refs = [
-      livro("k1", ["Kapoor, A", "Bloom, B", "Montez, C", "Lee, D"], 2017),
-      livro("k2", ["Kapoor, A", "Bloom, B", "Zucker, E", "Ito, F"], 2017),
+      // O exemplo da APA 7 (8.18): o et al. cobre dois nomes ou mais (com um só, entram todos; R0c-5, B-D10).
+      livro("k1", ["Kapoor, A", "Bloom, B", "Montez, C", "Warde, D", "Xu, E"], 2017),
+      livro("k2", ["Kapoor, A", "Bloom, B", "Zucker, E", "Ito, F", "Tang, G"], 2017),
       livro("k3", ["Kapoor, A", "Ruiz, G", "Lima, H"], 2015),
     ];
     expect(montar("apa.txt", refs, [par(obra("k1")), narr(obra("k2")), par(obra("k3"))]).textos).toEqual([
@@ -275,5 +276,63 @@ describe("lista de referências", () => {
     const refs = [livro("a", ["Alves, Ana"], 2020), livro("b", ["Brito, Bia"], 2021)];
     const { motor } = montar("abnt.txt", refs, [par(obra("b"))]);
     expect(motor.itens.map((i) => i.id)).toEqual(["b"]);
+  });
+});
+
+describe("os anos do mesmo autor em ordem (R0c-5, A-D7)", () => {
+  const silva = (id: string, ano: number | undefined, extra: Partial<Referencia> = {}) => livro(id, ["Silva, Ana"], ano, `Obra ${id}`, extra);
+  it("APA: o s.d. primeiro, e os anos pelo número (APA 7, 8.12)", () => {
+    const refs = [silva("a2020", 2020), silva("asd", undefined), silva("a2018", 2018)];
+    expect(montar("apa.txt", refs, [par(obra("a2020"), obra("asd"), obra("a2018"))]).textos).toEqual(["(Silva, s.d., 2018, 2020)"]);
+  });
+  it("ABNT: a data provável no lugar do ano dela", () => {
+    const refs = [silva("a2020", 2020), silva("a2019", undefined, { dataIncerta: "[2019?]" }), silva("a2018", 2018)];
+    expect(montar("abnt.txt", refs, [par(obra("a2020"), obra("a2019"), obra("a2018"))]).textos).toEqual(["(Silva, 2018, [2019?], 2020)"]);
+  });
+  it("o ano como número: 950 vem antes de 2001", () => {
+    const refs = [silva("a2001", 2001), silva("a950", 950)];
+    expect(montar("abnt.txt", refs, [par(obra("a2001"), obra("a950"))]).textos).toEqual(["(Silva, 950, 2001)"]);
+  });
+  it("no mesmo ano, as letras em ordem; autores diferentes seguem o nome", () => {
+    const refs = [silva("b", 2019, { titulo: "Beta" }), silva("a", 2019, { titulo: "Alfa" }), livro("c", ["Costa, Rui"], 2030), livro("z", ["Zé, Ana"], 1990)];
+    expect(montar("abnt.txt", refs, [par(obra("z"), obra("b"), obra("c"), obra("a"))]).textos).toEqual(["(Costa, 2030; Silva, 2019a, 2019b; Zé, 1990)"]);
+  });
+});
+
+describe("várias páginas na APA (R0c-5, A-D8)", () => {
+  const refs = [livro("s", ["Silva, Ana"], 2019)];
+  const com = (norma: "abnt.txt" | "apa.txt", pagina: string) => montar(norma, refs, [par(obra("s", pagina))]).textos[0];
+  it("APA: “pp.” também com vírgula e com “&”, e a meia-risca em todos os intervalos (APA 7, 8.13)", () => {
+    expect(com("apa.txt", "3, 7")).toBe("(Silva, 2019, pp. 3, 7)");
+    expect(com("apa.txt", "10-15, 20")).toBe("(Silva, 2019, pp. 10–15, 20)");
+    expect(com("apa.txt", "3 & 7")).toBe("(Silva, 2019, pp. 3 & 7)");
+    expect(com("apa.txt", "5-9, 12-14")).toBe("(Silva, 2019, pp. 5–9, 12–14)");
+  });
+  it("APA: uma página só continua com “p.”, e o intervalo simples como antes", () => {
+    expect(com("apa.txt", "15")).toBe("(Silva, 2019, p. 15)");
+    expect(com("apa.txt", "5-9")).toBe("(Silva, 2019, pp. 5–9)");
+    expect(com("apa.txt", "xv")).toBe("(Silva, 2019, p. xv)");
+  });
+  it("ABNT: sempre “p.”, com o hífen da norma", () => {
+    expect(com("abnt.txt", "3, 7")).toBe("(Silva, 2019, p. 3, 7)");
+    expect(com("abnt.txt", "10-15, 20")).toBe("(Silva, 2019, p. 10-15, 20)");
+    expect(com("abnt.txt", "5-9")).toBe("(Silva, 2019, p. 5-9)");
+  });
+});
+
+describe("o et al. no lugar de um nome só (R0c-5, B-D10)", () => {
+  it("APA: quando sobra um nome depois dos que diferenciam, entram todos (APA 7, 8.18)", () => {
+    const refs = [livro("a", ["Souza, Ana", "Dias, Rui", "Rocha, Eva"], 2019), livro("b", ["Souza, Ana", "Lima, Ivo", "Melo, Lia"], 2019)];
+    expect(montar("apa.txt", refs, [par(obra("a")), par(obra("b"))]).textos).toEqual(["(Souza, Dias, & Rocha, 2019)", "(Souza, Lima, & Melo, 2019)"]);
+  });
+});
+
+describe("o localizador só com espaços (R0c-5, A-S2)", () => {
+  it("não deixa o rótulo sozinho: (Silva, 2020), e não (Silva, 2020, p.)", () => {
+    const refs = [livro("s", ["Silva, Ana"], 2020)];
+    const pagina: Citacao = { tipo: "parenteses", obras: [{ referencia: "s", localizador: { tipo: "pagina", valor: "   " } }] };
+    const outro: Citacao = { tipo: "parenteses", obras: [{ referencia: "s", localizador: { tipo: "outro", rotulo: "cap.", valor: "  " } }] };
+    expect(montar("abnt.txt", refs, [pagina, outro]).textos).toEqual(["(Silva, 2020)", "(Silva, 2020)"]);
+    expect(montar("apa.txt", refs, [pagina]).textos).toEqual(["(Silva, 2020)"]);
   });
 });

@@ -12,7 +12,7 @@
 import { modeloNoIdioma } from "../modelos/idiomas";
 import type { Documento } from "../documento/modelo";
 import { ORDENS_DAS_REFERENCIAS, type OrdemDasReferencias } from "../modelos/elementos";
-import { LeitorDeCitacoes, nivelNaChamada } from "../modelos/citacoes";
+import { LeitorDeCitacoes } from "../modelos/citacoes";
 import { valorEfetivo } from "../modelos/herdar";
 import { perfilDeCitacoes } from "../modelos/ponte";
 import type { ModeloResolvido } from "../modelos/tipos";
@@ -85,14 +85,13 @@ export function ordemDasReferencias(modelo: ModeloResolvido): OrdemDasReferencia
  */
 export function anosComLetra(doc: Documento, modelo: ModeloResolvido): Record<string, string> {
   const motor = criarMotor(doc, perfilDeCitacoes(modelo));
-  const nivel = nivelNaChamada(new LeitorDeCitacoes(motor.perfil));
-  return Object.fromEntries(Object.entries(letrasDasObras([...motor.itens, ...motor.consultadas], nivel)).map(([id, l]) => [id, l.ano]));
+  return Object.fromEntries(Object.entries(letrasDasObras([...motor.itens, ...motor.consultadas])).map(([id, l]) => [id, l.ano]));
 }
 
 /** A ordem pedida: a regra e as letras do ano das obras das listas. */
 function ordemPedida(modelo: ModeloResolvido, motor: Motor): OrdemPedida {
   const regras = new LeitorDeCitacoes(motor.perfil);
-  const pedida: OrdemPedida = { regra: ordemDasReferencias(modelo), letras: letrasDasObras([...motor.itens, ...motor.consultadas], nivelNaChamada(regras)) };
+  const pedida: OrdemPedida = { regra: ordemDasReferencias(modelo), letras: letrasDasObras([...motor.itens, ...motor.consultadas]) };
   // O sistema numérico do Apud (14a): os números das citações, os mesmos em todas as listas do trabalho.
   return motor.numeros ? { ...pedida, numeros: { porObra: Object.fromEntries(motor.numeros), forma: regras.texto("referências, forma do número") } } : pedida;
 }

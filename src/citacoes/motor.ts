@@ -29,8 +29,7 @@
 
 import type { PerfilResolvido } from "../perfis";
 import { normalizar, quemPede, semAcentos } from "../perfis/texto";
-import { autoresComAInstituicao, nivelDaEntidade, siglaDaInstituicao } from "./instituicao";
-import { DESTAQUES_DAS_LATINAS, EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES, LeitorDeCitacoes, MESMO_SOBRENOME, nivelNaChamada } from "../modelos/citacoes";
+import { DESTAQUES_DAS_LATINAS, EXPRESSOES_LATINAS, FORMAS_DAS_NOTAS_SEGUINTES, LeitorDeCitacoes, MESMO_SOBRENOME } from "../modelos/citacoes";
 import { NOME_DO_TIPO } from "../perfis/tipos-de-referencia";
 import {
   citacaoAMao,
@@ -47,9 +46,9 @@ import {
   type ObraCitada,
   type Referencia,
   type ReferenciaDaObra,
-  type Instituicao,
 } from "../documento/modelo";
-import { autoresDaChamadaDoItem, type ItemCsl } from "./csl-json";
+import type { ItemCsl } from "./csl-json";
+import { chaveDoAutor, entraPeloTitulo, paraAChamada } from "./mesmo-autor";
 import { ehNomeCompleto } from "./nome-completo";
 import { anoDoItem, formaDosDados, PARTICULAS, prepararReferencias } from "./preparar";
 import { comIntervalos, formaDoNumero, numeraPeloApud, numerosDasObras, sinaisDoNumero } from "./numerico";
@@ -338,31 +337,10 @@ export function criarMotor(doc: Documento, perfil: PerfilResolvido): Motor {
       perfil,
     ),
   };
-  // A instituição em partes (5c, decisão 23): com ou sem a jurisdição, e a sigla, como o modelo pede.
-  // ABNT: a instituição com subordinação entra na chamada só pela entidade principal (Brasil, 2014).
-  // APA (5g-2): pelo órgão mais específico (Secretaria de Atenção à Saúde, 2014).
-  const nivel = nivelNaChamada(regras);
-  const comJurisdicao = regras.e("referências, jurisdição do órgão", "antes do órgão");
-  const sigla = regras.texto("citação, sigla da instituição");
-  const naChamada = (r: Referencia): Referencia =>
-    r.autores.some(ehInstituicao)
-      ? {
-          ...r,
-          autores: r.autores.map((a) => {
-            if (!ehInstituicao(a)) return a;
-            const [escrita] = autoresComAInstituicao([a], comJurisdicao, sigla === "só a sigla") as Instituicao[];
-            const nome = nivelDaEntidade(escrita.instituicao, nivel);
-            const s = siglaDaInstituicao(a);
-            return { instituicao: nome, ...(sigla === "apresentar na primeira citação" && s ? { sigla: s } : {}) };
-          }),
-        }
-      : r;
-  // A obra sem autor que o estilo põe no lugar do autor por outro nome (5f-1b: o verbete na APA) entra assim também na citação.
-  const comOsAutoresDaChamada = (r: Referencia, item: ItemCsl | undefined): Referencia => {
-    const outros = r.autores.length ? undefined : autoresDaChamadaDoItem(item);
-    return outros?.length ? { ...r, autores: outros } : r;
-  };
-  const obras = new Map<string, Obra>([...naLista, ...soNoTexto].map((id) => [id, { modelo: naChamada(comOsAutoresDaChamada(porId.get(id)!, preparadas[id])), item: preparadas[id] }]));
+  // Os autores como a chamada os mostra: a instituição no nível da chamada e, na obra sem autor que o
+  // estilo põe no lugar do autor por outro nome (o verbete na APA), esse outro nome (mesmo-autor.ts).
+  const naChamada = paraAChamada(regras);
+  const obras = new Map<string, Obra>([...naLista, ...soNoTexto].map((id) => [id, { modelo: naChamada(porId.get(id)!, preparadas[id]), item: preparadas[id] }]));
   const jaCitadas = new Set<string>();
 
   // O sistema numérico (14a): nos estilos do Apud, o Apud numera as obras da lista pela ordem da primeira citação.
@@ -523,11 +501,6 @@ function nomesDe(ref: Referencia): NomeNaChamada[] {
 
 const anoSemLetra = (o: Obra) => anoDoItem(o.item).replace(/[a-z]$/, "");
 
-/** Identifica as pessoas autoras, para saber se duas obras são do mesmo autor. */
-function chaveDosAutores(ref: Referencia): string {
-  return JSON.stringify(nomesDe(ref).map((n) => `${n.sobrenome}|${n.prenomes}`.toLowerCase()));
-}
-
 /**
  * Mesmo sobrenome, pessoas diferentes: entram as iniciais ("citação, mesmo sobrenome").
  *   - "no mesmo ano" (ABNT): só no mesmo ano e quando as chamadas ficariam
@@ -592,6 +565,7 @@ function limiteDoEtAl(regras: Regras): number {
  * APA: quantos nomes escrever antes do et al. Normalmente 1; mais, quando
  * outra obra do mesmo ano ficaria igual com et al. (APA 7, 8.18):
  * (Kapoor, Bloom, Montez, et al., 2017) e (Kapoor, Bloom, Zucker, et al., 2017).
+ * Todos, quando o et al. ficaria no lugar de um nome só.
  */
 function nomesAntesDoEtAl(obra: Obra, ctx: Contexto, limite: number): number {
   if (!ctx.regras.e("citação, obras iguais com et al.", "nomes até diferenciar")) return 1;
@@ -602,7 +576,9 @@ function nomesAntesDoEtAl(obra: Obra, ctx: Contexto, limite: number): number {
     .filter((deles) => deles.length >= limite && deles[0] === meus[0] && deles.join() !== meus.join());
   let k = 1;
   while (k < meus.length && parecidas.some((deles) => deles.slice(0, k).join() === meus.slice(0, k).join())) k++;
-  return k;
+  // O et al. é plural: se sobra um nome só depois dos que diferenciam, ele entra também, e a chamada
+  // leva todos os nomes, (Souza, Dias, & Rocha, 2019), e não (Souza, Dias, et al., 2019) (R0c-5, B-D10; APA 7, 8.18).
+  return k === meus.length - 1 ? meus.length : k;
 }
 
 /** APA, quando a revista pede: na primeira citação de uma obra com 3 a 5 autores, entram todos os nomes. */
@@ -618,15 +594,6 @@ export function semDataNoNome(titulo: string): string {
   return titulo.replace(/,\s*de\s+\d{1,2}º?\s+de\s+\p{L}+\s+de\s+\d{4}\.?\s*$/u, "").trim() || titulo;
 }
 
-/** APA: a lei entra pelo título, mesmo com autor (Brasil). */
-const leiPeloTitulo = (regras: Regras) => regras.e("citação, lei", "pelo título, sem destaque");
-
-/**
- * A obra que a regra "citação, lei" faz entrar pelo título: a lei e, desde a 5f-1b, a jurisprudência,
- * que a APA também cita pelo nome do caso (APA 7, 11.4): (Recurso Extraordinário 313060/SP, 2005).
- * Na ABNT, as duas entram pela jurisdição: (Brasil, 2006).
- */
-const entraPeloTitulo = (tipo: string, regras: Regras) => (tipo === "lei" || tipo === "jurisprudencia") && leiPeloTitulo(regras);
 
 /**
  * "maiúsculas" na regra `citação, autor na chamada` (a NBR 10520:2002, que a
@@ -740,13 +707,23 @@ const mostraOAno = (regras: Regras) => regras.e("citação, ano", "mostrar");
 /** Entre o autor e o ano (ou a página, sem o ano): a vírgula, ou o espaço do MLA e do Chicago. */
 const depoisDoAutor = (regras: Regras) => (regras.e("citação, depois do autor", "espaço") ? " " : ", ");
 
-/** "p. 15", "pp. 4–5" (APA), "local. 7". */
+/** O traço entre duas páginas de um intervalo ("10-15", "10 – 15"). */
+const TRACO_DO_INTERVALO = /(?<=[\p{L}\p{N}.])\s*[-–—]\s*(?=[\p{L}\p{N}.])/u;
+
+/**
+ * "p. 15", "pp. 4–5" (APA), "local. 7". Várias páginas (o rótulo da regra "citação, rótulo de
+ * várias páginas"): um intervalo, ou páginas separadas por vírgula ou por "&" (R0c-5, A-D8; APA 7,
+ * 8.13: "pp. 3, 7", "pp. 10–15, 20"); o traço da regra em todos os intervalos. Na ABNT, os dois
+ * rótulos são "p.". Sem valor (só espaços, que a janela não deixa passar, mas o arquivo aceita),
+ * nada: "(Silva, 2020)", e não "(Silva, 2020, p.)" (R0c-5, A-S2).
+ */
 function localizadorComoTexto(l: Localizador, regras: Regras): string {
-  if (l.tipo === "outro") return `${l.rotulo.trim()} ${l.valor.trim()}`.trim();
   const valor = l.valor.trim();
-  const intervalo = /^\s*[\w.]+\s*[-–—]\s*[\w.]+\s*$/u.test(valor);
-  const rotulo = regras.textoOuVazio(intervalo ? "citação, rótulo de várias páginas" : "citação, rótulo da página");
-  const pagina = intervalo ? valor.replace(/\s*[-–—]\s*/u, regras.texto("citação, traço entre páginas")) : valor;
+  if (!valor) return "";
+  if (l.tipo === "outro") return `${l.rotulo.trim()} ${valor}`.trim();
+  const varias = TRACO_DO_INTERVALO.test(valor) || /[,&]/u.test(valor);
+  const rotulo = regras.textoOuVazio(varias ? "citação, rótulo de várias páginas" : "citação, rótulo da página");
+  const pagina = valor.replace(new RegExp(TRACO_DO_INTERVALO, "gu"), regras.texto("citação, traço entre páginas"));
   return `${rotulo} ${pagina}`.trim();
 }
 
@@ -837,14 +814,43 @@ function avisosDaObra(o: ObraCitada, direta: boolean | undefined, ctx: Contexto)
 
 const APAGADA = "referência apagada";
 
-/** Texto para ordenar as obras: sobrenomes (ou título) e ano, sem acentos. */
-function ordem(o: ObraCitada, ctx: Contexto): string {
-  const obra = ctx.obras.get(o.referencia);
-  if (!obra) return "￿";
+/** O nome para ordenar as obras: os sobrenomes (ou o título), sem acentos. */
+function nomeParaOrdenar(obra: Obra, regras: Regras): string {
   // Lei na APA: entra pelo título, então é o título que conta na ordem.
-  const peloTitulo = entraPeloTitulo(obra.modelo.tipo, ctx.regras);
+  const peloTitulo = entraPeloTitulo(obra.modelo.tipo, regras);
   const nomes = (peloTitulo ? "" : nomesDe(obra.modelo).map((n) => n.sobrenome).join(" ")) || obra.modelo.titulo;
-  return `${semAcentos(nomes.toLowerCase())} ${anoDaChamada(obra, ctx.regras)}`;
+  return semAcentos(nomes.toLowerCase());
+}
+
+/**
+ * O ano para ordenar, como número (R0c-5, A-D7): a data provável no lugar do ano dela ("[2019?]"
+ * como 2019, "[201-?]" como 2010); a obra que sai sem data ("s.d."), antes de todas (APA 7, 8.12,
+ * como a lista da APA já faz).
+ */
+function anoParaOrdenar(obra: Obra): number {
+  const escrito = anoDoItem(obra.item);
+  if (!escrito) return -Infinity;
+  const ano = Number((obra.item.issued as { "date-parts"?: unknown[][] } | undefined)?.["date-parts"]?.[0]?.[0]);
+  if (Number.isFinite(ano)) return ano;
+  const digitos = /\d[\d-]*/.exec(escrito)?.[0];
+  return digitos ? Number(digitos.replace(/-/g, "0")) : -Infinity;
+}
+
+/**
+ * A ordem das obras numa citação: o nome e, no mesmo nome, o ano como número (R0c-5, A-D7; antes,
+ * o nome e o ano iam juntos num texto, e o "s.d." e o "[2019?]" caíam no lugar errado). No mesmo
+ * ano, as letras (2019a, 2019b). A referência apagada, no fim.
+ */
+function compararNaCitacao(a: ObraCitada, b: ObraCitada, ctx: Contexto): number {
+  const oa = ctx.obras.get(a.referencia);
+  const ob = ctx.obras.get(b.referencia);
+  if (!oa || !ob) return (oa ? 0 : 1) - (ob ? 0 : 1);
+  const pelosNomes = nomeParaOrdenar(oa, ctx.regras).localeCompare(nomeParaOrdenar(ob, ctx.regras), "pt-BR");
+  if (pelosNomes) return pelosNomes;
+  const anoA = anoParaOrdenar(oa);
+  const anoB = anoParaOrdenar(ob);
+  if (anoA !== anoB) return anoA < anoB ? -1 : 1;
+  return anoDaChamada(oa, ctx.regras).localeCompare(anoDaChamada(ob, ctx.regras), "pt-BR");
 }
 
 /**
@@ -853,7 +859,7 @@ function ordem(o: ObraCitada, ctx: Contexto): string {
  * vírgula: (Lima; Costa; Reis, 2018; Rudio, 2002, 2003).
  */
 function entreParenteses(obras: ObraCitada[], ctx: Contexto): Pedaco[] {
-  const ordenadas = [...obras].sort((a, b) => ordem(a, ctx).localeCompare(ordem(b, ctx), "pt-BR"));
+  const ordenadas = [...obras].sort((a, b) => compararNaCitacao(a, b, ctx));
   const grupos: ObraCitada[][] = [];
   for (const o of ordenadas) {
     const anterior = grupos[grupos.length - 1];
@@ -867,7 +873,7 @@ function entreParenteses(obras: ObraCitada[], ctx: Contexto): Pedaco[] {
       obra !== undefined &&
       daAnterior !== undefined &&
       obra.modelo.autores.length > 0 &&
-      chaveDosAutores(daAnterior.modelo) === chaveDosAutores(obra.modelo) &&
+      autoresDaObra(anterior[0].referencia, daAnterior) === autoresDaObra(o.referencia, obra) &&
       nomeNaChamada(anterior[0].referencia, daAnterior) === nomeNaChamada(o.referencia, obra);
     if (mesmoAutor) anterior.push(o);
     else grupos.push([o]);
@@ -995,7 +1001,7 @@ function obraNaNota(o: ObraCitada, ctx: Contexto, numero: number | undefined, co
   if (primeira === undefined && numero !== undefined) ctx.notas.primeira.set(o.referencia, numero);
   if (numero !== undefined) {
     ctx.notas.ultima.set(o.referencia, { numero, local: complemento(o, regras) });
-    const autor = autoresDaObra(obra);
+    const autor = autoresDaObra(o.referencia, obra);
     const doAutor = ctx.notas.doAutor.get(autor) ?? [];
     if (!doAutor.some((n) => n.numero === numero && n.obra === o.referencia)) doAutor.push({ numero, obra: o.referencia });
     ctx.notas.doAutor.set(autor, doAutor);
@@ -1028,9 +1034,13 @@ function comAsLatinasLivres<P extends PedacoDaNota>(pedacos: P[], ctx: Contexto)
   });
 }
 
-/** Os autores de uma obra, para o Id. e o op. cit. (14d-2): as pessoas, e não o nome na nota (dois Silva não são o mesmo autor). */
-function autoresDaObra(obra: Obra): string {
-  return JSON.stringify(obra.modelo.autores);
+/**
+ * Os autores de uma obra, para o Id. e o op. cit. (14d-2): as pessoas, e não o nome na nota (dois
+ * Silva não são o mesmo autor). A obra sem autor conta como ela mesma (R0c-5, A-D6): o Id. não
+ * aparece entre duas obras diferentes sem autor, nem quando a chamada delas é igual.
+ */
+function autoresDaObra(id: string, obra: Obra): string {
+  return chaveDoAutor(obra.modelo.autores, `a obra ${id}`);
 }
 
 /**
@@ -1053,7 +1063,7 @@ function latinaDaObra(o: ObraCitada, ctx: Contexto, comOAntesDela: boolean): Lat
   const { regras } = ctx;
   const latim = (texto: string) => (regras.e("expressões latinas, destaque", DESTAQUES_DAS_LATINAS.italico) ? it(texto) : t(texto));
   const nomes = nomesDaChamada(o.referencia, obra, "nota", ctx);
-  const autor = autoresDaObra(obra);
+  const autor = autoresDaObra(o.referencia, obra);
   const local = complemento(o, regras);
   const depois = comODepois(local, o.depois);
   const comOAntesELivre = (pedacos: Pedaco[]): Pedaco[] => (comOAntesDela ? comOAntes(o, pedacos) : pedacos);
@@ -1108,7 +1118,7 @@ function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: Lu
   let conteudo: PedacoDaNota[];
   switch (c.tipo) {
     case "parenteses": {
-      const ordenadas = [...c.obras].sort((a, b) => ordem(a, ctx).localeCompare(ordem(b, ctx), "pt-BR"));
+      const ordenadas = [...c.obras].sort((a, b) => compararNaCitacao(a, b, ctx));
       conteudo = ordenadas.flatMap((o, i) => [...(i ? [t("; ")] : []), ...obraNaNota(o, ctx, numero)]);
       break;
     }
@@ -1132,7 +1142,7 @@ function citacaoEmNota(c: Citacao, ctx: Contexto, forma: FormaDoAutor, lugar: Lu
   noTexto = comAsLatinasLivres(noTexto, ctx);
   if (lugar === "texto" && numero !== undefined) {
     const obra = sozinha && ctx.obras.get(sozinha.referencia);
-    ctx.notas.anterior = sozinha && obra ? { numero, obra: sozinha.referencia, autor: autoresDaObra(obra) } : { numero };
+    ctx.notas.anterior = sozinha && obra ? { numero, obra: sozinha.referencia, autor: autoresDaObra(sozinha.referencia, obra) } : { numero };
   }
   const nota: NotaMontada = {
     ...(numero !== undefined && lugar === "texto" ? { numero } : {}),
