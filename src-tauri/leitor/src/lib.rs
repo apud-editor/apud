@@ -151,6 +151,11 @@ fn v6_publico(ip: Ipv6Addr) -> bool {
         let v4 = Ipv4Addr::new((s[6] >> 8) as u8, s[6] as u8, (s[7] >> 8) as u8, s[7] as u8);
         return v4_publico(v4);
     }
+    // ::a.b.c.d, o IPv4 "compatível" (forma antiga, sem o ffff): vale a regra do IPv4. Inclui :: e ::1. (R0c-8, A-S4)
+    if s[..6] == [0, 0, 0, 0, 0, 0] {
+        let v4 = Ipv4Addr::new((s[6] >> 8) as u8, s[6] as u8, (s[7] >> 8) as u8, s[7] as u8);
+        return v4_publico(v4);
+    }
     if s[0] == 0x2002 {
         let v4 = Ipv4Addr::new((s[1] >> 8) as u8, s[1] as u8, (s[2] >> 8) as u8, s[2] as u8);
         return v4_publico(v4);
@@ -162,6 +167,10 @@ fn v6_publico(ip: Ipv6Addr) -> bool {
         || (s[0] & 0xffc0) == 0xfec0             // fec0::/10 (site-local, antigo)
         || (s[0] & 0xff00) == 0xff00             // ff00::/8 (multicast)
         || (s[0] == 0x2001 && s[1] == 0x0db8)    // 2001:db8::/32 (exemplos)
+        || (s[0] == 0x0064 && s[1] == 0xff9b && s[2] == 1) // 64:ff9b:1::/48 (NAT64 de uso local)
+        || (s[0] == 0x2001 && s[1] < 0x0200)     // 2001::/23 (Teredo e os blocos de protocolo da IANA)
+        || (s[0] == 0x3fff && s[1] < 0x1000)     // 3fff::/20 (exemplos)
+        || s[0] == 0x5f00                        // 5f00::/16 (SRv6)
         || (s[0] == 0x0100 && s[1..4] == [0, 0, 0])) // 100::/64 (descarte)
 }
 

@@ -67,6 +67,20 @@ describe("trazer um BibTeX como o Zotero e o Mendeley escrevem", () => {
     expect(site.semForma).toBeUndefined();
   });
 
+  // R0c-8 (A-D18): uma obra estragada não derruba o arquivo inteiro, e o aviso diz qual.
+  it("uma obra com uma chave aberta sem fechar: as outras entram, e o aviso diz qual não deu", () => {
+    const estragado = "@string{rev = {Revista X}}\n@article{a, title={Um}, journal=rev, year={2020}}\n@book{b, title={Dois, year={2021}}\n@book{c, title={Três}, year={2022}}\n";
+    const lido = lerBibtex(estragado, opcoes());
+    if ("erro" in lido) throw new Error(lido.erro);
+    expect(lido.obras.map((o) => o.referencia.titulo)).toEqual(["Um", "Três"]);
+    expect(lido.obras[0].referencia.publicacao?.titulo).toBe("Revista X");
+    expect(lido.erros).toEqual(["a obra 2 (b): o texto dela no BibTeX está estragado (uma chave “{” sem fechar?)"]);
+  });
+
+  it("um arquivo em que nenhuma obra se lê continua recusado", () => {
+    expect(lerBibtex("@book{a, title={Um, year={2020}}\n", opcoes())).toEqual({ erro: "o arquivo BibTeX está estragado e não pôde ser lido" });
+  });
+
   it("o que não é BibTeX", () => {
     expect(lerBibtex("só um texto", opcoes())).toEqual({ erro: "o arquivo não é um BibTeX (não tem nenhuma obra, como @article{…})" });
   });
@@ -93,6 +107,17 @@ describe("trazer um RIS como o Zotero e as bases de dados escrevem", () => {
     expect(som).toMatchObject({ tipo: "documento-sonoro", subtipo: "música" });
     expect(slides).toMatchObject({ tipo: "apresentacao" });
     expect(longo.titulo).toBe("Um título muito longo que um programa quebrou em duas linhas");
+  });
+
+  // R0c-8 (A-D15): a última obra sem o "ER" do fim.
+  it("a última obra sem o ER do fim entra", () => {
+    const lido = lerRis("TY  - BOOK\nTI  - Um\nER  - \n\nTY  - BOOK\nTI  - Dois\nPY  - 2020\n", opcoes());
+    expect(obras(lido).map((r) => [r.titulo, r.data?.ano])).toEqual([["Um", undefined], ["Dois", 2020]]);
+  });
+
+  it("uma obra do meio sem o ER entra também", () => {
+    const lido = lerRis("TY  - BOOK\nTI  - Um\n\nTY  - BOOK\nTI  - Dois\nER  - \n", opcoes());
+    expect(obras(lido).map((r) => r.titulo)).toEqual(["Um", "Dois"]);
   });
 
   it("o que não é RIS", () => {

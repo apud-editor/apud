@@ -147,7 +147,9 @@ describe("o site trazido do Zotero (B-D1, o caso da revisão)", () => {
     if ("erro" in trazido) throw new Error(trazido.erro);
     const obra = trazido.obras[0].referencia;
     expect(obra.tipo).toBe("site");
-    expect(obra.publicacao?.titulo).toBe("Portal G1");
+    // Desde a R0c-8 (B-D8), o nome do site vai para o "Site ou instituição", que a ABNT e a APA leem.
+    expect(obra.editora).toBe("Portal G1");
+    expect(obra.publicacao).toBeUndefined();
     const f = referenciaParaFormulario(obra);
     f.texto.titulo = "Vacinação avança no Brasil";
     const r = salvar(f, obra);
@@ -156,6 +158,18 @@ describe("o site trazido do Zotero (B-D1, o caso da revisão)", () => {
     const lista = (doProcessador(doc, apa.modelo, apa.csl).listas?.porBloco ?? []).flatMap((l) => l.lista.referencias.map(textoDaReferencia));
     expect(lista.join("\n")).toContain("Portal G1");
     expect(lista.join("\n")).toContain("Vacinação avança no Brasil");
+  });
+
+  it("o nome do site sai na ABNT e na APA, uma vez só (R0c-8, B-D8)", () => {
+    const trazido = lerCslJson(zotero, { existentes: [] });
+    if ("erro" in trazido) throw new Error(trazido.erro);
+    const obra = trazido.obras[0].referencia;
+    const doc = { ...documentoVazio(), referencias: [obra], blocos: [{ tipo: "paragrafo" as const, trechos: [{ citacao: { tipo: "parenteses" as const, obras: [{ referencia: obra.id }] } }] }, { tipo: "referencias" as const }] };
+    for (const norma of [carregarNorma("abnt.txt"), apa]) {
+      const lista = (doProcessador(doc, norma.modelo, norma.csl).listas?.porBloco ?? []).flatMap((l) => l.lista.referencias.map(textoDaReferencia)).join("\n");
+      expect(lista.match(/Portal G1/g), lista).toHaveLength(1);
+      expect(lista).not.toContain("s. n.");
+    }
   });
 });
 

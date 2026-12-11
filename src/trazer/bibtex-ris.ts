@@ -55,9 +55,15 @@ function registrosDoRis(texto: string, juntar = " "): Array<{ ty: string; texto:
   const saida: Array<{ ty: string; texto: string }> = [];
   let atual: string[] | null = null;
   let ty = "";
+  // A obra sem o "ER" do fim (R0c-8, A-D15): entra, fechada aqui, quando vem outra obra ou o fim do arquivo.
+  const fecharAAberta = () => {
+    while (atual?.length && !atual[atual.length - 1].trim()) atual.pop();
+    if (atual) saida.push({ ty, texto: [...atual, "ER  - "].join("\n") + "\n" });
+  };
   for (const linha of texto.replace(/^﻿/, "").split(/\r?\n/)) {
     const tag = /^([A-Z][A-Z0-9])  - ?(.*)$/.exec(linha);
     if (tag?.[1] === "TY") {
+      fecharAAberta();
       atual = [linha];
       ty = tag[2].trim();
     } else if (atual && !tag && linha.trim() && atual.length > 1) {
@@ -70,6 +76,7 @@ function registrosDoRis(texto: string, juntar = " "): Array<{ ty: string; texto:
       }
     }
   }
+  fecharAAberta();
   return saida;
 }
 
@@ -81,72 +88,87 @@ function lerComACitationJs(texto: string, formato: "@biblatex/text" | "@ris/file
   return dados.map(({ _graph: _g, ...item }) => item);
 }
 
-/** As obras de uma lista de itens do CSL-JSON, com os erros por número. */
-function trazerItens(itens: unknown[], opcoes: OpcoesDeTrazer, erros: string[] = []): ArquivoTrazido {
+/**
+ * Um item lido do arquivo: o item do CSL-JSON, com o caso que o arquivo diz (o vídeo do RIS), ou o motivo de
+ * não ter sido lido. O caso fica junto do item, e não pela posição (R0c-8, A-D16).
+ */
+type ItemLido = { item: unknown; caso?: string } | { erro: string; chave?: string };
+
+/** As obras dos itens lidos, com os erros pelo número da obra no arquivo (o primeiro é 1). */
+function trazerItens(itens: readonly ItemLido[], opcoes: OpcoesDeTrazer): ArquivoTrazido {
   const existentes = new Set(opcoes.existentes);
-  const saida: ArquivoTrazido = { obras: [], erros };
-  itens.forEach((item, i) => {
-    const trazida = deCslJson(item, { ...opcoes, existentes });
-    if ("erro" in trazida) saida.erros.push(`a obra ${i + 1}: ${trazida.erro}`);
-    else {
-      existentes.add(trazida.referencia.id);
-      saida.obras.push(trazida);
+  const saida: ArquivoTrazido = { obras: [], erros: [] };
+  itens.forEach((lido, i) => {
+    const trazida = "erro" in lido ? lido : deCslJson(lido.item, { ...opcoes, existentes });
+    if ("erro" in trazida) {
+      const chave = "chave" in trazida && trazida.chave ? ` (${trazida.chave})` : "";
+      saida.erros.push(`a obra ${i + 1}${chave}: ${trazida.erro}`);
+      return;
     }
+    // O caso que o TY diz: o deCslJson só vê o tipo do CSL, que é o mesmo do filme.
+    if ("caso" in lido && lido.caso && trazida.referencia.tipo === "filme-e-video") trazida.referencia.subtipo = lido.caso;
+    existentes.add(trazida.referencia.id);
+    saida.obras.push(trazida);
   });
   return saida;
 }
 
+/**
+ * As obras de um .bib, cada uma com o texto dela, para ler uma a uma quando o arquivo inteiro não se lê
+ * (R0c-8, A-D18). As definições (@string, @preamble) vão na frente de cada obra; os comentários ficam de fora.
+ */
+function obrasDoBibtex(texto: string): Array<{ chave: string; texto: string }> {
+  const pedacos = texto.split(/^(?=[ \t]*@)/m).filter((p) => /^\s*@/.test(p));
+  const definicoes = pedacos.filter((p) => /^\s*@\s*(?:string|preamble)\s*[{(]/i.test(p)).join("\n");
+  return pedacos
+    .filter((p) => !/^\s*@\s*(?:string|preamble|comment)\s*[{(]/i.test(p))
+    .map((p) => ({ chave: /^\s*@\s*\w+\s*[{(]\s*([^,\s]*)/.exec(p)?.[1] ?? "", texto: `${definicoes}\n${p}` }));
+}
+
+/** O item da citation-js como o Apud o traz: sem o código dela (a chave do BibTeX já vai em citation-key) e sem a nota do acesso. */
+const itemDoBibtex = ({ id: _id, note, ...item }: Record<string, unknown>): Record<string, unknown> =>
+  typeof note === "string" && !NOTA_DO_ACESSO.test(note.trim()) ? { ...item, note } : item;
+
 /** O texto de um arquivo BibTeX ou BibLaTeX (.bib), como o Zotero, o Mendeley e o JabRef o escrevem. */
 export function lerBibtex(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | { erro: string } {
   if (!/@\s*[a-z]+\s*[{(]/i.test(texto)) return { erro: "o arquivo não é um BibTeX (não tem nenhuma obra, como @article{…})" };
-  let itens: Record<string, unknown>[];
   try {
-    itens = lerComACitationJs(texto, "@biblatex/text");
+    return trazerItens(lerComACitationJs(texto, "@biblatex/text").map((item) => ({ item: itemDoBibtex(item) })), opcoes);
   } catch {
-    return { erro: "o arquivo BibTeX está estragado e não pôde ser lido" };
+    // O arquivo inteiro não se leu: uma obra a uma, e o aviso diz qual não deu.
   }
-  // O código da citation-js é a chave do BibTeX, que já vai em citation-key; o Apud dá o código dele.
-  return trazerItens(
-    itens.map(({ id: _id, note, ...item }) => (typeof note === "string" && !NOTA_DO_ACESSO.test(note.trim()) ? { ...item, note } : item)),
-    opcoes,
-  );
+  const itens: ItemLido[] = obrasDoBibtex(texto).flatMap(({ chave, texto: obra }): ItemLido[] => {
+    try {
+      return lerComACitationJs(obra, "@biblatex/text").map((item) => ({ item: itemDoBibtex(item) }));
+    } catch {
+      return [{ erro: "o texto dela no BibTeX está estragado (uma chave “{” sem fechar?)", chave }];
+    }
+  });
+  if (!itens.some((i) => !("erro" in i))) return { erro: "o arquivo BibTeX está estragado e não pôde ser lido" };
+  return trazerItens(itens, opcoes);
 }
 
 /** O texto de um arquivo RIS (.ris), como o Zotero, o Mendeley e as bases de dados o escrevem. */
 export function lerRis(texto: string, opcoes: OpcoesDeTrazer): ArquivoTrazido | { erro: string } {
   const registros = registrosDoRis(texto);
   if (!registros.length) return { erro: "o arquivo não é um RIS (não tem nenhuma obra, começando por TY  - )" };
-  const itens: unknown[] = [];
-  const erros: string[] = [];
-  registros.forEach(({ ty, texto: registro }, i) => {
+  const itens = registros.map(({ ty, texto: registro }): ItemLido => {
     let item: Record<string, unknown> | undefined;
     try {
       [item] = lerComACitationJs(registro, "@ris/file");
     } catch {
       item = undefined;
     }
-    if (!item) {
-      erros.push(`a obra ${i + 1}: o registro RIS está estragado`);
-      itens.push(null);
-      return;
-    }
+    if (!item) return { erro: "o registro RIS está estragado" };
     const { id, ...resto } = item;
     // A chave (ID) do registro volta como a chave legível; o código temporário da citation-js, não.
     const chave = typeof id === "string" && !/^temp_id_/.test(id) ? id : undefined;
-    itens.push({ ...resto, ...(TIPO_DO_RIS[ty] ? { type: TIPO_DO_RIS[ty] } : {}), ...(chave && !resto["citation-key"] ? { "citation-key": chave } : {}) });
+    return {
+      item: { ...resto, ...(TIPO_DO_RIS[ty] ? { type: TIPO_DO_RIS[ty] } : {}), ...(chave && !resto["citation-key"] ? { "citation-key": chave } : {}) },
+      caso: CASO_DO_RIS[ty],
+    };
   });
-  const trazido = trazerItens(
-    itens.filter((x) => x !== null),
-    opcoes,
-    erros,
-  );
-  // O caso que o TY diz (o vídeo): o deCslJson só vê o tipo do CSL, que é o mesmo do filme.
-  const comCaso = registros.filter((_, i) => itens[i] !== null);
-  trazido.obras.forEach((o, i) => {
-    const caso = CASO_DO_RIS[comCaso[i]?.ty];
-    if (caso && o.referencia.tipo === "filme-e-video") o.referencia.subtipo = caso;
-  });
-  return trazido;
+  return trazerItens(itens, opcoes);
 }
 
 // ---------------------------------------------------------------------------

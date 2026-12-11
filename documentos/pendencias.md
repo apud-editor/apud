@@ -41,23 +41,13 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## R0c, as correções da revisão do motor
-Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4, a R0c-5 e a R0c-6 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
+Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4, a R0c-5, a R0c-6 e a R0c-8 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows", e o proxy do Windows da A-S4, da R0c-8, no item 45).
 
 **R0c-7, uma montagem só (Opus):**
 - **A-D21:** a montagem das citações e da lista existe duas vezes, e a que o PDF, a Prévia e a lista do editor usam (`lista-no-worker.ts`) não tem teste.
 - **A-M6:** as duas montagens (a do PDF e a do Word) viram uma.
 - **A-M7:** a lista dos estilos do próprio Apud está escrita duas vezes, sem teste que as compare.
 - **A-M8:** os conjuntos de tipos de obra escritos como texto solto, sem o tipo.
-
-**R0c-8, as obras que entram de fora (Opus):**
-- **A-D17 = B-D11, com A-M4:** a tabela de tipos do Crossref ficou para trás (a pré-publicação vira artigo, a norma vira relatório…), e o mapa do Crossref não guarda o ISBN, o ISSN, o endereço nem o idioma.
-- **B-D8:** num site trazido do Zotero, o nome do site vai para a "publicação", e a ABNT lê o "Site ou instituição".
-- **A-D14:** no CSL-JSON, um autor ou uma data escritos como texto somem sem aviso.
-- **A-D15:** a última obra de um .ris sem o "ER" do fim some sem aviso.
-- **A-D16 = B-S3:** se uma obra do meio do .ris falha, as posições se desalinham, e o caso "vídeo" pode ir para a obra errada.
-- **A-D18:** uma obra com chave aberta sem fechar faz o .bib inteiro ser recusado, sem dizer qual obra.
-- **O endereço sem "https://" no trazer (B-D12).**
-- **A-S4:** o leitor de páginas, atrás de um proxy, confere menos e aceita alguns endereços IPv6 especiais.
 
 **R0c-9, os textos que entram (Sonnet):**
 - **A-D13:** o símbolo inserido pelo Word (`w:sym`: α, °) some sem aviso ao trazer o .docx.
@@ -370,3 +360,5 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - num trabalho em APA, uma tabela de 14 colunas (o rótulo, os 12 meses e o total) exportada em Word: o Word abre sem pedir para reparar, com as 14 colunas na largura do texto;
     - copiar do Word um texto com uma quebra manual de linha (Shift+Enter), colar no Apud e exportar em Word: o Word abre sem pedir para reparar (se houver um trabalho antigo com texto colado assim antes da R0c-1, exportar esse também);
     - aspas retas no título do trabalho (`O "acolhimento" no SUS`), exportado em PDF e em Word: as aspas da capa saem curvas (“ ”) nos dois.
+45. **As obras que entram de fora, da R0c-8** (o passo a passo está em `documentos/estado/R0c-8.md`; é também a suspeita A-S4 da revisão do motor):
+    - numa rede que só sai por um proxy configurado no Windows (a da faculdade, por exemplo), "Adicionar pelo endereço" com o endereço de uma página: se der "sem internet" só nessa rede, o leitor de páginas não segue o proxy do Windows (o ureq 3 só lê as variáveis `HTTPS_PROXY` e `ALL_PROXY`), e ler o proxy do Windows entra no plano como trabalho novo.
