@@ -118,6 +118,13 @@ fn salvar_trabalho(estado: State<Estado>, arquivo: String, conteudo: String) -> 
     estado.usar(|p| p.salvar(&arquivo, &conteudo))
 }
 
+/// Guarda uma cópia do trabalho antes da primeira gravação por cima de um arquivo de versão antiga (R0c-4).
+/// Devolve onde ela ficou, a partir da pasta dos trabalhos.
+#[tauri::command]
+fn guardar_copia_do_trabalho(estado: State<Estado>, arquivo: String, versao: u32) -> Result<String, String> {
+    estado.usar(|p| p.guardar_copia(&arquivo, versao))
+}
+
 #[tauri::command]
 fn renomear_trabalho(estado: State<Estado>, arquivo: String, nome: String) -> Result<String, String> {
     estado.usar(|p| p.renomear(&arquivo, &nome))
@@ -530,6 +537,15 @@ fn percent_decode(s: &str) -> String {
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        // Uma janela só do Apud (R0c-4, B-D4): abrir o Apud de novo traz para a frente a janela que já está aberta,
+        // em vez de abrir outra que gravaria o trabalho e a biblioteca por cima desta. Tem de ser o primeiro plugin.
+        .plugin(tauri_plugin_single_instance::init(|app, _argumentos, _pasta| {
+            if let Some(janela) = app.get_webview_window("main") {
+                let _ = janela.unminimize();
+                let _ = janela.show();
+                let _ = janela.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_dialog::init())
         // Abre no navegador os endereços da janela "Sobre o Apud" (17b); a permissão só deixa abrir endereços da internet.
         .plugin(tauri_plugin_opener::init())
@@ -557,6 +573,7 @@ pub fn run() {
             apagar_pasta,
             mover_trabalho,
             salvar_trabalho,
+            guardar_copia_do_trabalho,
             renomear_trabalho,
             pasta_dos_modelos,
             listar_modelos,

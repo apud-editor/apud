@@ -23,3 +23,5 @@ apud-leitor = { path = "leitor" }
 # Janela "Salvar como" do Windows, para exportar o PDF.
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
+# Uma janela só do Apud (R0c-4): abrir de novo traz para a frente a que já está aberta. Licença MIT (ou Apache 2.0).
+tauri-plugin-single-instance = "2"

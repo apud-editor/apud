@@ -30,6 +30,12 @@ export interface Armazenamento {
    */
   criar(nome: string, conteudo: string, pasta?: string): Promise<string>;
   salvar(arquivo: string, conteudo: string): Promise<void>;
+  /**
+   * Guarda uma cópia do arquivo como ele está, antes da primeira gravação por cima de um trabalho de uma versão
+   * antiga (R0c-4, B-M4). No programa, em Documentos\Apud\.cópias de segurança, com a versão no nome; uma vez
+   * por versão, sem passar por cima de nada. Devolve onde ela ficou.
+   */
+  guardarCopia(arquivo: string, versao: number): Promise<string>;
   /** Troca o nome do arquivo (ele fica na pasta em que está); devolve o nome novo. */
   renomear(arquivo: string, nome: string): Promise<string>;
   /** As pastas dos trabalhos (4b-2), as vazias também: pastas de verdade, de um nível só. */
@@ -193,6 +199,7 @@ const noPrograma: Armazenamento = {
   ler: (arquivo) => chamar("ler_trabalho", { arquivo }),
   criar: (nome, conteudo, pasta) => chamar("criar_trabalho", { nome, conteudo, pasta: pasta ?? null }),
   salvar: (arquivo, conteudo) => chamar("salvar_trabalho", { arquivo, conteudo }),
+  guardarCopia: (arquivo, versao) => chamar("guardar_copia_do_trabalho", { arquivo, versao }),
   renomear: (arquivo, nome) => chamar("renomear_trabalho", { arquivo, nome }),
   pastas: () => chamar("listar_pastas"),
   criarPasta: (nome) => chamar("criar_pasta", { nome }),
@@ -568,9 +575,20 @@ function baixar(nomeSugerido: string, bytes: Uint8Array, tipo: string): string {
   return `Downloads/${nomeSugerido}`;
 }
 
+/** As cópias dos trabalhos convertidos na prévia (R0c-4): uma chave que não começa com a dos trabalhos. */
+const CHAVE_DAS_COPIAS = "apud:copia-de-seguranca:";
+
 export function armazenamentoDoNavegador(): Armazenamento {
+  const pasta = pastaNoNavegador(CHAVE, ".apud", "Trabalho sem título", true);
   return {
-    ...pastaNoNavegador(CHAVE, ".apud", "Trabalho sem título", true),
+    ...pasta,
+    // A cópia é o texto do arquivo, sem a data que a prévia guarda junto.
+    guardarCopia: async (arquivo, versao) => {
+      const conteudo = await pasta.ler(arquivo);
+      const copia = `${arquivo.replace(/\.apud$/, "")} (versão ${versao}).apud`;
+      if (localStorage.getItem(CHAVE_DAS_COPIAS + copia) === null) localStorage.setItem(CHAVE_DAS_COPIAS + copia, conteudo);
+      return copia;
+    },
     mostrarPasta: async () => {},
     fontesDoComputador: async () => [],
     // Na prévia no navegador, o arquivo exportado vai para os downloads.

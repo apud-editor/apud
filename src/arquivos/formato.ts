@@ -580,11 +580,25 @@ export interface Trabalho {
   documento: Documento;
 }
 
-export type Leitura = { ok: true; trabalho: Trabalho } | { ok: false; erro: string };
+/**
+ * `versaoDoArquivo`: a versão em que o arquivo estava escrito. Abaixo da `VERSAO_DO_ARQUIVO`, o trabalho foi
+ * convertido ao abrir, e a primeira gravação guarda antes uma cópia do arquivo como estava (R0c-4, B-M4).
+ */
+export type Leitura = { ok: true; trabalho: Trabalho; versaoDoArquivo: number } | { ok: false; erro: string };
 
 /** Escreve o trabalho como texto do arquivo .apud. */
 export function escreverArquivo(t: Trabalho): string {
-  const arquivo = {
+  return montarArquivo(t, textoDaImagem);
+}
+
+/**
+ * Monta o texto do .apud (o mesmo de `JSON.stringify(arquivo, null, 2)`, letra por letra), com o texto de cada
+ * imagem vindo de `imagemNoTexto`, já no recuo em que ela fica. O resto do trabalho é escrito a cada vez; as
+ * imagens, que são quase todo o tamanho do arquivo, vêm prontas (R0c-4, o primeiro passo de B-M3).
+ */
+function montarArquivo(t: Trabalho, imagemNoTexto: (i: Imagem, recuo: string) => string): string {
+  const imagens = t.documento.imagens;
+  const arquivo = (documento: unknown) => ({
     formato: "apud",
     versao: VERSAO_DO_ARQUIVO,
     nome: t.nome,
@@ -592,9 +606,49 @@ export function escreverArquivo(t: Trabalho): string {
     ajustes: t.ajustes,
     criadoEm: t.criadoEm,
     modificadoEm: t.modificadoEm,
-    documento: t.documento,
-  };
-  return JSON.stringify(arquivo, null, 2) + "\n";
+    documento,
+  });
+  const inteiro = () => JSON.stringify(arquivo(t.documento), null, 2) + "\n";
+  if (!imagens.length) return inteiro();
+  // Cada imagem entra como um marcador (que nenhum texto do trabalho tem: um número sorteado a cada vez) e,
+  // depois, o marcador é trocado pelo texto pronto da imagem.
+  const marca = `apud-imagem-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+  const esqueleto = JSON.stringify(arquivo({ ...t.documento, imagens: imagens.map((_, n) => `${marca}-${n}`) }), null, 2) + "\n";
+  const partes = esqueleto.split(new RegExp(`"${marca}-(\\d+)"`));
+  if (partes.length !== 2 * imagens.length + 1) return inteiro();
+  let texto = partes[0];
+  for (let n = 0; n < imagens.length; n++) {
+    const antes = partes[2 * n];
+    const recuo = antes.slice(antes.lastIndexOf("\n") + 1);
+    if (partes[2 * n + 1] !== String(n) || !/^ *$/.test(recuo)) return inteiro();
+    texto += imagemNoTexto(imagens[n], recuo) + partes[2 * n + 2];
+  }
+  return texto;
+}
+
+/** O texto pronto de cada imagem, com o recuo e o que a imagem era quando ele foi feito (R0c-4). */
+const textosDasImagens = new WeakMap<Imagem, { recuo: string; chaves: string[]; valores: unknown[]; texto: string }>();
+
+/**
+ * O texto de uma imagem no .apud, no recuo dado: feito uma vez e guardado, e refeito só quando a imagem muda
+ * (outro objeto, ou uma propriedade dela trocada). O base64 não é copiado: o texto pronto é o começo, os
+ * dados e o fim, juntos (R0c-4, o primeiro passo de B-M3). Medido num trabalho de 40 fotos (27,6 MB): montar o
+ * texto do arquivo passou de uns 70 ms para uns 3 ms a cada gravação.
+ */
+function textoDaImagem(i: Imagem, recuo: string): string {
+  const chaves = Object.keys(i);
+  const valores = chaves.map((c) => i[c as keyof Imagem]);
+  const pronto = textosDasImagens.get(i);
+  if (pronto && pronto.recuo === recuo && pronto.chaves.length === chaves.length && pronto.chaves.every((c, n) => c === chaves[n] && pronto.valores[n] === valores[n])) return pronto.texto;
+  const comRecuo = (s: string) => s.replace(/\n/g, `\n${recuo}`);
+  let texto: string;
+  // O base64 não tem nada que o JSON precise escapar: vai entre aspas como está.
+  const marca = `apud-dados-${Math.random().toString(36).slice(2)}`;
+  const partes = typeof i.dados === "string" && BASE64.test(i.dados) ? comRecuo(JSON.stringify({ ...i, dados: marca }, null, 2)).split(`"${marca}"`) : [];
+  if (partes.length === 2) texto = `${partes[0]}"${i.dados}"${partes[1]}`;
+  else texto = comRecuo(JSON.stringify(i, null, 2));
+  textosDasImagens.set(i, { recuo, chaves, valores, texto });
+  return texto;
 }
 
 /** O texto montado não abriria de novo: nada é gravado (R0c-1, A-M3). */
@@ -613,11 +667,24 @@ export function escreverConferido(t: Trabalho, conferidas?: WeakSet<Imagem>): st
   const texto = escreverArquivo(t);
   const imagens = t.documento.imagens;
   const jaLidas = conferidas ? imagens.filter((i) => conferidas.has(i)) : [];
-  const relido = jaLidas.length ? escreverArquivo({ ...t, documento: { ...t.documento, imagens: imagens.map((i) => (conferidas!.has(i) ? { ...i, dados: "" } : i)) } }) : texto;
+  const semOsDados = (i: Imagem, recuo: string) => JSON.stringify({ ...i, dados: "" }, null, 2).replace(/\n/g, `\n${recuo}`);
+  const relido = jaLidas.length ? montarArquivo(t, (i, recuo) => (conferidas!.has(i) ? semOsDados(i, recuo) : textoDaImagem(i, recuo))) : texto;
   const lido = lerArquivo(relido);
   if (!lido.ok) throw new TextoQueNaoAbre(`o texto não abriria de novo (${lido.erro})`);
   for (const i of imagens) conferidas?.add(i);
   return texto;
+}
+
+/**
+ * O `lerArquivo` de um arquivo de uma lista (o Painel, a gaveta da biblioteca): um erro que a leitura não previu
+ * fica no arquivo dele, como "arquivo inválido", e não derruba a lista inteira (R0c-4, B-D20).
+ */
+export function lerArquivoSemDerrubar(texto: string, ler: (texto: string) => Leitura = lerArquivo): Leitura {
+  try {
+    return ler(texto);
+  } catch {
+    return { ok: false, erro: "o arquivo não é um .apud válido (o Apud não conseguiu lê-lo)" };
+  }
 }
 
 /**
@@ -715,6 +782,7 @@ export function lerArquivo(texto: string, embutido: (nome: string) => ModeloReso
   const documento = dados.versao < 36 && numeraNaMargemDoModelo(modelo, estilo) ? comAMaoSemONumero(conferido) : conferido;
   return {
     ok: true,
+    versaoDoArquivo: dados.versao,
     trabalho: {
       nome: dados.nome,
       modelo,

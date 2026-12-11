@@ -24,8 +24,8 @@ import Janela from "./Janela";
 import { armazenamento, nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { motorDoWord } from "../word/motor-do-word";
 import { escreverConferido, type Trabalho } from "../arquivos/formato";
-import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
-import { registrarAntesDeSair } from "./sair";
+import { comCopiaAntesDeGravar, SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
+import { registrarAntesDeSair, registrarAvisoAoSair } from "./sair";
 import { lembrarPasta } from "./pastas";
 import { escolherCorretor, useCorretor } from "../tema/corretor";
 import Previa from "./Previa";
@@ -152,9 +152,14 @@ interface Props {
   obrasQueMudaram?: ObraQueMudou[];
   /** Dentro do Editor de modelo (4b-6a): o documento de exemplo, que escreve no modelo. */
   edicao?: EdicaoNaTela;
+  /**
+   * O arquivo estava numa versão antiga e foi convertido ao abrir (R0c-4, B-M4): a versão dele. A primeira gravação
+   * guarda antes uma cópia do arquivo como estava.
+   */
+  convertidoDaVersao?: number;
 }
 
-export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, obrasQueMudaram, edicao }: Props) {
+export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, temaEscolhido, aoEscolherTema, atualizadoAoAbrir, perguntaDoModelo, obrasQueMudaram, edicao, convertidoDaVersao }: Props) {
   // O "controle remoto" do editor, para os menus (desfazer, inserir...).
   const comandos = useRef<ComandosDoEditor | null>(null);
   const lerTexto = useRef<(() => Bloco[]) | null>(null);
@@ -487,7 +492,8 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const salvamento = useMemo(
     () =>
       new SalvamentoAutomatico({
-        armazenamento: edicao ? semGravar(armazenamento) : armazenamento,
+        // Um trabalho de versão antiga ganha uma cópia do arquivo de antes, antes da primeira gravação por cima (R0c-4).
+        armazenamento: edicao ? semGravar(armazenamento) : convertidoDaVersao ? comCopiaAntesDeGravar(armazenamento, convertidoDaVersao) : armazenamento,
         arquivo,
         // Lido de volta antes de gravar (R0c-1, A-M3): o que não abriria não vai por cima do arquivo.
         conteudo: () =>
@@ -514,22 +520,22 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
       // O texto não abriria de novo (R0c-1): tentar de novo sozinho não resolve, então a faixa diz por quê.
       if (s.tipo === "erro" && s.naoAbriria) setProblema((antes) => antes ?? `Não consegui salvar: ${s.mensagem}. O arquivo de antes continua como estava.`);
     });
-    // Ao fechar o programa: grava o que faltar. Se não conseguir, não deixa fechar sem avisar.
+    // Ao fechar o programa: grava o que faltar. Se não conseguir, não deixa fechar sem avisar (sair.ts).
     // (O documento de exemplo do Editor de modelo não é gravado: quem pergunta é o editor.)
     const desregistrar = edicao ? () => {} : registrarAntesDeSair(async () => {
       try {
         await salvamento.salvarAgora();
-        return true;
+        return null;
       } catch (e) {
-        setProblema(
-          `Não consegui salvar antes de fechar: ${(e as Error).message}. Para sair mesmo assim, perdendo as últimas mudanças, feche a janela de novo.`,
-        );
-        return false;
+        return (e as Error).message;
       }
     });
+    // O aviso de fechar sem perder (o trabalho e, desde a R0c-4, a biblioteca) aparece na faixa desta tela.
+    const pararDeAvisar = registrarAvisoAoSair(setProblema);
     return () => {
       parar();
       desregistrar();
+      pararDeAvisar();
       salvamento.encerrar();
     };
   }, [salvamento]);

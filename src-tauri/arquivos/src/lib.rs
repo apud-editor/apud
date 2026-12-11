@@ -12,9 +12,10 @@
 //!   o nome ganha "(2)", "(3)"...
 //! - Só se aceita um nome de arquivo simples, dentro da pasta dos trabalhos.
 
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::thread::sleep;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -46,6 +47,10 @@ pub struct Pasta {
     /// Só a dos trabalhos tem pastas (4b-2): um nível, dentro de Documentos\Apud.
     com_pastas: bool,
 }
+
+/// A pasta das cópias de segurança dos trabalhos convertidos (R0c-4, B-M4), dentro da dos trabalhos. Começa com
+/// ponto: o Painel não a mostra como pasta (`nome_de_pasta_valido`), e a pessoa não cria uma pasta com esse nome.
+pub const PASTA_DAS_COPIAS: &str = ".cópias de segurança";
 
 /// O nome da pasta dos modelos da pessoa, que fica dentro da dos trabalhos:
 /// uma pasta de trabalhos não pode ter esse nome.
@@ -148,6 +153,48 @@ impl Pasta {
         }
         gravar_atomico(&destino, conteudo.as_bytes())
             .map_err(|e| format!("não consegui salvar {arquivo}: {}", traduzir(&e)))
+    }
+
+    /// Guarda uma cópia do arquivo como ele está, antes de o Apud gravar por cima de um trabalho de uma versão
+    /// antiga, que ele converteu ao abrir (R0c-4, B-M4): se a conversão tiver um erro, o arquivo de antes está na
+    /// cópia. Ela vai para a pasta das cópias (`PASTA_DAS_COPIAS`, dentro da dos trabalhos; um trabalho de uma
+    /// pasta, para uma pasta com o mesmo nome dentro dela), com a versão no nome: "Relato (versão 40).apud".
+    /// Uma vez por versão: se a mesma cópia já está lá, não faz outra; um arquivo diferente com o mesmo nome
+    /// ganha "(2)", "(3)"... Nunca passa por cima de nada, e nada apaga essas cópias. Devolve onde a cópia ficou,
+    /// a partir da pasta dos trabalhos.
+    pub fn guardar_copia(&self, arquivo: &str, versao: u32) -> Result<String, String> {
+        let origem = self.caminho(arquivo)?;
+        let (pasta, nome) = self.partes(arquivo)?;
+        let bytes = fs::read(&origem).map_err(|e| format!("não consegui ler {arquivo} para guardar a cópia: {}", traduzir(&e)))?;
+        let mut relativa = PathBuf::from(PASTA_DAS_COPIAS);
+        if let Some(p) = pasta {
+            relativa.push(p);
+        }
+        let dir = self.raiz.join(&relativa);
+        fs::create_dir_all(&dir).map_err(|e| format!("não consegui criar a pasta das cópias: {}", traduzir(&e)))?;
+        let base = format!("{} (versão {versao})", nome.strip_suffix(self.extensao).unwrap_or(nome));
+        for numero in 1u32..1000 {
+            let novo = if numero == 1 { format!("{base}{}", self.extensao) } else { format!("{base} ({numero}){}", self.extensao) };
+            let destino = dir.join(&novo);
+            // `create_new` falha se o arquivo já existe: a cópia nunca passa por cima de outra.
+            match OpenOptions::new().write(true).create_new(true).open(&destino) {
+                Ok(mut f) => {
+                    if let Err(e) = f.write_all(&bytes).and_then(|_| f.sync_all()) {
+                        drop(f);
+                        let _ = fs::remove_file(&destino); // a cópia pela metade não fica
+                        return Err(format!("não consegui guardar a cópia de {arquivo}: {}", traduzir(&e)));
+                    }
+                    return Ok(relativa.join(novo).display().to_string());
+                }
+                Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {
+                    if fs::read(&destino).map_or(false, |ja| ja == bytes) {
+                        return Ok(relativa.join(novo).display().to_string());
+                    }
+                }
+                Err(e) => return Err(format!("não consegui guardar a cópia de {arquivo}: {}", traduzir(&e))),
+            }
+        }
+        Err(format!("já existem cópias demais de {arquivo} na pasta das cópias"))
     }
 
     /// Cria um arquivo novo a partir de um nome ("Relato de estágio"). Devolve o nome do arquivo criado.
@@ -604,21 +651,30 @@ pub fn guardar_biblioteca_estragada(caminho: &Path) -> Result<String, String> {
 /// para um temporário na mesma pasta, que é gravado até o fim no disco e só
 /// então toma o lugar do arquivo. Serve para os .apud e para os PDFs exportados.
 pub fn gravar_atomico(destino: &Path, conteudo: &[u8]) -> io::Result<()> {
-    // O temporário começa com ponto, para o painel não listá-lo, e fica na mesma
-    // pasta, para a troca final ser instantânea.
-    let pasta = destino.parent().ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "pasta inválida"))?;
-    let nome = destino.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "nome inválido"))?;
-    let temporario = pasta.join(format!(".{}.salvando", nome.to_string_lossy()));
-    {
-        let mut f = File::create(&temporario)?;
+    let temporario = nome_do_temporario(destino)?;
+    let gravado = (|| {
+        // `create_new`: um temporário nunca é aberto por duas gravações.
+        let mut f = OpenOptions::new().write(true).create_new(true).open(&temporario)?;
         f.write_all(conteudo)?;
-        f.sync_all()?; // garante que está no disco antes da troca
-    }
-    if let Err(e) = renomear_com_tentativas(&temporario, destino) {
+        f.sync_all() // garante que está no disco antes da troca
+    })();
+    if let Err(e) = gravado.and_then(|_| renomear_com_tentativas(&temporario, destino)) {
         let _ = fs::remove_file(&temporario);
         return Err(e);
     }
     Ok(())
+}
+
+/// O temporário de uma gravação: na mesma pasta do arquivo, para a troca final ser instantânea, e começando com
+/// ponto, para o painel não listá-lo. Cada gravação tem o seu (R0c-4, B-D4): com um nome só, duas gravações ao
+/// mesmo tempo (dois Apuds abertos) escreviam no mesmo temporário, e uma podia pôr no lugar do arquivo o
+/// temporário que a outra ainda estava escrevendo.
+fn nome_do_temporario(destino: &Path) -> io::Result<PathBuf> {
+    static CONTADOR: AtomicU64 = AtomicU64::new(0);
+    let pasta = destino.parent().ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "pasta inválida"))?;
+    let nome = destino.file_name().ok_or_else(|| io::Error::new(io::ErrorKind::NotFound, "nome inválido"))?;
+    let vez = CONTADOR.fetch_add(1, Ordering::Relaxed);
+    Ok(pasta.join(format!(".{}.{}-{vez}.salvando", nome.to_string_lossy(), std::process::id())))
 }
 
 /// Um arquivo do pacote que a interface manda ao exportar o Markdown (6d): o caminho
@@ -1252,6 +1308,90 @@ mod testes {
         // As cópias não aparecem como trabalho.
         assert!(trabalhos.listar().unwrap().is_empty());
         let _ = fs::remove_dir_all(&raiz);
+    }
+
+    #[test]
+    fn duas_gravacoes_ao_mesmo_tempo_nunca_deixam_o_arquivo_pela_metade() {
+        // R0c-4 (B-D4): dois Apuds abertos gravam o mesmo arquivo. Cada gravação tem o próprio temporário: nenhuma
+        // apaga o temporário da outra no meio, e quem lê o arquivo acha sempre um texto inteiro.
+        use std::sync::atomic::{AtomicBool, Ordering};
+        use std::sync::Arc;
+        let p = pasta_de_teste("paralelo");
+        let destino = p.raiz().join("trabalho.apud");
+        let tamanho = 400_000;
+        gravar_atomico(&destino, &vec![b'a'; tamanho]).unwrap();
+        let parar = Arc::new(AtomicBool::new(false));
+        let leitor = {
+            let (destino, parar) = (destino.clone(), parar.clone());
+            std::thread::spawn(move || {
+                let mut pela_metade = 0;
+                while !parar.load(Ordering::Relaxed) {
+                    if let Ok(lido) = fs::read(&destino) {
+                        if lido.len() != tamanho || lido.iter().any(|b| *b != lido[0]) {
+                            pela_metade += 1;
+                        }
+                    }
+                }
+                pela_metade
+            })
+        };
+        let gravadores: Vec<_> = (0..4u8)
+            .map(|i| {
+                let destino = destino.clone();
+                std::thread::spawn(move || (0..60).filter(|_| gravar_atomico(&destino, &vec![b'b' + i; tamanho]).is_err()).count())
+            })
+            .collect();
+        let falhas: usize = gravadores.into_iter().map(|g| g.join().unwrap()).sum();
+        parar.store(true, Ordering::Relaxed);
+        assert_eq!(leitor.join().unwrap(), 0, "o arquivo foi lido pela metade");
+        assert_eq!(falhas, 0, "uma gravação falhou porque a outra levou o temporário dela");
+        // Nenhum temporário fica para trás.
+        assert_eq!(fs::read_dir(p.raiz()).unwrap().count(), 1);
+    }
+
+    #[test]
+    fn cada_gravacao_tem_um_temporario_com_nome_proprio() {
+        let p = pasta_de_teste("temporarios");
+        let destino = p.raiz().join("trabalho.apud");
+        let (a, b) = (nome_do_temporario(&destino).unwrap(), nome_do_temporario(&destino).unwrap());
+        assert_ne!(a, b);
+        for t in [&a, &b] {
+            let nome = t.file_name().unwrap().to_string_lossy().into_owned();
+            // Começa com ponto e não termina em .apud: o Painel não o lista.
+            assert!(nome.starts_with(".trabalho.apud.") && nome.ends_with(".salvando"), "{nome}");
+            assert_eq!(t.parent(), destino.parent());
+        }
+    }
+
+    #[test]
+    fn a_copia_de_um_trabalho_antigo_fica_guardada_fora_da_lista_e_nao_se_repete() {
+        // R0c-4 (B-M4): antes de gravar por cima de um trabalho de versão antiga, uma cópia do arquivo como estava.
+        let p = pasta_de_teste("copias");
+        p.criar_pasta("TCC").unwrap();
+        let solto = p.criar("Relato", "versão 40").unwrap();
+        let na_pasta = p.criar_em(Some("TCC"), "Relato", "outro, versão 40").unwrap();
+        let copia = p.guardar_copia(&solto, 40).unwrap();
+        assert_eq!(copia, Path::new(PASTA_DAS_COPIAS).join("Relato (versão 40).apud").display().to_string());
+        assert_eq!(fs::read_to_string(p.raiz().join(&copia)).unwrap(), "versão 40");
+        // A cópia de um trabalho de uma pasta fica numa pasta com o mesmo nome, dentro da das cópias.
+        let da_pasta = p.guardar_copia(&na_pasta, 40).unwrap();
+        assert_eq!(da_pasta, Path::new(PASTA_DAS_COPIAS).join("TCC").join("Relato (versão 40).apud").display().to_string());
+        assert_eq!(fs::read_to_string(p.raiz().join(&da_pasta)).unwrap(), "outro, versão 40");
+        // Uma vez por versão: com a mesma cópia já guardada, não faz outra.
+        assert_eq!(p.guardar_copia(&solto, 40).unwrap(), copia);
+        // Um arquivo diferente com o mesmo nome não passa por cima da cópia que já está lá.
+        p.salvar(&solto, "versão 40, mexido fora do Apud").unwrap();
+        let outra = p.guardar_copia(&solto, 40).unwrap();
+        assert_eq!(outra, Path::new(PASTA_DAS_COPIAS).join("Relato (versão 40) (2).apud").display().to_string());
+        assert_eq!(fs::read_to_string(p.raiz().join(&copia)).unwrap(), "versão 40");
+        // O trabalho fica como estava, e o Painel não mostra as cópias como trabalho nem como pasta.
+        assert_eq!(p.ler(&solto).unwrap(), "versão 40, mexido fora do Apud");
+        let nomes: Vec<_> = p.listar().unwrap().into_iter().map(|a| a.arquivo).collect();
+        assert_eq!(nomes.len(), 2, "{nomes:?}");
+        assert_eq!(p.pastas().unwrap(), vec!["TCC".to_string()]);
+        // Sem o arquivo, não há o que copiar; nomes de fora da pasta são recusados.
+        assert!(p.guardar_copia("Sumiu.apud", 40).is_err());
+        assert!(p.guardar_copia("../fora.apud", 40).is_err());
     }
 
     #[test]
