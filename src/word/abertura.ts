@@ -24,6 +24,7 @@
 //   Word, que a `docx` preenche com as legendas e as páginas (como o sumário);
 //   listas.ts arruma as entradas depois de montar.
 
+import { comAspasCurvas } from "../percurso/aspas";
 import {
   AlignmentType,
   BorderStyle,
@@ -129,7 +130,7 @@ export function elementoNoWord(el: ElementoDaAbertura, k: number, c: ContextoDaA
       const recuo = recuada ? { indent: { left: twipsDeCm(larguraDoTextoNaPagina(forma.modelo) / 2), firstLine: 0 } } : {};
       const filhos: ParagrafoDoWord[] = comConteudo(el.bloco.paragrafos).map((p) => ({ style: ESTILOS.epigrafe, ...recuo, children: corridoDe(p) }));
       const autoria = el.tipo === "epigrafe" && abertura.epigrafe.autoria ? el.bloco.autoria.trim() : "";
-      if (autoria) filhos.push({ style: ESTILOS.epigrafe, ...recuo, alignment: AlignmentType.RIGHT, children: [new TextRun(autoria)] });
+      if (autoria) filhos.push({ style: ESTILOS.epigrafe, ...recuo, alignment: AlignmentType.RIGHT, children: [new TextRun(comAspasCurvas(autoria, escrita.idioma))] });
       return { filhos: filhos.length ? filhos : [{ children: [] }], vertical };
     }
     case "agradecimentos":
@@ -288,7 +289,7 @@ function resumoNoWord(resumo: Resumo, c: ContextoDaAbertura, semOTitulo: boolean
   const saida: ParagrafoDoWord[] = [];
   const titulo = resumo.titulo?.trim();
   if (titulo && !semOTitulo) {
-    saida.push(semRecuo([new TextRun({ text: titulo, bold: true, ...idioma })], { alignment: AlignmentType.CENTER, spacing: { after: espacoEmTwips({ linhas: 1 }, forma) } }));
+    saida.push(semRecuo([new TextRun({ text: comAspasCurvas(titulo, noIdioma.idioma), bold: true, ...idioma })], { alignment: AlignmentType.CENTER, spacing: { after: espacoEmTwips({ linhas: 1 }, forma) } }));
   }
   saida.push(rotuloDeSecao(rotuloDoResumo, forma));
   saida.push({
@@ -305,7 +306,7 @@ function resumoNoWord(resumo: Resumo, c: ContextoDaAbertura, semOTitulo: boolean
     saida.push({
       indent: { firstLine: twips(p.recuo) },
       spacing: { ...(antes ? { before: antes } : {}), ...entrelinha(f.entrelinha) },
-      children: [new TextRun({ ...marcasDoDestaque(p.destaqueDoRotulo, p.destaqueDoRotulo.maiusculas), ...idioma, text: rotuloDasPalavrasChave }), new TextRun({ ...idioma, text: ` ${palavras}` })],
+      children: [new TextRun({ ...marcasDoDestaque(p.destaqueDoRotulo, p.destaqueDoRotulo.maiusculas), ...idioma, text: rotuloDasPalavrasChave }), new TextRun({ ...idioma, text: comAspasCurvas(` ${palavras}`, noIdioma.idioma) })],
     });
   }
   return saida;
@@ -354,7 +355,7 @@ function errataNoWord(errata: Errata, c: ContextoDaAbertura): (ParagrafoDoWord |
     const ultima = i === linhas.length - 1;
     const bordas: ITableCellBorders | undefined = todos ? undefined : { top: SEM_FIO, bottom: ultima ? FIO : SEM_FIO, left: SEM_FIO, right: SEM_FIO };
     return new TableRow({
-      children: [[new TextRun(l.folha.trim())], [new TextRun(l.linha.trim())], corrido(l.ondeSeLe, escrita), corrido(l.leiaSe, escrita)].map((filhos, k) => celula(filhos, k, bordas)),
+      children: [[new TextRun(comAspasCurvas(l.folha.trim(), escrita.idioma))], [new TextRun(comAspasCurvas(l.linha.trim(), escrita.idioma))], corrido(l.ondeSeLe, escrita), corrido(l.leiaSe, escrita)].map((filhos, k) => celula(filhos, k, bordas)),
     });
   });
   saida.push(

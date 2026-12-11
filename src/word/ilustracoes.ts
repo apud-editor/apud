@@ -426,10 +426,19 @@ function gradeDaTabela(b: Tabela, c: ContextoDasIlustracoes, f: FormaDaIlustraca
     // A identificação mais larga que as colunas (6c): como no PDF, as colunas ficam iguais e a tabela vai até a
     // largura dela (sem passar da do texto). Sem isso, ela quebra numa linha a mais dentro da tabela.
     const titulo = Math.min(texto, twipsDePontos(larguraDoTitulo));
-    const doConteudo = titulo > soma && colunas > 0 ? Array.from({ length: colunas }, () => Math.ceil(titulo / colunas)) : soma > texto ? proporcional(texto, naturais) : naturais;
+    // Nenhuma coluna abaixo do mínimo (o mesmo da largura de partida: três vezes o respiro de um lado): o Word
+    // recusa a largura negativa ou zero, e o .docx não saía (A-D9, R0c-6).
+    const minimo = 3 * lado;
+    const doConteudo = (titulo > soma && colunas > 0 ? Array.from({ length: colunas }, () => Math.ceil(titulo / colunas)) : soma > texto ? proporcional(texto, naturais) : naturais).map((x) =>
+      Math.max(minimo, x),
+    );
     // Na largura do texto: a primeira coluna no tamanho do conteúdo (até deixar 3 em às outras), as outras divididas.
-    const primeira = Math.min(naturais[0] ?? 0, texto - (colunas - 1) * twipsDePontos(3 * tamanho));
-    const doTexto = colunas > 1 ? [primeira, ...Array.from({ length: colunas - 1 }, () => Math.floor((texto - primeira) / (colunas - 1)))] : [texto];
+    // Sem lugar para 3 em em cada uma (a tabela de 14 colunas ou mais, R0c-6), todas iguais.
+    const cabe = texto - (colunas - 1) * twipsDePontos(3 * tamanho);
+    const primeira = cabe >= minimo ? Math.min(naturais[0] ?? 0, cabe) : Math.floor(texto / colunas);
+    const doTexto = (colunas > 1 ? [primeira, ...Array.from({ length: colunas - 1 }, () => Math.floor((texto - primeira) / (colunas - 1)))] : [texto]).map((x) =>
+      Math.max(minimo, x),
+    );
     const medidas =
       largura.forma === "fixa"
         ? { width: { size: twipsDeCm(largura.total), type: WidthType.DXA }, columnWidths: largura.colunas.map(twipsDeCm), layout: TableLayoutType.FIXED }

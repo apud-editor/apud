@@ -19,13 +19,19 @@
 //   do número automático (`w:footnoteRef`).
 // - (6b-1c) O sumário como o do PDF (sumario.ts).
 // - (6b-2a) As listas de ilustrações e de tabelas como as do PDF (listas.ts).
+// - (R0c-6) Por último, em todas as partes de texto do arquivo, os caracteres
+//   que o XML não aceita (os de controle, o U+FFFE): com um deles, o Word diz
+//   que o arquivo está estragado. A entrada já os tira (R0c-1); este filtro
+//   protege os trabalhos que já os têm e o que for escrito sem passar pela
+//   biblioteca `docx` (as listas de ilustrações, o sumário, as marcas).
 
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import type { FormaResolvida } from "../forma";
 import { emPontos } from "../forma/medidas";
 import { larguraDoTextoNaPagina } from "../forma/tabelas";
 import { meiosPontos, twipsDeCm } from "./medidas";
-import { comAsListasArrumadas, type ItemDaLista } from "./listas";
+import { semControles } from "../documento/texto-limpo";
+import { comAsListasArrumadas, noXml, type ItemDaLista } from "./listas";
 import { comOSumarioArrumado } from "./sumario";
 
 /** Os pontos de um centímetro. */
@@ -93,9 +99,6 @@ export function idsDasNotasDasAfiliacoes(xml: string, quantas: number): string[]
   return [...xml.matchAll(CHAMADA_DA_AFILIACAO)].map((m) => m[2]).slice(0, quantas);
 }
 
-/** Escapa um texto para o XML. */
-const noXml = (t: string) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 /**
  * (6b-1b) As chamadas das notas das afiliações com a marca própria (*, †...): `w:customMarkFollows` e a marca
  * escrita logo depois, no mesmo trecho. O Word não conta essas notas na numeração automática: as do texto começam em 1.
@@ -138,5 +141,18 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
     trocar("word/document.xml", (xml) => comAsChamadasProprias(xml, ids, extras.marcas!));
     trocar("word/footnotes.xml", (xml) => comAsMarcasNasNotas(xml, ids, extras.marcas!));
   }
+  for (const nome of Object.keys(arquivos)) {
+    if (!/\.(xml|rels)$/.test(nome)) continue;
+    const xml = strFromU8(arquivos[nome]);
+    const limpo = semCaracteresInvalidos(xml);
+    if (limpo !== xml) arquivos[nome] = strToU8(limpo);
+  }
   return zipSync(arquivos);
 }
+
+/**
+ * O XML sem os caracteres que ele não aceita (R0c-6; a saída de A-D10 e B-D13), com a mesma regra da
+ * entrada (`semControles`): a quebra manual do Word (`\v`) vira um espaço, como no PDF; os outros somem.
+ * O Tab, a quebra de linha e o retorno ficam.
+ */
+export const semCaracteresInvalidos = (xml: string): string => semControles(xml, " ");

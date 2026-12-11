@@ -41,7 +41,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## R0c, as correções da revisão do motor
-Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3 e a R0c-4 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
+Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4 e a R0c-6 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
 
 **R0c-5, as citações (Opus):**
 - **A-D5 = B-D9:** obras sem autor do mesmo ano ganham letras (2019a, 2019b) sem precisar.
@@ -51,12 +51,6 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
 - **B-D10:** na APA, duas obras de 2019 com 3 autores começando por Souza dão "(Souza, Dias, et al., 2019)" com o "et al." no lugar errado.
 - **A-M5:** três definições de "mesmo autor" (a causa de A-D5 e A-D6).
 - **A-S2:** um localizador só com espaços dá "(2020, p.)"; ver se a janela da citação deixa passar.
-
-**R0c-6, o Word (Sonnet):**
-- **A-D9:** uma tabela de 14 colunas ou mais faz a largura da primeira coluna ficar negativa, e o .docx não abre.
-- **A saída de A-D10 e B-D13:** um caractere de controle que chegue ao .docx (no texto, nas faixas, na Abertura e na lista de ilustrações) o torna inválido. A R0c-1 já tirou esses caracteres na entrada (o colar, o .txt e os campos); falta a rede de segurança na saída do Word.
-- **A-D12:** as aspas retas digitadas saem retas no PDF e curvas no Word (na lista de referências e na Abertura).
-- **O comentário velho em `src/word/numeracao.ts` (B-6.4):** cita um `numeracao.test.ts` que não existe (a conferência está em `src/word/word.test.ts`).
 
 **R0c-7, uma montagem só (Opus):**
 - **A-D21:** a montagem das citações e da lista existe duas vezes, e a que o PDF, a Prévia e a lista do editor usam (`lista-no-worker.ts`) não tem teste.
@@ -98,6 +92,7 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
 - **B-S2:** se o processo paralelo do Typst morrer depois de pronto, a abelha da Prévia ou da exportação fica girando para sempre.
 - **B-S6:** "… etc. (Silva, 2019)" no fim de uma citação longa pode perder o ponto da abreviatura.
 - **A-S8:** uma nota cujo texto comece com o caractere U+E000 pararia o PDF.
+- **As aspas retas no índice remissivo do Word** (ficou da R0c-6, A-D12): os termos e as remissivas ("Ver também") do índice no Word, e as entradas dos campos XE que o Word usa ao atualizar o índice, vão como foram digitados; o resto do Word curva as aspas como o PDF (`comAspasCurvas`, `src/percurso/aspas.ts`). Conferir também como o PDF escreve o índice.
 
 **R0c-12, a janela que não para e o Painel (Opus):**
 - **B-D19:** os comandos de arquivo do Rust rodam no fio principal da janela, que fica parada enquanto gravam.
@@ -379,3 +374,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - abrir o Apud de novo com ele já aberto (também minimizado): não abre outra janela, e a que está aberta vem para a frente;
     - abrir um trabalho feito antes desta versão, escrever uma letra e esperar o "Salvo": em Documentos › Apud › `.cópias de segurança` está o arquivo de antes, com "(versão N)" no nome; no Painel, nem a pasta nem a cópia aparecem; arrastada de volta para Documentos › Apud, a cópia aparece no Painel e abre;
     - com o OneDrive sincronizando a pasta Documentos, trazer uma obra pela aba Biblioteca e fechar o Apud logo em seguida: se a biblioteca não puder ser gravada, a janela não fecha e avisa; fechar de novo sai. **Esta parte compilou o programa aqui (`cargo check`)**, mas o instalador só se gera no Windows: se ele não gerar, é no plugin novo (`tauri-plugin-single-instance`, em `src-tauri/Cargo.toml`).
+44. **O Word da R0c-6** (o passo a passo está em `documentos/estado/R0c-6.md`):
+    - num trabalho em APA, uma tabela de 14 colunas (o rótulo, os 12 meses e o total) exportada em Word: o Word abre sem pedir para reparar, com as 14 colunas na largura do texto;
+    - copiar do Word um texto com uma quebra manual de linha (Shift+Enter), colar no Apud e exportar em Word: o Word abre sem pedir para reparar (se houver um trabalho antigo com texto colado assim antes da R0c-1, exportar esse também);
+    - aspas retas no título do trabalho (`O "acolhimento" no SUS`), exportado em PDF e em Word: as aspas da capa saem curvas (“ ”) nos dois.

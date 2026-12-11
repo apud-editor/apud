@@ -7,8 +7,9 @@
 // I.1.1), com o ponto depois quando o modelo pede. Um título que não leva
 // número (o nível não numera, o "só este" desligou, ou ele está num apêndice)
 // fica fora da lista: não gasta número nem zera os de baixo, como no Apud. Um
-// nível pulado sai com zero (1.0.1), como no Word e no Apud. O teste
-// `numeracao.test.ts` confere que o Word e o Apud dão o mesmo número.
+// nível pulado sai com zero (1.0.1), como no Word e no Apud. O `word.test.ts`
+// ("os títulos: a numeração automática do Word dá o mesmo número do Apud")
+// confere que o Word e o Apud dão o mesmo número.
 //
 // As alíneas: o marcador do modelo ("a)", "1.", "•", "—") vira o nível da
 // lista do Word; o texto do item fica num recuo deslocado logo depois do

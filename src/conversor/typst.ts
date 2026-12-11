@@ -1829,15 +1829,29 @@ function formaDaLista(recuoDoEstilo: boolean, m: Medidas): string[] {
  * 1,27 cm): até a 5a-1, cada referência era um bloco sem parágrafo, o Typst não
  * aplicava o recuo do modelo, e a APA saía com o recuo de 1,5 em que o Typst
  * punha por causa do estilo (0,63 cm). O texto vai como texto do Typst (#"…"),
- * sem passar pela marcação: as aspas, o "*" e o "_" saem como estão.
+ * sem passar pela marcação: o "*" e o "_" saem como estão. As aspas retas viram
+ * a aspa do Typst (`#smartquote`), que as curva pela regra e pelo idioma do
+ * texto, como no resto do trabalho e no Word (R0c-6, A-D12). O citeproc já curva
+ * as dos campos da obra; sobravam as da referência escrita à mão.
  */
 export function referenciaParaTypst(ref: ReferenciaPronta): string {
   return `block(par[${ref.pedacos.map(pedacoDaListaParaTypst).join("")}])`;
 }
 
+/** Um texto do Typst (#"…") com cada aspa reta no lugar de uma aspa do Typst, que o Typst curva como no texto. */
+function comAspasDoTypst(s: string): string {
+  return (
+    s
+      .split(/(["'])/)
+      .filter(Boolean)
+      .map((x) => (x === '"' ? "#smartquote(double: true)" : x === "'" ? "#smartquote(double: false)" : `#${texto(x)}`))
+      .join("") || `#${texto("")}`
+  );
+}
+
 /** Um pedaço da referência, com as marcas na mesma ordem em que o Typst as punha. */
 function pedacoDaListaParaTypst(p: PedacoDaLista): string {
-  let c = `#${texto(p.texto)}`;
+  let c = comAspasDoTypst(p.texto);
   // Só http, https e mailto viram link (R0c-1): outro começo (como "javascript:") sai como texto.
   const endereco = enderecoQueAbre(p.endereco);
   if (endereco) c = `#link(${texto(endereco)})[${c}]`;
