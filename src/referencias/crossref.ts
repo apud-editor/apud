@@ -329,6 +329,10 @@ export function converterCrossref(resposta: unknown, opcoes: OpcoesDaConversao):
   if ("erro" in trazida) return { ok: false, motivo: "fora-do-esperado" };
   const r = trazida.referencia;
   if (extra.evento && r.evento) Object.assign(r.evento, extra.evento);
+  // No Crossref, a instituição vem no "name"; o "family" sozinho é uma pessoa, mesmo com espaço ("Silva Neto"),
+  // e não a instituição que o CSL-JSON do BibTeX escreve assim.
+  const soSobrenome = new Set(nomesDoCsl(r.autoresOrganizadores ? m.editor : m.author).filter((n) => n.family && !n.given).map((n) => n.family));
+  r.autores = r.autores.map((a) => ("instituicao" in a && soSobrenome.has(a.instituicao) && !a.jurisdicao ? { sobrenome: a.instituicao } : a));
   const referencia = conferirReferencia(r);
   if (!referencia) return { ok: false, motivo: "fora-do-esperado" };
 

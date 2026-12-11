@@ -115,6 +115,11 @@ describe("trazer um RIS como o Zotero e as bases de dados escrevem", () => {
     expect(obras(lido).map((r) => [r.titulo, r.data?.ano])).toEqual([["Um", undefined], ["Dois", 2020]]);
   });
 
+  it("uma obra do meio sem o ER entra também", () => {
+    const lido = lerRis("TY  - BOOK\nTI  - Um\n\nTY  - BOOK\nTI  - Dois\nER  - \n", opcoes());
+    expect(obras(lido).map((r) => r.titulo)).toEqual(["Um", "Dois"]);
+  });
+
   it("o que não é RIS", () => {
     expect(lerRis("@article{x, title={y}}", opcoes())).toEqual({ erro: "o arquivo não é um RIS (não tem nenhuma obra, começando por TY  - )" });
   });

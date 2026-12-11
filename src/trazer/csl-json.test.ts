@@ -155,6 +155,14 @@ describe("nada some sem aviso: o autor e a data escritos como texto", () => {
     expect(trazida({ type: "book", title: "Livro", issued: { raw: "2020-03-15" } })).toMatchObject({ referencia: { data: { ano: 2020, mes: 3, dia: 15 } }, perdas: [] });
   });
 
+  it("a data incerta fora da data de publicação, e a data com o ano curto: ficam guardadas, com aviso", () => {
+    const { referencia, perdas } = trazida({ type: "book", title: "Livro", "original-date": { literal: "[1950?]" }, accessed: "15-03-20" });
+    expect(referencia.original).toBeUndefined();
+    expect(referencia.acesso).toBeUndefined();
+    expect(referencia.semForma).toEqual({ "original-date": { literal: "[1950?]" }, accessed: "15-03-20" });
+    expect(perdas).toEqual(["ficou guardado sem lugar no Apud: a data da obra original, a data de acesso"]);
+  });
+
   it("uma data impossível: o dia (ou o mês) que não existe é recusado, com aviso", () => {
     const fevereiro = trazida({ type: "book", title: "Livro", issued: { "date-parts": [[2019, 2, 31]] } });
     expect(fevereiro.referencia.data).toEqual({ ano: 2019, mes: 2 });

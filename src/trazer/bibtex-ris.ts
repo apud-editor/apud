@@ -55,9 +55,15 @@ function registrosDoRis(texto: string, juntar = " "): Array<{ ty: string; texto:
   const saida: Array<{ ty: string; texto: string }> = [];
   let atual: string[] | null = null;
   let ty = "";
+  // A obra sem o "ER" do fim (R0c-8, A-D15): entra, fechada aqui, quando vem outra obra ou o fim do arquivo.
+  const fecharAAberta = () => {
+    while (atual?.length && !atual[atual.length - 1].trim()) atual.pop();
+    if (atual) saida.push({ ty, texto: [...atual, "ER  - "].join("\n") + "\n" });
+  };
   for (const linha of texto.replace(/^﻿/, "").split(/\r?\n/)) {
     const tag = /^([A-Z][A-Z0-9])  - ?(.*)$/.exec(linha);
     if (tag?.[1] === "TY") {
+      fecharAAberta();
       atual = [linha];
       ty = tag[2].trim();
     } else if (atual && !tag && linha.trim() && atual.length > 1) {
@@ -70,9 +76,7 @@ function registrosDoRis(texto: string, juntar = " "): Array<{ ty: string; texto:
       }
     }
   }
-  // A última obra sem o "ER" do fim (R0c-8, A-D15): entra, fechada aqui.
-  while (atual?.length && !atual[atual.length - 1].trim()) atual.pop();
-  if (atual) saida.push({ ty, texto: [...atual, "ER  - "].join("\n") + "\n" });
+  fecharAAberta();
   return saida;
 }
 

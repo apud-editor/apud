@@ -345,6 +345,13 @@ describe("autores", () => {
     expect(avisos[0]).toContain("só com um nome");
   });
 
+  it("autor só com um sobrenome composto continua pessoa (a instituição vem no 'name')", () => {
+    const { referencia } = converter(ficha({ author: [{ family: "Silva Neto" }, { given: "Ana", family: "Lima" }] }));
+    expect(referencia.autores).toEqual([{ sobrenome: "Silva Neto" }, { sobrenome: "Lima", prenomes: "Ana" }]);
+    const organizado = converter(ficha({ type: "edited-book", editor: [{ family: "Melo Filho" }] })).referencia;
+    expect(organizado.autores).toEqual([{ sobrenome: "Melo Filho" }]);
+  });
+
   it("instituição (campo 'name') vira instituição", () => {
     const { referencia } = converter(ficha({ author: [{ name: "Organização Mundial da Saúde", sequence: "first" }] }));
     expect(referencia.autores).toEqual([{ instituicao: "Organização Mundial da Saúde" }]);

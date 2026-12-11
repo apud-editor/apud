@@ -200,7 +200,8 @@ function dataDasPartes(partes: readonly unknown[], nome: string): DataLida {
 /** Uma data escrita como texto: entre colchetes, a incerta; "2020", "2020-03" e "2020-03-15" se leem; de outro texto, só o ano, com aviso. */
 function dataEmTexto(texto: string, nome: string): DataLida {
   if (/^\[.*\]$/.test(texto)) return { incerta: texto };
-  const iso = /^(\d{1,4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/.exec(texto);
+  // O ano com 4 algarismos: "15-03-20" não é o ano 15.
+  const iso = /^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/.exec(texto);
   if (iso) return dataDasPartes(iso.slice(1), nome);
   const ano = texto.match(/\b(\d{4})\b/)?.[1];
   if (!ano) return { naoLida: true };
@@ -328,9 +329,10 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
     return autores;
   };
   // As datas (R0c-8, A-D14): a que não se lê fica guardada como veio; a que mudou ao entrar tem aviso.
+  // Só a data de publicação tem a forma incerta ("[1950?]"); nas outras, ela fica guardada.
   const umaData = (campo: string): DataLida => {
     const lida = dataDoCsl(pegar(campo), nomeDoCampo(campo));
-    if (lida.naoLida) usados.delete(campo);
+    if (lida.naoLida || (lida.incerta && campo !== "issued")) usados.delete(campo);
     if (lida.aviso) perdas.push(lida.aviso);
     return lida;
   };
