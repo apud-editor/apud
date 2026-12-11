@@ -5,6 +5,13 @@
 // (documento/referencias.ts); a rede fica em buscaDoi.ts. Assim, tudo aqui se
 // testa com respostas de exemplo, sem internet.
 //
+// Desde a R0c-8 (A-M4), a ficha vira um item do CSL-JSON (o formato do Zotero, de
+// que ela já é quase igual) e passa pelo mesmo caminho das obras trazidas de um
+// arquivo (`deCslJson`, trazer/csl-json.ts): um mapa só de "obra de fora → obra do
+// Apud". Aqui ficam só o que é do Crossref: a tabela de tipos, os campos que o
+// tipo usa, a data de publicação, o evento (o número e o ano, que o CSL-JSON não
+// tem) e os avisos para a pessoa conferir.
+//
 // Princípios:
 // - O Apud não inventa nada. O que o Crossref não traz fica em branco, e os
 //   avisos de dado faltando continuam sendo os do motor ("monta e avisa").
@@ -16,7 +23,8 @@
 //   salvo sozinho.
 
 import { conferirReferencia } from "../arquivos/formato";
-import { novoIdDeReferencia, type Autor, type Data, type Referencia, type TipoDeReferencia } from "../documento/modelo";
+import type { Referencia, TipoDeReferencia } from "../documento/modelo";
+import { deCslJson, tipoDoApudNoCsl } from "../trazer/csl-json";
 import { normalizarDoi } from "./doi";
 import { NOME_DO_TIPO_NA_TELA } from "./formulario";
 
@@ -46,9 +54,6 @@ export function limparTextoDoCrossref(texto: string): string {
 
 const objeto = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 
-/** O objeto sem os campos vazios (undefined ou texto em branco). */
-const semVazios = (o: Record<string, unknown>) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined && v !== ""));
-
 /** Um texto do Crossref, limpo. Aceita o texto solto ou uma lista (o primeiro não vazio). Vazio vira undefined. */
 function texto(v: unknown): string | undefined {
   const itens = Array.isArray(v) ? v : [v];
@@ -74,47 +79,48 @@ interface TipoConvertido {
   aproximado: boolean;
 }
 
-const tp = (tipo: TipoDeReferencia, aproximado = false): TipoConvertido => ({ tipo, aproximado });
-
-/** Os tipos do Crossref e o tipo do Apud que lhes corresponde (ou o mais parecido). */
-const TIPOS_DO_CROSSREF: Record<string, TipoConvertido> = {
-  "journal-article": tp("artigo"),
-  book: tp("livro"),
-  monograph: tp("livro"),
-  "edited-book": tp("livro"),
-  "reference-book": tp("livro"),
-  "book-set": tp("livro", true),
-  "book-series": tp("livro", true),
-  proceedings: tp("livro", true),
-  "proceedings-series": tp("livro", true),
-  "book-chapter": tp("capitulo"),
-  "book-section": tp("capitulo"),
-  "book-part": tp("capitulo"),
-  "book-track": tp("capitulo"),
-  "reference-entry": tp("capitulo"),
-  "proceedings-article": tp("evento"),
-  dissertation: tp("tese"),
-  report: tp("relatorio"),
-  "report-component": tp("relatorio"),
-  "report-series": tp("relatorio", true),
-  standard: tp("relatorio", true),
-  "standard-series": tp("relatorio", true),
-  "posted-content": tp("artigo", true),
-  journal: tp("artigo", true),
-  "journal-issue": tp("artigo", true),
-  "journal-volume": tp("artigo", true),
-  dataset: tp("site", true),
-  database: tp("site", true),
-  component: tp("site", true),
-  grant: tp("site", true),
-  "peer-review": tp("site", true),
-  other: tp("site", true),
+/** O tipo do CSL-JSON de cada tipo do Crossref; `aproximado`, quando o Apud não tem o tipo e escolhe o mais parecido. */
+const TIPOS_DO_CROSSREF: Record<string, { csl: string; aproximado?: true }> = {
+  "journal-article": { csl: "article-journal" },
+  book: { csl: "book" },
+  monograph: { csl: "book" },
+  "edited-book": { csl: "book" },
+  "reference-book": { csl: "book" },
+  "book-set": { csl: "book", aproximado: true },
+  "book-series": { csl: "book", aproximado: true },
+  proceedings: { csl: "book", aproximado: true },
+  "proceedings-series": { csl: "book", aproximado: true },
+  "book-chapter": { csl: "chapter" },
+  "book-section": { csl: "chapter" },
+  "book-part": { csl: "chapter" },
+  "book-track": { csl: "chapter" },
+  // O verbete de uma obra de referência (o dicionário ou a enciclopédia; o caso vem do título dela).
+  "reference-entry": { csl: "entry-encyclopedia" },
+  "proceedings-article": { csl: "paper-conference" },
+  dissertation: { csl: "thesis" },
+  report: { csl: "report" },
+  "report-component": { csl: "report" },
+  "report-series": { csl: "report", aproximado: true },
+  standard: { csl: "standard" },
+  "standard-series": { csl: "standard", aproximado: true },
+  // A pré-impressão (SciELO Preprints, arXiv, PsyArXiv): o "article" do CSL sem revista.
+  "posted-content": { csl: "article" },
+  dataset: { csl: "dataset" },
+  database: { csl: "dataset", aproximado: true },
+  journal: { csl: "article-journal", aproximado: true },
+  "journal-issue": { csl: "article-journal", aproximado: true },
+  "journal-volume": { csl: "article-journal", aproximado: true },
+  component: { csl: "webpage", aproximado: true },
+  grant: { csl: "webpage", aproximado: true },
+  "peer-review": { csl: "webpage", aproximado: true },
+  other: { csl: "webpage", aproximado: true },
 };
+
+/** Um tipo que nem o Crossref conhecia hoje cai no mais genérico, com aviso. */
+const TIPO_DESCONHECIDO = { csl: "webpage", aproximado: true as const };
 
 /** Como o aviso chama cada tipo que o Apud não tem. */
 const NOME_DO_TIPO_DO_CROSSREF: Record<string, string> = {
-  "posted-content": "pré-publicação (preprint)",
-  dataset: "conjunto de dados",
   database: "base de dados",
   component: "componente de uma obra",
   grant: "financiamento",
@@ -128,71 +134,81 @@ const NOME_DO_TIPO_DO_CROSSREF: Record<string, string> = {
   "book-set": "coleção de livros",
   "book-series": "série de livros",
   "report-series": "série de relatórios",
-  standard: "norma técnica",
   "standard-series": "série de normas",
 };
 
+const tipoDoCsl = (tipoDoCrossref: string) => TIPOS_DO_CROSSREF[tipoDoCrossref] ?? TIPO_DESCONHECIDO;
+
 export function tipoDoApud(tipoDoCrossref: string): TipoConvertido {
-  // Um tipo que nem o Crossref conhecia hoje cai no mais genérico, com aviso.
-  return TIPOS_DO_CROSSREF[tipoDoCrossref] ?? tp("site", true);
+  const { csl, aproximado } = tipoDoCsl(tipoDoCrossref);
+  return { tipo: tipoDoApudNoCsl(csl) ?? "site", aproximado: aproximado === true };
 }
+
+/** O que cada tipo do CSL leva da ficha, além do título, dos autores, da data, do DOI, do idioma e do resumo (que vão em todos). */
+interface CamposDoTipo {
+  /** A obra maior (a revista, o livro, os anais, a enciclopédia) e os organizadores dela. */
+  doTodo?: true;
+  /** O volume, o fascículo, o nome curto e o ISSN da revista. */
+  revista?: true;
+  /** As páginas. */
+  paginas?: true;
+  /** A editora e a cidade dela (a instituição, na tese, no relatório e na pré-impressão). */
+  editora?: true;
+  /** A cidade da editora (a pré-impressão não tem). */
+  cidade?: true;
+  edicao?: true;
+  isbn?: true;
+}
+
+const CAMPOS_DO_TIPO: Record<string, CamposDoTipo> = {
+  "article-journal": { doTodo: true, revista: true, paginas: true },
+  book: { editora: true, cidade: true, edicao: true, isbn: true },
+  chapter: { doTodo: true, paginas: true, editora: true, cidade: true, edicao: true, isbn: true },
+  "entry-encyclopedia": { doTodo: true, paginas: true, editora: true, cidade: true, edicao: true, isbn: true },
+  "entry-dictionary": { doTodo: true, paginas: true, editora: true, cidade: true, edicao: true, isbn: true },
+  "paper-conference": { doTodo: true, paginas: true, editora: true, cidade: true, isbn: true },
+  thesis: { editora: true, cidade: true },
+  report: { editora: true, cidade: true, isbn: true },
+  standard: { editora: true, cidade: true },
+  article: { editora: true },
+  dataset: { editora: true, cidade: true },
+  webpage: { editora: true, cidade: true },
+};
 
 // ---------------------------------------------------------------------------
 // Autores e datas
 
-/** Uma pessoa ou instituição do Crossref. "soNome" marca o autor que veio com um nome só. */
-function converterAutor(a: unknown): { autor: Autor; soNome?: string } | null {
+/** Uma pessoa ou instituição do Crossref como um nome do CSL-JSON; o que não tem nome nenhum fica de fora. */
+function nomeDoCsl(a: unknown): Record<string, string> | null {
   if (!objeto(a)) return null;
-  const [sobrenome, prenomes, nome] = [texto(a.family), texto(a.given), texto(a.name)];
-  if (sobrenome) return { autor: prenomes ? { sobrenome, prenomes } : { sobrenome } };
-  if (nome) return { autor: { instituicao: nome } };
-  // Só o nome próprio: o Apud precisa de um sobrenome, então ele vai nesse lugar, com aviso.
-  if (prenomes) return { autor: { sobrenome: prenomes }, soNome: prenomes };
+  const [family, given, name] = [texto(a.family), texto(a.given), texto(a.name)];
+  if (family) return given ? { family, given } : { family };
+  if (name) return { literal: name };
+  if (given) return { given };
   return null;
 }
 
-function converterAutores(lista: unknown, soNomes: string[]): Autor[] {
-  if (!Array.isArray(lista)) return [];
-  const saida: Autor[] = [];
-  for (const item of lista) {
-    const c = converterAutor(item);
-    if (!c) continue;
-    if (c.soNome) soNomes.push(c.soNome);
-    saida.push(c.autor);
-  }
-  return saida;
-}
-
-const diasDoMes = (ano: number, mes: number) => new Date(ano, mes, 0).getDate();
-
-/** "date-parts": [[2019, 5, 17]]. Ano, mês e dia, só até onde forem válidos. */
-function converterData(v: unknown): Data | undefined {
-  if (!objeto(v) || !Array.isArray(v["date-parts"])) return undefined;
-  const partes = v["date-parts"][0];
-  if (!Array.isArray(partes)) return undefined;
-  const [ano, mes, dia] = partes as unknown[];
-  if (typeof ano !== "number" || !Number.isInteger(ano) || ano < 1 || ano > 9999) return undefined;
-  const data: Data = { ano };
-  if (typeof mes === "number" && Number.isInteger(mes) && mes >= 1 && mes <= 12) {
-    data.mes = mes;
-    if (typeof dia === "number" && Number.isInteger(dia) && dia >= 1 && dia <= diasDoMes(ano, mes)) data.dia = dia;
-  }
-  return data;
-}
+const nomesDoCsl = (lista: unknown): Array<Record<string, string>> => (Array.isArray(lista) ? lista.map(nomeDoCsl).filter((n) => n !== null) : []);
 
 /** A data de publicação: a "issued" do Crossref; se faltar, a impressa, a geral e a eletrônica. Nunca a data em que o registro foi criado. */
 const CHAVES_DE_DATA = ["issued", "published-print", "published", "published-online"] as const;
 
-function dataDaObra(m: Record<string, unknown>): Data | undefined {
-  for (const chave of CHAVES_DE_DATA) {
-    const d = converterData(m[chave]);
-    if (d) return d;
-  }
-  return undefined;
+/** A data tem um ano que se lê (o resto, o deCslJson confere). */
+function temAno(v: unknown): boolean {
+  if (!objeto(v) || !Array.isArray(v["date-parts"]) || !Array.isArray(v["date-parts"][0])) return false;
+  const ano = v["date-parts"][0][0];
+  const n = typeof ano === "number" ? ano : typeof ano === "string" && /^\d+$/.test(ano.trim()) ? Number(ano) : NaN;
+  return Number.isInteger(n) && n >= 1 && n <= 9999;
 }
+
+/** A data da obra: a primeira das chaves com ano; sem nenhuma, a "issued" como veio (o deCslJson avisa se ela tiver algo). */
+const dataDaObra = (m: Record<string, unknown>): unknown => m[CHAVES_DE_DATA.find((c) => temAno(m[c])) ?? "issued"];
 
 /** "9–30" e "9 - 30" viram "9-30", a forma do Apud. */
 const hifenizar = (p: string) => p.replace(/\s*[–—‒-]\s*/g, "-");
+
+/** Intervalo de páginas ("45-60", "S1-S10") ou página só com números; o resto é o número do artigo ("e2024017"). */
+const saoPaginas = (p: string) => /^\d+$/.test(p) || /^[A-Za-z]*\d+\s*[–—‒-]\s*[A-Za-z]*\d+$/.test(p);
 
 // ---------------------------------------------------------------------------
 // A conversão
@@ -219,6 +235,86 @@ function fichaDaObra(resposta: unknown): Record<string, unknown> | null {
   return m;
 }
 
+/** O que a ficha do Crossref tem e o item do CSL-JSON não tem lugar para levar: o número e o ano do evento. */
+interface SoDoCrossref {
+  evento?: { numero?: string; ano?: string };
+}
+
+/**
+ * A ficha do Crossref como um item do CSL-JSON, só com os campos que o tipo usa (o formulário só mostra
+ * esses): a cidade e a editora do registro de um artigo, por exemplo, não são da revista.
+ */
+function itemDaFicha(m: Record<string, unknown>, doiPedido: string | undefined): { item: Record<string, unknown>; extra: SoDoCrossref } {
+  const { csl } = tipoDoCsl(m.type as string);
+  const campos = CAMPOS_DO_TIPO[csl] ?? {};
+  const item: Record<string, unknown> = { type: csl };
+  const extra: SoDoCrossref = {};
+  const colocar = (campo: string, valor: unknown) => {
+    if (valor !== undefined && valor !== "" && !(Array.isArray(valor) && !valor.length)) item[campo] = valor;
+  };
+
+  // O título; o subtítulo vai depois de ": ", como o Zotero o traz (alguns registros o repetem dentro do título).
+  const titulo = texto(m.title) ?? "";
+  const subtitulo = texto(m.subtitle);
+  colocar("title", subtitulo && !titulo.toLowerCase().includes(subtitulo.toLowerCase()) ? `${titulo}: ${subtitulo}` : titulo);
+
+  // As pessoas: a ordem é a do Crossref.
+  colocar("author", nomesDoCsl(m.author));
+  // Os organizadores: do livro de um capítulo ou dos anais; no livro, só quando ele não tem autores (o livro organizado).
+  if (campos.doTodo || (csl === "book" && !item.author)) colocar("editor", nomesDoCsl(m.editor));
+  // A norma sem autor: quem a publica (o órgão de normas) é o autor.
+  const orgao = objeto(m["standards-body"]) ? texto(m["standards-body"].name) : undefined;
+  if (csl === "standard" && !item.author && orgao) colocar("author", [{ literal: orgao }]);
+
+  colocar("issued", dataDaObra(m));
+  colocar("DOI", normalizarDoi(texto(m.DOI)) ?? doiPedido);
+  colocar("language", texto(m.language));
+  colocar("abstract", texto(m.abstract));
+
+  const doTodo = texto(m["container-title"]);
+  if (campos.doTodo) colocar("container-title", doTodo);
+  if (campos.revista && doTodo) {
+    // O nome curto da revista ("Psicol. Soc."), que o Crossref manda junto (5e-4): o modelo decide se a lista o usa.
+    const curto = texto(m["short-container-title"]);
+    if (curto && curto.toLowerCase() !== doTodo.toLowerCase()) colocar("container-title-short", curto);
+    colocar("volume", texto(m.volume));
+    colocar("issue", texto(m.issue));
+  }
+  if (campos.revista) colocar("ISSN", texto(m.ISSN));
+  if (campos.isbn) colocar("ISBN", texto(m.ISBN));
+
+  const pagina = texto(m.page);
+  if (csl === "article-journal") {
+    if (pagina && saoPaginas(pagina)) colocar("page", hifenizar(pagina));
+    else colocar("number", pagina ?? texto(m["article-number"]));
+  } else if (campos.paginas && pagina) colocar("page", hifenizar(pagina));
+
+  // A editora e a cidade: na tese, no relatório e na pré-impressão, a instituição vale mais que a editora do registro.
+  const instituicao = Array.isArray(m.institution) && objeto(m.institution[0]) ? m.institution[0] : undefined;
+  const daInstituicao = ["thesis", "report", "article"].includes(csl) && instituicao;
+  if (campos.editora) colocar("publisher", (daInstituicao ? texto(instituicao.name) : undefined) ?? texto(m.publisher));
+  if (campos.cidade) colocar("publisher-place", (daInstituicao ? texto(instituicao.place) : undefined) ?? texto(m["publisher-location"]));
+  if (campos.edicao) colocar("edition", texto(m["edition-number"]));
+
+  // O evento dos anais: o nome e a cidade vão no CSL-JSON; o número e o ano, à parte.
+  const ev = csl === "paper-conference" && objeto(m.event) ? m.event : undefined;
+  const nomeDoEvento = ev ? texto(ev.name) : undefined;
+  if (ev && nomeDoEvento) {
+    colocar("event-title", nomeDoEvento);
+    colocar("event-place", texto(ev.location));
+    const comecou = objeto(ev.start) && temAno(ev.start) ? (ev.start["date-parts"] as unknown[][])[0][0] : undefined;
+    const evento = { numero: texto(ev.number), ano: comecou === undefined ? undefined : String(comecou).trim() };
+    if (evento.numero || evento.ano) extra.evento = Object.fromEntries(Object.entries(evento).filter(([, v]) => v));
+  }
+
+  // O verbete: do dicionário, quando o título da obra o diz; senão, da enciclopédia.
+  if (csl === "entry-encyclopedia" && doTodo && /dicion|dictionar|gloss|vocabul|léxico|lexicon/i.test(doTodo)) item.type = "entry-dictionary";
+  return { item, extra };
+}
+
+/** Um aviso do caminho do CSL-JSON ("a data 31/2/2019 não existe…") como frase da tela. */
+const comoFrase = (t: string) => `${t.charAt(0).toUpperCase()}${t.slice(1)}.`;
+
 /**
  * Converte a resposta do Crossref (https://api.crossref.org/works/{doi}) numa
  * referência do Apud, com avisos para a pessoa conferir. Nunca lança erro: uma
@@ -228,6 +324,14 @@ export function converterCrossref(resposta: unknown, opcoes: OpcoesDaConversao):
   const m = fichaDaObra(resposta);
   if (!m) return { ok: false, motivo: "fora-do-esperado" };
 
+  const { item, extra } = itemDaFicha(m, opcoes.doiPedido);
+  const trazida = deCslJson(item, { existentes: opcoes.existentes, sorteio: opcoes.sorteio });
+  if ("erro" in trazida) return { ok: false, motivo: "fora-do-esperado" };
+  const r = trazida.referencia;
+  if (extra.evento && r.evento) Object.assign(r.evento, extra.evento);
+  const referencia = conferirReferencia(r);
+  if (!referencia) return { ok: false, motivo: "fora-do-esperado" };
+
   const avisos: string[] = [];
   const { tipo, aproximado } = tipoDoApud(m.type as string);
   if (aproximado) {
@@ -236,18 +340,13 @@ export function converterCrossref(resposta: unknown, opcoes: OpcoesDaConversao):
       `O Crossref classifica esta obra como ${nome}, um tipo que o Apud ainda não tem. Escolhi “${NOME_DO_TIPO_NA_TELA[tipo]}”, o mais parecido. Confira o tipo e os campos.`,
     );
   }
-
-  const soNomes: string[] = [];
-  let autores = converterAutores(m.author, soNomes);
-  const editores = converterAutores(m.editor, soNomes);
   // Livro organizado: o Crossref só lista organizadores. Eles entram como autores e a caixa
   // "São os organizadores do livro" fica marcada: a norma põe o "(org.)" ou "(Org.)" sozinha.
-  let livroOrganizado = false;
-  if (tipo === "livro" && autores.length === 0 && editores.length > 0) {
-    autores = editores;
-    livroOrganizado = true;
+  if (referencia.autoresOrganizadores) {
     avisos.push("Esta obra tem organizadores, e não autores. Marquei “São os organizadores do livro”: o Apud põe o “(org.)” na norma. Confira os nomes.");
   }
+  // Só o nome próprio: o Apud precisa de um sobrenome, então ele vai nesse lugar, com aviso.
+  const soNomes = [...nomesDoCsl(m.author), ...nomesDoCsl(m.editor)].filter((n) => !n.family && !n.literal).map((n) => n.given);
   if (soNomes.length > 0) {
     const quem = soNomes.map((n) => `“${n}”`).join(", ");
     avisos.push(
@@ -256,96 +355,11 @@ export function converterCrossref(resposta: unknown, opcoes: OpcoesDaConversao):
         : `Alguns autores vieram só com um nome (${quem}). Coloquei no lugar do sobrenome: confira.`,
     );
   }
-
-  const titulo = texto(m.title) ?? "";
-  let subtitulo = texto(m.subtitle);
-  // Alguns registros repetem o subtítulo dentro do título.
-  if (subtitulo && titulo.toLowerCase().includes(subtitulo.toLowerCase())) subtitulo = undefined;
-  if (estaTodoEmMaiusculas(titulo) || (subtitulo !== undefined && estaTodoEmMaiusculas(subtitulo))) {
+  const subtitulo = texto(m.subtitle);
+  if (estaTodoEmMaiusculas(texto(m.title) ?? "") || (subtitulo !== undefined && estaTodoEmMaiusculas(subtitulo))) {
     avisos.push("O título veio todo em maiúsculas. “Passar para minúsculas”, embaixo do título, deixa maiúscula só a primeira letra; confira os nomes próprios.");
   }
-
-  const doi = normalizarDoi(texto(m.DOI)) ?? opcoes.doiPedido;
-  const instituicao = Array.isArray(m.institution) && objeto(m.institution[0]) ? m.institution[0] : undefined;
-  const editora = texto(m.publisher);
-  const cidadeDaEditora = texto(m["publisher-location"]);
-  const nomeDaInstituicao = instituicao ? texto(instituicao.name) : undefined;
-  const cidadeDaInstituicao = instituicao ? texto(instituicao.place) : undefined;
-  const pagina = texto(m.page);
-  const maior = texto(m["container-title"]);
-
-  const r: Record<string, unknown> = {
-    id: novoIdDeReferencia(opcoes.existentes, opcoes.sorteio),
-    tipo,
-    autores,
-    titulo,
-  };
-  const colocar = (chave: string, valor: unknown) => {
-    if (valor !== undefined && valor !== "") r[chave] = valor;
-  };
-  if (livroOrganizado) r.autoresOrganizadores = true;
-  colocar("subtitulo", subtitulo);
-  colocar("data", dataDaObra(m));
-  colocar("doi", doi);
-
-  // Só entram os campos que o tipo usa (o formulário só mostra esses).
-  switch (tipo) {
-    case "artigo": {
-      // Uma pré-publicação não tem revista: o repositório (a "editora") ocupa o lugar dela.
-      const revista = maior ?? (m.type === "posted-content" ? editora : undefined);
-      if (revista) {
-        // O nome curto da revista ("Psicol. Soc."), que o Crossref manda junto (5e-4): o modelo decide se a lista o usa.
-        const curto = texto(m["short-container-title"]);
-        const abreviado = curto && curto.toLowerCase() !== revista.toLowerCase() ? curto : undefined;
-        r.publicacao = semVazios({ titulo: revista, tituloAbreviado: abreviado, volume: texto(m.volume), numero: texto(m.issue) });
-      }
-      if (pagina) {
-        // Intervalo de páginas ("45-60", "S1-S10") ou página só com números; o resto é o número do artigo ("e2024017").
-        if (/^\d+$/.test(pagina) || /^[A-Za-z]*\d+\s*[–—‒-]\s*[A-Za-z]*\d+$/.test(pagina)) r.paginas = hifenizar(pagina);
-        else r.numeroEletronico = pagina;
-      } else colocar("numeroEletronico", texto(m["article-number"]));
-      break;
-    }
-    case "livro":
-      colocar("edicao", texto(m["edition-number"]));
-      colocar("cidade", cidadeDaEditora);
-      colocar("editora", editora);
-      break;
-    case "capitulo": {
-      if (maior) r.publicacao = semVazios({ titulo: maior, organizadores: editores.length > 0 ? editores : undefined });
-      colocar("edicao", texto(m["edition-number"]));
-      colocar("cidade", cidadeDaEditora);
-      colocar("editora", editora);
-      colocar("paginas", pagina && hifenizar(pagina));
-      break;
-    }
-    case "evento": {
-      const ev = objeto(m.event) ? m.event : undefined;
-      const nomeDoEvento = ev ? texto(ev.name) : undefined;
-      if (nomeDoEvento && ev) {
-        const comecou = converterData(ev.start);
-        r.evento = semVazios({ nome: nomeDoEvento, numero: texto(ev.number), ano: comecou && String(comecou.ano), cidade: texto(ev.location) });
-      }
-      if (maior) r.publicacao = semVazios({ titulo: maior, organizadores: editores.length > 0 ? editores : undefined });
-      colocar("cidade", cidadeDaEditora);
-      colocar("editora", editora);
-      colocar("paginas", pagina && hifenizar(pagina));
-      break;
-    }
-    case "tese":
-      colocar("editora", nomeDaInstituicao ?? editora);
-      colocar("cidade", cidadeDaInstituicao ?? cidadeDaEditora);
-      break;
-    case "relatorio":
-      colocar("editora", nomeDaInstituicao ?? editora);
-      colocar("cidade", cidadeDaInstituicao ?? cidadeDaEditora);
-      break;
-    default: // site (e o que caiu nele)
-      colocar("editora", editora);
-      colocar("cidade", cidadeDaEditora);
-  }
-
-  const referencia = conferirReferencia(r);
-  if (!referencia) return { ok: false, motivo: "fora-do-esperado" };
+  // O que mudou no caminho do CSL-JSON (uma data impossível, um campo sem lugar); o título que falta, o formulário cobra.
+  for (const perda of trazida.perdas) if (perda !== "a obra veio sem título") avisos.push(comoFrase(perda));
   return { ok: true, referencia, avisos };
 }

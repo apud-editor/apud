@@ -21,6 +21,26 @@ fn a_rede_local_nunca_e_publica() {
     }
 }
 
+/// A suspeita A-S4 da revisão (R0c-8): os endereços IPv6 especiais que ainda passavam.
+#[test]
+fn os_ipv6_especiais_nao_sao_publicos() {
+    for s in [
+        "::7f00:1",            // ::127.0.0.1, o IPv4 "compatível" (forma antiga) da própria máquina
+        "::c0a8:101",          // ::192.168.1.1
+        "64:ff9b:1::a00:1",    // NAT64 de uso local (64:ff9b:1::/48)
+        "2001::1",             // Teredo e os outros blocos de protocolo (2001::/23)
+        "2001:2::1",           // testes de rede (2001:2::/48)
+        "3fff::1",             // exemplos (3fff::/20)
+        "5f00::1",             // SRv6 (5f00::/16)
+    ] {
+        assert!(!ip_publico(ip(s)), "{s} devia ser recusado");
+    }
+    // E a internet de verdade continua: um IPv4 público dentro do IPv6 "compatível", e os blocos vizinhos.
+    for s in ["::808:808", "2001:4860:4860::8888", "2001:200::1", "3ff0::1"] {
+        assert!(ip_publico(ip(s)), "{s} devia ser aceito");
+    }
+}
+
 #[test]
 fn a_internet_de_verdade_e_publica() {
     for s in ["8.8.8.8", "1.1.1.1", "172.15.0.1", "172.32.0.1", "192.167.1.1", "100.63.0.1", "100.128.0.1", "200.17.1.1", "2606:4700:4700::1111", "2a00:1450:4001::200e", "::ffff:8.8.8.8"] {

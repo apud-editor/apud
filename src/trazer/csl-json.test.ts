@@ -121,6 +121,73 @@ describe("trazer o que outro programa levou (sem a cópia do Apud)", () => {
   });
 });
 
+// R0c-8 (A-D14): um autor ou uma data escritos como texto. O que é claro é lido; o resto fica guardado, com aviso.
+describe("nada some sem aviso: o autor e a data escritos como texto", () => {
+  it("o autor “Sobrenome, Nome” e o ano sozinho são lidos, sem aviso", () => {
+    const { referencia, perdas } = trazida({ type: "book", title: "Livro", author: "Silva, João", issued: "2020", accessed: "2025-05-15" });
+    expect(referencia).toMatchObject({ autores: [{ sobrenome: "Silva", prenomes: "João" }], data: { ano: 2020 }, acesso: { ano: 2025, mes: 5, dia: 15 } });
+    expect(referencia.semForma).toBeUndefined();
+    expect(perdas).toEqual([]);
+    expect(trazida({ type: "book", title: "Livro", author: ["Silva, João", { family: "Costa", given: "Ana" }], issued: 2019 }).referencia).toMatchObject({
+      autores: [{ sobrenome: "Silva", prenomes: "João" }, { sobrenome: "Costa", prenomes: "Ana" }],
+      data: { ano: 2019 },
+    });
+  });
+
+  it("o que não é claro fica guardado com a obra, e a tela diz", () => {
+    const { referencia, perdas } = trazida({ type: "book", title: "Livro", author: "João Silva e Ana Costa", issued: "no inverno passado" });
+    expect(referencia.autores).toEqual([]);
+    expect(referencia.data).toBeUndefined();
+    expect(referencia.semForma).toEqual({ author: "João Silva e Ana Costa", issued: "no inverno passado" });
+    expect(perdas).toEqual(["ficou guardado sem lugar no Apud: os autores, a data"]);
+  });
+
+  it("um nome que não se lê no meio de outros: os outros entram, e a tela diz qual ficou de fora", () => {
+    const { referencia, perdas } = trazida({ type: "book", title: "Livro", author: [{ family: "Costa", given: "Ana" }, "João Silva e outros"] });
+    expect(referencia.autores).toEqual([{ sobrenome: "Costa", prenomes: "Ana" }]);
+    expect(perdas).toEqual(["não deu para ler o nome “João Silva e outros” (os autores): ficou de fora"]);
+  });
+
+  it("a data em texto com mais que o ano: fica o ano, e a tela diz", () => {
+    const { referencia, perdas } = trazida({ type: "book", title: "Livro", issued: { raw: "Primavera de 2020" } });
+    expect(referencia.data).toEqual({ ano: 2020 });
+    expect(perdas).toEqual(["da data “Primavera de 2020”, ficou só o ano"]);
+    expect(trazida({ type: "book", title: "Livro", issued: { raw: "2020-03-15" } })).toMatchObject({ referencia: { data: { ano: 2020, mes: 3, dia: 15 } }, perdas: [] });
+  });
+
+  it("uma data impossível: o dia (ou o mês) que não existe é recusado, com aviso", () => {
+    const fevereiro = trazida({ type: "book", title: "Livro", issued: { "date-parts": [[2019, 2, 31]] } });
+    expect(fevereiro.referencia.data).toEqual({ ano: 2019, mes: 2 });
+    expect(fevereiro.perdas).toEqual(["a data 31/2/2019 não existe: ficou sem o dia"]);
+    expect(trazida({ type: "book", title: "Livro", issued: { "date-parts": [[2020, 2, 29]] } })).toMatchObject({ referencia: { data: { ano: 2020, mes: 2, dia: 29 } }, perdas: [] });
+    const mes13 = trazida({ type: "book", title: "Livro", issued: { "date-parts": [[2019, 13, 5]] } });
+    expect(mes13.referencia.data).toEqual({ ano: 2019 });
+    expect(mes13.perdas).toEqual(["a data 5/13/2019 não existe: ficou só o ano"]);
+  });
+});
+
+// R0c-8 (B-D8 e B-D12): o nome do site e o endereço sem "https://".
+describe("o site trazido do Zotero", () => {
+  it("o nome do site (container-title) vai para o “Site ou instituição”, que a ABNT e a APA leem", () => {
+    const { referencia, perdas } = trazida({ type: "webpage", title: "Como votar", "container-title": "Portal X", author: [{ family: "Souza", given: "Ana" }] });
+    expect(referencia).toMatchObject({ tipo: "site", editora: "Portal X" });
+    expect(referencia.publicacao).toBeUndefined();
+    expect(perdas).toEqual([]);
+    // O mesmo nome nos dois campos não se repete.
+    const igual = trazida({ type: "webpage", title: "Como votar", "container-title": "Portal X", publisher: "Portal X" }).referencia;
+    expect([igual.editora, igual.publicacao, igual.semForma]).toEqual(["Portal X", undefined, undefined]);
+    // Uma editora diferente do site fica guardada com a obra, com aviso.
+    const outra = trazida({ type: "post-weblog", title: "Uma postagem", "container-title": "Blog X", publisher: "Editora Y" });
+    expect([outra.referencia.editora, outra.referencia.semForma]).toEqual(["Blog X", { publisher: "Editora Y" }]);
+    expect(outra.perdas).toEqual(["ficou guardado sem lugar no Apud: a editora"]);
+  });
+
+  it("o endereço sem “https://” é completado ao trazer, como no formulário", () => {
+    expect(trazida({ type: "webpage", title: "Censo", URL: "www.ibge.gov.br/censo" }).referencia.url).toBe("https://www.ibge.gov.br/censo");
+    expect(trazida({ type: "webpage", title: "Censo", URL: "http://ibge.gov.br" }).referencia.url).toBe("http://ibge.gov.br");
+  });
+});
+
 describe("trazer para a biblioteca sem duplicar (escolha do Francisco)", () => {
   const livro = (id: string, extra: Partial<Referencia> = {}): Referencia => ({ id, tipo: "livro", autores: [{ sobrenome: "Freud", prenomes: "Sigmund" }], titulo: "O mal-estar na civilização", data: { ano: 2011 }, ...extra });
   const naBiblioteca = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, livro("x", { isbn: "978-85-63560-00-0", chave: "freud2011" }), "2026-12-05T12:00:00.000Z", sorteio).biblioteca;

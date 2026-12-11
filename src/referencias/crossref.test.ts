@@ -40,11 +40,16 @@ describe("os quatro exemplos do Crossref", () => {
         { sobrenome: "Costa", prenomes: "Bruno" },
         { sobrenome: "Reis", prenomes: "Carla" },
       ],
-      titulo: "Supervisão no estágio em saúde mental: um estudo com Grounded Theory & diários de campo",
+      // O subtítulo separado no ": ", como nas obras do Zotero (desde a R0c-8, o mesmo caminho).
+      titulo: "Supervisão no estágio em saúde mental",
+      subtitulo: "um estudo com Grounded Theory & diários de campo",
       data: { ano: 2018, mes: 5 },
       doi: "10.1234/rpa.2018.0012",
       publicacao: { titulo: "Revista de Psicologia Aplicada", volume: "12", numero: "2" },
       paginas: "45-60",
+      // O ISSN e o idioma, que antes se perdiam (R0c-8, A-M4).
+      issn: "1234-5678",
+      idioma: "pt",
     });
     expect(avisos).toEqual([]);
   });
@@ -62,6 +67,8 @@ describe("os quatro exemplos do Crossref", () => {
       edicao: "2",
       cidade: "Rio de Janeiro",
       editora: "Editora Exemplo",
+      isbn: "9780000000002",
+      idioma: "pt",
     });
     expect(avisos).toEqual([]);
   });
@@ -79,7 +86,8 @@ describe("os quatro exemplos do Crossref", () => {
       data: { ano: 2020, mes: 3, dia: 15 },
       doi: "10.1234/cap.2020.03",
       publicacao: {
-        titulo: "Psicologia e saúde coletiva: práticas no SUS",
+        titulo: "Psicologia e saúde coletiva",
+        subtitulo: "práticas no SUS",
         organizadores: [
           { sobrenome: "Melo", prenomes: "Rui" },
           { sobrenome: "Nunes", prenomes: "Sara" },
@@ -88,6 +96,8 @@ describe("os quatro exemplos do Crossref", () => {
       cidade: "Porto Alegre",
       editora: "Artmed",
       paginas: "9-30",
+      isbn: "9780000000019",
+      idioma: "pt",
     });
     expect(avisos).toEqual([]);
   });
@@ -106,6 +116,7 @@ describe("os quatro exemplos do Crossref", () => {
       cidade: "Florianópolis",
       editora: "Universidade Exemplo",
       paginas: "15-30",
+      idioma: "pt",
     });
     expect(avisos).toEqual([]);
   });
@@ -174,7 +185,6 @@ describe("o tipo", () => {
     ["book-chapter", "capitulo"],
     ["book-section", "capitulo"],
     ["book-part", "capitulo"],
-    ["reference-entry", "capitulo"],
     ["proceedings-article", "evento"],
     ["dissertation", "tese"],
     ["report", "relatorio"],
@@ -189,22 +199,48 @@ describe("o tipo", () => {
     });
   }
 
-  it("pré-publicação (preprint) vira artigo, com aviso, e o repositório ocupa o lugar da revista", () => {
-    const { referencia, avisos } = converter(ficha({ type: "posted-content", publisher: "SciELO Preprints" }));
-    expect(referencia.tipo).toBe("artigo");
-    expect(referencia.publicacao).toEqual({ titulo: "SciELO Preprints" });
-    expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toContain("pré-publicação");
-    expect(avisos[0]).toContain("Artigo de revista");
+  // R0c-8 (A-D17 = B-D11): os tipos da 5f-1b, que antes caíam no mais parecido, com aviso.
+  it("pré-impressão (preprint) vira pré-impressão, sem aviso, com o repositório (a instituição) no lugar dele", () => {
+    const { referencia, avisos } = converter(ficha({ type: "posted-content", subtype: "preprint", publisher: "FapUNIFESP (SciELO)", institution: [{ name: "SciELO Preprints" }] }));
+    expect(referencia.tipo).toBe("pre-impressao");
+    expect(referencia.editora).toBe("SciELO Preprints");
+    expect(referencia.publicacao).toBeUndefined();
+    expect(avisos).toEqual([]);
+    expect(converter(ficha({ type: "posted-content", publisher: "PsyArXiv" })).referencia.editora).toBe("PsyArXiv");
   });
 
-  it("conjunto de dados vira site, com aviso que diz o tipo do Crossref e o escolhido", () => {
+  it("norma técnica vira norma técnica; sem autor, o órgão de normas é quem a publica", () => {
+    const { referencia, avisos } = converter(ficha({ type: "standard", title: ["Information and documentation"], publisher: "ISO", "standards-body": { name: "International Organization for Standardization", acronym: "ISO" } }));
+    expect(referencia).toMatchObject({ tipo: "norma-tecnica", editora: "ISO", autores: [{ instituicao: "International Organization for Standardization" }] });
+    expect(avisos).toEqual([]);
+  });
+
+  it("conjunto de dados vira “Programa ou conjunto de dados”, no caso do conjunto de dados, sem aviso", () => {
     const { referencia, avisos } = converter(ficha({ type: "dataset", publisher: "Repositório Aberto" }));
-    expect(referencia.tipo).toBe("site");
-    expect(referencia.editora).toBe("Repositório Aberto");
+    expect(referencia).toMatchObject({ tipo: "software-e-dados", subtipo: "conjunto de dados", editora: "Repositório Aberto" });
+    expect(avisos).toEqual([]);
+  });
+
+  it("o verbete de uma obra de referência vira verbete: da enciclopédia, ou do dicionário quando o título dela diz", () => {
+    const enciclopedia = converter(ficha({ type: "reference-entry", "container-title": ["Encyclopedia of Psychology"], page: "12-14" }));
+    expect(enciclopedia.referencia).toMatchObject({ tipo: "verbete", subtipo: "enciclopédia", publicacao: { titulo: "Encyclopedia of Psychology" }, paginas: "12-14" });
+    expect(enciclopedia.avisos).toEqual([]);
+    expect(converter(ficha({ type: "reference-entry", "container-title": ["Dicionário de Psicologia"] })).referencia.subtipo).toBe("dicionário");
+  });
+
+  it("os novos tipos abrem no formulário e voltam iguais", () => {
+    for (const type of ["posted-content", "standard", "dataset", "reference-entry"]) {
+      const { referencia } = converter(ficha({ type, publisher: "X", "container-title": ["Y"], author: [{ given: "A", family: "B" }] }));
+      expect(formularioParaReferencia(referenciaParaFormulario(referencia), { existentes: [], base: referencia }), type).toEqual({ ok: true, referencia });
+    }
+  });
+
+  it("base de dados vira conjunto de dados, com aviso que diz o tipo do Crossref e o escolhido", () => {
+    const { referencia, avisos } = converter(ficha({ type: "database", publisher: "Repositório Aberto" }));
+    expect(referencia.tipo).toBe("software-e-dados");
     expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toContain("conjunto de dados");
-    expect(avisos[0]).toContain("Site");
+    expect(avisos[0]).toContain("base de dados");
+    expect(avisos[0]).toContain("Programa ou conjunto de dados");
   });
 
   it("um tipo que o Apud nunca viu vira site, com aviso com o nome que o Crossref deu", () => {
@@ -216,7 +252,7 @@ describe("o tipo", () => {
   it("número de revista e anais inteiros caem no mais parecido, com aviso", () => {
     expect(converter(ficha({ type: "journal-issue" })).referencia.tipo).toBe("artigo");
     expect(converter(ficha({ type: "proceedings" })).referencia.tipo).toBe("livro");
-    expect(converter(ficha({ type: "standard" })).referencia.tipo).toBe("relatorio");
+    expect(converter(ficha({ type: "standard-series" })).referencia.tipo).toBe("norma-tecnica");
     expect(converter(ficha({ type: "proceedings" })).avisos).toHaveLength(1);
   });
 
@@ -376,12 +412,13 @@ describe("título", () => {
 
   it("o título que chega com HTML sai limpo na referência", () => {
     const { referencia } = converter(ficha({ title: ["Sobre o <i>self</i> &amp; o outro: <sup>uma</sup> revisão"] }));
-    expect(referencia.titulo).toBe("Sobre o self & o outro: uma revisão");
+    expect([referencia.titulo, referencia.subtitulo]).toEqual(["Sobre o self & o outro", "uma revisão"]);
   });
 
   it("subtítulo do Crossref vai para o subtítulo; se já está dentro do título, não repete", () => {
     expect(converter(ficha({ title: ["Psicologia"], subtitle: ["uma introdução"] })).referencia.subtitulo).toBe("uma introdução");
-    expect(converter(ficha({ title: ["Psicologia: uma introdução"], subtitle: ["Uma introdução"] })).referencia.subtitulo).toBeUndefined();
+    const repetido = converter(ficha({ title: ["Psicologia: uma introdução"], subtitle: ["Uma introdução"] })).referencia;
+    expect([repetido.titulo, repetido.subtitulo]).toEqual(["Psicologia", "uma introdução"]);
   });
 
   it("título em lista: usa o primeiro que não está vazio", () => {
@@ -431,10 +468,42 @@ describe("data", () => {
   });
 
   it("datas estragadas viram 'sem data', sem quebrar", () => {
-    for (const issued of [null, {}, { "date-parts": [] }, { "date-parts": [["2019"]] }, { "date-parts": [[0]] }, { "date-parts": "2019" }, { "date-parts": [[1.5]] }]) {
+    for (const issued of [null, {}, { "date-parts": [] }, { "date-parts": [[0]] }, { "date-parts": "2019" }, { "date-parts": [[1.5]] }]) {
       const { referencia } = converter(ficha({ issued }));
       expect(referencia.data, JSON.stringify(issued)).toBeUndefined();
     }
+  });
+});
+
+// R0c-8 (A-M4): o Crossref passa pelo mesmo caminho do CSL-JSON, e o que ele traz não se perde.
+describe("o que o Crossref traz e antes se perdia", () => {
+  it("o ISBN do livro, o ISSN da revista, o idioma e o resumo (sem a marcação JATS)", () => {
+    const livro = converter(ficha({ type: "book", ISBN: ["9788535914849", "9788535900000"], language: "pt", abstract: "<jats:p>Um <jats:italic>resumo</jats:italic> curto.</jats:p>" })).referencia;
+    expect(livro).toMatchObject({ isbn: "9788535914849", idioma: "pt", resumo: "Um resumo curto." });
+    const artigo = converter(ficha({ ISSN: ["1413-389X", "1678-7153"], "container-title": ["Psicologia em Estudo"] })).referencia;
+    expect(artigo.issn).toBe("1413-389X");
+  });
+
+  it("o endereço do Crossref é o próprio link do DOI: fica só o DOI", () => {
+    const { referencia } = converter(ficha({ URL: "https://doi.org/10.1234/teste" }));
+    expect(referencia.doi).toBe("10.1234/teste");
+    expect(referencia.url).toBeUndefined();
+  });
+
+  it("a data com o dia que não existe: fica o mês e o ano, com aviso", () => {
+    const { referencia, avisos } = converter(ficha({ issued: { "date-parts": [[2019, 2, 30]] } }));
+    expect(referencia.data).toEqual({ ano: 2019, mes: 2 });
+    expect(avisos).toEqual(["A data 30/2/2019 não existe: ficou sem o dia."]);
+  });
+
+  it("o ano escrito como texto nas partes da data é lido", () => {
+    expect(converter(ficha({ issued: { "date-parts": [["2019"]] } })).referencia.data).toEqual({ ano: 2019 });
+  });
+
+  it("nenhum dos campos de controle do Crossref fica guardado com a obra", () => {
+    const { referencia, avisos } = converter(exemplo("artigo"));
+    expect(referencia.semForma).toBeUndefined();
+    expect(avisos).toEqual([]);
   });
 });
 
