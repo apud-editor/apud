@@ -25,6 +25,13 @@ const POR_IDIOMA: Record<string, AspasDoIdioma> = {
 const aspasDoIdioma = (idioma: string | undefined) => POR_IDIOMA[(idioma ?? "").split(/[-_]/)[0].toLowerCase()] ?? CURVAS;
 
 /**
+ * Um texto que é um parágrafo inteiro (a linha da capa, o título do resumo, o
+ * título no cabeçalho) com as aspas curvas do idioma (R0c-6, A-D12): fora do
+ * texto, o Word também as troca, como o Typst no PDF.
+ */
+export const comAspasCurvas = (texto: string, idioma: string | undefined): string => new TrocaDeAspas().trocar(texto, idioma);
+
+/**
  * Troca as aspas retas de um parágrafo, pedaço a pedaço: guarda as aspas
  * abertas e a letra de antes, porque o pedaço seguinte (uma citação, um trecho
  * em itálico) continua o mesmo parágrafo.

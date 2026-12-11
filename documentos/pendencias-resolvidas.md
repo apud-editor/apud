@@ -487,3 +487,11 @@ Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`)
 - **A-D8, várias páginas na APA:** "pp." também com vírgula e "&" ("pp. 3, 7"), e a meia-risca em todos os intervalos ("pp. 10–15, 20"; APA 7, 8.13). Na ABNT, sempre "p.".
 - **B-D10, o et al. no lugar de um nome só:** quando sobra um nome depois dos que diferenciam, entram todos: "(Souza, Dias, & Rocha, 2019)" (APA 7, 8.18).
 - **A-S2, o localizador só com espaços:** confirmada no motor ("(Silva, 2020, p.)"), mas a janela da citação não deixa passar (ela tira os espaços); só um arquivo escrito à mão chegaria lá. O motor agora não escreve o rótulo sem o valor.
+
+## Resolvidas na R0c-6, o Word (11/12/2026)
+Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`). O detalhe está em `documentos/estado/R0c-6.md`.
+- **A-D9, a tabela de 14 colunas ou mais que impedia o .docx:** na largura do texto, sem lugar para 3 em em cada coluna, todas ficam iguais; e nenhuma coluna fica abaixo do piso que a largura de partida já tinha (três vezes o respiro da célula), também na largura do conteúdo. As tabelas de hoje saem iguais.
+- **A saída de A-D10 e B-D13, os caracteres de controle no .docx:** um filtro só, no fim da montagem (`semCaracteresInvalidos`, `src/word/pos.ts`), em todas as partes de texto do arquivo e com a regra da entrada da R0c-1: a quebra manual do Word vira espaço, como no PDF, e os outros somem. Conferido com o `xmllint`. A cópia de `noXml` em `pos.ts` saiu.
+- **A-D12, as aspas diferentes no PDF e no Word:** retas viram curvas em todo lugar. No PDF, a referência escrita à mão (o citeproc já curvava os campos da obra) passa as aspas ao Typst (`#smartquote`), na lista, no bloco "Referência da obra" e nas notas; no Word, a capa, a folha de rosto, a página de título, a epígrafe, o resumo, a errata, o título repetido e o título no cabeçalho passam pela mesma `TrocaDeAspas` do texto (`comAspasCurvas`). As aspas do índice remissivo do Word ficaram para a R0c-11.
+- **B-6.4, o comentário velho de `src/word/numeracao.ts`:** aponta para o teste certo, em `src/word/word.test.ts`.
+- **O documento da reforma fora do repositório** (ficou da R0c-1 e da R0c-3): está em `documentos/consulta/reforma-ux-ui.md`, e a decisão 39 e o `documentos/LEIA-ME.md` apontam para ele.

@@ -129,6 +129,8 @@ export function textoDoPdf(codigo: string): string {
   // O trecho em outro idioma (3n-3b): {fr: o trecho}, com a região quando há ({pt-BR: …}).
   s = s.replace(/#text\(lang: "([a-z]+)"(?:, region: "([A-Z]+)")?\)\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, (_, lang: string, regiao: string | undefined, dentro: string) => `{${lang}${regiao ? "-" + regiao : ""}: ${dentro}}`);
   s = s.replace(/#emph\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "*$1*").replace(/#strong\[((?:[^\[\]]|\[[^\]]*\])*)\]/g, "**$1**");
+  // A aspa do Typst na lista de referências (R0c-6): como a aspa reta do texto, que o Typst curva.
+  s = s.replace(/#smartquote\(double: true\)/g, '\\"').replace(/#smartquote\(double: false\)/g, "'");
   s = s.replace(/#"((?:[^"\\]|\\.)*)"/g, (_, t: string) => t.replace(/\\(.)/g, "$1"));
   s = s.replace(/\*#"/g, "*");
   s = s.replace(/\\(.)/g, "$1");
@@ -626,10 +628,10 @@ export function textoDoWord(partes: PartesDoDocx, idioma = "pt-BR"): string {
  * - o número de outra nota no "ref." ("{o número da nota 1}"): no Word, o
  *   resultado do campo NOTEREF;
  * - as aspas do trecho em outro idioma (o "…" do Typst, que sai nas aspas da
- *   língua): o Word as escreve (« … »).
+ *   língua): o Word as escreve (« … »); e o apóstrofo, que o Word escreve curvo.
  */
 export function wordConfereComOPdf(pdf: string, word: string): boolean {
-  const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/"/g, `(?:["“”]|«\\s?|\\s?»)`);
+  const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/"/g, `(?:["“”]|«\\s?|\\s?»)`).replace(/'/g, "['‘’]");
   const partes = pdf.split(/(\[nota: (?:(?!\| em outra página: )[^\]])*? \| em outra página: [^\]]*\]|\{o número da nota \d+\})/);
   const regra = partes
     .map((t, i) => {

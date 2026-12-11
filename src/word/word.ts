@@ -119,7 +119,7 @@ import {
 } from "../modelos/ilustracoes";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { semEspaco } from "../modelos/valores";
-import { TrocaDeAspas } from "../percurso/aspas";
+import { comAspasCurvas, TrocaDeAspas } from "../percurso/aspas";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
 import {
   blocosDentroDeParte,
@@ -431,6 +431,7 @@ function montar(
     imagens: new Map(imagensDoTrabalho(doc, modelo).map((im) => [im.id, im])),
     marcas,
     numeros,
+    idioma: doc.dados.idioma,
     ...(como.abertura ? { espacos: como.abertura.espacos } : {}),
   };
   // As figuras e as tabelas (6b-2a, ilustracoes.ts).
@@ -769,7 +770,7 @@ function montar(
   // APA: o título do trabalho se repete no começo do texto, como no PDF (decisão 19; até a 6c, o Word não o escrevia).
   // O estilo do título de nível 1, sem número e fora do sumário (o nível de tópico do texto, como os títulos das partes).
   const repetido = tituloRepetido(modelo, doc);
-  if (repetido?.sai) por({ style: ESTILOS.titulo(1), numbering: false, outlineLevel: 9, children: [new TextRun(repetido.texto)] });
+  if (repetido?.sai) por({ style: ESTILOS.titulo(1), numbering: false, outlineLevel: 9, children: [new TextRun(comAspasCurvas(repetido.texto, doc.dados.idioma))] });
 
   for (let i = 0; i < doc.blocos.length; i++) {
     const b = doc.blocos[i];
@@ -815,7 +816,7 @@ function montar(
             cortar(
               impar ? "impar" : "continua",
               comTituloDaSecao
-                ? { campo: textoDoTitulo(b.trechos) }
+                ? { campo: textoDoTitulo(b.trechos, doc.dados.idioma) }
                 : undefined,
               false,
               true,
@@ -1337,7 +1338,7 @@ function montar(
       ],
     };
     const textoDaSecao = comTitulo
-      ? `${rotulo}${f.tituloNaLinhaDeBaixo ? " " : f.separador}${textoDoTitulo(b.trechos)}`
+      ? `${rotulo}${f.tituloNaLinhaDeBaixo ? " " : f.separador}${textoDoTitulo(b.trechos, doc.dados.idioma)}`
       : rotulo;
     const folha = letra === "A" ? f.folhaQueSepara : null;
     if (!folha) {
@@ -1514,13 +1515,16 @@ const MARCAS_PROPRIAS = new WeakMap<Document, string[]>();
 const ITENS_DAS_LISTAS = new WeakMap<Document, ItemDaLista[]>();
 
 /** O texto de um título, sem as notas (o resultado do campo do título da seção, como o PDF o mostra). */
-function textoDoTitulo(trechos: Trecho[]): string {
-  return trechos
-    .filter(ehTexto)
-    .map((t) => t.texto)
-    .join("")
-    .replace(/\s+/g, " ")
-    .trim();
+function textoDoTitulo(trechos: Trecho[], idioma: string): string {
+  return comAspasCurvas(
+    trechos
+      .filter(ehTexto)
+      .map((t) => t.texto)
+      .join("")
+      .replace(/\s+/g, " ")
+      .trim(),
+    idioma,
+  );
 }
 
 /** O que vale para o cabeçalho de todas as seções: o título curto, o sobrenome (MLA), a imagem de fundo. */
@@ -1534,7 +1538,7 @@ function paginaDoWord(doc: Documento, forma: FormaResolvida): PaginaDoWord {
   return {
     forma,
     curto: cabecalhoComTituloCurto(forma.modelo, doc.dados)
-      ? tituloCurtoDoTrabalho(doc.dados).texto
+      ? comAspasCurvas(tituloCurtoDoTrabalho(doc.dados).texto, doc.dados.idioma)
       : "",
     sobrenome: sobrenomeNoCabecalho(
       forma.modelo,
