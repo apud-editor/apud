@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -18,4 +19,8 @@ export default defineConfig({
     port: 1420,
     strictPort: true,
   },
+  // Os testes do Word, do PDF e do trazer levam de 1 a 3 s sozinhos e passavam dos 5 s do vitest com a máquina
+  // ocupada (o GitHub tem menos processador): falhas falsas (R0c-1; A-A2 = B-6.5). Os arquivos que pedem mais
+  // (vi.setConfig) continuam com o deles.
+  test: { testTimeout: 30_000 },
 });

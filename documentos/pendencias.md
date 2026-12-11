@@ -40,6 +40,86 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 8. **O modo foco e a contagem, vistos no uso** (17c): o esmaecer é por bloco de cima (uma tabela ou uma lista longa é um bloco só); ver se faz falta por parágrafo dentro da lista. A janela da contagem não separa as palavras da Abertura (só os resumos). Ver se faz falta contar as palavras de um "só este".
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
+## R0c, as correções da revisão do motor
+Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1 e a R0c-2 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
+
+**R0c-3, a mesma obra e a biblioteca (Opus):**
+- **B-D3:** a regra de "mesma obra" junta obras diferentes (dois trabalhos dos mesmos anais, pelo ISBN).
+- **A-D2 = B-D6:** trazer uma obra que já está na biblioteca não a liga ao trabalho (vem desmarcada e, sem marcar, não entra).
+- **A-M1:** para cada obra trazida, o Apud recalcula as marcas de todas as obras da biblioteca.
+- **B-M7:** duas regras de "mesma obra", uma frouxa demais e uma que exige dados iguais.
+- **B-D2:** "manter a versão deste trabalho" iguala a revisão da cópia à da biblioteca, e a escolha se perde na próxima vez.
+- **A obra repetida desmarcada sem explicação na gaveta (A-10 = B-10).**
+
+**R0c-4, gravar sem perder (Opus):**
+- **B-D4:** nada impede abrir o Apud duas vezes, e as duas janelas gravam o trabalho e a biblioteca uma por cima da outra.
+- **B-D5:** se gravar a biblioteca falha (OneDrive segurando, disco cheio), o Apud só tenta de novo na próxima mudança, e ao fechar a janela pode perder.
+- **B-D20:** um .apud das versões 5 a 8 com a cópia do modelo estragada lança erro em vez de dizer "arquivo estragado" (e derruba a lista do Painel).
+- **B-M4:** a conversão de um trabalho antigo substitui o arquivo antigo na primeira gravação, sem cópia.
+- **O primeiro passo de B-M3:** cada gravação automática monta o arquivo inteiro, com as imagens em base64. (A R0c-1 guardou quais imagens já foram conferidas, e a releitura não ficou mais pesada; o arquivo inteiro continua sendo montado a cada vez.)
+
+**R0c-5, as citações (Opus):**
+- **A-D5 = B-D9:** obras sem autor do mesmo ano ganham letras (2019a, 2019b) sem precisar.
+- **A-D6:** no sistema de notas, "Id." aparece entre duas obras diferentes sem autor.
+- **A-D7:** com vários anos do mesmo autor, os anos se ordenam como texto (o "s.d." no lugar errado na APA).
+- **A-D8:** na APA, só um intervalo simples ("5-9") conta como várias páginas ("3, 7" sai "p." e não "pp.").
+- **B-D10:** na APA, duas obras de 2019 com 3 autores começando por Souza dão "(Souza, Dias, et al., 2019)" com o "et al." no lugar errado.
+- **A-M5:** três definições de "mesmo autor" (a causa de A-D5 e A-D6).
+- **A-S2:** um localizador só com espaços dá "(2020, p.)"; ver se a janela da citação deixa passar.
+
+**R0c-6, o Word (Sonnet):**
+- **A-D9:** uma tabela de 14 colunas ou mais faz a largura da primeira coluna ficar negativa, e o .docx não abre.
+- **A saída de A-D10 e B-D13:** um caractere de controle que chegue ao .docx (no texto, nas faixas, na Abertura e na lista de ilustrações) o torna inválido. A R0c-1 já tirou esses caracteres na entrada (o colar, o .txt e os campos); falta a rede de segurança na saída do Word.
+- **A-D12:** as aspas retas digitadas saem retas no PDF e curvas no Word (na lista de referências e na Abertura).
+- **O comentário velho em `src/word/numeracao.ts` (B-6.4):** cita um `numeracao.test.ts` que não existe (a conferência está em `src/word/word.test.ts`).
+
+**R0c-7, uma montagem só (Opus):**
+- **A-D21:** a montagem das citações e da lista existe duas vezes, e a que o PDF, a Prévia e a lista do editor usam (`lista-no-worker.ts`) não tem teste.
+- **A-M6:** as duas montagens (a do PDF e a do Word) viram uma.
+- **A-M7:** a lista dos estilos do próprio Apud está escrita duas vezes, sem teste que as compare.
+- **A-M8:** os conjuntos de tipos de obra escritos como texto solto, sem o tipo.
+
+**R0c-8, as obras que entram de fora (Opus):**
+- **A-D17 = B-D11, com A-M4:** a tabela de tipos do Crossref ficou para trás (a pré-publicação vira artigo, a norma vira relatório…), e o mapa do Crossref não guarda o ISBN, o ISSN, o endereço nem o idioma.
+- **B-D8:** num site trazido do Zotero, o nome do site vai para a "publicação", e a ABNT lê o "Site ou instituição".
+- **A-D14:** no CSL-JSON, um autor ou uma data escritos como texto somem sem aviso.
+- **A-D15:** a última obra de um .ris sem o "ER" do fim some sem aviso.
+- **A-D16 = B-S3:** se uma obra do meio do .ris falha, as posições se desalinham, e o caso "vídeo" pode ir para a obra errada.
+- **A-D18:** uma obra com chave aberta sem fechar faz o .bib inteiro ser recusado, sem dizer qual obra.
+- **O endereço sem "https://" no trazer (B-D12).**
+- **A-S4:** o leitor de páginas, atrás de um proxy, confere menos e aceita alguns endereços IPv6 especiais.
+
+**R0c-9, os textos que entram (Sonnet):**
+- **A-D13:** o símbolo inserido pelo Word (`w:sym`: α, °) some sem aviso ao trazer o .docx.
+- **A-D19:** o .docx e o .odt são abertos por inteiro na memória, sem limite.
+- **A-D20:** um cabeçalho YAML pequeno, com apelidos aninhados, trava a tela 2,6 s.
+- **A-M10:** os formatos de obras listados em 5 lugares, em 3 arquivos (um deles no Rust).
+- **A-S5:** a "bomba de entidades" num .docx, no leitor de XML do WebView2.
+- **A-S6:** o leitor de .docx reconhece as marcas pelo prefixo `w:` e não pelo namespace.
+- **A-S7:** trazer um .docx grande roda na mesma linha da tela e pode travá-la.
+
+**R0c-10, o Markdown (Sonnet):**
+- **A-D11:** escapes que faltam (o endereço solto, o `&copy;`, o parágrafo que começa com um número e ponto…).
+- **B-D14:** uma nota de rodapé no título de uma figura sai duas vezes.
+- **B-D15:** no jeito "Para o Pandoc", a lista de referências do Apud vai dentro do bloco `refs`, ao contrário do que o comentário e o registro da 6d dizem.
+- **B-D16:** um parágrafo que começa com 4 espaços ou um tab vira bloco de código.
+- **A-S3:** no modo do Pandoc, o texto de antes e de depois da citação vai sem escape.
+- **B-S4:** `markdownTemCitacoes` só olha o texto, não a Abertura.
+
+**R0c-11, o sumário, o índice e o conversor (Opus):**
+- **A-M2 = B-M1:** cada linha do sumário (e das listas de ilustrações) mede de novo o número de todos os títulos.
+- **B-D17:** a coluna do número no sumário tem a largura do maior número de todos os títulos, mesmo os que o sumário não mostra.
+- **B-D18:** um termo marcado no título de um apêndice ou anexo não entra no índice.
+- **B-S2:** se o processo paralelo do Typst morrer depois de pronto, a abelha da Prévia ou da exportação fica girando para sempre.
+- **B-S6:** "… etc. (Silva, 2019)" no fim de uma citação longa pode perder o ponto da abreviatura.
+- **A-S8:** uma nota cujo texto comece com o caractere U+E000 pararia o PDF.
+
+**R0c-12, a janela que não para e o Painel (Opus):**
+- **B-D19:** os comandos de arquivo do Rust rodam no fio principal da janela, que fica parada enquanto gravam.
+- **B-M2:** a lista de trabalhos lê o arquivo inteiro de todos os trabalhos, com as imagens.
+- **Apagar um trabalho** (percepção 11 do Francisco, 10/12/2026).
+- **O título repetido que não mostra que foi selecionado** (percepção 9).
+
 ## Depois da V2
 1. **O modelo de MLA** (3k-1b e 5d-3):
    - a ordem das peças da página de título é fixa (`ORDEM_DA_PAGINA_DE_TITULO`, src/forma/pecas.ts), com o título primeiro. O MLA pede nome, professor, disciplina e data, à esquerda, e o título depois. O modelo vai precisar que a ordem venha dele, e o "espaço antes" do título em zero;
@@ -58,6 +138,13 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
    - **o voo da abelha da citação à lista de referências** (decisão 36; escolha do Francisco, 02/12/2026). A lista como texto no editor já existe desde a 5d-2; falta o movimento, e o Francisco ainda decide se ele funciona;
    - **o progresso das seções em células do favo** (ideia do kit da marca);
    - **o protótipo ainda tem o logo, o ícone e as animações antigos.** Atualizar só se o Francisco quiser.
+   - **o que a revisão do motor (R0b) deixou para a reforma** (os códigos são os de `documentos/revisao/`; ver o grupo "R0c", acima):
+     - **colar levando a obra** (A-M11 = B-M6): a citação copiada leva só o código da obra; colada em outro trabalho onde a obra não está, hoje entra como o texto que mostrava (R0c-1). A reforma decide levar a obra junto;
+     - **tudo como bloco no formato** (A-M12): a Abertura (com o sumário) e o título repetido não são blocos do texto, e têm conferência própria;
+     - **quem manda, a biblioteca ou a cópia do trabalho** (B-M8): cada .apud guarda uma cópia de cada obra ligada à biblioteca por revisão. **Decidir com o Francisco antes da etapa 3;**
+     - **as imagens fora do texto do .apud, num pacote** (o segundo passo de B-M3): hoje cada gravação monta o arquivo inteiro, com as imagens em base64;
+     - **o Vancouver e o IEEE em "Modelo", e os modelos do Apud que herdam da ABNT** (A-A5 = B-6.1 e A-M9; percepção 10 do Francisco). Não é defeito: é a decisão 16. Um modelo do Apud só aparece se herdar direto do Em branco;
+     - **a CSP da janela** (A-A3 = B-6.3): uma regra de segurança de conteúdo (`"csp": null` em `src-tauri/tauri.conf.json`), como segunda tranca. A primeira, o link só para http, https e mailto, entrou na R0c-1.
 9. **Ideias novas que saíram do Polimento (decisão 39, 07/12/2026)** (plano, "Ideias novas que saíram do Polimento"):
    - **"ir até a citação" não existe** (14c): nem a gaveta nem o cartão da obra levam à citação. Quando existir, a citação de uma nota de rodapé leva ao número da nota e abre a janela dela (escolha do Francisco, 07/12/2026);
    - **escrever a nota de rodapé no pé da página, dentro do editor** (pedido na 14c), em vez da janela da nota;
@@ -295,3 +382,8 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
 39. **O reconhecimento da 16f** (o passo a passo está em `documentos/estado/16f.md` e `documentos/estado/16f-2.md`): abrir um trabalho antigo seu, sem estilos, pelo "A partir de um arquivo…" e conferir as sugestões; colar de um trabalho seu no Word um trecho com um título só em negrito e uma citação "(Autor, ano)" de uma obra da biblioteca, abrir "Ver o que não veio" e confirmar as duas sugestões; colar um trecho do Word dentro de uma nota e num texto da Abertura (a dedicatória, o resumo).
 40. **A contagem, o modo foco e o menu Exibir da 17c** (o passo a passo está em `documentos/estado/17c.md`): comparar a contagem de um trabalho seu com a do Word (sem a Abertura e sem as referências); selecionar um parágrafo e ver "N de M palavras"; entrar e sair do modo foco (Alt+M, Esc); abrir a Prévia pelo menu Exibir; conferir que Alt+E mexe só na Estrutura e Alt+X abre o Exportar.
 41. **A moldura parada da R0a** (o passo a passo está em `documentos/estado/R0a.md`): com o touchpad e com a roda do mouse, rolar sobre o cabeçalho do Painel, sobre o cabeçalho e os menus do editor e dentro do painel de Referências, e ver que nada da moldura se mexe (o cabeçalho não sobe, nenhuma barra de rolagem aparece na borda da janela e o conteúdo não desliza para o lado); rolar a lista do Painel e o texto até o fim, e continuar a roda além do fim; abrir o menu Inserir e descer com as setas; apertar Tab no painel de Referências até o campo de busca. Repetir com o zoom do Windows em 125% e em 150%.
+42. **O copiar e colar da R0c-1** (o passo a passo está em `documentos/estado/R0c-1.md`; é também a suspeita A-S1 da revisão do motor):
+    - copiar um parágrafo com uma citação e uma nota de rodapé e colar com Ctrl+V e com Editar › Colar no mesmo trabalho: a citação e a nota voltam como eram (a citação sublinhada, a janelinha abre);
+    - colar o mesmo parágrafo em outro trabalho, que não tem a obra: entra o texto que a citação mostrava ("(Silva, 2019, p. 5)"), e não "[citação]" nem "(referência apagada)";
+    - colar o mesmo parágrafo no Word: sai o texto da citação na norma, sem "[citação]";
+    - copiar do Word um texto com uma quebra manual de linha (Shift+Enter no Word) e colar com Ctrl+Shift+V: a quebra separa as linhas como um Enter (numa célula de tabela, vira um espaço), sem caractere estranho.

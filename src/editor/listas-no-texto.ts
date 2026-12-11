@@ -122,6 +122,18 @@ export class ListasNoTexto extends EventTarget {
     return this.pronta.blocos[ordemDoBloco(this.editor.state.doc, pos)];
   }
 
+  /** O que o processador montou para o bloco que é o nó `no` (o copiar só tem o nó; R0c-1). */
+  doNo(no: NoPM) {
+    if (!this.editor || !this.pronta) return undefined;
+    let n = -1;
+    let achado = -1;
+    this.editor.state.doc.forEach((filho) => {
+      if (filho.type.name === NO_DA_LISTA_DE_REFERENCIAS) n++;
+      if (filho === no) achado = n;
+    });
+    return achado < 0 ? undefined : this.pronta.blocos[achado];
+  }
+
   /** Refaz as listas daqui a um tempo; pedidos seguidos viram um só. */
   agendar(ms = PAUSA_DAS_LISTAS_MS) {
     clearTimeout(this.espera);

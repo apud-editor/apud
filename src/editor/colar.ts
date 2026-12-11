@@ -33,6 +33,7 @@ import { formatoPelosBytes, type ImagemDeFora } from "../trazer/texto/forma";
 import { armazenamento } from "../arquivos/armazenamento";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import { colagemDoApud } from "./citar";
+import { semControles } from "../documento/texto-limpo";
 import { colarNaGrade, cursorNaGrade, planilhaColada, tabelaDaPlanilha } from "./ilustracoes";
 import { lerImagemDoArquivo, tipoDoFormato, type ImagensNoEditor } from "./imagens";
 
@@ -221,10 +222,12 @@ export function reconhecerNoColado(t: TextoTrazido, sel: Selection, ctx: Context
   return { ...r, pistas: undefined, conferencia: { ...r.conferencia, sugestoes: r.conferencia.sugestoes.filter(cabe) } };
 }
 
-/** Divide o texto colado em parágrafos: cada quebra de linha é um parágrafo novo. */
+/**
+ * Divide o texto colado em parágrafos: cada quebra de linha é um parágrafo novo, também a quebra manual do
+ * Word (`\v`). Os outros caracteres de controle somem (R0c-1).
+ */
 export function paragrafosColados(texto: string): string[] {
-  return texto
-    .replace(/\r\n?/g, "\n")
+  return semControles(texto.replace(/\r\n?/g, "\n"), "\n")
     .split("\n")
     .map((l) => l.replace(/[\t\u00a0 ]+/g, " ").replace(/ {2,}/g, " ").trim())
     .filter(Boolean);

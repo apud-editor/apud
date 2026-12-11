@@ -38,6 +38,7 @@ import { aoApertarEnter, aoDigitar } from "./localizador-digitado";
 import { ControleDoReconhecimento, reconhecerCitacaoEscrita } from "./reconhecer";
 import { citacaoSelecionada } from "./citar";
 import { colarDoApud, type ColagemComSugestoes } from "./colar";
+import { citacaoColada, listaNoHtml, pedacosNoHtml, pedacosQueSaem, textoQueSai } from "./copiar-e-colar";
 import type { ContextoDoReconhecimento } from "../trazer/texto/reconhecer";
 import type { Conferencia } from "../trazer/texto/tradutor";
 import { nosDaFase3, type ControlesDosNos } from "./nos";
@@ -511,8 +512,10 @@ function listaDeReferenciasNoEditor(aparencia: AparenciaDaNorma, listas: ListasN
     parseHTML() {
       return [{ tag: "div[data-lista-de-referencias]" }];
     },
-    renderHTML() {
-      return ["div", { "data-lista-de-referencias": "", class: "lista-referencias" }];
+    // Ao copiar, as referências vão escritas, como o bloco as mostra (R0c-1, A-D4); colada de volta no Apud, é o bloco.
+    renderHTML({ node }) {
+      const titulo = listas.pronta?.tituloDasConsultadas ?? "";
+      return ["div", { "data-lista-de-referencias": "", class: "lista-referencias" }, ...listaNoHtml(listas.doNo(node), node.attrs, aparencia.rotuloDasReferencias, titulo)];
     },
     addNodeView() {
       return ({ node, getPos }) => {
@@ -599,28 +602,25 @@ export function citacaoNoEditor(
       return {
         dados: {
           default: null,
-          parseHTML: (el) => {
-            try {
-              return JSON.parse(el.getAttribute("data-citacao") ?? "null");
-            } catch {
-              return null;
-            }
-          },
+          parseHTML: (el) => citacaoColada(el.getAttribute("data-citacao"), citacoes.obrasDoTrabalho()),
           renderHTML: (attrs) => ({ "data-citacao": JSON.stringify(attrs.dados) }),
         },
       };
     },
     parseHTML() {
-      return [{ tag: "span[data-citacao]" }];
+      // R0c-1 (A-D1): os dados colados passam pela conferência do arquivo e, em outro trabalho, as obras têm de
+      // estar nele. O que não passa não vira citação: entra o texto de dentro, o que a citação mostrava.
+      return [{ tag: "span[data-citacao]", getAttrs: (el) => (citacaoColada(el.getAttribute("data-citacao"), citacoes.obrasDoTrabalho()) ? null : false) }];
     },
+    // Ao copiar para fora do Apud, a citação vai escrita na norma, no HTML (R0c-1, A-D4) e no texto simples.
+    // A nota do Apud (14d) não vai junto: fora do Apud, o número dela não teria nota; a que sai no lugar, vai.
     renderHTML({ node, HTMLAttributes }) {
-      return ["span", { ...HTMLAttributes, class: "citacao" }, node.attrs.dados ? descrever(node.attrs.dados) : ""];
+      const m = citacoes.textoDe(node);
+      return ["span", { ...HTMLAttributes, class: "citacao" }, ...(m ? pedacosNoHtml(pedacosQueSaem(m)) : [node.attrs.dados ? descrever(node.attrs.dados) : ""])];
     },
-    // Ao copiar para fora do Apud, a citação vai escrita na norma.
     renderText({ node }) {
       const m = citacoes.textoDe(node);
-      // A nota do Apud (14d) não vai junto: fora do Apud, o número dela não teria nota; a que sai no lugar, vai.
-      if (m) return [...m.pedacos, ...(m.nota && m.nota.numero === undefined ? pedacosDaNota(m.nota) : [])].map((p) => p.texto).join("");
+      if (m) return textoQueSai(m);
       return node.attrs.dados ? descrever(node.attrs.dados) : "";
     },
     addKeyboardShortcuts() {

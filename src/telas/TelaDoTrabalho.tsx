@@ -23,7 +23,7 @@ import { lojaDeEsqueletos, useEsqueletos } from "./esqueletos-disponiveis";
 import Janela from "./Janela";
 import { armazenamento, nomeDoDocx, nomeDoMarkdown, nomeDoPdf, nomeDoPdfa, nomeDoZipDoMarkdown, rodandoNoPrograma } from "../arquivos/armazenamento";
 import { motorDoWord } from "../word/motor-do-word";
-import { escreverArquivo, type Trabalho } from "../arquivos/formato";
+import { escreverConferido, type Trabalho } from "../arquivos/formato";
 import { SalvamentoAutomatico, type SituacaoDoSalvamento } from "../arquivos/salvamento";
 import { registrarAntesDeSair } from "./sair";
 import { lembrarPasta } from "./pastas";
@@ -482,20 +482,26 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   const [trocaDeNorma, setTrocaDeNorma] = useState<PerguntaDaTroca | null>(null);
   const manterDepoisDaTroca = useCallback(() => setTrocaDeNorma(null), []);
 
+  // As imagens já lidas de volta numa gravação: a leitura de volta não relê o texto delas a cada pausa (R0c-1).
+  const imagensConferidas = useMemo(() => new WeakSet<Imagem>(), []);
   const salvamento = useMemo(
     () =>
       new SalvamentoAutomatico({
         armazenamento: edicao ? semGravar(armazenamento) : armazenamento,
         arquivo,
+        // Lido de volta antes de gravar (R0c-1, A-M3): o que não abriria não vai por cima do arquivo.
         conteudo: () =>
-          escreverArquivo({
-            ...trabalho,
-            nome: nomeSalvo.current,
-            modificadoEm: new Date().toISOString(),
-            modelo: modeloAtual.current,
-            ajustes: ajustes.current,
-            documento: lerDocumento.current(),
-          }),
+          escreverConferido(
+            {
+              ...trabalho,
+              nome: nomeSalvo.current,
+              modificadoEm: new Date().toISOString(),
+              modelo: modeloAtual.current,
+              ajustes: ajustes.current,
+              documento: lerDocumento.current(),
+            },
+            imagensConferidas,
+          ),
       }),
     // Um salvamento por trabalho aberto.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -503,7 +509,11 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
   );
 
   useEffect(() => {
-    const parar = salvamento.ouvir(setSituacao);
+    const parar = salvamento.ouvir((s) => {
+      setSituacao(s);
+      // O texto não abriria de novo (R0c-1): tentar de novo sozinho não resolve, então a faixa diz por quê.
+      if (s.tipo === "erro" && s.naoAbriria) setProblema((antes) => antes ?? `Não consegui salvar: ${s.mensagem}. O arquivo de antes continua como estava.`);
+    });
     // Ao fechar o programa: grava o que faltar. Se não conseguir, não deixa fechar sem avisar.
     // (O documento de exemplo do Editor de modelo não é gravado: quem pergunta é o editor.)
     const desregistrar = edicao ? () => {} : registrarAntesDeSair(async () => {
