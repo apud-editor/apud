@@ -6,7 +6,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
 import { pedidoDaProva, pedidoDoCaso, type Pedido } from "../../scripts/word-lib";
-import type { Documento, Errata, Resumo, Tabela, TrechoDeTexto } from "../documento/modelo";
+import type { Documento, Errata, Resumo, Tabela, TrechoDeNota, TrechoDeTexto } from "../documento/modelo";
 import type { ModeloResolvido } from "../modelos/tipos";
 import { documentoParaWordComLista } from "./com-lista";
 import { semCaracteresInvalidos } from "./pos";
@@ -81,7 +81,7 @@ describe("os caracteres de controle no .docx (a saída de A-D10 e B-D13)", () =>
     const doc = p.doc;
     const paragrafo = doc.blocos.find((b) => b.tipo === "paragrafo")!;
     if (paragrafo.tipo !== "paragrafo") throw new Error("sem parágrafo");
-    paragrafo.trechos.push({ texto: sujo(" Texto") }, { nota: { trechos: trechoSujo("Nota") } } as TrechoDeTexto);
+    paragrafo.trechos.push({ texto: sujo(" Texto") }, { nota: { trechos: trechoSujo("Nota") } } satisfies TrechoDeNota);
     const figura = doc.blocos.find((b) => b.tipo === "figura")!;
     if (figura.tipo !== "figura") throw new Error("sem figura");
     figura.titulo = trechoSujo("Figura");
