@@ -41,7 +41,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## R0c, as correções da revisão do motor
-Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1 e a R0c-2 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
+Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2 e a R0c-4 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
 
 **R0c-3, a mesma obra e a biblioteca (Opus):**
 - **B-D3:** a regra de "mesma obra" junta obras diferentes (dois trabalhos dos mesmos anais, pelo ISBN).
@@ -50,13 +50,6 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
 - **B-M7:** duas regras de "mesma obra", uma frouxa demais e uma que exige dados iguais.
 - **B-D2:** "manter a versão deste trabalho" iguala a revisão da cópia à da biblioteca, e a escolha se perde na próxima vez.
 - **A obra repetida desmarcada sem explicação na gaveta (A-10 = B-10).**
-
-**R0c-4, gravar sem perder (Opus):**
-- **B-D4:** nada impede abrir o Apud duas vezes, e as duas janelas gravam o trabalho e a biblioteca uma por cima da outra.
-- **B-D5:** se gravar a biblioteca falha (OneDrive segurando, disco cheio), o Apud só tenta de novo na próxima mudança, e ao fechar a janela pode perder.
-- **B-D20:** um .apud das versões 5 a 8 com a cópia do modelo estragada lança erro em vez de dizer "arquivo estragado" (e derruba a lista do Painel).
-- **B-M4:** a conversão de um trabalho antigo substitui o arquivo antigo na primeira gravação, sem cópia.
-- **O primeiro passo de B-M3:** cada gravação automática monta o arquivo inteiro, com as imagens em base64. (A R0c-1 guardou quais imagens já foram conferidas, e a releitura não ficou mais pesada; o arquivo inteiro continua sendo montado a cada vez.)
 
 **R0c-5, as citações (Opus):**
 - **A-D5 = B-D9:** obras sem autor do mesmo ano ganham letras (2019a, 2019b) sem precisar.
@@ -116,6 +109,7 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
 
 **R0c-12, a janela que não para e o Painel (Opus):**
 - **B-D19:** os comandos de arquivo do Rust rodam no fio principal da janela, que fica parada enquanto gravam.
+- **A passagem do texto ao Rust** (o que sobrou de B-M3 depois da R0c-4): com as imagens prontas, montar e conferir um trabalho de 40 fotos (27,6 MB) leva uns 15 ms, mas o texto inteiro ainda vira JSON de novo para atravessar até o Rust (`salvar_trabalho`), e isso leva uns 100 ms a cada gravação. Mandar os bytes do texto direto (como o PDF já vai, `exportar_pdf`) evitaria essa volta; entra junto com o B-D19.
 - **B-M2:** a lista de trabalhos lê o arquivo inteiro de todos os trabalhos, com as imagens.
 - **Apagar um trabalho** (percepção 11 do Francisco, 10/12/2026).
 - **O título repetido que não mostra que foi selecionado** (percepção 9).
@@ -142,7 +136,8 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
      - **colar levando a obra** (A-M11 = B-M6): a citação copiada leva só o código da obra; colada em outro trabalho onde a obra não está, hoje entra como o texto que mostrava (R0c-1). A reforma decide levar a obra junto;
      - **tudo como bloco no formato** (A-M12): a Abertura (com o sumário) e o título repetido não são blocos do texto, e têm conferência própria;
      - **quem manda, a biblioteca ou a cópia do trabalho** (B-M8): cada .apud guarda uma cópia de cada obra ligada à biblioteca por revisão. **Decidir com o Francisco antes da etapa 3;**
-     - **as imagens fora do texto do .apud, num pacote** (o segundo passo de B-M3): hoje cada gravação monta o arquivo inteiro, com as imagens em base64;
+     - **as imagens fora do texto do .apud, num pacote** (o segundo passo de B-M3): desde a R0c-4, o texto de cada imagem fica pronto, mas cada gravação ainda grava o arquivo inteiro, com as imagens em base64;
+     - **a cópia da biblioteca antes de uma conversão** (ideia da R0c-4): o trabalho de versão antiga ganha uma cópia em `Documentos\Apud\.cópias de segurança` antes da primeira gravação (B-M4); a biblioteca também é convertida ao abrir e gravada por cima na primeira mudança, sem cópia. Pela mesma razão (um erro numa conversão não pode ficar sem volta), ela pode ganhar a cópia do mesmo jeito;
      - **o Vancouver e o IEEE em "Modelo", e os modelos do Apud que herdam da ABNT** (A-A5 = B-6.1 e A-M9; percepção 10 do Francisco). Não é defeito: é a decisão 16. Um modelo do Apud só aparece se herdar direto do Em branco;
      - **a CSP da janela** (A-A3 = B-6.3): uma regra de segurança de conteúdo (`"csp": null` em `src-tauri/tauri.conf.json`), como segunda tranca. A primeira, o link só para http, https e mailto, entrou na R0c-1.
 9. **Ideias novas que saíram do Polimento (decisão 39, 07/12/2026)** (plano, "Ideias novas que saíram do Polimento"):
@@ -387,3 +382,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - colar o mesmo parágrafo em outro trabalho, que não tem a obra: entra o texto que a citação mostrava ("(Silva, 2019, p. 5)"), e não "[citação]" nem "(referência apagada)";
     - colar o mesmo parágrafo no Word: sai o texto da citação na norma, sem "[citação]";
     - copiar do Word um texto com uma quebra manual de linha (Shift+Enter no Word) e colar com Ctrl+Shift+V: a quebra separa as linhas como um Enter (numa célula de tabela, vira um espaço), sem caractere estranho.
+43. **Gravar sem perder, da R0c-4** (o passo a passo está em `documentos/estado/R0c-4.md`):
+    - abrir o Apud de novo com ele já aberto (também minimizado): não abre outra janela, e a que está aberta vem para a frente;
+    - abrir um trabalho feito antes desta versão, escrever uma letra e esperar o "Salvo": em Documentos › Apud › `.cópias de segurança` está o arquivo de antes, com "(versão N)" no nome; no Painel, nem a pasta nem a cópia aparecem; arrastada de volta para Documentos › Apud, a cópia aparece no Painel e abre;
+    - com o OneDrive sincronizando a pasta Documentos, trazer uma obra pela aba Biblioteca e fechar o Apud logo em seguida: se a biblioteca não puder ser gravada, a janela não fecha e avisa; fechar de novo sai. **Esta parte compilou o programa aqui (`cargo check`)**, mas o instalador só se gera no Windows: se ele não gerar, é no plugin novo (`tauri-plugin-single-instance`, em `src-tauri/Cargo.toml`).

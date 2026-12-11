@@ -3,7 +3,29 @@
 // trabalho dentro dela se chama "Pasta/Trabalho.apud". A tela (Painel.tsx)
 // apenas desenha isto.
 
-import { partesDoArquivo } from "../arquivos/armazenamento";
+import { partesDoArquivo, type ArquivoNaPasta } from "../arquivos/armazenamento";
+import { lerArquivo, lerArquivoSemDerrubar, type Leitura, type Trabalho } from "../arquivos/formato";
+
+/** Um trabalho na lista do Painel: o trabalho lido, ou o motivo de não abrir. */
+export interface LinhaDoPainel {
+  arquivo: string;
+  modificado: number;
+  trabalho?: Trabalho;
+  erro?: string;
+}
+
+/**
+ * Os trabalhos da pasta, lidos um por um (R0c-4, B-D20): o que não abre aparece com o aviso dele, e os outros
+ * aparecem normalmente. Antes, um arquivo cuja leitura lançava um erro trocava a lista inteira por "Não consegui
+ * ler a pasta dos trabalhos".
+ */
+export function linhasDaPasta(lista: readonly ArquivoNaPasta[], ler: (texto: string) => Leitura = lerArquivo): LinhaDoPainel[] {
+  return lista.map((a) => {
+    if (a.erro !== undefined || a.conteudo === undefined) return { arquivo: a.arquivo, modificado: a.modificado, erro: a.erro };
+    const r = lerArquivoSemDerrubar(a.conteudo, ler);
+    return r.ok ? { arquivo: a.arquivo, modificado: a.modificado, trabalho: r.trabalho } : { arquivo: a.arquivo, modificado: a.modificado, erro: r.erro };
+  });
+}
 
 /** O nome que o Apud reserva para a pasta dos modelos (dentro da dos trabalhos). */
 export const PASTA_DOS_MODELOS = "Modelos";

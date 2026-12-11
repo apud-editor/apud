@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { armazenamento, partesDoArquivo, rodandoNoPrograma } from "../arquivos/armazenamento";
-import { escreverConferido, lerArquivo, type Trabalho } from "../arquivos/formato";
+import { escreverConferido, lerArquivoSemDerrubar, VERSAO_DO_ARQUIVO, type Trabalho } from "../arquivos/formato";
 import Assistente from "./Assistente";
 import ConferenciaDoArquivo from "./ConferenciaDoArquivo";
 import { EXTENSOES_DA_ESCOLHA, separarAEscolha, type ArquivoAberto } from "../trazer/texto/abrir";
@@ -25,9 +25,12 @@ import type { ItemDeMenu } from "./menus";
 import { Icone } from "../editor/icones";
 import { JanelaDoNome } from "./JanelasDosModelos";
 import { JanelaDeDesfazerPasta, JanelaDeMover } from "./JanelasDasPastas";
+import { registrarAvisoAoSair } from "./sair";
 import {
   contagemDasPastas,
   destinosDoTrabalho,
+  linhasDaPasta,
+  type LinhaDoPainel,
   lembrarPasta,
   nomeLimpoDaPasta,
   pastaLembrada,
@@ -36,19 +39,14 @@ import {
   trabalhosDaPasta,
 } from "./pastas";
 
-interface Linha {
-  arquivo: string;
-  modificado: number;
-  trabalho?: Trabalho;
-  erro?: string;
-}
+type Linha = LinhaDoPainel;
 
 interface Props {
   /**
    * Abre o trabalho; `atualizado`: o modelo de agora entrou sozinho e o trabalho precisa ser salvo;
    * `aPerguntar`: o modelo mudou no que mexe no PDF, e o trabalho mostra a faixa "o modelo mudou" (4b-3).
    */
-  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], obrasQueMudaram?: ObraQueMudou[]) => void;
+  aoAbrir: (arquivo: string, trabalho: Trabalho, novo: boolean, atualizado?: boolean, aPerguntar?: TrabalhoAoAbrir["aPerguntar"], obrasQueMudaram?: ObraQueMudou[], convertidoDaVersao?: number) => void;
   temaEscolhido: EscolhaDeTema;
   aoEscolherTema: (escolha: EscolhaDeTema) => void;
   /** "Editar o modelo" da galeria (4b-6a): abre o Editor de modelo. */
@@ -109,13 +107,8 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
         lembrarPasta(ficou);
         return ficou;
       });
-      const lidas: Linha[] = lista.map((a) => {
-        if (a.erro !== undefined || a.conteudo === undefined) return { arquivo: a.arquivo, modificado: a.modificado, erro: a.erro };
-        const r = lerArquivo(a.conteudo);
-        return r.ok
-          ? { arquivo: a.arquivo, modificado: a.modificado, trabalho: r.trabalho }
-          : { arquivo: a.arquivo, modificado: a.modificado, erro: r.erro };
-      });
+      // Cada arquivo à parte: um que não abre não derruba a lista (R0c-4, B-D20).
+      const lidas: Linha[] = linhasDaPasta(lista);
       setLinhas(lidas);
       // A primeira abertura do Apud com a biblioteca (5e): as obras dos trabalhos que já existem entram nela, uma vez só, sem mexer neles.
       void trazerOsTrabalhosUmaVez(
@@ -128,6 +121,9 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       setLinhas((atual) => atual ?? []);
     }
   }, []);
+
+  // O aviso de fechar sem perder (a biblioteca que não gravou; R0c-4) aparece na faixa de avisos do Painel.
+  useEffect(() => registrarAvisoAoSair(setProblema), []);
 
   useEffect(() => {
     vivo.current = true;
@@ -238,7 +234,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
     }
     // Lê de novo na hora de abrir: o arquivo pode ter mudado desde a lista.
     try {
-      const r = lerArquivo(await armazenamento.ler(l.arquivo));
+      const r = lerArquivoSemDerrubar(await armazenamento.ler(l.arquivo));
       if (!r.ok) {
         setProblema(`Não consegui abrir ${l.arquivo}: ${r.erro}. O arquivo não foi alterado.`);
         return;
@@ -248,7 +244,9 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
       const ao = disponiveis ? modeloAoAbrir(r.trabalho, modeloEmbutidoSeHouver, disponiveis.daPessoa) : { trabalho: r.trabalho, atualizado: false };
       // As obras se ligam à biblioteca da pessoa (5e), só na memória; com a biblioteca indisponível, o trabalho abre como está.
       const { trabalho, mudaram } = await ligarOTrabalhoAoAbrir(bibliotecaDaPessoa, ao.trabalho);
-      aoAbrir(l.arquivo, trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined, mudaram);
+      // Um arquivo de versão antiga foi convertido agora: a primeira gravação guarda antes uma cópia dele (R0c-4, B-M4).
+      const convertido = r.versaoDoArquivo < VERSAO_DO_ARQUIVO ? r.versaoDoArquivo : undefined;
+      aoAbrir(l.arquivo, trabalho, false, ao.atualizado, "aPerguntar" in ao ? ao.aPerguntar : undefined, mudaram, convertido);
     } catch (e) {
       setProblema(`Não consegui abrir ${l.arquivo}: ${(e as Error).message}.`);
     }

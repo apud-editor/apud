@@ -131,3 +131,26 @@ export class SalvamentoAutomatico {
     this.mudar(this.sujo ? { tipo: "pendente" } : { tipo: "salvo", quando: new Date() });
   }
 }
+
+/**
+ * O armazenamento de um trabalho que o Apud converteu ao abrir, de um arquivo de uma versão antiga (R0c-4, B-M4):
+ * antes da primeira gravação por cima, guarda uma cópia do arquivo como ele estava (`guardarCopia`), para que um
+ * erro numa conversão nunca fique sem volta. Se a cópia não puder ser guardada, nada é gravado: o arquivo de
+ * antes fica, o salvamento mostra o erro e tenta de novo, como em qualquer gravação que falha.
+ */
+export function comCopiaAntesDeGravar(armazenamento: Armazenamento, versao: number): Armazenamento {
+  let guardada = false;
+  return Object.assign(Object.create(armazenamento) as Armazenamento, {
+    salvar: async (arquivo: string, conteudo: string) => {
+      if (!guardada) {
+        try {
+          await armazenamento.guardarCopia(arquivo, versao);
+        } catch (e) {
+          throw new Error(`não consegui guardar uma cópia do arquivo de antes (${e instanceof Error ? e.message : String(e)}), e só gravo por cima dele depois de guardá-la`);
+        }
+        guardada = true;
+      }
+      await armazenamento.salvar(arquivo, conteudo);
+    },
+  });
+}

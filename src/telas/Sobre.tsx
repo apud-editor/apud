@@ -48,6 +48,7 @@ export const PECAS_DE_OUTROS: Array<{ nome: string; papel: string; licenca: stri
   { nome: "Open Sans", papel: "a fonte da tela", licenca: "OFL-1.1", endereco: "https://fonts.google.com/specimen/Open+Sans" },
   { nome: "Ícones Tabler", papel: "os ícones da tela", licenca: "MIT", endereco: "https://tabler.io/icons" },
   { nome: "Plugin opener do Tauri", papel: "abre os endereços desta janela no navegador", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
+  { nome: "Plugin single-instance do Tauri", papel: "deixa o Apud aberto numa janela só: abrir de novo traz a que já está aberta", licenca: "Apache-2.0 ou MIT", endereco: "https://github.com/tauri-apps/plugins-workspace" },
   { nome: "React, TipTap e ProseMirror", papel: "a tela e o editor de texto", licenca: "MIT", endereco: "https://tiptap.dev" },
 ];
 
