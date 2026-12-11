@@ -93,7 +93,7 @@ describe("o que se desenha", () => {
     { referencia: artigo("b", "Letramento digital"), perdas: [], alerta: AVISO_DO_DOI_DE_OUTRA_OBRA },
     { referencia: artigo("c", "Já tenho"), perdas: [] },
   ];
-  const lista = renderToStaticMarkup(<ListaParaConferir obras={obras} marcadas={new Set([0, 1])} repetidas={new Set([2])} aoMarcar={nada} aoConferir={nada} />);
+  const lista = renderToStaticMarkup(<ListaParaConferir obras={obras} marcadas={new Set([0, 1])} repetidas={new Map([[2, "biblioteca" as const]])} aoMarcar={nada} aoConferir={nada} />);
 
   it("a linha diz como a obra foi achada", () => {
     expect(lista).toContain("pelo DOI achado em freire.pdf");
@@ -130,11 +130,17 @@ describe("o que se desenha", () => {
     expect(renderToStaticMarkup(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={null} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />)).not.toContain("Não achei a obra");
   });
 
-  it("a obra já na biblioteca vem desmarcada, com a etiqueta", () => {
+  it("na gaveta, a obra já na biblioteca vem marcada para usar a que já está, com a etiqueta (R0c-3); no Painel, desmarcada", () => {
     const { biblioteca } = cadastrarNaBiblioteca(BIBLIOTECA_VAZIA, artigo("x", "Já tenho", "10.1590/c"), "2026-12-06T10:00:00Z");
     const t = renderToStaticMarkup(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho aoTrazer={() => null} aoFechar={nada} />);
-    expect(t).toContain("Trazer 2 obras");
+    expect(t).toContain("Trazer 3 obras");
     expect(t).toContain('<span class="marca-da-busca">já está na biblioteca</span>');
+    expect(t).toContain("Usar a que já está: entra neste trabalho, sem repetir na biblioteca.");
+    expect(t).toContain(">Trazer como obra nova<");
+    const p = renderToStaticMarkup(<ObrasParaTrazer obras={obras} introducao="" existentes={[]} biblioteca={biblioteca} tambemNoTrabalho={false} aoTrazer={() => null} aoFechar={nada} />);
+    expect(p).toContain("Trazer 2 obras");
+    expect(p).toContain("Fica de fora.");
+    expect(p).not.toContain("Usar a que já está");
   });
 
   it("a tela dos PDFs começa lendo, com o botão de cancelar", () => {

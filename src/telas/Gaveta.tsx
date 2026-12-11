@@ -291,11 +291,12 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           biblioteca={naBiblioteca.biblioteca}
           estilo={estilo}
           tambemNoTrabalho
+          doTrabalho={referencias}
           aoTrazer={(obras, tambem) => {
             const r = trazerParaALoja(daBiblioteca.loja, obras, tambem, referencias);
             if (!r) return null;
             if (r.noTrabalho.length) daBiblioteca.aoTrazerVarias(r.noTrabalho);
-            return { entraram: r.entraram, jaEstavam: r.jaEstavam };
+            return { entraram: r.entraram, ligadas: r.ligadas, jaEstavam: r.jaEstavam };
           }}
           aoBuscar={(busca) => {
             // A busca (pelo título, ou pelo DOI achado) é do trabalho: a gaveta volta para essa aba.
@@ -315,11 +316,12 @@ export default function Gaveta({ referencias, escolhas, nomeDaNorma, lerBlocos, 
           biblioteca={naBiblioteca.biblioteca}
           estilo={estilo}
           tambemNoTrabalho
+          doTrabalho={referencias}
           aoTrazer={(obras, tambem) => {
             const r = trazerParaALoja(daBiblioteca.loja, obras, tambem, referencias);
             if (!r) return null;
             if (r.noTrabalho.length) daBiblioteca.aoTrazerVarias(r.noTrabalho);
-            return { entraram: r.entraram, jaEstavam: r.jaEstavam };
+            return { entraram: r.entraram, ligadas: r.ligadas, jaEstavam: r.jaEstavam };
           }}
           aoFechar={() => setTrazendo(null)}
         />

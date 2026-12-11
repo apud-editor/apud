@@ -1,8 +1,11 @@
 // Trazer obras de outro programa (5f-4b): o Zotero, o Mendeley, o JabRef e as bases de dados.
 //
 // A pessoa escolhe um arquivo (CSL-JSON, BibTeX ou RIS); esta tela o lê e mostra a lista para conferir: uma
-// linha por obra, com uma caixinha (escolha do Francisco, 06/12/2026). As obras novas vêm marcadas; as que já
-// estão na biblioteca vêm desmarcadas, e marcá-las é "trazer assim mesmo". Clicar numa obra abre o formulário
+// linha por obra, com uma caixinha (escolha do Francisco, 06/12/2026). As obras novas vêm marcadas. As que já
+// estão na biblioteca: na gaveta, com um trabalho aberto, vêm marcadas como "usar a que já está" (entram no
+// trabalho ligadas à da biblioteca, sem repetir; R0c-3, A-D2 = B-D6, escolha do Claude), e "Trazer como obra
+// nova" continua, como escolha explícita; no Painel, vêm desmarcadas, e marcá-las é trazer como obra nova.
+// A linha de cada repetida diz o que vai acontecer com ela (A-10 = B-10). Clicar numa obra abre o formulário
 // para conferir e corrigir antes de trazer. Nada entra enquanto a pessoa não clicar em "Trazer".
 //
 // As contas estão em src/trazer (a leitura de cada formato e `trazerParaALoja`); esta tela só as liga. A mesma
@@ -51,38 +54,87 @@ interface Props {
   estilo?: EstiloDoFormulario;
   /** Para onde as obras vão, na frase do fim: só a biblioteca (o Painel) ou a biblioteca e este trabalho (a gaveta). */
   tambemNoTrabalho: boolean;
+  /** As obras do trabalho aberto (na gaveta), para dizer as que ele já tem. */
+  doTrabalho?: readonly Referencia[];
   /**
-   * Faz as obras entrarem. `tambem` tem as posições (na lista `obras`) das que a pessoa quer trazer mesmo já
-   * estando na biblioteca. Devolve quantas entraram e quantas já estavam, ou nulo quando não deu.
+   * Faz as obras entrarem. `tambem` tem as posições (na lista `obras`) das que a pessoa quer trazer como obra
+   * nova mesmo já estando na biblioteca; na gaveta, as outras que já estão entram no trabalho ligadas à da
+   * biblioteca. Devolve quantas entraram, quantas se ligaram e quantas já estavam, ou nulo quando não deu.
    */
-  aoTrazer: (obras: Referencia[], tambem: ReadonlySet<number>) => { entraram: number; jaEstavam: number } | null;
+  aoTrazer: (obras: Referencia[], tambem: ReadonlySet<number>) => FeitoAoTrazer | null;
   aoFechar: () => void;
+}
+
+/** O que entrou: as obras novas na biblioteca, as que já estavam e entraram no trabalho, e as que ficaram de fora. */
+export interface FeitoAoTrazer {
+  entraram: number;
+  ligadas?: number;
+  jaEstavam: number;
 }
 
 type Leitura = { tipo: "lendo" } | { tipo: "erro"; mensagem: string } | { tipo: "lida"; obras: ObraTrazida[]; erros: string[] };
 
 export const plural = (n: number, um: string, varios: string) => (n === 1 ? `1 ${um}` : `${n} ${varios}`);
 
-/** As posições das obras que a biblioteca já tem (ou que o mesmo arquivo já trouxe antes). */
-export function posicoesJaNaBiblioteca(biblioteca: Biblioteca | null, obras: readonly Referencia[]): Set<number> {
-  if (!biblioteca) return new Set();
-  return new Set(trazerParaABiblioteca(biblioteca, obras, "").repetidas.map((r) => r.indice));
+/** Onde a obra repetida já está: na biblioteca, já neste trabalho (na gaveta) ou mais acima na mesma lista. */
+export type OndeJaEsta = "biblioteca" | "trabalho" | "lista";
+
+/** As posições das obras que a biblioteca já tem (ou que o mesmo arquivo já trouxe antes), e onde cada uma já está. */
+export function obrasQueJaEstao(biblioteca: Biblioteca | null, obras: readonly Referencia[], doTrabalho?: readonly Referencia[]): Map<number, OndeJaEsta> {
+  if (!biblioteca) return new Map();
+  const { repetidas } = trazerParaABiblioteca(biblioteca, obras, "");
+  const naBiblioteca = new Set(biblioteca.obras.map((o) => o.codigo));
+  const noTrabalho = new Set((doTrabalho ?? []).flatMap((r) => (r.biblioteca ? [r.biblioteca.codigo] : [])));
+  return new Map(
+    repetidas.map((r): [number, OndeJaEsta] => {
+      const codigo = r.naBiblioteca.codigo;
+      return [r.indice, !naBiblioteca.has(codigo) ? "lista" : noTrabalho.has(codigo) ? "trabalho" : "biblioteca"];
+    }),
+  );
 }
+
+/** A etiqueta de cada repetida. */
+const ETIQUETA: Record<OndeJaEsta, string> = { biblioteca: "já está na biblioteca", trabalho: "já está neste trabalho", lista: "repete uma obra de cima" };
 
 interface ListaProps {
   obras: readonly ObraDaLista[];
   marcadas: ReadonlySet<number>;
-  repetidas: ReadonlySet<number>;
+  repetidas: ReadonlyMap<number, OndeJaEsta>;
+  /** As repetidas que a pessoa quer trazer como obra nova (na gaveta; no Painel, toda repetida marcada é obra nova). */
+  comoNovas?: ReadonlySet<number>;
+  /** Na gaveta: a repetida da biblioteca pode entrar no trabalho ligada à que já está. */
+  podeUsarAQueJaEsta?: boolean;
   aoMarcar: (indice: number, marcada: boolean) => void;
+  aoTrocarComoNova?: (indice: number, comoNova: boolean) => void;
   aoConferir: (indice: number) => void;
 }
 
-/** A lista para conferir: uma linha por obra, com a caixinha, o resumo, o "já está" e o que se perde. */
-export function ListaParaConferir({ obras, marcadas, repetidas, aoMarcar, aoConferir }: ListaProps) {
+/** O que vai acontecer com a obra repetida (A-10 = B-10), e o botão que troca entre usar a que já está e trazer como nova. */
+function OQueAcontece({ indice, onde, marcada, comoNova, podeUsar, aoTrocar }: { indice: number; onde: OndeJaEsta; marcada: boolean; comoNova: boolean; podeUsar: boolean; aoTrocar?: ListaProps["aoTrocarComoNova"] }) {
+  const usar = podeUsar && onde === "biblioteca";
+  const texto = !marcada ? "Fica de fora." : usar && !comoNova ? "Usar a que já está: entra neste trabalho, sem repetir na biblioteca." : "Trazer como obra nova: entra de novo na biblioteca, como outra obra.";
+  return (
+    <>
+      <br />
+      <span className="marca-da-busca">{ETIQUETA[onde]}</span>
+      <br />
+      <span className="dica-form">{texto}</span>
+      {usar && marcada && aoTrocar && (
+        <button type="button" className="mini trazer-escolha" onClick={() => aoTrocar(indice, !comoNova)}>
+          {comoNova ? "Usar a que já está" : "Trazer como obra nova"}
+        </button>
+      )}
+    </>
+  );
+}
+
+/** A lista para conferir: uma linha por obra, com a caixinha, o resumo, o "já está" (e o que acontece com ela) e o que se perde. */
+export function ListaParaConferir({ obras, marcadas, repetidas, comoNovas, podeUsarAQueJaEsta = false, aoMarcar, aoTrocarComoNova, aoConferir }: ListaProps) {
   return (
     <ul className="fontes trazer-lista">
       {obras.map((o, i) => {
         const resumo = resumoDaReferencia(o.referencia);
+        const onde = repetidas.get(i);
         return (
           <li key={i} className="fonte">
             <div className="fonte-linha">
@@ -102,12 +154,7 @@ export function ListaParaConferir({ obras, marcadas, repetidas, aoMarcar, aoConf
                   {resumo.tipo}
                   {o.nota ? ` · ${o.nota}` : ""}
                 </span>
-                {repetidas.has(i) && (
-                  <>
-                    <br />
-                    <span className="marca-da-busca">já está na biblioteca</span>
-                  </>
-                )}
+                {onde && <OQueAcontece indice={i} onde={onde} marcada={marcadas.has(i)} comoNova={!!comoNovas?.has(i)} podeUsar={podeUsarAQueJaEsta} aoTrocar={aoTrocarComoNova} />}
                 {o.alerta && <span className="aviso-doi alerta-da-obra">{o.alerta}</span>}
               </span>
               <button type="button" className="mini" onClick={() => aoConferir(i)}>
@@ -129,6 +176,16 @@ export function ListaParaConferir({ obras, marcadas, repetidas, aoMarcar, aoConf
       })}
     </ul>
   );
+}
+
+/** A frase do fim: o que entrou na biblioteca, o que entrou no trabalho e o que ficou de fora. */
+export function fraseDoQueEntrou(feito: FeitoAoTrazer, tambemNoTrabalho: boolean): string {
+  const partes: string[] = [];
+  if (feito.entraram > 0) partes.push(`${plural(feito.entraram, "obra entrou", "obras entraram")} ${tambemNoTrabalho ? "na biblioteca e neste trabalho" : "na biblioteca"}.`);
+  if (feito.ligadas) partes.push(`${plural(feito.ligadas, "obra que já estava na biblioteca entrou", "obras que já estavam na biblioteca entraram")} neste trabalho.`);
+  if (!partes.length) partes.push("Nenhuma obra entrou.");
+  if (feito.jaEstavam > 0) partes.push(`${plural(feito.jaEstavam, "já estava", "já estavam")} ${tambemNoTrabalho ? "neste trabalho" : "na biblioteca"} e ${feito.jaEstavam === 1 ? "ficou" : "ficaram"} de fora.`);
+  return partes.join(" ");
 }
 
 export const cabecalhoDeTrazer = (
@@ -153,6 +210,7 @@ interface ObrasParaTrazerProps {
   biblioteca: Biblioteca | null;
   estilo?: EstiloDoFormulario;
   tambemNoTrabalho: boolean;
+  doTrabalho?: readonly Referencia[];
   aoTrazer: Props["aoTrazer"];
   aoFechar: () => void;
 }
@@ -161,22 +219,40 @@ interface ObrasParaTrazerProps {
  * A lista das obras lidas, para marcar as que vêm, conferir uma a uma e trazer (a 5f-4b, do arquivo; a 5f-5a, dos PDFs).
  * Nada entra enquanto a pessoa não clicar em "Trazer".
  */
-export function ObrasParaTrazer({ obras: lidas, introducao, arquivo, erros = [], semObra = [], aoBuscarPeloTitulo, existentes, outras, biblioteca, estilo, tambemNoTrabalho, aoTrazer, aoFechar }: ObrasParaTrazerProps) {
+export function ObrasParaTrazer({ obras: lidas, introducao, arquivo, erros = [], semObra = [], aoBuscarPeloTitulo, existentes, outras, biblioteca, estilo, tambemNoTrabalho, doTrabalho, aoTrazer, aoFechar }: ObrasParaTrazerProps) {
   const [obras, setObras] = useState<ObraDaLista[]>(lidas);
-  // As obras novas já vêm marcadas, e as repetidas (já na biblioteca) desmarcadas.
+  // As obras novas já vêm marcadas. As repetidas: na gaveta, a que já está na biblioteca vem marcada para usar a
+  // que já está; as outras (no Painel, as que este trabalho já tem e as que repetem uma de cima) vêm desmarcadas.
   const [marcadas, setMarcadas] = useState<Set<number>>(() => {
-    const jaTem = posicoesJaNaBiblioteca(biblioteca, lidas.map((o) => o.referencia));
-    return new Set(lidas.map((_, i) => i).filter((i) => !jaTem.has(i)));
+    const jaTem = obrasQueJaEstao(
+      biblioteca,
+      lidas.map((o) => o.referencia),
+      doTrabalho,
+    );
+    return new Set(lidas.map((_, i) => i).filter((i) => !jaTem.has(i) || (tambemNoTrabalho && jaTem.get(i) === "biblioteca")));
   });
+  /** As repetidas da biblioteca que a pessoa quer trazer como obra nova (na gaveta). */
+  const [comoNovas, setComoNovas] = useState<Set<number>>(() => new Set());
   const [conferindo, setConferindo] = useState<number | null>(null);
-  const [feito, setFeito] = useState<{ entraram: number; jaEstavam: number } | null | "falhou">(null);
+  const [feito, setFeito] = useState<FeitoAoTrazer | null | "falhou">(null);
 
-  const repetidas = useMemo(() => posicoesJaNaBiblioteca(biblioteca, obras.map((o) => o.referencia)), [biblioteca, obras]);
+  const repetidas = useMemo(
+    () =>
+      obrasQueJaEstao(
+        biblioteca,
+        obras.map((o) => o.referencia),
+        doTrabalho,
+      ),
+    [biblioteca, obras, doTrabalho],
+  );
 
   const trazer = () => {
-    const escolhidas = obras.filter((_, i) => marcadas.has(i)).map((o) => o.referencia);
-    // As repetidas entre as escolhidas, contadas só entre elas: a pessoa as marcou sabendo que já estão.
-    const tambem = posicoesJaNaBiblioteca(biblioteca, escolhidas);
+    const indices = obras.map((_, i) => i).filter((i) => marcadas.has(i));
+    const escolhidas = indices.map((i) => obras[i].referencia);
+    // As repetidas entre as escolhidas, contadas só entre elas, entram como obra nova, menos (na gaveta) a que já
+    // está na biblioteca e que a pessoa deixou em "usar a que já está": essa entra no trabalho ligada à de lá.
+    const jaEstao = obrasQueJaEstao(biblioteca, escolhidas, doTrabalho);
+    const tambem = new Set([...jaEstao].filter(([k, onde]) => !(tambemNoTrabalho && onde === "biblioteca" && !comoNovas.has(indices[k]))).map(([k]) => k));
     setFeito(aoTrazer(escolhidas, tambem) ?? "falhou");
   };
 
@@ -187,12 +263,7 @@ export function ObrasParaTrazer({ obras: lidas, introducao, arquivo, erros = [],
         {feito === "falhou" ? (
           <p className="erro-doi">A biblioteca não está aberta, e nenhuma obra entrou. Tente de novo daqui a pouco.</p>
         ) : (
-          <>
-            <p>
-              {feito.entraram === 0 ? "Nenhuma obra entrou." : `${plural(feito.entraram, "obra entrou", "obras entraram")} ${tambemNoTrabalho ? "na biblioteca e neste trabalho" : "na biblioteca"}.`}
-              {feito.jaEstavam > 0 ? ` ${plural(feito.jaEstavam, "já estava", "já estavam")} na biblioteca e ficou de fora.` : ""}
-            </p>
-          </>
+          <p>{fraseDoQueEntrou(feito, tambemNoTrabalho)}</p>
         )}
         <div className="acoes-form">
           <button type="button" className="btn primario" onClick={aoFechar}>
@@ -248,6 +319,16 @@ export function ObrasParaTrazer({ obras: lidas, introducao, arquivo, erros = [],
             obras={obras}
             marcadas={marcadas}
             repetidas={repetidas}
+            comoNovas={comoNovas}
+            podeUsarAQueJaEsta={tambemNoTrabalho}
+            aoTrocarComoNova={(i, nova) =>
+              setComoNovas((antes) => {
+                const novas = new Set(antes);
+                if (nova) novas.add(i);
+                else novas.delete(i);
+                return novas;
+              })
+            }
             aoMarcar={(i, m) =>
               setMarcadas((antes) => {
                 const novas = new Set(antes);
@@ -297,7 +378,7 @@ export function ObrasParaTrazer({ obras: lidas, introducao, arquivo, erros = [],
   );
 }
 
-export default function TrazerObras({ arquivo, existentes, outras, biblioteca, estilo, tambemNoTrabalho, aoTrazer, aoFechar }: Props) {
+export default function TrazerObras({ arquivo, existentes, outras, biblioteca, estilo, tambemNoTrabalho, doTrabalho, aoTrazer, aoFechar }: Props) {
   const [leitura, setLeitura] = useState<Leitura>({ tipo: "lendo" });
   const espera = useEspera(leitura.tipo === "lendo");
 
@@ -361,6 +442,7 @@ export default function TrazerObras({ arquivo, existentes, outras, biblioteca, e
       biblioteca={biblioteca}
       estilo={estilo}
       tambemNoTrabalho={tambemNoTrabalho}
+      doTrabalho={doTrabalho}
       aoTrazer={aoTrazer}
       aoFechar={aoFechar}
     />

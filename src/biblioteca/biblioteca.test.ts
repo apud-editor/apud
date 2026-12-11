@@ -133,12 +133,12 @@ describe("abrir um trabalho", () => {
     expect(aoAbrirA.referencias[0].editora).toBe("Ática"); // a cópia do trabalho não muda sozinha
 
     // Atualizar: os dados da biblioteca, com o código do trabalho.
-    const atualizada = decidirAsMudancas(aoAbrirA.biblioteca, aoAbrirA.referencias, new Set(["silva2019"]));
+    const atualizada = decidirAsMudancas(aoAbrirA.biblioteca, A, aoAbrirA.referencias, new Set(["silva2019"])).referencias;
     expect(atualizada[0]).toMatchObject({ id: "silva2019", editora: "Vozes", biblioteca: { revisao: 2 } });
     expect(oQueMudouNaBiblioteca(aoAbrirA.biblioteca, atualizada)).toEqual([]);
 
     // Manter a deste trabalho: os dados ficam, e não pergunta de novo até a obra mudar outra vez.
-    const mantida = decidirAsMudancas(aoAbrirA.biblioteca, aoAbrirA.referencias, new Set());
+    const mantida = decidirAsMudancas(aoAbrirA.biblioteca, A, aoAbrirA.referencias, new Set()).referencias;
     expect(mantida[0]).toMatchObject({ editora: "Ática", biblioteca: { revisao: 2 } });
     expect(oQueMudouNaBiblioteca(aoAbrirA.biblioteca, mantida)).toEqual([]);
     const outraVez = gravarNaBiblioteca(aoAbrirA.biblioteca, { ...mudadaPeloB.obra, cidade: "Petrópolis" }, { trabalho: B, doTrabalho: [], agora: AGORA });
@@ -263,5 +263,40 @@ describe("a gaveta, o @ e \"usada em\"", () => {
     ]);
     expect(usos.get(codigoDoSilva)).toEqual(["Artigo", "Estudo de caso", "Relato de estágio"]);
     expect(usos.get(b.obras.find((o) => o.obra.titulo === costa.titulo)!.codigo)).toEqual(["Relato de estágio"]);
+  });
+});
+
+describe("manter a versão deste trabalho não volta atrás (R0c-3, B-D2)", () => {
+  it("A tira o ISBN; B mantém a versão dele: ao abrir de novo, a de B não volta para a biblioteca nem é perguntada; se a biblioteca mudar outra vez, B pergunta", () => {
+    const comIsbn = { ...silva, isbn: "9788508000000" };
+    const g = gravarNaBiblioteca(BIBLIOTECA_VAZIA, comIsbn, { trabalho: A, doTrabalho: [], agora: AGORA, sorteio: sorteios() });
+    const doA = g.obra;
+    const doB = { ...g.obra, id: "r1" };
+    // A tira o ISBN.
+    const semIsbn = gravarNaBiblioteca(g.biblioteca, { ...doA, isbn: undefined }, { trabalho: A, doTrabalho: [], agora: AGORA });
+    // B abre: pergunta; a pessoa mantém a versão de B.
+    const abreB = ligarAoAbrir(semIsbn.biblioteca, { criadoEm: B, referencias: [doB] }, AGORA);
+    expect(abreB.mudaram).toHaveLength(1);
+    const { biblioteca: depois, referencias: decidido } = decidirAsMudancas(abreB.biblioteca, B, abreB.referencias, new Set());
+    expect(decidido[0].isbn).toBe("9788508000000");
+    // B grava a obra sem mudar nada (o formulário, salvo como estava): nada muda na biblioteca.
+    expect(gravarNaBiblioteca(depois, decidido[0], { trabalho: B, doTrabalho: [], agora: AGORA }).biblioteca).toBe(depois);
+    // B fecha e abre de novo: nada é empurrado nem perguntado.
+    const deNovoB = ligarAoAbrir(depois, { criadoEm: B, referencias: decidido }, AGORA);
+    expect(deNovoB.mudaram).toEqual([]);
+    expect(deNovoB.biblioteca.obras[0].obra.isbn).toBeUndefined();
+    expect(deNovoB.biblioteca.obras[0].revisao).toBe(2);
+    expect(deNovoB.referencias[0].isbn).toBe("9788508000000");
+    // A abre de novo: nada mudou para ele.
+    const deNovoA = ligarAoAbrir(deNovoB.biblioteca, { criadoEm: A, referencias: [semIsbn.obra] }, AGORA);
+    expect(deNovoA.mudaram).toEqual([]);
+    expect(deNovoA.biblioteca.obras[0].revisao).toBe(2);
+    // B muda de verdade a obra: aí a mudança vai para a biblioteca, como sempre (mudar num trabalho muda a biblioteca).
+    expect(gravarNaBiblioteca(deNovoB.biblioteca, { ...decidido[0], paginas: "10" }, { trabalho: B, doTrabalho: [], agora: AGORA }).biblioteca.obras[0]).toMatchObject({ revisao: 3, obra: { isbn: "9788508000000" } });
+    // A muda a obra outra vez: aí B pergunta.
+    const outraVez = gravarNaBiblioteca(deNovoA.biblioteca, { ...semIsbn.obra, editora: "Vozes" }, { trabalho: A, doTrabalho: [], agora: AGORA });
+    const terceira = ligarAoAbrir(outraVez.biblioteca, { criadoEm: B, referencias: deNovoB.referencias }, AGORA);
+    expect(terceira.mudaram).toHaveLength(1);
+    expect(terceira.biblioteca.obras[0].obra).toMatchObject({ editora: "Vozes" });
   });
 });

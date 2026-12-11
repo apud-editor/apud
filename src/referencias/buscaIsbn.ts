@@ -14,7 +14,7 @@ import type { Referencia } from "../documento/modelo";
 import { converterCrossref } from "./crossref";
 import { normalizarDoi } from "./doi";
 import { normalizarEndereco } from "./pagina";
-import { igualEntre } from "../trazer/biblioteca";
+import { igualEntre } from "../biblioteca/mesma-obra";
 import { lerEmailDeContato } from "./contato";
 import { acharPorIsbn, converterBrasilApi, converterOpenLibrary, normalizarIsbn } from "./isbn";
 import { pedirJson, type PedidoDeEndereco } from "./rede";

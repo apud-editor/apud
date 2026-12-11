@@ -2,62 +2,15 @@
 //
 // Escolha do Francisco (05/12/2026): a obra que já está na biblioteca não se duplica. A obra da
 // biblioteca fica como está, e a tela diz "já está na biblioteca"; a pessoa ainda pode trazer a
-// nova assim mesmo (`tambem`). A obra é a mesma quando tem o mesmo DOI, o mesmo ISBN ou, sem
-// eles, o mesmo título, o mesmo primeiro autor e o mesmo ano (sem diferença de maiúsculas,
-// acentos e pontuação). Duas obras iguais no mesmo arquivo também contam: a segunda é repetida.
+// nova assim mesmo (`tambem`). Desde a R0c-3 (A-D2 = B-D6), com um trabalho aberto (a gaveta), a
+// obra que já está entra no trabalho ligada à da biblioteca, sem duplicar ("usar a que já está",
+// escolha do Claude). A regra de "mesma obra" é a de src/biblioteca/mesma-obra.ts (DOI; ISBN só da
+// obra inteira; título, primeiro autor e ano com o mesmo tipo e volume). Duas obras iguais no mesmo
+// arquivo também contam: a segunda é repetida.
 
-import { ehInstituicao, novoIdDeReferencia, type Referencia } from "../documento/modelo";
-import { cadastrarNaBiblioteca, paraOTrabalho, trazerParaOTrabalho, type Biblioteca, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
+import { novoIdDeReferencia, type Referencia } from "../documento/modelo";
+import { cadastroEmLote, paraOTrabalho, trazerParaOTrabalho, type Biblioteca, type CadastroEmLote, type ObraDaBiblioteca } from "../biblioteca/biblioteca";
 import type { LojaDaBiblioteca } from "../biblioteca/guardada";
-import { normalizarDoi } from "../referencias/doi";
-import { chaveDoEndereco } from "../referencias/pagina";
-
-/** O texto para comparar: minúsculas, sem acentos e só letras e números. */
-const paraComparar = (t: string | undefined) =>
-  (t ?? "")
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "");
-
-/** O ISBN só com os dígitos (e o X do fim do ISBN-10). */
-const soOIsbn = (isbn: string | undefined) => (isbn ?? "").toUpperCase().replace(/[^0-9X]/g, "");
-
-/** O que identifica a obra para saber se ela já está: o DOI, o ISBN e o título com o primeiro autor e o ano. */
-function marcas(r: Referencia): string[] {
-  const saida: string[] = [];
-  const doi = normalizarDoi(r.doi);
-  if (doi) saida.push(`doi:${doi}`);
-  const isbn = soOIsbn(r.isbn);
-  // O mesmo ISBN só identifica a obra inteira: o capítulo e o verbete têm o ISBN do livro.
-  if (isbn.length >= 10 && r.tipo !== "capitulo" && r.tipo !== "verbete") saida.push(`isbn:${isbn}`);
-  // O mesmo endereço é a mesma página (5f-5b): vale para o site e a notícia, cujo endereço é a própria obra.
-  const endereco = r.tipo === "site" || r.tipo === "noticia" ? chaveDoEndereco(r.url) : null;
-  if (endereco) saida.push(`url:${endereco}`);
-  const primeiro = r.autores[0];
-  const autor = primeiro ? (ehInstituicao(primeiro) ? primeiro.instituicao : primeiro.sobrenome) : "";
-  const ano = r.data?.ano ?? r.dataIncerta ?? "";
-  const titulo = paraComparar([r.titulo, r.subtitulo].filter(Boolean).join(" "));
-  if (titulo) saida.push(`obra:${titulo}|${paraComparar(autor)}|${ano}`);
-  return saida;
-}
-
-/** As duas são a mesma obra (a regra de repetida da 5f-2a: DOI, ISBN, ou título, primeiro autor e ano; desde a 5f-5b, também o endereço de um site ou de uma notícia). */
-export function mesmaObra(a: Referencia, b: Referencia): boolean {
-  const minhas = new Set(marcas(a));
-  return marcas(b).some((m) => minhas.has(m));
-}
-
-/** A obra da lista que é a mesma que `r`, se houver (o trabalho, na gaveta; a biblioteca, no Painel). */
-export function igualEntre(obras: readonly Referencia[], r: Referencia): Referencia | undefined {
-  return obras.find((o) => mesmaObra(o, r));
-}
-
-/** A obra da biblioteca que é a mesma que esta, se houver. */
-export function jaNaBiblioteca(b: Biblioteca, r: Referencia): ObraDaBiblioteca | undefined {
-  const minhas = new Set(marcas(r));
-  return b.obras.find((o) => marcas(o.obra).some((m) => minhas.has(m)));
-}
 
 export interface ObraRepetida {
   /** A posição da obra na lista trazida (a primeira é 0). */
@@ -71,6 +24,8 @@ export interface ResultadoDeTrazer {
   biblioteca: Biblioteca;
   /** As obras que entraram, na ordem da lista trazida. */
   novas: ObraDaBiblioteca[];
+  /** A posição de cada uma de `novas` na lista trazida. */
+  indicesDasNovas: number[];
   repetidas: ObraRepetida[];
 }
 
@@ -80,28 +35,30 @@ export interface OpcoesDeTrazerParaABiblioteca {
   sorteio?: () => number;
 }
 
+/** A chave que veio de fora vale quando nenhuma outra obra da biblioteca a usa; senão, a obra ganha outra. */
+const comAChaveLivre = (lote: CadastroEmLote, obra: Referencia): Referencia => (obra.chave && lote.temAChave(obra.chave) ? { ...obra, chave: undefined } : obra);
+
 /**
  * As obras trazidas de fora entram na biblioteca: as novas ganham o código e a chave legível
  * (cadastrarNaBiblioteca); a chave que veio de fora vale quando nenhuma outra obra a usa. As que já
  * estão ficam de fora, com a obra da biblioteca ao lado, a menos que a pessoa as queira também.
+ * As marcas, os códigos e as chaves da biblioteca são montados uma vez (`cadastroEmLote`, A-M1).
  */
 export function trazerParaABiblioteca(b: Biblioteca, obras: readonly Referencia[], agora: string, opcoes: OpcoesDeTrazerParaABiblioteca = {}): ResultadoDeTrazer {
-  let biblioteca = b;
+  const lote = cadastroEmLote(b, agora, opcoes.sorteio);
   const novas: ObraDaBiblioteca[] = [];
+  const indicesDasNovas: number[] = [];
   const repetidas: ObraRepetida[] = [];
   obras.forEach((obra, indice) => {
-    const igual = jaNaBiblioteca(biblioteca, obra);
+    const igual = lote.mesma(obra);
     if (igual && !opcoes.tambem?.has(indice)) {
       repetidas.push({ indice, obra, naBiblioteca: igual });
       return;
     }
-    const usadas = new Set(biblioteca.obras.map((o) => o.obra.chave).filter(Boolean));
-    const semChaveRepetida = obra.chave && usadas.has(obra.chave) ? { ...obra, chave: undefined } : obra;
-    const { biblioteca: nova, obra: entrou } = cadastrarNaBiblioteca(biblioteca, semChaveRepetida, agora, opcoes.sorteio);
-    biblioteca = nova;
-    novas.push(entrou);
+    novas.push(lote.cadastrar(comAChaveLivre(lote, obra)));
+    indicesDasNovas.push(indice);
   });
-  return { biblioteca, novas, repetidas };
+  return { biblioteca: lote.biblioteca(), novas, indicesDasNovas, repetidas };
 }
 
 /**
@@ -123,16 +80,22 @@ export function paraOTrabalhoDasTrazidas(novas: readonly ObraDaBiblioteca[], doT
 
 /** O que a conta de trazer deixou: quantas obras entraram, quantas já estavam, e as cópias que entram no trabalho. */
 export interface DepoisDeTrazer {
+  /** As obras novas na biblioteca. */
   entraram: number;
+  /** As que já estavam na biblioteca e entraram no trabalho aberto, ligadas a ela (sem duplicar). */
+  ligadas: number;
+  /** As que já estavam e ficaram de fora (no Painel; na gaveta, as que o trabalho já tinha). */
   jaEstavam: number;
-  /** As obras que entram também no trabalho aberto (vazio no Painel, que só trabalha com a biblioteca). */
+  /** As obras que entram também no trabalho aberto, na ordem da lista (vazio no Painel, que só trabalha com a biblioteca). */
   noTrabalho: Referencia[];
 }
 
 /**
  * Faz as obras trazidas entrarem na biblioteca da pessoa (a conta de `trazerParaABiblioteca`, gravada pela loja)
- * e, quando há um trabalho aberto (`doTrabalho`), devolve as cópias que entram nele. Nulo quando a biblioteca
- * não está pronta (não abriu): nada entra.
+ * e, quando há um trabalho aberto (`doTrabalho`), devolve as cópias que entram nele: as novas e, desde a R0c-3
+ * (A-D2 = B-D6), as que já estavam na biblioteca ("usar a que já está"), ligadas à obra de lá, cada uma com um
+ * código livre no trabalho (`trazerParaOTrabalho`). A que o trabalho já tem não entra de novo. Nulo quando a
+ * biblioteca não está pronta (não abriu): nada entra.
  */
 export function trazerParaALoja(
   loja: Pick<LojaDaBiblioteca, "mudar">,
@@ -146,31 +109,40 @@ export function trazerParaALoja(
     return { biblioteca: r.biblioteca, valor: r };
   });
   if (!feito) return null;
-  const { novas, repetidas } = feito.valor;
-  return { entraram: novas.length, jaEstavam: repetidas.length, noTrabalho: doTrabalho ? paraOTrabalhoDasTrazidas(novas, doTrabalho) : [] };
+  const { novas, indicesDasNovas, repetidas } = feito.valor;
+  if (!doTrabalho) return { entraram: novas.length, ligadas: 0, jaEstavam: repetidas.length, noTrabalho: [] };
+  const naOrdem = new Map<number, { obra: ObraDaBiblioteca; nova: boolean }>();
+  novas.forEach((obra, k) => naOrdem.set(indicesDasNovas[k], { obra, nova: true }));
+  for (const r of repetidas) naOrdem.set(r.indice, { obra: r.naBiblioteca, nova: false });
+  const todas = [...doTrabalho];
+  const noTrabalho: Referencia[] = [];
+  let ligadas = 0;
+  let jaEstavam = 0;
+  for (const indice of [...naOrdem.keys()].sort((x, y) => x - y)) {
+    const { obra, nova } = naOrdem.get(indice)!;
+    const t = trazerParaOTrabalho(obra, todas, novoIdDeReferencia);
+    if (!t.nova) {
+      if (!nova) jaEstavam++;
+      continue;
+    }
+    todas.push(t.obra);
+    noTrabalho.push(t.obra);
+    if (!nova) ligadas++;
+  }
+  return { entraram: novas.length, ligadas, jaEstavam, noTrabalho };
 }
 
 /**
- * As obras de um trabalho novo que veio de um arquivo (as citações do Pandoc ligadas ao .bib, 16c) entram na
- * biblioteca da pessoa pelo mesmo caminho de trazer um .bib (`trazerParaABiblioteca`): a obra que já está na
- * biblioteca (a mesma regra de repetida da 5f-2a) não se repete. Nos dois casos, a cópia do trabalho fica ligada
- * à da biblioteca e continua com o código que as citações do trabalho usam. Nulo quando a biblioteca não está pronta.
+ * As obras de um trabalho novo que veio de um arquivo (as citações do Pandoc ligadas ao .bib, 16c; as do Zotero e
+ * do Mendeley num .docx ou .odt, 16b e 16e) entram na biblioteca da pessoa pelo mesmo caminho de trazer um .bib: a
+ * obra que já está na biblioteca (a regra de mesma-obra.ts) não se repete. Nos dois casos, a cópia do trabalho fica
+ * ligada à da biblioteca e continua com o código que as citações do trabalho usam. Nulo quando a biblioteca não está pronta.
  */
 export function ligarAsObrasDoTrabalhoNovo(loja: Pick<LojaDaBiblioteca, "mudar">, obras: readonly Referencia[], agora = new Date().toISOString()): Referencia[] | null {
   const feito = loja.mudar((b) => {
-    let biblioteca = b;
-    const saida: Referencia[] = [];
-    for (const obra of obras) {
-      const igual = jaNaBiblioteca(biblioteca, obra);
-      if (igual) {
-        saida.push(paraOTrabalho(igual, obra.id));
-        continue;
-      }
-      const r = trazerParaABiblioteca(biblioteca, [obra], agora);
-      biblioteca = r.biblioteca;
-      saida.push(paraOTrabalho(r.novas[0], obra.id));
-    }
-    return { biblioteca, valor: saida };
+    const lote = cadastroEmLote(b, agora);
+    const saida = obras.map((obra) => paraOTrabalho(lote.mesma(obra) ?? lote.cadastrar(comAChaveLivre(lote, obra)), obra.id));
+    return { biblioteca: lote.biblioteca(), valor: saida };
   });
   return feito?.valor ?? null;
 }

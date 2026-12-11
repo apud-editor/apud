@@ -41,15 +41,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## R0c, as correções da revisão do motor
-Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1 e a R0c-2 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
-
-**R0c-3, a mesma obra e a biblioteca (Opus):**
-- **B-D3:** a regra de "mesma obra" junta obras diferentes (dois trabalhos dos mesmos anais, pelo ISBN).
-- **A-D2 = B-D6:** trazer uma obra que já está na biblioteca não a liga ao trabalho (vem desmarcada e, sem marcar, não entra).
-- **A-M1:** para cada obra trazida, o Apud recalcula as marcas de todas as obras da biblioteca.
-- **B-M7:** duas regras de "mesma obra", uma frouxa demais e uma que exige dados iguais.
-- **B-D2:** "manter a versão deste trabalho" iguala a revisão da cópia à da biblioteca, e a escolha se perde na próxima vez.
-- **A obra repetida desmarcada sem explicação na gaveta (A-10 = B-10).**
+Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2 e a R0c-3 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
 
 **R0c-4, gravar sem perder (Opus):**
 - **B-D4:** nada impede abrir o Apud duas vezes, e as duas janelas gravam o trabalho e a biblioteca uma por cima da outra.
@@ -141,7 +133,8 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
    - **o que a revisão do motor (R0b) deixou para a reforma** (os códigos são os de `documentos/revisao/`; ver o grupo "R0c", acima):
      - **colar levando a obra** (A-M11 = B-M6): a citação copiada leva só o código da obra; colada em outro trabalho onde a obra não está, hoje entra como o texto que mostrava (R0c-1). A reforma decide levar a obra junto;
      - **tudo como bloco no formato** (A-M12): a Abertura (com o sumário) e o título repetido não são blocos do texto, e têm conferência própria;
-     - **quem manda, a biblioteca ou a cópia do trabalho** (B-M8): cada .apud guarda uma cópia de cada obra ligada à biblioteca por revisão. **Decidir com o Francisco antes da etapa 3;**
+     - **quem manda, a biblioteca ou a cópia do trabalho** (B-M8): cada .apud guarda uma cópia de cada obra ligada à biblioteca por revisão. Desde a R0c-3, "manter a versão deste trabalho" fica registrado na biblioteca e não volta atrás (B-D2), mas o modelo da cópia ligada é o mesmo. **Decidir com o Francisco antes da etapa 3;**
+     - **na lista "Trazer obras", os volumes de uma obra aparecem iguais** (visto na R0c-3): o resumo da linha (autor, ano, título, tipo) não mostra o volume, e "Obras completas" v. 1 e v. 2 parecem a mesma obra (a regra já as separa). A reforma decide o que a linha mostra;
      - **as imagens fora do texto do .apud, num pacote** (o segundo passo de B-M3): hoje cada gravação monta o arquivo inteiro, com as imagens em base64;
      - **o Vancouver e o IEEE em "Modelo", e os modelos do Apud que herdam da ABNT** (A-A5 = B-6.1 e A-M9; percepção 10 do Francisco). Não é defeito: é a decisão 16. Um modelo do Apud só aparece se herdar direto do Em branco;
      - **a CSP da janela** (A-A3 = B-6.3): uma regra de segurança de conteúdo (`"csp": null` em `src-tauri/tauri.conf.json`), como segunda tranca. A primeira, o link só para http, https e mailto, entrou na R0c-1.

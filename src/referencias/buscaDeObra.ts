@@ -7,7 +7,7 @@ import { buscarPorIsbn, buscarPorTitulo, MENSAGEM_DO_ISBN_INVALIDO, oQueFoiColad
 import type { PedidoDeEndereco, RespostaDaPagina } from "./rede";
 import { buscarPorEndereco } from "./buscaPorEndereco";
 import type { Data } from "../documento/modelo";
-import { igualEntre, jaNaBiblioteca } from "../trazer/biblioteca";
+import { igualEntre, jaNaBiblioteca } from "../biblioteca/mesma-obra";
 import type { Biblioteca, ObraDaBiblioteca } from "../biblioteca/biblioteca";
 
 export type DesfechoDaBuscaDeObra = DesfechoDaBusca | { tipo: "lista"; obras: ObraEncontrada[] };
