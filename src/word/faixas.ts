@@ -14,6 +14,7 @@
 // a `docx` não escreve). O segundo autor da mesma afiliação repete a chamada
 // por um campo NOTEREF, como a referência cruzada a uma nota no Word.
 
+import { comAspasCurvas, TrocaDeAspas } from "../percurso/aspas";
 import {
   AlignmentType,
   Bookmark,
@@ -55,6 +56,8 @@ export interface ContextoDaFolha {
   imagens: Map<string, Imagem>;
   /** As marcas próprias das notas das afiliações, na ordem em que as chamadas aparecem no documento (pos.ts). */
   marcas: string[];
+  /** O idioma do trabalho: as aspas retas viram as curvas dele, como no PDF (R0c-6). */
+  idioma?: string;
 }
 
 /** O alinhamento de uma peça ("do meio para a direita" fica justificada, com o recuo do meio). */
@@ -93,9 +96,10 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
   const afiliacoes = arrumada.afiliacoes;
   const chamadas = new Set<number>();
 
-  const pedacos = (linha: PedacoDaPeca[], run: IRunOptions): ParagraphChild[] =>
+  const curvas = (texto: string) => comAspasCurvas(texto, c.idioma);
+  const pedacos = (linha: PedacoDaPeca[], run: IRunOptions, aspas = new TrocaDeAspas()): ParagraphChild[] =>
     linha.flatMap((pd): ParagraphChild[] => {
-      if ("texto" in pd) return pd.texto ? [new TextRun({ ...run, text: pd.texto })] : [];
+      if ("texto" in pd) return pd.texto ? [new TextRun({ ...run, text: aspas.trocar(pd.texto, c.idioma) })] : [];
       if (afiliacoes?.forma !== "nota de rodapé") return [new TextRun({ ...run, text: pd.marcas.join(","), superScript: true })];
       // A nota da afiliação, com a marca dela; o segundo autor da mesma afiliação repete a chamada (NOTEREF).
       return pd.afiliacoes.map((n) => {
@@ -107,7 +111,7 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
         c.marcas.push(a.marca);
         const nota = new Paragraph({
           style: ESTILOS.nota,
-          children: [new TextRun({ children: [forma.notas.sobAPrimeiraLetra ? new Tab() : " "] }), new TextRun(a.texto)],
+          children: [new TextRun({ children: [forma.notas.sobAPrimeiraLetra ? new Tab() : " "] }), new TextRun(curvas(a.texto))],
         });
         return new Bookmark({ id: marcador, children: [new FootnoteReferenceRun({ children: [nota] })] });
       });
@@ -166,7 +170,7 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
       ...rotulo,
       ...p.paragrafos.map((texto, k) => ({
         ...(k === 0 && !rotulo.length ? { spacing: espaco } : {}),
-        children: [new TextRun({ ...letra, text: texto })],
+        children: [new TextRun({ ...letra, text: curvas(texto) })],
       })),
     ];
   };
@@ -217,7 +221,7 @@ export function folhaEmFaixasNoWord(folha: FolhaEmFaixas, arrumada: FolhaArrumad
         spacing: { before: 0, ...entrelinha(p.entrelinha) },
         border: { top: { style: BorderStyle.SINGLE, size: 4, space: 4, color: "auto" } },
         keepLines: true,
-        children: linhas.flatMap((l, i) => [...(i ? [new TextRun({ break: 1 })] : []), new TextRun({ ...letra, text: l })]),
+        children: linhas.flatMap((l, i) => [...(i ? [new TextRun({ break: 1 })] : []), new TextRun({ ...letra, text: curvas(l) })]),
       });
     });
     return saida;
