@@ -22,6 +22,9 @@ import {
   type TipoDeReferencia,
 } from "../documento/modelo";
 import { chaveComLetra, chavesLegiveis } from "./chave";
+import { normalizarDoi } from "./doi";
+import { completarEndereco } from "./endereco";
+import { rotuloDoCampoDeFora } from "../trazer/nomes-de-fora";
 
 // ---------------------------------------------------------------------------
 // O que cada tipo de fonte pede
@@ -139,6 +142,8 @@ export const CAMPOS_DE_TEXTO = [
   "chave",
   "notas",
   "url",
+  // Desde a R0c-2, o DOI é um campo (A-D3 = B-M9): antes ele só aparecia escrito, e não se tirava.
+  "doi",
   "original.titulo",
   "original.editora",
   "original.cidade",
@@ -530,6 +535,8 @@ const mais = (chave: ChaveDoCampo, rotulo: string, exemplo: string | undefined, 
 
 /** Todos os dados de descrição, na ordem da tela. Todo tipo os aceita; `DADOS_DO_TIPO` diz quais o tipo oferece pelo "+". */
 const DADOS_DE_DESCRICAO: readonly CampoDeTexto[] = [
+  // O DOI (R0c-2): de todos os tipos, e a busca pelo DOI, pelo título e pelo PDF o preenche.
+  mais("doi", "DOI", "10.1590/0102-3772e3433"),
   mais("isbn", "ISBN", "978-85-359-1484-9", { semNota: true }),
   mais("issn", "ISSN", "1413-389X", { semNota: true }),
   mais("volume", "Volume", "2"),
@@ -556,7 +563,7 @@ const DADOS_DO_TIPO: Partial<Record<TipoDeReferencia, readonly ChaveDoCampo[]>> 
   relatorio: ["isbn", "numeroDePaginas"],
   "norma-tecnica": ["numeroDePaginas"],
 };
-const DADOS_DE_TODOS: readonly ChaveDoCampo[] = ["idioma", "resumo", "chave"];
+const DADOS_DE_TODOS: readonly ChaveDoCampo[] = ["doi", "idioma", "resumo", "chave"];
 
 /**
  * Os campos de texto que o tipo usa, na ordem da tela: os do tipo, os dados de descrição (no "+" do fim;
@@ -728,6 +735,11 @@ export interface Formulario {
   dataOriginal: DataNoFormulario;
   /** A referência genérica: o texto da referência, com *itálico* e **negrito**. */
   textoPronto: string;
+  /**
+   * O que veio de fora (CSL-JSON, BibTeX, RIS) sem lugar no Apud, como a obra o trazia (R0c-2): fica guardado, e a
+   * tela o mostra na linha do que está guardado com a obra, cada campo com um "×" (`dadosGuardados`).
+   */
+  semForma?: Record<string, unknown>;
 }
 
 export const pessoaVazia = (): AutorNoFormulario => ({ tipo: "pessoa", sobrenome: "", prenomes: "" });
@@ -835,6 +847,7 @@ export function referenciaParaFormulario(r: Referencia): Formulario {
   f.dataDoDeposito = dataNoFormulario(r.dataDoDeposito);
   f.dataOriginal = dataNoFormulario(r.original?.data);
   f.textoPronto = r.textoPronto ? textoDaReferenciaAMao(r.textoPronto) : "";
+  if (r.semForma && Object.keys(r.semForma).length) f.semForma = structuredClone(r.semForma);
   return f;
 }
 
@@ -863,6 +876,212 @@ export function capituloDoLivro(livro: Referencia): Formulario {
     f.autoresDoLivro = livro.autores.map(autorNoFormulario);
   }
   return f;
+}
+
+// ---------------------------------------------------------------------------
+// O que fica guardado com a obra sem aparecer no formulário (R0c-2)
+//
+// A regra (decisão do Claude, 10/12/2026, no lugar da pendência "O formulário guarda o que não mostra"): o que a
+// obra tem e o tipo não mostra fica guardado, mas à vista, com um jeito de tirar. Nada sai sem a pessoa tirar, e
+// nada fica preso. O formulário guarda tudo o que a obra tem (`referenciaParaFormulario`); ao salvar, vai o que a
+// tela mostra e, quando o tipo e o caso são os da obra, também o que ela não mostra. Esse resto aparece numa linha
+// no fim do formulário (`dadosGuardados`), cada dado com um "×" (`tirarGuardado`). Com o tipo ou o caso trocado,
+// vale a regra de `trocarDeTipo`: o que é só do de antes fica de fora; o `semForma` é da obra, não do tipo, e fica.
+
+/** O nome de cada campo de texto fora do formulário do tipo (o de dentro muda de um tipo para outro: "Editora", "Universidade"). */
+const ROTULO_DO_CAMPO: Record<ChaveDoCampo, string> = {
+  titulo: "Título",
+  subtitulo: "Subtítulo",
+  edicao: "Edição",
+  cidade: "Cidade",
+  editora: "Editora",
+  paginas: "Páginas",
+  numeroEletronico: "Número do artigo",
+  folhas: "Total de folhas",
+  tipoDoTrabalho: "Tipo do trabalho",
+  grau: "Grau",
+  repositorio: "Repositório",
+  serie: "Coleção ou série",
+  numeroNaSerie: "Número na coleção ou série",
+  ementa: "Ementa",
+  perfil: "Perfil",
+  tipoDaPostagem: "Tipo da postagem",
+  numero: "Número",
+  relator: "Relator",
+  descricao: "Descrição",
+  arquivo: "Arquivo ou acervo",
+  localNoArquivo: "Lugar no arquivo",
+  versao: "Versão",
+  escala: "Escala",
+  canal: "Canal",
+  isbn: "ISBN",
+  issn: "ISSN",
+  idioma: "Idioma",
+  resumo: "Resumo",
+  volume: "Volume",
+  numeroDeVolumes: "Número de volumes",
+  numeroDePaginas: "Número de páginas",
+  chave: "Chave para outros programas",
+  notas: "Notas",
+  url: "Endereço na internet",
+  doi: "DOI",
+  "original.titulo": "Título da obra original",
+  "original.editora": "Editora da obra original",
+  "original.cidade": "Cidade da obra original",
+  "publicacao.titulo": "Título da publicação",
+  "publicacao.subtitulo": "Subtítulo da publicação",
+  "publicacao.cidade": "Cidade da publicação",
+  "publicacao.volume": "Volume da publicação",
+  "publicacao.numero": "Número da publicação",
+  "publicacao.tituloAbreviado": "Nome abreviado da publicação",
+  "evento.nome": "Nome do evento",
+  "evento.numero": "Número do evento",
+  "evento.ano": "Ano do evento",
+  "evento.cidade": "Cidade do evento",
+};
+
+/** As datas que só alguns tipos têm. */
+const DATAS_EXTRAS = [
+  { campo: "dataDoJulgamento", rotulo: "Data do julgamento" },
+  { campo: "dataDoDeposito", rotulo: "Data do depósito" },
+] as const;
+
+/** O formulário está no tipo e no caso da obra: o que ele não mostra é da obra, e fica (com o tipo ou o caso trocado, sai). */
+const comOTipoDaObra = (f: Formulario, base: Referencia | undefined): boolean => !!base && base.tipo === f.tipo && casoValido(base.tipo, base.subtipo) === casoValido(f.tipo, f.subtipo);
+
+/** O que o formulário mostra neste tipo e neste caso. */
+function oQueAparece(f: Formulario) {
+  const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
+  const livroDeAutores = !!descricao.rotuloDosAutoresDoLivro && f.livroDeAutores;
+  return {
+    campos: new Set<ChaveDoCampo>(camposDoTipo(f.tipo, casoValido(f.tipo, f.subtipo)).map((c) => c.chave)),
+    organizadores: !!descricao.rotuloDosOrganizadores && !livroDeAutores,
+    autoresDoLivro: livroDeAutores,
+    /**
+     * Os autores do livro que não aparecem só ficam guardados no tipo que não os tem: no capítulo e no verbete, quem
+     * escolhe "Organizadores" os deixa de fora (com eles na obra, os organizadores não sairiam na lista).
+     */
+    autoresDoLivroGuardados: !descricao.rotuloDosAutoresDoLivro,
+    autoresOrganizadores: !!descricao.rotuloDosAutoresOrganizadores,
+    original: temObraOriginal(f.tipo),
+    datas: new Set<string>((descricao.datasExtras ?? []).map((e) => e.campo)),
+    textoPronto: !!descricao.textoDaReferencia,
+  };
+}
+
+/** Um dado da obra que o formulário, neste tipo e neste caso, não mostra: fica guardado e aparece na linha do fim. */
+export interface DadoGuardado {
+  /** O que o identifica, para o "×": "publicacao", "ementa", "semForma.archive"… */
+  id: string;
+  rotulo: string;
+  /** O dado como texto, para a pessoa reconhecer ("" quando o rótulo basta). */
+  valor: string;
+}
+
+const temNome = (a: AutorNoFormulario) => (a.tipo === "pessoa" ? !!limpar(a.sobrenome) : !!limpar(a.nome));
+/** Os nomes como se leem: "Sérgio Buarque de Holanda; IBGE". */
+const nomesComoTexto = (linhas: AutorNoFormulario[]) =>
+  linhas
+    .filter(temNome)
+    .map((a) => (a.tipo === "pessoa" ? limpar(`${a.prenomes} ${a.sobrenome}`) : limpar(a.nome)))
+    .join("; ");
+/** "29/11/2005", "11/2005" ou "2005". */
+const dataComoTexto = (d: DataNoFormulario) => [d.dia, d.mes, d.ano].map(limpar).filter(Boolean).join("/");
+
+/** Um valor do CSL-JSON como texto: os nomes, as datas e as listas do jeito que se leem. */
+function valorDeFora(v: unknown): string {
+  if (typeof v === "string") return limpar(v);
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  if (Array.isArray(v)) return v.map(valorDeFora).filter(Boolean).join("; ");
+  if (v && typeof v === "object") {
+    const o = v as Record<string, unknown>;
+    if (typeof o.literal === "string") return limpar(o.literal);
+    if (typeof o.family === "string" || typeof o.given === "string") return limpar(`${o.given ?? ""} ${o.family ?? ""}`);
+    if (Array.isArray(o["date-parts"])) return (o["date-parts"] as unknown[]).map((p) => (Array.isArray(p) ? [...p].reverse().join("/") : "")).filter(Boolean).join(" a ");
+    if (typeof o.raw === "string") return limpar(o.raw);
+    return JSON.stringify(v);
+  }
+  return "";
+}
+
+/** Os autores do livro e os organizadores que a obra tem e o formulário não mostra. */
+function nomesDaPublicacaoGuardados(f: Formulario, ve: ReturnType<typeof oQueAparece>): DadoGuardado[] {
+  const saida: DadoGuardado[] = [];
+  if (!ve.organizadores && f.organizadores.some(temNome)) saida.push({ id: "publicacao.organizadores", rotulo: DESCRICAO_DOS_TIPOS[f.tipo].rotuloDosOrganizadores ?? "Organizadores da publicação", valor: nomesComoTexto(f.organizadores) });
+  if (!ve.autoresDoLivro && ve.autoresDoLivroGuardados && f.autoresDoLivro.some(temNome)) saida.push({ id: "publicacao.autores", rotulo: "Autores da publicação", valor: nomesComoTexto(f.autoresDoLivro) });
+  return saida;
+}
+
+/**
+ * O que a obra tem e o formulário, neste tipo e neste caso, não mostra (R0c-2): os campos de texto de outro tipo, a
+ * publicação ou o evento (inteiros, quando o tipo não tem o nome deles; senão, cada dado), os nomes da publicação, a
+ * obra original, as datas de outro tipo, o texto da referência genérica, a marca "são os organizadores" e cada campo
+ * do `semForma`. Só com o tipo da obra (`base`); o `semForma`, sempre. A ligação com a biblioteca e os campos de um
+ * Apud mais novo não aparecem: não são dados da obra que a pessoa escreveu.
+ */
+export function dadosGuardados(f: Formulario, base: Referencia | undefined): DadoGuardado[] {
+  const saida: DadoGuardado[] = [];
+  if (comOTipoDaObra(f, base)) {
+    const ve = oQueAparece(f);
+    const texto = (k: ChaveDoCampo) => limpar(f.texto[k] ?? "");
+    for (const k of CAMPOS_DE_TEXTO) {
+      if (!k.includes(".") && !ve.campos.has(k) && texto(k)) saida.push({ id: k, rotulo: ROTULO_DO_CAMPO[k], valor: texto(k) });
+    }
+    for (const [grupo, nome, rotulo] of [
+      ["publicacao", "titulo", "Publicação"],
+      ["evento", "nome", "Evento"],
+    ] as const) {
+      const escondidas = CAMPOS_DE_TEXTO.filter((k) => k.startsWith(`${grupo}.`) && !ve.campos.has(k) && texto(k));
+      const nomes = grupo === "publicacao" ? nomesDaPublicacaoGuardados(f, ve) : [];
+      if (ve.campos.has(`${grupo}.${nome}` as ChaveDoCampo)) {
+        // O tipo mostra o grupo: cada dado que ele não mostra, um por um.
+        saida.push(...escondidas.map((k) => ({ id: k, rotulo: ROTULO_DO_CAMPO[k], valor: texto(k) })), ...nomes);
+      } else if (escondidas.length || nomes.length) {
+        // O tipo não mostra o grupo: ele vai inteiro (sem o nome, o resto dele não fica de pé).
+        saida.push({ id: grupo, rotulo, valor: [...escondidas.map(texto), ...nomes.map((n) => n.valor)].join(", ") });
+      }
+    }
+    const original = [texto("original.titulo"), texto("original.cidade"), texto("original.editora"), limpar(f.dataOriginal.ano)].filter(Boolean);
+    if (!ve.original && original.length) saida.push({ id: "original", rotulo: "Obra original", valor: original.join(", ") });
+    for (const { campo, rotulo } of DATAS_EXTRAS) {
+      if (!ve.datas.has(campo) && limpar(f[campo].ano)) saida.push({ id: campo, rotulo, valor: dataComoTexto(f[campo]) });
+    }
+    if (!ve.textoPronto && f.textoPronto.trim()) saida.push({ id: "textoPronto", rotulo: "Texto da referência", valor: limpar(f.textoPronto) });
+    if (!ve.autoresOrganizadores && f.autoresOrganizadores) saida.push({ id: "autoresOrganizadores", rotulo: "Os autores são os organizadores", valor: "" });
+  }
+  for (const [campo, v] of Object.entries(f.semForma ?? {})) saida.push({ id: `semForma.${campo}`, rotulo: rotuloDoCampoDeFora(campo), valor: valorDeFora(v) });
+  return saida;
+}
+
+/** O "×" de um dado guardado (`dadosGuardados`): ele sai do formulário e, ao salvar, da obra. */
+export function tirarGuardado(f: Formulario, id: string): Formulario {
+  if (id.startsWith("semForma.")) {
+    const { [id.slice("semForma.".length)]: _tirado, ...resto } = f.semForma ?? {};
+    return { ...f, semForma: Object.keys(resto).length ? resto : undefined };
+  }
+  const semTexto = (...chaves: ChaveDoCampo[]) => ({ ...f, texto: { ...f.texto, ...Object.fromEntries(chaves.map((k) => [k, ""])) } });
+  const doGrupo = (grupo: string) => CAMPOS_DE_TEXTO.filter((k) => k.startsWith(`${grupo}.`));
+  const ve = oQueAparece(f);
+  switch (id) {
+    case "publicacao":
+      return { ...semTexto(...doGrupo("publicacao")), organizadores: ve.organizadores ? f.organizadores : [], autoresDoLivro: ve.autoresDoLivro ? f.autoresDoLivro : [] };
+    case "evento":
+      return semTexto(...doGrupo("evento"));
+    case "publicacao.organizadores":
+      return { ...f, organizadores: [] };
+    case "publicacao.autores":
+      return { ...f, autoresDoLivro: [] };
+    case "original":
+      return { ...semTexto(...doGrupo("original")), dataOriginal: dataVazia() };
+    case "dataDoJulgamento":
+    case "dataDoDeposito":
+      return { ...f, [id]: dataVazia() };
+    case "textoPronto":
+      return { ...f, textoPronto: "" };
+    case "autoresOrganizadores":
+      return { ...f, autoresOrganizadores: false };
+  }
+  return (CAMPOS_DE_TEXTO as readonly string[]).includes(id) ? semTexto(id as ChaveDoCampo) : f;
 }
 
 // ---------------------------------------------------------------------------
@@ -976,6 +1195,10 @@ const CHAVES_DO_FORMULARIO = new Set<string>([
   ...CAMPOS_DE_TEXTO.filter((k) => !k.includes(".")),
 ]);
 
+/** Os dados de um grupo que este Apud não conhece (de um Apud mais novo): passam como estavam, como no arquivo. */
+const CONHECIDOS_NOS_GRUPOS = new Set(["titulo", "subtitulo", "cidade", "volume", "numero", "tituloAbreviado", "organizadores", "autores", "nome", "ano"]);
+const desconhecidos = (grupo: object | undefined): Record<string, unknown> => Object.fromEntries(Object.entries(grupo ?? {}).filter(([k]) => !CONHECIDOS_NOS_GRUPOS.has(k)));
+
 /** A chave legível escrita pela pessoa: letras sem acento, números, hífen e sublinhado (o que o BibTeX aceita sem tropeço). */
 const CHAVE_VALIDA = /^[A-Za-z0-9_-]+$/;
 
@@ -986,21 +1209,26 @@ const CHAVE_VALIDA = /^[A-Za-z0-9_-]+$/;
  */
 export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormulario): ResultadoDoFormulario {
   const erros: ErroDoFormulario[] = [];
-  const descricao = DESCRICAO_DOS_TIPOS[f.tipo];
   const caso = casoValido(f.tipo, f.subtipo);
   const usados = camposDoTipo(f.tipo, caso);
   const valor = (chave: ChaveDoCampo) => limpar(f.texto[chave] ?? "");
   const usa = (chave: ChaveDoCampo) => usados.some((u) => u.chave === chave);
-  const rotuloDe = (chave: ChaveDoCampo) => usados.find((u) => u.chave === chave)?.rotulo ?? chave;
+  const rotuloDe = (chave: ChaveDoCampo) => usados.find((u) => u.chave === chave)?.rotulo ?? ROTULO_DO_CAMPO[chave];
+  // R0c-2: o que o formulário deste tipo não mostra vai quando é da obra (o tipo e o caso não mudaram). A pessoa o vê
+  // e o tira pela linha do que está guardado (`dadosGuardados`); com o tipo ou o caso trocado, o que é só do de antes
+  // fica de fora, como antes.
+  const mesmoTipo = opcoes.base?.tipo === f.tipo;
+  const daObra = comOTipoDaObra(f, opcoes.base);
+  const ve = oQueAparece(f);
+  const vai = (chave: ChaveDoCampo) => usa(chave) || daObra;
 
   const titulo = valor("titulo");
   if (!titulo) erros.push({ campo: "titulo", mensagem: "Escreva o título da obra." });
 
   const autores = lerAutores(f.autores, "autores", erros);
   // O livro de autores (capítulo, verbete) leva os nomes em `publicacao.autores`; o organizado, nos organizadores.
-  const doLivroDeAutores = !!descricao.rotuloDosAutoresDoLivro && f.livroDeAutores;
-  const organizadores = descricao.rotuloDosOrganizadores && !doLivroDeAutores ? lerAutores(f.organizadores, "organizadores", erros) : [];
-  const autoresDoLivro = doLivroDeAutores ? lerAutores(f.autoresDoLivro, "autoresDoLivro", erros) : [];
+  const organizadores = ve.organizadores || daObra ? lerAutores(f.organizadores, "organizadores", erros) : [];
+  const autoresDoLivro = ve.autoresDoLivro || (daObra && ve.autoresDoLivroGuardados) ? lerAutores(f.autoresDoLivro, "autoresDoLivro", erros) : [];
 
   const data = lerData(f.data, "data", erros);
   const dataIncerta = escreverDataIncerta(f.dataIncerta);
@@ -1011,16 +1239,16 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
     erros.push({ campo: "dataIncerta", mensagem: "Use o ano ou a data incerta, não os dois." });
   }
   const acesso = lerData(f.acesso, "acesso", erros);
-  // As datas do julgamento e do depósito só valem nos tipos que as usam.
+  // As datas do julgamento e do depósito: as dos tipos que as usam e, com o tipo da obra, as que ela já tinha.
   const datasExtras = new Map<string, Data>();
-  for (const extra of descricao.datasExtras ?? []) {
-    const d = lerData(f[extra.campo], extra.campo, erros);
-    if (d) datasExtras.set(extra.campo, d);
+  for (const { campo } of DATAS_EXTRAS) {
+    if (!ve.datas.has(campo) && !daObra) continue;
+    const d = lerData(f[campo], campo, erros);
+    if (d) datasExtras.set(campo, d);
   }
 
   // As outras pessoas da obra: as do tipo e do caso, e as que a obra já trazia de fora (um tradutor numa patente,
   // vindo do Zotero), que a tela mostra para a pessoa poder apagar. O papel que sobrou de outro tipo fica de fora.
-  const mesmoTipo = opcoes.base?.tipo === f.tipo;
   const papeisValidos = new Set<string>([...papeisDoTipo(f.tipo, caso).map((p) => p.papel), ...(mesmoTipo ? Object.keys(opcoes.base?.papeis ?? {}) : [])]);
   const papeis: Record<string, Autor[]> = {};
   for (const [papel, linhas] of Object.entries(f.papeis)) {
@@ -1038,13 +1266,13 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
   const dataOriginal = lerData(f.dataOriginal, "dataOriginal", erros);
   if (dataOriginal) original.data = dataOriginal;
   // A obra original é dos tipos que aceitam tradução, e da obra que já a trazia.
-  const comOriginal = temObraOriginal(f.tipo) || (mesmoTipo && !!opcoes.base?.original);
+  const comOriginal = ve.original || daObra;
 
   // Os grupos "publicacao" e "evento" precisam do nome quando têm qualquer outro dado.
   const grupo = (prefixo: "publicacao" | "evento", nome: "titulo" | "nome", extra: boolean): Record<string, string> | undefined => {
     const campos: Record<string, string> = {};
     for (const chave of CAMPOS_DE_TEXTO) {
-      if (!chave.startsWith(`${prefixo}.`) || !usa(chave)) continue;
+      if (!chave.startsWith(`${prefixo}.`) || !vai(chave)) continue;
       const v = valor(chave);
       if (v) campos[chave.slice(prefixo.length + 1)] = v;
     }
@@ -1071,14 +1299,19 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
     }
   }
 
+  // O DOI (R0c-2, A-D3 = B-M9): o que a pessoa escreveu vai na forma do Apud ("10.1590/abc"); o que veio de fora e
+  // ninguém mexeu volta igual, mesmo num jeito que o Apud não escreveria. Vazio, sai da obra.
+  const doiEscrito = valor("doi");
+  const doiDeAntes = opcoes.base?.doi;
+  const doi = !doiEscrito ? undefined : doiDeAntes !== undefined && doiEscrito === limpar(doiDeAntes) ? doiDeAntes : normalizarDoi(doiEscrito);
+  if (doiEscrito && !doi) erros.push({ campo: "doi", mensagem: "Isto não parece um DOI: ele começa com “10.”, como 10.1590/0102-3772e3433." });
+
   if (erros.length) return { ok: false, erros };
 
   const { base } = opcoes;
-  // O que o formulário deste tipo não mostra fica como estava, quando o tipo não mudou (5f-1a): um campo
-  // de texto que nenhum caso do tipo usa (e que não é dos dados de descrição, que a tela sempre mostra
-  // preenchidos). Com o tipo trocado, o que é de outro tipo fica de fora, como antes.
-  const naoMostrados = new Set(mesmoTipo ? CAMPOS_DE_TEXTO.filter((k) => !k.includes(".") && !camposDoTipo(f.tipo).some((c) => c.chave === k)) : []);
-  const resto = Object.fromEntries(Object.entries(base ?? {}).filter(([k]) => (!CHAVES_DO_FORMULARIO.has(k) || naoMostrados.has(k as ChaveDoCampo)) && k !== "id" && k !== "titulo"));
+  // O que o formulário não cuida passa como estava: a ligação com a biblioteca e os campos de um Apud mais novo.
+  // O `semForma` vem do formulário (a pessoa pode tirar cada campo dele).
+  const resto = Object.fromEntries(Object.entries(base ?? {}).filter(([k]) => !CHAVES_DO_FORMULARIO.has(k) && k !== "semForma" && k !== "id" && k !== "titulo"));
   const referencia: Record<string, unknown> = {
     id: base?.id ?? novoIdDeReferencia(opcoes.existentes, opcoes.sorteio),
     tipo: f.tipo,
@@ -1087,10 +1320,14 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
     ...resto,
   };
   for (const campo of CAMPOS_DE_TEXTO) {
-    if (campo.includes(".") || campo === "titulo" || !usa(campo)) continue;
+    if (campo.includes(".") || campo === "titulo" || campo === "doi" || !vai(campo)) continue;
     if (valor(campo)) referencia[campo] = valor(campo);
   }
-  if (descricao.rotuloDosAutoresOrganizadores && f.autoresOrganizadores && autores.length) referencia.autoresOrganizadores = true;
+  if (doi) referencia.doi = doi;
+  // O endereço escrito sem o começo ("www.ibge.gov.br/censo") ganha o "https://" (B-D12): sem ele, o link da lista
+  // levaria a "https://doi.org/www.ibge.gov.br/censo".
+  if (referencia.url) referencia.url = completarEndereco(referencia.url as string);
+  if ((ve.autoresOrganizadores || daObra) && f.autoresOrganizadores && autores.length) referencia.autoresOrganizadores = true;
   // O caso só vai quando não é o primeiro, ou quando a obra já o trazia (uma obra sem o campo continua sem ele).
   if (casosDoTipo(f.tipo).length && (caso !== primeiroCaso(f.tipo) || base?.subtipo !== undefined)) referencia.subtipo = caso;
   if (data) referencia.data = data;
@@ -1099,16 +1336,20 @@ export function formularioParaReferencia(f: Formulario, opcoes: OpcoesDoFormular
   for (const [campo, d] of datasExtras) referencia[campo] = d;
   if (Object.keys(papeis).length) referencia.papeis = papeis;
   if (comOriginal && Object.keys(original).length) referencia.original = original;
-  if (f.tipo === "generica" && f.textoPronto.trim()) {
+  if ((ve.textoPronto || daObra) && f.textoPronto.trim()) {
     // O texto que a pessoa não mexeu volta como estava (as marcas que a tela não escreve, como o sublinhado, não se perdem).
     referencia.textoPronto = base?.textoPronto && f.textoPronto === textoDaReferenciaAMao(base.textoPronto) ? base.textoPronto : trechosDaReferencia(f.textoPronto.trim());
   }
-  if (evento) referencia.evento = evento;
+  if (evento) referencia.evento = { ...desconhecidos(daObra ? base?.evento : undefined), ...evento };
   if (publicacao) {
-    // Do livro ou da revista, o que o formulário não mostra fica como estava (um campo que nenhum caso usa).
-    const naoMostrado = mesmoTipo && base?.publicacao ? Object.fromEntries(Object.entries(base.publicacao).filter(([k]) => k !== "organizadores" && k !== "autores" && !camposDoTipo(f.tipo).some((u) => u.chave === `publicacao.${k}`))) : {};
-    referencia.publicacao = { ...naoMostrado, ...publicacao, ...(organizadores.length ? { organizadores } : {}), ...(autoresDoLivro.length ? { autores: autoresDoLivro } : {}) };
+    referencia.publicacao = {
+      ...desconhecidos(daObra ? base?.publicacao : undefined),
+      ...publicacao,
+      ...(organizadores.length ? { organizadores } : {}),
+      ...(autoresDoLivro.length ? { autores: autoresDoLivro } : {}),
+    };
   }
+  if (f.semForma && Object.keys(f.semForma).length) referencia.semForma = f.semForma;
 
   const conferida = conferirReferencia(referencia);
   if (!conferida) return { ok: false, erros: [{ campo: "", mensagem: "O Apud não conseguiu aceitar esta obra. Confira os campos." }] };

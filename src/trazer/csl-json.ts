@@ -20,6 +20,7 @@ import { novoIdDeReferencia, type Autor, type Data, type PapelNaObra, type Publi
 import { PAPEL_NO_CSL, paraCslJson, type ItemCsl } from "../citacoes/csl-json";
 import { normalizarDoi } from "../referencias/doi";
 import { chavesLegiveis } from "../referencias/chave";
+import { NOME_DO_CAMPO } from "./nomes-de-fora";
 
 /** O campo extra do CSL-JSON com a obra inteira, como o Apud a guarda (sem o código e sem a ligação com a biblioteca). */
 export const CAMPO_DO_APUD = "apud";
@@ -106,35 +107,6 @@ const DESCRICAO_EM_GENRE = new Set<TipoDeReferencia>(["documento-de-arquivo", "e
 /** Os tipos com o arquivo (o acervo) e o lugar nele. */
 const COM_ARQUIVO = new Set<TipoDeReferencia>(["documento-de-arquivo", "imagem", "entrevista-e-correspondencia"]);
 
-/** O nome de cada campo do CSL-JSON que pode ficar de fora, como a tela o diz. */
-const NOME_DO_CAMPO: Record<string, string> = {
-  note: "o campo Extra (note)",
-  keyword: "as palavras-chave",
-  PMID: "o PMID",
-  PMCID: "o PMCID",
-  "title-short": "o título curto",
-  "collection-editor": "quem organizou a coleção",
-  "reviewed-author": "o autor da obra resenhada",
-  "reviewed-title": "o título da obra resenhada",
-  "event-date": "a data do evento",
-  "available-date": "a data em que ficou disponível",
-  dimensions: "as dimensões",
-  section: "a seção",
-  status: "a situação (no prelo…)",
-  source: "a fonte (o catálogo de onde veio)",
-  references: "as referências",
-  "archive-place": "a cidade do arquivo",
-  jurisdiction: "a jurisdição",
-  chapter: "o número do capítulo",
-  editor: "os organizadores",
-  number: "o número",
-  issue: "o número do fascículo",
-  medium: "o suporte",
-  genre: "o gênero",
-  archive: "o arquivo",
-  archive_location: "o lugar no arquivo",
-  authority: "a autoridade",
-};
 
 // ---------------------------------------------------------------------------
 // Trazer: os pedaços

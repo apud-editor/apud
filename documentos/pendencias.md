@@ -41,14 +41,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## R0c, as correções da revisão do motor
-Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1 resolveu o grupo dela inteiro** (está em `pendencias-resolvidas.md`; o A-S1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows").
-
-**R0c-2, o formulário da obra (Opus):**
-- **B-D1:** salvar uma obra no formulário apaga a "publicação" (o nome do site, do canal, da revista) nos tipos que não a mostram.
-- **O DOI (A-D3 = B-M9):** o DOI que veio da busca não é campo do formulário; só aparece como texto, sem editar nem apagar.
-- **O `semForma` e os outros dados guardados sem aparecer (B-M9, B-6.6):** rever a regra "O formulário guarda o que não mostra" (em "Ver no uso"), para que o que fica guardado possa ser visto e apagado.
-- **O endereço sem "https://" no formulário (B-D12):** "www.ibge.gov.br/censo" é aceito e vira, no PDF, um link errado.
-- **O campo de "Mais dados" que não fecha (A-10 = B-10):** aberto pelo "+", só pode ser esvaziado.
+Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1 e a R0c-2 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows"; a parte do trazer do B-D12 é da R0c-8).
 
 **R0c-3, a mesma obra e a biblioteca (Opus):**
 - **B-D3:** a regra de "mesma obra" junta obras diferentes (dois trabalhos dos mesmos anais, pelo ISBN).
@@ -267,7 +260,6 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
 - **Da 5g-2:**
   - na pergunta "o modelo mudou" de um trabalho em APA, o valor de antes da regra "referências, entidade subordinada" aparece como "o nome inteiro em maiúsculas" (o nome do valor vem da ABNT; a APA nunca pôs em maiúsculas);
   - na janela de citar, o resumo da seção "Citação direta e autor no texto" mostra o nome da forma guardada ("nome completo", "nome do cadastro"), e não o nome do botão.
-- **O formulário guarda o que não mostra** quando o tipo não muda (5f-1a): o DOI (já aparece escrito no alto), o `semForma` (o que o CSL-JSON, o BibTeX e o RIS trouxeram sem lugar no Apud) e o que veio do Zotero e o tipo não usa. De propósito: a obra volta igual ao levar. Desde a 5f-4a, todo dado de descrição (ISBN, idioma, coleção…) e todo papel que a obra traz aparecem na tela, de qualquer tipo, para a pessoa poder apagar. **Muda na R0c-2** (B-M9, B-6.6: a revisão do motor mostrou que a regra prende o DOI e apaga a "publicação").
 - **Os dados que só o Apud guarda** voltam da cópia mesmo quando a obra foi editada no Zotero. A exceção são os que ficam dentro dos nomes: o nome conhecido e as partes da instituição só voltam com a cópia inteira; na jurisprudência, a jurisdição volta pelo tribunal (5f-2a).
 - **Um modelo de baixo que já tem um problema impede apagar o de cima**, com o motivo (PR #104). Se acontecer, dá para soltar pela soma das camadas, sem a conferência pelo resultado.
 - **Da 5d:**

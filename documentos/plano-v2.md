@@ -996,7 +996,7 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
 
         | Rodada | Parte | Parte |
         | --- | --- | --- |
-        | 1 | R0c-1, a porta do arquivo (Opus): **feita em 10/12/2026** (documentos/estado/R0c-1.md) | R0c-2, o formulário da obra (Opus): a fazer |
+        | 1 | R0c-1, a porta do arquivo (Opus): **feita em 10/12/2026** (documentos/estado/R0c-1.md) | R0c-2, o formulário da obra (Opus): **feita em 11/12/2026** (documentos/estado/R0c-2.md) |
         | 2 | R0c-3, a mesma obra e a biblioteca (Opus): a fazer | R0c-4, gravar sem perder (Opus): a fazer |
         | 3 | R0c-5, as citações (Opus): a fazer | R0c-6, o Word (Sonnet): a fazer |
         | 4 | R0c-7, uma montagem só (Opus): a fazer | R0c-8, as obras que entram de fora (Opus): a fazer |
@@ -1004,6 +1004,8 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | 6 | R0c-11, o sumário, o índice e o conversor (Opus): a fazer | R0c-12, a janela que não para e o Painel (Opus): a fazer |
 
         **A R0c-1, a porta do arquivo:** o que entra colado passa pela mesma conferência do arquivo (a citação e a nota que não passariam entram como texto); antes de gravar, o Apud relê o texto montado e, se ele não abriria, não grava por cima (o arquivo de antes fica, e o aviso de salvar diz); o que se copia leva o texto da citação na norma, e não "[citação]" (também a lista e a dica da nota), e colado em outro trabalho entra como o texto que mostrava; o colar, o .txt e os campos tiram os caracteres de controle; o link no PDF, no Word e no Markdown só para http, https e mailto; e o "Salvar agora" não perde mais a tecla digitada enquanto grava (B-S5). Nada mudou no formato dos arquivos; o PDF, o Word e o Markdown dos gabaritos saem iguais.
+
+        **A R0c-2, o formulário da obra:** a regra nova, no lugar de "o formulário guarda o que não mostra": **o que a obra tem e o tipo não mostra fica guardado, mas à vista, com um jeito de tirar.** Salvar sem mudar nada devolve a mesma obra em todos os tipos e casos (a publicação de um site do Zotero não some mais da APA; B-D1); o DOI é um campo no "+ Mais dados", que se edita e se apaga (A-D3 = B-M9); a linha "Guardado com a obra:" no fim do formulário, cada dado com um "×" (o `semForma` e o que o tipo não mostra; B-M9, B-6.6); o "×" que fecha o campo aberto pelo "+" (A-10 = B-10); e o endereço sem "https://" completado ao salvar (B-D12, a parte do formulário; a do trazer é da R0c-8). Trocar o tipo ou o caso tira o que é só do de antes, como antes. Nada mudou no formato dos arquivos; o PDF, o Word e o Markdown dos gabaritos saem iguais. **Próximas:** a R0c-3 e a R0c-4, ao mesmo tempo.
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx.
 
 **O redesenho e a revisão completa (decisão 39).** Depois da V2, uma revisão completa do código e da UI/UX, com um redesenho da interface. O primeiro passo é o sistema de design (a escala das letras e dos espaçamentos, os componentes e a documentação), sobre as variáveis de medida da 0e (`src/tema/tema.css`): os valores de hoje, sem escala, com nome. Vão para ela:
