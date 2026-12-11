@@ -3,7 +3,7 @@
 // eles. Lê a pasta como o Painel lê, e o trabalho aberto entra com o que está
 // na tela (e não com o que está no arquivo, que pode estar uma gravação atrás).
 
-import { lerArquivo } from "../arquivos/formato";
+import { lerArquivoSemDerrubar } from "../arquivos/formato";
 import type { Armazenamento } from "../arquivos/armazenamento";
 import type { Referencia } from "../documento/modelo";
 import type { TrabalhoComNome } from "./biblioteca";
@@ -26,7 +26,8 @@ export async function lerOsTrabalhosDaPasta(armazenamento: Pick<Armazenamento, "
   const saida: TrabalhoDaPasta[] = [];
   for (const a of await armazenamento.listar()) {
     if (a.erro !== undefined || a.conteudo === undefined) continue;
-    const r = lerArquivo(a.conteudo);
+    // Cada arquivo à parte: um que não abre fica de fora sem derrubar os outros (R0c-4, B-D20).
+    const r = lerArquivoSemDerrubar(a.conteudo);
     if (r.ok) saida.push({ arquivo: a.arquivo, nome: r.trabalho.nome, criadoEm: r.trabalho.criadoEm, referencias: r.trabalho.documento.referencias });
   }
   return saida;

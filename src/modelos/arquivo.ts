@@ -317,7 +317,9 @@ export function modeloDoArquivo(v: unknown): ModeloResolvido | string {
  * esteja na forma nova é trocado.
  */
 export function copiaDaVersao8(v: unknown): unknown {
-  if (!objeto(v) || !objeto(v.valores)) return v;
+  // Um elemento que não é um grupo (um arquivo mexido à mão) fica como está, e a conferência diz que a cópia está
+  // estragada: escrever nele lançava um erro, que derrubava a lista do Painel (R0c-4, B-D20).
+  if (!objeto(v) || !objeto(v.valores) || !Object.values(v.valores).every(objeto)) return v;
   const copia = structuredClone(v) as Json & { valores: Record<string, Record<string, Json>> };
   const valores = copia.valores;
   const capa = valores["abertura.capa"] ?? {};
@@ -413,7 +415,8 @@ export function ajustesDaVersao8(regras: Record<string, string>): Record<string,
  * conferido. O resto das propriedades novas vem de completarCopia.
  */
 export function copiaDaVersao12(v: unknown): unknown {
-  if (!objeto(v) || !objeto(v.valores)) return v;
+  // Como na copiaDaVersao8: um elemento que não é um grupo fica para a conferência recusar (R0c-4, B-D20).
+  if (!objeto(v) || !objeto(v.valores) || !Object.values(v.valores).every(objeto)) return v;
   const copia = structuredClone(v) as Json & { valores: Record<string, Record<string, Json>> };
   const valores = copia.valores;
   const pagina = valores["abertura.paginaDeTitulo"];

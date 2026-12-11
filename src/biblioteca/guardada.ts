@@ -10,7 +10,8 @@
 //   pessoa pode refazê-la a partir dos trabalhos: o arquivo de antes é
 //   guardado com outro nome.
 // - Uma gravação que falha fica guardada na memória e é tentada de novo na
-//   próxima mudança.
+//   próxima mudança, e ao fechar o Apud (gravarAoSair; R0c-4, B-D5): se ainda
+//   não der, fechar avisa, como o trabalho.
 
 import { guardaDaBiblioteca, type GuardaDaBiblioteca } from "../arquivos/armazenamento";
 import type { Trabalho } from "../arquivos/formato";
@@ -33,8 +34,13 @@ export interface LojaDaBiblioteca {
    * valor de `f`, ou nulo se a biblioteca não está pronta (nada muda).
    */
   mudar<T>(f: (b: Biblioteca) => { biblioteca: Biblioteca; valor: T }): { valor: T } | null;
-  /** Espera as gravações que faltam (ao fechar o programa). */
+  /** Espera as gravações que faltam. */
   gravando(): Promise<void>;
+  /**
+   * Ao fechar o programa (R0c-4, B-D5): espera as gravações que faltam e, se a última falhou, tenta de novo.
+   * Devolve o erro, se a biblioteca continua sem gravar, ou nulo.
+   */
+  gravarAoSair(): Promise<string | null>;
   /** O erro da última gravação, se ela falhou. */
   erroAoGravar(): string | null;
   /**
@@ -110,6 +116,14 @@ export function criarLojaDaBiblioteca(guarda: GuardaDaBiblioteca): LojaDaBibliot
       return { valor };
     },
     gravando: () => fila,
+    async gravarAoSair() {
+      await fila;
+      if (erro !== null) {
+        gravar();
+        await fila;
+      }
+      return erro;
+    },
     erroAoGravar: () => erro,
     ouvir(f) {
       ouvintes.add(f);

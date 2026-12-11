@@ -20,6 +20,19 @@ describe("as pastas dos trabalhos na prévia do navegador (4b-2)", () => {
     (globalThis as { localStorage?: unknown }).localStorage = new Proxy(m, { ownKeys: () => m.keys(), getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }) });
   });
 
+  it("a cópia de um trabalho convertido guarda o texto do arquivo, uma vez, e fica fora da lista (R0c-4)", async () => {
+    const a = armazenamentoDoNavegador();
+    const criado = await a.criar("Relato", "o texto da versão 40");
+    expect(await a.guardarCopia(criado, 40)).toBe("Relato (versão 40).apud");
+    // A cópia é o texto do arquivo, e não o registro da prévia (com a data junto).
+    expect(localStorage.getItem("apud:copia-de-seguranca:Relato (versão 40).apud")).toBe("o texto da versão 40");
+    await a.salvar(criado, "o texto da versão de hoje");
+    await a.guardarCopia(criado, 40);
+    expect(localStorage.getItem("apud:copia-de-seguranca:Relato (versão 40).apud")).toBe("o texto da versão 40");
+    expect((await a.listar()).map((l) => l.arquivo)).toEqual(["Relato.apud"]);
+    await expect(a.guardarCopia("Sumiu.apud", 40)).rejects.toThrow();
+  });
+
   it("separa e junta o nome da pasta e o do arquivo", () => {
     expect(partesDoArquivo("Faculdade/Relato.apud")).toEqual({ pasta: "Faculdade", nome: "Relato.apud" });
     expect(partesDoArquivo("Relato.apud")).toEqual({ pasta: null, nome: "Relato.apud" });

@@ -281,7 +281,7 @@ const trabalho: Trabalho = {
 
 describe("formato do arquivo .apud", () => {
   it("escreve e lê de volta sem mudar nada", () => {
-    expect(lerArquivo(escreverArquivo(trabalho))).toEqual({ ok: true, trabalho });
+    expect(lerArquivo(escreverArquivo(trabalho))).toEqual({ ok: true, trabalho, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   it("aceita o arquivo com a marca de começo que o Bloco de Notas às vezes põe", () => {
@@ -439,7 +439,7 @@ describe("formato do arquivo .apud", () => {
     // Gravado de novo, vai na versão de hoje e abre igual.
     const regravado = escreverArquivo(r.trabalho);
     expect(JSON.parse(regravado).versao).toBe(VERSAO_DO_ARQUIVO);
-    expect(lerArquivo(regravado)).toEqual(r);
+    expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   it("na cópia antiga, os “campos” da capa dizem quais peças entram nas faixas; as escolhas que mudaram de lugar vão junto", () => {
@@ -530,7 +530,7 @@ describe("formato do arquivo .apud", () => {
     const comAEscolhaNova = { ...JSON.parse(texto), ajustes: r.trabalho.ajustes };
     soGanhouOQueEDa3g(JSON.stringify(comAEscolhaNova), escreverArquivo(r.trabalho), false);
     const regravado = escreverArquivo(r.trabalho);
-    expect(lerArquivo(regravado)).toEqual(r);
+    expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   it("abre um trabalho de verdade da versão 13 (com as partes da 3h) e grava igual (só a versão muda e a cópia do modelo ganha o que é da 3j)", () => {
@@ -548,7 +548,7 @@ describe("formato do arquivo .apud", () => {
     expect(v("abertura.pecas.banca", "função do orientador")?.texto).toBe("Orientador(a)");
     // Os resumos abrem como estavam: nenhum ganha rótulo próprio.
     expect(r.trabalho.documento.abertura.blocos.filter((b) => b.tipo === "resumo").every((b) => b.tipo === "resumo" && b.rotulo === undefined)).toBe(true);
-    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   it("abre um trabalho de verdade da versão 14 (com a Abertura completa) e grava igual (só a versão muda e a cópia do modelo ganha o que é da 3k-1a)", () => {
@@ -572,7 +572,7 @@ describe("formato do arquivo .apud", () => {
     expect(v("pagina.numero.texto", "contagem")?.texto).toBe("continua");
     expect(v("titulos", "forma do número")?.texto).toBe("arábicos");
     expect(v("abertura", "formato da data")?.texto).toBe("por extenso");
-    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   it("abre um trabalho de verdade da versão 15 (com a página e a numeração da 3k-1a) e grava igual (só a versão muda e a cópia do modelo ganha o que é da 3k-1b)", () => {
@@ -596,7 +596,7 @@ describe("formato do arquivo .apud", () => {
     expect(v("abertura.pecas.afiliacao", "forma")).toMatchObject({ texto: "nota de rodapé", de: "ABNT" });
     expect(v("pagina.cabecalho", "sobrenome do autor")).toMatchObject({ texto: "não", de: "Em branco" });
     expect(v("abertura.paginaDeTitulo", "ocupa uma página própria")).toMatchObject({ texto: "sim", de: "Em branco" });
-    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   it("abre um trabalho de verdade da versão 16 (com as afiliações da 3k-1b) e grava igual (só a versão muda e a cópia do modelo ganha o Quadro da 3l-1)", () => {
@@ -622,7 +622,7 @@ describe("formato do arquivo .apud", () => {
     expect(v("ilustracoes.tabela.quadro", "largura")).toMatchObject({ texto: "largura do texto", de: "Em branco" });
     // A Tabela continua com o desenho do IBGE (nada do que a cópia tinha muda).
     expect(v("ilustracoes.tabela", "fios")?.texto).toBe("acima e abaixo do cabeçalho e no fim, sem fios nas laterais");
-    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   it("abre um trabalho de verdade da versão 17 (com as tabelas da 3l) e grava igual (só a versão muda, a citação vira a lista dos parágrafos e a cópia do modelo ganha o que é da 3m-1)", () => {
@@ -647,7 +647,7 @@ describe("formato do arquivo .apud", () => {
     expect(r.trabalho.modelo.valores.get("citacaoLonga")?.get("recuo dos parágrafos seguintes")).toMatchObject({ texto: "nenhum", de: "ABNT", situacao: { tipo: "ajustavel" } });
     expect(r.trabalho.documento.blocos.some((b) => b.tipo === "espaco")).toBe(false);
     expect(r.trabalho.documento.aberturaAberta).toBeUndefined();
-    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual(r);
+    expect(lerArquivo(escreverArquivo(r.trabalho))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   describe("trabalhos de verdade da versão 18 (antes da lista única de regras de citação, 5a-3)", () => {
@@ -697,7 +697,7 @@ describe("formato do arquivo .apud", () => {
       // Desde a 3n-2b (decisão A), a ABNT do Apud escreve o travessão (—) no apêndice e no anexo; a cópia de antes continua com a meia-risca (–).
       expect(doApud).toMatch(/APÊNDICE A — /);
       expect(daCopia).toBe(doApud.replace(/(APÊNDICE|ANEXO) ([A-Z]) — /g, "$1 $2 – "));
-      expect(lerArquivo(regravado)).toEqual(r);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     });
 
     it("o artigo em APA: as iniciais em qualquer ano, antes do sobrenome; as letras pela data; o DOI dispensa o endereço; o mesmo código Typst", () => {
@@ -717,7 +717,7 @@ describe("formato do arquivo .apud", () => {
       expect(citacao(trabalho, "estilo, prenomes")).toMatchObject({ texto: "iniciais", de: "APA" });
       const [daCopia, doApud] = codigos(trabalho);
       expect(daCopia).toBe(doApud);
-      expect(lerArquivo(regravado)).toEqual(r);
+      expect(lerArquivo(regravado)).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     });
 
     it("na cópia antiga, uma regra de citação com efeito “desligada” (como se não existisse) ganha o valor neutro, o do Em branco", () => {
@@ -1019,7 +1019,7 @@ describe("formato do arquivo .apud", () => {
     const antigo = JSON.parse(escreverArquivo(trabalho));
     antigo.versao = 8;
     antigo.documento.versao = 8;
-    expect(lerArquivo(JSON.stringify(antigo))).toEqual(comAMeiaRiscaDeAntes());
+    expect(lerArquivo(JSON.stringify(antigo))).toEqual({ ...comAMeiaRiscaDeAntes(), versaoDoArquivo: 8 });
   });
 
   it("abre um arquivo da versão 7 sem mudar nada (fora o nome do separador, 3n-2b) e grava na versão de hoje", () => {
@@ -1027,7 +1027,7 @@ describe("formato do arquivo .apud", () => {
     antigo.versao = 7;
     antigo.documento.versao = 7;
     const r = lerArquivo(JSON.stringify(antigo));
-    expect(r).toEqual(comAMeiaRiscaDeAntes());
+    expect(r).toEqual({ ...comAMeiaRiscaDeAntes(), versaoDoArquivo: 7 });
     expect(JSON.parse(escreverArquivo(trabalho)).versao).toBe(VERSAO_DO_ARQUIVO);
   });
 
@@ -1072,7 +1072,7 @@ describe("formato do arquivo .apud", () => {
       });
       const regravado = JSON.parse(escreverArquivo(r.trabalho));
       expect([regravado.versao, regravado.documento.versao]).toEqual([VERSAO_DO_ARQUIVO, VERSAO_DO_FORMATO]);
-      expect(lerArquivo(JSON.stringify(regravado))).toEqual(r);
+      expect(lerArquivo(JSON.stringify(regravado))).toEqual({ ...r, versaoDoArquivo: VERSAO_DO_ARQUIVO });
     });
   }
 
@@ -2183,7 +2183,7 @@ describe("referências e citações no .apud", () => {
 
   it("as 27 referências do documento de prova e as citações vão e voltam sem mudar nada", () => {
     expect(trabalho.documento.referencias).toHaveLength(27);
-    expect(lerArquivo(escreverArquivo(trabalho))).toEqual({ ok: true, trabalho });
+    expect(lerArquivo(escreverArquivo(trabalho))).toEqual({ ok: true, trabalho, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   it("o arquivo continua legível: a citação aparece como texto no meio do parágrafo", () => {
@@ -2259,6 +2259,7 @@ function falso() {
       gravados.push(c);
     }),
     renomear: vi.fn(async (_a: string, nome: string) => `${nome}.apud`),
+    guardarCopia: async (a: string) => a,
     pastas: async () => [],
     criarPasta: async (nome: string) => nome,
     renomearPasta: async (_p: string, nome: string) => nome,
@@ -2507,7 +2508,7 @@ describe("um trabalho com tudo", () => {
   it("escreve e lê de volta sem mudar nada", () => {
     const texto = escreverArquivo(completo);
     expect(JSON.parse(texto).versao).toBe(VERSAO_DO_ARQUIVO);
-    expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo });
+    expect(lerArquivo(texto)).toEqual({ ok: true, trabalho: completo, versaoDoArquivo: VERSAO_DO_ARQUIVO });
   });
 
   it("o texto tirado da abertura fica guardado no arquivo", () => {
