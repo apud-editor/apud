@@ -10,6 +10,7 @@ import type { PacoteDoMarkdown } from "../markdown/pacote";
 import { empacotarArquivos } from "../markdown/empacotar";
 import { invoke } from "@tauri-apps/api/core";
 import { desempacotarEscolha, escolhaDeArquivos, EXTENSOES_DA_ESCOLHA, type EscolhaDeObras } from "../trazer/arquivos-soltos";
+import { DADOS_DO_FORMATO, EXTENSOES_PARA_TRAZER, FILTRO_DA_ESCOLHA_DE_OBRAS, formatoDoArquivo } from "../trazer/arquivo";
 
 export interface ArquivoNaPasta {
   arquivo: string;
@@ -279,12 +280,15 @@ const esqueletosNoPrograma: PastaDeEsqueletos = {
 const obrasNoPrograma: ArquivosDeObras = {
   levar: async (nomeSugerido, texto) => {
     try {
-      return await invoke<string | null>("mandar_obras", new TextEncoder().encode(texto), { headers: { nome: encodeURIComponent(nomeSugerido) } });
+      // O Rust não sabe os formatos: o nome do filtro e as extensões saem da lista de `trazer/arquivo.ts` (A-M10).
+      const formato = DADOS_DO_FORMATO[formatoDoArquivo(nomeSugerido) ?? "csl-json"];
+      const cabecalhos = { nome: encodeURIComponent(nomeSugerido), filtro: encodeURIComponent(formato.nome), extensoes: formato.extensoes.map((e) => e.replace(/^\./, "")).join(",") };
+      return await invoke<string | null>("mandar_obras", new TextEncoder().encode(texto), { headers: cabecalhos });
     } catch (e) {
       throw erro(e);
     }
   },
-  escolher: async () => desempacotarEscolha(await chamar<ArrayBuffer>("escolher_obras")),
+  escolher: async () => desempacotarEscolha(await chamar<ArrayBuffer>("escolher_obras", { filtro: FILTRO_DA_ESCOLHA_DE_OBRAS, extensoes: EXTENSOES_PARA_TRAZER.map((e) => e.replace(/^\./, "")) })),
 };
 
 const bibliotecaNoPrograma: GuardaDaBiblioteca = {

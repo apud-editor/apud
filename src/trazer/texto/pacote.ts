@@ -5,14 +5,9 @@
 // principal é o que o resto lê. Com mais de um .md, o principal é o mais perto da raiz e, entre esses, o
 // maior; os outros ficam de fora, e a conferência diz quais.
 
-import { unzipSync } from "fflate";
 import type { AvisoDeFora } from "./forma";
 import { nomeDoCaminho, normalizarCaminho, type ArquivoDeApoio } from "./apoio";
-
-/** O que cabe num pacote (o que ele ocupa depois de aberto): a defesa contra o .zip que se expande demais. */
-const LIMITE_DO_PACOTE = 400 * 1024 * 1024;
-/** Um arquivo só deste tamanho para cima não é lido (um vídeo não vira figura). */
-const LIMITE_DE_UM_ARQUIVO = 100 * 1024 * 1024;
+import { abrirZip, LIMITE_ESCRITO } from "./zip-com-limite";
 
 const EXTENSAO_DO_MARKDOWN = /\.(md|markdown|mdown|mkd)$/i;
 /** O que os sistemas põem num pacote sem a pessoa ver. */
@@ -27,29 +22,19 @@ export interface PacoteLido {
 }
 
 export function lerPacote(bytes: Uint8Array, nomeDoPacote: string): PacoteLido | { erro: string } {
-  let total = 0;
-  const grandes: string[] = [];
-  let dentro: Record<string, Uint8Array>;
+  let lido;
   try {
-    dentro = unzipSync(bytes, {
-      filter: (f) => {
-        if (f.name.endsWith("/") || LIXO.test(f.name)) return false;
-        if (f.originalSize > LIMITE_DE_UM_ARQUIVO) {
-          grandes.push(f.name);
-          return false;
-        }
-        total += f.originalSize;
-        return total <= LIMITE_DO_PACOTE;
-      },
-    });
+    lido = abrirZip(bytes, { ignorar: LIXO });
   } catch {
     return { erro: `Não consegui abrir “${nomeDoPacote}”: o arquivo não parece um .zip inteiro.` };
   }
+  const { grandes, estourou } = lido;
+  const dentro = lido.arquivos;
   const arquivos = Object.entries(dentro).flatMap(([nome, dados]) => {
     const caminho = normalizarCaminho(nome);
     return caminho ? [{ caminho, dados }] : [];
   });
-  if (total > LIMITE_DO_PACOTE) return { erro: `“${nomeDoPacote}” é grande demais para abrir (mais de 400 MB depois de aberto).` };
+  if (estourou) return { erro: `“${nomeDoPacote}” é grande demais para abrir (mais de ${LIMITE_ESCRITO} depois de aberto).` };
   const textos = arquivos.filter((a) => EXTENSAO_DO_MARKDOWN.test(a.caminho));
   if (!textos.length) return { erro: `Não achei um arquivo .md dentro de “${nomeDoPacote}”.` };
   const fundura = (c: string) => c.split("/").length;

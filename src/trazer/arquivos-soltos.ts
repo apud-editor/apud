@@ -4,7 +4,7 @@
 
 import { MENSAGENS_DO_PDF, TAMANHO_MAXIMO_DO_PDF } from "../pdf/leitor";
 import { PDFS_DE_UMA_VEZ, type PdfParaLer } from "../pdf/obra-do-pdf";
-import { formatoDoArquivo } from "./arquivo";
+import { EXTENSOES_PARA_TRAZER, formatoDoArquivo } from "./arquivo";
 
 /** O arquivo de obras que a pessoa escolheu: o nome e o texto. */
 export interface ArquivoDeObras {
@@ -16,7 +16,7 @@ export interface ArquivoDeObras {
 export type EscolhaDeObras = { tipo: "arquivo"; arquivo: ArquivoDeObras } | { tipo: "pdfs"; pdfs: PdfParaLer[] };
 
 /** Os tipos de arquivo que a janela "Abrir" mostra para trazer, com o ponto: os de obras e o PDF. */
-export const EXTENSOES_DA_ESCOLHA = [".json", ".csl", ".bib", ".ris", ".pdf"] as const;
+export const EXTENSOES_DA_ESCOLHA: readonly string[] = [...EXTENSOES_PARA_TRAZER, ".pdf"];
 
 export const ehPdf = (nome: string, tipo = "") => /\.pdf$/i.test(nome.trim()) || tipo === "application/pdf";
 

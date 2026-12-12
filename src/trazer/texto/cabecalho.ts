@@ -35,6 +35,62 @@ const NOMES_DA_BIBLIOGRAFIA = ["bibliography", "bibliografia", "bib"];
 /** Os que o Pandoc usa para montar o texto e que não são do trabalho: não vale avisar que ficaram de fora. */
 const SEM_AVISO = new Set(["csl", "link-citations", "link-bibliography", "reference-section-title", "nocite", "citeproc", "suppress-bibliography", "cssclass", "cssclasses"]);
 
+/** O que cabe num cabeçalho: um bloco maior que isto não é lido (um YAML de verdade para o Apud tem poucas linhas). */
+const LIMITE_DO_CABECALHO = 64 * 1024;
+/** Quanto de um valor o aviso da conferência escreve (o resto é cortado). */
+const LIMITE_DO_AVISO = 160;
+
+/**
+ * O valor escrito como JSON, mas parando quando passa de `limite` letras. Um apelido do YAML (`&a`, `*a`) deixa
+ * um cabeçalho pequeno virar uma estrutura de milhões de itens; escrever tudo (JSON.stringify) trava a tela e
+ * termina em erro. Aqui o que passa do limite nem é visitado (A-D20).
+ */
+function jsonCurto(valor: unknown, limite: number): string {
+  const saida: string[] = [];
+  let tamanho = 0;
+  const parar = Symbol("parar");
+  const por = (t: string) => {
+    saida.push(t);
+    tamanho += t.length;
+    if (tamanho > limite) throw parar;
+  };
+  const escrever = (v: unknown): void => {
+    if (Array.isArray(v)) {
+      por("[");
+      for (let i = 0; i < v.length; i++) {
+        if (i) por(",");
+        escrever(v[i]);
+      }
+      por("]");
+    } else if (v && typeof v === "object" && !(v instanceof Date)) {
+      por("{");
+      let primeiro = true;
+      for (const k of Object.keys(v)) {
+        if (!primeiro) por(",");
+        primeiro = false;
+        por(JSON.stringify(k) + ":");
+        escrever((v as Record<string, unknown>)[k]);
+      }
+      por("}");
+    } else por(JSON.stringify(v) ?? "null");
+  };
+  try {
+    escrever(valor);
+  } catch (e) {
+    if (e !== parar) throw e;
+  }
+  return saida.join("").slice(0, limite);
+}
+
+/** Como o aviso da conferência mostra um valor: o texto, ou os itens da lista separados por vírgula; sempre curto. */
+function mostrar(valor: unknown): string {
+  const um = (v: unknown) => comoTexto(v) ?? jsonCurto(v, LIMITE_DO_AVISO);
+  if (!Array.isArray(valor)) return um(valor);
+  let texto = "";
+  for (let i = 0; i < valor.length && texto.length <= LIMITE_DO_AVISO; i++) texto += (i ? ", " : "") + um(valor[i]);
+  return texto;
+}
+
 const comoTexto = (v: unknown): string | undefined => {
   if (typeof v === "string") return v.replace(/\s+/g, " ").trim() || undefined;
   if (typeof v === "number" && Number.isFinite(v)) return String(v);
@@ -85,6 +141,7 @@ export function lerOCabecalho(yaml: string): CabecalhoLido {
   const saida: CabecalhoLido = { dados: {}, bibliografia: [], avisos: [] };
   let lido: unknown;
   try {
+    if (yaml.length > LIMITE_DO_CABECALHO) throw new Error("cabeçalho grande demais");
     lido = load(yaml, { schema: CORE_SCHEMA });
   } catch {
     saida.avisos.push({ grupo: "naoVeio", rotulo: "O bloco de dados do alto do arquivo (não consegui ler)", detalhe: yaml.split("\n").slice(0, 3).join(" ").slice(0, 120) });
@@ -123,8 +180,7 @@ export function lerOCabecalho(yaml: string): CabecalhoLido {
   saida.bibliografia = comoLista(tirar(NOMES_DA_BIBLIOGRAFIA));
   for (const { chave, valor } of campos.values()) {
     if (SEM_AVISO.has(chave.toLowerCase()) || valor === null || valor === "" || (Array.isArray(valor) && !valor.length)) continue;
-    const mostrado = Array.isArray(valor) ? valor.map((v) => comoTexto(v) ?? JSON.stringify(v)).join(", ") : (comoTexto(valor) ?? JSON.stringify(valor));
-    saida.avisos.push({ grupo: "naoVeio", rotulo: "Dado do alto do arquivo que o Apud não tem", detalhe: `${chave}: ${mostrado}`.slice(0, 160) });
+    saida.avisos.push({ grupo: "naoVeio", rotulo: "Dado do alto do arquivo que o Apud não tem", detalhe: `${chave}: ${mostrar(valor)}`.slice(0, LIMITE_DO_AVISO) });
   }
   return saida;
 }

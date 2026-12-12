@@ -23,9 +23,12 @@
 // plugin escreveu (o Apud monta a dele), o sumário (idem). O controle de alterações entra com as alterações
 // aceitas (o texto que a pessoa vê em "Final"; decisão do Claude, 16b), e a conferência avisa.
 
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8 } from "fflate";
 import { comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
 import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type ItemDoCorpo, type Papel } from "./corpo-comum";
+import { simboloDoWord } from "./simbolos-do-word";
+import { comOsPrefixosDoWord } from "./prefixos-do-word";
+import { abrirZip, avisoDosGrandes, COM_ENTIDADES, LIMITE_ESCRITO, PARTE_DE_TEXTO } from "./zip-com-limite";
 import { avisoDaLista, itensDaCitacao, jsonDaInstrucao, ObrasDoWord, type DadosDaCitacao } from "./citacoes-do-word";
 
 // A legenda e a fonte sem o rótulo moram em corpo-comum.ts, junto com o .odt; seguem à mão para quem as importava daqui.
@@ -38,12 +41,15 @@ export class DocxQueNaoAbre extends Error {
 
 /** Lê um .docx e entrega a forma comum; `titulo` é o do estilo "Título" ou o das propriedades do arquivo. */
 export function lerDocx(bytes: Uint8Array): { documento: DocumentoDeFora; titulo?: string } {
-  let arquivos: Record<string, Uint8Array>;
+  let zip;
   try {
-    arquivos = unzipSync(bytes);
+    zip = abrirZip(bytes);
   } catch {
     throw new DocxQueNaoAbre("não é um documento do Word (.docx): o arquivo está estragado, tem senha ou é de outro tipo");
   }
+  // O pacote que se expande demais (A-D19): recusado antes de abrir, no lugar de encher a memória.
+  if (zip.estourou || zip.grandes.some((g) => PARTE_DE_TEXTO.test(g))) throw new DocxQueNaoAbre(`é grande demais para abrir (mais de ${LIMITE_ESCRITO} depois de aberto)`);
+  const arquivos = zip.arquivos;
   const pacote = new Pacote(arquivos);
   const principal = pacote.principal();
   const documento = principal ? pacote.xml(principal) : null;
@@ -54,7 +60,7 @@ export function lerDocx(bytes: Uint8Array): { documento: DocumentoDeFora; titulo
   leitor.cabecalhosERodapes();
   const titulo = leitor.tituloDoDocumento ?? pacote.tituloDasPropriedades();
   const obras = leitor.obrasDoWord.obras;
-  return { documento: { blocos, avisos: leitor.avisos, ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}) };
+  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -81,8 +87,11 @@ class Pacote {
     const bytes = this.arquivos[nome];
     let doc: Document | null = null;
     if (bytes) {
-      const lido = new DOMParser().parseFromString(strFromU8(bytes).replace(/^﻿/, ""), "application/xml");
-      doc = lido.getElementsByTagName("parsererror").length ? null : lido;
+      const texto = strFromU8(bytes).replace(/^﻿/, "");
+      // O Word não define entidades no XML; quem define quer expandi-las (a "bomba de entidades", A-S5).
+      if (COM_ENTIDADES.test(texto)) throw new DocxQueNaoAbre("não é um documento do Word (.docx): o texto define entidades do XML (<!ENTITY>), que o Word não grava");
+      const lido = new DOMParser().parseFromString(texto, "application/xml");
+      doc = lido.getElementsByTagName("parsererror").length ? null : comOsPrefixosDoWord(lido);
     }
     this.lidos.set(nome, doc);
     return doc;
@@ -625,6 +634,15 @@ class LeitorDoDocx {
         case "w:ptab":
           this.texto(" ", marcas, s);
           break;
+        case "w:sym": {
+          // Inserir › Símbolo (α, °): o Word guarda o código da fonte, não a letra (A-D13).
+          const fonte = f.getAttribute("w:font") ?? "";
+          const char = f.getAttribute("w:char") ?? "";
+          const letra = simboloDoWord(fonte, char);
+          if (letra) this.texto(letra, marcas, s);
+          else if (this.gate() !== "nada") this.avisar({ grupo: "naoVeio", rotulo: "Símbolo do Word que o Apud não converte (escreva-o de novo)", detalhe: `${fonte || "fonte desconhecida"}, código ${char || "?"}` });
+          break;
+        }
         case "w:noBreakHyphen":
           this.texto("-", marcas, s);
           break;

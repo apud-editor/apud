@@ -16,28 +16,37 @@ export const FORMATOS_DE_OBRAS: readonly FormatoDeObras[] = ["csl-json", "bibtex
 export interface DadosDoFormato {
   /** Como a tela chama o formato. */
   nome: string;
-  /** A extensão do arquivo, com o ponto. */
+  /** A extensão do arquivo que o Apud grava, com o ponto. */
   extensao: string;
+  /** Todas as extensões que o Apud lê como este formato, com o ponto: a primeira é a de `extensao`. */
+  extensoes: readonly string[];
   /** O que a tela diz em letras miúdas sobre o que o formato guarda. */
   frase: string;
 }
 
+/**
+ * A lista dos formatos de obras: o único lugar onde eles estão escritos (A-M10). Daqui saem as extensões das
+ * janelas "Abrir" e "Salvar como" (que o Rust recebe, no `armazenamento.ts`), o formato de cada nome de arquivo
+ * e o que a tela de levar mostra. Um formato novo entra aqui (e em `FormatoDeObras`, e nas duas contas de
+ * `lerArquivoDeFora` e `textoParaLevar`).
+ */
 export const DADOS_DO_FORMATO: Record<FormatoDeObras, DadosDoFormato> = {
-  "csl-json": { nome: "CSL-JSON", extensao: ".json", frase: "Não perde nada: serve para o Zotero e outros programas de referências." },
-  bibtex: { nome: "BibTeX", extensao: ".bib", frase: "Serve para o Zotero, o Mendeley e o LaTeX. Alguns dados só o CSL-JSON guarda." },
-  ris: { nome: "RIS", extensao: ".ris", frase: "Serve para o Zotero, o Mendeley e as bases de dados. Alguns dados só o CSL-JSON guarda." },
+  "csl-json": { nome: "CSL-JSON", extensao: ".json", extensoes: [".json", ".csl"], frase: "Não perde nada: serve para o Zotero e outros programas de referências." },
+  bibtex: { nome: "BibTeX", extensao: ".bib", extensoes: [".bib"], frase: "Serve para o Zotero, o Mendeley e o LaTeX. Alguns dados só o CSL-JSON guarda." },
+  ris: { nome: "RIS", extensao: ".ris", extensoes: [".ris"], frase: "Serve para o Zotero, o Mendeley e as bases de dados. Alguns dados só o CSL-JSON guarda." },
 };
 
 /** Os tipos de arquivo que a janela "Abrir" mostra (com o ponto). */
-export const EXTENSOES_PARA_TRAZER = [".json", ".csl", ".bib", ".ris"] as const;
+export const EXTENSOES_PARA_TRAZER: readonly string[] = FORMATOS_DE_OBRAS.flatMap((f) => DADOS_DO_FORMATO[f].extensoes);
+
+/** O nome do filtro da janela "Abrir" de obras e PDFs: "Obras (CSL-JSON, BibTeX, RIS) e PDFs". */
+export const FILTRO_DA_ESCOLHA_DE_OBRAS = `Obras (${FORMATOS_DE_OBRAS.map((f) => DADOS_DO_FORMATO[f].nome).join(", ")}) e PDFs`;
 
 /** O formato de um arquivo, pelo nome dele; nulo se não for um dos que o Apud traz. */
 export function formatoDoArquivo(nome: string): FormatoDeObras | null {
   const extensao = /\.([^./\\]+)$/.exec(nome.trim())?.[1]?.toLowerCase();
-  if (extensao === "json" || extensao === "csl") return "csl-json";
-  if (extensao === "bib") return "bibtex";
-  if (extensao === "ris") return "ris";
-  return null;
+  if (!extensao) return null;
+  return FORMATOS_DE_OBRAS.find((f) => DADOS_DO_FORMATO[f].extensoes.includes(`.${extensao}`)) ?? null;
 }
 
 /** Lê o texto de um arquivo de obras. Devolve as obras (e o que não deu) ou o motivo, em português, de o arquivo não servir. */
