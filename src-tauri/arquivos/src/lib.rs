@@ -487,20 +487,46 @@ pub fn ler_imagem_colada(caminho: &Path, temporaria: &Path) -> Result<Vec<u8>, S
     fs::read(&real).map_err(|e| format!("não consegui abrir “{nome}”: {}", traduzir(&e)))
 }
 
-/// Os tipos de arquivo de obras que o Apud traz (parte 5f-4b): CSL-JSON, BibTeX e RIS.
-pub const EXTENSOES_DAS_OBRAS: [&str; 4] = ["json", "csl", "bib", "ris"];
+/// As extensões que a interface manda (sem o ponto, em minúsculas): só letras e números, sem repetir, no máximo 16.
+/// Quem diz quais são os formatos de obras é a interface (src/trazer/arquivo.ts, A-M10): o Rust só as recebe,
+/// para os filtros das janelas "Abrir" e "Salvar como" e para conferir o arquivo escolhido.
+pub fn extensoes_validas(brutas: &[String]) -> Vec<String> {
+    let mut saida: Vec<String> = Vec::new();
+    for bruta in brutas {
+        let e = bruta.trim().trim_start_matches('.').to_lowercase();
+        if !e.is_empty() && e.chars().all(|c| c.is_ascii_alphanumeric()) && !saida.contains(&e) && saida.len() < 16 {
+            saida.push(e);
+        }
+    }
+    saida
+}
+
+/// As extensões de uma lista separada por vírgulas (o cabeçalho que a interface manda ao salvar as obras).
+pub fn extensoes_da_lista(texto: &str) -> Vec<String> {
+    extensoes_validas(&texto.split(',').map(str::to_string).collect::<Vec<_>>())
+}
+
+/// ".json, .csl ou .bib", para a frase de erro.
+fn extensoes_por_extenso(extensoes: &[String]) -> String {
+    let com_ponto: Vec<String> = extensoes.iter().map(|e| format!(".{e}")).collect();
+    match com_ponto.split_last() {
+        Some((ultima, [])) => ultima.clone(),
+        Some((ultima, resto)) => format!("{} ou {}", resto.join(", "), ultima),
+        None => String::new(),
+    }
+}
 
 /// O maior arquivo de obras que o Apud abre de fora: 40 MB (uma biblioteca de milhares de obras cabe com folga).
 pub const TAMANHO_MAXIMO_DAS_OBRAS: u64 = 40 * 1024 * 1024;
 
-/// Lê o arquivo de obras que a pessoa escolheu na janela "Abrir" do Windows (um .json, .csl, .bib ou
-/// .ris, em qualquer pasta). Confere a extensão, o tamanho e se é texto, e devolve o motivo em
+/// Lê o arquivo de obras que a pessoa escolheu na janela "Abrir" do Windows (em qualquer pasta). Confere a
+/// extensão (uma das `extensoes` que a interface mandou), o tamanho e se é texto, e devolve o motivo em
 /// português quando não dá. Quem confere o que tem dentro é a interface.
-pub fn ler_obras_de_fora(caminho: &Path) -> Result<String, String> {
+pub fn ler_obras_de_fora(caminho: &Path, extensoes: &[String]) -> Result<String, String> {
     let nome = caminho.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let extensao = caminho.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    if !EXTENSOES_DAS_OBRAS.contains(&extensao.as_str()) {
-        return Err(format!("“{nome}” não é um arquivo de obras que o Apud conheça (.json, .bib ou .ris)"));
+    if !extensoes.contains(&extensao) {
+        return Err(format!("“{nome}” não é um arquivo de obras que o Apud conheça ({})", extensoes_por_extenso(extensoes)));
     }
     let tamanho = fs::metadata(caminho).map_err(|e| format!("não consegui abrir “{nome}”: {}", traduzir(&e)))?.len();
     if tamanho > TAMANHO_MAXIMO_DAS_OBRAS {
@@ -542,15 +568,15 @@ fn e_pdf(caminho: &Path) -> bool {
     caminho.extension().map_or(false, |e| e.eq_ignore_ascii_case("pdf"))
 }
 
-/// Lê o que a pessoa escolheu na janela "Abrir" para trazer obras (parte 5f-5a): um arquivo de obras
-/// (.json, .csl, .bib ou .ris) ou vários PDFs, mas não os dois juntos. Do PDF grande demais ou que não
+/// Lê o que a pessoa escolheu na janela "Abrir" para trazer obras (parte 5f-5a): um arquivo de obras (com uma
+/// das `extensoes` que a interface mandou) ou vários PDFs, mas não os dois juntos. Do PDF grande demais ou que não
 /// abre, só o motivo vai de volta (os outros PDFs seguem); a lista com mais PDFs que o limite, ou que
 /// soma demais, não é lida.
-pub fn ler_escolha_de_obras(caminhos: &[PathBuf]) -> Result<Vec<ArquivoEscolhido>, String> {
+pub fn ler_escolha_de_obras(caminhos: &[PathBuf], extensoes: &[String]) -> Result<Vec<ArquivoEscolhido>, String> {
     let pdfs = caminhos.iter().filter(|c| e_pdf(c)).count();
     if pdfs == 0 {
         return match caminhos {
-            [um] => Ok(vec![ArquivoEscolhido { nome: nome_do_arquivo(um), estado: ESCOLHIDO_INTEIRO, dados: ler_obras_de_fora(um)?.into_bytes() }]),
+            [um] => Ok(vec![ArquivoEscolhido { nome: nome_do_arquivo(um), estado: ESCOLHIDO_INTEIRO, dados: ler_obras_de_fora(um, extensoes)?.into_bytes() }]),
             [] => Ok(vec![]),
             _ => Err("escolha um arquivo de obras de cada vez (ou vários PDFs)".into()),
         };
@@ -978,6 +1004,37 @@ mod testes {
         let _ = fs::remove_dir_all(&raiz);
     }
 
+    /// As extensões que a interface manda (a lista dos formatos mora no TypeScript, src/trazer/arquivo.ts).
+    fn extensoes_das_obras() -> Vec<String> {
+        extensoes_da_lista("json,csl,bib,ris")
+    }
+
+    #[test]
+    fn as_extensoes_que_chegam_da_interface_sao_limpas() {
+        assert_eq!(extensoes_da_lista("json,csl, .BIB ,ris"), vec!["json", "csl", "bib", "ris"]);
+        // Repetida, vazia, com ponto no meio ou com símbolo: fora (a extensão vira filtro da janela e nome de arquivo).
+        assert_eq!(extensoes_da_lista("bib,,BIB,a.b,*,../x,ris"), vec!["bib", "ris"]);
+        assert!(extensoes_da_lista("").is_empty());
+        assert_eq!(extensoes_validas(&["Json".to_string(), ".csl".to_string()]), vec!["json", "csl"]);
+        // Um número razoável de extensões: o resto é ignorado.
+        let muitas = (0..40).map(|i| format!("x{i}")).collect::<Vec<_>>();
+        assert_eq!(extensoes_validas(&muitas).len(), 16);
+    }
+
+    #[test]
+    fn ler_obras_de_fora_so_aceita_as_extensoes_que_a_interface_mandou() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-de-extensoes-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&raiz);
+        fs::create_dir_all(&raiz).unwrap();
+        let bib = raiz.join("refs.bib");
+        fs::write(&bib, "@book{a}").unwrap();
+        assert!(ler_obras_de_fora(&bib, &extensoes_da_lista("json,ris")).unwrap_err().contains("(.json ou .ris)"));
+        assert_eq!(ler_obras_de_fora(&bib, &extensoes_da_lista("json,bib")).unwrap(), "@book{a}");
+        // Sem nenhuma extensão, nada é aceito.
+        assert!(ler_obras_de_fora(&bib, &[]).is_err());
+        let _ = fs::remove_dir_all(&raiz);
+    }
+
     #[test]
     fn ler_escolha_de_obras_aceita_um_arquivo_de_obras_ou_varios_pdfs_mas_nao_os_dois() {
         let raiz = std::env::temp_dir().join(format!("apud-teste-de-pdfs-{}", std::process::id()));
@@ -991,23 +1048,23 @@ mod testes {
         fs::write(&b, b"%PDF-1.4 bb").unwrap();
 
         // Um arquivo de obras: o texto, como sempre.
-        let r = ler_escolha_de_obras(&[obras.clone()]).unwrap();
+        let r = ler_escolha_de_obras(&[obras.clone()], &extensoes_das_obras()).unwrap();
         assert_eq!(r, vec![ArquivoEscolhido { nome: "refs.bib".into(), estado: ESCOLHIDO_INTEIRO, dados: b"@book{a}".to_vec() }]);
         // Vários PDFs: os bytes de cada um, na ordem.
-        let r = ler_escolha_de_obras(&[a.clone(), b.clone()]).unwrap();
+        let r = ler_escolha_de_obras(&[a.clone(), b.clone()], &extensoes_das_obras()).unwrap();
         assert_eq!(r.iter().map(|x| (x.nome.as_str(), x.estado)).collect::<Vec<_>>(), vec![("a.PDF", 0), ("b.pdf", 0)]);
         assert_eq!(r[1].dados, b"%PDF-1.4 bb");
         // Os dois juntos, ou dois arquivos de obras: recusado, com o motivo.
-        assert!(ler_escolha_de_obras(&[obras.clone(), a.clone()]).unwrap_err().contains("só PDFs"));
-        assert!(ler_escolha_de_obras(&[obras.clone(), obras.clone()]).unwrap_err().contains("de cada vez"));
+        assert!(ler_escolha_de_obras(&[obras.clone(), a.clone()], &extensoes_das_obras()).unwrap_err().contains("só PDFs"));
+        assert!(ler_escolha_de_obras(&[obras.clone(), obras.clone()], &extensoes_das_obras()).unwrap_err().contains("de cada vez"));
         // Um PDF que não existe não derruba os outros: vem o motivo no lugar dos bytes.
-        let r = ler_escolha_de_obras(&[a.clone(), raiz.join("some.pdf")]).unwrap();
+        let r = ler_escolha_de_obras(&[a.clone(), raiz.join("some.pdf")], &extensoes_das_obras()).unwrap();
         assert_eq!(r[0].estado, ESCOLHIDO_INTEIRO);
         assert_eq!(r[1].estado, ESCOLHIDO_SEM_ABRIR);
         assert!(String::from_utf8(r[1].dados.clone()).unwrap().contains("não consegui abrir"));
         // Mais PDFs que o limite: recusado.
         let muitos: Vec<PathBuf> = (0..=PDFS_DE_UMA_VEZ).map(|_| a.clone()).collect();
-        assert!(ler_escolha_de_obras(&muitos).unwrap_err().contains("até 20 PDFs"));
+        assert!(ler_escolha_de_obras(&muitos, &extensoes_das_obras()).unwrap_err().contains("até 20 PDFs"));
         let _ = fs::remove_dir_all(&raiz);
     }
 
@@ -1027,18 +1084,18 @@ mod testes {
         for nome in ["Zotero.JSON", "refs.bib", "base.ris", "estilo.csl"] {
             let bom = raiz.join(nome);
             fs::write(&bom, "[]").unwrap();
-            assert_eq!(ler_obras_de_fora(&bom).unwrap(), "[]", "{nome}");
+            assert_eq!(ler_obras_de_fora(&bom, &extensoes_das_obras()).unwrap(), "[]", "{nome}");
         }
         let com_marca = raiz.join("marca.json");
         fs::write(&com_marca, [&[0xef, 0xbb, 0xbf][..], b"[]"].concat()).unwrap();
-        assert_eq!(ler_obras_de_fora(&com_marca).unwrap(), "[]");
+        assert_eq!(ler_obras_de_fora(&com_marca, &extensoes_das_obras()).unwrap(), "[]");
         let errado = raiz.join("trabalho.apud");
         fs::write(&errado, "oi").unwrap();
-        assert!(ler_obras_de_fora(&errado).unwrap_err().contains("não é um arquivo de obras"));
+        assert!(ler_obras_de_fora(&errado, &extensoes_das_obras()).unwrap_err().contains("não é um arquivo de obras"));
         let binario = raiz.join("estragado.bib");
         fs::write(&binario, [0xff, 0xfe, 0x00, 0xc3]).unwrap();
-        assert!(ler_obras_de_fora(&binario).unwrap_err().contains("não é texto"));
-        assert!(ler_obras_de_fora(&raiz.join("some.ris")).unwrap_err().contains("não consegui abrir"));
+        assert!(ler_obras_de_fora(&binario, &extensoes_das_obras()).unwrap_err().contains("não é texto"));
+        assert!(ler_obras_de_fora(&raiz.join("some.ris"), &extensoes_das_obras()).unwrap_err().contains("não consegui abrir"));
         let _ = fs::remove_dir_all(&raiz);
     }
 

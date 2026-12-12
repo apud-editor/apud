@@ -24,9 +24,10 @@
 // controle de alterações entra com as alterações aceitas (o texto que a pessoa vê com as mudanças aplicadas), e a
 // conferência avisa o que foi inserido e o que foi apagado.
 
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8 } from "fflate";
 import { comecoDoTexto, formatoPelosBytes, textoCorrido, type AvisoDeFora, type BlocoDeFora, type CelulaDeFora, type DocumentoDeFora, type ImagemDeFora, type MarcaDeFora, type NotaDeFora, type PedacoDeFora } from "./forma";
 import { avisoDaLista, itensDaCitacao, jsonDaInstrucao, ObrasDoWord, type DadosDaCitacao } from "./citacoes-do-word";
+import { abrirZip, avisoDosGrandes, COM_ENTIDADES, LIMITE_ESCRITO, PARTE_DE_TEXTO } from "./zip-com-limite";
 import { legendaEFonteDentroDaTabela, mesmoEndereco, montar, Saida, temConteudo, type FiguraDeFora, type ItemDoCorpo, type Papel } from "./corpo-comum";
 
 /** O arquivo não é um .odt que dê para ler (estragado, de outro tipo ou com senha). */
@@ -38,12 +39,15 @@ const NAO_ABRE = "não é um documento do LibreOffice (.odt): o arquivo está es
 
 /** Lê um .odt e entrega a forma comum; `titulo` é o do estilo "Título" ou o das propriedades do arquivo. */
 export function lerOdt(bytes: Uint8Array): { documento: DocumentoDeFora; titulo?: string } {
-  let arquivos: Record<string, Uint8Array>;
+  let zip;
   try {
-    arquivos = unzipSync(bytes);
+    zip = abrirZip(bytes);
   } catch {
     throw new OdtQueNaoAbre(NAO_ABRE);
   }
+  // O pacote que se expande demais (A-D19): recusado antes de abrir, no lugar de encher a memória.
+  if (zip.estourou || zip.grandes.some((g) => PARTE_DE_TEXTO.test(g))) throw new OdtQueNaoAbre(`é grande demais para abrir (mais de ${LIMITE_ESCRITO} depois de aberto)`);
+  const arquivos = zip.arquivos;
   const tipo = arquivos["mimetype"] ? strFromU8(arquivos["mimetype"]).trim() : "";
   // O .ods, o .odp e os outros têm o tipo deles; o arquivo com senha guarda o texto cifrado e diz isso no manifesto.
   if ((tipo && !tipo.startsWith("application/vnd.oasis.opendocument.text")) || /encryption-data/.test(arquivos["META-INF/manifest.xml"] ? strFromU8(arquivos["META-INF/manifest.xml"]) : "")) {
@@ -60,7 +64,7 @@ export function lerOdt(bytes: Uint8Array): { documento: DocumentoDeFora; titulo?
   const dasPropriedades = meta?.getElementsByTagNameNS(NS.dc, "title")[0]?.textContent?.replace(/\s+/g, " ").trim();
   const titulo = leitor.tituloDoDocumento ?? (dasPropriedades || undefined);
   const obras = leitor.obrasDoZotero.obras;
-  return { documento: { blocos, avisos: leitor.avisos, ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}) };
+  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -83,7 +87,10 @@ const PREFIXO = new Map(Object.entries(NS).map(([prefixo, uri]) => [uri, prefixo
 
 function xml(bytes: Uint8Array | undefined): Document | null {
   if (!bytes) return null;
-  const lido = new DOMParser().parseFromString(strFromU8(bytes).replace(/^﻿/, ""), "application/xml");
+  const texto = strFromU8(bytes).replace(/^﻿/, "");
+  // O LibreOffice não define entidades no XML; quem define quer expandi-las (a "bomba de entidades", A-S5).
+  if (COM_ENTIDADES.test(texto)) throw new OdtQueNaoAbre("não é um documento do LibreOffice (.odt): o texto define entidades do XML (<!ENTITY>), que o LibreOffice não grava");
+  const lido = new DOMParser().parseFromString(texto, "application/xml");
   return lido.getElementsByTagName("parsererror").length ? null : lido;
 }
 

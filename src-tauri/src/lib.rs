@@ -4,7 +4,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -428,13 +428,14 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
         .map(|v| percent_decode(v))
         .unwrap_or_else(|| "Obras.json".to_string());
     let nome = nome_sugerido(&nome, "Obras.json");
-    let extensao = std::path::Path::new(&nome).extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-    let (nome_do_filtro, extensoes): (&str, &[&str]) = match extensao.as_str() {
-        "bib" => ("BibTeX", &["bib"]),
-        "ris" => ("RIS", &["ris"]),
-        _ => ("CSL-JSON", &["json"]),
+    // O tipo do arquivo (o nome do filtro e as extensões) vem da interface, que tem a lista dos formatos (A-M10).
+    let filtro = request.headers().get("filtro").and_then(|v| v.to_str().ok()).map(percent_decode).filter(|f| !f.trim().is_empty());
+    let extensoes = request.headers().get("extensoes").and_then(|v| v.to_str().ok()).map(extensoes_da_lista).unwrap_or_default();
+    let (Some(nome_do_filtro), false) = (filtro, extensoes.is_empty()) else {
+        return Err("o tipo do arquivo das obras não chegou".into());
     };
-    let mut janela = app.dialog().file().set_title("Levar as obras").set_file_name(&nome).add_filter(nome_do_filtro, extensoes);
+    let refs: Vec<&str> = extensoes.iter().map(String::as_str).collect();
+    let mut janela = app.dialog().file().set_title("Levar as obras").set_file_name(&nome).add_filter(&nome_do_filtro, &refs);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());
     }
@@ -442,10 +443,10 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
         return Ok(None); // a pessoa cancelou
     };
     let mut destino = escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?;
-    if destino.extension().map_or(true, |e| !extensoes.iter().any(|x| e.eq_ignore_ascii_case(*x))) {
+    if destino.extension().map_or(true, |e| !extensoes.iter().any(|x| e.eq_ignore_ascii_case(x))) {
         let mut nome = destino.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         nome.push('.');
-        nome.push_str(extensoes[0]);
+        nome.push_str(&extensoes[0]);
         destino.set_file_name(nome);
     }
     gravar_atomico(&destino, texto).map_err(|e| format!("não consegui salvar as obras: {}", traduzir_erro(&e)))?;
@@ -456,12 +457,15 @@ async fn mandar_obras(app: AppHandle, estado: State<'_, Estado>, request: Reques
 /// parte 5f-4b) ou, desde a 5f-5a, vários PDFs para o Apud achar o DOI e buscar a obra. A resposta é um bloco
 /// de bytes (formato em `empacotar_escolha`, que a interface desempacota); vazio quando a pessoa cancelou.
 #[tauri::command]
-async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>) -> Result<Response, String> {
-    let mut janela = app
-        .dialog()
-        .file()
-        .set_title("Trazer obras ou PDFs")
-        .add_filter("Obras (CSL-JSON, BibTeX, RIS) e PDFs", &["json", "csl", "bib", "ris", "pdf"]);
+async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>, filtro: String, extensoes: Vec<String>) -> Result<Response, String> {
+    // Quais são os formatos de obras, a interface diz (src/trazer/arquivo.ts, A-M10); o PDF o Rust acrescenta.
+    let extensoes = extensoes_validas(&extensoes);
+    if extensoes.is_empty() {
+        return Err("os tipos de arquivo de obras não chegaram".into());
+    }
+    let mut todas: Vec<&str> = extensoes.iter().map(String::as_str).collect();
+    todas.push("pdf");
+    let mut janela = app.dialog().file().set_title("Trazer obras ou PDFs").add_filter(&filtro, &todas);
     if let Ok(pasta) = &estado.pasta {
         janela = janela.set_directory(pasta.raiz());
     }
@@ -472,7 +476,7 @@ async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>) -> Result<Res
     for escolhido in escolhidos {
         caminhos.push(escolhido.into_path().map_err(|e| format!("caminho inválido: {e}"))?);
     }
-    let arquivos = ler_escolha_de_obras(&caminhos)?;
+    let arquivos = ler_escolha_de_obras(&caminhos, &extensoes)?;
     Ok(Response::new(empacotar_escolha(&arquivos)))
 }
 

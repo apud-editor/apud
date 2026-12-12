@@ -513,3 +513,13 @@ Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`)
 - **A-D18, o .bib inteiro recusado por uma obra:** o Apud lê obra por obra quando o arquivo inteiro não se lê e avisa só a estragada, com a chave dela.
 - **B-D12, o endereço sem "https://" (a parte do trazer):** o trazer usa o mesmo `completarEndereco` do formulário.
 - **A-S4, o leitor de páginas:** os endereços IPv6 especiais (o IPv4 "compatível", o NAT64 local, o Teredo e os blocos de protocolo, os de exemplo e o SRv6) são recusados. O "confere menos atrás de um proxy" é de propósito (quem resolve é o proxy). O ureq 3 não segue o proxy do Windows, só as variáveis de ambiente: ficou para o Francisco conferir no Windows (item 45).
+
+## Resolvidas na R0c-9, os textos que entram (12/12/2026)
+Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`). O detalhe está em `documentos/estado/R0c-9.md`.
+- **A-D13, o símbolo do Word que sumia:** o `w:sym` (Inserir › Símbolo: α, °, ≤…) vira a letra do Unicode (a fonte Symbol, os sinais da Wingdings que se usam no texto e as fontes de texto); o que não se converte aparece na conferência, com a fonte e o código, em vez de sumir.
+- **A-D19, o .docx e o .odt sem limite de tamanho:** o filtro do pacote do Markdown virou um só (`src/trazer/texto/zip-com-limite.ts`) e vale também para o .docx e o .odt: o que ocupa mais de 400 MB depois de aberto é recusado antes de abrir, e um arquivo de dentro com mais de 100 MB fica de fora, com aviso.
+- **A-D20, o cabeçalho YAML que trava a tela:** o aviso da conferência escreve só o começo do valor (a estrutura gigante nem é visitada), e um cabeçalho com mais de 64 KB não é lido. Um cabeçalho de 350 bytes levava 14 s e dava "Invalid string length".
+- **A-M10, os formatos de obras em 5 lugares:** a lista é uma só (`DADOS_DO_FORMATO`, em TypeScript); o Rust recebe dela o nome do filtro e as extensões, nas janelas "Abrir" e "Salvar como", e não tem mais lista de formatos.
+- **A-S5, a bomba de entidades num .docx:** o `DOMParser` do Chromium (o motor do WebView2) a recusa sozinho em 7 ms ("Entity too big"); mesmo assim, o Apud recusa o XML que define entidades (`<!ENTITY`), no .docx e no .odt.
+- **A-S6, o prefixo "w:" no lugar do namespace:** confirmada (o namespace do Word sob "x:" dava "falta o texto"); o XML do .docx é reescrito uma vez com os prefixos de sempre, e o que já os tem passa direto.
+- **A-S7, um .docx grande trava a tela:** medido no Chromium: 3.000 parágrafos, 0,17 s; 30.000, 1,3 s; 150.000, 6,6 s. Só um livro enorme trava; a correção (ler fora da linha da tela) é grande e foi para a reforma ("Depois da V2", item 8), com a medida.

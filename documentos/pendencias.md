@@ -41,16 +41,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## R0c, as correções da revisão do motor
-Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4, a R0c-5, a R0c-6, a R0c-7 e a R0c-8 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows", e o proxy do Windows da A-S4, da R0c-8, no item 45).
-
-**R0c-9, os textos que entram (Sonnet):**
-- **A-D13:** o símbolo inserido pelo Word (`w:sym`: α, °) some sem aviso ao trazer o .docx.
-- **A-D19:** o .docx e o .odt são abertos por inteiro na memória, sem limite.
-- **A-D20:** um cabeçalho YAML pequeno, com apelidos aninhados, trava a tela 2,6 s.
-- **A-M10:** os formatos de obras listados em 5 lugares, em 3 arquivos (um deles no Rust).
-- **A-S5:** a "bomba de entidades" num .docx, no leitor de XML do WebView2.
-- **A-S6:** o leitor de .docx reconhece as marcas pelo prefixo `w:` e não pelo namespace.
-- **A-S7:** trazer um .docx grande roda na mesma linha da tela e pode travá-la.
+Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4, a R0c-5, a R0c-6, a R0c-7, a R0c-8 e a R0c-9 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows", o proxy do Windows da A-S4, da R0c-8, no item 45, e o símbolo do Word e as janelas de obras da R0c-9, no item 46; o A-S7 da R0c-9, um .docx enorme que trava a tela, vai para a reforma, "Depois da V2", item 8).
 
 **R0c-10, o Markdown (Sonnet):**
 - **A-D11:** escapes que faltam (o endereço solto, o `&copy;`, o parágrafo que começa com um número e ponto…).
@@ -102,6 +93,7 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
      - **as imagens fora do texto do .apud, num pacote** (o segundo passo de B-M3): desde a R0c-4, o texto de cada imagem fica pronto, mas cada gravação ainda grava o arquivo inteiro, com as imagens em base64;
      - **a cópia da biblioteca antes de uma conversão** (ideia da R0c-4): o trabalho de versão antiga ganha uma cópia em `Documentos\Apud\.cópias de segurança` antes da primeira gravação (B-M4); a biblioteca também é convertida ao abrir e gravada por cima na primeira mudança, sem cópia. Pela mesma razão (um erro numa conversão não pode ficar sem volta), ela pode ganhar a cópia do mesmo jeito;
      - **o Vancouver e o IEEE em "Modelo", e os modelos do Apud que herdam da ABNT** (A-A5 = B-6.1 e A-M9; percepção 10 do Francisco). Não é defeito: é a decisão 16. Um modelo do Apud só aparece se herdar direto do Em branco;
+     - **um .docx enorme trava a tela** (A-S7, da R0c-9): abrir um .docx lê e traduz na mesma linha da tela. Medido no Chromium de verdade: 3.000 parágrafos (uma tese grande) levam 0,17 s; 30.000, 1,3 s; 150.000, 6,6 s, com a janela parada. Um trabalho de verdade não chega perto; só um livro enorme. Tirar a leitura da linha da tela pede um leitor de XML que rode num worker (o `DOMParser` não existe lá) ou ler em pedaços, e nenhum dos dois é pequeno. O .odt lê do mesmo jeito (não medido), e o Markdown também lê na linha da tela;
      - **a CSP da janela** (A-A3 = B-6.3): uma regra de segurança de conteúdo (`"csp": null` em `src-tauri/tauri.conf.json`), como segunda tranca. A primeira, o link só para http, https e mailto, entrou na R0c-1.
      - **o aviso "falta o dia e o mês" pelo primeiro autor** (visto na R0c-5): na janela de configurações, o aviso da ordem "pela data" junta as obras do mesmo autor e ano pelo primeiro autor só (`autorEAno`, `src/modelos/notas-das-regras.ts`), e não pela regra de "mesmo autor" das citações (`chaveDoAutor`). Não muda nenhuma saída, só pode avisar a mais; a reforma, ao refazer a janela, pode usar a regra das citações.
 9. **Ideias novas que saíram do Polimento (decisão 39, 07/12/2026)** (plano, "Ideias novas que saíram do Polimento"):
@@ -356,3 +348,6 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - aspas retas no título do trabalho (`O "acolhimento" no SUS`), exportado em PDF e em Word: as aspas da capa saem curvas (“ ”) nos dois.
 45. **As obras que entram de fora, da R0c-8** (o passo a passo está em `documentos/estado/R0c-8.md`; é também a suspeita A-S4 da revisão do motor):
     - numa rede que só sai por um proxy configurado no Windows (a da faculdade, por exemplo), "Adicionar pelo endereço" com o endereço de uma página: se der "sem internet" só nessa rede, o leitor de páginas não segue o proxy do Windows (o ureq 3 só lê as variáveis `HTTPS_PROXY` e `ALL_PROXY`), e ler o proxy do Windows entra no plano como trabalho novo.
+46. **Os textos que entram, da R0c-9** (o passo a passo está em `documentos/estado/R0c-9.md`):
+    - no Word, escrever uma frase com um símbolo pelo menu Inserir › Símbolo (um "α" e um "°" da fonte Symbol), salvar o .docx e abrir no Apud: o "α" e o "°" estão no texto; uma seta da Wingdings aparece na conferência, em "não veio";
+    - na gaveta de obras, no Windows: "Trazer" abre a janela com o filtro "Obras (CSL-JSON, BibTeX, RIS) e PDFs" e mostra .json, .csl, .bib, .ris e .pdf; "Levar" nos três formatos abre o "Salvar como" com o nome do formato no filtro e a extensão certa no arquivo (a lista dos formatos passou a vir da interface, e só o Windows mostra a janela).
