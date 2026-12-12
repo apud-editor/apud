@@ -10,7 +10,10 @@
 // fora dele (o item é o que a cópia levaria), vale a cópia. Quando mudou (a pessoa o editou no
 // Zotero), vale o que veio de fora, e da cópia só voltam os dados que o CSL-JSON não tem. O que
 // o Apud não sabe pôr num campo vai para `semForma`, pelo nome do campo no CSL-JSON, e volta
-// igual quando a obra for levada de novo; a tela diz o que ficou de fora (`perdas`).
+// igual quando a obra for levada de novo; a tela diz o que ficou de fora (`perdas`). Desde a R0c-8, nada some
+// sem aviso: o autor e a data escritos como texto se leem quando são claros ("Silva, João"; "2020") e, quando não,
+// ficam guardados; a data impossível (31 de fevereiro) perde o dia, com aviso. O mesmo caminho serve ao BibTeX, ao
+// RIS, às citações do Word e à busca pelo DOI (o Crossref; referencias/crossref.ts).
 //
 // Nada aqui toca na rede, na tela ou no disco: o texto entra, as obras saem. O resultado passa
 // pela conferência do arquivo (conferirReferencia), e a tela o mostra para conferir antes de salvar.
@@ -20,6 +23,7 @@ import { novoIdDeReferencia, type Autor, type Data, type PapelNaObra, type Publi
 import { PAPEL_NO_CSL, paraCslJson, type ItemCsl } from "../citacoes/csl-json";
 import { normalizarDoi } from "../referencias/doi";
 import { chavesLegiveis } from "../referencias/chave";
+import { completarEndereco } from "../referencias/endereco";
 import { NOME_DO_CAMPO } from "./nomes-de-fora";
 
 /** O campo extra do CSL-JSON com a obra inteira, como o Apud a guarda (sem o código e sem a ligação com a biblioteca). */
@@ -97,6 +101,9 @@ const TIPO_DO_CSL: Record<string, { tipo: TipoDeReferencia; subtipo?: string; ap
   event: { tipo: "generica", aproximado: true },
 };
 
+/** O tipo do Apud de um tipo do CSL que o Apud conhece (a busca pelo DOI escolhe o tipo do CSL pela tabela dela). */
+export const tipoDoApudNoCsl = (tipoDoCsl: string): TipoDeReferencia | undefined => TIPO_DO_CSL[tipoDoCsl]?.tipo;
+
 /** Os tipos cuja obra maior (a revista, o jornal, o Diário) traz a cidade, o volume e o número. */
 const COM_A_REVISTA = new Set<TipoDeReferencia>(["artigo", "noticia", "lei", "jurisprudencia", "entrevista-e-correspondencia"]);
 /** Os tipos cujo título tem o subtítulo à parte no Apud (o paraCslJson o leva depois de ": "). */
@@ -132,26 +139,88 @@ function autorDoCsl(n: unknown): Autor | undefined {
   return prenomes ? { sobrenome, prenomes } : { sobrenome };
 }
 
-const autoresDoCsl = (v: unknown): Autor[] => (Array.isArray(v) ? v.map(autorDoCsl).filter((a): a is Autor => a !== undefined) : []);
+/**
+ * Um nome escrito como texto: só "Sobrenome, Nome" é claro (R0c-8, A-D14). "João Silva", "Silva, J. e Costa, A."
+ * e o que tiver mais de uma vírgula não se leem sem adivinhar.
+ */
+function nomeEmTexto(t: string): Autor | undefined {
+  if (/[;&]|\s(?:e|and)\s/i.test(t)) return undefined;
+  const partes = t.split(",").map((p) => p.trim());
+  if (partes.length !== 2 || !partes[0] || !partes[1]) return undefined;
+  return { sobrenome: partes[0], prenomes: partes[1] };
+}
 
-/** Uma data do CSL no Apud: as partes ("date-parts"), ou o texto ("literal", "raw") com o ano; entre colchetes, é a data incerta. */
-function dataDoCsl(v: unknown): { data?: Data; incerta?: string } {
-  if (!objeto(v)) return {};
-  const partes = Array.isArray(v["date-parts"]) && Array.isArray(v["date-parts"][0]) ? (v["date-parts"][0] as unknown[]).map(Number) : [];
-  if (partes.length && Number.isInteger(partes[0]) && partes[0] > 0) {
-    const [ano, mes, dia] = partes;
-    const data: Data = { ano };
-    if (Number.isInteger(mes) && mes >= 1 && mes <= 12) {
-      data.mes = mes;
-      if (Number.isInteger(dia) && dia >= 1 && dia <= 31) data.dia = dia;
+/** Os nomes de um campo de pessoas: os que se leem e, à parte, como estavam escritos os que não se leem. */
+function lerNomes(v: unknown): { autores: Autor[]; naoLidos: string[] } {
+  const saida = { autores: [] as Autor[], naoLidos: [] as string[] };
+  if (v === undefined || v === null) return saida;
+  for (const n of Array.isArray(v) ? v : [v]) {
+    if (objeto(n)) {
+      const autor = autorDoCsl(n);
+      const escrito = Object.values(n).map(textoDe).filter(Boolean).join(" ");
+      if (autor) saida.autores.push(autor);
+      else if (escrito) saida.naoLidos.push(escrito);
+      continue;
     }
-    return { data };
+    const t = textoDe(n);
+    if (!t) continue;
+    const autor = typeof n === "string" ? nomeEmTexto(t) : undefined;
+    if (autor) saida.autores.push(autor);
+    else saida.naoLidos.push(t);
   }
-  const texto = textoDe(v.literal) ?? textoDe(v.raw);
-  if (!texto) return {};
+  return saida;
+}
+
+const diasDoMes = (ano: number, mes: number) => new Date(Date.UTC(ano, mes, 0)).getUTCDate();
+
+/** A leitura de uma data: a data (ou a incerta), o aviso do que mudou, e se nada se leu (o valor fica guardado). */
+interface DataLida {
+  data?: Data;
+  incerta?: string;
+  aviso?: string;
+  naoLida?: true;
+}
+
+/** Um pedaço de data como número: o número, ou o texto só com algarismos ("2006", "3"). */
+const numeroDaData = (v: unknown): number => (typeof v === "number" ? v : typeof v === "string" && /^\s*\d+\s*$/.test(v) ? Number(v) : NaN);
+const presente = (v: unknown) => v !== undefined && v !== null && v !== "";
+
+/** O ano, o mês e o dia, conferidos: o mês ou o dia que não existe é recusado, com aviso (31 de fevereiro; R0c-8, A-D14). */
+function dataDasPartes(partes: readonly unknown[], nome: string): DataLida {
+  const [ano, mes, dia] = partes.map(numeroDaData);
+  if (!Number.isInteger(ano) || ano < 1 || ano > 9999) return { naoLida: true };
+  const escrita = partes.slice(0, 3).filter(presente).reverse().join("/");
+  if (!presente(partes[1])) return { data: { ano } };
+  if (!Number.isInteger(mes) || mes < 1 || mes > 12) return { data: { ano }, aviso: `${nome} ${escrita} não existe: ficou só o ano` };
+  if (!presente(partes[2])) return { data: { ano, mes } };
+  if (!Number.isInteger(dia) || dia < 1 || dia > diasDoMes(ano, mes)) return { data: { ano, mes }, aviso: `${nome} ${escrita} não existe: ficou sem o dia` };
+  return { data: { ano, mes, dia } };
+}
+
+/** Uma data escrita como texto: entre colchetes, a incerta; "2020", "2020-03" e "2020-03-15" se leem; de outro texto, só o ano, com aviso. */
+function dataEmTexto(texto: string, nome: string): DataLida {
   if (/^\[.*\]$/.test(texto)) return { incerta: texto };
+  // O ano com 4 algarismos: "15-03-20" não é o ano 15.
+  const iso = /^(\d{4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/.exec(texto);
+  if (iso) return dataDasPartes(iso.slice(1), nome);
   const ano = texto.match(/\b(\d{4})\b/)?.[1];
-  return ano ? { data: { ano: Number(ano) } } : {};
+  if (!ano) return { naoLida: true };
+  return { data: { ano: Number(ano) }, aviso: `${nome.replace(/^a /, "da ")} “${texto}”, ficou só o ano` };
+}
+
+/**
+ * Uma data do CSL no Apud: as partes ("date-parts"), ou o texto ("literal", "raw", ou a data escrita como texto
+ * no lugar do objeto). `nome` é como o aviso a chama ("a data", "a data de acesso").
+ */
+function dataDoCsl(v: unknown, nome: string): DataLida {
+  if (!presente(v)) return {};
+  if (typeof v === "string" || typeof v === "number") return dataEmTexto(String(v).replace(/\s+/g, " ").trim(), nome);
+  if (!objeto(v)) return { naoLida: true };
+  const partes = Array.isArray(v["date-parts"]) && Array.isArray(v["date-parts"][0]) ? (v["date-parts"][0] as unknown[]) : [];
+  if (partes.length && presente(partes[0])) return dataDasPartes(partes, nome);
+  const texto = textoDe(v.literal) ?? textoDe(v.raw);
+  if (texto) return dataEmTexto(texto, nome);
+  return Object.values(v).some((x) => textoDe(x) || (Array.isArray(x) && x.flat(2).some(presente))) ? { naoLida: true } : {};
 }
 
 /** O título e o subtítulo, separados no primeiro ": " (como o paraCslJson os junta). */
@@ -244,7 +313,29 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
     usados.add(campo);
     return item[campo];
   };
-  const texto = (campo: string) => textoDe(pegar(campo));
+  // Um valor que não é texto (uma lista, um objeto) num campo de texto não some: fica guardado, com aviso (R0c-8).
+  const texto = (campo: string) => {
+    const v = pegar(campo);
+    const t = textoDe(v);
+    if (t === undefined && typeof v === "object" && v !== null) usados.delete(campo);
+    return t;
+  };
+  const nomeDoCampo = (campo: string) => NOME_DO_CAMPO[campo] ?? `o campo “${campo}”`;
+  // As pessoas (R0c-8, A-D14): sem nenhum nome que se leia, o campo fica guardado como veio; com alguns, a tela diz quais ficaram de fora.
+  const pessoas = (campo: string): Autor[] => {
+    const { autores, naoLidos } = lerNomes(pegar(campo));
+    if (naoLidos.length && !autores.length) usados.delete(campo);
+    else for (const n of naoLidos) perdas.push(`não deu para ler o nome “${n}” (${nomeDoCampo(campo)}): ficou de fora`);
+    return autores;
+  };
+  // As datas (R0c-8, A-D14): a que não se lê fica guardada como veio; a que mudou ao entrar tem aviso.
+  // Só a data de publicação tem a forma incerta ("[1950?]"); nas outras, ela fica guardada.
+  const umaData = (campo: string): DataLida => {
+    const lida = dataDoCsl(pegar(campo), nomeDoCampo(campo));
+    if (lida.naoLida || (lida.incerta && campo !== "issued")) usados.delete(campo);
+    if (lida.aviso) perdas.push(lida.aviso);
+    return lida;
+  };
 
   const tipoDoCsl = textoDe(item.type) ?? "";
   const par = TIPO_DO_CSL[tipoDoCsl] ?? { tipo: "generica" as const, aproximado: true as const };
@@ -260,22 +351,24 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   Object.assign(r, COM_SUBTITULO.has(tipo) ? separarSubtitulo(tituloInteiro) : { titulo: tituloInteiro });
 
   // As pessoas.
-  const autores = autoresDoCsl(pegar("author"));
-  const organizadores = autoresDoCsl(pegar("editor"));
+  const autores = pessoas("author");
+  const organizadores = pessoas("editor");
   r.autores = autores;
   const papeis: Partial<Record<PapelNaObra, Autor[]>> = {};
   for (const [variavel, papel] of PAPEL_DA_VARIAVEL) {
-    const nomes = autoresDoCsl(pegar(variavel));
+    const nomes = pessoas(variavel);
     if (nomes.length) papeis[papel] = nomes;
   }
   if (Object.keys(papeis).length) r.papeis = papeis;
 
-  // A obra maior: o livro, a revista, os anais, o dicionário, o disco.
-  const doTodo = texto("container-title");
+  // A obra maior: o livro, a revista, os anais, o dicionário, o disco. No site, o "container-title" é o nome do
+  // site, que vai para o "Site ou instituição", onde a ABNT e a APA o leem (R0c-8, B-D8).
+  const nomeDoSite = tipo === "site" ? texto("container-title") : undefined;
+  const doTodo = tipo === "site" ? undefined : texto("container-title");
   const publicacao: Partial<Publicacao> = {};
   if (doTodo) Object.assign(publicacao, separarSubtitulo(doTodo));
   const abreviado = texto("container-title-short");
-  const autoresDoTodo = autoresDoCsl(pegar("container-author"));
+  const autoresDoTodo = pessoas("container-author");
   if (doTodo) {
     if (abreviado) publicacao.tituloAbreviado = abreviado;
     if (autoresDoTodo.length) publicacao.autores = autoresDoTodo;
@@ -293,18 +386,18 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   }
 
   // As datas.
-  const { data, incerta } = dataDoCsl(pegar("issued"));
+  const { data, incerta } = umaData("issued");
   if (data) r.data = data;
   if (incerta) r.dataIncerta = incerta;
-  const acesso = dataDoCsl(pegar("accessed")).data;
+  const acesso = umaData("accessed").data;
   if (acesso) r.acesso = acesso;
   if (tipo === "patente") {
-    const deposito = dataDoCsl(pegar("submitted")).data;
+    const deposito = umaData("submitted").data;
     if (deposito) r.dataDoDeposito = deposito;
   }
   const original = {
     titulo: texto("original-title"),
-    data: dataDoCsl(pegar("original-date")).data,
+    data: umaData("original-date").data,
     editora: texto("original-publisher"),
     cidade: texto("original-publisher-place"),
   };
@@ -328,6 +421,13 @@ function converter(item: Record<string, unknown>, id: string): { referencia: Ref
   for (const [campo, nome] of simples) {
     const v = texto(campo);
     if (v) r[nome] = v;
+  }
+  // O endereço sem "https://" ganha o começo, como no formulário (R0c-8, B-D12).
+  if (typeof r.url === "string") r.url = completarEndereco(r.url);
+  // O nome do site é o "Site ou instituição"; uma editora diferente fica guardada, com aviso.
+  if (nomeDoSite) {
+    if (typeof r.editora === "string" && r.editora.toLowerCase() !== nomeDoSite.toLowerCase()) usados.delete("publisher");
+    r.editora = nomeDoSite;
   }
   const doi = normalizarDoi(texto("DOI"));
   if (doi) r.doi = doi;

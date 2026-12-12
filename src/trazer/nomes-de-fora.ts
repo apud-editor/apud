@@ -4,6 +4,16 @@
 /** O nome de cada campo do CSL-JSON que pode ficar de fora, como a tela o diz. */
 export const NOME_DO_CAMPO: Record<string, string> = {
   note: "o campo Extra (note)",
+  // Os que ficam guardados quando não se leem (R0c-8): o autor e a data escritos de um jeito que o Apud não entende.
+  author: "os autores",
+  issued: "a data",
+  accessed: "a data de acesso",
+  "original-date": "a data da obra original",
+  submitted: "a data do depósito",
+  "container-author": "os autores da obra maior",
+  translator: "os tradutores",
+  publisher: "a editora",
+  DOI: "o DOI",
   keyword: "as palavras-chave",
   PMID: "o PMID",
   PMCID: "o PMCID",

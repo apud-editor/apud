@@ -35,7 +35,7 @@ describe("buscarPorDoi", () => {
   });
 
   it("os avisos da conversão chegam à tela", async () => {
-    const resposta = { status: "ok", "message-type": "work", message: { type: "dataset", DOI: "10.1234/d", title: ["TÍTULO TODO EM MAIÚSCULAS"] } };
+    const resposta = { status: "ok", "message-type": "work", message: { type: "database", DOI: "10.1234/d", title: ["TÍTULO TODO EM MAIÚSCULAS"] } };
     const r = await buscarPorDoi("10.1234/d", [], sinal(), respondendo(resposta));
     expect(r.tipo === "achou" && r.avisos).toHaveLength(2);
   });
