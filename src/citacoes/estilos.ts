@@ -20,6 +20,7 @@
 
 import type { PerfilResolvido } from "../perfis/tipos";
 import { normalizar } from "../perfis/texto";
+import { ehEstiloDoApud, type EstiloDoApud } from "./estilo-importado";
 
 /** Como uma regra comanda o estilo CSL, no elemento logo depois da marca. */
 export type LigacaoCsl =
@@ -35,7 +36,7 @@ export type LigacaoCsl =
   | { tipo: "meses" };
 
 /** As ligações de cada estilo do Apud, pelo nome do arquivo. */
-export const LIGACOES_DOS_ESTILOS: Readonly<Record<string, Readonly<Record<string, LigacaoCsl>>>> = {
+export const LIGACOES_DOS_ESTILOS: Readonly<Record<EstiloDoApud, Readonly<Record<string, LigacaoCsl>>>> = {
   "abnt.csl": {
     // Os prenomes, o sobrenome em maiúsculas, as palavras do endereço e do
     // acesso e os meses saíram daqui na 5c: valem pelas mudanças por cima do
@@ -69,7 +70,7 @@ export const LIGACOES_DOS_ESTILOS: Readonly<Record<string, Readonly<Record<strin
 
 /** As ligações do estilo com esse nome (nenhuma, num estilo que não é do Apud). */
 export function ligacoesDoEstilo(nome: string): Readonly<Record<string, LigacaoCsl>> {
-  return LIGACOES_DOS_ESTILOS[nome] ?? {};
+  return ehEstiloDoApud(nome) ? LIGACOES_DOS_ESTILOS[nome] : {};
 }
 
 const MARCA = /<!--\s*apud:\s*([^>]*?)\s*-->/g;

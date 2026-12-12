@@ -12,7 +12,7 @@
 //
 // Funções puras, sem tela.
 
-import type { Referencia } from "../documento/modelo";
+import type { Referencia, TipoDeReferencia } from "../documento/modelo";
 
 /**
  * Os tipos e os jeitos de escrevê-los (sem acentos; a busca não liga para
@@ -71,13 +71,16 @@ export function designacaoNoFim(texto: string): boolean {
   return NO_FIM.test(semAcentosNoLugar(texto));
 }
 
+/** Os tipos que se reconhecem pelo tipo e pelo número. */
+const PELO_NUMERO: ReadonlySet<TipoDeReferencia> = new Set<TipoDeReferencia>(["lei", "jurisprudencia", "norma-tecnica"]);
+
 /**
  * O tipo e o número da obra cadastrada (null se não tiver): pelo título na lei
  * e na decisão, pelo número na norma técnica. A lei que não começa por um tipo
  * e um número e tem "Constituição" no título é a Constituição.
  */
 export function chaveDaObra(ref: Referencia | undefined): string | null {
-  if (!ref || !["lei", "jurisprudencia", "norma-tecnica"].includes(ref.tipo)) return null;
+  if (!ref || !PELO_NUMERO.has(ref.tipo)) return null;
   const numero = ref.tipo === "norma-tecnica" ? ref.numero?.trim() : undefined;
   // Sem o "[Constituição (1988)]." do começo (a forma da ABNT).
   const nome = semAcentosNoLugar((numero || ref.titulo).trim().replace(/^\[[^\]]*\]\.?\s+(?=\S)/u, ""));

@@ -434,8 +434,7 @@ export interface ListasProntas {
 
 /**
  * As listas do plano já montadas pelo processador, na ordem que o modelo pede
- * (5d-3, citacoes/ordem-da-lista.ts). O Node (montarListas) e o worker
- * (lista-no-worker.ts) usam a mesma.
+ * (5d-3, citacoes/ordem-da-lista.ts), pela montagem única (citacoes/montagem.ts).
  */
 export function listasNaOrdem(csl: string, plano: PlanoDasListas, porBloco: Array<{ bloco: number; lista: ListaPronta }>, consultadas?: ListaPronta): ListasProntas {
   const itensDoBloco = new Map(plano.listas.map((l) => [l.bloco, l.itens]));
@@ -494,18 +493,6 @@ export function comOsBlocosDaObra(listas: ListasProntas, plano: PlanoDasListas, 
     if (lista && r) daObra[id] = { referencias: [semAMargem(r)], recuoDoEstilo: lista.recuoDoEstilo };
   }
   return { ...listas, daObra };
-}
-
-/**
- * Monta as listas do plano (citacoes/dados-da-lista.ts). Num estilo importado,
- * a lista do fim do trabalho (e, num estilo que numera, a de cada capítulo) já
- * vem do mesmo processador das citações (`principal`), para os números e as
- * letras baterem.
- */
-export function montarListas(csl: string, plano: PlanoDasListas, principal?: ListaPronta): ListasProntas {
-  const porBloco = plano.listas.map((l) => ({ bloco: l.bloco, lista: listaDaPrincipal(csl, plano, l.itens, principal) ?? montarLista(csl, l.itens) }));
-  const listas = listasNaOrdem(csl, plano, porBloco, plano.consultadas.length ? montarLista(csl, plano.consultadas) : undefined);
-  return comOsBlocosDaObra(listas, plano, obrasSoltasDosBlocos(plano, listas).map((i) => montarLista(csl, [i])));
 }
 
 /** A lista do fim do trabalho (ou a do primeiro capítulo): a de antes da 5d-1b. */
