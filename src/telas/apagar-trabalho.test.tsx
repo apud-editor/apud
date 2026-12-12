@@ -47,6 +47,14 @@ describe("a janela de apagar um trabalho", () => {
   });
 });
 
+describe("o menu ⋯ das últimas linhas", () => {
+  it("abre inteiro: a tabela dos trabalhos não recorta o que passa da borda (o “Apagar…” ficava escondido)", () => {
+    const css = readFileSync(new URL("../App.css", import.meta.url), "utf8");
+    const tabela = css.split(/\n\.tabela \{/)[1].split("}")[0];
+    expect(tabela).not.toMatch(/overflow/);
+  });
+});
+
 describe("apagar sai da pasta e da lista", () => {
   beforeEach(() => {
     // A memória do navegador, como em src/arquivos/pastas-dos-trabalhos.test.ts.
