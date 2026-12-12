@@ -16,6 +16,7 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::Mutex;
 use std::thread::sleep;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -34,6 +35,32 @@ pub struct ArquivoLido {
     pub modificado: u64,
     /// O conteúdo, ou o motivo de não ter conseguido ler.
     pub conteudo: Result<String, String>,
+}
+
+/// Um arquivo encontrado na pasta, sem o texto (R0c-12, B-M2): o Painel pede só o nome, a data e o tamanho, e
+/// lê só os arquivos que mudaram desde a última vez.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ArquivoListado {
+    /// Nome do arquivo, como "Relato de estágio.apud" ou "TCC/Relato de estágio.apud".
+    pub arquivo: String,
+    /// Última modificação, em milissegundos desde 1970.
+    pub modificado: u64,
+    /// O tamanho, em bytes.
+    pub tamanho: u64,
+}
+
+/// A fila dos pedidos de arquivo (R0c-12, B-D19). Desde que os comandos saíram do fio da janela, o Rust pode
+/// atender dois pedidos juntos (gravar o trabalho e listar a pasta, por exemplo); a fila deixa só um mexer nos
+/// arquivos de cada vez, como antes. Um pedido que parou no meio (um pânico) não a deixa trancada.
+#[derive(Default)]
+pub struct Fila(Mutex<()>);
+
+impl Fila {
+    /// Espera a vez e faz o pedido.
+    pub fn na_vez<T>(&self, f: impl FnOnce() -> T) -> T {
+        let _vez = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        f()
+    }
 }
 
 /// A pasta dos trabalhos (no Windows, Documentos\Apud) ou a dos modelos da
@@ -93,32 +120,46 @@ impl Pasta {
     /// Na dos trabalhos, entram também os das pastas (um nível), com o nome
     /// "Pasta/Trabalho.apud"; a pasta dos modelos fica de fora.
     pub fn listar(&self) -> Result<Vec<ArquivoLido>, String> {
+        Ok(self
+            .encontrados()?
+            .into_iter()
+            .map(|(a, caminho)| ArquivoLido { arquivo: a.arquivo, modificado: a.modificado, conteudo: fs::read_to_string(caminho).map_err(|e| traduzir(&e)) })
+            .collect())
+    }
+
+    /// Os mesmos arquivos de `listar`, na mesma ordem, sem abrir nenhum (R0c-12, B-M2): o nome, a data e o tamanho.
+    pub fn listar_sem_ler(&self) -> Result<Vec<ArquivoListado>, String> {
+        Ok(self.encontrados()?.into_iter().map(|(a, _)| a).collect())
+    }
+
+    /// Os arquivos da pasta e das pastas de dentro, do mais recente para o mais antigo, com o caminho de cada um.
+    fn encontrados(&self) -> Result<Vec<(ArquivoListado, PathBuf)>, String> {
         let mut lista = Vec::new();
         self.listar_em(&self.raiz, None, &mut lista)?;
         for pasta in self.pastas()? {
             // Uma pasta que não abre não derruba a lista: os trabalhos dela só não aparecem.
             let _ = self.listar_em(&self.raiz.join(&pasta), Some(&pasta), &mut lista);
         }
-        lista.sort_by(|a, b| b.modificado.cmp(&a.modificado).then(a.arquivo.cmp(&b.arquivo)));
+        lista.sort_by(|(a, _), (b, _)| b.modificado.cmp(&a.modificado).then(a.arquivo.cmp(&b.arquivo)));
         Ok(lista)
     }
 
-    fn listar_em(&self, dir: &Path, pasta: Option<&str>, lista: &mut Vec<ArquivoLido>) -> Result<(), String> {
+    fn listar_em(&self, dir: &Path, pasta: Option<&str>, lista: &mut Vec<(ArquivoListado, PathBuf)>) -> Result<(), String> {
         let entradas = fs::read_dir(dir).map_err(|e| format!("não consegui ler a pasta: {}", traduzir(&e)))?;
         for entrada in entradas.flatten() {
             let nome = entrada.file_name().to_string_lossy().into_owned();
             if nome_valido_com(&nome, self.extensao).is_err() || !entrada.path().is_file() {
                 continue;
             }
-            let modificado = entrada
-                .metadata()
-                .and_then(|m| m.modified())
-                .ok()
+            let dados = entrada.metadata().ok();
+            let modificado = dados
+                .as_ref()
+                .and_then(|m| m.modified().ok())
                 .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
                 .map(|d| d.as_millis() as u64)
                 .unwrap_or(0);
-            let conteudo = fs::read_to_string(entrada.path()).map_err(|e| traduzir(&e));
-            lista.push(ArquivoLido { arquivo: com_pasta(pasta, &nome), modificado, conteudo });
+            let tamanho = dados.map(|m| m.len()).unwrap_or(0);
+            lista.push((ArquivoListado { arquivo: com_pasta(pasta, &nome), modificado, tamanho }, entrada.path()));
         }
         Ok(())
     }
@@ -147,12 +188,19 @@ impl Pasta {
 
     /// Grava o conteúdo de um arquivo que já existe, sem risco de deixar o arquivo pela metade.
     pub fn salvar(&self, arquivo: &str, conteudo: &str) -> Result<(), String> {
+        self.salvar_bytes(arquivo, conteudo.as_bytes())
+    }
+
+    /// O mesmo, com o texto em bytes, como ele chega da tela (R0c-12): o que não é UTF-8 não chega ao disco.
+    pub fn salvar_bytes(&self, arquivo: &str, conteudo: &[u8]) -> Result<(), String> {
+        if std::str::from_utf8(conteudo).is_err() {
+            return Err(format!("não consegui salvar {arquivo}: o que chegou não é texto válido"));
+        }
         let destino = self.caminho(arquivo)?;
         if !destino.is_file() {
             return Err(format!("o arquivo {arquivo} não está mais na pasta (foi apagado ou renomeado?)"));
         }
-        gravar_atomico(&destino, conteudo.as_bytes())
-            .map_err(|e| format!("não consegui salvar {arquivo}: {}", traduzir(&e)))
+        gravar_atomico(&destino, conteudo).map_err(|e| format!("não consegui salvar {arquivo}: {}", traduzir(&e)))
     }
 
     /// Guarda uma cópia do arquivo como ele está, antes de o Apud gravar por cima de um trabalho de uma versão
@@ -334,6 +382,23 @@ impl Pasta {
             return Err(format!("o arquivo {arquivo} não está mais na pasta"));
         }
         fs::remove_file(&caminho).map_err(|e| format!("não consegui apagar {arquivo}: {}", traduzir(&e)))
+    }
+
+    /// Manda um trabalho para a Lixeira (R0c-12, percepção 11): dá para recuperá-lo de lá. `lixeira` é a do sistema
+    /// (o programa passa a do Windows; os testes, uma de mentira); este módulo só confere que o arquivo é um
+    /// trabalho desta pasta, que está nela.
+    pub fn mandar_para_a_lixeira(&self, arquivo: &str, lixeira: impl FnOnce(&Path) -> Result<(), String>) -> Result<(), String> {
+        let caminho = self.caminho(arquivo)?;
+        if !caminho.is_file() {
+            return Err(format!("o arquivo {arquivo} não está mais na pasta"));
+        }
+        lixeira(&caminho).map_err(|e| format!("não consegui mandar {arquivo} para a Lixeira: {e}"))?;
+        // A Lixeira pode dizer que deu certo e deixar o arquivo (uma pasta de rede, por exemplo): a tela não diz
+        // "apagado" com o trabalho ainda lá.
+        if caminho.exists() {
+            return Err(format!("o arquivo {arquivo} continua na pasta: a Lixeira não o aceitou"));
+        }
+        Ok(())
     }
 
     /// Caminho completo de um arquivo, depois de conferir que o nome é aceitável.
@@ -1449,6 +1514,159 @@ mod testes {
         // Sem o arquivo, não há o que copiar; nomes de fora da pasta são recusados.
         assert!(p.guardar_copia("Sumiu.apud", 40).is_err());
         assert!(p.guardar_copia("../fora.apud", 40).is_err());
+    }
+
+    #[test]
+    fn a_fila_faz_um_pedido_por_vez() {
+        // R0c-12 (B-D19): os comandos saem do fio da janela e o Rust pode atender dois pedidos juntos; a fila
+        // continua deixando um só mexer nos arquivos de cada vez.
+        use std::sync::atomic::AtomicUsize;
+        use std::sync::Arc;
+        let fila = Arc::new(Fila::default());
+        let dentro = Arc::new(AtomicUsize::new(0));
+        let maximo = Arc::new(AtomicUsize::new(0));
+        let fios: Vec<_> = (0..8)
+            .map(|_| {
+                let (fila, dentro, maximo) = (fila.clone(), dentro.clone(), maximo.clone());
+                std::thread::spawn(move || {
+                    for _ in 0..20 {
+                        fila.na_vez(|| {
+                            let agora = dentro.fetch_add(1, Ordering::SeqCst) + 1;
+                            maximo.fetch_max(agora, Ordering::SeqCst);
+                            std::thread::sleep(Duration::from_micros(200));
+                            dentro.fetch_sub(1, Ordering::SeqCst);
+                        });
+                    }
+                })
+            })
+            .collect();
+        for f in fios {
+            f.join().unwrap();
+        }
+        assert_eq!(maximo.load(Ordering::SeqCst), 1, "dois pedidos mexeram nos arquivos ao mesmo tempo");
+    }
+
+    #[test]
+    fn a_fila_continua_depois_de_um_pedido_que_parou_no_meio() {
+        // Um pedido que entra em pânico não deixa a fila trancada para sempre.
+        use std::sync::Arc;
+        let fila = Arc::new(Fila::default());
+        let f = fila.clone();
+        assert!(std::thread::spawn(move || f.na_vez(|| panic!("parou"))).join().is_err());
+        assert_eq!(fila.na_vez(|| 7), 7);
+    }
+
+    #[test]
+    fn gravar_e_listar_ao_mesmo_tempo_nao_se_atrapalham() {
+        // R0c-12 (B-D19): com os comandos fora do fio da janela, a lista do Painel pode chegar enquanto o trabalho
+        // grava. Pela fila, um espera o outro: a lista acha o arquivo sempre inteiro, com o tamanho de uma das
+        // gravações, e nenhum dos dois falha.
+        use std::sync::atomic::AtomicBool;
+        use std::sync::Arc;
+        let p = Arc::new(pasta_de_teste("gravar-e-listar"));
+        let fila = Arc::new(Fila::default());
+        let curto = "a".repeat(100_000);
+        let longo = "b".repeat(300_000);
+        let arquivo = p.criar("Relato", &curto).unwrap();
+        let parar = Arc::new(AtomicBool::new(false));
+        let gravador = {
+            let (p, fila, arquivo, curto, longo) = (p.clone(), fila.clone(), arquivo.clone(), curto.clone(), longo.clone());
+            std::thread::spawn(move || {
+                (0..80).filter(|i| fila.na_vez(|| p.salvar_bytes(&arquivo, if i % 2 == 0 { longo.as_bytes() } else { curto.as_bytes() })).is_err()).count()
+            })
+        };
+        let leitores: Vec<_> = (0..3)
+            .map(|_| {
+                let (p, fila, parar, arquivo) = (p.clone(), fila.clone(), parar.clone(), arquivo.clone());
+                std::thread::spawn(move || {
+                    let mut ruins = 0;
+                    while !parar.load(Ordering::Relaxed) {
+                        match fila.na_vez(|| p.listar_sem_ler()) {
+                            Ok(lista) if lista.len() == 1 && [100_000, 300_000].contains(&lista[0].tamanho) => {}
+                            _ => ruins += 1,
+                        }
+                        match fila.na_vez(|| p.ler(&arquivo)) {
+                            Ok(t) if t.len() == 100_000 || t.len() == 300_000 => {}
+                            _ => ruins += 1,
+                        }
+                    }
+                    ruins
+                })
+            })
+            .collect();
+        let falhas = gravador.join().unwrap();
+        parar.store(true, Ordering::Relaxed);
+        let ruins: usize = leitores.into_iter().map(|l| l.join().unwrap()).sum();
+        assert_eq!(falhas, 0, "uma gravação falhou");
+        assert_eq!(ruins, 0, "a lista ou a leitura acharam o arquivo pela metade");
+    }
+
+    #[test]
+    fn a_lista_sem_ler_da_o_tamanho_e_nao_abre_os_arquivos() {
+        // R0c-12 (B-M2): o Painel pede só o nome, a data e o tamanho; o texto, só dos que mudaram.
+        let p = pasta_de_teste("lista-sem-ler");
+        p.criar_pasta("TCC").unwrap();
+        p.criar("A", "aaa").unwrap();
+        p.criar_em(Some("TCC"), "B", "bbbbb").unwrap();
+        fs::write(p.raiz().join(".A.apud.salvando"), "meio").unwrap();
+        fs::write(p.raiz().join("anotacoes.txt"), "x").unwrap();
+        let mut lista = p.listar_sem_ler().unwrap();
+        lista.sort_by(|a, b| a.arquivo.cmp(&b.arquivo));
+        assert_eq!(lista.iter().map(|a| (a.arquivo.as_str(), a.tamanho)).collect::<Vec<_>>(), vec![("A.apud", 3), ("TCC/B.apud", 5)]);
+        assert!(lista.iter().all(|a| a.modificado > 0));
+        // A lista com o texto (a dos modelos) é a mesma, na mesma ordem.
+        let com_texto: Vec<_> = p.listar().unwrap().into_iter().map(|a| a.arquivo).collect();
+        let sem_texto: Vec<_> = p.listar_sem_ler().unwrap().into_iter().map(|a| a.arquivo).collect();
+        assert_eq!(com_texto, sem_texto);
+    }
+
+    #[test]
+    fn salvar_os_bytes_grava_o_texto_e_recusa_o_que_nao_e_utf8() {
+        // R0c-12: o texto chega em bytes. O que não é UTF-8 não chega ao disco: o arquivo de antes fica.
+        let p = pasta_de_teste("bytes");
+        let a = p.criar("Relato", "antes").unwrap();
+        p.salvar_bytes(&a, "depois — ç".as_bytes()).unwrap();
+        assert_eq!(p.ler(&a).unwrap(), "depois — ç");
+        assert!(p.salvar_bytes(&a, &[b'{', 0xff, 0xfe]).unwrap_err().contains("não é texto"));
+        assert_eq!(p.ler(&a).unwrap(), "depois — ç");
+        assert!(p.salvar_bytes("../fora.apud", b"x").is_err());
+    }
+
+    #[test]
+    fn so_um_trabalho_da_pasta_vai_para_a_lixeira() {
+        // R0c-12 (percepção 11): apagar um trabalho o manda para a Lixeira, de onde ele volta. A Lixeira de verdade
+        // é a do sistema (o programa a passa); aqui, uma de mentira que guarda o que recebeu.
+        let p = pasta_de_teste("lixeira");
+        p.criar_pasta("TCC").unwrap();
+        let solto = p.criar("Relato", "a").unwrap();
+        let na_pasta = p.criar_em(Some("TCC"), "Artigo", "b").unwrap();
+        let mut recebidos = Vec::new();
+        p.mandar_para_a_lixeira(&solto, |c| {
+            recebidos.push(c.to_path_buf());
+            fs::remove_file(c).map_err(|e| e.to_string())
+        })
+        .unwrap();
+        p.mandar_para_a_lixeira(&na_pasta, |c| {
+            recebidos.push(c.to_path_buf());
+            fs::remove_file(c).map_err(|e| e.to_string())
+        })
+        .unwrap();
+        assert_eq!(recebidos, vec![p.raiz().join("Relato.apud"), p.raiz().join("TCC").join("Artigo.apud")]);
+        assert!(p.listar_sem_ler().unwrap().is_empty());
+        // Nada fora da pasta, nenhum outro tipo de arquivo, nenhuma pasta, nada que já sumiu.
+        fs::write(p.raiz().join("notas.txt"), "x").unwrap();
+        fs::create_dir(p.raiz().join("Pasta.apud")).unwrap();
+        for ruim in ["../fora.apud", "notas.txt", "Pasta.apud", "Relato.apud", "TCC/../Relato.apud", ".escondido.apud"] {
+            assert!(p.mandar_para_a_lixeira(ruim, |_| panic!("{ruim} não devia chegar à Lixeira")).is_err(), "{ruim}");
+        }
+        // O erro da Lixeira volta para a tela, e o arquivo fica.
+        let outro = p.criar("Outro", "c").unwrap();
+        let erro = p.mandar_para_a_lixeira(&outro, |_| Err("a Lixeira não respondeu".into())).unwrap_err();
+        assert!(erro.contains("a Lixeira não respondeu"), "{erro}");
+        assert_eq!(p.ler(&outro).unwrap(), "c");
+        // A Lixeira que diz que deu certo e deixa o arquivo também é um erro.
+        assert!(p.mandar_para_a_lixeira(&outro, |_| Ok(())).unwrap_err().contains("continua na pasta"));
+        assert_eq!(p.ler(&outro).unwrap(), "c");
     }
 
     #[test]

@@ -6324,15 +6324,14 @@ button.ab-titulo-repetido {
   align-self: center;
   border-top: 1px dashed var(--borda-forte);
 }
-button.ab-titulo-repetido:hover,
-button.ab-titulo-repetido:focus-visible {
+button.ab-titulo-repetido:hover {
   background: var(--hov);
-  outline: none;
 }
-button.ab-titulo-repetido:focus-visible {
+/* Selecionada, para o Delete (R0c-12, percepção 9): acende também com o clique do mouse, como a linha "Página nova". */
+button.ab-titulo-repetido:focus {
   color: var(--destaque);
   outline: 2px solid var(--destaque-claro);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 .ab-titulo-repetido.apagada .ab-titulo-repetido-texto {
   text-decoration: line-through;

@@ -1,10 +1,10 @@
 // Os trabalhos da pasta, para a gaveta da biblioteca (5e-2): "usada em" e
 // "Refazer a biblioteca a partir dos trabalhos" precisam das obras de todos
-// eles. Lê a pasta como o Painel lê, e o trabalho aberto entra com o que está
-// na tela (e não com o que está no arquivo, que pode estar uma gravação atrás).
+// eles. Lê a pasta pela mesma lista do Painel (só os arquivos que mudaram são
+// abertos; R0c-12), e o trabalho aberto entra com o que está na tela (e não com
+// o que está no arquivo, que pode estar uma gravação atrás).
 
-import { lerArquivoSemDerrubar } from "../arquivos/formato";
-import type { Armazenamento } from "../arquivos/armazenamento";
+import type { ListaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import type { Referencia } from "../documento/modelo";
 import type { TrabalhoComNome } from "./biblioteca";
 
@@ -22,15 +22,9 @@ export interface TrabalhoAberto {
 }
 
 /** Os trabalhos da pasta que abrem (um arquivo estragado fica de fora), com o nome que a pessoa vê. */
-export async function lerOsTrabalhosDaPasta(armazenamento: Pick<Armazenamento, "listar">): Promise<TrabalhoDaPasta[]> {
-  const saida: TrabalhoDaPasta[] = [];
-  for (const a of await armazenamento.listar()) {
-    if (a.erro !== undefined || a.conteudo === undefined) continue;
-    // Cada arquivo à parte: um que não abre fica de fora sem derrubar os outros (R0c-4, B-D20).
-    const r = lerArquivoSemDerrubar(a.conteudo);
-    if (r.ok) saida.push({ arquivo: a.arquivo, nome: r.trabalho.nome, criadoEm: r.trabalho.criadoEm, referencias: r.trabalho.documento.referencias });
-  }
-  return saida;
+export async function lerOsTrabalhosDaPasta(lista: Pick<ListaDosTrabalhos, "linhas">): Promise<TrabalhoDaPasta[]> {
+  // Cada arquivo à parte: um que não abre fica de fora sem derrubar os outros (R0c-4, B-D20).
+  return (await lista.linhas()).flatMap((l) => (l.trabalho ? [{ arquivo: l.arquivo, nome: l.trabalho.nome, criadoEm: l.trabalho.criadoEm, referencias: l.trabalho.referencias }] : []));
 }
 
 /**

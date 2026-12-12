@@ -20,10 +20,20 @@ export interface ArquivoNaPasta {
   erro?: string;
 }
 
+/** Um trabalho da pasta, sem o texto (R0c-12, B-M2): a lista do Painel abre só os que mudaram (`ListaDosTrabalhos`). */
+export interface ArquivoListado {
+  arquivo: string;
+  /** Última modificação do arquivo, em milissegundos. */
+  modificado: number;
+  /** O tamanho do arquivo (no programa, em bytes). */
+  tamanho: number;
+}
+
 export interface Armazenamento {
   /** Onde ficam os trabalhos, para mostrar à pessoa. */
   pasta(): Promise<string>;
-  listar(): Promise<ArquivoNaPasta[]>;
+  /** Os trabalhos da pasta e das pastas de dentro, do mais recente para o mais antigo, sem abrir nenhum (R0c-12). */
+  listar(): Promise<ArquivoListado[]>;
   ler(arquivo: string): Promise<string>;
   /**
    * Cria um arquivo novo; devolve o nome do arquivo (pode ganhar "(2)").
@@ -39,6 +49,11 @@ export interface Armazenamento {
   guardarCopia(arquivo: string, versao: number): Promise<string>;
   /** Troca o nome do arquivo (ele fica na pasta em que está); devolve o nome novo. */
   renomear(arquivo: string, nome: string): Promise<string>;
+  /**
+   * Apaga um trabalho (R0c-12, percepção 11; a tela confirma antes). No programa, o arquivo vai para a Lixeira do
+   * Windows, de onde volta; na prévia no navegador, sai da memória.
+   */
+  apagar(arquivo: string): Promise<void>;
   /** As pastas dos trabalhos (4b-2), as vazias também: pastas de verdade, de um nível só. */
   pastas(): Promise<string[]>;
   /** Cria uma pasta; devolve o nome dela (pode ganhar "(2)"). */
@@ -193,13 +208,19 @@ const chamar = async <T>(comando: string, args?: Record<string, unknown>): Promi
 
 const noPrograma: Armazenamento = {
   pasta: () => chamar("pasta_dos_trabalhos"),
-  listar: () =>
-    chamar<Array<{ arquivo: string; modificado: number; conteudo: string | null; erro: string | null }>>(
-      "listar_trabalhos",
-    ).then((l) => l.map((a) => ({ arquivo: a.arquivo, modificado: a.modificado, conteudo: a.conteudo ?? undefined, erro: a.erro ?? undefined }))),
-  ler: (arquivo) => chamar("ler_trabalho", { arquivo }),
+  listar: () => chamar<ArquivoListado[]>("listar_trabalhos"),
+  // O texto do trabalho atravessa em bytes, nos dois sentidos (R0c-12): sem virar JSON de novo, o que levava uns
+  // 100 ms (60 deles com a janela parada) a cada gravação de um trabalho de 40 fotos.
+  ler: async (arquivo) => new TextDecoder().decode(await chamar<ArrayBuffer>("ler_trabalho", { arquivo })),
   criar: (nome, conteudo, pasta) => chamar("criar_trabalho", { nome, conteudo, pasta: pasta ?? null }),
-  salvar: (arquivo, conteudo) => chamar("salvar_trabalho", { arquivo, conteudo }),
+  salvar: async (arquivo, conteudo) => {
+    try {
+      await invoke("salvar_trabalho", new TextEncoder().encode(conteudo), { headers: { arquivo: encodeURIComponent(arquivo) } });
+    } catch (e) {
+      throw erro(e);
+    }
+  },
+  apagar: (arquivo) => chamar("apagar_trabalho", { arquivo }),
   guardarCopia: (arquivo, versao) => chamar("guardar_copia_do_trabalho", { arquivo, versao }),
   renomear: (arquivo, nome) => chamar("renomear_trabalho", { arquivo, nome }),
   pastas: () => chamar("listar_pastas"),
@@ -586,6 +607,8 @@ export function armazenamentoDoNavegador(): Armazenamento {
   const pasta = pastaNoNavegador(CHAVE, ".apud", "Trabalho sem título", true);
   return {
     ...pasta,
+    // Como no programa, a lista não leva o texto (o tamanho, aqui, é o número de letras).
+    listar: async () => (await pasta.listar()).map((a) => ({ arquivo: a.arquivo, modificado: a.modificado, tamanho: a.conteudo?.length ?? 0 })),
     // A cópia é o texto do arquivo, sem a data que a prévia guarda junto.
     guardarCopia: async (arquivo, versao) => {
       const conteudo = await pasta.ler(arquivo);

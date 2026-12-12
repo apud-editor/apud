@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { escreverArquivo, lerArquivo } from "../arquivos/formato";
-import type { ArquivoNaPasta } from "../arquivos/armazenamento";
+import { ListaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import type { Referencia } from "../documento/modelo";
 import { comOTrabalhoAberto, lerOsTrabalhosDaPasta, type TrabalhoDaPasta } from "./dos-trabalhos";
 
@@ -14,13 +14,20 @@ const silva: Referencia = { id: "s", tipo: "livro", autores: [{ sobrenome: "Silv
 
 describe("ler os trabalhos da pasta", () => {
   it("lê os que abrem, com o nome que a pessoa vê, e deixa de fora o estragado e o que não veio", async () => {
-    const arquivos: ArquivoNaPasta[] = [
-      { arquivo: "Pasta/Um.apud", modificado: 1, conteudo: escreverArquivo({ ...trabalho, nome: "Relato" }) },
-      { arquivo: "Dois.apud", modificado: 2, conteudo: "{ pela metade" },
-      { arquivo: "Tres.apud", modificado: 3, erro: "sem permissão" },
-      { arquivo: "Quatro.apud", modificado: 4 },
-    ];
-    const lidos = await lerOsTrabalhosDaPasta({ listar: async () => arquivos });
+    const arquivos: Record<string, string | Error> = {
+      "Pasta/Um.apud": escreverArquivo({ ...trabalho, nome: "Relato" }),
+      "Dois.apud": "{ pela metade",
+      "Tres.apud": new Error("sem permissão"),
+    };
+    const lista = new ListaDosTrabalhos({
+      listar: async () => Object.keys(arquivos).map((arquivo, n) => ({ arquivo, modificado: n, tamanho: 1 })),
+      ler: async (arquivo) => {
+        const a = arquivos[arquivo];
+        if (a instanceof Error) throw a;
+        return a;
+      },
+    });
+    const lidos = await lerOsTrabalhosDaPasta(lista);
     expect(lidos).toHaveLength(1);
     expect(lidos[0]).toMatchObject({ arquivo: "Pasta/Um.apud", nome: "Relato", criadoEm: trabalho.criadoEm });
     expect(lidos[0].referencias).toEqual(trabalho.documento.referencias);

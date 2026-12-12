@@ -154,10 +154,10 @@ const agoraEmTexto = () => new Date().toISOString();
  * A primeira abertura do Apud com a biblioteca (escolha do Francisco): as obras
  * dos trabalhos que já existem entram nela, uma vez só. Os trabalhos não mudam.
  */
-export async function trazerOsTrabalhosUmaVez(loja: LojaDaBiblioteca, trabalhos: readonly Trabalho[], agora = agoraEmTexto()): Promise<void> {
+export async function trazerOsTrabalhosUmaVez(loja: LojaDaBiblioteca, trabalhos: ReadonlyArray<{ criadoEm: string; referencias: Trabalho["documento"]["referencias"] }>, agora = agoraEmTexto()): Promise<void> {
   if ((await loja.carregar()).tipo !== "pronta") return;
   loja.mudar((b) => ({
-    biblioteca: b.trabalhosLidos ? b : trazerOsTrabalhos(b, trabalhos.map((t) => ({ criadoEm: t.criadoEm, referencias: t.documento.referencias })), agora),
+    biblioteca: b.trabalhosLidos ? b : trazerOsTrabalhos(b, trabalhos.map((t) => ({ criadoEm: t.criadoEm, referencias: t.referencias })), agora),
     valor: undefined,
   }));
 }

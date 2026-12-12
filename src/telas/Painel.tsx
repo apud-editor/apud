@@ -17,6 +17,7 @@ import { lojaDeModelos, useModelos } from "./modelos-disponiveis";
 import { modeloAoAbrir, trabalhosComModeloNovo, type TrabalhoAoAbrir } from "./modelo-ao-abrir";
 import { bibliotecaDaPessoa, ligarOTrabalhoAoAbrir, ligarOTrabalhoNovo, trazerOsTrabalhosUmaVez } from "../biblioteca/guardada";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
+import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import BibliotecaDaPessoa from "./BibliotecaDaPessoa";
 import type { ObraQueMudou } from "../biblioteca/biblioteca";
 import { modeloEmbutidoSeHouver } from "../modelos/embutidos";
@@ -24,12 +25,11 @@ import MenuSuspenso from "./MenuSuspenso";
 import type { ItemDeMenu } from "./menus";
 import { Icone } from "../editor/icones";
 import { JanelaDoNome } from "./JanelasDosModelos";
-import { JanelaDeDesfazerPasta, JanelaDeMover } from "./JanelasDasPastas";
+import { JanelaDeApagarTrabalho, JanelaDeDesfazerPasta, JanelaDeMover } from "./JanelasDasPastas";
 import { registrarAvisoAoSair } from "./sair";
 import {
   contagemDasPastas,
   destinosDoTrabalho,
-  linhasDaPasta,
   type LinhaDoPainel,
   lembrarPasta,
   nomeLimpoDaPasta,
@@ -60,7 +60,8 @@ type JanelaDaPasta =
   | { tipo: "nova"; depois?: string }
   | { tipo: "renomear"; pasta: string }
   | { tipo: "desfazer"; pasta: string }
-  | { tipo: "mover"; linha: Linha };
+  | { tipo: "mover"; linha: Linha }
+  | { tipo: "apagar"; linha: Linha };
 
 export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEditarModelo, abaInicial }: Props) {
   const [linhas, setLinhas] = useState<Linha[] | null>(null);
@@ -98,7 +99,9 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
   /** Lê de novo a pasta dos trabalhos e as pastas dentro dela. */
   const carregar = useCallback(async () => {
     try {
-      const [lista, dasPastas] = await Promise.all([armazenamento.listar(), armazenamento.pastas()]);
+      // Só os arquivos novos ou que mudaram são abertos (R0c-12, B-M2); cada um à parte: um que não abre não
+      // derruba a lista (R0c-4, B-D20).
+      const [lidas, dasPastas] = await Promise.all([listaDosTrabalhos.linhas(), armazenamento.pastas()]);
       if (!vivo.current) return;
       setPastas(dasPastas);
       // Uma pasta que sumiu (apagada fora do Apud) não deixa a tela presa nela.
@@ -107,8 +110,6 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
         lembrarPasta(ficou);
         return ficou;
       });
-      // Cada arquivo à parte: um que não abre não derruba a lista (R0c-4, B-D20).
-      const lidas: Linha[] = linhasDaPasta(lista);
       setLinhas(lidas);
       // A primeira abertura do Apud com a biblioteca (5e): as obras dos trabalhos que já existem entram nela, uma vez só, sem mexer neles.
       void trazerOsTrabalhosUmaVez(
@@ -189,6 +190,13 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
     setJanela(null);
   };
 
+  /** Apagar um trabalho (R0c-12): no programa, para a Lixeira do Windows. Um erro fica escrito na janela. */
+  const apagarTrabalho = async (arquivo: string) => {
+    await armazenamento.apagar(arquivo);
+    await carregar();
+    setJanela(null);
+  };
+
   const soltarEm = (pasta: string | null) => {
     const arquivo = arrastando;
     setArrastando(null);
@@ -257,6 +265,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
 
   const itensDoTrabalho = (l: Linha): ItemDeMenu[] => [
     { tipo: "acao", id: "mover", rotulo: "Mover para…", aoEscolher: () => setJanela({ tipo: "mover", linha: l }) },
+    { tipo: "acao", id: "apagar", rotulo: "Apagar…", aoEscolher: () => setJanela({ tipo: "apagar", linha: l }) },
   ];
   const itensDaPasta = (p: string): ItemDeMenu[] => [
     { tipo: "acao", id: "renomear", rotulo: "Renomear", aoEscolher: () => setJanela({ tipo: "renomear", pasta: p }) },
@@ -310,7 +319,7 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
           {aba === "modelos" ? (
             <Galeria aoUsar={(modelo) => setAssistente({ modelo })} {...(aoEditarModelo ? { aoEditar: aoEditarModelo } : {})} />
           ) : aba === "biblioteca" ? (
-            <BibliotecaDaPessoa loja={bibliotecaDaPessoa} lerTrabalhos={() => lerOsTrabalhosDaPasta(armazenamento)} />
+            <BibliotecaDaPessoa loja={bibliotecaDaPessoa} lerTrabalhos={() => lerOsTrabalhosDaPasta(listaDosTrabalhos)} />
           ) : (
           <>
           <div className="painel-cabecalho">
@@ -526,6 +535,14 @@ export default function Painel({ aoAbrir, temaEscolhido, aoEscolherTema, aoEdita
           destinos={destinosDoTrabalho(janela.linha.arquivo, pastas)}
           aoEscolher={(pasta) => moverPara(janela.linha.arquivo, pasta)}
           aoNovaPasta={() => setJanela({ tipo: "nova", depois: janela.linha.arquivo })}
+          aoCancelar={() => setJanela(null)}
+        />
+      )}
+      {janela?.tipo === "apagar" && (
+        <JanelaDeApagarTrabalho
+          nome={janela.linha.trabalho?.nome ?? partesDoArquivo(janela.linha.arquivo).nome}
+          naLixeira={rodandoNoPrograma}
+          aoConfirmar={() => apagarTrabalho(janela.linha.arquivo)}
           aoCancelar={() => setJanela(null)}
         />
       )}
