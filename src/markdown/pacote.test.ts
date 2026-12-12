@@ -5,7 +5,7 @@ import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { carregarNorma, comoNaNorma, documentoDeProva } from "../../scripts/prova-lib";
 import type { Citacao, Documento, Imagem } from "../documento/modelo";
-import { arquivosDoMarkdown, markdownTemCitacoes, markdownTemImagens } from "../exportar/do-markdown";
+import { arquivosDoMarkdown, markdownTemCitacoes, markdownTemImagens, markdownTemObras } from "../exportar/do-markdown";
 import { empacotarArquivos } from "./empacotar";
 import { pacoteDoMarkdownComLista } from "./com-lista";
 
@@ -69,6 +69,26 @@ describe("o que a janela anuncia", () => {
     expect(markdownTemCitacoes(trabalho({ citar: true }))).toBe(true);
     expect(markdownTemImagens(trabalho())).toBe(false);
     expect(markdownTemImagens(trabalho({ figura: true }))).toBe(true);
+  });
+
+  it("o .bib também vai quando o texto não cita ninguém mas a lista de referências tem obras (B-S4): a janela anuncia e a escolha entre .zip e pasta aparece", async () => {
+    const base = trabalho();
+    const sem = { ...base, blocos: [...base.blocos, { tipo: "referencias" as const }] };
+    expect(markdownTemObras(sem)).toBe(false);
+    const doc = { ...sem, obrasSemCitacao: { silva2019: "nas referências" as const } };
+    expect(markdownTemCitacoes(doc)).toBe(false);
+    expect(markdownTemObras(doc)).toBe(true);
+    expect(arquivosDoMarkdown(doc, "pandoc")).toBe("o .bib");
+    expect(arquivosDoMarkdown(doc, "pronto")).toBeNull();
+    // É o que o pacote faz: o .zip leva o .bib.
+    const p = await gerar(doc, { citacoesComo: "pandoc" });
+    expect(p.tipo).toBe("zip");
+    // A obra só “consultada” também entra no .bib; a lista sem bloco de referências, não.
+    expect(markdownTemObras({ ...doc, obrasSemCitacao: { silva2019: "consultada" } })).toBe(true);
+    expect(markdownTemObras({ ...base, obrasSemCitacao: { silva2019: "consultada" } })).toBe(false);
+    // O bloco “Referência da obra” de uma obra do trabalho também.
+    expect(markdownTemObras({ ...base, blocos: [...base.blocos, { tipo: "referenciaDaObra" as const, obra: "silva2019" }] })).toBe(true);
+    expect(markdownTemObras({ ...base, blocos: [...base.blocos, { tipo: "referenciaDaObra" as const, obra: "nao-existe" }] })).toBe(false);
   });
 
   it("os arquivos que vão junto: o .bib só no jeito do Pandoc", () => {
