@@ -35,18 +35,65 @@ export interface Peca {
 export const pecaBruta = (texto: string): Peca => ({ texto, bruto: true });
 export const pecaDeTexto = (texto: string, marcas?: MarcasDoMarkdown): Peca => ({ texto, ...(marcas && Object.keys(marcas).length ? { marcas } : {}) });
 
-/** O texto com a barra de escape nos sinais que o Markdown leria como marca. */
-export function escapar(texto: string): string {
-  return texto.replace(/[\\`*_[\]<>~|$^]/g, "\\$&").replace(/(^|[^\p{L}\p{N}])@/gu, "$1\\@");
+/** O começo de um endereço solto no texto: `http://`, `https://` ou `www.`, depois de algo que não é letra nem número. */
+const ENDERECO_SOLTO = /(?<![\p{L}\p{N}])(?:https?:\/\/|www\.)[^\s<>]+/giu;
+
+/** O texto com a barra de escape nos sinais que o Markdown leria como marca; `sublinhado: false` deixa o `_` sem a barra (o de um endereço `www.`). */
+function escaparSinais(texto: string, sublinhado = true): string {
+  return texto
+    .replace(sublinhado ? /[\\`*_[\]<>~|$^]/g : /[\\`*[\]<>~|$^]/g, "\\$&")
+    .replace(/(^|[^\p{L}\p{N}])@/gu, "$1\\@")
+    .replace(/&(?=#?[A-Za-z0-9]+;)/g, "\\&");
 }
 
-/** O começo de uma linha que viraria lista, título, citação ou linha horizontal ganha o escape. */
+/** O endereço sem a pontuação que vem colada depois dele (o ponto da frase, a vírgula, o parêntese que fecha o de fora). */
+function semAPontuacaoDoFim(endereco: string): string {
+  let fim = endereco.length;
+  const conta = (c: string) => [...endereco.slice(0, fim)].filter((x) => x === c).length;
+  while (fim > 0) {
+    const c = endereco[fim - 1];
+    if (/[.,;:!?'"]/.test(c) || (c === ")" && conta(")") > conta("(")) || (c === "]" && conta("]") > conta("["))) fim--;
+    else break;
+  }
+  return endereco.slice(0, fim);
+}
+
+/**
+ * O texto com a barra de escape nos sinais que o Markdown leria como marca. O
+ * endereço solto (`https://…`) não leva barra no meio, que o quebraria: vai
+ * entre `<>` (o `www.` vai como está, só sem a barra do `_`). `dentroDeLink`
+ * (o texto de um link, que não aceita outro link dentro) escapa tudo.
+ */
+export function escapar(texto: string, dentroDeLink = false): string {
+  if (dentroDeLink) return escaparSinais(texto);
+  let saida = "";
+  let desde = 0;
+  for (const m of texto.matchAll(ENDERECO_SOLTO)) {
+    const endereco = semAPontuacaoDoFim(m[0]);
+    // Só o começo do endereço, sem mais nada depois (`https://.`): fica como texto.
+    if (/^(?:https?:\/\/|www\.)$/i.test(endereco)) continue;
+    saida += escaparSinais(texto.slice(desde, m.index));
+    saida += /^www\./i.test(endereco) ? escaparSinais(endereco, false) : `<${endereco.replace(/\|/g, "%7C")}>`;
+    desde = m.index! + endereco.length;
+  }
+  return saida + escaparSinais(texto.slice(desde));
+}
+
+/**
+ * O começo de uma linha que viraria lista, título, citação, linha horizontal ou
+ * o sublinhado de um título ganha o escape, e o espaço e o tab do começo saem
+ * (quatro deles viram bloco de código; no começo de uma linha, o resto não vale nada).
+ */
 export function linhaSegura(linha: string): string {
   return linha
-    .replace(/^(\s*)([#>+-])(?=\s|$|#)/, "$1\\$2")
-    .replace(/^(\s*)(\d+)([.)])(?=\s|$)/, "$1$2\\$3")
-    .replace(/^(\s*)([=-]{3,})\s*$/, (_, e: string, s: string) => `${e}\\${s}`);
+    .replace(/^[ \t]+/, "")
+    .replace(/^([#>+-])(?=\s|$|#)/, "\\$1")
+    .replace(/^(\d+)([.)])(?=\s|$)/, "$1\\$2")
+    .replace(/^(=+|-+)[ \t]*$/, "\\$1");
 }
+
+/** A linha de título (`#` a `#####`): um ` #` no fim do texto seria lido como o fim do título, e leva a barra. */
+export const linhaDeTitulo = (nivel: number, texto: string): string => `${"#".repeat(nivel)} ${texto.replace(/(^|[ \t])(#+)$/, (_, antes: string, marcas: string) => `${antes}${marcas.replace(/#/g, "\\#")}`)}`;
 
 const MARCAS: (keyof MarcasDoMarkdown)[] = ["negrito", "italico", "sobrescrito", "subscrito", "sublinhado"];
 const mesmasMarcas = (a: Peca, b: Peca) => MARCAS.every((m) => !!a.marcas?.[m] === !!b.marcas?.[m]);
@@ -89,7 +136,7 @@ function comLink(texto: string, endereco: string, m: MarcasDoMarkdown | undefine
   const url = endereco.trim();
   if (texto.trim() === url) return `<${url}>`;
   const destino = destinoDoLink(url);
-  return `[${comMarcas(escapar(texto), m)}](${destino})`;
+  return `[${comMarcas(escapar(texto, true), m)}](${destino})`;
 }
 
 export interface OpcoesDaEscrita {
@@ -97,6 +144,8 @@ export interface OpcoesDaEscrita {
   quebra?: string;
   /** Os pedaços de um parágrafo têm o escape do começo da linha; o de um título ou de uma célula, não. */
   comecoDeLinha?: boolean;
+  /** O que vai no começo de cada linha depois da primeira, já depois do escape (o recuo do item de uma lista). */
+  recuo?: string;
 }
 
 /** Os pedaços como o texto de uma linha, ou de um parágrafo, em Markdown. */
@@ -111,11 +160,9 @@ export function escrever(pecas: Peca[], opcoes: OpcoesDaEscrita = {}): string {
       return comMarcas(escapar(p.texto).replace(/\r?\n/g, quebra), p.marcas);
     })
     .join("");
-  if (!(opcoes.comecoDeLinha ?? true)) return texto;
-  return texto
-    .split("\n")
-    .map(linhaSegura)
-    .join("\n");
+  const linhas = texto.split("\n");
+  const seguras = (opcoes.comecoDeLinha ?? true) ? linhas.map(linhaSegura) : linhas;
+  return seguras.map((l, k) => (k && opcoes.recuo ? `${opcoes.recuo}${l}` : l)).join("\n");
 }
 
 /** Os pedaços com uma marca a mais (o destaque de um número, de um rótulo, de um termo). */

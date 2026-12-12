@@ -41,7 +41,7 @@ Só o que ainda está aberto, agrupado pela parte em que vai ser feito (na ordem
 9. **A janela de configurações, vista no uso** (17d-1 e 17d-2): clicar fora da janela não a fecha (só o Esc e o "Fechar"), como era antes. Com muitas folhas ligadas na Abertura, a lista da esquerda rola e "Fora da norma" e "Dados do trabalho" (embaixo) saem da vista: ver se faz falta fixá-los. Os dados de "Instituição e logo" e as regras de cada peça da capa (a posição, o afastar, o destaque de cada peça) ficam no ⚙ da peça e no Editor de modelo, como o desenho da revisão mandou; ver se alguém os procura na janela.
 
 ## R0c, as correções da revisão do motor
-Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4, a R0c-5, a R0c-6, a R0c-7 e a R0c-8 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows", e o proxy do Windows da A-S4, da R0c-8, no item 45).
+Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 é o defeito D1 do relatório A (`revisao-do-motor-A.md`), B-M5 é a melhoria M5 do B (`revisao-do-motor-B.md`), A-S1 é uma suspeita, e assim por diante. "A-10" e "B-10" são as seções 10 dos relatórios (problemas de tela vistos de passagem). A ordem e as rodadas estão no plano (item 17, 0c). **A R0c-1, a R0c-2, a R0c-3, a R0c-4, a R0c-5, a R0c-6, a R0c-7, a R0c-8 e a R0c-10 resolveram os grupos delas inteiros** (estão em `pendencias-resolvidas.md`; o A-S1 da R0c-1 ficou para o Francisco conferir no Windows, item 42 de "A conferir no Windows", e o proxy do Windows da A-S4, da R0c-8, no item 45; o Markdown da R0c-10, no item 46).
 
 **R0c-9, os textos que entram (Sonnet):**
 - **A-D13:** o símbolo inserido pelo Word (`w:sym`: α, °) some sem aviso ao trazer o .docx.
@@ -51,14 +51,6 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
 - **A-S5:** a "bomba de entidades" num .docx, no leitor de XML do WebView2.
 - **A-S6:** o leitor de .docx reconhece as marcas pelo prefixo `w:` e não pelo namespace.
 - **A-S7:** trazer um .docx grande roda na mesma linha da tela e pode travá-la.
-
-**R0c-10, o Markdown (Sonnet):**
-- **A-D11:** escapes que faltam (o endereço solto, o `&copy;`, o parágrafo que começa com um número e ponto…).
-- **B-D14:** uma nota de rodapé no título de uma figura sai duas vezes.
-- **B-D15:** no jeito "Para o Pandoc", a lista de referências do Apud vai dentro do bloco `refs`, ao contrário do que o comentário e o registro da 6d dizem.
-- **B-D16:** um parágrafo que começa com 4 espaços ou um tab vira bloco de código.
-- **A-S3:** no modo do Pandoc, o texto de antes e de depois da citação vai sem escape.
-- **B-S4:** `markdownTemCitacoes` só olha o texto, não a Abertura.
 
 **R0c-11, o sumário, o índice e o conversor (Opus):**
 - **A-M2 = B-M1:** cada linha do sumário (e das listas de ilustrações) mede de novo o número de todos os títulos.
@@ -104,6 +96,7 @@ Os códigos são os dos dois relatórios da R0b, em `documentos/revisao/`: A-D1 
      - **o Vancouver e o IEEE em "Modelo", e os modelos do Apud que herdam da ABNT** (A-A5 = B-6.1 e A-M9; percepção 10 do Francisco). Não é defeito: é a decisão 16. Um modelo do Apud só aparece se herdar direto do Em branco;
      - **a CSP da janela** (A-A3 = B-6.3): uma regra de segurança de conteúdo (`"csp": null` em `src-tauri/tauri.conf.json`), como segunda tranca. A primeira, o link só para http, https e mailto, entrou na R0c-1.
      - **o aviso "falta o dia e o mês" pelo primeiro autor** (visto na R0c-5): na janela de configurações, o aviso da ordem "pela data" junta as obras do mesmo autor e ano pelo primeiro autor só (`autorEAno`, `src/modelos/notas-das-regras.ts`), e não pela regra de "mesmo autor" das citações (`chaveDoAutor`). Não muda nenhuma saída, só pode avisar a mais; a reforma, ao refazer a janela, pode usar a regra das citações.
+     - **o estilo da lista de referências no jeito "Para o Pandoc"** (visto na R0c-10): o bloco `refs` fica vazio e o Pandoc monta a lista dele, no estilo dele (ou no do `--csl` que a pessoa der), e não no da norma do Apud. Levar o estilo da norma seria escrever `csl:` nos dados do `.md` e pôr o arquivo do estilo no pacote. A janela também só mostra a escolha "Texto pronto" × "Para o Pandoc" quando há citação no texto (`temCitacoes`): um trabalho só com a lista cheia fica com a última escolha valendo, sem mostrá-la. A reforma da janela decide os dois.
 9. **Ideias novas que saíram do Polimento (decisão 39, 07/12/2026)** (plano, "Ideias novas que saíram do Polimento"):
    - **"ir até a citação" não existe** (14c): nem a gaveta nem o cartão da obra levam à citação. Quando existir, a citação de uma nota de rodapé leva ao número da nota e abre a janela dela (escolha do Francisco, 07/12/2026);
    - **escrever a nota de rodapé no pé da página, dentro do editor** (pedido na 14c), em vez da janela da nota;
@@ -356,3 +349,7 @@ O que só dá para testar no instalador. **Se você já conferiu algum, diga, e 
     - aspas retas no título do trabalho (`O "acolhimento" no SUS`), exportado em PDF e em Word: as aspas da capa saem curvas (“ ”) nos dois.
 45. **As obras que entram de fora, da R0c-8** (o passo a passo está em `documentos/estado/R0c-8.md`; é também a suspeita A-S4 da revisão do motor):
     - numa rede que só sai por um proxy configurado no Windows (a da faculdade, por exemplo), "Adicionar pelo endereço" com o endereço de uma página: se der "sem internet" só nessa rede, o leitor de páginas não segue o proxy do Windows (o ureq 3 só lê as variáveis `HTTPS_PROXY` e `ALL_PROXY`), e ler o proxy do Windows entra no plano como trabalho novo.
+46. **O Markdown da R0c-10** (o passo a passo está em `documentos/estado/R0c-10.md`):
+    - exportar em Markdown ("Texto pronto") um trabalho com um endereço com `_` no texto, um `&copy;`, um parágrafo que começa com 4 espaços, um título que termina em " #" e um item de lista com Shift+Enter seguido de "- texto", e abrir o `.md` no Obsidian (ou no GitHub): o endereço é um link inteiro, o `&copy;` aparece escrito, o parágrafo não vira bloco de código, o título mostra o `#` e o "- texto" fica dentro do item;
+    - exportar com "Para o Pandoc": no `.md`, o bloco `::: {#refs}` está vazio; com o Pandoc (`--citeproc`), a lista de referências sai uma vez só;
+    - a janela Exportar, num trabalho com a lista cheia e nenhuma citação no texto, em "Para o Pandoc": aparece o grupo "Arquivos" (o `.zip` ou a pasta), porque o `.bib` vai junto.

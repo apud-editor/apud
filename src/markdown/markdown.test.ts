@@ -79,6 +79,10 @@ describe("os títulos", () => {
     expect(corpo(md([{ tipo: "titulo", nivel: 1, trechos: [tx("7 Introdução")] }]).texto)).toBe("# 1 Introdução\n");
   });
 
+  it("o título que termina em ` #` leva a barra no `#` (senão o Pandoc o lê como o fim do título e o tira)", () => {
+    expect(corpo(md([{ tipo: "titulo", nivel: 1, trechos: [tx("Linguagem C #")] }, { tipo: "apendice", trechos: [tx("Códigos #")] }]).texto)).toBe("# 1 Linguagem C \\#\n\n# APÊNDICE A — Códigos \\#\n");
+  });
+
   it("um título sem nada escrito não sai", () => {
     expect(corpo(md([{ tipo: "titulo", nivel: 1, trechos: [tx("   ")] }, { tipo: "paragrafo", trechos: [tx("Texto")] }]).texto)).toBe("Texto\n");
   });
@@ -129,6 +133,11 @@ describe("as listas", () => {
     expect(corpo(texto)).toBe("- um\n    - um-a\n    - um-b\n- dois\n\n1. primeiro\n2. segundo\n");
   });
 
+  it("o que o Markdown leria como lista no meio do item (depois da quebra de linha) ou como código (começo com 4 espaços) leva o escape (B-D16)", () => {
+    const { texto } = md([{ tipo: "lista", sequencia: false, itens: [{ trechos: [tx("um\n- sub")] }, { trechos: [tx("- dois")] }, { trechos: [tx("    três")], maisParagrafos: [[tx("1. continua")]] }] }]);
+    expect(corpo(texto)).toBe("- um\\\n    \\- sub\n- \\- dois\n- três\n\n    1\\. continua\n");
+  });
+
   it("os parágrafos seguintes de um item ficam no recuo do texto dele, sem marcador", () => {
     const { texto } = md([{ tipo: "lista", sequencia: false, itens: [{ trechos: [tx("um")], maisParagrafos: [[tx("continua")]] }] }]);
     expect(corpo(texto)).toBe("- um\n\n    continua\n");
@@ -139,6 +148,11 @@ describe("a citação longa e a epígrafe", () => {
   it("a citação longa leva > em cada linha, um parágrafo por parágrafo dela, e a citação no fim", () => {
     const { texto } = md([{ tipo: "citacaoLonga", paragrafos: [[tx("Primeiro parágrafo "), cita(parenteses({ referencia: "silva2019", localizador: { tipo: "pagina", valor: "47" } }))], [tx("Segundo.")]] }]);
     expect(corpo(texto)).toBe("> Primeiro parágrafo (Silva, 2019, p. 47)\n>\n> Segundo.\n");
+  });
+
+  it("o que viraria lista ou código dentro da citação e da epígrafe leva o escape", () => {
+    expect(corpo(md([{ tipo: "citacaoLonga", paragrafos: [[tx("1. um\n- dois")], [tx("    três")]] }]).texto)).toBe("> 1\\. um\\\n> \\- dois\n>\n> três\n");
+    expect(corpo(md([{ tipo: "epigrafe", paragrafos: [[tx("# não é título")]], autoria: "" }]).texto)).toBe("> \\# não é título\n");
   });
 
   it("a epígrafe no texto leva a autoria depois de um travessão", () => {
@@ -172,6 +186,14 @@ describe("as citações", () => {
     expect(texto({ tipo: "narrativa", obra: { referencia: "silva2019" } }, pandoc)).toBe("Veja @silva2019.");
     expect(texto({ tipo: "narrativa", autor: "só o ano", obra: silva() }, pandoc)).toBe("Veja [-@silva2019, p. 15].");
     expect(texto(parenteses(silva({ antes: "cf.", depois: "grifos no original" })), pandoc)).toBe("Veja [cf. @silva2019, p. 15, grifos no original].");
+  });
+
+  it("o que a pessoa escreveu antes, depois e do localizador da citação leva o escape, senão um `]`, um `;` ou um `@` desfaz a citação do Pandoc (A-S3)", () => {
+    const pandoc: OpcoesDoMarkdown = { citacoesComo: "pandoc" };
+    expect(texto(parenteses(silva({ antes: "cf. [sic]", depois: "grifo; ver @nota" })), pandoc)).toBe("Veja [cf. \\[sic\\] @silva2019, p. 15, grifo\\; ver \\@nota].");
+    expect(texto({ tipo: "narrativa", obra: silva({ antes: "como *diz*", depois: "grifo; ver [x]" }) }, pandoc)).toBe("Veja como \\*diz\\* @silva2019 [p. 15, grifo\\; ver \\[x\\]].");
+    expect(texto({ tipo: "apud", original: "Freud [1915]; Jung", obra: silva() }, pandoc)).toBe("Veja [Freud \\[1915\\]\\; Jung apud @silva2019, p. 15].");
+    expect(texto(parenteses({ referencia: "costa2021", localizador: { tipo: "outro", rotulo: "cap.", valor: "3]" } }), pandoc)).toBe("Veja [@costa2021, cap. 3\\]].");
   });
 
   it("a citação de citação leva o que a pessoa escreveu da obra original e a chave da lida", () => {
@@ -250,6 +272,17 @@ describe("as figuras e as tabelas", () => {
     expect(r.imagens.map((i) => [i.caminho, [...i.dados]])).toEqual([["imagens/figura-1.png", [137, 80, 78, 71]]]);
   });
 
+  it("a nota de rodapé no título da figura sai uma vez só, e o texto alternativo da imagem fica sem ela (B-D14)", () => {
+    const { doc } = comBlocos([
+      { tipo: "paragrafo", trechos: [tx("Antes"), { nota: { trechos: [tx("Primeira.")] } }] },
+      { tipo: "figura", imagem: "a", titulo: [tx("Fluxo"), { nota: { trechos: [tx("Da figura.")] } }], fonte: [tx("IBGE (2020)")] } as Bloco,
+      { tipo: "paragrafo", trechos: [tx("Depois"), { nota: { trechos: [tx("Terceira.")] } }] },
+    ]);
+    doc.imagens = [png("a")];
+    const r = documentoParaMarkdownComLista(doc, abnt.modelo, { csl: abnt.csl, pastaDasImagens: "imagens" });
+    expect(corpo(r.texto)).toBe("Antes[^1]\n\n[^1]: Primeira.\n\nFigura 1 – Fluxo[^2]\n\n![Fluxo](imagens/figura-1.png)\n\nFonte: IBGE (2020)\n\n[^2]: Da figura.\n\nDepois[^3]\n\n[^3]: Terceira.\n");
+  });
+
   it("a mesma imagem em duas figuras é um arquivo só; imagens diferentes, dois, e a pasta é a que a exportação manda", () => {
     const { doc } = comBlocos([figura("a", "Um"), figura("a", "Dois"), figura("b", "Três")]);
     doc.imagens = [png("a"), png("b")];
@@ -316,6 +349,13 @@ describe("o que vem depois do texto", () => {
     expect(corpo(texto)).toBe("# APÊNDICE A — Roteiro\n\nPerguntas.\n\n# APÊNDICE B — Diário\n\n# ANEXO A — Termo\n\n# GLOSSÁRIO\n\n**Acolhimento**: Primeira *escuta*.\n\n**Vínculo**: Relação de confiança.\n");
   });
 
+  it("o termo do glossário que começaria uma lista ou um título leva o escape", () => {
+    // Sem destaque no termo (o negrito já protege), o termo é o começo da linha.
+    const semDestaque = carregarNorma("abnt.txt", { "Depois do texto › Glossário › destaque do termo": "normal" });
+    const { texto } = md([{ tipo: "glossario", termos: [{ termo: [tx("1. Primeiro")], definicao: [tx("x")] }] }], {}, semDestaque);
+    expect(corpo(texto)).toBe("# GLOSSÁRIO\n\n1\\. Primeiro: x\n");
+  });
+
   it("a lista de referências sai como texto pronto, um parágrafo por referência, com o endereço como link", () => {
     const { texto } = md([{ tipo: "paragrafo", trechos: [cita(parenteses({ referencia: "silva2019" }), ), cita(parenteses({ referencia: "dias2025" }))] }, { tipo: "referencias" }]);
     const lista = corpo(texto).split("# REFERÊNCIAS\n\n")[1];
@@ -325,9 +365,31 @@ describe("o que vem depois do texto", () => {
     expect(lista.indexOf("DIAS")).toBeLessThan(lista.indexOf("SILVA"));
   });
 
-  it("no jeito do Pandoc, a lista fica num bloco `refs`, que o Pandoc troca pela lista dele sem repetir", () => {
-    const { texto } = md([{ tipo: "paragrafo", trechos: [cita(parenteses({ referencia: "silva2019" }))] }, { tipo: "referencias" }], { citacoesComo: "pandoc" });
-    expect(texto).toMatch(/# REFERÊNCIAS\n\n::: \{#refs\}\n\nSILVA, João Pedro[^\n]*\n\n:::\n$/);
+  it("no jeito do Pandoc, o bloco `refs` fica vazio: o Pandoc põe nele a lista dele, e a do Apud não sai duas vezes (B-D15)", () => {
+    const r = md([{ tipo: "paragrafo", trechos: [cita(parenteses({ referencia: "silva2019" }))] }, { tipo: "referencias" }], { citacoesComo: "pandoc" });
+    expect(r.texto).toMatch(/# REFERÊNCIAS\n\n::: \{#refs\}\n:::\n$/);
+    expect(r.texto).not.toContain("SILVA, João Pedro");
+    // As obras da lista continuam no .bib.
+    expect(r.obras.map((o) => o.chave)).toEqual(["silva2019"]);
+  });
+
+  it("no jeito do Pandoc, a obra que está na lista e que nenhuma citação do texto chama vai para o `nocite`, para o Pandoc listá-la", () => {
+    const { doc } = comBlocos([{ tipo: "paragrafo", trechos: [cita(parenteses({ referencia: "silva2019" }))] }, { tipo: "referencias" }]);
+    doc.obrasSemCitacao = { dias2025: "nas referências" };
+    const { texto } = documentoParaMarkdownComLista(doc, abnt.modelo, { csl: abnt.csl, citacoesComo: "pandoc", arquivoBib: "t.bib" });
+    expect(texto).toContain('bibliography: "t.bib"\nnocite: |\n  @dias2025\n---');
+    // A obra que o texto cita não precisa dele.
+    expect(texto).not.toContain("@silva2019,");
+    expect(texto).toMatch(/::: \{#refs\}\n:::\n$/);
+  });
+
+  it("no jeito do Pandoc, as obras consultadas ficam como texto pronto, sob o título delas (o Pandoc só tem uma lista), e a lista com um bloco `refs` só", () => {
+    const { doc } = comBlocos([{ tipo: "paragrafo", trechos: [cita(parenteses({ referencia: "silva2019" }))] }, { tipo: "referencias" }]);
+    doc.obrasSemCitacao = { dias2025: "consultada" };
+    const { texto } = documentoParaMarkdownComLista(doc, abnt.modelo, { csl: abnt.csl, citacoesComo: "pandoc", arquivoBib: "t.bib" });
+    expect(texto.match(/\{#refs\}/g)).toHaveLength(1);
+    expect(texto).toMatch(/# REFERÊNCIAS\n\n::: \{#refs\}\n:::\n\n# Obras consultadas\n\nDIAS, Eva; LOPES, Ivo\./);
+    expect(texto).not.toContain("nocite");
   });
 
   it("o bloco “Referência da obra” sai na forma da lista", () => {

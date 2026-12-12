@@ -1,7 +1,7 @@
 // O texto corrido em Markdown (6d): o escape, as marcas e os links.
 
 import { describe, expect, it } from "vitest";
-import { caminhoDoLink, escapar, escrever, linhaSegura, marcar, pecaBruta, pecaDeTexto } from "./inline";
+import { caminhoDoLink, escapar, escrever, linhaDeTitulo, linhaSegura, marcar, pecaBruta, pecaDeTexto } from "./inline";
 
 describe("o escape do Markdown", () => {
   it("põe a barra no que o Markdown leria como marca", () => {
@@ -45,7 +45,7 @@ describe("as marcas", () => {
 
   it("o espaço do começo e do fim de um pedaço marcado fica fora da marca (`**a **b` não vale em leitor nenhum)", () => {
     expect(escrever([pecaDeTexto("antes "), pecaDeTexto(" palavra ", { italico: true }), pecaDeTexto("depois")])).toBe("antes  *palavra* depois");
-    expect(escrever([pecaDeTexto("  ", { italico: true })])).toBe("  ");
+    expect(escrever([pecaDeTexto("  ", { italico: true })], { comecoDeLinha: false })).toBe("  ");
   });
 
   it("pedaços vizinhos com as mesmas marcas viram um só, para não sair `*a**b*`", () => {
@@ -62,6 +62,69 @@ describe("as marcas", () => {
 
   it("marcar acrescenta uma marca ao que já tem e não mexe no pedaço já escrito", () => {
     expect(escrever(marcar([pecaDeTexto("x", { italico: true }), pecaBruta("[^1]")], { negrito: true }))).toBe("***x***[^1]");
+  });
+});
+
+describe("os escapes que faltavam (R0c-10, A-D11 e B-D16)", () => {
+  it("o endereço solto no texto não leva barra no meio: vai entre <>, sem a pontuação que vem depois dele", () => {
+    expect(escapar("veja https://exemplo.org/a_b_c e mais")).toBe("veja <https://exemplo.org/a_b_c> e mais");
+    expect(escapar("(http://exemplo.org/x_y).")).toBe("(<http://exemplo.org/x_y>).");
+    expect(escapar("em https://exemplo.org/a_b, depois")).toBe("em <https://exemplo.org/a_b>, depois");
+    // O "|" de um endereço partiria a célula de uma tabela.
+    expect(escapar("https://exemplo.org/a|b")).toBe("<https://exemplo.org/a%7Cb>");
+    // Sem o começo de um endereço, o `_` continua com a barra.
+    expect(escapar("a_b e http_x")).toBe("a\\_b e http\\_x");
+  });
+
+  it("o endereço que começa por www. também fica sem a barra do `_`", () => {
+    expect(escapar("www.exemplo.org/a_b_c")).toBe("www.exemplo.org/a_b_c");
+  });
+
+  it("o `&` que abre uma entidade (`&copy;`, `&#169;`) leva a barra; o `&` sozinho, não", () => {
+    expect(escapar("&copy; &amp; &#169; &#xA9;")).toBe("\\&copy; \\&amp; \\&#169; \\&#xA9;");
+    expect(escapar("R&D, AT&T e a & b; c &")).toBe("R&D, AT&T e a & b; c &");
+  });
+
+  it("o espaço e o tab do começo da linha saem (quatro espaços viram bloco de código)", () => {
+    expect(linhaSegura("    quatro espaços")).toBe("quatro espaços");
+    expect(linhaSegura("\ttab")).toBe("tab");
+    expect(linhaSegura("  dois espaços")).toBe("dois espaços");
+    expect(escrever([pecaDeTexto("    quatro espaços")])).toBe("quatro espaços");
+    expect(escrever([pecaDeTexto("um\n    dois")])).toBe("um\\\ndois");
+    // O espaço que não separa palavra (U+00A0) é texto, e fica.
+    expect(linhaSegura("\u00a0\u00a0\u00a0\u00a0texto")).toBe("\u00a0\u00a0\u00a0\u00a0texto");
+    // O recuo seguido de lista continua protegido, agora sem o recuo.
+    expect(linhaSegura("    - item")).toBe("\\- item");
+  });
+
+  it("uma linha de `-` ou de `=`, de qualquer tamanho, leva a barra (a linha de baixo viraria título)", () => {
+    expect(linhaSegura("--")).toBe("\\--");
+    expect(linhaSegura("==")).toBe("\\==");
+    expect(linhaSegura("=")).toBe("\\=");
+    expect(linhaSegura("----")).toBe("\\----");
+    expect(escrever([pecaDeTexto("Linha\n--")])).toBe("Linha\\\n\\--");
+    // Dentro da linha, nada muda.
+    expect(linhaSegura("a -- b")).toBe("a -- b");
+    expect(linhaSegura("=> seta")).toBe("=> seta");
+  });
+
+  it("o título que termina em ` #` ganha a barra, para o `#` não ser lido como o fim do título", () => {
+    expect(linhaDeTitulo(1, "Linguagem C #")).toBe("# Linguagem C \\#");
+    expect(linhaDeTitulo(2, "Nota ##")).toBe("## Nota \\#\\#");
+    expect(linhaDeTitulo(1, "#")).toBe("# \\#");
+    // O `#` colado na palavra (C#) e o do meio do título ficam.
+    expect(linhaDeTitulo(1, "Linguagem C#")).toBe("# Linguagem C#");
+    expect(linhaDeTitulo(3, "Item # 3")).toBe("### Item # 3");
+  });
+
+  it("no item de uma lista, a linha que vem depois da quebra e a primeira linha também levam o escape", () => {
+    const item = (texto: string) => escrever([pecaDeTexto(texto)], { quebra: "\\\n", recuo: "    " });
+    expect(item("item\n- sub")).toBe("item\\\n    \\- sub");
+    expect(item("item\n    - sub")).toBe("item\\\n    \\- sub");
+    expect(item("- primeiro")).toBe("\\- primeiro");
+    expect(item("1. primeiro")).toBe("1\\. primeiro");
+    expect(item("    cinco espaços")).toBe("cinco espaços");
+    expect(item("um\ndois")).toBe("um\\\n    dois");
   });
 });
 

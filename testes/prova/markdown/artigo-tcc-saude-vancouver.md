@@ -73,33 +73,6 @@ As estratégias que aproximam a equipe da pessoa, como a visita domiciliar e os 
 # REFERÊNCIAS
 
 ::: {#refs}
-
-1\. Brasil. Ministério da Saúde. Hipertensão arterial \[Internet\]. Brasília, DF: Ministério da Saúde; 2024 \[citado 30 de novembro de 2026\]. Disponível em: <https://saude.example.gov.br/hipertensao>
-
-2\. World Health Organization. Global report on hypertension: the race against a silent killer. Geneva: WHO; 2023.
-
-3\. Instituto Brasileiro de Geografia e Estatística. Pesquisa Nacional de Saúde 2019: microdados \[1 arquivo CSV\]. Rio de Janeiro: IBGE; 2020 \[citado 30 de novembro de 2026\]. Disponível em: <https://dados.example.org/pns2019>
-
-4\. Barroso WK, Souza AL. Adesão ao tratamento anti-hipertensivo na atenção primária: uma revisão integrativa. Revista de Saúde Coletiva. junho de 2021;31(2):1–12. doi:[10.0000/rsc.2021.0312](https://doi.org/10.0000/rsc.2021.0312)
-
-5\. Nunes C, Teixeira R, Moraes J. Fatores associados ao controle da pressão arterial em idosos. Cadernos de Saúde Pública. 2019;35(4):45–58.
-
-6\. Oliveira M, Campos D, Ribeiro P, Santos H, Ferreira L, Gomes A, et al. Visitas domiciliares e controle da hipertensão: ensaio comunitário. Revista Brasileira de Medicina de Família e Comunidade. março de 2022;17(44):210–9.
-
-7\. Prado H, Matos C. Medicina de família e comunidade: princípios e prática. 3º ed. Porto Alegre: Artmed; 2020.
-
-8\. Brasil. Lei nº 8.080, de 19 de setembro de 1990. Brasília, DF: Presidência da República; 1990.
-
-9\. Associação Brasileira de Normas Técnicas. Informação e documentação: trabalhos acadêmicos: apresentação. 3º ed. Rio de Janeiro: ABNT; 2011.
-
-10\. Hipertensão. Em: Dicionário de termos técnicos de saúde. 2º ed. São Paulo: Manole; 2015. p. 212.
-
-11\. Almeida RC. Autocuidado e adesão terapêutica em pessoas com hipertensão \[Tese (Doutorado em Enfermagem)\]. \[Florianópolis\]: Universidade Federal de Santa Catarina; 2020.
-
-12\. Rocha B. O cuidado da pessoa com hipertensão. Em: Lemos F, Araújo T, organizadores. Tratado de atenção primária à saúde. São Paulo: Hucitec; 2018. p. 301–22.
-
-13\. Lima O, Duarte S. Grupos de educação em saúde para pessoas com hipertensão. Em: Anais do Congresso Brasileiro de Saúde Coletiva. Curitiba: Abrasco; 2017. p. 88–90.
-
 :::
 
 <!-- ===== arquivos que vão junto ===== -->

@@ -70,7 +70,7 @@ import { TrocaDeAspas } from "../percurso/aspas";
 import { citacoesDoTrabalho } from "../percurso/citacoes";
 import { blocosDentroDeParte, formasDosTitulos, numeroETexto, temConteudo } from "../percurso/titulos";
 import { chavesLegiveis } from "../referencias/chave";
-import { caminhoDoLink, escrever, marcar, pecaBruta, pecaDeTexto, temTexto, type MarcasDoMarkdown, type Peca } from "./inline";
+import { caminhoDoLink, escapar, escrever, linhaDeTitulo, marcar, pecaBruta, pecaDeTexto, temTexto, type MarcasDoMarkdown, type Peca } from "./inline";
 
 /** Como as citações saem no texto: o texto pronto, como no PDF, ou no jeito do Pandoc (`[@chave, p. 15]`). */
 export type CitacoesNoMarkdown = "pronto" | "pandoc";
@@ -123,6 +123,10 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   const chaves = chavesLegiveis(doc.referencias);
   const existe = new Set(doc.referencias.map((r) => r.id));
   const obrasDoBib = new Set<string>();
+  /** As obras que o Pandoc lista no bloco `refs` (o `nocite` chama as que o texto não cita). */
+  const naListaDoPandoc = new Set<string>();
+  /** As obras que o texto cita no jeito do Pandoc. */
+  const citadasNoPandoc = new Set<string>();
 
   const numeros = numerarIlustracoes(doc.blocos, modelo);
   const numeroDe = new Map(numeros.map((n) => [n.bloco, n]));
@@ -198,12 +202,15 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     notaDeRodape(nota.numero, conteudo, pecas);
   };
 
+  /** O que a pessoa escreveu dentro de uma citação do Pandoc: o `]`, o `@` e o `;` desfariam a citação, e levam a barra. */
+  const daPessoa = (texto: string): string => escapar(texto, true).replace(/;/g, "\\;");
+
   /** O localizador no jeito do Pandoc: "p. 15", "pp. 4-5", "cap. 3". */
   const localizadorDoPandoc = (o: ObraCitada): string => {
     const l = o.localizador;
     if (!l) return "";
-    if (l.tipo === "pagina") return `${/[-–,]/.test(l.valor) ? "pp." : "p."} ${l.valor}`;
-    return textoDoLocalizador(l);
+    if (l.tipo === "pagina") return `${/[-–,]/.test(l.valor) ? "pp." : "p."} ${daPessoa(l.valor)}`;
+    return daPessoa(textoDoLocalizador(l));
   };
 
   /** A citação no jeito do Pandoc, ou undefined quando ela fica como texto pronto (escrita à mão, sem obra, com destaque ou tradução). */
@@ -213,9 +220,13 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     if (!obras.length || obras.some((o) => !existe.has(o.referencia) || o.grifo || o.traducao)) return undefined;
     const item = (o: ObraCitada, comAntes = true) => {
       const depois = o.depois?.trim();
-      return `${comAntes && o.antes?.trim() ? `${o.antes.trim()} ` : ""}@${chaves[o.referencia]}${o.localizador ? `, ${localizadorDoPandoc(o)}` : ""}${depois ? `, ${depois}` : ""}`;
+      return `${comAntes && o.antes?.trim() ? `${daPessoa(o.antes.trim())} ` : ""}@${chaves[o.referencia]}${o.localizador ? `, ${localizadorDoPandoc(o)}` : ""}${depois ? `, ${daPessoa(depois)}` : ""}`;
     };
-    const guardar = () => obras.forEach((o) => obrasDoBib.add(o.referencia));
+    const guardar = () =>
+      obras.forEach((o) => {
+        obrasDoBib.add(o.referencia);
+        citadasNoPandoc.add(o.referencia);
+      });
     switch (c.tipo) {
       case "parenteses":
         guardar();
@@ -224,13 +235,13 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
         guardar();
         const o = c.obra;
         // "Silva (2020, p. 15)": a chave sozinha e, entre colchetes, o que vem depois do ano.
-        const resto = [o.localizador ? localizadorDoPandoc(o) : "", o.depois?.trim() ?? ""].filter(Boolean).join(", ");
+        const resto = [o.localizador ? localizadorDoPandoc(o) : "", o.depois?.trim() ? daPessoa(o.depois.trim()) : ""].filter(Boolean).join(", ");
         if (c.autor === "só o ano") return `[-@${chaves[o.referencia]}${resto ? `, ${resto}` : ""}]`;
-        return `${o.antes?.trim() ? `${o.antes.trim()} ` : ""}@${chaves[o.referencia]}${resto ? ` [${resto}]` : ""}`;
+        return `${o.antes?.trim() ? `${daPessoa(o.antes.trim())} ` : ""}@${chaves[o.referencia]}${resto ? ` [${resto}]` : ""}`;
       }
       case "apud":
         guardar();
-        return `[${c.original.trim()} apud ${item(c.obra, false)}]`;
+        return `[${daPessoa(c.original.trim())} apud ${item(c.obra, false)}]`;
     }
   };
 
@@ -282,7 +293,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     const automatico = !dentroDeParte.has(b) && nivel.numeraSozinho;
     const { numero, trechos } = numeroETexto(b, automatico, formasDosTitulosDoTexto.get(b)?.numero);
     const texto = escrever([...(numero ? [pecaDeTexto(`${numero} `)] : []), ...pecasDosTrechos(trechos)], { quebra: " ", comecoDeLinha: false });
-    bloco(`${"#".repeat(b.nivel)} ${texto.trim()}`);
+    bloco(linhaDeTitulo(b.nivel, texto.trim()));
   };
 
   const paragrafo = (trechos: Trecho[]) => {
@@ -298,9 +309,9 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
         const [primeiro, ...seguintes] = [item.trechos, ...(item.maisParagrafos ?? [])].filter(temConteudo);
         if (primeiro) {
           const marcador = b.sequencia ? `${k + 1}.` : "-";
-          linhas.push(`${recuo}${marcador} ${escrever(pecasDosTrechos(primeiro), { quebra: `\\\n${recuo}    `, comecoDeLinha: false })}`);
+          linhas.push(`${recuo}${marcador} ${escrever(pecasDosTrechos(primeiro), { recuo: `${recuo}    ` })}`);
           // Os parágrafos seguintes do item, sem marcador, no recuo do texto dele.
-          for (const p of seguintes) linhas.push("", `${recuo}    ${escrever(pecasDosTrechos(p), { quebra: `\\\n${recuo}    `, comecoDeLinha: false })}`);
+          for (const p of seguintes) linhas.push("", `${recuo}    ${escrever(pecasDosTrechos(p), { recuo: `${recuo}    ` })}`);
         }
         if (item.subitens?.length) itens(item.subitens, nivel + 1);
       });
@@ -318,15 +329,15 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
       forma.citacoes.enfase,
     );
     const semEnfase = (ts: Trecho[]) => pecasDosTrechos(ts);
-    const textos = paragrafos.map((p, k) => escrever(semEnfase(k === paragrafos.length - 1 ? pontoDaCitacaoLonga(p, c.ponto) : p), { quebra: "\\\n", comecoDeLinha: false }));
+    const textos = paragrafos.map((p, k) => escrever(semEnfase(k === paragrafos.length - 1 ? pontoDaCitacaoLonga(p, c.ponto) : p)));
     bloco(textos.map((t) => t.split("\n").map((l) => `> ${l}`.trimEnd()).join("\n")).join("\n>\n"));
   };
 
   const epigrafe = (b: Pick<Epigrafe, "paragrafos" | "autoria">) => {
     const ps = b.paragrafos.filter((p) => p.some((t) => t.texto.trim()));
     if (!ps.length && !b.autoria.trim()) return;
-    const textos = ps.map((p) => escrever(pecasDosTrechos(p), { comecoDeLinha: false }));
-    if (forma.abertura.epigrafe.autoria && b.autoria.trim()) textos.push(`— ${escrever([pecaDeTexto(new TrocaDeAspas().trocar(b.autoria.trim(), doc.dados.idioma))], { comecoDeLinha: false })}`);
+    const textos = ps.map((p) => escrever(pecasDosTrechos(p)));
+    if (forma.abertura.epigrafe.autoria && b.autoria.trim()) textos.push(`— ${escrever([pecaDeTexto(new TrocaDeAspas().trocar(b.autoria.trim(), doc.dados.idioma))])}`);
     bloco(textos.map((t) => t.split("\n").map((l) => `> ${l}`.trimEnd()).join("\n")).join("\n>\n"));
   };
 
@@ -349,7 +360,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   };
 
   /** A identificação (em cima ou embaixo) e a fonte e a nota (embaixo) de uma figura ou tabela, como parágrafos. */
-  const legenda = (b: Figura | Tabela): { identificacao: string[]; rodape: string[]; embaixo: boolean } => {
+  const legenda = (b: Figura | Tabela): { identificacao: string[]; rodape: string[]; embaixo: boolean; titulo: Peca[] } => {
     const n = numeroDe.get(b);
     const il = forma.ilustracoes;
     const aspas = new TrocaDeAspas();
@@ -371,6 +382,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
       identificacao: identificacao.filter(temTexto).map((p) => escrever(p)),
       rodape: rodape.map((p) => escrever(p)),
       embaixo: il.doBloco(b).legenda.identificacaoEmbaixo,
+      titulo: tituloDaIlustracao,
     };
   };
 
@@ -378,7 +390,8 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     const n = numeroDe.get(b);
     const l = legenda(b);
     const caminho = n && b.imagem ? caminhoDaImagem(b.imagem, n) : undefined;
-    const alt = escrever(pecasDosTrechos(b.titulo).map((p) => ({ ...p, marcas: undefined })), { quebra: " ", comecoDeLinha: false }).replace(/[[\]]/g, "");
+    // O texto alternativo é o título já escrito na legenda, sem as marcas e sem as chamadas de nota e as citações do Pandoc (que seriam abertas de novo: a nota sairia duas vezes).
+    const alt = escrever(l.titulo.filter((p) => !p.bruto).map((p) => ({ ...p, marcas: undefined })), { quebra: " ", comecoDeLinha: false }).replace(/[[\]]/g, "");
     const imagem = caminho ? `![${alt}](${caminhoDoLink(caminho)})` : "";
     bloco([...(l.embaixo ? [] : l.identificacao), imagem, ...(l.embaixo ? l.identificacao : []), ...l.rodape].filter(Boolean).join("\n\n"));
   };
@@ -407,13 +420,13 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     const { letra, quantas } = letras.get(b) ?? { letra: "A", quantas: 1 };
     const rotulo = `${f.rotulo}${quantas > 1 || f.letraQuandoHaUmSo ? ` ${letra}` : ""}`;
     const texto = temConteudo(b.trechos) ? escrever(pecasDosTrechos(b.trechos), { quebra: " ", comecoDeLinha: false }).trim() : "";
-    bloco(`# ${texto ? `${rotulo}${f.tituloNaLinhaDeBaixo ? " – " : f.separador}${texto}` : rotulo}`);
+    bloco(linhaDeTitulo(1, texto ? `${rotulo}${f.tituloNaLinhaDeBaixo ? " – " : f.separador}${texto}` : rotulo));
   };
 
   const glossario = (b: Extract<Bloco, { tipo: "glossario" }>) => {
     const f = forma.depois.glossario;
-    bloco(`# ${escrever([pecaDeTexto(f.titulo)], { comecoDeLinha: false })}`);
-    for (const t of termosEmOrdem(b)) bloco([...comDestaque(pecasDosTrechos(t.termo), f.destaqueDoTermo), pecaDeTexto(f.separador), ...pecasDosTrechos(t.definicao)].reduce((s, p) => s + escrever([p], { comecoDeLinha: false }), ""));
+    bloco(linhaDeTitulo(1, escrever([pecaDeTexto(f.titulo)], { comecoDeLinha: false })));
+    for (const t of termosEmOrdem(b)) bloco(escrever([...comDestaque(pecasDosTrechos(t.termo), f.destaqueDoTermo), pecaDeTexto(f.separador), ...pecasDosTrechos(t.definicao)]));
   };
 
   // As listas de referências (5a, 5d-1b): cada bloco com a sua; as consultadas, com a da última lista.
@@ -432,19 +445,24 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
     if (!prontas && citacoes.citaObras) throw new Error("falta a lista de referências pronta (citacoes/lista.ts) para escrever a lista");
     if (!temObras(b)) return;
     jaSairam.add(b);
-    // No jeito do Pandoc, a lista fica num bloco `refs`: o Pandoc a troca pela lista dele, sem repetir; fora do Pandoc, ela se lê como está.
-    const uma = (l: ListaPronta, tituloDaLista: string) => {
-      bloco(`# ${escrever([pecaDeTexto(tituloDaLista)], { comecoDeLinha: false })}`);
+    // No jeito do Pandoc, o bloco `refs` fica vazio: o Pandoc põe nele a lista dele (o que estiver dentro ele mantém, e a dele vem depois,
+    // e a lista sairia duas vezes). Só há um `refs` por trabalho: com uma lista só (a do fim do trabalho), é ela; as listas por capítulo e as
+    // obras consultadas, que o Pandoc não separa, saem como texto pronto.
+    const uma = (l: ListaPronta, tituloDaLista: string, noPandoc: boolean) => {
+      bloco(linhaDeTitulo(1, escrever([pecaDeTexto(tituloDaLista)], { comecoDeLinha: false })));
       const itens = comAsMudancas(l.referencias, b, prontas!.ordem).referencias;
       itens.forEach((r) => obrasDoBib.add(r.id));
-      if (comoPandoc) bloco("::: {#refs}");
+      if (noPandoc) {
+        itens.forEach((r) => naListaDoPandoc.add(r.id));
+        bloco("::: {#refs}\n:::");
+        return;
+      }
       for (const r of itens) bloco(referenciaEscrita(r.pedacos));
-      if (comoPandoc) bloco(":::");
     };
     const lista = listaDoBloco.get(b);
-    if (lista?.referencias.length) uma(lista, forma.referencias.titulo);
+    if (lista?.referencias.length) uma(lista, forma.referencias.titulo, comoPandoc && (prontas?.porBloco.length ?? 0) === 1);
     const consultadas = b === ondeAsConsultadas ? prontas?.consultadas : undefined;
-    if (consultadas?.referencias.length) uma(consultadas, forma.referencias.tituloDasConsultadas);
+    if (consultadas?.referencias.length) uma(consultadas, forma.referencias.tituloDasConsultadas, false);
   };
 
   const referenciaDaObra = (b: Extract<Bloco, { tipo: "referenciaDaObra" }>) => {
@@ -463,7 +481,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
 
   const resumo = (r: Resumo) => {
     const { rotulo, rotuloDasPalavrasChave } = rotulosDoResumo(modelo, r);
-    if (rotulo) bloco(`# ${escrever([pecaDeTexto(rotulo)], { comecoDeLinha: false })}`);
+    if (rotulo) bloco(linhaDeTitulo(1, escrever([pecaDeTexto(rotulo)], { comecoDeLinha: false })));
     if (r.titulo?.trim()) bloco(escrever([pecaDeTexto(r.titulo.trim(), { negrito: true })]));
     paragrafo(r.trechos);
     const f = forma.abertura.resumo.palavrasChave;
@@ -479,7 +497,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
           epigrafe({ paragrafos: e.bloco.paragrafos, autoria: e.tipo === "epigrafe" ? e.bloco.autoria : "" });
           break;
         case "agradecimentos":
-          bloco(`# ${escrever([pecaDeTexto(forma.abertura.agradecimentos.titulo)], { comecoDeLinha: false })}`);
+          bloco(linhaDeTitulo(1, escrever([pecaDeTexto(forma.abertura.agradecimentos.titulo)], { comecoDeLinha: false })));
           for (const p of e.bloco.paragrafos) paragrafo(p);
           break;
         case "resumo":
@@ -487,7 +505,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
           break;
         case "errata": {
           const f = forma.abertura.errata;
-          bloco(`# ${escrever([pecaDeTexto(f.titulo)], { comecoDeLinha: false })}`);
+          bloco(linhaDeTitulo(1, escrever([pecaDeTexto(f.titulo)], { comecoDeLinha: false })));
           paragrafo(e.bloco.referencia);
           const linhas = linhasDaErrata(e.bloco);
           if (linhas.length) {
@@ -499,7 +517,7 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
         case "listaDeSiglas":
         case "listaDeSimbolos": {
           const f = e.tipo === "listaDeSiglas" ? forma.abertura.siglas : forma.abertura.simbolos;
-          bloco(`# ${escrever([pecaDeTexto(f.titulo)], { comecoDeLinha: false })}`);
+          bloco(linhaDeTitulo(1, escrever([pecaDeTexto(f.titulo)], { comecoDeLinha: false })));
           for (const p of paresEmOrdem(e.bloco, f.ordemAlfabetica)) bloco(escrever([...comDestaque(pecasDosTrechos(p.termo), f.destaqueDoTermo), pecaDeTexto(" – "), ...pecasDosTrechos(p.significado)]));
           break;
         }
@@ -563,12 +581,13 @@ export function documentoParaMarkdown(doc: Documento, modeloDoTrabalho: ModeloRe
   }
 
   const obras = comoPandoc ? doc.referencias.filter((r) => obrasDoBib.has(r.id)).map((r) => ({ ...r, chave: chaves[r.id] })) : [];
-  const cabecalho = metadados(doc, comoPandoc && obras.length ? opcoes.arquivoBib : undefined);
+  const semCitar = obras.filter((o) => naListaDoPandoc.has(o.id) && !citadasNoPandoc.has(o.id)).map((o) => o.chave);
+  const cabecalho = metadados(doc, comoPandoc && obras.length ? opcoes.arquivoBib : undefined, semCitar);
   return { texto: `${cabecalho}${saida.join("\n\n")}\n`, imagens, obras };
 }
 
 /** Os dados do trabalho no alto do arquivo (YAML): o que o Obsidian mostra como propriedades e o Pandoc lê. */
-function metadados(doc: Documento, bib: string | undefined): string {
+function metadados(doc: Documento, bib: string | undefined, semCitar: string[] = []): string {
   const d = doc.dados;
   const texto = (s: string) => JSON.stringify(s);
   const linhas: string[] = [];
@@ -589,5 +608,7 @@ function metadados(doc: Documento, bib: string | undefined): string {
     if (valor?.trim()) linhas.push(`${chave}: ${texto(valor.trim())}`);
   }
   if (bib) linhas.push(`bibliography: ${texto(bib)}`);
+  // As obras da lista que nenhuma citação do texto chama: o `nocite` faz o Pandoc listá-las.
+  if (bib && semCitar.length) linhas.push("nocite: |", `  ${semCitar.map((c) => `@${c}`).join(", ")}`);
   return linhas.length ? `---\n${linhas.join("\n")}\n---\n\n` : "";
 }
