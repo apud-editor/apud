@@ -4,7 +4,7 @@
 // A interface chama os comandos abaixo; a lógica de gravação segura fica no
 // módulo apud-arquivos (pasta arquivos/), que tem os próprios testes.
 
-use apud_arquivos::{extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
+use apud_arquivos::{extensoes_da_lista, extensoes_validas, gravar_atomico, gravar_pacote_ao_lado, ler_pacote, nome_sugerido, guardar_biblioteca_estragada as guardar_arquivo_da_biblioteca_estragada, ler_biblioteca as ler_arquivo_da_biblioteca, empacotar_escolha, ler_escolha_de_obras, ler_imagem_colada as ler_imagem_colada_do_disco, ler_modelo_de_fora, salvar_biblioteca as salvar_arquivo_da_biblioteca, traduzir_erro, Fila, Pasta, ARQUIVO_DA_BIBLIOTECA, EXTENSAO_DO_MODELO};
 use apud_leitor::{ler_pagina as ler_pagina_da_internet, Opcoes as OpcoesDoLeitor};
 use serde::Serialize;
 use std::path::PathBuf;
@@ -13,7 +13,7 @@ use tauri::ipc::{InvokeBody, Request, Response};
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 
-/// A pasta dos trabalhos, a dos modelos e uma trava, para duas gravações nunca acontecerem ao mesmo tempo.
+/// A pasta dos trabalhos, a dos modelos e a fila, para duas gravações nunca acontecerem ao mesmo tempo.
 struct Estado {
     pasta: Result<Pasta, String>,
     /// Os modelos da pessoa: Documentos\Apud\Modelos (escolha do Francisco, 01/12/2026).
@@ -22,26 +22,57 @@ struct Estado {
     esqueletos: Result<Pasta, String>,
     /// A biblioteca de referências da pessoa: Documentos\Apud\Biblioteca.apudbiblioteca (parte 5e).
     biblioteca: Result<PathBuf, String>,
-    trava: Mutex<()>,
+    /// Um pedido de arquivo por vez (R0c-12): os comandos rodam fora do fio da janela e podem chegar juntos.
+    fila: Fila,
     /// O último arquivo exportado (o PDF ou o Word), para o botão "Abrir".
     ultimo_exportado: Mutex<Option<PathBuf>>,
 }
 
 impl Estado {
     fn usar<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
-        let _vez = self.trava.lock().unwrap_or_else(|e| e.into_inner());
-        f(self.pasta.as_ref().map_err(|e| e.clone())?)
+        self.fila.na_vez(|| f(self.pasta.as_ref().map_err(|e| e.clone())?))
     }
 
     fn usar_modelos<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
-        let _vez = self.trava.lock().unwrap_or_else(|e| e.into_inner());
-        f(self.modelos.as_ref().map_err(|e| e.clone())?)
+        self.fila.na_vez(|| f(self.modelos.as_ref().map_err(|e| e.clone())?))
     }
 
     fn usar_esqueletos<T>(&self, f: impl FnOnce(&Pasta) -> Result<T, String>) -> Result<T, String> {
-        let _vez = self.trava.lock().unwrap_or_else(|e| e.into_inner());
-        f(self.esqueletos.as_ref().map_err(|e| e.clone())?)
+        self.fila.na_vez(|| f(self.esqueletos.as_ref().map_err(|e| e.clone())?))
     }
+
+    fn usar_biblioteca<T>(&self, f: impl FnOnce(&PathBuf) -> Result<T, String>) -> Result<T, String> {
+        self.fila.na_vez(|| f(self.biblioteca.as_ref().map_err(|e| e.clone())?))
+    }
+}
+
+/// O estado do Apud, a partir da janela.
+fn estado(app: &AppHandle) -> State<'_, Estado> {
+    app.state::<Estado>()
+}
+
+/// Faz um pedido de arquivo longe do fio da janela (R0c-12, B-D19). Um comando sem `async` roda no fio principal,
+/// o que desenha a janela: enquanto ele grava (com o OneDrive segurando o arquivo, até uns 3 s), a janela fica
+/// parada. Com `async`, o comando roda na fila assíncrona do Tauri; o que lê e grava vai ainda para os fios feitos
+/// para esperar (`spawn_blocking`), e não segura um fio da fila assíncrona, que atende os outros pedidos. A fila do
+/// Estado continua deixando um pedido de arquivo por vez.
+async fn no_fundo<T: Send + 'static>(f: impl FnOnce() -> Result<T, String> + Send + 'static) -> Result<T, String> {
+    tauri::async_runtime::spawn_blocking(f).await.map_err(|_| "o pedido parou no meio".to_string())?
+}
+
+/// O texto que chegou em bytes no corpo do pedido (R0c-12): como o PDF, o texto do trabalho não vira JSON de novo
+/// para atravessar até o Rust. O nome do arquivo vem no cabeçalho "arquivo".
+fn texto_e_arquivo(request: &Request<'_>, o_que: &str) -> Result<(Vec<u8>, String), String> {
+    let InvokeBody::Raw(bytes) = request.body() else {
+        return Err(format!("{o_que} não chegou"));
+    };
+    let arquivo = request
+        .headers()
+        .get("arquivo")
+        .and_then(|v| v.to_str().ok())
+        .map(percent_decode)
+        .ok_or_else(|| format!("o nome do arquivo de {o_que} não chegou"))?;
+    Ok((bytes.clone(), arquivo))
 }
 
 fn arquivos_da_pasta(p: &Pasta) -> Result<Vec<ArquivoNaPasta>, String> {
@@ -66,154 +97,176 @@ struct ArquivoNaPasta {
     erro: Option<String>,
 }
 
-#[tauri::command]
-fn pasta_dos_trabalhos(estado: State<Estado>) -> Result<String, String> {
-    estado.usar(|p| Ok(p.raiz().display().to_string()))
+/// Um trabalho da lista do Painel, sem o texto (R0c-12, B-M2).
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct TrabalhoListado {
+    arquivo: String,
+    modificado: u64,
+    tamanho: u64,
 }
 
 #[tauri::command]
-fn listar_trabalhos(estado: State<Estado>) -> Result<Vec<ArquivoNaPasta>, String> {
-    estado.usar(arquivos_da_pasta)
+async fn pasta_dos_trabalhos(app: AppHandle) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar(|p| Ok(p.raiz().display().to_string()))).await
+}
+
+/// Os trabalhos da pasta, sem abrir nenhum: o nome, a data e o tamanho (R0c-12, B-M2). O Painel lê só os que mudaram.
+#[tauri::command]
+async fn listar_trabalhos(app: AppHandle) -> Result<Vec<TrabalhoListado>, String> {
+    no_fundo(move || {
+        estado(&app).usar(|p| Ok(p.listar_sem_ler()?.into_iter().map(|a| TrabalhoListado { arquivo: a.arquivo, modificado: a.modificado, tamanho: a.tamanho }).collect()))
+    })
+    .await
+}
+
+/// O texto do trabalho, em bytes (R0c-12): a tela o decodifica, sem passar por um JSON.
+#[tauri::command]
+async fn ler_trabalho(app: AppHandle, arquivo: String) -> Result<Response, String> {
+    no_fundo(move || estado(&app).usar(|p| p.ler(&arquivo)).map(|t| Response::new(t.into_bytes()))).await
 }
 
 #[tauri::command]
-fn ler_trabalho(estado: State<Estado>, arquivo: String) -> Result<String, String> {
-    estado.usar(|p| p.ler(&arquivo))
-}
-
-#[tauri::command]
-fn criar_trabalho(estado: State<Estado>, nome: String, conteudo: String, pasta: Option<String>) -> Result<String, String> {
-    estado.usar(|p| p.criar_em(pasta.as_deref(), &nome, &conteudo))
+async fn criar_trabalho(app: AppHandle, nome: String, conteudo: String, pasta: Option<String>) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar(|p| p.criar_em(pasta.as_deref(), &nome, &conteudo))).await
 }
 
 // As pastas dos trabalhos (parte 4b-2): pastas de verdade em Documentos\Apud, de um nível só.
 
 #[tauri::command]
-fn listar_pastas(estado: State<Estado>) -> Result<Vec<String>, String> {
-    estado.usar(|p| p.pastas())
+async fn listar_pastas(app: AppHandle) -> Result<Vec<String>, String> {
+    no_fundo(move || estado(&app).usar(|p| p.pastas())).await
 }
 
 #[tauri::command]
-fn criar_pasta(estado: State<Estado>, nome: String) -> Result<String, String> {
-    estado.usar(|p| p.criar_pasta(&nome))
+async fn criar_pasta(app: AppHandle, nome: String) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar(|p| p.criar_pasta(&nome))).await
 }
 
 #[tauri::command]
-fn renomear_pasta(estado: State<Estado>, pasta: String, nome: String) -> Result<String, String> {
-    estado.usar(|p| p.renomear_pasta(&pasta, &nome))
+async fn renomear_pasta(app: AppHandle, pasta: String, nome: String) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar(|p| p.renomear_pasta(&pasta, &nome))).await
 }
 
 #[tauri::command]
-fn apagar_pasta(estado: State<Estado>, pasta: String) -> Result<(), String> {
-    estado.usar(|p| p.apagar_pasta(&pasta))
+async fn apagar_pasta(app: AppHandle, pasta: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar(|p| p.apagar_pasta(&pasta))).await
 }
 
 #[tauri::command]
-fn mover_trabalho(estado: State<Estado>, arquivo: String, pasta: Option<String>) -> Result<String, String> {
-    estado.usar(|p| p.mover(&arquivo, pasta.as_deref()))
+async fn mover_trabalho(app: AppHandle, arquivo: String, pasta: Option<String>) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar(|p| p.mover(&arquivo, pasta.as_deref()))).await
 }
 
+/// Grava o trabalho. O texto chega em bytes, e o nome do arquivo no cabeçalho "arquivo" (R0c-12).
 #[tauri::command]
-fn salvar_trabalho(estado: State<Estado>, arquivo: String, conteudo: String) -> Result<(), String> {
-    estado.usar(|p| p.salvar(&arquivo, &conteudo))
+async fn salvar_trabalho(app: AppHandle, request: Request<'_>) -> Result<(), String> {
+    let (texto, arquivo) = texto_e_arquivo(&request, "o texto do trabalho")?;
+    no_fundo(move || estado(&app).usar(|p| p.salvar_bytes(&arquivo, &texto))).await
+}
+
+/// Manda o trabalho para a Lixeira do Windows, de onde ele volta (R0c-12, percepção 11). A tela confirma antes.
+#[tauri::command]
+async fn apagar_trabalho(app: AppHandle, arquivo: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar(|p| p.mandar_para_a_lixeira(&arquivo, |caminho| trash::delete(caminho).map_err(|e| e.to_string())))).await
 }
 
 /// Guarda uma cópia do trabalho antes da primeira gravação por cima de um arquivo de versão antiga (R0c-4).
 /// Devolve onde ela ficou, a partir da pasta dos trabalhos.
 #[tauri::command]
-fn guardar_copia_do_trabalho(estado: State<Estado>, arquivo: String, versao: u32) -> Result<String, String> {
-    estado.usar(|p| p.guardar_copia(&arquivo, versao))
+async fn guardar_copia_do_trabalho(app: AppHandle, arquivo: String, versao: u32) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar(|p| p.guardar_copia(&arquivo, versao))).await
 }
 
 #[tauri::command]
-fn renomear_trabalho(estado: State<Estado>, arquivo: String, nome: String) -> Result<String, String> {
-    estado.usar(|p| p.renomear(&arquivo, &nome))
+async fn renomear_trabalho(app: AppHandle, arquivo: String, nome: String) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar(|p| p.renomear(&arquivo, &nome))).await
 }
 
 // Os modelos da pessoa (parte 4a-2): os mesmos cuidados dos trabalhos, na pasta Modelos.
 
 #[tauri::command]
-fn pasta_dos_modelos(estado: State<Estado>) -> Result<String, String> {
-    estado.usar_modelos(|p| Ok(p.raiz().display().to_string()))
+async fn pasta_dos_modelos(app: AppHandle) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar_modelos(|p| Ok(p.raiz().display().to_string()))).await
 }
 
 #[tauri::command]
-fn listar_modelos(estado: State<Estado>) -> Result<Vec<ArquivoNaPasta>, String> {
-    estado.usar_modelos(arquivos_da_pasta)
+async fn listar_modelos(app: AppHandle) -> Result<Vec<ArquivoNaPasta>, String> {
+    no_fundo(move || estado(&app).usar_modelos(arquivos_da_pasta)).await
 }
 
 #[tauri::command]
-fn ler_modelo(estado: State<Estado>, arquivo: String) -> Result<String, String> {
-    estado.usar_modelos(|p| p.ler(&arquivo))
+async fn ler_modelo(app: AppHandle, arquivo: String) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar_modelos(|p| p.ler(&arquivo))).await
 }
 
 #[tauri::command]
-fn criar_modelo(estado: State<Estado>, nome: String, conteudo: String) -> Result<String, String> {
-    estado.usar_modelos(|p| p.criar(&nome, &conteudo))
+async fn criar_modelo(app: AppHandle, nome: String, conteudo: String) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar_modelos(|p| p.criar(&nome, &conteudo))).await
 }
 
 #[tauri::command]
-fn salvar_modelo(estado: State<Estado>, arquivo: String, conteudo: String) -> Result<(), String> {
-    estado.usar_modelos(|p| p.salvar(&arquivo, &conteudo))
+async fn salvar_modelo(app: AppHandle, arquivo: String, conteudo: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar_modelos(|p| p.salvar(&arquivo, &conteudo))).await
 }
 
 #[tauri::command]
-fn renomear_modelo(estado: State<Estado>, arquivo: String, nome: String) -> Result<String, String> {
-    estado.usar_modelos(|p| p.renomear(&arquivo, &nome))
+async fn renomear_modelo(app: AppHandle, arquivo: String, nome: String) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar_modelos(|p| p.renomear(&arquivo, &nome))).await
 }
 
 /// Apaga um modelo da pessoa (parte 4b-1). A tela confirma antes.
 #[tauri::command]
-fn apagar_modelo(estado: State<Estado>, arquivo: String) -> Result<(), String> {
-    estado.usar_modelos(|p| p.apagar(&arquivo))
+async fn apagar_modelo(app: AppHandle, arquivo: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar_modelos(|p| p.apagar(&arquivo))).await
 }
 
 // Os esqueletos de texto da pessoa (etapa 16d): os mesmos cuidados dos modelos, na mesma pasta.
 
 #[tauri::command]
-fn listar_esqueletos(estado: State<Estado>) -> Result<Vec<ArquivoNaPasta>, String> {
-    estado.usar_esqueletos(arquivos_da_pasta)
+async fn listar_esqueletos(app: AppHandle) -> Result<Vec<ArquivoNaPasta>, String> {
+    no_fundo(move || estado(&app).usar_esqueletos(arquivos_da_pasta)).await
 }
 
 #[tauri::command]
-fn criar_esqueleto(estado: State<Estado>, nome: String, conteudo: String) -> Result<String, String> {
-    estado.usar_esqueletos(|p| p.criar(&nome, &conteudo))
+async fn criar_esqueleto(app: AppHandle, nome: String, conteudo: String) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar_esqueletos(|p| p.criar(&nome, &conteudo))).await
 }
 
 /// Apaga um esqueleto da pessoa. A tela confirma antes.
 #[tauri::command]
-fn apagar_esqueleto(estado: State<Estado>, arquivo: String) -> Result<(), String> {
-    estado.usar_esqueletos(|p| p.apagar(&arquivo))
+async fn apagar_esqueleto(app: AppHandle, arquivo: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar_esqueletos(|p| p.apagar(&arquivo))).await
 }
 
 // A biblioteca de referências da pessoa (parte 5e): um arquivo só, na pasta dos trabalhos.
 
 /// O texto da biblioteca, ou nada quando ela ainda não existe.
 #[tauri::command]
-fn ler_biblioteca(estado: State<Estado>) -> Result<Option<String>, String> {
-    let _vez = estado.trava.lock().unwrap_or_else(|e| e.into_inner());
-    ler_arquivo_da_biblioteca(estado.biblioteca.as_ref().map_err(|e| e.clone())?)
+async fn ler_biblioteca(app: AppHandle) -> Result<Option<String>, String> {
+    no_fundo(move || estado(&app).usar_biblioteca(|c| ler_arquivo_da_biblioteca(c))).await
 }
 
 /// Grava a biblioteca inteira, sem risco de deixá-la pela metade.
 #[tauri::command]
-fn salvar_biblioteca(estado: State<Estado>, conteudo: String) -> Result<(), String> {
-    let _vez = estado.trava.lock().unwrap_or_else(|e| e.into_inner());
-    salvar_arquivo_da_biblioteca(estado.biblioteca.as_ref().map_err(|e| e.clone())?, &conteudo)
+async fn salvar_biblioteca(app: AppHandle, conteudo: String) -> Result<(), String> {
+    no_fundo(move || estado(&app).usar_biblioteca(|c| salvar_arquivo_da_biblioteca(c, &conteudo))).await
 }
 
 /// Guarda o arquivo da biblioteca com outro nome (a pessoa vai refazê-la) e devolve o nome da cópia.
 #[tauri::command]
-fn guardar_biblioteca_estragada(estado: State<Estado>) -> Result<String, String> {
-    let _vez = estado.trava.lock().unwrap_or_else(|e| e.into_inner());
-    guardar_arquivo_da_biblioteca_estragada(estado.biblioteca.as_ref().map_err(|e| e.clone())?)
+async fn guardar_biblioteca_estragada(app: AppHandle) -> Result<String, String> {
+    no_fundo(move || estado(&app).usar_biblioteca(|c| guardar_arquivo_da_biblioteca_estragada(c))).await
 }
 
 /// Abre a pasta dos trabalhos no Explorador de Arquivos.
 #[tauri::command]
-fn mostrar_pasta(estado: State<Estado>) -> Result<(), String> {
-    let raiz = estado.usar(|p| Ok(p.raiz().to_path_buf()))?;
-    abrir_com_o_sistema(&raiz)
+async fn mostrar_pasta(app: AppHandle) -> Result<(), String> {
+    no_fundo(move || {
+        let raiz = estado(&app).usar(|p| Ok(p.raiz().to_path_buf()))?;
+        abrir_com_o_sistema(&raiz)
+    })
+    .await
 }
 
 /// Abre uma pasta (no Explorador) ou um arquivo (no programa padrão, como o leitor de PDF).
@@ -234,8 +287,12 @@ const FONTES_ACEITAS: [&str; 16] = [
 
 /// Lê uma fonte instalada no Windows (para o PDF sair com a Times New Roman de verdade).
 #[tauri::command]
-fn ler_fonte(nome: String) -> Result<Response, String> {
-    if !FONTES_ACEITAS.contains(&nome.as_str()) {
+async fn ler_fonte(nome: String) -> Result<Response, String> {
+    no_fundo(move || ler_fonte_do_disco(&nome)).await
+}
+
+fn ler_fonte_do_disco(nome: &str) -> Result<Response, String> {
+    if !FONTES_ACEITAS.contains(&nome) {
         return Err(format!("fonte não aceita: {nome}"));
     }
     let mut pastas = Vec::new();
@@ -247,7 +304,7 @@ fn ler_fonte(nome: String) -> Result<Response, String> {
         pastas.push(PathBuf::from(local).join("Microsoft").join("Windows").join("Fonts"));
     }
     for pasta in pastas {
-        if let Ok(dados) = std::fs::read(pasta.join(&nome)) {
+        if let Ok(dados) = std::fs::read(pasta.join(nome)) {
             return Ok(Response::new(dados));
         }
     }
@@ -257,8 +314,8 @@ fn ler_fonte(nome: String) -> Result<Response, String> {
 /// Lê a imagem que o Word deixou num arquivo temporário ao copiar (16b): o colar traz só o caminho dela.
 /// Só lê uma imagem dentro da pasta temporária do sistema (apud_arquivos::ler_imagem_colada).
 #[tauri::command]
-fn ler_imagem_colada(caminho: String) -> Result<Response, String> {
-    ler_imagem_colada_do_disco(&PathBuf::from(caminho), &std::env::temp_dir()).map(Response::new)
+async fn ler_imagem_colada(caminho: String) -> Result<Response, String> {
+    no_fundo(move || ler_imagem_colada_do_disco(&PathBuf::from(caminho), &std::env::temp_dir()).map(Response::new)).await
 }
 
 /// O que muda entre um arquivo exportado e outro (o PDF e o Word, 6a-2).
@@ -481,7 +538,7 @@ async fn escolher_obras(app: AppHandle, estado: State<'_, Estado>, filtro: Strin
 }
 
 #[tauri::command]
-fn abrir_exportado(estado: State<Estado>) -> Result<(), String> {
+async fn abrir_exportado(estado: State<'_, Estado>) -> Result<(), String> {
     let caminho = estado.ultimo_exportado.lock().unwrap_or_else(|e| e.into_inner()).clone();
     match caminho {
         Some(c) => abrir_com_o_sistema(&c),
@@ -563,7 +620,7 @@ pub fn run() {
             let esqueletos = documentos.and_then(|d| Pasta::abrir_esqueletos(d.join("Apud").join("Modelos")));
             // A biblioteca de referências (parte 5e): Documentos\Apud\Biblioteca.apudbiblioteca, na pasta dos trabalhos.
             let biblioteca = pasta.as_ref().map(|p| p.raiz().join(ARQUIVO_DA_BIBLIOTECA)).map_err(|e| e.clone());
-            app.manage(Estado { pasta, modelos, esqueletos, biblioteca, trava: Mutex::new(()), ultimo_exportado: Mutex::new(None) });
+            app.manage(Estado { pasta, modelos, esqueletos, biblioteca, fila: Fila::default(), ultimo_exportado: Mutex::new(None) });
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -577,6 +634,7 @@ pub fn run() {
             apagar_pasta,
             mover_trabalho,
             salvar_trabalho,
+            apagar_trabalho,
             guardar_copia_do_trabalho,
             renomear_trabalho,
             pasta_dos_modelos,

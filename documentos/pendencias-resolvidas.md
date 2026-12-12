@@ -542,3 +542,11 @@ Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`)
 - **B-S6, a citação longa que termina em abreviatura:** confirmada. Na ABNT, "… etc. (Silva, 2019)." (o ponto da abreviatura fica, e o ponto final vai depois da chamada); a letra sozinha continua como fim de frase.
 - **A-S8, a nota que começa com U+E000:** confirmada (o PDF não saía, mesmo com a numeração contínua). A marca do número de outra nota deixou de ser um caractere no texto.
 
+## Resolvidas na R0c-12, a janela que não para e o Painel (12/12/2026)
+Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`); as percepções, as do Francisco de 10/12/2026. O detalhe está em `documentos/estado/R0c-12.md`.
+- **B-D19, os comandos de arquivo no fio da janela:** todos os comandos do Rust são `async`, e os que leem e gravam rodam nos fios de esperar (`spawn_blocking`); a fila (`Fila`, no módulo de arquivos) continua deixando um pedido de arquivo por vez, e gravar e listar ao mesmo tempo não se atrapalham (com testes).
+- **A passagem do texto ao Rust (o que sobrou da B-M3 depois da R0c-4):** o texto do trabalho vai em bytes ao gravar e volta em bytes ao ler, sem virar JSON. Num texto de 28 MB: na tela, de 60 ms para 20 ms; no Rust, de 56 ms para 1 a 5 ms. O Rust confere que é UTF-8 antes de gravar.
+- **B-M2, a lista de trabalhos que lia tudo:** o Rust lista só o nome, a data e o tamanho; a tela (`ListaDosTrabalhos`) abre só o que é novo ou mudou e guarda só o resumo, sem o texto nem as imagens. Com 30 trabalhos (5 com 40 fotos), atualizar sem mudança passou de 1,16 s e 151 MB pela ponte para 0 ms e 2 KB; voltar de um trabalho, 16 ms (153 ms do de 40 fotos). A gaveta da biblioteca usa a mesma lista.
+- **Apagar um trabalho (percepção 11):** "Apagar…" no ⋯ de cada trabalho do Painel, com confirmação; o arquivo vai para a Lixeira do Windows (a biblioteca `trash`, MIT). O Rust só aceita um trabalho da pasta e confere que ele saiu. O Painel não seleciona vários trabalhos: um por vez.
+- **O título repetido que não mostrava a seleção (percepção 9):** a linha acende ao ser clicada (`:focus`, e não só `:focus-visible`), como a linha "Página nova".
+- **Achado no caminho, o menu ⋯ cortado:** a tabela do Painel (e a da Galeria) recortava o menu das últimas linhas; agora ele abre inteiro, com o mesmo desenho.

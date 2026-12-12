@@ -123,7 +123,7 @@ describe("a biblioteca na memória e no arquivo", () => {
       expect(gravarDoTrabalho(loja, silva, AGORA, [], AGORA)).toBe(silva);
       const t = { criadoEm: AGORA, documento: { referencias: [silva] } } as unknown as Trabalho;
       expect(await ligarOTrabalhoAoAbrir(loja, t, AGORA)).toEqual({ trabalho: t, mudaram: [] });
-      await trazerOsTrabalhosUmaVez(loja, [t], AGORA);
+      await trazerOsTrabalhosUmaVez(loja, [{ criadoEm: AGORA, referencias: [silva] }], AGORA);
       await loja.gravando();
       expect(g.gravacoes).toBe(0);
       expect(g.texto).toBe(texto);
@@ -149,8 +149,10 @@ describe("a biblioteca na memória e no arquivo", () => {
     const { g, guarda } = guardaDeTeste();
     const loja = criarLojaDaBiblioteca(guarda);
     const t = { nome: "Relato", criadoEm: "2026-11-20T18:40:00.000Z", documento: { referencias: [silva] } } as unknown as Trabalho;
-    await trazerOsTrabalhosUmaVez(loja, [t], AGORA);
-    await trazerOsTrabalhosUmaVez(loja, [t, { ...t, criadoEm: "outro", documento: { referencias: [{ ...silva, titulo: "Outro" }] } } as unknown as Trabalho], AGORA);
+    // O Painel passa o resumo de cada trabalho da lista (R0c-12): a data de criação e as obras.
+    const resumo = { criadoEm: t.criadoEm, referencias: t.documento.referencias };
+    await trazerOsTrabalhosUmaVez(loja, [resumo], AGORA);
+    await trazerOsTrabalhosUmaVez(loja, [resumo, { criadoEm: "outro", referencias: [{ ...silva, titulo: "Outro" }] }], AGORA);
     expect(loja.atual()!.obras).toHaveLength(1);
     expect(loja.atual()!.trabalhosLidos).toBe(true);
     const aberto = await ligarOTrabalhoAoAbrir(loja, t, AGORA);

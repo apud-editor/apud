@@ -240,7 +240,10 @@ describe("CSS: a moldura parada (R0a)", () => {
   });
 
   it("a tabela do Painel e a gaveta não deixam nada deslizar para o lado", () => {
-    expect(regra(".tabela").overflow).toBe("clip");
+    // A tabela não é uma área de rolagem (hidden, auto ou scroll deixariam o conteúdo deslizar). Desde a R0c-12, ela
+    // não recorta nada (o menu ⋯ das últimas linhas abre para fora dela); o .painel em volta segura o lado (overflow-x: clip).
+    expect(["hidden", "auto", "scroll"]).not.toContain(regra(".tabela").overflow);
+    expect(regra(".painel")["overflow-x"]).toBe("clip");
     expect(regra(".gaveta")["overflow-x"]).toBe("clip");
   });
 });

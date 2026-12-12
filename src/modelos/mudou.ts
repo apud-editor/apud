@@ -488,7 +488,7 @@ export function modeloAtualDaCopia(
 }
 
 /** O que mudou no modelo de um trabalho, com as escolhas dele (oQueMudou). */
-export function oQueMudouNoTrabalho(t: Trabalho, atual: ModeloResolvido): ModeloMudou | undefined {
+export function oQueMudouNoTrabalho(t: Pick<Trabalho, "modelo" | "ajustes">, atual: ModeloResolvido): ModeloMudou | undefined {
   return oQueMudou(t.modelo, atual, t.ajustes[t.modelo.identificacao.nome] ?? {});
 }
 

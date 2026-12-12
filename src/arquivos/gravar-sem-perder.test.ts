@@ -13,7 +13,21 @@ import { modeloEmbutido } from "../modelos/embutidos";
 import { modeloParaArquivo } from "../modelos/arquivo";
 import { criarLojaDaBiblioteca, gravarDoTrabalho } from "../biblioteca/guardada";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
-import { linhasDaPasta } from "../telas/pastas";
+import { ListaDosTrabalhos } from "./lista-dos-trabalhos";
+
+/** A lista do Painel (desde a R0c-12, `ListaDosTrabalhos`) sobre uma pasta de mentira: o texto de cada arquivo, ou o erro ao lê-lo. */
+const listaDe = (arquivos: Array<{ arquivo: string; modificado: number; conteudo?: string; erro?: string }>, ler?: (texto: string) => ReturnType<typeof lerArquivo>) =>
+  new ListaDosTrabalhos(
+    {
+      listar: async () => arquivos.map((a) => ({ arquivo: a.arquivo, modificado: a.modificado, tamanho: a.conteudo?.length ?? 0 })),
+      ler: async (arquivo) => {
+        const a = arquivos.find((x) => x.arquivo === arquivo)!;
+        if (a.erro !== undefined) throw new Error(a.erro);
+        return a.conteudo!;
+      },
+    },
+    ler,
+  );
 import { podeFechar, registrarAntesDeSair, registrarAvisoAoSair } from "../telas/sair";
 
 const trabalho: Trabalho = {
@@ -61,7 +75,7 @@ describe("um arquivo estragado não derruba nada (B-D20)", () => {
     }
   });
 
-  it("no Painel, cada arquivo é lido à parte: o que tem erro aparece com o aviso dele, e os outros normalmente", () => {
+  it("no Painel, cada arquivo é lido à parte: o que tem erro aparece com o aviso dele, e os outros normalmente", async () => {
     const bom = escreverArquivo(trabalho);
     const lista = [
       { arquivo: "Bom.apud", modificado: 3, conteudo: bom },
@@ -69,7 +83,7 @@ describe("um arquivo estragado não derruba nada (B-D20)", () => {
       { arquivo: "Preso.apud", modificado: 1, erro: "o arquivo está sendo usado por outro programa" },
       { arquivo: "Outro.apud", modificado: 0, conteudo: bom },
     ];
-    const linhas = linhasDaPasta(lista);
+    const linhas = await listaDe(lista).linhas();
     expect(linhas.map((l) => [l.arquivo, l.trabalho?.nome ?? null, l.erro ?? null])).toEqual([
       ["Bom.apud", "Relato", null],
       ["Antigo.apud", null, expect.stringContaining("a cópia do modelo está estragada")],
@@ -78,7 +92,7 @@ describe("um arquivo estragado não derruba nada (B-D20)", () => {
     ]);
   });
 
-  it("um erro que a leitura não previu fica no arquivo dele (a rede de segurança)", () => {
+  it("um erro que a leitura não previu fica no arquivo dele (a rede de segurança)", async () => {
     const quebra = () => {
       throw new TypeError("Cannot create property 'x' on string 'y'");
     };
@@ -87,7 +101,7 @@ describe("um arquivo estragado não derruba nada (B-D20)", () => {
       { arquivo: "A.apud", modificado: 1, conteudo: "a" },
       { arquivo: "B.apud", modificado: 0, conteudo: "b" },
     ];
-    const linhas = linhasDaPasta(lista, (texto) => (texto === "a" ? quebra() : lerArquivo(escreverArquivo(trabalho))));
+    const linhas = await listaDe(lista, (texto) => (texto === "a" ? quebra() : lerArquivo(escreverArquivo(trabalho)))).linhas();
     expect(linhas.map((l) => [l.arquivo, l.erro ?? "abre"])).toEqual([
       ["A.apud", "o arquivo não é um .apud válido (o Apud não conseguiu lê-lo)"],
       ["B.apud", "abre"],
@@ -95,12 +109,12 @@ describe("um arquivo estragado não derruba nada (B-D20)", () => {
   });
 
   it("a gaveta da biblioteca também lê cada trabalho à parte", async () => {
-    const lidos = await lerOsTrabalhosDaPasta({
-      listar: async () => [
+    const lidos = await lerOsTrabalhosDaPasta(
+      listaDe([
         { arquivo: "Antigo.apud", modificado: 1, conteudo: antigoComACopiaEstragada(6, "abertura.folhaDeRosto", 7) },
         { arquivo: "Bom.apud", modificado: 0, conteudo: escreverArquivo(trabalho) },
-      ],
-    });
+      ]),
+    );
     expect(lidos.map((t) => t.arquivo)).toEqual(["Bom.apud"]);
   });
 });

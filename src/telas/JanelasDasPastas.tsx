@@ -111,3 +111,53 @@ export function JanelaDeDesfazerPasta({ pasta, quantos, aoConfirmar, aoCancelar 
     </Janela>
   );
 }
+
+interface PropsDeApagarTrabalho {
+  nome: string;
+  /** No programa, o trabalho vai para a Lixeira do Windows; na prévia no navegador, sai da memória. */
+  naLixeira: boolean;
+  aoConfirmar: () => Promise<void>;
+  aoCancelar: () => void;
+}
+
+/**
+ * "Apagar o trabalho?" (R0c-12, percepção 11; regra 1 da reforma: tudo o que se cria se apaga). No programa, o
+ * arquivo vai para a Lixeira do Windows, de onde volta; a frase diz isso, porque é o que decide. O foco começa no
+ * "Cancelar".
+ */
+export function JanelaDeApagarTrabalho({ nome, naLixeira, aoConfirmar, aoCancelar }: PropsDeApagarTrabalho) {
+  const [erro, setErro] = useState<string | null>(null);
+  const [fazendo, setFazendo] = useState(false);
+  return (
+    <Janela idDoTitulo="titulo-de-apagar-trabalho" titulo={`Apagar o trabalho “${nome}”?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
+      <p className="dica-form">{naLixeira ? "O trabalho vai para a Lixeira do Windows. De lá, dá para recuperá-lo." : "O trabalho sai da prévia, e não dá para desfazer."}</p>
+      {erro && (
+        <p className="erro-form" role="alert">
+          {erro}
+        </p>
+      )}
+      <div className="troca-botoes">
+        <button type="button" className="btn" onClick={aoCancelar}>
+          Cancelar
+        </button>
+        <button
+          type="button"
+          className="btn perigo"
+          disabled={fazendo}
+          onClick={async () => {
+            setFazendo(true);
+            setErro(null);
+            try {
+              await aoConfirmar();
+            } catch (e) {
+              setErro((e as Error).message);
+              setFazendo(false);
+            }
+          }}
+        >
+          Apagar
+        </button>
+      </div>
+    </Janela>
+  );
+}

@@ -920,7 +920,16 @@ p.dica-form.sem-margem {
   background: var(--folha);
   border: 1px solid var(--borda);
   border-radius: var(--canto-12);
-  overflow: clip;
+}
+/* A tabela não recorta o que passa da borda: o menu ⋯ das últimas linhas abre inteiro, para fora dela (R0c-12; o
+   "Apagar…" ficava escondido). Os cantos ficam com a primeira e a última linha. */
+.tabela > :first-child {
+  border-top-left-radius: inherit;
+  border-top-right-radius: inherit;
+}
+.tabela > :last-child {
+  border-bottom-left-radius: inherit;
+  border-bottom-right-radius: inherit;
 }
 
 .linha {
@@ -6324,15 +6333,14 @@ button.ab-titulo-repetido {
   align-self: center;
   border-top: 1px dashed var(--borda-forte);
 }
-button.ab-titulo-repetido:hover,
-button.ab-titulo-repetido:focus-visible {
+button.ab-titulo-repetido:hover {
   background: var(--hov);
-  outline: none;
 }
-button.ab-titulo-repetido:focus-visible {
+/* Selecionada, para o Delete (R0c-12, percepção 9): acende também com o clique do mouse, como a linha "Página nova". */
+button.ab-titulo-repetido:focus {
   color: var(--destaque);
   outline: 2px solid var(--destaque-claro);
-  outline-offset: 2px;
+  outline-offset: 4px;
 }
 .ab-titulo-repetido.apagada .ab-titulo-repetido-texto {
   text-decoration: line-through;
@@ -7011,6 +7019,9 @@ body.arrastando-divisa * {
   width: auto;
   border-bottom: 0;
   background: transparent;
+}
+.linha-trabalho:last-child > .linha {
+  border-bottom-left-radius: inherit;
 }
 .linha-acoes {
   padding-right: var(--esp-12);

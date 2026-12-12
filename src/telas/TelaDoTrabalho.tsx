@@ -36,6 +36,7 @@ import { decidirAsMudancas, trazerParaOTrabalho, type ObraQueMudou } from "../bi
 import { resolverIdentificador } from "../referencias/buscaDeObra";
 import type { CadastroPeloArroba } from "./JanelinhaDoColado";
 import { lerOsTrabalhosDaPasta } from "../biblioteca/dos-trabalhos";
+import { listaDosTrabalhos } from "../arquivos/lista-dos-trabalhos";
 import JanelaAsObrasMudaram from "./JanelaAsObrasMudaram";
 import { avisoDepoisDeDecidir, fraseDaFaixa, linhasDasObrasQueMudaram } from "./obras-mudaram";
 import { anosComLetra, listasPorCapitulo } from "../citacoes/dados-da-lista";
@@ -1268,7 +1269,7 @@ export default function TelaDoTrabalho({ arquivo, trabalho, novo, aoVoltar, tema
                       arquivo,
                       nome,
                       criadoEm: trabalho.criadoEm,
-                      lerTrabalhos: () => lerOsTrabalhosDaPasta(armazenamento),
+                      lerTrabalhos: () => lerOsTrabalhosDaPasta(listaDosTrabalhos),
                       aoTrazer: trazerDaBiblioteca,
                       aoTrazerVarias: trazerVariasDaBiblioteca,
                     },
