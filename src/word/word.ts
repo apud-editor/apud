@@ -382,7 +382,7 @@ function montar(
   const notas = new NotasDoWord(forma.notas, paginas, continua);
   // 6b-2b: os termos do índice remissivo, só quando o trabalho tem o bloco do índice (como no PDF).
   const termos = doc.blocos.some((b) => b.tipo === "indice")
-    ? new TermosDoWord(etiquetasDoIndice(doc.blocos))
+    ? new TermosDoWord(etiquetasDoIndice(doc.blocos), doc.dados.idioma)
     : undefined;
   const escrita: Escrita = {
     notas,
@@ -402,7 +402,7 @@ function montar(
       : {}),
     ...(termos ? { termos } : {}),
   };
-  // Os textos em que um termo do índice não conta (o título do apêndice, o termo do glossário, a epígrafe, a Abertura).
+  // Os textos em que um termo do índice não conta (o termo do glossário, a epígrafe, a Abertura).
   const semTermos: Escrita = { ...escrita, termos: undefined };
 
   const dentroDeParte = blocosDentroDeParte(doc);
@@ -1332,7 +1332,8 @@ function montar(
               f.tituloNaLinhaDeBaixo
                 ? new TextRun({ break: 1, ...extra })
                 : new TextRun({ text: f.separador, ...extra }),
-              ...corrido(b.trechos, semTermos, extra),
+              // R0c-11 (B-D18): os termos do índice do título contam, como nos outros títulos (o XE não vai ao sumário).
+              ...corrido(b.trechos, escrita, extra),
             ]
           : []),
       ],
@@ -1382,6 +1383,7 @@ function montar(
     const titulo = f.titulos[b.lista];
     const contextoDoIndice: ContextoDoIndice = {
       forma,
+      idioma: doc.dados.idioma,
       ...(como.paginas ? { paginas: como.paginas.termos } : {}),
     };
     porOTituloDepois(

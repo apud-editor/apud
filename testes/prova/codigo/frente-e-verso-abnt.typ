@@ -140,8 +140,9 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #{
   set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
   let prefixos = ([Figura 1 – ], [Quadro 1 – ], [Gráfico 1 – ])
+  context {
+  let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
   let linha(etiqueta, prefixo, titulo) = context {
-    let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
     let q = query(etiqueta)
     let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }
     let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #box(width: 1fr, repeat(gap: 0.15em)[.]) #pagina]
@@ -150,6 +151,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
   linha(<apud-ilustracao-1>, prefixos.at(0), [Fluxo do acolhimento no serviço])
   linha(<apud-ilustracao-2>, prefixos.at(1), [Tipos de demanda na chegada ao serviço])
   linha(<apud-ilustracao-5>, prefixos.at(2), [Atendimentos de acolhimento de março a agosto])
+  }
 }
 #pagebreak(to: "odd")
 
@@ -157,8 +159,9 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #{
   set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
   let prefixos = ([Tabela 1 – ], [Tabela 2 – ], [Tabela 3 – ])
+  context {
+  let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
   let linha(etiqueta, prefixo, titulo) = context {
-    let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))
     let q = query(etiqueta)
     let pagina = if q.len() > 0 { str(counter(page).at(q.first().location()).first()) } else { "" }
     let corpo = par(hanging-indent: largura)[#prefixo#h(largura - measure(prefixo).width)#titulo #box(width: 1fr, repeat(gap: 0.15em)[.]) #pagina]
@@ -167,6 +170,7 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
   linha(<apud-ilustracao-3>, prefixos.at(0), [Atendimentos de acolhimento por mês])
   linha(<apud-ilustracao-4>, prefixos.at(1), [Acolhimentos e encaminhamentos por semana de estágio])
   linha(<apud-ilustracao-6>, prefixos.at(2), [Perguntas respondidas por semana])
+  }
 }
 #pagebreak(to: "odd")
 
@@ -174,16 +178,18 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #{
   set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
   let proprios = ("apud-titulo-9": x => x,)
+  context {
+  let numeros = (destaque-do-titulo(1, [1]), destaque-do-titulo(2, [1\.1]), [1\.2], destaque-do-titulo(1, [2]), destaque-do-titulo(2, [2\.1]), destaque-do-titulo(3, [2\.1\.1]), destaque-do-titulo(4, [2\.1\.1\.1]), destaque-do-titulo(5, [2\.1\.1\.1\.1]), destaque-do-titulo(1, [3]), destaque-do-titulo(1, [4]), destaque-do-titulo(2, [4\.1]), destaque-do-titulo(2, [4\.2]), destaque-do-titulo(1, [5]))
+  let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))
+  let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
   show outline.entry: it => context {
-    let numeros = (destaque-do-titulo(1, [1]), destaque-do-titulo(2, [1\.1]), [1\.2], destaque-do-titulo(1, [2]), destaque-do-titulo(2, [2\.1]), destaque-do-titulo(3, [2\.1\.1]), destaque-do-titulo(4, [2\.1\.1\.1]), destaque-do-titulo(5, [2\.1\.1\.1\.1]), destaque-do-titulo(1, [3]), destaque-do-titulo(1, [4]), destaque-do-titulo(2, [4\.1]), destaque-do-titulo(2, [4\.2]), destaque-do-titulo(1, [5]), destaque-do-titulo(2, [1]))
     let chave = if it.element.has("label") { str(it.element.label) } else { "" }
     let d(x) = if chave in proprios { proprios.at(chave)(x) } else { destaque-do-titulo(it.level, x) }
-    let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))
     let numero = if it.element.numbering == none { [] } else { d(numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
-    let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
     block(above: 0.575em, below: 0.575em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#d(it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()]))
   }
   outline(title: none, depth: 5)
+  }
 }
 #pagebreak(to: "odd")
 

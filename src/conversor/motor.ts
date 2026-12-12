@@ -31,9 +31,41 @@ const FONTES_DE_RESERVA = [
   "Gelasio-BoldItalic.ttf",
 ];
 
-type Espera = { resolver: (r: Resposta) => void };
+type Espera = { resolver: (r: Resposta) => void; rejeitar: (erro: Error) => void };
 
-class Motor {
+/** O aviso quando o motor para sem dizer por quê. */
+const MOTOR_PAROU = "o motor de PDF parou";
+
+/** As fontes que o motor carrega ao começar: as de reserva, que vêm com o Apud, e as do computador. */
+interface FontesDoMotor {
+  reserva: Uint8Array[];
+  doComputador: { nome: string; dados: Uint8Array }[];
+}
+
+/** O que o motor pede de fora: o worker e as fontes (os testes passam os de mentira). */
+export interface PecasDoMotor {
+  criarWorker: () => Worker;
+  fontes: () => Promise<FontesDoMotor>;
+}
+
+const PECAS_DO_PROGRAMA: PecasDoMotor = {
+  criarWorker: () => new Worker(new URL("./motor.worker.ts", import.meta.url), { type: "module" }),
+  fontes: async () => {
+    const [reserva, doComputador] = await Promise.all([
+      Promise.all(
+        FONTES_DE_RESERVA.map(async (nome) => {
+          const r = await fetch(`/fontes/${nome}`);
+          if (!r.ok) throw new Error(`não encontrei a fonte ${nome}`);
+          return new Uint8Array(await r.arrayBuffer());
+        }),
+      ),
+      armazenamento.fontesDoComputador().catch(() => []),
+    ]);
+    return { reserva, doComputador };
+  },
+};
+
+export class Motor {
   private worker: Worker | null = null;
   private iniciado: Promise<void> | null = null;
   private proximoId = 1;
@@ -46,23 +78,17 @@ class Motor {
   /** Fontes que vieram do computador (Times New Roman, Arial), para avisar quando faltar alguma. */
   fontesDoComputador: string[] = [];
 
+  constructor(private readonly pecas: PecasDoMotor = PECAS_DO_PROGRAMA) {}
+
   private iniciar(): Promise<void> {
     if (this.iniciado) return this.iniciado;
     this.iniciado = (async () => {
-      const [reserva, doComputador] = await Promise.all([
-        Promise.all(
-          FONTES_DE_RESERVA.map(async (nome) => {
-            const r = await fetch(`/fontes/${nome}`);
-            if (!r.ok) throw new Error(`não encontrei a fonte ${nome}`);
-            return new Uint8Array(await r.arrayBuffer());
-          }),
-        ),
-        armazenamento.fontesDoComputador().catch(() => []),
-      ]);
+      const { reserva, doComputador } = await this.pecas.fontes();
       this.fontesDoComputador = doComputador.map((f) => f.nome);
-      this.worker = new Worker(new URL("./motor.worker.ts", import.meta.url), { type: "module" });
+      const worker = this.pecas.criarWorker();
+      this.worker = worker;
       await new Promise<void>((resolver, rejeitar) => {
-        this.worker!.onmessage = (e: MessageEvent<Resposta>) => {
+        worker.onmessage = (e: MessageEvent<Resposta>) => {
           const r = e.data;
           if (r.tipo === "pronto") return resolver();
           if (r.tipo === "erro" && r.id === null) return rejeitar(new Error(r.mensagem));
@@ -70,10 +96,19 @@ class Motor {
             this.esperando.get(r.id)?.resolver(r);
             this.esperando.delete(r.id);
           }
+          // O Typst quebrou por dentro (um erro do WebAssembly): o pedido já tem o erro dele; o motor não serve mais.
+          if (r.tipo === "erro" && r.quebrou) this.parou(worker, new Error(MOTOR_PAROU));
         };
-        this.worker!.onerror = (e) => rejeitar(new Error(e.message || "o motor de PDF parou"));
+        // R0c-11 (B-S2): o worker parou, antes ou depois de pronto (falta de memória, por exemplo).
+        const parou = (mensagem: string) => {
+          const erro = new Error(mensagem || MOTOR_PAROU);
+          rejeitar(erro);
+          this.parou(worker, erro);
+        };
+        worker.onerror = (e) => parou(e.message);
+        worker.onmessageerror = () => parou(MOTOR_PAROU);
         const pedido: Pedido = { tipo: "iniciar", fontes: [...doComputador.map((f) => f.dados), ...reserva] };
-        this.worker!.postMessage(pedido);
+        worker.postMessage(pedido);
       });
     })();
     // Se falhar, deixa tentar de novo na próxima vez.
@@ -81,13 +116,28 @@ class Motor {
     return this.iniciado;
   }
 
+  /**
+   * O worker parou (R0c-11, B-S2): os pedidos que esperavam terminam com o erro (a Prévia e a exportação avisam,
+   * e a abelha para), e o pedido seguinte começa um motor novo, que recebe as imagens de novo.
+   */
+  private parou(worker: Worker, erro: Error) {
+    if (this.worker !== worker) return;
+    worker.terminate();
+    this.worker = null;
+    this.iniciado = null;
+    this.enviadas.clear();
+    const esperando = [...this.esperando.values()];
+    this.esperando.clear();
+    for (const e of esperando) e.rejeitar(erro);
+  }
+
   private async pedir(tipo: "previa" | "pdf", typst: string, arquivos: ArquivoDoTypst[], padrao?: PadraoDoPdf): Promise<Resposta> {
     await this.iniciar();
     const id = this.proximoId++;
     const novos = arquivos.filter((a) => !this.enviadas.has(a.caminho));
     novos.forEach((a) => this.enviadas.add(a.caminho));
-    return new Promise((resolver) => {
-      this.esperando.set(id, { resolver });
+    return new Promise((resolver, rejeitar) => {
+      this.esperando.set(id, { resolver, rejeitar });
       const pedido: Pedido = tipo === "pdf" ? { tipo, id, typst, arquivos: novos, padrao } : { tipo, id, typst, arquivos: novos };
       this.worker!.postMessage(pedido);
     });

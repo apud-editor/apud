@@ -36,6 +36,27 @@ describe("ponto final da citação longa: vale a norma", () => {
     expect(pontoDaCitacaoLonga(certo, "antes")).toEqual(certo);
   });
 
+  it("ABNT (R0c-11, B-S6): a citação que termina em abreviatura mantém o ponto dela, e o ponto final vai depois da chamada", () => {
+    for (const fim of ["etc.", "Silva et al.", "Editora Vozes Ltda.", "Construções S.A.", "no século II a.C."])
+      expect(pontoDaCitacaoLonga([{ texto: `e assim por diante, ${fim} ` }, cit], "depois")).toEqual([{ texto: `e assim por diante, ${fim} ` }, cit, { texto: "." }]);
+    // O ponto depois da chamada também (sem ficar dois).
+    expect(pontoDaCitacaoLonga([{ texto: "livros, revistas etc. " }, cit, { texto: "." }], "depois")).toEqual([{ texto: "livros, revistas etc. " }, cit, { texto: "." }]);
+    // Uma palavra comum, ou uma letra sozinha no fim da frase, não é abreviatura: o ponto muda de lugar, como sempre.
+    expect(pontoDaCitacaoLonga([{ texto: "a vitamina C. " }, cit], "depois")).toEqual([{ texto: "a vitamina C " }, cit, { texto: "." }]);
+    expect(pontoDaCitacaoLonga([{ texto: "como se vê. " }, cit], "depois")).toEqual([{ texto: "como se vê " }, cit, { texto: "." }]);
+  });
+
+  it("APA, com abreviatura no fim: o ponto dela serve de ponto final, e o que vinha depois da chamada sai", () => {
+    expect(pontoDaCitacaoLonga([{ texto: "livros, revistas etc. " }, cit, { texto: "." }], "antes")).toEqual([{ texto: "livros, revistas etc. " }, cit]);
+    expect(pontoDaCitacaoLonga([{ texto: "livros, revistas etc. " }, cit], "antes")).toEqual([{ texto: "livros, revistas etc. " }, cit]);
+  });
+
+  it("vai e volta com abreviatura: ABNT → APA → ABNT dá o mesmo texto", () => {
+    const abnt = [{ texto: "livros, revistas etc. " }, cit, { texto: "." }];
+    const apa = pontoDaCitacaoLonga(abnt, "antes");
+    expect(pontoDaCitacaoLonga(apa, "depois")).toEqual(abnt);
+  });
+
   it("vai e volta: ABNT → APA → ABNT dá o mesmo texto", () => {
     const abnt = [{ texto: "Texto " }, { texto: "em itálico", marcas: ["italico" as const] }, { texto: " no fim " }, cit, { texto: "." }];
     const apa = pontoDaCitacaoLonga(abnt, "antes");

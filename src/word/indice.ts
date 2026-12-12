@@ -6,9 +6,9 @@
 //   tipo (`\f "a"` para os assuntos, `\f "n"` para os nomes), e um marcador
 //   (`_apud_termo_<n>`) do tamanho de nada no mesmo lugar, para o paginador
 //   dizer a página. Os textos em que um termo conta são os do PDF
-//   (`textosDoIndice`, documento/indice.ts): a legenda, o título do apêndice, o
-//   termo do glossário e a epígrafe ficam de fora (word.ts tira os termos da
-//   escrita neles).
+//   (`textosDoIndice`, documento/indice.ts): a legenda, o termo do glossário e a
+//   epígrafe ficam de fora (word.ts tira os termos da escrita neles); o título
+//   do apêndice e o do anexo contam desde a R0c-11.
 // - A remissiva é um XE com `\t` ("ver Acolhimento"; "Ver também Transferência"),
 //   no parágrafo do título do índice (fora do campo INDEX, que o Word reescreve
 //   ao atualizar), com a palavra no destaque das remissivas.
@@ -21,6 +21,10 @@
 //
 // A `docx` não escreve o campo INDEX nem um XE com destaque: os pedaços do
 // campo vão prontos, em XML (`ImportedXmlComponent`), sem nada a arrumar depois.
+//
+// As aspas (R0c-11, o que a R0c-6 deixou de A-D12): os termos, os subcabeçalhos
+// e as remissivas saem com as aspas curvas do idioma, como o Typst as escreve no
+// PDF, nas linhas e nos XE (o Word refaz o índice pelos XE ao atualizar).
 
 import { Bookmark, ImportedXmlComponent, TextRun, type IRunOptions, type ParagraphChild } from "docx";
 import type { Document } from "docx";
@@ -28,6 +32,7 @@ import type { EntradaDoIndice } from "../documento/indice";
 import type { Indice } from "../documento/modelo";
 import type { FormaResolvida } from "../forma";
 import { palavraNoIdioma } from "../modelos/idiomas";
+import { comAspasCurvas, TrocaDeAspas } from "../percurso/aspas";
 import { alturaDaLinhaSimplesEmPontos } from "../forma/texto";
 import { ESTILOS, marcasDoDestaque } from "./estilos";
 import { noXml } from "./listas";
@@ -74,7 +79,11 @@ export class TermosDoWord {
   readonly marcadores = new Map<string, string[]>();
   private contagem = 0;
 
-  constructor(readonly etiquetas: Map<string, string>) {}
+  /** `idioma`: o do trabalho, para as aspas curvas dos termos. */
+  constructor(
+    readonly etiquetas: Map<string, string>,
+    private readonly idioma?: string,
+  ) {}
 
   /** O XE e o marcador de uma ocorrência (`forma`, `sub`, se é um nome), com a etiqueta dela. */
   ocorrencia(etiqueta: string, forma: string, sub: string | undefined, nome: boolean): ParagraphChild[] {
@@ -82,7 +91,8 @@ export class TermosDoWord {
     const lista = this.marcadores.get(etiqueta) ?? [];
     lista.push(marcador);
     this.marcadores.set(etiqueta, lista);
-    const entrada = sub ? `${argumento(forma)}:${argumento(sub)}` : argumento(forma);
+    const curvas = (t: string) => argumento(comAspasCurvas(t, this.idioma));
+    const entrada = sub ? `${curvas(forma)}:${curvas(sub)}` : curvas(forma);
     return [
       new Bookmark({ id: marcador, children: [] }),
       pedaco(`${COMECO}${instrucao(` XE "${entrada}" \\f "${tipoDoIndice(nome)}" `)}${FIM}`),
@@ -154,6 +164,8 @@ export interface ContextoDoIndice {
   forma: FormaResolvida;
   /** As páginas das ocorrências (undefined: ainda não estimadas, na primeira montagem). */
   paginas?: PaginasDoIndice;
+  /** O idioma do trabalho, para as aspas curvas (R0c-11). */
+  idioma?: string;
 }
 
 /**
@@ -165,9 +177,10 @@ export function remissivasNoWord(entradas: EntradaDoIndice[], c: ContextoDoIndic
   const f = c.forma.depois.indice;
   const rPr = rPrDoDestaque(f.destaqueDasRemissivas);
   const modelo = c.forma.modelo;
+  const curvas = (t: string) => comAspasCurvas(t, c.idioma);
   const xe = (e: EntradaDoIndice, palavra: string, termos: string[]) =>
     pedaco(
-      `${COMECO}${instrucao(` XE "${argumento(e.forma)}" \\t "`)}${instrucao(palavraNoIdioma(modelo, palavra), rPr)}${instrucao(` ${argumento(termos.join("; "), false)}" \\f "${tipoDoIndice(e.nome)}" `)}${FIM}`,
+      `${COMECO}${instrucao(` XE "${argumento(curvas(e.forma))}" \\t "`)}${instrucao(palavraNoIdioma(modelo, palavra), rPr)}${instrucao(` ${argumento(curvas(termos.join("; ")), false)}" \\f "${tipoDoIndice(e.nome)}" `)}${FIM}`,
     );
   return entradas.flatMap((e) => [
     ...(e.ver.length ? [xe(e, e.etiqueta ? "Ver" : "ver", e.ver)] : []),
@@ -190,24 +203,21 @@ export function indiceNoWord(b: Indice, entradas: { assuntos: EntradaDoIndice[];
   const modelo = c.forma.modelo;
   const destaque: IRunOptions = marcasDoDestaque(f.destaqueDasRemissivas);
   const paginasDe = (etiqueta: string | undefined) => (etiqueta ? paginasEscritas(c.paginas?.get(etiqueta) ?? [], f.paginasSeguidasJuntas) : "");
-  const remissiva = (palavra: string, termos: string[]): ParagraphChild[] => [
-    new TextRun({ text: palavraNoIdioma(modelo, palavra), ...destaque }),
-    new TextRun(` ${termos.join("; ")}`),
-  ];
   const linha = (estilo: string, forma: string, etiqueta: string | undefined, ver: string[], verTambem: string[]): ParagrafoDoWord => {
-    const paginas = paginasDe(etiqueta);
-    const depois: ParagraphChild[][] = [
-      ...(ver.length ? [remissiva(etiqueta ? "Ver" : "ver", ver)] : []),
-      ...(verTambem.length ? [remissiva("Ver também", verTambem)] : []),
+    // As aspas curvas da linha inteira, pedaço a pedaço e na ordem, como o Typst as troca na linha do PDF.
+    const troca = new TrocaDeAspas();
+    const curvas = (t: string) => troca.trocar(t, c.idioma);
+    const remissiva = (palavra: string, termos: string[]): ParagraphChild[] => [
+      new TextRun({ text: curvas(palavraNoIdioma(modelo, palavra)), ...destaque }),
+      new TextRun(curvas(` ${termos.join("; ")}`)),
     ];
-    const resto = depois.flatMap((d, k) => [...(k ? [new TextRun(". ")] : []), ...d]);
-    return {
-      style: estilo,
-      children: [
-        new TextRun(`${forma}${paginas ? `, ${paginas}` : ""}`),
-        ...(resto.length ? [new TextRun(etiqueta ? ". " : " "), ...resto] : []),
-      ],
-    };
+    const paginas = paginasDe(etiqueta);
+    const filhos: ParagraphChild[] = [new TextRun(curvas(`${forma}${paginas ? `, ${paginas}` : ""}`))];
+    const depois = [...(ver.length ? [["ver", ver] as const] : []), ...(verTambem.length ? [["Ver também", verTambem] as const] : [])];
+    depois.forEach(([palavra, termos], k) => {
+      filhos.push(new TextRun(curvas(k ? ". " : etiqueta ? ". " : " ")), ...remissiva(palavra === "ver" && etiqueta ? "Ver" : palavra, termos));
+    });
+    return { style: estilo, children: filhos };
   };
   const campo = (grupo: EntradaDoIndice[], nome: boolean): ParagrafoDoWord[] => {
     const linhas = grupo.flatMap((e) => [

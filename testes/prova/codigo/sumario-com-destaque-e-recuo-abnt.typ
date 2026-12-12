@@ -120,14 +120,16 @@ Aos colegas de estágio e à equipe do serviço\, que abriram as portas para est
 #{
   set par(first-line-indent: 0pt, justify: false, leading: 0.575em, spacing: 0.575em)
   let destaque-no-sumario(n, x) = if n == 2 { x } else { destaque-do-titulo(n, x) }
+  context {
+  let numeros = (destaque-no-sumario(1, [1]), destaque-no-sumario(1, [2]), destaque-no-sumario(2, [2\.1]), destaque-no-sumario(3, [2\.1\.1]), destaque-no-sumario(4, [2\.1\.1\.1]), destaque-no-sumario(5, [2\.1\.1\.1\.1]), destaque-no-sumario(4, [2\.1\.1\.2]), destaque-no-sumario(2, [2\.2]), destaque-no-sumario(1, [3]))
+  let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))
+  let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
   show outline.entry: it => context {
-    let numeros = (destaque-no-sumario(1, [1]), destaque-no-sumario(1, [2]), destaque-no-sumario(2, [2\.1]), destaque-no-sumario(3, [2\.1\.1]), destaque-no-sumario(4, [2\.1\.1\.1]), destaque-no-sumario(5, [2\.1\.1\.1\.1]), destaque-no-sumario(4, [2\.1\.1\.2]), destaque-no-sumario(2, [2\.2]), destaque-no-sumario(1, [3]))
-    let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))
     let numero = if it.element.numbering == none { [] } else { destaque-no-sumario(it.level, numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
-    let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
     block(above: 0.575em, below: 0.575em, pad(left: (it.level - 1) * 1cm, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-no-sumario(it.level, it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()])))
   }
   outline(title: none, depth: 5)
+  }
 }
 #pagebreak()
 

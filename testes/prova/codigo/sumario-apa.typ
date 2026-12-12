@@ -78,14 +78,16 @@ Profa\. Dra\. Marta Ribeiro \
 #{
   set par(first-line-indent: 0pt, justify: false, leading: 1.15em, spacing: 1.15em)
   show <apud-final>: none
+  context {
+  let numeros = ()
+  let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))
+  let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
   show outline.entry: it => context {
-    let numeros = ()
-    let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))
     let numero = if it.element.numbering == none { [] } else { destaque-do-titulo(it.level, numbering(it.element.numbering, ..counter(heading).at(it.element.location()))) }
-    let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }
     block(above: 1.15em, below: 1.15em, link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#destaque-do-titulo(it.level, it.body()) #box(width: 1fr, repeat(gap: 0.15em)[.]) #it.page()]))
   }
   outline(title: none, depth: 5)
+  }
 }
 #pagebreak()
 
