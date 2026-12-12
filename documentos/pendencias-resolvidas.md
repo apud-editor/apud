@@ -496,6 +496,13 @@ Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`)
 - **B-6.4, o comentário velho de `src/word/numeracao.ts`:** aponta para o teste certo, em `src/word/word.test.ts`.
 - **O documento da reforma fora do repositório** (ficou da R0c-1 e da R0c-3): está em `documentos/consulta/reforma-ux-ui.md`, e a decisão 39 e o `documentos/LEIA-ME.md` apontam para ele.
 
+## Resolvidas na R0c-7, uma montagem só (11/12/2026)
+Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`). O detalhe está em `documentos/estado/R0c-7.md`.
+- **A-D21, a montagem do PDF sem teste:** um teste compara o que o worker monta (o PDF, a Prévia, a lista e as citações do editor) com o que o mesmo fio monta (os testes, o Word, o Markdown), com um worker de mentira que roda o próprio `lista.worker.ts` e copia as mensagens como o de verdade (`src/citacoes/montagem.test.ts`): o documento de prova na ABNT, na APA e em dois estilos do Zotero, os três artigos de teste, a lista por capítulo, as consultadas, a referência da obra, as letras das obras sem autor (R0c-5) e um trabalho sem obras. Antes da mudança, as duas já davam o mesmo: não havia diferença escondida.
+- **A-M6, duas montagens:** uma só, `src/citacoes/montagem.ts`. Ela pede ao processador e continua com a resposta, sem saber onde ele roda; o worker e o mesmo fio só levam o pedido. O Typst, o Word e o Markdown também usam uma função só para completar as opções (`comOQueFalta`). A função do worker que ninguém usava (`listaDoTrabalhoNoWorker`) saiu.
+- **A-M7, os estilos do Apud escritos duas vezes:** eram três lugares (a lista, a forma dos dados e as ligações das regras). A lista é uma só (`ESTILOS_DO_APUD`), os outros dois são tipados por ela (o compilador cobra um estilo novo nos dois), e um teste confere os três e a pasta `modelos/estilos`.
+- **A-M8, os tipos de obra como texto solto:** os conjuntos de tipos de `src/citacoes/preparar.ts` e de `src/citacoes/pelo-numero.ts` são `ReadonlySet<TipoDeReferencia>`: um tipo escrito errado não compila.
+
 ## Resolvidas na R0c-8, as obras que entram de fora (11/12/2026)
 Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`). O detalhe está em `documentos/estado/R0c-8.md`.
 - **A-D17 = B-D11, com A-M4, a tabela de tipos do Crossref e os dois mapas:** a ficha do Crossref vira um item do CSL-JSON e passa pelo `deCslJson`, como as obras trazidas de um arquivo; o `crossref.ts` ficou com a tabela de tipos, os campos de cada tipo, a data, o número e o ano do evento e os avisos. A pré-impressão, a norma técnica, o conjunto de dados e o verbete vão para os tipos deles, sem aviso de tipo; o ISBN, o ISSN, o idioma e o resumo ficam guardados. O endereço do Crossref é o link do DOI e não é guardado (o DOI está).
