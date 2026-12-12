@@ -15,13 +15,23 @@ import {
 import type { ModeloResolvido } from "../modelos/tipos";
 
 /**
+ * Uma abreviatura no fim do texto, com o ponto dela: as que costumam fechar uma frase ("etc.", "et al.", "Ltda.",
+ * "Jr.", "op. cit.") e as de letras com ponto ("S.A.", "a.C.", "i.e."). Uma letra sozinha ("a vitamina C.") não
+ * conta: no fim de uma citação, ela é mais o fim da frase que uma inicial.
+ */
+const ABREVIATURA_NO_FIM = /(?:(?:^|[^\p{L}])(?:etc|al|cit|ibid|ltda|cia|jr|sr|sra|dr|dra|prof|profa|coord|orgs?|eds?|trad|inc)|(?:\p{L}\.)+\p{L})\.$/iu;
+
+/**
  * Onde fica o ponto final de uma citação longa que termina com a chamada:
  *   - "depois" (ABNT): ... semana seguinte (Silva, 2019, p. 15).
  *   - "antes" (APA):   ... semana seguinte. (Silva, 2019, p. 15)
  * A pessoa pode ter escrito de um jeito ou de outro: vale a norma (decisão de
  * 21/11/2026). Trocar de norma não pede para reescrever nada. Só o ponto
  * final simples muda de lugar; reticências, "?" e "!" ficam como estão, e
- * uma citação longa que não termina com a chamada fica igual.
+ * uma citação longa que não termina com a chamada fica igual. O ponto de uma
+ * abreviatura no fim ("etc.", "et al.", "Ltda.", "a.C.") fica com ela; na ABNT,
+ * o ponto final vai depois da chamada: "... revistas etc. (Silva, 2019)."
+ * (R0c-11, B-S6). Na APA, o ponto da abreviatura já fecha a frase.
  */
 export function pontoDaCitacaoLonga(trechos: Trecho[], onde: "antes" | "depois" | undefined): Trecho[] {
   if (!onde) return trechos;
@@ -55,7 +65,7 @@ export function pontoDaCitacaoLonga(trechos: Trecho[], onde: "antes" | "depois" 
   if (onde === "depois") {
     // "seguinte. (Silva...)" → "seguinte (Silva...)." (e também "seguinte. (Silva...).")
     if ((textoDepois !== "" && textoDepois !== ".") || !/[^.]\.$/.test(semEspaco)) return trechos;
-    novoAnterior.texto = semEspaco.slice(0, -1) + (espaco || " ");
+    novoAnterior.texto = (ABREVIATURA_NO_FIM.test(semEspaco) ? semEspaco : semEspaco.slice(0, -1)) + (espaco || " ");
     saida.push({ texto: "." });
     return saida;
   }

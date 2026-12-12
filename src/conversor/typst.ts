@@ -1603,10 +1603,14 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
   const proprios: string[] = [];
   // 3n-2b: o apêndice e o anexo com as maiúsculas só no rótulo saem no sumário como no texto.
   for (const b of doc.blocos) if (ehParteDepoisDoTexto(b) && m.titulosComDestaque.has(b) && !doNivel.has(1)) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${destaqueSemMaiusculas(m, "x")}`);
-  const numeros = doc.blocos.flatMap((b) => {
+  const numeros = doc.blocos.flatMap((b, i) => {
     if (b.tipo !== "titulo" || !temConteudo(b.trechos)) return [];
     const proprio = destaqueProprio(b);
     if (proprio) proprios.push(`${texto(m.titulosComDestaque.get(b)!)}: x => ${proprio("x")}`);
+    // R0c-11 (B-D17): a coluna mede só os números que o sumário mostra: não os dos níveis que ele não traz, nem os
+    // dos títulos de dentro de um apêndice ou anexo (fora do sumário), nem o do título que corre no parágrafo (ele
+    // entra no sumário sem número).
+    if (b.nivel > f.niveis || m.dentroDeParte.has(b) || correNoParagrafo(m.naMesmaLinha.has(b.nivel), b, doc.blocos[i + 1])) return [];
     const { numero: n } = numeroETexto(b, m);
     if (!n) return [];
     return [proprio ? proprio(`[${escaparTexto(n)}]`) : `${base}(${b.nivel}, [${escaparTexto(n)}])`];
@@ -1624,21 +1628,24 @@ function sumarioParaTypst(doc: Documento, m: Medidas): string {
     ...(doNivel.size ? [`  let destaque-no-sumario(n, x) = ${[...doNivel].map(([n, x]) => `if n == ${n} { ${x} }`).join(" else ")} else { destaque-do-titulo(n, x) }`] : []),
     // 6c: o título 4 ou 5 da APA entra no sumário sem o ponto do fim.
     ...([...m.naMesmaLinha].some((n) => m.noSumario.has(n)) ? [`  show <${MARCA_DO_FINAL}>: none`] : []),
+    // R0c-11 (A-M2 = B-M1): a largura do número mais longo, medida uma vez, e não de novo em cada entrada.
+    `  context {`,
+    `  let numeros = (${numeros.join(", ")}${numeros.length === 1 ? "," : ""})`,
+    `  let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))`,
+    `  let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }`,
     `  show outline.entry: it => context {`,
-    `    let numeros = (${numeros.join(", ")}${numeros.length === 1 ? "," : ""})`,
     ...(proprios.length
       ? [
           `    let chave = if it.element.has("label") { str(it.element.label) } else { "" }`,
           `    let d(x) = if chave in proprios { proprios.at(chave)(x) } else { ${base}(it.level, x) }`,
         ]
       : []),
-    `    let largura = calc.max(0pt, ..numeros.map(x => measure(x).width))`,
     `    let numero = if it.element.numbering == none { [] } else { ${d("numbering(it.element.numbering, ..counter(heading).at(it.element.location()))")} }`,
-    `    let recuo = if largura == 0pt { 0pt } else { largura + 0.5em }`,
     // O número e um espaço até a largura do mais longo (sem caixa, para ficar na mesma linha de base); as linhas seguintes do título ficam sob a primeira letra.
     `    block(above: ${m.entre}, below: ${m.entre}, ${naEntrada(`link(it.element.location(), par(hanging-indent: recuo)[#numero#h(recuo - measure(numero).width)#${d("it.body()")} ${"#"}${ligacao} #${paginaNoSumario(m)}])`)})`,
     `  }`,
     `  outline(title: none, depth: ${f.niveis})`,
+    `  }`,
     `}`,
     `#pagebreak()`,
     "",
@@ -1667,8 +1674,10 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, m: Medidas, e: Esc
     `#{`,
     `  set par(first-line-indent: 0pt, justify: false, leading: ${m.entre}, spacing: ${m.entre})`,
     `  let prefixos = (${itens.map(prefixo).join(", ")}${itens.length === 1 ? "," : ""})`,
+    // R0c-11 (A-M2 = B-M1): a largura do prefixo mais longo, medida uma vez, e não de novo em cada linha.
+    `  context {`,
+    `  let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))`,
     `  let linha(etiqueta, prefixo, titulo) = context {`,
-    `    let largura = calc.max(0pt, ..prefixos.map(x => measure(x).width))`,
     `    let q = query(etiqueta)`,
     `    let pagina = if q.len() > 0 { ${paginaNaLista(m)} } else { "" }`,
     // Como no sumário: o prefixo e um espaço até a largura do mais longo, na mesma linha de base; as linhas seguintes ficam sob o título.
@@ -1676,6 +1685,7 @@ function listaDeIlustracoesParaTypst(qual: ListaDaIlustracao, m: Medidas, e: Esc
     `    block(above: ${m.entre}, below: ${m.entre}, if q.len() > 0 { link(q.first().location(), corpo) } else { corpo })`,
     `  }`,
     ...itens.map((n, i) => `  linha(<${m.etiquetas.get(n.bloco)}>, prefixos.at(${i}), [${titulo(n)}])`),
+    `  }`,
     `}`,
     `#pagebreak()`,
     "",
@@ -2098,13 +2108,16 @@ function parteParaTypst(b: ParteDepoisDoTexto, m: Medidas, e: Escrita): string {
   const rotulo = escaparTexto(`${f.rotulo}${comLetra ? ` ${letra}` : ""}`);
   const titulo = temConteudo(b.trechos) ? trechosParaTypst(b.trechos, { ...e, semNota: true }) : "";
   const corpo = !titulo ? rotulo : f.tituloNaLinhaDeBaixo ? `${rotulo} \\ ${titulo}` : `${rotulo}${escaparTexto(f.separador)}${titulo}`;
+  // R0c-11 (B-D18): os termos do índice do título deixam a marca depois dele, como os dos outros títulos (dentro, o
+  // sumário a repetiria).
+  const termos = e.termos ? [...marcasDosTermos(b.trechos, e.termos).values()].join("") : "";
   // 3n-2b (decisão 38, item 4): as maiúsculas só no rótulo. O título sai com o destaque do nível 1 sem o upper
   // (o rótulo já vem escrito pelo modelo), numa regra que vale só para ele; a etiqueta leva a mesma forma ao sumário.
   if (titulo && f.soNoRotulo) {
     const regra = regraDosTitulos(destaqueSemMaiusculas(m, "x"), "posicao-do-titulo(it.level, corpo)", m.forma.titulos.espacoAntes, m.forma.titulos.espacoDepois, m);
-    return `#[\n${regra.join("\n")}\n${tituloSemNumero(corpo, m, true, m.titulosComDestaque.get(b))}\n]\n`;
+    return `#[\n${regra.join("\n")}\n${tituloSemNumero(corpo, m, true, m.titulosComDestaque.get(b))}${termos}\n]\n`;
   }
-  return `${tituloSemNumero(corpo, m, true)}\n`;
+  return `${tituloSemNumero(corpo, m, true)}${termos}\n`;
 }
 
 /**
@@ -2676,17 +2689,27 @@ function notaDoApudParaTypst(nota: NotaMontada, e: Escrita): string {
   return `#h(0pt, weak: true)${notaParaTypst(nota.numero, conteudo, e, { latina })}`;
 }
 
-/** O número de outra nota no "ref." (14d-2) que o Typst conta, quando a numeração recomeça (um marcador, trocado em conteudoParaTypst). */
-const MARCA_DO_NUMERO = "\uE000";
+/**
+ * O número de outra nota no "ref." (14d-2) que o Typst conta, quando a numeração recomeça: o pedaço que
+ * `numeroDeOutraNota` devolve, com o número do motor (trocado em conteudoParaTypst). R0c-11 (A-S8): a marca é o
+ * próprio pedaço, e não um caractere no texto (um U+E000 no começo de um texto da pessoa virava a marca).
+ */
+const NUMEROS_QUE_O_TYPST_CONTA = new WeakMap<PedacoDaLista, number>();
 
 function numeroDeOutraNota(n: number, e: Escrita): PedacoDaLista {
   if (e.formaDasNotas.lugar !== "pe") return { texto: String(e.notasDeFim.numeros.get(n) ?? n) };
-  return { texto: e.formaDasNotas.numeracao === "continua" ? String(n) : `${MARCA_DO_NUMERO}${n}` };
+  if (e.formaDasNotas.numeracao === "continua") return { texto: String(n) };
+  const pedaco = { texto: String(n) };
+  NUMEROS_QUE_O_TYPST_CONTA.set(pedaco, n);
+  return pedaco;
 }
 
 function conteudoParaTypst(pedacos: PedacoDaLista[]): string {
   return pedacos
-    .map((p) => (p.texto.startsWith(MARCA_DO_NUMERO) ? `#context counter(footnote).at(<${etiquetaDaNota(Number(p.texto.slice(1)))}>).first()` : pedacoDaListaParaTypst(p)))
+    .map((p) => {
+      const n = NUMEROS_QUE_O_TYPST_CONTA.get(p);
+      return n !== undefined ? `#context counter(footnote).at(<${etiquetaDaNota(n)}>).first()` : pedacoDaListaParaTypst(p);
+    })
     .join("");
 }
 

@@ -18,7 +18,8 @@ export type Resposta =
   | { tipo: "pronto" }
   | { tipo: "previa"; id: number; svg: string; posicoes: PosicaoDoBloco[] }
   | { tipo: "pdf"; id: number; pdf: Uint8Array }
-  | { tipo: "erro"; id: number | null; mensagem: string };
+  /** `quebrou`: um erro do WebAssembly (o Typst quebrou por dentro); o motor.ts troca o worker (R0c-11, B-S2). */
+  | { tipo: "erro"; id: number | null; mensagem: string; quebrou?: true };
 
 const compilador = createTypstCompiler();
 const renderizador = createTypstRenderer();
@@ -103,6 +104,7 @@ self.onmessage = async (e: MessageEvent<Pedido>) => {
       responder({ tipo: "pdf", id: p.id, pdf }, [pdf.buffer]);
     }
   } catch (erro) {
-    responder({ tipo: "erro", id: "id" in p ? p.id : null, mensagem: erro instanceof Error ? erro.message : String(erro) });
+    const quebrou = erro instanceof WebAssembly.RuntimeError;
+    responder({ tipo: "erro", id: "id" in p ? p.id : null, mensagem: erro instanceof Error ? erro.message : String(erro), ...(quebrou ? { quebrou: true as const } : {}) });
   }
 };

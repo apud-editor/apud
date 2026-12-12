@@ -64,13 +64,14 @@ export function ocorrenciasNoTexto(trechos: Trecho[]): Map<number, Ocorrencia> {
 }
 
 /**
- * Os textos onde um termo do índice conta: os parágrafos, os títulos, as
- * listas, a citação longa, as células das tabelas e as definições do glossário
- * (com as notas de rodapé de dentro deles). A identificação das ilustrações, o
- * título do apêndice e o termo do glossário ficam de fora: eles saem também no
- * sumário e nas listas, e a página seria a errada. A epígrafe também: ela é só
- * texto, como a da Abertura, e a marca não vale nela. O conversor
- * para o Typst põe a etiqueta nestes mesmos textos.
+ * Os textos onde um termo do índice conta: os parágrafos, os títulos (também o
+ * do apêndice e o do anexo, desde a R0c-11), as listas, a citação longa, as
+ * células das tabelas e as definições do glossário (com as notas de rodapé de
+ * dentro deles). Nos títulos, a marca fica depois do título, e o sumário não a
+ * repete. A identificação das ilustrações e o termo do glossário ficam de fora:
+ * eles saem também nas listas, e a página seria a errada. A epígrafe também: ela
+ * é só texto, como a da Abertura, e a marca não vale nela. O conversor para o
+ * Typst põe a etiqueta nestes mesmos textos.
  */
 export function textosDoIndice(blocos: Bloco[]): Trecho[][] {
   const saida: Trecho[][] = [];
@@ -80,7 +81,7 @@ export function textosDoIndice(blocos: Bloco[]): Trecho[][] {
       if (i.subitens) dosItens(i.subitens);
     });
   for (const b of blocos) {
-    if (b.tipo === "paragrafo" || b.tipo === "titulo") saida.push(b.trechos);
+    if (b.tipo === "paragrafo" || b.tipo === "titulo" || b.tipo === "apendice" || b.tipo === "anexo") saida.push(b.trechos);
     else if (b.tipo === "citacaoLonga") saida.push(...b.paragrafos);
     else if (b.tipo === "lista") dosItens(b.itens);
     else if (b.tipo === "tabela") b.linhas.forEach((linha) => saida.push(...linha));
