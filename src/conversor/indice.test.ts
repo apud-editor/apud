@@ -221,3 +221,66 @@ describe("o termo marcado pela tela chega ao PDF (3n-4c-2)", () => {
     expect(ls.indexOf("Nomes")).toBeGreaterThan(-1);
   });
 });
+
+describe("o termo marcado no título do apêndice e do anexo (R0c-11, B-D18)", () => {
+  /** O texto do índice com um termo no título de um apêndice e outro no de um anexo, e o índice no fim. */
+  const comTermosNasPartes = (d: Documento): Documento => {
+    const c = comIndice()(d);
+    const indice = c.blocos.at(-1)!;
+    return {
+      ...c,
+      blocos: [
+        ...c.blocos.slice(0, -1),
+        { tipo: "apendice", trechos: [t("Roteiro da "), termo("entrevista", { forma: "Entrevista" })] },
+        p(t("Primeira pergunta do roteiro.")),
+        { tipo: "anexo", trechos: [t("Parecer do "), termo("comitê de ética", { forma: "Comitê de ética" })] },
+        p(t("Texto do parecer.")),
+        indice,
+      ],
+    };
+  };
+
+  it("as ocorrências do título do apêndice e do anexo entram nas entradas", () => {
+    const blocos = comTermosNasPartes({ blocos: [] } as unknown as Documento).blocos;
+    const { assuntos } = entradasDoIndice(INDICE, etiquetasDoIndice(blocos));
+    expect(assuntos.map((e) => e.forma)).toEqual(expect.arrayContaining(["Entrevista", "Comitê de ética"]));
+    expect(assuntos.find((e) => e.forma === "Entrevista")!.etiqueta).toBeDefined();
+  });
+
+  it("no PDF, o índice traz o termo com a página do apêndice e a do anexo, e o sumário mostra o título uma vez só", async () => {
+    const pdf = await lerPdf(montar("abnt.txt", {}, comTermosNasPartes));
+    const onde = paginaDoTitulo(pdf, "ÍNDICE DE ASSUNTOS E NOMES");
+    const ls = linhasDesde(pdf, onde);
+    const apendice = pdf.findIndex((pg, i) => i >= pdf.inicio && textoDa(pg).includes("APÊNDICE A — ROTEIRO DA ENTREVISTA"));
+    const anexo = pdf.findIndex((pg, i) => i >= pdf.inicio && textoDa(pg).includes("ANEXO A — PARECER DO COMITÊ DE ÉTICA"));
+    expect(apendice).toBeGreaterThan(0);
+    expect(anexo).toBeGreaterThan(apendice);
+    expect(ls.find((l) => l.startsWith("Entrevista"))).toBe(`Entrevista, ${numeroImpresso(pdf[apendice])}`);
+    expect(ls.find((l) => l.startsWith("Comitê de ética"))).toBe(`Comitê de ética, ${numeroImpresso(pdf[anexo])}`);
+    const sumario = pdf.slice(0, pdf.inicio).map(textoDa).join(" ");
+    expect(sumario.match(/APÊNDICE A — ROTEIRO DA ENTREVISTA/g)).toHaveLength(1);
+    expect(sumario.match(/ANEXO A — PARECER DO COMITÊ DE ÉTICA/g)).toHaveLength(1);
+  });
+
+  it("com as maiúsculas só no rótulo (o título do apêndice numa regra própria), o termo também entra", async () => {
+    const pdf = await lerPdf(montarNoModeloDaPessoa("abnt.txt", [["depois.apendice", "maiúsculas", "só no rótulo"]], comTermosNasPartes));
+    const ls = linhasDesde(pdf, paginaDoTitulo(pdf, "ÍNDICE DE ASSUNTOS E NOMES"));
+    const apendice = pdf.findIndex((pg, i) => i >= pdf.inicio && textoDa(pg).includes("APÊNDICE A — Roteiro da entrevista"));
+    expect(apendice).toBeGreaterThan(0);
+    expect(ls.find((l) => l.startsWith("Entrevista"))).toBe(`Entrevista, ${numeroImpresso(pdf[apendice])}`);
+  });
+});
+
+describe("as aspas no índice do PDF (R0c-11: a referência do Word)", () => {
+  it("o termo, o subcabeçalho e a remissiva com aspas saem com as aspas curvas, pelo Typst", async () => {
+    const comAspas = (d: Documento): Documento => {
+      const c = comIndice({ ...INDICE, remissivas: [...(INDICE.remissivas ?? []), { de: "Abolição", para: 'Lei "Áurea"' }] })(d);
+      return { ...c, blocos: [p(t("A "), termo("Lei Áurea", { forma: 'Lei "Áurea"', sub: "d'Ávila" }), t(".")), ...c.blocos] };
+    };
+    const pdf = await lerPdf(montar("abnt.txt", {}, comAspas));
+    const ls = linhasDesde(pdf, paginaDoTitulo(pdf, "ÍNDICE DE ASSUNTOS E NOMES"));
+    expect(ls).toContain("Lei “Áurea”");
+    expect(ls.find((l) => l.startsWith("d’Ávila, "))).toBeDefined();
+    expect(ls).toContain("Abolição ver Lei “Áurea”");
+  });
+});

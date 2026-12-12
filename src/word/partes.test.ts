@@ -252,6 +252,60 @@ describe("o índice remissivo", () => {
   });
 });
 
+describe("o termo marcado no título do apêndice e do anexo (R0c-11, B-D18)", () => {
+  /** O documento de prova com o índice e um termo no título de um apêndice (antes do índice). */
+  const comTermoNoApendice = (d: Documento): Documento => {
+    const c = comIndiceRemissivo()(d);
+    const apendice: Documento["blocos"] = [
+      { tipo: "apendice", trechos: [{ texto: "Roteiro da " }, { texto: "entrevista", indice: { forma: "Entrevista" } }] },
+      { tipo: "paragrafo", trechos: [{ texto: "Primeira pergunta do roteiro." }] },
+    ];
+    return { ...c, blocos: [...c.blocos.slice(0, -1), ...apendice, c.blocos.at(-1)!] };
+  };
+
+  it("o título do apêndice leva o XE, a linha do sumário não, e o índice traz o termo", async () => {
+    const p = pedidoDaProva("abnt.txt", {});
+    const xml = await documentoDo({ ...p, doc: comTermoNoApendice(p.doc) });
+    const ps = paragrafos(xml);
+    const titulo = ps.find((x) => x.texto.startsWith("APÊNDICE") && !x.xml.includes("w:anchor="))!;
+    expect(titulo.instrucoes).toContain(' XE "Entrevista" \\f "a" ');
+    expect(ps.filter((x) => x.xml.includes("w:anchor=")).some((x) => x.instrucoes.includes(" XE "))).toBe(false);
+    expect(ps.filter((x) => x.estilo === "Index1").map((x) => x.texto)).toContainEqual(expect.stringMatching(/^Entrevista, \d+$/));
+  });
+});
+
+describe("as aspas no índice remissivo do Word (R0c-11; ficou da R0c-6, A-D12)", () => {
+  /** O documento de prova com o índice, um termo com aspas e apóstrofo, e uma remissiva com aspas. */
+  const comAspas = (d: Documento): Documento => {
+    const c = comIndiceRemissivo()(d);
+    const indice = c.blocos.at(-1)!;
+    if (indice.tipo !== "indice") throw new Error("o índice não está no fim");
+    const pulsao = c.blocos.findIndex((b) => b.tipo === "paragrafo" && b.trechos.some((t) => "texto" in t && t.texto.startsWith("O conceito de pulsão")));
+    const termo: Documento["blocos"][number] = {
+      tipo: "paragrafo",
+      trechos: [{ texto: "A " }, { texto: "Lei Áurea", indice: { forma: 'Lei "Áurea"', sub: "d'Ávila" } }, { texto: " de 1888." }],
+    };
+    return {
+      ...c,
+      blocos: [...c.blocos.slice(0, pulsao + 1), termo, ...c.blocos.slice(pulsao + 1, -1), { ...indice, remissivas: [...(indice.remissivas ?? []), { de: "Abolição", para: 'Lei "Áurea"' }] }],
+    };
+  };
+
+  it("os termos, os subcabeçalhos, as remissivas e os XE com as aspas curvas, como o PDF", async () => {
+    const p = pedidoDaProva("abnt.txt", {});
+    const xml = await documentoDo({ ...p, doc: comAspas(p.doc) });
+    const ps = paragrafos(xml);
+    const linhas = ps.filter((x) => x.estilo === "Index1" || x.estilo === "Index2").map((x) => x.texto);
+    expect(linhas).toContainEqual(expect.stringMatching(/^Lei “Áurea”$/));
+    expect(linhas).toContainEqual(expect.stringMatching(/^d’Ávila, \d+$/));
+    expect(linhas).toContain("Abolição ver Lei “Áurea”");
+    expect(linhas.join("")).not.toMatch(/["']/);
+    const instrucoes = ps.map((x) => x.instrucoes).join("");
+    expect(instrucoes).toContain(' XE "Lei “Áurea”:d’Ávila" \\f "a" ');
+    expect(instrucoes).toContain(' XE "Abolição" \\t "ver Lei “Áurea”" \\f "a" ');
+  });
+});
+
 describe("as páginas do índice e os argumentos dos campos", () => {
   const pg = (n: number, texto = String(n)) => ({ texto, numero: n });
 
@@ -264,11 +318,11 @@ describe("as páginas do índice e os argumentos dos campos", () => {
     expect(paginasEscritas([], true)).toBe("");
   });
 
-  it("o XE com a barra, as aspas e os dois-pontos de um termo escapados (os dois-pontos separam o subcabeçalho)", () => {
+  it("o XE com a barra e os dois-pontos de um termo escapados (os dois-pontos separam o subcabeçalho), e as aspas curvas (R0c-11)", () => {
     const t = new TermosDoWord(new Map());
     const filhos = t.ocorrencia("x", 'Lei "Áurea": 1888', "C:\\dir", false);
     const xml = JSON.stringify(filhos);
-    expect(xml).toContain(String.raw`XE \"Lei \\\"Áurea\\\"\\: 1888:C\\:\\\\dir\" \\f \"a\"`);
+    expect(xml).toContain(String.raw`XE \"Lei “Áurea”\\: 1888:C\\:\\\\dir\" \\f \"a\"`);
     expect(t.marcadores.get("x")).toEqual(["_apud_termo_1"]);
     expect(t.algum).toBe(true);
   });

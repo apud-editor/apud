@@ -1346,6 +1346,10 @@ describe("o trabalho de teste da versão 37 (14c), de onde parte a conversão da
   });
 });
 
+// Os .typ das versões 38 a 47 (abaixo) são o código que cada Apud gerava. A R0c-11 (A-M2 = B-M1) mudou o código do
+// sumário e das listas de ilustrações e de tabelas (a largura medida uma vez), e não o PDF: antes de regravar os .typ
+// com o código de hoje, o PDF de cada .typ gravado e o do código de hoje foram comparados, pedaço por pedaço de
+// texto e com o lugar de cada um, e saíram iguais nos dez.
 describe("o trabalho de teste da versão 38 (14d-1), no sistema de notas, de onde parte a conversão da 14d-2", () => {
   // Gravado pelo escreverArquivo do Apud da 14d-1 (main em c1a101a, 07/12/2026), antes de a 14d-2 subir
   // a versão: o trabalho de teste da versão 37 com a cópia da ABNT da 14d-1 (como depois de aceitar "o

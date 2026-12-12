@@ -532,6 +532,16 @@ Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`)
 - **A-S3, o que a pessoa escreve dentro da citação do Pandoc:** confirmada. O "antes", o "depois", o localizador e a obra original da citação de citação levam o escape (e o `;`), senão desfaziam a citação.
 - **B-S4, `markdownTemCitacoes` e a Abertura:** a Abertura não pode ter citação (não se confirma), mas o `.bib` ia com obras só da lista, e a janela escondia a escolha entre o `.zip` e a pasta (confirmada): `markdownTemObras` diz se há obras para o `.bib`.
 
+## Resolvidas na R0c-11, o sumário, o índice e o conversor (12/12/2026)
+Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`). O detalhe está em `documentos/estado/R0c-11.md`.
+- **A-M2 = B-M1, cada linha do sumário medindo todos os números:** a largura do número mais longo (no sumário) e do prefixo mais longo (nas listas de ilustrações e de tabelas) é medida uma vez, fora da regra de cada linha. O documento de prova em ABNT 30 vezes (138 páginas): 2,0 s para 0,27 s; o TCC de Vancouver 30 vezes (163 páginas): 1,2 s para 0,22 s. O PDF saiu igual (o texto e o lugar de cada pedaço, comparados antes e depois).
+- **B-D17, a coluna do número com a largura dos títulos que o sumário não mostra:** conta só os números que o sumário mostra (os níveis que ele traz; fora os títulos de dentro de um apêndice ou anexo e o título que corre no parágrafo). Com "2 níveis" no documento de prova, os títulos começam a 106 pt da borda, e não a 133 pt.
+- **B-D18, o termo no título do apêndice e do anexo fora do índice:** entra, no PDF (a marca depois do título, como nos outros títulos) e no Word (o XE no título; a linha do sumário não o leva).
+- **As aspas retas no índice remissivo do Word** (ficou da R0c-6, A-D12): os termos, os subcabeçalhos, as remissivas e os campos XE saem com as aspas curvas do idioma (`TrocaDeAspas`), como o Typst as escreve no PDF.
+- **B-S2, o processo do Typst que morre:** confirmada. Os pedidos que esperavam terminam com o erro (a abelha para), e o pedido seguinte começa um motor novo; também depois de um erro do WebAssembly.
+- **B-S6, a citação longa que termina em abreviatura:** confirmada. Na ABNT, "… etc. (Silva, 2019)." (o ponto da abreviatura fica, e o ponto final vai depois da chamada); a letra sozinha continua como fim de frase.
+- **A-S8, a nota que começa com U+E000:** confirmada (o PDF não saía, mesmo com a numeração contínua). A marca do número de outra nota deixou de ser um caractere no texto.
+
 ## Resolvidas na R0c-12, a janela que não para e o Painel (12/12/2026)
 Os códigos são os dos relatórios da revisão do motor (`documentos/revisao/`); as percepções, as do Francisco de 10/12/2026. O detalhe está em `documentos/estado/R0c-12.md`.
 - **B-D19, os comandos de arquivo no fio da janela:** todos os comandos do Rust são `async`, e os que leem e gravam rodam nos fios de esperar (`spawn_blocking`); a fila (`Fila`, no módulo de arquivos) continua deixando um pedido de arquivo por vez, e gravar e listar ao mesmo tempo não se atrapalham (com testes).

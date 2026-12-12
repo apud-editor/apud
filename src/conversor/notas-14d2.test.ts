@@ -203,3 +203,26 @@ describe("um estilo de notas importado no PDF (14d-3)", () => {
     ]);
   });
 });
+
+describe("a nota que começa com o caractere U+E000 (R0c-11, A-S8)", () => {
+  // O "ref." com o número de outra nota (quando a numeração recomeça) usava um U+E000 no começo do pedaço como
+  // marca. Um texto da pessoa que começasse com esse caractere (um símbolo de uma fonte, colado de outro programa)
+  // virava a marca: a etiqueta saía <apud-nota-NaN>, e o PDF parava.
+  const SIMBOLO = "";
+  const semAutor: Referencia = { id: "manual", tipo: "livro", autores: [], titulo: `${SIMBOLO}Manual de boas práticas`, data: { ano: 2018 }, editora: "Vozes", cidade: "Petrópolis" };
+  const doc: Documento = {
+    ...documentoVazio(),
+    referencias: [...REFS, semAutor],
+    blocos: [titulo("Introdução"), paragrafo({ texto: "Uma obra sem autor " }, cita("manual", "7"), { texto: "." }), { tipo: "referencias" }],
+  };
+
+  for (const [nome, ajustes] of [
+    ["numeração contínua", { "sistema de chamada": "notas" }],
+    ["recomeça a cada capítulo, com o ref.", { "sistema de chamada": "notas", "Nota de rodapé › numeração das notas": "recomeça a cada capítulo", "notas, forma das seguintes": "ref. e o número da nota" }],
+  ] as const)
+    it(`${nome}: o PDF sai, com o caractere na nota`, () => {
+      const { notas } = notasDoPdf(typstDe(doc, ajustes));
+      expect(notas).toHaveLength(1);
+      expect(notas[0].texto).toContain(`${SIMBOLO}MANUAL`);
+    });
+});
