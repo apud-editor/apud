@@ -651,7 +651,7 @@
           <w:fldChar w:fldCharType="begin"/>
           <w:instrText xml:space="preserve">PAGEREF _Toc10 \h</w:instrText>
           <w:fldChar w:fldCharType="separate"/>
-          <w:t xml:space="preserve">14</w:t>
+          <w:t xml:space="preserve">15</w:t>
           <w:fldChar w:fldCharType="end"/>
         </w:r>
       </w:hyperlink>
@@ -2063,7 +2063,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="FonteDaIlustracao"/>
-        <w:spacing w:after="414" w:before="60"/>
+        <w:spacing w:after="552" w:before="60"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">Fonte: </w:t>
@@ -2169,7 +2169,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="FonteDaIlustracao"/>
-        <w:spacing w:after="414" w:before="60"/>
+        <w:spacing w:after="552" w:before="60"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">Fonte: </w:t>
@@ -7406,7 +7406,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="FonteDaIlustracao"/>
-        <w:spacing w:after="414" w:before="60"/>
+        <w:spacing w:after="552" w:before="60"/>
         <w:ind w:left="907" w:right="907" w:firstLine="0"/>
       </w:pPr>
       <w:r>

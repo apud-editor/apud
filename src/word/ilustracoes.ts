@@ -65,7 +65,7 @@ import { corrido, marcadorDaIlustracao, type Escrita } from "./corrido";
 import { espacoEmTwips, ESTILOS } from "./estilos";
 import { imagemNoWord } from "./imagens";
 import { larguraDoTexto } from "./largura-do-texto";
-import { alinhamento, entrelinha, meiosPontos, twipsDeCm, twipsDePontos } from "./medidas";
+import { alinhamento, entrelinha, faltaEmbaixo, meiosPontos, twipsDeCm, twipsDePontos } from "./medidas";
 import type { ParagrafoDoWord } from "./secoes";
 
 /** O texto de uma célula, sem as marcas (as citações já montadas), para a largura estimada. */
@@ -224,8 +224,11 @@ function arrumar(pecas: PecaDaIlustracao[], f: FormaDaIlustracao, c: ContextoDas
   if (saida[0] instanceof Table) saida.unshift(espacador(antes, 0, true));
   else (saida[0] as ParagrafoDoWord).spacing = { ...(saida[0] as ParagrafoDoWord).spacing, before: ((saida[0] as ParagrafoDoWord).spacing?.before ?? 0) + antes };
   const ultima = saida[saida.length - 1];
+  // R0d-1: o espaço que falta no Word embaixo da ilustração. O PDF põe a entrelinha do texto embaixo dela (e a do
+  // rodapé em cima da fonte e da nota); o Word põe a do rodapé embaixo da última linha (e nada embaixo da imagem).
+  // Na tabela na ponta, não: as linhas dela saem um pouco mais altas no Word, e a medida bate melhor sem ele.
   if (ultima instanceof Table) saida.push(espacador(0, depois, false));
-  else ultima.spacing = { ...ultima.spacing, after: (ultima.spacing?.after ?? 0) + depois };
+  else ultima.spacing = { ...ultima.spacing, after: (ultima.spacing?.after ?? 0) + depois + faltaEmbaixo(c.forma) };
   saida.forEach((p, k) => {
     if (!(p instanceof Table) && k < saida.length - 1) p.keepNext = true;
   });

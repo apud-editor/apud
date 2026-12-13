@@ -2196,7 +2196,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="FonteDaIlustracao"/>
-        <w:spacing w:after="414" w:before="60"/>
+        <w:spacing w:after="552" w:before="60"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">Fonte: </w:t>
@@ -2294,7 +2294,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="FonteDaIlustracao"/>
-        <w:spacing w:after="414" w:before="60"/>
+        <w:spacing w:after="552" w:before="60"/>
       </w:pPr>
       <w:r>
         <w:t xml:space="preserve">Fonte: </w:t>
@@ -7507,7 +7507,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="FonteDaIlustracao"/>
-        <w:spacing w:after="414" w:before="60"/>
+        <w:spacing w:after="552" w:before="60"/>
         <w:ind w:left="907" w:right="907" w:firstLine="0"/>
       </w:pPr>
       <w:r>

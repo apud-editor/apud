@@ -445,12 +445,15 @@ describe("fase 3: citação longa, notas, figuras e tabelas no PDF", () => {
   it("notas de rodapé: ABNT com filete de 5 cm, fonte 10, simples e linhas seguintes sob a primeira letra; APA como no Word", () => {
     const comNota = doc([{ tipo: "paragrafo", trechos: [{ texto: "Texto" }, { nota: { trechos: [{ texto: "A nota." }] } }] }]);
     const a = documentoParaTypst(comNota, abnt);
-    expect(a).toContain("separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.15em, gap: 0em");
+    // R0d-1: o afastamento do filete soma, com a caixa dele (0,5em), a entrelinha do texto inteira, como o Word, que
+    // guarda acima das notas o espaço da última linha do texto e uma linha simples do filete: 1,5 × 1,15 − 0,5.
+    expect(a).toContain("separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.225em, gap: 0em");
     expect(a).toContain("set text(size: 10pt)");
     expect(a).toContain("grid(columns: (auto, 1fr), column-gutter: 0.2em, super(n), it.note.body)");
     expect(a).toContain("Texto#footnote[A nota\\.]");
     const p = documentoParaTypst(comNota, apa);
-    expect(p).toContain("separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt))");
+    // Na entrelinha dupla da APA: 2 × 1,15 − 0,5.
+    expect(p).toContain("separator: box(height: 0.5em, line(length: 5cm, stroke: 0.5pt)), clearance: 1.8em");
     expect(p).toContain("set text(size: 10pt)");
     expect(p).toContain("set par(justify: false, leading: 0em");
     expect(p).toContain("[#super(n) #it.note.body]");

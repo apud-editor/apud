@@ -399,7 +399,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="ImagemDaFigura"/>
-        <w:spacing w:after="506"/>
+        <w:spacing w:after="759"/>
         <w:jc w:val="center"/>
       </w:pPr>
       <w:r>
@@ -684,7 +684,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="FonteDaIlustracao"/>
-        <w:spacing w:after="506" w:before="66"/>
+        <w:spacing w:after="759" w:before="66"/>
       </w:pPr>
       <w:r>
         <w:rPr>

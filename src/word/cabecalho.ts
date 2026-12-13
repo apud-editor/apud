@@ -14,10 +14,12 @@
 
 import {
   AlignmentType,
+  BuilderElement,
   Footer,
   Header,
   HorizontalPositionRelativeFrom,
   ImageRun,
+  NextAttributeComponent,
   PageNumber,
   Paragraph,
   SimpleField,
@@ -26,6 +28,7 @@ import {
   TextRun,
   TextWrappingType,
   VerticalPositionRelativeFrom,
+  XmlComponent,
   type IRunOptions,
   type ParagraphChild,
 } from "docx";
@@ -77,6 +80,30 @@ export class CampoComForma extends SimpleField {
     super(instrucao);
     (this as unknown as { root: unknown[] }).root.push(new TextRun({ ...run, text: resultado }));
   }
+}
+
+/** A instrução de um campo completo do Word (`w:instrText`). */
+class InstrucaoDoCampo extends XmlComponent {
+  constructor(instrucao: string) {
+    super("w:instrText");
+    this.root.push(new NextAttributeComponent({ espaco: { key: "xml:space", value: "preserve" } }));
+    this.root.push(instrucao);
+  }
+}
+
+/** Um caractere de campo do Word: o começo, a separação entre a instrução e o resultado, ou o fim. */
+const caractereDeCampo = (tipo: "begin" | "separate" | "end") =>
+  new TextRun({ children: [new BuilderElement({ name: "w:fldChar", attributes: { tipo: { key: "w:fldCharType", value: tipo } } })] });
+
+/**
+ * Um campo completo do Word (começo, instrução, resultado, fim), com a instrução e o
+ * resultado na forma pedida. Com `\* CHARFORMAT`, o Word dá ao resultado atualizado
+ * (F9) a forma do primeiro caractere da instrução; no campo simples, a instrução não
+ * tem forma, e o resultado atualizado perde a dele (R0d-1).
+ */
+export function campoQueGuardaAForma(instrucao: string, resultado: string, run: IRunOptions): TextRun[] {
+  const comAForma = `${instrucao} \\* CHARFORMAT`;
+  return [caractereDeCampo("begin"), new TextRun({ ...run, children: [new InstrucaoDoCampo(comAForma)] }), caractereDeCampo("separate"), new TextRun({ ...run, text: resultado }), caractereDeCampo("end")];
 }
 
 /** A chave do cabeçalho de uma seção: seções seguidas com a mesma chave usam o mesmo (o "vincular ao anterior" do Word). */

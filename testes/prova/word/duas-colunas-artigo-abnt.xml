@@ -62,14 +62,27 @@
       <w:r>
         <w:t xml:space="preserve">Carlos Eduardo Lima</w:t>
       </w:r>
-      <w:fldSimple w:instr="NOTEREF _apud_afiliacao_paginaDeTitulo_1 \f \h">
-        <w:r>
-          <w:rPr>
-            <w:vertAlign w:val="superscript"/>
-          </w:rPr>
-          <w:t xml:space="preserve">*</w:t>
-        </w:r>
-      </w:fldSimple>
+      <w:r>
+        <w:fldChar w:fldCharType="begin"/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:vertAlign w:val="superscript"/>
+        </w:rPr>
+        <w:instrText xml:space="preserve">NOTEREF _apud_afiliacao_paginaDeTitulo_1 \f \h \* CHARFORMAT</w:instrText>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="separate"/>
+      </w:r>
+      <w:r>
+        <w:rPr>
+          <w:vertAlign w:val="superscript"/>
+        </w:rPr>
+        <w:t xml:space="preserve">*</w:t>
+      </w:r>
+      <w:r>
+        <w:fldChar w:fldCharType="end"/>
+      </w:r>
       <w:r>
         <w:br/>
       </w:r>
@@ -368,7 +381,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="FonteDaIlustracao"/>
-        <w:spacing w:after="414" w:before="60"/>
+        <w:spacing w:after="552" w:before="60"/>
         <w:sectPr>
           <w:type w:val="continuous"/>
           <w:pgSz w:w="11906" w:h="16838" w:orient="portrait"/>
