@@ -9,7 +9,8 @@ import { zipSync } from "fflate";
 import type { PacoteDoMarkdown } from "../markdown/pacote";
 import { empacotarArquivos } from "../markdown/empacotar";
 import { invoke } from "@tauri-apps/api/core";
-import { desempacotarEscolha, escolhaDeArquivos, EXTENSOES_DA_ESCOLHA, type EscolhaDeObras } from "../trazer/arquivos-soltos";
+import { desempacotarArquivos, desempacotarEscolha, escolhaDeArquivos, EXTENSOES_DA_ESCOLHA, type EscolhaDeObras } from "../trazer/arquivos-soltos";
+import { EXTENSOES_DA_ESCOLHA as EXTENSOES_DA_ESCOLHA_DE_TEXTO, FILTRO_DA_ESCOLHA_DE_TEXTO, TITULO_DA_JANELA_DE_ABRIR } from "../trazer/texto/abrir";
 import { DADOS_DO_FORMATO, EXTENSOES_PARA_TRAZER, FILTRO_DA_ESCOLHA_DE_OBRAS, formatoDoArquivo } from "../trazer/arquivo";
 
 export interface ArquivoNaPasta {
@@ -643,6 +644,42 @@ export const pastaDeEsqueletos: PastaDeEsqueletos = rodandoNoPrograma ? esquelet
 
 /** A biblioteca de referências da pessoa (5e): Documentos\Apud\Biblioteca.apudbiblioteca no programa, a memória do navegador na prévia. */
 export const guardaDaBiblioteca: GuardaDaBiblioteca = rodandoNoPrograma ? bibliotecaNoPrograma : bibliotecaDoNavegador();
+
+/**
+ * "A partir de um arquivo…" (R2d-2, M-6): a janela de escolher o texto (e o que vai com ele: as imagens e o .bib). No programa,
+ * a janela do sistema, com o título e o filtro que dizem o que ela faz; na prévia no navegador, a janela do navegador.
+ */
+export interface ArquivosDeFora {
+  /** Os arquivos escolhidos, ou nulo se a pessoa cancelou. Lança o motivo se um não pôde ser lido. */
+  escolher(): Promise<File[] | null>;
+}
+
+const deForaNoPrograma: ArquivosDeFora = {
+  escolher: async () =>
+    desempacotarArquivos(
+      await chamar<ArrayBuffer>("escolher_arquivos_para_abrir", {
+        titulo: TITULO_DA_JANELA_DE_ABRIR,
+        filtro: FILTRO_DA_ESCOLHA_DE_TEXTO,
+        // A lista dos formatos é só desta interface (trazer/texto/abrir.ts): o Rust recebe as extensões, sem o ponto.
+        extensoes: EXTENSOES_DA_ESCOLHA_DE_TEXTO.split(",").map((e) => e.replace(/^\./, "")),
+      }),
+    ),
+};
+
+const deForaNoNavegador: ArquivosDeFora = {
+  escolher: () =>
+    new Promise<File[] | null>((resolve) => {
+      const campo = document.createElement("input");
+      campo.type = "file";
+      campo.accept = EXTENSOES_DA_ESCOLHA_DE_TEXTO;
+      campo.multiple = true;
+      campo.onchange = () => resolve(campo.files?.length ? Array.from(campo.files) : null);
+      campo.oncancel = () => resolve(null);
+      campo.click();
+    }),
+};
+
+export const arquivosDeFora: ArquivosDeFora = rodandoNoPrograma ? deForaNoPrograma : deForaNoNavegador;
 
 /** Os arquivos de obras (5f-4b): as janelas do Windows no programa, o navegador na prévia. */
 export const arquivosDeObras: ArquivosDeObras = rodandoNoPrograma ? obrasNoPrograma : obrasDoNavegador();

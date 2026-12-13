@@ -672,6 +672,47 @@ pub fn ler_escolha_de_obras(caminhos: &[PathBuf], extensoes: &[String]) -> Resul
         .collect())
 }
 
+/// O maior arquivo que "A partir de um arquivo…" lê: 150 MB (um trabalho com muitas imagens cabe com folga).
+pub const TAMANHO_MAXIMO_DO_ARQUIVO_PARA_ABRIR: u64 = 150 * 1024 * 1024;
+
+/// Quantos arquivos "A partir de um arquivo…" lê de uma vez: o texto e o que vai com ele (as imagens e o .bib).
+pub const ARQUIVOS_PARA_ABRIR_DE_UMA_VEZ: usize = 100;
+
+/// A soma dos arquivos que "A partir de um arquivo…" lê de uma vez: 400 MB.
+pub const SOMA_MAXIMA_DOS_ARQUIVOS_PARA_ABRIR: u64 = 400 * 1024 * 1024;
+
+/// Lê o que a pessoa escolheu em "A partir de um arquivo…" (R2d-2, M-6): o texto e o que vai com ele. A interface diz as
+/// `extensoes` que valem (a lista dos formatos é dela); o que não é de uma delas, o grande demais e o que não abre volta só com o
+/// motivo. Os bytes vão como estão: quem entende o formato é a interface.
+pub fn ler_arquivos_para_abrir(caminhos: &[PathBuf], extensoes: &[String]) -> Result<Vec<ArquivoEscolhido>, String> {
+    if caminhos.len() > ARQUIVOS_PARA_ABRIR_DE_UMA_VEZ {
+        return Err(format!("escolha até {ARQUIVOS_PARA_ABRIR_DE_UMA_VEZ} arquivos de uma vez (foram {})", caminhos.len()));
+    }
+    let soma: u64 = caminhos.iter().filter_map(|c| fs::metadata(c).ok()).map(|m| m.len().min(TAMANHO_MAXIMO_DO_ARQUIVO_PARA_ABRIR)).sum();
+    if soma > SOMA_MAXIMA_DOS_ARQUIVOS_PARA_ABRIR {
+        return Err("esses arquivos somam grande demais para abrir de uma vez: escolha menos arquivos".into());
+    }
+    Ok(caminhos
+        .iter()
+        .map(|c| {
+            let nome = nome_do_arquivo(c);
+            let extensao = c.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+            if !extensoes.contains(&extensao) {
+                let motivo = format!("“{nome}” não é um tipo de arquivo que o Apud abra aqui ({})", extensoes_por_extenso(extensoes));
+                return ArquivoEscolhido { nome, estado: ESCOLHIDO_SEM_ABRIR, dados: motivo.into_bytes() };
+            }
+            match fs::metadata(c) {
+                Err(e) => ArquivoEscolhido { estado: ESCOLHIDO_SEM_ABRIR, dados: format!("não consegui abrir “{nome}”: {}", traduzir(&e)).into_bytes(), nome },
+                Ok(m) if m.len() > TAMANHO_MAXIMO_DO_ARQUIVO_PARA_ABRIR => ArquivoEscolhido { nome, estado: ESCOLHIDO_GRANDE_DEMAIS, dados: vec![] },
+                Ok(_) => match fs::read(c) {
+                    Ok(bytes) => ArquivoEscolhido { nome, estado: ESCOLHIDO_INTEIRO, dados: bytes },
+                    Err(e) => ArquivoEscolhido { estado: ESCOLHIDO_SEM_ABRIR, dados: format!("não consegui abrir “{nome}”: {}", traduzir(&e)).into_bytes(), nome },
+                },
+            }
+        })
+        .collect())
+}
+
 /// Empacota os arquivos escolhidos num bloco só de bytes, que a interface desempacota (src/trazer/arquivos-soltos.ts,
 /// `desempacotarEscolha`): a quantidade (4 bytes), e para cada arquivo o tamanho do nome (4), o nome em UTF-8, o
 /// estado (1), o tamanho dos dados (4) e os dados. Os números são "little endian". Sem arquivos, o bloco é vazio.
@@ -963,6 +1004,29 @@ mod testes {
             saida.extend(*dados);
         }
         saida
+    }
+
+    #[test]
+    fn a_escolha_de_a_partir_de_um_arquivo_le_o_texto_e_o_apoio_e_diz_o_motivo_do_que_nao_le() {
+        let pasta = std::env::temp_dir().join(format!("apud-a-partir-de-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&pasta);
+        fs::create_dir_all(&pasta).unwrap();
+        fs::write(pasta.join("Trabalho.MD"), b"# Ola").unwrap();
+        fs::write(pasta.join("figura.png"), [1, 2, 3]).unwrap();
+        fs::write(pasta.join("planilha.xlsx"), [9]).unwrap();
+        let extensoes: Vec<String> = ["md", "png", "docx"].iter().map(|e| e.to_string()).collect();
+        let caminhos = vec![pasta.join("Trabalho.MD"), pasta.join("figura.png"), pasta.join("planilha.xlsx"), pasta.join("sumiu.docx")];
+        let lidos = ler_arquivos_para_abrir(&caminhos, &extensoes).unwrap();
+        assert_eq!(lidos.len(), 4);
+        assert_eq!((lidos[0].nome.as_str(), lidos[0].estado, lidos[0].dados.as_slice()), ("Trabalho.MD", ESCOLHIDO_INTEIRO, &b"# Ola"[..]));
+        assert_eq!((lidos[1].estado, lidos[1].dados.as_slice()), (ESCOLHIDO_INTEIRO, &[1u8, 2, 3][..]));
+        assert_eq!(lidos[2].estado, ESCOLHIDO_SEM_ABRIR, "uma extensão que a interface não mandou");
+        assert!(String::from_utf8_lossy(&lidos[2].dados).contains("planilha.xlsx"));
+        assert_eq!(lidos[3].estado, ESCOLHIDO_SEM_ABRIR, "um arquivo que não existe");
+        let demais: Vec<PathBuf> = (0..=ARQUIVOS_PARA_ABRIR_DE_UMA_VEZ).map(|i| pasta.join(format!("{i}.png"))).collect();
+        assert!(ler_arquivos_para_abrir(&demais, &extensoes).unwrap_err().contains("até"));
+        assert_eq!(ler_arquivos_para_abrir(&[], &extensoes).unwrap(), vec![]);
+        let _ = fs::remove_dir_all(&pasta);
     }
 
     #[test]

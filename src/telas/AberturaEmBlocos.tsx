@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { lugarDoMenuAltoDemais } from "./menus";
 import { AbelhaDaEspera } from "../marca/Marca";
 import MiniaturaDoPdf from "./MiniaturaDoPdf";
 import { useEspera } from "../marca/espera";
@@ -513,6 +514,28 @@ function MenuDeAdicionar({
   const [tituloDoOutro, setTituloDoOutro] = useState("");
   const [palavrasDoOutro, setPalavrasDoOutro] = useState("");
   const [erroDoOutro, setErroDoOutro] = useState<string | null>(null);
+  // R2d-2 (M-31): o menu mede o espaço que tem em volta (a área que rola ou a janela) e abre para o lado de mais espaço; se não
+  // cabe em nenhum, rola por dentro (só na vertical).
+  const [lugar, setLugar] = useState<{ cima: boolean; alturaMaxima: number | null }>({ cima: false, alturaMaxima: null });
+  useLayoutEffect(() => {
+    const lista = caixa.current?.querySelector<HTMLElement>(".ab-opcoes");
+    const botao = caixa.current?.querySelector<HTMLElement>(".ab-adicionar");
+    if (!aberto || !lista || !botao) return;
+    const alturaMaximaDeAntes = lista.style.maxHeight;
+    lista.style.maxHeight = "";
+    const natural = lista.getBoundingClientRect().height;
+    lista.style.maxHeight = alturaMaximaDeAntes;
+    let topo = 0;
+    let pe = window.innerHeight;
+    for (let a = caixa.current?.parentElement ?? null; a; a = a.parentElement) {
+      if (getComputedStyle(a).overflowY === "visible") continue;
+      const r = a.getBoundingClientRect();
+      topo = Math.max(topo, r.top);
+      pe = Math.min(pe, r.bottom);
+    }
+    const novo = lugarDoMenuAltoDemais(botao.getBoundingClientRect(), natural, { topo, pe });
+    setLugar((antes) => (antes.cima === novo.cima && antes.alturaMaxima === novo.alturaMaxima ? antes : novo));
+  }, [aberto, idiomasAbertos, listasAbertas, outroAberto, opcoes]);
   useEffect(() => {
     if (aberto) return;
     setIdiomasAbertos(false);
@@ -567,7 +590,14 @@ function MenuDeAdicionar({
         <Icone nome="mais" tamanho={15} /> Adicionar à abertura
       </button>
       {aberto && (
-        <div id={id} className="ab-opcoes" role="menu" aria-label="Adicionar à abertura" onKeyDown={andar}>
+        <div
+          id={id}
+          className={`ab-opcoes${lugar.cima ? " ab-opcoes-cima" : ""}`}
+          role="menu"
+          aria-label="Adicionar à abertura"
+          onKeyDown={andar}
+          {...(lugar.alturaMaxima !== null ? { style: { maxHeight: `${lugar.alturaMaxima}px` } } : {})}
+        >
           {opcoes.length === 0 ? (
             <p className="dica ab-opcoes-vazio">Tudo o que o modelo {nomeDaNorma} tem já está na abertura.</p>
           ) : (

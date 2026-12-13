@@ -3288,6 +3288,13 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-12);
   box-shadow: var(--sombra);
+  /* R2d-2 (M-31): que não cabe na tela, rola por dentro (só na vertical); o AberturaEmBlocos põe a altura máxima. */
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+.ab-opcoes.ab-opcoes-cima {
+  top: auto;
+  bottom: 34px;
 }
 .ab-opcao {
   display: flex;
@@ -3428,12 +3435,20 @@ body:has(.janela-da-nota) :is(.menu-arroba, .aviso-citacao, .janelinha-citacao) 
 .campo-da-abertura p:last-child {
   margin-bottom: 0;
 }
+/* R2d-2 (M-32): o texto-guia fica no lugar do campo vazio, na mesma célula do cursor (uma grade de uma célula só), e não flutua
+   com altura zero: numa coluna estreita ele passa a ter duas linhas, e o campo cresce com ele em vez de deixá-lo por cima do que
+   vem abaixo. */
+.campo-da-abertura p.is-editor-empty:first-child {
+  display: grid;
+}
 .campo-da-abertura p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  float: left;
-  height: 0;
+  grid-area: 1 / 1;
   color: var(--tinta-suave);
   pointer-events: none;
+}
+.campo-da-abertura p.is-editor-empty:first-child > br {
+  grid-area: 1 / 1;
 }
 .ab-linha {
   display: flex;
@@ -5865,6 +5880,21 @@ body.arrastando-bloco * {
   font-weight: 400;
   margin-right: 0.5em;
   user-select: none;
+}
+/* R2d-2 (M-32): o título vazio do apêndice ou do anexo mostra o texto-guia depois do rótulo (que o modelo põe), e não por cima dele. */
+.texto > .parte-depois.is-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.texto > .parte-depois.is-empty::before {
+  order: 2;
+  float: none;
+  height: auto;
+}
+.texto > .parte-depois.is-empty[data-titulo-embaixo] {
+  flex-direction: column;
+  align-items: flex-start;
 }
 .texto > .parte-depois[data-titulo-embaixo] .parte-rotulo {
   display: block;

@@ -39,8 +39,8 @@ export class DocxQueNaoAbre extends Error {
   name = "DocxQueNaoAbre";
 }
 
-/** Lê um .docx e entrega a forma comum; `titulo` é o do estilo "Título" ou o das propriedades do arquivo. */
-export function lerDocx(bytes: Uint8Array): { documento: DocumentoDeFora; titulo?: string } {
+/** Lê um .docx e entrega a forma comum; `titulo` é o do estilo "Título" ou o das propriedades do arquivo, e `autores`, o autor das propriedades. */
+export function lerDocx(bytes: Uint8Array): { documento: DocumentoDeFora; titulo?: string; autores?: string[] } {
   let zip;
   try {
     zip = abrirZip(bytes);
@@ -59,8 +59,9 @@ export function lerDocx(bytes: Uint8Array): { documento: DocumentoDeFora; titulo
   const blocos = leitor.corpo(corpo);
   leitor.cabecalhosERodapes();
   const titulo = leitor.tituloDoDocumento ?? pacote.tituloDasPropriedades();
+  const autor = pacote.autorDasPropriedades();
   const obras = leitor.obrasDoWord.obras;
-  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}) };
+  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}), ...(autor ? { autores: [autor] } : {}) };
 }
 
 // ---------------------------------------------------------------------------
@@ -131,6 +132,13 @@ class Pacote {
     const doc = this.xml("docProps/core.xml");
     const titulo = doc?.getElementsByTagName("dc:title")[0]?.textContent?.replace(/\s+/g, " ").trim();
     return titulo || undefined;
+  }
+
+  /** O autor que as propriedades do arquivo declaram (o "Autor" do Word), se declararem (R2d-2, M-6). */
+  autorDasPropriedades(): string | undefined {
+    const doc = this.xml("docProps/core.xml");
+    const autor = doc?.getElementsByTagName("dc:creator")[0]?.textContent?.replace(/\s+/g, " ").trim();
+    return autor || undefined;
   }
 }
 
