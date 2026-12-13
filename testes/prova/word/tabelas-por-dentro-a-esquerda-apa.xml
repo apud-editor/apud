@@ -6255,7 +6255,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="CitacaoLonga"/>
-        <w:spacing w:after="0" w:before="0" w:line="480" w:lineRule="auto"/>
+        <w:spacing w:after="23" w:before="0" w:line="480" w:lineRule="auto"/>
         <w:ind w:left="1134" w:firstLine="0"/>
         <w:jc w:val="left"/>
         <w:rPr>

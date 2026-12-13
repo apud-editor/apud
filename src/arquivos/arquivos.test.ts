@@ -1353,6 +1353,9 @@ describe("o trabalho de teste da versão 37 (14c), de onde parte a conversão da
 // A R0d-1 mudou de propósito duas linhas do código (e o PDF junto): o espaço entre o texto e o filete das notas
 // (a entrelinha do texto inteira, como no Word) e, nos títulos de letra maior (45 a 47), o espaço em cima do título
 // na letra do texto. Os .typ foram regravados, e só essas linhas mudaram.
+// A R0d-5 pôs cada endereço da internet em caixas que não se partem (um pedaço por caixa, entre os pontos em que a
+// APA 7 deixa o endereço partir). Os .typ foram regravados, e só os endereços mudaram (tirando as caixas, o código é
+// o de antes).
 describe("o trabalho de teste da versão 38 (14d-1), no sistema de notas, de onde parte a conversão da 14d-2", () => {
   // Gravado pelo escreverArquivo do Apud da 14d-1 (main em c1a101a, 07/12/2026), antes de a 14d-2 subir
   // a versão: o trabalho de teste da versão 37 com a cópia da ABNT da 14d-1 (como depois de aceitar "o

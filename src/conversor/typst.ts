@@ -108,6 +108,7 @@ import {
 import { alinhamentosPorCelula, chaveDaCelula, juncoesPorCelula, larguraDaTabela, mapaDaGrade, temGradeDaTabela } from "../documento/tabela";
 import { semEspaco } from "../modelos/valores";
 import { enderecoQueAbre } from "../documento/texto-limpo";
+import { enderecosNoTexto, pontosDeQuebra } from "./enderecos";
 import { emPontos, formaResolvida, LINHA_SIMPLES, mesmaMedida, type FormaResolvida, type Medida } from "../forma";
 import { espacosDosParagrafos as espacosDaForma, formaDoParagrafo, mesmaFormaDoParagrafo, type FormaDoParagrafo } from "../forma/texto";
 import { NIVEIS, type FormaDoNivel } from "../forma/titulos";
@@ -1876,7 +1877,74 @@ function formaDaLista(recuoDoEstilo: boolean, m: Medidas): string[] {
  * as dos campos da obra; sobravam as da referência escrita à mão.
  */
 export function referenciaParaTypst(ref: ReferenciaPronta): string {
-  return `block(par[${ref.pedacos.map(pedacoDaListaParaTypst).join("")}])`;
+  return `block(par[${pedacosDaListaParaTypst(ref.pedacos)}])`;
+}
+
+/** Os pedaços de uma referência (ou de uma nota montada), com os endereços em caixas que não se partem (R0d-5). */
+function pedacosDaListaParaTypst(pedacos: PedacoDaLista[], escrito: (p: PedacoDaLista) => string | undefined = () => undefined): string {
+  const feitos = comEnderecos(
+    pedacos.map((p) => p.texto),
+    pedacos.map((p) => !!enderecoQueAbre(p.endereco)),
+    comAspasDoTypst,
+  );
+  return pedacos.map((p, k) => escrito(p) ?? `${feitos[k].antes}${pedacoDaListaParaTypst(p, feitos[k].conteudo)}`).join("");
+}
+
+/** Um pedaço de endereço mais longo que isto vai sem caixa: numa coluna estreita, ele pode não caber numa linha. */
+const MAIS_LONGO_NUMA_CAIXA = 35;
+
+/**
+ * Os textos (os pedaços de uma referência, ou o texto de um trecho) com os endereços da internet em caixas
+ * (R0d-5; enderecos.ts): uma caixa por pedaço entre dois pontos em que a APA 7 deixa o endereço partir, e o Typst
+ * só parte entre as caixas. Um endereço é o pedaço com link (`ligados`: o pedaço inteiro, também o DOI sem o
+ * "https://doi.org/") ou o que o texto mostra começando por "http://", "https://" ou "www."; os pedaços vizinhos se
+ * juntam, e o endereço que começa num pedaço e acaba no seguinte (o "https://doi.org/" em texto e o resto no link)
+ * leva, na emenda que não é um ponto de quebra, o "word joiner" (U+2060), que o Typst não parte e o PDF não mostra.
+ * Sem endereço, cada texto sai como `escrever` o escreve, como antes.
+ */
+function comEnderecos(textos: string[], ligados: boolean[], escrever: (s: string) => string): { antes: string; conteudo: string }[] {
+  const tudo = textos.join("");
+  const faixas: [number, number][] = [...enderecosNoTexto(tudo)];
+  let pos = 0;
+  textos.forEach((t, k) => {
+    if (ligados[k] && t) faixas.push([pos, pos + t.length]);
+    pos += t.length;
+  });
+  if (!faixas.length) return textos.map((t) => ({ antes: "", conteudo: escrever(t) }));
+  // As faixas que se tocam ou se cobrem viram uma só (o "https://doi.org/" e o link que vem colado nele).
+  faixas.sort((a, b) => a[0] - b[0]);
+  const juntas: [number, number][] = [];
+  for (const f of faixas) {
+    const ultima = juntas[juntas.length - 1];
+    if (ultima && f[0] <= ultima[1]) ultima[1] = Math.max(ultima[1], f[1]);
+    else juntas.push([f[0], f[1]]);
+  }
+  const quebras = new Set(juntas.flatMap(([de, ate]) => pontosDeQuebra(tudo.slice(de, ate)).map((i) => de + i)));
+  const faixaEm = (i: number) => juntas.find(([de, ate]) => de <= i && i < ate);
+  pos = 0;
+  return textos.map((t) => {
+    const de = pos;
+    const ate = (pos += t.length);
+    if (!t) return { antes: "", conteudo: escrever(t) };
+    // Onde o texto deste pedaço se corta: o começo e o fim de cada endereço e os pontos de quebra dentro dele.
+    const cortes = [...new Set([de, ...juntas.flat(), ...quebras, ate])].filter((i) => i >= de && i <= ate).sort((a, b) => a - b);
+    let conteudo = "";
+    let solto = "";
+    for (let k = 0; k < cortes.length - 1; k++) {
+      const pedaco = tudo.slice(cortes[k], cortes[k + 1]);
+      if (!faixaEm(cortes[k])) {
+        solto += pedaco;
+        continue;
+      }
+      if (solto) conteudo += escrever(solto);
+      solto = "";
+      conteudo += pedaco.length > MAIS_LONGO_NUMA_CAIXA ? escrever(pedaco) : `#box[${escrever(pedaco)}]`;
+    }
+    if (solto) conteudo += escrever(solto);
+    const faixa = faixaEm(de);
+    const emenda = !!faixa && faixa[0] < de && !quebras.has(de);
+    return { antes: emenda ? "#sym.wj" : "", conteudo };
+  });
 }
 
 /** Um texto do Typst (#"…") com cada aspa reta no lugar de uma aspa do Typst, que o Typst curva como no texto. */
@@ -1891,8 +1959,8 @@ function comAspasDoTypst(s: string): string {
 }
 
 /** Um pedaço da referência, com as marcas na mesma ordem em que o Typst as punha. */
-function pedacoDaListaParaTypst(p: PedacoDaLista): string {
-  let c = comAspasDoTypst(p.texto);
+function pedacoDaListaParaTypst(p: PedacoDaLista, conteudo = comAspasDoTypst(p.texto)): string {
+  let c = conteudo;
   // Só http, https e mailto viram link (R0c-1): outro começo (como "javascript:") sai como texto.
   const endereco = enderecoQueAbre(p.endereco);
   if (endereco) c = `#link(${texto(endereco)})[${c}]`;
@@ -2736,12 +2804,10 @@ function numeroDeOutraNota(n: number, e: Escrita): PedacoDaLista {
 }
 
 function conteudoParaTypst(pedacos: PedacoDaLista[]): string {
-  return pedacos
-    .map((p) => {
-      const n = NUMEROS_QUE_O_TYPST_CONTA.get(p);
-      return n !== undefined ? `#context counter(footnote).at(<${etiquetaDaNota(n)}>).first()` : pedacoDaListaParaTypst(p);
-    })
-    .join("");
+  return pedacosDaListaParaTypst(pedacos, (p) => {
+    const n = NUMEROS_QUE_O_TYPST_CONTA.get(p);
+    return n !== undefined ? `#context counter(footnote).at(<${etiquetaDaNota(n)}>).first()` : undefined;
+  });
 }
 
 /** A etiqueta de uma nota (14d-2), pelo número do motor: a das notas da pessoa e a das do Apud. */
@@ -2773,7 +2839,8 @@ function notaParaTypst(numero: number, conteudo: string, e: Escrita, extra: { pr
 
 /** Um pedaço de texto com as marcas (sobrescrito, itálico, negrito). */
 function textoComMarcas(t: TrechoDeTexto): string {
-  let s = escaparTexto(t.texto);
+  // O endereço escrito no texto ou na nota, em caixas que não se partem (R0d-5).
+  let s = comEnderecos([t.texto], [false], escaparTexto)[0].conteudo;
   const m = t.marcas ?? [];
   if (m.includes("sobrescrito")) s = `#super[${s}]`;
   if (m.includes("italico")) s = `#emph[${s}]`;

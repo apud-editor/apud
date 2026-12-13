@@ -19,6 +19,10 @@
 //   do número automático (`w:footnoteRef`).
 // - (6b-1c) O sumário como o do PDF (sumario.ts).
 // - (6b-2a) As listas de ilustrações e de tabelas como as do PDF (listas.ts).
+// - (R0d-5) A lista dos títulos sem o "comece em 1" (`w:lvlOverride` com
+//   `w:startOverride`), que a biblioteca escreve em todo `w:num`: com ele e um
+//   título numerado com quebra de página antes, o Word recomeçava a numeração
+//   dos títulos no meio do trabalho. As listas das alíneas ficam com o delas.
 // - (R0c-6) Por último, em todas as partes de texto do arquivo, os caracteres
 //   que o XML não aceita (os de controle, o U+FFFE): com um deles, o Word diz
 //   que o arquivo está estragado. A entrada já os tira (R0c-1); este filtro
@@ -122,6 +126,25 @@ export function comAsMarcasNasNotas(xml: string, ids: string[], marcas: string[]
   });
 }
 
+/**
+ * (R0d-5) A lista dos títulos (o `w:num` cuja lista abstrata tem os estilos de título, Heading1 a Heading5) sem os
+ * `w:lvlOverride`. Os títulos contam do começo ao fim do trabalho e nunca recomeçam; o nível 1 começa em 1 pela
+ * própria lista abstrata (`w:start`).
+ */
+export function comOsTitulosSemRecomecar(xml: string): string {
+  const abstratas = new Set(
+    [...xml.matchAll(/<w:abstractNum\b[^>]*w:abstractNumId="(\d+)"[^>]*>([\s\S]*?)<\/w:abstractNum>/g)]
+      .filter((m) => /<w:pStyle w:val="Heading1"\/>/.test(m[2]))
+      .map((m) => m[1]),
+  );
+  if (!abstratas.size) return xml;
+  return xml.replace(/(<w:num\b[^>]*>)([\s\S]*?)(<\/w:num>)/g, (inteira, abre: string, corpo: string, fecha: string) => {
+    const abstrata = corpo.match(/<w:abstractNumId w:val="(\d+)"\/>/)?.[1];
+    if (!abstrata || !abstratas.has(abstrata)) return inteira;
+    return `${abre}${corpo.replace(/<w:lvlOverride\b[^>]*>[\s\S]*?<\/w:lvlOverride>|<w:lvlOverride\b[^>]*\/>/g, "")}${fecha}`;
+  });
+}
+
 /** O .docx pronto, com o filete das notas, o lugar das notas de fim, as margens espelhadas, o sumário e as listas arrumados. */
 export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras: { semNotasDeFim?: number[]; marcas?: string[]; itens?: ItemDaLista[] } = {}): Uint8Array {
   const arquivos = unzipSync(bytes);
@@ -133,6 +156,7 @@ export function depoisDeMontar(bytes: Uint8Array, forma: FormaResolvida, extras:
   trocar("word/endnotes.xml", (xml) => comOsSeparadores(xml, "endnote", PARAGRAFO_VAZIO));
   if (forma.notas.lugar !== "pe") trocar("word/settings.xml", comAsNotasDeFim);
   if (forma.pagina.impressa.invertidasNoVerso) trocar("word/settings.xml", comAsMargensEspelhadas);
+  trocar("word/numbering.xml", comOsTitulosSemRecomecar);
   trocar("word/document.xml", (xml) => comAsListasArrumadas(xml, forma, extras.itens ?? []));
   trocar("word/document.xml", (xml) => comOSumarioArrumado(xml, forma));
   if (extras.semNotasDeFim?.length) trocar("word/document.xml", (xml) => comNotasDeFimAdiante(xml, extras.semNotasDeFim!));

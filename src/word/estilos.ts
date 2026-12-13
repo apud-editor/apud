@@ -15,7 +15,7 @@ import { alturaDaLinhaSimplesEmPontos, espacoEmPontos } from "../forma/texto";
 import type { FormaDoNivel } from "../forma/titulos";
 import type { NivelDeTitulo, TamanhoDoEspaco } from "../documento/modelo";
 import { idiomaDoApud } from "../modelos/idiomas";
-import { alinhamento, entrelinha, meiosPontos, twips, twipsDeCm, twipsDePontos } from "./medidas";
+import { alinhamento, entrelinha, faltaEmbaixoDaCitacao, meiosPontos, twips, twipsDeCm, twipsDePontos } from "./medidas";
 
 /** O nome do estilo dos títulos sem número que entram no sumário (o campo Sumário os procura por ele; 6b-1c). */
 export const NOME_DO_TITULO_SEM_NUMERO = "Título sem número";
@@ -267,7 +267,8 @@ export function estilosDoWord(forma: FormaResolvida, idioma: string | undefined,
         paragraph: {
           ...(c.alinhamento ? { alignment: alinhamento(c.alinhamento) } : {}),
           indent: { left: twips(c.recuo), firstLine: 0 },
-          spacing: { before: espacoEmTwips(c.espacoAntes, forma), after: espacoEmTwips(c.espacoDepois, forma), ...entrelinha(c.entrelinha) },
+          // Embaixo, o que o PDF põe e a última linha da citação não deixa (R0d-5).
+          spacing: { before: espacoEmTwips(c.espacoAntes, forma), after: Math.max(0, espacoEmTwips(c.espacoDepois, forma) + faltaEmbaixoDaCitacao(forma, c)), ...entrelinha(c.entrelinha) },
           // Os parágrafos da mesma citação não levam o espaço de fora entre eles.
           contextualSpacing: true,
         },

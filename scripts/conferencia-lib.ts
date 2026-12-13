@@ -109,6 +109,9 @@ export function textoDoPdf(codigo: string): string {
   // A citação longa: o bloco com recuo.
   s = s.replace(/#block\([^\n]*\[\n(?:#set [^\n]*\n)*([\s\S]*?)\n\]\)/g, (_, dentro: string) => dentro.split("\n").map((l) => `> ${l}`).join("\n"));
   s = s.replace(/#metadata\("[^"]*"\)/g, "");
+  // R0d-5: o endereço vai em caixas que não se partem, e a emenda de um endereço em dois pedaços leva o "word joiner";
+  // nada disso muda o texto.
+  s = s.replace(/#sym\.wj/g, "").replace(/#box\[((?:\\.|[^\]\\])*)\]/g, "$1");
   // Os títulos do texto e o endereço (6c, para comparar com o Word): "== Introdução ==" e o endereço como se lê.
   s = s.replace(/^#pagebreak\(weak: true\)$/gm, "");
   s = s.replace(/^#heading\(level: \d+(?:, [^\[\n]*)?\)\[(.*)\]$/gm, "== $1 ==");

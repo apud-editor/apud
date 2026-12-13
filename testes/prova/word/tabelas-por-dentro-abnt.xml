@@ -7903,7 +7903,7 @@
     <w:p>
       <w:pPr>
         <w:pStyle w:val="CitacaoLonga"/>
-        <w:spacing w:after="0" w:before="0" w:line="240" w:lineRule="auto"/>
+        <w:spacing w:after="138" w:before="0" w:line="240" w:lineRule="auto"/>
         <w:ind w:left="1134" w:firstLine="0"/>
         <w:jc w:val="left"/>
         <w:rPr>
@@ -9471,7 +9471,7 @@
     <w:next w:val="Normal"/>
     <w:qFormat/>
     <w:pPr>
-      <w:spacing w:after="414" w:before="414" w:line="240" w:lineRule="auto"/>
+      <w:spacing w:after="552" w:before="414" w:line="240" w:lineRule="auto"/>
       <w:ind w:left="2268" w:firstLine="0"/>
       <w:contextualSpacing/>
     </w:pPr>
@@ -10232,21 +10232,6 @@
   </w:num>
   <w:num w:numId="5">
     <w:abstractNumId w:val="2"/>
-    <w:lvlOverride w:ilvl="0">
-      <w:startOverride w:val="1"/>
-    </w:lvlOverride>
-    <w:lvlOverride w:ilvl="1">
-      <w:startOverride w:val="1"/>
-    </w:lvlOverride>
-    <w:lvlOverride w:ilvl="2">
-      <w:startOverride w:val="1"/>
-    </w:lvlOverride>
-    <w:lvlOverride w:ilvl="3">
-      <w:startOverride w:val="1"/>
-    </w:lvlOverride>
-    <w:lvlOverride w:ilvl="4">
-      <w:startOverride w:val="1"/>
-    </w:lvlOverride>
   </w:num>
 </w:numbering>
 <!-- word/footnotes.xml -->

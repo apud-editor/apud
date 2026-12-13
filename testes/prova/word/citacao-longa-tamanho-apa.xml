@@ -1753,7 +1753,7 @@
     <w:next w:val="Normal"/>
     <w:qFormat/>
     <w:pPr>
-      <w:spacing w:after="0" w:before="0" w:line="480" w:lineRule="auto"/>
+      <w:spacing w:after="46" w:before="0" w:line="480" w:lineRule="auto"/>
       <w:ind w:left="720" w:firstLine="0"/>
       <w:contextualSpacing/>
     </w:pPr>

@@ -146,6 +146,7 @@ import {
 import {
   alinhamento,
   entrelinha,
+  faltaEmbaixoDaCitacao,
   meiosPontos,
   twips,
   twipsDeCm,
@@ -1254,7 +1255,7 @@ function montar(
                 ? { before: espacoEmTwips(c.espacoAntes, forma) }
                 : {}),
               ...(ultimo
-                ? { after: espacoEmTwips(c.espacoDepois, forma) }
+                ? { after: Math.max(0, espacoEmTwips(c.espacoDepois, forma) + faltaEmbaixoDaCitacao(forma, c)) }
                 : {}),
             },
           }
