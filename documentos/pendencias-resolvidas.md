@@ -562,6 +562,11 @@ Os números são os do roteiro de teste da V2 (12/12/2026). O detalhe está em `
 - **(84) O "*" do segundo autor normal no Word:** a chamada repetida da afiliação é um campo completo, com a instrução e o resultado em sobrescrito e `\* CHARFORMAT` (`campoQueGuardaAForma`), para o sobrescrito ficar quando o Word atualiza os campos. Os outros campos com forma (o "ref.", o número da figura e da tabela, o sumário e o título da seção no cabeçalho) não precisaram mudar. O Francisco confere no Word (item da R0d-1 em "A conferir no Windows").
 
 
+## Resolvidas na R0d-3, os arquivos que entram (13/12/2026)
+Os números são os do roteiro de teste da V2 (12/12/2026). O detalhe está em `documentos/estado/R0d-3.md`.
+- **(8) Um .txt do Word, com um parágrafo por linha e uma nota no fim, virava um parágrafo só:** as linhas em branco em volta da linha de traços da nota faziam a regra "linhas em branco separam os parágrafos" valer para o arquivo curto inteiro. O Apud decide olhando só o corpo, antes da linha de traços, e a linha de traços sai do texto. A conferência e o trabalho saem dos mesmos blocos. O exemplo, escrito à mão no jeito descrito, está em `testes/colar/word-texto-sem-formatacao.txt`; o Francisco confere com o .txt do Word dele (item 52 de "A conferir no Windows").
+- **(12) O Markdown de ida e volta criava um parágrafo "Tabela 1" solto:** o leitor reconhece o rótulo sozinho ("Tabela 1", "Quadro 2", "Figura 3") colado numa tabela ou figura sem título e o sugere na conferência como o rótulo dela (desmarcada, como toda sugestão); marcada, o parágrafo sai e a tabela volta como estava. O Markdown exportado não mudou, para o número valer nas referências cruzadas.
+
 ## Resolvidas na R0d-4, as telas pequenas (13/12/2026)
 Os números são os do roteiro de teste da V2 (12/12/2026). O detalhe está em `documentos/estado/R0d-4.md`.
 - **(32) O menu ⋯ de uma obra perto do pé da gaveta, cortado:** o `MenuSuspenso` mede o espaço até a borda da área que rola (ou da janela) e abre para cima quando não cabe embaixo e há mais espaço em cima. Vale para todos os ⋯.
