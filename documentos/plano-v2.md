@@ -1030,8 +1030,10 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
 
         | Rodada | Parte | Parte |
         | --- | --- | --- |
-        | 1 | R0d-1, o Word do marco | R0d-2, o colar (Opus): **feita em 13/12/2026** (documentos/estado/R0d-2.md) |
+        | 1 | R0d-1, o Word do marco (Opus): **feita em 13/12/2026** (documentos/estado/R0d-1.md) | R0d-2, o colar (Opus): **feita em 13/12/2026** (documentos/estado/R0d-2.md) |
         | 2 | R0d-3 | R0d-4 |
+
+        **A R0d-1, o Word do marco:** a revista APA saía com 40 páginas no Word e 39 no PDF (88 e 105). A causa, medida com o paginador: na página com nota de rodapé, o Word deixa entre a última linha e o filete o espaço da entrelinha que fica embaixo de cada linha, e o PDF não contava esse espaço. O PDF passou a deixá-lo (o filete desce 0,9 pt na ABNT e 7,8 pt na APA); no caminho, o espaço em cima do título de letra maior vai na letra do texto (no PDF) e o Word soma embaixo da figura o espaço que o PDF põe. A revista sai com 40 páginas nos dois, e os títulos dos três trabalhos do marco e dos exemplos caem nas mesmas páginas; só o PDF da revista mudou de página. O "*" do segundo autor da mesma afiliação (84) virou um campo completo com `\* CHARFORMAT`, para o sobrescrito ficar quando o Word atualiza os campos. Nada mudou no formato dos arquivos.
 
         **A R0d-2, o colar:** o Editar › Colar faz o mesmo que o Ctrl+V também com o trecho do próprio Apud (com citação e nota): o menu entrega ao editor um evento de colar com o HTML e o texto lidos, em vez do `pasteHTML`, e confere o resultado; se nada entrou, aparece o aviso "Use Ctrl+V", nunca um colar mudo (90; no Chrome o colar já funcionava, e a causa no WebView2 não foi vista daqui). No colar só o texto de um trecho do Word com nota, a marca que o Word deixa no lugar do número sai, só onde o HTML mostra uma nota, sem juntar palavras: "uma nota. Linha um" (16). O Ctrl+Shift+V do navegador só traz o texto simples; quando há um espaço antes de uma pontuação, o Apud lê o HTML da área de transferência, como o menu.
 18. **O marco:** o artigo APA, o TCC ABNT e o trabalho em Vancouver, escritos no Apud e entregues em .docx.
