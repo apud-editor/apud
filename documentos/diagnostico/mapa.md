@@ -215,7 +215,7 @@ Cada causa é uma raiz que aparece em vários caminhos. Resolver a causa resolve
   - no resumo, a mesma citação estragada aparece em duas linhas.
 - **Fere:** 8, 9.
 - **Quem viu:** o Claude no navegador; o Claude no Windows (o filtro).
-- **Causa comum:** —. O filtro, causa provável a conferir no código: o Painel escolhe o arquivo por um campo de arquivo da página, e não pela janela do sistema que as obras usam (`escolher_obras`, `src-tauri/src/lib.rs`).
+- **Causa comum:** —. O filtro, causa provável: o Painel escolhe o arquivo por um campo de arquivo da página (`escolherArquivos`, `src/editor/imagens.ts`), e não pela janela do sistema que as obras usam (`escolher_obras`, `src-tauri/src/lib.rs`); lido no código, não testado.
 - **Peso proposto:** baixo.
 - **Vai para:** correção pequena antes da etapa 3.
 
@@ -874,7 +874,7 @@ A lista das duas partes e da passada no Windows, junta. É o que a etapa 3 não 
 
 ## 5. A acessibilidade
 
-**O que está bem:** o axe-core não achou nada no Painel, nos Modelos, no assistente, na janela de configurações, no Exportar, na lista do "@", na janela "Editar citação" nem na Abertura, nos dois temas. O contraste do texto passa em todo lugar que o axe confere, inclusive no tema escuro. Os botões só com ícone têm nome; as janelas, os menus e os grupos de escolha têm papel e nome; as janelas prendem o Tab; o foco é sempre visível no Painel.
+**O que está bem:** o axe-core não achou nada no Painel, na Biblioteca, nos Modelos, no assistente, no Exportar, no ⚙, na lista do "@", na janela "Editar citação" nem na Abertura, nos dois temas. O contraste do texto passa em quase todo lugar que o axe confere (a exceção é o "padrão" das configurações, no tema claro: M-41), e em todos no tema escuro. Os botões só com ícone têm nome; as janelas, os menus e os grupos de escolha têm papel e nome; as janelas prendem o Tab; o foco é sempre visível no Painel.
 
 **Os problemas, juntos e sem repetição.** Nove já estão num item dos caminhos; os outros ganham um item aqui (M-69 a M-77).
 
@@ -985,7 +985,7 @@ A lista das duas partes e da passada no Windows, junta. É o que a etapa 3 não 
 - **Abertura:** possível, mas longo (107 paradas até o texto com ela aberta), e "Tirar da abertura" perde o foco.
 - **Configurar:** o bloco, não: o atalho abre o ⚙, mas não se chega a ele (M-39). A janela de configurações, sim.
 - **Trazer e levar obras:** possível; a lista da Biblioteca são dois Tabs por obra, e a confirmação de apagar perde o foco.
-- **Exportar:** possível, do começo ao fim.
+- **Exportar:** possível: o Alt+X abre a janela, e ela prende o Tab.
 - **Organizar:** possível; as listas não andam pelas setas.
 
 **Não visto por ninguém:** um leitor de tela de verdade (o Narrador ou o NVDA) e o movimento reduzido (seção 8).
