@@ -38,7 +38,7 @@ export class OdtQueNaoAbre extends Error {
 const NAO_ABRE = "não é um documento do LibreOffice (.odt): o arquivo está estragado, tem senha ou é de outro tipo";
 
 /** Lê um .odt e entrega a forma comum; `titulo` é o do estilo "Título" ou o das propriedades do arquivo. */
-export function lerOdt(bytes: Uint8Array): { documento: DocumentoDeFora; titulo?: string } {
+export function lerOdt(bytes: Uint8Array): { documento: DocumentoDeFora; titulo?: string; autores?: string[] } {
   let zip;
   try {
     zip = abrirZip(bytes);
@@ -63,8 +63,11 @@ export function lerOdt(bytes: Uint8Array): { documento: DocumentoDeFora; titulo?
   const meta = xml(arquivos["meta.xml"]);
   const dasPropriedades = meta?.getElementsByTagNameNS(NS.dc, "title")[0]?.textContent?.replace(/\s+/g, " ").trim();
   const titulo = leitor.tituloDoDocumento ?? (dasPropriedades || undefined);
+  // O autor das propriedades: o "Autor" (dc:creator) ou, sem ele, o criador do arquivo (R2d-2, M-6).
+  const limpo = (el: Element | undefined) => el?.textContent?.replace(/\s+/g, " ").trim() || undefined;
+  const autor = limpo(meta?.getElementsByTagNameNS(NS.dc, "creator")[0]) ?? limpo(meta?.getElementsByTagName("meta:initial-creator")[0]);
   const obras = leitor.obrasDoZotero.obras;
-  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}) };
+  return { documento: { blocos, avisos: [...leitor.avisos, ...avisoDosGrandes(zip.grandes, "Arquivos grandes demais do documento")], ...(obras.length ? { obras } : {}) }, ...(titulo ? { titulo } : {}), ...(autor ? { autores: [autor] } : {}) };
 }
 
 // ---------------------------------------------------------------------------

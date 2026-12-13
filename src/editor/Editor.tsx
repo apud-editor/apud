@@ -35,6 +35,7 @@ import JanelinhaDoTermo from "./JanelinhaDoTermo";
 import BarraDaIlustracao from "./BarraDaIlustracao";
 import BarraDoIndice from "./BarraDoIndice";
 import BarrasDoBloco from "./BarrasDoBloco";
+import { alinhamentoAoIrAoBloco } from "./ir-ao-titulo-da-estrutura";
 import JanelaDasRemissivas from "./JanelaDasRemissivas";
 import { marcarTermo, termosDoTexto, tirarTermo, trechoDoTermo } from "./termo-do-indice";
 import { ehAtalhoDoIdioma, ehAtalhoDoTermo } from "../telas/atalhos";
@@ -1208,8 +1209,10 @@ function Estrutura({ blocos, editor, aparencia, titulos: doTrabalho, aoEsconder 
     let pos = 0;
     for (let i = 0; i < indice; i++) pos += doc.child(i).nodeSize;
     const dom = editor.view.nodeDOM(pos) as HTMLElement | null;
-    dom?.scrollIntoView?.({ behavior: "smooth", block: "center" });
-    editor.chain().focus().setTextSelection(pos + 1).run();
+    // Um bloco mais alto que a folha (a lista de referências) começa no alto, pelo título, e o cursor não o arrasta para o fim (M-27).
+    const alinhar = alinhamentoAoIrAoBloco(dom?.getBoundingClientRect?.().height ?? 0, editor.view.dom.closest(".folha")?.getBoundingClientRect?.().height ?? Infinity);
+    dom?.scrollIntoView?.({ behavior: "smooth", block: alinhar.bloco });
+    editor.chain().focus(undefined, { scrollIntoView: alinhar.rolarAoCursor }).setTextSelection(pos + 1).run();
   };
 
   return (

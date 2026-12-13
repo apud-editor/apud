@@ -472,3 +472,22 @@ export function abreParaCima(botao: { top: number; bottom: number }, alturaDaLis
   const emCima = botao.top - limite.topo - 4;
   return emCima > embaixo;
 }
+
+/**
+ * Para o menu que pode ser mais alto que o espaço (o "Adicionar à abertura", R2d-2, M-31): para que lado abre e a altura máxima
+ * que cabe desse lado. Se a lista cabe embaixo ou em cima, não precisa de máximo (`null`); se não cabe em nenhum, abre do lado
+ * que tem mais espaço e rola por dentro (só na vertical).
+ */
+export function lugarDoMenuAltoDemais(
+  botao: { top: number; bottom: number },
+  alturaDaLista: number,
+  limite: { topo: number; pe: number },
+  folga = 8,
+): { cima: boolean; alturaMaxima: number | null } {
+  const embaixo = limite.pe - botao.bottom - folga;
+  const emCima = botao.top - limite.topo - folga;
+  if (alturaDaLista <= embaixo) return { cima: false, alturaMaxima: null };
+  if (alturaDaLista <= emCima) return { cima: true, alturaMaxima: null };
+  const cima = emCima > embaixo;
+  return { cima, alturaMaxima: Math.max(0, Math.floor(cima ? emCima : embaixo)) };
+}

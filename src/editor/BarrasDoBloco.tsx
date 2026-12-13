@@ -2,13 +2,27 @@
 // a borda do texto), de onde as barras caem sem empurrar nada: o texto não pula ao entrar e sair de uma tabela. Vazio, ele tem
 // altura zero. Quando uma barra aparece e cobre a linha do cursor, a folha rola o pouco que for preciso.
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import { quantoDescerOTexto } from "./barras-do-bloco";
 
 /** Vai dentro do `.colunas`, junto da Estrutura e da folha do texto (a folha é a irmã `.folha`). */
 export default function BarrasDoBloco({ editor, children }: { editor: Editor | null; children: ReactNode }) {
   const raiz = useRef<HTMLDivElement>(null);
+  // A seleção do editor sobrevive quando o foco sai do texto. Com o foco na Abertura (ou em outra peça da folha que não é o
+  // texto), a barra do bloco que ficou selecionado sairia de cima dela e do clique dela (R2d-2, M-14).
+  const [foraDoTexto, setForaDoTexto] = useState(false);
+
+  useEffect(() => {
+    const folha = raiz.current?.parentElement?.querySelector<HTMLElement>(":scope > .folha");
+    if (!folha || !editor) return;
+    const olhar = (ev: FocusEvent) => {
+      const alvo = ev.target;
+      setForaDoTexto(alvo instanceof Node && folha.contains(alvo) && !editor.view.dom.contains(alvo));
+    };
+    document.addEventListener("focusin", olhar);
+    return () => document.removeEventListener("focusin", olhar);
+  }, [editor]);
 
   useEffect(() => {
     const el = raiz.current;
@@ -44,7 +58,7 @@ export default function BarrasDoBloco({ editor, children }: { editor: Editor | n
   }, [editor]);
 
   return (
-    <div className="contexto-flutuante" ref={raiz}>
+    <div className="contexto-flutuante" ref={raiz} hidden={foraDoTexto}>
       {children}
     </div>
   );

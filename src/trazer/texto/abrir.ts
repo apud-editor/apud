@@ -26,6 +26,8 @@ export interface LeituraDoArquivo {
   documento: DocumentoDeFora;
   /** O título que o arquivo declara, se declarar. */
   titulo?: string;
+  /** O autor que o arquivo declara, se declarar (as propriedades do .docx e do .odt). */
+  autores?: string[];
 }
 
 export interface FormatoParaAbrir {
@@ -107,6 +109,12 @@ export const EXTENSOES_DE_APOIO = ".bib,.png,.jpg,.jpeg,.gif,.webp,.svg";
 /** O que a janela "Abrir" aceita quando a pessoa pode escolher o texto e o que vai com ele. */
 export const EXTENSOES_DA_ESCOLHA = `${EXTENSOES_PARA_ABRIR},${EXTENSOES_DE_APOIO}`;
 
+/** O título da janela do sistema de "A partir de um arquivo…" (o Rust a abre; R2d-2, M-6). */
+export const TITULO_DA_JANELA_DE_ABRIR = "A partir de um arquivo";
+
+/** O nome do filtro dessa janela: os formatos que o Apud abre (a primeira extensão de cada um) e o que vai com o texto. */
+export const FILTRO_DA_ESCOLHA_DE_TEXTO = `Textos (${FORMATOS_PARA_ABRIR.map((f) => f.extensoes[0]).join(", ")}), imagens e .bib`;
+
 /**
  * Da escolha de vários arquivos, o texto principal (o único de um formato que o Apud abre) e o resto, que é apoio.
  * Devolve o motivo, em português, quando a escolha não serve: sem texto, ou com mais de um.
@@ -152,11 +160,13 @@ export async function abrirArquivo(nome: string, bytes: Uint8Array, opcoes: Opco
   if (!bytes.length) return { erro: `“${nome}” está vazio.` };
   const lido = await formato.ler(bytes, { nome, apoio: opcoes.apoio ?? [] });
   if ("erro" in lido) return lido;
-  const { documento, titulo } = lido;
+  const { documento, titulo, autores } = lido;
   const traduzido = await traduzir(documento, { prepararImagem: opcoes.prepararImagem });
   if (!traduzido.blocos.length) return { erro: `Não achei texto em “${nome}”.` };
   // 16f: o que o arquivo não marcou (o sumário escrito, o resumo com rótulo, os títulos feitos à mão, as citações escritas).
   const trazido = reconhecer(traduzido, { titulo, obras: documento.obras?.map((o) => o.referencia), biblioteca: opcoes.biblioteca });
+  // O autor das propriedades do arquivo preenche o assistente; o que o texto diz ("Autora: …") vale mais (R2d-2, M-6).
+  if (autores?.length && !trazido.dados?.autores?.length) trazido.dados = { ...trazido.dados, autores };
   return { nome, trazido, titulo: (titulo && titulo.trim()) || tituloDoNome(nome) };
 }
 

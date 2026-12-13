@@ -12,6 +12,7 @@ import type { Editor as EditorTipTap } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
 import { destacar } from "./destaque";
 import { alturaDaLinha, ficaNoMesmoLugar, lacunaDaSoltura, moverBloco, type Faixa } from "./mover";
+import { medidorDaRolagem, velocidadeDaRolagem } from "./rolagem-ao-arrastar";
 
 /** O que a tela desenha durante o arrastar. */
 export interface Arrasto {
@@ -23,8 +24,6 @@ export interface Arrasto {
 
 /** Quanto o mouse precisa andar (em px) para um clique na alça virar arrastar. */
 const LIMIAR = 4;
-/** A faixa, junto da borda da folha, em que ela rola sozinha. */
-const BORDA_DA_ROLAGEM = 48;
 
 /** O espaço de cada bloco do topo na tela (na medida do mouse). Um bloco sem desenho ocupa um ponto só. */
 export function faixasDosBlocos(editor: EditorTipTap): Faixa[] {
@@ -88,12 +87,11 @@ export function useArrastar(editor: EditorTipTap, folha: RefObject<HTMLElement |
         });
       };
 
-      // Perto da borda, a folha rola sozinha (mais depressa quanto mais perto) e a linha acompanha.
-      const rolar = () => {
+      // Perto da borda, a folha rola sozinha (mais depressa quanto mais perto, até um teto: R2d-2, M-12) e a linha acompanha.
+      const medidor = medidorDaRolagem();
+      const rolar = (agora: number) => {
         const r = el.getBoundingClientRect();
-        let passo = 0;
-        if (y < r.top + BORDA_DA_ROLAGEM) passo = -Math.ceil((r.top + BORDA_DA_ROLAGEM - y) / 4);
-        else if (y > r.bottom - BORDA_DA_ROLAGEM) passo = Math.ceil((y - (r.bottom - BORDA_DA_ROLAGEM)) / 4);
+        const passo = medidor.passo(velocidadeDaRolagem(y, r.top, r.bottom), agora);
         if (passo) {
           const antes = el.scrollTop;
           el.scrollTop += passo;

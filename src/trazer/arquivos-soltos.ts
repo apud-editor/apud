@@ -56,13 +56,20 @@ export async function escolhaDeArquivos(arquivos: readonly File[]): Promise<Esco
   return { tipo: "arquivo", arquivo: { arquivo: arquivo.name, conteudo: await arquivo.text() } };
 }
 
+/** Um arquivo do bloco que o programa devolve: o nome, o estado (0 inteiro, 1 grande demais, 2 sem abrir) e os dados. */
+interface ArquivoDoBloco {
+  nome: string;
+  estado: number;
+  dados: Uint8Array;
+}
+
 /**
  * Desfaz o bloco de bytes que o programa devolve ao escolher (src-tauri/arquivos/src/lib.rs, `empacotar_escolha`):
  * a quantidade (4 bytes), e para cada arquivo o tamanho do nome (4), o nome em UTF-8, o estado (1: 0 inteiro,
- * 1 grande demais, 2 sem abrir), o tamanho dos dados (4) e os dados. Bloco vazio: a pessoa cancelou (nulo).
+ * 1 grande demais, 2 sem abrir), o tamanho dos dados (4) e os dados. Bloco vazio: a pessoa cancelou (nenhum).
  */
-export function desempacotarEscolha(bloco: ArrayBuffer): EscolhaDeObras | null {
-  if (bloco.byteLength === 0) return null;
+function arquivosDoBloco(bloco: ArrayBuffer): ArquivoDoBloco[] {
+  if (bloco.byteLength === 0) return [];
   const visao = new DataView(bloco);
   const bytes = new Uint8Array(bloco);
   const utf8 = new TextDecoder("utf-8");
@@ -73,7 +80,7 @@ export function desempacotarEscolha(bloco: ArrayBuffer): EscolhaDeObras | null {
     return n;
   };
   const quantos = numero();
-  const arquivos: { nome: string; estado: number; dados: Uint8Array }[] = [];
+  const arquivos: ArquivoDoBloco[] = [];
   for (let i = 0; i < quantos; i++) {
     const tamanhoDoNome = numero();
     const nome = utf8.decode(bytes.subarray(p, p + tamanhoDoNome));
@@ -83,6 +90,13 @@ export function desempacotarEscolha(bloco: ArrayBuffer): EscolhaDeObras | null {
     arquivos.push({ nome, estado, dados: bytes.slice(p, p + tamanhoDosDados) });
     p += tamanhoDosDados;
   }
+  return arquivos;
+}
+
+/** O bloco de obras: os PDFs (cada um com o estado) ou o arquivo de obras (o texto). Bloco vazio: a pessoa cancelou (nulo). */
+export function desempacotarEscolha(bloco: ArrayBuffer): EscolhaDeObras | null {
+  const arquivos = arquivosDoBloco(bloco);
+  const utf8 = new TextDecoder("utf-8");
   if (arquivos.length > 0 && arquivos.every((a) => ehPdf(a.nome))) {
     return {
       tipo: "pdfs",
@@ -93,4 +107,19 @@ export function desempacotarEscolha(bloco: ArrayBuffer): EscolhaDeObras | null {
   }
   const [um] = arquivos;
   return um ? { tipo: "arquivo", arquivo: { arquivo: um.nome, conteudo: utf8.decode(um.dados) } } : null;
+}
+
+/**
+ * O bloco de "A partir de um arquivo…" (R2d-2, M-6): os arquivos que a pessoa escolheu, como `File` (o que o Painel já recebia do
+ * campo de arquivo da página). Nulo se ela cancelou. Um arquivo que o programa não leu (grande demais, não abriu) lança o motivo.
+ */
+export function desempacotarArquivos(bloco: ArrayBuffer): File[] | null {
+  const arquivos = arquivosDoBloco(bloco);
+  if (arquivos.length === 0) return null;
+  const utf8 = new TextDecoder("utf-8");
+  return arquivos.map((a) => {
+    if (a.estado === 1) throw new Error(`“${a.nome}” é grande demais para abrir.`);
+    if (a.estado !== 0) throw new Error(utf8.decode(a.dados) || `Não consegui abrir “${a.nome}”.`);
+    return new File([a.dados as BlobPart], a.nome);
+  });
 }

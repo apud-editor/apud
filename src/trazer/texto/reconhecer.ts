@@ -296,6 +296,20 @@ class Conta {
     if (!linha) linhas.push((linha = { rotulo, ocorrencias: [] }));
     linha.ocorrencias.push({ ...(o.detalhe ? { detalhe: o.detalhe } : {}), ...(o.perto ? { perto: o.perto } : {}) });
   }
+  /** Os que o leitor do arquivo contou como "Citação do <programa> sem os dados da obra": cada um cobre uma ocorrência do mesmo texto. */
+  private readonly doLeitor = new Map<string, number>();
+  contarAsDoLeitor() {
+    for (const l of this.simples)
+      if (/^Citação do .+ sem os dados da obra \(ficou como texto\)$/.test(l.rotulo))
+        for (const o of l.ocorrencias) if (o.detalhe) this.doLeitor.set(o.detalhe, (this.doLeitor.get(o.detalhe) ?? 0) + 1);
+  }
+  /** Esta citação escrita sem obra já foi contada pelo leitor? Se foi, gasta uma das contadas. */
+  jaContadaSemObra(escrito: string): boolean {
+    const restam = this.doLeitor.get(escrito) ?? 0;
+    if (!restam) return false;
+    this.doLeitor.set(escrito, restam - 1);
+    return true;
+  }
 }
 
 export const AVISO_DO_SUMARIO_ESCRITO = "Sumário escrito no arquivo (o Apud monta o dele)";
@@ -312,6 +326,7 @@ export function reconhecer(t: TextoTrazido, ctx: ContextoDoReconhecimento = {}, 
     t.conferencia.simples.map((l) => ({ ...l, ocorrencias: [...l.ocorrencias] })),
     t.conferencia.naoVeio.map((l) => ({ ...l, ocorrencias: [...l.ocorrencias] })),
   );
+  conta.contarAsDoLeitor();
   let pecas: Peca[] = t.blocos.map((bloco, i) => ({ bloco, pista: t.pistas?.[i] }));
   const abertura = [...t.abertura];
   const dados: DadosDeFora = { ...t.dados };
@@ -816,7 +831,8 @@ function citacoesEscritas(
           achadas.push({ de, ate, citacao: { tipo: "sem-referencia", texto: m[0] }, daBiblioteca: false });
         }
       const perto = comecoDoTexto(texto.split(OBJETO).join("…"));
-      for (const c of semObra.sort((x, y) => x.de - y.de)) conta.avisar("simples", AVISO_DA_CITACAO_SEM_OBRA, { detalhe: c.escrito, perto });
+      // A citação que o leitor do arquivo já contou ("Citação do Zotero sem os dados da obra") não se conta de novo (R2d-2, M-6).
+      for (const c of semObra.sort((x, y) => x.de - y.de)) if (!conta.jaContadaSemObra(c.escrito)) conta.avisar("simples", AVISO_DA_CITACAO_SEM_OBRA, { detalhe: c.escrito, perto });
       return trechos;
     });
   });

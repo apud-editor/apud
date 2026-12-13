@@ -1,5 +1,5 @@
 // As janelinhas das pastas dos trabalhos (parte 4b-2): para onde levar um
-// trabalho e desfazer uma pasta. O nome de uma pasta usa a janela do nome dos
+// trabalho e apagar uma pasta. O nome de uma pasta usa a janela do nome dos
 // modelos (JanelasDosModelos.tsx). A conta fica em pastas.ts.
 
 import { useState } from "react";
@@ -64,23 +64,23 @@ export function JanelaDeMover({ nome, destinos, aoEscolher, aoNovaPasta, aoCance
   );
 }
 
-interface PropsDeDesfazer {
+interface PropsDeApagarPasta {
   pasta: string;
   quantos: number;
   aoConfirmar: () => Promise<void>;
   aoCancelar: () => void;
 }
 
-/** "Desfazer a pasta?": os trabalhos voltam para a lista geral, e nenhum é apagado. */
-export function JanelaDeDesfazerPasta({ pasta, quantos, aoConfirmar, aoCancelar }: PropsDeDesfazer) {
+/** "Apagar a pasta?" (era "Desfazer a pasta?", R2d-2, M-60): os trabalhos voltam para a lista geral, e nenhum é apagado. */
+export function JanelaDeApagarPasta({ pasta, quantos, aoConfirmar, aoCancelar }: PropsDeApagarPasta) {
   const [erro, setErro] = useState<string | null>(null);
   const [fazendo, setFazendo] = useState(false);
   return (
-    <Janela idDoTitulo="titulo-de-desfazer" titulo={`Desfazer a pasta ${nomeEntreAspas(pasta)}?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
+    <Janela idDoTitulo="titulo-de-apagar-pasta" titulo={`Apagar a pasta ${nomeEntreAspas(pasta)}?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
       <p className="dica-form">
         {quantos === 0
           ? "A pasta está vazia e sai da lista."
-          : `${quantosTrabalhos(quantos)} ${quantos === 1 ? "volta" : "voltam"} para a lista geral, e só a pasta sai. Nenhum trabalho é apagado.`}
+          : `${quantosTrabalhos(quantos)} ${quantos === 1 ? "volta" : "voltam"} para a lista geral, e nenhum é apagado.`}
       </p>
       {erro && (
         <p className="erro-form" role="alert">
@@ -106,7 +106,7 @@ export function JanelaDeDesfazerPasta({ pasta, quantos, aoConfirmar, aoCancelar 
             }
           }}
         >
-          Desfazer a pasta
+          Apagar a pasta
         </button>
       </div>
     </Janela>
