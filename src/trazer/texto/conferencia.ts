@@ -83,6 +83,8 @@ export function sugestaoNaTela(s: SugestaoDaConferencia): SugestaoNaTela {
     case "titulo":
       return { rotulo: `Título de nível ${s.nivel}`, texto: s.texto };
     case "legenda":
+      // O rótulo sozinho ("Tabela 1", sem título): sai do texto, porque o Apud numera sozinho (R0d-3, item 12).
+      if (s.parte === "titulo" && !s.texto) return { rotulo: `Rótulo ${NOME_DA_ILUSTRACAO(s)} (o Apud numera sozinho; sai do texto)` };
       return { rotulo: `${s.parte === "titulo" ? "Título" : "Fonte"} ${NOME_DA_ILUSTRACAO(s)}`, texto: s.texto };
     case "tituloDoTrabalho":
       return { rotulo: "Título do trabalho (vai para os Dados e sai do texto)", texto: s.texto };

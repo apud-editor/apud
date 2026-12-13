@@ -11,14 +11,36 @@ import { semControles } from "../../documento/texto-limpo";
 
 export function lerTxt(texto: string): DocumentoDeFora {
   // A quebra manual do Word (`\v`) separa como a quebra de linha; os outros caracteres de controle somem (R0c-1).
-  const limpo = semControles(texto.replace(/^﻿/, "").replace(/\r\n?/g, "\n"), "\n");
-  const comLinhaEmBranco = /\n[ \t ]*\n/.test(limpo.trim()) && separaComLinhaEmBranco(limpo);
+  const comNota = semControles(texto.replace(/^﻿/, "").replace(/\r\n?/g, "\n"), "\n");
+  // A linha de traços que o Word grava antes das notas do fim não é parágrafo, e as linhas em branco em volta dela
+  // não dizem como o corpo foi escrito (R0d-3, item 8): a decisão olha só o que vem antes dela.
+  const { corpo, limpo } = tiraAMarcaDaNota(comNota);
+  const comLinhaEmBranco = /\n[ \t ]*\n/.test(corpo.trim()) && separaComLinhaEmBranco(corpo);
   const partes = comLinhaEmBranco ? limpo.split(/\n(?:[ \t ]*\n)+/) : limpo.split("\n");
   const blocos = partes
     .map((p) => p.replace(/[ \t ]*\n[ \t ]*/g, " ").replace(/[\t ]+/g, " ").trim())
     .filter(Boolean)
     .map((texto) => ({ tipo: "paragrafo" as const, conteudo: [{ tipo: "texto" as const, texto }] }));
   return { blocos, avisos: [] };
+}
+
+const LINHA_DE_TRACOS = /^[ \t ]*[-_=]{3,}[ \t ]*$/;
+
+/**
+ * O "Texto sem Formatação" do Word grava as notas no fim: uma linha em branco, uma linha de traços, outra linha em
+ * branco e as notas. Devolve o texto sem a linha de traços e a parte que vem antes dela (o corpo). Sem essa marca
+ * (a última linha de traços, entre linhas em branco e com texto depois), o corpo é o texto todo.
+ */
+function tiraAMarcaDaNota(texto: string): { corpo: string; limpo: string } {
+  const linhas = texto.split("\n");
+  for (let i = linhas.length - 2; i > 0; i--) {
+    if (!LINHA_DE_TRACOS.test(linhas[i])) continue;
+    const entreBrancas = !linhas[i - 1].trim() && !linhas[i + 1].trim();
+    const comNotas = linhas.slice(i + 1).some((l) => l.trim());
+    if (!entreBrancas || !comNotas) return { corpo: texto, limpo: texto };
+    return { corpo: linhas.slice(0, i).join("\n"), limpo: [...linhas.slice(0, i), ...linhas.slice(i + 1)].join("\n") };
+  }
+  return { corpo: texto, limpo: texto };
 }
 
 /**

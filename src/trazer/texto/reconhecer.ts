@@ -657,6 +657,10 @@ function legendas(pecas: readonly Peca[], usados: Set<number>): SugestaoDaConfer
         const abaixo = rotulo(alvo + 1);
         if (abaixo && !abaixo.soRotulo) return { i: alvo + 1 };
         if (abaixo?.soRotulo && paragrafo(alvo + 2) && !FONTE.test(textoLido(paragrafo(alvo + 2)!))) return { i: alvo + 1, outro: alvo + 2 };
+        // R0d-3 (12): o rótulo sozinho, sem título (o que o Apud escreve na tabela sem título: "Tabela 1"). Em cima
+        // vale sempre; embaixo, só se o parágrafo seguinte não for a ilustração a que ele pertence.
+        if (acima?.soRotulo) return { i: alvo - 1 };
+        if (abaixo?.soRotulo && !["tabela", "figura"].includes(pecas[alvo + 2]?.bloco.tipo ?? "")) return { i: alvo + 1 };
         return null;
       };
       const achada = achar();
