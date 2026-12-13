@@ -3,7 +3,7 @@
 // em cada idioma: `#text(lang: "fr")["duplas" e 'simples' e "x 'y' z" d'água]`.
 
 import { describe, expect, it } from "vitest";
-import { TrocaDeAspas } from "./aspas";
+import { nomeEntreAspas, TrocaDeAspas } from "./aspas";
 
 const FRASE = `"duplas" e 'simples' e "x 'y' z" d'água`;
 
@@ -26,5 +26,15 @@ describe("as aspas curvas, como o Typst", () => {
 
   it("depois de um número, a aspa é o primo (5'10\")", () => {
     expect(new TrocaDeAspas().trocar(`5'10"`, "pt-BR")).toBe("5′10″");
+  });
+});
+
+describe("nomeEntreAspas (o nome de um trabalho, de uma pasta ou de um modelo, dentro de uma frase da tela)", () => {
+  it("um nome sem aspas fica entre as curvas", () => {
+    expect(nomeEntreAspas("Relato")).toBe("“Relato”");
+  });
+  it("as aspas retas de dentro viram as de dentro (simples), e o apóstrofo continua apóstrofo", () => {
+    expect(nomeEntreAspas('Roteiro Claude: o "acolhimento" no SUS')).toBe("“Roteiro Claude: o ‘acolhimento’ no SUS”");
+    expect(nomeEntreAspas("Gotas d'água")).toBe("“Gotas d’água”");
   });
 });

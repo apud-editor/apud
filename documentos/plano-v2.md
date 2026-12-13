@@ -1031,7 +1031,9 @@ O pedido de origem foi do Francisco: perfis de norma configuráveis, com heranç
         | Rodada | Parte | Parte |
         | --- | --- | --- |
         | 1 | R0d-1, o Word do marco (Opus): **feita em 13/12/2026** (documentos/estado/R0d-1.md) | R0d-2, o colar (Opus): **feita em 13/12/2026** (documentos/estado/R0d-2.md) |
-        | 2 | R0d-3, os arquivos que entram (Sonnet): **feita em 13/12/2026** (documentos/estado/R0d-3.md) | R0d-4 |
+        | 2 | R0d-3, os arquivos que entram (Sonnet): **feita em 13/12/2026** (documentos/estado/R0d-3.md) | R0d-4, as telas pequenas (Sonnet): **feita em 13/12/2026** (documentos/estado/R0d-4.md) |
+
+        **A R0d-4, as telas pequenas:** o menu ⋯ abre para cima quando não cabe embaixo (a gaveta de Referências); abrir uma janelinha fecha a outra (o Alt+F com a da citação); "Fora da norma" sai numa linha, com o elemento; o nome do trabalho passa pela regra das aspas nas janelas; a errata dá às colunas de texto a largura que sobra; o "Salvar como" das exportações abre na pasta da última exportação; e o Painel lê a pasta de novo ao voltar ao foco e ao entrar numa pasta (sem vigia de pasta).
 
         **A R0d-1, o Word do marco:** a revista APA saía com 40 páginas no Word e 39 no PDF (88 e 105). A causa, medida com o paginador: na página com nota de rodapé, o Word deixa entre a última linha e o filete o espaço da entrelinha que fica embaixo de cada linha, e o PDF não contava esse espaço. O PDF passou a deixá-lo (o filete desce 0,9 pt na ABNT e 7,8 pt na APA); no caminho, o espaço em cima do título de letra maior vai na letra do texto (no PDF) e o Word soma embaixo da figura o espaço que o PDF põe. A revista sai com 40 páginas nos dois, e os títulos dos três trabalhos do marco e dos exemplos caem nas mesmas páginas; só o PDF da revista mudou de página. O "*" do segundo autor da mesma afiliação (84) virou um campo completo com `\* CHARFORMAT`, para o sobrescrito ficar quando o Word atualiza os campos. Nada mudou no formato dos arquivos.
 

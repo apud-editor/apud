@@ -6,6 +6,7 @@ import { useState } from "react";
 import Janela from "./Janela";
 import { quantosTrabalhos, type DestinoDoTrabalho } from "./pastas";
 import { Icone } from "../editor/icones";
+import { nomeEntreAspas } from "../percurso/aspas";
 
 interface PropsDeMover {
   nome: string;
@@ -32,7 +33,7 @@ export function JanelaDeMover({ nome, destinos, aoEscolher, aoNovaPasta, aoCance
     }
   };
   return (
-    <Janela idDoTitulo="titulo-de-mover" titulo={`Mover “${nome}” para…`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.pa-destino">
+    <Janela idDoTitulo="titulo-de-mover" titulo={`Mover ${nomeEntreAspas(nome)} para…`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.pa-destino">
       <ul className="pa-destinos">
         {destinos.map((d) => (
           <li key={d.pasta ?? "nenhuma"}>
@@ -75,7 +76,7 @@ export function JanelaDeDesfazerPasta({ pasta, quantos, aoConfirmar, aoCancelar 
   const [erro, setErro] = useState<string | null>(null);
   const [fazendo, setFazendo] = useState(false);
   return (
-    <Janela idDoTitulo="titulo-de-desfazer" titulo={`Desfazer a pasta “${pasta}”?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
+    <Janela idDoTitulo="titulo-de-desfazer" titulo={`Desfazer a pasta ${nomeEntreAspas(pasta)}?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
       <p className="dica-form">
         {quantos === 0
           ? "A pasta está vazia e sai da lista."
@@ -129,7 +130,7 @@ export function JanelaDeApagarTrabalho({ nome, naLixeira, aoConfirmar, aoCancela
   const [erro, setErro] = useState<string | null>(null);
   const [fazendo, setFazendo] = useState(false);
   return (
-    <Janela idDoTitulo="titulo-de-apagar-trabalho" titulo={`Apagar o trabalho “${nome}”?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
+    <Janela idDoTitulo="titulo-de-apagar-trabalho" titulo={`Apagar o trabalho ${nomeEntreAspas(nome)}?`} aoFechar={aoCancelar} classe="janela-do-nome" focoInicial="button.btn:not(.perigo)">
       <p className="dica-form">{naLixeira ? "O trabalho vai para a Lixeira do Windows. De lá, dá para recuperá-lo." : "O trabalho sai da prévia, e não dá para desfazer."}</p>
       {erro && (
         <p className="erro-form" role="alert">

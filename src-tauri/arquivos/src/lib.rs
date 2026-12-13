@@ -930,6 +930,13 @@ pub fn nome_sugerido(nome: &str, sem_nome: &str) -> String {
     }
 }
 
+/// Onde a janela "Salvar como" de uma exportação (PDF, Word, Markdown) começa (R0d-4): na pasta da última
+/// exportação, se ela ainda existe; senão, na pasta dos trabalhos (`raiz`); sem nenhuma das duas, a janela escolhe.
+pub fn pasta_da_janela_de_exportar(ultimo: Option<&Path>, raiz: Option<&Path>) -> Option<PathBuf> {
+    let da_ultima = ultimo.and_then(Path::parent).filter(|p| p.is_dir()).map(Path::to_path_buf);
+    da_ultima.or_else(|| raiz.map(Path::to_path_buf))
+}
+
 /// Mensagens de erro do sistema em português.
 fn traduzir(e: &io::Error) -> String {
     match e.kind() {
@@ -1691,5 +1698,27 @@ mod testes {
         assert_eq!(nome_de_arquivo("abç"), "abç.apud");
         assert_eq!(nome_de_arquivo("Ação: 1ª parte"), "Ação 1ª parte.apud");
         assert_eq!(nome_de_arquivo(&"a".repeat(300)).chars().count(), 120 + 5);
+    }
+
+    // R0d-4, item 76: o "Salvar como" das exportações começava sempre em Documentos\Apud, e a pessoa trocava de pasta
+    // toda vez. Agora começa na pasta da última exportação.
+    #[test]
+    fn a_janela_de_exportar_comeca_na_pasta_da_ultima_exportacao() {
+        let raiz = std::env::temp_dir().join(format!("apud-teste-pasta-da-janela-{}", std::process::id()));
+        let downloads = raiz.join("Downloads");
+        let apud = raiz.join("Apud");
+        fs::create_dir_all(&downloads).unwrap();
+        fs::create_dir_all(&apud).unwrap();
+        let ultimo = downloads.join("Relato.pdf");
+        // Sem exportação anterior: Documentos\Apud, como sempre.
+        assert_eq!(pasta_da_janela_de_exportar(None, Some(&apud)), Some(apud.clone()));
+        // Com uma: a pasta onde ela ficou.
+        assert_eq!(pasta_da_janela_de_exportar(Some(&ultimo), Some(&apud)), Some(downloads.clone()));
+        // A pasta da última exportação sumiu (um pendrive tirado, a pasta apagada): volta para Documentos\Apud.
+        fs::remove_dir_all(&downloads).unwrap();
+        assert_eq!(pasta_da_janela_de_exportar(Some(&ultimo), Some(&apud)), Some(apud.clone()));
+        // Sem a pasta dos trabalhos e sem exportação: a janela escolhe a pasta dela.
+        assert_eq!(pasta_da_janela_de_exportar(None, None), None);
+        let _ = fs::remove_dir_all(&raiz);
     }
 }

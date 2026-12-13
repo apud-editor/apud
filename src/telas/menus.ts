@@ -461,3 +461,14 @@ export function montarMenus(c: ContextoDosMenus): Menu[] {
     },
   ];
 }
+
+/**
+ * O menu que abre de um botão cabe embaixo dele? Se não cabe, abre para cima, desde que haja mais espaço em cima
+ * (R0d-4). `alturaDaLista` é a altura que a lista tem aberta; `limite` é a área visível em volta (a que rola, ou a janela).
+ */
+export function abreParaCima(botao: { top: number; bottom: number }, alturaDaLista: number, limite: { topo: number; pe: number }): boolean {
+  const embaixo = limite.pe - botao.bottom - 4;
+  if (alturaDaLista <= embaixo) return false;
+  const emCima = botao.top - limite.topo - 4;
+  return emCima > embaixo;
+}

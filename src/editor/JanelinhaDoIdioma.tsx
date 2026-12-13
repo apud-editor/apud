@@ -8,6 +8,7 @@ import type { TrechoDoIdioma } from "./idioma-na-tela";
 import { ondeFica } from "./posicao";
 import { MARGEM_DA_TELA, topoLivre, useSeguirAAncora } from "./seguir";
 import { Teclas } from "./Teclas";
+import { useUmaJanelinhaPorVez } from "./uma-janelinha-por-vez";
 
 interface Props {
   estado: EstadoDaMarcaDoIndice<TrechoDoIdioma>;
@@ -22,6 +23,7 @@ interface Props {
 export default function JanelinhaDoIdioma({ estado, ancora, aoEscolher, aoTirar, aoFechar }: Props) {
   const trecho = estado.trecho!;
   const caixa = useRef<HTMLDivElement>(null);
+  useUmaJanelinhaPorVez(aoFechar);
   const posicao = useSeguirAAncora(estado.posicao, ancora, caixa, aoFechar);
 
   useLayoutEffect(() => {

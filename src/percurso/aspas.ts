@@ -32,6 +32,12 @@ const aspasDoIdioma = (idioma: string | undefined) => POR_IDIOMA[(idioma ?? "").
 export const comAspasCurvas = (texto: string, idioma: string | undefined): string => new TrocaDeAspas().trocar(texto, idioma);
 
 /**
+ * Um nome (de um trabalho, de uma pasta, de um modelo) entre aspas, dentro de uma frase da tela (R0d-4): as de fora são
+ * as curvas, e as retas que a pessoa pôs no nome viram as de dentro, pela mesma regra do texto.
+ */
+export const nomeEntreAspas = (nome: string): string => comAspasCurvas(`"${nome.replace(/"/g, "'")}"`, "pt-BR");
+
+/**
  * Troca as aspas retas de um parágrafo, pedaço a pedaço: guarda as aspas
  * abertas e a letra de antes, porque o pedaço seguinte (uma citação, um trecho
  * em itálico) continua o mesmo parágrafo.
